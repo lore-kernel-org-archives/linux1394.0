@@ -1,66 +1,67 @@
-From: Wang Zhi <wangzhi@liming.com>
-Message-ID: <001401c32f00$8f4fe830$0a0345a8@wangzhi>
-Subject: Which address should I use?
+Message-Id: <200306091938.h59JcNwV029434@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: kernel preempt patch
+In-Reply-To: <1051348224.22836.4.camel@ha008>
 MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_0011_01C32F43.9D66F330"
+Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1055187583=:17685"
+Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun  9 20:28:04 2003
+Date: Mon Jun  9 12:39:14 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
+---1463798016-1804289383-1055187583=:17685
+Content-Type: TEXT/plain; charset=us-ascii
 
-------=_NextPart_000_0011_01C32F43.9D66F330
-Content-Type: text/plain; charset="gb2312"
-Content-Transfer-Encoding: base64
+On 26 Apr, Dan Dennedy wrote:
+> I am unable to locate the original message regarding ieee1394
+> compatibility with the kernel preempt patch. The solution is to add
+> "#include <linux/sched.h>" to drivers/ieee1394/csr.h. I'll add this to
+> Subversion as soon as I get my new desktop at work setup with svn or
+> until someone beats me to it. 
 
-SGksDQogICAgSSBhbSB3cml0aW5nIGEgZGF0YS10cmFuc2ZlciBwcm9ncmFtIGJhc2VkIG9uIGll
-ZWUxMzk0IGNvbm5lY3Rpb24uIEkNCmhhdmUgdHdvIExpbnV4IGJveCwgZWFjaCBoYXMgYSAxMzk0
-IGNhcmQgb24gaXQuIFRoZSBwcm9ncmFtIGlzIGRlc2lnbmVkDQp0byB0cmFuc2ZlciBkYXRhIHJl
-bGlhYmx5IGJldHdlZW4gdGhlIHR3byBob3N0cy4gSSBmb3VuZCBzZXZlcmFsDQpwcm9ibGVtcyBk
-dXJpbmcgcHJvZ3JhbWluZy4gDQogICAgMS4gSSB1c2UgcmF3MTM5NF9yZWFkL3dyaXRlIHBhaXIg
-dG8gc2VuZC9yZWN2IGRhdGEsIGJ1dCBob3cgdG8gZmlsbA0KdGhlIDNyZCBwYXJhbXMgb2YgcmF3
-MTM5NF9yZWFkL3dyaXRlIGZ1bmN0aW9ucz8gSXQgb3VnaHQgdG8gYmUgYW4NCmFkZHJlc3MsIHRo
-ZW4gd2hpY2ggYWRkcmVzcyBzaG91bGQgSSB1c2U/DQogICAgMi4gSG93IGNhbiBJIGNob29zZSB0
-aGUgdHJhbnNtaXNzaW9uIHNwZWVkKDEwME1icHMsIDIwME1icHMsDQo0MDBNYnBzKT8NCiAgICAz
-LiBXaGVuIEkgY2FsbCByYXcxMzk0X3JlYWQgZnVuY3Rpb24gdG8gcmVhZCBkYXRhIChlLmcuLCAx
-MDAgYnl0ZXMpDQpmcm9tIGZpcmV3aXJlLCBpZiB0aGVyZSdzIG5vdCBzbyBtdWNoIGRhdGEgb24g
-dGhlIGJ1cyhlLmcuLCA1MCBieXRlcyksDQp3aWxsIGl0IHJldHVybiA/IA0KICAgIDQuIElzIHRo
-ZXJlIGFueSBsaW1pdCBvbiB0aGUgc2l6ZSBvZiBwYWNrZXQgYmVpbmcgc2VudD8NCiAgICBUaGFu
-a3MgZm9yIGFueSByZXNwb25zZSENCiANCg==
+Please add.
+-- 
+Stefan Richter
+-=====-=--== -==- -=--=
+http://arcgraph.de/sr/
 
-------=_NextPart_000_0011_01C32F43.9D66F330
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="gb2312"
+---1463798016-1804289383-1055187583=:17685
+Content-Type: TEXT/plain; name="csr.h_preempt.diff"
+Content-Disposition: attachment; filename="csr.h_preempt.diff"
 
-PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
-L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
-IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
-PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj5IaSw8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05U
-IHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgSSBhbSB3cml0aW5nIGEgZGF0YS10cmFuc2ZlciBw
-cm9ncmFtIGJhc2VkIA0Kb24gaWVlZTEzOTQgY29ubmVjdGlvbi4gSSBoYXZlIHR3byBMaW51eCBi
-b3gsIGVhY2ggaGFzIGEgMTM5NCBjYXJkIG9uIGl0LiBUaGUgDQpwcm9ncmFtIGlzIGRlc2lnbmVk
-IHRvIHRyYW5zZmVyIGRhdGEgcmVsaWFibHkgYmV0d2VlbiB0aGUgdHdvIGhvc3RzLiBJIGZvdW5k
-IA0Kc2V2ZXJhbCBwcm9ibGVtcyBkdXJpbmcgcHJvZ3JhbWluZy4gPC9GT05UPjwvRElWPg0KPERJ
-Vj48Rk9OVCBzaXplPTI+Jm5ic3A7Jm5ic3A7Jm5ic3A7IDEuIEkgdXNlIHJhdzEzOTRfcmVhZC93
-cml0ZSBwYWlyIHRvIA0Kc2VuZC9yZWN2IGRhdGEsIGJ1dCZuYnNwO2hvdyB0byBmaWxsIHRoZSAz
-cmQgcGFyYW1zIG9mIA0KcmF3MTM5NF9yZWFkL3dyaXRlJm5ic3A7ZnVuY3Rpb25zPyBJdCBvdWdo
-dCB0byBiZSZuYnNwO2FuIGFkZHJlc3MsIA0KdGhlbiZuYnNwO3doaWNoIGFkZHJlc3Mgc2hvdWxk
-IEkgdXNlPzwvRk9OVD48L0RJVj4NCjxESVY+PEZPTlQgc2l6ZT0yPiZuYnNwOyZuYnNwOyZuYnNw
-OyAyLiBIb3cgY2FuIEkmbmJzcDtjaG9vc2UgdGhlIA0KdHJhbnNtaXNzaW9uJm5ic3A7c3BlZWQo
-MTAwTWJwcywgMjAwTWJwcywgNDAwTWJwcyk/PC9GT05UPjwvRElWPg0KPERJVj48Rk9OVCBzaXpl
-PTI+Jm5ic3A7Jm5ic3A7Jm5ic3A7IDMuIFdoZW4gSSZuYnNwO2NhbGwgcmF3MTM5NF9yZWFkIGZ1
-bmN0aW9uIA0KdG8gcmVhZCBkYXRhIChlLmcuLCAxMDAgYnl0ZXMpJm5ic3A7ZnJvbSBmaXJld2ly
-ZSwgaWYmbmJzcDt0aGVyZSdzIG5vdCBzbyBtdWNoIA0KZGF0YSBvbiB0aGUgYnVzKGUuZy4sIDUw
-IGJ5dGVzKSwgd2lsbCBpdCByZXR1cm4gPyA8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05UIHNpemU9
-Mj4mbmJzcDsmbmJzcDsmbmJzcDsgNC4gSXMgdGhlcmUgYW55IGxpbWl0IG9uIHRoZSZuYnNwO3Np
-emUgb2YgDQpwYWNrZXQgYmVpbmcgc2VudD88L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05UIHNpemU9
-Mj4mbmJzcDsmbmJzcDsmbmJzcDsgVGhhbmtzIGZvciBhbnkgcmVzcG9uc2UhPC9GT05UPjwvRElW
-Pg0KPERJVj48Rk9OVCBzaXplPTI+PC9GT05UPiZuYnNwOzwvRElWPjwvQk9EWT48L0hUTUw+DQo=
+Index: branches/linux-2.4/csr.h
+===================================================================
+--- branches/linux-2.4/csr.h	(revision 950)
++++ branches/linux-2.4/csr.h	(working copy)
+@@ -2,6 +2,10 @@
+ #ifndef _IEEE1394_CSR_H
+ #define _IEEE1394_CSR_H
+ 
++#ifdef CONFIG_PREEMPT
++#include <linux/sched.h>
++#endif
++
+ #define CSR_REGISTER_BASE  0xfffff0000000ULL
+ 
+ /* register offsets relative to CSR_REGISTER_BASE */
+Index: branches/config-rom-2.4/csr.h
+===================================================================
+--- branches/config-rom-2.4/csr.h	(revision 950)
++++ branches/config-rom-2.4/csr.h	(working copy)
+@@ -2,6 +2,10 @@
+ #ifndef _IEEE1394_CSR_H
+ #define _IEEE1394_CSR_H
+ 
++#ifdef CONFIG_PREEMPT
++#include <linux/sched.h>
++#endif
++
+ #define CSR_REGISTER_BASE  0xfffff0000000ULL
+ 
+ /* register offsets relative to CSR_REGISTER_BASE */
 
-------=_NextPart_000_0011_01C32F43.9D66F330--
+---1463798016-1804289383-1055187583=:17685--
 
 
 
