@@ -1,28 +1,34 @@
-Subject: Re: (no subject)
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCCEF@ntexchange.fillfactory.com>
-References: <5586DDC4D6DEF04CA34515FCDA8B718CCCEF@ntexchange.fillfactory.com>
-Message-Id: <1052924843.2245.20.camel@ha008>
+From: Ben Collins <bcollins@debian.org>
+Subject: Working Logical_Unit_Number support
+Message-ID: <20030513144718.GV433@phunnypharm.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 14 08:09:12 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue May 13 08:25:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Willems <Pieter.Willems@FillFactory.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: ddennedy@linux1394.org
 
-On Tue, 2003-05-13 at 08:12, Pieter Willems wrote:
-> Hello,
->  
-> I am a newbie in ieee1394 under linux so I have what could be a very
-> simple question. Can any of you help me to a sample of code on how to
-> send an isochronous packet?
+Our LUN support in SBP-2 was limited to Logical_Unit_Directory entries.
+I've added support for multiple Logical_Unit_Number immediates (we
+already supported one entry). These can be in unit-directories or
+logical-unit-directories.
 
-Did you read the Iso chapter in the online libraw1394 documentation on
-our website?
+The person who asked me to add this has tested it, and found it to be
+working for a 4 LUN device (Oxford 911 based).
 
+Dan, could you update the website to reflect this about SBP-2? Trunk and
+2.4 branch are both updated.
 
+Enjoy.
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
