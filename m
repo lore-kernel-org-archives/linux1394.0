@@ -1,37 +1,41 @@
-Message-ID: <XFMail.20030502145734.balazs.konya@quark.lu.se>
+Message-ID: <3EB23A37.6050401@oxsemi.com>
+From: Paul Black <paul.black@oxsemi.com>
 MIME-Version: 1.0
-In-Reply-To: <20030501181316.GP354@phunnypharm.org>
-From: Balazs Konya <balazs.konya@quark.lu.se>
-Subject: Re: cat /proc/bus/ieee1394/devices crashes the kernel
+Subject: Re: isochronous bandwith
+References: <XFMail.20030501145736.balazs.konya@quark.lu.se> <3EB159F6.3010409@gmx.de> <20030501171241.A10947@morpheus> <3EB1A05D.2050408@gmx.de>
+In-Reply-To: <3EB1A05D.2050408@gmx.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  2 06:07:15 2003
+Date: Fri May  2 02:29:19 2003
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 01-May-2003 Ben Collins wrote:
-> On Thu, May 01, 2003 at 05:04:56PM +0200, Balazs Konya wrote:
->> Hello,
->> 
->> I have accidentally bumped into this serious system crash with ieee1394:
->> 
->> Having the firewire modules loaded (ohci1394,ieee1394,sbp2)
->> and running a raid on a couple of external disks via fireware the simple
->> user
->> command 
->> 
->> cat /proc/bus/ieee1394/devices
-> 
-> Please give the attached patch a try. I haven't tested it, but I am
-> pretty sure it will work (don't leave anything important open when you
-> run it though :).
-> 
+Matthias Wenzel wrote:
+> Good hint. Probably the easiest way to quickly check out the isoch 
+> transfers in detail. Still I will have to blow up the specified 80% 
+> bandwith to something close to 100% in the low-layer driver.
 
-tested, works fine.
+The 80% is in what the IRM is able to allocate. I don't think anything
+enforces it.
 
-Balazs
+
+
+> I want to use one single isoc transfer (transmit) only. Async disabled. 
+> Sorry for confusion.
+
+Other comments (correctly) mention about the "cycle start" overhead.
+Without being absolutely certain of what you are trying to achieve,
+would you be better off disabling the cycle master(s) and sending the
+data using async stream packets?
+
+-- 
+Paul Black                        mailto:paul.black@oxsemi.com
+Oxford Semiconductor Ltd          http://www.oxsemi.com
+25 Milton Park, Abingdon,         Tel: +44 (0) 1235 824 909
+Oxfordshire.    OX14 4SH          Fax: +44 (0) 1235 821 141
+
+
 
 
 
