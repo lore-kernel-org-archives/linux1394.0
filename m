@@ -1,11 +1,11 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: shared drive from another node
-Message-ID: <20030610122920.GI3282@phunnypharm.org>
-References: <20030610113734.GA9053@suse.de>
+Subject: Re: getting info about connected devices
+Message-ID: <20030610122606.GH3282@phunnypharm.org>
+References: <20030610093453.GA15987@suse.de>
 Mime-Version: 1.0
-In-Reply-To: <20030610113734.GA9053@suse.de>
+In-Reply-To: <20030610093453.GA15987@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 10 06:28:02 2003
+Date: Tue Jun 10 06:24:10 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,33 +13,24 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Olaf Hering <olh@suse.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jun 10, 2003 at 01:37:34PM +0200, Olaf Hering wrote:
+On Tue, Jun 10, 2003 at 11:34:53AM +0200, Olaf Hering wrote:
 > Hi,
 > 
-> I have one drive on my workstation and a direct cable between it and
-> another Mac. 
-> To my surprise, the other Mac sees my local drive, but can not access
-> it. A hotplug event for the remote drive is triggered.
-> Is that a feature or a bug?
+> the USB system provides nodes like /proc/bus/usb/x/y
+> ieee1394 has no such tree to tell the userland about connected devices.
+> How is the userland supposed to get a list of available devices?
+> Is the /proc/bus/ieee1394/devices format stable, or can it change any time?
+> Can one rely on the current content format?
+> I see no docu about it in the Documentation/ directory.
 
-> Node[02:1023]  GUID[00010410100036e0]:
->   Vendor ID: `"DViCO" ' [0x000104]
->   Capabilities: 0x0083c0
->   Bus Options:
->     IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
->     LSPD(2) MAX_REC(2048) CYC_CLK_ACC(255)
->   Unit Directory 0:
->     Vendor/Model ID: "DViCO"  [000104] / MOMOBAY CX-1 [001010]
->     Software Specifier ID: 00609e
->     Software Version: 010483
->     Driver: SBP2 Driver
->     Length (in quads): 7
+The layout of /proc/bus/ieee1394/devices has not changed in a long time,
+and it wont change anymore (maybe add an extra field, but that's about
+it).
 
-The device is claimed by SBP-2 on this host. If you want to sure it to
-the other, you'll need to unload sbp2. If you want both of them to
-access it (could be dangerous unless you know what you are doing) you
-can set sbp2_exclusive_login=0 for the sbp2 modules. This assumes your
-drive supports multiple logins.
+The real stable stuff is in 2.5's /sys/bus/ieee1394/
+
+
+Ben
 
 -- 
 Debian     - http://www.debian.org/
