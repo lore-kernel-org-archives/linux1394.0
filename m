@@ -1,42 +1,54 @@
 Subject: Re: DViCO Momobay FX-2 under 2.4.22/NForce2. What did i miss ?
-From: Stephane LOEUILLET <any@gmane.org>
-In-Reply-To: <1062360024.30544.144.camel@lotte.street-vision.com>
+From: Justin Cormack <justin@street-vision.com>
+In-Reply-To: <200308311954.h7VJsrha018826@hirsch.in-berlin.de>
 References: <200308311954.h7VJsrha018826@hirsch.in-berlin.de>
-	 <1062360024.30544.144.camel@lotte.street-vision.com>
-Message-Id: <1062361510.19995.5.camel@localhost>
+Message-Id: <1062360024.30544.144.camel@lotte.street-vision.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug 31 13:26:01 2003
+Date: Sun Aug 31 13:01:03 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Justin Cormack <justin@street-vision.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, news@gmane.org, 1394 <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: news@gmane.org, 1394 <linux1394-devel@lists.sourceforge.net>
 
-hello,
+On Sun, 2003-08-31 at 20:56, Stefan Richter wrote:
+> On 31 Aug, Stephane LOEUILLET wrote:
+> > using ./rescan-scsi...sh did only discover the SBP2 interface, but did not
+> > register the "SCSI drives" (/dev/sd*)
+> 
+> This is a quote from your web site:
+> 
+> | /proc/scsi/sbp2_0/0 content
+> | 
+> | Host scsi0             : SBP-2 IEEE-1394 (ohci1394)
+> |  
+> | Module options         :
+> |   max_speed            : S800
+> |   max_sectors          : 255
+> |   serialize_io         : no
+> |   exclusive_login      : yes
+> |  
+> | Attached devices       :
+> |   [Channel: 00, Id: 00, Lun: 00]  Direct-Access      DViCO   MOMOBAY FX-2
+> | 
+> | /proc/scsi/scsi content
+> | 
+> | Attached devices:
+> | Host: scsi0 Channel: 00 Id: 00 Lun: 00
+> |   Vendor:  DViCO   Model: MOMOBAY FX-2     Rev: REV1
+> |   Type:   Direct-Access                    ANSI SCSI revision: 02
+> 
+> This means, the drive is correctly recognized as a "SCSI" harddisk
+> (a direct-access device). If /dev/sda does not exist, try
+> /dev/scsi/host0/bus0/target0/lun0/disc for the direct-access device
+> and /dev/scsi/host0/bus0/target0/lun0/part1 for the first partition.
+> If this works but you are missing /dev/sd*, then you have devfs
+> without a devfsd configured for legacy device-naming.
 
-> or you are missing sd_mod for scsi disks... try modprobe sd_mod
+or you are missing sd_mod for scsi disks... try modprobe sd_mod
 
-call me dumb : i was missing sd_mod. i compiled it as a module but did
-not put it in my module.autoload list, nor i thought about it missing.
-
-in fact, i thought that scsi_mod handled the scsi harddrives, but it is
-just the scsi core module.
-
-shame on me and sorry for all this.
-
-
-just a little question :
-
-what is the real max speed : S400 or S800 ?
-
-
-/proc/scsi/sbp2_0/0 content => S800
-kernel log => S400
-
-so, who's correct ? 
-
-++
+Justin
 
 
 
