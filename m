@@ -1,10 +1,10 @@
-Message-ID: <245001c29be4$dbb69520$1548a93f@shawn>
+Message-ID: <244f01c29be4$ccca6460$1548a93f@shawn>
 From: "Shawn Ramsey" <shawn@cpl.net>
 References: <200212042136.gB4LacZo009118@hirsch.in-berlin.de>
 Subject: sbp2 problems/IO errors
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec  4 14:35:10 2002
+Date: Wed Dec  4 14:35:07 2002
 Content-Type: text/plain;
 	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
