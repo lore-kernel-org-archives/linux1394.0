@@ -1,45 +1,37 @@
-Message-ID: <3E18B818.3050300@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: legacy ISO reception API removed / multi-channel enabled
+Message-ID: <20030105172143.A12970@morpheus>
 References: <20030105162810.A12603@morpheus>
-In-Reply-To: <20030105162810.A12603@morpheus>
+Mime-Version: 1.0
+In-Reply-To: <20030105162810.A12603@morpheus>; from dmaas@maasdigital.com on Sun, Jan 05, 2003 at 04:28:10PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan  5 14:58:02 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Jan  5 14:22:04 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Dan Maas wrote:
-> NOTE: this means that pcilynx will no longer allow isochronous
-> reception or transmission until someone implements rawiso for the
-> pcilynx driver... I don't think this is a big problem because most
-> isochronous applications use OHCI-specific drivers anyway (video1394
-> and dv1394), and users have been telling me that rawiso multi-channel
-> reception is a very high priority.
-> 
-> (if anyone wants to write the pcilynx rawiso implementation, please
-> get in touch with me)
+Hmm, the more I look at the old ISO transmission API
+(raw1394_iso_start_write and raw1394_iso_write) the more I wish it
+could just be dropped... It has no concept of buffering, no way to
+know what cycle you're transmitting on, and it seems to require that
+isochronous packets be queued in the same way as other raw1394
+requests. The final requirement makes emulation with rawiso especially
+difficult, and IMHO it's just not the right way to do isochronous
+transmission...
 
-Since I run some applications, that use the iso reception API, I would 
-really appreciate to have it working (on both card types).
-If nobody volunteers to do it, I might do it. But due to lack of time, I 
-am afraid, that will not happen very soon. Therefore if someone else 
-does it, fine. If nobody does it, you can wait, until I get impatient 
-and do it myself ;-).
-So, Dan, you could send me some documentation/specification or some 
-guidline, how to implement it, which functions to add etc.
+Does anyone actually *use* the old API, aside from the sendiso.c
+example included with libraw? I'd prefer if we could just drop it and
+encourage anyone who depends on it to move up to the new
+API.
 
-Manfred
+(remember the inadequacy of the old isochronous transmission API was
+the whole reason people went out and wrote video1394, dv1394, and
+rawiso... :)
 
-PS: The old API _did_ support multi-channel reception. You can set 
-handlers for each channel and individually start/stop reception of 
-different channels. If it did not work, that was caused by a broken 
-implementation in the lowlevel driver (ohci). I am almost sure, that it 
-worked on pcilynx.
-
+Regards,
+Dan
 
 
 
