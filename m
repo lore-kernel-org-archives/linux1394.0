@@ -1,40 +1,43 @@
-From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Subject: Re: 2.64+ Firewire sbp2 problem
-References: <200406210125.23577.andre@eisenbach.com> <200406211659.24495.andre@eisenbach.com> <200406221328.13722.Andreas.Klauer@metamorpher.de>
-In-Reply-To: <200406221328.13722.Andreas.Klauer@metamorpher.de>
-MIME-Version: 1.0
-Message-Id: <200406221659.45228.Andreas.Klauer@metamorpher.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Doubts over IEEE1394 Node addressing Mechanism
+Message-ID: <20040622142456.GB32620@phunnypharm.org>
+References: <20040622134203.17152.qmail@web20108.mail.yahoo.com>
+Mime-Version: 1.0
+In-Reply-To: <20040622134203.17152.qmail@web20108.mail.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 22 08:00:34 2004
-Content-Type: text/plain;
-  charset="windows-1252"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jun 22 07:54:28 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jayateerth Fouzdar <fjayateerth@yahoo.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Am Tuesday 22 June 2004 13:28 schrieb Andreas Klauer:
-> I'll connect the drive to an internal IDE port now to see if it went
-> by chance defective... which could have caused these sbp2 aborts.
+On Tue, Jun 22, 2004 at 06:42:03AM -0700, Jayateerth Fouzdar wrote:
+> Hi,
+> 
+> In IEEE1394 bus, each node has addressable space of 16
+> Tera Bytes (48 bits offset). But my IEEE1394 host PCI
+> card adapter card has only 4KB of buffer for each
+> Asynchronous and Isochronous Transactions. When I read
+> or write at locations greater than this address where
+> the operations will be performed.
+> If I want to read/write from another node greater than
+> the address given above, how IEEE1394 bus will handle
+> it or how should I take care of it in software?
+> 
+> I would be very thankful if some one can help me on
+> above issues.
 
-Turns out the drive is just fine. The aborts were my own fault -
-the cause was a patch I recently added to my kernel, taken from
-the Athlon Powersaving Howto, to see if it helps anything during
-the summer.
+Not sure what you mean. The buffer is just to take in packets, and
+doesn't have anything to do with addressable space. Each packet can be
+as large as 4kb.
 
-Although the system ran stable with this patch for over a week,
-linux1394 alone seems to be affected in a really bad way. Maybe
-this experience is a good hint for people suffering from sbp2
-aborts? If you're using some weird athcool / powersaving stuff,
-try to deactivate it.
-
-Am Tuesday 22 June 2004 14:59 schrieb Ben Collins:
-> I'm looking at the diff now, and I'll see if I can come up with something
-> for you two to test.
-
-I'll be more than happy to test anything you can come up with. :-)
-
-Andreas
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
