@@ -1,69 +1,39 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: [PATCH] 18/34: ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
-Message-ID: <20050126001044.GL12649@us.ibm.com>
+From: Jim Westfall <jwestfall@surrealistic.net>
+Subject: Re: [patch] libiec61883 iec61883_mpeg2_[recv|xmit]_stop()
+Message-ID: <20050125222931.GN762@surrealistic.net>
+References: <20050125172211.GK762@surrealistic.net> <2118.66.47.65.94.1106691470.squirrel@www.dennedy.org>
 Mime-Version: 1.0
+In-Reply-To: <2118.66.47.65.94.1106691470.squirrel@www.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 25 16:12:28 2005
+Date: Tue Jan 25 14:30:39 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: dan@dennedy.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+Thanks for the info.  I figured you were out of town/vacation and hit up 
+-devel to see if anyone else could commit the change.
 
-I mistakenly sent to the wrong address for the list. Please reply in CC to
-bcollins@debian.org and kernel-janitors@lists.osdl.org Thanks!
+I will need to hold off submitting my patch to mythtv folks until the APT 
+change is complete.
 
-Please consider applying.
+thanks
+jim
 
-Description: Use wait_event_interruptible() instead of the deprecated
-interruptible_sleep_on(). The first change is simply to clean up the code a
-little to make it clearer. The second actually does a replacement, mimicking
-exactly the first. I removed the #if 1/#else/endif logic, as it duplicated the
-same code. Patch is compile-tested.
-
-Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
-
---- 2.6.11-rc2-kj-v/drivers/ieee1394/video1394.c	2005-01-24 09:34:07.000000000 -0800
-+++ 2.6.11-rc2-kj/drivers/ieee1394/video1394.c	2005-01-24 15:06:16.000000000 -0800
-@@ -964,10 +964,9 @@ static int __video1394_ioctl(struct file
- 				}
- 			}
- #else
--			if (wait_event_interruptible(d->waitq,
--						     d->buffer_status[v.buffer]
--						     == VIDEO1394_BUFFER_READY)
--			    == -ERESTARTSYS)
-+			wait_event_interruptible(d->waitq,
-+					(d->buffer_status[v.buffer] == VIDEO1394_BUFFER_READY));
-+			if (signal_pending(current))
- 				return -EINTR;
- #endif
- 			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
-@@ -1126,19 +1125,10 @@ static int __video1394_ioctl(struct file
- 			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
- 			return 0;
- 		case VIDEO1394_BUFFER_QUEUED:
--#if 1
--			while (d->buffer_status[v.buffer]!=
--			      VIDEO1394_BUFFER_READY) {
--				interruptible_sleep_on(&d->waitq);
--				if (signal_pending(current)) return -EINTR;
--			}
--#else
--			if (wait_event_interruptible(d->waitq,
--						     d->buffer_status[v.buffer]
--						     == VIDEO1394_BUFFER_READY)
--			    == -ERESTARTSYS)
-+			wait_event_interruptible(d->waitq,
-+					(d->buffer_status[v.buffer] == VIDEO1394_BUFFER_READY));
-+			if (signal_pending(current))
- 				return -EINTR;
--#endif
- 			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
- 			return 0;
- 		default:
+dan@dennedy.org <dan@dennedy.org> wrote [01.25.05]:
+> > Attached is a patch that makes possible to stop/start the mpeg stream
+> > without having to break down and rebuild iec61883_mpeg2/raw1394
+> > objects.   I have been using this for the past week or so without issue
+> > as part of my  firewire input patch for mythtv.
+> 
+> I received your previous patch, and I am sorry I could not respond sooner,
+> but I used your patch as inspiration to revise the mpeg2 and dv APIs to
+> make them more consistent with amdtp including separate init()s for recv
+> vs xmit as well as stop functions. I could not test it all before leaving
+> town to start a new job. I expect to test and commit it next week.
+> 
 
 
 
