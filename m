@@ -1,53 +1,38 @@
-Message-ID: <20030324120425.13434.qmail@web21511.mail.yahoo.com>
-From: =?iso-8859-7?q?=CD=E9=EA=FC=EB=E1=EF=F2=20=CA=E1=EB=EF=E3=F1=DF=E4=E7=F2?= <nikos_kalogridis@yahoo.gr>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: creative zen firewire driver
-In-Reply-To: <200303231824.h2NIO8dk005164@hirsch.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: multipart/alternative; boundary="0-1046691712-1048507465=:13208"
-Content-Transfer-Encoding: 8bit
+Message-ID: <20030324001247.GK29859@phunnypharm.org>
+References: <1048355899.20562.17.camel@localhost> <20030323080022.69246.qmail@web21512.mail.yahoo.com>
+Mime-Version: 1.0
+In-Reply-To: <20030323080022.69246.qmail@web21512.mail.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 24 04:05:20 2003
+Date: Sun Mar 23 16:15:28 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: ???????? ?????????? <nikos_kalogridis@yahoo.gr>
+Cc: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
 
---0-1046691712-1048507465=:13208
-Content-Type: text/plain; charset=iso-8859-7
-Content-Transfer-Encoding: 8bit
+On Sun, Mar 23, 2003 at 08:00:22AM +0000, ???????? ?????????? wrote:
+> 
+> I am not 100% sure about that sbp2 is not what zen uses but I couldn't make sbp2 recognize the zen at least not in kernel 2.4.20. It would be easier if i had the sbp2 spec which i do not to check it against my communication dump files in windows. Is there any kind of handshake which all sbp2 conforming devices do? Anyway I also think that if zen was an sbp2 device windows would use it as one.
+> As for the links they use in their implementation the USB bus so I dont see any kind of use of them apart from the high level functionality they provide in order to have an idea of what the jukeboxes in general are capable of doing.
+> Anyway as you said zen is cheaper than ipod (if you dont mind the smaller lcd screen) and it is very easy to upgrade its 20gb capacity up to 60gb (as far as I know) by simply buying an 2.5" hd and replacing it with the one that i has which is quite nice.
+>  Dan Dennedy <dan@dennedy.org> wrote:Are you sure its not just a FAT32 partition that can be accessed using
+> the sbp2 firewire driver and sd_mod? Unlike USB, where there are so many
+> vendor- and model-specific protocols, nearly everything on firewire at
+> least attempts to follow well-established standards. 
+> Also, http://libnjb.sourceforge.net/ and http://njbfs.sourceforge.net/
+> may be helpful. It looks cool, and I might buy one as it is
+> significantly cheaper than an iPod. Do you already own one?
 
+The output in /proc/bus/ieee1394/devices would be helpful.
 
-thanks for the tip but unfortunately no such entries exist in the zen device ;-( seem it is something custom from creative.
- Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:On 23 Mar, Νικόλαος Καλογρίδης wrote:
-> Is there any kind of handshake which all sbp2 conforming devices do?
-
-They should have a unit directory in the config rom with software
-specifier ID 0x00609e and software version 0x010483. If the Zen
-reports other values, you could hack SBP2_UNIT_SPEC_ID_ENTRY and
-SBP2_SW_VERSION_ENTRY in sbp2.h to force association of the sbp2
-driver with this unit, but I don't think it is a SBP-2 device if
-it lacks these entries.
 -- 
-Stefan Richter
--=====-=--== --== =-===
-http://arcgraph.de/sr/
-
-
-
----------------------------------
-Do You Yahoo!?
-Αποκτήστε την δωρεάν σας@yahoo.gr διεύθυνση  στο Yahoo! Mail.
-
---0-1046691712-1048507465=:13208
-Content-Transfer-Encoding: 8bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-7"
-
-<P>thanks for the tip but unfortunately no such entries exist in the zen device ;-( seem it is something custom from creative.
-<P>&nbsp;<B><I>Stefan Richter &lt;stefanr@s5r6.in-berlin.de&gt;</I></B> wrote:
-<BLOCKQUOTE style="PADDING-LEFT: 5px; MARGIN-LEFT: 5px; BORDER-LEFT: #1010ff 2px solid">On 23 Mar, Νικόλαος Καλογρίδης wrote:<BR>&gt; Is there any kind of handshake which all sbp2 conforming devices do?<BR><BR>They should have a unit directory in the config rom with software<BR>specifier ID 0x00609e and software version 0x010483. If the Zen<BR>reports other values, you could hack SBP2_UNIT_SPEC_ID_ENTRY and<BR>SBP2_SW_VERSION_ENTRY in sbp2.h to force association of the sbp2<BR>driver with this unit, but I don't think it is a SBP-2 device if<BR>it lacks these entries.<BR>-- <BR>Stefan Richter<BR>-=====-=--== --== =-===<BR>http://arcgraph.de/sr/<BR></BLOCKQUOTE><p><br><hr size=1><b>Do You Yahoo!?</b><br>Αποκτήστε την δωρεάν σας
-@yahoo.gr διεύθυνση  στο 
-<a href="http://www.otenet.gr/">Yahoo! Mail</a>.<br>
---0-1046691712-1048507465=:13208--
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
