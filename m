@@ -1,34 +1,54 @@
-From: Robert Brockway <robert@timetraveller.org>
-Subject: Re: Linux as a SBP-2 device
-In-Reply-To: <m19Ulzk-000TqqC@cloud.wampner.org>
-Message-ID: <Pine.LNX.4.53.0306240947200.9873@blake.timetraveller.org>
-References: <m19Ulzk-000TqqC@cloud.wampner.org>
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
+Subject: rawiso recv problem
+Message-ID: <2942.1056461163@www66.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 24 06:51:11 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Tue Jun 24 06:27:08 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: eww@wampner.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, 24 Jun 2003 eww@wampner.org wrote:
-
-> Hi, I joined this list after seeing a message from a person named Manish
-> saying that he was about to post some code to do SPB-2 device emulation
-> using Linux (i.e. make Linux look like a FW HD to another computer).
-
-Given than sbp2 devices themselves emulate a SCSI disk, this would seem to
-be a lot of emulation going on :)  Surely it would make more sense to use
-or improve Linux's Network Block Device code than to tie anything to sbp2
-specifically.
-
-Rob
+Hi, 
+ 
+I try to receive data via an iso channel using the new rawiso api. 
+I know that the sender will send exactly 4364 packets, each 2940 bytes big. 
+I call  
+raw1394_iso_recv_init(handle, newiso_recv_handler, 2000, 2940, iso_channel,
+-1); 
+then I tell the sender to start sending. 
+Now my problem is, that I don't receive all packets. 
+I removed the line  
+ 
+static unsigned int _raw1394_iso_dropped(raw1394handle_t handle) 
+{ 
+        unsigned int retval = handle->iso_packets_dropped; 
+//      handle->iso_packets_dropped = 0; 
+        return retval; 
+} 
+ 
+so that the dropped-counter accumulates. But still the number of received
+packets plus the number of 
+dropped packets is below the expected number. I played around with the
+irq_interval and was able to see 
+some changes, but still packets are missing. I have a lot of dropped
+packets, the drops happen when I get 
+arm events. But I don't do much in reaction to these arm events, basically I
+only fprintf(stderr,"arm event\n"); 
+and that's all. 
+Usually I get numbers like  approx. 3200 packets received + 700 packets
+dropped, so there are still 400 
+packets missing. Where could they hang around ? 
+The box is a P III/450 128 MB. 
+ 
+Thanks for any hints 
+Alex 
+ 
 
 -- 
-Robert Brockway B.Sc. email: robert@timetraveller.org  ICQ: 104781119
-Linux counter project ID #16440 (http://counter.li.org)
-"The earth is but one country and mankind its citizens" -Baha'u'llah
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+
 
 
 
