@@ -1,54 +1,58 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [Fwd: LaCie Big Disk Query]
-Message-ID: <20031005132631.GD802@phunnypharm.org>
-References: <1065235295.6884.29.camel@kino.dennedy.org>
-Mime-Version: 1.0
-In-Reply-To: <1065235295.6884.29.camel@kino.dennedy.org>
+MIME-Version: 1.0
+Message-ID: <16256.6322.388402.857084@cargo.ozlabs.ibm.com>
+From: Paul Mackerras <paulus@samba.org>
+Subject: oops when removing sbp2 module
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  5 06:28:06 2003
+Date: Sun Oct  5 06:13:11 2003
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Fri, Oct 03, 2003 at 10:41:35PM -0400, Dan Dennedy wrote:
-> -----Forwarded Message-----
-> 
-> > Subject: LaCie Big Disk Query
-> > Date: 02 Oct 2003 16:04:42 +1000
-> > 
-> > Hi all,
-> > 
-> > This is my first time submitting anything to this list, so here goes:-
-> > 
-> > Does anybody have any experience in connecting a LaCie Big Disk to a
-> > computer running Linux?
-> > 
-> > This box has USB and firewire 800 connections. I can talk quite happily
-> > to the box through the USB1.2 port, but when I try to copy large files,
-> > the whole system hangs after about 30GB. I can't see the drive at all
-> > when I connect it via a firewire 400 or 800 interface.
-> 
-> Ben or other devs, what is the status of firewire 800 support
+I'm getting an oops inside the sysfs stuff when I try to remove the
+sbp2 (firewire disk) module.  I am running Linus' current BK tree as
+of yesterday, i.e. 2.6.0-test6 (plus).  I'm not sure whether the
+problem is in sysfs, kobject, scsi or ieee1394 stuff, which is why I'm
+posting this to 3 lists.
 
-Things should just work. I've got an S800 LaCie 200gig drive hooked to
-one of my test machines.
+I have a 40GB disk in a firewire enclosure.  To use it, I insert the
+ohci1394 and sbp2 modules, and the disk appears as a SCSI disk.
+If I then remove the sbp2 module I get an oops from a null pointer
+dereference in sysfs_hash_and_remove.  At that point dir->d_inode is
+NULL.  It turns out that sysfs_remove_dir has already been called for
+the directory and that is why dir->d_inode is NULL.
 
-> Did you try running rescan-scsi-bus.sh? It won't automatically appear
-> anymore on kernel 2.4 without a hotplug helper or the scsi_add_rem.patch
-> on our website.
-> what is the output of /proc/bus/ieee1394/devices?
-> what are any relevant ieee1394 lines from dmesg or /var/log/messages?
+In fact what is happening is that class_device_unregister gets called
+twice for the same classdev.  This is because scsi_remove_device gets
+called twice for the same device.  The first time, the call chain
+looks like this:
 
-Yeah, we need more info than "can't see".
+scsi_remove_device
+sbp2_remove_device
+sbp2_remove
+device_release_driver
+driver_detach
+bus_remove_driver
+driver_unregister
+hpsb_unregister_protocol
+sbp2_module_exit
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+and the second time it looks like this:
+
+scsi_remove_device
+scsi_forget_host
+scsi_remove_host
+sbp2_remove_host
+hpsb_unregister_highlevel
+sbp2_module_exit
+
+So, is this a reference counting problem on the classdev, a problem
+where the scsi layer doesn't remove the scsi device from its internal
+lists properly in scsi_remove_device, or a problem in the sbp2 code?
+Anyone got a fix?
+
+Thanks,
+Paul.
 
 
 
