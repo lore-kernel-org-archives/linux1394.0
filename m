@@ -1,42 +1,50 @@
-From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: Minimize the latancy of DVTS
-Message-ID: <20030226221244.A23412@morpheus>
-References: <OF1C36CDA2.E3D4C7BA-ONC1256CDA.00037666@guardianit.se> <20030226200739.B23153@morpheus> <1046310796.1781.9.camel@Godzilla>
+From: Mark Knecht <markknecht@attbi.com>
+In-Reply-To: <20030226200739.B23153@morpheus>
+References: <OF1C36CDA2.E3D4C7BA-ONC1256CDA.00037666@guardianit.se> 
+	<20030226200739.B23153@morpheus>
+Message-Id: <1046310796.1781.9.camel@Godzilla>
 Mime-Version: 1.0
-In-Reply-To: <1046310796.1781.9.camel@Godzilla>; from markknecht@attbi.com on Wed, Feb 26, 2003 at 05:53:15PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 26 19:14:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Feb 26 17:54:15 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <markknecht@attbi.com>
 Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Mark Knecht (markknecht@attbi.com) wrote:
-> I think this is mostly correct, but misses the point that there may be a
-> bus reset that stops a given packets from being transmitted until they
-> are potentially late. (Depending on how much buffering you are using.)
-> The DV enabled links from TI have the ability to remove packet from the
-> transmit queues if the presentation time has passed. 
+On Wed, 2003-02-26 at 17:07, Dan Maas wrote:
+> * Mathias Sundman (Mathias.Sundman@sungard.se) wrote:
+> > Or, I have to figure out how to get those timestamps right. If I
+> > would make an attempt at using the cycle_offset value, where do I
+> > get it from? Would you, Dan, have to change the rawiso API to
+> > make it availible in the xmit handler, or could I bypass libraw
+> > and get it from elsewhere (just for testing)?
+> 
+> I don't think I could give you a meaningful value. rawiso knows
+> exactly what cycle number a packet will be transmitted on, but it
+> can't predict what the cycle offset will be!
 
-My attitude towards bus resets has been "all bets are off". i.e. if a
-bus reset happens, the data stream is interrupted, so treat it like an
-error case. 
+I think this is mostly correct, but misses the point that there may be a
+bus reset that stops a given packets from being transmitted until they
+are potentially late. (Depending on how much buffering you are using.)
+The DV enabled links from TI have the ability to remove packet from the
+transmit queues if the presentation time has passed. 
 
-This is mostly because in my applications I cannot tolerate any
-dropped packets, so if a bus reset occurs I must re-start everything
-from the beginning.
+Cycle offset is (mostly) meaningless on the transmit side for data
+packets. Dan is completely correct. You cannot tell when the packet will
+actually be transmitted, due to Iso arbitration on the bus, bus resets,
+and Async packets over running the actual beginning of the Iso cycle.
 
-Of course, there are applications that need to handle bus resets more
-gracefully. This is something I need to work on with rawiso.
-Currently, if a bus reset happens during transmission, the only thing
-you can do is iso_stop() and iso_start() again. I know the IEC 61883
-spec describes how to recover successfully from a bus reset, I just
-haven't implemented it yet.
+Unlike Dan I do think that the Cycle_Offset is important, but I need to
+find the proof. That responsibility is on me until I do. However, with a
+standard OHCI controller like we use there may be nothing we can do with
+it. That does not mean that it is useless to ALL 1394 Links though! The
+TI data sheets for the DV enabled links have examples of its use, but
+I'd like to try to distill it a bit before using up more bandwidth on
+the subject. Possibly tomorrow...
 
-Regards,
-Dan
+Thanks,
+Mark
 
 
 
