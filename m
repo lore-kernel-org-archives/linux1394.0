@@ -1,41 +1,36 @@
-Subject: Re: Fwd: Re: IP over 1394b
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <20040617141648.GI29121@phunnypharm.org>
-References: <20040617142820.40613.qmail@web20128.mail.yahoo.com>
-	 <20040617141648.GI29121@phunnypharm.org>
-Message-Id: <1087485787.2692.2.camel@dell>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: IP over 1394b
+Message-ID: <20040617141908.GJ29121@phunnypharm.org>
+References: <20040616144004.15443.qmail@web20125.mail.yahoo.com> <1087400613.2637.20.camel@dell>
 Mime-Version: 1.0
+In-Reply-To: <1087400613.2637.20.camel@dell>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 17 08:24:01 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 17 07:43:09 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Steve Kinneberg <kberg@pobox.com>
 Cc: Jayateerth Fouzdar <fjayateerth@yahoo.com>, linux1394-devel@lists.sourceforge.net
 
-On Thu, 2004-06-17 at 07:16, Ben Collins wrote:
-> On Thu, Jun 17, 2004 at 07:28:20AM -0700, Jayateerth Fouzdar wrote:
-> > Hi Steve,
-> > 
-> > Thanks for your valuable suggestion.
-> > When i tried to recompile the linux 2.6.3 kernel with
-> > new version of drivers  (Linux1394 SVN Repository,
-> > Revision 1227 ), there were around 4to5 warnings while
-> > building the modules..like
-> > "In function 'hpsb_alloc_host' 
-> > Warning implicit declaration of function
-> > 'bitmap_zero'"
-> 
-> I didn't say use those drivers, I said use that kernel with the drivers
-> included with it. The newer drivers make use of things only found in
-> newer kernels. You'll need to really try the 2.6.7 kernel.
+> Also, there is a known problem with eth1394 and 1394b chipsets.  I don't
+> have a 1394b card myself, so I'm waiting to hear back from Sreehari on a
+> test hack I sent him.  If it works for him, I'll put a cleaned up
+> variation in Subversion.
 
-My bad.  I had suggested using the latest trunk with his 2.6.3 kernel. 
-I wasn't aware that internal kernel API had changed that much.
+Interesting. My tests with eth1394 were between my ultrasparc with a
+1394b card, and a G5 MacOSX box and it's 1394b....or maybe it wasn't,
+and I am just remembering wrong. Fact is, I do have this setup, so I can
+test aswell.
+
+Oh, I do remember having to make my ultrasparc's MTU around 1014 or less
+or else I got those damn "crossing page boundary" problems.
 
 -- 
-Steve Kinneberg
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
