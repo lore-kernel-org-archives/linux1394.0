@@ -1,40 +1,36 @@
-Message-Id: <200501081119.j08BJpE09036@netlx050.vf.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: my understanding about isochronous transmission
-MIME-Version: 1.0
+From: Jim Radford <radford@indigita.com>
+Subject: [PATCH] update csr1212 cache bus generation on bus reset
+Message-ID: <20050108013225.GB17451@indigita.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan  8 03:20:13 2005
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Fri Jan  7 17:33:01 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>, Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,all
-according to the book <<Firewire System Architecture>> 2e, "Node wishing to
-perform isochronous transfers must first obtain an isochronous channel
-number via the CHANNELS_AVAILABLE register", and "isochronous nodes must
-access the BANDWIDTH_AVAILABLE register to request the bandwidth needed to
-perform their isochronous transfers." To my understanding, these two are
-needed for Isochronous Resource Management, BUT not necessary for
-isochronous transmission. In other words, one node can win the isochronous
-arbitration and do some isochronous transfers, even it didnt access the
-CHANNELS_AVAILABLE and BANDWIDTH_AVAILABLE.  Like what I see in raw1394.c,
-in handle_iso_send, nothing is done for "allocation of a channel number and
-bandwidth" before calling the hpsb_send_packet. 
+Dan and Ben,
 
-Did I miss anything? I would like to have your feedback / comments, cuz this
-is important for part of my running thesis. 
-Thank you in adv.  
+We need to update the old csr1212 cache's bus generation after a bus
+reset once we decide it is still valid.
 
-Rgrds,
-Zhang Yuchen
-MSc Student
-Control Engineering Group
-University of Twente
-The Netherlands
+Signed-off-by: Jim Radford <radford@indigita.com>
+
+--- linux-2.6/drivers/ieee1394/nodemgr.c.orig	2005-01-06 12:33:21.000000000 -0800
++++ linux-2.6/drivers/ieee1394/nodemgr.c	2005-01-06 19:50:30.000000000 -0800
+@@ -1144,7 +1209,11 @@
  
-
+ 		/* Mark the node as new, so it gets re-probed */
+ 		ne->needs_probe = 1;
++	} else {
++		// old cache is valid, so update its generation
++		struct nodemgr_csr_info *ci = ne->csr->private;
++		ci->generation = generation;
+ 		// free the partially filled now unneeded new cache
+ 		kfree(csr->private);
+ 		csr1212_destroy_csr(csr);
 
 
 
