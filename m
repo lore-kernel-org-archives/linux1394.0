@@ -1,86 +1,64 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: [UPDATE PATCH] ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
-Message-ID: <20050303232235.GC16078@us.ibm.com>
-References: <20050222172902.GV9231@conscoop.ottawa.on.ca> <20050222173733.GB2711@us.ibm.com> <20050303220752.GS1111@conscoop.ottawa.on.ca>
+From: "Panagiotis Issaris" <panagiotis.issaris@mech.kuleuven.ac.be>
+Subject: Re: [PATCH] raw1394 missing failure handling
+Message-ID: <20050303225509.GB7442@mech.kuleuven.ac.be>
+References: <d120d500050302062451cc2af3@mail.gmail.com> <4225CDEF.4070501@mech.kuleuven.ac.be> <20050303214843.GQ1111@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
-In-Reply-To: <20050303220752.GS1111@conscoop.ottawa.on.ca>
+In-Reply-To: <20050303214843.GQ1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  3 15:23:47 2005
+Date: Thu Mar  3 14:57:23 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
+Cc: dtor_core@ameritech.net, Anton Altaparmakov <aia21@cam.ac.uk>, lkml <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 03, 2005 at 05:07:52PM -0500, Jody McIntyre wrote:
-> On Tue, Feb 22, 2005 at 09:37:33AM -0800, Nishanth Aravamudan wrote:
-> > On Tue, Feb 22, 2005 at 12:29:02PM -0500, Jody McIntyre wrote:
-> > > Please add a Signed-off-by: line.
+Hi Jody,
+
+My previous e-mail seemed to be messed up by Thunderbird... so now I'm using good
+old Mutt again.
+
+On Thu, Mar 03, 2005 at 04:48:43PM -0500 or thereabouts, Jody McIntyre wrote:
+> > Thanks. Here's my third try :-)
 > > 
-> > Will do, I just wanted to get you a patch to test first. If it works,
-> > I'll send an "official" one :)
+> > With friendly regards,
+> > Takis
 > 
-> It's been over a week and nobody's reported any problems with your
-> patch.  Please send an "official" one and I will apply it.
+> I'll apply this to the 1394 tree and send it to Linus after testing if
+> you add a Signed-off-by: line per Documentation/SubmittingPatches .
+> Also, please cc linux1394-devel@lists.sourceforge.net with ieee1394
+> changes.
 
-Description: Use wait_event_interruptible() instead of the deprecated
-interruptible_sleep_on(). Add a helper function to make the condition
-for wait_event_interruptible() sane and lock-safe. Patch is compile-tested.
-
-Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
+Sure! Thanks!
 
 
---- 2.6.11-v/drivers/ieee1394/video1394.c	2005-03-01 23:37:49.000000000 -0800
-+++ 2.6.11/drivers/ieee1394/video1394.c	2005-03-03 15:22:01.000000000 -0800
-@@ -699,6 +699,17 @@ static void initialize_dma_it_ctx(struct
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1<<d->ctx);
- }
+Adds the missing failure handling for a __copy_to_user call.
+
+
+Signed-off-by: Panagiotis Issaris <takis@gna.org>
+
+
+diff -pruN linux-2.6.11/drivers/ieee1394/raw1394.c linux-2.6.11-pi/drivers/ieee1394/raw1394.c
+--- linux-2.6.11/drivers/ieee1394/raw1394.c	2005-03-02 11:44:26.000000000 +0100
++++ linux-2.6.11-pi/drivers/ieee1394/raw1394.c	2005-03-02 15:27:15.000000000 +0100
+@@ -443,7 +443,10 @@ static ssize_t raw1394_read(struct file 
+                         req->req.error = RAW1394_ERROR_MEMFAULT;
+                 }
+         }
+-        __copy_to_user(buffer, &req->req, sizeof(req->req));
++        if (__copy_to_user(buffer, &req->req, sizeof(req->req))) {
++                free_pending_request(req);
++                return -EFAULT;
++        }
  
-+static inline unsigned video1394_buffer_state(struct dma_iso_ctx *d,
-+					      unsigned int buffer)
-+{
-+	unsigned long flags;
-+	unsigned int ret;
-+	spin_lock_irqsave(&d->lock, flags);
-+	ret = d->buffer_status[buffer];
-+	spin_unlock_irqrestore(&d->lock, flags);
-+	return ret;
-+}
-+
- static int __video1394_ioctl(struct file *file,
- 			     unsigned int cmd, unsigned long arg)
- {
-@@ -952,24 +963,12 @@ static int __video1394_ioctl(struct file
- 			    return -EINTR;
- 			}
- 
--#if 1
--			while (d->buffer_status[v.buffer]!=
--			      VIDEO1394_BUFFER_READY) {
--				spin_unlock_irqrestore(&d->lock, flags);
--				interruptible_sleep_on(&d->waitq);
--				spin_lock_irqsave(&d->lock, flags);
--				if (signal_pending(current)) {
--					spin_unlock_irqrestore(&d->lock,flags);
--					return -EINTR;
--				}
--			}
--#else
--			if (wait_event_interruptible(d->waitq,
--						     d->buffer_status[v.buffer]
--						     == VIDEO1394_BUFFER_READY)
--			    == -ERESTARTSYS)
-+			spin_unlock_irqrestore(&d->lock, flags);
-+			wait_event_interruptible(d->waitq,
-+					video1394_buffer_state(d, v.buffer) == VIDEO1394_BUFFER_READY);
-+			if (signal_pending(current))
- 				return -EINTR;
--#endif
-+			spin_lock_irqsave(&d->lock, flags);
- 			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
- 			break;
- 		default:
+         free_pending_request(req);
+         return sizeof(struct raw1394_request);
+
+
+-- 
+  K.U.Leuven, Mechanical Eng.,  Mechatronics & Robotics Research Group
+  http://people.mech.kuleuven.ac.be/~pissaris/
+
 
 
 
