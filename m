@@ -1,39 +1,31 @@
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20021024003606.GO536@phunnypharm.org>
-References: <20021023233630.GN536@phunnypharm.org>
-	<002301c27af3$9bd319e0$2b416b82@ai.sri.com> 
-	<20021024003606.GO536@phunnypharm.org>
-Message-Id: <1035421089.13377.55.camel@kino.dennedy.org>
+In-Reply-To: <20021023183024.A10580@morpheus>
+References: <1035408874.13377.14.camel@kino.dennedy.org>
+	<20021023175209.A10547@morpheus>
+	<1035410883.13377.27.camel@kino.dennedy.org> 
+	<20021023183024.A10580@morpheus>
+Message-Id: <1035421680.13377.66.camel@kino.dennedy.org>
 Mime-Version: 1.0
-Subject: Re: Cycle master patch
+Subject: Re: libraw1394 branches
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 18:15:08 2002
+Date: Wed Oct 23 18:15:06 2002
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Kurt Konolige <konolige@AI.SRI.COM>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2002-10-23 at 20:36, Ben Collins wrote:
+On Wed, 2002-10-23 at 18:30, Dan Maas wrote:
 > 
-> Thanks, now I just need some feedback from ppl who can test it.
-> Especially someone who has a pcilynx card.
-
-It is beginning to become a real problem with a lack of pcilynx
-developers and testers. The rawiso work will be held up as well. I have
-seen Dan Maas mention a number of times the need for someone with a
-pcilynx to help. It never used to be a problem when Andreas Bombe was
-active because he was primarily (solely?) a pcilynx user. I would rather
-not propose dropping support for it, but for planning purposes, how long
-do you think we should wait before saying that it clearly holds back
-progress? I would say that if the rawiso API is completely finished,
-polished, has user space support and still no pcilynx support, then we
-need to re-examine the issue.
-
-I will give a crack at testing this patch on ohci. If it works but we
-don't get any pcilynx feedback and you are not comfortable with it in
-the trunk, then I propose we add it to the currently ohci-exclusive
-rawiso branch.
+> I would prefer if direct usage of the IOCTL interface were
+> discouraged. libraw1394 provide sa layer of indirection that allows us
+> to make changes in the kernel interface without breaking user-space
+> programs.
+> 
+OK, from a change-management and interface-oriented perspective I whole
+heartedly agree, and if someone wants to directly use raw1394 ioctl,
+then they will have to deal with managing changes at raw1394 or its
+kernel header. I'm still interested to hear Manfred's opinion though. 
 
 
 
