@@ -1,32 +1,63 @@
-Message-ID: <41B94D97.8060301@informatik.uni-bremen.de>
+Message-ID: <41B94A27.2010801@informatik.uni-bremen.de>
 From: Arne Caspari <arnem@informatik.uni-bremen.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] Fix rmmod hang when NodeMgr exits
-References: <20041104164020.GC586@conscoop.ottawa.on.ca>
-In-Reply-To: <20041104164020.GC586@conscoop.ottawa.on.ca>
+Subject: Re: linux1394 patches merged
+References: <1102556231.3714.14.camel@kino.dennedy.org>
+In-Reply-To: <1102556231.3714.14.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec 10 01:27:20 2004
+Date: Fri Dec 10 01:27:18 2004
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <linux1394@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Daniel Drake <dsd@gentoo.org>, Christoph Hellwig <hch@lst.de>, Adrian Bunk <bunk@stusta.de>, Damien Douxchamps <ddouxcha@is.naist.jp>, Parag Warudkar <kernel-stuff@comcast.net>, Andrew Morton <akpm@osdl.org>, "Randy.Dunlap" <rddunlap@osdl.org>, Jesper Juhl <juhl-lkml@dif.dk>, Philippe De Muyter <phdm@localhost>, linux-kernel@vger.kernel.org
 
-Jody McIntyre wrote:
+Dan Dennedy wrote:
 
->This patch adds a missing up() to fix a hang on the _second_ rmmod of any
->low-level driver.  If nodemgr_host_thread is waiting on hi->reset_sem when
->nodemgr_remove_host runs, nodemgr_serialize will be down()ed but never up()ed.
->This results on a hang next time nodemgr_remove_host runs.
+>Hi folks,
+>Just a shout out to let you know I have synced our subversion tree
+>against bitkeeper linux-2.6, and I applied many patches you have
+>submitted to the linux1394-devel mailing list over the past few months.
+>Thank you for your patience, and I will help Ben Collins as much as I
+>can to keep it current. We hope to get these changes into the 2.6.10
+>release.
 >  
 >
 
-Removal of drivers like eth1394 hangs for me even with the patch. This 
-bug is there for several kernel versions now. Does anybody know what 
-might cause this hang? Or does anybody else even suffer the same issue?
+Hi,
 
+I know I am a bit late to join this discussion. But I have not had the 
+time to dig into some issues I had and to continue development on my new 
+driver.
 
- /Arne
+There is an issue with the recent hotplug patches ( and not only the 
+recent ones ) which define hotplug matches for devices. The problem is 
+that "raw1394" and "video1394" define matches for devices ( in my case 
+the IIDC-1394 cameras; spec_id = 0xa02d, version = 0x100|0x102|0x103 ) 
+to get loaded by the hotplug scripts. As far as I can see, defining such 
+a match causes the first driver loaded to get the device object for the 
+matched device. Subsequent matches do not get a device object.
+
+Since neither "raw1394" nor "video1394" are drivers specific to the 
+devices they define matches for, no other ( specialized ) driver can 
+ever get a device object. I am developing a v4l2 driver for the IIDC 
+cameras which is based on the "video-2-1394" driver which again is 
+designed around the device object and the callbacks of the ieee1394 bus 
+driver. This driver never gets loaded since "raw1394" is the first match 
+for the device signature and I had to patch "raw1394" and "video1394" 
+not to match on anything.
+
+Both mentioned drivers are generic protocol drivers for the IEEE-1394 
+bus so in my opinion, if they define a match at all it should be the 
+IEEE-1394 bus ( or an OHCI1394 card ) but never a match for a specific 
+device ( since the drivers do not know anything about the device and 
+therefore never need the device object ).
+
+The only other solution I would see is if the kernel would assign a 
+device object to EVERY module that defines a match for a device. But I 
+think that not matching the generic drivers would be the cleaner solution.
+
+ -Arne
 
 
 
