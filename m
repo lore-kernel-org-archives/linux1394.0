@@ -1,54 +1,50 @@
-Message-ID: <3F49D2BA.2060009@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394
- release coming)
-References: <3F492088.5050507@ict.tuwien.ac.at> <4889.1061791819@www18.gmx.net>
-In-Reply-To: <4889.1061791819@www18.gmx.net>
+References: <3F48F13A.4050201@ict.tuwien.ac.at>
+Subject: Re: libraw1394: inconsistent data types
+Message-ID: <17755.1061792355@www18.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 25 08:34:04 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Aug 24 23:25:09 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: linux1394-devel@lists.sourceforge.net
 
-a.neundorf-work@gmx.net wrote:
->>OK. I commited your patch for 2.5 on trunk. 
->>I did one modification: 
->>Now we always use vmalloc to allocate these buffers. I removed your  
->>check of the size (your patch used vmalloc for buffers > 128 kb and  
->>kmalloc for smaller ones). I think it does not make much sense to check  
->>against 128 kb. If we do such check, the size of a page as limit would  
->>make more sense (using kmalloc for buffers up to one page and and  
->>vmalloc for bigger ones), but IMHO it should be OK to generally use 
->>vmalloc. 
-> 
+> As Alexander Neudorf pointed out some time ago, there is some  
+> inconsistency concerning the data types of arm_tag in libraw1394 (in one  
+> place it is an octlet_t, in another an unsigned log). I had a look at  
+> this problem and found out, that the same is true for the other tag  
+> variables (in raw1394_start_* etc.) It seems that the problem was  
+> introduced some years ago, when tag in struct raw1394_request (i. e. in  
+> the user-kernel interface) was changed from unsigned long to __u64, but  
+> it was left unsigned long (which is a 32 bit unsigned integer for most  
+> of us) everywhere else. 
 >  
-> I did the same in my first version of the patch, but then somebody
-> complained 
-> that using vmalloc() for blocks below 128kb would waste resources compared 
-> to using kmalloc(), since there is some overhead (as he stated in his mail).
+> I tried to fix this problem. The patch is attached. A two comments: 
+> 1) Now tag (as well as arm_tag) is a 64 bit integer everywhere.  
+ 
+Very nice :-) 
+ 
+Btw. could you please also have a look at the patches from Alexander Unrau ?
 
-According to Rubini's book "Linux Device Drivers" vmalloc has more 
-overhead, because it has to build page tables. It says, "Therefore, it 
-doesn't make sense to call vmalloc to allocate just one page." Hence I 
-think the only reasonalbe limit for such condition could be the size of 
-one page. Nevertheless I would not regard the additional overhead as a 
-problem here, because this allocation does not happen frequently, but 
-only once for each mapping.
+http://sourceforge.net/mailarchive/message.php?msg_id=4308325 
+http://sourceforge.net/mailarchive/message.php?msg_id=4279040 
+ 
+If you don't find the patches I have them and can send them to you, if you
+want 
+to :-) 
+ 
+Bye 
+Alex 
+ 
 
->>I did not apply the patch on the 2.4 branch. I think, it could safely be  
->>applied, but because we have the code freeze, I do not want to do this  
->>without discussion. If nobody opposes, I would commit it on that branch  
->>as well. 
-> 
->  
-> I use it since months with 2.4 and it works here without any problems :-) 
-
-Since Ben also suggested to apply it to linux-2.4, I commited it a few 
-minutes ago.
-
-Manfred
+-- 
+COMPUTERBILD 15/03: Premium-e-mail-Dienste im Test
+--------------------------------------------------
+1. GMX TopMail - Platz 1 und Testsieger!
+2. GMX ProMail - Platz 2 und Preis-Qualitätssieger!
+3. Arcor - 4. web.de - 5. T-Online - 6. freenet.de - 7. daybyday - 8. e-Post
 
 
 
