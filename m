@@ -1,42 +1,46 @@
-Message-ID: <1068562539.3fb0f86b6e893@webmail.netregistry.net>
-From: Dmitri Katchalov <dmitrik@users.sourceforge.net>
-Subject: hl_drivers_lock and CONFIG_PREEMPT
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
+Subject: iso problems with Transmeta Crusoe/Longrun
+Message-ID: <15648.1068560542@www59.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 11 06:56:13 2003
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Tue Nov 11 06:23:04 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Greetings,
+Hi, 
+ 
+with a 800 MHz Transmeta Crusoe with Longrun chipset I experience heavy
+problems when receiving iso 
+packets. 
+If I simply start the iso transmission from the camera to the box, it works.
+ 
+If I do anything, e.g. start some small app while the iso receiving is
+active, I don't receive all packets. 
+I'm already using mlock() for all my buffers and pthread_setsched() to set
+real-time priority. 
+I expect to receive 1090 packets, each containing 2940 bytes. 
+ 
+I think it might be related to the dma/pci bus handling of the chipset... 
+ 
+Btw. the same effect happens under windows with a the same camera hardware
+but completely independent 
+written driver software. 
+ 
+Any ideas ? 
+ 
+Bye 
+Alex 
+ 
 
-I've tracked down the "sleeping in invalid context" issue
-I reported earlier to the usage of hl_drivers_lock in 
-highlevel.c
+-- 
+NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
+Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
 
-Apparently a number of functions that can sleep 
-(such as kernel_thread() in nodemgr_add_host() etc.)
-are called while this lock is held.
+Jetzt kostenlos anmelden unter http://www.gmx.net
 
-It does not look like a serious problem to me 
-as the lock is practially never contested but 
-my 2.6.0 kernel compiled with SMP and PREEMPT 
-keeps reminding me about it by flooding my log 
-files. Unfortunately I don't have a good solution 
-to offer at this point.
-
-Also please disregard my other message about 
-"resource temporarily unavailable" issue. It turned 
-out to be a hardware problem. Front panel connector 
-was wired incorrectly and it was flooding the bus 
-with bus resets for as long as device stayed plugged 
-in. Took me a week to figure this out, but I learned 
-a great deal about 1394 :)
-
-Regards,
-Dmitri
-
++++ GMX - die erste Adresse für Mail, Message, More! +++
 
 
 
