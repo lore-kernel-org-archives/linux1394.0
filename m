@@ -1,29 +1,36 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [Linux1394-cvslog] rev 623 - trunk
-Message-ID: <20021020165913.A4015@morpheus>
-References: <E1839rI-0003q9-00@zachery.phunnypharm.org> <m3lm4ti0bm.fsf@DK300KRH.bang-olufsen.dk> <20021020160401.GF696@phunnypharm.org>
-Mime-Version: 1.0
-In-Reply-To: <20021020160401.GF696@phunnypharm.org>; from bcollins@debian.org on Sun, Oct 20, 2002 at 12:04:01PM -0400
+Message-Id: <200210202048.g9KKmObi015973@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: debugging IEEE1394
+In-Reply-To: <3DB2D8E1.9010600@mobileye.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 20 14:00:02 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Oct 20 13:49:01 2002
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, linux1394-devel@lists.sourceforge.net
+To: eyal@mobileye.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-> In fact, I'd wager that we can hide the entire packet struct from
-> everything but ieee1394.o, but ohci1394 and pcilynx may prove me
-> wrong on that. At the very least, sbp2, dv1394, eth1394, et al,
-> should not know what a packet is.
+On 20 Oct, Eyal Bagon wrote:
+> hello
+> I didn't find the right patch, I tried to get newer version of the 
 
-dv1394 and my newer rawiso work do not make use of the hpsb
-'packet'. I found that a simple ringbuffer of data is more appropriate
-for isochronous transmission than discrete packets.
+http://www.geocrawler.com/mail/thread.php3?subject=Oxford+911%2C+SMP%2C+OHCI%2C+Broken...&list=2711
 
-Regards,
-Dan
+The patch was posted by Kristian Hogsberg. It did not solve the
+problem of the original poster though.
+
+> kernel but I have a few problems [...]
+> How can I update the 2.4.18 drivers to solve the problems , or how can I 
+> compile the 2.4.19 drivers with my kernel ?
+
+All drivers/ieee1394/ of 2.4.19 should compile in 2.4.18, except
+for video1394 and dv1394.
+-- 
+Stefan Richter
+-=====-=--=- =-=- =-=--
+http://arcgraph.de/sr/
+
 
 
 
