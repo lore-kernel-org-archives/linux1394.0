@@ -1,125 +1,174 @@
-Message-ID: <e2e1047f041108000263d1089d@mail.gmail.com>
-From: girish wadhwani <girish.wadh@gmail.com>
-Reply-To: girish wadhwani <girish.wadh@gmail.com>
-Subject: Nosy Missing Packets
-Mime-Version: 1.0
+Message-ID: <418D7683.206@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Question about service period
+References: <20041104081046.17961.qmail@web17508.mail.tpe.yahoo.com>
+In-Reply-To: <20041104081046.17961.qmail@web17508.mail.tpe.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  8 00:25:00 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov  6 17:19:28 2004
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+alexjoyee wrote:
+>  (1) What is service period of the 1394 Isochronous
+>  devices?? Do the ISO-devices need to be service every
+>   frame or it can be served with other period???=20=20=20=20
 
-I am unable to see packets send out sent out by the root node using
-nosy. I am running 2.6.8.1 with the subversion version of nosy. I
-connected my pcilynx card to a ohci card. Another port of the ochi
-card is connected to an M-Audio FW410. I see the read responses by the
-410 but I don't see the requests going out. Any suggestions ?
+Do you mean isochronous reception? Or transmission?
 
--Girish 
+AFAIU it is the programmer's choice of a buffer size. I.e. use a bigger=20
+buffer for less interrupts to service but with the drawback of higher=20
+latency. Or the other way around: smaller buffer, lower latency, more=20
+interrupts. (I never programmed iso transmit/receive myself so I cannot=20
+be more specific.)
 
-236736  bus reset
-236739  self id: phy_id=00, link active, gap_count=63, speed=S400
-237065  self id: phy_id=02, link active, gap_count=63, speed=S400, irm
-contender, initiator
-485770  dest=0xffc2, tl=0x8, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x423d0f3, crc=0x713a6c8e, ack_complete
-486775  dest=0xffc2, tl=0x9, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x31333934, crc=0x323eff4d, ack_complete
-488378  dest=0xffc2, tl=0xa, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6481f2, crc=0xcf1c208c, ack_complete
-489635  dest=0xffc2, tl=0xb, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0xd6c01, crc=0xecc685a5, ack_complete
-490875  dest=0xffc2, tl=0xc, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x100afb38, crc=0xc6abee4, ack_complete
-492395  dest=0xffc2, tl=0xd, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6d13e, crc=0xf958c519, ack_complete
-493255  dest=0xffc2, tl=0xe, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0xc0083c0, crc=0x1165a582, ack_complete
-494112  dest=0xffc2, tl=0xf, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x30007f5, crc=0xeb4c1a9a, ack_complete
-495157  dest=0xffc2, tl=0x10, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x81000009, crc=0x5643a54f, ack_complete
-496256  dest=0xffc2, tl=0x11, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x17010058, crc=0xa1ceeda9, ack_complete
-497119  dest=0xffc2, tl=0x12, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x8100000c, crc=0x77ba8342, ack_complete
-498262  dest=0xffc2, tl=0x13, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0xd1000001, crc=0x7b6e9ed4, ack_complete
-499047  dest=0xffc2, tl=0x14, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x49362, crc=0x200a3b9b, ack_complete
-500255  dest=0xffc2, tl=0x15, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x1200a02d, crc=0x39a89562, ack_complete
-501137  dest=0xffc2, tl=0x16, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x13014001, crc=0x877967f1, ack_complete
-502005  dest=0xffc2, tl=0x17, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x17010058, crc=0xfb8a3a03, ack_complete
-502880  dest=0xffc2, tl=0x18, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x8100000d, crc=0x9db6e60b, ack_complete
-503754  dest=0xffc2, tl=0x19, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x4073e, crc=0x15ffe03d, ack_complete
-504630  dest=0xffc2, tl=0x1a, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0xe0cc8a14, ack_complete
-505519  dest=0xffc2, tl=0x1b, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0xfbd2aca7, ack_complete
-506670  dest=0xffc2, tl=0x1c, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x4d2d4155, crc=0xfd8e04ec, ack_complete
-508006  dest=0xffc2, tl=0x1d, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x44494f00, crc=0x89871f46, ack_complete
-508885  dest=0xffc2, tl=0x1e, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6746e, crc=0x2cdc7d87, ack_complete
-509754  dest=0xffc2, tl=0x1f, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0x97aa366b, ack_complete
-510627  dest=0xffc2, tl=0x20, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0xd5a574d4, ack_complete
-511502  dest=0xffc2, tl=0x21, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x46572042, crc=0xac4a75f4, ack_complete
-512392  dest=0xffc2, tl=0x22, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6f6f746c, crc=0xd6c2a6d9, ack_complete
-513275  dest=0xffc2, tl=0x23, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6f616465, crc=0xf552645c, ack_complete
-514509  dest=0xffc2, tl=0x24, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x72000000, crc=0xc9293dc6, ack_complete
-515524  dest=0xffc2, tl=0x25, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6746e, crc=0x2aba5f4, ack_complete
-516627  dest=0xffc2, tl=0x26, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0x8fe1a37e, ack_complete
-517626  dest=0xffc2, tl=0x27, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x0, crc=0x94ff85cd, ack_complete
-518502  dest=0xffc2, tl=0x28, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x46572042, crc=0x6fa566df, ack_complete
-519388  dest=0xffc2, tl=0x29, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6f6f746c, crc=0x2311f894, ack_complete
-520251  dest=0xffc2, tl=0x2a, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x6f616465, crc=0x36bd7777, ack_complete
-521119  dest=0xffc2, tl=0x2b, rt=0x1, read_quadlet_response, pri=0x0,
-src=0xffc0, complete, data=0x72000000, crc=0x5082f947, ack_complete
-523403  dest=0xffc1, tl=0x7, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc2, offs=0xfffff0000400, crc=0x966cef05, no ack
-856365  dest=0xffc1, tl=0x8, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc2, offs=0xfffff0000400, crc=0xfb2a1c4b, no ack
-189313  dest=0xffc1, tl=0x9, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc2, offs=0xfffff0000400, crc=0xf0eaa6b9, no ack
-524347  dest=0xffff, tl=0xa, retry_x, write_quadlet_request, pri=0x0,
-src=0xffc2, offs=0xfffff0000234, data=0xc000001f, no ack
-525114  phy config: set_root_id=02
-110542  dest=0xffff, tl=0x1, retry_x, write_block_request, pri=0x0,
-src=0xffc0, offs=0xffffc8029000,data_length=0x8, extended_tcode=0x0,
-crc=0xb64516c6, data=[00000001 00020000] , crc=0x6da80663, no ack
-904624  bus reset
-904627  self id: phy_id=01, link active, gap_count=63, speed=S400, irm
-contender, initiator
-153591  dest=0xffc0, tl=0x2c, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc1, offs=0xfffff0000400, crc=0x80ab8ba9, no ack
-486821  dest=0xffc0, tl=0x2d, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc1, offs=0xfffff0000400, crc=0x8b6b315b, no ack
-819773  dest=0xffc0, tl=0x2e, retry_x, read_quadlet_request, pri=0x0,
-src=0xffc1, offs=0xfffff0000400, crc=0x972afe4d, no ack
-154824  dest=0xffff, tl=0xb, retry_x, write_quadlet_request, pri=0x0,
-src=0xffc1, offs=0xfffff0000234, data=0xc000001f, no ack
-155687  phy config: set_root_id=01
+Maybe a look into the OHCI spec would also help a bit.
+
+>  (2) If a device would like to transfer data to the
+>   other node. If the transfer speed of a segment of
+>  cable in path between the source and destination is
+>   lower than the devices requirement.
+
+A phy with e.g. maximum speed S200 would of course discard all packets=20
+of speed S400. When chosing the spee for a packet, the sending node has=20
+therefore to take into account
+- the phy speeds of all nodes between itself and the receiver,
+- the phy speed of the receiver,
+- the link speed of the receiver.
+Phy speeds are announced during bus initialization by selfID packets.
+
+A bus manager (a node with special capabilities) collects all selfIDs=20
+and computes a speed map. The map is a matrix of maximum speeds possible=20
+between any two nodes. All nodes may access this speed map in unit=20
+registers of an active bus manager. Windows and MacOS PCs may act as bus=20
+manager, Linux does not. However Linux' ieee1394 driver maintains its=20
+own speed map. I do not know if local user programs can access this map.
+
+ >  How does a atbitrator to do bandwidth reservation ??
+
+Another special node, the isochronous resource manager (IRM), maintains=20
+a CHANNELS_AVAILABLE register and a BANDWITH_AVAILABLE register.=20
+Windows, MacOS, and Linux PCs may act as IRM. The following steps are=20
+used to access these register for channel and bandwidth reservation:
+1. Monitor bus resets.
+2. Find the IRM.
+3. Check for free channels.
+4. Allocate channel(s).
+5. Check for free bandwidth.
+6. Allocate bandwidth.
+7. Monitor subsequent bus resets and re-allocate channels and bandwidth.
+8. De-allocate channels and bandwidth.
+
+Step-by-step:
+
+1. Monitor bus resets.
+You have to do this in orer to
+- collect selfIDs to find the IRM (actually the ieee1394 driver
+   collects the seldIDs, I think application programs can get them
+   from there) [see also step 2.],
+- delay the first allocation of channel(s) and bandwidth for 1000ms
+   after a bus reset [see also step 7.].
+
+2. How to find the node ID of the IRM:
+Check all selfIDs for set L and C bit. Of these selfIDs, the one with=20
+the highest phyID is the node ID of the IRM.
+
+3. How to check for a free a channel number:
+CHANNELS_AVAILABLE contains 64 bit, one for each channel. It is split=20
+into two quadlets: channels_available_hi for channels 0...31 and=20
+channels_available_lo for channels 32...63. Read the register (by=20
+quadlet read requests to the IRM) and check whether the according bit
+is 1. Then the channel is free.
+
+4. How to allocate a channel:
+Do a lock-compare-swap transaction to CHANNELS_AVAILABLE. The request=20
+packet contains
+- two quadlets with the value previously read from CHANNELS_AVAILABLE,
+- two quadlets with the new value to be written to CHANNELS_AVAILABLE
+   with the bit(s) of the requested channel(s) set to zero.
+If the lock transaction succeeds and two quadlets with the value of
+CHANNELS_AVAILABLE from *before* the lock-compare-swap transaction are=20
+returned in the lock response, then the channel was granted.
+
+5. How to check for free bandwith:
+BANDWIDTH_AVAILABLE contains 32 bits, of which only the lowest 13 bits=20
+are used for "bw_remaining", the higher bits are reserved. The number in=20
+the lower 13 bits means free "allocation units".
+Each allocation unit is the time required to transfer 1 quadlet at a=20
+speed of S1600 (20 ns). The maximum possible value is 4915 which is=20
+equivalent to about 100 =C2=B5s. This is the maximum time that can be spent=
+=20
+for isoch traffic during each isochronous cycle of 125 =C2=B5s. The remaini=
+ng=20
+25 =C2=B5s are reserved for async traffic.
+
+6. How to allocate bandwith:
+Calculate the bandwith required for your application, including the=20
+whole overhead of isochronous gap (0.04...0.05 =C2=B5s), arbitration (??),
+data prefix (0.04...0.16=C2=B5s), isoch packet (64bit + data payload +=20
+padding for 32 bit alignment + 32 bit) divided by transmission speed=20
+(100...400 Mbit/s), data end (0.24...0.25=C2=B5s).
+Note that at most one packet is transmitted per channel during one isoch=20
+cycle of 125 =C2=B5s. The data payload of the packet must not be more than=
+=20
+1024 Bytes at S100, 2048 Bytes at S200, 4096 Bytes at S400.
+Convert the time into allocation units =3D required time / 0.02 =C2=B5s.=20
+Subtract this value from the previously read "bw_remaining". Check that=20
+the remainder is >=3D0.
+Do a lock-compare-swap transaction to BANDWIDTH_AVAILABLE The request=20
+packet contains
+- one quadlet with the value previously read from BANDWIDTH_AVAILABLE,
+- one quadlet with the new value to be written to BANDWIDTH_AVAILABLE
+   which is lower than the old value.
+If the lock transaction succeeds and a quadlet with the value of
+BANDWITH_AVAILABLE from *before* the lock-compare-swap transaction is=20
+returned in the lock response, then the bandwidth was granted.
+
+7. How to handle subsequent bus resets
+You have to monitor for possible bus resets. If a reset occurs, you have=20
+to re-allocate your resources within 1000ms after the bus reset. This is=20
+why applications that did not possess resources before must delay their=20
+first allocation attempts for 1000ms [see step 1.] --- they have to give=20
+other applications the chance for re-allocations.
+If re-allocation fails, the streaming must be stopped immediately.
+
+8. How to de-allocate resources
+De-allocate channel(s) and bandwith by read requests followed by=20
+lock-compare-swap requests to the IRM in a similar manner like you=20
+allocated channels and bandwidth. (But now you set channel bits back to=20
+1 and increase bw_available.)
+You should de-allocate resources as soon as you stopped their usage.
+
+That was easy, hu?  ;-)
+
+A question to the library developers: Are there any utility functions in=20
+one of the 1394 related libraries that perform the various steps of=20
+isoch resource management?
+
+Two general remarks about isoch resource allocation:
+
+- The whole procedure is demanded by IEEE 1394 for "fairness".
+   (Actually it is demanded because if applications did not do this,
+   the isoch bandwith requirements could not be guaranteed.) However
+   as you can see from the procedure, there is nobody who checks
+   whether all applications properly allocated resources before they
+   use them. I suspect many applications do not follow this procedure
+   properly or not at all. Those programs are of course hacks but they
+   may work under controlled conditions.
+
+- Different nodes and processes may allocate, re-allocate, de-
+   allocate, and actually consume resources. E.g. a program on node
+   "A" allocates resources and then tells node "B" to begin streaming.
+   I.e. "A" reserves the resources and "B" consumes the resources.
+
+HTH,
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-- =3D-=3D=3D --=3D=3D=3D
+http://arcgraph.de/sr/
+
 
 
 
