@@ -1,71 +1,43 @@
-Message-ID: <05B4910E0216D411B14F00508B6A67A904537039@renexch5.rennes.thmulti.com>
-From: Henry Jean-Baptiste <jean-baptiste.henry@thomson.net>
-Subject: RE: amdtp streaming problem
-MIME-Version: 1.0
+Subject: Re: Kernel debug output caused by 1394 modules while using Kino +
+	Kernel 2.6.5 (sleeping function called...)
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <20040420040329.GG3647@phunnypharm.org>
+References: <407A2EAF.1080508@cisco.com> <407B0A6D.3050304@cisco.com>
+	 <20040412212227.GY1947@phunnypharm.org> <1082429509.1673.72.camel@gaston>
+	 <20040420030140.GF3647@phunnypharm.org> <1082432014.1689.74.camel@gaston>
+	 <20040420040329.GG3647@phunnypharm.org>
+Message-Id: <1082436191.1677.86.camel@gaston>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 20 00:56:01 2004
-Content-Type: text/plain;
-	charset="ISO-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Mon Apr 19 21:44:01 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Hugo Villeneuve' <hvilleneuve@cvds.com>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Richard Kinder <rkinder@cisco.com>, linux1394-devel@lists.sourceforge.net
 
-Hello Hugo,
+On Tue, 2004-04-20 at 14:03, Ben Collins wrote:
+> > > I looked at it once. It's going to take some real rework to get it
+> > > right.
+> > 
+> > Isn't it possible to just queue pool disposal to a workqeueu or such ?
+> 
+> Pool disposal? This is the iso layer in ohci1394 pulling a spinlock.
 
-I am not sure that I will answer your question completely, because what I
-had done with amdtp was a bit quick-and-dirty, and the issues I went into
-were solved by a low-level guy, and that's not my case so I will try to
-explain as much as possible.
-Anyway, I have a small audio sender using amdtp module. This sender receives
-packets from an IP socket and just transmits them on 1394. When no packets
-arrive, the amdtp is closed, when some packets arrive the amdtp is opened
-and used (the famous "write" call). When no more packets arrive, the amdtp
-is closed.
+Hrm... Ok, I don't know that code enough, it looked like it was dying
+in the DMA pool stuff, but then, if it ends up calling all sorts of
+things with the spinlock held, then pretty much anything can happen
+indeed.
 
-What we did is to protect the "write" and "close" functions by alarms. Here
-is a sample of code :
+Now looking at the code, it's not the ISO layer, but rather raw1394
+which is a bit dumb here.
 
-In the sending audio function :
+I don't understand the locking strategy in there though, but it makes
+sense _not_ to call hpsb_{un}listen_channel with the lock held.
 
-  /* TimeOut Alarm set because write is blocking */
-  previous = signal( SIGALRM, timeoutWrite );
-  alarm( 1 );
-  /* Send the data to the AMDTP driver */
-  ret = write( amdtpFileDesc, pcmData, length );
-  alarm( 0 );
-  signal( SIGALRM, previous );
+Ben.
 
 
-In the close amdtp function :
-
-  /* TimeOut Alarm set because close is blocking !!! */
-  previous = signal( SIGALRM, timeoutClose );
-  alarm( 1 );
-  /* Close the 1394 AMDTP device */
-  close( amdtpFileDesc );
-  alarm( 0 );
-  signal( SIGALRM, previous );
-
-Basically I have only the audio sending process running on my machine that's
-why we used the "signal" facility.
-What happens here is that when the write is stuck, the close call will also
-be stuck, and that surprised me because it is supopsed to be a very simple
-call that always succeeds (well I was thinking that before :).
-The timeoutWrite and timeoutClose functions are just for me to make a log on
-screen and adjust some parameters. This solution allows me to recover from
-the blocking, so my application can reopen and use the amdtp immediately
-after, automatically.
-
-Finally, my guess is that the write blocking was caused by unsufficient
-packet feeding from my IP socket. That's why I am not sure that my issue is
-related to yours.
-
-That was my 2 cents !
-I hope I was not to unclear.
-
-Cordially
-
-Jean-Baptiste
 
 
 
