@@ -1,44 +1,74 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: rawiso 2.4 backport / ioctl stuff
-Message-ID: <20030311175345.B6441@morpheus>
-References: <1047418641.10181.327.camel@insanity.tek.net> <NDBBLGIKBJENLAMOLFHGKEOFBKAB.mknecht@controlnet.com>
-Mime-Version: 1.0
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGKEOFBKAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Tue, Mar 11, 2003 at 02:25:00PM -0800
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: rawiso 2.4 backport / ioctl stuff
+Message-ID: <NDBBLGIKBJENLAMOLFHGKEOFBKAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-reply-to: <1047418641.10181.327.camel@insanity.tek.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 11 14:55:05 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Mar 11 14:26:04 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: Bob Ham <rah@bash.sh>, Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Bob Ham <rah@bash.sh>, Dan Maas <dmaas@maasdigital.com>
+Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-> > During a cycle, a number of packets may be transmitted over the
-> > bus.  What are the limits on the number and sizes of packets that
-> > may be transmitted?
+> > > I think this is a great way to get started, but it will fall flat very
+> > > quickly in the studio. I already run 100's of audio channels
+> in Jack. We
+> > > cannot put a single audio channel on a single Iso channel.
+> More likely we
+> > > need a mechanism for connection management that says each PC
+> on the 1394
+> > > network transmits on a single Iso channel, and packs it's
+> audio data into
+> > > the same channel. On the receiving end we need to pull out
+> the pieces of
+> > > audio that go to our applications and ignore the rest.
+> >
+> > That would be a neat approach. Do the AMDTP or mLAN specs allow things
+> > like this? I have been assuming that only one stream of audio would be
+> > transmitted on each isochronous channel. If you wanted to invent your
+> > own protocol, you could of course do that also.
+>
+> OK, this has got me even more confused now :)  Could you clarify my
+> understanding of what's going on on the 1394 bus?  From what I can tell,
+> there are 8000 iso "cycles" per second, the start of which is signified
+> by a specific packet from a specific host.
 
->From rawiso's point of view, each isochronous context (i.e. one
-raw1394 handle) can send one packet per cycle. There can be more than
-one context operating on the same bus, as long as they don't all try
-to send on the same channel. 
+The 'Cycle Master' sends the 'Cycle Start' packet, which informs all 1394
+devices that Iso time is starting.
 
-There are 64 different channels. It's unlikely that they would all be
-in use at the same time however. The OHCI card has a fixed number of
-DMA contexts for transmission and reception (my cards have 8
-transmission and 8 reception contexts).
+> During a cycle, a number of
+> packets may be transmitted over the bus.  What are the limits on the
+> number and sizes of packets that may be transmitted?
 
-There is an aggregate isochronous bandwidth limit for the entire bus
-(IIRC it's around 80% of the nominal bus capacity of 400
-megabits/sec). A 1394-compliant device that wants to transmit is
-supposed to reserve a piece of this bandwidth by communicating with
-the IRM. (raw1394 does NOT do this at the moment, but it's planned).
+There is a 'bandwidth allocation' process where each transmitting device
+asks for a certain amount of bandwidth. There is also a 'channel allocation'
+process to decide which of the 64 channels you get. If they are granted,
+then you use them any way you want.
 
-An isochronous packet can contain any amount of data, from zero bytes
-up to a maximum size that depends on the transmission speed (~500
-bytes at 100 megabits, ~1000 bytes at 200, and ~2000 bytes at
-400). There is a difference between sending a zero-byte packet and not
-sending anything at all.
+> By whom can they
+> be transmitted?
 
+To anyone with the rights to use them. (Probably the device that requested
+them, but that's absolutely not required.
+
+> I also understand that there are 64 isochronous
+> "channels" that a packet can (or must) be designated as being sent on
+> after doing some 1394 magic with some resource manager.  Do the channels
+> have any significance other than to distinguish packets destined for one
+> reciever from packets destined for another reciever?
+
+No, they are just numbers, but listeners have to know what channel to listen
+to receive certain data.
+
+> Eg, are there
+> bandwidth limits on single channels or on all isochronous channels
+> together?
+
+Technically, both, but it's only allocated. It's not checked.
+
+>
 > Also, I'm confused as to when the interrupt occurs from the card.  You
 > said before that I could get an interrupt (or a callback I think; I
 > assume the callback originates from the interrupt handler) when there is
@@ -46,44 +76,30 @@ sending anything at all.
 > interrupt based on the card's clock?  Ie, is it at all possible to get a
 > periodic interrupt for sending packets?
 
-The interrupt is not based on time. It is based on number of packets
-transmitted. 
+Out of my area how the card provides the interrupts.
 
-When you queue a packet to the OHCI card for transmission, you can set
-a flag that says "send an interrupt immediately after this packet is
-transmitted." rawiso sets this flag at intervals of 'irq_interval'
-packets. So if irq_interval is 1, then every single packet will
-trigger an interrupt as soon as the card transmits it. 
+>
+> Cheers,
+>
+> Bob
+>
+> --
+> Bob Ham <rah@bash.sh>
+>
+>
+>
+> -------------------------------------------------------
+> This SF.net email is sponsored by:Crypto Challenge is now open!
+> Get cracking and register here for some mind boggling fun and
+> the chance of winning an Apple iPod:
+> http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0031en
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
 
-In applications that don't have strict latency requirements, it is
-better to make irq_interval greater than one so that interrupts don't
-come in so often. This puts less of a load on the CPU because you
-don't wake up and transition to user space as often.
 
-Keep in mind that the kernel interrupt handler isn't guaranteed to run
-within any specific time period after the OHCI card asserts its
-interrupt. Usually the kernel will react to the interrupt in less than
-1 millisecond, but under some conditions it can be delayed, even for
-up to 1 second or longer (if some badly-behaved driver leaves
-interrupts disabled for that long).
-
-The rawiso transmission and reception callbacks are triggered by the
-OHCI kernel interrupt handler. The interrupt handler wakes up the
-rawiso application by returning POLLIN on poll() or select(). libraw
-then calls an ioctl() to read the current status of the DMA buffer
-(how much space there is), and then it calls your packet
-handler. After calling your packet handler, libraw makes one more
-ioctl() to queue the new packets for transmission (or de-queue
-received packets).
-
-The kernel interrupt handler and packet handler are not synchronous
-with the hardware interrupt. They will be executed some time after the
-hardware interrupt comes in; usually very quickly (< 1 ms), but there
-is no actual limit on the latency. (this is another way of saying
-"Linux is not a real-time OS").
-
-Regards,
-Dan
 
 
 
