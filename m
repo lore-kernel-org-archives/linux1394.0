@@ -1,32 +1,51 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: debugging IEEE1394
-Message-ID: <20021013210535.GB1002@phunnypharm.org>
-References: <3DA94CE9.3020409@mobileye.com>
+Subject: Re: RFC: raw1394 change
+Message-ID: <20021013210216.GA1002@phunnypharm.org>
+References: <20021013154126.GD567@phunnypharm.org> <m3k7kmnndm.fsf@localhost.localdomain>
 Mime-Version: 1.0
-In-Reply-To: <3DA94CE9.3020409@mobileye.com>
+In-Reply-To: <m3k7kmnndm.fsf@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 13 14:06:05 2002
+Date: Sun Oct 13 14:03:05 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Eyal Bagon <eyal@mobileye.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: aeb@linux1394.org, linux1394-devel@lists.sourceforge.net
 
-On Sun, Oct 13, 2002 at 12:37:29PM +0200, Eyal Bagon wrote:
-> hello
+On Sun, Oct 13, 2002 at 09:35:01PM +0200, Kristian Hogsberg wrote:
+> Ben Collins <bcollins@debian.org> writes:
 > 
-> I'm using a fireWire digital camera and some times I have problems 
-> detecting the camera: - when I send RAW1394_REQ_ASYNC_READ I receive
-> the error code  RAW1394_ERROR_TIMEOUT  - how can I debug this problem ?
+> > Andreas, can you make sure that this patch is not insane or that I am
+> > missing something obvious?
+> > 
+> > queue_complete_cb() always takes the request as it's argument, so it
+> > seems only safe to initialize the tq using that, rather than delay it.
+> > 
+> > I'm getting ready to replace the use of tqueue/workqueue for our package
+> > complete queue (because I currently have it broken, I'll explain that
+> > later), and this change will make it a bit easier to do cleanly.
 > 
-> how can I know if the problem is with the delivering of the request or 
-> with the ack ??
+> About all this workqueue stuff: I think we should remove the callback
+> queue entirely from hpsb_packet and just have a function pointer and a
+> callback data field instead.  When the packet completes or fails we
+> just call the function:
 > 
-> This problem comes and goes ( some times it's getting fixed after a few 
-> reboots ).
+>         struct hpsb_packet {
+>                 ...
+>                 void (*complete)(void *data);
+>                 void *callback_data;
+>         }
 
-What do you show in /proc/bus/ieee1394/devices?
+That doesn't allow for multiple callbacks though.
+
+I've basically done exactly what you show, but still retaining the list.
+
+> Furthermore, with the above change, we could kill the state_changed
+> semaphore in hpsb_packet and rewrite the blocking transaction
+> primitives like this:
+
+Hrmm...killing a semaphore is interesting...
 
 -- 
 Debian     - http://www.debian.org/
