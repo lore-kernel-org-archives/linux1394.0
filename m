@@ -1,50 +1,52 @@
-From: Francois Retief <fgretief@sun.ac.za>
-Subject: Re: libraw1394 config rom update patches
-References: <1063055602.14216.60.camel@stevek.acms.com> <200309091753.47634.fgretief@sun.ac.za> <1063299347.14216.203.camel@stevek.acms.com>
-In-Reply-To: <1063299347.14216.203.camel@stevek.acms.com>
-MIME-Version: 1.0
-Message-Id: <200309112022.13807.fgretief@sun.ac.za>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: OHCI 1394 module usage count
+Message-ID: <20030910122849.GI946@phunnypharm.org>
+References: <Pine.A41.4.56.0309100951010.25310@os.inf.tu-dresden.de> <20030910082141.GA26408@localhost> <Pine.A41.4.56.0309101045400.41614@os.inf.tu-dresden.de> <20030910112859.GC946@phunnypharm.org> <Pine.A41.4.56.0309101433480.41614@os.inf.tu-dresden.de>
+Mime-Version: 1.0
+In-Reply-To: <Pine.A41.4.56.0309101433480.41614@os.inf.tu-dresden.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 11 12:35:18 2003
-Content-Type: text/plain;
-  charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Sep 10 05:57:58 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+To: Jork <jork-linux1394-devel@os.inf.tu-dresden.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hello Steve,
+On Wed, Sep 10, 2003 at 02:36:26PM +0200, Jork wrote:
+> Ben,
+> 
+> > You can also unplug the disk from the ieee1394 bus, having the same
+> > affect.
+> 
+> I am not familar with the internal architecture of the 1394 stack, so I
+> don't know how device disconnects are handled from the respect of the host
+> controller driver. What I expect to get at the user level are I/O errors
+> and the possibility to unmount the device.
+> 
+> > How does it crash the machine? It shouldn't.
+> 
+> Agree. But unplugging the device and freeing some kernel module while
+> references to it exist in the kernel are two different things.
 
-On Thursday 11 September 2003 18:55, you wrote:
-> On Tue, 2003-09-09 at 08:53, Francois Retief wrote:
-> > > Also, as for including csr1212.[ch] into libraw1394, those files are
-> > > currently licensed under the GPL.  To be included in libraw1394,
-> > > csr1212.[ch] will need to be licensed under the LGPL as well.
-> > >
-> > > Francois, Ben,
-> > > Do you or anyone else have a problem with dual licensing csr1212.[ch]
-> > > under GPL and LGPL?
-> >
-> > I really don't have a preference about the license.   Either license is
-> > fine with me.
->
-> I know I'm being pedantic, but I just want to make sure that all the
-> bases are covered.  Are you OK with relicensing csr1212.[ch] under the
-> Modified BSD License?
+There are no references to the ohci1394 module from sbp2. The fact that
+sbp2 is using a device attached to ohci1394 means nothing. Forcing the
+ohci1394 module to not be able to unload just because there is a
+reference count from the scsi layer is not a very good idea. It forces
+all kinds of other issues, like making the ieee1394 stack too aware of
+other parts of the kernel.
 
-I am OK with the Modified BSD License.  Go ahead.  ;-)
-
-Cheers
-  Francois
+Fact is that there are a million ways to force the same problem you are
+seeing, and that's the nature of a hotplug system. What we need to do is
+figure out where this causes a problem. The scsi layer is not responding
+properly (and like I said, in 2.4.x, I don't expect it ever will, so
+this may be moot).
 
 -- 
-Francois Retief
-Tel. (021) 808-4472
-http://www.esl.ee.sun.ac.za
-ESL, Dept. E&E Engineering
-Stellenbosch University
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
