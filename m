@@ -1,42 +1,48 @@
-From: Unrau Alexander <unrau@papillon.ru>
-Subject: Re: Large buffer for ARM in raw1394
-Message-Id: <20030321160655.54e54a56.unrau@papillon.ru>
-In-Reply-To: <20030227142945.C25222@morpheus>
-References: <20030227204314.3ddb491b.unrau@papillon.ru>
-	<20030227142945.C25222@morpheus>
+Subject: Re: sbp2 multi-lun and software_version check for hotplug
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030320202514.GK7045@phunnypharm.org>
+References: <1048190375.16849.75.camel@localhost>
+	 <20030320202514.GK7045@phunnypharm.org>
+Message-Id: <1048200862.7601.8.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 21 03:00:03 2003
-Content-Type: text/plain; charset=US-ASCII
+Date: Thu Mar 20 14:56:09 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> That is precisely what you need to do. We have a special API dedicated
-> to this - see dma.c and dma.h in the ieee1394 directory. dv1394,
-> video1394, and raw1394 all make use of it.
+On Thu, 2003-03-20 at 15:25, Ben Collins wrote:
+> On Thu, Mar 20, 2003 at 02:59:35PM -0500, Dan Dennedy wrote:
+> > I checked into the linux-2.4 branch some improvements. I added support
+> > for parsing config ROM logical unit directories to nodemgr. This results
+> > in hotplug associating sbp2 with each logical unit. Then, I changed sbp2
+> > to do the right thing when notified with either the unit directory or
+> > the logical unit directory. As a result, the Powerfile C200 DVD changer
+> > is now working:
+> 
+> Note, I am in the middle of implementing this differently (which is why
+> I had hoped to keep this patch out till I was done). I want scsi to
+> recognize each LUN as a LUN. As that may only be possible with the 2.5.x
+> code, the patch to the 2.4 branch isn't such a big deal, but I hope it
+> doesn't cause any conflicts with support code (e.g. hotplug).
 
-Im need allocate large (several megabytes) block ARM memory,
-and have fast access to it from userspace application.
+That's fine. I had trouble getting that approach to work because I do
+not understand the scsi registration. I tried some to figure it out but
+gave up due to deadlines and finally getting this approach to work. 
 
-It need for developed custom device (CCD camera) based on
-the chip TSB43AA82A which not supported isochronous transfer.
+There are no known issues with linux-hotplug since I am working in that
+area at the moment too. However, I am seeing issues with 1394
+hotplugging of the device in question (as opposed to general resets)
+with some LUNs not logging in. I get reliable results by plugging the
+device and letting hotplug load sbp2 or manually loading sbp2. Again,
+more testing is required between the latest revision and my previous
+known stable revision.
 
-I see two way of solution this problem:
-1. Write new hi-level driver with needed me functionality,
-   but most part of this functionality already present in raw1394.
-2. Propose modify raw1394 for add access to ARM block from user
-   space. But in current version of the raw1394, mmap already used for
-   isochronous recieve/transmit.
-   May be alloc offset range from begin of file for various types
-   of memory mapped blocks? (Or it is bad idea?)
 
-I do not know what me solution this problem?
 
--- 
-Unrau Alexander
-Papillon Systems
-ICQ#66740044
+
 
 
 
