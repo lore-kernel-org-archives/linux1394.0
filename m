@@ -1,39 +1,34 @@
-Message-Id: <200406212030.i5LKUdhv001246@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: HDD-337 COMBO
-In-Reply-To: <1087368659.9231.6.camel@ferreol-1-82-66-171-150>
-MIME-Version: 1.0
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: Initialization Differences between Windows and Linux OHCI
+Message-ID: <20040621154612.GA16148@localhost>
+References: <1087472872.5348.10.camel@HI260045.de.bosch.com> <20040617125346.GB29153@localhost> <1087798467.5380.21.camel@HI260045.de.bosch.com> <1087800272.2716.13.camel@dell> <1087825519.6295.31.camel@HI260045.de.bosch.com> <1087832248.2638.19.camel@dell>
+Mime-Version: 1.0
+In-Reply-To: <1087832248.2638.19.camel@dell>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 21 13:31:02 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Mon Jun 21 08:47:10 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: vincent_bachelier@yahoo.fr
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kberg@pobox.com>
+Cc: Danilo Reinhardt <Danilo.Reinhardt@de.bosch.com>, linux1394 mailing list <linux1394-devel@lists.sourceforge.net>
 
-On 16 Jun, Bachelier Vincent wrote:
-> How can I do for autoactivate serialized mode when I load sbp2 with
-> precising this options (think about SUSE with HotPlug ... I don't know
-> how to setup parameter about it)
-> And I have an other SBP2 drivers (Plextor DVD Writer) and if I use
-> serialized I think this hardware doesn't work at well as they do ...
+Reply to the mail from Steve Kinneberg (kberg@pobox.com):
 
-The serialization option is global, i.e. you cannot use the hdd
-serialized and the dvd-r de-serialized together. If you use only
-one of the devices, you could hack the /etc/hotplug/ieee1394.agent
-to 1. conditionally include the serialization parameter and 2.
-to unload sbp2 on device disconnection.
+> > After that the chip should be in snoop mode, with windows and a special
+> > commercial driver from nital it works. With linux only after a softboot
+> > from windows. 
+> 
+> Without documentation as to what the special Windows driver is doing,
+> it'll be pretty hard to figure out what needs to be done in Linux.
 
-The easiest way however would be to add "options sbp2
-sbp2_serialize_io=1" to /etc/modules.conf or "options sbp2
-serialize_io=1" to /etc/modprobe.conf. Or edit the default in
-sbp2.c and recompile the kernel modules. I doubt there would be any
-practical disadvantage in the dvd-r operation.
--- 
-Stefan Richter
--=====-=-=-- -==- =-=-=
-http://arcgraph.de/sr/
+I wonder if it would be very hard to load the Windows driver with a wrapper and just look what it is trying to write on initialization time. 
 
+Too bad I do not have the time to do such things :-(
+
+
+ -Arne
+ 
 
 
 
