@@ -1,43 +1,50 @@
-Subject: Support in 1394 for Ricoh Co Ltd R5C552
-From: Mike Anderson <mike@ThePTRGroup.com>
-Reply-To: mike@ThePTRGroup.com
-Message-Id: <1044913178.2225.17.camel@defiant>
-Mime-Version: 1.0
+From: "David Cougle" <dcougle@hotmail.com>
+References: <E18hwLK-000Jw0-00@mail.s.netic.de>
+Subject: Re: eth1394 goes down a lot
+MIME-Version: 1.0
+Message-ID: <OE17xkcY4lX0hyiqLQx000071df@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 10 13:40:12 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Sun Feb  9 11:04:02 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Guido Fiala <gfiala@s.netic.de>, Linux1394-devel@lists.sourceforge.net
 
-Greetings!
-
-  Has anyone been successful using the Ricoh R5C552 1394 controller
-found on IBM Thinkpad Laptops (A31p)?  The ieee1394 & ohci1394 drivers
-seem to install OK and the chipset can send just fine.  However, it
-doesn't appear to be able to receive on the 1394 bus.  Anyone out there
-in netland got some pointers as to what I could do to fix this problem
-for this chipset?
-
-TIA,
-
-Mike
- 
--- 
-=======================================================
-       T h e   P T R   G r o u p,   I n c.
-=======================================================
-       Embedded, Real-Time Solutions and Training
-
-Mike Anderson             mailto:mike@ThePTRGroup.com
-Chief Scientist           http://www.ThePTRGroup.com
-C: (703) 585-9384         V: (703) 430-3748
-=======================================================
-"Software development is like making a baby...
- You can't make a baby in one month by impregnating
- nine women.  Some things just take time."
+i just use 2.4.20's?
 
 
+
+----- Original Message ----- 
+From: "Guido Fiala" <gfiala@s.netic.de>
+To: <Linux1394-devel@lists.sourceforge.net>
+Sent: Thursday, February 06, 2003 3:40 AM
+Subject: Re: eth1394 goes down a lot
+
+
+> bcollins wrote:
+> 
+> >Yeah. Read the eth1394 help in the config. It is _VERY_ experimental.
+> >Don't expect it to work very well. If you want to help out with that
+> >problem, be prepared to do some coding.
+> 
+> Still wonder - the version i use (still available at 
+> http://www.s.netic.de/gfiala) is very stable - but it will probably not 
+> compile with recent subsystems, i guess. But i'am quite happy - 
+> eth+kino+camcorder+dvbackup do work just fine.
+> 
+> BTW - will the recent changes break one of these programs?
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.NET email is sponsored by:
+> SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
+> http://www.vasoftware.com
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
 
 
