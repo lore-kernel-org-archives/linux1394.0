@@ -1,43 +1,87 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: debugging IEEE1394
-Message-ID: <20021021172809.GD536@phunnypharm.org>
-References: <200210202048.g9KKmObi015973@hirsch.in-berlin.de> <3DB3E7B1.1050908@mobileye.com> <1035209950.21042.2.camel@kino.dennedy.org> <3DB42C08.8040808@mobileye.com> <1035220452.21042.21.camel@kino.dennedy.org>
+Subject: Re: [Linux1394-cvslog] rev 623 - trunk
+Message-ID: <20021021172307.GC536@phunnypharm.org>
+References: <20021020170611.GG696@phunnypharm.org> <m3smyzwwsl.fsf@localhost.localdomain>
 Mime-Version: 1.0
-In-Reply-To: <1035220452.21042.21.camel@kino.dennedy.org>
+In-Reply-To: <m3smyzwwsl.fsf@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 10:29:05 2002
+Date: Mon Oct 21 10:24:04 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Eyal Bagon <eyal@mobileye.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, Oct 21, 2002 at 01:14:11PM -0400, Dan Dennedy wrote:
-> On Mon, 2002-10-21 at 12:32, Eyal Bagon wrote:
-> > will these drivers solve my problem ? where can I find a version of them 
-> > that contains the correct patches that will allow me to be able to see 
-> > the correct nodes on the ieee bus ?
-> [...] 
-> > On Wed, Oct 16, 2002 at 07:07:23PM +0200, Eyal Bagon wrote:
+> > > The previous scheme provided a fair bit of flexibility though... you
+> > > could allocate a packet as part of a larger struct, and thus avoid
+> > > seperately allocating a packet.
 > > 
-> >  > hello
-> >  >
-> >  > it seems that we are getting closer - I received :
-> >  >
-> >  > <7>ohci1394_0: Received OHCI evt_* error 0x3
-> >  > <3>ieee1394: ConfigROM quadlet transaction error for node 00:1023
-> >  >
-> >  > where should I look next ?
+> > If our lowlevel subsystem does not allocate packets efficiently enough,
+> > then something is wrong with our lowlevel subsystem, don't you think?
 > > 
-> That error is not significant IMO because that is nodemgr failing to
-> read a quadlet, and the function of the nodemgr is really not that
-> important at this time--except to produce the /proc/bus/ieee1394/devices
+> > I don't want packet allocation optimizations to be in the highlevel
+> > drivers. Speed improvements should be realized throughout the system.
+> 
+> I wasn't worried about speed issues, it was more a matter of having
+> fewer possible failures... if you have to allocate a request you could
+> either do:
+> 
+>         request = kmalloc(sizeof *request, GFP_KERNEL);
+>         if (request == NULL)
+>                 return NULL;
+>         hpsb_packet_init(&request->packet);
+>         [rest of initialization]
+> 
+> where the packet is embedded in the request struct and
+> hpsb_packet_init() can't fail, or
+> 
+>         request = kmalloc(sizeof *request, GFP_KERNEL);
+>         if (request == NULL)
+>                 return NULL;
+>         request->packet = hpsb_packet_alloc(20);
+>         if (request->packet == NULL) {
+>                 kfree(request);
+>                 return NULL;
+>         }
+>         [rest of initialization]
+> 
+> I think the first case is simpler to work with - fewer error paths,
+> less stuff to remember to clean up.
 
-The ohci error is significant though. This error before seemed to be
-related to the need for a power-on signal to the device. In fact, I
-recall a patch that did exactly that and fixed the problem for a few
-ppl.
+I think this is better:
+
+void myhandler(hpsb_handle_t handle, void *data) {
+	struct myrequest *request = data;
+	/* Check success, handle data, etc. */
+	....
+	return;
+}
+....
+void some_other_func() {
+	....
+
+	request = kmalloc(sizeof *request, GFP_KERNEL);
+	if (request == NULL)
+		return NULL;
+	....
+	hpsb_write_new(host, node, addr, (etc), myhandler, request);
+
+	....
+}
+
+The return of hpsb_write_new would be irrelvant. The myhandler() functon
+will be called for success or failure, and there it would check for
+status and handle any events. If the driver wanted to use it's own
+buffer for the hpsb_write_new(), It would pass that as a flag to this
+function.
+
+IOW, I don't see any reason for the highlevel drivers to allocate a
+packet in the way you describe. If we ran out of memory and the
+kmemcache allow failed, it would set the handler status to ENOMEM, and
+myhandler() would be able to deduce that information.
+
+
 
 -- 
 Debian     - http://www.debian.org/
