@@ -1,32 +1,31 @@
-Subject: Re: [KJ] Re: [UPDATE PATCH] ieee1394/sbp2: use ssleep() instead of
-	schedule_timeout()
+Subject: Re: [PATCH] pcilynx: add_card: reduce stack usage
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <29495f1d0501182227739e369f@mail.gmail.com>
-References: <20050107213400.GD2924@us.ibm.com>
-	 <17a9eec54394ded0a28295a6548a5c65@localhost>
-	 <20050110173945.GB3099@us.ibm.com>
-	 <1105678375.7830.81.camel@kino.dennedy.org>
-	 <29495f1d0501182227739e369f@mail.gmail.com>
-Message-Id: <1107458718.2759.31.camel@kino.dennedy.org>
+In-Reply-To: <20050202182910.GB21958@conscoop.ottawa.on.ca>
+References: <41FDAF7A.2050901@osdl.org>
+	 <20050202182910.GB21958@conscoop.ottawa.on.ca>
+Message-Id: <1107456293.2759.23.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  3 11:32:52 2005
+Date: Thu Feb  3 10:52:42 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nish Aravamudan <nish.aravamudan@gmail.com>
-Cc: Nishanth Aravamudan <nacc@us.ibm.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: "Randy.Dunlap" <rddunlap@osdl.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Ben Collins <bcollins@debian.org>
 
-On Tue, 2005-01-18 at 22:27 -0800, Nish Aravamudan wrote:
-> Yes, this is an ACK for Stefan's change. Although the exact code he
-> produced is not quite accurate. It would be most accurate to use
+On Wed, 2005-02-02 at 13:29 -0500, Jody McIntyre wrote:
+> On Sun, Jan 30, 2005 at 08:09:30PM -0800, Randy.Dunlap wrote:
+> > 
+> > pcilynx: reduce stack usage in add_card(),
+> > from 800 to 308 bytes (on i386), by dynamically allocating
+> > 	struct i2c_adapter i2c_adapter;  /* 492 bytes */
 > 
-> msleep_interruptible(1000);
-> if (signals_pending(current) {
->        sbp2_remove_device(scsi_id);
->        return -EINTR;
-> }
-committed to svn.
+> Looks good, works fine with my pcilynx.  I've applied this to my tree
+> and will send it upstream early next week.  Can someone put it in SVN?
+
+checked in to svn now.
+I have received a pcilynx PCI card now - it was only $80 from
+fwdepot.com.
 
 
 
