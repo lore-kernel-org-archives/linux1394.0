@@ -1,66 +1,46 @@
-Message-ID: <4165541C.7090906@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
-MIME-Version: 1.0
-Subject: Re: does anyone have 1394 working on 2.6.9-rcX?   Works in 2.6.8!
-References: <BAY9-F11zZXCkDDRqVf00017a51@hotmail.com>
-In-Reply-To: <BAY9-F11zZXCkDDRqVf00017a51@hotmail.com>
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: libiec61883 update
+Message-Id: <20041007084837.6a623d44.hugo@hugovil.com>
+In-Reply-To: <1097128768.3676.8.camel@localhost.localdomain>
+References: <1093658780.8987.11.camel@localhost.localdomain>
+	<20040924085304.0841987e.hvilleneuve@cvds.com>
+	<17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+	<20040929001232.2faaf045.hugo@hugovil.com>
+	<20041006004025.50067944.hugo@hugovil.com>
+	<1097128768.3676.8.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  7 07:37:23 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Oct  7 05:53:14 2004
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: sean darcy <seandarcy@hotmail.com>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-sean darcy wrote:
->> If in_bus_reset is always 1, then this would seem to be the source
->> of your problem, since I assume it indicates you"re in a bus reset
->> loop.  This could be caused I guess by either a kernel driver bug
->> or a hardware or physical cabling issue.
->>
->>                         -Bill
-> 
-> 
-> Thanks for the response.
-> 
-> I tried two cameras - each with two different cables.
-> 
-> Both cables and both cameras WORK with the Fedora  kernel-2.6.8-1.541.
-> 
-> No combination works with 2.6.9-rcx.
-> 
-> Also, with kernel-2.6.8-1.541 in_bus_reset is 0, just as you suspected.
-> 
-> Let's hope we can fix this before 2.6.9 goes out. I suppose the way to 
-> find this is to backstep through the various 2.6.9 snapshots until it 
-> starts working again. Is there  an easy way of finding which snapshots 
-> had ieee1394 patches? I'm out all week, but I can try next weekend.
-> 
-> sean
-> 
->
-Sean,
-    I don't have your original email. Hope I'm on topic.
+On Thu, 07 Oct 2004 01:59:28 -0400
+Dan Dennedy <dan@dennedy.org> wrote:
 
-    Just this weekend I built 2.6.9-rc2-mm4-VP-S7-UMP-noACPI under 
-Gentoo. It's running great so far. Very low latency for my audio work.
+> On Wed, 2004-10-06 at 00:40 -0400, Hugo Villeneuve wrote:
+> > 	I looked at the libraw1394-demo code and compiled and tested it, it
+> > works fine on my machine. The only difference I can see with us is
+> > that in raw1394-demo, there is a separate application that registers
+> > the CSR memory and handle requests, and there is a separate
+> > application to read or write to that ARM-registered CSR memory
+> > region. 
+> 
+> How exactly are you testing it? In my tests I ran examples/test-plugs to
+> be the plug "host," which registers the ARM and responds to requests.
+> Then, in test-mpeg2 I use the plugs as part of the connection management
+> procedures. I am pretty sure they do need to be separate processes.
+> Ideally, test-plugs is expanded into some sort of daemon with IPC.
 
-    My best 1394 drive, an Icecube, is working fine. If it matterss to 
-you, I use this drive under both Linux and Windows so it runs FAT32.
+Hi,
 
-    I have a couple of other drives in the office that did not work well 
-under 2.4 and they still do not work well under this kernel. So, for 
-what it's worth I see no changes with 2.6.9-rcX but have done little 
-real testing.
+I have a single application, linked with libiec61883, which creates the plugs, and so everything is in a single process. Where can we find more information about ARM usage? I cannot find any documentation for libraw1394 ARM, apart from some code examples, which are not very useful to answer those questions.
 
-    I have a 1394 conferencing camera and a 1394 camcorder here but have 
-never used them under Linux. If that is important for your original post 
-then I'd be happy and interested in trying them out if you can give me 
-some input on what applications to try.
+If the plug host needs to be a separate application, then how do we proceed? For example, do my audio player (that wants to use libiec61883 to do the streaming) need to create a separate process to host the plugs? If it is the case, I don't like that idea too much :)
 
-    Hope this helps...
-
-- Mark
+	Hugo.
 
 
 
