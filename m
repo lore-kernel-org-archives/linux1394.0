@@ -1,53 +1,64 @@
-Subject: Re: newbie question
-Message-ID: <20030804174152.GC30336@superduper.net>
-References: <Law9-F809z1648HPXJk00028ce8@hotmail.com> <20030804130936.GG31092@phunnypharm.org>
+Subject: Re: csr1212 and updating the config rom from user space
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <1060008376.16244.47.camel@dan>
+References: <1059500775.6711.1347.camel@stevek.acms.com>
+	 <1060008376.16244.47.camel@dan>
+Message-Id: <1060016279.28870.47.camel@stevek.acms.com>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="kfjH4zxOES6UT95V"
-Content-Disposition: inline
-In-Reply-To: <20030804130936.GG31092@phunnypharm.org>
-From: Sam Clegg <sam@superduper.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug  4 10:44:06 2003
+Date: Mon Aug  4 09:59:56 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---kfjH4zxOES6UT95V
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Mon, 2003-08-04 at 07:46, Dan Dennedy wrote:
+> I am not aware of many projects using the current config ROM
+> functionality of libraw1394. There is certainly Manfred's stuff. Other
+> than that, there is an unreleased version of librom1394 using it, which
+> is used by the low-profile ddr1394 project. So, I think the impact of an
+> interface change here is fairly small, and it does not concern me since
+> the change is a welcome improvement.
+> My only suggestion would be to provide some macros or additional high
+> level functions to add, update, or delete the subtree, which might
+> affect how you name the common update_config_rom() function --
+> raw1394_set_config_rom()?
+> You also mention how Ids are assigned per handle. Can you elaborate
+> more? Is this intended to provide some simple ownership protection for
+> the application?
 
-On Mon, Aug 04, 2003 at 09:09:36AM -0400, Ben Collins wrote:
-> On Mon, Aug 04, 2003 at 12:39:41PM +0000, HU Shark wrote:
-> > I want to change the SBP2 code for my own purpose. Could anyone give me=
-=20
-> > some advice? What should i need before editing code? what should i prep=
-are?
->=20
-> You'd need a text editor, but I'll leave it up to you which one to use.
-> I strongly recommend _not_ using Word though.
+I'm adding a field to the file_info structure to hold pointers to the
+keyval sub-trees that get added from user space.  It is an array of
+csr1212_keyval pointers.  The ID number is just the index into that
+array.  Not only, does it provide simple ownership protection, it also
+allows for the sub-trees to be automatically removed if the user
+application calls close() without cleaning up or happens to crash and
+the kernel cleans up on the application's behalf  It also happened to be
+a convenient place to put the sub-trees.
 
-Really? I thought thats what all the *real* kernel developers were
-using now... first bitkeeper... now Word... what is the world
-coming too?
---=20
-sam clegg
-:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
-$superduper: .signature,v 1.13 2003/06/17 10:29:24 sam Exp $
+I'm using an array of keyval pointers so that a user space application
+can create mulitple sub-trees on a single file handle.  This will be
+useful in following IEEE 1212-2001.  IEEE 1212-2001 states that unit
+directories should be placed in instance directories, so that it is
+possible to have multiple instances of a given functionality on a single
+node.  That spec also states to put the unit directory in the root
+directory for compatibility with ISO/IEC 13213:1994.  Therefore, it is
+conceivable that the application will need to make more than one
+sub-tree.
 
---kfjH4zxOES6UT95V
-Content-Type: application/pgp-signature
-Content-Disposition: inline
+I have some preliminary code, but I haven't had a chance to test it
+yet.  Once I get something working, I'll send a patch out for
+libraw1394.  If it is decided to commit that patch, I recommend it being
+placed in a config-rom branch rather than trunk.
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.2 (GNU/Linux)
 
-iD8DBQE/LprgLOvxONke42kRAk8aAKCKevAesqkkosIOAVDxVCAyG0jqPgCgo4Qe
-MpveqyHnil43h3vdQXU3eL8=
-=RBgN
------END PGP SIGNATURE-----
+-- 
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
---kfjH4zxOES6UT95V--
 
 
 
