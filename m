@@ -1,25 +1,19 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: video1394 driver problems with DCAM camera (Basler)
-Message-ID: <20021223150023.GS504@hopper.phunnypharm.org>
-References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be>
+Subject: Manfred Weihs now has commit access
+Message-ID: <20021223145902.GR504@hopper.phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 23 07:02:03 2002
+Date: Mon Dec 23 07:01:08 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-Cc: Rishi Viner <rishiviner@pavement.com.au>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, Dec 23, 2002 at 01:55:20PM +0100, Damien Douxchamps wrote:
-> Hi Rishi,
-> 
-> Do you have more than 1GB memory on your machine? video1394 does not
-> work with 1GB+ memory.
+Manfred's been an excellent contributor to the project, so I have given
+him commit access to the ieee1394 repo.
 
-How did you come to this conclusion?
+All those in favor, say "yay". All those against, you're too late :)
 
 -- 
 Debian     - http://www.debian.org/
