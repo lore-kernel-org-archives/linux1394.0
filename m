@@ -1,46 +1,79 @@
-Subject: video1394 bug
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-Message-Id: <1058345770.496.45.camel@hobbes>
-Mime-Version: 1.0
+Message-ID: <20030716081655.3017.qmail@webmail8.rediffmail.com>
+MIME-Version: 1.0
+From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
+Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
+Subject: IP/1394 : MCAP implementation notes
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 01:54:03 2003
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Jul 16 01:50:08 2003
+Content-type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
 Hi all,
+While implementing multicast/MCAP support in the eth1394 driver, 
+we noted
+that the set_multicast_list function of the driver was never 
+getting called
+when applications became part of some multicast group or they 
+dropped out of
+a multicast group. The set_multicast_list entry point was getting 
+called
+only on changes to dev->flags (ifup/ifdown..) and all the time the 
+mc_list
+was empty.
 
-I recently tested a format7 camera which caused a problem with DMA
-capture (video1394).
+On investigating this we found that the problem was because of the 
+fact that
+the eth1394 driver now registers as ARPHRD_IEEE1394 driver as 
+opposed to a
+ARPHRD_ETHER driver.
 
-If camera A sends a 64x64 image, with 64 bytes per packet (bpp) and the
-DMA buffer size is 6 frames, I experience a systematic kernel panic
-(shift-lock and scroll-lock leds blinking). Only one did I get an error
-message:
+Now, in the kernel networking code the function which formulates 
+the
+mac-addr for a mcast ip-addr was not handling ARPHRD_IEEE1394. The 
+function
+is arp_mc_map() in net/ipv4/arp.c. Here's a snippet of the 
+function with the
+change we had to add :
 
-hobbes kernel: Kernel Panic: dma_region_find: offset 24576 beyond end of
-DMA mapping.
+int arp_mc_map(u32 addr, u8 *haddr, struct net_device *dev, int 
+dir)
+{
+     switch (dev->type) {
+     case ARPHRD_ETHER:
+     case ARPHRD_FDDI:
+     case ARPHRD_IEEE802:
+         ip_eth_mc_map(addr, haddr);
+         return 0;
+     /* for IPv4/IEEE1394 */
+     case ARPHRD_IEEE1394:
+         memset(haddr, 0, dev->addr_len);
+         ip_eth_mc_map(addr, haddr);
+         return 0;
+     case ARPHRD_IEEE802_TR:
+        ..........
+}
 
-(note that 64 x 64 x 6 =3D 24576)
+The case statement for ARPHRD_IEEE1394 was missing earlier. 
+Because of which
+it was not doing the right thing and ultimately the driver's
+set_multicast_list() was never getting called.
 
-Another camera (B) which has a bpp of 80 for a 64x64 image does not
-crash. Since this specific setup will have some trailing padding bytes I
-thought it might be a padding issue. Trying camera A with 128x64 image
-and 128bpp (no padding) did not crash the kernel.
+Adding that case statement resolved that problem. Now the
+set_multicast_list() gets called with the dev->mc_list and 
+dev->mc_count
+properly whenever apps join/leave multicast groups.
 
-And of course, both cameras work perfectly fine at higher resolutions.
+The query is whether the above change is correct?
 
-Any idea/recommendations on what might be going on, or on how to debug
-further?
+Please let us know your comments.
 
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+___________________________________________________
+Click below to experience Sooraj R Barjatya's latest offering
+'Main Prem Ki Diwani Hoon' starring Hrithik, Abhishek
+  & Kareena http://www.mpkdh.com
 
 
 
