@@ -1,43 +1,74 @@
-Message-ID: <3E1B612C.5070203@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
+From: Randy Dunlap <rddunlap@osdl.org>
+Message-ID: <32971.4.64.197.173.1041913500.squirrel@www.osdl.org>
+Subject: Re: 2.5: more build problems
+In-Reply-To: <32932.4.64.197.173.1041912548.squirrel@www.osdl.org>
+References: <Pine.LNX.4.33L2.0301060952440.15416-100000@dragon.pdx.osdl.net>
+        <20030106180930.A15353@morpheus>
+        <32932.4.64.197.173.1041912548.squirrel@www.osdl.org>
 MIME-Version: 1.0
-Subject: iso xmission and timing questions
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan  7 15:23:05 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Jan  6 20:26:02 2003
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: rddunlap@osdl.org
+Cc: dmaas@maasdigital.com, linux1394-devel@lists.sourceforge.net
 
-OK, I'm cool on the iso xmission stuff (thanks to replies I recieved on 
-that question).
+>> * Randy.Dunlap (rddunlap@osdl.org) wrote:
+>>> Can someone give me a brief 2.5(.54) status?
+>>> What should/should not be expected to work?
+>>> Is 2.5.latest a viable target currently?
+>>
+>> The Linus kernel usually lags our development a bit - we recommend trying
+>> the latest code from our SVN repository (instructions here
+>> http://www.linux1394.org/svn.html). It's a drop-in replacement for
+>> drivers/ieee1394 in the kernel tree.
+>
+>> Tthe basic ohci1394 driver is pretty stable; I have a SIIG OHCI
+>> adapter which works fine. Of course we are interested in any bug
+>> reports...
 
-Now I've got to write some iso xmission code. I need to write a little 
-program that emulates some hardware. Said hardware process N bytes every 
-250 microseconds. Each time it acrues, 256 bytes of data, it will xmit 
-it. If in one 250 usec period, it accrues more than 256 bytes, it will 
-send multiple packets, all of size 256. I know I wont be able to get a 
-real time 250 usecs on Linux (at least not with a RT component), and 
-that's fine, I'll just average it and use good ol brute force spins to 
-approximate the edges. What's not clear to me is how I actually drive 
-the data. Do I just call loop_iterate() 1 or more times? Why do I have 
-to do the poll() in there then? Could I do this differently, but somehow 
-tie it into an irq_interval of 2? I think the thing that's confusing me 
-I guess is how a loop_iterate call interoperates with the irq_interval 
-code. I know that loop_iterate() for recieve may actually result in 1 or 
-more handler activations--is the same true for writing (it doesn't 
-really make sense if so). Yes, I'm going to be doing multiple channels 
-for this one.
+Here are more build problems.  This is on 2.5.54, but with
+drivers/ieee1394/* replaced by a tarball that I just
+downloaded from linux1394.org.
 
-The other problem is similiar, but it involves no buffering. I want to 
-xmit a fixed size of data on a fixed period. Can I just set the 
-irqhandler appropriately and then forever loop on loop_iterate()? This 
-one's just one channel.
 
--- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+  CC      drivers/ieee1394/ieee1394_core.o
+drivers/ieee1394/ieee1394_core.c: In function `ieee1394_get_chardev':
+drivers/ieee1394/ieee1394_core.c:1070: warning: implicit declaration of
+function `try_inc_mod_count'
+
+  CC      drivers/ieee1394/ieee1394_transactions.o
+drivers/ieee1394/ieee1394_transactions.c: In function `hpsb_get_tlabel':
+drivers/ieee1394/ieee1394_transactions.c:138: warning: passing arg 1 of
+`find_next_zero_bit' from incompatible pointer type
+drivers/ieee1394/ieee1394_transactions.c:141: warning: passing arg 2 of
+`test_and_set_bit' from incompatible pointer type
+drivers/ieee1394/ieee1394_transactions.c: In function `hpsb_free_tlabel':
+drivers/ieee1394/ieee1394_transactions.c:169: warning: passing arg 2 of
+`test_and_clear_bit' from incompatible pointer type
+
+  CC      drivers/ieee1394/dma.o
+drivers/ieee1394/dma.c: In function `dma_region_find':
+drivers/ieee1394/dma.c:160: warning: control reaches end of non-void function
+
+  CC      drivers/ieee1394/ohci1394.o
+drivers/ieee1394/ohci1394.c: In function `ohci1394_register_iso_tasklet':
+drivers/ieee1394/ohci1394.c:3515: warning: passing arg 2 of `test_and_set_bit'
+from incompatible pointer type
+drivers/ieee1394/ohci1394.c: In function `ohci1394_unregister_iso_tasklet':
+drivers/ieee1394/ohci1394.c:3551: warning: passing arg 2 of `clear_bit' from
+incompatible pointer type
+
+  LD      drivers/ieee1394/built-in.o
+  LD      .tmp_vmlinux1
+drivers/built-in.o: In function `ieee1394_get_chardev':
+drivers/built-in.o(.text+0x91e4b): undefined reference to `try_inc_mod_count'
+make: *** [.tmp_vmlinux1] Error 1
+
+~Randy
+
+
 
 
 
