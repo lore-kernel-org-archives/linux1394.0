@@ -1,101 +1,62 @@
-Subject: Re: coriander 0.32 compilation error
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <200305211658.26900.michael.born@stud.uni-hannover.de>
-References: <200305211658.26900.michael.born@stud.uni-hannover.de>
-Message-Id: <1053708101.413.38.camel@hobbes>
+Subject: Re: An idea for the nodemgr
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030523140408.GC400@phunnypharm.org>
+References: <1053651131.589.4164.camel@stevek>
+	<20030523061814.79066.qmail@web8102.in.yahoo.com> 
+	<20030523140408.GC400@phunnypharm.org>
+Message-Id: <1053707664.1903.4201.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 23 09:39:09 2003
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri May 23 09:35:08 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Michael Born <michael.born@stud.uni-hannover.de>
-Cc: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Balbir Singh <balbir_mls@yahoo.co.in>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hi Michael,
+On Fri, 2003-05-23 at 07:04, Ben Collins wrote:
+> On Fri, May 23, 2003 at 07:18:14AM +0100, Balbir Singh wrote:
+> > Hello, Steve,
+> > 
+> > > I'm looking at converting eth1394 to use the EUI (aka GUID) for the
+> > > hardware address and have some driver specific data that needs to be
+> > > associated with the GUID and would persist across bus resets for nodes
+> > > that were not removed.
+> > > 
+> > 
+> > I am a newbie with 1394, but why would you want to associate driver specific
+> > data with a GUID. Its time ieee1394 supported a mac address scheme, the problem
+> > is that addresses on XIP and Linux seem to clash (I saw this just two days
+> > ago).  Anyway, being able to update the configROM dynamically (which you plan
+> > to implement) is a good thing. In addition, do you have any thoughts on mapping
+> > the GUID (8 bytes) to Mac address  (6 bytes).
+> 
+> The Mac Address with Linux's 1394-IPv4 will be an 8byte mac address that
+> is the same as the GUID.
+> 
+> For one this never changes even across resets, disconnects, tornados and
+> tidal waves.
+> 
+> Secondly, IPv6-1394 will require this.
+> 
+> As far as the driver specific data, I'm not sure why you are against it
+> or what it has to do with the mac address. It is for internal
+> implementation of the driver. I have a feeling Steve is going to
+> associate the fragmentation tables and such with a ud's driver data.
 
-I switched from the autogen.sh script to the configure script for
-configuring coriander. It should work better but I receive lots of
-reports like this. I guess I'll have to switch back to the autogen.sh
-method. In the meantime you can download the CVS of coriander: this
-still uses the good-ol'-autogen.sh=20
+Actually, I was originally thinking of using it to store the unicast
+FIFO address, but that would be a good place for the fragmentation
+tables as well.  Half the entries in struct eth1394_priv could be moved
+to the unit directory driver data area which would eliminate a lot of
+wasted space.
 
-Damien
-
-On Wed, 2003-05-21 at 16:58, Michael Born wrote:
-> Hi list members.
->=20
-> I have problems compiling coriander 0.32 on my Suse8.0 / kernel 2.4.20 /=
-=20
-> libraw1394 0.9.0 / libdc1394 0.9.1 system.
->=20
-> ./configure looks for gnomeConf.sh at /usr/local/lib  - how can I change =
-this=20
-> location? I solved this by just copying /opt/gnome/lib/gnomeConf.sh to=20
-> /usr/local/lib
-> ./configure --with-gnome=3D/opt/gnome  did not help.
->=20
-> If I run "make install" now I get the following errormessage:
->=20
-> fordprefect:~/coriander-0.32 # make install
-> Making install in macros
-> make[1]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/m=
-acros=AB
-> make[2]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/m=
-acros=AB
-> make[2]: F=FCr das Target =BBinstall-exec-am=AB gibt es nichts zu tun.
-> /bin/sh ../mkinstalldirs
-> make[2]: Verlassen des Verzeichnisses Verzeichnis=20
-> =BB/root/coriander-0.32/macros=AB
-> make[1]: Verlassen des Verzeichnisses Verzeichnis=20
-> =BB/root/coriander-0.32/macros=AB
-> Making install in src
-> make[1]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/s=
-rc=AB
-> source=3D'main.c' object=3D'main.o' libtool=3Dno \
-> depfile=3D'.deps/main.Po' tmpdepfile=3D'.deps/main.TPo' \
-> depmode=3Dnone /bin/sh ../depcomp \
-> gcc -DHAVE_CONFIG_H -I. -I. -I.. -I../intl -I/opt/gnome/include/gnome-1.0=
-=20
-> -DNEED_GNOMESUPPORT_H -I/opt/gnome/lib/gnome-libs/include=20
-> -I/usr/include/gtk-1.2 -I/usr/include/glib-1.2 -I/usr/lib/glib/include=20
-> -I/usr/X11R6/include -I/usr/include/SDL -D_REENTRANT=20=20=20
-> -I/usr/include/gnome-xml  -I/usr/include/gtk-1.2 -I/usr/include/glib-1.2=
-=20
-> -I/usr/lib/glib/include -I/usr/X11R6/include  -g -O2 -Wall -Wunused  -c `=
-test=20
-> -f main.c || echo './'`main.c
-> ../depcomp: ../depcomp: Datei oder Verzeichnis nicht gefunden
-> make[1]: *** [main.o] Fehler 127
-> make[1]: Verlassen des Verzeichnisses Verzeichnis =BB/root/coriander-0.32=
-/src=AB
-> make: *** [install-recursive] Fehler 1
-> -------
->=20
-> What is this ../depcomp that is not found?
->=20
-> Please help
-> Best regards
-> Michael
->=20
->=20
->=20
->=20
-> -------------------------------------------------------
-> This SF.net email is sponsored by: ObjectStore.
-> If flattening out C++ or Java code to make your application fit in a
-> relational database is painful, don't do it! Check out ObjectStore.
-> Now part of Progress Software. http://www.objectstore.net/sourceforge
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->=20
->=20
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
 
 
