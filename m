@@ -1,9 +1,9 @@
 From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-Subject: how to "flush" received iso buffers
-Message-ID: <12506.1056638313@www60.gmx.net>
+Subject: BUG (with fix) in ieee1394/ohci1394.c ? (iso related)
+Message-ID: <28386.1056625076@www65.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 07:39:08 2003
+Date: Thu Jun 26 03:59:03 2003
 Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -11,24 +11,40 @@ To: linux1394-devel@lists.sourceforge.net
 
 Hi, 
  
-I'm experiencing the following problem using the new rawiso api: my sender 
-doesn't send an unlimited number of iso packets, but only a fixed number. I 
-know how much packets exactly I have to receive.  
-So far everything is working.  
-The problem is, that if I use irq_interval=100 (i.e. anything significantly
-bigger 
-than 1) I don't receive the last packets. I think they are already received,
-but 
-since they don't pass the irq_interval, no interrupt is generated so that 
-libraw1394 can't notify my application. 
-I would need a function which would force the kernel to "flush" all already 
-received iso packets out to userspace, independent from the specified 
-irq_interval. I guess I have to add an ioctl() ? 
-I had a look at ieee1394/ohci1394.c. Would it be enough to call 
-ohci_iso_recv_bufefrfill_parse() for this purpose ? 
-What else do I have to take core for ? 
+in file ieee1394/ohci.c int ohci_iso_recv_init(struct hpsb_iso *iso)
+contains the following lines: 
  
-I'm still new to kernel programming, so any help is appreciated. 
+   if(recv->dma_mode == BUFFER_FILL_MODE) { 
+   ... 
+      /* iso->irq_interval is in packets - translate that to blocks */ 
+      /* (err, sort of... 1 is always the safest value) */ 
+      recv->block_irq_interval=iso->irq_interval/recv->nblocks; 
+      if(recv->block_irq_interval*4 > recv->nblocks) 
+         recv->block_irq_interval = recv->nblocks/4; 
+      if(recv->block_irq_interval < 1) 
+         recv->block_irq_interval = 1; 
+ 
+If I call raw1394_iso_recv_init() with irq_interval!=1 the code will enter
+this block. 
+If I set irq_interval=-1, it will be adjusted to iso->buf_packets/2 by
+libraw1394. 
+So if we get here, buf_packets might be 1000, and irq_interval might be 100
+or 500 or something. 
+AFAIK one iso packet has a max size of 4096 bytes (at 400 Mbit/s) and
+PAGESIZE is usually also 4096 
+bytes. So this formula should always produce a resulting
+block_irq_interval==0. 
+This is caught by the second if-statement and adjusted to 1. 
+To get a result> 1 the number of blocks would have to be smaller than the
+irq_interval, I don't think this 
+makes sense. 
+ 
+I think the line should be replaced with something like this, at least this
+gives results I would have expected: 
+  
+recv->block_irq_interval=iso->irq_interval*((recv->nblocks+1)/iso->buf_packets); 
+ 
+Please correct me if I'm wrong or consider applying it. 
  
 Bye 
 Alex 
