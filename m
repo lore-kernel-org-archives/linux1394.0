@@ -1,44 +1,30 @@
-Message-ID: <3F5B9B61.6040806@yahoo.com>
-From: Chris Rankin <rankincj@yahoo.com>
+From: John Stanley <stanley@peak.org>
+Subject: Re: Troubles with libcam1394
+In-Reply-To: <20030905092201.GB2831@localhost>
+Message-ID: <Pine.LNX.4.53.0309051828440.24418@a.shell.peak.org>
+References: <1062146255.3f4f10cf0af24@webmail.cheapnet.it> <1062165627.9329.558.camel@dan>
+ <1062170932.3f4f7134400be@webmail.cheapnet.it> <1062191487.18765.31.camel@dan>
+ <1062232609.3f5062213d4db@webmail.cheapnet.it> <1062612176.11614.55.camel@dan>
+ <1062617481.3f564189cf479@webmail.cheapnet.it> <Pine.LNX.4.53.0309031241580.19057@a.shell.peak.org>
+ <1062711332.3f57b02403d17@webmail.cheapnet.it> <Pine.LNX.4.53.0309041714030.7271@a.shell.peak.org>
+ <20030905092201.GB2831@localhost>
 MIME-Version: 1.0
-Subject: Tested FireWire WebCam using Linux-2.4.22-SMP
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Sep  7 13:58:04 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Sep  5 18:31:03 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Linux-2.4.22-SMP, 1 GB, devfs
+On Fri, 5 Sep 2003, Arne Caspari wrote:
 
-Hi,
+> Unibrain does not give support for that because they did not build the camera, 
+> just branded it with their name. You cam get some information for TI chipset based 
+> cameras from the specs which are available on the TI website. Look for the 
+> TSB15LV01 there - this is the chip which controls almost all cheap 1394 cameras. 
 
-I have just compiled gnomemeeting with FireWire support. It uses the followng 
-IEE1394 libraries to talk to the /dev/video1394/0 interface:
-
-         libraw1394.so.5 => /usr/local/lib/libraw1394.so.5 (0x41a02000)
-         libdc1394_control.so.9 => /usr/local/lib/libdc1394_control.so.9 
-(0x41a08000)
-
-This works fine, but is very chatty in the kernel log:
-
-Sep  7 20:33:00 twopit kernel: mask: 0000000000000001 usage: 0000000000000000
-Sep  7 20:33:00 twopit kernel: video1394_0: Iso receive DMA: 4 buffers of size 
-155648 allocated for a frame size 153600, each with 39 prgs
-Sep  7 20:33:00 twopit kernel: video1394_0: iso context 0 listen on channel 0
-Sep  7 20:33:00 twopit kernel: video1394_0: Waking up iso dma ctx=0
-Sep  7 20:33:31 twopit last message repeated 256 times
-Sep  7 20:33:39 twopit last message repeated 68 times
-Sep  7 20:33:39 twopit kernel: video1394_0: Iso context 0 stop talking on channel 0
-
-Notice all those "Waking up iso dma ctx=0" messages? (325 in 40 seconds.) I 
-don't know how the libdc1394_control API works, but that's a lot of noise in the 
-logs. And I wonder if the "Waking up iso transmit dma ctx=%d" message would be 
-as chatty, were I using that functionality?
-
-Anyway, for now I've removed the message from video1394.c
-Cheers,
-Chris
+Thanks for the info. I bet someone at Unibrain knew this and could have
+told me. It wasn't like I was paying for their cameras or anything.
 
 
 
