@@ -1,33 +1,30 @@
-Message-ID: <41053910.1070502@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+From: martinvseverdingen@gmx.net
 MIME-Version: 1.0
-Subject: Any commitment to support for high-end audio over 1394b?
+Subject: generic bandwidth restriction?
+Message-ID: <1447.1090824419@www40.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 26 10:03:09 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sun Jul 25 23:48:01 2004
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Hi,
-    I'm moderately interested in purchasing a new unit from RME that 
-does higher end recording studio audio over 1394b.
+Hi to all of you,
 
-http://www.rme-audio.com/english/firewire/ff800.htm
+I realized a bandwidth restriction of 32 MByte/s for one OHCI board. I know
+this is true for isochronous transfers but not for Asynchronous. Is there
+any chance to avoid this or does anyone has a pointer to the source file
+where the restriction takes place? I measured this boundary with multiple
+configurations of different firewire asynchronous devices. I assume there is
+no valid way to do this without touching the kernel mode driver. I think
+this restriction is got to be in the ieee1394core.c module or am I wrong? I
+still couldn't find the place so I assume this restriction comes from the
+Isochronous restriction. That means this bandwith is restricted for all
+transfers on the bus.
 
-However it would seem a waste to spend $1800 and then not be able to use 
-it under Linux. (I am mostly a Windows user for this sort of stuff.)
+Best regards,
+Martin
 
-    Are there any serious plans to support equipment like this? Is there 
-any developer with a serious interest in this sort of stuff? I'm 
-thinking that traditionally RME has been a fairly Linux friendly 
-company, releasing specs for their audio cards and such, so I'd be 
-hopeful that there could be some level of support there.
-
-    Anyway, just curious.
-
-Cheers,
-Mark
 
 
 
