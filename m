@@ -1,39 +1,49 @@
-Subject: Initialization Differences between Windows and Linux OHCI
-From: Danilo Reinhardt <Danilo.Reinhardt@de.bosch.com>
-Message-Id: <1087472872.5348.10.camel@HI260045.de.bosch.com>
+Subject: more ieee1394 strangeness
+From: Ben Konrath <ben@bagu.org>
+Message-Id: <1087441907.21204.33.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 17 04:51:01 2004
+Date: Wed Jun 16 20:12:12 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 mailing list <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+Hi,
 
-i've working on a IEEE1394 application based on the ohci1394 module. I
-now run into a problem that is a little bit curious for me.
+Last night I compiled 2.6.7-rc3 as Ben Colins suggested and ran a script
+that causes heavy IO on my firewire harddrive. It worked flawlessly. I
+processed about 160 Gb of data in about 8 hours without a glitch. 
 
-I've read a suggestion from someone (i do not remember the name or
-topic) that suggest to boot first windows and after that does a soft
-reboot (no real power off) and try it again.
+So tonight I tried a similar script on a different firewire harddrive
+(the same one that caused an oops with 2.6.6) and I got another oops.
 
-Does anybody (maybe Ben Collins ;) )  has an idea what the windows
-(texas instruments) ohci driver does and the linux driver dont. 
+Here's what I did:
 
-Ive read the datasheet and ohci spec, i did not found any register,
-memory or little switch ;) that sounds like it should be initialized and
-isn't initialized by the linux driver. 
+ * I noticed that the firewire bus died, so i unmounted the stale entry
+   listed in 'df'.
+ * I unplugged the cable attached to the computer a re-inserted it, but 
+   drive didn't show up.
+ * Next I power downed the drive then powered it up again. 
+ * at this point I got the oops. I know this because I was doing 
+   'tail -f /var/log/syslog'.
 
-And, and thats another fact, the ohci1394 module triggers a soft reset
-on the ohci card, which should clear all registers to default... but
-there must be anything that isnt reset.
+The syslog is at www.bagu.org/syslog.txt as it was a little too long to
+post here.
 
-I hope you understand what i mean. Is it magic or what ;)  Any
-suggestions are really welcome and i thank in forward for it!
+The way I see it, there are two possibilities of a cause of my problems:
+(1) the type of I/O that I'm doing is finding bugs in the ieee1394 stack
+OR
+(2) the chipset in one of the harddrives is buggy. 
 
-Bye Danilo
+I'm going to switch harddrive cases and check if I get the same
+problems. I'll report back what I find. If you want any other info,
+please ask.
 
+Thanks, Ben
+
+
+   
 
 
 
