@@ -1,49 +1,26 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Upgrade to svn/www
-Message-ID: <20030222073407.GE3855@phunnypharm.org>
+Subject: Re: building libraw
+Message-ID: <20030222060319.GD3855@phunnypharm.org>
+References: <1045870464.3484.2519.camel@stevek> <20030221193943.A12249@morpheus>
 Mime-Version: 1.0
+In-Reply-To: <20030221193943.A12249@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 21 23:37:08 2003
+Date: Fri Feb 21 22:05:16 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: ddennedy@linux1394.org
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-The svn server has been upgraded. Several main points:
+On Fri, Feb 21, 2003 at 07:39:43PM -0500, Dan Maas wrote:
+> Ben, when you changed the ieee1394 ioctls you forgot to update
+> libraw. It's going to need to distribute ieee1394-ioctl.h and call the
+> new rawiso ioctls. I am really busy so I won't be able to work on this
+> for a few days, plus I can't run SVN trunk anymore to test it. Do you
+> have time to take care of this?
 
-- SSL for SVN access has been disabled. This only affects developers. If
-  you have not sent me info on setting up your SSH tunnel, do so soon.
-
-- WWW access for SVN has been disabled aswell.
-
-- SVNServe for anon access has been enabled.
-
-
-What does this mean? Public access is restricted to SVNServe (svn://)
-and ViewCVS and developer (authenticated) access is restricted to
-SVNServe over SSH.
-
-Dan, can you please update the website to reflect this? The main change
-is just in the URL, which will be svn:// instead of http://, e.g.:
-
-	svn co svn://svn.linux1394.org/ieee1394/trunk
-
-or
-
-	svn co svn://svn.linux1394.org/libraw1394/trunk
-
-For developers, this same URL applies, except that .subversion/servers
-is setup to use SSH as a tunnel.
-
-Note that SVNServe requires port 3690 outgoing. So if you can't do that,
-use the tarball feature of viewcvs.
-
-Also, please update the tarball link so that it actually refers to
-ViewCVS and links to that aswell.
-
-Thanks!
+Fixed now.
 
 -- 
 Debian     - http://www.debian.org/
