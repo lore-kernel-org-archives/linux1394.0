@@ -1,40 +1,38 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: iSight Vs EPIA VIA MII-10000 issue resolved: less good cable
-Message-ID: <20041003180300.GB8450@localhost>
-References: <A95D9148-14CC-11D9-B1A4-003065DBFE3C@dbengines.com>
+From: "sean darcy" <seandarcy@hotmail.com>
+Subject: Re: does anyone have 1394 working on 2.6.9-rcX?   Works in 2.6.8!
 Mime-Version: 1.0
-In-Reply-To: <A95D9148-14CC-11D9-B1A4-003065DBFE3C@dbengines.com>
+Message-ID: <BAY9-F11zZXCkDDRqVf00017a51@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  3 11:18:22 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Oct  3 10:59:10 2004
+Content-Type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: John Galloway <jrg@dbengines.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from John Galloway (jrg@dbengines.com):
+>If in_bus_reset is always 1, then this would seem to be the source
+>of your problem, since I assume it indicates you"re in a bus reset
+>loop.  This could be caused I guess by either a kernel driver bug
+>or a hardware or physical cabling issue.
+>
+>						-Bill
 
-> 2) Anyone have sound working on an iSight under Linux (ok ok
-> that was just too much to ask in one posting... :-).
->   -jrg
+Thanks for the response.
 
-If you look around on the net for this, you will propably come to 'lsight.sourceforge.net' which is actually my project to put 
-up an audio driver for the iSight. 
+I tried two cameras - each with two different cables.
 
-I have ( almost ) all information to do this - the only thing that totally lacks is time :-) 
-The only thing I can provide in a reasonable amount of time os an utility to dump the audio from the iSight to a raw 
-file on the disk. If anybody has an example for an alsa driver which just implements a microphone interface, this would be 
-very fine!
+Both cables and both cameras WORK with the Fedora  kernel-2.6.8-1.541.
 
-Also all of my ( square ) time goes into the 'unicap' project ( unicap.sf.net ) and I have no great personal interest in 
-the audio driver for the iSight ( I do not need audio ). But if someone is willing to pay some money for an audio driver 
-for the iSight, things might change ;-)
+No combination works with 2.6.9-rcx.
 
-Or if anybody wants to take on the driver for himself, I can give him all the information I gathered on the subject so far.
+Also, with kernel-2.6.8-1.541 in_bus_reset is 0, just as you suspected.
 
+Let's hope we can fix this before 2.6.9 goes out. I suppose the way to find 
+this is to backstep through the various 2.6.9 snapshots until it starts 
+working again. Is there  an easy way of finding which snapshots had ieee1394 
+patches? I'm out all week, but I can try next weekend.
 
- /Arne 
+sean
+
 
 
 
