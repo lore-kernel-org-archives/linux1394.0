@@ -1,31 +1,14 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: YAMAHA mLAN
-Message-ID: <NDBBLGIKBJENLAMOLFHGMELHBGAB.mknecht@controlnet.com>
+Message-ID: <004b01c2d3a4$bde7fd70$0a0a0a0a@PCOMP>
+From: "Pavel" <Pavelni@volny.cz>
+Subject: YAMAHA mLAN
 MIME-Version: 1.0
-In-Reply-To: <004b01c2d3a4$bde7fd70$0a0a0a0a@PCOMP>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 13 14:22:02 2003
+Date: Thu Feb 13 14:13:06 2003
 Content-Type: text/plain;
 	charset="iso-8859-2"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pavel <Pavelni@volny.cz>, linux1394-devel@lists.sourceforge.net
-
-Hi,
-   Check the 1394 Trade Association for any public documents on mLAN. I'm
-not sure that the spec can be developed into a driver without paying money
-to Yamaha, but it wouldn't hurt to look and see.
-
-Good luck,
-Mark
-
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Pavel
-Sent: Thursday, February 13, 2003 1:13 PM
 To: linux1394-devel@lists.sourceforge.net
-Subject: YAMAHA mLAN
-
 
 Hi,
 I want to write an application which will use YAMAHA mLAN.
@@ -42,19 +25,6 @@ Could you give me some other related advices?
                                                         Thanks
                                                                     Ing.
 Pavel Nikitenko
-
-
-
-
--------------------------------------------------------
-This SF.NET email is sponsored by: FREE  SSL Guide from Thawte
-are you planning your Web Server Security? Click here to get a FREE
-Thawte SSL guide and find the answers to all your  SSL security issues.
-http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0026en
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
 
 
 
