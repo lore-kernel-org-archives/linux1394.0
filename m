@@ -1,61 +1,37 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: UPDATE: Per node tlabel's now implemented
-Message-ID: <20021014125955.GA1493@phunnypharm.org>
+Subject: Re: RFC: raw1394 change
+Message-ID: <20021014031353.GA979@phunnypharm.org>
+References: <20021013154126.GD567@phunnypharm.org> <m3k7kmnndm.fsf@localhost.localdomain> <20021013210216.GA1002@phunnypharm.org> <m3vg46c99b.fsf@DK300KRH.bang-olufsen.dk>
 Mime-Version: 1.0
+In-Reply-To: <m3vg46c99b.fsf@DK300KRH.bang-olufsen.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 14 06:00:09 2002
+Date: Sun Oct 13 20:14:05 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I've gone and done it. I need some folks with lots of nodes to bang on
-this though (I only have 2 plus my host).
+> > That doesn't allow for multiple callbacks though.
+> 
+> No, but a few lines further down I write:
+> 
+>   There never is more than one callback queued and I cant see we will
+>   ever need that option.  So instead of adding more compatibility
+>   code, we use the simplest solution.  I realize this suggestion comes
+>   a bit late now that you've coded it all up...
+> 
+> I think the hpsb_packet struct is a bit overdesigned at that point,
+> and time has showed that we dont use the possibility of queueing
+> multiple callbacks.
 
-The way it works now, there's a tlabel pool attached to hpsb_host and
-each node_entry. hpsb_get_tlabel checks to see if the nodeid is
-available from the nodemgr. If it is, it uses that tpool, if not it uses
-the generic host tpool.
+Yeah, I saw that after I wrote the rest of it. Looks like a good idea
+then. Actually, I even have code to get rid of sbp2 as a user of the
+interface aswell.
 
-The only two reasons it might occur that the node_entry is not
-available (that I can think of) is if we are in a bus reset and are just
-now probing the new node, or the node was never able to be queried and
-somehow we are sending it raw packets.
+I'll have this coded up tonight.
 
-I can't recall if we even support sending packets to nodes that were not
-able to be probed by the nodemgr. I'd have to check the code paths for
-that. I doubt this case will be often anyway.
-
-This means that for the entire time we are doing node probes in nodemgr,
-we are using the hosts tlabel's. What I am worried about is somehow a
-tlabel goes out from the hosts tlabel pool, and then subsequently the
-nodes pool becomes available, and a same label packet is then sent out.
-
-Someone with a lot of nodes would be doing me a big favor if they could
-do a lot of arbitrary bus resets (real stress test) to see how it gets
-handled.
-
-WARNING WARNING: Users of the old get_tlabel need to know that they
-should have always been checking two things:
-
-1) If you passed 1 for wait, you should have been checking
-is_interrupt(). This caused me some grief night before last, even though
-it was my own stupidity. The new hpsb_get_tlabel will ignore wait if
-in_interrupt(), so you may get an unexpected error return. See #2
-
-2) Always check the error return of hpsb_get_tlabel. Nothing ever
-checked this, and they should have.
-
-
-There are code paths where get_tlabel could have been called
-in_interrupt, even though wait was 1. This would have caused a
-"scheduling while in interrupt" oops. We couldn't simply return an error
-though, because none of the users of get_tlabel were checking for it.
-It's a brand new day now.
-
-
-Thanks
 
 -- 
 Debian     - http://www.debian.org/
