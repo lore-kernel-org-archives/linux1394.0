@@ -1,56 +1,53 @@
-From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <1064084332.20041115212810@php-site.de>
-Subject: Re: complete crash with SMP
-In-Reply-To: <20464.1100516962@www22.gmx.net>
-References: <20464.1100516962@www22.gmx.net>
+From: martinvseverdingen@gmx.net
 MIME-Version: 1.0
+Subject: complete crash with SMP
+Message-ID: <20464.1100516962@www22.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 15 12:26:02 2004
-Content-Type: text/plain; charset=ISO-8859-15
-Content-Transfer-Encoding: 8bit
+Date: Mon Nov 15 03:10:04 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: martinvseverdingen@gmx.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hello,
+Hi,
 
-since Martin and I have almost the same application (asynchronous
-transfers, ARM and SMP) we encounter the same problems.
+recently I found a big problem when using SMP. I have got a firewire device
+that's
+communicating via Raw1394 and libraw. We are using only asynchronous
+transfers. Everything works pretty fine on a UP-machine. The kernel version
+doesn't really matter,
+since the calls to raw1394 are pretty much basic stuff.
+The async-packages are transfered by the ARM-feature to the user space. Now
+we did some testing on a SMP machine and realized the following problem. In
+the error case, that means if the user programm crashes (hopefully only
+while development ;), the complete machine skrews. I can't even do a ktrace
+nor do enough debugging output. So I tried to 
+debug the kernel-mode driver. It seems like the bug comes directly from
+ohci1394.o, but   this is almost impossible since the ohci doesn't
+communicate with the user space. There is one more weirdiness thing. My
+user-space programm doesn't called any iterate_loop function in this case.
+That's pretty weird. I found out that only a write request from a node is
+enough to send the PC to this crash. When I stop all the devices before I
+close the application everything works. But if there are still sending
+packages the ieee1394-stack crashes. I can't even imagine where the user
+space process may influence the behaviour of the kernel space.
+The crash is mostly (exessive debugging) in ohci1394.c:
+...
+ohci1394: fw-host-0: IntEvent: 0000010
+ohci1394: fw-host-0: Got RQPktinterrupt status=0x00008451
+ohci1394: fw-host-0: Single packet rcv'd
+--> crash!
 
-> transfers. Everything works pretty fine on a UP-machine. The kernel version
-> doesn't really matter, since the calls to raw1394 are pretty much basic stuff.
-I must disagree. The kernel version is important. Today I could find a
-big difference between 2.4.22 and 2.6.x (I used 2.6.4, 2.6.7, 2.6.8.1
-and 2.6.9). When I used 2.4.22 with the appropriate ieee1394-stack
-everything worked pretty fine, so now I think there is just a locking
-left because the scheduler significantly changed between 2.4 and 2.6.
-That means somewhere in the stack is an unsolved race condition. I
-think symetric processing in the ieee1394 stack is not useful because
-the firewire bus is a serial bus and there should be no need for real
-SMP.
+I've seen split when I use 2 devices, too.
 
-> PS.: I though Daniel Drake's copy_from_user Patch may help unfortunately it
-> didn't ....
-Obviously this patch doesn't work because loop_iterate is definitefly
-not called. I wrote a small command line C-program that calles
-loop_iterate only in one defined scope and I don't break the program
-in this case. I just don't call arm_unregister and don't stop the
-device. That means the device writes still to the address range after
-the program was finished. That is the case where the complete machine
-hangs. It looks not like a memory corruption because the screen is
-just locked. Excessive debugging doesn't tell enough (see Martin's
-post). The PC crashes on different parts. There is this task_schedule
-function in the ohci it looks like the stack locks somewhere after
-this call.
-Does anyone has a debugging idea? Any help is appreciated. I will try
-to put some more debugging messages into raw1394. I believe (it's just
-a guess) the lookup takes place in raw1394_read().
+I am pretty much lost right now. Does anyone saw such behaviour and does
+anyone know a solution for this problem?
 
-best regards
-Matthias
+Thank you
+Martin
 
-
+PS.: I though Daniel Drake's copy_from_user Patch may help unfortunately it
+didn't .... since the read() isn't called by the loop_iterate function. 
 
 
 
