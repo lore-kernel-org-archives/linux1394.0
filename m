@@ -1,52 +1,56 @@
-Message-ID: <4043C797.3020909@bitplanet.net>
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-MIME-Version: 1.0
-Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-References: <20040301225323.12070.qmail@web60301.mail.yahoo.com>
-In-Reply-To: <20040301225323.12070.qmail@web60301.mail.yahoo.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: hang on everything past 2.4.20
+Message-ID: <20040301232426.GM1078@phunnypharm.org>
+References: <1078176495.1943.6.camel@eclerk.csail.mit.edu> <20040301221514.GJ1078@phunnypharm.org> <1078182615.1644.17.camel@eclerk.csail.mit.edu>
+Mime-Version: 1.0
+In-Reply-To: <1078182615.1644.17.camel@eclerk.csail.mit.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  1 15:43:10 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Mar  1 15:42:19 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Girish Wadhwani <gwadh@yahoo.com>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Girish Wadhwani wrote:
-> Hi,
+On Mon, Mar 01, 2004 at 06:10:15PM -0500, Jonathan Wolfe wrote:
+> On Mon, 2004-03-01 at 17:15, Ben Collins wrote:
+> > On Mon, Mar 01, 2004 at 04:28:15PM -0500, Jonathan Wolfe wrote:
+> > > Hi all,
+> > > 
+> > > Has anyone experienced hanging with simple capture from a webcam (I've
+> > > tried iBot and the ADS Pyro) in versions past what is included in
+> > > 2.4.20?
+> > > 
+> > > I have tried simply running Coriander to view the video stream in order
+> > > to test new versions of the driver, but they all seem to hang the
+> > > machine.
+> > > 
+> > > I just tried 2.6.4-rc1 and I was able to receive from the camera but the
+> > > minute I tried to display also I get a solid hang.
+> > 
+> > I've heard this, but so far no one has been willing to go revision by
+> > revision through the linux-2.4 branch of our repo and nail down exactly
+> > which change caused the problem.
+> > 
+> > Are you willing?
 > 
-> I have a M-audio firewire 410 that I am trying to get working on
-> Linux. So yes, there is audio gear out there and there are people
-> interested in getting them working with Linux.
-> 
-> I am working on libiec61883. Groking the standards ATM.
-> 
-> The firewire 410 has a BridgeCo 1394 chip that has a IEC 61883
-> framer. I am hoping that I can get it working when I have
-> libiec61883. A problem I have run into is that the device needs
-> firmware which is downloaded to it by the Windows drivers.
-> 
-> Cheers, Girish
+> Sure am, I'd love to nail this bug.  As far as I know, it happened
+> somewhere between 2.4.20 and 2.4.21 because (at least last time I
+> checked), 2.4.21 hangs pretty instantaneously.
 
-I know the amdtp.c driver works with the BridgeCo chip on the streaming 
-level (IEC61883-6), but you'll still need to figure out what kind of 
-protocol they're using.
+We're going to need finer granularity than that. The diff for ieee1394
+between 2.4.20 and 2.4.21 is pretty big. So start with rev 587 of
+branches/linux-2.4 from the repo (see linux1394.org for how to access
+the repo), and then move up a rev and retry till it dies on you.
 
-If you need to sniff the communication between the PC and the 410, and 
-don't have access to a professional sniffer, I can recommend
+Thanks!
 
-	http://bitplanet.net/nosy
-
-which is a simple sniffer I wrote for the PCILynx chipset from Texas 
-Instruments.  If you have a laptop, you can get a cardbus PCILynx card 
-for $39 from this page
-
-	http://www.technowarehousellc.com/brannewfir2g.html
-
-and you're ready to sniff the traffic.
-
-Good luck,
-Kristian
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
