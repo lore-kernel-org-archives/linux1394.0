@@ -1,58 +1,54 @@
-From: Adrian Bunk <bunk@fs.tum.de>
-Subject: [patch] 2.5.70-mm5: fix ieee1394_core.c compile if !CONFIG_PROC_FS
-Message-ID: <20030607144558.GO15311@fs.tum.de>
+Subject: Re: [SVN-Commits] rev 950 - branches/config-rom-2.4
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20030607000646.GN18933@phunnypharm.org>
+References: <E19OQBN-0002d0-00@bristol.phunnypharm.org>
+	 <20030607000646.GN18933@phunnypharm.org>
+Message-Id: <1054950781.6232.14.camel@localhost.localdomain>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun  7 07:50:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jun  6 19:00:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, trivial@rustcorp.com.au
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394 <linux1394-devel@lists.sourceforge.net>
 
-I got the following compile error with !CONFIG_PROC_FS:
+On Fri, 2003-06-06 at 17:06, Ben Collins wrote:
+> > +struct csr1212_text_descriptor_leaf {
+> > +	unsigned width		:4;
+> > +	unsigned character_set	:12;
+> > +	unsigned language	:16;
+> > +	char string[0];
+> > +};
+>  
+> > +struct csr1212_icon_descriptor_leaf {
+> > +	unsigned reserved1	:8;
+> > +	unsigned version	:24;
+> > +	unsigned palette_depth	:2;
+> > +	unsigned reserved2	:2;
+> > +	unsigned color_space	:4;
+> > +	unsigned reserved3	:8;
+> > +	unsigned language	:16;
+> >  	u16 horizontal_scan;
+> >  	u16 vertical_scan;
+> > -	void *palette;
+> > -	void *pixels;
+> > -}  __attibute__(packed);
+> > +	quadlet_t image_data[0];  /* palette and pixels */
+> > +};
+> 
+> Oooh...someone needs to make sure we get some endian handling for these
+> (see the selfid struct).
 
-<--  snip  -->
-
-...
-  CC      drivers/ieee1394/ieee1394_core.o
-drivers/ieee1394/ieee1394_core.c: In function `ieee1394_cleanup':
-drivers/ieee1394/ieee1394_core.c:1231: `proc_bus' undeclared (first use in this function)
-drivers/ieee1394/ieee1394_core.c:1231: (Each undeclared identifier is reported only once
-drivers/ieee1394/ieee1394_core.c:1231: for each function it appears in.)
-make[2]: *** [drivers/ieee1394/ieee1394_core.o] Error 1
-
-<--  snip  -->
+Yeah, I know.  I wanted to get the basic data structures and some code
+in place before uglifying it with lots of conditional compile
+directives.  The 2 structures you picked out above may only get used in
+the internal representation of the Config ROM stuff in which case, I may
+change the bit fields to normal unsigned types later.  They may even
+become just a quadlet array and do the bit field manipulation stuff
+manually in code, kinda like how some of Francois's code works.
 
 
-The following patch fixes it:
-
-
---- linux-2.5.70-mm5/drivers/ieee1394/ieee1394_core.c.old	2003-06-07 16:42:35.000000000 +0200
-+++ linux-2.5.70-mm5/drivers/ieee1394/ieee1394_core.c	2003-06-07 16:42:47.000000000 +0200
-@@ -1228,7 +1228,9 @@
- 
- 	unregister_chrdev(IEEE1394_MAJOR, "ieee1394");
- 	devfs_remove("ieee1394");
-+#ifdef CONFIG_PROC_FS
- 	remove_proc_entry("ieee1394", proc_bus);
-+#endif
- }
- 
- module_init(ieee1394_init);
-
-
-
-cu
-Adrian
-
--- 
-
-       "Is there not promise of rain?" Ling Tan asked suddenly out
-        of the darkness. There had been need of rain for many days.
-       "Only a promise," Lao Er said.
-                                       Pearl S. Buck - Dragon Seed
 
 
 
