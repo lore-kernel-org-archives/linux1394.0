@@ -1,84 +1,58 @@
-From: Eric Deveaud <edeveaud@pasteur.fr>
-Subject: sbp2 hangs report on powerPC
-Message-ID: <Pine.LNX.4.44.0211280936100.4634-100000@bulgroz.sis.pasteur.fr>
-MIME-Version: 1.0
+Subject: Re: Async Stream Packtes
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <1038419561.3de506699a33c@webmail.inf.ufsc.br>
+References: <1038419561.3de506699a33c@webmail.inf.ufsc.br>
+Message-Id: <1038422651.1673.146.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Nov 28 01:06:04 2002
-Content-Type: TEXT/PLAIN; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Nov 27 10:46:02 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Leonardo Soares Paulino <soares@inf.ufsc.br>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-	Hi,
+On Wed, 2002-11-27 at 09:52, Leonardo Soares Paulino wrote:
+> Hi,
+> 
+>  I'm developing a linux driver over ieee1394 and I have a problem...
+> 
+>  I need send async buffers over 100k and I am using some like that:
+> 
+> send(void *buffer, int size) {
+>    
+>    int offset = 0;
+>    while (size > 0) {
+> 
+>       hpsb_write(host, node, generation, addr, buffer + offset, length);
+>       size -= 2048;
+>       offset += 2048;
+>   }
+> }
+> 
+>  I obtain just 3.8 Mpbs....... Can I (and how) use Async Stream Packets??? Any 
+> Idea or example??
 
-I'm experiencing a spb2 hang on my apple powerbook running kernel
-2.4.20-rc3-ben0
+Async. stream packets won't improve your bandwidth.  They follow the
+same arbitration rules as all other async requests.  Not to mention you
+lose notification if the intended receiver does not get the packet (CRC
+error, receiver busy, etc.).  If your code knows the destination of your
+data, write packets are preferred mechanism to use.
 
-modprobe of ohci1394 is OK it just complains about
-	ohci1394: $Rev: 578 $ Ben Collins <bcollins@debian.org>
-	ohci1394_0: Unexpected PCI resource length of 1000!
-
-but I was told this is not important.
-
-the problem comes when i try to modprobe sbp2.
-here are the outpout
-
-yoko:~ > sudo mdprobe sbp2
-ohci1394_0: Inserting packet for node 65473, tlabel=3D5, tcode=3D0x1,
-speed=3D2
-ohci1394_0: Waking transmit DMA ctx=3D0
-ohci1394_0: IntEvent: 00000001
-ohci1394_0: Got reqTxComplete interrupt status=3D0x00008012
-ohci1394_0: Packet sent to node 1 tcode=3D0x1 tLabel=3D0x05 ack=3D0x12 spd=
-=3D0
-dataLengt
-h=3D8 ctx=3D0
-ohci1394_0: IntEvent: 00000030
-ohci1394_0: Got RQPkt interrupt status=3D0x00008451
-ohci1394_0: Got RSPkt interrupt status=3D0x00008451
-ohci1394_0: Single packet rcv'd
-ohci1394_0: Packet received from node 1 ack=3D0x11 spd=3D2 tcode=3D0x2
-length=3D16 ctx=3D0
- tlabel=3D26
-ohci1394_0: Single packet rcv'd
-ohci1394_0: Packet received from node 1 ack=3D0x11 spd=3D2 tcode=3D0x1
-length=3D28 ctx=3D0
- tlabel=3D26
-ieee1394: sbp2: Logged into SBP-2 device
-ohci1394_0: Inserting packet for node 65473, tlabel=3D6, tcode=3D0x0,
-speed=3D2
-ohci1394_0: Waking transmit DMA ctx=3D0
+Another temporary problem with async. streams is that they are not
+implemented in the SVN repository.  I've posted a couple patches in the
+past that include async. stream support, but those patches have broken
+things too badly to be fully accepted.  I've been trying to clean things
+up and fix bugs on that patch on an "as time permits" basis.
 
 
-and at this stage it stay stuck.
-and lsmod report
-sbp2                   17936 (initializing)
-ohci1394               19536   0 (unused)
-ieee1394               35560   0 [sbp2 ohci1394]
-
-
-I'have put online ( >400 lines: to long to be sent to the list) the full
-debug logs when I peform the folowing
-1) modprobe ohci WITHOUT the disk plugged
-2) plug the disk
-3) modprobe sbp2
-this can be seen on
-<URL:http://www-alt.pasteur.fr/~edeveaud/misc/sbp2-pb.txt>
-
-If I can give more details or do some other test, tell me.
-
-	thank's
-
-	Eric
-
-
-
-
-
-
---=20
- Les gens s=E9rieux et raisonnables n'utilisent pas de kill-file.
- -+- GM in <http://www.le-gnu.net> : Soyons ridicule jusqu'au bout -+-
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
 
 
