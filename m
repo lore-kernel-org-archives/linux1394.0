@@ -1,59 +1,37 @@
-Mime-Version: 1.0 (Apple Message framework v619)
-Message-Id: <0657FDEE-17DC-11D9-A0C5-003065DBFE3C@monsterbot.com>
-From: john Galloway <jrg@monsterbot.com>
-Subject: anyone have ohphone Linux directly using a 1394 camera?
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: libiec61883 update
+In-reply-to: <20040929001232.2faaf045.hugo@hugovil.com>
+Message-id: <20041006004025.50067944.hugo@hugovil.com>
+MIME-version: 1.0
+References: <1093658780.8987.11.camel@localhost.localdomain>
+ <20040924085304.0841987e.hvilleneuve@cvds.com>
+ <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+ <20040929001232.2faaf045.hugo@hugovil.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct  6 14:12:05 2004
-Content-Type: text/plain; charset=US-ASCII; format=flowed
+Date: Tue Oct  5 21:42:11 2004
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: openh323@openh323.org, linux1394-devel@lists.sourceforge.net
+To: dan@dennedy.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-When I try to get my firewire (iSight) camera connected
-to ohphone by making it look like a v4l device ala:
+> 
+> 	I removed the CMP and AMDTP modules, and I can go further now in the plug registration process. I can see that message appear though: "Failed to get the oMPR plug for node...", and after that I get a segfault when the failover code tries to deallocate the isochronous channel (in the channel_modify function). I'm working on that segfault and I will keep you updated.
+> 
 
-iSight -> dc1394_vloopback -> /dev/video0
-/dev/video0 -> vloopback.ko -> /dev/video1
-/dev/video1 -> v4l app (xawtv ohphone etc)
+	I'm still having that segmentation fault. But something is very strange before that, when I'm trying to read the local oMPR (which was correctly registered with ARM). In the arm_callback() function, with an offset of 0x900 (oMPR), I can see that the value being put into the response packet is 0xBF000001 (this is correct). But when I display the oMPR value read, I'm getting the value 0x0000FFC3, which is the src or destination address that was in the response packet.
 
-dc1394_vloopback only works in pipe mode (i.e. I assume
-mmap mode is just not coded) and with a 388x244 window
-(I'd really like 640x480) its so unstable that its
-not really useful.  The image being received on the linux
-side (sent by ohphoneX MacOS X with another iSight) is fine.
-If only I get make it work that well in the other direction.
+	I looked at the libraw1394-demo code and compiled and tested it, it works fine on my machine. The only difference I can see with us is that in raw1394-demo, there is a separate application that registers the CSR memory and handle requests, and there is a separate application to read or write to that ARM-registered CSR memory region. Any ideas?
 
-So I am tying the more direct approach of building ohphone
-to access the firewire device directly (which I only recently
-realized was supported, oops).  Has anyone gotten this working?
+	Hugo.
 
-I followed the instructions on this page
-http://www.rmatsumoto.org/camera/dc1394-ohphone.html
-to compile Pwlib and ohphone to do include 1394 access
-and the build seemed to go fine, but so far the result
-is not working.  If I try to --videotransmit on the linux
-end with --videodevice /dev/video1394/0  I get
+-- 
+------------------
+ Hugo Villeneuve
 
-./ohphone: relocation error: ./ohphone: undefined symbol: 
-_ZN23PVideoInput1394DcDevice19GetInputDeviceNamesEv
-
-which is some symbol!.
-
-This is with
-kernel 2.6.8.1
-libdc1394 1.0.0
-libraw1394-0.10.1
-Pwlib 1.5.2
-ohphone 1.4.1
-open323 1.12.2
-
-If anyone has gotten this to work I'd appreciate knowing
-what versions of the libs etc you are using (maybe libdc1394-1.0.0
-is now ahead of the older open323?  or..??).
-
-thanks in advance.
-  -jrg
-
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
 
 
 
