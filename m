@@ -1,31 +1,46 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: IRQ rate for DV
-Message-ID: <20021025152121.A14540@morpheus>
-References: <Pine.LNX.4.44.0210251312020.1740-100000@jeckle.adv> <1035557096.2102.7.camel@kino.dennedy.org>
+Subject: Re: Best way to iso receive in kernel space?
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <m3elaefjwb.fsf@DK300KRH.bang-olufsen.dk>
+References: <20021022145345.B8137@morpheus>
+	<3DB5B0E2.9080302@softwarekombinat.de> <3DB613D4.8020900@maasdigital.com>
+	<1035395755.3101.73.camel@kino.dennedy.org>
+	<20021023154510.A10268@morpheus> <m3of9ifmb6.fsf@DK300KRH.bang-olufsen.dk>
+	<1035568783.2102.202.camel@kino.dennedy.org> 
+	<m3elaefjwb.fsf@DK300KRH.bang-olufsen.dk>
+Message-Id: <1035572071.2154.224.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1035557096.2102.7.camel@kino.dennedy.org>; from dan@dennedy.org on Fri, Oct 25, 2002 at 10:44:56AM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 12:22:11 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Oct 25 12:01:35 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Matthew Spencer <mxs@adv.sonybpe.com>, Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> > Would it be possible to use the IR Dual-Buffer mode for packet reception,  
-> > keeping the first buffer length at 8 bytes (for the header) and 
-> > leaving the second buffer for payload. 
-> 
-> Yes, that is possible.
+You can now get libplug1394 from libavc1394 CVS to see for yourself. It
+requires libraw1394 from Subversion since I merged the weihs branch.
 
-Yes, you can do it that way - but not zero copy. You can't predict
-ahead of time which packets will contain DV data and which packets
-will be empty, so you can't write a DMA program that will capture a DV
-stream contiguously. You still have to copy the packets once.
+On Fri, 2002-10-25 at 14:33, Kristian Hogsberg wrote:
+> Sounds great.  For the higher level procedures (I assume you refer to
+> stuff like reestablishing the connection over bus resets) we really
 
-Dan
+No, I mean automating all the steps in the flow diagrams. These are just
+plug registration and plug get/set functions, not things like
+establish_p2p_connection(), or overlay_bcast_connection().
+
+> need an API that provides a stable reference to a device across bus
+> resets.  One such API is provided by the nodemgr in the kernel where
+> you refer to a device by a pointer to a node_entry struct instead of a
+> volatile node ID.  Did you have anything in mind for libplug1394?
+
+Ahh, I see, in Kino, we are using GUID to track the node across bus
+resets. We use librom1394 and libavc1394 heavily. We loop through the
+nodes, after a reset, looking for a GUID match. If no match is found,
+then we fallback to the first AV/C recorder device until the user
+changes their selection in preferences, at which point we grab the
+selected GUID again.
+
+
 
 
 
