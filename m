@@ -1,37 +1,30 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [announce] simple iso demo apps available
-Message-ID: <20031125140244.GP1090@phunnypharm.org>
-References: <11959.1069745295@www27.gmx.net>
-Mime-Version: 1.0
-In-Reply-To: <11959.1069745295@www27.gmx.net>
+From: Alois Flammensboeck <alois.flamme@gmx.de>
+Subject: isochronous tranmission and bus reset
+MIME-Version: 1.0
+Message-Id: <200311251052.05756.alois.flamme@gmx.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 25 06:27:15 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Nov 25 01:53:02 2003
+Content-Type: text/plain;
+  charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Nov 25, 2003 at 08:28:15AM +0100, Alexander Neundorf wrote:
-> Hi, 
->  
-> on http://www.neundorf.net/?page=linux1394.html you can find two small 
-> programs, one sends iso data and the other one receives the data. The 
-> receiver features complete error checking. 
->  
-> Maybe it is helpful for some people. 
->  
-> Should I post this also to the linux1394-users list ? 
+Hi
+Is there any need of do anything if a Bus Reset occures while a few 
+isochronous packets will be sent. My Problem is that my PC freezes when a bus 
+reset occures while i'm doing isochronous transmission. Is that freeze caused 
+by the bus reset or is the configuration of my pc wrong? I use the latest 
+ieee1394 driver with kernel 2.4.22.
+By the way what is the difference between raw1394_start_iso_write, 
+raw1394_iso_write and the use of a handler in conjunction with 
+raw1394_iso_xmit_init an raw1394_iso_xmit_start. I#m very confused about 
+those multiple various options to generate a transmission. Which is the best?
 
-This would be nice to add the libraw1394, since that's where most people
-will look for it. Mind if I do that?
+Thanks in advance
+Alois
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
 
 
 
