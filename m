@@ -1,139 +1,51 @@
-From: Martin Waitz <tali@admingilde.org>
-Subject: [PATCH] fix use-after-free in sbp2.c
-Message-ID: <20031201210212.GA2184@admingilde.org>
-Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="ZPt4rx8FFjLCG7dd"
-Content-Disposition: inline
+From: Gregory Heinrich <heinricg@esiee.fr>
+MIME-Version: 1.0
+Subject: Re: IRQ problem on my ohci-ieee1394 =?us-ascii?q?adapter=3F?=
+In-Reply-To: <20031128165152.GA1844@phunnypharm.org>
+Message-Id: <20031128172222.6345D49BC6@mail.esiee.fr>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  2 03:46:04 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-
---ZPt4rx8FFjLCG7dd
+Date: Fri Nov 28 09:23:03 2003
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-hi :)
+-------------------
+> On Fri, Nov 28, 2003 at 05:33:24PM +0100, Gregory Heinrich wrote:
+> > Hi all,
+> > I've got a very strange problem on my ohci1394 adapter (SiS board
+on a
+> > laptop). The trouble seems to be IRQ related.
+> > My problem was that I didn't receive response packets. I noticed
+that
+> > the driver received response packets only when I kept moving my
+USB
+> > mouse. So I had a look at /proc/interrupts and got this:
+>=20
+> Is this on a laptop? Is it built-in firewire, or a PCI/Cardbus card?
+If
+> it's PCI, try moving it to another slot. Also, what chipset/card is
+it,
+> and what kernel are you running?
+>=20
 
-when using some checking code (CONFIG_DEBUG_{SLAB,SPINLOCK_SLEEP},
-sbp2 fails to log in into my external hd enclosure.
+this is on a laptop. This appears to be on the PCI bridge as I can see
+the ohci adapter when I do "lspci -v". It reports an SiS
+ohci-compatible chip.
+As it's a laptop, I can't move it to another slot. Do you have other
+ideas?
+Also, can you explain why I receive request packets fine (although
+they don't appear in the logs), but response packets get delayed (and
+they appear in the logs)?
+I know that request packets are handled because I have a linux board
+with a ieee1394 board that receives read responses from my laptop=20
+-without the need for me to move my mouse :-)=20
 
-that is because sbp2_agent_reset sends a packet and waits
-for its delivery.
-however, the function used to create the packet activates
-auto-destruct of the packet via hpsb_set_packet_complete_task.
-thus, the semaphore used for synchronization is destroyed
-while the sending task is waiting.
+Thanks for your attention,
 
-the following patch (against -test11) fixes sbp2 for me
+Greg.
 
-
-
-Index: work/drivers/ieee1394/sbp2.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- work.orig/drivers/ieee1394/sbp2.c	2003-11-28 23:49:11.000000000 +0100
-+++ work/drivers/ieee1394/sbp2.c	2003-12-01 02:27:40.000000000 +0100
-@@ -385,14 +387,18 @@
-         if (!packet)
-                 return NULL;
-=20
--	hpsb_set_packet_complete_task(packet, (void (*)(void*))sbp2_free_packet,
--				      packet);
--
- 	hpsb_node_fill_packet(ne, packet);
-=20
- 	return packet;
- }
-=20
-+static void
-+sbp2util_autoclean_packet(struct hpsb_packet *packet)
-+{
-+	hpsb_set_packet_complete_task(packet, (void (*)(void*))sbp2_free_packet,
-+				      packet);
-+}
-+
-=20
- /*
-  * This function is called to create a pool of command orbs used for
-@@ -1763,6 +1769,7 @@
- 	if (wait) {
- 		down(&packet->state_change);
- 		down(&packet->state_change);
-+		sbp2_free_packet(packet);=20
- 	}
-=20
- 	/*
-@@ -2063,6 +2070,7 @@
- 				SBP2_ERR("sbp2util_allocate_write_packet failed");
- 				return(-ENOMEM);
- 			}
-+			sbp2util_autoclean_packet(packet);
-=20=09=09
- 			packet->data[0] =3D ORB_SET_NODE_ID(hi->host->node_id);
- 			packet->data[1] =3D command->command_orb_dma;
-@@ -2113,6 +2121,7 @@
- 				SBP2_ERR("sbp2util_allocate_write_packet failed");
- 				return(-ENOMEM);
- 			}
-+			sbp2util_autoclean_packet(packet);
-=20
- 			SBP2_ORB_DEBUG("ring doorbell, command orb %p", command_orb);
-
-
-the following small part is needed to make sbp2 compile with
-debug enabled
-
-Index: work/drivers/ieee1394/sbp2.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- work.orig/drivers/ieee1394/sbp2.c	2003-11-28 23:49:11.000000000 +0100
-+++ work/drivers/ieee1394/sbp2.c	2003-12-01 02:27:40.000000000 +0100
-@@ -603,7 +609,7 @@
- 	struct unit_directory *ud;
- 	struct sbp2scsi_host_info *hi;
-=20
--	SBP2_DEBUG(__FUNCTION__);
-+	SBP2_DEBUG("%s()", __FUNCTION__);
-=20
- 	ud =3D container_of(dev, struct unit_directory, device);
-=20
-@@ -628,7 +634,7 @@
- 	struct unit_directory *ud;
- 	struct scsi_id_instance_data *scsi_id;
-=20
--	SBP2_DEBUG(__FUNCTION__);
-+	SBP2_DEBUG("%s()", __FUNCTION__);
-=20
- 	ud =3D container_of(dev, struct unit_directory, device);
- 	scsi_group =3D ud->device.driver_data;
-=20
-
---=20
-CU,		  / Friedrich-Alexander University Erlangen, Germany
-Martin Waitz	//  Department of Computer Science 3       _________
-______________/// - - - - - - - - - - - - - - - - - - - - ///
-dies ist eine manuell generierte mail, sie beinhaltet    //
-tippfehler und ist auch ohne grossbuchstaben gueltig.   /
-
---ZPt4rx8FFjLCG7dd
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.3 (GNU/Linux)
-
-iD8DBQE/y6xUj/Eaxd/oD7IRAly3AJ9Ff8OLB7dGnmPDaAUmY1dgqtwuUgCeJdij
-uAebBDR5Px2n2yhFS7zxfAo=
-=FmeC
------END PGP SIGNATURE-----
-
---ZPt4rx8FFjLCG7dd--
 
 
 
