@@ -1,70 +1,76 @@
-Message-ID: <4001B50C.8070005@bitplanet.net>
+Message-ID: <4001A5BA.3030509@bitplanet.net>
 From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 MIME-Version: 1.0
 Subject: Re: a userspace ioctl dilemna
-References: <1073511349.8161.21.camel@kino.dennedy.org>	 <20040107214213.GA22832@codepoet.org>	 <1073514031.8155.50.camel@kino.dennedy.org>	 <20040107222641.GA23648@codepoet.org>  <3FFC8BF5.3080602@bitplanet.net>	 <1073516686.8157.74.camel@kino.dennedy.org>	 <3FFC9482.9010005@bitplanet.net>	 <1073519739.8157.97.camel@kino.dennedy.org>	 <3FFDCA8C.1040608@bitplanet.net>	 <1073597470.8157.284.camel@kino.dennedy.org>	 <3FFDD4BF.6050204@bitplanet.net> <1073610083.8157.320.camel@kino.dennedy.org>
-In-Reply-To: <1073610083.8157.320.camel@kino.dennedy.org>
+References: <009601c3d668$d97433c0$ebfea8c0@Quassia>
+In-Reply-To: <009601c3d668$d97433c0$ebfea8c0@Quassia>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 11 12:43:01 2004
-Content-Type: text/plain; charset="iso-8859-1"; format=flowed
+Date: Sun Jan 11 11:37:03 2004
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Kurt Konolige <konolige@AI.SRI.COM>
+Cc: 'Linux1394-Devel' <linux1394-devel@lists.sourceforge.net>
 
-Dan Dennedy wrote:
-> On Thu, 2004-01-08 at 17:07, Kristian H=F8gsberg wrote:
->=20
->>Sounds good, I think we should have phased out video1394 long ago.  What=
-=20
->>do you think the timeframe is for removing video1394 and dv1394
->>entirely from the kernel in favour of the raw1394_iso api? amdtp could
->>probably be removed today, I don't think there are any users :-)
->=20
-> In the coming months, I will work on adding raw1394_iso support to all
-> of the DV apps I work on. Also, I need to try to use it with Digital
-> Camera for libdc1394. The industrial users of this lib are requiring a
-> timestamp at the beginning of the filling of a frame (using sync bit)
-> rather than at the end like it is today in video1394. So, that might be
-> an interface change. I do not believe the time of the callback is
-> sufficiently accurate.
->=20
-> After that people can start adopting it marking the start of a phase-in
-> period as software propogates through distribution releases. Meanwhile,
-> the legacy dv1394 and video1394 can phase out allowing time to work out
-> bugs and to prove confidence in the new approach. So, I think that may
-> take up to a year until I can say newly released versions of
-> applications contain no code for legacy modules. However, in less than a
-> year perhaps linux1394 can drop the modules because of the time it takes
-> for new code to be included in new kernel releases and subsequently in
-> distribution releases. My only hesitation is that some users will grab a
-> current snapshot to apply to their kernel.
+Kurt Konolige wrote:
+> I hope video1394 won't be replaced, since a lot of folks depend on it.  It
+> could be that the new raw1394 interface can replace it, but please let fo=
+lks
+> try to migrate their applications first.  When I last tried raw1394 some =
+six
+> months back, it definitely wasn't a replacement.
 
-My idea was that we remove those drivers once we branch for 2.7, and=20
-thus, 3.0 (I assume it'll be 3.0) will ship with only raw1394_iso.  I=20
-think this aligns pretty well with your roadmap. Then 2.6 then becomes=20
-the transition period, which should be long enough.
-
-Maybe we could remove the old raw1394 API earlier?  This API is the=20
-cause of some hacks and special cases in ohci1394 that I'd like to remove.
-
-> Inevitably, we will get the perspective "But it works, why can you not
-> just let it continue to exist as is? I am still using kernel 2.4.13, and
-> now the new release of your application does not work for me."=20
-
-Applications can choose to still support older kernels for a while, but=20
-of course you'll want to remove legacy streaming support eventually.=20
-It's an application descision, but I think it'll be easier to argue if=20
-we piggy-bag the removal on a major kernel release.
-
-> Also, with V4L2 capabilities (it already has an identifier for DV
-> format), perhaps we should be providing modules with that interface.
-> There is always plenty to do. I am willing to be paid to do it ;-)
-
-I though there was a userspace loopback driver, so you could write a=20
-userspace driver and then it would show up as a V4L2 device...
+Was this Dan's new raw1394_iso API?  If so, what did it lack?  The=20
+problem is that we have all these ad-hoc iso APIs: the original raw1394=20
+api, video1394, dv1394, amdtp, and the new raw1394 iso API.  We need to=20
+deprecate some of this instead of just adding new APIs on top.  The=20
+intention is that the new raw1394 iso api should be able to satisfy all=20
+streaming applications.
 
 Kristian
+
+> Cheers --Kurt
+>=20
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+> [mailto:linux1394-devel-admin@lists.sourceforge.net] On Behalf Of Kristian
+> H=F8gsberg
+> Sent: Thursday, January 08, 2004 2:08 PM
+> To: Dan Dennedy
+> Cc: andersen@codepoet.org; Linux1394-Devel
+> Subject: Re: a userspace ioctl dilemna
+>=20
+> Dan Dennedy wrote:
+>=20
+>>On Thu, 2004-01-08 at 16:24, Kristian H=F8gsberg wrote:
+>=20
+>=20
+> ...
+>=20
+>=20
+>>>No trouble, it took me 10 minutes to write that patch.  I see from=20
+>>>your other mail that you got it working anyway, but I think we=20
+>>>should apply the patch even so, as it uses the _IOW define=20
+>>>correctly.  Would it be a problem for you if the ioctl number=20
+>>>changes from 2.6.0 to 2.6.1?
+>>
+>>Yes, my problem is more a change management one. I may just deprecate
+>>usage of video1394 for DV transmission throughout my apps and simply
+>>say for kernel 2.6.0+ you must use dv1394 or the new raw1394_iso api
+>>once its interface has settled--I think it is for transmission, but
+>>maybe only very recently for reception. I would say, in perhaps a
+>>year, I am comfortable with using raw1394_iso exclusively for all new
+>>versions of my apps.
+>=20
+>=20
+> Sounds good, I think we should have phased out video1394 long ago.  What=
+=20
+> do you think the timeframe is for removing video1394 and dv1394
+> entirely from the kernel in favour of the raw1394_iso api? amdtp could
+> probably be removed today, I don't think there are any users :-)
+>=20
+> Kristian
+
 
 
 
