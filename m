@@ -1,84 +1,37 @@
-Message-ID: <3DC6D9F4.6060906@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Bug in hpsb_make_writepacket
-Content-Type: multipart/mixed;
- boundary="------------010309030503080802010404"
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: DMA problem with OHCI and TI TSB12LV26 Controller
+Message-ID: <20021104022538.A1541@morpheus>
+References: <3DC569BC.4000804@cs.unc.edu> <1036350825.23448.64.camel@kino.dennedy.org>
+Mime-Version: 1.0
+In-Reply-To: <1036350825.23448.64.camel@kino.dennedy.org>; from dan@dennedy.org on Sun, Nov 03, 2002 at 02:13:44PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  4 12:36:11 2002
+Date: Sun Nov  3 23:26:04 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Justin Hensley <hensley@cs.unc.edu>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
---------------010309030503080802010404
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+* Dan Dennedy (dan@dennedy.org) wrote:
+> > On another note, video1394 fails to return vaild data if you have a 
+> > machine with more than 1GB of memory (our machines have 2GB, so we've 
+> > had to add a boot time kernel option to artifically limit the amount 
+> > memory that the system sees)
+> 
+> This is a reported problem, but I don't have a 1GB machine to help debug
+> this, and I don't the potential source of the bug to even begin.
 
-I found a bug in ieee1394_transactions.c (in the functions 
-hpsb_make_writepacket and hpsb_make_readpacket). The fix is appended 
-(for revision 657).
+Could it be that video1394 is still using the old virt_to_bus() DMA
+API? I think that is non-functional on highmem configurations, thus
+the problems with >1GB memory. 
 
-The problem is, that the length was always increased to the next 
-multiple of 4. Therefore it was not possible to (for example) send a 
-write block request with length 5 or a read block request with length 10.
-There was another issue in hpsb_make_writepacket: We always wrote zero 
-to the first quadlet _after_ the allocated data buffer. That is very 
-dangerous.
+If that is the case, then the solution is to switch video1394 over to
+the new PCI DMA API (enough TLAs for ya?) or wait until my rawiso code
+reaches a usable state. (should be soon, I promise =)
 
-BTW another question: Why did we remove the hpsb_make_writebpacket and 
-hpsb_make_reqdbpacket functions? Why not allow a driver to send block 
-requests with size 4? I know, that it does not make much sense to send 
-block requests, if we can use a quadlet request; but if a driver 
-developer decides, that he wants to use block requests even with length 
-4, why not?
-
-Manfred
-
---------------010309030503080802010404
-Content-Type: text/plain;
- name="linux1394.diff"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="linux1394.diff"
-
-Index: ieee1394_transactions.c
-===================================================================
---- ieee1394_transactions.c
-+++ .svn/tmp/ieee1394_transactions.c.63084.00001.tmp	Mon Nov  4 21:23:04 2002
-@@ -250,10 +250,7 @@
- 	if (length == 0)
- 		return NULL;
- 
--	if (length % 4)
--		length += 4 - (length % 4);
--
--	packet = alloc_hpsb_packet(length);
-+	packet = alloc_hpsb_packet(length + (length % 4 ? 4 - (length % 4) : 0));
- 	if (!packet)
- 		return NULL;
- 
-@@ -281,14 +278,13 @@
- 	if (length == 0)
- 		return NULL;
- 
--	if (length % 4)
--		length += 4 - (length % 4);
--
--	packet = alloc_hpsb_packet(length);
-+	packet = alloc_hpsb_packet(length + (length % 4 ? 4 - (length % 4) : 0));
- 	if (!packet)
- 		return NULL;
- 
--	packet->data[length >> 2] = 0;
-+	if (length % 4) { /* zero padding bytes */
-+		packet->data[length >> 2] = 0;
-+	}
- 	packet->host = host;
- 	packet->node_id = node;
- 
-
---------------010309030503080802010404--
-
+Regards,
+Dan
 
 
 
