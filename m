@@ -1,41 +1,38 @@
-Subject: Re: support for deterministic control loop bus
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <3F2FBF13.8050804@cis.saic.com>
-References: <3F2FBF13.8050804@cis.saic.com>
-Message-Id: <1060096854.2451.153.camel@dell>
-Mime-Version: 1.0
+Message-ID: <3F2FBF13.8050804@cis.saic.com>
+From: Benny M Gothard <bgothard@cis.saic.com>
+Reply-To: bgothard@cis.saic.com
+MIME-Version: 1.0
+Subject: support for deterministic control loop bus
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 08:23:04 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Tue Aug  5 07:30:02 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bgothard@cis.saic.com
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2003-08-05 at 07:28, Benny M Gothard wrote:
-> Our program would like to use 1394 and supporting protocols to do hard 
-> real-time deterministic vehicle and payload control. Does the IPv41394 
-> (RFC 2734 )( or other protocols) support deterministic udp algorithms, 
-> does it use the isochronous portion of the 1394 bandwidth?  Does anyone 
+Our program would like to use 1394 and supporting protocols to do hard 
+real-time deterministic vehicle and payload control. Does the IPv41394 
+(RFC 2734 )( or other protocols) support deterministic udp algorithms, 
+does it use the isochronous portion of the 1394 bandwidth?  Does anyone 
+know if the HW 1394 systems support zero-copy DMA? If these are true 
+then we believe that if in our system design we limit the messaging to 
+less than the bandwidth of the isochronous portion of the 1394 bandwidth 
+that we can have a deterministic control loop messaging system. Please 
+advise and thank you for your support.
 
-Short answer, no.  While IPv4 over 1394 does use an Iso channel for some
-things (ARP, broadcast, multicast), it does not use any Iso bandwidth. 
-It uses Async streams instead which are not deterministic.
+thanks  benny m gothard
 
-> know if the HW 1394 systems support zero-copy DMA? If these are true 
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
+Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com (default reply)
+SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com) ( alternate reply)
+8100 Shaffer Parkway #100
+Littleton Co 80127			mobile cell 303 503 6959
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+http://www.saic.com/
 
-I believe the raw-iso API is zero-copy.
-
-> then we believe that if in our system design we limit the messaging to 
-> less than the bandwidth of the isochronous portion of the 1394 bandwidth 
-
-The isochronous mechanism is design to be deterministic to a certain
-degree.  You are guaranteed that an iso packet can be sent every 125
-us.  However, I do not believe that you are guaranteed when during the
-125 us frame that your packet will be sent however.
-
-> that we can have a deterministic control loop messaging system. Please 
-> advise and thank you for your support.
 
 
 
