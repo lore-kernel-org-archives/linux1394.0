@@ -1,36 +1,32 @@
-From: Jody McIntyre <linux1394@modernduck.com>
-Subject: [PATCH 0/4] Fixes and enhancements to nosy
-Message-ID: <20040924191634.GN4273@conscoop.ottawa.on.ca>
-References: <20040914160900.GM25801@conscoop.ottawa.on.ca> <41473128.4030305@bitplanet.net> <20040914180906.GU25801@conscoop.ottawa.on.ca> <414750DA.7010505@bitplanet.net>
-Mime-Version: 1.0
-In-Reply-To: <414750DA.7010505@bitplanet.net>
+Message-ID: <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+Subject: Re: libiec61883 update
+From: <dan@dennedy.org>
+In-Reply-To: <20040924085304.0841987e.hvilleneuve@cvds.com>
+References: <1093658780.8987.11.camel@localhost.localdomain>
+        <20040924085304.0841987e.hvilleneuve@cvds.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 24 12:18:01 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Sep 24 08:58:05 2004
+Content-Type: text/plain; charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian H??gsberg <krh@bitplanet.net>
+To: hvilleneuve@cvds.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-> >>I also added kernel level timestamping and rewrote the packet decoding a 
-> >>bit.  Could you try to check out the latest version and adjust your 
-> >>changes to that code?
+> 	I tried the new libiec61883 with local plugs, but I'm having problems
+> 	when registering the new plugs. I noticed that in the kernel ieee1394
+> 	source tree, there are certain plugs that are created by default.
+> 	Maybe it is the reason why the new plug registration fails. I will
+> 	look more into that.
 
-Mostly done.
+I think this only happens when you are running the CMP module (required by
+the amdtp module). See if it is running, and if so, unload it and see if
+it now works. Thank you for the followup.
 
-My timestamping was to print seconds, but I like having usec as well.
-I'll add seconds when I have time - I'm a bit unclear on exactly how
-the timestamp gets added to the packet and need to figure it out...
 
-I'm not sure I like the new decoding mechanism as much.  It was a lot
-harder to work with than the old one and I have _no idea_ how to add
-locking support (since which fields are in a lock depends on both
-data_length and ext_tcode).
 
-Anyway, patches to follow...
 
-Jody
+
 
 
 
