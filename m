@@ -1,60 +1,44 @@
-From: Jody McIntyre <linux1394@modernduck.com>
-Subject: incorrect "unsolicited response packet received" on connection
-Message-ID: <20050110173235.GU26167@conscoop.ottawa.on.ca>
+From: Gerald Britton <gbritton@doomcom.org>
+Subject: Re: capturing Motorola DCT-6200 cable box?
+Message-ID: <20050110145841.GA1922@fog.sekrit.org>
+References: <41E0C340.9000802@comcast.net> <20050109184936.GA23018@fog.sekrit.org> <41E28C6B.6040407@comcast.net>
 Mime-Version: 1.0
+In-Reply-To: <41E28C6B.6040407@comcast.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 10 09:33:04 2005
+Date: Mon Jan 10 06:59:08 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kyle Davenport <kdavenpo@comcast.net>
+Cc: kino-dev@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-After connecting a device to my ohci1394 card, I receive a whole bunch
-of "unsolicited response packet received" messages.  Inspection of the
-packets reveals that they are _not_ unsolicited.  I added some debugging
-to handle_packet_response() (patch below), which resulted in:
+On Mon, Jan 10, 2005 at 08:08:43AM -0600, Kyle Davenport wrote:
+> That's curious since these people seem to have it working: 
+> http://www.avsforum.com/avs-vb/showthread.php?s=ed37ae33fce55e638863c85df9c33da6&postid=3303967&highlight=ddr1394#post3303967
+> 
+> I am also using a modified ddr1394 (changed both vendor-id and model-id)
+> 
+> Using their procedure tho, I still get "Could not find any AV/C devices 
+> on the 1394 bus." from dvcont (libavc1394 CVS)
 
-ieee1394: send packet 200: ffc19540 ffc0ffff f0000400
-ohci1394: fw-host0: Inserting packet for node 0-01:1023, tlabel=37, tcode=0x4, speed=1
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008032
-ohci1394: fw-host0: Packet sent to node 1 tcode=0x4 tLabel=0x25 ack=0x12 spd=1 data=0x00000000 ctx=0
-ohci1394: fw-host0: IntEvent: 00000020
-ohci1394: fw-host0: Got RSPkt interrupt status=0x00008431
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Packet received from node 1 ack=0x11 spd=1 tcode=0x6 length=20 ctx=0 tlabel=41
-ieee1394: received packet: ffc09460 ffc10000 00000000 ee5d0404
-tlabel: 37, (data[1] >> 16): ffc1
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: contents: ffc09460 ffc10000 00000000 ee5d0404
+If i'm remembering correctly, I modified it to remove the AV/C detection code
+and just assume it's there.  I'll look around this evening and see if i still
+have the code sitting around.  It's been about 6 months since I tried and
+I've reinstalled my laptop since then.
 
-This shows that the inner part of skp_queue_walk() isn't even running.
-(Note also that the tlabel printed by ohci1394 on receive is incorrect.)  
+> And at that point ddr1394 will pop up with "subunit type 0x06 not supported"
+> 
+> What's especially irritating is that out of hundreds of attempts, it 
+> recorded a few seconds and then a minute once.
+> 
+> I tried to check out mpg1394grab but the link gives me permission denied.
 
-Has anyone else seen anything like this?  This is with r1241.
+You may be able to use the stuff in here to do the mpeg capture:
 
-debugging patch:
+http://www.linux1394.org/viewcvs/libiec61883/trunk/
 
---- ieee1394_core.c     (revision 1241)
-+++ ieee1394_core.c     (working copy)
-@@ -611,11 +611,14 @@
-         unsigned long flags;
-
-         tlabel = (data[0] >> 10) & 0x3f;
-+       printk("tlabel: %d, (data[1] >> 16): %04x\n", tlabel, (data[1]
->> 16));
-
-        spin_lock_irqsave(&host->pending_packet_queue.lock, flags);
-
-        skb_queue_walk(&host->pending_packet_queue, skb) {
-                packet = (struct hpsb_packet *)skb->data;
-+               printk("packet->tlabel: %d, packet->node_id: %04x\n",
-+                      packet->tlabel, packet->node_id);
-                 if ((packet->tlabel == tlabel)
-                     && (packet->node_id == (data[1] >> 16))){
-                         break;
+				-- Gerald
 
 
 
