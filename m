@@ -1,71 +1,61 @@
-Message-Id: <200403270923.i2R9NOJn019786@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: finding the busmgr
-In-Reply-To: <1080336274.27032.61.camel@stevek.sncorp.intranet.com>
-MIME-Version: 1.0
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <1080350600.3242.33.camel@marksmusic.myvnc.com>
+References: <200403261927.i2QJRWRo030617@einhorn.in-berlin.de>
+	 <1080336274.27032.61.camel@stevek.sncorp.intranet.com>
+	 <1080350600.3242.33.camel@marksmusic.myvnc.com>
+Message-Id: <1080354722.6825.7.camel@dell.kberg.us>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar 27 01:24:11 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Mar 26 18:43:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <markknecht@comcast.net>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On 26 Mar, Steve Kinneberg wrote:
-[check for BMC flag instead of watching BM election procedure]
-> If a node is not going to take the role of bus manager, then it has no
-> business setting its BMC flag.  I still feel that it is sufficient for
-> the IRM to simply check for the bus manager capability.  By doing the
-> simple check, it prevents additional complexity creeping into the bus
-> reset mechanism, and it doesn't delay other operations from resuming
-> after a bus reset.
+On Fri, 2004-03-26 at 17:23, Mark Knecht wrote:
+> On Fri, 2004-03-26 at 13:24, Steve Kinneberg wrote:
 
-Speaking of complexity. There are some bus management functions,
-especially those which are not yet implemented in Linux, that
-could also be operated from userspace. A userspace daemon could
-take on these functions in lieu of the kernel.
+[... inserted quote from Stefan's post for context clarification...]
 
->> By the way, the nodemgr_do_irm_duties() is not complete.
-[...]
->> It also says that the force_root bit of all other nodes shall be cleared
-[...]
-> Check the effects of the PHY Config packet in section 4.3.4.3.  You'll
-> see that that if the force_root bit is set, then PHY chip whose node id
-> matches the root_id field will set its force_root bit and those whose
-> node id does not match will clear their force_root bit.  That way only
-> one PHY packet is needed
+On Fri, 2004-03-26 at 11:30, Stefan Richter wrote:
+> It is not an ultimate fix for the functional problem. Even if one
+> or more nodes with set BMC flag are connected, there may still be
+> no bus manager... ;-)
 
-Indeed, I forgot that.
+> 
+> > If a node is not going to take the role of bus manager, then it has no
+> > business setting its BMC flag. 
+> 
+> Hum...I think it has to set its BMC flag. The node doesn't know if a
+> more capable BMC capable device is on the net. It sets its bit, then
+> finds out that it's not the most capable (I.e. - the 1394.1 bridge on
+> the bus has more capabilities) so it defers. It still has to set its BMC
+> bit and leave it set since after a bus reset the .1 bridge may be gone
+> and it will become the bus manager...
 
->> IOW this is currently incorrect:
-[...]
->> - The clauses 8.4.2.6 and 8.4.2.6a are not completely implemented,
-[...]
-> Can you identify what specifically is not yet implemented?
+What I meant (taken in context of replying to Stefan's message) is that
+a node that sets its BMC flag had better take on the role of bus manager
+if no other node is already the bus manager.  In other words, a node
+that has no intention of performing bus manager duties should have its
+BMC bit cleared (as the Linux 1394 stack does).
 
-I meant primarily the clearing of other root holdoff bits which
-is of course accomplished as you pointed out.
-
-But this is missing:
-If the root node is CMC, set the cmstr bit in its STATE_CLEAR
-register. (section 8.4.2.6) --- Well, I think this is a typo in
-the spec. According to section 8.5.1, STATE_SET.cmstr is of
-course meant.
-
-In other words, the BM or, in absence of a BM, the IRM is
-responsible to enable the CM. A CMC root node is not
-automatically becoming active CM.
-
->> I think what is needed is to wait a certain interval after a bus
->> reset, then look if a node became BM in the mean time
-[...]
-> If we were to implement this, all that would be needed is a time out of
-> about 200ms.
-
-The timeout is 625ms according to section 8.5.2.
+> 
+> - Mark
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by: IBM Linux Tutorials
+> Free Linux tutorial presented by Daniel Robbins, President and CEO of
+> GenToo technologies. Learn everything from fundamentals to system
+> administration.http://ads.osdn.com/?ad_id=1470&alloc_id=3638&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
-Stefan Richter
--=====-=-=-- --== ==-==
-http://arcgraph.de/sr/
+Steve Kinneberg
 
 
 
