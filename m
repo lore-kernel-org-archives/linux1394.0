@@ -1,75 +1,49 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: cycle times don't match
-Message-ID: <20030512223951.A7420@morpheus>
-References: <3EBFF041.7070701@keyww.com>
-Mime-Version: 1.0
-In-Reply-To: <3EBFF041.7070701@keyww.com>; from tgriggs@keyww.com on Mon, May 12, 2003 at 12:04:33PM -0700
+Message-ID: <3EBFF041.7070701@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: cycle times don't match
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 12 19:40:16 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon May 12 12:05:15 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi Travis -
+I have the following configuration. 3 nodes make up a 1394 bus. Linux is 
+the root master one. Each node has just one card. Date flows from one 
+node to the linux box, the Linux box reads the data decides things, and 
+then writes data to the other node. I thought the cycle count coming 
+into those callbacks was somewhat "global". But my profiling shows that 
+they don't seem to be. To test, I simply built a circular array which 
+both callbacks would write timestamps, the cycle count, and of course 
+whether it was the read or write callback. Looking at the captured 
+feedback, I can see a run of ever increasing cycle times for the one 
+type of callback, and then a run of the other will occur. But its cycle 
+times will be nowhere near the other (in fact they seem to consistently 
+be ~4000 off). When the other run resumes, it will pick up where it was 
+before the other run started. If these cycle counters aren't coincident, 
+how does one coordinate data flows?
 
-The simple answer is to use a smaller transmission buffer.
+I'm being rather stringent with my init and start commands. I'm using 
+4000 packets for both the (multi)read and write. I'm telling both to use 
+an irq frequency of 1 (I know, thrash the kernel; this value appears to 
+only be a hint though? because I'm seeing "bursts" of about size 10 
+still). I prebuffer no packets for the writing. I tell both APIs to 
+start on cycle 0. The read/write callbacks run in separate threads, but 
+in the same program.
 
-There are actually two issues here - the first is the latency of the
-transmission buffer, the second is the latency of the receiver.
+I'm also using a somewhat dated version (~102 I think of rawiso) for 
+2.4.19. Maybe this is a known bug that I didn't see go by in the list 
+and fixed in more recent versions? I'm loathe to upgrade on a whim 
+though, I've been burned by that one before.
 
-> But its cycle times will be nowhere near the other (in fact they
-> seem to consistently be ~4000 off). When the other run resumes, it
-> will pick up where it was before the other run started.
+TIA
 
-What you are seeing is the latency of the transmission buffer. The
-transmission buffer should remain almost full at all times, if your
-program is operating correctly. If it wasn't full, that would mean
-your program is lagging behind and getting close to underflow. To put
-it another way, the natural state of the transmission buffer is to be
-within one irq_interval's worth of packets of being completely full.
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-The reason you are seeing a 4000-cycle discrepancy between the sender
-and the receiver is that 4000 or so packets are back-logged in the
-transmission queue, waiting to be transmitted.
-
-If you send the current cycle time along with each packet, you should
-see that the cycle times do match - it's just that the sender operates
-one buffer-length ahead of the receiver.
-
-If 4000 cycles is too much latency for you, then you should use a
-smaller buffer on the transmitter. (the size of the receiver's buffer
-does not matter, although keep in mind the below-mentioned caveat
-about multi-channel mode, which limits the minimum latency of the
-receiver to 4096 bytes worth of packets).
-
-So, the simple answer is to use a smaller transmission buffer. This
-does increase the risk of underflow, but that's a trade-off you have
-to make.
-
-> Looking at the captured feedback, I can see a run of ever increasing
-> cycle times for the one type of callback, and then a run of the
-> other will occur.
-
-Yes, that is to be expected with the packet batching. (both
-transmission and reception are proceeding simultaneously, but the
-rawiso driver delivers packets to your program in batches).
-
-In most cases, setting irq_interval to 1 will effectively disable
-packet batching. However, I'm guessing that you are using
-multi-channel reception. There is a special limitation of the OHCI
-chipset that prevents rawiso from receiving packets one-by-one in
-multi-channel mode. The minimum batch size is 4096 bytes (one page) of
-packet data. There needs to be at least this much data in the
-reception buffer in order to get rawiso's attention. We could lower
-this limit somewhat by breaking pages into several DMA blocks, but
-unfortunately there is no way to absolutely guarantee instantaneous
-packet reception in multi-channel mode on any OHCI card.
-
-Regards,
-Dan
 
 
 
