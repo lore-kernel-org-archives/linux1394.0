@@ -1,24 +1,33 @@
-Message-ID: <3DB8CECC.5090403@goingware.com>
+Message-ID: <3DB8C796.1020702@goingware.com>
 From: "Michael D. Crawford" <crawford@goingware.com>
 MIME-Version: 1.0
 Subject: Re: Greetings
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 24 13:54:02 2002
+Date: Thu Oct 24 13:23:09 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Justin,
+Stefan sez any cardbus to pci adapter will work in my Mac if the motherboard is OK.
 
-Yes, my PCILynx card is cardbus, it says so on the label on the back.
+Well, then I think it's pretty likely to work because I think the 8500 has a 
+pretty high quality motherboard.  The machines were certainly expensive enough 
+when they were new, and I've had mine for six years with no trouble.
 
-That would be helpful if you could find out the manufacturer of your adapter.
+But I can't seem to find where I can buy any adapters.  Does anyone know where 
+they're available?  Searching the manufacturer's websites didn't turn up any.
 
-What would be the possibility of getting a PCI adapter that's got a wireless 
-cardbus card integrated with it, and removing the wireless card?  I wouldn't 
-mind owning a wireless card.  The one at netgear looked like it was just stuck 
-on there, I don't think it was soldered on or anything.
+The page stefan gave listed:
+
+Intel 2011WW
+Netgear MA301
+Ricoh R5C475 or maybe RL5c475
+
+I see an MA311 at Netgear's site but it already has a wireless card in it.  I'd 
+like just a naked adapter to put my PCILynx cardbus card in.
+
+Does anyone know where to get PCILynx PCI cards?  Can they still be had?
 
 Mike
 -- 
