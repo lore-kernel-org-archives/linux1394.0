@@ -1,62 +1,52 @@
-Subject: nodemgr.c fix
-From: "Scott D. Weber" <sdw3@lehigh.edu>
-Message-Id: <1050615081.211.14.camel@firebird>
-Mime-Version: 1.0
+Message-ID: <20030417181104.3338.qmail@web13702.mail.yahoo.com>
+From: Greg Mekkes <mekkes2020@yahoo.com>
+Subject: Re: 2.5.67-mm3: Bad: scheduling while atomic with IEEE1394 then hard freeze ( lockup on CPU0)
+In-Reply-To: <1050598455.7574.2435.camel@stevek>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 17 14:31:09 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr 17 11:12:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I hope I'm posting this in the proper place and that I'm not out of line
-doing so.  If I am, I apologize, and please ignore my email.
+--- Steve Kinneberg <kinnebergsteve@acmsystems.com> wrote:
+> On Thu, 2003-04-17 at 01:21, Philippe Gramoullé wrote:
+> > 
+> > ...
+> > 
+> > ohci1394_0: SelfID received, but NodeID invalid (probably new bus reset
+> occurred): 0800FFC0
+> > ohci1394_0: SelfID received, but NodeID invalid (probably new bus reset
+> occurred): 0800FFC0
+> > ieee1394: Host is IRM but not root, resetting
+> 
+> Hmmm.  This seems like an odd message...
 
-I have located what I believe to be a small bug in nodemgr.c.  When
-reading the config rom into the unit directory quadlets array, the infop
-pointer is incremented incorrectly.
+There are two ways I have received messages like this.  I can get a single line
+message as follows when using a D-Link DFW-500 and plugging in a device that
+this card just can't deal with:
+ohci1394_0: SelfID received, but NodeID invalid (probably new bus reset
+occurred): 0800FFC0
 
-In nodemgr_scan_unit_directory(), count is incremented only in the
-default: clause of the switch statemnt.  However, in
-nodemgr_process_unit_directory(), infop is incremented on every loop,
-instead of only those that hit the default: case.  As such, if the
-switch statement ever matches a non-default case, infop will be
-incremented and by the time the end of the config rom is reached,
-quadlets may have been written past the end of the allocated array.
+In this case it was a JVC SR-VS30, but typically any Sony camera will do this
+also.  This is using linux-2.4-874.  I was hoping that possibly all the trouble
+that several of us were having with these D-Link cards a while back was maybe
+now a non-issue.
 
-By simply moving the increment of infop into the default case, the
-problem is fixed.  In my testing (albeit, with kernel 2.4.18), this
-small change had no negative effects and actually made available some
-new config rom data in the quadlets array of the unit directory
-structure that were previously "lost".  Here is a diff against the
-latest version in CVS when I checked (version 874).
+The second way I get the above messages, the whole thing as is, is to plug in a
+DataVideo DAC-100 into a Unibrain card without attempt_root=1. This was either
+with 810 or 854, not 874 - different machine in a different location.
 
-Thanks,
--Scott
-
---- -	Thu Apr 17 17:21:08 2003
-+++ nodemgr.c	Thu Apr 17 17:17:12 2003
-@@ -917,7 +917,7 @@
- 	address += 4;
- 
- 	infop = (quadlet_t *) ud->quadlets;
--	for (; length > 0; length--, address += 4, infop++) {
-+	for (; length > 0; length--, address += 4) {
- 		int code;
- 		quadlet_t value;
- 		quadlet_t *quadp;
-@@ -990,7 +990,7 @@
- 			   CSR offsets for now.  */
- 			code &= CONFIG_ROM_KEY_TYPE_MASK;
- 			if ((code & 0x80) == 0)
--				*infop = quad;
-+				*infop++ = quad;
- 			break;
- 		}
- 	}
+Greg Mekkes
 
 
 
+
+__________________________________________________
+Do you Yahoo!?
+The New Yahoo! Search - Faster. Easier. Bingo
+http://search.yahoo.com
 
 
 
