@@ -1,35 +1,40 @@
-Message-ID: <400EBE6D.5000406@key.net>
-From: Travis Griggs <tgriggs@key.net>
+From: Take Vos <Take.Vos@vosgames.nl>
+Subject: Re: Capture from multible cameras on same firewire card.
+References: <200401162337.35976.Take.Vos@vosgames.nl> <1074473901.25851.317.camel@kino.dennedy.org>
+In-Reply-To: <1074473901.25851.317.camel@kino.dennedy.org>
 MIME-Version: 1.0
-Subject: web cvs interface to svn down?
+Message-Id: <200401190710.48348.Take.Vos@vosgames.nl>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 21 10:22:07 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sun Jan 18 22:12:02 2004
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I can't seem to get to http://www.linux1394.org/viewcvs/, is it down?
+Hello Dan,
 
-I finally got the following error:
+> > I wish to make a capture program that records from 4 DV video cameras at
+> > the same time. Or from those video<->DV transcoders.
+> Hint: you need to set a field or two in the node's
+> output plug control register (oPCR).
+> Also, there is not enough bandwidth
+> to capture 4 DV streams simultaneously because all DV devices I have
+> come across operate at S_100. Trust me, it is not as simple as: FireWire
+> is 400 MB/S and DV is ~25MB/s, so it will work.
+Thank you this will help.
 
+I've already started and found some things in dv1394d about plugging, it seems 
+my Sony VX1000 atleast alows to set me these registers. But I haven't done a 
+iso transfer yet.
 
-Parse error: parse error in /usr/share/apache2/error/include/top.html on 
-line 7
-The server encountered an internal error and was unable to complete your 
-request.
+I was thinking of using DataVideo DAC-100 to capture from color security 
+cameras. Anyone know If they work at speeds above S_100?
 
-Error message:
-Premature end of script headers: viewcvs.cgi
+Take Vos
 
-Error
-
--- 
-Travis Griggs
-Objologist
-Key Technology
-"Only two things are infinite, the universe and human stupidity, and I'm 
-not sure about the former." - Albert Einstein
 
 
 
