@@ -1,61 +1,32 @@
-Message-ID: <417D84E7.40603@osdl.org>
-From: "Randy.Dunlap" <rddunlap@osdl.org>
-MIME-Version: 1.0
-Subject: [PATCH] eth1394: use module_param
-Content-Type: multipart/mixed;
- boundary="------------020403050507090401090001"
+From: Olaf Hering <olh@suse.de>
+Subject: Re: 100% repeatable way to send firewire out to lunch permanently on 2.6.8.1
+Message-ID: <20041024192920.GA23516@suse.de>
+References: <Pine.LNX.4.44.0409050434540.8779-100000@sasami.anime.net> <20041024144236.GA21793@suse.de> <1098629588.10908.23.camel@mulgrave> <20041024150051.GA21922@suse.de> <1098631356.10824.33.camel@mulgrave>
+Mime-Version: 1.0
+In-Reply-To: <1098631356.10824.33.camel@mulgrave>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 25 16:08:01 2004
+Date: Sun Oct 24 12:30:07 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm <akpm@osdl.org>, rusty@rustcorp.com.au, bcollins@debian.org, linux1394-devel@lists.sourceforge.net
+To: James Bottomley <James.Bottomley@SteelEye.com>
+Cc: Dan Hollis <goemon@localhost>, SCSI Mailing List <linux-scsi@vger.kernel.org>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------020403050507090401090001
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+ On Sun, Oct 24, James Bottomley wrote:
 
+> The trace doesn't show any error handler activity at all.  Are there no
+> messages in the log about offlining the device?  If not, it sounds like
+> there's a problem somewhere in the firewire system.
 
-Rusty, what drivers or arches have you already done?
-or where should I work on these?
+How should sbp2_remove_device get rid of the device? It calls
+scsi_remove_host, which calls scsi_remove_device, which sets the mode to
+SDEV_CANCEL, then calls to device_del. sr_do_ioctl expects SDEV_OFFLINE.
 
--- 
-~Randy
+--=20
+USB is for mice, FireWire is for men!
 
---------------020403050507090401090001
-Content-Type: text/x-patch;
- name="eth1394_modparam.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="eth1394_modparam.patch"
-
-
-Convert eth1394 to use module_param().
-
-Signed-off-by: Randy Dunlap <rddunlap@osdl.org>
-
-diffstat:=
- drivers/ieee1394/eth1394.c |    4 ++--
- 1 files changed, 2 insertions(+), 2 deletions(-)
-
-diff -Naurp ./drivers/ieee1394/eth1394.c~eth1394_modparam ./drivers/ieee1394/eth1394.c
---- ./drivers/ieee1394/eth1394.c~eth1394_modparam	2004-10-25 14:18:44.584464688 -0700
-+++ ./drivers/ieee1394/eth1394.c	2004-10-25 15:52:55.621268184 -0700
-@@ -168,11 +168,11 @@ MODULE_LICENSE("GPL");
-  * consume in the event that some partial datagrams are never completed.  This
-  * should probably change to a sysctl item or the like if possible.
-  */
--MODULE_PARM(max_partial_datagrams, "i");
-+static int max_partial_datagrams = 25;
-+module_param(max_partial_datagrams, int, 0);
- MODULE_PARM_DESC(max_partial_datagrams,
- 		 "Maximum number of partially received fragmented datagrams "
- 		 "(default = 25).");
--static int max_partial_datagrams = 25;
- 
- 
- static int ether1394_header(struct sk_buff *skb, struct net_device *dev,
-
---------------020403050507090401090001--
+sUse lINUX ag, n=C3=9CRNBERG
 
 
 
