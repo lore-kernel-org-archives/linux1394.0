@@ -1,60 +1,43 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: 2.6.0-test7 nforce2 ipod problem
-Message-ID: <NDBBLGIKBJENLAMOLFHGKENHDJAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <200310281523.49880.adq_dvb@lidskialf.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem
+Message-ID: <20031028151632.GE7904@phunnypharm.org>
+References: <NDBBLGIKBJENLAMOLFHGKEKIDJAB.mknecht@controlnet.com> <200310281433.24145.adq_dvb@lidskialf.net> <20031028145952.GB7904@phunnypharm.org> <200310281518.37588.adq_dvb@lidskialf.net>
+Mime-Version: 1.0
+In-Reply-To: <200310281518.37588.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 07:40:18 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Tue Oct 28 07:36:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Andrew de Quincey <adq_dvb@lidskialf.net>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+Cc: Mark Knecht <mknecht@controlnet.com>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
->
-> Hmm, this seems to be what I always end up doing with linux. I'll
-> have a go,
-> but can't guarantee I won't lose interest.
+On Tue, Oct 28, 2003 at 03:18:37PM +0000, Andrew de Quincey wrote:
+> On Tuesday 28 October 2003 14:59, Ben Collins wrote:
+> > On Tue, Oct 28, 2003 at 02:33:24PM +0000, Andrew de Quincey wrote:
+> > > > I think that your iPod will get more attention. It will likely get
+> > > > worked out.
+> > >
+> > > I'd like to determine whether this is an ipod or an nforce2 ieee1394
+> > > issue.
+> > >
+> > > As I don't have any other ieee1394 devices, can I just plug two ieee1394
+> > > PCs together using a standard firewire cable?
+> >
+> > Yep. But is it possible to run Linux on the other system aswell, or do
+> > they both have nForce2?
+> 
+> Oh yeah, its running linux. The other has a PCI addin firewire card which 
+> works fine under linux.
 
-I know what you mean! ;-)
+So your iPod works on that system?
 
->
-> As you said, your hard disks seem to have the same problems I
-> have; unreliable
-> detection... I assume there aren't any useful logs generated?
-
-I no longer have the drives. I shipped them to my team in India. They don't
-do any Linux work at all, so I cannot tell you any more than what I
-remember.
-
->
-> > I'm a hardware guy with a lot of background in 1394 (many 1394 IP blocks
-> > sold to customers and 3 1394 chips, plus I worked on the 1394a spec in
-> > committee) so I can help a lot in the area of a 1394 newbie wanting to
-> > learn, but I no longer have any time to dig through the code.
-> Too much real
-> > work to do.
->
-> What other specs should I be on the lookout for?
-
-1394-2000 and the OHCI spec are the only two you need to look at the stack.
-(I think.) The SBP2 spec (from t10 I think) would help if you end up looking
-at the disk stuff more intimately, but I doubt you'd need it.
-
-(Where is James, anyway? I must call him and buy him lunch! Are you
-listening Mr. Goodwin?)
-
-- Mark
-
->
-> I got the IEEE1394a (draft) & the SBP2 specs from the t10.org
-> site (an old
-> favourite that).
->
->
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
