@@ -1,37 +1,35 @@
-From: Kohei Ogura <koh39@sfc.wide.ad.jp>
-Message-ID: <20030806161805908734.GyazMail.koh39@sfc.wide.ad.jp>
-Subject: Re: How to dump AV/C commands??
-Mime-Version: 1.0 (GMessage framework 0.9.9.9.3)
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
+Message-ID: <20030806030216.GT500@phunnypharm.org>
+References: <3F30083B.2030203@bitplanet.net> <200308060654.09937.bhards@bigpond.net.au>
+Mime-Version: 1.0
+In-Reply-To: <200308060654.09937.bhards@bigpond.net.au>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug  6 00:22:02 2003
+Date: Tue Aug  5 20:06:06 2003
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Brad Hards <bhards@bigpond.net.au>
+Cc: Kristian Hogsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
------ Begin forwarded message -----
-From: Kohei Ogura <koh39@sfc.wide.ad.jp>
-Date: Tue, 5 Aug 2003 19:40:54 +0900
-To: linux1394-devel@lists.sourceforge.net
-Subject: Re: How to dump AV/C commands??
+> >
+> > Source code, "screen shots" and more at: http://bitplanet.net/nosy
+> Nice. 
+> Instead of writing your own GUI, it might be easier to adapt something like 
+> Ethereal (http://www.ethereal.com), which has a lot of the hard stuff done. 
+> There are a couple of options for how the interface between the kernel and 
+> the application proper could be done - interface it into libpcap, or use a 
+> custom Ethereal library (wiretip). Probably the latter makes more sense.
+> If this is of interest, drop on over to ethereal-dev@ethereal.com
 
-Hi,
-Everyone, thanks for the support.
-And sorry for the late reply.
+I'd paid money to see ieee1394 packets in ethereal :)
 
-I also thought that the device uses AV/C Tuner commands, and I already 
-have the specifications for it. And I found that the device uses vendor 
-dependent commands so this doesn't work.
-
-I didn't know that OHCI chips forbids the snooping mode.
-So, does this mean that it is impossible to dump commands from Linux?
-Hmm. I think we will need something for it.
-
-I'll try bushound and wdmsniffer to capture it.
-
-Regards,
-Kohei
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
