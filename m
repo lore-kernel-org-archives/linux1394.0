@@ -1,44 +1,46 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: 2.6.0-test7 nforce2 ipod problem
-Message-ID: <NDBBLGIKBJENLAMOLFHGEENLDJAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGMENIDJAB.mknecht@controlnet.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: This bug appears under 2.6.0-test8 as well
+Message-ID: <20031028150124.GC7904@phunnypharm.org>
+References: <20031018132741.GV866@phunnypharm.org> <20031018180741.69117.qmail@web40912.mail.yahoo.com> <20031018194617.GZ866@phunnypharm.org> <20031027201348.GH4511@matchmail.com> <20031027202131.GW7904@phunnypharm.org> <3F9E4FB3.6010706@basmevissen.nl>
+Mime-Version: 1.0
+In-Reply-To: <3F9E4FB3.6010706@basmevissen.nl>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 09:03:13 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Tue Oct 28 08:08:29 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Bas Mevissen <ml@basmevissen.nl>
+Cc: linux1394-devel@lists.sourceforge.net
 
->
-> Andrew - can you tell who's Phy is on this motherboard? I'm
-> assuming that nVidea did not integrate the Phy into their chipset
-> and are using some external Phy?
+On Tue, Oct 28, 2003 at 12:14:59PM +0100, Bas Mevissen wrote:
+> Ben Collins wrote:
+> 
+> >
+> ># cd /usr/src/linux-2.6.0-test9
+> ># rm -rf drivers/ieee1394
+> ># wget -o trunk.tar.gz 
+> >http://www.linux1394.org/viewcvs/trunk/trunk.tar.gz?tarball=1
+> ># tar zxf trunk.tar.gz 
+> ># mv trunk drivers/ieee1394
+> ># rm -f trunk.tar.gz
+> >
+> >It doesn't get any simpler than that.
+> >
+> 
+> One step simpler would be when the version number is filled in in the 
+> source files from the tarball. Last time I checked, there was nothing 
+> filled in there.
 
-Andrew,
-   We should probably double check some data. I'm looking at purchasing the
-Asus A7N8X Deluxe motherboard, which uses the nForce2 chipset. According to
-the NewEgg spec sheet on this motherboard it uses the 'MCP-T' integrated
-OHCI controller  with a  Realtek Phy, chip number 8801B.
+That's because the viewcvs export doesn't do the keyword expansion.
+You'll have to use an svn client to checkout the source if you want
+that.
 
-http://www.realtek.com.tw/products/products1-2.aspx?modelid=23
-
-What motherboard and Phy are you using?
-
-This page identified a problem with a Sony camera and this board. nVidea
-released a patch called 1394_filter. Not a real good sign.
-
-http://www.techspot.com/vb/showthread/t-7934.html
-
-If your system uses the Realtek Phy, then I'm tempted to look for a
-different motherboard solution. Any system I build will be dual-boot, so I
-can easily compare Windows and Linux operation (misoperation?) but I'd
-rather not have problems.
-
-- Mark
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
