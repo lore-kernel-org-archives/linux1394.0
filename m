@@ -1,40 +1,81 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
+From: "Matt Pujol" <mattp@lsil.com>
 Subject: RE: Do I have an IRM problem?
-Message-ID: <NDBBLGIKBJENLAMOLFHGAEEGBOAB.mknecht@controlnet.com>
+Message-Id: <LCEIIHMNDMMNBIKJGOEKOEFKDKAA.mattp@lsil.com>
 MIME-Version: 1.0
-In-Reply-To: <LCEIIHMNDMMNBIKJGOEKOEFKDKAA.mattp@lsil.com>
+In-Reply-To: <3EA4696C.2080701@keyww.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 22 11:31:04 2003
+Date: Tue Apr 22 10:58:08 2003
 Content-Type: text/plain;
-	charset="us-ascii"
+	charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matt Pujol <mattp@lsil.com>, Travis Griggs <tgriggs@keyww.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> Part of the bus reset handler should be to check for root
-> (everytime),
+Does the driver keep setting the Root Holdoff bit after every bus reset?
+The Root Holdoff Bit is not sticky, i.e. it only persists across one bus
+reset.  Part of the bus reset handler should be to check for root
+(everytime), if not root it should send a phy config packet setting RHB and
+cause a bus reset.
 
-Absolutely
+/***********************
+Matt Pujol
+CoreWare Product Marketing
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
 
-> if not root it should send a phy config packet
-> setting RHB and cause a bus reset.
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
+
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Travis
+Griggs
+Sent: Monday, April 21, 2003 3:58 PM
+To: Linux1394-Devel
+Subject: Re: Do I have an IRM problem?
+
+
+Dan Dennedy wrote:
+> On Mon, 2003-04-21 at 14:34, Travis Griggs wrote:
+>  > So, for the naive, how exactly is this done? This is something I pass
+>  > during a module load? I just list the 3 1394 modules in /etc/modules
+and
+>  > let the system do the rest. Is this something I can do in there? Or is
+>  > this a compilation thing?
 >
-If if if if if it has a good reason to do this, correct? I think it cannot
-be quite that simple or Linux two PC's will just constantly thrash against
-each other trying to be root.
+> for Debian, you can add the module parameter to ohci1394 in
+> /etc/modules:
+> ohci1394 attempt_root=1
 
-When we did the 1394.1 spec (if we can refer to that work as a spec...) ;-)
-there was a lot of consideration given to how a root is chosen. There is a
-hierarchy of requirements that have to be met before ANY device attempts to
-change who is root. It really got pounded into my head that all devices,
-before they ever issue a Phy Config packet and issue a bus reset to change
-who is going to be root, have to have a good reason. It's just not enough to
-do it because you want to be root.
+I thought this worked. It looked like it was. But under further testing,
+it didn't seem to hold up (sorry for the premature positive report Dan,
+though I'm still just as greatful).
 
-End of rant! ;-)
+Any ideas would be greatly appreciated. Is it likely that coming current
+would maybe solve the problem? I'm about a month or so old, since I
+sync'ed last. Is it likely that it'll actually work right away though?
+Last time I upgraded, there was some things that hadn't been fixed back
+up yet, so I'm a bit leary.
 
-Of course, we're free here to do anything we want!!
+--
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
+
+
+-------------------------------------------------------
+This sf.net email is sponsored by:ThinkGeek
+Welcome to geek heaven.
+http://thinkgeek.com/sf
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
