@@ -1,48 +1,52 @@
-Message-ID: <3DC569BC.4000804@cs.unc.edu>
-From: Justin Hensley <hensley@cs.unc.edu>
+Message-ID: <3DC4C0C8.2070706@goingware.com>
+From: "Michael D. Crawford" <crawford@goingware.com>
 MIME-Version: 1.0
-Subject: DMA problem with OHCI and TI TSB12LV26 Controller
+Subject: Compile error in amdtp.c on PowerPC Mac
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov  3 10:25:02 2002
+Date: Sat Nov  2 22:22:35 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I'm working with multiple Point Gray Cameras on a machine running redhat 
-8.0 (stock kernel, and modules).  Using libdc1394, I'm able to run 4 
-cameras in non-DMA mode (using the libraw1394 interface, instead of the 
-video 1394 interface) without a problem.  If I to run with for cameras 
-in DMA mode (using the video1394 interface) the forth camera fails with:
+I'm building kernel 2.4.19 on a PowerPC Macintosh 8500.  I'm using the 
+debian kernel 2.4.19-4 (I think) and the corresponding powerpc patch 
+that debian supplies.
 
-(dc1394_capture.c) VIDEO1394_LISTEN_CHANNEL ioctl failed!
+I get the following error message when I compile drivers/ieee1394/amdtp.c:
 
-the following message appears on the console:
+amdtp.c:126: #error Big endian bitfields not tested
+amdtp.c: In function `fill_packet':
+amdtp.c:765: dereferencing pointer to incomplete type
 
-video1394_0: No DMA contexts available
-video1394_0: Couldn't allocate ir context
+this last is repeated about a dozen times for lines up through line 780, 
+then the build aborts.
 
-I've tracked done this message to ieee1394/video1394.c (line 298):
+Looking at line 126 in amdtp.c, it has:
 
-if (i == ohci->nb_iso_rcv_ctx)
-{
-	PRINT(KERN_ERR, ohci->id, "No DMA contexts available");
-	return NULL;
-}
+#ifdef __BIG_ENDIAN_BITFIELD
 
-Looking at the data sheet for the TSB12LV26 controller, I believe that 
-it is supposed to have 4 DMA recieve channels (n=0, 1, 2, 3)
+then the #error, then after the else is the struct with the bitfields in it.
 
-I'm part of a research group that is trying to get ready for a demo a 
-conference, and we'd really like to be able to run with four cameras per 
-  card.
+I have a big endian machine so perhaps it would be helpful if I could 
+define the bitfields for you.
 
-On another note, video1394 fails to return vaild data if you have a 
-machine with more than 1GB of memory (our machines have 2GB, so we've 
-had to add a boot time kernel option to artifically limit the amount 
-memory that the system sees)
+However, the file implements the "Audio and Music Data Transmission 
+Protocol".  I don't have any devices that talk that protocol so I can't 
+really test it.  I'm also kind of short of cash right now so I can't 
+just go buy some hardware to test it.  Maybe if someone had a widget 
+they could lend me, I could give it a try.
 
--justin
+Maybe for now I can disable support for AMDTP in my build. 
+Alternatively I could define the bitfield any old way because I'm not 
+going to be exercising that protocol at the moment.
+
+Michael D. Crawford
+GoingWare Inc. - Expert Software Development and Consulting
+http://www.goingware.com/
+crawford@goingware.com
+
+     Tilting at Windmills for a Better Tomorrow.
 
 
 
