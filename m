@@ -1,43 +1,42 @@
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+MIME-Version: 1.0
+References: <1075723155.370.27.camel@spiff>
 Subject: Re: libdc1394 compatible cameras wanted
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <8103.1075724418@www1.gmx.net>
-References: <1075723155.370.27.camel@spiff>  <8103.1075724418@www1.gmx.net>
-Message-Id: <1075724875.370.33.camel@spiff>
-Mime-Version: 1.0
+Message-ID: <8103.1075724418@www1.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 04:29:00 2004
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Feb  2 04:23:51 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2004-02-02 at 13:20, Alexander Neundorf wrote:
-> Does this basically mean that there are no digital cameras with more than=
- 3
-> megapixel which work under=20
-> linux ?=20
+> Hi Alexander, Arne, 
+... 
+> Regarding still image format (aka Format_6), AFAIK there is no camera 
+> supporting this format. Some cameras for microscopy are of great quality 
+> while still supporting video and also IIDC.  
+ 
+Continous still images are also ok. 
+ 
+> However, once again, no digital back (etc...) is known to support IIDC. 
+>  
+> As a rule of thumb you can say that a camera will not be compliant with 
+> IIDC if it has more than 3e6 pixels. 
+ 
+Does this basically mean that there are no digital cameras with more than 3
+megapixel which work under 
+linux ? 
+ 
+Are there technical reasons why they don't support IIDC ? 
+ 
+Bye 
+Alex 
+ 
 
-Yes, most will work, but as Arne pointed out they will be seen as file
-system. You can access these cams by using sbp2. I have no idea how you
-can change the cameras parameters in this case, because sbp2 is
-obviously limited to file access.
-
-> Are there technical reasons why they don't support IIDC ?=20
-
-IIDC is for video cameras, not for photo cameras.=20
-
-What are the specs of the camera you need? (pixel count, sensor, mech.
-interface,...)
-
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
-
+-- 
+GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
+jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
 
 
 
