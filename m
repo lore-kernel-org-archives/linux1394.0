@@ -1,57 +1,63 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Minimize the latancy of DVTS
-Message-ID: <20030226182811.A23007@morpheus>
-References: <OFE8E3671A.A930B530-ONC1256CD9.00488BF2@guardianit.se> <1046279403.12562.494.camel@kino.dennedy.org>
+Subject: Re: PATCH: Add GASP support
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030226224343.GA3919@phunnypharm.org>
+References: <1046286381.20328.1791.camel@stevek>
+	<20030226195449.GX3919@phunnypharm.org>
+	<1046290340.20328.1800.camel@stevek>
+	<20030226204934.GY3919@phunnypharm.org>
+	<20030226212011.GZ3919@phunnypharm.org>
+	<1046296231.20328.1826.camel@stevek> 
+	<20030226224343.GA3919@phunnypharm.org>
+Message-Id: <1046301205.20328.1846.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1046279403.12562.494.camel@kino.dennedy.org>; from dan@dennedy.org on Wed, Feb 26, 2003 at 12:10:04PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 26 15:29:11 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Feb 26 15:14:10 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Mathias Sundman <Mathias.Sundman@sungard.se>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> I was shocked to see this when I first analysed the difference;
-> however, dv1394 works better at transmission than the userspace +
-> video1394 approach!
+On Wed, 2003-02-26 at 14:43, Ben Collins wrote:
+> On Wed, Feb 26, 2003 at 01:50:28PM -0800, Steve Kinneberg wrote:
+> > On Wed, 2003-02-26 at 13:20, Ben Collins wrote:
+> > > > 
+> > > > Well, I could still use video1394 with the patch. Problem is that it is
+> > > > impossible for nodemgr to successfully probe devices with your patch
+> > > > applied (I backed out your patch and things went back to normal). It
+> > > > always complains about a quadlet transaction error.
+> > > > 
+> > > 
+> > > I moved the irm duties call to after the node_probe call in knodemgrd.
+> > > This seems to have fixed my problem.
+> > 
+> > When you got the transaction error, which node was the IRM?  If your
+> > Linux box was not the IRM, it will check the IRM node with a read
+> > request to the broadcast channel on the IRM node.  If that node does not
+> > have a broadcast channel, I wonder if that may be the cause of your
+> > transaction error.
+> 
+> There are only two devices. The linux1394 host and the video1394 or sbp2
+> device. In either case, my box thinks it is IRM. So the only thing I can
+> think of is the notification of the broadcast is causing a problem.
 
-This is probably because video1394 does not track the cycle counter
-(there is no way to know exactly which cycle a given packet will be
-transmitted on). I am surprised anyone has actually gotten DV to work
-with video1394. This is the whole reason I wrote dv1394 and rawiso :).
+I'll try to get my hands on a 1394 drive and play with that a little.
 
-Of course, this does not mean dv1394's timestamp algorithm is optimal!
-All I know is that it works 100% of the time for my setup... It was
-derived through extensive trial-and-error and reverse engineering, not
-any kind of theoretical basis. (e.g. the cip_n/cip_d ratios were found
-experimentally - the ratios I saw in various documents were are all
-wrong!)
+> 
+> > Here's the change to nodemgr.c in patch format:
+> 
+> Applied.
+> 
 
-Just as a side note, a similar thing happens with MPEG-2 TS
-timestamps. My JVC deck sends timestamps that do make use of the
-"cycle offset" field. However, in our software MPEG-2 transmission
-code, we simply set the offset field to one of several fixed values.
-This seems to work OK for me (it is the only approach that has worked
-so far), but it may not be optimal either.
+Thanks,
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
-I am having trouble understanding why the "cycle offset" field is a
-necessary part of an 1394 bus timestamp. Why might one need better
-precision than one bus cycle? (keeping in mind that DV and MPEG-2
-streams all have their own internal synch mechanisms - i.e. DIF blocks
-and MPEG PCR timestamps - I don't know why the receiver would care
-about bus cycles, after the packets have come in through 1394).
-
-> Here is a very good document:
-> http://sourceforge.net/docman/display_doc.php?docid=2701&group_id=2252
-
-That's a good summary. I think there were a few minor inaccuracies
-though - trust dv1394.c over that document if they disagree :)
-
-Regards,
-Dan
 
 
 
