@@ -1,80 +1,68 @@
-From: Olaf Hering <olh@suse.de>
-Subject: Re: PCILynx driver on big-endian
-Message-ID: <20040720104708.GB11248@suse.de>
-References: <20040305235832.GA1082@phunnypharm.org> <20040306144215.GA23771@suse.de> <20040306171629.GC1082@phunnypharm.org>
+Subject: Re: ip1394: eth1: Could not allocate isochronous receive context
+	for the broadcast channel
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20040719111325.GC10670@suse.de>
+References: <20040716134145.GA801@suse.de> <1090021160.2729.7.camel@dell>
+	 <20040719111325.GC10670@suse.de>
+Message-Id: <1090294469.2730.27.camel@dell>
 Mime-Version: 1.0
-In-Reply-To: <20040306171629.GC1082@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 20 03:48:01 2004
+Date: Mon Jul 19 20:35:10 2004
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, linuxppc-dev@lists.linuxppc.org
+To: Olaf Hering <olh@suse.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
- On Sat, Mar 06, Ben Collins wrote:
+On Mon, 2004-07-19 at 04:13, Olaf Hering wrote:
+>  On Fri, Jul 16, Steve Kinneberg wrote:
+> 
+> > Olaf,
+> > Could you try the following patch?  If my understanding of the problem
+> > is correct, it should clear up the problem some people, including
+> > yourself, are having.  What I believe is the problem is that rawiso
+> > cannot handle buffer allocations where the receive buffer exceeds
+> > PAGE_SIZE.  This patch simply limits the receive buffer size so that it
+> > does not exceed PAGE_SIZE.  The long term fix is to change rawiso so
+> > that it is not limited by PAGE_SIZE.
 
-> > pcilynx0: remapped memory spaces reg 0xd2222000, rom 0xd225d000, ram 0x=
-d223b000, aux 0xd224c000
-> > Machine check in kernel mode.
-> > Caused by (from SRR1=3D41030): Transfer error ack signal
-> > Oops: machine check, sig: 7 [#1]
-> > NIP: D2234164 LR: D2235BC0 SP: CB081B10 REGS: cb081a60 TRAP: 0200    No=
-t tainted
-> > MSR: 00041030 EE: 0 PR: 0 FP: 0 ME: 1 IR/DR: 11
-> > TASK =3D cf44da00[5313] 'modprobe' Last syscall: 128=20
-> > GPR00: 82000000 CB081B10 CF44DA00 FFFFFFFF 00000200 00000000 00000002 0=
-19D6412=20
-> > GPR08: 01A68BD1 D2222F0C 00000000 D2222000 C0290000 1001CDE0 00000001 0=
-0000000=20
-> > GPR16: 00000000 00000000 00000000 10001744 100189E0 100161CC 00000000 0=
-0000001=20
-> > GPR24: 10019400 00000000 00000000 CB00C000 00000005 C1878C00 00009032 C=
-B00DC8C=20
-> > Call trace:
-> >  [d2235bc0] add_card+0x358/0xa4c [pcilynx]
-> >  [c00d58f0] pci_device_probe_static+0x64/0x80
-> >  [c00d595c] __pci_device_probe+0x50/0x70
-> >  [c00d59ac] pci_device_probe+0x30/0x60
-> >  [c00f8e70] bus_match+0x50/0x8c
-> >  [c00f8ff0] driver_attach+0x88/0xc8
-> >  [c00f9388] bus_add_driver+0xa4/0xf4
-> >  [c00f981c] driver_register+0x30/0x40
-> >  [c00d5c3c] pci_register_driver+0x70/0xac
-> >  [d213f024] pcilynx_init+0x24/0xd0 [pcilynx]
-> >  [c0033824] sys_init_module+0x1ac/0x33c
-> >  [c000794c] ret_from_syscall+0x0/0x4c
->=20
-> Hmm, I don't see this at all.
+[From previous message...]
 
-Did the pcilynx driver ever work on ppc?
-The B&W G3 Macs have an onboard Opti chip, I doubt it ever worked.
+> That one works better, thanks.
+> 
+> how much transfer rate can I expect? I download an iso via ftp, and get
+> only 8 - 11 mb per second? The image is in ram on the server side.
 
-Its better to hide it.
+I've seen 135 Mbits/sec FTP transfers on an S400 Link.  Some posted even
+higher for S800 on the users list.
 
 
-Index: Kconfig
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- Kconfig	(revision 1233)
-+++ Kconfig	(working copy)
-@@ -72,7 +72,7 @@
-=20
- config IEEE1394_PCILYNX
- 	tristate "Texas Instruments PCILynx support"
--	depends on PCI && IEEE1394 && I2C
-+	depends on PCI && IEEE1394 && I2C && !PPC_PMAC
- 	select I2C_ALGOBIT
- 	help
- 	  Say Y here if you have an IEEE-1394 controller with the Texas
+> 
+> And I get this on the server side, the G4.
+> 
+> Jul 19 13:06:48 nectarine in.ftpd[6897]: connect from 1.1.1.2 (1.1.1.2)
+> Jul 19 13:06:48 nectarine kernel: ip1394: No more tlabels left while sending to node 0-00:1023
+> Jul 19 13:07:19 nectarine last message repeated 13767 times
+> Jul 19 13:07:41 nectarine last message repeated 11471 times
+> 
+> It does not have your patch, no idea if it would make a difference.
 
+The patch shouldn't have any affect on that problem.  The only thing I
+can think of is that either the FTP server machine is not handling write
+response packets in a timely manner, or, more likely, the FTP client
+machine is taking too long to handle the received write request data
+packets.
 
---=20
-USB is for mice, FireWire is for men!
+Does the server have a 139b chip set and the client have only a 1394a? 
+What MTU size are you using?
 
-sUse lINUX ag, n=C3=9CRNBERG
+What I'm trying to figure out is if there is link fragmentation
+happening.  If so, it will significantly impact performance,
+particularly on the reassembly side.
+
+-- 
+Steve Kinneberg
+
 
 
 
