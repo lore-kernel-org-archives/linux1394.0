@@ -1,46 +1,36 @@
-From: "Y. Yu" <yongyu.ee@polyu.edu.hk>
-Subject: =?us-ascii?Q?=3F=3F=2C=3F:_800Mbps_speed_of_1394b_card_not_supported=3F?=
-Message-ID: <PDEJKPHHEKKNFMMLJABMEEAGCBAA.yongyu.ee@polyu.edu.hk>
-MIME-Version: 1.0
-In-Reply-To: <20040224151637.GE468@phunnypharm.org>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+Message-ID: <20040302084238.GA15222@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <20040301225323.12070.qmail@web60301.mail.yahoo.com> <4043C797.3020909@bitplanet.net>
+Mime-Version: 1.0
+In-Reply-To: <4043C797.3020909@bitplanet.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 02:53:07 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: base64
+Date: Tue Mar  2 00:56:07 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-VGhhbmsgeW91IGZvciB0aGUgaW5mb3JtYXRpb24sIEJlbiENCg0KQXMgeW91IHNhaWQsIGl0IHNl
-ZW1zIHRoZSBsaWJyYXcxMzk0IGlzIG91dGRhdGVkLCBtYXliZSBJIGhhdmUgdG8gY2hhbmdlIHRv
-IHVzZSB0aGUgaWVlZTEzOTQgZWl0aGVyLg0KDQpTb21lIG1vcmUgcXVlc3Rpb25zLiBXaGVuIHlv
-dSBzYWlkIFM4MDAgd29ya3Mgd2l0aCA0MDk2IHBhY2tldCBzaXplLCBpcyB0aGF0IGluIEFzeW5j
-aHJvbm91cyBtb2RlPw0KQW5vdGhlciBxdWVzdGlvbiBpcywgZG8geW91IGtub3cgdGhlIHBlcmZv
-cm1hbmNlIG9mIDEzOTRiIElzb2Nocm9ub3VzIG1vZGUgPyBpZiBmb2xsb3dzIHRoZSAxMzk0YiBz
-cGVjLg0KdGhlIG1heGltdW0gcGFja2V0IHNpemUgZm9yIHRoZSBJc28uIG1vZGUgY2FuIGJlIDgx
-OTIsIHRoYXQgd2lsbCBiZSBtdWNoIGJldHRlciB0aGFuIHRoZSBBc3luY2hyb25vdXMgbW9kZSBJ
-IHRoaW5rLA0KdXNpbmcgb25seSB0aGUgQXN5bmNocm9ub3VzIG1vZGUgY2FuJ3QgZnVsbHkgdXRp
-bGl6ZSB0aGUgY2FyZCdzIGJhbmR3aWR0aCwgaXMgdGhhdCByaWdodD8NCg0KLS0tLS0/Pz8/LS0t
-LS0NCj8/PzogQmVuIENvbGxpbnMgW21haWx0bzpiY29sbGluc0BwaHVubnlwaGFybS5vcmddPz8g
-QmVuIENvbGxpbnMNCj8/Pz86IDIwMDQ/Mj8yND8gMjM6MTcNCj8/PzogWS4gWXUNCj8/OiBsaW51
-eDEzOTQtZGV2ZWxAbGlzdHMuc291cmNlZm9yZ2UubmV0DQo/PzogUmU6IDgwME1icHMgc3BlZWQg
-b2YgMTM5NGIgY2FyZCBub3Qgc3VwcG9ydGVkPw0KDQoNCk9uIFR1ZSwgRmViIDI0LCAyMDA0IGF0
-IDA2OjM3OjM3UE0gKzA4MDAsIFkuIFl1IHdyb3RlOg0KPiBEZWFyIGFsbCwNCj4gDQo+IEkgaGF2
-ZSB0d28gMTM5NGIgY2FyZHMgdXNpbmcgVEkgY2hpcHNldCB0aGF0IGNhbiBkbyA4MDBNYnBzIHRy
-YW5zZmVyLCANCj4gSSBjb25uZW50IHRoZW0gZGlyZWN0bHkgYW5kIHVzZSByYXcgaW50ZXJmYWNl
-IHRvIHRyYW5zZmVyIGRhdGEsDQo+IGl0IHdvcmtzIGZpbmUgdXNpbmcga2VybmVsIDIuNi4yIGFu
-ZCBsaW51eDEzOTQgJFJldjogMTEzNCwgbGlicmF3MTM5NCByZXYgMTM5LCB1bmxlc3M6DQo+IA0K
-PiBpbiBBc3luYy4gbW9kZSwgd2hlbiB0aGUgcGFja2V0IHNpemUgPiAyMDQ4LCB0aGUgdHJhbnNm
-ZXIgd2lsbCBmYWlsIGFuZCB0aGUgcmVjZWl2aW5nIHNpZGUga2VybmVsIG91dHB1dCBsaWtlICIu
-Li5ETUEgcGFja2V0IHNwbGl0Li4uIg0KPiBpbiBJc28uIG1vZGUsIHdoZW4gc2V0IHBhY2tldCBz
-aXplID4gNDA5NiwgdGhlIGluaXQgZmFpbCB3aXRoICJyYXcxMzk0X2lzb19yZWN2X2luaXQ6IENh
-bm5vdCBhbGxvY2F0ZSBtZW1vcnkiLg0KPiANCj4gSXMgdGhhdCBtZWFucyB0aGUgUzgwMCBzcGVl
-ZCBpcyBub3Qgc3VwcG9ydGVkIGluIGN1cnJlbnQgZHJpdmVyIHlldD8NCg0KVGhlIGllZWUxMzk0
-IGNvcmUgY2FuIHN1cHBvcnQgaXQsIGJ1dCBJIHRoaW5rIGxpYnJhdzEzOTQgKHVzZXJzcGFjZSkg
-bWF5DQpub3Qgc3VwcG9ydCBpdC4gSSBrbm93IGZvciBzdXJlIHRoYXQgUzgwMCB3b3JrcyB3aXRo
-IG15IExhQ2llIGRyaXZlDQooNDA5NiBwYWNrZXQgc2l6ZSkuDQoNCi0tIA0KRGViaWFuICAgICAt
-IGh0dHA6Ly93d3cuZGViaWFuLm9yZy8NCkxpbnV4IDEzOTQgLSBodHRwOi8vd3d3LmxpbnV4MTM5
-NC5vcmcvDQpTdWJ2ZXJzaW9uIC0gaHR0cDovL3N1YnZlcnNpb24udGlncmlzLm9yZy8NCldhdGNo
-R3VhcmQgLSBodHRwOi8vd3d3LndhdGNoZ3VhcmQuY29tLw0K
+Reply to the mail from Kristian H?gsberg (krh@bitplanet.net):
+
+> If you need to sniff the communication between the PC and the 410, and 
+> don't have access to a professional sniffer, I can recommend
+> 
+> 	http://bitplanet.net/nosy
+
+I found that nosy has problems with isochronous transmissions. It often completely locks 
+the kernel if isoch transactions are in progress. 
+
+I did not have the time to take a deeper look into it ( I will do in the future ) but maybe 
+anybody already has an idea what the problem is. 
+
+
+ -Arne
+
+
+> 
+
 
 
