@@ -1,32 +1,29 @@
-Subject: Oracle SBP2 endpoint code
-From: Daniel Pittman <daniel@rimspace.net>
-Message-ID: <87he24eldg.fsf@enki.rimspace.net>
+From: Andrew de Quincey <adq_dvb@lidskialf.net>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem
+References: <200310170024.01678.adq_dvb@lidskialf.net> <200310170151.31772.adq_dvb@lidskialf.net> <20031017011438.GJ866@phunnypharm.org>
+In-Reply-To: <20031017011438.GJ866@phunnypharm.org>
 MIME-Version: 1.0
+Message-Id: <200310170935.32397.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 19 19:16:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Oct 19 02:08:07 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I want to look at the Oracle SBP-2 "endpoint" code, and see if it would
-make a suitable tool for doing a low cost not-quite-DAS system at home.
+> Well, we only got one selfid, and only show one active node. This is all
+> outside the realm of the kernel, and down to the hardware. We can't
+> force it to see something, we can only probe what it tells us is there.
+> And it's not telling us about the iPod.
+>
+> Is this the same whether the iPod is attached at module load or not?
 
-Sadly, I can't get access to the anonymous CVS server at Oracle, and
-mail to the site seems to fall into something of a black hole.
+Yeah, I've tried lots of different combinations.. plugging it in after the 
+modules are loaded, leaving it in, replugging it etc with no luck.
 
-So, has anyone out there got access to the code they released, and would
-be willing to send a copy in my direction?
-
-Bonus points if anyone can talk to the Oracle OSS people and get the CVS
-server working. :)
-
-       Daniel
-
--- 
-Reality is not as strong as perception. Perception all too often swallows
-reality and spits it out in a new, unrecognizable form.
-        -- Maytee Aspuro
 
 
 
