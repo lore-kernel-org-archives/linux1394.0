@@ -1,42 +1,38 @@
-Subject: [patch 1/2] ieee1394/sbp2: use ssleep() instead of schedule_timeout()
-From: domen@coderock.org
-Message-Id: <20050306104253.BE5B21F1F0@trashy.coderock.org>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: svn wedged?
+Message-ID: <20050305222826.GJ1111@conscoop.ottawa.on.ca>
+References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal> <20050305180732.GG1111@conscoop.ottawa.on.ca> <20050305200206.GB29804@internal>
+Mime-Version: 1.0
+In-Reply-To: <20050305200206.GB29804@internal>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  6 02:43:30 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Sat Mar  5 14:29:22 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, domen@coderock.org, nacc@us.ibm.com
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
+On Sat, Mar 05, 2005 at 03:02:06PM -0500, Ben Collins wrote:
+> The SVN repo is back up, and should be more stable now that it is using
+> fsfs instead of the ever locking bdb storage system.
 
-Use ssleep() instead of schedule_timeout() to guarantee the task
-delays as expected. The existing code should not really need to run in
-TASK_INTERRUPTIBLE, as there is no check for signals (or even an early return
-value whatsoever). ssleep() takes care of these issues.
+I can't get there, but it's a network issue this time, so I'll try again
+tomorrow.
 
-Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
-Signed-off-by: Domen Puncer <domen@coderock.org>
----
+--- bristol.phunnypharm.org ping statistics ---
+24 packets transmitted, 0 received, 100% packet loss, time 22997ms
 
+> Let me know if there are any problems. Good thing about this new storage
+> scheme is that things like viewcvs do not need to lock the db in order to
+> present the files through web browsers. I'm sure the crawlers were
+> wreaking havoc on the repo through viewcvs, even though I have robots.txt
+> telling them to ignore it.
 
- kj-domen/drivers/ieee1394/sbp2.c |    3 +--
- 1 files changed, 1 insertion(+), 2 deletions(-)
+Great!  I'll let you know if I see any problems.
 
-diff -puN drivers/ieee1394/sbp2.c~msleep-drivers_ieee1394_sbp2 drivers/ieee1394/sbp2.c
---- kj/drivers/ieee1394/sbp2.c~msleep-drivers_ieee1394_sbp2	2005-03-05 16:10:24.000000000 +0100
-+++ kj-domen/drivers/ieee1394/sbp2.c	2005-03-05 16:10:24.000000000 +0100
-@@ -902,8 +902,7 @@ alloc_fail:
- 	 * connected to the sbp2 device being removed. That host would
- 	 * have a certain amount of time to relogin before the sbp2 device
- 	 * allows someone else to login instead. One second makes sense. */
--	set_current_state(TASK_INTERRUPTIBLE);
--	schedule_timeout(HZ);
-+	ssleep(1);
- 
- 	/*
- 	 * Login to the sbp-2 device
-_
+Thanks,
+Jody
 
 
 
