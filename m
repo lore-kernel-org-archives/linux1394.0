@@ -1,48 +1,64 @@
-From: Wang Zhi <wangzhi@liming.com>
-Message-ID: <000f01c329b5$2f7fcd30$0a0345a8@wangzhi>
-Subject: Is a 1394-based wire connection between 2 Linux host feasible?
-MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_000C_01C329F8.3D96D830"
+Subject: Re: Dynamic ConfigROM Support
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030602233624.GS10102@phunnypharm.org>
+References: <1054242693.19130.117.camel@stevek>
+	<1054326020.2085.170.camel@ha008> <1054327811.21201.293.camel@stevek> 
+	<20030602233624.GS10102@phunnypharm.org>
+Message-Id: <1054602886.5718.324.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  3 02:46:02 2003
+Date: Mon Jun  2 18:15:09 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Dan Dennedy <dan@dennedy.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
+On Mon, 2003-06-02 at 16:36, Ben Collins wrote:
+> On Fri, May 30, 2003 at 01:50:11PM -0700, Steve Kinneberg wrote:
+> > Thanks for your input (and yours Ben).  I agree with Ben that generic
+> > code to handle IEEE 1212 is the best route.  Unfortunately, my work
+> > schedule is being altered such that I won't be able to work on it for a
+> > couple months.  If someone else picks it up before I get to it, then
+> > that's great.  If not, I'll be getting to it eventually.
+> 
+> Interested in some hit-and-miss programming? I can make a branch and
+> then we can start shooting things into when we get a chance, not caring
+> whether it builds, but just to get the ideas and structure in place.
 
-------=_NextPart_000_000C_01C329F8.3D96D830
-Content-Type: text/plain; charset="gb2312"
-Content-Transfer-Encoding: base64
+If you have some ideas you want to throw in a branch, go for it.  I
+don't have anything as concrete as even a data structure yet, though. 
+I'll try to keep up with what happens there, but my newly revised
+project schedule doesn't have me really digging into it until the end of
+July.  If anyone spots a bug with the existing eth1394 driver, then I
+can handle that.  It's just that I can't put major development effort
+into IEEE 1212 code at the moment.
 
-SGksDQogICAgSSBoYXZlIGJlZW4gdGhpbmsgYWJvdXQgYSBwcm9ibGVtIGZvciBzZXZlcmFsIGRh
-eXMuIElzIHRoZXJlIGENCnNvbHV0aW9uIGZvciAyIExpbnV4IGhvc3RzIHdpdGggYSAxMzk0IGFk
-YXB0ZXIgY2FyZCBvbiBlYWNoIGNvbm5lY3RlZCB0bw0Kb25lIGFub3RoZXIgdGhyb3VnaCBhIHdp
-cmU/IEVhY2ggY2FuIHNlbmQgYW5kIHJlY2VpdmUgcGFja2V0IHRvIGFuZCBmcm9tDQp0aGUgb3Ro
-ZXIgdGhyb3VnaCB1c2VyIHNwYWNlIEFQSXMuIE5vdGUgdGhhdCB0aGUgZGF0YSB0cmFuc2ZlciBz
-aG91bGQgYmUNCnJlbGlhYmxlIGJ1dCB3aXRob3V0IGFueSBUQ1AvSVAgcHJvdG9jb2wgaW52b2x2
-ZWQgaW4uDQogICAgQW55Ym9keSBjb3VsZCBoZWxwIG1lPw0K
+>From my brief glance at IEEE 1212-2001, there are basically 3 different
+types of entities that I think would be mapped to data structures:
 
-------=_NextPart_000_000C_01C329F8.3D96D830
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="gb2312"
+1. The bus information block which contains elements that all 1212 CSR
+based busses (there are busses other than 1394 that use a CSR) must
+implement and a bus dependent section.
 
-PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
-L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
-IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
-PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj5IaSw8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05U
-IHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgSSBoYXZlIGJlZW4gdGhpbmsgYWJvdXQgYSBwcm9i
-bGVtIGZvciANCnNldmVyYWwgZGF5cy4gSXMgdGhlcmUgYSBzb2x1dGlvbiBmb3IgMiBMaW51eCBo
-b3N0cyB3aXRoJm5ic3A7YSAxMzk0IGFkYXB0ZXIgDQpjYXJkIG9uIGVhY2gmbmJzcDtjb25uZWN0
-ZWQgdG8mbmJzcDtvbmUgYW5vdGhlciB0aHJvdWdoIGEgd2lyZT8gRWFjaCBjYW4gc2VuZCANCmFu
-ZCByZWNlaXZlIHBhY2tldCB0byBhbmQgZnJvbSB0aGUgb3RoZXImbmJzcDt0aHJvdWdoJm5ic3A7
-dXNlciBzcGFjZSBBUElzLiBOb3RlIA0KdGhhdCB0aGUgZGF0YSB0cmFuc2ZlciBzaG91bGQgYmUg
-cmVsaWFibGUgYnV0IHdpdGhvdXQgYW55IFRDUC9JUCBwcm90b2NvbCANCmludm9sdmVkIGluLjwv
-Rk9OVD48L0RJVj4NCjxESVY+PEZPTlQgc2l6ZT0yPiZuYnNwOyZuYnNwOyZuYnNwOyBBbnlib2R5
-IGNvdWxkIGhlbHAgDQptZT88L0ZPTlQ+PC9ESVY+PC9CT0RZPjwvSFRNTD4NCg==
+2. Directories of which there are a different few varieties.
 
-------=_NextPart_000_000C_01C329F8.3D96D830--
+3. Leafs of which there are also a different few varieties.
+
+I can't really go into any more details because I haven't poured over
+IEEE 1212 that much yet.  It's not a very big document, but there'll be
+a lot to getting the data structures right which I think will be key to
+a usable implementation.
+
+
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
+
 
 
 
