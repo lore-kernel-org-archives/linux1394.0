@@ -1,31 +1,37 @@
-content-class: urn:content-classes:message
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Subject: OHCI IsoRx DMA
-Message-ID: <EDA0386667E99A4CAC673109B023D2B605E638@exnswn2-syd.nexus.csiro.au>
-From: <Keith.Bengston@csiro.au>
+References: <20050204101224.46b3e4dd.hvilleneuve@cvds.com>
+Subject: Re: Isochronous channels and bandwidth allocation code in libiec61883
+Message-ID: <17819.1108552978@www56.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 16 17:57:07 2005
-Content-Type: text/plain; charset="Windows-1252"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Feb 16 03:23:13 2005
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Hugo Villeneuve <hvilleneuve@cvds.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Is there a problem with IsoRx DMA when the rawiso api is used on an OHCI ca=
-rd?=20
+Hi Hugo, 
+ 
+> Hi, 
+>  
+> 	I think that the code we have in libiec61883 for allocating 
+bandwidth and 
+> isochronous channels should be moved to libraw1394, instead of being in 
+> libiec61883. The isochronous channels and bandwidth are generic 
+concepts in 
+> the IEEE1394 specification, not bound to any specific protocol. 
+>  
+> 	Hugo. 
+ 
+I'd interpret no response as no objections ;-) 
+ 
+Alex 
+ 
 
-For OHCI cards, the routine ohci_iso_recv_bufferfill_task() finds completed=
- DMA buffers of received data, synchronises the processor view of the compl=
-eted buffers with the hardware, then calls ohci_iso_recv_bufferfill_parse()=
- to parse the packets out of the buffers. The parsing routine parses all pa=
-ckets that are in the completed buffers. Or rather, it parses all packets w=
-hich start in the completed buffers. The last packet in the completed buffe=
-rs may, however, run into the following buffer. And although the data there=
- will have been written by the DMA hardware, the processor view of that buf=
-fer will not have been synchronised with hardware.=20
-
-Have I understood this correctly?=20
-
--Keith
+-- 
+DSL Komplett von GMX +++ Supergünstig und stressfrei einsteigen!
+AKTION "Kein Einrichtungspreis" nutzen: http://www.gmx.net/de/go/dsl
 
 
 
