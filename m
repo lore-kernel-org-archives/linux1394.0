@@ -1,31 +1,37 @@
-Subject: Re: Cameras and Hubs
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <20030701122000.GA21083@localhost>
-References: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca> 
-	<20030701122000.GA21083@localhost>
-Message-Id: <1057110501.5629.0.camel@draco.tele.ucl.ac.be>
-Mime-Version: 1.0
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+Subject: what about mlock()ing ?
+Message-ID: <569.1057127881@www34.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  2 01:18:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul  1 23:39:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Arne,
+Hi, 
+ 
+in my application I experience some dropped packets (iso receiving) from
+time 
+to time. This is caused by swapping activities. It would probably improve
+the 
+situation if the used memory areas (hande->iso_status.config.data_buf_size) 
+would be mlock()ed. 
+Now mlock() requires root privileges. 
+If the app wouldn't run as root, the mlock() would simply fail. If the user
+decides 
+to setuid root the app, it would succeed. 
+ 
+What do you think about this ? 
+ 
+Bye 
+Alex 
+ 
+ 
 
-On Tue, 2003-07-01 at 14:20, Arne Caspari wrote:
-> Andrew, 
-> 
-> what cameras are you using? Most ( newer ) Sony cameras have a rather buggy firmware.
-> 
->  -Arne
-
-
-I never had major problems with Sony cameras. What bugs do you refer to?
-
-Damien
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
 
 
 
