@@ -1,39 +1,53 @@
-From: Dmitry Torokhov <dtor_core@ameritech.net>
+From: Hugo Villeneuve <hugo@hugovil.com>
 Subject: Re: Fw: FireWire DVD-R ... a never ending story
-References: <20041127012539.5fe2b819.akpm@osdl.org> <200411280241.56568.chrivers@iversen-net.dk> <20041127221310.4b329e16.hugo@hugovil.com>
-In-Reply-To: <20041127221310.4b329e16.hugo@hugovil.com>
-MIME-Version: 1.0
-Message-Id: <200411272233.29324.dtor_core@ameritech.net>
+In-reply-to: <200411280241.56568.chrivers@iversen-net.dk>
+Message-id: <20041127221310.4b329e16.hugo@hugovil.com>
+MIME-version: 1.0
+References: <20041127012539.5fe2b819.akpm@osdl.org>
+ <200411280241.56568.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 27 19:40:31 2004
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Sat Nov 27 19:15:07 2004
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Hugo Villeneuve <hugo@hugovil.com>, Christian Iversen <chrivers@iversen-net.dk>
+To: Christian Iversen <chrivers@iversen-net.dk>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Saturday 27 November 2004 10:13 pm, Hugo Villeneuve wrote:
-> 
-> Yes!
-> 
-> Hugo Villeneuve.
-> 
-> On Sun, 28 Nov 2004 02:41:56 +0100
-> Christian Iversen <chrivers@iversen-net.dk> wrote:
-> 
-> > On Saturday 27 November 2004 10:25, Andrew Morton wrote:
-> > > Begin forwarded message:
-> > >...
-> > 
-> > Did anyone else get that message 20+ times so far?
-> > 
+Yes!
 
-Well I guess Andrew really wants this issue to be looked at ;)
+Hugo Villeneuve.
+
+On Sun, 28 Nov 2004 02:41:56 +0100
+Christian Iversen <chrivers@iversen-net.dk> wrote:
+
+> On Saturday 27 November 2004 10:25, Andrew Morton wrote:
+> > Begin forwarded message:
+> >...
+> 
+> Did anyone else get that message 20+ times so far?
+> 
+> -- 
+> Regards,
+> Christian Iversen
+> 
+> 
+> -------------------------------------------------------
+> SF email is sponsored by - The IT Product Guide
+> Read honest & candid reviews on hundreds of IT Products from real users.
+> Discover which products truly live up to the hype. Start reading now. 
+> http://productguide.itmanagersjournal.com/
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 
 -- 
-Dmitry
+------------------
+ Hugo Villeneuve
+
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
 
 
 
