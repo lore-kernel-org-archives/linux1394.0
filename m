@@ -1,65 +1,104 @@
-From: Branden Robinson <branden@deadbeast.net>
-Subject: SIIG NN-8US212 FireWire 800/USB2 PCI card supported?
-Message-ID: <20050113163248.GB22777@redwald.deadbeast.net>
+From: Jody McIntyre <linux1394@modernduck.com>
+Subject: Re: Fw: [Bugme-new] [Bug 4004] New: kernel can't detect ipod
+Message-ID: <20050113032310.GD25389@conscoop.ottawa.on.ca>
+References: <20050112220546.GA25389@conscoop.ottawa.on.ca> <6f1cd7a76054c7578584319c0eedc5ff@localhost>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="m51xatjYGsM+13rf"
-Content-Disposition: inline
+In-Reply-To: <6f1cd7a76054c7578584319c0eedc5ff@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 13 08:33:16 2005
+Date: Wed Jan 12 19:24:11 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
---m51xatjYGsM+13rf
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Thu, Jan 13, 2005 at 03:14:58AM +0100, Stefan Richter wrote:
+> >>>+EXPORT_SYMBOL_GPL(hpsb_disable_irm);
+> >>
+> >>Either this, or we extend struct hpsb_host and hpsb_alloc_host().
+> ...
+> >I don't see a way to access this information from ohci1394_pci_probe()
+> >or pcilynx's add_card().
+> 
+> hosts.c/hpsb_alloc_host:
+> 	place info about local features into host structure
+>    (would require a new struct member)
+> 
+> ohci1394.c/ohci1394_pci_probe:
+> 	host = hpsp_alloc_host
+> 	ohci->host = host
+> 	ohci_initialize(ohci)
+> 
+> ohci1394.c/ohci_initialize:
+> 	take capabilities from ohci->host
+> 
+> pcilynx.c/add_card:
+> 	host = hpsp_alloc_host
+> 	take capabilities from host
 
-Hi folks,
+OK.  For somes reason I thought the hpsb_alloc_host calls were after the
+part where we needed the flag, but you're right.
 
-I am wanting to make my PowerMac G4 FireWire 800 and USB 2 aware, and was
-thinking about purchasing the SIIG NN-8US212 card[1] to achieve that.
+> *But*, if we...
+> 
+> >>I would personally like if the short-term patch did not provide
+> >>   "disable_irm: 0, 1 (default 0)"
+> >>but rather
+> >>   "bus_management_features: 1, 7 (default 7)"
+> >>because such a parameter is less likely to become obsolete.
+> >>[...]
+> >
+> >That sounds both more complex to implement and more complex for the 
+> >user. 
+> >Even if disable_irm goes away in future, setting nonexistant 
+> >parameters
+> >on module insertion produces a warning only.
+> 
+> ...keep the parameter as straightforward as you implemented it with 
+> your patch, there is no reason to stuff this into the host structure. 
+> Forget what I wrote.
 
-I've grepped the archives of this list and haven't seen any mention of SIIG
-devices in almost an entire year[2].  I also Googled for a list of FireWire
-host adapters supported by Linux, but could not find one.
+OK :)
 
-Have we gotten to the point where FireWire 800 devices pretty much Just
-Work(tm)?  (I believe this to be the case with EHCI/USB2, but that's not
-apropos for this list.)
+> BTW, the point "it is more complex for the user" is not very 
+> convincing. How should a user guess that "modprobe ieee1394 
+> disable_technobubble=1" helps Linux recognize his iPod? There are two 
+> ways: Randomly trying all parameters while hoping nothing bursts into 
+> flames, or finding a hint in some mailinglist archive or FAQ.
 
-If not, if anyone has any suggestions, particularly for a PowerPC user like
-myself (I know Ben Collins has been pretty militant about endian- and
-64-bit cleanness in the code, but he's not as active as he used to be), I'd
-certainly love to hear from you.
+I mean that it's immediately obvious what "disable_irm=1" does: disables
+a capability that's "part of the problem", even if you don't know what
+an IRM is.  bus_management_features=? requires the user to be motivated
+enough to look up what the various numbers do before reaching this
+understanding.
 
-If I've wandered too far off-topic for this mailing list, please scold me.
-Private replies are welcome if so.
+I agree that a user is highly unlikely to figure out that
+"disable_irm=1" is the workaround they need without a FAQ entry or
+mailing list archive.
 
-[1] http://www.siig.com/product.asp?pid=3D669
-[2] Date: Mon, 13 Jan 2003 21:21:59 -0800
-    Message-ID: <3E239E77.12A306E@verizon.net>
+> Again, thanks for your work. I did not mean to criticize.
 
---=20
-G. Branden Robinson            |       I am only good at complaining.
-Free Software Developer        |       You don't want me near your code.
-branden@deadbeast.net          |       -- Dan Jacobson
-http://deadbeast.net/~branden/ |
+Thanks for the comments :)
 
---m51xatjYGsM+13rf
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
+Jody
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.5 (GNU/Linux)
+> -- 
+> Stefan Richter
+> -=====-=-=-= ---= -==-=
+> http://arcgraph.de/sr/
+> 
+> 
+> 
+> -------------------------------------------------------
+> The SF.Net email is sponsored by: Beat the post-holiday blues
+> Get a FREE limited edition SourceForge.net t-shirt from ThinkGeek.
+> It's fun and FREE -- well, almost....http://www.thinkgeek.com/sfshirt
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-iEYEARECAAYFAkHmorAACgkQ6kxmHytGonzHvQCcDxCHmX8RH5qYWWwjLY+3mqNF
-yrMAoKW4okz5gJGNpI6VG9QXQajoDadB
-=70p+
------END PGP SIGNATURE-----
-
---m51xatjYGsM+13rf--
+-- 
 
 
 
