@@ -1,65 +1,81 @@
-From: Stephan Linz <linz@mazet.de>
-Subject: Re: PCILynx PHY controller support
-References: <F6E1228667B6D411BAAA00306E00F2A51619D3@pdc2.nestec.net>
-In-Reply-To: <F6E1228667B6D411BAAA00306E00F2A51619D3@pdc2.nestec.net>
-MIME-Version: 1.0
-Message-Id: <0304040912450D.02225@pcj86.jena.mazet.de>
+Subject: Re: Verbose messages
+From: Mark Knecht <markknecht@attbi.com>
+In-Reply-To: <1049394394.1903.1595.camel@stevek>
+References: <NDBBLGIKBJENLAMOLFHGMECNBMAB.mknecht@controlnet.com> 
+	<1049394394.1903.1595.camel@stevek>
+Message-Id: <1049410305.1451.0.camel@Wizard>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr  4 00:12:15 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Thu Apr  3 14:50:53 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: MINI MOL <mini@nestec.net>
-Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>, VISHNUDAS P <vishnudasp@nestec.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Mark Knecht <mknecht@controlnet.com>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Am Donnerstag,  3. April 2003 14:52 schrieben Sie:
-> Hi,
->
-> We need a PCILynx based 1394 card as our work involves snooping all the
-> packets in the 1394 bus as part of a 1394 bridge simulation.
->
-> There is a comment in pcilynx.c in the 'generate_own_selfid' function  that
-> "We assume a TSB21LV03A phy here."
->
-> Does the current PCILynx have any restrictions regarding the PHY
-> controller? Is this the only PCILynx PHY controller supported by the linux
-> PCIlynx driver?
+Thanks Steve. I've passed the instructions along to the folks in India.
+Thanks for your help.
 
-No (I think so). You should read comment further more: " ... This code 
-doesn't support more than 3 ports on the PHY anyway." The TSB21LV03A or equ. 
-TSB 41LV93A has only 3 ports. So this code will use only phyreg[3] to 
-phyreg[5] for port identifications, because at phyreg[6] the code expect the 
-contender value. This limits the code to PHYs with 3 ports only.
+Cheers,
+Mark
 
-As far as I know the struct of PHY registers is vendor independent and 
-specify in one of the IEEE1394 stuff.
+On Thu, 2003-04-03 at 10:26, Steve Kinneberg wrote:
+> Sorry, verbose messages is a compile time option only.  However, you
+> don't need to rebuild the entire kernel.  In the kernel tree source that
+> matches the kernel that you are running, enable the verbose messages, do
+> the make dep, then make modules (skipping the make bzimage step).  Then
+> just simply copy the build modules to the appropriate module  location
+> and run depmod.
+> 
+> This way you can unload the 1394 modules that lack the verbose output
+> and insmod those that do without rebooting (if all goes well).
+> 
+> 
+> On Thu, 2003-04-03 at 09:30, Mark Knecht wrote:
+> > Hi,
+> >    I have an engineer working at a remote location who needs to see verbose
+> > messages. Right now, if he attempts to build a stock 2.4.20 series kernel,
+> > it goes a few steps and then fails. (Not 1394 related.) However, we really
+> > don't want to build a new kernel. We just want verbose 1394 messages from
+> > the driver he is using. Can this be turned on in /etc/modules.conf, or at
+> > the insmod step, or in a script somewhere?
+> > 
+> >    If so, how?
+> > 
+> > Thanks,
+> > Mark
+> > 
+> > 
+> > 
+> > 
+> > -------------------------------------------------------
+> > This SF.net email is sponsored by: ValueWeb: 
+> > Dedicated Hosting for just $79/mo with 500 GB of bandwidth! 
+> > No other company gives more support or power for your dedicated server
+> > http://click.atdmt.com/AFF/go/sdnxxaff00300020aff/direct/01/
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> -- 
+> Steve Kinneberg
+> ACM Systems
+> 3034 Gold Canal Drive
+> Rancho Cordova, CA  95670
+> Phone: (916) 463-7987
+> Email: kinnebergsteve@acmsystems.com
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: ValueWeb: 
+> Dedicated Hosting for just $79/mo with 500 GB of bandwidth! 
+> No other company gives more support or power for your dedicated server
+> http://click.atdmt.com/AFF/go/sdnxxaff00300020aff/direct/01/
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
->
-> Also it would be helpful if anyone can suggest some PCILynx cards that
-> works well with Linux.
 
-Evaluation bord by Texas Instruments (originally) or "FireBoard 400" by 
-Unibrain (http://www.unibrain.com).
-
-
-Best regards.
--- 
-Mit freundlichen Gruessen
-Stephan Linz
-
-
-
-======================================================================
-Stephan Linz
-Softwareentwicklung
-
-MAZeT GmbH                   Email: mailto:linz@mazet.de
-Göschwitzer Str. 32          Tel. : (3641) 2809-55
-D-07745 Jena                 Fax  : (3641) 2809-12
-
-Besuchen Sie bitte unsere Web-Seiten: http://www.MAZeT.de
-======================================================================
 
 
 
