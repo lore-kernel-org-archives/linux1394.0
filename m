@@ -1,45 +1,75 @@
-Message-ID: <3DB2D8E1.9010600@mobileye.com>
-From: Eyal Bagon <eyal@mobileye.com>
+Subject: Re: [Linux1394-cvslog] rev 623 - trunk
+References: <E1839rI-0003q9-00@zachery.phunnypharm.org>
+	<m3lm4ti0bm.fsf@DK300KRH.bang-olufsen.dk>
+	<20021020160401.GF696@phunnypharm.org>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <20021020160401.GF696@phunnypharm.org>
+Message-ID: <m3fzv1hyns.fsf@DK300KRH.bang-olufsen.dk>
 MIME-Version: 1.0
-Subject: Re: debugging IEEE1394
-References: <3DA94CE9.3020409@mobileye.com> <20021013210535.GB1002@phunnypharm.org> <3DAD6F5E.9000209@mobileye.com> <20021016135719.GQ5613@phunnypharm.org> <3DAD8E2A.3060208@mobileye.com> <20021016161014.GS5613@phunnypharm.org> <3DAD9CCB.4010305@mobileye.com> <20021016192911.GV5613@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 20 09:27:01 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Oct 20 09:19:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, linux1394-devel@lists.sourceforge.net
 
-hello
-I didn't find the right patch, I tried to get newer version of the 
-kernel but I have a few problems - I need the kernel to be compiled on 
-PowerPc machine and I need special modifications in the kernel to fit 
-our special hardware so I need to use me kernel which is 2.4.18 - so I 
-had problems to compile the 2.4.19 drivers to this kernel.
-How can I update the 2.4.18 drivers to solve the problems , or how can I 
-compile the 2.4.19 drivers with my kernel ?
+Ben Collins <bcollins@debian.org> writes:
 
-Thanks
-Eyal
-
-
-Ben Collins wrote:
-> On Wed, Oct 16, 2002 at 07:07:23PM +0200, Eyal Bagon wrote:
+> > Nice job, it's good to see some cleanup going on.  It doesn't compile
+> > though:
+> > 
+> > +	static quadlet_t data = ntohl(SBP2_AGENT_RESET_DATA)
+> > 
+> > ... missing semicolon.  Why is it static btw?  We only need this
+> > variable when sending resets, no need to have the mem allocated all
+> > the time.  Also, I think we should use cpu_to_be32() instead of
+> > ntohl() - ntohl() is ethernet specific, even though it does the same.
 > 
->>hello
->>
->>it seems that we are getting closer - I received :
->>
->><7>ohci1394_0: Received OHCI evt_* error 0x3
->><3>ieee1394: ConfigROM quadlet transaction error for node 00:1023
->>
->>where should I look next ?
+> Good point. The reason I had it static is so it only had to be assigned
+> once. I wish there was a way to send a virtual pointer.
 > 
+> > Further cleanup suggestions:
+> > 
+> >  - kill off the sbp2_max_outstanding_cmds module option entirely, now
+> >    the pool is gone.
 > 
-> Looks like you are hitting a device that needs to be enabled. We've seen
-> this before. Check the list for a patch.
-> 
+> What we should set can_queue to now then? I've set it to the default of
+> 1, aswell as commands per lun. Seems to be what the usb driver does
+> aswell.
 
+It a boolean variable - it says wether or not the driver can queue
+commands.  Dunno why sbp2.c initialized it to the value of
+sbp2_max_outstanding_cmds...
+
+> Can anyone think of a better default?
+> 
+> >  - alloc_hpsb_packet() and free_hpsb_packet() should be
+> >    hpsb_alloc_packet() and hpsb_free_packet().
+> 
+> That always plucked my nerves too. Moot, though, since my soon to be
+> proposed abstraction will remove every bit of packet allocation/freeing
+> from the drivers, to the lowlevel. Too much duplicated packet cleanup is
+> in the highlevel drivers. They should only be marking when they are done
+> with a transaction (using some sort of transaction handle) and letting
+> the lowlevel do garbage collection.
+
+The previous scheme provided a fair bit of flexibility though... you
+could allocate a packet as part of a larger struct, and thus avoid
+seperately allocating a packet.
+
+> In fact, I'd wager that we can hide the entire packet struct from
+> everything but ieee1394.o, but ohci1394 and pcilynx may prove me wrong
+> on that. At the very least, sbp2, dv1394, eth1394, et al, should not
+> know what a packet is.
+
+Dont know what your exact plans are, but I think you should retain the
+possibility of providing the data buffer manually... i.e. for eth1394,
+it should be possible to allocate a packet and set the data pointer to
+the contents of the skbuff.  hpsb_alloc_packet shouldn't allocate a
+buffer for the packet data and copy the skbuff there.
+
+Kristian
 
 
 
