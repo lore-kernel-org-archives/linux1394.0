@@ -1,55 +1,55 @@
-From: Andrew Hogue <hogue@cs.yorku.ca>
-Subject: Re: Question
-In-Reply-To: <3E3032BB.1080101@t-online.de>
-Message-ID: <Pine.LNX.4.50.0301231340120.20016-100000@nemesis.cs.yorku.ca>
-References: <Pine.LNX.4.50.0301231220280.20016-100000@nemesis.cs.yorku.ca>
- <3E3032BB.1080101@t-online.de>
+Message-ID: <3E3032BB.1080101@t-online.de>
+From: Johannes Deisenhofer <Johannes.Deisenhofer@t-online.de>
 MIME-Version: 1.0
+Subject: Re: Question
+References: <Pine.LNX.4.50.0301231220280.20016-100000@nemesis.cs.yorku.ca>
+In-Reply-To: <Pine.LNX.4.50.0301231220280.20016-100000@nemesis.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 23 10:48:05 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Thu Jan 23 10:23:02 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Deisenhofer <Johannes.Deisenhofer@t-online.de>
+To: Andrew Hogue <hogue@cs.yorku.ca>
 Cc: linux1394-devel@lists.sourceforge.net
+
+Andrew Hogue wrote:
+> Hi all,
+> 
+> I have built an application that uses 8 firewire cameras and the
+> dc1394 library... because of bandwidth issues, I've separated the
+> cameras onto 2 PCs and networked them together.  This has actually
+> created other problems and would like to connect all 8 cameras to the
+> same PC.
+> 
+> Basically, does anyone know of any OHCI cards, that support linux,
+> that actually run at the 66MHz bus speed and are either 32bit or
+> 64bit cards? Note that this is more than simply "fitting" into a
+> 66MHz bus slot, the cards must actually run at 66MHz.  The reason is,
+> that we have a PC with a 64-bit 66MHz PCI bus that we want to use for
+> this project.  Mathematically it has sufficient bandwidth but we need
+> a card that supports this interface.
+> 
+> If anyone has any ideas, I would love to hear them.
+> 
 
 Hi,
 
-> I doubt it that such a card exists, because the IEEE1394 bandwith is
-> lower than 33MHz/32bit PCI.
->
-> Solution to your problem: Use multiple cards, and use a board with
-> multiple independent PCI busses. Server-class chipsets have that,
-> like those from Serverworks.
+I doubt it that such a card exists, because the IEEE1394 bandwith is
+lower than 33MHz/32bit PCI.
 
-Using multiple cards doesn't help much.  It will only allow me to
-"connect" more cameras on one pc... this is what I currently do.  The
-problem is the PCI bus bandwidth.  If you are streaming data from too many
-cameras then you hit the hard limit of the PCI bus and funny problems
-occur in the images.  I've found that 4 cameras on 2 cards works properly,
-but 8 on 4 cards obviously doesn't.
+Solution to your problem: Use multiple cards, and use a board with
+multiple independent PCI busses. Server-class chipsets have that,
+like those from Serverworks.
 
-Thus, the real solution is to use a higher bandwidth PCI bus, i.e.
-64bit@66MHz or 32bit@66MHz instead of the current 33bit@33MHz cards.  This
-will allow more data on the bus and thus increase the number of cameras
-you can connect to.  I guess one could use a computer with a PCI-X bus,
-but I don't think a Firewire card exists yet for this.  If it does, I
-would certainly like to know who sells them.
+Another solution that I could think off:
 
-> Another solution that I could think off:
->
-> Use a 1394b card (these should come with 64bit/66MHz PCI, since they
-> can actually use it) and a 1394b hub.
+Use a 1394b card (these should come with 64bit/66MHz PCI, since they
+can actually use it) and a 1394b hub.
 
-Do they actually exist?  Who sells them?  Is there Linux support for them
-in the newer kernels?
+You will have problems with availability and linux support for now.
 
-I've seen cards that will connect to the 66MHz bus'es but I'm unsure if
-they actually run at 66MHz.
+Jo Deisenhofer
 
-Thanks,
-
--- Andrew
 
 
 
