@@ -1,39 +1,52 @@
-Message-ID: <46C6A213F79E1D4DA73AB018C2CF615813D265@deatcsstrmsx03.wins.fb.sony.de>
-From: "Tiedemann, Stephen" <tiedemann@sony.de>
-Subject: failed selfid check in ieee1394_core will only trigger recovery 2
-	0 times from driver start
-MIME-Version: 1.0
+Subject: sbp2, multiple hosts and logging out.
+Message-ID: <20030717192530.GA1240@superduper.net>
+Mime-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="vtzGhvizbBRQ85DL"
+Content-Disposition: inline
+From: Sam Clegg <sam@superduper.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 17 13:32:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Thu Jul 17 12:27:15 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+
+--vtzGhvizbBRQ85DL
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
 Hi all,
 
-the hpsb_selfid_complete() logic in ieee1394_core.c tries to recover from a
-failed 
-selfid check by issuing a new bus reset. The number of resets is limited to
-20 but 
-currently this limit applies to the lifetime of the driver as the counter
-host->reset_retries
-gets never reset to zero. In earlier code the value was reset within
-function 
-hpsb_check_cycle_master() but this was removed in version 893 with a patch
-from
-Steve Kinneberg to support sending PHY config packets.
+I'm sure this question has come up before regarding ipods but I
+haven't managed to find the answer.  Is there a way to trigger
+logging out of an sbp2 device without unloading the module?  The
+ipod likes to be logged out before its disconnect I haven't found
+a way to do it without unloading sbp2.
 
-The problem surfaced while testing a network of 7-8 nodes where 5 nodes have
+On the plus side my new 30Gb ipod works great with sbp2 driver
+and even the new hfs+ driver!  I was even more surprised that I
+was able to mount my external HD and ipod daisy chained
+together!=20=20
 
-1394-1995 hardware that is likely to create more then one bus reset if
-(dis)connected.
-The OHCI chip of my node then seems to gather the selfid packets
-incorrectly.
+Thanks for all the hard work
+--=20
+sam clegg
+:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
+$superduper: .signature,v 1.13 2003/06/17 10:29:24 sam Exp $
 
-Apart from that the 1394 stuff works stable - great work!
+--vtzGhvizbBRQ85DL
+Content-Type: application/pgp-signature
+Content-Disposition: inline
 
-Stephen
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.2 (GNU/Linux)
+
+iD8DBQE/FvgqLOvxONke42kRAjB9AJ9mrCUVNy8IQgrl3PxJXQiYni130gCfT0Fl
+6eYGcrjz+TkTVyg8RE0h7Bs=
+=fsOI
+-----END PGP SIGNATURE-----
+
+--vtzGhvizbBRQ85DL--
 
 
 
