@@ -1,76 +1,106 @@
-From: Sandra et Yannig <yannig.perre@laposte.net>
-Reply-To: yannig.perre@laposte.net
-Subject: Crash with a JVC gr-d23e dv cam
-MIME-Version: 1.0
-Message-Id: <200407181141.46579.yannig.perre@laposte.net>
+Subject: Re: ip1394: eth1: Could not allocate isochronous receive context
+	for the broadcast channel
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20040716134145.GA801@suse.de>
+References: <20040716134145.GA801@suse.de>
+Message-Id: <1090021160.2729.7.camel@dell>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 18 02:41:04 2004
-Content-Type: text/plain;
-  charset="us-ascii"
+Date: Fri Jul 16 16:40:01 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Olaf Hering <olh@suse.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
- 
-Recently, I bought a GR-D23E (JVC). So I decide to plug it on my Linux box (a 
-mandrake 10 - uname -a = Linux robert 2.6.3-13mdk #1 Tue May 18 18:49:17 EDT 
-2004 i686 unknown unknown GNU/Linux). Apparently, my Firewire card is working 
-properly. Here is the lspci result :
- 
- $ lspci
- 00:00.0 Host bridge: VIA Technologies, Inc. VT8377 [KT400 AGP] Host Bridge 
-(rev 80)
- 00:01.0 PCI bridge: VIA Technologies, Inc. VT8237 PCI Bridge
- 00:0b.0 FireWire (IEEE 1394): NEC Corporation: Unknown device 00f2 (rev 01)        
-<<<< FIREWIRE CARD
- 00:0e.0 Ethernet controller: VIA Technologies, Inc. VT6105 [Rhine-III] (rev 
-86)
- 00:0f.0 RAID bus controller: VIA Technologies, Inc.: Unknown device 3149 (rev 
-80)
- 00:0f.1 IDE interface: VIA Technologies, Inc. 
-VT82C586A/B/VT82C686/A/B/VT8233/A/C/VT8235
-PIPC Bus Master IDE (rev 06)
- 00:10.0 USB Controller: VIA Technologies, Inc. USB (rev 81)
- 00:10.1 USB Controller: VIA Technologies, Inc. USB (rev 81)
- 00:10.2 USB Controller: VIA Technologies, Inc. USB (rev 81)
- 00:10.3 USB Controller: VIA Technologies, Inc. USB (rev 81)
- 00:10.4 USB Controller: VIA Technologies, Inc. USB 2.0 (rev 86)
- 00:11.0 ISA bridge: VIA Technologies, Inc.: Unknown device 3227
- 00:11.5 Multimedia audio controller: VIA Technologies, Inc. VT8233/A/8235 
-AC97 Audio
-Controller (rev 60)
- 00:12.0 Ethernet controller: VIA Technologies, Inc. VT6102 [Rhine-II] (rev 
-78)
- 00:13.0 USB Controller: VIA Technologies, Inc. USB (rev 50)
- 00:13.1 USB Controller: VIA Technologies, Inc. USB (rev 50)
- 00:13.2 USB Controller: VIA Technologies, Inc. USB 2.0 (rev 51)
- 01:00.0 VGA compatible controller: nVidia Corporation NV28 [GeForce4 Ti 4800 
-SE] (rev a1)
- 
-Also, my kernel is loaded with all needed module (I guess ...). Here it is :
- 
-# lsmod | grep 1394
- video1394              18028  0
- dv1394                 19948  0
- ohci1394               33956  2 video1394,dv1394
- raw1394                27980  0
- ieee1394              287856  4 video1394,dv1394,ohci1394,raw1394
- 
-But when I try to use kino in order to grab something, kino prints a single 
-frame and then ... nothing more. If i try to kill kino, my system freeze but 
-if i unplug the camera, kino crash (but not my system) and i cannot access 
-the dvcam anymore.
- 
-I try to upgrade my kernel to 2.6.7 (also libdv, libraw1394, libdc1394) but 
-nothing change.
- 
-How can i contribute in order to make this cam working ?
- 
-Best Regards,
- 
-Yannig
+Olaf,
+Could you try the following patch?  If my understanding of the problem
+is correct, it should clear up the problem some people, including
+yourself, are having.  What I believe is the problem is that rawiso
+cannot handle buffer allocations where the receive buffer exceeds
+PAGE_SIZE.  This patch simply limits the receive buffer size so that it
+does not exceed PAGE_SIZE.  The long term fix is to change rawiso so
+that it is not limited by PAGE_SIZE.
+
+
+Index: eth1394.c
+===================================================================
+--- eth1394.c   (revision 1233)
++++ eth1394.c   (working copy)
+@@ -218,14 +218,15 @@
+ {
+        struct eth1394_priv *priv = dev->priv;
+        int ret = 0;
++        unsigned int iso_buf_size = ETHER1394_GASP_BUFFERS *
++            min((unsigned int)(2 * (1 << (priv->host->csr.max_rec + 1))),
++                (unsigned int)PAGE_SIZE);
+  
+        /* Something bad happened, don't even try */
+        if (priv->bc_state == ETHER1394_BC_ERROR) {
+                /* we'll try again */
+                priv->iso = hpsb_iso_recv_init(priv->host,
+-                                              ETHER1394_GASP_BUFFERS * 2 *
+-                                              (1 << (priv->host->csr.max_rec +
+-                                                     1)),
++                                               iso_buf_size,
+                                               ETHER1394_GASP_BUFFERS,
+                                               priv->broadcast_channel,
+                                               HPSB_ISO_DMA_PACKET_PER_BUFFER,
+@@ -558,6 +559,9 @@
+        struct eth1394_priv *priv;
+        static int version_printed = 0;
+        u64 fifo_addr;
++        unsigned int iso_buf_size = ETHER1394_GASP_BUFFERS *
++            min((unsigned int)(2 * (1 << (host->csr.max_rec + 1))),
++                (unsigned int)PAGE_SIZE);
+  
+        if (!(host->config_roms & HPSB_CONFIG_ROM_ENTRY_IP1394))
+                return;
+@@ -622,8 +626,7 @@
+         * be checked when the eth device is opened. */
+        priv->broadcast_channel = host->csr.broadcast_channel & 0x3f;
+  
+-       priv->iso = hpsb_iso_recv_init(host, (ETHER1394_GASP_BUFFERS * 2 *
+-                                             (1 << (host->csr.max_rec + 1))),
++       priv->iso = hpsb_iso_recv_init(host, iso_buf_size,
+                                       ETHER1394_GASP_BUFFERS,
+                                       priv->broadcast_channel,
+                                       HPSB_ISO_DMA_PACKET_PER_BUFFER,
+
+
+
+
+On Fri, 2004-07-16 at 06:41, Olaf Hering wrote:
+> I'm trying to connect an older G4 and a G5 directly, and use eth1394.
+> On the G5 I get this in dmesg, and the link does not work:
+> 
+> ieee1394: Initialized config rom entry `ip1394'
+> ohci1394: $Rev: 1232 $ Ben Collins <bcollins@debian.org>
+> PCI: Enabling device 0001:03:0e.0 (0000 -> 0002)
+> ohci1394: fw-host0: Unexpected PCI resource length of 1000!
+> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[80200000-802007ff]  Max Packet=[4096]
+> ieee1394: Host added: ID:BUS[0-00:1023]  GUID[000a95fffea65d66]
+> ieee1394: Node added: ID:BUS[0-01:1023]  GUID[000a27fffee2f33e]
+> NET: Registered protocol family 10
+> Disabled Privacy Extensions on device c0310d80(lo)
+> IPv6 over IPv4 tunneling driver
+> nfs warning: mount version older than kernel
+> ip1394: $Rev: 1233 $ Ben Collins <bcollins@debian.org>
+> ip1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
+> ip1394: eth1: Could not allocate isochronous receive context for the broadcast channel
+> nfs warning: mount version older than kernel
+> nfs warning: mount version older than kernel
+> nfs warning: mount version older than kernel
+> ip1394: eth1: Could not allocate isochronous receive context for the broadcast channel
+> ip1394: eth1: Could not allocate isochronous receive context for the broadcast channel
+> 
+> 
+> looks like others get it also on recent powerbooks. Is the chip not
+> fully supported? 
+> 2.6.5 runs on the G4, the G5 runs 2.6.8-rc1-bk5 32bit.
+-- 
+Steve Kinneberg
+
 
 
 
