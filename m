@@ -1,61 +1,55 @@
-Subject: Re: Cameras and Hubs
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
-References: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
-Message-Id: <1056645811.6045.7754.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: some notes on eth1394 testing
+Message-ID: <20030626153048.GQ8208@phunnypharm.org>
+References: <A11077E28200D51182EA00D0B775525306A57F16@xin02.india.hp.com> <20030626134439.GN8208@phunnypharm.org> <1056645350.26642.7745.camel@stevek>
 Mime-Version: 1.0
+In-Reply-To: <1056645350.26642.7745.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 09:44:05 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 26 09:43:15 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: "KR,RAMAPRASAD  (HP-India,ex2)" <ramaprasad.kr@hp.com>, "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-06-26 at 08:46, Andrew Hogue wrote:
-> Hi all,
+> > This sounds bogus. Either XP isn't advertising it's MTU properly, or we
+> > aren't passing that information along properly to linux's eth layer.
+> > Changing the default MTU is just a workaround. The real fix is needed
+> > for this.
 > 
-> I just wanted to post my experiences with cameras and hubs on firewire.
-> First off, I'm using the debian ppc 2.4.20-ben10 kernel on a G4 Powerbook.
-> 
-> As an experiment, I bought 2 firewire hubs, daisy chained them, had one
-> camera connected to the main hub and 2 cameras connected to the secondary
-> hub.
-> 
-> As it turns out, running gscanbus shows that the ohci card is not the root
-> node after connecting all of that while the computer is running.  But, a
-> bus reset fixes that.
+> I've re-read a part of RFC 2734 and it now sounds like the MTU should be
+> set by default to the minimum of either the local max_rec or 1500
+> (section 4, just before section 4.1).  Unfortunately, it doesn't
+> explicitly say this with a "SHALL" or "MUST".  Also, it sounds like
+> there is a bug in the WinXP implementation because it should always be
+> capable of receiving a packet that is less than or equal to its max_rec
+> in size regardless of its MTU.  The MTU should only limit the transmit
+> size.  I wonder if WinXP works properly with nodes that advertise a
+> max_rec of only 1K rather than 2K.
 
-Have you tried the latest SVN version?  A fix for this problem has been
-committed within the last week.  Don't know if it'll fix any of the
-other problems, but it can't hurt.
+Maybe this is an ethernet compatibility issue. So that packets can be
+forwarded over 10/100 ethernet more easily.
 
+> > > I have attached the diff between 961 and our modified version which I guess
+> > > will better describe some of the changes mentioned above. [Please ignore the
+> > > verbose printfs that have been added for debugging].
 > 
-> Also, sometimes when hotplugging the 2 cameras into the secondary hub
-> last, only one of the cameras shows up.  It takes a few tries of plugging
-> and unplugging one of the cameras in order to actually get it to register
-> with the system.
-> 
-> Another interesting thing is that once in a while the ohci node disappears
-> when plugging in one of the hubs and the hub becomes root, but this only
-> happens once in a while.
-> 
-> Also of interest is that the bus topology is correct after a reboot and/or
-> a cold boot repeatedly.  So, this must be an issue with the code that
-> takes care of the hotplugging.
-> 
-> Just FYI.
-> 
-> -- Andrew
+> I noticed in your patch that you enable multicast.  Multicast datagrams
+> addressed to 224.0.0.1 and 224.0.0.2 can only use the BROADCAST_CHANNEL
+> which the code can currently handle.  However, other multicast group
+> addresses may use a different channel and so MCAP support must be added
+> to eth1394 to support the other channels.  You may want to note near the
+> top of the code that limited multicast has been added and will only work
+> with the 2 specific addresses.
+
+Good point. I'll add this comment.
 
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
