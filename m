@@ -1,73 +1,43 @@
-Message-ID: <20040324104026.24092.qmail@webmail7.rediffmail.com>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Subject: Panic while pinging from ip/1394 
-Content-type: multipart/alternative;
-	boundary="Next_1080124826---0-202.54.124.152-24085"
+References: <200403231600.38901.alois.flamme@gmx.de>
+Subject: Re: errorcode after asynchronous transmission
+Message-ID: <2227.1080112391@www65.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 24 04:19:19 2004
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
- This is a multipart mime message
-
-
---Next_1080124826---0-202.54.124.152-24085
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
-MIME-Version: 1.0
+Date: Tue Mar 23 23:14:02 2004
 Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Alois Flammensboeck <alois.flamme@gmx.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-<P>
-Hi all,<BR>
-while pinging from a linux box loaded with ip/1394, against . I got a panic=
- <BR>
-<BR>
-Kernel Bug at ieee1394_transactions.c:180 process ping (pid 1515, stack pag=
-e=3Dc3cab000.<BR>
-<BR>
-Looking into it the line it happens is<BR>
-<BR>
-BUG_ON(!test_and_clear(packet-&gt;tlabel, tp-&gt;pool));<BR>
-<BR>
-Now why should this happen ie a tlabel of one packet gets cleared before th=
-e concerned packet clears it?. Steve any idea?. This bug has be eluding me =
-for over a month<BR>
-<BR>
-Regards<BR>
-Ramanathan.R=20
-</P>
-<br><br>
-<A target=3D"_blank" HREF=3D"http://clients.rediff.com/signature/track_sig.=
-asp"><IMG SRC=3D"http://ads.rediff.com/RealMedia/ads/adstream_nx.cgi/www.re=
-diffmail.com/inbox.htm@Bottom" BORDER=3D0 VSPACE=3D0 HSPACE=3D0 HEIGHT=
-=3D74 WIDTH=3D496></a>
+> Hi all, 
+> I solved the problem of registering only 128 kb arm-addresspace. Now I use
 
---Next_1080124826---0-202.54.124.152-24085
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+> Kernel 2.6 so everything works fine and nothing has to be pached. But once
 
-Hi all,
-while pinging from a linux box loaded with ip/1394, against . I got a panic=
-=20
+> again I've got a Problem. I'll do an asynchronous transmission between two
 
-Kernel Bug at ieee1394_transactions.c:180 process ping (pid 1515, stack pag=
-e=3Dc3cab000.
+> linux boxes. After raw1394_start_write I'll check the errorcode to decide 
 
-Looking into it the line it happens is
+> whether it was successfully or not. But I always get the same Errorcode by
 
-BUG_ON(!test_and_clear(packet->tlabel, tp->pool));
+> the TagHandler namely 0x0001000A. It doesn't make any difference if there 
+> is a registered addressspace at the other node or not. Am I doing anything
+ 
+> wrong? 
+ 
+To answer your question: probably ;-) 
+ 
+Can you please provide some more information ? E.g. some lines of code ? 
+ 
+Bye 
+Alex 
+   
 
-Now why should this happen ie a tlabel of one packet gets cleared before th=
-e concerned packet clears it?. Steve any idea?. This bug has be eluding me =
-for over a month
-
-Regards
-Ramanathan.R=20=
-
---Next_1080124826---0-202.54.124.152-24085--
+-- 
++++ NEU bei GMX und erstmalig in Deutschland: TÜV-geprüfter Virenschutz +++
+100% Virenerkennung nach Wildlist. Infos: http://www.gmx.net/virenschutz
 
 
 
