@@ -1,160 +1,90 @@
-From: Andrew Morton <akpm@digeo.com>
-Subject: Fw: 2.5.68-mm1 & firewire
-Message-Id: <20030420151622.0c129c46.akpm@digeo.com>
-Mime-Version: 1.0
+From: Jose Sanchez <joseos@okstate.edu>
+Subject: Re: Programming using the firewire interface
+Message-id: <3EA31436.70607@okstate.edu>
+MIME-version: 1.0
+References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes>
+ <3EA18F3D.4090603@okstate.edu> <20030419221005.B18167@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 20 15:17:02 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sun Apr 20 12:43:04 2003
+Content-type: text/plain; format=flowed; charset=us-ascii
+Content-transfer-encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
 
-Can someone there pleeeeze buy an SMP machine?
+Hi, I installed libdc1394 and libraw1394, modprobe ohci1394 and 
+ieee1394. Then I tried to run the examples and got this problem opening 
+video1394.
 
+linux:/home/jose/Documents/libdc1394-0.9.1/examples # ./dc1394_vloopback
+CAMERA INFO
+===============
+Node: 1
+CCR_Offset: 15728640x
+UID: 0x0814436100000e0f
+Vendor: Unibrain        Model: Fire-i 1.2
 
+CAMERA INFO
+===============
+Node: 2
+CCR_Offset: 15728640x
+UID: 0x0814436100000ecc
+Vendor: Unibrain        Model: Fire-i 1.2
 
-Begin forwarded message:
+(dc1394_capture.c) unable to open video1394 device /dev/video1394/0
+dc1394_capture.c: Not a directory
+unable to setup camera- check line 442 of dc1394_vloopback.c to make sure
+that the video mode,framerate and format are supported
+: Illegal seek
+is one supported by your camera
 
-Date: 20 Apr 2003 23:03:32 +0100
-From: antonio.meireles@epandemic.com
-To: akpm@digeo.com
-Subject: 2.5.68-mm1 & firewire
+Should I install something else, I also run testlibraw and seems to be 
+working:
 
+linux:/home/jose/Documents/libdc1394-0.9.1/examples # testlibraw
+successfully got handle
+current generation number: 1
+1 card(s) found
+  nodes on bus:  3, card name: ohci1394
+using first card found: 3 nodes on bus, local ID is 0, IRM is 0
 
-Hi!
+doing transactions with custom tag handler
+trying to send read request to node 0... completed with value 0x69a61a11
+trying to send read request to node 1... completed with value 0xffffffff
+trying to send read request to node 2... completed with value 0xffffffff
 
-it  s just to let you know that firewire seems borked on 2.5.68-mm1.
+using standard tag handler and synchronous calls
+trying to read from node 0... completed with value 0x90eb1a11
+trying to read from node 1... completed with value 0xffffffff
+trying to read from node 2... completed with value 0xffffffff
 
-Keep the good work 
+testing FCP monitoring on local node
+got fcp command from node 0 of 8 bytes: 01 23 45 67 89 ab cd ef
+got fcp response from node 0 of 8 bytes: 01 23 45 67 89 ab cd ef
 
+polling for leftover messages
 
-Happy Easter
+What else should I install or configure?  
 
-Antonio Meireles, aka datashark@gentoo.org
---x--
+Thanks
 
-        gcc -Wp,-MD,drivers/ieee1394/.highlevel.o.d -D__KERNEL__
-        -Iinclude -Wall -Wstrict-prototypes -Wno-trigraphs -O2
-        -fno-strict-aliasing -fno-common -pipe
-        -mpreferred-stack-boundary=2 -march=pentium4
-        -Iinclude/asm-i386/mach-default -nostdinc
-        -iwithprefix include -DMODULE   -DKBUILD_BASENAME=highlevel
-        -DKBUILD_MODNAME=ieee1394 -c -o drivers/ieee1394/highlevel.o
-        drivers/ieee1394/highlevel.c
-        drivers/ieee1394/highlevel.c: In function `hpsb_get_hostinfo':
-        drivers/ieee1394/highlevel.c:75: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:79: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_create_hostinfo':
-        drivers/ieee1394/highlevel.c:92: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:94: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c:115: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:117: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function `hpsb_set_hostinfo':
-        drivers/ieee1394/highlevel.c:129: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:141: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_destroy_hostinfo':
-        drivers/ieee1394/highlevel.c:151: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:157: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_set_hostinfo_key':
-        drivers/ieee1394/highlevel.c:167: warning: passing arg 1 of
-        `_raw_write_trylock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:167: warning: passing arg 1 of
-        `__preempt_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:171: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_get_hostinfo_key':
-        drivers/ieee1394/highlevel.c:182: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:186: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_get_hostinfo_bykey':
-        drivers/ieee1394/highlevel.c:198: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:206: structure has no member named
-        `lock'
-        make[2]: *** [drivers/ieee1394/highlevel.o] Error 1
-        make[1]: *** [drivers/ieee1394] Error 2
-        make: *** [drivers] Error 2
-        zugzwang linux-2.5.68-mm1 #gcc
-        -Wp,-MD,drivers/ieee1394/.highlevel.o.d -D__KERNEL__ -Iinclude
-        -Wall -Wstrict-prototypes -Wno-trigraphs -O2
-        -fno-strict-aliasing -fno-common -pipe
-        -mpreferred-stack-boundary=2 -march=pentium4
-        -Iinclude/asm-i386/mach-default -nostdinc
-        -iwithprefix include -DMODULE   -DKBUILD_BASENAME=highlevel
-        -DKBUILD_MODNAME=ieee1394 -c -o drivers/ieee1394/highlevel.o
-        drivers/ieee1394/highlevel.c
-        drivers/ieee1394/highlevel.c: In function `hpsb_get_hostinfo':
-        drivers/ieee1394/highlevel.c:75: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:79: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_create_hostinfo':
-        drivers/ieee1394/highlevel.c:92: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:94: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c:115: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:117: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function `hpsb_set_hostinfo':
-        drivers/ieee1394/highlevel.c:129: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:141: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_destroy_hostinfo':
-        drivers/ieee1394/highlevel.c:151: warning: passing arg 1 of
-        `_raw_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:157: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_set_hostinfo_key':
-        drivers/ieee1394/highlevel.c:167: warning: passing arg 1 of
-        `_raw_write_trylock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:167: warning: passing arg 1 of
-        `__preempt_write_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:171: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_get_hostinfo_key':
-        drivers/ieee1394/highlevel.c:182: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:186: structure has no member named
-        `lock'
-        drivers/ieee1394/highlevel.c: In function
-        `hpsb_get_hostinfo_bykey':
-        drivers/ieee1394/highlevel.c:198: warning: passing arg 1 of
-        `_raw_read_lock' from incompatible pointer type
-        drivers/ieee1394/highlevel.c:206: structure has no member named
-        `lock'
-        make[2]: *** [drivers/ieee1394/highlevel.o] Error 1
-        make[1]: *** [drivers/ieee1394] Error 2
-        make: *** [drivers] Error 2
-        zugzwang linux-2.5.68-mm1 #
-        
-        
+Jose
 
--- 
-Antonio Meireles <antonio.meireles@epandemic.com>
-epandemic.com
+Dan Maas wrote:
+
+>>dc1394_control.h:28:32: libraw1394/raw1394.h: No such file or directory
+>>    
+>>
+>
+>You need to install libraw1394. Either install it as a package from
+>your Linux distro, or download and compile the latest version from our
+>SVN repository (http://www.linux1394.org).
+>
+>Regards,
+>Dan
+>  
+>
+
 
 
 
