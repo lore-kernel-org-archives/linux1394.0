@@ -1,37 +1,54 @@
-From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Subject: Re: sbp2 kernel 2.6.9 trouble
-References: <1098984695.3914.11.camel@localhost> <200410292032.59285.Andreas.Klauer@metamorpher.de> <cm50pn$1ue$1@sea.gmane.org>
-In-Reply-To: <cm50pn$1ue$1@sea.gmane.org>
-MIME-Version: 1.0
-Message-Id: <200411031531.06642.Andreas.Klauer@metamorpher.de>
+Subject: Re: pending libraw1394 release (was Re: libiec61883 update)
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20041101164622.79319b05.hugo@hugovil.com>
+References: <1093658780.8987.11.camel@localhost.localdomain>
+	 <20040924085304.0841987e.hvilleneuve@cvds.com>
+	 <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+	 <20040929001232.2faaf045.hugo@hugovil.com>
+	 <20041006004025.50067944.hugo@hugovil.com>
+	 <1097128768.3676.8.camel@localhost.localdomain>
+	 <20041007084837.6a623d44.hugo@hugovil.com>
+	 <25881.64.6.108.100.1097254714.squirrel@www.dennedy.org>
+	 <20041017124151.1d30f4d4.hugo@hugovil.com>
+	 <1098038977.5116.21.camel@localhost.localdomain>
+	 <41745E37.7030501@bitplanet.net>
+	 <1098149275.2547.10.camel@localhost.localdomain>
+	 <20041021225526.263311eb.hugo@hugovil.com>
+	 <1099178184.9917.13.camel@localhost.localdomain>
+	 <20041101164622.79319b05.hugo@hugovil.com>
+Message-Id: <1099350365.7133.12.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov  3 06:38:05 2004
-Content-Type: text/plain;
-  charset="windows-1252"
+Date: Mon Nov  1 15:12:25 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Aadu Karu <fuppel@hot.ee>
+To: Hugo Villeneuve <hugo@hugovil.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Am Monday 01 November 2004 10:48 schrieb Aadu Karu:
-> No luck :(
-> Still have an "error logging into SBP-2 device - login timed-out"
-> Error code 16 message disappear.
+On Mon, 2004-11-01 at 16:46 -0500, Hugo Villeneuve wrote:
+> 
+> As for the versioning, I would find it strange if it jumped from 0.10.1 to 1.1.0 ...
 
-Hmmm, then that might just be a problem completely different from the 
-multi-lun one. In 2.6.8.1 and 2.6.9 I have no issues other than that only 
-one drive of my dual enclosure is detected.
+That is what it will be. It has to be for any sanity because 0.10
+contains a pkg-config file that contained 1.0.0 in it. libtool versions
+bumped appropriately too.
 
-I thought it'd be a good idea to collect all information of this problem 
-somewhere, so I started a small web page for that. It's located here:
-http://www.metamorpher.de/ieee1394/
+BTW, all, I did checkin a number of things to libraw1394 over the
+weekend to prepare it for release including many things mentioned
+previously by Kristian Hogsberg and Manfred Weihs. Unfortunately, I can
+not bump raw1394 kernel protocol version to 5 because it is rejected.
+Without the version bump, this libraw1394 will support kernels as old as
+2.4.22 for nearly all rawiso features, and I do not want to give up that
+level of backwards compatibility. 
 
-It contains information that was found out mostly by people on this and the 
-ieee1394-user list, and a workaround... well, maybe one day it helps 
-someone with kernel programming experience to come up with a real patch.
+I want to get some feedback on removing the old, deprecated,
+hardly-working raw1394_iso_write(). Also, I would like to just kill
+tools/sendiso(). We have libiec61883, which contains code showing how to
+use the raw1394_iso_xmit_* api.
 
-HTH
-Andreas
+
+
 
 
 
