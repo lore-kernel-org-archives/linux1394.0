@@ -1,31 +1,33 @@
-Subject: Re: Datatransfer with SBP2 dieing
-From: Matthias =?ISO-8859-1?Q?Bl=E4sing?= <mblaesing@gmx.de>
-In-Reply-To: <1086162592.2365.5.camel@defiant>
-References: <1086162592.2365.5.camel@defiant>
-Message-Id: <1086294451.2857.1.camel@defiant>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: Isochronous audio streaming broken with ieee1394 revision 1220
+Message-Id: <20040603114051.0e596a98.hvilleneuve@cvds.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  3 13:28:06 2004
-Content-Type: text/plain; charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Thu Jun  3 08:41:22 2004
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Am Mi, den 02.06.2004 schrieb Matthias Bläsing um 9:49:
+Hi,
 
-I tried with max_speed=0, but acctually the whole system freezes. If
-anyone has another idee, I will happily try anything!
+	The isochronous audio streaming is broken with revision 1220 of ieee1394. =
+If I use version 1220, but with only files "hosts.h" and "hosts.c" from rev=
+ision 1219, everything works fine.
 
-Thanks
+	Hugo.
 
-Matthias
--- 
-Matthias Bläsing
-ICQ: 84617206       AIM: linuxfun81    MSN: linuxfun@hotmail.com
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
 
-In a world without walls and fences, who needs windows and gates?
-
-
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
