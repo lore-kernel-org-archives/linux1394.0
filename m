@@ -1,42 +1,65 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: iso receive setup
-Message-ID: <20030712195034.GA14301@localhost>
-References: <20030711115702.GA2309@localhost> <1057953089.12142.1.camel@dan>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [SVN-Commits] rev 1001 - branches/config-rom-2.4 branches/linux-2.4 trunk
+Message-ID: <20030711212354.GA439@phunnypharm.org>
+References: <E19b4Us-0008Kc-Cc@bristol.phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <1057953089.12142.1.camel@dan>
+In-Reply-To: <E19b4Us-0008Kc-Cc@bristol.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul 12 12:52:11 2003
+Date: Fri Jul 11 15:54:06 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Arne Caspari <arnem@informatik.uni-bremen.de>, linux1394-devel@lists.sourceforge.net
+To: kberg@linux1394.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Dan Dennedy (dan@dennedy.org):
-
-> Are you sure that when you tried with the new "rawiso" and video1394
-> that the root node was cycle master capable?
+>  	case OHCI_INIT_HAVE_IRQ:
+> +		/* Clear interrupt registers */
+> +		reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
+> +		reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
+> +		reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, 0xffffffff);
+> +		reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 0xffffffff);
+> +		reg_write(ohci, OHCI1394_IsoRecvIntMaskClear, 0xffffffff);
+> +		reg_write(ohci, OHCI1394_IsoRecvIntEventClear, 0xffffffff);
+> +
+> +		/* Disable IRM Contender */
+> +		set_phy_reg(ohci, 4, ~0xc0 & get_phy_reg(ohci, 4));
+> +		
+> +		/* Clear link control register */
+> +		reg_write(ohci, OHCI1394_LinkControlClear, 0xffffffff);
+> +
+> +		/* Let all other nodes know to ignore us */
+> +		ohci_devctl(ohci->host, RESET_BUS, LONG_RESET_NO_FORCE_ROOT);
+> +
+>  		/* Soft reset before we start - this disables
+>  		 * interrupts and clears linkEnable and LPS. */
+>  		ohci_soft_reset(ohci);
 > 
-> What kind of video device is it? We around here have experience with DV,
-> MPEG2-TS, and Digital Camera. Is it not one of these?
 
-No, it is not one of these. 
+Maybe I'm being anal but I still don't understand why you are doing all
+this disabling of interrupts when a soft reset of the controller is
+supposed to do just that. Why not have:
 
-The device digitizes analog video and sends the data in an isochronous stream. 
-The stream contains CIP headers, but they only contain a flag indicating whether 
-an odd or even field of the video signal is transmitted. 
+	/* Disable IRM Contender */
+	set_phy_reg(ohci, 4, ~0xc0 & get_phy_reg(ohci, 4));
 
-The packets are also of variable size. 
+	/* Disable IRM Contender */
+	reg_write(ohci, OHCI1394_LinkControlClear, 0xffffffff);
 
-I'll check again for the root node, but I do not think this is the problem since 
-it works with the old API. 
+	/* Soft reset before we start - this disables
+	 * interrupts and clears linkEnable and LPS. */
+	ohci_soft_reset(ohci);
 
- -Arne
+	/* Let all other nodes know to ignore us */
+	ohci_devctl(ohci->host, RESET_BUS, LONG_RESET_NO_FORCE_ROOT);
 
 
 
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
