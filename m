@@ -1,47 +1,64 @@
-Mime-Version: 1.0 (Apple Message framework v619.2)
-Message-Id: <e97b41e268f45d3771a089a8cc85c82d@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: (no subject)
+Message-ID: <4252FB57.90909@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
+Subject: Re: [Freebob-devel] firmware version
+References: <4250F87D.9060800@joow.be> <4250FCDE.8040607@joow.be> <20050405173848.GU1111@conscoop.ottawa.on.ca>
+In-Reply-To: <20050405173848.GU1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr  5 14:08:16 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+Date: Tue Apr  5 13:56:04 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: freebob-devel@lists.sourceforge.net, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I'm looking for some advice. We are currently using 2.6.2. It was a 
-virgin download, patched with svn version 1124 of the driver, and 
-compiled by us with our favorite options. For libraw, we've made our 
-debian packaging of svn version 139.
+Jody McIntyre wrote:
 
-We need/want to make the api exposed by raw1394_iso_recv_start() and 
-raw1394_iso_recv_init() for RAW1394_DMA_BUFFERFILL mode more robust. 
-IIUC, as it is now, it kind of ignores the irq and other arguments when 
-in this mode. I think I may be comfortable to at least get going on in 
-this. I've looked over the code a bit. We also want to come a little 
-more current with 2.6.11/12 and latest releases of libraw.
+>On Mon, Apr 04, 2005 at 10:37:50AM +0200, Pieter Palmers wrote:
+>  
+>
+>>now with the test program attached
+>>    
+>>
+>
+>OK, so what's this program supposed to do?  For me, with 1273 or 1270:
+>  
+>
+it just should receive any iso stream sent to it, and display a packet 
+counter.
+ so basically it it should be possible to do this between PC's too.
 
-What I'm not familiar with, is the defacto way one does this kind of 
-development? I've downloaded source trees and compiled them, I've used 
-the web interface to download the sources for libraw/ieee1394. But I'm 
-guessing that those of you who really *develop* this stuff use a setup 
-that is a little more fluid/integrated. I'm hoping I can get one of you 
-to explain to me how one ought to set their environment up to do this 
-kind of development.
+The CMP procedure is to get the bebob device to start sending this iso 
+stream. You can comment it out, and hardcode a channel number instead.
+if you have an other device sending on an iso channel, it should work.
 
-TIA
-
---
-Travis Griggs
-Objologist
-My Other Machine runs OSX. But then... so does this one.
-
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
+>$ ./test-freebob-iso -b 100 -i 10 -p 1024
+>Init ISO receive handler...
+>   other mode (BUFFER=100,PACKET_MAX=1024,IRQ=10)...
+>Start ISO receive...
+>Create CMP connection...
+>Connect failed, reverting to broadcast channel 63.
+>Running raw1394_loop_iterate()...
+>(hangs until killed)
+>
+>Of course, I don't have a BeBob device :(  Can you reproduce the problem
+>with a simple program sending an ISO stream between two PCs?
+>
+>Thanks,
+>Jody
+>
+>
+>-------------------------------------------------------
+>SF email is sponsored by - The IT Product Guide
+>Read honest & candid reviews on hundreds of IT Products from real users.
+>Discover which products truly live up to the hype. Start reading now.
+>http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
+>_______________________________________________
+>mailing list linux1394-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>  
+>
 
 
 
