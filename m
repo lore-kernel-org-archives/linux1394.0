@@ -1,41 +1,38 @@
-From: Ben Collins <bcollins@debian.org>
+From: Stelian Pop <stelian.pop@fr.alcove.com>
 Subject: Re: [PATCH 2.5.bk] allow sbp2 driver to compile again
-Message-ID: <20021030155005.GI1521@phunnypharm.org>
-References: <20021030141338.GF17103@tahoe.alcove-fr> <20021030142611.GG1521@phunnypharm.org> <20021030143218.GH17103@tahoe.alcove-fr> <20021030143720.GH1521@phunnypharm.org> <20021030144004.GI17103@tahoe.alcove-fr>
+Message-ID: <20021030150422.GJ17103@tahoe.alcove-fr>
+Reply-To: Stelian Pop <stelian.pop@fr.alcove.com>
+References: <20021030141338.GF17103@tahoe.alcove-fr> <20021030142611.GG1521@phunnypharm.org> <20021030143218.GH17103@tahoe.alcove-fr> <20021030143720.GH1521@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <20021030144004.GI17103@tahoe.alcove-fr>
+In-Reply-To: <20021030143720.GH1521@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 30 07:51:05 2002
+Date: Wed Oct 30 07:05:07 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stelian Pop <stelian.pop@fr.alcove.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-On Wed, Oct 30, 2002 at 03:40:04PM +0100, Stelian Pop wrote:
-> On Wed, Oct 30, 2002 at 09:37:20AM -0500, Ben Collins wrote:
+On Wed, Oct 30, 2002 at 09:37:20AM -0500, Ben Collins wrote:
+
+> > While we are at it, there are a lot of 'bad: scheduling while atomic!'
+> > and 'sleeping function called from illegal context' when loading
+> > the ohci1394/sbp2 drivers (detailed stack available when compiling
+> > with CONFIG_DEBUG_KERNEL)...
 > 
-> > > While we are at it, there are a lot of 'bad: scheduling while atomic!'
-> > > and 'sleeping function called from illegal context' when loading
-> > > the ohci1394/sbp2 drivers (detailed stack available when compiling
-> > > with CONFIG_DEBUG_KERNEL)...
-> > 
-> > Yeah, I've noticed aswell. Problem is I don't have a machine that runs
-> > 2.5.x stable enough to do some testing.
-> 
-> Well, it should just be stable enough to survive a modprobe ohci1394...
+> Yeah, I've noticed aswell. Problem is I don't have a machine that runs
+> 2.5.x stable enough to do some testing.
 
-I don't have any i386's to test with. I'm doing all my 1394 development
-on ultrasparc, and a little on ia64, parisc, and powerpc...you know,
-real machines :)
+A quick look shows that (most of) the problems come from 
+highlevel.c, in the add_host etc. methods, where each driver
+add_host etc. methods are called (which do kmallocs and schedules)
+while a read_lock is taken.
 
-I'll be able to look at this over the weekend.
-
+Stelian.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Stelian Pop <stelian.pop@fr.alcove.com>
+Alcove - http://www.alcove.com
 
 
 
