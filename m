@@ -1,54 +1,39 @@
-Message-ID: <4165892F.9040105@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
-MIME-Version: 1.0
+From: "sean darcy" <seandarcy@hotmail.com>
 Subject: Re: does anyone have 1394 working on 2.6.9-rcX? Works in 2.6.8!
-References: <BAY9-F31h2wLCVYl4ma00003400@hotmail.com>
-In-Reply-To: <BAY9-F31h2wLCVYl4ma00003400@hotmail.com>
+Mime-Version: 1.0
+Message-ID: <BAY9-F31h2wLCVYl4ma00003400@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  7 11:22:35 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Oct  7 08:57:09 2004
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: sean darcy <seandarcy@hotmail.com>
+To: mknecht@controlnet.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-sean darcy wrote:
-> 
-> From: Mark Knecht
-> 
->>
->>    I have a 1394 conferencing camera and a 1394 camcorder here but 
->> have never used them under >Linux. If that is important for your 
->> original post then I'd be happy and interested in trying them out if 
->> >you can give me some input on what applications to try.
->>
-> 
-> Great.  First just run gscanbus.  It should show a penguin in a window 
-> representing your ieee1394 port. Click on the penguin. You should see a 
-> bunch of info on your port.
-> 
-> Then plug in your camcorder. Another icon should appear in your gscanbus 
-> window, which represents your camera.
-> 
-> That's it.
-> 
-> All this works correctly for me under 2.6.8.1. Nothing under 2.6.9-rcx.
-> 
-> thanks
-> 
-> sean
-> 
-> 
-> 
-Sean,
-    So far so good. I had to emerge gscanbus I hadn't used it in so 
-long. I see my OHCI controller hooked ot my drive and then my drive 
-hooked to the camera. This is a Canon ZR10.
+From: Mark Knecht
+>
+>    I have a 1394 conferencing camera and a 1394 camcorder here but have 
+>never used them under >Linux. If that is important for your original post 
+>then I'd be happy and interested in trying them out if >you can give me 
+>some input on what applications to try.
+>
 
-    What now? I've never messed with recording video under Linux. I 
-should. What would I use? Kino maybe?
+Great.  First just run gscanbus.  It should show a penguin in a window 
+representing your ieee1394 port. Click on the penguin. You should see a 
+bunch of info on your port.
 
-- Mark
+Then plug in your camcorder. Another icon should appear in your gscanbus 
+window, which represents your camera.
+
+That's it.
+
+All this works correctly for me under 2.6.8.1. Nothing under 2.6.9-rcx.
+
+thanks
+
+sean
+
+
 
 
 
