@@ -1,42 +1,28 @@
-Subject: Re: libdc1394 compatible cameras wanted
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <9724.1075446345@www66.gmx.net>
-References: <9724.1075446345@www66.gmx.net>
-Message-Id: <1075538270.373.0.camel@spiff>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sysfs block device path points to legacy
+Message-ID: <20040129211715.GA1788@phunnypharm.org>
+References: <20031206214631.GA8736@suse.de> <20031207011919.GD586@phunnypharm.org> <20040102162933.GA31417@suse.de> <20040105163622.GZ5570@phunnypharm.org> <20040129171203.GA27009@suse.de>
 Mime-Version: 1.0
+In-Reply-To: <20040129171203.GA27009@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 31 00:38:54 2004
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Jan 30 23:24:16 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Olaf Hering <olh@suse.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Alexander,
+> Now someone has to fill in some useful content, and rename the file to
+> something else.
 
-On Fri, 2004-01-30 at 08:05, Alexander Neundorf wrote:
-> Hi,=20
->=20=20
-> is there somewhere an overview which cameras work with libdc1394, i.e. wh=
-ich
->=20
-> are compatible to the dcam 1394 standard ?=20
->=20=20
-> I'm especially interested in high quality/professional photo cameras.=20
+Done.
 
-Have a look at this page:
-
-http://www.tele.ucl.ac.be/PEOPLE/DOUXCHAMPS/ieee1394/cameras/
-
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
