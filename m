@@ -1,10 +1,10 @@
 From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-References: <3F49D2BA.2060009@ict.tuwien.ac.at>
-Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394 release coming)
-Message-ID: <966.1061878315@www47.gmx.net>
+References: <3F4A2636.4040200@ict.tuwien.ac.at>
+Subject: Re: libraw1394: inconsistent data types
+Message-ID: <14336.1061878006@www47.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 25 23:13:08 2003
+Date: Mon Aug 25 23:08:04 2003
 Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -12,19 +12,29 @@ To: Manfred Weihs <weihs@ict.tuwien.ac.at>
 Cc: linux1394-devel@lists.sourceforge.net
 
 > a.neundorf-work@gmx.net wrote: 
-> >>Now we always use vmalloc to allocate these buffers. I removed your   
-> >>check of the size (your patch used vmalloc for buffers > 128 kb and   
-> >>kmalloc for smaller ones). I think it does not make much sense to check 
-
+> > Very nice :-)  
+> >   
+> > Btw. could you please also have a look at the patches from Alexander 
+> Unrau ? 
+.... 
+> 4) Maybe we should split the patch into two parts: I think the  
+> set_buf/get_buf is much less invasive and could easily applied. The  
+> memory mapping stuff might require a bit more discussion. 
 >  
-> >>against 128 kb. If we do such check, the size of a page as limit would  
-
-> >>make more sense (using kmalloc for buffers up to one page and and   
-> >>vmalloc for bigger ones), but IMHO it should be OK to generally use  
-> >>vmalloc.  
+> Since I have no commit access to libraw1394, I could only commit the  
+> kernel part. Therefore this should be done by somebody else. But  
+> concerning the get_buf/set_buf stuff, I would support applying it (after  
+> the patch was adapted to use the write system call like the other  
+> libraw1394 functions do). For the mmap stuff I must take a closer look  
+> at the code. 
+>  
+> Manfred 
  
-Ok. Here is the mail I mentioned: 
-http://sourceforge.net/mailarchive/message.php?msg_id=5055683 
+Yes, personally I only applied the set_buf() function to my sources, since
+this is 
+the one missing most IMO. There is no other simple user-space way to set the
+
+contents of an arm area. I didn't test the mmap() functions. 
  
 Bye 
 Alex 
