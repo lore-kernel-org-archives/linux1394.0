@@ -1,27 +1,32 @@
-From: "David Cougle" <dcougle@hotmail.com>
-Subject: eth1394 goes down a lot
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] eth1394 memleak
+Message-ID: <20030205205243.GN489@phunnypharm.org>
+References: <3E4173BE.C86A54E1@verizon.net>
 Mime-Version: 1.0
-Message-ID: <F467qzdqWZ5xIK8Vs4z00011c48@hotmail.com>
+In-Reply-To: <3E4173BE.C86A54E1@verizon.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  5 20:25:04 2003
-Content-Type: text/plain; charset="utf-8"; format=flowed
+Date: Wed Feb  5 12:54:05 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-devel@lists.sourceforge.net
+To: "Randy.Dunlap" <randy.dunlap@verizon.net>
+Cc: Linux1394-devel@lists.sourceforge.net
 
-ok, i have direct connect and internet sharing working through eth1394 now, 
-w/2.4.20
+On Wed, Feb 05, 2003 at 12:27:42PM -0800, Randy.Dunlap wrote:
+> Hi,
+> 
+> The Stanford Checker reported a possible memory leak
+> in eth1394.  Here's a patch to 2.5.59 that corrects it.
+> Please apply.
 
-unfortunately, it seems to go down a lot, so i have to ifconfig eth1 down, 
-rmmod eth1394, ifconfig eth1 up, ifup eth1... sometimes on one computer, 
-sometimes on the other, or sometimes on both.
+Thanks, applied.
 
-any ideas?
-
-_________________________________________________________________
-Help STOP SPAM with the new MSN 8 and get 2 months FREE*  
-http://join.msn.com/?page=features/junkmail
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
