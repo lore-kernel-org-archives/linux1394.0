@@ -1,65 +1,59 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [SVN-Commits] rev 1001 - branches/config-rom-2.4 branches/linux-2.4 trunk
-Message-ID: <20030711212354.GA439@phunnypharm.org>
-References: <E19b4Us-0008Kc-Cc@bristol.phunnypharm.org>
+Subject: Re: iso receive setup
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030711115702.GA2309@localhost>
+References: <20030711115702.GA2309@localhost>
+Message-Id: <1057953089.12142.1.camel@dan>
 Mime-Version: 1.0
-In-Reply-To: <E19b4Us-0008Kc-Cc@bristol.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 11 15:54:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jul 11 12:51:23 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kberg@linux1394.org
+To: Arne Caspari <arnem@informatik.uni-bremen.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
->  	case OHCI_INIT_HAVE_IRQ:
-> +		/* Clear interrupt registers */
-> +		reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
-> +		reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
-> +		reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, 0xffffffff);
-> +		reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 0xffffffff);
-> +		reg_write(ohci, OHCI1394_IsoRecvIntMaskClear, 0xffffffff);
-> +		reg_write(ohci, OHCI1394_IsoRecvIntEventClear, 0xffffffff);
-> +
-> +		/* Disable IRM Contender */
-> +		set_phy_reg(ohci, 4, ~0xc0 & get_phy_reg(ohci, 4));
-> +		
-> +		/* Clear link control register */
-> +		reg_write(ohci, OHCI1394_LinkControlClear, 0xffffffff);
-> +
-> +		/* Let all other nodes know to ignore us */
-> +		ohci_devctl(ohci->host, RESET_BUS, LONG_RESET_NO_FORCE_ROOT);
-> +
->  		/* Soft reset before we start - this disables
->  		 * interrupts and clears linkEnable and LPS. */
->  		ohci_soft_reset(ohci);
+Are you sure that when you tried with the new "rawiso" and video1394
+that the root node was cycle master capable?
+
+What kind of video device is it? We around here have experience with DV,
+MPEG2-TS, and Digital Camera. Is it not one of these?
+
+On Fri, 2003-07-11 at 07:57, Arne Caspari wrote:
+> Hello all, 
+> 
+> I have a problem with libraw1394 and isochronous receptions. 
+> 
+> My device is a video streaming device, so I have to process a lot of data. 
+> My first try with raw1394 was to set up isoch reception like the following: 
+> 
+> raw1394_set_iso_handler( handle, channel, my_iso_handler );
+> raw1394_start_iso_rcv( handle, channel );
+> 
+> where the iso handler basically only copies the data out of the buffer. 
+> Now, this approach gives me a lot of dropped packets after a few seconds, so 
+> it is not usable for my application. 
+> 
+> 
+> Then I checked out the latest 2.4 branch from the CVS. With this, I tried the following: 
+> raw1394_iso_recv_init( handle, my_new_iso_handler, 16000, 3048, channel, 50 );
+> raw1394_iso_recv_start( handle, -1, 0, 0 );
+> 
+> But with this, the handler does not get called. loop_iterate just stucks. 
+> 
+> 
+> I also tried video1394 but also with no success: I can queue buffers, but the WAIT_BUFFER ioctl 
+> for this does not return. But If I look at one of the buffers, all data is received. It is just 
+>   that neither VIDEO1394_LISTEN_WAIT_BUFFER nor ..._POLL_BUFFER seem to recognize that the buffer 
+>   got filled. 
+> 
+> 
+> Has anybody an idea why the reception does not work with raw1394? Has anybody a simple sample code 
+> with an irq_interval set which just dumps the received packets? 
+> 
+> Any help will be greatly appreciated!
 > 
 
-Maybe I'm being anal but I still don't understand why you are doing all
-this disabling of interrupts when a soft reset of the controller is
-supposed to do just that. Why not have:
 
-	/* Disable IRM Contender */
-	set_phy_reg(ohci, 4, ~0xc0 & get_phy_reg(ohci, 4));
-
-	/* Disable IRM Contender */
-	reg_write(ohci, OHCI1394_LinkControlClear, 0xffffffff);
-
-	/* Soft reset before we start - this disables
-	 * interrupts and clears linkEnable and LPS. */
-	ohci_soft_reset(ohci);
-
-	/* Let all other nodes know to ignore us */
-	ohci_devctl(ohci->host, RESET_BUS, LONG_RESET_NO_FORCE_ROOT);
-
-
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
 
 
 
