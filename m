@@ -1,38 +1,29 @@
-Subject: Re: FireWire Help
-From: Mark Knecht <markknecht@attbi.com>
-In-Reply-To: <3E8232C2.6090707@keyww.com>
-References: <3E81E48F.6040203@keyww.com>
-	<NDBBLGIKBJENLAMOLFHGMEEIBLAB.mknecht@controlnet.com>
-	<20030326170530.C27340@morpheus>  <3E8232C2.6090707@keyww.com>
-Message-Id: <1048724949.1885.11.camel@Wizard>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: nodemgr in linux-2.4 = broken
+Message-ID: <20030326185349.A28899@morpheus>
+References: <NDBBLGIKBJENLAMOLFHGMEEIBLAB.mknecht@controlnet.com> <1048713396.9511.13.camel@localhost> <"from dan"@dennedy.org> <20030326175631.A28537@morpheus>
 Mime-Version: 1.0
+In-Reply-To: <20030326175631.A28537@morpheus>; from dmaas@maasdigital.com on Wed, Mar 26, 2003 at 05:56:31PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 26 16:28:29 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 26 15:54:21 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2003-03-26 at 15:07, Travis Griggs wrote:
-> 
-> I like both of these ideas. Dan's idea would be just so easy too. 
-> satsend/satget, multisend/multiget, howdysend/howdyget; all of these did 
-> this basic sort of thing. It's just a matter of reading/writing from 
-> fd's instead of patterns. tftp aka 1394ftp comes to mind. :)
-> 
-> -- 
-> Travis Griggs
-> Key Technology
-> One Man's Pink Plane is Another Man's Blue Plane
+* Dan Maas (dmaas@maasdigital.com) wrote:
+> I am going to test the bus-reset patch that Jim Radford recently
+> posted to see if it helps.
 
-I agree. I don't think this sort of app has to be as fancy as opening
-graphical network neighborhood things. (Although that would be sexy.) If
-we can just show ways to move files back and forth, that would be
-useful, and might lead to some motivated individual taking it further.
+It does help somewhat. I still get crashes with the patch, but they
+are less frequent. It looks like Jim's patch narrows the window of a
+race condition.
 
-Cool ideas!
+BTW svn.linux1394.org seems to be down right now :(...
 
+Regards,
+Dan
 
 
 
