@@ -1,105 +1,98 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] 18/34: ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
-Message-ID: <20050215002049.GH9231@conscoop.ottawa.on.ca>
-References: <20050126001044.GL12649@us.ibm.com>
-Mime-Version: 1.0
-In-Reply-To: <20050126001044.GL12649@us.ibm.com>
+Subject: Re: Why are firewire writes significantly slower?
+Mime-Version: 1.0 (Apple Message framework v553)
+From: Ken Offer <koffer@arlut.utexas.edu>
+In-Reply-To: <d98ca0c4119c69293f8b48d04e21135d@key.net>
+Message-Id: <24162E3C-7ED3-11D9-9F0A-000393467F1A@arlut.utexas.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 14 16:24:02 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Feb 14 13:56:37 2005
+Content-Type: text/plain; charset=US-ASCII; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nishanth Aravamudan <nacc@us.ibm.com>
-Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-/me finally gets time to review this...
+The test program was very simple.  It was compiled using GCC and ran on 
+both OS X and Linux.
 
-This doesn't apply to anything I can find.  Patches against 1394 svn
-( svn://svn.linux1394.org/libraw1394/ ) or development bk
-( http://linux-1394.bkbits.net/1394-dev ) are most useful, but I can
-deal with others.
+The writes are done with "write".  The buffer was one megabyte in 
+length.  When a file got to be close to 2GB in length, the next file 
+was opened.
 
+Nothing fancy.
 
-On Tue, Jan 25, 2005 at 04:10:44PM -0800, Nishanth Aravamudan wrote:
-> Hi,
-> 
-> I mistakenly sent to the wrong address for the list. Please reply in CC to
-> bcollins@debian.org and kernel-janitors@lists.osdl.org Thanks!
-> 
-> Please consider applying.
-> 
-> Description: Use wait_event_interruptible() instead of the deprecated
-> interruptible_sleep_on(). The first change is simply to clean up the code a
-> little to make it clearer. The second actually does a replacement, mimicking
-> exactly the first. I removed the #if 1/#else/endif logic, as it duplicated the
-> same code. Patch is compile-tested.
-> 
-> Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
-> 
-> --- 2.6.11-rc2-kj-v/drivers/ieee1394/video1394.c	2005-01-24 09:34:07.000000000 -0800
-> +++ 2.6.11-rc2-kj/drivers/ieee1394/video1394.c	2005-01-24 15:06:16.000000000 -0800
-> @@ -964,10 +964,9 @@ static int __video1394_ioctl(struct file
->  				}
->  			}
->  #else
-> -			if (wait_event_interruptible(d->waitq,
-> -						     d->buffer_status[v.buffer]
-> -						     == VIDEO1394_BUFFER_READY)
-> -			    == -ERESTARTSYS)
-> +			wait_event_interruptible(d->waitq,
-> +					(d->buffer_status[v.buffer] == VIDEO1394_BUFFER_READY));
-> +			if (signal_pending(current))
->  				return -EINTR;
+And in answer to another question here, yes the FireATA FWB2AA35D 
+(simple name, huh?) is a Firewire 800 drive.
 
-Fine, but that only touches the #else of an #if 1 and leaves an
-interruptible_sleep_on in the part that's actually executed.
+On Thursday, February 10, 2005, at 05:18  PM, Travis Griggs wrote:
 
-Can you change this to be more like hunk 2?
-
-For what it's worth, the #if 1 has been there since 2002 so it's
-probably safe to remove by now :)
-
-Thanks,
-Jody
-
->  #endif
->  			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
-> @@ -1126,19 +1125,10 @@ static int __video1394_ioctl(struct file
->  			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
->  			return 0;
->  		case VIDEO1394_BUFFER_QUEUED:
-> -#if 1
-> -			while (d->buffer_status[v.buffer]!=
-> -			      VIDEO1394_BUFFER_READY) {
-> -				interruptible_sleep_on(&d->waitq);
-> -				if (signal_pending(current)) return -EINTR;
-> -			}
-> -#else
-> -			if (wait_event_interruptible(d->waitq,
-> -						     d->buffer_status[v.buffer]
-> -						     == VIDEO1394_BUFFER_READY)
-> -			    == -ERESTARTSYS)
-> +			wait_event_interruptible(d->waitq,
-> +					(d->buffer_status[v.buffer] == VIDEO1394_BUFFER_READY));
-> +			if (signal_pending(current))
->  				return -EINTR;
-> -#endif
->  			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
->  			return 0;
->  		default:
-> 
-> 
+>
+> On Feb 8, 2005, at 13:09, Ken Offer wrote:
+>
+>> Hi all,
+>>
+>> Why doesn't Linux perform near the same speed on firewire writes as 
+>> MacOS X 10.3?  I've noticed Linux is way slower.  I mean 
+>> significantly slower.  One might even say embarrassingly so.
+>>
+>> Machine:       PowerPC G4 Xserve
+>> Drive:         FireATA FWB2AA35D
+>>
+>> Data Rate      OS
+>> ==============================
+>> 48.38 MB/s     MacOS X 10.3
+>> 29.60 MB/s     Yellow Dog 3.01 with the kernel 2.4.25-ben1 (SMP).
+>>
+>> Same machine and drive for both tests.  Granted the file system is 
+>> different (HFS+ vs. XFS), but I would expect the XFS file system to 
+>> be faster than HFS+.
+>>
+>> Are the linux drivers simply less efficient?
+>>
+>> P.S. - before someone says "install a 2.6" kernel, I've tried.  
+>> Yellow Dog 4.0 REFUSES to install on a G4 Xserve (the installer 
+>> croaks with "No init found").  I've tried installing a 2.6 kernel 
+>> under Yellow Dog 3.01 and I got an illegal memory access in Open 
+>> Firmware.  So... no joy with the 2.6 kernel.
+>>
+>
+> What kind of "writes" are these? Am I to infer that this is targeted 
+> at a firewire drive or something? My first thought was isochronous 
+> "writes" or transmission. For which the theoretical maximum is 32MB/s 
+> at the 400 speed. I have been able to saturate this before. And then I 
+> thought, maybe the OSX drivers can do the 800 speed but the Linux ones 
+> can't (what is the answer on this actually?).
+>
+> --
+> Travis Griggs
+> Objologist
+> "Conference calls: the appearance of doing work without the substance 
+> thereof" -- Bruce Boyer
+>
+>
+> -----------------------------------------
+> DISCLAIMER: This email is bound by the terms and conditions described 
+> at
+> http://www.key.net/disclaimer.htm
+>
+>
+>
 > -------------------------------------------------------
-> This SF.Net email is sponsored by: IntelliVIEW -- Interactive Reporting
-> Tool for open source databases. Create drag-&-drop reports. Save time
-> by over 75%! Publish reports on the web. Export to DOC, XLS, RTF, etc.
-> Download a FREE copy at http://www.intelliview.com/go/osdn_nl
+> SF email is sponsored by - The IT Product Guide
+> Read honest & candid reviews on hundreds of IT Products from real 
+> users.
+> Discover which products truly live up to the hype. Start reading now.
+> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
 > _______________________________________________
 > mailing list linux1394-devel@lists.sourceforge.net
 > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
++--------------------------------------------------------------+
+| Ken Offer                               Office: 512-835-3859 |
+| Email: koffer@arlut.utexas.edu             Fax: 512-835-3259 |
+| Applied Research Laboratories, University of Texas at Austin |
++--------------------------------------------------------------+
 
--- 
 
 
 
