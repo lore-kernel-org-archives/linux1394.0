@@ -1,64 +1,39 @@
-From: a.neundorf-work@gmx.net
-MIME-Version: 1.0
-References: <3F492088.5050507@ict.tuwien.ac.at>
-Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394 release coming)
-Message-ID: <4889.1061791819@www18.gmx.net>
+Subject: Re: volunteer for 1394b testing
+From: "Zack" <wekja3002@sneakemail.com>
+In-Reply-To: <20030825023854.GQ475@phunnypharm.org>
+References: <32647-25656@sneakemail.com>
+	 <20030825023854.GQ475@phunnypharm.org>
+Message-ID: <16254-81883@sneakemail.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug 24 23:12:14 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Sun Aug 24 20:26:23 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> a.neundorf-work@gmx.net wrote: 
-> >>>Additionally I'd like to have the attached patch comitted, which uses  
+> The only one I know about is the TI chip. I'm not sure what you mean by
+> 1394b support. We already support 1394b cards and devices in so much as
+> you can use them. I have an S800 LaCie 250gig driver I am using now.
+> Works just fine.
+> 
+> What we don't have yet is real 1394b support, and I mean that in the bus
+> mangement sense, not the chipset sense.
 
-> >>>vamlloc() instead of kmalloc() for     
-> >>>allocationg memory blocks > 128K for arm memory areas, it stores which 
+You mean 1394b cards in general can be used, or only 1394b cards using
+the TI chip?  I took a look at the Host Adapter section of the Hardware
+Compatibility List but it's not clear which (if any) are 1394b.  If you
+could be point me to a specific model that'd be great.
 
->  
-> >  
-> >    
-> > Ok, here come two patches, this time created with diff -up and including
+I'm not sure what I mean by 1394b support either.  What I know is that I
+have an external hard disk enclosure with "FireWire 800" and "S800"
+written on the outside and I want to use it at high speed.  If I can use
+it with the code as it is today then that's all I'm looking for.
 
-> a 
-> > patch against 2.5.   
-> > Please apply.   
->  
-> OK. I commited your patch for 2.5 on trunk. 
-> I did one modification: 
-> Now we always use vmalloc to allocate these buffers. I removed your  
-> check of the size (your patch used vmalloc for buffers > 128 kb and  
-> kmalloc for smaller ones). I think it does not make much sense to check  
-> against 128 kb. If we do such check, the size of a page as limit would  
-> make more sense (using kmalloc for buffers up to one page and and  
-> vmalloc for bigger ones), but IMHO it should be OK to generally use 
-> vmalloc. 
- 
-I did the same in my first version of the patch, but then somebody
-complained 
-that using vmalloc() for blocks below 128kb would waste resources compared 
-to using kmalloc(), since there is some overhead (as he stated in his mail).
+Zack
 
-  
-> I did not apply the patch on the 2.4 branch. I think, it could safely be  
-> applied, but because we have the code freeze, I do not want to do this  
-> without discussion. If nobody opposes, I would commit it on that branch  
-> as well. 
- 
-I use it since months with 2.4 and it works here without any problems :-) 
- 
-Bye 
-Alex 
-  
+BTW, thanks for writing the code.
 
--- 
-COMPUTERBILD 15/03: Premium-e-mail-Dienste im Test
---------------------------------------------------
-1. GMX TopMail - Platz 1 und Testsieger!
-2. GMX ProMail - Platz 2 und Preis-Qualitätssieger!
-3. Arcor - 4. web.de - 5. T-Online - 6. freenet.de - 7. daybyday - 8. e-Post
 
 
 
