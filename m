@@ -1,30 +1,81 @@
-Message-ID: <40DC5B54.4090408@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+Message-ID: <20040625141123.44185.qmail@web20107.mail.yahoo.com>
+From: Jayateerth Fouzdar <fjayateerth@yahoo.com>
+Subject: Re: Doubts over IEEE1394 Node addressing Mechanism
+In-Reply-To: <20040622142456.GB32620@phunnypharm.org>
 MIME-Version: 1.0
-Subject: 1394 status under 2.4.25 or 2.6.6?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 25 10:06:04 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Jun 25 07:12:07 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
 Hi,
-    I wonder if there is any likelihood that any/all of the 1394 devices 
-I've had problems with in the past are any more likely to be working 
-these days?
+Thanks for your kind response,
+The reason I asked below question was that,I wanted to
+know, whether can shared memory model be implemented
+across different PCs networked with IEEE1394b PCI host
+adapters, so that Memory in One PC Process can be
+accessed by a process in another PC.
 
-    Is much going on with improving basic operation these days? Or is 
-the work progressing elsewhere?
+One more issue is in your previous mails you have
+advised to move to 2.6.5 or higher versions of the
+kernel. Currently Iam working 2.6.3 and stuck up due
+to some un-avoidable reasons!can u inform me where i
+can get the exact differences between drivers for
+2.6.3 and 2.6.5 what exactly are the important issues
+for which i have to move to higher kernel versions
 
-    I seem to have hit the jackpot purchasing drives of all types (CDs, 
-DVDs and HDDs) that ust don't work. Can't mount. Aren't seen. Etc...
+regards,
+Jayateerth
 
-    Anyway, thanks for some updates. I've been elsewhere for a while and 
-really not paying attention at all.
 
-Thanks,
-Mark
+--- Ben Collins <bcollins@debian.org> wrote:
+> On Tue, Jun 22, 2004 at 06:42:03AM -0700, Jayateerth
+> Fouzdar wrote:
+> > Hi,
+> > 
+> > In IEEE1394 bus, each node has addressable space
+> of 16
+> > Tera Bytes (48 bits offset). But my IEEE1394 host
+> PCI
+> > card adapter card has only 4KB of buffer for each
+> > Asynchronous and Isochronous Transactions. When I
+> read
+> > or write at locations greater than this address
+> where
+> > the operations will be performed.
+> > If I want to read/write from another node greater
+> than
+> > the address given above, how IEEE1394 bus will
+> handle
+> > it or how should I take care of it in software?
+> > 
+> > I would be very thankful if some one can help me
+> on
+> > above issues.
+> 
+> Not sure what you mean. The buffer is just to take
+> in packets, and
+> doesn't have anything to do with addressable space.
+> Each packet can be
+> as large as 4kb.
+> 
+> -- 
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+> WatchGuard - http://www.watchguard.com/
+> 
+
+
+
+		
+__________________________________
+Do you Yahoo!?
+New and Improved Yahoo! Mail - Send 10MB messages!
+http://promotions.yahoo.com/new_mail 
 
 
 
