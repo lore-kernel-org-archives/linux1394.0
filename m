@@ -1,58 +1,80 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: isochronous bandwith
-Message-ID: <20030501171241.A10947@morpheus>
-References: <XFMail.20030501145736.balazs.konya@quark.lu.se> <3EB159F6.3010409@gmx.de>
-Mime-Version: 1.0
-In-Reply-To: <3EB159F6.3010409@gmx.de>; from maZZoo@gmx.de on Thu, May 01, 2003 at 07:31:34PM +0200
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: isochronous bandwith
+Message-ID: <NDBBLGIKBJENLAMOLFHGGEGKBPAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-Reply-To: <3EB16F44.4060008@nospam.saturnine.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  1 14:13:11 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu May  1 14:10:16 2003
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthias Wenzel <maZZoo@gmx.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-* Matthias Wenzel (maZZoo@gmx.de) wrote:
-> Could anyone confirm whether it is possible to transmit the full 400 
-> Mbps in isochronous transfer mode.
+Hi,
+   One thing to watch would be max packet sizes. At S400 the 1394a spec
+limits you to 4096 byte packets 8000 times per second. That would work out
+to 262,144,00 bits/Second.
 
-With the new rawiso API you can easily max out the OHCI card. (the old
-video1394 API can probably do this too).
+   I think Mattias suggests he's willing to stray outside of the standard
+1394 spec. If he did, and assuming his hardware will allow him to transfer
+larger packets, he could get pretty close transferring something like 6K
+packets.
 
-However, note that the OHCI card has some internal limitations that
-may prevent you from fully saturating the bus. For example, if you are
-transmitting on more than one isochronous channel, the maximum total
-bandwidth becomes lower than if you are transmitting on only one
-channel. This is a hardware limitation of the OHCI card and there is
-nothing the driver can do to work around it.
+   He's obviously never get all the way there since he must leave room for
+Cycle Start packets and a couple of gaps to allow the Cycle start to occur.
+Technically he probably does need to leave some room for Async packets, but
+not necessarily 20%. That's informative in the spec, not normative. (I
+believe)
 
-> Where will I run into bottlenecks first (e.g. chipset, DMA, PCI-bus, 
-> user-space to kernel-space transfer)?
+   Other people I've talked to have played with this off and on over the
+years and run into hardware issues like FIFO depths and PCI misoperation,
+but in a limited configuration it can be made to operate sometimes.
 
-The OHCI card is the only limitation I've encountered on fast systems
-(Athlon 1200 and Pentium 4 3GHz). The PCI bus may become a factor with
-1394b speeds, especially if you are also using the same bus for disks
-or ethernet. user/kernel transfer is not a problem since rawiso does
-zero-copy DMA transmission and reception, and it can transmit more
-than one packet per syscall, so you don't have to enter and exit the
-kernel 8000 times per second :).
+Cheers,
+Mark
 
-> Will it be possible (mainly by adopting the driver-code) to transmit 
-> (isoch.) data even when no device is connected on the bus?
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Paul
+> Black
+> Sent: Thursday, May 01, 2003 12:02 PM
+> To: linux1394-devel@lists.sourceforge.net
+> Subject: Re: isochronous bandwith
+>
+>
+> Matthias Wenzel wrote:
+> > Hi,
+> >
+> > 1)
+> > Could anyone confirm whether it is possible to transmit the full 400
+> > Mbps in isochronous transfer mode.
+>
+> With 1394, you're supposed to reserve bandwidth with the IRM. The
+> maximum amount of bandwidth that can be reserved through the IRM
+> corresponds to 80% of the full bus rate. I.e. iso bandwidth is 320 Mbps.
+> The 20% is so that there is always some async bandwidth available for
+> control of iso activity.
+>
+> As to whether any parts of the system will actually stop you reaching
+> 400 Mbps: I doubt if the hardware will otherwise you will not be able to
+> max out a 1394b bus. I don't know enough about the Linux side of things
+> to say if that will be an issue.
+>
+> Paul
+>
+>
+>
+> -------------------------------------------------------
+> This sf.net email is sponsored by:ThinkGeek
+> Welcome to geek heaven.
+> http://thinkgeek.com/sf
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
 
-Rawiso will let you do this, as long as the OHCI card has this basic
-capability.
-
-I suggest you download the latest ieee1394 code from SVN (the
-linux-2.4 branch if you are using kernel 2.4.x, or the trunk if you
-are using kernel 2.5.x). You should also get the latest libraw1394
-from SVN. Then check the linux1394-user list archives for sample code
-that uses the new rawiso API. There is some basic documentation in
-libraw1394.h, and Dan Dennedy and Travis Griggs are working on more
-complete docs.
-
-Dan
 
 
 
