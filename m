@@ -1,52 +1,94 @@
-Subject: Re: [patch 2/2] sbp2: fix hang on unload
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050309010038.5df37caf.akpm@osdl.org>
-References: <200502230958.j1N9wcMA020943@shell0.pdx.osdl.net>
-	 <20050223220134.GR1111@conscoop.ottawa.on.ca>
-	 <20050223145646.460c15c3.akpm@osdl.org>
-	 <20050223233607.GU1111@conscoop.ottawa.on.ca>
-	 <20050309010038.5df37caf.akpm@osdl.org>
-Message-Id: <1110472755.4225.2.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: Gene Heskett <gene.heskett@verizon.net>
+Subject: Re: 2.6.11-mm2 vs audio for kino and tvtime
+In-reply-to: <XO42l8mC.1110444770.5508140.khali@localhost>
+Reply-to: gene.heskett@verizon.net
+Message-id: <200503100743.44283.gene.heskett@verizon.net>
+MIME-version: 1.0
+References: <XO42l8mC.1110444770.5508140.khali@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 10 08:46:36 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar 10 06:47:35 2005
+Content-type: text/plain; charset=us-ascii
+Content-transfer-encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: Jody McIntyre <scjody@modernduck.com>, hugang@soulinfo.com, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux-kernel@vger.kernel.org
+Cc: Jean Delvare <khali@linux-fr.org>, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, video4linux-list@redhat.com, sensors@stimpy.netroedge.com
 
-On Wed, 2005-03-09 at 01:00 -0800, Andrew Morton wrote:
-> Jody McIntyre <scjody@modernduck.com> wrote:
-> >
-> > (ccing linux1394-devel in case someone there knows...)
-> > 
-> >  On Wed, Feb 23, 2005 at 02:56:46PM -0800, Andrew Morton wrote:
-> >  > 
-> >  > You replied, but forgot to type anything ;)
-> > 
-> >  Damn, I wonder where that message went :(
-> > 
-> >  > > > From: Hu Gang <hugang@soulinfo.com>
-> >  > > > 
-> >  > > > This is an untested fix for sbp2 based on Parag Warudkar's recently-merged
-> >  > > > fix for raw1394.
-> > 
-> >  I don't want to accept this patch without either someone who can
-> >  reproduce the problem or an explanation of why it's a problem.  I spent
-> >  some time looking through the code today and can't see any reason why
-> >  ordering of hpsb_unregister_protocol and hpsb_unregister_highlevel
-> >  would matter.  I also don't experience any hangs when removing sbp2, and
-> >  couldn't even reproduce Parag's raw1394 bug.  Accepting a fix for
-> >  something that may not even be a problem seems unwise.
-> 
-> Guys, any progress on this one?
+On Thursday 10 March 2005 03:52, Jean Delvare wrote:
+>Hi Gene,
+>
+>> > I've dropped the "id" member of struct i2c_client, as it were
+>> > useless. Third-party driver authors now need to do the same.
+>>
+>> Aha!  As in just 'dd' any line containing the .id in vim?
+>
+>Exactly. Don't kill all lines with .id though, only the i2c_client
+> id was dropped, and there are plenty of other ids in the
+> media/video drivers.
 
-This patch is not needed to help sbp2 unload. I can unload fine for a sd
-device, but I have had unload problems with a sr device for which we
-have no fix yet and this patch does not help.
+I found the patch location, it was off by about -30 lines after the 
+other patches, and applied them.  It builds now, but still doesn't 
+work, very slow screen updates and no video in tvtime.  It works 
+properly with 2.6.11, 2.6.11.1, and 2.6.11.2.  As I didn't have the 
+card until 2.6.11 was out, I should back up to the last rc4-RT, and 
+see if this card will work with that. At least that will narrow the 
+guilty patchset down a wee bit.  I'll try that later today if the 
+honeydo's don't get in the way.
 
+I noted last night too, that while my scanner worked, it was gawdawful 
+slow at retrieving the data over the usb when running at a measly 
+300dpi, 3 to 4 minutes for an 8.5x11, 23 MB of data (according to 
+xsane) scan.  IIRC Its been only 45-50 seconds in past times.  So 
+that may indicate a usb slowdown too, in the read path only.  The usb 
+printer in 1440x1440 color was about its usual speed, needing a 
+surveyer to measure page ejection progress. :)
 
+That printer does very very nice indeed color work, but in those 
+modes, theres no way to convince the frogs that an Epson C82 is 
+faster than watching paint dry.  10 to 20 minutes a page depending on 
+content.
+
+OTOH, my output, after tweaking a few things, was a hell of a lot more 
+brilliant than the page I scanned in!  (Plus the award recipients 
+name is now spelled correctly, the reason for that little 3 hour 
+exersize, ain't the gimp wunnerful?)
+
+>> > THRM is most likely a temperature you get from
+>> > /proc/acpi/thermal_zone, and isn't related with the w83627hf
+>> > driver.
+>>
+>> Humm, it is the highest temp reported, as is temp2 in gkrellm, so
+>> I had assumed it was somehow a dup of the diode in the cpu, or of
+>> the thermistor against the bottom of it inside the socket.  Wrong
+>> assumption?
+>
+>Not necessarily wrong. It is possible that the same diode
+> temperature is read from the W83627HF chip by both the ACPI
+> subsystem and by the w83627hf driver. But if this is the case, I
+> would be worried by concurrent I/O accesses to the chip, which
+> could possibly cause trouble.
+
+I don't believe I'm seeing any evidence of that here.  OTOH, I don't 
+run sensors very often when gkrellm is running.  Or are there other 
+processes accessing through that bus that wouldn't play well?
+
+>--
+>Jean Delvare
+>-
+>To unsubscribe from this list: send the line "unsubscribe
+> linux-kernel" in the body of a message to majordomo@vger.kernel.org
+>More majordomo info at  http://vger.kernel.org/majordomo-info.html
+>Please read the FAQ at  http://www.tux.org/lkml/
+
+-- 
+Cheers, Gene
+"There are four boxes to be used in defense of liberty:
+ soap, ballot, jury, and ammo. Please use in that order."
+-Ed Howdershelt (Author)
+99.34% setiathome rank, not too shabby for a WV hillbilly
+Yahoo.com attorneys please note, additions to this message
+by Gene Heskett are:
+Copyright 2005 by Maurice Eugene Heskett, all rights reserved.
 
 
 
