@@ -1,58 +1,39 @@
-Message-ID: <404DC97A.3050506@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
-MIME-Version: 1.0
-Subject: Shared Interrupt problems?
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: kernel 2.6.4-rc2
+Message-ID: <20040309155736.GC16853@phunnypharm.org>
+References: <Pine.LNX.4.58.0403091036280.26532@wormwood.cs.yorku.ca>
+Mime-Version: 1.0
+In-Reply-To: <Pine.LNX.4.58.0403091036280.26532@wormwood.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  9 14:02:14 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar  9 08:29:10 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Andrew Hogue <hogue@cs.yorku.ca>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
-    Is there any (known) reason why I should see /var/log/syslog filling 
-up with endless messages like this:
+On Tue, Mar 09, 2004 at 10:41:27AM -0500, Andrew Hogue wrote:
+> Hi all,
+> 
+> I was just trying out the video1394 modules on kernel 2.6.4-rc2.  After
+> running my program and looking at the dmesg's.  I see lots of messages
+> like the ones beneath my signature below.
+> 
+> What causes this output?  Is it something going wrong or is it just
+> debugging information?  How do I turn it off?  When I compiled the kernel,
+> I didn't enable the kernel debugging nor did I enable the excessive
+> debbuging option in the ieee1394 subsystem.
 
-Mar  9 05:22:01 Gentoo2 syslogd 1.4.1: restart.
-Mar  9 05:22:02 Gentoo2 kernel: klogd 1.4.1, log source = /proc/kmsg 
-started.
-Mar  9 05:22:02 Gentoo2 kernel: Cannot find map file.
-Mar  9 05:22:02 Gentoo2 kernel: Loaded 115 symbols from 4 modules.
-Mar  9 05:22:02 Gentoo2 kernel: i1394_0: Got phy packet ctx=0 ... discarded
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: IntEvent: 00000010
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got RQPkt interrupt 
-status=0x0000940
-9
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Single packet rcv'd
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got phy packet ctx=0 ... 
-discarded
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: IntEvent: 00000010
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got RQPkt interrupt 
-status=0x0000940
-9
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Single packet rcv'd
-Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got phy packet ctx=0 ... 
-discarded
+This is from ohci iso stuff not doing the right thing. If you disable
+spinlock debug in your kernel, you wont see it. It's not harmful, in
+that things still work, but it needs fixing eventually.
 
-when my 1394 devices share an interrupt with another device in the system?
-
-I'm about to tear the box apart and move cards. Is there some debug I 
-should do first?
-
-I did see that if I rmmod ohci1394 it stops, and if I modprobe ohci1394 
-it starts again.
-
-Maybe it isn't a shared interrupt problem, but I watched /cat/interrupts 
-and saw the video/1394 shared interrupt count incrementing quickly whe 
-the ohci driver was installed.
-
-Ran out of disk space over lunch!
-
-Is there anything I possibly could have done that would be responsible 
-for something like this?
-
-Thanks,
-Mark
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
