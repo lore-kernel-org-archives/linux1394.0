@@ -1,28 +1,49 @@
-Message-Id: <200210191727.g9JHRRAO022220@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: unresolved symbols in rev 616 + 2.4.19
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: UPDATE: Per node tlabel's now implemented
+Message-ID: <20021018181920.GG540@phunnypharm.org>
+References: <20021014125955.GA1493@phunnypharm.org> <20021014231928.GA8873@infernal.debian.net> <3DADBE66.9050106@ict.tuwien.ac.at> <m3iszzvmkf.fsf@DK300KRH.bang-olufsen.dk> <3DB02ABA.4030302@ict.tuwien.ac.at> <20021018155638.GX540@phunnypharm.org> <3DB04E7B.909@ict.tuwien.ac.at>
+Mime-Version: 1.0
+In-Reply-To: <3DB04E7B.909@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 19 10:28:02 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Fri Oct 18 11:20:05 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-ieee1394_transactions.c: In function `hpsb_free_tlabel':
-ieee1394_transactions.c:225: warning: implicit declaration of function `__clear_bit'
+On Fri, Oct 18, 2002 at 08:10:03PM +0200, Manfred Weihs wrote:
+> Ben Collins wrote:
+> >How about this. a tpool[63], and when each node_entry is created, we do:
+> >
+> >	ne->tpool = &tpool[nodeid];
+> >
+> >That seems the best approach to me.
+> 
+> I have two remarks:
+> 1) If you do that, it must be a
+>        ne->tpool = &host->tpool[nodeid & 0x3f]
 
-nodemgr.c: In function `raw1394_read_proc':
-nodemgr.c:108: warning: implicit declaration of function `sem_getcount'
+Forgive my psuedo code :)
 
-depmod: *** Unresolved symbols in /lib/modules/2.4.19test/kernel/drivers/ieee1394-616/ieee1394.o
-depmod:         __clear_bit
-depmod:         sem_getcount
+> >I'm wondering if we should do any tlabel cleanup on bus resets. Anyone?
+> 
+> I think, we need not do that. IIRC all pending transactions are 
+> cancelled on bus resets and during cancelling the tlabels should be 
+> freed automatically (I have no time now to check this in the code, but I 
+> think, that is the way it works). So there should be no need to 
+> explicitly free them, when a bus reset occurs.
+
+Current code has tlabel usage counts in /proc/bus/ieee1394/devices (for
+host global and per-node). Give it a check to see if you can cause some
+tlabels to go missing.
+
 -- 
-Stefan Richter
--=====-=--=- =-=- =--==
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
