@@ -1,70 +1,53 @@
-From: "Kurt Konolige" <konolige@AI.SRI.COM>
-Subject: RE: Patch for setting root reliably
-Message-ID: <000e01c27946$e50bc2a0$2b416b82@ai.sri.com>
-MIME-Version: 1.0
-In-Reply-To: <20021021203438.GO536@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Still EXPERIMENTAL?
+Message-ID: <20021021204148.GP536@phunnypharm.org>
+References: <20021021043444.GR696@phunnypharm.org> <3DB4560F.3080705@ict.tuwien.ac.at> <20021021194805.GM536@phunnypharm.org> <3DB464D7.3060701@ict.tuwien.ac.at>
+Mime-Version: 1.0
+In-Reply-To: <3DB464D7.3060701@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 14:20:04 2002
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 21 13:42:03 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
 Cc: linux1394-devel@lists.sourceforge.net
 
-About (1) below: actually, I did explain this, in some detail; here's an
-attached message (among many).
+On Mon, Oct 21, 2002 at 10:34:31PM +0200, Manfred Weihs wrote:
+> Ben Collins wrote:
+> >Fair enough. But I'd really love for ppl who are experiencing these
+> >problems to put some real effort into tracking them down, or outline
+> >them somewhere so others can track them down.
+> 
+> You can believe me, that I did put some real effort into tracking down 
+> this. But unfortunately I can not reproduce it. I know, that it 
+> sometimes happens immediately after bus reset. And (it seems) it is more 
+> likely to happen, if there are more devices in the network. But since I 
+> often have no problem for several weeks, it is very hard to track this down.
 
-About (2) below: I find it hard to believe that if I fix ohci1394.c, you
-can't add that fix because it won't fix something else.  I looked briefly at
-the pcilynx code, and I'm just not competent to say what should be done
-there.  Alternatively, if the handle_selfid() call can be moved past the bus
-interrupt reset in the ohci1394 code, that would fix things, too.  But
-again, I don't know enough about the whole system to know if this is ok.
+Figured you did. I didn't mean to imply that you hadn't. Others keep
+pulling out these old problems I know nothing about and that have very
+little info on reproducing them.
 
-Cheers --Kurt
+> >Maybe we need a "known and confirmed issues" page on the website.
+> 
+> Maybe. We also could use a real bugtracking tool (like bugzilla). Then 
+> you could also mark that issues as confirmed and resolved...
 
-> -----Original Message-----
-> From: Ben Collins [mailto:bcollins@debian.org]
-> Sent: Monday, October 21, 2002 1:35 PM
-> To: Kurt Konolige
-> Subject: Re: Patch for setting root reliably
->
->
-> On Mon, Oct 21, 2002 at 01:27:01PM -0700, Kurt Konolige wrote:
-> > Ben, I just told you -- the system hasn't cleared bus reset
-> when it calls
-> > hpsb_selfid_complete, so you can't put the check for cycle master there,
-> > because you can't issue another bus reset, as you have to.  See also the
-> > code in hspb_selfid_complete() itself -- there's a FIXME I pointed out
-> > (which did make it into the code), where a bus reset is issued
-> for another
-> > reason; but it won't work.  Maybe the solution is to move the
-> > hpsb_selfid_complete() call to after the bus reset int is cleared in
-> > ohci1394.c; but I didn't want to muck with the code that much.
-> If you can
-> > do this, then I can put my patch into hpsb_selfid_complete, and
-> the FIXME
-> > should go away.
->
-> Fair enough, but there's two points out of this:
->
-> 1) You didn't explain much of this when you sent the patch. That
-> would have avoided the problem.
->
-> 2) It still, in it's current state cannot be applied, since it doesn't
-> do anything for pcilynx.
->
-> How about looking at where the bus reset is cleared, and putting in a
-> callback there to do all this sanity checking (including the one where
-> you placed teh FIXME).
->
-> --
-> Debian     - http://www.debian.org/
-> Linux 1394 - http://www.linux1394.org/
-> Subversion - http://subversion.tigris.org/
-> Deqo       - http://www.deqo.com/
+I could install bugzilla on linux1394.org if everyone would prefer to
+use it. I have no problems with that at all.
 
+Pretty much makes our use of sourceforge limited to just mailing lists,
+so I might aswell setup mailman aswell (and maybe Andreas can setup our
+current lists to forward to the new ones?).
+
+Anyone else for/against doing bugzilla and mailman from linux1394.org?
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
