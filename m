@@ -1,36 +1,40 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
-Message-ID: <20040331050504.GH13168@phunnypharm.org>
-References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br> <20040325031633.GN2255@phunnypharm.org> <or65clahs5.fsf@free.redhat.lsd.ic.unicamp.br> <200403310005.33631.dtor_core@ameritech.net>
-Mime-Version: 1.0
-In-Reply-To: <200403310005.33631.dtor_core@ameritech.net>
+References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br>
+	<20040325031633.GN2255@phunnypharm.org>
+From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+In-Reply-To: <20040325031633.GN2255@phunnypharm.org>
+Message-ID: <or65clahs5.fsf@free.redhat.lsd.ic.unicamp.br>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 21:12:03 2004
+Date: Tue Mar 30 20:25:08 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dmitry Torokhov <dtor_core@ameritech.net>
-Cc: linux1394-devel@lists.sourceforge.net, Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> Mar 30 11:59:10 core kernel:  [<c0242eee>] hpsbpkt_thread+0xbe/0xf0
-> Mar 30 11:59:10 core kernel:  [<c0242eee>] hpsbpkt_thread+0xbe/0xf0
-> Mar 30 11:59:10 core kernel:  [<c0242e30>] hpsbpkt_thread+0x0/0xf0
-> Mar 30 11:59:10 core kernel:  [<c01052e5>] kernel_thread_helper+0x5/0x10
+On Mar 25, 2004, Ben Collins <bcollins@debian.org> wrote:
 
-I cannot see how this can happen. hpsbpkt_thread takes the packet _off_
-the list, and then calls the packet callback. Even if the packet's
-callback were to free it, it's still off the list. The only way this can
-happen is if hpsbpkt_thread takes it off the list, and while it's doing
-the callback, something puts it _back_ on a list.
+> If this call trace is right, something is really weird. hpsbpkt_thread
+> atomically removes the skb's from the list and calls the complete
+> function. Only thing I can think of is that somehow it is getting put
+> back on a list by the complete callback, and also being free'd.
 
-This is likely a bug in sbp2.
+> Do any of the callbacks reuse a packet or some other evil thing?
+
+A thought that just occurred to me (I haven't looked at the code): if
+the firewire-connected disk enters power-save mode, it takes some time
+to bring it back to speed.  Could it possibly be the case that the
+hpsb layer times out the request, and then gets a response later?
+
+I thought of this because the two times I got the problem I described,
+it was after leaving the notebook on overnight, and I found the disks
+dead when I got up.
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
+Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
+Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
 
 
 
