@@ -1,11 +1,11 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Best way to iso receive in kernel space?
-Message-ID: <20021023154510.A10268@morpheus>
-References: <20021022145345.B8137@morpheus> <3DB5B0E2.9080302@softwarekombinat.de> <3DB613D4.8020900@maasdigital.com> <1035395755.3101.73.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: ieee1394diag compilation failure
+Message-ID: <20021023183945.GF536@phunnypharm.org>
+References: <1035385390.3db6ba2eec1a7@imap.ru.ac.za> <20021023152121.GW536@phunnypharm.org> <1035396346.3101.77.camel@kino.dennedy.org> <20021023182459.GC536@phunnypharm.org> <1035397873.3644.1.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1035395755.3101.73.camel@kino.dennedy.org>; from dan@dennedy.org on Wed, Oct 23, 2002 at 01:55:54PM -0400
+In-Reply-To: <1035397873.3644.1.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 12:46:02 2002
+Date: Wed Oct 23 11:40:08 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,26 +13,31 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> Yes, but users are telling me they really like dv1394 esp. its ability
-> to cat to/from raw streams! I kind of see your point though. One pain
-> prior to dv1394 was that the code for transmission was not consolidated
-> into a lib. I believe with the new rawiso code, we ought to make a
-> prominant library for the various IEC 61883 formats along with utilites
-> that operate on stdin and stdout for using as filters in pipes.
+On Wed, Oct 23, 2002 at 02:31:13PM -0400, Dan Dennedy wrote:
+> On Wed, 2002-10-23 at 14:24, Ben Collins wrote:
+> > On Wed, Oct 23, 2002 at 02:05:46PM -0400, Dan Dennedy wrote:
+> > > On Wed, 2002-10-23 at 11:21, Ben Collins wrote:
+> > > > 
+> > > > This reminds me. Who's going to merge Manfred's patch in libraw?
+> > > 
+> > > I was wondering too since I am using it and soon requiring it.
+> > > Therefore, I will. You want it in the trunk and not a branch, since
+> > > linux1394 trunk is already merged, right?
+> > 
+> > Right. Andreas already put it into a branch on libraw SVN. So just merge
+> > it over and delete the branch.
+> 
+> Ahh, yes, now I was thinking that a libraw1394 branch was missing, and
+> it is the rawiso branch, not the weihs branch. Should I setup a rawiso
+> branch?
 
-Yes, we can certainly keep the pipe-like utilities.
+Sure thing. You have access, so have at it :) 
 
-Instead of 'cat /dev/ieee1394/dv1394 > foo.dv' it will be
-'dvin > foo.dv' or 'cat foo.dv | dvout'
-
-Same thing with MPEG: 'mpegin > foo.ts' 'cat foo.ts | mpegout'
-
-The 'cat' interface was a neat trick, but since it won't detect buffer
-underflows, it is useless for serious work!
-
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
