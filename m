@@ -1,75 +1,65 @@
-Message-ID: <20030716081655.3017.qmail@webmail8.rediffmail.com>
+Message-ID: <20030716081638.25698.qmail@webmail10.rediffmail.com>
 MIME-Version: 1.0
 From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
 Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Subject: IP/1394 : MCAP implementation notes
+Subject: MCAP and iso contexts
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 01:50:08 2003
+Date: Wed Jul 16 01:36:24 2003
 Content-type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi all,
-While implementing multicast/MCAP support in the eth1394 driver, 
-we noted
-that the set_multicast_list function of the driver was never 
-getting called
-when applications became part of some multicast group or they 
-dropped out of
-a multicast group. The set_multicast_list entry point was getting 
-called
-only on changes to dev->flags (ifup/ifdown..) and all the time the 
-mc_list
-was empty.
+Another issue that we ran into while implementing the MCAP part 
+is:
+Per MCAP, we have to allocate a separate channel for every mcast 
+addr (apart
+ from 224.0.0.1 & 224.0.0.2). This would mean allocating a 
+separate iso rx
+context. The OHCI cards that we have support 4 iso rx contexts. 
+Apart from
+the one being allocated for the default broadcast channel we could 
+allocate
+only 3 more. So the traffic for the 4th different mcast-addr 
+onwards
+would've to be transmitted on the default bc channel.
 
-On investigating this we found that the problem was because of the 
-fact that
-the eth1394 driver now registers as ARPHRD_IEEE1394 driver as 
-opposed to a
-ARPHRD_ETHER driver.
+We tried the option of multi-channel receive mode, so that we 
+allocate only
+one context and receive the traffic for the different channels on 
+that
+context. Since the multi-channel rx mode requires that the DMA 
+buffer
+operate in buffer-fill mode, the eth1394 driver was not receiving 
+the pkts
+unless the buffer was getting full.
 
-Now, in the kernel networking code the function which formulates 
-the
-mac-addr for a mcast ip-addr was not handling ARPHRD_IEEE1394. The 
-function
-is arp_mc_map() in net/ipv4/arp.c. Here's a snippet of the 
-function with the
-change we had to add :
+So if you have mcast apps which exchange small pkts or if you have 
+setup the
+default bc also to be received as part of the multi-channel 
+context, then it
+becomes a problem. ARPs wont be received until the buffer fills 
+up.
 
-int arp_mc_map(u32 addr, u8 *haddr, struct net_device *dev, int 
-dir)
-{
-     switch (dev->type) {
-     case ARPHRD_ETHER:
-     case ARPHRD_FDDI:
-     case ARPHRD_IEEE802:
-         ip_eth_mc_map(addr, haddr);
-         return 0;
-     /* for IPv4/IEEE1394 */
-     case ARPHRD_IEEE1394:
-         memset(haddr, 0, dev->addr_len);
-         ip_eth_mc_map(addr, haddr);
-         return 0;
-     case ARPHRD_IEEE802_TR:
-        ..........
-}
+1) Is there anything that can be done by the eth1394 driver so 
+that while
+using multi-channel receive mode, the driver can receive the pkt 
+as soon as
+it arrives ? [even though it may not have filled the buffer]
 
-The case statement for ARPHRD_IEEE1394 was missing earlier. 
-Because of which
-it was not doing the right thing and ultimately the driver's
-set_multicast_list() was never getting called.
+2) If the answer to #1 is no, then the limitation would be: the # 
+of
+different channels that the driver can support for MCAP will be 
+limited by
+the card. Traffic for all remaining mcast-groups will be 
+transmitted over
+the default broadcast channel.
 
-Adding that case statement resolved that problem. Now the
-set_multicast_list() gets called with the dev->mc_list and 
-dev->mc_count
-properly whenever apps join/leave multicast groups.
+3) Or is there any other way of dealing with this ?
 
-The query is whether the above change is correct?
-
-Please let us know your comments.
-
+Regards
+Ramanathan.R
 ___________________________________________________
 Click below to experience Sooraj R Barjatya's latest offering
 'Main Prem Ki Diwani Hoon' starring Hrithik, Abhishek
