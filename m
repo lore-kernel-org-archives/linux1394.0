@@ -1,54 +1,32 @@
-Subject: Re: get_shutter causing lock ups
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <200306271003.24156.Daniel.A.Christian@NASA.gov>
-References: <200306271003.24156.Daniel.A.Christian@NASA.gov>
-Message-Id: <1056929350.17319.10.camel@dan>
-Mime-Version: 1.0
+From: Robert Brockway <robert@timetraveller.org>
+Subject: Re: kernel versions with working 1394?
+In-Reply-To: <1056754328.745.16.camel@lappy2.localdomain>
+Message-ID: <Pine.LNX.4.53.0306282336000.8787@blake.timetraveller.org>
+References: <1056754328.745.16.camel@lappy2.localdomain>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun 29 16:31:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sat Jun 28 20:39:17 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daniel.A.Christian@NASA.gov
-Cc: linux1394-devel@lists.sourceforge.net, libdc1394-devel <libdc1394-devel@lists.sourceforge.net>
+To: tal <tal@vextech.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-06-27 at 13:03, Dan Christian wrote:
-> First, the crashes seem to have nothing with get_shutter.  I commented 
-> that out and I still get crashes.  It doesn't happen the first time the 
-> program is running.  Of course, get_shutter and get_gain were still 
-> getting bogus info.
-> 
-> Could I be shutting down the video transmission wrong?  For each camera, 
+On Fri, 27 Jun 2003, tal wrote:
 
-That is when I am seeing an oops--on stopping capture.
+> I've now tried up to 2.4.21-ac4 (and a retro 2.4.20 with various rc
 
-> I do:
-> 	dc1394_stop_iso_transmission (camInfo[ii].adapter, cameras[ii].node);
+I'm using a vanilla 2.4.21 with XFS patches (likely no effecton 1394).
+I had to use the rescan-scsi-bus.sh after connecting my device
+(previously reloading sbp2 had been sufficient for the kernel to notice
+the device) but now it works fine.  I use this device for backups too.
 
-Stopping iso should not matter, normally I do not stop iso.
+Rob
 
-> 	dc1394_dma_unlisten (camInfo[ii].adapter, &cameras[ii]);
-
-I suspect this call because it calls video with an UNLISTEN IOCTL.
-
-> 	dc1394_dma_release_camera (camInfo[ii].adapter, &cameras[ii]);
-
-This just releases libdc1394 stuff. The only thing it does with
-video1394 is to close it, and your ksymoops (as well as mine) show that
-it is crashing inside the ioctl handler.
-
-> 
-> Yes, there is an oops (trace below).  I'm running 2.4.21 on a dual 
-> Athlon with 962 plus the root node patch.  It's tainted by the Nvidia 
-> driver.
-
-I have been seeing it on multiple single processor machines.
-
-Reviewing the video1394.c source, video1394_ioctl(), ctx is the most
-dangerously used pointer. I wonder if it is possible that the video1394
-file descriptor closes before the unlisten completes?
-
-
+-- 
+Robert Brockway B.Sc. email: robert@timetraveller.org  ICQ: 104781119
+Linux counter project ID #16440 (http://counter.li.org)
+"The earth is but one country and mankind its citizens" -Baha'u'llah
 
 
 
