@@ -1,40 +1,40 @@
-Message-ID: <40BDC917.2030508@bitplanet.net>
-From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
+Subject: Re: HDD not detected in kernel >=2.6.4
+References: <200406012325.27531.Andreas.Klauer@metamorpher.de> <20040602025832.GI11678@phunnypharm.org>
+In-Reply-To: <20040602025832.GI11678@phunnypharm.org>
 MIME-Version: 1.0
-Subject: Re: amdtp streaming problem
-References: <05B4910E0216D411B14F00508B6A67A904537039@renexch5.rennes.thmulti.com>	<20040420092444.1eca543f.hvilleneuve@cvds.com>	<1083034358.1923.60.camel@kino.dennedy.org>	<20040427092740.3663f7c4.hvilleneuve@cvds.com>	<1083073361.25289.83.camel@kino.dennedy.org>	<20040427101552.04abe7df.hvilleneuve@cvds.com>	<1083150117.1577.12.camel@62.79.102.158.adsl.arc.worldonline.dk>	<20040429011841.4a895840.hugo@hugovil.com>	<1083237869.1452.3.camel@62.79.102.158.adsl.arc.worldonline.dk> <20040529155519.3f75a4d6.hugo@hugovil.com>
-In-Reply-To: <20040529155519.3f75a4d6.hugo@hugovil.com>
+Message-Id: <200406021330.51600.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun  2 05:35:03 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Jun  2 04:32:00 2004
+Content-Type: text/plain;
+  charset="windows-1252"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hugo@hugovil.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Ben Collins <bcollins@debian.org>
 
-Hi Hugo,
+Am Wednesday 02 June 2004 04:58 schrieb Ben Collins:
+> On Tue, Jun 01, 2004 at 11:25:27PM +0200, Andreas Klauer wrote:
+> > However, in Linux 2.6.4 and up to 2.6.7-r2 (most recent
+> > SVN version of Linux1394 drivers), the HDD is no longer
+> > detected. The DVD recorder still works, though.
+>
+> Sounds like the same problem I was looking at last week (was that you?).
 
-Yep, looks cool, applied.
+No, that was not me. I just got on the list yesterday.
 
-Thanks,
-Kristian
+> Something changed in the way that the sbp2 device handles LUN's and it
+> is only seeing the second LUN (lun 1, not seeing lun 0).
 
-Hugo Villeneuve wrote:
-> Hi Kristian, I have finally managed to try the new rawiso API to
-> stream audio. I'm sending you a patch to correct a problem I found
-> (the patch is against trunk version, revision 15). I'm now able to
-> stream correctly :)
-> 
-> ChangeLog: -The TAG field in the isochronous header was hardcoded to
-> 0, which means that no CIP headers are present. Changed this to '1'. 
-> -Added raw1394handle_t parameter to iec61883_cip_fill_header()
-> function in order to correctly set the SID bit (raw1394handle_t is
-> needed to call raw1394_get_local_id). -Changed the AM824 label 0x40
-> for IEC61883_AM824_LABEL_RAW_16BITS (0x43)
-> 
-> Hugo.
-> 
+I added another 2.6.7-r2 dmesg file which includes sbp2-debug messages.
+Just re-download the tarball from my first posting or get it directly
+from http://www.metamorpher.de/files/dmesg-2.6.7-rc2-svn-sbp2
 
+Maybe it helps.
+
+Thanks again,
+Andreas
 
 
 
