@@ -1,41 +1,48 @@
-From: Adrian Bunk <bunk@stusta.de>
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-Message-ID: <20041221120012.GC5217@stusta.de>
-References: <20041220015320.GO21288@stusta.de> <41C694E0.8010609@informatik.uni-bremen.de> <20041220143901.GD457@phunnypharm.org> <1103555716.29968.27.camel@localhost.localdomain> <20041220154638.GE457@phunnypharm.org> <1103573716.31512.10.camel@localhost.localdomain> <41C7DFE9.5070604@informatik.uni-bremen.de>
+From: Bernard Leach <leachbj@bouncycastle.org>
+In-Reply-To: <41C7E0D4.6010207@informatik.uni-bremen.de>
+References: <20041220015320.GO21288@stusta.de>
+	 <41C694E0.8010609@informatik.uni-bremen.de>
+	 <20041220175156.GW21288@stusta.de>
+	 <1103576759.1252.93.camel@krustophenia.net>
+	 <e2e1047f04122013493f5b0151@mail.gmail.com>
+	 <41C7E0D4.6010207@informatik.uni-bremen.de>
+Message-Id: <1103619970.8788.12.camel@localhost>
 Mime-Version: 1.0
-In-Reply-To: <41C7DFE9.5070604@informatik.uni-bremen.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec 21 04:02:00 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Dec 21 01:13:04 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: Alan Cox <alan@localhost>, Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: girish wadhwani <girish.wadh@gmail.com>, Lee Revell <rlrevell@joe-job.com>, Adrian Bunk <bunk@stusta.de>, bcollins@debian.org, Arne Caspari <arnem@informatik.uni-bremen.de>
 
-On Tue, Dec 21, 2004 at 09:33:45AM +0100, Arne Caspari wrote:
->...
-> I would take it like in a library: The API should not change between 
-> minor versions - likewise it should be stable in the kernel among all 
-> 2.6.x versions. If it changes to version 2.7.x or 2.8.x it would be OK 
-> since we could release a driver for a 2.8.x tree then.
+The basis for removal of these exports was an alledged policy that
+states unless there is at least one known opensource (GPL?) driver that
+uses them they should not exist.  (I hope that paraphrase captured the
+essence of the previous statements).
 
-The current development model published by Linus Torvalds and
-Andrew Morton is that there will be no 2.7.x in the forseeable future, 
-but instead the changes that would go into a 2.7 series go into the 2.6 
-series...
+If this policy is as stated then its clearly short sighted.  If the
+kernel is simply (the kernel and) the set of interfaces that support the
+_existing_ drivers then that is all it will ever be.  I'm not saying
+that is impossible for a driver writer to construct new interfaces that
+their driver will require but I would suggest that in most cases this is
+an unreasonable requirement.
 
->  /Arne
+APIs are a mechanism to export functionality from a particular
+black-box, does it make sense that the constructor of that black-box
+defines this API or some poor sod who has been given that black box on a
+Friday afternoon and asked to deliver a driver on Monday?
 
-cu
-Adrian
+Anyhow I think Ben has made it quite clear that this API exists for a
+reason.
 
--- 
+My point would be that waving some arbitrary policy around like the holy
+grail does nothing to build a better kernel.
 
-       "Is there not promise of rain?" Ling Tan asked suddenly out
-        of the darkness. There had been need of rain for many days.
-       "Only a promise," Lao Er said.
-                                       Pearl S. Buck - Dragon Seed
+cheers,
+bern.
+
 
 
 
