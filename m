@@ -1,37 +1,51 @@
-Subject: An idea for the nodemgr
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1053648470.2156.4154.camel@stevek>
+Subject: Re: Errors on Firewire Drive ..Pl Help 
+In-Reply-To: Your message of "Wed, 21 May 2003 23:52:50 EDT."
+             <20030522035250.GS15796@phunnypharm.org> 
+References: <20030522034142.22346.qmail@web14007.mail.yahoo.com> 
+ <20030522034914.65970.qmail@web14008.mail.yahoo.com>  
+ <20030522035250.GS15796@phunnypharm.org>
 Mime-Version: 1.0
+From: Jonathan Buzzard <jonathan@buzzard.org.uk>
+Message-Id: <E19ItnR-00035S-00@jelly.buzzard.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 22 17:08:18 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu May 22 10:25:03 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-I'm looking at converting eth1394 to use the EUI (aka GUID) for the
-hardware address and have some driver specific data that needs to be
-associated with the GUID and would persist across bus resets for nodes
-that were not removed.
+bcollins@debian.org said:
+> Tell them that it messes up under windows98, and don't mention Linux.
+> I'm not sure what Linux has to do with the hardware working or not,
+> but that's their misunderstanding.=20
 
-My idea is that struct node_entry be extended in such a way that it
-could reference driver specific data.  I'm not sure what mechanism to
-use to lookup a reference to a driver's data (an O(1) algorithm would be
-ideal).
+I am not sure if mine is a DV3000, but it is a Maxtor external Firewire
+hard disk 60GB, 7200RPM. The model number on the bottom is FWRA060RGL001.
 
-Basically, I'm wondering what people think of high level drivers being
-able to store driver specific data with a node and be able to reference
-it by GUID.  Are there any drivers out there other than eth1394 that
-could use such functionality?
+I got it last September, and it worked just fine for a couple of
+months, then suddenly I started getting similar errors. I wondered
+at first if it was a Linux problem, but then I tried it under Windows
+2000 and it started doing something similar.
 
-Thanks,
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+Basically under Windows it just disappears from the Firewire bus and you
+get complaints from Windows about unsafe removals of the device.
+Tried different cables, and even a different laptop which had a
+built in Firewire interface under WinXP, all with the same results.
+
+I sort of lived with it for a few months then outgrew the drive anyway,
+so I have purchased a Lacie d2 drive with a 250GB 7200RPM drive, copied
+the data off the Maxtor piece of crap and I am about to send it back
+for a warranty repair. The Lacie d2 does not suffer from the same
+problems.
+
+Your story does not bode well for the replacement mind you.
+
+JAB.
+
+--=20
+Jonathan A. Buzzard                 Email: jonathan@buzzard.me.uk
+Northumberland, United Kingdom.       Tel: +44 1661-832195
+
 
 
 
