@@ -1,32 +1,45 @@
-From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: [Linux1394-cvslog] rev 810 - branches/linux-2.4
-Message-ID: <20030228230549.A30190@morpheus>
-References: <E18ow65-0003Ua-00@zachery.phunnypharm.org> <20030301021410.GN2896@phunnypharm.org> <"from bcollins"@debian.org> <20030228222539.A30048@morpheus>
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20030301021410.GN2896@phunnypharm.org>
+References: <E18ow65-0003Ua-00@zachery.phunnypharm.org>
+	 <20030301021410.GN2896@phunnypharm.org>
+Message-Id: <1046490223.1043.55.camel@titanium>
 Mime-Version: 1.0
-In-Reply-To: <20030228222539.A30048@morpheus>; from dmaas@maasdigital.com on Fri, Feb 28, 2003 at 10:25:39PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 20:07:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Feb 28 19:44:07 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-* Dan Maas (dmaas@maasdigital.com) wrote:
-> Yes, I did add the ASYNC_STREAM code to ohci1394.c, but it was only a
-> few extra lines and should do no harm since nobody will call it...
+On Fri, 2003-02-28 at 18:14, Ben Collins wrote:
+> On Fri, Feb 28, 2003 at 08:47:29PM -0500, SVN User wrote:
+> > Author: dmaas
+> > Date: 2003-02-28 20:47:27 -0500 (Fri, 28 Feb 2003)
+> > New Revision: 810
+> > 
+> > Modified:
+> >    branches/linux-2.4/ieee1394.h
+> >    branches/linux-2.4/ohci1394.c
+> >    branches/linux-2.4/ohci1394.h
+> > Log:
+> > sync ohci1394 as much as possible with trunk
+> 
+> Are you sure this works? You merged over half of the GASP stuff that
+> was in ohci1394 without the rest of what's in the ieee1394 layer. I
+> don't see much of this merge that really is needed in 2.4.
 
-I should add that I'm not really dead-set on this patch, so if you
-want to back it out, go ahead. I'm pretty sure the pci_pool conversion
-is OK (it works for me), if you back out anything I would only remove
-the ASYNC-specific stuff around lines 650 and 2700-2800.
+In general, this should be OK.  It won't break the existing async
+transmit.  The "GASP" changes to trunk/ohci1394 are really just support
+for the more generic async stream transmit.  ohci1394 knows nothing
+about GASP itself.  I can probably do a back-port of the GASP stuff and
+eth1394 sometime next week if no one else gets to it first and there is
+interest.
 
-You'll see I also brought over some whitespace changes from trunk -
-those are to reduce the noise when diffing...
 
-Regards,
-Dan
+-- 
+Steve Kinneberg <kberg@pobox.com>
 
 
 
