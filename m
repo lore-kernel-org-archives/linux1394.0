@@ -1,44 +1,57 @@
-Message-ID: <20030322115012.74862.qmail@web21501.mail.yahoo.com>
-From: =?iso-8859-7?q?=CD=E9=EA=FC=EB=E1=EF=F2=20=CA=E1=EB=EF=E3=F1=DF=E4=E7=F2?= <nikos_kalogridis@yahoo.gr>
-Subject: creative zen firewire driver
-MIME-Version: 1.0
-Content-Type: multipart/alternative; boundary="0-866478844-1048333812=:74362"
-Content-Transfer-Encoding: 8bit
+From: Manish Singh <manish.singh@oracle.com>
+Subject: Re: [PATCH] sbp2 re-plug support
+Message-ID: <20030321231914.GA32434@ca-server1.us.oracle.com>
+Reply-To: Manish Singh <manish.singh@oracle.com>
+References: <20030318093228.GA29593@control2.indigita.com> <20030320224229.GA28615@ca-server1.us.oracle.com> <20030321221134.GA12000@control2.indigita.com>
+Mime-Version: 1.0
+In-Reply-To: <20030321221134.GA12000@control2.indigita.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar 22 03:51:14 2003
+Date: Fri Mar 21 15:20:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jim Radford <radford@indigita.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
---0-866478844-1048333812=:74362
-Content-Type: text/plain; charset=iso-8859-7
-Content-Transfer-Encoding: 8bit
+On Fri, Mar 21, 2003 at 02:11:34PM -0800, Jim Radford wrote:
+> On Thu, Mar 20, 2003 at 02:42:29PM -0800, Manish Singh wrote:
+> > On Tue, Mar 18, 2003 at 01:32:35AM -0800, Jim Radford wrote:
+> > >   o Currently any scsi command received during disconnect get
+> > >     I/O errors, where I'm guessing we should return DID_BUS_BUSY
+> > >     so that they just keep getting retried until we are re-plugged or 
+> > >     timeout. I'm not sure how to do this.  Suggestions?
+> 
+> > IIRC, that's not good enough, since the SCSI layer will give up after a
+> > small number of retries even with DID_BUS_BUSY. You'd want to use
+> > scsi_block/unblock_requests for the duration of the busy time (as I've
+> > done in a previous patch posted to this list).
+> 
+> Hi Manish,
+> 
+> Thanks, scsi_block/unblock_requests is almost what I'm looking for,
+> but as far as I can see it disables on a per host, not per device,
+> basis, and I'd like per device.
+> 
+> There is a device_blocked field in the Scsi_Device structure but it
+> seems to be controlled by the scsi mid layer.  We might need a
+> device_self_blocked field in Scsi_Device that we can control analogous
+> to situation with the host_self_blocked and host_blocked fields in
+> Scsi_Host.
+> 
+> BTW, in looking at your patch it seems that you unblock the host after
+> the first device gets sbp2_update'ed, not after the last device on the
+> host gets updated, so with lots of devices there should still be the
+> same hole.  Of course currently we don't get notified when the last
+> device on a host gets updated. :-) One thing to try here would be to
+> disable per device (like above) on a reset and enable per device on
+> the update.
 
+Yes, you're right, per device would be much better. I like your idea
+of having a device_self_blocked akin to host_self_blocked; it seems
+the most straightforward way to solve this issue.
 
-I am planning on trying to build a driver for the firewire interface of the creative zen jukebox. Probably build a user space library on top of libraw1394 to provide a set of functions. It is going to be difficult as I will have to reverse engineer the jukebox protocol. Any ideas, suggestions or even help is more than welcome.
-
-P.S. It would also be nice to build a unified api library for that kind of devices.
-
-Nikos Kalogridis
-
-
-
-
-
----------------------------------
-Do You Yahoo!?
-Αποκτήστε την δωρεάν σας@yahoo.gr διεύθυνση  στο Yahoo! Mail.
-
---0-866478844-1048333812=:74362
-Content-Transfer-Encoding: 8bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-7"
-
-<P>I am planning on trying to build a driver for the firewire interface of the creative zen jukebox. Probably build a user space library on top of libraw1394 to provide a set of functions. It is going to be difficult as I will have to reverse engineer the jukebox protocol. Any ideas, suggestions or even help is more than welcome.</P>
-<P>P.S. It would also be nice to build a unified&nbsp;api library&nbsp;for that kind of devices.</P>
-<P>Nikos Kalogridis</P><BR><BR><p><br><hr size=1><b>Do You Yahoo!?</b><br>Αποκτήστε την δωρεάν σας
-@yahoo.gr διεύθυνση  στο 
-<a href="http://www.otenet.gr/">Yahoo! Mail</a>.<br>
---0-866478844-1048333812=:74362--
+-Manish
 
 
 
