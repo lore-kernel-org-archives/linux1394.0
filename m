@@ -1,37 +1,52 @@
-From: "P P" <frikindor3@hotmail.com>
-Subject: VIDEO1394_LISTEN_WAIT_BUFFER Problem
+From: Philippe =?ISO-8859-15?Q?Gramoull=E9?= <philippe.gramoulle@mmania.com>
+Subject: 2.6.0-test1-mm1: bad: scheduling while atomic! after removing
+ ohci1394 module
+Message-Id: <20030716180855.22d4a4f4.philippe.gramoulle@mmania.com>
 Mime-Version: 1.0
-Message-ID: <Law11-F87xKjtgZe0J6000159c6@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 09:16:17 2003
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Wed Jul 16 09:10:24 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: Linux IEEE 1394 Devel Mailing List <linux1394-devel@lists.sourceforge.net>
 
-Hi, I'm working on a Point Grey's Dragonfly digital camera, black and white 
-in a research projet to detect and track shapes in realtime.
+Hello,
 
-I'm trying to configure the dma transmission using the minimum possible 
-buffers because I need real time processing and no delay in the reception of 
-the frames, but when I set the dma buffers to 1 or 2, I always get de 
-VIDEO1394_LISTEN_WAIT_BUFFER ioctl failed.
+With 2.6.0-test1-mm1, i have the following in my logs after i rmmod'ed the
+ohci1394 module:
 
-When I made ONLY capture and draw frame, I have no problem even with high 
-number of  buffers, but when I put the postprocessing, the high number (3 or 
-more) of buffers translates to delay (which I can't accept due that realtime 
-is needed), and if I put 2 buffers I get the ioctl crash after 2 or 3 
-seconds. And I'm not able to get it work with only one buffer.
+bad: scheduling while atomic!
+Call Trace:
+ [<c011c958>] schedule+0x578/0x580
+ [<c0108ff2>] copy_thread+0x32/0x250
+ [<c011cd0c>] wait_for_completion+0x8c/0xf0
+ [<c011c9b0>] default_wake_function+0x0/0x30
+ [<c011c9b0>] default_wake_function+0x0/0x30
+ [<c012b9e1>] kill_proc_info+0x51/0x80
+ [<e0b87665>] nodemgr_remove_host+0x55/0xa0 [ieee1394]
+ [<e0b82fba>] highlevel_remove_host+0x8a/0xa0 [ieee1394]
+ [<e0b4163d>] ohci1394_pci_remove+0x3d/0x160 [ohci1394]
+ [<c018c93e>] sysfs_hash_and_remove+0x4e/0x7c
+ [<c022c75b>] pci_device_remove+0x3b/0x40
+ [<c0256916>] device_release_driver+0x66/0x70
+ [<c025694b>] driver_detach+0x2b/0x40
+ [<c0256bae>] bus_remove_driver+0x3e/0x80
+ [<c0256fc3>] driver_unregister+0x13/0x2a
+ [<c022ca56>] pci_unregister_driver+0x16/0x30
+ [<e0b41adf>] ohci1394_cleanup+0xf/0x11 [ohci1394]
+ [<c0137d89>] sys_delete_module+0x139/0x170
+ [<c014c1e5>] sys_munmap+0x45/0x70
+ [<c010b0ab>] syscall_call+0x7/0xb
 
-Any suggestion??
 
-I tested working without DMA, but the frame rate dropped to 20 fps, and I 
-need the 30 fps of the camera.
+Should i worry ?
 
-_________________________________________________________________
-MSN 8 with e-mail virus protection service: 2 months FREE* 
-http://join.msn.com/?page=features/virus
+Besides that, IEE1394 works fine with my DV camcorder.
 
+Thanks,
+
+Philippe
 
 
 
