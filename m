@@ -1,46 +1,51 @@
-Message-Id: <200403172105.i2HL5a8G019916@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: 1394b...bandwidth...
-In-Reply-To: <40581865.7010702@cs.hongik.ac.kr>
-MIME-Version: 1.0
+Subject: Re: where to start
+From: Mark Knecht <markknecht@comcast.net>
+In-Reply-To: <4056AD6E.7000502@btinternet.com>
+References: <4056AD6E.7000502@btinternet.com>
+Message-Id: <1079548196.849.2.camel@marksmusic.myvnc.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 17 13:06:06 2004
-Content-Type: TEXT/plain; charset=iso-2022-jp
-Content-Transfer-Encoding: 8bit
+Date: Wed Mar 17 10:31:03 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: yjcho@cs.hongik.ac.kr
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jim Maas <jamaas@btinternet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-On 17 Mar, 조율제 wrote:
-> 5. Hard : Samsung 80GB 7200rpm
-> 1. 1394b seq read
-> 128MB : 2,343,005 microsecond
+On Mon, 2004-03-15 at 23:31, Jim Maas wrote:
+> I've been following the mailings but am not experienced to solve this 
+> problem.
+> 
+> Is there somewhere I can go to get a list of things to check (newbie 
+> here :-(  )   to diagnose why
+> my computer will not find an external hard drive connected by 1394?  It 
+> works fine via usb 1.1 but would
+> prefer speed of 1394.
+> 
+> hp pavilion ze5200
+> Mandrake Community 10.0
+> 2.6.3 Kernel I think
+> 
+> Thanks a bunch for your help and patience.
+> 
+> Jim
+> 
 
-55 MB/s sounds plausible to me for such a harddisk over S800.
-I am not sure if this is already 'beta mode' arbitration but I
-would guess so.
+Jim,
+   I'm sorry nobody responded to you yet, so I'll try, even though I'm
+having similar problems.
 
-If you know the specs, you could decrease the gap count by
-sending phy config packets, e.g. with Manfred Weihs'
-1394commander. If decreased gap counts do not change the
-performace, then you know that the devices are talking beta.
+   The answer probably changes a bit from distribution to distribution,
+and also changes based on what sort of file system goodies you are
+running, like possibly devfs or udev or other things. (I don't know...) 
 
-> 2. 1394a seq read
-> 128MB : 5,454,711 microsecond
+   Anyway, take a look at 'cat /proc/scsi/scsi' to see if the drive is
+showing up there. Also try running 'cdrecord -scanbus' and see if it's
+getting picked up that way. 
 
-23 MB/s is exactly what I already get with a 5400 RPM disk over
-S400. The factor with the biggest performance impact here is the
-1394-1995 bus arbitration. The arbitration gaps can be tuned with
-the gap count. My disk delivers 35 MB/s with a very low gap
-count.
+   I think our questions are going to have similar answers.
 
-I don't know how much the PCI bus and other factors weigh in. But
-if you tested on a relatively idle system, the main factors are
-bus arbitration (on S400) and speed of the harddisk drive, IMO.
--- 
-Stefan Richter
--=====-=-=-- --== =---=
-http://arcgraph.de/sr/
+- Mark
 
 
 
