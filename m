@@ -1,41 +1,21 @@
 From: Jose Sanchez <joseos@okstate.edu>
 Subject: Re: Programming using the firewire interface
-Message-id: <3EA4828B.7080203@okstate.edu>
+Message-id: <3EA47FCC.4070604@okstate.edu>
 MIME-version: 1.0
 References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes>
  <3EA46823.3030408@okstate.edu> <1050955957.12519.35.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 21 14:46:03 2003
+Date: Mon Apr 21 14:34:05 2003
 Content-type: text/plain; format=flowed; charset=us-ascii
 Content-transfer-encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
 Cc: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Dan Maas <dmaas@maasdigital.com>
 
-Hi, I restarted my computer and insmod ohci1394 "attempt_root=1" and now 
-this is the output of devices:
+Hi, I didn't understand quite well what you told me, but I will sent to 
+you what is in devices:
 
-Node[00:1023]  GUID[0814436100000ecc]:
-  Vendor ID: `Unknown' [0x080028]
-  Capabilities: 0x000000
-  Bus Options:
-    IRMC(0) CMC(0) ISC(1) BMC(0) PMC(0) GEN(0)
-    LSPD(0) MAX_REC(32) CYC_CLK_ACC(255)
-  Unit Directory 0:
-    Software Specifier ID: 00a02d
-    Software Version: 000100
-    Length (in quads): 0
-Node[01:1023]  GUID[0814436100000e0f]:
-  Vendor ID: `Unknown' [0x080028]
-  Capabilities: 0x000000
-  Bus Options:
-    IRMC(0) CMC(0) ISC(1) BMC(0) PMC(0) GEN(0)
-    LSPD(0) MAX_REC(32) CYC_CLK_ACC(255)
-  Unit Directory 0:
-    Software Specifier ID: 00a02d
-    Software Version: 000100
-    Length (in quads): 0
-Node[02:1023]  GUID[0814435300000494]:
+Node[00:1023]  GUID[0814435300000494]:
   Vendor ID: `Linux OHCI-1394' [0x004063]
   Capabilities: 0x0083c0
   Bus Options:
@@ -46,21 +26,45 @@ Node[02:1023]  GUID[0814435300000494]:
     Nodes connected : 3
     Nodes active    : 3
     SelfIDs received: 3
-    Irm ID          : [02:1023]
-    BusMgr ID       : [02:1023]
+    Irm ID          : [00:1023]
+    BusMgr ID       : [00:1023]
     In Bus Reset    : no
-    Root            : yes
-    Cycle Master    : yes
+    Root            : no
+    Cycle Master    : no
     IRM             : yes
     Bus Manager     : yes
+Node[01:1023]  GUID[0814436100000e0f]:
+  Vendor ID: `Unknown' [0x080028]
+  Capabilities: 0x000001
+  Bus Options:
+    IRMC(0) CMC(0) ISC(1) BMC(0) PMC(0) GEN(0)
+    LSPD(0) MAX_REC(32) CYC_CLK_ACC(255)
+  Unit Directory 0:
+    Software Specifier ID: 00a02d
+    Software Version: 000100
+    Length (in quads): 0
+Node[02:1023]  GUID[0814436100000ecc]:
+  Vendor ID: `Unknown' [0x080028]
+  Capabilities: 0x000001
+  Bus Options:
+    IRMC(0) CMC(0) ISC(1) BMC(0) PMC(0) GEN(0)
+    LSPD(0) MAX_REC(32) CYC_CLK_ACC(255)
+  Unit Directory 0:
+    Software Specifier ID: 00a02d
+    Software Version: 000100
+    Length (in quads): 0
 
-But I still can not see images with coriander with the examples programs 
-I got it to work (I see the images of the two cameras).
+When I open gscanbus I got at the bottom of the page an icon that says 
+S400 Linux OHCI-1394, then above are two icon that say S400 AV/C Device, 
+which I suppost are my two firewire cameras.
+
+I tried modprobe ohci1394 attempt_root=1
+
+But still I don't know what to expect or see en gscanbus.
 
 Regards,
 
 Jose
-
 Dan Dennedy wrote:
 
 >On Mon, 2003-04-21 at 17:52, Jose Sanchez wrote:
