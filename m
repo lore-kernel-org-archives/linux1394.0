@@ -1,40 +1,25 @@
-Subject: Regressions from 2.6.0-test9 to 2.6.0 in sbp2.
-From: Matt Wright <matt@consultmatt.co.uk>
-Message-Id: <1072484581.9983.4.camel@localhost>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: video1394 patch
+Message-ID: <20031224160550.GB31573@phunnypharm.org>
+References: <1072197417.376.8.camel@spiff>
 Mime-Version: 1.0
+In-Reply-To: <1072197417.376.8.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec 26 16:27:00 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Dec 24 08:40:01 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-Hi,
+Your patch has been applied. Merry Christmas :)
 
-I've noticed some regressions in functionality from 2.6.0-test9 to
-2.6.0. I was running my laptop on 2.6.0-test9 with Redhat 9 for months
-with two Oxford Semi boxes (one OXFW911 and one OXFW900). Both could
-freely be turned on one after another (following chain direction of
-course) and everything would be fine and dandy.
-
-In 2.6.0 both drives only work if _BOTH_ units are on at boot and if
-either or both is disconnected and reconnected during runtime it will
-not become usable without:
-
-rmmod sbp2
-<long bus reset using 1394controller>
-modprobe sbp2
-
-If it survives that trick then both drives are once again usable. I've
-managed to ge it to work by using the 2.6.0-test9 drivers and altered
-the one line that used scsi_find_device to the same line as in the 2.6.0
-sbp2.c.
-
-Anyone any ideas? I can't get logs without reverting to old drivers so
-can someone tell me what they need before I go looking.
-
-Matt
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
