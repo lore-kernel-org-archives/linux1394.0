@@ -1,35 +1,36 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: rawiso update & documentation
-Message-ID: <20021029193325.A24026@morpheus>
-References: <20021025233437.A15431@morpheus> <20021027171303.A19648@morpheus> <20021028225631.A22518@morpheus> <3DBEBCB5.2010703@keyww.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Problems activating the drivers
+Message-ID: <20021030003324.GE1521@phunnypharm.org>
+References: <3DBF230C.3080800@okstate.edu>
 Mime-Version: 1.0
-In-Reply-To: <3DBEBCB5.2010703@keyww.com>; from tgriggs@keyww.com on Tue, Oct 29, 2002 at 08:52:05AM -0800
+In-Reply-To: <3DBF230C.3080800@okstate.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 29 16:34:03 2002
+Date: Tue Oct 29 16:34:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
+To: Jose Sanchez <joseos@okstate.edu>
 Cc: linux1394-devel@lists.sourceforge.net
 
-* Travis Griggs (tgriggs@keyww.com) wrote:
-> You, no doubt, expected the following results, but just so you're aware. 
-> I have dl'd the latest and rebuilt. At this point howdysend and howdyget 
-> are still not working. No big surprise really, I'll look forward to the 
-> merged libraw later in the week.
+On Tue, Oct 29, 2002 at 06:08:44PM -0600, Jose Sanchez wrote:
+> I have suse 8.1 and I have two firewire cameras connected to the 
+> computer.  The card is recognized but when I check the status it says 
+> that the drivers ieee1394, ohci1394 are not active.  I also try to use 
+> the testlibraw and it does not work.  Could you explain me how to 
+> activate the drivers?  We are trying to develop an stereo system with 
+> this two cameras in linux enviroment.
 
-OK, roger.
+You need to be more specific, like what commands you are running, the
+output you get and the output you expected.
 
-Maybe while I'm gone, try modifying the dvin.c and dvout.c I sent to
-the list. I *know* these work fine, I tested them myself.
+I suspect, at first glance, you need to do "modprobe ohci1394"
 
-It could be as simple as not passing -1 as the starting cycle to
-raw1394_iso_xmit_start(). (libraw neglects to choose the proper cycle
-in that case)
-
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
