@@ -1,94 +1,128 @@
-Subject: small reset cleanup patch
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1050354563.1899.1806.camel@stevek>
+Subject: Re: Enclosure with 2 IDE drives - only one seen
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030414202921.84939.qmail@web13403.mail.yahoo.com>
+References: <20030414202921.84939.qmail@web13403.mail.yahoo.com>
+Message-Id: <1050354371.16155.14.camel@localhost>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-2wAbXZW9B8nL02tca8GS"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 14 14:10:07 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
-
---=-2wAbXZW9B8nL02tca8GS
-Content-Type: text/plain
+Date: Mon Apr 14 14:08:08 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Todd I <todd_i@yahoo.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-All,
-As I noted in a previous message, there is a chance for a double reset
-to occur in the linux-2.4 branch in ohci1394.c.  Attached is a small
-patch to take care of that.  There were only a couple places where the
-reset type was not specified with one of the reset_type enums.  (In the
-places where I arbitrarily changed the numeric reset type to the
-LONG_RESET enum name, please feel free to adjust those to more
-appropriate types if LONG_RESET is inappropriate.)
+On Mon, 2003-04-14 at 16:29, Todd I wrote:
+> Here is the output with -DROM1394_DEBUG.
 
-Also, I'm not certain that the call to hpsb_reset_bus() in
-ohci_irq_handler() to break out of a bus reset loop will work as
-intended.  hpsb_reset_bus() checks if host->in_bus_reset is set and only
-issues the bus reset when host->in_bus_reset is not set.  I've changed
-it to call ohci_devctl directly which should make it work as I believe
-was intended according to the comment.
+> Node 1: 
+> -------------------------------------------------
+> bus info block length = 4
+> bus id = 0x31333934
+> bus options:
+>     isochronous resource manager capable: 0
+>     cycle master capable                : 0
+>     isochronous capable                 : 0
+>     bus manager capable                 : 0
+>     cycle master clock accuracy         : 255 ppm
+>     maximum asynchronous record size    : 64 bytes
+> GUID: 0x0030e001ee01cc12
+> rom1394_1 debug: directory has 6 entries
+> 
+> rom1394_1 debug: key/value: 0000000c/000083c0
+> 
+> rom1394_1 debug: key/value: 00000003/000030e0
+> 
+> rom1394_1 debug: key/value: 00000081/00000014
+> 
+> rom1394_1 debug: reading textual leaf: 0x0000fffff0000470
+> 
+> rom1394_1 debug: textual leaf length: 28 (0x0000001C) 00096b42
+> 426b0900
+> 
+> rom1394_1 debug: textual leaf is: (Wise Advanced Co., Ltd. )
+> 
+> rom1394_1 debug: key/value: 00000004/0000f911
+> 
+> rom1394_1 debug: key/value: 00000081/0000001c
+> 
+> rom1394_1 debug: reading textual leaf: 0x0000fffff0000498
+> 
+> rom1394_1 debug: textual leaf length: 12 (0x0000000C) 0005972d
+> 2d970500
+> 
+> rom1394_1 debug: textual leaf is: (FWIDE   )
+> 
+> rom1394_1 debug: key/value: 000000d1/00000001
 
-Also, note that the patch includes changes to both the trunk and 2.4
-branch.
+This is the beginning of the unit directory.
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+> 
+> rom1394_1 debug: directory has 15 entries
+> 
+> rom1394_1 debug: key/value: 00000012/0000609e
 
---=-2wAbXZW9B8nL02tca8GS
-Content-Disposition: attachment; filename=ohci_reset_cleanup.patch
-Content-Type: text/x-patch; name=ohci_reset_cleanup.patch; charset=ISO-8859-1
-Content-Transfer-Encoding: base64
+spec id for SBP-2
 
-SW5kZXg6IHRydW5rL29oY2kxMzk0LmMNCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0NCi0tLSB0cnVuay9vaGNpMTM5NC5j
-CShyZXZpc2lvbiA4NjQpDQorKysgdHJ1bmsvb2hjaTEzOTQuYwkod29ya2luZyBjb3B5KQ0KQEAg
-LTIzMTgsNyArMjMxOCw3IEBADQogCQkJCSAqIG9yIG91dCBtYW51YWxseSBpbnRvIGEgcG9ydCEg
-VGhlIGZvcmNlZCByZXNldCBzZWVtcw0KIAkJCQkgKiB0byBzb2x2ZSB0aGlzIHByb2JsZW0uIFRo
-aXMgbWFpbmx5IGVmZmVjdHMgbkZvcmNlMi4gKi8NCiAJCQkJaWYgKGxvb3BfY291bnQgPiAxMDAw
-MCkgew0KLQkJCQkJaHBzYl9yZXNldF9idXMoaG9zdCwgMSk7DQorCQkJCQlvaGNpX2RldmN0bCho
-b3N0LCBSRVNFVF9CVVMsIExPTkdfUkVTRVQpOw0KIAkJCQkJREJHTVNHKG9oY2ktPmlkLCAiRGV0
-ZWN0ZWQgYnVzLXJlc2V0IGxvb3AuIEZvcmNlZCBhIGJ1cyByZXNldCEiKTsNCiAJCQkJCWxvb3Bf
-Y291bnQgPSAwOw0KIAkJCQl9DQpJbmRleDogdHJ1bmsvaG9zdHMuYw0KPT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0t
-IHRydW5rL2hvc3RzLmMJKHJldmlzaW9uIDg2NCkNCisrKyB0cnVuay9ob3N0cy5jCSh3b3JraW5n
-IGNvcHkpDQpAQCAtMTY0LDcgKzE2NCw3IEBADQogICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0
-b3JlKCZob3N0c19sb2NrLCBmbGFncyk7DQogDQogICAgICAgICBoaWdobGV2ZWxfYWRkX2hvc3Qo
-aG9zdCk7DQotICAgICAgICBob3N0LT5kcml2ZXItPmRldmN0bChob3N0LCBSRVNFVF9CVVMsIDAp
-Ow0KKyAgICAgICAgaG9zdC0+ZHJpdmVyLT5kZXZjdGwoaG9zdCwgUkVTRVRfQlVTLCBMT05HX1JF
-U0VUKTsNCiB9DQogDQogdm9pZCBocHNiX3JlbW92ZV9ob3N0KHN0cnVjdCBocHNiX2hvc3QgKmhv
-c3QpDQpJbmRleDogYnJhbmNoZXMvbGludXgtMi40L29oY2kxMzk0LmMNCj09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0NCi0t
-LSBicmFuY2hlcy9saW51eC0yLjQvb2hjaTEzOTQuYwkocmV2aXNpb24gODY0KQ0KKysrIGJyYW5j
-aGVzL2xpbnV4LTIuNC9vaGNpMTM5NC5jCSh3b3JraW5nIGNvcHkpDQpAQCAtOTAyLDggKzkwMiw2
-IEBADQogCWNhc2UgUkVTRVRfQlVTOg0KIAkJREJHTVNHKG9oY2ktPmlkLCAiZGV2Y3RsOiBCdXMg
-cmVzZXQgcmVxdWVzdGVkJXMiLA0KIAkJICAgICAgIGF0dGVtcHRfcm9vdCA/ICIgYW5kIGF0dGVt
-cHRpbmcgdG8gYmVjb21lIHJvb3QiIDogIiIpOw0KLQkJc2V0X3BoeV9yZWdfbWFzayAob2hjaSwg
-MSwgMHg0MCB8IChhdHRlbXB0X3Jvb3QgPyAweDgwIDogMCkpOw0KLQkJLy9zZXRfcGh5X3JlZ19t
-YXNrIChvaGNpLCAxLCAweDQwIHwgKGF0dGVtcHRfcm9vdCA/IDB4ODAgOiAwKSk7DQogCQlzd2l0
-Y2ggKGFyZykgew0KIAkJY2FzZSBTSE9SVF9SRVNFVDoNCiAJCQlwaHlfcmVnID0gZ2V0X3BoeV9y
-ZWcob2hjaSwgNSk7DQpAQCAtMjMzNCw3ICsyMzMyLDcgQEANCiAJCQkJICogb3Igb3V0IG1hbnVh
-bGx5IGludG8gYSBwb3J0ISBUaGUgZm9yY2VkIHJlc2V0IHNlZW1zDQogCQkJCSAqIHRvIHNvbHZl
-IHRoaXMgcHJvYmxlbS4gVGhpcyBtYWlubHkgZWZmZWN0cyBuRm9yY2UyLiAqLw0KIAkJCQlpZiAo
-bG9vcF9jb3VudCA+IDEwMDAwKSB7DQotCQkJCQlocHNiX3Jlc2V0X2J1cyhob3N0LCAxKTsNCisJ
-CQkJCW9oY2lfZGV2Y3RsKGhvc3QsIFJFU0VUX0JVUywgTE9OR19SRVNFVCk7DQogCQkJCQlEQkdN
-U0cob2hjaS0+aWQsICJEZXRlY3RlZCBidXMtcmVzZXQgbG9vcC4gRm9yY2VkIGEgYnVzIHJlc2V0
-ISIpOw0KIAkJCQkJbG9vcF9jb3VudCA9IDA7DQogCQkJCX0NCkluZGV4OiBicmFuY2hlcy9saW51
-eC0yLjQvaG9zdHMuYw0KPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0tIGJyYW5jaGVzL2xpbnV4LTIuNC9ob3N0cy5j
-CShyZXZpc2lvbiA4NjQpDQorKysgYnJhbmNoZXMvbGludXgtMi40L2hvc3RzLmMJKHdvcmtpbmcg
-Y29weSkNCkBAIC0xNTUsNyArMTU1LDcgQEANCiAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3Rv
-cmUoJmhvc3RzX2xvY2ssIGZsYWdzKTsNCiANCiAgICAgICAgIGhpZ2hsZXZlbF9hZGRfaG9zdCho
-b3N0KTsNCi0gICAgICAgIGhvc3QtPmRyaXZlci0+ZGV2Y3RsKGhvc3QsIFJFU0VUX0JVUywgMCk7
-DQorICAgICAgICBob3N0LT5kcml2ZXItPmRldmN0bChob3N0LCBSRVNFVF9CVVMsIExPTkdfUkVT
-RVQpOw0KIH0NCiANCiB2b2lkIGhwc2JfcmVtb3ZlX2hvc3Qoc3RydWN0IGhwc2JfaG9zdCAqaG9z
-dCkNCg==
+> rom1394_1 debug: key/value: 00000013/00010483
 
---=-2wAbXZW9B8nL02tca8GS--
+sw version for SBP-2
+
+> rom1394_1 debug: key/value: 0000003c/00000131
+> 
+> rom1394_1 debug: key/value: 00000054/0000c000
+> 
+> rom1394_1 debug: key/value: 0000003a/00003c08
+> 
+> rom1394_1 debug: key/value: 00000038/0000609e
+> 
+> rom1394_1 debug: key/value: 00000039/000104d8
+> 
+> rom1394_1 debug: key/value: 0000003b/00000000
+> 
+> rom1394_1 debug: key/value: 0000003d/00000003
+> 
+> rom1394_1 debug: key/value: 00000014/004e0000
+> 
+> rom1394_1 debug: key/value: 00000017/00000001
+> 
+> rom1394_1 debug: key/value: 00000081/00000014
+> 
+> rom1394_1 debug: reading textual leaf: 0x0000fffff00004b0
+> 
+> rom1394_1 debug: textual leaf length: 36 (0x00000024) 000b20d5
+> d5200b00
+> 
+> rom1394_1 debug: textual leaf is: (Wise Advanced IDE Devices LUN 0 )
+> 
+> rom1394_1 debug: key/value: 00000014/004e0001
+> 
+> rom1394_1 debug: key/value: 00000017/00000000
+> 
+> rom1394_1 debug: key/value: 00000081/0000001d
+> 
+> rom1394_1 debug: reading textual leaf: 0x0000fffff00004e0
+> 
+> rom1394_1 debug: textual leaf length: 36 (0x00000024) 000b3a51
+> 513a0b00
+> 
+> rom1394_1 debug: textual leaf is: (Wise Advanced IDE Devices LUN   )
+
+I see a repeating pattern of keys 0x14, 0x17, 0x81. The key we use in
+the sbp2 module for a LUN (sub)directory is 0xd4. Perhaps 0x14 is
+another identifier for a LUN but is not a LUN directory. Yes, according
+to the spec, it is, but there are some fields in that directory entry I
+do not fully understand the implications of. Unfortunately, the code
+modification to handle this case is not trivial, and I am not confident
+at making the changes without being able to test it especially as it
+involved kernel dynamic memory allocation.
+
+If you or anyone else confident or able to test this is brave, I point
+you to nodemgr_process_unit_directory() in nodemgr.c.
+
++-DRD-+
+ 
+
 
 
 
