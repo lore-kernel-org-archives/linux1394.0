@@ -1,38 +1,56 @@
-Subject: svn version 1063
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1064251929.6656.18.camel@stevek.acms.com>
+From: Georg Nikodym <georgn@somanetworks.com>
+Subject: Re: Problem with ohci1394/sbp2
+Message-Id: <20030922105608.529c4669.georgn@somanetworks.com>
+In-Reply-To: <1063909274.1253.12.camel@festa.omgwallhack.org>
+References: <1063909274.1253.12.camel@festa.omgwallhack.org>
 Mime-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pgp-signature";
+ micalg="pgp-sha1"; boundary="Multipart_Mon__22_Sep_2003_10_56_08_-0400_3W=.TOzomg7=cBhS"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 22 10:33:06 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Sep 22 07:57:22 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Julian Blake Kongslie <jblake@omgwallhack.org>
+Cc: bcollins@debian.org, linux-kernel <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-Am I missing something or should the change below, committed in 1063, be
-applied to the other cases in handle_incoming_packet()?
+--Multipart_Mon__22_Sep_2003_10_56_08_-0400_3W=.TOzomg7=cBhS
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 
---- trunk/ieee1394_core.c       (revision 1062)
-+++ trunk/ieee1394_core.c       (revision 1063)
-@@ -820,6 +820,8 @@
-                 if (rcode >= 0) {
-                         fill_async_readblock_resp(packet, rcode, length);
-                         send_packet_nocare(packet);
-+                } else {
-+                        free_hpsb_packet(packet);
-                 }
-                 break;
+On Thu, 18 Sep 2003 11:21:14 -0700
+Julian Blake Kongslie <jblake@omgwallhack.org> wrote:
 
+[data elided...]
 
-The TCODE_LOCK_REQUEST case already has the call to free_hpsb_packet().
+> I cannot access the drive - it is not shown in /proc/scsi/scsi, there
+> are no devices for it in /dev/scsi.
+> 
+> I am running without ACPI, without APIC, with APM, on a
+> single-processor Intel Pentium 3 machine.
 
--- 
-Steve Kinneberg
-ACM Systems, Inc.
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
+I have similar problems (in that at some point, the kernel decides it
+cannot talk to the disk).  I have a similar config except that I do not
+compile any of the 1394 stuff as modules.
 
+> This drive works perfectly in 2.4.22, and in Windows.
+
+Ditto (but that I don't run Windows).  This problem has sent me back to
+2.6.0-test4 (where my FW works).
+
+-g
+
+--Multipart_Mon__22_Sep_2003_10_56_08_-0400_3W=.TOzomg7=cBhS
+Content-Type: application/pgp-signature
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQE/bw2LoJNnikTddkMRAomSAJ9iaUPYDlftkMqY+cjAUNCC2kvfLACfWihd
+1JTZHYaHKvbJV9NemKscFGk=
+=1j3w
+-----END PGP SIGNATURE-----
+
+--Multipart_Mon__22_Sep_2003_10_56_08_-0400_3W=.TOzomg7=cBhS--
 
 
 
