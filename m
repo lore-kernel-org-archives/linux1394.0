@@ -1,31 +1,32 @@
 From: Dan Christian <Daniel.A.Christian@NASA.gov>
 Reply-To: Daniel.A.Christian@NASA.gov
-Subject: image capture and hubs
+Subject: 2.4.21/962 build problem
 MIME-Version: 1.0
-Message-Id: <200306181627.42058.Daniel.A.Christian@NASA.gov>
+Message-Id: <200306181620.37985.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 16:28:23 2003
+Date: Wed Jun 18 16:21:08 2003
 Content-Type: text/plain;
   charset="us-ascii"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I trying to capture some images from machine vision cameras.
+I'm having some trouble building 2.4.21 using the nightly tarball 
+(revision 962).
 
-When the cameras are directly connected to the card, thing usually work 
-fine (sometimes I have to reload the drivers).  However, if I plug them 
-into a hub, then nothing works.  I can see the camera, but can't get 
-video from it.  
+First of all the tarball seems to be missing Config.in.  So I used the 
+one from 2.4.21.  That lets "make oldconfig" work.
 
-I've tried two different brands of hubs, and different cameras.  
-Re-plugging the camera doesn't help.  Re-loading the drivers doesn't 
-help.
+Second, it fails in "make dep" with this message:
 
-I tried to build the latest snapshot, but that won't build (see separate 
-posting).
+make -C ieee1394 fastdep
+make[4]: Entering directory `/usr/src/linux-2.4.21/drivers/ieee1394'
+make[4]: *** No rule to make target `fastdep'.  Stop.
+make[4]: Leaving directory `/usr/src/linux-2.4.21/drivers/ieee1394'
 
-Any ideas?
+The kernel is building for Athlon-SMP with symbol versioning disabled.
+
+What do I need to do to get this to build?
 
 -Dan
 
