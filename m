@@ -1,42 +1,38 @@
-Message-Id: <200210221944.g9MJilSE028717@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: 1394 on 32 bit architectures
-In-Reply-To: <Pine.LNX.4.44.0210221437250.2021-100000@jeckle.adv>
+References: <20021022122400.GO536@phunnypharm.org>
+	<Pine.LNX.4.44.0210221345440.2021-100000@jeckle.adv>
+	<20021022130843.GQ536@phunnypharm.org>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <20021022130843.GQ536@phunnypharm.org>
+Message-ID: <m3vg3u8fvn.fsf@DK300KRH.bang-olufsen.dk>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 22 12:46:02 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Tue Oct 22 11:54:06 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: mxs@adv.sonybpe.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Matthew Spencer <mxs@adv.sonybpe.com>, linux1394-devel@lists.sourceforge.net
 
-On 22 Oct, you wrote to linux1394-devel@lists.sourceforge.net:
-> [...]
-> saw the output from the proc fs showing the GUID of the node I just 
-> inserted.  It only showed 0's in the top 32 bits.  This would appear to be 
-> a problem with the formatted output code.
+Ben Collins <bcollins@debian.org> writes:
 
-Two lines quoted from nodemgr.c:
 
-		PUTF("Node[" NODE_BUS_FMT "]  GUID[%016Lx]:\n",
-		     NODE_BUS_ARGS(ne->nodeid), (unsigned long long)ne->guid);
+[...]
 
-		PUTF("    Mask  : %016Lx\n", (unsigned long long)ne->tpool->pool);
+> > I am looking into removing the need to 64 bit registers for 32 bit 
+> > architectures in a way that can easily be merged into the head of the 1394 
+> > repository, this will be needed for arm architectures to work with the 
+> > current 1394 drivers.  Who should I be talking to in order to get these 
+> > patches merged with the head?
+> 
+> Look. This sounds like a problem in your compiler or your system. It's
+> not a bug in linux1394. Besides, we are making use mostly of u64, which
+> should be defined on your system to a 64bit data type. I don't care if
+> it's a long long or a "really freaking long", so long as it is 64bits.
 
-I'm not sure about this, but the printf(3) man page I have here
-tells that the "L" modifier is for floating point arguments,
-while "l" and "ll" are for integer arguments. (L is not specified
-by ANSI C, nor is long long.) Gcc 2.95.3/i386 does not warn about
-this modifier, and a test reveals that it indeed takes it as a
-long long modifier for integers --- but that does not necessarily
-mean L is OK everywhere.
+That would be a cool type modifier, though.
 
-See if %016llx instead of %016Lx makes a difference for you.
--- 
-Stefan Richter
--=====-=--=- =-=- =-==-
-http://arcgraph.de/sr/
+Kristian
 
 
 
