@@ -1,69 +1,35 @@
-Message-Id: <200210220105.g9M15nTE010216@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: ohci1394 for CardBus status (was Re: Still EXPERIMENTAL?)
-In-Reply-To: <20021021230308.GA21309@codepoet.org>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: delurking with questions
+Message-ID: <20021021205016.B6748@morpheus>
+References: <3DB476D8.7080509@keyww.com>
+Mime-Version: 1.0
+In-Reply-To: <3DB476D8.7080509@keyww.com>; from tgriggs@keyww.com on Mon, Oct 21, 2002 at 02:51:20PM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 18:07:03 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Mon Oct 21 17:51:04 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org, andersen@codepoet.org
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On 21 Oct, Erik Andersen wrote:
-> On Mon Oct 21, 2002 at 06:46:13PM -0400, Ben Collins wrote:
->> Besides that, I've never see any patches relating to this. I'd love for
->> cardbus support to be in the kernel, but it seems everyone wants to rely
->> on the ohci1394_cb stuff, and so nothing ever gets back to us.
+* Travis Griggs (tgriggs@keyww.com) wrote:
+> * Where can I go to get a short list of the iso api and how to use it?
+> 
+> * Formerly, I had written my little send/recieve programs based on one 
+> of the test-libraw boilerplate programs? Are there newer/better examples 
+> of just iso setup, send, recieve.
 
-I'm actually using both the pcmcia-cs drivers and the 2.4 style
-CardBus driver, just out of curiosity. The reaction of the
-pcmcia-cs variant to hot-eject is even more harsh than that of
-ohci1394 + kernel-pcmcia. The former crashes instantly somewhere
-in the swapper (that's what I see for a moment in the text
-console; a serial console would be needed to find out). The
-latter does no harm until you attempt to re-use the driver by a
-second insertion, which still does not necessarily lock up the
-whole system.
+The existing raw1394 ISO api does not work very well. I recommend you
+test the new/improved rawiso branch I am working on. You'll need to
+install an SVN client to get the code from SVN (see
+linux1394.org). The rawiso branch includes a patch to libraw1394 that
+adds the new ISO api to raw1394.h. (if you are interested in testing
+this, let me know - I will promise to write more thorough
+documentation and provide example code).
 
-As for the suspend/resume: While we are used to the fact that
-other cards (and drivers) wake up fine after suspend/resume,
-there is no guarantee that *every* CardBus card can do this.
-(Or is this a requirement to call it 'CardBus card'? --- Wrong
-mailing list, sorry to bother you.)
-
-So far the pcmcia-cs stub drivers improve nothing in the suspend/
-resume behaviour except for a printk, BTW.
-
-> Nope.  I took a look at porting the ohci1394_cb stuff, but it was
-
-No need to do it yourself. (A backport is already there for those
-who need it. I grabbed the patch from this list and archived it
-on my webpage.)
-
-> going to be messy and I prefer to not have pcmcia-cs get
-> involved.  I just use the 1394 stuff (as provided via the daily
-> snapshots or more recently cvsweb tarballs).  I have pcmcia-cs
-> configured to ignore cardbus stuff and I use the hotplug driver
-> to do on-demand driver loading.  It works great (esp w/my hotplug
-> scsi patches).  Except when doing a resume, when it locks up my
-> Dell laptop.
-
-Well, I see just the 1394 subsystem stuck in a less than useful
-state here --- nodes cannot be reached, bus topology changes are
-not recognized anymore --- but I can still unload raw1394 and
-ohci1394 safely. Except if sbp2 is also present, which regularly
-leads to a catch 22 with reboot as last resort. Other high level
-drivers may be less critical here, as raw1394 is.
-
-But, however dangerous resume and eject are, the currently
-necessary workaround is trivial.
--- 
-Stefan Richter
--=====-=--=- =-=- =-==-
-http://arcgraph.de/sr/
-
+Regards,
+Dan
 
 
 
