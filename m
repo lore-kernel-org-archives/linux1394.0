@@ -1,28 +1,25 @@
-Message-ID: <4153375A.9060609@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-ID: <4152EB1C.5020406@ppp0.net>
+From: Jan Dittmer <jdittmer@ppp0.net>
 MIME-Version: 1.0
-Subject: Re: rawiso support for pcilynx
-References: <20040922155532.GS4273@conscoop.ottawa.on.ca>
-In-Reply-To: <20040922155532.GS4273@conscoop.ottawa.on.ca>
+Subject: Re: Oops in dv1394_remove_host (inkl. fix)
+References: <4152E890.5030500@ppp0.net>
+In-Reply-To: <4152E890.5030500@ppp0.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 23 13:52:04 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Sep 23 08:27:05 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <linux1394@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org
 
-Jody McIntyre wrote:
-> Is anyone working on rawiso support for pcilynx?  I'm willing to do the
-> work; just trying to avoid duplication of effort.
+Jan Dittmer wrote:
+> I was playing around with dummyphp. When removing the pci device
+> of ohci1394 I got an oops due to the missing initialization
+> of the .name attribute of the dummy driver (I think).
 
-I had the plan to do this some time ago, but due to lack of time I was 
-not able to implement this and I will not have enough spare time in the 
-near future.
-So please go on. I would appreciate to see the rawiso API working on 
-pcilynx. Then we could eventually drop the old ISO API.
+Indeed, I just tested it and it really fixes the issue :-)
 
-Manfred
+Jan
 
 
 
