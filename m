@@ -1,36 +1,139 @@
-From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <14614087226.20031203000112@php-site.de>
-Subject: ARM get_buf ?
-In-Reply-To: <20031201210212.GA2184@admingilde.org>
-References: <20031201210212.GA2184@admingilde.org>
-MIME-Version: 1.0
+From: Martin Waitz <tali@admingilde.org>
+Subject: [PATCH] fix use-after-free in sbp2.c
+Message-ID: <20031201210212.GA2184@admingilde.org>
+Mime-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="ZPt4rx8FFjLCG7dd"
+Content-Disposition: inline
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  2 15:02:01 2003
-Content-Type: text/plain; charset="ISO-8859-15"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Dec  2 03:46:04 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hello Everybody,
+--ZPt4rx8FFjLCG7dd
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-      I  am  trying  to  understand  the  the great ARM functionality.
-      Everything  works  good,  but I don't understand the arm_get_buf
-      function. What does this function do? As far as I understand ARM
-      it  allocates  memory  corresponding  to  the size of the memory
-      range  that's  mapped. What's done when arm_get_buf is called? I
-      looked  through  the kernel sources and the rawlib sources but I
-      am  not  really sure. Either it copies the memory from kernel to
-      user  space  or  it  mappes  it  directly.  Corresponding to the
-      function  description  it  copies  the  memory,  but there is no
-      reason  to  do so. Isn't it? A direct mapping would be much more
-      efficient.  Actually,  I  am  not  sure  which one is used. Does
-      anybody knows this for sure?
+hi :)
 
-Thank you in advance
-Matthias H=E4nel
+when using some checking code (CONFIG_DEBUG_{SLAB,SPINLOCK_SLEEP},
+sbp2 fails to log in into my external hd enclosure.
+
+that is because sbp2_agent_reset sends a packet and waits
+for its delivery.
+however, the function used to create the packet activates
+auto-destruct of the packet via hpsb_set_packet_complete_task.
+thus, the semaphore used for synchronization is destroyed
+while the sending task is waiting.
+
+the following patch (against -test11) fixes sbp2 for me
 
 
+
+Index: work/drivers/ieee1394/sbp2.c
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- work.orig/drivers/ieee1394/sbp2.c	2003-11-28 23:49:11.000000000 +0100
++++ work/drivers/ieee1394/sbp2.c	2003-12-01 02:27:40.000000000 +0100
+@@ -385,14 +387,18 @@
+         if (!packet)
+                 return NULL;
+=20
+-	hpsb_set_packet_complete_task(packet, (void (*)(void*))sbp2_free_packet,
+-				      packet);
+-
+ 	hpsb_node_fill_packet(ne, packet);
+=20
+ 	return packet;
+ }
+=20
++static void
++sbp2util_autoclean_packet(struct hpsb_packet *packet)
++{
++	hpsb_set_packet_complete_task(packet, (void (*)(void*))sbp2_free_packet,
++				      packet);
++}
++
+=20
+ /*
+  * This function is called to create a pool of command orbs used for
+@@ -1763,6 +1769,7 @@
+ 	if (wait) {
+ 		down(&packet->state_change);
+ 		down(&packet->state_change);
++		sbp2_free_packet(packet);=20
+ 	}
+=20
+ 	/*
+@@ -2063,6 +2070,7 @@
+ 				SBP2_ERR("sbp2util_allocate_write_packet failed");
+ 				return(-ENOMEM);
+ 			}
++			sbp2util_autoclean_packet(packet);
+=20=09=09
+ 			packet->data[0] =3D ORB_SET_NODE_ID(hi->host->node_id);
+ 			packet->data[1] =3D command->command_orb_dma;
+@@ -2113,6 +2121,7 @@
+ 				SBP2_ERR("sbp2util_allocate_write_packet failed");
+ 				return(-ENOMEM);
+ 			}
++			sbp2util_autoclean_packet(packet);
+=20
+ 			SBP2_ORB_DEBUG("ring doorbell, command orb %p", command_orb);
+
+
+the following small part is needed to make sbp2 compile with
+debug enabled
+
+Index: work/drivers/ieee1394/sbp2.c
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- work.orig/drivers/ieee1394/sbp2.c	2003-11-28 23:49:11.000000000 +0100
++++ work/drivers/ieee1394/sbp2.c	2003-12-01 02:27:40.000000000 +0100
+@@ -603,7 +609,7 @@
+ 	struct unit_directory *ud;
+ 	struct sbp2scsi_host_info *hi;
+=20
+-	SBP2_DEBUG(__FUNCTION__);
++	SBP2_DEBUG("%s()", __FUNCTION__);
+=20
+ 	ud =3D container_of(dev, struct unit_directory, device);
+=20
+@@ -628,7 +634,7 @@
+ 	struct unit_directory *ud;
+ 	struct scsi_id_instance_data *scsi_id;
+=20
+-	SBP2_DEBUG(__FUNCTION__);
++	SBP2_DEBUG("%s()", __FUNCTION__);
+=20
+ 	ud =3D container_of(dev, struct unit_directory, device);
+ 	scsi_group =3D ud->device.driver_data;
+=20
+
+--=20
+CU,		  / Friedrich-Alexander University Erlangen, Germany
+Martin Waitz	//  Department of Computer Science 3       _________
+______________/// - - - - - - - - - - - - - - - - - - - - ///
+dies ist eine manuell generierte mail, sie beinhaltet    //
+tippfehler und ist auch ohne grossbuchstaben gueltig.   /
+
+--ZPt4rx8FFjLCG7dd
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQE/y6xUj/Eaxd/oD7IRAly3AJ9Ff8OLB7dGnmPDaAUmY1dgqtwuUgCeJdij
+uAebBDR5Px2n2yhFS7zxfAo=
+=FmeC
+-----END PGP SIGNATURE-----
+
+--ZPt4rx8FFjLCG7dd--
 
 
 
