@@ -1,44 +1,49 @@
-Message-Id: <200401311128.i0VBSRqs007975@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: disk and 2 computers connected to 1394
-In-Reply-To: <Pine.LNX.4.44.0401232304400.3103-100000@c-12-118.fx.ro>
+Message-ID: <20040203234618.960.qmail@web40612.mail.yahoo.com>
+From: Vladimir Avdonin <vldmrrr@yahoo.com>
+Subject: Re: libraw1394 AdressRangeMapping questions
+In-Reply-To: <15820.1075792597@www37.gmx.net>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  3 17:02:05 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Tue Feb  3 15:47:03 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ivanm@fx.ro
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 23 Jan, Ivan Milicin wrote:
-> If I have 2 computers and a HDD device connected to 1394
-> how can I controll witch one can have access to the disk
-> drive (one of them can be WinXP and the other Linux, or
-> both Linux)?
+Guten Tag,
 
-There is currently no way to control it beyond when the PCs are
-connected (and the sbp2 driver module is loaded under Linux).
+--- Alexander Neundorf <a.neundorf-work@gmx.net> wrote:
 
-You can switch the sbp2 driver to non-exclusive login, meaning
-that two PCs(initiators) with this option could login into a
-SBP-2 target simultaneously. This is only useful with targets
-that support multiple initiators and with some sort of filesystem
-synchronization between the initiators. IOW, no option for
-Windows/ Linux combinations.
+> > Also, raw1394 allocates real kernel memory for mapped range read buffer. I
+> 
+> > was going to map hardware registers and sram at fixed physical addresses
+> onto 
+>  
+> I would not do this. Do you really want to expose hardware registers
+> directly to the rest of the world via 
+> firewire ? 
+>  
+> Maybe you can describe a bit more what you want to do. I'd suggest setting
+> up some arm areas, and the 
+> associated handlers should be responsible to receive the data which you
+> write there. 
 
-Other potential features for the Linux sbp2 driver that allow
-control over login policy from user space have been discussed
-briefly on this list some times, but there is no implementation
-yet that I know of.
+Well, I am designing sort of cross between digital video camera and analog data
+acquisition interface for biological research. The board has an embedded
+processor running linux but the actual task of data acquisition and streaming
+is controlled by fpga. The acquisition parameters are set up by user on desktop
+and are fed to fpga through set of memory mapped registers and sram memory. I
+can not see what could be wrong with directly exposing these to software
+running on desktop. Well, directly is still through the arm area handlers. But
+having read buffers in kernel memory for such areas is not needed.
 
-You won't be able to control the login policy of the Windows PC
-anyway.
--- 
-Stefan Richter
--=====-=-=-- ---= =====
-http://arcgraph.de/sr/
+Vladimir
 
+__________________________________
+Do you Yahoo!?
+Yahoo! SiteBuilder - Free web site building tool. Try it!
+http://webhosting.yahoo.com/ps/sb/
 
 
 
