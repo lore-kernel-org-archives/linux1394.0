@@ -1,42 +1,40 @@
-Subject: RE: Cycle master patch
+Subject: Re: rawiso update & documentation
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <002301c27af3$9bd319e0$2b416b82@ai.sri.com>
-References: <002301c27af3$9bd319e0$2b416b82@ai.sri.com>
-Message-Id: <1035771165.10590.58.camel@kino.dennedy.org>
+In-Reply-To: <m3wuo4dn18.fsf@localhost.localdomain>
+References: <20021025233437.A15431@morpheus>
+	<3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus>
+	<20021026152431.A16615@morpheus>  <m3wuo4dn18.fsf@localhost.localdomain>
+Message-Id: <1035766091.10555.10.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 27 18:20:01 2002
+Date: Sun Oct 27 16:55:01 2002
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: Dan Maas <dmaas@maasdigital.com>, Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2002-10-23 at 20:23, Kurt Konolige wrote:
-> I revised it and resent it.  The call to handle_selfid now comes after the
-> bus reset int is reset, and the hpsb call contains the cycle master check,
-> so pcilynx should find it if it calls the hpsb routines.
+On Sun, 2002-10-27 at 08:33, Kristian Hogsberg wrote:
 > 
-> Just for reference, I've attached the patch again.  I also took out the size
-> = 0 check in video1394, as unnecessary.
+> If you want to do a clean break, I think we should kill off completely
+> at least video1394 and possibly also dv1394, if you can provide
+> similar functionality in rawiso.  I've been maintaining video1394 on
+> and off, and I don't know of any applications using it, so it's a pain
+> to work with, because you can't really test your changes.
 
-I tested that patch, and it has improved things. I tested with my
-digital camera, which is the most picky type of device I have with
-respect to this issue. I applied the patch to Rev 530 (original ieee1394
-in kernel 2.4.19) because current Subversion is very broken for me. (As
-reported earlier, something with respect to async write is broken, and
-we need this in order to initialize the camera.)
+Public, known applications using video1394 are:
+libdc1394
+dvconnect (in libdv and dvbackup)
+Kino (for DV tranmission)
+maybe dvts
 
-Using original, I was able to plug/unplug several devices a number of
-times and eventually kill cycle master on the bus when my non-CMC camera
-became root. After the patch, I was never able to kill cycle master on
-the bus, and the non-CMC camera never became root. I could reliably see
-"Valid cycle master found" in dmesg after each successful bus reset.
-Also, I no longer need to use attempt_root=1 when loading ohci1394.
-
-The only problems I had with either version I tested were bus reset
-related, which results in no nodes being reported available through
-raw1394.
+I plan to port the top 3 above to use rawiso. I am even willing to say,
+at a certain version of each, that they no longer support kernel 2.4 and
+video1394, and kernel 2.6/3.0 (will be based on rawiso) and libraw1349
+v? are required. All of the above projects have reached a fair level of
+maturity and usefulness that coincides well with the kernel 2.4 series.
+The dawn of rawiso and kernel 2.6/3.0 are the dawn of a new generation
+in the applications as well.
 
 
 
