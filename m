@@ -1,64 +1,61 @@
-Message-ID: <3EEB14F3.4030308@cs.unc.edu>
+Message-ID: <3EEB1416.5060403@cs.unc.edu>
 From: Justin Hensley <hensley@cs.unc.edu>
 MIME-Version: 1.0
-Subject: Re: rebuild modules ieee1394 only?
-References: <200306140914.h5E9EYnX006718@hirsch.in-berlin.de>
-In-Reply-To: <200306140914.h5E9EYnX006718@hirsch.in-berlin.de>
+Subject: Re: help
+References: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
+In-Reply-To: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 14 05:29:09 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sat Jun 14 05:26:03 2003
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "Gothard, Benny M." <BENNY.M.GOTHARD@saic.com>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-thanks!
+I think that's what trigger mode 3  is for.  We're using the pointgrey 
+dragonfly in trigger mode 3 to capture synchronized frames.  When then 
+do stereo depth extraction on those frames.
 
-I found this reference late last night (see section 3.3)
-
-http://www.tldp.org/HOWTO/Kernel-HOWTO/loadable_modules.html
-
-Now my major problem is that when I rebuild the modules, it thinks the 
-version number is 2.4.20-18.9custom (instead of 2.4.20-18.9), so I have 
-to force insmod to insert the module.
+http://ptgrey.com/products/dragonfly/index.html
 
 -j
 
-Stefan Richter wrote:
+Gothard, Benny M. wrote:
 
->On 13 Jun, Justin Hensley wrote:
->  
+>Multiple simultaneous camera captures.
 >
->>Is it possible to rebuild only the ieee1394 kernel modules (instead of 
->>the entire set of modules)?
->>    
->>
 >
->The build system is meant to detect which sources have changed
->after the last build and to compile and link only those parts
->that are affected by that sources (or by changed configuration
->options).
+>To my knowledge the only way to grab simultaneous images from multiple 
+>cameras is if these cameras have internal frame grabbers and synchronous 
+>trigger inputs. Otherwise one would need to both sync the triggers, and 
+>time sync the data outputs, or have separate 1394 phy busses for each 
+>sync triggered camera. Like wise how can one use 1394 to give 
+>simultaneous triggers to multiple cameras. Your thoughts?
 >
->That is, "make modules" still traverses through the whole source
->tree but gcc and ld run only where necessary.
+>thanks  benny m gothard
 >
->"make modules_install" will erase all previously installed module
->objects and install all modules again, though.
+>+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+>PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
+>+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+>Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
+>Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com
+>(default reply)
+>SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com)
+>(alternate)
+>8100 Shaffer Parkway #100
+>Littleton Co 80127				mobile cell 303 503 6959
+>+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+>http://www.saic.com/
 >
->A person set up a special Makefile that allowed him to build
->drivers/ieee1394 without traversion through the whole kernel
->source tree, and posted an URL for that Makefile some time ago.
 >
->That Makefile had two limitations:
->A) It was not universally applicable to arbitrary kernel versions
->   and ieee1394 versions.
->B) It did not check changes outside of drivers/ieee1394,
->   especially not in the main .config, for impact on the 1394
->   modules.
 >
->A) means nobody maintains a Makefile that you could just copy and
->use for your system. B) just means you need to know when to 'make
->clean' and start over.
+>-------------------------------------------------------
+>This SF.NET email is sponsored by: eBay
+>Great deals on office technology -- on eBay now! Click here:
+>http://adfarm.mediaplex.com/ad/ck/711-11697-6916-5
+>_______________________________________________
+>mailing list linux1394-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 >  
 >
 
