@@ -1,52 +1,50 @@
-Message-ID: <41745E37.7030501@bitplanet.net>
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Message-ID: <19827.64.6.108.100.1098133031.squirrel@www.dennedy.org>
+Subject: Re: raw1394_set_iso_handler() and non-static member vars
+From: <dan@dennedy.org>
+In-Reply-To: <cl0rip$3ao$1@sea.gmane.org>
+References: <cl0rip$3ao$1@sea.gmane.org>
 MIME-Version: 1.0
-Subject: Re: libiec61883 update
-References: <1093658780.8987.11.camel@localhost.localdomain>	 <20040924085304.0841987e.hvilleneuve@cvds.com>	 <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>	 <20040929001232.2faaf045.hugo@hugovil.com>	 <20041006004025.50067944.hugo@hugovil.com>	 <1097128768.3676.8.camel@localhost.localdomain>	 <20041007084837.6a623d44.hugo@hugovil.com>	 <25881.64.6.108.100.1097254714.squirrel@www.dennedy.org>	 <20041017124151.1d30f4d4.hugo@hugovil.com> <1098038977.5116.21.camel@localhost.localdomain>
-In-Reply-To: <1098038977.5116.21.camel@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 18 17:23:03 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 18 13:58:03 2004
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Hugo Villeneuve <hugo@hugovil.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: m.evans@rdg.ac.uk
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> On Sun, 2004-10-17 at 12:41 -0400, Hugo Villeneuve wrote:
-> 
->>Hi Dan,
->>  I finally decided to write a small daemon program to host the plugs.
->>So far, everything seems to be working fine with it, although I did
->>not ran extensive tests (but it works well with two different types of
->>FireWire audio devices). If anyone is interested in testing/using it,
->>here is the project page for it:
->>
->>      http://www.hugovil.com/en/fwplugd/
-> 
-> 
-> I get an error when trying to access this:
-> The connection was refused when trying to contact www2.hugovil.com:8080.
-> 
-> 
->>  So, what remains to be done to prepare the first release of libiec61883?
-> 
-> 
-> Release new libraw1394. Also, I still need to debug what is going wrong
-> with DV transmission. I am working on this today some. I might want to
-> add some header documentation.
+> raw1394_set_iso_handler() takes a static function as the
+> callback, right?
 
-Dan,
+yes
 
-If you're doing a new libraw1394 release, please consider bumping the 
-release to at least 1.1.0.  The current release tarball version is 
-0.10.1 I believe, but the configure.in file says it's 1.0.0 and this is 
-what's used in the generated pkg-config file and version.c.  Bumping the 
-version like that will probably look odd, but it's the only way to clear 
-up the version mess that's in libraw1394 now.
+> This means that the method I use in my
+> class must be static, hence member vars must be static.
 
-cheers,
-Kristian
+no
+
+> Is there a better way of doing things that gets around
+> all this?
+
+yes, store a pointer to your object in the raw1394 handle using
+raw1394_set_userdata(), in the callback function, get the opaque pointer
+using raw1394_get_userdata(), and cast it to your object pointer. Then,
+use the pointer to call a public method where you can access your members.
+Kino does this; search for raw1394Reader::HandlerProxy():http://cvs.sf.net/viewcvs.py/kino/kino/src/ieee1394io.cc?view=auto
+
+> the docs say iso handlers are deprecated in the
+> 'new iso API'. does this new API solve the problem?
+
+The new API also uses callbacks just not the same ones. libiec61883 in
+subversion provides a simple, high-level DV API over this new API.
+> what version of the kernel is it valid from?
+
+2.4.22, IIRC.
+
+There is a callback-less API in the form of dv1394.
++-DRD-+
+
+
+
 
 
 
