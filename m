@@ -1,37 +1,45 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Tag matching / multi-channel support
-Message-ID: <20030115035041.A15758@morpheus>
+Subject: Example ISO send/recv?
+From: Mike Anderson <mike@ThePTRGroup.com>
+Reply-To: mike@ThePTRGroup.com
+Message-Id: <1042607835.3913.4.camel@defiant>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 15 00:51:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jan 14 21:19:05 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Travis Griggs <tgriggs@keyww.com>
 
-I have implemented tag matching for the new ISO reception API. You'll
-need to upgrade to the latest ieee1394 (rev 747) and libraw (rev 101).
+Greetings!
 
-Two new parameters have been added to raw1394_iso_recv_start():
-"tag_mask" and "sync". 
+   So sorry to bug the list, but I'm trying to determine the best 
+way to set up a simple Isochronous send/recv between two machines on
+1394. Should I use the OHCI API or the libraw API?  Does anyone have any
+pieces of sample code about that would demonstrate a send/recv using
+ISOC between two machines?  I don't need anything as sophisticated as
+the Ether1394, as the 802.15.3 (Ultra WideBand) modems that I'm testing
+have ISOC only interfaces on them.  So, what I'm looking for is really
+just a high-speed, unidirectional serial port via 1394.
 
-"tag_mask" is a 4-bit mask of the tags you want to receive. This
-should be a bitwise-OR of (1<<N) where N is the tag value to
-match. e.g. if you want to receive only packets with tags of 1 or 2,
-pass a value of (1<<1) | (1<<2). If you want to receive all tags,
-pass either 0xF or -1.
+TIA,
 
-"sync" is reserved for future use.
+Mike
 
-I have also made ohci1394 allocate the legacy ISO reception context
-on-demand. This means that new rawiso-based programs can use
-multi-channel reception, as long as no legacy ISO programs are
-operating at the same time.
+-- 
+=======================================================
+       T h e   P T R   G r o u p,   I n c.
+=======================================================
+       Embedded, Real-Time Solutions and Training
 
-Regards,
-Dan
+Mike Anderson             mailto:mike@ThePTRGroup.com
+Chief Scientist           http://www.ThePTRGroup.com
+C: (703) 585-9384         V: (703) 430-3748
+=======================================================
+"Software development is like making a baby...
+ You can't make a baby in one month by impregnating
+ nine women.  Some things just take time."
+
+
 
 
 
