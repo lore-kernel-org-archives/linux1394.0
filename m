@@ -1,46 +1,81 @@
-From: Dan Maas <dmaas@maasdigital.com>
+Message-ID: <3EB1A05D.2050408@gmx.de>
+From: Matthias Wenzel <maZZoo@gmx.de>
+MIME-Version: 1.0
 Subject: Re: isochronous bandwith
-Message-ID: <20030501190605.A11097@morpheus>
-References: <XFMail.20030501145736.balazs.konya@quark.lu.se> <3EB159F6.3010409@gmx.de> <20030501171241.A10947@morpheus> <3EB1A05D.2050408@gmx.de>
-Mime-Version: 1.0
-In-Reply-To: <3EB1A05D.2050408@gmx.de>; from maZZoo@gmx.de on Fri, May 02, 2003 at 12:31:57AM +0200
+References: <XFMail.20030501145736.balazs.konya@quark.lu.se> <3EB159F6.3010409@gmx.de> <20030501171241.A10947@morpheus>
+In-Reply-To: <20030501171241.A10947@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  1 16:07:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu May  1 15:33:01 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthias Wenzel <maZZoo@gmx.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Sounds like you have a good start Matthias.
+Dan Maas wrote:
+> * Matthias Wenzel (maZZoo@gmx.de) wrote:
+> 
+>>Could anyone confirm whether it is possible to transmit the full 400 
+>>Mbps in isochronous transfer mode.
+> 
+> With the new rawiso API you can easily max out the OHCI card. (the old
+> video1394 API can probably do this too).
 
-Please understand, the rawiso API is just an extremely thin wrapper
-over the basic OHCI DMA functionality. It will let you do anything the
-OHCI card is willing to do.
+Good hint. Probably the easiest way to quickly check out the isoch 
+transfers in detail. Still I will have to blow up the specified 80% 
+bandwith to something close to 100% in the low-layer driver.
 
-If you push the OHCI card beyond its internl bandwidth limit, you will
-see strange behavior such as DMA contexts freezing and not being able
-to re-start them. There is a printk() in the OHCI driver that detects
-this situation and warns you what has happened.
+> However, note that the OHCI card has some internal limitations that
+> may prevent you from fully saturating the bus. For example, if you are
+> transmitting on more than one isochronous channel, the maximum total
+> bandwidth becomes lower than if you are transmitting on only one
+> channel. This is a hardware limitation of the OHCI card and there is
+> nothing the driver can do to work around it.
 
-(eventually, we may need to add code into the driver that prevents the
-user from over-driving the OHCI card, since this is a sort of
-denial-of-service attack. But for now, the driver will not stop you :)
+I want to use one single isoc transfer (transmit) only. Async disabled. 
+Sorry for confusion.
 
-The OHCI spec doesn't say very much about these limits, so you'll need
-to experiment a little bit...
+>>Where will I run into bottlenecks first (e.g. chipset, DMA, PCI-bus, 
+>>user-space to kernel-space transfer)?
+> 
+> The OHCI card is the only limitation I've encountered on fast systems
+> (Athlon 1200 and Pentium 4 3GHz). The PCI bus may become a factor with
+> 1394b speeds, especially if you are also using the same bus for disks
+> or ethernet. user/kernel transfer is not a problem since rawiso does
+> zero-copy DMA transmission and reception, and it can transmit more
+> than one packet per syscall, so you don't have to enter and exit the
+> kernel 8000 times per second :).
 
-In regards to max. packet sizes: currently the rawiso support in the
-OHCI driver does not allow packets larger than one page, and does not
-allow packets that span more than one page. However, it would be easy
-to remove these limitations - you just need to break such packets into
-more than one DMA descriptor. I would be very happy if you would be
-willing to implement this for us. I suggest you download a copy of the
-OHCI spec and look at ohci_iso_xmit_queue() in ohci1394.c.
+Good news for me :)
 
-Regards,
-Dan
+>>Will it be possible (mainly by adopting the driver-code) to transmit 
+>>(isoch.) data even when no device is connected on the bus?
+> 
+> Rawiso will let you do this, as long as the OHCI card has this basic
+> capability.
+
+even more of that stuff. Is it really a HW-limitation that may not let 
+me do this. I guess I have to check out the chipsets myself...
+
+> I suggest you download the latest ieee1394 code from SVN (the
+> linux-2.4 branch if you are using kernel 2.4.x, or the trunk if you
+> are using kernel 2.5.x). You should also get the latest libraw1394
+> from SVN. Then check the linux1394-user list archives for sample code
+> that uses the new rawiso API. There is some basic documentation in
+> libraw1394.h, and Dan Dennedy and Travis Griggs are working on more
+> complete docs.
+
+Sounds like it's time to get my application into concrete.
+
+thanks a lot for hints so far.
+
+Matthias
+
+
+-- 
+good from far
+far from good
+windows (tm).
+
 
 
 
