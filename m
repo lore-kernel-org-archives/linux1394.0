@@ -1,37 +1,41 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: libraw1394 config rom update patches - take 2
-Message-ID: <20040125215639.GB585@phunnypharm.org>
-References: <1064340728.6656.94.camel@stevek.acms.com> <1065460474.19790.7.camel@stevek.sncorp.intranet.com> <3F89B84B.9070606@ict.tuwien.ac.at> <1066322810.9964.4431.camel@stevek.sncorp.intranet.com> <20040114141226.GD507@phunnypharm.org> <1074098332.6574.287.camel@stevek.sncorp.intranet.com> <20040114154412.GN507@phunnypharm.org> <1074100987.6574.327.camel@stevek.sncorp.intranet.com> <20040114172907.GA486@phunnypharm.org> <1075062046.17529.16.camel@dell.kberg.us>
+Subject: Re: sbp2 isue in config-rom branch
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <Pine.LNX.4.44.0401232117090.3103-100000@c-12-118.fx.ro>
+References: <Pine.LNX.4.44.0401232117090.3103-100000@c-12-118.fx.ro>
+Message-Id: <1074889141.6604.156.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-In-Reply-To: <1075062046.17529.16.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 27 22:20:28 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jan 27 19:02:44 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 
+To: ivanm@fx.ro
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sun, Jan 25, 2004 at 12:20:46PM -0800, Steve Kinneberg wrote:
-> On Wed, 2004-01-14 at 09:29, Ben Collins wrote:
-> > In addition, it needs to be forward ported to trunk. That's probably the
-> > biggest pain in the ass. I can do that after you get things in there. We
-> > can leave that branch around for awhile so folks can use it for 2.4 if
-> > they need to.
+On Fri, 2004-01-23 at 11:21, Ivan Milicin wrote:
+> The results from the test:
+> 1. CSR1212 TEST: bi->crc: 9fbd    calc CRC: 9fbd    msft CRC: 6a03    test calc CRC: bfef
+> 2. CSR1212 TEST: bi->crc: 96a2    calc CRC: a270    msft CRC: 241b    test calc CRC: cf14
+> 3. CSR1212 TEST: bi->crc: 926a    calc CRC: 926a    msft CRC: 95df    test calc CRC: c7d5
 > 
-> Ben,
-> I've ported config-rom-2.4 to trunk.  It compiles cleanly, but hasn't
-> been tested.  If you want I can commit it to a branch or just send you a
-> patch file.
+> I supose the MAXTOR is number 2. (1 and 3 are a P4 and a PPC)
 
-Send me a patch and I'll test it.
+That's what I was afraid of.  It's beginning to appear as though there
+are some manufacturers that compute the CRC incorrectly and in different
+ways (Microsoft has the data byte swapped, and Maxtor, who knows what
+they did).  Reverse engineering all the ways that the CRC implementation
+can be screwed up is impossible.  I guess I'll be #ifdef'ing the CRC
+verification stuff out. 
+
+Thanks for your help.
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
+
 
 
 
