@@ -1,57 +1,65 @@
-Message-ID: <404F9B4B.7090803@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
-MIME-Version: 1.0
-Subject: SB Audigy mp3 OK under 2.6
+Subject: Re: disable one 1394 adapter?
+From: Mark Knecht <markknecht@comcast.net>
+In-Reply-To: <20040310102246.31bd659a.rddunlap@osdl.org>
+References: <404DE1D3.9050201@controlnet.com>
+	 <1078934564.1767.5.camel@marksmusic.myvnc.com>
+	 <20040310171855.GM16853@phunnypharm.org> <404F58E9.1030809@controlnet.com>
+	 <20040310102246.31bd659a.rddunlap@osdl.org>
+Message-Id: <1078947030.1895.33.camel@marksmusic.myvnc.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 10 15:07:29 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Mar 10 11:49:17 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: "Randy.Dunlap" <rddunlap@osdl.org>
+Cc: Mark Knecht <mknecht@controlnet.com>, Ben Collins <bcollins@debian.org>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+
+On Wed, 2004-03-10 at 10:22, Randy.Dunlap wrote:
+> | 
+> | Ben,
+> |     Thanks for the response. That's a disappointing answer for a 
+> | non-programmer like me, and frankly I'm a bit surprised. A very useful 
+> | feature in Windows' Hardware Manager is to manage the driver for a given 
+> | card, including the ability to completely disable a card if necessary. I 
+> | guess Linux, at least in the global sense, has no cabilities like this?
+> 
+> Well, I guess we might have to do something like that some day.
+> The same question has been asked for USB host controllers, and
+> the answer was/is the same as Ben's answer.
+> I guess I'll add this to my 2.7 possible work list.
+> 
+Ben & Randy,
+   Thanks for the responses. I hope we can get a feature like Hardware
+Manager someday. I think it would be helpful. Doesn't need to be a GUI
+thing, just the capability would be helpful.
 
 Ben,
-    I don't know if it actually works, but at least the problem where 
-the SB is generating interrupts and throwing messages all the time seems 
-to be gone under 2.6.3.
+   I'm not sure the card is even still available, but it was (I believe)
+a Sound Blaster Audigy mp3. The only similar card I found on the Sound
+Blaster site does not have 1394, so it's of no real interest to us but I
+attach the link anyway.
 
-   I'm a little confused by the following snippet from dmesg and lspci:
+http://www.soundblaster.com/products/audigyLS/gallery.asp
 
+   There was one other person who reported not being able to make this
+card or something like it work. 
 
-ohci1394: $Rev: 1097 $ Ben Collins <bcollins@debian.org>
-ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[11] 
-MMIO=[d6800000-d68007ff]  Max Packet=[2048]
-ohci1394: fw-host1: OHCI-1394 1.0 (PCI): IRQ=[10] 
-MMIO=[d5800000-d58007ff]  Max Packet=[2048]
-raw1394: /dev/raw1394 device initialized
-ieee1394: Host added: ID:BUS[1-00:1023]  GUID[080050c500014229]
+   I'm not against mailing the card to you if it came to it. It's just
+another adapter we have here in my lab for testing. I like these
+1394/sound cards under Windows as they usually show some problems with
+1394 effecting sound that you don't get with just a plain 1394 adapter.
+Good for testing drivers and what not.
 
-Gentoo2 root # lspci
+   On the other hand, it's probably more important to make the newest SB
+Audigy's work. The Audigy 2 ZS is available and does have 1394. If you
+were going to spend money then maybe get that, make it work and you'll
+probably solve my problems along the way.
 
+http://www.soundblaster.com/products/Audigy2ZS_platinum_pro/gallery.asp
 
-00:0a.2 FireWire (IEEE 1394): Creative Labs SB Audigy FireWire Port 
-(prog-if 10 [OHCI])
-         Subsystem: Creative Labs SB Audigy FireWire Port
-         Flags: bus master, medium devsel, latency 32, IRQ 11
-         Memory at d6800000 (32-bit, non-prefetchable) [size=2K]
-         Memory at d6000000 (32-bit, non-prefetchable) [size=16K]
-         Capabilities: [44] Power Management version 2
+- Mark
 
-00:0b.0 FireWire (IEEE 1394): Texas Instruments TSB12LV23 IEEE-1394 
-Controller (prog-if 10 [OHCI])
-         Subsystem: Ads Technologies Inc: Unknown device 0000
-         Flags: bus master, medium devsel, latency 32, IRQ 10
-         Memory at d5800000 (32-bit, non-prefetchable) [size=2K]
-         Memory at d5000000 (32-bit, non-prefetchable) [size=16K]
-         Capabilities: [44] Power Management version 1
-
-
-Is it true that the TI 12LV23 is OHCI 1.0, but the Audigy is 1.1?
-
-Also, should there not be a GUID for bus 0? Or is it the same as the one 
-for bus 1 and we only show it one time?
-
-Thanks,
-Mark
 
 
 
