@@ -1,62 +1,42 @@
-Content-Class: urn:content-classes:message
-MIME-Version: 1.0
-Subject: race in ohci1394 - patch
-Message-ID: <31DD4FA2CFF44C48948829E84CFCDCA068E17D@exnsw2-syd.nexus.csiro.au>
-From: <Keith.Bengston@csiro.au>
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: New patch for libiec61883 (resources alloc + bug-fixing + cleaning)
+In-reply-to: <1088869586.1532.18.camel@arch.dennedy.org>
+Message-id: <20040703194928.310c3389.hugo@hugovil.com>
+MIME-version: 1.0
+References: <20040702221946.0cd72a5f.hugo@hugovil.com>
+ <1088869586.1532.18.camel@arch.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul  5 16:30:00 2004
-Content-Type: text/plain; charset="Windows-1252"
-Content-Transfer-Encoding: quoted-printable
+Date: Sat Jul  3 16:50:07 2004
+Content-type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+On Sat, 03 Jul 2004 11:46:26 -0400
+Dan Dennedy <dan@dennedy.org> wrote:
 
-I think there a race in the ohci1394.c code which services interrupt reques=
-ts from Isohronous Receive contexts. The symptom I see is that IsoRx contex=
-ts occasionally stop by themselves and the application gets no further data=
- until the device is closed and re-opened. After the problem occurs, I find=
- the context control register has run=3D1,wake=3D0,dead=3D0,active=3D0.
+> wow, that's a lot. give me some time to adequately review and test.
 
-The ohci1394 1.1 spec indicates that when appending to a running context, t=
-he Z field update has to be done before setting the Wake bit (section 3.2.1=
-.2). If the Wake bit were to be set before the Z update, and if the hardwar=
-e happened to be looking at those bits at just the wrong time, it is possib=
-le for the hardware to clear the Wake bit and find Z not updated (figure 3.=
-3). This would cause the hardware to clear the active bit in the context co=
-ntrol register, and stop receiving new data. Since the wake bit would be cl=
-ear, the context would not re-awaken when new data was received. No further=
- interrupts would be generated, and everything would stop.=20=20
+Take your time, I know it's a lot of changes :) I will have a look at local plug registering in <plug.c> in the meantime.
 
-I think the problem is due to out-of-order writes of the Z update and the W=
-ake bit, as seen from the point of view of the ieee1394 interface hardware.=
- The patch below shows a single line change to the "insert_dma_buffer" rout=
-ine that seems to fix the problem. The 2.4 kernel code and the 2.6 code are=
- itentical in this area.
+> There is code in libiec61883 to setup the local plugs, which I
+> appropriated from my cvs version of libavc1394 and which has worked
+> before for me. When I was working on my mpeg test program, I added the
+> calls, but something in there was causing segfault, and since that was
+> not the focus of my work at the time, I postponed the investigation.
 
-yours
-Keith
+I know this probably isn't the cause of your segfaults, but I noticed that there is a hardcoding of "-O2" optimization in <configure.ac>. This should probably be removed, the choice of using or not optimization being left to the user. I noticed the same thing in <configure.ac> of libraw1394.
 
-diff -Naur linux-2.4-vanilla/ohci1394.c linux-2.4/ohci1394.c
---- linux-2.4-vanilla/ohci1394.c        Tue Jul  6 08:37:18 2004
-+++ linux-2.4/ohci1394.c        Tue Jul  6 08:43:21 2004
-@@ -2496,6 +2496,10 @@
-        idx =3D (idx + d->num_desc - 1 ) % d->num_desc;
-        d->prg_cpu[idx]->branchAddress |=3D le32_to_cpu(0x00000001);
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20
-+        /* To avoid a race, ensure 1394 interface hardware sees the insert=
-ed
-+         * context program descriptors before it sees the wakeup bit set. =
-*/
-+        wmb();
-+
-        /* wake up the dma context if necessary */
-        if (!(reg_read(ohci, d->ctrlSet) & 0x400)) {
-                PRINT(KERN_INFO, ohci->id,
+	Hugo.
+	
 
+-- 
+------------------
+ Hugo Villeneuve
+
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
 
 
 
