@@ -1,69 +1,95 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: new rawiso: I found my two missing iso packets...
-Message-ID: <20030704190423.A3055@morpheus>
-References: <29873.1057318094@www35.gmx.net>
-Mime-Version: 1.0
-In-Reply-To: <29873.1057318094@www35.gmx.net>; from a.neundorf-work@gmx.net on Fri, Jul 04, 2003 at 01:28:14PM +0200
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+Subject: new rawiso: I found my two missing iso packets...
+Message-ID: <29873.1057318094@www35.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul  4 16:05:06 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Jul  4 04:29:12 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: a.neundorf-work@gmx.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-* a.neundorf-work@gmx.net (a.neundorf-work@gmx.net) wrote:
-> I'm working with a firewire camera, which doesn't transmit a continous
-> stream, 
-> but a block (a photo) of data. Therefor I need to receive *all* iso packets.
+Hi, 
+ 
+I'm working with a firewire camera, which doesn't transmit a continous
+stream, 
+but a block (a photo) of data. Therefor I need to receive *all* iso packets.
+Under 
+certain circumstances it happens reproducable, that the last two packets are
 
-Hi Alex - You *must* use packet-per-buffer mode (irq_interval=1), not
-buffer-fill mode. buffer-fill mode will never guarantee that you
-receive every last packet, because buffer-fill DMA commands are
-triggered by "bytes received" rather than "packets received". In
-buffer-fill mode, the OHCI card will not send an interrupt until one
-"block" of bytes have been received - so you will tend to miss the
-last packet in a transmission if it is too small to trigger the
-interrupt. Packet-per-buffer mode automatically sends an interrupt for
-every packet, no matter how small. That is what you want.
+missing (I'm expecting 1091 packets each 2940 data bytes + 8 byte firewire 
+header). 
+Now I found them ! :-) 
+When noticing that the last packets are missing, I forced a call to 
+ohci_iso_recv_bufferfill_task().  
+The loop inside exits here: 
+ 
+if (rescount != 0) { 
+    DBGMSG(recv->ohci->id, "iso_recv_bufferfill_task() stat:0x%08X", 
+im->status); 
+     /* the card is still writing to this block we can't touch it until it's
+done */ 
+      break; 
+} 
+ 
+The status is 0x845101D0, i.e. 3632 bytes of the 4096 byte large buffer are 
+already filled (in dma_block 1141). This is one complete 2948 byte packet
+and 
+the last 684 bytes of the previous packet. 
+ 
+The dma_blocks were filled like this (using the dbgmsg() from above): 
+ 
+block_dma 1140: 0x845108D8 -> 2264 byte free-> the complete packet #1089 
+which is the last one received in my app 
+ 
+block_dma 1141: 0x84510D54 -> 3412 byte free-> the last 684 byte of packet 
+#1090, the first 2264 byte of packet #1090 are filled in block 1140 
+ 
+block_dma 1141: 0x845101D0 -> 464 byte free -> the 2948 byte of packet 
+#1091 were filled in behind the packet #1090 
+ 
+Then ohci_iso_recv_bufferfill_parse() is called. This terminates at the
+following 
+condition: 
+ 
+/* stop parsing once we arrive at block_dma (i.e. don't get ahead of DMA) */
 
-When I first added buffer-fill support, I tried to parse
-partially-completed DMA buffers, but always got bad results. (the
-meta-data such as packet size was not accurate). Hence the comments in
-the following code:
+if (this_block == recv->block_dma) { 
+   DBGMSG(0, "iso_recv_bufferfill_parse() 1 block: %d",this_block); 
+   break; 
+} 
+ 
+This means that because this_block==block_dma, packets #1090 and #1091 
+are not processed, although they are already completely in the buffer. 
+I need a way to get them into userspace, if not automatically, then
+on-demand, 
+I know when there are packets missing and they could be hanging there. 
+ 
+But one strange thing I don't understand: the described problem appears when
+I 
+receive 4 photos, each 1091 packets, from the camera. It does not happen 
+when I receive 1,2 or 3 photos. 
+Then the blocks fill like this and I receive *all* packets: 
+ 
+block_dma 1568: 0x84510B74 -> 2932 byte free 
+ 
+block_dma 1569: 0x84510FF0 -> 4080 byte free 
+ 
+block_dma 1570: 0x845108E8 -> 2280 byte free 
+ 
+Actually I wonder why I receive all packets in this case. 
+ 
+Maybe somebody has an idea ? 
+ 
+Bye 
+Alex 
+ 
 
-> if (rescount != 0) { 
->     DBGMSG(recv->ohci->id, "iso_recv_bufferfill_task() stat:0x%08X", 
-> im->status); 
->      /* the card is still writing to this block we can't touch it until it's
-> done */ 
->       break; 
-> } 
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
 
-> /* stop parsing once we arrive at block_dma (i.e. don't get ahead of DMA) */
+Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
 
-> I need a way to get them into userspace, if not automatically, then
-> on-demand, I know when there are packets missing and they could be
-> hanging there.
-
-I am afraid the only way to do this is to use packet-per-buffer
-mode. Just pass irq_interval=1 to raw1394_iso_recv_init() and you will
-automatically receive all packets.
-
-I think buffer-fill mode is intended for high-bandwidth applications
-where you are receiving a continuous stream of packets. For a limited
-number of packets, packet-per-buffer mode is a better choice.
-
-Unfortunately due to the current parameter list of
-raw1394_iso_recv_init(), setting irq_interval=1 not only turns on
-packet-per-buffer mode, but it restricts you to one interrupt per
-packet. It would probably be better to separate the irq configuration
-into a different API call, so that the user can explicitly choose a
-DMA mode and irq batch size.
-
-Regards,
-Dan
 
 
 
