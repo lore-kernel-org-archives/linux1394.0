@@ -1,28 +1,33 @@
-Message-ID: <3E1540AE.9070804@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
-Subject: segmentation faults on bad handles
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [2.5 patch] convert pcilynx.c to C99 initializers
+Message-ID: <20030103061529.GL10180@hopper.phunnypharm.org>
+References: <20030103061052.GY6114@fs.tum.de>
+Mime-Version: 1.0
+In-Reply-To: <20030103061052.GY6114@fs.tum.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan  2 23:51:15 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Jan  2 22:23:14 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Adrian Bunk <bunk@fs.tum.de>
+Cc: andreas.bombe@munich.netsurf.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-it looks like just about any of the iso functions will segfault if you 
-do not have a good handle. Is this good or bad? It presents an 
-interesting problem for me. I have a system which uses 1394 as its 
-primary data aquistion source. However, in the event it can't find 
-anything, the system is actually still able to be used with secondary 
-data sources. It looks like I'll have to maintain a global boolean about 
-whether the firewire layer's really all been initialized and wrap a 
-check around each call to an libraw api. Hmmm.... Yeck.
+On Fri, Jan 03, 2003 at 07:10:52AM +0100, Adrian Bunk wrote:
+> Hi Andreas,
+> 
+> in 2.5.54 struct i2c_adapter changed resulting in a compile error in
+> pcilynx.c. The patch below that converts pcilynx.c to C99 initializers 
+> fixes it.
+
+Applied to the SVN repo. Linus should get this over the weekend when I
+sync with him.
 
 -- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
