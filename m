@@ -1,81 +1,66 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: 2.6.7-mm4: regression: ieee1394: sbp2: null pointer dereference
-Message-Id: <20040629154300.5c938913.akpm@osdl.org>
+From: "Randy.Dunlap" <rddunlap@osdl.org>
+Subject: [PATCH] allow multiple camera software versions
+Message-Id: <20040629133022.2fea61d0.rddunlap@osdl.org>
+In-Reply-To: <1088522485.628.59.camel@spiff>
+References: <1088522485.628.59.camel@spiff>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 29 15:41:00 2004
+Date: Tue Jun 29 13:35:03 2004
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Matthias Urlichs <smurf@smurf.noris.de>
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Cc: linux1394-devel@lists.sourceforge.net, libdc1394-devel@lists.sourceforge.net
+
+On Tue, 29 Jun 2004 17:21:25 +0200 Damien Douxchamps wrote:
+
+| Hi all,
+| 
+| I tried to make hotplug work with IIDC cameras but it does not work.
+| This seems to be because the hotplug file "modules.ieee1394map" contains
+| only the 0x100 version number, while IIDC cameras can have 0x100, 0x101
+| or 0x102.
+| 
+| Wouldn't it be good to add these lines to the hotplug file?
+
+or to the driver source file?  [patch below]
+
+Is there a general need for this to be a range and specified
+as a min and max in the id_table structure?
+[with a corresponding change to nodemgr_bus_match()]
+Oh, that may cause other changes in hotplug userspace, probably
+best not to do that now.
 
 
-Begin forwarded message:
+Allow camera protocol version numbers 0x100 - 0x102.
 
-Date: Tue, 29 Jun 2004 20:13:47 +0200
-From: "Matthias Urlichs" <smurf@smurf.noris.de>
-To: linux-kernel@vger.kernel.org
-Subject: 2.6.7-mm4: regression: ieee1394: sbp2: null pointer dereference
+Signed-off-by: Randy Dunlap <rddunlap@osdl.org>
 
 
-2.6.7-mm4 oopses when confronted with an unresponsive iee1394 disk.
+diffstat:=
+ drivers/ieee1394/video1394.c |   10 ++++++++++
+ 1 files changed, 10 insertions(+)
 
--mm4:
-kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
-kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
-kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device - reconnect timed-out
-kernel: Unable to handle kernel NULL pointer dereference at virtual address 00000013
-kernel:  printing eip:
-kernel: fb2c55a3
-kernel: *pde = 00000000
-kernel: Oops: 0002 [#1]
-kernel: PREEMPT SMP
-kernel: Modules linked in: saa7115 saa7127 raw1394 sbp2 dv1394 eth1394 ivtv tun radeonfb agpgart btaudio tuner tvaudio msp3400 bttv video_buf i2c_algo_bit v4l2_common btcx_risc i2c_core videodev psmouse snd_pcm_oss snd_mixer_oss snd_seq_midi snd_seq_oss snd_seq_midi_event snd_seq snd_ens1370 snd_ak4531_codec snd_via82xx snd_ac97_codec snd_pcm snd_timer snd_page_alloc snd_mpu401_uart snd_rawmidi snd_seq_device snd soundcore ide_cd cdrom ohci1394 ieee1394
-via_rhine mii crc32 rtc sata_via libata reiserfs sym53c8xx scsi_transport_spi sd_mod scsi_mod via82cxxx piix ide_disk ide_core ext3 jbd mbcache kernel: CPU:    0
-kernel: EIP:    0060:[<fb2c55a3>]    Not tainted VLI
-kernel: EFLAGS: 00010282   (2.6.7-mm4-1.16)
-kernel: EIP is at sbp2_logout_device+0x13/0x140 [sbp2]
-kernel: eax: 00000013   ebx: c1a61b60   ecx: c02d0dd8   edx: 00004a00
-kernel: esi: 00000020   edi: c1a5f8f4   ebp: f689df64   esp: f689df4c
-kernel: ds: 007b   es: 007b   ss: 0068
-kernel: Process knodemgrd_0 (pid: 867, threadinfo=f689c000 task=f7013210)
-kernel: Stack: f7a69878 0000c0ff 00e0e537 c1a61b60 c1a61b60 c1a5f800 f689df74 fb2c49f1
-kernel:        f7fc5600 f7fc5600 f689df90 f8f7a5b5 f0000234 fb31b000 f7fc5600 f75f71f8
-kernel:        00000002 f689dfa8 f8f7a697 f7fc5640 f7fc56fc f75f71f8 00000002 f689dfc0
-kernel: Call Trace:
-kernel:  [<c010801a>] show_stack+0x7a/0x90
-kernel:  [<c01081a2>] show_registers+0x152/0x1c0
-kernel:  [<c0108376>] die+0xb6/0x180
-kernel:  [<c011a8f5>] do_page_fault+0x1e5/0x583
-kernel:  [<c0107ca9>] error_code+0x2d/0x38
-kernel:  [<fb2c49f1>] sbp2_update+0x21/0x80 [sbp2]
-kernel:  [<f8f7a5b5>] nodemgr_update_pdrv+0x95/0x100 [ieee1394]
-kernel:  [<f8f7a697>] nodemgr_probe_ne+0x77/0x90 [ieee1394]
-kernel:  [<f8f7a70f>] nodemgr_node_probe+0x5f/0xa0 [ieee1394]
-kernel:  [<f8f7aab6>] nodemgr_host_thread+0x176/0x1a0 [ieee1394]
-kernel:  [<c01052c5>] kernel_thread_helper+0x5/0x10
-kernel: Code: 25 fe ff ff c7 04 24 c0 75 2c fb eb 81 8d 74 26 00 8d bc 27 00 00 00 00 55 89 e5 56 53 83 ec 10 89 c3 8b b0 b0 00 00 00 8b 40 30 <c7> 00 00 00 00 00 8b 43 30 c7 40 04 00 00 00 00 8b 43 30 c7 40
-
-No -mm4:
-
-kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
-kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
-kernel: ieee1394: raw1394: /dev/raw1394 device initialized
-kernel: ieee1394: Error parsing configrom for node 0-01:1023
-kernel: ieee1394: Error parsing configrom for node 0-03:1023
-kernel: ieee1394: Node suspended: ID:BUS[0-03:1023]  GUID[006037444d4c4353]
-kernel: scsi6 : SCSI emulation for IEEE-1394 SBP-2 Devices
-kernel: ieee1394: sbp2: Error logging into SBP-2 device - login failed
-kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
-
--- 
-Matthias Urlichs   |   {M:U} IT Design @ m-u-it.de   |  smurf@smurf.noris.de
--
-To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
-the body of a message to majordomo@vger.kernel.org
-More majordomo info at  http://vger.kernel.org/majordomo-info.html
-Please read the FAQ at  http://www.tux.org/lkml/
+diff -Naurp ./drivers/ieee1394/video1394.c~vid1394_versions ./drivers/ieee1394/video1394.c
+--- ./drivers/ieee1394/video1394.c~vid1394_versions	2004-06-15 22:18:59.000000000 -0700
++++ ./drivers/ieee1394/video1394.c	2004-06-29 08:05:22.000000000 -0700
+@@ -1255,6 +1255,16 @@ static struct ieee1394_device_id video13
+ 		.specifier_id	= CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
+ 		.version	= CAMERA_SW_VERSION_ENTRY & 0xffffff
+ 	},
++	{
++		.match_flags	= IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++		.specifier_id	= CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++		.version	= (CAMERA_SW_VERSION_ENTRY + 1) & 0xffffff
++	},
++	{
++		.match_flags	= IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++		.specifier_id	= CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++		.version	= (CAMERA_SW_VERSION_ENTRY + 2) & 0xffffff
++	},
+ 	{ }
+ };
+ 
 
 
 
