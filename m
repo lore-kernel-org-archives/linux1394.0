@@ -1,39 +1,33 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: External Firewire Disk Drive Fails to Be Seen on Latest ieee1394 Drivers
-Message-ID: <20040217122924.GH559@phunnypharm.org>
-References: <20040217064547.93940.qmail@web21405.mail.yahoo.com> <200402171211.i1HCBOw2001794@einhorn.in-berlin.de>
+Message-ID: <20040217121844.GG559@phunnypharm.org>
+References: <20040217064547.93940.qmail@web21405.mail.yahoo.com>
 Mime-Version: 1.0
-In-Reply-To: <200402171211.i1HCBOw2001794@einhorn.in-berlin.de>
+In-Reply-To: <20040217064547.93940.qmail@web21405.mail.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 17 04:47:08 2004
+Date: Tue Feb 17 04:36:11 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: securez1984@yahoo.com, linux1394-devel@lists.sourceforge.net
+To: Secure Z <securez1984@yahoo.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 17, 2004 at 01:14:04PM +0100, Stefan Richter wrote:
-> On 16 Feb, Secure Z wrote:
-> > ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-> > ohci1394: fw-host0: Runaway loop while stopping context: ...
-> > ohci1394: fw-host0: Runaway loop while stopping context: ...
-> > ohci1394: fw-host0: Runaway loop while stopping context: ...
-> > ohci1394: fw-host0: Runaway loop while stopping context: ...
-> > ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11]  MMIO=[30000800-30000fff]  Max Packet=[65536]
-> 
-> Actually it is not a problem with the drive but with the OHCI
-> host bus adapter. Note the bogus Max Packet=[65536]. This value
-> is usually 2048 and certainly cannot exceed 4096 on S400
-> interfaces.
-> 
-> Maybe you have more luck with the next subrelease of kernel 2.6.
+> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
+> PCI: Enabling device 0000:02:07.0 (0000 -> 0002)
+> PCI: Assigned IRQ 11 for device 0000:02:07.0
+> PCI: Setting latency timer of device 0000:02:07.0 to 64
+> ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
+> ohci1394: fw-host0: Runaway loop while stopping context: ...
+> ohci1394: fw-host0: Runaway loop while stopping context: ...
+> ohci1394: fw-host0: Runaway loop while stopping context: ...
+> ohci1394: fw-host0: Runaway loop while stopping context: ...
+> ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11]  MMIO=[30000800-30000fff]  Max Packet=[65536]
+> ieee1394: Node manager called hpsb_create_hostinfo when hostinfo already exists
+> ieee1394: NodeMgr: out of memory in add host
 
-Oooh, and even the OHCI revision is bogus (should be 1.0 or 1.1, but not
-165.165).
-
-I wonder if this is something broken in PCI, or maybe you should try
-moving this card to another slot.
+We need to figure out why you are getting this PHY Reg timeout. It seems
+to be the root of the problem.
 
 -- 
 Debian     - http://www.debian.org/
