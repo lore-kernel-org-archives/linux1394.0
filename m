@@ -1,162 +1,79 @@
-Subject: Re: IIDC support on OS X
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <0DEFA344-94E2-11D8-A61F-000A959E0EC6@gradylevkov.com>
-References: <28EAF8FE-7D00-11D8-B73B-000A2783586E@gradylevkov.com>
-	 <1080205985.401.19.camel@spiff>
-	 <9E60D24C-7E7B-11D8-868F-000A2783586E@gradylevkov.com>
-	 <1080237167.401.166.camel@spiff>
-	 <B3634F76-7F66-11D8-B5B5-000A2783586E@gradylevkov.com>
-	 <1080338199.392.7.camel@spiff>
-	 <710AA8F3-7F71-11D8-B5B5-000A2783586E@gradylevkov.com>
-	 <1080338990.392.24.camel@spiff>
-	 <6A5684AA-7F72-11D8-B5B5-000A2783586E@gradylevkov.com>
-	 <1080339327.392.28.camel@spiff>
-	 <7934EB8A-7F73-11D8-B5B5-000A2783586E@gradylevkov.com>
-	 <1080339712.392.31.camel@spiff>
-	 <E9CA2F9F-8733-11D8-AA24-00306581C762@gradylevkov.com>
-	 <1081341310.447.38.camel@spiff>
-	 <73571DEE-8E39-11D8-BDCA-00306581C762@gradylevkov.com>
-	 <1082016793.416.5.camel@spiff>
-	 <EDA5701D-9419-11D8-A48A-000A959E0EC6@gradylevkov.com>
-	 <1082623793.425.39.camel@spiff>
-	 <0DEFA344-94E2-11D8-A61F-000A959E0EC6@gradylevkov.com>
-Message-Id: <1082708041.418.24.camel@spiff>
-Mime-Version: 1.0
+Message-ID: <4088ACAC.60801@exavio.com.cn>
+From: Yao Peter <peter@exavio.com.cn>
+MIME-Version: 1.0
+Subject: Re: [PATCH] Fix sleeping while holding rwlock in highlevel.c
+References: <408733E4.8000403@exavio.com.cn> <20040423040550.GQ3647@phunnypharm.org>
+In-Reply-To: <20040423040550.GQ3647@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 23 01:16:01 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Apr 22 22:44:03 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Troy Grady <troy@gradylevkov.com>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Troy,
+Just to make things more clear :)
+This patch works only when we don't modify the list in irq(it's true in 
+this case, right?). If we do, it will not work.
+I don't know if the 2.6 solution can work in all cases. If you think it 
+is better, just port it to 2.4, this bug definitely needs fixing.
 
-To summrize:
+In last mail I wrote:
+Let me explain a bit. I use a rwlock and a semaphore together to protect
+the list, because we have to use the list both in process context and
+irq context. When we are just travelling on the list in process context
+which can sleep, we grab the semaphore to go; when we want to add/remove
+entries to/from the list in process context, we have to grab both the
+semaphore and writelock; when we are travelling the list in irq context
+which can't sleep, we only grab the readlock. We don't have to grab the
+readlock when travelling in process context because in this case we
+never modify the list in irq. That's the reason why I removed the
+read_lock()'s in the codes you quoted. It will be ok to also grab the
+readlock after down() the semaphore, but it is unnecessary.
+Does this make sense?
 
-- video1394 does not work for you (on PPC)
-- raw1394 only works with format_7
-- you have all the latest CVS stuff.
-
-To me this looks like a kernel problem so I'm posting this in CC to the
-libdc-devel and linux1394-devel lists. Maybe someone will be able to
-help you there. In order to have enough debug information, please use
-the 'excessive debug output' option in the kernel config and send the
-results to the list.
-
-I'll stay tuned...
-
-Damien
-
-On Fri, 2004-04-23 at 06:52, Troy Grady wrote:
-> Ok, I updated the kernel drivers from the tarball.  They didn't compile 
-> at first, I had to use an older version of ieee_types.h, and then it 
-> compiled.  Anyway, no luck -- 0.00 frames, as before.
-> 
-> I also tried running some of the libdc1394 example programs, like 
-> "grab_color_image" and "grab_gray_image".  They did output the correct 
-> camera information (Basler A602fc, correct features, and so on), but 
-> after that they just hung.  "dc1394_multiview" didn't work at all, 
-> error message about video1394.
-> 
-> So clearly the bus is functioning to some degree, but failing at the 
-> point of actually capturing image data.  Do you think this is something 
-> I'm doing wrong (maybe not installing/linking properly), or do you 
-> think this is something with the code?  I could try starting over, 
-> reinstalling the whole OS, upgrading the kernel, and then building 
-> Coriander.  Let me know if you think that might make a difference.
-> 
-> Thanks,
-> 
-> -tag
+Ben Collins wrote:
+> No, I didn't miss it. Right here you remove the read_lock()'s and
+> replace them with the semaphore locking.
 > 
 > 
+>>@@ -394,13 +399,13 @@
+>>         struct list_head *entry;
+>>         struct hpsb_highlevel *hl;
+>> 
+>>-        read_lock(&hl_drivers_lock);
+>>+        down(&hl_drivers_sem);
+>>         list_for_each(entry, &hl_drivers) {
+>>                 hl = list_entry(entry, struct hpsb_highlevel, hl_list);
+>> 		if (hl->add_host)
+>> 			hl->add_host(host);
+>>         }
+>>-        read_unlock(&hl_drivers_lock);
+>>+        up(&hl_drivers_sem);
+>> }
+>> 
+>> void highlevel_remove_host(struct hpsb_host *host)
+>>@@ -408,7 +413,7 @@
+>>         struct list_head *entry;
+>>         struct hpsb_highlevel *hl;
+>> 
+>>-	read_lock(&hl_drivers_lock);
+>>+	down(&hl_drivers_sem);
+>> 	list_for_each(entry, &hl_drivers) {
+>>                 hl = list_entry(entry, struct hpsb_highlevel, hl_list);
+>> 
+>>@@ -417,7 +422,7 @@
+>> 			hpsb_destroy_hostinfo(hl, host);
+>> 		}
+>>         }
+>>-	read_unlock(&hl_drivers_lock);
+>>+	up(&hl_drivers_sem);
+>> }
+>> 
+>> void highlevel_host_reset(struct hpsb_host *host)
 > 
 > 
-> On Apr 22, 2004, at 4:49 AM, Damien Douxchamps wrote:
 > 
-> > On Thu, 2004-04-22 at 07:00, Troy Grady wrote:
-> >> Hi Damien-
-> >>
-> >> Ok, a bunch of things.  I upgraded to 2.6.5.  I tried this a couple
-> >> different ways:  with and without the pcilynx driver, with and without
-> >> the OHCI driver, with modules, compiled in the kernel, etc.  (I was
-> >> initially not sure what kind of hardware the Powerbook has, but it
-> >> appears to have OHCI hardware.)  I also downloaded the CVS for
-> >> libdc1394.  Coriander pre2 would not compile with libdc1394-0.9.3 but
-> >> it did compile with the latest CVS.
-> >>
-> >> Anyway, still no luck -- the "Receive" frame rate is displayed as 
-> >> 0.00.
-> >>   In addition, the "Receive" button won't click at all with VIDEO1394
-> >> selected.  This produces the error message "failed to setup DMA 
-> >> capture
-> >> using VIDEO1394".  RAW1394 only works when Format_7 is selected.  For
-> >> formats 1, 3 and 5, it also produces the error "failed to setup 
-> >> capture
-> >> using RAW1394".  Despite all this, Coriander does recognize the camera
-> >> correctly as a Basler A602fc.  So does gscanbus.  Confusing.
-> >
-> > I had a few similar troubles on some computers lately. I don't have an
-> > explanation yet.
-> >
-> >> I just re-read your email and now I see that you said to update the
-> >> kernel 1394 drivers.  This I did not do.  Did you mean CVS snapshot or
-> >> is SVS something different?  Where can I get these?
-> >
-> > www.linux1394.org then go to subversion and download the latest 
-> > tarball.
-> >
-> > Damien
-> >
-> >> Thanks again for your time!
-> >>
-> >> Troy
-> >>
-> >>
-> >>
-> >> On Apr 15, 2004, at 4:13 AM, Damien Douxchamps wrote:
-> >>
-> >>> I recently had similar problems with a few computers. The solution 
-> >>> was
-> >>> to install 2.6.5, update 1394 kernel drivers with the latest SVS
-> >>> snapshot and compile the 1394 kernel drivers as modules. I have no 
-> >>> idea
-> >>> how this solved the problem, so I can't be positive if this is going 
-> >>> to
-> >>> help you.
-> >>
-> >>>> Hi Damien-
-> >>>>
-> >>>> Thanks for the note.  I eventually got the Powerbook to boot by 
-> >>>> using
-> >>>> a
-> >>>> different kernel, and I got Coriander installed and running too.  
-> >>>> I'm
-> >>>> pretty sure I made the correct 1394 devices using 'mknod', because
-> >>>> Coriander recognized my Basler camera.  I performed all three button
-> >>>> clicks (start, receive, and display).  But for some reason the
-> >>>> 'receive' and 'display' frame rates are listed as 0.00.  I
-> >>>> experimented
-> >>>> with the other buttons on the interface, but no change.  It feels 
-> >>>> like
-> >>>> an installation / configuration issue.  Some driver or device or...
-> >>>> Any thoughts?
-> >>>
-> >>> I recently had similar problems with a few computers. The solution 
-> >>> was
-> >>> to install 2.6.5, update 1394 kernel drivers with the latest SVS
-> >>> snapshot and compile the 1394 kernel drivers as modules. I have no 
-> >>> idea
-> >>> how this solved the problem, so I can't be positive if this is going 
-> >>> to
-> >>> help you.
-> >>>
--- 
-  _    Damien Douxchamps
- ('-   PhD Student / Research Assistant
- //\   Image Processing Group, Communications Lab, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
 
 
 
