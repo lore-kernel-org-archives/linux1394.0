@@ -1,10 +1,10 @@
-Message-ID: <20040302045546.73292.qmail@web60305.mail.yahoo.com>
+Message-ID: <20040302045543.34373.qmail@web60304.mail.yahoo.com>
 From: Girish Wadhwani <gwadh@yahoo.com>
 Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
 In-Reply-To: <4043C797.3020909@bitplanet.net>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  1 21:09:05 2004
+Date: Mon Mar  1 21:09:00 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
