@@ -1,55 +1,61 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <461010823.20031125201316@php-site.de>
+From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Message-ID: <961109064.20031125201454@php-site.de>
 Subject: Re: asynchronous read and notification
-Message-ID: <8580.1069830395@www18.gmx.net>
+In-Reply-To: <1411.1069744313@www27.gmx.net>
+References: <211731880.20031124202227@php-site.de>
+ <1411.1069744313@www27.gmx.net>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 25 23:07:04 2003
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Tue Nov 25 11:15:08 2003
+Content-Type: text/plain; charset=ISO-8859-15
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Matthias =?ISO-8859-1?Q?H=E4nel?= <matthias@php-site.de>
 
-Hi Matthias, 
-...  
-> Thank you. I've found the address. 
-> Your method is convenient, but the step should be a quatlet ;) 
- 
-Well, not necessarily. 
-You have something like 48 bit virtual address space, so it doesn't matter
-if you 
-skip some address areas. E.g. on Mac OSX you have no influence and they 
-use *very* large steps. And if you check every quadlet, you might end up
-with 
-very much calls if there are already several kilo-or megabyte mapped. 
- 
-> Do you know how raw1394_arm_register behaves if I reregister a new 
-> buffer to the same address space? I assume it should unlink the old 
-> one from the driver and the new one is now used for this space --> 
-> buffer switching. 
- 
-What do you mean with "reregister" ? 
-raw1394_arm_register() doesn't assign "buffers", it basically only registers
+Hi Alexander,
 
-address areas. 
-  
-> Yes, I did. Am I right to call raw1394_iterate_loop in a posix thread? 
-> Normally, this should work (I'll try it tomorrow) 
+>> Ok, but there is a new problem. In my opinion every IEEE1394 node has
+>> an address space but the "ARM" functions are used for one controller.
+>> How do I specify a address range for one Node? 
  
-Until you have it working I'd suggest not to use any extra threads. 
+> You have to search a free area. I usually start at 0x100000000000LL and then
+> call  raw1394_arm_register().  If  it  fails,  I  increase the start
+> address e.g. by 4K and try again. I repeat this until it succeeds.
+
+Thank you. I've found the address.
+Your method is convenient, but the step should be a quatlet ;)
  
-Bye 
-Alex 
+> int mode=RAW1394_ARM_WRITE|RAW1394_ARM_READ; 
+> raw1394_arm_register(handle, 0x100000000000LL, 1024, 0, 17, mode, mode,
+> 0); 
+> Then you should have an area mapped for reading and writing by other hosts.
+
+Yes, I got it.
+
+>> raw1394_arm_register(handle, 0x10000000 /*example IEEE1394 address*/,
+>> 0x000000FF /* example buffer length */, mybuffer, ...)
+
+Do you know how raw1394_arm_register behaves if I reregister a new
+buffer to the same address space? I assume it should unlink the old
+one from the driver and the new one is now used for this space -->
+buffer switching.
+
+>> So,   I   tried   this  but  nothing  happens.  Actually,  I  used  an
+>> arm_tag_handler to visualize all arm accesses. 
  
+> Should  actually work. I guess you also didn't forget to wait fo the
+> file descriptor and to call raw1394_iterate_loop.
 
--- 
-GMX Weihnachts-Special: Seychellen-Traumreise zu gewinnen!
+Yes, I did. Am I right to call raw1394_iterate_loop in a posix thread?
+Normally, this should work (I'll try it tomorrow)
 
-Rentier entlaufen. Finden Sie Rudolph! Als Belohnung winken
-tolle Preise. http://www.gmx.net/de/cgi/specialmail/
 
-+++ GMX - die erste Adresse für Mail, Message, More! +++
+Once again, I have to thank you for your help.
+The more I work with this subsystem, the more I like it :)
+
+cheers
+Matthias
 
 
 
