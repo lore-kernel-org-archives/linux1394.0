@@ -1,38 +1,41 @@
-From: John Stanley <stanley@peak.org>
-Subject: Resets by leaf nodes
-Message-ID: <Pine.LNX.4.53.0311031046340.1435@a.shell.peak.org>
+Message-ID: <3FA68289.9050509@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
+Subject: OHCI card does not send acknowledge
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  3 10:58:20 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Mon Nov  3 08:31:04 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-I have three Sony DFW-X700 cameras connected to a bus and am seeing 
-intermittent bus resets. Sometimes a large number of them. This 
-occasionally confuses the Linux driver into not being the root node.
-When it stops being root, cameras stop working, and sometimes the cameras 
-are confused enough that they don't know who they are (can't read the 
-registers to get the UID.)
+Using a 1394 bus analyzer I observed the following problem:
 
-Specifics: Linux RedHat 9, latest 1394 drivers from the tarball. PC 
-connects to an Arvoo fiberoptic interface, which goes via fiber to
-its brother Arvoo 100 feet away. One camera is connected directly to the 
-Arvoo at the far end. The other port from the far Arvoo is connected to an 
-IOGear three port hub, which then feeds two more cameras. 
+I have a PC with  an OHCI card running linux 2.4.22 (with the original 
+1394 driver, which AFAIK is quite up to date) and another 1394 device in 
+the network (and the bus analyzer).
+Now I send asynchronous requests (read requests) from the PC to the 
+other node.
+For some requests (around 5% to 10% of the requests) I observed this:
+The pc sends the request packet and the other node sends ack_pending. 
+Then (about 4 ms later) the other node sends the response packet, but 
+the pc does not send an acknowledge. The response packet is completely 
+ignored by the pc. In my userspace application I get a timeout.
 
-The cameras are running at 2 Hz, 1024x768 YUV422. The Arvoo powers one 
-camera, the hub powers the other two.
+This is very annoying. It leads to strange effects, if that happens for 
+instance to transactions that manipulate the IRM registers (you 
+manipulate the channels_available register, get a timeout, and when you 
+retry the channel is already allocated).
 
-When resets occur, a scan of the topomap shows that all three cameras and 
-the hub have their init flag set (as if all four were the source of the 
-reset.) The Arvoo does not have its init set. 
+I am not sure, if it is a hardware or software problem. Since 
+acknowledging of packets is done by hardware, that indicates a hardware 
+problem. But since I observed the same problem with two different types 
+of OHCI cards, I guess, that there could be a problem with the driver.
 
-I've replaced the hub. 
+I do not see this problem, when using a pcilynx card.
 
-Has anyone seen this kind of thing and know why it happens, and more
-importantly, does anyone know how to stop it?
+Manfred
+
 
 
 
