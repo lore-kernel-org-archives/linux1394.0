@@ -1,36 +1,34 @@
-Message-ID: <00b001c2aad6$c591b8a0$1f00a8c0@FujitsuLaptop>
-Reply-To: "Rishi Viner" <rishiviner@pavement.com.au>
-From: "Rishi Viner" <rishiviner@pavement.com.au>
-References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be> <20021223150023.GS504@hopper.phunnypharm.org> <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be> <20021223153504.GT504@hopper.phunnypharm.org>
-Subject: Re: video1394 driver problems with DCAM camera (Basler)
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Ok to break 2.4.x compat in trunk
+Message-ID: <20021223170811.A13829@morpheus>
+References: <20021223192928.GA28606@hopper.phunnypharm.org> <3E077DAB.1000902@ict.tuwien.ac.at> <20021223214141.GB28606@hopper.phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20021223214141.GB28606@hopper.phunnypharm.org>; from bcollins@debian.org on Mon, Dec 23, 2002 at 04:41:41PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 23 14:59:02 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Mon Dec 23 14:09:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, Ben Collins <bcollins@debian.org>
-Cc: Tim Ferguson <timf@mail.csse.monash.edu.au>, David Ergo <ergo@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel@lists.sourceforge.net
 
+Here is an idea - how about the trunk is 2.5 only, and the "2.4"
+branch is actually the same 2.5 code, plus whatever compatibility
+hacks are necessary (no matter how ugly)?
 
------ Original Message From: "Ben Collins" <bcollins@debian.org>> 
-> Sounds like a good reason to convert it to the PCI DMA routines like
-> dv1394 and the rest of the stack uses.
-> 
-> If I had a camera, I'd do the conversion myself.
+This way there is no "ugly" code in trunk, but the 2.4 branch should
+be similar enough that bug fixes and features will be trivial to
+backport.
 
-I'm working on getting you one. More on that later.
+This would give me an incentive to keep the 2.4 code up to date. I do
+not look forward to complex backporting work and testing on two
+kernels. (In fact my original plan was to maintain a patch that
+restores 2.4 support to the trunk - the "2.4 = 2.5+compat" idea would
+be cleaner I think...)
 
-> 
-> Rishi, can you test the mem=896M to see if it fixes your problem?
-
-We will try this ASAP and get back to you.
-
-Rishi Viner.
-
-
-
+Regards,
+Dan
 
 
 
