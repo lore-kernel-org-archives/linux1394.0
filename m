@@ -1,27 +1,27 @@
-Message-ID: <3EEA5CE5.5090701@cs.unc.edu>
-From: Justin Hensley <hensley@cs.unc.edu>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: Running Linux from a 1394 drive
+Message-ID: <NDBBLGIKBJENLAMOLFHGIEKJCHAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: rebuild modules ieee1394 only?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 13 16:24:18 2003
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Fri Jun 13 08:56:14 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Is it possible to rebuild only the ieee1394 kernel modules (instead of 
-the entire set of modules)?
-I'm fairly happy with my current kernel.  I don't want to rebuild the 
-entire kernel. I just want to rebuild several modules that have been 
-patched (agpgart so that non-nvidia graphics cards will work, and 
-ieee1394 so the onboard firewire will work)
+Hi,
+   I'm interested in setting up a box where I will boot from an EIDE
+partition, but then all other partitions will be on a 1394 drive. I will
+then dismount /boot and spin down the EIDE drive.
 
-is this possible?
+   Has anyone done this recently. Will it work? I presume that with /boot
+and grub on EIDE, and 1394 support built into the kernel, I should be able
+to do this? No?
 
-current rh9 (kernel 2.4.20-18-9.athlon)
+Thanks in advance,
+Mark
 
-thanks!
--j
 
 
 
