@@ -1,58 +1,98 @@
-Message-Id: <200403162220.i2GMK34E020599@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: where to start
-In-Reply-To: <4056AD6E.7000502@btinternet.com>
-MIME-Version: 1.0
+From: Olaf Hering <olh@suse.de>
+Subject: 2.6 login time outs if the drive is powerd off
+Message-ID: <20040316211802.GC28596@suse.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 16 14:21:05 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Mar 16 13:19:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: jamaas@btinternet.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 16 Mar, Jim Maas wrote:
-> Is there somewhere I can go to get a list of things to check (newbie 
-> here :-(  )   to diagnose why
-> my computer will not find an external hard drive connected by 1394?  It 
-> works fine via usb 1.1 but would
-> prefer speed of 1394.
-> 
-> hp pavilion ze5200
-> Mandrake Community 10.0
-> 2.6.3 Kernel I think
+I power off my firewire disk via 'sg_start' when it is not in use, its
+just too loud.
+Recent 2.6 kernels can not login anymore after a reboot, I have to
+unload all drivers and modprobe ohci1394 again to let the login succeed.
+The disk is off during boot, but it powers on after the manual modprobe.
 
-This would be on-topic at linux1394-user.
+Anyone else seeing this? I cant say when it started, but I think it
+worked ok in January at least.
 
-As Ben pointed out, an update of the 1394 drivers might help in
-case of any 2.6 kernel. Kernel 2.6.3 should work otherwise,
-however if you are going to replace drivers, you might update the
-whole kernel as well. But you might lose some functionality of
-the Mandrake kernel if you don't know how to get Mandrake
-specific patches in.
+this is an ibook2 600mhz.
 
-Therefore, there is a chance that frustration is avoided if you
-simply install a 2.4 kernel from Mandrake 10.0. (I suppose they
-have one. And I assume that you can deal with possibly different
-setup of 2.4 vs. 2.6, e.g. different sound driver names.)
+0000:00:0b.0 Host bridge: Apple Computer Inc. UniNorth/Pangea AGP
+0000:00:10.0 VGA compatible controller: ATI Technologies Inc Rage Mobility =
+M3 AGP 2x (rev 02)
+0001:01:0b.0 Host bridge: Apple Computer Inc. UniNorth/Pangea PCI
+0001:01:17.0 Class ff00: Apple Computer Inc. KeyLargo/Pangea Mac I/O
+0001:01:18.0 USB Controller: Apple Computer Inc. KeyLargo/Pangea USB
+0001:01:19.0 USB Controller: Apple Computer Inc. KeyLargo/Pangea USB
+0002:02:0b.0 Host bridge: Apple Computer Inc. UniNorth/Pangea Internal PCI
+0002:02:0e.0 FireWire (IEEE 1394): Apple Computer Inc. UniNorth/Pangea Fire=
+Wire
+0002:02:0f.0 Ethernet controller: Apple Computer Inc. UniNorth/Pangea GMAC =
+(Sun GEM)
 
-2.4 is stable, 2.6 is not.
 
-Moreover, before you start fix things, you have of course to look
-what is actually broken. You need to know
-- which drivers are loaded: lsmod
-- what these drivers print as error messages: look into
-  /var/log/messages
-- what devices the 1394 subsystem and the scsi subsystem see:
-  /sys/bus/ieee1394/ under 2.6, /proc/bus/ieee1394/ under 2.4,
-  /proc/scsi/ under both.
+ieee1394: Initialized config rom entry `ip1394'
+ohci1394: $Rev: 1181 $ Ben Collins <bcollins@debian.org>
+ohci1394: fw-host0: Unexpected PCI resource length of 1000!
+ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=3D[40]  MMIO=3D[f5000000-f5000=
+7ff]  Max Packet=3D[2048]
+sungem.c:v0.98 8/24/03 David S. Miller (davem@redhat.com)
+eth0: Sun GEM (PCI) 10/100/1000BaseT Ethernet 00:03:93:85:74:cc=20
+PHY ID: 4061e4, addr: 0
+eth0: Found BCM5221 PHY
+ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001d20000038f29]
+ieee1394: Host added: ID:BUS[0-01:1023]  GUID[000393fffe8574cc]
+SCSI subsystem initialized
+sbp2: $Rev: 1183 $ Ben Collins <bcollins@debian.org>
+scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ip1394: $Rev: 1188 $ Ben Collins <bcollins@debian.org>
+ip1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
+eth0: Link is up at 10 Mbps, half-duplex.
+eth0: Pause is disabled
+CSLIP: code copyright 1989 Regents of the University of California
+PPP generic driver version 2.4.2
+NET: Registered protocol family 17
+NET: Registered protocol family 24
+ip_conntrack version 2.1 (5120 buckets, 40960 max) - 296 bytes per conntrack
+ip_tables: (C) 2000-2002 Netfilter core team
+process `named' is using obsolete setsockopt SO_BSDCOMPAT
+ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+sbp2: probe of 0001d20000038f29-0 failed with error -16
+ieee1394: Node removed: ID:BUS[0-00:1023]  GUID[0001d20000038f29]
+ieee1394: Node removed: ID:BUS[0-01:1023]  GUID[000393fffe8574cc]
+ieee1394: Initialized config rom entry `ip1394'
+ohci1394: $Rev: 1181 $ Ben Collins <bcollins@debian.org>
+ohci1394: fw-host0: Unexpected PCI resource length of 1000!
+ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=3D[40]  MMIO=3D[f5000000-f5000=
+7ff]  Max Packet=3D[2048]
+ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001d20000038f29]
+ieee1394: Host added: ID:BUS[0-01:1023]  GUID[000393fffe8574cc]
+ip1394: $Rev: 1188 $ Ben Collins <bcollins@debian.org>
+ip1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
+sbp2: $Rev: 1183 $ Ben Collins <bcollins@debian.org>
+scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Logged into SBP-2 device
+ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+ieee1394: sbp2: aborting sbp2 command
+Inquiry 00 00 00 24 00=20
+  Vendor: IC35L060  Model: AVER07-0          Rev:=20=20=20=20=20
+  Type:   Direct-Access                      ANSI SCSI revision: 06
+SCSI device sda: 120103200 512-byte hdwr sectors (61493 MB)
+sda: asking for cache data failed
+sda: assuming drive cache: write through
+ sda: [mac] sda1 sda2 sda3 sda4 sda5
+Attached scsi disk sda at scsi1, channel 0, id 0, lun 0
+Attached scsi generic sg0 at scsi1, channel 0, id 0, lun 0,  type 0
 
-Good luck,
--- 
-Stefan Richter
--=====-=-=-- --== =----
-http://arcgraph.de/sr/
 
+--=20
+USB is for mice, FireWire is for men!
+
+sUse lINUX ag, n=C3=9CRNBERG
 
 
 
