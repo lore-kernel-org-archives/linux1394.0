@@ -1,85 +1,42 @@
-Message-ID: <41BB46AC.3030400@informatik.uni-bremen.de>
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Message-ID: <20041211165432.41729.qmail@web15302.mail.bjs.yahoo.com>
+From: =?gb2312?q?=CA=AF=20=CD=F5?= <willisfield@yahoo.com.cn>
+Subject: ieee1394 in RTEMS!
 MIME-Version: 1.0
-Subject: [PATCH] nodemgr rmmod hang fix
-Content-Type: multipart/mixed;
- boundary="------------070701070804080006060202"
+Content-Type: multipart/alternative; boundary="0-332642273-1102784072=:38351"
+Content-Transfer-Encoding: 8bit
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 11 11:14:00 2004
+Date: Sat Dec 11 08:55:05 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
-Cc: linux1394@modernduck.com
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------070701070804080006060202
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+--0-332642273-1102784072=:38351
+Content-Type: text/plain; charset=gb2312
+Content-Transfer-Encoding: 8bit
 
-Hi List,
-
-This patch is a slightly more complete patch to the nodemgr than the 
-patch Jody McIntyre sent about a month ago.
-
-Jody missed one situation where the serialize semaphore is not upped. I 
-think it should be save to apply.
-
-/Arne
+Hi,
+Now, I'm trying a 1394 controller---VIA's VT6306 to work on our RTEMS system.I come with a problem , after Initialize all the registers and initialize the AT and AR dma ctx, I than send a descriptor address to AT req's CommandPtr ,and than set the ControlContext Set register to run.But it doesn't work,and I got a "evt_flushed" event code.
+I'm puzzling of that,I don't know when the BUS RESET created and who make it!
+wish you help,very thanks!
+ 
 
 
---------------070701070804080006060202
-Content-Type: text/x-patch;
- name="nodemgr.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="nodemgr.patch"
 
-*** linux-2.6.9/drivers/ieee1394/nodemgr.c	Mon Oct 18 23:54:37 2004
---- kernel-source-2.6.9/drivers/ieee1394/nodemgr.c	Sat Dec 11 20:06:17 2004
-***************
-*** 1489,1496 ****
-  			break;
-  		}
-  
-! 		if (hi->kill_me)
-  			break;
-  
-  		/* Pause for 1/4 second in 1/16 second intervals,
-  		 * to make sure things settle down. */
---- 1489,1498 ----
-  			break;
-  		}
-  
-! 		if (hi->kill_me){
-! 			up(&nodemgr_serialize);
-  			break;
-+ 		}
-  
-  		/* Pause for 1/4 second in 1/16 second intervals,
-  		 * to make sure things settle down. */
-***************
-*** 1514,1521 ****
-  				i = 0;
-  
-  			/* Check the kill_me again */
-! 			if (hi->kill_me)
-  				goto caught_signal;
-  		}
-  
-  		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
---- 1516,1526 ----
-  				i = 0;
-  
-  			/* Check the kill_me again */
-! 			if (hi->kill_me){
-! 				up(&nodemgr_serialize);
-  				goto caught_signal;
-+ 			}
-+ 			
-  		}
-  
-  		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
+---------------------------------
+Do You Yahoo!?
+注册世界一流品质的雅虎免费电邮
+--0-332642273-1102784072=:38351
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="gb2312"
 
---------------070701070804080006060202--
+<DIV>Hi,</DIV>
+<DIV>Now, I'm trying a 1394 controller---VIA's VT6306 to work on our RTEMS system.I come with a problem , after Initialize all the registers and initialize the AT and AR dma ctx, I than send a descriptor address to AT req's CommandPtr ,and than set the ControlContext Set register to run.But it doesn't work,and I got a "evt_flushed" event code.</DIV>
+<DIV>I'm puzzling of that,I don't know when the BUS RESET created and who make it!</DIV>
+<DIV>wish you help,very thanks!</DIV>
+<DIV>&nbsp;</DIV><p><br><hr size=1>
+<b>Do You Yahoo!?</b><br>
+<a href="http://cn.rd.yahoo.com/mail_cn/tag/1g/*http://cn.mail.yahoo.com/" target=blank>注册世界一流品质的雅虎免费电邮</a>
+--0-332642273-1102784072=:38351--
 
 
 
