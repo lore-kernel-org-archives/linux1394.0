@@ -1,33 +1,62 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: [PATCH] specifying ohci iso dma receive modes and irq intervals
-Message-ID: <20031112175333.GT7904@phunnypharm.org>
-References: <29678.1068465179@www22.gmx.net>
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <4692.1068638246@www8.gmx.net>
+References: <4692.1068638246@www8.gmx.net>
+Message-Id: <1068654805.10169.119.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-In-Reply-To: <29678.1068465179@www22.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 12 10:27:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Nov 12 08:36:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux1394-devel@lists.sourceforge.net, dmaas@maasdigital.com
+Cc: Dan Maas <dmaas@maasdigital.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, Nov 10, 2003 at 12:52:59PM +0100, Alexander Neundorf wrote:
-> Hi, 
+Sorry for not looking at this sooner, but I have a couple comments.
+
+1. eth1394 needs packet-per-buffer mode.
+
+2. Is there a reason to prefix the enumerations with "RAW1394"
+considering that this is not specific, nor limited to the raw1394
+driver?
+
+3. I would also suggest removing the "OHCI" part of the
+"RAW1394_DMA_OHCI_BUFFERFILL" and "RAW1394_DMA_OHCI_PACKET_PER_BUFFER"
+names.  I have a low level driver for TI's GP2Lynx link-layer chip that
+implements both packet-per-buffer and buffer-fill modes even though that
+chip is FIFO based rather than DMA based.  If someone adds rawiso
+capability to PCILynx, I believe that they can simulate buffer-fill
+capabilities in the driver for programs that prefer buffer-fill.  The
+only thing that is truly OHCI specific is receiving multiple channels on
+a single context.
+
+Sorry if some of this sounds a little nit-picky, but I thought I sharer
+them anyway.
+
+On Wed, 2003-11-12 at 03:57, Alexander Neundorf wrote:
+> > Hi Alex - The patch looks good. I'd say go ahead and apply it.  
+> >   
+> > Regards,  
+> > Dan  
+>   
+> :-)  
+>   
+> Well, I have no svn access here, so somebody else has to do it for me.  
+>   
+> And I forgot a small change in eth1394.c to make it compile, patch attached.
 >  
-> attached are patches against current libraw1394, kernel 2.6 and 2.4 ieee1394
-> 
-
-I'll let others comment on the code, but my main concern with the patch
-is all the formatting. Your tabs don't line up with the existing code.
-Can't apply it as-is until that is fixed.
-
+>   
+> Bye  
+> Alex  
+>   
+>   
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
+
 
 
 
