@@ -1,42 +1,50 @@
-Message-ID: <40581865.7010702@cs.hongik.ac.kr>
-From: =?EUC-KR?B?wbbAssGm?= <yjcho@cs.hongik.ac.kr>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Subject: 1394b...bandwidth...
+References: <200403161253.10320.alois.flamme@gmx.de>
+Subject: Re: registering large address-ranges failes
+Message-ID: <23916.1079507747@www62.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 17 01:21:17 2004
-Content-Type: text/plain; charset=euc-kr
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 16 23:16:08 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alois Flammensboeck <alois.flamme@gmx.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I'm a stduent that wants to implement some drivers using Firewire...
-I did some experiments...ago..
+> Hi, 
+> Is there any known bug in libraw1394 rev139 together with ieee1394  
+> Kernel-Module with arm-patch for kernel 2.4 that registering of  
+> address-ranges larger than 128 kB will fail immediatly. I have this 
+> problem  
+> and I don't know how to solve. I don't know exactly, but I think that some
 
-1394b & 1394a
-1. kernel : 2.4.22-1.2115.nptl
-2. distribution : Fedora Core 1
-3. CPU : AMD Athlon XP 1800+ (single)
-4. Board : TYAN S2466N-4M (Tiger MPX)
-5. Hard : Samsung 80GB 7200rpm
-6. case : xio icecube 800 plus combo
-7. 1394b card : XIO PCI 800 IEEE-1394 (64bit)
-result
-1. 1394b seq read
-128MB : 2,343,005 microsecond
-64MB : 1,158,574 microsecond
-2. 1394a seq read
-128MB : 5,454,711 microsecond
-64MB : 2,735,992 microsecond
+> times ago I had the same combination running without these errors. At the 
 
-That is not real 800Mbps...
-I think there is a bottleneck....in test...
-but i can't guess it...
-disk, pci bus, sbp2, case or
-my test is incorrect? etc...
+> moment I can exclude that any wrong parameter will be sent to  
+> raw1394_arm_register (I'm programming in ObjectPascal(Kylix)) because I've
 
-where? please give me a hint...
+> checked this. With Kernel 2.6 on another machine it is also no problem. 
+> But  on my workstation here with kernel 2.4.22 it will be one. 
+>  
+> Thanks in advance 
+> Alois 
+ 
+Hi Alois, 
+ 
+it should work. Which version of the ieee1394 are you using ? Which patch do
+you mean ? 
+You need the current ieee1394 sources from www.linux1394.org from the 2.4
+branch, and maybe my patch 
+from www.neundorf.net (under IEEE1394). 
+ 
+Bye 
+Alex 
+ 
 
-ps> sorry my poor English, again.. :-)
+-- 
++++ NEU bei GMX und erstmalig in Deutschland: TÜV-geprüfter Virenschutz +++
+100% Virenerkennung nach Wildlist. Infos: http://www.gmx.net/virenschutz
+
 
 
 
