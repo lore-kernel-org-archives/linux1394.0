@@ -1,69 +1,52 @@
-Subject: Re: csr1212 patch
+Subject: Re: Cameras and Hubs
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <200306260946.44358.fgretief@sun.ac.za>
-References: <200306260946.44358.fgretief@sun.ac.za>
-Message-Id: <1056650190.9714.7810.camel@stevek>
+In-Reply-To: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
+References: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
+Message-Id: <1056645811.6045.7754.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 10:57:15 2003
+Date: Thu Jun 26 09:44:05 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Francois Retief <fgretief@sun.ac.za>
+To: Andrew Hogue <hogue@cs.yorku.ca>
 Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-06-26 at 00:46, Francois Retief wrote:
-> Hello Steve,
+On Thu, 2003-06-26 at 08:46, Andrew Hogue wrote:
+> Hi all,
 > 
-> Here is a patch that add functions for creating minimal-ASCII string leafs,  
-> keyword leafs, unit and feature directories.    The first two check that the 
-> strings conform to the IEEE 1212 specification.  The last two create 
-> directories and add mandatory keyval entries.   The patch is against svn 968.
+> I just wanted to post my experiences with cameras and hubs on firewire.
+> First off, I'm using the debian ppc 2.4.20-ben10 kernel on a G4 Powerbook.
+> 
+> As an experiment, I bought 2 firewire hubs, daisy chained them, had one
+> camera connected to the main hub and 2 cameras connected to the secondary
+> hub.
+> 
+> As it turns out, running gscanbus shows that the ohci card is not the root
+> node after connecting all of that while the computer is running.  But, a
+> bus reset fixes that.
 
-Thanks.  I'll add the new keyword leaf code and the string descriptor. 
-I'm probably going to leave out the new unit directory and new feature
-directory functions.  My reasoning is that I think it'll be easier to
-associate a descriptor entry with the spec_id, spec_ver, etc. if done
-manually, rather than using the new unit/feature directory and then
-traversing through the entries to find the the correct entry to
-associate a descriptor to.  Another thing is that the new unit/feature
-directory function don't handle failures from the function
-csr1212_new_immediate().
+Have you tried the latest SVN version?  A fix for this problem has been
+committed within the last week.  Don't know if it'll fix any of the
+other problems, but it can't hurt.
 
-As an example of what I mean by easier, compare the follow code snippets
-using IP 1394 values from RFC 2734:
-
-unit_dir = csr1212_new_directory(CSR1212_KV_ID_UNIT);
-spec_id_kv = csr1212_new_immediate(CSR1212_KV_ID_SPECIFIER_ID, 0x00005e);
-spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IANA");
-csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
-csr1212_attach_keyval_to_directory(unit_dir, spec_kv);
-ver_kv = csr1212_new_immediate(CSR1212_KV_ID_SPECIFIER_ID, 0x000001);
-ver_desc_kv = csr1212_new_string_descriptor_leaf("IPv4");
-csr1212_associate_keyval(ver_kv, ver_desc_kv);
-csr1212_attach_keyval_to_directory(unit_dir, ver_kv);
-
-vs.
-
-unit_dir = csr1212_new_unit_directory(0x00005e, 0x000001
-				      0, /* don't want model */
-				      NULL);
-csr1212_for_each_dir_entry(csr, kv, unit_dir, pos) {
-	if (kv->key.id == CSR1212_KV_ID_SPECIFIER_ID) {
-		spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IANA");
-		csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
-	} else if (kv->key.id == CSR1212_KV_ID_VERSION) {
-		spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IPv4");
-		csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
-	} else if (kv->key.id == CSR1212_KV_ID_MODEL) {
-		csr1212_destroy_keyval(unit_dir, kv);
-	}
-}
-
-Personally, I think the first example is more straight forward.  Yes, it
-is possible that a user of csr1212 can create a unit directory that is
-missing mandatory fields, but even so, it will not break the csr1212
-code.
+> 
+> Also, sometimes when hotplugging the 2 cameras into the secondary hub
+> last, only one of the cameras shows up.  It takes a few tries of plugging
+> and unplugging one of the cameras in order to actually get it to register
+> with the system.
+> 
+> Another interesting thing is that once in a while the ohci node disappears
+> when plugging in one of the hubs and the hub becomes root, but this only
+> happens once in a while.
+> 
+> Also of interest is that the bus topology is correct after a reboot and/or
+> a cold boot repeatedly.  So, this must be an issue with the code that
+> takes care of the hotplugging.
+> 
+> Just FYI.
+> 
+> -- Andrew
 
 -- 
 Steve Kinneberg
