@@ -1,63 +1,47 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: [Bug 2146] New: ieee1394 and/or kernel interface for hotplug is
- broken in mm-sources
-Message-Id: <20040219110725.667e1ad8.akpm@osdl.org>
+Subject: Re: New sysfs features for ieee1394
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20040219182406.GP456@phunnypharm.org>
+References: <20040219155737.GM456@phunnypharm.org>
+	 <1077209385.6384.57.camel@stevek.sncorp.intranet.com>
+	 <20040219182406.GP456@phunnypharm.org>
+Message-Id: <1077217361.6384.61.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 19 11:13:08 2004
-Content-Type: text/plain; charset=US-ASCII
+Date: Thu Feb 19 11:09:01 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: dale_d@telusplanet.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Some problems with the new 1394 code?
+On Thu, 2004-02-19 at 10:24, Ben Collins wrote:
+> > For the sbp2 case, would it be possible to make the sbp2 driver have
+> > more of a login on demand type operation?  What I'm thinking is that
+> > sbp2 briefly logs in to get the device characteristics for the SCSI
+> > layer, then logs back out.  When the SCSI layer sends a command to the
+> > device, sbp2 logs back in, performs the command, and logs back out. 
+> > When a partition is mounted or associated device node it opened, sbp2
+> > logs in and stays logged in until, the partition is unmounted or the
+> > device node is closed.  I had started looking into something like this
+> > very briefly and noticed that the SCSI code has a command (primarily for
+> > removable media drives I think) that could be used to determine when
+> > sbp2 should log in and stay logged in.
+> 
+> Don't think we can do this. When you register with the scsi layer, it
+> automatically causes a partition table read, and if we log out, nothing
+> guarantees that the partition table wont change before we try to access
+> the device for the first time.
 
-Begin forwarded message:
+Doesn't the same problem exist now for sbp2 drives that allow multiple
+logins?
 
-Date: Thu, 19 Feb 2004 07:41:42 -0800
-From: bugme-daemon@osdl.org
-To: akpm@digeo.com
-Subject: [Bug 2146] New: ieee1394 and/or kernel interface for hotplug is broken in mm-sources
-
-
-http://bugme.osdl.org/show_bug.cgi?id=2146
-
-           Summary: ieee1394 and/or kernel interface for hotplug is broken
-                    in mm-sources
-    Kernel Version: 2.6.x
-            Status: NEW
-          Severity: high
-             Owner: akpm@digeo.com
-         Submitter: dale_d@telusplanet.net
+-- 
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
 
-Distribution:Gentoo
-Hardware Environment:Pentium 4
-Software Environment:
-Problem Description:Firewire is broken in mm-sources
-
-Steps to reproduce:
-1 plug in iPod
-2 modprobe ohci1394
-3 modprobe sbp2
-( /dev/sda1 and /dev/sda2 get created at this point )
-4 mount the iPod (/dev/sda2)
-5 umount the iPod (/dev/sda2)
-6 rmmod sbp2
-7 rmmod ohci1394
-8 repeat steps 2 and 3
-( /dev/sdas1 and /dev/sda2 DO NOT Get created at this point )
-9 rmmod sbp2
-10 rmmod ohci1394
-(system either errors or freezes at this point)
-
-Please let me know what other information you require to fix this.  I'd really
-like to run the mm-sources but I can't with the firewire in the state it is in.
-   The firewire works perfectly in regualr 2.6.x kernels.
-
-------- You are receiving this mail because: -------
-You are the assignee for the bug, or are watching the assignee.
 
 
 
