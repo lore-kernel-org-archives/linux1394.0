@@ -1,34 +1,26 @@
-Subject: 1394 over 802
-From: "James H. Cloos Jr." <cloos@jhcloos.com>
-Message-ID: <m365uogfop.fsf@lugabout.jhcloos.org>
+Message-Id: <200211231131.gANBVpHX012125@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: ISO behavior goes downhill :(
+In-Reply-To: <3DDE37EA.1080107@keyww.com>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 23 13:06:02 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Nov 23 03:33:04 2002
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: tgriggs@keyww.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-How much work would be required to add 1394 over 802 support to linux?
+On 22 Nov, Travis Griggs wrote:
+> Still haven't figured out a good way to compute "what have I 
+> changed since i checked this out" yet.
 
-I suspect transparent bridging can be done in userspace using
-libraw1394 and PF_PACKET, SOCK_RAW sockets, yes?
-
-But I'd also like to be able to treat a gigE as though it were an S800
-capable 1394 interface, and a fastE as though it were an S100 capable
-1394 interface.  (Even though only supporting S100 is probably not
-allowed by the 1394 specs....)  For that I anticipate a kernel driver
-is necessary.
-
-It would also be interesting to supprt 1394 over lo.  That should
-have some useful debuging applications.
-
-It would also be a way of allowing uml to have pseudo 1394 interfaces
-which could appear to have anything connected.
-
-Has anyone looked into doing this?
-
--JimC
+Maybe the linux1394-cvslog archive helps:
+http://www.geocrawler.com/lists/3/SourceForge/4297/0/
+-- 
+Stefan Richter
+-=====-=--=- =-== =-===
+http://arcgraph.de/sr/
 
 
 
