@@ -1,59 +1,60 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: A question for the rawiso and OHCI experts
-Message-ID: <20030430184133.A4716@morpheus>
-References: <1051740977.589.3352.camel@stevek>
+Subject: A question for the rawiso and OHCI experts
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1051740977.589.3352.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1051740977.589.3352.camel@stevek>; from kinnebergsteve@acmsystems.com on Wed, Apr 30, 2003 at 03:16:15PM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 30 15:42:10 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Apr 30 15:17:06 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
-> A responds to ARP request also via GASP format packet.  The problem is
-> that Box B reports "ohci1394_0: IR DMA error - OHCI error code 0x10"
-> repeated 7 times in a row.  When the iso data handler in eth1394 wakes
-> up, hpsb_iso_n_ready() reports that 8 packets a ready to be read when in
-> reality only, one packet was received.
+I'm trying to improve some of the stability of eth1394 a bit as well.  I
+can reliably reproduce the problem described below with the latest SVN
+linux-2.4 branch.
 
-Yes, that 0x10 error is puzzling. I admit that the error paths in
-ohci_iso_recv_*_task() are not well-tested. In fact it looks like the
-code will continue to parse the received packet even if the status is
-not 0x11, which might explain the strange packet readiness and invalid
-addresses you are seeing.
+The scenario is as follows:
 
-I am not sure what the best action to take would be after a DMA
-error. However, it's almost certainly a bad idea to parse the packet
-as if nothing is wrong... I would try changing the code so that it
-stops parsing packets, and returns from the interrupt handler
-immediately. The application should see the "overflow" flag, and use
-that as a cue to stop and re-start the DMA context. (it may be a good
-idea to add a separate "interrupt error" / "buffer completion error"
-flag so that applications can distinguish between buffer overflows and
-more serious errors).
+Box A is an x86 (Athlon XP 1700+) and Box B is PowerPC (IBM 405 walnut
+board).  Box A runs an ftp server.  Box B runs an ftp client.  Box B
+downloads large file (uncompressed Linux 2.5 tarball) from Box A. 
+During ftp transfer, Box B send ARP request via GASP format packet.  Box
+A responds to ARP request also via GASP format packet.  The problem is
+that Box B reports "ohci1394_0: IR DMA error - OHCI error code 0x10"
+repeated 7 times in a row.  When the iso data handler in eth1394 wakes
+up, hpsb_iso_n_ready() reports that 8 packets a ready to be read when in
+reality only, one packet was received.  The eth1394 code the tries to
+loop through 8 packets but but some time after handling the first
+packet, iso->data_buf.kvirt + info->offset points to an invalid address
+and causes a kernel oops.
 
-As far as figuring out what 0x10 means, I have no idea. I'd try to
-find and ask an OHCI guru. (in fact if you do find such a person, let
-me know so I can ask them about IT contexts locking up under heavy
-load :)
+The number of times the error message is printed is directly related to
+the number of packet that are reported ready and the number of packet
+reported ready is exactly the number of buffers is setup with
+hpsb_iso_recv_init().  That is: I did a test with 16 buffers rather than
+8 and got 15 error message and "16 ready packets".
 
-> Also, does anyone know what problems may be caused if a packet's data
-> buffer crosses a page boundary when sending it via async transmit?
+Another thing to note is that I tried looking up event code 0x10 in the
+OHCI spec, and I could only find that code 0x10 is reserved.
 
-I don't know about the async code, but the rawiso transmit support in
-ohci1394 currently does not allow a packet to cross a page
-boundary. (if you try to queue a page-crossing packet, you'll get an
-error). This limitation can be removed fairly easily though - you just
-need to use two DMA descriptors, one for each piece of the packet that
-lies on a separate page. dv1394 includes the code to do this; you can
-look there for an example.
+Any insight that anyone could provide would be helpful.
 
-Regards,
-Dan
+Also, does anyone know what problems may be caused if a packet's data
+buffer crosses a page boundary when sending it via async transmit?  I'm
+seeing this happen on occasion when testing my link fragmentation
+changes which uses sk_buff's memory for the packet data.  This is a
+separate issue from the main one above.  (I can post an updated link
+fragmentation patch for eth1394 for anyone who's interested.)
+
+Thanks for any help anyone can provide.
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
 
 
 
