@@ -1,115 +1,86 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: rawiso 2.4 backport / ioctl stuff
-Message-ID: <NDBBLGIKBJENLAMOLFHGEENLBKAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-reply-to: <20030311124728.A5981@morpheus>
+Subject: Re: rawiso 2.4 backport / ioctl stuff
+From: Bob Ham <rah@bash.sh>
+In-Reply-To: <20030311120226.A5821@morpheus>
+References: <20030302181625.B2019@morpheus>
+	 <1046651483.10533.16.camel@insanity.tek.net>
+	 <20030302202712.A2204@morpheus>
+	 <1046692568.10526.58.camel@insanity.tek.net>
+	 <20030303081230.A3238@morpheus> <1046802721.8603.81.camel@insanity.tek.net>
+	 <20030304141059.A6407@morpheus>
+	 <1046816608.8609.157.camel@insanity.tek.net>
+	 <20030305001830.A7323@morpheus>
+	 <1047399839.10181.204.camel@insanity.tek.net>
+	 <20030311120226.A5821@morpheus>
+Message-Id: <1047407989.10170.273.camel@insanity.tek.net>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 11 10:55:14 2003
-Content-Type: text/plain;
-	charset="US-ASCII"
+Date: Tue Mar 11 10:41:04 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>, Bob Ham <rah@bash.sh>
+To: Dan Maas <dmaas@maasdigital.com>
 Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
+On Tue, 2003-03-11 at 17:02, Dan Maas wrote:
 
-> -----Original Message-----
-> From: linux1394-devel-admin@lists.sourceforge.net
-> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Dan
-> Maas
-> Sent: Tuesday, March 11, 2003 9:47 AM
-> To: Bob Ham
-> Cc: Linux 1394 Mailing List
-> Subject: Re: rawiso 2.4 backport / ioctl stuff
->
->
-> After doing some thinking, there may actually be some hope for
-> directly connecting Jack with AMDTP...
->
-> In the transmitter, it *should* be possible to send equally-sized
-> blocks of samples, as long as they are an even multiple of the
-> transmission rate. e.g. at 44.1KHz, that's 44100/8000 samples per
-> cycle, or 5 and 41/80 samples per cycle. If you set up a block size
-> (irq_interval) of 80 cycles, you could send precisely 441 samples on
-> every callback (as long as the interrupt comes in fast enough). 48KHz
-> is even better, since 48000/8000 equals exactly 6 samples per
-> cycle. So 48KHz audio *could* be sent in lock-step at cycle
-> granularity.
+> I think you are saying that Jack wants to run
+> all of the input and output buffers in perfect synch, i.e. on every
+> call into Jack, it expects to receive precisely N samples and transmit
+> precisely N samples.
 
-You're very much on the right track, but it would only be that easy if all
-of the units (sound cards and 1394 controllers) were actually running from
-the same physical clock. Pro recording studios do this, using (most often) a
-technology called 'Word Clock', but we cannot since the 1394 controllers do
-not allow an external clock. (My RME sound cards do. Sound Blasters do not.)
+Yep, this is how jack operates.
 
-This goes directly back to the email I wrote to Mathias Sundman earlier
-about the frequency of crystals. No two 44.1KHz crystals actually run at the
-same speed. There is a tolerance, which is actually specified in the 1394
-specs as +/- 100ppm. This means that one 1394 controller can run at 8000.8
-interrupts per period, and the other can run at 7999.2 interrupts per
-period. (Hope I got the math right - (8000/1E6)*100 == +/- 0.8)
+> It is going to be difficult to achieve those
+> tolerances with AMDTP. 
 
-Said another way, if you listened to CDs being played on two separate CD
-players, they will not be at exactly the same pitch.
+Indeed.  Expecially seeing as it also constrains N to 2^M.
 
-MPEG 'display units' handle this in an inventive way - they actually look at
-the rate the data arrives (over the 1394 bus) and build an internal clock
-based on the average rate that certain packets arrive. This means that on
-the transmitting end the system's clock is essentially embedded in the rate
-the packets are transmitted, and on the receiving end the system has to run
-it's clock in synch with this.
+> If Jack requires N to be the same all of the time, then you will have
+> to introduce an internal buffer between AMDTP and Jack, to smooth over
+> the fluctuations in block size. (e.g. if Jack wants exactly 1024
+> samples every time, you'll need to buffer any extra samples beyond
+> 1024, and make them up later when fewer than 1024 samples arrive).
 
-There is nothing about 1394 that stops this from happening. MPEG can and is
-transmitted across 1394, and then the MPEG display unit figure out what rate
-to run at.
+> Anyway, I have a feeling it's a lost cause to connect Jack and AMDTP
+> without using some kind of internal buffer.
 
-I think the equivalent, in the Jack world, is that the Jack clock may need
-to sync with the reception rate of certain packets, and not with the rate
-the sound card is running at.
+It looks like that is going to be the only way to do it :/
 
-That said, the underlying 1394 clock should have nothing to do with this
-really. AMDTP must insert empty packets to soak up the differences in
-frequency, if the system is going to work to spec in the real world.
+>  The easiest way to do this
+> is just memcpy() samples in or out of a buffer when Jack needs them,
+> and have the rawiso callbacks copy in or out of the buffer when they
+> execute. (you can do this in a single thread). A more efficient but
+> also more complex approach would be to use the rawiso DMA buffer
+> itself as your "internal buffer." In order to do this you will need
+> the ability to queue and de-queue isochronous packets at will, which
+> is not currently supported in rawiso but is planned for the future.
+
+Cool.  I'll look at buffering stuff up for the moment then, and later
+see about the arbitrary queue/de-queue.
 
 
->
-> I am not as sure about the receiver. Whether or not the receiver can
-> work this way depends on how smoothly AMDTP devices packetize their
-> audio. It would be great if all AMDTP hardware matched the true
-> theoretical transmission rate using a repeating set of packet sizes
-> that has the lowest possible period (80 cycles at 41KHz and 1 cycle at
-> 48KHz). If so, then the receiver could work in lock-step like the
-> transmitter... However, I wouldn't count on this unless I could test
-> actual AMDTP hardware to see if it transmits at the ideal period. An
-> extra sample here or there would screw up the sync; you'd need a
-> buffer (as described in my previous email) in that case. (for what
-> it's worth, the DV and MPEG-2 devices I have do *not* operate as ideal
-> transmitters - they do match the long-term average rate, but their
-> packetization has an irregular period).
->
-> But, if you don't care about inter-operating with AMDTP transmitters
-> other than your own Linux code, then you could just trust the
-> transmitter to operate ideally... :)
+> buf_packets is the *total* number of packets in the DMA buffer. If you
+> wait until buf_packets are available then you'll have drained the
+> buffer completely, so obviously it will underflow!
+> 
+> The xmit callback will come every irq_interval packets. (irq_interval
+> is the last parameter to raw1394_iso_xmit_init()). You can set
+> irq_interval anywhere from 1 packet up to half the size of the entire
+> buffer (half of buf_packets, which is the default value). Lower values
+> will give you less latency, at the cost of increased CPU usage.
+> 
+> Note that irq_interval is a lower bound - you'll never see an xmit
+> callback with fewer than irq_interval packets available, but you may
+> see a callback with more than irq_interval packets. (this can happen
+> if the IRQ handler is delayed for some reason, such as interrupts
+> being disabled for too long by the kernel)
 
-Yep, this is my understanding. (61883 must check packet consistency
-though...)
+Cool.  That clears up my misunderstanding, cheers.
 
->
-> Regards,
-> Dan
->
->
-> -------------------------------------------------------
-> This SF.net email is sponsored by:Crypto Challenge is now open!
-> Get cracking and register here for some mind boggling fun and
-> the chance of winning an Apple iPod:
-> http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0031en
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->
->
+Bob
 
+-- 
+Bob Ham <rah@bash.sh>
 
 
 
