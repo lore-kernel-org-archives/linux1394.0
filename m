@@ -1,29 +1,35 @@
-Message-ID: <AD3AFCD57EBBD411B23D0008C791789C0FE53334@elmer.westbrook.idexx.com>
-From: "Beaulieu, David" <david-beaulieu@idexx.com>
-Subject: RE: Minimum hardware for linux 1394/libraw1394/libavc1394
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: librom1394/libavc1394 for targets
+Message-ID: <20021014200833.GB1084@phunnypharm.org>
+References: <20021014193526.C434642C6B@smtp-relay.omnis.com>
+Mime-Version: 1.0
+In-Reply-To: <20021014193526.C434642C6B@smtp-relay.omnis.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 14 13:17:02 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
+Date: Mon Oct 14 13:09:03 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Alan Perry' <alanp@snowmoose.com>, linux1394-devel@lists.sourceforge.net
+To: Alan Perry <alanp@snowmoose.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
->Are there any Windows tools for reading the config ROM, displaying bus
->topology, etc.?
+> One big problem that I see is the lack of a common config ROM interface
+> used across the Linux 1394 work.  How do I implement a device that
+> implements both, say, SBP and AV/C, but keep the modules separate. 
+> IIRC, the current SBP modules presumes it is the only thing that needs
+> config tom entries.  A common config ROM module is probably needed
+> (which I could do, but don't really want to).
 
-I use a Dap Design FireSpy analyzer (Windows hosted software) which I 
-think works great...it's around $4000-$5000 USD.
+Look at the new code checked in recently that allows for dynamic config
+rom of the host.
 
-There's a sample project in the Win2000/XP DDK that illustrates how to
-work with the 1394 stack under Windows...I worked with it for a while
-and actually wrote an app around it for a custom camera but the Linux
-stuff is *much* easier to work with.  I switched to Linux for good since
-they broke the 1394diag.sys kernel mode driver in the transition from 
-Win2000 SP2 to SP3.
+It's a little rough, but it works.
 
-Dave
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
