@@ -1,54 +1,41 @@
-Subject: Re: Interrupt sharing causing I/O errors when writing to Firewire
-	IDE  disks?
-From: Justin Cormack <justin@street-vision.com>
-In-Reply-To: <E1AC3th-0000X0-00@jelly.buzzard.me.uk>
-References: <20031021141448.W70594@newt.phys.unsw.edu.au>  
-	<20031021143833.GD518@phunnypharm.org> 
-	<E1AC3th-0000X0-00@jelly.buzzard.me.uk>
-Message-Id: <1066822494.1336.96.camel@lotte.street-vision.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem
+Message-ID: <20031022133500.GW518@phunnypharm.org>
+References: <200310170024.01678.adq_dvb@lidskialf.net> <20031017011438.GJ866@phunnypharm.org> <200310170935.32397.adq_dvb@lidskialf.net> <200310221244.09091.adq@lidskialf.net>
 Mime-Version: 1.0
+In-Reply-To: <200310221244.09091.adq@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 22 08:12:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 22 07:44:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Buzzard <jonathan@buzzard.me.uk>
-Cc: Ben Collins <bcollins@debian.org>, "Michael C. B. Ashley" <mcba@phys.unsw.edu.au>, 1394 <linux1394-devel@lists.sourceforge.net>, linux1394-user@lists.sourceforge.net
+To: Andrew de Quincey <adq@lidskialf.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2003-10-21 at 22:18, Jonathan Buzzard wrote:
+On Wed, Oct 22, 2003 at 12:44:09PM +0100, Andrew de Quincey wrote:
+> On Friday 17 Oct 2003 9:35 am, Andrew de Quincey wrote:
+> > > Well, we only got one selfid, and only show one active node. This is all
+> > > outside the realm of the kernel, and down to the hardware. We can't
+> > > force it to see something, we can only probe what it tells us is there.
+> > > And it's not telling us about the iPod.
+> > >
+> > > Is this the same whether the iPod is attached at module load or not?
+> >
+> > Yeah, I've tried lots of different combinations.. plugging it in after the
+> > modules are loaded, leaving it in, replugging it etc with no luck.
 > 
-> 
-> bcollins@debian.org said:
-> > Please test the latest code I just committed to the linux-2.4 branch
-> > as of last night. I am pretty sure it will fix your problem. 
-> 
-> Unlikely. As recent as two weeks ago it was still causing problems.
-> My eventual fix was a different Firewire card in my laptop. That
-> said I have a card that can be guaranteed to blow up, even does
-> it under Windows. I test it under Linux every time I upgrade to
-> a more recent revision of the code. Last test was a couple of
-> weeks ago :(
-> 
-> Though this is with a 2.4.x kernel and not some 2.6 test thingy.
-> 
-> Mind you I have now have another problem, and not sure if it is
-> a Firewire or a filesystem problem. The basics is on my Laice d2
-> 250GB drive, which has a single FAT32 filesystem on it, things go
-> wrong under Linux writing to the drive now it has about 135GB of
-> data on it. The files all disappear, and running chkdsk from Windows
-> 2000 finds all the files as lost clusters. Anyone any idea who
-> I should be point fingers at?
+> Hi, any update on things you want me to try out?
 
-Sounds like your sbp2 adaptor may not have support for LBA48. Was it
-sold with a 250GB drive?
+A different ohci1394 card? As I said, the card is only showing us one
+device is attached, which is the host itself. It doesn't show any sign
+of the iPod. There's nothing the drivers can do about that.
 
-Otherwise try a sensible filesystem, like ext2 and see if that works - I
-am not sure FAT works on very large partitions. But it sounds like the
-symptoms of LBA48 not being there.
-
-Justin
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
