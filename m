@@ -1,40 +1,38 @@
-Message-ID: <3E14A590.2090402@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
+Message-Id: <200301020820.h028Kkl00025@webmail0-2.hinet.net>
+Content-Type: multipart/mixed; boundary="----------=_1041495646-23-0"
+Content-Transfer-Encoding: binary
 MIME-Version: 1.0
-Subject: making sure I understand loop_iterate()
+From: hardy.weng@msa.hinet.net
+Subject: sbp2 with arm
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan  2 12:49:54 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Jan  2 00:27:32 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: 
 
-I've been playing with examples and all, now I'm actually trying to 
-weave a 1394 application into a real world app, I need to make sure I 
-understand something for sure about how loop_iterate() works. One of the 
-traps I fell into early and still have to remind myself about is that 
-the iterate/handler thing is not like a signal handler exactly. signal 
-handlers are invoked asynchronously. So when it comes to multiple 
-threads and the likes, one his to take extra special care to keep state 
-consistent. The 1394 iso send/recieve handlers are synchronous though. 
-So here's my mental model of how iterate() and a receive handler works, 
-I'm looking for verification that I'm not deluding myself here.
+This is a multi-part message in MIME format...
 
-a) When one calls loop_iterate(), one or more (or is it always just one) 
-handler call backs may be executed as a result
-b) the handlers are executed before code execution continues after the 
-loop_iterate() call
-c) if there is no data to receive, loop_iterate() will block until there is
-d) to avoid blocking as in above (c), use a poll() construct to check if 
-there is data, conditionally executing the loop_iterate() based on the 
-result
+------------=_1041495646-23-0
+Content-Type: text/plain; charset="utf-8"
+Content-Disposition: inline
 
-TIA
 
--- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+Hi all,
+
+   sbp2 have a bug with arm, I cann't compiling kernel(2.4.19/20 and big-endian).
+I got some message.
+
+  sbp2.c: In function `sbp2util_allocate_write_request_packet':
+  sbp2.c:806: warning: implicit declaration of function        hpsb_add_packet_complete_task'
+  sbp2.c: In function `sbp2_create_command_orb':
+  sbp2.c:2156: structure has no member named `offset'
+
+and in struct scatterlist has not the member named 'offset' in arm.
+
+have anyone can help me?
+
+thanks a lot
+------------=_1041495646-23-0--
 
 
 
