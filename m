@@ -1,65 +1,94 @@
+From: "Matt Pujol" <mattp@lsil.com>
 Subject: RE: image capture and hubs
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <LCEIIHMNDMMNBIKJGOEKIEIIDMAA.matt.pujol@lsil.com>
-References: <LCEIIHMNDMMNBIKJGOEKIEIIDMAA.matt.pujol@lsil.com>
-Message-Id: <1056039562.6045.7079.camel@stevek>
-Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-hQn3VLW2pxNhsqIICIq4"
+Message-Id: <LCEIIHMNDMMNBIKJGOEKEEIJDMAA.matt.pujol@lsil.com>
+MIME-Version: 1.0
+In-Reply-To: <1055992875.1363.102.camel@dell>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 19 09:20:12 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matt Pujol <mattp@lsil.com>
-Cc: Steve Kinneberg <kberg@pobox.com>, Bill Fink <billfink@mindspring.com>, Daniel.A.Christian@NASA.gov, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
-
---=-hQn3VLW2pxNhsqIICIq4
-Content-Type: text/plain
+Date: Thu Jun 19 08:52:28 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Steve Kinneberg <kberg@pobox.com>, Bill Fink <billfink@mindspring.com>
+Cc: Daniel.A.Christian@NASA.gov, mattp@lsil.com, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-06-19 at 08:42, Matt Pujol wrote:
-> Hi Steve,
-> 
-> I wasn't sure if the attempt-root parameter was still available, so I
-> figured I'd suggest it and see what happened.
-> 
-> The cylemaster selection/IRM/Bus manager algorithms has been one of my
-> ritual concerns with the Linux 1394 stack.  It seems that in this case it's
-> broken.  One of the basic issues with the driver stack is that the Bus
+BTW, the node that advertises that it is cycle master capable must have the
+smarts to generate cycle starts on it's own if it becomes root.  The problem
+with the hub is that it's most likely simply a multiport PHY with no link
+attached, so it doesn't know enough to be a cycle master (check the node
+type hierarchy in Ch 6(or 7) of the 1394 spec for info on node
+capabilities).  Now, if whoever built the hub tied the CMC line on the PHY
+high for some bone headed reason (sometimes it's shared with the link power
+on signal), and the hub is sending out selfid packets advertising itself as
+cycle master capable, when indeed it is not, then I take back everything
+(well, just about everything) I said in my previous email.  Gscanbus ought
+show this.
 
-I'm wondering if the PHY config packet that gets generated has an endian
-issue.  They're not created in the same way as normal packets.
+Regards,
 
-I'm wondering if anyone who is experiencing these problems could try
-this quick patch.  I don't know if it will really fix anything, but a
-quick look at the code makes me think that one type of machine (big
-endian or little endian) is sending the PHY packet out byteswapped.
+Matt
+
+/***********************
+Matt Pujol
+CoreWare Product Marketing
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
+
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
+
+-----Original Message-----
+From: Steve Kinneberg [mailto:kberg@pobox.com]
+Sent: Wednesday, June 18, 2003 9:21 PM
+To: Bill Fink
+Cc: Daniel.A.Christian@NASA.gov; mattp@lsil.com; Linux1394 Devel
+Subject: Re: image capture and hubs
 
 
+I seem to recall that the attempt-root parameter was removed about the
+time that a patch was applied to nodemgr that checked the capabilities
+of the root node (is it cycle master capable?) and the IRM (is it
+compliant with 1394a?) and set the force_root bit in the appropriate
+PHY, clear the force_root bit in all other nodes, and issue a bus reset
+if necessary.
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+I'm now wondering if the code that sends the PHY packet that sets/clears
+the force_root bit is not working correctly.  Another thing to check is
+if the IRM/Bus Manager needs to send the root node a special packet to
+start sending cycle start packets (I can't remember if there is such a
+PHY packet or not and I won't have access to the specs until morning).
 
---=-hQn3VLW2pxNhsqIICIq4
-Content-Disposition: attachment; filename=phy_test.patch
-Content-Type: text/x-patch; name=phy_test.patch; charset=ISO-8859-1
-Content-Transfer-Encoding: base64
 
-SW5kZXg6IGllZWUxMzk0X2NvcmUuYw0KPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0tIGllZWUxMzk0X2NvcmUuYwko
-cmV2aXNpb24gOTYxKQ0KKysrIGllZWUxMzk0X2NvcmUuYwkod29ya2luZyBjb3B5KQ0KQEAgLTQ3
-NCw5ICs0NzQsOSBAQA0KIAlwYWNrZXQtPnR5cGUgPSBocHNiX3JhdzsNCiAJcGFja2V0LT5oZWFk
-ZXJbMF0gPSAwOw0KIAlpZiAocm9vdGlkICE9IC0xKQ0KLQkJcGFja2V0LT5oZWFkZXJbMF0gfD0g
-cm9vdGlkIDw8IDI0IHwgMSA8PCAyMzsNCisJCXBhY2tldC0+aGVhZGVyWzBdIHw9IGNwdV90b19i
-ZTMyKHJvb3RpZCA8PCAyNCB8IDEgPDwgMjMpOw0KIAlpZiAoZ2FwY250ICE9IC0xKQ0KLQkJcGFj
-a2V0LT5oZWFkZXJbMF0gfD0gZ2FwY250IDw8IDE2IHwgMSA8PCAyMjsNCisJCXBhY2tldC0+aGVh
-ZGVyWzBdIHw9IGNwdV90b19iZTMyKGdhcGNudCA8PCAxNiB8IDEgPDwgMjIpOw0KIA0KIAlwYWNr
-ZXQtPmhlYWRlclsxXSA9IH5wYWNrZXQtPmhlYWRlclswXTsNCiANCg==
+On Wed, 2003-06-18 at 18:17, Bill Fink wrote:
+> Hi Dan,
+>
+> Yeah, I've run into the same type of problem and also noticed there's
+> no longer an "attempt-root" parameter.  In my case I was able to
+> workaround the problem by using gscanbus to do a bus reset which
+> then put the Linux OHCI-1394 node at the top of the tree, and then
+> my dv1394 device (a Sony DV media converter) would work once more.
+>
+> 						-Bill
+>
+>
+>
+> On Wed, 18 Jun 2003, Dan Christian wrote:
+>
+> > How do I do that?
+> >
+> > There used to be a "attempt-root" parameter, but that isn't there
+> > anymore.
+> >
+> > On Wednesday 18 June 2003 17:07, Matt Pujol wrote:
+> > >
+> > > Sounds like a root node selection issue to me.  Try forcing the Linux
+> > > box to be root.
 
---=-hQn3VLW2pxNhsqIICIq4--
 
 
 
