@@ -1,29 +1,29 @@
-From: murray evans <m.evans@rdg.ac.uk>
-Subject: multiple cameras on firewire
-Message-ID: <ckjjlq$kk6$1@sea.gmane.org>
-Mime-Version: 1.0
+content-class: urn:content-classes:message
+MIME-Version: 1.0
+Subject: AV/C Tuner CSROM
+Message-ID: <4733EC63A1B1D74A9E5034CC5D2A51F65D9882@korreo.ikerlan.es>
+From: "Bilbao Josu" <JBilbao@ikerlan.es>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 13 09:12:08 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 13 07:42:00 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: john Galloway <jrg@monsterbot.com>, openh323@openh323.org, linux1394-devel@lists.sourceforge.net
 
-Is is possible to connect multiple cameras on firewire? My computer has two
-connections, I have two cameras, and I'd like to start exploring some work
-with stereo, so being able to connect two cameras would be useful.
+Hi,=20
 
-I can currently use one with the software I've written to date (based off of
-code written by a previous member of our research group), but now want to
-tweak that to make use of more than one camera. I've seen one suggestion
-that I need to change the channel that the camera uses, if this is the
-case, how does one go about doing this?
+I am searching information about the CSROM configuration of
+a Digital AV/C TUNER device. I just want to know the configuration
+of any real tuner or the way I could simulate one
 
-If it's of any consequence, the cameras are Canon MV1 mini-DV camcorders
-with DV out across firewire. Connecting one was easy enough, but I'm not
-clear on how to connect two, hence this post. 
+If anyone has used any 1394 AV/C tuner (or just have seen or read
+anything about this),
+ please contact me!!!!!!
 
 
+Thanks,=20
+
+Josu Bilbao Ugalde
 
 
 
