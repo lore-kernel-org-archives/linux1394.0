@@ -1,27 +1,25 @@
-Message-Id: <200401151935.i0FJZowb024773@einhorn.in-berlin.de>
+Message-Id: <200401151935.i0FJZAwb024673@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: 2.4.23, IDE->FW harddisk, sbp2, and system freeze
-In-Reply-To: <1845521.4M3c3cyWT0@spamfreemail.de>
+In-Reply-To: <20040115133553.GK1159@phunnypharm.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 15 11:37:04 2004
+Date: Thu Jan 15 11:36:02 2004
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On 15 Jan, Jens Benecke wrote:
-> Jan 15 00:35:18 server kernel: ieee1394: unsolicited response packet
-> received - no tlabel match
+> I know for sure that fat32 is horrible on sbp2.
 
-There have been several posts to linux1394-user where aborted
-SCSI commands followed sometimes after a "no tlabel match".
+It is, indeed. But is it any better on e.g. an IDE disk?
 
-> how can I export removable stuff via NFS, without having to
-> restart the NFS server all the time?
+> That may be causing some of the problems.
 
-Maybe "exportfs -r" after the removeable fs was commented out of
-/etc/exports (and before it is unmounted of course)?
+Fat32 caused performance problems in my experience, but no
+stability problems. Though I don't know how stable an NFS server
+runs on fat32. On the other hand, an NFS server won't cause
+aborted SCSI commands.
 -- 
 Stefan Richter
 -=====-=-=-- ---= -====
