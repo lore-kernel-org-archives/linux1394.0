@@ -1,51 +1,41 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
-Message-ID: <20050219225513.GI9231@conscoop.ottawa.on.ca>
-References: <200502191136.05584.david-b@pacbell.net>
+Subject: Re: libiec61883 amdtp changes
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20050219000756.5dd5363c.hvilleneuve@cvds.com>
+References: <1107618199.13371.81.camel@kino.dennedy.org>
+	 <20050219000756.5dd5363c.hvilleneuve@cvds.com>
+Message-Id: <1108831704.7188.30.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <200502191136.05584.david-b@pacbell.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 19 14:57:28 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Feb 19 08:52:10 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Brownell <david-b@pacbell.net>
-Cc: linux-kernel@vger.kernel.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Parag Warudkar <kernel-stuff@comcast.net>
+To: Hugo Villeneuve <hvilleneuve@cvds.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, pieterp@joow.be, Freebob-devel <Freebob-devel@lists.sourceforge.net>
 
-On Sat, Feb 19, 2005 at 11:36:05AM -0800, David Brownell wrote:
+On Sat, 2005-02-19 at 00:07 -0500, Hugo Villeneuve wrote:
+> Hi Dan,
 > 
-> Those allocations could be from _using_ a dma pool ... but they're
-> not from just creating one!
-> 
-> The cost of creating the dma_pool is the cost of one small kmalloc()
-> plus (the expensive part) the /sys/devices/.../pools sysfs attribute
-> is created along with the first pool.  (Use that instead of slabinfo
-> for those pool allocations.)  That's why the normal spot to create and
-> destroy dma pools is in driver probe() and remove() methods.
+> 	I modified my player code to support the new amdtp transmit callback.
+> Everything is working fine. For the receive part, I will test it soon.
 
-OK, then I misread drivers/base/pool.c and my objection to the patch is
-unfounded.
+Looks like freebob guys have been flexing the receive code well.
 
-> If you want to allocate gobs of other stuff at the same time, that's
-> your choice ... but it'd be a separate issue.  Cost to create a
-> dma_pool is significantly less than PAGE_SIZE, and there's no good
-> reason to allocate or destroy those pools anywhere near an IRQ context.
+> 	I'm sending you a patch (against subversion trunk revision 51) to add
+> support for IEC-60958 format, because I now have an old FireWire
+> speaker which support only this format, in addition to my other device
+> which accepts AM824 data. So I was able to test both formats. Here is
+> the changelog:
 
-I agree.  raw1394 does far too much with irqs disabled, and moving this
-stuff to probe() will fix part of that problem.
+I closely analysed the patch, and it looks very good with no impact on
+existing behaviour of raw format, so I went ahead and checked it in.
 
-Jody
+BTW, I hope everyone realizes I moved some functions from libiec61883 to
+libraw1394, so I now need to release a libraw1394 1.2.0. Hopefully,
+libiec61883 soon, but I will wait a little to see if more amdtp changes
+arrive.
 
-> 
-> - Dave
-> -
-> To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
-> the body of a message to majordomo@vger.kernel.org
-> More majordomo info at  http://vger.kernel.org/majordomo-info.html
-> Please read the FAQ at  http://www.tux.org/lkml/
 
--- 
 
 
 
