@@ -1,45 +1,46 @@
-From: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <08305272.20041002192818@php-site.de>
-Subject: Re: Can a firewire device write to local memory?
+Message-ID: <32897.10.0.0.148.1096727354.squirrel@10.0.0.148>
+Subject: Can a firewire device write to local memory?
+From: "Brian Wagener" <brian@forceconstant.com>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct  2 10:32:17 2004
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sat Oct  2 07:34:24 2004
+Content-Type: text/plain;charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello Brian,
+I am writing some firewire code to control a custom camera type device
+using libraw1394.  It has a register named IMAGE_WRITE_DATA_ADDRESS, which
+from what I understand from reading the docs for it, is where you can put
+a local memory pointer, then the ieee1394 device will automatically store
+data there, but I didn't know that this could even be done with firewire. 
+If you think it is possible what kind of address do you think should be
+put there?  Below is the snippets from the documentation I have about this
+feature.
 
-Attachments: <none>
-Saturday, October 2, 2004, 4:29:14 PM, you wrote:
+"Image data can be sent to a host computer via the 1394 interface.  The
+data is sent via a series of asynchronous block write transactions into
+the node address space of the host computer.  The camera is informed as to
+where the data through the use of the IMAGE_WRITE_DATA_ADDRESS"
 
-> I am writing some firewire code to control a custom camera type device
-> using libraw1394.  It has a register named IMAGE_WRITE_DATA_ADDRESS, which
-> from what I understand from reading the docs for it, is where you can put
-> a local memory pointer, then the ieee1394 device will automatically store
-> data there, but I didn't know that this could even be done with firewire.
-> If you think it is possible what kind of address do you think should be
-> put there?  Below is the snippets from the documentation I have about this
-> feature.
-In normal cases you will not need to write any code for your digital
-camera, since there is a library called libdc1394 that does fullfill
-the IIDC 1.30 secs. If your camera is not IIDC compliant you may use
-libraw1394 for this purpose. If your transfer method is asynchronous
-write take a look at the ARM-feature (address range mapping)of the
-raw1394 driver.
+"The IMAGE_WRITE_DATA_ADDRESS occupies 64 bits, The first 32-bits are the
+high part of the address, and the last 32-bits are the low part"
 
-> "Image data can be sent to a host computer via the 1394 interface.  The
-> data is sent via a series of asynchronous block write transactions into
-> the node address space of the host computer.  The camera is informed as to
-> where the data through the use of the IMAGE_WRITE_DATA_ADDRESS"
-That sounds like IIDC 1.30.
+And here is a snippet of the code I am using to set this value.
 
-I hope that helps.
+  uint32 lnWriteAddress[2];
+  lnWriteAddress[0] = ( (uint32)mpImageBuffer & 0xFFFF0000 ) >> 16 ;
+  lnWriteAddress[1] = (uint32)mpImageBuffer & 0xFFFF ;
 
-cheers
-Matthias
+  mcFirewireBus.Write(mnMyFirewireNode,
+                      IMAGE_WRITE_ADDRESS_REGISTER,
+                      sizeof(lnWriteAddress),
+                      (uint8 *)lnWriteAddress);
+
+
+
+Thanks,
+Brian
 
 
 
