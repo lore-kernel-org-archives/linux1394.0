@@ -1,106 +1,69 @@
-From: Rob Miller <rob@janerob.com>
-Subject: Re: TSB43AB22/A Toshiba patch
-In-Reply-To: <d120d50005020806122befb341@mail.gmail.com>
-Message-ID: <Pine.LNX.4.61.0502082142380.10635@vista.rtm.home>
-References: <Pine.LNX.4.61.0502080802200.21283@vista.rtm.home>
- <d120d50005020806122befb341@mail.gmail.com>
+Message-Id: <200502082229.j18MTjZ5024317@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: Re: Why are firewire writes significantly slower?
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  8 15:25:26 2005
-Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
+Date: Tue Feb  8 14:32:08 2005
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: dtor_core@ameritech.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, 8 Feb 2005, Dmitry Torokhov wrote:
+Ken Offer wrote:
+> Why doesn't Linux perform near the same speed on firewire writes as 
+> MacOS X 10.3?
 
-> On Tue, 8 Feb 2005 13:13:51 +0100 (WAT), Rob Miller <rob@janerob.com> wrote:
+There may be a variety of reasons.
 
->> +MODULE_PARM_DESC(toshiba, "Toshiba Legacy-Free BIOS workaround (default=0).");
+> Machine:       PowerPC G4 Xserve
+> Drive:         FireATA FWB2AA35D
 
-> This is probably best done using DMI parser to automatically detect
-> affected boxes and apply the workaround instead of having module
-> parameter.
+Is this an S400 or an S800 device? If it is the latter, are the S800
+ports of the Xserve or of the disk not capable of 1394b Beta mode, or
+was such a device (e.g. another 1394a device) connected to the bus
+during the test?
 
-Indeed that seems correct, howcome no one mentioned it in the previous 
-thread?  :-)  Seems like this might be a long-ish list of boxes, but 
-searching the web turns up multiple examples of TSB43AB22/A controllers on 
-Toshiba laptops currently working.  I know from the Japanese web page that 
-the Libretto L1 is affected, and I suspect that the 5105-s607 (US version 
-of my UK laptop) is affected, but don't know the DMI data for either of 
-these.
+In other words, does 'echo p 0x00450000 | 1394commander' enhance test
+results if issued immediately before the test? (You can quickly check
+whether this has an effect at all, without running your benchmark again:
+Just run 'hdparm -tT /dev/sdx' before and after these commands.)
 
-Be that as it may, here's the current revision of the patch.  Probably the 
-dmi_system_id table should go into ohci1394.h ?
+> Data Rate      OS
+> ==============================
+> 48.38 MB/s     MacOS X 10.3
+> 29.60 MB/s     Yellow Dog 3.01 with the kernel 2.4.25-ben1 (SMP).
+> 
+> Same machine and drive for both tests.  Granted the file system is 
+> different (HFS+ vs. XFS), but I would expect the XFS file system to be 
+> faster than HFS+.
 
-rob.
+I suppose you conceived a benchmark that actually measured the same
+things under both systems. (I.e. you performed it with empty partitions
+at the same cylinders of the harddisk, went through the same working
+sets, and eliminated stochastic influences.)
 
+I do not know what the performance status of the various Linux
+filesystems are on the PPC platform. XFS has to maintain a journal,
+HFS+ has to do so only if you activated the optional journaling for the
+partition.
 
---- linux-2.6.11-rc3-orig/drivers/ieee1394/ohci1394.c	2005-02-08 21:37:41.000000000 +0100
-+++ linux/drivers/ieee1394/ohci1394.c	2005-02-09 00:18:59.000000000 +0100
-@@ -3180,6 +3180,23 @@
-  	return err;				\
-  } while (0)
+> Are the linux drivers simply less efficient?
 
-+
-+/* Some Toshiba laptops need extra code to enable their TI TSB43AB22/A for the probe */
-+
-+#if defined(__i386__)
-+#include <linux/dmi.h>
-+static struct dmi_system_id extra_init_dmi_table[] = {
-+       {
-+               .ident = "Toshiba Satellite 5100-501",
-+               .matches = {
-+                       DMI_MATCH(DMI_SYS_VENDOR, "TOSHIBA"),
-+                       DMI_MATCH(DMI_PRODUCT_NAME , "S5100-501"),
-+	       },
-+       },
-+       { }
-+};
-+#endif
-+
-  static int __devinit ohci1394_pci_probe(struct pci_dev *dev,
-  					const struct pci_device_id *ent)
-  {
-@@ -3188,12 +3205,37 @@
-  	struct hpsb_host *host;
-  	struct ti_ohci *ohci;	/* shortcut to currently handled device */
-  	unsigned long ohci_base;
-+ 
-+	u16  toshiba_pcls;
-+	int toshiba=0;
-+
-+#if defined(__i386__)
-+	if (dmi_check_system(extra_init_dmi_table)) {
-+	        PRINT_G(KERN_INFO, "Toshiba %s detected, enabling extra initialization code",
-+			dmi_get_system_info(DMI_PRODUCT_NAME));
-+		toshiba=1;
-+	}
-+#endif
+Definitively. But the hard question is at which level the most
+significant performance loss was caused for your particular setup.
 
-  	if (version_printed++ == 0)
-  		PRINT_G(KERN_INFO, "%s", version);
+> P.S. - before someone says "install a 2.6" kernel, I've tried.
 
-+	if (toshiba) {
-+	        dev->current_state = 4;
-+		pci_read_config_word(dev,PCI_CACHE_LINE_SIZE,&toshiba_pcls);
-+	}
-+
-          if (pci_enable_device(dev))
-  		FAIL(-ENXIO, "Failed to enable OHCI hardware");
-+
-+	if (toshiba) {
-+	        mdelay(10);
-+	        pci_write_config_word(dev,PCI_CACHE_LINE_SIZE,toshiba_pcls);
-+	        pci_write_config_word(dev,PCI_INTERRUPT_LINE,dev->irq);
-+	        pci_write_config_dword(dev,PCI_BASE_ADDRESS_0,pci_resource_start(dev, 0));
-+	        pci_write_config_dword(dev,PCI_BASE_ADDRESS_1,pci_resource_start(dev, 1));
-+	}
-+
-          pci_set_master(dev);
+Kernel 2.6 features a few improvements of the block IO layer. However
+these improvements are less effective for SBP-2 harddisks; IME they are
+practically irrelevant to S400 SBP-2 harddisks.
+-- 
+Stefan Richter
+-=====-=-=-= --=- -=---
+http://arcgraph.de/sr/
 
-  	host = hpsb_alloc_host(&ohci1394_driver, sizeof(struct ti_ohci), &dev->dev);
 
 
 
