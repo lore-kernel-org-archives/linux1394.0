@@ -1,24 +1,52 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Can not attach SBP-2 Storage
-Message-ID: <20031021131230.GC518@phunnypharm.org>
-References: <008301c397a7$df3b1670$4ef02e93@mecha5> <20031021120754.GA518@phunnypharm.org> <001a01c397d1$90c62690$4ef02e93@mecha5>
+Subject: Re: patch for 2.4.22 sbp2 hang when loaded with devices already connected
+Message-ID: <20031021014602.GD866@phunnypharm.org>
+References: <ord6csra7h.fsf@free.redhat.lsd.ic.unicamp.br> <orbrsba0eg.fsf@free.redhat.lsd.ic.unicamp.br> <20031021010610.GB866@phunnypharm.org> <or1xt79xr3.fsf@free.redhat.lsd.ic.unicamp.br>
 Mime-Version: 1.0
-In-Reply-To: <001a01c397d1$90c62690$4ef02e93@mecha5>
+In-Reply-To: <or1xt79xr3.fsf@free.redhat.lsd.ic.unicamp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 21 08:27:03 2003
+Date: Mon Oct 20 23:07:13 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ????????? <kangts@malgn.com>
-Cc: linux1394-devel@lists.sourceforge.net, coolrabbit@mecha1.snu.ac.kr
+To: Alexandre Oliva <aoliva@redhat.com>
+Cc: marcelo.tosatti@cyclades.com.br, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-> ohci1394: $Revision: 1.80 $ Ben Collins <bcollins@debian.org>
+On Mon, Oct 20, 2003 at 11:37:36PM -0200, Alexandre Oliva wrote:
+> On Oct 20, 2003, Ben Collins <bcollins@debian.org> wrote:
+> 
+> > Please let me send the patch to Marcelo. I have to get this into our
+> > repo, and merge things around back to Marcelo, else it makes things
+> > harder later.
+> 
+> Sure, do however you prefer.  Sorry that I wasn't aware of the
+> procedure, and this ws the first patch I've ever submitted for the
+> kernel, woohoo! :-)
+> 
+> I just asked around where patches for 2.4 were supposed to be sent,
+> and got Marcelo's e-mail.  Then I noticed another firewire-related
+> patch mentioned in the same bug report in Red Hat's bugzilla, saw it
+> had been posted to these two mailing lists, and thought I'd do that as
+> well.
+> 
+> Thanks again, your help was extremely useful in nailing the problem
+> down.
 
-Whoa. Talk to me when you are using code that isn't a year or more old
-:)
+No problem. Generally, Marcelo is the right place for 2.4, but sometimes
+it's better to filter things through the subsystem maintainer if at all
+possible. For something trivial, I wouldn't have bothered asking to
+redirect through me, but for something like this I want to make sure we
+get on the same page, and that I test it out a little bit more (I hadn't
+even tested this patch myself yet :)
 
-Check linux1394.org and get the latest 2.4 drivers.
+Definitely thanks again for the help. This is the second bug recently
+that I could not reproduce and it takes feedback and effort like you
+gave me in order to track things down.
+
+FYI, I checked, and this is a non-issue with our current 2.6 code (not
+sure it's pushed to Linus yet) because we removed several points of
+problems like this.
 
 -- 
 Debian     - http://www.debian.org/
