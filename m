@@ -1,29 +1,37 @@
-From: martinvseverdingen@gmx.net
-MIME-Version: 1.0
-Subject: generic bandwidth restriction?
-Message-ID: <1447.1090824419@www40.gmx.net>
+Subject: Re: Crash with a JVC gr-d23e dv cam
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <200407181141.46579.yannig.perre@laposte.net>
+References: <200407181141.46579.yannig.perre@laposte.net>
+Message-Id: <1090391100.1988.40.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 25 23:48:01 2004
-Content-Type: text/plain; charset="us-ascii"
+Date: Tue Jul 20 23:25:06 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: yannig.perre@laposte.net
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi to all of you,
+On Sun, 2004-07-18 at 05:41, Sandra et Yannig wrote:
+> Hi,
+>  
+> Recently, I bought a GR-D23E (JVC). So I decide to plug it on my Linux box (a 
+[...]
+> But when I try to use kino in order to grab something, kino prints a single 
+> frame and then ... nothing more. If i try to kill kino, my system freeze but 
+> if i unplug the camera, kino crash (but not my system) and i cannot access 
+> the dvcam anymore.
 
-I realized a bandwidth restriction of 32 MByte/s for one OHCI board. I know
-this is true for isochronous transfers but not for Asynchronous. Is there
-any chance to avoid this or does anyone has a pointer to the source file
-where the restriction takes place? I measured this boundary with multiple
-configurations of different firewire asynchronous devices. I assume there is
-no valid way to do this without touching the kernel mode driver. I think
-this restriction is got to be in the ieee1394core.c module or am I wrong? I
-still couldn't find the place so I assume this restriction comes from the
-Isochronous restriction. That means this bandwith is restricted for all
-transfers on the bus.
+What version is libdv?
 
-Best regards,
-Martin
+Some things to try:
+
+Does it work if you do not enable AV/C ?
+Does dvgrab work to capture? There is a --noavc option to dvgrab as
+well.
+Without AV/C you need to press play manually.
+
+
 
 
 
