@@ -1,46 +1,39 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Call for patches
-Message-ID: <20040405162418.GG13168@phunnypharm.org>
-References: <20040401153735.GV13168@phunnypharm.org> <200404050006.45151.dtor_core@ameritech.net>
+Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
+Message-ID: <20040405160642.GF13168@phunnypharm.org>
+References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br> <or65cglxpy.fsf@livre.redhat.lsd.ic.unicamp.br> <or7jwwl0ai.fsf@livre.redhat.lsd.ic.unicamp.br> <200404042311.47168.dtor_core@ameritech.net>
 Mime-Version: 1.0
-In-Reply-To: <200404050006.45151.dtor_core@ameritech.net>
+In-Reply-To: <200404042311.47168.dtor_core@ameritech.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr  5 09:37:15 2004
+Date: Mon Apr  5 09:20:04 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dmitry Torokhov <dtor_core@ameritech.net>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Alexandre Oliva <oliva@lsd.ic.unicamp.br>, linux1394-devel@lists.sourceforge.net
 
-On Mon, Apr 05, 2004 at 12:06:45AM -0500, Dmitry Torokhov wrote:
-> On Thursday 01 April 2004 10:37 am, Ben Collins wrote:
-> > Can I get people to resend patches to me that have not been merged in
-> > the repo? I've got some time to get things merged and sync with Linus
-> > again.
-> > 
+> I think you are now seeing some other problem. I was getting the aborted
+> messages from spb2 before, the difference is that with my fix the system
+> recovers fine (but since you are using RAID it can change thigs wrt
+> recovery).
 > 
-> Please consider my trailing whitespace fixing patches and the patch curing
-> race between hpsb_packet_sent and hpsb_packet_received. They are at:
+> Btw, I have better version of my patch as the first attempt could cause
+> memory leakage. It will give you some fuzz as it is on top of my trailing
+> whitespace fixes that you can fetch from:
 > 
-> http://www.geocities.com/dt_or/ieee1394/
+> http://www.geocities.com/dt_or/ieee1394/ieee1394-whitespace.tar.gz
 
-I can't see how your race fix could even work.
+I don't like the way this patch is done. I understand what it is doing,
+but it just looks like adding yet another atomic to patch over a bigger
+issue.
 
-Consider that skb_unlink and skb_queue_tail both grab list lock. How
-could it be a problem that it unlinks from hpsbpkt_queue and then adds
-it back to the tail?
+We need to make this logic much easier to follow and much less prone to
+errors.
 
-The only problem I can see is that after it takes it off the list, an
-interrupt comes in that calls hpsb_packet_received, which would add it
-back to the completion list while it is still being processed.
-
-Sounds really bad to me. Anyway, I would think the better thing is to
-hold the hpsbpkt_queue.lock while we are processing the queue in
-hpsbpkt_thread.
-
-Have you really seen the case in hpsb_packet_sent where the packet is on
-the hpsbpkt_queue and gets unlinked/requeued, or were you just guessing?
+I think you could replace the completion_armed thing with just a
+spinlock on hpsbpkt_queue.lock and check if the skb is already on that
+list.
 
 -- 
 Debian     - http://www.debian.org/
