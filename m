@@ -1,27 +1,51 @@
-Message-Id: <200402241941.i1OJfeo5010398@einhorn.in-berlin.de>
+Message-Id: <200402241934.i1OJYho5009853@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: DAC-100 and Bus Resets.
-In-Reply-To: <00c701c3fb06$12a0a7c0$e0c2aa84@fusion>
+Subject: Some VIA based OHCI adapters return bogus max_packet
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 24 11:52:01 2004
+Date: Tue Feb 24 11:44:06 2004
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: jtracy@ist.ucf.edu
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 24 Feb, Judd Tracy wrote:
-> The only way I have figured to receive input from it is to cause
-> a bus reset. Both pulling the cable or removing the ohci modules
-> seems to work but forcing a reset through libraw does not seen
-> to work.
+There are some VIA Technologies based host bus adapters that
+return 0 instead of 0xa on
 
-The former two workarounds are actually a bit more than just a
-bus reset. They also cause topology changes. Maybe it is an issue
-with bus management. (Cycle master? IRM?) Or perhaps you just
-need to issue two bus resets instead of just one, for whatever
-reason.
+  (reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf
+
+in ohci_initialize(). As a result, all write transactions with a
+payload bigger than 2 are blocked by the driver as far as I
+understand. These host adapters are known by the log line
+
+  kernel: ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[10]  MMIO=[feadf800-feadffff]  Max Packet=[2]
+
+(MMIO varies of course but the OHCI rev was always 1.0 and the
+Max Packet size 2 as of now.) The solution is simple: Overwrite
+ohci->max_packet with 2048 and all is well. What do you think?
+Should we add a workaround to ohci_initialize() that
+ 1. checks for max_packet==2,
+ 2. checks for other characteristic features of the affected
+    adapters, e.g. OHCI version 1.0 or even a manufacturer ID(?),
+ 3. logs a warning, and finally
+ 4. overrides max_packet with 2048?
+
+We discussed it already briefly in May 2003. Here are empirical
+data:
+
+http://sourceforge.net/mailarchive/forum.php?thread_id=2069168&forum_id=5387
+with conclusion posted by Volker Kuhlmann in
+http://sourceforge.net/mailarchive/forum.php?thread_id=2079790&forum_id=5387
+
+http://sourceforge.net/mailarchive/forum.php?thread_id=3765731&forum_id=5387
+Patricio Bruna answered by personal mail that the overide indeed
+fixed the problem.
+
+There was also, among other problems, a too small packet size
+limit reported in this thread:
+http://sourceforge.net/mailarchive/forum.php?thread_id=2068285&forum_id=5387
+But the problem-solving process was alas a bit too chaotic to
+draw any conclusions from it. :-)
 -- 
 Stefan Richter
 -=====-=-=-- --=- ==---
