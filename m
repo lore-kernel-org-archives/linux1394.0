@@ -1,31 +1,56 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Several bugs fixed for ieee1394
-Message-ID: <20040212201139.GC716@phunnypharm.org>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: Re: stds-1394: Node_Capabilities configuration ROM entry
+Message-Id: <20040212133256.6e8cdee0.hvilleneuve@cvds.com>
+In-Reply-To: <200402121739.i1CHd43a019973@einhorn.in-berlin.de>
+References: <LCEIIHMNDMMNBIKJGOEKEEMPEHAA.matt.pujol@lsil.com>
+	<200402121739.i1CHd43a019973@einhorn.in-berlin.de>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 12:22:01 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Feb 12 10:35:02 2004
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-A problem with bus_for_each_dev() and how nodemgr.c was using it ended
-up causing us quite a few problems. The bus_for_each_dev() function was
-not handling it well when being passed a starting device, and things got
-kind of screwy.
+I never use this entry.
 
-This fixes the recent "Badness in kobject_get" problems, aswell as
-problems with multiple SBP-2 devices, and also SBP-2 devices that had
-LUN directories.
+> > [mailto:owner-stds-1394@majordomo.ieee.org] On Behalf Of Peter Johansson
+> > Sent: Wednesday, February 11, 2004 1:24 PM
+> > Does anyone know of ANY software ANYWHERE that makes use of the
+> > Node_Capabilities entry in the root directory of configuration ROM?
+> > Or that would fail if the entry were absent?
+> > I'm submitting a comment on P1394.1 Draft 2.0 to suggest that the
+> > entry be obsoleted.
+>=20
+> Looks like this entry is not used for anything but display.
+> --=20
+> Stefan Richter
+> -=3D=3D=3D=3D=3D-=3D-=3D-- --=3D- -=3D=3D--
+> http://arcgraph.de/sr/
+>=20
+>=20
+>=20
+> -------------------------------------------------------
+> SF.Net is sponsored by: Speed Start Your Linux Apps Now.
+> Build and deploy apps & Web services for Linux with
+> a free DVD software kit from IBM. Click Now!
+> http://ads.osdn.com/?ad_id=3D1356&alloc_id=3D3438&op=3Dclick
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Linus has the fix, so I expect to see it in bk soon.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
+
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
