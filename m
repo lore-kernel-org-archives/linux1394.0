@@ -1,59 +1,56 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: Proposed debugging changes
-Message-ID: <20050407013837.GE1111@conscoop.ottawa.on.ca>
-References: <20050405203445.GX1111@conscoop.ottawa.on.ca> <20050406005728.07bc6c7f.billfink@mindspring.com>
-Mime-Version: 1.0
-In-Reply-To: <20050406005728.07bc6c7f.billfink@mindspring.com>
+content-class: urn:content-classes:message
+MIME-Version: 1.0
+Subject: RE: [patch] rawiso buffer leak
+Message-ID: <EDA0386667E99A4CAC673109B023D2B65E127B@exnswn2-syd.nexus.csiro.au>
+From: <Keith.Bengston@csiro.au>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  6 18:39:40 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Apr  6 18:36:16 2005
+Content-Type: text/plain; charset="Windows-1252"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
+To: dan@dennedy.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, Apr 06, 2005 at 12:57:28AM -0400, Bill Fink wrote:
+>Please help me reproduce the problem.
+>How low? For DV, it seems 775 is the minimum on my system.=20
 
-> I was going to ask about eth1394 but in checking its source code it
-> seems it doesn't have any debug prints.
+#define MAX_PACKET_SIZE 2000 /**< maximum Isoc packet len we're interested =
+in.
 
-Not so far.  There's plenty of (reserved) for it :)  Nobody is working
-on that driver at the moment anyway.
+if(raw1394_iso_recv_init(m_handle,
+                isoRxHandler,
+                64, //was 1024, then 512=20
+                MAX_PACKET_SIZE,
+                isoChan,
+                -1))
+    {
+        //perror("raw1394_iso_recv_init");
+        closeDevice();
+        return -4;
+    }
 
-> If you go with the above, how about merging the ohci1394 and pcilynx
-> cases to save some bits for other future use.
+To make the problem really obvious, I use 64, as above. This code snippet g=
+ives the app 32 pages of kernel memory, and it actively uses 31 of the page=
+s (124k) in the circular buffer - a bit less than a PAL DV frame's worth of=
+ buffering. I first saw the problem when using 1024, though it was rare, an=
+d took a week or so for the video stream to die.
 
-Good idea.  I can't think of a situation where you would want one but
-not the other.
+>I have 2 other DV sources I will test with (Dazzle Hollwood DV bridge
+>and camcorder). And at work, we have some Canopus converters I can try
+>with next week.
 
-> Actually I think it would be better to have separate debug control for
-> each driver rather than a messy bitmask, something along the lines of:
-> 
-> 	/sys/bus/pci/drivers/ohci1394/debug
-> 	/sys/bus/pci/drivers/pcilynx/debug
-> 	/sys/bus/ieee1394/debug				[for core/nodemgr]
-> 	/sys/bus/ieee1394/drivers/raw1394/debug
-> 	/sys/bus/ieee1394/drivers/video1394/debug
-> 	/sys/bus/ieee1394/drivers/dv1394/debug
-> 	/sys/bus/ieee1394/drivers/sbp2/debug
-> 
-> I think that might be easier to use.  The individual debug settings
-> could have values differentiating the breakdowns you gave above.
+I'm using Canopus cards. The product name I order keeps changing, but the l=
+ink has a picture of the card I'm using, or one very similar: http://www.ca=
+nopus-aust.com/US/products/ADVC-50/pt_advc-50.asp
 
-True, but then you need a whole pile of default debug masks if you want
-to control what happens on boot (which I think is important.)  If it's
-too confusing for people, I could write a simple shell script to
-control it.
+There are 5 cards simultaneously capturing DV in the PC I tested the patch =
+on. Motherboards with 5 PCI slots seem to split the 5 between two separate =
+PCI busses, and perhaps the PCI interrupts arrive in a 'burstier' fashion. =
+Maybe this is significant - I don't see the problem with a single Canopus c=
+ard in a PC with fewer PCI slots.
 
-Jody
 
-> In any event what you are proposing is a major improvement over the
-> current situation.
-> 
-> 						-Bill
 
--- 
 
 
 
