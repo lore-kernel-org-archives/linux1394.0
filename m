@@ -1,59 +1,42 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: [UPDATE PATCH] ieee1394/sbp2: use ssleep() instead of schedule_timeout()
-Message-ID: <20050107213400.GD2924@us.ibm.com>
-References: <20041225004846.GA19373@nd47.coderock.org>
-Mime-Version: 1.0
-In-Reply-To: <20041225004846.GA19373@nd47.coderock.org>
+Message-ID: <41DEF744.5020604@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Fw: [Bugme-new] [Bug 4004] New: kernel can't detect ipod
+References: <20050107102833.4684e5cf.akpm@osdl.org>
+In-Reply-To: <20050107102833.4684e5cf.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan  7 13:35:05 2005
+Date: Fri Jan  7 12:57:09 2005
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kj <kernel-janitors@lists.osdl.org>, lkml <linux-kernel@vger.kernel.org>
-Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Andrew Morton <akpm@osdl.org>
 
-On Sat, Dec 25, 2004 at 01:48:46AM +0100, Domen Puncer wrote:
-> Hi.
-> 
-> Santa brought another present :-)
-> 
-> I'll start mailing new patches these days, and after external trees get
-> merged, I'll be bugging you with the old ones.
-> 
-> 
-> Patchset is at http://coderock.org/kj/2.6.10-kj/
+Andrew Morton wrote:
+> http://bugme.osdl.org/show_bug.cgi?id=4004
+...
+> nodemgr_do_irm_duties() in drivers/ieee1394/nodemgr.c 
 
-<snip>
+The problem is old. It probably boils down to ieee1394 not being aware
+of SBP-2 clause 7.1 on one hand and some SBP-2 devices like some iPod
+revisions being easily disturbed by a "force-root" bus reset.
 
-> all patches:
-> ------------
+The workaround came to our knowledge just recently in November. It is
+not an acceptable fix since it removes functionality necessary for
+isochronous FireWire operation. A proper fix of nodemgr requires further
+consideration. (I currently believe nodemgr's device updater should be
+rewritten in multithreaded fashion.)
 
-<snip>
-
-> msleep-drivers_ieee1394_sbp2.patch
-
-Please consider updating to the following patch:
-
-Description: Use ssleep() instead of schedule_timeout() to guarantee the task
-delays as expected. The existing code should not really need to run in
-TASK_INTERRUPTIBLE, as there is no check for signals (or even an early return
-value whatsoever). ssleep() takes care of these issues.
-
-Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
-
---- 2.6.10-v/drivers/ieee1394/sbp2.c	2004-12-24 13:34:00.000000000 -0800
-+++ 2.6.10/drivers/ieee1394/sbp2.c	2005-01-05 14:23:05.000000000 -0800
-@@ -902,8 +902,7 @@ alloc_fail:
- 	 * connected to the sbp2 device being removed. That host would
- 	 * have a certain amount of time to relogin before the sbp2 device
- 	 * allows someone else to login instead. One second makes sense. */
--	set_current_state(TASK_INTERRUPTIBLE);
--	schedule_timeout(HZ);
-+	ssleep(1);
- 
- 	/*
- 	 * Login to the sbp-2 device
+A clean workaround which is faster to implement would be to disable IRM
+functionality on the basis of a new module load parameter to ieee1394.
+This requires small changes to ieee1394, ohci1394, pcilynx. (IRM
+functionality in nodemgr and perhaps other places of ieee1394 has to be
+made conditional. Furthermore, the flag IRMC must not be set in
+ohci1394's and pcilynx's initialization if IRM is disabled.)
+-- 
+Stefan Richter
+-=====-=-=-= ---= --===
+http://arcgraph.de/sr/
 
 
 
