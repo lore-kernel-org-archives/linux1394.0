@@ -1,38 +1,46 @@
-From: Art Haas <ahaas@airmail.net>
-Subject: [PATCH] C99 initializer patch for drivers/ieee1394/dma.c
-Message-ID: <20021216210949.GB19131@debian>
+From: Ben Collins <bcollins@debian.org>
+Subject: Status of *.linux1394.org
+Message-ID: <20021216154833.GS504@hopper.phunnypharm.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 16 13:35:05 2002
+Date: Mon Dec 16 07:50:07 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
-Cc: Linus Torvalds <torvalds@transmeta.com>
+To: linux1394-devel@lists.sourceforge.net
 
-Hi.
+I'm sure some of you have noticed some serious issues accessing the
+website and repository.
 
-Here's a trivial C99 conversion patch for the file. The patch is against
-2.5.52.
+For some reason, the repository was causing me to run db_recover every
+few days, so I upgraded the SVN software. That left viewcvs broken,
+which I didn't consider important, so it has taken a few days to get
+fixed (all is working now).
 
-Art Haas
+The site was also inaccessible for quite some time from Friday till
+today. Blame Verizon. The T1 this is hosted on was connected to a bad
+DS3. I heard lots of bullshit like "we have escalated this to level
+3/4/5", but what it came down to was broken equipment and Verizon's
+inability to pinpoint it quickly.
 
---- linux-2.5.52/drivers/ieee1394/dma.c.old	2002-12-16 08:07:54.000000000 -0600
-+++ linux-2.5.52/drivers/ieee1394/dma.c	2002-12-16 15:05:22.000000000 -0600
-@@ -210,7 +210,7 @@
- }
- 
- static struct vm_operations_struct dma_region_vm_ops = {
--	nopage: dma_region_pagefault,
-+	.nopage	= dma_region_pagefault,
- };
- 
- int dma_region_mmap(struct dma_region *dma, struct file *file, struct vm_area_struct *vma)
+Sorry for the inconvenience, but it looks like we have smooth sailing
+for awhile.
+
+Also, I am in the middle of installing SVN's new standalone server.
+Pretty much the same idea as cvspserver. Doesn't require apache like our
+current server. The svnserve will eventually handle our anonymous
+connections and we will be using ssh+svnserve tunnel for all of us
+authenticated types.
+
+The only holdup I have for the anon connections is getting some clients
+built with that capability.
+
 -- 
-They that can give up essential liberty to obtain a little temporary safety
-deserve neither liberty nor safety.
- -- Benjamin Franklin, Historical Review of Pennsylvania, 1759
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
