@@ -1,40 +1,45 @@
-Subject: Re: Capture from multible cameras on same firewire card.
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <200401162337.35976.Take.Vos@vosgames.nl>
-References: <200401162337.35976.Take.Vos@vosgames.nl>
-Message-Id: <1074473901.25851.317.camel@kino.dennedy.org>
+Subject: Re: Fw: [PROBLEM] 2.6.1-mm4 ohci1394 oops
+From: Jurgen Kramer <gtm.kramer@inter.nl.net>
+In-Reply-To: <20040118161051.GC473@phunnypharm.org>
+References: <20040116152441.5c73a6e7.akpm@osdl.org>
+	 <1074296690.11355.4.camel@paragon.slim>
+	 <20040116230459.GH1159@phunnypharm.org>
+	 <1074333271.10071.4.camel@paragon.slim>
+	 <20040117144855.GB611@phunnypharm.org>
+	 <20040117165712.GG611@phunnypharm.org>
+	 <1074366031.10549.3.camel@paragon.slim>
+	 <20040118161051.GC473@phunnypharm.org>
+Message-Id: <1074456977.9064.2.camel@paragon.slim>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 18 16:59:01 2004
+Date: Sun Jan 18 12:14:01 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Take Vos <Take.Vos@vosgames.nl>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-On Fri, 2004-01-16 at 17:37, Take Vos wrote:
-> Hello,
+On Sun, 2004-01-18 at 17:10, Ben Collins wrote:
+> On Sat, Jan 17, 2004 at 08:00:32PM +0100, Jurgen Kramer wrote:
+> > On Sat, 2004-01-17 at 17:57, Ben Collins wrote:
+> > > On Sat, Jan 17, 2004 at 09:48:55AM -0500, Ben Collins wrote:
+> > > > > I have currently attached 3 devices to one of the fw controller but they
+> > > > > are not seen. If I try gscanbus I get:
+> > > > 
+> > > > Seems the last commit caused the problem you are seeing. I can atleast
+> > > > reproduce this one (I can't reproduce the crashes and lockups other
+> > > > people are seeing).
+> > > 
+> > > Fixed in SVN. I'm going to push to Linus aswell.
+> > 
+> > It is a bit better now but not as it should be:
 > 
-> I wish to make a capture program that records from 4 DV video cameras at the 
-> same time. Or from those video<->DV transcoders.
-> 
-> I think I will be able to understand the code to receive it from a single 
-> camera through the dv1394 driver with mmap().
-> 
-> However I noticed that you have to tell the cameras/transcoders to each use a 
-> different iso channel, and I haven't found out how to do that.
-> 
-> Could you give me some pointers on how to capture from multible cameras at the 
-> same time from the same firewire card?
-> 
-See specification IEC 61883-1 or see the source code in libavc1394 CVS
-on SourceForge. Hint: you need to set a field or two in the node's
-output plug control register (oPCR). Also, there is not enough bandwidth
-to capture 4 DV streams simultaneously because all DV devices I have
-come across operate at S_100. Trust me, it is not as simple as: FireWire
-is 400 MB/S and DV is ~25MB/s, so it will work. You might be able to get
-3 to work, but you will need a second adapter to get the fourth, so you
-may as well just use 2 devices per adapter.
+> Fixed the last bug. Things should be working for you now if you use
+> trunk.
+Yes, tried it this morning. Everything works again. Still digging for
+the missing SBP-2 device though, but that's another case.
+
+Jurgen
 
 
 
