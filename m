@@ -1,87 +1,76 @@
+From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: rawiso 2.4 backport / ioctl stuff
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <20030311120226.A5821@morpheus>
-References: <20030302181625.B2019@morpheus>
-	 <1046651483.10533.16.camel@insanity.tek.net>
-	 <20030302202712.A2204@morpheus>
-	 <1046692568.10526.58.camel@insanity.tek.net>
-	 <20030303081230.A3238@morpheus> <1046802721.8603.81.camel@insanity.tek.net>
-	 <20030304141059.A6407@morpheus>
-	 <1046816608.8609.157.camel@insanity.tek.net>
-	 <20030305001830.A7323@morpheus>
-	 <1047399839.10181.204.camel@insanity.tek.net>
-	 <20030311120226.A5821@morpheus>
-Message-Id: <1047407989.10170.273.camel@insanity.tek.net>
+Message-ID: <20030311133748.A6055@morpheus>
+References: <20030311120226.A5821@morpheus> <NDBBLGIKBJENLAMOLFHGOENFBKAB.mknecht@controlnet.com>
 Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGOENFBKAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Tue, Mar 11, 2003 at 10:10:14AM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 11 10:41:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 11 10:38:13 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Bob Ham <rah@bash.sh>, Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2003-03-11 at 17:02, Dan Maas wrote:
+* Mark Knecht (mknecht@controlnet.com) wrote:
+> Assume for simplicities sake, and for arguments sake (making a simple
+> argument?) ;-) that the audio subsystem is running at the default sample
+> rate for Jack - 48KHz. 1394 Iso cycles are running at 8KHz, which means that
+> for each Iso cycle we expect to send something close to 6 bytes of data.
 
-> I think you are saying that Jack wants to run
-> all of the input and output buffers in perfect synch, i.e. on every
-> call into Jack, it expects to receive precisely N samples and transmit
-> precisely N samples.
+That's correct. One would hope that most AMDTP equipment actually does
+send *exactly* 6 bytes of data per cycle. But you'll have to check the
+spec - I'm not sure AMDTP actually *requires* such an ideal
+transmitter, or whether off-the-shelf AMDTP hardware will behave this way.
 
-Yep, this is how jack operates.
+> My question, not being a coder, is what size is that block? Jack latencies
+> are set by the 'period' and 'buffer' parameters that Jack is given when it
+> starts. If I run at 44.1KHz, period of 256, and buffers of 2, then I believe
+> I get a 3mS latency, and I believe this is the quanta that needs to be
+> delivered over the bus. Jack itself doesn't deal with anything smaller..
 
-> It is going to be difficult to achieve those
-> tolerances with AMDTP. 
+I replied to my own email about how to work with fixed-size blocks of
+audio. (assuming an ideal transmitter that always uses the shortest
+possible period of packet sizes, like amdtp.o currently does). The
+only problem here is that the block size must be dictated by
+AMDTP. e.g. at 44.1KHz, the block size must be 441 samples, or a
+multiple of that. It wouldn't be possible to fix the block size at an
+arbitrary number of samples, unless you use an intermediate buffer.
 
-Indeed.  Expecially seeing as it also constrains N to 2^M.
+> I think this is a great way to get started, but it will fall flat very
+> quickly in the studio. I already run 100's of audio channels in Jack. We
+> cannot put a single audio channel on a single Iso channel. More likely we
+> need a mechanism for connection management that says each PC on the 1394
+> network transmits on a single Iso channel, and packs it's audio data into
+> the same channel. On the receiving end we need to pull out the pieces of
+> audio that go to our applications and ignore the rest.
 
-> If Jack requires N to be the same all of the time, then you will have
-> to introduce an internal buffer between AMDTP and Jack, to smooth over
-> the fluctuations in block size. (e.g. if Jack wants exactly 1024
-> samples every time, you'll need to buffer any extra samples beyond
-> 1024, and make them up later when fewer than 1024 samples arrive).
+That would be a neat approach. Do the AMDTP or mLAN specs allow things
+like this? I have been assuming that only one stream of audio would be
+transmitted on each isochronous channel. If you wanted to invent your
+own protocol, you could of course do that also.
 
-> Anyway, I have a feeling it's a lost cause to connect Jack and AMDTP
-> without using some kind of internal buffer.
+> OK, but Jack latencies are on the order of 3mS on my machine, and maybe 26mS
+> on most machines, since Jack buffers up a number of samples any way. What I
+> think we're trying to do is take 3mS worth of samples and move that as a
+> block over the 1394 cable, and reassemble it corrrectly. The individual
+> packet sizes as you movve it are not improtant to Jack, only that the 3mS
+> worth of data gets reassembled correctly.
 
-It looks like that is going to be the only way to do it :/
+That's easy to do with an intermediate buffer. At 48KHz I bet you
+could get away with less than 1ms of buffer...
 
->  The easiest way to do this
-> is just memcpy() samples in or out of a buffer when Jack needs them,
-> and have the rawiso callbacks copy in or out of the buffer when they
-> execute. (you can do this in a single thread). A more efficient but
-> also more complex approach would be to use the rawiso DMA buffer
-> itself as your "internal buffer." In order to do this you will need
-> the ability to queue and de-queue isochronous packets at will, which
-> is not currently supported in rawiso but is planned for the future.
+Am I right that pro audio studios prefer 48KHz sampling? I used to
+think the 48 vs. 44.1 distinction was purely a marketing move, but now
+I understand that 48KHz makes it much easier to divide the samples
+into blocks. (in NTSC video, 48KHz is much better, since it turns out
+to equal 8008/5 samples per frame, vs. 147147/100 samples per frame
+with 44.1KHz audio... DV can provide perfectly-locked sync with 48KHz
+audio only)
 
-Cool.  I'll look at buffering stuff up for the moment then, and later
-see about the arbitrary queue/de-queue.
-
-
-> buf_packets is the *total* number of packets in the DMA buffer. If you
-> wait until buf_packets are available then you'll have drained the
-> buffer completely, so obviously it will underflow!
-> 
-> The xmit callback will come every irq_interval packets. (irq_interval
-> is the last parameter to raw1394_iso_xmit_init()). You can set
-> irq_interval anywhere from 1 packet up to half the size of the entire
-> buffer (half of buf_packets, which is the default value). Lower values
-> will give you less latency, at the cost of increased CPU usage.
-> 
-> Note that irq_interval is a lower bound - you'll never see an xmit
-> callback with fewer than irq_interval packets available, but you may
-> see a callback with more than irq_interval packets. (this can happen
-> if the IRQ handler is delayed for some reason, such as interrupts
-> being disabled for too long by the kernel)
-
-Cool.  That clears up my misunderstanding, cheers.
-
-Bob
-
--- 
-Bob Ham <rah@bash.sh>
-
+Regards,
+Dan
 
 
 
