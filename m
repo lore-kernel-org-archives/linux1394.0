@@ -1,34 +1,37 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Packet per buffer mode
-Message-ID: <20030220174546.A4770@morpheus>
-References: <1042115885.1750.10.camel@jeckle> <20030115104811.A16468@morpheus> <1045611851.3828.222.camel@stevek> <20030218213357.A19258@morpheus> <1045678213.3828.242.camel@stevek> <m3d6lokn9y.fsf@lugabout.jhcloos.org> <1045726281.7855.108.camel@kino.dennedy.org> <m3smuihfrn.fsf@lugabout.jhcloos.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
+Message-ID: <20030220210912.GP3855@phunnypharm.org>
+References: <20030216062841.GC1748@phunnypharm.org> <20030220011630.B10596@lst.de> <20030220003150.GD3855@phunnypharm.org> <20030220013623.A10813@lst.de> <20030220034154.GE3855@phunnypharm.org> <20030220174951.A17964@lst.de> <20030220165739.GI3855@phunnypharm.org> <20030220182204.A18421@lst.de> <20030220193255.GM3855@phunnypharm.org> <20030220214744.A20008@lst.de>
 Mime-Version: 1.0
-In-Reply-To: <m3smuihfrn.fsf@lugabout.jhcloos.org>; from cloos@jhcloos.com on Thu, Feb 20, 2003 at 03:13:32PM -0500
+In-Reply-To: <20030220214744.A20008@lst.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 20 14:46:15 2003
+Date: Thu Feb 20 13:11:02 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "James H. Cloos Jr." <cloos@jhcloos.com>
-Cc: Dan Dennedy <dan@dennedy.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Christoph Hellwig <hch@lst.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The raw visible data for 1080i @ 30Hz with 4:2:2 8-bit samples is
-almost exactly 1 gigabit/sec. If you want higher quality you could use
-10-bit samples and get 1.25 gigabit/sec. (HD-SDI is ~1.5 gigabit/sec,
-but that includes all of the non-visible blanking/sync samples too)
+On Thu, Feb 20, 2003 at 09:47:44PM +0100, Christoph Hellwig wrote:
+> > > I know.  You'll get a patch that exports the code used by
+> > > scsi_remove_host in a way that it can be used for individual scsi
+> > > devices.
+> > > 
+> > > Give me a little bit of time :)
+> > 
+> > Good deal, thanks!
+> 
+> How does the scsi_add_device/scsi_Remove_device interface in the
+> following patch look to you?
 
-I don't see where the 8 bits of overhead for each sample comes in. If
-I wanted to transmit this much data over 1394 I'd just stuff them all
-into say 2048-byte packets, that way the overhead would only be a few
-percent.
+Looks perfect. I'll give it a test tonight. Thanks!
 
-A much more difficult problem is how to get 120MB/sec from disk or RAM
-across the PCI bus to a 1394 controller, then onto tape or a monitor...
-That's like handling 34 DV streams at once :)
-
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
