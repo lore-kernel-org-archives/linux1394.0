@@ -1,60 +1,50 @@
-Subject: A question for the rawiso and OHCI experts
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1051740977.589.3352.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2: initial bus scan gone
+Message-ID: <20030430114340.GC348@phunnypharm.org>
+References: <20030429172820.GA8893@codepoet.org> <200304292207.h3TM7juh003276@hirsch.in-berlin.de> <20030429233944.36c1b7ff.billfink@mindspring.com> <20030430062947.GA14104@codepoet.org> <1051692576.579.55.camel@gaston>
 Mime-Version: 1.0
+In-Reply-To: <1051692576.579.55.camel@gaston>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 30 15:17:06 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Apr 30 05:07:03 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+Cc: andersen@codepoet.org, linux1394-devel@lists.sourceforge.net, oliver@neukum.name
 
-I'm trying to improve some of the stability of eth1394 a bit as well.  I
-can reliably reproduce the problem described below with the latest SVN
-linux-2.4 branch.
+On Wed, Apr 30, 2003 at 10:49:37AM +0200, Benjamin Herrenschmidt wrote:
+> Hi !
+> 
+> I have no time to dive into the flamewar, though what I think about
+> all this is:
+> 
+> 1) for 2.4, export the functions and get it working, period. hotplug
+> isn't ready in 2.4 anyway.
+> 
+> 2) for 2.5, the problem everybody seem to overlook is that we are
+> actually facing 2 levels of hotplug and we should work this as such:
+> 
+>  - ieee1394 calls hotplug for sbp2, that has nothing to do
+>  with disks, scsi, whatever, it just loads the sbp2 module
+>  if it's here
+> 
+>  - sbp2 calls hotplug to advertise devices. That could cause the
+>  load of scsi hd driver, cd driver, tape driver or whatever. That
+>  way, sbp2 can provide all of the necessary missing informations
+>  to hotplug scripts and it doesn't even need to be sbp2-specific
+>  but could probably be a scsi-hotplug-generic hotplug call that
+>  would then be shareable with USB storage
 
-The scenario is as follows:
+The SCSI layer should handle this step. We register the device (in 2.5
+atleast) with the SCSI layer and it advertises to where ever it needs
+to.
 
-Box A is an x86 (Athlon XP 1700+) and Box B is PowerPC (IBM 405 walnut
-board).  Box A runs an ftp server.  Box B runs an ftp client.  Box B
-downloads large file (uncompressed Linux 2.5 tarball) from Box A. 
-During ftp transfer, Box B send ARP request via GASP format packet.  Box
-A responds to ARP request also via GASP format packet.  The problem is
-that Box B reports "ohci1394_0: IR DMA error - OHCI error code 0x10"
-repeated 7 times in a row.  When the iso data handler in eth1394 wakes
-up, hpsb_iso_n_ready() reports that 8 packets a ready to be read when in
-reality only, one packet was received.  The eth1394 code the tries to
-loop through 8 packets but but some time after handling the first
-packet, iso->data_buf.kvirt + info->offset points to an invalid address
-and causes a kernel oops.
-
-The number of times the error message is printed is directly related to
-the number of packet that are reported ready and the number of packet
-reported ready is exactly the number of buffers is setup with
-hpsb_iso_recv_init().  That is: I did a test with 16 buffers rather than
-8 and got 15 error message and "16 ready packets".
-
-Another thing to note is that I tried looking up event code 0x10 in the
-OHCI spec, and I could only find that code 0x10 is reserved.
-
-Any insight that anyone could provide would be helpful.
-
-Also, does anyone know what problems may be caused if a packet's data
-buffer crosses a page boundary when sending it via async transmit?  I'm
-seeing this happen on occasion when testing my link fragmentation
-changes which uses sk_buff's memory for the packet data.  This is a
-separate issue from the main one above.  (I can post an updated link
-fragmentation patch for eth1394 for anyone who's interested.)
-
-Thanks for any help anyone can provide.
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
