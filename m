@@ -1,81 +1,39 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: SCSI Hotplug Patch?
-Message-ID: <NDBBLGIKBJENLAMOLFHGAEBNCLAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <20030709134056.GL5830@phunnypharm.org>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: raw1394 dropping packets without notice
+Message-ID: <20030709115413.B12755@morpheus>
+References: <edr8gv46tbr7qphu4fioib5snj43f8au3a@4ax.com> <20030703234431.A1851@morpheus> <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com> <20030707114658.A7538@morpheus> <g8lngvorhnmqbo3cugihfqsrc3keboi1gf@4ax.com>
+Mime-Version: 1.0
+In-Reply-To: <g8lngvorhnmqbo3cugihfqsrc3keboi1gf@4ax.com>; from brn@iis.fhg.de on Wed, Jul 09, 2003 at 11:38:45AM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  9 09:57:02 2003
-Content-Type: text/plain;
-	charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jul  9 08:55:29 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>, Linux-1394-Users <linux1394-user@lists.sourceforge.net>
+To: Bernhard Brunner <brn@iis.fhg.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
->
-> Look for SBP2_USE_SCSI_ADDREM_HACK.
->
+> Intrigued by the post of Alex, I changed my code to use buffer_fill
+> mode instead of packet_per_buffer and the situation changed
+> dramatically. Now my counter work as expected, I see dropped packets
+> within the handler and -strangest of all- the CPU load goes down from
+> 80% to about 15%. 
 
-Ben,
-   Sorry...two problems for the dense, non-programmer:
+This is probably because buffer_fill mode uses a larger batch size, so
+there are fewer user/kernel transitions. I am currently working on a
+way to use packet_per_buffer mode with a larger batch size.
 
-1) The patch doesn't apply using my standard command. Must be wrong I guess.
+> developers. I've looked at the cycle count for each packet and it
+> obviously sends three packets within the same cycle. 
 
-[root@jack2 linux]# pwd
-/usr/src/linux
-[root@jack2 linux]# ls ..
-linux  linux-2.4  linux-2.4.18-14  linux-2.4.21  redhat  scsi_add_rem.diff
-[root@jack2 linux]# patch -p0 <../scsi_add_rem.diff
-patching file drivers/scsi/scsi.c
-patch: **** malformed patch at line 7: }
+This is very strange - I'm not sure this is even allowed by the 1394
+spec. Rawiso is definitely not designed to handle more than one packet
+per cycle per channel. If it works, great, but keep in mind I've never
+tested something like this. There could be assumptions in the code
+about one packet per cycle...
 
-[root@jack2 linux]#
-
-2) Am I in the right place looking for your define?
-(/usr/src/linux/drivers/ieee1394) This is 2.4.21. I know you work mostly
-with newer kernels. What am I doing wrong?
-
-[root@jack2 ieee1394]# pwd
-/usr/src/linux/drivers/ieee1394
-[root@jack2 ieee1394]# grep USE_SCSI *.h
-[root@jack2 ieee1394]# grep USE_SCSI *.c
-[root@jack2 ieee1394]# cd ../scsi
-[root@jack2 scsi]# grep USE_SCSI *.c
-[root@jack2 scsi]# grep USE_SCSI *.h
-[root@jack2 scsi]#
-[root@jack2 scsi]# cd ../ieee1394
-[root@jack2 ieee1394]# ls
-amdtp.c           highlevel.c              Makefile
-amdtp.h           highlevel.h              nodemgr.c
-amdtp.o           highlevel.o              nodemgr.h
-cmp.c             hosts.c                  nodemgr.o
-cmp.h             hosts.h                  ohci1394.c
-cmp.o             hosts.o                  ohci1394.h
-Config.in         ieee1394_core.c          ohci1394.o
-csr.c             ieee1394_core.h          pcilynx.c
-csr.h             ieee1394_core.o          pcilynx.h
-csr.o             ieee1394.h               raw1394.c
-dma.c             ieee1394_hotplug.h       raw1394.h
-dma.h             ieee1394-ioctl.h         raw1394.o
-dma.o             ieee1394.o               raw1394-private.h
-dv1394.c          ieee1394_transactions.c  sbp2.c
-dv1394.h          ieee1394_transactions.h  sbp2.h
-dv1394.o          ieee1394_transactions.o  sbp2.o
-dv1394-private.h  ieee1394_types.h         video1394.c
-eth1394.c         iso.c                    video1394.h
-eth1394.h         iso.h                    video1394.o
-eth1394.o         iso.o
-[root@jack2 ieee1394]# grep USE_SCSI *.h
-[root@jack2 ieee1394]# grep USE_SCSI *.c
-[root@jack2 ieee1394]# cd ../scsi
-[root@jack2 scsi]# grep USE_SCSI *.c
-[root@jack2 scsi]# grep USE_SCSI *.h
-[root@jack2 scsi]#
-
-   Sorry for being so dense. I'm not a software guy.
-Mark
-
-
+Regards,
+Dan
 
 
 
