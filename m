@@ -1,111 +1,49 @@
-Message-ID: <20030523063011.50657.qmail@web12001.mail.yahoo.com>
-From: Bradley Klinkradt <b_klinkradt@yahoo.com>
+Message-ID: <20030523061814.79066.qmail@web8102.in.yahoo.com>
+From: =?iso-8859-1?q?Balbir=20Singh?= <balbir_mls@yahoo.co.in>
 Subject: Re: An idea for the nodemgr
 In-Reply-To: <1053651131.589.4164.camel@stevek>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 22 23:31:04 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Thu May 22 23:19:08 2003
+Content-Type: text/plain; charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Ben Collins <bcollins@debian.org>
 Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-I am a little out of date with the current eth1394
-implementation, but as I recall it is currently
-functioning as an Ethernet emulation.  That is the ARP
-tables see the network driver as an Ethernet device,
-which does the required conversions between RFC 2734,
-and conventional Ethernet packets. Is this correct?
+Hello, Steve,
 
-I have previously attempted to use a 64-bit address
-(GUID) within the ARP tables but did not have much
-success.  This resulted in the creation of a few
-simple routines to provide address resolution routines
-which required some basic house-keeping after a bus
-reset.  But worked quite nicely.  This does mean
-throwing out the provided ARP routines...unless some
-sort of double resolution is done where the
-RFC2734-ARP resolves to an Ethernet address.  But this
-seems a little obscure and unnecessary.  
-
-Just my 2c worth!
-
-Regards,
-Brad
-
---- Steve Kinneberg <kinnebergsteve@acmsystems.com>
-wrote:
-> On Thu, 2003-05-22 at 16:50, Ben Collins wrote:
-> > On Thu, May 22, 2003 at 05:07:49PM -0700, Steve
-> Kinneberg wrote:
-> > > I'm looking at converting eth1394 to use the EUI
-> (aka GUID) for the
-> > > hardware address and have some driver specific
-> data that needs to be
-> > > associated with the GUID and would persist
-> across bus resets for nodes
-> > > that were not removed.
-> > > 
-> > > My idea is that struct node_entry be extended in
-> such a way that it
-> > > could reference driver specific data.  I'm not
-> sure what mechanism to
-> > > use to lookup a reference to a driver's data (an
-> O(1) algorithm would be
-> > > ideal).
-> > > 
-> > > Basically, I'm wondering what people think of
-> high level drivers being
-> > > able to store driver specific data with a node
-> and be able to reference
-> > > it by GUID.  Are there any drivers out there
-> other than eth1394 that
-> > > could use such functionality?
-> > 
-> > SBP-2 already stores driver data in the ud. Since
-> eth1394 relies on a
-> > remote having an IPv4-1394 unit directory, you
-> could do the same. The
-> > mechanism is slightly different between 2.4 and
-> 2.5, but basically the
-> > same idea.
+> I'm looking at converting eth1394 to use the EUI (aka GUID) for the
+> hardware address and have some driver specific data that needs to be
+> associated with the GUID and would persist across bus resets for nodes
+> that were not removed.
 > 
-> Thanks.  The unit directory method is much better
-> way to handle this
-> than the way I was think of myself.  (Looks like
-> eth1394 ConfigROM
-> support just got bumped up on my priority list).
-> 
-> -- 
-> Steve Kinneberg
-> ACM Systems
-> 3034 Gold Canal Drive
-> Rancho Cordova, CA  95670
-> Phone: (916) 463-7987
-> Email: kinnebergsteve at acmsystems dot com
-> 
-> 
-> 
->
--------------------------------------------------------
-> This SF.net email is sponsored by: ObjectStore.
-> If flattening out C++ or Java code to make your
-> application fit in a
-> relational database is painful, don't do it! Check
-> out ObjectStore.
-> Now part of Progress Software.
-> http://www.objectstore.net/sourceforge
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
->
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
+I am a newbie with 1394, but why would you want to associate driver specific
+data with a GUID. Its time ieee1394 supported a mac address scheme, the problem
+is that addresses on XIP and Linux seem to clash (I saw this just two days
+ago).  Anyway, being able to update the configROM dynamically (which you plan
+to implement) is a good thing. In addition, do you have any thoughts on mapping
+the GUID (8 bytes) to Mac address  (6 bytes).
 
-__________________________________
-Do you Yahoo!?
-The New Yahoo! Search - Faster. Easier. Bingo.
-http://search.yahoo.com
+I have something in mind (just a thought)
+Both the 1394 GUID and Mac address contain vendor specific id's. We can
+maintain a mapping of 1394 vendor to Mac address vendor mapping. Hopefully
+there won't be more 1394 vendors than ethernet vendors. In addition for
+vendors producing both the 1394 and ethernet chipsets, lets use their
+ethernet vendor id in the mapping. Does this sound ok.
+
+So assuming that first two bytes of our Mac address come from the vendor,
+we are left with four bytes to fill. I suggest we use the chip_id_hi
+and the first, third and fourth byte of chip_id_lo. If there are still
+clashes, we can solve them at ARP time.
+
+Comments, (remember I am still a newbie :))
+Balbir
+
+________________________________________________________________________
+Missed your favourite TV serial last night? Try the new, Yahoo! TV.
+       visit http://in.tv.yahoo.com
 
 
 
