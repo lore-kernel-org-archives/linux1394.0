@@ -1,27 +1,30 @@
-Subject: libraw1394 branches
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1035408874.13377.14.camel@kino.dennedy.org>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: ieee1394diag compilation failure
+Message-ID: <20021023172345.A10442@morpheus>
+References: <1035385390.3db6ba2eec1a7@imap.ru.ac.za> <20021023152121.GW536@phunnypharm.org> <1035396346.3101.77.camel@kino.dennedy.org> <20021023182459.GC536@phunnypharm.org> <1035397873.3644.1.camel@kino.dennedy.org>
 Mime-Version: 1.0
+In-Reply-To: <1035397873.3644.1.camel@kino.dennedy.org>; from dan@dennedy.org on Wed, Oct 23, 2002 at 02:31:13PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 14:41:07 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 23 14:25:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-I merged the weihs branch of libraw1394 into trunk and created a new
-branch of libraw1394 for rawiso. Let me know if you run into problems. 
+* Dan Dennedy (dan@dennedy.org) wrote:
+> Ahh, yes, now I was thinking that a libraw1394 branch was missing, and
+> it is the rawiso branch, not the weihs branch. Should I setup a rawiso
+> branch?
 
-BTW, I noted that Manfred Weihs modified Makefile.am to distribute
-kernel-raw1394.h upon installation. This is probably a good idea for
-apps that want to bypass libraw for some reason, and we don't have a
-better distribution mechanism at the moment. This is similar to the
-arrangement where libdv distributes the dv1394.h header. Any issues?
+Fine with me... Just apply the patch in the rawiso branch of ieee1394
+(it may need minor adjustment to apply). 
 
-+-DRD-+
+Put that in a rawiso branch of libraw1394 and remove the patch from ieee1394.
 
-
-
+Regards,
+Dan
 
 
 
