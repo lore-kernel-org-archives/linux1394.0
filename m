@@ -1,27 +1,34 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Video1394 Conversion to PCI DMA
-Message-ID: <20030201055648.GO18286@phunnypharm.org>
-Mime-Version: 1.0
+From: "Randy.Dunlap" <rddunlap@osdl.org>
+Subject: Re: linux1394.org website updates
+In-Reply-To: <200302010141.h111ewAu012745@hirsch.in-berlin.de>
+Message-ID: <Pine.LNX.4.33L2.0301312007030.11015-100000@dragon.pdx.osdl.net>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 31 21:58:03 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Jan 31 21:25:01 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: dan@dennedy.org, linux1394-devel@lists.sourceforge.net
 
-Now that I have one of these cameras I am converting it to use the more
-portable DMA routines. I've converted the region routines in r761 of the
-svn repo. I need someone to test this since I cannot fully test until I
-convert other portions over to PCI DMA aswell.
+On Sat, 1 Feb 2003, Stefan Richter wrote:
 
-Need 2.5.59 to test this though.
+| On 30 Jan, Dan Dennedy wrote:
+| > review the new information about Cardbus and the various modules and let
+| > me know about errors or important missing information.
+|
+| sbp2.html
+|
+| The SBP-2 driver is supported only as a loadable kernel module.
+| (Is this still true?)
+
+It can be compiled into the kernel image in both 2.4.20 and
+2.5.59.
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+~Randy
+
+
 
 
 
