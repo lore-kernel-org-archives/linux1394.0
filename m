@@ -1,56 +1,73 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: New sysfs features for ieee1394
-Message-ID: <20040219182406.GP456@phunnypharm.org>
-References: <20040219155737.GM456@phunnypharm.org> <1077209385.6384.57.camel@stevek.sncorp.intranet.com>
+Subject: Re: New Oops at boot with 2.6.3-mm1
+From: Mark McPherson <mark@mahonia.com>
+Reply-To: mark@mahonia.com
+In-Reply-To: <20040219124728.GE456@phunnypharm.org>
+References: <1077143358.2731.57.camel@mischief.mahonia.com>
+	 <20040218145449.513a54b2.akpm@osdl.org>
+	 <20040218230848.GB456@phunnypharm.org>
+	 <1077150546.2577.16.camel@mischief.mahonia.com>
+	 <20040219003158.GC456@phunnypharm.org>
+	 <1077170365.2474.15.camel@mischief.mahonia.com>
+	 <20040219124728.GE456@phunnypharm.org>
+Message-Id: <1077214033.2568.42.camel@mischief.mahonia.com>
 Mime-Version: 1.0
-In-Reply-To: <1077209385.6384.57.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 19 10:46:10 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Feb 19 10:13:06 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-> Would it be possible to default this to 1 for certain types of unit
-> directories?  Maybe have an "ignore_driver_default" attribute for
-> classes of unit directories.  This would be handy for sbp2 for the
-> situation where a device is attached that ieee1394 hasn't seen yet and
-> the user doesn't want his/her systems fighting each other to login as
-> soon as it is attached.
+On Thu, 2004-02-19 at 04:47, Ben Collins wrote:
+> > I then rebooted the box with the external disk attached and powered up. 
+> > Everything came up cleanly, the ext3 journal replayed, I ran e2fsck for
+> > grins and all was well -- no data loss and no oops, nothing in the log
+> > to remark on.
+> > 
+> > So this is pretty limited testing but I would say the two patches work
+> > nicely for me.  Thanks a lot.  Anything else I can do for you?
 > 
-> I can see some people wanting their systems to automatically login to
-> sbp2 devices when they are attached and I can see other people wanting
-> the exact opposite.
+> Were the other two "oopses" actually BUG()'s from the fs layer? I can
+> reproduce that. Problem is I have no idea how to cleanly push down to
+> the VFS that a disk was removed while it was mounted so that it can be
+> handled somewhat gracefully.
+> 
+> Any hints on this would be appreciated.
 
-Sounds like a good idea. I am adding it as a module parameter, and it
-will also be modifiable through /sys/bus/ieee1394/ignore_drivers. This
-will be used as the default for ud->ignore_driver on newly created unit
-directories, so changing it will not affect existing unit directories.
+Hi Ben,
 
-> For the sbp2 case, would it be possible to make the sbp2 driver have
-> more of a login on demand type operation?  What I'm thinking is that
-> sbp2 briefly logs in to get the device characteristics for the SCSI
-> layer, then logs back out.  When the SCSI layer sends a command to the
-> device, sbp2 logs back in, performs the command, and logs back out. 
-> When a partition is mounted or associated device node it opened, sbp2
-> logs in and stays logged in until, the partition is unmounted or the
-> device node is closed.  I had started looking into something like this
-> very briefly and noticed that the SCSI code has a command (primarily for
-> removable media drives I think) that could be used to determine when
-> sbp2 should log in and stay logged in.
+Yes, what I see are BUGs from the fs layer, not oops.  Sorry for the
+misinformation.  Probably exactly what you have reproduced locally.
 
-Don't think we can do this. When you register with the scsi layer, it
-automatically causes a partition table read, and if we log out, nothing
-guarantees that the partition table wont change before we try to access
-the device for the first time.
+This morning I tried to repeat my earlier test.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+I did the following:
+
+--  Power up the external drive
+--  Mount it (/dev/sda1)
+--  Do a directory listing
+--  Pull the IEEE1394 plug
+--  Attempt another directory listing on the mount point
+--  Cycle the power on the external drive while attached
+--  Mount the drive on another mount point (now /dev/sdb1)
+--  Do a directory listing
+
+All this with the two patches in place. 
+
+The disk attached, detached and reattached quite cleanly.  I provoked a
+BUG (from fs/buffer.c) and a locked console/hung ls task only when I
+attempted a directory listing after removing and reinserting the
+Firewire plug while the disk was still mounted.  After doing that, I
+cycled the power and mounted the disk as /dev/sdb1 on another mount
+point.  It mounted cleanly, replayed the journal, and I had access to it
+again.
+
+It seemed to behave pretty reasonably given my mistreatment of it.
+
+
+
+
 
 
 
