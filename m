@@ -1,89 +1,47 @@
-Subject: Re: Isochronous resource manager interoperability
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3E65ACB7.5070209@animats.com>
-References: <3E65ACB7.5070209@animats.com>
-Message-Id: <1046884439.1703.154.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: hotplug for raw1394, video1394, and dv1394
+Message-ID: <20030305160719.GE373@phunnypharm.org>
+References: <1046874054.2350.793.camel@dvd.dennedy.org>
 Mime-Version: 1.0
+In-Reply-To: <1046874054.2350.793.camel@dvd.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar  5 09:15:03 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar  5 08:10:03 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: John Nagle <nagle@animats.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2003-03-04 at 23:52, John Nagle wrote:
->    I've been implementing an IEEE-1394 driver for QNX,
-> and I'm looking at how some things were done in the
-> Linux driver.  So I'd appreciate advice on the following
-> subjects:
+On Wed, Mar 05, 2003 at 09:20:54AM -0500, Dan Dennedy wrote:
+> My client had me add hotplug support to the raw1394 and dv1394 drivers
+> to load automatically for DV devices. However, there is no explicit
+> designation of a DV device based just on configROM data. I would have to
+> do an AV/C transaction (using FCP) to get the "signal mode" within the
+> hotplug probe callback in the module. I did not yet go to that extent.
+> Instead, I have simply allowed the raw1394 and dv1394 modules to match
+> on an AV/C directory entry in the config ROM. While doing so, I also
+> made the video1394 and raw1394  modules match on Digital Camera. Right
+> now, with multiple protocols bound to raw1394, it seems to only detect
+> the first one added (AV/C); I have to solve this.
 > 
->    1.	Is the current Linux support for isochronous
-> 	channel allocation working correctly for both
-> 	the case where the channel requester is the
-> 	IRM and when some other node is the IRM?
-> 	I've read the discussions on the mailing list,
-> 	but it wasn't clear if all the problems were
-> 	finally resolved.
-
-There's 2 parts to proper IRM support.  First is that a node can support
-being an IRM and the other is a node properly allocating resources from
-the IRM.  From what I can tell, the Linux stack supports most of the
-capabilities of being an IRM node (that is it has all the resource
-allocation registers).
-
-Also, from what I can tell, it is up to the user space applications
-under Linux to allocate the requisite resources properly as that is the
-responsibility of the protocol involved.  Maybe the guys on the
-audio/video stuff can correct me here.
-
+> Is it okay to submit this to subversion?
 > 
->    2.	Have any problems been observed when the
-> 	IRM is a Windows 2000 machine?  I have
-> 	a Win2K machine, a QNX machine, and two
-> 	cameras on the same bus, and when I
-> 	let the Windows machine start up a camera,
-> 	it appears to use isochronous channel 0,
-> 	but clears bit 63 of the CHANNELS_AVAILABLE
-> 	register.  Is Windows doing something wrong
-> 	here?  If Windows is backwards, things will, of
-> 	course, work fine in all-Windows environments,
-> 	but may clash with other systems.
-> 	(Then again, I may be doing something wrong.)
+> With a simple one line change to the ieee1394 hotplug agent, it will
+> load all matching modules. Also, with another small change to the
+> script, you can mkdir /etc/hotplug/ieee1394 and place scripts that match
+> the module name to do things automatically when a device is plugged. (I
+> have been working on a new version of dvgrab that provides online
+> preview and AV/C control.) I plan to suggest these changes to the Linux
+> hotplug project.
 
-If you mean bit 63 as the most significant bit of the 64 bit register
-then, yes, Win2K is allocating the channel correctly.  Channel 0 is the
-MSB of Channels_Available_Hi, channel 31 is the LSB of
-Channels_Avalaible_Hi, channel 32 is the MSB of Channels_Available_Lo,
-and channel 63 is the LSB of Channels_Available_Lo.
+Can we see the patch?
 
-The 1394 spec. typically defines bit 0 as the MSB of register.  The LSB
-of a register is defined as either 31 for 32 bit registers or 63 for 64
-bit registers.
-
-
-> 
->    			John Nagle
-> 			Animats
-> 
-> 
-> 
-> -------------------------------------------------------
-> This SF.net email is sponsored by: Etnus, makers of TotalView, The debugger 
-> for complex code. Debugging C/C++ programs can leave you feeling lost and 
-> disoriented. TotalView can help you find your way. Available on major UNIX 
-> and Linux platforms. Try it free. www.etnus.com
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
