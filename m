@@ -1,64 +1,43 @@
-Mime-Version: 1.0 (Apple Message framework v619.2)
-In-Reply-To: <C7E89AEA-7A15-11D9-8EA9-000393467F1A@arlut.utexas.edu>
-References: <C7E89AEA-7A15-11D9-8EA9-000393467F1A@arlut.utexas.edu>
-Message-Id: <d98ca0c4119c69293f8b48d04e21135d@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: Re: Why are firewire writes significantly slower?
+Subject: Re: oPMR, oPCR, etc...
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <4733EC63A1B1D74A9E5034CC5D2A51F6E5F694@korreo.ikerlan.es>
+References: <4733EC63A1B1D74A9E5034CC5D2A51F6E5F694@korreo.ikerlan.es>
+Message-Id: <1108053084.31143.51.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 10 15:22:37 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+Date: Thu Feb 10 12:40:59 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Bilbao Josu <JBilbao@ikerlan.es>
+Cc: Linux1394 Users <linux1394-user@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Feb 8, 2005, at 13:09, Ken Offer wrote:
+On Thu, 2005-02-10 at 09:33 +0100, Bilbao Josu wrote:
+> Hi, 
+> Does anyone know which are the steps that it happen when the VLC 
+> starts capturing the TS? 
 
-> Hi all,
->
-> Why doesn't Linux perform near the same speed on firewire writes as 
-> MacOS X 10.3?  I've noticed Linux is way slower.  I mean significantly 
-> slower.  One might even say embarrassingly so.
->
-> Machine:       PowerPC G4 Xserve
-> Drive:         FireATA FWB2AA35D
->
-> Data Rate      OS
-> ==============================
-> 48.38 MB/s     MacOS X 10.3
-> 29.60 MB/s     Yellow Dog 3.01 with the kernel 2.4.25-ben1 (SMP).
->
-> Same machine and drive for both tests.  Granted the file system is 
-> different (HFS+ vs. XFS), but I would expect the XFS file system to be 
-> faster than HFS+.
->
-> Are the linux drivers simply less efficient?
->
-> P.S. - before someone says "install a 2.6" kernel, I've tried.  Yellow 
-> Dog 4.0 REFUSES to install on a G4 Xserve (the installer croaks with 
-> "No init found").  I've tried installing a 2.6 kernel under Yellow Dog 
-> 3.01 and I got an illegal memory access in Open Firmware.  So... no 
-> joy with the 2.6 kernel.
->
+It would help if you actually explain what "the VLC" is? Are you
+referring to VideoLan? If so, I had no idea it was supporting 1394-based
+mpeg2-ts capture let alone how it is doing it. In that case you are
+better off asking the developer of that videolan module.
 
-What kind of "writes" are these? Am I to infer that this is targeted at 
-a firewire drive or something? My first thought was isochronous 
-"writes" or transmission. For which the theoretical maximum is 32MB/s 
-at the 400 speed. I have been able to saturate this before. And then I 
-thought, maybe the OSX drivers can do the 800 speed but the Linux ones 
-can't (what is the answer on this actually?).
+> I just want to have the knowledge of the proccess involved in the 
+> action of connect. I've read something about the increment of the
+> point-to-point
+> connection counter or something like that...
 
---
-Travis Griggs
-Objologist
-"Conference calls: the appearance of doing work without the substance 
-thereof" -- Bruce Boyer
+You want to know what the spec says, what libiec61883's
+iec61883_cmp_connect() does, or what some other software's connection
+routine does?
 
+> Another question is how could I close the connection, because even if I
+> have stopped
+> the VLC, if a bus reset occurs, the PC goes down.
 
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
+Goes down where - to the corner store? Please be as forthcoming and
+clear with information if you expect to get responses. 
+
 
 
 
