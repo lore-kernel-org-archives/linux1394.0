@@ -1,95 +1,35 @@
-Message-ID: <404DDDA0.5000808@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+Message-ID: <404E4A3B.7000908@bitplanet.net>
+From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
 MIME-Version: 1.0
-Subject: Re: Shared Interrupt problems?
-References: <404DC97A.3050506@controlnet.com>
-In-Reply-To: <404DC97A.3050506@controlnet.com>
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+References: <20040301041558.GJ1078@phunnypharm.org>	 <40438FC3.60009@bitplanet.net> <20040301201152.GD1078@phunnypharm.org>	 <40439D45.1040900@bitplanet.net> <20040301202646.GG1078@phunnypharm.org>	 <404A1C27.6060401@bitplanet.net>	 <1078633886.2625.62.camel@kino.dennedy.org>	 <404B1458.8070807@bitplanet.net>	 <1078674859.26273.11.camel@kino.dennedy.org>	 <404CFC88.5090503@bitplanet.net> <1078841832.26270.149.camel@kino.dennedy.org>
+In-Reply-To: <1078841832.26270.149.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  9 15:28:05 2004
+Date: Tue Mar  9 15:08:12 2004
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi,
-    OK, this does not seem to really be a shared interrupt problem, or 
-at least I cannot prove that it is due to limitations of the system. 
-I've moved the card around and removed it and used a different 1394 
-card. 1394 is working (maybe) with the other card in. I can see stuff in 
-gscanbus at least. But the system goes crazy when this card is in and I 
-have verbose debugging turned on.
+Dan Dennedy wrote:
+> An initial version of libiec61883 is now in subversion. The header
+> iec61883.h roughly describes the interface objectives if not fully
+> implemented. For DV, I plan an additional interface called the
+> iec61883_dv_fb_ which will collect DIF blocks and position them to
+> provide a frame-oriented API.
 
-    Is the card just throwing interrupts and the stack isn't servicing 
-it? Or is the card stuck somehow and just generating events over and 
-over? How would I help debug this?
+I had a quick look, and I think it looks great.  The iec61883 prefix 
+works out alright I think, and the packetizer rename is good.  I never 
+was crazy about the packetizer name anyway, I just took it from the 
+standard.
 
-    If I turn off verbose debugging then all the sound stuff on this 
-card works fine with Alsa, so I don't think the card is completely 
-hosed, but the Linux1394 stack certainly isn't happy with it.
+Shouldn't the plug register structs be prefixed with iec61883_ also?
 
-Mark
+By the way, is there a tool to generate autogen.sh files did you use a 
+newer template?  I just copied the one from libraw1394.
 
-
-
-Mark Knecht wrote:
-> Hi,
->    Is there any (known) reason why I should see /var/log/syslog filling 
-> up with endless messages like this:
-> 
-> Mar  9 05:22:01 Gentoo2 syslogd 1.4.1: restart.
-> Mar  9 05:22:02 Gentoo2 kernel: klogd 1.4.1, log source = /proc/kmsg 
-> started.
-> Mar  9 05:22:02 Gentoo2 kernel: Cannot find map file.
-> Mar  9 05:22:02 Gentoo2 kernel: Loaded 115 symbols from 4 modules.
-> Mar  9 05:22:02 Gentoo2 kernel: i1394_0: Got phy packet ctx=0 ... discarded
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: IntEvent: 00000010
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got RQPkt interrupt 
-> status=0x0000940
-> 9
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Single packet rcv'd
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got phy packet ctx=0 ... 
-> discarded
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: IntEvent: 00000010
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got RQPkt interrupt 
-> status=0x0000940
-> 9
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Single packet rcv'd
-> Mar  9 05:22:02 Gentoo2 kernel: ohci1394_0: Got phy packet ctx=0 ... 
-> discarded
-> 
-> when my 1394 devices share an interrupt with another device in the system?
-> 
-> I'm about to tear the box apart and move cards. Is there some debug I 
-> should do first?
-> 
-> I did see that if I rmmod ohci1394 it stops, and if I modprobe ohci1394 
-> it starts again.
-> 
-> Maybe it isn't a shared interrupt problem, but I watched /cat/interrupts 
-> and saw the video/1394 shared interrupt count incrementing quickly whe 
-> the ohci driver was installed.
-> 
-> Ran out of disk space over lunch!
-> 
-> Is there anything I possibly could have done that would be responsible 
-> for something like this?
-> 
-> Thanks,
-> Mark
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by: IBM Linux Tutorials
-> Free Linux tutorial presented by Daniel Robbins, President and CEO of
-> GenToo technologies. Learn everything from fundamentals to system
-> administration.http://ads.osdn.com/?ad_id=1470&alloc_id=3638&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-> 
-> 
-
+Kristian
 
 
 
