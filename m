@@ -1,45 +1,32 @@
-From: iowa@gmx.net
-Subject: multiple LUN support?
-Message-ID: <20030309200047.A949@telecoma.net>
+Subject: Re: Isochronous resource manager interoperability
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030305235144.A9905@morpheus>
+References: <20030305235144.A9905@morpheus>
+Message-Id: <1047136227.10451.29.camel@dvd.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  9 19:57:18 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Mar  8 07:14:18 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-hello,
+On Wed, 2003-03-05 at 23:51, Dan Maas wrote:
 
-i have problems getting the second harddrive recognized
-under the following setup:
+> On the other hand, we don't want every application developer to have
+> to re-invent the same code for doing resource management. Therefore it
+> might be a good idea to make libraw handle this stuff. (I'd prefer
+> resource allocation to be the responsibility of libiec61883, which is
+> definitely a "policy" library rather than a "mechanism", however it is
+> my understanding that even non-61883 applications will need this
+> code...).
+> 
+My vote is for resource allocation in libraw1394 and connection
+management in libiec61883. The connection management should make calls
+to resource allocation one of its first steps.
 
-1 x external firewire enclosure (Oxford 911)
-2 x seagate barracuda V 120gb harddrives
-redhat rawhide 2.4.20-2.9
-ohci1394: $Rev: 693 $
-TSB12LV26 ohci pci firewire card
 
-i can access the first(?) harddrive without any problems
-and both show up under windows xp, where i get the harddrives
-recognized as:
-
-Oxford 911G IEEE 1394 SBP2 Device at LUN 0
-Unknown Vendor and Model IEEE 1394 SBP2 Device at LUN 1
-
-it was pointed out to me on linux1394-user that multiple
-LUNs per device might not be supported in the 2.4 1394
-branch.
-
-i found an older thread about this topic, but it is 
-unclear if that code made it into the main branch.
-
-http://www.geocrawler.com/mail/thread.php3?subject=sbp2+multi-LUN+for+DVD+jukebox&list=2711
-
-any other pointers about multiple LUNs support?
-
-cheers,
--iowa
 
 
 
