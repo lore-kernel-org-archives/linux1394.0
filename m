@@ -1,27 +1,24 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.6 sbp2 runs only at half speed
-Message-ID: <20040426121226.GK3647@phunnypharm.org>
-References: <20040426085920.GA26119@suse.de>
+Subject: Re: [PATCH] allow ieee1394 kernel thread to be killed
+Message-ID: <20040426110425.GJ3647@phunnypharm.org>
+References: <20040425224944.1178359f.rddunlap@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <20040426085920.GA26119@suse.de>
+In-Reply-To: <20040425224944.1178359f.rddunlap@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 26 05:50:03 2004
+Date: Mon Apr 26 04:42:03 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
+To: "Randy.Dunlap" <rddunlap@osdl.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> /dev/sda:
->  Timing buffer-cache reads:   800 MB in  2.01 seconds = 398.47 MB/sec
->  Timing buffered disk reads:   16 MB in  3.10 seconds =   5.17 MB/sec
+On Sun, Apr 25, 2004 at 10:49:44PM -0700, Randy.Dunlap wrote:
+> 
+> 'rmmod ieee1394' hangs in 2.6.6-rc2.
+> Here's one working solution for it.
 
-I get this on sparc64 with 2.6.6-rc2:
-
- Timing buffer-cache reads:   544 MB in  2.00 seconds = 272.00 MB/sec
- Timing buffered disk reads:   60 MB in  3.06 seconds =  19.61 MB/sec
-
+Already have this fixed. We can't do the SIGTERM.
 
 -- 
 Debian     - http://www.debian.org/
