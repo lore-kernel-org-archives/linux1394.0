@@ -1,40 +1,59 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: being up to date
-Message-ID: <20040110203609.GG31486@phunnypharm.org>
-References: <3FFF2FC3.9020508@key.net>
+From: Jim Radford <radford@blackbean.org>
+Subject: Re: [PATCH] 1/2 request_module support
+Message-ID: <20040110192030.GB364@blackbean.org>
+References: <20040110191503.GA32337@blackbean.org>
 Mime-Version: 1.0
-In-Reply-To: <3FFF2FC3.9020508@key.net>
+In-Reply-To: <20040110191503.GA32337@blackbean.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 10 13:31:01 2004
+Date: Sat Jan 10 11:21:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, Jan 09, 2004 at 02:48:35PM -0800, Travis Griggs wrote:
-> I've been lurking in the list for a while, and used to be more active. 
-> We've been building a system around linux 1394 stuff. It's been working 
-> pretty well. But we've been having some problems with root node issues. 
-> I've been kind of waiting to tackle the problem until 2.6.0 had come 
-> out. I had begun to get the impression that the 2.6.0 branch was where 
-> the attention was at. So... now I've got 2.6.0 compiled and running 
-> (right now in fact). The question is then, how do I make sure I've got 
-> the latest good versions of the driver _and_ of libraw? Is it the same 
-> routine as before. Go get 'em from the web repository, patch the 2.6.0 
-> sources, recompile. Same for libraw? How far behind the stable edge is 
-> 2.6.0 for example?
+On Sat, Jan 10, 2004 at 11:15:03AM -0800, Jim Radford wrote:
+> The linux1394 core subverts normal module loading semantics for
+> raw1394, video1394, etc. by registering chardev for all of these
+> potential sub devices without re-providing the standard module loading
+> semantics.  This patch attempts to fix this.  It was tested and
+> written for 2.4, but this patch is with respect to the trunk (2.6).
 
-2.6.0 was a little behind, only because Linus held back any major
-changes. Starting at 2.6.1, the kernel will stay in pretty close sync
-with our trunk.
+Actually including the patch this time.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+-Jim
+
+Index: ieee1394_core.c
+===================================================================
+--- ieee1394_core.c	(revision 1092)
++++ ieee1394_core.c	(working copy)
+@@ -1081,9 +1081,24 @@
+ 	*module = ieee1394_chardevs[blocknum].module;
+ 	*file_ops = ieee1394_chardevs[blocknum].file_ops;
+ 
+-	if (*file_ops == NULL)
+-		goto out;
++	if (*file_ops == NULL) {
++		char name[20];
+ 
++		read_unlock(&ieee1394_chardevs_lock);
++
++		sprintf(name, "char-major-%d-%d", IEEE1394_MAJOR, blocknum << 4);
++		printk(KERN_ERR "requesting %s\n",name);
++		request_module(name);
++
++		read_lock(&ieee1394_chardevs_lock);
++
++		*module = ieee1394_chardevs[blocknum].module;
++		*file_ops = ieee1394_chardevs[blocknum].file_ops;
++
++		if (*file_ops == NULL)
++			goto out;
++	}
++
+ 	if (!try_module_get(*module))
+ 		goto out;
+ 
 
 
 
