@@ -1,58 +1,49 @@
-Message-Id: <200402270120.i1R1KXHt024578@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: 1394a acknowledge codes
-In-Reply-To: <403E6AA7.3060002@controlnet.com>
+Message-ID: <403E89E9.7060801@key.net>
+From: Travis Griggs <tgriggs@key.net>
 MIME-Version: 1.0
+Subject: Isochronous Questions
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 17:33:05 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Feb 26 16:17:06 2004
+Content-Type: text/plain;
+	charset="us-ascii";
+	format="flowed"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: mknecht@controlnet.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On 26 Feb, Mark Knecht wrote:
-> I will add that it is not a requirement that hardware (Links in this
-> case) support ACK_BUSY_AB protocols.
+We do some large chunk of byte data transfers with the isochronous bus. 
+We've been noticing that the node topology between send and receive 
+nodes can sometimes cause the receive node to not get all of the data. 
+My assumption at this point, is that we're getting what we deserve for 
+using the isoch xfer, namely it's gauranteed timing, but not gauranteed 
+delivery. I want to verify a couple of my assumptions about this though.
 
-Indeed.
+1) The droppedPackets argument in an iso receive callback DOES NOT 
+account for packets that the bus may have dropped, it only refers to 
+packets which were recieved and your application was too slow to respond 
+too. Is this correct?
 
-Though I am still puzzled what portions of the outbound/inbound/
-single-phase/dual-phase protocols are mandatory and what are purely
-optional according to 1394/1394a. Maybe I need a weekend off to
-understand the wording. %-/
+2) If one has multiple nodes recieving the data, just because data 
+appears lost on one node, the other node may have received it all. We 
+note that our firewire bus analyzer will see all of the data, though our 
+Linux box (if its in the right topology) will not. That would explain 
+it. Is this a fair assumption?
 
-> Also, the idea (as I remember it) was to guarantee that the 
-> next time the Async transaction was retried it would be guaranteed to 
-> get through.
+3) If the sender is sending every cycle, one way to verify the data and 
+that packets were not dropped, is once it starts coming, to make sure 
+that the cycle counter does not skip. Is this correct?
 
-Or perhaps not actually *the* next time but one of the next times
-as soon as resources come back.
+TIA
 
-> if the packet isn't accepted, for whatever reason, and you receive an 
-> ACK_BUSY_A or ACK_BUSY_B back, then you should resend the packet during 
-> the next BUS A cycle (and I don't remember how the hardware figures that 
-> out...)
-
-A 'B' cycle ends (and an 'A' cycle begins) when all retry_B
-transactions were completed successfully or when four fairness
-intervals passed. And vice versa with single-phase retry mixed
-in. I.e. it is by far not a fixed amount of time. But I realize
-now that this all cannot easily be done in software since the
-software had to be well aware of hardware states. I was confused
-at first because the single and dual phase retries are associated
-with the transaction layer which I thought would always be
-completely software.
-
-> I'm sure this all makes sense in specific contexts, but most likely ones 
-> I don't work in.
-
-Looks like it was intended as a way to push a certain amount of
-retry policy into silicon in hope to disburden upper layers.
 -- 
-Stefan Richter
--=====-=-=-- --=- ==-==
-http://arcgraph.de/sr/
+Travis Griggs
+Objologist
+Key Technology
+"Only two things are infinite, the universe and human stupidity, and I'm 
+not sure about the former." - Albert Einstein
+
+-----------------------------------------
+This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
 
 
 
