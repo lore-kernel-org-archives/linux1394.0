@@ -1,33 +1,32 @@
-Message-ID: <20030614184516.93655.qmail@web8107.mail.in.yahoo.com>
-From: =?iso-8859-1?q?Balbir=20Singh?= <balbir_mls@yahoo.co.in>
-Subject: Help with BUS RESET initiated by Software
-MIME-Version: 1.0
+From: Willem Riede <l1394@riede.org>
+Subject: Re: rebuild modules ieee1394 only?
+In-reply-to: <"from hensley"@cs.unc.edu>
+Reply-to: l1394@riede.org
+Message-id: <20030614130553.GB3265@linnie.riede.org>
+MIME-version: 1.0
+References: <200306140914.h5E9EYnX006718@hirsch.in-berlin.de>
+ <3EEB14F3.4030308@cs.unc.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 14 11:46:06 2003
-Content-Type: text/plain; charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Sat Jun 14 06:06:09 2003
+Content-type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Hello,
+On 2003.06.14 08:28, Justin Hensley wrote:
+> 
+> http://www.tldp.org/HOWTO/Kernel-HOWTO/loadable_modules.html
+> 
+> Now my major problem is that when I rebuild the modules, it thinks the 
+> version number is 2.4.20-18.9custom (instead of 2.4.20-18.9), so I have 
+> to force insmod to insert the module.
+> 
+Running Red Hat, I guess? All you have to do to avoid that, is to edit
+/usr/src/linux-2.4.20-18.9/Makefile and remove "custom" from the line
+"EXTRAVERSION = -18.9custom".
 
-I need help in getting software to initiate bus reset.
-
-I am using ieee1394 and ohci1394 modules and using the ohci devctl
-RESET_BUS with LONG_RESET to initiate a bus reset. I do not see
-the bus reset happening.
-
-Is there anything specific I need to do inorder to get the bus reset to work?
-OR am I missing something obvious?
-
-Thanks,
-Balbir
-
- 
-
-
-________________________________________________________________________
-Send free SMS using the Yahoo! Messenger. Go to http://in.mobile.yahoo.com/new/pc/
+Success, Willem Riede.
 
 
 
