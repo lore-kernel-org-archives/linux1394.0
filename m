@@ -1,34 +1,51 @@
-Message-Id: <200210270126.g9R1QKvZ001299@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: small addition to modinfo ieee1394
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: RFC, patch: ignore "inactive" link
+Message-ID: <20021027012116.GE1521@phunnypharm.org>
+References: <200210270106.g9R168vZ032157@hirsch.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200210270106.g9R168vZ032157@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 26 18:27:03 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Oct 26 18:22:02 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Index: ./csr.c
-===================================================================
---- ./csr.c
-+++ ./.svn/tmp/csr.c.62332.00001.tmp    Sun Oct 27 02:20:24 2002
-@@ -28,7 +28,7 @@
- /* Module Parameters */
- /* this module parameter can be used to disable mapping of the FCP registers */
- MODULE_PARM(fcp,"i");
--MODULE_PARM_DESC(fcp, "FCP-registers");
-+MODULE_PARM_DESC(fcp, "Map FCP registers (default = 1, disable = 0).");
- static int fcp = 1;
- 
- static u16 csr_crc16(unsigned *data, int length)
+> @@ -1192,8 +1201,14 @@
+>  			continue;
+>  
+>  		if (!sid->link_active) {
+> -			nodeid++;
+> -			continue;
+> +#ifdef CONFIG_IEEE1394_VERBOSEDEBUG
+> +			HPSB_DEBUG("link inactive at node " NODE_BUS_FMT ,
+> +			           NODE_BUS_ARGS(nodeid));
+> +#endif
+> +			if (!ignore_inactive_link) {
+> +				nodeid++;
+> +				continue;
+> +			}
+>  		}
 
+Just do one if, like:
+
+	if (!sid->link_active && !ignore_inactive_link) {
+		nodeid++;
+		continue;
+	}
+
+
+Now, this might look ok, but it wont work as-is, I think. I recall that
+some of these sorts of nodes required a link-on from the host in order
+for them to really be active.
 
 -- 
-Stefan Richter
--=====-=--=- =-=- ==-==
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
