@@ -1,158 +1,118 @@
-Message-ID: <41D097D4.7010408@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
+Message-Id: <20041227.093040.66368488.ppercot@free.fr>
 Subject: Re: A solution for bus resets
-References: <41CD5915.7020105@s5r6.in-berlin.de>	<20041225.175334.74756984.ppercot@free.fr>	<41CF3A27.2000000@s5r6.in-berlin.de> <20041227.093040.66368488.ppercot@free.fr>
-In-Reply-To: <20041227.093040.66368488.ppercot@free.fr>
-Content-Type: multipart/mixed;
- boundary="------------030009060304090901040309"
+From: Patrick Percot <ppercot@free.fr>
+In-Reply-To: <41CF3A27.2000000@s5r6.in-berlin.de>
+References: <41CD5915.7020105@s5r6.in-berlin.de>
+	<20041225.175334.74756984.ppercot@free.fr>
+	<41CF3A27.2000000@s5r6.in-berlin.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 27 15:16:31 2004
+Date: Mon Dec 27 00:32:01 2004
+Content-Type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Patrick Percot <ppercot@free.fr>
 
-This is a multi-part message in MIME format.
---------------030009060304090901040309
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+On=20Sun,=2026=20Dec=202004=2023:24:39=20+0100,=20Stefan=20Richter=20<stefa=
+nr@s5r6.in-berlin.de>=20wrote
 
-Patrick Percot wrote:
-> Unsuccessful :
-> 
-> Dec 27 09:20:19 muaddib kernel: ohci1394: $Rev: 1223 $ Ben Collins <bcollins@debian.org>
-> Dec 27 09:20:19 muaddib kernel: ACPI: PCI interrupt 0000:00:0e.0[A] -> GSI 9 (level, low) -> IRQ 9
-> Dec 27 09:20:19 muaddib kernel: PCI: Setting latency timer of device 0000:00:0e.0 to 64
-> Dec 27 09:20:19 muaddib kernel: ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[9]  MMIO=[e8004000-e80047ff]  Max Packet=[2048]
-> Dec 27 09:20:19 muaddib kernel: sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
-> Dec 27 09:20:19 muaddib kernel: ieee1394: Host added: ID:BUS[0-00:1023]  GUID[0800460300f5c496]
-> Dec 27 09:20:19 muaddib kernel: ieee1394: Node added: ID:BUS[0-01:1023]  GUID[0001a31200100029]
-> Dec 27 09:20:19 muaddib kernel: ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-> Dec 27 09:20:19 muaddib kernel: ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> Dec 27 09:20:19 muaddib kernel: ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> 
-> Successful :
-> 
-> Dec 27 09:23:07 muaddib kernel: ohci1394: $Rev: 1223 $ Ben Collins <bcollins@debian.org>
-> Dec 27 09:23:07 muaddib kernel: ACPI: PCI interrupt 0000:00:0e.0[A] -> GSI 9 (level, low) -> IRQ 9
-> Dec 27 09:23:07 muaddib kernel: PCI: Setting latency timer of device 0000:00:0e.0 to 64
-> Dec 27 09:23:07 muaddib kernel: ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[9]  MMIO=[e8004000-e80047ff]  Max Packet=[2048]
-> Dec 27 09:23:07 muaddib kernel: sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
-> Dec 27 09:23:07 muaddib kernel: ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001a31200100029]
-> Dec 27 09:23:07 muaddib kernel: ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0800460300f5c496]
-> Dec 27 09:23:07 muaddib kernel: ieee1394: nodemgr: specifier 609E, flags 4
-> Dec 27 09:23:07 muaddib kernel: ieee1394: nodemgr: version 10483, flags C
-> Dec 27 09:23:07 muaddib kernel: scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
+>=20Patrick=20Percot=20wrote:
+>=20>=20I=20put=20the=20code=20in=20nodemgr_do_irm_duties=20:
+>=20>=20
+>=20>=20=09=09else=20{
+>=20>=20=09=09=09HPSB_DEBUG("The=20root=20node=20is=20not=20cycle=20master=
+=20capable;=20"
+>=20>=20=09=09=09=09=20=20=20"selecting=20a=20new=20root=20node=20and=20res=
+etting...");
+>=20>=20=09=09=09hpsb_send_phy_config(host,=20NODEID_TO_NODE(host->node_id)=
+,=20-1);
+>=20>=20=09=09=09hpsb_reset_bus(host,=20LONG_RESET_FORCE_ROOT);
+>=20>=20=09=09=09wait_event_interruptible_timeout(reset_wait_queue,=200,=20=
+HZ/10);
+>=20>=20=09=09}
+>=20>=20
+>=20>=20
+>=20>>>HZ/20=20does=20not=20work=20for=20my=20hardware.=20HZ/10=20works=20f=
+ine.
+>=20
+>=20>>>But,=20there=20is=20a=20bad=20news.=20It=20=20does=20not=20work=20un=
+der=202.6.9=20kernel,=20it=20works
+>=20>>>only=20under=202.4.28.=20Do=20you=20have=20an=20idea=20?
+>=20
+>=20I=20think=20we=20still=20need=20to=20understand=20the=20real=20cause=20=
+of=20the=20problem.=20Could=20
+>=20you=20please=20add=20HPSB_INFOs=20into=20nodemgr_process_unit_directory=
+()=20which=20
+>=20show=20us=20if=20and=20when=20nodemgr=20finds=20a=20Specifier=20ID=20of=
+=200x609e=20and=20a=20Version=20
+>=20of=200x10483?=20I=20would=20like=20to=20verify=20my=20hypothesis=20that=
+=20the=20drive's=20bridge=20
+>=20gives=20a=20config=20ROM=20without=20SBP-2=20entries=20(or=20no=20ROM=
+=20at=20all?)=20back=20to=20the=20
+>=20nodemgr=20under=20some=20circumstances.=20
 
-Sorry to bother you again, I should have thought on that earlier:
+Thumbs=20up=20!!=20
 
-Could you also add an error check in the callback that fetches the ROM 
-and a check of the size of the ROM? I attached patches for kernel 2.6 
-and 2.4 although 2.6 is more interesting. I get for a correctly working 
-HDD: info_length = 4, crc_length = 40, and for a CD-RW: info_length = 4, 
-crc_length = 48. It should be 4 = info_length < crc_length <= 255. 
-crc_length is the length of the whole ROM in quadlets.
+Unsuccessful=20:
 
-The next step is to reconstruct the circumstances which lead to 
-successful scanning of the drive give. Does it just need a bit more 
-time? This could be easily found out with gscanbus. When you start it, 
-gscanbus fetches the ROM without help of the nodemgr. Or does an 
-additional bus reset help? (Another reset after the one which selects a 
-new root node.) You can issue a reset with gscanbus or 1394commander.
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ohci1394:=20$Rev:=201223=20$=20Be=
+n=20Collins=20<bcollins@debian.org>
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ACPI:=20PCI=20interrupt=200000:00=
+:0e.0[A]=20->=20GSI=209=20(level,=20low)=20->=20IRQ=209
+Dec=2027=2009:20:19=20muaddib=20kernel:=20PCI:=20Setting=20latency=20timer=
+=20of=20device=200000:00:0e.0=20to=2064
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ohci1394:=20fw-host0:=20OHCI-1394=
+=201.0=20(PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Pack=
+et=3D[2048]
+Dec=2027=2009:20:19=20muaddib=20kernel:=20sbp2:=20$Rev:=201219=20$=20Ben=20=
+Collins=20<bcollins@debian.org>
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
+S[0-00:1023]=20=20GUID[0800460300f5c496]
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
+S[0-01:1023]=20=20GUID[0001a31200100029]
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ieee1394:=20The=20root=20node=20i=
+s=20not=20cycle=20master=20capable;=20selecting=20a=20new=20root=20node=20a=
+nd=20resetting...
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+1:1023=20->=200-00:1023
+Dec=2027=2009:20:19=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+0:1023=20->=200-01:1023
 
-What still puzzles me is why your additional pause helps in kernel 2.4 
-but not in kernel 2.6. There are a number of differences between the old 
-and new code of nodemgr but I discovered nothing relevant yet. Maybe 
-kernel 2.6 does not really sit through this pause because the bus reset 
-from irm_duties interrupts the sleeping function.
--- 
-Stefan Richter
--=====-=-=-- ==-- ===--
-http://arcgraph.de/sr/
+Successful=20:
 
---------------030009060304090901040309
-Content-Type: text/x-patch;
- name="nodemgr_checks_26.diff"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="nodemgr_checks_26.diff"
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ohci1394:=20$Rev:=201223=20$=20Be=
+n=20Collins=20<bcollins@debian.org>
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ACPI:=20PCI=20interrupt=200000:00=
+:0e.0[A]=20->=20GSI=209=20(level,=20low)=20->=20IRQ=209
+Dec=2027=2009:23:07=20muaddib=20kernel:=20PCI:=20Setting=20latency=20timer=
+=20of=20device=200000:00:0e.0=20to=2064
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ohci1394:=20fw-host0:=20OHCI-1394=
+=201.0=20(PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Pack=
+et=3D[2048]
+Dec=2027=2009:23:07=20muaddib=20kernel:=20sbp2:=20$Rev:=201219=20$=20Ben=20=
+Collins=20<bcollins@debian.org>
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
+S[0-00:1023]=20=20GUID[0001a31200100029]
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
+S[0-01:1023]=20=20GUID[0800460300f5c496]
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20specifier=
+=20609E,=20flags=204
+Dec=2027=2009:23:07=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20version=20=
+10483,=20flags=20C
+Dec=2027=2009:23:07=20muaddib=20kernel:=20scsi0=20:=20SCSI=20emulation=20fo=
+r=20IEEE-1394=20SBP-2=20Devices
 
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(Revision 1241)
-+++ nodemgr.c	(Arbeitskopie)
-@@ -70,9 +70,13 @@
- 		if (!ret)
- 			break;
- 
--		if (msleep_interruptible(334))
--			return -EINTR;
-+		if (msleep_interruptible(334)) {
-+			ret = -EINTR;
-+			break;
-+		}
- 	}
-+	if (ret)
-+		HPSB_ERR("Error in nodemgr_bus_read: %d", ret);
- 
- 	return ret;
- }
-@@ -1193,6 +1197,10 @@
- 		kfree(ci);
- 		return;
- 	}
-+	HPSB_DEBUG(NODE_BUS_FMT " info_length = %d, crc_length = %d",
-+		   NODE_BUS_ARGS(host, nodeid),
-+		   be32_to_cpu(csr->bus_info_data[0]) >> 24,
-+		   be32_to_cpu(csr->bus_info_data[0]) >> 16 & 255);
- 
- 	if (csr->bus_info_data[1] != IEEE1394_BUSID_MAGIC) {
- 		/* This isn't a 1394 device, but we let it slide. There
+=C0+
+PP
+--=20
+NE=20MANGEZ=20PAS=20DE=20FOIE=20GRAS=20:=20http://www.stopgavage.com
 
---------------030009060304090901040309
-Content-Type: text/x-patch;
- name="nodemgr_checks_24.diff"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="nodemgr_checks_24.diff"
+Groupe=20Morbihannais=20d'Utilisateurs=20de=20Logiciels=20Libres=20http://w=
+ww.tuxbihan.org
+GPG=20fingerprint=20=3D=201A4F=20E154=203D2C=20A20E=20E4CA=20=20A543=207951=
+=20C5C2=20E44A=20A0B5
 
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(revision 1233)
-+++ nodemgr.c	(working copy)
-@@ -226,11 +226,16 @@
- 			break;
- 
- 		set_current_state(TASK_INTERRUPTIBLE);
--		if (schedule_timeout (HZ/3))
--			return -1;
-+		if (schedule_timeout (HZ/3)) {
-+			ret = -1;
-+			break;
-+		}
- 	}
- 	*quad = be32_to_cpu(*quad);
- 
-+	if (ret)
-+		HPSB_ERR("Error in nodemgr_read_quadlet: %d", ret);
-+
- 	return ret;
- }
- 
-@@ -1094,6 +1099,10 @@
- 		return -1;
- 	}
- 
-+	HPSB_DEBUG(NODE_BUS_FMT " info_length = %d, crc_length = %d",
-+		   NODE_BUS_ARGS(host, nodeid), header_size,
-+		   buffer[0] >> 16 & 255);
-+
- 	for (i = 1; i < buffer_length; i++, addr += 4) {
- 		if (nodemgr_read_quadlet(host, nodeid, generation,
- 					 addr, &buffer[i]) < 0) {
-
---------------030009060304090901040309--
+Patrick=20Percot.
 
 
 
