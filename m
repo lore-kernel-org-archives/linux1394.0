@@ -1,82 +1,56 @@
-Message-ID: <3E2BF28F.92DE4C9F@emt.iis.fhg.de>
-From: Joachim Deguara <dga@emt.iis.fhg.de>
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Re: Camera Synchronization 
+Message-ID: <Pine.LNX.4.50.0301181719310.6860-100000@nemesis.cs.yorku.ca>
 MIME-Version: 1.0
-Subject: Re: updated versions of satsend/satget
-References: <3E2338ED.4070603@keyww.com> <m3n0m42qk1.fsf@lugabout.jhcloos.org> <3E23B1AD.3010906@keyww.com>
-Content-Type: multipart/mixed;
- boundary="------------9CDFDF1CC68E063199D01BB0"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 20 14:41:07 2003
+Date: Sat Jan 18 14:21:01 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------9CDFDF1CC68E063199D01BB0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Hi again,
 
-Travis Griggs wrote:
-> 
-> James H. Cloos Jr. wrote:
-> > What version of libraw1394 is this against?
-> >
-> > It will not compile as is with libraw1394 svn revision 100.
-> 
-> Any chance you can share what the compilation error is? :)
-> 
-> And just for grins, I'm curious what the result of 'locate libraw1394.a' is.
-> 
+> I don't recall the Fire-i 400's having a trigger input. I have several of
+> them, and that is a serious drawback to them in my application.
 
-No wait, actually he is right here in a way.  Although he had different
-problems, i could not get my stuff to compile right either.  AFter a lot
-of searching, as i am somewhat new in this realm, i found that after
-version 100, iso.c changed in a way that forced the following error
+Yeah, there is no external port for a synch cable....
 
-satget.c:126: too few arguments to function `raw1394_iso_recv_start'
+> The Dragonfly cameras from (don't remember) claim to be able to
+> synchronize to each other, and there is allegedly a bus-connector that
+> allows Dragonflys on different ports to synchronize. B/W and Bayer output
+> only make them unusable for me.
 
-It used to wand (handle, start_on_cycle) now it wants
-(handle,start_on_cycle,tag_mask,sync).  I included a diff. Its really
-nothing.
+Yeah, I've seen the Dragonfly camera from PointGrey (www.ptgrey.com).
+At some point I might just give up on the unibrains and buy a bunch of
+these.
 
-What is the difference between the rawiso folder and trunk anyway? As I
-though that I would need rawiso for this but trunk had all the right
-parts, just a newer version of one function.
+> P.S. The Fire-i 400's have an absolutely abysmal de-Bayering algorithm
+> that results in bad jaggies on every nearly horizontal edge,
 
--joachim
+But only on some of them!  I have 8 of these cameras and only 2 of them
+have the bad jaggies.  I sent one of them back and received another camera
+which was fine.  Strange.
 
-> --
-> Travis Griggs
-> Key Technology
-> One Man's Pink Plane is Another Man's Blue Plane
-> 
-> -------------------------------------------------------
-> This SF.NET email is sponsored by: FREE  SSL Guide from Thawte
-> are you planning your Web Server Security? Click here to get a FREE
-> Thawte SSL guide and find the answers to all your  SSL security issues.
-> http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0026en
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+One thing I did notice about them is that when you daisy-chain them
+together, some cameras will introduce "noise" into the image.  Strange for
+a digital signal isn't it?
 
--- 
-Joachim Deguara				Email: dga@emt.iis.fhg.de
-Fraunhofer IIS-AEMT			Phone: +49 3677/669-4022 
-Helmholzring 1, 98693 Ilmenau, Germany	Fax:   +49 3677/669-4024
---------------9CDFDF1CC68E063199D01BB0
-Content-Type: text/plain; charset=us-ascii;
- name="satget_working_with_version102.diff"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="satget_working_with_version102.diff"
+> So, I suggest Sony cameras. More resolution, better support, trigger mode
+> is supported, but higher price. You get what you pay for.
 
-126c126
-< 	if(raw1394_iso_recv_start(handle, -1)) {
----
-> 	if(raw1394_iso_recv_start(handle, -1,-1,-1)) {
+I totally agree.
 
---------------9CDFDF1CC68E063199D01BB0--
+Have you seen or used the Cohu 7800 series camera?
+http://www.cohu-cameras.com/products/7800.htm
+It sounds interesting since it can provide 640x480 at 120fps and 1280x1024
+at 30fps (and has an external trigger).  The only issue is the
+non-firewire interface.  They use a CameraLink interface, but they do say
+that there is a linux driver for it... so who knows.
 
+Thanks for the information.
+
+-- Andrew
 
 
 
