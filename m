@@ -1,40 +1,41 @@
-From: Bill Fink <billfink@mindspring.com>
+From: Olaf Hering <olh@suse.de>
 Subject: Re: missing delay during driver initialization
-Message-Id: <20030423134420.075ff04a.billfink@mindspring.com>
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGMEGLBOAB.mknecht@controlnet.com>
-References: <20030423162520.GB18353@suse.de>
-	<NDBBLGIKBJENLAMOLFHGMEGLBOAB.mknecht@controlnet.com>
+Message-ID: <20030423194310.C13056@suse.de>
+References: <20030423162520.GB18353@suse.de> <NDBBLGIKBJENLAMOLFHGMEGLBOAB.mknecht@controlnet.com> <20030423171823.GW354@phunnypharm.org>
 Mime-Version: 1.0
+In-Reply-To: <20030423171823.GW354@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 23 10:45:08 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Wed Apr 23 10:44:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: olh@suse.de, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Mark Knecht <mknecht@controlnet.com>, linux1394-devel@lists.sourceforge.net
 
-On Wed, 23 Apr 2003, "Mark Knecht" wrote:
+ On Wed, Apr 23, Ben Collins wrote:
 
-> Because a bootable disk must be recognized by BIOS. If your BIOS supports
-> 1394 devices, then you can boot from 1394 devices. Many Macs can and do boot
-> from 1394 devices...
+> Not sure we have a way around this. Can people use USB storage as a root
+> device?
 
-AFAIK Macs running Linux still can't boot _directly_ from FireWire disks
-due to the ohci1394/sbp2 synchronization issues.  You can reportedly
-boot indirectly to a root file system on a FireWire disk by using an
-initrd on a separate disk that loads the iee1394, ohci1394, and sbp2
-(after a small delay) modules, and then does a pivot_root to the FireWire
-root file system.  I have not done this personally although it intrigues
-me (I'm not sure how to go about creating the necessary initrd).  It is
-reportedly true that you can boot MacOS directly from a FireWire disk.
+How does USB matter here?
 
-						-Bill
+Is there a way for the nodemgr to check when the FW bus init is done? If
+so, it must wait up to N seconds for this condition and then proceed
+(to avoid deadlocks). sbp2 should be able to login and we have the
+missing feature.
+It can take up to 4 seconds, this line in modules.conf avoids login
+failures with my drives:
 
-P.S.  Would it be a terribly bad idea as a quick workaround to be able
-      to boot directly from a FireWire disk without the need for an
-      initrd on a separate disk, to have either a compile time or
-      runtime option to sbp2 to just delay a second or two before
-      beginning its initialization?
+post-install ohci1394 sleep 2
+
+But adding a hardcoded delay is obviously not the correct solution.
+
+
+Gruss Olaf
+
+-- 
+USB is for mice, FireWire is for men!
 
 
 
