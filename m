@@ -1,30 +1,47 @@
-From: Alois Flammensboeck <alois.flamme@gmx.de>
-Subject: registering large address-ranges failes
-MIME-Version: 1.0
-Message-Id: <200403161253.10320.alois.flamme@gmx.de>
+From: "=?gb2312?B?y+XWzse/?="<pusui@yahoo.com.cn>
+Subject: sbp2 login timeout
+Mime-Version: 1.0
+Message-ID: <E1B39gQ-0006qe-Bm@sc8-sf-list1.sourceforge.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 16 02:54:19 2004
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Tue Mar 16 00:13:37 2004
+Content-Type: text/plain; charset="gb2312"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Hi,
-Is there any known bug in libraw1394 rev139 together with ieee1394 
-Kernel-Module with arm-patch for kernel 2.4 that registering of 
-address-ranges larger than 128 kB will fail immediatly. I have this problem 
-and I don't know how to solve. I don't know exactly, but I think that some 
-times ago I had the same combination running without these errors. At the 
-moment I can exclude that any wrong parameter will be sent to 
-raw1394_arm_register (I'm programming in ObjectPascal(Kylix)) because I've 
-checked this. With Kernel 2.6 on another machine it is also no problem. But 
-on my workstation here with kernel 2.4.22 it will be one.
-
-Thanks in advance
-Alois
-
-
+bGludXgxMzk0LWRldmVsLA0KSSBhbSBkZXZlbG9waW5nIDEzOTQgY2FyZCBkcml2ZXIgdW5kZXIg
+cmVkaGF0IGxpbnV4ICwgdGhlIGxpbnV4IHZlcnNpb24gSSB1c2VkIGlzIDIuNC4yLiBJIHdhbnQg
+dG8gdXNlIDEzOTQgSEREIHVuZGVyIGxpbnV4LCBidXQgd2hlbiBJIGxvYWQgdGhlIHNicDIgbW9k
+dWxlLCBpdCBmYWlscyANCndpdGggYSB0aW1lb3V0Lg0KCVRoZSBmb2xsb3dpbmcgaXMgdGhlIGRl
+YnVnIGluZm9ybWF0aW9uIHdoZW4gSSBsb2FkIHRoZSBzYnAyIG1vZHVsZQ0Kbm9kZV9jb3VudD0y
+DQpzZWxmIGlkX2NvdW50PTINCm5vZGVfaWQ9ZmZjMA0KaXJtX2lkPWZmZmYNCmJ1c21ncl9pZD1m
+ZmZmDQppc19yb290PTANCmlzX2N5Y21zdD0wDQppc19pcm09MA0KaXNfYnVzbWdyPTANCnNicDJf
+Y2hlY2tfZGV2aWNlDQp1bml0X2RpcmVjdG9yeV9hZGRyPWMwYTYxZTk4DQpOb2RlIGZmYzEsIHVu
+aXQgc3BlY2lkPTEyMDA2MDllDQpOb2RlIGZmYzEsIHVuaXQgc3cgdmVyc2lvbj0xMzAxMDQ4NA0K
+Tm9kZSBmZmMxLCBGb3VuZCBTQlAtMiBkZXZpY2UNCnNicDJfc3RhcnRfZGV2aWNlDQpOb2RlIGZm
+YzEsIE5vZGUgdW5pcWUgaWQgaGk9MzBlMDAxDQpOb2RlIGZmYzEsIE5vZGUgdW5pcWUgaWQgbG89
+ZTAwMDAwNjgNCnNicDJfcGFyc2VfdW5pdF9kaXJlY3RvcnkNCnVuaXRfZGlyZWN0b3J5X2FkZD1j
+MGE2MWU3OA0Kc2JwMl91bml0X3NwZWNfaWQ9NjA5Mg0Kc2JwMl91bml0X3N3X3ZlcnNpb249MTA0
+ODMNCnNicDJfbWFuYWdlbWVudF9hZ2VudF9hZGRyPWYwMDMwMDAwDQpzYnAyX3VuaXRfY2hhcmFj
+dGVyaXN0aWNzPTNjMDgNCnNicDJfY29tbWFuZF9zZXRfc3BlY19pZD02MDllDQpzYnAyX2NvbW1h
+bmRfc2V0PTEwNDk4DQpzYnAyX2RldmljZV90eXBlX2FuZF9sdW49NGUwMDANCk5ld19zYnAyIGRl
+dmljZSBpbnNlcnRlZCxzY3NpIGlkPTAgDQpTYnAyIGxvZ2luIGRldmljZQ0Kc2JwMjogRXJyb3Ig
+bG9nZ2luZyBpbnRvIFNCUC0yIGRldmljZSAtIGxvZ2luIHRpbWVkLW91dA0KDQpGb2xsb3dpbmcg
+aXMgdGhlIGRhdGEgbXkgMTM5NCBjYXJkIGRyaXZlciBzZW50IGFuZCByZWNlaXZlZCB3aGVuIHRo
+ZSBzYnAyIG1vZHVsZSB0cnkgDQp0byBsb2dpbiB0aGUgMTM5NCBIREQuDQoNCkZpcnN0IHNicDIg
+bW9kdWxlIHdyaXRlIGFuZCBvcmIgYWRkciB0byB0aGUgbWFuYWdlbWVudCByZWdpc3RlciBvZiAx
+Mzk0IEhERA0KZmZjMTAxMTANCmZmYzBmZmZmDQpmMDAzMDAwMA0KICAgODAwMDANCmZmYzAwMDAw
+DQogIGUxNjA4NA0KDQpUaGVuIDEzOTQgSEREIHJlY2VpdmVkIHRoZSBvcmIgYWRkciBhbmQgcmVz
+cG9uc2Ugd2l0aCB0aGUgZm9sbG93aW5nIGRhdGEJDQpmZmMwMDEyMA0KZmZjMTAwMDANCjANCg0K
+VGhlbiAxMzk0IEhERCBpc3N1ZSBhIHJlYWQgYmxvY2sgcmVxdWVzdA0KZmZjMDA5NTANCmZmYzEw
+MDAwDQogIGUxNjA4NA0KICAyMDAwMDANCg0KVGhlbiBzYnAyIG1vZHVsZSByZWNlaXZlZCB0aGlz
+IHJlcXVlc3QgYW5kIHJlc3BvbnNlIHdpdGggdGhlIGZvbGxvd2luZyBkYXRhDQpmZmMxMDk3MA0K
+ZmZjMDAwMDANCiAgICAgICAwDQogIDIwMDAwMA0KICAgICAgIDANCiAgICAgICAwDQpmZmMwMDAw
+MA0KICBlMTYwYTQNCjkwMDAwMDAwDQogICAgICAxMA0KZmZjMGZmZmUNCiAgICAgICAwDQoNCkJ1
+dCAxMzk0IEhERCBkaWQgbm90IHJlc3BvbnNlIHdpdGggbG9naW4gcmVzcG9uc2UsIGl0IHNlbmQg
+YSByZWFkIGJsb2NrIHJlcXVlc3QgYWdhaW4uDQpmZmMwMDk1MA0KZmZjMTAwMDANCiAgZTE2MDg0
+DQogIDIwMDAwMA0KDQpUaGVuIHNicDIgbW9kdWxlcyBhbHNvIHJlc3BvbnNlIHdpdGggZGF0YS4N
+Cg0KU3VjaCBwcm9jZXNzIHJlcGVhdCB1bnRpbCB0aW1lIG91dC4NCgkNCg0KDQpqZXJyeSBzdWmh
+oaGhoaGhoaGhoaGhoaGhDQoyMDA0LTAzLTE2DQo=
 
 
