@@ -1,60 +1,72 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Simple keyboard send app is looping...
-Message-ID: <20030122143402.A5117@morpheus>
-References: <20030122005825.A2439@morpheus> <NDBBLGIKBJENLAMOLFHGKELFBAAB.mknecht@controlnet.com>
-Mime-Version: 1.0
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGKELFBAAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Wed, Jan 22, 2003 at 11:11:46AM -0800
+Message-ID: <3E2EF0F8.3010500@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: Re: setting the port
+References: <3E2DAA3E.90401@keyww.com> <20030121234905.B2299@morpheus> <3E2E322E.3050005@keyww.com> <20030122012421.A2529@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 22 11:35:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Jan 22 11:30:03 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi Mark -
+Dan Maas wrote:
+>  > Right. But does the get_port_info set anything? Looking at the code,
+>  > it doesn't look like it does. Though I didn't look _all_ the way
+>  > through the executiong path. I don't understand why, even after
+>  > reading the main.c in libraw, that a program, if it is willing to
+>  > assume there is exactly one card present and is going to attach the
+>  > handle to that card come heck or highwater, would need to call
+>  > get_port_info().
+> 
+> OK, you got me there :). From my reading of the code, it looks like
+> get_port_info is indeed unnecessary. So, if all you want to do is
+> attach to the first card, the following should suffice:
+> 
+> do {
+>         raw1394_set_port(handle, 0);
+> } while (errno == ESTALE || errno == EINTR);
+> 
+> if(errno) {
+>         perror("raw1394_set_port");
+>         return -1;
 
->    In the streaming case, assume that I must have the lowest latency
-> possibly. My goal being that I must get the data to the other machine in as
-> close to real-time as possible. How do I start the transmit operation?
-> Should I use a value of 1 for prebuffer packets?
+Nope, that doesn't work. I get a
 
-The two most effective ways to reduce transmission latency are:
+raw1394_set_port: Invalid argument
 
-1. Use a small buffer - i.e. a small value for "buf_packets" in
-raw1394_xmit_init(). The only problem with a small buffer is that it
-makes underflow more likely. I recommend starting at a value around
-5-10 - which will probably cause underflows - and then try higher
-values until you stop seeing underflows.
+So I tried the double nested thing:
 
-(raw1394 notifies you of a buffer underflow by passing a non-zero
-value of "dropped" to your packet handler)
+   do
+     {
+         do{raw1394_get_port_info(isoEjectionHandle, NULL, 0) < 0;} 
+while(errno == EINTR);
+         if(errno)
+         {
+             perror("raw1394_get_port_info");
+             return ERROR;
+         }
+         raw1394_set_port(isoEjectionHandle, 0);
+     } while (errno == ESTALE || errno == EINTR);
+     if(errno)
+     {
+         perror("raw1394_set_port");
+         return ERROR;
+     }
 
-"buf_packets" is in units of isochronous packets. There are 8000
-packets per second, so your maximum latency will be approximately:
-buf_packets * 0.125 milliseconds
+This just goes inifinite spinning madly on the inner EINTR. Keep in 
+mind, at this point in the programs life, there's a server thread that's 
+been launched and is "listen()"ing for connections, a thread which is in 
+SCHED_FIFO mode and is blocked waiting for iso data.
 
-e.g. with buf_packets = 100 the maximum latency would be 12.5 msec.
+I'll try and drum up a simple program that just isolates this behavior. 
+Gotta run home and get some food fuel first though. :)
 
-Note that the OHCI card internally buffers a couple (1-3) packets, so
-the maximum latency you would actually see is more like
-(buf_packets+3)*0.125 msec
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-2. Set "irq_interval" to a small value (1 is good).
-
-Prebuffer doesn't really matter. In fact, I recommend setting
-prebuffer equal to buf_packets, so that the entire buffer is queued
-before transmission starts. Otherwise you'll underflow
-immediately. (in a streaming application, usually the buffer should
-remain *almost full* at all times)...
-
-
-Low-latency reception is easy - just set irq_interval to 1 in
-raw1394_iso_recv_init().
-
-Regards,
-Dan
 
 
 
