@@ -1,124 +1,57 @@
-Message-ID: <4196D308.60801@gentoo.org>
-From: Daniel Drake <dsd@gentoo.org>
+Message-ID: <41953E80.8050707@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
 MIME-Version: 1.0
-Subject: [PATCH 3/3] raw1394: sysfs support via class_simple
-Content-Type: multipart/mixed;
- boundary="------------040604030600050502020607"
+Subject: Re: about the maximum data packet size
+References: <200411121059.iACAxtF18448@netlx014.civ.utwente.nl>
+In-Reply-To: <200411121059.iACAxtF18448@netlx014.civ.utwente.nl>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 13 22:29:02 2004
+Date: Fri Nov 12 14:51:12 2004
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------040604030600050502020607
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Zhang Yuchen wrote:
+> in the 1394 standard, it says when the speed is 100mb/s, the max asyn. da=
+ta
+> packet size is 512 bytes. How is it calculated? See, if one packet has to
+ > be transmitted in one time slot (125us), and the time for asyn. is 25us.
 
-Adds basic sysfs support for udev etc.
-Ideally we should link into the ieee1394 sysfs class, but it doesn't seem 
-extensible in that manner.
-For now, class_simple will do.
+25 =B5s per isochronous cycle is simply the *average* minimum time that is=
+=20
+spared for asynchronous transactions. The time that is actually spent in=20
+asynchronous traffic may be more or less than that.
 
-Depends on the previous whitespace fix patch.
+An async packet with maximum payload has a size of (512 + 24)*8 =3D 4288=20
+bits. An arbitration reset gap + data prefix + packet + data end signal=20
++ ack gap + data prefix + ack packet + data end signal + subaction gap=20
+before next cycle start packet uses up to
+21.0 + ~0.1 + 4288/98.3 + ~0.2 + ~0.1 + ~0.1 + 8/98.3 + ~0.2 + 10.5 =3D 76=
+=B5s.
+(98.3 Mbit/s is the base bit rate, i.e. ~100 Mbit/s. Arbitration reset=20
+gaps and subaction gaps may be much shorter under certain conditions.)=20
+So you are right, this does not fit into the minimum reserved async=20
+bandwidth.
 
-Signed-off-by: Daniel Drake <dsd@gentoo.org>
+The solution is that the duration of iso cycles is flexible. The 125=B5s=20
+are only an average. If async traffic causes one iso cycle to be longer=20
+than that, no problem. The cycle master "takes note" and will make the=20
+next cycle shorter.
 
---------------040604030600050502020607
-Content-Type: text/plain;
- name="raw1394-03-sysfs-support.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="raw1394-03-sysfs-support.patch"
+The delay between the time when a cycle start packet is due and the time=20
+it is actually sent can be read from a data field of each cycle start=20
+packet. This enables all PHYs to stay synchronized despite the=20
+unpredictable duration of iso cycles.
 
---- linux/drivers/ieee1394/raw1394.c.orig	2004-11-14 03:12:12.000000000 +0000
-+++ linux/drivers/ieee1394/raw1394.c	2004-11-14 03:22:44.623795368 +0000
-@@ -78,6 +78,7 @@ static atomic_t iso_buffer_size;
- static const int iso_buffer_max = 4 * 1024 * 1024;	/* 4 MB */
- 
- static struct hpsb_highlevel raw1394_highlevel;
-+static struct class_simple *raw1394_class;
- 
- static int arm_read(struct hpsb_host *host, int nodeid, quadlet_t * buffer,
- 		    u64 addr, size_t length, u16 flags);
-@@ -2886,12 +2887,26 @@ static struct file_operations raw1394_fo
- 
- static int __init init_raw1394(void)
- {
--	int ret;
-+	int ret = 0;
- 
- 	hpsb_register_highlevel(&raw1394_highlevel);
- 
--	devfs_mk_cdev(MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16),
--		      S_IFCHR | S_IRUSR | S_IWUSR, RAW1394_DEVICE_NAME);
-+	raw1394_class = class_simple_create(THIS_MODULE, "raw1394");
-+	if (IS_ERR(raw1394_class)) {
-+		ret = PTR_ERR(raw1394_class);
-+		goto out_unreg;
-+	}
-+
-+	class_simple_device_add(raw1394_class,
-+				MKDEV(IEEE1394_MAJOR,
-+				      IEEE1394_MINOR_BLOCK_RAW1394 * 16), NULL,
-+				RAW1394_DEVICE_NAME);
-+	ret =
-+	    devfs_mk_cdev(MKDEV
-+			  (IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16),
-+			  S_IFCHR | S_IRUSR | S_IWUSR, RAW1394_DEVICE_NAME);
-+	if (ret)
-+		goto out_class;
- 
- 	cdev_init(&raw1394_cdev, &raw1394_fops);
- 	raw1394_cdev.owner = THIS_MODULE;
-@@ -2899,9 +2914,7 @@ static int __init init_raw1394(void)
- 	ret = cdev_add(&raw1394_cdev, IEEE1394_RAW1394_DEV, 1);
- 	if (ret) {
- 		HPSB_ERR("raw1394 failed to register minor device block");
--		devfs_remove(RAW1394_DEVICE_NAME);
--		hpsb_unregister_highlevel(&raw1394_highlevel);
--		return ret;
-+		goto out_dev;
- 	}
- 
- 	HPSB_INFO("raw1394: /dev/%s device initialized", RAW1394_DEVICE_NAME);
-@@ -2910,16 +2923,30 @@ static int __init init_raw1394(void)
- 	if (ret) {
- 		HPSB_ERR("raw1394: failed to register protocol");
- 		cdev_del(&raw1394_cdev);
--		devfs_remove(RAW1394_DEVICE_NAME);
--		hpsb_unregister_highlevel(&raw1394_highlevel);
--		return ret;
-+		goto out_dev;
- 	}
- 
--	return 0;
-+	goto out;
-+
-+      out_dev:
-+	devfs_remove(RAW1394_DEVICE_NAME);
-+      out_class:
-+	class_simple_device_remove(MKDEV
-+				   (IEEE1394_MAJOR,
-+				    IEEE1394_MINOR_BLOCK_RAW1394 * 16));
-+	class_simple_destroy(raw1394_class);
-+      out_unreg:
-+	hpsb_unregister_highlevel(&raw1394_highlevel);
-+      out:
-+	return ret;
- }
- 
- static void __exit cleanup_raw1394(void)
- {
-+	class_simple_device_remove(MKDEV
-+				   (IEEE1394_MAJOR,
-+				    IEEE1394_MINOR_BLOCK_RAW1394 * 16));
-+	class_simple_destroy(raw1394_class);
- 	hpsb_unregister_protocol(&raw1394_driver);
- 	cdev_del(&raw1394_cdev);
- 	devfs_remove(RAW1394_DEVICE_NAME);
+The maximum payload of asynchronous packets (512 Bytes at S100 and so=20
+on) is simply a compromise between asynchronous bus performance and=20
+isochronous cycle skew.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-- =3D-=3D=3D -=3D=3D--
+http://arcgraph.de/sr/
 
---------------040604030600050502020607--
 
 
 
