@@ -1,97 +1,39 @@
-Message-ID: <41C8B330.8050803@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
+From: Theodore Ts'o <tytso@mit.edu>
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-References: <20041220015320.GO21288@stusta.de>	 <41C694E0.8010609@informatik.uni-bremen.de>	 <20041220175156.GW21288@stusta.de>	 <1103576759.1252.93.camel@krustophenia.net> <e2e1047f04122013493f5b0151@mail.gmail.com>
-In-Reply-To: <e2e1047f04122013493f5b0151@mail.gmail.com>
+Message-ID: <20041221221924.GA12709@thunk.org>
+References: <20041220015320.GO21288@stusta.de> <1103508610.3724.69.camel@kino.dennedy.org> <20041220022503.GT21288@stusta.de> <1103510535.1252.18.camel@krustophenia.net> <1103516870.3724.103.camel@kino.dennedy.org> <20041220225324.GY21288@stusta.de> <1103583486.1252.102.camel@krustophenia.net> <20041221171702.GE1459@kroah.com> <1103649633.9220.12.camel@krustophenia.net>
+Mime-Version: 1.0
+In-Reply-To: <1103649633.9220.12.camel@krustophenia.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec 21 16:30:00 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec 21 14:23:01 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: girish wadhwani <girish.wadh@gmail.com>
-Cc: Lee Revell <rlrevell@joe-job.com>, Adrian Bunk <bunk@stusta.de>, Arne Caspari <arnem@informatik.uni-bremen.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Lee Revell <rlrevell@joe-job.com>
+Cc: Greg KH <greg@kroah.com>, Adrian Bunk <bunk@stusta.de>, Dan Dennedy <dan@dennedy.org>, Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, linux-kernel@vger.kernel.org
 
-girish wadhwani wrote:
+On Tue, Dec 21, 2004 at 12:20:32PM -0500, Lee Revell wrote:
+> On Tue, 2004-12-21 at 09:17 -0800, Greg KH wrote:
+> > On Mon, Dec 20, 2004 at 05:58:06PM -0500, Lee Revell wrote:
+> > > On Mon, 2004-12-20 at 23:53 +0100, Adrian Bunk wrote:
+> > > > The solution is simple:
+> > > > The vendor or services provider submits his driver for inclusion into 
+> > > > the kernel which is the best solution for everyone.
+> > > > 
+> > > 
+> > > What if the driver is under development and doesn't work yet?
+> > 
+> > Many drivers have been accepted into the kernel tree before they worked
+> > properly :)
+> 
+> Yeah but I hope you can understand why someone would be hesitant to
+> submit a broken driver.  It just makes the author look bad.  I would not
+> feel right submitting something that didn't work.
 
->>Please, can't you just hold off on breaking the ieee1394 API at all for
->>now?  Currently there are no supported IEEE-1394 audio devices.  This is
->>a big deal as most new pro audio interfaces are IEEE-1394 devices.
->>There are a few under development, see http://freebob.sf.net.  But they
->>don't work yet.  If you rip out half the API you will make it that much
->>harder for these developers, by requiring them to be kernel hackers as
->>well as driver writers.
->>
->>How about waiting until there is _one_ IEEE-1394 audio driver in the
->>tree before breaking the API?
->>    
->>
->
->I don't think the symbols are an issue for the Freebob project.
->Atleast, not right now. The code doesn't use the symbols. Most of the
->driver is intended to be in userspace anyways.
->Moreover, if you are going to break in the interface, you might as
->well do it before the driver
->is written rather than after.
->
->Just my 2c.
->
->-Girish   
->  
->
-At this point were not looking at any kernel symbols at all. The driver 
-is intended indeed as a userspace driver, depending heavily on the 
-userspace libs available. I personally would go to kernel space only if 
-perfomance issues arise. Or maybe if implementing an ALSA kernel space 
-driver would be easier than implementing it in user space (small chance).
+That's what CONFIG_EXPERIMENTAL is for....
 
-So wrt to the kernel symbols, I personally don't mind them changing... I 
-have to learn them from scratch anyway (as you point out).
-
-And should we be implementing some sort of kernel driver, chances are 
-that it will only implement the AMDTP packaging and ISO transport. 
-Connection management and other non-RT tasks will most likely remain in 
-user space, based upon well-tested libs. So the number of interface 
-functions used will be rather small, and they will probably be available 
-anyway because other drivers also use them.
-
-And isn't driver writing a bit of kernel hacking anyway? As far as I 
-know, you have to be very aware of kernel issues/internals when writing 
-a driver...
-
-Greets,
-
-Pieter Palmers
-Freebob developer
-
->>Lee
->>
->>
->>-------------------------------------------------------
->>SF email is sponsored by - The IT Product Guide
->>Read honest & candid reviews on hundreds of IT Products from real users.
->>Discover which products truly live up to the hype. Start reading now.
->>http://productguide.itmanagersjournal.com/
->>_______________________________________________
->>mailing list linux1394-devel@lists.sourceforge.net
->>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->>
->>    
->>
->
->
->-------------------------------------------------------
->SF email is sponsored by - The IT Product Guide
->Read honest & candid reviews on hundreds of IT Products from real users.
->Discover which products truly live up to the hype. Start reading now. 
->http://productguide.itmanagersjournal.com/
->_______________________________________________
->mailing list linux1394-devel@lists.sourceforge.net
->https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->
->  
->
-
+						- Ted
 
 
 
