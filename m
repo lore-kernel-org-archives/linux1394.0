@@ -1,39 +1,42 @@
-Subject: Re: 1394 on 32 bit architectures
-References: <20021022122400.GO536@phunnypharm.org>
-	<Pine.LNX.4.44.0210221345440.2021-100000@jeckle.adv>
-	<20021022130843.GQ536@phunnypharm.org>
-From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <20021022130843.GQ536@phunnypharm.org>
-Message-ID: <m3vg3u8fvn.fsf@DK300KRH.bang-olufsen.dk>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Best way to iso receive in kernel space?
+Message-ID: <20021022145303.A8137@morpheus>
+References: <3DB54DC5.9030205@softwarekombinat.de>
+Mime-Version: 1.0
+In-Reply-To: <3DB54DC5.9030205@softwarekombinat.de>; from nw@softwarekombinat.de on Tue, Oct 22, 2002 at 03:08:21PM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 22 11:54:06 2002
+Date: Tue Oct 22 11:54:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Matthew Spencer <mxs@adv.sonybpe.com>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Ben Collins <bcollins@debian.org> writes:
+* Norbert Wagner (nw@softwarekombinat.de) wrote:
+> Is the new rawiso - interface someone mentioned on the list something I might be 
+> able to use? ( Didn't have a look at it by now )
 
+Yes, definitely! The exisitng raw1384 ISO API is IMHO broken and
+non-functional. Please try rawiso...
 
-[...]
+Note that rawiso puts all of the protocol handling in
+user-space. dv1394 etc. will be replaced with a small user-space
+library that handles the packetization. It is much simpler and safer
+to handle this stuff outside the kernel. (I hope V4L2 allows drivers
+to be implemented in user space?)
 
-> > I am looking into removing the need to 64 bit registers for 32 bit 
-> > architectures in a way that can easily be merged into the head of the 1394 
-> > repository, this will be needed for arm architectures to work with the 
-> > current 1394 drivers.  Who should I be talking to in order to get these 
-> > patches merged with the head?
-> 
-> Look. This sounds like a problem in your compiler or your system. It's
-> not a bug in linux1394. Besides, we are making use mostly of u64, which
-> should be defined on your system to a 64bit data type. I don't care if
-> it's a long long or a "really freaking long", so long as it is 64bits.
+rawiso should be portable to other kinds of 1394 cards, but it is only
+implemented on ohci at the moment.
 
-That would be a cool type modifier, though.
+I've been neglecting the rawiso code for a while so I'll try to find
+time to work on it ASAP. I am going to make a few minor changes to the
+API (to better hide the layout of the ringbuffer from applications),
+check that a PCILynx implementation looks possible (thoguh I don't
+have specs or hardware so I can't actually write it), and then we'll
+see about merging it.
 
-Kristian
-
+Regards,
+Dan
 
 
 
