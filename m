@@ -1,40 +1,55 @@
-From: "Jazz ran" <jazzran@hotmail.com>
-Subject: Isochronous Transmission Problems
-Mime-Version: 1.0
-Message-ID: <BAY2-F22ivlQoMuDGzx0000c6c5@hotmail.com>
+Message-Id: <200408071040.i77AenuN020223@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Little question about PhyUpperBound
+In-Reply-To: <410E2F5C.6080109@gmx.ch>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Aug  7 04:37:08 2004
-Content-Type: text/plain; charset=iso-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Sat Aug  7 03:41:15 2004
+Content-Type: TEXT/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: dave.mueller@gmx.ch
 
-Hello,
+On  2 Aug, David M=FCller wrote:
+> I'm wondering what is/was the intention behind the write to the
+> "PhyUpperBound" register around line 2509 in "ohci1394.c"?
 
-I try to trasmit in Isochronous mode over Firewire, but i have a problem 
-with raw1394_loop_iterate(). This function hangs up the program and the 
-transmission stops. I don't know the reason.
+The OHCI spec does not define a hardware-initialized value of the
+register, therefore it is obviously sensible to set it explicity
+if phys_dma!=3D0.
 
-The code to initiate Isochronous transmission is:
+By the way, the OHCI spec says, "The PhysicalRequestFilter bits
+shall be set by writing a one to the corresponding bit in the
+PhysicalRequestFilterHiSet or PhysicalRequestFilterLoSet address.
+They shall be cleared by writing a one to the corresponding bit
+in the PhysicalRequestFilterHiClear or
+PhysicalRequestFilterLoClear address." Thus, shouldn't it rather
+read as follows?
 
-if(!raw1394_iso_xmit_init(handle,send_pkt,1,60,0,RAW1394_ISO_SPEED_100,1))
-    {
-    if(!raw1394_iso_xmit_start(handle,-1,0))
-     {
-          while(1) raw1394_loop_iterate(handle);
-
-send_pkt function only write in buffer a char[60] an modify *len=60.
-
-I try to start and stop the transmission to call raw1394_loop_iterate and 
-trasmit only one packet, but it also hangs up.
-
-I hope somebody can help me.
-
-Thanks.
-
-_________________________________________________________________
-La información más fresca desde diferentes puntos de vista en la Revista de 
-Prensa de MSN. http://es.newsbot.msn.com/
+--- ohci1394.c  (revision 1233)
++++ ohci1394.c  (working copy)
+@@ -2508,8 +2508,8 @@
+                                reg_write(ohci,OHCI1394_PhyReqFilterLoSet, =
+0xffffffff);
+                                reg_write(ohci,OHCI1394_PhyUpperBound, 0xff=
+ff0000);
+                        } else {
+-                               reg_write(ohci,OHCI1394_PhyReqFilterHiSet, =
+0x00000000);
+-                               reg_write(ohci,OHCI1394_PhyReqFilterLoSet, =
+0x00000000);
++                               reg_write(ohci,OHCI1394_PhyReqFilterHiClear=
+, 0xffffffff);
++                               reg_write(ohci,OHCI1394_PhyReqFilterLoClear=
+, 0xffffffff);
+                        }
+=20
+                        DBGMSG("PhyReqFilter=3D%08x%08x",
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-- =3D--- --=3D=3D=3D
+http://arcgraph.de/sr/
 
 
 
