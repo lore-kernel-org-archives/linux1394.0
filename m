@@ -1,49 +1,39 @@
-Message-Id: <200306140914.h5E9EYnX006718@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: rebuild modules ieee1394 only?
-In-Reply-To: <3EEA5CE5.5090701@cs.unc.edu>
+Message-Id: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
+From: "Gothard, Benny M." <BENNY.M.GOTHARD@saic.com>
+Subject: help
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 14 02:15:10 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Fri Jun 13 19:58:08 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: hensley@cs.unc.edu
-Cc: linux1394-devel@lists.sourceforge.net
+To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-On 13 Jun, Justin Hensley wrote:
-> Is it possible to rebuild only the ieee1394 kernel modules (instead of 
-> the entire set of modules)?
+Multiple simultaneous camera captures.
 
-The build system is meant to detect which sources have changed
-after the last build and to compile and link only those parts
-that are affected by that sources (or by changed configuration
-options).
 
-That is, "make modules" still traverses through the whole source
-tree but gcc and ld run only where necessary.
+To my knowledge the only way to grab simultaneous images from multiple 
+cameras is if these cameras have internal frame grabbers and synchronous 
+trigger inputs. Otherwise one would need to both sync the triggers, and 
+time sync the data outputs, or have separate 1394 phy busses for each 
+sync triggered camera. Like wise how can one use 1394 to give 
+simultaneous triggers to multiple cameras. Your thoughts?
 
-"make modules_install" will erase all previously installed module
-objects and install all modules again, though.
+thanks  benny m gothard
 
-A person set up a special Makefile that allowed him to build
-drivers/ieee1394 without traversion through the whole kernel
-source tree, and posted an URL for that Makefile some time ago.
-
-That Makefile had two limitations:
-A) It was not universally applicable to arbitrary kernel versions
-   and ieee1394 versions.
-B) It did not check changes outside of drivers/ieee1394,
-   especially not in the main .config, for impact on the 1394
-   modules.
-
-A) means nobody maintains a Makefile that you could just copy and
-use for your system. B) just means you need to know when to 'make
-clean' and start over.
--- 
-Stefan Richter
--=====-=--== -==- -===-
-http://arcgraph.de/sr/
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
+Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com
+(default reply)
+SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com)
+(alternate)
+8100 Shaffer Parkway #100
+Littleton Co 80127				mobile cell 303 503 6959
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+http://www.saic.com/
 
 
 
