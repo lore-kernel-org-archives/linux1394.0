@@ -1,67 +1,57 @@
-Message-ID: <40578450.6030909@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-Id: <200403162220.i2GMK34E020599@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: where to start
+In-Reply-To: <4056AD6E.7000502@btinternet.com>
 MIME-Version: 1.0
-Subject: autoconf macros checking for libraw1394
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 16 14:50:02 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 16 14:21:05 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: jamaas@btinternet.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-Since I am preparing a new release of my 1394commander tool, I wanted to 
-make my configure.in cleanly checking for libraw1394 0.10.0 or higher. 
-Unfortunately it turned out, that this is no trivial tasks. It seems 
-that there are three possibilities to achieve this goal, which all have 
-some weaknesss.
+On 16 Mar, Jim Maas wrote:
+> Is there somewhere I can go to get a list of things to check (newbie 
+> here :-(  )   to diagnose why
+> my computer will not find an external hard drive connected by 1394?  It 
+> works fine via usb 1.1 but would
+> prefer speed of 1394.
+> 
+> hp pavilion ze5200
+> Mandrake Community 10.0
+> 2.6.3 Kernel I think
 
-Obviously there are two ways intended (which both will not work as they 
-should):
-1) AC_LIB_RAW1394(0.10.0)
-2) PKG_CHECK_MODULES(LIBRAW1394, libraw1394 >= 0.10.0)
+This would be on-topic at linux1394-user.
 
-I am wondering, why we are providing two ways for almost the same 
-purpose. Perhaps we should remove one of them.
-The main problem of approach 2 is that it only (kind of) works with 
-libraw1394 0.10.1 or higher. Therefore it is no option for application 
-requiring libraw1394 0.9 or 0.10.0.
-The main problem of approach 1 is that it does not work with libraw1394 
-0.10.0. Because of a bug in Makefile.am of this version, the file 
-version.c (which is required for the check) is not compiled into the 
-library.
+As Ben pointed out, an update of the 1394 drivers might help in
+case of any 2.6 kernel. Kernel 2.6.3 should work otherwise,
+however if you are going to replace drivers, you might update the
+whole kernel as well. But you might lose some functionality of
+the Mandrake kernel if you don't know how to get Mandrake
+specific patches in.
 
-The problem of both approaches is, that both check for the variable 
-VERSION defined by configure. This variable is set to 1.0.0 since 
-revision 82 (i.e. somewhere between 0.9 and 0.10.0). Therefore a program 
-requiring libraw1394 0.10.0 or higher would have to use
-AC_LIB_RAW1394(1.0.0)
-or
-PKG_CHECK_MODULES(LIBRAW1394, libraw1394 >= 1.0.0)
+Therefore, there is a chance that frustration is avoided if you
+simply install a 2.4 kernel from Mandrake 10.0. (I suppose they
+have one. And I assume that you can deal with possibly different
+setup of 2.4 vs. 2.6, e.g. different sound driver names.)
 
-Of course it is a bit confusing for the user, when he sees a message 
-"checking for libraw1394 >= 1.0.0". Furthermore it is not possible to 
-specifically check for libraw1394 0.10.1 or higher.
+2.4 is stable, 2.6 is not.
 
-My solution was to check for a function which I know, that it was 
-introduced in 0.10.0 (and in fact on function which is the reason that I 
-require at least this version):
-3) AC_CHECK_LIB(raw1394, raw1394_phy_packet_write,,AC_MSG_ERROR(need 
-libraw1394 0.10.0 or later))
+Moreover, before you start fix things, you have of course to look
+what is actually broken. You need to know
+- which drivers are loaded: lsmod
+- what these drivers print as error messages: look into
+  /var/log/messages
+- what devices the 1394 subsystem and the scsi subsystem see:
+  /sys/bus/ieee1394/ under 2.6, /proc/bus/ieee1394/ under 2.4,
+  /proc/scsi/ under both.
 
-To solve the currently problematic situation, I think two tasks have to 
-be performed:
-1) Synchronize the version number in configure.in with the version 
-number of the package. Since I do not think, that it is a good idea to 
-decrease the number reported by configure, we would have to release a 
-libraw1394 1.1.0 or something like this.
-2) We should also fix the libraw1394 macro to correctly detect installed 
-versions of libraw1394 0.10.0 and 0.10.1 as the correct versions. To 
-achieve this, we probably will have to add checks for functions which 
-were added in these versions.
-
-comments please!
-
-Manfred
+Good luck,
+-- 
+Stefan Richter
+-=====-=-=-- --== =----
+http://arcgraph.de/sr/
 
 
 
