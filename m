@@ -1,159 +1,32 @@
-From: a.neundorf-work@gmx.net
+Message-ID: <20030528074117.15350.qmail@web602.mail.yahoo.co.jp>
+From: wataru <hirawataru@yahoo.co.jp>
+Subject: I want to display the image of two or three cameras at the same time by Coriander.
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="========GMXBoundary119121054124739"
-Subject: Re: [PATCH] Re: arm_register() problem with big memory areas
-Message-ID: <11912.1054124739@www61.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 28 05:26:08 2003
+Date: Wed May 28 00:43:06 2003
+Content-Type: text/plain; charset=iso-2022-jp
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This is a MIME encapsulated multipart message -
-please use a MIME-compliant e-mail program to open it.
+I am a university student in Japan. 
+I'm sorry in unskilled English. 
 
-Dies ist eine mehrteilige Nachricht im MIME-Format -
-bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
+I think Coriander is improved. 
+Coriander displays the image of one camera. 
+I want to display the image of two or three cameras at the same time. 
+How should I do?
+Moreover, I want to do the color extraction in which YUV is used further. 
+Where how should the program fiddle?
+Will anyone give the idea?
+My best regards. 
 
---========GMXBoundary119121054124739
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+$B%a!<%kJV?.@h!'(Bhirawataru@yahoo.co.jp
 
-> You wrote:   
->    
-> > I'm not sure this will work in general. vmalloc() memory is different   
-> > >from kmalloc() memory: it is not physically contiguous. Therefore if   
-> > you try to e.g. DMA a block of memory that crosses a page boundary,   
-> > you will get the wrong results. Also, you cannot directly map from   
-> > vmalloc() pages to I/O bus pages.   
-> >    
-> > I don't know the specifics about how this driver uses the memory, but   
-> > I would be very cautious about replacing kmalloc with vmalloc without   
-> > fully auditing the driver (to remove any assumption that the memory is  
-
-> > physically contiguous). I would also suggest that you switch between   
-> > kmalloc and vmalloc depending on the size of the allocation, since   
-> > vmalloc() must allocate at least one whole page (4096 bytes).   
-...  
-> Well, I'm completely new to kernel-level programming.   
-...   
-> Bye   
-> Alex   
-  
-Ok, here is a modified patch.  
-It uses vmalloc() for addr->addr_space_buffer when the size is bigger than 
-128*1024 (is there any macro for this size ?), otherwise kmalloc(), and it
-adds 
-the member __u8 with_vmalloc; to the struct arm_addr.  
-I tested it here with a size of 234456 bytes, and it works.  
-  
-As I already wrote, I guess since addr->addr_buffer_space is only used in  
-memset(), memcpy() and copy_from_user() there should be no DMA issues ?  
-  
-Bye  
-Alex  
-  
-
--- 
-+++ GMX - Mail, Messaging & more  http://www.gmx.net +++
-Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
---========GMXBoundary119121054124739
-Content-Type: text/x-diff; name="raw1394-private.h.diff"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="raw1394-private.h.diff"
-
-LS0tIHJhdzEzOTQtcHJpdmF0ZS5oCU1vbiBBcHIgMjEgMTg6MzA6NDkgMjAwMworKysgL3Vzci9z
-cmMvbGludXgvZHJpdmVycy9pZWVlMTM5NC9yYXcxMzk0LXByaXZhdGUuaAlXZWQgTWF5IDI4IDE1
-OjExOjM4IDIwMDMKQEAgLTU0LDYgKzU0LDcgQEAgc3RydWN0IGFybV9hZGRyIHsKICAgICAgICAg
-dTggICAgIGFjY2Vzc19yaWdodHM7CiAgICAgICAgIHU4ICAgICBub3RpZmljYXRpb25fb3B0aW9u
-czsKICAgICAgICAgdTggICAgIGNsaWVudF90cmFuc2FjdGlvbnM7CisgICAgICAgIHU4ICAgICB3
-aXRoX3ZtYWxsb2M7CiAgICAgICAgIHU2NCAgICByZWN2YjsKICAgICAgICAgdTE2ICAgIHJlY19s
-ZW5ndGg7CiAgICAgICAgIHU4ICAgICAqYWRkcl9zcGFjZV9idWZmZXI7IC8qIGFjY2Vzc2VkIGJ5
-IHJlYWQvd3JpdGUvbG9jayAqLwo=
-
---========GMXBoundary119121054124739
-Content-Type: text/x-diff; name="raw1394.c.diff"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="raw1394.c.diff"
-
-LS0tIHJhdzEzOTQuYwlGcmkgTWF5ICAyIDE1OjMxOjM4IDIwMDMKKysrIC91c3Ivc3JjL2xpbnV4
-L2RyaXZlcnMvaWVlZTEzOTQvcmF3MTM5NC5jLm1vZGlmaWVkCVdlZCBNYXkgMjggMTU6MjY6MTkg
-MjAwMwpAQCAtMjUsNiArMjUsMTAgQEAKICAqICAgICAgICBidXNyZXNldCBub3RpZmljYXRpb24g
-Y29udHJvbCAoc3dpdGNoIG9uL29mZikKICAqICAgICAgICBidXNyZXNldCB3aXRoIHNlbGVjdGlv
-biBvZiB0eXBlIChzaG9ydC9sb25nKQogICogICAgICAgIHJlcXVlc3RfcmVwbHkKKyAqIEFsZXhh
-bmRlciBOZXVuZG9yZiA8bmV1bmRvcmZAa2RlLm9yZz4KKyAqICAgICAgICB1c2Ugdm1hbGxvYygp
-L3ZmcmVlKCkgaW5zdGVhZCBvZiBrbWFsbG9jKCkva2ZyZWUoKQorICogICAgICAgIGZvciBhZGRy
-X3NwYWNlX2J1ZmZlciB0byBiZSBhYmxlIHRvIG1hcCBtZW1vcnkgYXJlYXMKKyAqICAgICAgICBs
-YXJnZXIgdGhhbiAxMjhrCiAgKi8KIAogI2luY2x1ZGUgPGxpbnV4L2tlcm5lbC5oPgpAQCAtMTU3
-OSw3ICsxNTgzLDkgQEAgc3RhdGljIGludCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZpbGVfaW5mbwog
-ICAgICAgICAgICAgICAgIHJldHVybiAoLUVOT01FTSk7CiAgICAgICAgIH0gCiAgICAgICAgIC8q
-IGFsbG9jYXRpb24gb2YgYWRkcl9zcGFjZV9idWZmZXIgKi8KLSAgICAgICAgYWRkci0+YWRkcl9z
-cGFjZV9idWZmZXIgPSAodTggKilrbWFsbG9jKHJlcS0+cmVxLmxlbmd0aCxTTEFCX0tFUk5FTCk7
-CisgICAgICAgIGFkZHItPndpdGhfdm1hbGxvYz0ocmVxLT5yZXEubGVuZ3RoPjEyOCoxMDI0KTsK
-KworICAgICAgICBhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlciA9IChhZGRyLT53aXRoX3ZtYWxsb2M/
-KHU4ICopdm1hbGxvYyhyZXEtPnJlcS5sZW5ndGgpOih1OCAqKWttYWxsb2MocmVxLT5yZXEubGVu
-Z3RoLCBTTEFCX0tFUk5FTCkpOwogICAgICAgICBpZiAoIShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZl
-cikpIHsKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgICAgICAgICByZXEt
-PnJlcS5sZW5ndGggPSAwOwpAQCAtMTU5Myw2ICsxNTk5LDkgQEAgc3RhdGljIGludCBhcm1fcmVn
-aXN0ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICAgICAgICAgIC8qIGluaXQ6IHVzZXIgLT4g
-a2VybmVsICovCiAgICAgICAgICAgICAgICAgaWYgKGNvcHlfZnJvbV91c2VyKGFkZHItPmFkZHJf
-c3BhY2VfYnVmZmVyLGludDJwdHIocmVxLT5yZXEuc2VuZGIpLAogICAgICAgICAgICAgICAgICAg
-ICAgICAgcmVxLT5yZXEubGVuZ3RoKSkgeworICAgICAgICAgICAgICAgICAgICAgICAgaWYgKGFk
-ZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICAgICAgICAgIHZmcmVlKGFkZHIt
-PmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICAgICAgICAgIGVsc2UKICAgICAg
-ICAgICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAg
-ICAgICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAgICAgICAgICAgICAgICAgICAg
-cmV0dXJuICgtRUZBVUxUKTsKQEAgLTE2MzQsNiArMTY0Myw5IEBAIHN0YXRpYyBpbnQgYXJtX3Jl
-Z2lzdGVyKHN0cnVjdCBmaWxlX2luZm8KICAgICAgICAgfQogICAgICAgICBpZiAoc2FtZV9ob3N0
-KSB7CiAgICAgICAgICAgICAgICAgLyogYWRkcmVzc3JhbmdlIG9jY3VwaWVkIGJ5IHNhbWUgaG9z
-dCAqLworICAgICAgICAgICAgICAgIGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAg
-ICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAg
-IGVsc2UKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAg
-ICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAgICAgICAgICAgICAgICAgc3Bpbl91bmxvY2tf
-aXJxcmVzdG9yZSgmaG9zdF9pbmZvX2xvY2ssIGZsYWdzKTsKQEAgLTE2NjksNiArMTY4MSw5IEBA
-IHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAgICAg
-ICAgICAgICAgIGludDJwdHIoJmFkZHItPnN0YXJ0KSxzaXplb2YodTY0KSkpIHsKICAgICAgICAg
-ICAgICAgICAgICAgICAgIHByaW50ayhLRVJOX0VSUiAicmF3MTM5NDogYXJtX3JlZ2lzdGVyIGZh
-aWxlZCAiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiIGFkZHJlc3MtcmFuZ2UtZW50
-cnkgaXMgaW52YWxpZCAtPiBFRkFVTFQgISEhXG4iKTsKKyAgICAgICAgICAgICAgICAgICAgICAg
-IGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAgICAgICAgICAgICAgICAgICB2ZnJl
-ZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgICAgICAgICBlbHNl
-CiAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7
-CiAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgICAgICAgICAg
-ICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CkBA
-IC0xNjg3LDYgKzE3MDIsOSBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1Y3QgZmlsZV9p
-bmZvCiAgICAgICAgICAgICAgICBsaXN0X2FkZF90YWlsKCZhZGRyLT5hZGRyX2xpc3QsICZmaS0+
-YWRkcl9saXN0KTsKICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICBEQkdNU0coImFy
-bV9yZWdpc3RlciBmYWlsZWQgZXJybm86ICVkIFxuIixyZXR2YWwpOworICAgICAgICAgICAgICAg
-IGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+
-YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIGVsc2UKICAgICAgICAgICAgICAg
-ICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAga2ZyZWUo
-YWRkcik7CiAgICAgICAgICAgICAgICAgc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmaG9zdF9pbmZv
-X2xvY2ssIGZsYWdzKTsKQEAgLTE3NjEsNiArMTc3OSw5IEBAIHN0YXRpYyBpbnQgYXJtX3VucmVn
-aXN0ZXIoc3RydWN0IGZpbGVfaW4KICAgICAgICAgaWYgKGFub3RoZXJfaG9zdCkgewogICAgICAg
-ICAgICAgICAgIERCR01TRygiZGVsZXRlIGVudHJ5IGZyb20gbGlzdCAtPiBzdWNjZXNzIik7CiAg
-ICAgICAgICAgICAgICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7CisgICAgICAgICAgICAg
-ICAgaWYgKGFkZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICB2ZnJlZShhZGRy
-LT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgZWxzZQogICAgICAgICAgICAg
-ICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAgICAgICBrZnJl
-ZShhZGRyKTsKICAgICAgICAgICAgICAgICBmcmVlX3BlbmRpbmdfcmVxdWVzdChyZXEpOyAvKiBp
-bW1lZGlhdGUgc3VjY2VzcyBvciBmYWlsICovCkBAIC0xNzc2LDYgKzE3OTcsOSBAQCBzdGF0aWMg
-aW50IGFybV91bnJlZ2lzdGVyKHN0cnVjdCBmaWxlX2luCiAgICAgICAgIERCR01TRygiZGVsZXRl
-IGVudHJ5IGZyb20gbGlzdCAtPiBzdWNjZXNzIik7CiAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5h
-ZGRyX2xpc3QpOwogICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9j
-aywgZmxhZ3MpOworICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICB2
-ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgIGVsc2UKICAgICAgICAga2Zy
-ZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICBrZnJlZShhZGRyKTsKICAgICAg
-ICAgZnJlZV9wZW5kaW5nX3JlcXVlc3QocmVxKTsgLyogaW1tZWRpYXRlIHN1Y2Nlc3Mgb3IgZmFp
-bCAqLwpAQCAtMjQzMyw2ICsyNDU3LDkgQEAgc3RhdGljIGludCByYXcxMzk0X3JlbGVhc2Uoc3Ry
-dWN0IGlub2RlIAogICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICBEQkdNU0coInJh
-dzEzOTRfcmVsZWFzZTogZGVsZXRlIGFkZHJfZW50cnkgZnJvbSBsaXN0Iik7CiAgICAgICAgICAg
-ICAgICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7CisgICAgICAgICAgICAgICAgaWYgKGFk
-ZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3Nw
-YWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgZWxzZQogICAgICAgICAgICAgICAgIGtmcmVl
-KGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsK
-ICAgICAgICAgfSAvKiB3aGlsZSAqLwo=
-
---========GMXBoundary119121054124739--
+__________________________________________________
+Do You Yahoo!?
+Yahoo! BB is Broadband by Yahoo!
+http://bb.yahoo.co.jp/
 
 
 
