@@ -1,51 +1,35 @@
-From: Olaf Hering <olh@suse.de>
-Subject: ip1394: eth1: Could not allocate isochronous receive context for the broadcast channel
-Message-ID: <20040716134145.GA801@suse.de>
+Subject: Re: libiec61883 interface change committed
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040715132341.23b61256.hvilleneuve@cvds.com>
+References: <1089862917.28844.11.camel@localhost.localdomain>
+	 <20040715132341.23b61256.hvilleneuve@cvds.com>
+Message-Id: <1089942568.6686.4.camel@localhost.localdomain>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 16 06:42:21 2004
+Date: Thu Jul 15 18:50:14 2004
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Hugo Villeneuve <hvilleneuve@cvds.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-I'm trying to connect an older G4 and a G5 directly, and use eth1394.
-On the G5 I get this in dmesg, and the link does not work:
+On Thu, 2004-07-15 at 13:23, Hugo Villeneuve wrote:
+> > I just noticed on this new system that dv transmission with rawiso is
+> > not working at all regardless of libiec61883 rev. I even have this old
+> > utility Dan Maas wrote shortly after he made rawiso, and it does not
+> > work either. Weird, and disturbing :( Funny thing is.. mpeg-2
+> > transmission is working fine. I tried different versions of libraw1394
+> > and kernels 2.4 and 2.6 too. This is going to be fun to debug.
+> > 
+> 
+> I don't know if it helps, but for me isochronous transmission is
+> broken if I'm using a Belkin OHCI card with an Agere chipset,
 
-ieee1394: Initialized config rom entry `ip1394'
-ohci1394: $Rev: 1232 $ Ben Collins <bcollins@debian.org>
-PCI: Enabling device 0001:03:0e.0 (0000 -> 0002)
-ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=3D[40]  MMIO=3D[80200000-80200=
-7ff]  Max Packet=3D[4096]
-ieee1394: Host added: ID:BUS[0-00:1023]  GUID[000a95fffea65d66]
-ieee1394: Node added: ID:BUS[0-01:1023]  GUID[000a27fffee2f33e]
-NET: Registered protocol family 10
-Disabled Privacy Extensions on device c0310d80(lo)
-IPv6 over IPv4 tunneling driver
-nfs warning: mount version older than kernel
-ip1394: $Rev: 1233 $ Ben Collins <bcollins@debian.org>
-ip1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
-ip1394: eth1: Could not allocate isochronous receive context for the broadc=
-ast channel
-nfs warning: mount version older than kernel
-nfs warning: mount version older than kernel
-nfs warning: mount version older than kernel
-ip1394: eth1: Could not allocate isochronous receive context for the broadc=
-ast channel
-ip1394: eth1: Could not allocate isochronous receive context for the broadc=
-ast channel
+No, it is definitely a rawiso bug. mpeg transmission in libiec61883
+works as well as does dv1394 module for dv. Just rawiso is broken on DV
+for me. 
 
 
-looks like others get it also on recent powerbooks. Is the chip not
-fully supported?=20
-2.6.5 runs on the G4, the G5 runs 2.6.8-rc1-bk5 32bit.
-
---=20
-USB is for mice, FireWire is for men!
-
-sUse lINUX ag, n=C3=9CRNBERG
 
 
 
