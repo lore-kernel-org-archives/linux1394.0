@@ -1,34 +1,44 @@
-Message-ID: <41C99AFA.4060108@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-References: <20041220015320.GO21288@stusta.de> <41C694E0.8010609@informatik.uni-bremen.de> <1103544944.4133.7.camel@laptopd505.fenrus.org> <20041220132012.GA6046@localhost> <1103704157.4131.5.camel@laptopd505.fenrus.org> <41C9370C.1070905@s5r6.in-berlin.de> <20041222120153.GA10710@infradead.org>
-In-Reply-To: <20041222120153.GA10710@infradead.org>
+From: Alan Cox <alan@localhost>
+In-Reply-To: <20041221221924.GA12709@thunk.org>
+References: <20041220015320.GO21288@stusta.de>
+	 <1103508610.3724.69.camel@kino.dennedy.org>
+	 <20041220022503.GT21288@stusta.de>
+	 <1103510535.1252.18.camel@krustophenia.net>
+	 <1103516870.3724.103.camel@kino.dennedy.org>
+	 <20041220225324.GY21288@stusta.de>
+	 <1103583486.1252.102.camel@krustophenia.net>
+	 <20041221171702.GE1459@kroah.com>
+	 <1103649633.9220.12.camel@krustophenia.net>
+	 <20041221221924.GA12709@thunk.org>
+Message-Id: <1103724502.8250.11.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 22 08:13:03 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Dec 22 07:13:03 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Theodore Ts'o <tytso@mit.edu>
+Cc: Lee Revell <rlrevell@joe-job.com>, Greg KH <greg@kroah.com>, Adrian Bunk <bunk@stusta.de>, Dan Dennedy <dan@dennedy.org>, Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Christoph Hellwig wrote:
-> On Wed, Dec 22, 2004 at 09:57:48AM +0100, Stefan Richter wrote:
->> ...which works best if submitters of patches remember to make use of the 
->> communication channels suggested in MAINTAINERS.
-> Except when those are disfunct,
+On Maw, 2004-12-21 at 22:19, Theodore Ts'o wrote:
+> > Yeah but I hope you can understand why someone would be hesitant to
+> > submit a broken driver.  It just makes the author look bad.  I would not
+> > feel right submitting something that didn't work.
+> 
+> That's what CONFIG_EXPERIMENTAL is for....
 
-Correct, which is when MAINTAINERS needs to be updated.
+If the symbols are not there then this doesn't help vendors wanting to
+produce GPL drivers because people have to rebuild entire kernels not
+just add a driver. 
 
-> and hord their changes in CVS or SVN repositories..
+You are also ignoring the cultural issues and personal preferences that
+lead some users not to submit code until it passes some quality level.
+This is common in both businesses and individuals and you see it
+regularly.
 
-An extra public repo is just a tool. Its effect depends on how skillful
-it is used. But this is apriori unrelated to the consideration whether
-to put a driver into mainline.
--- 
-Stefan Richter
--=====-=-=-- ==-- =-==-
-http://arcgraph.de/sr/
+Alan
+
 
 
 
