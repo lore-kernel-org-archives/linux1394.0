@@ -1,59 +1,34 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] raw1394 missing failure handling
-Message-ID: <20050305184756.GH1111@conscoop.ottawa.on.ca>
-References: <20050303214843.GQ1111@conscoop.ottawa.on.ca> <20050303225509.GB7442@mech.kuleuven.ac.be>
+Subject: Re: svn wedged?
+Message-ID: <20050305180732.GG1111@conscoop.ottawa.on.ca>
+References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal>
 Mime-Version: 1.0
-In-Reply-To: <20050303225509.GB7442@mech.kuleuven.ac.be>
+In-Reply-To: <20050304162344.GA28236@internal>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar  5 10:51:22 2005
+Date: Sat Mar  5 10:08:38 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Panagiotis Issaris <panagiotis.issaris@mech.kuleuven.ac.be>
-Cc: dtor_core@ameritech.net, Anton Altaparmakov <aia21@cam.ac.uk>, lkml <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 03, 2005 at 11:55:09PM +0100, Panagiotis Issaris wrote:
+On Fri, Mar 04, 2005 at 11:23:45AM -0500, Ben Collins wrote:
+> I surely hope it is not diverging from the main repository. I don't want
+> our users to have to use bk to get the latest patches.
 
-> Adds the missing failure handling for a __copy_to_user call.
-> 
-> 
-> Signed-off-by: Panagiotis Issaris <takis@gna.org>
+It diverges only when SVN is down.  Right now, there's one patch in SVN
+that's not yet in BK, and there are two patches in BK that are not yet
+in SVN.  SVN has been down every time I've tried it for over a week, but
+I'll certainly sync it with BK when it comes back.
 
-Sorry I didn't notice this sooner, but this was already fixed and has
-been sent to Linus (hopefully to appear in 2.6.12.)
+Another place where the latest patches (but no revision history) can be
+found is in the -mm kernel series:
+http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/
+
+Look in the broken-out directory for bk-ieee1394.patch .
 
 Jody
-
-> 
-> diff -pruN linux-2.6.11/drivers/ieee1394/raw1394.c linux-2.6.11-pi/drivers/ieee1394/raw1394.c
-> --- linux-2.6.11/drivers/ieee1394/raw1394.c	2005-03-02 11:44:26.000000000 +0100
-> +++ linux-2.6.11-pi/drivers/ieee1394/raw1394.c	2005-03-02 15:27:15.000000000 +0100
-> @@ -443,7 +443,10 @@ static ssize_t raw1394_read(struct file 
->                          req->req.error = RAW1394_ERROR_MEMFAULT;
->                  }
->          }
-> -        __copy_to_user(buffer, &req->req, sizeof(req->req));
-> +        if (__copy_to_user(buffer, &req->req, sizeof(req->req))) {
-> +                free_pending_request(req);
-> +                return -EFAULT;
-> +        }
->  
->          free_pending_request(req);
->          return sizeof(struct raw1394_request);
-> 
-> 
-> -- 
->   K.U.Leuven, Mechanical Eng.,  Mechatronics & Robotics Research Group
->   http://people.mech.kuleuven.ac.be/~pissaris/
-> 
-> -
-> To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
-> the body of a message to majordomo@vger.kernel.org
-> More majordomo info at  http://vger.kernel.org/majordomo-info.html
-> Please read the FAQ at  http://www.tux.org/lkml/
-
--- 
 
 
 
