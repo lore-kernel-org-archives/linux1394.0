@@ -1,84 +1,70 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] 18/34: ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
-Message-ID: <20050222172902.GV9231@conscoop.ottawa.on.ca>
-References: <20050215220340.GN9231@conscoop.ottawa.on.ca> <20050221174623.GA2656@us.ibm.com>
-Mime-Version: 1.0
-In-Reply-To: <20050221174623.GA2656@us.ibm.com>
+Message-Id: <200502212025.j1LKPQpb026262@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: Re: question about asynchronous transfer
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 22 09:32:21 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Feb 21 12:26:03 2005
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nishanth Aravamudan <nacc@us.ibm.com>
-Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
+To: linux1394-devel@lists.sourceforge.net
 
-Please add a Signed-off-by: line.
+Michael Scholles wrote:
+> On 21 Feb 2005 at 21:47, alexjoyee wrote:
+>>    if a asynchronous device needs to tranfer a packet
+>> which workload is 512byte and transfer speed is
+>> 100Mbit/s, so the bus bandwidth require 40.96us.
 
-(more comments below)
+It is a little more than that with packet headers and data prefix/ data
+end signalling, acknowledge gap, and acknowledge packet --- and much
+more than that if you count the obligatory arbitration gaps (subaction
+gap and/or arbitration reset gap, which take 10.5us and 21us
+respectively per default).
 
-On Mon, Feb 21, 2005 at 09:46:23AM -0800, Nishanth Aravamudan wrote:
+>> If the remaining bus bandwith of a 125us time frame is
+>> 25us. Is the hos controller will allow the device use
+>> the 25us bandwith and transfer the remaining data on
+>> the next frame OR the host will pass the transfer
+>> authority to next device ??
 
-> --- 2.6.11-rc4-v/drivers/ieee1394/video1394.c	2005-02-21 09:44:31.000000000 -0800
-> +++ 2.6.11-rc4/drivers/ieee1394/video1394.c	2005-02-21 09:38:37.000000000 -0800
-> @@ -699,6 +699,17 @@ static void initialize_dma_it_ctx(struct
->  	reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1<<d->ctx);
->  }
->  
-> +static inline unsigned video1394_buffer_state(struct dma_iso_ctx *d,
-> +					      unsigned int buffer)
-> +{
-> +	unsigned long flags;
-> +	unsigned int ret;
-> +	spin_lock_irqsave(&d->lock, flags);
-> +	ret = d->buffer_status[buffer];
-> +	spin_unlock_irqrestore(&d->lock, flags);
-> +	return ret;
-> +}
-> +
->  static int __video1394_ioctl(struct file *file,
->  			     unsigned int cmd, unsigned long arg)
->  {
-> @@ -952,24 +963,12 @@ static int __video1394_ioctl(struct file
->  			    return -EINTR;
->  			}
->  
-> -#if 1
-> -			while (d->buffer_status[v.buffer]!=
-> -			      VIDEO1394_BUFFER_READY) {
-> -				spin_unlock_irqrestore(&d->lock, flags);
-> -				interruptible_sleep_on(&d->waitq);
-> -				spin_lock_irqsave(&d->lock, flags);
-> -				if (signal_pending(current)) {
-> -					spin_unlock_irqrestore(&d->lock,flags);
-> -					return -EINTR;
-> -				}
-> -			}
-> -#else
-> -			if (wait_event_interruptible(d->waitq,
-> -						     d->buffer_status[v.buffer]
-> -						     == VIDEO1394_BUFFER_READY)
-> -			    == -ERESTARTSYS)
-> +			spin_unlock_irqrestore(&d->lock, flags);
-> +			wait_event_interruptible(d->waitq,
-> +					video1394_buffer_state(d, v.buffer) == VIDEO1394_BUFFER_READY);
-> +			if (signal_pending(current)) {
+The question is actually, does the local phy arbitrate for bus access in
+such a situation, and does the root's phy grant him arbitration? The
+answer is yes (if it is a new fairness interval for the local node) and
+yes (if no other node wins async arbitration). The logic for
+asynchronous arbitration is not influenced by how much time is left in
+an iso cycle. After all, you could run an 1394 bus asynchronously
+without cycle master.
 
-Extra {.
+> 1394 does not check if transmission of an asynchronous packet will be fin=
+ished=20
+> within the current frame. So, given your example, asynchronous transfer w=
+ill=20
+> start 100 =B5s after the Cycle Start and the whole packet will be sent. N=
+ext=20
+> isoch. cycle is delayed by 15.96=B5s.
 
->  				return -EINTR;
-> -#endif
-> +			spin_lock_irqsave(&d->lock, flags);
->  			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
->  			break;
->  		default:
+Michael is right, except that strictly spoken the async transfer starts
+after iso transmissions ceded *and* an arbitration gap occurred. Also,
+the next iso cycle does not immediately start after the async packet was
+transmitted, but only after its acknowledgement, async arbitration by
+the cycle master, and transmission of the cycle start packet.
 
-With this fixed, it compiles.  I'll find a video1394 user to test it.
+The delay beyond the 125us is of course not a problem, because (a) the
+jitter will be recorded in the next cycle start packet so that all phys
+are still able to synchronize to a common cycle frequency and (b) the
+cycle master will be able to insert shorter cycles as needed to get to
+an *average* cycle duration of 125us. This is possible because the cycle
+master is root node and uses priority arbitration to send cycle start
+packets, thus preempts other async arbitrators. That is, in those
+shorter iso cycles, there will be less or no time spent in async
+transmissions.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-=3D --=3D- =3D-=3D-=3D
+http://arcgraph.de/sr/
 
-Thanks,
-Jody
-
--- 
 
 
 
