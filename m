@@ -1,33 +1,72 @@
-From: Ben Collins <bcollins@debian.org>
+Message-Id: <200304250151.h3P1p2bW024650@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [patch] linux-2.4 ieee1394_types.h compile error
-Message-ID: <20030425015244.GA870@phunnypharm.org>
-References: <20030424224320.GA740@phunnypharm.org> <200304250151.h3P1p2bW024650@hirsch.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200304250151.h3P1p2bW024650@hirsch.in-berlin.de>
+In-Reply-To: <20030424224320.GA740@phunnypharm.org>
+MIME-Version: 1.0
+Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1051235498=:20383"
+Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 24 19:09:08 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Apr 24 18:52:05 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: bcollins@debian.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Apr 25, 2003 at 03:51:30AM +0200, Stefan Richter wrote:
-> On 24 Apr, Ben Collins wrote:
-> >> DECLARE_BITMAP() is not defined in most 2.4 kernels.
+---1463798016-1804289383-1051235498=:20383
+Content-Type: TEXT/plain; charset=us-ascii
+
+On 24 Apr, Ben Collins wrote:
+>> DECLARE_BITMAP() is not defined in most 2.4 kernels.
+
+And so is CLEAR_BITMAP() which I forgot in the previous patch.
+Correction attached.
+
+> s/most/unrecent ones/
 > 
-> And so is CLEAR_BITMAP() which I forgot in the previous patch.
-> Correction attached.
+> You are going to need recent 2.4.x kernels to compile ieee1394. I'm not
+> applying the patch on the basis that we don't need the backwards
+> compability.
 
-Tell you what, go back to defining the macros as a backup, and not
-removing our usage of them, and I'll add the patch.
+I understand that compatibility cruft has to be minimized.
 
+One deviate thought though: Most GNU/Linux OS distributions
+that are available now and during the next few months (precisely:
+all 2.4.18, 2.4.20, and 2.4.21-pre based distros, not 2.4.19
+based ones) contain rather weak 1394 drivers. It is easier to
+replace just their 1394 drivers and not the whole distro-specific
+kernel. I think linux1394-895 could be used in all mentioned
+kernels.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Stefan Richter
+-=====-=--== -=-- ==--=
+http://arcgraph.de/sr/
+
+---1463798016-1804289383-1051235498=:20383
+Content-Type: TEXT/plain; name="linux-2.4 ieee1394_types.h diff"
+Content-Disposition: attachment; filename="linux-2.4 ieee1394_types.h diff"
+
+--- ieee1394_types.h.orig	2003-04-24 22:23:56.000000000 +0200
++++ ieee1394_types.h	2003-04-25 03:47:06.000000000 +0200
+@@ -22,7 +22,7 @@
+ 
+ /* Transaction Label handling */
+ struct hpsb_tlabel_pool {
+-	DECLARE_BITMAP(pool, 64);
++	unsigned long pool[(64+BITS_PER_LONG-1)/BITS_PER_LONG];
+ 	spinlock_t lock;
+ 	u8 next;
+ 	u32 allocations;
+@@ -31,7 +31,8 @@
+ 
+ #define HPSB_TPOOL_INIT(_tp)			\
+ do {						\
+-	CLEAR_BITMAP((_tp)->pool, 64);		\
++	memset((_tp)->pool, 0,			\
++	  (64+BITS_PER_LONG-1)/BITS_PER_LONG*sizeof(unsigned long)); \
+ 	spin_lock_init(&(_tp)->lock);		\
+ 	(_tp)->next = 0;			\
+ 	(_tp)->allocations = 0;			\
+
+---1463798016-1804289383-1051235498=:20383--
 
 
 
