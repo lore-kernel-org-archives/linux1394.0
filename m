@@ -1,51 +1,49 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: eth1394 changes in SVN 954
-Message-ID: <20030616133340.GR542@hopper.phunnypharm.org>
-References: <1055736966.1878.39.camel@dell>
-Mime-Version: 1.0
-In-Reply-To: <1055736966.1878.39.camel@dell>
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+Subject: multiple threads, multiple iso streams, multiple handles...
+Message-ID: <18006.1055771912@www63.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 16 07:40:27 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Mon Jun 16 06:59:32 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Jun 15, 2003 at 09:16:06PM -0700, Steve Kinneberg wrote:
-> Ben,
-> I put the skb_linearize() call into eth1394 because of data corruption
-> and occasional kernel panics when transferring data with http and ftp. 
-> I realize that it's not the ideal solution performance wise, but it is
-> the quickest solution to put in place to make eth1394 usable.  eth1394
-> does not deal with non-linear skb's.  If you or anyone else have
-> alternate solutions, I am open to suggestions.  (I certainly don't know
-> all there is to know about Linux's IP stack, so hints and suggestions
-> are always welcome.)
-> 
-> The approach that I'm trying to take with eth1394 is to get it working
-> correctly with respect to RFC 2734 and stability.  I'm not ignoring
-> performance, I'm just not giving it the same priority as the RFC and
-> stability.
-> 
-> I'll probably put the skb_linearize() back in until a better solution
-> presents itself (this time with a comment as to its existence in the
-> code).
+Hi, 
+ 
+I have some problems finding a good solution to the issues mentioned in the 
+subject. 
+ 
+1. I want to receive multiple (maybe 3 or 4) iso streams. I'd like to use
+the new 
+raw iso api. Should I create a new handle for each stream and then receive
+via 
+this handle ? Will this work ?  
+Or do I have to use the raw1394_iso_multichannel_recv_init() function ? 
+ 
+2. I have to call raw1394 functions from different threads. Currently I have
+one 
+handle and use pthread mutexes to ensure that I always call only one raw1394
 
-No, don't. The reason you had to call skb_linearize() was because
-NET_IF_SG was put in the ethernet flags...SG meaning scatter-gather.
-Removing that flag means skb_linearize() doesn't have to be called.
+function at a time. Would it be a better (?) way to create a new handle for
+each 
+new thread and when calling a function, check in which thread I am running 
+and use the associated handle ? 
+ 
+3. I had a look at the code of raw1394_new_handle(). This function opens a 
+device and does some (minor) communication via this fd. So I guess 
+raw1394_handle_new() might consume some time, so that I shouldn't call it to
 
-I removed the NET_IF_SG, and also removed skb_linearize(). This was
-pointed out to me by David Miller, who certainly knows all there is to
-know about the Linux ethernet and network subsystems.
+often in time critical sections. Are these assumptions correct ? 
+ 
+Thanks for any hints 
+Alex 
+ 
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+
 
 
 
