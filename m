@@ -1,59 +1,87 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: iso receive setup
-Message-ID: <20030715131609.GA17255@localhost>
-References: <20030711115702.GA2309@localhost> <1057953089.12142.1.camel@dan> <20030712194147.A19149@morpheus>
+From: Unrau Alexander <unrau@papillon.ru>
+Subject: Re: libraw1394 release coming
+Message-Id: <20030715110252.104976d6.unrau@papillon.ru>
+In-Reply-To: <20030712225405.GE450@phunnypharm.org>
+References: <20030712225405.GE450@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <20030712194147.A19149@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 15 06:17:16 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Jul 14 22:05:03 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Dan, 
-
-Shame on me, the error was that the updated modules were not installed correctly and 
-I had no proper error handling at the raw1394_iso_recv_start() calls. 
-
-Now it seems to run just fine! 
-
-Thank you all for the linux 1394 stack which looks fine to me. It took much more efforts 
-to write a Windows WDM driver for my device than it took me to get it working with Linux. 
+> Any last requests? I've been wanting to get the new ioctl/rawiso stuff
+> out for awhile. The soversion is being bumped to 6.0.1.
 
 
- -Arne
+In libraw1394 main.c file:
+
+....
+int raw1394_update_config_rom(raw1394handle_t handle, const quadlet_t
+        *new_rom, size_t size, unsigned char rom_version)
+{
+
+... skip ...
+
+        req->recvb = (unsigned long) &status;
+
+        if (write(handle->fd, req, sizeof(*req)) < 0) return -8;
+
+        return status;
+}
+
+int raw1394_get_config_rom(raw1394handle_t handle, quadlet_t *buffer,
+        size_t buffersize, size_t *rom_size, unsigned char *rom_version)
+{
+
+... skip ...
+
+        req->sendb = (unsigned long) &status;
+
+        if (write(handle->fd, req, sizeof(*req)) < 0) return -8;
+
+        return status;
+}
+....
 
 
-Reply to the mail from Dan Maas (dmaas@maasdigital.com):
+In libraw1394 raw1394.h file:
 
-> I think the problem is your call to iso_recv_start():
-> 
-> raw1394_iso_recv_start( handle, -1, 0, 0 );
-> 
-> it should be:
-> 
-> raw1394_iso_recv_start( handle, -1, -1, -1);
-> 
-> (if you pass 0 for tag_mask, you won't receive any packets because
-> that selects no tags for reception! In general, pass -1 for any
-> parameter you don't know or care about...)
-> 
-> Also try passing -1 for irq_interval (and try 1 if -1 doesn't work). I
-> am cleaning up this code right now but either -1 or 1, or both, should
-> work.
-> 
-> 16000 is rather large for buf_packets. 4000 or fewer will require less
-> memory and perform just as well.
-> 
-> Don't use the old iso API (set_iso_handler/start_iso_rcv). It has no
-> way of detecting dropped packets, and is not zero-copy. rawiso has
-> both of these features, plus higher and more robust performance in
-> general.
-> 
-> Regards,
-> Dan
+...
+/* updates the configuration rom of a host. rom_version must be the current
+ * version, otherwise it will fail with return value -1.
+ * Return value -2 indicates that the new rom version is too big.
+ * Return value 0 indicates success
+ */
+
+int raw1394_update_config_rom(raw1394handle_t handle, const quadlet_t
+        *new_rom, size_t size, unsigned char rom_version);
+
+
+/* reads the current version of the configuration rom of a host.
+ * buffersize is the size of the buffer, rom_size
+ * returns the size of the current rom image.. rom_version is the
+ * version number of the fetched rom.
+ * return value -1 indicates, that the buffer was too small,
+ * 0 indicates success.
+ */
+
+int raw1394_get_config_rom(raw1394handle_t handle, quadlet_t *buffer,
+        size_t buffersize, size_t *rom_size, unsigned char *rom_version);
+...
+
+
+
+In libraw1394 raw1394.h file need add comment on -8 (or less than -2)
+return value:
+   return value <-2 indicates error, and errno is set to error code
+
+ 
+-- 
+Unrau Alexander
+Papillon Systems
+ICQ#66740044
 
 
 
