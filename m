@@ -1,31 +1,56 @@
 From: Hugo Villeneuve <hugo@hugovil.com>
 Subject: Re: New patch for libiec61883 (resources alloc + bug-fixing + cleaning)
-In-reply-to: <20040712223642.5c1d8ced.hugo@hugovil.com>
-Message-id: <20040712232727.0aacd9b2.hugo@hugovil.com>
+In-reply-to: <1089592986.11728.8.camel@localhost.localdomain>
+Message-id: <20040712223642.5c1d8ced.hugo@hugovil.com>
 MIME-version: 1.0
-Content-type: multipart/mixed; boundary="Boundary_(ID_3jjRWLPV/xCOBcD6umm41A)"
 References: <20040702221946.0cd72a5f.hugo@hugovil.com>
  <1088869586.1532.18.camel@arch.dennedy.org>
  <20040703194928.310c3389.hugo@hugovil.com>
  <1089592986.11728.8.camel@localhost.localdomain>
- <20040712223642.5c1d8ced.hugo@hugovil.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 12 20:45:26 2004
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: dan@dennedy.org
-
-This is a multi-part message in MIME format.
-
---Boundary_(ID_3jjRWLPV/xCOBcD6umm41A)
+Date: Mon Jul 12 19:38:29 2004
 Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Dan Dennedy <dan@dennedy.org>
 
-Hi Dan,
+Hi,
 
-	Here is an example of what it could look like if we used some form of handle, like it is done in raw1394, to hide private stuff, like I explained in my previous email (the code doesn't compile since I modified the amdtp section and not the dv section).
+> The patch is tested and committed.
 
-	Hugo.
+Great.
+
+> I noticed that the entire plug
+> interface is privatized, and I am not sure we want to do that. I think
+> some applications may want to access plugs without using connection
+> management procedures. For example, I have a diagnostic utility that
+> reports on all the plugs on every node on the bus. OTOH, I did not like
+> exposing the endian-sensitive structs in the public interface.
+> Maybe there should be functions with many params to register plugs, and
+> separate accessor functions to each member when supplied an opaque
+> pointer to a plug struct.
+
+I was seeing libiec61883 as a mean of hiding all the complexity of plugs management from the user, since you told me that the library was meant to be very simple to use. Apart from a diagnostic application, I don't see any other type of application that would need direct access to the plugs. Maybe this type of application can be realized by simply using some private header files from libiec61883, since the person wanting to access directly plugs registers must have a basic knowledge of their functionality anyway?
+
+Still on the subject of public/private, there are some structures which are not necessary to have in the public interface, like 
+iec61883_fraction and iec61883_cip. One way to keep these private, as well as the iec61883_amdtp structure, would be to have initialization functions like this (amdtp example):
+
+-----------------------
+iec61883_amdtp_xmit_init(raw1394handle_t handle, int rate, int format, int mode,
+                         int dimension, iec61883_amdtp_xmit_t get_data,
+                         void *callback_data)
+
+int
+iec61883_amdtp_recv_init(raw1394handle_t handle, iec61883_amdtp_recv_t put_data,
+                         void *callback_data)
+------------------------
+
+And into each of these initialization functions, we could allocate memory for a new
+iec61883_amdtp structure and fill it with the init function parameters. The iec61883_amdtp structure and all it's related internal structures (iec61883_fraction, iec61883_cip, etc.) would remain private. Of course there should be some kind of function to close the transmission and free the memory. Maybe this can be done simply in a stop function.
+
+	Let me know what you are thinking of all that. Hugo.
+
 
 
 -- 
@@ -35,134 +60,6 @@ Hi Dan,
  hugo@hugovil.com
  www.hugovil.com
 ------------------
-
---Boundary_(ID_3jjRWLPV/xCOBcD6umm41A)
-Content-type: application/octet-stream; name=iec61883-with-handle.tar.gz
-Content-transfer-encoding: base64
-Content-disposition: attachment; filename=iec61883-with-handle.tar.gz
-
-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
-gUAgEAgEAoFAIBAIBALB/4Y/E81YPQCgAAA=
-
---Boundary_(ID_3jjRWLPV/xCOBcD6umm41A)--
 
 
 
