@@ -1,33 +1,35 @@
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20021023183024.A10580@morpheus>
-References: <1035408874.13377.14.camel@kino.dennedy.org>
-	<20021023175209.A10547@morpheus>
-	<1035410883.13377.27.camel@kino.dennedy.org> 
-	<20021023183024.A10580@morpheus>
-Message-Id: <1035421680.13377.66.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Cycle master patch
+Message-ID: <20021024003606.GO536@phunnypharm.org>
+References: <20021023233630.GN536@phunnypharm.org> <002301c27af3$9bd319e0$2b416b82@ai.sri.com>
 Mime-Version: 1.0
-Subject: Re: libraw1394 branches
+In-Reply-To: <002301c27af3$9bd319e0$2b416b82@ai.sri.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 18:15:06 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 23 17:37:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
+To: Kurt Konolige <konolige@AI.SRI.COM>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2002-10-23 at 18:30, Dan Maas wrote:
+On Wed, Oct 23, 2002 at 05:23:42PM -0700, Kurt Konolige wrote:
+> I revised it and resent it.  The call to handle_selfid now comes after the
+> bus reset int is reset, and the hpsb call contains the cycle master check,
+> so pcilynx should find it if it calls the hpsb routines.
 > 
-> I would prefer if direct usage of the IOCTL interface were
-> discouraged. libraw1394 provide sa layer of indirection that allows us
-> to make changes in the kernel interface without breaking user-space
-> programs.
-> 
-OK, from a change-management and interface-oriented perspective I whole
-heartedly agree, and if someone wants to directly use raw1394 ioctl,
-then they will have to deal with managing changes at raw1394 or its
-kernel header. I'm still interested to hear Manfred's opinion though. 
+> Just for reference, I've attached the patch again.  I also took out the size
+> = 0 check in video1394, as unnecessary.
+
+Thanks, now I just need some feedback from ppl who can test it.
+Especially someone who has a pcilynx card.
 
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
