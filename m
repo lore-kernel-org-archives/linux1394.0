@@ -1,38 +1,28 @@
-Message-ID: <45433.64.6.108.100.1097684414.squirrel@www.dennedy.org>
-Subject: Re: AV/C Tuner CSROM
-From: <dan@dennedy.org>
-In-Reply-To: <4733EC63A1B1D74A9E5034CC5D2A51F65D9882@korreo.ikerlan.es>
-References: <4733EC63A1B1D74A9E5034CC5D2A51F65D9882@korreo.ikerlan.es>
-MIME-Version: 1.0
+From: murray evans <m.evans@rdg.ac.uk>
+Subject: multiple cameras on firewire
+Message-ID: <ckjjlq$kk6$1@sea.gmane.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 13 09:22:33 2004
-Content-Type: text/plain; charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Wed Oct 13 09:12:08 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: JBilbao@ikerlan.es
-Cc: jrg@monsterbot.com, openh323@openh323.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Hi,
->
-> I am searching information about the CSROM configuration of
-> a Digital AV/C TUNER device. I just want to know the configuration of
-> any real tuner or the way I could simulate one
->
-> If anyone has used any 1394 AV/C tuner (or just have seen or read
-> anything about this),
-> please contact me!!!!!!
+Is is possible to connect multiple cameras on firewire? My computer has two
+connections, I have two cameras, and I'd like to start exploring some work
+with stereo, so being able to connect two cameras would be useful.
 
-There has been very little interest on AV/C Tuner round here so far. You
-should purchase the spec from 1394 Trade Association:http://www.1394ta.org/Technology/Specifications/specifications.htm
+I can currently use one with the software I've written to date (based off of
+code written by a previous member of our research group), but now want to
+tweak that to make use of more than one camera. I've seen one suggestion
+that I need to change the channel that the camera uses, if this is the
+case, how does one go about doing this?
 
-There is very little ROM/register-based functionality in AV/C; it is
-mostly FCP (Function Control Protocol), which you can think of like an
-RPC. FCP API is available in libraw1394. http://sf.net/projects/libavc1394
-implements a higher level API over FCP to make AV/C easier. There is only
-one high level API specific to Tape Recorder/Player class devices
-implemented in libavc1394. Nevertheless, it provides a good example how to
-use the core libavc1394 api. With the spec, it should be pretty simple to
-implement functions for Tuner.
+If it's of any consequence, the cameras are Canon MV1 mini-DV camcorders
+with DV out across firewire. Connecting one was easy enough, but I'm not
+clear on how to connect two, hence this post. 
+
 
 
 
