@@ -1,40 +1,37 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: raw1394 bandwidth allocation
-Message-ID: <20040128095808.GA8625@localhost>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: libraw1394 config rom update patches - take 2
+Message-ID: <20040125215639.GB585@phunnypharm.org>
+References: <1064340728.6656.94.camel@stevek.acms.com> <1065460474.19790.7.camel@stevek.sncorp.intranet.com> <3F89B84B.9070606@ict.tuwien.ac.at> <1066322810.9964.4431.camel@stevek.sncorp.intranet.com> <20040114141226.GD507@phunnypharm.org> <1074098332.6574.287.camel@stevek.sncorp.intranet.com> <20040114154412.GN507@phunnypharm.org> <1074100987.6574.327.camel@stevek.sncorp.intranet.com> <20040114172907.GA486@phunnypharm.org> <1075062046.17529.16.camel@dell.kberg.us>
 Mime-Version: 1.0
+In-Reply-To: <1075062046.17529.16.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 28 01:59:28 2004
+Date: Tue Jan 27 22:20:28 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: 
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hello, 
+On Sun, Jan 25, 2004 at 12:20:46PM -0800, Steve Kinneberg wrote:
+> On Wed, 2004-01-14 at 09:29, Ben Collins wrote:
+> > In addition, it needs to be forward ported to trunk. That's probably the
+> > biggest pain in the ass. I can do that after you get things in there. We
+> > can leave that branch around for awhile so folks can use it for 2.4 if
+> > they need to.
+> 
+> Ben,
+> I've ported config-rom-2.4 to trunk.  It compiles cleanly, but hasn't
+> been tested.  If you want I can commit it to a branch or just send you a
+> patch file.
 
-I am curious whether there are plans to add bandwidth allocation code to the raw1394 module. 
+Send me a patch and I'll test it.
 
-I have already included bandwidth allocation code to my userspace code but there are reasons 
-why it should go into the module: 
-
-If the application crashes, there is no reliable way to free the resources the app has previously 
-allocated. If you then restart the application, it will deny to open the device again because of 
-low bandwidth. 
-
-The raw1394 application could free the bandwidth if the fd gets closed. This would at least allow 
-the application to be started again. 
-
-The drawback of this approach would be that a device is streaming data without having the bandwidth 
-allocated ( but this is the current situation with most linux devices anyway ). 
-
-Any comments are welcome - I would be going to implement code for bandwidth allocation into raw1394 if 
-there are no reasons against. 
-
-
- -Arne
-
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
