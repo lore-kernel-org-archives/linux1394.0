@@ -1,43 +1,35 @@
-Message-Id: <200303280138.h2S1cYrw032561@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: nodemgr in linux-2.4 = broken
-In-Reply-To: <1048800952.9511.1084.camel@localhost>
-MIME-Version: 1.0
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <200303272057.h2RKuurw021255@hirsch.in-berlin.de>
+References: <200303272057.h2RKuurw021255@hirsch.in-berlin.de>
+Message-Id: <1048800952.9511.1084.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 27 17:40:05 2003
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Mar 27 13:36:55 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: dan@dennedy.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On 27 Mar, Dan Dennedy wrote:
-> something after Rev 810 made ieee1394 extremely less stable for me.
+On Thu, 2003-03-27 at 16:58, Stefan Richter wrote:
+> >> Guys, nodemgr in linux-2.4 is seriously broken. It is causing lots of
+> >> crashes when inserting/removing the ohci1394 driver. [...]
+> > I have noticed this too, and why I am using a slighter older revision at
+> > the client in Florida--my ohci1394.c reports Rev 810. I applied my
+> > nodemgr/sbp2 logical unit patch to this revision, and it is stable. I
+> > think we should start looking at diffs after Rev 810. [...]
+> 
+> This is not what I observe here. I see a specific problem in the
+> nodemgr that is *very* old. This particular problem is obviously
+> the same in Rev 5xx, 7xx, 8xx. I plan to look into this since I
 
-Maybe it is another issue than that what I saw --- or maybe it is
-actually the same problem but it was unlikely to occur until some
-change after 810 made it more apparent in the environment you are
-typically using.
+I do not deny your claim, but let me put it this way... something after
+Rev 810 made ieee1394 extremely less stable for me. Do you deny that 810
+is more stable than a later Rev? A recently introduced bug is typically
+easier to chase down than a 2 year old bug.
 
-> Do you deny that 810 is more stable than a later Rev?
 
-I can neither confirm nor deny.
-
-> A recently introduced bug is typically easier to chase down than
-> a 2 year old bug.
-
-True. But if it is indeed something around Rev 810, I can't
-contribute.
-
-(The issue I see here seems to be corruption of node_list. The
-probability of such incidents depends on the way I compile
-ohci1394 and on the external nodes I connect. That is, I can make
-nodemgr extremely less stable for me independent of the linux1394
-Rev.)
--- 
-Stefan Richter
--=====-=--== --== ===--
-http://arcgraph.de/sr/
 
 
 
