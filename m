@@ -1,325 +1,47 @@
-Message-Id: <200410121730.i9CHUBW16690@netlx014.civ.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: Firewire support in RTnet
+From: Herbert Schmid <sairia@phaidon.philo.at>
+Reply-To: Herbert Schmid <sairia@gmx.net>
+Subject: 1394 and linux 2.6.9 blocks scsi, too
+Message-ID: <Pine.LNX.4.58.0410121605330.5122@phaidon.philo.at>
 MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_000A_01C4B091.FF5A21E0"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 12 10:31:13 2004
+Date: Tue Oct 12 07:39:06 2004
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
+Hi,
 
-------=_NextPart_000_000A_01C4B091.FF5A21E0
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+I've tried 2.6.9-rc3 some days ago with a DVD+Burner (LG) in a firewire 
+case.
 
-Hi, all,
+Simply turning the device on, blocks /proc/scsi/scsi. I've tried to do 
+cat /proc/scsi/scsi
+which I could not even kill -9. It was also impossible to use my usb-stick 
+afterwards.
 
-I am a master student in Netherlands and I am starting my final project. 
+I've tried the tar-file from www.linux1394.org, too, but still didn't get 
+anything working. 
 
-The project is to use Firewire in real-time control, so my first step is to
-let the current Firewire linux driver work in 
+I think it's a change outside your code, like somebody mentioned already.
+(Maybe you should ask Andrew Morton to hold back the 2.6.9 release, till
+things are clear?)
 
-real-time domain (rtai). One of the several options turns out to be most
-realizable, which is to add Firewire support in RTnet. 
+I switched back to 2.4, as things work fine here.
 
-Since I have just begun to touch RTnet, I would like to ask if anyone has
-added or been working on the Firewire support to RTnet. 
+Sorry that I can't give you more information by now, but I've time for
+additional tests by the end of the week.
 
-Anyone can give me any suggestions or hints for the implementation?
-
- 
-
-Regards,
-
-Zhang Yuchen
-
-MSc Student
-
-Control Engineering Group
-
-University of Twente
-
-The Netherlands
-
- 
-
- 
+Yours,
+Herbert
 
 
-------=_NextPart_000_000A_01C4B091.FF5A21E0
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="us-ascii"
 
-<html xmlns:o=3D"urn:schemas-microsoft-com:office:office" xmlns:w=3D"urn:sc=
-hemas-microsoft-com:office:word" xmlns:st1=3D"urn:schemas-microsoft-com:off=
-ice:smarttags" xmlns=3D"http://www.w3.org/TR/REC-html40">
-
-<head>
-<META HTTP-EQUIV=3D"Content-Type" CONTENT=3D"text/html; charset=3Dus-ascii">
-<meta name=3DGenerator content=3D"Microsoft Word 11 (filtered medium)">
-<o:SmartTagType namespaceuri=3D"urn:schemas-microsoft-com:office:smarttags"
- name=3D"country-region"/>
-<o:SmartTagType namespaceuri=3D"urn:schemas-microsoft-com:office:smarttags"
- name=3D"PlaceName"/>
-<o:SmartTagType namespaceuri=3D"urn:schemas-microsoft-com:office:smarttags"
- name=3D"PlaceType"/>
-<o:SmartTagType namespaceuri=3D"urn:schemas-microsoft-com:office:smarttags"
- name=3D"place"/>
-<!--[if !mso]>
-<style>
-st1\:*{behavior:url(#default#ieooui) }
-</style>
-<![endif]-->
-<style>
-<!--
- /* Font Definitions */
- @font-face
-	{font-family:\5B8B\4F53;
-	panose-1:2 1 6 0 3 1 1 1 1 1;}
-@font-face
-	{font-family:"\@\5B8B\4F53";
-	panose-1:2 1 6 0 3 1 1 1 1 1;}
- /* Style Definitions */
- p.MsoNormal, li.MsoNormal, div.MsoNormal
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	text-align:justify;
-	text-justify:inter-ideograph;
-	font-size:10.5pt;
-	font-family:"Times New Roman";}
-h1
-	{margin-top:6.0pt;
-	margin-right:0cm;
-	margin-bottom:6.0pt;
-	margin-left:0cm;
-	page-break-after:avoid;
-	font-size:20.0pt;
-	font-family:"Times New Roman";}
-h2
-	{margin-top:12.0pt;
-	margin-right:0cm;
-	margin-bottom:3.0pt;
-	margin-left:0cm;
-	page-break-after:avoid;
-	font-size:16.0pt;
-	font-family:"Times New Roman";}
-h3
-	{mso-margin-top-alt:auto;
-	margin-right:0cm;
-	margin-bottom:0cm;
-	margin-left:-9.0pt;
-	margin-bottom:.0001pt;
-	text-align:justify;
-	text-justify:inter-ideograph;
-	font-size:16.0pt;
-	font-family:"Times New Roman";
-	color:black;}
-h4
-	{margin-top:12.0pt;
-	margin-right:0cm;
-	margin-bottom:3.0pt;
-	margin-left:0cm;
-	page-break-after:avoid;
-	font-size:14.0pt;
-	font-family:"Times New Roman";}
-p.MsoToc1, li.MsoToc1, div.MsoToc1
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	font-size:18.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-p.MsoToc2, li.MsoToc2, div.MsoToc2
-	{margin-top:0cm;
-	margin-right:0cm;
-	margin-bottom:0cm;
-	margin-left:12.0pt;
-	margin-bottom:.0001pt;
-	font-size:16.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-p.MsoToc3, li.MsoToc3, div.MsoToc3
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	font-size:16.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-p.MsoToc4, li.MsoToc4, div.MsoToc4
-	{margin-top:0cm;
-	margin-right:0cm;
-	margin-bottom:0cm;
-	margin-left:36.0pt;
-	margin-bottom:.0001pt;
-	font-size:12.0pt;
-	font-family:"Times New Roman";}
-p.MsoCaption, li.MsoCaption, div.MsoCaption
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	font-size:10.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-p.MsoBodyText, li.MsoBodyText, div.MsoBodyText
-	{margin-top:0cm;
-	margin-right:0cm;
-	margin-bottom:6.0pt;
-	margin-left:0cm;
-	font-size:12.0pt;
-	font-family:"Times New Roman";}
-p.MsoBodyText2, li.MsoBodyText2, div.MsoBodyText2
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	text-align:justify;
-	text-justify:inter-ideograph;
-	font-size:12.0pt;
-	font-family:"Times New Roman";}
-p.MsoBodyText3, li.MsoBodyText3, div.MsoBodyText3
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	text-align:justify;
-	text-justify:inter-ideograph;
-	font-size:9.0pt;
-	font-family:"Times New Roman";}
-a:link, span.MsoHyperlink
-	{color:blue;
-	text-decoration:underline;}
-a:visited, span.MsoHyperlinkFollowed
-	{color:purple;
-	text-decoration:underline;}
-p.StyleCaptionCentered, li.StyleCaptionCentered, div.StyleCaptionCentered
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	text-align:center;
-	font-size:11.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-p.StyleCaptionCentered1, li.StyleCaptionCentered1, div.StyleCaptionCentered1
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	text-align:center;
-	font-size:12.0pt;
-	font-family:"Times New Roman";
-	font-weight:bold;}
-span.EmailStyle28
-	{mso-style-type:personal-compose;
-	font-family:Arial;
-	color:windowtext;}
- /* Page Definitions */
- @page Section1
-	{size:595.3pt 841.9pt;
-	margin:72.0pt 90.0pt 72.0pt 90.0pt;
-	layout-grid:15.6pt;}
-div.Section1
-	{page:Section1;}
--->
-</style>
-
-</head>
-
-<body lang=3DZH-CN link=3Dblue vlink=3Dpurple style=3D'text-justify-trim:pu=
-nctuation'>
-
-<div class=3DSection1 style=3D'layout-grid:15.6pt'>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>Hi, all,<o:p></o:p=
-></span></font></p>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>I am a master stud=
-ent in <st1:place
-w:st=3D"on"><st1:country-region w:st=3D"on">Netherlands</st1:country-region=
-></st1:place>
-and I am starting my final project. <o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>The project is to =
-use
-Firewire in real-time control, so my first step is to let the current Firew=
-ire
-linux driver work in <o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>real-time domain (=
-rtai).
-One of the several options turns out to be most realizable, which is to add
-Firewire support in RTnet. <o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>Since I have just =
-begun to
-touch RTnet, I would like to ask if anyone has added or been working on the
-Firewire support to RTnet. <o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal style=3D'layout-grid-mode:char'><font size=3D1 face=3D=
-Arial><span
-lang=3DEN-US style=3D'font-size:9.0pt;font-family:Arial'>Anyone can give me=
- any suggestions
-or hints for the implementation?</span></font><span lang=3DEN-US><o:p></o:p=
-></span></p>
-
-<p class=3DMsoNormal><font size=3D1 face=3DArial><span lang=3DEN-US style=
-=3D'font-size:
-9.0pt;font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D1 face=3DArial><span lang=3DEN-US style=
-=3D'font-size:
-9.0pt;font-family:Arial'>Regards,<o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US
-style=3D'font-size:10.0pt'>Zhang Yuchen</span></font><span lang=3DEN-US><o:=
-p></o:p></span></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US
-style=3D'font-size:10.0pt'>MSc Student</span></font><span lang=3DEN-US><o:p=
-></o:p></span></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US
-style=3D'font-size:10.0pt'>Control Engineering Group</span></font><span
-lang=3DEN-US><o:p></o:p></span></p>
-
-<p class=3DMsoNormal><st1:place w:st=3D"on"><st1:PlaceType w:st=3D"on"><fon=
-t size=3D2
-  face=3D"Times New Roman"><span lang=3DEN-US style=3D'font-size:10.0pt'>Un=
-iversity</span></font></st1:PlaceType><font
- size=3D2><span lang=3DEN-US style=3D'font-size:10.0pt'> of <st1:PlaceName =
-w:st=3D"on">Twente</st1:PlaceName></span></font></st1:place><span
-lang=3DEN-US><o:p></o:p></span></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US
-style=3D'font-size:10.0pt'>The <st1:country-region w:st=3D"on"><st1:place w=
-:st=3D"on">Netherlands</st1:place></st1:country-region></span></font><span
-lang=3DEN-US><o:p></o:p></span></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US
-style=3D'font-size:10.5pt'>&nbsp;</span><span lang=3DEN-US><o:p></o:p></spa=
-n></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3D"Times New Roman"><span lang=3DE=
-N-US><o:p>&nbsp;</o:p></span></font></p>
-
-</div>
-
-</body>
-
-</html>
-
-------=_NextPart_000_000A_01C4B091.FF5A21E0--
-
-
+======================================
+Herbert Schmid, Specialised Journalist
+Limmerstr. 80, 30451 Hannover, Germany
+Phone: +49 511/123 66 82
+EMail: sairia@gmx.net
 
 
 
