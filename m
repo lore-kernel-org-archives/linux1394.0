@@ -1,42 +1,45 @@
-Subject: Re: Packet per buffer mode
-References: <1042115885.1750.10.camel@jeckle> <20030115104811.A16468@morpheus>
-	<1045611851.3828.222.camel@stevek> <20030218213357.A19258@morpheus>
-	<1045678213.3828.242.camel@stevek>
-	<m3d6lokn9y.fsf@lugabout.jhcloos.org>
-	<1045726281.7855.108.camel@kino.dennedy.org>
-From: "James H. Cloos Jr." <cloos@jhcloos.com>
-In-Reply-To: <1045726281.7855.108.camel@kino.dennedy.org>
-Message-ID: <m3smuihfrn.fsf@lugabout.jhcloos.org>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
+Message-ID: <20030220193255.GM3855@phunnypharm.org>
+References: <20030211104206.A21359@lst.de> <20030216062841.GC1748@phunnypharm.org> <20030220011630.B10596@lst.de> <20030220003150.GD3855@phunnypharm.org> <20030220013623.A10813@lst.de> <20030220034154.GE3855@phunnypharm.org> <20030220174951.A17964@lst.de> <20030220165739.GI3855@phunnypharm.org> <20030220182204.A18421@lst.de>
+Mime-Version: 1.0
+In-Reply-To: <20030220182204.A18421@lst.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 20 12:15:01 2003
+Date: Thu Feb 20 11:35:02 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Christoph Hellwig <hch@lst.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
->>>>> "Dan" == Dan Dennedy <dan@dennedy.org> writes:
+On Thu, Feb 20, 2003 at 06:22:04PM +0100, Christoph Hellwig wrote:
+> On Thu, Feb 20, 2003 at 11:57:39AM -0500, Ben Collins wrote:
+> > > well, scsi_Remove_hosty already walks through these.  Implement the
+> > > slave_alloc / slave_configure / slave_destroy callback to manipulate
+> > > your private data.
+> > 
+> > I still need a way to remove a device starting from sbp2 to the SCSI
+> > layer. scsi_remove_host will remove them, but that's for when the entire
+> > host goes away. What normally happens with SBP-2 is that a device is
+> > disconnected and then I need to notify the SCSI layer that this has
+> > happened. It would not even bother me if I used the slave_destroy
+> > callback to do the rest of SBP-2's work after the SCSI layer was done
+> > with it.
+> 
+> I know.  You'll get a patch that exports the code used by
+> scsi_remove_host in a way that it can be used for individual scsi
+> devices.
+> 
+> Give me a little bit of time :)
 
->> Do the products that (will be) support(ing) 1394a connections
->> between hdtv devices send the video uncompressed?
->> If so, that can max out even S3200.
+Good deal, thanks!
 
-Dan> Would it? HD-SDI is only 1.485Mbps.
-
-1080i @ 30 Hz is 1920x180 pixels, :. 2073600 ppf or 62208000 pps.
-
-If 4:2:2 that is 995328000 bps, if 4:4:4 or RGB24 then 1492992000 bps.
-
-If the overhead is like iec61883 with 8 bits of overhead for each
-sample, that would be 1492992000 or 1990656000 bps total.
-
-Hmmm.  Perhaps I was remembering 1080p at something more than 30 Hz as
-maxing out S3200.  In any case it should, with audio, pretty much max
-out a S1600 link, yes?  
-
--JimC
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
