@@ -1,56 +1,67 @@
-From: <syzygy@pubnix.org>
-Subject: sbp2/1394 problem on AXP (Alpha)
-Message-ID: <Pine.GSO.4.05.10403162347590.10056-100000@emdub.pubnix.org>
+Message-ID: <40578450.6030909@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
+Subject: autoconf macros checking for libraw1394
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 16 22:09:05 2004
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Tue Mar 16 14:50:02 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-I have an old Alpha (running 2.4.23 -- sorry its not the latest, it
-takes eons to compile on a 100mhz alpha) which seems to have a terrible
-time with an sbp2 drive on a generic ohci card.  It can read just fine,
-but even copying a small (<10 meg) file seems to cause write errors, scsi
-resets etc.
+Since I am preparing a new release of my 1394commander tool, I wanted to 
+make my configure.in cleanly checking for libraw1394 0.10.0 or higher. 
+Unfortunately it turned out, that this is no trivial tasks. It seems 
+that there are three possibilities to achieve this goal, which all have 
+some weaknesss.
 
-Mar 17 00:11:59 nile kernel: Test Unit Ready 00 00 00 00 00
-Mar 17 00:11:59 nile kernel: Write (10) 00 07 e5 7d e0 00 00 f8 00
-Mar 17 00:12:09 nile kernel: Test Unit Ready 00 00 00 00 00
-<repeat a bunch>
-Mar 17 00:12:34 nile last message repeated 2 times
-Mar 17 00:12:34 nile kernel: scsi: device set offline - not ready or
-command retry failed after bus reset: host 1 channel 0 id 0 lun 0
-<repeat a bunch>
-Mar 17 00:13:45 nile kernel: SCSI disk error : host 1 channel 0 id 0 lun 0
-return code = 50000
-Mar 17 00:13:45 nile kernel:  I/O error: dev 08:10, sector 132480480
-Mar 17 00:13:45 nile kernel:  I/O error: dev 08:10, sector 132480488
-Mar 17 00:13:45 nile kernel:  I/O error: dev 08:10, sector 132480728
-<repeat a bunch, different sectors>
+Obviously there are two ways intended (which both will not work as they 
+should):
+1) AC_LIB_RAW1394(0.10.0)
+2) PKG_CHECK_MODULES(LIBRAW1394, libraw1394 >= 0.10.0)
 
-and then the drive would no longer be recognized by the kernel.
-(attempting to access the scsi device would give me a no such device).
-The firewire drives activity light would also be stuck on.  The only way I
-found to get it responding again was a rmmod sbp2, firewire bus reset with
-gscanbus, modprobe sbp2, rescan scsi bus.
+I am wondering, why we are providing two ways for almost the same 
+purpose. Perhaps we should remove one of them.
+The main problem of approach 2 is that it only (kind of) works with 
+libraw1394 0.10.1 or higher. Therefore it is no option for application 
+requiring libraw1394 0.9 or 0.10.0.
+The main problem of approach 1 is that it does not work with libraw1394 
+0.10.0. Because of a bug in Makefile.am of this version, the file 
+version.c (which is required for the check) is not compiled into the 
+library.
 
-This would ONLY happen if I tried to WRITE something to the drive.  I've
-read about a Gig so far w/o any problems.
+The problem of both approaches is, that both check for the variable 
+VERSION defined by configure. This variable is set to 1.0.0 since 
+revision 82 (i.e. somewhere between 0.9 and 0.10.0). Therefore a program 
+requiring libraw1394 0.10.0 or higher would have to use
+AC_LIB_RAW1394(1.0.0)
+or
+PKG_CHECK_MODULES(LIBRAW1394, libraw1394 >= 1.0.0)
 
-This drive has been used on an P3-1Ghz and it worked just fine.
+Of course it is a bit confusing for the user, when he sees a message 
+"checking for libraw1394 >= 1.0.0". Furthermore it is not possible to 
+specifically check for libraw1394 0.10.1 or higher.
 
-I am suspecting that something is a miss in a variable size or byte
-order...  but not knowing the code, nor really having experiance with
-cross platform driver issues, I would be starting from scratch.
-Hints tips, pointers...  or is my machine just deciding to go psycho.
+My solution was to check for a function which I know, that it was 
+introduced in 0.10.0 (and in fact on function which is the reason that I 
+require at least this version):
+3) AC_CHECK_LIB(raw1394, raw1394_phy_packet_write,,AC_MSG_ERROR(need 
+libraw1394 0.10.0 or later))
 
-If this has been answered I appoligize.  Searching for hits with the word
-"alpha" in it really don't work that well.
+To solve the currently problematic situation, I think two tasks have to 
+be performed:
+1) Synchronize the version number in configure.in with the version 
+number of the package. Since I do not think, that it is a good idea to 
+decrease the number reported by configure, we would have to release a 
+libraw1394 1.1.0 or something like this.
+2) We should also fix the libraw1394 macro to correctly detect installed 
+versions of libraw1394 0.10.0 and 0.10.1 as the correct versions. To 
+achieve this, we probably will have to add checks for functions which 
+were added in these versions.
 
-Keith Baker	
-Life is a sexually transmitted disease with 100% mortality. 
+comments please!
+
+Manfred
 
 
 
