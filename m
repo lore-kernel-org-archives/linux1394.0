@@ -1,116 +1,46 @@
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-Message-ID: <20041220015320.GO21288@stusta.de>
+Subject: Re: FW: Re: dv1394 code question
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <BAY101-F203A6DEC2EE83AC6FE4142FDAF0@phx.gbl>
+References: <BAY101-F203A6DEC2EE83AC6FE4142FDAF0@phx.gbl>
+Message-Id: <1103328125.3967.23.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec 19 17:54:10 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Dec 17 16:11:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: ming lei <lei_ming@hotmail.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-The patch below removes 41 unneeded EXPORT_SYMBOL's.
+You are correct, and that is what my final remark was about. The first
+implementation was against a version of ohci13984 that did not use
+tasklets, rather direct inline irq handlers, and did not have problems
+expect perhaps interrupt latency :-). After the tasklet was introduced,
+I struggled to get it working perfectly. And now, I don't care because I
+am using libiec61883 against raw1394 now. Of course, we still accept
+patches, but I expect dv1394 to be retired someday, maybe around the
+same time that devfs is retired from the kernel.
+
+On Fri, 2004-12-17 at 23:45 +0000, ming lei wrote:
+> Hi Dan,
+> 
+> Thanks for taking time to answer my questions in details. Right now I can 
+> see the importance of the code. However, the receive buffer on the OHCI card 
+> can still get overrun if ir_tasklet_func doesnt acknowledge the DMA chain 
+> quick enough. The situation is like this: the buffer on the OHCI card is 
+> limited, but say if system is busy and ir_tasklet_func doesnt get chance to 
+> run in one time, so some packets in OHCI card buffer got DMA out to main 
+> memory until the broken DMA link, then all the packets received later are 
+> not able to be transfered to main memory so the new packets overwrite these 
+> packets in the OHCI card buffer until ir_tasklet_func got run again but 
+> already some packets got lost. In this situation, user may not get error 
+> indication from the dv1394 driver, only the broken video.
+> 
+> Thanks
+> Ming
+> 
 
 
-diffstat output:
- drivers/ieee1394/ieee1394_core.c |   41 -------------------------------
- 1 files changed, 41 deletions(-)
-
-
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
-
---- linux-2.6.10-rc3-mm1-full/drivers/ieee1394/ieee1394_core.c.old	2004-12-20 01:24:23.000000000 +0100
-+++ linux-2.6.10-rc3-mm1-full/drivers/ieee1394/ieee1394_core.c	2004-12-20 02:31:01.000000000 +0100
-@@ -1194,9 +1194,7 @@
- EXPORT_SYMBOL(hpsb_set_packet_complete_task);
- EXPORT_SYMBOL(hpsb_alloc_packet);
- EXPORT_SYMBOL(hpsb_free_packet);
--EXPORT_SYMBOL(hpsb_send_phy_config);
- EXPORT_SYMBOL(hpsb_send_packet);
--EXPORT_SYMBOL(hpsb_send_packet_and_wait);
- EXPORT_SYMBOL(hpsb_reset_bus);
- EXPORT_SYMBOL(hpsb_bus_reset);
- EXPORT_SYMBOL(hpsb_selfid_received);
-@@ -1214,11 +1212,6 @@
- EXPORT_SYMBOL(hpsb_make_lock64packet);
- EXPORT_SYMBOL(hpsb_make_phypacket);
- EXPORT_SYMBOL(hpsb_make_isopacket);
--EXPORT_SYMBOL(hpsb_read);
--EXPORT_SYMBOL(hpsb_write);
--EXPORT_SYMBOL(hpsb_lock);
--EXPORT_SYMBOL(hpsb_lock64);
--EXPORT_SYMBOL(hpsb_send_gasp);
- EXPORT_SYMBOL(hpsb_packet_success);
- 
- /** highlevel.c **/
-@@ -1230,32 +1223,19 @@
- EXPORT_SYMBOL(hpsb_listen_channel);
- EXPORT_SYMBOL(hpsb_unlisten_channel);
- EXPORT_SYMBOL(hpsb_get_hostinfo);
--EXPORT_SYMBOL(hpsb_get_host_bykey);
- EXPORT_SYMBOL(hpsb_create_hostinfo);
- EXPORT_SYMBOL(hpsb_destroy_hostinfo);
- EXPORT_SYMBOL(hpsb_set_hostinfo_key);
--EXPORT_SYMBOL(hpsb_get_hostinfo_key);
- EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
- EXPORT_SYMBOL(hpsb_set_hostinfo);
--EXPORT_SYMBOL(highlevel_read);
--EXPORT_SYMBOL(highlevel_write);
--EXPORT_SYMBOL(highlevel_lock);
--EXPORT_SYMBOL(highlevel_lock64);
--EXPORT_SYMBOL(highlevel_add_host);
--EXPORT_SYMBOL(highlevel_remove_host);
- EXPORT_SYMBOL(highlevel_host_reset);
- 
- /** nodemgr.c **/
--EXPORT_SYMBOL(hpsb_guid_get_entry);
--EXPORT_SYMBOL(hpsb_nodeid_get_entry);
- EXPORT_SYMBOL(hpsb_node_fill_packet);
--EXPORT_SYMBOL(hpsb_node_read);
- EXPORT_SYMBOL(hpsb_node_write);
--EXPORT_SYMBOL(hpsb_node_lock);
- EXPORT_SYMBOL(hpsb_register_protocol);
- EXPORT_SYMBOL(hpsb_unregister_protocol);
- EXPORT_SYMBOL(ieee1394_bus_type);
--EXPORT_SYMBOL(nodemgr_for_each_host);
- 
- /** csr.c **/
- EXPORT_SYMBOL(hpsb_update_config_rom);
-@@ -1292,32 +1272,11 @@
- EXPORT_SYMBOL(hpsb_iso_recv_flush);
- 
- /** csr1212.c **/
--EXPORT_SYMBOL(csr1212_create_csr);
--EXPORT_SYMBOL(csr1212_init_local_csr);
--EXPORT_SYMBOL(csr1212_new_immediate);
--EXPORT_SYMBOL(csr1212_new_leaf);
--EXPORT_SYMBOL(csr1212_new_csr_offset);
- EXPORT_SYMBOL(csr1212_new_directory);
--EXPORT_SYMBOL(csr1212_associate_keyval);
- EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
--EXPORT_SYMBOL(csr1212_new_extended_immediate);
--EXPORT_SYMBOL(csr1212_new_extended_leaf);
--EXPORT_SYMBOL(csr1212_new_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_new_textual_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_new_icon_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_new_modifiable_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_new_keyword_leaf);
- EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
--EXPORT_SYMBOL(csr1212_disassociate_keyval);
- EXPORT_SYMBOL(csr1212_release_keyval);
--EXPORT_SYMBOL(csr1212_destroy_csr);
- EXPORT_SYMBOL(csr1212_read);
--EXPORT_SYMBOL(csr1212_generate_positions);
--EXPORT_SYMBOL(csr1212_generate_layout_order);
--EXPORT_SYMBOL(csr1212_fill_cache);
--EXPORT_SYMBOL(csr1212_generate_csr_image);
- EXPORT_SYMBOL(csr1212_parse_keyval);
--EXPORT_SYMBOL(csr1212_parse_csr);
- EXPORT_SYMBOL(_csr1212_read_keyval);
- EXPORT_SYMBOL(_csr1212_destroy_keyval);
 
 
 
