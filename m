@@ -1,68 +1,32 @@
-MIME-Version: 1.0
-Message-ID: <16535.34664.662254.665975@cargo.ozlabs.ibm.com>
-From: Paul Mackerras <paulus@samba.org>
-Subject: [PATCH] fix ohci1394 rmmod
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] fix ohci1394 rmmod
+Message-ID: <20040504123940.GD3647@phunnypharm.org>
+References: <16535.34664.662254.665975@cargo.ozlabs.ibm.com>
+Mime-Version: 1.0
+In-Reply-To: <16535.34664.662254.665975@cargo.ozlabs.ibm.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May  4 05:30:20 2004
+Date: Tue May  4 05:47:10 2004
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sf.net>
-To: akpm@osdl.org, torvalds@osdl.org, bcollins@debian.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sf.net
+To: Paul Mackerras <paulus@samba.org>
+Cc: akpm@osdl.org, torvalds@osdl.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sf.net
 
-With the current ieee1394 code, if I try to rmmod the ohci1394 module,
-it hangs forever.  The reason is that it is waiting for the knodemgr_n
-kernel thread to exit.  The thread exits when it gets a signal, and
-the mainline code has tried to send it a signal.  However, the thread
-has called daemonize(), which sets the signal mask to all 1s, so no
-signals ever get through.
+> Ben, any comments on this patch?  I think it should go in.
 
-The patch below fixes this by unblocking SIGTERM after the daemonize
-call.  I looked around and found the same problem with the khpsbpkt
-thread, so I applied the same fix there.  With this patch I can once
-again successfully rmmod the ohci1394 module.
+Yeah, this is the wrong fix. I have a proper one in the repo that I'll
+sync to Linus this week.
 
-Ben, any comments on this patch?  I think it should go in.
+Point is, we need to ignore SIGTERM because init will send it during
+shutdown, and that will kill these threads making it impossible to
+unmount/sync sbp2 disks during the shutdown/reset process. My patch sets
+a variable and then signals the semaphore in the thread, which checks
+the variable and shuts down at that time.
 
-Regards,
-Paul.
-
-diff -urN linux-2.5/drivers/ieee1394/ieee1394_core.c g5-ppc64/drivers/ieee1394/ieee1394_core.c
---- linux-2.5/drivers/ieee1394/ieee1394_core.c	2004-04-19 08:07:02.000000000 +1000
-+++ g5-ppc64/drivers/ieee1394/ieee1394_core.c	2004-05-03 22:53:03.000000000 +1000
-@@ -1017,9 +1017,15 @@
- 	struct hpsb_packet *packet;
- 	void (*complete_routine)(void*);
- 	void *complete_data;
-+	sigset_t sset;
- 
- 	daemonize("khpsbpkt");
- 
-+	/* Make us susceptible to SIGTERM */
-+	sigemptyset(&sset);
-+	sigaddset(&sset, SIGTERM);
-+	sigprocmask(SIG_UNBLOCK, &sset, NULL);
-+
- 	while (!down_interruptible(&khpsbpkt_sig)) {
- 		while ((skb = skb_dequeue(&hpsbpkt_queue)) != NULL) {
- 			packet = (struct hpsb_packet *)skb->data;
-diff -urN linux-2.5/drivers/ieee1394/nodemgr.c g5-ppc64/drivers/ieee1394/nodemgr.c
---- linux-2.5/drivers/ieee1394/nodemgr.c	2004-04-19 08:07:02.000000000 +1000
-+++ g5-ppc64/drivers/ieee1394/nodemgr.c	2004-05-03 22:51:32.000000000 +1000
-@@ -1464,10 +1464,16 @@
- 	struct host_info *hi = (struct host_info *)__hi;
- 	struct hpsb_host *host = hi->host;
- 	int reset_cycles = 0;
-+	sigset_t sset;
- 
- 	/* No userlevel access needed */
- 	daemonize(hi->daemon_name);
- 
-+	/* Make us susceptible to SIGTERM */
-+	sigemptyset(&sset);
-+	sigaddset(&sset, SIGTERM);
-+	sigprocmask(SIG_UNBLOCK, &sset, NULL);
-+
- 	/* Setup our device-model entries */
- 	nodemgr_create_host_dev_files(host);
- 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
