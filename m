@@ -1,50 +1,36 @@
-Message-Id: <200210271931.g9RJVJlf007752@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: RFC, patch: ignore "inactive" link
-In-Reply-To: <8765vomyim.fsf@enki.rimspace.net>
+Subject: Re: Cycle master patch
+References: <LCEIIHMNDMMNBIKJGOEKIEDJDEAA.mattp@lsil.com>
+	<m31y6cf21q.fsf@localhost.localdomain>
+	<3DBBEFD7.5000802@ict.tuwien.ac.at>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <3DBBEFD7.5000802@ict.tuwien.ac.at>
+Message-ID: <m3isznevpm.fsf@localhost.localdomain>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 27 11:32:02 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sun Oct 27 06:42:01 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: daniel@rimspace.net
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Matt Pujol <mattp@lsil.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On 27 Oct, Daniel Pittman wrote:
->> Before you load other 1394 drivers, do a "modprobe ieee1394
->> ignore_inactive_link=1". 
+Manfred Weihs <weihs@ict.tuwien.ac.at> writes:
+
+> Kristian Hogsberg wrote:
+> > I didn't find the thread you're referring to, but did browse the
+> > archives a bit
 > 
-> ...unless someone has made the kernel support module parameters for
-> built in code, I would like to have some other way of specifying this to
-> the ieee1394 layer, please.
-> 
-> I really don't like using modules unless I have to,
+> Probably you did not find it, because the discussion was before the
+> switch to sourceforge (which happened IIRC somewhere in 2000). So you
+> should have a look at the old mailing list archives at
+> http://eclipt.uni-klu.ac.at/pipermail/linux1394/
 
-Common forms to tune kernel components are
-- patches to the source, buried in obscure mailinglist archives
-- /* #define something */ in the source to pull it out if needed
-- #defines to be set in the kernel config menu
-- kernel command line parameters
-- module load parameters
-- life tunables accessible through device files
-- life tunables in writeable parts of the /proc interface
+Thanks, I found the discussion, and, even though I have strong
+opinions on those issues, I agree with Matt, let's not go into that
+again.
 
-On second thought, I think my proposal of another module load
-parameter is too much care for what momentarily seems to be a
-very limited number of available 1394 devices. The second
-approach, an inactive #define somewhere on top of nodemgr.c could
-be more appropriate here.
+Kristian
 
-(OTOH, a #define limits the flexibility of kernels that are
-distributed in binary form. We should not forget that tasks like
-kernel configuration + installation in their current form impose
-too much uncertainty and frustration on most of potential Linux
-users.)
--- 
-Stefan Richter
--=====-=--=- =-=- ==-==
-http://arcgraph.de/sr/
 
 
 
