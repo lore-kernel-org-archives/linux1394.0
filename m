@@ -1,46 +1,60 @@
-From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: libraw1394 branches
-Message-ID: <20021023183024.A10580@morpheus>
-References: <1035408874.13377.14.camel@kino.dennedy.org> <20021023175209.A10547@morpheus> <1035410883.13377.27.camel@kino.dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1035408874.13377.14.camel@kino.dennedy.org>
+References: <1035408874.13377.14.camel@kino.dennedy.org>
+Message-Id: <1035411749.16188.43.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1035410883.13377.27.camel@kino.dennedy.org>; from dan@dennedy.org on Wed, Oct 23, 2002 at 06:08:03PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 15:31:05 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Oct 23 15:29:03 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> Well, yes, that is the point of libraw, but programmers differ and some
-> prefer to operate at lower level APIs and others at higher levels. I
-> myself definitely prefer the libraw interface. Do we want to
-> specifically discourage use of the the IOCTL interface or, rather, be
-> flexible? I brought it up for discussion because I thought there would
-> be different opinions...
+On Wed, 2002-10-23 at 17:34, Dan Dennedy wrote:
+> I merged the weihs branch of libraw1394 into trunk and created a new
+> branch of libraw1394 for rawiso. Let me know if you run into problems. 
+> 
+> BTW, I noted that Manfred Weihs modified Makefile.am to distribute
+> kernel-raw1394.h upon installation. This is probably a good idea for
+> apps that want to bypass libraw for some reason, and we don't have a
+> better distribution mechanism at the moment. This is similar to the
+> arrangement where libdv distributes the dv1394.h header. Any issues?
+> 
+> +-DRD-+
 
-I would prefer if direct usage of the IOCTL interface were
-discouraged. libraw1394 provide sa layer of indirection that allows us
-to make changes in the kernel interface without breaking user-space
-programs.
+Before you go and grab these changes and start accusing them of breaking
+something, please update ieee1394 from Subversion and test thoroughly
+with that version using the existing, reliable libraw1394 or even the
+old weihs-branch libraw1394. I have noticed over the past week or so,
+that a recent Subversion update has broken a lot of my applications. I
+believe it is somewhere under raw1394_write(), but I have not had the
+chance yet to really dig in and debug it. Instead, to continue work for
+a paying project with a deadline, I have had to use old revs, and
+updated my working svn copy a few times since then to see if anything
+improved.
 
-e.g. if we add kiobuf-based zero-copy read/write to the ISO interface,
-the kernel API will certainly change, but libraw1394 will stay
-compatible.
+Here is what I noticed:
+* sbp2 works
+* iso receive works through libraw1394
+* avc control commands (raw1394_write) are not working whereas avc
+timecode does, which expects an fcp response after the command has been
+sent. This one is strange.
+* address range mapping handlers are failing.
+* libdc1394 and applications fail to initialise and start iso
+transmission. Here is an interesting point... when I thereafter switch
+to a known stable rev (at least for me) like the weihs branch just prior
+to merging and startup an app like Coriander, then the camera settings
+are all wrong and the picture is completely dark and un-saturated. I
+have to go in and touch every setting to make it operate. So, I think
+the raw1394_writes are hitting the wrong registers or not sending their
+data properly causing everything to "zero-out."
 
-It's the same idea as glibc's syscall wrappers. Nobody makes direct
-int 0x80 syscalls in Linux programs, they all go through glibc (or
-another libc). This allows the kernel some freedom to change without
-breaking compiled software.
+I will debug deeper as soon as I find time, but maybe someone will beat
+me to it!
 
-If someone expresses a desire to bypass libraw1394 and talk to the
-kernel directly, then we need to figure out why libraw1394 is not
-suitable for them and fix it.
 
-Regards,
-Dan
 
 
 
