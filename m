@@ -1,31 +1,70 @@
-Subject: Re: Stopping isochronous transmission
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20040604215622.2823a448.hugo@hugovil.com>
-References: <20040604215622.2823a448.hugo@hugovil.com>
-Message-Id: <1086534278.2380.2.camel@kino.dennedy.org>
+Message-Id: <20040606.190917.41640876.yosimoto@limu.is.kyushu-u.ac.jp>
+Subject: [PATCH] fix possible null pointer dereferences in video1394.c
+From: Hiromasa YOSHIMOTO <yosimoto@limu.is.kyushu-u.ac.jp>
 Mime-Version: 1.0
-Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun  6 08:06:03 2004
-Content-Type: text/plain; charset="utf-8"
+Content-Type: Multipart/Mixed;
+ boundary="--Next_Part(Sun_Jun__6_19_09_17_2004_979)--"
 Content-Transfer-Encoding: 7bit
+Sender: linux1394-devel-admin@lists.sourceforge.net
+Date: Sun Jun  6 03:11:09 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hugo@hugovil.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2004-06-04 at 21:56, Hugo Villeneuve wrote:
-> Hi,
-> 
-> 	I'm using the new raw iso API to transmit isochronous packets. When I
-> want to stop the isochronous transmission, how can I do this? I
-> haven't seen a function in libraw1394 for stopping isochronous
-> transmission? I have tried raw1394_iso_stop(), but then I canno't
-> restart the isochronous transmission after that (I must restart the
-> application).
+----Next_Part(Sun_Jun__6_19_09_17_2004_979)--
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 
-An obvious thing to try is to shutdown and re-init before trying to
-restarting.
+ Hi All,
 
+ I found some possible null pointer dereferences in video1394.c.
+ Proposed patch is attached.
 
+ thanks,
+ yoshimoto
+
+----Next_Part(Sun_Jun__6_19_09_17_2004_979)--
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline; filename="patch.diff"
+
+Index: video1394.c
+===================================================================
+--- video1394.c	(revision 1220)
++++ video1394.c	(working copy)
+@@ -864,6 +864,7 @@
+ 			return -EFAULT;
+ 
+ 		d = find_ctx(&ctx->context_list, OHCI_ISO_RECEIVE, v.channel);
++		if (d == NULL) return -EFAULT;
+ 
+ 		if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+ 			PRINT(KERN_ERR, ohci->host->id,
+@@ -926,6 +927,7 @@
+ 			return -EFAULT;
+ 
+ 		d = find_ctx(&ctx->context_list, OHCI_ISO_RECEIVE, v.channel);
++		if (d == NULL) return -EFAULT;
+ 
+ 		if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+ 			PRINT(KERN_ERR, ohci->host->id,
+@@ -1009,6 +1011,7 @@
+ 			return -EFAULT;
+ 
+ 		d = find_ctx(&ctx->context_list, OHCI_ISO_TRANSMIT, v.channel);
++		if (d == NULL) return -EFAULT;
+ 
+ 		if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+ 			PRINT(KERN_ERR, ohci->host->id,
+@@ -1112,6 +1115,7 @@
+ 			return -EFAULT;
+ 
+ 		d = find_ctx(&ctx->context_list, OHCI_ISO_TRANSMIT, v.channel);
++		if (d == NULL) return -EFAULT;
+ 
+ 		if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+ 			PRINT(KERN_ERR, ohci->host->id,
+
+----Next_Part(Sun_Jun__6_19_09_17_2004_979)----
 
 
 
