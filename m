@@ -1,48 +1,41 @@
-Subject: Re: Digital camera
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCD12@ntexchange.fillfactory.com>
-References: <5586DDC4D6DEF04CA34515FCDA8B718CCD12@ntexchange.fillfactory.com>
-Message-Id: <1059488748.845.37.camel@dan>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [bug] ieee1394/sbp2 - sleeping in invalid context
+Message-ID: <20030729122353.GK17019@phunnypharm.org>
+References: <200307262224.13705.bhards@bigpond.net.au> <200307270346.50781.d_carpenter@sbcglobal.net> <20030727162450.GM490@phunnypharm.org> <200307292228.37368.bhards@bigpond.net.au>
 Mime-Version: 1.0
+In-Reply-To: <200307292228.37368.bhards@bigpond.net.au>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 29 07:27:10 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul 29 05:41:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Willems <Pieter.Willems@FillFactory.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Brad Hards <bhards@bigpond.net.au>
+Cc: dan carpenter <d_carpenter@sbcglobal.net>, linux1394-devel@lists.sourceforge.net
 
-On Tue, 2003-07-29 at 07:47, Pieter Willems wrote:
-> Hello,
+On Tue, Jul 29, 2003 at 10:28:33PM +1000, Brad Hards wrote:
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
 > 
-> I have kind of a global question for this group. But let me first
-> explain a bit what I am doing here.
+> [Changing to a more appropriate list than lkml]
 > 
-> I'm using an embedded linux to control a digital camera that is being
-> developed. I would like to use the ieee1394 capabilities of linux to
-> transport the images from the camra to a pc. But it is vital that when I
+> On Mon, 28 Jul 2003 02:24 am, Ben Collins wrote:
+> > On Sun, Jul 27, 2003 at 03:46:50AM -0700, dan carpenter wrote:
+> > > I think sbp2scsi_queuecommand is called from outside interrupt context. 
+> > > The obvious but possibly wrong way to fix this would be to change the
+> > > calls to hpsb_get_tlabel() to check in_atomic() instead of
+> > > in_interrupt().
+> >
+> > This is fixed in the SVN repo now. I'll push to Linus soon.
+> For what this is worth, I'm still seeing it in -test2. Maybe I need to switch 
+> to subversion :-(
 
-Is this more like an IIDC Digital Camera or a still photo camera?
+Current SVN repo isn't synced to Linus yet. Give it time.
 
-> decide to transport an image, the ENTIRE image is being transmitted (I
-> can not afford to loose one or more pixels/lines). This kind of
-> criterium rules out isochronous transfers because there is no way you
-> are sure all data will be received.
-
-True, but you could add some header to the payload or use the DBC
-(continuity) field to check for errors and the app could then request
-another transfer if needed. I find iso transfer dropouts rare.
-
-> I was wondering what kind of transmitting mode I should use. Would it be
-> smart to use sbp2 and see the camera memory as some kind of disk? Or
-> what kind of approach do you suggest?
-
-I have heard of two professional digital still cameras with 1394. I
-think they both provide sbp2. Another option to consider may be our
-eth1394 driver to provide samba, ftp, and even http access.
-
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
