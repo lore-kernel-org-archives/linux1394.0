@@ -1,95 +1,170 @@
-From: Dmitry Torokhov <dtor_core@ameritech.net>
-Subject: [OOPS] 2.6.9-rc2-bk: Firewire died while writingto a DVD+R
-MIME-Version: 1.0
-Message-Id: <200409210102.39930.dtor_core@ameritech.net>
+Subject: External Harddrive with oxfw900 does not work with 2.6
+From: Fabian Sturm <f@rtfs.org>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-0h/ejO4UpS+Lr53G95EQ"
+Message-Id: <1095723465.9299.30.camel@krypton.home.rtfs.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 20 23:03:03 2004
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Mon Sep 20 16:34:04 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Hi,
+--=-0h/ejO4UpS+Lr53G95EQ
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-With the last night pull from Linus' tree got the following trace while
-writing to a DVD+R daisy chained to a hard drive. Happened only once and
-after rebooting and repeating write (thankfully it was a RW media) burn
-finished successfully.
+Hi!
 
-The kernel is tainted with binary NVidia module so feel free to disregard.
-  
--- 
-Dmitry
+This mail was first directed to the ieee1394 user mailing list. But
+after some investigation and help from Steve Kinneberg this list seems
+to be more appropriate.
 
-ieee1394: sbp2: aborting sbp2 command
-Write (10) 00 00 0a 3f d0 00 00 10 00
-ieee1394: Node changed: 0-02:1023 -> 0-00:1023
-ieee1394: Node suspended: ID:BUS[0-01:1023]  GUID[0030e001e0ac0f63]
-ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0030e00150ac0103]
-ieee1394: sbp2: aborting sbp2 command
-Write (10) 00 00 0d 19 f0 00 00 10 00
-Unable to handle kernel paging request at virtual address 00001de9
- printing eip:
-e0f05307
-*pde = 00000000
-Oops: 0000 [#1]
-PREEMPT
-Modules linked in: sr_mod sd_mod sbp2 scsi_mod floppy snd_pcm_oss snd_mixer_oss vmnet vmmon usbhi
-d wacom nvidia 8250 serial_core parport_pc lp parport ipt_REJECT ipt_conntrack ipt_pkttype ipt_mu
-ltiport ipt_ULOG ipt_state ipt_length ipt_owner ipt_MARK ipt_TOS iptable_mangle ipt_MASQUERADE ip
-table_nat cls_fw sch_tbf sch_prio sch_sfq sch_htb atmel_cs atmel firmware_class crc32 3c59x bondi
-ng iptable_filter snd_maestro3 snd_ac97_codec snd_pcm snd_timer snd_page_alloc snd soundcore uhci
-_hcd usbcore mousedev psmouse
-CPU:    0
-EIP:    0060:[<e0f05307>]    Tainted: P   VLI
-EFLAGS: 00010003   (2.6.9-rc2)
-EIP is at sbp2util_find_command_for_SCpnt+0x27/0x90 [sbp2]
-eax: 00001de9   ebx: 00001de9   ecx: d728b6e8   edx: c757a000
-esi: 00000086   edi: c9987040   ebp: c757af58   esp: c757af4c
-ds: 007b   es: 007b   ss: 0068
-Process scsi_eh_1 (pid: 6396, threadinfo=c757a000 task=daa8baa0)
-Stack: c9987040 d728b660 c757afb0 c757af6c e0f07aba e0f08b60 c757a000 00000206
-       c757af80 e0f23294 c9987040 c757afb0 c757afb0 c757af98 e0f233b7 c757afa8
-       dff8b630 c757a000 00000286 c757afc4 e0f23f2b c757afb0 dff8b600 c757afa8
-Call Trace:
- [<c01056aa>] show_stack+0x7a/0x90
- [<c010582a>] show_registers+0x14a/0x1c0
- [<c0105a1b>] die+0xdb/0x170
- [<c01140da>] do_page_fault+0x23a/0x590
- [<c0105295>] error_code+0x2d/0x38
- [<e0f07aba>] sbp2scsi_abort+0x3a/0x90 [sbp2]
- [<e0f23294>] scsi_try_to_abort_cmd+0x64/0x80 [scsi_mod]
- [<e0f233b7>] scsi_eh_abort_cmds+0x47/0x80 [scsi_mod]
- [<e0f23f2b>] scsi_unjam_host+0x9b/0xc0 [scsi_mod]
- [<e0f23fec>] scsi_error_handler+0x9c/0xc0 [scsi_mod]
- [<c01032d5>] kernel_thread_helper+0x5/0x10
-Code: 8d 74 26 00 55 89 e5 57 89 d7 56 53 9c 5e fa ba 00 f0 ff ff 21 e2 ff 42 14 8d 88 88 00 00 0
-0 8b 80 88 00 00 00 39 c8 74 2c 89 c3 <8b> 00 0f 18 00 90 39 cb 74 20 eb 0d 90 90 90 90 90 90 90
-90 90
-<6>note: scsi_eh_1[6396] exited with preempt_count 2
-bad: scheduling while atomic!
- [<c01056d7>] dump_stack+0x17/0x20
- [<c02e46e0>] schedule+0x4c0/0x4d0
- [<c0135cc9>] generic_file_buffered_write+0x3e9/0x610
- [<c0136146>] generic_file_aio_write_nolock+0x256/0x450
- [<c0136447>] generic_file_aio_write+0x67/0xd0
- [<c018647d>] ext3_file_write+0x2d/0xd0
- [<c015077f>] do_sync_write+0x8f/0xd0
- [<c013342c>] do_acct_process+0x33c/0x370
- [<c01334a3>] acct_process+0x43/0x8a
- [<c011b1f1>] do_exit+0x81/0x3e0
- [<c0105aad>] die+0x16d/0x170
- [<c01140da>] do_page_fault+0x23a/0x590
- [<c0105295>] error_code+0x2d/0x38
- [<e0f07aba>] sbp2scsi_abort+0x3a/0x90 [sbp2]
- [<e0f23294>] scsi_try_to_abort_cmd+0x64/0x80 [scsi_mod]
- [<e0f233b7>] scsi_eh_abort_cmds+0x47/0x80 [scsi_mod]
- [<e0f23f2b>] scsi_unjam_host+0x9b/0xc0 [scsi_mod]
- [<e0f23fec>] scsi_error_handler+0x9c/0xc0 [scsi_mod]
- [<c01032d5>] kernel_thread_helper+0x5/0x10
+I have a problem with an external hard drive + case. And I first thought
+the error has something to do with an error parsing the config rom. But
+it seems that was a wrong guess. The error is just because at the time
+the config rom is read the device is not yet ready. And after two tries
+the config rom parsing succeeds.
+
+I hope some developer can use this information or give me some advice
+what to do next.
+
+Thanks a lot, Fabian
+
+> I have an externel firewire harddrive wich worked fine
+> under kernel 2.4 (any version) but does not work with
+> kernel 2.6
+> (version 6 and 7 tested).
+>=20
+> When I plug the drive in I get:
+>=20
+> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> ieee1394: Node added: ID:BUS[0-00:1023]=20
+> GUID[0030e000e0009745]
+> scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+> ieee1394: sbp2: Error logging into SBP-2 device - login
+> timed-out
+> sbp2: probe of 0030e000e0009745-1 failed with error -16
+>=20
+> and no device nodes are present to mount the individual
+> partitions :(
+>=20
+> The firewire case seems to be (gscanbus):
+> GUID: 0x0030E000E0009745
+> Node Capabilities: 0x000083C0
+> Vendor ID: 0x000030E0
+> Unit Spec ID: 0x0000609E
+> Unit SW Version: 0x00010483
+> Model ID: 0x00000000
+> Nr. Textual Leafes: 2
+> Vendor: OXFORD SEMICONDUCTOR LTD.
+> Textual Leafes:=20
+> Oxford Semiconductor Ltd.=20
+> OXFW900=20
+>=20
+> and the firewire controller on the motherboard is a
+> built in:
+>=20
+> 0000:00:0d.0 FireWire (IEEE 1394): nVidia Corporation
+> nForce2 FireWire (IEEE 1394) Controller (rev a3)
+>=20
+> I tried the newest kernels from kernel.org and also
+> replaced
+> the drivers/ieee1394 directory with the latest snapshot
+> from the ieee1394 website.
+>=20
+> Looking forward for any help, thanks a lot!
+>=20
+> Fabian
+>=20
+> Here the answer to the questions on the website:
+>=20
+> # kernel version
+> 2.6.6 (7 tested but also no result, has also sound problems
+> therefore not my default)
+>=20
+> # ieee 1394 version
+> ieee1394_2.6_trunk.tar.gz from Sep 21
+>=20
+> # libraw version
+> libraw1394-0.9.0
+>=20
+> # which driver: TI PCILynx or OHCI
+> ohci1394
+>=20
+> # relevant messages from dmesg
+> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> ieee1394: Node added: ID:BUS[0-00:1023]=20
+> GUID[0030e000e0009745]
+> scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+> ieee1394: sbp2: Error logging into SBP-2 device - login
+> timed-out
+> sbp2: probe of 0030e000e0009745-1 failed with error -16
+>=20
+> # output of /proc/bus/ieee1394/devices (if available)
+> not available
+>=20
+> # adapter card model and/or OHCI chipset
+> unknown, the one which ships with the A7N8X
+> motherboard
+>=20
+> # output of lspci
+> 0000:00:00.0 Host bridge: nVidia Corporation nForce2
+> AGP (different version?) (rev a2)
+> 0000:00:00.1 RAM memory: nVidia Corporation nForce2
+> Memory Controller 1 (rev a2)0000:00:00.2 RAM memory:
+> nVidia Corporation nForce2 Memory Controller 4 (rev
+> a2)0000:00:00.3 RAM memory: nVidia Corporation nForce2
+> Memory Controller 3 (rev a2)0000:00:00.4 RAM memory:
+> nVidia Corporation nForce2 Memory Controller 2 (rev
+> a2)0000:00:00.5 RAM memory: nVidia Corporation nForce2
+> Memory Controller 5 (rev a2)0000:00:01.0 ISA bridge:
+> nVidia Corporation nForce2 ISA Bridge (rev a3)
+> 0000:00:01.1 SMBus: nVidia Corporation nForce2 SMBus
+> (MCP) (rev a2)
+> 0000:00:02.0 USB Controller: nVidia Corporation nForce2
+> USB Controller (rev a3)
+> 0000:00:02.1 USB Controller: nVidia Corporation nForce2
+> USB Controller (rev a3)
+> 0000:00:02.2 USB Controller: nVidia Corporation nForce2
+> USB Controller (rev a3)
+> 0000:00:04.0 Ethernet controller: nVidia Corporation
+> nForce2 Ethernet Controller (rev a1)
+> 0000:00:05.0 Multimedia audio controller: nVidia
+> Corporation nForce MultiMedia audio [Via VT82C686B]
+> (rev a2)
+> 0000:00:06.0 Multimedia audio controller: nVidia
+> Corporation nForce2 AC97 Audio Controler (MCP) (rev a1)
+> 0000:00:08.0 PCI bridge: nVidia Corporation nForce2
+> External PCI Bridge (rev a3)0000:00:09.0 IDE interface:
+> nVidia Corporation nForce2 IDE (rev a2)
+> 0000:00:0c.0 PCI bridge: nVidia Corporation nForce2 PCI
+> Bridge (rev a3)
+> 0000:00:0d.0 FireWire (IEEE 1394): nVidia Corporation
+> nForce2 FireWire (IEEE 1394) Controller (rev a3)
+> 0000:00:1e.0 PCI bridge: nVidia Corporation nForce2 AGP
+> (rev a2)
+> 0000:01:09.0 SCSI storage controller: Adaptec
+> AHA-2940U/UW/D / AIC-7881U (rev 01)
+> 0000:02:01.0 Ethernet controller: 3Com Corporation
+> 3C920B-EMB Integrated Fast Ethernet Controller
+> [Tornado] (rev 40)
+> 0000:03:00.0 VGA compatible controller: nVidia
+> Corporation NV11 [GeForce2 MX/MX 400] (rev a1)
+>=20
+
+--=-0h/ejO4UpS+Lr53G95EQ
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.4 (GNU/Linux)
+
+iD8DBQBBT2nJ6/GsByRTM14RAoBkAJ0ezwa3QPNAB2pajnmIxomO9MpzwgCeI6Du
+jpSrCjmh/6RYLugtuaeftc4=
+=Jvwz
+-----END PGP SIGNATURE-----
+
+--=-0h/ejO4UpS+Lr53G95EQ--
+
 
 
 
