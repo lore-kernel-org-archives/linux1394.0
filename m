@@ -1,52 +1,96 @@
-Subject: Re: libdc1394 compatible cameras wanted
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <20040202153014.GC16151@localhost>
-References: <9724.1075446345@www66.gmx.net>
-	 <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff>
-	 <20040202123658.GA16151@localhost> <1075730507.370.66.camel@spiff>
-	 <20040202153014.GC16151@localhost>
-Message-Id: <1075802704.353.20.camel@spiff>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: raw1394 bandwidth allocation
+Message-ID: <20040203083815.GA29630@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <20040201140737.5b9ec345.hvilleneuve@cvds.com> <200402022148.i12Lminl008108@einhorn.in-berlin.de>
 Mime-Version: 1.0
+In-Reply-To: <200402022148.i12Lminl008108@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  3 02:06:07 2004
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Feb  3 00:39:05 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, 2004-02-02 at 16:30, Arne Caspari wrote:
+Reply to the mail from Stefan Richter (stefanr@s5r6.in-berlin.de):
 
-> > > Immediately crashes coriander though.
-> >=20
-> > I imagine coriander works until you run the display? The display has
-> > problems with large images (larger than the overlay capabilities of your
-> > video card). If it crashes somewhere else I'd be interested to know more
-> > about this bug...
->=20
-> Yes, it is crashing when running the display.=20
+> On  1 Feb, Hugo Villeneuve wrote:
+> > I think that bandwidth and isochronous channels allocation should
+> > go in the kernel. I work with FireWire audio devices, and sometimes
+> > the streaming application would crash or hangs. Then, when I want
+> > to restart it, I need to power off and then on the device, or
+> > generate a bus reset to free the resources in order to be able to
+> > stream audio again on that device. In fact, I ended up putting a
+> > "bus reset" button on the gui as a very ugly "hack" to free the
+> > resources.
+> 
+> So we have the two requested features for raw1394:
+> a) unattended reallocation of iso resources within 1000ms after
+>    a bus reset;
+> b) unattended deallocation of iso resources, associated with an
+>    fd, as soon as the fd is closed.
+> Resources mean channels and bandwith here.
 
-I'm working on this. If you have a chance to try your camera on a
-machine with a 2048x2048 size limit for the overlay it should work. What
-is the size limit of your current video card (using xvinfo)?
-=20
-> Coriander often crashes if I remove the device and the "No 1394 camera
-> found" dialog comes up btw.
+a) is a requirement of the ieee 1394 protocol. Suggestions to leave bus reset 
+handling and reallocation of resources after bus reset to the application would 
+mean that an application can not be guaranteed to be conformant to ieee1394. 
+Even if this really is not causing problems in real live, this is really bad.
 
-Are you using coriander 1.0.0-pre1?
+My applications will be compared to their Windows(TM) pendands. Bandwidth management 
+works perfectly on Windows(TM) machines - I know that, I wrote and tested the drivers 
+for our firewire devices. On Windows, this works because 
 
-(As this discussion is a bit OT, I propose we continue it on the libdc
-list...)
-
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+  1) the driver handles bus resets with an interrupt handler. Therefore it is able to 
+     reclaim resources within 1 sec. This works regardless of how well written the application 
+     is. Whoever uses my driver - it is guaranteed that he never screws up the 1394 bus!
+     
+  2) The driver recognizes if the application using this driver is gone. It is then able to 
+     shut down the device properly and free the resources allocated for the device. 
 
 
+If you compare this to an application running on Linux using libraw1394 you notice the missing 
+functionality: 
+
+  1) There can be situations where the application is not able to reclaim resources in time. It could be 
+     swapped out, it could be suspended or it could be badly written ( ie. not calling raw1394_loop_iterate in time ).
+     This leads to the situation where other devices / applications may claim resources belonging to the application. 
+     As a consequence the 1394 can be screwed up and there is no way for the application to avoid it. BAD!
+
+  2) With the current software, it is impossible to handle badly written apps. If an application crashes or otherwise 
+     fails to handle resources correctly, it renders the 1394 bus unusable for other application or devices. BAD!
+
+
+Even the changes to raw1394 solve only part of the problem. These are the problems which remain: 
+
+  a) Since raw1394 would not know the device the resources were allocated for, it would reclaim the resources even 
+     if the device was unplugged.
+
+  b) If the application crashes, the device which was controlled by the application is still streaming data. As raw1394 
+     will free resources for this device, the device is streaming without resources allocated. 
+
+
+I really want to solve these issues. From my experience with Windows systems, I know that many people accidently try 
+to exceed bandwidth on the bus when they are using more than one camera. Also channels need to be correctly allocated 
+even if multiple applications are used. 
+
+So these are the solutions I see: 
+
+ I) Do the same thing windows does: Write a kernel mode driver for each device ( or device class ). I would consider this 
+    a bad thing to do.
+
+ II) Implement full resource management capabilities. I am thinking of a user space daemon where applications register and 
+     unregister devices and their bandwidth/channel needs. Also apps should be able to register an un-initialize policy for 
+     devices. 
+
+What do you think about such a user space daemon?
+
+ -Arne
+
+
+
+> 
 
 
 
