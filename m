@@ -1,40 +1,70 @@
-From: Olaf Hering <olh@suse.de>
-Subject: wrong prototype in branches/linux-2.4/sbp2.h
-Message-ID: <20030729183839.GA27565@suse.de>
+Subject: csr1212 and updating the config rom from user space
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1059500775.6711.1347.camel@stevek.acms.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 29 11:41:08 2003
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jul 29 10:49:19 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I think this one is required for rev 1018.
+I'm working on a mechanism that user space programs can use to add,
+modify, and remove sub-trees in the config rom.  The user space program
+would use csr1212.[ch] directly to create its own keyval tree of just
+the items it wants in the config rom that is to be attached to the root
+directory.  The user space program then creates a config rom image of
+just its sub-tree.  It then uses libraw1394 to pass the sub-tree image
+to the kernel space code where the sub-tree is parsed back into a keyval
+tree and attached to the root directory.  The kernel code would return
+an identifier that is unique to the raw1394 file handle that the
+sub-tree came from.
 
+This change impacts the libraw functions raw1394_update_config_rom() and
+raw1394_get_config_rom() along with their associated functions in the
+raw1394 driver.  Either those 2 functions need to be removed and
+replaced with similar functions that is compatible with the update
+method I described above or those 2 functions get modified in such a way
+that'll break the API.
 
-diff -u linux-2.4.21/drivers/ieee1394/sbp2.h linux-2.4.21.x86_64/drivers/ieee1394/sbp2.h
---- linux-2.4.21/drivers/ieee1394/sbp2.h        2003-07-29 17:29:31.000000000 +0200
-+++ linux-2.4.21.x86_64/drivers/ieee1394/sbp2.h 2003-07-29 17:42:03.000000000 +0200
-@@ -482,9 +482,9 @@
+Right now both functions are used to replace the entire config rom
+image.  The parameter rom_version used by both functions is the key to
+ensuring that updates from 2 different sources don't accidentally erase
+the other's update (kind of like a compare-and-swap lock request).
 
- #ifdef CONFIG_IEEE1394_SBP2_PHYS_DMA
- static int sbp2_handle_physdma_write(struct hpsb_host *host, int nodeid, int destid, quadlet_t *data,
--                                     u64 addr, unsigned int length, u16 flags);
-+                                     u64 addr, size_t length, u16 flags);
- static int sbp2_handle_physdma_read(struct hpsb_host *host, int nodeid, quadlet_t *data,
--                                    u64 addr, unsigned int length, u16 flags);
-+                                    u64 addr, size_t length, u16 flags);
- #endif
+The way I envision the interface changing is that the get_config_rom()
+function or its replacement would become deprecated.  The rom_version
+parameter would be changed to rom_generation and match the generation
+number in the bus info block.  get_config_rom() would no longer be
+involved in the config rom update process.  It use would be deprecated
+because the same information is available through block read request of
+the local node.
 
+The semantics of the update_config_rom() function or its replacement
+would be significantly different.  The rom_version parameter would be
+replaced with a configrom_dir_id parameter.  When the update function is
+called with a sub-tree image and configrom_dir_id = 0, the sub-tree is
+added to the full config rom at the root directory.  The update routine
+will return an id number for the sub-tree that was just added.  If the
+update function is called with a sub-tree image and configrom_dir_id is
+set to a previously returned value, then the sub-tree associated with
+the configrom_dir_id number will be replaced with the new sub-tree.  If
+the update function is called with no sub-tree and configrom_dir_id is
+set, then the associated sub-tree will be deleted.  configrom_dir_id
+numbers would be assigned on a per handle basis.
 
-static int sbp2_handle_physdma_write(struct hpsb_host *host, int nodeid, int destid, quadlet_t *data,
-                                     u64 addr, size_t length, u16 flags)
-{
+The code changes to libraw1394 may be small, but the changes to the API
+and how that API is used are not so insignificant and I would like to
+get some feed back as to how others feel about this API change.
 
+Thanks in advance for any thoughts anyone can provide.
 
 -- 
-USB is for mice, FireWire is for men!
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
 
 
 
