@@ -1,28 +1,31 @@
-Message-ID: <20040222032643.50584.qmail@web60310.mail.yahoo.com>
-From: Girish Wadhwani <gwadh@yahoo.com>
-Subject: libiec61883
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: build error with current -bk
+Message-ID: <20040221162446.GA2076@phunnypharm.org>
+References: <20040221020233.009a87ed.akpm@osdl.org>
+Mime-Version: 1.0
+In-Reply-To: <20040221020233.009a87ed.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 21 19:34:02 2004
+Date: Sat Feb 21 08:49:02 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello,
+On Sat, Feb 21, 2004 at 02:02:33AM -0800, Andrew Morton wrote:
+> drivers/ieee1394/sbp2.c: In function `sbp2_alloc_device':
+> drivers/ieee1394/sbp2.c:730: `host' undeclared (first use in this function)
+> drivers/ieee1394/sbp2.c:730: (Each undeclared identifier is reported only once
+> drivers/ieee1394/sbp2.c:730: for each function it appears in.)
 
-I was trying to check out libiec61883 with subversion
-and there seem to be no files checked in. Is there
-anybody working on it? Where can I find the code?
+Already fixed.
 
-Thanks,
-Girish 
-
-
-__________________________________
-Do you Yahoo!?
-Yahoo! Mail SpamGuard - Read only the mail you want.
-http://antispam.yahoo.com/tools
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
