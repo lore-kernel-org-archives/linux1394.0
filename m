@@ -1,39 +1,27 @@
-Message-Id: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
-From: "Gothard, Benny M." <BENNY.M.GOTHARD@saic.com>
-Subject: help
+Message-ID: <3EEA5CE5.5090701@cs.unc.edu>
+From: Justin Hensley <hensley@cs.unc.edu>
 MIME-Version: 1.0
+Subject: rebuild modules ieee1394 only?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 13 19:58:08 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Fri Jun 13 16:24:18 2003
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-Multiple simultaneous camera captures.
+Is it possible to rebuild only the ieee1394 kernel modules (instead of 
+the entire set of modules)?
+I'm fairly happy with my current kernel.  I don't want to rebuild the 
+entire kernel. I just want to rebuild several modules that have been 
+patched (agpgart so that non-nvidia graphics cards will work, and 
+ieee1394 so the onboard firewire will work)
 
+is this possible?
 
-To my knowledge the only way to grab simultaneous images from multiple 
-cameras is if these cameras have internal frame grabbers and synchronous 
-trigger inputs. Otherwise one would need to both sync the triggers, and 
-time sync the data outputs, or have separate 1394 phy busses for each 
-sync triggered camera. Like wise how can one use 1394 to give 
-simultaneous triggers to multiple cameras. Your thoughts?
+current rh9 (kernel 2.4.20-18-9.athlon)
 
-thanks  benny m gothard
-
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
-Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com
-(default reply)
-SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com)
-(alternate)
-8100 Shaffer Parkway #100
-Littleton Co 80127				mobile cell 303 503 6959
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-http://www.saic.com/
+thanks!
+-j
 
 
 
