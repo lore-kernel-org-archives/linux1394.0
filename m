@@ -1,19 +1,24 @@
-From: Bill Fink <billfink@mindspring.com>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Proposed debugging changes
-Message-Id: <20050406005728.07bc6c7f.billfink@mindspring.com>
-In-Reply-To: <20050405203445.GX1111@conscoop.ottawa.on.ca>
+Message-ID: <20050406043314.GA9422@phunnypharm.org>
 References: <20050405203445.GX1111@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
+In-Reply-To: <20050405203445.GX1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr  5 21:58:10 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Apr  5 21:32:07 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jody McIntyre <scjody@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 5 Apr 2005, Jody McIntyre wrote:
+I like it. Always wanted a way to control which parts of the debug came
+out, which usually meant hand hacking.
 
++1 from me
+
+On Tue, Apr 05, 2005 at 04:34:45PM -0400, Jody McIntyre wrote:
 > I would like to change the way debugging is implemented in ieee1394, to
 > allow runtime control and more fine-grained control of what is printed.
 > Here's what I propose:
@@ -61,33 +66,27 @@ On Tue, 5 Apr 2005, Jody McIntyre wrote:
 >  40000000 - (reserved)
 >  80000000 - (reserved)
 > 
+> 
 > I'll probably implement this in the next few days unless anyone has any
 > better suggestions.
+> 
+> Jody
+> 
+> 
+> -------------------------------------------------------
+> SF email is sponsored by - The IT Product Guide
+> Read honest & candid reviews on hundreds of IT Products from real users.
+> Discover which products truly live up to the hype. Start reading now.
+> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-I was going to ask about eth1394 but in checking its source code it
-seems it doesn't have any debug prints.
-
-If you go with the above, how about merging the ohci1394 and pcilynx
-cases to save some bits for other future use.
-
-Actually I think it would be better to have separate debug control for
-each driver rather than a messy bitmask, something along the lines of:
-
-	/sys/bus/pci/drivers/ohci1394/debug
-	/sys/bus/pci/drivers/pcilynx/debug
-	/sys/bus/ieee1394/debug				[for core/nodemgr]
-	/sys/bus/ieee1394/drivers/raw1394/debug
-	/sys/bus/ieee1394/drivers/video1394/debug
-	/sys/bus/ieee1394/drivers/dv1394/debug
-	/sys/bus/ieee1394/drivers/sbp2/debug
-
-I think that might be easier to use.  The individual debug settings
-could have values differentiating the breakdowns you gave above.
-
-In any event what you are proposing is a major improvement over the
-current situation.
-
-						-Bill
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
