@@ -1,51 +1,49 @@
-Message-ID: <3F4BC698.8050900@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: csr1212 and updating the config rom from user space
-References: <1059500775.6711.1347.camel@stevek.acms.com>	 <3F46333C.7000908@ict.tuwien.ac.at>	 <1061575677.6662.221.camel@stevek.acms.com>	 <3F4A3445.9090300@ict.tuwien.ac.at> <1061920363.6662.574.camel@stevek.acms.com>
-In-Reply-To: <1061920363.6662.574.camel@stevek.acms.com>
+Subject: running dma failed because node ID is not valid
+From: Dan Dennedy <dan@dennedy.org>
+Message-Id: <1061925058.9329.252.camel@dan>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug 26 13:50:30 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue Aug 26 12:31:51 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net, MIGUEL GALVES <ra992237@ic.unicamp.br>
 
-Steve Kinneberg wrote:
-> My original thought was to just attach user space sub-trees directly to
-> the kernel's ConfigROM tree.  The problem is converting all the user
-> space pointers and kernel space pointers and making the entire tree
-> visible to user space would have been quite a mess at best.
+I do not know why you receive this error message. Perhaps someone else
+knows.
 
-Ack.
+-----Forwarded Message-----
+Subject: Re: libdc1394
+Date: 26 Aug 2003 12:32:14 -0300
 
->>I am not sure, if we could find other exceptions. The main question is: 
->>If a device has some feature, let's assume printer capabilities. And 
->>let's assume there are two different protocols (software interfaces) to 
->>control a printer via IEEE 1394. If somebody writes a user space 
->>application to control the printer, will there be one application 
->>supporting both protocols or will there be two programs, one supporting 
->>protocol A and one supporting protocol B.
->>I think, it could be possible, that one application (supporting protocol 
->>A) starts. I t will look for a printer instance directory. It will not 
->>find one and add a new printer instance directory containing a unit 
->>dirctory for protocol A. Then the second application is started. It will 
->>find the instance directory and try to add a unit directory for protocol B.
->>I think, it is reasonable to have two separate programs. An analogue 
->>example: To export file systems over TCP networks we have several 
->>separate servers: smbd, nfsd etc. There is no single fs-over-tcp-daemon. 
->>So the situation here might be similar. 
-> 
-> 
-> Good point.  Definitely food for thought.  If an interface were to be
-> created that would allow a program/module to add a unit directory to an
-> instance directory created by a different program/module.  How would the
-> program/module adding a unit directory select an instance directory if
-> there were multiple instances of a given functionality?
+Hello Dan,
 
-I do not know. Probably the first one it finds?
+I'm having some problems to use
+libdc1394 in a linux distro we made here.
 
-Manfred
+Our distro is base on kernel 2.4.18, with
+rtlinux 3.1 patch, and is running on a PC104
+pentium 3.
+
+When I try to run grab_gray_image,
+it prints a message saying that no cameras where
+found. 
+I made a program that does not check if cameras are
+available or not. It just try to setup
+firs node on the bus, and ohci1394 driver
+is printing the message 
+"running dma failed because node ID is not valid"
+
+Do you have any idea why this is happenning ?
+
+I used the same hardware setup running
+connectiva linux and it worke fine.
+
+Thanks
+
+Miguel
+
+
 
 
 
