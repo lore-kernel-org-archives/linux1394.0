@@ -1,37 +1,34 @@
-Subject: SVN trouble
-From: Jurgen Kramer <gtm.kramer@inter.nl.net>
-Message-Id: <1046973405.959.8.camel@paragon.slim>
+From: Ben Collins <bcollins@debian.org>
+Subject: Major changes coming to trunk
+Message-ID: <20030306163906.GC6945@phunnypharm.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  6 09:56:01 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar  6 08:41:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+If anyone wants to backport things from trunk to linux-2.4 branch and
+wants it to be easy, they might want to do it now :)
 
-I have some trouble accessing the svn repo's. When a do an update I get
-this message:
+I am about to start converting trunk to the new sysfs interface.
+IEEE-1394 will become a legitimate bus in the sysfs interface,
+ohci1394/pcilynx will provide buses with devices and the drivers like
+sbp2/video1394/dv1394/amdtp will provide drivers for the devices on the
+bus.
 
-svn: Error string not specified yet
-svn: REPORT request failed on /linux1394/trunk
-svn: The REPORT status was 405, but expected 200.
-
-When I try a fresh checkout I get this:
-
-svn: RA layer request failed
-svn: PROPFIND of /: 405 Method Not Allowed
-
-What can be the problem? Upgrading the svn package didn't help.
-
-Greetings,
-
-Jurgen
+This will pretty much change all code we use to handle probing and
+matching devices as it is now. In the end, it will make it easier for
+things like ALSA and V4L to provide ieee1394 drivers outside of the 1394
+driver tree and it will make us less of a gimp in the 2.5 kernel.
 
 -- 
-Jurgen Kramer <gtm.kramer@inter.nl.net>
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
