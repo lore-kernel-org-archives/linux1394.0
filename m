@@ -1,41 +1,35 @@
-Message-ID: <3EA439A0.1070507@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: Multiple LUNs Issue
+Message-ID: <NDBBLGIKBJENLAMOLFHGAEBFBOAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: Re: Do I have an IRM problem?
-References: <3E9F93C9.1060005@keyww.com> <1050675534.16701.23.camel@localhost>
+In-Reply-To: <1050847129.24706.9.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 21 11:35:08 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Apr 21 06:40:09 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux-1394-Users <linux1394-user@lists.sourceforge.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Dan Dennedy wrote:
-> This sounds very much like an IRM problem. The root node must be cycle
-> master. gscanbus is very nice at showing topology, issuing resets, and
-> seeing the topology change.
-> 
-> I have noticed that at some point last year, ohci1394 was improved in
-> how it establishes itself as root during bus reset and the module param
-> attempt_root went away. This was working good for me. Recently, I have
-> been having problems with my digital camera working automatically
-> because quite often a non-cycle master capable node is becoming root. I
-> also see the ohci1394 attempt_root module parameter is back. (Or did it
-> never leave? Me gets confused keeping track of changes.) Try using
-> attempt_root=1.
+> >    I'm just guessing that possibly your kernel is set up to only look at
+> > the first LUN?
+>
+> This does not apply with current version of sbp2 multi-lun because I am
+> registering them with SCSI as discrete units. This is something Ben
+> wanted to change, and I tried. However, I find the
+> sbp2+bus_reset+nodemgr SCSI registration process strange and difficult
+> enough without adding true LUN support. Besides, its not like these are
+> true SCSI addresses anyway.
 
-So, for the naive, how exactly is this done? This is something I pass 
-during a module load? I just list the 3 1394 modules in /etc/modules and 
-let the system do the rest. Is this something I can do in there? Or is 
-this a compilation thing?
+Cool Dan. I just saw it and thought it might be part of the issue. I guess
+it would be if you and Ben ever do change the way this is done.
 
-Using gscanbus, I am seeing as you say. I assume the "top" node is the 
-root node; it's not always the node of the box running gscanbus though.
+Sorry to soak up bandwidth.
 
--- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+Cheers,
+Mark
+
 
 
 
