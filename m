@@ -1,72 +1,43 @@
-Message-ID: <41E7AA0E.4030103@s5r6.in-berlin.de>
+Message-ID: <41E79169.4060709@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Reply-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 MIME-Version: 1.0
-Subject: Re: [UPDATE PATCH] ieee1394/sbp2: use ssleep() instead of	schedule_timeout()
-References: <20050107213400.GD2924@us.ibm.com>	 <17a9eec54394ded0a28295a6548a5c65@localhost>	 <20050110173945.GB3099@us.ibm.com> <1105678375.7830.81.camel@kino.dennedy.org>
-In-Reply-To: <1105678375.7830.81.camel@kino.dennedy.org>
+Subject: Re: Fw: [Bugme-new] [Bug 4004] New: kernel can't detect ipod
+References: <20050111170416.GB17120@conscoop.ottawa.on.ca>	 <de010f22fa2cfa780aadb17d78adeb8a@localhost>	 <20050112220546.GA25389@conscoop.ottawa.on.ca>	 <20050112233239.GC25389@conscoop.ottawa.on.ca> <1105677331.7830.66.camel@kino.dennedy.org>
+In-Reply-To: <1105677331.7830.66.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 14 03:18:17 2005
+Date: Fri Jan 14 01:33:08 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
-Cc: Nishanth Aravamudan <nacc@us.ibm.com>, kj <kernel-janitors@lists.osdl.org>, lkml <linux-kernel@vger.kernel.org>
 
 Dan Dennedy wrote:
-> On Mon, 2005-01-10 at 09:39 -0800, Nishanth Aravamudan wrote:
->> On Sun, Jan 09, 2005 at 10:01:21AM +0100, Stefan Richter wrote:
->> > Nishanth Aravamudan wrote:
->> > >@@ -902,8 +902,7 @@ alloc_fail:
->> > >	 * connected to the sbp2 device being removed. That host would
->> > >	 * have a certain amount of time to relogin before the sbp2 device
->> > >	 * allows someone else to login instead. One second makes sense. */
->> > >-	set_current_state(TASK_INTERRUPTIBLE);
->> > >-	schedule_timeout(HZ);
->> > >+	ssleep(1);
->> > 
->> > Maybe the current code is _deliberately_ accepting interruption by 
->> > signals but trying to complete sbp2_probe() anyway. However it seems 
->> > more plausible to me to abort the device probe, for example like this:
->> > if (msleep_interruptible(1000)) {
->> > 	sbp2_remove_device(scsi_id);
->> > 	return -EINTR;
->> > }
-[...]
->> I am trying to audit all usage of schedule_timeout() and the
->> semantic interpretation (to me) of using TASK_INTERRUPTIBLE is that you wish to
->> sleep a certain amount of time, but also are prepared for an early return on
->> either signals or wait-queue events. [...]
-> 
-> Sounds like a sign-off. Any other input before I request Stefan to make
-> the final decision?
+> What is the conclusion on this?
+> I have committed a number of patches tonight that I am fairly confident
+> are safe and correct. Do you want to wait and test the stability after
+> the already committed patches before committing this one? Or, Stefan, do
+> you want to be the second signer on this one, I can commit it, and then
+> we can get the original bug reporter to test it?
 
-Don't count on me here. I do not even know /which/ situations might
-introduce signals or wait queue events at this point. The only one that
-occurred to me is when nodemgr is about to be killed. In this situation,
-it is hardly beneficial to continue with the login. But there may be
-other events I do not know about which should not result in sbp2 giving
-up. Sorry, I should have been clear about this in my previous post.
+About signing it off: So far I only looked at the code but did not run
+it. I cannot really test it because 1. the few devices I have are not
+affected and 2. I will be out of town.
 
->> > Anyway, signal handling does not appear to be critical there.
+About the order of tests and commission: The possible effects of the
+last committed patches to this particular problem are not clear to me.
+In the best case, they might already solve the case although weaknesses
+of nodemgr WRT timing remain. I suggest: Commit Jody's patch, then ask
+the reporter in http://bugme.osdl.org/show_bug.cgi?id=4004 to try the
+drivers from our repo _without_ and _with_ IRM disabled. We should also
+post the same request for feedback at linux1394-user, because this and
+similar problems were brought up there several times recently and in the
+past. --- This means of course, if we are lucky and the new code already
+works for these people without the new IRM workaround, we should
+strongly consider to back the disable_irm patch out again.
 
-Or rather, it is not that important (although desirable) to always wait
-for 1000ms. This is just necessary for when another initiator was logged
-in into the target but did not reconnect or login again immediately
-after a bus reset. (Assuming the other initiator or the local host or
-the target require exclusive login, which is more common than concurrent
-login.)
-
->> Just out of curiousity, doesn't that run the risk, though, of
->> signal_pending(current) being true for quite a bit of time following the
->> timeout?
-> 
-> How much of this is "curiosity" vs a real risk?
-
-Well, what might those events be? May we hold them off for one second?
-(Or perhaps even longer if we are about to login to several targets.)
-Should sbp2 proceeed to login when such events occur? I can't answer
-this for sure. Sorry,
+This might be more productive than asking the users to first try drivers
+from svn, than try with the patch on top of it.
 -- 
 Stefan Richter
 -=====-=-=-= ---= -===-
