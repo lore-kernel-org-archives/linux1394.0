@@ -1,66 +1,60 @@
-Subject: Re: Hamamatsu ORCA Firewire Camera doesn't work (coriander v0.32)
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <200305221542.26957.michael.born@stud.uni-hannover.de>
-References: <200305221542.26957.michael.born@stud.uni-hannover.de>
-Message-Id: <1053707835.413.34.camel@hobbes>
+Subject: Re: An idea for the nodemgr
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030523063011.50657.qmail@web12001.mail.yahoo.com>
+References: <20030523063011.50657.qmail@web12001.mail.yahoo.com>
+Message-Id: <1053706810.7574.4186.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 23 09:34:10 2003
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri May 23 09:21:08 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Michael Born <michael.born@stud.uni-hannover.de>
-Cc: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Bradley Klinkradt <b_klinkradt@yahoo.com>
+Cc: Ben Collins <bcollins@debian.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hi Michael,
+On Thu, 2003-05-22 at 23:30, Bradley Klinkradt wrote:
+> I am a little out of date with the current eth1394
+> implementation, but as I recall it is currently
+> functioning as an Ethernet emulation.  That is the ARP
+> tables see the network driver as an Ethernet device,
+> which does the required conversions between RFC 2734,
+> and conventional Ethernet packets. Is this correct?
 
-On Thu, 2003-05-22 at 15:42, Michael Born wrote:
-> Hi listmembers,
->=20
-> I could not get my new camera working with coriander. Does anybody have t=
-his=20
-> camera up and running under Linux?
->=20
-> Here are some infos coriander gives.
->=20
-> Name: HAMAMATSU C4742-95-12NRG v1.0
+Yep that's still correct.  Fortunately, there's not a whole lot that
+needs translating.  
 
-If I'm not mistaken this camera is using Format7, right? In that case
-you will have to wait a little bit because there is still a little bug
-in coriander regarding this format and I will receive a test cam with
-format7 support early June.
+> 
+> I have previously attempted to use a 64-bit address
+> (GUID) within the ARP tables but did not have much
+> success.  This resulted in the creation of a few
+> simple routines to provide address resolution routines
+> which required some basic house-keeping after a bus
+> reset.  But worked quite nicely.  This does mean
+> throwing out the provided ARP routines...unless some
+> sort of double resolution is done where the
+> RFC2734-ARP resolves to an Ethernet address.  But this
+> seems a little obscure and unnecessary.  
 
-> When I start ISO:
->=20
-> ERROR: ISO not properly restarted. Trying again after 1 second
-> ERROR: Can't start ISO, giving up...
-> Invalid framerate. Updating to nearest: 15 fps
+As Ben has pointed out, the Linux networking stack supports 64 bit MAC
+addresses.  I think all that needs to really be done is to ensure that
+the netdevice struct is set to the correct values and the ARP packet is
+translated properly.  Regardless, I'll find out what really needs to be
+done soon enough.
 
-Hum... If the cam is trying to set some FPS it's not using Format_7
-after all... Which format are you using?
+> 
+> Just my 2c worth!
+> 
+> Regards,
+> Brad
+> 
 
-> I also can force coriander to crash when swiching the Format (Services ->=
-=20
-> receive).
-> Can I send some debug info (how to get?) to somebody?
-
-Besides the goos tips of Dan, you can also try ealier versions of
-coriander until it works (F7 worked in version 27.1 I guess). Knowing a
-working version can be a very useful debug info for me.
-
-If it's not a format7 issue then I will forward your problem to someone
-at HPK.
-
-For the debug info you can cut&paste the bugbuddy output (if any) and
-send it directly to me.
-
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
 
 
