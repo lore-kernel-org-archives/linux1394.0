@@ -1,39 +1,41 @@
-From: "Matt Pujol" <mattp@lsil.com>
-Subject: 1394 Testing
-Message-Id: <LCEIIHMNDMMNBIKJGOEKCEGODEAA.mattp@lsil.com>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH 2.5.bk] allow sbp2 driver to compile again
+Message-ID: <20021030155005.GI1521@phunnypharm.org>
+References: <20021030141338.GF17103@tahoe.alcove-fr> <20021030142611.GG1521@phunnypharm.org> <20021030143218.GH17103@tahoe.alcove-fr> <20021030143720.GH1521@phunnypharm.org> <20021030144004.GI17103@tahoe.alcove-fr>
+Mime-Version: 1.0
+In-Reply-To: <20021030144004.GI17103@tahoe.alcove-fr>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 30 12:26:12 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 30 07:51:05 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Stelian Pop <stelian.pop@fr.alcove.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-There was a recent fray (a branch of a thread) that touched on formalized
-testing of 1394.  Well, here's how the big boy(s) do(es) it
-http://www.microsoft.com/hwdq/hwtest/search/details.asp?ID=394.
+On Wed, Oct 30, 2002 at 03:40:04PM +0100, Stelian Pop wrote:
+> On Wed, Oct 30, 2002 at 09:37:20AM -0500, Ben Collins wrote:
+> 
+> > > While we are at it, there are a lot of 'bad: scheduling while atomic!'
+> > > and 'sleeping function called from illegal context' when loading
+> > > the ohci1394/sbp2 drivers (detailed stack available when compiling
+> > > with CONFIG_DEBUG_KERNEL)...
+> > 
+> > Yeah, I've noticed aswell. Problem is I don't have a machine that runs
+> > 2.5.x stable enough to do some testing.
+> 
+> Well, it should just be stable enough to survive a modprobe ohci1394...
 
-I found it pretty interesting reading.  Maybe we could call it lickel.
+I don't have any i386's to test with. I'm doing all my 1394 development
+on ultrasparc, and a little on ia64, parisc, and powerpc...you know,
+real machines :)
 
-Regards,
+I'll be able to look at this over the weekend.
 
-Matt
-
-/***********************
-Matt Pujol
-CoreWare Product Marketing
-USB and 1394 CoreWare Technologies
-Consumer Custom Solutions Division
-
-LSI Logic
-2001 Danfield Court
-Fort Collins, Co 80525
-970-206-5816
-970-206-5116 fax
-matt.pujol@lsil.com
-***********************/
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
