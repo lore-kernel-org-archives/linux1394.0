@@ -1,57 +1,133 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Bug in hpsb_make_writepacket
-Message-ID: <20021105153637.GM586@phunnypharm.org>
-References: <3DC6D9F4.6060906@ict.tuwien.ac.at> <20021104231449.GF586@phunnypharm.org> <3DC782D4.9000804@ict.tuwien.ac.at>
-Mime-Version: 1.0
-In-Reply-To: <3DC782D4.9000804@ict.tuwien.ac.at>
+Message-ID: <002901c284dd$957f4520$2b7be792@ict.ru.ac.za>
+From: "John Shepherd" <g99s2711@campus.ru.ac.za>
+Subject: Bug in amdtp write_fop.
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_0026_01C284EE.5585A520"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov  5 07:37:17 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Nov  5 07:12:05 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Nov 05, 2002 at 09:35:32AM +0100, Manfred Weihs wrote:
-> Ben Collins wrote:
-> >>BTW another question: Why did we remove the hpsb_make_writebpacket and 
-> >>hpsb_make_reqdbpacket functions? Why not allow a driver to send block 
-> >>requests with size 4? I know, that it does not make much sense to send 
-> >>block requests, if we can use a quadlet request; but if a driver 
-> >>developer decides, that he wants to use block requests even with length 
-> >>4, why not?
-> >
-> >
-> >
-> >If you can give me a good reason to complicate the functions exposed to
-> >the drivers, then I'll reconsider the change. My intention is to cleanup
-> >the functions exposed to the drivers, so they have to think less (before
-> >drivers were doing an if to see if they wanted readq/readb functions).
-> 
-> I do not think, that the new interface is less complicated. Some drivers 
-> still have to do that "if (length == 4)". Look at raw1394.c! Probably 
-> the best solution would be to provide a hpsb_make_writeqpacket, 
-> hpsb_make_writebpacket and a hpsb_make_writepacket, which calls either 
-> hpsb_make_writeqpacket or hpsb_make_writebpacket. (And the same for read).
+This is a multi-part message in MIME format.
 
-That can be avoided in raw1394, if it's looked at correctly. That's only
-because that part of raw1394 was written before hpsb_make_writepacket
-came around.
+------=_NextPart_000_0026_01C284EE.5585A520
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-What I think the best thing to do is, is to make the packet->data point
-to the quadlet in the packet, in the case of length == 4. That should
-get rid of the need for raw1394's check.
+hi -
 
-Just because there's a case like this, doesn't mean we need the
-writeq/writeb, it just means there's some tweaking to get the better
-logic. Also, I can't see how 3 interfaces is less complicated than 1.
+i am not too certain, but to me this looks like a bug in amdtp_write f_op:
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+size_t length;
+=20
+ if (s->packet_pool =3D=3D NULL)
+  return -EBADFD;
+
+ /* Fill the circular buffer from the input buffer and...
+    ...handler frees a packet list.
+  */
+
+ for (i =3D 0; i < count; i +=3D length) {
+          p =3D buffer_put_bytes(s->input, count, &length);
+          copy_from_user(p, buffer + i, length);
+          if (s->input->length < s->input->size)
+               continue;
+
+                .
+                .
+                .
+                .
+}
+
+i cannot see where the length var is ever assigned any value...i am wonderi=
+ng maybe this could cause some strange errors.
+=20=20
+john.
+
+"Here lies one whose name was writ in water"
+                                                                    - John =
+Keats.
+
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D
+John Shepherd
+
+Dept. of Computer Science
+Rhodes University
+Grahamstown
+South Africa
+6140.
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D
+
+------=_NextPart_000_0026_01C284EE.5585A520
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML><HEAD>
+<META content=3D"text/html; charset=3Diso-8859-1" http-equiv=3DContent-Type>
+<META content=3D"MSHTML 5.00.2920.0" name=3DGENERATOR>
+<STYLE></STYLE>
+</HEAD>
+<BODY background=3D"" bgColor=3D#ffffff>
+<DIV><FONT face=3D"Courier New CYR" size=3D2><FONT face=3D"Times New Roman"=
+>hi=20
+-<BR><BR>i am not too certain, but to me this looks like a bug in amdtp_wri=
+te=20
+f_op:<BR><BR></FONT>size_t length;<BR>&nbsp;<BR>&nbsp;if (s-&gt;packet_pool=
+ =3D=3D=20
+NULL)<BR>&nbsp; return -EBADFD;<BR><BR>&nbsp;/* Fill the circular buffer fr=
+om=20
+the input buffer and...<BR>&nbsp;&nbsp;&nbsp; ...handler frees a packet=20
+list.<BR>&nbsp; */<BR><BR>&nbsp;for (i =3D 0; i &lt; count; i +=3D length)=
+=20
+{<BR>&nbsp;&nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp; p =3D=20
+buffer_put_bytes(s-&gt;input, count, &amp;length);<BR>&nbsp; &nbsp;&nbsp;&n=
+bsp;=20
+&nbsp;&nbsp;&nbsp; copy_from_user(p, buffer + i, length);<BR>&nbsp;&nbsp;&n=
+bsp;=20
+&nbsp;&nbsp;&nbsp; &nbsp; if (s-&gt;input-&gt;length &lt;=20
+s-&gt;input-&gt;size)<BR>&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;=20
+&nbsp;&nbsp;&nbsp; &nbsp;&nbsp; continue;</FONT></DIV>
+<DIV>&nbsp;</DIV>
+<DIV><FONT face=3D"Courier New CYR" size=3D2>&nbsp;&nbsp;&nbsp; &nbsp;&nbsp=
+;&nbsp;=20
+&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; .</FONT></DIV>
+<DIV><FONT face=3D"Courier New CYR" size=3D2>&nbsp;&nbsp;&nbsp; &nbsp;&nbsp=
+;&nbsp;=20
+&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; .</FONT></DIV>
+<DIV><FONT face=3D"Courier New CYR" size=3D2>&nbsp;&nbsp;&nbsp; &nbsp;&nbsp=
+;&nbsp;=20
+&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; .</FONT></DIV>
+<DIV><FONT face=3D"Courier New CYR"=20
+size=3D2>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;=
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</FONT></DIV>
+<DIV><FONT face=3D"Courier New CYR" size=3D2>}</FONT></DIV>
+<DIV><BR><FONT size=3D2>i&nbsp;cannot see where the length var is ever assi=
+gned=20
+any value...i am wondering maybe this could cause some strange=20
+errors.</FONT></DIV>
+<DIV><FONT size=3D2>&nbsp; </FONT></DIV>
+<DIV><FONT size=3D2>john.</FONT></DIV>
+<DIV><BR><FONT size=3D2>"Here lies one whose name was writ in=20
+water"<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp=
+;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&n=
+bsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp=
+;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&n=
+bsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp=
+;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;=20
+- John Keats.<BR><BR>=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D<BR>John=20
+Shepherd<BR><BR>Dept. of Computer Science<BR>Rhodes=20
+University<BR>Grahamstown<BR>South=20
+Africa<BR>6140.<BR>=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D</FONT></DIV></BODY></HTML>
+
+------=_NextPart_000_0026_01C284EE.5585A520--
+
 
 
 
