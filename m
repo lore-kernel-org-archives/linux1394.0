@@ -1,54 +1,40 @@
-Subject: Re: Did anybody ever test the benchmark of 1394 ?
-From: Mark Knecht <markknecht@attbi.com>
-In-Reply-To: <PDEJKPHHEKKNFMMLJABMAELLCAAA.yongyu.ee@polyu.edu.hk>
-References: <PDEJKPHHEKKNFMMLJABMAELLCAAA.yongyu.ee@polyu.edu.hk>
-Message-Id: <1042028118.1350.29.camel@Godzilla>
-Mime-Version: 1.0
+From: "Jeremy Yu" <yongyu.ee@polyu.edu.hk>
+Subject: Did anybody ever test the benchmark of 1394 ?
+Message-ID: <PDEJKPHHEKKNFMMLJABMAELLCAAA.yongyu.ee@polyu.edu.hk>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan  8 04:14:03 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jan  7 23:30:06 2003
+Content-Type: text/plain; charset="gb2312"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jeremy Yu <yongyu.ee@polyu.edu.hk>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Jeremy,
-   You need to get the 1394 spec if you're going to operate down at this
-level of understanding of the 1394 data stream.
-
-1) 4K is the maximum Iso packet size allowed by the 1394 spec.
-2) 125uS is the clock cycle time for Iso cycles
-3) I don't know where you get a nominal bandwidth of 393Mbps, but it
-isn't going to happen. It will be lower due to Cycle Start packets and
-Async traffic at a minimum, not to even speak about Iso traffic other
-than yours.
-
-Mark
-
-On Tue, 2003-01-07 at 23:28, Jeremy Yu wrote:
-> Hi,
-> 
-> 	I am a freshman to linux1394, I want to do some tests of transfer lantency and benchmark on 1394 using libraw1394.
-> 	I copied the samples given by Dan Mass and Travis Griggs, and did some minor modification. I found out the lantency 
-> 	was quite consitent around 125us, but I encountered difficulties when trying to get the highest benchmark by increase
-> 	the packet size variable in raw1394_iso_xmit_init,  I found when the packet size exceed 4096, the init failed with 
-> 	"raw1394_iso_recv_init: Cannot allocate memory", if the packet size is between 1900 and 4096, there will be many
-> 	packet drops. Both the sender and receiver using the same packet size. And the card is a 400M card.
-> 
-> 	If I expect a nominal bandwidth ot 393 Mbps, I need a packet size around 6400 bytes, but now I can only use up to 4096,
-> 	and practically only at 1900 can I get the best result around 115Mbps, even no better than async transfer.
-> 
-> 	I wonder why there will be "raw1394_iso_recv_init: Cannot allocate memory" error, is that the limitation of DMA? can I change
-> 	to use memory other than DMA so that there is enough memory? I really need bigger packet size to get higher performance, 
-> 	and is the packet drop also caused by the restricted	buffer? can I avoid that?
-> 
-> 	I think there must be someone else also intrested in this and have done similar test, can anybody tell me how to get better benchmark?
-> 	I will be very excited if I can get a benchmark more than 200M or 300M.
-> 
-> Regards
-> Jeremy
-
-
-
+SGksDQoNCglJIGFtIGEgZnJlc2htYW4gdG8gbGludXgxMzk0LCBJIHdhbnQgdG8gZG8gc29tZSB0
+ZXN0cyBvZiB0cmFuc2ZlciBsYW50ZW5jeSBhbmQgYmVuY2htYXJrIG9uIDEzOTQgdXNpbmcgbGli
+cmF3MTM5NC4NCglJIGNvcGllZCB0aGUgc2FtcGxlcyBnaXZlbiBieSBEYW4gTWFzcyBhbmQgVHJh
+dmlzIEdyaWdncywgYW5kIGRpZCBzb21lIG1pbm9yIG1vZGlmaWNhdGlvbi4gSSBmb3VuZCBvdXQg
+dGhlIGxhbnRlbmN5IA0KCXdhcyBxdWl0ZSBjb25zaXRlbnQgYXJvdW5kIDEyNXVzLCBidXQgSSBl
+bmNvdW50ZXJlZCBkaWZmaWN1bHRpZXMgd2hlbiB0cnlpbmcgdG8gZ2V0IHRoZSBoaWdoZXN0IGJl
+bmNobWFyayBieSBpbmNyZWFzZQ0KCXRoZSBwYWNrZXQgc2l6ZSB2YXJpYWJsZSBpbiByYXcxMzk0
+X2lzb194bWl0X2luaXQsICBJIGZvdW5kIHdoZW4gdGhlIHBhY2tldCBzaXplIGV4Y2VlZCA0MDk2
+LCB0aGUgaW5pdCBmYWlsZWQgd2l0aCANCgkicmF3MTM5NF9pc29fcmVjdl9pbml0OiBDYW5ub3Qg
+YWxsb2NhdGUgbWVtb3J5IiwgaWYgdGhlIHBhY2tldCBzaXplIGlzIGJldHdlZW4gMTkwMCBhbmQg
+NDA5NiwgdGhlcmUgd2lsbCBiZSBtYW55DQoJcGFja2V0IGRyb3BzLiBCb3RoIHRoZSBzZW5kZXIg
+YW5kIHJlY2VpdmVyIHVzaW5nIHRoZSBzYW1lIHBhY2tldCBzaXplLiBBbmQgdGhlIGNhcmQgaXMg
+YSA0MDBNIGNhcmQuDQoNCglJZiBJIGV4cGVjdCBhIG5vbWluYWwgYmFuZHdpZHRoIG90IDM5MyBN
+YnBzLCBJIG5lZWQgYSBwYWNrZXQgc2l6ZSBhcm91bmQgNjQwMCBieXRlcywgYnV0IG5vdyBJIGNh
+biBvbmx5IHVzZSB1cCB0byA0MDk2LA0KCWFuZCBwcmFjdGljYWxseSBvbmx5IGF0IDE5MDAgY2Fu
+IEkgZ2V0IHRoZSBiZXN0IHJlc3VsdCBhcm91bmQgMTE1TWJwcywgZXZlbiBubyBiZXR0ZXIgdGhh
+biBhc3luYyB0cmFuc2Zlci4NCg0KCUkgd29uZGVyIHdoeSB0aGVyZSB3aWxsIGJlICJyYXcxMzk0
+X2lzb19yZWN2X2luaXQ6IENhbm5vdCBhbGxvY2F0ZSBtZW1vcnkiIGVycm9yLCBpcyB0aGF0IHRo
+ZSBsaW1pdGF0aW9uIG9mIERNQT8gY2FuIEkgY2hhbmdlDQoJdG8gdXNlIG1lbW9yeSBvdGhlciB0
+aGFuIERNQSBzbyB0aGF0IHRoZXJlIGlzIGVub3VnaCBtZW1vcnk/IEkgcmVhbGx5IG5lZWQgYmln
+Z2VyIHBhY2tldCBzaXplIHRvIGdldCBoaWdoZXIgcGVyZm9ybWFuY2UsIA0KCWFuZCBpcyB0aGUg
+cGFja2V0IGRyb3AgYWxzbyBjYXVzZWQgYnkgdGhlIHJlc3RyaWN0ZWQJYnVmZmVyPyBjYW4gSSBh
+dm9pZCB0aGF0Pw0KDQoJSSB0aGluayB0aGVyZSBtdXN0IGJlIHNvbWVvbmUgZWxzZSBhbHNvIGlu
+dHJlc3RlZCBpbiB0aGlzIGFuZCBoYXZlIGRvbmUgc2ltaWxhciB0ZXN0LCBjYW4gYW55Ym9keSB0
+ZWxsIG1lIGhvdyB0byBnZXQgYmV0dGVyIGJlbmNobWFyaz8NCglJIHdpbGwgYmUgdmVyeSBleGNp
+dGVkIGlmIEkgY2FuIGdldCBhIGJlbmNobWFyayBtb3JlIHRoYW4gMjAwTSBvciAzMDBNLg0KDQpS
+ZWdhcmRzDQpKZXJlbXk=
 
 
