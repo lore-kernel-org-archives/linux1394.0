@@ -1,44 +1,78 @@
-From: Dan Christian <Daniel.A.Christian@NASA.gov>
-Reply-To: Daniel.A.Christian@NASA.gov
-Subject: get_shutter causing lock ups
-MIME-Version: 1.0
-Message-Id: <200306261423.46156.Daniel.A.Christian@NASA.gov>
+Subject: Re: csr1212 patch
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <200306260946.44358.fgretief@sun.ac.za>
+References: <200306260946.44358.fgretief@sun.ac.za>
+Message-Id: <1056650190.9714.7810.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 14:24:17 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 8bit
+Date: Thu Jun 26 10:57:15 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Francois Retief <fgretief@sun.ac.za>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-I'm running into some problems using machine vision cameras with Linux 
-2.4.21+ 1394 updates.
+On Thu, 2003-06-26 at 00:46, Francois Retief wrote:
+> Hello Steve,
+> 
+> Here is a patch that add functions for creating minimal-ASCII string leafs,  
+> keyword leafs, unit and feature directories.    The first two check that the 
+> strings conform to the IEEE 1212 specification.  The last two create 
+> directories and add mandatory keyval entries.   The patch is against svn 968.
 
-My application grabs multiple images from multiple cameras.  I'm trying 
-to capture the exposure information with each image: shutter and gain.
+Thanks.  I'll add the new keyword leaf code and the string descriptor. 
+I'm probably going to leave out the new unit directory and new feature
+directory functions.  My reasoning is that I think it'll be easier to
+associate a descriptor entry with the spec_id, spec_ver, etc. if done
+manually, rather than using the new unit/feature directory and then
+traversing through the entries to find the the correct entry to
+associate a descriptor to.  Another thing is that the new unit/feature
+directory function don't handle failures from the function
+csr1212_new_immediate().
 
-However, I'm running into two problems.  First, the gain and shutter 
-values that I get are exactly the same for all images and all cameras.  
-This is wrong.  There are different types of cameras and they should 
-not be reading the same thing.
+As an example of what I mean by easier, compare the follow code snippets
+using IP 1394 values from RFC 2734:
 
-Second, eventually the application will hang waiting for image capture.  
-Ctrl-C will cause a segmentation fault (even though the application 
-tries to trap it).  It never leaves a core, so I don't know where it 
-died.
+unit_dir = csr1212_new_directory(CSR1212_KV_ID_UNIT);
+spec_id_kv = csr1212_new_immediate(CSR1212_KV_ID_SPECIFIER_ID, 0x00005e);
+spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IANA");
+csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
+csr1212_attach_keyval_to_directory(unit_dir, spec_kv);
+ver_kv = csr1212_new_immediate(CSR1212_KV_ID_SPECIFIER_ID, 0x000001);
+ver_desc_kv = csr1212_new_string_descriptor_leaf("IPv4");
+csr1212_associate_keyval(ver_kv, ver_desc_kv);
+csr1212_attach_keyval_to_directory(unit_dir, ver_kv);
 
-At this point, I can no longer unload most of the 1394 drivers (raw1394 
-can still be unloaded).  They claim to still be in use, but the 
-application has exited.  I have to reboot to reset everything.
+vs.
 
-Is there something that breaks  reading parameters while doing DMA 
-multi-grabs?  If I don't try to read the parameters, then everything 
-runs fine.
+unit_dir = csr1212_new_unit_directory(0x00005e, 0x000001
+				      0, /* don't want model */
+				      NULL);
+csr1212_for_each_dir_entry(csr, kv, unit_dir, pos) {
+	if (kv->key.id == CSR1212_KV_ID_SPECIFIER_ID) {
+		spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IANA");
+		csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
+	} else if (kv->key.id == CSR1212_KV_ID_VERSION) {
+		spec_id_desc_kv = csr1212_new_string_descriptor_leaf("IPv4");
+		csr1212_associate_keyval(spec_id_kv, spec_id_desc_kv);
+	} else if (kv->key.id == CSR1212_KV_ID_MODEL) {
+		csr1212_destroy_keyval(unit_dir, kv);
+	}
+}
 
-Is there any way to get the drivers to unload after a application crash?
+Personally, I think the first example is more straight forward.  Yes, it
+is possible that a user of csr1212 can create a unit directory that is
+missing mandatory fields, but even so, it will not break the csr1212
+code.
 
-Thanks,
--Dan Christian
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
+
 
 
 
