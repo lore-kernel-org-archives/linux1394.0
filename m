@@ -1,42 +1,36 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH] fix use-after-free in sbp2.c
-Message-ID: <20031202233125.GP19051@phunnypharm.org>
-References: <20031201210212.GA2184@admingilde.org>
-Mime-Version: 1.0
+From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Message-ID: <14614087226.20031203000112@php-site.de>
+Subject: ARM get_buf ?
 In-Reply-To: <20031201210212.GA2184@admingilde.org>
+References: <20031201210212.GA2184@admingilde.org>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  2 15:49:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Dec  2 15:02:01 2003
+Content-Type: text/plain; charset="ISO-8859-15"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Martin Waitz <tali@admingilde.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, Dec 01, 2003 at 10:02:12PM +0100, Martin Waitz wrote:
-> hi :)
-> 
-> when using some checking code (CONFIG_DEBUG_{SLAB,SPINLOCK_SLEEP},
-> sbp2 fails to log in into my external hd enclosure.
-> 
-> that is because sbp2_agent_reset sends a packet and waits
-> for its delivery.
-> however, the function used to create the packet activates
-> auto-destruct of the packet via hpsb_set_packet_complete_task.
-> thus, the semaphore used for synchronization is destroyed
-> while the sending task is waiting.
-> 
-> the following patch (against -test11) fixes sbp2 for me
+Hello Everybody,
 
-Could you test what's in our repo first? We've already fixed this, but
-it was done in a way different way than you did (we got rid of the
-semaphore).
+      I  am  trying  to  understand  the  the great ARM functionality.
+      Everything  works  good,  but I don't understand the arm_get_buf
+      function. What does this function do? As far as I understand ARM
+      it  allocates  memory  corresponding  to  the size of the memory
+      range  that's  mapped. What's done when arm_get_buf is called? I
+      looked  through  the kernel sources and the rawlib sources but I
+      am  not  really sure. Either it copies the memory from kernel to
+      user  space  or  it  mappes  it  directly.  Corresponding to the
+      function  description  it  copies  the  memory,  but there is no
+      reason  to  do so. Isn't it? A direct mapping would be much more
+      efficient.  Actually,  I  am  not  sure  which one is used. Does
+      anybody knows this for sure?
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Thank you in advance
+Matthias H=E4nel
+
+
 
 
 
