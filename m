@@ -1,44 +1,30 @@
-Subject: Re: firewire with embedded linux on ARM
-From: Bernard Leach <leachbj@bouncycastle.org>
-In-Reply-To: <18188.1102539549@www53.gmx.net>
-References: <18188.1102539549@www53.gmx.net>
-Message-Id: <1102587554.28098.9.camel@localhost>
+Subject: sysfs/udev support added for raw1394, dv1394 and video1394
+From: Dan Dennedy <dan@dennedy.org>
+Message-Id: <1102564957.6323.7.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  9 02:20:06 2004
+Date: Wed Dec  8 20:09:05 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Alexander Neundorf <a.neundorf-work@gmx.net>
+To: linux1394-user <linux1394-user@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I have used firewire in 2.4 and 2.6 on the ipodlinux port.  I had to
-write a driver for the TexasInstruments chip on the iPod but with that
-done everything basically worked.
+I checked mods into linux1394 subversion that lets you use a udev rule
+to create /dev/raw1394, /dev/dv1394/X, and /dev/video1394/X.
 
-eth1394/sbp2 both worked ok (basically) but the TI chip on the iPod
-doesnt support isochronous so I can't comment there.
+Create the udev rules as:
+KERNEL="raw1394", NAME="%k"
+KERNEL="dv1394*", NAME="dv1394/%n"
+KERNEL="video1394*", NAME="video1394/%n"
 
-cheers,
-bern.
+And in the udev permissions file add something like:
+raw1394:root:users:0660
+dv1394/*:root:users:0660
+video1394/*:root:users:0660
 
-On Wed, 2004-12-08 at 21:59 +0100, Alexander Neundorf wrote:
-> Hi, 
->  
-> we are considering using linux as an embedded OS in an ARM based device. 
-> So I've got some questions: 
-> Does the driver work with non-PCI chipsets, i.e. with chipsets directly 
-> attached to the processor ? 
-> If yes, which ones ? 
-> Does/should it work on little endian ARM (Intel XScale) ? 
-> What about the iso sending modes ? We would need to feed data into the 
-> iso channel using the data mover interface of the firewire chip, which 
-> would then be fed by data coming from an FPGA. What would be required to 
-> make this work ? 
->  
-> Thanks for any hints 
-> Alex 
->  
+The sysfs path that lets this happen is /sys/class/ieee1394_protocol/.
+Our hope is that this will be available in kernel 2.6.10. Be happy!
++-DRD-+
 
 
 
