@@ -1,36 +1,39 @@
 From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: dvgrab stops working after some time.
-Message-ID: <20030117204516.A22647@morpheus>
-References: <1042632832.1611.17.camel@x30> <1042769712.779.33.camel@kino.dennedy.org> <1042793958.1239.11.camel@x30> <20030117042125.A21624@morpheus> <1042795904.1242.19.camel@x30> <1042824961.778.63.camel@kino.dennedy.org>
+Subject: Re: Packet per buffer mode
+Message-ID: <20030117201552.B22552@morpheus>
+References: <1042115885.1750.10.camel@jeckle> <20030115104811.A16468@morpheus> <1042813285.24328.8.camel@jeckle>
 Mime-Version: 1.0
-In-Reply-To: <1042824961.778.63.camel@kino.dennedy.org>; from dan@dennedy.org on Fri, Jan 17, 2003 at 12:36:01PM -0500
+In-Reply-To: <1042813285.24328.8.camel@jeckle>; from mxs@adv.sonybpe.com on Fri, Jan 17, 2003 at 02:21:27PM +0000
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 17 17:46:02 2003
+Date: Fri Jan 17 17:17:04 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: q@nupi.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Mathew Spencer <mxs@adv.sonybpe.com>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> In the recent subversion revisions (applied to linux-2.4 branch
-> about a week ago), dv1394 should work fine.
+* Mathew Spencer (mxs@adv.sonybpe.com) wrote:
+> Just a quick update on my progress with eth1394 compatibility with
+> Windows.  I now have the ARP request/response working fine (Thanks to
+> the guys who implemented dv1394 for the core of that code).  And the
+> block write/receive is now working fine for IP packets.
 
-OK that's good to know :).
+Congratulations!!
 
-How are things going in DDR/iec61883 land? I see some stuff in the DDR
-repository on SVN, including what looks like generic DV/MPEG support
-(nice!). Does this use the new rawiso API? What do you think the next
-step should be? I would like to get my versions of dv1394in/dv1394out
-released, which use the new API. That should be the standard way to
-handle DV going forward. (perhaps with the protocol handling broken
-out into a generic iec61883 library so that editing apps can re-use
-it)...
+> One quick note to Dan, I have not had time yet to look at your packet
+> per buffer code added to the trunk..  I will merge my code with the
+> correct ISO api at a later date when we have achieved the required level
+> of functionality.
 
-Regards,
+Thanks. If you send your code to the list, I will convert it to the
+new API for you. (or if you want to wait until you've developed it
+further, I can do the conversion later). I would really like to see
+the new API adopted for all isochronous applications. (and if it has
+limitations that prevent its use for some things, I will try to remove
+them).
+
 Dan
-
 
 
 
