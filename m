@@ -1,58 +1,156 @@
-Subject: PATCH: add support for sending PHY config packets
+Subject: RE: Do I have an IRM problem?
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1050699005.589.2638.camel@stevek>
+In-Reply-To: <LCEIIHMNDMMNBIKJGOEKEEEFDKAA.mattp@lsil.com>
+References: <LCEIIHMNDMMNBIKJGOEKEEEFDKAA.mattp@lsil.com>
+Message-Id: <1050698839.7574.2633.camel@stevek>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-LnyUbM7Kbh2bTDkprjic"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 18 13:51:02 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
-
---=-LnyUbM7Kbh2bTDkprjic
-Content-Type: text/plain
+Date: Fri Apr 18 13:48:07 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Matt Pujol <mattp@lsil.com>
+Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-All,
-Attached is a patch that adds the ability to send PHY configuration
-packets.  There are also a few clean ups in it as well.
+If the embedded device sends out a selfid packet with the contender bit
+and is the root node, then it is assigned the role of IRM.  If that
+embedded device is not truly IRM capable, then it should not set the
+contender bit.  Without knowing more about Travis's system, I cannot say
+which is the case.
 
-Details:
-
-trunk/ieee1394_core.[ch]
-- Added hpsb_send_phy_config().
-- Removed hpsb_check_cycle_master().  While verifying that the root node
-is cycle master capable should be done, this function was not checking
-that the root was cycle master capable.  It was checking if the local
-node was the IRM and not the root, which is a valid configuration so
-long as the root node is cycle master capable.  A more correct check has
-been added to nodemgr_do_irm_duties() in its place.
-
-trunk/nodemgr.c
-- Modified nodemgr_do_irm_duties().  If there is no bus manger, the
-local node is the IRM, the node count is greater than 1, and the root
-node is cycle master capable, then set the current root node's PHY's
-force_root bit.  If the current root node is not cycle master capable,
-then reset and make ourselves the root node.
-- Changed name of nodemgr_check_root_capability() to
-nodemgr_check_irm_capability() to better reflect what that function is
-checking.  Also, call hpsb_send_phy_config() before issuing the bus
-reset.
-
-branches/linux-2.4/ieee1394_core.[ch]
-- Added hpsb_send_phy_config().
-
-branches/linux-2.4/nodemgr.c
-- Changed name of nodemgr_check_root_capability() to
-nodemgr_check_irm_capability() to better reflect what that function is
-checking.  Also, call hpsb_send_phy_config() before issuing the bus
-reset.
-- Note, that I did not do the same cycle master check in
-nodemgr_do_irm_duties() because the linux-2.4 branch version of nodemgr
-does not have the ability to lookup node entries on a per host basis
-like the trunk version does.
+Besides, indication of cycle master capability is in the bus info block
+of a given node and the IRM does not need to be the root node.  If the
+CMC bit is set in the root node's bus info block and it really doesn't
+send cycle start packets then that node is not following the 1394 spec.
 
 
-
+On Fri, 2003-04-18 at 13:12, Matt Pujol wrote:
+> Doesn't setting the Contender bit merely state that a node is a contender, I
+> don't think it actually makes it a contender without the intervention of an
+> IRM or bus manager enabled node?  Does the ohci1394 driver understand how to
+> deal with IRM contenders and bus manager capable nodes and set the root
+> holdoff bit of the most appropriate node?  All this should already be a part
+> of the driver for this kind of thing to behave as per the standard.
+> 
+> /***********************
+> Matt Pujol
+> CoreWare Product Marketing
+> USB and 1394 CoreWare Technologies
+> Consumer Custom Solutions Division
+> 
+> LSI Logic
+> 2001 Danfield Court
+> Fort Collins, Co 80525
+> 970-206-5816
+> 970-206-5116 fax
+> matt.pujol@lsil.com
+> ***********************/
+> 
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Steve
+> Kinneberg
+> Sent: Friday, April 18, 2003 10:28 AM
+> To: Travis Griggs
+> Cc: Linux1394dev
+> Subject: Re: Do I have an IRM problem?
+> 
+> 
+> This is only speculation, but is sounds like your embedded device is
+> becoming the root node but doesn't send out cycle start packets.  If
+> this is in fact the case, then your embedded device is also advertising
+> that it is an IRM contender and the valid bit is being set in the
+> broadcast register.
+> 
+> I second Dan's suggestion to run gscanbus on your Linux box when you're
+> in the condition of no data being transmitted.  While running gscanbus,
+> try reading the broadcast channel on the embedded device node (address
+> 0xfffff0000234).  If it comes back all F's, then that's a problem.  If
+> your embedded device is not IRM capable then reading this register
+> should return either and address error or the value of all 0's.
+> 
+> Another thing to look at is the dmesg output and the
+> /proc/bus/ieee1394/devices file.  The devices file should tell you what
+> capabilities the embedded device node has.
+> 
+> Hope that helps.
+> 
+> On Thu, 2003-04-17 at 22:57, Travis Griggs wrote:
+> > I know really only vaguely what this IRM stuff means. I do know that I
+> > do isochronous communications a bit. And I have had good success in
+> > making multiple Linux CPUs, sometimes with multiple cards per, talking
+> > with each other on lots of channels. But lately, I've started
+> > integrating with some embedded 1394 devices and today I saw some weird
+> > things.
+> >
+> > These embedded devices are FPGA programmed and use a datamover device to
+> > integrate with a 1394 chip. One of them acts as a receiver, while a full
+> > fledged P4 running linux spews data at it. I've done all kinds of
+> > simulations, using a 2nd full CPU to simulate the recieving end. It's
+> > been working fine. But I could not get the linux box to talk to this
+> > device. It would drain one buffer worth of DMA, and then halt at the
+> > second loop iterate. I've got the reset code in their wich responds to
+> > cables being hot swapped. As soon as I removed the cable, the linux box
+> > would begin to report that it was spewing data (basically it was a
+> > single node bus unto itself). Plug the device back in and it would stop.
+> > What was weirder, is that it didn't matter what channels I was trying to
+> > write on, even if it didn't match that of the supposed recieving side,
+> > it would just stop going through cycles. Then I plugged it into the
+> > simulated receiver and it would fire right up and succeed in sending.
+> > Went back and forth a couple of times. The embedded device has some
+> > led's that let me know if its seeing anything, and it wasn't.
+> >
+> > Then, I tried something different, I plugged both reception nodes (real
+> > and linux simulation in), and then it kept going. Moreover, the led's
+> > started flickering showing the embedded card was now getting data. It
+> > was like it needed the simulator on the bus to "prime the pump." What
+> > was even weirder, was that I continued playing with (un)plugging
+> > connections, and somewhere in there, the linux emitter to embedded
+> > reciever, without the linux simulator on the bus, kept working. It was
+> > like the responsibility of keeping the bus cycles going had moved from
+> > the simulator to the sender. I know the sparkies (electronics hardware
+> > guys) doing the embedded board design, have said that their devices
+> > won't do any of the "higher level" bus management facilities, and that
+> > the linux box will have to assume those. But its kind of unclear to us
+> > just which parts of those higher level manager facilities we need to
+> > assure are in place. Does this sound like an IRM issue? Or something
+> > else? TIA.
+> >
+> > Oh yeah, I'm using kernel 2.4.19 with a libraw version that was about
+> > 102 I think.
+> >
+> > --
+> > Travis Griggs
+> > Key Technology
+> > One Man's Pink Plane is Another Man's Blue Plane
+> >
+> >
+> >
+> > -------------------------------------------------------
+> > This sf.net email is sponsored by:ThinkGeek
+> > Welcome to geek heaven.
+> > http://thinkgeek.com/sf
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> --
+> Steve Kinneberg
+> ACM Systems
+> 3034 Gold Canal Drive
+> Rancho Cordova, CA  95670
+> Phone: (916) 463-7987
+> Email: kinnebergsteve@acmsystems.com
+> 
+> 
+> 
+> -------------------------------------------------------
+> This sf.net email is sponsored by:ThinkGeek
+> Welcome to geek heaven.
+> http://thinkgeek.com/sf
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 -- 
 Steve Kinneberg
 ACM Systems
@@ -60,61 +158,6 @@ ACM Systems
 Rancho Cordova, CA  95670
 Phone: (916) 463-7987
 Email: kinnebergsteve@acmsystems.com
-
---=-LnyUbM7Kbh2bTDkprjic
-Content-Disposition: attachment; filename=phy_config.patch.gz
-Content-Type: application/x-gzip; name=phy_config.patch.gz
-Content-Transfer-Encoding: base64
-
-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
-AA==
-
---=-LnyUbM7Kbh2bTDkprjic--
 
 
 
