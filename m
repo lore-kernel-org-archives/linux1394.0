@@ -1,37 +1,53 @@
-Subject: Re: Bandwidth and channel allocation
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-In-Reply-To: <1058967196.3693.43.camel@dan>
-References: <1058908615.14849.26.camel@localhost>
-	 <1058967196.3693.43.camel@dan>
-Message-Id: <1059078860.10107.18.camel@localhost>
+From: Olaf Hering <olh@suse.de>
+Subject: virt_to_page in dv1394.c and video1394.c
+Message-ID: <20030724195029.GA15102@suse.de>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 24 13:34:23 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jul 24 12:55:25 2003
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Am Mit, 2003-07-23 um 15.33 schrieb Dan Dennedy:
+Hello,
 
-> BTW, I was never able to figure out exactly how to calculate bandwidth
-> units. A web search revealed DV to use 1800 units IIRC, but I think I
-> reduced it to 1600 to attempt to more reliably allow 3 DV devices
-> allocate bandwidth.
-
-This confuses me somewhat. I thought that the data payload of a DV
-packet is 488 bytes including CIP headers. So you would have to allocate
-488 bytes per stream. 
-
-Also I see that linux1394 initially says it has a bandwidth of 0x1333
-but AFAIK there should only be 0x1000 be available on a 400 Mbps link. 
-Who sets this value initially? 
-
-I will check tomorrow what a windows PC defaults to. 
-
- -Arne
+why is virt_to_page redefined?
 
 
+Index: branches/linux-2.4/video1394.c
+===================================================================
+--- branches/linux-2.4/video1394.c	(revision 1013)
++++ branches/linux-2.4/video1394.c	(working copy)
+@@ -57,10 +57,6 @@
+ 
+ #define ISO_CHANNELS 64
+ 
+-#ifndef virt_to_page
+-#define virt_to_page(x) MAP_NR(x)
+-#endif
+-
+ #ifndef vmalloc_32
+ #define vmalloc_32(x) vmalloc(x)
+ #endif
+Index: branches/linux-2.4/dv1394.c
+===================================================================
+--- branches/linux-2.4/dv1394.c	(revision 1013)
++++ branches/linux-2.4/dv1394.c	(working copy)
+@@ -123,10 +123,6 @@
+ 
+ #include "ohci1394.h"
+ 
+-#ifndef virt_to_page
+-#define virt_to_page(x) MAP_NR(x)
+-#endif
+-
+ #ifndef vmalloc_32
+ #define vmalloc_32(x) vmalloc(x)
+ #endif
+
+-- 
+USB is for mice, FireWire is for men!
 
 
 
