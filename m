@@ -1,57 +1,55 @@
-Subject: RE: Minimize the latancy of DVTS
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1045877830.1255.15.camel@Godzilla>
-References: <OF22EAE03D.3943990E-ONC1256CD5.000302B1@guardianit.se>
-	 <1045877830.1255.15.camel@Godzilla>
-Message-Id: <1045932756.7852.278.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Upgrade to svn/www
+Message-ID: <20030222073407.GE3855@phunnypharm.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 22 09:06:03 2003
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Feb 21 23:37:08 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <markknecht@attbi.com>
-Cc: Mathias Sundman <Mathias.Sundman@sungard.se>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: ddennedy@linux1394.org
 
-On Fri, 2003-02-21 at 20:37, Mark Knecht wrote:
-> On Fri, 2003-02-21 at 16:55, Mathias Sundman wrote:
-> >=20
-> > Thanks for your comment.
-> >=20
-> > I think this is the cause of the problem I=B4m seeing. Do you know if
-> > diffrent manufactures use more or less exact crystals? Now I=B4m using
-> > the cheapest IEEE1394 adapter I could find. Do you think a "better"
-> > card would use a more exact crystal?
-> >=20
-> > /Mathias
->=20
-> Mathias,
->    Hi. When you purchase these crystals, you are given choices like +/-
-> 50ppm, +/- 100 ppm, etc., but still, there is no physical way (I'm
-> speaking about the physics of making the crystals) that you can actually
-> get a bunch of crystals in a large manufacturing lot to all be the same.
-> These crystals are trimmed with lasers and actually vibrate at this
-> frequency set by their size, among other things, so there is just no way
-> they can all be the same.
->=20
->    Logically speaking, _any_ protocol that is supposed to send real-time
-> data, or continuous data streams, across the 1394 bus, needs to be able
-> to survive this sort of problem. Although it's not this bad, it's like
-> one side can run at 7999 cycles per second, while the other side can run
-> at 8001 cycles per second.=20
->=20
->    I believe that 61883 attempts to get around this by doing two things:
->=20
-> 1) placing a time stamp in each packet indicating to the receiver when
-> the packet is supposed to be used.
->=20
-> 2) Transmitting these packets well ahead of time, so that they get there
-> and can be used
+The svn server has been upgraded. Several main points:
 
-I confirm that this is exactly what 61883 does for jitter control.
+- SSL for SVN access has been disabled. This only affects developers. If
+  you have not sent me info on setting up your SSH tunnel, do so soon.
+
+- WWW access for SVN has been disabled aswell.
+
+- SVNServe for anon access has been enabled.
 
 
+What does this mean? Public access is restricted to SVNServe (svn://)
+and ViewCVS and developer (authenticated) access is restricted to
+SVNServe over SSH.
 
+Dan, can you please update the website to reflect this? The main change
+is just in the URL, which will be svn:// instead of http://, e.g.:
+
+	svn co svn://svn.linux1394.org/ieee1394/trunk
+
+or
+
+	svn co svn://svn.linux1394.org/libraw1394/trunk
+
+For developers, this same URL applies, except that .subversion/servers
+is setup to use SSH as a tunnel.
+
+Note that SVNServe requires port 3690 outgoing. So if you can't do that,
+use the tarball feature of viewcvs.
+
+Also, please update the tarball link so that it actually refers to
+ViewCVS and links to that aswell.
+
+Thanks!
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
