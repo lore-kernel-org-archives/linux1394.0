@@ -1,55 +1,45 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Patch for setting root reliably
-Message-ID: <20021021223209.GT536@phunnypharm.org>
-References: <001701c27949$57e8e710$2b416b82@ai.sri.com>
-Mime-Version: 1.0
-In-Reply-To: <001701c27949$57e8e710$2b416b82@ai.sri.com>
+Message-ID: <3DB476D8.7080509@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: delurking with questions
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 15:33:02 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Oct 21 14:52:02 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-> ===================================================================
-> --- video1394.c
-> +++ .svn/tmp/video1394.c.62956.00001.tmp	Mon Oct 21 14:34:59 2002
-> @@ -194,6 +194,9 @@
->  	unsigned long adr;
->  
->  	size=PAGE_ALIGN(size);
-> +	if (size == 0)
-> +                return NULL;
-> +
->  	mem=vmalloc_32(size);
->  	if (mem) 
->  	{
+I've been lurking on this list for a while now, it sounds like there's 
+lots of good progress being made. About a year ago we played with Linux 
+and 1394. We were/are mainly interested in PC-2-PC iso communications. 
+It didn't work so well, so we put it on hold, and I decided to just sit 
+back and wait, and lurk on the list. It *sounds* like its time to give 
+it another go again. Recognizing that a lot has changed, I have a couple 
+of questions:
 
-I'm really trying to figure out how this is possible. Rvmalloc is only
-called from one place, and that's in alloc_dma_iso_ctx(), which is
-called twice from video1394_ioctl().
+* I have two machines, each running 2.4.19. I run debian, I've installed 
+the two libraw packages (rev 0.9.0-2). I see references on the list to a 
+CVS repository. Am I up to date enough to try this? If not, what do I 
+need to get from where? I'm looking for the most packaged solution.
 
-video1394_ioctl checks that buf_size is non-zero. Then
-alloc_dma_iso_ctx() does a page align and multiplies it by
-num_desc(nr_buffers from video1394_ioctl), which was also checked by
-video1394_ioctl to be non-zero.
+* Where can I go to get a short list of the iso api and how to use it?
 
-There is no way for PAGE_ALIGN() to make something zero, without it
-already being zero (the macro rounds up to page size). Which means for
-it to be zero here, it would have to have already been zero (either
-buf_size or num_desc), which means it gets changed after it gets to
-video1394_ioctl.
+* Formerly, I had written my little send/recieve programs based on one 
+of the test-libraw boilerplate programs? Are there newer/better examples 
+of just iso setup, send, recieve.
 
-That doesn't make any sense. Even if that was happening, the bug is
-somewhere else, and patching it here just covers it up.
+I have two pairs of programs, one set which send/recieve indexed hello 
+worlds (low bandwidth, but shows its working), and the other which takes 
+an arbitrary file and repetitively sends it as fast as possible and 
+outputs throughput rates. I'm more than willing to donate them to anyone 
+who wants them (once i get them working again); I think I've shared them 
+with others here in the past.
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
+
 
 
 
