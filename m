@@ -1,36 +1,38 @@
-Subject: Re: CSR1212 Image generation
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <1056995385.26642.7946.camel@stevek>
-References: <200306301023.58702.fgretief@sun.ac.za> 
-	<1056995385.26642.7946.camel@stevek>
-Message-Id: <1057079641.6044.8042.camel@stevek>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: Cameras and Hubs
+Message-ID: <20030701122000.GA21083@localhost>
+References: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
 Mime-Version: 1.0
+In-Reply-To: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul  1 10:15:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul  1 05:22:09 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2003-06-30 at 10:49, Steve Kinneberg wrote:
-> Francois,
-> I'm in the process of redoing the generate and parse routines to deal
-> with the Extended ROM functionality.  Something that I hadn't thought of
-> until last week is that there may need to be multiple Extended ROMs.  An
+Reply to the mail from Andrew Hogue (hogue@cs.yorku.ca):
 
-I've committed my changes.
+> 
+> Also, sometimes when hotplugging the 2 cameras into the secondary hub
+> last, only one of the cameras shows up.  It takes a few tries of plugging
+> and unplugging one of the cameras in order to actually get it to register
+> with the system.
+> 
+> Another interesting thing is that once in a while the ohci node disappears
+> when plugging in one of the hubs and the hub becomes root, but this only
+> happens once in a while.
+> 
+> Also of interest is that the bus topology is correct after a reboot and/or
+> a cold boot repeatedly.  So, this must be an issue with the code that
+> takes care of the hotplugging.
 
-The generated image is in the linked list of struct
-csr1212_csr_rom_cache's.
+Andrew, 
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+what cameras are you using? Most ( newer ) Sony cameras have a rather buggy firmware.
 
+ -Arne
 
 
 
