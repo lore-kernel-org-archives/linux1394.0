@@ -1,44 +1,32 @@
-Message-Id: <200304242233.h3OMXabW002340@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [patch] linux-2.4 ieee1394_types.h compile error
-MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1051223651=:1001"
-Content-Transfer-Encoding: BINARY
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Programming using the firewire interface
+Message-ID: <20030424180609.A11752@morpheus>
+References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes> <3EA46823.3030408@okstate.edu> <1050955957.12519.35.camel@localhost> <3EA874B2.8010806@okstate.edu>
+Mime-Version: 1.0
+In-Reply-To: <3EA874B2.8010806@okstate.edu>; from joseos@okstate.edu on Thu, Apr 24, 2003 at 04:35:14PM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 24 15:34:09 2003
+Date: Thu Apr 24 15:07:03 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jose Sanchez <joseos@okstate.edu>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
----1463798016-1804289383-1051223651=:1001
-Content-Type: TEXT/plain; charset=us-ascii
+* Jose Sanchez (joseos@okstate.edu) wrote:
+> fine.  However, I try to run an example of libdc1394 (dc1394_multiview) 
+> and I only see a blue screen....
+> 
+> Does someone has an idea?  The strange about this is that if a make ssh 
+> with the laptop an run the program remotely  from the desktop I see the 
+> images, so I don't know what is missing.
 
-DECLARE_BITMAP() is not defined in most 2.4 kernels.
--- 
-Stefan Richter
--=====-=--== -=-- ==--=
-http://arcgraph.de/sr/
+It could be a problem with your laptop's video driver. Maybe YUV
+overlay support is not working? See if you can tell the Linux software
+not to use a YUV overlay / Xvideo or whatever...
 
----1463798016-1804289383-1051223651=:1001
-Content-Type: TEXT/plain; name="linux-2.4 ieee1394_types.h diff"
-Content-Description: patch against linux1394-905/branches/linux-2.4/
-Content-Disposition: attachment; filename="linux-2.4 ieee1394_types.h diff"
+Dan
 
---- ieee1394_types.h	2003-04-24 22:23:56.000000000 +0200
-+++ /usr/src/linux-2.4.21-0.13mdk/drivers/ieee1394-905/ieee1394_types.h	2003-04-25 00:17:53.000000000 +0200
-@@ -19,6 +19,11 @@
- #define MAX(a,b) ((a) > (b) ? (a) : (b))
- #endif
- 
-+#ifndef DECLARE_BITMAP
-+#define DECLARE_BITMAP(name,bits) \
-+	unsigned long name[((bits)+BITS_PER_LONG-1)/BITS_PER_LONG]
-+#endif
-+
- 
- /* Transaction Label handling */
- struct hpsb_tlabel_pool {
-
----1463798016-1804289383-1051223651=:1001--
 
 
 
