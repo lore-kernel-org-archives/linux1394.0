@@ -1,30 +1,39 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Message-Id: <200402042111.i14LBCSq011729@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: raw1394 bandwidth allocation
-Message-ID: <20040205083757.GA32686@localhost>
-Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
-References: <20040204085816.GA15956@localhost> <200402042111.i14LBCSq011729@einhorn.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200402042111.i14LBCSq011729@einhorn.in-berlin.de>
+In-Reply-To: <20040204085816.GA15956@localhost>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  5 00:39:08 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Feb  4 13:12:40 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Stefan Richter (stefanr@s5r6.in-berlin.de):
+On  4 Feb, Arne Caspari wrote:
+> Sure enough streaming devices without allocated resources are bad.
+> On the other hand: All DCAM devices and apparently devices not using
+> IEC 61883 stream their data without having resources allocated if
+> you are using Linux currently.
 
-> Don't forget added kernel complexity and its implications.
+This is first of all a fault of the application programmers.
+But I still believe that the skills of the average application
+programmer are not at all a criteria for what functionality is
+better implemented in kernel space and what in user space.
 
+Furthermore I would even say that a IEEE 1394 app programmer must
+understand what channel & bandwith allocation is even if there
+was a kernel that would do it for him.
 
-And finally one more reason to put the code into the kernel: 
+Just my eur 0.02.
 
-I can use it in our v4l2 driver for our video to firewire converter then 
-( which is a kernel driver ). 
+> So nothing becomes worse.
 
-
- -Arne
+Don't forget added kernel complexity and its implications.
+-- 
+Stefan Richter
+-=====-=-=-- --=- --=--
+http://arcgraph.de/sr/
 
 
 
