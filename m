@@ -1,44 +1,51 @@
-Message-Id: <200212042136.gB4LaRZo008956@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Problem with SBP2 driver and Nikon LS-4000
-In-Reply-To: <Pine.LNX.4.50.0212040859410.12204-100000@valinor.pikus.net>
+Message-ID: <3DEE7423.7080901@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
+Subject: Bugfix for raw1394
+Content-Type: multipart/mixed;
+ boundary="------------090902020505030707020101"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec  4 13:37:05 2002
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Dec  4 13:34:02 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: jamesg@filanet.com, pikus@pikus.net
+To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On  4 Dec, Fedor G. Pikus wrote:
-> Looks like Vuescan author disagrees with you.
-> If you believe that for those "some linux devices" you mentioned the 0x02 
-> ORing is needed even in the device inquiry command, may be you could make 
-> a module option to turn it off?
+This is a multi-part message in MIME format.
+--------------090902020505030707020101
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 
-Or better yet, if scanners are a special case indeed, is there a
-way to make the OR conditional?
+I found a bug in raw1394.c. I found some situations, in which the driver 
+tried to free tlabels, that were never allocated. The attached patch 
+fixes that by assuring, that only in cases, where a tlabel allocation 
+happened, they will be freed.
 
-And then I wonder what would be sbp2's view, and vuescan's view,
-of a true SCSI scanner attached via a SCSI-FireWire converter.
+Manfred
 
->> From: EdHamrick@aol.com
-[...]
->> Note that Windows, Mac OS 9, and Mac OS X have no problem
->> with the device-specific inquiry command.
+--------------090902020505030707020101
+Content-Type: text/plain;
+ name="ieee1394-svn-694.diff"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="ieee1394-svn-694.diff"
 
-But then again all these 1394 stacks have their own special
-problems with several SBP-2 devices that deviate from the normal.
-So this is not the strongest argument against the Linux' sbp2
-behaviour.
+Index: raw1394.c
+===================================================================
+--- raw1394.c
++++ .svn/tmp/raw1394.c.63132.00001.tmp	Wed Dec  4 22:27:35 2002
+@@ -179,7 +179,10 @@
+                 req->req.length = 0;
+         }
+ 
+-        if (req->req.type != RAW1394_REQ_PHYPACKET)
++        if ((req->req.type == RAW1394_REQ_ASYNC_READ) ||
++	    (req->req.type == RAW1394_REQ_ASYNC_WRITE) ||
++	    (req->req.type == RAW1394_REQ_LOCK) ||
++	    (req->req.type == RAW1394_REQ_LOCK64))
+                 hpsb_free_tlabel(packet);
+ 
+         queue_complete_req(req);
 
-Fedor, what about SANE? They say their support for LS 4000 ED is
-in beta status.
--- 
-Stefan Richter
--=====-=--=- ==-- --=--
-http://arcgraph.de/sr/
+--------------090902020505030707020101--
 
 
 
