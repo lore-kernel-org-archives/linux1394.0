@@ -1,31 +1,41 @@
-Message-ID: <3EF1854B.9010307@exavio.com.cn>
-From: Peter Yao <peter@exavio.com.cn>
-MIME-Version: 1.0
-Subject: scsi command never finish in sbp2.c?
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: image capture and hubs
+Message-Id: <20030618211736.33b83385.billfink@mindspring.com>
+In-Reply-To: <200306181721.49592.Daniel.A.Christian@NASA.gov>
+References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com>
+	<200306181721.49592.Daniel.A.Christian@NASA.gov>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 18:43:08 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Jun 18 18:18:17 2003
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Daniel.A.Christian@NASA.gov
+Cc: mattp@lsil.com, linux1394-devel@lists.sourceforge.net
 
-i found below lines in sbp2scsi_complete_command@sbp2.c of branch 2.4:
-"
-         /*
-          * If a bus reset is in progress and there was an error, don't
-          * complete the command, just let it get retried at the end of the
-          * bus reset.
-          */
-         if (!hpsb_node_entry_valid(scsi_id->ne) && (scsi_status != 
-SBP2_SCSI_STATUS_GOOD)) {
-                 SBP2_ERR("Bus reset in progress - retry command later");
-                 return;
-         }
-"
+Hi Dan,
 
-This can cause a scsi command never finish and timeout. Should these 
-lines be removed?
+Yeah, I've run into the same type of problem and also noticed there's
+no longer an "attempt-root" parameter.  In my case I was able to
+workaround the problem by using gscanbus to do a bus reset which
+then put the Linux OHCI-1394 node at the top of the tree, and then
+my dv1394 device (a Sony DV media converter) would work once more.
 
+						-Bill
+
+
+
+On Wed, 18 Jun 2003, Dan Christian wrote:
+
+> How do I do that?
+> 
+> There used to be a "attempt-root" parameter, but that isn't there 
+> anymore.
+> 
+> On Wednesday 18 June 2003 17:07, Matt Pujol wrote:
+> >
+> > Sounds like a root node selection issue to me.  Try forcing the Linux
+> > box to be root.
 
 
 
