@@ -1,63 +1,46 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: [PATCH 10/11] swsusp: refrigerator cleanups
-Message-ID: <20050201193340.GX18202@conscoop.ottawa.on.ca>
+Subject: [PATCH 7/11] [netdrvr eth1394] use netdev_priv
+Message-ID: <20050201193110.GU18202@conscoop.ottawa.on.ca>
 References: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
 In-Reply-To: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  1 11:36:29 2005
+Date: Tue Feb  1 11:36:16 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-[PATCH] swsusp: refrigerator cleanups
-  
-This patch is from Nigel's swsusp2, it kills ugly #include <suspend.h> from
-all over the tree, and makes code slightly nicer.  I only left those parts
-that do not change any code.
-  
-From: Nigel Cunningham <ncunningham@linuxmail.org>
-Signed-off-by: Pavel Machek <pavel@suse.cz>
-Signed-off-by: Andrew Morton <akpm@osdl.org>
-Signed-off-by: Linus Torvalds <torvalds@osdl.org>
+This was missed during the merge to Linux 2.6 BK (r1235).
+
+#   2004/08/29 17:50:16-04:00 viro@www.linux.org.uk
+#   [netdrvr eth1394] use netdev_priv
+
 Signed-off-by: Jody McIntyre <scjody@modernduck.com>
 
-
-Index: ieee1394/nodemgr.c
+Index: ieee1394/eth1394.c
 ===================================================================
---- ieee1394.orig/nodemgr.c	2005-01-31 15:14:22.000000000 -0500
-+++ ieee1394/nodemgr.c	2005-01-31 15:16:11.000000000 -0500
-@@ -19,7 +19,6 @@
- #include <linux/delay.h>
- #include <linux/pci.h>
- #include <linux/moduleparam.h>
--#include <linux/suspend.h>
- #include <asm/atomic.h>
+--- ieee1394.orig/eth1394.c	2005-01-31 13:49:00.000000000 -0500
++++ ieee1394/eth1394.c	2005-01-31 13:50:15.000000000 -0500
+@@ -267,7 +267,7 @@ static struct net_device_stats *ether139
+ static void ether1394_tx_timeout (struct net_device *dev)
+ {
+ 	ETH1394_PRINT (KERN_ERR, dev->name, "Timeout, resetting host %s\n",
+-		       ((struct eth1394_priv *)(dev->priv))->host->driver->name);
++		       ((struct eth1394_priv *)netdev_priv(dev))->host->driver->name);
  
- #include "ieee1394_types.h"
-@@ -1080,7 +1079,7 @@ static int nodemgr_hotplug(struct class_
+ 	highlevel_host_reset (((struct eth1394_priv *)netdev_priv(dev))->host);
  
- #define PUT_ENVP(fmt,val) 					\
- do {								\
--	int printed;						\
-+    	int printed;						\
- 	envp[i++] = buffer;					\
- 	printed = snprintf(buffer, buffer_size - length,	\
- 			   fmt, val);				\
-@@ -1511,10 +1510,8 @@ static int nodemgr_host_thread(void *__h
+@@ -707,7 +707,7 @@ static void ether1394_host_reset (struct
+ 		return;
  
- 		if (down_interruptible(&hi->reset_sem) ||
- 		    down_interruptible(&nodemgr_serialize)) {
--			if (current->flags & PF_FREEZE) {
--				refrigerator(0);
-+			if (try_to_freeze(PF_FREEZE))
- 				continue;
--			}
- 			printk("NodeMgr: received unexpected signal?!\n" );
- 			break;
- 		}
+ 	dev = hi->dev;
+-	priv = (struct eth1394_priv *)dev->priv;
++	priv = (struct eth1394_priv *)netdev_priv(dev);
+ 
+ 	/* Reset our private host data, but not our mtu */
+ 	netif_stop_queue (dev);
 
 
 
