@@ -1,65 +1,50 @@
-From: "Michael Scholles" <scholles@ipms.fraunhofer.de>
-MIME-Version: 1.0
-Subject: Re: Firewire Over Ethernet
-Reply-to: michael.scholles@ipms.fraunhofer.de
-Message-ID: <3F03E376.27566.1B65DF@localhost>
-In-reply-to: <1057135579.15458.50.camel@draco.tele.ucl.ac.be>
-References: <Pine.GSO.4.53.0307021051170.1007@blue.cs.yorku.ca>
+Subject: csr1212 integration
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1057195454.9714.8065.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  2 23:05:01 2003
-Content-type: text/plain; charset="US-ASCII"
+Date: Wed Jul  2 18:25:04 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-description: Mail message body
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+I'm starting to play around with integrating the 1394 stack and csr1212
+code.  I've encountered a little problem and I'm hoping to get some
+feedback.  The situation is this:
 
-sorry, but is this topic about "FireWire over Ethernet" or "FireWire over CAT-5 
-UTP cables that are also used for Ethernet"?
+The initial Config ROM setup by the OHCI driver and the PCI Lynx driver
+are quite different.  Since the 1394 code supports multiple 1394 host
+adapters, it is possible to have 1 of each installed on a machine.  As a
+result, there will need to be independent Config ROMs.
 
-The links listed by Damien Douxchamps show products for the latter. "FireWire 
-over Ethernet" doesn't make really sense. I don't know of any product.
+Allocation of 1394 address space is global, that is one allocation works
+for all installed host adapters.
 
-Regards,
-Michael Scholles
+The problem is when the csr1212 code goes to generate a Config ROM
+image, it may need to create an Extended ROM area.  Since the Config
+ROMs for the OHCI and PCI Lynx host adapters are different, different
+items will be placed in the Extended ROM area and different Extended ROM
+sizes will be needed (or one host adapter may not even need an Extended
+ROM area while the other does).
 
-> On 2 Jul 2003 at 10:46, Damien Douxchamps wrote:
-> Hi Andrew,
-> 
-> NEC sells this. They have converter box for both fiber and ethernet
-> cables. 
-> 
-> http://www.nec.co.jp/mx/en/
-> http://www.sanshinusa.com/necaccess.htm
-> http://www.nec.co.jp/mx/en/mx_LongRPT.html
-> http://www.sanshinusa.com/1394extender.htm
-> http://www.arvoo.com  (fiber only)
-> 
-> 
-> Cheers,
-> 
-> Damien
-> 
-> On Wed, 2003-07-02 at 16:52, Andrew Hogue wrote:
-> > Hi,
-> > 
-> > Does anyone know of any convertor box that works on linux that can convert
-> > takes a firewire signal and converts it to an ethernet signal?
-> > 
-> > I've seen something similar that does the conversion to optical fiber but
-> > fiber is pretty expensive...
-> > 
+The easiest solution is to make allocation of the 1394 space to be on a
+per host basis.  The downside to that solution is that all the highlevel
+drivers will then need to allocate their address spaces during
+add_host() for each host rather than once for all hosts at module
+install.
+
+If this is an acceptable solution, or someone has a better idea, please
+let me know.
+
+Thanks,
 -- 
-+---+---+-+-+-+-+ +---------------------------------------+
-|   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
-|___|___|_|_|_|_| | Division Director "Electronic Systems"|
-|   |   |_|_|_|_| | Grenzstrasse 28; 01109 Dresden/Germany|
-|___|___|_|_|_|_| | Phone: +49-(0)351-8823-201            |
-|  __        __ | | Fax:   +49-(0)351-8823-266            |
-| /_   /_   /_  | | michael.scholles@ipms.fraunhofer.de   |
-|/    / /  /_/  | | http://www.ipms.fraunhofer.de         |
-+-------+-------+ +---------------------------------------+
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
 
 
