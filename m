@@ -1,38 +1,77 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.6.3-bk6 - ieee1394 working again
-Message-ID: <20040224220715.GN468@phunnypharm.org>
-References: <1077660126.5514.2.camel@linuxbox.home.bluffs.ab.ca>
+Subject: 2.6.3-bk6 - ieee1394 working again
+From: Dale K Dicks <dale_d@telusplanet.net>
+Reply-To: dale_d@telusplanet.net
+Content-Type: multipart/alternative; boundary="=-Yebn8olcqspMvG/ozpZL"
+Message-Id: <1077660126.5514.2.camel@linuxbox.home.bluffs.ab.ca>
 Mime-Version: 1.0
-In-Reply-To: <1077660126.5514.2.camel@linuxbox.home.bluffs.ab.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 24 14:37:09 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Feb 24 14:12:05 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dale K Dicks <dale_d@telusplanet.net>
-Cc: IEEE 1394 <linux1394-devel@lists.sourceforge.net>
+To: IEEE 1394 <linux1394-devel@lists.sourceforge.net>
 
-On Tue, Feb 24, 2004 at 03:02:06PM -0700, Dale K Dicks wrote:
-> i installed -bk6 today and my iPod is working again.  thanks!
+--=-Yebn8olcqspMvG/ozpZL
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-Cool!
+i installed -bk6 today and my iPod is working again.  thanks!
 
-> only one error - and i think it is from "hotplug"
-> 
-> appears on tty0 when you connect the iPod and load the modules:
-> 
-> cat:
-> //sys/devices/pci0000:00/0000:00:ie.0/0000:02:0a.2/fw-host0/00a2700020a6aa0/00a2700020abaa0-0/host6/g:0:0:0/type : no such file or directory
+only one error - and i think it is from "hotplug"
 
-Yeah, I am getting messages from /sbin/hotplug (ieee1394.agent) aswell.
-Not sure why.
+appears on tty0 when you connect the iPod and load the modules:
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+cat:
+//sys/devices/pci0000:00/0000:00:ie.0/0000:02:0a.2/fw-host0/00a2700020a6aa0/00a2700020abaa0-0/host6/g:0:0:0/type : no such file or directory
+
+DKD
+Calgary, Alberta, Canada
+dale_D at telusplanet dot net
+
+--
+This message has been scanned for viruses and dangerous
+content by MailScanner (using the f-prot virus scanner),
+and is believed to be clean.
+
+
+--=-Yebn8olcqspMvG/ozpZL
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 TRANSITIONAL//EN">
+<HTML>
+<HEAD>
+  <META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
+  <META NAME="GENERATOR" CONTENT="GtkHTML/3.0.9">
+</HEAD>
+<BODY>
+i installed -bk6 today and my iPod is working again.&nbsp; thanks!<BR>
+<BR>
+only one error - and i think it is from &quot;hotplug&quot;<BR>
+<BR>
+appears on tty0 when you connect the iPod and load the modules:<BR>
+<BR>
+cat: //sys/devices/pci0000:00/0000:00:ie.0/0000:02:0a.2/fw-host0/00a2700020a6aa0/00a2700020abaa0-0/host6/g:0:0:0/type : no such file or directory<BR>
+<BR>
+<TABLE CELLSPACING="0" CELLPADDING="0" WIDTH="100%">
+<TR>
+<TD>
+DKD<BR>
+Calgary, Alberta, Canada<BR>
+dale_D at telusplanet dot net
+</TD>
+</TR>
+</TABLE>
+
+</BODY>
+<BR>--
+<BR>This message has been scanned for viruses and dangerous
+<BR>dangerous content by
+<A HREF="http://www.mailscanner.info/"><B>MailScanner</B></A> (using the <A HREF="http://www.f-prot.com"><B>F-Prot Virus Scanner</B></A>),
+<BR>and is believed to be clean.
+</HTML>
+
+--=-Yebn8olcqspMvG/ozpZL--
+
 
 
 
