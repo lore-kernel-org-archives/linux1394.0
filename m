@@ -1,99 +1,39 @@
-Subject: Re: eth1394 updates
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <1043143462.25980.14.camel@jeckle>
-References: <1043143462.25980.14.camel@jeckle>
-Message-Id: <1043170091.1617.649.camel@stevek>
-Mime-Version: 1.0
+From: Dan Christian <Daniel.A.Christian@NASA.gov>
+Reply-To: dchristian@mail.arc.nasa.gov
+Subject: Re: Camera Synchronization
+References: <Pine.GSO.4.50.0301181103550.29533-100000@blue.cs.yorku.ca>
+In-Reply-To: <Pine.GSO.4.50.0301181103550.29533-100000@blue.cs.yorku.ca>
+MIME-Version: 1.0
+Message-Id: <200301210926.26540.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 21 09:29:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jan 21 09:27:05 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mathew Spencer <mxs@adv.sonybpe.com>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Andrew Hogue <hogue@cs.yorku.ca>, linux1394-devel@lists.sourceforge.net
 
-Mat,
-Is there a reason why you made eth1394 OHCI specific?  I was under the
-impression that the Linux 1394 protocol level drivers were trying to
-move away from being specific to any one chip set.  The work that I had
-done to eth1394 to add GASP support reflected this.  Since GASP and
-async streams are not specific to the IPv4 over 1394 specification, they
-really belong in the main Linux 1394 stack.
+On Saturday 18 January 2003 08:11, Andrew Hogue wrote:
+> How would you be able to synchronize all of these cameras?
 
-Part of the reason I bring this up is that the company I work for will
-need IP over 1394 on embedded systems that do not have OHCI chips in
-them.  That is why I did the changes the way I did.
+I have some of the Point Grey DragonFlys.  They will automatically sync 
+if they are on the same bus.  Since you have multiple cards/PCs, this 
+only solves part of the problem.
 
-With Dan's packet-per-buffer capability in his rawiso code should remove
-much of the worst changes I've done to the ohci1394 code in the patches
-that I've posted to this list.  Hopefully, I'll get to spend some time
-with this in the next couple weeks.  I'll definitely look into using
-Dan's rawiso code.
+They will trigger on an external input and they do have spare IO lines.  
+In theory, that would let you synchronize across cards, or even PCs.  I 
+just don't know how to make an IO line act as trigger output.  Send 
+mail to their tech support.  They have been quite helpfull in the past.
 
-If this message comes across harsh, my apologies.  Lets work together on
-this as I believe we both have a mutual interest in seeing this done
-right.
+One caveat with the DragonFlys.  I wasn't able to adjust the 
+gain/shutter enough for outdoor use with a microlens (too much light).  
+If you plan on working outdoors, either use a C/CS mount lens with a 
+iris, or add neutral density film in front of the microlens.
 
-(Also, on the TODO list for eth1394 is link fragmentation.  I may have
-some preliminary code for that laying around somewhere.)
+Another (board style) camera with external trigger is the PixeLink 
+camera (www.pixelink.com).  I haven't worked with this one.
 
-
-On Tue, 2003-01-21 at 02:04, Mathew Spencer wrote:
-> Ok there, as promised I have attached my code for eth1394
-> functionality.  I have not had enough time to tidy the code as I have a
-> number of other commitments at present, but will come back to it again
-> in a couple of weeks.
-> 
-> If anyone is interested, there areas that I am aware need looking into
-> are:
-> 1, The code will not work after a bus_reset.  This is because the
-> node_id's can change as a result of that reset, and the MAC addresses
-> stored in the network layer relate to this MAC address.  The code needs
-> to invalidate any nodes in the ARP tables on an node reset (and I have
-> been unable to work out how to do that)
-> 
-> 2, The eth1394 code keeps a cache of other nodes capabilities and fifo
-> addresses.  This needs to be purged on a bus reset (the code is there,
-> but as yet is untested due to point 1 above not working yet).
-> 
-> 3, The code was developed on an ARM core (ie a little endian chipset). 
-> The code needs a lot of tidying up to make it endian agnostic.  I have
-> tried to do this on the way through, but may have missed out in some
-> places.
-> 
-> 4, The code needs to work with the new ISO api (Dan please?)
-> 
-> Apart from that, additional functionality needs to be added to allow for
-> multicast and broadcast of packets.  The broadcasting should be quite
-> straight forward as the GASP code is already in place.
-> 
-> I have included a patch for ohci1394 to add the configuration rom image
-> required, and have added also included a complete listing of the
-> eth1394.c and .h files as they have changed a lot since the SVN version.
-> 
-> Enjoy,
-> 
-> Mat Spencer
-> 
-> 
-> *************************************************************************
-> The information contained in this message or any of its
-> attachments may be privileged and confidential and intended 
-> for the exclusive use of the addressee. If you are not the
-> addressee any disclosure, reproduction, distribution or other
-> dissemination or use of this communication is strictly prohibited
-> *************************************************************************
-> ----
-> 
-
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
+-Dan
 
 
 
