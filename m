@@ -1,48 +1,53 @@
-Message-ID: <41CC512F.6090700@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
 Subject: Re: [SVN-Commits] rev 1239 - trunk
-References: <E1CcD7N-0006au-Md@bristol.swissdisk.com>	 <41CB6383.6010300@s5r6.in-berlin.de> <1103854707.3839.9.camel@kino.dennedy.org> <41CBEEFF.5070505@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
 In-Reply-To: <41CBEEFF.5070505@s5r6.in-berlin.de>
+References: <E1CcD7N-0006au-Md@bristol.swissdisk.com>
+	 <41CB6383.6010300@s5r6.in-berlin.de>
+	 <1103854707.3839.9.camel@kino.dennedy.org>
+	 <41CBEEFF.5070505@s5r6.in-berlin.de>
+Message-Id: <1103907760.5033.15.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec 24 09:26:01 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Dec 24 09:13:01 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: dan@dennedy.org
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote:
+On Fri, 2004-12-24 at 11:27 +0100, Stefan Richter wrote:
+> Dan Dennedy wrote:
+> > On Fri, 2004-12-24 at 01:32 +0100, Stefan Richter wrote:
+> >> I have linux-2.6.10-rc3 on Mandrake 9.2 here, without udev. Since rev 
+> >> 1239, raw1394 cannot be loaded anymore. "modprobe raw1394" just exits 
+> >> silently. Is this behaviour expected?
+> ...
+> > It is possible there are a few lines printed, whether
+> > successful or not, and there are a few fail points where nothing could
+> > be printed in kernel log. Does dmesg report anything? I assume not since
+> > you said "silent."
+> 
 > There is a log message from devfs, something like "cannot append to
 > parent", but I am not sure right now whether it appears always or only
-> sometimes.
+> sometimes. /dev/raw1394 exists, it is just that the "...initialized"
+> message is missing and that raw1394 is not present in the kernel
+> afterwards, which is of course also noted by libraw1394 apps. Modprobe
+> innocently exits with $? = 0.
 
-I tested again with rev 1240 in 2.6.10-rc3. (As I mentioned, rev 1239 
-fails too.) The message seems to appear on every attempt to load raw1394:
-Dec 24 18:13:07 shuttle kernel: devfs_mk_dev: could not append to parent 
-for raw1394
+Hmm, I was about to ask if you have CONFIG_DEVFS_FS enabled in config,
+and it sounds like you do. It should work without it too, but not sure
+of any side effects yet. 
 
- > /dev/raw1394 exists,
+> > I need to test against the latest kernel, been testing on 2.6.9 thus
+> > far.
 
-crw-------    1 root     root     171,   0 Dez 24 17:26 /dev/raw1394
+I just tested against Linus' bitkeeper tree, and it is working fine for
+me. I currently have devfs configured, but not mounting.
 
- > it is just that the "...initialized" message is missing and that
- > raw1394 is not present in the kernel afterwards,
+I suggest adding some debug lines inside init_raw1394().
+Certainly add HPSB_ERR() inside the failure points on the class_simple
+device registration (sysfs support) and devfs_mk_cdev().
 
-init_raw1394() is executed until and including
 
-	ret = devfs_mk_cdev(MKDEV(
-		IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16),
-		S_IFCHR | S_IRUSR | S_IWUSR, RAW1394_DEVICE_NAME);
-	if (ret)
-		goto out_class;
-
-ret is -17 here, which appears to be -EEXIST, "file exists".
--- 
-Stefan Richter
--=====-=-=-- ==-- ==---
-http://arcgraph.de/sr/
 
 
 
