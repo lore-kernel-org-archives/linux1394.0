@@ -1,67 +1,70 @@
-Message-ID: <416A9B88.4070307@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
-MIME-Version: 1.0
+From: "sean darcy" <seandarcy@hotmail.com>
 Subject: Re: does anyone have 1394 working on 2.6.9-rcX? Works in 2.6.8!
-References: <BAY9-F18uAy0BYTxHwM00006026@hotmail.com>
-In-Reply-To: <BAY9-F18uAy0BYTxHwM00006026@hotmail.com>
+Mime-Version: 1.0
+Message-ID: <BAY9-F39dAAM7TrssZ800045b5d@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 11 07:44:37 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 11 02:56:26 2004
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: sean darcy <seandarcy@hotmail.com>
+To: y.zhang-4@student.utwente.nl
 Cc: linux1394-devel@lists.sourceforge.net
 
-sean darcy wrote:
-> 
-> 
-> So what would cause in_bus_reset to stay on?
-> 
-> sean
-> 
-> 
-> 
+>;From: &quot;Zhang Yuchen&quot; &lt;y.zhang-4@student.utwente.nl&gt;
 
-Sean,
-    I don't want to be too pessimistic, but I have this problem also on 
-some peripherals. It's been around for a long time. These peripherals 
-have never worked correctly for me under Linux while they work fine 
-under Windows. I have about 5 machines here at work with 1394 in them. I 
-have about 1215 peripherals here at any given time. They are all 
-dual/triple boot. I've used Creative Labs 1394 adapters, Via 1394 
-adapters, TI 1394 Adapters, Sony 1394 adapters and ControlNet 1394 
-adapters, all with essentially the same results.
+>Hi,
+>
+>I have one question for myself and one answer for you.
+>
+>Question:
+>
+>>I did notice verbose 1394 logging, which i turned on and build with
+>>rc3-bk9.
+>
+>How did you turned on the verbose 1394 logging? In my case, I choose to
+>;build 1394 as kernel modules in the kernel configuration file, but there 
+>is
+>no option to turn on the logging.
+>
 
-    For whatever reason I've seen this problem far more, in my 
-experience, with removable media drives, both DVD and CDRW. I don't see 
-it very often with hard drives. I have a couple of cameras but frankly 
-do not make all that much use of them in my work. That said I do not 
-remember seeing this problem with cameras.
+# IEEE 1394 (FireWire) support
+CONFIG_IEEE1394=m
+CONFIG_IEEE1394_VERBOSEDEBUG=y     <<<<
+# CONFIG_IEEE1394_OUI_DB is not set
+CONFIG_IEEE1394_EXTRA_CONFIG_ROMS=y
+# CONFIG_IEEE1394_CONFIG_ROM_IP1394 is not set
 
-    I've tried debugging this a bit with nosy but it's hard to figure 
-out what's going on.
+It's the second item in the firewire setup.
 
-    All that said, ControlNet was recently going through certification 
-on an OHCI controller card at one of the labs that does this sort of 
-work. Early on in the certification process the card was doing fine, but 
-then we ran into a specific hard drive that we just didn't work with. 
-The system booted but couldn't see the drive. Long story short, it 
-turned out that (for whatever reason...) we had to raise the size of a 
-certain capacitor on the card from 220uF to 270uF and then everything 
-worked fine. Both caps were in spec, according to the 1394 spec, but 
-this card needed a bit more capacitance than other cards we had done. Go 
-figure...
 
-    I'd love to see and participate in a concerted effort on the part of 
-users and developers to weed this problem out. I think, however, that 
-this will be highly difficult since Ben has just called for someone else 
-to help out as I guess he has duties elsewhere.
+>Answer:
+>
+>>in_bus_reset is always on. Yours isn't. I 'm pretty certain this is  the
+>>problem.
+>>
+>>cat /sys/bus/ieee1394/devices/fw-host0/in_bus_reset
+>>
+>>1
+>
+>I used to run into this problem also. In my case, it was the hardware
+>problem. On my pc/104 1394 board, there is a fuse behind the 1394 port.
+>
+>When the current on the fuse is lower than certain value, the bus will keep
+>;on resetting itself. So maybe you should look into the spec. of your 1394
+>board.
+>
 
-With best regards,
-Mark
+I'll check, but I doubt this is the issue.  The board works correctly under 
+2.6.8.1.
 
-P.S. - I have not tested them all under 2.6.9 yet, but early results 
-look unchanged from earlier days.
+FWIW:
+lspci:
+FireWire (IEEE 1394): Agere Systems (former Lucent Microelectronics) FW323 
+(rev 04).
+
+sean
+
+
 
 
 
