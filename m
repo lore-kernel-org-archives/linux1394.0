@@ -1,32 +1,33 @@
-From: Ben Collins <bcollins@debian.org>
+Message-Id: <5.0.2.1.2.20030205090634.00b05de0@pop.kundenserver.de>
+From: Sancho Dauskardt <sda@bdit.de>
 Subject: Re: [patch] sbp2 fixes (SMP deadlock, save flags)
-Message-ID: <20030205125605.GL489@phunnypharm.org>
+In-Reply-To: <200302042143.07595.mduckett@pompei.madplanets.net>
 References: <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de>
+ <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de>
 Mime-Version: 1.0
-In-Reply-To: <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  5 04:58:03 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Feb  5 00:07:02 2003
+Content-Type: text/plain; charset="us-ascii"; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sancho Dauskardt <sda@bdit.de>
-Cc: linux1394-devel@lists.sourceforge.net, jamesg@filanet.com
+To: Mike Duckett <mduckett@madplanets.net>, linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 04, 2003 at 07:26:23PM +0100, Sancho Dauskardt wrote:
-> Hi all,
-> 
->  after we've spent many sleepless nights with a SMP deadlock in sbp2, 
-> finally here's a patch.
+At 21:43 04.02.03 -0500, Mike Duckett wrote:
+>FYI
+>
+>I was able to make the sbp2 work without serialize_io=1 on an SMP box by
+>using the smp_affinity proc variable.  I set the IRQ of the firewire card
+>to a single CPU.
 
-Your patch has been applied. Be prepared to help debug any problems it
-may cause :)
+I tried that too, but for me that was pot-luck: the thread submitting the 
+SCSI-commands must be running on the same CPU that gets the ieee1394 irq's.
+I needed two sbp2-devices on the same 1394 bus and heavy load to trigger 
+this properly.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+- sda
+
+
+
 
 
 
