@@ -1,37 +1,47 @@
 From: Andreas Bombe <bombe@informatik.tu-muenchen.de>
-Subject: Re: RFC: raw1394 change
-Message-ID: <20021014232148.GB8873@infernal.debian.net>
-References: <20021013154126.GD567@phunnypharm.org> <m3k7kmnndm.fsf@localhost.localdomain> <20021013210216.GA1002@phunnypharm.org> <m3vg46c99b.fsf@DK300KRH.bang-olufsen.dk> <20021014031353.GA979@phunnypharm.org>
+Subject: Re: UPDATE: Per node tlabel's now implemented
+Message-ID: <20021014231928.GA8873@infernal.debian.net>
+References: <20021014125955.GA1493@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <20021014031353.GA979@phunnypharm.org>
+In-Reply-To: <20021014125955.GA1493@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 14 16:23:03 2002
+Date: Mon Oct 14 16:21:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Oct 13, 2002 at 11:13:53PM -0400, Ben Collins wrote:
-> > > That doesn't allow for multiple callbacks though.
-> > 
-> > No, but a few lines further down I write:
-> > 
-> >   There never is more than one callback queued and I cant see we will
-> >   ever need that option.  So instead of adding more compatibility
-> >   code, we use the simplest solution.  I realize this suggestion comes
-> >   a bit late now that you've coded it all up...
-> > 
-> > I think the hpsb_packet struct is a bit overdesigned at that point,
-> > and time has showed that we dont use the possibility of queueing
-> > multiple callbacks.
+On Mon, Oct 14, 2002 at 08:59:55AM -0400, Ben Collins wrote:
+> I've gone and done it. I need some folks with lots of nodes to bang on
+> this though (I only have 2 plus my host).
 > 
-> Yeah, I saw that after I wrote the rest of it. Looks like a good idea
-> then.
+> The way it works now, there's a tlabel pool attached to hpsb_host and
+> each node_entry. hpsb_get_tlabel checks to see if the nodeid is
+> available from the nodemgr. If it is, it uses that tpool, if not it uses
+> the generic host tpool.
 
-I don't remember what the possibility for multiple callbacks was for,
-but if noone needs it killing it is just fine.
+Why actually have the tlabel pool linked to nodemgr?  These labels don't
+survive a bus reset anyway.
+
+> This means that for the entire time we are doing node probes in nodemgr,
+> we are using the hosts tlabel's. What I am worried about is somehow a
+> tlabel goes out from the hosts tlabel pool, and then subsequently the
+> nodes pool becomes available, and a same label packet is then sent out.
+
+One simple solution for that case I could think of would be to only use,
+say, tlabels 0-59 for node specific tlabels and reserve 60-63 for bus
+global tlabels.  This means that without the pool available only 4
+transactions can be outstanding per node, which should be good enough.
+
+> 2) Always check the error return of hpsb_get_tlabel. Nothing ever
+> checked this, and they should have.
+
+If wait was 1, it was supposed to always succeed (after waiting for
+whatever time was neccessary).  Rare failure cases could have been
+catched by the generation code.
+
+Not checking while not waiting was however always an error.
 
 -- 
 Andreas Bombe <bombe@informatik.tu-muenchen.de>    DSA key 0x04880A44
