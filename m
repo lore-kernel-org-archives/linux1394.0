@@ -1,29 +1,27 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Ok to break 2.4.x compat in trunk
-Message-ID: <20021223192928.GA28606@hopper.phunnypharm.org>
-Mime-Version: 1.0
+Message-ID: <3E074EE8.4010504@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: Manfred Weihs now has commit access
+References: <20021223145902.GR504@hopper.phunnypharm.org>
+In-Reply-To: <20021223145902.GR504@hopper.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 23 11:31:08 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Dec 23 10:01:08 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-I'm declaring it ok to break 2.4.x compatibility in trunk now.
+Ben Collins wrote:
+> Manfred's been an excellent contributor to the project, so I have given
+> him commit access to the ieee1394 repo.
 
-I want to start moving to some 2.5.x specific things like entire device
-layer. Most of this will be a real pain to support compatibility with
-2.4.x and will also add complexity that can only breed bugs.
+And I am happy about this Christmas present. Thanks, Ben!
 
-Since we have a 2.4.x branch, we'll stick with that, and diverge trunk
-to be 2.5.x only.
+I already tested that access and as a small Christmas present for the 
+community I commited one major and one minor bugifx :-)
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Manfred
+
 
 
 
