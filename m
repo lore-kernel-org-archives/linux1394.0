@@ -1,47 +1,45 @@
 Subject: Re: rawiso update & documentation
 References: <20021025233437.A15431@morpheus>
 	<3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus>
-	<20021026152431.A16615@morpheus>
-	<m3wuo4dn18.fsf@localhost.localdomain>
-	<1035766091.10555.10.camel@kino.dennedy.org>
+	<3DBBEBA1.6000108@ict.tuwien.ac.at> <20021027154503.A19415@morpheus>
+	<m3k7k3d1fk.fsf@localhost.localdomain>
+	<20021027164434.B19576@morpheus>
+	<m31y6bv8nt.fsf@localhost.localdomain>
+	<20021027172005.A19727@morpheus>
 From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <1035766091.10555.10.camel@kino.dennedy.org>
-Message-ID: <m3k7k28yce.fsf@localhost.localdomain>
+In-Reply-To: <20021027172005.A19727@morpheus>
+Message-ID: <m3of9e8yin.fsf@localhost.localdomain>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 05:54:04 2002
+Date: Mon Oct 28 05:51:01 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Dan Maas <dmaas@maasdigital.com>, Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy <dan@dennedy.org> writes:
+Dan Maas <dmaas@maasdigital.com> writes:
 
-> On Sun, 2002-10-27 at 08:33, Kristian Hogsberg wrote:
+> * Kristian Hogsberg (hogsberg@users.sourceforge.net) wrote:
+> > > MPEG-2 TS streams need the entire cycle number mod 8000 for
+> > > timestamps... (though maybe they just use the low-order bits, I'm not
+> > > sure)
 > > 
-> > If you want to do a clean break, I think we should kill off completely
-> > at least video1394 and possibly also dv1394, if you can provide
-> > similar functionality in rawiso.  I've been maintaining video1394 on
-> > and off, and I don't know of any applications using it, so it's a pain
-> > to work with, because you can't really test your changes.
+> > Okay, but I guess this is not the CIP header then?
 > 
-> Public, known applications using video1394 are:
-> libdc1394
-> dvconnect (in libdv and dvbackup)
-> Kino (for DV tranmission)
-> maybe dvts
+> Right, MPEG-2 TS streams do not use the timestamp field in the CIP
+> header. Instead, the timestamps are part of each MPEG-2 TS packet.
+> (see IEC 61883-4)
 > 
-> I plan to port the top 3 above to use rawiso. I am even willing to say,
-> at a certain version of each, that they no longer support kernel 2.4 and
-> video1394, and kernel 2.6/3.0 (will be based on rawiso) and libraw1349
-> v? are required. All of the above projects have reached a fair level of
-> maturity and usefulness that coincides well with the kernel 2.4 series.
-> The dawn of rawiso and kernel 2.6/3.0 are the dawn of a new generation
-> in the applications as well.
+> > Great, this scheme works quite nicely in amdtp.c
+> 
+> Good... BTW I have to commend your work on amdtp. The packetization
+> code, eg struct fraction, is really nice. This will be very useful for
+> libiec61883 =)
 
-Sounds like a good plan.  So, we keep the ohci-specific stuff in the
-2.4 branch, and remove it in the 2.5 branch.
+Thanks, I did put some effort into getting clean and self-explanatory,
+and I'm quite happy with how it came out.  I think it would be cool if
+we could reuse it as the core packetization algorithm in libiec61883.
 
 Kristian
 
