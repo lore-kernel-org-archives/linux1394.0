@@ -1,62 +1,79 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: PATCH: gasp-666
-Message-ID: <20021118184157.GB12408@phunnypharm.org>
-References: <1037324300.2506.3470.camel@stevek> <20021116050814.GD522@phunnypharm.org> <3DD61A2C.90305@ict.tuwien.ac.at> <20021116154552.GG522@phunnypharm.org> <20021116162136.GI522@phunnypharm.org> <1037640437.5306.14.camel@stevek>
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20021116164015.GJ522@phunnypharm.org>
+References: <1037324300.2506.3470.camel@stevek> 
+	<20021116164015.GJ522@phunnypharm.org>
+Message-Id: <1037641060.5309.26.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1037640437.5306.14.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 18 10:44:03 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Nov 18 09:39:02 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Mon, Nov 18, 2002 at 09:27:17AM -0800, Steve Kinneberg wrote:
-> On Sat, 2002-11-16 at 08:21, Ben Collins wrote:
-> > > Ok, if channel_hi is the first 32 bits of a 64bit word, and it's
-> > > big-endian, don't we have to treat it as a big-endian bitfield and do
-> > > something like:
-> > > 
-> > > 	host->csr.channels_available_hi = cpu_to_be32(0xefffffff);
-> > > 
-> > > Setting hi to 0xfffffffe is definitely a non-portable way of placing a
-> > > big-endian word on a little endian machine.
-> > 
-> > I just checked the code in more detail, and everywhere in csr.c, it
-> > expects channels_available_hi to be in cpu byteorder. So the correct
-> > thing is to set it to 0xefffffff, not 0xfffffffe which is what was in
-> > the patch.
+On Sat, 2002-11-16 at 08:40, Ben Collins wrote:
+> On Thu, Nov 14, 2002 at 05:38:20PM -0800, Steve Kinneberg wrote:
+> > All,
+> > Attached is a patch that brings the GASP support in the gasp branch in
+> > svn up-to-date with what is currently in svn/trunk.  This patch is
+> > against the trunk branch revision 666.  The eth1394 driver in this patch
+> > should now work with big-endian machines.
 > 
-> According to IEEE 1394a-2000, section 8.3.2.3.8, there is a table that
-> sets the initial value of channels_available_hi to 0xfffffffe.  So I
-> believe that setting the value to 0xfffffffe is correct.  One thing to
-> keep in mind is that bit 0 in the spec. is not bit 0 in C and bit 31 is
-> the one to be cleared.  However, I will concede that I need to look over
-> the handling of endianness for my changes in the lock_regs() and
-> lock64_regs().
+> Ok, I was going to merge this patch into a branch, but it has way too
+> many problems. I pointed out a few bugs to you, but here's the main pain
+> behind my decision not to put this even into a branch:
+> 
+> 1) A lot of the changes should be seperate patches. The packet_swab()
+> change, hpsb_lock64 and a few other things are a good example. In fact,
+> I am merging some of your changes seperately, because they are generally
+> good by themselves.
 
-Damnit. I just read the sections and it seems that their bit 0 == my bit
-31. I looked at some example source code (don't ask) and it's true. Bit
-0 == channel 31 and bit 31 == channel 0.
+That's fine.  Next time, I'll separate the patches out into bug fixes
+and various functional groups.
 
-They do things like
+> 
+> 2) The endian handling in csr.c for the channels_available_{hi,lo} is
+> all wrong. You are assuming LE in a lot of places. The csr structure
+> should store things in host cpu byte-order. You are intentionally
+> storing some bits as big-endian, byte-swapped as if it was on a
+> little-endian machine.
+> 
+> One thing is that 0xfffffffe just can't be considered bit 31, no
+> matter what byte order...it would either be 0xefffffff as native
+> byte-ordering or 0xffffffef for swapped order. Either way, I'm pretty
+> sure there's something wrong here.
 
-	shift = channelNo % 31;
+I'll let my previous message stand here.
 
-	cmp = 0x80000000 >> shift;
+> 
+> 3. The other thing that was plucking my nerves is the 8 spaces for an
+> indent, instead of one tab. Please follow that. Using 32bytes of spaces
+> for what should be 4bytes of tabs is a real pet peeve of mine :)
 
-Then they use cmp for what to set in addrHi or addrLo. You may want to
-consider this for your rework. Store this value local and keep the
-cpu_to_be32() and be32_to_cpu() that gets used when the value is
-set/read from the bus.
+Funny, I always hated tabs because I've had too many bad experiences
+with them causing code formatting problems.  But, I'll see what I can do
+to convert indentation space to tabs.
+
+> 
+> Let me merge some of your changes into the trunk, and please resubmit
+> your patch against that, and also make the changes I've noted. I really
+> need fro yout to look over the byteorder handling of the
+> channels_available_{hi,lo} fields you've added.
+
+I'll try to spend what time I can looking at csr.c, but I am getting
+pulled away from this yet again. :(
+
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
 
 
 
