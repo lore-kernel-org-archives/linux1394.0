@@ -1,31 +1,38 @@
-Message-ID: <24ba01c29c8e$17a084c0$1548a93f@shawn>
-From: "Shawn Ramsey" <shawn@cpl.net>
-References: <200212042136.gB4LacZo009118@hirsch.in-berlin.de> <244f01c29be4$ccca6460$1548a93f@shawn> <20021205090331.GA10771@aldebaran.wimmekes.net>
-Subject: Re: sbp2 problems/IO errors
+Message-ID: <3DEF800D.3080306@pop.agri.ch>
+From: Andreas Tobler <toa@pop.agri.ch>
 MIME-Version: 1.0
+Subject: Re: sbp2 problems/IO errors
+References: <200212042136.gB4LacZo009118@hirsch.in-berlin.de> <245001c29be4$dbb69520$1548a93f@shawn>
+In-Reply-To: <245001c29be4$dbb69520$1548a93f@shawn>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  5 10:47:12 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
+Date: Thu Dec  5 08:35:05 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wim Coekaerts <wcoekaer@wimmekes.net>
+To: Shawn Ramsey <shawn@cpl.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
+Shawn Ramsey wrote:
+> We have been having random firewire problems. Symptoms include firewire
+> mounts just dissapearing (still shows in df, but an ls shows no data),
+> unable to write to drives but able to read for the most part, and errors
+> like below. The IO Errors happen on random drives, and the mounts
+> dissapearing happens in a random fashion.... We have 8 firewire drives, its
+> running a news server. Typically only one drive would be written to at once,
+> with random reads to all drives... Is there any hope of tracking this down?
+> Would be glad to grant access to server if anyone can help, or if I can do
+> anything that would help, please say so. :(
 
-> I found that one I got to more than 3 devices without using a hub, things
-got to be far less stable and usable. Also the type of cable mattered, a
-very good, short >cable always helps.  if you have  a firewire hub (powered)
-laying around, give that a try, like a 4 port hub and chain fewer things
+Unfortunately I have to second this post. Yesterday installed fw on my 
+pci equipped powermac. The device could be accessed not problem.
 
-Would this really matter since we are powering all devices from an external
-(300w) power supply? I suppose a shorter chain we could try, and use two
-ports on the firewire card.
+Later on, only a df was possible, the disk was/is inaccesible. Have to 
+boot now since I can't remove the module.
 
-> also, while those disks are hooked up, do you shut down one or other at
-random while there is IO going on ? or is that part stable ?
+Any hints on how and what to debug?
 
-No, we never intentionally take down/power down drives period.
+Thanks,
+Andreas
 
 
 
