@@ -1,27 +1,44 @@
-Subject: Re: raw1394 bandwidth allocation
-References: <20040203083815.GA29630@localhost>
-	<200402032228.i13MSDI4013670@einhorn.in-berlin.de>
-From: Mathieu Chouquet-Stringer <mathieu@newview.com>
-In-Reply-To: <200402032228.i13MSDI4013670@einhorn.in-berlin.de>
-Message-ID: <xltllnjwkck.fsf@shookay.newview.com>
+Message-Id: <200401311128.i0VBSRqs007975@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: disk and 2 computers connected to 1394
+In-Reply-To: <Pine.LNX.4.44.0401232304400.3103-100000@c-12-118.fx.ro>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  3 20:18:27 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Feb  3 17:02:05 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: ivanm@fx.ro
 Cc: linux1394-devel@lists.sourceforge.net
 
-stefanr@s5r6.in-berlin.de (Stefan Richter) writes:
-> Is it possible to mark processes non-swappable under vanilla Linux?
+On 23 Jan, Ivan Milicin wrote:
+> If I have 2 computers and a HDD device connected to 1394
+> how can I controll witch one can have access to the disk
+> drive (one of them can be WinXP and the other Linux, or
+> both Linux)?
 
-You mean mlockall?
+There is currently no way to control it beyond when the PCs are
+connected (and the sbp2 driver module is loaded under Linux).
+
+You can switch the sbp2 driver to non-exclusive login, meaning
+that two PCs(initiators) with this option could login into a
+SBP-2 target simultaneously. This is only useful with targets
+that support multiple initiators and with some sort of filesystem
+synchronization between the initiators. IOW, no option for
+Windows/ Linux combinations.
+
+Other potential features for the Linux sbp2 driver that allow
+control over login policy from user space have been discussed
+briefly on this list some times, but there is no implementation
+yet that I know of.
+
+You won't be able to control the login policy of the Windows PC
+anyway.
 -- 
-Mathieu Chouquet-Stringer              E-Mail : mathieu@newview.com
-       Never attribute to malice that which can be adequately
-                    explained by stupidity.
-                     -- Hanlon's Razor --
+Stefan Richter
+-=====-=-=-- ---= =====
+http://arcgraph.de/sr/
+
 
 
 
