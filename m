@@ -1,39 +1,59 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: raw1394 bandwidth allocation
-Message-ID: <20040204085633.GB14732@localhost>
-Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
-References: <20040203083815.GA29630@localhost> <200402032228.i13MSDI4013670@einhorn.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200402032228.i13MSDI4013670@einhorn.in-berlin.de>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+MIME-Version: 1.0
+References: <20040203234618.960.qmail@web40612.mail.yahoo.com>
+Subject: Re: libraw1394 AdressRangeMapping questions
+Message-ID: <11853.1075878141@www4.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  4 00:57:16 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Feb  3 23:03:00 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Vladimir Avdonin <vldmrrr@yahoo.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Stefan Richter (stefanr@s5r6.in-berlin.de):
+> Guten Tag,  
+ 
+:-) 
+  
+> --- Alexander Neundorf <a.neundorf-work@gmx.net> wrote: 
+... 
+> > Maybe you can describe a bit more what you want to do. I'd suggest 
+> > setting up some arm areas, and the  associated handlers should be  
+> > responsible to receive the data which you write there.  
+>  
+> Well, I am designing sort of cross between digital video camera and analog
 
-> On  3 Feb, Arne Caspari wrote:
-> >   1) There can be situations where the application is not able to
-> >      reclaim resources in time. It could be swapped out, [...]
-> 
-> Is it possible to mark processes non-swappable under vanilla Linux?
+> data acquisition interface for biological research. The board has an  
+> embedded processor running linux but the actual task of data acquisition
+and 
+> streaming is controlled by fpga. The acquisition parameters are set up by
+user 
+> on desktop and are fed to fpga through set of memory mapped registers and 
 
-Sure enough this can only be done by root. Not desirable, is it?
+> sram memory. I can not see what could be wrong with directly exposing
+these 
+> to software running on desktop. Well, directly is still through the arm
+area 
+> handlers. 
+> But having read buffers in kernel memory for such areas is not needed. 
+ 
+Well, sounds reasonable :-) 
+Nevertheless you should set up an arm area and handle the register access
+via 
+the arm handlers. You can also set up a big area which contains all
+registers.  
+When one quadlet of this big arm area is accessed (read/written), you can 
+check the offset and map this offset to the corresponding fpga register.
+This is 
+no big overhead I'd say (and doesn't need a kernel patch). 
+ 
+Bye 
+Alex 
+ 
 
-Also it would require interaction of the application developer and this is what I want to avoid.
-
-Finally in my case the whole process may allocate some 100 megabytes since it copes with streaming 
-video and image data. Try to lock this :-)
-
-Beside that, mlockall() is the function you are looking for.
-
-
- -Arne
-
-
+-- 
+GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
+jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
 
 
 
