@@ -1,43 +1,45 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+Message-Id: <6C45CB2833D9604A935EC3F570D3D9D3F9BA3F@cp-its-exs01.mail.saic.com>
+From: "Gothard, Benny M." <BENNY.M.GOTHARD@saic.com>
+Subject: Re: linux1394-Plug & Play
 MIME-Version: 1.0
-References: <200403231600.38901.alois.flamme@gmx.de>
-Subject: Re: errorcode after asynchronous transmission
-Message-ID: <2227.1080112391@www65.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 23 23:14:02 2004
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Tue Mar 23 15:12:00 2004
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alois Flammensboeck <alois.flamme@gmx.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-> Hi all, 
-> I solved the problem of registering only 128 kb arm-addresspace. Now I use
+We have an application where we want the plug and play when a new device is
+added to 1394 chain to 
+"not renegotiate" priorities and bus until we issue a sw command to allow
+this to occur. The same would be true if an existing connection got broken.
+This is because we want the isochronous data to continue until we get to a
+good time in the real-time event and data processing to occur such that the
+vehicle we are controlling can continue mobility or other real-time control
+and if possible get to safe physical speeds / motions states before the 1394
+renegotiation occurs.
 
-> Kernel 2.6 so everything works fine and nothing has to be pached. But once
+Your comments will be appreciated.
 
-> again I've got a Problem. I'll do an asynchronous transmission between two
 
-> linux boxes. After raw1394_start_write I'll check the errorcode to decide 
 
-> whether it was successfully or not. But I always get the same Errorcode by
 
-> the TagHandler namely 0x0001000A. It doesn't make any difference if there 
-> is a registered addressspace at the other node or not. Am I doing anything
- 
-> wrong? 
- 
-To answer your question: probably ;-) 
- 
-Can you please provide some more information ? E.g. some lines of code ? 
- 
-Bye 
-Alex 
-   
-
--- 
-+++ NEU bei GMX und erstmalig in Deutschland: TÜV-geprüfter Virenschutz +++
-100% Virenerkennung nach Wildlist. Infos: http://www.gmx.net/virenschutz
+thanks  benny m gothard
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
+Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com
+(default reply)
+SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com)
+(alternate)
+8100 Shaffer Parkway #100
+Littleton Co 80127				mobile cell 303 503 6959
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+<http://www.saic.com/> 
+  (C:\Documents and Settings\bgothard.CIRUS\Application
+Data\Microsoft\Signatures/BMGemailSignature.rtf)
 
 
 
