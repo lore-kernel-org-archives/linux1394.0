@@ -1,34 +1,28 @@
-Message-ID: <403545F7.30402@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+Message-Id: <200402192314.i1JNESUA009647@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: External Firewire Disk Drive Fails to Be Seen on Latest
+ ieee1394 Drivers
+In-Reply-To: <20040218015400.46520.qmail@web21412.mail.yahoo.com>
 MIME-Version: 1.0
-Subject: Please confirm my svn checkout for 2.4
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 19 15:32:02 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 19 15:21:06 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: securez1984@yahoo.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
-    1394 on my Gentoo system has been broken for some time and I'd like 
-to get it working. Please confirm that this is the most appropriate 
-checkout for me to do. I'm running a 2.4.22 kernel on Gentoo.
+On 17 Feb, Secure Z wrote:
+> ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
+> ohci1394: fw-host0: Runaway loop while stopping context: ...
 
-Thanks,
-Mark
+Could it help to boot with one or more of the usual suspect
+kernel options: noacpi, noapic, nolapic?
+-- 
+Stefan Richter
+-=====-=-=-- --=- =-=--
+http://arcgraph.de/sr/
 
-mknecht@Gentoo2 mknecht $ svn co 
-svn://svn.linux1394.org/ieee1394/branches/linux-2.4/ ieee1394
-A  ieee1394/oui.db
-A  ieee1394/iso.h
-
-<SNIP>
-
-A  ieee1394/video1394.h
-A  ieee1394/ieee1394.h
-  U ieee1394
-Checked out revision 1142.
-mknecht@Gentoo2 mknecht $
 
 
 
