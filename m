@@ -1,52 +1,42 @@
-From: Jim Radford <radford@indigita.com>
-Subject: [PATCH] Minimal Config ROMs
-Message-ID: <20030416201302.GA26138@indigita.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Hanging on 2.4.21-pre7 ?
+Message-ID: <20030416190447.GP16706@phunnypharm.org>
+References: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca> <20030416113829.A31493@morpheus> <Pine.LNX.4.53.0304161140450.17218@nemesis.cs.yorku.ca> <20030416115951.A31618@morpheus> <Pine.LNX.4.53.0304161218360.17218@nemesis.cs.yorku.ca> <20030416123531.A31880@morpheus>
 Mime-Version: 1.0
+In-Reply-To: <20030416123531.A31880@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 13:14:04 2003
+Date: Wed Apr 16 12:13:09 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Andrew Hogue <hogue@cs.yorku.ca>, linux1394-devel@lists.sourceforge.net
 
-Hi All,
+On Wed, Apr 16, 2003 at 12:35:31PM -0400, Dan Maas wrote:
+> * Andrew Hogue (hogue@cs.yorku.ca) wrote:
+> > How should I start debugging this?
+> 
+> We need to find out more about where the hang/crash occurs.
 
-The 1394 spec allows for a minimal config rom made up of only one quad
-(indicated by an msb of 1).  The rest of the config rom is vendor
-specific in this case and should be ignored.
+I noticed one thing that when nodemgr_remove_host is called, that
+host->driver->name is null (the verbose debug showed this when the
+nodemgr thread exited).
 
--Jim
+Maybe the nodemgr does not like some of the NULL's in the dummy_driver
+that gets assigned to the host just before highlevel_remove_host() gets
+called, which in turn calls down to the nodemgr's remove host callback.
 
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(revision 867)
-+++ nodemgr.c	(working copy)
-@@ -285,6 +285,10 @@
- 	
- 	if (nodemgr_read_quadlet(host, nodeid, generation, address, &quad))
- 		return NULL;
-+
-+	if (CONFIG_ROM_BUS_INFO_LENGTH(quad) == 1)  /* minimal config rom */
-+		return NULL;
-+
- 	address += 4 + CONFIG_ROM_BUS_INFO_LENGTH(quad) * 4;
- 
- 	if (nodemgr_read_quadlet(host, nodeid, generation, address, &quad))
-@@ -1071,6 +1075,13 @@
- 	header_size = buffer[0] >> 24;
- 	addr += 4;
- 
-+	if (header_size == 1) {
-+		HPSB_INFO("Node " NODE_BUS_FMT " has a minimal ROM.  "
-+			  "Vendor is %08x",
-+			  NODE_BUS_ARGS(nodeid), buffer[0] & 0x00ffffff);
-+		return -1;
-+	}
-+
- 	if (header_size < 4) {
- 		HPSB_INFO("Node " NODE_BUS_FMT " has non-standard ROM "
- 			  "format (%d quads), cannot parse",
+
+Maybe the timing of switching out the driver ops for the host is really
+bad.
+
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
