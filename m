@@ -1,37 +1,26 @@
-Subject: Re: image capture and hubs
+Subject: Re: libraw1394 release coming
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1056139038.9714.7186.camel@stevek>
-References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com>
-	 <200306181721.49592.Daniel.A.Christian@NASA.gov>
-	 <20030618211736.33b83385.billfink@mindspring.com>
-	 <200306191510.48364.Daniel.A.Christian@NASA.gov>
-	 <20030620154214.3796e204.billfink@mindspring.com>
-	 <1056139038.9714.7186.camel@stevek>
-Message-Id: <1058191732.19313.28.camel@dan>
+In-Reply-To: <20030712225405.GE450@phunnypharm.org>
+References: <20030712225405.GE450@phunnypharm.org>
+Message-Id: <1058189801.19313.13.camel@dan>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 15 15:25:08 2003
+Date: Tue Jul 15 15:08:16 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Bill Fink <billfink@mindspring.com>, Daniel.A.Christian@NASA.gov, mattp@lsil.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I never did follow this thread closely, but have revisited some old
-email...
+On Sat, 2003-07-12 at 18:54, Ben Collins wrote:
+> Any last requests? I've been wanting to get the new ioctl/rawiso stuff
+> out for awhile. The soversion is being bumped to 6.0.1.
 
-On Fri, 2003-06-20 at 15:57, Steve Kinneberg wrote:
-> Please tryout the attached patch.  I think it'll fix your problem.  This
-> patch applies against revision 966 of the linux-2.4 branch.  If it works
-> for you, I'll apply it to SVN.  Hopefully, this patch will work and
-> there'll be no more need for "hitting the reset button" in gscanbus and
-> hoping to get lucky.
-
-I can confirm that this patch, which I know you have committed already,
-has made substantial improvement for me. I know Dan Christian confirmed,
-but I know it always helps to have more positive feedback because there
-is never enough!
-
+Yes, as Alex Neundorf points out, there very well may be an interface
+change in rawiso. In addition, I would like to consider the reentrant
+patch submitted June 10.
+What do you think of the patches sent April 8 by Unrau Alexander to
+allow large ARM blocks with mmap?
 
 
 
