@@ -1,34 +1,55 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Discrepancy between info on the site and TODO/source code in subversion: Is SBP-2 Multi-LUN  supported?
-Message-ID: <20030705152335.GS502@phunnypharm.org>
-References: <00a401c34312$30df03a0$0100a8c0@CC714782A>
-Mime-Version: 1.0
-In-Reply-To: <00a401c34312$30df03a0$0100a8c0@CC714782A>
+Message-ID: <00a401c34312$30df03a0$0100a8c0@CC714782A>
+From: "Dima Rasnitsyn" <rasnitsyn@comcast.net>
+Subject: Discrepancy between info on the site and TODO/source code in subversion: Is SBP-2 Multi-LUN  supported?
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  5 09:46:10 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Jul  5 09:27:06 2003
+Content-Type: text/plain;
+	charset="koi8-r"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dima Rasnitsyn <rasnitsyn@comcast.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
->         /*
->          * Until we handle multiple luns, just return selection time-out
->          * to any IO directed at non-zero LUNs
->          */
+Dear 1394 developers,
 
-> So is multi-lun (and in particular PowerFile jukebox) currently supported?
+I believe there is discrepancy between information on your stie and source
+code / todo list in subversion.
 
-Yes, it is supported. The comment is misleading. What it should say is
-that we ignore LUN probing from the SCSI layer since our LUN support
-uses individual SCSI ID's per LUN.
+The site claims that multi-lun devices and particular powerfile are
+supported:
+SBP-2 Multi-LUN adds support for PowerFile jukeboxes
+The Subversion branches/linux-2.4 code now contains support for multiple
+logical units in SBP-2 devices. Currently, these show up as SCSI
+units/targets since we are not bound to strict SCSI addressing rules. This
+means PowerFile optical jukeboxes are now supported. These devices can be
+controlled with the mtx utility.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+---------
+
+But multi-lun is stubbed in sbp2.c and your TODO list still references the
+need to add multi-lun support:
+sbp2.c line 2603:
+        /*
+         * Until we handle multiple luns, just return selection time-out
+         * to any IO directed at non-zero LUNs
+         */
+        if (SCpnt->lun) {
+                SCpnt->result = DID_NO_CONNECT << 16;
+                done (SCpnt);
+                return(0);
+        }
+
+
+TODO:
+- Multiple LUN support in SBP-2
+
+
+So is multi-lun (and in particular PowerFile jukebox) currently supported?
+
+Thank you,
+Dima Rasnitsyn.
+
+
 
 
 
