@@ -1,34 +1,61 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Problems with VIDEO_IOC_LISTEN_CHANNEL under 2.6.5
-Message-ID: <20040529152450.GB31130@phunnypharm.org>
-References: <1076513592.2420.7.camel@kino.dennedy.org> <00cf01c44501$0aed3c60$78416b82@Quassia>
-Mime-Version: 1.0
-In-Reply-To: <00cf01c44501$0aed3c60$78416b82@Quassia>
+Message-ID: <20040529150707.76715.qmail@web40604.mail.yahoo.com>
+From: Vladimir Avdonin <vldmrrr@yahoo.com>
+Subject: Re: libraw raw1394_iso_recv_init undefined when called from pthread
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 29 09:02:01 2004
+Date: Sat May 29 08:08:04 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>
-Cc: 'Linux1394-Devel' <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, May 28, 2004 at 03:13:45PM -0700, Kurt Konolige wrote:
-> Folks, I just tried the Debian 2.6.5 distribution.  With libdc1394 (under
-> Coriander), the VIDEO_IOC_LISTEN_CHANNEL balks with error 22 (EINVAL).  This
-> call works fine under 2.4 kernels.  Any idea what's going on?  I don't get
-> any helpful kern printouts in /var/log/messages like I did with the 2.4
-> kernels -- are these going somewhere else?
+Hi,
 
-libdc1394 needs to be compiled with the newer ieee1394_ioctl.h. The
-backwards compatibility for the broken ioctl declerations were not left
-in 2.6 kernels.
+The issue was due to the old (0.9) version of libraw hanging around that was
+installed in the past by rpm probably with distribution
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Vladimir
+
+--- Vladimir Avdonin <vldmrrr@yahoo.com> wrote:
+> Hi,
+> 
+> The thread that I create for ISO receive dies with the following message:
+> 
+> ./nScan: relocation error: ./nScan: undefined symbol: raw1394_iso_recv_init
+> 
+> It does successfully complete calls to raw1394_new_handle and
+> raw1394_set_port
+> prior to dying in raw1394_iso_recv_init. Any idea what could be wrong with
+> this
+> particular function?
+> 
+> I've got the same results with libraw1394-0.10.0 and libraw1394-0.10.1
+> Here is the linker command:
+> 
+> g++  -Wall -g -fmessage-length=0 -I/usr/lib/wx/include/gtk-2.4
+> -DGTK_NO_CHECK_CASTS -D__WXGTK__ -D_FILE_OFFSET_BITS=64 -D_LARGE_FILES   -o
+> nScan  nScan.o -pthread -lwx_gtk-2.4 -lraw1394
+> 
+> Thanks.
+> Vladimir
+> 
+> 
+> 	
+> 		
+> __________________________________
+> Do you Yahoo!?
+> Friends.  Fun.  Try the all-new Yahoo! Messenger.
+> http://messenger.yahoo.com/ 
+> 
+
+
+
+	
+		
+__________________________________
+Do you Yahoo!?
+Friends.  Fun.  Try the all-new Yahoo! Messenger.
+http://messenger.yahoo.com/ 
 
 
 
