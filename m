@@ -1,34 +1,35 @@
-From: Jim Radford <radford@blackbean.org>
-Subject: Re: [PATCH] 1/2 request_module support
-Message-ID: <20040111165117.GA17998@blackbean.org>
-References: <20040110191503.GA32337@blackbean.org> <4000B36D.7090103@bitplanet.net>
-Mime-Version: 1.0
-In-Reply-To: <4000B36D.7090103@bitplanet.net>
+Message-Id: <200401111506.i0BF6Gm7000443@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: SBP-2 device stopped working after 2.6.0-test1
+In-Reply-To: <20040110203652.GH31486@phunnypharm.org>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 11 08:52:01 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Jan 11 07:07:01 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian H?gsberg <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Jan 11, 2004 at 03:22:37AM +0100, Kristian H?gsberg wrote:
-> Jim Radford wrote:
-> >The linux1394 core subverts normal module loading semantics for
-> >raw1394, video1394, etc. by registering chardev for all of these
-> >potential sub devices without re-providing the standard module
-> >loading semantics.  This patch attempts to fix this.
+>> Kernel newer than 2.6.0-test1 can no longer logging to the CD-RW drive.
+>> Any ideas where to look for the origin of this problem? nodemgr stuff?
+>> I'll keep digging myself but any help would really be appreciated!
+> 
+> Try the 2.6.1-pre's, or use our trunk code with 2.6.0.
 
-> It's a good idea, but for 2.6 we should just retire the current char
-> dispatch mechanism and use the new cdev API instead (see
-> http://lwn.net/Articles/49684).  I've just done this and committed
-> it to trunk.
+I am currently testing 2.6.0 with ieee1394-1091. I see basically
+the same as Jurgen. The sbp2 driver has severe difficulties to
+reconnect/ to re-login into devices after bus resets.
 
-For 2.6 that is clearly the way to go.   
+I have an Oxford 911 based 3.5" hdd, a TI based 2.5" hdd, and an
+LSI based cdrw. The 911 bridge is most problematic, nearly all
+bus resets break the connection. The other two devices looked
+unaffected first, but then there was the same problem with them
+on rare occasions.
+-- 
+Stefan Richter
+-=====-=-=-- ---= -=-==
+http://arcgraph.de/sr/
 
-Thanks,
--Jim
 
 
 
