@@ -1,47 +1,46 @@
+From: Erik Andersen <andersen@codepoet.org>
 Subject: Re: sbp2: initial bus scan gone
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <20030430062947.GA14104@codepoet.org>
-References: <20030429172820.GA8893@codepoet.org>
-	 <200304292207.h3TM7juh003276@hirsch.in-berlin.de>
-	 <20030429233944.36c1b7ff.billfink@mindspring.com>
-	 <20030430062947.GA14104@codepoet.org>
-Message-Id: <1051692576.579.55.camel@gaston>
+Message-ID: <20030430062947.GA14104@codepoet.org>
+Reply-To: andersen@codepoet.org
+References: <20030429172820.GA8893@codepoet.org> <200304292207.h3TM7juh003276@hirsch.in-berlin.de> <20030429233944.36c1b7ff.billfink@mindspring.com>
 Mime-Version: 1.0
+In-Reply-To: <20030429233944.36c1b7ff.billfink@mindspring.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 30 01:53:14 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Apr 29 23:30:09 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: andersen@codepoet.org
-Cc: linux1394-devel@lists.sourceforge.net, oliver@neukum.name
+To: Bill Fink <billfink@mindspring.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Hi !
+On Tue Apr 29, 2003 at 11:39:44PM -0400, Bill Fink wrote:
+> On Wed, 30 Apr 2003, Stefan Richter wrote:
+> 
+> > On 29 Apr, Erik Andersen wrote:
+> > > I don't really expect them to accept such a patch.
+> > 
+> > Is there any reason to withhold an existing interface, which is
+> > exposed only through procfs until now, from usage by SCSI
+> > lower-level drivers?
+> 
+> It does seem strange, considering that it appears to be a rather
+> innocuous patch, and would definitely be extremely beneficial.
+> What reason was given for not accepting the patch?
 
-I have no time to dive into the flamewar, though what I think about
-all this is:
+Here is the relevant discussion on the linux-scsi list:
+http://marc.theaimsgroup.com/?t=103457426200002&r=1&w=2
 
-1) for 2.4, export the functions and get it working, period. hotplug
-isn't ready in 2.4 anyway.
+> In any event, I am personally very grateful to Erik for the patch,
+> and hope to try it out soon in my kernel.
 
-2) for 2.5, the problem everybody seem to overlook is that we are
-actually facing 2 levels of hotplug and we should work this as such:
+You are welcome,
 
- - ieee1394 calls hotplug for sbp2, that has nothing to do
- with disks, scsi, whatever, it just loads the sbp2 module
- if it's here
+ -Erik
 
- - sbp2 calls hotplug to advertise devices. That could cause the
- load of scsi hd driver, cd driver, tape driver or whatever. That
- way, sbp2 can provide all of the necessary missing informations
- to hotplug scripts and it doesn't even need to be sbp2-specific
- but could probably be a scsi-hotplug-generic hotplug call that
- would then be shareable with USB storage
-
-sbp2 should really be considered as a bridge device here. There
-is a distinction on hotplug'ing the bridge itself, and descovery
-of devices on the SCSI bus provided by that bridge
-
-Ben
+--
+Erik B. Andersen             http://codepoet-consulting.com/
+--This message was written using 73% post-consumer electrons--
 
 
 
