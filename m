@@ -1,94 +1,113 @@
-From: Dan Maas <dmaas@maasdigital.com>
+Message-ID: <3E1B7E93.1070006@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
 Subject: Re: iso xmission and timing questions
-Message-ID: <20030107210905.A20028@morpheus>
-References: <3E1B612C.5070203@keyww.com> <20030107194753.A19838@morpheus> <3E1B7E93.1070006@keyww.com>
-Mime-Version: 1.0
-In-Reply-To: <3E1B7E93.1070006@keyww.com>; from tgriggs@keyww.com on Tue, Jan 07, 2003 at 05:27:47PM -0800
+References: <3E1B612C.5070203@keyww.com> <20030107194753.A19838@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan  7 18:10:04 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jan  7 17:28:08 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-* Travis Griggs (tgriggs@keyww.com) wrote:
-> This is the part I'm still struggling with I guess. What if I want to 
-> write 256 bytes. I fire up ...start(). My handler won't ever get 
-> executed until I start calling loop_iterate(), right?
+Dan Maas wrote:
+>>What's not clear to me is how I actually drive the data. Do I just
+>>call loop_iterate() 1 or more times?
+> 
+> 
+> Yes, exactly. Once you call iso_xmit_start(), the transmitter will
+> start draining the DMA buffer. Then you have to repeatedly call
+> loop_iterate()... Internally loop_iterate() checks the buffer, and if
+> there is any space to queue new packets, it will call your handler one
+> or more times. (if there is no buffer space, then loop_iterate()
+> will sleep until some space becomes available)
 
-Correct.
+This is the part I'm still struggling with I guess. What if I want to 
+write 256 bytes. I fire up ...start(). My handler won't ever get 
+executed until I start calling loop_iterate(), right? So while it starts 
+"draining" the DMA buffer, there's really nothing to drain yet. Then I 
+do a loop_iterate(). I get a callback. I set the *len to 256, copy my 
+bytes into *data, set some other flags. And then I'm done, right? Or 
+will I potentially get other handler activations? What am I supposed to 
+do in them? Why/when would it decide to do more handler activations?
 
-> So while it starts "draining" the DMA buffer, there's really nothing
-> to drain yet.
+> 
+> Note that writing isochronous packets is not like writing to a file or
+> socket, where you can just feed it as much data as you want at any
+> time. 
 
-Well, my first explanation was a bit simplified :). What actually
-happens is that a few packes are queued up before DMA starts. This is
-controlled by the third argument to iso_xmit_start()
-(prebuffer_packets). The first call to loop_iterate() will queue this
-many packets before actually starting the transmitter... 
+I recognize that the rate is throttled. But isn't this then like blocked 
+write() calls?
 
-If you pass -1 for prebuffer_packets, the default is to queue up the
-entire buffer (buf_packets) before starting transmission. If you pass
-0 for prebuffer_packets, transmission will start immediately after you
-queue the first packet.
+> The isochronous transmitter uses a fixed-size buffer, so there
+> must be some way to throttle back the rate of transmission to exactly
+> 8000 packets per second. loop_iterate() enforces this limit. (you
+> might think of it as a policy of "don't call us, we'll call you" -
+> loop_iterate() is the one responsible for deciding how many packets
+> can be sent each time it is called)
+> 
+> 
+>>Why do I have to do the poll() in there then?
+> 
+> 
+> The only reason you might need to use poll() is if it would be
+> undesirable for loop_iterate() to sleep. When poll() returns an event
+> on the raw1394 file descriptor, it guarantees that the very next call
+> to loop_iterate() will not sleep.
 
-> Then I do a loop_iterate(). I get a callback. I set the *len to 256,
-> copy my bytes into *data, set some other flags. And then I'm done,
-> right? Or will I potentially get other handler activations? What am
-> I supposed to do in them? Why/when would it decide to do more
-> handler activations?
+Ahh, OK, thank you. This definitely clarifies it for me. Thus in my 
+first case, I'll need to do the poll() thing (basically, what 
+multisend/satsend does), but in my other case, I won't because that is a 
+single dedicated thread whose only roll in life is to periodically xmit 
+a fixed amount of data.
 
-You will continue getting handler activations as packets are
-transmitted, which frees up buffer space... To stop transmission, you
-can call iso_stop(), which will stop DMA immediately. (however you
-must be careful to ensure that the buffer is actually flushed, hence
-my suggestion of writing zero-byte packets)... If this proves to be a
-common problem, I could add another API, say "iso_stop_sync()" , that
-flushes the buffer before returning...
+> 
+> (e.g. if you have other sources of I/O, or more than one raw1394
+> handle, then you need to use poll() to avoid sleeping while the other
+> file descriptors go unattended...)
+> 
+> 
+>>Could I do this differently, but somehow tie it into an irq_interval
+>>of 2?
+> 
+> 
+> Do not rely on the irq_interval having any influence on the grouping
+> of packets. It is merely a hint to the ieee1394 subsystem about how
+> much latency you can tolerate. A call to loop_iterate() will *often*
+> result in a number of calls to your handler that equals irq_interval,
+> but it could just as easily be much more or much less.
 
-> I recognize that the rate is throttled. But isn't this then like
-> blocked write() calls?
+OK, I'll go back to treating this as a "tuning" parameter, and probably 
+mostly ignore it :)
 
-Yes, your understanding is correct. I see what you are getting at. You
-are wondering why I don't just offer a blocking API that writes an
-arbitrary amount of data...
+>>The other problem is similiar, but it involves no buffering. I want
+>>to xmit a fixed size of data on a fixed period. Can I just set the
+>>irqhandler appropriately and then forever loop on loop_iterate()?
+>>This one's just one channel.
+> 
+> 
+> Yes, that will work... Just have the handler keep track of how much
+> data has been sent, and keep calling loop_iterate() until all of it
+> has been transmitted. 
 
-Well, I *could* do this. (in fact the old isochronous API worked this
-way). But I'm not sure it would be a good idea...
+Which will be forever, since its an infinite supply of data. So I 
+shouldn't have to worry about how to "wrap it up".
 
-I do not want to mislead isochronous application developers into
-believing that the isochronous API is just another form of read() and
-write(). Isochrony is a fundamentally different mode of operation, so
-I really want to put developers in the right frame of mind. A blocking
-write() API would sweep important issues like packetization,
-concurrency, and buffer underflow under the carpet. I'd rather force
-developers to deal with these things explicitly...
+> 
+> You will have to be a little careful about the last few packets -
+> don't call xmit_stop() immediately after queueing the last byte of
+> data - this will result in the last few packets being cut
+> off. Instead, once you reach the end of the data, continue sending a
+> few packets (of zero length) to make sure the last data-bearing
+> packets are flushed out of the buffer. (where "a few" packets means at
+> least the number of packets in the buffer, i.e. buf_packets)
 
-The majority of 1394 applications I am aware of work best in a
-"streaming" manner. e.g. it doesn't make sense to write DV or MPEG-2
-data with a blocking API, since you have to track the cycle counter
-for packetization, and also you really want transmission to be
-concurrent with the source you are reading data from.
 
-If you are just trying to send a fixed amount of bulk data, then yes,
-a blocking write() API would be simpler. I am just not sure that
-enough applications would benefit from this to justify implementing
-it... (it may turn out that the uncompressed digital camera protocol
-requires something like this, so I'd probably implement it in that
-case).
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-I definitely see the need for a version of iso_stop() that flushes the
-buffer, so I would do that anyway...
-
-> ... Which will be forever, since its an infinite supply of data. So
-> I shouldn't have to worry about how to "wrap it up".
-
-Right, OK that simplifies things :)
-
-Regards,
-Dan
 
 
 
