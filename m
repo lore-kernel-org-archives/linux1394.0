@@ -1,26 +1,67 @@
-Subject: just found the async write bug
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1035845825.729.47.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: "Kurt Konolige" <konolige@AI.SRI.COM>
+Subject: RE: rawiso update & documentation
+Message-ID: <004801c27ed5$28936f80$2b416b82@ai.sri.com>
+MIME-Version: 1.0
+In-Reply-To: <20021028172831.A21932@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 15:04:02 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Oct 28 15:03:02 2002
+Content-Type: text/plain;
+	charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The bug afflicted quadlet writes. All data, regardless of size, was
-being put into the data field of the packet. However, in the case of
-quadlet, it must be put into the last quadlet of the header. I fixed it
-in subversion.
+The vision research community is very interested in preserving the
+functionality of frame-per-buffer of ohci1394/video1394; a very similar
+interface is the new raw iso API would help.  I think this new API has a
+much better structure for dealing with channel assignment and other
+bookkeeping involved with ISO streams.
 
-I do not know how Kurt Konolige was able to make it work depending upon
-version of libraw1394. It was simply broken. Perhaps he was just mislead
-and not as knee deep in the various versions I am working with. I
-successfully tested my change against libraw1394-0.9 and current svn
-version of libraw1394 (merged weihs branch).
+Again, pardon my ignorance on the raw iso API.  Basically, outside of the
+bookkeeping stuff, the functionality required is:
 
-+-DRD-+
+1. Queue up buffers of frame size, to be filled with a frame of packets,
+delimited by the sync tag
+2. Check for buffer status: idle, queued, filled -- with a polling and
+waiting interface.
+
+There's a lot of code in video1394.c for setting up the ohci DMA programs to
+deposit packets into the frame buffer.  I don't know if this is duplicated
+in the raw iso API.
+
+Cheers --Kurt
+
+> -----Original Message-----
+> From: Dan Maas [mailto:dmaas@maasdigital.com]
+> Sent: Monday, October 28, 2002 2:29 PM
+> To: Kurt Konolige
+> Cc: linux1394-devel@lists.sourceforge.net
+> Subject: Re: rawiso update & documentation
+>
+>
+> * Kurt Konolige (konolige@AI.SRI.COM) wrote:
+> > Dan, a frame of video can contain a lot of info -- for example, 640x480
+> > YUV422 has about 600KB.  That's a lot of packets.  There's an
+> OHCI mode that
+> > allows you to specify all of the data from one frame's worth of
+> packets be
+> > deposited into a single buffer, by DMA, with zero CPU intervention.  The
+> > frames are delimited by a sync bit in the packet headers.
+>
+> Aha, I see. I am not very familiar with this form of
+> reception. (rawiso at this point only uses packet-per-buffer mode). I
+> think you could accomplish what you need with the rawiso API, though
+> it might not be as straightforward as the single buffer method.
+>
+> I could offer an alternative to raw1394_iso_recv_start() that takes a
+> sync tag rather than a cycle number to start on.
+>
+> Or, it may make sense to just separate this kind of batch-receive
+> functionality into a totally separate API.
+>
+> raw1394_iso_recv_begin_batch() or something...
+>
 
 
 
