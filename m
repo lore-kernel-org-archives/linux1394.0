@@ -1,46 +1,39 @@
-Message-ID: <401CFA6A.3020105@informatik.uni-bremen.de>
+Message-ID: <401CFA4A.5000501@informatik.uni-bremen.de>
 From: Arne Caspari <arnem@informatik.uni-bremen.de>
 Reply-To: Linux 1394 devel list <linux1394-devel@lists.sourceforge.net>
 MIME-Version: 1.0
 Subject: Re: raw1394 bandwidth allocation
-References: <200402011244.i11CiK6k005569@einhorn.in-berlin.de>
-In-Reply-To: <200402011244.i11CiK6k005569@einhorn.in-berlin.de>
+References: <200402011253.i11Cqw6k006203@einhorn.in-berlin.de>
+In-Reply-To: <200402011253.i11Cqw6k006203@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  1 05:13:05 2004
+Date: Sun Feb  1 05:13:03 2004
 Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux 1394 devel list <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Linux 1394 devel list <linux1394-devel@lists.sourceforge.net>
 
 Stefan Richter wrote:
-> Why should he know what suspension of a process is and how to
-> accomplish it?
 
-Simple: He writes a console application and presses Ctrl-Z.
+> If any user space program for a latency-restricted application,
+> sitting on top of whatever operating system, is unable to fulfil
+> the restrictions --- one or both of the program or the OS are not
+> useful for this kind of application. ;-)
 
+No, since the discussion is that there could be situations where the=20
+applications could not fullfill protocol requirements ( re-allocation of=20
+the resources ) without the help of the OS.
 
-> The question is, how much knowledge about the application's
-> desired policy is required to decide about "automatic" re-
-> allocation of bandwith (more precisely, re-allocation by the
-> kernel instead of a user space lib)? If there is little extra
-> kernel complexity involved *and* if application-specific policy
-> is still controlled outside of the kernel, nothing speaks against
-> this functionality in the kernel as far as I understand.
+I bet one would be able to prove that the bus reset handler of the=20
+raw1394 will be called within 1 second in any situation, even on=20
+non-realtime OS.
 
+But I also bet you won=B4t be able to prove that this is true for an=20
+application.
 
-Applications memory is freed if the app crashes/terminates/... in either
-way, isn=B4t it?
-
-There is no knowledge about the protocol or whatever needed. raw1394
-allocates the amount of bandwidth and the channel on the applications
-request. It makes sure that this BW is allocated until the application
-frees it or until the app is gone. Especially it makes sure that the
-bandwidth remains allocated among bus resets. I think this code has to
-go into the kernel, as user-space code can not achieve this.
-
+So from my point of view, it has to go to the kernel.
 
   -Arne
-
 
 
 
