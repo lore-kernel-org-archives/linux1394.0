@@ -1,34 +1,48 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: Multiple LUNs Issue
-Message-ID: <NDBBLGIKBJENLAMOLFHGAEBFBOAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <1050847129.24706.9.camel@localhost>
+From: Jose Sanchez <joseos@okstate.edu>
+Subject: Re: Programming using the firewire interface
+Message-id: <3EA36551.20903@okstate.edu>
+MIME-version: 1.0
+References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes>
+ <3EA18F3D.4090603@okstate.edu> <20030419221005.B18167@morpheus>
+ <3EA31436.70607@okstate.edu> <20030420215637.A25192@morpheus>
+ <3EA351FA.5090405@okstate.edu> <20030420224734.A25570@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 21 06:40:09 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Sun Apr 20 20:34:11 2003
+Content-type: text/plain; format=flowed; charset=us-ascii
+Content-transfer-encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux-1394-Users <linux1394-user@lists.sourceforge.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> >    I'm just guessing that possibly your kernel is set up to only look at
-> > the first LUN?
+Thanks Dan, It works.
+Regards
+Jose
+
+Dan Maas wrote:
+
+>* Jose Sanchez (joseos@okstate.edu) wrote:
+>  
 >
-> This does not apply with current version of sbp2 multi-lun because I am
-> registering them with SCSI as discrete units. This is something Ben
-> wanted to change, and I tried. However, I find the
-> sbp2+bus_reset+nodemgr SCSI registration process strange and difficult
-> enough without adding true LUN support. Besides, its not like these are
-> true SCSI addresses anyway.
-
-Cool Dan. I just saw it and thought it might be part of the issue. I guess
-it would be if you and Ben ever do change the way this is done.
-
-Sorry to soak up bandwidth.
-
-Cheers,
-Mark
+>>I tried to create this video1394 directory and it didn't allowed me, I 
+>>made ls | grep video in the directory devices and the following was there:
+>>    
+>>
+>
+>I see. You already have a device node /dev/video1394, but your capture
+>program was looking for /dev/video1394/0. I suggest you do the
+>following:
+>
+>rm -rf /dev/video1394
+>mkdir /dev/video1394
+>mknod /dev/video1394/0 c 171 16
+>
+>(or, you may be able to instruct your capture program to open
+>/dev/video1394 instead of /dev/video1394/0)
+>
+>Regards,
+>Dan
+>  
+>
 
 
 
