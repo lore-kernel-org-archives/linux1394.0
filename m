@@ -1,67 +1,32 @@
-Message-Id: <200306091938.h59JcNwV029434@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: kernel preempt patch
-In-Reply-To: <1051348224.22836.4.camel@ha008>
+Message-ID: <3EE4A9BE.3030800@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
 MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1055187583=:17685"
-Content-Transfer-Encoding: BINARY
+Subject: Re: DMA to a specific address.
+References: <3EE1074B.10605@cs.unc.edu> <20030606195423.A26957@morpheus> <3EE239B5.4070600@cs.unc.edu> <20030607164339.A28750@morpheus> <3EE3FF7D.6070906@cs.unc.edu>
+In-Reply-To: <3EE3FF7D.6070906@cs.unc.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun  9 12:39:14 2003
+Date: Mon Jun  9 08:38:10 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
----1463798016-1804289383-1055187583=:17685
-Content-Type: TEXT/plain; charset=us-ascii
+Justin Hensley wrote:
+> 
+> Cool, thanks for the pointers.
+> 
+> I've bought a copy of  "Linux Device Drivers", and after I've read
+> through that, I'll give adding DMA'ing to user specified addresses a go.
 
-On 26 Apr, Dan Dennedy wrote:
-> I am unable to locate the original message regarding ieee1394
-> compatibility with the kernel preempt patch. The solution is to add
-> "#include <linux/sched.h>" to drivers/ieee1394/csr.h. I'll add this to
-> Subversion as soon as I get my new desktop at work setup with svn or
-> until someone beats me to it. 
+Justin,
 
-Please add.
+When you start getting somewhere with this, I'd be more than willing to test for you. We do lots of isoc stuff, and having a zero copy implementation would probably shave a couple of cycles off.
+
 -- 
-Stefan Richter
--=====-=--== -==- -=--=
-http://arcgraph.de/sr/
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
----1463798016-1804289383-1055187583=:17685
-Content-Type: TEXT/plain; name="csr.h_preempt.diff"
-Content-Disposition: attachment; filename="csr.h_preempt.diff"
-
-Index: branches/linux-2.4/csr.h
-===================================================================
---- branches/linux-2.4/csr.h	(revision 950)
-+++ branches/linux-2.4/csr.h	(working copy)
-@@ -2,6 +2,10 @@
- #ifndef _IEEE1394_CSR_H
- #define _IEEE1394_CSR_H
- 
-+#ifdef CONFIG_PREEMPT
-+#include <linux/sched.h>
-+#endif
-+
- #define CSR_REGISTER_BASE  0xfffff0000000ULL
- 
- /* register offsets relative to CSR_REGISTER_BASE */
-Index: branches/config-rom-2.4/csr.h
-===================================================================
---- branches/config-rom-2.4/csr.h	(revision 950)
-+++ branches/config-rom-2.4/csr.h	(working copy)
-@@ -2,6 +2,10 @@
- #ifndef _IEEE1394_CSR_H
- #define _IEEE1394_CSR_H
- 
-+#ifdef CONFIG_PREEMPT
-+#include <linux/sched.h>
-+#endif
-+
- #define CSR_REGISTER_BASE  0xfffff0000000ULL
- 
- /* register offsets relative to CSR_REGISTER_BASE */
-
----1463798016-1804289383-1055187583=:17685--
 
 
 
