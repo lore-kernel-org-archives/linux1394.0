@@ -1,33 +1,40 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: AW: Problems with new rawISO - API.
-Message-ID: <20021129163605.A16158@morpheus>
-References: <1038339896.19637.363.camel@kino.dennedy.org> <JLEJKDDDJJPLMPDKAIMOKEAICBAA.kuebler@ira.uka.de>
+From: Willem Riede <l1394@riede.org>
+Subject: Re: OOPS - Kernel 2.4.19 ( stock) ieee1394 rev 694 - repeatable
+Message-ID: <20021129213410.GL3664@linnie.riede.org>
+Reply-To: l1394@riede.org
+References: <1038597723.3de7be5bbf03a@62.49.7.243>
 Mime-Version: 1.0
-In-Reply-To: <JLEJKDDDJJPLMPDKAIMOKEAICBAA.kuebler@ira.uka.de>; from kuebler@ira.uka.de on Fri, Nov 29, 2002 at 01:23:37PM +0100
+In-Reply-To: <1038597723.3de7be5bbf03a@62.49.7.243>; from chris@localhost on Fri, Nov 29, 2002 at 14:22:03 -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 29 13:37:01 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Nov 29 13:35:03 2002
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Carsten K?bler <kuebler@ira.uka.de>
-Cc: Dan Dennedy <dan@dennedy.org>, Travis Griggs <tgriggs@keyww.com>, "Linux1394-Devel@Lists.   Sourceforge. Net" <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-* Carsten K?bler (kuebler@ira.uka.de) wrote:
-> * Is an iso-channel an "1 x n" connection or a "m x n" connection?
+On 2002.11.29 14:22 Christopher Moore wrote:
+> 
+> 
+> Hi, 
+> 
+> I have a repeatable OOPS. It seems to be when the sbp2 
+> module exits after a failed write to a tape drive. 
+> The interesting bit is: 
+> ieee1394: sbp2: Logged out of SBP-2 device 
+> ieee1394: sbp2: sbp2_module_exit: couldn't unregister 
+> scsi driver 
+> st0: Error 10000 (sugg. bt 0x0, driver bt 0x0, host bt 
+> 0x1). 
+> 
+> Can any of the maintainers see whether this is an 1394 
+> or SCSI problem? 
 
-1 x n (at least to my knowledge)... A typical use is one digital video
-deck broadcasting video to several receivers.
+Note, that in the error message the "host" byte is non-zero.
+In your case the host is sbp2, and the scsi subsystem simply
+reports what sbp2 tells it, so I suspect an ieee1394 problem...
 
-> * Should an firewirecard be able to send and receive on the same channel?
-
-I think this is an implementation decision of the particular
-chipset. I do not think OHCI cards are capable of sending and
-receiving on the same channel. (this is probably addressed in the OHCI
-spec; I don't have time to check it right now...)
-
-Regards,
-Dan
+Regards, Willem Riede.
 
 
 
