@@ -1,89 +1,35 @@
-Message-ID: <20040304052734.66573.qmail@web60305.mail.yahoo.com>
-From: Girish Wadhwani <gwadh@yahoo.com>
-Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-In-Reply-To: <1078340597.2480.31.camel@marksmusic.myvnc.com>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: hang on everything past 2.4.20
+Message-ID: <20040303220753.GI1078@phunnypharm.org>
+References: <1078176495.1943.6.camel@eclerk.csail.mit.edu> <20040301221514.GJ1078@phunnypharm.org> <1078182615.1644.17.camel@eclerk.csail.mit.edu> <20040301232426.GM1078@phunnypharm.org> <1078351274.1656.13.camel@eclerk.csail.mit.edu>
+Mime-Version: 1.0
+In-Reply-To: <1078351274.1656.13.camel@eclerk.csail.mit.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar  3 21:42:02 2004
+Date: Wed Mar  3 14:30:00 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <markknecht@comcast.net>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello,
+> This rev was: "merge the rawiso implementation from trunk ohci1394.c". 
+> I'm poking through the code now to see what I can see, but I'm not
+> nearly as familiar with it as all of you are.  Any suggestions for where
+> to start are welcome.
 
-> Write your letter and copy a few of our email
-> addresses on the letter.
-> You have my permission. Maybe Dan, Ben, Stefan and a
-> few others wouldn't
-> have a problem with this. We're a group. It's not
-> just you. It will
-> likely look a bit better than just an email coming
-> from one guy.
-Sure, I can do that. I actually sent M-audio an email
-a while back asking for documentation but didn't get a
-reply. I don't think I sent it to the right person
-within M-audio. Who do you think would be the right
-person to send it to? 
+Ok, what if you get the latest in the 2.4 branch and comment out the
+line in ohci1394.c that looks like this:
 
-Can anybody let me know if I could use your addresses
-in the email?
+       .isoctl =               ohci_isoctl,
 
-Cheers,
-Girish 
- 
-> Just my 2 cents...
-> 
-> Good luck,
-> Mark
-> > 
-> > -Girish 
-> > 
-> > 
-> > __________________________________
-> > Do you Yahoo!?
-> > Yahoo! Search - Find what youre looking for faster
-> > http://search.yahoo.com
-> > 
-> > 
-> >
->
--------------------------------------------------------
-> > SF.Net is sponsored by: Speed Start Your Linux
-> Apps Now.
-> > Build and deploy apps & Web services for Linux
-> with
-> > a free DVD software kit from IBM. Click Now!
-> >
->
-http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
-> > _______________________________________________
-> > mailing list linux1394-devel@lists.sourceforge.net
-> >
->
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-> 
-> 
-> 
->
--------------------------------------------------------
-> SF.Net is sponsored by: Speed Start Your Linux Apps
-> Now.
-> Build and deploy apps & Web services for Linux with
-> a free DVD software kit from IBM. Click Now!
->
-http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
->
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+Do things work then?
 
-
-__________________________________
-Do you Yahoo!?
-Yahoo! Search - Find what you’re looking for faster
-http://search.yahoo.com
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
