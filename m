@@ -1,40 +1,40 @@
-Message-ID: <4182AE55.3040503@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
 Subject: Re: sbp2 kernel 2.6.9 trouble
-References: <1098984695.3914.11.camel@localhost>	 <200410291448.49676.Andreas.Klauer@metamorpher.de> <1099060452.3914.26.camel@localhost>
-In-Reply-To: <1099060452.3914.26.camel@localhost>
+References: <1098984695.3914.11.camel@localhost> <200410291448.49676.Andreas.Klauer@metamorpher.de> <cltra3$o7u$1@sea.gmane.org>
+In-Reply-To: <cltra3$o7u$1@sea.gmane.org>
+MIME-Version: 1.0
+Message-Id: <200410292032.59285.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 29 13:57:12 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Oct 29 11:33:12 2004
+Content-Type: text/plain;
+  charset="windows-1252"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Nils Faerber <nils.faerber@kernelconcepts.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, Aadu Karu <fuppel@hot.ee>
 
-Nils Faerber wrote:
-> it holds a lot of important data.
+Am Friday 29 October 2004 18:32 schrieb Aadu Karu:
+> Unfortunately this trick does not work, because of symbols errors when
+> loading  module ieee1394 .
+> Tried with 2.6.9 and 2.6.8.1 kernels.
 
-Then you should probably boot into kernel 2.4, at least for
-write access. :-/
+to make it work you have to change ieee1394_types.h:
 
-> I will also do a diff on the two trees ... maybe I can spot some magical
-> change which can be reverted by a small patch.
+Replace the following line
+           CLEAR_BITMAP((_tp)->pool, 64);          \
+with this one
+    memset((_tp)->pool, 0, BITS_TO_LONGS(64)*sizeof(unsigned long)); \
 
-The multi-unit problem was caused by a huge merge of the
-config-rom branch into trunk IIRC.
+Otherwise the 2.6.2 sbp2 won't compile in newer 2.6.x kernels. I don't know 
+about using SBP2 as a module. I compiled it directly into the kernel. And 
+I don't know if the non-SBP2 ieee1394 stuff will compile. So don't select 
+unnecessary things.
 
-> I am not susbcribed to the list and browsing/searching using the SF.net
-> webinterface is quite annoying (slow...)
+There seem to be so many people with this problem, isn't there anyone with 
+even a little kernel programming experience who can fix this for real? 
 
-Alternative (but not substantially more comfortable) archives
-are here:
-http://marc.theaimsgroup.com/?l=linux1394-devel
-http://marc.theaimsgroup.com/?l=linux1394-user
--- 
-Stefan Richter
--=====-=-=-- =-=- ===-=
-http://arcgraph.de/sr/
+HTH
+Andreas
 
 
 
