@@ -1,55 +1,35 @@
-Message-Id: <200408071040.i77AenuN020223@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Little question about PhyUpperBound
-In-Reply-To: <410E2F5C.6080109@gmx.ch>
-MIME-Version: 1.0
+Subject: Re: Add CSR Register
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <1091626322.5783.3.camel@localhost>
+References: <1091626322.5783.3.camel@localhost>
+Message-Id: <1091632940.2729.3.camel@dell>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Aug  7 03:41:15 2004
-Content-Type: TEXT/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Aug  4 08:23:06 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: dave.mueller@gmx.ch
+To: Danilo Reinhardt <Danilo.Reinhardt@de.bosch.com>
+Cc: linux1394 mailing list <linux1394-devel@lists.sourceforge.net>
 
-On  2 Aug, David M=FCller wrote:
-> I'm wondering what is/was the intention behind the write to the
-> "PhyUpperBound" register around line 2509 in "ohci1394.c"?
+On Wed, 2004-08-04 at 06:32, Danilo Reinhardt wrote:
+> Hello,
+> 
+> is it possible to add my own variable or array to the CSR space from
+> kernel mode? Maybe if i modify the ohci1394 driver... 
+> 
+> can anyone tell me the function to add a variable to csr space?
 
-The OHCI spec does not define a hardware-initialized value of the
-register, therefore it is obviously sensible to set it explicity
-if phys_dma!=3D0.
+If you are talking about adding unit directories to the ConfigROM, then
+I suggest looking at config_rom.c in recent 2.6 kernels.  There you will
+see how a unit directory is added for the IP over 1394 capability and
+you can model your additions based on that.  Look at csr1212.h for
+additional types of entries that can be added to the ConfigROM.
 
-By the way, the OHCI spec says, "The PhysicalRequestFilter bits
-shall be set by writing a one to the corresponding bit in the
-PhysicalRequestFilterHiSet or PhysicalRequestFilterLoSet address.
-They shall be cleared by writing a one to the corresponding bit
-in the PhysicalRequestFilterHiClear or
-PhysicalRequestFilterLoClear address." Thus, shouldn't it rather
-read as follows?
-
---- ohci1394.c  (revision 1233)
-+++ ohci1394.c  (working copy)
-@@ -2508,8 +2508,8 @@
-                                reg_write(ohci,OHCI1394_PhyReqFilterLoSet, =
-0xffffffff);
-                                reg_write(ohci,OHCI1394_PhyUpperBound, 0xff=
-ff0000);
-                        } else {
--                               reg_write(ohci,OHCI1394_PhyReqFilterHiSet, =
-0x00000000);
--                               reg_write(ohci,OHCI1394_PhyReqFilterLoSet, =
-0x00000000);
-+                               reg_write(ohci,OHCI1394_PhyReqFilterHiClear=
-, 0xffffffff);
-+                               reg_write(ohci,OHCI1394_PhyReqFilterLoClear=
-, 0xffffffff);
-                        }
-=20
-                        DBGMSG("PhyReqFilter=3D%08x%08x",
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D-- =3D--- --=3D=3D=3D
-http://arcgraph.de/sr/
+> 
+> Bye and thanks in advance
+-- 
+Steve Kinneberg
 
 
 
