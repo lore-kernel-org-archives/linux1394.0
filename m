@@ -1,261 +1,67 @@
-From: a.neundorf-work@gmx.net
-MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="========GMXBoundary103501058336794"
-Subject: Re: libraw1394 release coming
-Message-ID: <10350.1058336794@www68.gmx.net>
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: image capture and hubs
+Message-Id: <20030715215352.7285c4a7.billfink@mindspring.com>
+In-Reply-To: <1058315373.12833.5.camel@stevek.acms.com>
+References: <LCEIIHMNDMMNBIKJGOEKIEIIDMAA.matt.pujol@lsil.com>
+	<1056039562.6045.7079.camel@stevek>
+	<1058191943.19313.33.camel@dan>
+	<20030715200132.3336b8a4.billfink@mindspring.com>
+	<1058315373.12833.5.camel@stevek.acms.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 15 23:27:09 2003
+Date: Tue Jul 15 18:54:20 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: dan@dennedy.org, mattp@lsil.com, kberg@pobox.com, Daniel.A.Christian@NASA.gov, linux1394-devel@lists.sourceforge.net
 
-This is a MIME encapsulated multipart message -
-please use a MIME-compliant e-mail program to open it.
+Hi Steve,
 
-Dies ist eine mehrteilige Nachricht im MIME-Format -
-bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
+On 15 Jul 2003, Steve Kinneberg wrote:
 
---========GMXBoundary103501058336794
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+> On Tue, 2003-07-15 at 17:01, Bill Fink wrote:
+> > 
+> > On 14 Jul 2003, Dan Dennedy wrote:
+> > 
+> > > On Thu, 2003-06-19 at 12:19, Steve Kinneberg wrote:
+> > > > I'm wondering if anyone who is experiencing these problems could try
+> > > > this quick patch.  I don't know if it will really fix anything, but a
+> > > > quick look at the code makes me think that one type of machine (big
+> > > > endian or little endian) is sending the PHY packet out byteswapped.
+> > > 
+> > > Bill, I recall that you are PPC user. Did you ever test this endian
+> > > patch? I finally did get my iMac running YDL; however, I am working
+> > > out-of-town and no longer have access to test it myself. We all would
+> > > like to get this root node selection business finalized because it has
+> > > been such a pain for so long.
+> > 
+> > IIRC, that patch was a no-op for PPC since PPC is big-endian (if I'm
+> > thinking about the right patch).  I do still get stuck in a bus reset
+> > loop if my DV device is powered on when I load the IEEE1394 drivers
+> > (Rev 966).  If I wait and power on the DV device after the IEEE1394
+> > drivers have been loaded, then both my SBP2 disk and DV device work
+> > fine.  It would be really nice to get that fixed.
+> > 
+> > 						-Bill
+> 
+> Try SVN version 998 or newer on big endian machines.  I did find an
+> endian issue reagarding the sending of PHY config packets (all raw
+> packets for that matter) in ohci1394.c.  The "endian" patch I had sent
+> previously in this thread did not address the endian issue in the
+> correct place (nor did it fix the underlying problem at the time).
 
-> On Mon, Jul 14, 2003 at 08:31:57AM +0200, a.neundorf-work@gmx.net wrote:  
-... 
-> > Additionally I'd like to have the attached patch comitted, which uses  
-> > vamlloc() instead of kmalloc() for    
-> > allocationg memory blocks > 128K for arm memory areas, it stores which  
-> one  
-> > was used in with_vmalloc.   
-> > I use this code here since several weeks without noticing any problems. 
- 
-> >     
-> > The patch is against the 2.4 branch.    
->   
-> Sure, but let's get rid of stuff like:  
->   
->   
-> +                if (addr->with_vmalloc)  
-> +                   vfree(addr->addr_space_buffer);  
-> +                else  
->                  kfree(addr->addr_space_buffer);  
->   
-> I believe in reducing the size of diffs as much as anyone, but not at  
-> the cost of crappy formatting.  
->   
-> Also, please attempt to create a patch against 2.5 aswell.  
-  
-Ok, here come two patches, this time created with diff -up and including a
-patch against 2.5.  
-Please apply.  
- 
-Bye  
-Alex  
-   
+At first glance that does seem to be an improvement.  I just did an
+svn update to version 1001, and I no longer get stuck in a bus reset
+loop if the DV device is powered on when I load the IEEE1394 drivers.
+However there seems to still be some weird interaction with the sbp2
+driver.  In the scenario I just described, if I run rescan-scsi-bus.sh,
+it won't detect my FireWire disk.  If I power off the DV device and
+then run rescan-scsi-bus.sh again, it will then find the FireWire
+disk.  I can then power on the DV device again and all is in a working
+state.
 
--- 
-+++ GMX - Mail, Messaging & more  http://www.gmx.net +++
-
-Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
---========GMXBoundary103501058336794
-Content-Type: text/x-diff; name="ieee1394-vmallockmalloc-2.4.patch"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="ieee1394-vmallockmalloc-2.4.patch"
-
-ZGlmZiAtdXAgbGludXgtMi40L3JhdzEzOTQtcHJpdmF0ZS5oIGxpbnV4LTIuNC5wYXRjaGVkL3Jh
-dzEzOTQtcHJpdmF0ZS5oCi0tLSBsaW51eC0yLjQvcmF3MTM5NC1wcml2YXRlLmgJTW9uIEFwciAy
-MSAxODozMDo0OSAyMDAzCisrKyBsaW51eC0yLjQucGF0Y2hlZC9yYXcxMzk0LXByaXZhdGUuaAlX
-ZWQgSnVsIDE2IDA4OjEzOjU1IDIwMDMKQEAgLTU0LDYgKzU0LDcgQEAgc3RydWN0IGFybV9hZGRy
-IHsKICAgICAgICAgdTggICAgIGFjY2Vzc19yaWdodHM7CiAgICAgICAgIHU4ICAgICBub3RpZmlj
-YXRpb25fb3B0aW9uczsKICAgICAgICAgdTggICAgIGNsaWVudF90cmFuc2FjdGlvbnM7CisgICAg
-ICAgIHU4ICAgICB3aXRoX3ZtYWxsb2M7CiAgICAgICAgIHU2NCAgICByZWN2YjsKICAgICAgICAg
-dTE2ICAgIHJlY19sZW5ndGg7CiAgICAgICAgIHU4ICAgICAqYWRkcl9zcGFjZV9idWZmZXI7IC8q
-IGFjY2Vzc2VkIGJ5IHJlYWQvd3JpdGUvbG9jayAqLwpPbmx5IGluIGxpbnV4LTIuNC5wYXRjaGVk
-LzogcmF3MTM5NC1wcml2YXRlLmh+CmRpZmYgLXVwIGxpbnV4LTIuNC9yYXcxMzk0LmMgbGludXgt
-Mi40LnBhdGNoZWQvcmF3MTM5NC5jCi0tLSBsaW51eC0yLjQvcmF3MTM5NC5jCVR1ZSBKdWwgIDgg
-MjM6MzA6MzEgMjAwMworKysgbGludXgtMi40LnBhdGNoZWQvcmF3MTM5NC5jCVdlZCBKdWwgMTYg
-MDg6MTM6NTIgMjAwMwpAQCAtMTU3OSw3ICsxNTc5LDkgQEAgc3RhdGljIGludCBhcm1fcmVnaXN0
-ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVOT01FTSk7CiAg
-ICAgICAgIH0gCiAgICAgICAgIC8qIGFsbG9jYXRpb24gb2YgYWRkcl9zcGFjZV9idWZmZXIgKi8K
-LSAgICAgICAgYWRkci0+YWRkcl9zcGFjZV9idWZmZXIgPSAodTggKilrbWFsbG9jKHJlcS0+cmVx
-Lmxlbmd0aCxTTEFCX0tFUk5FTCk7CisgICAgICAgIGFkZHItPndpdGhfdm1hbGxvYz0ocmVxLT5y
-ZXEubGVuZ3RoPjEyOCoxMDI0KTsKKyAgICAgICAgYWRkci0+YWRkcl9zcGFjZV9idWZmZXIgPSAo
-YWRkci0+d2l0aF92bWFsbG9jPyh1OCAqKXZtYWxsb2MocmVxLT5yZXEubGVuZ3RoKToodTggKilr
-bWFsbG9jKHJlcS0+cmVxLmxlbmd0aCwgU0xBQl9LRVJORUwpKTsKKwogICAgICAgICBpZiAoIShh
-ZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcikpIHsKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsK
-ICAgICAgICAgICAgICAgICByZXEtPnJlcS5sZW5ndGggPSAwOwpAQCAtMTU5Myw3ICsxNTk1LDEw
-IEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAg
-ICAgICAvKiBpbml0OiB1c2VyIC0+IGtlcm5lbCAqLwogICAgICAgICAgICAgICAgIGlmIChjb3B5
-X2Zyb21fdXNlcihhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcixpbnQycHRyKHJlcS0+cmVxLnNlbmRi
-KSwKICAgICAgICAgICAgICAgICAgICAgICAgIHJlcS0+cmVxLmxlbmd0aCkpIHsKLSAgICAgICAg
-ICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAg
-ICAgICAgICAgICAgICAgIGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAgICAgICAg
-ICAgICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAg
-ICAgICAgICAgICBlbHNlCisgICAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5h
-ZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsK
-ICAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiAoLUVGQVVMVCk7CiAgICAgICAgICAgICAg
-ICAgfQpAQCAtMTYzNCw3ICsxNjM5LDEwIEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0cnVj
-dCBmaWxlX2luZm8KICAgICAgICAgfQogICAgICAgICBpZiAoc2FtZV9ob3N0KSB7CiAgICAgICAg
-ICAgICAgICAgLyogYWRkcmVzc3JhbmdlIG9jY3VwaWVkIGJ5IHNhbWUgaG9zdCAqLwotICAgICAg
-ICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAg
-ICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAgIHZmcmVlKGFkZHIt
-PmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICBlbHNlCisgICAgICAgICAgICAg
-ICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgIGtm
-cmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3Rf
-aW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUFMUkVBRFkpOwpA
-QCAtMTY2OSw3ICsxNjc3LDEwIEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0cnVjdCBmaWxl
-X2luZm8KICAgICAgICAgICAgICAgICAgICAgICAgIGludDJwdHIoJmFkZHItPnN0YXJ0KSxzaXpl
-b2YodTY0KSkpIHsKICAgICAgICAgICAgICAgICAgICAgICAgIHByaW50ayhLRVJOX0VSUiAicmF3
-MTM5NDogYXJtX3JlZ2lzdGVyIGZhaWxlZCAiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
-ICAiIGFkZHJlc3MtcmFuZ2UtZW50cnkgaXMgaW52YWxpZCAtPiBFRkFVTFQgISEhXG4iKTsKLSAg
-ICAgICAgICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAg
-ICAgICAgICAgICAgICAgICAgICAgIGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAg
-ICAgICAgICAgICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAg
-ICAgICAgICAgICAgICAgICBlbHNlCisgICAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShh
-ZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAgICAgICAgICBrZnJlZShh
-ZGRyKTsKICAgICAgICAgICAgICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhv
-c3RfaW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAgICAgICAgICAgICAgICAgICByZXR1cm4gKC1F
-RkFVTFQpOwpAQCAtMTY4Nyw3ICsxNjk4LDEwIEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0
-cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAgICAgIGxpc3RfYWRkX3RhaWwoJmFkZHItPmFkZHJf
-bGlzdCwgJmZpLT5hZGRyX2xpc3QpOwogICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAg
-IERCR01TRygiYXJtX3JlZ2lzdGVyIGZhaWxlZCBlcnJubzogJWQgXG4iLHJldHZhbCk7Ci0gICAg
-ICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAg
-ICAgIGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRk
-ci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIGVsc2UKKyAgICAgICAgICAg
-ICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAg
-a2ZyZWUoYWRkcik7CiAgICAgICAgICAgICAgICAgc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmaG9z
-dF9pbmZvX2xvY2ssIGZsYWdzKTsKICAgICAgICAgICAgICAgICByZXR1cm4gKC1FQUxSRUFEWSk7
-IApAQCAtMTc2MSw3ICsxNzc1LDEwIEBAIHN0YXRpYyBpbnQgYXJtX3VucmVnaXN0ZXIoc3RydWN0
-IGZpbGVfaW4KICAgICAgICAgaWYgKGFub3RoZXJfaG9zdCkgewogICAgICAgICAgICAgICAgIERC
-R01TRygiZGVsZXRlIGVudHJ5IGZyb20gbGlzdCAtPiBzdWNjZXNzIik7CiAgICAgICAgICAgICAg
-ICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7Ci0gICAgICAgICAgICAgICAga2ZyZWUoYWRk
-ci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIGlmIChhZGRyLT53aXRoX3Zt
-YWxsb2MpCisgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIp
-OworICAgICAgICAgICAgICAgIGVsc2UKKyAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5h
-ZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAgICAgICAg
-ICAgICAgICAgZnJlZV9wZW5kaW5nX3JlcXVlc3QocmVxKTsgLyogaW1tZWRpYXRlIHN1Y2Nlc3Mg
-b3IgZmFpbCAqLwogICAgICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3Rf
-aW5mb19sb2NrLCBmbGFncyk7CkBAIC0xNzc2LDcgKzE3OTMsMTAgQEAgc3RhdGljIGludCBhcm1f
-dW5yZWdpc3RlcihzdHJ1Y3QgZmlsZV9pbgogICAgICAgICBEQkdNU0coImRlbGV0ZSBlbnRyeSBm
-cm9tIGxpc3QgLT4gc3VjY2VzcyIpOwogICAgICAgICBsaXN0X2RlbCgmYWRkci0+YWRkcl9saXN0
-KTsKICAgICAgICAgc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmaG9zdF9pbmZvX2xvY2ssIGZsYWdz
-KTsKLSAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICBpZiAo
-YWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1
-ZmZlcik7CisgICAgICAgIGVsc2UKKyAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9i
-dWZmZXIpOwogICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgZnJlZV9wZW5kaW5nX3JlcXVl
-c3QocmVxKTsgLyogaW1tZWRpYXRlIHN1Y2Nlc3Mgb3IgZmFpbCAqLwogICAgICAgICByZXR1cm4g
-c2l6ZW9mKHN0cnVjdCByYXcxMzk0X3JlcXVlc3QpOwpAQCAtMjQzNSw3ICsyNDU1LDEwIEBAIHN0
-YXRpYyBpbnQgcmF3MTM5NF9yZWxlYXNlKHN0cnVjdCBpbm9kZSAKICAgICAgICAgICAgICAgICB9
-CiAgICAgICAgICAgICAgICAgREJHTVNHKCJyYXcxMzk0X3JlbGVhc2U6IGRlbGV0ZSBhZGRyX2Vu
-dHJ5IGZyb20gbGlzdCIpOwogICAgICAgICAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xp
-c3QpOwotICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAg
-ICAgICAgICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAg
-IHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICBlbHNlCisg
-ICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAg
-ICAgICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAgICB9IC8qIHdoaWxlICovCiAgICAgICAgIHNw
-aW5fdW5sb2NrX2lycSgmaG9zdF9pbmZvX2xvY2spOwpPbmx5IGluIGxpbnV4LTIuNC5wYXRjaGVk
-LzogcmF3MTM5NC5jfgo=
-
---========GMXBoundary103501058336794
-Content-Type: text/x-diff; name="ieee1394-vmallockmalloc-2.5.patch"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="ieee1394-vmallockmalloc-2.5.patch"
-
-ZGlmZiAtdXAgbGludXgtMi41L3JhdzEzOTQtcHJpdmF0ZS5oIGxpbnV4LTIuNS5wYXRjaGVkL3Jh
-dzEzOTQtcHJpdmF0ZS5oCi0tLSBsaW51eC0yLjUvcmF3MTM5NC1wcml2YXRlLmgJRnJpIERlYyAy
-MCAwODoyMzozNiAyMDAyCisrKyBsaW51eC0yLjUucGF0Y2hlZC9yYXcxMzk0LXByaXZhdGUuaAlX
-ZWQgSnVsIDE2IDA4OjIzOjA1IDIwMDMKQEAgLTU0LDYgKzU0LDcgQEAgc3RydWN0IGFybV9hZGRy
-IHsKICAgICAgICAgdTggICAgIGFjY2Vzc19yaWdodHM7CiAgICAgICAgIHU4ICAgICBub3RpZmlj
-YXRpb25fb3B0aW9uczsKICAgICAgICAgdTggICAgIGNsaWVudF90cmFuc2FjdGlvbnM7CisgICAg
-ICAgIHU4ICAgICB3aXRoX3ZtYWxsb2M7CiAgICAgICAgIHU2NCAgICByZWN2YjsKICAgICAgICAg
-dTE2ICAgIHJlY19sZW5ndGg7CiAgICAgICAgIHU4ICAgICAqYWRkcl9zcGFjZV9idWZmZXI7IC8q
-IGFjY2Vzc2VkIGJ5IHJlYWQvd3JpdGUvbG9jayAqLwpPbmx5IGluIGxpbnV4LTIuNS5wYXRjaGVk
-LzogcmF3MTM5NC1wcml2YXRlLmh+CmRpZmYgLXVwIGxpbnV4LTIuNS9yYXcxMzk0LmMgbGludXgt
-Mi41LnBhdGNoZWQvcmF3MTM5NC5jCi0tLSBsaW51eC0yLjUvcmF3MTM5NC5jCVR1ZSBKdWwgIDgg
-MjM6MzQ6NTggMjAwMworKysgbGludXgtMi41LnBhdGNoZWQvcmF3MTM5NC5jCVdlZCBKdWwgMTYg
-MDg6MjM6MDIgMjAwMwpAQCAtMTU3OCw3ICsxNTc4LDggQEAgc3RhdGljIGludCBhcm1fcmVnaXN0
-ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVOT01FTSk7CiAg
-ICAgICAgIH0gCiAgICAgICAgIC8qIGFsbG9jYXRpb24gb2YgYWRkcl9zcGFjZV9idWZmZXIgKi8K
-LSAgICAgICAgYWRkci0+YWRkcl9zcGFjZV9idWZmZXIgPSAodTggKilrbWFsbG9jKHJlcS0+cmVx
-Lmxlbmd0aCxTTEFCX0tFUk5FTCk7CisgICAgICAgIGFkZHItPndpdGhfdm1hbGxvYz0ocmVxLT5y
-ZXEubGVuZ3RoPjEyOCoxMDI0KTsKKyAgICAgICAgYWRkci0+YWRkcl9zcGFjZV9idWZmZXIgPSAo
-YWRkci0+d2l0aF92bWFsbG9jPyh1OCAqKXZtYWxsb2MocmVxLT5yZXEubGVuZ3RoKToodTggKilr
-bWFsbG9jKHJlcS0+cmVxLmxlbmd0aCwgU0xBQl9LRVJORUwpKTsKICAgICAgICAgaWYgKCEoYWRk
-ci0+YWRkcl9zcGFjZV9idWZmZXIpKSB7CiAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAg
-ICAgICAgICAgICAgICAgcmVxLT5yZXEubGVuZ3RoID0gMDsKQEAgLTE1OTIsNyArMTU5MywxMCBA
-QCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1Y3QgZmlsZV9pbmZvCiAgICAgICAgICAgICAg
-ICAgLyogaW5pdDogdXNlciAtPiBrZXJuZWwgKi8KICAgICAgICAgICAgICAgICBpZiAoY29weV9m
-cm9tX3VzZXIoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIsaW50MnB0cihyZXEtPnJlcS5zZW5kYiks
-CiAgICAgICAgICAgICAgICAgICAgICAgICByZXEtPnJlcS5sZW5ndGgpKSB7Ci0gICAgICAgICAg
-ICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAg
-ICAgICAgICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAg
-ICAgICAgICAgZWxzZQorICAgICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRk
-cl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAg
-ICAgICAgICAgICAgICAgICAgICAgICByZXR1cm4gKC1FRkFVTFQpOwogICAgICAgICAgICAgICAg
-IH0KQEAgLTE2MzMsNyArMTYzNywxMCBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1Y3Qg
-ZmlsZV9pbmZvCiAgICAgICAgIH0KICAgICAgICAgaWYgKHNhbWVfaG9zdCkgewogICAgICAgICAg
-ICAgICAgIC8qIGFkZHJlc3NyYW5nZSBvY2N1cGllZCBieSBzYW1lIGhvc3QgKi8KLSAgICAgICAg
-ICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAg
-aWYgKGFkZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICB2ZnJlZShhZGRyLT5h
-ZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgZWxzZQorICAgICAgICAgICAgICAg
-ICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAgICAgICBrZnJl
-ZShhZGRyKTsKICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2lu
-Zm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVBTFJFQURZKTsKQEAg
-LTE2NjgsNyArMTY3NSwxMCBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1Y3QgZmlsZV9p
-bmZvCiAgICAgICAgICAgICAgICAgICAgICAgICBpbnQycHRyKCZhZGRyLT5zdGFydCksc2l6ZW9m
-KHU2NCkpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICBwcmludGsoS0VSTl9FUlIgInJhdzEz
-OTQ6IGFybV9yZWdpc3RlciBmYWlsZWQgIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
-IiBhZGRyZXNzLXJhbmdlLWVudHJ5IGlzIGludmFsaWQgLT4gRUZBVUxUICEhIVxuIik7Ci0gICAg
-ICAgICAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAg
-ICAgICAgICAgICAgICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAg
-ICAgICAgICAgICAgICAgZWxzZQorICAgICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRk
-ci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRk
-cik7CiAgICAgICAgICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0
-X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUZB
-VUxUKTsKQEAgLTE2ODYsNyArMTY5NiwxMCBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1
-Y3QgZmlsZV9pbmZvCiAgICAgICAgICAgICAgICBsaXN0X2FkZF90YWlsKCZhZGRyLT5hZGRyX2xp
-c3QsICZmaS0+YWRkcl9saXN0KTsKICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICBE
-QkdNU0coImFybV9yZWdpc3RlciBmYWlsZWQgZXJybm86ICVkIFxuIixyZXR2YWwpOwotICAgICAg
-ICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAg
-ICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAgIHZmcmVlKGFkZHIt
-PmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICBlbHNlCisgICAgICAgICAgICAg
-ICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgIGtm
-cmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3Rf
-aW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUFMUkVBRFkpOyAK
-QEAgLTE3NjAsNyArMTc3MywxMCBAQCBzdGF0aWMgaW50IGFybV91bnJlZ2lzdGVyKHN0cnVjdCBm
-aWxlX2luCiAgICAgICAgIGlmIChhbm90aGVyX2hvc3QpIHsKICAgICAgICAgICAgICAgICBEQkdN
-U0coImRlbGV0ZSBlbnRyeSBmcm9tIGxpc3QgLT4gc3VjY2VzcyIpOwogICAgICAgICAgICAgICAg
-IGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xpc3QpOwotICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIt
-PmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFs
-bG9jKQorICAgICAgICAgICAgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsK
-KyAgICAgICAgICAgICAgICBlbHNlCisgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRk
-cl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAgICAg
-ICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0KHJlcSk7IC8qIGltbWVkaWF0ZSBzdWNjZXNzIG9y
-IGZhaWwgKi8KICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2lu
-Zm9fbG9jaywgZmxhZ3MpOwpAQCAtMTc3NSw3ICsxNzkxLDEwIEBAIHN0YXRpYyBpbnQgYXJtX3Vu
-cmVnaXN0ZXIoc3RydWN0IGZpbGVfaW4KICAgICAgICAgREJHTVNHKCJkZWxldGUgZW50cnkgZnJv
-bSBsaXN0IC0+IHN1Y2Nlc3MiKTsKICAgICAgICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7
-CiAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7
-Ci0gICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgaWYgKGFk
-ZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZm
-ZXIpOworICAgICAgICBlbHNlCisgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVm
-ZmVyKTsKICAgICAgICAga2ZyZWUoYWRkcik7CiAgICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0
-KHJlcSk7IC8qIGltbWVkaWF0ZSBzdWNjZXNzIG9yIGZhaWwgKi8KICAgICAgICAgcmV0dXJuIHNp
-emVvZihzdHJ1Y3QgcmF3MTM5NF9yZXF1ZXN0KTsKQEAgLTI0MzQsNyArMjQ1MywxMCBAQCBzdGF0
-aWMgaW50IHJhdzEzOTRfcmVsZWFzZShzdHJ1Y3QgaW5vZGUgCiAgICAgICAgICAgICAgICAgfQog
-ICAgICAgICAgICAgICAgIERCR01TRygicmF3MTM5NF9yZWxlYXNlOiBkZWxldGUgYWRkcl9lbnRy
-eSBmcm9tIGxpc3QiKTsKICAgICAgICAgICAgICAgICBsaXN0X2RlbCgmYWRkci0+YWRkcl9saXN0
-KTsKLSAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAg
-ICAgICAgICAgICAgaWYgKGFkZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICB2
-ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgZWxzZQorICAg
-ICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAg
-ICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgfSAvKiB3aGlsZSAqLwogICAgICAgICBzcGlu
-X3VubG9ja19pcnEoJmhvc3RfaW5mb19sb2NrKTsKT25seSBpbiBsaW51eC0yLjUucGF0Y2hlZC86
-IHJhdzEzOTQuY34K
-
---========GMXBoundary103501058336794--
-
+						-Bill
 
 
 
