@@ -1,65 +1,35 @@
-Message-ID: <3EC485F0.BE8C5185@emt.iis.fhg.de>
-From: Joachim Deguara <dga@emt.iis.fhg.de>
-MIME-Version: 1.0
-Subject: Re: Dual buffer mode
-References: <1053020457.7638.5.camel@jeckle>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Any long term heavy 1394 usage info?
+Message-ID: <20030515205910.GC433@phunnypharm.org>
+References: <NDBBLGIKBJENLAMOLFHGGELBCBAB.mknecht@controlnet.com>
+Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGGELBCBAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 15 23:36:03 2003
+Date: Thu May 15 14:38:05 2003
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mathew Spencer <Matthew.Spencer@eu.sony.com>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>, Linux-1394-Users <linux1394-user@lists.sourceforge.net>
 
-Hi Mathew,
+On Thu, May 15, 2003 at 02:20:56PM -0700, Mark Knecht wrote:
+> Hi,
+>    I'm setting up a new email server under Gentoo and have 1394 in the box.
+> It dawned on me that I don't think I've seen anyone report that they're
+> using 1394 drives for any sort of long term, heavy traffic databases. Maybe
+> I've just forgotten it.
+> 
+>    Any data out there about using 1394 under Linux for this sort of thing?
 
-Wow, I was just reading about dual-buffer the other day and thought that we need
-an implementation in our driver! It should not be hard, just a new method to
-write the DMA descriptors and a dualbuffer_task and _parse, right?
-
-I can tell you that the Dead Event 8 is from a write error from 1394 chip to
-host memory.  I had this problem with porting the 1394 to the SH4 processor.  It
-lied in bad data buffer address written into the DMA context.  One must make
-sure that the pointers for the data buffer are DMA legit addresses.  
-
-hope that helps
--joachim
-
-Mathew Spencer wrote:
-> 
-> Hi all,
-> 
-> Has anyone out there had any success using Dual Buffer mode for
-> isochronous packet reception?  I am using a TI TSB43AB23 but get a Dead
-> Event 8 whenever I start the DMA context running.  Is there anything
-> subtle that I'm missing?  (By the way, I have remembered to set
-> ContextControl.dualBufferMode)
-> 
-> Regards,
-> 
-> Mat
-> 
-> *************************************************************************
-> The information contained in this message or any of its
-> attachments may be privileged and confidential and intended
-> for the exclusive use of the addressee. If you are not the
-> addressee any disclosure, reproduction, distribution or other
-> dissemination or use of this communication is strictly prohibited
-> *************************************************************************
-> 
-> -------------------------------------------------------
-> Enterprise Linux Forum Conference & Expo, June 4-6, 2003, Santa Clara
-> The only event dedicated to issues related to Linux enterprise solutions
-> www.enterpriselinuxforum.com
-> 
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+I'm using a large capacity 1394 driver for nightly backups. I know there
+are some ppl using it for raid.
 
 -- 
-Joachim Deguara				Email: dga@emt.iis.fhg.de
-Fraunhofer IIS-AEMT			Phone: +49 3677/69-4851 
-Helmholzring 1, 98693 Ilmenau, Germany	Fax:   +49 3677/69-4399
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
