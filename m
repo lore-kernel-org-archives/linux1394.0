@@ -1,51 +1,27 @@
-Message-ID: <20050406161234.84434.qmail@web15308.mail.bjs.yahoo.com>
-From: =?gb2312?q?=CA=AF=20=CD=F5?= <willisfield@yahoo.com.cn>
-Subject: RE: OHCI state machine question
-In-Reply-To: 6667
+Message-ID: <4253A8AD.9000507@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; boundary="0-1667390410-1112803954=:83831"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [patch] rawiso buffer leak
+References: <EDA0386667E99A4CAC673109B023D2B65E1275@exnswn2-syd.nexus.csiro.au>
+In-Reply-To: <EDA0386667E99A4CAC673109B023D2B65E1275@exnswn2-syd.nexus.csiro.au>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  6 09:13:11 2005
+Date: Wed Apr  6 02:15:52 2005
+Content-Type: text/plain; charset=windows-1252; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Keith.Bengston@csiro.au
 Cc: linux1394-devel@lists.sourceforge.net
 
---0-1667390410-1112803954=:83831
-Content-Type: text/plain; charset=gb2312
-Content-Transfer-Encoding: 8bit
+>To test this patch by generating overflow on your system quickly, define the buffer size small in your application's call to libraw1394/raw1394_iso_recv_init(), and disconnect the video to your capture card while capturing. If the card is like mine, it will generate about 1 second's worth of empty ISO packets before realising the video feed is gone, and the multitude of short packets, packed into a single kernel memory block, will be processed all at once and will overflow the receive buffer. If you reconnect the video feed, you will get no more captured video, because the buffers have leaked their entire memory allocation. Sometimes you need to disconnect the video a couple of times to leak enough memory to stop the capture.
+>  
+>
+I have seen such a problem too when using small buffer sizes with the 
+BeBoB audio device. Apparently there is some minimal buffersize (about 
+200 packets) in order for the ISO receive stuff to work.
 
-Hi, Keith
-    You had help me much, thanks!
-    Yes, we have the same copy.
-    Two days ago, I had made a test to see the active's value. I make a situation when the HostController processing a context, a new packet was inserted into the context,AT context,eg.(in kernel 2.6, 1394 subsystem will set wake=0 which ignore active's value to avoid race condition). 
-   I think the host controller will process the changed context automatically, But in the while loop, I found the active had not changed, always 1.
-  I don't know why, maybe the compiler had optimized the reg_read sentence. I will do this experiment and make the compiler do not optimize the reg_read to see the active's value.
-  By the way, I'm using VIA vt6306 PCI-IEEE1394 chip.
-  
- 
+I'll try and see if this patch solves my problem.
 
-
-
----------------------------------
-Do You Yahoo!?
-注册世界一流品质的雅虎免费电邮
---0-1667390410-1112803954=:83831
-Content-Transfer-Encoding: 8bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="gb2312"
-
-<DIV>Hi, Keith</DIV>
-<DIV>&nbsp;&nbsp;&nbsp; You had help me much, thanks!</DIV>
-<DIV>&nbsp;&nbsp;&nbsp;&nbsp;Yes, we have the same&nbsp;copy.<BR>&nbsp;&nbsp;&nbsp; Two days ago, I had made a test to see the active's value. I make a situation when the HostController processing a context,&nbsp;a new packet&nbsp;was inserted into the context,AT context,eg.(in kernel 2.6, 1394 subsystem&nbsp;will set wake=0 which ignore active's value to avoid race condition).&nbsp;</DIV>
-<DIV>&nbsp;&nbsp; I think the host controller will process the changed context automatically, But in the while loop, I found the active had not changed, always 1.</DIV>
-<DIV>&nbsp; I don't know why, maybe the compiler had optimized the reg_read sentence. I will do this experiment and make the compiler do not optimize the reg_read to see the active's value.</DIV>
-<DIV>&nbsp; By the way, I'm using VIA vt6306 PCI-IEEE1394 chip.</DIV>
-<DIV>&nbsp; </DIV>
-<DIV>&nbsp;</DIV><p><br><hr size=1>
-<b>Do You Yahoo!?</b><br>
-<a href="http://cn.rd.yahoo.com/mail_cn/tag/1g/*http://cn.mail.yahoo.com/" target=blank>注册世界一流品质的雅虎免费电邮</a>
---0-1667390410-1112803954=:83831--
+Pieter
 
 
 
