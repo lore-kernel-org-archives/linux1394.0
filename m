@@ -1,31 +1,36 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Hanging on 2.4.21-pre7 ?
-Message-ID: <20030416113829.A31493@morpheus>
-References: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] sbp2 query logins support
+Message-ID: <20030416023432.GJ16706@phunnypharm.org>
+References: <20030415215343.GA28686@ca-server1.us.oracle.com> <20030415235811.GG16706@phunnypharm.org> <20030416010736.GA3678@ca-server1.us.oracle.com>
 Mime-Version: 1.0
-In-Reply-To: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca>; from hogue@cs.yorku.ca on Tue, Apr 15, 2003 at 06:35:12PM -0400
+In-Reply-To: <20030416010736.GA3678@ca-server1.us.oracle.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 08:39:07 2003
+Date: Tue Apr 15 19:42:03 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Manish Singh <manish.singh@oracle.com>
+Cc: James Goodwin <jamesg@filanet.com>, linux1394-devel@lists.sourceforge.net
 
-* Andrew Hogue (hogue@cs.yorku.ca) wrote:
-> Ever since we upgraded to the new PC, my camera capture program will hang
-> while streaming data.  It happens sporadically.  And if I attempt to
-> 'kill' the process when this happens, the entire machine hangs and needs
-> to be rebooted.
+> @@ -1241,10 +1273,26 @@
+>  		pci_free_consistent(hi->host->pdev,
+>  				    sizeof(struct sbp2_logout_orb),
+>  				    scsi_id->logout_orb,
+> -				    scsi_id->reconnect_orb_dma);
+> +				    scsi_id->logout_orb_dma);
+>  		SBP2_DMA_FREE("single logout orb");
+>  	}
 
-I assume you are using video1394 for capture?
+Damn, that's one hell of a bug fix there.
 
-Is HIGHMEM enabled in your kernel config? video1394 was recently
-fixed; older versions wouldn't work with HIGHMEM.
+Patch is being applied if for no other reason than this thinko fix :)
 
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
