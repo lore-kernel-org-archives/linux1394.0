@@ -1,48 +1,56 @@
-Subject: Re: libdc1394 compatible cameras wanted
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <20040202123658.GA16151@localhost>
-References: <9724.1075446345@www66.gmx.net>
-	 <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff>
-	 <20040202123658.GA16151@localhost>
-Message-Id: <1075730507.370.66.camel@spiff>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: WARNING: Committing config-rom to trunk
+Message-ID: <20040202134100.GH651@phunnypharm.org>
+References: <20040201130915.GL868@phunnypharm.org> <1075666443.3835.81.camel@dell.kberg.us>
 Mime-Version: 1.0
+In-Reply-To: <1075666443.3835.81.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 06:02:04 2004
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Feb  2 05:51:00 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: 
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2004-02-02 at 13:36, Arne Caspari wrote:
-> Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
->=20
-> > As a rule of thumb you can say that a camera will not be compliant with
-> > IIDC if it has more than 3e6 pixels.
->=20
-> Nah, not really. Format_7 offers higher resolutions and some monochrome c=
-ameras use them.=20
-> I have a Teli camera here with 2k x 2k monochrome CMOS sensor supposed to=
- support DCAM 1.3.=20
+On Sun, Feb 01, 2004 at 12:14:03PM -0800, Steve Kinneberg wrote:
+> On Sun, 2004-02-01 at 05:09, Ben Collins wrote:
+> > I say "WARNING" because it is currently broken. Not in the sense that it
+> > will break crash, but in the sense that something is not scanning
+> > unit-dir's, so things like SBP-2 wont work.
+> > 
+> > I really want to get this stuff merged, and I fear that putting it in a
+> > branch will only serve to prolong that happening. I'm hoping that by
+> > putting it into trunk, people will step up and fix things.
+> > 
+> > There's lots of cleanups involved compared to the config-rom branch,
+> > mainly in the nodemgr and highlevel.
+> > 
+> > Stephen, one thing I'd like to see about is a flag to csr1212_parse_csr
+> > (maybe something in the csr struct) to force it to do quad-at-a-time
+> > reads of the config rom bus info block instead of causing long delays by
+> > trying to do the full read. I've never seen it work (except on local
+> > host reads, which is fast anyway).
+> 
+> OK, I figure since the bus info block is so small, that just reading it
+> 1 quadlet at a time would be fine for all cases.  The rest of the
+> ConfigROM will be read according to the contents of the max_rom field. 
+> If, for some reason, you want to force all ConfigROM reads to all nodes
+> to always be quadlet reads, just remove nodemgr_get_max_rom() from
+> nodemgr.c and set nodemgr_csr_ops.get_max_rom to NULL.
 
-IMHO two cameras go over 4MP: Optronics Macrofire and... Teli CSB4000F.
-So let's set 4MP as the limit. ;-)
-
-> Immediately crashes coriander though.
-
-I imagine coriander works until you run the display? The display has
-problems with large images (larger than the overlay capabilities of your
-video card). If it crashes somewhere else I'd be interested to know more
-about this bug...
-
-Damien
-
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+Well the main thing is that in the nodemgr, since we start reading so
+soon, we need to have the triple-attempt in nodemgr_bus_read(). If you
+always do a whole-bus-info read, it will always eat up 1 second before
+it does the quad reads. If there's 60 nodes on the bus, that's a minute
+of wasted time.
 
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
