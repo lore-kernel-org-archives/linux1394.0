@@ -1,32 +1,36 @@
-Subject: Re: Greetings
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <25609.1071841339@www62.gmx.net>
-References: <25609.1071841339@www62.gmx.net>
-Message-Id: <1071897660.28373.7.camel@kino.dennedy.org>
+From: "pat leang" <pkleang@hotmail.com>
+Subject: clearing buffer when triggering
 Mime-Version: 1.0
+Message-ID: <BAY8-F104PETR3oK7R100051156@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec 19 21:22:00 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Dec 19 17:30:03 2003
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Happy Holidays to everyone!
-I had a good year doing linux1394-related work, and look forward to
-doing equally as well in the coming year.
+Here is what I've noticed with triggering an ohci compliant camera.  I use 
+dma, format7, with the trigger on.  After setting everything up and turning 
+on the trigger modem if the trigger events occur before 
+dc1394_dma_multi_capture(..) is called, then the triggered images are stored 
+into the buffer.  When the dc1394_dma_multi_capture(...) function is then 
+called, it will return immediately with an image from the buffer.  However, 
+if no trigger events occur before the dc1394_dma_multi_capture(...) function 
+is called, then when it is called, it will wait indefinitely for the new 
+image.
 
-+-DRD-+
+What I want to do is whenever the dc1394_dma_multi_capture(...) function is 
+called, it will disregard whatever is in the buffer and will always wait for 
+a new image at the next trigger event.
 
-On Fri, 2003-12-19 at 08:42, Alexander Neundorf wrote:
-> Hi all linux1394 folks, 
->  
-> I wish you all a merry christmas and a happy new year, not to forget world 
-> domination for Linux ! ;-)  
->  
-> "See" you next year, 
-> Alex 
->  
+Does anyone know how to do this?  Or possibly clear the buffer, and make 
+dc1394_dma_multi_capture(...) think that nothing is in the buffer?
+
+Thanks for any help.
+
+_________________________________________________________________
+It�s our best dial-up Internet access offer: 6 months @$9.95/month. Get it 
+now!  http://join.msn.com/?page=dept/dialup
 
 
 
