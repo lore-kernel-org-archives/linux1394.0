@@ -1,53 +1,82 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [PATCH] specifying ohci iso dma receive modes and irq intervals
-Message-ID: <20031116091426.B5746@morpheus>
-References: <1068654805.10169.119.camel@stevek.sncorp.intranet.com> <19666.1068706945@www59.gmx.net> <1068740134.10169.160.camel@stevek.sncorp.intranet.com>
+From: "pat leang" <pkleang@hotmail.com>
+Subject: Re: critical trigger
 Mime-Version: 1.0
-In-Reply-To: <1068740134.10169.160.camel@stevek.sncorp.intranet.com>; from kinnebergsteve@acmsystems.com on Thu, Nov 13, 2003 at 08:15:34AM -0800
+Message-ID: <BAY8-F82eHc0JIquPdb00010cc8@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 16 06:16:07 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Nov 15 23:35:15 2003
+Content-Type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Alexander Neundorf <a.neundorf-work@gmx.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: dan@dennedy.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
-> Since you had to change eth1394, it's not specific to raw1394 anymore.
-> How about "HPSB_ISO" for the prefix?  That would match the enumerations
-> in iso.h that are before your addition.
+Yes, I call dc1394_dma_single_capture() before sending the trigger, and it 
+seems to work fine.  However, I will be doing this over 30 fps over several 
+hours.  Will it ever get out of synchronization or phase, in which case, the 
+image returned is one from the buffer and not the one corresponding to the 
+next trigger event?  I just want to make sure that when 
+dc1394_dma_single_capture() is called, it will return the image 
+corresponding to the next trigger event, and will not care what is in the 
+current buffer.  If this is the case, then I guess the num_dma_buffers 
+should be irrelevant under trigger control.  If it does look at the buffer, 
+then it would be possible to be out of synchonization, the return image 
+would be a past image, and there would be no way to know when that image was 
+captured.  I want to be able to ignore all buffers and return only the next 
+triggered image.
+-pat
 
-It probably should use HPSB_ISO on the kernel side, and RAW1394_ISO
-for the raw1394 library API.
 
-> I would just remove the "OHCI" part.  With the suggestion from 2 they
-> would become "HPSB_ISO_DMA_BUFFERFILL" and
-> HPSB_ISO_DMA_PACKET_PER_BUFFER".
+>From: Dan Dennedy <dan@dennedy.org>
+>To: pat leang <pkleang@hotmail.com>
+>CC: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+>Subject: Re: critical trigger
+>Date: Sat, 15 Nov 2003 16:49:08 -0500
+>
+>On Thu, 2003-11-13 at 13:18, pat leang wrote:
+> > Say I'm using the trigger mode for a particular camera, and that I have 
+>2
+> > dma buffers set up.  1 buffer will be used internally for video1394 to 
+>fill
+> > up, and I guess the other will be the working buffer for me to use.  If 
+>the
+>
+>correct
+>
+> > next set of triggers occur before the new image is able to be put into 
+>the
+> > working buffer, does the function call dc1394_dma_single_capture(..) 
+>just
+> > keep returning the same image in the working buffer or does it wait for 
+>a
+> > new image?  If it keeps returning the same image, is there a way to know
+> > that the image has been returned and processed before?
+>
+>In general, dc1394_dma_single_capture() waits/blocks, and does not
+>return an existing ready frame.
+>
+> > I want to set it up so that when I make the call
+> > dc1394_dma_single_capture(..), I don't want it to return with what is
+> > already in the working buffer at that time, but the contents of the 
+>buffer
+> > corresponding to the next trigger event that will occur.  This way, I 
+>will
+> > know that the image corresponds with the current trigger event, and not 
+>from
+> > a past event.  This is for real-time processing, and I want to be able 
+>to
+> > time-stamp each triggered image.
+>
+>I do not have any experience with trigger mode. It sounds like you want
+>to call dc1394_dma_single_capture() before sending a trigger. Is that
+>not possible now?
+>
+>
+>
 
-Fine with me. The distinction is that BUFFER_FILL receives N *bytes*
-of data at a time, whereas PACKET_PER_BUFFER receives N *packets* of
-data at a time. BUFFER_FILL is better for high-bandwidth streaming
-applications, and PACKET_PER_BUFFER is better for low-traffic,
-non-streaming applications.
+_________________________________________________________________
+Great deals on high-speed Internet access as low as $26.95.  
+https://broadband.msn.com (Prices may vary by service area.)
 
-OHCI has the minor caveat that only BUFFER_FILL mode is allowed for
-multi-channel reception. If you are receiving multiple channels on one
-DMA context, you can't use PACKET_PER_BUFFER.
-
-I'm not sure what PCILynx offers in this area, but I hope it can
-support one if not both modes.
-
-Alex, I'm not sure whether your patch included this, but as long as we
-are breaking the raw1394_iso_init() APIs, I would prefer if we also
-changed the meaning of "irq_interval" so that in PACKET_PER_BUFFER
-mode, it indicates the number of *packets* between interrupts, but in
-BUFFER_FILL mode it indicates the number of *bytes* between
-interrupts. (this may require some slight changes to the ohci1394.c
-reception code, which I can help you with).
-
-Regards,
-Dan
 
 
 
