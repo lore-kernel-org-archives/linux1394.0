@@ -1,29 +1,35 @@
-Message-Id: <200305072340.h47NeEnA001998@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: tiny ohci->max_packet_size
-In-Reply-To: <20030507211042.GC679@phunnypharm.org>
-MIME-Version: 1.0
+Message-ID: <20030507211042.GC679@phunnypharm.org>
+References: <200305072129.h47LTVGU002973@hirsch.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200305072129.h47LTVGU002973@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May  7 16:41:08 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Wed May  7 14:41:06 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On  7 May, Ben Collins wrote:
-> On Wed, May 07, 2003 at 11:30:10PM +0200, Stefan Richter wrote:
->> May  5 17:12:18 hihi kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[12] MMIO=[cfff6800-cfff6fff]  Max Packet=[2]
-> Only a bogus BusOptions block would cause this problem. IOW, the card is
-> buggy.
+On Wed, May 07, 2003 at 11:30:10PM +0200, Stefan Richter wrote:
+> Cut'n'paste from linux1394-user:
+> 
+> May  5 17:12:18 hihi kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[12] MMIO=[cfff6800-cfff6fff]  Max Packet=[2]
 
-Maybe the manufacturer understood he had to put '2' in there for
-'S400', instead of e.g. '2048'.
+	/* Now get our max packet size */
+	ohci->max_packet_size =
+		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
+
+Only a bogus BusOptions block would cause this problem. IOW, the card is
+buggy.
+
 -- 
-Stefan Richter
--=====-=--== -=-= -=---
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
