@@ -1,133 +1,48 @@
-Message-ID: <401982A3.1080701@york.ac.uk>
-From: Phillip Michael Jordan <pmj110@york.ac.uk>
-MIME-Version: 1.0
-Subject: Re: [PATCH] Re: OHCI and "unsolicited response packet received"
-References: <20040127035405.61552.qmail@web40603.mail.yahoo.com>	 <1075221610.14283.23.camel@stevek.sncorp.intranet.com>	 <1075316459.6592.49.camel@stevek.sncorp.intranet.com>	 <40194762.9080703@york.ac.uk> <1075403083.6592.103.camel@stevek.sncorp.intranet.com>
-In-Reply-To: <1075403083.6592.103.camel@stevek.sncorp.intranet.com>
-Content-Type: multipart/mixed;
- boundary="------------040301080208040408010508"
+From: Olaf Hering <olh@suse.de>
+Subject: Re: sysfs block device path points to legacy
+Message-ID: <20040129142852.GA6647@suse.de>
+References: <20031206214631.GA8736@suse.de> <20031207011919.GD586@phunnypharm.org> <20040102162933.GA31417@suse.de> <20040105163622.GZ5570@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20040105163622.GZ5570@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 30 17:54:58 2004
+Date: Fri Jan 30 16:59:21 2004
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------040301080208040408010508
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+ On Mon, Jan 05, Ben Collins wrote:
 
-Steve Kinneberg wrote:
-> On Thu, 2004-01-29 at 09:48, Phillip Michael Jordan wrote:
+> On Fri, Jan 02, 2004 at 05:29:33PM +0100, Olaf Hering wrote:
+> >  On Sat, Dec 06, Ben Collins wrote:
+> > 
+> > > On Sat, Dec 06, 2003 at 10:46:31PM +0100, Olaf Hering wrote:
+> > > > Hello,
+> > > > 
+> > > > should the sbp2 device symlink point to the real pci device instead of legacy?
+> > > > Using the svn repo doesnt change that.
+> > > 
+> > > All I do is make the pci device the ohci1394's parent (pdev->dev). Not
+> > > really sure what it causes it to look this way, but that seems to be
+> > > beyond my control.
+> > 
+> > The reason for this 'orphaned' scsi host is the second arg to
+> > scsi_add_host() in sbp2_add_host(). I havent look closer, but it seems
+> > that there is no clean way to get from the kernel block device name to
+> > the GUID.
 > 
->>
->>If it does:
->>I've tried the patch against revision 1110, and revision 1111 (which 
->>seems to already have the patch applied), against 2.6.2-rc2. 
-> 
-> 
-> The patch has not been committed to the svn repository yet.  The patch
-> was actually made against revision 1111.  The patch may not work
-> properly under 2.6 as I haven't tested the 2.6 changes (haven't had the
-> time to setup a 2.6 machine).  There may be some differences between 2.4
-> and 2.6 that I haven't taken into account.
+> Do you think we could use the unit-directory's device as the second arg?
 
-OK, I've compiled 2.4.24 and tried it under config-rom-2.4 rev 1111 
-(that branch appears to be what the patch is to be used against) that 
-now, with "excessive debug output".
-I could do the same under 2.6.2-rc2, but I figured 2.4 will be more 
-helpful if that's what you're using.
+There is DEVICE_ATTR(). You can put your own stuff into the device/
+directory. see drivers/s390/scsi/zfcp_scsi.c as an example. we would
+proably only need the 'ieee1394_guid' file.
 
-The problem still appears, I get about 5 or 6 unsolicited responses. The 
-first one comes about 15 seconds after mounting and some copying of 
-files, the last one appears two seconds later, very shortly before it 
-dies, and the SCSI errors appear.
+-- 
+USB is for mice, FireWire is for men!
 
-I've attached the (hopefully) relevant parts of /var/log/messages, but I 
-suspect you will want the whole shebang (4436 lines), so I've put it on 
-the web at
-http://www-users.york.ac.uk/~pmj110/linux/messages.txt.gz
-The attached bit starts at line 3677, sbp2 dies shortly after.
-
-Sorry about the huge volume of logs, I'm not really sure what you need.
-
-Note that I don't actually know if this issue is actually related to the 
-packet ordering code, and not some other part, but the unsolicited 
-responses start suspiciously shortly before sbp2 dies.
-
-If you need any more info, let me know.
-
-Cheers,
-Phil
-
---------------040301080208040408010508
-Content-Type: text/plain;
- name="unsol_mesg.txt"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="unsol_mesg.txt"
-
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: SelfID interrupt received (phyid 1, root)
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: SelfID packet 0x807f8066 received
-Jan 29 21:26:52 cycloid kernel: ieee1394: Including SelfID 0x66807f80
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: SelfID packet 0x817f88c0 received
-Jan 29 21:26:52 cycloid kernel: ieee1394: Including SelfID 0xc0887f81
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: SelfID for this node is 0x817f88c0
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: SelfID complete
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: PhyReqFilter=ffffffffffffffff
-Jan 29 21:26:52 cycloid kernel: ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC1 node_id: 0xFFC1
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: Cycle master enabled
-Jan 29 21:26:52 cycloid kernel: ieee1394: NodeMgr: Processing host reset for knodemgrd_0
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: Single packet rcv'd
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: Got phy packet ctx=0 ... discarded
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: Single packet rcv'd
-Jan 29 21:26:52 cycloid kernel: ohci1394_0: Packet received from node 0 ack=0x11 spd=2 tcode=0x2 length=16 ctx=0 tlabel=56
-Jan 29 21:26:52 cycloid kernel: ieee1394: received packet: ffc1b520 ffc00000 00000000
-Jan 29 21:26:52 cycloid kernel: ieee1394: unsolicited response packet received - no tlabel match
-Jan 29 21:26:52 cycloid kernel: ieee1394: contents: ffc1b520 ffc00000 00000000 9451e2a3
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet 400: ffc0bd50 ffc1ffff f0000400 00140000
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Inserting packet for node 0-00:1023, tlabel=47, tcode=0x5, speed=2
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Starting transmit DMA ctx=0
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: IntEvent: 00000001
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Got reqTxComplete interrupt status=0x00008052
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Packet sent to node 0 tcode=0x5 tLabel=0x2F ack=0x12 spd=2 data=0x00140000 ctx=0
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet 400: ffc0c140 ffc1ffff f0000400
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Inserting packet for node 0-00:1023, tlabel=48, tcode=0x4, speed=2
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Waking transmit DMA ctx=0
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: IntEvent: 00000001
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Got reqTxComplete interrupt status=0x00008052
-Jan 29 21:26:53 cycloid kernel: ohci1394_0: Packet sent to node 0 tcode=0x4 tLabel=0x30 ack=0x12 spd=2 data=0x00000000 ctx=0
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1cd50 ffc1ffff f0000400 00140000
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1cd50 ffc1ffff f0000400 00140000
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1cd70 ffc10000 00000000 00140000
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1cd70 ffc10000 00000000 00140000
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d140 ffc1ffff f0000414
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d140 ffc1ffff f0000414
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d160 ffc10000 00000000 62490400
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d160 ffc10000 00000000 62490400
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d540 ffc1ffff f0000418
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d540 ffc1ffff f0000418
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d560 ffc10000 00000000 c04f4803
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d560 ffc10000 00000000 c04f4803
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d940 ffc1ffff f000041c
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d940 ffc1ffff f000041c
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1d960 ffc10000 00000000 03000081
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1d960 ffc10000 00000000 03000081
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1dd40 ffc1ffff f0000420
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1dd40 ffc1ffff f0000420
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1dd60 ffc10000 00000000 c083000c
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1dd60 ffc10000 00000000 c083000c
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1e140 ffc1ffff f0000424
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1e140 ffc1ffff f0000424
-Jan 29 21:26:53 cycloid kernel: ieee1394: send packet local: ffc1e160 ffc10000 00000000 090000d1
-Jan 29 21:26:53 cycloid kernel: ieee1394: received packet: ffc1e160 ffc10000 00000000 090000d1
-Jan 29 21:26:53 cycloid kernel: ieee1394: Node removed: ID:BUS[0-00:1023]  GUID[00d04b31e00d1050]
-Jan 29 21:26:54 cycloid kernel: ieee1394: sbp2: Logged out of SBP-2 device
-Jan 29 21:26:54 cycloid kernel: ieee1394: NodeMgr: /sbin/hotplug remove 00d04b31e00d1050
-Jan 29 21:26:54 cycloid kernel: SCSI disk error : host 1 channel 0 id 0 lun 0 return code = 10000
-Jan 29 21:26:54 cycloid kernel:  I/O error: dev 08:05, sector 75056
-
---------------040301080208040408010508--
-
+sUse lINUX ag, nÜRNBERG
 
 
 
