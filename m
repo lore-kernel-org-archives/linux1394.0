@@ -1,42 +1,29 @@
-Subject: Re: firewire with embedded linux on ARM
-From: Bernard Leach <leachbj@bouncycastle.org>
-In-Reply-To: <29564.1102667153@www2.gmx.net>
-References: <1102587554.28098.9.camel@localhost>
-	 <29564.1102667153@www2.gmx.net>
-Message-Id: <1102755956.8158.19.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <41BA0C32.4030607@raytheon.com>
+From: Robert Crocombe <rwcrocombe@raytheon.com>
+MIME-Version: 1.0
+Subject: Address Register Mapping
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 11 01:07:01 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Dec 10 13:07:51 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hi Alex,
+I am looking for a way to simulate the behavior of a device while the 
+hardware is under design.  Part of this is Firewire traffic.  From 
+looking through the raw1394.[c,h] files, I see the various arm_* 
+functions, which appear to provide this necessary functionality.  Before 
+I go haring off into some odd direction, I would just like to confirm 
+with more experienced developers that my understanding is correct: that 
+I would be able to receive asynchronous commands directed to various 
+addresses and respond with the data that the real device, were it 
+present, would generate.
 
-It is the TSB43AA82 and is connected to the PP5002 using memory mapped
-IO plus some GPIO lines to handle control lines and the interrupt line.
+Thanks.
 
-cheers,
-bern.
-
-On Fri, 2004-12-10 at 09:25 +0100, Alexander Neundorf wrote:
-> Hi, 
->   
-> > I have used firewire in 2.4 and 2.6 on the ipodlinux port.  I had to 
-> > write a driver for the TexasInstruments chip on the iPod but with that 
-> > done everything basically worked. 
-> >  
-> > eth1394/sbp2 both worked ok (basically) but the TI chip on the iPod 
-> > doesnt support isochronous so I can't comment there. 
->  
-> It's a TSB43AA82 ? How it is connected to the processor ? 
->  
-> Thanks 
-> Alex 
->  
-
+-- 
+Robert Crocombe
+rwcrocombe@raytheon.com
 
 
 
