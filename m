@@ -1,32 +1,36 @@
-Subject: Apple iSight audio format available
-From: Damien Douxchamps <damien@douxchamps.net>
-Message-Id: <1097141078.970.14.camel@spiff>
-Mime-Version: 1.0
+In-Reply-To: <0657FDEE-17DC-11D9-A0C5-003065DBFE3C@monsterbot.com>
+References: <0657FDEE-17DC-11D9-A0C5-003065DBFE3C@monsterbot.com>
+Mime-Version: 1.0 (Apple Message framework v619)
+Message-Id: <3A3A4D54-182D-11D9-A0C5-003065DBFE3C@monsterbot.com>
+From: john Galloway <jrg@monsterbot.com>
+Subject: Re: [OpenH323]anyone have ohphone Linux directly using a 1394 camera?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  7 02:33:13 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Oct  6 23:53:57 2004
+Content-Type: text/plain; charset=US-ASCII; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: openh323@openh323.org
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Dear all,
+Just to pass on a clarification from Dan,
 
-Apple sent me an email today: they have released the audio specs of the
-iSight. Everything should be here:
+On Oct 6, 2004, at 2:09 PM, john Galloway wrote:
+>
+> dc1394_vloopback only works in pipe mode (i.e. I assume
+> mmap mode is just not coded)
+not true, mmap mode is supported, and the flurry of "unhanded
+ioctls" also are not necessarily bad, since v4l has lots
+not appropriate to IIDC.  So more investigation is needed
+to see why mmap mode was not producing an image for me with
+xawtv or ohphone via the v4l loopback module fed from dc1394_vloopback.
+  -jrg
 
-http://developer.apple.com/documentation/Hardware/Conceptual/iSightProgGuide/index.html
-
-Volunteers to include this in libdc1394 are welcome...
-
-Cheers,
-
-Damien
-
--- 
-  _    Damien Douxchamps
- ('-   PhD Student / Research Assistant
- //\   Image Processing Group, Communications Lab, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/view-people.php?id=46
+p.s.
+   Its likely been said by many, but just let me repeat
+how much I appreciate the participation on these lists.
+As a lone developer I don't have anyone in the next office
+(cube most likely) to go mull over problems with.  Without
+this resource I'd be stuck.  So thanks.
 
 
 
