@@ -1,35 +1,30 @@
-Message-ID: <40BFBA5E.9010208@key.net>
-From: Travis Griggs <tgriggs@key.net>
-MIME-Version: 1.0
-Subject: difference between the multi and single recv init api's.
+Subject: Re: Datatransfer with SBP2 dieing
+From: Matthias =?ISO-8859-1?Q?Bl=E4sing?= <mblaesing@gmx.de>
+In-Reply-To: <1086162592.2365.5.camel@defiant>
+References: <1086162592.2365.5.camel@defiant>
+Message-Id: <1086294451.2857.1.camel@defiant>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  3 16:56:03 2004
-Content-Type: text/plain;
-	charset="us-ascii";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun  3 13:28:06 2004
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
-Cc: Dan Maas <dmaas@maasdigital.com>
+To: linux1394-devel@lists.sourceforge.net
 
-We had some code that was running multi channel receive. We thought we'd 
-try it with single receive mode (we wanted to play with packet per 
-buffer). It flopped, was nearly abandoned. Kept core dumping and 
-hanging. It turned out that in this mode, or with this API, don't know 
-which, the packet byte size needs to be +8, I assume to accomodate the 
-headers. As an application programmer, I'd think I'd want the API to 
-just hide that from me. It seems like at BARE MINIMUM, something as to 
-the effect should be put in the .h file.
+Am Mi, den 02.06.2004 schrieb Matthias Bläsing um 9:49:
 
+I tried with max_speed=0, but acctually the whole system freezes. If
+anyone has another idee, I will happily try anything!
+
+Thanks
+
+Matthias
 -- 
-Travis Griggs
-Objologist
-Key Technology
-Achille's Heel?!?! What about "Goliath's Forehead"
+Matthias Bläsing
+ICQ: 84617206       AIM: linuxfun81    MSN: linuxfun@hotmail.com
 
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
+In a world without walls and fences, who needs windows and gates?
+
 
 
 
