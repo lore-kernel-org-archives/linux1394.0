@@ -1,51 +1,40 @@
-From: Unrau Alexander <unrau@papillon.ru>
-Subject: Re: Raw1394 big ARM blocks, ioctl and mmap access to it
-Message-Id: <20030403201132.2e8f4e65.unrau@papillon.ru>
-In-Reply-To: <20030403130951.GJ28258@phunnypharm.org>
-References: <20030403183339.39445571.unrau@papillon.ru>
-	<20030403130951.GJ28258@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: BUG in hilevel
+Message-ID: <20030403141331.GM28258@phunnypharm.org>
+References: <20030401120122.254c7f97.unrau@papillon.ru> <3E8B3711.3070506@ict.tuwien.ac.at> <20030403025913.GF28258@phunnypharm.org> <3E8BF9F9.5020902@ict.tuwien.ac.at> <20030403125837.GH28258@phunnypharm.org> <3E8C347F.30802@ict.tuwien.ac.at>
 Mime-Version: 1.0
+In-Reply-To: <3E8C347F.30802@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  3 06:20:23 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr  3 06:20:09 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> I want to make sure that in your patch you are
-> not using virt_to_bus or bus_to_virt anywhere.
-> If you are, your patch will be rejected outright.
+On Thu, Apr 03, 2003 at 03:17:51PM +0200, Manfred Weihs wrote:
+> Ben Collins wrote:
+> >>I still have problems. Meanwhile one "svn up" worked. But now I can try 
+> >>"svn up" or "svn checkout" etc. and nothing will happen; I can wait for 
+> >>many minutes and I will not get any data. I also upgraded my svn client 
+> >>(BTW the link ftp://ftp.phunnypharm.org/pub/svn/clients/ does not work; 
+> >>that server seems to be down or unreachable), but that did not solve the 
+> >>problem.
+> >
+> >
+> >It's http://www.... now.
+> 
+> Then it should be updated on www.linux1394.org, section Subversion (CVS).
 
-I write dma_region like code/structure without
-scatter/gather compatibility.
-I use only:
-   vmalloc_32()/vfree()
-   mem_map_reserve()/mem_map_unreserve()
-   vmalloc_to_page()
-   do_mmap()/do_munmap()
+Bug Dan Dennedy for updates on the website.
 
-> Also make sure any ioctl's you add are put in
-> ieee1394-ioctl.h and follow the normal ioctl
-> allocations. 
-
-I add to ieee1394-ioctl.h
-
-/* Raw1394's ARM interface */
-#define RAW1394_IOC_ARM_SET_BUF		\
-	_IOW ('#', 0x29, struct raw1394_arm_ioctl)
-#define RAW1394_IOC_ARM_GET_BUF		\
-	_IOWR('#', 0x2A, struct raw1394_arm_ioctl)
-#define RAW1394_IOC_ARM_MMAP_BUF	\
-	_IOWR('#', 0x2B, struct raw1394_arm_ioctl)
-#define RAW1394_IOC_ARM_MUNMAP_BUF	\
-	_IOWR('#', 0x2C, struct raw1394_arm_ioctl)
 
 -- 
-
-Unrau Alexander
-Papillon Systems
-ICQ#66740044
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
