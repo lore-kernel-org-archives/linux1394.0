@@ -1,84 +1,52 @@
-Message-ID: <4250F87D.9060800@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <2960.10.0.0.66.1112578068.squirrel@10.0.0.66>
+In-Reply-To: <42501D18.1090608@s5r6.in-berlin.de>
+References: <19582.192.91.147.36.1112109556.squirrel@192.91.147.36>   
+    <1112122427.7631.19.camel@kino.dennedy.org>   
+    <43825.192.91.147.36.1112127318.squirrel@192.91.147.36>   
+    <20050329202049.GL23313@phunnypharm.org>
+    <2904.192.91.147.34.1112310835.squirrel@192.91.147.34>
+    <42501D18.1090608@s5r6.in-berlin.de>
+Subject: Re: How to debug device with 'Error parsing configrom' error?
+From: "Brian Wagener" <brian@forceconstant.com>
 MIME-Version: 1.0
-Subject: Re: [Freebob-devel] firmware version
-References: <424D4F42.3000701@joow.be> <200504020043.35461.wagi@monom.org> <424E5F49.50908@joow.be> <20050404031822.GE1111@conscoop.ottawa.on.ca>
-In-Reply-To: <20050404031822.GE1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr  4 01:19:12 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Apr  3 18:28:27 2005
+Content-Type: text/plain;charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: freebob-devel@lists.sourceforge.net, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-One way or another, the freebob backend stops working when upgrading 
-ieee1394 to a version higher than SVN1270.
-I didn't do any bug-spotting, I just tracked the maximum svn I could use.
+The log is from when I connected the device.
+Brian
 
-The svn log for 1271 shows that there have been some changes regarding 
-DMA on ohci1394.c, so I assume it has something to do with that. This 
-also seems a rather large update, so maybe there is still something 
-wrong with it.
-
-But I can't give you any details for the moment. I'll try and see if I 
-can pin down this problem somewhat more specific, but that might take a 
-while. If I remeber correctly it system stopped receiving the ISO 
-stream. Other stuff still works (FCP, async, ...). I also noticed that 
-the interrupt counter (/proc/interrupts) for ohci1394 doesn't increase 
-when receiving an ISO stream with rev 1273. With older versions it does, 
-as I would expect. It might be a higher level problem too, I don't know 
-how I can figure out if it is.
-
-I use kernel 2.6.11.6 on an AMD AthlonXP / nForce2 with the built in 
-nForce2 FW port. This week I might be able to test it on some other HW 
-(laptop and other FW card)
-
-Pieter
-
-PS: I attached a test program that I use to see if basic ISO operation 
-works. The libiec61883 CMP procedures are meant to make the attached 
-device send out an ISO stream.
-
-PPS: some version combinations I tested:
-
-using: ieee1394 svn rev 1241, raw1394 svn rev 152, iec61883 svn rev 50 : 
-OK, test program uses old CMP (situation before the update)
-using: ieee1394 svn rev 1241, raw1394 svn rev 154, iec61883 svn rev 51 : 
-OK, test program uses old CMP
-using: ieee1394 svn rev 1241, raw1394 svn rev 154, iec61883 svn rev 52 : 
-OK, test program uses new CMP
-using: ieee1394 svn rev 1241, raw1394 svn rev 154, iec61883 svn rev 53 : 
-OK, test program uses new CMP
-using: ieee1394 svn rev 1273, raw1394 svn rev 152, iec61883 svn rev 50 : 
-not ok
-using: ieee1394 svn rev 1273, raw1394 svn rev 154, iec61883 svn rev 53 : 
-not ok
-using: ieee1394 svn rev 1270, raw1394 svn rev 152, iec61883 svn rev 50 : 
-OK, test program uses old CMP
-using: ieee1394 svn rev 1270, raw1394 svn rev 154, iec61883 svn rev 53 : 
-OK, test program uses new CMP
-
-
-Jody McIntyre wrote:
-
->On Sat, Apr 02, 2005 at 11:00:57AM +0200, Pieter Palmers wrote:
->  
+> Brian Wagener wrote:
+>> I installed kernel 2.6.11 and I get the same error.
 >
->>[...]
->>
->>PS: don't upgrade to ieee1394 SNV > 1270, it is broken
->>    
->>
+> Note that this error actually means "failed to fetch configrom" most of
+> the times.
 >
->In what way?  Does 1270 work for you?  1273 will be in kernel 2.6.12
->unless I do something about it soon, so I'm a bit concerned by your
->statement.
+>> Below is the debug, what should I look at?
 >
->Jody
+> Looks a bit confusing. Could you describe what actions you took when
+> this log was created? Did you do something (connect or disconnect
+> devices) during these 12 seconds which were logged?
+> --
+> Stefan Richter
+> -=====-=-=-= -=-- ---==
+> http://arcgraph.de/sr/
 >
->  
 >
+> -------------------------------------------------------
+> SF email is sponsored by - The IT Product Guide
+> Read honest & candid reviews on hundreds of IT Products from real users.
+> Discover which products truly live up to the hype. Start reading now.
+> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
+
 
 
 
