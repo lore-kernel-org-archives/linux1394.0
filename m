@@ -1,50 +1,30 @@
-Message-ID: <3EE22B54.3070108@cs.unc.edu>
-From: Justin Hensley <hensley@cs.unc.edu>
-MIME-Version: 1.0
-Subject: Re: DMA to a specific address.
-References: <3EE1074B.10605@cs.unc.edu> <20030606195423.A26957@morpheus>
-In-Reply-To: <20030606195423.A26957@morpheus>
+From: Sam Ravnborg <sam@ravnborg.org>
+Subject: Re: [patch] fix vlsi_ir.c compile if !CONFIG_PROC_FS
+Message-ID: <20030607170926.GB20413@mars.ravnborg.org>
+References: <20030607152434.GQ15311@fs.tum.de> <Pine.SOL.4.30.0306071815120.6449-100000@mion.elka.pw.edu.pl> <20030607165951.GA13377@fs.tum.de>
+Mime-Version: 1.0
+In-Reply-To: <20030607165951.GA13377@fs.tum.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun  7 11:14:07 2003
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Jun  7 10:10:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Adrian Bunk <bunk@fs.tum.de>
+Cc: Bartlomiej Zolnierkiewicz <B.Zolnierkiewicz@elka.pw.edu.pl>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, Jean Tourrilhes <jt@bougret.hpl.hp.com>, linux-net@vger.kernel.org, linux-kernel@vger.kernel.org, trivial@rustcorp.com.au
 
+On Sat, Jun 07, 2003 at 06:59:51PM +0200, Adrian Bunk wrote:
+> > 
+> > I've seen Sam's mail but this is generic solution to quiet compiler
+> > and will work for any remove_proc_entry() user.
+> 
+> Yup, for this specific error Sam's solution is the best one, but your 
+> patch e.g. solves the ieee1394_core.c compile error I reported, too.
 
-Dan Maas wrote:
+Actually both should be applied.
+The ifdef/endif pair is redundant when Bartlomiej's patch is applied.
 
->* Justin Hensley (hensley@cs.unc.edu) wrote:
->  
->
->>I have an nForce2 motherboard, and I want to DMA video straight from 
->>firewire to texture memory.  It seems like this should be possible with 
->>an nForce motherboard, since the the video card memory is shared with 
->>the main memory.  Nvidia has an API for allocating video memory.  I'd 
->>like to tell the video1394 subsystem to use the address that I get from 
->>the nvidia API. 
->>    
->>
->
->Basically what you need to do is find the PCI bus address of the
->target buffer. Once you have a valid PCI bus address, you can do any
->kind of DMA operation you want.
->
-Will this be necessary for an nForce motherboard?  For nForce the video 
-memory is actually main memory (AFIAK).  So when I allocate 'video 
-memory' via nvidia's API, it is actually setting somewhere in main 
-memory.  I've never done any kernel driver development, but it seems 
-that the fact that the video and main memory are shared should allow me 
-to do some cool things (like DMA straight to video memory) fairly easily. 
-
-For now, I'll try and grab the kernel driver book and take look at the 
-memory mapping stuff.  Ultimately, it be nice to be able to do the DMA 
-trick with any nvidia card (AGP-based, or nForce)
-
-thanks!
--j
-
+	Sam
 
 
 
