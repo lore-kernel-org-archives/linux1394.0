@@ -1,10 +1,10 @@
 From: "Matt Pujol" <mattp@lsil.com>
 Subject: RE: image capture and hubs
-Message-Id: <LCEIIHMNDMMNBIKJGOEKEEIJDMAA.matt.pujol@lsil.com>
+Message-Id: <LCEIIHMNDMMNBIKJGOEKIEIIDMAA.matt.pujol@lsil.com>
 MIME-Version: 1.0
 In-Reply-To: <1055992875.1363.102.camel@dell>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 19 08:52:28 2003
+Date: Thu Jun 19 08:43:10 2003
 Content-Type: text/plain;
 	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
@@ -12,19 +12,23 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Steve Kinneberg <kberg@pobox.com>, Bill Fink <billfink@mindspring.com>
 Cc: Daniel.A.Christian@NASA.gov, mattp@lsil.com, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-BTW, the node that advertises that it is cycle master capable must have the
-smarts to generate cycle starts on it's own if it becomes root.  The problem
-with the hub is that it's most likely simply a multiport PHY with no link
-attached, so it doesn't know enough to be a cycle master (check the node
-type hierarchy in Ch 6(or 7) of the 1394 spec for info on node
-capabilities).  Now, if whoever built the hub tied the CMC line on the PHY
-high for some bone headed reason (sometimes it's shared with the link power
-on signal), and the hub is sending out selfid packets advertising itself as
-cycle master capable, when indeed it is not, then I take back everything
-(well, just about everything) I said in my previous email.  Gscanbus ought
-show this.
+Hi Steve,
 
-Regards,
+I wasn't sure if the attempt-root parameter was still available, so I
+figured I'd suggest it and see what happened.
+
+The cylemaster selection/IRM/Bus manager algorithms has been one of my
+ritual concerns with the Linux 1394 stack.  It seems that in this case it's
+broken.  One of the basic issues with the driver stack is that the Bus
+Management functionality was not at all considered until the rest of the
+stack development was fairly mature.  I've browsed the code to try and
+determine where stuff like cycmstr and irm could be easily included and give
+suggestions, but I just didn't think it was possible.
+
+It's really unfortunate, because it has these nasty little effects like
+making bus operation with a hub unstable.
+
+Best Regards,
 
 Matt
 
