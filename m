@@ -1,48 +1,54 @@
-Subject: Re: IRQ rate for DV
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <Pine.LNX.4.44.0210251655371.1740-100000@jeckle.adv>
-References: <Pine.LNX.4.44.0210251655371.1740-100000@jeckle.adv>
-Message-Id: <1035562957.2102.117.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <3DB96D1C.6070203@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: Re: problems with rawiso api
+References: <20021022014317.GH536@phunnypharm.org> <3DB58741.7040809@keyww.com> <20021022143023.A8080@morpheus> <3DB5AB07.2000309@keyww.com> <20021022173438.B8418@morpheus> <3DB5D259.2000008@keyww.com> <20021022192527.A8632@morpheus> <3DB6D62E.6010903@keyww.com> <20021023155206.C10268@morpheus> <3DB897F4.6030801@keyww.com> <20021024235932.A13312@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 09:30:01 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Oct 25 09:12:02 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthew Spencer <mxs@adv.sonybpe.com>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 2002-10-25 at 11:59, Matthew Spencer wrote:
+Dan Maas wrote:
+> * Travis Griggs (tgriggs@keyww.com) wrote:
+>  > raw1394_iso_recv_start: Innapropriate ioctl for device
+>  > (or ..._xmit_start for the other one, but some error)
 > 
-> Just a quick note before I'm off for the weekend, I've now managed to get 
-> full rate DV out (using the simple patch to reduce the IQ rate).  It 
-> seemed that issuing the command:
->   cat /dev/dv > dump.dv
-> was the source of the problem as it only uses a 1k input buffer.  This 
+> Did you compile and load the ieee1394 modules from the rawiso branch?
+> Looks like the running kernel doesn't know about rawiso...
+
+I'm pretty sure that I did, given that I had to go through the 
+experience of getting the version mangling stuff to match my current 
+kernel. But who really knows I guess. :( Is there a way to query a 
+module version... to see if you've really got the one you think you do 
+in there?
+
 > 
-I don't believe this is full solution. There is not just an IRQ rate
-issue as my system is very capable of handling the IRQ rate. The primary
-issue I am addressing is that the switch from an inline irq handler to a
-tasklet resulted in a latency in the processing of the incoming packets.
-Without enough buffering, this causes packets to be dropped resulting in
-poor capture quality with no quantitative feedback (in the status
-ioctl). 
+> Hate to drop this on you, but I'm just about to commit an API change
+> to libraw1394-rawiso =)... The new API is much simpler and hides a lot
+> of the complexity of managing the ringbuffer. This should be the last
+> change for a while however, I'm trying to get rawiso merged into the
+> trunk ASAP.
 
-I have thought about the possibility of using separate CIP header and
-payload buffers. The only real advantage of this would be to be avoid
-memcpy and allow straight DMA writing to user space thru mmap. However,
-that does not deal with waiting for a start-of-frame packet. I could 
-handle that in the read() op, but not in the ioctl/mmap mode of
-operation. The result would be a change in behavior of dv1394.
-Unfortunately, that is not an option at this point. dv1394 is simply
-being fixed for kernel 2.4.20 release. Thereafter, Ben Collins has
-indicated that the linux1394 will make a frozen, stable 2.4 branch. In
-the 2.6/3.0 kernel, dv1394, video1394, mpeg1394, and amdtp? will be
-legacy/deprecated drivers, and new effort will go into raw1394 iso.
+That's fine. That would be nice to have it on the trunk. When you say 
+"about", do you mean later today or, in a couple of days, or...?
 
-I will try to finish up my work on dv1394 this weekend, and then I'll
-let you know if I need some help or a patch to see what you are doing.
+> 
+> I will provide revised example code and documentation for the new API
+> ASAP...
+> 
+> Regards,
+> Dan
+> 
 
+
+
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
 
 
