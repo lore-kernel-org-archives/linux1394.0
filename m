@@ -1,45 +1,31 @@
-Message-ID: <3E1CAB25.20806@maasdigital.com>
+Message-ID: <3E1CA900.7080902@maasdigital.com>
 From: Dan Maas <dmaas@maasdigital.com>
 MIME-Version: 1.0
-Subject: Re: multiget/satget not working with latest revs?
-References: <3E1C9CC8.1030401@keyww.com>
+Subject: Re: Did anybody ever test the benchmark of 1394 ?
+References: <PDEJKPHHEKKNFMMLJABMAELLCAAA.yongyu.ee@polyu.edu.hk> <3E1C9011.3090008@keyww.com> <20030108164214.A21495@morpheus> <3E1C9E37.40109@keyww.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan  8 14:47:08 2003
+Date: Wed Jan  8 14:38:06 2003
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> I satget/multiget don't seem to be working with the latest revs (ieee 
-> 740, libraw 100). I built with the latest multi-enable patch you had 
-> given. Both satsend/multisend seem to work ok, but multiget/satget just 
-> sit there. Just blocks on loop_iterate(). I'm doing the two cards 
-> loopback thing.
+> I rarely get dropped packets, but they do occur in some cases. 
+> Sometimes, _but not always_, they occur right before the infinite block. 
 
-I just re-downloaded the SVN code, applied multi-enable2.patch - 
-everything works fine for me. (did you forget to tell one of the 
-programs to use card #1 and the other to use card #0?)
+Ah OK, and the "infinite block" refers to that problem with exceeding 
+the OHCI card's bandwidth limit? (I really should do something about 
+that...)
 
-> Also, satsend readily hangs when the packets get large. Using speed 4000 
-> and packet size 2000 and channels 1 will tie it up pretty quickly (often 
-> seems to get through 100+MB though, so I don't think its a single 
-> buf_packets being exhausted). Again, seems to block indefinitely at the 
-> loop_iterate() call. With more channels, it still seems to start 
-> happening when the aggregate packet size is ~2000. Do you see the same 
-> thing? I'm running an 800 Duron.
+> How much difference can card vendor make? These two cards are like 2 
+> years old and were pretty low budg.
 
-The only hangs I've been seeing are the "OHCI card bandwidth exceeded" 
-ones (which is really a limitation of the OHCI hardware, although I 
-should definitely add code to ohci1394 that detects this condition and 
-returns an error rather than hanging the card!)...
+The OHCI card shouldn't matter, I was talking about your CPU... I have 
+been using a 1.3GHz Athlon. A slower CPU might not be able to handle as 
+high a packet rate.
 
-Try running 'top' to see if you are maxing out your CPU...
-
-Also, it would be helpful if you could send me an strace of one of these 
-hangs, so I could see exactly what system call is hanging.
-
-Thanks,
+Regards,
 Dan
 
 
