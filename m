@@ -1,81 +1,31 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: dv1394 ioctl retval fix
-Message-Id: <20050226155536.5749d142.akpm@osdl.org>
+Subject: Re: write to firewire HD directly?
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <Pine.GSO.4.60.0502260911080.25516@biron.usc.edu>
+References: <20050226164836.C098B88AEC@sc8-sf-spam1.sourceforge.net>
+	 <Pine.GSO.4.60.0502260911080.25516@biron.usc.edu>
+Message-Id: <1109453440.898.23.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 26 15:58:30 2005
-Content-Type: text/plain; charset=US-ASCII
+Date: Sat Feb 26 13:38:59 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Andi Kleen <ak@muc.de>
+To: Bing Bai <bbai@sipi.usc.edu>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Guys, can I have a quick ack on this one for 2.6.11?
+On Sat, 2005-02-26 at 09:35 -0800, Bing Bai wrote:
+> Hello,
+> 
+> We have a sensor communicating with PC through 1394 in isochronous mode. 
+> Is it possible to attach an external 1394HD to the same bus and record 
+> the data from sensor to HD directly?
 
+Not unless you can program the firmware on the HDD to do so. There was a
+SBP-3 spec being developed that would add iso capability, but it was
+probably restricted to standardized iso streams like IEC 61883 for DV,
+MPEG-2, etc. In any case, I do not know if that was ever finalized let
+alone any products developed.
 
-
-Fix a partial conversion to unlocked_ioctl().
-
-drivers/ieee1394/dv1394.c: In function `handle_dv1394_init':
-drivers/ieee1394/dv1394.c:2529: warning: comparison of distinct pointer types lacks a cast
-drivers/ieee1394/dv1394.c: In function `handle_dv1394_get_status':
-drivers/ieee1394/dv1394.c:2559: warning: comparison of distinct pointer types lacks a cast
-drivers/ieee1394/dv1394.c: In function `dv1394_compat_ioctl':
-drivers/ieee1394/dv1394.c:2593: warning: unused variable `err'
-
-
-Signed-off-by: Andrew Morton <akpm@osdl.org>
----
-
- 25-akpm/drivers/ieee1394/dv1394.c |   11 ++++-------
- 1 files changed, 4 insertions(+), 7 deletions(-)
-
-diff -puN drivers/ieee1394/dv1394.c~dv1394-ioctl-retval-fix drivers/ieee1394/dv1394.c
---- 25/drivers/ieee1394/dv1394.c~dv1394-ioctl-retval-fix	2005-02-26 10:43:18.028921984 -0700
-+++ 25-akpm/drivers/ieee1394/dv1394.c	2005-02-26 10:43:18.033921224 -0700
-@@ -2526,7 +2526,7 @@ static int handle_dv1394_init(struct fil
- 	mm_segment_t old_fs;
- 	int ret;
- 
--	if (file->f_op->ioctl != dv1394_ioctl)
-+	if (file->f_op->unlocked_ioctl != dv1394_ioctl)
- 		return -EFAULT;
- 
- 	if (copy_from_user(&dv32, (void __user *)arg, sizeof(dv32)))
-@@ -2542,8 +2542,7 @@ static int handle_dv1394_init(struct fil
- 
- 	old_fs = get_fs();
- 	set_fs(KERNEL_DS);
--	ret = dv1394_ioctl(file,
--			   DV1394_IOC_INIT, (unsigned long)&dv);
-+	ret = dv1394_ioctl(file, DV1394_IOC_INIT, (unsigned long)&dv);
- 	set_fs(old_fs);
- 
- 	return ret;
-@@ -2556,13 +2555,12 @@ static int handle_dv1394_get_status(stru
- 	mm_segment_t old_fs;
- 	int ret;
- 
--	if (file->f_op->ioctl != dv1394_ioctl)
-+	if (file->f_op->unlocked_ioctl != dv1394_ioctl)
- 		return -EFAULT;
- 
- 	old_fs = get_fs();
- 	set_fs(KERNEL_DS);
--	ret = dv1394_ioctl(file,
--			   DV1394_IOC_GET_STATUS, (unsigned long)&dv);
-+	ret = dv1394_ioctl(file, DV1394_IOC_GET_STATUS, (unsigned long)&dv);
- 	set_fs(old_fs);
- 
- 	if (!ret) {
-@@ -2590,7 +2588,6 @@ static int handle_dv1394_get_status(stru
- static long dv1394_compat_ioctl(struct file *file, unsigned int cmd,
- 			       unsigned long arg)
- {
--	int err;
- 	switch (cmd) {
- 	case DV1394_IOC_SHUTDOWN:
- 	case DV1394_IOC_SUBMIT_FRAMES:
-_
 
 
 
