@@ -1,11 +1,11 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: SH4 and IEEE1394
-Message-ID: <20030115151214.GN20933@hopper.phunnypharm.org>
-References: <3E256733.44FB673B@emt.iis.fhg.de>
+Message-ID: <20030115160823.GR20933@hopper.phunnypharm.org>
+References: <3E256733.44FB673B@emt.iis.fhg.de> <20030115151214.GN20933@hopper.phunnypharm.org> <3E257CB5.1B5B4100@emt.iis.fhg.de> <20030115152933.GP20933@hopper.phunnypharm.org> <3E2584E3.1A99AC1E@emt.iis.fhg.de>
 Mime-Version: 1.0
-In-Reply-To: <3E256733.44FB673B@emt.iis.fhg.de>
+In-Reply-To: <3E2584E3.1A99AC1E@emt.iis.fhg.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 15 08:41:06 2003
+Date: Wed Jan 15 08:35:43 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,18 +13,14 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Joachim Deguara <dga@emt.iis.fhg.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, Jan 15, 2003 at 02:50:43PM +0100, Joachim Deguara wrote:
-> Hello everyone, 
 > 
-> 	I was just wondering if anyone out ther has had any experience and
-> especially any success with using ieee1394 with the Hitachi SH4
-> platform.   I am no kernel hacker but it seams like one needs to be
-> quite knowledgeable to get it all working.  I would be interested to
-> here how bad it was for others...
+> First kernel version is 2.4.13 and I use the stock drivers from 2.4.13
+> (I figure thats probably scary) because the trunk kernels will not
+> compile for me (see attached compiler output).
+> 
 
-What ieee1394 chipset is the SH4 using? If it's OHCI, and it is
-accessible via a PCI bus, then I suspect it may just work out of the
-box.
+I suspect you just need to find a kernel source for SH of the latest
+2.4.x kernels Say 2.4.18 atleast.
 
 -- 
 Debian     - http://www.debian.org/
