@@ -1,73 +1,42 @@
-Subject: sbp2 kernel 2.6.9 trouble
-From: Nils Faerber <nils.faerber@kernelconcepts.de>
-Message-Id: <1098984695.3914.11.camel@localhost>
+Subject: libiec61883 DV status
+From: Dan Dennedy <dan@dennedy.org>
+Message-Id: <1098765216.2612.38.camel@localhost.localdomain>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 29 04:45:53 2004
+Date: Mon Oct 25 21:32:01 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+Cc: Charles Yates <charles.yates@pandora.be>
 
-[ I am not subscribed to this list... so in case you like to reply
-please include my email in CC, thanks! ]
+Well, I figured out some of my problems with rawiso DV transmission.
+Basically, it worked with one of my DV devices but not the other. I
+developed libiec61883 DV against my more finicky device (only?), and it
+was working. In more recent months, I was only testing against my
+trusty, very tolerable camera, which did not work!
 
-Hi!
-I recently updated from my old and love-hated 2.4.27 kernel to vanilla
-2.6.9 kernel. One of the reasons for doing so is the better ACPI sleep
-support for my notebook (Asus L3800C).
-Under 2.4.27 I had IEEE1394 more or less completely behaving as one
-would epect it, i.e. working with all types of disks I have and also
-doing fine multi-lun support with my external OX911 based dual bay case.
+Through various trial and error, I discovered and made one fix: the sid
+(source nodeid) field of the cip header needs to be masked to remove the
+bus id portion. 
 
-Using vanilla 2.6.9 with or without latest ieee1394 trunk gives me
-various problems. First shocking experience was that the dual bay case
-does not work anymore in any way. What happens is the following:
+Then, I narrowed down the other major problem due to the generation of
+the syt field in the generic cip implementation in cip.c. When, I
+replaced syt generation with something calculated as an offset to the
+current cycle time (from Dan Maas' dvout.c), it worked - although the
+image was slightly less stable than dvout. When I replaced all
+packetization, dbc, and syt with Dan's algorithm it works solidly on
+both devices.
 
-Oct 28 16:58:57 localhost kernel: ieee1394: Node changed: 0-01:1023 ->
-0-00:1023
-Oct 28 16:58:57 localhost kernel: ieee1394: Node changed: 0-00:1023 ->
-0-01:1023
-Oct 28 16:58:57 localhost kernel: scsi2 : SCSI emulation for IEEE-1394
-SBP-2 Devices
-Oct 28 16:58:58 localhost kernel: ieee1394: sbp2: Logged into SBP-2
-device
-Oct 28 16:58:58 localhost kernel: ieee1394: Node 0-00:1023: Max speed
-[S400] - Max payload [2048]
-Oct 28 16:58:58 localhost ieee1394.agent[7247]:      sbp2: already
-loaded
-Oct 28 16:58:58 localhost kernel: ieee1394: sbp2: scsi_add_device failed
-Oct 28 16:58:58 localhost kernel: scsi3 : SCSI emulation for IEEE-1394
-SBP-2 Devices
-Oct 28 16:59:19 localhost kernel: ieee1394: sbp2: Error logging into
-SBP-2 device - login timed-out
-Oct 28 16:59:19 localhost kernel: sbp2: probe of 0030e001e5018dad-0
-failed with error -16
+So, as a workaround for now, until cip.c can be debugged further, I
+encapsulated Dan's algorithm within a single #ifdef to make it easy to
+turn off later.
 
-Especially the "scsi_add_device failed" makes me wonder.
-Most times I have to reboot after that because the whole 1394 subsys
-does not react to anything anymore and/or the modules cannot be unloaded
-anymore (rmmod hangs).
+So, this means over the next week, I will work on next libraw1394
+release and first libiec61883 release.
 
-Single disk cases work almost as expected though not very stable. I have
-a badly behaving case which needs "serialize_io=1" and if I forget this
-option the ieee1394 subsys does not recover any more - I have to reboot.
++-DRD-+
 
-So, this is mainly a bug report to let you know that there are some
-issues ;) Any solution is of course welcome!
-
-Anyway, keep up the good work!
-And hopefully you know some easy way to fix the above...
-If I can be of any further help please let me know!
-
-CU
-  nils faerber
-
--- 
-kernel concepts          Tel: +49-271-771091-12
-Dreisbachstr. 24         Fax: +49-271-771091-19
-D-57250 Netphen          Mob: +49-176-21024535
---
 
 
 
