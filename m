@@ -1,162 +1,73 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: libraw1394 config rom update patches - take 2
-Message-ID: <20040202184033.GA735@phunnypharm.org>
-References: <20040114154412.GN507@phunnypharm.org> <1074100987.6574.327.camel@stevek.sncorp.intranet.com> <20040114172907.GA486@phunnypharm.org> <1075062046.17529.16.camel@dell.kberg.us> <20040125215639.GB585@phunnypharm.org> <1075068210.17529.18.camel@dell.kberg.us> <20040201193723.GB651@phunnypharm.org> <1075737482.3964.29.camel@dell.kberg.us> <20040202155430.GT651@phunnypharm.org> <1075744977.6592.330.camel@stevek.sncorp.intranet.com>
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20040202155430.GT651@phunnypharm.org>
+References: <20040114141226.GD507@phunnypharm.org>
+	 <1074098332.6574.287.camel@stevek.sncorp.intranet.com>
+	 <20040114154412.GN507@phunnypharm.org>
+	 <1074100987.6574.327.camel@stevek.sncorp.intranet.com>
+	 <20040114172907.GA486@phunnypharm.org>
+	 <1075062046.17529.16.camel@dell.kberg.us>
+	 <20040125215639.GB585@phunnypharm.org>
+	 <1075068210.17529.18.camel@dell.kberg.us>
+	 <20040201193723.GB651@phunnypharm.org>
+	 <1075737482.3964.29.camel@dell.kberg.us>
+	 <20040202155430.GT651@phunnypharm.org>
+Message-Id: <1075744977.6592.330.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="PNTmBPCT7hxwcZjr"
-Content-Disposition: inline
-In-Reply-To: <1075744977.6592.330.camel@stevek.sncorp.intranet.com>
+Content-Type: multipart/mixed; boundary="=-MzSlCH94V7v2ASiSX3wP"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 10:51:03 2004
+Date: Mon Feb  2 10:04:05 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: , Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---PNTmBPCT7hxwcZjr
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
+--=-MzSlCH94V7v2ASiSX3wP
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-> Is your sbp2 device one of those with unit-dirs in unit-dirs?  Does the
-> attached test program see all the unit-dirs?  Compile it with a recent
-> csr1212.[ch] and link it against libraw1394.
+On Mon, 2004-02-02 at 07:54, Ben Collins wrote:
+> On Mon, Feb 02, 2004 at 07:58:02AM -0800, Steve Kinneberg wrote:
+> > On Sun, 2004-02-01 at 11:37, Ben Collins wrote:
+> > > I've committed things to svn now. Mind taking a look at the problem
+> > > where unit-dirs aren't getting scanned? I traced nodemgr's scan and it
+> > > is only seeing entries for CSR1212_KV_ID_VENDOR, CSR1212_KV_ID_VERSION,
+> > > and CSR1212_KV_ID_DESCRIPTOR in csr1212_for_each_dir_entry().
+> > > 
+> > > Somehow the entries aren't in the list that csr1212 produces.
+> > 
+> > Strange, I tried an sbp2 drive last night with trunk revision 1118 and
+> > it worked fine.  The sbp2 driver loaded automatically, and I could mount
+> > the drive and peruse through the directories.  There is a problem
+> > fw_attr_td() macro, however, so entries for vendor_name and model_name
+> > don't appear in sysfs.
+> 
+> I'm not getting anything, and it worked prior to the config-rom patch.
+> Even if I load sbp2 manually, nothing gets probed. Maybe your config-rom
+> stuff doesn't work well with something particular about my device? The
+> nodes are all probed, but no unit-dir for the sbp2 device like there
+> should be.
 
-Here's the output. Had to modify it a little since it didn't really work
-as-is with multiple cards (attached modified version). Once you
-raw1394_set_port(), the "if" goes into a "connected" state, and as such
-wont allow any further raw1394_set_port() calls.
+Is your sbp2 device one of those with unit-dirs in unit-dirs?  Does the
+attached test program see all the unit-dirs?  Compile it with a recent
+csr1212.[ch] and link it against libraw1394.
+
+> 
+> Do you have a fix for the fw_attr_td() macro?
+
+Not yet.  I'll try looking at it tonight.
+
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
-
---PNTmBPCT7hxwcZjr
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename=my1394-dump
-
-Cards found: 2
-
-Card 0: 1 nodes on bus, local ID is 0, IRM is 0
-
-================================================================
-
-Node 0xffc0
-
-IRMC = 1    CMC = 1    ISC = 1    BMC = 0    PMC = 0
-CYC_CLK_ACC = 0
-MAX_REC = a (2048 bytes)    MAX_ROM = 0 (4 bytes)
-GENERATION = 0    LINK_SPD = 2 (S400)
-EUI = 0003bafffe09662e (Vendor = 0003ba)
-
-0414: ROOT DIRECTORY:          offset = 00000414
-    0414: len = 0003
-    0418: IMMEDIATE:  key = 03   value = 080020
-    041c: LEAF:       key = 01   offset = 00000424
-        0424: len = 0006  (24 bytes)
-        0428: data = 00000000  ....
-        042c: data = 00000000  ....
-        0430: data = 4c696e75  Linu
-        0434: data = 78204f48  x OH
-        0438: data = 43492d31  CI-1
-        043c: data = 33393400  394.
-    0420: IMMEDIATE:  key = 0c   value = 0083c0
-
-----------------------------------------------------------------
-
-Card 1: 3 nodes on bus, local ID is 2, IRM is 2
-
-================================================================
-
-Node 0xffc0
-
-IRMC = 0    CMC = 0    ISC = 0    BMC = 0    PMC = 0
-CYC_CLK_ACC = 255
-MAX_REC = 5 (64 bytes)    MAX_ROM = 0 (4 bytes)
-GENERATION = 0    LINK_SPD = 2 (S400)
-EUI = 00d001020000270d (Vendor = 00d001)
-
-0414: ROOT DIRECTORY:          offset = 00000414
-    0414: len = 0006
-    0418: IMMEDIATE:  key = 0c   value = 0083c0
-    041c: IMMEDIATE:  key = 03   value = 00d001
-    0420: LEAF:       key = 01   offset = 00000464
-        0464: len = 0007  (28 bytes)
-        0468: data = 00000000  ....
-        046c: data = 00000000  ....
-        0470: data = 56535420  VST 
-        0474: data = 54454348  TECH
-        0478: data = 4e4f4c4f  NOLO
-        047c: data = 47494553  GIES
-        0480: data = 494e432e  INC.
-    0424: IMMEDIATE:  key = 04   value = 000001
-    0428: LEAF:       key = 01   offset = 00000484
-        0484: len = 0004  (16 bytes)
-        0488: data = 00000000  ....
-        048c: data = 00000000  ....
-        0490: data = 00000052  ...R
-        0494: data = 45562031  EV 1
-    042c: DIRECTORY:  key = 11   offset = 00000430
-        0430: len = 000c
-        0434: IMMEDIATE:  key = 12   value = 00609e
-        0438: IMMEDIATE:  key = 13   value = 010483
-        043c: IMMEDIATE:  key = 3c   value = a0b837
-        0440: CSR OFFSET: key = 14   value = 00c000
-        0444: IMMEDIATE:  key = 3a   value = 001e08
-        0448: IMMEDIATE:  key = 38   value = 00609e
-        044c: IMMEDIATE:  key = 39   value = 0104d8
-        0450: IMMEDIATE:  key = 3b   value = 000000
-        0454: IMMEDIATE:  key = 3d   value = 000000
-        0458: IMMEDIATE:  key = 14   value = 000000
-        045c: IMMEDIATE:  key = 17   value = 000000
-        0460: LEAF:       key = 01   offset = 00000498
-            0498: len = 000a  (40 bytes)
-            049c: data = 00000000  ....
-            04a0: data = 00000000  ....
-            04a4: data = 56535420  VST 
-            04a8: data = 46554c4c  FULL
-            04ac: data = 20484549   HEI
-            04b0: data = 47485420  GHT 
-            04b4: data = 46495245  FIRE
-            04b8: data = 57495245  WIRE
-            04bc: data = 20445249   DRI
-            04c0: data = 56450000  VE..
-
-----------------------------------------------------------------
-
-Node 0xffc1
-
-Repeater Node.
-
-----------------------------------------------------------------
-
-Node 0xffc2
-
-IRMC = 1    CMC = 1    ISC = 1    BMC = 0    PMC = 0
-CYC_CLK_ACC = 0
-MAX_REC = b (4096 bytes)    MAX_ROM = 0 (4 bytes)
-GENERATION = 0    LINK_SPD = 3 (S800)
-EUI = 0800285600001c50 (Vendor = 080028)
-
-0414: ROOT DIRECTORY:          offset = 00000414
-    0414: len = 0003
-    0418: IMMEDIATE:  key = 03   value = 080028
-    041c: LEAF:       key = 01   offset = 00000424
-        0424: len = 0006  (24 bytes)
-        0428: data = 00000000  ....
-        042c: data = 00000000  ....
-        0430: data = 4c696e75  Linu
-        0434: data = 78204f48  x OH
-        0438: data = 43492d31  CI-1
-        043c: data = 33393400  394.
-    0420: IMMEDIATE:  key = 0c   value = 0083c0
-
-----------------------------------------------------------------
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
 
---PNTmBPCT7hxwcZjr
-Content-Type: text/x-csrc; charset=us-ascii
-Content-Disposition: attachment; filename="csr_dump.c"
+--=-MzSlCH94V7v2ASiSX3wP
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename=csr_dump.c
+Content-Type: text/x-c; name=csr_dump.c; charset=
 
 #include <ctype.h>
 #include <errno.h>
@@ -336,24 +247,13 @@ int main(int argc, char **argv)
                 exit(0);
         }
 
-	raw1394_destroy_handle(handle);
-
-	printf("Cards found: %d\n\n", numcards);
+	cr_info.handle = handle;
 
         for (i = 0; i < numcards; i++) {
-		handle = raw1394_new_handle_on_port(i);
-
-		if (!handle) {
-			if (!errno) {
-				printf(not_compatible);
-			} else {
-				perror("couldn't get handle");
-				printf(not_loaded);
-			}
+		if (raw1394_set_port(handle, i) < 0) {
+			perror("couldn't set port");
 			exit(1);
 		}
-
-		cr_info.handle = handle;
 
 		printf("Card %d: %d nodes on bus, local ID is %d, IRM is %d\n\n",
 		       i,
@@ -378,15 +278,14 @@ int main(int argc, char **argv)
 
 			printf("----------------------------------------------------------------\n\n");
                 }
-
-		raw1394_destroy_handle(handle);
 	}
 
         return 0;
 }
 
 
---PNTmBPCT7hxwcZjr--
+--=-MzSlCH94V7v2ASiSX3wP--
+
 
 
 
