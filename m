@@ -1,413 +1,110 @@
-Subject: OXFW 911 Dual IDE problem
-From: Patric <pakar@imperialnet.org>
-Content-Type: multipart/mixed; boundary="=-5fTqc0E7yGvktVsGJj3W"
-Message-Id: <1093042393.7702.8.camel@localhost>
-Mime-Version: 1.0
+From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
+Subject: Re: OXFW 911 problems
+References: <200408191731.i7JHVjmn025549@einhorn.in-berlin.de>
+In-Reply-To: <200408191731.i7JHVjmn025549@einhorn.in-berlin.de>
+MIME-Version: 1.0
+Content-Disposition: inline
+Content-Type: Multipart/Mixed;
+  boundary="Boundary-00=_C8QJBXForD3Zc50"
+Message-Id: <200408192235.14991.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug 20 13:51:16 2004
+Date: Thu Aug 19 13:36:32 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
---=-5fTqc0E7yGvktVsGJj3W
-Content-Type: text/plain
+--Boundary-00=_C8QJBXForD3Zc50
+Content-Type: text/plain;
+  charset="windows-1252"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 
-Hi,
+Am Thursday 19 August 2004 20:34 schrieb Stefan Richter:
+> On 18 Aug, Patric wrote:
+> > The problem is that only one of the drives in the box gets detected.
+>
+> IIRC this is a known problem. Please submit a qualified bug
+> report to linux1394-devel. Maybe a dump of the config ROM helps
+> to debug this.
 
-<resending due to last mail was to large>
+I've attached a tarball which contains both raw and parsed dumps (created 
+with csr_dump) from Kernel 2.6.2 (where both drives are detected) and 
+2.6.8 (where only one drive gets detected).
 
-Got a bugreport here about a device that seems to have problems with the
-extended rom.
-According to Stefan Richter this is a know problem, but i have not found
-any bugreport that matches this exactly... But it seems to be an
-Extended ROM bug.
+I think my dmesgs are still located here:
+http://www.metamorpher.de/files/ieee1394-dmesg.tar.bz2
 
-Also, this is my first attempt at any ieee1394 stuff so i just hope you
-bare with me, and that i get all the leafs and dir's correct. :D
+Although they may be outdated by now.
 
-First of all, i cannot go to an older version of the kernel than 2.6.5
-due to some other hardware-problems with fans and acpi and some other
-stuff.
+Andreas
 
-
-First some information about my current setup where i have the device
-working.
-I'm running kernel 2.6.7 with a port of the ieee1394 drivers from 2.6.2
-(only ieee1394/ohci1394/sbp2) to get my diskbox working atleast and it
-seems stable aslong i dont do any hotpugging.
-
-To reproduce this problem i just take any kernel >=2.6.5 and then load
-the modules. (see attached files for logs)
-It almost seems like the latest trunk driver does not detect the leaf
-for the secondary drive in the external box.
-Some information that might be interesting is that in windows it detects
-both drives, but the secondary drive gets detected as "UNKNOWN VENDOR"
-etc even thoe the rom-config on the device specifies that the devices
-should report the same vendor.
-
-
-Diskbox:
-Noname Dual IDE box with an Oxford 911 chip.
-
-HW information:
-0000:02:02.0 FireWire (IEEE 1394): Texas Instruments TSB43AB21
-IEEE-1394a-2000 Controller (PHY/Link)
-
-HW/driver info on the "bad" setup with the trunk drivers:
-from: /sys/bus/ieee1394/devices
-0030e001e0911099-0/address:0x0000fffff0000830
-0030e001e0911099-0/detach_state:0
-0030e001e0911099-0/ignore_driver:0
-0030e001e0911099-0/length:0
-0030e001e0911099-0/model_id:0x000000
-Binary file 0030e001e0911099-0/model_name_kv matches
-0030e001e0911099-0/specifier_id:0x00609e
-0030e001e0911099-0/version:0x010483
-0030e001e0911099/bus_options:IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
-LSPD(2) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-0030e001e0911099/capabilities:0x0083c0
-0030e001e0911099/detach_state:0
-0030e001e0911099/guid:0x0030e001e0911099
-0030e001e0911099/guid_vendor_id:0x0030e0
-0030e001e0911099/in_limbo:1
-0030e001e0911099/nodeid:0xffc0
-0030e001e0911099/tlabels_allocations:3641
-0030e001e0911099/tlabels_free:64
-0030e001e0911099/tlabels_mask:0x0000000000000000
-0030e001e0911099/vendor_id:0x0030e0
-Binary file 0030e001e0911099/vendor_name_kv matches
-0030e001ee911099-0/address:0x0000fffff0000830
-0030e001ee911099-0/detach_state:0
-0030e001ee911099-0/ignore_driver:0
-0030e001ee911099-0/length:0
-0030e001ee911099-0/model_id:0x000000
-Binary file 0030e001ee911099-0/model_name_kv matches
-0030e001ee911099-0/specifier_id:0x00609e
-0030e001ee911099-0/version:0x010483
-0030e001ee911099/bus_options:IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
-LSPD(2) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-0030e001ee911099/capabilities:0x0083c0
-0030e001ee911099/detach_state:0
-0030e001ee911099/guid:0x0030e001ee911099
-0030e001ee911099/guid_vendor_id:0x0030e0
-0030e001ee911099/nodeid:0xffc0
-0030e001ee911099/tlabels_allocations:32120
-0030e001ee911099/tlabels_free:64
-0030e001ee911099/tlabels_mask:0x0000000000000000
-0030e001ee911099/vendor_id:0x0030e0
-Binary file 0030e001ee911099/vendor_name_kv matches
-00508b08800370fe-0/address:0x0000fffff0000844
-00508b08800370fe-0/detach_state:0
-00508b08800370fe-0/ignore_driver:0
-00508b08800370fe-0/length:0
-00508b08800370fe-0/specifier_id:0x00005e
-00508b08800370fe-0/version:0x000001
-00508b08800370fe/bus_options:IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(3)
-LSPD(2) MAX_REC(2048) MAX_ROM(2) CYC_CLK_ACC(100)
-00508b08800370fe/capabilities:0x0083c0
-00508b08800370fe/detach_state:0
-00508b08800370fe/guid:0x00508b08800370fe
-00508b08800370fe/guid_vendor_id:0x00508b
-00508b08800370fe/nodeid:0xffc1
-00508b08800370fe/tlabels_allocations:3641
-00508b08800370fe/tlabels_free:64
-00508b08800370fe/tlabels_mask:0x0000000000000000
-00508b08800370fe/vendor_id:0x00508b
-00508b08800370fe/vendor_name_kv:Linux - ohci1394
-fw-host0/detach_state:0
-fw-host0/in_bus_reset:0
-fw-host0/is_busmgr:0
-fw-host0/is_cycmst:1
-fw-host0/is_irm:1
-fw-host0/is_root:1
-fw-host0/node_count:2
-fw-host0/nodes_active:2
-fw-host0/selfid_count:2
-
-
-
-
-gscanbus output of parent and child:
-
-
-SelfID Info
------------
-Physical ID: 1
-Link active: Yes
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: None
-Port 0: Connected to child node
-Init. reset: No
-
-CSR ROM Info
-------------
-GUID: 0x00508B08800370FE
-Node Capabilities: 0x000083C0
-Vendor ID: 0x0000508B
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor:  COMPAQ COMPUTER CORPORATION
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
-gscanbus info on the box:
-SelfID Info
------------
-Physical ID: 0
-Link active: Yes
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: No
-Power Class: None
-Port 0: Connected to parent node
-Port 1: Not connected
-Port 2: Not connected
-Init. reset: Yes
-
-CSR ROM Info
-------------
-GUID: 0x0030E001EE911099
-Node Capabilities: 0x000083C0
-Vendor ID: 0x000030E0
-Unit Spec ID: 0x0000609E
-Unit SW Version: 0x00010483
-Model ID: 0x00000000
-Nr. Textual Leafes: 2
-
-Vendor:  OXFORD SEMICONDUCTOR LTD.
-Textual Leafes: 
-Oxford Semiconductor Ltd.        
-OXFW 911
-
-AV/C Subunits
--------------
-N/A
-
-
-I have also tried to get the csr_dump tool working, but it seems like
-the function raw1394_new_handle_on_port() has been removed and i'm not
-familiar enough with this project to rewrite the tool. That's why i dont
-have a that info.. If any of you have an updated version of the tool and
-that info is needed just drop me a mail with the tool and i'll reply
-with that info also.
-
-
-If there is any more information that might be needed just drop me a
-mail and i'll get back you you with it.
-
-
-And i just hope that i dont have enought spellingerrors and such in this
-text... I'm a bit tired now so sleep well, and i'll hope my info helps.
-
-/Patric
-
-
-PS. I have access to the IEEE standard documents for 1394-1995
-1394a-2000 where it specifies the extended rom layout and such. so if
-you have any questions just drop me a mail :)
-DS.
-
-
-
---=-5fTqc0E7yGvktVsGJj3W
-Content-Disposition: attachment; filename=logs.tar.gz
-Content-Type: application/x-compressed-tar; name=logs.tar.gz
+--Boundary-00=_C8QJBXForD3Zc50
+Content-Type: application/x-tgz;
+  name="my_csr_dumps.tar.gz"
 Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+	filename="my_csr_dumps.tar.gz"
 
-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
-k+BjM+7JCH6Xlh5aTh9IS/vka0FLO7WULIEHLR2Tlg7a+IKWjllL71pOZzaW0776nB1aTh9In/uk
-V0GfO/WZLHkIfR6RPmeD9jmhz0Msp/L6TFpOb14815o8wHJ6+MGhltPrz7dYTnVfy2n2SNvYfZK/
-oPSdSk8Wy4TSj0npsY39ZFbi9yyn139CWk5nrEFU05ZTprsby6nu7JGznIakTSpIe9qkqr///Cc0
-NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ04fZ/fUONrwD4AgA=
+H4sIAHANJUEAA+2cW48bNxKF/axf0Y8OkCz6Qla1DOTBO5esENsTzHh3kyej1Ressc7MwjNOnH+/
+7JtU0tGZUXzJDaQfRmKxq5ps9nfYpaZzyV81737836PPWNJQxLnhbyj7fzVzxaMszbIsTyXPs0dp
+lufiHiXp5zypuby7vaveJsmjtzc3d/e1e8i+37k/STmp3ja3SXfz7rp5kmSLRf89SZ8keXJ907S3
+yc11sn53+2Xy5qau3iSr0+T1bZK+77o6+zJZXT7ffl0svv7Isli8CCFHd+liEbyfJF8naRLKyfbj
+6mrz8e/b2u/Gj4uTH05enTz79tXTk/577v3i+dPvX12e9d988lhcsv7lrr39oj9msFw8H1w8ng2L
+b85enF0+fbm6eDH7frZ68e2rq+9Ox4ZXWZp+sTj756r/mqa5Vqm2PnzIijx5/K/2url5uzF9sVik
+LnNPksuLi5fJ6SqcyMuLyx+eJJty03W37d14QNq3XfS140Fv2uvRIHNl+SRZPX9+drp6+vIsOPlv
++0vfoA7Gn6o379qhdVmE0Zva1wfbFzvt+/Oc2ufhwj87e3o+n9/UPsPz1DHEeJim5lyrJAxmOo+m
+aRQ61FR31ewilCT5Wyi2TXlEm3rTxnVaikiXJBfvuxvTpkw3bTSQJE996HKY11e2zfZ8xEsjSwlt
+2h9f17bN9nykk1ac+jAS180722Z7PlKok07zJKnvbt6aNsvt+eSpq0Mr18+ru8a22Z5P3uZp/y/0
+PZhsm3vHJ1w/d/B6u53r3S2zbG5fHnu9l3ZYlrW53mFEHucHrneVPnwtqyPmRFWa6+1LJ17D9f7+
+/N+2zfYaFMsiK7J+7EI37dit7z2fMBbBh71Bx7HIDoxFYed+Yed+Zw0Hr0WW71wLSZetPebg/Z3t
+3K9ZmHKFPebgPV7sMiFNC3uMCyd9cnWZXJyfX529fDLH2Z0ndTjKHnOwP0W1c0xAT2mPOdiforxv
+DNzh/iz3xqCxcXx68Jj13hjs9Mcf7k+zf4wdN3/4+thxc+1+nIP9yXQ/TmaOkaM5vHabw6ZpbnUj
+DPTjoEp79+bU8EHWTu3q49rV6d596rrhPr3Yb7e9533uAptduLSXp8lqv525753zoV0Y5tOz5HS/
+neGvV5k4/pPh+NiuSU27ma9tYvg6tTuCSXL43t6ZB37/mh6eOzAP7NyR+th5YG6HqRvlkfOgOfL6
+tg/yfGrnjpsHbXncPGjr4+ZBlx43Dzp33Dzo6P2x+Ooji13oZpuFbn9Vp4Xu8HFc6A4fH1zopmaZ
+W/V67MqPW+iGpeyV213oBraHsQqCv/bLvYVuUX+ihW5x/0J3RwjLELg0C93jbpTcmfsr31lk9wsZ
+hwuZ/IhFaf7gTTSuFOaJXIfp2faLyWevr+1isthOTi3zfrKGW/d9cvGPvUXC7Kdwy7wpQjdPVl9Z
+2BRmQVSEJZHrz6dYus1i56BgHnqQ+AST/fd+xI3lnpJP+Z9Xb6ufP1eM/nbg+Z8Af8m2+Z8sf5SG
+FXyhMf/zW5Q/bv7nMnwamZ2G8wmfXdGW6jNrcL0hTJaBcdZQDkekXdcvw6yhHg1j3sYYsiHGnMix
+BjcdIWEJ1FjDGKOeQGkMY4xijGIM+RCjzPovmT3dfIzhpodzYyjNETZ4PsRoBkNqjyjS6XS7ppLa
+GoYY4RYbH7iMYYiRFdOTpTEMMXrZHx4ftwY3xPBuekY0hvF6VNODoDEMMYoSgrsxxnJ6pNsa/BCj
+WI93kzWMMZrhmz0rP/bDTU9gxjDEyBTGSuz18NbgJld+/4jSuLIxpDau1sag8/Woqqa2MXSeV/uu
+tGSGIcac9DKGcogxZ7qsYYgxp7esYYgx57SsYYgxJ7KMYTnEmLNX1jDEmFNW1sD6sZzvQe8bZyd1
+lZIjKjZWVTkOyZgXsoZpXo3JIGNYsxjrOUZZutYOyZr1Y10TQ51uz8rZC1UPMebHHWsY+zE931jD
+eD2mBxpjaNLRAMPesLFqStLBhvWjZWPVOtLBtiQdbGvSwS4lHewc6WDHrkc3xOimsjX4Xj/On66e
+2SqHVSVW1VCVoa8MfWXoK0NfOfrK0VeOvnL0VaCvAn0V6KtAXw59OfTl0JdDXx59efTl0ZdHX4K+
+BH0J+hL0pehL0ZeiL0VfJfoq0VeJvkr0tURfS/S1RF9L9FWhrwp9VeirQl9r9LVGX2v0tUZfNfqq
+0VeNvmr01aCvBn016KtBXy36atFXi75a9NWhrw59deirA1+C/BLklyC/BPklyC9BfgnyS5BfgvwS
+5JcgvwT5JcgvQX4J8kuQX4L8EuSXIL8E+SXIL0F+CfJLkF+C/BLklyC/BPklyC9BfgnyS5BfgvwS
+5JcgvwT5JcgvQX4J8kuQX4L8EuSXIL8E+SXIL0F+CfJLkF+C/BLklyC/BPklyC9BfgnyS5BfgvwS
+5JcgvwT5JcgvQX4J8kuQX4r8UuSXIr8U+aXIL0V+KfJLkV+K/FLklyK/FPmlyC9FfinyS5FfivxS
+5JcivxT5pcgvRX4p8kuRX4r8UuSXIr8U+aXIL0V+KfJLkV+K/FLklyK/FPmlyC9FfinyS5FfivxS
+5JcivxT5pcgvRX4p8kuRX4r8UuSXIr8U+aXIL0V+KfJLkV+K/FLklyK/FPmlyC9FfinySzf8Ontx
+mlycJycXL85X3ySXF88/+Q9/m6CbDGefkyrFGu7PcPapripNbaJmm+HsM3fGkE0ZnPEXPGuYMwZF
+2qkNPmU4i+mnNmMw2a6d4GOG80BONN9kUdOisvmxnD3N5ywrMWY455/QrGGIMf9uZg1jdmX6scwa
+xizR9AuZMSCBHRLYIYEdEtghgR0S2CGBHRLYIYEdEtghgR0S2CGBHRLYIYEdEtghgR0S2CGBHRLY
+IYEdEtghgR0S2CGBHRLYIYEdEtghgR0S2CGBHRLYIYEdEtghgR0S2CGBHRLYIYEdEtghgR0S2CGB
+HRLYIYEdEtghgR2uIGMGb1sVM3hTVczgbapiBm+qihm8TVXM4E1VMYO3qYoZvKkqZvA2VTGDN1XF
+DN6mKmbwpqqYwdtUxQzeX/Jt5lzK33//t0837//6TPv930Uwx/d/f4Pyx33/N+7/jvu/4/7vuP+7
+3NtPGPd/x/3fcf933P89t6uP2/cb93/H/d9/2f3fYU165A7wsEbN0vzwarfXmT/ZJvAh7l97E3je
+9DP0ffKVXc0UOyvTUgoJd8/Nf+rXZBP49AJREhYTy3nQ4ybwWDb5n99x/7cWeWbyP9mw/9v5mP/5
+LcofN/+zSejG/d9x/7cxuLj/O+7/ng1l3P8d93/Phjru/96pim+PzlXx7dG5Kr49OlfFt0fnqvj2
+6FwV3x6dq+Lbo3NVfHt0ropvj85V8e3RuSq+PTpXxbdH56r49uhxP/xtgpr9351vf9X+b3FVXnyq
+/d/reucRfLP/e/yVzRhMtuvX7v/O63wnJ8qe5j9m/3f/k5k1zNmu4Xcya6jJ6DqW+XAsu+JYPxzr
+h2cxPIvhWQzPYgiLISyGsBjCYiiL8aEZzgOGksUoWYySxShZjCWLsWQxHs5w7hs+NMN5yMBiPJzh
+BMMHZjgPGViMmsWoWYyGxXg4wwmGD8xwHjKwGC2L0bEYHYvxQIYTDT4lMXxKYviUxPApi5GxGBmL
+kbEYGYuRsxg5i8H0wzP98AWLUbAYBYtRsBhMPzzTD8/0wzP98Ew/PNMPz/TDM/3wTD880w/P9MMz
+/fBMPzzTD8/0wzP98Ew/PNMPz/TDM/3wTD880w/P9MMz/fBMPzzTD8/0wzP98Ew/PNMPz/TDM/3w
+TD880w/P9MMz/fBMPzzTD8/0wzP98Ew/PNMPz/TDM/3wTD880w/P9MMz/RCmH8L0Q5h+CNMPYfoh
+TD+E6Ycw/RCmH8L0Q5h+CNMPYfohTD+E6Ycw/RCmH8L0Q5h+CNMPYfohTD+E6Ycw/RCmH8L0Q5h+
+CNMPYfohTD+E6Ycw/RCmH8L0Q5h+CNMPYfohTD+E6Ycw/RCmH8L0Q5h+CNMPYfohTD+E6Ycw/RCm
+H8L0Q5h+CNMPYfohTD+E6Ycw/RCmH8L0Q5h+CNMPYfohTD+E6Ycw/VCmH8r0Q5l+KNMPZfqhTD+U
+6Ycy/VCmH8r0Q5l+KNMPZfqhTD+U6Ycy/VCmH8r0Q5l+KNMPZfqhTD+U6Ycy/VCmH8r0Q5l+KNMP
+ZfqhTD+U6Ycy/VCmH8r0Q5l+KNMPZfqhTD+U6Ycy/VCmH8r0Q5l+KNMPZfqhTD+U6Ycy/VCmH8r0
+Q5l+KNMPZfqhTD+U6Ycy/VCmH8r0Q5l+KNMPZfqhTD+U6Yfu6Uf8/zliiSWWWGKJJZZYYoklllhi
+iSWWWGKJJZZYYoklllhiiSWWWGKJ5dOU/wOezc+wAKAAAA==
 
---=-5fTqc0E7yGvktVsGJj3W--
-
+--Boundary-00=_C8QJBXForD3Zc50--
 
 
 
