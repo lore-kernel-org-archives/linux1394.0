@@ -1,56 +1,51 @@
-From: Ivan Milicin <ivanm@fx.ro>
-Reply-To: ivanm@fx.ro
-Subject: Re: sbp2 isue in config-rom branch
-In-Reply-To: <1074880375.6604.111.camel@stevek.sncorp.intranet.com>
-Message-ID: <Pine.LNX.4.44.0401232000460.3103-100000@c-12-118.fx.ro>
-MIME-Version: 1.0
+Subject: Re: raw1394 bandwidth allocation
+From: Steve Kinneberg <kberg@[66.93.44.164]>
+In-Reply-To: <20040128095808.GA8625@localhost>
+References: <20040128095808.GA8625@localhost>
+Message-Id: <1075305091.3832.12.camel@dell.kberg.us>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 28 10:45:12 2004
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Wed Jan 28 08:09:57 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Arne Caspari <arnem@informatik.uni-bremen.de>
+Cc: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 23 Jan 2004, Steve Kinneberg wrote:
-
-> I'm curious if Maxtor is some how computing bogus CRCs.  If you want o
-> help debug this further, could you apply the patch below and let me know
-OK, I will.
-
-> what shows up in dmseg (dmesg | grep "^CSR1212 TEST")?  If not,
-> commenting the CRC checks out as you have done probably isn't that bid
-> of a deal considering that the nodemgr code in trunk and linux-2.4
-> branches don't verify CRCs.
+On Wed, 2004-01-28 at 01:58, Arne Caspari wrote:
+> Hello, 
 > 
-> Index: csr1212.c
-> ===================================================================
-> --- csr1212.c   (revision 1104)
-> +++ csr1212.c   (working copy)
-> @@ -1223,6 +1223,11 @@
->         if (bytes_to_quads(csr->bus_info_len - sizeof(csr1212_quad_t)) != bi->length)
->                 return CSR1212_EINVAL;
->   
-> +        printk("CSR1212 TEST: bi->crc: %04x    calc CRC: %04x    msft CRC: %04x    test calc CRC: %04x",
-> +               bi->crc, csr1212_crc16(bi->data, bi->crc_length),
-> +               csr1212_msft_crc16(bi->data, bi->crc_length),
-> +               csr1212_crc16(bi->data, bi->crc_bus_info_len));
-> +
->         if ((csr1212_crc16(bi->data, bi->crc_length) != bi->crc) &&
->             (csr1212_msft_crc16(bi->data, bi->crc_length) != bi->crc))
->                 return CSR1212_EINVAL;
+> I am curious whether there are plans to add bandwidth allocation code to the raw1394 module. 
 > 
-> Also, what is your Linux box (i.e., is it big-endian or little endian)
-> in case I have a endian related bug in there?
-Actualy I use both (a P4, and an embedded PPC405) and in both
-cases the same thing happen.
- 
-> Thanks for giving the config-rom branch some testing.
-I want to be able to acces the embedded PPC and the SBP2 device
-from WinXP, so I need this.
+> I have already included bandwidth allocation code to my userspace code but there are reasons 
+> why it should go into the module: 
+> 
+> If the application crashes, there is no reliable way to free the resources the app has previously 
+> allocated. If you then restart the application, it will deny to open the device again because of 
+> low bandwidth. 
+> 
+> The raw1394 application could free the bandwidth if the fd gets closed. This would at least allow 
+> the application to be started again. 
+> 
+> The drawback of this approach would be that a device is streaming data without having the bandwidth 
+> allocated ( but this is the current situation with most linux devices anyway ). 
+> 
+> Any comments are welcome - I would be going to implement code for bandwidth allocation into raw1394 if 
+> there are no reasons against. 
+> 
+> 
+>  -Arne
 
-Thanks for your help,
-Ivan
+Arne,
+That's an interesting idea, however, the drawback you bring up I think
+would be a reason to not do this.  Is it possible to do a couple querys
+to determine if the bandwidth is already allocated and the remote node
+is streaming data?  If it is, then I'd suggest that the user space
+application do this rather than raw1394 just blindly free up bandwidth
+allocation.
+
+Just my 2 cents,
+Steve
 
 
 
