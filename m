@@ -1,90 +1,102 @@
-Message-ID: <3DBD36DB.4050504@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: "Matt Pujol" <mattp@lsil.com>
+Subject: RE: Cycle master patch
+Message-Id: <LCEIIHMNDMMNBIKJGOEKKEEADEAA.mattp@lsil.com>
 MIME-Version: 1.0
-Subject: Re: rawiso update & documentation
-References: <20021025233437.A15431@morpheus> <3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus> <3DBBEBA1.6000108@ict.tuwien.ac.at> <20021027154503.A19415@morpheus>
+In-Reply-To: <1035772167.10555.73.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 05:10:05 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sun Oct 27 22:19:02 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Kurt Konolige <konolige@AI.SRI.COM>, Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Dan Maas wrote:
-> Question- should the cycle number simply count mod 8000, or should it
-> also include some of the 'seconds' bits from the CYCLE_COUNT register?
+Hi Dan,
 
-What does the hardware provide. I think, if we get the complete cycle 
-time (i.e. cycle offset, cycle count and second count) of a packet we 
-receive, we should report it (maybe it is useful for some applications).
-And if hardware allows starting transmission at a certain second count 
-and cycle count, we should also provide that feature in libraw1394.
+In the second part of my post, I rambled on about the reasons for setting
+the RHB in the first place.  The number one reason is to make sure there's a
+cycle master.  A fully functional 1394 bus really shouldn't be operating
+without a cycle master.
 
-> Here is the issue - to avoid massive numbers of system calls and
-> context switching, packets are processed in large batches (by default
-> 1000 packets at a time). So internall raw1394_loop_iterate() does
-> this:
-> 
-> for(int i = 0 ; i < 1000; i++)
-> 	call_iso_packet_handler();
-> tell_kernel_packets_are_handled();
-> 
-> Now assume that on one call to the iso packet handler, the user calls
-> raw1394_iso_stop(). Instead of looping through the rest of the
-> packets, we need to break out of the loop, and skip the 'tell_kernel'
-> step. This would be rather messy to implement in libraw, though it
-> could be done.
+The second reason (and from my reading of the spec, this is sequential to
+the first reason) is to make sure that an appropriate enhanced isochronous
+resource manager capable node becomes the default IRM.  This is ensured by
+making certain that the enhanced IRM node becomes root.
 
-OK. Therefore we should discuss, if raw1394_iso_stop immediatly stops 
-handling isochonous packets. It would be possible to just stop the 
-reception of new packets, but continue handling already queued ones.
-That is the current behaviour of libraw. If you stop isochronous 
-reception, there are usually already queued iso packets in the kernel 
-buffer and they will be handled by subsequent calls to 
-raw1394_loop_iterate. If we keep that behaviour, we will not have the 
-problem you mention.
+My concern with the way the patch was handling the root selection is
+two-fold.  First, it doesn't take into account the capabilities of any other
+nodes on the bus.  It's more optimal to choose a root that is closest to the
+natural root of the tree formed by the bus.  Second, since the handling of
+async stream channel 31 stuff isn't inherent in the driver, it's
+inappropriate for the Linux driver to assume that it must be the IRM.
 
-> I have not worked with the asynchronous side of libraw very much. What
-> is the policy on calling libraw from a signal handler?
+To boil it down - I was calling for a little more decision making before
+determining that Linux was gonna be root and IRM.  Microsoft tried this kind
+of thing in the early Memphis drivers with disaterous results.  They
+eventually followed the spec.
 
-Signal handlers are executed asynchronously. Since libraw1394 allows one 
-handle only to be used by one thread simultanously, the signal handler 
-may generate a new raw1394 handle and use it, but it should not use a 
-raw1394 handle, that is used by another program thread.
+I got all this out of the 1394-2000 spec sections 10.27 and 10.28.
 
->>That is no good idea. If I get POLLOUT, that indicates, that I
->>should be able to write to the device file without blocking, and
->>POLLIN indicates that I can read without blocking. If you change
->>that behaviour, that will be very misleading.
-> 
-> 
-> Well, there must be *some* way to distinguish between pending read()
-> events and pending isochronous activity. If raw1394_loop_iterate()
-> cannot tell the difference, then it may block unexpectedly. (remember,
-> applications are not allowed to read or write on the fd themselves).
+Best Regards,
 
-I do not understand. raw1394_loop_iterate just reads one message 
-(request) from the device file (that might be a response to an 
-asynchronous transaction, isochronous packets, etc.) and handles it. So 
-if we know, that read does not block, we also know that 
-raw1394_loop_iterate will not block.
+Matt
 
-> The only alternative I can think of is returning POLLIN plus some
-> other signal, like POLLIN | POLLPRI. Then raw1394_loop_iterate() can
-> tell the difference when it polls the fd.
+/***********************
+Matt Pujol
+CoreWare Product Marketing
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
 
-No good idea. All that POLL* constants have a defined meaning. We should 
-not misuse them.
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
 
-> Or, raw1394_loop_iterate() could *always* check for isochronous
-> activity when transmitting or receiving; this would result in some
-> extra syscalls, but it wouldn't affect poll().
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Dan
+Dennedy
+Sent: Sunday, October 27, 2002 7:29 PM
+To: Matt Pujol
+Cc: Kurt Konolige; Ben Collins; linux1394-devel
+Subject: RE: Cycle master patch
 
-How do we get isochronous data? I thought, we get it via queued requests 
-we read from raw1394, don't we? (I should start looking at your code... ;-))
 
-Manfred
+On Thu, 2002-10-24 at 03:24, Matt Pujol wrote:
+> Kurt,
+>
+> I'm not an expert at browsing patches, but while looking at the
+> hpsb_check_cycle_master function, I see that you only cause bus resets as
+> long as the host is IRM and !root.  I'm assuming that you're trying to get
+> the host to be root, but you never set the root holdoff bit before you
+cause
+> the bus reset.  Or does hpsb_reset_bus set the root holdoff bit before
+> causing a bus reset?
+
+Your assertion regarding the condition under which it takes action is
+true. However, the patch DOES modify ohci1394's hpsb_reset_bus handler
+to set the root holdoff bit. pcilynx does not yet properly handle the
+new variations on hpsb_reset_bus. With the patch applied, from what I
+can tell, pcilynx will issue a short reset with LONG_RESET_ROOT and
+never sets root holdoff with either _ROOT option. It should be a simple
+matter for Manfred or someone else with pcilynx to handle the new reset
+options and test it.
+
+
+
+
+
+-------------------------------------------------------
+This SF.net email is sponsored by: ApacheCon, November 18-21 in
+Las Vegas (supported by COMDEX), the only Apache event to be
+fully supported by the ASF. http://www.apachecon.com
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
