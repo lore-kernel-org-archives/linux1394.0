@@ -1,64 +1,44 @@
-Subject: Re: DAC-100 and Bus Resets.
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <00f301c3fb15$fd0082e0$e0c2aa84@fusion>
-References: <9AB22454EB544F42AB0AEFF44DB325EF0AD03C@dlee2k05.ent.ti.com>
-	 <00f301c3fb15$fd0082e0$e0c2aa84@fusion>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-SIS4ct1zeyI0e4l/pIgb"
-Message-Id: <1077811968.25979.369.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <403E1451.20600@controlnet.com>
+From: Mark Knecht <mknecht@controlnet.com>
+MIME-Version: 1.0
+Subject: Re: 1394a acknowledge codes
+References: <200402032252.i13MqFI4018280@einhorn.in-berlin.de> <403E0F27.5060705@ict.tuwien.ac.at>
+In-Reply-To: <403E0F27.5060705@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 08:24:04 2004
+Date: Thu Feb 26 07:55:00 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Judd Tracy <jtracy@ist.ucf.edu>
-Cc: "Curran, Dominic" <dcurran@ti.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
---=-SIS4ct1zeyI0e4l/pIgb
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Manfred Weihs wrote:
+> Stefan Richter wrote:
+> 
+>> ieee1394.h only offers 1394-1995 ack codes. The three codes
+>> added by 1394a are missing. hpsb_packet_success() reports such
+>> codes misleadingly as invalid codes.
+> 
+> 
+> I just commited your patch with a small variation:
+> In case of ACK_TARDY, I think, hpsb_packet_success should return EAGAIN, 
+> because retry makes sense (although we should wait a bit before). 1394a 
+> says:
+> "The node could not accept the packet because the link and higher layers 
+> are in a suspended state; the destination node shall restore full 
+> functionality to the link and transaction layers and may accept the 
+> packet on a retransmission in a subsequent fairness interval."
+> 
+> Manfred
+> 
 
-On Tue, 2004-02-24 at 15:37, Judd Tracy wrote:
-> Forgive me for my ignorance, but what is an oPCR and how do I control
-> it?
+In the case of a failing 1394 device would you go into an endless loop? 
+Maybe retry once or twice and then give up control to some higher power 
+that can make a decision?
 
-libplug1394 in libavc1394 CVS at http://sf.net/projects/libavc1394/
-provides convenient access to read and change oPCR. However, I strongly
-believe this is not your problem; I have the bigger brother datavideo
-DAC-2. These devices are designed for compatibility with consumer
-desktop video editing packages and thereby use simple av/c commands for
-switching mode and use broadcast iso channel 63 by default without
-requiring establishing a broadcast or peer-to-peer connection and
-channel on the MPR/PCR.
+Just a thought.
 
->         ----- Original Message -----=20
->         From: Curran, Dominic
->         To: Linux1394-Devel
->         Sent: Tuesday, February 24, 2004 3:21 PM
->         Subject: RE: DAC-100 and Bus Resets.
->=20=20=20=20=20=20=20=20=20
->=20=20=20=20=20=20=20=20=20=20
->         It may not be the bus reset that is really needed...it maybe
->         that you need to change the oPCR. Are you already doing this ?
-
-I do not think the reset should be necessary either, but check the
-topology and /proc/bus/ieee1394/devices. Is the root device also cycle
-master? Also check your dmesg log to make sure you are not stuck in a
-bus reset loop.=20=20
-
-
---=-SIS4ct1zeyI0e4l/pIgb
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.3 (GNU/Linux)
-
-iD8DBQBAPhsARYZi/OsSN+sRAhVPAJ4l4kFQ5TzlbWwTDSvd9b+7RTZFfACfb7Wj
-dWo1LFwD5RUIZILpjOo6drQ=
-=wZ4j
------END PGP SIGNATURE-----
-
---=-SIS4ct1zeyI0e4l/pIgb--
-
+Mark
 
 
 
