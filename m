@@ -1,98 +1,56 @@
-From: Bill Fink <billfink@mindspring.com>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: sbp2: initial bus scan gone
-Message-Id: <20030428195755.22eadd7c.billfink@mindspring.com>
-In-Reply-To: <200304282130.h3SLUbRo002039@hirsch.in-berlin.de>
-References: <20030428160207.7baef7cc.billfink@mindspring.com>
-	<200304282130.h3SLUbRo002039@hirsch.in-berlin.de>
+Message-ID: <20030428221042.GJ20083@phunnypharm.org>
+References: <200304270030.h3R0TxVO012036@hirsch.in-berlin.de> <20030427013934.GV2774@phunnypharm.org> <20030427115603.5575cb8d.billfink@mindspring.com> <20030427163621.GY2774@phunnypharm.org> <20030428155650.07dd6d69.billfink@mindspring.com> <20030428213110.GC7872@suse.de>
 Mime-Version: 1.0
+In-Reply-To: <20030428213110.GC7872@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 28 16:59:04 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Mon Apr 28 15:32:21 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Olaf Hering <olh@suse.de>
+Cc: Bill Fink <billfink@mindspring.com>, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
 
-Hi Stefan,
-
-On Mon, 28 Apr 2003, Stefan Richter wrote:
-
-> On 28 Apr, Bill Fink wrote:
-> >> >> To get around that, the new logic doesn't autoscan on sbp2 load, so you
-> >> >> need to use the infamous rescan-scsi-bus.sh scipt.
-> >> Or /etc/hotplug/ieee1394.agent running that script or echo'ing
-> >> into /proc itself.
+On Mon, Apr 28, 2003 at 11:31:10PM +0200, Olaf Hering wrote:
+>  On Mon, Apr 28, Bill Fink wrote:
+> 
+> > Hi Ben,
 > > 
-> > Which also doesn't help with _direct_ booting from FireWire disks.
-> 
-> Currently you can have the root filesystem on a FireWire disk if
-> you set up an appropriate initrd. The fact that the SCSI layer
-> now needs a bit more help by userland tools to recognize SBP-2
-> disks adds to the complexity of this initrd but does not remove
-> the possibility.
-> 
-> (Moving not only the root but also the kernel to a FireWire disk
-> is another matter, involving BIOSes and bootloaders.)
-
-The latter is what I was addressing, and why I said _direct_ booting
-from FireWire disks, i.e. without the use of an initrd on a separate
-device.
-
-> >> couldn't that be accomplished easier in kernel 2.[56]
-> >> instead of kernel 2.4?
+> > On Sun, 27 Apr 2003, Ben Collins wrote:
 > > 
-> > I don't plan on running a development kernel on any of my production
-> > systems,
+> > > > Also, from my personal experience and following the ieee1394 user and
+> > > > devel mailing lists, it doesn't seem that there are any significant
+> > > > stability problems with the sbp2 driver.
+> > > 
+> > > Using the old sbp2:
+> > > 
+> > >  - Load ohci1394
+> > >  - Load sbp2
+> > >  - Unload ohci1394
+> > >  - ls /proc/scsi/sbp2
+> > > 
+> > > Instant crash. There's a dozen other combinations, some of which include
+> > > devfs.
+> > 
+> > This seems a rather artificial case for normal usage, although I admit
+> > that for driver correctness this definitely shouldn't crash.
 > 
-> Take kernel 2.4.18, and you get an unreliable sbp2 driver which
-> has serious difficulties to log into devices. Take kernel 2.4.19
-> and you have a fairly good sbp2 driver but a nodemgr that
-> stumbles over null pointers now and then.* Take kernel 2.4.20 and
-> you have the same nodemgr but a sbp2 driver that sometimes
-> mangles SCSI commands.** In fact, take any IEEE 1394 capable
-> Linux kernel and you get one that is considered experimental.***
+> ohci1394 usage count is 0 all the time, rmmod will unload the module.
+> I hope that is fixed now.
 
-I realize that the Linux IEEE1394 code is still considered experimental,
-but for my normal usage (I always rmmod sbp2 before ohci1394), it seems
-to be fairly stable.  I do get an occasional kernel oops when I turn my
-Sony video converter on and off a lot, but for the most part it works
-pretty well.  Considering that I occasionally get kernel oops from other
-non-experimental parts of the kernel such as the video driver, I don't
-know that the ieee1394 code is much worse.
+In actuality, sbp2's usage count goes up when a disk is mounted, which
+is correct, but ohci1394's usage count does not. IMO, the host adapter
+to the disk also needs to increment usage count in this case. However,
+the scsi subsystem doesn't seem to have a way for us to get a callback
+when the disk's usage is incremented.
 
-> Apart from kernel instabilities, why would you put the root
-> filesystem on a drive where the data cable cannot (easily) be
-> mechanically protected against being pulled out, unlike parallel
-> SCSI cables? Or do you plan to use a 1394 bus internal in a
-> server case? If so, a direct IDE connection would be cheaper and
-> more performant. :) --- Nonetheless, the ability to put root on a
-> FireWire disk in an easy way is indeed a desirable feature.
-
-My primary desire is to have a backup bootable disk in case of a
-corrupted primary internal disk (I currently use a SCSI disk for
-this purpose on my home system but would prefer FireWire), and also
-to have an easily transportable bootable disk such as a pocket
-Firewire disk, to ease new installations and upgrades (most of the
-newer systems we're getting don't have SCSI cards any more).  Being
-able to _directly_ boot root on a FireWire disk would be a major
-plus in my environment (recent Apple G4 systems for the most part).
-
-> *) fixed recently
-> **) fixed some time ago when I didn't watch
-> ***) Time again to discuss this?
-
-On your last point, regarding the experimental nature of the Linux
-IEEE1394 code, what is the proper test of stability?  At least as
-stable as Windows (hardly use it myself so can't comment)?  Works
-well for 90, 95, 98 % or whatever level of users?  Never causes a
-kernel oops (which is probably unattainable)?  I assume the major
-developers know best, but it would be nice to see the experimental
-tag removed sometime soon.  Maybe another adjective would be better
-but I can't come up with a great one at the moment.  Experimental
-to me has the connotation of alpha level code, whereas the Linux
-IEEE1394 code I would consider at least an advanced beta.
-
-						-Bill
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
