@@ -1,138 +1,61 @@
-Message-ID: <20040314194044.71922.qmail@web21407.mail.yahoo.com>
-From: Secure Z <securez1984@yahoo.com>
-Subject: Toshiba Satellite 5105 Support
-MIME-Version: 1.0
+From: Olaf Hering <olh@suse.de>
+Subject: list corruption in hpsb_packet_sent()
+Message-ID: <20040314185456.GA17554@suse.de>
+References: <20040308145240.6c61993d.akpm@osdl.org> <20040312233130.GA31228@suse.de>
+Mime-Version: 1.0
+In-Reply-To: <20040312233130.GA31228@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 14 11:41:05 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Mar 14 10:56:07 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Ben,
+> >  printing eip:
+> > f983e944
+> > *pde =3D 00000000
+> > Oops: 0000 [#1]
+> > PREEMPT SMP
+> > CPU:    1
+> > EIP:    0060:[<f983e944>]   Not tainted VLI
+> > EFLAGS: 00010047
+> > EIP is at hpsb_packet_sent+0x1d/0x91 [ieee1394]
+> > eax: 00000009   ebx: f6f68000   ecx: 00200200   edx: ef9d3ac4
+> > esi: 00000001   edi: ef9d3ac4   ebp: f2421f24   esp: f2421f20
+> > ds: 007b   es: 007b   ss: 0068
+> > Process rsync (pid: 20642, threadinfo=3Df2420000 task=3Df1729800)
+> > Stack: f6f6a1bc f2421f54 f98595b3 00010800 f7fff080 00000000 f2421f6c f=
+6f6a1e7
+> >        00000292 f6f6a078 f6f6a1fc 00000000 f2420000 f2421f6c c01281f0 c=
+04066ac
+> >        00000001 c03d7aa8 0000000a f2421f80 c0127f39 00000046 f2420000 0=
+0000012
+> > Call Trace:
+> >  [<f98595b3>] dma_trm_tasklet+0xac/0x1be [ohci1394]
+> >  [<c01281f0>] tasklet_action+0x65/0xae
+> >  [<c0127f39>] __do_softirq+0xa5/0xa7
+> >  [<c0127f6c>] do_softirq+0x31/0x33
+> >  [<c010aa87>] do_IRQ+0x155/0x1b9
+> >  [<c02fb728>] common_interrupt+0x18/0x20
+> >=20
+> > Code: 8e c6 0f b6 8e 92 00 00 00 e9 ec fe ff ff 55 89 e5 43 88 4a 15 89=
+ c3 0f b6
+> >  42 17 a8 02 75 77 83 f9 02 74 45 f0 ff 4a 30 8b 4a 0f <39> 11 75 30 8b=
+ 02 39 50
+> >  04 75 1f 89 48 04 89 01 c7 42 04 00 02
+> > <0>Kernel panic: fatal exception in interrupt
+> > In interrupt handler - not syncing
+> >  _ interrupt handler - not syncingin interrupt8b 4a 04 <39> 11 75 30 8b=
+ 02 39 50
 
-Support for the 1394a TI chipset, TSB43AB22/A, still
-does not work with the latest kernels. The external
-firewire disk ADS Technologies DLX-185 works fine on
-WinXP on the other bootable side of the same laptop.
+I just got that again on the ibook while updating the gcc cvs tree, 2.6.4, =
+revision 1184.
 
-I've not been able to get the older kernels (2.4.19 -
-2.4.20) to compile on Fedora FC1. 
+--=20
+USB is for mice, FireWire is for men!
 
-Has anyone else been able to fix the driver problem?
-
-LSPCI:
- 
-02:07.0 FireWire (IEEE 1394): Texas Instruments
-TSB43AB22/A IEEE-1394a-2000 Controller (PHY/Link)
-                                                      
-                                                      
-                                                      
-                                                      
-                                                   
-LSMOD:
- 
-raw1394                33516  0
-sbp2                   23944  0
-ohci1394               35204  0
-ieee1394              317876  3 raw1394,sbp2,ohci1394
- 
-###########################################################################################
- 
-DMESG kernel 2.6.4-rc2 w ieee1394 svn 1181:
- 
-ohci1394: $Rev: 1181 $ Ben Collins
-<bcollins@debian.org>
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11] 
-MMIO=[30000800-30000fff]  Max Packet=[65536]
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-ohci1394: fw-host0: Serial EEPROM has suspicious
-values, attempting to setting max_packet_size to 512
-bytes
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-sbp2: $Rev: 1170 $ Ben Collins <bcollins@debian.org>
-ieee1394: raw1394: /dev/raw1394 device initialized
- 
-###########################################################################################
- 
-DMESG kernel 2.6.4:
- 
-ohci1394: $Rev: 1181 $ Ben Collins
-<bcollins@debian.org>
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11] 
-MMIO=[30000800-30000fff]  Max Packet=[65536]
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100] (repeated 30 times)
-ohci1394: fw-host0: Serial EEPROM has suspicious
-values, attempting to setting max_packet_size to 512
-bytes
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-sbp2: $Rev: 1170 $ Ben Collins <bcollins@debian.org>
-ieee1394: raw1394: /dev/raw1394 device initialized
- 
-###########################################################################################
- 
-DMESG kernel 2.6.4 w ieee1394 svn 1190:
- 
-ohci1394: $Rev: 1181 $ Ben Collins
-<bcollins@debian.org>
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: Runaway loop while stopping
-context: ...
-ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11] 
-MMIO=[30000800-30000fff]  Max Packet=[65536]
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100] (repeated 30 times)
-ohci1394: fw-host0: Serial EEPROM has suspicious
-values, attempting to setting max_packet_size to 512
-bytes
-ohci1394: fw-host0: Set PHY Reg timeout
-[0xffffffff/0x00004000/100]
-sbp2: $Rev: 1183 $ Ben Collins <bcollins@debian.org>
-ieee1394: raw1394: /dev/raw1394 device initialized
- 
-###########################################################################################
-
-Thanks
-Secure Z
-
-__________________________________
-Do you Yahoo!?
-Yahoo! Mail - More reliable, more storage, less spam
-http://mail.yahoo.com
+sUse lINUX ag, n=C3=9CRNBERG
 
 
 
