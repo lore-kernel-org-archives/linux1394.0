@@ -1,25 +1,33 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: 200GB WD drive only 137GB usable
-Message-ID: <20030313225805.GD563@phunnypharm.org>
-References: <20030313220255.GA1396@cicero.werkleitz.de> <1047595766.1903.51.camel@stevek>
+Message-ID: <20030313225700.GC563@phunnypharm.org>
+References: <20030313222336.GB563@phunnypharm.org> <NDBBLGIKBJENLAMOLFHGCEDKBLAB.mknecht@controlnet.com>
 Mime-Version: 1.0
-In-Reply-To: <1047595766.1903.51.camel@stevek>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGCEDKBLAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 13 15:00:07 2003
+Date: Thu Mar 13 14:59:07 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Martin Mueller <mm@sig21.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> > If it's the oxford bridge, then my question is if there are any
-> > firewire <-> ide bridges, that support larger disks than 137GB?
-> Don't know anything about them.  They probably exist, because I recall
-> Maxtor making a 250 GB firewire hardrive.
+On Thu, Mar 13, 2003 at 02:43:58PM -0800, Mark Knecht wrote:
+> Ah, interesting.
+> 
+> I found this on another box, not using the 911. It's Serial ATA stuff...
+> 
+> "Compliant with ATA/ATAPI-6 (LBA48, PIO Mode 0-4, DMA Mode 0-2, Ultra DMA/66
+> Mode 0-4). "
+> 
+> I suppose this means you need an ATAPI-6 compliant device to get LBA48
+> support?
 
-A native firewire driver doesn't have the limitations like an IDE bridge
-or real IDE would.
+LBA48 is not specific to Serial ATA. It's an addressing specification.
+Whereas legacy IDE implementations use 32bit addressing (for
+sector/head/cylinder), drivers > 127 (or is it really 137?) need the
+extra addressing.
 
 -- 
 Debian     - http://www.debian.org/
