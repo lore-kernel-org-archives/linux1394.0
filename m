@@ -1,41 +1,46 @@
-From: Dan Maas <dmaas@maasdigital.com>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: (complete) Re: Video1394 Conversion to PCI DMA
-Message-ID: <20030202164234.A24843@morpheus>
-References: <20030201055648.GO18286@phunnypharm.org> <20030202175147.GS18286@phunnypharm.org>
+Message-ID: <20030202181833.GT18286@phunnypharm.org>
+References: <20030201055648.GO18286@phunnypharm.org> <20030202175147.GS18286@phunnypharm.org> <1044209352.1213.2.camel@Godzilla>
 Mime-Version: 1.0
-In-Reply-To: <20030202175147.GS18286@phunnypharm.org>; from bcollins@debian.org on Sun, Feb 02, 2003 at 12:51:47PM -0500
+In-Reply-To: <1044209352.1213.2.camel@Godzilla>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  2 13:45:51 2003
+Date: Sun Feb  2 10:22:37 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <markknecht@attbi.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-* Ben Collins (bcollins@debian.org) wrote:
-> Why are we screwed? Because video1394, raw1394 and dv1394 are using
-> base 0 ioctl cmd numbers and not standard allocated major based ioctl's.
+On Sun, Feb 02, 2003 at 10:09:11AM -0800, Mark Knecht wrote:
+> On Sun, 2003-02-02 at 09:51, Ben Collins wrote:
+> >. We've
+> > pretty much lost 2.4.x compatibility in trunk now and I don't plan on
+> > working on getting it fixed (I'd be willing to take sane patches,
+> > maybe).
+> > 
+> 
+> Ben,
+>    Can you clarify please? I'm probably just misunderstanding.
+> 
+>    Are you taking a decision here that 2.4.X is no longer supported?
 
-Ouch, that occurred to me before but I did not know how to fix it :(.
+You are way behind. There is a branches/linux-2.4/ directory that we
+created just for stable patches and fixes that get synced to 2.4.x
+proper (for example, I just did a sync with Marcelo this past week from
+that branch).
 
-Also raw1394 uses indirection in some ioctls (passing pointers that
-the kernel needs to follow). I'm guessing this will need some
-attention too.
+Fixes get backported to this branch. Our main trunk is turning into
+2.5.x only because some of the things we need to do to get it to work
+with 2.5.x are not directly compatible with 2.4.x. That doesn't mean
+2.4.x isn't supported.
 
-raw1394 is a good candidate for fixing because ioctl() is only used by
-the rawiso code, which is very new, so breaking the API is OK. The
-majority of raw1394 functions go through read() and write(). (wait a
-minute, this might be a problem too, if any of the read()/write()
-commands pass pointers...)
-
-I think we can leave dv1394 as-is. It's near the end of its life
-anyway - you can already do everything dv1394 can do in user-space
-with the new rawiso code. Any application that uses dv1394 should
-be thinking about switching to rawiso soon.
-
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
