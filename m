@@ -1,59 +1,46 @@
-Subject: Re: IP over 1394 XP compatibility
-From: Jurgen Kramer <gtm.kramer@inter.nl.net>
-In-Reply-To: <AF65BF91C823D511848D00B0D0AAE290A8DBD1@exchange.drives.eurotherm.co.uk>
-References: <AF65BF91C823D511848D00B0D0AAE290A8DBD1@exchange.drives.eurotherm.co.uk>
-Message-Id: <1039718501.1771.3.camel@paragon.slim>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: CVS/Subversion - Python error
+Message-ID: <20021212183602.GB504@hopper.phunnypharm.org>
+References: <NDBBLGIKBJENLAMOLFHGGELMAEAB.mknecht@controlnet.com>
 Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGGELMAEAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec 12 10:40:07 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Dec 12 10:38:03 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Wurmsdobler, Peter" <Peter.Wurmsdobler@eurothermdrives.com>
-Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>, Linux-1394-Users <linux1394-user@lists.sourceforge.net>
 
-Hi Peter,
+On Thu, Dec 12, 2002 at 10:24:59AM -0800, Mark Knecht wrote:
+> Hi,
+>    I have not downloaded 1394 code in a while and tried to do it this
+> morning at:
+> 
+> http://svn.linux1394.org/
+> 
+>    Clicking on the xml or viewcvs links produces a Python error.
 
-If you want XP to talk to you then you should make sure you have
-a proper config ROM loaded (1394PNP compatible). If you don't XP won't
-even enable its IP stack on the firewire card. Did you implement all the
-rest of the RFC?
+Uh, no, xml view has nothing to do with python and it works fine.
 
-Cheers,
+Viewcvs is broken at the moment.
 
-Jurgen
+>    Is there a set of CVS commands that can be run from a terminal with this
+> setup? I'm not that strong in CVS and just want to do the typical 
+> 
+> cvs login
+> cvs -z3 up -Pd 
 
-On Thu, 2002-12-12 at 10:58, Wurmsdobler, Peter wrote:
-> Hello,
-> 
-> I am currently struggling to implement IP over 1394 in an embedded system.
-> Following the RFC 2734 in my implementation, I expected that an XP station
-> will be able to communicate with my embedded system. However, XP does not
-> recognise my system as IP over 1394 enabled. Watching the 1394 traffic by
-> FireSpy, I could not see any GASP messages being sent from the XP station,
-> but rather Read and Write requests to set up IP over 1394. If I understand
-> the RFC correctly, GASP messages should do the job. Or did I miss something?
-> 
-> Thanks for any advice and hints,
-> 
-> Peter Wurmsdober
-> Eurotherm Drives Ltd.
-> Littlehampton, BN17 7RZ, UK
-> TEL: +44 19 03 73 73 58
-> FAX: +44 19 03 73 71 07
-> 
-> 
-> -------------------------------------------------------
-> This sf.net email is sponsored by:
-> With Great Power, Comes Great Responsibility 
-> Learn to use your power at OSDN's High Performance Computing Channel
-> http://hpc.devchannel.org/
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+Nope, because this isn't CVS, it is SVN. Read the SVN page on
+www.linux1394.org on how to get the repo via SVN. It's as simple (if not
+simpler) and there are pre-compiled binaries available.
+
 -- 
-Jurgen Kramer <gtm.kramer@inter.nl.net>
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
