@@ -1,48 +1,39 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Still EXPERIMENTAL?
-Message-ID: <20021022121246.GN536@phunnypharm.org>
-References: <20021021043444.GR696@phunnypharm.org> <3DB4560F.3080705@ict.tuwien.ac.at> <20021021194805.GM536@phunnypharm.org> <3DB464D7.3060701@ict.tuwien.ac.at> <20021021204148.GP536@phunnypharm.org> <3DB4FACC.7050005@ict.tuwien.ac.at>
-Mime-Version: 1.0
-In-Reply-To: <3DB4FACC.7050005@ict.tuwien.ac.at>
+From: Matthew Spencer <mxs@adv.sonybpe.com>
+Subject: 1394 on 32 bit architectures
+Message-ID: <Pine.LNX.4.44.0210221156520.2021-100000@jeckle.adv>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 22 05:13:08 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Oct 22 03:59:04 2002
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Oct 22, 2002 at 09:14:20AM +0200, Manfred Weihs wrote:
-> Ben Collins wrote:
-> >>Maybe. We also could use a real bugtracking tool (like bugzilla). Then 
-> >>you could also mark that issues as confirmed and resolved...
-> >
-> >
-> >I could install bugzilla on linux1394.org if everyone would prefer to
-> >use it. I have no problems with that at all.
-> >
-> >Pretty much makes our use of sourceforge limited to just mailing lists,
-> 
-> Oh, I forgot, that we already have a bugtracking tool on sourceforge 
-> (and it seems, that some people use it). So we need not switch to 
-> bugzilla; we can just use that sourceforge bugtracking tool. (But of 
-> course bugzilla would be fine as well.)
+Just a quick question,
+Do the 1394 drivers work on architectures without 64 bit registers?  I 
+have noticed liberal usage of u64 types throughout the code so does this 
+mean that there will be large changes required to get the drivers working 
+on 32 bit architectures?
 
-We may get bugzilla yet. Someone at IBM just offered up on linux-kernel
-to setup and find hosting for a bugzilla system for the entire kernel.
-Subsystem maintainers (us) would get access/admin to our own little
-area.
+For your information, I am attempting to get them working on an arm 
+architecture (with full PCI/DMA capabilities) with little luck at present.
 
-If this proves fruitful, I for one would consider it a good thing to
-have one central place for all bugs in the kernel, and for us to have
-our little niche in it.
+Thanks,
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+-----------------------------------------------------
+Matthew Spencer       matthew.spencer@adv.sonybpe.com
+Sony BPRL                         Tel:+44 1256 483394
+
+
+
+*************************************************************************
+The information contained in this message or any of its
+attachments may be privileged and confidential and intended 
+for the exclusive use of the addressee. If you are not the
+addressee any disclosure, reproduction, distribution or other
+dissemination or use of this communication is strictly prohibited
+*************************************************************************
 
 
 
