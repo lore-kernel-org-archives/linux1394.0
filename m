@@ -1,34 +1,29 @@
-From: Andrew Hogue <hogue@cs.yorku.ca>
-Subject: Question
-Message-ID: <Pine.LNX.4.50.0301231220280.20016-100000@nemesis.cs.yorku.ca>
+Message-ID: <3E2F2284.8060902@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
 MIME-Version: 1.0
+Subject: Re: threaded set port that breaks example
+References: <3E2F05F3.3050608@keyww.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 23 09:27:01 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Wed Jan 22 15:01:04 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+Griggs, Travis wrote:
+> As promised, I've eaten, here's an example of code that fails the second
+> attempt to attach to the port. I am not using the latest latest versions
+> of libraw/ieee (I think I'm at 746/100). I'll go and get the new ones
+> and see if that fixes things. Barring that, I'm hoping someone else sees
+> something that I've missed, or can tell me how to make the attached work.
 
-I have built an application that uses 8 firewire cameras and the dc1394
-library... because of bandwidth issues, I've separated the cameras onto 2
-PCs and networked them together.  This has actually created other problems
-and would like to connect all 8 cameras to the same PC.
+As promised, I upgraded to latest most recent super duper greatest 
+versions (752/102), but this behaviour still continues. Any ideas anybody?
 
-Basically, does anyone know of any OHCI cards, that support linux, that
-actually run at the 66MHz bus speed and are either 32bit or 64bit cards?
-Note that this is more than simply "fitting" into a 66MHz bus slot, the
-cards must actually run at 66MHz.  The reason is, that we have a PC with a
-64-bit 66MHz PCI bus that we want to use for this project.  Mathematically
-it has sufficient bandwidth but we need a card that supports this
-interface.
-
-If anyone has any ideas, I would love to hear them.
-
-Thank you very much,
-
--- Andrew
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
 
 
