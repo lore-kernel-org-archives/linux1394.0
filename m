@@ -1,35 +1,58 @@
-Subject: Re: libiec61883 update
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20041006004025.50067944.hugo@hugovil.com>
-References: <1093658780.8987.11.camel@localhost.localdomain>
-	 <20040924085304.0841987e.hvilleneuve@cvds.com>
-	 <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
-	 <20040929001232.2faaf045.hugo@hugovil.com>
-	 <20041006004025.50067944.hugo@hugovil.com>
-Message-Id: <1097128768.3676.8.camel@localhost.localdomain>
-Mime-Version: 1.0
+Mime-Version: 1.0 (Apple Message framework v619)
+Message-Id: <0657FDEE-17DC-11D9-A0C5-003065DBFE3C@monsterbot.com>
+From: john Galloway <jrg@monsterbot.com>
+Subject: anyone have ohphone Linux directly using a 1394 camera?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct  6 22:59:17 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Oct  6 14:12:05 2004
+Content-Type: text/plain; charset=US-ASCII; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hugo@hugovil.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: openh323@openh323.org, linux1394-devel@lists.sourceforge.net
 
-On Wed, 2004-10-06 at 00:40 -0400, Hugo Villeneuve wrote:
-> 	I looked at the libraw1394-demo code and compiled and tested it, it
-> works fine on my machine. The only difference I can see with us is
-> that in raw1394-demo, there is a separate application that registers
-> the CSR memory and handle requests, and there is a separate
-> application to read or write to that ARM-registered CSR memory
-> region. 
+When I try to get my firewire (iSight) camera connected
+to ohphone by making it look like a v4l device ala:
 
-How exactly are you testing it? In my tests I ran examples/test-plugs to
-be the plug "host," which registers the ARM and responds to requests.
-Then, in test-mpeg2 I use the plugs as part of the connection management
-procedures. I am pretty sure they do need to be separate processes.
-Ideally, test-plugs is expanded into some sort of daemon with IPC.
+iSight -> dc1394_vloopback -> /dev/video0
+/dev/video0 -> vloopback.ko -> /dev/video1
+/dev/video1 -> v4l app (xawtv ohphone etc)
 
+dc1394_vloopback only works in pipe mode (i.e. I assume
+mmap mode is just not coded) and with a 388x244 window
+(I'd really like 640x480) its so unstable that its
+not really useful.  The image being received on the linux
+side (sent by ohphoneX MacOS X with another iSight) is fine.
+If only I get make it work that well in the other direction.
+
+So I am tying the more direct approach of building ohphone
+to access the firewire device directly (which I only recently
+realized was supported, oops).  Has anyone gotten this working?
+
+I followed the instructions on this page
+http://www.rmatsumoto.org/camera/dc1394-ohphone.html
+to compile Pwlib and ohphone to do include 1394 access
+and the build seemed to go fine, but so far the result
+is not working.  If I try to --videotransmit on the linux
+end with --videodevice /dev/video1394/0  I get
+
+./ohphone: relocation error: ./ohphone: undefined symbol: 
+_ZN23PVideoInput1394DcDevice19GetInputDeviceNamesEv
+
+which is some symbol!.
+
+This is with
+kernel 2.6.8.1
+libdc1394 1.0.0
+libraw1394-0.10.1
+Pwlib 1.5.2
+ohphone 1.4.1
+open323 1.12.2
+
+If anyone has gotten this to work I'd appreciate knowing
+what versions of the libs etc you are using (maybe libdc1394-1.0.0
+is now ahead of the older open323?  or..??).
+
+thanks in advance.
+  -jrg
 
 
 
