@@ -1,32 +1,33 @@
-Message-ID: <403E6212.9000309@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+Message-ID: <403E5B1C.2010201@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Subject: Re: problem with 1394b nodes
-References: <403E2045.2050507@ict.tuwien.ac.at> <403E50AD.4090506@bitplanet.net>
-In-Reply-To: <403E50AD.4090506@bitplanet.net>
+Subject: Re: 1394a acknowledge codes
+References: <200402262032.i1QKWaK0032692@einhorn.in-berlin.de>
+In-Reply-To: <200402262032.i1QKWaK0032692@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 13:27:00 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Thu Feb 26 12:59:07 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, mknecht@controlnet.com
 
-Kristian Høgsberg wrote:
+Stefan Richter wrote:
+> One other note: IEEE 1394-1995 and 1394a demand a very specific
+> retry policy on ack_busy_{xAB}. Notice the use of "shall"
+> throughout the respective sections in the specs. I suppose this
+> is not implemented in OHCI hardware and PCILynx hardware, as it
+> is task of the transaction layer, not the link layer. So, as long
+> as we do not implement it, shouldn't we at least insert a
+> HPSB_NOTICE() about any received ack_busy_{xAB}?
 
-> 
-> Sure, as a short term solution this could work, but I dont think a short
-> term solution is worthwhile, considering that most 1394b devices
-> available today are S800.  I know about the 1394b UTP-5 and GOF medias
-> that 1394b introduces, but those PHYs aren't widely available now, so
-> there's no rush to make it work.
+No, this retry protocol is done by hardware (AFAIK). Hardware does some 
+reties according to the retry protocol specified in IEEE 1394. I am not 
+sure, how often it retries, but after a few fails, it will return 
+ack_busy_{xAB}.
 
-I think that both the 1394b-S100 and 1394b-S400 devices are out there, 
-although in small quanties. I would encourage the group to consider 
-adding support sooner rather than later.
+Manfred
 
-Thanks,
-Mark
 
 
 
