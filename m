@@ -1,45 +1,38 @@
-From: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <127918841.20040424130525@php-site.de>
-Subject: Re: Kernel 2.6.5 and asynchronous data transfer is slow
-In-Reply-To: <23916.1082643369@www17.gmx.net>
-References: <21539.1082633034@www56.gmx.net> <23916.1082643369@www17.gmx.net>
-MIME-Version: 1.0
+Subject: Re: Fw: 2.6.6-rc2 - debug/trace messages
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <20040423152157.GT3647@phunnypharm.org>
+References: <20040423021857.2377273c.akpm@osdl.org>
+	 <20040423152157.GT3647@phunnypharm.org>
+Message-Id: <1082791271.1718.4.camel@gaston>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 24 04:05:01 2004
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Sat Apr 24 00:25:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, Robert Gadsdon <robert@rgadsdon2.giointernet.co.uk>
 
-Hi,
+On Sat, 2004-04-24 at 01:21, Ben Collins wrote:
+> On Fri, Apr 23, 2004 at 02:18:57AM -0700, Andrew Morton wrote:
+> > 
+> > hpsb_listen_channel() holds spin_lock_irq(&host_info_lock) while
+> > calling into ohci_devctl()
+> > 
+> > Could I urge the 1394 developers to enable CONFIG_PREEMPT and
+> > CONFIG_DEBUG_SPINLOCK_SLEEP while testing their code?  It will
+> > pick these things up in a jiffy and the 1394 code does seem
+> > rather prone to repeating the same mistake...
+> 
+> I do have both of those, but I also don't do too much dv stuff, so it
+> doesn't bother me too much. I haven't had a chance to really look into
+> it much.
 
-Today, I read in a paper that the linux 2.6 kernel has a different
-threading behavior. So, probably that is the problem with my slow
-program. Actually, I use a pthread on prio 99 the call loop_iterate().
-I assume that's not a good idea anymore. If I don't use the prio 99
-my program doesn't run on 2.4 probperly. Hhm, I am a little bit
-confused by this change in the kernel code.
+I think unlisten does the same, it's the same problem I wrote you
+about a few days ago. I don't understand the locking strategy of
+the 1394 stack though, so I didn't propose a fix.
 
-Cheers
-Matthias
-
-
-> Today, I tried to use the new kernel 2.6. First I tried 2.6.4
-> and my user program didn't start transfer any data from the firewire device.
-> The program uses the libraw1394 and the asynchronous data is transfered via
-> ARM. The Arm-Handler should catch all these little packages :)
-> So finally, I thought I will use the newer 2.6.5 kernel. The same behaviour.
-> The program works with 2.4.x and the corresponding ieee1394 subsystem.
-> After all these trys I "downgraded" my program. It does not calculate the
-> buffers anymore. It just prints if there was a buffer. This notification is
-> approximately 20 times slower than with kernel 2.4. Is there any restriction
-> for asynchronous bandwith in the newer drivers? The libraw1394 is the same
-> as I use with the older kernel. There is another behavoiur when I disconnect
-> the device the nofication prints still run. It seems like there is a queue
-> where the buffers are temporarily relocated. I looked through the raw1394
-> driver code but I couldn't find anything. The code looks like the driver
-> doesn't enqueue some buffers.
+Ben.
 
 
 
