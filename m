@@ -1,36 +1,47 @@
-From: Mike Duckett <mduckett@madplanets.net>
-Subject: Re: [patch] sbp2 fixes (SMP deadlock, save flags)
-References: <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de>
-In-Reply-To: <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: can't compile newest drivers
+Message-ID: <NDBBLGIKBJENLAMOLFHGMEBMBFAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Message-Id: <200302042143.07595.mduckett@pompei.madplanets.net>
+In-Reply-To: <3E402894.6090108@maasdigital.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  4 18:44:02 2003
+Date: Tue Feb  4 13:51:01 2003
 Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sancho Dauskardt <sda@bdit.de>, linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Dan Dennedy <dan@dennedy.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-FYI
 
-I was able to make the sbp2 work without serialize_io=1 on an SMP box by
-using the smp_affinity proc variable.  I set the IRQ of the firewire card
-to a single CPU.
-
-Nonetheless very cool.
-
--Mike
-
-On Tuesday 04 February 2003 01:26 pm, Sancho Dauskardt wrote:
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Dan
+> Maas
+> Sent: Tuesday, February 04, 2003 12:55 PM
+> To: Mark Knecht
+> Cc: Dan Dennedy; Linux1394dev
+> Subject: Re: can't compile newest drivers
 >
-> Incase my assumptions about b) are correct, this could be a reason why some
-> problems go away with sbp2_serialize_io=1.
+<SNIP>
+
+> You may want to try mixing the Makefiles
+> from the linux-2.4 branch with the trunk code (there should be no
+> differences between the actual compilation steps on 2.4 and 2.5; it's
+> just the Linux kernel build system that has changed).
 >
-> The patch should apply to all versions.
-> Please apply.
->
-> - sda
+> Dan
+
+Dan,
+   Sorry, but this is WAY beyond me. I don't have a clue how to proceed with
+what you suggest above.
+
+   Don't spend time fixing this for me. I've given up. If it's important to
+others, then go for it.
+
+Thanks,
+Mark
+
+
 
 
 
