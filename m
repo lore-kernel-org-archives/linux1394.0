@@ -1,27 +1,32 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: csr1212 status
-Message-ID: <20030618041934.GM542@hopper.phunnypharm.org>
+Subject: Re: Bug report: 2.4.21 kernel
+Message-ID: <20030618033245.GL542@hopper.phunnypharm.org>
+References: <Pine.LNX.4.53.0306172328090.16946@blake.timetraveller.org> <20030618025027.GI542@hopper.phunnypharm.org> <20030618041135.GA16163@codepoet.org> <20030618031213.GJ542@hopper.phunnypharm.org> <20030618042013.GA16353@codepoet.org> <20030618031648.GK542@hopper.phunnypharm.org> <20030618042823.GA16446@codepoet.org>
 Mime-Version: 1.0
+In-Reply-To: <20030618042823.GA16446@codepoet.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 17 22:28:15 2003
+Date: Tue Jun 17 21:41:01 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Erik Andersen <andersen@codepoet.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-So, I got some time to make csr1212 compile. I wanted to start working
-on the code, but I have a pet peave about uncompilable code :)
+On Tue, Jun 17, 2003 at 10:28:23PM -0600, Erik Andersen wrote:
+> On Tue Jun 17, 2003 at 11:16:48PM -0400, Ben Collins wrote:
+> > > Perhaps it is time for pester people again about it....
+> > > Who knows?  Maybe we'll get lucky?
+> > 
+> > I emailed linux-kernel and linux-scsi about it, asking for comments, and
+> > got _nothing_.
+> 
+> Perhaps it will generate more discussion then if submitted
+> to Marcelo and suggested for actual inclusion into 2.4.x.
+> As often as not, no comments is actually a good sign....
 
-Note, I have removed the endian bits in csr1212.h for now. I am going to
-purge it. I really prefer the way that nodemgr's macros work.
-
-In the end I would prefer that csr1212 have no notion of endianess. All
-data that goes into it should be swapped already to native, and any data
-that comes out of it should be swapped (if needed) from native to big
-endian for the card.
-
-This should make the code in csr1212 much simpler.
+Get Marcelo to accept a patch? Now you really are going to make me laugh
+:)
 
 -- 
 Debian     - http://www.debian.org/
