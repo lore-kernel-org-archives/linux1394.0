@@ -1,123 +1,52 @@
-Message-ID: <3F7C9A69.1090805@bitplanet.net>
+Message-ID: <3F7C7E72.20108@bitplanet.net>
 From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 MIME-Version: 1.0
-Subject: Re: Incremental Bus Scan
-References: <3F7765DB.1010801@bitplanet.net>	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>	 <3F78B162.7030200@bitplanet.net>	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>	 <3F79BA9A.1000206@bitplanet.net>	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com> <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
-In-Reply-To: <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
+Subject: Re: Deprecating speed map
+References: <3F7B4887.4000805@bitplanet.net> <1065048920.6656.588.camel@stevek.sncorp.intranet.com>
+In-Reply-To: <1065048920.6656.588.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  2 14:38:03 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Oct  2 12:38:04 2003
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
 Steve Kinneberg wrote:
-> On Tue, 2003-09-30 at 11:39, Steve Kinneberg wrote:
-> 
-> > I haven't actually tried it out yet.  I do have an idea in mind for
-> > determining what happens when a bus reset is initiated during the 3
-> > phases of the bus reset.  Of course this would only test how a given PHY
-> > manufacturer implemented their chip.  If I get the chance to do this
-> > test, I'll be sure to report the results.
-> 
-> I've done some testing with initiating bus resets at near the same
-> time.  I've attached the code I used for testing.  The end result is
-> that there is a moment in time where a second bus reset can be initiated
-> but is not actually seen on the bus.
- >
-> The key to the testing is the rohci program whose sole purpose is to
-> initiate a bus reset at a certain time.  The rohci program takes 2
-> parameters: first is the base address of the OHCI chip, second is a time
-> offset.  The rohci program directly reads the IsochronousCycleTimer
-> register and writes the PhyControl register.  It'll initiate the bus
-> reset when the seconds portion of the IsochronousCycleTimer register
-> modulo 16 is 0 plus the passed in offset.  This allows for simple
-> synchronization with issuing a bus reset from another machine also
-> running rohci.  It's not perfect but close enough for this test.
+> On Wed, 2003-10-01 at 14:35, Kristian H=C3=B8gsberg wrote:
+>=20
+> > Hi,
+> >
+> > Another thing I'ld like to discuss, in relation to the incremental bus=
+=20
+> > scan algorithm, is deprecating the speed map.
 
-That's a cool idea, I particular like the trick of mapping the OHCI 
-controller into user space.  However, the outcome of the experiment is a 
-little disappointing...
-
-> Case 1:  Resets very close - rohci with offset of 0x10:
 [...]
-> Case 2: Resets fairly far apart - rohci with offset of 0x1800:
-[...]
-> Case 3: Resets at the right time to cause problems - rohci with offset
-> of 0x100:
-> One bus reset with only the second bus reset initiator having
-> initiated_reset set to 1.
-> 
-> Raw output from node with offset of 0:
-> ieee1394: local PHY: 02
-> ieee1394: Node 00:  initiated_reset: 1
-> ieee1394:     sid: 807f895a
-> ieee1394: Node 01:  initiated_reset: 0
-> ieee1394:     sid: 813f81d5
-> ieee1394:     sid: 81816000
-> ieee1394: Node 02:  initiated_reset: 0
-> ieee1394:     sid: 827f8c5c
-> 
-> Basically, this shows that there is a possibility that an updated config
-> rom will not be read if the initiated_reset bit is used to determine
-> which node need to be checked.
 
-I'm wondering if the self ID generation part of the self ID count 
-register was incremented twice in case 3.  The OHCI controller asserts 
-the bus reset interrupt throughout the bus reset, tree identify and self 
-ID phase, so even if there were two bus resets, only one interrupt would 
-be triggered.  If the generation was incremented twice, we could still 
-detect that something fishy was going on, and use the catch-all 
-mechanism where we re-read all bus info blocks.
+> > Thoughts?
+>=20
+> Sounds good to me.  A quick grep of the kernel code shows that eth1394
+> and sbp2 are the only users of it and a dummy value could be used in the
+> eth1394 case anyway since it only looks up the speed of data packets
+> destined for itself.  If there are no user space users of SPEED_MAP then
+> simply chucking it out the window and not handling requests to that
+> address range would be compliant with 1394a-2000.
 
-> A possible work around to ensure that the initiated_reset algorithm is
-> 100% reliable is to have the node that issues a bus reset verify that
-> its own initiated_reset bit is set and issue another bus reset if it is
-> not.  This is only an idea and should probably be discussed further. 
-> Keep in mind that not everyone will do such a reset verification.
+I just checked those two places and sbp2.c only uses it to determine the=20
+max speed from the local node to the sbp2 device - this functionality=20
+will be provided by the new topology code.  And as you say, eth1394 only=20
+looks up the speed of the local node.
 
-Yes, this is a good idea for the situation where we want to make sure 
-that remote nodes re-read our config-rom. But as you say, we can't 
-expect others to do the same so we may still miss a reset initiated by a 
-remote node.  Another mechanism is to use the GASP packet described in 
-P1394.1 (the bridging standard) section D1.4.  It is basically the bus 
-info block wrapped in a GASP packet.  The (draft) standard doesn't 
-specify when to use this packet (it's implementation dependent), but 
-suggests it shouldn't be used unless the config rom has changed. 
-However, like your work-around, we can't expect other nodes to use this 
-packet, so this doesn't solve the problem either.
+The only use for the speed map in user space would be streaming=20
+applications. You can't specify the transmit speed for asynchronous=20
+traffic. The raw iso transmit api takes a speed parameter, which=20
+specifies the speed the iso packets should be sent with.  Of course user=20
+  space can calculate the max speed from the self ID packets, but if=20
+there are streaming applications that use the speed map instead, maybe a=20
+raw1394 function should be added to query the max speed to a remote node.
 
-By the way, the incremental bus scan isn't something I've invented, it's 
-in the P1394.1 draft, annex E.  The standard says: "Because these 
-methods reduce the asynchronous traffic load on the bus subsequent to a 
-bus reset, all nodes are strongly encouraged to implement topology 
-analysis based upon self-ID packets."  They don't discuss the problem 
-with the missing initiated_reset bit, however.
-
-I've done a litte experiment myself - I used two bus powered development 
-boards with the exact same software loaded, a hub to provide power, and 
-my pci-lynx based sniffer (http://bitplanet.net/nosy).  My pc-card 
-pci-lynx card doesn't provide power, so in the initial setup (hoping the 
-ascii art doesn't get trashed in the mail):
-
-   +----------+   +---------+   +--------+   +-----+
-   | pci-lynx |---| board 1 |---| board 2|   | hub |
-   +----------+   +---------+   +--------+   +-----+
-
-the two boards are unpowered and pci-lynx card only sees itself on the 
-bus.  Now, with the sniffer running, I plug board 2 into the hub, so 
-that the boards are powered up at exactly the same time and I log the 
-traffic during boot-up.  I did the experiment several times, and the 
-results were quite consistent: I got two separate bus resets every time, 
-and the first board always sent out four quadlet read requests (for bus 
-info blocks) before the second reset was triggered.  I'm not sure how to 
-explain this, I can only think of electrical propagational delay between 
-board 1 and board 2 (4m * 5ns/m = 20ns = 2 instructions at 100MHz... I'm 
-not sure if this makes sense), and possibly difference in the clock 
-rates.  Anyway, the results were consistent - always two seperate bus 
-resets.  Do you have the equipment and time to do a similar experiment 
-with the setup you are working on?
+For now, I'll just discard the speed map entirely, when we fold the=20
+branch back into main, we'll see if somebody misses the speed map.
 
 Kristian
 
