@@ -1,33 +1,37 @@
-Message-Id: <200303272057.h2RKuurw021255@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: nodemgr in linux-2.4 = broken
-In-Reply-To: <1048722020.9511.167.camel@localhost>
-MIME-Version: 1.0
+Subject: Re: FireWire Help
+From: Mark Knecht <markknecht@attbi.com>
+In-Reply-To: <3E8232C2.6090707@keyww.com>
+References: <3E81E48F.6040203@keyww.com>
+	<NDBBLGIKBJENLAMOLFHGMEEIBLAB.mknecht@controlnet.com>
+	<20030326170530.C27340@morpheus>  <3E8232C2.6090707@keyww.com>
+Message-Id: <1048724949.1885.11.camel@Wizard>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 27 12:58:08 2003
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Mar 26 16:28:29 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
->> Guys, nodemgr in linux-2.4 is seriously broken. It is causing lots of
->> crashes when inserting/removing the ohci1394 driver. [...]
-> I have noticed this too, and why I am using a slighter older revision at
-> the client in Florida--my ohci1394.c reports Rev 810. I applied my
-> nodemgr/sbp2 logical unit patch to this revision, and it is stable. I
-> think we should start looking at diffs after Rev 810. [...]
+On Wed, 2003-03-26 at 15:07, Travis Griggs wrote:
+> 
+> I like both of these ideas. Dan's idea would be just so easy too. 
+> satsend/satget, multisend/multiget, howdysend/howdyget; all of these did 
+> this basic sort of thing. It's just a matter of reading/writing from 
+> fd's instead of patterns. tftp aka 1394ftp comes to mind. :)
+> 
+> -- 
+> Travis Griggs
+> Key Technology
+> One Man's Pink Plane is Another Man's Blue Plane
 
-This is not what I observe here. I see a specific problem in the
-nodemgr that is *very* old. This particular problem is obviously
-the same in Rev 5xx, 7xx, 8xx. I plan to look into this since I
-have the opportunity to provoke this problem with a certain
-combination of the hardware I have here. That is I know how to
-raise the probability of kernel oopses. (But I'm handicapped by
-lack of spare time, of specs, and of insight into the drivers.)
--- 
-Stefan Richter
--=====-=--== --== ==-==
-http://arcgraph.de/sr/
+I agree. I don't think this sort of app has to be as fancy as opening
+graphical network neighborhood things. (Although that would be sexy.) If
+we can just show ways to move files back and forth, that would be
+useful, and might lead to some motivated individual taking it further.
+
+Cool ideas!
 
 
 
