@@ -1,52 +1,33 @@
-Message-ID: <001901c2c7e0$b458b7b0$1f00a8c0@FujitsuLaptop>
-Reply-To: "Rishi Viner" <rishiviner@pavement.com.au>
-From: "Rishi Viner" <rishiviner@pavement.com.au>
-References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be> <20021223150023.GS504@hopper.phunnypharm.org> <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be>
-Subject: Re: video1394 driver problems with DCAM camera (Basler)
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: BUG
+Message-ID: <20030128222100.C10576@morpheus>
+References: <Pine.LNX.4.50.0301281856390.8877-100000@nemesis.cs.yorku.ca>
+Mime-Version: 1.0
+In-Reply-To: <Pine.LNX.4.50.0301281856390.8877-100000@nemesis.cs.yorku.ca>; from hogue@cs.yorku.ca on Tue, Jan 28, 2003 at 07:02:10PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 29 13:53:03 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jan 28 19:22:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: hogue@cs.yorku.ca
+To: Andrew Hogue <hogue@cs.yorku.ca>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Andrew,
+* Andrew Hogue (hogue@cs.yorku.ca) wrote:
+> It turns out that we had 1GB of memory on this machine and the fix was
+> simply to limit it to 512MB.  This seems to have fixed the bug and it
+> works properly in DMA mode now.
 
-We have had a similar problem here with a machine with 1Gb of RAM and got
-the following advice from the list. 896M is better than 512!
+Yes, this is a bug in video1394. It has not been re-written for the
+new PCI DMA API, so it breaks on highmem machines.
 
-Good Luck,
+Ben, what do you think about checking this:
 
-Rishi Viner.
+#ifdef CONFIG_HIGHMEM
+#error don't try to use video1394
 
------ Original Message -----
-From: "Damien Douxchamps" <d.douxchamps@tele.ucl.ac.be>
-To: "Ben Collins" <bcollins@debian.org>
-Cc: "Rishi Viner" <rishiviner@pavement.com.au>;
-<linux1394-devel@lists.sourceforge.net>; "David Ergo" <ergo@tele.ucl.ac.be>
-Sent: Tuesday, December 24, 2002 4:05 AM
-Subject: Re: video1394 driver problems with DCAM camera (Basler)
-
-
-Hi Ben, all,
-
-We have several computers here, and all computers with more than 1GB or
-more have more than erratic results: no image, system lockup,...
-
-If I add the parameter 'mem=896M' at the kernel boot, everything is
-fine. If I recompile the kernel without hi memory support, everything is
-fine again.
-
-There was a thread about this initiated by David Ergo some time ago on
-libdc1394-devel, and the conclusion, IIRC, was that video1394 was using
-old-style DMA while a new PCI API is now available. I don't know much
-about these kernel innards stuff so I can't help much more...
-
-Damien
-
+Regards,
+Dan
 
 
 
