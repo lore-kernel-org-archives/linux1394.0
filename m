@@ -1,24 +1,19 @@
-Subject: in_bus_reset watchdog
-Message-ID: <OF35E0DA7B.35A15DF9-ONC1256CDD.007BCEF3@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
+Message-ID: <3E627061.9010005@cs.unc.edu>
+From: Justin Hensley <hensley@cs.unc.edu>
 MIME-Version: 1.0
+Subject: effects on libdc1394?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  2 14:41:01 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Sun Mar  2 13:06:55 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-As I still suffer from getting stuck in a in_bus_reset state, I=B4d
-like to write a small "watchdog" app that monitors ieee1394 and
-reboots if I get stuck in in_bus_reset.
+Will the latest linux1394 code (2.4 kernel) still work with libdc1394? 
+What about rawiso support?
 
-How can I check this from userspace? Is the only way to do this
-to parse /proc/bus/ieee1394/devices?
-
-Regards
-      Mathias
-
+thanks!
+-j
 
 
 
