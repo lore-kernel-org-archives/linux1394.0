@@ -4,37 +4,38 @@ References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br>
 	<orfzbo3bwj.fsf@free.redhat.lsd.ic.unicamp.br>
 	<200403311750.40194.dtor_core@ameritech.net>
 	<20040401060225.GA11850@core.prvt.inr.net>
-	<or65cglxpy.fsf@livre.redhat.lsd.ic.unicamp.br>
 From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
-In-Reply-To: <or65cglxpy.fsf@livre.redhat.lsd.ic.unicamp.br>
-Message-ID: <or7jwwl0ai.fsf@livre.redhat.lsd.ic.unicamp.br>
+In-Reply-To: <20040401060225.GA11850@core.prvt.inr.net>
+Message-ID: <or65cglxpy.fsf@livre.redhat.lsd.ic.unicamp.br>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr  3 22:35:02 2004
+Date: Sat Apr  3 10:33:00 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dmitry Torokhov <dtor_core@ameritech.net>
 Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
 
-On Apr  3, 2004, Alexandre Oliva <oliva@lsd.ic.unicamp.br> wrote:
+On Apr  1, 2004, Dmitry Torokhov <dtor_core@ameritech.net> wrote:
 
-> Same here.  My RAID1 arrangement with two external Firewire disks
-> survived an all-nighter with this patch.  Yay!  Thanks,
+> For what it worth the patch below allowed me to copy about 20Gb of data
+> to and from my external HD today.
 
-Spoke too soon :-(
+Same here.  My RAID1 arrangement with two external Firewire disks
+survived an all-nighter with this patch.  Yay!  Thanks,
 
-I ran into a problem with similar symptoms to the ones I used to have
-before early this evening: apparently one of the disks entered
-power-save mode (lots of aborted sbp2 commands messages) and its raid
-member was marked as faulty, but the system kept happily going.  A few
-hours later, the other disk experienced a similar sequence of aborted
-sbp2 commands, a SCSI error and then the whole raid device became
-unavailable, and the ext3 filesystem had a journal I/O commit error
-and was remounted R/O.
+Unfortunately, I found the following messages printed at boot time a
+bit suspicious:
 
-No stack trace at this time, except for the ext3 journal commit
-failure after the raid device became unavailable :-(
+include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
+drivers/ieee1394/ieee1394_core.c:1016: spin_unlock(include/linux/skbuff.h:22906f8c) not locked
+include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
+drivers/ieee1394/ieee1394_core.c:1016: spin_unlock(include/linux/skbuff.h:22906f8c) not locked
+include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
+
+This was right before:
+
+scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
 
 -- 
 Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
