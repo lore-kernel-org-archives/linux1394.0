@@ -1,48 +1,59 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: System load on isochronous traffic
-Message-ID: <20030616210844.A23296@morpheus>
-References: <5586DDC4D6DEF04CA34515FCDA8B718CCCFD@ntexchange.fillfactory.com>
-Mime-Version: 1.0
-In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCCFD@ntexchange.fillfactory.com>; from Pieter.Willems@FillFactory.com on Mon, Jun 16, 2003 at 08:59:48AM +0200
+From: Wang Zhi <wangzhi@liming.com>
+Message-ID: <00d601c3346c$8cb880c0$0a0345a8@wangzhi>
+Subject: Re: how to do async
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_00CF_01C334AE.8C27FA90"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 16 18:09:08 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Jun 16 18:03:25 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Willems <Pieter.Willems@FillFactory.com>
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-* Pieter Willems (Pieter.Willems@FillFactory.com) wrote:
-> When I try to send isochronous packets with a length of 4096, a lot of
-> them get dropped or it doesn't work at all.
+This is a multi-part message in MIME format.
 
-I think the max packet size you can send is 4088 bytes
-(PAGE_SIZE-8). That might work a little better for you.
+------=_NextPart_000_00CF_01C334AE.8C27FA90
+Content-Type: text/plain; charset="gb2312"
+Content-Transfer-Encoding: base64
 
-Sending large packets without doing anything else should not load the
-system down. It will stress your PCI bus bandwidth but not the
-CPU. (although if you do a printf() for each packet, that will load
-the CPU - 8000 printfs per second is a LOT, and will cause bottlenecks
-in the VGA console or xterm!)
+ICAgIExvb2sgYXQgdGhpczoNCmh0dHA6Ly93d3cuaWN0LnR1d2llbi5hYy5hdC9pZWVlMTM5NC9v
+cGVuc291cmNlLmh0bWwNCjxodHRwOi8vd3d3LmljdC50dXdpZW4uYWMuYXQvaWVlZTEzOTQvb3Bl
+bnNvdXJjZS5odG1sPiANCiJEZW1vbnN0cmF0aW9uIGFuZCB0ZXN0IHV0aWxpdGllcyIgc2VjdGlv
+bi4NCiANCiAgICBOb3RlIHRoYXQgeW91IHNob3VsZCB1cGdyYWRlIHlvdXIga2VybmVsIHRvIDIu
+NC4yMCAocmVjb21tZW5kZWQpIGFuZA0KbWFrZSBhbiBpZWVlMTM5NCBwYXRjaCwgdGhlbiB5b3Ug
+c2hvdWxkIHVzZSB0aGUgbW9zdCByZWNlbnQgbGlicmF3MTM5NC4NCkFsbCBvZiB0aGVzZSBleGNl
+cHQgMi40LjIwIGtlcm5lbCBjYW4gYmUgb2J0YWluZWQgZnJvbSB0aGUgYWJvdmUgc2l0ZS4NClBs
+ZWFzZSByZWFkIHRoZSB3ZWJwYWdlIGNhcmVmdWxseSwgeW91IHdpbGwgZ2V0IGFsbCB5b3Ugd2Fu
+dC4NCiAgICBJJ3ZlIHNwZW50IHNvbWUgZGF5cyB0byByZWFjaCB0aGlzLCBhbmQgc29tZSBuaWNl
+IGd1eXMgaGVscGVkIG1lLiBTbw0KSSB0aGluayB0aGVyZSBzaG91bGQgYmUgc29tZW9uZSB3aG8g
+bmVlZCB0aGlzIGluZm9ybWF0aW9uIGFsc28uIA0KICAgIFdpc2ggeW91IGdvb2QgbHVjayENCg==
 
-> Knowing all this, I suppose that the libraw makes a copy from the
-> user buffer to the kernel buffer. Isn't there a way that I can realy
-> use DMA because I don't want to use the kernel buffer.
+------=_NextPart_000_00CF_01C334AE.8C27FA90
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: text/plain; charset="gb2312"
 
-raw1394 uses DMA. The data pointer you get in your iso handler is a
-pointer to the very same piece of memory from which the 1394 card will
-transmit or receive the data.
+PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
+L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
+IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
+PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgTG9vayBhdCB0
+aGlzOjwvRk9OVD48L0RJVj4NCjxESVY+PEZPTlQgc2l6ZT0yPjxBIA0KaHJlZj0iaHR0cDovL3d3
+dy5pY3QudHV3aWVuLmFjLmF0L2llZWUxMzk0L29wZW5zb3VyY2UuaHRtbCI+aHR0cDovL3d3dy5p
+Y3QudHV3aWVuLmFjLmF0L2llZWUxMzk0L29wZW5zb3VyY2UuaHRtbDwvQT48L0ZPTlQ+PC9ESVY+
+DQo8RElWPjxGT05UIHNpemU9Mj4iRGVtb25zdHJhdGlvbiBhbmQgdGVzdCB1dGlsaXRpZXMiIHNl
+Y3Rpb24uPC9GT05UPjwvRElWPg0KPERJVj48Rk9OVCBzaXplPTI+PC9GT05UPiZuYnNwOzwvRElW
+Pg0KPERJVj48Rk9OVCBzaXplPTI+Jm5ic3A7Jm5ic3A7Jm5ic3A7IE5vdGUgdGhhdCB5b3Ugc2hv
+dWxkIHVwZ3JhZGUgeW91ciBrZXJuZWwgdG8gDQoyLjQuMjAgKHJlY29tbWVuZGVkKSBhbmQgbWFr
+ZSBhbiBpZWVlMTM5NCBwYXRjaCwgdGhlbiB5b3Ugc2hvdWxkIHVzZSB0aGUgbW9zdCANCnJlY2Vu
+dCBsaWJyYXcxMzk0LiBBbGwgb2YgdGhlc2UgZXhjZXB0IDIuNC4yMCBrZXJuZWwgY2FuIGJlIG9i
+dGFpbmVkIGZyb20gdGhlIA0KYWJvdmUgc2l0ZS4gUGxlYXNlIHJlYWQgdGhlIHdlYnBhZ2UgY2Fy
+ZWZ1bGx5LCB5b3Ugd2lsbCBnZXQgYWxsIHlvdSANCndhbnQuPC9GT05UPjwvRElWPg0KPERJVj48
+Rk9OVCBzaXplPTI+Jm5ic3A7Jm5ic3A7Jm5ic3A7IEkndmUgc3BlbnQgc29tZSBkYXlzIHRvJm5i
+c3A7cmVhY2ggdGhpcywgDQphbmQgc29tZSBuaWNlIGd1eXMgaGVscGVkIG1lLiBTbyBJIHRoaW5r
+IHRoZXJlIHNob3VsZCBiZSBzb21lb25lIHdobyBuZWVkIHRoaXMgDQppbmZvcm1hdGlvbiBhbHNv
+LiA8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05UIHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgV2lz
+aCB5b3UgZ29vZCANCmx1Y2shPC9GT05UPjwvRElWPjwvQk9EWT48L0hUTUw+DQo=
 
-This is not quite as flexible as DMA from arbitrary user
-addresses. (putting the data IN the DMA buffer sometimes requires an
-extra copy, since you don't know when the xmit handler will be
-called). In the future we may add a more flexible DMA mechanism to
-allow you to queue packets from anywhere in the DMA buffer at any
-time. This is not currently implemented however.
-
-Regards,
-Dan
+------=_NextPart_000_00CF_01C334AE.8C27FA90--
 
 
 
