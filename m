@@ -1,55 +1,46 @@
-Subject: RE: [Jackit-devel] alsa pcm_jack plugin
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com>
-References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com>
-Message-Id: <1046379477.8739.99.camel@insanity.tek.net>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Minimize the latancy of DVTS
+Message-ID: <20030227155846.A25497@morpheus>
+References: <20030227144803.A25298@morpheus> <NDBBLGIKBJENLAMOLFHGEEAABJAB.mknecht@controlnet.com>
 Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGEEAABJAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Thu, Feb 27, 2003 at 12:47:43PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 27 13:02:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 27 12:59:26 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Mark Knecht <mknecht@controlnet.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+Cc: Dan Dennedy <dan@dennedy.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-02-27 at 18:33, Mark Knecht wrote:
-> Bob,
-
->    1394 OHCI has a few modes of operation, but the controller is a DMA
-> engine that can interrupt at a number of times, one of them being when a
-> Cycle Start packet arrive.
-
-I should pay more attention :)
-
-
->    As for clock synchronization, that's going to be an interesting issue.
-> I'm not sure it can be done, actually, but that's a very long conversation
-> better left for later this week or next. I think we're going to have a
-> number of different configurations we need to look at:
+* Mark Knecht (mknecht@controlnet.com) wrote:
+> I guess I was thinking that there may be multiple protocols in this area:
 > 
-> 1) A machine with a sound card and 1394. In this case I suggest the sound
-> card is the Master clock and 1394 runs unsynchronized.
+> AMDTP
+> mLAN
+> Linux_Link (or whatever we might call it.)
+> 
+> etc.
+> 
+> They will all likely use some for of 61883 packet format, and hence leverage
+> the AMDTP work done so far, but potentially different types of connection
+> management. We just want to be able to add these things as the need arises.
 
-I really *really* want to syncronise these clocks.  Is it possible to
-slave an OHCI controller's clock to one not on the bus (and thus force
-the bus to slave to it aswell)?
+Yes, definitely. libiec61883 should handle any 61883-based protocol.
 
-Other than this, that's what I was thinking :)
+I think as far as audio is concerned, the only issue is a user-space
+sound driver... AMDTP is currently implemented as a kernel module,
+however we all agree that it should become a user-level service based
+on libiec61883 and rawiso. I am not sure whether ALSA or JACK can work
+with a user-space sound driver now, but they will need this capability
+in order to drive AMDTP.
 
+Don't worry about the plug management too much. It's just a way of
+letting a 1394 device know that you want to talk to it, and of
+selecting an unused channel to communicate on.
 
-> 2) A machine with only 1394. In this case, 1394 generates the Alsa clock,
-> and we run Alsa and Jack from it. Audio, MIDI and control information is
-> sent and received via 1394 as a digital stream. The 1394 clock on this
-> machine will sync, by definition, with the 1394 clocks on the other
-> machines.
-
-Ditto; the 1394 dma engine acts as the alsa interrupt source, which
-eventually initiates the jack graph's processing.
-
-Bob
-
--- 
-Bob Ham <rah@bash.sh>
+Regards,
+Dan
 
 
 
