@@ -1,29 +1,65 @@
-Message-Id: <200401151935.i0FJZAwb024673@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: 2.4.23, IDE->FW harddisk, sbp2, and system freeze
-In-Reply-To: <20040115133553.GK1159@phunnypharm.org>
-MIME-Version: 1.0
+Subject: Re: libraw1394 config rom update patches - take 2
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20040114172907.GA486@phunnypharm.org>
+References: <1064340728.6656.94.camel@stevek.acms.com>
+	 <1065460474.19790.7.camel@stevek.sncorp.intranet.com>
+	 <3F89B84B.9070606@ict.tuwien.ac.at>
+	 <1066322810.9964.4431.camel@stevek.sncorp.intranet.com>
+	 <20040114141226.GD507@phunnypharm.org>
+	 <1074098332.6574.287.camel@stevek.sncorp.intranet.com>
+	 <20040114154412.GN507@phunnypharm.org>
+	 <1074100987.6574.327.camel@stevek.sncorp.intranet.com>
+	 <20040114172907.GA486@phunnypharm.org>
+Message-Id: <1074194052.6574.352.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 15 11:36:02 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Jan 15 11:15:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> I know for sure that fat32 is horrible on sbp2.
+On Wed, 2004-01-14 at 09:29, Ben Collins wrote:
+> On Wed, Jan 14, 2004 at 09:23:07AM -0800, Steve Kinneberg wrote:
+> > On Wed, 2004-01-14 at 07:44, Ben Collins wrote:
+> > > On Wed, Jan 14, 2004 at 08:38:53AM -0800, Steve Kinneberg wrote:
+> > > > On Wed, 2004-01-14 at 06:12, Ben Collins wrote:
+> > > > > Was this last patch still good? If so, I am going to apply it today.
+> > > > 
+> > > > I'm not entirely sure at this point.  The libraw1394 patch should be
+> > > > really close.  The kernel side patch may need a few fixes (and only
+> > > > applies to the config-rom branch).  If you commit the libraw1394 patch,
+> > > > you'll probably want to at least make a stub in the kernel raw1394.c.  I
+> > > > seem to recall trying the case where libraw1394 was updated and the
+> > > > kernel was not and getting unexpected results.
+> > > 
+> > > Ok. Speaking of config-rom, how's the branch looking at this point? I
+> > > want to start merging branches into trunk soon.
+> > 
+> > Actually, I have a few pending changes that I need to clean up that need
+> > to go in there:  the per host allocation, raw1394 configrom update, and
+> > changes to the nodemgr to use csr1212.  I don't really have those
+> > changes separated out from each other.  I'll try to work on that tonight
+> > after work so that I can commit them in the morning.
+> 
+> In addition, it needs to be forward ported to trunk. That's probably the
+> biggest pain in the ass. I can do that after you get things in there. We
+> can leave that branch around for awhile so folks can use it for 2.4 if
+> they need to.
 
-It is, indeed. But is it any better on e.g. an IDE disk?
+Everything that I've had pending has been committed to the
+config-rom-2.4 branch.  The raw1394 change should probably fit into
+trunk without too much trouble.  The nodemgr change may be more
+"interesting".  Both will require the csr1212 modules to be put in trunk
+as well.
 
-> That may be causing some of the problems.
-
-Fat32 caused performance problems in my experience, but no
-stability problems. Though I don't know how stable an NFS server
-runs on fat32. On the other hand, an NFS server won't cause
-aborted SCSI commands.
 -- 
-Stefan Richter
--=====-=-=-- ---= -====
-http://arcgraph.de/sr/
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
 
 
 
