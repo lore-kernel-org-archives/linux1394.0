@@ -1,36 +1,39 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Hanging on 2.4.21-pre7 ?
-Message-ID: <20030416190447.GP16706@phunnypharm.org>
-References: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca> <20030416113829.A31493@morpheus> <Pine.LNX.4.53.0304161140450.17218@nemesis.cs.yorku.ca> <20030416115951.A31618@morpheus> <Pine.LNX.4.53.0304161218360.17218@nemesis.cs.yorku.ca> <20030416123531.A31880@morpheus>
+Subject: Re: 2.5.67-mm3: Bad: scheduling while atomic with IEEE1394 then hard freeze ( lockup on CPU0)
+Message-ID: <20030416180906.GN16706@phunnypharm.org>
+References: <20030416000501.342c216f.philippe.gramoulle@mmania.com> <20030415160530.2520c61c.akpm@digeo.com> <20030416004933.GI16706@phunnypharm.org> <20030416184528.19c20372.philippe.gramoulle@mmania.com>
 Mime-Version: 1.0
-In-Reply-To: <20030416123531.A31880@morpheus>
+In-Reply-To: <20030416184528.19c20372.philippe.gramoulle@mmania.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 12:13:09 2003
+Date: Wed Apr 16 11:18:01 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Andrew Hogue <hogue@cs.yorku.ca>, linux1394-devel@lists.sourceforge.net
+To: Philippe Gramoull? <philippe.gramoulle@mmania.com>
+Cc: Andrew Morton <akpm@digeo.com>, linux-kernel@vger.kernel.org, Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net
 
-On Wed, Apr 16, 2003 at 12:35:31PM -0400, Dan Maas wrote:
-> * Andrew Hogue (hogue@cs.yorku.ca) wrote:
-> > How should I start debugging this?
+On Wed, Apr 16, 2003 at 06:45:28PM +0200, Philippe Gramoull? wrote:
+> Hello,
 > 
-> We need to find out more about where the hang/crash occurs.
+> On Tue, 15 Apr 2003 20:49:33 -0400
+> Ben Collins <bcollins@debian.org> wrote:
+> 
+>   | > The 1394 warnings are known about and I think Ben is working on it.
+>   | 
+>   | Yeah, they are fixed in the linux1394 tree. I'm getting ready to push
+>   | them to Linus.
+> 
+> You mean the tree available with :
+> 
+> svn checkout svn://svn.linux1394.org/ieee1394/trunk/ ieee1394 ?
+> 
+> Because i tried with checkouted revision 867 few minutes ago and i still have the "bad: scheduling
+> while atomic!" message when i rmmod the modules ( modules init tools were upgraded to 0.9.11a)
+> 
+> DV camcorder still doesn't seem to work ( with dvgrab for example )
 
-I noticed one thing that when nodemgr_remove_host is called, that
-host->driver->name is null (the verbose debug showed this when the
-nodemgr thread exited).
-
-Maybe the nodemgr does not like some of the NULL's in the dummy_driver
-that gets assigned to the host just before highlevel_remove_host() gets
-called, which in turn calls down to the nodemgr's remove host callback.
-
-
-Maybe the timing of switching out the driver ops for the host is really
-bad.
-
+Thanks, this was one I wasn't aware of.
 
 -- 
 Debian     - http://www.debian.org/
