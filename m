@@ -1,67 +1,48 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: video1394 single-buffer patch for kernel 2.6.9
-Message-ID: <20050318152053.GC19709@internal>
-References: <34165.63.168.60.138.1110983078.squirrel@www.dennedy.org> <OFAC4C6FC6.8F68393E-ONC1256FC7.003B55EE-C1256FC7.003BA2F3@philips.com>
+From: Tobias Klauser <tklauser@nuerscht.ch>
+Subject: [UPDATE PATCH] drivers/ieee1394/pcilynx.c: Use the DMA_32BIT_MASK constant
+Message-ID: <20050318171424.GD3356@localhost.localdomain>
+References: <20050308134328.GB5311@localhost.localdomain>
 Mime-Version: 1.0
-In-Reply-To: <OFAC4C6FC6.8F68393E-ONC1256FC7.003B55EE-C1256FC7.003BA2F3@philips.com>
+In-Reply-To: <20050308134328.GB5311@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 18 09:55:36 2005
+Date: Fri Mar 18 09:15:23 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: markus.tavenrath@philips.com
-Cc: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
+To: kernel-janitors@lists.osdl.org
+Cc: linux1394-devel@lists.sourceforge.net, andreas.bombe@munich.netsurf.de
 
-Can you fixup the tabs in the one function you created?
+The previous patch did not compile cleanly on all architectures so
+here's a fixed one.
 
-On Thu, Mar 17, 2005 at 11:50:18AM +0100, markus.tavenrath@philips.com wrote:
-> Hi,
-> 
-> As I do not have access to anything else than an http proxy at work I've 
-> created a new patch against 2.6.11-mm4.
-> 
-> 
-> 
-> 
-> 
-> 
-> Markus wrote:
-> > I've ported my single-buffer patch to kernel 2.6.9. As always I've
-> > testes  receiving, but not transmitting images. Could you give me some
-> > feedback if  it will be integrated into further versions, and if not,
-> > what is missing  to make it acceptable.
-> 
-> I started testing your patch, but it needs to merge against the latest
-> version of ieee1394, the patch did not cleanly apply at all, and it looked
-> like it would take a while to merge manually. I have been extremely busy
-> lately so I deferred the task for some later time. I need a patch against
-> the latest version of ieee1394 you can get. If you can not get ieee1394
-> from our subversion due to ongoing DNS issues, then please use kernel
-> 2.6.11 with the -mm patch. Or convince some libdc1394 developers to bring
-> your patch up to this version. Otherwise, I do not think I am afraid I may
-> never get around to it.+-DRD-+
-> 
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF email is sponsored by - The IT Product Guide
-> Read honest & candid reviews on hundreds of IT Products from real users.
-> Discover which products truly live up to the hype. Start reading now.
-> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-> 
+Use the DMA_32BIT_MASK constant from dma-mapping.h when calling
+pci_set_dma_mask() or pci_set_consistent_dma_mask()
+These patches include dma-mapping.h explicitly because it caused errors
+on some architectures otherwise.
+See http://marc.theaimsgroup.com/?t=108001993000001&r=1&w=2 for details
 
+Signed-off-by: Tobias Klauser <tklauser@nuerscht.ch>
 
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+--- linux-2.6.11.orig/drivers/ieee1394/pcilynx.c	2005-03-02 12:50:39.000000000 +0100
++++ linux-2.6.11/drivers/ieee1394/pcilynx.c	2005-03-18 16:00:11.000000000 +0100
+@@ -43,6 +43,7 @@
+ #include <linux/fs.h>
+ #include <linux/poll.h>
+ #include <linux/kdev_t.h>
++#include <linux/dma-mapping.h>
+ #include <asm/byteorder.h>
+ #include <asm/atomic.h>
+ #include <asm/io.h>
+@@ -1527,7 +1528,7 @@ static int __devinit add_card(struct pci
+ 
+         error = -ENXIO;
+ 
+-        if (pci_set_dma_mask(dev, 0xffffffff))
++        if (pci_set_dma_mask(dev, DMA_32BIT_MASK))
+                 FAIL("DMA address limits not supported for PCILynx hardware");
+         if (pci_enable_device(dev))
+                 FAIL("failed to enable PCILynx hardware");
 
 
 
