@@ -1,51 +1,42 @@
-From: Jim Radford <radford@indigita.com>
-Subject: Re: [PATCH] sbp2 re-plug support
-Message-ID: <20030321221134.GA12000@control2.indigita.com>
-References: <20030318093228.GA29593@control2.indigita.com> <20030320224229.GA28615@ca-server1.us.oracle.com>
+From: Unrau Alexander <unrau@papillon.ru>
+Subject: Re: Large buffer for ARM in raw1394
+Message-Id: <20030321160655.54e54a56.unrau@papillon.ru>
+In-Reply-To: <20030227142945.C25222@morpheus>
+References: <20030227204314.3ddb491b.unrau@papillon.ru>
+	<20030227142945.C25222@morpheus>
 Mime-Version: 1.0
-In-Reply-To: <20030320224229.GA28615@ca-server1.us.oracle.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 21 14:13:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Mar 21 03:00:03 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manish Singh <manish.singh@oracle.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 20, 2003 at 02:42:29PM -0800, Manish Singh wrote:
-> On Tue, Mar 18, 2003 at 01:32:35AM -0800, Jim Radford wrote:
-> >   o Currently any scsi command received during disconnect get
-> >     I/O errors, where I'm guessing we should return DID_BUS_BUSY
-> >     so that they just keep getting retried until we are re-plugged or 
-> >     timeout. I'm not sure how to do this.  Suggestions?
+> That is precisely what you need to do. We have a special API dedicated
+> to this - see dma.c and dma.h in the ieee1394 directory. dv1394,
+> video1394, and raw1394 all make use of it.
 
-> IIRC, that's not good enough, since the SCSI layer will give up after a
-> small number of retries even with DID_BUS_BUSY. You'd want to use
-> scsi_block/unblock_requests for the duration of the busy time (as I've
-> done in a previous patch posted to this list).
+Im need allocate large (several megabytes) block ARM memory,
+and have fast access to it from userspace application.
 
-Hi Manish,
+It need for developed custom device (CCD camera) based on
+the chip TSB43AA82A which not supported isochronous transfer.
 
-Thanks, scsi_block/unblock_requests is almost what I'm looking for,
-but as far as I can see it disables on a per host, not per device,
-basis, and I'd like per device.
+I see two way of solution this problem:
+1. Write new hi-level driver with needed me functionality,
+   but most part of this functionality already present in raw1394.
+2. Propose modify raw1394 for add access to ARM block from user
+   space. But in current version of the raw1394, mmap already used for
+   isochronous recieve/transmit.
+   May be alloc offset range from begin of file for various types
+   of memory mapped blocks? (Or it is bad idea?)
 
-There is a device_blocked field in the Scsi_Device structure but it
-seems to be controlled by the scsi mid layer.  We might need a
-device_self_blocked field in Scsi_Device that we can control analogous
-to situation with the host_self_blocked and host_blocked fields in
-Scsi_Host.
+I do not know what me solution this problem?
 
-BTW, in looking at your patch it seems that you unblock the host after
-the first device gets sbp2_update'ed, not after the last device on the
-host gets updated, so with lots of devices there should still be the
-same hole.  Of course currently we don't get notified when the last
-device on a host gets updated. :-) One thing to try here would be to
-disable per device (like above) on a reset and enable per device on
-the update.
-
--Jim
+-- 
+Unrau Alexander
+Papillon Systems
+ICQ#66740044
 
 
 
