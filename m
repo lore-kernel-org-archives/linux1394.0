@@ -1,46 +1,38 @@
-Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
-References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br>
-	<or65clahs5.fsf@free.redhat.lsd.ic.unicamp.br>
-	<orfzbo3bwj.fsf@free.redhat.lsd.ic.unicamp.br>
-	<200403311750.40194.dtor_core@ameritech.net>
-	<20040401060225.GA11850@core.prvt.inr.net>
-From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
-In-Reply-To: <20040401060225.GA11850@core.prvt.inr.net>
-Message-ID: <or65cglxpy.fsf@livre.redhat.lsd.ic.unicamp.br>
+Message-Id: <200404030604.i3364032029784@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] enable cycle master
+In-Reply-To: <20040402140051.GA32113@codepoet.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr  3 10:33:00 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Apr  2 22:05:05 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dmitry Torokhov <dtor_core@ameritech.net>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+To: andersen@codepoet.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Apr  1, 2004, Dmitry Torokhov <dtor_core@ameritech.net> wrote:
+On  2 Apr, Erik Andersen wrote:
+> I still get sbp2 login
+> timeouts on that one card for cold pluged devices.
 
-> For what it worth the patch below allowed me to copy about 20Gb of data
-> to and from my external HD today.
+Does not surprise me. Like the subject says, the patch adds only
+an obscure (though required by standard) feature for iso
+operation. It does not interfere with asynch hilivel like sbp2.
 
-Same here.  My RAID1 arrangement with two external Firewire disks
-survived an all-nighter with this patch.  Yay!  Thanks,
+(As I said before, it surprises me though that the present part
+of this code region, the root selection/ root holdoff, disturbs
+SBP-2 functionality.) Erik, maybe the PHY of the card in question
+is buggy WRT operation as root node, e.g. arbitration granting
+and so forth? When you run the bus with your own patch, may the
+card be root, or is there *always* an external node being root?
 
-Unfortunately, I found the following messages printed at boot time a
-bit suspicious:
-
-include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
-drivers/ieee1394/ieee1394_core.c:1016: spin_unlock(include/linux/skbuff.h:22906f8c) not locked
-include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
-drivers/ieee1394/ieee1394_core.c:1016: spin_unlock(include/linux/skbuff.h:22906f8c) not locked
-include/linux/skbuff.h:590: spin_lock(include/linux/skbuff.h:22906f8c) already locked by drivers/ieee1394/ieee1394_core.c/1003
-
-This was right before:
-
-scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
-
+If the latter is true, what happens when you select the card as
+new root and reset the bus manually (using e.g. 1394commander)?
 -- 
-Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
-Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
-Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+Stefan Richter
+-=====-=-=-- -=-- ---==
+http://arcgraph.de/sr/
+
 
 
 
