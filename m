@@ -1,53 +1,69 @@
-Message-Id: <200403242059.i2OKxook011432@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: linux1394-Plug & Play
-In-Reply-To: <6C45CB2833D9604A935EC3F570D3D9D3F9BA3F@cp-its-exs01.mail.saic.com>
+Message-ID: <4061DC11.3000004@key.net>
+From: Travis Griggs <tgriggs@key.net>
 MIME-Version: 1.0
+Subject: bus reset handler
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 24 13:01:01 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Mar 24 11:07:04 2004
+Content-Type: text/plain;
+	charset="us-ascii";
+	format="flowed"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: BENNY.M.GOTHARD@saic.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On 23 Mar, Gothard, Benny M. wrote:
-> We have an application where we want the plug and play when a new device is
-> added to 1394 chain to "not renegotiate" priorities and bus until we issue
-> a sw command to allow this to occur. The same would be true if an existing
-> connection got broken.
-> This is because we want the isochronous data to continue until we get to a
-> good time in the real-time event [...]
+I've got cpu which recieves data over isoc firewire, does some 
+processing, and then sends it out. The rcv and xmit run in different 
+threads. My understanding, is that to deal elegantly with nodes dropping 
+on and off the bus, I need to have a bus_reset_handler, at least for the 
+xmit handle. It doesn't seem to be firing though. When I do change the 
+bus (reboot one of the supplying devices), the xmit thread gets weird. 
+Sometimes be restarting the thread, things will kind of work for a short 
+spurt, but ultimately it never seems to really recover. I'm using 2.6.1 
+with 1105 ieee1394 and 139 libraw. Given some of the traffic about the 
+1394 problems in the latest 2.6.4 release, I've been a bit leary about 
+trying that... maybe they're different issues though?
 
-I don't understand you here. There are no *priorities* to
-negotiate.
+The code I use to setup the handler looks like:
+...
+     isoEjectionHandle = raw1394_new_handle_on_port(0);
+     if(!isoEjectionHandle) return ERROR;
 
-In case of isochronous streaming, one node allocates isochronous
-*resources* (channel and bandwith). The resources are lost after
-a bus reset but can be re-allocated. Reallocation must happen
-within 1000ms after a bus reset, else the respective stream must
-be stopped.
+     if(raw1394_busreset_notify(isoEjectionHandle, RAW1394_NOTIFY_ON))
+     {
+         logPError("raw1394_busreset_notify");
+         return ERROR;
+     }
+     raw1394_set_bus_reset_handler(isoEjectionHandle, resetEjectionHandler);
+...
 
-Regarding "plug and play":
+And then the handler itself looks like:
 
-You can disable *hotplug* handling by the Linux user space simply
-by modifiying or removing the ieee1394 agent scripts in
-/etc/hotplug, or disable hotplug in the kernel configuration (if
-user space hotplug event handling disturbs your application in
-any way).
+int32_t resetEjectionHandler(raw1394handle_t handle, uint32_t generation)
+{
+     logInfo("1394 xmit: reset detected");
+     raw1394_iso_stop(isoEjectionHandle);
+     raw1394_iso_shutdown(isoEjectionHandle);
+     raw1394_update_generation(handle, generation);
+     startFirewireEjection();
+     return 0;
+}
 
-These hotplug scripts essentially load kernel modules or launch
-application programs according to device add events but can also
-react on device removal.
+But it never fires, because I never see that logInfo show up in my log 
+files.
 
-There is nothing you can do against IEEE 1394 bus reconfiguration
-(tree-ID and self-ID procedures) when devices are added or
-removed. These are strictly required for the bus to work and are
-implemented in hardware anyway.
+I'll go get a latest 2.6.x build, and investigate whether the problem 
+still exists, my hunch is that it will. I assume the 2.6.x releases are 
+pretty up to date with the latest 1394 stuff? Also, I've been building 
+preemptive, is this ok with the 1394 drivers?
+
 -- 
-Stefan Richter
--=====-=-=-- --== ==---
-http://arcgraph.de/sr/
+Travis Griggs
+Objologist
+Key Technology
+Achille's Heel?!?! What about "Goliath's Forehead"
+
+-----------------------------------------
+This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
 
 
 
