@@ -1,46 +1,55 @@
-Subject: RE: PATCH: Enhanced IRM capabilities
+Subject: Re: New ISO xmit/recv API
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <1037755950.5306.356.camel@stevek>
-References: <LCEIIHMNDMMNBIKJGOEKAEDADFAA.mattp@lsil.com> 
-	<1037755950.5306.356.camel@stevek>
-Message-Id: <1037826718.5306.443.camel@stevek>
+In-Reply-To: <20021120141349.A688@morpheus>
+References: <20020827003337.A6518@morpheus>
+	<1037753386.5309.353.camel@stevek> <20021119200604.A31692@morpheus>
+	<1037756627.5306.367.camel@stevek>
+	<1037816767.9790.144.camel@kino.dennedy.org>  <20021120141349.A688@morpheus>
+Message-Id: <1037821847.5309.427.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 20 13:14:02 2002
+Date: Wed Nov 20 11:52:02 2002
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matt Pujol <mattp@lsil.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Dan Dennedy <dan@dennedy.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2002-11-19 at 17:32, Steve Kinneberg wrote:
-> On Tue, 2002-11-19 at 16:46, Matt Pujol wrote:
-> > Hi Steve,
-> > 
-> > A suggestion for a more complete 1394a solution would be make sure the local
-> > node is closer to the natural root of the bus before issuing a bus reset.
-> > Rather than just considering the current root, take a look at the other
-> > IRM-capable nodes on the bus.  It's very possible that an equally
-> > appropriate node closer to the natural root than the local node.
+On Wed, 2002-11-20 at 11:13, Dan Maas wrote:
+> * Dan Dennedy (dan@dennedy.org) wrote:
+> > One thing Dan did not answer was use of the irq interval parameter. Irq
+> > interval is the number of packets per interrupt. While reception is
+> > packet-per-buffer, that does not necessarily mean you get an interrupt
+> > per packet, even if you request it with irq_interval=1. Also, we have
+> > seen issues with high irq rates, so if you can get away with a higher
+> > value, the better off you will be. Also, keep in mind, the ohci (and
+> > pcilynx?) irq handler schedules tasklets. So, the tasklet processes a
+> > number of packets per execution. I hope that helps.
 > 
-> Good point, I'll keep it in mind when I can put more serious effort into
-> the code.
+> Steve, when receiving asynchronous streams, how does the receiver know
+> which cycle contains the packet? Does the sync or tag field in the
+> isochronous header have a special value? If so, this would be more
+> similar to how 1394 digital cameras work. I am eventually planning a
+> separate API for this, since the requirements are somewhat different
+> from IEC 61883.
 
-After looking over the spec. again, it clearly states that "[...] a
-contender that additionally complies with the requirements of 8.4.2.6A,
-shall set its own force_root variable TRUE and initiate a bus reset
-[...]".
+I don't think it is valid to associate a cycle with an async. stream
+packet.  Like other async packets, the sender must arbitrate for the bus
+as though it were sending a normal async. packet.  On the OHCI chips,
+the async. transmit context is used to send async. stream packets. 
+However, only an ISO context is capable of receiving an async. stream
+packet because its header is that of an ISO packet.  Fun, huh?
 
-After thinking about this a little more, I think it would be a bit of a
-complicated mess to search out the node nearest to the current root node
-that is enhanced IRM capable (the contender bit is not sufficient). 
-Something that I think may be an acceptable solution would be to have a
-short variable delay between detecting that the current node is less
-capable and doing the bus reset.  The amount of delay would be relative
-to the number of hops between the current root node and ourselves.  This
-would give other enhanced IRM capable nodes that are closer to the
-current root a better chance of becoming the root node and IRM.  Other
-ideas or thoughts are welcome.
+Async. streams are like async. broadcast writes (ie writes to node 63). 
+I'm only guessing here, but I believe that async streams were created so
+that a node could broadcast data in a single packet to only those nodes
+that are interested in the data by using an ISO channel.  The problem
+with broadcast writes is that all nodes get the data and it gets written
+to the same address on all nodes.  Quite a dangerous thing to do if one
+node is use a certain address for one thing and another node uses that
+same address for something else.  That is why as part of the ARP1394
+packets in the IPv4 over 1394 RFC, the address that the nodes use for
+transferring IP data to each other is sent via GASP packets.
 
 -- 
 Steve Kinneberg
