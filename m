@@ -1,62 +1,48 @@
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: Latest dv1394 driver breaks using xine to view "live" DV streams
-Message-Id: <20030601005019.49b4a0fc.billfink@mindspring.com>
-In-Reply-To: <1053401870.3558.5.camel@ha008>
-References: <20030517220248.4c40f965.billfink@mindspring.com>
-	<1053351323.3223.15.camel@ha008>
-	<20030519103448.0192a933.billfink@mindspring.com>
-	<1053368532.5253.3.camel@ha008>
-	<20030519204226.2888ba66.billfink@mindspring.com>
-	<1053401870.3558.5.camel@ha008>
+Subject: Re: Dynamic ConfigROM Support
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <1054326020.2085.170.camel@ha008>
+References: <1054242693.19130.117.camel@stevek> 
+	<1054326020.2085.170.camel@ha008>
+Message-Id: <1054327811.21201.293.camel@stevek>
 Mime-Version: 1.0
-Content-Type: multipart/mixed;
- boundary="Multipart_Sun__1_Jun_2003_00:50:19_-0400_102a5f30"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 31 21:51:05 2003
+Date: Fri May 30 14:06:03 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
+Thanks for your input (and yours Ben).  I agree with Ben that generic
+code to handle IEEE 1212 is the best route.  Unfortunately, my work
+schedule is being altered such that I won't be able to work on it for a
+couple months.  If someone else picks it up before I get to it, then
+that's great.  If not, I'll be getting to it eventually.
 
---Multipart_Sun__1_Jun_2003_00:50:19_-0400_102a5f30
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
 
-Hi Dan,
-
-On 19 May 2003, Dan Dennedy wrote:
-
-> > The weird thing is, that when you originally got the PPCs to work by
-> > byte swapping the DMA programs, the sparcs seemed to work fine either
-> > with or without the byte swapping, so I'm not sure they're a good
-> > test of any endianness issues.
+On Fri, 2003-05-30 at 13:20, Dan Dennedy wrote:
+> On Thu, 2003-05-29 at 17:11, Steve Kinneberg wrote:
+> > What I'd like to know is does anybody have any problems with porting the
+> > librom1394 code to kernel space or would the generic IEEE 1212 support
+> > that Kristian started be the preferred route for kernel side dynamic
+> > ConfigROM support.
 > 
-> yes, I recall something along those lines too. I have an iMac DV too,
-> that I once started to install Linux on, but failed to get X working.
-> Then, I reinstalled MacOS, and I gave it to the kids, but they don't
-> like it too much. So, I'll take it back and try again. This is supposed
-> to help with tacking dvgrab+Kino endian issues too...
+> I am not very happy with the rom manipulation code I have written. It is
+> very inflexible but is easy just to set a simple, single unit directory
+> entry (mainly for AV/C target, then eth1394). Much of the difficulty of
+> the code and its lack of flexibility is due to the way it manages the
+> rom image "in place." I think a design that has an abstract tree-like
+> structure and generates a new image from it would be better.
+> 
+> 
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
-After some further investigation, I've developed a patch for dv1394.c
-that fixes the endianness issues with recent SVN releases (anything
-after version 739).  The attached patch is against version 945, and
-xine now works fine once more with playing "live" DV streams on my
-dual 500 MHz G4 PPC system.
-
-There were two separate endianness bugs.  One involved the xferstatus
-and the other involved next_dma.  I also moved the irq_printk for the
-xferStatus/resCount to before the if statement checking the xferstatus,
-as it is more useful there in case there is a bad xferstatus (such as
-I encountered because of the endianness bug).
-
-Hopefully someone will commit this to SVN.
-
-						-Thanks
-
-						-Bill
-
---Multipart_Sun__1_Jun_2003_00:50:19_-0400_102a5f30--
 
 
 
