@@ -1,29 +1,38 @@
-Message-ID: <3FE09C56.8040106@key.net>
-From: Travis Griggs <tgriggs@key.net>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Subject: loop_iterate returns a -1
+References: <17928.1071586293@www52.gmx.net>
+Subject: Re: loop_iterate and pthreads
+Message-ID: <23695.1071586345@www52.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 17 10:12:02 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec 16 06:53:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
-Cc: "Hill, Russel" <RHill@key.net>
+To: linux1394-devel@lists.sourceforge.net
 
-why does this happen? I've googled and looked raw1394.h, but it doesn't 
-give a lot of detail. I've got a library that an application uses to 
-grab a picture over 1394. It fails loop_iterate with a -1. I'm not doing 
-a select/poll at all. perror doesn't show anything though. If I build a 
-little standalone app it works fine. In the library mode, the calling 
-application sets up a separate pthread to call from. I'm running about a 
-six month old version of the driver on 2.4.20. I know, update, I'm 
-hoping 2.6 will hurry up, and then I'll just make the big jump there.
+Hi Matthias,  
+  
+You wrote:  
+...   
+> My custom lib crashed somewhere else. It was a bug in my calculations and 
+
+> this destroyed my thread -> the fd gots lost and the program crashed at  
+> loop_iterate(). It was pretty hard to find. I probably fell over the  
+> pthread GDB bug  
+> is this case too.   
+  
+Yeah, nothing beats printf-debugging ;-)  
+  
+Nice that you finally got it working.  
+  
+Bye  
+Alex  
+ 
 
 -- 
-Travis Griggs
-Objoligist
-Key Technology
-Conformity is not an excuse for Cranial Convalescence
++++ GMX - die erste Adresse für Mail, Message, More +++
+Neu: Preissenkung für MMS und FreeMMS! http://www.gmx.net
+
 
 
 
