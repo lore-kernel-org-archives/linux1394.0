@@ -1,49 +1,62 @@
-From: Olaf Hering <olh@suse.de>
+Message-Id: <200304282130.h3SLUbRo002039@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: sbp2: initial bus scan gone
-Message-ID: <20030428213110.GC7872@suse.de>
-References: <200304270030.h3R0TxVO012036@hirsch.in-berlin.de> <20030427013934.GV2774@phunnypharm.org> <20030427115603.5575cb8d.billfink@mindspring.com> <20030427163621.GY2774@phunnypharm.org> <20030428155650.07dd6d69.billfink@mindspring.com>
-Mime-Version: 1.0
-In-Reply-To: <20030428155650.07dd6d69.billfink@mindspring.com>
+In-Reply-To: <20030428160207.7baef7cc.billfink@mindspring.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 28 14:32:03 2003
-Content-Type: text/plain; charset=utf-8
+Date: Mon Apr 28 14:31:25 2003
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: Ben Collins <bcollins@debian.org>, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
- On Mon, Apr 28, Bill Fink wrote:
-
-> Hi Ben,
+On 28 Apr, Bill Fink wrote:
+>> >> To get around that, the new logic doesn't autoscan on sbp2 load, so you
+>> >> need to use the infamous rescan-scsi-bus.sh scipt.
+>> Or /etc/hotplug/ieee1394.agent running that script or echo'ing
+>> into /proc itself.
 > 
-> On Sun, 27 Apr 2003, Ben Collins wrote:
+> Which also doesn't help with _direct_ booting from FireWire disks.
+
+Currently you can have the root filesystem on a FireWire disk if
+you set up an appropriate initrd. The fact that the SCSI layer
+now needs a bit more help by userland tools to recognize SBP-2
+disks adds to the complexity of this initrd but does not remove
+the possibility.
+
+(Moving not only the root but also the kernel to a FireWire disk
+is another matter, involving BIOSes and bootloaders.)
+
+>> couldn't that be accomplished easier in kernel 2.[56]
+>> instead of kernel 2.4?
 > 
-> > > Also, from my personal experience and following the ieee1394 user and
-> > > devel mailing lists, it doesn't seem that there are any significant
-> > > stability problems with the sbp2 driver.
-> > 
-> > Using the old sbp2:
-> > 
-> >  - Load ohci1394
-> >  - Load sbp2
-> >  - Unload ohci1394
-> >  - ls /proc/scsi/sbp2
-> > 
-> > Instant crash. There's a dozen other combinations, some of which include
-> > devfs.
-> 
-> This seems a rather artificial case for normal usage, although I admit
-> that for driver correctness this definitely shouldn't crash.
+> I don't plan on running a development kernel on any of my production
+> systems,
 
-ohci1394 usage count is 0 all the time, rmmod will unload the module.
-I hope that is fixed now.
+Take kernel 2.4.18, and you get an unreliable sbp2 driver which
+has serious difficulties to log into devices. Take kernel 2.4.19
+and you have a fairly good sbp2 driver but a nodemgr that
+stumbles over null pointers now and then.* Take kernel 2.4.20 and
+you have the same nodemgr but a sbp2 driver that sometimes
+mangles SCSI commands.** In fact, take any IEEE 1394 capable
+Linux kernel and you get one that is considered experimental.***
 
+Apart from kernel instabilities, why would you put the root
+filesystem on a drive where the data cable cannot (easily) be
+mechanically protected against being pulled out, unlike parallel
+SCSI cables? Or do you plan to use a 1394 bus internal in a
+server case? If so, a direct IDE connection would be cheaper and
+more performant. :) --- Nonetheless, the ability to put root on a
+FireWire disk in an easy way is indeed a desirable feature.
 
-Gruss Olaf
-
+*) fixed recently
+**) fixed some time ago when I didn't watch
+***) Time again to discuss this?
 -- 
-USB is for mice, FireWire is for men!
+Stefan Richter
+-=====-=--== -=-- ===--
+http://arcgraph.de/sr/
+
 
 
 
