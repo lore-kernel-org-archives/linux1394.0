@@ -1,30 +1,38 @@
-Message-ID: <3F30083B.2030203@bitplanet.net>
-From: Kristian Hogsberg <krh@bitplanet.net>
-MIME-Version: 1.0
-Subject: Announce: Nosy, pcilynx based IEEE1394 sniffer
+Subject: Re: libdc1394 file names
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030805073149.GA7775@localhost>
+References: <20030805073149.GA7775@localhost>
+Message-Id: <1060103154.30164.151.camel@dan>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 12:41:09 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue Aug  5 10:08:08 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Arne Caspari <arnem@informatik.uni-bremen.de>
+Cc: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+On Tue, 2003-08-05 at 03:31, Arne Caspari wrote:
+> Hello all!
+> 
+> It seems that libdc1394 version 0.9.1 installs the library as
+> "libdc1394_control.so.9.0.0" which is the same 
+> name and version as libdc1394 v.0.9.0. 
 
-I've had this driverlet (I know, it's not a word) lying around for some 
-months now, and the recent discussion of IEEE1394 sniffing prompted me 
-to eventually release it.  Nosy is a driver I've written for the PCILynx 
-IEEE1394 chipset, which puts the card into snoop-mode and then lets 
-userspace read out the snooped data. Also, I've written a small 
-userspace program, dump, that decodes and prints the packets it reads. 
-Taken together, these two can be used as a simple, but definitely 
-usable, IEEE1394 packet sniffer.  The gotcha is that you need to have a 
-PCILynx based IEEE1394 card, which can be difficult to get.
+The two are really unrelated. The so version changes based upon API/ABI
+changes and levels of backwards compatibility (see libtool docs). The
+package version changes based upon project management: milestones,
+impact of revisions, etc.
 
-Source code, "screen shots" and more at: http://bitplanet.net/nosy
+> How do I tell which version is actually installed?
 
-best regards,
-Kristian
+by distro package management facilities, or if you are compiling your
+own tarball and have lost track yourself; then reinstall.
+If you need to test version for application functionality, then test for
+the specific feature. I suppose we could a version definition to the
+installed header as well.
+
+
 
 
 
