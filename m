@@ -1,50 +1,54 @@
-Message-ID: <403E89E9.7060801@key.net>
-From: Travis Griggs <tgriggs@key.net>
+Message-ID: <403E6BA1.60009@controlnet.com>
+From: Mark Knecht <mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: Isochronous Questions
+Subject: Re: problem with 1394b nodes
+References: <403E2045.2050507@ict.tuwien.ac.at> <403E50AD.4090506@bitplanet.net> <403E6212.9000309@controlnet.com> <403E687D.9050501@bitplanet.net>
+In-Reply-To: <403E687D.9050501@bitplanet.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 16:17:06 2004
-Content-Type: text/plain;
-	charset="us-ascii";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 26 14:07:05 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-We do some large chunk of byte data transfers with the isochronous bus. 
-We've been noticing that the node topology between send and receive 
-nodes can sometimes cause the receive node to not get all of the data. 
-My assumption at this point, is that we're getting what we deserve for 
-using the isoch xfer, namely it's gauranteed timing, but not gauranteed 
-delivery. I want to verify a couple of my assumptions about this though.
+Kristian Høgsberg wrote:
+> Mark Knecht wrote:
+> 
+>> Kristian Høgsberg wrote:
+>>
+>>> Sure, as a short term solution this could work, but I dont think a short
+>>> term solution is worthwhile, considering that most 1394b devices
+>>> available today are S800.  I know about the 1394b UTP-5 and GOF medias
+>>> that 1394b introduces, but those PHYs aren't widely available now, so
+>>> there's no rush to make it work.
+>>
+>>
+>> I think that both the 1394b-S100 and 1394b-S400 devices are out there, 
+>> although in small quanties. I would encourage the group to consider 
+>> adding support sooner rather than later.
+> 
+> 
+> Sure enough, this one for example
+> 
+>     http://www.ti.com/sc03120
+> 
+> But you can't just go down to a PC store and by that on a PCI board just 
+> yet... ;)
+> 
+> Kristian
+> 
+> 
 
-1) The droppedPackets argument in an iso receive callback DOES NOT 
-account for packets that the bus may have dropped, it only refers to 
-packets which were recieved and your application was too slow to respond 
-too. Is this correct?
+I'd have to check, but I think one of my ADS Pyro drive kits had an S400 
+1394-b interface on it. I may be wrong about that though, and  it's not 
+easy to get to.
 
-2) If one has multiple nodes recieving the data, just because data 
-appears lost on one node, the other node may have received it all. We 
-note that our firewire bus analyzer will see all of the data, though our 
-Linux box (if its in the right topology) will not. That would explain 
-it. Is this a fair assumption?
+Anyway, you are correct that there aren't a lot, but there are a few. 
+Fix me now, fix me later I guess... ;-)
 
-3) If the sender is sending every cycle, one way to verify the data and 
-that packets were not dropped, is once it starts coming, to make sure 
-that the cycle counter does not skip. Is this correct?
-
-TIA
-
--- 
-Travis Griggs
-Objologist
-Key Technology
-"Only two things are infinite, the universe and human stupidity, and I'm 
-not sure about the former." - Albert Einstein
-
------------------------------------------
-This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
-
+Take care,
+Mark
 
 
 
