@@ -1,26 +1,24 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: linux1394.org system maint.
-Message-ID: <20040117145209.GC611@phunnypharm.org>
-References: <20040117013829.GI1159@phunnypharm.org>
+Subject: Re: Fw: [PROBLEM] 2.6.1-mm4 ohci1394 oops
+Message-ID: <20040117144855.GB611@phunnypharm.org>
+References: <20040116152441.5c73a6e7.akpm@osdl.org> <1074296690.11355.4.camel@paragon.slim> <20040116230459.GH1159@phunnypharm.org> <1074333271.10071.4.camel@paragon.slim>
 Mime-Version: 1.0
-In-Reply-To: <20040117013829.GI1159@phunnypharm.org>
+In-Reply-To: <1074333271.10071.4.camel@paragon.slim>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 17 07:54:01 2004
+Date: Sat Jan 17 07:51:04 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jurgen Kramer <gtm.kramer@inter.nl.net>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-On Fri, Jan 16, 2004 at 08:38:29PM -0500, Ben Collins wrote:
-> Ok, I'm sick of fucking babysitting this system. As of now, the SVN
-> server is disabled. I am rebuilding the entire system (web, email, svn,
-> mysql, etc...) on an Ultra30.
-> 
-> Atleast then I'll know it wont crap up. Expect this to take a few hours.
+> I have currently attached 3 devices to one of the fw controller but they
+> are not seen. If I try gscanbus I get:
 
-Well, this only took 30 minutes. Everything is back up and in working
-order. Here's to hoping things stay that way.
+Seems the last commit caused the problem you are seeing. I can atleast
+reproduce this one (I can't reproduce the crashes and lockups other
+people are seeing).
 
 -- 
 Debian     - http://www.debian.org/
