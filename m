@@ -1,32 +1,30 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: bug in ohci1394.c?
-Message-ID: <20030306163155.GB6945@phunnypharm.org>
-References: <3E66F156.9010502@exavio.com.cn>
+Subject: Re: hotplug for raw1394, video1394, and dv1394
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <1046960281.11558.17.camel@dvd.dennedy.org>
+References: <1046874054.2350.793.camel@dvd.dennedy.org>
+	<20030305160719.GE373@phunnypharm.org>
+	<1046887380.25822.5.camel@dvd.dennedy.org> <1046951106.413.4.camel@hobbes> 
+	<1046960281.11558.17.camel@dvd.dennedy.org>
+Message-Id: <1046964795.413.26.camel@hobbes>
 Mime-Version: 1.0
-In-Reply-To: <3E66F156.9010502@exavio.com.cn>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  6 08:34:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Mar  6 07:33:01 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Yao <peter@exavio.com.cn>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Mar 06, 2003 at 02:57:26PM +0800, Peter Yao wrote:
-> In 'ohci_soft_reset()@ohci1394.c', soft reset completion
-> checking should wait until the bit turns to 0. So i think line
-> "	if (reg_read(ohci, OHCI1394_HCControlSet) & 0x00010000)"
-> should be changed to
-> "       if (!(reg_read(ohci, OHCI1394_HCControlSet) & 0x00010000))".
+> BTW, when this is combined with my new hotplug scripts, one can very
+> easily add a script at /etc/hotplug/ieee1394/video1394 to launch
+> Coriander automatically when the camera is plugged in!
 
-Good catch. Fixed in trunk and branch.
+Damn! This looks more and more like M$! ;-) I don't know if it will work though,
+because I still need to reload modules with attempt_root=1 at every topology
+change to get images with video1394...
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Damien
+
 
 
 
