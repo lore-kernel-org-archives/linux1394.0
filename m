@@ -1,21 +1,32 @@
-From: "Kurt Konolige" <konolige@AI.SRI.COM>
-Subject: SMP support
-Message-ID: <002201c30ab7$bb1fc420$2b416b82@ai.sri.com>
-MIME-Version: 1.0
-In-Reply-To: <20030424224320.GA740@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [patch] linux-2.4 ieee1394_types.h compile error
+Message-ID: <20030424224320.GA740@phunnypharm.org>
+References: <200304242233.h3OMXabW002340@hirsch.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200304242233.h3OMXabW002340@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 24 16:18:04 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr 24 15:59:12 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Folks, I know from awhile back there were problems using IEEE 1394 under SMP
-distributions.  Is that still the case?
+On Fri, Apr 25, 2003 at 12:34:04AM +0200, Stefan Richter wrote:
+> DECLARE_BITMAP() is not defined in most 2.4 kernels.
 
-Cheers --Kurt
+s/most/unrecent ones/
 
+You are going to need recent 2.4.x kernels to compile ieee1394. I'm not
+applying the patch on the basis that we don't need the backwards
+compability.
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
