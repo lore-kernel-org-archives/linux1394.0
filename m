@@ -1,132 +1,289 @@
-From: Hugo Villeneuve <hugo@hugovil.com>
-Subject: Re: amdtp streaming problem
-Message-Id: <20040529155519.3f75a4d6.hugo@hugovil.com>
-In-Reply-To: <1083237869.1452.3.camel@62.79.102.158.adsl.arc.worldonline.dk>
-References: <05B4910E0216D411B14F00508B6A67A904537039@renexch5.rennes.thmulti.com>
-	<20040420092444.1eca543f.hvilleneuve@cvds.com>
-	<1083034358.1923.60.camel@kino.dennedy.org>
-	<20040427092740.3663f7c4.hvilleneuve@cvds.com>
-	<1083073361.25289.83.camel@kino.dennedy.org>
-	<20040427101552.04abe7df.hvilleneuve@cvds.com>
-	<1083150117.1577.12.camel@62.79.102.158.adsl.arc.worldonline.dk>
-	<20040429011841.4a895840.hugo@hugovil.com>
-	<1083237869.1452.3.camel@62.79.102.158.adsl.arc.worldonline.dk>
-Mime-Version: 1.0
-Content-Type: multipart/mixed;
- boundary="Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn"
+Message-ID: <004e01c44596$c21a4910$0200a8c0@ecksloul>
+From: "Thiago Ganzarolli da Silva" <batganza@uol.com.br>
+Subject: Fw: VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed plus waking up dma context
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 29 12:56:01 2004
+Date: Sat May 29 09:06:03 2004
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: krh@bitplanet.net
 
-This is a multi-part message in MIME format.
+Hi,
+I am forwarding this here because I think you could better explain the issue
+about ohci1394 module trying to use dma even if you don't want it to. My
+original message to the linux1394-user list follows ahead.
 
---Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Making a summary: in a certain machine, kernel 2.4.21, dma seems to work
+fine except for the camera, and I can't use video1394 (problem number one).
+So I use raw. However, after a while I get something like this: "processing
+probaly too slow, waking up dma context" and the transfer freezes (problem
+number 2). After that I need to remove the ohci module and insert it again.
+The only other strange message I get  from the kernel is "pci resource
+lenght of 1000!" after loading ohci.
 
-Hi Kristian,
-	I have finally managed to try the new rawiso API to stream audio. I'm sending you a patch to correct a problem I found (the patch is against trunk version, revision 15). I'm now able to stream correctly :)
+I know I haven't supplied much debug information, but my main concearn is:
+why does the ohci module attempt to do that?
+(I bet the question about why dma isn't working for the camera is a more
+tricky one).
 
-  ChangeLog:
-	-The TAG field in the isochronous header was hardcoded to 0, which means
-	 that no CIP headers are present. Changed this to '1'.
-	-Added raw1394handle_t parameter to iec61883_cip_fill_header() function
-	 in order to correctly set the SID bit (raw1394handle_t is needed to
-	 call raw1394_get_local_id).
-	-Changed the AM824 label 0x40 for IEC61883_AM824_LABEL_RAW_16BITS (0x43)
+Best regards,
 
-	Hugo.
+--Thiago Ganzarolli da Silva
+batganza@uol.com.br
 
--- 
-------------------
- Hugo Villeneuve
+----- Original Message ----- 
+From: "Thiago Ganzarolli da Silva" <batganza@uol.com.br>
+To: <linux1394-user@lists.sourceforge.net>
+Sent: Friday, May 28, 2004 11:59 AM
+Subject: Re: VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed plus waking up dma
+context
 
- hugo@hugovil.com
- www.hugovil.com
-------------------
 
---Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn
-Content-Type: application/octet-stream;
- name="libiec61883-tag-sid.patch"
-Content-Disposition: attachment;
- filename="libiec61883-tag-sid.patch"
-Content-Transfer-Encoding: base64
+> Yes, I have this problem too, and I should have written to this list
+before
+> asking for information on it, but I delayed it because the video1394 works
+> in other machine in my departament.
+>
+> In my case,  the problem is related to dma. Despite dma works for an IDE
+hd
+> and even for a firewire Iomega disk, it doesn't seem to be properly
+> configured for transfering video. So, in this machine I can use only raw
+> transfer.
+> Neverthless, this is not all. The main problem I was willing to address in
+> this list is: even raw transfer hangs after a while in this target
+machine.
+> And then, a kernel log msg coming from ohci1394 modules says: "processing
+> probaly too slow, waking up dma context".
+> Well, trying to understand what it means I was very surprised to realize
+> that the code of ohci makes an assumption about the performance of the
+> system, and if it's too slow, it tries to wake dma!! Ow, what about in a
+> case like mine, where dma isn't working? I was even thinking about
+changing
+> this in the module source and recompiling it.
+>
+> I am not at work right now, but I can gather all pertinent information
+about
+> my system and the camera (a sony that uncompressed YUV video (not dv))
+later
+> and sent it to the list. At least the kernel version I do remember: 2.4.21
+>
+> Thanx,
+> --------------------------------------------------------------------------
+--
+> Thiago Ganzarolli da Silva                                 -X-low
+> UIN:11765695
+> batganza@uol.com.br
+> Undergraduate Student of Computer Engineering - Unicamp
+> thiuago.silva@ic.unicamp.br
+> DRVC -  Division of Computational Robotic and Vision - CenPRA - Brazil
+> tgsilva@cenpra.gov.br
+> --------------------------------------------------------------------------
+--
+> -
+>
+>
+> > Message: 6
+> > To: linux1394-user@lists.sourceforge.net
+> > From: Bertrand HOLVECK <bertrand.holveck@inrialpes.fr>
+> > Subject: Re: VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed
+> > Date: Thu, 27 May 2004 15:34:01 +0200
+> >
+> >
+> > --Apple-Mail-1--16540965
+> > Content-Transfer-Encoding: 7bit
+> > Content-Type: text/plain;
+> > charset=US-ASCII;
+> > format=flowed
+> >
+> >  >> When I try to use video1394 (In coriander or another program
+> >  >> using dc1394) I get the error:
+> >   >>
+> >   >> VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed!
+> >   >>
+> >   >> Using raw1394 works.
+> >   >>
+> >   >> I believe I followed the instructions on the linux1394.org
+> >   >> web page. Particuarly  I created the video device with:
+> >   >>
+> >   >> mknod -m 666 /dev/video1394/0 c 171 16
+> >   >>
+> >   >> To share the major num with raw1394, and told coriander
+> >   >> to use this device.
+> >   >>
+> >   >> I am runing kernel 2.4.20-30.9smp on redhat 9.0
+> >   >>
+> >   >> the libraw1394 version is 0.10.1, libdc1394 is 9.0.3
+> >   >>
+> >   >> I did not patch the kernel.
+> >   >>
+> >   >> lsmod shows the modules
+> >   >> video1394              14944   0
+> >   >> raw1394                19608   0
+> >   >> ohci1394               20904   0  [video1394]
+> >   >> ieee1394               52044   0  [video1394 raw1394 ohci1394]
+> >   >>
+> >   >>
+> >   >> Any ideas what I am doing wrong?
+> >   >>
+> >   >> Thanks
+> >   >> Steve Hunt
+> >
+> >   >I"ve got exactly the same problem.. I"m running the same kernel
+> > version too
+> >   >(2.4.20-30.9smp RH 9.0), with same libdc version. I created the
+> > device just
+> >   >like you did. I"m stuck.
+> >
+> >   >Could it be linked to this specific distri / kernel version? It
+wasn"t
+> >   >working neither with (2.4.20-28.9smp) for me.
+> >
+> > Hi,
+> >
+> > I've exactly the same problem but, more details. In fact it does the
+> > same error as yours, but it also does it when I ssh on another computer
+> > (on which locally coriander works perfectly) and "remotely" I launch
+> > coriander.
+> >
+> > Any Idea ????
+> >
+> > Bertrand HOLVECK
+> > Research Engineer
+> > INRIA - Rhone Alpes - Grenoble - France
+> > Email: Bertrand.Holveck@inrialpes.fr
+> > Phone: +33 (0) 476 615 494
+> > Web: http://www.inrialpes.fr/movi/people/Holveck/
+> >
+> > --Apple-Mail-1--16540965
+> > Content-Transfer-Encoding: 7bit
+> > Content-Type: text/enriched;
+> > charset=US-ASCII
+> >
+> > <fontfamily><param>Courier</param><x-tad-bigger>>> When I try to use
+> > video1394 (In coriander or another program
+> >
+> > >> using dc1394) I get the error:
+> >
+> >  >>
+> >
+> >  >> VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed!
+> >
+> >  >>
+> >
+> >  >> Using raw1394 works.
+> >
+> >  >>
+> >
+> >  >> I believe I followed the instructions on the linux1394.org
+> >
+> >  >> web page. Particuarly  I created the video device with:
+> >
+> >  >>
+> >
+> >  >> mknod -m 666 /dev/video1394/0 c 171 16
+> >
+> >  >>
+> >
+> >  >> To share the major num with raw1394, and told coriander
+> >
+> >  >> to use this device.
+> >
+> >  >>
+> >
+> >  >> I am runing kernel 2.4.20-30.9smp on redhat 9.0
+> >
+> >  >>
+> >
+> >  >> the libraw1394 version is 0.10.1, libdc1394 is 9.0.3
+> >
+> >  >>
+> >
+> >  >> I did not patch the kernel.
+> >
+> >  >>
+> >
+> >  >> lsmod shows the modules
+> >
+> >  >> video1394              14944   0
+> >
+> >  >> raw1394                19608   0
+> >
+> >  >> ohci1394               20904   0  [video1394]
+> >
+> >  >> ieee1394               52044   0  [video1394 raw1394 ohci1394]
+> >
+> >  >>
+> >
+> >  >>
+> >
+> >  >> Any ideas what I am doing wrong?
+> >
+> >  >>
+> >
+> >  >> Thanks
+> >
+> >  >> Steve Hunt
+> >
+> >
+> >
+> >  >I"ve got exactly the same problem.. I"m running the same kernel
+> > version too
+> >
+> >  >(2.4.20-30.9smp RH 9.0), with same libdc version. I created the
+> > device just
+> >
+> >  >like you did. I"m stuck.
+> >
+> >
+> >
+> >  >Could it be linked to this specific distri / kernel version? It
+> > wasn"t
+> >
+> >  >working neither with (2.4.20-28.9smp) for me.
+> >
+> >
+> > Hi,
+> >
+> >
+> > I've exactly the same problem but, more details. In fact it does the
+> > same error as yours, but it also does it when I ssh on another
+> > computer (on which locally coriander works perfectly) and "remotely" I
+> > launch coriander.
+> >
+> >
+> > Any Idea ????
+> >
+> > </x-tad-bigger></fontfamily>
+> >
+> > Bertrand HOLVECK
+> >
+> > Research Engineer
+> >
+> > INRIA - Rhone Alpes - Grenoble - France
+> >
+> > Email: Bertrand.Holveck@inrialpes.fr
+> >
+> > Phone: +33 (0) 476 615 494
+> >
+> > Web: http://www.inrialpes.fr/movi/people/Holveck/
+> >
+> >
+> > --Apple-Mail-1--16540965--
+> >
+> >
+> >
+>
+> > _______________________________________________
+> > Linux1394-user mailing list
+> > Linux1394-user@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-user
+> >
+> >
+> > End of Linux1394-user Digest
+>
 
-ZGlmZiAtdXIgLXggLnN2biBsaWJpZWM2MTg4My10cnVuay9zcmMvYW1kdHAuYyBsaWJpZWM2MTg4
-My1jb3JyZWN0ZWQvc3JjL2FtZHRwLmMKLS0tIGxpYmllYzYxODgzLXRydW5rL3NyYy9hbWR0cC5j
-CTIwMDQtMDUtMjkgMTU6NDg6MDkuMDAwMDAwMDAwIC0wNDAwCisrKyBsaWJpZWM2MTg4My1jb3Jy
-ZWN0ZWQvc3JjL2FtZHRwLmMJMjAwNC0wNS0yOSAxNTo0NjozOS4wMDAwMDAwMDAgLTA0MDAKQEAg
-LTEwNiwzMiArMTA2LDMxIEBACiAJCSAgIHVuc2lnbmVkIGNoYXIgKnRhZywgdW5zaWduZWQgY2hh
-ciAqc3ksCiAJCSAgIGludCBjeWNsZSwgdW5zaWduZWQgaW50IGRyb3BwZWQpCiB7Ci0gIGNoYXIg
-YnVmZmVyWzI1Nl07CisgIHVuc2lnbmVkIGNoYXIgYnVmZmVyWzI1Nl07CiAgIHN0cnVjdCBpZWM2
-MTg4M19wYWNrZXQgKnBhY2tldDsKICAgaW50IG5ldmVudHMsIG5zYW1wbGVzLCBpOwogICBzdHJ1
-Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRwOwogICB1bnNpZ25lZCBjaGFyICpwOwotICBxdWFkbGV0
-X3QgYml0cywgKmV2ZW50LCBzYW1wbGU7CisgIHF1YWRsZXRfdCAqZXZlbnQsIHNhbXBsZTsKIAog
-ICBhbWR0cCA9IHJhdzEzOTRfZ2V0X3VzZXJkYXRhKGhhbmRsZSk7CiAgIHBhY2tldCA9IChzdHJ1
-Y3QgaWVjNjE4ODNfcGFja2V0ICopIGRhdGE7Ci0gIG5ldmVudHMgPSBpZWM2MTg4M19jaXBfZmls
-bF9oZWFkZXIoJmFtZHRwLT5jaXAsIHBhY2tldCk7CisgIG5ldmVudHMgPSBpZWM2MTg4M19jaXBf
-ZmlsbF9oZWFkZXIoaGFuZGxlLCAmYW1kdHAtPmNpcCwgcGFja2V0KTsKIAogICBhbWR0cC0+Z2V0
-X2RhdGEoYnVmZmVyLCBuZXZlbnRzLCBhbWR0cC0+Y2FsbGJhY2tfZGF0YSk7CiAKICAgbnNhbXBs
-ZXMgPSBuZXZlbnRzICogYW1kdHAtPmRpbWVuc2lvbjsKLSAgYml0cyA9IDB4NDA7CiAKICAgZXZl
-bnQgPSAocXVhZGxldF90ICopIHBhY2tldC0+ZGF0YTsKICAgcCA9IGJ1ZmZlcjsKICAgZm9yIChp
-ID0gMDsgaSA8IG5zYW1wbGVzOyBpKyspIHsKICAgICBzYW1wbGUgPSAocFsxXSA8PCAxNikgfCAo
-cFswXSA8PCA4KTsKLSAgICBldmVudFtpXSA9IGh0b25sKChiaXRzIDw8IDI0KSB8IHNhbXBsZSk7
-CisgICAgZXZlbnRbaV0gPSBodG9ubCggKElFQzYxODgzX0FNODI0X0xBQkVMX1JBV18xNkJJVFMg
-PDwgMjQpIHwgc2FtcGxlICk7CiAgICAgcCArPSAyOwogICB9CiAKICAgKmxlbiA9IG5zYW1wbGVz
-ICogNCArIDg7Ci0gICp0YWcgPSAwOworICAqdGFnID0gSUVDNjE4ODNfVEFHX1dJVEhfQ0lQOwog
-ICAqc3kgPSAwOwogCSAgICAgCiAgIHJldHVybiBSQVcxMzk0X0lTT19PSzsgLyogS2VlcCBnb2lu
-ZyAqLwpkaWZmIC11ciAteCAuc3ZuIGxpYmllYzYxODgzLXRydW5rL3NyYy9jaXAuYyBsaWJpZWM2
-MTg4My1jb3JyZWN0ZWQvc3JjL2NpcC5jCi0tLSBsaWJpZWM2MTg4My10cnVuay9zcmMvY2lwLmMJ
-MjAwNC0wNS0yOSAxNTo0ODowOS4wMDAwMDAwMDAgLTA0MDAKKysrIGxpYmllYzYxODgzLWNvcnJl
-Y3RlZC9zcmMvY2lwLmMJMjAwNC0wNS0yOSAxNToyNjo1OC4wMDAwMDAwMDAgLTA0MDAKQEAgLTEy
-Niw3ICsxMjYsOCBAQAogfQogCiBpbnQKLWllYzYxODgzX2NpcF9maWxsX2hlYWRlcihzdHJ1Y3Qg
-aWVjNjE4ODNfY2lwICpwdHosIHN0cnVjdCBpZWM2MTg4M19wYWNrZXQgKnBhY2tldCkKK2llYzYx
-ODgzX2NpcF9maWxsX2hlYWRlcihyYXcxMzk0aGFuZGxlX3QgaGFuZGxlLCBzdHJ1Y3QgaWVjNjE4
-ODNfY2lwICpwdHosCisJCXN0cnVjdCBpZWM2MTg4M19wYWNrZXQgKnBhY2tldCkKIHsKICAgc3Ry
-dWN0IGllYzYxODgzX2ZyYWN0aW9uIG5leHQ7CiAgIGludCBuZXZlbnRzLCBzeXRfaW5kZXgsIHN5
-dDsKQEAgLTE2NCw3ICsxNjUsMTEgQEAKICAgICBzeXQgPSAweGZmZmY7CiAKICAgcGFja2V0LT5l
-b2gwID0gMDsKLSAgcGFja2V0LT5zaWQgPSAwOyAvKiBGSVhNRTogb3VyIG5vZGUgaWQgKi8KKwor
-ICAvKiBPdXIgbm9kZSBJRCBjYW4gY2hhbmdlIGFmdGVyIGEgYnVzIHJlc2V0LCBzbyBpdCBpcyBi
-ZXN0IHRvIGZldGNoCisgICAqIG91ciBub2RlIElEIGZvciBlYWNoIHBhY2tldC4gKi8KKyAgcGFj
-a2V0LT5zaWQgPSByYXcxMzk0X2dldF9sb2NhbF9pZCggaGFuZGxlICk7CisKICAgcGFja2V0LT5k
-YnMgPSBwdHotPmRiczsKICAgcGFja2V0LT5mbiA9IDA7CiAgIHBhY2tldC0+cXBjID0gMDsKZGlm
-ZiAtdXIgLXggLnN2biBsaWJpZWM2MTg4My10cnVuay9zcmMvZHYuYyBsaWJpZWM2MTg4My1jb3Jy
-ZWN0ZWQvc3JjL2R2LmMKLS0tIGxpYmllYzYxODgzLXRydW5rL3NyYy9kdi5jCTIwMDQtMDUtMjkg
-MTU6NDg6MDkuMDAwMDAwMDAwIC0wNDAwCisrKyBsaWJpZWM2MTg4My1jb3JyZWN0ZWQvc3JjL2R2
-LmMJMjAwNC0wNS0yOSAxMzo0ODoxNS4wMDAwMDAwMDAgLTA0MDAKQEAgLTcyLDcgKzcyLDcgQEAK
-IAlpbnQgcmVzdWx0ID0gUkFXMTM5NF9JU09fT0s7CiAKIAlwYWNrZXQgPSAoc3RydWN0IGllYzYx
-ODgzX3BhY2tldCAqKSBkYXRhOwotCW5fZGlmX2Jsb2NrcyA9IGllYzYxODgzX2NpcF9maWxsX2hl
-YWRlciAoJmR2LT5jaXAsIHBhY2tldCk7CisJbl9kaWZfYmxvY2tzID0gaWVjNjE4ODNfY2lwX2Zp
-bGxfaGVhZGVyIChoYW5kbGUsICZkdi0+Y2lwLCBwYWNrZXQpOwogCQogCSpsZW4gPSBuX2RpZl9i
-bG9ja3MgKiBESUZfQkxPQ0tfU0laRSArIDg7CiAJKnRhZyA9IDE7CmRpZmYgLXVyIC14IC5zdm4g
-bGliaWVjNjE4ODMtdHJ1bmsvc3JjL2llYzYxODgzLmggbGliaWVjNjE4ODMtY29ycmVjdGVkL3Ny
-Yy9pZWM2MTg4My5oCi0tLSBsaWJpZWM2MTg4My10cnVuay9zcmMvaWVjNjE4ODMuaAkyMDA0LTA1
-LTI5IDE1OjQ4OjA3LjAwMDAwMDAwMCAtMDQwMAorKysgbGliaWVjNjE4ODMtY29ycmVjdGVkL3Ny
-Yy9pZWM2MTg4My5oCTIwMDQtMDUtMjkgMTU6MjE6MDYuMDAwMDAwMDAwIC0wNDAwCkBAIC0zNSw2
-ICszNSwxNyBAQAogfTsKIAogLyoqCisgKiBUaGUgVEFHIHZhbHVlIGlzIHByZXNlbnQgaW4gdGhl
-IGlzb2Nocm9ub3VzIGhlYWRlciAoZmlyc3QgcXVhZGxldCkuIEl0CisgKiBwcm92aWRlcyBhIGhp
-Z2ggbGV2ZWwgbGFiZWwgZm9yIHRoZSBmb3JtYXQgb2YgZGF0YSBjYXJyaWVkIGJ5IHRoZQorICog
-aXNvY2hyb25vdXMgcGFja2V0LgorICovCisKKyNkZWZpbmUgSUVDNjE4ODNfVEFHX1dJVEhPVVRf
-Q0lQIDAgLyogQ0lQIGhlYWRlciBOT1QgaW5jbHVkZWQgKi8KKyNkZWZpbmUgSUVDNjE4ODNfVEFH
-X1dJVEhfQ0lQICAgIDEgLyogQ0lQIGhlYWRlciBpbmNsdWRlZC4gKi8KKyNkZWZpbmUgSUVDNjE4
-ODNfVEFHX1JFU0VSVkVEMSAgIDIgLyogUmVzZXJ2ZWQgKi8KKyNkZWZpbmUgSUVDNjE4ODNfVEFH
-X1JFU0VSVkVEMiAgIDMgLyogUmVzZXJ2ZWQgKi8KKworLyoqCiAgKiBDb21tb24gSXNvY2hyb25v
-dXMgUHJvdG9jb2wKICAqLwogCkBAIC0xMjcsNyArMTM4LDggQEAKIGllYzYxODgzX2NpcF9nZXRf
-bWF4X3BhY2tldF9zaXplKHN0cnVjdCBpZWM2MTg4M19jaXAgKnB0eik7CiAKIGludAotaWVjNjE4
-ODNfY2lwX2ZpbGxfaGVhZGVyKHN0cnVjdCBpZWM2MTg4M19jaXAgKmNpcCwgc3RydWN0IGllYzYx
-ODgzX3BhY2tldCAqcGFja2V0KTsKK2llYzYxODgzX2NpcF9maWxsX2hlYWRlcihyYXcxMzk0aGFu
-ZGxlX3QgaGFuZGxlLCBzdHJ1Y3QgaWVjNjE4ODNfY2lwICpjaXAsCisJCXN0cnVjdCBpZWM2MTg4
-M19wYWNrZXQgKnBhY2tldCk7CiAKIAogLyoqCkBAIC0xNDMsNiArMTU1LDExIEBACiAjZGVmaW5l
-IElFQzYxODgzX0ZERl9TRkNfMTc2SzRIWiAweDA1CiAjZGVmaW5lIElFQzYxODgzX0ZERl9TRkNf
-MTkyS0haICAweDA2CiAKKyNkZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzI0QklUUyAg
-IDB4NDAKKyNkZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzIwQklUUyAgIDB4NDEKKyNk
-ZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzE2QklUUyAgIDB4NDIKKyNkZWZpbmUgSUVD
-NjE4ODNfQU04MjRfTEFCRUxfUkFXX1JFU0VSVkVEIDB4NDMKKwogZW51bSB7CiAJSUVDNjE4ODNf
-QU1EVFBfRk9STUFUX1JBVywKIAlJRUM2MTg4M19BTURUUF9GT1JNQVRfSUVDOTU4X1BDTSwK
-
---Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn--
 
 
 
