@@ -1,45 +1,60 @@
-Subject: Re: Minimize the latancy of DVTS
-Message-ID: <OFD4B3C751.A7B6818F-ONC1256CCC.007F2BDF@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: YAMAHA mLAN
+Message-ID: <NDBBLGIKBJENLAMOLFHGMELHBGAB.mknecht@controlnet.com>
 MIME-Version: 1.0
+In-Reply-To: <004b01c2d3a4$bde7fd70$0a0a0a0a@PCOMP>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 13 15:28:03 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu Feb 13 14:22:02 2003
+Content-Type: text/plain;
+	charset="iso-8859-2"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Pavel <Pavelni@volny.cz>, linux1394-devel@lists.sourceforge.net
 
-> > If I also transmit the empty CIP packets over IP to the other
-> > mashine, and simply sends them out in the same way as I recieved
-> > them, will I get the timing right then, or is it better to let the
-> > recieving mashine reinsert empty packets where it=B4s apropriate?
->
-> I think it will be OK to pass the empty packets through, as long as
-> you make sure the CIP timestamps are correct for the first full packet
-> of each frame.
+Hi,
+   Check the 1394 Trade Association for any public documents on mLAN. I'm
+not sure that the spec can be developed into a driver without paying money
+to Yamaha, but it wouldn't hurt to look and see.
 
-I=B4ve now almost successfully rewritten dvts from scratch using
-raw1394. The sending side (The one that recieves CIP packets
-and transmitts IP packets) works great, but on the other side
-I=B4m having a little trouble.
+Good luck,
+Mark
 
-I started of trying to use the standard raw1394 API where you
-setup a handler which is called via raw1394_loop_iterate().
-That did work, but I didn=B4t feel like I had control over
-the status of buffer, and it felt wrong to be called back
-to supply packets. In this application I KNOW when I=B4ve
-recieved a new packet via IP, and then I want to copy
-that right into the DMA buffer.
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Pavel
+Sent: Thursday, February 13, 2003 1:13 PM
+To: linux1394-devel@lists.sourceforge.net
+Subject: YAMAHA mLAN
 
-So, I did an attempt to use the other write-blocking API,
-which felt much more straight-forward for this application.
 
-But, I got stuck on this: How do I know on what cycle the
-packet will be tranmitted, so I can set the CIP timestamps?
+Hi,
+I want to write an application which will use YAMAHA mLAN.
+My first question is about status of drivers for YAMAHA mLAN
+chipsets. If exists, could you give me some references and advices which
+will help me to develop the application which will use about 32 audio
+channels?
 
-Regards
-Mathias Sundman
+If driver do not exist can you help me - give me some advices and references
+to develop the driver?
+
+Could you give me some other related advices?
+
+                                                        Thanks
+                                                                    Ing.
+Pavel Nikitenko
+
+
+
+
+-------------------------------------------------------
+This SF.NET email is sponsored by: FREE  SSL Guide from Thawte
+are you planning your Web Server Security? Click here to get a FREE
+Thawte SSL guide and find the answers to all your  SSL security issues.
+http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0026en
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 
 
 
