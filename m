@@ -1,49 +1,45 @@
-Message-ID: <3E3EE184.14C35E7@zeep.eecg.toronto.edu>
-From: "W. James MacLean" <maclean@zeep.eecg.toronto.edu>
-MIME-Version: 1.0
-Subject: Re: Sony DFW-VL500
-References: <E18fQbg-0003VI-00@sc8-sf-list2.sourceforge.net>
+Subject: Re: Newbie Setup Questions - Re: threaded set port
+	that	breaks	example
+From: Jacek Pliszka <pliszka@localhost>
+In-Reply-To: <1044231332.1476.0.camel@Godzilla>
+References: <3E2F05F3.3050608@keyww.com> <20030131161948.A20573@morpheus>
+	 <1044124092.1255.12.camel@Godzilla> <1044125981.2199.2.camel@Godzilla>
+	 <20030201162741.B22241@morpheus> <1044146355.1413.20.camel@Godzilla>
+	 <20030202180634.A25007@morpheus>  <1044229348.1307.14.camel@Godzilla>
+	 <1044230094.16993.4.camel@kubus.grambling.net>
+	 <1044231332.1476.0.camel@Godzilla>
+Message-Id: <1044232587.16993.49.camel@kubus.grambling.net>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  3 13:48:05 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Feb  2 16:38:37 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <markknecht@attbi.com>
+Cc: Linux-1394-Users <linux1394-user@lists.sourceforge.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Hi Damien,
-
-I have it working now. It turned out that the 1394 subsystem was a bit
-sensitive about the initialization of things. If I plug in the camera,
-force a bus reset (say using gscanbus), and *then* start Coriander (my
-version is old, 0.22) then it seems to work fine.
-
-Otherwise sometimes Coriander would refuse to start saying that there
-were no digital cameras on the bus, or it would start but would hang or
-crash after attempting to start iso transfer.
-
-Cheers,
-
-James
-
-> Subject: Re: Sony DFW-VL500
-> From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-> To: linux1394-devel@lists.sourceforge.net
-> Organization: UCL
-> Date: 02 Feb 2003 15:57:57 +0100
+On Sun, 2003-02-02 at 16:15, Mark Knecht wrote:
+> On Sun, 2003-02-02 at 15:54, Jacek Pliszka wrote:
+> > So do not bother about ALSA and similar unless your firewire
+> > modules use any of the sound stuff.
 > 
-> I'm using these cameras for two years without any serious troubles.
-> Could you be more specific about your problem? For example, do you use
-> video1394 or raw1394 for transfer? ...
+> That is what a friend and I are developing...
 
+Sorry for missing that.
+
+Then you need ALSA source code identical to the modules you use.
+
+Any symbols/functions/kernel config options you want to use
+in your modules has to be identical(in terms of versions/functionality)
+in the kernel you want to run
+and the kernel sources you use for compilation of your modules.
+
+BR,
+
+Jacek
 
 -- 
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-| W. James MacLean                         Assistant Professor |
-| maclean@zeep.eecg.toronto.edu   Electrical & Computer Engineering |
-| Tel: (416) 946-7285                    University of Toronto |
-| Fax: (416) 946-8734                   10 King's College Road |
-| www.eecg.toronto.edu/~maclean/       Toronto, Canada M5S 3G4 |
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Jacek Pliszka <pliszka@localhost>
 
 
 
