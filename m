@@ -1,28 +1,36 @@
-Message-ID: <3DCE8020.80509@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-ID: <3DCE3B25.1000901@goingware.com>
+From: "Michael D. Crawford" <crawford@goingware.com>
 MIME-Version: 1.0
-Subject: Re: cycle master
-References: <001d01c28885$c3869440$2b416b82@ai.sri.com>
+Subject: Re: Turning off buffer cache for a drive
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 10 07:51:02 2002
+Date: Sun Nov 10 02:53:02 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>
-Cc: Dan Dennedy <dan@dennedy.org>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Kurt Konolige wrote:
-> Manfred, in regards to the last proposal in this message, it would be a nice
-> generalization of the hpsb reset routine to take a node id that is the
-> intended target of the root holdoff, for the XXX_RESET_FORCE_ROOT flags.
-> Whatever bus reset logic is eventually implemented, can use this facility.
+Thanks for the info.
 
-Of course that could be done very easily. It is a 10 minute hack to send 
-the appropriate phy configuration packet just before the bus reset, but 
-I think, that should not be part of hpsb_reset_bus (because it is not 
-part of the bus reset; it has to be done prior to the reset).
+Yes, I am starting to think the problem is at least partly that my drive's 
+cache is not being flushed, rather than a problem with my kernel buffer cache.
 
-Manfred
+After a little googling around, I figured out that the program you mention is 
+"sg_dd" and its source is available at:
+
+http://www.torque.net/sg/index.html#Utilities:%20sg_utils%20and%20sg3_utils
+
+There is also a "sgp_dd" which is multithreaded.
+
+I'll try that out in a little bit.
+
+Best,
+
+Michael D. Crawford
+GoingWare Inc. - Expert Software Development and Consulting
+http://www.goingware.com/
+crawford@goingware.com
+
+     Tilting at Windmills for a Better Tomorrow.
 
 
 
