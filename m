@@ -1,59 +1,54 @@
-Reply-To: <rishi@pmsvic.com>
-From: "Rishi Viner" <rishiviner@pavement.com.au>
-Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
-Message-ID: <000f01c3a8a1$233283e0$0200a8c0@FujitsuLaptop>
-MIME-Version: 1.0
-In-Reply-To: <E1AJR1q-0001cx-00@sc8-sf-list2.sourceforge.net>
+Subject: Re: Error when sending PHY configuration packets (Agere FW323 chip)
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20031111150740.19481f83.hvilleneuve@cvds.com>
+References: <1068512015.10169.49.camel@stevek.sncorp.intranet.com>
+	 <20031111021030.GK7904@phunnypharm.org>
+	 <1068569754.10169.55.camel@stevek.sncorp.intranet.com>
+	 <20031111192346.GN7904@phunnypharm.org>
+	 <20031111150740.19481f83.hvilleneuve@cvds.com>
+Message-Id: <1068583970.10169.64.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 11 14:15:06 2003
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Nov 11 12:53:27 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Hugo Villeneuve <hvilleneuve@cvds.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Irv,
+As the typical suggestion goes, try the SVN version of the drivers.  The
+1394 code in a stock 2.4.21 is fairly old, and there have been some bug
+fixes regarding PHY config packet stuff along the way.  That's no
+guarantee that it'll fix your problem, but it's something to try.
 
-> From: Irv Elshoff <Irv.Elshoff@wldelft.nl>
-> To: T.Evers@gom.com, linux1394 devel=20
-> <linux1394-devel@lists.sourceforge.net>
-> CC: Dan Dennedy <dan@dennedy.org>
-> Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
->=20
-> >imho this is also recomended in
-> >the sony manual, at least with basler this is the way to go
-> >
-> I have no idea what "basler" means.
->=20
+On Tue, 2003-11-11 at 12:07, Hugo Villeneuve wrote:
+> Hi,
+> 
+> 	I have a Belkin card (Agere FW323 chipset), and with it it seems to be impossible to send PHY configuration packets (the 1394 subsystem is unusable after that, I must reboot).
+> 
+> 	I tried another card (Adaptec with Texas TSB12LV26 chipset) and now it works, my PHY configuration packet is sent on the 1394 bus (gap count optimization) and everything is OK.
+> 
+> 	Has anyone having encountered the same problem?
+> 
+> 	Kernel: stock 2.4.21 (no cvs)
+> 
+> 	Hugo Villeneuve
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email sponsored by: ApacheCon 2003,
+> 16-19 November in Las Vegas. Learn firsthand the latest
+> developments in Apache, PHP, Perl, XML, Java, MySQL,
+> WebDAV, and more! http://www.apachecon.com/
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+-- 
+Steve Kinneberg
+ACM Systems
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
-Basler make DCAMs that might be very useful for what you are trying to do.
-(Not much use to find out now if you already have your cameras though...)
-http://www.baslerweb.com/indices/bereich_en_166.php
-
-We are reasonably successfully using 5 Basler cameras on external trigger
-(A300 series cameras). We moderate the packet size to manage the overall
-bandwidth usage and just make sure we have finished downloading one frame
-before we trigger the next. We have started using some Sony cameras
-(DFW-SX900 I think) due to their inbuilt aperture control, but have found
-these MUCH more bandwidth hungry due to their setup limitations. (Don't know
-many details, I'm not the programmer).=20
-
-In our application, with the Basler cameras we can run 3 to 4 Basler cameras
-off one 1394 card (S400), but using the Sony cameras we need to allow one
-card per camera (collecting same overall frame rate). We can run 4 Sony
-cameras on one machine, but it means installing 4 1394 cards... My
-understanding is that the Sony cameras have a fixed output data rate
-depending on the frame rate requested and so there is no way around this. We
-have tried running the Sony cameras through an S800 1394 card so that we
-could hopefully run two cameras off one card, but could not get the Sony
-cameras to work with any S800 hardware in any way.
-
-I hope this is useful to you. Regards,
-
-Rishi Viner
-Pavement Management Services
-Australia
-=20
-www.pavement.com.au
 
 
 
