@@ -1,29 +1,25 @@
-Message-Id: <200502250027.j1P0RlU01089@netlx014.civ.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: how to keep the iso DMA controller awake?
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Camera Syncronization
+Message-ID: <Pine.LNX.4.58.0502241403000.11566@wormwood.cs.yorku.ca>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 24 16:29:18 2005
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 24 11:05:12 2005
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
-On OHCI 1394 board, the iso DMA controller will go to sleep if  there is no
-data to send in one cycle. Then it may take 200-300 us to wake it up. Am I
-right? 
-If it is true, how to prevent that? I.e is there a way to keep the iso DMA
-controller awake even if there is no data for sending? 
+Hi All,
 
-Regards,
-Zhang Yuchen
-MSc Student
-Control Engineering Group
-University of Twente
-The Netherlands
- 
+I was just wondering what methods or ideas people have about testing
+synchronization between firewire cameras.
+
+i.e. how can you estimate the temporal difference between captured frames
+with multiple cams.
+
+Thanks for any advice,
+
+-- Andrew
 
 
 
