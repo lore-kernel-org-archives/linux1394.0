@@ -1,38 +1,35 @@
-From: Jim Radford <radford@indigita.com>
-Subject: [PATCH] oops on iso_init without port open
-Message-ID: <20030803032856.GA11468@indigita.com>
+Subject: Re: How to dump AV/C commands??
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030802061904489789.GyazMail.koh39@sfc.wide.ad.jp>
+References: <20030802061904489789.GyazMail.koh39@sfc.wide.ad.jp>
+Message-Id: <1059838567.6717.482.camel@dan>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Aug  2 20:30:14 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Aug  2 08:38:04 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Kohei Ogura <koh39@sfc.wide.ad.jp>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Ben,
+On Fri, 2003-08-01 at 17:19, Kohei Ogura wrote:
 
-I got an oops when doing an RAW1394_IOC_ISO_RECV_INIT ioctl on
-/dev/raw1394 without first doing RAW1394_REQ_SET_CARD.  This should
-keep it from happening.
+> I'm using an Analog DV-converter which can recieve analog TV stream and 
+> convert it to DV stream. This device has an Windows application which 
+> can control the channel of the tuner and other stuffs. I'm trying to 
+> dump the command send by Windows with Linux by making fcp_handler and 
+> wait the command with loop_iterate. But the iterate doesn't even 
+> response.
 
--Jim
+You might find the device simply complies with the AV/C Tuner command
+set:
+http://www.1394ta.com/Technology/Specifications/specifications.htm
+What does the config ROM on the device look like? There is a program in
+libavc1394 that will generate a report of the ROM contents. 
 
-Index: iso.c
-===================================================================
---- iso.c       (revision 1020)
-+++ iso.c       (working copy)
-@@ -46,6 +46,9 @@
-        struct hpsb_iso *iso;
-        int dma_direction;
 
-+    if (!host)
-+        return NULL;
-+
-        /* make sure driver supports the ISO API */
-        if (!host->driver->isoctl) {
-                printk(KERN_INFO "ieee1394: host driver '%s' does not support the rawiso API\n",
+
+
 
 
 
