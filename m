@@ -1,37 +1,41 @@
-Subject: Re: How to dump AV/C commands?? 
-In-Reply-To: Your message of "01 Aug 2003 18:55:46 PDT."
-             <1059789346.11569.7.camel@dell> 
-References: <20030802061904489789.GyazMail.koh39@sfc.wide.ad.jp> 
- <1059789346.11569.7.camel@dell>
+Subject: Re: How to dump AV/C commands??
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20030802061904489789.GyazMail.koh39@sfc.wide.ad.jp>
+References: <20030802061904489789.GyazMail.koh39@sfc.wide.ad.jp>
+Message-Id: <1059789346.11569.7.camel@dell>
 Mime-Version: 1.0
-From: Jonathan Buzzard <jonathan@buzzard.org.uk>
-Message-Id: <E19irde-0001yu-00@jelly.buzzard.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Aug  2 01:22:05 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Aug  1 18:57:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kohei Ogura <koh39@sfc.wide.ad.jp>
+Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-kberg@pobox.com said:
-> That would be because your Linux box is not getting the FCP request
-> packets from the Windows box.  FCP registers are accessed in
-> point-to-point manner and OHCI chips will ignore all request packets
-> not address to the node that it is part of.  What you is need is
-> something like a FireWire snooper which will capture all packets sent
-> across the FireWire bus (kind of like an ethernet card in promiscuous
-> mode). 
+On Fri, 2003-08-01 at 14:19, Kohei Ogura wrote:
+> Hi,
+> I'm new to this mailing list.
+> 
+> I have a probrem dumping AV/C commands with linux, sended from Windows 
+> application.
+> 
+> I'm using an Analog DV-converter which can recieve analog TV stream and 
+> convert it to DV stream. This device has an Windows application which 
+> can control the channel of the tuner and other stuffs. I'm trying to 
+> dump the command send by Windows with Linux by making fcp_handler and 
+> wait the command with loop_iterate. But the iterate doesn't even 
+> response.
 
-There is one of these called Bus Hound, which has a free download, but
-limits to things like not allowing you to save the logs. See the URL
-below for more info. I suppose what we need is a version of USB Snoopy.
-For FireWire.
+That would be because your Linux box is not getting the FCP request
+packets from the Windows box.  FCP registers are accessed in
+point-to-point manner and OHCI chips will ignore all request packets not
+address to the node that it is part of.  What you is need is something
+like a FireWire snooper which will capture all packets sent across the
+FireWire bus (kind of like an ethernet card in promiscuous mode).
 
-     http://www.perisoft.net/bushound/
-
--- 
-Jonathan A. Buzzard                 Email: jonathan@buzzard.me.uk
-Northumberland, United Kingdom.       Tel: +44 1661-832195
+The PCILynx chip is capable of being placed in a mode where it can
+capture all FireWire packets, but the Linux driver for that chip does
+not support that feature.
 
 
 
