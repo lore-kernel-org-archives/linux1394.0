@@ -1,67 +1,45 @@
-From: Adrian Bunk <bunk@stusta.de>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-Message-ID: <20041220175156.GW21288@stusta.de>
-References: <20041220015320.GO21288@stusta.de> <41C694E0.8010609@informatik.uni-bremen.de>
+Message-ID: <20041220154638.GE457@phunnypharm.org>
+References: <20041220015320.GO21288@stusta.de> <41C694E0.8010609@informatik.uni-bremen.de> <20041220143901.GD457@phunnypharm.org> <1103555716.29968.27.camel@localhost.localdomain>
 Mime-Version: 1.0
-In-Reply-To: <41C694E0.8010609@informatik.uni-bremen.de>
+In-Reply-To: <1103555716.29968.27.camel@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 20 09:53:03 2004
+Date: Mon Dec 20 09:03:12 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Alan Cox <alan@localhost>
+Cc: Arne Caspari <arnem@informatik.uni-bremen.de>, Adrian Bunk <bunk@stusta.de>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-On Mon, Dec 20, 2004 at 10:01:20AM +0100, Arne Caspari wrote:
-
-> Adrian,
-
-Hi Arne,
-
-> Some of these symbols are used by the open source driver "video-2-1394" 
-> ( http://sourceforge.net/projects/video-2-1394 ).
+On Mon, Dec 20, 2004 at 03:15:18PM +0000, Alan Cox wrote:
+> On Llu, 2004-12-20 at 14:39, Ben Collins wrote:
+> > How about adding those exports into an config option ifdef that says
+> > "Export extra IEEE-1394 symbols" and in the help explains that the symbols
+> > may be needed for some third party modules. Give video-2-1394 as an
+> > example.
 > 
-> This driver is supported by The Imaging Source Europe GmbH and used by 
-> quite a few of our customers. For most of these customers, it is OK to 
-> compile the driver but not to modify the kernel source.
-> 
-> Please please, do not break the kernel API out of the blue. Supporting a 
-> Linux driver is already very frustrating. Currently it is a lot more 
-> convenient for our customers to switch to Windows just because the 
-> installation and use of the software is much easier there - or at least 
-> it is easy enough there to handle the installation where it is not on Linux.
-> 
-> Breaking the API now will most likely stop The Imaging Source from 
-> supporting open source driver development anymore. We just can not 
-> effort any unneccessary development anymore. We are already blocked by 
-> shortcomings in the LDM and bugs in the Linux driver handling ( see my 
-> posings about a hotplugging issue and about the issue that IEEE-1394 
-> modules can not be unloaded ).
+> You might as well remove the ifdef if you do that since vendors will
+> have to guess what the right answer is an will probably uniformly say
+> "Y". At that point its basically a non-option. Far better to submit the
+> driver
 
-the perfect solution would be if you'd simply submit your driver for 
-inclusion in the main kernel.
+You are missing the point though. Lots of these are part of our API, and
+may be used at anytime. Lots of college kids are emailing me about
+projects they are working on, and quite a few of them are using this API.
+None of those projects will ever get out of the classroom, much less get
+into the kernel mainline. But that API is needed, none-the-less, to expose
+the internals of the system.
 
-After grepping through your CVS sources, it seems hpsb_read and 
-hpsb_write are the EXPORT_SYMBOLS affecting you?
-So keeping them should address your concerns?
-
-> Thanks and best regards,
-> 
-> Arne Caspari
-> 
-> The Imaging Source Europe GmbH
-
-cu
-Adrian
+I'd hate to think that our "license" worries outweigh the small hacker
+community for some projects.
 
 -- 
-
-       "Is there not promise of rain?" Ling Tan asked suddenly out
-        of the darkness. There had been need of rain for many days.
-       "Only a promise," Lao Er said.
-                                       Pearl S. Buck - Dragon Seed
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
