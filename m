@@ -2,9 +2,9 @@ From: t-stop@gmx.de
 MIME-Version: 1.0
 References: <16610.1082480226@www51.gmx.net>
 Subject: Re: User Space Problem
-Message-ID: <4098.1083051915@www46.gmx.net>
+Message-ID: <32151.1083051864@www46.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 27 00:46:05 2004
+Date: Tue Apr 27 00:45:03 2004
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
