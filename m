@@ -1,85 +1,55 @@
-Subject: scsi detect with sbp2
+Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <3FAD22F8.9080102@wldelft.nl>
+References: <3FAD22F8.9080102@wldelft.nl>
+Message-Id: <1068353224.18076.101.camel@kino.dennedy.org>
 Mime-Version: 1.0
-From: Timothy Jedlicka bonzopad <bonzo@lucent.com>
-Message-Id: <20031109055010.101BC2B9B23@lucent.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  8 21:51:08 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Nov  8 20:48:06 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bonzo@lucent.com
+To: Irv Elshoff <Irv.Elshoff@wldelft.nl>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Having a problem getting 2.4.22 to recognize my Minolta Elite II firewire 
-scanner (although I doubt that matters).
+On Sat, 2003-11-08 at 12:08, Irv Elshoff wrote:
+> Greetings,
+> 
+> I have a question about Linux1394 and multiple externally triggered 
+> digital video cameras.  I have 4-7 Sony DFW-X700s connected to a single 
+> Linux PC through a single FireWire host controller (interface card) that 
+> supports 8 isochronous receive contexts.   The cameras are synchronized 
+> by means of an external trigger that fires at one frame per second.  
+> Theoretically there is enough bandwidth for 20 cameras (on a 400 Mb/s 
+> bus).  Unfortunately, I can only get three going simultaneously.
 
-I cd to /lib/modules/.../ieee1394
-# insmod ./ieee1394.o
-# insmod ./ohci1394.o
-# insmod ./sbp2.o
+Wow, 20 cameras at once.
 
-In the 2.4.20 kernel with my scanner turned on, when I insmod sbp2.o it was 
-detected. In 2.4.22 I can not get it to detect my scanner at module load.
-I was able to run the rescan-scsi script at http://linuxwiki.de/Debian/Installa
-tionPPC/firewireScan
- 
-then the scanner was detected.  
+> Bandwidth allocation is done by the IRM on the OHCI chip. 
 
-Let me know if/how I can help debug this (if it is truly a problem) - just 
-need some pointers of what information someone needs. Do you want a bug report?
+IRM is the designated node for accessing the bandwidth allocation
+register address.
 
-Here is the failing 2.4.22 syslog:
+> The kernel 
+> drivers request (and release) bandwidth by interacting with the IRM.
 
-Nov  8 23:10:27 l: ohci1394: $Rev: 1010 $ Ben Collins
-<bcollins@debian.org>
-Nov  8 23:10:27 l: PCI: Enabling device 00:07.0 (0014 -> 0016)
-Nov  8 23:10:27 l: PCI: Found IRQ 10 for device 00:07.0
-Nov  8 23:10:27 l: PCI: Sharing IRQ 10 with 00:05.0
-Nov  8 23:10:27 l: PCI: Sharing IRQ 10 with 00:09.2
-Nov  8 23:10:27 l: PCI: Sharing IRQ 10 with 00:0e.0
-Nov  8 23:10:27 l: ohci1394_0: OHCI-1394 1.1 (PCI): IRQ=[10] 
-MMIO=[db800000-db8007ff]  Max Packet=[2048]
-Nov  8 23:10:27 l: ieee1394: Node added: ID:BUS[0-00:1023] 
-GUID[00206b4004000000]
-Nov  8 23:10:27 l: ieee1394: Host added: ID:BUS[0-01:1023]
-GUID[00e018000008e354]
+AFAIK, the Linux1394 drivers, libraw1394, and libdc1394 are NOT
+allocating any bandwidth.
 
-Then I insmod sbp2.o
+> The drivers and libraries (libdc1394) translate pixels times frames per 
+> second to 1394 bandwidth allocation units.  Since they don't have any 
+> way of knowing my trigger frequency, they assume the frame rate I 
+> specified in the setup call (along with format, mode, etc.).  My problem 
+> is that I never actually use this frame rate because I put the cameras 
+> into trigger mode before starting iso transmission.  The IRM gets a 
+> greater bandwidth claim from the kernel than strictly required, and this 
+> adversely limits the number of camera I can use simultaneously.
 
-Nov  8 23:11:01 l: sbp2: $Rev: 1010 $ Ben Collins <bcollins@debian.org>
-Nov  8 23:11:01 l: scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
-Nov  8 23:11:01 l: ieee1394: sbp2: Logged into SBP-2 device
-Nov  8 23:11:01 l: ieee1394: sbp2: Node 0-00:1023: Max speed [S400] - Max 
-payload [2048]
+How are you observing this?
 
-But no scanner, after running the script the syslog shows:
-
-Nov  8 23:36:02 l: scsi singledevice 0 0 1 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 2 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 3 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 4 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 5 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 6 0
-Nov  8 23:36:02 l: scsi singledevice 0 0 7 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 0 0
-Nov  8 23:36:02 l:   Vendor: MINOLTA   Model: FS-V2             Rev: 1.11
-Nov  8 23:36:02 l:   Type:   Scanner                            ANSI SCSI 
-revision: 02
-Nov  8 23:36:02 l: scsi singledevice 1 0 1 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 2 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 3 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 4 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 5 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 6 0
-Nov  8 23:36:02 l: scsi singledevice 1 0 7 0
-
-
-
-
-
------
-Timothy Jedlicka, bonzo@lucent.com, 1-630-713-4436, AOL-IM=bonzowork
-Network Entomologist, Lucent Technologies, Testers For Hire
+The transmitter is the end point responsible for allocating bandwidth,
+not the receiving program (libdc1394). I think your cameras are
+allocating bandwidth with the IRM.
 
 
 
