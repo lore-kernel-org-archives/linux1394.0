@@ -1,55 +1,52 @@
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-From: Alan Cox <alan@localhost>
-In-Reply-To: <20041220154638.GE457@phunnypharm.org>
+From: Lee Revell <rlrevell@joe-job.com>
+In-Reply-To: <20041220175156.GW21288@stusta.de>
 References: <20041220015320.GO21288@stusta.de>
 	 <41C694E0.8010609@informatik.uni-bremen.de>
-	 <20041220143901.GD457@phunnypharm.org>
-	 <1103555716.29968.27.camel@localhost.localdomain>
-	 <20041220154638.GE457@phunnypharm.org>
-Message-Id: <1103573716.31512.10.camel@localhost.localdomain>
+	 <20041220175156.GW21288@stusta.de>
+Message-Id: <1103576759.1252.93.camel@krustophenia.net>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 20 13:20:03 2004
+Date: Mon Dec 20 13:07:04 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Arne Caspari <arnem@informatik.uni-bremen.de>, Adrian Bunk <bunk@stusta.de>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: Adrian Bunk <bunk@stusta.de>
+Cc: Arne Caspari <arnem@informatik.uni-bremen.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Llu, 2004-12-20 at 15:46, Ben Collins wrote:
-> > You might as well remove the ifdef if you do that since vendors will
-> > have to guess what the right answer is an will probably uniformly say
-> > "Y". At that point its basically a non-option. Far better to submit the
-> > driver
+On Mon, 2004-12-20 at 18:51 +0100, Adrian Bunk wrote:
+> > Please please, do not break the kernel API out of the blue. Supporting a 
+> > Linux driver is already very frustrating. Currently it is a lot more 
+> > convenient for our customers to switch to Windows just because the 
+> > installation and use of the software is much easier there - or at least 
+> > it is easy enough there to handle the installation where it is not on Linux.
+> > 
+> > Breaking the API now will most likely stop The Imaging Source from 
+> > supporting open source driver development anymore. We just can not 
+> > effort any unneccessary development anymore. We are already blocked by 
+> > shortcomings in the LDM and bugs in the Linux driver handling ( see my 
+> > posings about a hotplugging issue and about the issue that IEEE-1394 
+> > modules can not be unloaded ).
 > 
-> You are missing the point though. Lots of these are part of our API, and
-
-I think you missed my point. Any vendor faced with that Config option
-will say Y so almost every tree will always have it - so why ask as
-opposed to keeping the status quo.
-
-> into the kernel mainline. But that API is needed, none-the-less, to expose
-> the internals of the system.
+> the perfect solution would be if you'd simply submit your driver for 
+> inclusion in the main kernel.
 > 
-> I'd hate to think that our "license" worries outweigh the small hacker
-> community for some projects.
+> After grepping through your CVS sources, it seems hpsb_read and 
+> hpsb_write are the EXPORT_SYMBOLS affecting you?
+> So keeping them should address your concerns?
 
-Sure but if Adrian was trying to just tidy licensing issues he'd submit
-a switch to EXPORT_SYMBOL_GPL. (Admittedly for anything as closely tied
-as the innards of the ieee1394 layer its probably implied anyway).
+Please, can't you just hold off on breaking the ieee1394 API at all for
+now?  Currently there are no supported IEEE-1394 audio devices.  This is
+a big deal as most new pro audio interfaces are IEEE-1394 devices.
+There are a few under development, see http://freebob.sf.net.  But they
+don't work yet.  If you rip out half the API you will make it that much
+harder for these developers, by requiring them to be kernel hackers as
+well as driver writers.
 
-There are two conflicting goals here - to have clean complete API's and
-to stamp out the large number of unused, historic and at times bogus
-exports. If these API's are needed and used then they should stay just
-as some others elsewhere in the kernel have.
+How about waiting until there is _one_ IEEE-1394 audio driver in the
+tree before breaking the API?
 
-Think of it as a case of the office cleaner having not realised the pile
-of paper on the floor was important, thats all.
-
-As to the video stuff - merging that is a parallel but unrelated
-question and it seems it would be benefical to all involved.
-
-Alan
+Lee
 
 
 
