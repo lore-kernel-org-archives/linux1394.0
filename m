@@ -1,22 +1,27 @@
-Subject: Re: [patch 2/2] dma.c - vfree() checking cleanups
+Subject: Re: [PATCH] merge with 2.6.10-bk14
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050111232615.C8FC81F225@trashy.coderock.org>
-References: <20050111232615.C8FC81F225@trashy.coderock.org>
-Message-Id: <1105679068.7830.94.camel@kino.dennedy.org>
+In-Reply-To: <20050111183234.GD17120@conscoop.ottawa.on.ca>
+References: <20050111183234.GD17120@conscoop.ottawa.on.ca>
+Message-Id: <1105679035.7830.92.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 13 21:07:23 2005
+Date: Thu Jan 13 21:06:19 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: domen@coderock.org
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, jlamanna@gmail.com
+To: Jody McIntyre <linux1394@modernduck.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2005-01-12 at 00:26 +0100, domen@coderock.org wrote:
-> 
-> dma.c vfree() checking cleanups.
-> 
+On Tue, 2005-01-11 at 13:32 -0500, Jody McIntyre wrote:
+> Merge with 2.6.10-bk14, against r1241.
+
 committed
+
+> I will continue to produce these if useful.
+
+Yes, even though I had already synced these changes into my working
+copy, this will be helpful - thanks. Also, I would appreciate a notice
+if you feel you are abandoning this role. 
 
 
 
