@@ -1,41 +1,43 @@
-Subject: Re: libiec61883 amdtp changes
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050219000756.5dd5363c.hvilleneuve@cvds.com>
-References: <1107618199.13371.81.camel@kino.dennedy.org>
-	 <20050219000756.5dd5363c.hvilleneuve@cvds.com>
-Message-Id: <1108831704.7188.30.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: Parag Warudkar <kernel-stuff@comcast.net>
+Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
+References: <1108740772.4588.3.camel@kino.dennedy.org> <200502181042.47404.kernel-stuff@comcast.net> <20050219063632.GE9231@conscoop.ottawa.on.ca>
+In-Reply-To: <20050219063632.GE9231@conscoop.ottawa.on.ca>
+MIME-Version: 1.0
+Message-Id: <200502191006.21076.kernel-stuff@comcast.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 19 08:52:10 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sat Feb 19 07:07:31 2005
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hvilleneuve@cvds.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, pieterp@joow.be, Freebob-devel <Freebob-devel@lists.sourceforge.net>
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: Dan Dennedy <dan@dennedy.org>, Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sat, 2005-02-19 at 00:07 -0500, Hugo Villeneuve wrote:
-> Hi Dan,
-> 
-> 	I modified my player code to support the new amdtp transmit callback.
-> Everything is working fine. For the receive part, I will test it soon.
+On Saturday 19 February 2005 01:36 am, Jody McIntyre wrote:
+> I disagree because the impact of this bug is small. =A0How often do you s=
+tart
+> an ISO receive? =A0If you think it needs to be fixed urgently, please
+> explain why - maybe I'm just missing somethnig.
+>
 
-Looks like freebob guys have been flexing the receive code well.
+I have to agree that the impact is small even for the people using ISO recv=
+ -=20
+I happen to use it quite frequently and it hasn't locked up on me yet. So I=
+=20
+certainly don't need it fixed atm. It's just the "dmesg annoyance" if you=20
+will, to deal with :) !
 
-> 	I'm sending you a patch (against subversion trunk revision 51) to add
-> support for IEC-60958 format, because I now have an old FireWire
-> speaker which support only this format, in addition to my other device
-> which accepts AM824 data. So I was able to test both formats. Here is
-> the changelog:
+> I'm not sure, but I looked through the code and it seems to allocate:
+> =A0- 16 buffers of 2x PAGE_SIZE (=3D 131072 on i386)
+> =A0- 16 buffers of PAGE_SIZE (=3D 65536 on i386)
+> =A0- various other smaller structures.
 
-I closely analysed the patch, and it looks very good with no impact on
-existing behaviour of raw format, so I went ahead and checked it in.
+OTOH, if it allocates so much of memory while irqs disabled and holding loc=
+ks,=20
+isn't there a  good chance for the allocator to sleep and things to go wron=
+g?
 
-BTW, I hope everyone realizes I moved some functions from libiec61883 to
-libraw1394, so I now need to release a libraw1394 1.2.0. Hopefully,
-libiec61883 soon, but I will wait a little to see if more amdtp changes
-arrive.
-
-
+Parag=20
 
 
 
