@@ -1,45 +1,38 @@
-Subject: Re: Status of libiec61883
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <003e01c314e2$61ca5400$3e1607d5@bigmac>
-References: <003e01c314e2$61ca5400$3e1607d5@bigmac>
-Message-Id: <1052366982.1729.27.camel@ha008>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: tiny ohci->max_packet_size
+Message-ID: <20030507231944.GE679@phunnypharm.org>
+References: <20030507211042.GC679@phunnypharm.org> <200305072340.h47NeEnA001998@hirsch.in-berlin.de>
 Mime-Version: 1.0
+In-Reply-To: <200305072340.h47NeEnA001998@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May  7 21:11:17 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed May  7 16:50:04 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christian Grossmann <christian.grossmann@web.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2003-05-07 at 17:48, Christian Grossmann wrote:
-> Hi all,
-> is anyone working on the announced libiec61883 ?
-> I was just wondering no news were heard about it.
+On Thu, May 08, 2003 at 01:40:53AM +0200, Stefan Richter wrote:
+> On  7 May, Ben Collins wrote:
+> > On Wed, May 07, 2003 at 11:30:10PM +0200, Stefan Richter wrote:
+> >> May  5 17:12:18 hihi kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[12] MMIO=[cfff6800-cfff6fff]  Max Packet=[2]
+> > Only a bogus BusOptions block would cause this problem. IOW, the card is
+> > buggy.
+> 
+> Maybe the manufacturer understood he had to put '2' in there for
+> 'S400', instead of e.g. '2048'.
 
-Probably not. Dan Maas and I have talked about, but I do not believe
-either of us have started it. I do not have the time to work on it now.
- 
-> I'm asking because I wanna use the amdtp module in particular and
-> there it would be a great help , having this libiec61883.
+No, the 2 comes from:	1 << (x+1)
 
-Actually, the intention of libiec61883 is to replace the amdtp module as
-well as dv1394 while adding mpeg2-ts support.
+The x is the vendor's number, which is of an IEEE-1394 specified value.
+In the case of 2, it means the vendor had 0 in that BusOption field.
 
-> If there is still some work, I also would like to help developing the
-> lib.
-
-go for it. Use the rawiso-related posts to the mailing list and docs.  
-
-> If anyone has some information about it, please tell me.
->  
-
-Other than the documentation for rawiso, you are free to approach your
-implementation as you please. (Does that make sense?)
-
-+-DRD-+
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
