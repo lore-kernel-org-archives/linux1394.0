@@ -1,71 +1,33 @@
-From: wwp <subscript@free.fr>
-Subject: updated patch for linux-2.4.22/drivers/ieee1394/ dir
-Message-Id: <20031112230331.49499168.subscript@free.fr>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] specifying ohci iso dma receive modes and irq intervals
+Message-ID: <20031112175333.GT7904@phunnypharm.org>
+References: <29678.1068465179@www22.gmx.net>
 Mime-Version: 1.0
-Content-Type: multipart/mixed;
- boundary="Multipart=_Wed__12_Nov_2003_23_03_31_+0100_2hezBCB2ZqVIUZg_"
+In-Reply-To: <29678.1068465179@www22.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 12 14:04:08 2003
+Date: Wed Nov 12 10:27:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net, dmaas@maasdigital.com
 
-This is a multi-part message in MIME format.
+On Mon, Nov 10, 2003 at 12:52:59PM +0100, Alexander Neundorf wrote:
+> Hi, 
+>  
+> attached are patches against current libraw1394, kernel 2.6 and 2.4 ieee1394
+> 
 
---Multipart=_Wed__12_Nov_2003_23_03_31_+0100_2hezBCB2ZqVIUZg_
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
-
-Hi folks,
-
-
-I got an error trying to patch linux 2.4.22 + top-recent ieee1394 (cvs snapshot 
-downloaded today) with the whole swsuspend 2.0-rc2 patchset.
-
-Please found attached a patch that does the work for the drivers/ieee1394
-directory.
-Caution: the patched kernel sources compiled OK for me, and I'm running
-the kernel w/ no problem. Anyway please consider having a look at the patch
-(very short), since I did not play w/ swsuspend yet.
-
-
-Regards,
+I'll let others comment on the code, but my main concern with the patch
+is all the formatting. Your tabs don't line up with the existing code.
+Can't apply it as-is until that is fixed.
 
 -- 
-wwp
-
---Multipart=_Wed__12_Nov_2003_23_03_31_+0100_2hezBCB2ZqVIUZg_
-Content-Type: application/octet-stream;
- name="swsusp-2.0-rc2-linux-2.4.22-ieee1394.diff"
-Content-Disposition: attachment;
- filename="swsusp-2.0-rc2-linux-2.4.22-ieee1394.diff"
-Content-Transfer-Encoding: base64
-
-LS0tIGxpbnV4LTIuNC4yMi9kcml2ZXJzL2llZWUxMzk0L25vZGVtZ3IuYy5vcmlnCTIwMDMtMTEt
-MTEgMjE6NDY6MzQuMDAwMDAwMDAwICswMTAwCisrKyBsaW51eC0yLjQuMjItc3dzdXNwZW5kL2Ry
-aXZlcnMvaWVlZTEzOTQvbm9kZW1nci5jCTIwMDMtMTEtMTIgMjI6Mzg6NDAuMDAwMDAwMDAwICsw
-MTAwCkBAIC0yMCw2ICsyMCw3IEBACiAjaWZkZWYgQ09ORklHX1BST0NfRlMKICNpbmNsdWRlIDxs
-aW51eC9wcm9jX2ZzLmg+CiAjZW5kaWYKKyNpbmNsdWRlIDxsaW51eC9zdXNwZW5kLmg+CiAKICNp
-bmNsdWRlICJpZWVlMTM5NF90eXBlcy5oIgogI2luY2x1ZGUgImllZWUxMzk0LmgiCkBAIC0xMjkz
-LDExICsxMjk0LDE0IEBACiAJc3RydWN0IGhvc3RfaW5mbyAqaGkgPSAoc3RydWN0IGhvc3RfaW5m
-byAqKV9faGk7CiAJc3RydWN0IGhwc2JfaG9zdCAqaG9zdCA9IGhpLT5ob3N0OwogCWludCByZXNl
-dF9jeWNsZXMgPSAwOworCURFQ0xBUkVfU1dTVVNQX0xPQ0FMX1ZBUjsKIAogCS8qIE5vIHVzZXJs
-ZXZlbCBhY2Nlc3MgbmVlZGVkICovCiAJZGFlbW9uaXplKCk7CiAKIAlzdHJjcHkoY3VycmVudC0+
-Y29tbSwgaGktPmRhZW1vbl9uYW1lKTsKKworCVNXU1VTUF9USFJFQURfRkxBR1NfUkVTRVQ7CiAJ
-CiAJLyogU2l0IGFuZCB3YWl0IGZvciBhIHNpZ25hbCB0byBwcm9iZSB0aGUgbm9kZXMgb24gdGhl
-IGJ1cy4gVGhpcwogCSAqIGhhcHBlbnMgd2hlbiB3ZSBnZXQgYSBidXMgcmVzZXQuICovCkBAIC0x
-MzEyLDcgKzEzMTYsMTAgQEAKIAkJCXNldF9jdXJyZW50X3N0YXRlKFRBU0tfSU5URVJSVVBUSUJM
-RSk7CiAJCQlpZiAoc2NoZWR1bGVfdGltZW91dChIWi8xNikpIHsKIAkJCQl1cCgmbm9kZW1ncl9z
-ZXJpYWxpemUpOwotCQkJCWdvdG8gY2F1Z2h0X3NpZ25hbDsKKwkJCQkvKiBkb24ndCBleGl0IGlm
-IGl0J3MgYSBmcmVlemVyIHNpZyAqLworCQkJCVNXU1VTUF9BQ1RJVklUWV9TVEFSVChQRl9TWU5D
-VEhSRUFEKTsKKwkJCQlTV1NVU1BfQUNUSVZJVFlfRU5EOworIAkJCQlnb3RvIGNhdWdodF9zaWdu
-YWw7CiAJCQl9CiAKIAkJCS8qIE5vdyBnZXQgdGhlIGdlbmVyYXRpb24gaW4gd2hpY2ggdGhlIG5v
-ZGUgSUQncyB3ZSBjb2xsZWN0CkBAIC0xMzM2LDkgKzEzNDMsMTEgQEAKIAogCQlyZXNldF9jeWNs
-ZXMgPSAwOwogCisJCVNXU1VTUF9BQ1RJVklUWV9TVEFSVChQRl9TWU5DVEhSRUFEKTsKIAkJbm9k
-ZW1ncl9ub2RlX3Byb2JlKGhpLCBnZW5lcmF0aW9uKTsKIAkJbm9kZW1ncl9kb19pcm1fZHV0aWVz
-KGhvc3QpOwogCisJCVNXU1VTUF9BQ1RJVklUWV9FTkQ7CiAJCXVwKCZub2RlbWdyX3NlcmlhbGl6
-ZSk7CiAJfQogCg==
-
---Multipart=_Wed__12_Nov_2003_23_03_31_+0100_2hezBCB2ZqVIUZg_--
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
