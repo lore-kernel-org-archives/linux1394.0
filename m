@@ -1,66 +1,42 @@
-Subject: Re: CSR1212 Image generation
+Subject: Re: Nodemgr writes to CSR registers
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <200307071021.14323.fgretief@sun.ac.za>
-References: <200306301023.58702.fgretief@sun.ac.za>
-	<200307031050.45572.fgretief@sun.ac.za>
-	<1057282959.26642.8254.camel@stevek> 
-	<200307071021.14323.fgretief@sun.ac.za>
-Message-Id: <1057604287.6045.8402.camel@stevek>
+In-Reply-To: <002901c344b0$fca41350$2b416b82@ai.sri.com>
+References: <002901c344b0$fca41350$2b416b82@ai.sri.com>
+Message-Id: <1057603185.6044.8381.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul  7 11:59:06 2003
+Date: Mon Jul  7 11:40:34 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Francois Retief <fgretief@sun.ac.za>
+To: Kurt Konolige <konolige@AI.SRI.COM>
 Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Mon, 2003-07-07 at 01:21, Francois Retief wrote:
-> Hello Steve, 
-> 
-[snip]
-> I grabbed SVN 990 from the website and tested the ROM generation stuff.  I 
-> have to report that the algorithm has a major flaw.  The current algorithm 
-> assume that offset values for leafs and directories can be negative.   IEEE 
-> 1212 uses only 24-bit unsigned values.  
+On Mon, 2003-07-07 at 10:55, Kurt Konolige wrote:
+> Folks, in recent versions of the nodemgr.c code, there are broadcast (node
+> 63) writes to CSR address 0xFFFFF0000234.  In my CSR docs, I can't find
+> anything about this register, other than that it is "reserved".  The code
+> seems to treat it as a place for putting the ISO broadcast channel number.
+> Are there more recent CSR docs for IEEE 1394?
 
-Actually, the algorithm is not supposed to create negative offsets at
-all.  The *_create_flat_list routine should recalculate the offset when
-it passes over a leaf or directory that has been moved from the middle
-of the layout list to the end because it was referenced a second time. 
-I can only guess that multiply referenced keyvals are not getting moved
-to the end as they should.
-
-Could you send your test code?  I'd like to see the negative offset
-problem in action.
-
-I just realized that there is a different major flaw in the
-*_create_flat_list routine in that it'll leave holes (rather than
-negative offsets if things worked correctly) if a leaf or directory is
-referenced in multiple directories.
+That register is reserved in IEEE 1394-1995 and was added in IEEE
+1394a-2000.  It defines the broadcast channel when using asychronous
+streams (ischronous data sent asynchronously) which was also added in
+IEEE 1394a-2000.
 
 > 
-> I used my previous work and modified the algorithm to fix the problem. During 
-> the flat-list layout, a keyval is now first removed from the layout list 
-> before it is inserted at the tail.    As a result, one cannot construct the 
-> flat list _and_ assign keyval offsets in the same loop.  I had to split the 
-> layout generation and offset assignment into different loops.   
-
-That may be the only way to get around the "hole" problem with my
-algorithm.  I'll take a closer look at by tomorrow and probably just
-drop it in.
-
+> Cheers --Kurt
 > 
-> I also added code to optimize the extended key entries.  I tested the code for 
-> different kinds of tree layouts.  Especially trees with multiple pointers to 
-> the same keyval was tested (the cause of the negative offsets previously).
 > 
-> Next I have to test the parser code.  Attached to the email is the files I 
-> have changed.   There is still some more tests I want to do, so expect an 
-> update later this week (if I can get the time ;-)
 > 
-
-Thanks,
+> -------------------------------------------------------
+> This SF.Net email sponsored by: Free pre-built ASP.NET sites including
+> Data Reports, E-commerce, Portals, and Forums are available now.
+> Download today and enter to win an XBOX or Visual Studio .NET.
+> http://aspnet.click-url.com/go/psa00100006ave/direct;at.asp_061203_01/01
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
 Steve Kinneberg
 ACM Systems
