@@ -1,34 +1,25 @@
-Message-ID: <20030722102419.17441.qmail@webmail10.rediffmail.com>
+Message-ID: <20030722222247.18053.qmail@web10001.mail.yahoo.com>
+From: id ol <idol4232003@yahoo.com>
+Subject: Linux 1394 on PPC
 MIME-Version: 1.0
-From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Subject: Thanx for ur responses on my iso context query
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 22 17:06:03 2003
-Content-type: text/plain; charset="utf-8"; format=flowed
+Date: Tue Jul 22 15:23:26 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: rajamd@india.hp.com
 
-hi all,
-   Thanx for ur responses to my iso context query.We implemented 
-MCAP and tested between 2 linuxes.it works ok.But when we did 
-interop tests with XP. we found with an analyzer that XP proceeds 
-always on the Default broadcast channel for every packet.If this 
-is the case should'nt we also proceed on the DBC?.is a full 
-fledged mcap needed right now?.pls send ur comments on this
+Hi folks! I'm new to this mailing list. I'm having
+problems with a 1394 external disk running on a
+PowerPC machine.  I get data corruption all the time. 
+I am using the 2.4.21 kernel and VIA VT6306
+controller.  But if I move the setup to an x86
+machine, everything's ok.
 
-Regards
-Ramanathan.R
-___________________________________________________
-Download the hottest & happening ringtones here!
-OR SMS: Top tone to 7333
-Click here now: 
-http://sms.rediff.com/cgi-bin/ringtone/ringhome.pl
-
-
+__________________________________
+Do you Yahoo!?
+Yahoo! SiteBuilder - Free, easy-to-use web site design software
+http://sitebuilder.yahoo.com
 
 
 
