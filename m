@@ -1,43 +1,51 @@
-From: Michael Born <michael.born@stud.uni-hannover.de>
-Subject: DC programming questions
-MIME-Version: 1.0
-Message-Id: <200306050911.20284.michael.born@stud.uni-hannover.de>
+Subject: Re: Dynamic ConfigROM Support
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030604192901.GF10102@phunnypharm.org>
+References: <E19N8nD-0007AP-00@sc8-sf-list2.sourceforge.net>
+	<200306031407.31908.fgretief@sun.ac.za> <1054656328.5718.333.camel@stevek>
+	<200306040845.29547.fgretief@sun.ac.za> <1054752086.6044.120.camel@stevek> 
+	<20030604192901.GF10102@phunnypharm.org>
+Message-Id: <1054765692.6044.301.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  5 00:15:07 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 8bit
+Date: Wed Jun  4 15:41:11 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Francois Retief <fgretief@sun.ac.za>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hallo Firewire masters.
+On Wed, 2003-06-04 at 12:29, Ben Collins wrote:
+> > If nobody has any objections, I'll make branch this afternoon (based off
+> > 2.4 because that's easier for me to work with) and put these files in
+> > there with the name csr1212.[ch].  If someone has a better name
+> > suggestion, I am open.
+> 
+> To make it easier to forward port this, try to keep the changes to the
+> rest of the tree minimal. I'll take on keeping a -2.5 branch in sync if
+> you want to create it.
 
-I try to start programming my FW digital cameras (Sony VL500 and Hamamatsu 
-ORCA C4742-95). I read the FAQ and the Technical overview at 
-www.linux1394.org .
-In the FAQ it is written that one have to use libdc1394 for this task and that 
-an improved lib is being developed. What is the status of this development 
-and what will be the major improvements of this new lib?
+Ok, I've created a branch called config-rom-2.4 and added 2 files called
+csr1212.c and csr1212.h.  None of the core files have been altered yet. 
+csr1212.c is essentially Francois's cfrom.c file with the names
+changed.  csr1212.h contains some data structures that I thought of last
+night and Francois's cfrom.h file (again with the names changed).
 
-The link to the "Instrumentation and Industrial Control Digital Camera (IIDC) 
-Specification ver. 1.30" at the website leads me to a 4 line comment with no 
-information.
+As to changes to the rest of the 1394 code, I expect that eventually,
+csr.[ch] and nodemgr.[ch] may get a few changes (hopefully, it'll just
+mean simplifying those modules).  ohci1394.c and pcilynx.c will probably
+need to be modified as well since they seem to have code that creates a
+base config rom.
 
-I got pictures out of the ORCA with a slightly modified "grab_partial_image" 
-from the libdc1394/examples.
-The ORCA seems only to accept fixed locations/widths/hights of the "partial" 
-image.
 
-Why are the framerates fixed to some values (7.5, 15, 30fps)? The ORCA 
-supports (depending on the binning mode) format7 modes with 9.4, 17.5, 30.7 
-and 49.2Hz. The framerates also differ when using partial images of different 
-size (seen with the original Windows software).
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
-Sorry for that bunch of questions.
-I hope you can help.
-
-Greetings
-Michael
 
 
 
