@@ -1,26 +1,34 @@
-Subject: linux1394 patches merged
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1102556231.3714.14.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+MIME-Version: 1.0
+Subject: firewire with embedded linux on ARM
+Message-ID: <18188.1102539549@www53.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec  8 17:44:16 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Dec  8 13:00:09 2004
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
-Cc: Daniel Drake <dsd@gentoo.org>, Christoph Hellwig <hch@lst.de>, Adrian Bunk <bunk@stusta.de>, Damien Douxchamps <ddouxcha@is.naist.jp>, Parag Warudkar <kernel-stuff@comcast.net>, Andrew Morton <akpm@osdl.org>, "Randy.Dunlap" <rddunlap@osdl.org>, Jesper Juhl <juhl-lkml@dif.dk>, Philippe De Muyter <phdm@localhost>
+To: linux1394-devel@lists.sourceforge.net
 
-Hi folks,
-Just a shout out to let you know I have synced our subversion tree
-against bitkeeper linux-2.6, and I applied many patches you have
-submitted to the linux1394-devel mailing list over the past few months.
-Thank you for your patience, and I will help Ben Collins as much as I
-can to keep it current. We hope to get these changes into the 2.6.10
-release.
+Hi, 
+ 
+we are considering using linux as an embedded OS in an ARM based device. 
+So I've got some questions: 
+Does the driver work with non-PCI chipsets, i.e. with chipsets directly 
+attached to the processor ? 
+If yes, which ones ? 
+Does/should it work on little endian ARM (Intel XScale) ? 
+What about the iso sending modes ? We would need to feed data into the 
+iso channel using the data mover interface of the firewire chip, which 
+would then be fed by data coming from an FPGA. What would be required to 
+make this work ? 
+ 
+Thanks for any hints 
+Alex 
+ 
 
--Dan Dennedy
-
-
+-- 
+NEU +++ DSL Komplett von GMX +++ http://www.gmx.net/de/go/dsl
+GMX DSL-Netzanschluss + Tarif zum supergünstigen Komplett-Preis!
 
 
 
