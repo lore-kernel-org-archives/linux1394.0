@@ -1,52 +1,38 @@
-Subject: HM-DH30000U and linux firewire
-From: Jeff Gustafson <ncjeffgus@zimage.com>
-Message-Id: <1107917552.21171.45.camel@polly.zimage.com>
-Mime-Version: 1.0
+Message-Id: <200502090036.j190ZpZ5002325@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: Re: TSB43AB22/A Toshiba patch
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  8 18:53:50 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb  8 16:38:15 2005
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello all,
-	I've been playing around with the dev version of libiec61883.  It looks
-like there are tools to finally send my mpeg-ts files to the JVC HM-
-DH30000U DVHS deck.  I can't seem to get it to work though.  Here is
-what plugreport shows:
+Rob Miller wrote:
+> I know from the Japanese web page that 
+> the Libretto L1 is affected, and I suspect that the 5105-s607 (US version 
+> of my UK laptop) is affected, but don't know the DMI data for either of 
+> these.
 
-./plugreport
-Host Adapter 0
-==============
+More models could be added later, based on demand.
 
-Node 0 GUID 0x000d6100002c344a
-------------------------------
-libiec61883 error: error reading oMPR
-libiec61883 error: error reading iMPR
+> Be that as it may, here's the current revision of the patch. 
 
-Node 1 GUID 0x00808801011002b1
-------------------------------
-oMPR n_plugs=1, data_rate=1, bcast_channel=63
-oPCR[0] online=0, bcast_connection=0, n_p2p_connections=0
-        channel=63, data_rate=1, overhead_id=15, payload=146
-iMPR n_plugs=2, data_rate=1
-iPCR[0] online=0, bcast_connection=0, n_p2p_connections=0
-        channel=63
-iPCR[1] online=1, bcast_connection=0, n_p2p_connections=0
-        channel=63
+Looks very good. The second 'if' clause should probably be moved up
+into the first one though. (Furthermore, maybe 'int toshiba=0;' could go
+into the #if block, and another #if block could enclose the last 'if'
+clause.)
 
-	For sending the file I'm using the command: 
+> Probably the dmi_system_id table should go into ohci1394.h ?
 
-		cat filename | ./test-mpeg2 -t 1 -p 0
-
-	Is there anything special I need to twiddle with for the deck to start
-taking in the MPEG streams?  
-	I'm borrowing this deck so I don't have any tapes with pre-recorded
-stuff on them to know if I can receive anything yet.
-	Am I jumping in too early the dev versions of this stuff or should this
-work?
-
-				...Jeff
+No, the place you chose is just fine.
+-- 
+Stefan Richter
+-=====-=-=-= --=- -=--=
+http://arcgraph.de/sr/
 
 
 
