@@ -1,69 +1,76 @@
-From: Hugo Villeneuve <hugo@hugovil.com>
-Subject: Re: [libiec61883] amdtp receive using the rawiso API
-In-reply-to: <1102476725.19877.23.camel@kino.dennedy.org>
-Message-id: <20041208012736.02bfd1bc.hugo@hugovil.com>
-MIME-version: 1.0
-References: <20041205232033.748587fa.hugo@hugovil.com>
- <22310.64.6.108.100.1102370548.squirrel@www.dennedy.org>
- <20041206230837.60b638fd.hugo@hugovil.com>
- <1102394426.6743.40.camel@kino.dennedy.org>
- <20041207113832.6e4ec197.hvilleneuve@cvds.com>
- <20041207142908.10070e60.hvilleneuve@cvds.com>
- <1102476725.19877.23.camel@kino.dennedy.org>
+Message-ID: <41B67F70.70405@osdl.org>
+From: "Randy.Dunlap" <rddunlap@osdl.org>
+MIME-Version: 1.0
+Subject: Re: Hotplug patch
+References: <1102317667.1842.23.camel@spiff>	 <1102392832.6743.31.camel@kino.dennedy.org>  <41B5D3A6.5090303@osdl.org> <1102467771.4251.6.camel@kino.dennedy.org>
+In-Reply-To: <1102467771.4251.6.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  7 22:30:03 2004
-Content-type: text/plain; charset="US-ASCII"
+Date: Tue Dec  7 20:18:26 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, bunk@stusta.de
 
-On Tue, 07 Dec 2004 22:32:05 -0500
-Dan Dennedy <dan@dennedy.org> wrote:
-> Not calling raw1394_loop_iterate.
-> Other than that, no. What kernel or ieee1394 version?
-
-Thanks for the hint, while checking if I correctly called raw1394_loop_iterate(), I saw that I was still calling raw1394_start_iso_rcv() just a few moments after I had called iec61883_amdtp_recv_start(), and this is why the handler in libiec61883 was called only once. It now seems to be working good now.
-
-> I just did testing between 2 computers and made another commit to
-> subversion. I did not experience your problem (kernel
-> 2.6.9-with-linux1394-svn on one machine and kernel 2.6.8 on the other).
-> However, my changes include an amdtp test program modelled on my dv and
-> mpeg2 test programs. IOW, both send and receive operations with
-> connection management when a target node is designated. Also, it uses
-> non-blocking IO, signal handling, and operates on stdio or files.
+Dan Dennedy wrote:
+> On Tue, 2004-12-07 at 08:00 -0800, Randy.Dunlap wrote:
 > 
-> While testing, I was only getting one channel on the receiving side with
-> the other channel being silent. I needed to solve this puzzle to ensure
-> a sane test. I discovered that the lib's receive handler was not
-> shifting the bytes from MBLA back to linear PCM format; it was this way
-> before my mods IIRC. The transmit handler does the opposite conversion
-> for the user (limited to 16bit at the moment). It is not proper
-> interface design to have mismatched data formats like that. So, I
-> changed the receive handler to supply plain old 16bit PCM, and it is
-> working great now (I test with ffmpeg and ffplay)! Please consider how
-> this change affects your program, and of course, feedback is welcome.
+>>For eth1394, ah, I just looked and I don't see why a change is
+>>needed (now).  It now says:
+>>config IEEE1394_ETH1394
+>>	tristate "Ethernet over 1394"
+>>	depends on IEEE1394 && EXPERIMENTAL && INET
+>>and INET cannot be set without NET being set.
+>>
+>>I suggest that you drop the "SELECT NET" patch.
+> 
+> 
+> It was not added for eth1394, although that seems like a logical
+> conclusion. Rather, it was added because various routines in ieee1394
+> core are using skb and because making NET a dependency only can be
+> confusing in the menuconfig and xconfig - like how do I turn this sucker
+> on?
 
-Before your mods, I wrote the rx handler so that it would only strip the AM824 label from the 32-bits MBLA value, giving a 24-bits sample, but still transmitting that stripped 32-bits value to the user handler. I did that because I needed to record 24-bits samples, not 16-bits.
+Well, that's how most of the config system works... :)
 
-There should be a size (16, 20 or 24-bits) argument specified in the amdtp_recv_init() function. After that, we must decide on how we pass samples back to user handler: do we always use 32-bits, and only clear unused bits, or maybe we use two different user handlers callbacks functions types, one receiving a int16_t (for 16-bits PCM) buffer, and the other a int32_t buffer (for 20 and 24-bits PCM). Or maybe another method?
+> Actually, I see now it was Adrian Bunk who had submitted it. Please,
+> what do you recommend now?
 
-	Hugo.
+(adding Adrian:)
 
+Well, I'm missing all of that history, and it is informative
+and a good reminder, so thank you.
 
-------------------
- Hugo Villeneuve
+Yes, after ieee1394 core was switched over to using skbs,
+it needs core networking support.  If it (NET) were just a small
+"library" of functions, I would agree with a "select NET"
+being added to top-level IEEE1394 config option.
 
- hugo@hugovil.com
- www.hugovil.com
-------------------
+[me builds with & without CONFIG_NET to compare sizes...
+sizes are on P4 SMP]
+
+CONFIG_NET and no other networking options adds (all in
+linux/net/):
+
+    text    data     bss     dec     hex filename
+   10645     486     176   11307    2c2b socket.o
+      14     132       0     146      92 sysctl_net.o
+   83648    5400    3260   92308   16894 core/built-in.o
+
+so CONFIG_NET adds about 94 KB of code and a small amount
+of data.  Hm, I think that's acceptable so I would go
+ahead and add the "select NET" on the top-level
+IEEE1394 config.
+
+If enabling CONFIG_NET had added a huge amount of code/data
+(whatever huge is to someone), I would have suggested that
+the user should have to enable/config NET instead of
+using 'select' for it.
+
+HTH.
 -- 
-------------------
- Hugo Villeneuve
+~Randy
 
- hugo@hugovil.com
- www.hugovil.com
-------------------
 
 
 
