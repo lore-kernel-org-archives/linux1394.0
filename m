@@ -1,39 +1,50 @@
-Message-ID: <F6E1228667B6D411BAAA00306E00F2A51619B5@pdc2.nestec.net>
-From: MINI MOL <mini@nestec.net>
-Subject: 1394.1 support in ohci driver
+Message-ID: <3E87F1CA.70505@oxsemi.com>
+From: Duncan Beadnell <duncan.beadnell@oxsemi.com>
 MIME-Version: 1.0
+Subject: Re: sbp2 non exclusive login
+References: <20030331033419.GF21545@ca-server1.us.oracle.com>
+In-Reply-To: <20030331033419.GF21545@ca-server1.us.oracle.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 30 23:44:15 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Sun Mar 30 23:44:06 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Wim Coekaerts <wim.coekaerts@oracle.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
 
-I need to configure the 1394 stack in a PC as a 1394 bridge.
-Is it possible for me to modify the ohci 1394 driver to support 1394
-bridging functionality(1394.1)?
+Wim Coekaerts wrote:
+> Is there any way to detect if non exlcusive login succeeded or not ? eg
+> is it possible to probe the firmware/chipset for a guarantee. we have
+> had no problems what soever with the oxford911 stuff, but a number of
+> other's disks with the WDC chipset etc have failed, we couldn't use them
+> as shared disk. I was wodnering if there was an easy way to detect it, I
+> don't have the specs right in front of me.
 
-Specifically I want to know
+If you perform a "Query Login" before the "Login" you can find out how 
+many concurrent logins the device supports and how many logins are 
+currently active. If there are already devices logged in then an 
+exclusive login would fail. If no logins are currently used then the 
+exclusive login should succeed.  If a device only supports one login 
+then the login is effectively exclusive whether you set the exclusive 
+bit or not.
 
-1. Can the current linux ohci driver be modified so that it will receive all
-the packets on the 1394 bus?
-2. Does the driver support sending packets to any bus?
+It may actually just be simpler to attempt the exclusive login and see 
+if it succeeds or not.
 
-Going through the code and doing some sample tests, it seems to me that both
-of the above are not possible.
-The ohci driver receives only the packets addressed to it. The rest is
-handled by the firmware in the card.
+regards,
 
-Also I could sent only to the local bus. Sending to any other failed with
-OHCI event 3.
+Duncan.
 
-Please help,
 
-Thanks,
-Mini
-
+-- 
+Duncan Beadnell                      Email: duncan.beadnell@oxsemi.com
+Senior R&D Engineer            Direct Line:         +44 (0)1235 824907
+______________________________________________________________________
+Oxford Semiconductor Ltd,              Switchboard: +44 (0)1235 824900
+25 Milton Park,                                Fax: +44 (0)1235 821141
+Abingdon, Oxfordshire,                         Web:     www.oxsemi.com
+OX14 4SH, UK.
 
 
 
