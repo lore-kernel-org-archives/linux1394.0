@@ -1,59 +1,35 @@
-From: Hugo Villeneuve <hugo@hugovil.com>
-Subject: Re: Stopping isochronous transmission
-Message-Id: <20040606194232.5fe8c375.hugo@hugovil.com>
-In-Reply-To: <1086534278.2380.2.camel@kino.dennedy.org>
-References: <20040604215622.2823a448.hugo@hugovil.com>
-	<1086534278.2380.2.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: firewire problems with suspend
+Message-ID: <20040606192012.GB9278@phunnypharm.org>
+References: <20040606180925.GA4542@elf.ucw.cz>
 Mime-Version: 1.0
+In-Reply-To: <20040606180925.GA4542@elf.ucw.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun  6 16:43:02 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sun Jun  6 13:06:07 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Pavel Machek <pavel@ucw.cz>
+Cc: linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>
 
-On Sun, 06 Jun 2004 11:04:38 -0400
-Dan Dennedy <dan@dennedy.org> wrote:
-
-> On Fri, 2004-06-04 at 21:56, Hugo Villeneuve wrote:
-> > Hi,
-> > 
-> > 	I'm using the new raw iso API to transmit isochronous packets. When I
-> > want to stop the isochronous transmission, how can I do this? I
-> > haven't seen a function in libraw1394 for stopping isochronous
-> > transmission? I have tried raw1394_iso_stop(), but then I canno't
-> > restart the isochronous transmission after that (I must restart the
-> > application).
+On Sun, Jun 06, 2004 at 08:09:25PM +0200, Pavel Machek wrote:
+> Hi!
 > 
-> An obvious thing to try is to shutdown and re-init before trying to
-> restarting.
-
-The obvious thing to do for me, given no documentation, was to try stop, not shutdown. With raw1394_iso_stop(), I was re-initializing before restarting. I replaced raw1394_iso_stop() with raw1394_iso_shutdown(), and now it works. Wouldn't it be simpler if there was a function for stopping isochronous transmission, as there is a function for stopping isochronous reception?
-
-Hugo.
-
-
+> There are some bad problems with firewire & swsusp. This fixes some,
+> but other remain. If ohci1394 is removed before suspend, then
+> reinserted, then rmmod hangs.
 > 
-> 
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by the new InstallShield X.
-> >From Windows to Linux, servers to mobile, InstallShield X is the one
-> installation-authoring solution that does it all. Learn more and
-> evaluate today! http://www.installshield.com/Dev2Dev/0504
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> This is certainly better better than what was there, what about
+> applying?
 
+Applied, thanks.
 
 -- 
-------------------
- Hugo Villeneuve
-
- hugo@hugovil.com
- www.hugovil.com
-------------------
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
