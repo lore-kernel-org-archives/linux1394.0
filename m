@@ -1,55 +1,27 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] raw1394 missing failure handling
-Message-ID: <20050303214843.GQ1111@conscoop.ottawa.on.ca>
-References: <d120d500050302062451cc2af3@mail.gmail.com> <4225CDEF.4070501@mech.kuleuven.ac.be>
-Mime-Version: 1.0
-In-Reply-To: <4225CDEF.4070501@mech.kuleuven.ac.be>
+Message-ID: <4225E6DC.4020209@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
+Subject: Re: Driver for TSB12LV32?
+References: <20050301170134.GZ9113@pengutronix.de> <1109733968.5630.20.camel@mightymouse.home>
+In-Reply-To: <1109733968.5630.20.camel@mightymouse.home>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  3 13:52:12 2005
+Date: Wed Mar  2 08:38:38 2005
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Panagiotis Issaris <panagiotis.issaris@mech.kuleuven.ac.be>
-Cc: dtor_core@ameritech.net, Anton Altaparmakov <aia21@cam.ac.uk>, lkml <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Thanks. Here's my third try :-)
-> 
-> With friendly regards,
-> Takis
+Steve Kinneberg wrote:
+> Here's a patch that adds that driver.
 
-I'll apply this to the 1394 tree and send it to Linus after testing if
-you add a Signed-off-by: line per Documentation/SubmittingPatches .
-Also, please cc linux1394-devel@lists.sourceforge.net with ieee1394
-changes.
-
-Thanks,
-Jody
-
-> 
-> -- 
->  K.U.Leuven, Mechanical Eng.,  Mechatronics & Robotics Research Group
->  http://people.mech.kuleuven.ac.be/~pissaris/
-> 
-
-> diff -pruN linux-2.6.11/drivers/ieee1394/raw1394.c linux-2.6.11-pi/drivers/ieee1394/raw1394.c
-> --- linux-2.6.11/drivers/ieee1394/raw1394.c	2005-03-02 11:44:26.000000000 +0100
-> +++ linux-2.6.11-pi/drivers/ieee1394/raw1394.c	2005-03-02 15:27:15.000000000 +0100
-> @@ -443,7 +443,10 @@ static ssize_t raw1394_read(struct file 
->                          req->req.error = RAW1394_ERROR_MEMFAULT;
->                  }
->          }
-> -        __copy_to_user(buffer, &req->req, sizeof(req->req));
-> +        if (__copy_to_user(buffer, &req->req, sizeof(req->req))) {
-> +                free_pending_request(req);
-> +                return -EFAULT;
-> +        }
->  
->          free_pending_request(req);
->          return sizeof(struct raw1394_request);
-
-
+I took the liberty to put it on linux1394's feature tracker:
+http://sourceforge.net/tracker/?group_id=2252&atid=352252
+(Scroll down for the patch.)
 -- 
+Stefan Richter
+-=====-=-=-= --== ---=-
+http://arcgraph.de/sr/
 
 
 
