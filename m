@@ -1,243 +1,113 @@
-Message-ID: <3F758249.60601@bitplanet.net>
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-MIME-Version: 1.0
-Subject: [PATCH] Cleanup sbp2.c use of hpsb_send_packet()
-Content-Type: multipart/mixed;
- boundary="------------020908030606010107010308"
+Subject: Re: Per host 1394 address space allocation
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030926012033.GL31386@phunnypharm.org>
+References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
+	 <20030926012033.GL31386@phunnypharm.org>
+Message-Id: <1064606980.6656.99.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="=-N4wIKohKQmvbjQI+p8mw"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 27 05:49:00 2003
+Date: Fri Sep 26 13:28:07 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
---------------020908030606010107010308
-Content-Type: text/plain; charset=us-ascii; format=flowed
+--=-N4wIKohKQmvbjQI+p8mw
+Content-Type: text/plain
 Content-Transfer-Encoding: 7bit
 
-Hi Ben,
+On Thu, 2003-09-25 at 18:20, Ben Collins wrote:
+> Looks like exactly what I was looking for. Would you possibly have time
+> to port this to trunk (e.g., minus all the csr stuff)?
 
-Here's another cleanup patch. The SBP2 driver almost exclusively uses 
-hpsb_node_write() to send packet, except in a few places where it needs 
-to send from an interrupt.  In these situations it manually allocates a 
-packet, fills it out and send it with hpsb_send_packet().  The patch 
-below moves the code from those places into a new function, 
-sbp2util_node_write_no_wait().
+Here's the patch for trunk.  It compiles cleanly, but I haven't had a
+chance to try it (my 2.6 machine got screwed up a while back and I
+haven't had a chance to get 2.6 going again).
 
-Also, the pactch removes the hpsb_node_entry_valid() check, since this 
-is done in hpsb_send_packet() when sending the packet.
+-- 
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
-regards,
-Kristian
+--=-N4wIKohKQmvbjQI+p8mw
+Content-Disposition: attachment; filename=per-host-addrspace-2_6.patch.gz
+Content-Type: application/x-gzip; name=per-host-addrspace-2_6.patch.gz
+Content-Transfer-Encoding: base64
 
---------------020908030606010107010308
-Content-Type: text/plain;
- name="sbp-write-no-wait"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="sbp-write-no-wait"
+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
 
-Index: sbp2.c
-===================================================================
---- sbp2.c	(revision 1065)
-+++ sbp2.c	(working copy)
-@@ -364,36 +364,32 @@
- 	free_hpsb_packet(packet);
- }
- 
--/*
-- * This function is called to retrieve a block write packet from our
-- * packet pool. This function is used in place of calling
-- * alloc_hpsb_packet (which costs us three kmallocs). Instead we just pull
-- * out a free request packet and re-initialize values in it. I'm sure this
-- * can still stand some more optimization.
-+/* This is much like hpsb_node_write(), except it ignores the response
-+ * subaction and returns immediately. Can be used from interrupts.
-  */
--static struct hpsb_packet *
--sbp2util_allocate_write_packet(struct sbp2scsi_host_info *hi,
--			       struct node_entry *ne, u64 addr,
--			       size_t data_size,
--			       quadlet_t *data)
-+int sbp2util_node_write_no_wait(struct node_entry *ne, u64 addr,
-+				quadlet_t *buffer, size_t length)
- {
- 	struct hpsb_packet *packet;
- 
--	packet = hpsb_make_writepacket(hi->host, ne->nodeid,
--				       addr, data, data_size);
--
-+	packet = hpsb_make_writepacket(ne->host, ne->nodeid,
-+				       addr, buffer, length);
-         if (!packet)
--                return NULL;
-+                return -ENOMEM;
- 
- 	hpsb_set_packet_complete_task(packet, (void (*)(void*))sbp2_free_packet,
- 				      packet);
- 
- 	hpsb_node_fill_packet(ne, packet);
- 
--	return packet;
-+        if (!hpsb_send_packet(packet)) {
-+		sbp2_free_packet(packet);
-+		return -EIO;
-+	}
-+
-+	return 0;
- }
- 
--
- /*
-  * This function is called to create a pool of command orbs used for
-  * command processing. It is called when a new sbp2 device is detected.
-@@ -1729,37 +1725,28 @@
-  */
- static int sbp2_agent_reset(struct scsi_id_instance_data *scsi_id, int wait) 
- {
--	struct sbp2scsi_host_info *hi = scsi_id->hi;
--	struct hpsb_packet *packet;
- 	quadlet_t data;
--	
-+	u64 addr;
-+	int retval;
-+
- 	SBP2_DEBUG("sbp2_agent_reset");
- 
- 	/*
- 	 * Ok, let's write to the target's management agent register
- 	 */
- 	data = ntohl(SBP2_AGENT_RESET_DATA);
--	packet = sbp2util_allocate_write_packet(hi, scsi_id->ne,
--						scsi_id->sbp2_command_block_agent_addr +
--						SBP2_AGENT_RESET_OFFSET,
--						4, &data);
-+	addr = scsi_id->sbp2_command_block_agent_addr + SBP2_AGENT_RESET_OFFSET;
- 
--	if (!packet) {
--		SBP2_ERR("sbp2util_allocate_write_packet failed");
--		return(-ENOMEM);
--	}
-+	if (wait)
-+		retval = hpsb_node_write(scsi_id->ne, addr, &data, 4);
-+	else
-+		retval = sbp2util_node_write_no_wait(scsi_id->ne, addr, &data, 4);
- 
--	if (!hpsb_send_packet(packet)) {
--		SBP2_ERR("hpsb_send_packet failed");
--		sbp2_free_packet(packet); 
--		return(-EIO);
-+	if (retval < 0) {
-+		SBP2_ERR("hpsb_node_write failed.\n");
-+		return -EIO;
- 	}
- 
--	if (wait) {
--		down(&packet->state_change);
--		down(&packet->state_change);
--	}
--
- 	/*
- 	 * Need to make sure orb pointer is written on next command
- 	 */
-@@ -2027,8 +2014,9 @@
- 				 struct sbp2_command_info *command)
- {
- 	struct sbp2scsi_host_info *hi = scsi_id->hi;
--        struct hpsb_packet *packet;
- 	struct sbp2_command_orb *command_orb = &command->command_orb;
-+	struct node_entry *ne = scsi_id->ne;
-+	u64 addr;
- 
- 	outstanding_orb_incr;
- 	SBP2_ORB_DEBUG("sending command orb %p, total orbs = %x",
-@@ -2044,40 +2032,30 @@
- 	 * Check to see if there are any previous orbs to use
- 	 */
- 	if (scsi_id->last_orb == NULL) {
--	
-+		quadlet_t data[2];
-+
- 		/*
- 		 * Ok, let's write to the target's management agent register
- 		 */
--		if (hpsb_node_entry_valid(scsi_id->ne)) {
-+		addr = scsi_id->sbp2_command_block_agent_addr + SBP2_ORB_POINTER_OFFSET;
-+		data[0] = ORB_SET_NODE_ID(hi->host->node_id);
-+		data[1] = command->command_orb_dma;
-+		sbp2util_cpu_to_be32_buffer(data, 8);
- 
--			packet = sbp2util_allocate_write_packet(hi, scsi_id->ne,
--								scsi_id->sbp2_command_block_agent_addr +
--								SBP2_ORB_POINTER_OFFSET, 8, NULL);
--		
--			if (!packet) {
--				SBP2_ERR("sbp2util_allocate_write_packet failed");
--				return(-ENOMEM);
--			}
--		
--			packet->data[0] = ORB_SET_NODE_ID(hi->host->node_id);
--			packet->data[1] = command->command_orb_dma;
--			sbp2util_cpu_to_be32_buffer(packet->data, 8);
--		
--			SBP2_ORB_DEBUG("write command agent, command orb %p", command_orb);
-+		SBP2_ORB_DEBUG("write command agent, command orb %p", command_orb);
- 
--			if (!hpsb_send_packet(packet)) {
--				SBP2_ERR("hpsb_send_packet failed");
--				sbp2_free_packet(packet); 
--				return(-EIO);
--			}
--
--			SBP2_ORB_DEBUG("write command agent complete");
-+		if (sbp2util_node_write_no_wait(ne, addr, data, 8) < 0) {
-+			SBP2_ERR("sbp2util_node_write_no_wait failed.\n");
-+			return -EIO;
- 		}
- 
-+		SBP2_ORB_DEBUG("write command agent complete");
-+
- 		scsi_id->last_orb = command_orb;
- 		scsi_id->last_orb_dma = command->command_orb_dma;
- 
- 	} else {
-+		quadlet_t data;
- 
- 		/*
- 		 * We have an orb already sent (maybe or maybe not
-@@ -2097,25 +2075,14 @@
- 		/*
- 		 * Ring the doorbell
- 		 */
--		if (hpsb_node_entry_valid(scsi_id->ne)) {
--			quadlet_t data = cpu_to_be32(command->command_orb_dma);
-+		data = cpu_to_be32(command->command_orb_dma);
-+		addr = scsi_id->sbp2_command_block_agent_addr + SBP2_DOORBELL_OFFSET;
- 
--			packet = sbp2util_allocate_write_packet(hi, scsi_id->ne,
--					scsi_id->sbp2_command_block_agent_addr +
--					SBP2_DOORBELL_OFFSET, 4, &data);
--	
--			if (!packet) {
--				SBP2_ERR("sbp2util_allocate_write_packet failed");
--				return(-ENOMEM);
--			}
-+		SBP2_ORB_DEBUG("ring doorbell, command orb %p", command_orb);
- 
--			SBP2_ORB_DEBUG("ring doorbell, command orb %p", command_orb);
--
--			if (!hpsb_send_packet(packet)) {
--				SBP2_ERR("hpsb_send_packet failed");
--				sbp2_free_packet(packet);
--				return(-EIO);
--			}
-+		if (sbp2util_node_write_no_wait(ne, addr, &data, 4) < 0) {
-+			SBP2_ERR("sbp2util_node_write_no_wait failed");
-+			return(-EIO);
- 		}
- 
- 		scsi_id->last_orb = command_orb;
-
---------------020908030606010107010308--
+--=-N4wIKohKQmvbjQI+p8mw--
 
 
 
