@@ -1,48 +1,44 @@
-From: Adrian Bunk <bunk@fs.tum.de>
-Subject: ieee1394/sbp2.c doesn't compile in 2.5.45
-Message-ID: <Pine.NEB.4.44.0210311336360.10655-100000@mimas.fachschaften.tu-muenchen.de>
-MIME-Version: 1.0
+Subject: new code in libavc1394
+From: Dan Dennedy <dan@dennedy.org>
+Message-Id: <1036055197.9237.18.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 31 04:40:04 2002
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Thu Oct 31 01:13:46 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
-Cc: Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-FYI:
+I just submitted some new (exciting?) code into the libavc1394 cvs (on
+sourceforge).
+As a reminder, I recently announced libplug1394, an IEC 61883-1 plug
+register implementation for hosting plugs as well as reading and setting
+them (compare swap lock) for any node. This requires the new address
+range mapping feature in Subversion for both ieee1394 and libraw1394.
 
-<--  snip  -->
+Also, dependent on these new versions are some config rom manipulation
+routines to librom1394. It includes an example program test/setrom.c.
+You supply the image you get from libraw1394. It does not touch the bus
+info block, and I don't know that it should. One can update the root
+directory including the existing textual descriptors (simple ascii)
+within their existing size constraint. One can add a unit directory
+including the *addition* of textual descriptor. However, one can not
+remove things yet; however an application could save an image of the
+original rom to restore. This does not play well with other apps adding
+their unit directories, but it's a start so I can...
 
-  gcc -Wp,-MD,drivers/ieee1394/.sbp2.o.d -D__KERNEL__ -Iinclude -Wall
--Wstrict-prototypes -Wno-trigraphs -O2 -fomit-frame-pointer
--fno-strict-aliasing -fno-common -pipe -mpreferred-stack-boundary=2
--march=k6 -Iarch/i386/mach-generic -nostdinc -iwithprefix include
--DKBUILD_BASENAME=sbp2   -c -o drivers/ieee1394/sbp2.o
-drivers/ieee1394/sbp2.c
-In file included from drivers/ieee1394/sbp2.c:349:
-drivers/ieee1394/sbp2.h:555: parse error before `*'
-drivers/ieee1394/sbp2.h:555: warning: function declaration isn't a prototype
-drivers/ieee1394/sbp2.c: In function `sbp2scsi_biosparam':
-drivers/ieee1394/sbp2.c:3155: `capacity' undeclared (first use in this function)
-drivers/ieee1394/sbp2.c:3155: (Each undeclared identifier is reported only once
-drivers/ieee1394/sbp2.c:3155: for each function it appears in.)
-drivers/ieee1394/sbp2.c:3149: warning: `cylinders' might be used uninitialized in this function
-make[2]: *** [drivers/ieee1394/sbp2.o] Error 1
+I added some code to libavc1394 to support the authoring of target mode
+applications in a clean manner. There is an example very heavily adapted
+from a very old example Bonin Franck wrote called virtual_vcr. This is
+so much changed that I named it avc_vcr, but I left him some credits in
+the source. It implements a non-integrated Tape Recorder subunit. It is
+not integrated with any sort of audio/video transmit/receive
+functionality, and it never will be. It's just an example that displays
+the received commands in the console, but it also provides status
+responses to controllers in the form of transport status, timecode, etc.
 
-<--  snip  -->
-
-
-cu
-Adrian
-
--- 
-
-       "Is there not promise of rain?" Ling Tan asked suddenly out
-        of the darkness. There had been need of rain for many days.
-       "Only a promise," Lao Er said.
-                                       Pearl S. Buck - Dragon Seed
-
+Now onto integrating all of these functions into my digital disk
+recorder app...
 
 
 
