@@ -1,48 +1,100 @@
-Subject: Re: Per host 1394 address space allocation
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3F74686A.2040203@bitplanet.net>
-References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
-	 <3F74686A.2040203@bitplanet.net>
-Message-Id: <1064595740.6656.61.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
+Message-ID: <3F746E9D.1000303@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+MIME-Version: 1.0
+Subject: Cleanup: remove data_be
+Content-Type: multipart/mixed;
+ boundary="------------070206030604010407010805"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 26 10:21:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: base64
+Date: Fri Sep 26 09:53:10 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
-Cc: Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Ben Collins <bcollins@debian.org>
 
-T24gRnJpLCAyMDAzLTA5LTI2IGF0IDA5OjI1LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
-Og0KPiBTdGV2ZSBLaW5uZWJlcmcgd3JvdGU6DQo+ID4gQmVuLA0KPiA+IEhlcmUncyBhIHBhdGNo
-IHRoYXQgaGFzIHdoYXQgSSdtIHRoaW5raW5nIG9mIGZvciBhbGxvY2F0aW5nIDEzOTQgc3BhY2UN
-Cj4gPiBvbiBhIHBlciBob3N0IGJhc2lzLiAgSSBhcHBsaWVzIHRvIGJyYW5jaGVzL2NvbmZpZy1y
-b20tMi40IG9ubHkuIA0KPiA+IEFsdGhvdWdoLCB0aGVyZSBpcyBubyByZWFzb24gaXQgY2FuIGJl
-IHBvcnRlZCB0byB0cnVuayBhcyBpdCBkb2VzIG5vdA0KPiA+IGRlcGVuZCBvbiBhbnl0aGluZyBz
-cGVjaWFsIGluIHRoZSBjb25maWctcm9tLTIuNCBicmFuY2guDQo+ID4gDQo+ID4gQXMgYSBtZW1v
-cnkgcmVmcmVzaGVyLCB0aGlzIGlzIG5lZWRlZCBpbiBjYXNlIGEgc3lzdGVtIGhhcyBhIFBDSUx5
-bngNCj4gPiBhZGFwdGVyIGFuZCBhbiBPSENJIGFkYXB0ZXIgYW5kIHRoZSBDb25maWdST00gZ2V0
-cyBlbm91Z2ggc3R1ZmYgaW4gaXQNCj4gPiB3aGVyZSB0aGUgUENJTHlueCBDb25maWdST00gbmVl
-ZHMgYW4gZXh0ZW5kZWQgYXJlYSBhbmQgdGhlIE9IQ0kNCj4gPiBDb25maWdST00gZG9lcyBub3Qg
-YmVjYXVzZSB0aGUgUENJTHlueCBzdGFydHMgb3V0IHdpdGggbW9yZSBzdHVmZiBpbiB0aGUNCj4g
-PiBDb25maWdST00gdGhhbiBPSENJLg0KPiANCj4gV2h5IG5vdCBqdXN0IHNjcmFwIHRoZSBwY2kt
-bHlueCByb20gYW5kIHVzZSB0aGUgc2FtZSByb20gY29udGVudHMgZm9yIA0KPiBhbGwgdHlwZXMg
-b2YgaG9zdCBhZGFwdGVycz8gQWZ0ZXIgYWxsLCB0aGUgY29uZmlnIHJvbSBpcyB0aGVyZSB0byAN
-Cj4gYWR2ZXJ0aXNlIHRoZSBzb2Z0d2FyZSBjYXBhYmlsaXRpZXMgb2YgdGhlIGRldmljZSwgbm90
-IHRoZSBtYWtlIGFuZCANCj4gbW9kZWwgb2YgdGhlIDEzOTQgY2hpcHNldC4gIEFsc28sIHN0dWZm
-IHN1Y2ggYXMgbm9kZSB1bmlxdWUgSUQgbGVhZiwgDQo+IHdoaWNoIGlzIGluIHRoZSBwY2ktbHlu
-eCByb20sIGlzIGRlcHJlY2F0ZWQuDQo+IA0KPiBJJ20gbm90IHNheWluZyB5b3VyIHBlci1ob3N0
-IGFkZHJlc3MgYWxsb2NhdGlvbiBpc24ndCBuZWVkZWQsIGp1c3QgdGhhdCANCj4gZm9yIHRoaXMg
-cHJvYmxlbSB0aGVyZSBtYXkgYmUgYSBiZXR0ZXIgc29sdXRpb24uDQoNClRoYXQncyBhIGdvb2Qg
-cG9pbnQsIGhvd2V2ZXIsIEknZCBsaWtlIHRvIGF0IGxlYXN0IGtlZXAgdGhlIGRlc2NyaXB0b3IN
-CmxlYWYgd2l0aCB0aGUgdGV4dCAiTGludXggMTM5NCAtIFBDSS1MeW54IiBmb3IgUENJLUx5bngg
-Y2FyZHMgYW5kICJMaW51eA0KMTM5NCAtIE9IQ0kiIGZvciBPSENJIGNhcmRzLiAgSXQgd291bGQg
-YmUgcG9zc2libGUgdG8gbWFrZSB0aGVtIHRoZSBzYW1lDQpsZW5ndGggYnkgcmVtb3ZpbmcgdGhl
-IGNoaXBzZXQgcG9ydGlvbiBvZiB0aGUgc3RyaW5nIGlmIHRoYXQncyBkZXNpcmVkLg0KDQpJIGtl
-cHQgdGhlIG90aGVyIFBDSS1MeW54IHN0dWZmIGp1c3QgdG8gcmVkdWNlIHVubmVjZXNzYXJ5IGNo
-YW5nZXMuIA0KSSdsbCBnbyBhaGVhZCBhbmQgcmVtb3ZlIHRoZSBtb2R1bGUgaW5mbyBkaXJlY3Rv
-cnkgaW4gdGhlIGNvbmZpZy1yb20tMi40DQpwY2lseW54IGRyaXZlci4NCg0KLS0gDQpTdGV2ZSBL
-aW5uZWJlcmcNCkFDTSBTeXN0ZW1zLCBJbmMuDQooOTE2KSA0NjMtNzk4Nw0Ka2lubmViZXJnc3Rl
-dmUgYXQgYWNtc3lzdGVtcyBkb3QgY29tDQoNCg==
+This is a multi-part message in MIME format.
+--------------070206030604010407010805
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
+
+Hi Ben,
+
+The following patch removes the data_be field from struct hpsb_packet. 
+It isn't used by either highlevel or lowlevel drivers, in fact 
+everywhere it's implicitly assumed that the payload is big-endian.  As 
+it is, it's just a source of confusion.
+
+Kristian
+
+--------------070206030604010407010805
+Content-Type: text/plain;
+ name="remove-data-be"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="remove-data-be"
+
+Index: ieee1394_core.c
+===================================================================
+--- ieee1394_core.c	(revision 1064)
++++ ieee1394_core.c	(working copy)
+@@ -157,7 +157,6 @@
+ 	packet->complete_data = NULL;
+         packet->state = hpsb_unused;
+         packet->generation = -1;
+-        packet->data_be = 1;
+ 
+         return packet;
+ }
+@@ -538,17 +537,7 @@
+                 memcpy(data, packet->header, packet->header_size);
+ 
+                 if (packet->data_size)
+-                {
+-                        if (packet->data_be) {
+-                                memcpy(((u8*)data)+packet->header_size, packet->data, packet->data_size);
+-                        } else {
+-                                int i;
+-                                quadlet_t *my_data=(quadlet_t*) ((u8*) data + packet->data_size);
+-                                for (i=0; i < packet->data_size/4; i++) {
+-                                        my_data[i] = cpu_to_be32(packet->data[i]);
+-                                }
+-                        }
+-                }
++			memcpy(((u8*)data)+packet->header_size, packet->data, packet->data_size);
+ 
+                 dump_packet("send packet local:", packet->header,
+                             packet->header_size);
+Index: ieee1394_core.h
+===================================================================
+--- ieee1394_core.h	(revision 1064)
++++ ieee1394_core.h	(working copy)
+@@ -40,11 +40,6 @@
+         unsigned expect_response:1;
+         unsigned no_waiter:1;
+ 
+-        /* Data big endianness flag - may vary from request to request.  The
+-         * header is always in machine byte order.
+-         * Not really used currently.  */
+-        unsigned data_be:1;
+-
+         /* Speed to transmit with: 0 = 100Mbps, 1 = 200Mbps, 2 = 400Mbps */
+         unsigned speed_code:2;
+ 
+Index: pcilynx.c
+===================================================================
+--- pcilynx.c	(revision 1064)
++++ pcilynx.c	(working copy)
+@@ -521,10 +521,6 @@
+                 break;
+         }                
+ 
+-        if (!packet->data_be) {
+-                pcl.buffer[1].control |= PCL_BIGENDIAN;
+-        }
+-
+         put_pcl(lynx, d->pcl, &pcl);
+         run_pcl(lynx, d->pcl_start, d->channel);
+ }
+
+--------------070206030604010407010805--
+
+
 
 
