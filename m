@@ -1,30 +1,32 @@
-From: Hugo Villeneuve <hvilleneuve@cvds.com>
-Subject: Error when sending PHY configuration packets (Agere FW323 chip)
-Message-Id: <20031111150740.19481f83.hvilleneuve@cvds.com>
-In-Reply-To: <20031111192346.GN7904@phunnypharm.org>
-References: <1068512015.10169.49.camel@stevek.sncorp.intranet.com>
-	<20031111021030.GK7904@phunnypharm.org>
-	<1068569754.10169.55.camel@stevek.sncorp.intranet.com>
-	<20031111192346.GN7904@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Linux 2.4 nodemgr's ConfigROM parsing
+Message-ID: <20031111192346.GN7904@phunnypharm.org>
+References: <1068512015.10169.49.camel@stevek.sncorp.intranet.com> <20031111021030.GK7904@phunnypharm.org> <1068569754.10169.55.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
+In-Reply-To: <1068569754.10169.55.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 11 12:11:07 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Nov 11 11:56:05 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi,
+On Tue, Nov 11, 2003 at 08:55:54AM -0800, Steve Kinneberg wrote:
+> I did a quick check myself, and it appears that a similar change went
+> into trunk around revision 1026.  The change to trunk was based on a
+> patch sent in an email by Jim Radford on August 6.
 
-	I have a Belkin card (Agere FW323 chipset), and with it it seems to be impossible to send PHY configuration packets (the 1394 subsystem is unusable after that, I must reboot).
+Ah, that sounds like it. It's possible that when I checked 2.4 that I
+made a bad assumption about the change not being needed there. Go ahead
+and commit your patch.
 
-	I tried another card (Adaptec with Texas TSB12LV26 chipset) and now it works, my PHY configuration packet is sent on the 1394 bus (gap count optimization) and everything is OK.
-
-	Has anyone having encountered the same problem?
-
-	Kernel: stock 2.4.21 (no cvs)
-
-	Hugo Villeneuve
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
