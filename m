@@ -1,48 +1,52 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH] sbp2 query logins support
-Message-ID: <20030415235811.GG16706@phunnypharm.org>
-References: <20030415215343.GA28686@ca-server1.us.oracle.com>
-Mime-Version: 1.0
-In-Reply-To: <20030415215343.GA28686@ca-server1.us.oracle.com>
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Hanging on 2.4.21-pre7 ?
+Message-ID: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 15 17:06:02 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Apr 15 15:36:05 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manish Singh <manish.singh@oracle.com>
-Cc: James Goodwin <jamesg@filanet.com>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Apr 15, 2003 at 02:53:48PM -0700, Manish Singh wrote:
-> As discussed on this list previously, not all chipsets support multiple
-> simultaneous logins. I've modified the sbp2 driver to perform a query
-> logins command to the disk to get the maximum number of supported
-> simultaneous logins, when exclusive_login == 0. If the drive doesn't support
-> at least 2, it fails. When exclusive_login is nonzero, no query is performed.
-> 
-> Drives which only support 1 login at a time sometimes allow multiple logins
-> if the exclusive bit is not set, leading to strange errors later. I'm not
-> really sure if bailing out if max logins is < 2 is the right thing,
-> considering the exclusive_login is global, and not per disk, or even per
-> bus. So that could prevent valid operation in some cases. I'd do think
-> at the very least, the informative message should be there, for ease
-> in problem diagnosis.
-> 
-> Also, the query response buffer is purposefully small since I only use
-> the info in the header, and not the per node info. My interpretation of the
-> sbp2 spec is that it'll simply truncate the data, and not do anything weird.
-> 
-> I've attached patches for both the trunk and the 2.4 branch. Comments are
-> appreciated.
+Hi,
 
-Is there anyway to probe how many logins are currently active in the
-sbp2 device? You could fail when active <= allowed.
+I was wondering if anyone has tried to use multiple cameras with
+multiple OHCI cards on kernel 2.4.21-pre7 successfully?
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+I'm using 8 cameras on 4 OHCI cards (2 cameras per card) and
+streaming 640x480xMono image data from them simultaneously using the DMA
+interface.
+
+The firewire controllers we are using are all identical and are the Texas
+Instruments TSB12LV26 IEEE-1394 Controller.
+
+It seemed to work fine on kernel 2.4.19, however the PC we were using
+couldn't handle the 8 camera image processing speed requirements we have.
+So we upgraded to a new PC with an Asus A7N8X motherboard with an nVidia
+nForce II chipset.  The PC has 1GB of memory and is an AMD 2700+ cpu.
+Unfortunately in order to use this motherboard we needed to upgrade to a
+newer kernel.... so we tried 2.4.20 and now 2.4.21-pre7 with the same
+results......
+
+------------------
+Now, the Problem:
+------------------
+
+Ever since we upgraded to the new PC, my camera capture program will hang
+while streaming data.  It happens sporadically.  And if I attempt to
+'kill' the process when this happens, the entire machine hangs and needs
+to be rebooted.
+
+I tried limiting the memory to 512MB and 256MB with the same results.  A
+memory test showed that the RAM is okay.  It looks like the ieee1394
+module gets caught in a loop somewhere.
+
+Any ideas?
+
+Thanks,
+
+-- Andrew
 
 
 
