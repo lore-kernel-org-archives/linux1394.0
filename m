@@ -1,24 +1,66 @@
-Message-ID: <1618.10.0.0.66.1097181655.squirrel@10.0.0.66>
-Subject: How to have a timeout of loop_iterate?
-From: "Brian Wagener" <brian@forceconstant.com>
+Message-ID: <41659DC8.8070001@controlnet.com>
+From: Mark Knecht <mknecht@controlnet.com>
 MIME-Version: 1.0
+Subject: Re: does anyone have 1394 working on 2.6.9-rcX? Works in 2.6.8!
+References: <BAY9-F31h2wLCVYl4ma00003400@hotmail.com> <4165892F.9040105@controlnet.com>
+In-Reply-To: <4165892F.9040105@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  7 13:40:32 2004
-Content-Type: text/plain;charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Thu Oct  7 12:51:14 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: sean darcy <seandarcy@hotmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I see in the docs for .9 that there was a loop_iterate_timeout, but it is
-not there anymore.  If it was removed, how can I achive this
-functionality?  I need it because I am using ARM to read data recevied
-from another firewire node which requires me to call loop_iterate
-continuously so I can be notified when something is written.  But without
-a timeout I cannot quit the application because loop_iterate will always
-be blocking.
-Thanks,
-brian
+Mark Knecht wrote:
+> sean darcy wrote:
+> 
+>>
+>> From: Mark Knecht
+>>
+>>>
+>>>    I have a 1394 conferencing camera and a 1394 camcorder here but 
+>>> have never used them under >Linux. If that is important for your 
+>>> original post then I'd be happy and interested in trying them out if 
+>>> >you can give me some input on what applications to try.
+>>>
+>>
+>> Great.  First just run gscanbus.  It should show a penguin in a window 
+>> representing your ieee1394 port. Click on the penguin. You should see 
+>> a bunch of info on your port.
+>>
+>> Then plug in your camcorder. Another icon should appear in your 
+>> gscanbus window, which represents your camera.
+>>
+>> That's it.
+>>
+>> All this works correctly for me under 2.6.8.1. Nothing under 2.6.9-rcx.
+>>
+>> thanks
+>>
+>> sean
+>>
+>>
+>>
+> Sean,
+>    So far so good. I had to emerge gscanbus I hadn't used it in so long. 
+> I see my OHCI controller hooked ot my drive and then my drive hooked to 
+> the camera. This is a Canon ZR10.
+> 
+>    What now? I've never messed with recording video under Linux. I 
+> should. What would I use? Kino maybe?
+> 
+> - Mark
+> 
 
+Hi again,
+    I built Kino. It comes up but tells me that the '1394 subsystem is 
+not loaded, all 1394 options are disabled'.
+
+    I'm assuming this is for lack of proper 1394 modules and am now 
+rebuilding the kernel. If there is another reason please let me know.
+
+- Mark
 
 
 
