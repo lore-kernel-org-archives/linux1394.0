@@ -1,38 +1,65 @@
-From: Ben Collins <bcollins@debian.org>
+Message-Id: <200210200217.g9K2HHEu004233@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: rev 617 broken for kernel 2.4.19 + libraw access
-Message-ID: <20021020025746.GA506@phunnypharm.org>
-References: <20021020015322.GA497@phunnypharm.org> <200210200217.g9K2HHEu004233@hirsch.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200210200217.g9K2HHEu004233@hirsch.in-berlin.de>
+In-Reply-To: <20021020015322.GA497@phunnypharm.org>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 19 19:58:05 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Oct 19 19:18:04 2002
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: bcollins@debian.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Oct 20, 2002 at 04:20:10AM +0200, Stefan Richter wrote:
-> On 19 Oct, Ben Collins wrote:
-> > I'm showing this aswell. What I can tell you is that sbp2 works fine for
-> > me though. Please test with my r620 checkin (fixes the sem_getcount
-> > problem), so you can see the tlable count per node please.
-> 
-> I already fetched 619, which indeed compiles fine on 2.4.19.
-> The raw1394 problem remains. Here is a strace of testlibraw:
+On 19 Oct, Ben Collins wrote:
+> I'm showing this aswell. What I can tell you is that sbp2 works fine for
+> me though. Please test with my r620 checkin (fixes the sem_getcount
+> problem), so you can see the tlable count per node please.
 
-Ok, so this was my goofup from when I cleaned up the per-packet
-completion task handling. Seems I ommited a call to
-hpsb_set_packet_complete_task before sending off a read req.
+I already fetched 619, which indeed compiles fine on 2.4.19.
+The raw1394 problem remains. Here is a strace of testlibraw:
 
-Try r612.
+  open("/dev/raw1394", O_RDWR) = 3
+  [...]
+  write(3, "\3\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 52) = 52
+  read(3, "\3\0\0\0\0\0\0\0\1\0\300\377\1\0\0\0\0\0\0\0\0\0\0\0\0"..., 52) = 52
+  write(1, "using first card found: 1 nodes "..., 64) = 64
+  write(1, "\ndoing transactions with custom "..., 44) = 44
+  write(1, "trying to send read request to n"..., 41) = 41
+  write(3, "d\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\2\0\360\377\377"..., 52) = 52
+  read(3, 
 
+The last read(), which is a request to the only present node 0,
+never returns.
+
+> When I saw the problem, I had one tlabel out on my host node (node 00),
+> and yes, killing gscanbus locked my machine.
+
+$ cat /proc/bus/ieee1394/devices 
+Node[00:1023]  GUID[00d0f5200800613d]:
+  Vendor ID   : `Linux OHCI-1394' [0x00004c]
+  Capabilities: 0x0083c0
+  Free tlabels: 63
+  Bus Options :
+    IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(0)
+    LSPD(2) MAX_REC(1024) CYC_CLK_ACC(0)
+  Host Node Status:
+    Host Driver     : ohci1394
+    Nodes connected : 1
+    Nodes active    : 1
+    SelfIDs received: 1
+    Irm ID          : [00:1023]
+    BusMgr ID       : [00:1023]
+    In Bus Reset    : no
+    Root            : yes
+    Cycle Master    : yes
+    IRM             : yes
+    Bus Manager     : yes
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Stefan Richter
+-=====-=--=- =-=- =-=--
+http://arcgraph.de/sr/
+
 
 
 
