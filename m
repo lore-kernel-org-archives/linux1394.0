@@ -1,55 +1,60 @@
-Message-ID: <41FFE0D9.2080308@osdl.org>
-From: "Randy.Dunlap" <rddunlap@osdl.org>
-MIME-Version: 1.0
-Subject: Re: [PATCH 1/11] Remove "select NET"
-References: <20050201192030.GN18202@conscoop.ottawa.on.ca> <20050201192726.GO18202@conscoop.ottawa.on.ca>
-In-Reply-To: <20050201192726.GO18202@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: [PATCH 11/11] Fix indentiation and comments to match Linux 2.6 BK.
+Message-ID: <20050201193406.GY18202@conscoop.ottawa.on.ca>
+References: <20050201192030.GN18202@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  1 12:28:31 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb  1 11:39:26 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jody McIntyre wrote:
-> "select NET" was added at r1235 as part of a merge with Linus's bitkeeper,
-> apparently in error.
-> 
-> Signed-off-by: Jody McIntyre <scjody@modernduck.com>
-> 
-> Index: ieee1394/Kconfig
-> ===================================================================
-> --- ieee1394.orig/Kconfig	2004-12-16 12:19:56.000000000 -0500
-> +++ ieee1394/Kconfig	2005-01-31 11:04:50.000000000 -0500
-> @@ -5,7 +5,6 @@ menu "IEEE 1394 (FireWire) support"
->  config IEEE1394
->  	tristate "IEEE 1394 (FireWire) support"
->  	depends on PCI || BROKEN
-> -	select NET
->  	help
->  	  IEEE 1394 describes a high performance serial bus, which is also
->  	  known as FireWire(tm) or i.Link(tm) and is used for connecting all
+Fix indentiation and comments to match Linux 2.6 BK.
 
-NET is selected because the linux1394 core uses SKBs.
-If NET is not enabled, I get this:
+Signed-off-by: Jody McIntyre <scjody@modernduck.com>
 
-drivers/built-in.o(.text+0x6335b): In function `hpsb_alloc_packet':
-: undefined reference to `alloc_skb'
-drivers/built-in.o(.text+0x63d1b): In function `hpsb_send_packet':
-: undefined reference to `skb_queue_tail'
-drivers/built-in.o(.text+0x64734): In function `abort_requests':
-: undefined reference to `skb_dequeue'
-drivers/built-in.o(.text+0x64826): In function `queue_packet_complete':
-: undefined reference to `skb_queue_tail'
-drivers/built-in.o(.text+0x6488c): In function `hpsbpkt_thread':
-: undefined reference to `skb_dequeue'
-drivers/built-in.o(.text+0x63416): In function `hpsb_free_packet':
-: undefined reference to `__kfree_skb'
-make: *** [.tmp_vmlinux1] Error 1
-
--- 
-~Randy
+Index: ieee1394/sbp2.c
+===================================================================
+--- ieee1394.orig/sbp2.c	2005-01-28 19:02:18.000000000 -0500
++++ ieee1394/sbp2.c	2005-01-31 15:42:02.000000000 -0500
+@@ -360,7 +360,7 @@ static int sbp2util_down_timeout(atomic_
+ 	int i;
+ 
+ 	for (i = timeout; (i > 0 && atomic_read(done) == 0); i-= HZ/10) {
+-		if (msleep_interruptible(100))
++		if (msleep_interruptible(100))	/* 100ms */
+ 			return(1);
+ 	}
+ 	return ((i > 0) ? 0:1);
+Index: ieee1394/sbp2.h
+===================================================================
+--- ieee1394.orig/sbp2.h	2004-12-16 12:19:57.000000000 -0500
++++ ieee1394/sbp2.h	2005-01-31 15:42:02.000000000 -0500
+@@ -52,15 +52,15 @@ struct sbp2_command_orb {
+ 	u8 cdb[12];
+ };
+ 
+-#define SBP2_LOGIN_REQUEST			0x0
+-#define SBP2_QUERY_LOGINS_REQUEST		0x1
++#define SBP2_LOGIN_REQUEST		0x0
++#define SBP2_QUERY_LOGINS_REQUEST	0x1
+ #define SBP2_RECONNECT_REQUEST		0x3
+-#define SBP2_SET_PASSWORD_REQUEST		0x4
+-#define SBP2_LOGOUT_REQUEST			0x7
++#define SBP2_SET_PASSWORD_REQUEST	0x4
++#define SBP2_LOGOUT_REQUEST		0x7
+ #define SBP2_ABORT_TASK_REQUEST		0xb
+-#define SBP2_ABORT_TASK_SET			0xc
++#define SBP2_ABORT_TASK_SET		0xc
+ #define SBP2_LOGICAL_UNIT_RESET		0xe
+-#define SBP2_TARGET_RESET_REQUEST		0xf
++#define SBP2_TARGET_RESET_REQUEST	0xf
+ 
+ #define ORB_SET_LUN(value)                      (value & 0xffff)
+ #define ORB_SET_FUNCTION(value)                 ((value & 0xf) << 16)
 
 
 
