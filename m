@@ -1,51 +1,55 @@
-Subject: Re: Patch: single framebuffer in video1394
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <OF834461A7.2D1BB6C4-ONC1256FA5.00278C7B-C1256FA5.0029500D@philips.com>
-References: <OF834461A7.2D1BB6C4-ONC1256FA5.00278C7B-C1256FA5.0029500D@philips.com>
-Message-Id: <1108126049.17962.8.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <420C93B5.3060207@informatik.uni-bremen.de>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+MIME-Version: 1.0
+Subject: Re: Camera sync
+References: <Pine.LNX.4.58.0502101304480.26004@indigo.cs.yorku.ca> <1108100498.1825.4.camel@spiff>
+In-Reply-To: <1108100498.1825.4.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 11 04:55:46 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Feb 11 03:19:22 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: markus.tavenrath@philips.com
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Damien Douxchamps <damien@douxchamps.net>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 2005-02-11 at 08:30 +0100, markus.tavenrath@philips.com wrote:
+Damien Douxchamps wrote:
+> Hi Andrew,
+> 
+> On Thu, 2005-02-10 at 13:07 -0500, Andrew Hogue wrote:
+> 
+>>Hi all,
+>>
+>>I was just wondering if you could give me more insight as to how firewire
+>>cameras are synchronized on the bus?
+>>
+>>Lets say 3 cameras are on the bus, does the hardware ensure that the
+>>current captured frames from all cameras are the same instant in time?
+>>
+>>How accurate is the synchronization and what is the easiest way to test
+>>the sync?
+> 
+> 
+> The cameras are in general _not_ synchronised. To sync cameras you can:
+> 
+> - get cameras that do auto-sync, like some Point Grey cameras.
+> - use external triggering
+> - use the "broadcast" address when starting ISO.
 
-> Thank you. I do not think that video1394 is really a cludge (as long 
-> as raw-iso is not able to provide memory-mapped dma transfer). DV
+I can't speak for others but the way I will try on our cameras is to use 
+the cycle counter as a timing base for synchronization. This means I 
+will resync the AFEs of the cameras on a regular basis on every camera 
+when they see a certain cycle counter value. I guess what point grey 
+does would be more or less the same.
 
-No, raw iso *does* provide memory-mapped DMA transfer, but it is still
-not proven as effective for digital camera applications as video1394. I
-only claim video1394 is a kludge when it comes to DV and MPEG2-TS
-transmission. My point was centered around the value (lack thereof) of
-video1394 for transmission.
+External triggering usually does not reach the frame rate you can 
+achieve in streaming mode. With external triggering, the frame rate is 
+usually ( camera FPS - integration time ) so you mostly only reach 15 
+FPS with standard cameras instead of 30 FPS.
 
-> Do you think it's possible to integrate the patch in the CVS version
-> if it's working 
-> with transmission too?
+I would not recommend the broadcast method since I would expect the 
+camera timings differ slightly over time due to component tolerances.
 
-I am willing to accept the patch with absolutely no regard to its
-stability over video1394 transmission. The only application of video1394
-that we continue to support is for digital camera reception.
-
-> If not we should apply another patch I've made to improve 
-> the stability of the module. There are some parts where parameter
-> checking is not 
-> fully corrent (or missing) mainly in video1394_ioctl. Using wrong
-> parameters it is 
-> possible to produce kernel-faults (and therefore kill the process).
-> Unfortunately after 
-> this crash it's not possible to free the dma-buffer without rebooting
-> the system :-(. 
-> So it's possible to eat up the whole kernel memory by producing
-> several kernel-faults... 
-
-Feel free to send it as well.
-
-
+  /Arne
 
 
 
