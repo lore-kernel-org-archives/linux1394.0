@@ -1,36 +1,57 @@
-Subject: Re: image capture and hubs
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030715215352.7285c4a7.billfink@mindspring.com>
-References: <LCEIIHMNDMMNBIKJGOEKIEIIDMAA.matt.pujol@lsil.com>
-	 <1056039562.6045.7079.camel@stevek> <1058191943.19313.33.camel@dan>
-	 <20030715200132.3336b8a4.billfink@mindspring.com>
-	 <1058315373.12833.5.camel@stevek.acms.com>
-	 <20030715215352.7285c4a7.billfink@mindspring.com>
-Message-Id: <1058363879.24319.93.camel@dan>
-Mime-Version: 1.0
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+References: <20030716081638.25698.qmail@webmail10.rediffmail.com>
+Subject: Re: MCAP and iso contexts
+Message-ID: <26591.1058346830@www68.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 06:58:20 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jul 16 02:14:36 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, mattp@lsil.com, kberg@pobox.com, Daniel.A.Christian@NASA.gov, linux1394-devel@lists.sourceforge.net
+To: Ramanathan  Ramakrishnan <asm2raja@rediffmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2003-07-15 at 21:53, Bill Fink wrote:
+... 
+> We tried the option of multi-channel receive mode, so that we  
+> allocate only one context and receive the traffic for the different
+channels on  
+> that context. Since the multi-channel rx mode requires that the DMA  
+> buffer operate in buffer-fill mode, the eth1394 driver was not receiving  
+> the pkts unless the buffer was getting full. 
+>  
+> So if you have mcast apps which exchange small pkts or if you have  
+> setup the default bc also to be received as part of the multi-channel  
+> context, then it becomes a problem. ARPs wont be received until the buffer
+fills  
+> up. 
+>  
+> 1) Is there anything that can be done by the eth1394 driver so  
+> that while using multi-channel receive mode, the driver can receive the
+pkt  
+> as soon as it arrives ? [even though it may not have filled the buffer] 
+ 
+Which version of libraw1394 do you use ? Do you use the new raw iso
+interface ? 
+Dan is currently working on integrating a patch from me, which deals with
+exactly this kind of issues. 
+Then you should use bufferfill mode with irq_interval==1. It also adds a
+call raw1394_iso_recv_flush(), 
+which will flush everything received so far from the kernel into userspace.
+Would this help you ? 
+ 
+packet_per_buffer mode would actually work better for you, but I don't know
+why bufferfill mode is required 
+for multichannel reception (probably the spec says so). 
+ 
+Bye 
+Alex 
+ 
+ 
 
-> At first glance that does seem to be an improvement.  I just did an
-> svn update to version 1001, and I no longer get stuck in a bus reset
-> loop if the DV device is powered on when I load the IEEE1394 drivers.
-> However there seems to still be some weird interaction with the sbp2
-> driver.  In the scenario I just described, if I run rescan-scsi-bus.sh,
-> it won't detect my FireWire disk.  If I power off the DV device and
-> then run rescan-scsi-bus.sh again, it will then find the FireWire
-> disk.  I can then power on the DV device again and all is in a working
-> state.
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
 
-Thanks, Bill. Would you mind sending us the output of
-/proc/bus/ieee1394/devices and dmesg after these steps?
-
+Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
 
 
 
