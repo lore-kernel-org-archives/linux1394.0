@@ -1,35 +1,34 @@
-Message-ID: <3E8C347F.30802@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-ID: <F6E1228667B6D411BAAA00306E00F2A51619D3@pdc2.nestec.net>
+From: MINI MOL <mini@nestec.net>
+Subject: PCILynx PHY controller support 
 MIME-Version: 1.0
-Subject: Re: BUG in hilevel
-References: <20030401120122.254c7f97.unrau@papillon.ru> <3E8B3711.3070506@ict.tuwien.ac.at> <20030403025913.GF28258@phunnypharm.org> <3E8BF9F9.5020902@ict.tuwien.ac.at> <20030403125837.GH28258@phunnypharm.org>
-In-Reply-To: <20030403125837.GH28258@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  3 05:38:55 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr  3 05:15:54 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+Cc: VISHNUDAS P <vishnudasp@nestec.net>
 
-Ben Collins wrote:
->>I still have problems. Meanwhile one "svn up" worked. But now I can try 
->>"svn up" or "svn checkout" etc. and nothing will happen; I can wait for 
->>many minutes and I will not get any data. I also upgraded my svn client 
->>(BTW the link ftp://ftp.phunnypharm.org/pub/svn/clients/ does not work; 
->>that server seems to be down or unreachable), but that did not solve the 
->>problem.
-> 
-> 
-> It's http://www.... now.
+Hi,
 
-Then it should be updated on www.linux1394.org, section Subversion (CVS).
+We need a PCILynx based 1394 card as our work involves snooping all the
+packets in the 1394 bus as part of a 1394 bridge simulation.
 
-> Not sure what the problem was, but it should be working now.
+There is a comment in pcilynx.c in the 'generate_own_selfid' function  that
+"We assume a TSB21LV03A phy here."
 
-OK. Now it works.
+Does the current PCILynx have any restrictions regarding the PHY controller?
+Is this the only PCILynx PHY controller supported by the linux PCIlynx
+driver?
 
-Manfred
+Also it would be helpful if anyone can suggest some PCILynx cards that works
+well with Linux.
+
+Regards,
+Mini
+
+
 
 
 
