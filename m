@@ -1,42 +1,35 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: affect of plugging/unplugging running isoc apps
-Message-ID: <NDBBLGIKBJENLAMOLFHGGEAHBMAB.mknecht@controlnet.com>
+Message-ID: <3E8B125E.2010408@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
 MIME-Version: 1.0
-In-Reply-To: <3E8B125E.2010408@keyww.com>
+Subject: affect of plugging/unplugging running isoc apps
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  2 09:03:33 2003
-Content-Type: text/plain;
-	charset="us-ascii"
+Date: Wed Apr  2 08:41:03 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>, Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-<SNIP>
-> What exactly is the expected behavior when one pulls a cable out of/puts
-> it back in to the adaptor of an app spewing/recieving data on the
-> isochronous channels.
-<SNIP>
+What exactly is the expected behavior when one pulls a cable out of/puts 
+it back in to the adaptor of an app spewing/recieving data on the 
+isochronous channels. So far, I've done all of my app development 
+without really worrying about this. I'm always doing testing, and 
+yanking cables out on the fly, isn't really an issue. But for one of our 
+apps, these things will run 24x7, and I have to deal with what happens 
+when someone unplugs one of the nodes and later plugs it back in.
 
-Travis,
-   Generically speaking, when a cable is pulled out, a bus reset occurs. At
-that point transmitting devices use the Iso channel for 1 more second while
-they attempt to reallocate the same channel number and bandwidth. If they
-succeed, then they can go on transmitting. If they fail, they wait until 1
-second has passed and then work to allocate a new Iso channel. In this case
-they must inform their listeners that the stream is on a new Iso channel.
+I *believe* I have observed that with an app that is generating isoc 
+data, when the cable was unpulled, though the app _acted_ like it could 
+start and stop and still send data, it was not being received. And 
+remained in that state, until i unloaded/reloaded the 1394 modules.
 
-   Generically speaking, the same thing happens when a cable is plugged in
-also. A bus reset occurs and the same process takes place.
+I have noticed that there is APIs in the .h file for registering a 
+"reset" handler. Is this what I need to look at? What is the proper 
+thing to do. Should one stop the sending fd, and restart it?
 
-   If the cable that is pulled is the talker, then the talker finds itself
-on a 1394 bus all alone with no one attached to it's cable, so the Phy
-doesn't transmit at all. when it's plugged back in, it would go through a
-sequence similar to power up.
-
-Hope this helps,
-Mark
-
-
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
 
 
