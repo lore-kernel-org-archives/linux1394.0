@@ -1,72 +1,72 @@
-Message-Id: <200304251854.h3PIsOmr010157@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [patch] linux-2.4 ieee1394_types.h compile error
-In-Reply-To: <20030425015244.GA870@phunnypharm.org>
-MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1681692777-1051296899=:20383"
-Content-Transfer-Encoding: BINARY
+Subject: Re: Re: Bus reset problem in IP/1394.Linux able to ping  XP
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030425100855.17072.qmail@webmail25.rediffmail.com>
+References: <20030425100855.17072.qmail@webmail25.rediffmail.com>
+Message-Id: <1051289942.7574.2903.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 25 11:55:17 2003
+Date: Fri Apr 25 10:00:10 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>
+Cc: rajamd@india.hp.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
----1463798016-1681692777-1051296899=:20383
-Content-Type: TEXT/plain; charset=us-ascii
+On Fri, 2003-04-25 at 03:08, Ramanathan Ramakrishnan wrote:
+> hi steve ,
+>   thanx for ur reply.i will send out the patch by next week.i 
+> tried out ur suggestion by putting a while(1) loop around the 
+Hmmm.  I don't recall saying that.
 
-> go back to defining the macros as a backup
+> channel validity checking part in the code
+> here is what i had done
+> 
+>   if(bc&oxc0000000)==0xc0000..)
+>   {
+> 
+>      while(1)
+>      {
+>        /*commented out iso_shutdown()*/
+>        iso_recv_init(...)
+>      }
+>   }
 
-Here is the linux/types.h quotation, one condensed, one verbatim,
-and a tiny comment why.
+When the valid bit is cleared your while loop will never execute.  Not
+to mention you really don't want a while(1) loop here in the first
+place.  I'm currently trying wrap-up the link fragmentation stuff at the
+moment.  It will include a change to how the ISO context is allocate. 
+It still wont be technically right but it may fix your problem.
+
+> 
+> but this did not work out.is the function recv_init() for starting 
+> iso reception again?.what is the way to prevent a iso shutdown on 
+> a reset stuck up on this for one week.
+
+The root of the problem is that the Linux box is not getting the valid
+bit set in it local copy of broadcast_channel register in the CSR.  If
+the valid bit is cleared then eth1394 will not re-allocate the ISO
+receive context.
+
+If you have access to a 1394 protocol analyzer, you should be able to
+watch what is happening when a bus reset occurs.  Find out which node is
+the IRM after the bus reset, determine if that node sends out a write
+request packet that set the valid bit in the broadcast_channel
+register.  If not, determine why not.  If it does set the bit, then
+determine why the Linux box fails to set it internally.
+
+
+> regards
+> Ramanathan.R
+> 
+
 -- 
-Stefan Richter
--=====-=--== -=-- ==--=
-http://arcgraph.de/sr/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
----1463798016-1681692777-1051296899=:20383
-Content-Type: TEXT/plain; name=7liner
-Content-Disposition: attachment; filename=7liner
-
---- ieee1394_types.h.orig	Thu Apr 24 22:23:56 2003
-+++ ieee1394_types.h	Fri Apr 25 20:00:55 2003
-@@ -19,6 +19,13 @@
- #define MAX(a,b) ((a) > (b) ? (a) : (b))
- #endif
- 
-+#ifndef DECLARE_BITMAP	/* < 2.4.21-pre6 */
-+#define DECLARE_BITMAP(name,bits) \
-+	unsigned long name[((bits)+BITS_PER_LONG-1)/BITS_PER_LONG]
-+#define CLEAR_BITMAP(name,bits) \
-+	memset(name, 0, ((bits)+BITS_PER_LONG-1)/BITS_PER_LONG*sizeof(unsigned long))
-+#endif
-+
- 
- /* Transaction Label handling */
- struct hpsb_tlabel_pool {
-
----1463798016-1681692777-1051296899=:20383
-Content-Type: TEXT/plain; name=9liner
-Content-Disposition: attachment; filename=9liner
-
---- ieee1394_types.h.orig	Thu Apr 24 22:23:56 2003
-+++ ieee1394_types.h	Fri Apr 25 20:44:27 2003
-@@ -19,6 +19,15 @@
- #define MAX(a,b) ((a) > (b) ? (a) : (b))
- #endif
- 
-+#ifndef BITS_TO_LONGS	/* < 2.4.21-pre6 */
-+#define BITS_TO_LONGS(bits) \
-+	(((bits)+BITS_PER_LONG-1)/BITS_PER_LONG)
-+#define DECLARE_BITMAP(name,bits) \
-+	unsigned long name[BITS_TO_LONGS(bits)]
-+#define CLEAR_BITMAP(name,bits) \
-+	memset(name, 0, BITS_TO_LONGS(bits)*sizeof(unsigned long))
-+#endif
-+
- 
- /* Transaction Label handling */
- struct hpsb_tlabel_pool {
-
----1463798016-1681692777-1051296899=:20383--
 
 
 
