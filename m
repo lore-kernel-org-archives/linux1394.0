@@ -1,41 +1,33 @@
-Message-ID: <20040528221133.63564.qmail@web40607.mail.yahoo.com>
-From: Vladimir Avdonin <vldmrrr@yahoo.com>
-Subject: libraw raw1394_iso_recv_init undefined when called from pthread
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] - fix a bug in ieee1394/sbp2.c.
+Message-ID: <20040528184955.GA31130@phunnypharm.org>
+References: <20040528164958.GC1516@tirion.prodam>
+Mime-Version: 1.0
+In-Reply-To: <20040528164958.GC1516@tirion.prodam>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 28 15:12:09 2004
+Date: Fri May 28 12:26:12 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Luiz Fernando N. Capitulino" <lcapitulino@terra.com.br>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-Hi,
+>  In drivers/ieee1394/sbp2.c::sbp2_start_device() line 879
+> the memory for `scsi_id' is freed before the call to
+> list_del(), thus list_del() will handle a NULL pointer.
+> 
+>  The patch bellow fixes that (only compiled, lack of
+> hardware).
 
-The thread that I create for ISO receive dies with the following message:
+Good catch. Applied to my tree. Syncing with Linus/Andrew in a few
+minutes.
 
-./nScan: relocation error: ./nScan: undefined symbol: raw1394_iso_recv_init
-
-It does successfully complete calls to raw1394_new_handle and raw1394_set_port
-prior to dying in raw1394_iso_recv_init. Any idea what could be wrong with this
-particular function?
-
-I've got the same results with libraw1394-0.10.0 and libraw1394-0.10.1
-Here is the linker command:
-
-g++  -Wall -g -fmessage-length=0 -I/usr/lib/wx/include/gtk-2.4
--DGTK_NO_CHECK_CASTS -D__WXGTK__ -D_FILE_OFFSET_BITS=64 -D_LARGE_FILES   -o
-nScan  nScan.o -pthread -lwx_gtk-2.4 -lraw1394
-
-Thanks.
-Vladimir
-
-
-	
-		
-__________________________________
-Do you Yahoo!?
-Friends.  Fun.  Try the all-new Yahoo! Messenger.
-http://messenger.yahoo.com/ 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
