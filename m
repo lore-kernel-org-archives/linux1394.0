@@ -1,51 +1,77 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Dual Host Adapters - No Go
-Message-ID: <20040402192211.GI13168@phunnypharm.org>
-References: <1080927709.6534.1.camel@mosor.internal.metacarta.com>
-Mime-Version: 1.0
-In-Reply-To: <1080927709.6534.1.camel@mosor.internal.metacarta.com>
+Subject: Re: Call for patches
+References: <20040401153735.GV13168@phunnypharm.org>
+From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+In-Reply-To: <20040401153735.GV13168@phunnypharm.org>
+Message-ID: <orad1u8bdv.fsf@livre.redhat.lsd.ic.unicamp.br>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=-=-="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr  2 11:32:06 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Apr  2 10:49:10 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Keith Baker <syzygy@pubnix.org>
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Apr 02, 2004 at 12:41:47PM -0500, Keith Baker wrote:
-> I was the guy having problems with an OHCI controller on a DEC Alpha.  I
-> wanted to figure out if it was the card or the alpha/card combo.  I have
-> used the device (sbp2 dual disk controller) quite happily on the OHCI 
-> controller of my Sound Blaster Audigy.  I moved the second (TI based 
-> belkin) controller card to the same system as my Audigy, I expected to 
-> just find two busses instead of one.  The second (TI OHCI) card doesn't 
-> even seem to do a thing (it is in LSPCI, but not even listed as a host 
-> in /proc/bus/iee1394/devices.  I just see the Sound Blaster OHCI.  I 
-> searched for anything about dual host adapters not working and only 
-> found references to multiple host adapters on one card which were 
-> supported.  I'm going to try enabling debugging in my kernel...  but I 
-> wanted to see if anyone had any ideas.
-> ---------------------------------------------
-> I'm running 2.4.24 with ohci1394
-> ---------------------------------------------
-> dmesg:
-> ohci1394: $Rev: 1045 $ Ben Collins <bcollins@debian.org>
-> ohci1394_0: OHCI-1394 1.1 (PCI): IRQ=[5]  MMIO=[febfe800-febfefff]  Max 
-> Packet=[2048]
-> ieee1394: Host added: ID:BUS[0-00:1023]  GUID[00023c00210558df]
+--=-=-=
+Content-Type: text/plain
+
+On Apr  1, 2004, Ben Collins <bcollins@debian.org> wrote:
+
+> Can I get people to resend patches to me that have not been merged in
+> the repo? I've got some time to get things merged and sync with Linus
+> again.
+
+This patch is required for rootfs (on LVM on RAID1) on external
+Firewire-connected hard disks.  Without it, the box hangs at shut down
+because the khpsbpkt daemon thread is killed by killall5.  While at
+that, I've arranged for the other ieee1394-related daemons to not be
+killed either, but I don't know that killing the others has any
+harmful effects.
 
 
-Try adding some debug to the ohci_initialize stuff to see if it is even
-getting called. If it isn't, then it's a PCI problem, not an OHCI-1394
-one (since PCI is responsible for calling back the to PCI drivers when a
-device matches).
+--=-=-=
+Content-Type: text/x-patch
+Content-Disposition: inline; filename=ieee1394-no-sigterm.patch
+
+--- drivers/ieee1394/ieee1394_core.c~	2004-03-07 15:29:26.000000000 -0300
++++ drivers/ieee1394/ieee1394_core.c	2004-03-08 19:50:00.000000000 -0300
+@@ -1022,7 +1022,6 @@
+ 	unsigned long flags;
+ 
+ 	daemonize("khpsbpkt");
+-	allow_signal(SIGTERM);
+ 
+ 	while (!down_interruptible(&khpsbpkt_sig)) {
+ 		spin_lock_irqsave(&khpsbpkt_lock, flags);
+
+--- drivers/ieee1394/nodemgr.c~	2004-03-07 15:29:26.000000000 -0300
++++ drivers/ieee1394/nodemgr.c	2004-03-07 19:49:51.000000000 -0300
+@@ -356,7 +356,6 @@
+ {
+ 	/* No userlevel access needed */
+ 	daemonize("kfwrescan");
+-	allow_signal(SIGTERM);
+ 
+ 	bus_rescan_devices(&ieee1394_bus_type);
+ 
+@@ -1467,7 +1466,6 @@
+ 
+ 	/* No userlevel access needed */
+ 	daemonize(hi->daemon_name);
+-	allow_signal(SIGTERM);
+ 
+ 	/* Setup our device-model entries */
+ 	nodemgr_create_host_dev_files(host);
+
+--=-=-=
+Content-Type: text/plain
+
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
+Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
+Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+
+--=-=-=--
 
 
 
