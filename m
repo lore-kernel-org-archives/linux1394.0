@@ -1,58 +1,40 @@
-MIME-Version: 1.0
-Message-ID: <16256.6322.388402.857084@cargo.ozlabs.ibm.com>
-From: Paul Mackerras <paulus@samba.org>
-Subject: oops when removing sbp2 module
+Subject: Re: 2.4.22: sbp2 module gets stuck
+From: Ulrich =?ISO-8859-1?Q?M=FCller?= <ulrich.mueller42@web.de>
+Message-Id: <1065261811.5444.6.camel@tux>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  5 06:13:11 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Oct  4 03:05:03 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-I'm getting an oops inside the sysfs stuff when I try to remove the
-sbp2 (firewire disk) module.  I am running Linus' current BK tree as
-of yesterday, i.e. 2.6.0-test6 (plus).  I'm not sure whether the
-problem is in sysfs, kobject, scsi or ieee1394 stuff, which is why I'm
-posting this to 3 lists.
+Hi,
 
-I have a 40GB disk in a firewire enclosure.  To use it, I insert the
-ohci1394 and sbp2 modules, and the disk appears as a SCSI disk.
-If I then remove the sbp2 module I get an oops from a null pointer
-dereference in sysfs_hash_and_remove.  At that point dir->d_inode is
-NULL.  It turns out that sysfs_remove_dir has already been called for
-the directory and that is why dir->d_inode is NULL.
+I've encountered the same problem with 2.4.22. I found that the
+semaphore problem is related to the following lines. Removing one of the
+locks works fine for me, however I'm not sure if this is a proper fix or
+just a workaround for the real problem.
 
-In fact what is happening is that class_device_unregister gets called
-twice for the same classdev.  This is because scsi_remove_device gets
-called twice for the same device.  The first time, the call chain
-looks like this:
+BR,
+Ulrich
 
-scsi_remove_device
-sbp2_remove_device
-sbp2_remove
-device_release_driver
-driver_detach
-bus_remove_driver
-driver_unregister
-hpsb_unregister_protocol
-sbp2_module_exit
+diff -urp linux-2.4.22-1.2061.nptl/drivers/ieee1394/sbp2.c
+linux-2.4.22-1.2061.nptl-sbp2/drivers/ieee1394/sbp2.c
+--- linux-2.4.22-1.2061.nptl/drivers/ieee1394/sbp2.c    2003-08-25
+13:44:42.000000000 +0200
++++ linux-2.4.22-1.2061.nptl-sbp2/drivers/ieee1394/sbp2.c      
+2003-10-04 11:55:04.000000000 +0200
+@@ -1778,7 +1778,6 @@ static int sbp2_agent_reset(struct scsi_
 
-and the second time it looks like this:
+        if (wait) {
+                down(&packet->state_change);
+-               down(&packet->state_change);
+        }
 
-scsi_remove_device
-scsi_forget_host
-scsi_remove_host
-sbp2_remove_host
-hpsb_unregister_highlevel
-sbp2_module_exit
+        /*
 
-So, is this a reference counting problem on the classdev, a problem
-where the scsi layer doesn't remove the scsi device from its internal
-lists properly in scsi_remove_device, or a problem in the sbp2 code?
-Anyone got a fix?
 
-Thanks,
-Paul.
 
 
 
