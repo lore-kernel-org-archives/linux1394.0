@@ -1,33 +1,46 @@
-Message-ID: <4058D9B1.6000300@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-Id: <200403172105.i2HL5a8G019916@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 1394b...bandwidth...
+In-Reply-To: <40581865.7010702@cs.hongik.ac.kr>
 MIME-Version: 1.0
-Subject: announcement: 1394commander 0.1
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 17 15:07:10 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 17 13:06:06 2004
+Content-Type: TEXT/plain; charset=iso-2022-jp
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>, Linux1394-user <linux1394-user@lists.sourceforge.net>
+To: yjcho@cs.hongik.ac.kr
+Cc: linux1394-devel@lists.sourceforge.net
 
-I am pleased to announce a new version of 1394commander, which is 
-available at http://www.ict.tuwien.ac.at/ieee1394/opensource.html.
+On 17 Mar, 조율제 wrote:
+> 5. Hard : Samsung 80GB 7200rpm
+> 1. 1394b seq read
+> 128MB : 2,343,005 microsecond
 
-This program provides access to the IEEE 1394 bus by use of simple 
-commands on the console. For me it is a very useful tool, I use it often 
-to perform simple asynchronous transactions, force bus resets etc. And I 
-think, it got popular among other 1394 users as well.
+55 MB/s sounds plausible to me for such a harddisk over S800.
+I am not sure if this is already 'beta mode' arbitration but I
+would guess so.
 
-The main new feature of this release is the added bus reset handling. 
-Now if the application detects a bus reset, it will print a notification 
-on the console telling the new generation count, the number of nodes on 
-the bus and the new local ID.
+If you know the specs, you could decrease the gap count by
+sending phy config packets, e.g. with Manfred Weihs'
+1394commander. If decreased gap counts do not change the
+performace, then you know that the devices are talking beta.
 
- From my point of view all important features are now implemented 
-(although I would have some ideas for further improvements).
+> 2. 1394a seq read
+> 128MB : 5,454,711 microsecond
 
-Have fun with this tool!
+23 MB/s is exactly what I already get with a 5400 RPM disk over
+S400. The factor with the biggest performance impact here is the
+1394-1995 bus arbitration. The arbitration gaps can be tuned with
+the gap count. My disk delivers 35 MB/s with a very low gap
+count.
 
-Manfred
+I don't know how much the PCI bus and other factors weigh in. But
+if you tested on a relatively idle system, the main factors are
+bus arbitration (on S400) and speed of the harddisk drive, IMO.
+-- 
+Stefan Richter
+-=====-=-=-- --== =---=
+http://arcgraph.de/sr/
 
 
 
