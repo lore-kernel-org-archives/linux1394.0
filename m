@@ -1,57 +1,53 @@
-Message-ID: <3DB45B54.10007@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: Changes to hpsb_send_packet()
-References: <m3bs5phxoi.fsf@DK300KRH.bang-olufsen.dk>	<3DB2FC0E.6000104@ict.tuwien.ac.at>	<m3wuobx01v.fsf@localhost.localdomain>	<3DB42E49.8040007@ict.tuwien.ac.at> <m3of9nww5p.fsf@localhost.localdomain>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Still EXPERIMENTAL?
+Message-ID: <20021021194805.GM536@phunnypharm.org>
+References: <20021021043444.GR696@phunnypharm.org> <3DB4560F.3080705@ict.tuwien.ac.at>
+Mime-Version: 1.0
+In-Reply-To: <3DB4560F.3080705@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 12:55:02 2002
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Oct 21 12:49:04 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Kristian Hogsberg wrote:
-> Sorry, the indentation is ok, it's just that here and there there's no
-> space around binary operators, the braces of an if-statement start on
-> a separate line, most of the lines are over 80 chars wide...
+On Mon, Oct 21, 2002 at 09:31:27PM +0200, Manfred Weihs wrote:
+> Ben Collins wrote:
+> >Who else thinks it's time we took ourselves out of EXPERIMENTAL?
+> 
+> I am afraid, that this is not our decision, but rather Linus' (or 
+> Marcelo's), whether to tag that driver as stable.
+> 
+> I would really like to call the driver stable, but still it somtimes 
+> freezes my machine. That problem occurs since I work with 1394 (which is 
+> almost three years now), but unfortunately I was not yet able to track 
+> down the bug. I have a large network with some repeaters and perhaps 
+> broken devices, but a complete hang-up may never happen. As long as this 
+> happens somtimes (even if it is very seldom), the driver has to be 
+> called experimental.
 
-OK. That is exactly the same style problem. Different people use=20
-different styles, and since many people contribute to that project, the=20
-style is not consistent throughout the modules. I have no preference=20
-concerning spaces around binary operators; sometimes I put them in,=20
-sometimes not (depending on my temper ;-)). I prefer putting braces on=20
-the same line as the if (sometimes I do not, if I use the rest of the=20
-line for a comment). But I definitely do not care about 80 chars (but=20
-Christian T=F6gel, who implemented parts of my patch does...), because I=20
-think, there are no programmers, who still program the driver on 80 char=20
-terminals. So it is not necessary to split every line, that is slightly=20
-longer. The code becomes less readable, if each output of a trace=20
-message is split over several lines. I only split lines, if they are=20
-very long and/or splitting enhances readablity (as in some boolean=20
-expressions in if-statements).
+Fair enough. But I'd really love for ppl who are experiencing these
+problems to put some real effort into tracking them down, or outline
+them somewhere so others can track them down.
 
-> Hmm... so you handle the entire transaction in userspace -
-> interesting.  And you prevent the core stack from sending by returning
-> a negative rcode in the highlevel handler?
+Maybe we need a "known and confirmed issues" page on the website.
 
-Yes. That is the way it works.
+Also, if anyone wants me to work on these problems (I am more than happy
+to), arrange for the hardware I need to reproduce it, and I'll get it
+taken care of. Sadly enough, a couple of 1394 hosts, an old VST drive
+and a Dazzle DV bridge are not enough for me to reproduce most of these
+problems.
 
-> Wouldn't it be easier to
-> just reuse ohci1394.c and rewrite the rest of the stack in userspace? :-)
+What I could really use is a few drives and another DV device so I can
+do concurrent, same-dev, tests. Especially with multiple hosts involved.
 
-Of course. Let's make Linux a mircokernel and implement everything in=20
-userspace (then we should even put ohci1394.c to user space) :-).
-But there are some applications that require handling asynchronous=20
-requests in userspace and generate for instance the data a read returns=20
-themselves. We might provide another interface, but we definitely need a=20
-feature, that allows generation of responses from userspace.=20
-raw1394_async_send is very generic and universal. But you can easily=20
-build specialized wrappers around it to generate for example a=20
-read-quadlet-response or ...
-
-Manfred
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
