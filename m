@@ -1,89 +1,33 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: ieee1394: unsolicited response packet received - no tlabel
- match
-Message-Id: <20040622151333.03b1838e.akpm@osdl.org>
+Subject: Re: Initialization Differences between Windows and Linux OHCI 
+In-reply-to: <20040622084310.6b1631ab.rddunlap@osdl.org> 
+References: <C00B6C1383C86F4FAF2A4AF408B241A72E6E40@hi-mail01.de.bosch.com> 
+ <20040622084310.6b1631ab.rddunlap@osdl.org>
 Mime-Version: 1.0
+From: Jonathan Buzzard <jonathan@buzzard.me.uk>
+Message-Id: <E1BcqG5-0007YL-ES@jelly.buzzard.me.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 22 15:11:02 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Jun 22 11:45:07 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Felix von Leitner <felix-kernel@fefe.de>
 
 
-Begin forwarded message:
+rddunlap@osdl.org said:
+> There is a USB "snoopy" driver for Windows that logs all USB traffic.
+> Maybe it could be modified for IEEE 1394.... (if I'm understanding the
+> discussion) 
 
-Date: Tue, 22 Jun 2004 23:38:30 +0200
-From: Felix von Leitner <felix-kernel@fefe.de>
-To: linux-kernel@vger.kernel.org
-Subject: ieee1394: unsolicited response packet received - no tlabel match
+That logs the transactions on the USB bus, and does not tell you
+anything about how the card starts up.
+-- 
+Jonathan A. Buzzard                 Email: jonathan (at) buzzard.me.uk
+Northumberland, United Kingdom.       Tel: +44 1661-832195
 
 
-This is an excerpt from my dmesg.  I am using a large Maxtor firewire
-hard disk as VCR storage.  This happens only when I read large files
-from the external firewire disk, not when watching an AVI movie on it
-(i.e. reading it slowly).
+JAB.
 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a5 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a6 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a7 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a8 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a9 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 aa 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 ab 00 00 01 00 
-Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 ac 00 00 01 00 
-Jun 22 23:25:40 hellhound ieee1394: unsolicited response packet received - no tlabel match
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b 76 00 00 80 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f6 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f7 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f8 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f9 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fa 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fb 00 00 01 00 
-Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fc 00 00 01 00 
-Jun 22 23:29:34 hellhound ieee1394: unsolicited response packet received - no tlabel match
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 fe ed 00 00 80 00 
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6d 00 00 01 00 
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6e 00 00 01 00 
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6f 00 00 01 00 
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 70 00 00 01 00 
-Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
-Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 71 00 00 01 00 
 
-[and so on]
-
-After 20-30 seconds, everything gets back to normal.  The copied files
-appear intact despite these timeouts.  Known problem?  Is my hardware
-getting bad?
-
-Felix
--
-To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
-the body of a message to majordomo@vger.kernel.org
-More majordomo info at  http://vger.kernel.org/majordomo-info.html
-Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
