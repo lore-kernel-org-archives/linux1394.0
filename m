@@ -1,28 +1,25 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with external firewire hard drive
-Message-ID: <20040412195049.GX1947@phunnypharm.org>
-References: <20040411122134.30858beb.akpm@osdl.org> <20040411191637.GT1947@phunnypharm.org> <20040411124250.3cc344dd.akpm@osdl.org> <1081799090.2213.4.camel@localhost>
-Mime-Version: 1.0
-In-Reply-To: <1081799090.2213.4.camel@localhost>
+Message-ID: <407A2EAF.1080508@cisco.com>
+From: Richard Kinder <rkinder@cisco.com>
+MIME-Version: 1.0
+Subject: Kernel debug output caused by 1394 modules while using Kino + Kernel
+ 2.6.5 (sleeping function called...)
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 12 13:13:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Apr 11 22:52:02 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Konrath <ben@bagu.org>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, thomas@undata.org
+To: bcollins@debian.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-> Unable to handle kernel paging request at virtual address 00100104
+Ben,
+    Attached is a bug report in the format as suggested in 
+REPORTING-BUGS. Please let me know what other information you would 
+like, and if you would like me to test any patches etc.
 
-Yeah, this was a list corruption problem that was fixed with stuff
-that's in the -mm tree.
+Regards,
+    Richard
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+
 
 
 
