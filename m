@@ -1,29 +1,45 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Latest dv1394 driver breaks using xine to view "live" DV streams
-Message-ID: <20030604143226.A21243@morpheus>
-References: <20030517220248.4c40f965.billfink@mindspring.com> <1053351323.3223.15.camel@ha008> <20030519103448.0192a933.billfink@mindspring.com> <1053368532.5253.3.camel@ha008> <20030519204226.2888ba66.billfink@mindspring.com> <1053401870.3558.5.camel@ha008> <20030601005019.49b4a0fc.billfink@mindspring.com> <20030601011818.52941cea.billfink@mindspring.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Dynamic ConfigROM Support
+Message-ID: <20030604172418.GE10102@phunnypharm.org>
+References: <E19N8nD-0007AP-00@sc8-sf-list2.sourceforge.net> <200306031407.31908.fgretief@sun.ac.za> <1054656328.5718.333.camel@stevek> <200306040845.29547.fgretief@sun.ac.za>
 Mime-Version: 1.0
-In-Reply-To: <20030601011818.52941cea.billfink@mindspring.com>; from billfink@mindspring.com on Sun, Jun 01, 2003 at 01:18:18AM -0400
+In-Reply-To: <200306040845.29547.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun  4 11:33:09 2003
+Date: Wed Jun  4 11:26:23 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: dan@dennedy.org, linux1394-devel@lists.sourceforge.net
+To: Francois Retief <fgretief@sun.ac.za>
+Cc: kinnebergsteve@acmsystems.com, linux1394-devel@lists.sourceforge.net
 
-Hi Bill - I went to apply your patch but Ben got there first :)
+On Wed, Jun 04, 2003 at 08:45:29AM +0200, Francois Retief wrote:
+> Hi Steve,
+> 
+> On Tuesday 03 June 2003 18:05, you wrote:
+> >
+> > If you want to contribute, feel free to post a patch to this list.
+> >
+> 
+> The attached files are a proof of concept for ConfigROM management. 
+> It has not been integrated into linux1394 yet. Will do that shortly.  
+> I would really like some comments about the code and what features 
+> could be added.
 
-The OHCI rawiso implementation will probably need to be audited for
-endian-correctness as well, since it was based on dv1394. I don't have
-time to work on this right now... If anyone wants to do it, see
-ohci1394.c lines 1100-2150 (in 2.4 branch). All reads and writes to
-DMA programs (struct dma_cmd) need to be swapped to/from
-little-endian.
+Looks pretty good at first glance. Question: can it be used to easily by
+nodemgr to parse configrom's from nodes into this tree format?
 
-Regards,
-Dan
+Also, I'd much rather see it converted to p1212 instead of cfrom. Also
+the init function should take the quad for the IEEE1394 ('1', '3', '9',
+'4') label as an argument to generalize this further.
+
+Glad someone is finally getting some time to do this.
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
