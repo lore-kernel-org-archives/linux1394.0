@@ -1,57 +1,35 @@
-Message-Id: <200304282130.h3SLUbRo002039@hirsch.in-berlin.de>
+Message-Id: <200304282130.h3SLUURo002025@hirsch.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: sbp2: initial bus scan gone
-In-Reply-To: <20030428160207.7baef7cc.billfink@mindspring.com>
+In-Reply-To: <20030428155650.07dd6d69.billfink@mindspring.com>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 28 14:31:25 2003
+Date: Mon Apr 28 14:31:23 2003
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
 On 28 Apr, Bill Fink wrote:
->> >> To get around that, the new logic doesn't autoscan on sbp2 load, so you
->> >> need to use the infamous rescan-scsi-bus.sh scipt.
->> Or /etc/hotplug/ieee1394.agent running that script or echo'ing
->> into /proc itself.
-> 
-> Which also doesn't help with _direct_ booting from FireWire disks.
+> On Sun, 27 Apr 2003, Ben Collins wrote:
+>> load sbp2
+>> 	register with ieee1394 layer highlevel/protocol
+>> 		ieee1394 layer calls add_host callbacks, registering a
+>> 		template/host for each one
+>> 			scsi detect callback
+>> 			scsi scan
+>> 		ieee1394 layer calls ud probe callbacks, registering
+>> 		scsi devices
+> So you seem to be saying the scsi scan is still being done.  The message
+> I responded to indicated that it was not, which is what concerned me.
 
-Currently you can have the root filesystem on a FireWire disk if
-you set up an appropriate initrd. The fact that the SCSI layer
-now needs a bit more help by userland tools to recognize SBP-2
-disks adds to the complexity of this initrd but does not remove
-the possibility.
+If I understand it correctly, the SCSI subsystem still runs the
+bus scan, but the sbp2 host adapter has just an empty bus
+attached to it at this moment. Devices are added to the bus later
+by initiative of the ieee1394 mid level, after which an enforced
+SCSI bus scan is due.
 
-(Moving not only the root but also the kernel to a FireWire disk
-is another matter, involving BIOSes and bootloaders.)
-
->> couldn't that be accomplished easier in kernel 2.[56]
->> instead of kernel 2.4?
-> 
-> I don't plan on running a development kernel on any of my production
-> systems,
-
-Take kernel 2.4.18, and you get an unreliable sbp2 driver which
-has serious difficulties to log into devices. Take kernel 2.4.19
-and you have a fairly good sbp2 driver but a nodemgr that
-stumbles over null pointers now and then.* Take kernel 2.4.20 and
-you have the same nodemgr but a sbp2 driver that sometimes
-mangles SCSI commands.** In fact, take any IEEE 1394 capable
-Linux kernel and you get one that is considered experimental.***
-
-Apart from kernel instabilities, why would you put the root
-filesystem on a drive where the data cable cannot (easily) be
-mechanically protected against being pulled out, unlike parallel
-SCSI cables? Or do you plan to use a 1394 bus internal in a
-server case? If so, a direct IDE connection would be cheaper and
-more performant. :) --- Nonetheless, the ability to put root on a
-FireWire disk in an easy way is indeed a desirable feature.
-
-*) fixed recently
-**) fixed some time ago when I didn't watch
-***) Time again to discuss this?
+So this thread's subject is not completely accurate, sorry. :)
 -- 
 Stefan Richter
 -=====-=--== -=-- ===--
