@@ -1,66 +1,78 @@
+From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: setting the port
-References: <3E2DAA3E.90401@keyww.com> <20030121234905.B2299@morpheus>
-From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <20030121234905.B2299@morpheus>
-Message-ID: <m3el75ffg1.fsf@localhost.localdomain>
-MIME-Version: 1.0
+Message-ID: <20030122012421.A2529@morpheus>
+References: <3E2DAA3E.90401@keyww.com> <20030121234905.B2299@morpheus> <3E2E322E.3050005@keyww.com>
+Mime-Version: 1.0
+In-Reply-To: <3E2E322E.3050005@keyww.com>; from tgriggs@keyww.com on Tue, Jan 21, 2003 at 09:54:54PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 22 06:06:02 2003
+Date: Tue Jan 21 22:25:12 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Dan Maas <dmaas@maasdigital.com> writes:
+> Right. But does the get_port_info set anything? Looking at the code,
+> it doesn't look like it does. Though I didn't look _all_ the way
+> through the executiong path. I don't understand why, even after
+> reading the main.c in libraw, that a program, if it is willing to
+> assume there is exactly one card present and is going to attach the
+> handle to that card come heck or highwater, would need to call
+> get_port_info().
 
-> * Travis Griggs (tgriggs@keyww.com) wrote:
-> >      do
-> >      {
-> >        if(raw1394_get_port_info(isoEjectionHandle, NULL, 0) < 0)
-> >       {
-> >            perror("raw1394_get_port_info");
-> >            return ERROR;
-> >        }
-> >          raw1394_set_port(isoEjectionHandle, 0);
-> >      } while (errno == ESTALE);
-> 
-> I think you can safely change the last line to
-> while(errno == ESTALE || errno == EINTR);
-> 
-> > If I understand this correctly, it gets the port info and makes sure 
-> > that that is simply possible. It doesn't actually do anything with the 
-> > info. Does it change the state of the passed handle at all?
-> 
-> raw1394_set_port() DOES change the state of the handle - it associates
-> the handle with a particular 1394 card. Before set_port() you won't be
-> able to do anything with the handle.
-> 
-> > And if an ESTALE occurs, it'll try it all again. ESTALE, that would
-> > occur if a bus reset took place... when? Between the get_port_info
-> > and the set_port? If the get_port_info fails for any reason, we of
-> > course bail. Now I'm presented with the need to also make it deal
-> > with EINTR.
-> 
-> I am not 100% familiar with this part of the raw1394 library, but your
-> description sounds correct. I assume there is a good reason that
-> get_port_info and set_port need to be atomic with respect to bus
-> resets. Hence the loop around ESTALE. 
+OK, you got me there :). From my reading of the code, it looks like
+get_port_info is indeed unnecessary. So, if all you want to do is
+attach to the first card, the following should suffice:
 
-No, it isn't to protect against bus resets, it is to protect against
-hotplugging of IEEE1394 controllers (mainly cardbus).  The intention
-is that you call get_port_info to learn what controllers are available
-(and no, this call doesn't change any kernel state), and based on that
-information decide which one you want to use.  When you call set_port,
-to select a controller, you want to be sure the configuration is
-consistent with what you got when you called get_port_info, or you
-might choose the wrong controller.  For example, you may have decided
-to use controller #4, but when you call set_port, controller #1 has
-been unplugged, and you end up using the wrong controller or getting
-EINVAL.
+do {
+	raw1394_set_port(handle, 0);
+} while (errno == ESTALE || errno == EINTR);
 
-Kristian
+if(errno) {
+	perror("raw1394_set_port");
+	return -1;
+}
 
+The loop around ESTALE/EINTR is still necessary, because set_port()
+internally calls read() and write(), which can return EINTR, and
+you'll get ESTALE if a bus reset happens during set_port().
+
+> Wouldn't it be easier to have an API that was analagous to fopen()?
+> Where the get_handle() and the set_port() were done in the same api?
+
+Ya know, that's a pretty darn good idea :). I'd like one of the
+original raw1394 authors to comment on this (Andreas Bombe or Manfred
+Weihs) since this is really on their turf.
+
+In the meantime you could wrap the whole process in a function like
+this (untested...):
+
+raw1394handle_t raw1394_open_port(int port)
+{
+	raw1394handle_t handle = raw1394_new_handle();
+	if(!handle)
+		return -1;
+
+	do {
+		raw1394_set_port(handle, port);
+	} while(errno == ESTALE || errno == EINTR);
+
+	if(errno)
+		return -1;
+
+	return handle;
+}
+
+I think the reason raw1394 doesn't offer this itself is probably
+because the authors were envisioning GUI programs that would let you
+choose the correct card from a list supplied by get_port_info(). But
+in the case of a non-interactive command-line program, where you
+already know which card you want to bind to, the set_port() stuff just
+gets in the way.
+
+Regards,
+Dan
 
 
 
