@@ -1,41 +1,31 @@
-Subject: Re: 2.6 sbp2 runs only at half speed
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <20040426141040.GD5000@suse.de>
-References: <20040426085920.GA26119@suse.de>
-	 <20040426121226.GK3647@phunnypharm.org>  <20040426141040.GD5000@suse.de>
-Message-Id: <1083017691.1849.1.camel@gaston>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Which functions to use for iso transfers?
+Message-ID: <20040426143921.A23143@morpheus>
+References: <20040424230638.65552.qmail@web40912.mail.yahoo.com> <408D2D48.6070104@key.net>
 Mime-Version: 1.0
+In-Reply-To: <408D2D48.6070104@key.net>; from tgriggs@key.net on Mon, Apr 26, 2004 at 08:39:52AM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 26 15:20:02 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Apr 26 11:40:05 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2004-04-27 at 00:10, Olaf Hering wrote:
->  On Mon, Apr 26, Ben Collins wrote:
-> 
-> > > /dev/sda:
-> > >  Timing buffer-cache reads:   800 MB in  2.01 seconds = 398.47 MB/sec
-> > >  Timing buffered disk reads:   16 MB in  3.10 seconds =   5.17 MB/sec
-> > 
-> > I get this on sparc64 with 2.6.6-rc2:
-> > 
-> >  Timing buffer-cache reads:   544 MB in  2.00 seconds = 272.00 MB/sec
-> >  Timing buffered disk reads:   60 MB in  3.06 seconds =  19.61 MB/sec
-> 
-> same on an intel sony system. doh! ppc32 broken.
-> 
-> Benh, I assign that to you.  ;)
+Hi Anders - To confirm Travis' reply, you want the (B) API
+(raw1394_iso_*). set_iso_handler/start_iso_rcv are for backwards
+compatibility only.
 
-No clue, there's nothing ppc32 specific in the FW stack, except some
-bits of the ohci driver, but those should affect recent machines and
-they have been there for ages anyway
+> > "Inappropriate ioctl for device" as does
+> > raw1394_iso_recv_start() if I ignore the former error
+> > and continue.
 
-Ben.
+I believe Linux 2.4.20 predates the new isochronous API. That error
+sounds like your kernel lacks the iso implementation. Try 2.4.26.
 
-
+Regards,
+Dan
 
 
 
