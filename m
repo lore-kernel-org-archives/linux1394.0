@@ -1,45 +1,75 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: cold plugged drives and sbp2 login timeouts
-Message-ID: <20031023233142.GA554@phunnypharm.org>
-References: <20031023195405.GA7925@codepoet.org>
-Mime-Version: 1.0
-In-Reply-To: <20031023195405.GA7925@codepoet.org>
+Subject: endpoint initial testing results.
+From: Daniel Pittman <daniel@rimspace.net>
+Message-ID: <871xt4jm8c.fsf@enki.rimspace.net>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 23 19:43:01 2003
+Date: Thu Oct 23 19:42:04 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Erik Andersen <andersen@codepoet.org>
+To: manish.singh@oracle.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Oct 23, 2003 at 01:54:05PM -0600, Erik Andersen wrote:
-> After running a number of tests, I found that this change to
-> nodemgr.c is responsible for the problems I have been seeing.
-> 
->     http://www.linux1394.org/viewcvs/ieee1394/trunk/nodemgr.c?r1=953&r2=967
->     "Fix sending of PHY config packet so that a proper root node gets selected."
-> 
-> Applying this patch, which merely reverts a line from the above
-> linked change, makes everything work perfectly for me once again.
+I had a chance to do some initial testing on the 'endpoint' code today,
+with some interesting results.
 
-The problem is that nodemgr_do_irm_duties() is called after the probe,
-and it can in fact cause a bus reset. This isn't really all that great
-because when nodemgr_node_probe() runs through, it starts the probe
-stuff for all the nodes, which includes sbp2.
+The 'endpoint' was a fairly slow Cyrix M2 300, with a sparse file image
+on a slow RAID-5 device under it, with kernel 2.6.0-test8
 
-You can't just move nodemgr_do_irm_duties() above the probe, because it
-needs some info gathered by the probe.
+The master was a P4 1.7 system, and running 2.6.0-test7.
 
-I'm thinking that nodemgr_node_probe() needs to have the hotplug stuff
-split off, and moved to a new function that is called after
-nodemgr_do_irm_duties(). Give me tonight to work a patch out for this.
+Creating a 320GB image and formatting it as ext3 worked reasonably well.
+The performance seemed reasonably close to the raw performance of the
+array, which is nice.
+
+There were an enormous number of warnings from the 1394 kernel code
+about waking the DMA context without the code being ready, though, which
+I put down to the poor performance of the client machine.
+
+The formatting completed successfully, mounting and putting data onto
+the filesystem worked well, although the CPU load from the 'endpoint'
+code was higher than I would have expected -- 25 to 50 percent of time,
+fairly constantly. The server ran at ~1% higher system load for this.
+
+
+I hit some real problems reading from the 'endpoint', though. Basically,
+after reading for a while one end or the other would hang, and would not
+resume talking until after a bus reset.
+
+When the timeout happened, if I waited long enough, I got some errors on
+the server side -- none on the client, though.
+
+The first set, which showed up irregularly, were:
+
+ieee1394: unsolicited response packet received - no tlabel match
+
+I suspect this is the 'endpoint' code replying to a transaction on the
+server after it has been aborted; is this correct?
+
+
+I also got aborted read(10) requests to the client side, which were
+not trying anything particularly exciting as far as I can tell. They
+were issuing reads of 8, 248 and 88 sectors, with no options turned on.
+
+The locations were all reasonable as well, and the pattern of requests
+was consistent with the kernel reading correctly from my instrumentation
+on the client side.
+
+
+A bus reset would allow somewhere between four and ten reads to succeed,
+then the system would hang in the same way the next time.
+
+
+I don't have full debugging on the server side, and no more time to test
+tonight.  If there is anything particularly valuable in tracking down
+the cause of this bus hang, pointers would be great. :)
+
+    Daniel
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+The only infallible rule we know is, that the man who is
+always talking about being a gentlemen never is one.
+        -- R. S. Surtees, _Ask Momma_
 
 
 
