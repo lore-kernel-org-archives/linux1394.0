@@ -1,47 +1,46 @@
-Subject: Re: MPEG over 1394
-References: <3EFBB8D4.4060904@access-4-free.com>
-	<20030630164157.A27802@morpheus>
+Subject: libraw1394 patch
 From: "James H. Cloos Jr." <cloos@jhcloos.com>
-In-Reply-To: <20030630164157.A27802@morpheus>
-Message-ID: <m37k729fxw.fsf@lugabout.jhcloos.org>
+Message-ID: <m3d6gu9gwa.fsf@lugabout.jhcloos.org>
 MIME-Version: 1.0
 Content-Type: multipart/mixed; boundary="=-=-="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul  1 13:02:12 2003
+Date: Tue Jul  1 12:53:23 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Jens Thomsen <MisfitsPlan9@access-4-free.com>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
 --=-=-=
 Content-Type: text/plain
 
-I needed this patch to get gcc 3.3 to compile mpegout2.cpp.
+This patch is needed for gcc 3.3 and newer.  Multiline strings only
+work now when backslash escaped; as such explicit \n's are required
+where a newline is desired.
 
-Unfortunately, I do nat have any devices I can test the
-resulting executable against....
-
--jimC
-
+-JimC
 
 
 --=-=-=
 Content-Type: text/patch
-Content-Disposition: attachment
+Content-Disposition: attachment; filename=libraw1394-gcc33.diff
 
---- mpegout2.cpp.~1~	2003-07-01 14:52:58.483054965 -0400
-+++ mpegout2.cpp	2003-07-01 15:55:11.292283709 -0400
-@@ -429,9 +429,9 @@
- // set up packet smoothing buffer
- static TSBuffer buffer(0); // input from stdin
+diff -uNr libraw1394-107/tools/testlibraw.c libraw1394-new/tools/testlibraw.c
+--- libraw1394-107/tools/testlibraw.c	2003-02-23 01:27:15.000000000 -0500
++++ libraw1394-new/tools/testlibraw.c	2003-07-01 15:35:06.000000000 -0400
+@@ -21,12 +21,12 @@
+ #define TESTADDR (CSR_REGISTER_BASE + CSR_CYCLE_TIME)
  
--static int xmit_packet(raw1394handle_t handle, unsigned char *data,
-+static enum raw1394_iso_disposition xmit_packet(raw1394handle_t handle, unsigned char *data,
- 		       unsigned int *len, unsigned char *tag,
--		       unsigned char *sy, unsigned int cycle,
-+		       unsigned char *sy, int cycle,
- 		       unsigned int dropped)
- {
- 	*len = buffer.send_iso_cycle( (struct buf_cycle*) data, cycle,
+ const char not_compatible[] = "\
+-This libraw1394 does not work with your version of Linux. You need a different
+-version that matches your kernel (see kernel help text for the raw1394 option to
++This libraw1394 does not work with your version of Linux. You need a different\n\
++version that matches your kernel (see kernel help text for the raw1394 option to\n\
+ find out which is the correct version).\n";
+ 
+ const char not_loaded[] = "\
+-This probably means that you don't have raw1394 support in the kernel or that
++This probably means that you don't have raw1394 support in the kernel or that\n\
+ you haven't loaded the raw1394 module.\n";
+ 
+ quadlet_t buffer;
 
 --=-=-=--
 
