@@ -1,40 +1,32 @@
-Message-ID: <3DD4FF97.25350F23@caldera.fr>
-From: Thierry Pierron <thierry@caldera.fr>
-MIME-Version: 1.0
-Subject: Problem managing a SBP2 device
+Subject: Followup Re: GASP-666 results (Re: PATCH: gasp-666)
+From: Jurgen Kramer <gtm.kramer@inter.nl.net>
+In-Reply-To: <1037363299.1347.7.camel@paragon.slim>
+References: <1037324300.2506.3470.camel@stevek>
+	 <1037363299.1347.7.camel@paragon.slim>
+Message-Id: <1037368924.3114.3.camel@paragon.slim>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 15 06:08:21 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Nov 15 06:02:02 2002
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
 Hi,
 
-I have a little problem with one SBP2-compliant device. Actually, the SBP2 linux kernel
-module has been designed to manage SBP2 devices that understand SCSI as upper command set.
+A followup on my previous results. I tried to use my iBot DC camera with
+version 666 of the Linux IEEE1394 drivers patched with your GASP patch to no avail.
+I didn't use the camera for a long while so it could be broken. But reverting
+back to plain 2.4.19 drivers makes it work again. So there's something wrong
+with the ISO stuff. Next step is to try plain 666 drivers to rule out if your
+patch broke ISO.
 
-That's my problem: my device doesn't understand SCSI, but another protocol, completly
-different from SCSI. Therefore SBP2 kernel module cannot handle it directly, but it
-still perform a login request (which succeeds, since it's a SBP2 command), and thus takes
-exclusive control of this device (worst of all, the device doesn't support SBP2 "shared"
-logins, i.e sbp2_exclusive_login doesn't work).
+Cheers,
 
-Patch SBP2 module isn't a good solution because :
-1. It's absolutly not the right place to put specific-device ORBs into a generic driver.
-2. It's too complicated, not portable on other OS, moreover linux driver stack doesn't
-   (want to) support such esoteric architecture for just some weird-designed devices.
+Jurgen
 
-Here's the question:
-Is there a way to disable SBP2 to take control of a specific device ? IIRC, SBP2 driver
-performed a SCSI INQUIRY command (I don't know if it's still the case), but if yes, why
-not just disconnect from device if the command fails (timeout) ?
 
-Of course, I can unload SBP2 module, but that is not really a conveniant solution.
-
-Thank for your help,
-
-Thierry Pierron
 
 
 
