@@ -1,57 +1,74 @@
-Subject: RE: 1394.1 Bridge using Linux
-From: Mark Knecht <markknecht@comcast.net>
-In-Reply-To: <1079076986.2549.6.camel@HI041570.hi.de.bosch.com>
-References: <1079076986.2549.6.camel@HI041570.hi.de.bosch.com>
-Message-Id: <1079111599.1727.32.camel@marksmusic.myvnc.com>
-Mime-Version: 1.0
+Message-ID: <20040312163506.26298.qmail@web40413.mail.yahoo.com>
+From: Todd <to_dd@yahoo.com>
+Subject: issue sending DV using dvconnect 
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 12 09:33:02 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Mar 12 08:55:02 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Danilo Reinhardt <Danilo.Reinhardt@de.bosch.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Thu, 2004-03-11 at 23:36, Danilo Reinhardt wrote:
-> Hi,
-> 
-> >The 1394 OHCI cards does not support snoop mode.
-> > But the 1394 PCILynx cards from TI has support for snooping.
-> > The PCILynx driver that comes with the linux 1394 stack does not have
-> > snooping support.
-> 
-> i've read your discussion in 2003 or 2002 about this topic. I know TI's
-> PCILynx cards support a snoop mode. But as far as I know these cards
-> support 1394a only. But my research about bridges need 1394b.
-> 
-> There are chipsets with snoop and 1394b out there?
-> 
-> And does anybody knows if these lynx cards answer to "snopped" packets?
-> Maybe i has to leave some packets addressed to the bridge unanswered...
-> and if the cards answer by its own it isnt possible to act like defined
-> in 1394.1 draft.
-> 
+I'm having a problem with the dvconnect application. 
+The capture function works perfectly.  I'm having the
+issue when I attempt to send DV to a Pinnacle Systems
+MovieBoxDV.  
 
-Hi,
-   I was part of the 1394.1 working group that wrote the spec.
+1. Power up the Pinnacle Movie DV, the video output is
+a "black screen".
+2. run the following:
+   # ./dvconnect -s kag.dv
+   the video screen briefly flashes grey blocks, then
+switches to colorbars.
+3. run the command from the README.dvconnect
+   # ./dvconnect -s --syt-offset=11000 <kag.dv	
+   a segmentation fault occurs
 
-   As stated, OHCI won't support the ACK responses you need for off-bus
-Astnc packets. Neither will PCI Lynx to the best of my knowledge.
+It looks like the "poptGetNextOpt" function call from
+the following section of code causes the segmentation
+fault.
+===== snip =====
+        optCon = poptGetContext(NULL, argc, 
+                                (const char **)argv,
+option_table, 0);
+        poptSetOtherOptionHelp(optCon, "<raw dv file
+or - for stdin/stdout>");
 
-   1394.1 bridges do not require 1394b. They will work in pure 1394a
-environments also.
+        while ((rc = poptGetNextOpt(optCon)) > 0) {
+                switch (rc) {
+                case 'v':
 
-   Unfortunately *none* of the 1394a cards I know about on the market
-will support 1394.1 at all. 1394.1 requires new bits in some of the
-hardware generated Phy packets, which therefore requires new Phy chips.
-While there are some new Phys out there that do support 1394.1, TBMOMK
-none of them are on retail cards. Even if they were, you'd have to have
-jumpers or programming options to enable these features, and none of
-that is in the Linux stack today AFAIK.
+                        fprintf(stderr,"dvconnect:
+version %s, "
+                               
+"http://libdv.sourceforge.net/\n",
+                                "CVS 05/06/2001");
+                        return 0;
+                        break;
+                default:
+                        break;
+                }
+        }
+===== snip =====
 
-HTH,
-Mark
+Here are some details on my configuration:
+  RedHat 8, 2.4.18
+  libdv-0.99
+  popt-1.7-1.06
 
+I saw the following message in the readme file
+"#warning dvconnect can not work without libpopt!"
+Since poptGetNextOpt is from that library I wonder if
+I have a version issue.  Any advice would be greatly
+appreciated.
+
+best regards,
+Todd
+
+__________________________________
+Do you Yahoo!?
+Yahoo! Search - Find what you’re looking for faster
+http://search.yahoo.com
 
 
 
