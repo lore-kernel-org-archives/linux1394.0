@@ -1,125 +1,251 @@
-Message-ID: <41FD498C.9000708@comcast.net>
-From: Parag Warudkar <kernel-stuff@comcast.net>
+Subject: Patch: Added NULL-pointer checks to video1394.c
 MIME-Version: 1.0
-Subject: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
-Content-Type: multipart/mixed;
- boundary="------------020607070605060307020003"
+From: markus.tavenrath@philips.com
+Message-ID: <OF67ECA6BC.6979589D-ONC1256F97.00301F86-C1256F97.00443321@philips.com>
+Content-Type: multipart/alternative; boundary="=_alternative 004432DAC1256F97_="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 30 12:58:48 2005
+Date: Fri Jan 28 04:26:06 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, linux-kernel <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------020607070605060307020003
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+This is a multipart message in MIME format.
+--=_alternative 004432DAC1256F97_=
+Content-Type: text/plain; charset="US-ASCII"
 
-Problem - ohci1394.c:ohci_devctl ends up calling dma_pool_destroy from 
-invalid context. Below is the dmesg output when I exit Kino after video 
-capture -
+Hi,
 
-Debug: sleeping function called from invalid context at 
-include/asm/semaphore.h:107
-in_atomic():1, irqs_disabled():1
- [<c0104c2e>] dump_stack+0x1e/0x20
- [<c011f8a2>] __might_sleep+0xa2/0xc0
- [<c028c660>] dma_pool_destroy+0x20/0x140
- [<f0b7affe>] free_dma_rcv_ctx+0x8e/0x150 [ohci1394]
- [<f0b774a4>] ohci_devctl+0x214/0x9b0 [ohci1394]
- [<f0e7aa99>] handle_iso_listen+0x2d9/0x310 [raw1394]
- [<f0e7f22b>] state_connected+0x29b/0x2b0 [raw1394]
- [<f0e7f2de>] raw1394_write+0x9e/0xd0 [raw1394]
- [<c0183ef2>] vfs_write+0xc2/0x170
- [<c018406b>] sys_write+0x4b/0x80
- [<c0103cb1>] sysenter_past_esp+0x52/0x75
+the function find_ctx returns a NULL pointer if it does not find an 
+context for the given channel. In video1394_ioctl neither there is a test 
+if the channel is valid nor the result of find_ctx is checked for NULL. 
+Hence calling ioctl with an channel not initialised within the video1394 
+driver will produce an kernel exception and crash the driver. The 
+following patch adds the necessary NULL-pointer checks to prevent such 
+crashed. It's been checked against kernel 2.4.29.
 
-Attached patch against 2.6.11-rc2 (tested to work normally with a  
-camcorder device) enables ohci_devctl to defer the work of destroying 
-the dma pool by using a work queue, so the dma pool is destroyed in a 
-valid context and we no longer get an error in dmesg (duh :)
+Greetings,
 
-Note : There still exists  one more similar problem with ohci1394 - that 
-is with dma_pool_create being called from invalid context - this happens 
-in response to ISO_LISTEN_CHANNEL. I get dmesg debug for this case which 
-is similar to the above. My analysis is that this one is non-trivial to 
-fix. More on this in a separate mail.
-
-Patch is attached since T'Bird messes up with the inlined one. (Pls. 
-suggest a good email client for kernel patch stuff :)
-
-Signed-off-by: Parag Warudkar (kernel-stuff@comcast.net)
+Markus Tavenrath
 
 
-Parag
-
-
-
---------------020607070605060307020003
-Content-Type: text/plain; name="patch-ohci1394"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="patch-ohci1394"
-
---- drivers/ieee1394/ohci1394.c.orig	2004-12-24 16:35:25.000000000 -0500
-+++ drivers/ieee1394/ohci1394.c	2005-01-30 15:46:34.000000000 -0500
-@@ -99,6 +99,7 @@
- #include <asm/uaccess.h>
- #include <linux/delay.h>
- #include <linux/spinlock.h>
-+#include <linux/workqueue.h>
+--- linux-2.4.29/drivers/ieee1394/video1394.c   2004-08-08 
+01:26:04.000000000 +0200
++++ linux-2.4.29-video1394/drivers/ieee1394/video1394.c 2005-01-28 
+09:01:11.000000000 +0100
+@@ -22,10 +22,12 @@
+    with each open -- so release won't kill all iso transfers */
  
- #include <asm/pgtable.h>
- #include <asm/page.h>
-@@ -164,6 +165,7 @@
- static char version[] __devinitdata =
- 	"$Rev: 1223 $ Ben Collins <bcollins@debian.org>";
+ /* Damien Douxchamps: Fix failure when the number of DMA pages per frame 
+is
+    one */
  
++/* Markus Tavenrath: added some NULL-pointer checks */
 +
- /* Module Parameters */
- static int phys_dma = 1;
- module_param(phys_dma, int, 0644);
-@@ -184,6 +186,8 @@
+ #include <linux/config.h>
+ #include <linux/kernel.h>
+ #include <linux/list.h>
+ #include <linux/slab.h>
+ #include <linux/interrupt.h>
+@@ -876,10 +878,11 @@
  
- static void ohci1394_pci_remove(struct pci_dev *pdev);
+                if (copy_from_user(&v, (void *)arg, sizeof(v)))
+                        return -EFAULT;
  
-+static void ohci_free_dma_work_fn(void* data);
-+
- #ifndef __LITTLE_ENDIAN
- static unsigned hdr_sizes[] =
- {
-@@ -1130,6 +1134,13 @@
- 	return retval;
- }
+                d = find_ctx(&ctx->context_list, OHCI_ISO_RECEIVE, 
+v.channel);
++               if (d == NULL) return -EFAULT;
  
-+static void ohci_free_dma_work_fn(void* data)
-+{
-+	struct pci_pool* prg_pool = (struct pci_pool*) data;
-+	pci_pool_destroy(prg_pool);
-+	OHCI_DMA_FREE("dma_rcv prg pool");
-+}
-+
- /***********************************
-  * rawiso ISO reception            *
-  ***********************************/
-@@ -2898,13 +2909,14 @@
- 		kfree(d->buf_bus);
- 	}
- 	if (d->prg_cpu) {
-+		struct work_struct ohci_free_dma_work;
- 		for (i=0; i<d->num_desc; i++)
- 			if (d->prg_cpu[i] && d->prg_bus[i]) {
- 				pci_pool_free(d->prg_pool, d->prg_cpu[i], d->prg_bus[i]);
- 				OHCI_DMA_FREE("consistent dma_rcv prg[%d]", i);
- 			}
--		pci_pool_destroy(d->prg_pool);
--		OHCI_DMA_FREE("dma_rcv prg pool");
-+		INIT_WORK(&ohci_free_dma_work, ohci_free_dma_work_fn, (void*) d->prg_pool);
-+		schedule_work(&ohci_free_dma_work);
- 		kfree(d->prg_cpu);
- 		kfree(d->prg_bus);
- 	}
+                if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+                        PRINT(KERN_ERR, ohci->id, 
+                              "Buffer %d out of range",v.buffer);
+                        return -EFAULT;
+@@ -940,10 +943,11 @@
+ 
+                if (copy_from_user(&v, (void *)arg, sizeof(v)))
+                        return -EFAULT;
+ 
+                d = find_ctx(&ctx->context_list, OHCI_ISO_RECEIVE, 
+v.channel);
++               if (d == NULL) return -EFAULT;
+ 
+                if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+                        PRINT(KERN_ERR, ohci->id, 
+                              "Buffer %d out of range",v.buffer);
+                        return -EFAULT;
+@@ -1025,10 +1029,11 @@
+ 
+                if (copy_from_user(&v, (void *)arg, sizeof(v)))
+                        return -EFAULT;
+ 
+                d = find_ctx(&ctx->context_list, OHCI_ISO_TRANSMIT, 
+v.channel);
++               if (d == NULL) return -EFAULT;
+ 
+                if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+                        PRINT(KERN_ERR, ohci->id, 
+                              "Buffer %d out of range",v.buffer);
+                        return -EFAULT;
+@@ -1129,10 +1134,11 @@
+ 
+                if (copy_from_user(&v, (void *)arg, sizeof(v)))
+                        return -EFAULT;
+ 
+                d = find_ctx(&ctx->context_list, OHCI_ISO_TRANSMIT, 
+v.channel);
++               if (d == NULL) return -EFAULT;
+ 
+                if ((v.buffer<0) || (v.buffer>d->num_desc)) {
+                        PRINT(KERN_ERR, ohci->id, 
+                              "Buffer %d out of range",v.buffer);
+                        return -EFAULT;
+--=_alternative 004432DAC1256F97_=
+MIME-Version: 1.0
+Content-Type: text/plain; charset="US-ASCII"
 
---------------020607070605060307020003--
+
+<br><font size=2 face="sans-serif">Hi,</font>
+<br>
+<br><font size=2 face="sans-serif">the function find_ctx returns a NULL
+pointer if it does not find an context for the given channel. In video1394_ioctl
+neither there is a test if the channel is valid nor the result of find_ctx
+is checked for NULL. Hence calling ioctl with an channel not initialised
+within the video1394 driver will produce an kernel exception and crash
+the driver. The following patch adds the necessary NULL-pointer checks
+to prevent such crashed. It's been checked against kernel 2.4.29.</font>
+<br>
+<br><font size=2 face="sans-serif">Greetings,</font>
+<br>
+<br><font size=2 face="sans-serif">Markus Tavenrath</font>
+<br>
+<br>
+<br><font size=2 face="sans-serif">--- linux-2.4.29/drivers/ieee1394/video1394.c
+&nbsp; &nbsp; &nbsp; &nbsp;2004-08-08 01:26:04.000000000 +0200</font>
+<br><font size=2 face="sans-serif">+++ linux-2.4.29-video1394/drivers/ieee1394/video1394.c
+&nbsp; &nbsp; &nbsp; &nbsp;2005-01-28 09:01:11.000000000 +0100</font>
+<br><font size=2 face="sans-serif">@@ -22,10 +22,12 @@</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; with each open -- so release
+won't kill all iso transfers */</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp;/* Damien Douxchamps: Fix failure
+when the number of DMA pages per frame is</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; one */</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">+/* Markus Tavenrath: added some NULL-pointer
+checks */</font>
+<br><font size=2 face="sans-serif">+</font>
+<br><font size=2 face="sans-serif">&nbsp;#include &lt;linux/config.h&gt;</font>
+<br><font size=2 face="sans-serif">&nbsp;#include &lt;linux/kernel.h&gt;</font>
+<br><font size=2 face="sans-serif">&nbsp;#include &lt;linux/list.h&gt;</font>
+<br><font size=2 face="sans-serif">&nbsp;#include &lt;linux/slab.h&gt;</font>
+<br><font size=2 face="sans-serif">&nbsp;#include &lt;linux/interrupt.h&gt;</font>
+<br><font size=2 face="sans-serif">@@ -876,10 +878,11 @@</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (copy_from_user(&amp;v, (void *)arg,
+sizeof(v)))</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;d = find_ctx(&amp;ctx-&gt;context_list,
+OHCI_ISO_RECEIVE, v.channel);</font>
+<br><font size=2 face="sans-serif">+ &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (d == NULL) return -EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if ((v.buffer&lt;0) || (v.buffer&gt;d-&gt;num_desc))
+{</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;PRINT(KERN_ERR,
+ohci-&gt;id, </font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp;&quot;Buffer %d out of range&quot;,v.buffer);</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">@@ -940,10 +943,11 @@</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (copy_from_user(&amp;v, (void *)arg,
+sizeof(v)))</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;d = find_ctx(&amp;ctx-&gt;context_list,
+OHCI_ISO_RECEIVE, v.channel);</font>
+<br><font size=2 face="sans-serif">+ &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (d == NULL) return -EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if ((v.buffer&lt;0) || (v.buffer&gt;d-&gt;num_desc))
+{</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;PRINT(KERN_ERR,
+ohci-&gt;id, </font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp;&quot;Buffer %d out of range&quot;,v.buffer);</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">@@ -1025,10 +1029,11 @@</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (copy_from_user(&amp;v, (void *)arg,
+sizeof(v)))</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;d = find_ctx(&amp;ctx-&gt;context_list,
+OHCI_ISO_TRANSMIT, v.channel);</font>
+<br><font size=2 face="sans-serif">+ &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (d == NULL) return -EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if ((v.buffer&lt;0) || (v.buffer&gt;d-&gt;num_desc))
+{</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;PRINT(KERN_ERR,
+ohci-&gt;id, </font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp;&quot;Buffer %d out of range&quot;,v.buffer);</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">@@ -1129,10 +1134,11 @@</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (copy_from_user(&amp;v, (void *)arg,
+sizeof(v)))</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;d = find_ctx(&amp;ctx-&gt;context_list,
+OHCI_ISO_TRANSMIT, v.channel);</font>
+<br><font size=2 face="sans-serif">+ &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if (d == NULL) return -EFAULT;</font>
+<br><font size=2 face="sans-serif">&nbsp;</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp;if ((v.buffer&lt;0) || (v.buffer&gt;d-&gt;num_desc))
+{</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;PRINT(KERN_ERR,
+ohci-&gt;id, </font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp;&quot;Buffer %d out of range&quot;,v.buffer);</font>
+<br><font size=2 face="sans-serif">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;return
+-EFAULT;</font>
+--=_alternative 004432DAC1256F97_=--
 
 
 
