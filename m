@@ -1,103 +1,55 @@
-Message-ID: <20040303052604.15371.qmail@webmail8.rediffmail.com>
+Message-Id: <200403030016.i230GtoV019963@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Some VIA based OHCI adapters return bogus max_packet
+In-Reply-To: <20040302231603.GA1078@phunnypharm.org>
 MIME-Version: 1.0
-From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
-Subject: Bus info block and node capabilities
-Content-type: multipart/alternative;
-	boundary="Next_1078291564---0-202.54.124.153-15341"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 21:41:04 2004
+Date: Tue Mar  2 16:31:01 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
- This is a multipart mime message
+On  2 Mar, Ben Collins wrote:
+> If you want to support that chip specifically for this case, and a
+> VENDOR_ID an DEVICE_ID checking in ohci_initialize.
 
+Short answer: Absolutely. :-)
 
---Next_1078291564---0-202.54.124.153-15341
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
+Long answer: This is exactly what I've already prepared on my two
+machines (with different adapters that are not affected), however
+I want definitive word from the users that max_rec=0xa i.e.
+max_packet=2048 is correct before submitting the patch. And I also
+would like to know if the variant with re-ordered register reads/
+writes fixes it. (Read max_rec after link-on.)
 
-<P>
-Hi Steve,<BR>
-<BR>
-&gt;On Tue, 2004-03-02 at 00:15, Phani Babu G. wrote:<BR>
-&gt; &gt; Hi All,<BR>
-&gt; &gt;<BR>
-&gt; &gt; I would like to know if there is any specific reason for defaulti=
-ng<BR>
-&gt; &gt; some of the node capabilities instead of determining the node<BR>
-&gt; &gt; capabilities from the Bus Options regiester and then updating the=
- same<BR>
-&gt; &gt; in the Bus Info Block.<BR>
-&gt;<BR>
-<BR>
-&gt;The Bus Options register only exists on OHCI adapters and the OHCI chip=
-s<BR>
-&gt;only set the max_rec and link speed.&nbsp; The rest is up to software t=
-o<BR>
-&gt;determine.&nbsp; Flags for cycle master capable and isochronous capable=
-<BR>
-&gt;should probably come from the hardware level driver.&nbsp; The other<BR>
-&gt;capability bits are set where they should be.<BR>
-&gt;<BR>
-&gt;<BR>
-&gt;--<BR>
-&gt;Steve Kinneberg<BR>
-<BR>
-- With an ohci chipset ,can i fill in the businfo block with the value of t=
-he busoptions register? because i remember that the ohci spec says that the=
- busoptions register maps directly to the businfo block. Is this way of fil=
-ling the businfo block correct? <BR>
-<BR>
-Thanx and regards<BR>
-Ramanathan.Ramakrishnan<BR>
-<BR>
+[One of the persons that brought that problem up (in 2003),
+Volker Kuhlmann, has been very helpful and expert but he does
+not own a device to test this anymore. The other two persons that
+recently came up with the problem have not yet answered my inquiry
+whether 2048 works. I realize now that it was not a good strategy
+to dig the very old 512 byte workaround out and then ask if the
+probably correct value of 2048 also works... I guess it does
+since newer revs of the chip do so.]
 
-</P>
-<br><br>
-<A target=3D"_blank" HREF=3D"http://clients.rediff.com/signature/track_sig.=
-asp"><IMG SRC=3D"http://ads.rediff.com/RealMedia/ads/adstream_nx.cgi/www.re=
-diffmail.com/inbox.htm@Bottom" BORDER=3D0 VSPACE=3D0 HSPACE=3D0 HEIGHT=
-=3D74 WIDTH=3D496></a>
+The code could be extremely trivial.
 
---Next_1078291564---0-202.54.124.153-15341
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+        /* Now get our max packet size */
+        buf = reg_read(ohci, OHCI1394_BusOptions);
+        ohci->max_packet_size = 1<<(((buf>>12)&0xf)+1);
+        if (ohci->max_packet_size == 2 &&
+            ohci->dev->vendor == PCI_VENDOR_ID_VIA &&
+            ohci->dev->device == PCI_DEVICE_ID_VIA_6305 /*sic*/ ) {
+                PRINT(KERN_INFO, ohci->id, "VT6306 r46 workaround");
+                ohci->max_packet_size = 2048;
+                reg_write(ohci, OHCI1394_BusOptions, (buf & 0xffff0fff) | 0xa000);
+        }
 
-Hi Steve,
-
->On Tue, 2004-03-02 at 00:15, Phani Babu G. wrote:
-> > Hi All,
-> >
-> > I would like to know if there is any specific reason for defaulting
-> > some of the node capabilities instead of determining the node
-> > capabilities from the Bus Options regiester and then updating the same
-> > in the Bus Info Block.
->
-
->The Bus Options register only exists on OHCI adapters and the OHCI chips
->only set the max_rec and link speed.  The rest is up to software to
->determine.  Flags for cycle master capable and isochronous capable
->should probably come from the hardware level driver.  The other
->capability bits are set where they should be.
->
->
->--
->Steve Kinneberg
-
-- With an ohci chipset ,can i fill in the businfo block with the value of t=
-he busoptions register? because i remember that the ohci spec says that the=
- busoptions register maps directly to the businfo block. Is this way of fil=
-ling the businfo block correct?=20
-
-Thanx and regards
-Ramanathan.Ramakrishnan
-
-
---Next_1078291564---0-202.54.124.153-15341--
+Don't apply this. Sorry for the noise, it's hardly worth it.
+-- 
+Stefan Richter
+-=====-=-=-- --== ---==
+http://arcgraph.de/sr/
 
 
 
