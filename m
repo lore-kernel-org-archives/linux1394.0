@@ -1,62 +1,63 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Message-ID: <20030508152409.A30808@morpheus>
-References: <3EBA2D26.7B782F13@emt.iis.fhg.de>
+Subject: non recognised ohci card
+From: Justin Cormack <justin@street-vision.com>
+Message-Id: <1052408379.1494.3.camel@lotte>
 Mime-Version: 1.0
-In-Reply-To: <3EBA2D26.7B782F13@emt.iis.fhg.de>; from dga@emt.iis.fhg.de on Thu, May 08, 2003 at 12:10:46PM +0200
-Subject: Re: Memory allocation
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  8 18:33:21 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu May  8 08:40:20 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Joachim Deguara <dga@emt.iis.fhg.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: 1394 <linux1394-devel@lists.sourceforge.net>
 
-* Joachim Deguara (dga@emt.iis.fhg.de) wrote:
-> have a question about the memory allocation.  I noticed that kmalloc is used for
-> most memory allocation.  Then when we get into the dma.c we see that the DMA
-> descriptors are allocated with pci_alloc_consistent in dma_prog_region_alloc. 
+I just put a generic adaptec ohci card in my machine and it is not
+recognised at all, which is odd.
 
-Right. kmalloc() is used for memory that is private to the kernel,
-while pci_alloc_consistent() is used for memory that is also
-accessible to the OHCI card. pci_alloc_consistent() both allocates the
-memory (in system RAM) and makes it addressable to the OHCI card.
+I am using current svn, 2.4 branch in 2.4.21-pre4
 
-> What I find funny is when we go to dma_region_alloc.  This sets up
-> the buffers that are pointed to from the DMA programs as to where
-> the data should be written/read from.  Here we are using
-> vmalloc_32. And that looked weird, or at least through a lot of
-> debugging screamed bad at me.  I also foround in the kernel
-> documenation under DMA-mapping.txt a piece that said not to use
-> vmalloc for DMA.
+lspci for the card says
 
-We must use vmalloc() because the DMA buffer can be very large
-(several MB). kmalloc()/pci_alloc_consistent() cannot allocate more
-than 128KB of memory (and that will usually fail), since they allocate
-contiguous pages. vmalloc() allocates physically non-contiguous pages,
-and then creates a kernel memory mapping to make them virtually
-contiguous.
+[justin@lotte justin]$ lspci -s 05:01.0 -vvv
+05:01.0 FireWire (IEEE 1394): Tseng Labs Inc: Unknown device 8020
+(prog-if 10 [OHCI])
+        Subsystem: Tseng Labs Inc: Unknown device 8010
+        Control: I/O+ Mem- BusMaster- SpecCycle- MemWINV- VGASnoop-
+ParErr- Stepping- SERR- FastB2B-
+        Status: Cap+ 66Mhz- UDF- FastB2B- ParErr- DEVSEL=slow >TAbort-
+<TAbort-
+<MAbort+ >SERR+ <PERR-
+        Interrupt: pin A routed to IRQ 16
+        Region 0: Memory at c2304000 (32-bit, non-prefetchable)
+[disabled] [size=2K]
+        Region 1: Memory at c2300000 (32-bit, non-prefetchable)
+[disabled] [size=16K]
+        Capabilities: [04] Power Management version 1
+                Flags: PMEClk- DSI- D1- D2+ AuxCurrent=0mA
+PME(D0-,D1-,D2+,D3hot+,D3cold-)
+                Status: D0 PME-Enable- DSel=8 DScale=0 PME-
 
-You *can* use memory from vmalloc() for DMA - you just have to take
-special care to undo the virtual kernel mapping and map the proper
-physical pages (we use pci_map_sg() for this). See dma_region_alloc()
-and dma_region_offset_to_bus(). This is a common techninque used by
-several drivers that need to use large DMA buffers. bttv.c is another
-example.
 
-Note, however, that on platforms without a PCI MMU (e.g. x86),
-pci_map_sg() and friends are mostly no-ops. So, there may be bugs in
-our implementation that we haven't detected because we're not running
-on a platform with a PCI MMU. On the other hand, we do have success
-reports on PPC and UltraSparc.
+modprobe says
+modprobe ohci1394
+/lib/modules/2.4.21-pre4/kernel/drivers/ieee1394/ohci1394.o:
+init_module: No such device
+Hint: insmod errors can be caused by incorrect module parameters,
+including invalid IO or IRQ parameters.
+      You may find more information in syslog or the output from dmesg
+/lib/modules/2.4.21-pre4/kernel/drivers/ieee1394/ohci1394.o: insmod
+/lib/modules/2.4.21-pre4/kernel/drivers/ieee1394/ohci1394.o failed
+/lib/modules/2.4.21-pre4/kernel/drivers/ieee1394/ohci1394.o: insmod
+ohci1394 failed
 
-I encourage you to read "Linux Device Drivers", 2nd ed., by Rubini and
-Corbet. It includes a detailed explanation of the vmalloc() DMA
-technique.
+Looking at the code, and comparing other cards suggests that it should
+just be testing for the prog-if 10 class, surely. So why cant it find
+it?
 
-Regards,
-Dan
+I will try another card I guess.
+
+Justin
+
+
+
 
 
 
