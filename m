@@ -1,39 +1,56 @@
-content-class: urn:content-classes:message
+Message-ID: <00c001c3565c$36fdab80$3572510a@Z8712.wabu.com>
+From: "Yang Chang" <cyang@psl.com.sg>
+References: <003901c35584$61289740$3572510a@Z8712.wabu.com> <1059488999.845.41.camel@dan>
+Subject: Re: Multi Hardware Issue!
 MIME-Version: 1.0
-Message-ID: <5586DDC4D6DEF04CA34515FCDA8B718CCD14@ntexchange.fillfactory.com>
-From: "Pieter Willems" <Pieter.Willems@FillFactory.com>
-Subject: (no subject)
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 30 00:07:15 2003
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Jul 29 22:35:06 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello,
-
-I'm currently working on a still camera that uses an embedded linux=20
-for its ieee1394 communication. I would like to send the images the
-camera takes=20
-(the camera first puts them in its memory) from the memory to an other=20
-pc (on wich for example windows is running. For this I would like to=20
-use the sbp2 protocol (so the pc will actually ask for the images). I=20
-am a compleet newbie on sbp2 on ieee1394 so could you please help me=20
-with some sample programs/code.
-
-I could realy use this kind of information because so far I learned that
-unfortunately SBP2 has the concept of initiator and target, and the
-linux (and Windows) drivers support the initiator function. I will need
-to develop the SBP2 target function for my application, and I do not
-have any sample code for this.
-
-Is there anybody who has been working on this or who can tell me how to
-start with this? (Yes, I started reading the SBP2 spec already ;-))
-
-Greetings,
-
-Pieter
-
-
+RGVhciBEYW4gYW5kIGFsbCwNCg0KSSBoYXZlIGEgZnVydGhlciBxdWVzdGlvbiBhYm91dCBtdWx0
+aS1oYXJkd2FyZS4gSXMgZGV2aWNlIGRyaXZlciB3aGljaCBzdXBwb3J0IG11bHRpLWhhcmR3YXJl
+IHRoZSBzYW1lIGFzIGRldmljZSBkcml2ZXIgd2hpY2ggb25seSBzdXBwb3J0IG9uZSBwaWVjZSBv
+ZiBoYXJkd2FyZT8gV2hhdCBJIHdhbnQgdG8ga25vdyBpcyB3aGV0aGVyIExpbnV4IGtlcm5vbCBj
+YW4gYXV0b21hdGljbHkgcHJvY2VzcyBtdWx0aS1oYXJkd2FyZSBpc3N1ZSwgb3IgZGV2aWNlIGRy
+aXZlciBtdXN0IGJlIG1hZGUgbXVsdGktaGFyZHdhcmUgZW5hYmxlZCBiZWZvcmUgbXVsdGktaGFy
+ZHdhcmUgY291bGQgYmUgc3VwcG9ydGVkLCBzdWNoIGFzIGluY2x1ZGluZyBzb21lIG11bHRpLWVu
+dGl0eSBtYW5nZW1lbnQgbW9kdWxlIHRvIGhhbmRsZSBkaWZmZXJlbnQgZW50aXR5Lg0KDQpUaGlz
+IGlzIGEgZ2VuZXJhbCBpc3N1ZSwgY291bGQgYW55IGV4cGVydHMgcHJvdmlkZSBtZSBzb21lIGV4
+YW1wbGUgb2YgdGhpcywgc3VjaCBhcyBob3cgbXVsdGkgc2VyaWFsIHBvcnRzIGFyZSBzdXBwb3J0
+ZWQgaW4gTGludXgNCg0KVGhhbmsgeW91IHZlcnkgbXVjaCBmb3IgeW91ciBraW5kIGhlbHAhDQoN
+CkJlc3QgcmVnYXJkcywNCg0KWUFORyBDaGFuZw0KDQotLS0tLSBPcmlnaW5hbCBNZXNzYWdlIC0t
+LS0tIA0KRnJvbTogIkRhbiBEZW5uZWR5IiA8ZGFuQGRlbm5lZHkub3JnPg0KVG86ICJZYW5nIENo
+YW5nIiA8Y3lhbmdAcHNsLmNvbS5zZz4NCkNjOiA8bGludXgxMzk0LWRldmVsQGxpc3RzLnNvdXJj
+ZWZvcmdlLm5ldD4NClNlbnQ6IFR1ZXNkYXksIEp1bHkgMjksIDIwMDMgMTA6MjkgUE0NClN1Ympl
+Y3Q6IFJlOiBNdWx0aSBIYXJkd2FyZSBJc3N1ZSENCg0KDQo+IE9uIE1vbiwgMjAwMy0wNy0yOCBh
+dCAyMzo0OSwgWWFuZyBDaGFuZyB3cm90ZToNCj4gPiBEZWFyIEV4cGVydHMsDQo+ID4gDQo+ID4g
+SSBoYXZlIGEgcXVlc3Rpb24gYWJvdXQgTXVsdGkgMTM5NCBIYXJkd2FyZSBpc3N1ZSwgdGhhdCBp
+cywgaWYgSSBoYXZlDQo+ID4gc2V2ZXJhbCAxMzk0IGNoaXBzIGluc3RhbGxlZCBpbiBvbmUgY29t
+cHV0ZXIgYW5kIHRoZXNlIGNoaXBzIGFyZSB0aGUNCj4gPiBzYW1lLiBEbyBJIG5lZWQgdG8gbG9h
+ZCBvbmUgaW5zdGFuY2Ugb2YgMTM5NCBkZXZpY2UgZHJpdmVyIGZvciBlYWNoDQo+ID4gY2hpcCBv
+ciBJIGp1c3QgbmVlZCB0byBsb2FkIG9uZSBpbnN0YW5jZSBvZiBkZXZpY2UgZHJpdmVyIGFuZCB0
+aGlzDQo+ID4gZGV2aWNlIGRyaXZlciBjb3VsZCBoYW5kbGUgc2V2ZXJhbCBjaGlwcyBhdCB0aGUg
+c2FtZSB0aW1lLiBUaGUgcmVhc29uDQo+ID4gd2h5IEkgaGF2ZSB0aGlzIHF1ZXN0aW9uIGlzIHRo
+YXQgc29tZXRpbWVzIHlvdSBuZWVkIHR3byBvciBtb3JlDQo+ID4gaW5kZXBlbmRhbnQgMTM5NCBk
+ZXZpY2UgdG8gaGF2ZSBiZXR0ZXIgcGVyZm9ybWFuY2UgZm9yIHlvdXINCj4gPiBhcHBsaWNhdGlv
+bnMgb3IgZm9yIGJyaWRnZSBmdW5jdGlvbi4NCj4gDQo+IEEgZmV3IG9mIHVzIHVzZSB0d28gT0hD
+SSBhZGFwdGVycyBmb3IgdGVzdGluZyBhbmQgaW4gbXkgY2FzZSBmb3INCj4gZGV2ZWxvcG1lbnQg
+b2YgYW4gYXBwbGljYXRpb24gdGhhdCBsZXZlcmFnZXMgc2ltdWxhdGVub3VzIHVzYWdlDQo+ICho
+dHRwOi8vZHYxMzk0ZC5zZi5uZXQpLiBZb3Ugb25seSBsb2FkIHRoZSBkcml2ZXJzIG9uY2U7IHRo
+ZXkNCj4gYXV0b21hdGljYWxseSBmaW5kIGVhY2ggaW5zdGFuY2Ugb2YgaGFyZHdhcmUuIERvZXMg
+dGhpcyBhbnN3ZXIgeW91cg0KPiBxdWVzdGlvbnM/DQo+IA0KPiANCj4gDQo+IA0KPiAtLS0tLS0t
+LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQo+IFRoaXMg
+U0YuTmV0IGVtYWlsIHNwb25zb3JlZCBieTogRnJlZSBwcmUtYnVpbHQgQVNQLk5FVCBzaXRlcyBp
+bmNsdWRpbmcNCj4gRGF0YSBSZXBvcnRzLCBFLWNvbW1lcmNlLCBQb3J0YWxzLCBhbmQgRm9ydW1z
+IGFyZSBhdmFpbGFibGUgbm93Lg0KPiBEb3dubG9hZCB0b2RheSBhbmQgZW50ZXIgdG8gd2luIGFu
+IFhCT1ggb3IgVmlzdWFsIFN0dWRpbyAuTkVULg0KPiBodHRwOi8vYXNwbmV0LmNsaWNrLXVybC5j
+b20vZ28vcHNhMDAxMDAwMDNhdmUvZGlyZWN0O2F0LmFzcG5ldF8wNzIzMDNfMDEvMDENCj4gX19f
+X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX18NCj4gbWFpbGluZyBs
+aXN0IGxpbnV4MTM5NC1kZXZlbEBsaXN0cy5zb3VyY2Vmb3JnZS5uZXQNCj4gaHR0cHM6Ly9saXN0
+cy5zb3VyY2Vmb3JnZS5uZXQvbGlzdHMvbGlzdGluZm8vbGludXgxMzk0LWRldmVsDQo+IA==
 
 
