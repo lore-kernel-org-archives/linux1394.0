@@ -1,40 +1,58 @@
-From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Subject: Re: HDD not detected in kernel >=2.6.4
-References: <200406012325.27531.Andreas.Klauer@metamorpher.de> <20040602025832.GI11678@phunnypharm.org>
-In-Reply-To: <20040602025832.GI11678@phunnypharm.org>
-MIME-Version: 1.0
-Message-Id: <200406021330.51600.Andreas.Klauer@metamorpher.de>
+From: Martin Mueller <mm@sig21.net>
+Message-ID: <20040602091457.GB3144@judas>
+References: <1086162592.2365.5.camel@defiant>
+Mime-Version: 1.0
+In-Reply-To: <1086162592.2365.5.camel@defiant>
+Subject: Re: Datatransfer with SBP2 dieing
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun  2 04:32:00 2004
-Content-Type: text/plain;
-  charset="windows-1252"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jun  2 02:15:02 2004
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
 
-Am Wednesday 02 June 2004 04:58 schrieb Ben Collins:
-> On Tue, Jun 01, 2004 at 11:25:27PM +0200, Andreas Klauer wrote:
-> > However, in Linux 2.6.4 and up to 2.6.7-r2 (most recent
-> > SVN version of Linux1394 drivers), the HDD is no longer
-> > detected. The DVD recorder still works, though.
->
-> Sounds like the same problem I was looking at last week (was that you?).
+On Wed, Jun 02, 2004 at 09:49:52AM +0200, Matthias Bläsing wrote:
+> 
+>   1- 25: USB2/Firewire Combo PCMCIA Card is inserted
+> 26- 35: Device is plugged in the first time
+> 36- 49: Device is unplugged and connected again
+> 50    : Mount of Device
+> 51-201: While trying to copy an mp3 file (finally cp dies)
+> 
+> I also attached the output of gscanbus after the second plugin.
+> 
+> It's an Oxford 911 combinend with an Cypress USB2 Chipset for the USB2
+> part. But neight works correctly. (Actually I have to say under linux,
+> unter Windows XP the reading works as expected)
+> 
+> I tried a CD-ROM and a DVD-Burner in the case an both didn't work as
+> expected.
+> 
+> If you need more information I would be glad to assist. But please tell
+> me how. I really want to make the burner work.
 
-No, that was not me. I just got on the list yesterday.
+I see the same problems. However as a workaround you may try the
+following options:
 
-> Something changed in the way that the sbp2 device handles LUN's and it
-> is only seeing the second LUN (lun 1, not seeing lun 0).
+I have two sbp2 disks, that require "serialize_io=1" as parameter to
+the sbp2 module and one sbp2 disk that requires "max_speed=1" as
+module. That way I end up with
 
-I added another 2.6.7-r2 dmesg file which includes sbp2-debug messages.
-Just re-download the tarball from my first posting or get it directly
-from http://www.metamorpher.de/files/dmesg-2.6.7-rc2-svn-sbp2
+modprobe sbp2 serialize_io=1 max_speed=1 
 
-Maybe it helps.
+when I use all three disks concurrently. My forth disk is an very old
+Oxford 911 device, which doesn't need any params.
 
-Thanks again,
-Andreas
+This does have some impact on performace. The disk requiring the
+max_speed=1 argument crashes under heavy transfers with max_speed=2
+and needs to be powercycled to be recogniezed again. All three devices
+work flawlessly under WindowsXP or MacOS.
+
+bye
+  MM
+--
+Normaliser Unix c'est comme pasteuriser le camembert, L.R.
 
 
 
