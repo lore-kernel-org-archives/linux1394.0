@@ -1,40 +1,34 @@
-From: Francois Retief <fgretief@sun.ac.za>
-Subject: Re: csr1212 status
-References: <EC075B0D6C7D3B4BBDF3572BFBE993D829888A@stbevs02.stb.sun.ac.za> <1056387533.6045.7364.camel@stevek>
-In-Reply-To: <1056387533.6045.7364.camel@stevek>
+From: Robert Brockway <robert@timetraveller.org>
+Subject: Re: Linux as a SBP-2 device
+In-Reply-To: <m19Ulzk-000TqqC@cloud.wampner.org>
+Message-ID: <Pine.LNX.4.53.0306240947200.9873@blake.timetraveller.org>
+References: <m19Ulzk-000TqqC@cloud.wampner.org>
 MIME-Version: 1.0
-Message-Id: <200306241753.17179.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 24 08:54:07 2003
-Content-Type: text/plain;
-  charset="utf-8"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Tue Jun 24 06:51:11 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+To: eww@wampner.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hello Steve,
+On Tue, 24 Jun 2003 eww@wampner.org wrote:
 
-On Monday 23 June 2003 18:58, you wrote:
-> Sounds like an interesting tool.  I don't know the constraints of your
-> design, but might I suggest more of a "compiler" route.  For example,
-> you could have an XML representation of the ConfigROM in a source file
-> that can be easily modified and run it through your tool that would
-> generate the ConfigROM image that gets loaded into the EEPROM.
+> Hi, I joined this list after seeing a message from a person named Manish
+> saying that he was about to post some code to do SPB-2 device emulation
+> using Linux (i.e. make Linux look like a FW HD to another computer).
 
-Hmm, that might be a good solution.  
+Given than sbp2 devices themselves emulate a SCSI disk, this would seem to
+be a lot of emulation going on :)  Surely it would make more sense to use
+or improve Linux's Network Block Device code than to tie anything to sbp2
+specifically.
 
-Thanks
-  Francois 
+Rob
 
 -- 
-Francois Retief
-Tel. (021) 808-4472
-http://www.esl.ee.sun.ac.za
-ESL, Dept. E&E Engineering
-Stellenbosch University
-
+Robert Brockway B.Sc. email: robert@timetraveller.org  ICQ: 104781119
+Linux counter project ID #16440 (http://counter.li.org)
+"The earth is but one country and mankind its citizens" -Baha'u'llah
 
 
 
