@@ -1,33 +1,29 @@
-Subject: Re: Isochronous resource manager interoperability
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030305235144.A9905@morpheus>
-References: <20030305235144.A9905@morpheus>
-Message-Id: <1047136227.10451.29.camel@dvd.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: PATCH: GASP back port to 2.4 branch
+Message-ID: <20030308074020.GA492@phunnypharm.org>
+References: <1047079977.17412.332.camel@stevek> <20030307224347.A15558@morpheus> <20030308040937.GC4435@phunnypharm.org> <20030308001546.A17043@morpheus> <20030308052951.GD4435@phunnypharm.org> <20030308010000.A17881@morpheus> <1047108469.1041.10.camel@titanium>
 Mime-Version: 1.0
+In-Reply-To: <1047108469.1041.10.camel@titanium>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar  8 07:14:18 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Mar  7 23:43:10 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kberg@pobox.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>, dan@dennedy.org
 
-On Wed, 2003-03-05 at 23:51, Dan Maas wrote:
+> I could be wrong about this, but other places that do similar
+> list_entry()'s go with driver_list rather than node_list. 
 
-> On the other hand, we don't want every application developer to have
-> to re-invent the same code for doing resource management. Therefore it
-> might be a good idea to make libraw handle this stuff. (I'd prefer
-> resource allocation to be the responsibility of libiec61883, which is
-> definitely a "policy" library rather than a "mechanism", however it is
-> my understanding that even non-61883 applications will need this
-> code...).
-> 
-My vote is for resource allocation in libraw1394 and connection
-management in libiec61883. The connection management should make calls
-to resource allocation one of its first steps.
+Both of those locations are correct. The unit_directories are connected
+to the nodes unit_directories' list via their own node_list member.
 
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
