@@ -1,53 +1,35 @@
-Message-ID: <46C6A213F79E1D4DA73AB018C2CF615813D1E7@deatcsstrmsx03.wins.fb.sony.de>
-From: "Tiedemann, Stephen" <tiedemann@sony.de>
-Subject: RE: Using libraw1394 with multi-threaded app
-MIME-Version: 1.0
+From: Andreas Micklei <andreas.micklei@ivistar.de>
+Subject: Re: ????????????????????????????
+Message-ID: <20030610145915.GI2016@dynablaster.ivistar.de>
+References: <E19PXZN-0001G7-00@sc8-sf-list1.sourceforge.net> <20030610084651.GB2016@dynablaster.ivistar.de> <3EE5E2FA.2020100@cs.unc.edu>
+Mime-Version: 1.0
+In-Reply-To: <3EE5E2FA.2020100@cs.unc.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 10 08:07:10 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
+Date: Tue Jun 10 08:00:07 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Dan Dennedy' <dan@dennedy.org>
-Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-no pending issues for me but the use of handle->buffer
-in arm_register looks suspicious.
+On Tue, Jun 10, 2003 at 09:54:02AM -0400, Justin Hensley wrote:
+> I'm getting them too, but I have mozilla's junk mail filtering turned 
+> on.  After you train it, it will automatically move those emails to your 
+> junk mail folder.
 
--stephen
+I have spamassassin, but linux1394 is on the whitelist. Well, I can
+use procmail, so this particular spam is no big deal for me.
 
-> -----Original Message-----
-> From: Dan Dennedy [mailto:dan@dennedy.org]
-> Sent: Dienstag, 10. Juni 2003 15:46
-> To: Tiedemann, Stephen
-> Cc: Linux1394-Devel
-> Subject: Re: Using libraw1394 with multi-threaded app
-> 
-> 
-> Thanks, this appears to be a very good idea. I am trying to determine if
-> there is anything else that might be a problem for reentrancy. As far as
-> you know, is this all that you needed to make your application fully
-> re-entrant with respect to libraw1394, or are there pending issues?
-> 
-> On Tue, 2003-06-10 at 08:47, Tiedemann, Stephen wrote:
-> > Hello,
-> > 
-> > I'm using libraw1394 with a heavily multi-threaded 
-> > application and found hints on this reflector that
-> > libraw139 is not thread safe (i.e. it was suggested
-> > to use multiple raw1394 handles, one per thread).
-> > In the source code I found that calls into the 
-> > driver make use of a raw1394_request struct that is
-> > allocated as part of the raw139 handle, thus clearly
-> > prohibiting calls from different threads. However,
-> > as the raw1394_request struct is used in the kernel 
-> > only during the call, local allocation in function
-> > scope eliminates the problem. A patch for this is
-> > attached.
-> > 
-> > -stephen
-> > 
-> 
+However blocking this individual or perhaps letting only subscribed
+users post to the list might benefit all? Just a thought. I was just
+curious why nobody else complained before. Perhaps people have come to
+accept spam as normal.
+
+-- 
+Andreas Micklei
+IVISTAR Kommunikationssysteme AG
+Ehrenbergstr. 19 / 10245 Berlin
+http://www.ivistar.de
 
 
 
