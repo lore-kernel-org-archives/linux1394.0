@@ -1,110 +1,89 @@
-From: Francois Retief <fgretief@sun.ac.za>
-Subject: Re: Dynamic ConfigROM, new algorithm
-References: <200306171023.51024.fgretief@sun.ac.za> <1055898934.6045.6984.camel@stevek>
-In-Reply-To: <1055898934.6045.6984.camel@stevek>
+From: Jonathan Monk <jm@sat.dundee.ac.uk>
+Reply-To: jm@sat.dundee.ac.uk
+Subject: Firewire Ethernet
 MIME-Version: 1.0
-Message-Id: <200306181957.29545.fgretief@sun.ac.za>
+Message-Id: <200306181658.04441.jm@sat.dundee.ac.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 10:58:22 2003
+Date: Wed Jun 18 08:59:05 2003
 Content-Type: text/plain;
-  charset="utf-8"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+  charset="us-ascii"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kinnebergsteve@acmsystems.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hello Steve,
+Hi everyone,
 
-On Wednesday 18 June 2003 03:15, Steve wrote:
-> Thanks for the code.  Coming up with test code for testing outside the
-> kernel is a great idea.  I don't mean to make life frustrating for you,
-> but if you grab the latest SVN version, you'll see that have a Config
-> ROM image generator and parser that works a little different from yours
-> (explanation below).  Admittedly, they could be cleaned up by putting
-> some of the case statement code into helper functions.  If you're
-> thinking of doing that, be forewarned that I'm still messing around with
-> the CSR image generation and parsing functions.  They don't deal with
-> confg rom entries that are located in units space properly yet.
+I though that I would just let everyone in on my latest testing of ethernet of 
+Firewire.
 
-I was trying to keep my code as kernel independent as possible, for use in an 
-other embedded project. But I don't think it is going to work.  Anyway, I saw 
-your changes in SVN only after I posted the code.  Have not looked at it yet 
-(will do tonight). 
+Have kernel 2.4.21-rc7 with ieee1394 rev962 (I think) tarball from viewCVS.
 
-I have a bit of difficulty with keeping my SVN repo. up to date.  The svn 
-client Ben supplies, does not work on my machines. Something about 
-a name or service not known.  I will grab a fresh tarball from the viewcvs 
-site tonight.
+Kernels installed but we get the following message in dmesg
 
-> I need to look a little more closely at your code, but one thing that
-> does concern me with your approach to generating and parsing csr images
-> is that you use recursion.  I know that recursion makes the task of
-> descending into subdirectories easier, but recursion is generally a bad
-> thing inside the kernel.  The stack space in the kernel is limited and
-> unbounded recursion can be a serious problem.
+ohci1394_0: Unexpected PCI resource length of 1000!
+ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[17]  MMIO=[fc900000-fc9007ff]  Max 
+Packet=[2048]
+ohci1394_1: Unexpected PCI resource length of 1000!
+ohci1394_1: OHCI-1394 1.0 (PCI): IRQ=[19]  MMIO=[fc901000-fc9017ff]  Max 
+Packet=[2048]
+eth1394: eth2: IEEE-1394 IPv4 over 1394 Ethernet (ohci1394)
+eth1394: eth3: IEEE-1394 IPv4 over 1394 Ethernet (ohci1394)
 
-I must admit, the recursion bothered me from the beginning, but I did not know 
-how to do it otherwise.  I will study your code and see if I can make 
-suggestions or improvements.  Will try to write a test program so that we can 
-check the parser/generator outside the kernel.
+Able to configure interfaces e.g.
 
-> This could pose security issues considering that the interface to
-> generate the config rom will be presented to user space, and especially
-> with parsing since the parser will be handling config roms from external
-> systems.
->
-> Also, I'm not sure that your csr1212_search routine will be of
-> significant use.  It is possible for a key id to appear multiple times
-> in a directory.  One example is there can be multiple unit directories
-> in a single instance directory (or in the root directory for that
-> matter).  Another is that that there will typically be several
-> descriptor leaves in a descriptor directory.  I think the best solution
-> is for the user to manually traverse the contents of a directory rather
-> than trying to look for a specific item with a search function.
+eth2      Link encap:UNSPEC  HWaddr 
+00-60-1D-00-00-00-CD-7B-00-00-00-00-00-00-00-00
+          inet addr:192.168.11.2  Bcast:192.168.11.255  Mask:255.255.255.0
+          UP BROADCAST RUNNING  MTU:2032  Metric:1
+          RX packets:2026651 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:2033109 errors:12605 dropped:12605 overruns:0 carrier:0
+          collisions:0 txqueuelen:100
+          RX bytes:2647659496 (2525.0 Mb)  TX bytes:2673451559 (2549.6 Mb)
 
-Maybe we should replace it with a csr1212_foreach_keyval macro.  That way we 
-encapsulate the struct dnode inside the csr1212 architecture and leave the 
-user to only work with struct csr1212_keyval.
+With NetPipe I am getting a transfer of 130-135 Mbps 
 
-> Something that needs to be considered, that I've ignored for too long,
-> is how to expose this interface and data structure to user space via
-> raw1394.  The raw1394 driver should provide a translation between the
-> internal kernel data structure and the user space representation.
+ 65533 bytes     12 times -->    133.39 Mbps in    3748.12 usec
+ 65536 bytes     13 times -->    133.50 Mbps in    3745.42 usec
+ 65539 bytes     13 times -->    133.51 Mbps in    3745.31 usec
 
-Should the CSR1394 not have it's own userspace library?  Instead of using 
-libraw1394, we can use a libcsr1212.  This way we can keep it bus independent 
-(CSR can be used by other busses as well).   If we have remote nodes in 
-csr1212, we should also keep it bus independent by using a EUI value instead 
-of a node ID.  Each tree already has a EUI in the bus_info block.  The EUI 
-can then be used in raw1394 to access the actual node.
+Using ethernet between the same boxes gives
 
-> Perhaps assigning a unique id to each keyval (implementation note: the
-> keyval's address could be used as the id) and having libraw1394/raw1394
-> use that as a reference to each keyval.  When a directory is read, a
-> list of keyval ids would be returned and then the application can
-> traverse each keyval in the list to get what it is.
->
-> While nodemgr is an obvious candidate for using config rom trees
-> generated from parsing in side the kernel, gscanbus, in user space,
-> could also make use of parsed out config rom trees as well.
->
-> User space also needs to be able to add and remove entries to/from the
-> tree as well.
+ 65533 bytes      7 times -->     87.08 Mbps in    5741.71 usec
+ 65536 bytes      8 times -->     87.07 Mbps in    5742.32 usec
 
-That is a must, especially for userspace servers that implement IEEE 1394 
-services.  Something like a AV/C target that need to add a unit directory.  I 
-am thinking here more of an embedded device than a normal PC.  
+so while the firewire isnt as good as it could be it is more than ethernet so 
+we are winning at this point.
 
-Cheers
-  Francois Retief
+In messages I get repeats of:
+kernel: ohci1394_0: Transmit DMA FIFO ctx=0 is full... waiting
+
+When I switch to using NFS over firewire things dont work out so well:
+using tiobench to measure io performance gives the following
+
+NFS-ext3 Ethernet Sequential Reads	11.17 MBps
+NFS-ext3 Firewire Sequential Reads	7.48 MBps
+
+messages is now full of 
+kernel: eth1394: No more tlabels left while sending to node 01:1023
+kernel: ohci1394_0: Transmit DMA FIFO ctx=0 is full... waiting
+
+The boxes are Dual Xeons running on an Intel 7500 board with Lucent FW323 
+cards. The rest of the OS is Mandrake 9.1 but the kernel is vanilla apart 
+from the 21-rc7 patch and the ieee1394 drop in.
+
+If anyone has any ideas on how to improve the firewire performance then it 
+would be appreciated.
+
+Cheers,
+
+Jonathan
 
 -- 
-Francois Retief
-Tel. (021) 808-4472
-http://www.esl.ee.sun.ac.za
-ESL, Dept. E&E Engineering
-Stellenbosch University
+Jonathan Monk, Dundee Satellite Receiving Station
+University of Dundee, Dundee, DD1 4HN
+tel: 44 (0)1382 344409 fax: 44 (0)1382 345415
+e-mail jm@sat.dundee.ac.uk http://www.sat.dundee.ac.uk
+
 
 
 
