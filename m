@@ -1,80 +1,25 @@
-From: Jim Westfall <jwestfall@surrealistic.net>
-Subject: [patch] libiec61883 iec61883_mpeg2_[recv|xmit]_stop()
-Message-ID: <20050125172211.GK762@surrealistic.net>
+Message-ID: <857f673d050121174314d9ba91@mail.gmail.com>
+From: Dasha Hu <dasha.hu@gmail.com>
+Reply-To: Dasha Hu <dasha.hu@gmail.com>
+Subject: "io_request_lock" in kernel 2.4
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="t4apE7yKrX2dGgJC"
-Content-Disposition: inline
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 25 09:23:02 2005
+Date: Fri Jan 21 17:44:33 2005
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---t4apE7yKrX2dGgJC
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
+For some reasons, I always work under kernel 2.4.XX.
 
-Hi
+I find "io_request_lock" used in "sbp2scsi_complete_command" of
+sbp2.c. I don't understand why it's. There is the end of one SCSI
+command. But it locks request! Is it right?
 
-Attached is a patch that makes possible to stop/start the mpeg stream 
-without having to break down and rebuild iec61883_mpeg2/raw1394 objects.  
-I have been using this for the past week or so without issue as part of my 
-firewire input patch for mythtv. 
+I look up in 2.6. SBP2 uses "host_lock" that is a new member of Scsi_Host.
 
-thanks
-jim
-
-
---t4apE7yKrX2dGgJC
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename="iec61883_mpeg2_stop.patch"
-
-diff -u src.orig/iec61883.h src/iec61883.h
---- src.orig/iec61883.h	2005-01-19 09:32:25.000000000 -0800
-+++ src/iec61883.h	2005-01-20 13:30:52.429091600 -0800
-@@ -563,6 +563,20 @@
- iec61883_mpeg2_xmit_start(iec61883_mpeg2_t mpeg2, int pid, int channel);
- 
- /**
-+ ** iec61883_mpeg2_recv_stop - stop receiving mpeg2 data
-+ ** @mpeg2: pointer to iec61883_mpeg2 object
-+ **/
-+void
-+iec61883_mpeg2_recv_stop (struct iec61883_mpeg2 *mpeg);
-+
-+/**
-+ ** iec61883_mpeg2_xmit_stop - stop xmiting mpeg2 data
-+ ** @mpeg2: pointer to iec61883_mpeg2 object
-+ **/
-+void
-+iec61883_mpeg2_xmit_stop (struct iec61883_mpeg2 *mpeg);
-+
-+/**
-  * iec61883_mpeg2_close - stop receiving or transmitting and destroy iec61883_mpeg2 object
-  * @mpeg2: pointer to iec61883_mpeg2 object
-  **/
-diff -u src.orig/mpeg2.c src/mpeg2.c
---- src.orig/mpeg2.c	2005-01-19 09:32:25.000000000 -0800
-+++ src/mpeg2.c	2005-01-20 13:28:52.644301656 -0800
-@@ -192,6 +192,17 @@
- }
- 
- void
-+iec61883_mpeg2_recv_stop (struct iec61883_mpeg2 *mpeg)
-+{
-+
-+	if (mpeg != NULL)  {
-+		if(mpeg->get_data)
-+			raw1394_iso_recv_flush (mpeg->handle);
-+	}	
-+	raw1394_iso_shutdown (mpeg->handle);
-+}
-+
-+void
- iec61883_mpeg2_close (struct iec61883_mpeg2 *mpeg)
- {
- 	if (mpeg != NULL) {
-
---t4apE7yKrX2dGgJC--
+Could anyone explain it for me? I doubt my machine is deadlock by
+"io_request_lock" in some kind of situation.
 
 
 
