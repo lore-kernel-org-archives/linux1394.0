@@ -1,53 +1,32 @@
-From: a.neundorf-work@gmx.net
+Message-Id: <m19Ulzk-000TqqC@cloud.wampner.org>
+From: eww@wampner.org
+Subject: Linux as a SBP-2 device
+In-Reply-To: <E19UeME-0007TU-00@sc8-sf-list2.sourceforge.net> from "linux1394-devel-request@lists.sourceforge.net" at Jun 23, 2003 08:19:08 PM
 MIME-Version: 1.0
-Subject: rawiso recv problem
-Message-ID: <2942.1056461163@www66.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 24 06:27:08 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Tue Jun 24 04:38:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi, 
- 
-I try to receive data via an iso channel using the new rawiso api. 
-I know that the sender will send exactly 4364 packets, each 2940 bytes big. 
-I call  
-raw1394_iso_recv_init(handle, newiso_recv_handler, 2000, 2940, iso_channel,
--1); 
-then I tell the sender to start sending. 
-Now my problem is, that I don't receive all packets. 
-I removed the line  
- 
-static unsigned int _raw1394_iso_dropped(raw1394handle_t handle) 
-{ 
-        unsigned int retval = handle->iso_packets_dropped; 
-//      handle->iso_packets_dropped = 0; 
-        return retval; 
-} 
- 
-so that the dropped-counter accumulates. But still the number of received
-packets plus the number of 
-dropped packets is below the expected number. I played around with the
-irq_interval and was able to see 
-some changes, but still packets are missing. I have a lot of dropped
-packets, the drops happen when I get 
-arm events. But I don't do much in reaction to these arm events, basically I
-only fprintf(stderr,"arm event\n"); 
-and that's all. 
-Usually I get numbers like  approx. 3200 packets received + 700 packets
-dropped, so there are still 400 
-packets missing. Where could they hang around ? 
-The box is a P III/450 128 MB. 
- 
-Thanks for any hints 
-Alex 
- 
+Hi, I joined this list after seeing a message from a person named Manish 
+saying that he was about to post some code to do SPB-2 device emulation
+using Linux (i.e. make Linux look like a FW HD to another computer).
 
--- 
-+++ GMX - Mail, Messaging & more  http://www.gmx.net +++
-Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+Did I miss it? I'm very interested, I have BULK data for testing. ~500GB
+to be more precise. I am going to build a machine for the purpose, so
+I can rev to whatever kernel you're working with. I'm a professional
+programmer with a touch of kernel experience (its been a while) and my
+data is completely backed up, so I'm not going to whine when it blows up.
+
+I can probably build two machines, one as the SPB-2 device and one as the
+host computer. I run mainly Win2K on the desktop, but I suspect Linux
+will be a lot more informative for testing purposes.
+
+Please let me know if I can help,
+
+eric
 
 
 
