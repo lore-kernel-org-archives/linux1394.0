@@ -1,578 +1,109 @@
-From: Manish Singh <manish.singh@oracle.com>
-Subject: [PATCH] sbp2 query logins support
-Message-ID: <20030415215343.GA28686@ca-server1.us.oracle.com>
-Reply-To: Manish Singh <manish.singh@oracle.com>
-Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="huq684BweRXVnRxX"
-Content-Disposition: inline
+From: Dan Christian <Daniel.A.Christian@NASA.gov>
+Reply-To: Daniel.A.Christian@NASA.gov
+Subject: Re: clean up on crash broken
+References: <200304151031.29711.Daniel.A.Christian@NASA.gov> <200304151230.14002.Daniel.A.Christian@NASA.gov> <20030415194006.GF16706@phunnypharm.org>
+In-Reply-To: <20030415194006.GF16706@phunnypharm.org>
+MIME-Version: 1.0
+Message-Id: <200304151307.32431.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 15 14:56:03 2003
+Date: Tue Apr 15 13:08:06 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Goodwin <jamesg@filanet.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
---huq684BweRXVnRxX
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
+On Tuesday 15 April 2003 12:40, Ben Collins wrote:
+> Yeah, that's what I figured, which was why I suggested the kernel
+> logs. You need to run this crash through ksymoops so we can see the
+> traceback where it is occuring.
 
-As discussed on this list previously, not all chipsets support multiple
-simultaneous logins. I've modified the sbp2 driver to perform a query
-logins command to the disk to get the maximum number of supported
-simultaneous logins, when exclusive_login == 0. If the drive doesn't support
-at least 2, it fails. When exclusive_login is nonzero, no query is performed.
+I don't have problems if the camera is un-plugged before the driver is 
+removed.  I can remove video1394 and raw1394 without problems.  The 
+fault happens when ohci1394 and/or ieee1394 is removed.
 
-Drives which only support 1 login at a time sometimes allow multiple logins
-if the exclusive bit is not set, leading to strange errors later. I'm not
-really sure if bailing out if max logins is < 2 is the right thing,
-considering the exclusive_login is global, and not per disk, or even per
-bus. So that could prevent valid operation in some cases. I'd do think
-at the very least, the informative message should be there, for ease
-in problem diagnosis.
+Here is the ksymoops output:
+ksymoops 2.4.4 on i686 2.4.20-fsl.  Options used
+     -V (default)
+     -k /proc/ksyms (default)
+     -l /proc/modules (default)
+     -o /lib/modules/2.4.20-fsl/ (default)
+     -m /boot/System.map-2.4.20-fsl (specified)
 
-Also, the query response buffer is purposefully small since I only use
-the info in the header, and not the per node info. My interpretation of the
-sbp2 spec is that it'll simply truncate the data, and not do anything weird.
+Warning (compare_ksyms_lsmod): module ohci1394 is in lsmod but not in 
+ksyms, probably no symbols exported
+Unable to handle kernel paging request at virtual address f89c48ac
+f89a8cfc
+*pde = 019d6067
+Oops: 0000
+CPU:    0
+EIP:    0010:[<f89a8cfc>]    Not tainted
+Using defaults from ksymoops -t elf32-i386 -a i386
+EFLAGS: 00010086
+eax: f89c48a0   ebx: f5c7ca40   ecx: 00000000   edx: 00000001
+esi: f5c7c880   edi: f6bab400   ebp: 00000046   esp: f12b3f00
+ds: 0018   es: 0018   ss: 0018
+Process rmmod (pid: 5912, stackpage=f12b3000)
+Stack: f6bab400 f89aae77 f6dd0000 f89a92a6 f6bab400 f89abee0 f89aae77 
+00000000 
+       000003ff 02000dd2 00d0f540 f89aac96 f5c7ce40 f5a4dd80 f89a9a2b 
+f6bab400 
+       f5488640 f6dd0000 00000000 00000000 f89a62dd f6dd0000 f6dd0000 
+f89bade0 
+Call Trace:    [<f89aae77>] [<f89a92a6>] [<f89abee0>] [<f89aae77>] 
+[<f89aac96>]
+  [<f89a9a2b>] [<f89a62dd>] [<f89bade0>] [<f89a5d6d>] [<f89bade0>] 
+[<f89b7b0e>]
+  [<c01c0e3f>] [<f89b7e0a>] [<f89bade0>] [<c011daee>] [<c011cec1>] 
+[<c0108a1f>]
+Code: 8b 40 0c 85 c0 74 04 53 ff d0 58 53 e8 43 ff ff ff 53 68 28 
 
-I've attached patches for both the trunk and the 2.4 branch. Comments are
-appreciated.
+>>EIP; f89a8cfc <[ieee1394]nodemgr_free_unit_directories+2c/80>   <=====
+Trace; f89aae77 <[ieee1394]__kstrtab_fill_async_lock_resp+17/1f>
+Trace; f89a92a6 <[ieee1394]nodemgr_remove_node+56/80>
+Trace; f89abee0 <[ieee1394]__kstrtab_hpsb_iso_wake+6dd/625d>
+Trace; f89aae77 <[ieee1394]__kstrtab_fill_async_lock_resp+17/1f>
+Trace; f89aac96 <[ieee1394]__ksymtab_dma_region_init+6/8>
+Trace; f89a9a2b <[ieee1394]nodemgr_remove_host+db/100>
+Trace; f89a62dd <[ieee1394]highlevel_remove_host+2d/70>
+Trace; f89bade0 <[ieee1394]hl+9118/1f398>
+Trace; f89a5d6d <[ieee1394]hpsb_remove_host+1d/70>
+Trace; f89bade0 <[ieee1394]hl+9118/1f398>
+Trace; f89b7b0e <[ieee1394]hl+5e46/1f398>
+Trace; c01c0e3f <pci_unregister_driver+3f/60>
+Trace; f89b7e0a <[ieee1394]hl+6142/1f398>
+Trace; f89bade0 <[ieee1394]hl+9118/1f398>
+Trace; c011daee <free_module+1e/e0>
+Trace; c011cec1 <sys_delete_module+131/290>
+Trace; c0108a1f <system_call+33/38>
+Code;  f89a8cfc <[ieee1394]nodemgr_free_unit_directories+2c/80>
+00000000 <_EIP>:
+Code;  f89a8cfc <[ieee1394]nodemgr_free_unit_directories+2c/80>   <=====
+   0:   8b 40 0c                  mov    0xc(%eax),%eax   <=====
+Code;  f89a8cff <[ieee1394]nodemgr_free_unit_directories+2f/80>
+   3:   85 c0                     test   %eax,%eax
+Code;  f89a8d01 <[ieee1394]nodemgr_free_unit_directories+31/80>
+   5:   74 04                     je     b <_EIP+0xb> f89a8d07 
+<[ieee1394]nodemgr_free_unit_directories+37/80>
+Code;  f89a8d03 <[ieee1394]nodemgr_free_unit_directories+33/80>
+   7:   53                        push   %ebx
+Code;  f89a8d04 <[ieee1394]nodemgr_free_unit_directories+34/80>
+   8:   ff d0                     call   *%eax
+Code;  f89a8d06 <[ieee1394]nodemgr_free_unit_directories+36/80>
+   a:   58                        pop    %eax
+Code;  f89a8d07 <[ieee1394]nodemgr_free_unit_directories+37/80>
+   b:   53                        push   %ebx
+Code;  f89a8d08 <[ieee1394]nodemgr_free_unit_directories+38/80>
+   c:   e8 43 ff ff ff            call   ffffff54 <_EIP+0xffffff54> 
+f89a8c50 <[ieee1394]nodemgr_release_unit_directory+0/50>
+Code;  f89a8d0d <[ieee1394]nodemgr_free_unit_directories+3d/80>
+  11:   53                        push   %ebx
+Code;  f89a8d0e <[ieee1394]nodemgr_free_unit_directories+3e/80>
+  12:   68 28 00 00 00            push   $0x28
 
--Manish
 
---huq684BweRXVnRxX
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename="query-logins-trunk.patch"
-
-Index: sbp2.c
-===================================================================
---- sbp2.c	(revision 865)
-+++ sbp2.c	(working copy)
-@@ -1049,6 +1049,22 @@
- 		goto alloc_fail;
- 	SBP2_DMA_ALLOC("consistent DMA region for login FIFO");
- 
-+	/* Query logins ORB DMA */
-+	scsi_id->query_logins_orb =
-+		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_query_logins_orb),
-+				     &scsi_id->query_logins_orb_dma);
-+	if (!scsi_id->query_logins_orb)
-+		goto alloc_fail;
-+	SBP2_DMA_ALLOC("consistent DMA region for query logins ORB");
-+
-+	/* Query logins response DMA */
-+	scsi_id->query_logins_response =
-+		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_query_logins_response),
-+				     &scsi_id->query_logins_response_dma);
-+	if (!scsi_id->query_logins_response)
-+		goto alloc_fail;
-+	SBP2_DMA_ALLOC("consistent DMA region for query logins response");
-+
- 	/* Reconnect ORB DMA */
- 	scsi_id->reconnect_orb =
- 		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_reconnect_orb),
-@@ -1071,6 +1087,22 @@
- 				     &scsi_id->login_orb_dma);
- 	if (!scsi_id->login_orb) {
- alloc_fail:
-+		if (scsi_id->query_logins_response) {
-+			pci_free_consistent(hi->host->pdev,
-+					    sizeof(struct sbp2_query_logins_response),
-+					    scsi_id->query_logins_response,
-+					    scsi_id->query_logins_response_dma);
-+			SBP2_DMA_FREE("query logins response DMA");
-+		}
-+
-+		if (scsi_id->query_logins_orb) {
-+			pci_free_consistent(hi->host->pdev,
-+					    sizeof(struct sbp2_query_logins_orb),
-+					    scsi_id->query_logins_orb,
-+					    scsi_id->query_logins_orb_dma);
-+			SBP2_DMA_FREE("query logins ORB DMA");
-+		}
-+	
- 		if (scsi_id->logout_orb) {
- 			pci_free_consistent(hi->host->pdev,
- 					sizeof(struct sbp2_logout_orb),
-@@ -1241,10 +1273,26 @@
- 		pci_free_consistent(hi->host->pdev,
- 				    sizeof(struct sbp2_logout_orb),
- 				    scsi_id->logout_orb,
--				    scsi_id->reconnect_orb_dma);
-+				    scsi_id->logout_orb_dma);
- 		SBP2_DMA_FREE("single logout orb");
- 	}
- 
-+	if (scsi_id->query_logins_orb) {
-+		pci_free_consistent(hi->host->pdev,
-+				    sizeof(struct sbp2_query_logins_orb),
-+				    scsi_id->query_logins_orb,
-+				    scsi_id->query_logins_orb_dma);
-+		SBP2_DMA_FREE("single query logins orb");
-+	}
-+
-+	if (scsi_id->query_logins_response) {
-+		pci_free_consistent(hi->host->pdev,
-+				    sizeof(struct sbp2_query_logins_response),
-+				    scsi_id->query_logins_response,
-+				    scsi_id->query_logins_response_dma);
-+		SBP2_DMA_FREE("single query logins data");
-+	}
-+
- 	SBP2_DEBUG("SBP-2 device removed, SCSI ID = %d", scsi_id->id);
- 
- 	kfree(scsi_id);
-@@ -1300,6 +1348,91 @@
- }
- 
- /*
-+ * This function queries the device for the maximum concurrent logins it
-+ * supports.
-+ */
-+static int sbp2_query_logins(struct scsi_id_instance_data *scsi_id)
-+{
-+	struct sbp2scsi_host_info *hi = scsi_id->hi;
-+	quadlet_t data[2];
-+
-+	SBP2_DEBUG("sbp2_query_logins");
-+
-+	scsi_id->query_logins_orb->reserved1 = 0x0;
-+	scsi_id->query_logins_orb->reserved2 = 0x0;
-+
-+	scsi_id->query_logins_orb->query_response_lo = scsi_id->query_logins_response_dma;
-+	scsi_id->query_logins_orb->query_response_hi = ORB_SET_NODE_ID(hi->host->node_id);
-+	SBP2_DEBUG("sbp2_query_logins: query_response_hi/lo initialized");
-+
-+	scsi_id->query_logins_orb->lun_misc = ORB_SET_FUNCTION(QUERY_LOGINS_REQUEST);
-+	scsi_id->query_logins_orb->lun_misc |= ORB_SET_NOTIFY(1);
-+	if (scsi_id->sbp2_device_type_and_lun != SBP2_DEVICE_TYPE_LUN_UNINITIALIZED) {
-+		scsi_id->query_logins_orb->lun_misc |= ORB_SET_LUN(scsi_id->sbp2_device_type_and_lun);
-+	}
-+	SBP2_DEBUG("sbp2_query_logins: lun_misc initialized");
-+
-+	scsi_id->query_logins_orb->reserved_resp_length =
-+		ORB_SET_QUERY_LOGINS_RESP_LENGTH(sizeof(struct sbp2_query_logins_response));
-+	SBP2_DEBUG("sbp2_query_logins: reserved_resp_length initialized");
-+
-+	scsi_id->query_logins_orb->status_FIFO_lo = SBP2_STATUS_FIFO_ADDRESS_LO +
-+						    SBP2_STATUS_FIFO_ENTRY_TO_OFFSET(scsi_id->id);
-+	scsi_id->query_logins_orb->status_FIFO_hi = (ORB_SET_NODE_ID(hi->host->node_id) |
-+						     SBP2_STATUS_FIFO_ADDRESS_HI);
-+	SBP2_DEBUG("sbp2_query_logins: status FIFO initialized");
-+
-+	sbp2util_cpu_to_be32_buffer(scsi_id->query_logins_orb, sizeof(struct sbp2_query_logins_orb));
-+
-+	SBP2_DEBUG("sbp2_query_logins: orb byte-swapped");
-+
-+	sbp2util_packet_dump(scsi_id->query_logins_orb, sizeof(stuct sbp2_query_logins_orb),
-+			     "sbp2 query logins orb", scsi_id->query_logins_orb_dma);
-+
-+	memset(scsi_id->query_logins_response, 0, sizeof(struct sbp2_query_logins_response));
-+	memset(&scsi_id->status_block, 0, sizeof(struct sbp2_status_block));
-+
-+	SBP2_DEBUG("sbp2_query_logins: query_logins_response/status FIFO memset");
-+
-+	data[0] = ORB_SET_NODE_ID(hi->host->node_id);
-+	data[1] = scsi_id->query_logins_orb_dma;
-+	sbp2util_cpu_to_be32_buffer(data, 8);
-+
-+	atomic_set(&scsi_id->sbp2_login_complete, 0);
-+
-+	SBP2_DEBUG("sbp2_query_logins: prepared to write");
-+	hpsb_node_write(scsi_id->ne, scsi_id->sbp2_management_agent_addr, data, 8);
-+	SBP2_DEBUG("sbp2_query_logins: written");
-+
-+	if (sbp2util_down_timeout(&scsi_id->sbp2_login_complete, 2*HZ)) {
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	if (scsi_id->status_block.ORB_offset_lo != scsi_id->query_logins_orb_dma) {
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	if (STATUS_GET_RESP(scsi_id->status_block.ORB_offset_hi_misc) ||
-+	    STATUS_GET_DEAD_BIT(scsi_id->status_block.ORB_offset_hi_misc) ||
-+	    STATUS_GET_SBP_STATUS(scsi_id->status_block.ORB_offset_hi_misc)) {
-+
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	sbp2util_cpu_to_be32_buffer(scsi_id->query_logins_response, sizeof(struct sbp2_query_logins_response));
-+
-+	SBP2_DEBUG("length_max_logins = %x",
-+		   (unsigned int)scsi_id->query_logins_response->length_max_logins);
-+
-+	SBP2_INFO("Query logins to SBP-2 device successful");
-+
-+	return(RESPONSE_GET_MAX_LOGINS(scsi_id->query_logins_response->length_max_logins));
-+}
-+
-+/*
-  * This function is called in order to login to a particular SBP-2 device,
-  * after a bus reset.
-  */
-@@ -1307,6 +1440,7 @@
- {
- 	struct sbp2scsi_host_info *hi = scsi_id->hi;
- 	quadlet_t data[2];
-+	int max_logins;
- 
- 	SBP2_DEBUG("sbp2_login_device");
- 
-@@ -1315,6 +1449,17 @@
- 		return(-EIO);
- 	}
- 
-+	if (!exclusive_login) {
-+		max_logins = sbp2_query_logins(scsi_id);
-+
-+		SBP2_INFO("Maximum concurrent logins supported: %d", max_logins);
-+
-+		if (max_logins < 2) {
-+			SBP2_ERR("Device only supports exclusive mode");
-+			return(-EIO);
-+		}
-+	}
-+
- 	/* Set-up login ORB, assume no password */
- 	scsi_id->login_orb->password_hi = 0; 
- 	scsi_id->login_orb->password_lo = 0;
-@@ -2563,6 +2708,7 @@
- 		 * It's probably a login/logout/reconnect status.
- 		 */
- 		if ((scsi_id->login_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
-+		    (scsi_id->query_logins_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
- 		    (scsi_id->reconnect_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
- 		    (scsi_id->logout_orb_dma == scsi_id->status_block.ORB_offset_lo)) {
- 			atomic_set(&scsi_id->sbp2_login_complete, 1);
-Index: sbp2.h
-===================================================================
---- sbp2.h	(revision 865)
-+++ sbp2.h	(working copy)
-@@ -93,6 +93,28 @@
- 
- #define ORB_SET_LOGIN_ID(value)                 (value & 0xffff)
- 
-+#define ORB_SET_QUERY_LOGINS_RESP_LENGTH(value) (value & 0xffff)
-+
-+struct sbp2_query_logins_orb {
-+	u32 reserved1;
-+	u32 reserved2;
-+	u32 query_response_hi;
-+	u32 query_response_lo;
-+	u32 lun_misc;
-+	u32 reserved_resp_length;
-+	u32 status_FIFO_hi;
-+	u32 status_FIFO_lo;
-+};
-+
-+#define RESPONSE_GET_MAX_LOGINS(value)          (value & 0xffff)
-+
-+struct sbp2_query_logins_response {
-+	u32 length_max_logins;
-+	u32 misc_IDs;
-+	u32 initiator_misc_hi;
-+	u32 initiator_misc_lo;
-+};
-+
- struct sbp2_reconnect_orb {
- 	u32 reserved1;
- 	u32 reserved2;
-@@ -340,6 +362,10 @@
- 	dma_addr_t login_orb_dma;
- 	struct sbp2_login_response *login_response;
- 	dma_addr_t login_response_dma;
-+	struct sbp2_query_logins_orb *query_logins_orb;
-+	dma_addr_t query_logins_orb_dma;
-+	struct sbp2_query_logins_response *query_logins_response;
-+	dma_addr_t query_logins_response_dma;
- 	struct sbp2_reconnect_orb *reconnect_orb;
- 	dma_addr_t reconnect_orb_dma;
- 	struct sbp2_logout_orb *logout_orb;
-@@ -365,7 +391,7 @@
- 	u32 sbp2_firmware_revision;
- 
- 	/* 
--	 * Variable used for logins, reconnects, logouts 
-+	 * Variable used for logins, reconnects, logouts, query logins
- 	 */
- 	atomic_t sbp2_login_complete;
- 
-@@ -457,6 +483,7 @@
- /*
-  * SBP-2 protocol related prototypes
-  */
-+static int sbp2_query_logins(struct scsi_id_instance_data *scsi_id);
- static int sbp2_login_device(struct scsi_id_instance_data *scsi_id);
- static int sbp2_reconnect_device(struct scsi_id_instance_data *scsi_id); 
- static int sbp2_logout_device(struct scsi_id_instance_data *scsi_id); 
-
---huq684BweRXVnRxX
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename="query-logins-2.4.patch"
-
-Index: sbp2.c
-===================================================================
---- sbp2.c	(revision 865)
-+++ sbp2.c	(working copy)
-@@ -1312,12 +1312,44 @@
- 		goto alloc_fail;
- 	SBP2_DMA_ALLOC("consistent DMA region for logout ORB");
- 
-+	/* Query logins ORB DMA */
-+	scsi_id->query_logins_orb =
-+		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_query_logins_orb),
-+				     &scsi_id->query_logins_orb_dma);
-+	if (!scsi_id->query_logins_orb)
-+		goto alloc_fail;
-+	SBP2_DMA_ALLOC("consistent DMA region for query logins ORB");
-+
-+	/* Query logins response DMA */
-+	scsi_id->query_logins_response =
-+		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_query_logins_response),
-+				     &scsi_id->query_logins_response_dma);
-+	if (!scsi_id->query_logins_response)
-+		goto alloc_fail;
-+	SBP2_DMA_ALLOC("consistent DMA region for query logins response");
-+
- 	/* Login ORB DMA */
- 	scsi_id->login_orb =
- 		pci_alloc_consistent(hi->host->pdev, sizeof(struct sbp2_login_orb),
- 				     &scsi_id->login_orb_dma);
- 	if (scsi_id->login_orb == NULL) {
- alloc_fail:
-+		if (scsi_id->query_logins_response) {
-+			pci_free_consistent(hi->host->pdev,
-+					sizeof(struct sbp2_query_logins_response),
-+					scsi_id->query_logins_response,
-+					scsi_id->query_logins_response_dma);
-+			SBP2_DMA_FREE("query logins response DMA");
-+		}
-+
-+		if (scsi_id->query_logins_orb) {
-+			pci_free_consistent(hi->host->pdev,
-+					sizeof(struct sbp2_query_logins_orb),
-+					scsi_id->query_logins_orb,
-+					scsi_id->query_logins_orb_dma);
-+			SBP2_DMA_FREE("query logins ORB DMA");
-+		}
-+
- 		if (scsi_id->logout_orb) {
- 			pci_free_consistent(hi->host->pdev,
- 					sizeof(struct sbp2_logout_orb),
-@@ -1487,10 +1519,26 @@
- 		pci_free_consistent(hi->host->pdev,
- 				    sizeof(struct sbp2_logout_orb),
- 				    scsi_id->logout_orb,
--				    scsi_id->reconnect_orb_dma);
-+				    scsi_id->logout_orb_dma);
- 		SBP2_DMA_FREE("single logout orb");
- 	}
- 
-+	if (scsi_id->query_logins_orb) {
-+		pci_free_consistent(hi->host->pdev,
-+				    sizeof(struct sbp2_query_logins_orb),
-+				    scsi_id->query_logins_orb,
-+				    scsi_id->query_logins_orb_dma);
-+		SBP2_DMA_FREE("single query logins orb");
-+	}
-+
-+	if (scsi_id->query_logins_response) {
-+		pci_free_consistent(hi->host->pdev,
-+				    sizeof(struct sbp2_query_logins_response),
-+				    scsi_id->query_logins_response,
-+				    scsi_id->query_logins_response_dma);
-+		SBP2_DMA_FREE("single query logins data");
-+	}
-+
- 	SBP2_DEBUG("SBP-2 device removed, SCSI ID = %d", scsi_id->id);
- 	hi->scsi_id[scsi_id->id] = NULL;
- 	kfree(scsi_id);
-@@ -1546,12 +1594,94 @@
- }
- 
- /*
-+ * This function queries the device for the maximum concurrent logins it
-+ * supports.
-+ */
-+static int sbp2_query_logins(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id) 
-+{
-+	quadlet_t data[2];
-+
-+	SBP2_DEBUG("sbp2_query_logins");
-+
-+	scsi_id->query_logins_orb->reserved1 = 0x0;
-+	scsi_id->query_logins_orb->reserved2 = 0x0;
-+
-+	scsi_id->query_logins_orb->query_response_lo = scsi_id->query_logins_response_dma;
-+	scsi_id->query_logins_orb->query_response_hi = ORB_SET_NODE_ID(hi->host->node_id);
-+	SBP2_DEBUG("sbp2_query_logins: query_response_hi/lo initialized");
-+
-+	scsi_id->query_logins_orb->lun_misc = ORB_SET_FUNCTION(QUERY_LOGINS_REQUEST);
-+	scsi_id->query_logins_orb->lun_misc |= ORB_SET_NOTIFY(1);
-+	if (scsi_id->sbp2_device_type_and_lun != SBP2_DEVICE_TYPE_LUN_UNINITIALIZED) {
-+		scsi_id->query_logins_orb->lun_misc |= ORB_SET_LUN(scsi_id->sbp2_device_type_and_lun);
-+	}
-+	SBP2_DEBUG("sbp2_query_logins: lun_misc initialized");
-+
-+	scsi_id->query_logins_orb->reserved_resp_length =
-+		ORB_SET_QUERY_LOGINS_RESP_LENGTH(sizeof(struct sbp2_query_logins_response));
-+	SBP2_DEBUG("sbp2_query_logins: reserved_resp_length initialized");
-+
-+	scsi_id->query_logins_orb->status_FIFO_lo = SBP2_STATUS_FIFO_ADDRESS_LO + 
-+						    SBP2_STATUS_FIFO_ENTRY_TO_OFFSET(scsi_id->id);
-+	scsi_id->query_logins_orb->status_FIFO_hi = (ORB_SET_NODE_ID(hi->host->node_id) |
-+						     SBP2_STATUS_FIFO_ADDRESS_HI);
-+	SBP2_DEBUG("sbp2_query_logins: status FIFO initialized");
-+
-+	sbp2util_cpu_to_be32_buffer(scsi_id->query_logins_orb, sizeof(struct sbp2_query_logins_orb));
-+
-+	SBP2_DEBUG("sbp2_query_logins: orb byte-swapped");
-+
-+	memset(scsi_id->query_logins_response, 0, sizeof(struct sbp2_query_logins_response));
-+	memset(&scsi_id->status_block, 0, sizeof(struct sbp2_status_block));
-+
-+	SBP2_DEBUG("sbp2_query_logins: query_logins_response/status FIFO memset");
-+
-+	data[0] = ORB_SET_NODE_ID(hi->host->node_id);
-+	data[1] = scsi_id->query_logins_orb_dma;
-+	sbp2util_cpu_to_be32_buffer(data, 8);
-+
-+	atomic_set(&scsi_id->sbp2_login_complete, 0);
-+
-+	SBP2_DEBUG("sbp2_query_logins: prepared to write");
-+	hpsb_node_write(scsi_id->ne, scsi_id->sbp2_management_agent_addr, data, 8);
-+	SBP2_DEBUG("sbp2_query_logins: written");
-+
-+	if (sbp2util_down_timeout(&scsi_id->sbp2_login_complete, 2*HZ)) {
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	if (scsi_id->status_block.ORB_offset_lo != scsi_id->query_logins_orb_dma) {
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	if (STATUS_GET_RESP(scsi_id->status_block.ORB_offset_hi_misc) ||
-+	    STATUS_GET_DEAD_BIT(scsi_id->status_block.ORB_offset_hi_misc) ||
-+	    STATUS_GET_SBP_STATUS(scsi_id->status_block.ORB_offset_hi_misc)) {
-+
-+		SBP2_ERR("Error querying logins to SBP-2 device - timed out");
-+		return(-EIO);
-+	}
-+
-+	sbp2util_cpu_to_be32_buffer(scsi_id->query_logins_response, sizeof(struct sbp2_query_logins_response));
-+
-+	SBP2_DEBUG("length_max_logins = %x",
-+		   (unsigned int)scsi_id->query_logins_response->length_max_logins);
-+
-+	SBP2_INFO("Query logins to SBP-2 device successful");
-+
-+	return(RESPONSE_GET_MAX_LOGINS(scsi_id->query_logins_response->length_max_logins));
-+}
-+
-+/*
-  * This function is called in order to login to a particular SBP-2 device,
-  * after a bus reset.
-  */
- static int sbp2_login_device(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id) 
- {
- 	quadlet_t data[2];
-+	int max_logins;
- 
- 	SBP2_DEBUG("sbp2_login_device");
- 
-@@ -1560,6 +1690,17 @@
- 		return(-EIO);
- 	}
- 
-+	if (!sbp2_exclusive_login) {
-+		max_logins = sbp2_query_logins(hi, scsi_id);
-+
-+		SBP2_INFO("Maximum concurrent logins supported: %d", max_logins);
-+
-+		if (max_logins < 2) {
-+			SBP2_ERR("Device only supports exclusive mode");
-+			return(-EIO);
-+		}
-+	}
-+
- 	/* Set-up login ORB, assume no password */
- 	scsi_id->login_orb->password_hi = 0; 
- 	scsi_id->login_orb->password_lo = 0;
-@@ -2819,6 +2960,7 @@
- 		 * It's probably a login/logout/reconnect status.
- 		 */
- 		if ((scsi_id->login_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
-+		    (scsi_id->query_logins_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
- 		    (scsi_id->reconnect_orb_dma == scsi_id->status_block.ORB_offset_lo) ||
- 		    (scsi_id->logout_orb_dma == scsi_id->status_block.ORB_offset_lo)) {
- 			atomic_set(&scsi_id->sbp2_login_complete, 1);
-Index: sbp2.h
-===================================================================
---- sbp2.h	(revision 865)
-+++ sbp2.h	(working copy)
-@@ -111,6 +111,28 @@
- 
- #define ORB_SET_LOGIN_ID(value)                 (value & 0xffff)
- 
-+#define ORB_SET_QUERY_LOGINS_RESP_LENGTH(value) (value & 0xffff)
-+
-+struct sbp2_query_logins_orb {
-+	u32 reserved1;
-+	u32 reserved2;
-+	u32 query_response_hi;
-+	u32 query_response_lo;
-+	u32 lun_misc;
-+	u32 reserved_resp_length;
-+	u32 status_FIFO_hi;
-+	u32 status_FIFO_lo;
-+};
-+
-+#define RESPONSE_GET_MAX_LOGINS(value)          (value & 0xffff)
-+
-+struct sbp2_query_logins_response {
-+	u32 length_max_logins;
-+	u32 misc_IDs;
-+	u32 initiator_misc_hi;
-+	u32 initiator_misc_lo;
-+};
-+
- struct sbp2_reconnect_orb {
- 	u32 reserved1;
- 	u32 reserved2;
-@@ -372,6 +394,10 @@
- 	dma_addr_t login_orb_dma;
- 	struct sbp2_login_response *login_response;
- 	dma_addr_t login_response_dma;
-+	struct sbp2_query_logins_orb *query_logins_orb;
-+	dma_addr_t query_logins_orb_dma;
-+	struct sbp2_query_logins_response *query_logins_response;
-+	dma_addr_t query_logins_response_dma;
- 	struct sbp2_reconnect_orb *reconnect_orb;
- 	dma_addr_t reconnect_orb_dma;
- 	struct sbp2_logout_orb *logout_orb;
-@@ -397,7 +423,7 @@
- 	u32 sbp2_firmware_revision;
- 
- 	/* 
--	 * Variable used for logins, reconnects, logouts 
-+	 * Variable used for logins, reconnects, logouts, query logins
- 	 */
- 	atomic_t sbp2_login_complete;
- 
-@@ -513,6 +539,7 @@
- /*
-  * SBP-2 protocol related prototypes
-  */
-+static int sbp2_query_logins(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id);
- static int sbp2_login_device(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id);
- static int sbp2_reconnect_device(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id); 
- static int sbp2_logout_device(struct sbp2scsi_host_info *hi, struct scsi_id_instance_data *scsi_id); 
-
---huq684BweRXVnRxX--
+1 warning issued.  Results may not be reliable.
 
 
 
