@@ -1,81 +1,44 @@
-From: "sean darcy" <seandarcy@hotmail.com>
-Subject: Can't get dv1394 to work on 2.6
+From: Olaf Hering <olh@suse.de>
+Subject: Re: [PROBLEM] ohci1394 oops under 2.6.3-rc2
+Message-ID: <20040210185546.GA32698@suse.de>
+References: <200402110612.15283.harisri@bigpond.com> <1076407816.933.4.camel@gaston> <20040210181657.GI24424@phunnypharm.org>
 Mime-Version: 1.0
-Message-ID: <BAY9-F22alkXh3wFDxc00001d27@hotmail.com>
+In-Reply-To: <20040210181657.GI24424@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 10 11:11:11 2004
-Content-Type: text/plain; charset="utf-8"; format=flowed
+Date: Tue Feb 10 11:01:10 2004
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Benjamin Herrenschmidt <benh@kernel.crashing.org>, Srihari Vijayaraghavan <harisri@bigpond.com>, linux1394-devel@lists.sourceforge.net
 
-I'm trying to get dv1394 to work. When I capture without it
-get dropped frames every 5 -10 seconds - sometimes in
-bunches.
+ On Tue, Feb 10, Ben Collins wrote:
 
-So I rebuilt 2.6 with:
+> On Tue, Feb 10, 2004 at 09:10:16PM +1100, Benjamin Herrenschmidt wrote:
+> > On Wed, 2004-02-11 at 06:12, Srihari Vijayaraghavan wrote:
+> > > eth1: 100Mbps Full-duplex operation.
+> > > ohci1394: $Rev: 1097 $ Ben Collins <bcollins@debian.org>
+> > > ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[11]  MMIO=[e3006000-e30067ff]  
+> > > Max Packet=[4096]
+> > > Badness in kobject_get at lib/kobject.c:431
+> > 
+> > Same oops 100% reproduceable at boot on the G5 here
+> > 
+> > Haven't had time to investigate before leaving work.
+> 
+> I haven't been able to reproduce this damn problem at all, and nothing
+> changed in nodemgr.c between the time it showed up and when people
+> report it was working.
 
-linux-2.6.3-rc2]# grep 1394 .config
-# IEEE 1394 (FireWire) support (EXPERIMENTAL)
-CONFIG_IEEE1394=y
-# CONFIG_IEEE1394_VERBOSEDEBUG is not set
-# CONFIG_IEEE1394_OUI_DB is not set
-# CONFIG_IEEE1394_PCILYNX is not set
-CONFIG_IEEE1394_OHCI1394=y
-CONFIG_IEEE1394_VIDEO1394=y
-# CONFIG_IEEE1394_SBP2 is not set
-# CONFIG_IEEE1394_ETH1394 is not set
-CONFIG_IEEE1394_DV1394=y
-CONFIG_IEEE1394_RAWIO=y
-CONFIG_IEEE1394_CMP=y
-CONFIG_IEEE1394_AMDTP=y
+It does not happen in rc1, but in rc2. The incremental patch doesnt show
+anything obvious. Was the pci and base stuff in -mm tree? I will check
+if that might be the culprit.
 
+-- 
+USB is for mice, FireWire is for men!
 
-dmesg shows:
-
-ohci1394: $Rev: 1097 $ Ben Collins
-<bcollins@debian.org>
-ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[16]
-MMIO=[dfdff000-dfdff7ff]  Max Packet=[2048]
-video1394: Installed video1394 module
-raw1394: /dev/raw1394 device initialized
-ieee1394: Loaded AMDTP driver
-ieee1394: Loaded CMP driver
-................
-
-ieee1394: Node added: ID:BUS[0-00:1023]
-GUID[0800460101864d4b]
-ieee1394: Host added: ID:BUS[0-01:1023]
-GUID[0006bb0016051a55]
-............
-
-
-
-But, /proc/bus does NOT have ieee1394.  I made the /dev/dv1394
-using the instructions on the dv1394 site.
-
-When I run dvgrab I get:
-
-dvgrab --autosplit --dv1394 --frames 8000 jan2004
-dv1394 open: No such file or directory
-dv1394 open: /dev/ieee1394/dv/host0/PAL/in
-""     0.00 MB 0 frames
-Capture Stopped
-Segmentation fault
-
-
-FWIW I'm using NTSC, and /dev/ieee1394 does not exist.  Should
-it?  /dev/video1394 does exist.
-
-thanks
-
-sean
-
-_________________________________________________________________
-Find great local high-speed Internet access value at the MSN High-Speed 
-Marketplace. http://click.atdmt.com/AVE/go/onm00200360ave/direct/01/
-
+sUse lINUX ag, nÜRNBERG
 
 
 
