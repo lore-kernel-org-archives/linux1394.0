@@ -1,42 +1,34 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: Digital camera
-Message-ID: <20030729132929.GA21425@localhost>
-References: <5586DDC4D6DEF04CA34515FCDA8B718CCD12@ntexchange.fillfactory.com>
+Subject: Re: Multi Hardware Issue!
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <003901c35584$61289740$3572510a@Z8712.wabu.com>
+References: <003901c35584$61289740$3572510a@Z8712.wabu.com>
+Message-Id: <1059488999.845.41.camel@dan>
 Mime-Version: 1.0
-In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCD12@ntexchange.fillfactory.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 29 07:51:05 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jul 29 07:32:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Yang Chang <cyang@psl.com.sg>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Pieter Willems (Pieter.Willems@FillFactory.com):
-
-> Hello,
+On Mon, 2003-07-28 at 23:49, Yang Chang wrote:
+> Dear Experts,
 > 
-> I have kind of a global question for this group. But let me first
-> explain a bit what I am doing here.
-> 
-> I'm using an embedded linux to control a digital camera that is being
-> developed. I would like to use the ieee1394 capabilities of linux to
-> transport the images from the camra to a pc. But it is vital that when I
-> decide to transport an image, the ENTIRE image is being transmitted (I
-> can not afford to loose one or more pixels/lines). This kind of
-> criterium rules out isochronous transfers because there is no way you
-> are sure all data will be received.
+> I have a question about Multi 1394 Hardware issue, that is, if I have
+> several 1394 chips installed in one computer and these chips are the
+> same. Do I need to load one instance of 1394 device driver for each
+> chip or I just need to load one instance of device driver and this
+> device driver could handle several chips at the same time. The reason
+> why I have this question is that sometimes you need two or more
+> independant 1394 device to have better performance for your
+> applications or for bridge function.
 
-You should know how much data the camera is going to send. So you could 
-check how much data you received - so you do see whether data is missing. 
-
-As you have the image in memory - you could issue a retransmission of the 
-image in this case. 
-
-DCAM also knows of image stored on cameras and has special functionality 
-for this. 
-
-  -Arne
+A few of us use two OHCI adapters for testing and in my case for
+development of an application that leverages simulatenous usage
+(http://dv1394d.sf.net). You only load the drivers once; they
+automatically find each instance of hardware. Does this answer your
+questions?
 
 
 
