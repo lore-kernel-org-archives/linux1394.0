@@ -1,40 +1,44 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
-Message-ID: <20030216062841.GC1748@phunnypharm.org>
-References: <20030211104206.A21359@lst.de>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Minimize the latancy of DVTS
+Message-ID: <20030213205604.A8063@morpheus>
+References: <OF5B055A7C.050688F3-ONC1256CCD.0006D312@guardianit.se>
 Mime-Version: 1.0
-In-Reply-To: <20030211104206.A21359@lst.de>
+In-Reply-To: <OF5B055A7C.050688F3-ONC1256CCD.0006D312@guardianit.se>; from Mathias.Sundman@sungard.se on Fri, Feb 14, 2003 at 02:28:47AM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 15 22:30:05 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Feb 13 17:57:04 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christoph Hellwig <hch@lst.de>
-Cc: jamesg@filanet.com, linux1394-devel@lists.sourceforge.net
+To: Mathias Sundman <Mathias.Sundman@sungard.se>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 11, 2003 at 10:42:07AM +0100, Christoph Hellwig wrote:
-> This patch moves over the sbp2 driver in 2.5.60 to my new scsi_add_host /
-> scsi_remove_host scheme to allow proper hotplugging of hosts.  This
-> should allow the driver to detect any new ieee1394 stroage device at
-> runtime.  Unfortunately I don't have any ieee1394 hardware so the patch
-> is likely to be totally hosed - but it should be a guide on how to get
-> this working in 2.5 anyway and remove lots of cruft due to the <= 2.4
-> scsi midlayer misdesign.
+* Mathias Sundman (Mathias.Sundman@sungard.se) wrote:
+> Guess you=B4re right(Ofcource you are :)). It just bothers me that
+> I should have to do another unneccessary memcpy. First from the
+> IP packet into my own buffer, and then from there into the DMA
+> buffer. With an API like the write() API, there would only be
+> one memcpy.
 
-FYI, I just did an initial test of this patch and it did not succeed in
-adding any of the drives to the scsi layer. It only registered the
-driver (no hosts). Haven't looked into yet (will do tomorrow), but
-figured you'd want to know the status of the patch.
+Right but I think some kind of intermediate buffering is necessary, in
+order to match the reception rate to the transmission
+rate. (theoretically they should be equal, but in practice there will
+probably be occasional delays in either the transmitter or receiver
+due to interrupt handling latency)...
 
+> Another nice type of API would have been something like
+> the dv1394 API, where you could mmap the DMA buffer into
+> userspace, and fill it with CIP packets from there. Then
+> again, it would only be one memcpy.
 
-Ben
+Rawiso does mmap the DMA buffer. In the callback API, you are passed a
+pointer directly into the DMA buffer. In the write() API, libraw
+copies the data into the DMA buffer. It should be possible for write()
+to also be zero-copy (transmit directly from the user-supplied
+buffer), but I haven't implemented that yet.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Regards,
+Dan
 
 
 
