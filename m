@@ -1,35 +1,42 @@
-From: Dan Maas <dmaas@maasdigital.com>
+Message-ID: <3DE3D2D9.3090705@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
 Subject: Re: Problems with new rawISO - API.
-Message-ID: <20021126150345.A11056@morpheus>
-References: <JLEJKDDDJJPLMPDKAIMOKEPPCAAA.kuebler@ira.uka.de> <1038319870.19638.267.camel@kino.dennedy.org> <20021126143042.B10981@morpheus> <1038339663.19637.358.camel@kino.dennedy.org>
-Mime-Version: 1.0
-In-Reply-To: <1038339663.19637.358.camel@kino.dennedy.org>; from dan@dennedy.org on Tue, Nov 26, 2002 at 02:41:03PM -0500
+References: <JLEJKDDDJJPLMPDKAIMOKEPPCAAA.kuebler@ira.uka.de> <20021126044636.A10353@morpheus>  <3DE3A18A.4060806@keyww.com> <1038339896.19637.363.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 26 12:04:25 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Nov 26 12:01:31 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
-Cc: Carsten K?bler <kuebler@ira.uka.de>, "Linux1394-Devel@Lists.     Sourceforge. Net" <linux1394-devel@lists.sourceforge.net>
+Cc: "Linux1394-Devel@Lists. \"\"Sourceforge. Net" <linux1394-devel@lists.sourceforge.net>, kuebler@ira.uka.de
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> Correct, I just tested with start_on_cycle and it works. It must be
-> a combination of start_on_cycle and a callback return status of
-> DEFER that appears a block on raw1394_loop_iterate.
+Dan Dennedy wrote:
+> On Tue, 2002-11-26 at 11:30, Travis Griggs wrote:
+>  > Dan, those are the programs I put together (howdysend and howdyget).
+>  >
+>  > Carsten, those programs are for testing ISO xmit/rcv between two PCs (or
+>  > between two 1394 cards in the same PC). When they work, you should be
+>  > able to start howdysend (ISOPutter) in one terminal and howdyget
+>  > (ISOGetter) in another terminal. In the get terminal, you should see a
+>  > quickly repeating stream of Hello World XXXXXXXX where XXXXXXXX is an
+>  > incrementing hex value. Good luck.
+> 
+> Okay, I just tested between 2 cards, and it they are working fine for me
+> too. Carsten, once you see ISOGetter/howdyget working in the console, I
+> recommend you redirect the output to a text file, and then view it.
+> Otherwise, the odd output to the console may deceive you.
 
-Yes, I don't think DEFER works correctly. The problem is that
-ISO_ACTIVITY events are edge-triggered rather than level-triggered, so
-if the handler defers, then the next call to raw1394_loop_iterate will
-block.
+I'd say get rid of the printf debugging statements too. :)
 
-I think a solution would be to add an ioctl() or a write() event to
-raw1394 that simply queues a new ISO_ACTIVITY event. So DEFER would
-queue an event, and raw1394_loop_iterate would pick it up next time
-around.
+Maybe I'll touch these up later today (put the right return code in) and 
+put them... ...somewhere.
 
-Regards,
-Dan
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
+
 
 
 
