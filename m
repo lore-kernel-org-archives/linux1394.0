@@ -1,67 +1,40 @@
-From: Christoph Hellwig <hch@lst.de>
-Subject: Re: [uClinux-dev] RFC: PATCH to support IEEE1394 on non-PCI / non-MMU platforms
-Message-ID: <20041114091248.GA30771@lst.de>
-References: <41926EBF.6000006@mailcan.com>
-Mime-Version: 1.0
-In-Reply-To: <41926EBF.6000006@mailcan.com>
+From: Dmitry Torokhov <dtor_core@ameritech.net>
+Subject: Re: [PATCH 3/3] raw1394: sysfs support via class_simple
+References: <4196D308.60801@gentoo.org>
+In-Reply-To: <4196D308.60801@gentoo.org>
+MIME-Version: 1.0
+Message-Id: <200411140142.56071.dtor_core@ameritech.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 14 01:13:04 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Nov 13 22:44:00 2004
+Content-Type: text/plain;
+  charset="utf-8"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Leon Woestenberg <leonw@mailcan.com>
-Cc: uClinux development list <uclinux-dev@uclinux.org>, linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: Daniel Drake <dsd@gentoo.org>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net
 
-> +#ifdef CONFIG_PCI
->  	prog->kvirt = pci_alloc_consistent(dev, n_bytes, &prog->bus_addr);
-> +#else
-> +	prog->kvirt = kmalloc(n_bytes, in_interrupt()? GFP_ATOMIC: GFP_KERNEL);
-> +#endif
->  	if (!prog->kvirt) {
->  		printk(KERN_ERR "dma_prog_region_alloc: pci_alloc_consistent() failed\n");
->  		dma_prog_region_free(prog);
-> @@ -45,7 +49,11 @@
->  void dma_prog_region_free(struct dma_prog_region *prog)
->  {
->  	if (prog->kvirt) {
-> +#ifdef CONFIG_PCI
->  		pci_free_consistent(prog->dev, prog->n_pages << PAGE_SHIFT, prog->kvirt, prog->bus_addr);
-> +#else
-> +		kfree(prog->kvirt);
-> +#endif
+On Saturday 13 November 2004 10:37 pm, Daniel Drake wrote:
+> Adds basic sysfs support for udev etc.
+> Ideally we should link into the ieee1394 sysfs class, but it doesn't seem 
+> extensible in that manner.
 
-Please don't do things like this.  Use dma_alloc_coherent /
-dma_free_coherent (aka the generic routines) instead of the pci specific
-ones everywhere.  Also replace the struct pci_dev * with a struct device
-* and then you can derive that one either from the pci_dev or from your
-platform's busses implementation.
+Hmm, with the exception of raw1394, the rest of ieee1394 subsystem does
+not need its own classes as 1394 devices hook up into other subsystems
+(SCSI, NET) and are classified with the rest of the devices in those
+systems. After all userspace does not really care whether eth0 is on
+PCI, ISA or IEEE1394, all it needs to know that it is just another network
+interface. Am I missing something?
+ 
+> For now, class_simple will do.
+> 
+> Depends on the previous whitespace fix patch.
+> 
+> Signed-off-by: Daniel Drake <dsd@gentoo.org>
+> 
 
-> +#ifdef CONFIG_PCI
->  	dma->n_dma_pages = pci_map_sg(dev, dma->sglist, dma->n_pages, direction);
-> -
-> +#else
-> +	dma->n_dma_pages = dma->n_pages;
-> +	for (i = 0; i < dma->n_pages; i++) {
-> +		dma->sglist[i].dma_address = virt_to_bus(page_address(dma->sglist[i].page));
-> +	}
-> +#endif
-
-Dito here (use dma_map_sg/dma_unmap_sg) - note that virt_to_bus is
-deprecated and shouldn't be used at all.
-
-> -	depends on PCI || BROKEN
-> +#	depends on PCI || BROKEN
-
-Please don't unbcomment things in the Kconfig - just remove it once it's
-not true anymore.
-
-> +comment "OHCI-1394 requires PCI"
-> +	depends on IEEE1394 && PCI=n
-
-bogus.  With the partial patch you sent it still depends on PCI.
-Once you submit your bus glue make it depend on PCI || YOUR_BUS
-
+-- 
+Dmitry
 
 
 
