@@ -1,77 +1,82 @@
-Message-ID: <XFMail.20030501143816.balazs.konya@quark.lu.se>
+Content-Class: urn:content-classes:message
 MIME-Version: 1.0
-From: Balazs Konya <balazs.konya@quark.lu.se>
-Subject: ohci1394_1: Transmit DMA FIFO ctx=0 is full
+Subject: RE: A question for the rawiso and OHCI experts
+Message-ID: <0F88EBFA1ECDAB429C6E2500803A109611CDDB@exchange.ttcdas.com>
+From: "Alberto Perez" <APerez@TTCDAS.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  1 05:39:09 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu May  1 05:23:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+I wonder if the ether1394_iso function is taking take of wrapping of the is=
+o ring correctly. That can cause the Oops that you are seeing.=20
+Regards,
+Al=20
 
-I am trying to set up an external raid of 6 250GB Maxtor disks via ieee1394.
-
-If I connect the six disks to the same firewire card and 
-the raid begins the synchronization  the log gets filled with 
-
---
-Apr 30 04:02:42 hathi kernel: ohci1394_1: Transmit DMA FIFO ctx=0 is full...
-waiting
-Apr 30 04:03:52 hathi last message repeated 12 times
-Apr 30 04:05:18 hathi last message repeated 6 times
---
-
-the ohci info:
-$cat /proc/scsi/sbp2_1/2
-Host scsi2             : SBP-2 IEEE-1394 (ohci1394)
-Driver version         : $Rev$ James Goodwin <jamesg@filanet.com>
- 
-Module options         :
-  max_speed            : S800
-  max_sectors          : 255
-  serialize_io         : no
-  exclusive_login      : yes
- 
-Attached devices       :
-  [Channel: 00, Id: 00, Lun: 00]  Direct-Access     Maxtor   5000XT
-  [Channel: 00, Id: 01, Lun: 00]  Direct-Access     Maxtor   5000XT
-  [Channel: 00, Id: 02, Lun: 00]  Direct-Access     Maxtor   5000XT
-  [Channel: 00, Id: 03, Lun: 00]  Direct-Access     Maxtor   5000XT
-  [Channel: 00, Id: 04, Lun: 00]  Direct-Access     Maxtor   5000XT
-  [Channel: 00, Id: 05, Lun: 00]  Direct-Access     Maxtor   5000XT
-
-Then I installed a second card and redistributed the disks as 2+4 among them,
-with this setup I got no warnings.
-
-I made a rough performance check as well with bonnie++, the 6 disks on the same
-card showed a severe performance lost against the 2+4 setup:
-
-####ext raid md1(4+2 disks on 2 cards)
-------Sequential Output------ --Sequential Input- --Random-
-Size K/sec %CP K/sec %CP K/sec %CP K/sec %CP K/sec %CP  /sec %CP
-  1G 17916  78 25613  10 10940   4 22361  88 45036   9 411.0   2
-
-#####ext raid md2(6 disks on the same card)
-Size K/sec %CP K/sec %CP K/sec %CP K/sec %CP K/sec %CP  /sec %CP
-  1G 10850  46 10412   3  4639   1 23740  91 25995   4 404.5   0
+-----Original Message-----
+From: Steve Kinneberg [mailto:kinnebergsteve@acmsystems.com]
+Sent: Wednesday, April 30, 2003 6:16 PM
+To: Dan Maas; Linux1394dev
+Subject: A question for the rawiso and OHCI experts
 
 
-The IEEE source is taken from the www.linux1394.org's 2.4 branch CVS on 28th
-April and compiled against a 2.4.21 kernel. 
+I'm trying to improve some of the stability of eth1394 a bit as well.  I
+can reliably reproduce the problem described below with the latest SVN
+linux-2.4 branch.
+
+The scenario is as follows:
+
+Box A is an x86 (Athlon XP 1700+) and Box B is PowerPC (IBM 405 walnut
+board).  Box A runs an ftp server.  Box B runs an ftp client.  Box B
+downloads large file (uncompressed Linux 2.5 tarball) from Box A.=20
+During ftp transfer, Box B send ARP request via GASP format packet.  Box
+A responds to ARP request also via GASP format packet.  The problem is
+that Box B reports "ohci1394_0: IR DMA error - OHCI error code 0x10"
+repeated 7 times in a row.  When the iso data handler in eth1394 wakes
+up, hpsb_iso_n_ready() reports that 8 packets a ready to be read when in
+reality only, one packet was received.  The eth1394 code the tries to
+loop through 8 packets but but some time after handling the first
+packet, iso->data_buf.kvirt + info->offset points to an invalid address
+and causes a kernel oops.
+
+The number of times the error message is printed is directly related to
+the number of packet that are reported ready and the number of packet
+reported ready is exactly the number of buffers is setup with
+hpsb_iso_recv_init().  That is: I did a test with 16 buffers rather than
+8 and got 15 error message and "16 ready packets".
+
+Another thing to note is that I tried looking up event code 0x10 in the
+OHCI spec, and I could only find that code 0x10 is reserved.
+
+Any insight that anyone could provide would be helpful.
+
+Also, does anyone know what problems may be caused if a packet's data
+buffer crosses a page boundary when sending it via async transmit?  I'm
+seeing this happen on occasion when testing my link fragmentation
+changes which uses sk_buff's memory for the packet data.  This is a
+separate issue from the main one above.  (I can post an updated link
+fragmentation patch for eth1394 for anyone who's interested.)
+
+Thanks for any help anyone can provide.
+--=20
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
 
-I have already contacted  James Goodwin and he writes:
-> That said, I took a quick look at the ohci code, and it appears that this is
-> just a debug message... meaning that the packet can't be put into the
-> transmit queue (as it's full - probably from a lot of disk activity). It is
-> left on the pending queue, so next interrupt the driver will try again. But,
-> you can post this to the linux1394-devel list, as it might make sense to
-> change the size of the transmit queue.
 
-regards,
-Balazs Konya
+-------------------------------------------------------
+This sf.net email is sponsored by:ThinkGeek
+Welcome to geek heaven.
+http://thinkgeek.com/sf
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
