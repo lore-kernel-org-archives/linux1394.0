@@ -1,40 +1,39 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: state of arm_[gs]et_buf() and iso recv mode patches ?
-Message-ID: <20030915094305.GA18045@localhost>
-References: <15398.1063606302@www29.gmx.net>
-Mime-Version: 1.0
-Content-Type: text/plain-8bit
-Content-Disposition: inline
-In-Reply-To: <15398.1063606302@www29.gmx.net>
-Content-Transfer-Encoding: quoted-printable
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+Subject: state of arm_[gs]et_buf() and iso recv mode patches ?
+Message-ID: <15398.1063606302@www29.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 15 02:44:05 2003
+Date: Sun Sep 14 23:14:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from a.neundorf-work@gmx.net (a.neundorf-work@gmx.net):
+Hi, 
+ 
+what's the state of the patches of Alxander Unrau (raw1394_arm_set_buf() and
 
-> How is the work with the two iso receive modes going ? (OHCI=20
-> packet-per-buffer vs. BUFFER_FILL).  I think there was a mail that ther=
-e is
-> no=20
-> equivalent for lynx cards. Nevertheless I would like to see this featur=
-e go
-> in,=20
-> since my app depends on it.=20
+raw1394_arm_get_buf()), for setting/getting the contents on an arm-mapped 
+memory area ? As far as I remember there was consensus that they should be 
+committed into svn. Will it happen ? 
+ 
+How is the work with the two iso receive modes going ? (OHCI 
+packet-per-buffer vs. BUFFER_FILL).  I think there was a mail that there is
+no 
+equivalent for lynx cards. Nevertheless I would like to see this feature go
+in, 
+since my app depends on it. 
+ 
+Bye 
+Alex 
+ 
 
-I wonder also if the BUFFER_FILL mode is going to work with user provided=
- buffers?=20
-This would be a realy usefull feature especially for digital cameras.=20
-
-I think that it does not make sense to leave this feature out because PCI=
-LYNX won=B4t=20
-support it, as long as the presence of this feature can be queried by the=
- application.=20
-
- -Arne
-
-
+-- 
+COMPUTERBILD 15/03: Premium-e-mail-Dienste im Test
+--------------------------------------------------
+1. GMX TopMail - Platz 1 und Testsieger!
+2. GMX ProMail - Platz 2 und Preis-Qualitätssieger!
+3. Arcor - 4. web.de - 5. T-Online - 6. freenet.de - 7. daybyday - 8. e-Post
 
 
 
