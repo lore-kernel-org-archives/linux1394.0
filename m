@@ -1,88 +1,64 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: just found the async write bug
-Message-ID: <000b01c27edf$2e1aa4a0$b50aa8c0@mknecht>
-MIME-Version: 1.0
-In-Reply-To: <005801c27edb$e661ec70$2b416b82@ai.sri.com>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: rawiso update & documentation
+Message-ID: <20021028191151.A22133@morpheus>
+References: <20021025233437.A15431@morpheus> <3DBDAF87.6090606@keyww.com> <20021028171708.B21887@morpheus> <3DBDC344.2000708@keyww.com>
+Mime-Version: 1.0
+In-Reply-To: <3DBDC344.2000708@keyww.com>; from tgriggs@keyww.com on Mon, Oct 28, 2002 at 03:07:48PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 16:13:02 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 28 16:13:01 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'linux1394-devel' <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Kurt wrote "months"
+* Travis Griggs (tgriggs@keyww.com) wrote:
+> Hmmm. I think this is what Kristian is saying as well. So... why not 
+> call a port a card, or a controller, or something other than a port. 
+> This then begs the question... how are the three separate physical ports 
+> on my one card manifest in the API? Or is it all transparent to me? IOW, 
+> if I have two cards, each with three physical ports, and I want to 
+> connect them, does it matter which of the three I plug my cable into? 
+> Will I see any diference in the software?
 
-Mark thought "years"
+Yes, the terminology sucks =). I'll leave it to others to answer these
+questions... (I do have two OHCI cards in my machine, but I only use
+one regularly)
 
-;-)
+> That would probably be safest. And easiest. The API makes it seem like I 
+> could reuse the same handler across all four of them, since the handler 
+> receives both the handle and the channel--if this is not the case, what 
+> is the value derived from getting thoses args in the handler. I guess I 
+> see the value for the handle (in case you want to do another handle 
+> specific op inside the handler), but the channel...
 
-Answer on testing - "No, because no one gets paid and no one wants to do
-it." This is a really big problem all though Linux development circles. It's
-a really big problem...
+Good observation - the channel is passed to the handler in
+anticipation of implementing multi-channel reception =).
 
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Kurt
-Konolige
-Sent: Monday, October 28, 2002 3:44 PM
-To: Dan Dennedy; linux1394-devel
-Subject: RE: just found the async write bug
+> I think I like it the way it is, at least from an API point of view (not 
+> sure what it does to the implementation). I mean you'r saying, for this 
+> handle (which is basically a card), react to data on this channel by 
+> invoking this handler, and configuring the speed, etc for the channel. 
+> What makes most sense to me would be something like
+> 
+> for(iChannel = 0, iChannel< 4;iChannel++)
+> 	raw1394_iso_xmit/recv_init(handle, handler, numBuffers, bufSize, 
+> iChannel, speed, -1)
 
+I would prefer not to allow more than one isochronous stream per
+libraw1394 handle. (how would you specify which stream to start or
+stop? - plus it would complicate the kernel implementation)
 
-Dan, thanks for finding this.  I don't know why my version worked, but it
-did; anyhow it's great to have it straightened out.
+Note that you can have more than one libraw1394 handle associated with
+a given PCI card.
 
-This brings up a disturbing point, though -- if something as basic as async
-write of a quadlet could be broken, and not be noticed for several months,
-is there an adequate testing protocol in place for major changes like this?
+To accomplish what you want, you'll either need to create four
+libraw1394 handles for the same card, or wait until multi-channel
+reception is implemented.
 
-Cheers --Kurt
-
-> -----Original Message-----
-> From: linux1394-devel-admin@lists.sourceforge.net
-> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Dan
-> Dennedy
-> Sent: Monday, October 28, 2002 2:57 PM
-> To: linux1394-devel
-> Subject: just found the async write bug
->
->
-> The bug afflicted quadlet writes. All data, regardless of size, was
-> being put into the data field of the packet. However, in the case of
-> quadlet, it must be put into the last quadlet of the header. I fixed it
-> in subversion.
->
-> I do not know how Kurt Konolige was able to make it work depending upon
-> version of libraw1394. It was simply broken. Perhaps he was just mislead
-> and not as knee deep in the various versions I am working with. I
-> successfully tested my change against libraw1394-0.9 and current svn
-> version of libraw1394 (merged weihs branch).
->
-> +-DRD-+
->
->
->
->
-> -------------------------------------------------------
-> This sf.net email is sponsored by:ThinkGeek
-> Welcome to geek heaven.
-> http://thinkgeek.com/sf
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
-
-
--------------------------------------------------------
-This sf.net email is sponsored by:ThinkGeek
-Welcome to geek heaven.
-http://thinkgeek.com/sf
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
-
+Regards,
+Dan
 
 
 
