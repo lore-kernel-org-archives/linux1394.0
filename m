@@ -1,32 +1,28 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Video1394 working on sparc64
-Message-ID: <20030211174603.GB367@phunnypharm.org>
+Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
+Message-ID: <20030211160330.GY2522@phunnypharm.org>
+References: <20030211104206.A21359@lst.de>
 Mime-Version: 1.0
+In-Reply-To: <20030211104206.A21359@lst.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 11 09:48:51 2003
+Date: Tue Feb 11 08:05:14 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: libdc1394-devel@lists.sourceforge.net
+To: Christoph Hellwig <hch@lst.de>
+Cc: jamesg@filanet.com, linux1394-devel@lists.sourceforge.net
 
-I just captured multiple frames via coriander's video1394 interface
-through a Unibrain Fire-i 1.2 camera (donated by
-turnkey-solutions.com.au and street-vision.com just for this purpose).
+On Tue, Feb 11, 2003 at 10:42:07AM +0100, Christoph Hellwig wrote:
+> This patch moves over the sbp2 driver in 2.5.60 to my new scsi_add_host /
+> scsi_remove_host scheme to allow proper hotplugging of hosts.  This
+> should allow the driver to detect any new ieee1394 stroage device at
+> runtime.  Unfortunately I don't have any ieee1394 hardware so the patch
+> is likely to be totally hosed - but it should be a guide on how to get
+> this working in 2.5 anyway and remove lots of cruft due to the <= 2.4
+> scsi midlayer misdesign.
 
-This was under a 2.4.21-pre4 kernel. It means two things:
-
-1) The conversion to the dma routines was a success. No more portability
-   problems, and no more 800meg memory limit for i386 users.
-
-2) The new ioctl interface works. I just converted libdc1394 and
-   recompiled it. Coriander worked after that. So anything using
-   libdc1394 will be easy to fix (the ABI/API between dc1394 and apps
-   does not change with the new video1394 ioctl's).
-
-I am going to commit all this to the linux-2.4 branch and post a patch
-for libdc1394 to use the new API.
+Thanks. I'll see if I can test it in the next few days.
 
 -- 
 Debian     - http://www.debian.org/
