@@ -1,40 +1,27 @@
-Message-ID: <3FD78FFF.9070200@gmx.de>
-From: Matthias Wenzel <maZZoo@gmx.de>
+Message-Id: <200312102122.hBALMsQo013876@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: loop_iterate and pthreads
+In-Reply-To: <471345304.20031209202759@php-site.de>
 MIME-Version: 1.0
-Subject: Re: /dev/raw1394 documentation
-References: <3FD4DAF6.7010809@gmx.de> <20031208221950.GN586@phunnypharm.org>
-In-Reply-To: <20031208221950.GN586@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 10 13:44:02 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Dec 10 13:24:07 2003
+Content-Type: TEXT/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: matthias@php-site.de
+Cc: linux1394-devel@lists.sourceforge.net
 
-Ben Collins wrote:
-> On Mon, Dec 08, 2003 at 09:11:34PM +0100, Matthias Wenzel wrote:
-> 
->>Is there any furter documentation on handling /dev/raw1394 ? And yes I 
->>mean /dev/raw1394, not libraw1394.
->>Is there some example code (besides libraw1394) that uses /dev/raw1394 ?
->>Explanations of ioctls or alike?
-> 
-> There are docs on linux1394.org, and as always there's the raw1394
-> driver itself.
+On  9 Dec, Matthias H=E4nel wrote:
+> PS.: What's wrong with sourceforge? The list archive is broken since 9
+> days.
 
-I couldn't find any /dev/raw1394 docs on linux1394.org - always willing 
-to provide some docs once I'm there. Did I not look close enough?
-
-libraw1394 doesn't call any ioctl() !? All I can see is R/W of struct 
-raw1394_request .
-Who ever handled the ioctl in /usr/src/linux/drivers/ieee1394/raw1394.c ?
-What's the use of those?
-
-Using 2.6.X BTW.
-
-Thanks,
-
-Matthias
+Here is a fallback:
+http://marc.theaimsgroup.com/?l=3Dlinux1394-devel
+http://marc.theaimsgroup.com/?l=3Dlinux1394-user
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D--=3D=3D =3D=3D-- -=3D-=3D-
+http://arcgraph.de/sr/
 
 
 
