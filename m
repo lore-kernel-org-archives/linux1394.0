@@ -1,31 +1,36 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: missing prototypes in branches/linux-2.4/csr.c
-Message-ID: <20030828182902.GO8140@phunnypharm.org>
-References: <20030827145445.GA26455@suse.de>
+Subject: Re: [PATCH] fix printk parameter types
+Message-ID: <20030828173857.GL8140@phunnypharm.org>
+References: <20030827220016.08c6eed0.rddunlap@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <20030827145445.GA26455@suse.de>
+In-Reply-To: <20030827220016.08c6eed0.rddunlap@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug 28 11:39:05 2003
+Date: Thu Aug 28 10:49:04 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: linux1394-devel@lists.sourceforge.net, Manfred Weihs <weihs@ict.tuwien.ac.at>
+To: "Randy.Dunlap" <rddunlap@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net, akpm@osdl.org
 
-> @@ -20,6 +20,8 @@
->  #include <linux/string.h>
->  #include <linux/module.h> /* needed for MODULE_PARM */
->  #include <linux/param.h>
-> +#include <linux/spinlock.h>
-> +#include <asm/system.h>
+On Wed, Aug 27, 2003 at 10:00:16PM -0700, Randy.Dunlap wrote:
 > 
->  #include "ieee1394_types.h"
->  #include "hosts.h"
+> Please apply.
+> 
+> patch_name:	fw_printk_sizes.patch
+> patch_version:	2003-08-27.18:16:22
+> author:		Randy.Dunlap <rddunlap@osdl.org>
+> description:	ieee1394: fix gcc warnings of incorrect printk
+> 		parameter types;
+> product:	Linux
+> product_versions: 260-test4
+> maintainer:	bcollins@debian.org
+> diffstat:	=
+>  drivers/ieee1394/ieee1394_transactions.c |    2 +-
+>  drivers/ieee1394/raw1394.c               |    4 ++--
+>  2 files changed, 3 insertions(+), 3 deletions(-)
 
-Is there a direct need for asm/system.h? From what I can see,
-linux/spinlock.h includes it already, so I just want to make sure there
-is some other direct need for asm/system.h before I apply this.
+Applied, thanks.
 
 -- 
 Debian     - http://www.debian.org/
