@@ -1,44 +1,76 @@
-Message-ID: <4044C611.5060208@mailcan.com>
-From: Leon Woestenberg <leonw@mailcan.com>
-MIME-Version: 1.0
-Subject: Re: [PATCH] csr1212 compile fix
-References: <Pine.GSO.4.58.0402291708460.7483@waterleaf.sonytel.be>
-In-Reply-To: <Pine.GSO.4.58.0402291708460.7483@waterleaf.sonytel.be>
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040301041558.GJ1078@phunnypharm.org>
+References: <20040301041558.GJ1078@phunnypharm.org>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-Y0vM1e9xAsA2X+qErLJz"
+Message-Id: <1078243706.15928.57.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 09:55:05 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar  2 08:22:08 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Geert Uytterhoeven <geert@linux-m68k.org>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Development <linux-kernel@vger.kernel.org>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hello Geert,
+--=-Y0vM1e9xAsA2X+qErLJz
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Geert Uytterhoeven wrote:
-> 	Hi Ben,
-> 
-> in_interrupt() needs #include <linux/sched.h> on some platforms (e.g. m68k).
-> 
-> BTW, shouldn't most of the IEEE1394 stuff depend on CONFIG_PCI? E.g.
-> drivers/ieee1394/dma.c uses struct pci_dev and needs pci_alloc_consistent() and
-> friends.
-> 
-> (All found while trying to enable as many drivers as possible)
-> 
-Although most OHCI implementations are PCI based, there are embedded 
-link controllers that are not (OHCI nor) PCI-based.
+On Sun, 2004-02-29 at 23:15, Ben Collins wrote:
+> Anyone using these drivers willing to make the changes to support the
+> rawiso code (iso.c) as opposed to directly accessing OHCI? This would
+> decouple these drivers from OHCI1394 and would make them more portable
+> for new adapters (or adapters on embedded systems).
 
-Here is a driver by Steve Kinneberg that shows how he removed the 
-dependencies on CONFIG_PCI and written around the DMA functions.
+Obviously, libiec61883 would be a big help. I have been thinking more
+about work on libiec61883 for the following reasons:
+1) I want to add rawiso support to dvgrab, so I should put my routine
+that collects and properly places DIF packets within a frame there.
+2) I have had libplug1394 in unreleased libavc1394 for a long time now,
+and libiec61883 is a better place for it.
+3) I have some basic connection mangement procedures code in dv1394d,
+that I should copy into this lib for a more appropriate home and for
+re-use.
 
-http://mailman.uclinux.org/pipermail/uclinux-dev/2004-January/023691.html
+All of the above are easy to accomplish as well as the following:
+1) I have mpeg2-ts reception code in a mpg1394grab program that could
+easily be put in.
+2) DV transmission code is also easy.
+3) We have mpeg2-ts transmission code in ddr1394, but it needs to be
+converted from C++.
+4) Someone could rip core amdtpplay functionality for inclusion.
 
-Based on this driver (thanks again Steve if you read this) we are adding 
-support for a Philips link layer device.
+Next, the rawiso API has some recent changes to accomodate more explicit
+control over the receive mode, and I suspect at least one more change is
+required to make it suitable as a new backend for libdc1394. It needs to
+provide a timestamp somehow when a packet with the sync bit is set (at
+the beginning of a frame instead of the end as currently in video1394).
+I think this is very important to get resolved to render the API stable.
 
-Regards,
+Finally, my feeling is that with the above, dv1394 and video1394 are
+completely unnecessary. IMHO, the only reason then to have protocol
+modules is to make DV and IIDC compatible with V4L2. I see the V4L2
+header already includes a DV format identifier. Also, many other
+providers of MPEG2-TS, like the WinTV PVR, are V4L2 compliant. Or,
+should the vloopback module be updated and made a standard kernel module
+to facilitate userspace providers based upon libiec61883 and libdc1394?
+I already have a decent V4L provider for libdc1394 that I have
+continually improved upon over the past few months.
 
-Leon.
+
+
+--=-Y0vM1e9xAsA2X+qErLJz
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQBARLF6RYZi/OsSN+sRAigHAKDnCQaM4I9ov5egilNI+wWT/wKf6QCdEsKH
+YFBGe9arf/YRDYbtBJ3HWK0=
+=rLfa
+-----END PGP SIGNATURE-----
+
+--=-Y0vM1e9xAsA2X+qErLJz--
 
 
 
