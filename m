@@ -1,40 +1,17 @@
-From: "Matt Pujol" <mattp@lsil.com>
 Subject: RE: Still EXPERIMENTAL?
-Message-Id: <LCEIIHMNDMMNBIKJGOEKMEPKDDAA.mattp@lsil.com>
-MIME-Version: 1.0
-In-Reply-To: <1035259822.21042.48.camel@kino.dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1035245072.12676.68.camel@stevek>
+References: <LCEIIHMNDMMNBIKJGOEKEEPFDDAA.mattp@lsil.com> 
+	<1035245072.12676.68.camel@stevek>
+Message-Id: <1035259822.21042.48.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 22:28:05 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
+Date: Mon Oct 21 21:28:02 2002
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>, Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
-
-The driver doesn't report on the 1394 bus that it's IRM capable either.
-
-/***********************
-Matt Pujol
-CoreWare Product Marketing 
-USB and 1394 CoreWare Technologies
-Consumer Custom Solutions Division
-
-LSI Logic
-2001 Danfield Court
-Fort Collins, Co 80525
-970-206-5816
-970-206-5116 fax
-matt.pujol@lsil.com
-***********************/
-
------Original Message-----
-From: Dan Dennedy [mailto:dan@dennedy.org]
-Sent: Monday, October 21, 2002 10:10 PM
-To: Steve Kinneberg
-Cc: Matt Pujol; Linux1394dev
-Subject: RE: Still EXPERIMENTAL?
-
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Matt Pujol <mattp@lsil.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
 On Mon, 2002-10-21 at 20:04, Steve Kinneberg wrote:
 > 
