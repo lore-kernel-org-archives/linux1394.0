@@ -1,27 +1,26 @@
-From: Christian Iversen <chrivers@iversen-net.dk>
-Subject: Re: Fw: FireWire DVD-R ... a never ending story
-References: <20041127012539.5fe2b819.akpm@osdl.org>
-In-Reply-To: <20041127012539.5fe2b819.akpm@osdl.org>
+Message-ID: <41A861AF.8070104@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
 MIME-Version: 1.0
-Message-Id: <200411280241.56568.chrivers@iversen-net.dk>
+Subject: Re: Problems with Dell, PCMCIA firewire and external hard drive
+References: <m3u0rc73yo.fsf@shadow.org.uk>
+In-Reply-To: <m3u0rc73yo.fsf@shadow.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 27 17:43:02 2004
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Sat Nov 27 08:58:46 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On Saturday 27 November 2004 10:25, Andrew Morton wrote:
-> Begin forwarded message:
->...
+Rich Walker wrote:
+> ieee1394: sbp2: aborting sbp2 command
+> Current Debian kernel for 2.6-686 - I think 2.6.8.
 
-Did anyone else get that message 20+ times so far?
-
+Did you try http://linux1394.org/faq.php#sbp2abort ?
 -- 
-Regards,
-Christian Iversen
+Stefan Richter
+-=====-=-=-- =-== ==-==
+http://arcgraph.de/sr/
 
 
 
