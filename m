@@ -1,52 +1,37 @@
-Message-ID: <3E87F1CA.70505@oxsemi.com>
-From: Duncan Beadnell <duncan.beadnell@oxsemi.com>
-MIME-Version: 1.0
-Subject: Re: sbp2 non exclusive login
-References: <20030331033419.GF21545@ca-server1.us.oracle.com>
-In-Reply-To: <20030331033419.GF21545@ca-server1.us.oracle.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: eth1394 link fragmentation
+Message-ID: <20030331065445.GE28258@phunnypharm.org>
+References: <A11077E28200D51182EA00D0B77552530566F776@xin02.india.hp.com>
+Mime-Version: 1.0
+In-Reply-To: <A11077E28200D51182EA00D0B77552530566F776@xin02.india.hp.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 30 23:44:06 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Mar 30 22:57:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wim Coekaerts <wim.coekaerts@oracle.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "KR,RAMAPRASAD (HP-India,ex2)" <ramaprasad.kr@hp.com>
+Cc: 'Steve Kinneberg' <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
+> You are right. But the reason I changed it is given below, please 
+> correct me if I am wrong:
+> 
+> If we set p->data = skb->data, then when free_hpsb_packet() is called,
+> it ends doing a kfree(packet->data), and then later eth1394 also does
+> a dev_kfree_skb() on that skb. And I feel that was causing the crash
+> Steve referred to in his initial mail.
 
-Wim Coekaerts wrote:
-> Is there any way to detect if non exlcusive login succeeded or not ? eg
-> is it possible to probe the firmware/chipset for a guarantee. we have
-> had no problems what soever with the oxford911 stuff, but a number of
-> other's disks with the WDC chipset etc have failed, we couldn't use them
-> as shared disk. I was wodnering if there was an easy way to detect it, I
-> don't have the specs right in front of me.
-
-If you perform a "Query Login" before the "Login" you can find out how 
-many concurrent logins the device supports and how many logins are 
-currently active. If there are already devices logged in then an 
-exclusive login would fail. If no logins are currently used then the 
-exclusive login should succeed.  If a device only supports one login 
-then the login is effectively exclusive whether you set the exclusive 
-bit or not.
-
-It may actually just be simpler to attempt the exclusive login and see 
-if it succeeds or not.
-
-regards,
-
-Duncan.
-
+Whoa, I don't like the look of this at all. For now, I would prefer that
+you set packet->data to NULL before calling free_hpsb_packet(). I want
+to fix this alloc/free thing so that free at the very least checks
+data_size before calling kfree on packet->data. I know kfree can handle
+NULL's, but that's not the point.
 
 -- 
-Duncan Beadnell                      Email: duncan.beadnell@oxsemi.com
-Senior R&D Engineer            Direct Line:         +44 (0)1235 824907
-______________________________________________________________________
-Oxford Semiconductor Ltd,              Switchboard: +44 (0)1235 824900
-25 Milton Park,                                Fax: +44 (0)1235 821141
-Abingdon, Oxfordshire,                         Web:     www.oxsemi.com
-OX14 4SH, UK.
-
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
