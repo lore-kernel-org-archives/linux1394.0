@@ -1,72 +1,68 @@
-From: Unrau Alexander <unrau@papillon.ru>
-Subject: Re: libraw1394: inconsistent data types
-Message-Id: <20030828123228.6e5ef187.unrau@papillon.ru>
-In-Reply-To: <3F4CFF5E.7060107@ict.tuwien.ac.at>
-References: <3F4A2636.4040200@ict.tuwien.ac.at>
-	<14336.1061878006@www47.gmx.net>
-	<20030827195430.1d61d560.unrau@papillon.ru>
-	<3F4CFF5E.7060107@ict.tuwien.ac.at>
+From: "Randy.Dunlap" <rddunlap@osdl.org>
+Subject: [PATCH] fix printk parameter types
+Message-Id: <20030827220016.08c6eed0.rddunlap@osdl.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug 27 23:34:02 2003
+Date: Wed Aug 27 22:03:02 2003
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: akpm@osdl.org, bcollins@debian.org
 
-> It seems I misinterpreted the purpose. I thought the main purpose was to 
-> put a new image into a mapped area, maybe one mapped read-only. In that 
-> case such function would be the only way to change the content of the 
-> area (besides unmapping and mapping newly).
-> 
-> Does the copying really impose that serious performance problems? How 
-> much did your performance improve after applying your patches? And what 
-> does your application do?
+Please apply.
 
-I transfer image frames from custom CCD video camera. Application start
-transfer frame one by one. On start transfer frame, CCD video camera write
-frame to ARM-buffer on my Linux PC (Pentium-4 1.7GHz) with size of one
-frame - 1MBytes and above.
-Each frame divided on a numbers of asinchronous write transaction with 2 
-KBytes data payload. Data transfer on maximum speed of my CCD camera - 20 
-MBytes/s.
+patch_name:	fw_printk_sizes.patch
+patch_version:	2003-08-27.18:16:22
+author:		Randy.Dunlap <rddunlap@osdl.org>
+description:	ieee1394: fix gcc warnings of incorrect printk
+		parameter types;
+product:	Linux
+product_versions: 260-test4
+maintainer:	bcollins@debian.org
+diffstat:	=
+ drivers/ieee1394/ieee1394_transactions.c |    2 +-
+ drivers/ieee1394/raw1394.c               |    4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
 
 
-1. Before applying my patches speed was less than 10MBytes/s, with 100%
-   CPU load. :(
-   Test application simplify copying recieved data to buffer and do nothing more.
-   On each write transaction to ARM address space called raw1394.c:arm_write()
-   function (in raw1394.o module).
-   It function do:
-   1. Search ARM buffer (very fast if a number of ARM buffers is small) 
-   2. Copying new data to ARM buffer (very fast).
-   3. If notification_options ARM_WRITE is set then:
-      - allocated pending request.
-      - allacated and initialised buffer with arm_request, arm_response,
-        arm_request_response and data buffer, and copying to it recieved
-        data.
-      - request pushed to the queue.
-      When pending_request queue not empty wake up raw1394.c:raw1394_read()
-      and:
-      - copying request and data to user space.
-      - removed pending_request from queue and free it.
-      - return control to user space application, that in my case
-        (and more other cases) copying data to self buffer, and call
-        read() again.
-      In my case recieved packets pushed to queue faster than poped from it,
-      therefore pending_request queue size is up.
-   Item 3 very strongly reduces performance.
+diff -Naur ./drivers/ieee1394/ieee1394_transactions.c~fwsizet ./drivers/ieee1394/ieee1394_transactions.c
+--- ./drivers/ieee1394/ieee1394_transactions.c~fwsizet	Fri Aug 22 16:53:54 2003
++++ ./drivers/ieee1394/ieee1394_transactions.c	Wed Aug 27 09:50:01 2003
+@@ -580,7 +580,7 @@
+ 	u16 specifier_id_hi = (specifier_id & 0x00ffff00) >> 8;
+ 	u8 specifier_id_lo = specifier_id & 0xff;
+ 
+-	HPSB_VERBOSE("Send GASP: channel = %d, length = %d", channel, length);
++	HPSB_VERBOSE("Send GASP: channel = %d, length = %Zd", channel, length);
+ 
+ 	length += 8;
+ 
+diff -Naur ./drivers/ieee1394/raw1394.c~fwsizet ./drivers/ieee1394/raw1394.c
+--- ./drivers/ieee1394/raw1394.c~fwsizet	Fri Aug 22 16:50:56 2003
++++ ./drivers/ieee1394/raw1394.c	Wed Aug 27 09:52:13 2003
+@@ -892,7 +892,7 @@
+         struct arm_request_response *arm_req_resp = NULL;
+ 
+         DBGMSG("arm_read  called by node: %X"
+-              "addr: %4.4x %8.8x length: %u", nodeid,
++              "addr: %4.4x %8.8x length: %Zu", nodeid,
+               (u16) ((addr >>32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
+               length);
+         spin_lock(&host_info_lock);
+@@ -1028,7 +1028,7 @@
+         struct arm_request_response *arm_req_resp = NULL;
+ 
+         DBGMSG("arm_write called by node: %X"
+-              "addr: %4.4x %8.8x length: %u", nodeid,
++              "addr: %4.4x %8.8x length: %Zu", nodeid,
+               (u16) ((addr >>32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
+               length);
+         spin_lock(&host_info_lock);
 
-2. After applying my patches speed was 20MBytes/s, with 25% system
-   and ~0% user CPU load.
-   Test application copying all frame from mmap-ed area to user space buffer
-   at end of transfer frame, and do not used notification on each write
-   transaction to ARM address space.
 
--- 
-Unrau Alexander
-Papillon Systems
-ICQ#66740044
+--
+~Randy
 
 
 
