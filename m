@@ -1,39 +1,45 @@
-Subject: Re: SVN trouble
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <20030307130055.GA1475@phunnypharm.org>
-References: <1046973405.959.8.camel@paragon.slim>
-	 <20030306181239.GA722@phunnypharm.org>
-	 <1047032514.3660.5.camel@paragon.slim>
-	 <20030307130055.GA1475@phunnypharm.org>
-Message-Id: <1047291565.19500.22.camel@zion.wanadoo.fr>
+From: iowa@gmx.net
+Subject: multiple LUN support?
+Message-ID: <20030309200047.A949@telecoma.net>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 10 02:19:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Mar  9 19:57:18 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-03-07 at 14:00, Ben Collins wrote:
+hello,
 
-> 0.18 is new enougg. Just use the correct URL for checking out the repo.
+i have problems getting the second harddrive recognized
+under the following setup:
 
-Here, using 0.18.1 from debian sid (on ppc)
+1 x external firewire enclosure (Oxford 911)
+2 x seagate barracuda V 120gb harddrives
+redhat rawhide 2.4.20-2.9
+ohci1394: $Rev: 693 $
+TSB12LV26 ohci pci firewire card
 
-benh@zion:~/kernels$ svn checkout svn://svn.linux1394.org/ieee1394/trunk ieee1394
- 
-svn_error: #21080 : <Bad URL passed to RA layer>
-  Unrecognized URL scheme: svn://svn.linux1394.org/ieee1394/trunk
+i can access the first(?) harddrive without any problems
+and both show up under windows xp, where i get the harddrives
+recognized as:
 
-If I so svn --version, it shows :
+Oxford 911G IEEE 1394 SBP2 Device at LUN 0
+Unknown Vendor and Model IEEE 1394 SBP2 Device at LUN 1
 
-* ra_svn : Module for accessing a repository using the svn network protocol.
-  - handles 'svn' schema
+it was pointed out to me on linux1394-user that multiple
+LUNs per device might not be supported in the 2.4 1394
+branch.
 
-What's wrong ?
+i found an older thread about this topic, but it is 
+unclear if that code made it into the main branch.
 
-Ben.
+http://www.geocrawler.com/mail/thread.php3?subject=sbp2+multi-LUN+for+DVD+jukebox&list=2711
+
+any other pointers about multiple LUNs support?
+
+cheers,
+-iowa
 
 
 
