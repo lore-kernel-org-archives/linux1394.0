@@ -1,34 +1,38 @@
-From: Dan Christian <Daniel.A.Christian@NASA.gov>
-Reply-To: Daniel.A.Christian@NASA.gov
-Subject: 2.4.21/962 build problem
-MIME-Version: 1.0
-Message-Id: <200306181620.37985.Daniel.A.Christian@NASA.gov>
+Subject: Re: how to do async
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <3EEE2ADC.8000702@keyww.com>
+References: <3EEE2ADC.8000702@keyww.com>
+Message-Id: <1055973332.2581.7.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 16:21:08 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 8bit
+Date: Wed Jun 18 14:57:07 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I'm having some trouble building 2.4.21 using the nightly tarball 
-(revision 962).
+On Mon, 2003-06-16 at 16:38, Travis Griggs wrote:
+> I know there are some nice little example programs out there of doing
+> isoc communications, because Dan and I wrote them :) Is there some
+> equivalents for async? For isoc, there is a generic library (libraw),
+> is there a generic api for the async stuff. I need to xmit on, an
+> arbitrary basis, 4MB chunks of data between two devices.
 
-First of all the tarball seems to be missing Config.in.  So I used the 
-one from 2.4.21.  That lets "make oldconfig" work.
+libraw1394 is the primary lib for async. You can read and write
+addresses and use FCP (function control protocol). libdc1394 is a good
+example of reading and writing to addresses for camera control.
+libavc1394 is a good example of FCP for tape transport control. Then,
+there is the somewhat new ARM (address range mapping) to allow your
+device to be read and written. Again, there is an example of the use of
+ARM in libavc1394 CVS ONLY. I can not think of an example off the top of
+my head that implements a generic data transfer. Some folks recently
+posting to the list are using the ARM feature for that. At this point,
+though, it appears eth1394 is quite usable and then you can just use
+regular socket communications to transfer your data.
 
-Second, it fails in "make dep" with this message:
 
-make -C ieee1394 fastdep
-make[4]: Entering directory `/usr/src/linux-2.4.21/drivers/ieee1394'
-make[4]: *** No rule to make target `fastdep'.  Stop.
-make[4]: Leaving directory `/usr/src/linux-2.4.21/drivers/ieee1394'
 
-The kernel is building for Athlon-SMP with symbol versioning disabled.
-
-What do I need to do to get this to build?
-
--Dan
 
 
 
