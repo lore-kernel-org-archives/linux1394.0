@@ -1,27 +1,43 @@
-From: Andrew de Quincey <adq_dvb@lidskialf.net>
-Subject: Re: 2.6.0-test7 nforce2 ipod problem
-References: <NDBBLGIKBJENLAMOLFHGKEKIDJAB.mknecht@controlnet.com> <200310281518.37588.adq_dvb@lidskialf.net> <20031028151632.GE7904@phunnypharm.org>
-In-Reply-To: <20031028151632.GE7904@phunnypharm.org>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 2.6.0-test7 nforce2 ipod problem
+Message-ID: <NDBBLGIKBJENLAMOLFHGEENLDJAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Message-Id: <200310282018.00231.adq_dvb@lidskialf.net>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGMENIDJAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 12:21:13 2003
+Date: Tue Oct 28 09:03:13 2003
 Content-Type: text/plain;
-  charset="iso-8859-1"
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Mark Knecht <mknecht@controlnet.com>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-> > Oh yeah, its running linux. The other has a PCI addin firewire card which
-> > works fine under linux.
 >
-> So your iPod works on that system?
+> Andrew - can you tell who's Phy is on this motherboard? I'm
+> assuming that nVidea did not integrate the Phy into their chipset
+> and are using some external Phy?
 
-Yes, the ipod works fine under linux with the OHCI addin card in that system.
+Andrew,
+   We should probably double check some data. I'm looking at purchasing the
+Asus A7N8X Deluxe motherboard, which uses the nForce2 chipset. According to
+the NewEgg spec sheet on this motherboard it uses the 'MCP-T' integrated
+OHCI controller  with a  Realtek Phy, chip number 8801B.
 
-Its just the nforce2 it doesn't work on.
+http://www.realtek.com.tw/products/products1-2.aspx?modelid=23
+
+What motherboard and Phy are you using?
+
+This page identified a problem with a Sony camera and this board. nVidea
+released a patch called 1394_filter. Not a real good sign.
+
+http://www.techspot.com/vb/showthread/t-7934.html
+
+If your system uses the Realtek Phy, then I'm tempted to look for a
+different motherboard solution. Any system I build will be dual-boot, so I
+can easily compare Windows and Linux operation (misoperation?) but I'd
+rather not have problems.
+
+- Mark
+
 
 
 
