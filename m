@@ -1,37 +1,42 @@
-Message-ID: <1061472012.3f44c70c67053@webmail.cheapnet.it>
-From: Alex <anatrino@pop.cheapnet.it>
-Subject: Troubles with libcam1394
-MIME-Version: 1.0
+Message-Id: <20030822.103529.88471845.yosimoto@limu.is.kyushu-u.ac.jp>
+Subject: Re: Troubles with libcam1394
+From: Hiromasa YOSHIMOTO <yosimoto@limu.is.kyushu-u.ac.jp>
+In-Reply-To: <1061492166.3f4515c60b09e@webmail.cheapnet.it>
+References: <1061472711.3f44c9c790861@webmail.cheapnet.it>
+	<1061485092.663.7.camel@dan>
+	<1061492166.3f4515c60b09e@webmail.cheapnet.it>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug 21 21:26:47 2003
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Thu Aug 21 20:26:43 2003
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: mauri@pop.cheapnet.it
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi everybody.
+ Dir list,
+ I'm the author of the libcam1394.
 
-Hope this is the right list to write to.
+ mauri@pop.cheapnet.it  wrote: 
 
-I have bought a webcam from Unibrain called Fire-I.
-This cheap camera should be compatible with IIDC v1.04.
+> I tried to contact the author of libcam1394 some weeks ago, but got no answer.
 
-I have tried to use cam1394 (see libcam1394-0.1.6.tar.gz that you can find at 
-ftp://ftp.unibrain.com/pub/linux1394/).
-Using the -D let you have the window with real time video, and it works.
-All I need is to use the -O for saving to disk a snapshot, but I can't get it 
-work. From the command line you get no error message, but no file gets created 
-everywhere I've been looking.
+ I must apologize for the delayed reply.
 
-Does anybody know how to use at best that software?
+ I'm very busy and forgot that the '-O' option has not been implemented yet.
+ Last night, I've implemented the option and uploaded libcam1394-0.1.7.tar.gz 
+ to my web site;
+ http://limu.is.kyushu-u.ac.jp/~yosimoto/ieee1394/
 
-Or does anybody know a simple and stable software to be used from the command 
-line for grabbing 640x480 color images from a firewire webcam like Unibrain 
-Fire-I?
+ With this version, you can get one ppm-file as follows.
+ $ cam1394 -O --filename=foo.ppm 
 
-Thank to anybody answering.
+ If you have any other questions, please feel free to email me.
+ I'll reply as soon as possible...
 
-Alex
+ thanks,
+-- 
+ Hiromasa YOSHIMOTO  http://limu.is.kyushu-u.ac.jp/~yosimoto/
 
 
 
