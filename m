@@ -1,68 +1,35 @@
-Message-ID: <4044DB44.4000702@controlnet.com>
-From: Mark Knecht <mknecht@controlnet.com>
+Message-ID: <4044D78C.8050507@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 MIME-Version: 1.0
 Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-References: <20040301225323.12070.qmail@web60301.mail.yahoo.com>	 <4043C797.3020909@bitplanet.net> <4043CD22.3090607@controlnet.com>	 <4043CF1A.3090907@bitplanet.net> <1078192599.2800.1.camel@marksmusic.myvnc.com> <4044D5ED.3000906@bitplanet.net>
-In-Reply-To: <4044D5ED.3000906@bitplanet.net>
+References: <20040301225323.12070.qmail@web60301.mail.yahoo.com> <4043C797.3020909@bitplanet.net> <20040302084238.GA15222@localhost>
+In-Reply-To: <20040302084238.GA15222@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 11:20:07 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Tue Mar  2 11:04:09 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: Mark Knecht <markknecht@comcast.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> Mark Knecht wrote:
+Arne Caspari wrote:
+> Reply to the mail from Kristian H?gsberg (krh@bitplanet.net):
 > 
->> On Mon, 2004-03-01 at 16:02, Kristian Høgsberg wrote:
+>>If you need to sniff the communication between the PC and the 410, and 
+>>don't have access to a professional sniffer, I can recommend
 >>
->>> There's a PCI card version available from
->>>
->>> http://fwdepot.com/thestore/product_info.php/products_id/481
->>>
->>> ... it's $62.  I'm sure an adapter card would work as well, and
->>> it's a pretty standard device, but I've never worked with those
->>> myself.
->>>
->>> Kristian
->>
->>
->> Thanks very much for the pointer. That was quick.
+>>	http://bitplanet.net/nosy
 > 
+> I found that nosy has problems with isochronous transmissions. It often completely locks 
+> the kernel if isoch transactions are in progress. 
 > 
-> Well, I've searched for those before, so I had the link already :)
-> 
->> I ordered one for work. 3 day shipping, so maybe by early next week
->> I'll be able to say whether the card works OK or not.
-> 
-> 
-> I haven't tried the card from fwdepot.com so I'm looking forward to hear 
-> how it works.
-> 
-> Kristian
-> 
-> 
+> I did not have the time to take a deeper look into it ( I will do in the future ) but maybe 
+> anybody already has an idea what the problem is. 
 
-The order process was good. I got email confirmation of the order within 
-minutes and they sent another email this morning saying it had been 
-shipped. Can't ask for much more than that.
+I've seen this myself, but I haven't debugged it much either.  I usually 
+just use nosy for sniffing asynchronous traffic and use regular raw1394 
+for receiving isochronous traffic.
 
-If I had a complaint it would be that they are located in Georgia (I 
-think - from memory) but charged me CA sales tax. Maybe they keep 
-inventory here in CA so they would be required to do this, but I had 
-hoped to save that last $5. ;-)
-
-Anyway, very good so far.
-
-Any comments about Arne's observation of lock-ups using nosy while the 
-bus is doing Iso? Does nosy support Iso? (I hope so! Very necessary for 
-the 1394 audio type work I think...)
-
-Anyway, thanks for your help.
-
-Cheers,
-Mark
+Kristian
 
 
 
