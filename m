@@ -1,49 +1,48 @@
-Message-ID: <419E7232.90406@bitplanet.net>
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+From: =?ISO-8859-1?Q?=22Matthias_H=E4nel=22?= <t-stop@gmx.net>
 MIME-Version: 1.0
-Subject: Re: libiec61883 amdtp
-References: <1100757159.27153.16.camel@kino.dennedy.org>
-In-Reply-To: <1100757159.27153.16.camel@kino.dennedy.org>
+References: <1691317584.20041116194933@php-site.de>
+Subject: Re: complete crash with SMP
+Message-ID: <29632.1100883266@www70.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 19 14:23:01 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Fri Nov 19 08:55:06 2004
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Hugo Villeneuve <hugo@hugovil.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Matthias =?ISO-8859-1?Q?H=E4nel?= <matthias@php-site.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> Well, I just put finishing touches on libraw1394 - just updated iso
-> examples to new API - will release in a few days. 
+Hi,
+
+Today I tried a P4 3,06 Ghz HT with a SMP-Kernel with exactely the same
+result. The complete machine freezes when I don't disable the device.
+So, I tried to handle this freeze with another process that just 
+reacts on the ARM-calls. The machine freezes after I startet the second
+program. I assume just when the ARM-handler is registered. That means there
+is probably a bigger problem with SMP as I though.
+
+best regards
+Matthias
+
+> Hi,
 > 
-> Now, I was reviewing libiec61883, and amdtp is using the old raw1394 iso
-> API for reception, and I am deprecating it. So, I started to look into
-> converting it, but there are a few modes in the new API. One is a
-> special multi-iso-channel reception on a single handle and uses
-> bufferfill mode. However, due to a channel field in the amdtp handle, it
-> looks like the iec API is not well suited to this. Is it not common to
-> have multiple audio streams running?
-
-I'm not sure what the problem you're describing is?  The dv handle also 
-has a channel field.  Anyway, it's quite normal to have a number of 
-audio streams active on different isochronous channels simultaneously.
-
-> Outside of multichannel, we can use packet-per-buffer or bufferfill.
-> Whether multichannel or not, bufferfill mode in rawiso is limited to max
-> packet size of 2048. With amdtp, will there be a packet size over 2048?
-
-In principle you can have arbitrary large audio packets (just add as 
-many audio channels as you want), but 2048 seems like a reasonable limit.
-
-> Regardless of special multichannel reception above, it is still possible
-> to receive multiple channels using multiple handles in the app. Probably
-> for audio data, bufferfill makes sense because speed is regulated by
-> packet size and not by interleaving empty packets, right?
-
-You can do both, but I believe it's more common to use empty packets.
-
-cheers,
-Kristian
+> today I tried to tweak a little bit. I uncommented parts of the
+> Raw1394.c and/or Ohci1394.c. The only thing that was pretty
+> successful was to disable the complete DMA-transfer in the ohci
+> driver. After this everything worked except the ARM-transfer.
+> FCP-commands worked fine and when I crashed my user space application
+> nothing serious happened.
+> So I tried to disable the raw_write notification in raw1394.c and
+> after this. I crashed the user space-application and my PC hang up.
+> Isn't that weird that the crash of the user space application may
+> cause these problems.
+> (Crash of the user space application means only that no arm_unregister
+> was called and the device is still sending data to the PC.)
+> Conclusion the bug has to be inside the ohci1394.c. I still think it's
+> a locking behaviour.
+>  
+> best regards
+> Matthias
+> 
 
 
 
