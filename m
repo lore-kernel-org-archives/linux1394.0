@@ -1,9 +1,9 @@
-Message-ID: <40A94B81.4080500@key.net>
+Message-ID: <40A90180.1010507@key.net>
 From: Travis Griggs <tgriggs@key.net>
 MIME-Version: 1.0
-Subject: 2.6.5 broken?
+Subject: CycleTime.cycleSeconds
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 17 16:34:02 2004
+Date: Mon May 17 12:20:05 2004
 Content-Type: text/plain;
 	charset="us-ascii";
 	format="flowed"
@@ -11,25 +11,25 @@ Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-I've built a 2.6.5 kernel, built off the same .config as I was building 
-2.6.2 variants. I'm using the same libraw installation, but one of our 
-programs is no longer working. I'm getting lots of:
+We do some time related processing between recieve and xmit streams. In 
+the past, they've all been subsecond gaps, so the cycle counter. But now 
+I've got a set that needs slightly longer than a second. I'm wading 
+around in ohci1394.c, I can see where it masks out the lower 13 bits to 
+get the CycleTime.cycleCount. One way seems to just comment that out, 
+and then write my code which uses libraw to mask the two pieces of the 
+cycle back apart.
 
+A more general approach might be to add yet another variable to the 
+callback. Getting this integrated back in would probably be prohibitive 
+since it would break backwards compatibility. Also, I'm not sure what 
+the pcilynx stuff provides for cycleSeconds.
 
-ay 17 10:28:56 sorter last message repeated 31 times
-May 17 10:28:56 sorter kernel: ohci1394: fw-host0: rawiso xmit: packet 0 
-crosses a page boundary
-May 17 10:28:56 sorter kernel: ohci1394: fw-host0: IntEvent: 00000080
+I *could* just keep my own counter in my program, incrementing it each 
+time the cycleCount rolls. What I don't like about this, is having to 
+get the recieve and xmit threads working on the same time base and if I 
+drop packets, I've got to basically rematch the two.
 
-in syslog. Logging code at the point of the loop_iterate call is spewing 
-forth with:
-
-May 17 10:31:17 sorter sorter[384]: raw1394_loop_iterate(): Invalid argument
-
-That's the perror output basically. If I revert to our 2.6.2 package, 
-everything works fine. Are there known problems with the 2.6.5 driver 
-code? 2.6.6 isn't really an option for us, it's got some broken second 
-hd stuff in it.
+Any thoughts?
 
 -- 
 Travis Griggs
