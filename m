@@ -1,45 +1,40 @@
-Message-Id: <200402291503.i1TF3O79018956@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: trunk drivers freeze during/after init
-In-Reply-To: <20040229135742.GA2416@phunnypharm.org>
-MIME-Version: 1.0
+Message-ID: <20040229143527.GA1078@phunnypharm.org>
+References: <200402291411.i1TEBh79015761@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200402291411.i1TEBh79015761@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 29 07:16:00 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sun Feb 29 06:51:04 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 29 Feb, Ben Collins wrote:
-> I can only find one other user of ctor's and it only did a memset.
-> Can you try the attached patch?
-[...]
-> +static void hpsb_packet_ctor(void *data, kmem_cache_t *hpsb_pkt_cache, unsigned long flags)
->  {
-[...]
-> +	memset(data, 0, sizeof(struct hpsb_packet));
->  }
+On Sun, Feb 29, 2004 at 03:14:16PM +0100, Stefan Richter wrote:
+> On 29 Feb, I wrote:
+> > But I wonder about the constructor callback. The initialization
+> > done in the ctor since rev 1166 was done in hpsb_alloc_packet()
+> > in rev 1165 and before, that is on a per packet basis. But the
+> > ctor callback is only used "when new pages are allocated by the
+> > cache". As far as I understand slab.c, the callback is called in
+> > cache_grow() only. Does that mean that packet->header/list/state/
+> > generation/refcnt are not initialized per packet anymore? Don't
+> > they need to be?
+> 
+> I fetched rev 1175 now and put the whole functionality from
+> hpsb_packet_ctor() back into hpsb_alloc_packet(). Looks like it
+> works again.
 
-With this patch, sbp2 seems to be unable to send packets.
-The following lines appear:
+Ok, I reverted all that stuff. See how it works with stock 1176.
 
-Feb 29 15:43:53 shuttle kernel: sbp2: $Rev: 1172 $ Ben Collins <bcollins@debian.org>
-Feb 29 15:43:53 shuttle kernel: scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
-Feb 29 15:44:14 shuttle kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
-Feb 29 15:44:14 shuttle kernel: sbp2: probe of 0001d2000003534e-0 failed with error -16
-
-But no indication that any packet was sent after sbp2 was loaded.
-(Verbose logging is on.)
-
-It only works with the memset back in hpsb_alloc_packet().
-[Beware: must be memset(packet,... there of course , not
-memset(data,...] The ctor callback is then obsolete of course.
 -- 
-Stefan Richter
--=====-=-=-- --=- ===-=
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
