@@ -1,50 +1,34 @@
-Subject: csr1212 integration
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1057195454.9714.8065.camel@stevek>
-Mime-Version: 1.0
+Message-Id: <200307022037.h62Kbgk2008745@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: SBP2 & bus reset
+In-Reply-To: <3F02FF83.7090502@caldera.fr>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  2 18:25:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jul  2 13:39:01 2003
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: thierry@caldera.fr
 
-I'm starting to play around with integrating the 1394 stack and csr1212
-code.  I've encountered a little problem and I'm hoping to get some
-feedback.  The situation is this:
+On  2 Jul, Thierry Pierron suggested:
+> * Perform a login only to request from an upper layer (from user space, [...]
 
-The initial Config ROM setup by the OHCI driver and the PCI Lynx driver
-are quite different.  Since the 1394 code supports multiple 1394 host
-adapters, it is possible to have 1 of each installed on a machine.  As a
-result, there will need to be independent Config ROMs.
+If this is implemented, a logout triggered from user space would
+not be too hard to add, too.
 
-Allocation of 1394 address space is global, that is one allocation works
-for all installed host adapters.
+> * Use some info in the CSR rom, especially CSR_Command_Set_Specifier_ID (0x38) and
+>    CSR_Command_Set (0x39) entries of unit directory. For PPDT and PWG these equals both to
+>    0x005029, whereas SCSI/SBP2 it equals to 0x00609e / 0x0104d8.
 
-The problem is when the csr1212 code goes to generate a Config ROM
-image, it may need to create an Extended ROM area.  Since the Config
-ROMs for the OHCI and PCI Lynx host adapters are different, different
-items will be placed in the Extended ROM area and different Extended ROM
-sizes will be needed (or one host adapter may not even need an Extended
-ROM area while the other does).
-
-The easiest solution is to make allocation of the 1394 space to be on a
-per host basis.  The downside to that solution is that all the highlevel
-drivers will then need to allocate their address spaces during
-add_host() for each host rather than once for all hosts at module
-install.
-
-If this is an acceptable solution, or someone has a better idea, please
-let me know.
-
-Thanks,
+Are they mandatory fields that can be expected in all SBP-2
+devices? (If not, sbp2 should perhaps still login in cases where
+they are not there. IOW do not login if Command_Set_Spec.ID and
+Command_Set are there && are different from 0x00609e/ 0x0104d8.)
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+Stefan Richter
+-=====-=--== -=== ---=-
+http://arcgraph.de/sr/
 
 
 
