@@ -1,84 +1,83 @@
-From: "James Goodwin" <jamesg@filanet.com>
-Subject: RE: sbp2 problems/IO errors
-Message-ID: <OLEAJILPACPICKCLJJHCGEONDFAA.jamesg@filanet.com>
+From: Jeff <jeff@infidigm.net>
+Subject: [PATCH] video1394.c devfs cleanups
+Message-ID: <Pine.LNX.4.44.0212051544560.3243-200000@infidigm.net>
 MIME-Version: 1.0
-In-Reply-To: <E18K12b-0004xe-00@sc8-sf-list2.sourceforge.net>
+Content-Type: MULTIPART/MIXED; BOUNDARY="-1463811840-1082456936-1039121627=:3243"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  5 16:07:06 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Thu Dec  5 12:40:03 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: shawn@cpl.net
 
-Hi Shawn,
+  This message is in MIME format.  The first part should be readable text,
+  while the remaining parts are likely unreadable without MIME-aware tools.
+  Send mail to mime@docserver.cac.washington.edu for more info.
 
-> ieee1394: sbp2: sbp2util_allocate_request_packet - no packets available!
-> ieee1394: sbp2: sbp2util_allocate_write_request_packet failed
-> ieee1394: sbp2: sbp2util_allocate_request_packet - no packets available!
-> ieee1394: sbp2: sbp2util_allocate_write_request_packet failed
-> ieee1394: sbp2: sbp2util_allocate_request_packet - no packets available!
-> ieee1394: sbp2: sbp2util_allocate_write_request_packet failed
-> ieee1394: sbp2: sbp2util_allocate_request_packet - no packets available!
-> ieee1394: sbp2: sbp2util_allocate_write_request_packet failed
-> ieee1394: sbp2: aborting sbp2 command
-> Write (10) 00 07 bf af 6f 00 00 f8 00
-> ieee1394: sbp2: aborting sbp2 command
-> Test Unit Ready 00 00 00 00 00
-> ieee1394: sbp2: aborting sbp2 command
-> Write (10) 00 07 83 30 4f 00 00 18 00
+---1463811840-1082456936-1039121627=:3243
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 
-This is definitely a software bug. The allocation of request packets has
-changed substantially for the 2.5 kernel (and it might be worth synch'ing
-the sbp2 driver to the 2.4 branch - work for me).
+Here is a patch (against current svn) that changes video1394 to explicit
+devfs_register/devfs_remove and removes the devfs handles as per recent
+changes by Al Viro in linux-2.5.bk-current. I'll probably do some more
+cleanups if this looks good.
 
-I took a quick look at the differences between the 2.4.19 and 2.4.20
-versions, and can see that the code for returning request packets to the
-pool has been changed. Here are a couple of suggestions to help track down
-the problem:
+-Jeff
 
-- In sbp2.h, change the #define SBP2_MAX_REQUEST_PACKETS from
-(sbp2_max_outstanding_cmds * 2) to (sbp2_max_outstanding_cmds * 4). This
-just bumps up the number of request packets in our pool. I'm worried that
-the request packets are not being returned to the pool before the next I/O
-request comes down, so increasing the number available might help.
+---1463811840-1082456936-1039121627=:3243
+Content-Type: TEXT/PLAIN; charset=US-ASCII; name="video1394-devfs-cleanup.diff"
+Content-Transfer-Encoding: BASE64
+Content-ID: <Pine.LNX.4.44.0212051553470.3243@infidigm.net>
+Content-Description: patch
+Content-Disposition: attachment; filename="video1394-devfs-cleanup.diff"
 
-- Try loading the sbp2 module with sbp2_serialize_io=1 (e.g. insmod sbp2
-sbp2_serialize_io=1). This configures the sbp2 driver to serialize all I/O
-to the drives, resulting in a little bit of a performance hit. But, will be
-interesting to see how this works for you.
-
-> EXT3-fs error (device sd(8,81)): ext3_get_inode_loc: unable to read inode
-> block
-> - inode=240, block=16
-
-The aborted commands (due to the failed request packet allocation) are the
-reason for your I/O errors.
-
-> The above errors all came when running 2.4.20 kernel, am back to
-> 2.4.19 and
-> no longer getting any errors except the unsolicited packet error
-> below. When
-> ir first came up, we got this once :
-> ...
-> we also get lots of errors like this
->
-> ieee1394: contents: ffc0a120 ffc50000 00000000 8451a2fb
-> ieee1394: unsolicited response packet received - np
-
-This is an outstanding issue in the core 1394 drivers which needs to be
-fixed. It occurs when the 1394 response is handled before the original
-request packet ACK by the ohci1394 driver... due to heavy I/O (and
-interrupts) on the 1394 bus.
-
-For now, it might help if you enable the sbp2_serialize_io module option
-here as well.
-
-Hope this helps,
---James
-
-
+SW5kZXg6IHZpZGVvMTM5NC5jDQo9PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09DQot
+LS0gdmlkZW8xMzk0LmMJKHJldmlzaW9uIDY5NSkNCisrKyB2aWRlbzEzOTQu
+Ywkod29ya2luZyBjb3B5KQ0KQEAgLTExNyw3ICsxMTcsNiBAQA0KIAlzdHJ1
+Y3QgdGlfb2hjaSAqb2hjaTsNCiAJc3RydWN0IGxpc3RfaGVhZCBsaXN0Ow0K
+IAlpbnQgaWQ7DQotCWRldmZzX2hhbmRsZV90IGRldmZzOw0KIH07DQogDQog
+DQpAQCAtMTU2LDcgKzE1NSw2IEBADQogc3RhdGljIExJU1RfSEVBRCh2aWRl
+bzEzOTRfY2FyZHMpOw0KIHN0YXRpYyBzcGlubG9ja190IHZpZGVvMTM5NF9j
+YXJkc19sb2NrID0gU1BJTl9MT0NLX1VOTE9DS0VEOw0KIA0KLXN0YXRpYyBk
+ZXZmc19oYW5kbGVfdCBkZXZmc19oYW5kbGU7DQogc3RhdGljIHN0cnVjdCBo
+cHNiX2hpZ2hsZXZlbCAqaGxfaGFuZGxlID0gTlVMTDsNCiANCiAvKiBDb2Rl
+IHRha2VuIGZyb20gYnR0di5jICovDQpAQCAtMTM2MSwxMiArMTM1OSwxMiBA
+QA0KIAl2aWRlby0+aWQgPSBvaGNpLT5pZDsNCiAJdmlkZW8tPm9oY2kgPSBv
+aGNpOw0KIA0KLQlzcHJpbnRmKG5hbWUsICIlZCIsIHZpZGVvLT5pZCk7DQor
+CXNwcmludGYobmFtZSwgVklERU8xMzk0X0RSSVZFUl9OQU1FICIvJWQiLCB2
+aWRlby0+aWQpOw0KIAltaW5vciA9IElFRUUxMzk0X01JTk9SX0JMT0NLX1ZJ
+REVPMTM5NCAqIDE2ICsgdmlkZW8tPmlkOw0KLQl2aWRlby0+ZGV2ZnMgPSBk
+ZXZmc19yZWdpc3RlcihkZXZmc19oYW5kbGUsIG5hbWUsIERFVkZTX0ZMX0RF
+RkFVTFQsDQotCQkJCSAgICAgIElFRUUxMzk0X01BSk9SLCBtaW5vciwNCi0J
+CQkJICAgICAgU19JRkNIUiB8IFNfSVJVU1IgfCBTX0lXVVNSLA0KLQkJCQkg
+ICAgICAmdmlkZW8xMzk0X2ZvcHMsIE5VTEwpOw0KKwlkZXZmc19yZWdpc3Rl
+cihOVUxMLCBuYW1lLCBERVZGU19GTF9ERUZBVUxULA0KKwkJCUlFRUUxMzk0
+X01BSk9SLCBtaW5vciwNCisJCQlTX0lGQ0hSIHwgU19JUlVTUiB8IFNfSVdV
+U1IsDQorCQkJJnZpZGVvMTM5NF9mb3BzLCBOVUxMKTsNCiANCiAJcmV0dXJu
+IDA7DQogfQ0KQEAgLTEzNzQsNyArMTM3Miw3IEBADQogLyogTXVzdCBiZSBj
+YWxsZWQgdW5kZXIgc3BpbmxvY2sgKi8NCiBzdGF0aWMgdm9pZCByZW1vdmVf
+Y2FyZChzdHJ1Y3QgdmlkZW9fY2FyZCAqdmlkZW8pDQogew0KLQlkZXZmc191
+bnJlZ2lzdGVyKHZpZGVvLT5kZXZmcyk7DQorCWRldmZzX3JlbW92ZShWSURF
+TzEzOTRfRFJJVkVSX05BTUUgIi8lZCIsIHZpZGVvLT5pZCk7DQogCWxpc3Rf
+ZGVsKCZ2aWRlby0+bGlzdCk7DQogDQogCWtmcmVlKHZpZGVvKTsNCkBAIC0x
+NDM1LDcgKzE0MzMsNyBAQA0KIHsNCiAJaHBzYl91bnJlZ2lzdGVyX2hpZ2hs
+ZXZlbCAoaGxfaGFuZGxlKTsNCiANCi0JZGV2ZnNfdW5yZWdpc3RlcihkZXZm
+c19oYW5kbGUpOw0KKwlkZXZmc19yZW1vdmUoVklERU8xMzk0X0RSSVZFUl9O
+QU1FKTsNCiAJaWVlZTEzOTRfdW5yZWdpc3Rlcl9jaGFyZGV2KElFRUUxMzk0
+X01JTk9SX0JMT0NLX1ZJREVPMTM5NCk7DQogCQ0KIAlQUklOVF9HKEtFUk5f
+SU5GTywgIlJlbW92ZWQgIiBWSURFTzEzOTRfRFJJVkVSX05BTUUgIiBtb2R1
+bGUiKTsNCkBAIC0xNDQ5LDEyICsxNDQ3LDEyIEBADQogIAkJcmV0dXJuIC1F
+SU87DQogIAl9DQogCQ0KLQlkZXZmc19oYW5kbGUgPSBkZXZmc19ta19kaXIo
+TlVMTCwgVklERU8xMzk0X0RSSVZFUl9OQU1FLCBOVUxMKTsNCisJZGV2ZnNf
+bWtfZGlyKE5VTEwsIFZJREVPMTM5NF9EUklWRVJfTkFNRSwgTlVMTCk7DQog
+DQogCWhsX2hhbmRsZSA9IGhwc2JfcmVnaXN0ZXJfaGlnaGxldmVsIChWSURF
+TzEzOTRfRFJJVkVSX05BTUUsICZobF9vcHMpOw0KIAlpZiAoaGxfaGFuZGxl
+ID09IE5VTEwpIHsNCiAJCVBSSU5UX0coS0VSTl9FUlIsICJObyBtb3JlIG1l
+bW9yeSBmb3IgZHJpdmVyXG4iKTsNCi0JCWRldmZzX3VucmVnaXN0ZXIoZGV2
+ZnNfaGFuZGxlKTsNCisJCWRldmZzX3JlbW92ZShWSURFTzEzOTRfRFJJVkVS
+X05BTUUpOw0KIAkJaWVlZTEzOTRfdW5yZWdpc3Rlcl9jaGFyZGV2KElFRUUx
+Mzk0X01JTk9SX0JMT0NLX1ZJREVPMTM5NCk7DQogCQlyZXR1cm4gLUVOT01F
+TTsNCiAJfQ0K
+---1463811840-1082456936-1039121627=:3243--
 
 
 
