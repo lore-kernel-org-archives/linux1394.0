@@ -1,31 +1,31 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: SVN devel access
-Message-ID: <20040131160841.GC6245@phunnypharm.org>
-References: <1075390491.22545.115.camel@kino.dennedy.org>
+Subject: Re: sysfs block device path points to legacy
+Message-ID: <20040129221914.GB1788@phunnypharm.org>
+References: <20031206214631.GA8736@suse.de> <20031207011919.GD586@phunnypharm.org> <20040102162933.GA31417@suse.de> <20040105163622.GZ5570@phunnypharm.org> <20040129171203.GA27009@suse.de> <20040129211715.GA1788@phunnypharm.org> <20040129215059.GA10363@suse.de>
 Mime-Version: 1.0
-In-Reply-To: <1075390491.22545.115.camel@kino.dennedy.org>
+In-Reply-To: <20040129215059.GA10363@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 31 08:15:56 2004
+Date: Sat Jan 31 03:02:47 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Olaf Hering <olh@suse.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Jan 29, 2004 at 10:34:51AM -0500, Dan Dennedy wrote:
-> Is anyone else getting authenticated access to svn since svn+ssh
-> protocol was dropped and we sent passwords to Ben? If so, how do I tell
-> svn to authenticate me instead of anonymous?
+On Thu, Jan 29, 2004 at 10:50:59PM +0100, Olaf Hering wrote:
+>  On Thu, Jan 29, Ben Collins wrote:
+> 
+> > > Now someone has to fill in some useful content, and rename the file to
+> > > something else.
+> > 
+> > Done.
+> 
+> I see a subdirectory <guid>-0. Can there be more than one, like
+> <guid>-1?
 
-You just do a normal checkout, and then when you attempt a write
-operation (like a commit), it will ask for a password. If the username
-is not correct by default, just hit enter, and it will ask for the
-username/passwd again.
-
-That will only happen once, and then it caches the username/passwd in
-the local repo.
-
+Yeah, but the guid is the same no matter what. That may be an issue for
+uniqueness. We might want to put the ud id in that file aswell.
 
 -- 
 Debian     - http://www.debian.org/
