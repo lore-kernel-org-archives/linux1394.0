@@ -1,27 +1,33 @@
-Subject: MPEG2-TS now in libiec61883
+Subject: Re: SMP issues, solid hang
 From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1087174089.30348.24.camel@kino.dennedy.org>
+In-Reply-To: <1087158660.7202.3.camel@eclerk.csail.mit.edu>
+References: <1086994479.5940.19.camel@eclerk.csail.mit.edu>
+	 <1087054089.2390.33.camel@kino.dennedy.org>
+	 <1087158660.7202.3.camel@eclerk.csail.mit.edu>
+Message-Id: <1087161342.30346.6.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun 13 17:50:04 2004
+Date: Sun Jun 13 14:18:36 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-libiec61883 continues to progress. I just committed MPEG2-TS reception
-and transmission and improved upon the point-to-point connection
-management procedure (my device requires it to capture). I invite 
-(H)DTV, MicroMV, and HDV experimenters to try it out.
+On Sun, 2004-06-13 at 16:31, Jonathan Wolfe wrote:
+> My version of coriander (0.99) never worked with video1394 and I thought
+> it was because I have a cheap little webcam.. I upgraded to coriander
+> 1.0pre3 just now and video1394 works great on my SMP system.  I wonder
+> if you would get solid hangs also if you attempted some video capture
+> and switching modes under raw1394..
 
-At this point, we still need someone to contribute amdtp reception
-(should be easy, right?), and I need to make improvements in the plug
-control register hosting and connection management procedures. We might
-also want to make some interface changes to hide structs and expose
-performance parameters: number of buffers, irq interval, and
-pre-buffering.
-
-+-DRD-+
+It would not surprise me as there is another bug report, which I have
+reproduced, that I believe is not SMP specific, but related to stopping
+and starting DV capture rapidly. This pattern might be similar to that
+of switching video modes with coriander as I believe it must restart the
+capture engine. Later, when I am more willing to suffer a lockup, I will
+test it. Then, to start debugging :-/
+ 
 
 
 
