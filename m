@@ -1,45 +1,45 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.5.67-mm3: Bad: scheduling while atomic with IEEE1394 then hard freeze ( lockup on CPU0)
-Message-ID: <20030416180906.GN16706@phunnypharm.org>
-References: <20030416000501.342c216f.philippe.gramoulle@mmania.com> <20030415160530.2520c61c.akpm@digeo.com> <20030416004933.GI16706@phunnypharm.org> <20030416184528.19c20372.philippe.gramoulle@mmania.com>
-Mime-Version: 1.0
+Subject: Re: 2.5.67-mm3: Bad: scheduling while atomic with IEEE1394 then
+	hard freeze ( lockup on CPU0)
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 In-Reply-To: <20030416184528.19c20372.philippe.gramoulle@mmania.com>
+References: <20030416000501.342c216f.philippe.gramoulle@mmania.com>
+	<20030415160530.2520c61c.akpm@digeo.com>
+	<20030416004933.GI16706@phunnypharm.org> 
+	<20030416184528.19c20372.philippe.gramoulle@mmania.com>
+Message-Id: <1050514375.589.1843.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 11:18:01 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Apr 16 10:34:06 2003
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe Gramoull? <philippe.gramoulle@mmania.com>
-Cc: Andrew Morton <akpm@digeo.com>, linux-kernel@vger.kernel.org, Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net
+To: Philippe =?ISO-8859-1?Q?Gramoull=E9?= <philippe.gramoulle@mmania.com>
+Cc: Ben Collins <bcollins@debian.org>, Andrew Morton <akpm@digeo.com>, linux-kernel@vger.kernel.org, Greg KH <greg@kroah.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, Apr 16, 2003 at 06:45:28PM +0200, Philippe Gramoull? wrote:
-> Hello,
-> 
-> On Tue, 15 Apr 2003 20:49:33 -0400
-> Ben Collins <bcollins@debian.org> wrote:
-> 
->   | > The 1394 warnings are known about and I think Ben is working on it.
->   | 
->   | Yeah, they are fixed in the linux1394 tree. I'm getting ready to push
->   | them to Linus.
-> 
-> You mean the tree available with :
-> 
-> svn checkout svn://svn.linux1394.org/ieee1394/trunk/ ieee1394 ?
-> 
-> Because i tried with checkouted revision 867 few minutes ago and i still have the "bad: scheduling
-> while atomic!" message when i rmmod the modules ( modules init tools were upgraded to 0.9.11a)
-> 
-> DV camcorder still doesn't seem to work ( with dvgrab for example )
+On Wed, 2003-04-16 at 09:45, Philippe Gramoull=E9 wrote:
+>=20
+> # dmesg
+> oot is not IRM capable, resetting...
+> ieee1394: Remote root is not IRM capable, resetting...
+> ieee1394: Remote root is not IRM capable, resetting...
+> ieee1394: Remote root is not IRM capable, resetting...
+> [message repeated 178 times and as long as the DV Camcorder in turned on]
 
-Thanks, this was one I wasn't aware of.
+I realize this isn't the problem you're really concerned about, but the
+above may happen if you are using a version of the 1394 code off the
+linux-2.4 branch prior to the patch I sent to the list Monday that Ben
+recently applied.  (You should be able to get around this without
+downloading the latest code and recompiling by setting attempt_root=3D1
+when insmodding ohci1394.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+--=20
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
 
 
 
