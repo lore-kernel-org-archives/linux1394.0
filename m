@@ -1,36 +1,32 @@
-Subject: Re: dvgrab stops working after some time.
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1042795904.1242.19.camel@x30>
-References: <1042632832.1611.17.camel@x30>
-	 <1042769712.779.33.camel@kino.dennedy.org> <1042793958.1239.11.camel@x30>
-	 <20030117042125.A21624@morpheus>  <1042795904.1242.19.camel@x30>
-Message-Id: <1042824961.778.63.camel@kino.dennedy.org>
+Subject: Re: Packet per buffer mode
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <1042813285.24328.8.camel@jeckle>
+References: <1042115885.1750.10.camel@jeckle>
+	<20030115104811.A16468@morpheus>  <1042813285.24328.8.camel@jeckle>
+Message-Id: <1042823643.6358.616.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 17 09:48:01 2003
+Date: Fri Jan 17 09:15:02 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: q@nupi.com
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Mathew Spencer <mxs@adv.sonybpe.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 2003-01-17 at 04:31, q@nupi.com wrote:
-> On Fri, 2003-01-17 at 10:21, Dan Maas wrote:
-> > Is the Ricoh controller OHCI compatible? Or something else?
-> it is OHCI compatible an works like a charm with raw1394.
-> but with dv1394 i was not able to cat /dev/ieee1394/dv/host0/PAL/in.
+On Fri, 2003-01-17 at 06:21, Mathew Spencer wrote:
 > 
-It depends upon your version of dv1394. The one that comes with 2.4.19
-works but requires devfs or, in the absence of devfs, you must only use
-char-171-32 for everything and adjust /proc for PAL usage (echo
-format=PAL >/proc/bus/ieee1394/dv/host0/NTSC/in)
+> One question, who would I send the code to?
 
-In kernel 2.4.20, dv1394 reception is really broken.
+Please send it to this list as I, for one, am interested, and I'm sure
+others are as well.
 
-In the recent subversion revisions (applied to linux-2.4 branch about a
-week ago), dv1394 should work fine.
-
-
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
 
 
