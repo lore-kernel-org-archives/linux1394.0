@@ -1,29 +1,47 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: 1394
-Message-ID: <20021202182000.A21878@morpheus>
-References: <F160NqFNFYBKOPvGPn3000149c0@hotmail.com>
-Mime-Version: 1.0
-In-Reply-To: <F160NqFNFYBKOPvGPn3000149c0@hotmail.com>; from aaz_latif@hotmail.com on Mon, Dec 02, 2002 at 04:44:14PM -0500
+From: "Alan Perry" <alanp@snowmoose.com>
+Subject: Re: AVC Descriptors 
+MIME-Version: 1.0
+Message-Id: <20021201033409.D015C42E7B@smtp-relay.omnis.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec  2 15:21:03 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Nov 30 19:35:02 2002
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: a0abde01@louisville.edu
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: fatih.yaltuk@gmx.de
 
-* Ahmed Abdellatif (aaz_latif@hotmail.com) wrote:
-> I just installed linux on my laptop, but the system hangs at startup
-> when it reaches the step for ieee 1394. the laptop is sager 8500. do
-> you have a solution for this. thanks
+From: Fatih Yaltuk <fatih.yaltuk@gmx.de>
+>I want emulate an AVC CD-Player in 1394 Bus. So I have to implement AVC
+>Descriptors to represent the Content of the Disc to other AVC Devices.
+>Has anybody experiences in AVC Descriptors?  I want to know which
+>Descritptors are mandatory and which could I ignore.
+>Or an example of Descriptors structures would also be very helpful.
 
-Hi Ahmed- I am forwarding this message to the linux1394-devel mailing
-list since you are more likely to find help there. It would be useful
-if you could send us the exact message that is printed before the
-crash.
+I have a bunch of experience dealing with descriptors.  Unfortunately.
 
-Dan
+If you want to take this discussion offline, I'd be happy to get into
+the full gory details.  Here is the big picture view.
+
+First, a caveat.  I do not know of any real product AV/C controllers
+that actually deal with a AV/C CD-DA target device as such.  Zayante did
+one as part of a demo for Kenwood some time ago.  I am not trying to say
+"don't implement it" (one problem with AV/C is that not enough folks are
+doing full device implementations).  I am just saying that, right now,
+supporting AV/C Disc CD-DA has limited usefulness.
+
+Since you know that you need descriptors for a CD-DA target, I presume
+that you have access to 1394 TA documents #1998013 and #1999002.  I
+actually think it is pretty clear from these documents what you need to
+do.  You will need a subunit identifier descriptor and support for other
+descriptors depending on the implementation profile that you select (see
+Table 10-1 in 1999002).
+
+As I said, if you have any questions on this stuff, just ask.
+
+alan perry
+alanp@snowmoose.com
+
+
 
 
 
