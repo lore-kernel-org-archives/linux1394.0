@@ -1,29 +1,42 @@
-Message-ID: <40585399.6000804@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Message-ID: <40581865.7010702@cs.hongik.ac.kr>
+From: =?EUC-KR?B?wbbAssGm?= <yjcho@cs.hongik.ac.kr>
 MIME-Version: 1.0
-Subject: Re: kernel 2.4.25 SBP2 and pcilynx cannot login to USB2/ieee1394
- combo chassis
-References: <200402272036.i1RKaJiF020400@einhorn.in-berlin.de>	<1077919823.9789.8.camel@Yfandes>  <4040A009.9070506@ict.tuwien.ac.at> <1078023061.1236.6.camel@Yfandes>
-In-Reply-To: <1078023061.1236.6.camel@Yfandes>
+Subject: 1394b...bandwidth...
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 17 05:34:07 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Mar 17 01:21:17 2004
+Content-Type: text/plain; charset=euc-kr
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mike Panetta <mike@panetta.net>
-Cc: Linux1394 User <linux1394-user@lists.sourceforge.net>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Today I did some tests with my pcilynx card and a sbp2 drive.
-I found one mistake that can easily be done:
-When using sbp2 with a pcilynx card, you have to enable the option 
-"Enable Phys DMA support for SBP2 (Debug)". Then everything should work 
-fine (at least it does for me).
-I guess, that you disabled this option, didn't you?
+I'm a stduent that wants to implement some drivers using Firewire...
+I did some experiments...ago..
 
-Could someone add this to the FAQ on the website?
+1394b & 1394a
+1. kernel : 2.4.22-1.2115.nptl
+2. distribution : Fedora Core 1
+3. CPU : AMD Athlon XP 1800+ (single)
+4. Board : TYAN S2466N-4M (Tiger MPX)
+5. Hard : Samsung 80GB 7200rpm
+6. case : xio icecube 800 plus combo
+7. 1394b card : XIO PCI 800 IEEE-1394 (64bit)
+result
+1. 1394b seq read
+128MB : 2,343,005 microsecond
+64MB : 1,158,574 microsecond
+2. 1394a seq read
+128MB : 5,454,711 microsecond
+64MB : 2,735,992 microsecond
 
-Manfred
+That is not real 800Mbps...
+I think there is a bottleneck....in test...
+but i can't guess it...
+disk, pci bus, sbp2, case or
+my test is incorrect? etc...
 
+where? please give me a hint...
+
+ps> sorry my poor English, again.. :-)
 
 
 
