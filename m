@@ -1,28 +1,52 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: Running Linux from a 1394 drive
-Message-ID: <NDBBLGIKBJENLAMOLFHGIEKJCHAB.mknecht@controlnet.com>
+From: Wang Zhi <wangzhi@liming.com>
+Message-ID: <006701c3318a$7d767930$0a0345a8@wangzhi>
+Subject: multi-thread problem in using raw1394
 MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_0064_01C331CD.8B8D8430"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 13 08:56:14 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Fri Jun 13 02:00:09 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Hi,
-   I'm interested in setting up a box where I will boot from an EIDE
-partition, but then all other partitions will be on a 1394 drive. I will
-then dismount /boot and spin down the EIDE drive.
+This is a multi-part message in MIME format.
 
-   Has anyone done this recently. Will it work? I presume that with /boot
-and grub on EIDE, and 1394 support built into the kernel, I should be able
-to do this? No?
+------=_NextPart_000_0064_01C331CD.8B8D8430
+Content-Type: text/plain; charset="gb2312"
+Content-Transfer-Encoding: base64
 
-Thanks in advance,
-Mark
+SGksDQogICAgSSB3cm90ZSBhIG11bHRpLXRocmVhZCBwcm9ncmFtLiBJbiBvbmUgdGhyZWFkICht
+YWluIHRocmVhZCkgSSBzZXQgdXANCmFsbCBuZWNlc3NhcnkgcmF3MTM5NCBlbnZpcm9ubWVudChu
+ZXcgaGFuZGxlLCBhcm1fcmVnaXN0ZXIpLiBBbmQgaW4NCmFub3RoZXIgdGhyZWFkKGNoaWxkIG9m
+IHRoZSBtYWluIHRocmVhZCksIEkgY2FsbCByYXcxMzk0X2xvb3BfaXRlcmF0ZSBpbg0KYSB3aGls
+ZSgxKSBsb29wLCBiZWNhdXNlIEkgZG9uJ3Qgd2FudCBtYWluIHRocmVhZCBibG9ja2VkLiBCdXQg
+dXBvbg0KcmVjZWl2aW5nIGFueSBkYXRhLCB0aGUgcHJvZ3JhbSBjb3JlLWR1bXBlZC4gR0RCIHNh
+aWQgdGhlIHNlZ21lbnQgZmF1bHQNCmlzIGNhdXNlZCBieSBjYWxsaW5nIG9mIHJhdzEzOTRfbG9v
+cF9pdGVyYXRlLg0KICAgIERpZCBhbnkgb25lIG1lZXQgdGhpcyBzaXR1YXRpb24gYmVmb3JlPyBX
+aG8gY2FuIGdpdmUgbWUgc29tZSBhZHZpY2U/DQo=
 
+------=_NextPart_000_0064_01C331CD.8B8D8430
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: text/plain; charset="gb2312"
 
+PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
+L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
+IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
+PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj5IaSw8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05U
+IHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgSSZuYnNwO3dyb3RlIGEgbXVsdGktdGhyZWFkIHBy
+b2dyYW0uIEluIG9uZSANCnRocmVhZCAobWFpbiB0aHJlYWQpIEkgc2V0IHVwIGFsbCBuZWNlc3Nh
+cnkgcmF3MTM5NCBlbnZpcm9ubWVudChuZXcgaGFuZGxlLCANCmFybV9yZWdpc3RlcikuIEFuZCZu
+YnNwO2luIGFub3RoZXIgdGhyZWFkKGNoaWxkIG9mIHRoZSBtYWluIHRocmVhZCksIEkgY2FsbCAN
+CnJhdzEzOTRfbG9vcF9pdGVyYXRlIGluIGEgd2hpbGUoMSkgbG9vcCwgYmVjYXVzZSBJIGRvbid0
+IHdhbnQgbWFpbiB0aHJlYWQgDQpibG9ja2VkLiBCdXQgdXBvbiByZWNlaXZpbmcgYW55IGRhdGEs
+IHRoZSBwcm9ncmFtIGNvcmUtZHVtcGVkLiBHREIgc2FpZCB0aGUgDQpzZWdtZW50IGZhdWx0IGlz
+IGNhdXNlZCBieSBjYWxsaW5nIG9mIHJhdzEzOTRfbG9vcF9pdGVyYXRlLjwvRk9OVD48L0RJVj4N
+CjxESVY+PEZPTlQgc2l6ZT0yPiZuYnNwOyZuYnNwOyZuYnNwOyBEaWQgYW55IG9uZSBtZWV0IHRo
+aXMgc2l0dWF0aW9uIGJlZm9yZT8gV2hvIA0KY2FuIGdpdmUgbWUgc29tZSBhZHZpY2U/PC9GT05U
+PjwvRElWPjwvQk9EWT48L0hUTUw+DQo=
+
+------=_NextPart_000_0064_01C331CD.8B8D8430--
 
 
 
