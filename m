@@ -1,40 +1,36 @@
-Message-ID: <3DEF800D.3080306@pop.agri.ch>
-From: Andreas Tobler <toa@pop.agri.ch>
-MIME-Version: 1.0
-Subject: Re: sbp2 problems/IO errors
-References: <200212042136.gB4LacZo009118@hirsch.in-berlin.de> <245001c29be4$dbb69520$1548a93f@shawn>
-In-Reply-To: <245001c29be4$dbb69520$1548a93f@shawn>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: OHCI DMA context program memory format?
+Message-ID: <20021205095033.A27984@morpheus>
+References: <20021205061515.8555.qmail@web15105.mail.bjs.yahoo.com>
+Mime-Version: 1.0
+In-Reply-To: <20021205061515.8555.qmail@web15105.mail.bjs.yahoo.com>; from woodhead_woodhead@yahoo.com.cn on Thu, Dec 05, 2002 at 02:15:15PM +0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  5 08:35:05 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Dec  5 06:51:07 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Shawn Ramsey <shawn@cpl.net>
+To: fang peng <woodhead_woodhead@yahoo.com.cn>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Shawn Ramsey wrote:
-> We have been having random firewire problems. Symptoms include firewire
-> mounts just dissapearing (still shows in df, but an ls shows no data),
-> unable to write to drives but able to read for the most part, and errors
-> like below. The IO Errors happen on random drives, and the mounts
-> dissapearing happens in a random fashion.... We have 8 firewire drives, its
-> running a news server. Typically only one drive would be written to at once,
-> with random reads to all drives... Is there any hope of tracking this down?
-> Would be glad to grant access to server if anyone can help, or if I can do
-> anything that would help, please say so. :(
+* fang peng (woodhead_woodhead@yahoo.com.cn) wrote:
+>     THe two descriptor OUTPUT_LAST_IMMEDIATE and
+> OUTPUT_MOREIMMEDIATE includes 8 quadlets which reside
+> in little-endian host memory, first 4 quadlets is for
+> some information element, and the second 4 quadlet is
+> a non-standard 1394 packet. 
+>      What endian the descriptor context use?
 
-Unfortunately I have to second this post. Yesterday installed fw on my 
-pci equipped powermac. The device could be accessed not problem.
+In my own code (dv1394 and rawiso), all DMA descriptors are stored in
+little-endian byte order. This seems to work on most platforms. (x86
+and UltraSPARC at least, there may be some issues on PowerPC depending
+on how the PCI bus is set up).
 
-Later on, only a df was possible, the disk was/is inaccesible. Have to 
-boot now since I can't remove the module.
+Endianness is not relevant for packet data payloads, since they are
+simply opaque streams of bytes at this level.
 
-Any hints on how and what to debug?
-
-Thanks,
-Andreas
-
-
+Regards,
+Dan
 
 
 
