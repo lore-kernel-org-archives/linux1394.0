@@ -1,37 +1,33 @@
-Message-ID: <20030612042125.91201.qmail@web8102.in.yahoo.com>
-From: =?iso-8859-1?q?Balbir=20Singh?= <balbir_mls@yahoo.co.in>
-Subject: Bus reset not working after add_host callback is called
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
+References: <007c01c32f1e$d7a476f0$0a0345a8@wangzhi>
+Subject: Re: Which address should I use?
+Message-ID: <4405.1055338333@www14.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 11 21:22:05 2003
-Content-Type: text/plain; charset=iso-8859-1
+Date: Wed Jun 11 06:33:09 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Wang Zhi <wangzhi@liming.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello,
+>     Thank you for answering my question. But where can I  
+> find raw1394_arm_register? My Linux kernel is 2.4.5-3, an 
+> d I've downloaded and installed libraw1394-0.9.0-1, is th 
+> ere anything else I need? 
+ 
+Get a recent kernel version (i.e. 2.4.20) and most recent sources of the 
+ieee1394 support and libraw1394 from the svn trunk, which you can find at 
+www.linux1394.org 
+ 
+Bye 
+Alex 
+ 
 
-I have a problem, I cannot get a bus reset to happen. Let me explain
-in detail.
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
 
-I am writing a 1394 driver and the hpsb_add_host function, calls
-devctl with RESET_BUS after calling my add_host registered callback.
-I do not see the bus reset happening (other IEEE1394 devices/nodes,
-do not see the bus reset). As a result I am forced to manually
-plug/unplug the cables to initiate a bus reset.
-
-I am using ohci1394 and ieee1394 modules from the linux1394 website,
-I am using branch 926.
-
-Is there anything specific I need to do inorder to get the bus reset to work?
-OR am I missing something obvious?
-
-Thanks,
-Balbir
-
-________________________________________________________________________
-Missed your favourite TV serial last night? Try the new, Yahoo! TV.
-       visit http://in.tv.yahoo.com
 
 
 
