@@ -1,33 +1,33 @@
-From: Christian Iversen <chrivers@iversen-net.dk>
-Subject: Re: My firewire card doesn't work. Is the chipset supported?
-References: <200403302259.45380.chrivers@iversen-net.dk> <20040330214242.GD13168@phunnypharm.org>
-In-Reply-To: <20040330214242.GD13168@phunnypharm.org>
+Message-Id: <200403311936.i2VJaevs015660@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: LaCie 200gb, Fedora Core 1 -- non-standard ROM format (0
+ quads), cannot parse
+In-Reply-To: <orekra9f1m.fsf@free.redhat.lsd.ic.unicamp.br>
 MIME-Version: 1.0
-Message-Id: <200403312207.40131.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 31 12:07:09 2004
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Wed Mar 31 11:37:08 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: oliva@lsd.ic.unicamp.br
+Cc: William.Ezell@microplexus.net, linux1394-devel@lists.sourceforge.net
 
-On Tuesday 30 March 2004 23:42, Ben Collins wrote:
-> > I tried compiling the latest snapshot but failed with 2 unknown
-> > functions:
-> >
-> > "pci_dma_sync_sg_for_cpu" and "pci_dma_sync_sg_for_device"
->
-> You need 2.6.5-rc2 or newer to use the repo.
+On 30 Mar, Alexandre Oliva wrote:
+> Have you by any chance already had a look here?
+> http://www.ic.unicamp.br/~oliva/snapshots/FC1-firewire/
 
-I tried the very-latest snapshot of linux1394 with 2.6.4-rc3, with no luck. 
-
-Can anybody help me debug this?
-
+I had a quick look on the README you provide there. You seem to
+address the scsi rescan issue. However the original poster cannot
+access the drive because it is not even recognized at the CSR
+level. Thus the sbp2 driver is not at all bound to the drive in
+the first place. The scsi rescan issue on the other hand takes
+place between the sbp2 driver and the scsi base driver and is
+therefore unrelated to IEEE 1394 communication.
 -- 
-Regards,
-Christian Iversen
+Stefan Richter
+-=====-=-=-- --== =====
+http://arcgraph.de/sr/
+
 
 
 
