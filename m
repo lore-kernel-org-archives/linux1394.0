@@ -1,29 +1,47 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: hotplug for raw1394, video1394, and dv1394
-Message-ID: <20030305134636.A8701@morpheus>
-References: <1046874054.2350.793.camel@dvd.dennedy.org> <20030305160719.GE373@phunnypharm.org> <1046887380.25822.5.camel@dvd.dennedy.org>
+Subject: Re: Isochronous resource manager interoperability
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030305125020.A8497@morpheus>
+References: <3E65ACB7.5070209@animats.com>
+	<1046884439.1703.154.camel@stevek>  <20030305125020.A8497@morpheus>
+Message-Id: <1046888335.1703.159.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1046887380.25822.5.camel@dvd.dennedy.org>; from dan@dennedy.org on Wed, Mar 05, 2003 at 01:03:00PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar  5 10:47:17 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Mar  5 10:20:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: John Nagle <nagle@animats.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Dan - Looks cool to me. However, please drop this part:
+On Wed, 2003-03-05 at 09:50, Dan Maas wrote:
+> * Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
+> > Also, from what I can tell, it is up to the user space applications
+> > under Linux to allocate the requisite resources properly as that is
+> > the responsibility of the protocol involved.  Maybe the guys on the
+> > audio/video stuff can correct me here.
+> 
+> Yes, we are just beginning to support this. The current code plays
+> fast and loose with isochronous resource allocation (most drivers just
+> start chatting without allocating anything)... When we solidify
+> support (soon) it will be done in user-space. Either in libiec61883,
+> or in libraw1394 (isochronous resource allocation is not specific to
+> 61883, right?).
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> -#define DV1394_DEBUG_LEVEL 0
-> +#define DV1394_DEBUG_LEVEL 1
+Yes, 61883 is just complying the IEEE 1394 standard.  Even if you come
+up with your own streaming protocol, you still need allocate the
+appropriate resources.
 
-DEBUG_LEVEL should be 0 in release code. Setting it to 1 fills up
-syslog with lots of crap pretty quick! :)
+> 
+> Regards,
+> Dan
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
-Regards,
-Dan
 
 
 
