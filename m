@@ -1,45 +1,27 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: [SVN-Commits] rev 1062 - branches/config-rom-2.4
-Message-ID: <20030924165802.GI718@phunnypharm.org>
-References: <E19zm4S-0001Gh-BC@bristol.phunnypharm.org>
+Subject: Re: [BUG] [PATCH 2.4] ieee1394 locking bug in nodemgr
+Message-ID: <20030924165559.GH718@phunnypharm.org>
+References: <20030924164832.GB26237@master.mivlgu.local>
 Mime-Version: 1.0
-In-Reply-To: <E19zm4S-0001Gh-BC@bristol.phunnypharm.org>
+In-Reply-To: <20030924164832.GB26237@master.mivlgu.local>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 24 10:24:04 2003
+Date: Wed Sep 24 10:21:12 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: kberg@linux1394.org
+To: Sergey Vlasov <vsu@altlinux.ru>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
->  #define csr1212_for_each_dir_entry(_csr, _kv, _dir, _pos)			\
-> -	if ((_kv = NULL) || csr1212_get_keyval((_csr), (_dir)))			\
-> -		for (_pos = (_dir)->value.directory.dentries_head;		\
-> -		     _pos; _pos = _pos->next)					\
-> -			for (_kv = csr1212_get_keyval((_csr), _pos->kv);	\
-> -			     _kv; _kv = csr1212_get_keyval((_csr), _kv->associate))
-> +	for (csr1212_get_keyval((_csr), (_dir)),				\
-> +	     _pos = (_dir)->value.directory.dentries_head,			\
-> +	     _kv = csr1212_get_keyval((_csr), _pos->kv);			\
-> +	     (_kv) && (_pos);							\
-> +	     (_kv->associate == NULL) ?						\
-> +		     ((_pos = _pos->next) &&					\
-> +		      (_kv = csr1212_get_keyval((_csr), _pos->kv))) :		\
-> +		     (int)(_kv = csr1212_get_keyval((_csr), _kv->associate)))
->  
->  
-> +
->  #endif /* __CSR1212_H__ */
+On Wed, Sep 24, 2003 at 08:48:32PM +0400, Sergey Vlasov wrote:
+> Hello!
+> 
+> I have found a locking bug in ieee1394 nodemgr_host_thread() (in
+> Linux 2.4.22; checked at linux.bkbits.net - the code in question did
+> not change).
 
-How about changing this instead to be :
+Good catch. Patch applied to all branches.
 
-#define csr1212_for_each_dir_entry(_csr, _kv, _dir, _pos)	\
-do {								\
-	.... /* All the code */					\
-} while(0)
-
-Then you wont have these problems.
 
 -- 
 Debian     - http://www.debian.org/
