@@ -1,41 +1,43 @@
-From: "Matthew Zito" <mzito@gridapp.com>
-Subject: Backporting 2.4.21 firewire tree to 2.4.18?
-Message-ID: <005901c33bfc$4f752320$6401640a@mzito>
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Cameras and Hubs
+Message-ID: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 09:03:08 2003
-Content-Type: text/plain;
-	charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 26 08:47:04 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello,
+Hi all,
 
-We've got a custom 2.4.18 kernel that we're adding firewire support to,
-and the 2.4.18 sbp2 seems to have some issues that a google search
-revealed were fixed in 2.4.21.  So, I tried replacing the 2.4.18
-ieee1394 directory with the 2.4.21 one, and once I added a few functions
-that had been added to list.h and type.h post 2.4.18, it compiled fine.
-However, when I go to load the modules, ieee1394 and ohci1394 both load
-fine, but sbp2 called with the sbp_exclusive_login option set to 0
-hangs.  The modprobe command is uninterruptable, and an lsmod shows the
-sbp2 module in the "initializing" state.  Looking at the module source
-code, I couldn't see anything that leapt out at me as a showstopper in
-the module init function.  Is there a blatant dependency I'm missing
-somewhere?  Any help would be greatly appreciated.
+I just wanted to post my experiences with cameras and hubs on firewire.
+First off, I'm using the debian ppc 2.4.20-ben10 kernel on a G4 Powerbook.
 
-Thanks,
-Matt
+As an experiment, I bought 2 firewire hubs, daisy chained them, had one
+camera connected to the main hub and 2 cameras connected to the secondary
+hub.
 
---
-Matthew Zito
-GridApp Systems
-Email: mzito@gridapp.com
-Cell: 646-220-3551
-Phone: 212-358-8211 x 359
-http://www.gridapp.com
+As it turns out, running gscanbus shows that the ohci card is not the root
+node after connecting all of that while the computer is running.  But, a
+bus reset fixes that.
 
+Also, sometimes when hotplugging the 2 cameras into the secondary hub
+last, only one of the cameras shows up.  It takes a few tries of plugging
+and unplugging one of the cameras in order to actually get it to register
+with the system.
+
+Another interesting thing is that once in a while the ohci node disappears
+when plugging in one of the hubs and the hub becomes root, but this only
+happens once in a while.
+
+Also of interest is that the bus topology is correct after a reboot and/or
+a cold boot repeatedly.  So, this must be an issue with the code that
+takes care of the hotplugging.
+
+Just FYI.
+
+-- Andrew
 
 
 
