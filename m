@@ -1,29 +1,24 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Interrupt sharing causing I/O errors when writing to Firewire IDE disks?
-Message-ID: <20031021143833.GD518@phunnypharm.org>
-References: <20031021141448.W70594@newt.phys.unsw.edu.au>
+Subject: Re: Can not attach SBP-2 Storage
+Message-ID: <20031021131230.GC518@phunnypharm.org>
+References: <008301c397a7$df3b1670$4ef02e93@mecha5> <20031021120754.GA518@phunnypharm.org> <001a01c397d1$90c62690$4ef02e93@mecha5>
 Mime-Version: 1.0
-In-Reply-To: <20031021141448.W70594@newt.phys.unsw.edu.au>
+In-Reply-To: <001a01c397d1$90c62690$4ef02e93@mecha5>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 21 11:56:02 2003
+Date: Tue Oct 21 08:27:03 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Michael C. B. Ashley" <mcba@phys.unsw.edu.au>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: ????????? <kangts@malgn.com>
+Cc: linux1394-devel@lists.sourceforge.net, coolrabbit@mecha1.snu.ac.kr
 
-On Tue, Oct 21, 2003 at 02:29:36PM +1000, Michael C. B. Ashley wrote:
-> Hi folks,
-> 
-> Along with many other people on these lists, I have experienced problems
-> with writing to Firewire disks. The typical symptoms are that the computer
-> slows right down, and the kernel log fills up with device I/O errors. The
-> disk then becomes inaccessible.  Reloading the ieee1394 modules can lead
-> to a kernel oops.
+> ohci1394: $Revision: 1.80 $ Ben Collins <bcollins@debian.org>
 
-Please test the latest code I just committed to the linux-2.4 branch as
-of last night. I am pretty sure it will fix your problem.
+Whoa. Talk to me when you are using code that isn't a year or more old
+:)
+
+Check linux1394.org and get the latest 2.4 drivers.
 
 -- 
 Debian     - http://www.debian.org/
