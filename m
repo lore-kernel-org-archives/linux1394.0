@@ -1,40 +1,48 @@
-Subject: dv1394 receive integrity restored
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1035647798.700.20.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <3DBA5065.6070902@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: Cycle master patch
+References: <20021023233630.GN536@phunnypharm.org>	<002301c27af3$9bd319e0$2b416b82@ai.sri.com>	<20021024003606.GO536@phunnypharm.org>	<1035421089.13377.55.camel@kino.dennedy.org>	<3DB9BDD7.5050400@ict.tuwien.ac.at> <m33cquf8oi.fsf@DK300KRH.bang-olufsen.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 26 09:04:03 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Sat Oct 26 01:22:01 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-I have updated dv1394 as promised to fix issues with capture as a result
-of the move to interrupt handler tasklets. Please test it. It does
-reduce IRQ rate by 1/250   (250 = MAX_PACKETS/2). It allocates internal
-buffers equal to the number of frames initialized * MAX_PACKETS managed
-by scatter/gather DMA. This means that with standard read/write ops on
-the file descriptor interface there is an internal buffer of 1000
-packets. Capture functionality improves not only due to increased
-buffering but also because it is not dependent upon receiving every IRQ
-for every packet. Finally, an added integrity check is that it verifies
-every packet is received using the dbc field, which is a continuity
-counter. If it is not continuous, then it increments
-status.dropped_frames. This is not the ideal way to return the
-information, but it does not change the interface and it does taint the
-frame (or too many frames?) so a capture program can inform the operator
-and abort if necessary.
+Kristian Hogsberg wrote:
+> Yeah it's a shame that ohci has become the de-facto standard - I've
+> just started reading the pcilynx specs and the pcilynx controller
+> seems much more flexible and powerful...
 
-Ben, I would like to get this tested and put into kernel 2.4.20. The
-current verion of 2.4.20-pre includes a faulty dv1394 for reception.
-That really bothers me, and it is the primary reason I worked on this;
-otherwise, I would just be helping with rawiso.
+Yes. The main feature is, that it would be possible to build a bus 
+analyzer using pcilynx cards (using the snoop mode).
 
-There is still a remaining issue that I faced prior to my work. After
-reloading the module, it oopses as soon as DMA starts, both for receive
-and transmit operations. I will work on debugging this as well, but I
-have to setup a new box that I can safely destroy because earlier in the
-week I lost my X11/bin directory on my primary workstation!
+> in fact, too powerful in
+> certain companies opinion, which is why only ohci is supported by
+> default in windows, which in turn is why pcilynx cards are now few and
+> far between... or am I just paranoid?
+
+I think so. The main reason for some (rather artificial than really 
+technically justified) constraints ohci etstblishes are just political.
+
+> I've had a PCI pcilynx card for a while, and I've just ordered a
+> cardbus pilynx card, so I'm joining the pcilynx club now :-)
+
+Fine.
+
+> However,
+> I did spend quite some time searching for the specs on the TI website,
+> with no luck and when I asked on the list earlier I got no response.
+
+Sorry. For some reason I obviously did not read your posting (maybe it 
+was during my vacation, after which I tried to catch up quickly the 
+mailing list and therefore did not read the postings very 
+thoroughly...). I have had the specification on my harddisk for a while, 
+I could have mailed to you...
+
+Manfred
 
 
 
