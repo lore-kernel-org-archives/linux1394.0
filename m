@@ -1,65 +1,58 @@
 From: "Mark Knecht" <mknecht@controlnet.com>
 Subject: RE: 2.6.0-test7 nforce2 ipod problem
-Message-ID: <NDBBLGIKBJENLAMOLFHGMENIDJAB.mknecht@controlnet.com>
+Message-ID: <NDBBLGIKBJENLAMOLFHGKENHDJAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-In-Reply-To: <20031028151602.GD7904@phunnypharm.org>
+In-Reply-To: <200310281523.49880.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 07:45:29 2003
+Date: Tue Oct 28 07:40:18 2003
 Content-Type: text/plain;
-	charset="us-ascii"
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Andrew de Quincey <adq_dvb@lidskialf.net>
 Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
 >
-> Since his problem is entirely the fact that the 1394bus does not even
-> report that the device is there (not even a selfid), connecting the PC's
-> will give some additional info. At that level they are speaking the
-> exact same protocol (1394 bus level stuff).
+> Hmm, this seems to be what I always end up doing with linux. I'll
+> have a go,
+> but can't guarantee I won't lose interest.
 
-Very true. That's just bus resets and tree configuration. It's all hardware.
-It should work for what he wants.
-
-FYI - We've seen this sort of thing based on the Phy used in certain boxes.
-It appears to be caused by electrical levels on the 1394 bus. In a couple of
-cases we have used non-standard bus termination, or mucked with the TPBias
-level a bit, and gotten misbehaving devices to work better. Possibly the
-iPod is doing something like this? It's possible/probable that Apple is
-using their own hardware in the iPod? They have their own Phys, but if it's
-a new revision it could be a bit flaky. That, or more likely the Phy used on
-the nForce board is causing the same sort of problem.
-
-That said, it's possible that the second PC could be extra good, and the
-nForce might pick it up, making it look like it's the iPod causing the
-problem when it's really the Phy being used on the nForce board.
-
-Andrew - can you tell who's Phy is on this motherboard? I'm assuming that
-nVidea did not integrate the Phy into their chipset and are using some
-external Phy?
-
-I'm especially interested as I was going to order an nForce board today. My
-74 year old dad is jumping ship and coming over to Linux!
+I know what you mean! ;-)
 
 >
-> You know, that's been gone a long while. That problem was a race
-> conditition in the code that waited for a packet to timeout. It was a
-> really long standing bug, enhanced by several other new bits of code,
-> and worsened by increasingly faster machines over time, not to mention
-> more agressive scheduling in the kernel. Check revision 1014 in the
-> repo.
+> As you said, your hard disks seem to have the same problems I
+> have; unreliable
+> detection... I assume there aren't any useful logs generated?
+
+I no longer have the drives. I shipped them to my team in India. They don't
+do any Linux work at all, so I cannot tell you any more than what I
+remember.
+
 >
-> If you are still seeing this problem with latest code, let me know.
+> > I'm a hardware guy with a lot of background in 1394 (many 1394 IP blocks
+> > sold to customers and 3 1394 chips, plus I worked on the 1394a spec in
+> > committee) so I can help a lot in the area of a 1394 newbie wanting to
+> > learn, but I no longer have any time to dig through the code.
+> Too much real
+> > work to do.
+>
+> What other specs should I be on the lookout for?
 
-No, I'm not, but the really offending drives have left my possession and
-actually I'm not using Linux 1394 much at all in my studio right now. (I
-used it extensively under Windows though, so I know I will use it one of
-these days under Linux.)
+1394-2000 and the OHCI spec are the only two you need to look at the stack.
+(I think.) The SBP2 spec (from t10 I think) would help if you end up looking
+at the disk stuff more intimately, but I doubt you'd need it.
 
-It's good to know you solved that problem. It was there for a long, long
-time.
+(Where is James, anyway? I must call him and buy him lunch! Are you
+listening Mr. Goodwin?)
 
-Thanks for the info!
+- Mark
+
+>
+> I got the IEEE1394a (draft) & the SBP2 specs from the t10.org
+> site (an old
+> favourite that).
+>
+>
 
 
 
