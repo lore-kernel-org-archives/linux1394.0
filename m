@@ -1,38 +1,42 @@
-From: t-stop@gmx.de
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-References: <16610.1082480226@www51.gmx.net>
-Subject: Re: User Space Problem
-Message-ID: <32151.1083051864@www46.gmx.net>
+References: <21363.1081437604@www42.gmx.net>
+Subject: Re: kernel oops in 2.4 branch
+Message-ID: <17161.1083047449@www41.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 27 00:45:03 2004
+Date: Mon Apr 26 23:31:17 2004
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi there.
+... 
+> While doing "find / -name blah" and in parallel plugging the device in and
 
-I solved the problem. It was a simple mistake with the user rights.
-The inode and libraw1394 needs user rights :)
-
-> I still use a snapshot from last August od the ieee1394 subsystem and the
-> corresponding libraw version. Everything works superior, but when I try to
-> use the raw1394 device from an user account it fails :( I did chmod 666 to
-> the device file and i changed the inode to 172. 
-> Actually the user got all right to call this device, but my error handler
-> says the rawlib handle isn't valid :( That means it is NULL.
-
+> out, I got another oops in  
+> kjournald (I use ext3), with the last two call trace addresses c01582e6 
+> and c0111376. Here I get:  
+>   
+> root@linux:/home/alex# ksyms -m -a|grep c015[78]  
+> c0158808  journal_recover  
+> c015709c  journal_flushpage  
+>   
+> Hmmm. How do I go on from here ?  
+>   
+> Thanks  
+> Alex  
  
-> PS.: Does somebody know what changed between August 2003 till September
-> 2003? I got the new Suse 9 with a precompiled IEEE1394 subsystem from
-> september 2003 and my application doesn't work with it. I only use ARM and
-> asynchronous read/write.
+Ok, I finally updated to kernel 2.6.5 and now it seems to work reliable
+again :-) 
+ 
+Bye 
+Alex 
+ 
 
-Nothing important changed. It was only a GCC 3.x mistake (porting from 2.95
-to 3.x libs) .
-
-cheers
-Matthias
+-- 
+"Sie haben neue Mails!" - Die GMX Toolbar informiert Sie beim Surfen!
+Jetzt aktivieren unter http://www.gmx.net/info
 
 
 
