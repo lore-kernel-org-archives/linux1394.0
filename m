@@ -1,40 +1,41 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Memory allocation
-Message-ID: <20030509133859.GP679@phunnypharm.org>
-References: <3EBA2D26.7B782F13@emt.iis.fhg.de> <20030508152409.A30808@morpheus> <3EBB4E21.AC150B4B@emt.iis.fhg.de> <20030509092458.A10835@morpheus>
+Subject: Re: eth1394 and hw-address
+Message-ID: <20030509134102.GQ679@phunnypharm.org>
+References: <A11077E28200D51182EA00D0B775525306A57DCF@xin02.india.hp.com>
 Mime-Version: 1.0
-In-Reply-To: <20030509092458.A10835@morpheus>
+In-Reply-To: <A11077E28200D51182EA00D0B775525306A57DCF@xin02.india.hp.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  9 07:13:20 2003
+Date: Fri May  9 07:13:10 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Joachim Deguara <dga@emt.iis.fhg.de>, linux1394-devel@lists.sourceforge.net
+To: "KR,RAMAPRASAD (HP-India,ex2)" <ramaprasad.kr@hp.com>
+Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>, 'Ramanathan' <rajamd@india.hp.com>
 
-On Fri, May 09, 2003 at 09:24:58AM -0400, Dan Maas wrote:
-> * Joachim Deguara (dga@emt.iis.fhg.de) wrote:
-> > This is what I was thinking.  That it might be *possible* to use vmalloc,
-> > especially on the highly developed i386 kernel.  But, it seams problematic on
-> > the sh-kernel.  I am not to impressed with how the sh-kernel does the pci_map_sg
-> > and maybe the memory management with the SH is the problem instead of the 1394
-> > driver.
+On Fri, May 09, 2003 at 02:54:59PM +0530, KR,RAMAPRASAD (HP-India,ex2) wrote:
+> Hi All,
 > 
-> This sounds like a good question to ask on the linux-kernel
-> list. Someone there should know whether the PCI DMA API is working on
-> SH.
+> 1) The current driver registers the NODEID as the hw-addr. Since the 
+> NODEID could change across a bus-reset, the arp cache could end up 
+> being stale. This could cause delays/timeouts at application level. 
 > 
-> I can't see any way around vmalloc(), since we need to allocate a such
-> a large DMA buffer. (I suppose we could allocate one page at a time
-> and do our own virtual mapping, but that's a LOT of complexity, and
-> vmalloc() should work fine as far as I know - plenty of other drivers
-> use it!).
+> Wouldn't it be better to register a unique 6-byte "signature" based on 
+> the 16 byte hw-address that we recieve in the 1394 ARP packet ?
 
-If SH has issues with PCI DMA, I suggest Cc'ing Dave Miller aswell,
-since he wrote the majority of the API and can explain the usage and
-answer the detailed questions.
+No, it would be better to register the 8 byte EUI as the hw-addr. Linux
+can do 8 byte hw-addr.
 
+> 2) What we have noticed is that in linux, an ARP packet is not
+> immediately sent after loading the driver or after a bus reset. The XP
+> sends out an ARP packet immediately after a bus reset. If we can get 
+> the linux eth1394 driver to send out ARP packets immediately after 
+> driver load & bus-reset, that would also solve the problem. Then what
+> is mentioned in #1 may not be required.
+
+I think if you switch to the EUI, then this wont be needed. Windows is
+known for it's excessive uneeded network traffic. I don't want Linux
+being apart of that :)
 
 -- 
 Debian     - http://www.debian.org/
