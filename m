@@ -1,42 +1,38 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: What happened to raw1394_iso_xmit_init?!?!
-Message-ID: <20030228183007.A28169@morpheus>
-References: <3E5EA4BB.7020507@keyww.com> <20030228010432.A26467@morpheus> <3E5F917C.5090407@keyww.com> <20030228170509.GZ21100@phunnypharm.org> <3E5F98E5.2040303@keyww.com> <1046470590.2042.11.camel@kino.dennedy.org>
-Mime-Version: 1.0
-In-Reply-To: <1046470590.2042.11.camel@kino.dennedy.org>; from dan@dennedy.org on Fri, Feb 28, 2003 at 05:16:32PM -0500
+Message-ID: <3E5FE7E5.1080600@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: Jack Audio/MIDI/mLAN stuff - conversations here?
+References: <NDBBLGIKBJENLAMOLFHGEEPMBIAB.mknecht@controlnet.com>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGEEPMBIAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 15:31:04 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Feb 28 14:52:11 2003
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> The current release version of libraw1394 0.9 works on the linux-2.4
-> branch; you just don't get to play with any new features.
+Mark Knecht wrote:
+> 2) 61883 related stuff - what exists and what needs to be developed to
+> generate, transmit and receive 61883 type packets? I think that Manfred's
+> work does reception only. Is this correct?
 
-Correct. Libraw will work fine, except if you try to call rawiso it will
-say "ioctl not supported" or something.
+This is correct.
 
-> You'll have to use a revision of libraw1394 from Subversion prior to
-> the rawiso merge in order to use the Manfred Weihs stuff like
-> configROM modifications and address range-mapping.
+Transmission can be done using Kristian H=F8gsberg's amdtp kernel module=20
+(together with the transmit program he posted to this list a while ago).=20
+This is a kernel module, but if the rawiso API works, it could easily be=20
+ported to user space.
 
-Why is this? Did rawiso break Manfred's code? Or was it just never
-merged into libraw trunk?
+> 3) Connection management - most all of these protocols seem to use the PCR
+> concepts, which I do not understand well at all.
 
-> To use rawiso on kernel 2.4, you need to grab an old revision of
-> ieee1394/trunk prior to many kernel 2.5 changes and possibly revert
-> some, or you have to backport the rawiso code to the linux-2.4
-> branch.
+Yes. PCRs are the concept of IEC 61883 to manage isochronous=20
+connections. And since almost all isochronous transmission of multimedia=20
+data is based on IEC 61883, plug control registers are always involved.
 
-Yes, to get rawiso on 2.4 you either have to use an older rev of the
-trunk, or hack the current rev. I am working to resolve this ASAP.
+Manfred
 
-Regards,
-Dan
 
 
 
