@@ -1,50 +1,52 @@
-Subject: oops when plugging in external drive using 2.6.0-test6
-From: Ulrich =?ISO-8859-1?Q?M=FCller?= <ulrich.mueller42@web.de>
-Message-Id: <1065380966.2775.10.camel@tux>
+Subject: Re: Incremental Bus Scan
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <3F80362B.3090208@bitplanet.net>
+References: <3F7765DB.1010801@bitplanet.net>
+	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>
+	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>
+	 <3F78B162.7030200@bitplanet.net>
+	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
+	 <3F79BA9A.1000206@bitplanet.net>
+	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
+	 <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
+	 <3F7C9A69.1090805@bitplanet.net>
+	 <1065137416.6656.679.camel@stevek.sncorp.intranet.com>
+	 <3F80362B.3090208@bitplanet.net>
+Message-Id: <1065376522.29126.8.camel@dell>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  5 12:11:01 2003
+Date: Sun Oct  5 10:59:10 2003
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-I get an oops when plugging my external drive (Datafab MD3A-FW
-enclosure, Oxford 911 chipset) to my PC (VIA VT6307 IEEE controller)
-using kernel 2.6.0-test6. Same problem with latest SVN code. Always
-reproducible. Any ideas?
+On Sun, 2003-10-05 at 08:18, Kristian H��gsberg wrote:
+[...]
+> I was specifically referring to bits 16-23 in the "Self ID Count 
+> Register", offset 0x68 (section 11.2 in the OHCI 1.1 specification). 
+> The specification says: "The value in this field increments each time a 
+> bus reset is detected."  If it is a PHY-only thing as you suggest, this 
+> register is only incremented once. However, if the PHY signals two 
+> bus-reset events to the link in case 3, this register would increment 
+> twice.  The 1394 standard says about PHY event indications (see section 
+> 4.1.1.3) that "More than one BUS_RESET_START can be generated before the 
+> BUS_RESET_COMPLETE event is generated."  So even if software only gets 
+> one interrupt (because the bus reset interrupt can't be cleared before 
+> the self ID phase completes), the "Self ID Count Register" in the link 
+> layer may be updated twice.
+> 
+> This should be easy to check: change your test program to also print out 
+> the self ID generation count bits from the "Self ID Count Register" and 
+> re-run the test.  I would do this myself, but I dont have a setup with 
+> two similar machines with OHCI-controllers readily available.
 
-BR,
-Ulrich
+Actually, you can use quite different machines for the test programs. I
+used a 200MHz PPC embedded evaluation board with an OHCI card for one
+machine and a 1.6GHz Athlon as the other machine in my testing.
 
-ieee1394: Node 0-00:1023 has non-standard ROM format (0 quads), cannot
-parse
-ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
-ieee1394: sbp2: Logged into SBP-2 device
-Slab corruption: start=dc390758, expend=dc3907b7, problemat=dc390788
-Last user: [<e08b3127>](free_hpsb_packet+0x2b/0x33 [ieee1394])
-Data: ************************************************D5 D6 D6 D6 01 00
-00 00 ***************************************A5
-Next: 71 F0 2C .27 31 8B E0 71 F0 2C .....................
-slab error in check_poison_obj(): cache `hpsb_packet': object was
-modified after freeing
-Call Trace:
- [<c01397ba>] check_poison_obj+0x100/0x186
- [<c01399d4>] slab_destroy+0x194/0x19c
- [<c013bd97>] reap_timer_fnc+0x132/0x204
- [<c013bc65>] reap_timer_fnc+0x0/0x204
- [<c0123ddf>] run_timer_softirq+0xab/0x167
- [<c011feca>] do_softirq+0x92/0x94
- [<c010c8cd>] do_IRQ+0xd5/0x10d
- [<c0105000>] rest_init+0x0/0x27
- [<c010af80>] common_interrupt+0x18/0x20
- [<c0105000>] rest_init+0x0/0x27
- [<c0108771>] default_idle+0x23/0x26
- [<c01087cf>] cpu_idle+0x2c/0x35
- [<c0358676>] start_kernel+0x168/0x196
- [<c03583ea>] unknown_bootoption+0x0/0xfd
-
+- Steve
 
 
 
