@@ -1,73 +1,35 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: 2.6.11-mm2 vs audio for kino and tvtime
-Message-Id: <20050308224441.2e29f895.akpm@osdl.org>
-In-Reply-To: <200503082326.28737.gene.heskett@verizon.net>
-References: <200503082326.28737.gene.heskett@verizon.net>
+From: Tobias Klauser <tklauser@nuerscht.ch>
+Subject: [PATCH] drivers/ieee1394/pcilynx.c: Use the DMA_{64,32}BIT_MASK constants
+Message-ID: <20050308134328.GB5311@localhost.localdomain>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  8 22:45:34 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar  8 05:43:46 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: gene.heskett@verizon.net
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, video4linux-list@redhat.com, sensors@Stimpy.netroedge.com
+To: kernel-janitors@lists.osdl.org
+Cc: linux1394-devel@lists.sourceforge.net, andreas.bombe@munich.netsurf.de
 
-Gene Heskett <gene.heskett@verizon.net> wrote:
->
-> Greetings Andrew;
+Hello,
 
-g'day.
+Description: Use the DMA_{64,32}BIT_MASK constants from dma-mapping.h
+when calling pci_set_dma_mask() or pci_set_consistent_dma_mask()
+See http://marc.theaimsgroup.com/?t=108001993000001&r=1&w=2 for details
 
-> 2.6.11-mm2 seems to work, mostly.
-> 
-> First, the ieee1394 stuff seems to have fixed up that driver, and kino 
-> can access my movie cameras video over the firewire very nicely 
-> without applying the bk-ieee1394-patch.  The camera has builtin 
-> stereo mics in it, but nary a peep can be heard from it thru the 
-> firewire.  Am I supposed to be able to hear that?
+Signed-off-by: Tobias Klauser <tklauser@nuerscht.ch>
 
-Was it working with 2.6.11+bk-ieee1394.patch?  Or with anything else?
-
-Cc'ed linux1394-devel@lists.sourceforge.net
-
-> Second, I have a pdHDTV-3000 card, and up till now I've been 
-> overwriting the bttv stuffs with the drivers in pcHDTV-1.6.tar.gz by 
-> doing a make clean;make;make install.  But now thats broken, and the 
-> error message doesn't seem to make sense to this old K&R C guy.
->
-> The error exit:
-> make[1]: Entering directory `/usr/src/linux-2.6.11-mm2'
->   CC 
-> [M]  /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.o
-> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:362: 
-> error: unknown field `id' specified in initializer
-> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:362: 
-> warning: missing braces around initializer
-> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:362: 
-> warning: (near initialization for 
-> `bttv_i2c_client_template.released')
-> make[2]: *** 
-> [/usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.o] 
-> Error 1
-> make[1]: *** 
-> [_module_/usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver] Error 
-> 2
-> make[1]: Leaving directory `/usr/src/linux-2.6.11-mm2'
-> make: *** [modules] Error 2
-> 
-> The braces are indeed there.
-
-What's pcHDTV-1.6.tar.gz?  If it was merged up then these things wouldn't
-happen.
-
-CC'ed video4linux-list@redhat.com
-
-> Third, somewhere between 2.6.11-rc5-RT-V0.39-02 and 2.6.11, I've lost 
-> my sensors except for one on the motherboard called THRM by 
-> gkrellm-2.28.  Nothing seems to be able to bring the w83627hf back to 
-> life.
-
-CC'ed sensors@Stimpy.netroedge.com
+--- linux-2.6.11.orig/drivers/ieee1394/pcilynx.c	2005-03-02 12:50:39.000000000 +0100
++++ linux-2.6.11/drivers/ieee1394/pcilynx.c	2005-03-03 11:47:35.000000000 +0100
+@@ -1527,7 +1527,7 @@ static int __devinit add_card(struct pci
+ 
+         error = -ENXIO;
+ 
+-        if (pci_set_dma_mask(dev, 0xffffffff))
++        if (pci_set_dma_mask(dev, DMA_32BIT_MASK))
+                 FAIL("DMA address limits not supported for PCILynx hardware");
+         if (pci_enable_device(dev))
+                 FAIL("failed to enable PCILynx hardware");
 
 
 
