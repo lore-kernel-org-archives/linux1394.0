@@ -1,40 +1,30 @@
-Message-ID: <3EB159F6.3010409@gmx.de>
-From: Matthias Wenzel <maZZoo@gmx.de>
-MIME-Version: 1.0
-Subject: isochronous bandwith
-References: <XFMail.20030501145736.balazs.konya@quark.lu.se>
-In-Reply-To: <XFMail.20030501145736.balazs.konya@quark.lu.se>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: cat /proc/bus/ieee1394/devices crashes the kernel
+Message-ID: <20030501162737.GN354@phunnypharm.org>
+References: <XFMail.20030501170456.balazs.konya@quark.lu.se>
+Mime-Version: 1.0
+In-Reply-To: <XFMail.20030501170456.balazs.konya@quark.lu.se>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  1 10:32:29 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu May  1 09:51:20 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Balazs Konya <balazs.konya@quark.lu.se>
+Cc: linux1394-devel@lists.sourceforge.net, jamesq@uroam.com
 
-Hi,
+> cat displayes a fraction of the devices files and then the system got
+> frozen:
 
-1)
-Could anyone confirm whether it is possible to transmit the full 400 
-Mbps in isochronous transfer mode.
-Where will I run into bottlenecks first (e.g. chipset, DMA, PCI-bus, 
-user-space to kernel-space transfer)?
-
-I need this for a non-standard home-brew kind of application.
-
-2)
-Will it be possible (mainly by adopting the driver-code) to transmit 
-(isoch.) data even when no device is connected on the bus?
-
-
-thanks for any hints,
-
-Matthias
+As I suspected, your output is exactly 4096 bytes: the size of one
+kernel page. Would you be willing to do some patch cycles with me to fix
+this? I don't have enough devices to cause 4k of output :)
 
 -- 
-good from far
-far from good
-windows (tm).
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
