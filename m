@@ -1,30 +1,43 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: RFC: patch to change sbp2's default scsi behavior
-Message-ID: <20021021173157.GE536@phunnypharm.org>
-References: <E183ULF-0006Jv-00@usw-sf-list2.sourceforge.net> <OLEAJILPACPICKCLJJHCEELFDEAA.jamesg@filanet.com>
+Subject: Re: debugging IEEE1394
+Message-ID: <20021021172809.GD536@phunnypharm.org>
+References: <200210202048.g9KKmObi015973@hirsch.in-berlin.de> <3DB3E7B1.1050908@mobileye.com> <1035209950.21042.2.camel@kino.dennedy.org> <3DB42C08.8040808@mobileye.com> <1035220452.21042.21.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <OLEAJILPACPICKCLJJHCEELFDEAA.jamesg@filanet.com>
+In-Reply-To: <1035220452.21042.21.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 10:33:02 2002
+Date: Mon Oct 21 10:29:05 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Goodwin <jamesg@filanet.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Eyal Bagon <eyal@mobileye.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-> 2) I've also run into one really badly behaved sbp2 device which would not
-> operate reliably if there even sbp2 operations on-going to other nodes
-> (quite bizarre). So, I added the serialize_io load option for this case, and
-> to aid in any debugging of the sbp2 driver (SMP issues, etc.). We might want
-> to consider keeping this load option (for debugging purposes).
+On Mon, Oct 21, 2002 at 01:14:11PM -0400, Dan Dennedy wrote:
+> On Mon, 2002-10-21 at 12:32, Eyal Bagon wrote:
+> > will these drivers solve my problem ? where can I find a version of them 
+> > that contains the correct patches that will allow me to be able to see 
+> > the correct nodes on the ieee bus ?
+> [...] 
+> > On Wed, Oct 16, 2002 at 07:07:23PM +0200, Eyal Bagon wrote:
+> > 
+> >  > hello
+> >  >
+> >  > it seems that we are getting closer - I received :
+> >  >
+> >  > <7>ohci1394_0: Received OHCI evt_* error 0x3
+> >  > <3>ieee1394: ConfigROM quadlet transaction error for node 00:1023
+> >  >
+> >  > where should I look next ?
+> > 
+> That error is not significant IMO because that is nodemgr failing to
+> read a quadlet, and the function of the nodemgr is really not that
+> important at this time--except to produce the /proc/bus/ieee1394/devices
 
-Ok. How about I leave the the serialize_io option. Both problem cases
-you mention will likely show up the same way, so perhaps we should have
-one way to fix them.
-
-Was there ever a way to determine the firmware reliably for these
-devices?
+The ohci error is significant though. This error before seemed to be
+related to the need for a power-on signal to the device. In fact, I
+recall a patch that did exactly that and fixed the problem for a few
+ppl.
 
 -- 
 Debian     - http://www.debian.org/
