@@ -1,26 +1,37 @@
-Message-ID: <3DBBF106.7000004@ict.tuwien.ac.at>
+Message-ID: <3DBBEFD7.5000802@ict.tuwien.ac.at>
 From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Subject: Re: rawiso update & documentation
-References: <20021025233437.A15431@morpheus> <20021026192009.A16969@morpheus>
+Subject: Re: Cycle master patch
+References: <LCEIIHMNDMMNBIKJGOEKIEDJDEAA.mattp@lsil.com> <m31y6cf21q.fsf@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 27 05:59:02 2002
+Date: Sun Oct 27 05:54:01 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: Matt Pujol <mattp@lsil.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Dan Maas wrote:
-> One more issue to discuss - should the raw1394_iso API contact the IRM
-> and perform bandwidth/channel allocation automatically? Or should this
-> be dealt with at a higher level?
+Kristian Hogsberg wrote:
+> I didn't find the thread you're referring to, but did browse the
+> archives a bit
 
-That definitely must be done by higher layers. Raw1394 may not do that 
-automatically.
-Please keep in mind, that the device, that performs isochronous 
-transmission, is usually different to the device that has to allocate 
-the resources (at least for IEC61883 compliant transmission).
+Probably you did not find it, because the discussion was before the 
+switch to sourceforge (which happened IIRC somewhere in 2000). So you 
+should have a look at the old mailing list archives at 
+http://eclipt.uni-klu.ac.at/pipermail/linux1394/
+
+>>If you really want to make a decent bus analyzer, you really have to shell
+>>out the bucks for a custom link architecture.
+> 
+> 
+> Could you elaborate on this?  Do you mean a dedicated hardware
+> solution like the firesnooper?  Are you saying you cant build a decent
+> pcilynx based bus analyzer, if so, why?
+
+That is exactly the question I wanted to ask. I always thought that it 
+is possible to write a bus analyzer using my pcilynx cards. 
+(Unfortunately I had not the time to do that :-( ). Why should that be 
+impossible?
 
 Manfred
 
