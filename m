@@ -1,61 +1,52 @@
-Message-ID: <3FCFB870.4090403@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Message-ID: <221100432.20031204232451@php-site.de>
+Subject: Re: asynchronous write
+In-Reply-To: <200312041758.18292.alois.flamme@gmx.de>
+References: <200312041758.18292.alois.flamme@gmx.de>
 MIME-Version: 1.0
-Subject: Re: ISO rx modes patch breaks backwards compatibility
-References: <20031203012131.GA6988@indigita.com> <32003.1070435640@www58.gmx.net>
-In-Reply-To: <32003.1070435640@www58.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  4 14:44:05 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Dec  4 14:25:02 2003
+Content-Type: text/plain; charset="ISO-8859-15"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Alois Flammensboeck <alois.flamme@gmx.de>
 
-Alexander Neundorf wrote:
->>on how to write an app that will work with kernels both before and 
->>after this patch goes in? 
->> 
-> I'm afraid there's no way around it. 
+Hi Alois,
 
-In fact there would be a way around. The raw1394 module has a version 
-number number identifying the version of the kernel-userspace API. 
-Unfortunately this version number was never increased during the last 
-releases of linux1394 and libraw1394.
+Attachments: <none>
+Thursday, December 4, 2003, 5:58:18 PM, you wrote:
 
-When calling raw1394_new_handle, libraw1394 and the raw1394 kernel 
-module will negotiate the version of the used protocol. libraw1394 
-requests a version number, and the kernel either accepts it or returns 
-RAW1394_ERROR_COMPAT and the version number supported by the kernel 
-number. The current version number is 4 since the last release of 
-libraw1394 by Andreas Bombe (i.e. libraw1394 0.9).
-Libraw1394 requests version 4. If the kernel only supports version 3 
-(which is only true for really old versions of the driver used in Linux 
-2.0 kernels) it will also work with version 3.
-The kernel does the same: It accepts protocol version 3 and 4 (the only 
-difference is that version 4 reports the IRM id to user space; version 3 
-did not). So according to these version numbers current kernels could 
-work with very old versions of libraw, and current versions of libraw 
-could also work with very old versions of the drivers.
+> Hi,
+> I'd like to test asyncronous transmission with the start_write function f=
+rom
+> libraw 1394, but I don't understand what address in the write function me=
+ans!
+> Unfortunatly there's not very much documentation about using libraw1394 to
+> asynchronous transmission. I want to send a packet from pc a to pc b. How=
+ can
+> I do that. I don't understand that. Isochron transmission is rather simple
+> but asynchron...... I hope someone could help me, because I have to devel=
+ope
+> an Firewire-Application for Communication with a DSP and I don't know if I
+> should use isochr. or asynchr. transmission. so I'd like to test it.
 
-We should have increased this version number whenever we changed  this 
-API in released kernels (e.g. when adding the ARM stuff or the rawiso 
-API). Unfortunately we did not do this.
+Actually,  I  had the same problems like you. First of all you have to
+know  there  is no event that's signaling a new asynchronous transfer.
+BUT  you  can  use  the  ARM (Address Range Mapping) functions. If you
+register  a  address  range assuming 0x0000000004LL till 0x000000004LL
+you  will  get a notification if someone writes to this range. Use the
+appropriate  function for the asynchronous write (I can't remember). I
+will provide a small sample program for asynchronous Read and Write as
+soon  I  have  enough  time  :)  If you do have some problems with the
+actual  firewire  1394a  standard stuff there is a very good book from
+Addison Wesley.
 
-To solve the problem for the future, I would propose that we define 
-version 4 as the protocol used in Linux 2.4.23 (i.e. the latest released 
-stable kernel) and increase it whenever there is any change in the 
-kernel-user API. Since we already had such change, we should immediately 
-increase RAW1394_KERNELAPI_VERSION to 5 in trunk.
-We still have the problem, that libraw1394 cannot distinguish between
-the drivers in Linux 2.4.0 to 2.4.23 (although they support different 
-features like ARM and rawiso), but we can fix this for future versions.
 
-Another question is, whether the module and libraw1394 should only 
-support one version or if they should also support older versions.
+cheers
+Matthias H=E4nel
 
-Any comments?
-
-Manfred
 
 
 
