@@ -1,36 +1,36 @@
-Subject: Re: csr1212 integration
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030703124750.GV501@phunnypharm.org>
-References: <1057195454.9714.8065.camel@stevek> 
-	<20030703124750.GV501@phunnypharm.org>
-Message-Id: <1057247907.9714.8068.camel@stevek>
-Mime-Version: 1.0
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: Firewire Over Ethernet
+Message-ID: <NDBBLGIKBJENLAMOLFHGOEHCCKAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-Reply-To: <Pine.LNX.4.53.0307031017120.1391@nemesis.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul  3 08:59:09 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Jul  3 08:25:35 2003
+Content-Type: text/plain;
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Andrew Hogue <hogue@cs.yorku.ca>, Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, 2003-07-03 at 05:47, Ben Collins wrote:
-> > The easiest solution is to make allocation of the 1394 space to be on a
-> > per host basis.  The downside to that solution is that all the highlevel
-> > drivers will then need to allocate their address spaces during
-> > add_host() for each host rather than once for all hosts at module
-> > install.
-> 
-> This is acceptable to me. Give me the weekend, and I'll have the change
-> ready for you.
+>
+> Why is the speed a max of 100Mbps over cat5?  Why wouldn't it be 1Gbps
+> like gigabit ethernet?
+>
+> -- Andrew
+>
 
-Great.  I'll be looking for it next week then.  Thanks.
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+1394b specified CAT5 operation only up to 100Mb/S, and then directed
+implemeters to use POF or glass fiber for 200Mb-1.6Gb/S operation.
+
+A few of use in the committee saw this as quite limiting from a business
+perspective, but please remember that the last 1394b committee meeting too
+place in 1999, TTBOMK. GigaBit had not really emerged at that point. There
+is work to go beyond this today, both in the specs (newer) and by private
+companies making proprietary solutions.
+
+Cheers,
+Mark
+
 
 
 
