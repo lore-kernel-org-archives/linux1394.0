@@ -1,33 +1,29 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [Jackit-devel] alsa pcm_jack plugin
-Message-ID: <20030228171450.A27939@morpheus>
-References: <20030228164457.A27769@morpheus> <NDBBLGIKBJENLAMOLFHGMEDEBJAB.mknecht@controlnet.com>
+Subject: Re: Minimize the latancy of DVTS
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030228164538.B27769@morpheus>
+References: <OFC2A8EAEE.B470395E-ONC1256CDA.00816106@guardianit.se>
+	 <20030227192118.C25793@morpheus> <1046438194.967.36.camel@kino.dennedy.org>
+	 <20030228164538.B27769@morpheus>
+Message-Id: <1046469931.2043.3.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGMEDEBJAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Fri, Feb 28, 2003 at 02:00:55PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 14:16:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Feb 28 14:08:01 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Mathias Sundman <Mathias.Sundman@sungard.se>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Mark Knecht (mknecht@controlnet.com) wrote:
->    I wanted to ask whether libiec61883 is capable of creating packet
-> streams for transmission, or whether it only handles the reception
-> side. I understood that Manfred's app was a player (I.e. - receiving
-> packets and sending them to a sound card) but in our case we need to
-> send and receive.
+On Fri, 2003-02-28 at 16:45, Dan Maas wrote:
+> * Dan Dennedy (dan@dennedy.org) wrote:
+> > You will have to run a thread polling libraw1394's fd and calling on
+> > raw1394_loop_iterate as well.
+> 
+> No need for a thread, just use select() or poll().
 
-Yes, the plan is for libiec61883 to handle both transmission and
-reception.
+True, but the point is you need to poll libraw1394's fd in some loop
+somewhere.
 
-Reception is generally a lot easier to implement than transmission for
-61883-based protocols.
-
-Regards,
-Dan
 
 
 
