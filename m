@@ -1,70 +1,72 @@
-Message-Id: <200403281528.i2SFS1La020816@einhorn.in-berlin.de>
+Message-Id: <200403270923.i2R9NOJn019786@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] enable cycle master
+Subject: Re: finding the busmgr
+In-Reply-To: <1080336274.27032.61.camel@stevek.sncorp.intranet.com>
 MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1080487863=:1860"
-Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 28 07:29:00 2004
+Date: Sat Mar 27 01:24:11 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
----1463798016-1804289383-1080487863=:1860
-Content-Type: TEXT/plain; charset=us-ascii
+On 26 Mar, Steve Kinneberg wrote:
+[check for BMC flag instead of watching BM election procedure]
+> If a node is not going to take the role of bus manager, then it has no
+> business setting its BMC flag.  I still feel that it is sufficient for
+> the IRM to simply check for the bus manager capability.  By doing the
+> simple check, it prevents additional complexity creeping into the bus
+> reset mechanism, and it doesn't delay other operations from resuming
+> after a bus reset.
 
-The attached patch is a partial bug fix. The IRM shall enable the
-cycle master if no busmanager is present. See IEEE 1394 sections
-8.3.2.2.1, 8.4.2.6, and 8.5.2 for more information.
+Speaking of complexity. There are some bus management functions,
+especially those which are not yet implemented in Linux, that
+could also be operated from userspace. A userspace daemon could
+take on these functions in lieu of the kernel.
 
-The if (host->node_id != root_node) is purely cosmetic, if (1)
-would work as well.
+>> By the way, the nodemgr_do_irm_duties() is not complete.
+[...]
+>> It also says that the force_root bit of all other nodes shall be cleared
+[...]
+> Check the effects of the PHY Config packet in section 4.3.4.3.  You'll
+> see that that if the force_root bit is set, then PHY chip whose node id
+> matches the root_id field will set its force_root bit and those whose
+> node id does not match will clear their force_root bit.  That way only
+> one PHY packet is needed
 
-Still TODO: Detect the busmanager correctly. At present, the
-Linux stack never becomes aware of a busmanager. (The function
-that the attached patch adds is harmless if there is a busmgr
-present who is also enabling the cycle master.)
+Indeed, I forgot that.
 
-Please review and apply. You may want to apply it also to the
-linux-2.4 branch since it is a bug fix, if incomplete.
+>> IOW this is currently incorrect:
+[...]
+>> - The clauses 8.4.2.6 and 8.4.2.6a are not completely implemented,
+[...]
+> Can you identify what specifically is not yet implemented?
+
+I meant primarily the clearing of other root holdoff bits which
+is of course accomplished as you pointed out.
+
+But this is missing:
+If the root node is CMC, set the cmstr bit in its STATE_CLEAR
+register. (section 8.4.2.6) --- Well, I think this is a typo in
+the spec. According to section 8.5.1, STATE_SET.cmstr is of
+course meant.
+
+In other words, the BM or, in absence of a BM, the IRM is
+responsible to enable the CM. A CMC root node is not
+automatically becoming active CM.
+
+>> I think what is needed is to wait a certain interval after a bus
+>> reset, then look if a node became BM in the mean time
+[...]
+> If we were to implement this, all that would be needed is a time out of
+> about 200ms.
+
+The timeout is 625ms according to section 8.5.2.
 -- 
 Stefan Richter
--=====-=-=-- --== ===--
+-=====-=-=-- --== ==-==
 http://arcgraph.de/sr/
 
----1463798016-1804289383-1080487863=:1860
-Content-Type: TEXT/plain; name="enable_cycle_master.diff"
-Content-Disposition: attachment; filename="enable_cycle_master.diff"
-
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(revision 1193)
-+++ nodemgr.c	(working copy)
-@@ -1396,14 +1396,21 @@
- 	/* If there is no bus manager then we should set the root node's
- 	 * force_root bit to promote bus stability per the 1394
- 	 * spec. (8.4.2.6) */
-+	/* FIXME: This is not how a busmgr is detected! See section 8.5.2. */
- 	if (host->busmgr_id == 0xffff && host->node_count > 1)
- 	{
- 		u16 root_node = host->node_count - 1;
- 		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
- 
--		if (ne && ne->busopt.cmc)
-+		if (ne && ne->busopt.cmc) {
- 			hpsb_send_phy_config(host, root_node, -1);
--		else {
-+			if (host->node_id != root_node) {
-+				/* set state.bus_depend.cmstr */
-+				quadlet_t data = cpu_to_be32(0x0010);
-+				hpsb_node_write(ne, CSR_REGISTER_BASE + CSR_STATE_SET,
-+						&data, 4);
-+			}
-+		} else {
- 			HPSB_DEBUG("The root node is not cycle master capable; "
- 				   "selecting a new root node and resetting...");
- 
-
----1463798016-1804289383-1080487863=:1860--
 
 
 
