@@ -1,66 +1,44 @@
-Message-ID: <6fc1589a0503250118155d11d5@mail.gmail.com>
-From: Richard Kuo <richkuo@gmail.com>
-Reply-To: Richard Kuo <richkuo@gmail.com>
-Subject: libraw1394 document/implementation confliction
-Mime-Version: 1.0
+Subject: smartctl on sbp2-controlled disk panics
+From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+Message-ID: <ord5tqewlr.fsf@livre.redhat.lsd.ic.unicamp.br>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 25 01:19:30 2005
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 23 04:19:43 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi
+I ran:
 
-Thanks for your efforts first in doing a great library like libraw1394.
+# smartctl -a /dev/sda  # typo, I meant hda
 
-Please see the below API copied from the libraw1394 source code.
-The length in the comments says that it's descripted in qualets.
-However, the implementation seems to treat it as in byte.
-I guess it's a problem.
+and my Athlon64 notebook running Fedora Core development froze
+immediately.
 
-Thanks for your answering in advance.
+The console log said:
 
-Richard
-
-==============================================================
-
-/**
- * raw1394_read - send async read request to a node and wait for response.
- * @handle: libraw1394 handle
- * @node: target node
- * @addr: address to read from
- * @length: amount of data to read in quadlets
- * @buffer: pointer to buffer where data will be saved
- *
- * This does the complete transaction and will return when it's finished.  It
- * will call raw1394_loop_iterate() as often as necessary, return values of
- * handlers called will be therefore lost.
- *
- * Returns: 0 on success or -1 on failure (sets errno)
- **/
-int raw1394_read(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
-                 size_t length, quadlet_t *buffer);
+drivers/ieee1394/sbp2.c:2678: spin_lock(drivers/scsi/hosts.c:<hex addr>) already locked by drivers/scsi/scsi.c/630
 
 
-int raw1394_start_read(struct raw1394_handle *handle, nodeid_t node,
-                       nodeaddr_t addr, size_t length, quadlet_t *buffer,
-                       unsigned long tag)
-{
-        struct raw1394_request req;
+Line 2678 in this kernel source tree is the spin_lock_irqsave in:
 
-        CLEAR_REQ(&req);
+        /*
+         * Tell scsi stack that we're done with this command
+         */
+        spin_lock_irqsave(scsi_id->scsi_host->host_lock,flags);
+        done (SCpnt);
+        spin_unlock_irqrestore(scsi_id->scsi_host->host_lock,flags);
 
-        req.type = RAW1394_REQ_ASYNC_READ;
-        req.generation = handle->generation;
-        req.tag = tag;
 
-        req.address = ((__u64)node << 48) | addr;
-        req.length = length;
-        req.recvb = ptr2int(buffer);
+That's line 2682 in the svn tree revision 1273.
 
-        return (int)write(handle->fd, &req, sizeof(req));
-}
+Hope this helps.
+
+-- 
+Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
+Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
+Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
 
 
 
