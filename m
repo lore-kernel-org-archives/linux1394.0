@@ -1,30 +1,28 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: kernel oops in 2.4 branch
-Message-ID: <20040408140518.GM1947@phunnypharm.org>
-References: <26518.1081414888@www42.gmx.net>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: iBook isoch reception
+Message-ID: <20040408133148.GA20810@localhost>
 Mime-Version: 1.0
-In-Reply-To: <26518.1081414888@www42.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  8 07:22:08 2004
+Date: Thu Apr  8 06:32:06 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-> I know there is a tool to map the call trace back to function names, but I
-> forgot its name and how to use it.  
-> Are such bugs still fixed in the 2.4 branch or should I switch to kernel 2.6
-> ?  
+Dear List, 
 
-ksymoops
+I am trying to get an IIDC camera working on an iBook with kernel 2.6.5. 
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+I can see the camera in coriander but after I start the isoch transmission, I do not 
+get an image. Are there any known issues with the iBook? 
+
+Thanks, 
+
+ -Arne 
+
+
+
 
 
 
