@@ -1,39 +1,31 @@
-From: Olaf Hering <olh@suse.de>
-Subject: Re: rmmod ohci1394 hangs with 2.6.6rc2, works with 2.6.5
-Message-ID: <20040421170815.GA31823@suse.de>
-References: <20040421112402.GA7570@suse.de> <20040421130831.GQ3647@phunnypharm.org>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Re: Fw: [Bugme-new] [Bug 2553] New: Loading Firewire driver causes
+ badness
+Message-Id: <20040421082551.00b5c49c.akpm@osdl.org>
+In-Reply-To: <20040421125022.GP3647@phunnypharm.org>
+References: <20040420201130.3280b57f.akpm@osdl.org>
+	<20040421125022.GP3647@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <20040421130831.GQ3647@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 21 10:09:07 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Wed Apr 21 08:27:02 2004
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
- On Wed, Apr 21, Ben Collins wrote:
+Ben Collins <bcollins@debian.org> wrote:
+>
+> This is from mdelay(1). What are we supposed to use in place of mdelay
+> to avoid this BUG()?
+> 
+> > Apr 20 22:29:49 screamer kernel:  [<c02bd956>] get_phy_reg+0x116/0x120
+> > Apr 20 22:29:49 screamer kernel:  [<c01066a4>] do_IRQ+0xb4/0x130
+> > Apr 20 22:29:49 screamer kernel:  [<c02be69c>] ohci_devctl+0x5c/0x5d0
 
-> On Wed, Apr 21, 2004 at 01:24:02PM +0200, Olaf Hering wrote:
-> >=20
-> > see attached message. rmmod the hostcontroller driver does not work
-> > anymore with 2.6.6rc2, but it did work ok with 2.6.5.
-> > this is required for powermanagement on intel.
->=20
-> Oh fuck. This is from the removal of accepting the SIGTERM from the
-> kernel threads. Which means the kill_proc(hi->pid, SIGTERM, 1) in
-> nodemgr.c:nodemgr_remove_host() doesn't kill the proc, and it means it
-> waits for ever for it to do so.
->=20
-> See if this works. I haven't even test compiled it, so fair warning.
+Oh, sorry.  That's the debug patch in -mm.   I was asleep.
 
-this patch fixes it. thanks!
-
---=20
-USB is for mice, FireWire is for men!
-
-sUse lINUX ag, n=C3=9CRNBERG
+This functions is the only reported sinner - I'll just drop the patch.
 
 
 
