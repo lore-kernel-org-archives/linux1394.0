@@ -1,40 +1,52 @@
-Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
-References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br>
-	<20040325031633.GN2255@phunnypharm.org>
-From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
-In-Reply-To: <20040325031633.GN2255@phunnypharm.org>
-Message-ID: <or65clahs5.fsf@free.redhat.lsd.ic.unicamp.br>
+From: Christian Iversen <chrivers@iversen-net.dk>
+Subject: Re: My firewire card doesn't work. Is the chipset supported?
+References: <200403302259.45380.chrivers@iversen-net.dk> <20040330214242.GD13168@phunnypharm.org>
+In-Reply-To: <20040330214242.GD13168@phunnypharm.org>
 MIME-Version: 1.0
+Message-Id: <200403302355.51144.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 20:25:08 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Mar 30 13:56:03 2004
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mar 25, 2004, Ben Collins <bcollins@debian.org> wrote:
+On Tuesday 30 March 2004 23:42, Ben Collins wrote:
+> > 'evening all. I have just bought a combined USB2/Firewire card, which I
+> > thought would work with linux. And well, the usb part does :)
+>
+> Check the linux1394.org website for compatibility.
 
-> If this call trace is right, something is really weird. hpsbpkt_thread
-> atomically removes the skb's from the list and calls the complete
-> function. Only thing I can think of is that somehow it is getting put
-> back on a list by the complete callback, and also being free'd.
+Status is "doesn't work for me" :-/
 
-> Do any of the callbacks reuse a packet or some other evil thing?
+> > Mar 30 19:49:04 boreas kernel: ieee1394: sbp2: Error logging into SBP-2
+> > device - login timed-out
+>
+> This may be an incompatibility with the sbp2 device. The card seems to
+> work just fine. Both nodes were detected, and it was able to parse the
+> configrom (else sbp2 wouldn't have tried to connect to it).
 
-A thought that just occurred to me (I haven't looked at the code): if
-the firewire-connected disk enters power-save mode, it takes some time
-to bring it back to speed.  Could it possibly be the case that the
-hpsb layer times out the request, and then gets a response later?
+That's not too bad then. However, the FW port on my audigy works fine with the 
+very same drive (and cable, for that matter). 
 
-I thought of this because the two times I got the problem I described,
-it was after leaving the notebook on overnight, and I found the disks
-dead when I got up.
+If the chipset is supported and the drive is recognized by sbp2, then what 
+could be the problem? Is it that the drive is slightly outside the specs? or 
+does the sbp2 module not support my chipset completely? or my drive?
+
+> > I tried compiling the latest snapshot but failed with 2 unknown
+> > functions:
+> >
+> > "pci_dma_sync_sg_for_cpu" and "pci_dma_sync_sg_for_device"
+>
+> You need 2.6.5-rc2 or newer to use the repo.
+
+Thanks - I'll try that. 
 
 -- 
-Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
-Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
-Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+Regards,
+Christian Iversen
 
 
 
