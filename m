@@ -1,80 +1,58 @@
-Message-ID: <3EB1A05D.2050408@gmx.de>
+Message-ID: <3EB19D25.8010408@gmx.de>
 From: Matthias Wenzel <maZZoo@gmx.de>
 MIME-Version: 1.0
 Subject: Re: isochronous bandwith
-References: <XFMail.20030501145736.balazs.konya@quark.lu.se> <3EB159F6.3010409@gmx.de> <20030501171241.A10947@morpheus>
-In-Reply-To: <20030501171241.A10947@morpheus>
+References: <NDBBLGIKBJENLAMOLFHGGEGKBPAB.mknecht@controlnet.com>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGGEGKBPAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  1 15:33:01 2003
+Date: Thu May  1 15:19:11 2003
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Dan Maas wrote:
-> * Matthias Wenzel (maZZoo@gmx.de) wrote:
+Mark Knecht wrote:
+> Hi,
+>    One thing to watch would be max packet sizes. At S400 the 1394a spec
+> limits you to 4096 byte packets 8000 times per second. That would work out
+> to 262,144,00 bits/Second.
+
+I intend to go beyond spec.
+
+>    I think Mattias suggests he's willing to stray outside of the standard
+> 1394 spec. If he did, and assuming his hardware will allow him to transfer
+> larger packets, he could get pretty close transferring something like 6K
+> packets.
 > 
->>Could anyone confirm whether it is possible to transmit the full 400 
->>Mbps in isochronous transfer mode.
-> 
-> With the new rawiso API you can easily max out the OHCI card. (the old
-> video1394 API can probably do this too).
+>    He's obviously never get all the way there since he must leave room for
+> Cycle Start packets and a couple of gaps to allow the Cycle start to occur.
+> Technically he probably does need to leave some room for Async packets, but
+> not necessarily 20%. That's informative in the spec, not normative. (I
+> believe)
 
-Good hint. Probably the easiest way to quickly check out the isoch 
-transfers in detail. Still I will have to blow up the specified 80% 
-bandwith to something close to 100% in the low-layer driver.
+You pretty much got my idea. I want to disable all async transfers, and 
+get as much out of one single isoc channel as I can. Theoretically I 
+would end up somewhere near
+6250 (bytes/frame) - number_of_cy_start_packets.
+This takes into account my assumtion that the cy_start_packets are 
+generated from the chip and are not under SW-control.
 
-> However, note that the OHCI card has some internal limitations that
-> may prevent you from fully saturating the bus. For example, if you are
-> transmitting on more than one isochronous channel, the maximum total
-> bandwidth becomes lower than if you are transmitting on only one
-> channel. This is a hardware limitation of the OHCI card and there is
-> nothing the driver can do to work around it.
+Now the spec limits me to 4096 bytes/frame. magic number. I hope that 
+number isn't coupled too close to the mem-page-size within the driver. 
+Anyone knows the details about the DMA-to-FIFO mechanism and whether I 
+could blow it up to 6250 ?
 
-I want to use one single isoc transfer (transmit) only. Async disabled. 
-Sorry for confusion.
 
->>Where will I run into bottlenecks first (e.g. chipset, DMA, PCI-bus, 
->>user-space to kernel-space transfer)?
-> 
-> The OHCI card is the only limitation I've encountered on fast systems
-> (Athlon 1200 and Pentium 4 3GHz). The PCI bus may become a factor with
-> 1394b speeds, especially if you are also using the same bus for disks
-> or ethernet. user/kernel transfer is not a problem since rawiso does
-> zero-copy DMA transmission and reception, and it can transmit more
-> than one packet per syscall, so you don't have to enter and exit the
-> kernel 8000 times per second :).
+>    Other people I've talked to have played with this off and on over the
+> years and run into hardware issues like FIFO depths and PCI misoperation,
+> but in a limited configuration it can be made to operate sometimes.
 
-Good news for me :)
-
->>Will it be possible (mainly by adopting the driver-code) to transmit 
->>(isoch.) data even when no device is connected on the bus?
-> 
-> Rawiso will let you do this, as long as the OHCI card has this basic
-> capability.
-
-even more of that stuff. Is it really a HW-limitation that may not let 
-me do this. I guess I have to check out the chipsets myself...
-
-> I suggest you download the latest ieee1394 code from SVN (the
-> linux-2.4 branch if you are using kernel 2.4.x, or the trunk if you
-> are using kernel 2.5.x). You should also get the latest libraw1394
-> from SVN. Then check the linux1394-user list archives for sample code
-> that uses the new rawiso API. There is some basic documentation in
-> libraw1394.h, and Dan Dennedy and Travis Griggs are working on more
-> complete docs.
-
-Sounds like it's time to get my application into concrete.
-
-thanks a lot for hints so far.
+Now I wonder whether those limitations directly come from the chipset, 
+and each individual behaves different. FIFO depth shouldn't trouble too 
+much when the DMA keeps working _while_ transferring one frame. Who knows.
 
 Matthias
 
-
--- 
-good from far
-far from good
-windows (tm).
 
 
 
