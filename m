@@ -1,73 +1,36 @@
-Message-Id: <200303222107.h2ML7odk029099@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: sbp2 inquiry hack; nodemgr oopses with DViCO Momobay
-MIME-Version: 1.0
+Subject: Re: creative zen firewire driver
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030322115012.74862.qmail@web21501.mail.yahoo.com>
+References: <20030322115012.74862.qmail@web21501.mail.yahoo.com>
+Message-Id: <1048355899.20562.17.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar 22 13:09:03 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Mar 22 10:00:10 2003
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: nikos_kalogridis@yahoo.gr
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-There are some SBP-2 devices that require a special treatment
-regarding SCSI inquiry commands. Among them is the DViCO Momobay
-CX-1 2.5" hdd enclosure.
+Are you sure its not just a FAT32 partition that can be accessed using
+the sbp2 firewire driver and sd_mod? Unlike USB, where there are so many
+vendor- and model-specific protocols, nearly everything on firewire at
+least attempts to follow well-established standards. 
+Also, http://libnjb.sourceforge.net/ and http://njbfs.sourceforge.net/
+may be helpful. It looks cool, and I might buy one as it is
+significantly cheaper than an iPod. Do you already own one?
 
-There is now a newer model, the CX-2 (same nice thin shell, but
-now with USB 2.0 instead of USB 1.1, and a revised link layer
-chip). This model works well both with or without the inquiry
-hack. The sbp2 driver cannot distinguish between the different CX
-models because it reads 'sbp2_firmware_revision = 2800' from both
-the models, i.e. sbp2 switches the inquiry hack on for the CX-2
-model as well.
-
-As Olaf Hering and I reported earlier, the CX-1 tends to provoke
-oopses in the nodemgr (here: nodemgr_node_probe_cleanup(),
-especially if I use ohci1394_cb.o instead of ohci1394.o). The
-CX-2 does not, as far as I can tell from the tests I made today
-with both CX models.
-
-I still wonder what is special about the CX-1 that breaks the
-nodemgr. (IOW, the CX-1 reveals a nodemgr bug --- I won't dare to
-say the CX-1 firmware was bugfree, but a node with buggy firmware
-should not crash the kernel.) BTW, early MacOS X revisions had
-difficulties with the CX-1 too IIRC.
-
-Here are the /proc entries of the 2.4-branch drivers:
-
-Node[00:1023]  GUID[0001041020003e16]:
-  Vendor ID: ` DViCO  ' [0x000104]
-  Capabilities: 0x0083c0
-  Bus Options:
-    IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
-    LSPD(2) MAX_REC(2048) CYC_CLK_ACC(255)
-  Unit Directory 0:
-    Vendor/Model ID:  DViCO   [000104] / MOMOBAY CX-2  [000000]
-    Software Specifier ID: 00609e
-    Software Version: 010483
-    Driver: SBP2 Driver
-    Length (in quads): 7
-[...]
-Node[03:1023]  GUID[0001041010004beb]:
-  Vendor ID: `"DViCO" ' [0x000104]
-  Capabilities: 0x0083c0
-  Bus Options:
-    IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
-    LSPD(2) MAX_REC(2048) CYC_CLK_ACC(255)
-  Unit Directory 0:
-    Vendor/Model ID: "DViCO"  [000104] / MOMOBAY CX-1 [001010]
-    Software Specifier ID: 00609e
-    Software Version: 010483
-    Driver: SBP2 Driver
-    Length (in quads): 7
+On Sat, 2003-03-22 at 06:50, Νικόλαος Καλογρίδης wrote:
+> I am planning on trying to build a driver for the firewire interface
+> of the creative zen jukebox. Probably build a user space library on
+> top of libraw1394 to provide a set of functions. It is going to be
+> difficult as I will have to reverse engineer the jukebox protocol. Any
+> ideas, suggestions or even help is more than welcome.
+> 
+> P.S. It would also be nice to build a unified api library for that
+> kind of devices.
 
 
-Is there perhaps just someting like a format string bug that is
-triggered by the '"' quote characters in the vendor string?  :-)
--- 
-Stefan Richter
--=====-=--== --== =-==-
-http://arcgraph.de/sr/
 
 
 
