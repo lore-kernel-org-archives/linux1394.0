@@ -1,27 +1,86 @@
-Subject: Re: rawiso branch dead now?
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20021116182052.A25837@morpheus>
-References: <20021116045906.GC522@phunnypharm.org> 
-	<20021116182052.A25837@morpheus>
-Message-Id: <1037554156.3198.4.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: Darius Burschka <burschka@jobber.cs.jhu.edu>
+Message-Id: <200211170600.gAH60ELu009840@jobber.cs.jhu.edu>
+Subject: Re: video1394.c patch
+In-Reply-To: <20021116193824.GK522@phunnypharm.org> from "Ben Collins" at Nov 16, 2002 02:38:24 PM
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 17 09:38:04 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Sat Nov 16 22:01:02 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Ben Collins <bcollins@debian.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2002-11-16 at 18:20, Dan Maas wrote:
+A closer look at the VIDEO1394_BUFFER_QUEUED (within
+VIDEO1394_LISTEN_WAIT_BUFFER) may perhaps explain
+the difference. I would not suggest an identical function. 
+If you schedule buffers out of order (pretty common in computer
+vision applications, where you keep reference images) you may
+want to check for the availability of a specific buffer without 
+being blocked until the frame is finished. Exactly this happens, when
+the frame is still in the QUEUED state.
+
+In sequential grabs you can call VIDEO1394_LISTEN_WAIT_BUFFER on the
+previous buffer and it returns you in the buffer field (small hack from
+Sebastian) how many following frames are available... but if one of them
+is not used in sequential order than you will not get the right
+answer...
+
+It does not make much sense to keep the VIDEO1394_LISTEN_WAIT_BUFFER and
+VIDEO1394_LISTEN_POLL_BUFFER refering to the same code anyway :-).
+VIDEO1394_LISTEN_POLL_BUFFER is the wrong name for what the function is
+doing. 
+
+Darius
+
+"Re: Ben Collins"
 > 
-> Dan Dennedy offered to merge the libraw rawiso branch into trunk since
-> I've been too busy to do it... So don't kill the libraw rawiso branch
-> until he or I give you the OK. It shouldn't take long.
+> On Wed, Nov 13, 2002 at 08:40:04PM -0500, Darius Burschka wrote:
+> > Hi,
+> > 
+> > could someone add the following patch to the video1394.c kernel module?
+> > The VIDEO1394_LISTEN_POLL_BUFFER ioctl-call was never fully implemented,
+> > but it is pretty usefull for vision systems to check the availability of
+> > a new image buffer. In the current version, the driver just waits in the
+> > ioctl() until a new frame is received....
+> > 
+> > We use it in one of our XVision versions and it would just make our life
+> > easier not to patch each new version of the kernel. It is really usefull
+> > in tracking appplications.  The supplied patch is for the
+> > kernel-2.4.18-17.8.0 from RedHat 8.0. I lost track of the CVS
+> > repository, so this is the best that I can provide...
+> 
+> Doesn't this patch make VIDEO1394_LISTEN_POLL_BUFFER the same as
+> VIDEO1394_LISTEN_WAIT_BUFFER?
+> 
+> If so, why not use VIDEO1394_LISTEN_WAIT_BUFFER instead?
+> 
+> 
+> -- 
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+> Deqo       - http://www.deqo.com/
+> 
+> 
+> -------------------------------------------------------
+> This sf.net email is sponsored by: To learn the basics of securing 
+> your web site with SSL, click here to get a FREE TRIAL of a Thawte 
+> Server Certificate: http://www.gothawte.com/rd524.html
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
-I've merged in my local copy, but I need to do a fair amount of testing.
 
+-- 
+------------------------------------------------------------------
+The only person who always got his work done by Friday was Robinson
+Crusoe.
 
+Darius Burschka                  Computational Interaction and
+Phone: (410) 516-4662            Robotics Laboratory (CIRL)
+http://www.cs.jhu.edu/~burschka  Dept. of Computer Science, JHU
 
 
 
