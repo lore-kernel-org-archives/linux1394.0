@@ -1,54 +1,32 @@
-Subject: Re: sbp2, multiple hosts and logging out.
-Message-ID: <20030803124630.GA2289@superduper.net>
-References: <20030717192530.GA1240@superduper.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] Async Stream Support (trunk)
+Message-ID: <20030803044625.GJ23351@phunnypharm.org>
+References: <20030803045501.GA19038@indigita.com>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="BOKacYhQ+x31HxR3"
-Content-Disposition: inline
-In-Reply-To: <20030717192530.GA1240@superduper.net>
-From: Sam Clegg <sam@superduper.net>
+In-Reply-To: <20030803045501.GA19038@indigita.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug  3 05:48:06 2003
+Date: Sat Aug  2 22:04:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jim Radford <radford@indigita.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
---BOKacYhQ+x31HxR3
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Sat, Aug 02, 2003 at 09:55:06PM -0700, Jim Radford wrote:
+> Hi All,
+> 
+> Here a patch for the linux1394 trunk that adds support to raw1394 for
+> sending async stream packets.
 
-On Thu, Jul 17, 2003 at 08:25:30PM +0100, Sam Clegg wrote:
-> I'm sure this question has come up before regarding ipods but I
-> haven't managed to find the answer.  Is there a way to trigger
-> logging out of an sbp2 device without unloading the module?  The
-> ipod likes to be logged out before its disconnect I haven't found
-> a way to do it without unloading sbp2.
+Thanks, but could you cleanup your indentation please? Even the code you
+wrote doesn't have consistent indentation.
 
-Anyone know if logging in/out without module load/unload is going to=20
-be an option?=20=20
-
-Looks like module unloading is turned off by default in 2.6! And
-thats the only way to get an ipod unplugged correctly right now..
-
-sam
---=20
-sam clegg
-:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
-$superduper: .signature,v 1.13 2003/06/17 10:29:24 sam Exp $
-
---BOKacYhQ+x31HxR3
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.2 (GNU/Linux)
-
-iD8DBQE/LQQmLOvxONke42kRAqCrAJ9UaoqPiuCWWSwxnHWj7Z+yU/wroACgkaTk
-ntpXF5PbqhzbSUsDJKp6Fp4=
-=HyAY
------END PGP SIGNATURE-----
-
---BOKacYhQ+x31HxR3--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
