@@ -1,53 +1,43 @@
 From: Andrew de Quincey <adq_dvb@lidskialf.net>
-Subject: [PATCH] make nforce2 firewire work on Epox 8RDA+ motherboards
-References: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com> <200310282131.20210.adq_dvb@lidskialf.net>
-In-Reply-To: <200310282131.20210.adq_dvb@lidskialf.net>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem -- FIXED
+References: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Message-Id: <200310282148.43943.adq_dvb@lidskialf.net>
+Message-Id: <200310282131.20210.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 13:50:16 2003
+Date: Tue Oct 28 13:32:28 2003
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Mark Knecht <mknecht@controlnet.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>, Ben Collins <bcollins@debian.org>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-This patch is against the latest SVN version of ieee1394. Patches against 
-latest development versions of the 2.4/2.6 kernels in a short while and will be crossposted 
-to LKML.
+> that the common factor is the 8801B. That boils it down, I think, to on of
+> the following:
+>
+> 1) All 8801B's
+> 2) All Epox 8RDA+ motherboards
+> 3) You have a bad motherboard
+>
+> Is there *any* realistic chance that you'd consider adding dual-boot
+> capability to assess whether this works with Windows? 
 
-Basically, it just turns off the Disabled bit for each firewire port on the PHY device.
+To tell you the truth I always have dual boot for games and hardware testing. 
+My next step would have been using softice to dump the OHCI registers raw 
+from windows. However this isn't necessary.
 
+> If not, I understand, 
+> but I wouldn't know how to proceed from here. Maybe someone else would have
+> an idea....
 
-Index: ohci1394.c
-===================================================================
---- ohci1394.c	(revision 1076)
-+++ ohci1394.c	(working copy)
-@@ -500,6 +500,7 @@
- static void ohci_initialize(struct ti_ohci *ohci)
- {
- 	char irq_buf[16];
-+	int numports, port;
- 	quadlet_t buf;
- 
- 	spin_lock_init(&ohci->phy_reg_lock);
-@@ -611,6 +612,14 @@
- 	      pci_resource_start(ohci->dev, 0),
- 	      pci_resource_start(ohci->dev, 0) + OHCI1394_REGISTER_SIZE - 1,
- 	      ohci->max_packet_size);
-+	
-+	/* enable all ports on the PHY, in case the BIOS has neglected to */
-+	numports = get_phy_reg(ohci, 2) & 0xf;
-+	for(port=0; port < numports; port++) {
-+		// choose the port and enable it
-+		set_phy_reg(ohci, 7, (0 << 5) | (port & 0xf));
-+		set_phy_reg(ohci, 8, (get_phy_reg(ohci, 8) & ~1));
-+	}
- }
- 
- /* 
+Found the problem. The Disabled bit (bit 0 (i386) of the Port Status Page of 
+the PHY) for each port on the PHY is set to 1. I added a hack in to set it to 
+0, and now it can see the ipod fine.
+
+Proper patch in an hourish. Sounds like the BIOS on most machines enables the 
+ports, but doesn't on mine for some reason.
 
 
 
