@@ -1,71 +1,59 @@
-From: "Randy.Dunlap" <rddunlap@osdl.org>
-Subject: [PATCH] allow ieee1394 kernel thread to be killed
-Message-Id: <20040425224944.1178359f.rddunlap@osdl.org>
-Mime-Version: 1.0
+Message-ID: <20040424230638.65552.qmail@web40912.mail.yahoo.com>
+From: =?iso-8859-1?q?Anders=20Andersson?= <molntapp@yahoo.se>
+Subject: Which functions to use for iso transfers?
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 25 22:51:00 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat Apr 24 16:07:02 2004
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org
 
-'rmmod ieee1394' hangs in 2.6.6-rc2.
-Here's one working solution for it.
+I'm trying to read a isochronous data stream from a
+400 Mbit/s device. It fails in a way that makes me
+confused about which functions from libraw1394 to use.
 
-// linux-266-rc2
-// allow ieee1394 kernel thread to be killed;
+The device do produce isochronous data. The data can
+be read with another linux tool, and I can
+successfully retrieve the device's GUID. Hence no
+"simple error, e.g. comms, cables etc.). The fault
+must be in my code. I'm using B, (see below) and the
+program fails on raw1394_iso_recv_init() with
+"Inappropriate ioctl for device" as does
+raw1394_iso_recv_start() if I ignore the former error
+and continue.
 
-diffstat:=
- drivers/ieee1394/ieee1394_core.c |    7 ++++++-
- 1 files changed, 6 insertions(+), 1 deletion(-)
+Which are the "correct" functions to use for reading
+isochronous data in libraw1394? I'm using Linux 2.4.20
+and libraw1394 0.10.0.
+
+Should I use (A)
+
+        raw1394_set_iso_handler()
+        raw1394_start_iso_rcv()
+        raw1394_loop_iterate()
+
+or (B)
+
+        raw1394_iso_recv_init()
+        raw1394_iso_recv_start()
+        raw1394_loop_iterate()
+?
+
+B seems to be part of the "new ISO API" mentioned in
+the libraw1394 sources. Is that the same as "rawiso"
+which only works with Linux 2.6.x? Or does B's
+presence in libraw134-0.10.0.tar imply successful
+backport and that it indeed works with Linux 2.4.x (x
+may be large)? The docs are ...unclear... on this
+subject.  :-)
+
+TIA and Best Regards, 
+Anders Andersson
+molntapp at yahoo se
 
 
-diff -Naurp ./drivers/ieee1394/ieee1394_core.c~killfw ./drivers/ieee1394/ieee1394_core.c
---- ./drivers/ieee1394/ieee1394_core.c~killfw	2004-04-25 16:42:48.000000000 -0700
-+++ ./drivers/ieee1394/ieee1394_core.c	2004-04-25 22:32:59.000000000 -0700
-@@ -25,6 +25,7 @@
- #include <linux/list.h>
- #include <linux/string.h>
- #include <linux/init.h>
-+#include <linux/sched.h>
- #include <linux/slab.h>
- #include <linux/interrupt.h>
- #include <linux/module.h>
-@@ -32,6 +33,7 @@
- #include <linux/bitops.h>
- #include <linux/kdev_t.h>
- #include <linux/skbuff.h>
-+#include <linux/thread_info.h>
- 
- #include <asm/byteorder.h>
- #include <asm/semaphore.h>
-@@ -1019,6 +1021,7 @@ static int hpsbpkt_thread(void *__hi)
- 	void *complete_data;
- 
- 	daemonize("khpsbpkt");
-+	allow_signal(SIGKILL);
- 
- 	while (!down_interruptible(&khpsbpkt_sig)) {
- 		while ((skb = skb_dequeue(&hpsbpkt_queue)) != NULL) {
-@@ -1031,6 +1034,8 @@ static int hpsbpkt_thread(void *__hi)
- 
- 			complete_routine(complete_data);
- 		}
-+		if (signal_pending(current))	/* use a signal to exit */
-+			break;
- 	}
- 
- 	complete_and_exit(&khpsbpkt_complete, 0);
-@@ -1094,7 +1099,7 @@ static void __exit ieee1394_cleanup(void
- 	bus_unregister(&ieee1394_bus_type);
- 
- 	if (khpsbpkt_pid >= 0) {
--		kill_proc(khpsbpkt_pid, SIGTERM, 1);
-+		kill_proc(khpsbpkt_pid, SIGKILL, 1);
- 		wait_for_completion(&khpsbpkt_complete);
- 	}
- 
+Höstrusk och grå moln - köp en resa till solen på Yahoo! Resor på adressen http://se.docs.yahoo.com/travel/index.html
 
 
 
