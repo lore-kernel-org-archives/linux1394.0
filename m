@@ -1,27 +1,28 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: svn wedged?
-Message-ID: <20050304202222.GC28236@internal>
-References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal> <4228D660.2040303@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <4228D660.2040303@s5r6.in-berlin.de>
+Message-ID: <4228DFBF.5000706@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: 1394a link layer with 1394b PHY and speed map
+References: <B774920D825C2D4880A3C1B0D6EF941803472E77@ssdmx.ssd.fsi.com>
+In-Reply-To: <B774920D825C2D4880A3C1B0D6EF941803472E77@ssdmx.ssd.fsi.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar  4 14:33:06 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Mar  4 14:24:28 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-> Ben, thanks for looking after the server. Is there something anyone of
-> us could contribute for higher availability of the repo?
+Baker, Billy wrote:
+ > Has anyone else run across this issue? I can certainly make
+ > mods to the kernel module but wanted to hear what others had
+ > to say first.
 
-Join subversion devel and find out why it keeps getting wedged :)
+See also my posting from Feb. 26th 2004 (last year), subject "problem
+with 1394b nodes". The speedmap as it is implemented and used now, does
+not work correctly with 1394b nodes. It does by luck work for S800
+nodes, but this more a coincidence. 1394 nodes with slower PHYs (e.g.
+all POF or CAT5 PHYs) will not work with linux1394.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Manfred
 
 
 
