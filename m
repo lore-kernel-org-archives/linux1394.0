@@ -1,47 +1,89 @@
-Message-ID: <20050212070655.91532.qmail@web54708.mail.yahoo.com>
-From: Alejandro Lee <leegenesis82@yahoo.com>
-Subject: Hi~
-MIME-Version: 1.0
-Content-Type: multipart/alternative; boundary="0-746725398-1108192015=:89957"
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() &&
+	irqs_disabled()
+From: Parag Warudkar <kernel-stuff@comcast.net>
+In-Reply-To: <20050211184307.GQ16141@conscoop.ottawa.on.ca>
+References: <41FD498C.9000708@comcast.net>
+	 <20050130131723.781991d3.akpm@osdl.org> <41FD6478.9040404@comcast.net>
+	 <20050130150224.33299170.akpm@osdl.org> <41FD8796.2020509@comcast.net>
+	 <1108136133.4149.3.camel@kino.dennedy.org>
+	 <20050211184307.GQ16141@conscoop.ottawa.on.ca>
+Message-Id: <1108180477.30605.7.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 11 23:08:25 2005
+Date: Fri Feb 11 19:57:01 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: Dan Dennedy <dan@dennedy.org>, Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---0-746725398-1108192015=:89957
-Content-Type: text/plain; charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Jody,
+This happens every time you connect a device which ends up doing
+ISO_LISTEN_CHANNEL. We fixed the device disconnect case in -mm recently.
 
-Dear Developers,
+I had sent you and Andrew an alternative patch which fixes this
+dma_pool_create case as well as the dma_pool_destroy case, albeit with a
+disadvantage - The patch does pre-allocation of the IR Legacy DMA in
+_pci_probe and deallocates it in _pci_remove. However I am not truly
+happy with it since it possibly wastes 200K of memory for people who
+don't have devices which need it.
 
-I have a laptop with P4 2.4GHz, including almost all ports, already installed and working Windows XP fine. Now, when I try to installed Red Hat  Linux on another partiton of HD, then just in the beginning the message window appear with the message of:
-             Searching ochi IEEE 1394 driver .....
+As I said earlier, I think the way to fix this is via schedule_work
+similar to the disconnect case, but it involves good amount of code
+change. I am working on it - any better ideas most welcome.
 
-at this stage it hangs up... i think this port is not support current version of linux.. or may be any other reason. Please give me any suitable advice to solve this problem.... one more thing.. is it possible that to disable IEEE 1394 port from BIOS.. I tried it but couldn't find any proper option..
+Dan - Can you try the attached patch - on top current -mm1? (It's pretty
+no brainer that it will fix both cases but two testing heads are better
+than one.. :)
 
-thanks.. appreciate for prompt reply.
-Obaid
+Thanks
 
+Parag
 
+On Fri, 2005-02-11 at 13:43 -0500, Jody McIntyre wrote:
+> On Fri, Feb 11, 2005 at 10:35:33AM -0500, Dan Dennedy wrote:
+> 
+> > I am testing this patch in the same manner as you: exiting Kino capture.
+> > I am getting a similar error in a different location. Can you look into
+> > it, please?
+> > 
+> > Debug: sleeping function called from invalid context at mm/slab.c:2082
+> > in_atomic():1, irqs_disabled():1
+> >  [<c0119eb1>] __might_sleep+0xa1/0xc0
+> >  [<c0144914>] kmem_cache_alloc+0x64/0x80
+> >  [<c037f07b>] dma_pool_create+0x7b/0x190
+> >  [<e09ede32>] alloc_dma_rcv_ctx+0x1a2/0x400 [ohci1394]
+> >  [<e09eb239>] ohci_devctl+0x3d9/0x640 [ohci1394]
+> >  [<e0bc5d4e>] handle_iso_listen+0xee/0x160 [raw1394]
+> >  [<e0bc878e>] state_connected+0x2de/0x2f0 [raw1394]
+> >  [<e0bc884e>] raw1394_write+0xae/0xe0 [raw1394]
+> >  [<c015c80c>] vfs_write+0x14c/0x160
+> >  [<c015c8f1>] sys_write+0x51/0x80
+> >  [<c0102a39>] sysenter_past_esp+0x52/0x75
+> 
+> Does this happen on exit or on startup?  Looks like allocation problems,
+> which will be harder to fix, since you can't return to userland until
+> the allocation is complete.  AFAICT the correct fix is to use
+> finer-grained locks, hold them for less time, and not use _irq or
+> _irqsave unless necessary.  host_info_lock, in particular, is held for
+> far too long.
+> 
+> Jody
+> 
+> > 
+> > 
+> > 
+> > 
+> > -------------------------------------------------------
+> > SF email is sponsored by - The IT Product Guide
+> > Read honest & candid reviews on hundreds of IT Products from real users.
+> > Discover which products truly live up to the hype. Start reading now.
+> > http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
-
----------------------------------
-Do You Yahoo!?
-Todo lo que quieres saber de Estados Unidos, América Latina y el resto del Mundo.
-Visíta Yahoo! Noticias.
-
---0-746725398-1108192015=:89957
-Content-Transfer-Encoding: 8bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-
-<DIV>
-<DIV id=intelliTxt style="PADDING-RIGHT: 5px; PADDING-LEFT: 5px">Dear Developers,<BR><BR>I have a laptop with P4 2.4GHz, including almost all ports, already installed and working Windows XP fine. Now, when I try to installed Red Hat &nbsp;Linux on another partiton of HD, then just in the beginning the message window appear with the message of:<BR>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Searching ochi IEEE 1394 driver .....<BR><BR>at this stage it hangs up... i think this port is not support current version of linux.. or may be any other reason. Please give me any suitable advice to solve this problem.... one more thing.. is it possible that to disable IEEE 1394 port from BIOS.. I tried it but couldn't find any proper option..<BR><BR>thanks.. appreciate for prompt reply.<BR>Obaid</DIV></DIV><p><br><hr size=1 noshade><b>Do You Yahoo!?</b><br>
-<a href=http://espanol.yahoo.com/mail_tagline/*http://espanol.news.yahoo.com><img src="http://us.i1.yimg.com/us.yimg.com/i/not/dailynews.gif" width=30 height=26 border=0 align=left></a>
-Todo lo que quieres saber de Estados Unidos, América Latina y el resto del Mundo.<br>
-Visíta <a href=http://espanol.yahoo.com/mail_tagline/*http://espanol.news.yahoo.com>Yahoo! Noticias</a>.<br>
---0-746725398-1108192015=:89957--
 
 
 
