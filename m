@@ -1,49 +1,58 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Re: Branch stable for linux-2.4
-Message-ID: <20021021004217.GA5797@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <20021020152418.GC696@phunnypharm.org>
-Mime-Version: 1.0
-In-Reply-To: <20021020152418.GC696@phunnypharm.org>
+Message-Id: <200210202328.g9KNS8bi031335@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Linux1394-cvslog] rev 623 - trunk
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 20 17:43:03 2002
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Oct 20 16:29:02 2002
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun Oct 20, 2002 at 11:24:18AM -0400, Ben Collins wrote:
-> I'd like to branch a stable tree for linux-2.4. This tree would no
-> longer get any feature changes, but only fixes for any known problems
-> (probably mostly backported from the trunk).
-> 
-> I'd then like to start implementing work queues and driverfs in the head
-> branch (linux-2.5/2.6 work), aswell as a total rewrite of the packet
-> handling (I'll send a proposal on this later).
-> 
-> Any objections, comments, different ideas?
+On 20 Oct, I wrote:
+> I'll do more tests with the hub and performance comparisons
+> between the old and new sbp2 driver
 
-Seems fine.  BTW, in speaking with the SCSI stack folk regarding
-hotplugging, the powers that be feel it would be better if nodemgr
-would provice userspace with the host/controller/id/lun so that
-user-space would be the one to echo "scsi add-single-device" and
-such into /proc/scsi/scsi.  To do that, 1394 drivers would need
-to register some kindof low-level 1394 driver specific nodemgr 
-hotplug callback, since nodemgr knows nothing special about SBP2
-and host/controller/id/luns...
+So I did a quick and dirty test.
 
-I have made some updates to my 1394 hotplug patch (fixed
-coldplugging), but I've not yet implemented this change.  If the
-above hotplug scheme seems workable, let me know and I'd be
-happy to implement it.
+kernel 2.4.19, gcc-2.95.3, P266MMX notebook,
+OHCI CardBus card, 6-port hub
+1. TI StorageLynx + old IBM 4GB 2.5" hdd,
+   one fat32 partition populated with 2.3GB in 16 big files
+2. Oxford 911 + new Maxtor 120GB 3.5" hdd
+   one fresh, empty reiserfs partition
+3. internal IBM 10GB 2.5" ide hdd,
+   swap partition + reiserfs boot/root partition
 
- -Erik
+- copying everything from 1 to 2 ("time cp -pr...")
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+        ieee1394-579    ieee1394-627
+real    10m10.560s      9m19.016s
+user    0m4.100s        0m4.510s
+sys     3m54.000s       4m8.800s
+
+- copying 41kB in 3648 files from 3 to 2
+
+        ieee1394-579    ieee1394-627
+real    0m19.519s       0m36.956s
+user    0m0.500s	0m0.350s
+sys     0m7.270s	0m6.380s
+
+- the same, but from /dev/shm to 2
+
+        ieee1394-579    ieee1394-627
+real    0m15.682s       0m14.617s
+user    0m0.610s	0m0.480s
+sys     0m7.230s	0m7.460s
+
+The partition of disk 2 was wiped out before each run. I did not
+calm the system completely down (stayed in multiuser/x11 runlevel)
+which caused certainly some measurement errors.
+-- 
+Stefan Richter
+-=====-=--=- =-=- =-=--
+http://arcgraph.de/sr/
+
 
 
 
