@@ -1,29 +1,27 @@
-From: Mike Duckett <mduckett@madplanets.net>
-Subject: Re: [patch] sbp2 fixes (SMP deadlock, save flags)
-References: <5.0.2.1.2.20030204185713.030f0140@pop.puretec.de> <20030205125605.GL489@phunnypharm.org>
-In-Reply-To: <20030205125605.GL489@phunnypharm.org>
-MIME-Version: 1.0
-Message-Id: <200302052339.15943.mduckett@pompei.madplanets.net>
+From: "David Cougle" <dcougle@hotmail.com>
+Subject: eth1394 goes down a lot
+Mime-Version: 1.0
+Message-ID: <F467qzdqWZ5xIK8Vs4z00011c48@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  5 20:42:05 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Wed Feb  5 20:25:04 2003
+Content-Type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, Sancho Dauskardt <sda@bdit.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394-devel@lists.sourceforge.net
 
-On Wednesday 05 February 2003 07:56 am, Ben Collins wrote:
->
-> Your patch has been applied. Be prepared to help debug any problems it
-> may cause :)
+ok, i have direct connect and internet sharing working through eth1394 now, 
+w/2.4.20
 
-Shouldn't we use the sb2_spin_lock/unlock (i.e #define on line 524) instead of 
-spin_lock_irqsave/restore?
+unfortunately, it seems to go down a lot, so i have to ifconfig eth1 down, 
+rmmod eth1394, ifconfig eth1 up, ifup eth1... sometimes on one computer, 
+sometimes on the other, or sometimes on both.
 
-This applies to the linux-2.4 branch.
+any ideas?
 
--Mike
+_________________________________________________________________
+Help STOP SPAM with the new MSN 8 and get 2 months FREE*  
+http://join.msn.com/?page=features/junkmail
+
 
 
 
