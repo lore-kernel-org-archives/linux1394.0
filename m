@@ -1,43 +1,42 @@
-Subject: Re: Minimize the latancy of DVTS
-Message-ID: <OF3B2DC6E7.069B6AE2-ONC1256CD4.00805032@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
-MIME-Version: 1.0
+Subject: building libraw
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1045870464.3484.2519.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 21 15:51:18 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Feb 21 15:35:17 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-> You *may* be able to get things working with the write() API, but as
-> the author of rawiso I highly recommend the callback API for this
-> application :)
+I think I'm missing something here.  I downloaded the latest libraw from
+svn so that I could try out some rawiso stuff with satsend/satget, but
+when I run autogen.sh, I get an error about it not being able to find
+ltmain.sh and configure.in.
 
-I took your advice and stayed with the callback API. After a lot
-of trouble I finally have something working! Now I have a main
-loop that select() on both the raw1394_fd and the ip socket fd.
-When I=B4ve filled my own buffer to the half + the size of raw1394=B4s
-internal buffer, I start the transmission. It seems to work
-really nice. Thanks for your help.
+I'm a bit of a newbie regarding autoconf/automake stuff so any help is
+greatly appreciated.  Below is the output from autogen.sh:
 
-Now, what bugs me is, that I don=B4t stay in the middle of my
-buffer. Either it starts to overflow or underflow. The only
-reason for this, as I can think of, would be that the frequency
-of the two busses are not exacly the same.
+I am going to run ./configure with no arguments - if you wish 
+to pass any to it, please specify them on the ./autogen.sh command line.
+/usr/bin/m4: configure.in: No such file or directory
+automake: configure.ac: installing `./install-sh'
+automake: configure.ac: installing `./mkinstalldirs'
+automake: configure.ac: installing `./missing'
+configure.ac: 142: required file `./ltmain.sh' not found
+automake: Makefile.am: installing `./COPYING'
+autoconf: configure.in: No such file or directory
+./autogen.sh: ./configure: No such file or directory
 
-I=B4m wondering what I can do to make the 2 busses as synchronised
-as possible. I suppose that it=B4s the node that is cycle master
-that is responsible for the frequency of the bus, right? So, can
-I force my system to become cycle master?
 
-Is there an oscilator/crystal on the ieee1394 PCI adapter that
-is used to generate the 8 KHz clock, or does it use the PCI
-bus as its source?
-
-Regards
-Mathias Sundman
-
+Thanks,
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
 
 
