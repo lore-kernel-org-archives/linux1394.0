@@ -1,58 +1,47 @@
 From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Minimize the latancy of DVTS
-Message-ID: <20030227192118.C25793@morpheus>
-References: <OFC2A8EAEE.B470395E-ONC1256CDA.00816106@guardianit.se>
+Subject: Re: [Jackit-devel] alsa pcm_jack plugin
+Message-ID: <20030227191455.B25793@morpheus>
+References: <20030227183332.A25698@morpheus> <NDBBLGIKBJENLAMOLFHGGEAKBJAB.mknecht@controlnet.com>
 Mime-Version: 1.0
-In-Reply-To: <OFC2A8EAEE.B470395E-ONC1256CDA.00816106@guardianit.se>; from Mathias.Sundman@sungard.se on Fri, Feb 28, 2003 at 01:02:44AM +0100
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGGEAKBJAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Thu, Feb 27, 2003 at 04:01:01PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 27 16:22:08 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu Feb 27 16:16:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mathias Sundman <Mathias.Sundman@sungard.se>
-Cc: Dan Dennedy <dan@dennedy.org>, Steve Kinneberg <kberg@pobox.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>, Mark Knecht <mknecht@controlnet.com>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Bob Ham <rah@bash.sh>, Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-* Mathias Sundman (Mathias.Sundman@sungard.se) wrote:
-> Anyway, I went back using dv1394 instead, and that had it=B4s benefits. N=
-ow
-> I got the mmaped API I missed in raw1394, so I got one memcpy less, which
-> made the cpu usage go down to halv, compared to using raw1394, that=B4s n=
-ice.
+* Mark Knecht (mknecht@controlnet.com) wrote:
+>    What I'd like to do is stream real-time audio from 'Master' PC over to a
+> 'Slave' PC using AMDTP, process it on the 'Slave' PC, using Jack
+> applications, and then stream it back from the Slave to the Master over
+> 1394.
+> 
+>    What roadblocks do you see to using the current 1394 trunk to do this?
 
-Really? I wonder why the dv1394 mmap API is performing better than
-rawiso, they should be almost the same! (hmm, you might want to try
-different irq_intervals in iso_xmit_init(), that could be the
-difference).
+You *may* be able to get this working with the current amdtp.o kernel
+driver, I'm not sure of its capabilities.
 
-rawiso does mmap the DMA buffer just like dv1394, the only difference
-is that you have to place packets in there one by one rather than
-contiguously. (this may change in a future rawiso version...)
+Here is my to-do list:
 
-Also, why is dv1394 working but rawiso not working? Is it because
-dv1394 buffers an entire frame at once? dv1394's timestamp algorithm
-is the same one in dvout.c.
+1. back-port rawiso to kernel 2.4
+2. put IEC 61883 transport protocols (including AMDTP) into libiec61883
 
-> 1, The small: How can I get notified of bus resets in dv1394.
+In addition I or someone else will need to write whatever code is
+necessary to get Jack talking with AMDTP. I think this will take the
+form of a Jack "plug-in" that links to libiec61883 and uses it as an
+audio I/O port.
 
-This is one of the problems with dv1394 and the reason we eventually
-want to do everything with rawiso. There is no easy way to get bus
-reset notifications.=20
+Unfortunately I can't give you a time frame on this due to my other
+commitments.
 
-The best I can suggest is to use raw1394 - init a raw1394 handle for
-the device and set a raw1394 bus reset handler. (You can operate both
-dv1394 and raw1394 on the same card).
-
-If it really becomes a problem I could add a separate field from
-dropped_frames, like bus_resets, but that would be a hack... Better to
-just get everything switched over to rawiso!!
-
-> 2, The big: All to often when a bus reset occurs I seem to get stuck in
-> "In Bus Reset" state. Sometimes it=B4s enough to issue a new bus reset, by
-> pulling out or in a cable, but sometimes I have to remove the ieee1394
-> modules and add them again to get it working.
-
-This is probably an ohci1394 issue, I'm ont sure..
+Any verion of GCC should be OK (I'm planning to make libiec61883 plain
+C, not C++, to avoid the ABI issues). Once I get rawiso back-ported to
+kernel 2.4 then any 2.4 or 2.5 kernel will work. (however you'll need
+to get the ieee1394 drivers from our SVN repository until they end up
+in a mainstream Linus kernel release, which may take a while).
 
 Regards,
 Dan
