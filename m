@@ -1,42 +1,67 @@
-Message-ID: <3EE127A8.8060204@goingware.com>
-From: "Michael D. Crawford" <crawford@goingware.com>
+From: Francois Retief <fgretief@sun.ac.za>
+Subject: Re: Dynamic ConfigROM Support
+References: <E19N8nD-0007AP-00@sc8-sf-list2.sourceforge.net> <200306061053.21330.fgretief@sun.ac.za> <1054917913.6044.382.camel@stevek>
+In-Reply-To: <1054917913.6044.382.camel@stevek>
 MIME-Version: 1.0
-Subject: Re: How can I help?
+Message-Id: <200306070004.33104.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun  6 15:41:01 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Jun  6 15:05:03 2003
+Content-Type: text/plain;
+  charset="utf-8"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan's suggestion that I do the PCILynx implementation of rawiso sounds like it 
-should work for me.
+Hello Steve,
 
-Someone else suggested I do 1394b.  I expect I could help with that, but it's 
-probably best that I wait until I've done something else so I'm more familiar 
-with the overall code.  I do have a 1394b disk drive bridge though.
+On Friday 06 June 2003 18:45, you wrote:
+> Thanks for fixing some of my spelling errors in the .h file.  I've
+> discovered a couple things that I don't think your code quite handles.
+> One is that a leaf, directory, or CSR Offset data can be referenced by
+> multiple directories (think multiple hard links to a file under
+> ext2fs).  You code looks like multiple instances of the data needs to be
+> created.  Appendix A.4 in IEEE 1212-2001 shows an example of this.
 
-I've never worked with isochronous mode before but I expect I can figure it 
-out.  I don't have a DV camera (yet!).  I do also have a Belkin OHCI card I 
-could use for loopback testing.
+Yes, I know.  I have been thinking about it, but have no solution yet.
+Maybe adding a 'hard-link' entity was one option I have considered.
 
-I'll need to either get my Cardbus to PCI adapter configured on my desktop PC, 
-or get Linux installed on my blue & white Mac to be able to use PCILynx on 
-Linux.  I'll try to do one of them next week.  I have a laptop with cardbus but 
-my wife uses it most of the time - she wouldn't be happy if I took it away 
-except maybe for a little testing.
+> Another is that when code adds a CSR Offset data, it must know before
+> hand where in the CSR it will be located.  This will be very difficult
+> for the code creating the CSR Offset data because the location of that
+> data in the CSR will most likely depend on the size of the rest of the
+> CSR.
 
-If I can use a cardbus card on my desktop mac then I can still use my blue & 
-white to snoop with firebug.
+Well, I coded under the assumption that this CSR-offset data would be placed 
+outside the ROM (1024) area.  I also assumed that the CSR-offset will point 
+to a fixed location in CSR space.  Thus my code only take into account the 
+offset from the current position in the ROM.
 
-Mike
+I was thinking along the lines of a driver having to register an area in the 
+CSR for its own use.  This registration would return a fixed CSR address.  
+The driver will then publish the position of its CSR area by adding a 
+CSR-offset entry into the ROM.  
+
+> To deal with this, I'm taking a slightly different approach with the
+> data structures which is resulting a slightly different approach to the
+> code as well.
+>
+> I'll try to get something new checked in later today.  I don't expect it
+> to compile (it's not even part of the kernel build system yet), but
+> it'll be something to look over.
+
+I would be glad to have some new ideas to work with. 
+
+Cheers
+  Francois
+
 -- 
-Michael D. Crawford
-GoingWare Inc. - Expert Software Development and Consulting
-http://www.goingware.com/
-crawford@goingware.com
-
-      Tilting at Windmills for a Better Tomorrow.
+Francois Retief
+Tel. (021) 808-4472
+http://www.esl.ee.sun.ac.za
+ESL, Dept. E&E Engineering
+Stellenbosch University
 
 
 
