@@ -1,73 +1,59 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: csr1212 status
-Message-ID: <20030619025352.GZ542@hopper.phunnypharm.org>
-References: <20030618041934.GM542@hopper.phunnypharm.org> <1055961041.6044.7069.camel@stevek>
+Subject: Re: image capture and hubs
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20030618211736.33b83385.billfink@mindspring.com>
+References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com>
+	 <200306181721.49592.Daniel.A.Christian@NASA.gov>
+	 <20030618211736.33b83385.billfink@mindspring.com>
+Message-Id: <1055992875.1363.102.camel@dell>
 Mime-Version: 1.0
-In-Reply-To: <1055961041.6044.7069.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 21:03:14 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Jun 18 20:30:06 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Bill Fink <billfink@mindspring.com>
+Cc: Daniel.A.Christian@NASA.gov, mattp@lsil.com, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-> Regarding the bit endianess of some of the data structures, they are put
-> there for the generation and parsing of config rom images.  My plan is
-> that the bus code (ieee1394.o in this case) would actually handle the
+I seem to recall that the attempt-root parameter was removed about the
+time that a patch was applied to nodemgr that checked the capabilities
+of the root node (is it cycle master capable?) and the IRM (is it
+compliant with 1394a?) and set the force_root bit in the appropriate
+PHY, clear the force_root bit in all other nodes, and issue a bus reset
+if necessary.
 
-Well, seems I was wrong about you being right about how to handle the
-endianess :)
+I'm now wondering if the code that sends the PHY packet that sets/clears
+the force_root bit is not working correctly.  Another thing to check is
+if the IRM/Bus Manager needs to send the root node a special packet to
+start sending cycle start packets (I can't remember if there is such a
+PHY packet or not and I won't have access to the specs until morning).
 
-Take the csr1212_keyval_img as an example. The prior setup was wrong in
-that you were doing bitswapping, and it only needs byteswapping, which
-would make it look like:
 
-#if defined(__BIG_ENDIAN)
-struct csr1212_keyval_img {
-        struct {
-                u8 type         :2;
-                u8 id           :6;
-        } __attribute__((packed)) key;
-        u32 value               :24;
-} __attribute__((packed));
-#elif defined(__LITTLE_ENDIAN)
-struct csr1212_keyval_img {
-        struct {
-                u8 type         :2;
-                u8 id           :6;
-        } __attribute__((packed)) key;
-        u32 value               :24;
-} __attribute__((packed));
-#else
-#error Unknown bit field type
-#endif
+On Wed, 2003-06-18 at 18:17, Bill Fink wrote:
+> Hi Dan,
+> 
+> Yeah, I've run into the same type of problem and also noticed there's
+> no longer an "attempt-root" parameter.  In my case I was able to
+> workaround the problem by using gscanbus to do a bus reset which
+> then put the Linux OHCI-1394 node at the top of the tree, and then
+> my dv1394 device (a Sony DV media converter) would work once more.
+> 
+> 						-Bill
+> 
+> 
+> 
+> On Wed, 18 Jun 2003, Dan Christian wrote:
+> 
+> > How do I do that?
+> > 
+> > There used to be a "attempt-root" parameter, but that isn't there 
+> > anymore.
+> > 
+> > On Wednesday 18 June 2003 17:07, Matt Pujol wrote:
+> > >
+> > > Sounds like a root node selection issue to me.  Try forcing the Linux
+> > > box to be root.
 
-Well, the "key" would always be correct, but even with this the "value"
-will still be bigendian. Thing of it this way with this struct:
 
-BE: 	0x01000001	(key 0x01, value 0x000001)
-
-LE:	0x01000001	(value 0x010000, key 0x01)
-
-Doesn't exactly equate. So, you will have to byteswap first, and then
-put it into a single native struct (the top one). Either that or make
-some macros that do the byteswapping, like:
-
-#define CSR1212_KV_KEY(quad)	(be32_to_cpu(quad) >> 24)
-#define CSR1212_KV_VAL(quad)	(be32_to_cpu(quad) & 0xffffff)
-
-I prefer the macros.
-
-The rest of what you are saying I agree with though. Probably wont be
-able to do csr1212 without it handling the byteswapping aswell.
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
 
 
 
