@@ -1,105 +1,95 @@
-Subject: Re: 2.5.67-mm3: Bad: scheduling while atomic with IEEE1394 then
-	hard freeze ( lockup on CPU0)
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <1050544059.13844.8.camel@localhost.localdomain>
-References: <20030416000501.342c216f.philippe.gramoulle@mmania.com>
-	 <20030415160530.2520c61c.akpm@digeo.com>
-	 <20030416004933.GI16706@phunnypharm.org>
-	 <20030416184528.19c20372.philippe.gramoulle@mmania.com>
-	 <1050514375.589.1843.camel@stevek>
-	 <20030417003031.2b603167.philippe.gramoulle@mmania.com>
-	 <1050536111.1899.2246.camel@stevek>
-	 <20030417015209.1da13235.philippe.gramoulle@mmania.com>
-	 <1050541342.1903.2387.camel@stevek> <1050541758.1899.2394.camel@stevek>
-	 <20030417033206.14a82a15.philippe.gramoulle@mmania.com>
-	 <1050544059.13844.8.camel@localhost.localdomain>
-Content-Type: multipart/mixed; boundary="=-HNI4eUErOc6dCqg6aFBV"
-Message-Id: <1050545614.13844.23.camel@localhost.localdomain>
+From: Jim Radford <radford@indigita.com>
+Subject: sbp2: scsi_id corrupt in sbp2scsi_queuecommand
+Message-ID: <20030417015328.GA12802@indigita.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 19:20:28 2003
+Date: Wed Apr 16 18:54:17 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe =?ISO-8859-1?Q?Gramoull=E9?= <philippe.gramoulle@mmania.com>
-Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Ben Collins <bcollins@debian.org>, linux1394 <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
---=-HNI4eUErOc6dCqg6aFBV
-Content-Type: text/plain
-Content-Transfer-Encoding: 7bit
+Hi All,
 
-Ok, I've got a patch that compiles now with my copy of 2.5.67. 
-(Hopefully, I can wipe the egg off my face now.)
+While the sbp2 module was initializing I got the following oops in
+sbp2scsi_queuecommand (latest svn, linux-2.4.20) where
+
+   scsi_id = hi->scsi_id[SCpnt->target];
+
+yields 0x153622c0 which doesn't look like a kernel address.
+
+-Jim
+
+Unable to handle kernel paging request at virtual address 15362368
+ printing eip:
+e091d52b
+*pde = 00000000
+Oops: 0000
+CPU:    0
+EIP:    0010:[<e091d52b>]    Not tainted
+EFLAGS: 00013093
+eax: 153622c0   ebx: dc12aa00   ecx: dc12aa00   edx: d9b57b64
+esi: dcdd3f48   edi: 153622c0   ebp: dcdd3f10   esp: dcdd3ef8
+ds: 0018   es: 0018   ss: 0018
+Process scsi_eh_0 (pid: 5239, stackpage=dcdd3000)
+Stack: 00003292 dcdd3f48 dcdd3f5c dcdd3f48 153622c0 d9b57b64 dcdd3f5c e0908550
+       dc12aa00 e0907fb0 dc12aa00 dc12aa58 dc12ab50 dcdd3f48 d9b57e94 00000000
+       00000000 00000000 dcdd3f54 dcdd3f54 00000000 00000000 00000000 dcdd3f54
+Call Trace:    [<e0908550>] [<e0907fb0>] [<e0908368>] [<e090912d>] [<e0909688>]
+  [<c0107358>]
+
+Code: 8b 87 a8 00 00 00 8b 50 10 8b 52 0c 39 50 20 74 1c 68 e0 e6
+Unable to handle kernel paging request at virtual address 15362368
+e091d52b
+*pde = 00000000
+Oops: 0000
+CPU:    0
+EIP:    0010:[<e091d52b>]    Not tainted
+Using defaults from ksymoops -t elf32-i386 -a i386
+EFLAGS: 00013093
+eax: 153622c0   ebx: dc12aa00   ecx: dc12aa00   edx: d9b57b64
+esi: dcdd3f48   edi: 153622c0   ebp: dcdd3f10   esp: dcdd3ef8
+ds: 0018   es: 0018   ss: 0018
+Process scsi_eh_0 (pid: 5239, stackpage=dcdd3000)
+Stack: 00003292 dcdd3f48 dcdd3f5c dcdd3f48 153622c0 d9b57b64 dcdd3f5c e0908550
+       dc12aa00 e0907fb0 dc12aa00 dc12aa58 dc12ab50 dcdd3f48 d9b57e94 00000000
+       00000000 00000000 dcdd3f54 dcdd3f54 00000000 00000000 00000000 dcdd3f54
+Call Trace:    [<e0908550>] [<e0907fb0>] [<e0908368>] [<e090912d>] [<e0909688>]
+  [<c0107358>]
+Code: 8b 87 a8 00 00 00 8b 50 10 8b 52 0c 39 50 20 74 1c 68 e0 e6
 
 
-On Wed, 2003-04-16 at 18:47, Steve Kinneberg wrote:
-> Sorry, that hack is too screwed up (that's what happens when I rush and
-> don't try things out).  I'll try to get one out that actually compiles
-> later (maybe tomorrow).
-> 
+>>EIP; e091d52b <[sbp2]sbp2scsi_queuecommand+eb/160>   <=====
 
-Thanks for giving this a try.
+>>ebx; dc12aa00 <_end+1be8d7d0/2056fe30>
+>>ecx; dc12aa00 <_end+1be8d7d0/2056fe30>
+>>edx; d9b57b64 <_end+198ba934/2056fe30>
+>>esi; dcdd3f48 <_end+1cb36d18/2056fe30>
+>>ebp; dcdd3f10 <_end+1cb36ce0/2056fe30>
+>>esp; dcdd3ef8 <_end+1cb36cc8/2056fe30>
 
-Steve Kinneberg
+Trace; e0908550 <[scsi_mod]scsi_send_eh_cmnd+a0/1d0>
+Trace; e0907fb0 <[scsi_mod]scsi_eh_done+0/70>
+Trace; e0908368 <[scsi_mod]scsi_test_unit_ready+88/110>
+Trace; e090912d <[scsi_mod]scsi_unjam_host+5bd/9e0>
+Trace; e0909688 <[scsi_mod]scsi_error_handler+138/1a0>
+Trace; c0107358 <arch_kernel_thread+28/40>
 
---=-HNI4eUErOc6dCqg6aFBV
-Content-Disposition: attachment; filename=phy_test.patch
-Content-Type: text/plain; name=phy_test.patch; charset=UTF-8
-Content-Transfer-Encoding: 7bit
-
---- nodemgr.c.orig	2003-04-16 18:59:06.000000000 -0700
-+++ nodemgr.c	2003-04-16 18:58:18.000000000 -0700
-@@ -1497,6 +1497,39 @@
- 		   &bc, sizeof(quadlet_t));
- }
- 
-+
-+static void PHY_test_packet(struct hpsb_host *host)
-+{
-+	struct hpsb_packet *packet;
-+
-+	packet = alloc_hpsb_packet(0);
-+	if (!packet)
-+		return;
-+
-+	packet->host = host;
-+	packet->header_size = 16;
-+	packet->data_size = 0;
-+	packet->expect_response = 0;
-+	packet->no_waiter = 0;
-+	packet->type = hpsb_raw;
-+	packet->header[0] = NODEID_TO_NODE(host->node_id) << 24 | 1 << 23;
-+	packet->header[1] = ~packet->header[0];
-+
-+	packet->generation = get_hpsb_generation(host);
-+
-+	HPSB_DEBUG("Sending PHY configuration packet (I hope)...");
-+	if (!hpsb_send_packet(packet)) {
-+		goto fail;
-+	}
-+
-+	down(&packet->state_change);
-+	down(&packet->state_change);
-+
-+fail:
-+	free_hpsb_packet(packet);
-+}
-+
-+
- /* We need to ensure that if we are not the IRM, that the IRM node is capable of
-  * everything we can do, otherwise issue a bus reset and try to become the IRM
-  * ourselves. */
-@@ -1517,6 +1550,9 @@
- 		/* The root node does not have a valid BROADCAST_CHANNEL
- 		 * register and we do, so reset the bus with force_root set */
- 		HPSB_DEBUG("Remote root is not IRM capable, resetting...");
-+
-+		PHY_test_packet(host);
-+
- 		hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
- 		return 0;
- 	}
-
---=-HNI4eUErOc6dCqg6aFBV--
-
+Code;  e091d52b <[sbp2]sbp2scsi_queuecommand+eb/160>
+00000000 <_EIP>:
+Code;  e091d52b <[sbp2]sbp2scsi_queuecommand+eb/160>   <=====
+   0:   8b 87 a8 00 00 00         mov    0xa8(%edi),%eax   <=====
+Code;  e091d531 <[sbp2]sbp2scsi_queuecommand+f1/160>
+   6:   8b 50 10                  mov    0x10(%eax),%edx
+Code;  e091d534 <[sbp2]sbp2scsi_queuecommand+f4/160>
+   9:   8b 52 0c                  mov    0xc(%edx),%edx
+Code;  e091d537 <[sbp2]sbp2scsi_queuecommand+f7/160>
+   c:   39 50 20                  cmp    %edx,0x20(%eax)
+Code;  e091d53a <[sbp2]sbp2scsi_queuecommand+fa/160>
+   f:   74 1c                     je     2d <_EIP+0x2d>
+Code;  e091d53c <[sbp2]sbp2scsi_queuecommand+fc/160>
+  11:   68 e0 e6 00 00            push   $0xe6e0
 
 
 
