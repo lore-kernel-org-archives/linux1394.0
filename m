@@ -1,113 +1,54 @@
 Subject: Re: Per host 1394 address space allocation
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030926012033.GL31386@phunnypharm.org>
+In-Reply-To: <20030926180116.GR31386@phunnypharm.org>
 References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
-	 <20030926012033.GL31386@phunnypharm.org>
-Message-Id: <1064606980.6656.99.camel@stevek.sncorp.intranet.com>
+	 <3F74686A.2040203@bitplanet.net>
+	 <1064595740.6656.61.camel@stevek.sncorp.intranet.com>
+	 <20030926180116.GR31386@phunnypharm.org>
+Message-Id: <1064600378.6656.75.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-N4wIKohKQmvbjQI+p8mw"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 26 13:28:07 2003
+Date: Fri Sep 26 11:40:09 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+Cc: Kristian H?gsberg <krh@bitplanet.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---=-N4wIKohKQmvbjQI+p8mw
-Content-Type: text/plain
-Content-Transfer-Encoding: 7bit
+On Fri, 2003-09-26 at 11:01, Ben Collins wrote:
+> > > I'm not saying your per-host address allocation isn't needed, just that 
+> > > for this problem there may be a better solution.
+> > 
+> > That's a good point, however, I'd like to at least keep the descriptor
+> > leaf with the text "Linux 1394 - PCI-Lynx" for PCI-Lynx cards and "Linux
+> > 1394 - OHCI" for OHCI cards.  It would be possible to make them the same
+> > length by removing the chipset portion of the string if that's desired.
+> > 
+> > I kept the other PCI-Lynx stuff just to reduce unnecessary changes. 
+> > I'll go ahead and remove the module info directory in the config-rom-2.4
+> > pcilynx driver.
+> 
+> You could just do:
+> 
+> 	"Linux 1394 - %s", host->driver->name
 
-On Thu, 2003-09-25 at 18:20, Ben Collins wrote:
-> Looks like exactly what I was looking for. Would you possibly have time
-> to port this to trunk (e.g., minus all the csr stuff)?
+This doesn't prevent the descriptor leaf from being different lengths
+for different hardware drivers in the ConfigROM image.  If you meant:
 
-Here's the patch for trunk.  It compiles cleanly, but I haven't had a
-chance to try it (my 2.6 machine got screwed up a while back and I
-haven't had a chance to get 2.6 going again).
+	"Linux 1394 - %-10.10s", host->driver->name
+
+that would make a little more sense in that it forces the text to always
+be a fixed size, truncating and padding as needed.
+
+Or, are you jult talking about removing the csr1212 calls from the
+low-level drivers altogether and let another module deal with it
+generically, like csr.c?
 
 -- 
 Steve Kinneberg
 ACM Systems, Inc.
 (916) 463-7987
 kinnebergsteve at acmsystems dot com
-
---=-N4wIKohKQmvbjQI+p8mw
-Content-Disposition: attachment; filename=per-host-addrspace-2_6.patch.gz
-Content-Type: application/x-gzip; name=per-host-addrspace-2_6.patch.gz
-Content-Transfer-Encoding: base64
-
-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
-
---=-N4wIKohKQmvbjQI+p8mw--
 
 
 
