@@ -1,39 +1,44 @@
-From: Ben Collins <bcollins@debian.org>
+From: Wang Zhi <wangzhi@liming.com>
+Message-ID: <006b01c32a47$7e01aef0$0a0345a8@wangzhi>
+References: <005701c32a44$3d391640$0a0345a8@wangzhi> <20030604020208.GQ10102@phunnypharm.org>
 Subject: Re: Thanks to Travis Griggs
-Message-ID: <20030604020208.GQ10102@phunnypharm.org>
-References: <005701c32a44$3d391640$0a0345a8@wangzhi>
-Mime-Version: 1.0
-In-Reply-To: <005701c32a44$3d391640$0a0345a8@wangzhi>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  3 20:15:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jun  3 20:13:05 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wang Zhi <wangzhi@liming.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, Jun 04, 2003 at 10:51:46AM +0800, Wang Zhi wrote:
->     Thank you for giving me so useful information. Because I don't know
-> how to post after your mail, I have to start a new subject. 
->     I have two Linux box (PC), with a 1394 adapter card on each. I want
-> to connect them with a 1394 wire and transfer mass data between them.
-> I'd like a set of user-space API to do that without TCP/IP involved in.
-> Speed is important, while reliability is more important. 
-
-You have everything you need. Install the ohci1394, ieee1394 and raw1394
-modules on each machine. Connect a 1394 cable between them, and start
-using libraw1394 to write an application using async transfer between
-nodes. libraw1394 is the API you need.
-
-If you need more information than that, you need to do some reading on
-your own. No one can write the application for you.
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
-
+ICAgIFRoYW5rIHlvdSBmb3IgeW91ciBhZHZpY2UuIEkgdGhpbmsgaXQncyBlbm91Z2ggZm9yIG1l
+LiBJIGFtIGEgcHJvZ3JhbW1lciBlbXBsb3llZCBieSBhIENoaW5lc2UgY29tcGFueSwgYW5kIEkg
+aGF2ZSBub3QgdG9vIG11Y2ggdGltZSAobXkgYm9zcyBoYXMgbGVzcyA6LSggKSB0byByaXNrIHRy
+eWluZyBhIGZyZXNoLW5ldyBpZGVhIChmb3IgbWUpLiBBbGwgSSB3YW50IGlzIHRoYXQgc29tZWJv
+ZHkgd2hvIGhhcyBkb25lIGl0IGJlZm9yZSBjb25maXJtIHRoZSBpZGVhJ3MgZmVhc2liaWxpdHkg
+YW5kIGdpdmUgbWUgc29tZSB1c2VmdWwgaGludC4NCg0KLS0tLS0gT3JpZ2luYWwgTWVzc2FnZSAt
+LS0tLSANCkZyb206ICJCZW4gQ29sbGlucyIgPGJjb2xsaW5zQGRlYmlhbi5vcmc+DQpUbzogIldh
+bmcgWmhpIiA8d2FuZ3poaUBsaW1pbmcuY29tPg0KQ2M6ICJMaW51eC0xMzk0LVgtRGV2IiA8bGlu
+dXgxMzk0LWRldmVsQGxpc3RzLnNvdXJjZWZvcmdlLm5ldD4NClNlbnQ6IFdlZG5lc2RheSwgSnVu
+ZSAwNCwgMjAwMyAxMDowMiBBTQ0KU3ViamVjdDogUmU6IFRoYW5rcyB0byBUcmF2aXMgR3JpZ2dz
+DQoNCg0KPiBPbiBXZWQsIEp1biAwNCwgMjAwMyBhdCAxMDo1MTo0NkFNICswODAwLCBXYW5nIFpo
+aSB3cm90ZToNCj4gPiAgICAgVGhhbmsgeW91IGZvciBnaXZpbmcgbWUgc28gdXNlZnVsIGluZm9y
+bWF0aW9uLiBCZWNhdXNlIEkgZG9uJ3Qga25vdw0KPiA+IGhvdyB0byBwb3N0IGFmdGVyIHlvdXIg
+bWFpbCwgSSBoYXZlIHRvIHN0YXJ0IGEgbmV3IHN1YmplY3QuIA0KPiA+ICAgICBJIGhhdmUgdHdv
+IExpbnV4IGJveCAoUEMpLCB3aXRoIGEgMTM5NCBhZGFwdGVyIGNhcmQgb24gZWFjaC4gSSB3YW50
+DQo+ID4gdG8gY29ubmVjdCB0aGVtIHdpdGggYSAxMzk0IHdpcmUgYW5kIHRyYW5zZmVyIG1hc3Mg
+ZGF0YSBiZXR3ZWVuIHRoZW0uDQo+ID4gSSdkIGxpa2UgYSBzZXQgb2YgdXNlci1zcGFjZSBBUEkg
+dG8gZG8gdGhhdCB3aXRob3V0IFRDUC9JUCBpbnZvbHZlZCBpbi4NCj4gPiBTcGVlZCBpcyBpbXBv
+cnRhbnQsIHdoaWxlIHJlbGlhYmlsaXR5IGlzIG1vcmUgaW1wb3J0YW50LiANCj4gDQo+IFlvdSBo
+YXZlIGV2ZXJ5dGhpbmcgeW91IG5lZWQuIEluc3RhbGwgdGhlIG9oY2kxMzk0LCBpZWVlMTM5NCBh
+bmQgcmF3MTM5NA0KPiBtb2R1bGVzIG9uIGVhY2ggbWFjaGluZS4gQ29ubmVjdCBhIDEzOTQgY2Fi
+bGUgYmV0d2VlbiB0aGVtLCBhbmQgc3RhcnQNCj4gdXNpbmcgbGlicmF3MTM5NCB0byB3cml0ZSBh
+biBhcHBsaWNhdGlvbiB1c2luZyBhc3luYyB0cmFuc2ZlciBiZXR3ZWVuDQo+IG5vZGVzLiBsaWJy
+YXcxMzk0IGlzIHRoZSBBUEkgeW91IG5lZWQuDQo+IA0KPiBJZiB5b3UgbmVlZCBtb3JlIGluZm9y
+bWF0aW9uIHRoYW4gdGhhdCwgeW91IG5lZWQgdG8gZG8gc29tZSByZWFkaW5nIG9uDQo+IHlvdXIg
+b3duLiBObyBvbmUgY2FuIHdyaXRlIHRoZSBhcHBsaWNhdGlvbiBmb3IgeW91Lg0KPiANCj4gLS0g
+DQo+IERlYmlhbiAgICAgLSBodHRwOi8vd3d3LmRlYmlhbi5vcmcvDQo+IExpbnV4IDEzOTQgLSBo
+dHRwOi8vd3d3LmxpbnV4MTM5NC5vcmcvDQo+IFN1YnZlcnNpb24gLSBodHRwOi8vc3VidmVyc2lv
+bi50aWdyaXMub3JnLw0KPiBEZXFvICAgICAgIC0gaHR0cDovL3d3dy5kZXFvLmNvbS8NCg==
 
 
