@@ -1,52 +1,45 @@
-Message-Id: <200411232108.iANL8ks01242@netlx050.vf.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-MIME-Version: 1.0
-Subject: about bottom half mechanism in ohci1394 interrupt handler
+Subject: Re: DV over ieee1394, v4l and arts/oss
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1100986719.7817.10.camel@rn-v1w5c05.uwaterloo.ca>
+References: <1100986719.7817.10.camel@rn-v1w5c05.uwaterloo.ca>
+Message-Id: <1101171204.3481.33.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 23 13:09:05 2004
-Content-Type: text/plain;
-	charset="us-ascii"
+Date: Mon Nov 22 16:58:02 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Richard Baverstock <rbaverst@engmail.uwaterloo.ca>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi, 
-I hope this mail can get some attention from you and the linux1394
-community. 
+On Sat, 2004-11-20 at 16:38 -0500, Richard Baverstock wrote:
+> I've just been talking with some colleagues of mine on IRC, who had an
+> idea regarding how video and audio is transferred to cameras over
+> ieee1394. Has it been considered to have a video device that is
+> connected via firewire/ieee1934 to "appear" as though it's a v4l2 device
 
-I am a master student in Control Engineering and currently, I am doing my
-MSc project on Firewire. I wanna use Firewire with real-time os -- RTAI,
-thus I have to rewrite some part of the current driver stack of Firewire.
-One issue is the task handover part -- the top half and bottom half in the
-interrupt handler. What i see in the ohci1394 code is, the tasklet is used
-for the bottom half. To my understanding, tasklet, as well as other bottom
-half mechanisms in traditional Linux is not real-time, since there is no
-timing gurantee of when the bottom half task will get running. So, I have
-some idea to change this part. One is to merge the bottom half into top
-half, then the whole interrupt handler will be finished in the original top
-half, which means other interrupts will be blocked for a long time. Another
-idea is to run the bottom half as a real-time task in the RTAI space, i.e.
-kernel space. Normally, the real-time bottom half task sleeps. When there is
-a interrupt, it can be triggered by the top half, via sth, like a semaphore.
-The 2nd idea seems more feasible, but the question is how to allocate the
-workload to top half and bottom half, or when should the top half stop and
-trigger the bottom half? In the current ohci1394 code, the top half only
-examines the interrupt event (if we only consider asyn.). Shall I also do
-the same allocation in real-time Firewire driver? Can I let the top half do
-more, like copying the data out from the dma mapped area? Or, my question
-can be, do you have any reason for the current allocation of workload on top
-half and bottom half? 
+It is possible when somebody programs it :-). v4l2 provides a stream
+format field that includes an enum for DV. It is not forseeable to
+provide uncompressed video unless using the vloopback device because
+decoding in the kernel is a no-no. Personally, I do not think it is very
+interesting because there are mulitmedia frameworks and uberlibs like
+ffmpeg that already support DV over 1394. Even apps that disguise their
+framework like Xine, VLC, and mplayer can read from DV on stdin.
 
-I look forward to your reply. Thank you in advance!
-   
-Best regards,
-Zhang Yuchen
-MSc Student
-Control Engineering Group
-University of Twente
-The Netherlands
- 
+> and a seperate audio device (instead or in addition to the one
+> (/dev/dv1394) that currently exists)? We're thinking something along the
+> lines of how USB audio devices, when plugged in, become alsa/oss devices
+> or appear to be alsa devices.
+
+It might make more sense for audio since that area on 1394 is less
+mature and established. However, I would expect most folks using
+1394-based audio devices are working on the professional level and
+therefore using Jack. One could easily write a daemon that uses
+libiec61883 or libraw1394 and supplies a jack connection. 
+
+Counter arguments are welcome, and I am certainly not intending to
+discourage anyone from coding with 1394 at the kernel level!
+
 
 
 
