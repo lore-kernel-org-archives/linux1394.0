@@ -1,69 +1,57 @@
-Message-ID: <4061DC11.3000004@key.net>
-From: Travis Griggs <tgriggs@key.net>
+Message-ID: <4061CDC3.7010305@controlnet.com>
+From: Mark Knecht <mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: bus reset handler
+Subject: Re: best snv stack version for a 2.4.25 kernel?
+References: <4061C17E.1080509@controlnet.com> <1080149538.5201.35.camel@stevek.sncorp.intranet.com>
+In-Reply-To: <1080149538.5201.35.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 24 11:07:04 2004
-Content-Type: text/plain;
-	charset="us-ascii";
-	format="flowed"
+Date: Wed Mar 24 10:05:09 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I've got cpu which recieves data over isoc firewire, does some 
-processing, and then sends it out. The rcv and xmit run in different 
-threads. My understanding, is that to deal elegantly with nodes dropping 
-on and off the bus, I need to have a bus_reset_handler, at least for the 
-xmit handle. It doesn't seem to be firing though. When I do change the 
-bus (reboot one of the supplying devices), the xmit thread gets weird. 
-Sometimes be restarting the thread, things will kind of work for a short 
-spurt, but ultimately it never seems to really recover. I'm using 2.6.1 
-with 1105 ieee1394 and 139 libraw. Given some of the traffic about the 
-1394 problems in the latest 2.6.4 release, I've been a bit leary about 
-trying that... maybe they're different issues though?
+Thanks Steve.
 
-The code I use to setup the handler looks like:
-...
-     isoEjectionHandle = raw1394_new_handle_on_port(0);
-     if(!isoEjectionHandle) return ERROR;
+So would the current stable 2.4 branch identify itself as:
 
-     if(raw1394_busreset_notify(isoEjectionHandle, RAW1394_NOTIFY_ON))
-     {
-         logPError("raw1394_busreset_notify");
-         return ERROR;
-     }
-     raw1394_set_bus_reset_handler(isoEjectionHandle, resetEjectionHandler);
-...
+ohci1394: $Rev: 1045
+sbp2: $Rev: 1074
 
-And then the handler itself looks like:
+Just checking that I didn't make a mistake moving things around yesterday.
 
-int32_t resetEjectionHandler(raw1394handle_t handle, uint32_t generation)
-{
-     logInfo("1394 xmit: reset detected");
-     raw1394_iso_stop(isoEjectionHandle);
-     raw1394_iso_shutdown(isoEjectionHandle);
-     raw1394_update_generation(handle, generation);
-     startFirewireEjection();
-     return 0;
-}
+I'm having a terrible time with 1394. I have 3 good peripherals, all 
+based on ADS Pyro drive cases, and all tested almost daily on Windows 
+XP. None of them work on either my Gentoo box where I'm messing with 
+drivers and building kernels, not do they work on Fedora Core 1.
 
-But it never fires, because I never see that logInfo show up in my log 
-files.
+Under Gentoo I've tried 2.4.22, 2.4.25 and 2.6.3. I get similar failures 
+under all 3 kernels. (I think, I have to recheck 2.6.3) None of the 
+devices will show up for me to mount, and they are flakey as far as even 
+being seen by rescan-scsi-bus.
 
-I'll go get a latest 2.6.x build, and investigate whether the problem 
-still exists, my hunch is that it will. I assume the 2.6.x releases are 
-pretty up to date with the latest 1394 stuff? Also, I've been building 
-preemptive, is this ok with the 1394 drivers?
+I've also seen indications that if I pull a cable and then plug the 
+cable back in then /proc/bus/ieee1394/devices tells me the bus in a 
+reset condition until I unload all 1394 and SCSI modules and re-modprobe 
+them.
 
--- 
-Travis Griggs
-Objologist
-Key Technology
-Achille's Heel?!?! What about "Goliath's Forehead"
+I feel like the failure is so consistent that it *must* be a problem 
+with the way I've set things up, but I don't know what to change.
 
------------------------------------------
-This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
+Thanks
+
+- Mark
+
+
+Steve Kinneberg wrote:
+> On Wed, 2004-03-24 at 09:12, Mark Knecht wrote:
+
+>>ieee1394/branches/linux-2.4/***
+> 
+> This is the stable 2.4 branch.  It's contents should be nearly identical
+> to what is in 2.4.25 (or so I would expect).  Only bug fixes will make
+> their way into here.
 
 
 
