@@ -1,45 +1,30 @@
-Reply-To: <brothchild@dstorage.com>
-From: "Brenton D. Rothchild" <brothchild@dstorage.com>
-Subject: Status of Oxford 922
-MIME-Version: 1.0
-Message-Id: <20040126184812.D5A5C228029@www.dstorage.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2 device management(?) messed up in trunk
+Message-ID: <20040127000108.GI532@phunnypharm.org>
+References: <200401262311.i0QNBWJP031287@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200401262311.i0QNBWJP031287@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 26 17:44:35 2004
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Jan 26 16:11:04 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+On Tue, Jan 27, 2004 at 12:14:03AM +0100, Stefan Richter wrote:
+> This is kernel 2.6.1 (a mandrake contrib kernel because I'm too
+> lazy to patch the one 3rd party filesystem I like to have by
+> myself) and the ieee1394 trunk 1108:
 
-I've noticed a few posts in the archives that people are working on
-true 1394b support.  
+This has been fixed for some time. Try 2.6.2-rc2.
 
-What would be the status of compatibility with the Oxford 922?  I've got an
-external 500GB RAID bay that is begging to get hooked up :)
-
-Thanks,
-Brenton
-
-
-
-
----------------------------------
- Brenton D. Rothchild 
- 
- Secured Digital Storage, Inc.  
- Senior Systems Architect 
- 104 SW 4th St.
- Des Moines, IA  50309 
- 
- Office: (515) 244-6290 x206
- Cell  : (515) 554-4472
- Email : brothchild@dstorage.com
----------------------------------
-
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
