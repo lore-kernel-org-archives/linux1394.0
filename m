@@ -1,37 +1,39 @@
-Message-ID: <3DBBEFD7.5000802@ict.tuwien.ac.at>
+Message-ID: <3DBBED93.4000701@ict.tuwien.ac.at>
 From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Subject: Re: Cycle master patch
-References: <LCEIIHMNDMMNBIKJGOEKIEDJDEAA.mattp@lsil.com> <m31y6cf21q.fsf@localhost.localdomain>
+Subject: Re: rawiso update & documentation
+References: <20021025233437.A15431@morpheus> <3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus> <20021026152431.A16615@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 27 05:54:01 2002
+Date: Sun Oct 27 05:45:01 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-Cc: Matt Pujol <mattp@lsil.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Kristian Hogsberg wrote:
-> I didn't find the thread you're referring to, but did browse the
-> archives a bit
-
-Probably you did not find it, because the discussion was before the 
-switch to sourceforge (which happened IIRC somewhere in 2000). So you 
-should have a look at the old mailing list archives at 
-http://eclipt.uni-klu.ac.at/pipermail/linux1394/
-
->>If you really want to make a decent bus analyzer, you really have to shell
->>out the bucks for a custom link architecture.
+Dan Maas wrote:
+> * Dan Maas (dmaas@maasdigital.com) wrote:
+> Just had an idea - what if I implemented the old ISO API in terms of
+> the new API, and offer both? I think this is possible.
 > 
-> 
-> Could you elaborate on this?  Do you mean a dedicated hardware
-> solution like the firesnooper?  Are you saying you cant build a decent
-> pcilynx based bus analyzer, if so, why?
+> My intention was never to get rid of the old API; of course we need to
+> keep it for backwards compatibility. In rawiso the old API still
+> exists, side-by-side with the new code.
 
-That is exactly the question I wanted to ask. I always thought that it 
-is possible to write a bus analyzer using my pcilynx cards. 
-(Unfortunately I had not the time to do that :-( ). Why should that be 
-impossible?
+At least in the short term the old API should stay working, so that old 
+applications keep working. We can mark the functions as "depricated" in 
+raw1394.h, but they should be available for at least some time. In the 
+long term (after applications developers had time to switch to the new 
+API), we might consider dropping that support.
+
+> It occurred to me that we might be able to eliminate a ton of kernel
+> code by switching dv1394 and video1394 to use the new hpsb_iso
+> interface (the kernel-level counterpart of rawiso). I'll look into
+> this as an option later.
+
+That is definitely a good idea. I always disliked that ohci dependent 
+stuff. If we have an appropriate interface in the core driver, than no 
+other module than the lowlevel drivers should directly access the hardware.
 
 Manfred
 
