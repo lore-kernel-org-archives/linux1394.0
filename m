@@ -1,120 +1,82 @@
-Message-ID: <405964B3.6080504@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: autoconf macros checking for libraw1394
-References: <40578450.6030909@ict.tuwien.ac.at> <4058E645.7080607@bitplanet.net>
-In-Reply-To: <4058E645.7080607@bitplanet.net>
+From: Jim Radford <radford@indigita.com>
+Subject: Re: [OOPS] csr1212_destroy_keyval
+Message-ID: <20040318002943.GA6969@indigita.com>
+References: <20040226032442.GA28246@indigita.com> <1077769985.16817.33.camel@dell.kberg.us>
+Mime-Version: 1.0
+In-Reply-To: <1077769985.16817.33.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 18 01:00:01 2004
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Mar 17 16:31:03 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kberg@pobox.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Kristian H=F8gsberg wrote:
-> Manfred Weihs wrote:
->> Obviously there are two ways intended (which both will not work as=20
->> they should):
->> 1) AC_LIB_RAW1394(0.10.0)
->> 2) PKG_CHECK_MODULES(LIBRAW1394, libraw1394 >=3D 0.10.0)
->>
->> I am wondering, why we are providing two ways for almost the same=20
->> purpose. Perhaps we should remove one of them.
->=20
->=20
-> Sure, that would be nice.  I added the pkg-config file, but didn't=20
-> remove the m4 macros to maintain backwards-compatibility.  You have to=20
-> use the m4 macros if you want to check for e.g. >=3D 0.6.0, since that=20
-> version didn't have the pkg-config file.
+Sorry for the slow response.  I've been out of town since I sent this
+bug report.
 
-In fact I am wondering, what is the purpose of pkg-config. Since we=20
-already have the m4 macro, I do not see an additional benefit of=20
-pkg-config. Therefore if we remove one of both, I would rather remove=20
-pkg-config, because the m4 macro works for more versions of libraw1394.
+On Wed, Feb 25, 2004 at 08:33:05PM -0800, Steve Kinneberg wrote:
+> If you can easily reproduce this problem, could you try this patch?
 
->> 2) We should also fix the libraw1394 macro to correctly detect=20
->> installed versions of libraw1394 0.10.0 and 0.10.1 as the correct=20
->> versions. To achieve this, we probably will have to add checks for=20
->> functions which were added in these versions.
->=20
->=20
-> But if you make a dist tarball from a system with libraw1394-0.10.0, the=
-=20
-> configure script in that release would still report 0.10.0 and 0.10.1 as=
-=20
-> 1.0.0... of course you could just avoid that.
+The latest svn (which includes this patch) no longer has this problem.
 
-Well, I was thinking of modifying the m4 macro AC_LIB_RAW1394 to=20
-something like this (I use C pseudo code, because I am not too much used=20
-to m4):
+Thanks,
+-Jim
 
-AC_LIB_RAW1394(MINIMUMVERSION ,ACTION_IF_FOUND, ACTION_IF_NOT_FOUND) {
-   if (AC_CHECK_LIB(raw1394, raw1394_get_libversion, ...) {
-     /* libraw1394 has raw1394_get_libversion, so we can use it
-        for the check */
-        AC_LIB_RAW1394_RUNTEST([$1],...);
-        ...
-   } else {
-     /* raw1394_get_libversion does not exist, so we either have
-        0.10.0 or very old (< 0.9).
-        check for 0.10.0 ... */
-     if (AC_CHECK_LIB(raw1394, raw1394_phy_packet_write, ...) {
-        /* we have libraw1394 0.10.0 */
-        if (MINIMUMVERSION <=3D 0.10.0)
-          ACTION_IF_FOUND();
-        else
-          ACTION_IF_NOT_FOUND();
-     } else {
-        /* we have libraw1394 < 0.9 */
-        ACTION_IF_NOT_FOUND();
-     }
-   }
-}
+> Index: csr1212.c
+> ===================================================================
+> --- csr1212.c   (revision 1163)
+> +++ csr1212.c   (working copy)
+> @@ -704,10 +704,11 @@
+>                         if (k->key.type == CSR1212_KV_TYPE_DIRECTORY) {
+>                                 /* If the current entry is a directory, then move all
+>                                  * the entries to the destruction list. */
+> -                               tail->next = k->value.directory.dentries_head;
+> -                               if (k->value.directory.dentries_head)
+> +                               if (k->value.directory.dentries_head) {
+> +                                       tail->next = k->value.directory.dentries_head;
+>                                         k->value.directory.dentries_head->prev = tail;
+> -                               tail = k->value.directory.dentries_tail;
+> +                                       tail = k->value.directory.dentries_tail;
+> +                                }
+>                         }
+>                         free_keyval(k);
+>                         k = a;
 
-
-And the test program compiled by AC_LIB_RAW1394_RUNTEST (starting at=20
-line 83 in libraw1394.m4) should be modified like this:
-
-
-dnl This program compares two version strings and returns with code 0 if
-dnl req_ver <=3D lib_ver, returns 1 otherwise.
-dnl
-dnl "1.23" < "1.23.1"   (missing fields assumed zero)
-dnl "1.23pre" <> "1.23" (undefined, do not use text as version)
-dnl "1.21" > "1.3"      (no implicit delimiters)
-AC_TRY_RUN([
-#include <stdlib.h>
-#include <string.h>
-#include <libraw1394/raw1394.h>
-
-int main()
-{
-         char *req_ver, *lib_ver;
-         unsigned int req_i, lib_i;
-
-         req_ver =3D "$1";
-         lib_ver =3D raw1394_get_libversion();
-         if (!strcmp(lib_ver, "1.0.0") {
-                 lib_ver =3D "0.10.1";
-         }
-
-         while (1) {
-                 req_i =3D strtoul(req_ver, &req_ver, 10);
-                 lib_i =3D strtoul(lib_ver, &lib_ver, 10);
-
-                 if (req_i > lib_i) exit(1);
-                 if (req_i < lib_i) exit(0);
-
-                 if (*req_ver !=3D '.' || *lib_ver !=3D '.') exit(0);
-
-                 req_ver++;
-                 lib_ver++;
-         }
-}
-
-Manfred
-
+> On Wed, 2004-02-25 at 19:24, Jim Radford wrote:
+> > The recent csr1212 changes seem to have destabilized dynamically
+> > adding and removing unit directories.  With svn:1138 I get the
+> > following oops.
+> > 
+> > -Jim
+> > 
+> > Unable to handle kernel NULL pointer dereference at virtual address 00000000
+> >  printing eip:
+> > e0861cb4
+> > *pde = 00000000
+> > Oops: 0002 [#1]
+> > CPU:    0
+> > EIP:    0060:[<e0861cb4>]    Tainted: G S
+> > EFLAGS: 00010246
+> > EIP is at _csr1212_destroy_keyval+0xab/0xc5 [ieee1394]
+> > eax: 00000000   ebx: d8604bc0   ecx: ca539140   edx: 00000000
+> > esi: 00000000   edi: c772a560   ebp: df645f0c   esp: df645ee8
+> > ds: 007b   es: 007b   ss: 0068
+> > Process knodemgrd_0 (pid: 74, threadinfo=df644000 task=df68b310)
+> > Stack: c772a940 00000000 c772a8a0 00000000 ca539e80 ca539480 ce06f600 0000ffc0
+> >        0000ffc0 df645f28 e0861d39 ca539e80 ca539ec0 ce06f600 0000ffc0 0000ffc0
+> >        df645f58 e085f0d7 ca539ec0 c78dc828 ca539140 0000ffc0 ca539140 ce06f600
+> > Call Trace:
+> >  [<e0861d39>] csr1212_destroy_csr+0x6b/0x6d [ieee1394]
+> >  [<e085f0d7>] nodemgr_update_node+0x9d/0xdf [ieee1394]
+> >  [<e085f28f>] nodemgr_node_scan_one+0x176/0x1b7 [ieee1394]
+> >  [<e085f330>] nodemgr_node_scan+0x60/0x62 [ieee1394]
+> >  [<e085fa54>] nodemgr_host_thread+0x14f/0x1a2 [ieee1394]
+> >  [<e085f905>] nodemgr_host_thread+0x0/0x1a2 [ieee1394]
+> >  [<c0108cf9>] kernel_thread_helper+0x5/0xb
+> > 
+> > Code: 89 02 8b 43 08 85 c0 74 03 89 50 04 8b 43 0c 89 45 e0 0f b6
 
 
 
