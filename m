@@ -1,39 +1,57 @@
-Message-Id: <200305181830.h4IIU0aQ024180@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Latest dv1394 driver breaks using xine to view "live" DV
- streams
-In-Reply-To: <20030518171828.GH7136@phunnypharm.org>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Latest dv1394 driver breaks using xine to view "live" DV streams
+Message-ID: <20030518171828.GH7136@phunnypharm.org>
+References: <20030517220248.4c40f965.billfink@mindspring.com> <20030517225549.A5710@morpheus> <20030518002432.1b397d70.billfink@mindspring.com> <20030518045840.A8450@morpheus> <20030518125224.259143d3.billfink@mindspring.com> <20030518164839.GG7136@phunnypharm.org> <20030518135311.39691e18.billfink@mindspring.com>
+Mime-Version: 1.0
+In-Reply-To: <20030518135311.39691e18.billfink@mindspring.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 18 11:31:06 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sun May 18 11:01:06 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: billfink@mindspring.com
+To: Bill Fink <billfink@mindspring.com>
+Cc: dmaas@maasdigital.com, linux1394-devel@lists.sourceforge.net
 
-On 18 May, Ben Collins wrote to Bill Fink:
-> I would just do the checkout, and then you can do things like "svn up -r 530"
+On Sun, May 18, 2003 at 01:53:11PM -0400, Bill Fink wrote:
+> Hi Ben,
 > 
-> Also, you missed the part where you can go to the viewcvs interface and
-> download a tarball.
+> On Sun, 18 May 2003, Ben Collins wrote:
+> 
+> > > > If that looks OK, would you mind doing a binary search in our SVN
+> > > > repository to find exactly which revision broke the code?
+> > > > i.e. download the rev half-way between known-good and known-bad
+> > > > points, see if it works, and keep cutting down until you locate two
+> > > > successive revs where one works and one doesn't. (if you'd like more
+> > > > detailed instructions, let me know).
+> > > 
+> > > So I guess I'll need an svn client for that.  It would help if
+> > > you could tell me the svn commands I would need to check out specific
+> > > versions or dates of the ieee1394 code.  The only version I could
+> > > find for the working code is that it has ohci1394 rev 578.
+> > 
+> > There's a link on our website (www.linux1394.org) that tells you how to
+> > access the SVN repo.
+> 
+> I tried to use the PPC binary and it just segfaults.
+> 
+> The page also doesn't describe how to get the linux-2.4 branch.
+> 
+> Would this be the correct command to access rev 530 of the linux-2.4
+> branch?
+> 
+> svn checkout -r 530 svn://svn.linux1394.org/ieee1394/branches/linux-2.4 ieee1394-530
 
-The "Jump to directory revision:" form does not work for me.
-As a workaround, edit the URL yourself:
-http://www.linux1394.org/viewcvs/ieee1394/branches/linux-2.4/?rev=900
+I would just do the checkout, and then you can do things like "svn up -r 530"
 
-(However, the svn client is more convenient. The last time I
-compiled it myself it was fairly easy to build. Plus, the viewcvs
-tarball did not contain expanded $Rev$ strings of the source
-files the last time I checked.)
+Also, you missed the part where you can go to the viewcvs interface and
+download a tarball.
 
-The branches/linux-2.4 directory did not exist in earlier
-revisions like 530. The relevant directory would be trunk then.
 -- 
-Stefan Richter
--=====-=--== -=-= =--=-
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
