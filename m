@@ -1,23 +1,22 @@
 From: Fatih Yaltuk <fatih.yaltuk@gmx.de>
 MIME-Version: 1.0
-Subject: Audio contents from PC on 1394 Bus
-Message-ID: <31179.1038578918@www41.gmx.net>
+Subject: AVC Descriptors
+Message-ID: <7540.1038578383@www41.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 29 06:09:06 2002
+Date: Fri Nov 29 06:00:04 2002
 Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello,
-I want to represent an AVC device in 1394 Bus to represent audio contents
-from PC to the 1394 Bus. I want to take a CD-Player to represent the contents
-in Descriptors on the bus.
-But perhaps there could be an easier or better solution instead of a
-CD-Player.
-Has anybody an idea?
-
-Kind Regards
+Hi,
+I want emulate an AVC CD-Player in 1394 Bus. So I have to implement AVC
+Descriptors to
+represent the Content of the Disc to other AVC Devices.  Has anybody
+experiences in AVC Descriptors? 
+I want to know which Descritptors are mandatory and which could I ignore.
+Or an example of Descriptors structures would also be very helpful.
+Thanks
 Fatih
 
 -- 
