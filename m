@@ -1,49 +1,39 @@
-From: Jim Radford <radford@indigita.com>
-Subject: [PATCH] Re: fix ohci1394 rmmod
-Message-ID: <20040507021119.GA28816@indigita.com>
-References: <16535.34664.662254.665975@cargo.ozlabs.ibm.com> <20040504123940.GD3647@phunnypharm.org>
-Mime-Version: 1.0
-In-Reply-To: <20040504123940.GD3647@phunnypharm.org>
+From: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Reply-To: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Message-ID: <522202677.20040505220113@php-site.de>
+Subject: Re: Newbie question
+In-Reply-To: <1083782928.4147.3.camel@localhost>
+References: <E1BLGAz-0005M4-D2@sc8-sf-mx2.sourceforge.net>
+ <26885.1083744653@www16.gmx.net> <1083782928.4147.3.camel@localhost>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  6 19:12:07 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Wed May  5 13:00:13 2004
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Bernard Leach <leachbj@bouncycastle.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, May 04, 2004 at 08:39:40AM -0400, Ben Collins wrote:
-> > Ben, any comments on this patch?  I think it should go in.
+Hi Bernard,
 
-> Yeah, this is the wrong fix. I have a proper one in the repo that I'll
-> sync to Linus this week.
+> Yes its the TSB43AA82A, this chipset doesnt support isochronous and
+> unfortunately the firewire support in the PP5020 (this is the chip in
+> the iPod mini) doen't either.
+That's bad :( Actually, I don't need iso for my application :)
 
-> Point is, we need to ignore SIGTERM because init will send it during
-> shutdown, and that will kill these threads making it impossible to
-> unmount/sync sbp2 disks during the shutdown/reset process. My patch sets
-> a variable and then signals the semaphore in the thread, which checks
-> the variable and shuts down at that time.
+> I haven't tried the raw1394 driver... The problem you will likely have
+> on the iPod is that all transfers to/from the TSB are done with PIO so
+> its not really fast.
+Hopefully fast enough for my data.
 
-Hey Ben,
+I compiled the arm-kernel with raw1394 today and there wasn't a
+problem. I haven't tried it actually. I will do some test in the next
+days. Oops, I forgot to mention I had problems with libraw but I
+hadn't enough time to analyse the errors.
 
-I'm still seeing this hang.  I think there is still a hole after the
-trylock loop.
+cheers
+Matthias
 
--Jim
-
---- linux-2.6/drivers/ieee1394/nodemgr.c~	2004-05-05 13:14:00.000000000 -0700
-+++ linux-2.6/drivers/ieee1394/nodemgr.c	2004-05-06 18:54:45.000000000 -0700
-@@ -1502,6 +1502,9 @@
- 			 * start the the waiting over again */
- 			while (!down_trylock(&hi->reset_sem))
- 				i = 0;
-+
-+			if (hi->kill_me)
-+				goto caught_signal;
- 		}
- 
- 		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
 
 
 
