@@ -1,28 +1,72 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Bus reset problem in IP/1394.Linux able to ping  XP
-Message-ID: <20030425154459.A13841@morpheus>
-References: <20030425100855.17072.qmail@webmail25.rediffmail.com> <1051289942.7574.2903.camel@stevek>
-Mime-Version: 1.0
-In-Reply-To: <1051289942.7574.2903.camel@stevek>; from kinnebergsteve@acmsystems.com on Fri, Apr 25, 2003 at 09:59:02AM -0700
+Message-Id: <200304251854.h3PIsOmr010157@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [patch] linux-2.4 ieee1394_types.h compile error
+In-Reply-To: <20030425015244.GA870@phunnypharm.org>
+MIME-Version: 1.0
+Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1681692777-1051296899=:20383"
+Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 25 12:47:12 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Apr 25 11:55:17 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>, rajamd@india.hp.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
-> moment.  It will include a change to how the ISO context is allocate. 
-> It still wont be technically right but it may fix your problem.
+---1463798016-1681692777-1051296899=:20383
+Content-Type: TEXT/plain; charset=us-ascii
 
-Hi guys - just as a reminder, you can't init or shutdown an ISO
-context from an interrupt or tasklet. It must be from process context
-or a kernel thread. You can, however, use iso_*_stop() and
-iso_*_start() from an interrupt.
+> go back to defining the macros as a backup
 
-Dan
+Here is the linux/types.h quotation, one condensed, one verbatim,
+and a tiny comment why.
+-- 
+Stefan Richter
+-=====-=--== -=-- ==--=
+http://arcgraph.de/sr/
+
+---1463798016-1681692777-1051296899=:20383
+Content-Type: TEXT/plain; name=7liner
+Content-Disposition: attachment; filename=7liner
+
+--- ieee1394_types.h.orig	Thu Apr 24 22:23:56 2003
++++ ieee1394_types.h	Fri Apr 25 20:00:55 2003
+@@ -19,6 +19,13 @@
+ #define MAX(a,b) ((a) > (b) ? (a) : (b))
+ #endif
+ 
++#ifndef DECLARE_BITMAP	/* < 2.4.21-pre6 */
++#define DECLARE_BITMAP(name,bits) \
++	unsigned long name[((bits)+BITS_PER_LONG-1)/BITS_PER_LONG]
++#define CLEAR_BITMAP(name,bits) \
++	memset(name, 0, ((bits)+BITS_PER_LONG-1)/BITS_PER_LONG*sizeof(unsigned long))
++#endif
++
+ 
+ /* Transaction Label handling */
+ struct hpsb_tlabel_pool {
+
+---1463798016-1681692777-1051296899=:20383
+Content-Type: TEXT/plain; name=9liner
+Content-Disposition: attachment; filename=9liner
+
+--- ieee1394_types.h.orig	Thu Apr 24 22:23:56 2003
++++ ieee1394_types.h	Fri Apr 25 20:44:27 2003
+@@ -19,6 +19,15 @@
+ #define MAX(a,b) ((a) > (b) ? (a) : (b))
+ #endif
+ 
++#ifndef BITS_TO_LONGS	/* < 2.4.21-pre6 */
++#define BITS_TO_LONGS(bits) \
++	(((bits)+BITS_PER_LONG-1)/BITS_PER_LONG)
++#define DECLARE_BITMAP(name,bits) \
++	unsigned long name[BITS_TO_LONGS(bits)]
++#define CLEAR_BITMAP(name,bits) \
++	memset(name, 0, BITS_TO_LONGS(bits)*sizeof(unsigned long))
++#endif
++
+ 
+ /* Transaction Label handling */
+ struct hpsb_tlabel_pool {
+
+---1463798016-1681692777-1051296899=:20383--
 
 
 
