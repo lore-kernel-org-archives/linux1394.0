@@ -1,41 +1,26 @@
-Message-ID: <3F677A8E.6050102@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+content-class: urn:content-classes:message
 MIME-Version: 1.0
-Subject: Re: state of arm_[gs]et_buf() and iso recv mode patches ?
-References: <15398.1063606302@www29.gmx.net>
-In-Reply-To: <15398.1063606302@www29.gmx.net>
+Subject: Problems playing video.
+Message-ID: <0F88EBFA1ECDAB429C6E2500803A109611CE4C@exchange.ttcdas.com>
+From: "Alberto Perez" <APerez@TTCDAS.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 16 14:06:03 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Sep 16 05:15:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-a.neundorf-work@gmx.net wrote:
-> Hi, 
->  
-> what's the state of the patches of Alxander Unrau (raw1394_arm_set_buf() and
-> 
-> raw1394_arm_get_buf()), for setting/getting the contents on an arm-mapped 
-> memory area ? As far as I remember there was consensus that they should be 
-> committed into svn. Will it happen ? 
-
-IIRC there was a patch containing two parts: The set/get_buf functions 
-and some mmap code. I think there was consensus to include the first 
-part, but not yet for the second (more invasive) part. But nobody 
-submitted a separate patch containing only the first part. Furthermore 
-IIRC the patch introduced ioctls (instead of write system calls) for the 
-get/set function, which does not fit well into the architecture of 
-libraw1394.
-
-> How is the work with the two iso receive modes going ? (OHCI 
-> packet-per-buffer vs. BUFFER_FILL).  I think there was a mail that there is
-> no 
-> equivalent for lynx cards.
-
-For pcilynx cards we only could simulate this in software.
-
-Manfred
+I'm trying to play a video captured from an IIDC-1394 based camera using mp=
+layer or aviplayer. The set of frames are initially stored in a file in the=
+ir raw format( e.g. YUV(4:1:1) 640x480 @ 30 fps  /format 0 mode 2). The fra=
+mes in the file are subsequently converted from YUV to RGB and packaged in =
+an .avi file. The problem comes when the video is played. The image is show=
+n upside down.=20
+At this point I'm not sure if this is an issue with the conversion from YUV=
+ to RGB or something that is amiss in the .avi packaging.=20
+If anybody has any ideas, I would appreciate the help.=20
+Regards,=20
+Al=20
 
 
 
