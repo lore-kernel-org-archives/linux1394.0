@@ -1,49 +1,46 @@
-Date: Sun, 8 Nov 2026 09:57:30 +0900
-From: Takashi Sakamoto <o-takashi@sakamocchi.jp>
-Subject: [GIT PULL] firewire fixes for v7.4-rc2
-Message-ID: <20261108005723.GA1751953@sakamocchi.jp>
-MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
-Content-Length: 1128
+Subject: Re: libiec61883 update
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20041017124151.1d30f4d4.hugo@hugovil.com>
+References: <1093658780.8987.11.camel@localhost.localdomain>
+	 <20040924085304.0841987e.hvilleneuve@cvds.com>
+	 <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+	 <20040929001232.2faaf045.hugo@hugovil.com>
+	 <20041006004025.50067944.hugo@hugovil.com>
+	 <1097128768.3676.8.camel@localhost.localdomain>
+	 <20041007084837.6a623d44.hugo@hugovil.com>
+	 <25881.64.6.108.100.1097254714.squirrel@www.dennedy.org>
+	 <20041017124151.1d30f4d4.hugo@hugovil.com>
+Message-Id: <1098038977.5116.21.camel@localhost.localdomain>
+Mime-Version: 1.0
+Sender: linux1394-devel-admin@lists.sourceforge.net
+Date: Sun Oct 17 11:48:02 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: torvalds@linux-foundation.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Hugo Villeneuve <hugo@hugovil.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi Linus,
+On Sun, 2004-10-17 at 12:41 -0400, Hugo Villeneuve wrote:
+> Hi Dan,
+>   I finally decided to write a small daemon program to host the plugs.
+> So far, everything seems to be working fine with it, although I did
+> not ran extensive tests (but it works well with two different types of
+> FireWire audio devices). If anyone is interested in testing/using it,
+> here is the project page for it:
+> 
+>       http://www.hugovil.com/en/fwplugd/
 
-Please pull the following fix for a regression introduced in v7.4-rc1.
+I get an error when trying to access this:
+The connection was refused when trying to contact www2.hugovil.com:8080.
 
-The following changes since commit 6628e7d4c6b25c8d18f1345e3a20d21829aae7e4:
+>   So, what remains to be done to prepare the first release of libiec61883?
 
-  Linux 7.4-rc1 (2026-11-01 13:26:31 -0800)
-
-are available in the Git repository at:
-
-  git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394.git tags/firewire-fixes-7.4-rc2
-
-for you to fetch changes up to 4acd5f806bf5569bfa3a45ea6a525936197df10c:
-
-  firewire: ohci: avoid potential deadlock when queueing AT local requests (2026-11-03 12:55:19 +0900)
-
-----------------------------------------------------------------
-firewire fixes for v7.4-rc2
-
-- Fix a race in the 1394 OHCI driver, introduced in v7.4-rc1
-Queueing an AT local request in interrupt context can race with dequeueing
-requests in a workqueue without disabling interrupts, potentially leading
-to a deadlock.
-
-----------------------------------------------------------------
-Takashi Sakamoto (1):
-      firewire: ohci: avoid potential deadlock when queueing AT local requests
-
- drivers/firewire/ohci.c | 9 +++++----
- 1 file changed, 5 insertions(+), 4 deletions(-)
+Release new libraw1394. Also, I still need to debug what is going wrong
+with DV transmission. I am working on this today some. I might want to
+add some header documentation.
 
 
-Regards
 
-Takashi Sakamoto
+
 
 
