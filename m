@@ -1,72 +1,51 @@
-From: "Matt Pujol" <mattp@lsil.com>
-Subject: RE: creative zen firewire driver
-Message-Id: <LCEIIHMNDMMNBIKJGOEKKECJDJAA.mattp@lsil.com>
-MIME-Version: 1.0
-In-Reply-To: <20030324164052.GA3847@superduper.net>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: amdtp freeze issue
+Message-ID: <20030324151416.A23616@morpheus>
+References: <05B4910E0216D411B14F00508B6A67A904536B65@renexch5.rennes.thmulti.com>
+Mime-Version: 1.0
+In-Reply-To: <05B4910E0216D411B14F00508B6A67A904536B65@renexch5.rennes.thmulti.com>; from jean-baptiste.henry@thomson.net on Mon, Mar 24, 2003 at 06:26:44PM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 24 14:16:16 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Mar 24 12:16:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Henry Jean-Baptiste <jean-baptiste.henry@thomson.net>
+Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-It's quite possible that they used a "creative" technique when doing their
-ConfigROM.  I'm wondering if you can capture a dump of the ConfigROM as the
-Linux driver reads it, or see how it shows up in Device Manager on a Windows
-box.
+* Henry Jean-Baptiste (jean-baptiste.henry@thomson.net) wrote:
+> (500 loops ~ 11s)
+> Well the AMDTP device does not like that. After the sleep the loop is done
+> some times (but nothing goes on the 1394 bus) and then everything is frozen
 
-If you can get a dump of the ConfigROM, I have an SBP-2 guru over here who
-could analyze it for us.
+I think the break in transmission might be upsetting AMDTP's timestamp
+generator. Each isochronous packet includes a timestamp that must
+agree with the bus clock. If there is a break in the transmission, you
+must either manually stop and re-start transmission on a specific
+cycle, or wait until the timestamp corrector kicks in.
 
-I agree that it would be highly unusual for Creative to intentionally make
-something so off the wall when there's plenty of perfectly good protocols
-available out there.  It's more likely that it's a mis-understanding of
-1394.
+Or, perhaps amdtp is not waking up the DMA context properly.
+
+Note that a bus reset (unplugging or plugging in a new device on the
+bus) will always cause a break in transmission.
+
+Anyway, I recommend that you try this with the new rawiso API rather
+than amdtp. Kristian did a great job with amdtp, but the future of
+isochronous applications lies in user space with rawiso. I am
+personally much more familiar with rawiso, so if you encounter any
+problems I will be able to help you.
+
+To use rawiso you'll need the latest libraw1394 release from our SVN
+repository, as well as the latest SVN revision of ieee1394 (both the
+2.5.x trunk and 2.4.x branch will work).
+
+In the archives of this mailing list you will find a sample program I
+wrote for transmitting DV using rawiso (dvout.c). It can very easily
+be adapted to transmit AMDTP. Let me know if you have trouble finding
+it.
 
 Regards,
-
-Matt
-
-/***********************
-Matt Pujol
-CoreWare Product Marketing
-USB and 1394 CoreWare Technologies
-Consumer Custom Solutions Division
-
-LSI Logic
-2001 Danfield Court
-Fort Collins, Co 80525
-970-206-5816
-970-206-5116 fax
-matt.pujol@lsil.com
-***********************/
-
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Sam
-Clegg
-Sent: Monday, March 24, 2003 9:41 AM
-To: Linux1394-Devel
-Subject: Re: creative zen firewire driver
-
-
-On Mon, Mar 24, 2003 at 09:03:55AM -0500, Dan Dennedy wrote:
-> On Mon, 2003-03-24 at 07:04, ???????????????? ???????????????????? wrote:
-> > thanks for the tip but unfortunately no such entries exist in the zen
-> > device ;-( seem it is something custom from creative.
->
-> Then, I won't be buying one :-/
-
-Why would creative go to all this effort (new protocol, drivers etc.)
-when they could have used sbp2?
-
-Do they want to stop ppl using the device as a HD?
---
-sam clegg
-:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369
-$superduper: .signature,v 1.11 2003/03/24 15:30:23 sam Exp $
-
+Dan
 
 
 
