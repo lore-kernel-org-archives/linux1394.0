@@ -1,138 +1,191 @@
-From: Chris Ruvolo <chris+lkml@ruvolo.net>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Firewire
-Message-ID: <20030725155355.GJ23196@ruvolo.net>
+Message-ID: <20030725154009.GF1512@phunnypharm.org>
 References: <20030724230928.GB23196@ruvolo.net> <1059095616.1897.34.camel@torrey.et.myrio.com> <20030725012723.GF23196@ruvolo.net> <20030725012908.GT1512@phunnypharm.org> <1059103424.24427.108.camel@daedalus.samhome.net> <20030725041234.GX1512@phunnypharm.org> <20030725053920.GH23196@ruvolo.net> <20030725133438.GZ1512@phunnypharm.org> <20030725142907.GI23196@ruvolo.net> <20030725142926.GD1512@phunnypharm.org>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="72k7VsmfIboquFwl"
-Content-Disposition: inline
 In-Reply-To: <20030725142926.GD1512@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 25 08:56:03 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Sam Bromley <sbromley@cogeco.ca>, Torrey Hoffman <thoffman@arnor.net>, gaxt <gaxt@rogers.com>, Linux Kernel <linux-kernel@vger.kernel.org>, linux firewire devel <linux1394-devel@lists.sourceforge.net>
-
---72k7VsmfIboquFwl
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Jul 25 08:53:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Sam Bromley <sbromley@cogeco.ca>, Torrey Hoffman <thoffman@arnor.net>, gaxt <gaxt@rogers.com>, Linux Kernel <linux-kernel@vger.kernel.org>, linux firewire devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, Jul 25, 2003 at 10:29:26AM -0400, Ben Collins wrote:
-> Yeah. Which is usually the case for a successful ack packet. Something
-> is clearing the list of pending packets, but I'm not sure what. Please
-> revert the patches thus far and apply this patch. It should tell us
-> where pending_packets is getting changed.
->=20
-> My best guess right now is that abort_timedouts is killing packets from
-> the pending list too quickly. We'll cross that bridge when we see the
-> results here.
+Ok, so revert everything and try this patch.
 
-Interesting.  I think you forgot the patch.  I'm guessing that this is what
-it would have looked like.  Output follows.
-
--Chris
-
-
---- ieee1394_core.c.orig.bak    2003-07-25 08:45:41.000000000 -0700
-+++ ieee1394_core.c     2003-07-25 08:48:37.000000000 -0700
-@@ -952,6 +952,7 @@
-         list_for_each_safe(lh, tlh, &llist) {
-                 packet =3D list_entry(lh, struct hpsb_packet, list);
-                 list_del(&packet->list);
-+               HPSB_DEBUG("deleting in abort_requests()");
-                 packet->state =3D hpsb_complete;
-                 packet->ack_code =3D ACKX_ABORTED;
+Index: linux-2.6/drivers/ieee1394/ieee1394_core.c
+===================================================================
+--- linux-2.6/drivers/ieee1394/ieee1394_core.c	(revision 1013)
++++ linux-2.6/drivers/ieee1394/ieee1394_core.c	(working copy)
+@@ -421,11 +421,13 @@
+ 
+         if (packet->no_waiter) {
+                 /* must not have a tlabel allocated */
++		HPSB_DEBUG("TLABEL: no_waiter, returning");
+                 free_hpsb_packet(packet);
+                 return;
+         }
+ 
+         if (ackcode != ACK_PENDING || !packet->expect_response) {
++		HPSB_DEBUG("TLABEL: not pending or no response expected, returning");
+                 packet->state = hpsb_complete;
                  up(&packet->state_change);
-@@ -982,6 +983,7 @@
-                 packet =3D list_entry(lh, struct hpsb_packet, list);
-                next =3D lh->next;
+                 up(&packet->state_change);
+@@ -437,6 +439,7 @@
+         packet->sendtime = jiffies;
+ 
+         spin_lock_irqsave(&host->pending_pkt_lock, flags);
++	HPSB_DEBUG("TLABEL: appending packet to pending list");
+         list_add_tail(&packet->list, &host->pending_packets);
+         spin_unlock_irqrestore(&host->pending_pkt_lock, flags);
+ 
+@@ -609,8 +612,11 @@
+ 
+         spin_lock_irqsave(&host->pending_pkt_lock, flags);
+ 
++	HPSB_DEBUG("TLABEL: Checking for tlabel %d", tlabel);
++
+         list_for_each(lh, &host->pending_packets) {
+                 packet = list_entry(lh, struct hpsb_packet, list);
++		HPSB_DEBUG("TLABEL: tlabel %d in list", packet->tlabel);
+                 if ((packet->tlabel == tlabel)
+                     && (packet->node_id == (data[1] >> 16))){
+                         break;
+@@ -618,11 +624,12 @@
+         }
+ 
+         if (lh == &host->pending_packets) {
+-                HPSB_DEBUG("unsolicited response packet received - np");
++                HPSB_DEBUG("unsolicited response packet received - no tlabel match");
+                 dump_packet("contents:", data, 16);
+                 spin_unlock_irqrestore(&host->pending_pkt_lock, flags);
+                 return;
+-        }
++        } else
++		HPSB_DEBUG("TLABEL: Found tlabel");
+ 
+         switch (packet->tcode) {
+         case TCODE_WRITEQ:
+@@ -642,7 +649,7 @@
+ 
+         if (!tcode_match || (packet->tlabel != tlabel)
+             || (packet->node_id != (data[1] >> 16))) {
+-                HPSB_INFO("unsolicited response packet received");
++                HPSB_INFO("unsolicited response packet received - tcode mismatch");
+                 dump_packet("contents:", data, 16);
+ 
+                 spin_unlock_irqrestore(&host->pending_pkt_lock, flags);
+@@ -946,6 +953,7 @@
+         host->driver->devctl(host, CANCEL_REQUESTS, 0);
+ 
+         spin_lock_irqsave(&host->pending_pkt_lock, flags);
++	HPSB_DEBUG("TLABEL: splicing pending packets for abort_requests");
+         list_splice(&host->pending_packets, &llist);
+         INIT_LIST_HEAD(&host->pending_packets);
+         spin_unlock_irqrestore(&host->pending_pkt_lock, flags);
+@@ -969,20 +977,16 @@
+         LIST_HEAD(expiredlist);
+ 
+         spin_lock_irqsave(&host->csr.lock, flags);
+-        expire = (host->csr.split_timeout_hi * 8000 
+-                  + (host->csr.split_timeout_lo >> 19))
+-                * HZ / 8000;
+-        /* Avoid shortening of timeout due to rounding errors: */
+-        expire++;
++	expire = host->csr.expire;
+         spin_unlock_irqrestore(&host->csr.lock, flags);
+ 
+-
+         spin_lock_irqsave(&host->pending_pkt_lock, flags);
+ 
+ 	for (lh = host->pending_packets.next; lh != &host->pending_packets; lh = next) {
+                 packet = list_entry(lh, struct hpsb_packet, list);
+ 		next = lh->next;
                  if (time_before(packet->sendtime + expire, jiffies)) {
-+                       HPSB_DEBUG("abort_timedouts: removing tlabel %d", p=
-acket->tlabel);
++			HPSB_DEBUG("TLABEL: packet removed in abort_timedouts");
                          list_del(&packet->list);
                          list_add(&packet->list, &expiredlist);
                  }
+Index: linux-2.6/drivers/ieee1394/csr.c
+===================================================================
+--- linux-2.6/drivers/ieee1394/csr.c	(revision 1013)
++++ linux-2.6/drivers/ieee1394/csr.c	(working copy)
+@@ -89,7 +89,36 @@
+                                                          0x3f1));
+ }
+ 
++/* 
++ * HI == seconds (bits 0:2)
++ * LO == fraction units of 1/8000 of a second, as per 1394 (bits 19:31)
++ *
++ * Convert to units and then to HZ, for comparison to jiffies.
++ *
++ * BY default this will end up being 800 units, or 100ms (125usec per
++ * unit).
++ *
++ * NOTE: The spec say 1/8000, but also says we can compute based on 1/8192
++ * like CSR specifies. Should make our math less complex.
++ */
++static inline void calculate_expire(struct csr_control *csr)
++{
++	unsigned long units;
++	
++	/* Take the seconds, and convert to units */
++	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
+ 
++	/* Add in the fractional units */
++	units += (unsigned long)(csr->split_timeout_lo >> 19);
++
++	/* Convert to jiffies */
++	csr->expire = (unsigned long)(units * HZ) >> 13UL;
++
++	/* Just to keep from rounding low */
++	csr->expire++;
++}
++
++
+ static void add_host(struct hpsb_host *host)
+ {
+         host->csr.lock = SPIN_LOCK_UNLOCKED;
+@@ -100,6 +129,7 @@
+         host->csr.node_ids              = 0;
+         host->csr.split_timeout_hi      = 0;
+         host->csr.split_timeout_lo      = 800 << 19;
++	calculate_expire(&host->csr);
+         host->csr.cycle_time            = 0;
+         host->csr.bus_time              = 0;
+         host->csr.bus_manager_id        = 0x3f;
+@@ -336,10 +366,12 @@
+         case CSR_SPLIT_TIMEOUT_HI:
+                 host->csr.split_timeout_hi = 
+                         be32_to_cpu(*(data++)) & 0x00000007;
++		calculate_expire(&host->csr);
+                 out;
+         case CSR_SPLIT_TIMEOUT_LO:
+                 host->csr.split_timeout_lo = 
+                         be32_to_cpu(*(data++)) & 0xfff80000;
++		calculate_expire(&host->csr);
+                 out;
+ 
+                 /* address gap */
+Index: linux-2.6/drivers/ieee1394/csr.h
+===================================================================
+--- linux-2.6/drivers/ieee1394/csr.h	(revision 1013)
++++ linux-2.6/drivers/ieee1394/csr.h	(working copy)
+@@ -41,6 +41,7 @@
+         quadlet_t state;
+         quadlet_t node_ids;
+         quadlet_t split_timeout_hi, split_timeout_lo;
++	unsigned long expire;	// Calculated from split_timeout
+         quadlet_t cycle_time;
+         quadlet_t bus_time;
+         quadlet_t bus_manager_id;
 
-
-ohci1394: $Rev: 986 $ Ben Collins <bcollins@debian.org>
-PCI: Found IRQ 10 for device 0000:00:0b.0
-ohci1394_0: Remapped memory spaces reg 0xc897a000
-ohci1394_0: Soft reset finished
-ohci1394_0: Iso contexts reg: 000000a8 implemented: 000000ff
-ohci1394_0: 8 iso receive contexts available
-ohci1394_0: Iso contexts reg: 00000098 implemented: 000000ff
-ohci1394_0: 8 iso transmit contexts available
-ohci1394_0: GUID: 00110600:00006a85
-ohci1394_0: Receive DMA ctx=3D0 initialized
-ohci1394_0: Receive DMA ctx=3D0 initialized
-ohci1394_0: Transmit DMA ctx=3D0 initialized
-ohci1394_0: Transmit DMA ctx=3D1 initialized
-ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=3D[10]  MMIO=3D[db001000-db0017ff]  Ma=
-x Packet=3D[2048]
-ohci1394_0: request csr_rom address: c42a2000
-ohci1394_0: IntEvent: 00030010
-ohci1394_0: irq_handler: Bus reset requested
-ohci1394_0: Cancel request received
-ohci1394_0: Got RQPkt interrupt status=3D0x00008409
-ohci1394_0: SelfID interrupt received (phyid 0, root)
-ohci1394_0: SelfID packet 0x807f8956 received
-ieee1394: Including SelfID 0x56897f80
-ohci1394_0: SelfID for this node is 0x807f8956
-ohci1394_0: SelfID complete
-ohci1394_0: PhyReqFilter=3Dffffffffffffffff
-ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0=
-xFFC0 node_id: 0xFFC0
-ieee1394: NodeMgr: Processing host reset for knodemgrd_0
-ohci1394_0: Single packet rcv'd
-ohci1394_0: Got phy packet ctx=3D0 ... discarded
-ieee1394: Initiating ConfigROM request for node 00:1023
-ieee1394: send packet local: ffc00140 ffc0ffff f0000400
-ieee1394: abort_timedouts: removing tlabel 0
-ieee1394: received packet: ffc00140 ffc0ffff f0000400
-ieee1394: send packet local: ffc00160 ffc00000 00000000 60f30404
-ieee1394: received packet: ffc00160 ffc00000 00000000 60f30404
-ieee1394: unsolicited response packet received - np
-ieee1394: contents: ffc00160 ffc00000 00000000 60f30404
-ieee1394: send packet local: ffc00540 ffc0ffff f0000400
-ieee1394: abort_timedouts: removing tlabel 1
-ieee1394: received packet: ffc00540 ffc0ffff f0000400
-ieee1394: send packet local: ffc00560 ffc00000 00000000 60f30404
-ieee1394: received packet: ffc00560 ffc00000 00000000 60f30404
-ieee1394: unsolicited response packet received - np
-ieee1394: contents: ffc00560 ffc00000 00000000 60f30404
-ieee1394: send packet local: ffc00940 ffc0ffff f0000400
-ieee1394: abort_timedouts: removing tlabel 2
-ieee1394: received packet: ffc00940 ffc0ffff f0000400
-ieee1394: send packet local: ffc00960 ffc00000 00000000 60f30404
-ieee1394: received packet: ffc00960 ffc00000 00000000 60f30404
-ieee1394: unsolicited response packet received - np
-ieee1394: contents: ffc00960 ffc00000 00000000 60f30404
-ieee1394: ConfigROM quadlet transaction error for node 00:1023
-ieee1394: send packet 100: ffff0100 ffc0ffff f0000234 1f0000c0
-ohci1394_0: Inserting packet for node 63:1023, tlabel=3D0, tcode=3D0x0, spe=
-ed=3D0
-ohci1394_0: Starting transmit DMA ctx=3D0
-ohci1394_0: IntEvent: 00000001
-ohci1394_0: Got reqTxComplete interrupt status=3D0x00008011
-ohci1394_0: Packet sent to node 63 tcode=3D0x0 tLabel=3D0x00 ack=3D0x11 spd=
-=3D0 data=3D0x1F0000C0 ctx=3D0
-
-
---72k7VsmfIboquFwl
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.0.6 (GNU/Linux)
-Comment: For info see http://www.gnupg.org
-
-iD8DBQE/IVKTKO6EG1hc77ERAg1cAKDoOOHc7Q3Cs1kUF7ui2qtMxWluZACg3JZ1
-y8kxbroLUambw/6KH3tFUaM=
-=sUVO
------END PGP SIGNATURE-----
-
---72k7VsmfIboquFwl--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
