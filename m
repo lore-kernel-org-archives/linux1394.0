@@ -1,51 +1,37 @@
-From: Brad Hards <bhards@bigpond.net.au>
-Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
-In-reply-to: <20030806030216.GT500@phunnypharm.org>
-Message-id: <200308061756.37432.bhards@bigpond.net.au>
-MIME-version: 1.0
-References: <3F30083B.2030203@bitplanet.net>
- <200308060654.09937.bhards@bigpond.net.au>
- <20030806030216.GT500@phunnypharm.org>
+From: Kohei Ogura <koh39@sfc.wide.ad.jp>
+Message-ID: <20030806161805908734.GyazMail.koh39@sfc.wide.ad.jp>
+Subject: Re: How to dump AV/C commands??
+Mime-Version: 1.0 (GMessage framework 0.9.9.9.3)
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug  6 01:02:02 2003
-Content-type: Text/Plain; charset="iso-8859-1"
+Date: Wed Aug  6 00:22:02 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
-Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Kristian Hogsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA1
+----- Begin forwarded message -----
+From: Kohei Ogura <koh39@sfc.wide.ad.jp>
+Date: Tue, 5 Aug 2003 19:40:54 +0900
+To: linux1394-devel@lists.sourceforge.net
+Subject: Re: How to dump AV/C commands??
 
-On Wed, 6 Aug 2003 13:02 pm, Ben Collins wrote:
-> > > Source code, "screen shots" and more at: http://bitplanet.net/nosy
-> >
-> > Nice.
-> > Instead of writing your own GUI, it might be easier to adapt something
-> > like Ethereal (http://www.ethereal.com), which has a lot of the hard
-> > stuff done. There are a couple of options for how the interface between
-> > the kernel and the application proper could be done - interface it into
-> > libpcap, or use a custom Ethereal library (wiretip). Probably the latter
-s/wiretip/wiretap
-> > makes more sense. If this is of interest, drop on over to
-> > ethereal-dev@ethereal.com
->
-> I'd paid money to see ieee1394 packets in ethereal :)
-Nit: "will pay" or "have paid"?
+Hi,
+Everyone, thanks for the support.
+And sorry for the late reply.
 
-OK, lets see what we can do. Is there an example of using libraw1394 to just 
-print a hex dump of every packet that the host stack sees?
+I also thought that the device uses AV/C Tuner commands, and I already 
+have the specifications for it. And I found that the device uses vendor 
+dependent commands so this doesn't work.
 
-Brad
+I didn't know that OHCI chips forbids the snooping mode.
+So, does this mean that it is impossible to dump commands from Linux?
+Hmm. I think we will need something for it.
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.0.7 (GNU/Linux)
+I'll try bushound and wdmsniffer to capture it.
 
-iD8DBQE/MLS1W6pHgIdAuOMRAl3GAKCacrlVnvU1bxp1+7ctjPhxFdgmOQCdFl0e
-ua5FtgkY2AkfgIQLISX88cQ=
-=aIxv
------END PGP SIGNATURE-----
+Regards,
+Kohei
+
 
 
 
