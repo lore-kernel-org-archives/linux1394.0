@@ -1,42 +1,32 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH] fix printk parameter types
-Message-ID: <20030828173857.GL8140@phunnypharm.org>
-References: <20030827220016.08c6eed0.rddunlap@osdl.org>
+Subject: Re: Troubles with libcam1394
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1062077296.3f4e03704810a@webmail.cheapnet.it>
+References: <1061492166.3f4515c60b09e@webmail.cheapnet.it>
+	 <20030822.103529.88471845.yosimoto@limu.is.kyushu-u.ac.jp>
+	 <1061547370.3f45ed6a7f8cb@webmail.cheapnet.it>
+	 <20030827.185219.78706460.yosimoto@limu.is.kyushu-u.ac.jp>
+	 <1062077296.3f4e03704810a@webmail.cheapnet.it>
+Message-Id: <1062092130.9329.542.camel@dan>
 Mime-Version: 1.0
-In-Reply-To: <20030827220016.08c6eed0.rddunlap@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug 28 10:49:04 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Aug 28 10:35:16 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Randy.Dunlap" <rddunlap@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, akpm@osdl.org
+To: mauri@pop.cheapnet.it
+Cc: Hiromasa YOSHIMOTO <yosimoto@limu.is.kyushu-u.ac.jp>, linux1394-devel@lists.sourceforge.net
 
-On Wed, Aug 27, 2003 at 10:00:16PM -0700, Randy.Dunlap wrote:
+On Thu, 2003-08-28 at 09:28, mauri@pop.cheapnet.it wrote:
+> Unibrain said that the problem is not on the camera itself. I can confirm 
+> it 'cause under windows it works fine: you can "power on" and "power off" the 
+> camera through their Microsoft Windows software called Fire-I.
 > 
-> Please apply.
-> 
-> patch_name:	fw_printk_sizes.patch
-> patch_version:	2003-08-27.18:16:22
-> author:		Randy.Dunlap <rddunlap@osdl.org>
-> description:	ieee1394: fix gcc warnings of incorrect printk
-> 		parameter types;
-> product:	Linux
-> product_versions: 260-test4
-> maintainer:	bcollins@debian.org
-> diffstat:	=
->  drivers/ieee1394/ieee1394_transactions.c |    2 +-
->  drivers/ieee1394/raw1394.c               |    4 ++--
->  2 files changed, 3 insertions(+), 3 deletions(-)
+> Can it be a bug of the libdc1934 or the ieee1394 driver?
 
-Applied, thanks.
+I don't know because you tested it with the libcam1394 application and
+not a libdc1394. Does it happen with libdc1394?
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+
 
 
 
