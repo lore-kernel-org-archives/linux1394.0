@@ -1,49 +1,42 @@
-Subject: Re: Some VIA based OHCI adapters return bogus max_packet
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <200403022106.i22L6noV005792@einhorn.in-berlin.de>
-References: <200403022106.i22L6noV005792@einhorn.in-berlin.de>
-Message-Id: <1078263385.6045.32.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
+Message-Id: <200403022114.i22LE3oV006357@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 1394 ipod: transmit packet size 8 is too big
+In-Reply-To: <1078261021.6045.8.camel@stevek.sncorp.intranet.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 13:50:02 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar  2 13:30:02 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: kinnebergsteve@acmsystems.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2004-03-02 at 13:09, Stefan Richter wrote:
-> On  1 Mar, Steve Kinneberg wrote:
-> > How about this patch?  If some who is having problems enables verbose
-> > debug, then the contents of the serial EEPROM will be output to help
-> > determine of its corrupted, erased, or whatever.  At the very least, it
-> > may be possible to determine if certain manufacturers have quality
-> > control issues.
+On  2 Mar, Steve Kinneberg wrote:
+> On Tue, 2004-03-02 at 11:55, Stefan Richter wrote:
+>> Instead of overwriting max_packet with a fixed value, this patch
+>> merely changes the order of OHCI register reads and writes. Maybe
+>> the VT6306 r46 and the Linux driver don't agree on a certain
+>> sentence in the OHCI specification.
 > 
-> The extended checks are certainly a good idea. However the few
-> VT6306-r46 owners out there would perhaps appreciate if their
-> cards allow 4096 Byte packets. :-) Depending on further feedback
-> from Tarmigan I'll submit a VT6306 fix which should also go into
-> the 2.4 line, IMO.
+> Stefan,
+> Can you identify which part of the OHCI spec you think is in
+> contention?  
 
-That hack isn't specific to VT60306-r46.  (I have an OHCI card at home
-with using a TI chipset with a corrupted EEPROM that reports a max_rec
-of 8.) There are some OHCI chips out there that only a max rec of 1024
-bytes.  Without creating a map of all the possible OHCI implementations,
-it would be impossible to determine the correct max rec.  Thus, 512 was
-chosen as a safe value that all chipsets can support.  
+Both the OHCI 1.0 and 1.1 spec say:
+"max_rec [...] IEEE 1394 bus management field. Hardware shall
+initialize max_rec to the maximum value supported by the
+implementation which shall be 512 or greater. Software may change
+max_rec, however this field shall be valid at any time the
+HCControl.linkEnable bit is set to 1."
 
-What I'd be curious to see is the contents of the EEPROM for the problem
-machines.  OHCI chips read the max_rec, OHCI spec version, GUID, and
-other items from the serial EEPROM.  Enabling verbose debug will provide
-that information.
-
+The last sentence certainly refers to changes to the field by
+software. Though maybe the chip in question initializes the
+max_rec only after the link was enabled by register write. Sounds
+stupid, but who knows?
 -- 
-Steve Kinneberg
-ACM Systems
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
-
+Stefan Richter
+-=====-=-=-- --== ---=-
+http://arcgraph.de/sr/
 
 
 
