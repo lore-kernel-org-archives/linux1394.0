@@ -1,88 +1,78 @@
-Subject: Re: video1394 failure
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1072110611.375.14.camel@spiff>
-References: <1072096257.634.33.camel@spiff>
-	 <1072106298.28370.252.camel@kino.dennedy.org>
-	 <1072110611.375.14.camel@spiff>
-Message-Id: <1072111836.1451.259.camel@kino.dennedy.org>
+Subject: Re: Estimating bus load
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <3FE71459.1030301@bitplanet.net>
+References: <1071937252.8249.8.camel@spiff> <3FE62A20.3080000@bitplanet.net>
+	 <1072086835.376.38.camel@spiff>  <3FE71459.1030301@bitplanet.net>
+Message-Id: <1072111690.375.27.camel@spiff>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 22 08:51:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Dec 22 08:49:02 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-Cc: libdc1394-devel <libdc1394-devel@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394-devel <libdc1394-devel@lists.sourceforge.net>
 
-On Mon, 2003-12-22 at 11:30, Damien Douxchamps wrote:
-> Hello again,
-> 
-> On Mon, 2003-12-22 at 16:18, Dan Dennedy wrote:
-> > I suppose it is time to commit that ioctl patch to libdc1394. I have
-> > been hesitating due to lack of backwards compatibility, but since kernel
-> > 2.4.22 IIRC there is backwards compatibility. So, if we decide this is
-> > okay, next version of libdc1394 will require certain kernel versions.
-> 
-> Since the 1394 drivers are still 'experimental', I think it's something
-> we can do as most users will have updated kernels with updated 1394
-> trees anyway. <bold statement> Who would use 1394 with a 2.2 kernel
-> anyway? </bold statement>
+Hi Kristian,
 
-I dont mean that far backwards. A kernel as recent as 2.4.20 would not
-be compatible any longer after applying this patch.
+On Mon, 2003-12-22 at 16:57, Kristian H=F8gsberg wrote:
+> >>You could just read out the contents of the BANDWIDTH_AVAILABLE=20
+> >>register.  It is offset 0xfffff0000220 at the IRM node.  The contents o=
+f=20
+> >>this register gives the amount of remaining bandwidth on the bus,=20
+> >>measured in bandwith units.  A bandwidth unit is the time it takes to=20
+> >>send a quadlet at S1600 - for example, sending 11 quadlets at S400=20
+> >>requires 11 * 4 bandwidth units.  Of course, this only works if the=20
+> >>applications that initiate isochronous streams allocate bandwidth as=20
+> >>required.
+> >=20
+> > Interesting way to do it, but the IRM keeps its 0x1333 (4915) value at
+> > all times...?
+>=20
+> The BANDWIDTH_AVAILABLE register isn't updated automatically; it is a
+> requirement that applications allocate necessary bandwidth prior to
+> initiating isochronous traffic.  This is done by performing a
+> compare-swap lock transaction against the IRM: 1) read out the contents
+> of the BANDWIDTH_AVAILABLE register, 2) compute new value for the
+> register by subtracting desired amount of bandwidth, 3) send
+> compare-swap lock transaction to IRM to update value, 4) verify that the
+> transcation succeeded and that the returned old value equals the value
+> originally read from the IRM.  If all this succeeds, you have set aside
+> the required bandwith and can start streaming (provided you have
+> allocated an isochronous channel).  When you have finished streaming you
+> deallocate the bandwith in the same way.
+>=20
+> When all streaming applications obey this protocol, the
+> BANDWIDTH_AVAILABLE will reflect the remaining bandwidth on the bus at
+> any time.
 
-> Let's wait a day or two and if nodoby complains I guess we can commit
-> it.
-> 
-> BTW, I got another error compiling the vloopback example with 2.6.0:
-> 
-> gcc -DHAVE_CONFIG_H -I. -I. -I..     -g -O2 -Wall -Wunused -c
-> dc1394_vloopback.c
-> In file included from /usr/include/linux/videodev2.h:16,
->                  from /usr/include/linux/videodev.h:8,
->                  from dc1394_vloopback.c:47:
-> /usr/include/linux/time.h:9: error: redefinition of `struct timespec'
-> /usr/include/linux/time.h:15: error: redefinition of `struct timeval'
-> In file included from ../libdc1394/dc1394_control.h:30,
->                  from dc1394_vloopback.c:51:
-> /usr/include/sys/time.h:57: error: redefinition of `struct timezone'
-> /usr/include/sys/time.h:94: error: parse error before numeric constant
-> /usr/include/sys/time.h:108: error: redefinition of `struct itimerval'
-> 
+OK, well that's something we'll have to add to libdc1394...
 
-These errors are due to bad a glibc kernel header at
-/usr/include/linux/videodev2.h. It has not been a problem on Mandrake
-9.2 since it already has the #ifdefs in the patch below. We had the same
-problem in Kino on some distributions, and our Debian maintainer
-informed us:
+> The only things that matter for calculating the bus load is the maximum
+> possible isochronous packet size and the transmission speed.  I'm not
+> familiar with Format_7, but if the packet payload is 3440 bytes then the
+> packet size is 430 quadlets + 3 quadlets (isochronous header + 2 CRC32s)
+> =3D 433 quadlets. At S400, that amounts to 4 * 433 =3D 1732 bandwidth uni=
+ts,
+> which you must allocate from the IRM using the mechanism described above.
 
-On Tue, 2003-12-16 at 04:12, Daniel Kobras wrote: 
->
-> here's the patch I sent to the v4l maintainer. If you're using
-> Debian/unstable, it's already included in the latest
-> linux-kernel-headers package.
-> 
-> Regards,
-> 
-> Daniel.
-> 
-> ---[snip]---
-> 
-> --- linux/videodev2.h.orig      2003-10-15 17:13:17.000000000 +0200
-> +++ linux/videodev2.h   2003-12-12 18:25:35.000000000 +0100
-> @@ -13,7 +13,11 @@
->   *             Justin Schoeman
->   *             et al.
->   */
-> +#ifdef __KERNEL__
->  #include <linux/time.h> /* need struct timeval */
-> +#else
-> +#include <sys/time.h>
-> +#endif
->  
->  /*
->   *     M I S C E L L A N E O U S
+<newbie>
 
+1) I guess the size is 860+3, not 430+3 (3440/4=3D860). Right? ;-)
+
+2) Is it true that if I start an isochronous transmission the device
+must send a packet at every 125us cycle? Or it just _might_ send a
+packet so I have to book the whole bandwidth anyway?
+
+</newbie>
+
+Damien
+
+--=20
+  _    Damien Douxchamps
+ (=B0-   PhD Student / Research Assistant
+ //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
 
 
 
