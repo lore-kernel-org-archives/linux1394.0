@@ -1,38 +1,55 @@
-From: snowbird@bigfoot.de
-Subject: External Firewire drive not mountable using submount
+Message-ID: <41C694E0.8010609@informatik.uni-bremen.de>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
 MIME-Version: 1.0
-Message-Id: <200412201050.38043.snowbird@bigfoot.de>
+Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
+References: <20041220015320.GO21288@stusta.de>
+In-Reply-To: <20041220015320.GO21288@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 20 01:50:03 2004
-Content-Type: text/plain;
-  charset="us-ascii"
+Date: Mon Dec 20 01:04:04 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Adrian Bunk <bunk@stusta.de>
+Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hello everyone,
+Adrian,
 
-I recently bought an external usb/firewire drive. While it works fine using 
-USB it doesn't using firewire.
+Some of these symbols are used by the open source driver "video-2-1394" 
+( http://sourceforge.net/projects/video-2-1394 ).
 
-When I connect it using firewire, "fdisk -l" first only lists my internal 
-harddrive. Eventually - after several trials - it lists the partitions on the 
-external drive as well. However, then hotplugging kind of kicks in and after 
-that I see the partitions listed in /media/ but then "fdisk -l" tells me that 
-the partition table is not valid.
-I once managed to manually mount the partitions right after they had been 
-listed and before submount picked them up. I could then at least see the 
-files on the partition so that seemed o.k.
+This driver is supported by The Imaging Source Europe GmbH and used by 
+quite a few of our customers. For most of these customers, it is OK to 
+compile the driver but not to modify the kernel source.
 
-Some people have suggested to disable hotplugging but since this will do 
-nothing to fix the issue I would like to offer my full support to debug this 
-issue. So, if anyone can tell me what debug information is required or what I 
-should try to get decent debug information I'll be happy to help in 
-debugging.
+Please please, do not break the kernel API out of the blue. Supporting a 
+Linux driver is already very frustrating. Currently it is a lot more 
+convenient for our customers to switch to Windows just because the 
+installation and use of the software is much easier there - or at least 
+it is easy enough there to handle the installation where it is not on Linux.
 
-Kind regards,
-Volker Augustin
+Breaking the API now will most likely stop The Imaging Source from 
+supporting open source driver development anymore. We just can not 
+effort any unneccessary development anymore. We are already blocked by 
+shortcomings in the LDM and bugs in the Linux driver handling ( see my 
+posings about a hotplugging issue and about the issue that IEEE-1394 
+modules can not be unloaded ).
+
+Thanks and best regards,
+
+Arne Caspari
+
+The Imaging Source Europe GmbH
+
+
+
+
+Adrian Bunk wrote:
+> The patch below removes 41 unneeded EXPORT_SYMBOL's.
+> 
+> 
+> diffstat output:
+>  drivers/ieee1394/ieee1394_core.c |   41 -------------------------------
+>  1 files changed, 41 deletions(-)
 
 
 
