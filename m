@@ -1,84 +1,50 @@
-From: "sean darcy" <seandarcy@hotmail.com>
-Subject: Re: Can't get dv1394 to work on 2.6
+From: Erik Andersen <andersen@codepoet.org>
+Subject: Debugging sbp2 device detection
+Message-ID: <20040211001446.GA308@codepoet.org>
+Reply-To: andersen@codepoet.org
 Mime-Version: 1.0
-Message-ID: <BAY9-F9hdtT8esYrJeu000120d8@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 11 07:05:08 2004
-Content-Type: text/plain; charset="utf-8"; format=flowed
+Date: Tue Feb 10 16:16:02 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: dan@dennedy.org
 
+Is there any sortof procedure one should follow when trying
+to debug an sbp2 device?
 
-Thanks for the quick response. It was very helpful, but...
+I have an exabyte VXA tape drive on loan for evaluation, and
+while I can see the device via gscanbus, the sbp2 layer simply
+will not acknowledge its existance...
 
->From: Dan Dennedy <dan@dennedy.org>
->To: sean darcy <seandarcy@hotmail.com>
-.....................
->You can tell
->dvgrab the device file name by supplying an argument: --dv1394
->/dev/dv1394.
->
-OK, did that:
+Loading the sbp2 modules gives:
 
-dvgrab --dv1394 /dev/dv1394 --autosplit --frames 8000  jan2004
+sbp2: $Rev: 1074 $ Ben Collins <bcollins@debian.org>
+scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+ieee1394: unsolicited response packet received - no tlabel match
+ieee1394: unsolicited response packet received - no tlabel match
 
-but now it does this  ( on 2.4.22 )
+Loading with sbp2_force_inquiry_hack=1 gives:
 
-Capture Started
-"": buffer underrun near: timecode 45:85:85.45 date 2065.25.45 45:85:85
-This error means that the frames could not be written fast enough.
-"": buffer underrun near: timecode 45:85:85.45 date 2065.25.45 45:85:85
-This error means that the frames could not be written fast enough.
-..............
+sbp2: $Rev: 1074 $ Ben Collins <bcollins@debian.org>
+scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: sbp2_firmware_revision = 120
+ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
 
-which is weird. This an amd3000 machine, 512m ram, and udma5 disks. 
-Following an earlier post, I even reformatted a 32g partition from ext3 to 
-ext2. Here's top output while dvgrab was running:
+Any other suggestions?  I've hacked about a bit with the 1394
+drivers, but I've never had any problems before with devices not
+being recognized...  Is this perhaps a badly designed product or
+a problem in the 1394 layer?  Any suggestions on how I should try
+to proceed?  Send it back to the vendor and say no-thanks since
+it doesn't work with Linux?
 
-top - 19:49:23 up 16 min,  7 users,  load average: 0.31, 0.11, 0.05
-Tasks:  77 total,   1 running,  76 sleeping,   0 stopped,   0 zombie
-Cpu(s):   2.7% user,   4.7% system,   0.0% nice,  92.7% idle
-Mem:    514620k total,   210764k used,   303856k free,    15856k buffers
-Swap:  1534196k total,        0k used,  1534196k free,    77280k cached
+ -Erik
 
-But even weirder:  there was no output.  That is, no files jan2004xxx.avi. 
-Indeed no files at all. The tape is 35 minutes long. dvgrab ran about 15. I 
-hit ^c and got:
-
-This error means that the frames could not be written fast enough.
-"": buffer underrun near: timecode 45:85:85.45 date 2065.25.45 45:85:85
-This error means that the frames could not be written fast enough.
-"":     0.00 MB 0 frames timecode 45:85:85.45 date 2065.25.45 45:85:85
-Capture Stopped
-Warning: 108 dropped frames.
-
-So while it dropped a bunch of frames, it seemed to be capturing something.
-
-Also ^c did not actually kill dvgrab. I had to find the process with ps and 
-kill it.
-
-
-
-
->Finally, to prevent the next set of problems for you. Please make sure
->you are using the latest release of libdv: http://sf.net/projects/libdv.
->It contains an updated kernel header for the dv1394 module to let
->applications work on 2.6.
->
-I'm using:
-libdv-0.101
-libraw1394-0.10.0
-
-Any help appreciated.
-
-sean
-
-_________________________________________________________________
-Get some great ideas here for your sweetheart on Valentine's Day - and 
-beyond. http://special.msn.com/network/celebrateromance.armx
-
+--
+Erik B. Andersen             http://codepoet-consulting.com/
+--This message was written using 73% post-consumer electrons--
 
 
 
