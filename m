@@ -1,38 +1,87 @@
-Subject: Re: [PATCH] khpsbpkt exists on suspend
-From: Nigel Cunningham <ncunningham@linuxmail.org>
-Reply-To: ncunningham@linuxmail.org
-In-Reply-To: <20041002083123.GB24322@suse.de>
+From: Olaf Hering <olh@suse.de>
+Subject: [PATCH] khpsbpkt exists on suspend
+Message-ID: <20041002083123.GB24322@suse.de>
 References: <20040923221018.GA15788@suse.de>
-	 <20041002083123.GB24322@suse.de>
-Message-Id: <1096721851.18552.6.camel@desktop.cunninghams>
 Mime-Version: 1.0
+In-Reply-To: <20040923221018.GA15788@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct  2 06:00:32 2004
+Date: Sat Oct  2 01:42:26 2004
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi.
+Ben,
 
-On Sat, 2004-10-02 at 18:31, Olaf Hering wrote:
-> sw-suspend does not work with our kernel.
-> khpsbpkt will die because down_interruptible returns -EINTR on suspend.
-> As a result, hpsb packet delivery will not work anymore after resume.
+sw-suspend does not work with our kernel.
+khpsbpkt will die because down_interruptible returns -EINTR on suspend.
+As a result, hpsb packet delivery will not work anymore after resume.
 
-I've applied the fix to the suspend2 tree fwiw.
 
-Nigel
--- 
-Nigel Cunningham
-Pastoral Worker
-Christian Reformed Church of Tuggeranong
-PO Box 1004, Tuggeranong, ACT 2901
+knodemgrd_0   D 00000000     0  5291      1                5170 (L-TLB)
+c30cbe98 00000046 00000010 00000000 ab7b5340 000f4221 c0c54ae0 c5490aa0=20
+       c5490bf0 c30ca000 c30cbf04 c30cbeb4 c30cbeec c03053be 00000000 c5490=
+aa0=20
+       c0119c00 00000000 00000000 c0c54aec c6e08000 c89e758b 00000001 c5490=
+aa0=20
+Call Trace:
+ [<c03053be>] wait_for_completion+0x6e/0xa0
+ [<c0119c00>] default_wake_function+0x0/0x10
+ [<c89e758b>] hpsb_packet_received+0x6b/0x70 [ieee1394]
+ [<c0119c00>] default_wake_function+0x0/0x10
+ [<c89e6c99>] hpsb_send_packet_and_wait+0x49/0x60 [ieee1394]
+ [<c89e7dad>] hpsb_make_readpacket+0x6d/0x80 [ieee1394]
+ [<c89e8189>] hpsb_read+0x49/0xd0 [ieee1394]
+ [<c89e81a1>] hpsb_read+0x61/0xd0 [ieee1394]
+ [<c89eb953>] nodemgr_bus_read+0x53/0x90 [ieee1394]
+ [<c89f05f0>] csr1212_parse_bus_info_block+0xb0/0x130 [ieee1394]
+ [<c89f0d9e>] csr1212_parse_csr+0x1e/0x90 [ieee1394]
+ [<c89ed353>] nodemgr_node_scan_one+0x63/0x1e0 [ieee1394]
+ [<c89ed529>] nodemgr_node_scan+0x59/0x60 [ieee1394]
+ [<c89edba4>] nodemgr_host_thread+0x144/0x180 [ieee1394]
+ [<c89eda60>] nodemgr_host_thread+0x0/0x180 [ieee1394]
+ [<c0104255>] kernel_thread_helper+0x5/0x10
 
-Many today claim to be tolerant. True tolerance, however, can cope with others
-being intolerant.
 
+diff -purN linux-2.6.9-rc3/drivers/ieee1394/ieee1394_core.c linux-2.6.9-rc3=
+.bug45851/drivers/ieee1394/ieee1394_core.c
+--- linux-2.6.9-rc3/drivers/ieee1394/ieee1394_core.c	2004-09-30 05:04:23.00=
+0000000 +0200
++++ linux-2.6.9-rc3.bug45851/drivers/ieee1394/ieee1394_core.c	2004-10-02 10=
+:14:09.408062417 +0200
+@@ -1030,15 +1030,19 @@ static int hpsbpkt_thread(void *__hi)
+=20
+ 	daemonize("khpsbpkt");
+=20
+-	while (!down_interruptible(&khpsbpkt_sig)) {
+-		if (khpsbpkt_kill)
++	while (1) {
++		if (down_interruptible(&khpsbpkt_sig)) {
++			if (current->flags & PF_FREEZE) {
++				refrigerator(0);
++				continue;
++			}
++			printk("khpsbpkt: received unexpected signal?!\n" );
+ 			break;
+-
+-		if (current->flags & PF_FREEZE) {
+-			refrigerator(0);
+-			continue;
+ 		}
+=20
++		if (khpsbpkt_kill)
++			break;
++
+ 		while ((skb =3D skb_dequeue(&hpsbpkt_queue)) !=3D NULL) {
+ 			packet =3D (struct hpsb_packet *)skb->data;
+=20
+
+--=20
+USB is for mice, FireWire is for men!
+
+sUse lINUX ag, n=C3=9CRNBERG
 
 
 
