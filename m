@@ -1,86 +1,54 @@
-From: Unrau Alexander <unrau@papillon.ru>
-Subject: BUG in hilevel
-Message-Id: <20030401120122.254c7f97.unrau@papillon.ru>
+Subject: Re: eth1394 (hpsb_iso_recv_init in interrupt)
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030328223135.A925@morpheus>
+References: <A11077E28200D51182EA00D0B77552530566F772@xin02.india.hp.com>
+	<20030328130027.GI12608@phunnypharm.org>
+	<1048894503.1899.1231.camel@stevek>  <20030328223135.A925@morpheus>
+Message-Id: <1049128616.589.1349.camel@stevek>
 Mime-Version: 1.0
-Content-Type: multipart/mixed;
- boundary="Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 31 22:06:01 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-This is a multi-part message in MIME format.
-
---Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88
-Content-Type: text/plain; charset=US-ASCII
+Date: Mon Mar 31 11:15:00 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
+On Fri, 2003-03-28 at 19:31, Dan Maas wrote:
+> Hi guys - while we are discussing eth1394 - I noticed one little item
+> working on rawiso - eth1394 has a call to hpsb_iso_recv_init() inside
+> of ether1394_tx(), which AFAIK might occur in interrupt
+> context. hpsb_iso_*_init() shouldn't be called from an interrupt
+> because they need to do a lot of non-trivial memory and page table
+> management. I'll leave it up to you how to handle this.
 
+Rampi's fixes to my link fragmentation patch should already take care of
+this.  The iso context is not initialized when the eth1394 device is
+opened.
 
-Im tried close my libraw-based application at time
-exchanging it with device over libraw ARM-interface.
-On this, system crashed!
+> 
+> If you need the ability to change ISO channels without shutting down
+> and reinitializing the context, I can add that for you.
 
-After long time debuging im find bug in hilevel.c
+I don't think there's really any need for special need for this
+functionality for eth1394.  One code even question the code even
+handling the capability of changing broadcast channels due to a bus
+reset as the current spec explicitly states that channel 31 is the
+broadcast channel.  I originally coded it that way thinking that a a
+future version of the 1394 spec may make the channel number field of the
+BROADCAST_CHANNEL register modifiable.
 
-In functions
-hpsb_register_addrspace() and hpsb_unregister_addrspace()
-
-lines:
-     write_lock_irq(&addr_space_lock);
-     write_unlock_irq(&addr_space_lock);
-need change to
-     write_unlock_irqrestore(&addr_space_lock, flags);
-     write_lock_irqsave(&addr_space_lock, flags);
-because interrupts may be already disabled.
-In particular functions
-     raw1394.c:arm_register()
-     raw1394.c:arm_unregister()
-     raw1394.c:raw1394_release()
-disable interrupt and call hpsb_register_addrspace() or
-hpsb_unregister_addrspace()
-
+> 
+> Regards,
+> Dan
 -- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
-Unrau Alexander
-Papillon Systems
-ICQ#66740044
-
---Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88
-Content-Type: application/octet-stream;
- name="highlevel.patch"
-Content-Disposition: attachment;
- filename="highlevel.patch"
-Content-Transfer-Encoding: base64
-
-LS0tIC4uL2llZWUxMzk0LXNyYy9saW51eC0yLjQtYnJhbmNoLXJldjg0OC9oaWdobGV2ZWwuYwlT
-YXQgT2N0ICA1IDEyOjAyOjU2IDIwMDIKKysrIGRyaXZlcnMvaWVlZTEzOTQvaGlnaGxldmVsLmMJ
-VHVlIEFwciAgMSAxMTozODozOSAyMDAzCkBAIC05OCw2ICs5OCw3IEBACiAgICAgICAgIHN0cnVj
-dCBocHNiX2FkZHJlc3Nfc2VydmUgKmFzOwogICAgICAgICBzdHJ1Y3QgbGlzdF9oZWFkICplbnRy
-eTsKICAgICAgICAgaW50IHJldHZhbCA9IDA7CisgICAgICAgIHVuc2lnbmVkIGxvbmcgZmxhZ3M7
-CiAKICAgICAgICAgaWYgKCgoc3RhcnR8ZW5kKSAmIDMpIHx8IChzdGFydCA+PSBlbmQpIHx8IChl
-bmQgPiAweDEwMDAwMDAwMDAwMDBVTEwpKSB7CiAgICAgICAgICAgICAgICAgSFBTQl9FUlIoIiVz
-IGNhbGxlZCB3aXRoIGludmFsaWQgYWRkcmVzc2VzIiwgX19GVU5DVElPTl9fKTsKQEAgLTExNiw3
-ICsxMTcsNyBAQAogICAgICAgICBhcy0+c3RhcnQgPSBzdGFydDsKICAgICAgICAgYXMtPmVuZCA9
-IGVuZDsKIAotICAgICAgICB3cml0ZV9sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAgICAg
-ICAgd3JpdGVfbG9ja19pcnFzYXZlKCZhZGRyX3NwYWNlX2xvY2ssIGZsYWdzKTsKICAgICAgICAg
-ZW50cnkgPSBhZGRyX3NwYWNlLm5leHQ7CiAKICAgICAgICAgd2hpbGUgKGxpc3RfZW50cnkoZW50
-cnksIHN0cnVjdCBocHNiX2FkZHJlc3Nfc2VydmUsIGFzX2xpc3QpLT5lbmQKQEAgLTEzMCw3ICsx
-MzEsNyBAQAogICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICBlbnRyeSA9IGVudHJ5
-LT5uZXh0OwogICAgICAgICB9Ci0gICAgICAgIHdyaXRlX3VubG9ja19pcnEoJmFkZHJfc3BhY2Vf
-bG9jayk7CisgICAgICAgIHdyaXRlX3VubG9ja19pcnFyZXN0b3JlKCZhZGRyX3NwYWNlX2xvY2ss
-IGZsYWdzKTsKIAogICAgICAgICBpZiAocmV0dmFsID09IDApIHsKICAgICAgICAgICAgICAgICBr
-ZnJlZShhcyk7CkBAIC0xNDQsOCArMTQ1LDkgQEAKICAgICAgICAgaW50IHJldHZhbCA9IDA7CiAg
-ICAgICAgIHN0cnVjdCBocHNiX2FkZHJlc3Nfc2VydmUgKmFzOwogICAgICAgICBzdHJ1Y3QgbGlz
-dF9oZWFkICplbnRyeTsKKyAgICAgICAgdW5zaWduZWQgbG9uZyBmbGFnczsKIAotICAgICAgICB3
-cml0ZV9sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAgICAgICAgd3JpdGVfbG9ja19pcnFz
-YXZlKCZhZGRyX3NwYWNlX2xvY2ssIGZsYWdzKTsKIAogICAgICAgICBlbnRyeSA9IGhsLT5hZGRy
-X2xpc3QubmV4dDsKIApAQCAtMTYxLDcgKzE2Myw3IEBACiAgICAgICAgICAgICAgICAgfQogICAg
-ICAgICB9CiAKLSAgICAgICAgd3JpdGVfdW5sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAg
-ICAgICAgd3JpdGVfdW5sb2NrX2lycXJlc3RvcmUoJmFkZHJfc3BhY2VfbG9jaywgZmxhZ3MpOwog
-CiAgICAgICAgIHJldHVybiByZXR2YWw7CiB9Cg==
-
---Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88--
 
 
 
