@@ -1,42 +1,38 @@
-Subject: Re: [PATCH] Async Stream Support (libraw1394)
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <20030803045840.GA19268@indigita.com>
-References: <20030803045840.GA19268@indigita.com>
-Message-Id: <1059937904.2451.128.camel@dell>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2, multiple hosts and logging out.
+Message-ID: <20030803140633.GK23351@phunnypharm.org>
+References: <20030717192530.GA1240@superduper.net> <20030803124630.GA2289@superduper.net>
 Mime-Version: 1.0
+In-Reply-To: <20030803124630.GA2289@superduper.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug  3 12:18:05 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Aug  3 07:25:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jim Radford <radford@indigita.com>
-Cc: Ben Collins <bcollins@debian.org>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2003-08-02 at 21:58, Jim Radford wrote:
-> Hi All,
+On Sun, Aug 03, 2003 at 01:46:30PM +0100, Sam Clegg wrote:
+> On Thu, Jul 17, 2003 at 08:25:30PM +0100, Sam Clegg wrote:
+> > I'm sure this question has come up before regarding ipods but I
+> > haven't managed to find the answer.  Is there a way to trigger
+> > logging out of an sbp2 device without unloading the module?  The
+> > ipod likes to be logged out before its disconnect I haven't found
+> > a way to do it without unloading sbp2.
 > 
-> Here a patch for the libraw1394 that adds support for sending async
-> stream packets.
+> Anyone know if logging in/out without module load/unload is going to 
+> be an option?  
 > 
-> Anyone have an opinion on if the async stream interface should include
-> a speed?  Currently the async functions don't, and the isoch ones do.
+> Looks like module unloading is turned off by default in 2.6! And
+> thats the only way to get an ipod unplugged correctly right now..
 
-My personal opinion on this is to include a parameter for the speed, but
-make the parameter accept "-1" or an enumeration to indicate fastest
-speed that all nodes can handle.  That way if an application wants to
-ensure that all nodes can receive the packet, it won't have to always
-default to S100 or figure out for itself the fastest speed for all
-devices.
+I'll get to it.
 
-Another item to consider regarding async streams is handling the
-broadcast channel.  At the moment, eth1394 allocates a context for
-receiving packets on the broadcast channel.  Unfortunately, this
-prevents any other code from getting packets from the broadcast
-channel.  Handling of the broadcast channel really needs to be moved to
-the core 1394 code so that different high level drivers can receive
-packets sent on it.
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
