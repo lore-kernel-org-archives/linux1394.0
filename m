@@ -1,11 +1,11 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: static 2.4.21-rc1-cset-1.1122-to-1.1137 oops
-Message-ID: <20030427005109.GR2774@phunnypharm.org>
+Message-ID: <20030427005001.GQ2774@phunnypharm.org>
 References: <20030426173207.GA5296@suse.de> <20030426185214.GA7649@suse.de> <20030427002301.GO2774@phunnypharm.org> <20030427004547.GA15588@suse.de>
 Mime-Version: 1.0
 In-Reply-To: <20030427004547.GA15588@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 26 18:09:03 2003
+Date: Sat Apr 26 18:08:04 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -35,9 +35,24 @@ On Sun, Apr 27, 2003 at 02:45:47AM +0200, Olaf Hering wrote:
 > 
 > sbp2scsi_detect host-pdev 00000000
 
-Oh, damn...I need to pay attention. I wonder why pdev is null in the
-host....
+But scan_scsis() and thus initialize_merge_fn() doesn't get called until
+after the detect() callback. It looks something like this in the code:
 
+scsi_register_host
+
+	detect(sbp2scsi_detect)
+
+		set scsi_host->pdev
+	
+	scan_scsis
+
+		initialize_merge_fn
+
+			use scsi_host->pdev
+
+
+I'm not sure how pdev is null in initialize_merge_fn if I set it in
+sbp2scsi_detect.
 -- 
 Debian     - http://www.debian.org/
 Linux 1394 - http://www.linux1394.org/
