@@ -1,28 +1,41 @@
-Message-ID: <3F4B3CA5.9020905@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394
- release coming)
-References: <3F49D2BA.2060009@ict.tuwien.ac.at> <966.1061878315@www47.gmx.net>
-In-Reply-To: <966.1061878315@www47.gmx.net>
+References: <3F49D2BA.2060009@ict.tuwien.ac.at>
+Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394 release coming)
+Message-ID: <966.1061878315@www47.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug 26 07:18:34 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Aug 25 23:13:08 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: linux1394-devel@lists.sourceforge.net
 
-a.neundorf-work@gmx.net wrote:
-> Ok. Here is the mail I mentioned: 
-> http://sourceforge.net/mailarchive/message.php?msg_id=5055683 
+> a.neundorf-work@gmx.net wrote: 
+> >>Now we always use vmalloc to allocate these buffers. I removed your   
+> >>check of the size (your patch used vmalloc for buffers > 128 kb and   
+> >>kmalloc for smaller ones). I think it does not make much sense to check 
 
-Although this does not provide exactly the same information I got from 
-"Linux Device Drivers", it also suggests, that the limit for a switch 
-between kmalloc and vmalloc should be rather in the range of the size of 
-one page then at 128 kb.
-Anyway, I think using vmalloc always is OK here and keeps the code simple.
+>  
+> >>against 128 kb. If we do such check, the size of a page as limit would  
 
-Manfred
+> >>make more sense (using kmalloc for buffers up to one page and and   
+> >>vmalloc for bigger ones), but IMHO it should be OK to generally use  
+> >>vmalloc.  
+ 
+Ok. Here is the mail I mentioned: 
+http://sourceforge.net/mailarchive/message.php?msg_id=5055683 
+ 
+Bye 
+Alex 
+ 
+
+-- 
+COMPUTERBILD 15/03: Premium-e-mail-Dienste im Test
+--------------------------------------------------
+1. GMX TopMail - Platz 1 und Testsieger!
+2. GMX ProMail - Platz 2 und Preis-Qualitätssieger!
+3. Arcor - 4. web.de - 5. T-Online - 6. freenet.de - 7. daybyday - 8. e-Post
 
 
 
