@@ -1,75 +1,43 @@
-Subject: Re: 1394 ipod: transmit packet size 8 is too big
-From: Tarmigan Casebolt <casebolt@stanford.edu>
-In-Reply-To: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
-References: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
-Message-Id: <1078432157.2221.23.camel@tarm.stanford.edu>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: [libdc1394-devel] iSight single capture blocks
+Message-ID: <20040304091302.GA2352@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <Pine.GSO.4.58.0403031352550.729@tardis-a02.ee.ethz.ch> <1078327725.387.24.camel@spiff>
 Mime-Version: 1.0
+In-Reply-To: <1078327725.387.24.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  4 12:46:08 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar  4 01:28:02 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2004-03-02 at 11:55, Stefan Richter wrote:
-> Would you please restore the original ohci1394.c and then test
-> the new patch attached here?
+Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
 
-OK I've done that.  Now the sbp2 module does not automatically load when
-I plug in the Ipod.  Even after I insert the module, the ipod is seen by
-ieee1394, but sbp2 never does anything with it.
+> Hi Stephan,
+> 
+> On Wed, 2004-03-03 at 14:04, Stephan Moser wrote:
+> 
+> It took some time to tweak libdc to ba able to handle the iSight and now
+> the new firmware does not work? Damned, those guys from apple... ;-)
+> 
+> Unfortunately I don't have an upgraded iSight so I can't make more
+> tests. Do you need a Mac to upgrade the firmware (I guess you do)?
 
-Here's part of dmesg after plugging in, unplugging, inserting sbp2 and
-plugging in again:
+It would be _great_ if anybody can snoop the update process with a firewire 
+sniffer ( eg. nosy from www.bitplanet.org/nosy ) and send me this log. 
 
-> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
-> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[177]  MMIO=[fafff800-faffffff]  Max Packet=[2]
-> ip_tables: (C) 2000-2002 Netfilter core team
-> ieee1394: Host added: ID:BUS[0-00:1023]  GUID[001106000000dbb9]
-[snip from init stuff]
-> ieee1394: Node added: ID:BUS[0-01:1023]  GUID[000a27000252574e]
-> ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[000a27000252574e]
-> sbp2: $Rev: 1144 $ Ben Collins <bcollins@debian.org>
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> ieee1394: Node resumed: ID:BUS[0-01:1023]  GUID[000a27000252574e]
-> ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[000a27000252574e]
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> ieee1394: Node resumed: ID:BUS[0-01:1023]  GUID[000a27000252574e]
-> ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+I would then be able to write an update app for linux.
+Please send it to me privately ( not to the list ) since the firmware is 
+copyrighted - but I also own an iSight so I bet it should be ok if someone 
+sends me the firmware this way. 
 
+Btw. I already have some code to get the audio part of the iSight working 
+( just dumps the raw samples to a file ). If anybody is interested in writing an 
+audio driver for the iSight, I can share this code. 
 
-With your first patch, it would only work the first time I plugged in
-the Ipod.  After `modprobe -r sbp2` and unplugging and plugging in
-again, I would get this from dmesg (again this is with your first
-patch):
-> sbp2: $Rev: 1144 $ Ben Collins <bcollins@debian.org>
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> ieee1394: Node resumed: ID:BUS[0-01:1023]  GUID[000a27000252574e]
-> ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-> scsi5 : SCSI emulation for IEEE-1394 SBP-2 Devices
-> ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
-> sbp2: probe of 000a27000252574e-0 failed with error -16
-
-Also, is it possible to build a new module for the kernel without
-rebuilding the whole kernel?  Would I just remove the ohci1394.[k]o
-files?  Would I then be able to remove the old module and insert the new
-one?  Would this do weird things to initrd and System.map?
-
-Thanks,
-Tarm
+ -Arne
 
 
 
