@@ -1,100 +1,118 @@
-Message-ID: <20040325175923.77423.qmail@web40414.mail.yahoo.com>
-From: Todd <to_dd@yahoo.com>
-Subject: video1394/ieee1394/dvconnect running on PPC 
+From: Alois Flammensboeck <alois.flamme@gmx.de>
+Subject: Re: errorcode after asynchronous transmission
+References: <200403231600.38901.alois.flamme@gmx.de> <2227.1080112391@www65.gmx.net>
+In-Reply-To: <2227.1080112391@www65.gmx.net>
 MIME-Version: 1.0
+Message-Id: <200403251602.18639.alois.flamme@gmx.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 25 10:00:16 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Mar 25 07:04:09 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello,
+Thank you for the concrete response ;-) I've written some lines in  C just =
+to=20
+check if there is some error in my kylix code. But there's always the same=
+=20
+errorcode. Here is the example
 
-I'm working on running dvconnect on a PPC with a cPCI
-firewire card.  I am using the video1394 driver, since
-it is available with the sources delivered with my
-2.4.18 kernel from Timesys.  dvconnect is talking with
-the video1394 driver, but once the DMA channel is
-established it appears to stop listening on channel
-63:
+void taghandler(raw1394handle_t handle, unsigned long tag,
+                             raw1394_errcode_t err){
+  printf("Tag: %u\nErrCode: %u\nErrNo:=20
+%u\n",tag,err,raw1394_errcode_to_errno(err));
 
-bash-2.05# dmesg -c
-mask: 8000000000000000 usage: 0000000000000000
-video1394_0: Iso receive DMA: 8 buffers of size 163840
-allocated for a frame size 163840, each with 41 prgs
-video1394_0: iso context 1 listen on channel 63
-video1394_0: Starting iso DMA ctx=1
-video1394_0: Iso receive context 1 stop listening on
-channel 63
-video1394_0: Freeing dma_iso_ctx 1
-ohci1394_0: IntEvent: 00000080
-ohci1394_0: Got isochRx interrupt status=0xD0008400
-isoRecvIntEvent=00000002
-video1394_0: Iso event Recv: 00000002 Xmit: 00000000
-video1394_0: Iso receive event received but context
-not allocated
+}
+=20=20
 
-I noticed that I don't have an entry in /proc/bus/ for
-ieee1394/devices.  Is this something that I can
-correct ??  I have used gscan on the pc to validate
-the presence of firewire devices on the bus, but I
-think it requires X windows to run....is there another
-tool available to see devices on the firewire bus ??
+void main(){
+=20=20
+  handle =3D raw1394_new_handle();
+  if (handle) {
+    printf(stdout,"successfully got handle\n");
 
-thanks in advance for any help.
+    int AdapterNumber;
+    AdapterNumber =3D 0;
+    if (raw1394_set_port(handle, AdapterNumber) < 0) {
+      perror("couldn't set port");
+      exit(1);
+    }
 
-best regards,
-Todd
+    raw1394_set_tag_handler(handle,taghandler);
+=20=20=20=20
+    int length=3D8;=20
+    char buffer[length];
+=20=20=20=20
+    int addr;
+    addr =3D 0xff000000;
+    int node=3D0xffc0;
+    quadlet_t * buf =3D (quadlet_t*)buffer;
+=20=20=20=20
+    if(!(raw1394_start_write(handle,node,addr,length,buf,123))){
+      fprintf(stdout,"failed write: node_id 0x%x, addr 0x%x, length %d, buf=
+=20
+%d\n",node,addr,length,buf) ;
+    }else {
+      fprintf(stdout,"write: node_id 0x%x, addr %x, length %d, buf=20
+%d\n",node,addr,length,buf) ;
+    }
+    raw1394_loop_iterate(handle);
+=20=20=20=20
+  }
+}
 
 
+The output of this little testprogram is:
 
-Here is the debug output when the modules are
-installed:
-ohci1394: $Revision: 1.80 $ Ben Collins
-<bcollins@debian.org>
-ohci1394_0: Remapped memory spaces reg 0xf7fff800
-ohci1394_0: Soft reset finished
-ohci1394_0: GUID: 0030db00:000010a7
-ohci1394_0: Iso contexts reg: 000000a8 implemented:
-0000000f
-ohci1394_0: 4 iso receive contexts available
-ohci1394_0: Iso contexts reg: 00000098 implemented:
-000000ff
-ohci1394_0: 8 iso transmit contexts available
-ohci1394_0: Receive DMA ctx=0 initialized
-ohci1394_0: Receive DMA ctx=1 initialized
-ohci1394_0: Transmit DMA ctx=0 initialized
-ohci1394_0: Transmit DMA ctx=1 initialized
-ohci1394_0: Receive DMA ctx=2 initialized
-ohci1394_0: Transmit DMA ctx=2 initialized
-ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[7] 
-MMIO=[f7fff800-f8000000]  Max Packet=[2048]
-ohci1394_0: request csr_rom address: c7362000
-ohci1394_0: devctl: Bus reset requested
-ohci1394_0: Get PHY Reg timeout
-[0x00000100/0x00000000/100]
-ohci1394_0: IntEvent: 00020010
-ohci1394_0: irq_handler: Bus reset requested
-ohci1394_0: Cancel request received
-ohci1394_0: Got RQPkt interrupt status=0x00008409
-ohci1394_0: Single packet rcv'd
-ohci1394_0: Got phy packet ctx=0 ... discarded
-video1394: Installed video1394 module
-bash-2.05#
+write: node_id 0xffc0, addr ff000000, length 8, buf bffffc1c=20
+Tag: 123=20
+ErrCode: 65551=20
+ErrNo: 0=20
+
+This result is the same if there is a registered addressspace at addr ffff=
+=20
+ff000000 at node ffc0 or not.=20
+
+Bye
+Alois
 
 
 
 
 
+Am Mittwoch, 24. M=E4rz 2004 08:13 schrieb Alexander Neundorf:
+> > Hi all,
+> > I solved the problem of registering only 128 kb arm-addresspace. Now I
+> > use
+> >
+> > Kernel 2.6 so everything works fine and nothing has to be pached. But
+> > once
+> >
+> > again I've got a Problem. I'll do an asynchronous transmission between
+> > two
+> >
+> > linux boxes. After raw1394_start_write I'll check the errorcode to deci=
+de
+> >
+> > whether it was successfully or not. But I always get the same Errorcode
+> > by
+> >
+> > the TagHandler namely 0x0001000A. It doesn't make any difference if the=
+re
+> > is a registered addressspace at the other node or not. Am I doing
+> > anything
+> >
+> > wrong?
+>
+> To answer your question: probably ;-)
+>
+> Can you please provide some more information ? E.g. some lines of code ?
+>
+> Bye
+> Alex
 
-
-
-
-__________________________________
-Do you Yahoo!?
-Yahoo! Finance Tax Center - File online. File on time.
-http://taxes.yahoo.com/filing.html
 
 
 
