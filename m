@@ -1,32 +1,52 @@
-Message-Id: <200307302008.h6UK8ciR024695@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: SBP-2 target mode (was Re: (no subject))
-In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCD14@ntexchange.fillfactory.com>
+Message-ID: <20030730175442.26642.qmail@web10003.mail.yahoo.com>
+From: id ol <idol4232003@yahoo.com>
+Subject: Re: Linux 1394 on PPC
+In-Reply-To: <20030725011432.GS1512@phunnypharm.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 30 13:10:02 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Wed Jul 30 10:55:06 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter.Willems@FillFactory.com
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 30 Jul, Pieter Willems wrote:
-> Is there anybody who has been working on this or who can tell me how to
-> start with this?
+ok this may sound stupid.  i am not familiar at all
+with the kernel internals, but to those who are, could
+you give me some hints on any "buffers" (if any) that
+are used in the driver (block device, sbp2, etc.) that
+i could somehow keep track of during these
+transactions.  the problem probably is not in the
+driver but it would sure help me understand how these
+things work.  thanx!
 
-There is indeed someone working on SBP-2 target mode... but I
-can't remember who.
 
-Apart from a SBP-2 target server, which can perhaps reside in
-user space, there is some functionality in the base driver
-needed. Part of this is covered by the ongoing work in the
-config-rom branch.
--- 
-Stefan Richter
--=====-=--== -=== ====-
-http://arcgraph.de/sr/
 
+--- Ben Collins <bcollins@debian.org> wrote:
+> On Thu, Jul 24, 2003 at 05:29:00PM -0700, id ol
+> wrote:
+> > Thanks for the reply.  It doesn't seem like an
+> endian
+> > problem to me coz the corruption seem to happen in
+> 4k
+> > blocks...meaning certain sections should be
+> somewhere
+> > else in the file.  Anyway, I'll try to get the
+> latest
+> > sources...
+> 
+> What filesystem?
+> 
+> -- 
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+
+
+__________________________________
+Do you Yahoo!?
+Yahoo! SiteBuilder - Free, easy-to-use web site design software
+http://sitebuilder.yahoo.com
 
 
 
