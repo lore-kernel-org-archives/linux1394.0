@@ -1,29 +1,35 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Fw: 2.6.5-rc3 panic - hpsb_packet_sent
-Message-ID: <20040330214319.GE13168@phunnypharm.org>
-References: <20040330132938.722fb276.akpm@osdl.org>
+Subject: Re: My firewire card doesn't work. Is the chipset supported?
+Message-ID: <20040330214242.GD13168@phunnypharm.org>
+References: <200403302259.45380.chrivers@iversen-net.dk>
 Mime-Version: 1.0
-In-Reply-To: <20040330132938.722fb276.akpm@osdl.org>
+In-Reply-To: <200403302259.45380.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 13:50:01 2004
+Date: Tue Mar 30 13:49:08 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
+To: Christian Iversen <chrivers@iversen-net.dk>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> PREEMPT SMP
-> CPU: 0
-> EIP:	0060:[<f8a0fa27>]	Not tainted
-> EFLAGS: 00010047 (2.6.5-rc3)
-> EIP is at hpsb_packet_sent+0x27/0x90 [ieee1394]
-> eax: 00100100 ebx: f2bf8000 ecx: db550ec0 edx: 00200200
-> esi: 00000001 edi: db550ec0 ebp: f2bfa078 esp: c042df14
-> ds: 007b es: 007b ss: 0068
+> 'evening all. I have just bought a combined USB2/Firewire card, which I 
+> thought would work with linux. And well, the usb part does :)
 
-Known bug, fixed in our repo. I need to take some time to sync with
-Linus.
+Check the linux1394.org website for compatibility.
+
+> Mar 30 19:49:04 boreas kernel: ieee1394: sbp2: Error logging into SBP-2 device 
+> - login timed-out
+
+This may be an incompatibility with the sbp2 device. The card seems to
+work just fine. Both nodes were detected, and it was able to parse the
+configrom (else sbp2 wouldn't have tried to connect to it).
+
+> I tried compiling the latest snapshot but failed with 2 unknown functions:
+> 
+> "pci_dma_sync_sg_for_cpu" and "pci_dma_sync_sg_for_device"
+
+You need 2.6.5-rc2 or newer to use the repo.
 
 -- 
 Debian     - http://www.debian.org/
