@@ -1,44 +1,54 @@
-Subject: new code in libavc1394
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1036055197.9237.18.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: "Matt Pujol" <mattp@lsil.com>
+Subject: RE: 1394 Testing
+Message-Id: <LCEIIHMNDMMNBIKJGOEKIEHDDEAA.mattp@lsil.com>
+MIME-Version: 1.0
+In-Reply-To: <1036018268.8770.3.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 31 01:13:46 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Oct 30 15:19:03 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-I just submitted some new (exciting?) code into the libavc1394 cvs (on
-sourceforge).
-As a reminder, I recently announced libplug1394, an IEC 61883-1 plug
-register implementation for hosting plugs as well as reading and setting
-them (compare swap lock) for any node. This requires the new address
-range mapping feature in Subversion for both ieee1394 and libraw1394.
+Shouldn't Lindows be able to read that?....
 
-Also, dependent on these new versions are some config rom manipulation
-routines to librom1394. It includes an example program test/setrom.c.
-You supply the image you get from libraw1394. It does not touch the bus
-info block, and I don't know that it should. One can update the root
-directory including the existing textual descriptors (simple ascii)
-within their existing size constraint. One can add a unit directory
-including the *addition* of textual descriptor. However, one can not
-remove things yet; however an application could save an image of the
-original rom to restore. This does not play well with other apps adding
-their unit directories, but it's a start so I can...
+The Microsoft guys call the Windows Hardware Quality Labs "wickel"...
 
-I added some code to libavc1394 to support the authoring of target mode
-applications in a clean manner. There is an example very heavily adapted
-from a very old example Bonin Franck wrote called virtual_vcr. This is
-so much changed that I named it avc_vcr, but I left him some credits in
-the source. It implements a non-integrated Tape Recorder subunit. It is
-not integrated with any sort of audio/video transmit/receive
-functionality, and it never will be. It's just an example that displays
-the received commands in the console, but it also provides status
-responses to controllers in the form of transport status, timecode, etc.
+/***********************
+Matt Pujol
+CoreWare Product Marketing 
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
 
-Now onto integrating all of these functions into my digital disk
-recorder app...
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
+
+-----Original Message-----
+From: Dan Dennedy [mailto:dan@dennedy.org]
+Sent: Wednesday, October 30, 2002 3:51 PM
+To: Matt Pujol
+Cc: Linux1394dev
+Subject: Re: 1394 Testing
+
+
+On Wed, 2002-10-30 at 15:25, Matt Pujol wrote:
+> There was a recent fray (a branch of a thread) that touched on formalized
+> testing of 1394.  Well, here's how the big boy(s) do(es) it
+> http://www.microsoft.com/hwdq/hwtest/search/details.asp?ID=394.
+
+Sorry, I can't read any of those proprietary formats. ;-)
+ 
+> I found it pretty interesting reading.  Maybe we could call it lickel.
+
+I am not familiar with the term "lickel." A cross between lick and
+nickel?
 
 
 
