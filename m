@@ -1,36 +1,43 @@
-Message-Id: <200210202048.g9KKmObi015973@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: debugging IEEE1394
-In-Reply-To: <3DB2D8E1.9010600@mobileye.com>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Changes to hpsb_send_packet()
+Message-ID: <20021020193634.GM696@phunnypharm.org>
+References: <m3bs5phxoi.fsf@DK300KRH.bang-olufsen.dk> <3DB2FC0E.6000104@ict.tuwien.ac.at> <20021020191121.GL696@phunnypharm.org> <3DB30405.1000102@ict.tuwien.ac.at>
+Mime-Version: 1.0
+In-Reply-To: <3DB30405.1000102@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 20 13:49:01 2002
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sun Oct 20 12:37:04 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: eyal@mobileye.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On 20 Oct, Eyal Bagon wrote:
-> hello
-> I didn't find the right patch, I tried to get newer version of the 
+On Sun, Oct 20, 2002 at 09:29:09PM +0200, Manfred Weihs wrote:
+> Ben Collins wrote:
+> >>So I added more transparency to the core and took advantage of that 
+> >>mechanism in my extensions to raw1394, that allow response generation 
+> >>from user space.
+> >
+> >
+> >Basically this part allows for userspace level implementations of
+> >devices, correct?
+> 
+> It allows the implementation of all kinds of applications, that handle 
+> asynchronous requests in userspace and generate the responses. So you 
+> need this, if you want to serve read requests from user space (for write 
+> request, you might be able to handle them similar to our fcp mechanism 
+> in some applications).
 
-http://www.geocrawler.com/mail/thread.php3?subject=Oxford+911%2C+SMP%2C+OHCI%2C+Broken...&list=2711
+For instance, if I wanted to implement an SBP-2 or HAVi device
+from userspace, as virtual capabilities of the host node, would this
+functionality make that possible? IOW, would I need this?
 
-The patch was posted by Kristian Hogsberg. It did not solve the
-problem of the original poster though.
-
-> kernel but I have a few problems [...]
-> How can I update the 2.4.18 drivers to solve the problems , or how can I 
-> compile the 2.4.19 drivers with my kernel ?
-
-All drivers/ieee1394/ of 2.4.19 should compile in 2.4.18, except
-for video1394 and dv1394.
 -- 
-Stefan Richter
--=====-=--=- =-=- =-=--
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
