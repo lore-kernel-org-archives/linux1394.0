@@ -1,39 +1,46 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
 Subject: Re: libdc1394 compatible cameras wanted
-Message-ID: <20040202153014.GC16151@localhost>
-Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
-References: <9724.1075446345@www66.gmx.net> <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff> <20040202123658.GA16151@localhost> <1075730507.370.66.camel@spiff>
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <20040202123658.GA16151@localhost>
+References: <9724.1075446345@www66.gmx.net>
+	 <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff>
+	 <20040202123658.GA16151@localhost>
+Message-Id: <1075730507.370.66.camel@spiff>
 Mime-Version: 1.0
-In-Reply-To: <1075730507.370.66.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 07:31:28 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Feb  2 06:02:04 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
+On Mon, 2004-02-02 at 13:36, Arne Caspari wrote:
+> Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
+>=20
+> > As a rule of thumb you can say that a camera will not be compliant with
+> > IIDC if it has more than 3e6 pixels.
+>=20
+> Nah, not really. Format_7 offers higher resolutions and some monochrome c=
+ameras use them.=20
+> I have a Teli camera here with 2k x 2k monochrome CMOS sensor supposed to=
+ support DCAM 1.3.=20
 
-> IMHO two cameras go over 4MP: Optronics Macrofire and... Teli CSB4000F.
-> So let's set 4MP as the limit. ;-)
+IMHO two cameras go over 4MP: Optronics Macrofire and... Teli CSB4000F.
+So let's set 4MP as the limit. ;-)
 
-Since the CSB4000F is the one i have here, I agree :-)
+> Immediately crashes coriander though.
 
-> > Immediately crashes coriander though.
-> 
-> I imagine coriander works until you run the display? The display has
-> problems with large images (larger than the overlay capabilities of your
-> video card). If it crashes somewhere else I'd be interested to know more
-> about this bug...
+I imagine coriander works until you run the display? The display has
+problems with large images (larger than the overlay capabilities of your
+video card). If it crashes somewhere else I'd be interested to know more
+about this bug...
 
-Yes, it is crashing when running the display. 
+Damien
 
-Coriander often crashes if I remove the device and the "No 1394 camera found" dialog comes up btw.
-
-
- -Arne
-
+--=20
+  _    Damien Douxchamps
+ (=B0-   PhD Student / Research Assistant
+ //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
 
 
 
