@@ -1,49 +1,67 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: clean up on crash broken
-Message-ID: <20030416114345.B31493@morpheus>
-References: <200304151031.29711.Daniel.A.Christian@NASA.gov> <200304151230.14002.Daniel.A.Christian@NASA.gov> <20030415194006.GF16706@phunnypharm.org> <200304151307.32431.Daniel.A.Christian@NASA.gov>
-Mime-Version: 1.0
-In-Reply-To: <200304151307.32431.Daniel.A.Christian@NASA.gov>; from Daniel.A.Christian@NASA.gov on Tue, Apr 15, 2003 at 01:07:32PM -0700
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Re: Hanging on 2.4.21-pre7 ?
+In-Reply-To: <20030416113829.A31493@morpheus>
+Message-ID: <Pine.LNX.4.53.0304161140450.17218@nemesis.cs.yorku.ca>
+References: <Pine.LNX.4.53.0304151817400.9447@nemesis.cs.yorku.ca>
+ <20030416113829.A31493@morpheus>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 16 08:44:05 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Apr 16 08:43:08 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Christian <Daniel.A.Christian@NASA.gov>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-* Dan Christian (Daniel.A.Christian@NASA.gov) wrote:
-> I don't have problems if the camera is un-plugged before the driver is 
-> removed.  I can remove video1394 and raw1394 without problems.  The 
-> fault happens when ohci1394 and/or ieee1394 is removed.
+Hi,
 
-This is the exact same crash I am seeing. OOPS on loading or unloading
-ohci1394 when anything is attached to the bus.
+> I assume you are using video1394 for capture?
 
-There is *definitely* a bug in 2.4's nodemgr. Probably a memory
-management bug (freeing something too early), judging from my own
-oopses. Who has been working on nodemgr.c lately?
+Yup, I'm using video1394 for DMA capture.
 
-Dan - for now, a work-around is to not have anything connected to the
-bus when loading or unloading the modules. Another thing that helps is
-to apply the patch that Jim Radford recently posted to this list (the
-one that changes back-off behavior of bus resets). This is definitely
-a bug in our linux1394 code.
+>
+> Is HIGHMEM enabled in your kernel config? video1394 was recently
+> fixed; older versions wouldn't work with HIGHMEM.
 
-Regards,
-Dan
+Yup, in my kernel config the following is set:
+CONFIG_HIGHMEM4G=y
+CONFIG_HIGHMEM=y
 
-> >>EIP; f89a8cfc <[ieee1394]nodemgr_free_unit_directories+2c/80>   <=====
-> Trace; f89aae77 <[ieee1394]__kstrtab_fill_async_lock_resp+17/1f>
-> Trace; f89a92a6 <[ieee1394]nodemgr_remove_node+56/80>
-> Trace; f89abee0 <[ieee1394]__kstrtab_hpsb_iso_wake+6dd/625d>
-> Trace; f89aae77 <[ieee1394]__kstrtab_fill_async_lock_resp+17/1f>
-> Trace; f89aac96 <[ieee1394]__ksymtab_dma_region_init+6/8>
-> Trace; f89a9a2b <[ieee1394]nodemgr_remove_host+db/100>
-> Trace; f89a62dd <[ieee1394]highlevel_remove_host+2d/70>
-> Trace; f89bade0 <[ieee1394]hl+9118/1f398>
-> Trace; f89a5d6d <[ieee1394]hpsb_remove_host+1d/70>
+But, isn't video1394 included with the kernel distribution?  If so, we
+just downloaded the newest kernel yesterday so we should have the latest
+video1394 right?
+
+Thanks
+
+-- Andrew
+
+
+
+On Wed, 16 Apr 2003, Dan Maas wrote:
+
+> * Andrew Hogue (hogue@cs.yorku.ca) wrote:
+> > Ever since we upgraded to the new PC, my camera capture program will hang
+> > while streaming data.  It happens sporadically.  And if I attempt to
+> > 'kill' the process when this happens, the entire machine hangs and needs
+> > to be rebooted.
+>
+> I assume you are using video1394 for capture?
+>
+> Is HIGHMEM enabled in your kernel config? video1394 was recently
+> fixed; older versions wouldn't work with HIGHMEM.
+>
+> Regards,
+> Dan
+>
+>
+> -------------------------------------------------------
+> This sf.net email is sponsored by:ThinkGeek
+> Welcome to geek heaven.
+> http://thinkgeek.com/sf
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
 
 
 
