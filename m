@@ -1,139 +1,68 @@
 MIME-Version: 1.0
-Message-ID: <16535.35963.980340.942613@cargo.ozlabs.ibm.com>
+Message-ID: <16535.34664.662254.665975@cargo.ozlabs.ibm.com>
 From: Paul Mackerras <paulus@samba.org>
-Subject: [PATCH] fix races in ieee1394_core.c
+Subject: [PATCH] fix ohci1394 rmmod
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May  4 05:30:17 2004
+Date: Tue May  4 05:30:20 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: bcollins@debian.org, linux1394-devel@lists.sf.net
-Cc: torvalds@osdl.org, akpm@osdl.org
+To: akpm@osdl.org, torvalds@osdl.org, bcollins@debian.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sf.net
 
-I have been having intermittent problems and general flakiness with
-the ieee1394 stack on my dual G5 powermac, including what looked like
-a memory leak that resulted in my having hardly any memory available
-after a few days.  I have a firewire hard disk that I use pretty
-heavily; I have copies of all my kernel trees on it for instance.
+With the current ieee1394 code, if I try to rmmod the ohci1394 module,
+it hangs forever.  The reason is that it is waiting for the knodemgr_n
+kernel thread to exit.  The thread exits when it gets a signal, and
+the mainline code has tried to send it a signal.  However, the thread
+has called daemonize(), which sets the signal mask to all 1s, so no
+signals ever get through.
 
-I dived into the ieee1394_core.c code and found that the sending side
-of the code has some SMP races.
+The patch below fixes this by unblocking SIGTERM after the daemonize
+call.  I looked around and found the same problem with the khpsbpkt
+thread, so I applied the same fix there.  With this patch I can once
+again successfully rmmod the ohci1394 module.
 
-The SMP races are there because the code assumes that packet->state
-reflects whether the packet is on the host->pending_packet_queue list
-or not.  In general it does, but handle_packet_response() sets
-packet->state with no lock held, having previously removed the packet
-from the list.  Thus AFAICS it is possible for one CPU executing
-hpsb_packet_sent() to see an old value of packet->state while another
-CPU is executing in handle_packet_response() and modifying the state.
+Ben, any comments on this patch?  I think it should go in.
 
-The patch below fixes this basically by including the changes to
-packet->state, and the code that tests that state, in the regions
-under the host->pending_packet_queue lock.
-
-It seems to me also that the existing code would do the wrong thing in
-the case where handle_packet_response() gets called before
-hpsb_packet_sent() but the condition
-
-	if (ackcode != ACK_PENDING || !packet->expect_response)
-
-is true.  Maybe that can never happen, but it is easy to move the
-processing of the packet->state == hpsb_complete case in with the
-packet->no_waiter case and avoid any potential problem.
-
-I also included code to handle the packet->no_waiter case in
-queue_packet_complete(), because that can happen in the
-abort_requests() and abort_timedouts() cases AFAICS.
-
-Comments?  This patch does make firewire work better for me, although
-still not perfectly (it gets timeouts on the sbp2 login far too often,
-as well as aborted sbp2 commands from time to time).
-
+Regards,
 Paul.
 
 diff -urN linux-2.5/drivers/ieee1394/ieee1394_core.c g5-ppc64/drivers/ieee1394/ieee1394_core.c
 --- linux-2.5/drivers/ieee1394/ieee1394_core.c	2004-04-19 08:07:02.000000000 +1000
 +++ g5-ppc64/drivers/ieee1394/ieee1394_core.c	2004-05-03 22:53:03.000000000 +1000
-@@ -400,31 +400,35 @@
- void hpsb_packet_sent(struct hpsb_host *host, struct hpsb_packet *packet,
-                       int ackcode)
- {
-+	unsigned long flags;
+@@ -1017,9 +1017,15 @@
+ 	struct hpsb_packet *packet;
+ 	void (*complete_routine)(void*);
+ 	void *complete_data;
++	sigset_t sset;
+ 
+ 	daemonize("khpsbpkt");
+ 
++	/* Make us susceptible to SIGTERM */
++	sigemptyset(&sset);
++	sigaddset(&sset, SIGTERM);
++	sigprocmask(SIG_UNBLOCK, &sset, NULL);
 +
-+	spin_lock_irqsave(&host->pending_packet_queue.lock, flags);
+ 	while (!down_interruptible(&khpsbpkt_sig)) {
+ 		while ((skb = skb_dequeue(&hpsbpkt_queue)) != NULL) {
+ 			packet = (struct hpsb_packet *)skb->data;
+diff -urN linux-2.5/drivers/ieee1394/nodemgr.c g5-ppc64/drivers/ieee1394/nodemgr.c
+--- linux-2.5/drivers/ieee1394/nodemgr.c	2004-04-19 08:07:02.000000000 +1000
++++ g5-ppc64/drivers/ieee1394/nodemgr.c	2004-05-03 22:51:32.000000000 +1000
+@@ -1464,10 +1464,16 @@
+ 	struct host_info *hi = (struct host_info *)__hi;
+ 	struct hpsb_host *host = hi->host;
+ 	int reset_cycles = 0;
++	sigset_t sset;
+ 
+ 	/* No userlevel access needed */
+ 	daemonize(hi->daemon_name);
+ 
++	/* Make us susceptible to SIGTERM */
++	sigemptyset(&sset);
++	sigaddset(&sset, SIGTERM);
++	sigprocmask(SIG_UNBLOCK, &sset, NULL);
 +
- 	packet->ack_code = ackcode;
- 
--	if (packet->no_waiter) {
--		/* must not have a tlabel allocated */
-+	if (packet->no_waiter || packet->state == hpsb_complete) {
-+		/* if packet->no_waiter, must not have a tlabel allocated */
-+		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
- 		hpsb_free_packet(packet);
- 		return;
- 	}
- 
-+	atomic_dec(&packet->refcnt);	/* drop HC's reference */
-+	/* here the packet must be on the host->pending_packet_queue */
-+
- 	if (ackcode != ACK_PENDING || !packet->expect_response) {
--		atomic_dec(&packet->refcnt);
--		skb_unlink(packet->skb);
- 		packet->state = hpsb_complete;
-+		__skb_unlink(packet->skb, &host->pending_packet_queue);
-+		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
- 		queue_packet_complete(packet);
- 		return;
- 	}
- 
--	if (packet->state == hpsb_complete) {
--		hpsb_free_packet(packet);
--		return;
--	}
--
--	atomic_dec(&packet->refcnt);
- 	packet->state = hpsb_pending;
- 	packet->sendtime = jiffies;
- 
-+	spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-+
- 	mod_timer(&host->timeout, jiffies + host->timeout_interval);
- }
- 
-@@ -658,14 +662,13 @@
-         }
- 
-         if (!tcode_match) {
-+		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-                 HPSB_INFO("unsolicited response packet received - tcode mismatch");
-                 dump_packet("contents:", data, 16);
--		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-                 return;
-         }
- 
- 	__skb_unlink(skb, skb->list);
--	spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
- 
- 	if (packet->state == hpsb_queued) {
- 		packet->sendtime = jiffies;
-@@ -673,6 +676,8 @@
- 	}
- 
- 	packet->state = hpsb_complete;
-+	spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-+
- 	queue_packet_complete(packet);
- }
- 
-@@ -1002,6 +1007,10 @@
- 
- static void queue_packet_complete(struct hpsb_packet *packet)
- {
-+	if (packet->no_waiter) {
-+		hpsb_free_packet(packet);
-+		return;
-+	}
- 	if (packet->complete_routine != NULL) {
- 		skb_queue_tail(&hpsbpkt_queue, packet->skb);
+ 	/* Setup our device-model entries */
+ 	nodemgr_create_host_dev_files(host);
  
 
