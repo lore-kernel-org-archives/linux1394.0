@@ -1,38 +1,28 @@
-From: Olaf Hering <olh@suse.de>
-Subject: Re: ip1394: eth1: Could not allocate isochronous receive context for the broadcast channel
-Message-ID: <20040719110959.GB10670@suse.de>
-References: <20040716134145.GA801@suse.de> <1090021160.2729.7.camel@dell>
-Mime-Version: 1.0
-In-Reply-To: <1090021160.2729.7.camel@dell>
+From: Sandra et Yannig <yannig.perre@laposte.net>
+Reply-To: yannig.perre@laposte.net
+Subject: Re: Crash with a JVC gr-d23e dv cam
+References: <200407182137.i6ILbmhp029540@einhorn.in-berlin.de>
+In-Reply-To: <200407182137.i6ILbmhp029540@einhorn.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200407191151.05944.yannig.perre@laposte.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 19 04:11:02 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Jul 19 02:51:01 2004
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
- On Fri, Jul 16, Steve Kinneberg wrote:
+Thanks for the advise but I forgot to tell you, I've already tried the 2.4=
+=20
+kernel.
 
-> Olaf,
-> Could you try the following patch?  If my understanding of the problem
-> is correct, it should clear up the problem some people, including
-> yourself, are having.  What I believe is the problem is that rawiso
-> cannot handle buffer allocations where the receive buffer exceeds
-> PAGE_SIZE.  This patch simply limits the receive buffer size so that it
-> does not exceed PAGE_SIZE.  The long term fix is to change rawiso so
-> that it is not limited by PAGE_SIZE.
-
-That one works better, thanks.
-
-how much transfer rate can I expect? I download an iso via ftp, and get
-only 8 - 11 mb per second? The image is in ram on the server side.
-
---=20
-USB is for mice, FireWire is for men!
-
-sUse lINUX ag, n=C3=9CRNBERG
+Le dimanche 18 Juillet 2004 23:37, Stefan Richter a =E9crit=A0:
+> On 18 Jul, Sandra et Yannig wrote:
+> > So I decide to plug it on my Linux box (a
+> > mandrake 10 - uname -a =3D Linux robert 2.6.3-13mdk
+>
+> Mandrake provide binary 2.4 kernel packages as well...
 
 
 
