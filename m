@@ -1,35 +1,34 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
-Message-ID: <20030806030216.GT500@phunnypharm.org>
-References: <3F30083B.2030203@bitplanet.net> <200308060654.09937.bhards@bigpond.net.au>
-Mime-Version: 1.0
+From: Steve Kinneberg <kberg@pobox.com>
 In-Reply-To: <200308060654.09937.bhards@bigpond.net.au>
+References: <3F30083B.2030203@bitplanet.net>
+	 <200308060654.09937.bhards@bigpond.net.au>
+Message-Id: <1060136669.2451.162.camel@dell>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 20:06:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Aug  5 19:26:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Brad Hards <bhards@bigpond.net.au>
-Cc: Kristian Hogsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+Cc: Kristian Hogsberg <krh@bitplanet.net>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-> >
-> > Source code, "screen shots" and more at: http://bitplanet.net/nosy
-> Nice. 
-> Instead of writing your own GUI, it might be easier to adapt something like 
-> Ethereal (http://www.ethereal.com), which has a lot of the hard stuff done. 
-> There are a couple of options for how the interface between the kernel and 
-> the application proper could be done - interface it into libpcap, or use a 
-> custom Ethereal library (wiretip). Probably the latter makes more sense.
-> If this is of interest, drop on over to ethereal-dev@ethereal.com
+On Tue, 2003-08-05 at 13:54, Brad Hards wrote:
+> Also, would libraw1394 allow us to snoop all the traffic to or from  _the host 
+> node_?
 
-I'd paid money to see ieee1394 packets in ethereal :)
+When the PCILynx is in snooper mode it will look like a repeater to all
+other nodes, meaning that it will not be an active participant in 1394
+communications other than repeating all packets to its other connectors
+and logging all packets it sees.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+You can, however, use a different card in the same machine for the
+normal 1394 communication and access it via libraw1394.  However, any
+packet originating on the local host that is also destined for the local
+host will be short-circuited in software, that is to say it will never
+reach the 1394 bus and the PCILynx card in snooper mode will not see it.
+
+
 
 
 
