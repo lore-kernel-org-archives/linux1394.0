@@ -1,38 +1,88 @@
+From: "David Cougle" <dcougle@hotmail.com>
 Subject: Re: eth1394 direct connect not working
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <F165kpB9pbKWZfEAkqB0000098e@hotmail.com>
-References: <F165kpB9pbKWZfEAkqB0000098e@hotmail.com>
-Message-Id: <1044051401.14324.657.camel@stevek>
 Mime-Version: 1.0
+Message-ID: <F165kpB9pbKWZfEAkqB0000098e@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 31 14:17:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Jan 31 14:00:04 2003
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Cougle <dcougle@hotmail.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: dcougle@hotmail.com, linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-01-31 at 13:59, David Cougle wrote:
-> 
-> i got internet sharing working on it too.
-> one question is, though, is it me or can eth1394 not interact w/xp firewire 
-> connections?
-
-eth1394 cannot yet communicate with WinXP.  eth1394 is not yet fully
-RFC2734 compliant.  There is work being done to make this so.  A couple
-weeks ago someone submitted a patch that supposedly did communicate with
-WinXP.  You should be able to look through the mail archives to find the
-thread that contained the patch and read the comments made to that
-patch.
+i got internet sharing working on it too.
+one question is, though, is it me or can eth1394 not interact w/xp firewire 
+connections?
 
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+
+
+
+>From: "David Cougle" <dcougle@hotmail.com>
+>To: linux1394-devel@lists.sourceforge.net
+>Subject: Re: eth1394 direct connect not working
+>Date: Fri, 31 Jan 2003 03:30:21 -0600
+>
+>thanks to ali, i just needed to do ping -I eth1 ip, and it works.
+>yay!
+>
+>
+>
+>
+>
+>
+>
+>>From: "David Cougle" <dcougle@hotmail.com>
+>>To: linux1394-devel@lists.sourceforge.net
+>>Subject: eth1394 direct connect not working
+>>Date: Thu, 30 Jan 2003 19:04:20 -0600
+>>
+>>I have two computers directly connected and using eth1394 module on eth1 
+>>on both, one is 192.168.0.1 and the other is 192.168.0.2.
+>>both can ping themselves, but cannot ping each other?
+>>
+>>When both are in xp, they work fine.
+>>
+>>
+>>what to do?
+>>also, once this is fixed, am i able to share internet?
+>>
+>>
+>>
+>>
+>>
+>>_________________________________________________________________
+>>The new MSN 8: advanced junk mail protection and 2 months FREE*  
+>>http://join.msn.com/?page=features/junkmail
+>>
+>>
+>>
+>>-------------------------------------------------------
+>>This SF.NET email is sponsored by:
+>>SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
+>>http://www.vasoftware.com
+>>_______________________________________________
+>>mailing list linux1394-devel@lists.sourceforge.net
+>>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
+>_________________________________________________________________
+>MSN 8 with e-mail virus protection service: 2 months FREE*  
+>http://join.msn.com/?page=features/virus
+>
+>
+>
+>-------------------------------------------------------
+>This SF.NET email is sponsored by:
+>SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
+>http://www.vasoftware.com
+>_______________________________________________
+>mailing list linux1394-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+_________________________________________________________________
+STOP MORE SPAM with the new MSN 8 and get 2 months FREE*  
+http://join.msn.com/?page=features/junkmail
 
 
 
