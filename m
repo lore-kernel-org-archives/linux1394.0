@@ -1,37 +1,51 @@
-Subject: Re: isight
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030717232223.GD13390@kalmia.hozed.org>
-References: <20030717232223.GD13390@kalmia.hozed.org>
-Message-Id: <1058535224.1479.25.camel@dan>
+Subject: Re: PCILynx question
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3F161E86.6040606@goingware.com>
+References: <3F161E86.6040606@goingware.com>
+Message-Id: <1058489268.13987.606.camel@stevek.acms.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 18 06:35:20 2003
+Date: Thu Jul 17 17:52:06 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Troy Benjegerdes <hozer@hozed.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: "Michael D. Crawford" <crawford@goingware.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-07-17 at 19:22, Troy Benjegerdes wrote:
-> I just got ahold of an isight, and I'm trying to see if it will work.
+On Wed, 2003-07-16 at 20:56, Michael D. Crawford wrote:
+> How much is the PCILynx like the TI GPLynx2 (TSB12LV32) or TSB12LV01B chips?
 
-Yeah, and? It should work. What have you tried? Try libdc1394 example
-programs and Coriander if you have not tried anything yet.
+One big difference between PCILynx and GP2Lynx (and TSB12LV01 for that
+matter), is that PCILynx has a DMA engine (the PCLs) and the other two
+only have FIFOs which must be directly handled by software.  The GP2Lynx
+has a Data Mover port which could be made to look like a DMA engine with
+a bunch of external circuitry (most likely implemented in an FPGA), but
+it is only capable of one of iso tx, iso rx, async tx, or async rx
+(sorry, no combinations).  Also the only way to do iso tx with the
+GP2Lynx is via the data mover port.  The other data transfer modes work
+with the internal FIFOs.
 
-You *might* run into problems with the combination of a big endian
-architecture and SMP. In particular, I am successfully using
-video1394-based capture (DMA) with libdc1394 on SMP just fine, but
-another user is reporting kernel oops using raw1394-based capture on
-SMP. I believe all of the endian issues have been addressed.
+Another, more obvious, difference is that the PCILynx integrates with
+the host system via the PCI bus, and the other 2 just sit on a raw
+address/data bus.
 
-FYI to others, at work we have been using the iRez StealthFire cameras
-(now distributed by GlobalMedia?). If you are looking for a basic,
-inexpensive 1394 digital camera, then I highly recommend it over the
-OrangeMicro iBot.
+One thing to note is that the TSB12LV01 chip is only compliant with IEEE
+1394-1995, not IEEE 1394a-2000.  It does not support asynchronous
+streams, which is required if you want to support IP over 1394.
 
-Tony, does the iSight come with any normal base that allows you to just
-set it on top of a desk or generic CRT?
+For those interested, I have been working on a GP2Lynx driver for the
+Linux 1394 stack.  Things that work: async tx/rx, iso rx (using the
+rawiso interface only), async stream packets.  Iso tx is coded, but
+untested, for one possible way of using the data mover port.  Different
+hardware implementations will need different code for iso tx.  It
+requires changes to Config.in and Makefile, and it has not been ported
+to 2.5/2.6 yet.
 
+-- 
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
 
 
 
