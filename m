@@ -1,38 +1,28 @@
-From: Matthew Spencer <mxs@adv.sonybpe.com>
-Subject: use of pci_dma_sync_sg in  ir_tasklet_func
-Message-ID: <Pine.LNX.4.44.0211061707450.1470-100000@jeckle.adv>
+Subject: Re: 1394b
+References: <002601c285a0$9b446e90$b50aa8c0@mknecht>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <002601c285a0$9b446e90$b50aa8c0@mknecht>
+Message-ID: <m3r8dywtar.fsf@localhost.localdomain>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov  6 09:11:07 2002
-Content-Type: text/plain; charset="us-ascii"
+Date: Wed Nov  6 08:36:02 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: blah@tesco.net, linux1394-devel@lists.sourceforge.net
 
-Hi all,
+"Mark Knecht" <mknecht@controlnet.com> writes:
 
-Thanks for modifying the dv1394 drivers to reduce the number of 
-interrupts, this is working fine now.  The problem I am having is with the 
-use of pci_dma_sync_sg in the tight loop in ir_tasklet_func.
-This is called for every iteration of the loop, (250 times per tasklet 
-schedule) before every call to frame_put_packet.  This is making my 
-embedded system crawl with almost 100% frame loss.
+> What 1394b Adapter card is this? This is likely the first OHCI controller
+> tested here for 1394b, so it would be good to get a couple more spread
+> around to see if the problems are consistent. I'll but one if you can tell
+> me where to get it.
 
-Surely we only need to sync the dma buffer that we are reading from rather 
-than all 1000  packets worth as is achieved with the sync_sg function?
+Yeah, metoo... add to shopping basket :-)
 
-Regards,
-Mat
+Kristian
 
-
-
-*************************************************************************
-The information contained in this message or any of its
-attachments may be privileged and confidential and intended 
-for the exclusive use of the addressee. If you are not the
-addressee any disclosure, reproduction, distribution or other
-dissemination or use of this communication is strictly prohibited
-*************************************************************************
 
 
 
