@@ -1,45 +1,19 @@
+From: =?ks_c_5601-1987?B?wMy8ur/r?= <moota4@mmslab.kangwon.ac.kr>
 Subject: RE: mpeg2-TS player
-From: Justin Cormack <justin@street-vision.com>
-In-Reply-To: <GMENJCJCLBGFECNECBNHAEKKCBAA.moota4@mmslab.kangwon.ac.kr>
-References: <GMENJCJCLBGFECNECBNHAEKKCBAA.moota4@mmslab.kangwon.ac.kr>
-Message-Id: <1037795160.24165.5.camel@lotte>
-Mime-Version: 1.0
+Message-ID: <GMENJCJCLBGFECNECBNHAEKKCBAA.moota4@mmslab.kangwon.ac.kr>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 20 04:27:01 2002
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Nov 19 22:35:06 2002
+Content-Type: text/plain; charset="ks_c_5601-1987"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Moota4 <moota4@mmslab.kangwon.ac.kr>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2002-11-20 at 06:35, =EC=9D=B4=EC=84=B1=EC=9A=A9 wrote:
-> >  I can explain how to patch XINE to play a stream coming in via 1394
->=20
-> Great!!!
->=20
-> Can you explain how to patch XINE for stream play?
->=20
-> Then, explain to me..=20
->=20
-> Thanks...=20
->=20
-> P.S
-> I have tested SD level play a stream coming in via 1394, So I got satisfi=
-ed result(play is good)
-> But, HD level play is BAD,=20
-> Do you have any solution?
-
-download the DVB cvs, and use the tools in the apps directory eg ts2ps
-to extract a ps from the ts, then mplayer or xine will play it. Works
-fine for me with a dvb card, so should work with mpeg1394. I have not
-tried encoding a ts, but the tools should do that too.
-
-With regard to HD, I dont know as I have no HD mpeg equipment, but I
-suspect that it is just an mpeg issue not a 1394 issue. Try the DVB
-(linuxtv.org) mailing list, or teh Xine mailing lists - it is probably
-not hard, just a few small fixes.
-
-
-
+PiAgSSBjYW4gZXhwbGFpbiBob3cgdG8gcGF0Y2ggWElORSB0byBwbGF5IGEgc3RyZWFtIGNvbWlu
+ZyBpbiB2aWEgMTM5NA0KDQpHcmVhdCEhIQ0KDQpDYW4geW91IGV4cGxhaW4gaG93IHRvIHBhdGNo
+IFhJTkUgZm9yIHN0cmVhbSBwbGF5Pw0KDQpUaGVuLCBleHBsYWluIHRvIG1lLi4gDQoNClRoYW5r
+cy4uLiANCg0KUC5TDQpJIGhhdmUgdGVzdGVkIFNEIGxldmVsIHBsYXkgYSBzdHJlYW0gY29taW5n
+IGluIHZpYSAxMzk0LCBTbyBJIGdvdCBzYXRpc2ZpZWQgcmVzdWx0KHBsYXkgaXMgZ29vZCkNCkJ1
+dCwgSEQgbGV2ZWwgcGxheSBpcyBCQUQsIA0KRG8geW91IGhhdmUgYW55IHNvbHV0aW9uPw==
 
 
