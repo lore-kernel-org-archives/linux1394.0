@@ -1,52 +1,33 @@
-Subject: sbp2, multiple hosts and logging out.
-Message-ID: <20030717192530.GA1240@superduper.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: libraw1394 release coming
+Message-ID: <20030717171528.GH1171@phunnypharm.org>
+References: <10944.1058164317@www48.gmx.net> <20030714133254.GJ450@phunnypharm.org> <20030714172021.A23163@morpheus>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="vtzGhvizbBRQ85DL"
-Content-Disposition: inline
-From: Sam Clegg <sam@superduper.net>
+In-Reply-To: <20030714172021.A23163@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 17 12:27:15 2003
+Date: Thu Jul 17 10:19:19 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: a.neundorf-work@gmx.net, linux1394-devel@lists.sourceforge.net
 
---vtzGhvizbBRQ85DL
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Mon, Jul 14, 2003 at 05:20:21PM -0400, Dan Maas wrote:
+> Alex's RECV_FLUSH patch still needs to go into libraw1394 also. The
+> addition of raw1304_iso_recv_flush() is fine. Please do not commit the
+> other parts dealing with dma_mode, since I am still working on that
+> code.
 
-Hi all,
+Dan, can you take care of the RECV_FLUSH patch? You have access to both
+the ieee1394 and libraw1394 repo's.
 
-I'm sure this question has come up before regarding ipods but I
-haven't managed to find the answer.  Is there a way to trigger
-logging out of an sbp2 device without unloading the module?  The
-ipod likes to be logged out before its disconnect I haven't found
-a way to do it without unloading sbp2.
+As soon as all the little tidbits get synced, I'll do a 0.10.1 release.
 
-On the plus side my new 30Gb ipod works great with sbp2 driver
-and even the new hfs+ driver!  I was even more surprised that I
-was able to mount my external HD and ipod daisy chained
-together!=20=20
-
-Thanks for all the hard work
---=20
-sam clegg
-:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
-$superduper: .signature,v 1.13 2003/06/17 10:29:24 sam Exp $
-
---vtzGhvizbBRQ85DL
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.2 (GNU/Linux)
-
-iD8DBQE/FvgqLOvxONke42kRAjB9AJ9mrCUVNy8IQgrl3PxJXQiYni130gCfT0Fl
-6eYGcrjz+TkTVyg8RE0h7Bs=
-=fsOI
------END PGP SIGNATURE-----
-
---vtzGhvizbBRQ85DL--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
