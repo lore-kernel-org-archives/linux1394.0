@@ -1,33 +1,33 @@
-Message-ID: <403E0F27.5060705@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: 1394a acknowledge codes
-References: <200402032252.i13MqFI4018280@einhorn.in-berlin.de>
-In-Reply-To: <200402032252.i13MqFI4018280@einhorn.in-berlin.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Linux-2.6.3 and Dynamic config rom support
+Message-ID: <20040226135130.GI651@phunnypharm.org>
+References: <20040226135826.31580.qmail@webmail7.rediffmail.com>
+Mime-Version: 1.0
+In-Reply-To: <20040226135826.31580.qmail@webmail7.rediffmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 07:35:03 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 26 06:23:09 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> ieee1394.h only offers 1394-1995 ack codes. The three codes
-> added by 1394a are missing. hpsb_packet_success() reports such
-> codes misleadingly as invalid codes.
+On Thu, Feb 26, 2004 at 01:58:26PM -0000, Ramanathan  Ramakrishnan wrote:
+> Hi all,
+> I see the linux-2.6.3 kernel version doesn't seem to have the csr1212 API for config ROM addition. Does the ieee1394 code for the linux-2.6 kernel support csr1212 API for config ROM?. If not is there any plan for supporting it in the future?.
+> 
+> I am asking this because i am not able to see access the SVN for the latest linux-2.6,ieee1394 code.
 
-I just commited your patch with a small variation:
-In case of ACK_TARDY, I think, hpsb_packet_success should return EAGAIN, 
-because retry makes sense (although we should wait a bit before). 1394a 
-says:
-"The node could not accept the packet because the link and higher layers 
-are in a suspended state; the destination node shall restore full 
-functionality to the link and transaction layers and may accept the 
-packet on a retransmission in a subsequent fairness interval."
 
-Manfred
+It's already the 2.6.3+bk (which means it will be in the next 2.6.4-pre1
+release).
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
