@@ -1,40 +1,33 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [Jackit-devel] alsa pcm_jack plugin
-Message-ID: <20030228164457.A27769@morpheus>
-References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com> <1046379477.8739.99.camel@insanity.tek.net> <20030227183332.A25698@morpheus> <1046434530.8806.149.camel@insanity.tek.net> <1046437548.1264.11.camel@Godzilla>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: ViewCVS; how do I...?
+Message-ID: <20030228190821.GE21100@phunnypharm.org>
+References: <3E5EA4BB.7020507@keyww.com> <20030228010432.A26467@morpheus> <1046454661.6571.2101.camel@stevek> <1046456171.6572.2118.camel@stevek> <3E5FB10C.7000205@keyww.com>
 Mime-Version: 1.0
-In-Reply-To: <1046437548.1264.11.camel@Godzilla>; from markknecht@attbi.com on Fri, Feb 28, 2003 at 05:05:48AM -0800
+In-Reply-To: <3E5FB10C.7000205@keyww.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 13:46:05 2003
+Date: Fri Feb 28 11:10:17 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <markknecht@attbi.com>
-Cc: Bob Ham <rah@bash.sh>, Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Mark Knecht (markknecht@attbi.com) wrote:
-> > I would much rather have the AMDTP just do the appropriate things with
-> > individual packets rather than putting them on the wire itself.  Ie, in
-> > the protocol stack, have the AMDTP stuff sit *next* to your audio-1394
-> > program rather than between it and the rawiso driver.  I don't know
-> > about the standard at all, so I don't know if it's necessary to do
-> > AMDTP-specific stuff (apart from with the packet format) when getting
-> > data on the wire.
+On Fri, Feb 28, 2003 at 10:57:16AM -0800, Travis Griggs wrote:
+> 
+> To get versions of libraw/ieee1394, I've just been going to 
+> svn.linux1394.org, following the links to trunk versions and downloading 
+> the tarballs. Being kind of 2.4 bound, how do I use that interface to 
+> determine where the split between 2.4 and 2.5 occured and get the last 
+> trunk versions (of both libraw and ieee1394) which were 2.4 specific?
 
-I don't really see the need for that, but you could probably do it
-using libiec61883... I'm not 100% familiar with AMDTP, but I believe
-it does two major things: first, it breaks the audio stream into
-packets and adds a header (the so-called "CIP" header) to each packet.
-Second, it throttles the rate of data transmission using a ratio
-algorithm. (e.g. for a given audio format, the proper data rate might
-be something like 1 and 3/4ths packets per 1394 cycle - libiec61883's
-throttling algorithm will send one packet on some cycles, and two
-packets on some cycles, to achieve an average rate of 1.75 packets/cycle).
+Why not just get branches/linux-2.4/ ?
 
-Regards,
-Dan
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
