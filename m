@@ -1,43 +1,107 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: ohci1394 issues ( 2.6.5-rc2 and beyond )
-Message-Id: <20040330031131.06f54c46.akpm@osdl.org>
-In-Reply-To: <39a2add7e90d91e09dc3f15bd2ddeb76@localhost.localdomain>
-References: <39a2add7e90d91e09dc3f15bd2ddeb76@localhost.localdomain>
+From: dsw@cse.unsw.edu.au (Darren Williams)
+Subject: Re: sbp2 problem with 2.6.4 kernel mounting ipod (VIA nehemiah) (workaround)
+Message-ID: <20040330110927.GB9322@cse.unsw.EDU.AU>
+References: <1080624667.24407.1.camel@piper.home.net>
 Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="61jdw2sOBCFtR2d/"
+Content-Disposition: inline
+In-Reply-To: <1080624667.24407.1.camel@piper.home.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 03:12:09 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 30 03:10:03 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: tehdely_lkml@metawire.org
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: IEEE 1394 <linux1394-devel@lists.sourceforge.net>
 
-Michael Baehr <tehdely_lkml@metawire.org> wrote:
->
-> I'm running a linux 2.6.5-rc2-mm5 kernel atm... motherboard is an Abit 
-> NF7-s with an onboard firewire controller (I assume Nforce2 chipset).
+--61jdw2sOBCFtR2d/
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
+
+Hi All
+
+The attached is how an iPod can be safely removed from a 2.6.x kernel
+
+Sorry Donald for the spam:(
+
+Darren
+
+On Tue, 30 Mar 2004, Donald Page wrote:
+
+> Vincent Creusillet wrote:
 > 
-> I get this loveliness everytime I modprobe ohci1394:
+> >>Doesn't work for me on Mandrake 10 - I'm still left with the OK to
+> >>disconnect screen and the big tick. dmesg gives the following:
+> >>
+> >>  
+> >>
+> >it happens to me too at times.. just reboot the ipod again, and you're 
+> >good to go..
 > 
-> ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[5]  
-> MMIO=[e0084000-e00847ff]  Max
-> Packet=[2048]
-> Badness in get_phy_reg at drivers/ieee1394/ohci1394.c:238
-> Call Trace:
->   [<f8bb710e>] get_phy_reg+0x10e/0x120 [ohci1394]
->   [<f8bb7f3c>] ohci_devctl+0x5c/0x5d0 [ohci1394]
->   [<c03f23c0>] common_interrupt+0x18/0x20
->   [<c0113d54>] delay_tsc+0x14/0x20
->   [<f8bba058>] ohci_irq_handler+0x588/0x830 [ohci1394]
->   [<c012643f>] do_timer+0xdf/0xf0
->   [<c010a8ca>] handle_IRQ_event+0x3a/0x70
->   [<c010ac85>] do_IRQ+0xd5/0x1b0
+> Not sure what you mean - I can disconnect and it will reboot back to
+> play mode. But forcing a reboot while connected still returns me to the
+> OK to disconnect screen.
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by: IBM Linux Tutorials
+> Free Linux tutorial presented by Daniel Robbins, President and CEO of
+> GenToo technologies. Learn everything from fundamentals to system
+> administration.http://ads.osdn.com/?ad_id=1470&alloc_id=3638&op=click
+> _______________________________________________
+> mailing list Linux1394-user@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-user
+--------------------------------------------------
+Darren Williams <dsw AT gelato.unsw.edu.au>
+Gelato@UNSW <www.gelato.unsw.edu.au>
+--------------------------------------------------
 
-That's due to a debug patch in -mm which catches out code which calls
-mdelay() from hard IRQ context.   It's considered to be unsociable.
+--61jdw2sOBCFtR2d/
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: attachment; filename="iPod-mount.txt"
 
-But there's nothing very wrong here.
+iPod has been registered and mounted.
+To deregister and unmount
 
+[root@supernova darren]# umount /mnt/iPod/
+[root@supernova darren]# echo 1 > /sys/bus/ieee1394/devices/fw-host0/000a270002589bdb/000a270002589bdb-0/ignore_driver
+Mar 30 20:31:20 supernova kernel: ieee1394: sbp2: Logged out of SBP-2 device
+Mar 30 20:31:20 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi_device.agent is installed
+Mar 30 20:31:20 supernova /sbin/hotplug: no runnable /etc/hotplug/block.agent is installed
+Mar 30 20:31:20 supernova last message repeated 2 times
+Mar 30 20:31:20 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi.agent is installed
+Mar 30 20:31:20 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi_host.agent is installed
+
+OK to remove tick is displayed.
+Remove iPod from cradle
+
+[root@supernova darren]# echo 0 > /sys/bus/ieee1394/devices/fw-host0/000a270002589bdb/000a270002589bdb-0/ignore_driver
+Insert iPod back on cradle
+Mar 30 20:32:11 supernova kernel: scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+Mar 30 20:32:11 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi_host.agent is installed
+Mar 30 20:32:12 supernova kernel: ieee1394: sbp2: Logged into SBP-2 device
+Mar 30 20:32:12 supernova kernel: ieee1394: sbp2: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+Mar 30 20:32:12 supernova kernel:   Vendor: Apple     Model: iPod              Rev: 1.50
+Mar 30 20:32:12 supernova kernel:   Type:   Direct-Access                      ANSI SCSI revision: 02
+Mar 30 20:32:12 supernova kernel: SCSI device sda: 78126048 512-byte hdwr sectors (40001 MB)
+Mar 30 20:32:12 supernova kernel: sda: test WP failed, assume Write Enabled
+Mar 30 20:32:12 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi.agent is installed
+Mar 30 20:32:12 supernova kernel: sda: asking for cache data failed
+Mar 30 20:32:12 supernova kernel: sda: assuming drive cache: write through
+Mar 30 20:32:12 supernova /sbin/hotplug: no runnable /etc/hotplug/block.agent is installed
+Mar 30 20:32:15 supernova kernel:  sda: sda1 sda2
+Mar 30 20:32:15 supernova /sbin/hotplug: no runnable /etc/hotplug/block.agent is installed
+Mar 30 20:32:15 supernova /sbin/hotplug: no runnable /etc/hotplug/block.agent is installed
+Mar 30 20:32:15 supernova kernel: Attached scsi removable disk sda at scsi2, channel 0, id 0, lun 0
+Mar 30 20:32:15 supernova /sbin/hotplug: no runnable /etc/hotplug/scsi_device.agent is installed
+
+The iPod is mountable
+[root@supernova darren]# mount /mnt/iPod/
+[root@supernova darren]# ls /mnt/iPod/
+Calendars  Contacts  iPod_Control  Notes  Recordings
+
+
+
+
+--61jdw2sOBCFtR2d/--
 
 
 
