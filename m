@@ -1,41 +1,25 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: that email you're not supposed to delete...
-Message-ID: <20030527135047.A21683@morpheus>
-References: <3ED39693.1080404@keyww.com>
-Mime-Version: 1.0
-In-Reply-To: <3ED39693.1080404@keyww.com>; from tgriggs@keyww.com on Tue, May 27, 2003 at 09:47:15AM -0700
+Message-ID: <3ED39693.1080404@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: that email you're not supposed to delete...
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 27 10:52:10 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue May 27 09:48:05 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-* Travis Griggs (tgriggs@keyww.com) wrote:
-> you know the one that tells you how to unsubscribe and subscribe and
-> all that. I appear to have lost mine, can anyone send me there's?
-> Pretty please?
+you know the one that tells you how to unsubscribe and subscribe and all that. I appear to have lost mine, can anyone send me there's? Pretty please?
 
-It's at the bottom of every single message. (hidden below the
-advertising :)
+ I assume I'm sending unsubscibe tgriggs to some derivative of this address. I promise I'm not going away for good, I figure I'll just delist myself for a day or two, and then resubscribe and see if these massive replications go away. You guys are probably seeing messages in the 10's... I'm seeing them in the 100's. Now if only I could get that sudden jump in bandwidth out of 1394 :)
 
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+TIA
 
-Go to that URL, put in your email address at the bottom, and then
-enter your list password to unsubscribe. (if you don't have your list
-password, there is a button to have it mailed to you).
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-You might want to try reading the headers of the duplicate posts. The
-full headers might contain clues as to what is going on. (e.g. if
-there is an ever-increasing number of Received: lines in each post,
-that could point to a mis-configured mail server).
-
-Regards,
-Dan
 
 
 
