@@ -1,37 +1,37 @@
-From: Andrew de Quincey <adq_dvb@lidskialf.net>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: 2.6.0-test7 nforce2 ipod problem
-References: <200310170024.01678.adq_dvb@lidskialf.net> <200310170121.12750.adq_dvb@lidskialf.net> <20031017002344.GG866@phunnypharm.org>
-In-Reply-To: <20031017002344.GG866@phunnypharm.org>
-MIME-Version: 1.0
-Message-Id: <200310170133.37099.adq_dvb@lidskialf.net>
+Message-ID: <20031017002344.GG866@phunnypharm.org>
+References: <200310170024.01678.adq_dvb@lidskialf.net> <20031016233542.GF866@phunnypharm.org> <200310170121.12750.adq_dvb@lidskialf.net>
+Mime-Version: 1.0
+In-Reply-To: <200310170121.12750.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 16 17:40:07 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Thu Oct 16 17:27:24 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Andrew de Quincey <adq_dvb@lidskialf.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> Did you try connecting and disconnecting the iPod? Does anything show up
-> in /sys/bus/ieee1394/devices/?
+On Fri, Oct 17, 2003 at 01:21:12AM +0100, Andrew de Quincey wrote:
+> On Friday 17 October 2003 00:35, Ben Collins wrote:
+> > On Fri, Oct 17, 2003 at 12:24:01AM +0100, Andrew de Quincey wrote:
+> > > Hi, I sent this to the linux1394-users list, but with no response... I
+> > > suppose the devel list is better for bug reports of this sort...
+> >
+> > Try using the latest code in the repo from linux1394.org. I think this
+> > issue is fixed.
+> 
+> Hi, just tried with the "trunk" branch. No luck, has the same problem.
 
-Yup, and rebooting etc.
+Did you try connecting and disconnecting the iPod? Does anything show up
+in /sys/bus/ieee1394/devices/?
 
-/sys/bus/ieee1394/devices:
-00046103cd94479f@  fw-host0@
-
-(This is what I saw with the vanilla 2.6-test7 drivers)
-
-
-The ipod is not "seen" on the bus (with either the CVS or -test7 drivers). 
-Normally when plugging it in, you get a thing saying "Do not disconnect". 
-This does not occur.
-
-I do however see the "Charging" screen if I leave it for a bit, so it is able 
-to get power from the ieee1394 cable.
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
