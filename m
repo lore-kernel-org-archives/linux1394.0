@@ -1,56 +1,55 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: raw1394 dropping packets without notice
-Message-ID: <20030709142712.A13057@morpheus>
-References: <etmngvkjvj58dlvnnk1cd0f5870kesa8d0@4ax.com> <7068.1057745026@www63.gmx.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: SCSI Hotplug Patch?
+Message-ID: <20030709165944.GS5830@phunnypharm.org>
+References: <20030709161126.GP5830@phunnypharm.org> <NDBBLGIKBJENLAMOLFHGMECDCLAB.mknecht@controlnet.com>
 Mime-Version: 1.0
-In-Reply-To: <7068.1057745026@www63.gmx.net>; from a.neundorf-work@gmx.net on Wed, Jul 09, 2003 at 12:03:46PM +0200
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGMECDCLAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  9 11:28:09 2003
+Date: Wed Jul  9 11:27:09 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: a.neundorf-work@gmx.net
-Cc: Bernhard Brunner <brn@iis.fhg.de>, linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>, Linux-1394-Users <linux1394-user@lists.sourceforge.net>
 
-> Did you already try my patch from yesterday ? 
-> For me it brought a *huge* improvement. Try iso_recv_init() with 
-> RAW1394_DMA_PACKET_PER_BUFFER and irq_interval > 1, I use 10 here. 
+> [root@jack2 linux]# pwd
+> /usr/src/linux
+> [root@jack2 linux]# patch -p1 <../scsi_add_rem.diff
+> can't find file to patch at input line 5
+> Perhaps you used the wrong -p or --strip option?
+> The text leading up to this was:
 
-Hi Alex and Bernhard - Please bear with me here - I committed part of
-Alex's patch (RECV_FLUSH) yesterday, but ran out of time working on
-the DMA mode selection.
+This patch was created a bit differently. It needs -p0.
 
-As you have both discovered, it is very important to have
-packet-per-buffer mode with an irq_interval greater than 1. I want to
-modify Alex's patch a little bit though, because I fear
-"packet-per-buffer" and "buffer-fill" are really too specific to the
-OHCI chipset. (theoretically we want to support both OHCI and
-PCILynx). Also, "buffer-fill" mode really should change the meaning of
-irq_interval to be in units of buffers rather than packets.
+> >From what I can see, when I look at the file drivers/scsi/scsi.c I do not
+> see any text that says (revision 3226) or anything like that.
+> 
+> I'll go on studying and see if I can figure out what's wrong.
 
-Instead of explicitly saying "packet-per-buffer/buffer-fill", I am
-working on a patch that offers two ISO reception modes: "packet" mode
-and "buffer" mode. This is similar to Alex's patch, but it is more
-explicit: in "packet" mode, irq_interval will correspond exactly to a
-number of packets, and in "buffer" mode, irq_interval will correspond
-exactly to a set number of memory buffers. There will be controls for
-the number of info structs allocated, and the size of each block in
-"buffer-fill" mode.
+That's just a rev, and doesn't really mean anything. I tested the patch
+against current 2.4.22-pre3, and it applies cleanly.
 
-(this work is leading up to zero-copy DMA to/from user buffers,
-btw... also I plan to remove the limitation of not allowing packets
-that are larger than a page or cross a page boundary)
+> > >
+> > > I know you folks that do this for a living have this committed
+> > to memory,
+> > > but I don't, and I'm not sure where to get answers like this. Sorry.
+> >
+> > That's fine, do ask questions, but don't act like I am doing anything
+> > wrong.
+> 
+> It was never in my mind that you were doing anything wrong. Very sorry. Not
+> my intention at all to suggest you were. I don't even see it as I reread
+> what I wrote, but if it offended you then I apologize.
 
-I am also aware of the problem in buffer-fill mode of running out of
-packet info structs. With the new DMA patch I am working on, it will
-be possible to specify the number of info structs separately from the
-size of the buffer. I think this is a better solution than dynamic
-allocation of info structs. Dynamic allocation brings in a lot of
-performance and throttling issues that I'd rather not deal with.
+You came across as if I was intentionally talking over your head, and I
+wasn't. If that's not the case, then accept my appology in return.
 
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
