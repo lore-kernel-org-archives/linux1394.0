@@ -1,9 +1,9 @@
-Message-ID: <418C8171.90404@berkeley.edu>
-From: Kyle <kylepablo@berkeley.edu>
+Message-ID: <418C812A.7030101@verizon.net>
+From: doctorwhite@verizon.net
 MIME-Version: 1.0
 Subject: firewire module issues w/ kernel 2.6...
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  6 00:01:36 2004
+Date: Fri Nov  5 23:49:00 2004
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -25,8 +25,8 @@ ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[0001a33000002163]
 scsi10 : SCSI emulation for IEEE-1394 SBP-2 Devices
 ieee1394: sbp2: Logged into SBP-2 device
 ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-Vendor: WDC WD12  Model: 00BB-00CJA1       Rev: 0.01
-Type:   Direct-Access                      ANSI SCSI revision: 02
+ Vendor: WDC WD12  Model: 00BB-00CJA1       Rev: 0.01
+ Type:   Direct-Access                      ANSI SCSI revision: 02
 SCSI device sdb: 234441648 512-byte hdwr sectors (120034 MB)
 SCSI device sdb: drive cache: write through
 sdb: sdb1
