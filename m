@@ -1,28 +1,31 @@
-content-class: urn:content-classes:message
-MIME-Version: 1.0
-Subject: Iso receive question?
-Message-ID: <0F88EBFA1ECDAB429C6E2500803A109611CE48@exchange.ttcdas.com>
-From: "Alberto Perez" <APerez@TTCDAS.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: missing cpu_to_le32
+Message-ID: <20030829163712.GE8140@phunnypharm.org>
+References: <0F88EBFA1ECDAB429C6E2500803A10962BFF65@exchange.ttcdas.com>
+Mime-Version: 1.0
+In-Reply-To: <0F88EBFA1ECDAB429C6E2500803A10962BFF65@exchange.ttcdas.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug 29 12:16:13 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Aug 29 09:48:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alberto Perez <APerez@TTCDAS.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Both ohci_iso_recv_packetperbuf_task and ohci_iso_recv_bufferfill_task func=
-tions have the following instruction:
+On Mon, Aug 25, 2003 at 09:30:45AM -0400, Alberto Perez wrote:
+> Guessed? Writing on a shared data structure across a PCI bus without taking care of the endianess. The instruction trashes the first descriptor on a big-endian machine. And yes, it was tested on a ppc system.
+> Attached is the patch. You can add it to the tree if you want. 
+> Take it easy, 
+> Al
 
-/*reset the DMA descriptor */
-im->status =3D recv->buf_stride;
+Patch applied, thanks.
 
-This instruction seems to be a nop since the buffer descriptor status is co=
-rrectly set during the release of the buffer in function ohci_iso_recv_rele=
-ase_block.
-So, should I delete the instruction or just correct the endianess?=20
-Thanks for the advise,
-Al
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
