@@ -1,45 +1,45 @@
-Subject: Packet per buffer mode
-From: Mathew Spencer <mxs@adv.sonybpe.com>
-Message-Id: <1042115885.1750.10.camel@jeckle>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: multiget/satget not working with latest revs?
+Message-ID: <20030108225017.A22328@morpheus>
+References: <3E1C9CC8.1030401@keyww.com> <3E1CAB25.20806@maasdigital.com> <3E1CAFEA.6050708@keyww.com>
 Mime-Version: 1.0
+In-Reply-To: <3E1CAFEA.6050708@keyww.com>; from tgriggs@keyww.com on Wed, Jan 08, 2003 at 03:10:34PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan  9 04:31:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jan  8 19:51:03 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
-I am currently looking into making the eth1394 drivers able to
-communicate with a windows rfc2734 compilant node.  As far as my initial
-investigations have gone, all broadcast packets (such as 1394 arp) are
-transmitted using the 1394 broadcast channel.  My understanding of the
-current driver status requires that I set up an iso_recv context on this
-channel in order to recieve these packets.
+* Travis Griggs (tgriggs@keyww.com) wrote:
+> Hey BTW, would it make sense to just include this patch in the ieee
+> code tree?
 
-As the packets can be quite small (8 quadlets), and as the current iso
-recv dma programs use buffer fill mode it takes a /very/ long time for
-an interrupt to be recieved from the ochi device.
+I tried yesterday :), but we ran into a problem... The patch disables
+the old isochronous API and replaces it with the new one. But nobody
+has written support for the new API on PCILynx cards (the other kind
+of 1394 card we have a driver for). I thought nobody was doing
+isochronous work on PCILynx, but it turns out Manfred Weihs needs this
+capability.
 
-My question is, am I doing this in the correct way (ie seting up an
-iso_recv program for the broadcast channel) or is there another way of
-geting access to the packets as they arrive?  I know that I could use
-the packet_per_buffer mode, but there seems to be a move away from this
-method in the community.
+So, we are kind of stuck waiting for PCILynx to catch up. In the short
+term, I can add emulation code to ohci1394 that supports the old API
+on top of the new one. This would get multichannel reception working,
+but it wouldn't free up the transmission context. (I am hoping to get
+around to this in the next few days, but work is pretty busy at the
+moment)
 
-Thanks for your time,
+In short, multichannel reception is likely to be working soon, but
+freeing up the last transmission context will have to wait until we
+get the PCILynx driver updated to the new API. And, I have to make
+sure Manfred is OK with the design of the new API. (if I see more
+pressure in the direction of a blocking-write() API, I may need to
+think about offering one :)
 
-Mat
-
-
-
-*************************************************************************
-The information contained in this message or any of its
-attachments may be privileged and confidential and intended 
-for the exclusive use of the addressee. If you are not the
-addressee any disclosure, reproduction, distribution or other
-dissemination or use of this communication is strictly prohibited
-*************************************************************************
+Regards,
+Dan
 
 
 
