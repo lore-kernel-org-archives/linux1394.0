@@ -1,38 +1,45 @@
-Message-ID: <3F2FBF13.8050804@cis.saic.com>
-From: Benny M Gothard <bgothard@cis.saic.com>
-Reply-To: bgothard@cis.saic.com
-MIME-Version: 1.0
-Subject: support for deterministic control loop bus
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: newbie question
+Message-ID: <20030805121700.GB8508@localhost>
+References: <Law9-F809z1648HPXJk00028ce8@hotmail.com> <20030804130936.GG31092@phunnypharm.org> <20030804174152.GC30336@superduper.net>
+Mime-Version: 1.0
+In-Reply-To: <20030804174152.GC30336@superduper.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 07:30:02 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Aug  5 05:18:03 2003
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Our program would like to use 1394 and supporting protocols to do hard 
-real-time deterministic vehicle and payload control. Does the IPv41394 
-(RFC 2734 )( or other protocols) support deterministic udp algorithms, 
-does it use the isochronous portion of the 1394 bandwidth?  Does anyone 
-know if the HW 1394 systems support zero-copy DMA? If these are true 
-then we believe that if in our system design we limit the messaging to 
-less than the bandwidth of the isochronous portion of the 1394 bandwidth 
-that we can have a deterministic control loop messaging system. Please 
-advise and thank you for your support.
+Reply to the mail from Sam Clegg (sam@superduper.net):
 
-thanks  benny m gothard
+> On Mon, Aug 04, 2003 at 09:09:36AM -0400, Ben Collins wrote:
+> > On Mon, Aug 04, 2003 at 12:39:41PM +0000, HU Shark wrote:
+> > > I want to change the SBP2 code for my own purpose. Could anyone give =
+me=20
+> > > some advice? What should i need before editing code? what should i pr=
+epare?
+> >=20
+> > You'd need a text editor, but I'll leave it up to you which one to use.
+> > I strongly recommend _not_ using Word though.
+>=20
+> Really? I thought thats what all the *real* kernel developers were
+> using now... first bitkeeper... now Word... what is the world
+> coming too?
 
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
-Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com (default reply)
-SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com) ( alternate reply)
-8100 Shaffer Parkway #100
-Littleton Co 80127			mobile cell 303 503 6959
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-http://www.saic.com/
+Gee, theres something else than Excel? I found it really annoying that=20
+I had to rename the exported *.csv to *.c - not to speak of how hard=20
+it was to write a table which compiled after exporting it to .csv!
 
+ -Arne
+
+
+
+> --=20
+> sam clegg
+> :: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
+> $superduper: .signature,v 1.13 2003/06/17 10:29:24 sam Exp $
 
 
 
