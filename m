@@ -1,52 +1,37 @@
-Subject: Re: where to start
-From: Mark Knecht <markknecht@comcast.net>
-In-Reply-To: <4056AD6E.7000502@btinternet.com>
-References: <4056AD6E.7000502@btinternet.com>
-Message-Id: <1079548196.849.2.camel@marksmusic.myvnc.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2, physical dma
+Message-ID: <20040317160114.GV2255@phunnypharm.org>
+References: <40586520.8010700@ict.tuwien.ac.at>
 Mime-Version: 1.0
+In-Reply-To: <40586520.8010700@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 17 10:31:03 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 17 09:17:47 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jim Maas <jamaas@btinternet.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, 2004-03-15 at 23:31, Jim Maas wrote:
-> I've been following the mailings but am not experienced to solve this 
-> problem.
-> 
-> Is there somewhere I can go to get a list of things to check (newbie 
-> here :-(  )   to diagnose why
-> my computer will not find an external hard drive connected by 1394?  It 
-> works fine via usb 1.1 but would
-> prefer speed of 1394.
-> 
-> hp pavilion ze5200
-> Mandrake Community 10.0
-> 2.6.3 Kernel I think
-> 
-> Thanks a bunch for your help and patience.
-> 
-> Jim
-> 
+> On trunk (i.e. Linux 2.6) we could -- since we can perform per host 
+> address range mapping -- only register the address range for those 
+> hosts, which do not support physical dmn. For that purpose we would have 
+> to add a function or a flag to the hpsb_host struct to tell, whether 
+> physical dma is enabled. I think, that the current implementation will 
+> not work cleanly, if I connect two sbp-2 devices (unfortunately I cannot 
+> test this, because I only have one sbp2 drive), because it seems that 
+> sbp2_alloc_device will try to map the address range a second time for 
+> the second device, which will not work (although this should not be a 
+> problem, because the address range is already registered for this driver).
 
-Jim,
-   I'm sorry nobody responded to you yet, so I'll try, even though I'm
-having similar problems.
+sbp2_alloc_device() only registers the address space the first time the
+hostinfo is created (which only happens once per host).
 
-   The answer probably changes a bit from distribution to distribution,
-and also changes based on what sort of file system goodies you are
-running, like possibly devfs or udev or other things. (I don't know...) 
-
-   Anyway, take a look at 'cat /proc/scsi/scsi' to see if the drive is
-showing up there. Also try running 'cdrecord -scanbus' and see if it's
-getting picked up that way. 
-
-   I think our questions are going to have similar answers.
-
-- Mark
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
