@@ -1,39 +1,60 @@
-From: Matthew Spencer <mxs@adv.sonybpe.com>
-Subject: Re: IRQ rate for DV
-In-Reply-To: <Pine.LNX.4.44.0210251559420.1740-100000@jeckle.adv>
-Message-ID: <Pine.LNX.4.44.0210251655371.1740-100000@jeckle.adv>
+Subject: Re: Greetings
+References: <3DB96B4F.4010409@goingware.com>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <3DB96B4F.4010409@goingware.com>
+Message-ID: <m3adl2y2f9.fsf@DK300KRH.bang-olufsen.dk>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 08:57:02 2002
-Content-Type: text/plain; charset="us-ascii"
+Date: Fri Oct 25 08:17:05 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: "Michael D. Crawford" <crawford@goingware.com>
+Cc: hogsberg@users.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-Just a quick note before I'm off for the weekend, I've now managed to get 
-full rate DV out (using the simple patch to reduce the IQ rate).  It 
-seemed that issuing the command:
-  cat /dev/dv > dump.dv
-was the source of the problem as it only uses a 1k input buffer.  This 
-ment that the read function in the driver was bing called ~140 times per 
-frame which our system was unable to cope with.
-Simple solution was to write a read/write function that has a buffer the 
-same size as our required DV frame and all worked ok.
+"Michael D. Crawford" <crawford@goingware.com> writes:
 
-Hope you all have a good weekend.
-Regards,
-Mat
+> Kristian,
+> 
+> Yes, it's a PCILynx cardbus card!
+> 
+> They're no longer manufactured, but someone is sitting on a pile of
+> them and selling them expressly for the purpose of snooping the
+> firewire bus.  Get one while you can.  Or get two - they're cheap, for
+> the value they provide.
+> 
+> I haven't actually tried out either of the two firewire 2 go cards I
+> have, but for no particular reason.  I'm pretty sure they work.
+> 
+> You can get them for $39 from:
+> 
+> http://www.technowarehousellc.com/brannewfir2g.html
+
+[...]
+
+This is great - I just ordered a couple of these card and I'm looking
+forward to trying them out.  Thanks for the tip.
+
+> If you have an OS 9 Mac, you can use firebug to do this.  It's
+> free-as-in-beer with the firewire SDK from Apple.  I know it's not
+> linux - but you can use it to snoop a bus that a linux box whose
+> drivers you're testing is on.
+
+I dont dont have a Mac but I use the firespy from DAP design
+(www.dapdesign.com) which is a great snooper.  However, there's no way
+you can set it up to decode your own protocols, and I also miss some
+functionality for quantitatively analyzing isochronous traffic (eg.
+estimating the transmission rate), so I've been wanting to write some
+kind of sniffer tool myself.  However, I only had a PCI pcilynx card
+(which doesn't fit in my laptop, which is my main pc) and I didn't
+have the specs for the pcilynx chipset.  But I recently found the
+specs on TI's website, and hopefully, I'll soon receive a pcilynx
+pccard in the mail, so...
+
+best regards,
+Kristian
 
 
-
-*************************************************************************
-The information contained in this message or any of its
-attachments may be privileged and confidential and intended 
-for the exclusive use of the addressee. If you are not the
-addressee any disclosure, reproduction, distribution or other
-dissemination or use of this communication is strictly prohibited
-*************************************************************************
 
 
 
