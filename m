@@ -1,83 +1,59 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [PATCH] specifying ohci iso dma receive modes and irq intervals
-Message-ID: <20031112054416.A674@morpheus>
-References: <29678.1068465179@www22.gmx.net>
-Mime-Version: 1.0
-In-Reply-To: <29678.1068465179@www22.gmx.net>; from a.neundorf-work@gmx.net on Mon, Nov 10, 2003 at 12:52:59PM +0100
+Reply-To: <rishi@pmsvic.com>
+From: "Rishi Viner" <rishiviner@pavement.com.au>
+Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
+Message-ID: <000f01c3a8a1$233283e0$0200a8c0@FujitsuLaptop>
+MIME-Version: 1.0
+In-Reply-To: <E1AJR1q-0001cx-00@sc8-sf-list2.sourceforge.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 12 02:45:05 2003
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Tue Nov 11 14:15:06 2003
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hi Alex - The patch looks good. I'd say go ahead and apply it.
+Irv,
 
-Regards,
-Dan
+> From: Irv Elshoff <Irv.Elshoff@wldelft.nl>
+> To: T.Evers@gom.com, linux1394 devel=20
+> <linux1394-devel@lists.sourceforge.net>
+> CC: Dan Dennedy <dan@dennedy.org>
+> Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
+>=20
+> >imho this is also recomended in
+> >the sony manual, at least with basler this is the way to go
+> >
+> I have no idea what "basler" means.
+>=20
 
-* Alexander Neundorf (a.neundorf-work@gmx.net) wrote:
-> Hi,=20
->=20=20
-> attached are patches against current libraw1394, kernel 2.6 and 2.4 ieee1=
-394
->=20
-> branches.=20
->=20=20
-> They change the following:=20
->=20=20=20=20=20
-> -raw1394_iso_recv_init() has an additional parameter  enum=20
->  raw1394_iso_dma_recv_mode mode.=20=20=20
->  This can be set either to  RAW1394_DMA_DEFAULT,=20=20
-> RAW1394_DMA_OHCI_BUFFERFILL or=20=20
->  RAW1394_DMA_OHCI_PACKET_PER_BUFFER.=20=20
-> So the dma mode is no longer implicitely determined via=20=20=20
->  irq_interval. I.e. now it is possible to use PACKET_PER_BUFFER mode=20
-> together with irq_intervals > 1.=20=20=20
->  In my case this lead to a huge performance improvement, now I always=20
-> receive all iso packets in this mode on my PIII/450 128 MB, even under he=
-avy
->=20
-> system load.=20
->=20=20=20=20=20
-> -it fixes the calculation of block_irq_interval.=20=20=20=20
->  Before my change it was always set to 1, no matter which value irq_inter=
-val
->=20
->  had. Now block_irq_interval is set to the value corresponding to
-> irq_interval or=20
-> at most 1/4 of the whole buffer set (e.g. 1000 buffers ->=20=20
-> block_irq_interval at=20
-> most 250)=20=20=20
->=20=20
-> I use these patches since  several months without problems, I posted them
-> first=20
-> here in june I think.=20
-> One backdraw is that the raw1394_iso_recv_init() call now takes an
-> additional=20
-> parameter, i.e. this change isn't source compatibel.=20
-> For me this patch is *really* required, without it I don't receive all iso
-> packets=20
-> from the camera, the last packets are lost.=20
->=20=20
-> Please consider applying the patches (probably except 2.4 branch)=20
->=20=20
-> Bye=20
-> Alex=20
->=20=20
->=20=20
->=20
-> --=20
-> NEU F=DCR ALLE - GMX MediaCenter - f=FCr Fotos, Musik, Dateien...
-> Fotoalbum, File Sharing, MMS, Multimedia-Gru=DF, GMX FotoService
->=20
-> Jetzt kostenlos anmelden unter http://www.gmx.net
->=20
-> +++ GMX - die erste Adresse f=FCr Mail, Message, More! +++
+Basler make DCAMs that might be very useful for what you are trying to do.
+(Not much use to find out now if you already have your cameras though...)
+http://www.baslerweb.com/indices/bereich_en_166.php
 
+We are reasonably successfully using 5 Basler cameras on external trigger
+(A300 series cameras). We moderate the packet size to manage the overall
+bandwidth usage and just make sure we have finished downloading one frame
+before we trigger the next. We have started using some Sony cameras
+(DFW-SX900 I think) due to their inbuilt aperture control, but have found
+these MUCH more bandwidth hungry due to their setup limitations. (Don't know
+many details, I'm not the programmer).=20
 
+In our application, with the Basler cameras we can run 3 to 4 Basler cameras
+off one 1394 card (S400), but using the Sony cameras we need to allow one
+card per camera (collecting same overall frame rate). We can run 4 Sony
+cameras on one machine, but it means installing 4 1394 cards... My
+understanding is that the Sony cameras have a fixed output data rate
+depending on the frame rate requested and so there is no way around this. We
+have tried running the Sony cameras through an S800 1394 card so that we
+could hopefully run two cameras off one card, but could not get the Sony
+cameras to work with any S800 hardware in any way.
+
+I hope this is useful to you. Regards,
+
+Rishi Viner
+Pavement Management Services
+Australia
+=20
+www.pavement.com.au
 
 
 
