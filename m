@@ -1,24 +1,44 @@
-Message-ID: <003901c35584$61289740$3572510a@Z8712.wabu.com>
-From: "Yang Chang" <cyang@psl.com.sg>
-Subject: Multi Hardware Issue!
+Message-ID: <20030729004613.57732.qmail@web10005.mail.yahoo.com>
+From: id ol <idol4232003@yahoo.com>
+Subject: Re: Linux 1394 on PPC
+In-Reply-To: <20030725011432.GS1512@phunnypharm.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 28 20:49:15 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: base64
+Date: Mon Jul 28 17:48:04 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-RGVhciBFeHBlcnRzLA0KDQpJIGhhdmUgYSBxdWVzdGlvbiBhYm91dCBNdWx0aSAxMzk0IEhhcmR3
-YXJlIGlzc3VlLCB0aGF0IGlzLCBpZiBJIGhhdmUgc2V2ZXJhbCAxMzk0IGNoaXBzIGluc3RhbGxl
-ZCBpbiBvbmUgY29tcHV0ZXIgYW5kIHRoZXNlIGNoaXBzIGFyZSB0aGUgc2FtZS4gRG8gSSBuZWVk
-IHRvIGxvYWQgb25lIGluc3RhbmNlIG9mIDEzOTQgZGV2aWNlIGRyaXZlciBmb3IgZWFjaCBjaGlw
-IG9yIEkganVzdCBuZWVkIHRvIGxvYWQgb25lIGluc3RhbmNlIG9mIGRldmljZSBkcml2ZXIgYW5k
-IHRoaXMgZGV2aWNlIGRyaXZlciBjb3VsZCBoYW5kbGUgc2V2ZXJhbCBjaGlwcyBhdCB0aGUgc2Ft
-ZSB0aW1lLiBUaGUgcmVhc29uIHdoeSBJIGhhdmUgdGhpcyBxdWVzdGlvbiBpcyB0aGF0IHNvbWV0
-aW1lcyB5b3UgbmVlZCB0d28gb3IgbW9yZSBpbmRlcGVuZGFudCAxMzk0IGRldmljZSB0byBoYXZl
-IGJldHRlciBwZXJmb3JtYW5jZSBmb3IgeW91ciBhcHBsaWNhdGlvbnMgb3IgZm9yIGJyaWRnZSBm
-dW5jdGlvbi4NCg0KVGhhbmsgeW91IHZlcnkgbXVjaCBmb3IgeW91ciBoZWxwIQ0KDQpCZXN0IHJl
-Z2FyZHMsDQoNCllhbmcgQ2hhbmcNCg==
+i've been using ext2.
+
+
+--- Ben Collins <bcollins@debian.org> wrote:
+> On Thu, Jul 24, 2003 at 05:29:00PM -0700, id ol
+> wrote:
+> > Thanks for the reply.  It doesn't seem like an
+> endian
+> > problem to me coz the corruption seem to happen in
+> 4k
+> > blocks...meaning certain sections should be
+> somewhere
+> > else in the file.  Anyway, I'll try to get the
+> latest
+> > sources...
+> 
+> What filesystem?
+> 
+> -- 
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+
+
+__________________________________
+Do you Yahoo!?
+Yahoo! SiteBuilder - Free, easy-to-use web site design software
+http://sitebuilder.yahoo.com
+
 
 
