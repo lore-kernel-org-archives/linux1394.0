@@ -1,66 +1,68 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
-Message-ID: <20030220034154.GE3855@phunnypharm.org>
-References: <20030211104206.A21359@lst.de> <20030216062841.GC1748@phunnypharm.org> <20030220011630.B10596@lst.de> <20030220003150.GD3855@phunnypharm.org> <20030220013623.A10813@lst.de>
-Mime-Version: 1.0
-In-Reply-To: <20030220013623.A10813@lst.de>
+Message-ID: <3E54387D.1050502@cs.unc.edu>
+From: Justin Hensley <hensley@cs.unc.edu>
+MIME-Version: 1.0
+Subject: Re: DMA question
+References: <3E52EC63.6020101@cs.unc.edu> <20030218225408.A1121@morpheus>
+In-Reply-To: <20030218225408.A1121@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 19 19:43:14 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Feb 19 18:08:06 2003
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christoph Hellwig <hch@lst.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Feb 20, 2003 at 01:36:23AM +0100, Christoph Hellwig wrote:
-> On Wed, Feb 19, 2003 at 07:31:50PM -0500, Ben Collins wrote:
-> > BTW, I've redone a lot of what you sent in the patch to clean up sbp2
-> > more. Getting this device stuff working would put the nail in the coffin
-> > though. Let me know what interface I can use, send a patch for the scsi
-> > layer or whatever, and I'll give it a quick test.
-> 
-> I'll hack something up if you send me the current version of sbp2
-> (e.g. as patch against 2.5.62)
+We're doing some research on using graphics hardware to perform image 
+processing.   We'll have several (at least 2) PointGrey 1394 cameras 
+attached to a single machine, and we'll want to get video from the 
+cameras to the video card with as little overhead as possible.
 
-You said you couldn't test this, right?
+Basically, we have some algorithms that are able to perform stereo 
+reconstruction on graphics hardware.  We are putting together a demo for 
+CVPR, and we'd like to keep the processor as idle as possible, while 
+doing stereo reconstruction in real-time.  So, the ideal solution would 
+be a DMA from the 1394 interface straight to the texture memory on the 
+video card.
 
-What I was really looking for was something like this (serious psuedo):
+-j
 
-sbp2_probe()
-{
-	...
+Dan Maas wrote:
 
-	/* Allocate a base Scsi_Device structure, with additional space
-	 * for our local data. There's already a function like this but
-	 * it may need to be exposed */
-	Scsi_Device sdev = scsi_alloc_device(sizeof(sbp2_scsi_dev_local_data));
+>* Justin Hensley (hensley@cs.unc.edu) wrote:
+>  
+>
+>>Is it possible to supply video1394 with the location of it's memory 
+>>buffer?  Basically, I'd like to DMA straight from 1394 into a buffer 
+>>allocated with glXAllocMemoryNV() for use with NVIDIA's 
+>>NV_pixel_data_range extension.  I'm doing some work using the video card 
+>>to perform processing, and don't want the processor to waste time 
+>>copying buffers.
+>>    
+>>
+>
+>This is theoretically possible but not currently implemented. I have
+>been thinking about zero-copy DMA for rawiso (our new generic
+>isochronous API). It may be a while before I have time to work on it
+>again though...
+>
+>Just curious, are you using video1394 to transmit DV, or something
+>else?
+>
+>Regards,
+>Dan
+>
+>
+>-------------------------------------------------------
+>This SF.net email is sponsored by: SlickEdit Inc. Develop an edge.
+>The most comprehensive and flexible code editor you can use.
+>Code faster. C/C++, C#, Java, HTML, XML, many more. FREE 30-Day Trial.
+>www.slickedit.com/sourceforge
+>_______________________________________________
+>mailing list linux1394-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>  
+>
 
-	sbp2_scsi_dev_local_data *sdev_data = &sdev->devdata;
-
-	/* Setup our local data */
-	...
-
-	/* Register the new device. Basically sets the scsi mid-layer
-	 * data and assigns the bus/target to the device as part of the
-	 * scsi_host. It then probes for lun's if appropriate and scans
-	 * the device. Can return error */
-	scsi_register_device(sdev, scsi_host, bus, target);
-
-	...
-}
-
-
-This would atleast cleanup sbp2 since I wouldn't have to have a list and
-a limit on the number of scsi devices attached to a single 1394 host.
-For removal, I could easily go through scsi_host->my_devices and call a
-scsi_unregister_device()/scsi_free_device() pair to get rid of it.
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
 
 
 
