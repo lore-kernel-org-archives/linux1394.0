@@ -1,197 +1,86 @@
-Subject: Announce: virt1394 (was Re: just found the async write bug)
-References: <000b01c27edf$2e1aa4a0$b50aa8c0@mknecht>
-From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <000b01c27edf$2e1aa4a0$b50aa8c0@mknecht>
-Message-ID: <m3vg3lh7fs.fsf@localhost.localdomain>
+Message-ID: <3DBE56CB.7030407@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-=-="
+Subject: Re: rawiso update & documentation
+References: <20021025233437.A15431@morpheus> <3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus> <3DBBEBA1.6000108@ict.tuwien.ac.at> <20021027154503.A19415@morpheus> <3DBD36DB.4050504@ict.tuwien.ac.at> <20021028094050.A20979@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 29 02:23:05 2002
+Date: Tue Oct 29 01:38:03 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: 'linux1394-devel' <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
---=-=-=
-Content-Type: text/plain
+Dan Maas wrote:
+> The re-entrancy issue remains however. The packet handler is called
+> multiple times from raw1394_loop_iterate() (and currently it is also
+> called from within raw1394_iso_start(), although I think it would be a
+> good idea to change that). What should happen if the packet handler
+> calls some other function in libraw1394? This could get messy -
+> e.g. if it calls raw1394_destroy_handle(), raw1394_loop_iterate() must
+> notice that and stop trying to queue packets!
 
-"Mark Knecht" <mknecht@controlnet.com> writes:
+Must it? It also could continue to queue the packets; it is just a 
+matter of definition, what will happen in that case...
+It will not be able to get new packets from the kernel (because the file 
+descriptor is destroyed). But it could continue to handle the queued 
+packets.
+Another (probably cleanser solution) would be, that one call to 
+raw1394_loop_iterate just processes one isochronous packet. So you would 
+have to remember the current position in the iso receive buffer 
+somewhere in the handle data structure. Then raw1394_destroy_handle 
+would empty that buffer and the next call of raw1394_loop_iterate would 
+not cause a packet handler to be called.
+So that would reestablish the old policy that one call to 
+raw1394_loop_iterate causes the call of (at most) one handler.
+On the other hand that approach has the major drawback, that we could no 
+more use poll to check, if raw1394_loop_iterate would block. Therefore 
+we could add a new function that returns, whether raw1394_loop_iterate 
+would block (i.e. there is iso data pending or poll reports pending data).
 
-> Kurt wrote "months"
-> 
-> Mark thought "years"
-> 
-> ;-)
-> 
-> Answer on testing - "No, because no one gets paid and no one wants to do
-> it." This is a really big problem all though Linux development circles. It's
-> a really big problem...
+> I think perhaps it would be best to allow libraw1394 function calls,
+> and set up some mechanism (e.g. a "I'm in the packet handler" flag) to
+> prevent unwanted behavior.
 
-While we're on the subject of testing, I'ld like to introduce a new
-driver I've been writing: virt1394.  It's a virtual 1394 host
-controller driver, so it plays the same role as pcilynx.c and
-ohci1394.c, however it's only software.  Using an ioctl, it is
-possible to add hosts to the driver, and the subsystem will think that
-a new host controller was just (pci) hotplugged.  Using another ioctl
-these virtual hosts can be plugged together, corresponding to 1394
-hotplug events, and the virtual driver will simulate a bus reset and
-the hosts will send out (synthesized) self ID packets, which the
-subsystem receives as ususal.  Now the hosts form a bus and using
-raw1394 you can connect one userspace application to one host and
-another application to the other host.  The two programs can
-communicate through the virtual bus, and each of the hosts will have
-different node IDs and different EUIs.
+The old policy was, that calls from within a handler were allowed and 
+the application programmer has to care, if that could cause problems in 
+his application. The root of this policy is probably, that it is allowed 
+to call raw1394_loop_iterate within one thread; and since the handler is 
+executed in the same thread, it might call raw1394_loop_iterate. But of 
+course we could change that policy.
 
-This stuff is useful for testing raw1394 applications that should run
-on several devices, but the testing uses only one PC.  Of course, it's
-also possible to have only one program using two (or more) hosts,
-sending stuff to one host and verifying the received data on the
-other.  This could be used to write testcases for the core stack, we
-could cover a lot of the code in the stack this way.
+> rawiso does not use the queued read() interface. Isochronous
+> transmission status needs to be updated with as little latency as
+> possible, so it uses a special ioctl() that returns the very latest
+> status of the ringbuffer.
 
-The simulation is fairly accurate - the hosts added to virt1394 can be
-confiured to have any number of ports, any speed, link active or not,
-IRM contender or not.  Of course this can't be used with an actual
-physical bus, but it should work under UML, which should give all
-sorts of benefits, for example, valgrinding the ieee1394 stack, when
-UML can be valgrinded.
+You still could use the queued read() interface. Just queue a request 
+similar to the old RAW1394_REQ_ISO_RECEIVE or RAW1394_REQ_BUS_RESET, 
+that notifies you about changes in the iso transmission status. I would 
+not expect latency problems. If you call raw1394_loop_iterate on a 
+regular basis (in a loop, as it is supposed to be used), the queue will 
+usually be empty (and if there are requests in the queue, they might 
+need small latency as well...).
+I think, it would be clean design, if we use that read mechanism for all 
+notifications from kernel to userspace. And for the other direction 
+(userspace to kernel) we should use either write or ioctl.
 
-I'll put up a web page for this eventually, but for now I've just
-attached virt1394.tar.gz, which contains the driver, an application
-that configures the driver, and a silly fcp program that tests the
-driver.
+> The problem is that raw1394_loop_iterate() must choose to perform
+> either one read() or one isochronous ioctl(). If isochronous activity
+> is pending but no queued event is pending, the read() will block!
+> poll() must provide some way to distinguish between a pending read()
+> event and isochronous (ioctl) activity.
 
-Kristian
+As I proposed above, you could also report the isochronous activity 
+using the read() syscall. And then poll would work as before.
 
+> I suppose I could add *another* ioctl() that tells you whether a read
+> event() or isochronous activity are pending
 
---=-=-=
-Content-Type: application/x-gzip
-Content-Disposition: attachment; filename=virt1394.tar.gz
-Content-Transfer-Encoding: base64
+Anyway it would not be correct, that poll reports, that there is data to 
+read and then a read would block (because only an ioctl works).
 
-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
-AAA=
-
---=-=-=--
+Manfred
 
 
 
