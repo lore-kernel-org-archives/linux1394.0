@@ -1,46 +1,37 @@
-Message-ID: <32897.10.0.0.148.1096727354.squirrel@10.0.0.148>
-Subject: Can a firewire device write to local memory?
-From: "Brian Wagener" <brian@forceconstant.com>
-MIME-Version: 1.0
+Subject: Re: [PATCH] khpsbpkt exists on suspend
+From: Nigel Cunningham <ncunningham@linuxmail.org>
+Reply-To: ncunningham@linuxmail.org
+In-Reply-To: <20041002083123.GB24322@suse.de>
+References: <20040923221018.GA15788@suse.de>
+	 <20041002083123.GB24322@suse.de>
+Message-Id: <1096721851.18552.6.camel@desktop.cunninghams>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct  2 07:34:24 2004
-Content-Type: text/plain;charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Sat Oct  2 06:00:32 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Olaf Hering <olh@suse.de>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-I am writing some firewire code to control a custom camera type device
-using libraw1394.  It has a register named IMAGE_WRITE_DATA_ADDRESS, which
-from what I understand from reading the docs for it, is where you can put
-a local memory pointer, then the ieee1394 device will automatically store
-data there, but I didn't know that this could even be done with firewire. 
-If you think it is possible what kind of address do you think should be
-put there?  Below is the snippets from the documentation I have about this
-feature.
+Hi.
 
-"Image data can be sent to a host computer via the 1394 interface.  The
-data is sent via a series of asynchronous block write transactions into
-the node address space of the host computer.  The camera is informed as to
-where the data through the use of the IMAGE_WRITE_DATA_ADDRESS"
+On Sat, 2004-10-02 at 18:31, Olaf Hering wrote:
+> sw-suspend does not work with our kernel.
+> khpsbpkt will die because down_interruptible returns -EINTR on suspend.
+> As a result, hpsb packet delivery will not work anymore after resume.
 
-"The IMAGE_WRITE_DATA_ADDRESS occupies 64 bits, The first 32-bits are the
-high part of the address, and the last 32-bits are the low part"
+I've applied the fix to the suspend2 tree fwiw.
 
-And here is a snippet of the code I am using to set this value.
+Nigel
+-- 
+Nigel Cunningham
+Pastoral Worker
+Christian Reformed Church of Tuggeranong
+PO Box 1004, Tuggeranong, ACT 2901
 
-  uint32 lnWriteAddress[2];
-  lnWriteAddress[0] = ( (uint32)mpImageBuffer & 0xFFFF0000 ) >> 16 ;
-  lnWriteAddress[1] = (uint32)mpImageBuffer & 0xFFFF ;
-
-  mcFirewireBus.Write(mnMyFirewireNode,
-                      IMAGE_WRITE_ADDRESS_REGISTER,
-                      sizeof(lnWriteAddress),
-                      (uint8 *)lnWriteAddress);
-
-
-
-Thanks,
-Brian
+Many today claim to be tolerant. True tolerance, however, can cope with others
+being intolerant.
 
 
 
