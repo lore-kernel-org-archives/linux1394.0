@@ -1,47 +1,72 @@
-Subject: RE: Minimize the latancy of DVTS
-Message-ID: <OF22EAE03D.3943990E-ONC1256CD5.000302B1@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: building libraw
+Message-ID: <20030221193943.A12249@morpheus>
+References: <1045870464.3484.2519.camel@stevek>
+Mime-Version: 1.0
+In-Reply-To: <1045870464.3484.2519.camel@stevek>; from kinnebergsteve@acmsystems.com on Fri, Feb 21, 2003 at 03:34:20PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 21 16:57:16 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Feb 21 16:40:14 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: Dan Maas <dmaas@maasdigital.com>, linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>, bcollins@debian.org
 
-> > > Is there an oscilator/crystal on the ieee1394 PCI adapter that
-> > > is used to generate the 8 KHz clock, or does it use the PCI
-> > > bus as its source?
-> >
-> > I have no idea...
->
->   All of the commercially available 1394a Phys run from crystal-based
-> oscillator at 24.576MHz, which is divided by 3072 digitally to get you
-down
-> to exactly 8KHz. I say 'exactly' 8KHz, because this is ONLY true if the
-> crystal is EXACTLY 24.576 MHz, and they are not. The 1394 spec allows the
-> crystal to vary by 100 parts per million. (100ppm) This means that the
-two
-> cards are pretty much guaranteed to be running at very slightly different
-> frequencies, and is actually one major reason why 1394 packets cannot
-have
-> unlimited run length. If you want to work out that causes of this
-> mathematically, I'll be happy to help. I've done it before, but do not
-> remember the answer to how long you can expect the system to run before
-you
-> are likely to see a missing packet.
+Ben, when you changed the ieee1394 ioctls you forgot to update
+libraw. It's going to need to distribute ieee1394-ioctl.h and call the
+new rawiso ioctls. I am really busy so I won't be able to work on this
+for a few days, plus I can't run SVN trunk anymore to test it. Do you
+have time to take care of this?
 
-Thanks for your comment.
+[ Steve, this is a separate problem from yours - I think you might
+need to install libtool, autoconf, and/or automake - but you won't be
+able to compile rawiso due to the ioctl changes ]
 
-I think this is the cause of the problem I=B4m seeing. Do you know if
-diffrent manufactures use more or less exact crystals? Now I=B4m using
-the cheapest IEEE1394 adapter I could find. Do you think a "better"
-card would use a more exact crystal?
-
-/Mathias
+Regards,
+Dan
 
 
+* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
+> I think I'm missing something here.  I downloaded the latest libraw from
+> svn so that I could try out some rawiso stuff with satsend/satget, but
+> when I run autogen.sh, I get an error about it not being able to find
+> ltmain.sh and configure.in.
+> 
+> I'm a bit of a newbie regarding autoconf/automake stuff so any help is
+> greatly appreciated.  Below is the output from autogen.sh:
+> 
+> I am going to run ./configure with no arguments - if you wish 
+> to pass any to it, please specify them on the ./autogen.sh command line.
+> /usr/bin/m4: configure.in: No such file or directory
+> automake: configure.ac: installing `./install-sh'
+> automake: configure.ac: installing `./mkinstalldirs'
+> automake: configure.ac: installing `./missing'
+> configure.ac: 142: required file `./ltmain.sh' not found
+> automake: Makefile.am: installing `./COPYING'
+> autoconf: configure.in: No such file or directory
+> ./autogen.sh: ./configure: No such file or directory
+> 
+> 
+> Thanks,
+> -- 
+> Steve Kinneberg
+> ACM Systems
+> 3034 Gold Canal Drive
+> Rancho Cordova, CA  95670
+> Phone: (916) 463-7987
+> Email: kinnebergsteve@acmsystems.com
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: SlickEdit Inc. Develop an edge.
+> The most comprehensive and flexible code editor you can use.
+> Code faster. C/C++, C#, Java, HTML, XML, many more. FREE 30-Day Trial.
+> www.slickedit.com/sourceforge
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
