@@ -1,60 +1,112 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: 1394b
-Message-ID: <002601c285a0$9b446e90$b50aa8c0@mknecht>
+Subject: 2.5 bk current ohci1394 breakage
+From: "James H. Cloos Jr." <cloos@jhcloos.com>
+Message-ID: <m3wunqkc61.fsf@lugabout.jhcloos.org>
 MIME-Version: 1.0
-In-Reply-To: <20021105121340.CLTD3351.mta2-svc.business.ntl.com@[10.137.101.71]>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov  6 06:34:19 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Wed Nov  6 06:26:11 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: blah@tesco.net, linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-What 1394b Adapter card is this? This is likely the first OHCI controller
-tested here for 1394b, so it would be good to get a couple more spread
-around to see if the problems are consistent. I'll but one if you can tell
-me where to get it.
+I've been partially able to upgrade to 2.5, but am unable to use my
+sbp2 disk (where all my bk clones and other source mirrors are).
 
-Thanks
+Booted into bk 2.5.46+ current as of a few hours ago (I cannot access
+the bk tree, so I cannot specify the exact cset) with init=/bin/bash
+for testing, I get this when modprobing 1394 modules:
 
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of
-blah@tesco.net
-Sent: Tuesday, November 05, 2002 4:14 AM
-To: linux1394-devel@lists.sourceforge.net
-Subject: 1394b
+modprobe ieee1394 is OK.
 
+modprobe ohci1394 gives:
 
-I have a 1394b card which I would like to try to get working properly with
-Linux (although my OHCI knowledge is poor!).
+ohci1394: $Rev: 601 $ Ben Collins <bcollins@debian.org>
+ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[10]  MMIO=[f6ffd000-f6ffd7ff]  Max Packet=[2048]
+Debug: sleeping function called from illegal context at mm/page_alloc.c:428
+Call Trace:
+ [<c0116b28>] __might_sleep+0x54/0x5c
+ [<c0133dcc>] __alloc_pages+0x24/0x254
+ [<c0216cb7>] scrup+0x6b/0xf8
+ [<c0134024>] __get_free_pages+0x28/0x60
+ [<c0116dd3>] dup_task_struct+0x47/0xbc
+ [<c0117808>] copy_process+0xa0/0xa90
+ [<c011826c>] do_fork+0x74/0x128
+ [<c0118de6>] __call_console_drivers+0x3e/0x50
+ [<c0108967>] kernel_thread+0x77/0x8c
+ [<e08184f8>] nodemgr_host_thread+0x0/0xa0 [ieee1394]
+ [<c01088e4>] kernel_thread_helper+0x0/0xc
+ [<e0818776>] nodemgr_add_host+0x8a/0xf0 [ieee1394]
+ [<e08184f8>] nodemgr_host_thread+0x0/0xa0 [ieee1394]
+ [<e0815bd8>] highlevel_add_host+0x30/0x5c [ieee1394]
+ [<e081574c>] hpsb_add_host+0x40/0x58 [ieee1394]
+ [<e08219c7>] ohci1394_pci_probe+0x49f/0x4b4 [ohci1394]
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<c01caa99>] pci_device_probe+0x41/0x5c
+ [<e0823674>] ohci1394_pci_tbl+0x0/0x38 [ohci1394]
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e08236c0>] ohci1394_pci_driver+0x0/0xa0 [ohci1394]
+ [<c0208077>] bus_match+0x37/0x60
+ [<c0208170>] driver_attach+0x4c/0x80
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e0823700>] ohci1394_pci_driver+0x40/0xa0 [ohci1394]
+ [<c0208428>] bus_add_driver+0x60/0x80
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e0821d68>] .rodata+0x88/0x780 [ohci1394]
+ [<e0823710>] ohci1394_pci_driver+0x50/0xa0 [ohci1394]
+ [<c02089f5>] driver_register+0x69/0x84
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<c01cab92>] pci_register_driver+0x42/0x54
+ [<e08236e8>] ohci1394_pci_driver+0x28/0xa0 [ohci1394]
+ [<e0821caf>] ohci1394_init+0xb/0x3c [ohci1394]
+ [<e08236c0>] ohci1394_pci_driver+0x0/0xa0 [ohci1394]
+ [<c011a12d>] sys_init_module+0x515/0x5ec
+ [<e081f060>] get_phy_reg+0x0/0xa8 [ohci1394]
+ [<c010a3bf>] syscall_call+0x7/0xb
 
-To set the scene: with RH8, when I plug in a 1394b SBP device, the config
-ROM is read at S400. The ORB pointer is written (again at S400) but the
-login ORB fetch fails with an address error, the host then comes up with:
-sbp2: Error logging into SBP-2 device - login timed-out
-sbp2: sbp2_login_device failed
+ieee1394: Host added: Node[00:1023]  GUID[424fc0002de51021]  [Linux OHCI-1394]
 
-I've then modified the two places in the source code where SPEED_400 occurs:
-ieee1394_core.c appears to assume a maximim of S400 in the speed map and
-sbp2.c also can also limit the maximum speed). The config ROM reads don't
-show up on the bus analyser (presuambly because they are S800) but the login
-still fails (presuambly because of the ORB fetch that failed at S400).
+A mod probe of sbp2 without a cable in the 1394 port works, but when a
+drive in connected a modprobe of sbp2 gives another call trace and
+locks up the box hard.  SysRq worked once to reboot but usually even
+it would not do anything.
 
-Any ideas as to where to go from here?
+Obviously from the call trace above the bug is in the helper thread.  
+That function looks like:
 
+patch    1.12 | static int nodemgr_host_thread(void *__hi)
+patch    1.12 | {
+patch    1.12 | 	struct host_info *hi = (struct host_info *)__hi;
+patch    1.12 | 
+patch    1.12 | 	/* No userlevel access needed */
+patch    1.12 | 	daemonize();
+patch    1.12 | 
+bcollins 1.13 | 	strcpy(current->comm, "knodemgrd");
+bcollins 1.15 | 	
+patch    1.12 | 	/* Sit and wait for a signal to probe the nodes on the bus. This
+bcollins 1.13 | 	 * happens when we get a bus reset. */
+bcollins 1.15 | 	while (!down_interruptible(&hi->reset_sem) &&
+bcollins 1.15 | 	       !down_interruptible(&nodemgr_serialize)) {
+bcollins 1.13 | 		nodemgr_node_probe(hi->host);
+bcollins 1.15 | 		up(&nodemgr_serialize);
+bcollins 1.15 | 	}
+patch    1.12 | #ifdef CONFIG_IEEE1394_VERBOSEDEBUG
+patch    1.12 | 	HPSB_DEBUG ("NodeMgr: Exiting thread for %s", hi->host->driver->name);
+patch    1.12 | #endif
+patch    1.12 | 
+patch    1.12 | 	complete_and_exit(&hi->exited, 0);
+patch    1.12 | }
 
+Above from linux.bkbits.net; the code at svn.linux1394.org is the same
+in TRUNK.
 
+Does something in the while loop need to change to work with current
+kernels?
 
--------------------------------------------------------
-This sf.net email is sponsored by: See the NEW Palm
-Tungsten T handheld. Power & Color in a compact size!
-http://ads.sourceforge.net/cgi-bin/redirect.pl?palm0001en
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
+-JimC
 
 
 
