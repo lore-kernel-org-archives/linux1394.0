@@ -1,41 +1,38 @@
-Message-Id: <200307292253.h6TMriU3006741@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: sbp2: login-error message wording correct?
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: ia64
+Message-ID: <20030729171517.A22657@morpheus>
+References: <24089400.1059467424491.JavaMail.www@wwinf0501>
+Mime-Version: 1.0
+In-Reply-To: <24089400.1059467424491.JavaMail.www@wwinf0501>; from berlemont.hauw@wanadoo.fr on Tue, Jul 29, 2003 at 10:30:24AM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 29 15:55:01 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Tue Jul 29 14:16:02 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexis BERLEMONT <berlemont.hauw@wanadoo.fr>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
 
-In sbp2_login_device():
+* Alexis BERLEMONT (berlemont.hauw@wanadoo.fr) wrote:
+>   /*raw1394_iso_write(handle, 4, 0, 0 , 1,
+>   raw1394_set_iso_handler(handle, 2 , my_iso_handler);
+>   raw1394_start_iso_rcv(handle, 2);
 
-	/*
-	 * Wait for login status (up to 20 seconds)... 
-	 */
-	if (sbp2util_down_timeout(&scsi_id->sbp2_login_complete, 20*HZ)) {
-		SBP2_ERR("Error logging into SBP-2 device - login timed-out");
-		return(-EIO);
-	}
+You are using the old/legacy isochronous API, which is not
+well-supported. I suggest you try using the newer rawiso API. rawiso
+should be 64-bit clean and fully supports PCI DMA mapping, which I
+believe IA-64 requires.
 
-	/*
-	 * Sanity. Make sure status returned matches login orb.
-	 */
-	if (scsi_id->status_block.ORB_offset_lo != scsi_id->login_orb_dma) {
-		SBP2_ERR("Error logging into SBP-2 device - login timed-out");
-		return(-EIO);
-	}
+Here are sample programs that use the rawiso API:
+http://dcine.dyndns.org/stuff/ieee1394/dvin.c
+http://dcine.dyndns.org/stuff/ieee1394/dvout.c
 
-If the returned status is different, does it really mean that the
-"login timed out", or is that a cut'n'paste mistake here?
-Wouldn't be a slightly different message for the 2nd error case
-be more helpful than two indistinguishable strings, anyway?
--- 
-Stefan Richter
--=====-=--== -=== ====-
-http://arcgraph.de/sr/
+These programs send and receive DV streams, but it should be easy to
+modify them for your purposes. (they have GPL license headers but I
+hereby give you permission to do whatever you want with them).
 
+Regards,
+Dan
 
 
 
