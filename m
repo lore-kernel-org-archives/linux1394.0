@@ -1,43 +1,34 @@
-From: =?iso-8859-1?Q?Carsten_K=FCbler?= <kuebler@ira.uka.de>
-Subject: AW: Problems with new rawISO - API.
-Message-ID: <JLEJKDDDJJPLMPDKAIMOKEAICBAA.kuebler@ira.uka.de>
+From: Eric Deveaud <edeveaud@pasteur.fr>
+Subject: Re: sbp2 hangs report on powerPC
+In-Reply-To: <200211282235.gASMZ65e022243@hirsch.in-berlin.de>
+Message-ID: <Pine.LNX.4.44.0211290900540.16316-100000@bulgroz.sis.pasteur.fr>
 MIME-Version: 1.0
-In-Reply-To: <1038339896.19637.363.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 29 04:25:13 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Fri Nov 29 00:08:02 2002
+Content-Type: TEXT/PLAIN; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>, Travis Griggs <tgriggs@keyww.com>
-Cc: "Linux1394-Devel@Lists.   Sourceforge. Net" <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello Dan,
+On Thu, 28 Nov 2002, Stefan Richter wrote:
 
-> > Carsten, those programs are for testing ISO xmit/rcv between
-> two PCs (or
-> > between two 1394 cards in the same PC). When they work, you should be
-> > able to start howdysend (ISOPutter) in one terminal and howdyget
-> > (ISOGetter) in another terminal. In the get terminal, you should see a
-> > quickly repeating stream of Hello World XXXXXXXX where XXXXXXXX is an
-> > incrementing hex value. Good luck.
+> On 28 Nov, you wrote to linux1394-devel@lists.sourceforge.net:
+> > <URL:http://www-alt.pasteur.fr/~edeveaud/misc/sbp2-pb.txt>
 >
-> Okay, I just tested between 2 cards, and it they are working fine for me
-> too. Carsten, once you see ISOGetter/howdyget working in the console, I
-> recommend you redirect the output to a text file, and then view it.
-> Otherwise, the odd output to the console may deceive you.
+> 404 Not Found
 
-Ok, that was my mistake. I tried to send and receive with the same
-firewirecard. That doesn't work.
-howdyget iterates in the eventloop, but receives nothing. Using two
-different computers
 
-A short question:
-* Is an iso-channel an "1 x n" connection or a "m x n" connection?
-* Should an firewirecard be able to send and receive on the same channel?
+oops a typo
+corect URL is
+<URL:http://www-alt.pasteur.fr/~edeveaud/Misc/sbp2-pb.txt>
 
-Thanks
-  Carsten
+	Eric
+--=20
+> En plus, question "self esteem", Linux, c'est autre chose ("yeah, j'ai
+> reussi a compiler un noyau !" :-)
+Moi je le fais faire par gcc.
+-+- MB in Guide du linuxien pervers - "Bien configurer son =E9gos" -+-
 
 
 
