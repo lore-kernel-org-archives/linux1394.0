@@ -1,35 +1,43 @@
-Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-From: Mark Knecht <markknecht@comcast.net>
-In-Reply-To: <4043CF1A.3090907@bitplanet.net>
-References: <20040301225323.12070.qmail@web60301.mail.yahoo.com>
-	 <4043C797.3020909@bitplanet.net> <4043CD22.3090607@controlnet.com>
-	 <4043CF1A.3090907@bitplanet.net>
-Message-Id: <1078192599.2800.1.camel@marksmusic.myvnc.com>
-Mime-Version: 1.0
+Message-Id: <200403020049.i220nM0f006362@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 1394 ipod: transmit packet size 8 is too big
+In-Reply-To: <1078186424.2088.21.camel@tarm.stanford.edu>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  1 18:10:02 2004
-Content-Type: text/plain; charset=iso-8859-1
+Date: Mon Mar  1 17:03:00 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
-Cc: Mark Knecht <mknecht@controlnet.com>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: casebolt@stanford.edu
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2004-03-01 at 16:02, Kristian Høgsberg wrote:
+On  1 Mar, Tarmigan Casebolt wrote:
+> Thanks, the patch worked and I can now mount the ipod as an hfsplus
+> partition as `mount -t hfsplus /dev/sdb /mnt/ipod`  Note this was not
+> sdb[1,2,3] that showed up in dmesg.  Anyway that part worked very well.
 
-> 
-> There's a PCI card version available from
-> 
-> 	http://fwdepot.com/thestore/product_info.php/products_id/481
-> 
-> ... it's $62.  I'm sure an adapter card would work as well, and it's a 
-> pretty standard device, but I've never worked with those myself.
-> 
-> Kristian
-> 
+Good to hear that. You could try raw read operation without hfs+
+in the way by "dd count=100k < /dev/sdb > /tmp/test" or similar.
+That should assure that the forced payload of 2048 is actually
+acceptable. If you do that in two sessions into two testfiles you
+could even verify the two results with diff.
 
-Thanks very much for the pointer. That was quick. I ordered one for
-work. 3 day shipping, so maybe by early next week I'll be able to say
-whether the card works OK or not.
+> Trying to "eject" the ipod didn't work as well.  After umount  I did
+> `rmmod ohci1394` `rmmod sbp2` `rmmod ieee1394` `rmmod hfsplus` though I
+> probably should have done the hfsplus stuff first.
+
+"umount /mnt/ipod" --- After that the ipod can practically be
+unplugged. Run also a "modprobe -r sbp2" after umount and before
+unplugging to be really on the safe side. There is no dependency
+upon hfsplus or vice versa. There is not even a dependency of
+sbp2 on ohci1394... at least not in theory. Obviously the scsi
+layer did not tolerate that sdb was inaccessible since you
+removed ohci1394. But the question is where that IO came from
+after umount.
+-- 
+Stefan Richter
+-=====-=-=-- --== ---=-
+http://arcgraph.de/sr/
 
 
 
