@@ -1,31 +1,52 @@
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: does anyone have 1394 working on 2.6.9-rcX?
-Message-Id: <20040929115214.1d44fa4a.billfink@mindspring.com>
-In-Reply-To: <BAY9-F41wPiyAphwFut00006f08@hotmail.com>
-References: <BAY9-F41wPiyAphwFut00006f08@hotmail.com>
-Mime-Version: 1.0
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: libiec61883 update
+In-reply-to: <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
+Message-id: <20040929001232.2faaf045.hugo@hugovil.com>
+MIME-version: 1.0
+References: <1093658780.8987.11.camel@localhost.localdomain>
+ <20040924085304.0841987e.hvilleneuve@cvds.com>
+ <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 29 08:53:07 2004
-Content-Type: text/plain; charset=US-ASCII
+Date: Wed Sep 29 07:44:09 2004
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: sean darcy <seandarcy@hotmail.com>
+To: dan@dennedy.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 28 Sep 2004, Sean Darcy wrote:
+On Fri, 24 Sep 2004 11:56:50 -0400 (EDT)
+<dan@dennedy.org> wrote:
 
-> ls /sys/bus/ieee1394/devices/fw-host0/
-> detach_state  is_busmgr     is_irm        node_count    power/
-> in_bus_reset  is_cycmst     is_root       nodes_active  selfid_count
+> > 	I tried the new libiec61883 with local plugs, but I'm having problems
+> > 	when registering the new plugs. I noticed that in the kernel ieee1394
+> > 	source tree, there are certain plugs that are created by default.
+> > 	Maybe it is the reason why the new plug registration fails. I will
+> > 	look more into that.
 > 
-> all of which are 0, except for in_bus_reset which is 1.
+> I think this only happens when you are running the CMP module (required by
+> the amdtp module). See if it is running, and if so, unload it and see if
+> it now works. Thank you for the followup.
 
-If in_bus_reset is always 1, then this would seem to be the source
-of your problem, since I assume it indicates you're in a bus reset
-loop.  This could be caused I guess by either a kernel driver bug
-or a hardware or physical cabling issue.
+Hi Dan,
 
-						-Bill
+	I removed the CMP and AMDTP modules, and I can go further now in the plug registration process. I can see that message appear though: "Failed to get the oMPR plug for node...", and after that I get a segfault when the failover code tries to deallocate the isochronous channel (in the channel_modify function). I'm working on that segfault and I will keep you updated.
+
+	Hugo.
+
+
+------------------
+ Hugo Villeneuve
+
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
+-- 
+------------------
+ Hugo Villeneuve
+
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
 
 
 
