@@ -1,45 +1,105 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: inappropriate use of in_atomic()
-Message-Id: <20050310204006.48286d17.akpm@osdl.org>
-Mime-Version: 1.0
+From: Gene Heskett <gene.heskett@verizon.net>
+Subject: Re: 2.6.11-mm2 vs audio for kino and tvtime
+In-reply-to: <20050308224441.2e29f895.akpm@osdl.org>
+Reply-to: gene.heskett@verizon.net
+Message-id: <200503101802.34407.gene.heskett@verizon.net>
+MIME-version: 1.0
+References: <200503082326.28737.gene.heskett@verizon.net>
+ <20050308224441.2e29f895.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 10 20:44:11 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar 10 15:02:54 2005
+Content-type: text/plain; charset=us-ascii
+Content-transfer-encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Paul Mackerras <paulus@samba.org>, Jean Tourrilhes <jt@bougret.hpl.hp.com>, javier@tudela.mad.ttd.net, linux-fbdev-devel@lists.sourceforge.net, acpi-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, Roland Dreier <roland@topspin.com>
-Cc: linux-kernel@vger.kernel.org
+To: linux-kernel@vger.kernel.org
+Cc: Andrew Morton <akpm@osdl.org>, video4linux-list@redhat.com, linux1394-devel@lists.sourceforge.net, sensors@stimpy.netroedge.com
 
-in_atomic() is not a reliable indication of whether it is currently safe
-to call schedule().
+On Wednesday 09 March 2005 01:44, Andrew Morton wrote:
+>Gene Heskett <gene.heskett@verizon.net> wrote:
+>> Greetings Andrew;
+>
+>g'day.
+>
+>> 2.6.11-mm2 seems to work, mostly.
+>>
+>> First, the ieee1394 stuff seems to have fixed up that driver, and
+>> kino can access my movie cameras video over the firewire very
+>> nicely without applying the bk-ieee1394-patch.  The camera has
+>> builtin stereo mics in it, but nary a peep can be heard from it
+>> thru the firewire.  Am I supposed to be able to hear that?
+>
+>Was it working with 2.6.11+bk-ieee1394.patch?  Or with anything
+> else?
 
-This is because the lockdepth beancounting which in_atomic() uses is only
-accumulated if CONFIG_PREEMPT=y.  in_atomic() will return false inside
-spinlocks if CONFIG_PREEMPT=n.
+Yes, as long as that patch was applied.
 
-Consequently the use of in_atomic() in the below files is probably
-deadlocky if CONFIG_PREEMPT=n:
+>Cc'ed linux1394-devel@lists.sourceforge.net
+>
+>> Second, I have a pdHDTV-3000 card, and up till now I've been
+>> overwriting the bttv stuffs with the drivers in pcHDTV-1.6.tar.gz
+>> by doing a make clean;make;make install.  But now thats broken,
+>> and the error message doesn't seem to make sense to this old K&R C
+>> guy.
+>>
+>> The error exit:
+>> make[1]: Entering directory `/usr/src/linux-2.6.11-mm2'
+>>   CC
+>> [M] 
+>> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.o
+>> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:36
+>>2: error: unknown field `id' specified in initializer
+>> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:36
+>>2: warning: missing braces around initializer
+>> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:36
+>>2: warning: (near initialization for
+>> `bttv_i2c_client_template.released')
+>> make[2]: ***
+>> [/usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.o]
+>> Error 1
+>> make[1]: ***
+>> [_module_/usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver]
+>> Error 2
+>> make[1]: Leaving directory `/usr/src/linux-2.6.11-mm2'
+>> make: *** [modules] Error 2
+>>
+>> The braces are indeed there.
+>
+>What's pcHDTV-1.6.tar.gz?  If it was merged up then these things
+> wouldn't happen.
+>
+>CC'ed video4linux-list@redhat.com
+>
+>> Third, somewhere between 2.6.11-rc5-RT-V0.39-02 and 2.6.11, I've
+>> lost my sensors except for one on the motherboard called THRM by
+>> gkrellm-2.28.  Nothing seems to be able to bring the w83627hf back
+>> to life.
+>
+>CC'ed sensors@Stimpy.netroedge.com
 
-	arch/ppc64/kernel/viopath.c
-	drivers/net/irda/sir_kthread.c
-	drivers/net/wireless/airo.c
-	drivers/video/amba-clcd.c
-	drivers/acpi/osl.c
-	drivers/ieee1394/ieee1394_transactions.c
-	drivers/infiniband/core/mad.c
+That I got, somewhere in trying to build a working kernel without the 
+config_broken, i2c-isa got lost.  Restored that and all is well in 
+that dept.
 
-Note that the same beancounting is used for the "scheduling while atomic"
-warning, so if the code calls schedule with locks held, we won't get a
-warning.  Both are tied to CONFIG_PREEMPT=y.
+I've got 3 patches that remove the '&& EXPERIMENTAL' from the Kconfigs 
+for the nforce2 stuffs, and even posted one here, but got .000zip 
+response, so I don't know if they are welcome or not...
+>
+>--
+>video4linux-list mailing list
+>Unsubscribe
+> mailto:video4linux-list-request@redhat.com?subject=unsubscribe
+> https://www.redhat.com/mailman/listinfo/video4linux-list
 
-The kernel provides no reliable runtime way of detecting whether or not it
-is safe to call schedule().
-
-Can we please find ways to change the above code to not use in_atomic()? 
-Then we can whack #ifndef MODULE around its definition to reduce
-reoccurrences.  Will probably rename it to something more scary as well.
-
-Thanks.
+-- 
+Cheers, Gene
+"There are four boxes to be used in defense of liberty:
+ soap, ballot, jury, and ammo. Please use in that order."
+-Ed Howdershelt (Author)
+99.34% setiathome rank, not too shabby for a WV hillbilly
+Yahoo.com attorneys please note, additions to this message
+by Gene Heskett are:
+Copyright 2005 by Maurice Eugene Heskett, all rights reserved.
 
 
 
