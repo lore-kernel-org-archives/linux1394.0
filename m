@@ -1,39 +1,34 @@
-From: Ben Collins <bcollins@debian.org>
+From: Jork <jork-linux1394-devel@os.inf.tu-dresden.de>
 Subject: Re: OHCI 1394 module usage count
-Message-ID: <20030910122038.GH946@phunnypharm.org>
-References: <Pine.A41.4.56.0309100951010.25310@os.inf.tu-dresden.de> <20030910082141.GA26408@localhost> <Pine.A41.4.56.0309101045400.41614@os.inf.tu-dresden.de> <20030910091809.GB26408@localhost> <Pine.A41.4.56.0309101430270.41614@os.inf.tu-dresden.de>
-Mime-Version: 1.0
-In-Reply-To: <Pine.A41.4.56.0309101430270.41614@os.inf.tu-dresden.de>
+In-Reply-To: <20030910112859.GC946@phunnypharm.org>
+Message-ID: <Pine.A41.4.56.0309101433480.41614@os.inf.tu-dresden.de>
+References: <Pine.A41.4.56.0309100951010.25310@os.inf.tu-dresden.de>
+ <20030910082141.GA26408@localhost> <Pine.A41.4.56.0309101045400.41614@os.inf.tu-dresden.de>
+ <20030910112859.GC946@phunnypharm.org>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 10 05:54:07 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Sep 10 05:38:13 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jork <jork-linux1394-devel@os.inf.tu-dresden.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, Sep 10, 2003 at 02:33:22PM +0200, Jork wrote:
-> Arne,
-> 
-> > No, you can?t. Let us take ieee1394 and sbp2 as an example.
-> 
-> Right, there the usage count/used by is handled correctly. But I can
-> remove the ohci 1394 module. And the machine hangs after a couple of time.
-> 
-> > If you can remove one driver while another driver relies on it, it is
-> > the bug of the referencing driver.
-> 
-> So its a bug in the ieee1394 base driver then?
+Ben,
 
-No. I bet it is a problem in the scsi layer though. 2.4.x isn't very
-hotplug friendly, especially in the scsi layer.
+> You can also unplug the disk from the ieee1394 bus, having the same
+> affect.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+I am not familar with the internal architecture of the 1394 stack, so I
+don't know how device disconnects are handled from the respect of the host
+controller driver. What I expect to get at the user level are I/O errors
+and the possibility to unmount the device.
+
+> How does it crash the machine? It shouldn't.
+
+Agree. But unplugging the device and freeing some kernel module while
+references to it exist in the kernel are two different things.
+
+Jork
 
 
 
