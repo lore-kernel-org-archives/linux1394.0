@@ -1,43 +1,41 @@
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: patch for 2.4.22 sbp2 hang when loaded with devices already connected
-References: <ord6csra7h.fsf@free.redhat.lsd.ic.unicamp.br>
-	<orbrsba0eg.fsf@free.redhat.lsd.ic.unicamp.br>
-	<20031021010610.GB866@phunnypharm.org>
-From: Alexandre Oliva <aoliva@redhat.com>
-In-Reply-To: <20031021010610.GB866@phunnypharm.org>
-Message-ID: <or1xt79xr3.fsf@free.redhat.lsd.ic.unicamp.br>
-MIME-Version: 1.0
+Message-ID: <20031021010610.GB866@phunnypharm.org>
+References: <ord6csra7h.fsf@free.redhat.lsd.ic.unicamp.br> <orbrsba0eg.fsf@free.redhat.lsd.ic.unicamp.br>
+Mime-Version: 1.0
+In-Reply-To: <orbrsba0eg.fsf@free.redhat.lsd.ic.unicamp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 20 20:33:06 2003
+Date: Mon Oct 20 19:56:08 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Alexandre Oliva <aoliva@redhat.com>
 Cc: marcelo.tosatti@cyclades.com.br, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, James Goodwin <jamesg@filanet.com>
 
-On Oct 20, 2003, Ben Collins <bcollins@debian.org> wrote:
+On Mon, Oct 20, 2003 at 10:40:23PM -0200, Alexandre Oliva wrote:
+> We were free()ing a packet before sbp2_agent_reset() had a chance to
+> wake up on its semaphore, which would often cause sbp2 to hang in
+> `initializing' state if it was loaded when firewire devices were
+> already connected to the host.  Details of the symptoms at
+> https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=103821
+> 
+> This patch fixes it.  I guess Ben likes it because he sent me a very
+> similar patch to test just as I was finishing testing this one :-)
+> 
+> Thanks, Ben, for helping me figure out what was going on!
 
-> Please let me send the patch to Marcelo. I have to get this into our
-> repo, and merge things around back to Marcelo, else it makes things
-> harder later.
+Please let me send the patch to Marcelo. I have to get this into our
+repo, and merge things around back to Marcelo, else it makes things
+harder later.
 
-Sure, do however you prefer.  Sorry that I wasn't aware of the
-procedure, and this ws the first patch I've ever submitted for the
-kernel, woohoo! :-)
-
-I just asked around where patches for 2.4 were supposed to be sent,
-and got Marcelo's e-mail.  Then I noticed another firewire-related
-patch mentioned in the same bug report in Red Hat's bugzilla, saw it
-had been posted to these two mailing lists, and thought I'd do that as
-well.
-
-Thanks again, your help was extremely useful in nailing the problem
-down.
+Thanks for following through with the debug to track this down.
 
 -- 
-Alexandre Oliva   Enjoy Guarana', see http://www.ic.unicamp.br/~oliva/
-Red Hat GCC Developer                 aoliva@{redhat.com, gcc.gnu.org}
-CS PhD student at IC-Unicamp        oliva@{lsd.ic.unicamp.br, gnu.org}
-Free Software Evangelist                Professional serial bug killer
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
