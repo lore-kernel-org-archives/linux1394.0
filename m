@@ -1,32 +1,38 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: rawiso 2.4 backport / ioctl stuff
-Message-ID: <20030228211557.A28234@morpheus>
-References: <20030228211110.A29918@morpheus>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [Linux1394-cvslog] rev 810 - branches/linux-2.4
+Message-ID: <20030301021410.GN2896@phunnypharm.org>
+References: <E18ow65-0003Ua-00@zachery.phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <20030228211110.A29918@morpheus>; from dmaas@maasdigital.com on Fri, Feb 28, 2003 at 09:11:10PM -0500
+In-Reply-To: <E18ow65-0003Ua-00@zachery.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 18:17:01 2003
+Date: Fri Feb 28 18:16:10 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
-Cc: Travis Griggs <tgriggs@keyww.com>
+To: linux1394-devel@lists.sourceforge.net
 
-* Dan Maas (dmaas@maasdigital.com) wrote:
-> Oh and one more thing - we should probably do an official libraw
-> release (maybe 1.0?) around the time the next 2.4.x kernel comes
-> out. This will be necessary because the new ioctls break compatibility
-> with existing releases of libraw!
+On Fri, Feb 28, 2003 at 08:47:29PM -0500, SVN User wrote:
+> Author: dmaas
+> Date: 2003-02-28 20:47:27 -0500 (Fri, 28 Feb 2003)
+> New Revision: 810
+> 
+> Modified:
+>    branches/linux-2.4/ieee1394.h
+>    branches/linux-2.4/ohci1394.c
+>    branches/linux-2.4/ohci1394.h
+> Log:
+> sync ohci1394 as much as possible with trunk
 
-Err, duh - except for rawiso, libraw doesn't *use* any ioctls. So we
-don't need to worry about this.
+Are you sure this works? You merged over half of the GASP stuff that
+was in ohci1394 without the rest of what's in the ieee1394 layer. I
+don't see much of this merge that really is needed in 2.4.
 
-However, I'm pretty sure raw1394 is still going to need some
-special-case code for those 32-on-64 arches.
-
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
