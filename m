@@ -1,36 +1,34 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.6.5 lockups
-Message-ID: <20040319224007.GL2255@phunnypharm.org>
-References: <m3y8pxvd7s.fsf@lugabout.jhcloos.org>
-Mime-Version: 1.0
-In-Reply-To: <m3y8pxvd7s.fsf@lugabout.jhcloos.org>
+Message-Id: <200403192142.i2JLg4E9018464@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: usb and 1394 probs
+In-Reply-To: <405A19D0.6000009@btinternet.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 19 15:06:03 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Mar 19 13:43:02 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "James H. Cloos Jr." <cloos@jhcloos.com>
+To: jamaas@btinternet.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 18, 2004 at 08:26:47PM -0500, James H. Cloos Jr. wrote:
-> Have the fixes in svn for the 2.63+ lockups been submitted to Linus?
-> 
-> If those fixes are in his bk tree, there is still something wrong.
-> 
-> As of yesterday's bk I still get the lockups if my 1394 maxtor is
-> mounted and doing anything significant.
-> 
-> Details available if needed, but I'll save the list the bw if it
-> is just that the fixes are not yet in.
+On 18 Mar, Jim Maas wrote:
+> This may or may not be the appropriate place to ask this, but my USB 
+> challenges appear associated with my 1394 challenges!
 
-They are not in bk yet.
+linux1394-user is the right place for 1394 setup problems. Though
+I don't see direct 1394 probs in your error messages.
 
+> Mounting local filesystem: mount fs type supermount not supported by kernel
+
+You are running a distribution that uses supermount for removable
+media. Supermount is not in the standard kernel. Download and
+apply a patch from the supermount-ng project page at
+sourceforge.net.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Stefan Richter
+-=====-=-=-- --== =--==
+http://arcgraph.de/sr/
+
 
 
 
