@@ -1,32 +1,23 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Firewire Network Adaptors
-Message-ID: <20030616173932.GB542@hopper.phunnypharm.org>
-References: <Pine.LNX.4.53.0306161419510.22495@zaphod.cs.yorku.ca>
-Mime-Version: 1.0
-In-Reply-To: <Pine.LNX.4.53.0306161419510.22495@zaphod.cs.yorku.ca>
+From: Andrew Hogue <hogue@cs.yorku.ca>
+Subject: Firewire Network Adaptors
+Message-ID: <Pine.LNX.4.53.0306161419510.22495@zaphod.cs.yorku.ca>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 16 11:46:12 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Mon Jun 16 11:21:18 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, Jun 16, 2003 at 02:20:37PM -0400, Andrew Hogue wrote:
-> Hi,
-> 
-> I was just wondering if a 1394 wireless network adaptor exists that runs
-> on linux?
+Hi,
 
-Is there such a thing as a 1394 wireless network adaptor at all? I've
-not heard of any network devices on firewire, like there is for USB.
+I was just wondering if a 1394 wireless network adaptor exists that runs
+on linux?
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Thanks,
+
+-- Andrew
+
 
 
 
