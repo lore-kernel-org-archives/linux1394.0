@@ -1,28 +1,51 @@
-Subject: Re: cycle master
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <001e01c284f0$b8dc2d90$4b481280@ai.sri.com>
-References: <001e01c284f0$b8dc2d90$4b481280@ai.sri.com>
-Message-Id: <1036639121.3238.12.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 1394b
+Message-ID: <000201c285bd$b58ee830$b50aa8c0@mknecht>
+MIME-Version: 1.0
+In-Reply-To: <20021106173803.GADP3351.mta2-svc.business.ntl.com@[10.137.101.71]>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov  6 19:26:04 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Nov  6 10:02:04 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>
-Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2002-11-05 at 12:28, Kurt Konolige wrote:
-> Ben, are you going to put in the cycle master patch?  It was tested and
-> found to work.
-> 
-While I pointed out that there is actually a side-effect for pcilynx as
-a result of the patch, I suggest we go ahead and commit and kindly
-request a pcilynx developer (Manfred?) make the small fix to fix it. In
-fact, in the meantime, Ben, it should not be hard just to make pcilynx
-properly handle short vs. long and just ignore the root options until
-someone can implement and test the root holdoff option.
+OK. I understand, but that means you're probably on your own.
 
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Blah
+Sent: Wednesday, November 06, 2002 9:38 AM
+To: Kristian Hogsberg; Mark Knecht
+Cc: linux1394-devel@lists.sourceforge.net
+Subject: Re: 1394b
+
+
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+> "Mark Knecht" <mknecht@controlnet.com> writes:
+>
+> > What 1394b Adapter card is this? This is likely the first OHCI
+controller
+> > tested here for 1394b, so it would be good to get a couple more spread
+> > around to see if the problems are consistent. I'll but one if you can
+tell
+> > me where to get it.
+>
+> Yeah, metoo... add to shopping basket :-)
+
+Unfortunately they are not available yet.
+
+
+
+
+-------------------------------------------------------
+This sf.net email is sponsored by: See the NEW Palm
+Tungsten T handheld. Power & Color in a compact size!
+http://ads.sourceforge.net/cgi-bin/redirect.pl?palm0001en
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
