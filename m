@@ -1,53 +1,60 @@
-From: Matthew Spencer <mxs@adv.sonybpe.com>
-Subject: Re: IRQ rate for DV
-In-Reply-To: <3DB82155.3030302@k-3d.com>
-Message-ID: <Pine.LNX.4.44.0210250907330.1740-100000@jeckle.adv>
+Message-ID: <94A586D95A44D411A00500A0C9D5BC8702A60FE8@ukmagnts01>
+From: James.CHALDECOTT@oxinst.co.uk
+Subject: RE: Greetings
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 02:10:02 2002
-Content-Type: text/plain; charset="us-ascii"
+Date: Fri Oct 25 01:03:02 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Timothy M. Shead" <tshead@k-3d.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Thu, 24 Oct 2002, Timothy M. Shead wrote:
+There's one here (they do other variants, as well):
+http://www.elan-digital-systems.co.uk/adapter/p111.php
 
-> Matthew Spencer wrote:
-> > Hi all,
-> > I am now having much more success with the 1394 drivers (after some 
-> > initial mistakes), but I do have one question.  I asked a while back what 
-> > the IRQ rate for a live DV stream would be, and the answer came back 'as 
-> > low as 2 per frame', but what I am actually seeing it ~400 per frame.
+No prices, though :-(
+
+James Chaldecott
+
+Michael D. Crawford wrote:
+> Stefan sez any cardbus to pci adapter will work in my Mac if the
+> motherboard is OK. 
 > 
-> How do you obtain this measurement?  I have a couple of systems, one 
-> that has no trouble capturing DV, and one (with a faster CPU, no less) 
-> that drops frames regularly - it would be nice to see if there's a 
-> correlation in IRQ rate, and nice to see if it could be used as a 
-> predictor of performance.
+> Well, then I think it's pretty likely to work because I think the
+> 8500 has a pretty high quality motherboard.  The machines were
+> certainly expensive enough when they were new, and I've had mine for
+> six years with no trouble. 
 > 
-> Many thanks,
-> Tim Shead
+> But I can't seem to find where I can buy any adapters.  Does anyone
+> know where they're available?  Searching the manufacturer's websites
+> didn't turn up any. 
 > 
+> The page stefan gave listed:
+> 
+> Intel 2011WW
+> Netgear MA301
+> Ricoh R5C475 or maybe RL5c475
+> 
+> I see an MA311 at Netgear's site but it already has a wireless card
+> in it.  I'd like just a naked adapter to put my PCILynx cardbus card
+> in. 
+> 
+> Does anyone know where to get PCILynx PCI cards?  Can they still be
+> had? 
+> 
+> Mike
 
-I calculated the IRQ rate by examining /proc/interrupts over a delay of a 
-number of seconds.  You can calculate the exact time difference between 
-viewings of /proc/interrupts by looking at the difference between the 
-timer entries (the number of timer ticks per second is architecture 
-dependant tho).
+ ###  OXFORD INSTRUMENTS   http://www.oxford-instruments.com/  ### 
 
-Mat.
+Unless stated above to be non-confidential, this E-mail and any 
+attachments are private and confidential and are for the addressee 
+only and may not be used, copied or disclosed save to the addressee.
+If you have received this E-mail in error please notify us upon receipt 
+and delete it from your records. Internet communications are not secure 
+and Oxford Instruments is not responsible for their abuse by third 
+parties nor for any alteration or corruption in transmission. 
 
-
-
-
-*************************************************************************
-The information contained in this message or any of its
-attachments may be privileged and confidential and intended 
-for the exclusive use of the addressee. If you are not the
-addressee any disclosure, reproduction, distribution or other
-dissemination or use of this communication is strictly prohibited
-*************************************************************************
 
 
 
