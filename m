@@ -1,44 +1,38 @@
-Subject: Re: IRQ rate for DV
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20021025152121.A14540@morpheus>
-References: <Pine.LNX.4.44.0210251312020.1740-100000@jeckle.adv>
-	<1035557096.2102.7.camel@kino.dennedy.org>  <20021025152121.A14540@morpheus>
-Message-Id: <1035576032.2102.256.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <3DB9A1E8.5020009@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: libraw1394 branches
+References: <1035408874.13377.14.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 13:08:05 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Oct 25 12:57:06 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Matthew Spencer <mxs@adv.sonybpe.com>, Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 2002-10-25 at 15:21, Dan Maas wrote:
-> * Dan Dennedy (dan@dennedy.org) wrote:
-> > > Would it be possible to use the IR Dual-Buffer mode for packet reception,  
-> > > keeping the first buffer length at 8 bytes (for the header) and 
-> > > leaving the second buffer for payload. 
-> > 
-> > Yes, that is possible.
-> 
-> Yes, you can do it that way - but not zero copy. You can't predict
-> ahead of time which packets will contain DV data and which packets
-> will be empty, so you can't write a DMA program that will capture a DV
-> stream contiguously. You still have to copy the packets once.
-> 
-It is my understanding, from the OHCI spec, that in packet-per-buffer, a
-new packet automatically makes DMA skip down to the next block of
-descriptors where input_last marks the end of a block. In that case, you
-could make add an input_more before the input_last to direct the 2
-quadlets of cip header to a separate buffer. On an empty packet, nothing
-is written to the address in the input_last, and it continues to the
-next input_more for the next packet. 
+Dan Dennedy wrote:
+> I merged the weihs branch of libraw1394 into trunk and created a new
+> branch of libraw1394 for rawiso. Let me know if you run into problems. 
 
-Aha, there it is! the address in input_last is deterministic in the way
-it points to addresses in the data buffer. So, when a non-deterministic
-empty packet arrives, it skips to the next descriptor block, and you
-have data gaps in the buffer that user space must deal with.
+Fine. I hope, that during the next week I will have time to test both 
+trunks of linux1394 and libraw1394. I am very interested, if the merge 
+was successful...
 
+> BTW, I noted that Manfred Weihs modified Makefile.am to distribute
+> kernel-raw1394.h upon installation.
+
+I do not remember the reason, why I did that. Maybe it just found by 
+accident its way into the patch.
+So I do not insist on that change. If the result of the discussion is, 
+that this is a good idea, then it should be included, otherwise not.
+Anyway, in the long term it should rather find its way into 
+/usr/include/linux/raw1394.h. And to make distributors put it there, it 
+should go into /usr/src/linux/include/linux/raw1394.h
+That would probably be better than distributing it together with a user 
+space library (whereas it in fact is a kernel header).
+
+Manfred
 
 
 
