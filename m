@@ -1,34 +1,54 @@
-Subject: hang on everything past 2.4.20
-From: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
-Message-Id: <1078176495.1943.6.camel@eclerk.csail.mit.edu>
-Mime-Version: 1.0
+Message-ID: <4043A2A5.8030500@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+MIME-Version: 1.0
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+References: <20040301041558.GJ1078@phunnypharm.org> <40438FC3.60009@bitplanet.net> <20040301201152.GD1078@phunnypharm.org> <40439D45.1040900@bitplanet.net> <20040301202646.GG1078@phunnypharm.org>
+In-Reply-To: <20040301202646.GG1078@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  1 13:41:10 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Mar  1 13:06:00 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+Ben Collins wrote:
+> On Mon, Mar 01, 2004 at 09:29:57PM +0100, Kristian H?gsberg wrote:
+> 
+>>Ben Collins wrote:
+>>
+>>>On Mon, Mar 01, 2004 at 08:32:19PM +0100, Kristian H?gsberg wrote:
+>>>
+>>>
+>>>>Ben Collins wrote:
+>>>>
+>>>>
+>>>>>Anyone using these drivers willing to make the changes to support the
+>>>>>rawiso code (iso.c) as opposed to directly accessing OHCI? This would
+>>>>>decouple these drivers from OHCI1394 and would make them more portable
+>>>>>for new adapters (or adapters on embedded systems).
+>>>>
+>>>>As for amdtp, I would rather just remove it (and cmp.o with it) instead 
+>>>>of rewriting it.  It has problems with keeping transmission going across 
+>>>>bus-resets, and with the new raw1394 iso api, the whole thing would be 
+>>>>better of as a userspace library (e.g. libiec61883).
+>>>>
+>>>>I dont think there ever was many users of this driver anyway :/
+>>>
+>>>Is userspace done and ready for use?
+>>
+>>Not that I know of... there was talk about a libiec61883 earlier, but 
+>>nothing has happened there.  Do you want a userspace replacement before 
+>>removing the driver?
+> 
+> Definitely.
 
-Has anyone experienced hanging with simple capture from a webcam (I've
-tried iBot and the ADS Pyro) in versions past what is included in
-2.4.20?
+OK, that's your call of course, but during the two year the driver has 
+been in the kernel, I think there has been maybe a total of 5 mails with 
+questions about it.  Also, there is hardly any IEEE1394 audio hardware 
+available, unlike the market you have around DV-equipment.
 
-I have tried simply running Coriander to view the video stream in order
-to test new versions of the driver, but they all seem to hang the
-machine.
-
-I just tried 2.6.4-rc1 and I was able to receive from the camera but the
-minute I tried to display also I get a solid hang.
-
-Ideas?
-
-Thanks so much,
-
-Jonathan Wolfe
-jwolfe@graphics.csail.mit.edu
-
+Krisitian
 
 
 
