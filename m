@@ -1,40 +1,36 @@
-From: Ben Collins <bcollins@debian.org>
+Message-ID: <3E8C347F.30802@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
 Subject: Re: BUG in hilevel
-Message-ID: <20030403141331.GM28258@phunnypharm.org>
-References: <20030401120122.254c7f97.unrau@papillon.ru> <3E8B3711.3070506@ict.tuwien.ac.at> <20030403025913.GF28258@phunnypharm.org> <3E8BF9F9.5020902@ict.tuwien.ac.at> <20030403125837.GH28258@phunnypharm.org> <3E8C347F.30802@ict.tuwien.ac.at>
-Mime-Version: 1.0
-In-Reply-To: <3E8C347F.30802@ict.tuwien.ac.at>
+References: <20030401120122.254c7f97.unrau@papillon.ru> <3E8B3711.3070506@ict.tuwien.ac.at> <20030403025913.GF28258@phunnypharm.org> <3E8BF9F9.5020902@ict.tuwien.ac.at> <20030403125837.GH28258@phunnypharm.org>
+In-Reply-To: <20030403125837.GH28258@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  3 06:20:09 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Apr  3 05:38:55 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Apr 03, 2003 at 03:17:51PM +0200, Manfred Weihs wrote:
-> Ben Collins wrote:
-> >>I still have problems. Meanwhile one "svn up" worked. But now I can try 
-> >>"svn up" or "svn checkout" etc. and nothing will happen; I can wait for 
-> >>many minutes and I will not get any data. I also upgraded my svn client 
-> >>(BTW the link ftp://ftp.phunnypharm.org/pub/svn/clients/ does not work; 
-> >>that server seems to be down or unreachable), but that did not solve the 
-> >>problem.
-> >
-> >
-> >It's http://www.... now.
+Ben Collins wrote:
+>>I still have problems. Meanwhile one "svn up" worked. But now I can try 
+>>"svn up" or "svn checkout" etc. and nothing will happen; I can wait for 
+>>many minutes and I will not get any data. I also upgraded my svn client 
+>>(BTW the link ftp://ftp.phunnypharm.org/pub/svn/clients/ does not work; 
+>>that server seems to be down or unreachable), but that did not solve the 
+>>problem.
 > 
-> Then it should be updated on www.linux1394.org, section Subversion (CVS).
+> 
+> It's http://www.... now.
 
-Bug Dan Dennedy for updates on the website.
+Then it should be updated on www.linux1394.org, section Subversion (CVS).
 
+> Not sure what the problem was, but it should be working now.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+OK. Now it works.
+
+Manfred
+
 
 
 
