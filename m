@@ -1,91 +1,76 @@
-From: "sean darcy" <seandarcy@hotmail.com>
-Subject: does anyone have 1394 working on 2.6.9-rcX?
-Mime-Version: 1.0
-Message-ID: <BAY9-F41wPiyAphwFut00006f08@hotmail.com>
+Mime-Version: 1.0 (Apple Message framework v619)
+Message-Id: <10A90EF0-10C7-11D9-B089-003065DBFE3C@monsterbot.com>
+Content-Type: multipart/mixed; boundary=Apple-Mail-129--100485765
+From: john Galloway <jrg@monsterbot.com>
+Subject: update, iSight and EPIA VIA MII-10000
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 28 20:01:36 2004
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Mon Sep 27 14:42:07 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I'm stumped. Some combination of 2.6.9, sysfs and udev has caused me to lose 
-the ability to use the 1394 connection to my camcorder. I  have the camera 
-connected and on.  I borrowed a camera, same result ( both of these cameras 
-connected before without any problems ).
+--Apple-Mail-129--100485765
+Content-Type: text/plain;
+	charset=US-ASCII;
+	format=flowed
+Content-Transfer-Encoding: 7bit
 
-dmesg | grep 1394
-ohci1394: $Rev: 1223 $ Ben Collins <bcollins@debian.org>
-ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[185]  MMIO=[dfdff000-dfdff7ff] 
-  Max Packet=[2048]
-ieee1394: raw1394: /dev/raw1394 device initialized
+background: iSight doesn't work (config rom can not
+	be read, seemingly due to timeouts) with the on-board
+	VIA VT6307S chip on a VIA EPIA MII-10000 mini-itx board
+	using a 2.6.8.1 kernel, despite this interface working
+	for a maxtor FW drive.
 
+update: I finally managed to get a PCI extender (a flex
+	riser turned out to be the most useful) so that I can
+	plug a PCI card into the mini-itx board's PCI slot. I
+	used a no name 1394 card that uses the VIA VT6306	chip.  It fails in 
+exactly the same way as the onboard
+	VT6307S chip.  However if I plug this same card into my
+	Dell PC running the same 2.6.8.1 kernel it works with
+	my iSight just fine.  Actually in this test the kernel
+	on the Dell was built for a P4 and the mini-itx for
+	a VIA/C3, but in the past I have run the C3 binary
+	on the Dell and run a generic P3 binary on both with
+	no differences with respect to 1394.
 
-lsmod
-Module                  Size  Used by
-dv1394                 19980  0
-raw1394                31724  0
-ohci1394               33668  1 dv1394
-ieee1394              109428  3 dv1394,raw1394,ohci1394
+	This is excellent news!  As it means that the problem is
+not likely to be the on board VIA chip's interaction with the
+iSight, but something in how the core 1394 modules work on the
+mini-itx board with the VIA eden processor and that is much more
+likely to be fixable than some sort of chip workaround.
 
-./1394commander
-1394commander 0.1.1
-.................
-No adapter specified!
-successfully got handle
-current generation number (driver): 1
-1 card(s) found
-  nodes on bus:  0, card name: ohci1394
-using adapter 0
-found: 0 nodes on bus, local ID is 0, IRM is 63
-current generation number (adapter): 0
+    I haven't a clue yet on just what the problem might be and
+hadn't really planned on doing an kernel debugging for this
+project but this is definitely good news.
 
-gscanbus
-Error while reading from IEEE1394: : Resource temporarily unavailable
-something is wrong here
-Error while reading from IEEE1394: : Resource temporarily unavailable
-Could not read topologyMap
-Error while reading from IEEE1394: : Resource temporarily unavailable
-Could not read topologyMap
-Error while reading from IEEE1394: : Resource temporarily unavailable
-............
+    As always suggestions most welcome.
+  	-jrg
 
 
-ls /dev/raw1394 /dev/dv1394
-/dev/dv1394  /dev/raw1394
 
-which are set up in rc.local:
-mknod  -m 666 /dev/raw1394  c 171  0
-mknod -m 666 /dev/dv1394 c 171 32
+--Apple-Mail-129--100485765
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/directory;
+	x-unix-mode=0644;
+	name="John Galloway.vcf"
+Content-Disposition: attachment;
+	filename="John Galloway.vcf"
 
-ls /sys/bus/ieee1394/devices/fw-host0/
-detach_state  is_busmgr     is_irm        node_count    power/
-in_bus_reset  is_cycmst     is_root       nodes_active  selfid_count
+BEGIN:VCARD
+VERSION:3.0
+N:Galloway;John;;;
+FN:John=20Galloway
+ORG:Monsterbot;
+EMAIL;type=3DINTERNET;type=3DHOME;type=3Dpref:jrg@dbengines.com
+EMAIL;type=3DINTERNET;type=3DHOME:jrg@monsterbot.com
+TEL;type=3DHOME;type=3Dpref:(408)=20259-5058
+item1.ADR;type=3DHOME;type=3Dpref:;;795=20Beaver=20Creek=20Way;San=20=
+Jose;CA;95133-1236;US
+item1.X-ABADR:us
+URL:http://www/dbemgomes.com/jrg
+END:VCARD
 
-all of which are 0, except for in_bus_reset which is 1.
-
-dvgrab
-Error: no camera exists
-
-
-libraw1394-0.10.1-3
-
-
-The only clue that I can see is gscanbus. First it tells me what I now know:
-something is wrong here
-
-then :
-
-Could not read topologyMap
-
-What's this? Where should the info on the camera be kept? In /sys? Should in 
-be in /proc? Does it depend on devfs?
-
-Any help really appreciated.
-
-sean
-
+--Apple-Mail-129--100485765--
 
 
 
