@@ -1,39 +1,35 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Prepare for the worst...API breakage coming
-Message-ID: <20030208074152.GC704@phunnypharm.org>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: rawiso device driver side api question
+Message-ID: <20030206191725.A2757@morpheus>
+References: <1044576379.14324.737.camel@stevek>
 Mime-Version: 1.0
+In-Reply-To: <1044576379.14324.737.camel@stevek>; from kinnebergsteve@acmsystems.com on Thu, Feb 06, 2003 at 04:06:18PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb  7 23:44:01 2003
+Date: Thu Feb  6 16:19:02 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: dmass@maasdigital.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-I've spent quite a bit of time getting all this done. I hinted toward
-this last week, and not it is upon us. Video1394 and DV1394 are getting
-API breaking ioctl changes, aswell as raw1394 on trunk (rawiso ioctl's).
+* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
+> I'm currently working on a driver for TI's TSB12LV32 link layer chip,
+> which is a non-PCI 1394 chip for use in embedded systems.  I'm just
+> getting into the iso receive portion of the driver and was wondering
+> about the *_iso_recv_set_channel_mask() functionality.  I see that it 
+> has a direct correlation with the OHCI capabilities, but I'm wondering
+> how generic that really is.
 
-It's not my fault. That's what happens when you use non-standard ioctl's
-bases (heck, not even using _IO, _IOR, _IOW, _IOWR). Admtp is spared
-because it was using a non-allocated ioctl base to being with, so I
-am going to attempt to allocate that block and leave it alone.
+set_channel_mask() applies to multi-channel reception (i.e. receiving
+packets from more than one isochronous channel on a single DMA
+context). If your controller doesn't support multi-channel reception,
+then *_iso_recv_init() should fail if multi-channel reception is
+requested (iso->channel == -1). Multi-channel reception is a
+specialized feature so don't worry if you can't implement it.
 
-I am currently writing ioctl32 conversions for some of the non-standard
-ones, and apply it to sparc under 2.4, and the make use of the
-register_ioctl32 calls under 2.5 for the same purpose.
-
-I am centralizing all the ioctl's in an ieee1394-ioctl.h header to make
-it easy to access. I am trying a patched libdc1394 with video1394
-(backported PCI DMA routines for 2.4 aswell). Once I commit this,
-everyone can catch up. I want to make sure Linus and Marcelo approve the
-ioctl base I have first.
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Regards,
+Dan
 
 
 
