@@ -1,41 +1,69 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: My firewire card doesn't work. Is the chipset supported?
-Message-ID: <20040330214242.GD13168@phunnypharm.org>
-References: <200403302259.45380.chrivers@iversen-net.dk>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: 2.6.5-rc3 panic - hpsb_packet_sent
+Message-Id: <20040330132938.722fb276.akpm@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <200403302259.45380.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 13:49:08 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Mar 30 13:28:58 2004
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christian Iversen <chrivers@iversen-net.dk>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> 'evening all. I have just bought a combined USB2/Firewire card, which I 
-> thought would work with linux. And well, the usb part does :)
 
-Check the linux1394.org website for compatibility.
+Begin forwarded message:
 
-> Mar 30 19:49:04 boreas kernel: ieee1394: sbp2: Error logging into SBP-2 device 
-> - login timed-out
+Date: Tue, 30 Mar 2004 13:26:41 +0100
+From: Robert Gadsdon <robert@rgadsdon2.giointernet.co.uk>
+To: linux kernel <linux-kernel@vger.kernel.org>
+Subject: 2.6.5-rc3 panic - hpsb_packet_sent
 
-This may be an incompatibility with the sbp2 device. The card seems to
-work just fine. Both nodes were detected, and it was able to parse the
-configrom (else sbp2 wouldn't have tried to connect to it).
 
-> I tried compiling the latest snapshot but failed with 2 unknown functions:
-> 
-> "pci_dma_sync_sg_for_cpu" and "pci_dma_sync_sg_for_device"
+When updatedb accesses the first ieee1394 disk:
+(output ocr'ed and transcribed...)
+  -----------------------------------------------------------
+PREEMPT SMP
+CPU: 0
+EIP:	0060:[<f8a0fa27>]	Not tainted
+EFLAGS: 00010047 (2.6.5-rc3)
+EIP is at hpsb_packet_sent+0x27/0x90 [ieee1394]
+eax: 00100100 ebx: f2bf8000 ecx: db550ec0 edx: 00200200
+esi: 00000001 edi: db550ec0 ebp: f2bfa078 esp: c042df14
+ds: 007b es: 007b ss: 0068
+Process swapper (pid: 0, threadinfo=c042c000 task=c03a9160)
+Stack: f2bfa1bc f89329e8 f2bf8000 db550ec0 00000001 f2df2080 f2bfa1e8 
+00000292
+        f2bfa1fc 00000000 c042c000 c045b5d8 c0127df3 f2bfa1bc 00000001 
+c042a028
+        0000000a 00000046 c0127b27 c042a028 c042c000 c042c000 00000009 
+00000020
+Call Trace:
+  [<f89329e8>] dma_trm_tasklet+0xa8/0x1b0 [ohci1394]
+  [<c0127df3>] tasklet_action+0x73/0xe0
+  [<c0127b27>] do_softirq +0xc7/0xd0
+  [<c010b84b>] do_IRQ+0x13b/0x1a0
+  [<c0109928>] common_interrupt+0x10/0x20
+  [<c0106970>] default_idle+0x0/0x40
+  [<c011007b>] get_cmos_time+0xfb/0x210
+  [<c010699c>] default_ldle+0x2c/0x40
+  [<c0106a2b>] cpu_idle+0x3b/0x50
+  [<c042e4c0>] unknown_bootoption+0x0/0x120
+  [<c042e95b>] start_kernel+0x1bb/0x218
+  [<c042e4c0>] unknown_bootoption+0x0/0x120
 
-You need 2.6.5-rc2 or newer to use the repo.
+Code: 89 50 04 89 02 c7 41 04 00 02 20 00 c7 01 00 01 10 00 c6 41
+  <0>Kernel panic: Fatal exception in interrupt
+In Interrupt handler - not syncing
+-----------------------------------------------------------
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Similar problem occurred with 2.6.4 and 2.6.5-rc1/2
+
+
+Robert Gadsdon
+-
+To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+the body of a message to majordomo@vger.kernel.org
+More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
