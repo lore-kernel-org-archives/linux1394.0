@@ -1,37 +1,45 @@
-Subject: Re: disable one 1394 adapter?
-From: Mark Knecht <markknecht@comcast.net>
-In-Reply-To: <404DE1D3.9050201@controlnet.com>
-References: <404DE1D3.9050201@controlnet.com>
-Message-Id: <1078934564.1767.5.camel@marksmusic.myvnc.com>
-Mime-Version: 1.0
+Message-ID: <20040310100729.67067.qmail@web60309.mail.yahoo.com>
+From: Girish Wadhwani <gwadh@yahoo.com>
+Subject: Linux & Firewire 410 
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 10 08:21:09 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 10 02:26:01 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: intlsupport@m-audio.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2004-03-09 at 07:25, Mark Knecht wrote:
-> Hi,
->     In a system with two 1394 adapters, how can I tell the driver stack 
-> to just ignore a specific one of them?
-> 
-> Thanks,
-> Mark
-> 
+Hello,
 
-Is there no one to respond to this question? 
+There is considerable interest among the Linux
+community for getting the M-audio firewire 410 working
+with the Linux operating system. However, as you are
+probably aware, Linux drivers for the device do not
+exist. I and a few others at the Linux firewire
+group(www.linux1394.org) are interested in developing
+open source Linux drivers for the 410. 
 
-This machine is using 5-7% CPU time dealing with bad interrupts coming
-from a Sound Blaster 1394 port that is supposedly OHCI but the Linux
-stack doesn't handle correctly. I'd really like to find a way to tell
-the 1394 stack jsut to not use the card.
+The purpose of this email is to request assistance
+from M-audio for the development w.r.t. to
+documentation, firmware, etc. There is a growing Linux
+audio community and a number of audio applications
+exist for the platform (http://linux-sound.org). We
+think that having devices like the 410 working with
+Linux would be very postive for M-audio. We look
+forward to hearing from you. 
 
-I'm on a 2.4.25 kernel.
+Cheers,
+Girish Wadhwani 
+gwadh@yahoo.com
 
-Thanks,
-Mark
+Mark Knecht 
+markknecht@comcast.net
 
+__________________________________
+Do you Yahoo!?
+Yahoo! Search - Find what you’re looking for faster
+http://search.yahoo.com
 
 
 
