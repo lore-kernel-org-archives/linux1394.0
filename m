@@ -1,52 +1,38 @@
-Message-ID: <20030730175442.26642.qmail@web10003.mail.yahoo.com>
-From: id ol <idol4232003@yahoo.com>
-Subject: Re: Linux 1394 on PPC
-In-Reply-To: <20030725011432.GS1512@phunnypharm.org>
-MIME-Version: 1.0
+Subject: Re: Multi Hardware Issue!
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <00c001c3565c$36fdab80$3572510a@Z8712.wabu.com>
+References: <003901c35584$61289740$3572510a@Z8712.wabu.com>
+	 <1059488999.845.41.camel@dan>
+	 <00c001c3565c$36fdab80$3572510a@Z8712.wabu.com>
+Message-Id: <1059569437.845.139.camel@dan>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 30 10:55:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Jul 30 05:52:08 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Yang Chang <cyang@psl.com.sg>
 Cc: linux1394-devel@lists.sourceforge.net
 
-ok this may sound stupid.  i am not familiar at all
-with the kernel internals, but to those who are, could
-you give me some hints on any "buffers" (if any) that
-are used in the driver (block device, sbp2, etc.) that
-i could somehow keep track of during these
-transactions.  the problem probably is not in the
-driver but it would sure help me understand how these
-things work.  thanx!
-
-
-
---- Ben Collins <bcollins@debian.org> wrote:
-> On Thu, Jul 24, 2003 at 05:29:00PM -0700, id ol
-> wrote:
-> > Thanks for the reply.  It doesn't seem like an
-> endian
-> > problem to me coz the corruption seem to happen in
-> 4k
-> > blocks...meaning certain sections should be
-> somewhere
-> > else in the file.  Anyway, I'll try to get the
-> latest
-> > sources...
+On Wed, 2003-07-30 at 01:34, Yang Chang wrote:
+> Dear Dan and all,
 > 
-> What filesystem?
-> 
-> -- 
-> Debian     - http://www.debian.org/
-> Linux 1394 - http://www.linux1394.org/
-> Subversion - http://subversion.tigris.org/
+> I have a further question about multi-hardware. Is device driver which
+> support multi-hardware the same as device driver which only support
+> one piece of hardware? What I want to know is whether Linux kernol can
+> automaticly process multi-hardware issue, or device driver must be
+> made multi-hardware enabled before multi-hardware could be supported,
+> such as including some multi-entity mangement module to handle
+> different entity.
+
+I am not aware of any examples where you can install a driver more than
+once to support multi-hardware. Howewever, it is necessary that the
+driver be specifically written to support multiple hardware. Most common
+things are supported this way: ide, scsi, serial, usb, 1394. If you have
+some special piece of hardware you are concerned about, you should
+investigate it.
 
 
-__________________________________
-Do you Yahoo!?
-Yahoo! SiteBuilder - Free, easy-to-use web site design software
-http://sitebuilder.yahoo.com
 
 
 
