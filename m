@@ -1,40 +1,35 @@
-Subject: Re: Isochronous audio streaming broken with ieee1394 revision 1220
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <20040603114051.0e596a98.hvilleneuve@cvds.com>
-References: <20040603114051.0e596a98.hvilleneuve@cvds.com>
-Message-Id: <1086312624.2609.18.camel@dell>
-Mime-Version: 1.0
+Message-ID: <40BFBA5E.9010208@key.net>
+From: Travis Griggs <tgriggs@key.net>
+MIME-Version: 1.0
+Subject: difference between the multi and single recv init api's.
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  3 18:32:18 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Jun  3 16:56:03 2004
+Content-Type: text/plain;
+	charset="us-ascii";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hvilleneuve@cvds.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+Cc: Dan Maas <dmaas@maasdigital.com>
 
-On Thu, 2004-06-03 at 08:40, Hugo Villeneuve wrote:
-> Hi,
-> 
-> 	The isochronous audio streaming is broken with revision 1220 of ieee1394. If I use version 1220, but with only files "hosts.h" and "hosts.c" from revision 1219, everything works fine.
+We had some code that was running multi channel receive. We thought we'd 
+try it with single receive mode (we wanted to play with packet per 
+buffer). It flopped, was nearly abandoned. Kept core dumping and 
+hanging. It turned out that in this mode, or with this API, don't know 
+which, the packet byte size needs to be +8, I assume to accomodate the 
+headers. As an application programmer, I'd think I'd want the API to 
+just hide that from me. It seems like at BARE MINIMUM, something as to 
+the effect should be put in the .h file.
 
-I don't have any audio streaming hardware to test this so could you
-provide some more details?  Were there any error messages from the
-kernel?  Does the equipment you're connecting to require certain
-information in the ConfigROM of the computer you're using that is not
-there?
-
-The code in rev. 1220 of hosts.[ch] changes the delay mechanism used to
-generate the ConfigROM and issue a bus reset accordingly.  Rev. 1219,
-used a timer and the code ran in interrupt context.  Rev. 1220 uses a
-work queue which runs in a task.
-
-To cover a couple basic assumptions, you're using a 2.6 kernel with the
-trunk 1394 code, right?
-
-> 
-> 	Hugo.
 -- 
-Steve Kinneberg
+Travis Griggs
+Objologist
+Key Technology
+Achille's Heel?!?! What about "Goliath's Forehead"
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described at
+http://www.key.net/disclaimer.htm
 
 
 
