@@ -1,77 +1,33 @@
-Subject: Re: [Jackit-devel] alsa pcm_jack plugin
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <20030227183332.A25698@morpheus>
-References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com>
-	 <1046379477.8739.99.camel@insanity.tek.net>
-	 <20030227183332.A25698@morpheus>
-Message-Id: <1046434530.8806.149.camel@insanity.tek.net>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: What happened to raw1394_iso_xmit_init?!?!
+Message-ID: <20030228010432.A26467@morpheus>
+References: <3E5EA4BB.7020507@keyww.com>
 Mime-Version: 1.0
+In-Reply-To: <3E5EA4BB.7020507@keyww.com>; from tgriggs@keyww.com on Thu, Feb 27, 2003 at 03:52:27PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 04:16:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 27 22:05:27 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-02-27 at 23:33, Dan Maas wrote:
+* Travis Griggs (tgriggs@keyww.com) wrote:
+> I recently updated to the latest 1394 stuff (803 of the ieee 2.4 branch; 
+> 103 of libraw). All of multisend, howdysend, satsend are now failing 
+> this function:
+> raw1394_iso_xmit_init: Inappropriate ioctl for device
 
-> You can't mess with the 1394 bus clock.
+libraw has not been back-ported to the linux-2.4 branch yet. It's next
+on my to-do list.
 
-:(
+Until I get the back-port going, you'll have to continue to use the
+SVN trunk. Which probably means kernel 2.5 for recent revs of the
+trunk - it's getting harder and harder to get it to work on 2.4.x.
 
-> However, it doesn't matter.
-
-:)
-
-> There does not need to be a fixed relationship between audio
-> packets and 1394 bus cycles. The 1394 transport protocol (IEC 61883)
-> allows data to be streamed at any rate.
-
-Don't know if I like that, but as long as it works it doesn't matter. 
-Not much can be done about it either, so oh well.
-
-
-> > Ditto; the 1394 dma engine acts as the alsa interrupt source, which
-> > eventually initiates the jack graph's processing.
-> 
-> That sounds good. AMDTP will be implemented as a user-space library
-> that talks with our "rawiso" driver (isochronous transmission and
-> reception). (currently AMDTP is a kernel module, but that is a
-> pre-rawiso vestige; it will move into user-space son). 
-
-I would much rather have the AMDTP just do the appropriate things with
-individual packets rather than putting them on the wire itself.  Ie, in
-the protocol stack, have the AMDTP stuff sit *next* to your audio-1394
-program rather than between it and the rawiso driver.  I don't know
-about the standard at all, so I don't know if it's necessary to do
-AMDTP-specific stuff (apart from with the packet format) when getting
-data on the wire.
-
-
-> rawiso uses a fixed-size DMA buffer, which is directly accessible to
-> the application via mmap(). rawiso uses a "pull"-style API - when the
-> transmission or reception buffer space reaches a user-specified
-> threshold, you get a callback to queue outgoing packets or process
-> incoming packets. I believe this is almost the same as what a sound
-> card does with its DMA buffer.
-
-Oh man.  That's perfect :)  That's exactly the way we need it to work :)
-
-
-> rawiso works very efficiently by queueing a batch of many packets with
-> only one interrupt / trip into the kernel. Now, I know you audio guys
-> want the lowest possible latency, so you'll probably want to specify a
-> batch size of one packet. This means the latency of the 1394 stack
-> will be on the order of a few (<10) bus cycles, probably less than 1ms.
-
-1ms?  Yes, that should be ok :)
-
-Bob
-
--- 
-Bob Ham <rah@bash.sh>
-
+Regards,
+Dan
 
 
 
