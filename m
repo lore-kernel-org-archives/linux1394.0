@@ -1,20 +1,28 @@
-From: =?ks_c_5601-1987?B?wMy8ur/r?= <moota4@mmslab.kangwon.ac.kr>
-Subject: RE: mpeg2-TS player
-Message-ID: <GMENJCJCLBGFECNECBNHOEKICBAA.moota4@mmslab.kangwon.ac.kr>
+Message-ID: <3DDB1D17.8080300@maasdigital.com>
+From: Dan Maas <dmaas@maasdigital.com>
 MIME-Version: 1.0
+Subject: Re: mpeg2-TS player
+References: <GMENJCJCLBGFECNECBNHKEKGCBAA.moota4@mmslab.kangwon.ac.kr> <1037767882.6600.107.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 19 22:01:01 2002
-Content-Type: text/plain; charset="ks_c_5601-1987"
-Content-Transfer-Encoding: base64
+Date: Tue Nov 19 21:25:02 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: "Lee.SY" <moota4@mmslab.kangwon.ac.kr>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-VGhhbmsgeW91IGZvciB5b3VyIGhlbHAuLg0KDQpVbS4uIEkgd2FudCBNUEVHMi1UUyBzdHJlYW0g
-cGxheWVyIGxpa2VzIFhJTkUgdGhhdCBjYW4gcGxheSBtcGVnMTM5NCBzdHJlYW0gdGhydSBtcGVn
-MTM5NCBkcml2ZXIgTk9UIGxvY2FsDQoNCkkgYW0gdGVzdGluZyBNUEVHMi1UUyBwbGF5IHdpdGgg
-WElORSwgQnV0Li4gSSBoYXZlIHNvbWUgcmVzdWx0ICYgcXVlc3Rpb24NCg0KCTEuIFNEIGxldmVs
-IE1QRUcyLVRTIHN0cmVhbSBwbGF5IDogR09PRA0KCTIuIEhEIGxldmVsIE1QRUcyLVRTIHN0cmVh
-bSBwbGF5IDogQkFEDQoNCldlbGwuIGRvIHlvdSBoYXZlIGFueSBzb2x1dGlvbiB0aGF0IHNvbHZp
-bmcgMi4NCg0KT1IsIGRvIHlvdSBoYXZlIGFueSBwbGF5ZXIuIA0KDQp0aGFua3MuLg0KDQoNCg==
+> Is there any open source software out there for playing 
+ > a mpeg2-TS that works over 1394?
+
+Do you want to encode/decode the MPEG stream, or just send an existing 
+stream over 1394 without displaying it? We can do the latter already.
+
+I think VLC is supposed to be able to decode and display MPEG-2 TS 
+streams, but I haven't gotten it working. dvbtools claims to encode 
+MPEG-2 TS but it doesn't work for me either :)
+
+Dan
+
+
 
 
