@@ -1,31 +1,40 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: A solution for bus resets
-Message-ID: <20041213144730.GD18851@phunnypharm.org>
-References: <20041213.082657.112626482.ppercot@free.fr>
-Mime-Version: 1.0
-In-Reply-To: <20041213.082657.112626482.ppercot@free.fr>
+Message-ID: <41BD4AAA.1050806@informatik.uni-bremen.de>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+MIME-Version: 1.0
+Subject: Re: linux1394 patches merged
+References: <1102556231.3714.14.camel@kino.dennedy.org>	 <41B94A27.2010801@informatik.uni-bremen.de> <1102878505.13515.24.camel@kino.dennedy.org>
+In-Reply-To: <1102878505.13515.24.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 13 07:51:05 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Dec 12 23:55:02 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Patrick Percot <ppercot@free.fr>
-Cc: linux1394-user@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> +		interruptible_sleep_on_timeout(&reset_wait_queue, 0.2 * HZ);
+Dan Dennedy wrote:
 
-You can't use decimals in kernel code (could require floating point
-procedures, which cannot be in the kernel). Instead do something like:
+> What are you using for isochronous comms? Are you access the DMA
+> contexts directly, which is something we are trying to avoid now, or
+> making use of the highlevel iso API?
 
-	HZ / 5
+Currently, I am using the highlevel. But my goal was to not use the 
+highlevel API since it does not seem to provide the functionality required.
 
+I was not able to find out how to set up an isochronous receive in 
+buffer-fill-mode, dropping the iso headers to user provided buffers 
+using the highlevel. I think this functionality is just not there :-(
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+In the future, it might be required to do a buffer-fill DMA transaction 
+that looks like the following:
+- Synch on SY
+- Capture x bytes to a user provided buffer, dropping ISO headers
+- Capture y bytes to a driver provided buffer, dropping ISO headers
+- Wait for next SY
+
+How would you do this using the highlevel API?
+
+  /Arne
 
 
 
