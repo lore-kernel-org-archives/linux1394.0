@@ -1,32 +1,38 @@
-Subject: Re: 200GB WD drive only 137GB usable
-References: <NDBBLGIKBJENLAMOLFHGGEHIBLAB.mknecht@controlnet.com>
-From: "James H. Cloos Jr." <cloos@jhcloos.com>
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGGEHIBLAB.mknecht@controlnet.com>
-Message-ID: <m34r639qbw.fsf@lugabout.jhcloos.org>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 200GB WD drive only 137GB usable
+Message-ID: <NDBBLGIKBJENLAMOLFHGGEHIBLAB.mknecht@controlnet.com>
 MIME-Version: 1.0
+In-Reply-To: <m3fzpomk44.fsf@lugabout.jhcloos.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 16 09:26:13 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Mar 15 15:37:07 2003
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: "James H. Cloos Jr." <cloos@jhcloos.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
->>>>> "Mark" == Mark Knecht <mknecht@controlnet.com> writes:
+> >> If it's the oxford bridge, then my question is if there are any
+> >> firewire <-> ide bridges, that support larger disks than 137GB?
+>
+> Ben> It's the bridge. You need to find one that supports LBA48. I
+> Ben> don't know of any personally.
+>
+> Whatever bridge maxtor uses in their external drives would be a good
+> choice.  Their 160 GB sbp2 drives work well.
+>
+> I don't know what bridge they use, though.  The warranty is void if
+> the (1394) case is opened, so I haven't inspected the internals....
+>
+> Does anyone have a contact at Maxtor?
+>
 
-Mark> And again, the guys at Oxford, in an earlier email, said that
-Mark> the 911 does work with large Maxtor drives only, so it's
-Mark> probably no surprise if it's a 911 chip with the hardware mod
-Mark> they spoke of.
+And again, the guys at Oxford, in an earlier email, said that the 911 does
+work with large Maxtor drives only, so it's probably no surprise if it's a
+911 chip with the hardware mod they spoke of.
 
-Yeah, I saw that after I replied....
+Let's all just buy 922-based drives and put pressure on Ben to get this
+1394b stuff going quickly. ;-)
 
-Mark> Let's all just buy 922-based drives and put pressure on Ben to
-Mark> get this 1394b stuff going quickly. ;-)
-
-Sounds good over here!
-
--JimC
 
 
 
