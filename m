@@ -1,38 +1,56 @@
-Subject: Re: Crash with a JVC gr-d23e dv cam
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <200407181141.46579.yannig.perre@laposte.net>
-References: <200407181141.46579.yannig.perre@laposte.net>
-Message-Id: <1090391100.1988.40.camel@localhost.localdomain>
-Mime-Version: 1.0
+From: Geert Uytterhoeven <geert@linux-m68k.org>
+Subject: Re: PCILynx driver on big-endian
+In-Reply-To: <20040720114308.GA20521@suse.de>
+Message-ID: <Pine.GSO.4.58.0407201507250.21539@waterleaf.sonytel.be>
+References: <20040305235832.GA1082@phunnypharm.org> <20040306144215.GA23771@suse.de>
+ <20040306171629.GC1082@phunnypharm.org> <20040720104708.GB11248@suse.de>
+ <Pine.GSO.4.58.0407201327150.20387@waterleaf.sonytel.be> <20040720114308.GA20521@suse.de>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 20 23:25:06 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul 20 06:09:10 2004
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: yannig.perre@laposte.net
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Olaf Hering <olh@suse.de>
+Cc: Ben Collins <bcollins@debian.org>, Linux/PPC Development <linuxppc-dev@lists.linuxppc.org>, linux1394-devel@lists.sourceforge.net
 
-On Sun, 2004-07-18 at 05:41, Sandra et Yannig wrote:
-> Hi,
->  
-> Recently, I bought a GR-D23E (JVC). So I decide to plug it on my Linux box (a 
-[...]
-> But when I try to use kino in order to grab something, kino prints a single 
-> frame and then ... nothing more. If i try to kill kino, my system freeze but 
-> if i unplug the camera, kino crash (but not my system) and i cannot access 
-> the dvcam anymore.
+On Tue, 20 Jul 2004, Olaf Hering wrote:
+>  On Tue, Jul 20, Geert Uytterhoeven wrote:
+> > On Tue, 20 Jul 2004, Olaf Hering wrote:
+> > > Did the pcilynx driver ever work on ppc?
+> > > The B&W G3 Macs have an onboard Opti chip, I doubt it ever worked.
+> > >
+> > > Its better to hide it.
+> > >
+> > >
+> > > Index: Kconfig
+> > > ===================================================================
+> > > --- Kconfig	(revision 1233)
+> > > +++ Kconfig	(working copy)
+> > > @@ -72,7 +72,7 @@
+> > >
+> > >  config IEEE1394_PCILYNX
+> > >  	tristate "Texas Instruments PCILynx support"
+> > > -	depends on PCI && IEEE1394 && I2C
+> > > +	depends on PCI && IEEE1394 && I2C && !PPC_PMAC
+> >
+> > Or to better show there's a problem: ... && (!PPC_PMAC || BROKEN)
+>
+> That will hide it everywhere? && (0 || 1)
 
-What version is libdv?
+Nope. It will be hidden on PowerMac only, unless you enabled BROKEN on
+PowerMac.
 
-Some things to try:
+Gr{oetje,eeting}s,
 
-Does it work if you do not enable AV/C ?
-Does dvgrab work to capture? There is a --noavc option to dvgrab as
-well.
-Without AV/C you need to press play manually.
+						Geert
 
+--
+Geert Uytterhoeven -- There's lots of Linux beyond ia32 -- geert@linux-m68k.org
 
-
+In personal conversations with technical people, I call myself a hacker. But
+when I'm talking to journalists I just say "programmer" or something like that.
+							    -- Linus Torvalds
 
 
 
