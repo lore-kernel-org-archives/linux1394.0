@@ -1,40 +1,41 @@
-Message-ID: <008301c3563e$1f45b910$3572510a@Z8712.wabu.com>
-From: "Yang Chang" <cyang@psl.com.sg>
-References: <003901c35584$61289740$3572510a@Z8712.wabu.com> <1059488999.845.41.camel@dan>
-Subject: Re: Multi Hardware Issue!
+Message-Id: <200307292253.h6TMriU3006741@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: sbp2: login-error message wording correct?
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 29 18:59:07 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: base64
+Date: Tue Jul 29 15:55:01 2003
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-RGVhciBEYW4sDQoNClRoYW5rIHlvdSBmb3IgeW91ciBoZWxwISBJIHRoaW5rIHlvdSBtZWFuIHRo
-ZSBjdXJyZW50IGxpbnV4IDEzOTQgZGV2aWNlIGRyaXZlciBjb3VsZCBzdXBwb3J0IG11bHRpLWRl
-dmljZSB3aXRoIGVhc2UsIHRoYXQgaXMsIG5vIHNwZWNpYWwgYWN0aW9uIG5lZWQgdG8gYmUgdGFr
-ZW4gZm9yIG11bHRpLWRldmljZS4NCg0KQmVzdCByZWdhcmRzLA0KDQpZQU5HIENoYW5nDQoNCi0t
-LS0tIE9yaWdpbmFsIE1lc3NhZ2UgLS0tLS0gDQpGcm9tOiAiRGFuIERlbm5lZHkiIDxkYW5AZGVu
-bmVkeS5vcmc+DQpUbzogIllhbmcgQ2hhbmciIDxjeWFuZ0Bwc2wuY29tLnNnPg0KQ2M6IDxsaW51
-eDEzOTQtZGV2ZWxAbGlzdHMuc291cmNlZm9yZ2UubmV0Pg0KU2VudDogVHVlc2RheSwgSnVseSAy
-OSwgMjAwMyAxMDoyOSBQTQ0KU3ViamVjdDogUmU6IE11bHRpIEhhcmR3YXJlIElzc3VlIQ0KDQoN
-Cj4gT24gTW9uLCAyMDAzLTA3LTI4IGF0IDIzOjQ5LCBZYW5nIENoYW5nIHdyb3RlOg0KPiA+IERl
-YXIgRXhwZXJ0cywNCj4gPiANCj4gPiBJIGhhdmUgYSBxdWVzdGlvbiBhYm91dCBNdWx0aSAxMzk0
-IEhhcmR3YXJlIGlzc3VlLCB0aGF0IGlzLCBpZiBJIGhhdmUNCj4gPiBzZXZlcmFsIDEzOTQgY2hp
-cHMgaW5zdGFsbGVkIGluIG9uZSBjb21wdXRlciBhbmQgdGhlc2UgY2hpcHMgYXJlIHRoZQ0KPiA+
-IHNhbWUuIERvIEkgbmVlZCB0byBsb2FkIG9uZSBpbnN0YW5jZSBvZiAxMzk0IGRldmljZSBkcml2
-ZXIgZm9yIGVhY2gNCj4gPiBjaGlwIG9yIEkganVzdCBuZWVkIHRvIGxvYWQgb25lIGluc3RhbmNl
-IG9mIGRldmljZSBkcml2ZXIgYW5kIHRoaXMNCj4gPiBkZXZpY2UgZHJpdmVyIGNvdWxkIGhhbmRs
-ZSBzZXZlcmFsIGNoaXBzIGF0IHRoZSBzYW1lIHRpbWUuIFRoZSByZWFzb24NCj4gPiB3aHkgSSBo
-YXZlIHRoaXMgcXVlc3Rpb24gaXMgdGhhdCBzb21ldGltZXMgeW91IG5lZWQgdHdvIG9yIG1vcmUN
-Cj4gPiBpbmRlcGVuZGFudCAxMzk0IGRldmljZSB0byBoYXZlIGJldHRlciBwZXJmb3JtYW5jZSBm
-b3IgeW91cg0KPiA+IGFwcGxpY2F0aW9ucyBvciBmb3IgYnJpZGdlIGZ1bmN0aW9uLg0KPiANCj4g
-QSBmZXcgb2YgdXMgdXNlIHR3byBPSENJIGFkYXB0ZXJzIGZvciB0ZXN0aW5nIGFuZCBpbiBteSBj
-YXNlIGZvcg0KPiBkZXZlbG9wbWVudCBvZiBhbiBhcHBsaWNhdGlvbiB0aGF0IGxldmVyYWdlcyBz
-aW11bGF0ZW5vdXMgdXNhZ2UNCj4gKGh0dHA6Ly9kdjEzOTRkLnNmLm5ldCkuIFlvdSBvbmx5IGxv
-YWQgdGhlIGRyaXZlcnMgb25jZTsgdGhleQ0KPiBhdXRvbWF0aWNhbGx5IGZpbmQgZWFjaCBpbnN0
-YW5jZSBvZiBoYXJkd2FyZS4gRG9lcyB0aGlzIGFuc3dlciB5b3VyDQo+IHF1ZXN0aW9ucz8NCj4g
-DQo+IA0KPiA=
+In sbp2_login_device():
+
+	/*
+	 * Wait for login status (up to 20 seconds)... 
+	 */
+	if (sbp2util_down_timeout(&scsi_id->sbp2_login_complete, 20*HZ)) {
+		SBP2_ERR("Error logging into SBP-2 device - login timed-out");
+		return(-EIO);
+	}
+
+	/*
+	 * Sanity. Make sure status returned matches login orb.
+	 */
+	if (scsi_id->status_block.ORB_offset_lo != scsi_id->login_orb_dma) {
+		SBP2_ERR("Error logging into SBP-2 device - login timed-out");
+		return(-EIO);
+	}
+
+If the returned status is different, does it really mean that the
+"login timed out", or is that a cut'n'paste mistake here?
+Wouldn't be a slightly different message for the 2nd error case
+be more helpful than two indistinguishable strings, anyway?
+-- 
+Stefan Richter
+-=====-=--== -=== ====-
+http://arcgraph.de/sr/
+
+
 
 
