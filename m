@@ -1,38 +1,32 @@
-Message-ID: <3E5FE7E5.1080600@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: Jack Audio/MIDI/mLAN stuff - conversations here?
-References: <NDBBLGIKBJENLAMOLFHGEEPMBIAB.mknecht@controlnet.com>
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGEEPMBIAB.mknecht@controlnet.com>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: [Jackit-devel] alsa pcm_jack plugin
+Message-ID: <20030228173149.D27939@morpheus>
+References: <20030228171450.A27939@morpheus> <NDBBLGIKBJENLAMOLFHGEEDGBJAB.mknecht@controlnet.com>
+Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGEEDGBJAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Fri, Feb 28, 2003 at 02:22:45PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 14:52:11 2003
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Feb 28 14:32:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Mark Knecht <mknecht@controlnet.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-Mark Knecht wrote:
-> 2) 61883 related stuff - what exists and what needs to be developed to
-> generate, transmit and receive 61883 type packets? I think that Manfred's
-> work does reception only. Is this correct?
+* Mark Knecht (mknecht@controlnet.com) wrote:
+> > Yes, the plan is for libiec61883 to handle both transmission and
+> > reception.
+> 
+> So it does not implement transmission at this time? Or is it just not well
+> tested?
 
-This is correct.
+libiec61883 does not even exist at this time :). Dan Dennedy and I
+have written a lot of code that will end up there, but I haven't even
+put any files in the repository yet... It'll happen soon, it's coming
+next after the rawiso back-port to linux-2.4.
 
-Transmission can be done using Kristian H=F8gsberg's amdtp kernel module=20
-(together with the transmit program he posted to this list a while ago).=20
-This is a kernel module, but if the rawiso API works, it could easily be=20
-ported to user space.
-
-> 3) Connection management - most all of these protocols seem to use the PCR
-> concepts, which I do not understand well at all.
-
-Yes. PCRs are the concept of IEC 61883 to manage isochronous=20
-connections. And since almost all isochronous transmission of multimedia=20
-data is based on IEC 61883, plug control registers are always involved.
-
-Manfred
-
+Regards,
+Dan
 
 
 
