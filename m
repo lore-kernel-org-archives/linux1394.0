@@ -1,111 +1,38 @@
-Message-Id: <200310081852.h98IqAY03808@mail.osdl.org>
-Subject: 2.6.0.test6 - ppc - OHCI-1394 - bad: scheduling while atomic!
-From: Cliff White <cliffw@osdl.org>
+Subject: Re: Incremental Bus Scan
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3F7C9A69.1090805@bitplanet.net>
+References: <3F7765DB.1010801@bitplanet.net>
+	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>
+	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>
+	 <3F78B162.7030200@bitplanet.net>
+	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
+	 <3F79BA9A.1000206@bitplanet.net>
+	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
+	 <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
+	 <3F7C9A69.1090805@bitplanet.net>
+Message-Id: <1065633607.19790.115.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct  8 11:53:05 2003
+Date: Wed Oct  8 10:21:08 2003
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-(Resend of lkm post, thanks, benh )
-
-This has been happening to me since ~9/25/2003, with the
-linuxppc-2.5 bk tree on an iBook. Have not seen this error
-on my Via mini-ITX system, which runs mainline BK, and also
-has OHCI 1394. 
-
-Problem: OHCI 1394 puts this error in logs. Happens if
-compiled-in or built as module.
-
-Normally i see this once during boot, and the device(s) runs
-fine. Discovered i can make it happen at will with modular
-driver by plugging/unplugging
-devices, so i finally have a copy of the error message to send :) 
-
-Distro: Debian unstable
-Hardware: Mac iBook
-Devices: two Firewire disk drives (Cypress chipset, afaik)
-
-more details on request. 
-As i said, i've built both modular and not,
-usual config:
-CONFIG_IEEE1394=y
-CONFIG_IEEE1394_OUI_DB=y
-CONFIG_IEEE1394_PCILYNX=y
-CONFIG_IEEE1394_OHCI1394=y
-CONFIG_IEEE1394_SBP2=y
-CONFIG_IEEE1394_SBP2_PHYS_DMA=y
-CONFIG_IEEE1394_RAWIO=y
-
-Log message:
-
-ohci1394: $Rev: 1045 $ Ben Collins <bcollins@debian.org>
-ohci1394_0: Unexpected PCI resource length of 1000!
-ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[f5000000-f50007ff]  Max Packet=[2048]
-bad: scheduling while atomic!
-Call trace:
- [c0009e88] dump_stack+0x18/0x28
- [c0017624] schedule+0x830/0x834
- [c00061f4] syscall_exit_work+0x120/0x124
- [d796fd48] 0xd796fd48
- [d997dacc] nodemgr_add_host+0xac/0x11c [ieee1394]
- [d9979474] highlevel_add_host+0xac/0xb4 [ieee1394]
- [d9978684] hpsb_add_host+0x80/0xc0 [ieee1394]
- [d993c154] ohci1394_pci_probe+0x38c/0x4f4 [ohci1394]
- [c00fa00c] pci_device_probe_static+0x6c/0x8c
- [c00fa07c] __pci_device_probe+0x50/0x70
- [c00fa0cc] pci_device_probe+0x30/0x60
- [c01445a0] bus_match+0x50/0x8c
- [c0144720] driver_attach+0x88/0xc8
- [c0144a74] bus_add_driver+0x94/0xfc
- [c0144eec] driver_register+0x30/0x40
-raw1394: /dev/raw1394 device initialized
-sbp2: $Rev: 1034 $ Ben Collins <bcollins@debian.org>
-ieee1394: Host added: ID:BUS[0-00:1023]  GUID[000393fffe73cddc]
-Found KeyWest i2c on "mac-io", 1 channel, stepping: 4 bits
-Found KeyWest i2c on "uni-n", 2 channels, stepping: 4 bits
-registering 0-0034
-drivers/usb/core/usb.c: registered new driver snd-usb-audio
-bad: scheduling while atomic!
-Call trace:
- [c0009e88] dump_stack+0x18/0x28
- [c0017624] schedule+0x830/0x834
- [c0017a64] wait_for_completion+0xa8/0x150
- [d997dc08] nodemgr_remove_host+0x60/0x94 [ieee1394]
- [d997952c] highlevel_remove_host+0xb0/0xc4 [ieee1394]
- [d9978760] hpsb_remove_host+0x9c/0xc0 [ieee1394]
- [d993c308] ohci1394_pci_remove+0x4c/0x260 [ohci1394]
- [c00fa15c] pci_device_remove+0x60/0x64
- [c01447e4] device_release_driver+0x84/0x88
- [c0144814] driver_detach+0x2c/0x50
- [c0144b2c] bus_remove_driver+0x50/0xa8
- [c0144f14] driver_unregister+0x18/0x78
- [c00fa3ac] pci_unregister_driver+0x1c/0x34
- [d993c91c] ohci1394_cleanup+0x18/0xf1c [ohci1394]
- [c0033d58] sys_delete_module+0x19c/0x230
-Device 'fw-host0' does not have a release() function, it is broken and must be fixed.
-Badness in device_release at drivers/base/core.c:85
-Call trace:
- [c0009e88] dump_stack+0x18/0x28
- [c0006e9c] check_bug_trap+0x84/0xac
- [c0006ff4] ProgramCheckException+0x130/0x170
- [c00064ec] ret_from_except_full+0x0/0x4c
- [c0142f3c] device_release+0x4c/0x54
- [c00efa18] kobject_cleanup+0x98/0x9c
- [c014330c] put_device+0x14/0x24
- [d997dc18] nodemgr_remove_host+0x70/0x94 [ieee1394]
- [d997952c] highlevel_remove_host+0xb0/0xc4 [ieee1394]
- [d9978760] hpsb_remove_host+0x9c/0xc0 [ieee1394]
- [d993c308] ohci1394_pci_remove+0x4c/0x260 [ohci1394]
- [c00fa15c] pci_device_remove+0x60/0x64
- [c01447e4] device_release_driver+0x84/0x88
- [c0144814] driver_detach+0x2c/0x50
- [c0144b2c] bus_remove_driver+0x50/0xa8
-IN from bad port 61 at c01daadc
-- ----------------------
-
-cliffw
-
+T24gVGh1LCAyMDAzLTEwLTAyIGF0IDE0OjM2LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
+Og0KPiByZW1vdGUgbm9kZS4gIEFub3RoZXIgbWVjaGFuaXNtIGlzIHRvIHVzZSB0aGUgR0FTUCBw
+YWNrZXQgZGVzY3JpYmVkIGluIA0KPiBQMTM5NC4xICh0aGUgYnJpZGdpbmcgc3RhbmRhcmQpIHNl
+Y3Rpb24gRDEuNC4gIEl0IGlzIGJhc2ljYWxseSB0aGUgYnVzIA0KPiBpbmZvIGJsb2NrIHdyYXBw
+ZWQgaW4gYSBHQVNQIHBhY2tldC4gIFRoZSAoZHJhZnQpIHN0YW5kYXJkIGRvZXNuJ3QgDQoNClNv
+bWV0aGluZyBJIGp1c3QgcmVhbGl6ZWQ7IGlmIHlvdSBkZWNpZGUgdG8gaW1wbGVtZW50IHNlbmRp
+bmcgb2YgdGhlIGJ1cw0KaW5mbyBibG9jayB2aWEgR0FTUCBwYWNrZXRzLCB5b3UnbGwgbmVlZCB0
+byBjb21lIHVwIHdpdGggYSBnZW5lcmljDQpoYW5kbGVyIGZvciBzdHJlYW0gcGFja2V0cyB0aGF0
+IGNvbWUgb2ZmIHRoZSBicm9hZGNhc3QgY2hhbm5lbC4gIFJpZ2h0DQpub3csIGV0aDEzOTQgYmFz
+aWNhbGx5IHRha2VzIGV4Y2x1c2l2ZSBjb250cm9sIG9mIHRoZSBicm9hZGNhc3QgY2hhbm5lbC4N
+Cg0KSSBqdXN0IHdhbnRlZCB0byBiZSBzdXJlIHlvdSB3ZXJlIGF3YXJlIG9mIHRoYXQgbGl0dGxl
+IHRpZGJpdCBpZiB5b3UNCmRlY2lkZSB0byB1c2UgR0FTUCBwYWNrZXRzIGZvciB0aGUgYnVzIGlu
+Zm8gYmxvY2suDQoNCi0tIA0KU3RldmUgS2lubmViZXJnDQpBQ00gU3lzdGVtcywgSW5jLg0KKDkx
+NikgNDYzLTc5ODcNCmtpbm5lYmVyZ3N0ZXZlIGF0IGFjbXN5c3RlbXMgZG90IGNvbQ0KDQo=
 
 
