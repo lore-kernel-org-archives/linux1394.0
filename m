@@ -1,32 +1,54 @@
-Message-ID: <4162D21E.1090502@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: Any examples of using ARM? Was: Can a firewire device write to
-      local memory?
-References: <32897.10.0.0.148.1096727354.squirrel@10.0.0.148> <1978282980.20041002192756@php-site.de> <3346.10.0.0.66.1096759367.squirrel@10.0.0.66> <543010839.20041003150956@php-site.de>
-In-Reply-To: <543010839.20041003150956@php-site.de>
+In-Reply-To: <1096820868.14797.11.camel@localhost.localdomain>
+References: <A95D9148-14CC-11D9-B1A4-003065DBFE3C@dbengines.com> <1096792690.982.12.camel@spiff> <1096820868.14797.11.camel@localhost.localdomain>
+Mime-Version: 1.0 (Apple Message framework v619)
+Message-Id: <72865EB6-164B-11D9-B1A4-003065DBFE3C@dbengines.com>
+From: John Galloway <jrg@dbengines.com>
+Subject: dc1394_vloopback not working with vloopback module
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct  5 10:00:03 2004
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Oct  4 14:27:05 2004
+Content-Type: text/plain; charset=US-ASCII; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Matthias_H=E4nel?= <matthias@php-site.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>, Damien Douxchamps <damien@douxchamps.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Matthias H=E4nel wrote:
-> Cristoph Weish wrote some testtools for the ARM features
-> http://www.ict.tuwien.ac.at/ieee1394/libraw1394-demo-20020719.tar.gz
+dc1394_vloopback seems to have exactly the same results
+as with coriander.  Neitehr has yet worked for me with
+the vloopback v4l module.
 
-Since it seems that the sentence above is about me, I have a small=20
-correction (I already got used to seeing my name misspelled, but it is=20
-always nice to see new variants):
-My name is Manfred Weihs.
-The one who implemented the test tools (as well as most of the ARM code=20
-in kernel and libraw1394) is Christian T=F6gel.
+dc1394_vloopback built fine after I added a
+#include <linux/compiler.h>
+as my build env does is not doing so automatically
+as seems to be expected by the 2.6 includes, but that
+seems to have worked fine (is this suspicious?)
 
-sorry for being offtopic.
+dc1394_vloopback finds the camera, and if the vloopback
+module is not installed it then exits, and all is still
+well.   If the vloopback module is installed, v4l-info
+reports things fine, as long as dc1394_vloopback is not
+yet running, but once it is running then v4l-info hangs
+and stays hung even after dc1394_vloopback exits (and it
+remains killable).
 
-Manfred
+I don't have /proc/video setup so I just use
+--vloopback=/dev/video0, is this suspicious?  do I need
+/proc/video/vloopback/vloopbacks ?)
+
+The system is still operational at this point and top shows
+dc1394_vloopback using no cpu time. Once a v4l-info is hung
+then even after dcl1394_vloopback exits, new v4l-info commands
+will aslo hang (as will xawtv).
+
+Suggestions?
+
+kernel 2.6.8.1
+vloopback.ko 0.91-patch (from Damien which works for him it seems)
+libdc1394 1.0.0
+Dell 4600 P4 2.6hz
+Apple iSight Camera
+Belkin/lucent 1394 board
+
+On Oct 3, 2004, at 9:27 AM, Dan Dennedy wrote:
 
 
 
