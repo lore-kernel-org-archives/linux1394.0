@@ -1,35 +1,33 @@
-Message-ID: <3DD61898.4020902@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: Fix for hanging ohci driver
-References: <3DD4FAD8.1030508@ict.tuwien.ac.at> <20021116045033.GB522@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: PATCH: gasp-666
+Message-ID: <20021116051304.GE522@phunnypharm.org>
+References: <1037324300.2506.3470.camel@stevek>
+Mime-Version: 1.0
+In-Reply-To: <1037324300.2506.3470.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 16 02:08:03 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Nov 15 21:15:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Ben Collins wrote:
-> Thanks for tracking this down! I redid the self-id interrupt handling in
-> r667 based on your patch and comments. Can you try that rev and see if
-> you can force (or not force) the old behavior you experienced?
+-                      attempt_root ? " and attempting to become root" : "");
+-               set_phy_reg_mask (ohci, 1, 0x40 | (attempt_root ? 0x80 : 0));
++                      (arg == 1 || attempt_root) ?
++                       " and attempting to become root" : "");
++               set_phy_reg_mask (ohci, 1, 0x40 | ((arg = 1 || attempt_root) ?
++                                                   0x80 : 0));
 
 
-Thanks. I will try it next week.
+Bug in the "arg = 1" part. Fixing it in the branch.
 
-BTW: Your patch did not exactly, what your comment in the commit says. 
-Your comment says, "we move the clearing of the clearing of the bus 
-reset and enabling of the bus reset interrupt into the valid node-id 
-block." But in fact you did not move the clearing of the event and the 
-other stuff into the valid node-id block; instead you moved it into the 
-  host->in_bus_reset block.
-I am not sure, what you really intended to do, but you should probably 
-check this.
-
-Manfred
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
