@@ -1,44 +1,39 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: dv1394
-Message-ID: <20030820170904.B6711@morpheus>
-References: <MPEDIOHIGFJGDKIACJKMEEAICAAA.puichi.nyam@ntlworld.com>
+From: Olaf Hering <olh@suse.de>
+Subject: missing prototypes in branches/linux-2.4/csr.c
+Message-ID: <20030827145445.GA26455@suse.de>
 Mime-Version: 1.0
-In-Reply-To: <MPEDIOHIGFJGDKIACJKMEEAICAAA.puichi.nyam@ntlworld.com>; from puichi.nyam@ntlworld.com on Wed, Aug 20, 2003 at 03:19:22PM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug 27 10:24:02 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Aug 27 07:55:17 2003
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ryan <puichi.nyam@ntlworld.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>
 
-Hi Ryan - Thanks for getting in touch.
+This is required on ia64.
 
-First, please make sure your software is actually using dv1394, rather than
-the old raw1394-based ISO API. Run 'strace -e trace=open' on the software to
-check that it actually opens /dev/dv1394... rather than /dev/raw1394.
 
-Can you please send me the *exact* syslog/dmesg error regarding iso channels?
-By default dv1394 should use channel 63, which is the broadcast channel.
+Index: branches/linux-2.4/csr.c
+===================================================================
+--- branches/linux-2.4/csr.c    (revision 1040)
++++ branches/linux-2.4/csr.c    (working copy)
+@@ -20,6 +20,8 @@
+ #include <linux/string.h>
+ #include <linux/module.h> /* needed for MODULE_PARM */
+ #include <linux/param.h>
++#include <linux/spinlock.h>
++#include <asm/system.h>
 
-Also, try updating to the latest ieee1394 code from our SVN repository.
-Instructions for this are at http://www.linux1394.org. The latest code includes
-many bug-fixes since 2.4.20.
+ #include "ieee1394_types.h"
+ #include "hosts.h"
 
-Regards,
-Dan
 
-* Ryan (puichi.nyam@ntlworld.com) wrote:
-> hi. i'm using a japanese software call DVTS and i've got an error message
-> saying IOCTRL >> cannot open the device everytime i try to send DV over a
-> P2P link. i'm using kernel-2.4.20-18 at the moment..  and i have configure
-> the kernel with ieee1394 support, and do modprobe everytime i use dv1394.
-> >From the dmesg, i 've got an error message saying iso channel are out of
-> bound.
-> is there anyway i can address the above problem? i will pretty much
-> appreciate if you could tell me how to solve the above problem. i look
-> forward to receive your e-mail soon.
+
+-- 
+USB is for mice, FireWire is for men!
+
+sUse lINUX ag, nÜRNBERG
 
 
 
