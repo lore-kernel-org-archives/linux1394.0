@@ -1,9 +1,9 @@
-From: Volker Augustin <v.augustin@web.de>
+From: snowbird@bigfoot.de
 Subject: External Firewire drive not mountable using submount
 MIME-Version: 1.0
-Message-Id: <200412201110.26935.v.augustin@web.de>
+Message-Id: <200412201050.38043.snowbird@bigfoot.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 20 02:10:01 2004
+Date: Mon Dec 20 01:50:03 2004
 Content-Type: text/plain;
   charset="us-ascii"
 Content-Transfer-Encoding: 7bit
