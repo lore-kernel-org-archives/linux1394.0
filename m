@@ -1,73 +1,51 @@
-Message-Id: <200502192307.j1JN7hL4026525@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: Re: SedNet
-MIME-Version: 1.0
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
+Message-ID: <20050219225513.GI9231@conscoop.ottawa.on.ca>
+References: <200502191136.05584.david-b@pacbell.net>
+Mime-Version: 1.0
+In-Reply-To: <200502191136.05584.david-b@pacbell.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 19 15:08:40 2005
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Date: Sat Feb 19 14:57:28 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: David Brownell <david-b@pacbell.net>
+Cc: linux-kernel@vger.kernel.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Parag Warudkar <kernel-stuff@comcast.net>
 
-Andrew Hogue wrote:
-> I was just wondering if I could get anybody's opinion on :
-> http://www.mindready.com/documents/embedded/Embedded_software_SedNetLLA.pdf
+On Sat, Feb 19, 2005 at 11:36:05AM -0800, David Brownell wrote:
 > 
-> It says there is a linux port, but I'm not sure if provide any more
-> functionality or speed than the current firewire drivers...
+> Those allocations could be from _using_ a dma pool ... but they're
+> not from just creating one!
+> 
+> The cost of creating the dma_pool is the cost of one small kmalloc()
+> plus (the expensive part) the /sys/devices/.../pools sysfs attribute
+> is created along with the first pool.  (Use that instead of slabinfo
+> for those pool allocations.)  That's why the normal spot to create and
+> destroy dma pools is in driver probe() and remove() methods.
 
-On their web site, they list "Breaks the IEEE-1394 standard limits on packet
-sizes" under "Benefits"... Well, I guess this is a matter of perspective.
+OK, then I misread drivers/base/pool.c and my objection to the patch is
+unfounded.
 
-They also mention that their API (or rather, implementation...) is
-zero-copy. Which is a good thing. Are there any parts of the
-architecture or implementation of the linux1394 stack that prevent
-zero-copy where it would be desirable?
+> If you want to allocate gobs of other stuff at the same time, that's
+> your choice ... but it'd be a separate issue.  Cost to create a
+> dma_pool is significantly less than PAGE_SIZE, and there's no good
+> reason to allocate or destroy those pools anywhere near an IRQ context.
 
->From the PDF:
-"400 Mbps asynchronous and isochronous data transfer supported"
-Linux1394 supports also higher data rates.
+I agree.  raw1394 does far too much with irqs disabled, and moving this
+stuff to probe() will fix part of that problem.
 
-"Easy to use and integrate"
-Not if you look upon it as a potential replacement for the linux1394
-stack and for APIs provided by the stack and associated libraries.
+Jody
 
-"Transaction layer and bus management not included"
-I do not want to comment on the missing transaction layer here. It is
-perhaps not that important in embedded applications. But missing bus
-management is important: 1. Where is the IRM? 2. No bus management means
-asynchronous transactions have the same serious handicap as under the
-linux1394 stack: Missing gap count optimization, therefore considerably
-decreased bandwidth on 1394(a). However it is quite easy to implement
-(and even easier to hack) gap count optimization in user space if you
-have an API that provides for bus reset callbacks, self ID reception,
-and transmission of phy config packets. Libraw1394 provides such an API
-and the SedNet API does probably too. That said, I am considering to
-contribute improvements to Linux' ieee1394's nodemgr which may even lead
-to gap count optimization implemented in kernel space (in a few weeks,
-if I have spare time).
+> 
+> - Dave
+> -
+> To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+> the body of a message to majordomo@vger.kernel.org
+> More majordomo info at  http://vger.kernel.org/majordomo-info.html
+> Please read the FAQ at  http://www.tux.org/lkml/
 
-"The High-Level API:" [...]
-"Easy way to send and receive 1394 packets using only seven functions"
-Well, the really basic stuff takes only a few functions of the linux1394
-high-level API too. And then there is so much more functionality
-provided by linux1394's protocol drivers and the user-space libraries.
-
-"The Low-Level API:" [...]
-"Full access to all driver services and hardware registers"
-Well, since Linux1394 is free software, it provides full access too.
-
-Take my comments only as some random thoughts, not as well-founded
-critique. I am definitely not familiar with requirements in the embedded
-and RT domain, and I do not know more about SedNet than what I
-understand from their web site and 2-page PDF flyer.
 -- 
-Stefan Richter
--=====-=-=-= --=- =--==
-http://arcgraph.de/sr/
-
 
 
 
