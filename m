@@ -1,34 +1,51 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [SVN-Commits] rev 941 - trunk branches/linux-2.4
-Message-ID: <20030528223516.GU4123@phunnypharm.org>
-References: <E19L9Xz-0006jm-00@bristol.phunnypharm.org>
+Subject: Re: question about hpsb_speedto_maxrec[]
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <1054152369.1230.38.camel@stevek>
+References: <1054152369.1230.38.camel@stevek>
+Message-Id: <1054161538.1229.65.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <E19L9Xz-0006jm-00@bristol.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 28 16:29:07 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed May 28 15:40:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: kberg@linux1394.org
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, May 28, 2003 at 06:37:27PM -0400, SVN User wrote:
-> Author: kberg
-> Date: 2003-05-28 18:37:25 -0400 (Wed, 28 May 2003)
-> New Revision: 941
+I just committed a change to alter the values in that table to
+correspond to the 1394 spec.  Values for speeds above S400 appeared to
+be thinkos.
 
-Revert this asap. Those values are used by sbp2 for maxrec-to-speed, not
-generic ieee1394 conversions.
-
-The name of the static should probably be changed and put back in sbp2.h
-(my mistake), but the values are correct.
-
+On Wed, 2003-05-28 at 13:06, Steve Kinneberg wrote:
+> I was looking at the values in the array hpsb_speedto_maxrec[] and
+> noticed that it starts with a value of 7 which corresponds to a payload
+> size of 256 bytes.  Is there a reason that it starts with 7 rather than
+> 8 or is this a bug that has been overlooked?
+> 
+> -- 
+> Steve Kinneberg
+> ACM Systems
+> 3034 Gold Canal Drive
+> Rancho Cordova, CA  95670
+> Phone: (916) 463-7987
+> Email: kinnebergsteve at acmsystems dot com
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: eBay
+> Get office equipment for less on eBay!
+> http://adfarm.mediaplex.com/ad/ck/711-11697-6916-5
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
+
 
 
 
