@@ -1,46 +1,30 @@
-Message-ID: <41B1D492.3020807@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
-Subject: bug in iec61883_plug_get ?
+Subject: Re: libraw1394 v1.1.0 released
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <B8C0C5EB-4558-11D9-94DB-000D935228D0@key.net>
+References: <1101787333.18768.1.camel@kino.dennedy.org>
+	 <B8C0C5EB-4558-11D9-94DB-000D935228D0@key.net>
+Message-Id: <1102123967.3794.38.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec  4 06:11:02 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Fri Dec  3 17:39:03 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ddennedy@users.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Could it be that there is a bug in plug.c:
+On Fri, 2004-12-03 at 10:25 -0800, Travis Griggs wrote:
+> On Nov 29, 2004, at 20:02, Dan Dennedy wrote:
+> 
+> > FYI, I released libraw1394 v1.1.0 tonight.
+> > Updated documentation is on the website as well.
+> 
+> Any idea when this will show up in debian sarge?
 
-int
-iec61883_plug_get(raw1394handle_t h, nodeid_t n, nodeaddr_t a, quadlet_t 
-*value)
-{
-    quadlet_t temp; /* register value */
-    int result;
-   
-    result = iec61883_cooked_read( h, n, CSR_REGISTER_BASE + a, 
-sizeof(temp), &temp);
-    if (result >= 0)
-        *value = ntohl(temp); /* endian conversion */
-    return result;
-}
+Maybe when an interesting application that depends upon becomes
+available like maybe dvgrab 2.0 ;-)
 
 
-I would think the line
-    result = iec61883_cooked_read( h, n, CSR_REGISTER_BASE + a, 
-sizeof(temp), &temp);
-should be changed into:
-    result = iec61883_cooked_read( h, n, CSR_REGISTER_BASE + a, 
-sizeof(quadlet_t), &temp);
-
-sizeof(temp) equals 65535 on my machine, and my FW device doesn't seem 
-to accept this value.
-
-Greets,
-
-Pieter Palmers
-FreeBoB developer
-freebob.sourceforge.net
 
 
 
