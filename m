@@ -1,10 +1,10 @@
-Message-ID: <20030716081432.21674.qmail@webmail7.rediffmail.com>
+Message-ID: <20030716081324.15314.qmail@webmail9.rediffmail.com>
 MIME-Version: 1.0
 From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
 Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
 Subject: IP/1394 : MCAP implementation notes
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 01:22:30 2003
+Date: Wed Jul 16 01:17:19 2003
 Content-type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
