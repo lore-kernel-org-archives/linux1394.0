@@ -1,36 +1,37 @@
-Subject: Re: DMA question
-From: Justin Cormack <justin@street-vision.com>
-In-Reply-To: <20030218225408.A1121@morpheus>
-References: <3E52EC63.6020101@cs.unc.edu>  <20030218225408.A1121@morpheus>
-Message-Id: <1046956667.2658.9.camel@lotte>
+Subject: Re: hotplug for raw1394, video1394, and dv1394
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <1046887380.25822.5.camel@dvd.dennedy.org>
+References: <1046874054.2350.793.camel@dvd.dennedy.org>
+	<20030305160719.GE373@phunnypharm.org> 
+	<1046887380.25822.5.camel@dvd.dennedy.org>
+Message-Id: <1046951106.413.4.camel@hobbes>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  6 05:18:10 2003
+Date: Thu Mar  6 03:44:09 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Justin Hensley <hensley@cs.unc.edu>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2003-02-19 at 03:54, Dan Maas wrote:
-> * Justin Hensley (hensley@cs.unc.edu) wrote:
-> > Is it possible to supply video1394 with the location of it's memory 
-> > buffer?  Basically, I'd like to DMA straight from 1394 into a buffer 
-> > allocated with glXAllocMemoryNV() for use with NVIDIA's 
-> > NV_pixel_data_range extension.  I'm doing some work using the video card 
-> > to perform processing, and don't want the processor to waste time 
-> > copying buffers.
-> 
-> This is theoretically possible but not currently implemented. I have
-> been thinking about zero-copy DMA for rawiso (our new generic
-> isochronous API). It may be a while before I have time to work on it
-> again though...
+Hi Dan,
 
-I dont think it is theoretically possible actually, as
-glXAllocMemoryNV() appears to allocate memory on the graphica card. You
-cant do O_DIRECT io into it anyway, apparently.
+Just two little questions. I don't know heck about hotplug, but...
 
-Justin
+1) Is it normal that AVC and CAMERA have the same UNIT_SPEC_ID?
+2) Only one CAMERA_SW is specified, while 3 are available in IIDC. Would
+this make other cameras unrecognised?
+
+Cheers,
+
+Damien
+
+On Wed, 2003-03-05 at 19:03, Dan Dennedy wrote:
+
+> +#define AVC_UNIT_SPEC_ID_ENTRY				0x0000A02D
+> +#define AVC_SW_VERSION_ENTRY					0x00010001
+> +#define CAMERA_UNIT_SPEC_ID_ENTRY				0x0000A02D
+> +#define CAMERA_SW_VERSION_ENTRY				0x00000100
 
 
 
