@@ -1,74 +1,33 @@
-Message-ID: <20040312163506.26298.qmail@web40413.mail.yahoo.com>
-From: Todd <to_dd@yahoo.com>
-Subject: issue sending DV using dvconnect 
-MIME-Version: 1.0
+Subject: RE: 1394.1 Bridge using Linux
+From: Danilo Reinhardt <Danilo.Reinhardt@de.bosch.com>
+Message-Id: <1079076986.2549.6.camel@HI041570.hi.de.bosch.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 12 08:55:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Mar 11 23:56:07 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I'm having a problem with the dvconnect application. 
-The capture function works perfectly.  I'm having the
-issue when I attempt to send DV to a Pinnacle Systems
-MovieBoxDV.  
+Hi,
 
-1. Power up the Pinnacle Movie DV, the video output is
-a "black screen".
-2. run the following:
-   # ./dvconnect -s kag.dv
-   the video screen briefly flashes grey blocks, then
-switches to colorbars.
-3. run the command from the README.dvconnect
-   # ./dvconnect -s --syt-offset=11000 <kag.dv	
-   a segmentation fault occurs
+>The 1394 OHCI cards does not support snoop mode.
+> But the 1394 PCILynx cards from TI has support for snooping.
+> The PCILynx driver that comes with the linux 1394 stack does not have
+> snooping support.
 
-It looks like the "poptGetNextOpt" function call from
-the following section of code causes the segmentation
-fault.
-===== snip =====
-        optCon = poptGetContext(NULL, argc, 
-                                (const char **)argv,
-option_table, 0);
-        poptSetOtherOptionHelp(optCon, "<raw dv file
-or - for stdin/stdout>");
+i've read your discussion in 2003 or 2002 about this topic. I know TI's
+PCILynx cards support a snoop mode. But as far as I know these cards
+support 1394a only. But my research about bridges need 1394b.
 
-        while ((rc = poptGetNextOpt(optCon)) > 0) {
-                switch (rc) {
-                case 'v':
+There are chipsets with snoop and 1394b out there?
 
-                        fprintf(stderr,"dvconnect:
-version %s, "
-                               
-"http://libdv.sourceforge.net/\n",
-                                "CVS 05/06/2001");
-                        return 0;
-                        break;
-                default:
-                        break;
-                }
-        }
-===== snip =====
+And does anybody knows if these lynx cards answer to "snopped" packets?
+Maybe i has to leave some packets addressed to the bridge unanswered...
+and if the cards answer by its own it isnt possible to act like defined
+in 1394.1 draft.
 
-Here are some details on my configuration:
-  RedHat 8, 2.4.18
-  libdv-0.99
-  popt-1.7-1.06
 
-I saw the following message in the readme file
-"#warning dvconnect can not work without libpopt!"
-Since poptGetNextOpt is from that library I wonder if
-I have a version issue.  Any advice would be greatly
-appreciated.
-
-best regards,
-Todd
-
-__________________________________
-Do you Yahoo!?
-Yahoo! Search - Find what you’re looking for faster
-http://search.yahoo.com
 
 
 
