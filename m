@@ -1,76 +1,79 @@
-From: Dan Christian <Daniel.A.Christian@NASA.gov>
-Reply-To: Daniel.A.Christian@NASA.gov
-Subject: Re: get_shutter causing lock ups
-MIME-Version: 1.0
-Message-Id: <200306271003.24156.Daniel.A.Christian@NASA.gov>
+Subject: Re: Arrggghhh!
+From: "Tony A. Lambley" <tal@vextech.net>
+In-Reply-To: <1056722454.22429.46.camel@dan>
+References: <1056675655.729.26.camel@lappy2.localdomain>
+	 <1056722454.22429.46.camel@dan>
+Message-Id: <1056724747.711.10.camel@lappy2.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 27 10:04:03 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 8bit
+Date: Fri Jun 27 07:43:09 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-P.S.  Mailman seems to have stopped delivering mail to me (probably due 
-to some bouces during a system upgrade).  It will e-mail me my 
-password, and I tried disabling and re-enabling delivery, but I still 
-get nothing.  Is there any way to reset mailman?
+Hi Dan, 
 
-First, the crashes seem to have nothing with get_shutter.  I commented 
-that out and I still get crashes.  It doesn't happen the first time the 
-program is running.  Of course, get_shutter and get_gain were still 
-getting bogus info.
+I don't see any errors or the message you mentioned in dmesg, these look
+normal to me:
 
-Could I be shutting down the video transmission wrong?  For each camera, 
-I do:
-	dc1394_stop_iso_transmission (camInfo[ii].adapter, cameras[ii].node);
-	dc1394_dma_unlisten (camInfo[ii].adapter, &cameras[ii]);
-	dc1394_dma_release_camera (camInfo[ii].adapter, &cameras[ii]);
+raw1394: /dev/raw1394 device initialized
+ohci1394: $Rev: 896 $ Ben Collins <bcollins@debian.org>
+PCI: Found IRQ 11 for device 02:04.0
+PCI: Sharing IRQ 11 with 02:0a.0
+ohci1394_0: OHCI-1394 1.1 (PCI): IRQ=[11]  MMIO=[e8204000-e82047ff]  Max
+Packet=[2048]
+ieee1394: Host added: Node[00:1023]  GUID[00000000001e08f4]  [Linux
+OHCI-1394]
+raw1394: /dev/raw1394 device initialized
+scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
 
 
-Yes, there is an oops (trace below).  I'm running 2.4.21 on a dual 
-Athlon with 962 plus the root node patch.  It's tainted by the Nvidia 
-driver.
 
--Dan
+I've just tried a plain 2.4.21 + the tarball from
+http://www.linux1394.org/viewcvs/branches/linux-2.4/ replacing
+drivers/ieee1394, and have the same problem. With gscanbus up and
+running, switching on either the camera or dvd burner, I get lots of
+these:
 
-Unable to handle kernel NULL pointer dereference at virtual address 
-000004b8
-f89aa663
-*pde = 00000000
-Oops: 0002
-CPU:    1
-EIP:    0010:[<f89aa663>]    Tainted: P 
-Using defaults from ksymoops -t elf32-i386 -a i386
-EFLAGS: 00010006
-eax: 000004c0   ebx: f6eb8d80   ecx: 00000006   edx: f231b440
-esi: f1d5a000   edi: 00000004   ebp: ffffffe7   esp: f1d5bf04
-ds: 0018   es: 0018   ss: 0018
-Process stereograb (pid: 2106, stackpage=f1d5b000)
-Stack: f634d800 f64d9240 00000246 f723dedc f1d543c0 00000000 f1d5a000 
-40457000 
-       f1d5a000 00000000 f1d5a000 00030002 00000000 f6c73000 c018f757 
-f6c73000 
-       f6cc4140 4001f000 0000003e 0000003e 4001f03e c0193f50 00000001 
-00000006 
-Call Trace:    [<c018f757>] [<c0193f50>] [<c0152d56>] [<c0108d73>]
-Code: c7 40 f8 00 00 00 00 c6 83 a0 00 00 00 01 ff 4e 04 8b 46 14 
+Error while reading from IEEE1394: : Resource temporarily unavailable
 
->>EIP; f89aa663 <[video1394]video1394_ioctl+763/10e0>   <=====
-Trace; c018f757 <tty_hung_up_p+607/2340>
-Trace; c0193f50 <tty_unregister_driver+2590/2a50>
-Trace; c0152d56 <kill_fasync+446/4c0>
-Trace; c0108d73 <__read_lock_failed+12c7/16d4>
-Code;  f89aa663 <[video1394]video1394_ioctl+763/10e0>
-00000000 <_EIP>:
-Code;  f89aa663 <[video1394]video1394_ioctl+763/10e0>   <=====
-   0:   c7 40 f8 00 00 00 00      movl   $0x0,0xfffffff8(%eax)   <=====
-Code;  f89aa66a <[video1394]video1394_ioctl+76a/10e0>
-   7:   c6 83 a0 00 00 00 01      movb   $0x1,0xa0(%ebx)
-Code;  f89aa671 <[video1394]video1394_ioctl+771/10e0>
-   e:   ff 4e 04                  decl   0x4(%esi)
-Code;  f89aa674 <[video1394]video1394_ioctl+774/10e0>
-  11:   8b 46 14                  mov    0x14(%esi),%eax
+When the device is turned off, the messages stop.
+
+The error comes from gscanbus's raw1394util.c coooked1394_read(). And
+now I have no idea what to try next :(
+
+Regards,
+Tony
+
+On Fri, 2003-06-27 at 10:00, Dan Dennedy wrote: 
+> On Thu, 2003-06-26 at 21:00, tal wrote:
+> > Two weeks ago I had no problems capturing from a camera, and using a dvd
+> > burner. Not now though. E.g. Kino tells me there's no camera attached,
+> > or it's powered off. Going back to basics with gscanbus I get:
+> 
+> > Reading the archives implies I should be using a later kernel. Well, I
+> > was on 2.4.21 with the preempt patch. In desperation I've resorted to a
+> > vanilla 2.4.21. Same results. I've also tried a few -pre and -rc patches
+> > on 2.4.20. Still no joy.
+> > 
+> 
+> Recent versions are not working correctly with my DV camera. The DV
+> camera tries to become root (it is cycle master capable), but linux1394
+> nodemgr sees that it is not fully IRM, and it issues a bus reset from
+> which it loops and never recovers. I'll have to test this again when I
+> get a chance and see what can be done. Maybe the same thing is
+> happenning for you. This results in an error in dmesg of "The root node
+> is not cycle master capable" Another developer submitted a patch to our
+> Subversion 3 days ago that affects this piece of code; so I definitely
+> need to retest.
+> 
+> 
+> 
+> 
+> 
+> 
 
 
 
