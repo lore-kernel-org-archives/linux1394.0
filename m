@@ -1,86 +1,87 @@
-Subject: Re: Cycle master patch
-References: <20021023233630.GN536@phunnypharm.org>
-	<002301c27af3$9bd319e0$2b416b82@ai.sri.com>
-	<20021024003606.GO536@phunnypharm.org>
-	<1035421089.13377.55.camel@kino.dennedy.org>
-	<3DB9BDD7.5050400@ict.tuwien.ac.at>
-From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <3DB9BDD7.5050400@ict.tuwien.ac.at>
-Message-ID: <m33cquf8oi.fsf@DK300KRH.bang-olufsen.dk>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: Digital Audio (alsa) over 1394
+Message-ID: <000401c27c75$e8f42f10$b50aa8c0@mknecht>
 MIME-Version: 1.0
+In-Reply-To: <3DB9C0C9.4080700@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 15:37:04 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Oct 25 15:34:03 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: Dan Dennedy <dan@dennedy.org>, Ben Collins <bcollins@debian.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: 'Manfred Weihs' <weihs@ict.tuwien.ac.at>
+Cc: "'Linux-1394-Users (E-mail)'" <linux1394-user@lists.sourceforge.net>, "'Linux-1394-X-Dev (E-mail)'" <linux1394-devel@lists.sourceforge.net>
 
-Manfred Weihs <weihs@ict.tuwien.ac.at> writes:
+Manfred,
+   Thanks very much for the background. That is indeed interesting.
 
-> Dan Dennedy wrote:
-> > It is beginning to become a real problem with a lack of pcilynx
-> > developers and testers.
-> 
-> Yes the problem is, that ohci became that dominant. If one buys a 1394
-> card, he usually gets an ohci card and you only get pcilynx cards, if
-> you really search for them. On the one hand, it is very good, that
-> there is one standard and we do not have to support plenty of
-> differnent card types; on the other hand pcilynx developers and
-> testers became rare...
+   I'm currently making my first real attempt at building a recording studio
+using a lot of Linux. There is a lot of new Linux software out there for
+recording audio, doing MIDI stuff, soft synthesizers and more. Most of the
+software that's more professionally oriented is using alsa, and also using
+jack. Since a number of the tools I'll probably be running will be on
+separate computers, I was thinking it might make sense to get the audio from
+one PC to another using 1394 instead of any form of a sound card. A $39 OHCI
+card is preferable to a $300 high end sound card. It would be nice to be
+able to use a PC as a peripheral, running a program, and delivering it's
+audio content real time.
 
-Yeah it's a shame that ohci has become the de-facto standard - I've
-just started reading the pcilynx specs and the pcilynx controller
-seems much more flexible and powerful... in fact, too powerful in
-certain companies opinion, which is why only ohci is supported by
-default in windows, which in turn is why pcilynx cards are now few and
-far between... or am I just paranoid?
+   I think that your and Kristian's work could possibly be part of that.
+Additionally we might need some form of an alsa driver for a 1394 card. The
+peripheral computer really doesn't need to know that the output is a 1394
+cable and not a speaker, right? :-)
 
-> > The rawiso work will be held up as well. I have
-> > seen Dan Maas mention a number of times the need for someone with a
-> > pcilynx to help. It never used to be a problem when Andreas Bombe was
-> > active because he was primarily (solely?) a pcilynx user.
-> 
-> No, Andreas was not the only user. There are some more... I use both
-> types of cards (pcilynx and ohci) in my PC and all my patches are
-> tested with both of them (for historical I usually test pcilynx first,
-> since it was my first card, and I used it long before I got an ohci
-> card and before the linux ohci driver became as good and stable as the
-> pcilynx driver; in the meanwhile ohci overtook pcilynx...).
-> BTW. for that reason I think I was the only one (or one of very few
-> people), who disagreed with the video1394 and dv1394 approach to
-> directly access the hardware bypassing the lowlevel drivers. I always
-> preferred to extend the highlevel interface (but unfortunately I did
-> not contribute a proposal...).
+   Beyond that, we could even discuss MIDI over 1394, or some form of MLan.
 
-You certainly wasn't the only one against the ohci specific
-drivers... the ohci specific drivers goes against the basic design of
-the stack, and I too would have preferred to extend the hpsb_host api
-to support the features needed by the ohci specific drivers.  However,
-I didn't have the pcilynx specs at the time, and trying to define an
-card-agnostic api for isochronous transaction, with knowledge of only
-one card type (ohci) seems stupid.
+   Anyway, thanks very much for the update. I'll be interested in trying out
+your software when you're ready.
 
-> Anyway: All parts of the driver I use is tested with pcilynx and with
-> ohci1394. But unfortunately I do not have enough time to test all
-> various experimental branches in svn on a regular basis.
-> But since the rawiso stuff will probably become also important for me,
-> I will have a look at it (if I understand correctly it will substitute
-> the highlevel iso reception interface; so since I use libraw1394 to
-> receive isochronous data, I will have to make it work on pcilynx...).
-> 
-> It is a really pity, that there are so little pcilynx developers. The
-> specification is freely available on the TI site, so that is not the
-> problem; but most people have ohci cards...
+Cheers,
+Mark
 
-I've had a PCI pcilynx card for a while, and I've just ordered a
-cardbus pilynx card, so I'm joining the pcilynx club now :-) However,
-I did spend quite some time searching for the specs on the TI website,
-with no luck and when I asked on the list earlier I got no response.
-Recently I gave it another try, and this time I found them and I'm
-reading through it these days.
+-----Original Message-----
+From: linux1394-user-admin@lists.sourceforge.net
+[mailto:linux1394-user-admin@lists.sourceforge.net]On Behalf Of Manfred
+Weihs
+Sent: Friday, October 25, 2002 3:08 PM
+To: Mark Knecht
+Cc: Linux-1394-Users (E-mail); Linux-1394-X-Dev (E-mail)
+Subject: Re: Digital Audio (alsa) over 1394
 
-Kristian
+
+Mark Knecht wrote:
+>    Has anyone seen, heard, done or tried anything to do with delivering
+alsa
+> type audio over 1394 yet?
+>
+>    Just thinking of how to solve an interesting problem.
+
+Kristian Hogsberg posted some code to transmit audio data over IEEE 1394
+compliant with IEC61883-6 a while ago. It should be possible to stream a
+wav or mp3 file from your PC and listen to it eg. on a Sony LISSA. I did
+not yet test this (but probably will within the next few weeks).
+
+And I have here the opposite: A tool that listens to an isochronous
+channel (using libraw1394) and feeds the (IEC81883-6 compliant) data
+into the sound card. So I can listen to the radio program my Sony LISSA
+is receiving (or the CD LISSA is playing) on my PC. I will announce that
+tool on the linux1394-devel-list within the next few weeks (some cleanup
+is still missing). But it does not use alsa, it uses oss (because alsa
+is not part of Linux 2.4; therefore I still prefer using oss).
+
+Manfred
+
+
+
+-------------------------------------------------------
+This sf.net email is sponsored by: Influence the future
+of Java(TM) technology. Join the Java Community
+Process(SM) (JCP(SM)) program now.
+http://ads.sourceforge.net/cgi-bin/redirect.pl?sunm0004en
+_______________________________________________
+mailing list Linux1394-user@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-user
+
 
 
 
