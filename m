@@ -1,54 +1,64 @@
-Message-ID: <00a401c34312$30df03a0$0100a8c0@CC714782A>
-From: "Dima Rasnitsyn" <rasnitsyn@comcast.net>
-Subject: Discrepancy between info on the site and TODO/source code in subversion: Is SBP-2 Multi-LUN  supported?
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
+References: <20030704190423.A3055@morpheus>
+Subject: Re: new rawiso: I found my two missing iso packets...
+Message-ID: <27161.1057393627@www62.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  5 09:27:06 2003
-Content-Type: text/plain;
-	charset="koi8-r"
-Content-Transfer-Encoding: 7bit
+Date: Sat Jul  5 01:28:21 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dear 1394 developers,
+> * a.neundorf-work@gmx.net (a.neundorf-work@gmx.net) wrote: 
+> > I'm working with a firewire camera, which doesn't transmit a continous 
+> > stream,  
+> > but a block (a photo) of data. Therefor I need to receive *all* iso 
+> packets. 
+>  
+> Hi Alex - You *must* use packet-per-buffer mode (irq_interval=1), not 
+> buffer-fill mode. buffer-fill mode will never guarantee that you 
+> receive every last packet, because buffer-fill DMA commands are 
+> triggered by "bytes received" rather than "packets received". In 
+> buffer-fill mode, the OHCI card will not send an interrupt until one 
+> "block" of bytes have been received - so you will tend to miss the 
+> last packet in a transmission if it is too small to trigger the 
+> interrupt.  
+ 
+Yes, but this is not my problem, I have a "flush()" implemented here. 
+ 
+> Packet-per-buffer mode automatically sends an interrupt for 
+> every packet, no matter how small. That is what you want. 
+ 
+I already tried it once, if I remember right there were a lot of lost 
+packets :-/ 
+  
+> When I first added buffer-fill support, I tried to parse 
+> partially-completed DMA buffers, but always got bad results. (the 
+> meta-data such as packet size was not accurate). Hence the comments in 
+> the following code: 
+ 
+Do you still have some code from this time around ? 
+I'd like to give it a try too. 
+ 
+... 
+> packet-per-buffer mode, but it restricts you to one interrupt per 
+> packet. It would probably be better to separate the irq configuration 
+> into a different API call, so that the user can explicitly choose a 
+> DMA mode and irq batch size. 
+ 
+Yes, either a separate call or n additionyl parameter to init(). 
+Do we have to keep source compat. ? 
+ 
+Bye 
+Alex 
+  
 
-I believe there is discrepancy between information on your stie and source
-code / todo list in subversion.
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
 
-The site claims that multi-lun devices and particular powerfile are
-supported:
-SBP-2 Multi-LUN adds support for PowerFile jukeboxes
-The Subversion branches/linux-2.4 code now contains support for multiple
-logical units in SBP-2 devices. Currently, these show up as SCSI
-units/targets since we are not bound to strict SCSI addressing rules. This
-means PowerFile optical jukeboxes are now supported. These devices can be
-controlled with the mtx utility.
-
----------
-
-But multi-lun is stubbed in sbp2.c and your TODO list still references the
-need to add multi-lun support:
-sbp2.c line 2603:
-        /*
-         * Until we handle multiple luns, just return selection time-out
-         * to any IO directed at non-zero LUNs
-         */
-        if (SCpnt->lun) {
-                SCpnt->result = DID_NO_CONNECT << 16;
-                done (SCpnt);
-                return(0);
-        }
-
-
-TODO:
-- Multiple LUN support in SBP-2
-
-
-So is multi-lun (and in particular PowerFile jukebox) currently supported?
-
-Thank you,
-Dima Rasnitsyn.
-
+Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
 
 
 
