@@ -1,49 +1,41 @@
-Subject: [patch 2/2] drivers/char/ieee1394/*: convert to pci_register_driver
+Subject: [patch 1/2] ieee1394/sbp2: use ssleep() instead of schedule_timeout()
 From: domen@coderock.org
-Message-Id: <20050306104256.D181D1F203@trashy.coderock.org>
+Message-Id: <20050306104253.BE5B21F1F0@trashy.coderock.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  6 02:43:32 2005
+Date: Sun Mar  6 02:43:30 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, domen@coderock.org, c.lucas@ifrance.com
+Cc: linux1394-devel@lists.sourceforge.net, domen@coderock.org, nacc@us.ibm.com
 
-convert from pci_module_init to pci_register_driver
 
-Signed-off-by: Christophe Lucas <c.lucas@ifrance.com>
+Use ssleep() instead of schedule_timeout() to guarantee the task
+delays as expected. The existing code should not really need to run in
+TASK_INTERRUPTIBLE, as there is no check for signals (or even an early return
+value whatsoever). ssleep() takes care of these issues.
+
+Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
 Signed-off-by: Domen Puncer <domen@coderock.org>
 ---
 
 
- kj-domen/drivers/ieee1394/ohci1394.c |    2 +-
- kj-domen/drivers/ieee1394/pcilynx.c  |    2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ kj-domen/drivers/ieee1394/sbp2.c |    3 +--
+ 1 files changed, 1 insertion(+), 2 deletions(-)
 
-diff -puN drivers/ieee1394/ohci1394.c~pci_register_driver-drivers_ieee1394 drivers/ieee1394/ohci1394.c
---- kj/drivers/ieee1394/ohci1394.c~pci_register_driver-drivers_ieee1394	2005-03-05 16:12:21.000000000 +0100
-+++ kj-domen/drivers/ieee1394/ohci1394.c	2005-03-05 16:12:21.000000000 +0100
-@@ -3676,7 +3676,7 @@ static void __exit ohci1394_cleanup (voi
+diff -puN drivers/ieee1394/sbp2.c~msleep-drivers_ieee1394_sbp2 drivers/ieee1394/sbp2.c
+--- kj/drivers/ieee1394/sbp2.c~msleep-drivers_ieee1394_sbp2	2005-03-05 16:10:24.000000000 +0100
++++ kj-domen/drivers/ieee1394/sbp2.c	2005-03-05 16:10:24.000000000 +0100
+@@ -902,8 +902,7 @@ alloc_fail:
+ 	 * connected to the sbp2 device being removed. That host would
+ 	 * have a certain amount of time to relogin before the sbp2 device
+ 	 * allows someone else to login instead. One second makes sense. */
+-	set_current_state(TASK_INTERRUPTIBLE);
+-	schedule_timeout(HZ);
++	ssleep(1);
  
- static int __init ohci1394_init(void)
- {
--	return pci_module_init(&ohci1394_pci_driver);
-+	return pci_register_driver(&ohci1394_pci_driver);
- }
- 
- module_init(ohci1394_init);
-diff -puN drivers/ieee1394/pcilynx.c~pci_register_driver-drivers_ieee1394 drivers/ieee1394/pcilynx.c
---- kj/drivers/ieee1394/pcilynx.c~pci_register_driver-drivers_ieee1394	2005-03-05 16:12:21.000000000 +0100
-+++ kj-domen/drivers/ieee1394/pcilynx.c	2005-03-05 16:12:21.000000000 +0100
-@@ -1938,7 +1938,7 @@ static int __init pcilynx_init(void)
-         }
- #endif
- 
--        ret = pci_module_init(&lynx_pci_driver);
-+        ret = pci_register_driver(&lynx_pci_driver);
-         if (ret < 0) {
-                 PRINT_G(KERN_ERR, "PCI module init failed");
-                 goto free_char_dev;
+ 	/*
+ 	 * Login to the sbp-2 device
 _
 
 
