@@ -1,127 +1,258 @@
-Message-ID: <41FDAF7A.2050901@osdl.org>
-From: "Randy.Dunlap" <rddunlap@osdl.org>
+Message-ID: <41FD8796.2020509@comcast.net>
+From: Parag Warudkar <kernel-stuff@comcast.net>
 MIME-Version: 1.0
-Subject: [PATCH] pcilynx: add_card: reduce stack usage
+Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
+References: <41FD498C.9000708@comcast.net>	<20050130131723.781991d3.akpm@osdl.org>	<41FD6478.9040404@comcast.net> <20050130150224.33299170.akpm@osdl.org>
+In-Reply-To: <20050130150224.33299170.akpm@osdl.org>
 Content-Type: multipart/mixed;
- boundary="------------060000040706050902010506"
+ boundary="------------020102020408080901080006"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 30 20:21:51 2005
+Date: Sun Jan 30 17:24:27 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, andreas.bombe@munich.netsurf.de
+To: Andrew Morton <akpm@osdl.org>
+Cc: bcollins@debian.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
 This is a multi-part message in MIME format.
---------------060000040706050902010506
+--------------020102020408080901080006
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 
+Attached is the reworked patch to take care of Andrew's suggestions -
 
-pcilynx: reduce stack usage in add_card(),
-from 800 to 308 bytes (on i386), by dynamically allocating
-	struct i2c_adapter i2c_adapter;  /* 492 bytes */
+1) Allocate the work struct dynamically in struct ti_ohci during  device 
+probe, free it during device remove
+2) In ohci1394_pci_remove, ensure queued work, if any, is flushed before 
+the device is removed (As I understand, this should work for both device 
+removal cases as well as module removal - correct?)
+3) Rework the free_dma_rcv_ctx  - It is called in multiple contexts by 
+different callers - teach it to free the dma according to caller's wish 
+- either direct free where caller determines the context is safe to 
+sleep OR delayed via schedule_work when caller wants to call it from a 
+context where it cannot sleep.  So it now takes 2 extra arguments - 
+method to free - direct or delayed and if it is to be  freed delayed, an 
+appropriate work_struct.
 
-Signed-off-by: Randy Dunlap <rddunlap@osdl.org>
+Andrew - flush_scheduled_work does not touch work which isn't shceduled 
+- so I don't think INIT_WORK in setup is necessary. Let me know if I am 
+missing something here. (I tried INIT_WORK in ochi1394_pci_probe and 
+putting flush_scheduled_work in ohci1394_pci_remove - It did not result 
+in calling the work function after I did rmmod, since it wasn't scheduled.)
 
-diffstat:=
-  drivers/ieee1394/pcilynx.c |   29 ++++++++++++++++++-----------
-  1 files changed, 18 insertions(+), 11 deletions(-)
+Parag
 
---------------060000040706050902010506
-Content-Type: text/x-patch;
- name="pcilynx_stack.patch"
+
+
+--------------020102020408080901080006
+Content-Type: text/plain; name="patch-ohci1394"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline;
- filename="pcilynx_stack.patch"
+ filename="patch-ohci1394"
 
-
-diff -Naurp ./drivers/ieee1394/pcilynx.c~pcilynx_stack ./drivers/ieee1394/pcilynx.c
---- ./drivers/ieee1394/pcilynx.c~pcilynx_stack	2005-01-27 19:43:50.000000000 -0800
-+++ ./drivers/ieee1394/pcilynx.c	2005-01-30 19:47:42.445804424 -0800
-@@ -1521,10 +1521,6 @@ static int __devinit add_card(struct pci
-         int i;
-         int error;
+--- drivers/ieee1394/ohci1394.c.orig	2004-12-24 16:35:25.000000000 -0500
++++ drivers/ieee1394/ohci1394.c	2005-01-30 20:00:42.000000000 -0500
+@@ -99,6 +99,7 @@
+ #include <asm/uaccess.h>
+ #include <linux/delay.h>
+ #include <linux/spinlock.h>
++#include <linux/workqueue.h>
  
--        /* needed for i2c communication with serial eeprom */
--        struct i2c_adapter i2c_adapter;
--        struct i2c_algo_bit_data i2c_adapter_data;
--
-         error = -ENXIO;
+ #include <asm/pgtable.h>
+ #include <asm/page.h>
+@@ -161,6 +162,10 @@
+ #define PRINT(level, fmt, args...) \
+ printk(level "%s: fw-host%d: " fmt "\n" , OHCI1394_DRIVER_NAME, ohci->host->id , ## args)
  
-         if (pci_set_dma_mask(dev, 0xffffffff))
-@@ -1796,9 +1792,17 @@ static int __devinit add_card(struct pci
- 
-         if (!skip_eeprom)
-         {
--                i2c_adapter = bit_ops;
-+        	/* needed for i2c communication with serial eeprom */
-+        	struct i2c_adapter *i2c_ad;
-+        	struct i2c_algo_bit_data i2c_adapter_data;
++/* Instruct free_dma_rcv_ctx how to free dma pools */
++#define OHCI_FREE_DMA_CTX_DIRECT 0
++#define OHCI_FREE_DMA_CTX_DELAYED 1
 +
-+        	error = -ENOMEM;
-+		i2c_ad = kmalloc(sizeof(struct i2c_adapter), SLAB_KERNEL);
-+        	if (!i2c_ad) FAIL("failed to allocate I2C adapter memory");
+ static char version[] __devinitdata =
+ 	"$Rev: 1223 $ Ben Collins <bcollins@debian.org>";
+ 
+@@ -176,7 +181,8 @@
+ 			     enum context_type type, int ctx, int num_desc,
+ 			     int buf_size, int split_buf_size, int context_base);
+ static void stop_dma_rcv_ctx(struct dma_rcv_ctx *d);
+-static void free_dma_rcv_ctx(struct dma_rcv_ctx *d);
++static void free_dma_rcv_ctx(struct dma_rcv_ctx *d , int method,
++			     struct work_struct* work);
+ 
+ static int alloc_dma_trm_ctx(struct ti_ohci *ohci, struct dma_trm_ctx *d,
+ 			     enum context_type type, int ctx, int num_desc,
+@@ -184,6 +190,8 @@
+ 
+ static void ohci1394_pci_remove(struct pci_dev *pdev);
+ 
++static void ohci_free_irlc_pci_pool(void* data);
 +
-+		memcpy(i2c_ad, &bit_ops, sizeof(struct i2c_adapter));
-                 i2c_adapter_data = bit_data;
--                i2c_adapter.algo_data = &i2c_adapter_data;
-+                i2c_ad->algo_data = &i2c_adapter_data;
-                 i2c_adapter_data.data = lynx;
+ #ifndef __LITTLE_ENDIAN
+ static unsigned hdr_sizes[] =
+ {
+@@ -1117,7 +1125,8 @@
  
- 		PRINTD(KERN_DEBUG, lynx->id,"original eeprom control: %d",
-@@ -1808,8 +1812,9 @@ static int __devinit add_card(struct pci
-         	lynx->i2c_driven_state = 0x00000070;
-         	reg_write(lynx, SERIAL_EEPROM_CONTROL, lynx->i2c_driven_state);
+ 		if (ohci->ir_legacy_channels == 0) {
+ 			stop_dma_rcv_ctx(&ohci->ir_legacy_context);
+-			free_dma_rcv_ctx(&ohci->ir_legacy_context);
++			INIT_WORK(ohci->irlc_free_dma, ohci_free_irlc_pci_pool, ohci->ir_legacy_context.prg_pool);
++			free_dma_rcv_ctx(&ohci->ir_legacy_context, OHCI_FREE_DMA_CTX_DELAYED, ohci->irlc_free_dma);
+ 			DBGMSG("ISO receive legacy context deactivated");
+ 		}
+                 break;
+@@ -2876,7 +2885,8 @@
+ }
  
--        	if (i2c_bit_add_bus(&i2c_adapter) < 0)
-+        	if (i2c_bit_add_bus(i2c_ad) < 0)
-         	{
-+			kfree(i2c_ad);
- 			error = -ENXIO;
- 			FAIL("unable to register i2c");
-         	}
-@@ -1825,13 +1830,13 @@ static int __devinit add_card(struct pci
- #ifdef CONFIG_IEEE1394_VERBOSEDEBUG
-                         union i2c_smbus_data data;
  
--                        if (i2c_smbus_xfer(&i2c_adapter, 80, 0, I2C_SMBUS_WRITE, 0, I2C_SMBUS_BYTE,NULL))
-+                        if (i2c_smbus_xfer(i2c_ad, 80, 0, I2C_SMBUS_WRITE, 0, I2C_SMBUS_BYTE,NULL))
-                                 PRINT(KERN_ERR, lynx->id,"eeprom read start has failed");
-                         else
-                         {
-                                 u16 addr;
-                                 for (addr=0x00; addr < 0x100; addr++) {
--                                        if (i2c_smbus_xfer(&i2c_adapter, 80, 0, I2C_SMBUS_READ, 0, I2C_SMBUS_BYTE,& data)) {
-+                                        if (i2c_smbus_xfer(i2c_ad, 80, 0, I2C_SMBUS_READ, 0, I2C_SMBUS_BYTE,& data)) {
-                                                 PRINT(KERN_ERR, lynx->id, "unable to read i2c %x", addr);
-                                                 break;
-                                         }
-@@ -1843,7 +1848,7 @@ static int __devinit add_card(struct pci
+-static void free_dma_rcv_ctx(struct dma_rcv_ctx *d)
++static void free_dma_rcv_ctx(struct dma_rcv_ctx *d, int method,
++		struct work_struct* work)
+ {
+ 	int i;
+ 	struct ti_ohci *ohci = d->ohci;
+@@ -2903,8 +2913,20 @@
+ 				pci_pool_free(d->prg_pool, d->prg_cpu[i], d->prg_bus[i]);
+ 				OHCI_DMA_FREE("consistent dma_rcv prg[%d]", i);
+ 			}
+-		pci_pool_destroy(d->prg_pool);
+-		OHCI_DMA_FREE("dma_rcv prg pool");
++		if(method == OHCI_FREE_DMA_CTX_DIRECT)
++		{
++			pci_pool_destroy(d->prg_pool);
++			OHCI_DMA_FREE("dma_rcv prg pool");
++		}
++		
++		else if(method == OHCI_FREE_DMA_CTX_DELAYED)
++		{
++			schedule_work(work);
++		}
++
++		else
++			PRINT(KERN_ERR, "Invalid method passed - %d", method);
++
+ 		kfree(d->prg_cpu);
+ 		kfree(d->prg_bus);
+ 	}
+@@ -2938,7 +2960,7 @@
  
-                         /* we use i2c_transfer, because i2c_smbus_read_block_data does not work properly and we
-                            do it more efficiently in one transaction rather then using several reads */
--                        if (i2c_transfer(&i2c_adapter, msg, 2) < 0) {
-+                        if (i2c_transfer(i2c_ad, msg, 2) < 0) {
-                                 PRINT(KERN_ERR, lynx->id, "unable to read bus info block from i2c");
-                         } else {
-                                 int i;
-@@ -1863,13 +1868,15 @@ static int __devinit add_card(struct pci
-                                 {
-                                         PRINT(KERN_DEBUG, lynx->id, "read a valid bus info block from");
-                                 } else {
-+					kfree(i2c_ad);
- 					error = -ENXIO;
- 					FAIL("read something from serial eeprom, but it does not seem to be a valid bus info block");
-                                 }
+ 	if (d->buf_cpu == NULL || d->buf_bus == NULL) {
+ 		PRINT(KERN_ERR, "Failed to allocate dma buffer");
+-		free_dma_rcv_ctx(d);
++		free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 		return -ENOMEM;
+ 	}
+ 	memset(d->buf_cpu, 0, d->num_desc * sizeof(quadlet_t*));
+@@ -2950,7 +2972,7 @@
  
-                         }
+ 	if (d->prg_cpu == NULL || d->prg_bus == NULL) {
+ 		PRINT(KERN_ERR, "Failed to allocate dma prg");
+-		free_dma_rcv_ctx(d);
++		free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 		return -ENOMEM;
+ 	}
+ 	memset(d->prg_cpu, 0, d->num_desc * sizeof(struct dma_cmd*));
+@@ -2960,7 +2982,7 @@
  
--                        i2c_bit_del_bus(&i2c_adapter);
-+                        i2c_bit_del_bus(i2c_ad);
-+			kfree(i2c_ad);
-                 }
-         }
+ 	if (d->spb == NULL) {
+ 		PRINT(KERN_ERR, "Failed to allocate split buffer");
+-		free_dma_rcv_ctx(d);
++		free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 		return -ENOMEM;
+ 	}
  
+@@ -2979,7 +3001,7 @@
+ 		} else {
+ 			PRINT(KERN_ERR,
+ 			      "Failed to allocate dma buffer");
+-			free_dma_rcv_ctx(d);
++			free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 			return -ENOMEM;
+ 		}
+ 
+@@ -2991,7 +3013,7 @@
+ 		} else {
+ 			PRINT(KERN_ERR,
+ 			      "Failed to allocate dma prg");
+-			free_dma_rcv_ctx(d);
++			free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 			return -ENOMEM;
+ 		}
+ 	}
+@@ -3005,7 +3027,7 @@
+ 		if (ohci1394_register_iso_tasklet(ohci,
+ 						  &ohci->ir_legacy_tasklet) < 0) {
+ 			PRINT(KERN_ERR, "No IR DMA context available");
+-			free_dma_rcv_ctx(d);
++			free_dma_rcv_ctx(d, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 			return -EBUSY;
+ 		}
+ 
+@@ -3355,6 +3377,7 @@
+ 
+ 	/* the IR DMA context is allocated on-demand; mark it inactive */
+ 	ohci->ir_legacy_context.ohci = NULL;
++	ohci->ir_legacy_context.prg_pool = NULL;
+ 
+ 	/* same for the IT DMA context */
+ 	ohci->it_legacy_context.ohci = NULL;
+@@ -3377,16 +3400,32 @@
+ 	if (hpsb_add_host(host))
+ 		FAIL(-ENOMEM, "Failed to register host with highlevel");
+ 
++	ohci->irlc_free_dma = kmalloc(sizeof(struct work_struct), GFP_KERNEL);
++	if(ohci->irlc_free_dma == NULL)
++		FAIL(-ENOMEM, "Failed to allocate memory for ohci->irlc_free_dma");
++
+ 	ohci->init_state = OHCI_INIT_DONE;
+ 
+ 	return 0;
+ #undef FAIL
+ }
+ 
++static void ohci_free_irlc_pci_pool(void *data)
++{
++	if(data == NULL)
++		return;
++	pci_pool_destroy(data);
++	OHCI_DMA_FREE("dma_rcv prg pool");
++	return;
++}
++	
+ static void ohci1394_pci_remove(struct pci_dev *pdev)
+ {
+ 	struct ti_ohci *ohci;
+ 	struct device *dev;
++	
++	/* Ensure all dma ctx are freed */
++	flush_scheduled_work();
+ 
+ 	ohci = pci_get_drvdata(pdev);
+ 	if (!ohci)
+@@ -3432,18 +3471,21 @@
+ 		/* The ohci_soft_reset() stops all DMA contexts, so we
+ 		 * dont need to do this.  */
+ 		/* Free AR dma */
+-		free_dma_rcv_ctx(&ohci->ar_req_context);
+-		free_dma_rcv_ctx(&ohci->ar_resp_context);
++		free_dma_rcv_ctx(&ohci->ar_req_context, OHCI_FREE_DMA_CTX_DIRECT, NULL);
++		free_dma_rcv_ctx(&ohci->ar_resp_context, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 
+ 		/* Free AT dma */
+ 		free_dma_trm_ctx(&ohci->at_req_context);
+ 		free_dma_trm_ctx(&ohci->at_resp_context);
+ 
+ 		/* Free IR dma */
+-		free_dma_rcv_ctx(&ohci->ir_legacy_context);
++		free_dma_rcv_ctx(&ohci->ir_legacy_context, OHCI_FREE_DMA_CTX_DIRECT, NULL);
+ 
+ 		/* Free IT dma */
+ 		free_dma_trm_ctx(&ohci->it_legacy_context);
++		
++		/* Free work struct for IR Legacy DMA */
++		kfree(ohci->irlc_free_dma);
+ 
+ 	case OHCI_INIT_HAVE_SELFID_BUFFER:
+ 		pci_free_consistent(ohci->dev, OHCI1394_SI_DMA_BUF_SIZE,
 
---------------060000040706050902010506--
+--------------020102020408080901080006--
 
 
 
