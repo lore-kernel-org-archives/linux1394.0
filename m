@@ -1,24 +1,51 @@
-From: "Y. Yu" <yongyu.ee@polyu.edu.hk>
-Subject: 800Mbps speed of 1394b card not supported?
-Message-ID: <PDEJKPHHEKKNFMMLJABMEEAECBAA.yongyu.ee@polyu.edu.hk>
-MIME-Version: 1.0
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: iso recv problem, mainly with newer notebooks
+Message-ID: <20040224094343.GA31865@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <21854.1076923542@www18.gmx.net> <1077477710.25979.71.camel@kino.dennedy.org>
+Mime-Version: 1.0
+In-Reply-To: <1077477710.25979.71.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 24 02:47:03 2004
-Content-Type: text/plain; charset="gb2312"
-Content-Transfer-Encoding: base64
+Date: Tue Feb 24 01:53:01 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-RGVhciBhbGwsDQoNCkkgaGF2ZSB0d28gMTM5NGIgY2FyZHMgdXNpbmcgVEkgY2hpcHNldCB0aGF0
-IGNhbiBkbyA4MDBNYnBzIHRyYW5zZmVyLCANCkkgY29ubmVudCB0aGVtIGRpcmVjdGx5IGFuZCB1
-c2UgcmF3IGludGVyZmFjZSB0byB0cmFuc2ZlciBkYXRhLA0KaXQgd29ya3MgZmluZSB1c2luZyBr
-ZXJuZWwgMi42LjIgYW5kIGxpbnV4MTM5NCAkUmV2OiAxMTM0LCBsaWJyYXcxMzk0IHJldiAxMzks
-IHVubGVzczoNCg0KaW4gQXN5bmMuIG1vZGUsIHdoZW4gdGhlIHBhY2tldCBzaXplID4gMjA0OCwg
-dGhlIHRyYW5zZmVyIHdpbGwgZmFpbCBhbmQgdGhlIHJlY2VpdmluZyBzaWRlIGtlcm5lbCBvdXRw
-dXQgbGlrZSAiLi4uRE1BIHBhY2tldCBzcGxpdC4uLiINCmluIElzby4gbW9kZSwgd2hlbiBzZXQg
-cGFja2V0IHNpemUgPiA0MDk2LCB0aGUgaW5pdCBmYWlsIHdpdGggInJhdzEzOTRfaXNvX3JlY3Zf
-aW5pdDogQ2Fubm90IGFsbG9jYXRlIG1lbW9yeSIuDQoNCklzIHRoYXQgbWVhbnMgdGhlIFM4MDAg
-c3BlZWQgaXMgbm90IHN1cHBvcnRlZCBpbiBjdXJyZW50IGRyaXZlciB5ZXQ/DQoNCg0KDQpKZXJl
-bXkNClJlZ2FyZHM=
+Reply to the mail from Dan Dennedy (dan@dennedy.org):
+
+> On Mon, 2004-02-16 at 04:25, Alexander Neundorf wrote:
+> > Hi,=20
+> >=20=20
+> > I am experiencing problems with receiving iso data.=20
+> > On most computers receiving works without problems, but in the last time
+> > there=20
+> > is an increasing number of very new notebooks where I get "fifo overflo=
+w"
+> > error=20
+> > from the ohci chip when receiving iso data.=20
+> > With old notebooks there were much less problems, so it isn't the proce=
+ssing
+>=20
+> The newer notebooks are probably using cheaper, less quality components
+> to try to remain competetive in the market.
+>=20
+
+I also encounter problems with new notebooks and our firewire devices ( DCA=
+M cameras=20
+and the video to firewire converter ).=20
+
+It seems to me that very often notebooks of specific manufacturers are affe=
+cted, mostly=20
+notbooks from D*ll. Have you made similar observations?
+
+
+ -Arne
+
+
+
+
+
 
 
