@@ -1,48 +1,42 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+Message-ID: <1068562539.3fb0f86b6e893@webmail.netregistry.net>
+From: Dmitri Katchalov <dmitrik@users.sourceforge.net>
+Subject: hl_drivers_lock and CONFIG_PREEMPT
 MIME-Version: 1.0
-References: <15648.1068560542@www59.gmx.net>
-Subject: dma/iso problems, was: iso problems with Transmeta Crusoe/Longrun
-Message-ID: <1540.1068565069@www59.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 11 07:38:24 2003
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Tue Nov 11 06:56:13 2003
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-> Hi,  
->   
-> with a 800 MHz Transmeta Crusoe with Longrun chipset I experience heavy 
-> problems when receiving iso  
- 
-Ok, more information: 
-when loosing the packets, the ohci_iso_recv_packetperbuf_task() reports "IR
-DMA error - OHCI error code 
-5", i.e. receive fifo overflow while iso reception. 
-So the firewire card was not able to transfer the iso data fast enough via
-DMA to the system memory. 
-The mainboard has a Lynx3DM graphic chip on board, using 16 MB of the system
-RAM as graphic memory 
-(I guess). 
- 
-Any ideas what I can do to improve the situation ? 
-Using an external PCI graphic card ? Is it possible to increase the dma
-priority or something like this ? 
-Other things ? 
- 
-It seems this also happens on some (very new, i.e. fast) notebooks. 
- 
-Bye 
-Alex 
- 
+Greetings,
 
--- 
-NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
-Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
+I've tracked down the "sleeping in invalid context" issue
+I reported earlier to the usage of hl_drivers_lock in 
+highlevel.c
 
-Jetzt kostenlos anmelden unter http://www.gmx.net
+Apparently a number of functions that can sleep 
+(such as kernel_thread() in nodemgr_add_host() etc.)
+are called while this lock is held.
 
-+++ GMX - die erste Adresse für Mail, Message, More! +++
+It does not look like a serious problem to me 
+as the lock is practially never contested but 
+my 2.6.0 kernel compiled with SMP and PREEMPT 
+keeps reminding me about it by flooding my log 
+files. Unfortunately I don't have a good solution 
+to offer at this point.
+
+Also please disregard my other message about 
+"resource temporarily unavailable" issue. It turned 
+out to be a hardware problem. Front panel connector 
+was wired incorrectly and it was flooding the bus 
+with bus resets for as long as device stayed plugged 
+in. Took me a week to figure this out, but I learned 
+a great deal about 1394 :)
+
+Regards,
+Dmitri
+
 
 
 
