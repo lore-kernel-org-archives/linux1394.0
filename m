@@ -1,33 +1,44 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.4.23, IDE->FW harddisk, sbp2, and system freeze
-Message-ID: <20040115133553.GK1159@phunnypharm.org>
-References: <1845521.4M3c3cyWT0@spamfreemail.de>
+Subject: Re: libraw1394 config rom update patches - take 2
+Message-ID: <20040114172907.GA486@phunnypharm.org>
+References: <1064340728.6656.94.camel@stevek.acms.com> <1065460474.19790.7.camel@stevek.sncorp.intranet.com> <3F89B84B.9070606@ict.tuwien.ac.at> <1066322810.9964.4431.camel@stevek.sncorp.intranet.com> <20040114141226.GD507@phunnypharm.org> <1074098332.6574.287.camel@stevek.sncorp.intranet.com> <20040114154412.GN507@phunnypharm.org> <1074100987.6574.327.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-In-Reply-To: <1845521.4M3c3cyWT0@spamfreemail.de>
+In-Reply-To: <1074100987.6574.327.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 15 06:36:03 2004
+Date: Wed Jan 14 10:28:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jens Benecke <jens-usenet@spamfreemail.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Jan 15, 2004 at 10:01:54AM +0100, Jens Benecke wrote:
-> Hi,
+On Wed, Jan 14, 2004 at 09:23:07AM -0800, Steve Kinneberg wrote:
+> On Wed, 2004-01-14 at 07:44, Ben Collins wrote:
+> > On Wed, Jan 14, 2004 at 08:38:53AM -0800, Steve Kinneberg wrote:
+> > > On Wed, 2004-01-14 at 06:12, Ben Collins wrote:
+> > > > Was this last patch still good? If so, I am going to apply it today.
+> > > 
+> > > I'm not entirely sure at this point.  The libraw1394 patch should be
+> > > really close.  The kernel side patch may need a few fixes (and only
+> > > applies to the config-rom branch).  If you commit the libraw1394 patch,
+> > > you'll probably want to at least make a stub in the kernel raw1394.c.  I
+> > > seem to recall trying the case where libraw1394 was updated and the
+> > > kernel was not and getting unexpected results.
+> > 
+> > Ok. Speaking of config-rom, how's the branch looking at this point? I
+> > want to start merging branches into trunk soon.
 > 
-> I'm using 2.4.23 (Debian unstable) and have a brand new 200GB external USB2
-> FW harddisk. When I plugged the FW cable from the disk into my computer,
-> and ran the rescan-scsi script, it was recognized OK and configured by
-> hotplug (after I figured out that I'd have to load ohci1394 as well as
-> sbp2...):
+> Actually, I have a few pending changes that I need to clean up that need
+> to go in there:  the per host allocation, raw1394 configrom update, and
+> changes to the nodemgr to use csr1212.  I don't really have those
+> changes separated out from each other.  I'll try to work on that tonight
+> after work so that I can commit them in the morning.
 
-Only thing I can suggest is trying to set sbp2_serialize_io=1 or
-sbp2_max_speed=1 and see if that helps.
-
-Also, I know for sure that fat32 is horrible on sbp2. That may be
-causing some of the problems. I would suggest using ext3 or reiser, and
-exporting to Mac/Win via samba and netatalk.
+In addition, it needs to be forward ported to trunk. That's probably the
+biggest pain in the ass. I can do that after you get things in there. We
+can leave that branch around for awhile so folks can use it for 2.4 if
+they need to.
 
 -- 
 Debian     - http://www.debian.org/
