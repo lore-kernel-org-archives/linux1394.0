@@ -1,38 +1,50 @@
-Message-Id: <200310052141.h95LfgOf025384@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [Fwd: LaCie Big Disk Query]
-In-Reply-To: <20031005132631.GD802@phunnypharm.org>
-MIME-Version: 1.0
+Subject: oops when plugging in external drive using 2.6.0-test6
+From: Ulrich =?ISO-8859-1?Q?M=FCller?= <ulrich.mueller42@web.de>
+Message-Id: <1065380966.2775.10.camel@tux>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  5 14:42:08 2003
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Oct  5 12:11:01 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On  5 Oct, Ben Collins wrote:
-> On Fri, Oct 03, 2003 at 10:41:35PM -0400, Dan Dennedy wrote:
->> what is the status of firewire 800 support
-> Things should just work. I've got an S800 LaCie 200gig drive hooked to
-> one of my test machines.
+I get an oops when plugging my external drive (Datafab MD3A-FW
+enclosure, Oxford 911 chipset) to my PC (VIA VT6307 IEEE controller)
+using kernel 2.6.0-test6. Same problem with latest SVN code. Always
+reproducible. Any ideas?
 
-The TODO page on the project's site mentions "1394b compati-
-bility". If I understand it correctly, this means actually
-two work items:
+BR,
+Ulrich
 
-1. Acknowledge that there are 3 additional speed modes (S800,
-   S1600, S3200).
-   Already done in some of the 1394 drivers, notably with
-   respect to asynchronous transmissions as in sbp2 and eth1394.
+ieee1394: Node 0-00:1023 has non-standard ROM format (0 quads), cannot
+parse
+ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Logged into SBP-2 device
+Slab corruption: start=dc390758, expend=dc3907b7, problemat=dc390788
+Last user: [<e08b3127>](free_hpsb_packet+0x2b/0x33 [ieee1394])
+Data: ************************************************D5 D6 D6 D6 01 00
+00 00 ***************************************A5
+Next: 71 F0 2C .27 31 8B E0 71 F0 2C .....................
+slab error in check_poison_obj(): cache `hpsb_packet': object was
+modified after freeing
+Call Trace:
+ [<c01397ba>] check_poison_obj+0x100/0x186
+ [<c01399d4>] slab_destroy+0x194/0x19c
+ [<c013bd97>] reap_timer_fnc+0x132/0x204
+ [<c013bc65>] reap_timer_fnc+0x0/0x204
+ [<c0123ddf>] run_timer_softirq+0xab/0x167
+ [<c011feca>] do_softirq+0x92/0x94
+ [<c010c8cd>] do_IRQ+0xd5/0x10d
+ [<c0105000>] rest_init+0x0/0x27
+ [<c010af80>] common_interrupt+0x18/0x20
+ [<c0105000>] rest_init+0x0/0x27
+ [<c0108771>] default_idle+0x23/0x26
+ [<c01087cf>] cpu_idle+0x2c/0x35
+ [<c0358676>] start_kernel+0x168/0x196
+ [<c03583ea>] unknown_bootoption+0x0/0xfd
 
-2. Implement BOSS (overlapped pipelined arbitration).
-
-Right? If so, it would be nice to have the project's TODO list 
-going into these details.
--- 
-Stefan Richter
--=====-=--== =-=- --=-=
-http://arcgraph.de/sr/
 
 
 
