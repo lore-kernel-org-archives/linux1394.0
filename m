@@ -1,63 +1,49 @@
-Message-Id: <200402222307.i1MN7AvE010817@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Please confirm my svn checkout for 2.4
-In-Reply-To: <1077476803.5367.79.camel@marksmusic.myvnc.com>
-MIME-Version: 1.0
+Subject: Re: iso recv problem, mainly with newer notebooks
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <21854.1076923542@www18.gmx.net>
+References: <21854.1076923542@www18.gmx.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-iMhDji+1c5PxRJBKfJHP"
+Message-Id: <1077477710.25979.71.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 22 15:15:02 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Feb 22 11:30:13 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On 22 Feb, Mark Knecht wrote:
-> On Sun, 2004-02-22 at 10:15, Stefan Richter wrote:
->> > Checked out revision 1142.
->> The checkout is OK but if it is the fix for the brokeness depends
->> on the latter.
-> 
-> Stefan,
->    I'm sorry. I don't understand your comment.
-> 
->    I'm running 2.4 kernels on Gentoo. I just want to check out the most
-> up to date version of whatever the 1394 developers would call a
-> 'production' driver stack. I don't want anything bleeding edge. Just
-> whatever is up to date and stable for 2.4.
+--=-iMhDji+1c5PxRJBKfJHP
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-The branches/linux-2.4/ has been frozen for a while now WRT
-features; only bug fixes go in. I use IEEE 1394 for nothing else
-than SBP-2 and my impression is that nothing substantial has
-changed after linux 2.4.21. However it is not a bad idea to check
-out the newest driver sources for 2.4 if there are any problems
-with a particular setup.
+On Mon, 2004-02-16 at 04:25, Alexander Neundorf wrote:
+> Hi,=20
+>=20=20
+> I am experiencing problems with receiving iso data.=20
+> On most computers receiving works without problems, but in the last time
+> there=20
+> is an increasing number of very new notebooks where I get "fifo overflow"
+> error=20
+> from the ohci chip when receiving iso data.=20
+> With old notebooks there were much less problems, so it isn't the process=
+ing
 
-Bleeding edge would be the trunk (for kernel 2.6). The 2.4 branch
-"stable" in two senses: Stability of features and behaviour; and
-relatively reliable operation on common hardware in common appli-
-cations. (No, I will not define 'common' now.)
+The newer notebooks are probably using cheaper, less quality components
+to try to remain competetive in the market.
 
->    Was that command correct?
 
-The command was correct. (The ieee1394 directory generated and
-populated by that command is of course meant to replace a
-present linux-*/drivers/ieee1394/. The 2.4 kernel build system
-requires a "make dep" after the replacement.)
+--=-iMhDji+1c5PxRJBKfJHP
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
->    BTW - that command works from my office Gentoo PC, but it will not
-> work from my home Gentoo PC. Here's what I'm seeing at home:
-> 
-> mark@Wizard mark $ svn co
-> svn://svn.linux1394.org/ieee1394/branches/linux-2.4/ ieee1394
-> svn: Invalid diff stream: insn 1848 has non-positive length
-> mark@Wizard mark $ 
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
 
-I can only guess here. Perhaps this one is an outdated svn client.
-If you have the same "svn --version" on both PCs, it could be a
-firewall getting in the way. (Pretty strange error message though.)
--- 
-Stefan Richter
--=====-=-=-- --=- =-==-
-http://arcgraph.de/sr/
+iD8DBQBAOQFORYZi/OsSN+sRAtSbAKC09W6w1f+6uC6lZLSJAcbGBOSROgCg42gs
+n2btI7vLpVvwLDbwqZYsgPE=
+=rNeP
+-----END PGP SIGNATURE-----
+
+--=-iMhDji+1c5PxRJBKfJHP--
 
 
 
