@@ -1,34 +1,49 @@
-Mime-Version: 1.0 (Apple Message framework v618)
-Message-Id: <DB3BD9C8-B376-11D8-8085-000A95B342EC@monitzer.com>
-From: Andreas Monitzer <1394@monitzer.com>
-Subject: Hotplugging in a 2.6 kernel module
+Subject: Re: Extended Config ROM problem
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20040531131835.GA11453@phunnypharm.org>
+References: <20040524081039.99507.qmail@web21101.mail.yahoo.com>
+	 <1085961334.2600.43.camel@dell>  <20040531131835.GA11453@phunnypharm.org>
+Message-Id: <1086023337.2595.59.camel@dell>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 31 19:54:02 2004
-Content-Type: text/plain; charset=US-ASCII; format=flowed
+Date: Mon May 31 10:10:08 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+On Mon, 2004-05-31 at 06:18, Ben Collins wrote:
+> > I've committed another change (revision 1220) that should fix the
+> > problems with the Extended ROM.  I checked it with a 2.6 kernel and the
+> > trunk line.  I don't have access to a 2.4 system at the moment, but it
+> > should work for that too with the config-rom-2.4 branch.  The trunk line
+> > changes uses vmalloc as Ben suggested, however, the config-rom-2.4
+> > version only decreases CSR1212_EXTENDED_ROM_SIZE to 8K.  Note that the
+> > config-rom-2.4 branch is not an official release branch, but rather a
+> > development branch that may not always get the latest updates.
+> 
+> Maybe it would be better to have a CSR1212_MALLOC and a
+> CSR1212_MALLOC_EXT define, and use vmalloc only for the latter. Is that
+> possible? I think the idea is to limit the use of vmalloc only where
+> it's needed (really small and frequent use of vmalloc sounds wasteful
+> and slow).
 
-I'm developing a kernel module for an ieee1394 device on Linux 2.6.6 
-(on Debian testing).
-The module itself is working fine, I can detect bus resets, read all 
-devices on the bus, etc.
+The data area of all leaf nodes would need to be allocated with vmalloc
+as well since leaf nodes can be as large as 256K.  Also, I'm not really
+convinced of frequent allocations in normal csr1212 use.  The ConfigROM
+is something that really shouldn't be changing once setup and
+allocations only occur when entries are added.
 
-However, I can't get hotplugging to work. I've set the 
-ieee1394_device_id structure to the correct values (matching on vendor 
-id and model id), then I'm trying to get that probe-callback from the 
-hpsb_protocol_driver->driver structure, but that never happens (I only 
-get bus resets when unplugging/re-plugging the device). Is there 
-anything obvious I'm missing? I've scanned through all available 
-drivers multiple times, but I can't find anything I might have missed.
-I'm calling both hpsb_register_highlevel and hpsb_register_protocol on 
-init, add_host and remove_host are working fine, too.
+I just realized that I need to add semaphore protection for the
+ConfigROM image generation to prevent reads of the ConfigROM while it is
+changing.  I'm not sure if its better to add the protection to csr1212
+itself or require the code that uses csr1212 to provide the protection. 
+Adding it to csr1212 makes it more transparent but adds more kernel vs.
+user space code.
 
-I'd be very grateful if someone could give me some pointers.
-
-andy
+-- 
+Steve Kinneberg
 
 
 
