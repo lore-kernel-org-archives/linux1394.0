@@ -1,52 +1,34 @@
-From: a.neundorf-work@gmx.net
+Message-Id: <200308091052.h79AqTu0024338@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: about /proc/scsi/scsi
+In-Reply-To: <Law9-F48MXb0zrAXBir0003e1d1@hotmail.com>
 MIME-Version: 1.0
-References: <20030806161805908734.GyazMail.koh39@sfc.wide.ad.jp>
-Subject: Re: How to dump AV/C commands??
-Message-ID: <30406.1060586997@www25.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 11 00:31:01 2003
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Sat Aug  9 03:53:04 2003
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kohei Ogura <koh39@sfc.wide.ad.jp>
+To: leonshark@hotmail.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-> ----- Begin forwarded message ----- 
-> From: Kohei Ogura <koh39@sfc.wide.ad.jp> 
-> Date: Tue, 5 Aug 2003 19:40:54 +0900 
-> To: linux1394-devel@lists.sourceforge.net 
-> Subject: Re: How to dump AV/C commands?? 
->  
-> Hi, 
-> Everyone, thanks for the support. 
-> And sorry for the late reply. 
->  
-> I also thought that the device uses AV/C Tuner commands, and I already  
-> have the specifications for it. And I found that the device uses vendor  
-> dependent commands so this doesn't work. 
->  
-> I didn't know that OHCI chips forbids the snooping mode. 
-> So, does this mean that it is impossible to dump commands from Linux? 
-> Hmm. I think we will need something for it. 
->  
-> I'll try bushound and wdmsniffer to capture it. 
->  
-> Regards, 
-> Kohei 
- 
-We use FireSpy here, but maybe you need a windows-box for it, I'm afraid it 
-doesn't come with linux-drivers. 
- 
-Bye 
-Alex 
- 
+On  9 Aug, HU Shark wrote:
+> 1. if my system hadn't /proc fs,what should i do to add a 1394 disk?
 
+See linux1394.org about the scsi-hotplug patch. I think it works
+with CONFIG_PROC_FS off but haven't tried this in particular
+myself.
+
+Another option is kernel 2.6 where this functionality is moved
+out of /proc too.
+
+> 2. when i exec "echo "scsi add-single-device....." ....., what will happen 
+> in scsi driver or which function of scsi driver will be call?
+
+Grep for 'add-single-device' in the sources.
 -- 
-COMPUTERBILD 15/03: Premium-e-mail-Dienste im Test
---------------------------------------------------
-1. GMX TopMail - Platz 1 und Testsieger!
-2. GMX ProMail - Platz 2 und Preis-Qualitätssieger!
-3. Arcor - 4. web.de - 5. T-Online - 6. freenet.de - 7. daybyday - 8. e-Post
+Stefan Richter
+-=====-=--== =--- -=--=
+http://arcgraph.de/sr/
 
 
 
