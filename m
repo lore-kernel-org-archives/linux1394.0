@@ -1,41 +1,41 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: New sysfs features for ieee1394
-Message-ID: <20040219155737.GM456@phunnypharm.org>
+Subject: Re: Supported External Firewire Disk Drive?
+Message-ID: <20040219145127.GL456@phunnypharm.org>
+References: <20040219145226.2186.qmail@web21408.mail.yahoo.com>
 Mime-Version: 1.0
+In-Reply-To: <20040219145226.2186.qmail@web21408.mail.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 19 08:19:07 2004
+Date: Thu Feb 19 07:13:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Secure Z <securez1984@yahoo.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-I've added two long needed features under the sysfs stuff for ieee1394.
-All unit-directories now have an "ignore_driver" attribute.
+On Thu, Feb 19, 2004 at 06:52:26AM -0800, Secure Z wrote:
+> I'm just wondering if anyone else has the following
+> hardware combination and has gotten them to work on
+> any linux kernel and distribution.
+> 
+> Toshiba Satellite 5105 S501 with 
+> FireWire (IEEE 1394): Texas Instruments TSB43AB22/A
+> IEEE-1394a-2000 Controller (PHY/Link)
+> 
+> ADS Technologies DLX-185 External Enclosure for Maxtor
+> 120GB Drive
+> 
+> The combination works fine in Windows XP.
+> 
+> Here's the abbreviated dmesg output with Fedora Core 1
+> distribution, kernel 2.6.3-rc4, and ieee1394 SVN
+> 02/16/04.
 
-If you write a "1" to this file, the unit-directory will not bind to any
-drivers. If it is attached to one, it will be unbound immediately. This
-is _sticky_, even across bus resets and unplug/plug (thanks to our new
-node info retention).
+Did you ever try doing a soft reboot from windows to linux like I asked?
 
-You must write a "0" to this file to disable this, or of course you can
-unload the ieee1394 modules and reload them. This is useful to keep the
-sbp2 driver from trying to use devices on a multi-host bus, or similar.
-
-The other new file is /sys/bus/ieee1394/rescan
-
-This is only useful if you just disabled "ignore_driver" for a unit
-directory, in which case you can cause the device model to rescan all
-devices for drivers. This is not the same as a bus reset, since all it
-does is the driver attachment. So could do:
-
-modprobe sbp2
-(play with device on this system)
-echo 1 > /sys/bus/ieee1394/devices/XXXXXXX-1/ignore_driver
-(play with device on another system)
-echo 0 > /sys/bus/ieee1394/devices/XXXXXXX-1/ignore_driver
-echo 1 > /sys/bus/ieee1394/rescan
-(sbp2 reattaches to device)
+I have strong suspicions that the Toshiba laptop does not enable the
+1394 device very well (obvious from the dmesg output where register
+reads are producing bogus values).
 
 -- 
 Debian     - http://www.debian.org/
