@@ -1,49 +1,42 @@
-From: Wang Zhi <wangzhi@liming.com>
-Message-ID: <005701c32a44$3d391640$0a0345a8@wangzhi>
-Subject: Thanks to Travis Griggs
-MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_0054_01C32A87.4B485910"
+Subject: Re: Please give me more detail about 1394 wire connection
+From: Mark Knecht <markknecht@attbi.com>
+In-Reply-To: <001201c32a2f$a5f98ad0$0a0345a8@wangzhi>
+References: <001201c32a2f$a5f98ad0$0a0345a8@wangzhi>
+Message-Id: <1054687268.2221.3.camel@Wizard.knechthome.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  3 19:50:04 2003
+Date: Tue Jun  3 17:41:05 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Wang Zhi <wangzhi@liming.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
+On Tue, 2003-06-03 at 17:24, Wang Zhi wrote:
+> Alex,
+>     I am a newbie to 1394. So please give me more detail about your
+> advice. Thanks!
 
-------=_NextPart_000_0054_01C32A87.4B485910
-Content-Type: text/plain; charset="gb2312"
-Content-Transfer-Encoding: base64
+Hi,
+   What would you like to know? If you are running any of the recent
+Linux distributions (say, within the last year) then you probably have
+1394 support. You may need to enable 1394 support by adding module names
+to modules.conf, but other than that, it's usually pretty much ready to
+go.
 
-ICAgIFRoYW5rIHlvdSBmb3IgZ2l2aW5nIG1lIHNvIHVzZWZ1bCBpbmZvcm1hdGlvbi4gQmVjYXVz
-ZSBJIGRvbid0IGtub3cNCmhvdyB0byBwb3N0IGFmdGVyIHlvdXIgbWFpbCwgSSBoYXZlIHRvIHN0
-YXJ0IGEgbmV3IHN1YmplY3QuIA0KICAgIEkgaGF2ZSB0d28gTGludXggYm94IChQQyksIHdpdGgg
-YSAxMzk0IGFkYXB0ZXIgY2FyZCBvbiBlYWNoLiBJIHdhbnQNCnRvIGNvbm5lY3QgdGhlbSB3aXRo
-IGEgMTM5NCB3aXJlIGFuZCB0cmFuc2ZlciBtYXNzIGRhdGEgYmV0d2VlbiB0aGVtLg0KSSdkIGxp
-a2UgYSBzZXQgb2YgdXNlci1zcGFjZSBBUEkgdG8gZG8gdGhhdCB3aXRob3V0IFRDUC9JUCBpbnZv
-bHZlZCBpbi4NClNwZWVkIGlzIGltcG9ydGFudCwgd2hpbGUgcmVsaWFiaWxpdHkgaXMgbW9yZSBp
-bXBvcnRhbnQuIA0K
+   You need a 1394 OHCI adapter card. They are not too expensive, or may
+be built in if you have a laptop PC.
 
-------=_NextPart_000_0054_01C32A87.4B485910
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="gb2312"
+   The Linux 1394 stack works well with 1394 hard drives, CDROM, CDRW,
+as well as some cameras and camcorders.
 
-PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
-L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
-IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
-PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgVGhhbmsgeW91
-IGZvciBnaXZpbmcgbWUgc28gdXNlZnVsIA0KaW5mb3JtYXRpb24uIEJlY2F1c2UgSSBkb24ndCBr
-bm93IGhvdyB0byBwb3N0IGFmdGVyIHlvdXIgbWFpbCwgSSBoYXZlIHRvIHN0YXJ0IGEgDQpuZXcg
-c3ViamVjdC4gPC9GT05UPjwvRElWPg0KPERJVj48Rk9OVCBzaXplPTI+Jm5ic3A7Jm5ic3A7Jm5i
-c3A7IEkgaGF2ZSB0d28gTGludXggYm94IChQQyksIHdpdGggYSAxMzk0IA0KYWRhcHRlciBjYXJk
-IG9uIGVhY2guIEkgd2FudCB0byBjb25uZWN0IHRoZW0gd2l0aCBhIDEzOTQgd2lyZSBhbmQgdHJh
-bnNmZXIgbWFzcyANCmRhdGEgYmV0d2VlbiB0aGVtLiBJJ2QgbGlrZSBhIHNldCBvZiB1c2VyLXNw
-YWNlIEFQSSB0byBkbyB0aGF0IHdpdGhvdXQgVENQL0lQIA0KaW52b2x2ZWQgaW4uIFNwZWVkIGlz
-IGltcG9ydGFudCwgd2hpbGUgcmVsaWFiaWxpdHkmbmJzcDtpcyBtb3JlIGltcG9ydGFudC4gDQo8
-L0ZPTlQ+PC9ESVY+PC9CT0RZPjwvSFRNTD4NCg==
+   If you want more specific info, check out the web page at
+http://www.linux1394.org 
 
-------=_NextPart_000_0054_01C32A87.4B485910--
+Have fun,
+Mark
+                                   
+
 
 
 
