@@ -1,45 +1,48 @@
-Message-ID: <3E941579.7060206@soft.uni-linz.ac.at>
-From: Simon Vogl <vogl@soft.uni-linz.ac.at>
-MIME-Version: 1.0
-Subject: Re: devfs bug
-References: <3E92B9D3.3000707@soft.uni-linz.ac.at> <20030408152108.GN30397@phunnypharm.org>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: How to synchronize two (or more) data streams
+Message-ID: <20030409032156.A2889@morpheus>
+References: <3E93B33B.3000309@keyww.com>
+Mime-Version: 1.0
+In-Reply-To: <3E93B33B.3000309@keyww.com>; from tgriggs@keyww.com on Tue, Apr 08, 2003 at 10:44:27PM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  9 05:44:05 2003
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Apr  9 00:23:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@keyww.com>
+Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-well, fine -- I tried 2.4.21-pre7 and it works again... So this is settled.
-thanks,
-Simon
+Assuming all the input streams are on the same bus, you could use the
+cycle count register. The cycle number, as passed to your handler by
+rawiso, does wrap every second, but you should be able to get an
+accurate number for the seconds field by querying the full cycle count
+register from within your packet handler. 
 
-Ben Collins wrote:
->>Where should I start looking for trouble? is sd_mod the right place
->>to start?
->>
->=20
->=20
-> Doesn't sound like a devfs bug. Are both of them showing as the same
-> scsi device (e.g. sda)? If so, I'd definitely look at the scsi
-> subsystem. Could be that the usb-storage and/or sbp2 devices are not
-> doing something right, but I kind of doubt it.
->=20
+(hmm, I thought there was a libraw1394 API for this - turns out there
+isn't, but it would be easy to add since it's already implemented in
+the kernel. Just add a new ioctl to raw1394 that calls the hosts's
+devctl() handler with GET_CYCLE_COUNTER and return the result).
 
+The low-order bits of the cycle count register won't accurately
+reflect the packet reception time, because packets sit in the
+reception buffer for an unknown length of time before your handler is
+called. (the cycle number that rawiso passes to your handler is
+determined in a different way and is guaranteed to be correct). But as
+long as the total size of your buffer is less than 1 second (8000
+packets), the high-order bits of the cycle count register, including
+the seconds bits, should still be 100% accurate. So, take the cycle
+number that rawiso passes to your handler, and put it together with
+the seconds bits from the cycle counter register, and you'll end up
+with the exact seconds and cycles the packet was received.
 
+Do you have any control over the transmitters? If so, you could also
+have the transmitters put a timestamp in each of the packets they
+transmit, and use that for synchronization. You could even use both
+techniques and check them against each other for redundancy.
 
---=20
-------------------------------------------------
-Dr. Simon Vogl
-Department  of   Computer  Science
-Johannes Kepler University of Linz
-Altenberger Stra=DFe 69
-A-4040 Linz - Austria
-
-Tel: +43 70 2468 8517  vogl@soft.uni-linz.ac.at
-Fax: +43 70 2468 8426   www.soft.uni-linz.ac.at
-
+Regards,
+Dan
 
 
 
