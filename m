@@ -1,58 +1,37 @@
-From: Gregory Heinrich <heinricg@esiee.fr>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Subject: IRQ problem on my ohci-ieee1394 =?iso-8859-1?q?adapter=3F?=
-In-Reply-To: <E1APlUV-0002tu-00@sc8-sf-list2.sourceforge.net>
-Message-Id: <20031128163324.6236749BD9@mail.esiee.fr>
+References: <20031127134911.GB1896@phunnypharm.org>
+Subject: Re: [announce] simple iso demo apps available
+Message-ID: <417.1069943622@www4.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 28 08:34:03 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu Nov 27 06:34:05 2003
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
-I've got a very strange problem on my ohci1394 adapter (SiS board on a
-laptop). The trouble seems to be IRQ related.
-My problem was that I didn't receive response packets. I noticed that
-the driver received response packets only when I kept moving my USB
-mouse. So I had a look at /proc/interrupts and got this:
+Hi, 
+... 
+> > What do you think about my other two tiny patches ?  
+>  
+> Can you resend them? I'm trying to catch up on patches. 
+ 
+http://sourceforge.net/mailarchive/forum.php?thread_id=3526050&forum_id=5389
 
-           CPU0=20=20=20=20=20=20=20
-  0:     798830          XT-PIC  timer
-  1:       2594          XT-PIC  keyboard
-  2:          0          XT-PIC  cascade
-  5:          0          XT-PIC  usb-ohci
-10:    2864556          XT-PIC  usb-ohci, eth0, SiS 7012, ohci1394
-12:        316          XT-PIC  PS/2 Mouse
-14:      39262          XT-PIC  ide0
-15:          4          XT-PIC  ide1
-NMI:          0=20
-ERR:          0
+http://sourceforge.net/mailarchive/forum.php?thread_id=3525814&forum_id=5389
 
-apparently, the usb and 1394 adapters share the same interrupt, which
-can explain why moving my mouse has an impact on my 1394 adapter.
-First, I thought that the USB was getting hold of all interrupts and
-not passing them to other devices. So I removed USB support and
-compiled ohci1394 in the kernel rather than as a module, so I got this
-in /proc/interrupts:
+ 
+Bye 
+Alex 
 
-           CPU0
-[...]
-10:       5538          XT-PIC  ohci1394, eth0, SiS 7012
-[...]
+-- 
+NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
+Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
 
-I had the same problem: response packets didn't seem to reach my 1394
-card (or so it looked in the dmesg logs). I then noticed that pinging
-the eth had the same effect as moving my USB mouse: packets arrived
-one by one as ping packets arrived.
-However, I noticed that request packets were received ok, but did not
-appear in the dmesg log.
+Jetzt kostenlos anmelden unter http://www.gmx.net
 
-do you know how I could fix that? have any of you had similar problems
-before?
-
-Thanks for your attention,
-Greg.
++++ GMX - die erste Adresse für Mail, Message, More! +++
 
 
 
