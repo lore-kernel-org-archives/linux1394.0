@@ -1,46 +1,44 @@
-Message-ID: <3F4CFF5E.7060107@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: libraw1394: inconsistent data types
-References: <3F4A2636.4040200@ict.tuwien.ac.at>	<14336.1061878006@www47.gmx.net> <20030827195430.1d61d560.unrau@papillon.ru>
-In-Reply-To: <20030827195430.1d61d560.unrau@papillon.ru>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: dv1394
+Message-ID: <20030820170904.B6711@morpheus>
+References: <MPEDIOHIGFJGDKIACJKMEEAICAAA.puichi.nyam@ntlworld.com>
+Mime-Version: 1.0
+In-Reply-To: <MPEDIOHIGFJGDKIACJKMEEAICAAA.puichi.nyam@ntlworld.com>; from puichi.nyam@ntlworld.com on Wed, Aug 20, 2003 at 03:19:22PM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug 27 12:53:28 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Aug 27 10:24:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ryan <puichi.nyam@ntlworld.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Unrau Alexander wrote:
-> In current version raw1394/libraw1394 at data transfer from the 1394-device
-> to Linux-programm through ARM-buffer (asinchronous write transaction)
-> the data are copied 3 times.
->  - First time the data are copied from the receiving buffer (DMA) to ARM-buffer
->    when the packet from 1394-bus is received.
->  - Second time the data are copied from ARM-buffer to libraw1394-buffer when
->    read() is called from raw1394_loop_iterate().
->  - Third time the application should copy the data from libraw1394-buffer to
->    the another buffer in the overloaded arm_tag_handler().
+Hi Ryan - Thanks for getting in touch.
 
-The third copy depends on the application. Applications might process 
-the data within the handler and throw it away afterwards. But I agree, 
-that other applications might store the packet data somewhere.
+First, please make sure your software is actually using dv1394, rather than
+the old raw1394-based ISO API. Run 'strace -e trace=open' on the software to
+check that it actually opens /dev/dv1394... rather than /dev/raw1394.
 
-> At first I have written raw1394_arm_set_buf/raw1394_arm_get_buf functions.
-> raw1394_arm_set_buf/raw1394_arm_get_buf allow to avoid the third copying and
-> often context switchings User to Kernel and back.
+Can you please send me the *exact* syslog/dmesg error regarding iso channels?
+By default dv1394 should use channel 63, which is the broadcast channel.
 
-It seems I misinterpreted the purpose. I thought the main purpose was to 
-put a new image into a mapped area, maybe one mapped read-only. In that 
-case such function would be the only way to change the content of the 
-area (besides unmapping and mapping newly).
+Also, try updating to the latest ieee1394 code from our SVN repository.
+Instructions for this are at http://www.linux1394.org. The latest code includes
+many bug-fixes since 2.4.20.
 
-Does the copying really impose that serious performance problems? How 
-much did your performance improve after applying your patches? And what 
-does your application do?
+Regards,
+Dan
 
-Manfred
-
+* Ryan (puichi.nyam@ntlworld.com) wrote:
+> hi. i'm using a japanese software call DVTS and i've got an error message
+> saying IOCTRL >> cannot open the device everytime i try to send DV over a
+> P2P link. i'm using kernel-2.4.20-18 at the moment..  and i have configure
+> the kernel with ieee1394 support, and do modprobe everytime i use dv1394.
+> >From the dmesg, i 've got an error message saying iso channel are out of
+> bound.
+> is there anyway i can address the above problem? i will pretty much
+> appreciate if you could tell me how to solve the above problem. i look
+> forward to receive your e-mail soon.
 
 
 
