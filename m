@@ -1,46 +1,43 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: [PATCH 7/11] [netdrvr eth1394] use netdev_priv
-Message-ID: <20050201193110.GU18202@conscoop.ottawa.on.ca>
+Subject: [PATCH 9/11] Fix incorrect merge from Linux 2.6 BK (r1235).
+Message-ID: <20050201193234.GW18202@conscoop.ottawa.on.ca>
 References: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
 In-Reply-To: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  1 11:36:16 2005
+Date: Tue Feb  1 11:35:17 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This was missed during the merge to Linux 2.6 BK (r1235).
-
-#   2004/08/29 17:50:16-04:00 viro@www.linux.org.uk
-#   [netdrvr eth1394] use netdev_priv
+Fix incorrect merge from Linux 2.6 BK (r1235).
 
 Signed-off-by: Jody McIntyre <scjody@modernduck.com>
 
 Index: ieee1394/eth1394.c
 ===================================================================
---- ieee1394.orig/eth1394.c	2005-01-31 13:49:00.000000000 -0500
-+++ ieee1394/eth1394.c	2005-01-31 13:50:15.000000000 -0500
-@@ -267,7 +267,7 @@ static struct net_device_stats *ether139
- static void ether1394_tx_timeout (struct net_device *dev)
+--- ieee1394.orig/eth1394.c	2005-01-31 15:14:23.000000000 -0500
++++ ieee1394/eth1394.c	2005-01-31 15:16:09.000000000 -0500
+@@ -288,7 +288,7 @@ static int ether1394_change_mtu(struct n
+ 	return 0;
+ }
+ 
+-static inline void purge_partial_datagram(struct list_head *old)
++static void purge_partial_datagram(struct list_head *old)
  {
- 	ETH1394_PRINT (KERN_ERR, dev->name, "Timeout, resetting host %s\n",
--		       ((struct eth1394_priv *)(dev->priv))->host->driver->name);
-+		       ((struct eth1394_priv *)netdev_priv(dev))->host->driver->name);
+ 	struct partial_datagram *pd = list_entry(old, struct partial_datagram, list);
+ 	struct list_head *lh, *n;
+@@ -849,7 +849,7 @@ static inline u16 ether1394_type_trans(s
  
- 	highlevel_host_reset (((struct eth1394_priv *)netdev_priv(dev))->host);
+ 	skb->mac.raw = skb->data;
+ 	skb_pull (skb, ETH1394_HLEN);
+-	eth = (struct eth1394hdr*)eth1394_hdr(skb);
++	eth = eth1394_hdr(skb);
  
-@@ -707,7 +707,7 @@ static void ether1394_host_reset (struct
- 		return;
- 
- 	dev = hi->dev;
--	priv = (struct eth1394_priv *)dev->priv;
-+	priv = (struct eth1394_priv *)netdev_priv(dev);
- 
- 	/* Reset our private host data, but not our mtu */
- 	netif_stop_queue (dev);
+ 	if (*eth->h_dest & 1) {
+ 		if (memcmp(eth->h_dest, dev->broadcast, dev->addr_len)==0)
 
 
 
