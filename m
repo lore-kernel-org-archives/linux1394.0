@@ -1,83 +1,33 @@
-From: Jeff <jeff@infidigm.net>
-Subject: [PATCH] video1394.c devfs cleanups
-Message-ID: <Pine.LNX.4.44.0212051544560.3243-200000@infidigm.net>
+Message-ID: <24ba01c29c8e$17a084c0$1548a93f@shawn>
+From: "Shawn Ramsey" <shawn@cpl.net>
+References: <200212042136.gB4LacZo009118@hirsch.in-berlin.de> <244f01c29be4$ccca6460$1548a93f@shawn> <20021205090331.GA10771@aldebaran.wimmekes.net>
+Subject: Re: sbp2 problems/IO errors
 MIME-Version: 1.0
-Content-Type: MULTIPART/MIXED; BOUNDARY="-1463811840-1082456936-1039121627=:3243"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  5 12:40:03 2002
+Date: Thu Dec  5 10:47:12 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Wim Coekaerts <wcoekaer@wimmekes.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-  This message is in MIME format.  The first part should be readable text,
-  while the remaining parts are likely unreadable without MIME-aware tools.
-  Send mail to mime@docserver.cac.washington.edu for more info.
 
----1463811840-1082456936-1039121627=:3243
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+> I found that one I got to more than 3 devices without using a hub, things
+got to be far less stable and usable. Also the type of cable mattered, a
+very good, short >cable always helps.  if you have  a firewire hub (powered)
+laying around, give that a try, like a 4 port hub and chain fewer things
 
-Here is a patch (against current svn) that changes video1394 to explicit
-devfs_register/devfs_remove and removes the devfs handles as per recent
-changes by Al Viro in linux-2.5.bk-current. I'll probably do some more
-cleanups if this looks good.
+Would this really matter since we are powering all devices from an external
+(300w) power supply? I suppose a shorter chain we could try, and use two
+ports on the firewire card.
 
--Jeff
+> also, while those disks are hooked up, do you shut down one or other at
+random while there is IO going on ? or is that part stable ?
 
----1463811840-1082456936-1039121627=:3243
-Content-Type: TEXT/PLAIN; charset=US-ASCII; name="video1394-devfs-cleanup.diff"
-Content-Transfer-Encoding: BASE64
-Content-ID: <Pine.LNX.4.44.0212051553470.3243@infidigm.net>
-Content-Description: patch
-Content-Disposition: attachment; filename="video1394-devfs-cleanup.diff"
+No, we never intentionally take down/power down drives period.
 
-SW5kZXg6IHZpZGVvMTM5NC5jDQo9PT09PT09PT09PT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09DQot
-LS0gdmlkZW8xMzk0LmMJKHJldmlzaW9uIDY5NSkNCisrKyB2aWRlbzEzOTQu
-Ywkod29ya2luZyBjb3B5KQ0KQEAgLTExNyw3ICsxMTcsNiBAQA0KIAlzdHJ1
-Y3QgdGlfb2hjaSAqb2hjaTsNCiAJc3RydWN0IGxpc3RfaGVhZCBsaXN0Ow0K
-IAlpbnQgaWQ7DQotCWRldmZzX2hhbmRsZV90IGRldmZzOw0KIH07DQogDQog
-DQpAQCAtMTU2LDcgKzE1NSw2IEBADQogc3RhdGljIExJU1RfSEVBRCh2aWRl
-bzEzOTRfY2FyZHMpOw0KIHN0YXRpYyBzcGlubG9ja190IHZpZGVvMTM5NF9j
-YXJkc19sb2NrID0gU1BJTl9MT0NLX1VOTE9DS0VEOw0KIA0KLXN0YXRpYyBk
-ZXZmc19oYW5kbGVfdCBkZXZmc19oYW5kbGU7DQogc3RhdGljIHN0cnVjdCBo
-cHNiX2hpZ2hsZXZlbCAqaGxfaGFuZGxlID0gTlVMTDsNCiANCiAvKiBDb2Rl
-IHRha2VuIGZyb20gYnR0di5jICovDQpAQCAtMTM2MSwxMiArMTM1OSwxMiBA
-QA0KIAl2aWRlby0+aWQgPSBvaGNpLT5pZDsNCiAJdmlkZW8tPm9oY2kgPSBv
-aGNpOw0KIA0KLQlzcHJpbnRmKG5hbWUsICIlZCIsIHZpZGVvLT5pZCk7DQor
-CXNwcmludGYobmFtZSwgVklERU8xMzk0X0RSSVZFUl9OQU1FICIvJWQiLCB2
-aWRlby0+aWQpOw0KIAltaW5vciA9IElFRUUxMzk0X01JTk9SX0JMT0NLX1ZJ
-REVPMTM5NCAqIDE2ICsgdmlkZW8tPmlkOw0KLQl2aWRlby0+ZGV2ZnMgPSBk
-ZXZmc19yZWdpc3RlcihkZXZmc19oYW5kbGUsIG5hbWUsIERFVkZTX0ZMX0RF
-RkFVTFQsDQotCQkJCSAgICAgIElFRUUxMzk0X01BSk9SLCBtaW5vciwNCi0J
-CQkJICAgICAgU19JRkNIUiB8IFNfSVJVU1IgfCBTX0lXVVNSLA0KLQkJCQkg
-ICAgICAmdmlkZW8xMzk0X2ZvcHMsIE5VTEwpOw0KKwlkZXZmc19yZWdpc3Rl
-cihOVUxMLCBuYW1lLCBERVZGU19GTF9ERUZBVUxULA0KKwkJCUlFRUUxMzk0
-X01BSk9SLCBtaW5vciwNCisJCQlTX0lGQ0hSIHwgU19JUlVTUiB8IFNfSVdV
-U1IsDQorCQkJJnZpZGVvMTM5NF9mb3BzLCBOVUxMKTsNCiANCiAJcmV0dXJu
-IDA7DQogfQ0KQEAgLTEzNzQsNyArMTM3Miw3IEBADQogLyogTXVzdCBiZSBj
-YWxsZWQgdW5kZXIgc3BpbmxvY2sgKi8NCiBzdGF0aWMgdm9pZCByZW1vdmVf
-Y2FyZChzdHJ1Y3QgdmlkZW9fY2FyZCAqdmlkZW8pDQogew0KLQlkZXZmc191
-bnJlZ2lzdGVyKHZpZGVvLT5kZXZmcyk7DQorCWRldmZzX3JlbW92ZShWSURF
-TzEzOTRfRFJJVkVSX05BTUUgIi8lZCIsIHZpZGVvLT5pZCk7DQogCWxpc3Rf
-ZGVsKCZ2aWRlby0+bGlzdCk7DQogDQogCWtmcmVlKHZpZGVvKTsNCkBAIC0x
-NDM1LDcgKzE0MzMsNyBAQA0KIHsNCiAJaHBzYl91bnJlZ2lzdGVyX2hpZ2hs
-ZXZlbCAoaGxfaGFuZGxlKTsNCiANCi0JZGV2ZnNfdW5yZWdpc3RlcihkZXZm
-c19oYW5kbGUpOw0KKwlkZXZmc19yZW1vdmUoVklERU8xMzk0X0RSSVZFUl9O
-QU1FKTsNCiAJaWVlZTEzOTRfdW5yZWdpc3Rlcl9jaGFyZGV2KElFRUUxMzk0
-X01JTk9SX0JMT0NLX1ZJREVPMTM5NCk7DQogCQ0KIAlQUklOVF9HKEtFUk5f
-SU5GTywgIlJlbW92ZWQgIiBWSURFTzEzOTRfRFJJVkVSX05BTUUgIiBtb2R1
-bGUiKTsNCkBAIC0xNDQ5LDEyICsxNDQ3LDEyIEBADQogIAkJcmV0dXJuIC1F
-SU87DQogIAl9DQogCQ0KLQlkZXZmc19oYW5kbGUgPSBkZXZmc19ta19kaXIo
-TlVMTCwgVklERU8xMzk0X0RSSVZFUl9OQU1FLCBOVUxMKTsNCisJZGV2ZnNf
-bWtfZGlyKE5VTEwsIFZJREVPMTM5NF9EUklWRVJfTkFNRSwgTlVMTCk7DQog
-DQogCWhsX2hhbmRsZSA9IGhwc2JfcmVnaXN0ZXJfaGlnaGxldmVsIChWSURF
-TzEzOTRfRFJJVkVSX05BTUUsICZobF9vcHMpOw0KIAlpZiAoaGxfaGFuZGxl
-ID09IE5VTEwpIHsNCiAJCVBSSU5UX0coS0VSTl9FUlIsICJObyBtb3JlIG1l
-bW9yeSBmb3IgZHJpdmVyXG4iKTsNCi0JCWRldmZzX3VucmVnaXN0ZXIoZGV2
-ZnNfaGFuZGxlKTsNCisJCWRldmZzX3JlbW92ZShWSURFTzEzOTRfRFJJVkVS
-X05BTUUpOw0KIAkJaWVlZTEzOTRfdW5yZWdpc3Rlcl9jaGFyZGV2KElFRUUx
-Mzk0X01JTk9SX0JMT0NLX1ZJREVPMTM5NCk7DQogCQlyZXR1cm4gLUVOT01F
-TTsNCiAJfQ0K
----1463811840-1082456936-1039121627=:3243--
+
 
 
 
