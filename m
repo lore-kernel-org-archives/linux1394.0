@@ -1,37 +1,58 @@
-Message-ID: <F6E1228667B6D411BAAA00306E00F2A5161A47@pdc2.nestec.net>
-From: MINI MOL <mini@nestec.net>
-Subject: Enabling PCILynx SNOOP functionalty
-MIME-Version: 1.0
+Subject: Re: [PATCH] Link Fragmentation support for eth1394
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030506224355.GM679@phunnypharm.org>
+References: <1052258127.1903.3562.camel@stevek> 
+	<20030506224355.GM679@phunnypharm.org>
+Message-Id: <1052264260.2156.3586.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May  7 05:47:15 2003
+Date: Tue May  6 16:38:08 2003
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Hi,
+On Tue, 2003-05-06 at 15:43, Ben Collins wrote:
+> On Tue, May 06, 2003 at 02:55:24PM -0700, Steve Kinneberg wrote:
+> > All,
+> > Here it is.  This patch adds link fragmentation support to eth1394 per
+> > RFC 2734.  What's even better is that it actually works.  I've tested
+> > this between a PPC board and an x86 box.  This patch applies to SVN
+> > version 926 and contains changes for both the linux-2.4 branch and
+> > trunk.  
+> > 
+> > Anyone interested in eth1394 should give this a try.
+> 
+> What else is there to be fully rfc2734?
 
-I have purchased the Unibrain Fireboard 400 PCILynx card.
-The card is working fine with Linux without the snooping mode enabled.
+Off the top of my head these still need to be done (in order that I
+think they should be done):
+- Broadcast IP packets (should be fairly easy to do)
+- Config ROM entry
+- MCAP
+- Multicast IP packets
 
-But I need to enable snooping functionality. 
-I have set the LINK_CONTROL_SNOOP_ENABLE flag and also increased the FIFO
-sizes(to avoid the GRF overflow).
+The broadcast packet support should be the easiest since all that really
+needs to be done is identify the datagram to be sent as a broadcast
+message and wrap in GASP format packet and send it out on the broadcast
+channel that is used for ARP packets.
 
-But now I am not getting the correct functionality when snooping is enabled.
-I am unable to send/receive packets.
-Also I am not getting 1394 transactions between other nodes in the bus.
+Multicast depends on MCAP which I expect to be the largest remaining
+change for RFC 2734 compliance.  I haven't read through the MCAP section
+in any detail yet, but I don't expect it to be as complex to code up as
+the link fragmentation stuff was.
 
-According to the PCILynx functional specification, when card is set to SNOOP
-mode only DMA channel 0 is used.
-But I haven't done anything in this regard? Do I have to change anything
-here?
+Getting Broadcast and Config ROM entry in there should be good enough
+for most users to inter-operate with other systems.
 
-Also, what all need I do to enable proper snooping functionality in the
-PCILynx card?
-
-Regards,
-Mini
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
 
 
