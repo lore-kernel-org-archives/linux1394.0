@@ -1,30 +1,34 @@
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: [SVN-Commits] rev 941 - trunk branches/linux-2.4
-From: Mark Knecht <markknecht@attbi.com>
-In-Reply-To: <1054166192.1229.126.camel@stevek>
-References: <E19L9Xz-0006jm-00@bristol.phunnypharm.org>
-	 <20030528223516.GU4123@phunnypharm.org> <1054164750.1229.87.camel@stevek>
-	 <20030528224459.GV4123@phunnypharm.org>  <1054166192.1229.126.camel@stevek>
-Message-Id: <1054174516.3603.2.camel@Wizard.knechthome.com>
+Message-ID: <20030529003930.GZ4123@phunnypharm.org>
+References: <E19L9Xz-0006jm-00@bristol.phunnypharm.org> <20030528223516.GU4123@phunnypharm.org> <1054164750.1229.87.camel@stevek> <20030528224459.GV4123@phunnypharm.org> <1054166192.1229.126.camel@stevek> <20030528233449.GW4123@phunnypharm.org> <1054170802.1230.223.camel@stevek>
 Mime-Version: 1.0
+In-Reply-To: <1054170802.1230.223.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 28 19:16:06 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed May 28 18:33:08 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2003-05-28 at 16:56, Steve Kinneberg wrote:
-> Admittedly, I do not have access to the SBP2 spec...
+> problem:
+> 
+> 	scsi_id->max_payload_size = min(hpsb_speedto_maxrec[scsi_id->speed_code],
+> 					(u8)(((be32_to_cpu(hi->host->csr.rom[2]) >> 12) & 0xf) - 1));
+> 
 
-You can still get SPB-3 for free from the T10 site...
+FYI, sbp2 max_size is defined as "2 ^ (max_payload + 2)". So for 0x7
+(S100, 512 bytes, which is 0x8 maxrec) is, "2 ^ 9" or 512.
 
-http://www.t10.org/new.htm
+The array should be called sbp2_speedto_max_payload[].
 
-Rev 0.4 was released a few days ago.
-
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
