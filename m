@@ -1,46 +1,47 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: DMA to a specific address.
-Message-ID: <20030606195423.A26957@morpheus>
-References: <3EE1074B.10605@cs.unc.edu>
+Subject: Re: How can I help?
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3EE02DD3.3040107@goingware.com>
+References: <3EE02DD3.3040107@goingware.com>
+Message-Id: <1054942615.6044.445.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <3EE1074B.10605@cs.unc.edu>; from hensley@cs.unc.edu on Fri, Jun 06, 2003 at 05:27:39PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun  6 16:55:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jun  6 16:38:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Justin Hensley <hensley@cs.unc.edu>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: "Michael D. Crawford" <crawford@goingware.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Justin Hensley (hensley@cs.unc.edu) wrote:
-> I have an nForce2 motherboard, and I want to DMA video straight from 
-> firewire to texture memory.  It seems like this should be possible with 
-> an nForce motherboard, since the the video card memory is shared with 
-> the main memory.  Nvidia has an API for allocating video memory.  I'd 
-> like to tell the video1394 subsystem to use the address that I get from 
-> the nvidia API. 
+On Thu, 2003-06-05 at 22:59, Michael D. Crawford wrote:
+> I think what would work well would be if you can suggest some specific, focused 
+> tasks to me that need doing.  Then I can pick one to start with and maybe 
+> contribute something of substance.
 
-Basically what you need to do is find the PCI bus address of the
-target buffer. Once you have a valid PCI bus address, you can do any
-kind of DMA operation you want.
+Not to miss out giving suggestions, something that I think could be
+handy is the ability to transmit packets whose data payload is spread
+across several non-contiguous regions of memory without any memcpy()'s
+(kinda like scatter-gather lists I think).  It would allow eth1394 to
+queue up several packets from a fragmented datagram without causing data
+corruption or having to wait for each packet to be sent before queuing
+up the next packet.  It could also be the method of getting around
+ohci1394's limitation that a packet's data not cross a page boundary.
 
-Now, where do you get the PCI bus address? If you can get a struct
-page* pointer for pages in the memory buffer, you can map them onto
-the bus, which gives you the bus address. One way to do this might be
-to look up the user-mode address in the process page tables to see
-what pages it is mapped to.
+Unfortunately, I'm afraid this would mean a drastic API change in
+several places.  Probably should discuss the merits and impact of such a
+change before taking it on.
 
-I suggest that you get a copy of "Linux Device Drivers", 2nd ed, by
-Rubini and Corbet. That book has detailed explanations for all this
-memory mapping voodoo.
+If that's too much, then maybe just fix the page boundary issue in
+ohci1394.  It'll probably be needed for 1394b eventually anyway.
 
-In any case, you are going to be hindered by the fact that Nvidia does
-not provide the sources to parts of their drivers. It may not be
-possible to decipher the way they set up their memory mappings.
+Just my 2 cents.
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
-Regards,
-Dan
 
 
 
