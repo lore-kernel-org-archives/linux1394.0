@@ -1,72 +1,53 @@
-Message-ID: <40A9D977.4040504@uni-osnabrueck.de>
-From: Sascha Lange <salange@uni-osnabrueck.de>
+Message-ID: <40A94B81.4080500@key.net>
+From: Travis Griggs <tgriggs@key.net>
 MIME-Version: 1.0
-Subject: video1394 / libdc1394: dma capture one frame behind
+Subject: 2.6.5 broken?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 18 02:39:01 2004
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Mon May 17 16:34:02 2004
+Content-Type: text/plain;
+	charset="us-ascii";
+	format="flowed"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+I've built a 2.6.5 kernel, built off the same .config as I was building 
+2.6.2 variants. I'm using the same libraw installation, but one of our 
+programs is no longer working. I'm getting lots of:
 
-I've experienced a problem using libdc1394 to capture images: It seems as i=
-f the image that is resturned by the function is always at least one frame =
-behind. As if this might be a problem of video1394, I send you a copy of th=
-e original report to the developers of the libdc1394:
 
-On Tue, 2004-05-18 at 09:27, Sascha Lange wrote:
+ay 17 10:28:56 sorter last message repeated 31 times
+May 17 10:28:56 sorter kernel: ohci1394: fw-host0: rawiso xmit: packet 0 
+crosses a page boundary
+May 17 10:28:56 sorter kernel: ohci1394: fw-host0: IntEvent: 00000080
 
->> I'm part of the "Tribots" Robot Soccer Team (
->> http://www.tribots.de.vu/ , University of Osnabr=FCck, Germany) that
->> develops a mobile soccer robot (since 2 years) and has participated in
->> several RoboCup events. Right from the start, we're employing a Sony
->> DFW-V500 (and an hyperbolic mirror to get an omnidirectional view of
->> the surrounding area) together with the linux ieee1394 stack and the
->> libdc1394 very successfully (won German Open 2004 :-).
->>=20
->> But now, as we're speeding up our robot (in preparation for the
->> RoboCup World Championship 2004) for several factors to move up to 7.5
->> m/s, we're facing a real problem: When using libdc1394's dma capture
->> facilities (blocking mode), we're observing the library to be always
->> one image "late". Independently from the setting of the framerate
->> (respectivly the frequency of dma_capture calls) one always gets the
->> frame that should have been returned on the last call. If one inserted
->> a delay of several seconds between two subsequent capture-calls, one
->> would get an image, that is several seconds old.
->>=20
->> I've inspected the implementation of the ring-buffer but have not
->> found the reason there. It seems, as the image that the capture-call
->> has waited for is simply not in the ring-buffer when the function
->> returns to the calling routine.
->>=20
->> As this problem causes the visual information to be already more than
->> 30 ms old before the image processing could start, it's impossible to
->> react quickly enough to sudden changes in the environment when moving
->> with the desired velocity.
->
+in syslog. Logging code at the point of the loop_iterate call is spewing 
+forth with:
 
-I would be really glad, if someone could help...
+May 17 10:31:17 sorter sorter[384]: raw1394_loop_iterate(): Invalid argument
 
-Best regards,
-Sascha.
+That's the perror output basically. If I revert to our 2.6.2 package, 
+everything works fine. Are there known problems with the 2.6.5 driver 
+code? 2.6.6 isn't really an option for us, it's got some broken second 
+hd stuff in it.
 
---=20
-MSc Sascha Lange
+-- 
+Travis Griggs
+Objologist
+Key Technology
+Achille's Heel?!?! What about "Goliath's Forehead"
 
-Universit=E4t Osnabr=FCck
-Neuroinformatik Gruppe
-FB Informatik / Mathematik
-Kognitionswissenschaft
-
-Albrechtstr. 28, Geb. 31, Zi. 371
-49069 Osnabr=FCck
-
-EMail: salange@uos.de
-Telefon: 0541 / 969 2245
-Fax: 0541 / 969 2246
-
+-----------------------------------------
+This email message is intended only for the addressee(s) and contains
+information that may be confidential to and/or copyrighted by Key
+Technology.  If you are not the intended recipient, please notify the
+sender by reply email and immediately delete this email.  Use, disclosure
+or reproduction of this email by anyone other than the intended
+recipient(s) is strictly prohibited.  Any views expressed in the email are
+those of the individual sender unless the sender expressly states them to
+be the views of Key Technology.  No representation is made that this email
+or any attachments are free of viruses.  Virus scanning is recommended and
+is the responsibility of the recipient.
 
 
 
