@@ -1,54 +1,77 @@
-From: Olaf Hering <olh@suse.de>
-Subject: sysfs block device path points to legacy
-Message-ID: <20031206214631.GA8736@suse.de>
-Mime-Version: 1.0
+From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
+Message-ID: <1522058199.20031205205042@php-site.de>
+Subject: Re: asynchronous write
+In-Reply-To: <200312051634.31204.alois.flamme@gmx.de>
+References: <200312041758.18292.alois.flamme@gmx.de>
+ <221100432.20031204232451@php-site.de> <200312051634.31204.alois.flamme@gmx.de>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec  6 13:47:02 2003
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Dec  5 11:51:04 2003
+Content-Type: text/plain; charset="ISO-8859-15"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Alois Flammensboeck <alois.flamme@gmx.de>
 
-Hello,
+Hi Alois,
 
-should the sbp2 device symlink point to the real pci device instead of legacy?
-Using the svn repo doesnt change that.
+Attachments: <none>
+Friday, December 5, 2003, 4:34:31 PM, you wrote:
 
-Linux version 2.6.0-test11-0-olaf (geeko@buildhost) (gcc version 3.2.3 (SuSE Linux)) #52 Sat Dec 6 22:38:46 CET 2003
+> Yes, I've registered an adressrange (1024 Bytes from 0xF0000000, access_r=
+ights
+> and notification_options =3D RAW1394_ARM_READ|RAW1394_ARM_WRITE). I've se=
+t a
+> raw1394_arm_reqhandle. The callback is going to be called after arm_regis=
+ter.
+> Is this right?
 
-ohci1394: $Rev: 1085 $ Ben Collins <bcollins@debian.org>
-PCI: Enabling device 0000:01:00.0 (0014 -> 0016)
-ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[24]  MMIO=[80801000-808017ff]  Max Packet=[2048]
-sbp2: $Rev: 1082 $ Ben Collins <bcollins@debian.org>
-eth0: MACE at 00:05:02:f4:1b:1d, chip revision 25.64
-ieee1394: Node added: ID:BUS[0-00:1023]  GUID[00010410100036e0]
-ieee1394: Host added: ID:BUS[0-01:1023]  GUID[00601d00000000dd]
-scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
-ieee1394: sbp2: Node 0-00:1023: Using 36byte inquiry workaround
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: sbp2: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-  Vendor: "DViCO"   Model: MOMOBAY CX-1      Rev: REV2
-  Type:   Direct-Access                      ANSI SCSI revision: 02
-SCSI device sdd: 58605120 512-byte hdwr sectors (30006 MB)
-sdd: asking for cache data failed
-sdd: assuming drive cache: write through
- sdd: [mac] sdd1 sdd2 sdd3 sdd4 sdd5
-Attached scsi disk sdd at scsi1, channel 0, id 0, lun 0
-ieee1394: sbp2: Reconnected to SBP-2 device
-ieee1394: sbp2: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-(none):/# ls -l /sys/block/sdd/device
-lrwxrwxrwx    1 root     root           34 Dec  6 22:39 /sys/block/sdd/device -> ../../devices/legacy/host1/1:0:0:0
+That's absolutely right but the IEEE address is a 48 Bit Value, so
+please take care about this. That means you have to use:
 
-The real device is here:
+int notification_options =3D RAW1394_ARM_READ|RAW1394_ARM_WRITE;
+raw1394_arm_register(handle, 0xF00000000000LL, 1024, 0, notification_option=
+s, notification_options, notification_options,0);
 
-/sys/devices/pci0000:00/0000:00:0e.0/0000:01:00.0/fw-host0
+If you need access to data use the void * parameter.
 
--- 
-USB is for mice, FireWire is for men!
+> I write from the other node to the addressspace on this node. The paramet=
+er
+> node of the function raw1394_write is made up of 6 bits for node and 10 b=
+its
+> for bus.
+> Am I right?
+That's right.
 
-sUse lINUX ag, nÜRNBERG
+> Bus is 1023 and targetnode is 0 so the parameter must be 0xFFC0 ?
+That's still right :)
+
+> Now if I write to node 0 nothing will happen. Of course I do loop_iterate=
+ at
+> the receiving node.
+> What am I doing wrong?
+
+Are you sure it is Node "0"? You have to know if you have two 2 PC's
+connected you will always have 2 Nodes on the bus. So the other one it is n=
+ot
+necessarily node 0.
+
+> Do I need kernel 2.6 for this??? I thought I need 2.6 only for get_buffer.
+I though so, too but after research and Alexander's help I realized
+Asychronous READ and WRITE is of course implemented since the first
+release of the IEEE 1394 subsystem. The FCP functionality is build on
+the top of the Asychronous READ WRITE :) (without buffer handling).
+
+yours
+Matthias H=E4nel
+
+PS.:
+If you need buffer handling like get_buf, I will try to get a more
+sophisticated handling running in the near future. I can't
+promise ;)
+
+
 
 
 
