@@ -1,34 +1,44 @@
-Subject: MIN() vs. min() usage [was: Re: some notes on eth1394 testing]
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030626153048.GQ8208@phunnypharm.org>
-References: <A11077E28200D51182EA00D0B775525306A57F16@xin02.india.hp.com>
-	<20030626134439.GN8208@phunnypharm.org>
-	<1056645350.26642.7745.camel@stevek> 
-	<20030626153048.GQ8208@phunnypharm.org>
-Message-Id: <1056669710.9714.7819.camel@stevek>
-Mime-Version: 1.0
+From: Dan Christian <Daniel.A.Christian@NASA.gov>
+Reply-To: Daniel.A.Christian@NASA.gov
+Subject: get_shutter causing lock ups
+MIME-Version: 1.0
+Message-Id: <200306261423.46156.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 16:23:02 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 26 14:24:17 2003
+Content-Type: text/plain;
+  charset="us-ascii"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Ben,
-I noticed that you used "MIN()" in revision 971 of eth1394.c.  Is there
-a reason to use "MIN()" over the "min()" macro defined in
-linux/kernel.h?
+I'm running into some problems using machine vision cameras with Linux 
+2.4.21+ 1394 updates.
 
-Just curious, thanks.
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+My application grabs multiple images from multiple cameras.  I'm trying 
+to capture the exposure information with each image: shutter and gain.
 
+However, I'm running into two problems.  First, the gain and shutter 
+values that I get are exactly the same for all images and all cameras.  
+This is wrong.  There are different types of cameras and they should 
+not be reading the same thing.
+
+Second, eventually the application will hang waiting for image capture.  
+Ctrl-C will cause a segmentation fault (even though the application 
+tries to trap it).  It never leaves a core, so I don't know where it 
+died.
+
+At this point, I can no longer unload most of the 1394 drivers (raw1394 
+can still be unloaded).  They claim to still be in use, but the 
+application has exited.  I have to reboot to reset everything.
+
+Is there something that breaks  reading parameters while doing DMA 
+multi-grabs?  If I don't try to read the parameters, then everything 
+runs fine.
+
+Is there any way to get the drivers to unload after a application crash?
+
+Thanks,
+-Dan Christian
 
 
 
