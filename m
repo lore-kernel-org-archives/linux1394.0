@@ -1,51 +1,31 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Dynamic ConfigROM Support
-Message-ID: <20030529203846.GF30105@phunnypharm.org>
-References: <1054242693.19130.117.camel@stevek>
+Subject: Re: Firewire on LinuxPPC
+Message-ID: <20030529202033.GE30105@phunnypharm.org>
+References: <Pine.LNX.4.53.0305291633080.640@nemesis.cs.yorku.ca>
 Mime-Version: 1.0
-In-Reply-To: <1054242693.19130.117.camel@stevek>
+In-Reply-To: <Pine.LNX.4.53.0305291633080.640@nemesis.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 29 14:34:02 2003
+Date: Thu May 29 14:15:20 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Andrew Hogue <hogue@cs.yorku.ca>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> What I'd like to know is does anybody have any problems with porting the
-> librom1394 code to kernel space or would the generic IEEE 1212 support
-> that Kristian started be the preferred route for kernel side dynamic
-> ConfigROM support.
+On Thu, May 29, 2003 at 04:34:12PM -0400, Andrew Hogue wrote:
+> Hi all,
 > 
-> I think that porting librom1394 code to the kernel would be easier, but
-> I think that it may not be as flexible as what Kristian was aiming for.
+> I just wanted to know the status of the firewire support on the PPC
+> versions of Linux?  Is Debian 3.0 the best distribution for PPC?
 
-Two things:
+Firewire works on ppc-linux. Debian is a good distribution for PPC. I
+wouldn't say "best" since it is all dependent on what you think about
+Debian. The hardware support is generally the same as other PPC dists.
 
-1) Please create a branch (svn copy trunk branches/config-rom)
-2) Since you're doing the work, you get to choose the route, but I'll
-   leave you with my comments below.
+> Does dc1394 work on the PPC properly?
 
-
-IMO, a generic P1212 implementation is the best route. It serves more of
-a purpose than our little world.
-
-I initially envisioned a p1212 generator/parser. One that not only could
-be used by drivers to insert unit directories, but also could be used by
-nodemgr to read and parse remove config rom's and convert to a new
-internal p1212 set of objects that were attached to the nodes and ud's
-(sbp2 could surely use this).
-
-The p1212 parser could take a callback for reading each config-rom
-quadlet (which for nodemgr could be a hpsb_read(), and userspace could
-be a call down to raw1394). I really think that p1212 could be so
-generic that the source file could be used in userspace and ieee1394.o
-unchanged.
-
-I realize that getting config-rom working could be done a lot more
-easily than what I'm asking, but I think what I am asking will pay off
-in the end.
+Don't know firsthand, but I suspect it does work.
 
 -- 
 Debian     - http://www.debian.org/
