@@ -1,73 +1,51 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: libdc1394 file names
-Message-ID: <20030806105819.GA12934@localhost>
-References: <20030805073149.GA7775@localhost> <1060103154.30164.151.camel@dan>
-Mime-Version: 1.0
-In-Reply-To: <1060103154.30164.151.camel@dan>
+From: Brad Hards <bhards@bigpond.net.au>
+Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
+In-reply-to: <20030806030216.GT500@phunnypharm.org>
+Message-id: <200308061756.37432.bhards@bigpond.net.au>
+MIME-version: 1.0
+References: <3F30083B.2030203@bitplanet.net>
+ <200308060654.09937.bhards@bigpond.net.au>
+ <20030806030216.GT500@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug  6 03:59:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Aug  6 01:02:02 2003
+Content-type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Kristian Hogsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Dan Dennedy (dan@dennedy.org):
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
 
-> The two are really unrelated. The so version changes based upon API/ABI
-> changes and levels of backwards compatibility (see libtool docs). The
-> package version changes based upon project management: milestones,
-> impact of revisions, etc.
-> 
+On Wed, 6 Aug 2003 13:02 pm, Ben Collins wrote:
+> > > Source code, "screen shots" and more at: http://bitplanet.net/nosy
+> >
+> > Nice.
+> > Instead of writing your own GUI, it might be easier to adapt something
+> > like Ethereal (http://www.ethereal.com), which has a lot of the hard
+> > stuff done. There are a couple of options for how the interface between
+> > the kernel and the application proper could be done - interface it into
+> > libpcap, or use a custom Ethereal library (wiretip). Probably the latter
+s/wiretip/wiretap
+> > makes more sense. If this is of interest, drop on over to
+> > ethereal-dev@ethereal.com
+>
+> I'd paid money to see ieee1394 packets in ethereal :)
+Nit: "will pay" or "have paid"?
 
-I looked at the libtool doc and it says: 
+OK, lets see what we can do. Is there an example of using libraw1394 to just 
+print a hex dump of every packet that the host stack sees?
 
----
-REVISION
-  The implementation number of the CURRENT interface.
----
+Brad
 
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.0.7 (GNU/Linux)
 
-So it is the revision number that should have been changed. I changed it in 
-my code and the installation created libraries with the expected filenames. 
-
-
-
-
-> > How do I tell which version is actually installed?
-> 
-> by distro package management facilities, or if you are compiling your
-> own tarball and have lost track yourself; then reinstall.
-> If you need to test version for application functionality, then test for
-> the specific feature. I suppose we could a version definition to the
-> installed header as well.
-
-Thank god this is obviously not the way versioning works with linux libs. 
-Imagine I have to talk to a customer who encounters problems which seem to 
-come from an old version of the library: 
-
- Me: "What version of the library are you using?"
- Customer: "I dont know!"
- Me: "Ok, then I have to know the distribuition you are using to know which packed manager is to 
-      be asked for the version. But promise me you have not installed the lib from a tarball without 
-      prior deinstallation of the packet!"
- Customer: "I dont know the distribution, it was installed by the admin!"
- Me: "Ok, where is the admin?"
- Customer: "Never mind, I will switch back to Windows! This is to complicated to me!"
-
-
-
- ( This almost happened when I tried to figure out the version of libdc1394 with a customer on the phone ). 
-
-
-  -Arne
-
-
-
-
-
-> 
-> 
+iD8DBQE/MLS1W6pHgIdAuOMRAl3GAKCacrlVnvU1bxp1+7ctjPhxFdgmOQCdFl0e
+ua5FtgkY2AkfgIQLISX88cQ=
+=aIxv
+-----END PGP SIGNATURE-----
 
 
 
