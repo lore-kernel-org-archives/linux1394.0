@@ -1,39 +1,28 @@
-Message-ID: <3DB464D7.3060701@ict.tuwien.ac.at>
+Message-ID: <3DB45C11.4050608@ict.tuwien.ac.at>
 From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Subject: Re: Still EXPERIMENTAL?
-References: <20021021043444.GR696@phunnypharm.org> <3DB4560F.3080705@ict.tuwien.ac.at> <20021021194805.GM536@phunnypharm.org>
+Subject: Re: Changes to hpsb_send_packet()
+References: <m3bs5phxoi.fsf@DK300KRH.bang-olufsen.dk> <3DB2FC0E.6000104@ict.tuwien.ac.at> <m3wuobx01v.fsf@localhost.localdomain> <20021021161028.GA540@phunnypharm.org> <3DB45315.2070205@ict.tuwien.ac.at> <20021021192710.GK536@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 13:35:04 2002
+Date: Mon Oct 21 12:58:04 2002
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
 Ben Collins wrote:
-> Fair enough. But I'd really love for ppl who are experiencing these
-> problems to put some real effort into tracking them down, or outline
-> them somewhere so others can track them down.
+>>has not yet handled the busreset und updated its generation). We can of 
+>>course discuss, whether that is good design (it introduces another race 
+>>condition anyway), but I think, that Andreas intended this.
+> 
+> 
+> Does the ISO code path check the packet generation? If so, then there is
+> problems elsewhere anyway.
+> 
 
-You can believe me, that I did put some real effort into tracking down 
-this. But unfortunately I can not reproduce it. I know, that it 
-sometimes happens immediately after bus reset. And (it seems) it is more 
-likely to happen, if there are more devices in the network. But since I 
-often have no problem for several weeks, it is very hard to track this down.
-
-> Maybe we need a "known and confirmed issues" page on the website.
-
-Maybe. We also could use a real bugtracking tool (like bugzilla). Then 
-you could also mark that issues as confirmed and resolved...
-
-> Also, if anyone wants me to work on these problems (I am more than happy
-> to), arrange for the hardware I need to reproduce it, and I'll get it
-> taken care of.
-
-If I was able to reproduce the problem, I would of course post a 
-complete description (and probably a patch to fix it), but unfortunately 
-it is not reproduceable.
+That is what I ment when writing, that it introduces another race 
+condition (which of course is much less likly to happen).
 
 Manfred
 
