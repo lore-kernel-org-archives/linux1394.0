@@ -1,53 +1,36 @@
-Message-ID: <3DC4C0C8.2070706@goingware.com>
-From: "Michael D. Crawford" <crawford@goingware.com>
-MIME-Version: 1.0
-Subject: Compile error in amdtp.c on PowerPC Mac
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Can't enable PCILynx in kernel config
+Message-ID: <20021103014539.GH1521@phunnypharm.org>
+References: <3DC47A9D.2080105@goingware.com>
+Mime-Version: 1.0
+In-Reply-To: <3DC47A9D.2080105@goingware.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  2 22:22:35 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov  2 17:50:01 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Michael D. Crawford" <crawford@goingware.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I'm building kernel 2.4.19 on a PowerPC Macintosh 8500.  I'm using the 
-debian kernel 2.4.19-4 (I think) and the corresponding powerpc patch 
-that debian supplies.
+On Sat, Nov 02, 2002 at 08:23:41PM -0500, Michael D. Crawford wrote:
+> I just got the debian version of the linux kernel 2.4.19 sources, I think 
+> it is debian's 2.4.19-4.  I also applied the debian powerpc kernel patch.  
+> I'm using a Mac 8500 with a G4 CPU upgrade card from PowerLogix.
+> 
+> When I configure the kernel, the option to select the PCILynx driver is 
+> disabled.  If I use "make xconfig", the option is there but is dimmed and 
+> there are no buttons for it.  If I use "make menu config" I can go to the 
+> option but selecting it doesn't do anything.
 
-I get the following error message when I compile drivers/ieee1394/amdtp.c:
+YOu need I2C bitbang support.
 
-amdtp.c:126: #error Big endian bitfields not tested
-amdtp.c: In function `fill_packet':
-amdtp.c:765: dereferencing pointer to incomplete type
 
-this last is repeated about a dozen times for lines up through line 780, 
-then the build aborts.
-
-Looking at line 126 in amdtp.c, it has:
-
-#ifdef __BIG_ENDIAN_BITFIELD
-
-then the #error, then after the else is the struct with the bitfields in it.
-
-I have a big endian machine so perhaps it would be helpful if I could 
-define the bitfields for you.
-
-However, the file implements the "Audio and Music Data Transmission 
-Protocol".  I don't have any devices that talk that protocol so I can't 
-really test it.  I'm also kind of short of cash right now so I can't 
-just go buy some hardware to test it.  Maybe if someone had a widget 
-they could lend me, I could give it a try.
-
-Maybe for now I can disable support for AMDTP in my build. 
-Alternatively I could define the bitfield any old way because I'm not 
-going to be exercising that protocol at the moment.
-
-Michael D. Crawford
-GoingWare Inc. - Expert Software Development and Consulting
-http://www.goingware.com/
-crawford@goingware.com
-
-     Tilting at Windmills for a Better Tomorrow.
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
