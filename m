@@ -1,37 +1,41 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Firewire on LinuxPPC
-Message-ID: <20030529202033.GE30105@phunnypharm.org>
-References: <Pine.LNX.4.53.0305291633080.640@nemesis.cs.yorku.ca>
+Subject: Dynamic ConfigROM Support
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1054242693.19130.117.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <Pine.LNX.4.53.0305291633080.640@nemesis.cs.yorku.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 29 14:15:20 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu May 29 14:12:09 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, May 29, 2003 at 04:34:12PM -0400, Andrew Hogue wrote:
-> Hi all,
-> 
-> I just wanted to know the status of the firewire support on the PPC
-> versions of Linux?  Is Debian 3.0 the best distribution for PPC?
+I'm starting to look into ConfigROM support for eth1394 and have a
+couple questions.  I've taken a glance at the librom1394 in Dan
+Dennedy's libavc1394 package and I've found the configuration rom
+generator code the Kristian Hogsberg posted to the list in March of last
+year.  I seem to recall the Ben had put some additional work into what
+Kristian started, but I have been unable to find any code related to
+that effort.
 
-Firewire works on ppc-linux. Debian is a good distribution for PPC. I
-wouldn't say "best" since it is all dependent on what you think about
-Debian. The hardware support is generally the same as other PPC dists.
+What I'd like to know is does anybody have any problems with porting the
+librom1394 code to kernel space or would the generic IEEE 1212 support
+that Kristian started be the preferred route for kernel side dynamic
+ConfigROM support.
 
-> Does dc1394 work on the PPC properly?
+I think that porting librom1394 code to the kernel would be easier, but
+I think that it may not be as flexible as what Kristian was aiming for.
 
-Don't know firsthand, but I suspect it does work.
+I'm really curious to hear what others have to say about this.
 
+Thanks,
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
+
 
 
 
