@@ -1,49 +1,39 @@
-From: Francois Retief <fgretief@sun.ac.za>
-Subject: Re: Dynamic ConfigROM Support
-References: <E19N8nD-0007AP-00@sc8-sf-list2.sourceforge.net> <200306040845.29547.fgretief@sun.ac.za> <20030604172418.GE10102@phunnypharm.org>
-In-Reply-To: <20030604172418.GE10102@phunnypharm.org>
+From: Michael Born <michael.born@stud.uni-hannover.de>
+Subject: Re: Hamamatsu ORCA Firewire Camera doesn't work (coriander v0.32) - Solved?!
+References: <200305221542.26957.michael.born@stud.uni-hannover.de>
+In-Reply-To: <200305221542.26957.michael.born@stud.uni-hannover.de>
 MIME-Version: 1.0
-Message-Id: <200306050941.35046.fgretief@sun.ac.za>
+Message-Id: <200306050930.45023.michael.born@stud.uni-hannover.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  5 00:42:08 2003
+Date: Thu Jun  5 00:31:06 2003
 Content-Type: text/plain;
   charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-Hello Ben,
+Sorry for the confusion.
+I tried Coriander 0.32 again and got it working with the ORCA camera. I don't 
+know how I got that ISO error message???
+It works when I do the following steps:
 
-On Wednesday 04 June 2003 19:24, you wrote:
->
-> Looks pretty good at first glance. Question: can it be used to easily by
-> nodemgr to parse configrom's from nodes into this tree format?
+start coriander
+switch to "services"
+method is "raw1394"
+mode is "format7 x" (x changes the binning mode)
+start ISO control
+press "display"
+press "receive"
 
-I have been working on the ROM parse function.  At the moment it parses only a 
-local ROM, but I could extend it to read from other nodes' ROM.
+But there is a problem with the framerate. Coriander always displays fps that 
+are below the specification of the camera.
+The ORCA uses framerates like 9.4, 17.5fps, ... depending on the binning mode. 
+Is this non standard? In the manual is written "camera control specification 
+v1.30". Where do I get this specification?
 
-> Also, I'd much rather see it converted to p1212 instead of cfrom. Also
-> the init function should take the quad for the IEEE1394 ('1', '3', '9',
-> '4') label as an argument to generalize this further.
+Greetings
+Michael
 
-Agree. The driver that initialize the ROM must supply a bus_info block that 
-will be copied verbatim into the ROM.
-
-> Glad someone is finally getting some time to do this.
-
-My pleasure.
-
-Cheers 
-  Francois Retief 
-
--- 
-Francois Retief
-Tel. (021) 808-4472
-http://www.esl.ee.sun.ac.za
-ESL, Dept. E&E Engineering
-Stellenbosch University
 
 
 
