@@ -1,30 +1,59 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with external firewire hard drive
-Message-ID: <20040411191637.GT1947@phunnypharm.org>
-References: <20040411122134.30858beb.akpm@osdl.org>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with
+ external firewire hard drive
+Message-Id: <20040411122134.30858beb.akpm@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <20040411122134.30858beb.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 11 12:37:01 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Apr 11 12:22:05 2004
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Software Environment:
-> Vanilla linux kernels 2.6.4 and 2.6.5
-> All drives formatted with reiserfs
 
-Can we get some testing with spinlock debug enabled and using your
-latest 2.6.5-mm release (which has the latest linux1394 code in it)?
+Begin forwarded message:
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Date: Sun, 11 Apr 2004 04:58:20 -0700
+From: bugme-daemon@osdl.org
+To: bugme-new@lists.osdl.org
+Subject: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with external firewire hard drive
+
+
+http://bugme.osdl.org/show_bug.cgi?id=2493
+
+           Summary: hard freeze on heavy load with external firewire hard
+                    drive
+    Kernel Version: 2.6.4 and 2.6.4
+            Status: NEW
+          Severity: high
+             Owner: andmike@us.ibm.com
+         Submitter: thomas@undata.org
+
+
+Distribution:
+Gentoo
+
+Hardware Environment:
+Toshiba Satellite 3000-512 laptop
+Pentium III 1Ghz
+512Mb ram
+Maxtor 5000DV 160Gb external firewire drive
+Texas Instruments TSB43AB22/A IEEE-1394a-2000 Controller
+
+Software Environment:
+Vanilla linux kernels 2.6.4 and 2.6.5
+All drives formatted with reiserfs
+
+Problem Description:
+The system freezes totally (unresponsive to mouse, keyboard and network events)
+when putting heavy load on an external firewire drive (reiserfs)
+
+Steps to reproduce:
+Impose a heavy load on the drive (emerging huge softwares on gentoo, editing
+large multimedia files, etc...)
+
+------- You are receiving this mail because: -------
+You are on the CC list for the bug, or are watching someone who is.
 
 
 
