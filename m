@@ -1,83 +1,55 @@
-Subject: ieee1394 patch
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: multipart/mixed; boundary="=-DfMWNi/1A1O4oEEwJ2Xd"
-Message-Id: <1048187043.16984.48.camel@localhost>
+From: Philippe =?ISO-8859-15?Q?Gramoull=E9?= <philippe.gramoulle@mmania.com>
+Subject: Remote root is not IRM capable , 2.5.65 BK
+Message-Id: <20030318143316.645afbd7.philippe.gramoulle@mmania.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 20 11:06:15 2003
+Date: Tue Mar 18 05:34:08 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-hotplug-devel@lists.sourceforge.net
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux IEEE 1394 Devel Mailing List <linux1394-devel@lists.sourceforge.net>
 
---=-DfMWNi/1A1O4oEEwJ2Xd
-Content-Type: text/plain
-Content-Transfer-Encoding: 7bit
+Hi,
 
-I am a member of the Linux 1394 team, and I have been improving hotplug
-capabilities of various ieee1394 modules. Below is my patch to the agent
-script. For two different classes of video camera, some applications
-require 2 modules: one for the control protocol and another for the
-streaming video. Therefore, you see I removed that break. Also, I added
-support for a module-specific script directory. This is especially
-useful for sbp2 to invoke the popular rescan-scsi-bus.sh script, 
-/etc/hotplug/ieee1394/sbp2 script:
+First post to this list :o)
 
-#!/bin/bash
-if [ "${ACTION}" = "add" ]; then
-	. rescan-scsi-bus.sh
-else
-	. rescan-scsi-bus.sh -r
-fi
+Atfer i was given a DV camcorder and DELL Inspiron 8000 to play with, i tried 2.5.64 BK
+and it work nicely out of the box , i could capture videos from the camcorder with dvgrab.
 
-Similarly, a dv1394 script could launch Kino on add, and a video1394
-script could launch Coriander on add.
+I know there are quite a lot of changes going on in 2.5 & IEEE1394 but here is what i got using
+the same hardware setup:
 
+Mar 18 12:50:31 laptop kernel: ieee1394: contents: ffc01d60 ffc00000 00000000 3dae0404
+Mar 18 12:50:32 laptop kernel: ieee1394: unsolicited response packet received - np
+Mar 18 12:50:32 laptop kernel: ieee1394: contents: ffc02160 ffc00000 00000000 3dae0404
+Mar 18 12:50:32 laptop kernel: ohci1394_0: SelfID received, but NodeID invalid (probably new bus reset occurred): 0000FFC0
+Mar 18 12:50:32 laptop kernel: ieee1394: ConfigROM quadlet transaction error for node 00:1023
+Mar 18 12:50:32 laptop kernel: ieee1394: Remote root is not IRM capable, resetting...
+Mar 18 12:50:58 laptop last message repeated 11500 times
+Mar 18 12:50:58 laptop kernel: ieee1394: unsolicited response packet received - np
+Mar 18 12:50:58 laptop kernel: ieee1394: contents: ffc02560 ffc00000 00000000 3dae0404
+Mar 18 12:50:59 laptop kernel: ieee1394: unsolicited response packet received - np
+Mar 18 12:50:59 laptop kernel: ieee1394: contents: ffc02960 ffc00000 00000000 3dae0404
+Mar 18 12:50:59 laptop kernel: ieee1394: unsolicited response packet received - np
+Mar 18 12:50:59 laptop kernel: ieee1394: contents: ffc02d60 ffc00000 00000000 3dae0404
+Mar 18 12:51:00 laptop kernel: ieee1394: ConfigROM quadlet transaction error for node 00:1023
+Mar 18 12:51:27 laptop kernel: ohci1394_0: SelfID received, but NodeID invalid (probably new bus reset occurred): 0000FFC0
+Mar 18 12:51:27 laptop kernel: ieee1394: Remote root is not IRM capable, resetting...
+Mar 18 12:51:31 laptop last message repeated 2007 times
+Mar 18 12:51:31 laptop kernel: ieee1394: unsolicited response packet received - np
+Mar 18 12:51:31 laptop kernel: ieee1394: contents: ffc03160 ffc00000 00000000 3dae0404
+etc...
 
---=-DfMWNi/1A1O4oEEwJ2Xd
-Content-Disposition: attachment; filename=hotplug-ieee1394-DRD.patch
-Content-Type: text/x-patch; name=hotplug-ieee1394-DRD.patch; charset=ISO-8859-15
-Content-Transfer-Encoding: 7bit
+I got the folloging message when i insert the ohci1394.o module :
+ieee1394: ConfigROM quadlet transaction error for node 00:1023
 
-Index: etc/hotplug/ieee1394.agent
-===================================================================
-RCS file: /cvsroot/linux-hotplug/admin/etc/hotplug/ieee1394.agent,v
-retrieving revision 1.8
-diff -u -p -r1.8 ieee1394.agent
---- etc/hotplug/ieee1394.agent  18 Jan 2003 01:27:07 -0000      1.8
-+++ etc/hotplug/ieee1394.agent  20 Mar 2003 17:59:02 -0000
-@@ -51,7 +51,7 @@ MATCH_VERSION=0x0008
-  
- #
- # stdin is "modules.ieee1394map" syntax
--# on return, ONE matching module was added to $DRIVERS
-+# on return, all matching modules were added to $DRIVERS
- #
- ieee1394_map_modules ()
- {
-@@ -82,7 +82,6 @@ ieee1394_map_modules ()
-        fi
-  
-         DRIVERS="$module $DRIVERS"
--       break
-     done
- }
-  
-@@ -103,6 +102,13 @@ add)
-        mesg "... no drivers for $LABEL"
-        exit 2
-     fi
-+
-+    for MODULE in $DRIVERS
-+    do
-+    if [ -x $HOTPLUG_DIR/ieee1394/$MODULE ]; then
-+           $HOTPLUG_DIR/ieee1394/$MODULE
-+    fi
-+    done
-  
-     if [ -x /sbin/devlabel ]; then
-         /sbin/devlabel restart
+I tried with latest svn checkout few minutes ago and i have the same problem but
+output is less verbose.
 
---=-DfMWNi/1A1O4oEEwJ2Xd--
+Thanks,
+
+Philippe
+
 
 
 
