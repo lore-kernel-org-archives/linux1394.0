@@ -1,39 +1,49 @@
-Subject: Re: problems with my avc cam
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1054937605.1299.11.camel@jabawack.canini.org>
-References: <1054937605.1299.11.camel@jabawack.canini.org>
-Message-Id: <1055012461.28202.36.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <3EE22B54.3070108@cs.unc.edu>
+From: Justin Hensley <hensley@cs.unc.edu>
+MIME-Version: 1.0
+Subject: Re: DMA to a specific address.
+References: <3EE1074B.10605@cs.unc.edu> <20030606195423.A26957@morpheus>
+In-Reply-To: <20030606195423.A26957@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun  7 12:03:02 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Sat Jun  7 11:14:07 2003
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Marco Canini <m.canini@libero.it>
-Cc: linux1394-user <linux1394-user@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
-
-On Fri, 2003-06-06 at 18:13, Marco Canini wrote:
-> hi, i've bought a canon mv500i and i wanted to test linux support for
-> firewire.
-> so i took kernel 2.5.70 and i enabled a couple of things:
-
-I am having problems with a bus reset loop on new versions of ieee1394
-with my DV camera. When the camera wants to be root, ieee1394/nodemgr
-determines that the camera is not capable of being an isochronous
-resource manager and emits a bus reset. I just commented out the
-relevant part of nodemgr.c to make it work.
-
-> ohci1394: $Rev: 931 $ Ben Collins <bcollins@debian.org>
-> ohci1394_0: Unexpected PCI resource length of 1000!
-> ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[11]  MMIO=[de800000-de8007ff] \
-> MaxPacket=[2048]
-> video1394: Installed video1394 module
-> raw1394: /dev/raw1394 device initialized
-> 
-Is this with the camera plugged in? What does dmesg say after you have
-plugged in the camera?
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
 
+Dan Maas wrote:
+
+>* Justin Hensley (hensley@cs.unc.edu) wrote:
+>  
+>
+>>I have an nForce2 motherboard, and I want to DMA video straight from 
+>>firewire to texture memory.  It seems like this should be possible with 
+>>an nForce motherboard, since the the video card memory is shared with 
+>>the main memory.  Nvidia has an API for allocating video memory.  I'd 
+>>like to tell the video1394 subsystem to use the address that I get from 
+>>the nvidia API. 
+>>    
+>>
+>
+>Basically what you need to do is find the PCI bus address of the
+>target buffer. Once you have a valid PCI bus address, you can do any
+>kind of DMA operation you want.
+>
+Will this be necessary for an nForce motherboard?  For nForce the video 
+memory is actually main memory (AFIAK).  So when I allocate 'video 
+memory' via nvidia's API, it is actually setting somewhere in main 
+memory.  I've never done any kernel driver development, but it seems 
+that the fact that the video and main memory are shared should allow me 
+to do some cool things (like DMA straight to video memory) fairly easily. 
+
+For now, I'll try and grab the kernel driver book and take look at the 
+memory mapping stuff.  Ultimately, it be nice to be able to do the DMA 
+trick with any nvidia card (AGP-based, or nForce)
+
+thanks!
+-j
 
 
 
