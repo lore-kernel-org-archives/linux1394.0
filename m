@@ -1,54 +1,29 @@
-Subject: Re: 200GB WD drive only 137GB usable
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030313225805.GD563@phunnypharm.org>
-References: <20030313220255.GA1396@cicero.werkleitz.de>
-	<1047595766.1903.51.camel@stevek>  <20030313225805.GD563@phunnypharm.org>
-Message-Id: <1047597720.1903.55.camel@stevek>
-Mime-Version: 1.0
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 200GB WD drive only 137GB usable
+Message-ID: <NDBBLGIKBJENLAMOLFHGMEDMBLAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-Reply-To: <20030313225700.GC563@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 13 15:23:01 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Mar 13 15:17:07 2003
+Content-Type: text/plain;
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
-Cc: Martin Mueller <mm@sig21.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-03-13 at 14:58, Ben Collins wrote:
-> > > If it's the oxford bridge, then my question is if there are any
-> > > firewire <-> ide bridges, that support larger disks than 137GB?
-> > Don't know anything about them.  They probably exist, because I recall
-> > Maxtor making a 250 GB firewire hardrive.
-> 
-> A native firewire driver doesn't have the limitations like an IDE bridge
-> or real IDE would.
-True, but I'm sure that Maxtor just put a 250GB IDE drive in a their own
-enclosure with their own bridge chip or with a bridge chip made by
-someone else.  IIRC, I think that they're using a 1394/USB2.0 bridge for
-this drive.
+>
+> LBA48 is not specific to Serial ATA. It's an addressing specification.
+> Whereas legacy IDE implementations use 32bit addressing (for
+> sector/head/cylinder), drivers > 127 (or is it really 137?) need the
+> extra addressing.
+>
 
-> 
-> -- 
-> Debian     - http://www.debian.org/
-> Linux 1394 - http://www.linux1394.org/
-> Subversion - http://subversion.tigris.org/
-> Deqo       - http://www.deqo.com/
-> 
-> 
-> -------------------------------------------------------
-> This SF.net email is sponsored by:Crypto Challenge is now open! 
-> Get cracking and register here for some mind boggling fun and 
-> the chance of winning an Apple iPod:
-> http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0031en
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+I understood that. I just didn't want anyone to think that I found a 1394
+bridge that supported LBA48.
+
+This support does exist on at least an NEC USB 2.0 to EIDE bridge
+
 
 
 
