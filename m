@@ -1,66 +1,35 @@
-From: Stelian Pop <stelian.pop@fr.alcove.com>
-Subject: [PATCH 2.5.bk] allow sbp2 driver to compile again
-Message-ID: <20021030141338.GF17103@tahoe.alcove-fr>
-Reply-To: Stelian Pop <stelian.pop@fr.alcove.com>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: Help
+Message-ID: <20021029215616.A24230@morpheus>
+References: <003601c27fa7$81a782a0$b316fea9@coimbra.linhalivre.net>
 Mime-Version: 1.0
+In-Reply-To: <003601c27fa7$81a782a0$b316fea9@coimbra.linhalivre.net>; from soares@inf.ufsc.br on Tue, Oct 29, 2002 at 10:01:30PM -0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 30 06:14:09 2002
+Date: Tue Oct 29 18:57:04 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Leonardo Soares Paulino <soares@inf.ufsc.br>
+Cc: firewire <linux1394-devel@lists.sourceforge.net>
 
-Hi,
+* Leonardo Soares Paulino (soares@inf.ufsc.br) wrote:
+>     I run the applicattion NetPipe and I obtained results, in average,
+> 1000 
+> times higher than TCP:
+>       TCP:                           1 byte - 5000 times -> 0.000045 sec
+>       Synchronous Firewire:  1 byte - 10 times     -> 0.05 sec
+>      Does somebody have any ideas about how can I re-implement the
+> protocol or optimize the transmission time?
 
-The attached patch is required to make the sbp2 compile again.
+My guess is that TCP is batching the writes into larger (more
+efficient) packets, whereas FireWire is sending them individually.
 
-Note however that, until 2.5.45 is released, one should tweak 
-the Makefile to manually change the version in order to get
-the KERNEL_VERSION tests work...
+To make a fair comparison, either batch the FireWire writes together,
+or disable TCP's Nagle algorithm (setsockop(TCP_NDELAY)).
 
-Stelian.
-
-===== drivers/ieee1394/sbp2.h 1.10 vs edited =====
---- 1.10/drivers/ieee1394/sbp2.h	Sat Oct 12 23:40:06 2002
-+++ edited/drivers/ieee1394/sbp2.h	Wed Oct 30 12:32:39 2002
-@@ -549,10 +549,11 @@
- static int sbp2scsi_detect (Scsi_Host_Template *tpnt);
- static const char *sbp2scsi_info (struct Scsi_Host *host);
- void sbp2scsi_setup(char *str, int *ints);
--#if LINUX_VERSION_CODE < KERNEL_VERSION(2,5,28)
--static int sbp2scsi_biosparam (Scsi_Disk *disk, kdev_t dev, int geom[]);
-+#if LINUX_VERSION_CODE > KERNEL_VERSION(2,5,44)
-+static int sbp2scsi_biosparam (struct scsi_device *sdev,
-+		struct block_device *dev, sector_t capacity, int geom[]);
- #else
--static int sbp2scsi_biosparam (Scsi_Disk *disk, struct block_device *dev, int geom[]);
-+static int sbp2scsi_biosparam (Scsi_Disk *disk, kdev_t dev, int geom[]);
- #endif
- static int sbp2scsi_abort (Scsi_Cmnd *SCpnt); 
- static int sbp2scsi_reset (Scsi_Cmnd *SCpnt); 
-===== drivers/ieee1394/sbp2.c 1.16 vs edited =====
---- 1.16/drivers/ieee1394/sbp2.c	Tue Oct 29 01:27:33 2002
-+++ edited/drivers/ieee1394/sbp2.c	Wed Oct 30 12:32:58 2002
-@@ -3139,12 +3139,12 @@
-  */
- #if LINUX_VERSION_CODE > KERNEL_VERSION(2,5,44)
- static int sbp2scsi_biosparam (struct scsi_device *sdev,
--		struct block_device *dev, sector_t capacy, int geom[]) 
-+		struct block_device *dev, sector_t capacity, int geom[]) 
- {
- #else
- static int sbp2scsi_biosparam (Scsi_Disk *disk, kdev_t dev, int geom[]) 
- {
--	sector_t capacy = disk->capacity;
-+	sector_t capacity = disk->capacity;
- #endif
- 	int heads, sectors, cylinders;
- 
--- 
-Stelian Pop <stelian.pop@fr.alcove.com>
-Alcove - http://www.alcove.com
+Regards,
+Dan
 
 
 
