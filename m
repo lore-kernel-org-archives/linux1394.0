@@ -1,38 +1,42 @@
-Reply-To: <jamesg@uroam.com>
-From: "James Goodwin" <jamesg@uroam.com>
-Subject: RE: How can I help?
-Message-ID: <OLEAJILPACPICKCLJJHCMEPKDIAA.jamesg@uroam.com>
+Message-ID: <3EE127A8.8060204@goingware.com>
+From: "Michael D. Crawford" <crawford@goingware.com>
 MIME-Version: 1.0
-In-Reply-To: <E19OOm4-0004WE-00@sc8-sf-list2.sourceforge.net>
+Subject: Re: How can I help?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun  6 16:15:03 2003
-Content-Type: text/plain;
-	charset="iso-8859-1"
+Date: Fri Jun  6 15:41:01 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: crawford@goingware.com
 
-> I think what would work well would be if you can suggest some
-> specific, focused
-> tasks to me that need doing.  Then I can pick one to start with and maybe
-> contribute something of substance.
->
-> I'm pretty familiar with SBP2 by now.  I have several
-> firewire/ata bridges.
-> I've done SBP2 programming both in embedded environments, on the
-> Oxford 911
-> chip, and in Mac OS X device drivers, as well as with the Apple FireWire
-> Reference Platform.  I also have a Blue & White G3 Macintosh with
-> a PCILynx
-> that can run Apple's firebug to use as a protocol sniffer.
+Dan's suggestion that I do the PCILynx implementation of rawiso sounds like it 
+should work for me.
 
-Another nice project would be gap count optimization. An optimized bus can
-result in 20 to 30% performance increase for sbp2 devices in some cases.
-I've seen this benefit after hacking the gap count to a lower value (for
-some benchmarking).    =)
+Someone else suggested I do 1394b.  I expect I could help with that, but it's 
+probably best that I wait until I've done something else so I'm more familiar 
+with the overall code.  I do have a 1394b disk drive bridge though.
 
---James
+I've never worked with isochronous mode before but I expect I can figure it 
+out.  I don't have a DV camera (yet!).  I do also have a Belkin OHCI card I 
+could use for loopback testing.
+
+I'll need to either get my Cardbus to PCI adapter configured on my desktop PC, 
+or get Linux installed on my blue & white Mac to be able to use PCILynx on 
+Linux.  I'll try to do one of them next week.  I have a laptop with cardbus but 
+my wife uses it most of the time - she wouldn't be happy if I took it away 
+except maybe for a little testing.
+
+If I can use a cardbus card on my desktop mac then I can still use my blue & 
+white to snoop with firebug.
+
+Mike
+-- 
+Michael D. Crawford
+GoingWare Inc. - Expert Software Development and Consulting
+http://www.goingware.com/
+crawford@goingware.com
+
+      Tilting at Windmills for a Better Tomorrow.
 
 
 
