@@ -1,27 +1,61 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: SVN Auth access will be over SSH
-Message-ID: <20021225193505.A17154@morpheus>
-References: <20021217035918.GE504@hopper.phunnypharm.org> <20021217143539.A389@morpheus> <20021217195949.GQ504@hopper.phunnypharm.org> <20021217152654.A1240@morpheus> <20021217203216.GR504@hopper.phunnypharm.org> <20021220022839.A5687@morpheus> <20021220075241.GP504@hopper.phunnypharm.org> <20021223042048.A11763@morpheus> <20021223145633.GQ504@hopper.phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: video1394 driver problems with DCAM camera (Basler)
+Message-ID: <20021224135335.GF28606@hopper.phunnypharm.org>
+References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be> <20021223150023.GS504@hopper.phunnypharm.org> <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be> <20021223153504.GT504@hopper.phunnypharm.org> <000b01c2ab2c$61762a80$1f00a8c0@FujitsuLaptop>
 Mime-Version: 1.0
-In-Reply-To: <20021223145633.GQ504@hopper.phunnypharm.org>; from bcollins@debian.org on Mon, Dec 23, 2002 at 09:56:33AM -0500
+In-Reply-To: <000b01c2ab2c$61762a80$1f00a8c0@FujitsuLaptop>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 25 16:36:01 2002
+Date: Tue Dec 24 05:56:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Rishi Viner <rishiviner@pavement.com.au>
+Cc: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, Tim Ferguson <timf@mail.csse.monash.edu.au>, David Ergo <ergo@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
 
-Hi Ben - Very sorry for bothering you in the middle of the
-holiday... I have been trying to commit a patch to the SVN repository
-but now when I connect it asks for "dmaas@svn.linux1394.org's
-password" (which doesn't make sense, since it should be using my
-public/private key pair, and my keys don't have passphrases). As far
-as I know my SSH configuration has not changed at all.
+On Tue, Dec 24, 2002 at 08:10:59PM +1100, Rishi Viner wrote:
+> 
+> ----- Original Message From: "Ben Collins" <bcollins@debian.org>
+> > If I had a camera, I'd do the conversion myself.
+> 
+> I've been on to the Basler sales rep here again today. He promises to get in
+> touch with you, find your closest sales rep and organise a local camera for
+> you to play with. He is doing this as a priority, so you should get
+> something soon.
 
-Regards,
-Dan
+Excellent.
+
+> >
+> > Rishi, can you test the mem=896M to see if it fixes your problem?
+> 
+> We have tested this today and it seems to fix the problem. We have more
+> stability issues to check, but at this stage it is all looking good! We can
+> get by fine with a limit of 896Mb of RAM. We will get back with more details
+> if relevant, after further testing.
+
+I'm glad you have atleast gotten past this stage. I know what it's like
+to hit a snag in a project that needs to move swiftly.
+
+> Merry Christmas all!
+> 
+> Rishi Viner.
+> 
+> 
+> 
+> 
+> -------------------------------------------------------
+> This sf.net email is sponsored by:ThinkGeek
+> Welcome to geek heaven.
+> http://thinkgeek.com/sf
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
