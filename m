@@ -1,51 +1,36 @@
-Message-ID: <3DADBE66.9050106@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: UPDATE: Per node tlabel's now implemented
-References: <20021014125955.GA1493@phunnypharm.org> <20021014231928.GA8873@infernal.debian.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: debugging IEEE1394
+Message-ID: <20021016192911.GV5613@phunnypharm.org>
+References: <3DA94CE9.3020409@mobileye.com> <20021013210535.GB1002@phunnypharm.org> <3DAD6F5E.9000209@mobileye.com> <20021016135719.GQ5613@phunnypharm.org> <3DAD8E2A.3060208@mobileye.com> <20021016161014.GS5613@phunnypharm.org> <3DAD9CCB.4010305@mobileye.com>
+Mime-Version: 1.0
+In-Reply-To: <3DAD9CCB.4010305@mobileye.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 16 12:31:10 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 16 12:30:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Eyal Bagon <eyal@mobileye.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Andreas Bombe wrote:
-> Why actually have the tlabel pool linked to nodemgr?  These labels don't
-> survive a bus reset anyway.
+On Wed, Oct 16, 2002 at 07:07:23PM +0200, Eyal Bagon wrote:
+> hello
+> 
+> it seems that we are getting closer - I received :
+> 
+> <7>ohci1394_0: Received OHCI evt_* error 0x3
+> <3>ieee1394: ConfigROM quadlet transaction error for node 00:1023
+> 
+> where should I look next ?
 
-I also do not think, that it is necessary to couple the tlabel pool to 
-the node manager. I think, it would be a much more straight forward 
-approach to add an array of 63 tpools (one for each possible node) to 
-struct hpsb_host and remove it from struct node_entry.
-So I would change the line
-	struct hpsb_tlabel_pool tpool;
-in host.h to:
-	struct hpsb_tlabel_pool tpool[63];
+Looks like you are hitting a device that needs to be enabled. We've seen
+this before. Check the list for a patch.
 
-I know, that this will waste some memory, because there are ususlly less 
-than 63 nodes, but that is not very much and it would be much simpler, 
-not involve the node manager and avoid the problem of not finding a node 
-in the node manager.
-
-Another drawback of the node manager apprach is:
-Up to now it is possible to disable the node manager using the 
-disable_nodemgr module parameter. I always use this option, because I do 
-not need the node manager (it causes unnecessary network traffic in my 
-network after bus resets) and it often crashed my machine (ok, maybe it 
-became more stable meanwhile; I did not test it for a very long time).
-And I think, it is good, that it is optional (maybe it would be cleaner 
-to put it into a separate module, than disabling a part of the ieee_core 
-module using a module parameter; but that is another issue), since many 
-people do not need it.
-Anyway; if we couple the node manager with the management of very 
-central resources like tlables, it would in fact be no more optional.
-
-So my message is: Manage tlabels in the core and do not involve optional 
-parts of the driver (at least, if it is that easy to avoid it)!
-
-Manfred
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
