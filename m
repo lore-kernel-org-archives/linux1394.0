@@ -1,31 +1,26 @@
-Subject: Re: [PATCH 2/11] Convert amdtp driver to compat_ioctl
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050201192801.GP18202@conscoop.ottawa.on.ca>
-References: <20050201192030.GN18202@conscoop.ottawa.on.ca>
-	 <20050201192801.GP18202@conscoop.ottawa.on.ca>
-Message-Id: <1107313432.8915.2.camel@kino.dennedy.org>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH 1/11] Remove "select NET"
+Message-ID: <20050201213101.GA18202@conscoop.ottawa.on.ca>
+References: <20050201192030.GN18202@conscoop.ottawa.on.ca> <20050201192726.GO18202@conscoop.ottawa.on.ca> <41FFE0D9.2080308@osdl.org> <20050201205435.GZ18202@conscoop.ottawa.on.ca> <41FFEF08.5040301@osdl.org>
 Mime-Version: 1.0
+In-Reply-To: <41FFEF08.5040301@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  1 19:10:34 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb  1 13:35:36 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: "Randy.Dunlap" <rddunlap@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-FYI, we should plan to drop amdtp and cmp. They are obsolete by
-libiec61883. But I committed anyways. Lets drop it once libiec61883 is
-launched officially. Regarding that, there are some changes pending due
-to the frebob project, which is an important and high profile project in
-the LAD group.
+On Tue, Feb 01, 2005 at 01:05:12PM -0800, Randy.Dunlap wrote:
 
-On Tue, 2005-02-01 at 14:28 -0500, Jody McIntyre wrote:
-> Convert amdtp driver to compat_ioctl
-> 
-> Signed-off-by: Andi Kleen <ak@muc.de>
-> Signed-off-by: Jody McIntyre <scjody@modernduck.com>
+> I prefer "select NET".  IOW, don't apply patch 1/11 at all.
 
+OK.  I'll send a patch upstream early next week.
 
+Thanks,
+Jody
 
 
 
