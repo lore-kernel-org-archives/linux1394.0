@@ -1,46 +1,41 @@
-From: Geert Uytterhoeven <geert@linux-m68k.org>
-Subject: [PATCH] csr1212 compile fix
-Message-ID: <Pine.GSO.4.58.0402291708460.7483@waterleaf.sonytel.be>
+Message-Id: <200402291549.i1TFng79022204@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: nodemgr problems
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 29 08:25:00 2004
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Sun Feb 29 08:02:01 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net, Linux Kernel Development <linux-kernel@vger.kernel.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: bcollins@debian.org
 
-	Hi Ben,
+Nodemgr produces oopses sometimes when a node is added (maybe
+also when one is removed). I post the trace as soon as I get one
+again.
 
-in_interrupt() needs #include <linux/sched.h> on some platforms (e.g. m68k).
+Another thing I just noticed when toying around with the rev 1176
+drivers, a hub, and 3 SBP-2 devices: Sbp2 was not able to login
+to one of the drives. And when I continued to plugin/plugout, it
+was finally unable to login to all of them. I unloaded and
+reloaded sbp2 several times during this session, but not the
+other 1394 drivers. At last I had all drives disconnected and
+reconnected one of them. The following line was logged:
 
-BTW, shouldn't most of the IEEE1394 stuff depend on CONFIG_PCI? E.g.
-drivers/ieee1394/dma.c uses struct pci_dev and needs pci_alloc_consistent() and
-friends.
+Feb 29 16:42:10 shuttle kernel: ieee1394: sbp2: Node 0-00:1023: Using 36byte inquiry workaround
 
-(All found while trying to enable as many drivers as possible)
+But the drive here does not need the inquiry workaround. The
+workaround was needed by another drive that was connected
+earlier! It was triggered by sbp2's sbp2_broken_inquiry_list,
+i.e. sbp2 got a false firmware_revision.
 
---- linux-2.6.4-rc1/drivers/ieee1394/csr1212.h	2004-02-29 09:31:37.000000000 +0100
-+++ linux-m68k-2.6.4-rc1/drivers/ieee1394/csr1212.h	2004-02-29 12:37:11.000000000 +0100
-@@ -37,6 +37,7 @@
- #include <linux/types.h>
- #include <linux/slab.h>
- #include <linux/interrupt.h>
-+#include <linux/sched.h>
+So it seems nodemgr retains some node states but intermingles
+them during bus topology changes.
+-- 
+Stefan Richter
+-=====-=-=-- --=- ===-=
+http://arcgraph.de/sr/
 
- #define CSR1212_MALLOC(size)		kmalloc((size), in_interrupt() ? GFP_ATOMIC : GFP_KERNEL)
- #define CSR1212_FREE(ptr)		kfree(ptr)
-
-Gr{oetje,eeting}s,
-
-						Geert
-
---
-Geert Uytterhoeven -- There's lots of Linux beyond ia32 -- geert@linux-m68k.org
-
-In personal conversations with technical people, I call myself a hacker. But
-when I'm talking to journalists I just say "programmer" or something like that.
-							    -- Linus Torvalds
 
 
 
