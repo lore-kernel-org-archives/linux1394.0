@@ -1,63 +1,60 @@
-Message-ID: <3EEB1416.5060403@cs.unc.edu>
-From: Justin Hensley <hensley@cs.unc.edu>
+Message-Id: <200306140915.h5E9FMnX006873@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Running Linux from a 1394 drive
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGIEKJCHAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: Re: help
-References: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
-In-Reply-To: <74FB658B2AC5D511B0AB0002A589672F1289C427@cp-its-exs01.mail.saic.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 14 05:26:03 2003
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Jun 14 02:16:12 2003
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Gothard, Benny M." <BENNY.M.GOTHARD@saic.com>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: mknecht@controlnet.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-I think that's what trigger mode 3  is for.  We're using the pointgrey 
-dragonfly in trigger mode 3 to capture synchronized frames.  When then 
-do stereo depth extraction on those frames.
+On 13 Jun, Mark Knecht wrote:
+> Hi,
+>    I'm interested in setting up a box where I will boot from an EIDE
+> partition, but then all other partitions will be on a 1394 drive. I will
+> then dismount /boot and spin down the EIDE drive.
 
-http://ptgrey.com/products/dragonfly/index.html
+There is no filesystem mounted when the bootloader fetches the
+kernel image, IOW you don't need to umount /boot after that.
 
--j
+>    Has anyone done this recently. Will it work?
 
-Gothard, Benny M. wrote:
+Some people have done this with modular 1394 drivers and initrd.
 
->Multiple simultaneous camera captures.
->
->
->To my knowledge the only way to grab simultaneous images from multiple 
->cameras is if these cameras have internal frame grabbers and synchronous 
->trigger inputs. Otherwise one would need to both sync the triggers, and 
->time sync the data outputs, or have separate 1394 phy busses for each 
->sync triggered camera. Like wise how can one use 1394 to give 
->simultaneous triggers to multiple cameras. Your thoughts?
->
->thanks  benny m gothard
->
->+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
->PLAN: !! good relationships--JESUS & LORD, Family, others, & "then the job"
->+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
->Benny M Gothard     720 981 2418 fax7488    (secretary 2407  fax9270 )
->Senior Ground Vehicle Vetronics Engr.         benny.m.gothard@saic.com
->(default reply)
->SAIC- FCS- MGV-CoreVetronics		      (bgothard@cis.saic.com)
->(alternate)
->8100 Shaffer Parkway #100
->Littleton Co 80127				mobile cell 303 503 6959
->+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
->http://www.saic.com/
->
->
->
->-------------------------------------------------------
->This SF.NET email is sponsored by: eBay
->Great deals on office technology -- on eBay now! Click here:
->http://adfarm.mediaplex.com/ad/ck/711-11697-6916-5
->_______________________________________________
->mailing list linux1394-devel@lists.sourceforge.net
->https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->  
->
+The initrd (initial RAM disk) has to
+- load the 1394 drivers
+- wait for the SBP-2 drive to become ready (if necessary)
+- mount the new root FS from the SBP-2 drive
+- swap the root between the initrd FS and the FS from the
+  SBP-2 drive
+
+> I presume that with /boot
+> and grub on EIDE, and 1394 support built into the kernel, I should be able
+> to do this?
+
+There were reports that it is possible to link the sbp2 driver
+statically into the kernel. But this was absolutely unsupported
+and not meant to work at all for some time.
+
+I'm not up-to-date if this is still true since the changes of
+sbp2 driver initialization and interaction with SCSI that went
+into the linux1394.org sources at the end of April. AFAIU those
+changes make it a strict requirement that you construct an initrd
+that, among other steps, runs rescan-scsi-bus.sh.
+
+Maybe you can make it work without an initrd if you apply Erik
+Andersen's linux2.4-scsi-hotplug patch. It duplicates the
+registration of SCSI devices from the /proc/scsi interface to a
+direct interface between sbp2 and the SCSI base driver. The patch
+can be found in the feature tracker at the sourceforge site of
+linux1394.
+-- 
+Stefan Richter
+-=====-=--== -==- -===-
+http://arcgraph.de/sr/
 
 
 
