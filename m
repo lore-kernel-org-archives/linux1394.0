@@ -1,50 +1,42 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: Re: [PATCH] 18/34: ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
-Message-ID: <20050215181811.GA2377@us.ibm.com>
-References: <20050126001044.GL12649@us.ibm.com> <20050215002049.GH9231@conscoop.ottawa.on.ca> <20050215003209.GB2403@us.ibm.com> <20050215004237.GI9231@conscoop.ottawa.on.ca> <20050215005047.GC2403@us.ibm.com> <20050215013420.GJ9231@conscoop.ottawa.on.ca>
+Subject: Re: Camera sync
+From: Damien Douxchamps <damien@douxchamps.net>
+In-Reply-To: <420C93B5.3060207@informatik.uni-bremen.de>
+References: <Pine.LNX.4.58.0502101304480.26004@indigo.cs.yorku.ca>
+	 <1108100498.1825.4.camel@spiff> <420C93B5.3060207@informatik.uni-bremen.de>
+Message-Id: <1108466360.2433.73.camel@spiff>
 Mime-Version: 1.0
-In-Reply-To: <20050215013420.GJ9231@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 15 10:20:50 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Feb 15 03:22:55 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
+To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-On Mon, Feb 14, 2005 at 08:34:20PM -0500, Jody McIntyre wrote:
-> On Mon, Feb 14, 2005 at 04:50:47PM -0800, Nishanth Aravamudan wrote:
-> 
-> > > In my copy, it _unlocks_ around the sleep.  I don't see why this
-> > > couldn't be done with wait_event_interruptible (unlock, wait, lock).
-> > > Can you produce a patch with that?  I'll find a video1394 user to test
-> > > it.
-> > 
-> > Sorry for my mis-statement/lack of clarity. In my copy, it also unlocks
-> > around the sleep... The problem is that wait_event*() should be used in
-> > such a way that the while-loop is not at all necessary (ideally).
-> > Instead, we'll have a while-loop around the unlock-wait_event-lock code,
-> > which is just ugly to me, as wait_event is just a macro around another
-> > while loop. The real solution is wait_event_interruptible_lock().
-> > Hopefully I can get such a macro accepted into mainline sooner or
-> > later...
-> 
-> So you want to leave tho old code in until then?  Fair enough.
-> 
-> > I'm assuming the locking is done this way so that other variables protected by
-> > the same lock can be changed while this one sleeps?
-> 
-> Correct.  See, for example, wakeup_dma_ir_ctx() .
+On Fri, 2005-02-11 at 12:15 +0100, Arne Caspari wrote:
 
-I am not sure if you have seen some of the discussion (under the
-subject: "[RFC UPDATE PATCH] add wait_event_*_lock() functions and
-comments") on LKML regarding these macros. Does Arnd's proposal to fix
-video1394 seem reasonable? I can throw up a patch, if you'd like to
-test.
+> External triggering usually does not reach the frame rate you can 
+> achieve in streaming mode. With external triggering, the frame rate is 
+> usually ( camera FPS - integration time ) so you mostly only reach 15 
+> FPS with standard cameras instead of 30 FPS.
 
-Thanks,
-Nish
+IIRC you can get 30fps with external triggering on some cameras (Point
+Grey and AVT come in mind).
+
+> I would not recommend the broadcast method since I would expect the 
+> camera timings differ slightly over time due to component tolerances.
+
+Yes, extra care should be taken with this function. It is only valid for
+a short period of time since the clocks are not sync'ed with a PLL.
+
+Damien
+
+-- 
+  _    Damien 'Takahara' Douxchamps
+ ('-   Post-doctoral investigator
+ //\   Image Processing Group, Nara Institute of Science and Technology
+ V_/_  http://chihara.aist-nara.ac.jp/
+
+
 
 
 
