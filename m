@@ -1,75 +1,69 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Various IEEE1394 hangs
-Message-ID: <20040927081104.GA22677@localhost>
-Mime-Version: 1.0
+Message-ID: <41578364.3080109@bitplanet.net>
+From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+MIME-Version: 1.0
+Subject: Re: [PATCH 0/4] Fixes and enhancements to nosy
+References: <20040914160900.GM25801@conscoop.ottawa.on.ca> <41473128.4030305@bitplanet.net> <20040914180906.GU25801@conscoop.ottawa.on.ca> <414750DA.7010505@bitplanet.net> <20040924191634.GN4273@conscoop.ottawa.on.ca>
+In-Reply-To: <20040924191634.GN4273@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 27 01:18:00 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Sep 26 21:38:55 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Jody McIntyre <linux1394@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all!
+Jody McIntyre wrote:
+>>>>I also added kernel level timestamping and rewrote the packet decoding a 
+>>>>bit.  Could you try to check out the latest version and adjust your 
+>>>>changes to that code?
+> 
+> 
+> Mostly done.
+> 
+> My timestamping was to print seconds, but I like having usec as well.
+> I'll add seconds when I have time - I'm a bit unclear on exactly how
+> the timestamp gets added to the packet and need to figure it out...
 
-I am having trouble with various locks/hangs in the IEEE1394 subsystem. 
+The timestamp is added in the interrupt handler in the kernel module, 
+line 422 in nosy.c.  The call to do_gettimeofday() gets the time of 
+arrival for the packet with very little lag.  If this is done in 
+userspace it's much  less precise and will require an extra syscall per 
+packet.  The current timestamping just saves the tv_usec field as the 
+first quadlet of the packet written to userspace, but it should be 
+pretty trivial to also add the tv_sec field if you want seconds too.
 
-The first one affects the "video1394" module: Sometimes VIDEO1394_IOC_WAIT_BUFFER never returns even if the iso context is still running. 
-Apparently the waiting thread will not always woken up correctly. Looking at video1394.c, I found the following statements in the 
-VIDIO1394_IOC_WAIT_BUFFER handler: 
- 
- 1056 #if 1
- 1057                         while(d->buffer_status[v.buffer]!=
- 1058                               VIDEO1394_BUFFER_READY) {
- 1059                                 spin_unlock_irqrestore(&d->lock, flags);
- 1060                                 interruptible_sleep_on(&d->waitq);
- 1061                                 spin_lock_irqsave(&d->lock, flags);
- 1062                                 if(signal_pending(current)) {
- 1063                                         spin_unlock_irqrestore(&d->lock,flags);
- 1064                                         return -EINTR;
- 1065                                 }
- 1066                         }
- 1067 #else
- 1068                         if (wait_event_interruptible(d->waitq, 
- 1069                                                      d->buffer_status[v.buffer]
- 1070                                                      == VIDEO1394_BUFFER_READY)
- 1071                             == -ERESTARTSYS)
- 1072                                 return -EINTR;
- 1073 #endif
+> I'm not sure I like the new decoding mechanism as much.  It was a lot
+> harder to work with than the old one and I have _no idea_ how to add
+> locking support (since which fields are in a lock depends on both
+> data_length and ext_tcode).
 
-I changed the "#if 1" to "#if 0" and it looks like this fixed my problems. At least, I did not have any hangs since then. Could 
-someone explain what is the difference between the both methods?
+The idea of the new decoding logic is that it's a logical description of 
+the packet contents instead of just some code that prints out a 
+representation of the packet.  But I do agree that the output is 
+probably not as good as with the old hardcoded decoder.  I'm not too 
+happy about the 'option_quick' global variable which basically splits 
+the code in two halves, though. I'd rather see a format string approach, 
+something like
 
+   "%4{tcode} %{src_phy_id} > %{dst_phy_id}: %{data} (%{data_length})"
 
+where 4 is the field width and %{foo} refers to a packet_field named 
+"foo".  I could imagine extending this to allowing packet field 
+definitions and format strings in a config file, which would make it 
+possible add new packet formats by just changing the config file.
 
+Or as an alternative, if you want to add back the old decode function 
+with lock support and an option that toggles between that and the 
+current decode_link_packet() in print_packet(), I think that would be an 
+good short term solution.
 
-The second hang is more dramatic since it causes a complete kernel freeze. I see this with "raw1394" and have also seen the same 
-behaviour with my video-2-1394 driver which directly uses the "hpsbp" interface. If I issue a read or write quadlet request and 
-I interrupt the call while it waits for the response from the device, the whole OS freezes. 
+> Anyway, patches to follow...
 
-Eg. if I call "raw1394_read(...)" and kill the application with "Ctrl-C" directly after this call, the system freezes. I tried to 
-find something in the code but I am really stuck at this point ( I do not know where to start debugging this since I do not have a 
-serial console - not even a serial port on my development machine to which I could hook up a debugger :-( ). 
+Thanks, except for the "quick output" patch, I applied them with some 
+modifications.  I've made a 0.3 release with those changes.
 
-If one of the developers would be willing to look into this, I could try to get you a device which just stops responding at a certain point. 
-( This is if you are not able to reproduce it easily because your devices respons fast enough so it is hard to interrupt the syscall ). 
-
-
-
-
-The third hang affects "eth1394" and propably others: I can not rmmod eth1394 anymore. "rmmod eth1394" blocks, even if the interface is 
-unused. This is sad since it prevents the system to perform "suspend-to-disk". I did not have this problem with 2.6.5 kernel. I am currently 
-using 2.6.7 but I saw another user on the 1394 list who had this with 2.6.8-1. 
-
-Since I can not find any relevant changes in "eth1394.c" between 2.6.5 and 2.6.7, I guess the problem must be in the lower level drivers. 
-Does anybody has an idea what could be wrong? 
-
-
-Thanks, 
-
- -Arne
-
- 
+Cheers,
+Kristian
 
 
 
