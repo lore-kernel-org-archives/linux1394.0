@@ -1,33 +1,34 @@
 From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Example ISO send/recv?
-Message-ID: <20030115045219.B15912@morpheus>
-References: <1042607835.3913.4.camel@defiant>
+Subject: Tag matching / multi-channel support
+Message-ID: <20030115035041.A15758@morpheus>
 Mime-Version: 1.0
-In-Reply-To: <1042607835.3913.4.camel@defiant>; from mike@ThePTRGroup.com on Wed, Jan 15, 2003 at 12:17:15AM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 15 01:53:03 2003
+Date: Wed Jan 15 00:51:06 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mike Anderson <mike@ThePTRGroup.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Travis Griggs <tgriggs@keyww.com>
 
-* Mike Anderson (mike@ThePTRGroup.com) wrote:
->    So sorry to bug the list, but I'm trying to determine the best 
-> way to set up a simple Isochronous send/recv between two machines on
-> 1394. Should I use the OHCI API or the libraw API?
+I have implemented tag matching for the new ISO reception API. You'll
+need to upgrade to the latest ieee1394 (rev 747) and libraw (rev 101).
 
-Definitely use the new libraw API. (the "new" API functions are all
-prefixed with raw1394_iso_xmit/recv). Stay away from the old
-set_iso_handler / iso_write API.
+Two new parameters have been added to raw1394_iso_recv_start():
+"tag_mask" and "sync". 
 
-For example software, go to the linux1394-devel list archives - Travis
-Griggs posted some good example code (satsend/satget) just in the past
-day or two.
+"tag_mask" is a 4-bit mask of the tags you want to receive. This
+should be a bitwise-OR of (1<<N) where N is the tag value to
+match. e.g. if you want to receive only packets with tags of 1 or 2,
+pass a value of (1<<1) | (1<<2). If you want to receive all tags,
+pass either 0xF or -1.
 
-I am actively supporting this part of the linux 1394 stack myself so
-let me know if you have any problems.
+"sync" is reserved for future use.
+
+I have also made ohci1394 allocate the legacy ISO reception context
+on-demand. This means that new rawiso-based programs can use
+multi-channel reception, as long as no legacy ISO programs are
+operating at the same time.
 
 Regards,
 Dan
