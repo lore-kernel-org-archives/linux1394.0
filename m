@@ -1,71 +1,37 @@
-Subject: Re: IEEE 1394 LINUX AUDIO SUPPORT
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <NIBBKGGHIEHCOIFNMOLPKEGJCBAA.manoj.s@jasmin-infotech.com>
-References: <NIBBKGGHIEHCOIFNMOLPKEGJCBAA.manoj.s@jasmin-infotech.com>
-Message-Id: <1098159413.2547.57.camel@localhost.localdomain>
-Mime-Version: 1.0
+Message-ID: <41747547.2030106@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+MIME-Version: 1.0
+Subject: Re: libiec61883 update
+References: <1093658780.8987.11.camel@localhost.localdomain>	 <20040924085304.0841987e.hvilleneuve@cvds.com>	 <17525.64.6.108.100.1096041410.squirrel@www.dennedy.org>	 <20040929001232.2faaf045.hugo@hugovil.com>	 <20041006004025.50067944.hugo@hugovil.com>	 <1097128768.3676.8.camel@localhost.localdomain>	 <20041007084837.6a623d44.hugo@hugovil.com>	 <25881.64.6.108.100.1097254714.squirrel@www.dennedy.org>	 <20041017124151.1d30f4d4.hugo@hugovil.com>	 <1098038977.5116.21.camel@localhost.localdomain>	 <41745E37.7030501@bitplanet.net> <1098149275.2547.10.camel@localhost.localdomain>
+In-Reply-To: <1098149275.2547.10.camel@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 18 21:15:08 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Oct 18 19:02:01 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manoj S <manoj.s@jasmin-infotech.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Hugo Villeneuve <hugo@hugovil.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi,
-We are trying to keep protocol-level code like IEC 61883 out of kernel
-drivers. Pick a Linux distribution to install that is not too old. It
-should have kernel 2.4.22 or newer (preferrably newer) or a 2.6 kernel.
-Then, make sure you have loaded the ieee1394, ohci1394 (or pcilynx), and
-raw1394 drivers. Next, download and compile libraw1394 and libiec61883.
-libiec61883 is our new, second generation developments, so you must get
-these from our source code repository. Here are links to downloads:
-http://www.linux1394.org/viewcvs/libraw1394/trunk.tar.gz?view=tar
+Dan Dennedy wrote:
+...
+> Hmm, and what about these symbols declared in version.c? Are they really
+> used anymore in a pkg-config world? If we keep them, exactly how are the
+> two versions related; what does it exaclty mean?
 
-http://www.linux1394.org/viewcvs/libiec61883/trunk.tar.gz?view=tar
+Yeah, I don't know, I haven't seen them used anywhere.  In fact, I only 
+learned about them when I looked at version.c today :)  They can 
+probably go, and in fact, so can libraw1394.m4, see:
 
-libiec61883 does implement part 6, AMDTP, and it comes with an example
-program.
+http://sourceforge.net/mailarchive/forum.php?thread_id=4066769&forum_id=5389
 
-On Mon, 2004-10-18 at 18:14 +0530, Manoj S wrote:
-> Sir,
-> 
->     My name is manoj.Right know i have been given a task of writing drivers
-> for IEEE 1394.We are solely concentrating on PUMPING AUDIO THROUGH IEEE
-> 1394(IEC 61833-6).My application looks similar to the one which is available
-> in the attached JPG.I have a IEEE 1394 node in my AVR board.I have to
-> receive streams through a IEEE 1394 dvd player(pioneer Elite DV-59AVi)AND
-> SEND IT TO MY DECODER WHICH WILL DECODE IT.I don't have any prior experience
-> in device drivers.So only through this project i can learn it.I was looking
-> for some support and i came through your website.I know nothing about linux
-> too.But i think i can install linux and start working on it immediately.So,
-> sir will it be possible for you to guide me in understanding how to
-> intilalize a IEEE 1394 NODE AND START DECODING AUDIO STREAMS(IEC  61833-6
-> PROTOCOL) in linux so that i can correlate it with my own hardware system.I
-> know iam troubling you.But Idon't have anyother resources to look
-> for.Looking for your reply.
-> 
-> Best regards,
-> manoj.s
-> 
-> Jasmin Infotech Pvt. Ltd.
-> No. 141, Old Mahabalipuram Road, II Floor,
-> Kottivakkam, Chennai - 600 041
-> Tel.:91-44-24483483 Fax: 91-44-24483485
-> 
-> ******************************************Disclaimer*********************
-> 
-> Information contained in this E-MAIL being proprietary to Jasmin Infotech
-> Pvt. Ltd.
-> is 'privileged' and 'confidential' and intended for use only by the
-> individual or entity
-> to which it is addressed. You are notified that any use, copying or
-> dissemination of
-> the information contained in the E-MAIL in any manner whatsoever is strictly
-> prohibited.
-> 
-> **********************************************************************
+Also, I was rambling about a new raw1394 release a while ago, check
 
+http://sourceforge.net/mailarchive/forum.php?thread_id=4087097&forum_id=5389
+
+for some details that would be nice to include in the release.
+
+cheers,
+Kristian
 
 
 
