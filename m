@@ -1,39 +1,53 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: support for deterministic control loop bus
-Message-ID: <20030805191640.A5050@morpheus>
-References: <3F2FBF13.8050804@cis.saic.com> <1060096854.2451.153.camel@dell>
-Mime-Version: 1.0
-In-Reply-To: <1060096854.2451.153.camel@dell>; from kberg@pobox.com on Tue, Aug 05, 2003 at 08:20:54AM -0700
+From: Brad Hards <bhards@bigpond.net.au>
+Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
+In-reply-to: <3F30083B.2030203@bitplanet.net>
+Message-id: <200308060654.09937.bhards@bigpond.net.au>
+MIME-version: 1.0
+References: <3F30083B.2030203@bitplanet.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 16:17:09 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Aug  5 13:56:07 2003
+Content-type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bgothard@cis.saic.com
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian Hogsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-* Steve Kinneberg (kberg@pobox.com) wrote:
-> > real-time deterministic vehicle and payload control. Does the IPv41394 
-> > (RFC 2734 )( or other protocols) support deterministic udp algorithms, 
-> > does it use the isochronous portion of the 1394 bandwidth?  Does anyone 
-> 
-> > know if the HW 1394 systems support zero-copy DMA? If these are true 
-> 
-> I believe the raw-iso API is zero-copy.
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
 
-Yes, rawiso is zero-copy, and provides quite good latency for
-isochronous operations. (typically on the order of a few milliseconds)
+On Wed, 6 Aug 2003 05:40 am, Kristian Hogsberg wrote:
+> Hi all,
+>
+> I've had this driverlet (I know, it's not a word) lying around for some
+> months now, and the recent discussion of IEEE1394 sniffing prompted me
+> to eventually release it.  Nosy is a driver I've written for the PCILynx
+> IEEE1394 chipset, which puts the card into snoop-mode and then lets
+> userspace read out the snooped data. Also, I've written a small
+> userspace program, dump, that decodes and prints the packets it reads.
+> Taken together, these two can be used as a simple, but definitely
+> usable, IEEE1394 packet sniffer.  The gotcha is that you need to have a
+> PCILynx based IEEE1394 card, which can be difficult to get.
+>
+> Source code, "screen shots" and more at: http://bitplanet.net/nosy
+Nice. 
+Instead of writing your own GUI, it might be easier to adapt something like 
+Ethereal (http://www.ethereal.com), which has a lot of the hard stuff done. 
+There are a couple of options for how the interface between the kernel and 
+the application proper could be done - interface it into libpcap, or use a 
+custom Ethereal library (wiretip). Probably the latter makes more sense.
+If this is of interest, drop on over to ethereal-dev@ethereal.com
 
-The limiting factor will be the latency of handling interrupts and
-waking up the user-space application. The standard Linux kernel does a
-very good job in most situations, but it is not a true real-time OS so
-there are no guarantees. If you encounter trouble you may want to look
-at the special kernels that are modified for true real-time guarantees
-(e.g. RTLinux).
+Also, would libraw1394 allow us to snoop all the traffic to or from  _the host 
+node_?
 
-Regards,
-Dan
+Brad
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.0.7 (GNU/Linux)
+
+iD8DBQE/MBlxW6pHgIdAuOMRAtw7AJ9FlSqDtedKHJC6eliRX21Y3TwKTwCeL+IH
+IHf7pf6m9YgE2bgayx2jqGI=
+=owaO
+-----END PGP SIGNATURE-----
 
 
 
