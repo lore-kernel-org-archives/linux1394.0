@@ -1,76 +1,68 @@
-Subject: Re: 1394 over 802
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <m365uogfop.fsf@lugabout.jhcloos.org>
-References: <m365uogfop.fsf@lugabout.jhcloos.org>
-Message-Id: <1038245707.5306.511.camel@stevek>
+From: =?ks_c_5601-1987?B?wMwgwb64uA==?= <lifetogo57@hotmail.com>
+Subject: How to set ohci gap count on kernel 2.4.19?
 Mime-Version: 1.0
+Message-ID: <F192DXJ3r2D6lTsvRza00010618@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 25 09:37:03 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Nov 25 04:50:04 2002
+Content-Type: text/plain; charset=ks_c_5601-1987; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "James H. Cloos Jr." <cloos@jhcloos.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2002-11-23 at 13:05, James H. Cloos Jr. wrote:
-> How much work would be required to add 1394 over 802 support to linux?
+Hello. I am a linux1394 newbie. 
 
-I would suspect that it would be nearly impossible.  While 1394
-asynchronous transmission could probably be legitimately done over an
-802 network, isochronous, IMHO, would not be feasible.  I am by no means
-any kind of expert on the 802 spec., but my understanding is that 802
-cannot guarantee time of delivery (collisions and such).
+I am trying to get best transfer speed between two computers  using 
+eth1394.
 
-Personally, I'm not sure what the use of 1394 over 802 would be.  There
-are already streaming protocols for audio and video applications for
-TCP/IP.  What I would see as beneficial is user space code that could
-convert a 1394 stream to a TCP/IP stream and vice versa.  I think this
-would achieve the affect you're looking for and would be easier to do.
+I thought firewire's transfer speed is about 400Mbps because of its spec.
 
-> 
-> I suspect transparent bridging can be done in userspace using
-> libraw1394 and PF_PACKET, SOCK_RAW sockets, yes?
-> 
-> But I'd also like to be able to treat a gigE as though it were an S800
-> capable 1394 interface, and a fastE as though it were an S100 capable
-> 1394 interface.  (Even though only supporting S100 is probably not
-> allowed by the 1394 specs....)  For that I anticipate a kernel driver
-> is necessary.
-> 
-> It would also be interesting to supprt 1394 over lo.  That should
-> have some useful debuging applications.
-> 
-> It would also be a way of allowing uml to have pseudo 1394 interfaces
-> which could appear to have anything connected.
+but I got about 115Mbps speed. :-(
 
-I seem to recall seeing someone mention a virtual or dummy 1394 low
-level 1394 driver.  I think this would make a better candidate for UML.
+I am reading mailing list archieve for solving this problem.
 
-> 
-> Has anyone looked into doing this?
+I find the lacis's email.
 
-I can't speak for anyone else, but I know that I haven't.  If this is
-still something that your interested in, don't let my opinions stop you.
+http://sourceforge.net/mailarchive/message.php?msg_id=658589
 
-> 
-> -JimC
-> 
-> 
-> 
-> -------------------------------------------------------
-> This sf.net email is sponsored by:ThinkGeek
-> Welcome to geek heaven.
-> http://thinkgeek.com/sf
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+and good linux1394 digest series
+
+http://sourceforge.net/mailarchive/message.php?msg_id=658390
+http://sourceforge.net/mailarchive/message.php?msg_id=658389
+http://sourceforge.net/mailarchive/message.php?msg_id=658386
+
+but I think it's on kernel 2.2 :-(
+
+and Andreas Bombe's mail
+
+http://sourceforge.net/mailarchive/message.php?msg_id=658592
+
+Automatically setting ohci gap count was developing on ieee1394's bus 
+manager code.  
+
+Is it right?  Does it finish?
+
+but I don't find bus manager code in kernel-2.4.19 source tree.
+
+where is bus manager code?? 
+
+So I have two question for sloving the problems.
+
+1. Does automatically setting ohci gap count apply to kernel 2.4.19?  ( I 
+think it doesn't)
+
+2. If not , how to set an ohci gap count on 2.4.19?
+
+Thank you for reading.
+
+Have a nice day!
+
+
+
+
+
+
+_________________________________________________________________
+고.. 감.. 도.. 사.. 랑.. 만.. 들.. 기.. MSN 러브  http://www.msn.co.kr/love/
 
 
 
