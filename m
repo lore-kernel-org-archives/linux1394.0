@@ -1,40 +1,49 @@
-Message-ID: <3FA68289.9050509@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: Andrew de Quincey <adq_dvb@lidskialf.net>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem -- FIXED
+References: <NDBBLGIKBJENLAMOLFHGOEONDJAB.mknecht@controlnet.com>
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGOEONDJAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: OHCI card does not send acknowledge
+Message-Id: <200310290332.29450.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  3 08:31:04 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue Oct 28 19:33:16 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Using a 1394 bus analyzer I observed the following problem:
+On Tuesday 28 October 2003 23:29, Mark Knecht wrote:
+> > An optimisation to get round the power on laptops problem might
+> > be to only
+> > enable all ports if the BIOS didn't enable any ports itself.
+>
+> On laptops there may be a 3-port Phy internally where only one port is
+> used. (I.e. - they may have used a chip with more ports than physical
+> connectors.) Turning on all ports would not make sense in that case. It
+> would just burn power for no purpose.
+>
+> Maybe something like gscanbus where the user could gain some control? If
+> you saw a port on a node that was not hooked up, then you could power it
+> down yourself? (Using a script or something?)
+>
+> Not very user friendly....
 
-I have a PC with  an OHCI card running linux 2.4.22 (with the original 
-1394 driver, which AFAIK is quite up to date) and another 1394 device in 
-the network (and the bus analyzer).
-Now I send asynchronous requests (read requests) from the PC to the 
-other node.
-For some requests (around 5% to 10% of the requests) I observed this:
-The pc sends the request packet and the other node sends ack_pending. 
-Then (about 4 ms later) the other node sends the response packet, but 
-the pc does not send an acknowledge. The response packet is completely 
-ignored by the pc. In my userspace application I get a timeout.
+Hrrm, I wonder what Windows does. Its obviously not relying on the ports in 
+the PHY device being in any particular state to begin with.
 
-This is very annoying. It leads to strange effects, if that happens for 
-instance to transactions that manipulate the IRM registers (you 
-manipulate the channels_available register, get a timeout, and when you 
-retry the channel is already allocated).
+I don't recall there being any ieee1394 initialisation stuff in the ACPI DSDT 
+on my machine (or any of the many DSDTs I have looked at).. and theres 
+nowhere else to put such information really.
 
-I am not sure, if it is a hardware or software problem. Since 
-acknowledging of packets is done by hardware, that indicates a hardware 
-problem. But since I observed the same problem with two different types 
-of OHCI cards, I guess, that there could be a problem with the driver.
+There isn't any funky port detection routine mentioned in the IEEE 1394-1995 
+spec is there?  (I don't have this)
 
-I do not see this problem, when using a pcilynx card.
-
-Manfred
+Another method to do it would be to have a kernel thread monitoring the bias 
+bits in the PHY. Even though the ports were disabled on mine, the bias bits 
+were still set properly when I plugged/unplugged devices.... you could 
+monitor this and only properly turn the port on as appropriate. 
 
 
 
