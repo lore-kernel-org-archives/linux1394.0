@@ -1,24 +1,38 @@
-From: <blah@tesco.net>
-Subject: 1394b
+Message-ID: <3DC782D4.9000804@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Message-Id: <20021105121340.CLTD3351.mta2-svc.business.ntl.com@[10.137.101.71]>
+Subject: Re: Bug in hpsb_make_writepacket
+References: <3DC6D9F4.6060906@ict.tuwien.ac.at> <20021104231449.GF586@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov  5 04:14:06 2002
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Tue Nov  5 00:36:03 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-I have a 1394b card which I would like to try to get working properly with Linux (although my OHCI knowledge is poor!).
+Ben Collins wrote:
+>>BTW another question: Why did we remove the hpsb_make_writebpacket and 
+>>hpsb_make_reqdbpacket functions? Why not allow a driver to send block 
+>>requests with size 4? I know, that it does not make much sense to send 
+>>block requests, if we can use a quadlet request; but if a driver 
+>>developer decides, that he wants to use block requests even with length 
+>>4, why not?
+> 
+> 
+> 
+> If you can give me a good reason to complicate the functions exposed to
+> the drivers, then I'll reconsider the change. My intention is to cleanup
+> the functions exposed to the drivers, so they have to think less (before
+> drivers were doing an if to see if they wanted readq/readb functions).
 
-To set the scene: with RH8, when I plug in a 1394b SBP device, the config ROM is read at S400. The ORB pointer is written (again at S400) but the login ORB fetch fails with an address error, the host then comes up with:
-sbp2: Error logging into SBP-2 device - login timed-out
-sbp2: sbp2_login_device failed
+I do not think, that the new interface is less complicated. Some drivers 
+still have to do that "if (length == 4)". Look at raw1394.c! Probably 
+the best solution would be to provide a hpsb_make_writeqpacket, 
+hpsb_make_writebpacket and a hpsb_make_writepacket, which calls either 
+hpsb_make_writeqpacket or hpsb_make_writebpacket. (And the same for read).
 
-I've then modified the two places in the source code where SPEED_400 occurs:  ieee1394_core.c appears to assume a maximim of S400 in the speed map and sbp2.c also can also limit the maximum speed). The config ROM reads don't show up on the bus analyser (presuambly because they are S800) but the login still fails (presuambly because of the ORB fetch that failed at S400).
-
-Any ideas as to where to go from here?
-
+Manfred
 
 
 
