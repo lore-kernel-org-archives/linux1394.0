@@ -1,33 +1,26 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.6.0-test7 nforce2 ipod problem
-Message-ID: <20031017131403.GL866@phunnypharm.org>
-References: <200310170024.01678.adq_dvb@lidskialf.net> <200310170151.31772.adq_dvb@lidskialf.net> <20031017011438.GJ866@phunnypharm.org> <200310170935.32397.adq_dvb@lidskialf.net>
+Subject: Re: cold plugged drives and sbp2 login timeouts
+Message-ID: <20031017131224.GK866@phunnypharm.org>
+References: <20031016053359.GA989@codepoet.org> <1066360493.2922.63.camel@kino.dennedy.org> <20031017032621.GA18336@codepoet.org> <20031017034209.GA18658@codepoet.org>
 Mime-Version: 1.0
-In-Reply-To: <200310170935.32397.adq_dvb@lidskialf.net>
+In-Reply-To: <20031017034209.GA18658@codepoet.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 17 06:17:05 2003
+Date: Fri Oct 17 06:16:10 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew de Quincey <adq_dvb@lidskialf.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Erik Andersen <andersen@codepoet.org>
+Cc: Dan Dennedy <dan@dennedy.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, Oct 17, 2003 at 09:35:32AM +0100, Andrew de Quincey wrote:
-> 
-> > Well, we only got one selfid, and only show one active node. This is all
-> > outside the realm of the kernel, and down to the hardware. We can't
-> > force it to see something, we can only probe what it tells us is there.
-> > And it's not telling us about the iPod.
-> >
-> > Is this the same whether the iPod is attached at module load or not?
-> 
-> Yeah, I've tried lots of different combinations.. plugging it in after the 
-> modules are loaded, leaving it in, replugging it etc with no luck.
+> I suppose an easy way to check if this is a simple race
+> would be for me to add a long sleep to sbp2_module_init()
 
-Ok, I'm going to send you a patch later that exports a file to /sys that
-shows how many bus resets have occured. I want to see if plug/unplug is
-doing anything.
+Or disable hotplug and wait till the bus is settled before loading sbp2.
+
+I'm wondering if the logic in the nodemgr probes for drivers of devices
+while it is doing the bus scan. If so, I think we need to change that so
+that it occurs afterwards.
 
 -- 
 Debian     - http://www.debian.org/
