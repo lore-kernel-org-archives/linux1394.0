@@ -1,56 +1,33 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: PATCH: gasp-666
-Message-ID: <20021116164015.GJ522@phunnypharm.org>
-References: <1037324300.2506.3470.camel@stevek>
+Message-ID: <20021116162136.GI522@phunnypharm.org>
+References: <1037324300.2506.3470.camel@stevek> <20021116050814.GD522@phunnypharm.org> <3DD61A2C.90305@ict.tuwien.ac.at> <20021116154552.GG522@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <1037324300.2506.3470.camel@stevek>
+In-Reply-To: <20021116154552.GG522@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 16 08:42:02 2002
+Date: Sat Nov 16 08:23:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Nov 14, 2002 at 05:38:20PM -0800, Steve Kinneberg wrote:
-> All,
-> Attached is a patch that brings the GASP support in the gasp branch in
-> svn up-to-date with what is currently in svn/trunk.  This patch is
-> against the trunk branch revision 666.  The eth1394 driver in this patch
-> should now work with big-endian machines.
+> Ok, if channel_hi is the first 32 bits of a 64bit word, and it's
+> big-endian, don't we have to treat it as a big-endian bitfield and do
+> something like:
+> 
+> 	host->csr.channels_available_hi = cpu_to_be32(0xefffffff);
+> 
+> Setting hi to 0xfffffffe is definitely a non-portable way of placing a
+> big-endian word on a little endian machine.
 
-Ok, I was going to merge this patch into a branch, but it has way too
-many problems. I pointed out a few bugs to you, but here's the main pain
-behind my decision not to put this even into a branch:
+I just checked the code in more detail, and everywhere in csr.c, it
+expects channels_available_hi to be in cpu byteorder. So the correct
+thing is to set it to 0xefffffff, not 0xfffffffe which is what was in
+the patch.
 
-1) A lot of the changes should be seperate patches. The packet_swab()
-change, hpsb_lock64 and a few other things are a good example. In fact,
-I am merging some of your changes seperately, because they are generally
-good by themselves.
-
-2) The endian handling in csr.c for the channels_available_{hi,lo} is
-all wrong. You are assuming LE in a lot of places. The csr structure
-should store things in host cpu byte-order. You are intentionally
-storing some bits as big-endian, byte-swapped as if it was on a
-little-endian machine.
-
-One thing is that 0xfffffffe just can't be considered bit 31, no
-matter what byte order...it would either be 0xefffffff as native
-byte-ordering or 0xffffffef for swapped order. Either way, I'm pretty
-sure there's something wrong here.
-
-3. The other thing that was plucking my nerves is the 8 spaces for an
-indent, instead of one tab. Please follow that. Using 32bytes of spaces
-for what should be 4bytes of tabs is a real pet peeve of mine :)
-
-Let me merge some of your changes into the trunk, and please resubmit
-your patch against that, and also make the changes I've noted. I really
-need fro yout to look over the byteorder handling of the
-channels_available_{hi,lo} fields you've added.
-
-
-Thanks
+Man, this patch is looking pretty crappy on the endian-side.
 
 -- 
 Debian     - http://www.debian.org/
