@@ -1,54 +1,81 @@
-Subject: Re: some notes on eth1394 testing
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <00ff01c33f43$90e3c1f0$ebc2aa84@fusion>
-References: <20030630131152.GU501@phunnypharm.org>
-	<20030630191659.99313.qmail@web12008.mail.yahoo.com>
-	<20030630182451.GY501@phunnypharm.org>
-	<00ed01c33f41$7109aef0$ebc2aa84@fusion>
-	<20030630184935.GZ501@phunnypharm.org> 
-	<00ff01c33f43$90e3c1f0$ebc2aa84@fusion>
-Message-Id: <1057007704.6044.7997.camel@stevek>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: new rawiso problems/bugs
+Message-ID: <20030630165308.A27830@morpheus>
+References: <24111.1056962266@www65.gmx.net>
 Mime-Version: 1.0
+In-Reply-To: <24111.1056962266@www65.gmx.net>; from a.neundorf-work@gmx.net on Mon, Jun 30, 2003 at 10:37:46AM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 30 14:16:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Jun 30 13:54:04 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Judd Tracy <jtracy@ist.ucf.edu>
-Cc: Ben Collins <bcollins@debian.org>, Bradley Klinkradt <b_klinkradt@yahoo.com>, "KR,RAMAPRASAD    (HP-India,ex2)" <ramaprasad.kr@hp.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: a.neundorf-work@gmx.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2003-06-30 at 13:09, Judd Tracy wrote:
-> >
-> > There's the problem. max_rec != MTU. If the XP box has a max_rec of 2048
-> > and an MTU of 1500, we will see 2048, but sending a 2048 byte packet
-> > supposedly makes XP ignore us.
-> 
-> That is great if we are talking to just one computer but what if you are
-> talking to multiples?  Do we just change the MTU to the smallest value of
-> max_rec for all of the machine.  I don't think that is a very good choice as
+Hi Alex - Sorry I did not respond earlier. I was traveling...
 
-No, the link fragmentation will take care of nodes that cannot handle
-1500 byte packets.  It's kind of hidden in the RFC (I indicated where
-and Ben even quoted part of it to the list earlier in this thread), but
-it does say, in a less than direct way, that the default MTU is either
-1500 or less depending on limitations of the node.  In other words,
-nodes with a max_rec of 2048 or 4096 would still use a default MTU of
-1500.  There should be nothing stopping you from doing "ifconfig eth1
-mtu 2032"
+Thanks for looking at the rawiso code.
 
-> it punishes all of the other hosts with higher max_rec(s).  That is why
-> there is a section in the rfc to deal with this and fragment packets sent to
-> less capable machines.  I am just afraid that M$ did not completely follow
-> the rfc.
+> In ieee1394/ohci1394.c in ohci_recv_init() there is some code to set
+> the block_irq_interval. The code doesn't do what the comment says or
+> what one would think what it does on the first glance, basically it
+> simply sets block_irq_interval to 1. The line marked with "+" would
+> do what the comment says.
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
+Correct. I had some problems with block_irq_interval > 1, so I chose
+to hard-code it to 1 for now. Values higher than 1 caused DMA problems
+that I never fully solved.
 
+> I need to receive *all* packets of the sender, it sends pictures
+> (it's a photocamera, no video). Now if the last dma packets don't
+> generate interrupts (because they do not match the
+> block_irq_interval) my user space app won't be notified about them.
+
+That is correct. The OHCI card has two receive modes:
+packet-per-buffer and buffer-fill. The only way to guarantee that you
+receive every single packet is to choose packet-per-buffer mode and an
+irq_interval of 1. (this is not currently the default, but it might be
+a good idea to make it the default choice, for obvious reasons...)
+
+> In order to work around this, I added a call
+> raw1394_iso_recv_flush(), with the intent that it should send all
+> already received blocks into userspace. Via a new ioctl() it simply
+> calls ohci_iso_recv_bufferfill_task(); and it even seems to work :-)
+
+That is a good solution. In addition to this new ioctl, I suggest that
+you add code to _raw1394_iso_recv_packets() (in libraw1394/src/iso.c)
+to use the RAW1394_ISO_STOP and RAW1394_ISO_STOP_NOSYNC return
+values. The transmission code, _raw1394_iso_xmit_queue_packets(),
+already does this, so you can just copy the code from there.
+
+> Is there more stuff I have to take care of ?  I can send you the
+> patch, but currently my "original" source are already some weeks
+> old, so I have to update an "re-patch" first.
+
+I would prefer a patch against the latest linux-2.4 branch. I will
+test that, and if it works we can apply the same patch to the SVN
+trunk.
+
+> And now to my last problem: after the camera has sent the last iso
+> packet, it does a write into my "firewire-memory", i.e. a memory
+> area, which has been arm-mapped for writing by others. I get this
+> event, everything is ok.  Actually I don't know whether this is
+> actually related, but I never receive the last two iso packets. I
+> expect 1091, and get only 1089. How can I debug this ?
+
+Are you using packet-per-buffer mode? In order to receive every single
+packet, you MUST pass irq_interval=1 to raw1394_iso_recv_init(). If
+irq_interval is not equal to 1, then you will be using buffer-filll
+mode, which makes it impossible to receive the very last packets (if
+they are too small to trigger the interrupt).
+
+In light of these issues, I suggest that we consider changing the
+default value of irq_interval to 1. If the user passes a value of -1,
+we should act as if he passed 1.
+
+Regards,
+Dan
 
 
 
