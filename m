@@ -1,48 +1,37 @@
-Subject: Re: csr1212 status
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030619155611.GE542@hopper.phunnypharm.org>
-References: <20030618041934.GM542@hopper.phunnypharm.org>
-	<1055961041.6044.7069.camel@stevek>
-	<20030619025352.GZ542@hopper.phunnypharm.org>
-	<1055997099.1363.110.camel@dell>
-	<20030619122925.GA542@hopper.phunnypharm.org>
-	<1056041774.6045.7118.camel@stevek> 
-	<20030619155611.GE542@hopper.phunnypharm.org>
-Message-Id: <1056043863.9714.7133.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [minor nit] SBP-2 from multiple cards on the same bus
+Message-ID: <20030619161840.GF542@hopper.phunnypharm.org>
+References: <20030619130957.A32378@morpheus>
 Mime-Version: 1.0
+In-Reply-To: <20030619130957.A32378@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 19 10:32:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 19 10:28:16 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, 2003-06-19 at 08:56, Ben Collins wrote:
-> On Thu, Jun 19, 2003 at 09:56:14AM -0700, Steve Kinneberg wrote:
-> > I was hoping to avoid using macros for the bit fields.  I just thought
-> > it would have been nice for users of csr1212 to be able to reference the
-> > fields using struct notation.  In other words, code could simply do
-> > icon_keyval->color_space to get the color space information rather than
-> > (descriptor->data[3] >> 24) & 0x4.  I suppose, however, that the latter
-> > could be stuffed into a macro as well.
-> 
-> Problem is that you would need to byteswap before using the bitfield
-> notation. See selfid stuff, and even the tcpip headers themselves. The
-> bytes have to be native ordered for the bitfield rep to work.
+> This is not a serious problem for me. I can always remove the loopback
+> when I need to access a sbp2 disk. I was just wondering if there might
+> be an easy way to fix this behavior, or if it's too difficult to
+> bother with.
 
-Yeah, and the parser did that.  But you've sold me on the macro method. 
-The descriptor leaf structures will need to be removed and replaced with
-appropriate macros.  I'll try to get to that later today or tomorrow.
+IMO, this is inherent in the nodemgr stack.
+
+Maybe the nodes should check the EUI's and make sure we aren't creating
+(and scanning!) the same node more than once. We would need a host ref
+count per node to know when it isn't referenced anymore and this
+requires removing.
+
+That would keep SBP-2 from getting the same node twice for probing.
 
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
