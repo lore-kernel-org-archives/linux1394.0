@@ -1,25 +1,35 @@
-Message-Id: <200402032228.i13MSDI4013670@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: raw1394 bandwidth allocation
-In-Reply-To: <20040203083815.GA29630@localhost>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: ViewCVS interface back up
+Message-ID: <20040203214652.GR735@phunnypharm.org>
+References: <20040203211147.GP735@phunnypharm.org> <20040203214457.GA6832@codepoet.org>
+Mime-Version: 1.0
+In-Reply-To: <20040203214457.GA6832@codepoet.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  3 14:29:11 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Tue Feb  3 13:58:21 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Erik Andersen <andersen@codepoet.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On  3 Feb, Arne Caspari wrote:
->   1) There can be situations where the application is not able to
->      reclaim resources in time. It could be swapped out, [...]
+On Tue, Feb 03, 2004 at 02:44:57PM -0700, Erik Andersen wrote:
+> On Tue Feb 03, 2004 at 04:11:47PM -0500, Ben Collins wrote:
+> > I upgraded SVN on the server to 0.37. Required a rebuild of the repo's,
+> > but doesn't require new clients.
+> > 
+> > Hopefully things will remain stable.
+> 
+> Great, thanks!  Though http://www.linux1394.org/viewcvs/
+> still times out without answering...
 
-Is it possible to mark processes non-swappable under vanilla Linux?
+Well, so much for that. Locked up already. ViewCVS is disabled again.
+
 -- 
-Stefan Richter
--=====-=-=-- --=- ---==
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
