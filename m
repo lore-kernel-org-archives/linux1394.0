@@ -1,64 +1,61 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: Re: [UPDATE PATCH] ieee1394/sbp2: use ssleep() instead of schedule_timeout()
-Message-ID: <20050110173945.GB3099@us.ibm.com>
-References: <20050107213400.GD2924@us.ibm.com> <17a9eec54394ded0a28295a6548a5c65@localhost>
+From: Jody McIntyre <linux1394@modernduck.com>
+Subject: incorrect "unsolicited response packet received" on connection
+Message-ID: <20050110173235.GU26167@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
-In-Reply-To: <17a9eec54394ded0a28295a6548a5c65@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 10 09:41:30 2005
+Date: Mon Jan 10 09:33:04 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, kj <kernel-janitors@lists.osdl.org>, lkml <linux-kernel@vger.kernel.org>, bcollins@debian.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Jan 09, 2005 at 10:01:21AM +0100, Stefan Richter wrote:
-> Nishanth Aravamudan wrote:
-> >Description: Use ssleep() instead of schedule_timeout() to guarantee 
-> >the task
-> >delays as expected. The existing code should not really need to run in
-> >TASK_INTERRUPTIBLE, as there is no check for signals (or even an 
-> >early return
-> >value whatsoever). ssleep() takes care of these issues.
-> 
-> >--- 2.6.10-v/drivers/ieee1394/sbp2.c	2004-12-24 13:34:00.000000000 
-> >-0800
-> >+++ 2.6.10/drivers/ieee1394/sbp2.c	2005-01-05 14:23:05.000000000 -0800
-> >@@ -902,8 +902,7 @@ alloc_fail:
-> >	 * connected to the sbp2 device being removed. That host would
-> >	 * have a certain amount of time to relogin before the sbp2 device
-> >	 * allows someone else to login instead. One second makes sense. */
-> >-	set_current_state(TASK_INTERRUPTIBLE);
-> >-	schedule_timeout(HZ);
-> >+	ssleep(1);
-> 
-> Maybe the current code is _deliberately_ accepting interruption by 
-> signals but trying to complete sbp2_probe() anyway. However it seems 
-> more plausible to me to abort the device probe, for example like this:
-> if (msleep_interruptible(1000)) {
-> 	sbp2_remove_device(scsi_id);
-> 	return -EINTR;
-> }
+After connecting a device to my ohci1394 card, I receive a whole bunch
+of "unsolicited response packet received" messages.  Inspection of the
+packets reveals that they are _not_ unsolicited.  I added some debugging
+to handle_packet_response() (patch below), which resulted in:
 
-You might be right, but I'd like to get Ben's input on this, as I honeslty am
-unsure. To be fair, I am trying to audit all usage of schedule_timeout() and the
-semantic interpretation (to me) of using TASK_INTERRUPTIBLE is that you wish to
-sleep a certain amount of time, but also are prepared for an early return on
-either signals or wait-queue events. msleep_interruptible() cleanly removes this
-second issue, but still requires the caller to respond appropriately if there is
-a return value. Hence, I like your change. I think it makes the most sense.
-Since I didn't/don't know how the device works, I was not able to make the
-change myself. Thanks for your input!
+ieee1394: send packet 200: ffc19540 ffc0ffff f0000400
+ohci1394: fw-host0: Inserting packet for node 0-01:1023, tlabel=37, tcode=0x4, speed=1
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008032
+ohci1394: fw-host0: Packet sent to node 1 tcode=0x4 tLabel=0x25 ack=0x12 spd=1 data=0x00000000 ctx=0
+ohci1394: fw-host0: IntEvent: 00000020
+ohci1394: fw-host0: Got RSPkt interrupt status=0x00008431
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Packet received from node 1 ack=0x11 spd=1 tcode=0x6 length=20 ctx=0 tlabel=41
+ieee1394: received packet: ffc09460 ffc10000 00000000 ee5d0404
+tlabel: 37, (data[1] >> 16): ffc1
+ieee1394: unsolicited response packet received - no tlabel match
+ieee1394: contents: ffc09460 ffc10000 00000000 ee5d0404
 
-> Anyway, signal handling does not appear to be critical there.
+This shows that the inner part of skp_queue_walk() isn't even running.
+(Note also that the tlabel printed by ohci1394 on receive is incorrect.)  
 
-Just out of curiousity, doesn't that run the risk, though, of
-signal_pending(current) being true for quite a bit of time following the
-timeout?
+Has anyone else seen anything like this?  This is with r1241.
 
-Thanks,
-Nish
+debugging patch:
+
+--- ieee1394_core.c     (revision 1241)
++++ ieee1394_core.c     (working copy)
+@@ -611,11 +611,14 @@
+         unsigned long flags;
+
+         tlabel = (data[0] >> 10) & 0x3f;
++       printk("tlabel: %d, (data[1] >> 16): %04x\n", tlabel, (data[1]
+>> 16));
+
+        spin_lock_irqsave(&host->pending_packet_queue.lock, flags);
+
+        skb_queue_walk(&host->pending_packet_queue, skb) {
+                packet = (struct hpsb_packet *)skb->data;
++               printk("packet->tlabel: %d, packet->node_id: %04x\n",
++                      packet->tlabel, packet->node_id);
+                 if ((packet->tlabel == tlabel)
+                     && (packet->node_id == (data[1] >> 16))){
+                         break;
+
 
 
 
