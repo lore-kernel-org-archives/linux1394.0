@@ -1,45 +1,38 @@
-From: Andrew de Quincey <adq_dvb@lidskialf.net>
-Subject: Re: 2.6.0-test7 nforce2 ipod problem --update
-References: <200310170024.01678.adq_dvb@lidskialf.net> <20031022152725.GA518@phunnypharm.org> <200310221922.44543.adq_dvb@lidskialf.net>
-In-Reply-To: <200310221922.44543.adq_dvb@lidskialf.net>
-MIME-Version: 1.0
-Message-Id: <200310230136.22824.adq_dvb@lidskialf.net>
+From: Manish Singh <manish.singh@oracle.com>
+Subject: Re: Oracle SBP2 endpoint code
+Message-ID: <20031022223046.GB1569@ca-server1.us.oracle.com>
+Reply-To: Manish Singh <manish.singh@oracle.com>
+References: <87he24eldg.fsf@enki.rimspace.net> <20031020024836.GI866@phunnypharm.org> <878yngehih.fsf@enki.rimspace.net> <20031020074805.GA28658@aldebaran.wimmekes.net> <20031020230245.GB16911@ca-server1.us.oracle.com> <87k76xk5af.fsf@enki.rimspace.net>
+Mime-Version: 1.0
+In-Reply-To: <87k76xk5af.fsf@enki.rimspace.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 23 12:38:09 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 22 16:00:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Daniel Pittman <daniel@rimspace.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wednesday 22 October 2003 19:22, Andrew de Quincey wrote:
-> > Can you give me the run down so far of your problem again. Sorry, I've
-> > been dealing with so many issues the past couple of days, I've lost some
-> > details. Just a quick summary of what kernels/linux1394 code works and
-> > doesn't work.
->
-> Yeah, know the feeling :)
->
-> Anyway:
->
-> 2.6.0-test7 doesn't work (I've tried both modules and statically linked)
-> 2.5.30 doesn't work (the earliest I've tried so far)
-> 2.4.20 works.
-> 2.4.21 works.
->
-> I will try 2.4.22 tomorrow (too much wine right now :)
+On Wed, Oct 22, 2003 at 07:09:12PM +1000, Daniel Pittman wrote:
+> 3. Nothing like a roadmap for the code. 
+> 
+> This makes it a bit hard to understand the system on first glance,
+> though the code is nicely clean and modular.
+> 
+> It looks like most of the work is in the librbc library, with a few
+> changes outside it if the API has to change for the larger values.
+> 
+> Is this roughly correct?
 
-Hmm, I've tried 2.4.21 again and 2.4.22. Neither work!
+libjconfig - Simple config file parsing code
+librbc - Provides a disk abstraction, and an interface to process SCSI
+         commands on it
+libsbp2 - SBP-2 protocol code. Provides the manager and worker state
+          machines
+src - The glue to put it all together
 
-Weird, I thought I had it working on 2.4.21.. but it may actually have been an 
-earlier version; not uploaded anything to it for ages.
-
-Its working fine in Windows XP however (dual booted on the same machine).
-
-I will continue going backwards through the 2.4 series.
-
+-Manish
 
 
 
