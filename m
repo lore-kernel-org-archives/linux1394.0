@@ -1,67 +1,46 @@
 Subject: RE: Minimize the latancy of DVTS
-From: Mark Knecht <markknecht@attbi.com>
-In-Reply-To: <OF22EAE03D.3943990E-ONC1256CD5.000302B1@guardianit.se>
-References: <OF22EAE03D.3943990E-ONC1256CD5.000302B1@guardianit.se>
-Message-Id: <1045877830.1255.15.camel@Godzilla>
-Mime-Version: 1.0
+Message-ID: <OF22EAE03D.3943990E-ONC1256CD5.000302B1@guardianit.se>
+From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 21 17:38:10 2003
-Content-Type: text/plain; charset="ISO-8859-1"
+Date: Fri Feb 21 16:57:16 2003
+Content-type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mathias Sundman <Mathias.Sundman@sungard.se>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-02-21 at 16:55, Mathias Sundman wrote:
->=20
-> Thanks for your comment.
->=20
-> I think this is the cause of the problem I=B4m seeing. Do you know if
-> diffrent manufactures use more or less exact crystals? Now I=B4m using
-> the cheapest IEEE1394 adapter I could find. Do you think a "better"
-> card would use a more exact crystal?
->=20
-> /Mathias
+> > > Is there an oscilator/crystal on the ieee1394 PCI adapter that
+> > > is used to generate the 8 KHz clock, or does it use the PCI
+> > > bus as its source?
+> >
+> > I have no idea...
+>
+>   All of the commercially available 1394a Phys run from crystal-based
+> oscillator at 24.576MHz, which is divided by 3072 digitally to get you
+down
+> to exactly 8KHz. I say 'exactly' 8KHz, because this is ONLY true if the
+> crystal is EXACTLY 24.576 MHz, and they are not. The 1394 spec allows the
+> crystal to vary by 100 parts per million. (100ppm) This means that the
+two
+> cards are pretty much guaranteed to be running at very slightly different
+> frequencies, and is actually one major reason why 1394 packets cannot
+have
+> unlimited run length. If you want to work out that causes of this
+> mathematically, I'll be happy to help. I've done it before, but do not
+> remember the answer to how long you can expect the system to run before
+you
+> are likely to see a missing packet.
 
-Mathias,
-   Hi. When you purchase these crystals, you are given choices like +/-
-50ppm, +/- 100 ppm, etc., but still, there is no physical way (I'm
-speaking about the physics of making the crystals) that you can actually
-get a bunch of crystals in a large manufacturing lot to all be the same.
-These crystals are trimmed with lasers and actually vibrate at this
-frequency set by their size, among other things, so there is just no way
-they can all be the same.
+Thanks for your comment.
 
-   Logically speaking, _any_ protocol that is supposed to send real-time
-data, or continuous data streams, across the 1394 bus, needs to be able
-to survive this sort of problem. Although it's not this bad, it's like
-one side can run at 7999 cycles per second, while the other side can run
-at 8001 cycles per second.=20
+I think this is the cause of the problem I=B4m seeing. Do you know if
+diffrent manufactures use more or less exact crystals? Now I=B4m using
+the cheapest IEEE1394 adapter I could find. Do you think a "better"
+card would use a more exact crystal?
 
-   I believe that 61883 attempts to get around this by doing two things:
+/Mathias
 
-1) placing a time stamp in each packet indicating to the receiver when
-the packet is supposed to be used.
-
-2) Transmitting these packets well ahead of time, so that they get there
-and can be used
-
-   It occurred to me after I sent the first response that 1394
-controllers can get around a bit of this by resetting their internal
-cycle counters by using the reception of the Cycle Start packet from the
-cycle master and resetting its internal counter with that value. This
-may be enough to eliminate, or at least, alleviate the problem. If this
-is the case, it would be true for 1394a compatible controllers only. I
-remember we added something like this in the 1394a committee meetings,
-but I'm at home and don't have the spec with me here.
-
-   Please understand that if you were attempting to run with absolutely
-no buffering, then even this would not save you.
-
-   So, I may have led you a bit astray. If so, I apologize.
-
-With best regards,
-Mark
 
 
 
