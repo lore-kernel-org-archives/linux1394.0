@@ -1,48 +1,57 @@
-From: Hugo Villeneuve <hvilleneuve@cvds.com>
-Subject: Re: amdtp streaming problem
-Message-Id: <20040427092740.3663f7c4.hvilleneuve@cvds.com>
-In-Reply-To: <1083034358.1923.60.camel@kino.dennedy.org>
-References: <05B4910E0216D411B14F00508B6A67A904537039@renexch5.rennes.thmulti.com>
-	<20040420092444.1eca543f.hvilleneuve@cvds.com>
-	<1083034358.1923.60.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: =?ISO-8859-1?Q?=22Matthias_H=E4nel=22?= <t-stop@gmx.de>
+MIME-Version: 1.0
+References: <23916.1082643369@www17.gmx.net>
+Subject: Re: Kernel 2.6.5 and asynchronous data transfer is slow
+Message-ID: <22768.1083052467@www46.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 27 06:29:08 2004
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Apr 27 00:55:00 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Dan Dennedy <dan@dennedy.org>
 
-On Mon, 26 Apr 2004 22:52:38 -0400
-Dan Dennedy <dan@dennedy.org> wrote:
+Hi,
 
-> I just caught the tail end of this, and in a hurry to catch up to the
-> original problem. However, I suggest you get libiec61883 from
-> linux1394.org Subversion repository for the new way to transmit amdtp.
-> Feel free to add reception and submit a patch.
+I solved my trouble with kernel 2.6.x. It was the new scheduler witch
+got me into this trouble :) I excesivly used sched_yield() to ensure
+my user program doesn't not run appart from the incomming firewire 
+packages. The most simple solution for this problem isto use
 
-I'm currently using amdtp transmission (from the PC to the external Firewir=
-e device), and this is with that part that the bug is occuring. I would lik=
-e it to be fixed, rather than start with another way. I'm willing to try to=
- fix it myself, but I'm no expert at DMA or OHCI, and I'm not sure where to=
- start, so I need a little help.
+usleep(1);
 
-Are people using video cameras to transmit having the same kind of problems=
- (transmission stops after a few seconds)?
+instead of sched_yield() this should enforce the scheduler to switch
+the running process if neccessary.
+
+Matthias
 
 
---=20
-------------------------------------
- Hugo Villeneuve
- Concepteur de produits, mat=E9riel /
- Product developer, hardware
+> Hello,
+> 
+> Today, I tried to use the new kernel 2.6. First I tried 2.6.4
+> and my user program didn't start transfer any data from the firewire
+> device.
+> The program uses the libraw1394 and the asynchronous data is transfered
+> via
+> ARM. The Arm-Handler should catch all these little packages :)
+> So finally, I thought I will use the newer 2.6.5 kernel. The same
+> behaviour.
+> The program works with 2.4.x and the corresponding ieee1394 subsystem.
+> After all these trys I "downgraded" my program. It does not calculate the
+> buffers anymore. It just prints if there was a buffer. This notification
+> is
+> approximately 20 times slower than with kernel 2.4. Is there any
+> restriction
+> for asynchronous bandwith in the newer drivers? The libraw1394 is the same
+> as I use with the older kernel. There is another behavoiur when I
+> disconnect
+> the device the nofication prints still run. It seems like there is a queue
+> where the buffers are temporarily relocated. I looked through the raw1394
+> driver code but I couldn't find anything. The code looks like the driver
+> doesn't enqueue some buffers.
+> 
+> Thank you in advance
+> Matthias Hänel
 
- CVDS Inc.
- (514) 426-7879 ext.242
- hvilleneuve@cvds.com
- www.cvds.com
-------------------------------------
 
 
 
