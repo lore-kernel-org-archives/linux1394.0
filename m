@@ -1,30 +1,53 @@
-Message-ID: <3DA94CE9.3020409@mobileye.com>
-From: Eyal Bagon <eyal@mobileye.com>
-MIME-Version: 1.0
-Subject: debugging IEEE1394
+From: Ben Collins <bcollins@debian.org>
+Subject: RFC: raw1394 change
+Message-ID: <20021013154126.GD567@phunnypharm.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 13 10:56:03 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Oct 13 08:42:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: aeb@linux1394.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-hello
+Andreas, can you make sure that this patch is not insane or that I am
+missing something obvious?
 
-I'm using a fireWire digital camera and some times I have problems 
-detecting the camera: - when I send RAW1394_REQ_ASYNC_READ I receive
-the error code  RAW1394_ERROR_TIMEOUT  - how can I debug this problem ?
+queue_complete_cb() always takes the request as it's argument, so it
+seems only safe to initialize the tq using that, rather than delay it.
 
-how can I know if the problem is with the delivering of the request or 
-with the ack ??
+I'm getting ready to replace the use of tqueue/workqueue for our package
+complete queue (because I currently have it broken, I'll explain that
+later), and this change will make it a bit easier to do cleanly.
 
-This problem comes and goes ( some times it's getting fixed after a few 
-reboots ).
+Index: raw1394.c
+===================================================================
+--- raw1394.c
++++ .svn/tmp/raw1394.c.62500.00001.tmp	2002-10-13 11:33:41.000000000 -0400
+@@ -107,7 +107,7 @@
+         if (req != NULL) {
+                 memset(req, 0, sizeof(struct pending_request));
+                 INIT_LIST_HEAD(&req->list);
+-                HPSB_INIT_WORK(&req->tq, (void(*)(void*))queue_complete_cb, NULL);
++                HPSB_INIT_WORK(&req->tq, (void(*)(void*))queue_complete_cb, req);
+         }
+ 
+         return req;
+@@ -753,7 +753,6 @@
+                 return sizeof(struct raw1394_request);
+         }
+ 
+-        req->tq.data = req;
+         hpsb_add_packet_complete_task(packet, &req->tq);
+ 
+         spin_lock_irq(&fi->reqlists_lock);
 
-I'll appreciate your help
-Eyal
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
