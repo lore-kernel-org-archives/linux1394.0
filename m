@@ -1,36 +1,54 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: Firewire Over Ethernet
-Message-ID: <NDBBLGIKBJENLAMOLFHGOEHCCKAB.mknecht@controlnet.com>
+From: "Michael Scholles" <scholles@ipms.fraunhofer.de>
 MIME-Version: 1.0
-In-Reply-To: <Pine.LNX.4.53.0307031017120.1391@nemesis.cs.yorku.ca>
+Subject: Re: Firewire Over Ethernet
+Reply-to: michael.scholles@ipms.fraunhofer.de
+Message-ID: <3F045C1A.4065.30CF27@localhost>
+In-reply-to: <Pine.LNX.4.53.0307031017120.1391@nemesis.cs.yorku.ca>
+References: <20030703125243.GW501@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul  3 08:25:35 2003
-Content-Type: text/plain;
-	charset="us-ascii"
+Date: Thu Jul  3 07:40:01 2003
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
+Content-description: Mail message body
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>, Ben Collins <bcollins@debian.org>
+To: Andrew Hogue <hogue@cs.yorku.ca>
 Cc: linux1394-devel@lists.sourceforge.net
 
->
+On 3 Jul 2003 at 10:23, Andrew Hogue wrote:
+
+> Hi,
+> 
+> The NEC product that supports firewire over CAT-5 is cool but there's one
+> drawback.  It says on the product sheet that the max speed is only
+> 100Mbps.  This isn't very much considering one of the reasons for using
+> Firewire is that it has a speed of 400Mbps right?
+> 
+> I've seen a chip from Texas instruments (TSB17BA1) which is a 1394b-2002
+> compliant cat5 cable transceiver as well but the max speed is 100Mbps once
+> again.
+> 
 > Why is the speed a max of 100Mbps over cat5?  Why wouldn't it be 1Gbps
 > like gigabit ethernet?
->
-> -- Andrew
->
+> 
+Hello,
 
-1394b specified CAT5 operation only up to 100Mb/S, and then directed
-implemeters to use POF or glass fiber for 200Mb-1.6Gb/S operation.
+currently, the 1394b spec only defines FireWire over CAT-5 at S100, that's 
+simply the reason why. There is additional work going on to define 1394 at S800 
+using Gigabit Ethernet technology, but it will take some time before real 
+products exist for this.
 
-A few of use in the committee saw this as quite limiting from a business
-perspective, but please remember that the last 1394b committee meeting too
-place in 1999, TTBOMK. GigaBit had not really emerged at that point. There
-is work to go beyond this today, both in the specs (newer) and by private
-companies making proprietary solutions.
-
-Cheers,
-Mark
-
+Regards,
+Michael Scholles
+-- 
++---+---+-+-+-+-+ +---------------------------------------+
+|   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
+|___|___|_|_|_|_| | Division Director "Electronic Systems"|
+|   |   |_|_|_|_| | Grenzstrasse 28; 01109 Dresden/Germany|
+|___|___|_|_|_|_| | Phone: +49-(0)351-8823-201            |
+|  __        __ | | Fax:   +49-(0)351-8823-266            |
+| /_   /_   /_  | | michael.scholles@ipms.fraunhofer.de   |
+|/    / /  /_/  | | http://www.ipms.fraunhofer.de         |
++-------+-------+ +---------------------------------------+
 
 
 
