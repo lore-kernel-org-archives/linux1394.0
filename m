@@ -1,34 +1,41 @@
 From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: rawiso update & documentation
-Message-ID: <20021027172005.A19727@morpheus>
-References: <20021025233437.A15431@morpheus> <3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus> <3DBBEBA1.6000108@ict.tuwien.ac.at> <20021027154503.A19415@morpheus> <m3k7k3d1fk.fsf@localhost.localdomain> <20021027164434.B19576@morpheus> <m31y6bv8nt.fsf@localhost.localdomain>
+Message-ID: <20021027171303.A19648@morpheus>
+References: <20021025233437.A15431@morpheus>
 Mime-Version: 1.0
-In-Reply-To: <m31y6bv8nt.fsf@localhost.localdomain>; from hogsberg@users.sourceforge.net on Sun, Oct 27, 2002 at 11:06:30PM +0100
+In-Reply-To: <20021025233437.A15431@morpheus>; from dmaas@maasdigital.com on Fri, Oct 25, 2002 at 11:34:37PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 27 14:21:02 2002
+Date: Sun Oct 27 14:14:02 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: bcollins@debian.org
 
-* Kristian Hogsberg (hogsberg@users.sourceforge.net) wrote:
-> > MPEG-2 TS streams need the entire cycle number mod 8000 for
-> > timestamps... (though maybe they just use the low-order bits, I'm not
-> > sure)
-> 
-> Okay, but I guess this is not the CIP header then?
+Ben, with your permission I'd like to start merging the kernel-side
+rawiso code into trunk.
 
-Right, MPEG-2 TS streams do not use the timestamp field in the CIP
-header. Instead, the timestamps are part of each MPEG-2 TS packet.
-(see IEC 61883-4)
+We are still discussing the libraw1394 user-space interface, but this
+has no effect on the kernel interface or implementation.
 
-> Great, this scheme works quite nicely in amdtp.c
+The major steps in this merge will be:
 
-Good... BTW I have to commend your work on amdtp. The packetization
-code, eg struct fraction, is really nice. This will be very useful for
-libiec61883 =)
+1) add dma.h and dma.c - a small library of functions for dealing with
+   DMA buffers (basically a facade/wrapper around the pci_dma_* API;
+   these may be generally useful to other modules in the future)
+
+2) add iso.h and iso.c, modify hosts.h - this is the kernel-side
+   rawiso interface, which lives in the ieee1394 mid-layer
+
+3) modify ohci1394.c - add OHCI implementation of the rawiso interface
+
+4) modify raw1394.c - expose rawiso to user-space via raw1394
+
+None of these changes should affect the behavior of existing ieee1394
+code, with the one tiny exception of raw1394's poll() method. (and if
+that modification is too contentious, I can avoid it at the cost of a
+few extra syscalls in libraw1394).
 
 Regards,
 Dan
