@@ -1,163 +1,95 @@
-Subject: video1394: approach to enable video1394 capturing with only one framebuffer
+From: Rob Miller <rob@janerob.com>
+Subject: TSB43AB22/A Toshiba patch
+Message-ID: <Pine.LNX.4.61.0502080802200.21283@vista.rtm.home>
 MIME-Version: 1.0
-From: markus.tavenrath@philips.com
-Message-ID: <OF475E83CB.D4EF33A7-ONC1256FA2.004A7EF9-C1256FA2.004CFB42@philips.com>
-Content-Type: multipart/alternative; boundary="=_alternative 004CFB1BC1256FA2_="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  8 06:02:34 2005
+Date: Tue Feb  8 04:15:46 2005
+Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This is a multipart message in MIME format.
---=_alternative 004CFB1BC1256FA2_=
-Content-Type: text/plain; charset="US-ASCII"
+This is a follow-up on the thread "TSB43AB22/A IEEE-1394a-2000 on a 
+Toshiba notebook" at 
+http://sourceforge.net/mailarchive/forum.php?thread_id=6291404&forum_id=5389
 
-Hi,
+I maintain (occasionally) a website for the Toshiba Satellite 5100 at 
+http://www.janerob.com/rob/ts5100 and was directed to this thread and 
+patch by another user.  The patch as posted here does not play nicely with 
+swsusp (in kernel, e.g. 2.6.11-rc3) in that the patched module fails as 
+before after a sequence of "insmod, rmmod, suspend, resume, insmod".  The 
+source site ( http://nemaru.at.infoseek.co.jp/1394.html , in Japanese) has 
+a second version of the patch at the bottom of the page, with a one-line 
+change (dev->current_state = 4;) that fixes this problem.  I have e-mailed 
+the original author asking for some background on the patch and also if he 
+knows a way to automagically detect that the code is needed as discussed 
+in the earlier thread.  Possibly he will reply directly to the list, or I 
+will pass on anything that I hear.
 
-using video1394 with only one frame buffer always produces a lock when 
-waiting for the second image
-All anwers covering this problem states there is no chance to use only one 
-buffer. Even two buffers
-can produce a block (I've verified that). I have to use at least 3 buffers 
-for a stable configuration.
+Alternatively it would seem that a compile option or module parameter 
+would be satisfactory to switch the code fragment on currently, and at 
+least preferable to me :-) over keeping it as an external patch.  Below is 
+such a patch, although I am naive in the ways of kernel hacking and mostly 
+cut-paste-edit what appears to be the correct thing.  It works for me, 
+with this line in my /etc/modules.conf :
 
-To get rid of this limitation (and to find out where it does come from) 
-I've analysed video1394.c and
-probably found the reason in the video1394_ioctl function.
-
-For the following code I assume that we have only one buffer 0. So 
-d->last_buffer must be the same
-as v.buffer = 0
-
-This is an extract of video1394.c, function video1394_ioctl, case 
-VIDEO1394_LISTEN_QUEUE_BUFFER:
-
-                d->buffer_status[v.buffer]=VIDEO1394_BUFFER_QUEUED;
-
-// here we set the branch to buffer 0 
-                if (d->last_buffer>=0)
- d->ir_prg[d->last_buffer][d->nb_cmd-1].branchAddress =
- cpu_to_le32((dma_prog_region_offset_to_bus(&d->prg_reg[v.buffer], 0)
-                                        & 0xfffffff0) | 0x1);
-
-                d->last_buffer = v.buffer;
-// and here we clear the branch to buffer 0
-                d->ir_prg[d->last_buffer][d->nb_cmd-1].branchAddress = 0;
-
-        }
+add options ohci1394 toshiba=1
 
 
-The reason why more than one buffer have to be used it that we let the 
-last buffer branch to the new listen-buffer 
-and clear this branch in the next line, because the last buffer is also 
-the next-buffer. I'm thinking about
-implementing one of two the following solutions:
-
-Solution1 (a really bad had):
-
-If we have only one buffer we have to stop and restart the dma context 
-each time we want to listen
-
-Solution2 (probably a good solution):
-
-Add a new dma prog whoose only job is to wait until a new listen request 
-is done. This dma prog should
-be always the last prog in the dma ctx. This should be the more generic 
-and safe method.
-
-Are there any reasons for not using solution 2? How can i submit my 
-chances when they are done? Does anyone
-have other solutions?
+rob.
 
 
-Greetings,
 
-Markus Tavenrath
---=_alternative 004CFB1BC1256FA2_=
-MIME-Version: 1.0
-Content-Type: text/plain; charset="US-ASCII"
+--- linux-2.6.11-rc3-orig/drivers/ieee1394/ohci1394.c	2004-12-24 22:35:25.000000000 +0100
++++ linux/drivers/ieee1394/ohci1394.c	2005-02-08 13:07:07.000000000 +0100
+@@ -169,6 +169,10 @@
+  module_param(phys_dma, int, 0644);
+  MODULE_PARM_DESC(phys_dma, "Enable physical dma (default = 1).");
 
++static int toshiba __initdata = 0;
++module_param(toshiba, bool, 0);
++MODULE_PARM_DESC(toshiba, "Toshiba Legacy-Free BIOS workaround (default=0).");
++
+  static void dma_trm_tasklet(unsigned long data);
+  static void dma_trm_reset(struct dma_trm_ctx *d);
 
-<br><font size=2 face="Courier New">Hi,</font>
-<br>
-<br><font size=2 face="Courier New">using video1394 with only one frame
-buffer always produces a lock when waiting for the second image</font>
-<br><font size=2 face="Courier New">All anwers covering this problem states
-there is no chance to use only one buffer. Even two buffers</font>
-<br><font size=2 face="Courier New">can produce a block (I've verified
-that). I have to use at least 3 buffers for a stable configuration.</font>
-<br>
-<br><font size=2 face="Courier New">To get rid of this limitation (and
-to find out where it does come from) I've analysed video1394.c and</font>
-<br><font size=2 face="Courier New">probably found the reason in the video1394_ioctl
-function.</font>
-<br>
-<br><font size=2 face="Courier New">For the following code I assume that
-we have only one buffer 0. So d-&gt;last_buffer must be the same</font>
-<br><font size=2 face="Courier New">as v.buffer = 0</font>
-<br>
-<br><font size=2 face="Courier New">This is an extract of video1394.c,
-function video1394_ioctl, case VIDEO1394_LISTEN_QUEUE_BUFFER:</font>
-<br>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; d-&gt;buffer_status[v.buffer]=VIDEO1394_BUFFER_QUEUED;</font>
-<br>
-<br><font size=2 face="Courier New">// here we set the branch to buffer
-0 </font>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; if (d-&gt;last_buffer&gt;=0)</font>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; d-&gt;ir_prg[d-&gt;last_buffer][d-&gt;nb_cmd-1].branchAddress
-=</font>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; cpu_to_le32((dma_prog_region_offset_to_bus(&amp;d-&gt;prg_reg[v.buffer],
-0)</font>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &amp;
-0xfffffff0) | 0x1);</font>
-<br>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; d-&gt;last_buffer = v.buffer;</font>
-<br><font size=2 face="Courier New">// and here we clear the branch to
-buffer 0</font>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
-&nbsp; &nbsp; &nbsp; d-&gt;ir_prg[d-&gt;last_buffer][d-&gt;nb_cmd-1].branchAddress
-= 0;</font>
-<br>
-<br><font size=2 face="Courier New">&nbsp; &nbsp; &nbsp; &nbsp; }</font>
-<br>
-<br>
-<br><font size=2 face="Courier New">The reason why more than one buffer
-have to be used it that we let the last buffer branch to the new listen-buffer
-</font>
-<br><font size=2 face="Courier New">and clear this branch in the next line,
-because the last buffer is also the next-buffer. I'm thinking about</font>
-<br><font size=2 face="Courier New">implementing one of two the following
-solutions:</font>
-<br>
-<br><font size=2 face="Courier New">Solution1 (a really bad had):</font>
-<br>
-<br><font size=2 face="Courier New">If we have only one buffer we have
-to stop and restart the dma context each time we want to listen</font>
-<br>
-<br><font size=2 face="Courier New">Solution2 (probably a good solution):</font>
-<br>
-<br><font size=2 face="Courier New">Add a new dma prog whoose only job
-is to wait until a new listen request is done. This dma prog should</font>
-<br><font size=2 face="Courier New">be always the last prog in the dma
-ctx. This should be the more generic and safe method.</font>
-<br>
-<br><font size=2 face="Courier New">Are there any reasons for not using
-solution 2? How can i submit my chances when they are done? Does anyone</font>
-<br><font size=2 face="Courier New">have other solutions?</font>
-<br>
-<br>
-<br><font size=2 face="Courier New">Greetings,</font>
-<br>
-<br><font size=2 face="Courier New">Markus Tavenrath</font>
---=_alternative 004CFB1BC1256FA2_=--
+@@ -3180,6 +3184,7 @@
+  	return err;				\
+  } while (0)
+
++
+  static int __devinit ohci1394_pci_probe(struct pci_dev *dev,
+  					const struct pci_device_id *ent)
+  {
+@@ -3188,12 +3193,28 @@
+  	struct hpsb_host *host;
+  	struct ti_ohci *ohci;	/* shortcut to currently handled device */
+  	unsigned long ohci_base;
++ 
++	u16  toshiba_data;
+
+  	if (version_printed++ == 0)
+  		PRINT_G(KERN_INFO, "%s", version);
+
++	if (toshiba) {
++	  dev->current_state = 4;
++	  pci_read_config_word(dev,PCI_CACHE_LINE_SIZE,&toshiba_data);
++	}
++
+          if (pci_enable_device(dev))
+  		FAIL(-ENXIO, "Failed to enable OHCI hardware");
++
++	if (toshiba) {
++	  mdelay(10);
++	  pci_write_config_word(dev,PCI_CACHE_LINE_SIZE,toshiba_data);
++	  pci_write_config_word(dev,PCI_INTERRUPT_LINE,dev->irq);
++	  pci_write_config_dword(dev,PCI_BASE_ADDRESS_0,pci_resource_start(dev, 0));
++	  pci_write_config_dword(dev,PCI_BASE_ADDRESS_1,pci_resource_start(dev, 1));
++	}
++
+          pci_set_master(dev);
+
+  	host = hpsb_alloc_host(&ohci1394_driver, sizeof(struct ti_ohci), &dev->dev);
 
 
 
