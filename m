@@ -1,89 +1,68 @@
-From: "James Goodwin" <jamesg@filanet.com>
-Subject: RE: RFC: patch to change sbp2's default scsi behavior
-Message-ID: <OLEAJILPACPICKCLJJHCEELFDEAA.jamesg@filanet.com>
+Subject: Re: Changes to hpsb_send_packet()
+References: <m3bs5phxoi.fsf@DK300KRH.bang-olufsen.dk>
+	<3DB2FC0E.6000104@ict.tuwien.ac.at>
+	<m3wuobx01v.fsf@localhost.localdomain>
+	<3DB42E49.8040007@ict.tuwien.ac.at>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <3DB42E49.8040007@ict.tuwien.ac.at>
+Message-ID: <m3of9nww5p.fsf@localhost.localdomain>
 MIME-Version: 1.0
-In-Reply-To: <E183ULF-0006Jv-00@usw-sf-list2.sourceforge.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 10:18:03 2002
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 21 10:16:04 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Hi Ben,
+Manfred Weihs <weihs@ict.tuwien.ac.at> writes:
 
-> This patch totally removes some of the mechanism in sbp2 to change
-> cmds-per-lun and max-outstanding commands. I'm not sure, but I believe
-> the old logic may have been a little incorrect.
+> Kristian Hogsberg wrote:
+> > No, I get it.  In short, you've moved the loopback functionality down
+> > one level.
+> 
+> exactly.
+> 
+> > (except that the indentation is,
+> > erhm... a bit random).
+> 
+> Is it? Maybe I should have a look at it using another text editor. But
+> that is probably a general issue, when several people work on one
+> piece of code: Some use tabs for indentation, some spaces, some a
+> mixture; and those, who use spaces, use a different number of spaces...
 
-Thanks for cleaning up some of this.    =)
+Sorry, the indentation is ok, it's just that here and there there's no
+space around binary operators, the braces of an if-statement start on
+a separate line, most of the lines are over 80 chars wide...
 
-Many of these defines and load options were sort of hacked-in because of
-sbp2 bridge/drive firmware bugs (and for debugging).
+> > I was thinking that we could change the
+> > hpsb_packet_received() prototype to accept a data pointer and a header
+> > pointer, so we dont have to concatenate header and data in
+> > hpsb_send_packet().
+> 
+> Nice idea. The changes in the lowlevel drivers would be trivial and we
+> would avoid that memory allocation and concatenation.
 
-> Of main interest are these defines I have now:
->
-> #define SBP2_MAX_CMDS_PER_LUN   8
-> #define SBP2_MAX_SCSI_QUEUE    (SBP2_MAX_CMDS_PER_LUN *
-> SBP2SCSI_MAX_SCSI_IDS)
-> #define SBP2_MAX_COMMAND_ORBS  SBP2_MAX_SCSI_QUEUE
->
-> This sets the scsi host cmd_per_lun and can_queue. I think that
-> cmds-per-lun multiplied by by number of devices per host we support is a
-> fair estimation of the total commands outstanding we can have.
->
-> Now, it might be safer to do 1 command per lun. Even still, we should
-> have enough command orbs, and scsi queue slots to handle atleast 1
-> command per lun that we support (so 16 total). I've never heard of a
-> host card not being able to handle that (and with per-node-tlabel's we
-> can actually support a shitload with lots of nodes now).
->
-> James, do you see anything wrong with the above logic, or with the
-> attached patch? Maybe we should still support the cmds-per-lun module
-> option (I'd like it much better if it were per-node though), but let me
-> know.
+Yeah, it also allows for some flexibility in the low-level
+driver... if some controller splits up header and payload, the lowlevel
+driver doesn't need to concatenate this.
 
-Note: The SBP2_MAX_CMDS_PER_LUN define is the closest I came to controlling
-max commands per sbp2 node (which is also what I'd desired).    =)
+> > While we're at it, what's the async_send stuff for?  I can see you can
+> > fill out the header in userspace and then send it as-is using this
+> > functionality, but why would you want to?
+> 
+> For handling asyncronous transactions from user space. I implemented
+> the mechanism to get a notification in userspace, when an asynchronous
+> request to a mapped address arrives. Then in user space I handle that
+> request, generate the response packet and send it using this
+> raw1394_async_send.
 
-Yes, the above is much cleaner (and are good numbers - note: from what I've
-seen, the Linux I/O subsystem does an excellent job of taking advantage of
-overlapped commands, e.g. SBP2_MAX_CMDS_PER_LUN).... But...
+Hmm... so you handle the entire transaction in userspace -
+interesting.  And you prevent the core stack from sending by returning
+a negative rcode in the highlevel handler?  Wouldn't it be easier to
+just reuse ohci1394.c and rewrite the rest of the stack in userspace? :-)
 
-1) I've seen some sbp2 devices/bridges which have problems with overlapped
-commands under heavy stress. Spent a lot of unfruitful time trying to narrow
-down whether there was a sbp2 driver or sbp2 firmware issue, and determined
-that the sbp2 firmware (on certain devices) somehow missed a doorbell once
-in a while when running stress (with overlapped commands). I had verified
-that the newer Oxsemi bridges handled many overlapped commands (with heavy
-stress), with no problems at all. So, suggestion would be that we leave a
-module load option for adjusting SBP2_MAX_CMDS_PER_LUN... or, keep the
-serialize_io load option (see 2) below).
-
-2) I've also run into one really badly behaved sbp2 device which would not
-operate reliably if there even sbp2 operations on-going to other nodes
-(quite bizarre). So, I added the serialize_io load option for this case, and
-to aid in any debugging of the sbp2 driver (SMP issues, etc.). We might want
-to consider keeping this load option (for debugging purposes).
-
-Note that many of the advanced scsi drivers support driver load options for
-some of these queuing parameters, to help deal with buggy devices, tune
-command tagged queuing depths, etc.
-
-Anyway, just a couple comments...
-
-Cheers,
---James
-p.s. It's also very good that you're ripping some of the 1394 packet code
-out of the sbp2 driver. I did some of the packet pool stuff originally
-because the driver was created for an embedded system running an older linux
-kernel (where kmallocs in the critical I/O path was not such a good thing).
-
-
-
-
+Kristian
 
 
 
