@@ -1,33 +1,30 @@
-Subject: Re: Address Register Mapping
+Subject: Re: [PATCH] nodemgr rmmod hang fix
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <41BA0C32.4030607@raytheon.com>
-References: <41BA0C32.4030607@raytheon.com>
-Message-Id: <1102826436.13515.5.camel@kino.dennedy.org>
+In-Reply-To: <41BB46AC.3030400@informatik.uni-bremen.de>
+References: <41BB46AC.3030400@informatik.uni-bremen.de>
+Message-Id: <1102826213.13515.1.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 11 20:48:03 2004
+Date: Sat Dec 11 20:44:06 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Crocombe <rwcrocombe@raytheon.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Arne Caspari <arnem@informatik.uni-bremen.de>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, linux1394@modernduck.com
 
-Yes, for example, we use this functionality in libiec61883 to let an
-application virtually host and respond to read and lock transactions
-against "plug control register" addresses defined in IEC 61883
-specification.
+Please always send patches in unified format.
 
-On Fri, 2004-12-10 at 13:50 -0700, Robert Crocombe wrote:
-> I am looking for a way to simulate the behavior of a device while the 
-> hardware is under design.  Part of this is Firewire traffic.  From 
-> looking through the raw1394.[c,h] files, I see the various arm_* 
-> functions, which appear to provide this necessary functionality.  Before 
-> I go haring off into some odd direction, I would just like to confirm 
-> with more experienced developers that my understanding is correct: that 
-> I would be able to receive asynchronous commands directed to various 
-> addresses and respond with the data that the real device, were it 
-> present, would generate.
-
+On Sat, 2004-12-11 at 20:12 +0100, Arne Caspari wrote:
+> Hi List,
+> 
+> This patch is a slightly more complete patch to the nodemgr than the 
+> patch Jody McIntyre sent about a month ago.
+> 
+> Jody missed one situation where the serialize semaphore is not upped. I 
+> think it should be save to apply.
+> 
+> /Arne
+> 
 
 
 
