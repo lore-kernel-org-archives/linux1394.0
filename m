@@ -1,89 +1,53 @@
-From: Jose Sanchez <joseos@okstate.edu>
-Subject: Re: Programming using the firewire interface
-Message-id: <3EA31436.70607@okstate.edu>
-MIME-version: 1.0
-References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes>
- <3EA18F3D.4090603@okstate.edu> <20030419221005.B18167@morpheus>
+Subject: Re: Problem to mount a DVD-Rom
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <3EA008CE.1F3D391F@st.com>
+References: <3EA008CE.1F3D391F@st.com>
+Message-Id: <1050853641.24707.37.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 20 12:43:04 2003
-Content-type: text/plain; format=flowed; charset=us-ascii
-Content-transfer-encoding: 7bit
+Date: Sun Apr 20 08:49:04 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
+To: david.baranes@st.com
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi, I installed libdc1394 and libraw1394, modprobe ohci1394 and 
-ieee1394. Then I tried to run the examples and got this problem opening 
-video1394.
+On a second reading of this, I believe your suspicion is correct that
+there is some compatibility problem with the filesystem, and this is not
+a Linux1394 sbp2 driver or SCSI problem. DVD Video uses the UDF
+filesystem whereas data discs are ISO 9660. Which are you using? I don't
+have much experience with DVD Data discs, but I have been able to read a
+large number of Audio CDs and mastered DVD-Videos in my sbp2 drives
+under Linux with no problems. Also, I have authored several DVD-Videos
+under Windows burned with Prassimi (sp?), and these were readable under
+Linux--even some very full discs I converted from VHS films.
 
-linux:/home/jose/Documents/libdc1394-0.9.1/examples # ./dc1394_vloopback
-CAMERA INFO
-===============
-Node: 1
-CCR_Offset: 15728640x
-UID: 0x0814436100000e0f
-Vendor: Unibrain        Model: Fire-i 1.2
-
-CAMERA INFO
-===============
-Node: 2
-CCR_Offset: 15728640x
-UID: 0x0814436100000ecc
-Vendor: Unibrain        Model: Fire-i 1.2
-
-(dc1394_capture.c) unable to open video1394 device /dev/video1394/0
-dc1394_capture.c: Not a directory
-unable to setup camera- check line 442 of dc1394_vloopback.c to make sure
-that the video mode,framerate and format are supported
-: Illegal seek
-is one supported by your camera
-
-Should I install something else, I also run testlibraw and seems to be 
-working:
-
-linux:/home/jose/Documents/libdc1394-0.9.1/examples # testlibraw
-successfully got handle
-current generation number: 1
-1 card(s) found
-  nodes on bus:  3, card name: ohci1394
-using first card found: 3 nodes on bus, local ID is 0, IRM is 0
-
-doing transactions with custom tag handler
-trying to send read request to node 0... completed with value 0x69a61a11
-trying to send read request to node 1... completed with value 0xffffffff
-trying to send read request to node 2... completed with value 0xffffffff
-
-using standard tag handler and synchronous calls
-trying to read from node 0... completed with value 0x90eb1a11
-trying to read from node 1... completed with value 0xffffffff
-trying to read from node 2... completed with value 0xffffffff
-
-testing FCP monitoring on local node
-got fcp command from node 0 of 8 bytes: 01 23 45 67 89 ab cd ef
-got fcp response from node 0 of 8 bytes: 01 23 45 67 89 ab cd ef
-
-polling for leftover messages
-
-What else should I install or configure?  
-
-Thanks
-
-Jose
-
-Dan Maas wrote:
-
->>dc1394_control.h:28:32: libraw1394/raw1394.h: No such file or directory
->>    
->>
->
->You need to install libraw1394. Either install it as a package from
->your Linux distro, or download and compile the latest version from our
->SVN repository (http://www.linux1394.org).
->
->Regards,
->Dan
->  
->
+On Fri, 2003-04-18 at 10:16, David Baranes wrote:
+> Hello,
+> 
+> We have met a problem when trying to mount a DVD-Rom on
+> a Linux box. The DVDs we want to read have been recorded using "GEAR pro
+> DVD for Windows" and with the ISO/UDF option. We're using Linux
+> 2.4.14_18 with the Red Hat 7.8 Distribution.
+> 
+> We think that this is a file system problem. We've tried to mount the
+> volume with the the ISO9660 option; we can  access some files of the DVD
+> but still, files located at the and of the DVD are not readable (the
+> kernel is complaining about not supporting interleaved files and file
+> size being 0). When we try to mount the device with the UDF option, the
+> process is aborted because the driver can not find the VRS. Here are the
+> command we have tried :
+> 
+> # mount -t udf  /dev/cdrom /mnt/cdrom -o bs=2048
+> # mount -t iso9660 /dev/cdrom /mnt/cdrom
+> 
+> Maybe this problem has already been experimented and possibly solved by
+> some of you.
+> We would be greatfull to get some feedback of you.
+> 
+> Regards
+> David Baranes
+> 
 
 
 
