@@ -1,43 +1,31 @@
-Subject: Re: Interrupt sharing causing I/O errors when writing to Firewire IDE 
- disks?
-In-Reply-To: Message from Justin Cormack <justin@street-vision.com> 
-   of "22 Oct 2003 12:34:54 BST." <1066822494.1336.96.camel@lotte.street-vision.com> 
-References: <20031021141448.W70594@newt.phys.unsw.edu.au> 
- <20031021143833.GD518@phunnypharm.org> <E1AC3th-0000X0-00@jelly.buzzard.me.uk>
-   <1066822494.1336.96.camel@lotte.street-vision.com>
-Mime-Version: 1.0
-From: Jonathan Buzzard <jonathan@buzzard.me.uk>
-Message-Id: <E1ACHjW-00019c-00@jelly.buzzard.me.uk>
+From: Andrew de Quincey <adq@lidskialf.net>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem
+References: <200310170024.01678.adq_dvb@lidskialf.net> <20031017011438.GJ866@phunnypharm.org> <200310170935.32397.adq_dvb@lidskialf.net>
+In-Reply-To: <200310170935.32397.adq_dvb@lidskialf.net>
+MIME-Version: 1.0
+Message-Id: <200310221244.09091.adq@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 22 06:42:08 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Oct 22 06:12:12 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux1394-user@lists.sourceforge.net
+To: Andrew de Quincey <adq_dvb@lidskialf.net>, Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-justin@street-vision.com said:
-> Sounds like your sbp2 adaptor may not have support for LBA48. Was it
-> sold with a 250GB drive? 
+On Friday 17 Oct 2003 9:35 am, Andrew de Quincey wrote:
+> > Well, we only got one selfid, and only show one active node. This is all
+> > outside the realm of the kernel, and down to the hardware. We can't
+> > force it to see something, we can only probe what it tells us is there.
+> > And it's not telling us about the iPod.
+> >
+> > Is this the same whether the iPod is attached at module load or not?
+>
+> Yeah, I've tried lots of different combinations.. plugging it in after the
+> modules are loaded, leaving it in, replugging it etc with no luck.
 
-No it does, it is a Lacie d2 thingy specifically sold with a 250GB
-drive in it.
-
-> Otherwise try a sensible filesystem, like ext2 and see if that works -
-> I am not sure FAT works on very large partitions. But it sounds like
-> the symptoms of LBA48 not being there. 
-
-Not really, because it is fine under Windows 2000. FAT may indeed not
-work well on very large partitions, but this drive needs to be
-shared between Linux and Windows so my hands are somewhat tied.
-
-JAB.
-
-
--- 
-Jonathan A. Buzzard                 Email: jonathan (at) buzzard.me.uk
-Northumberland, United Kingdom.       Tel: +44 1661-832195
-
+Hi, any update on things you want me to try out?
 
 
 
