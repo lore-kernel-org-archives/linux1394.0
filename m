@@ -1,42 +1,45 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: cold plugged drives and sbp2 login timeouts
-Message-ID: <20031023195405.GA7925@codepoet.org>
-Reply-To: andersen@codepoet.org
-Mime-Version: 1.0
+From: Andrew de Quincey <adq_dvb@lidskialf.net>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem --update
+References: <200310170024.01678.adq_dvb@lidskialf.net> <20031022152725.GA518@phunnypharm.org> <200310221922.44543.adq_dvb@lidskialf.net>
+In-Reply-To: <200310221922.44543.adq_dvb@lidskialf.net>
+MIME-Version: 1.0
+Message-Id: <200310230136.22824.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct 23 13:00:07 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Oct 23 12:38:09 2003
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-After running a number of tests, I found that this change to
-nodemgr.c is responsible for the problems I have been seeing.
+On Wednesday 22 October 2003 19:22, Andrew de Quincey wrote:
+> > Can you give me the run down so far of your problem again. Sorry, I've
+> > been dealing with so many issues the past couple of days, I've lost some
+> > details. Just a quick summary of what kernels/linux1394 code works and
+> > doesn't work.
+>
+> Yeah, know the feeling :)
+>
+> Anyway:
+>
+> 2.6.0-test7 doesn't work (I've tried both modules and statically linked)
+> 2.5.30 doesn't work (the earliest I've tried so far)
+> 2.4.20 works.
+> 2.4.21 works.
+>
+> I will try 2.4.22 tomorrow (too much wine right now :)
 
-    http://www.linux1394.org/viewcvs/ieee1394/trunk/nodemgr.c?r1=953&r2=967
-    "Fix sending of PHY config packet so that a proper root node gets selected."
+Hmm, I've tried 2.4.21 again and 2.4.22. Neither work!
 
-Applying this patch, which merely reverts a line from the above
-linked change, makes everything work perfectly for me once again.
+Weird, I thought I had it working on 2.4.21.. but it may actually have been an 
+earlier version; not uploaded anything to it for ages.
 
---- ieee1394/nodemgr.c~	2003-10-23 03:57:22.000000000 -0600
-+++ ieee1394/nodemgr.c	2003-10-23 04:57:40.000000000 -0600
-@@ -1237,7 +1237,7 @@
- 	/* If there is no bus manager then we should set the root node's
- 	 * force_root bit to promote bus stability per the 1394
- 	 * spec. (8.4.2.6) */
--	if (host->busmgr_id == 0xffff && host->node_count > 1)
-+	if (host->busmgr_id == 0x3f && host->node_count > 1)
- 	{
- 		u16 root_node = host->node_count - 1;
- 		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
+Its working fine in Windows XP however (dual booted on the same machine).
 
- -Erik
+I will continue going backwards through the 2.4 series.
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
 
 
 
