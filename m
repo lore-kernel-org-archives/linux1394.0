@@ -1,36 +1,48 @@
-From: a.neundorf-work@gmx.net
+From: Wang Zhi <wangzhi@liming.com>
+Message-ID: <000f01c329b5$2f7fcd30$0a0345a8@wangzhi>
+Subject: Is a 1394-based wire connection between 2 Linux host feasible?
 MIME-Version: 1.0
-References: <000f01c329b5$2f7fcd30$0a0345a8@wangzhi>
-Subject: Re: Is a 1394-based wire connection between 2 Linux host feasible?
-Message-ID: <24261.1054635086@www61.gmx.net>
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_000C_01C329F8.3D96D830"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  3 03:12:04 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Tue Jun  3 02:46:02 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-> Hi, 
->     I have been think about a problem for several days. Is there a 
-> solution for 2 Linux hosts with a 1394 adapter card on each connected to 
-> one another through a wire? Each can send and receive packet to and from 
-> the other through user space APIs. Note that the data transfer should be 
-> reliable but without any TCP/IP protocol involved in. 
->     Anybody could help me? 
- 
-You could implement a server side app, which maps an memory area for writing
-by others and which 
-catches the arm events. Then you can simply write the data using
-raw1394_write() to the other host. 
- 
-Bye 
-Alex 
- 
+This is a multi-part message in MIME format.
 
--- 
-+++ GMX - Mail, Messaging & more  http://www.gmx.net +++
-Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+------=_NextPart_000_000C_01C329F8.3D96D830
+Content-Type: text/plain; charset="gb2312"
+Content-Transfer-Encoding: base64
 
+SGksDQogICAgSSBoYXZlIGJlZW4gdGhpbmsgYWJvdXQgYSBwcm9ibGVtIGZvciBzZXZlcmFsIGRh
+eXMuIElzIHRoZXJlIGENCnNvbHV0aW9uIGZvciAyIExpbnV4IGhvc3RzIHdpdGggYSAxMzk0IGFk
+YXB0ZXIgY2FyZCBvbiBlYWNoIGNvbm5lY3RlZCB0bw0Kb25lIGFub3RoZXIgdGhyb3VnaCBhIHdp
+cmU/IEVhY2ggY2FuIHNlbmQgYW5kIHJlY2VpdmUgcGFja2V0IHRvIGFuZCBmcm9tDQp0aGUgb3Ro
+ZXIgdGhyb3VnaCB1c2VyIHNwYWNlIEFQSXMuIE5vdGUgdGhhdCB0aGUgZGF0YSB0cmFuc2ZlciBz
+aG91bGQgYmUNCnJlbGlhYmxlIGJ1dCB3aXRob3V0IGFueSBUQ1AvSVAgcHJvdG9jb2wgaW52b2x2
+ZWQgaW4uDQogICAgQW55Ym9keSBjb3VsZCBoZWxwIG1lPw0K
+
+------=_NextPart_000_000C_01C329F8.3D96D830
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: text/plain; charset="gb2312"
+
+PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
+L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
+IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
+PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj5IaSw8L0ZPTlQ+PC9ESVY+DQo8RElWPjxGT05U
+IHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgSSBoYXZlIGJlZW4gdGhpbmsgYWJvdXQgYSBwcm9i
+bGVtIGZvciANCnNldmVyYWwgZGF5cy4gSXMgdGhlcmUgYSBzb2x1dGlvbiBmb3IgMiBMaW51eCBo
+b3N0cyB3aXRoJm5ic3A7YSAxMzk0IGFkYXB0ZXIgDQpjYXJkIG9uIGVhY2gmbmJzcDtjb25uZWN0
+ZWQgdG8mbmJzcDtvbmUgYW5vdGhlciB0aHJvdWdoIGEgd2lyZT8gRWFjaCBjYW4gc2VuZCANCmFu
+ZCByZWNlaXZlIHBhY2tldCB0byBhbmQgZnJvbSB0aGUgb3RoZXImbmJzcDt0aHJvdWdoJm5ic3A7
+dXNlciBzcGFjZSBBUElzLiBOb3RlIA0KdGhhdCB0aGUgZGF0YSB0cmFuc2ZlciBzaG91bGQgYmUg
+cmVsaWFibGUgYnV0IHdpdGhvdXQgYW55IFRDUC9JUCBwcm90b2NvbCANCmludm9sdmVkIGluLjwv
+Rk9OVD48L0RJVj4NCjxESVY+PEZPTlQgc2l6ZT0yPiZuYnNwOyZuYnNwOyZuYnNwOyBBbnlib2R5
+IGNvdWxkIGhlbHAgDQptZT88L0ZPTlQ+PC9ESVY+PC9CT0RZPjwvSFRNTD4NCg==
+
+------=_NextPart_000_000C_01C329F8.3D96D830--
 
 
 
