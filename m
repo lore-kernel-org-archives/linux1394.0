@@ -1,67 +1,79 @@
-From: Georg Nikodym <georgn@somanetworks.com>
-Subject: possible bug in sbp2/ieee1394_transactions on 2.5.74
-Message-Id: <20030707111830.026ad0ad.georgn@somanetworks.com>
-Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
- micalg="pgp-sha1"; boundary="=.u051x.QVnSe0Gh"
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+References: <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com>
+Subject: Re: raw1394 dropping packets without notice
+Message-ID: <3679.1057576889@www2.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul  7 08:19:18 2003
+Date: Mon Jul  7 04:22:12 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Bernhard Brunner <brn@iis.fhg.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
---=.u051x.QVnSe0Gh
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Hi all, 
+ 
+> Hi Dan,  
+> On Thu, 3 Jul 2003 23:44:31 -0400, you wrote: 
+> 
+> >I think I know what might be happening... Originally, the rawiso 
+> >reception code checked the timestamps of successive packets to detect 
+> >overflows. But I removed this check because some users don't expect to 
+> >receive a packet on every cycle, and were seeing spurious overflow 
+> >flags. 
+ 
+Yes, I think this is right. At least e.g. here the device doesn't transmit
+every 
+cycle, from time to time it leaves one cycle free. 
+ 
+> Ok, but from the source code I expected the overflow count to 
+> increment when the DMA buffer gets full. This obviously doesn't 
+ 
+I see the same here. Which value for the parameter irq_interval do you use ?
 
-So I've finally got around to taking the 2.5 plunge (ieee1394
-support and reported problems therewith scared me off).
+If you are using 1, you are in packet_per_buffer mode. In this mode I also
+don't 
+receive all packets but the dropped counter doesn't increase 
+In the bufferfill mode the dropped counter seems to work much better. Also
+note 
+that the dropped counter doesn't accumulate, see libraw1394/iso.c 
+_raw1394_iso_dropped(); 
+Now I mlock()ed my user buffers and set the thread which handles the
+firewire 
+events to realtime scheduling (SCHED_FIFO), this helps quite good. 
+OTOH in bufferfill mode I received all packets without mlock()ing and 
+SCHED_FIFO, except the last two packets under certain circumstances. 
+ 
+IOW, the missing packets in bufferfill mode were exactly reproducable, in 
+packet_per_buffer mode I can't predict whether or how much packets will be 
+lost/missed/dropped. 
+ 
+... 
+> >> increase the number of buffers, I observe a significant increase in 
+> >> system load, that is apparently caused by the 1394 drivers.  On a 
+> >> 1.6 GHz machine that's about 20% CPU load for 1000 buffers, but 
+> >> nearly 70% for 8000 buffers. This can't be normal or is it? 
+> > 
+> >I would not expect this behavior. With irq_interval=1, you are getting 
+> >an interrupt for each packet. The size of the buffer should not 
+> >matter... 
+> > 
+> >A very large buffer might reduce the amount of free RAM to the point 
+> >where your program goes into swap - do you know if this is happening? 
+> No, there's definitely no swapping involved. 
+ 
+Here on a PIII/450 128 MB the cpu is more or less at 100 %. 
+(xosview show approx. 20 % user, the rest sys) 
+ 
+Bye 
+Alex 
+  
 
-Anyway, I've enabled spin-lock debugging and my messages file is filling
-with things like:
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
 
-Jul  4 22:29:55 keller kernel: Call Trace:
-Jul  4 22:29:55 keller kernel:  [__might_sleep+99/112] __might_sleep+0x63/0x70
-Jul  4 22:29:55 keller kernel:  [hpsb_get_tlabel+87/452] hpsb_get_tlabel+0x57/0x1c4
-Jul  4 22:29:55 keller kernel:  [hpsb_make_writepacket+119/236] hpsb_make_writepacket+0x77/0xec
-Jul  4 22:29:55 keller kernel:  [sbp2util_allocate_write_packet+40/84] sbp2util_allocate_write_packet+0x28/0x54
-Jul  4 22:29:55 keller kernel:  [sbp2_link_orb_command+80/364] sbp2_link_orb_command+0x50/0x16c
-Jul  4 22:29:55 keller kernel:  [sbp2_send_command+194/208] sbp2_send_command+0xc2/0xd0
-...
+Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
 
-on every access to my FW drive.  Seems to be a result of the:
-
-	down(&tp->count);
-
-in drivers/ieee1394/ieee1394_transactions.c:hpsb_get_tlabel()
-
-For my purposes it's adequate to simply turn off the spin-lock
-debugging.
-
-As an aside, if this is a real bug in sbp2, then I'm thinking that Dave
-Miller's line of reasoning about mailing lists being superior to bug
-databases is flawed.  I've reported this issue once, I've worked around
-it and will not be reporting it again (at least until my machine breaks
-and I trace the breakage to this particular issue).  Moreover, I won't
-be reporting any problems elsewhere in the system that could be caught
-by spin-lock debugging.  So while I too detest dealing with bugzilla and
-I feel a certain affinity for Miller's position, I can't help but feel
-that the status quo is sub-optimal.
-
--g
-
---=.u051x.QVnSe0Gh
-Content-Type: application/pgp-signature
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.2 (GNU/Linux)
-
-iD8DBQE/CY9QoJNnikTddkMRArKQAJ0SNJx2vnIgKyyicJIhE9notMqtDgCgmMjH
-eQyvS8uuHIHqakP2hzFyiJc=
-=3vHB
------END PGP SIGNATURE-----
-
---=.u051x.QVnSe0Gh--
 
 
 
