@@ -1,51 +1,146 @@
-Subject: Re: Finding nodes on Bus
-From: Steve Kinneberg <kberg@[66.93.44.164]>
-In-Reply-To: <200402121003.44766.alois.flamme@gmx.de>
-References: <200402120902.00486.alois.flamme@gmx.de>
-	 <21242.1076575089@www51.gmx.net>  <200402121003.44766.alois.flamme@gmx.de>
-Message-Id: <1076601288.3848.10.camel@dell.kberg.us>
-Mime-Version: 1.0
+From: "Matt Pujol" <matt.pujol@lsil.com>
+Subject: RE: stds-1394: Node_Capabilities configuration ROM entry
+Message-ID: <LCEIIHMNDMMNBIKJGOEKEEMPEHAA.matt.pujol@lsil.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_000F_01C3F13F.134887E0"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 07:57:00 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 12 07:08:03 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alois Flammensboeck <alois.flamme@gmx.de>
-Cc: Alexander Neundorf <a.neundorf-work@gmx.net>, linux1394-devel@lists.sourceforge.net
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2004-02-12 at 01:03, Alois Flammensboeck wrote:
-> > Try raw1394_get_port_info(), and then for every port
-> > raw_1394_get_nodecount().
-> 
-> That is clear but where can I find Vendor-Id's and the Node-Names from these 
-> nodes like I can get it from config rom for the local node and like i can see 
-> it on /proc/bus/ieee1394/devices ?
+This is a multi-part message in MIME format.
 
-If you look for a set of messages from Ben and myself sent on February
-2, with the subject "Re: libraw1394 config rom update patches - take 2",
-you will find that 2 of them have a file attached called csr_dump.c.  It
-will dump the complete ConfigROM contents of all attached nodes.  I
-recommend using the version in Ben's email.  To build it, you will need
-a copy of csr1212.c and csr1212.h from the trunk line of the kernel code
-and link it against libraw1394 version 0.10.0.
+------=_NextPart_000_000F_01C3F13F.134887E0
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 
-Hope it helps.
+FYI....I found this on the 1394 Trade Association reflector...It may be of
+interest to those maintaining the Bus Manager.
+-----Original Message-----
 
-> 
-> Bye 
-> Alois
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF.Net is sponsored by: Speed Start Your Linux Apps Now.
-> Build and deploy apps & Web services for Linux with
-> a free DVD software kit from IBM. Click Now!
-> http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-> 
+From: owner-stds-1394@majordomo.ieee.org
+
+[mailto:owner-stds-1394@majordomo.ieee.org] On Behalf Of Peter Johansson
+
+Sent: Wednesday, February 11, 2004 1:24 PM
+
+To: IEEE 1394
+
+Cc: 1394 TA; P1394.1
+
+Subject: stds-1394: Node_Capabilities configuration ROM entry
+
+Does anyone know of ANY software ANYWHERE that makes use of the
+
+Node_Capabilities entry in the root directory of configuration ROM? Or that
+
+would fail if the entry were absent?
+
+I'm submitting a comment on P1394.1 Draft 2.0 to suggest that the entry be
+
+obsoleted.
+
+
+
+Regards,
+
+Peter Johansson
+
+Congruent Software, Inc.
+
+98 Colorado Avenue
+
+Berkeley, CA 94707
+
+(510) 527-3926
+
+(510) 527-3856 FAX
+
+PJohansson@ACM.org
+
+
+Regards,
+
+Matt
+
+/***********************
+Matt Pujol
+CoreWare Product Marketing
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
+
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
+
+
+------=_NextPart_000_000F_01C3F13F.134887E0
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML><HEAD>
+<META http-equiv=3DContent-Type content=3D"text/html; charset=3Diso-8859-1">
+<META content=3D"MSHTML 6.00.2800.1276" name=3DGENERATOR></HEAD>
+<BODY>
+<DIV><FONT face=3DArial size=3D2><SPAN class=3D474210015-12022004>FYI....I =
+found this=20
+on the 1394 Trade Association reflector...It may be of interest to those=20
+maintaining the Bus Manager.</SPAN></FONT></DIV>
+<DIV><FONT face=3DArial size=3D2><SPAN class=3D474210015-12022004><FONT siz=
+e=3D2>
+<P>-----Original Message-----</P>
+<P>From: owner-stds-1394@majordomo.ieee.org</P>
+<P>[mailto:owner-stds-1394@majordomo.ieee.org] On Behalf Of Peter Johansson</P>
+<P>Sent: Wednesday, February 11, 2004 1:24 PM</P>
+<P>To: IEEE 1394</P>
+<P>Cc: 1394 TA; P1394.1</P>
+<P>Subject: stds-1394: Node_Capabilities configuration ROM entry</P>
+<P>Does anyone know of ANY software ANYWHERE that makes use of the </P>
+<P>Node_Capabilities entry in the root directory of configuration ROM? Or t=
+hat=20
+</P>
+<P>would fail if the entry were absent?</P>
+<P>I'm submitting a comment on P1394.1 Draft 2.0 to suggest that the entry =
+be=20
+</P>
+<P>obsoleted.</P>
+<P>&nbsp;</P>
+<P>Regards,</P>
+<P>Peter Johansson</P>
+<P>Congruent Software, Inc.</P>
+<P>98 Colorado Avenue</P>
+<P>Berkeley, CA 94707</P>
+<P>(510) 527-3926</P>
+<P>(510) 527-3856 FAX</P>
+<P><A=20
+href=3D"mailto:PJohansson@ACM.org">PJohansson@ACM.org</FONT></SPAN></FONT=
+><FONT><SPAN=20
+class=3D474210015-12022004></A><FONT face=3DArial size=3D2> </FONT></P></DI=
+V>
+<DIV><FONT face=3DArial size=3D2></FONT>&nbsp;</DIV>
+<DIV><FONT face=3DArial><FONT size=3D2>R<SPAN=20
+class=3D474210015-12022004>egards,</SPAN></FONT></FONT></SPAN></FONT></DIV>
+<DIV><FONT face=3DArial size=3D2><SPAN=20
+class=3D474210015-12022004></SPAN></FONT>&nbsp;</DIV>
+<P><FONT size=3D2>Matt<BR><BR>/***********************<BR>Matt Pujol<BR>Cor=
+eWare=20
+Product Marketing<BR>USB and 1394 CoreWare Technologies<BR>Consumer Custom=
+=20
+Solutions Division<BR><BR>LSI Logic<BR>2001 Danfield Court<BR>Fort Collins,=
+ Co=20
+80525<BR>970-206-5816<BR>970-206-5116=20
+fax<BR>matt.pujol@lsil.com<BR>***********************/</FONT> </P>
+<DIV>&nbsp;</DIV></BODY></HTML>
+
+------=_NextPart_000_000F_01C3F13F.134887E0--
 
 
 
