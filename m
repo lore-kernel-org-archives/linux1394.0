@@ -1,81 +1,77 @@
-From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-Message-ID: <20040307190942.A20885@morpheus>
-References: <20040301041558.GJ1078@phunnypharm.org> <40438FC3.60009@bitplanet.net> <20040301201152.GD1078@phunnypharm.org> <40439D45.1040900@bitplanet.net> <20040301202646.GG1078@phunnypharm.org> <404A1C27.6060401@bitplanet.net> <1078633886.2625.62.camel@kino.dennedy.org> <404B1458.8070807@bitplanet.net> <20040307081113.A20437@morpheus> <404B3AD8.5040503@bitplanet.net>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <404B1458.8070807@bitplanet.net>
+References: <20040301041558.GJ1078@phunnypharm.org>
+	 <40438FC3.60009@bitplanet.net> <20040301201152.GD1078@phunnypharm.org>
+	 <40439D45.1040900@bitplanet.net> <20040301202646.GG1078@phunnypharm.org>
+	 <404A1C27.6060401@bitplanet.net>
+	 <1078633886.2625.62.camel@kino.dennedy.org>
+	 <404B1458.8070807@bitplanet.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-ZlNHLFKJuw+PkXU+Ui/x"
+Message-Id: <1078674859.26273.11.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <404B3AD8.5040503@bitplanet.net>; from krh@bitplanet.net on Sun, Mar 07, 2004 at 04:08:08PM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  7 16:26:03 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Mar  7 08:11:00 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian H?gsberg <krh@bitplanet.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, dmaas@dcine.com
 
-Thanks for the example. Looks great.
+--=-ZlNHLFKJuw+PkXU+Ui/x
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-Regards,
-Dan
+On Sun, 2004-03-07 at 07:23, Kristian H=F8gsberg wrote:=20
+> Dan Dennedy wrote:
+> > Great. I have been reviewing it and looking in particular at the=20
+> > packetization stuff to see what it means for DV and MPEG--I need more
+> > time on that as it is quite different from what we have used.
+>=20
+> I think it should be possible to use the general packetizer to control=20
+> flow and timestamps.  I've tried to use the IEC61883-1 terms as much as=20
+> possible:
+[...]
+Yes, I was reviewing it against the spec. For DV, we have been using the
+ohci cycle time register plus some offset for the syt. While I was aware
+there is also a way to "synthesize" syt, this will be my first endeavor
+using this approach. I'll be sure to let you know how it goes or ask for
+help if needed.
 
-* Kristian H?gsberg (krh@bitplanet.net) wrote:
-> Dan Maas wrote:
-> >> The packetizer is initialized with rate (data blocks per second), 
-> >> dbs and syt_interval.  For PAL dv, where you have 25fps and 300 
-> >> packets per frame you get rate = 25 * 300, dbs = 120 and 
-> >> syt_interval = 300 (only the first packet is timestamped).
-> > 
-> > Only thing I would watch out for is having a non-integral number of 
-> > packets per second. You are of course aware of this with the 
-> > numerator/denominator algorithm in AMDTP. I recommend having a 
-> > generic numerator/denominator packet generator for all IEC 61883 
-> > sources.
-> 
-> The fraction logic can handle a non-integral number of data blocks per
-> second, but currently you can only initialize it to an integral number. 
->   It's just a matter of changing the init parameters.  The packetizer 
-> should be general enough to handle all the IEC61883 subformats, but 
-> we'll probably have to tweak it some as we go along.
-> 
-> > DV is simple. MPEG-2 is a little harder because the packet 
-> > transmission rate can vary over time. The decision of how much MPEG-2
-> >  data to transmit each iso cycle  depends on timestamps within the 
-> > MPEG-2 data stream. (consult the mpeg1394 code I posted to this list
-> >  last year for details)
->  >
-> > I like to think of isochronous transmission being a "pull" process 
-> > where the library says to your application, "give me the next XXX 
-> > packets to be transmitted (or 'here are the next XXX packets 
-> > received')." The iso callbacks in raw1394 say "give me the next XXX 
-> > iso packets." I see the role of iec61883 as a "filter" between 
-> > raw1394 and the application, so that instead of getting requests for 
-> > iso packets, your application gets requests for DV blocks or AMDTP 
-> > samples or MPEG-2 TS packets.
-> 
-> This is good news, it's basically how I designed it: you provide a
-> raw1394handle_t to the library and it takes over the iso xmit callback
-> and you should then provide a format specific callback.  The library
-> works as a filter between ieee1394 iso packet format on the one side and
-> a generic data format.  See the attached amdtp example.
-> 
-> > (however it has become apparent from our experience with DV that it 
-> > is desirable to also offer a manual queueing method, where the 
-> > application can proactively fill a buffer which the 1394 system 
-> > drains, in addition to a "pull" callback)
-> 
-> I think this should be relatively easy to do also, as we already have 
-> the raw1394_iso_xmit_write() function.
-> 
-> >> I did mean to release this under LGPL, but the autotools defaulted 
-> >> to GPL2.  I can agree to GPL, but I too prefer LGPL.
-> > 
-> > You may use all of the code I have contributed here as either LGPL or
-> >  GPL.
-> 
-> Great, let's settle for LGPL then.
-> 
-> Kristian
+> I did mean to release this under LGPL, but the autotools defaulted to=20
+> GPL2.  I can agree to GPL, but I too prefer LGPL.
 
+Per Dan Maas' e-mail I forwarded to you, it is agreed as LGPL. I will
+make this change as I build my working copy in preparation for check
+into svn. I plan to check in even if very broken in some places just to
+get a seed planted. I find projects tend to grow once some roots are
+established in a source repository rather than just sitting in someone's
+filesystem directory. :-)
+
+> > Secondly, I would like to establish a standard prefix for all
+[...]
+> But iec1394 is confusing - iec is a standardizing organization like=20
+> ieee, so you'ld think we were referring to standard number 1394 from iec=
+=20
+> :)  Maybe just fw_dv, fw_mpeg2, and maybe fw_audio?  Actually I think i=20
+> just prefer iec61883_dv etc. - it's a long prefix, but it's the most=20
+> precise.
+
+OK, it will be iec61883_. I will make this change as I import mine and
+Dan's source.
+
+
+--=-ZlNHLFKJuw+PkXU+Ui/x
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQBAS0WrRYZi/OsSN+sRAnDjAJ0RiGqwe7YAg02uM7favLqM55dk1wCgup4p
+cmHg3f4bh7J33YbVhPnA2dQ=
+=PxDf
+-----END PGP SIGNATURE-----
+
+--=-ZlNHLFKJuw+PkXU+Ui/x--
 
 
 
