@@ -1,33 +1,50 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: libraw1394 release coming
-Message-ID: <20030717171528.GH1171@phunnypharm.org>
-References: <10944.1058164317@www48.gmx.net> <20030714133254.GJ450@phunnypharm.org> <20030714172021.A23163@morpheus>
+From: Manish Singh <manish.singh@oracle.com>
+Subject: Re: Trivial patch: libraw1394
+Message-ID: <20030717160221.GA25975@ca-server1.us.oracle.com>
+Reply-To: Manish Singh <manish.singh@oracle.com>
+References: <20030717021207.GB22718@ca-server1.us.oracle.com> <1058447479.1516.10.camel@dan>
 Mime-Version: 1.0
-In-Reply-To: <20030714172021.A23163@morpheus>
+In-Reply-To: <1058447479.1516.10.camel@dan>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 17 10:19:19 2003
+Date: Thu Jul 17 09:04:05 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: a.neundorf-work@gmx.net, linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, Jul 14, 2003 at 05:20:21PM -0400, Dan Maas wrote:
-> Alex's RECV_FLUSH patch still needs to go into libraw1394 also. The
-> addition of raw1304_iso_recv_flush() is fine. Please do not commit the
-> other parts dealing with dma_mode, since I am still working on that
-> code.
+On Thu, Jul 17, 2003 at 09:11:19AM -0400, Dan Dennedy wrote:
+> On Wed, 2003-07-16 at 22:12, Manish Singh wrote:
+> > The following patch fixes src/Makefile.am in libraw1394 to actually build
+> > version.c. There was trailing whitespace after the \ which confuses automake.
+> 
+> You've got to be f'n kidding me!?! Arrgh.
 
-Dan, can you take care of the RECV_FLUSH patch? You have access to both
-the ieee1394 and libraw1394 repo's.
+Yeah. That's automake for you. automake 1.7 will warn about this sort of
+thing, and do the right thing anyway. I recommend using 1.7.x.
+  
+> > It's unfortunate this happened; the tests in libraw1394.m4 fail since
+> > raw1394_get_libversion() isn't defined when version.c isn't built.
+> 
+> I was wondering why this test was failing.
 
-As soon as all the little tidbits get synced, I'll do a 0.10.1 release.
+config.log has the hints.
+ 
+> > Ben, do you not use make dist and distcheck when doing releases? That catches
+> > these sorts of things.
+> 
+> I use make dist, but what is distcheck? Also, it's been a long time
+> since we've released a libraw1394. It was our old fearless leader
+> Andreas Bombe who last released libraw1394. According to the patch, this
+> error was introduced since the last release. Perhaps it was even me when
+> merging in that new code.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
+distcheck makes a dist, tries to build it, run the test suite (if any),
+then makes a dist again from that unpacked tree. It's an automated way of
+checking whether a dist actually works.
+
+-Manish
 
 
 
