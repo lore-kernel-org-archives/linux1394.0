@@ -1,37 +1,36 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: Errors on Firewire Drive ..Pl Help
-Message-ID: <NDBBLGIKBJENLAMOLFHGOEFFCDAB.mknecht@controlnet.com>
+From: Michael Born <michael.born@stud.uni-hannover.de>
+Subject: Hamamatsu ORCA Firewire Camera doesn't work (coriander v0.32)
 MIME-Version: 1.0
-In-Reply-To: <20030522122918.25461.qmail@web14001.mail.yahoo.com>
+Message-Id: <200305221542.26957.michael.born@stud.uni-hannover.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 22 07:29:02 2003
+Date: Thu May 22 06:52:04 2003
 Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+  charset="us-ascii"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ashok singh <appusingh@yahoo.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
->
-> Thanks Ben .
-> Why are people so unfriendly to linux and so concerned
-> for Windows ....
-> I will try ...
+Hi listmembers,
 
-Ashok,
-Because there is no MONEY in supporting Linux. The user base is very small
-compared to Windows. Major PC manufacturers don't really support it, so
-there's no real product volume. The development model is open source, so
-there's no way to protect intellectual property. It's hard to distribute
-binary apps and drivers for so many distributions and revisions. All of
-these things work against the major PC peripheral manufacturers spending
-very much of their money to help us since they won't make money doing it...
+I could not get my new camera working with coriander. Does anybody have this 
+camera up and running under Linux?
 
-Like Deep Throat said "Follow the money..." ;-)
+Here are some infos coriander gives.
 
-Mark
+Name: HAMAMATSU C4742-95-12NRG v1.0
 
+When I start ISO:
 
+ERROR: ISO not properly restarted. Trying again after 1 second
+ERROR: Can't start ISO, giving up...
+Invalid framerate. Updating to nearest: 15 fps
+
+I also can force coriander to crash when swiching the Format (Services -> 
+receive).
+Can I send some debug info (how to get?) to somebody?
+
+Best regards
+Michael
 
 
 
