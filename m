@@ -1,132 +1,105 @@
-From: Jim Radford <radford@indigita.com>
-Subject: [PATCH] Stop responding to resets we have already responded to
-Message-ID: <20030314211814.GA10555@control2.indigita.com>
-Mime-Version: 1.0
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 200GB WD drive only 137GB usable
+Message-ID: <NDBBLGIKBJENLAMOLFHGMEFBBLAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-Reply-To: <568030000.1047626561@[10.0.1.8]>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 14 13:19:07 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Mar 14 07:07:40 2003
+Content-Type: text/plain;
+	charset="US-ASCII"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi All,
+Martin,
+   The information supplied by David and Humphrey is basically correct.
+There's the response I got from my contact overnight at Oxford.
 
-If more than one bus reset happen in quick succession we respond to
-all of them (long after they happend) instead of just the most recent
-one.
+"There is a reason.. the 911 hardware doesn't understand ATA6. However, by
+various devious means we have managed to work around this limitation,
+unfortunately a hardware mod is needed on the PCB to work with large drives
+other than Maxtor.
 
-In order to keep all checks of reset_sem in the same function I moved
-some of nodemgr_node_probe up into the main thread function.
+Firmware version 3.7 supports all drives, and will auto-detect whether it
+can
+use the sectors beyond the 28-bit boundary. If it can't, it just limits the
+reported disk size in the READ CAPACITY data (if I remember correctly..)
 
-Also, I moved the call to nodemgr_check_root_capability after the
-1/4sec sleep to work around the fact that we continually reset the bus
-if the IRM is not ready yet (i.e. we get a busyX).
+The safest course of action in the host is to believe what the RBC commands
+tell
+you, then if you can get the latest firmware onto an enclosure with a
+hardware
+mod it will report the full size."
 
--Jim
+   From this response, it appears that hardware development type people can
+probably get it to work, but whether you can update the firmware on _your_
+system is dependent on your capabilities and the tools you have available to
+do such things.
 
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(revision 838)
-+++ nodemgr.c	(working copy)
-@@ -1124,27 +1135,12 @@
- 	return;
- }
- 
--static void nodemgr_node_probe(struct hpsb_host *host)
-+static void nodemgr_node_probe(struct hpsb_host *host, int generation)
- {
- 	int count;
- 	struct selfid *sid = (struct selfid *)host->topology_map;
- 	nodeid_t nodeid = LOCAL_BUS;
--	unsigned int generation;
- 
--	/* Pause for 1/4 second, to make sure things settle down. If
--	 * schedule_timeout returns non-zero, it means we caught a signal
--	 * and need to return. */
--	set_current_state(TASK_INTERRUPTIBLE);
--	if (schedule_timeout (HZ/4))
--		return;
--
--	/* Now get the generation in which the node ID's we collect
--	 * are valid.  During the bus scan we will use this generation
--	 * for the read transactions, so that if another reset occurs
--	 * during the scan the transactions will fail instead of
--	 * returning bogus data. */
--	generation = get_hpsb_generation(host);
--
- 	/* Scan each node on the bus */
- 	for (count = host->selfid_count; count; count--, sid++) {
- 		if (sid->extended)
-@@ -1158,15 +1154,6 @@
- 		nodemgr_node_probe_one(host, nodeid++, generation);
- 	}
- 
--	/* If we had a bus reset while we were scanning the bus, it is
--	 * possible that we did not probe all nodes.  In that case, we
--	 * skip the clean up for now, since we could remove nodes that
--	 * were still on the bus.  The bus reset increased
--	 * hi->reset_sem, so there's a bus scan pending which will do
--	 * the clean up eventually. */
--	if (generation == get_hpsb_generation(host))
--		nodemgr_node_probe_cleanup(host, generation);
--
- 	return;
- }
- 
-@@ -1229,18 +1216,51 @@
- 	 * happens when we get a bus reset. */
- 	while (!down_interruptible(&hi->reset_sem) &&
- 	       !down_interruptible(&nodemgr_serialize)) {
-+		unsigned int generation;
- 
-+		/* Many resets can happen while we are waiting below.
-+		 * Make sure we respond only to the most recent one. */
-+		do {
-+			/* Pause for 1/4 second, to make sure things settle down. If
-+			 * schedule_timeout returns non-zero, it means we caught a signal
-+			 * and that we should exit. */
-+			set_current_state(TASK_INTERRUPTIBLE);
-+			if (schedule_timeout (HZ/4)) {
-+				up(&nodemgr_serialize);
-+				goto caught_signal;
-+			}
-+
-+			/* Now get the generation in which the node ID's we collect
-+			 * are valid.  During the bus scan we will use this generation
-+			 * for the read transactions, so that if another reset occurs
-+			 * during the scan the transactions will fail instead of
-+			 * returning bogus data. */
-+			generation = get_hpsb_generation(hi->host);
-+		} while(!down_trylock(&hi->reset_sem));
-+
- 		if (!nodemgr_check_root_capability(hi->host)) {
- 			/* Do nothing, we are resetting */
- 			up(&nodemgr_serialize);
- 			continue;
- 		}
- 
--		nodemgr_node_probe(hi->host);
-+		nodemgr_node_probe(hi->host, generation);
-+
-+		/* If we had a bus reset while we were scanning the bus, it is
-+		 * possible that we did not probe all nodes.  In that case, we
-+		 * skip the clean up for now, since we could remove nodes that
-+		 * were still on the bus.  The bus reset increased
-+		 * hi->reset_sem, so there's a bus scan pending which will do
-+		 * the clean up eventually. */
-+		if (generation == get_hpsb_generation(hi->host))
-+			nodemgr_node_probe_cleanup(hi->host, generation);
-+
- 		nodemgr_do_irm_duties(hi->host);
- 
- 		up(&nodemgr_serialize);
- 	}
-+
-+ caught_signal:
- #ifdef CONFIG_IEEE1394_VERBOSEDEBUG
- 	HPSB_DEBUG ("NodeMgr: Exiting thread for %s", hi->host->driver->name);
- #endif
+   I am not clear whether his last paragraph is an option for our Linux sbp2
+driver or not.
+
+   Additionally, the info I sent yesterday about the ADS Pyro Drive Kit that
+supports 1394 and USB 2.0 does have an Oxford chipset that understand ATA-6,
+although I have not tested that kit with a large drive.
+
+Good luck,
+Mark
+
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+> [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of David
+> Caldwell
+> Sent: Thursday, March 13, 2003 11:23 PM
+> To: Linux1394-Devel
+> Subject: Re: 200GB WD drive only 137GB usable
+>
+>
+> On 03/13/03 16:19:50 -0800 Humphrey Liu wrote:
+>
+> > Oxford911 only has a patch to support large drive from Maxtor,
+> not drives
+> > from other vendors.  Even with Maxtor HD, you will need to upgrade your
+> > firmware.  Contact Oxford if you want to give a try.
+>
+> This was true at one point, but Oxford has released new firmware with a
+> hardware hack to get around the limitation in the 911 state
+> machine. These
+> boards can support 48 bit LBA, but you have to give up dual LUN
+> support. I
+> don't know if the software upgrade will work without the hardware change,
+> so it may not be possible to upgrade an existing bridge board to
+> support 48
+> bit (unless you are good at soldering surface mount parts :-)).
+>
+> Someone wrote:
+> >> Martin,
+> >>    I do not think the Oxford 911 version does support this. They state
+> >> they are ATA-5 compliant.
+> >>
+> >>    However, the Oxford 922 states that it is ATA-6 compliant
+> and has LBA
+> >> support for large drives. This 922 chip contains both 1394 and USB 2.0
+> >> support.
+>
+> The 922 does not have the state machine problem and works with 48 bits
+> natively. Also, the 922 is 1394b compliant.
+>
+> -David
+>
+>
+> -------------------------------------------------------
+> This SF.net email is sponsored by:Crypto Challenge is now open!
+> Get cracking and register here for some mind boggling fun and
+> the chance of winning an Apple iPod:
+> http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0031en
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
+>
+
+
 
 
 
