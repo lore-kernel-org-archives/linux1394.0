@@ -1,39 +1,34 @@
-Message-ID: <403FCF64.7010201@key.net>
-From: Travis Griggs <tgriggs@key.net>
-MIME-Version: 1.0
-Subject: sync bits
+From: Erik Andersen <andersen@codepoet.org>
+Subject: Re: ViewCVS re-enabled, problem found
+Message-ID: <20040227230856.GA1914@codepoet.org>
+Reply-To: andersen@codepoet.org
+References: <20040227171415.GS4019@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20040227171415.GS4019@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 27 15:27:04 2004
-Content-Type: text/plain;
-	charset="us-ascii";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Fri Feb 27 15:20:03 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-How exactly does use these? I thought the idea with the sync bit, was 
-that if you had data alignment issues in your isoch stream, you could 
-use these to align them. For example, let's say you had data which was 
-in chunks, each chunk requiring N packets for the whole chunk to be 
-sent, I thought the sync bit's intended use was to appear on the first 
-packet of the chunk, but not subsequent ones. Furthermore, I thought the 
-last parameter of raw1394_iso_recv_start was used to hold off starting 
-until xmission started. But some tests we've run make it look like the 
-sync field is similiar in function and operation to the tag bit. If this 
-is the case, what's the point of the two different fields? And how does 
-one align data? How do you make sure your reception of data starts at 
-the right point, and isn't picking up data off of prior xmissions?
+On Fri Feb 27, 2004 at 12:14:15PM -0500, Ben Collins wrote:
+> The issue with viewcvs was that I had enscript markup enabled, but
+> didn't have the enscript binary installed. When execution of enscript
+> failed, viewcvs didn't cleanup after itself and left the repo in a
+> broken state.
+> 
+> I've installed enscript now, and things seem stable.
 
--- 
-Travis Griggs
-Objologist
-Key Technology
-"Only two things are infinite, the universe and human stupidity, and I'm 
-not sure about the former." - Albert Einstein
+Great!
 
------------------------------------------
-This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
+ -Erik
 
+--
+Erik B. Andersen             http://codepoet-consulting.com/
+--This message was written using 73% post-consumer electrons--
 
 
 
