@@ -1,28 +1,44 @@
-From: Alois Flammensboeck <alois.flamme@gmx.de>
-Subject: Re: Finding nodes on Bus
-References: <200402120902.00486.alois.flamme@gmx.de> <21242.1076575089@www51.gmx.net>
-In-Reply-To: <21242.1076575089@www51.gmx.net>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Message-Id: <200402121003.44766.alois.flamme@gmx.de>
+References: <200402120902.00486.alois.flamme@gmx.de>
+Subject: Re: Finding nodes on Bus
+Message-ID: <21242.1076575089@www51.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 01:03:01 2004
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Thu Feb 12 00:40:02 2004
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
+To: Alois Flammensboeck <alois.flamme@gmx.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> Try raw1394_get_port_info(), and then for every port
-> raw_1394_get_nodecount().
+> Hi, 
+> Sorry if this Question was asked before and is now in the repository at  
+> sourceforge but the listsearch at sourceforge isn't really good. 
+> Now, I'm wondering how I can find other nodes on the bus. I thought I must
 
-That is clear but where can I find Vendor-Id's and the Node-Names from these 
-nodes like I can get it from config rom for the local node and like i can see 
-it on /proc/bus/ieee1394/devices ?
+>  
+> only read at adress 0xFFFFF00000400 on every node to get the config-rom 
+> but I  
+> can only read from the localnode at this address. (So in this case I could
 
+> even use raw1394_get_config_rom)). Can anyone tell me how to scan the bus 
+> for existing nodes? 
+>  
+> Thanks in advance 
+> Alois 
+>  
+ 
+Try raw1394_get_port_info(), and then for every port
+raw_1394_get_nodecount(). 
+raw1394.h is your friend :-) 
+ 
 Bye 
-Alois
+Alex 
+>  
+
+-- 
+GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
+jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
 
 
 
