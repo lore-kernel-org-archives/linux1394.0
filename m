@@ -1,35 +1,33 @@
-Subject: libiec61883 amdtp
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1100757159.27153.16.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <419B4451.3010104@gentoo.org>
+From: Daniel Drake <dsd@gentoo.org>
+MIME-Version: 1.0
+Subject: Re: [PATCH 3/3] raw1394: sysfs support via class_simple
+References: <4196D308.60801@gentoo.org> <200411140142.56071.dtor_core@ameritech.net>
+In-Reply-To: <200411140142.56071.dtor_core@ameritech.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 17 21:55:12 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Nov 17 02:46:12 2004
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hugo Villeneuve <hugo@hugovil.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dmitry Torokhov <dtor_core@ameritech.net>
+Cc: linux-kernel@vger.kernel.org, bcollins@debian.org, linux1394-devel@lists.sourceforge.net
 
-Well, I just put finishing touches on libraw1394 - just updated iso
-examples to new API - will release in a few days. 
+Dmitry Torokhov wrote:
+> Hmm, with the exception of raw1394, the rest of ieee1394 subsystem does
+> not need its own classes as 1394 devices hook up into other subsystems
+> (SCSI, NET) and are classified with the rest of the devices in those
+> systems. After all userspace does not really care whether eth0 is on
+> PCI, ISA or IEEE1394, all it needs to know that it is just another network
+> interface. Am I missing something?
 
-Now, I was reviewing libiec61883, and amdtp is using the old raw1394 iso
-API for reception, and I am deprecating it. So, I started to look into
-converting it, but there are a few modes in the new API. One is a
-special multi-iso-channel reception on a single handle and uses
-bufferfill mode. However, due to a channel field in the amdtp handle, it
-looks like the iec API is not well suited to this. Is it not common to
-have multiple audio streams running? 
+No, I think I was. I was trying to follow the way that USB does it (e.g. usblp 
+linking into the usb sysfs class) but I think you are right - IEEE1394 is in a 
+different situation. raw1394 is the only ieee1394 driver (as far as I can see) 
+that might benefit fitting into a generic class. I think we should stick with 
+class_simple and possibly consider a generic class if more drivers might 
+require it in the future.
 
-Outside of multichannel, we can use packet-per-buffer or bufferfill.
-Whether multichannel or not, bufferfill mode in rawiso is limited to max
-packet size of 2048. With amdtp, will there be a packet size over 2048?
-Regardless of special multichannel reception above, it is still possible
-to receive multiple channels using multiple handles in the app. Probably
-for audio data, bufferfill makes sense because speed is regulated by
-packet size and not by interleaving empty packets, right?
-
-
+Daniel
 
 
 
