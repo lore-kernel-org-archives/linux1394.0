@@ -1,26 +1,34 @@
-Subject: SMP issues, solid hang
-From: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
-Message-Id: <1086994479.5940.19.camel@eclerk.csail.mit.edu>
-Mime-Version: 1.0
+From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
+Subject: Re: Subversion
+References: <20040610114126.25907.qmail@web41504.mail.yahoo.com>
+In-Reply-To: <20040610114126.25907.qmail@web41504.mail.yahoo.com>
+MIME-Version: 1.0
+Message-Id: <200406101437.45828.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 11 15:55:11 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Jun 10 05:38:12 2004
+Content-Type: text/plain;
+  charset="windows-1252"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Still trying to track down some SMP issues.. I get a solid hang
-switching video modes in Coriander, works fine with 1 processor.  The
-latest I tried was 2.6.7-rc2, the same thing has been happening since
-2.4.21.
+Am Thursday 10 June 2004 13:41 schrieb loom raymond:
+> The http subversion page seems to be down,
+> http://www.linux1394.org/viewcvs/ dose any one have
+> the same problem
 
-I'm getting no debug info out of the kernel, even on a serial console..
-leads me to believe it's an interrupt issue.. perhaps the bus reset
-logic or the interrupt handler?
+Yeah, looks like the repository is damaged or locked?
 
-Any suggestions for debugging or where to insert some extra locks or
-prints?
+~#> svn checkout svn://svn.linux1394.org/ieee1394/trunk/ ieee1394
+svn: Berkeley DB error while opening 'nodes' table for 
+filesystem /home/svn/ieee1394/db:
+Cannot allocate memory
 
+CC to the devel list, I suppose they are the only ones who can fix this ;-)
+
+Andreas
 
 
 
