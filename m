@@ -1,56 +1,34 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: WARNING: Committing config-rom to trunk
-Message-ID: <20040202134100.GH651@phunnypharm.org>
-References: <20040201130915.GL868@phunnypharm.org> <1075666443.3835.81.camel@dell.kberg.us>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: libdc1394 compatible cameras wanted
+Message-ID: <20040202125038.GB16151@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <1075724875.370.33.camel@spiff> <25376.1075725306@www1.gmx.net>
 Mime-Version: 1.0
-In-Reply-To: <1075666443.3835.81.camel@dell.kberg.us>
+In-Reply-To: <25376.1075725306@www1.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 05:51:00 2004
+Date: Mon Feb  2 04:51:04 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Sun, Feb 01, 2004 at 12:14:03PM -0800, Steve Kinneberg wrote:
-> On Sun, 2004-02-01 at 05:09, Ben Collins wrote:
-> > I say "WARNING" because it is currently broken. Not in the sense that it
-> > will break crash, but in the sense that something is not scanning
-> > unit-dir's, so things like SBP-2 wont work.
-> > 
-> > I really want to get this stuff merged, and I fear that putting it in a
-> > branch will only serve to prolong that happening. I'm hoping that by
-> > putting it into trunk, people will step up and fix things.
-> > 
-> > There's lots of cleanups involved compared to the config-rom branch,
-> > mainly in the nodemgr and highlevel.
-> > 
-> > Stephen, one thing I'd like to see about is a flag to csr1212_parse_csr
-> > (maybe something in the csr struct) to force it to do quad-at-a-time
-> > reads of the config rom bus info block instead of causing long delays by
-> > trying to do the full read. I've never seen it work (except on local
-> > host reads, which is fast anyway).
-> 
-> OK, I figure since the bus info block is so small, that just reading it
-> 1 quadlet at a time would be fine for all cases.  The rest of the
-> ConfigROM will be read according to the contents of the max_rom field. 
-> If, for some reason, you want to force all ConfigROM reads to all nodes
-> to always be quadlet reads, just remove nodemgr_get_max_rom() from
-> nodemgr.c and set nodemgr_csr_ops.get_max_rom to NULL.
+Reply to the mail from Alexander Neundorf (a.neundorf-work@gmx.net):
 
-Well the main thing is that in the nodemgr, since we start reading so
-soon, we need to have the triple-attempt in nodemgr_bus_read(). If you
-always do a whole-bus-info read, it will always eat up 1 second before
-it does the quad reads. If there's 60 nodes on the bus, that's a minute
-of wasted time.
+> I think most high-end cameras directly transfer the images via firewire,
+> like the 
+> Kodak DCS. The images are too big to keep them in storage on the camera and 
+> the qualitiy is too important to save them as jpeg. 
+
+Have had a Kodak DCS here some time ago and it indeed had enough storage to store 
+some images on the memory. IIRC it also presented itself as a sbp2 device. I found 
+no way to stream the live video image directly to firewire. 
+( Funny: The customer used our analog to firewire video converter connected to the 
+  analog video output of the camera to get the live video on his PC... The composite 
+  video signal did not really look like 5 Megapixels :-) ). 
 
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+ -Arne
 
 
 
