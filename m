@@ -1,45 +1,39 @@
-Subject: Re: WARNING: Committing config-rom to trunk
-From: Steve Kinneberg <kberg@[66.93.44.164]>
-In-Reply-To: <20040202134100.GH651@phunnypharm.org>
-References: <20040201130915.GL868@phunnypharm.org>
-	 <1075666443.3835.81.camel@dell.kberg.us>
-	 <20040202134100.GH651@phunnypharm.org>
-Message-Id: <1075737145.3964.22.camel@dell.kberg.us>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: libdc1394 compatible cameras wanted
+Message-ID: <20040202153014.GC16151@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <9724.1075446345@www66.gmx.net> <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff> <20040202123658.GA16151@localhost> <1075730507.370.66.camel@spiff>
 Mime-Version: 1.0
+In-Reply-To: <1075730507.370.66.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 07:54:09 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Feb  2 07:31:28 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, 2004-02-02 at 05:41, Ben Collins wrote:
-> On Sun, Feb 01, 2004 at 12:14:03PM -0800, Steve Kinneberg wrote:
-> > On Sun, 2004-02-01 at 05:09, Ben Collins wrote:
-> > > Stephen, one thing I'd like to see about is a flag to csr1212_parse_csr
-> > > (maybe something in the csr struct) to force it to do quad-at-a-time
-> > > reads of the config rom bus info block instead of causing long delays by
-> > > trying to do the full read. I've never seen it work (except on local
-> > > host reads, which is fast anyway).
-> > 
-> > OK, I figure since the bus info block is so small, that just reading it
-> > 1 quadlet at a time would be fine for all cases.  The rest of the
-> > ConfigROM will be read according to the contents of the max_rom field. 
-> > If, for some reason, you want to force all ConfigROM reads to all nodes
-> > to always be quadlet reads, just remove nodemgr_get_max_rom() from
-> > nodemgr.c and set nodemgr_csr_ops.get_max_rom to NULL.
+Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
+
+> IMHO two cameras go over 4MP: Optronics Macrofire and... Teli CSB4000F.
+> So let's set 4MP as the limit. ;-)
+
+Since the CSB4000F is the one i have here, I agree :-)
+
+> > Immediately crashes coriander though.
 > 
-> Well the main thing is that in the nodemgr, since we start reading so
-> soon, we need to have the triple-attempt in nodemgr_bus_read(). If you
-> always do a whole-bus-info read, it will always eat up 1 second before
-> it does the quad reads. If there's 60 nodes on the bus, that's a minute
-> of wasted time.
+> I imagine coriander works until you run the display? The display has
+> problems with large images (larger than the overlay capabilities of your
+> video card). If it crashes somewhere else I'd be interested to know more
+> about this bug...
 
-Maybe a better solution to the delay problem would be to parallelize the
-reading of nodes by using the packet complete callback.  That way all
-nodes, get read in the first second regardless of whether some nodes
-responding immediately or not.
+Yes, it is crashing when running the display. 
+
+Coriander often crashes if I remove the device and the "No 1394 camera found" dialog comes up btw.
+
+
+ -Arne
+
 
 
 
