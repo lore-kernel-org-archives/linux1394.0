@@ -1,56 +1,52 @@
-Message-Id: <200403030016.i230GtoV019963@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Some VIA based OHCI adapters return bogus max_packet
-In-Reply-To: <20040302231603.GA1078@phunnypharm.org>
-MIME-Version: 1.0
+Message-ID: <20040302231603.GA1078@phunnypharm.org>
+References: <1078263385.6045.32.camel@stevek.sncorp.intranet.com> <200403022216.i22MGWoV011048@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200403022216.i22MGWoV011048@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 16:31:01 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Tue Mar  2 15:36:04 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: kinnebergsteve@acmsystems.com, linux1394-devel@lists.sourceforge.net
 
-On  2 Mar, Ben Collins wrote:
-> If you want to support that chip specifically for this case, and a
-> VENDOR_ID an DEVICE_ID checking in ohci_initialize.
+On Tue, Mar 02, 2004 at 11:19:04PM +0100, Stefan Richter wrote:
+> On  2 Mar, Steve Kinneberg wrote:
+> > Without creating a map of all the possible OHCI implementations,
+> > it would be impossible to determine the correct max rec.  Thus, 512 was
+> > chosen as a safe value that all chipsets can support.
+> 
+> Well, they support that if they conform to this particular rule
+> in the OHCI spec. ;-)
+> 
+> > What I'd be curious to see is the contents of the EEPROM for the problem
+> > machines.  OHCI chips read the max_rec, OHCI spec version, GUID, and
+> > other items from the serial EEPROM.  Enabling verbose debug will provide
+> > that information.
+> 
+> I understand that. In case of the VT6306-r46 however, from these register
+> contents only max_rec is bogus and 2048 is supported (I believe; the people
+> at linux1394-user weren't too specific on this... Tarmigan?). Cards with
+> VT6306 of later revisions have a proper max_rec. All user reports of the
+> type that sbp2 can't login due to "too big" packets have been for this
+> older VIA chip, as far as I remember. Therefore I thought it won't hurt to
+> support this particular chip, and support it in both kernel 2.6 and 2.4,
+> and with 2048 byte limit. Though it is better than nothing, 512 byte
+> considerably decrease asynchronous performance. (Especially as long as we
+> don't shrink the gap count, I guess.) A quick test with one S400 disk showed
+> roughly 1/2 performance loss here.
 
-Short answer: Absolutely. :-)
+If you want to support that chip specifically for this case, and a
+VENDOR_ID an DEVICE_ID checking in ohci_initialize.
 
-Long answer: This is exactly what I've already prepared on my two
-machines (with different adapters that are not affected), however
-I want definitive word from the users that max_rec=0xa i.e.
-max_packet=2048 is correct before submitting the patch. And I also
-would like to know if the variant with re-ordered register reads/
-writes fixes it. (Read max_rec after link-on.)
-
-[One of the persons that brought that problem up (in 2003),
-Volker Kuhlmann, has been very helpful and expert but he does
-not own a device to test this anymore. The other two persons that
-recently came up with the problem have not yet answered my inquiry
-whether 2048 works. I realize now that it was not a good strategy
-to dig the very old 512 byte workaround out and then ask if the
-probably correct value of 2048 also works... I guess it does
-since newer revs of the chip do so.]
-
-The code could be extremely trivial.
-
-        /* Now get our max packet size */
-        buf = reg_read(ohci, OHCI1394_BusOptions);
-        ohci->max_packet_size = 1<<(((buf>>12)&0xf)+1);
-        if (ohci->max_packet_size == 2 &&
-            ohci->dev->vendor == PCI_VENDOR_ID_VIA &&
-            ohci->dev->device == PCI_DEVICE_ID_VIA_6305 /*sic*/ ) {
-                PRINT(KERN_INFO, ohci->id, "VT6306 r46 workaround");
-                ohci->max_packet_size = 2048;
-                reg_write(ohci, OHCI1394_BusOptions, (buf & 0xffff0fff) | 0xa000);
-        }
-
-Don't apply this. Sorry for the noise, it's hardly worth it.
 -- 
-Stefan Richter
--=====-=-=-- --== ---==
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
