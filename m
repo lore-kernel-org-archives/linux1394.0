@@ -1,29 +1,39 @@
-Message-ID: <3E077960.1010500@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: handling of OHCI evt_*
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: video1394 driver problems with DCAM camera (Basler)
+Message-ID: <20021223153519.A12571@morpheus>
+References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be> <20021223150023.GS504@hopper.phunnypharm.org> <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be>
+Mime-Version: 1.0
+In-Reply-To: <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be>; from d.douxchamps@tele.ucl.ac.be on Mon, Dec 23, 2002 at 06:05:01PM +0100
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 23 13:02:03 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Dec 23 12:36:13 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Cc: Ben Collins <bcollins@debian.org>, Rishi Viner <rishiviner@pavement.com.au>, linux1394-devel@lists.sourceforge.net, David Ergo <ergo@tele.ucl.ac.be>
 
-I found out, that the OHCI event types were not correctly handled in 
-dma_trm_tasklet. I commited a patch, that handles them. We now use some 
-of our special ACK types, which I think make sense. One side effect is, 
-that this syncs the behaviour of ohci and pcilynx. In my experience the 
-only case, which happens rather frequently is missing ack (that happens 
-for example, if you send a request to a node with inactive link).
-In that case we now get ACKX_TIMEOUT (rather than ACK_BUSY_A in the old 
-buggy implementation), and that is, what we always got in the same 
-situation from the pcilynx driver.
+* Damien Douxchamps (d.douxchamps@tele.ucl.ac.be) wrote:
+> There was a thread about this initiated by David Ergo some time ago
+> on libdc1394-devel, and the conclusion, IIRC, was that video1394 was
+> using old-style DMA while a new PCI API is now available. I don't
+> know much about these kernel innards stuff so I can't help much
+> more...
 
-If nobody complains about that implementation, I will backport it to the 
-linux-2.4 branch.
+Right, video1394 uses the old-style "virt_to_bus" DMA API, which is
+not as portable as the pci_dma_ API (it doesn't work on x86 HIGHMEM
+configurations, and on certain other architectures). Someone familiar
+with the code could probably update it fairly easily.
 
-Manfred
+On the other hand, I would really like to see isochronous applications
+switch from the old device-specific dv1394/video1394 interfaces to the
+new generic raw1394 interface... Right now it is good enough to
+replace dv1394 (and amdtp I think), and very shortly I hope to add
+whatever remaining functionality is necessary for video1394 users to
+switch over.
 
+Regards,
+Dan
 
 
 
