@@ -1,41 +1,28 @@
-Subject: Re: Kernel debug output caused by 1394 modules while using Kino +
-	Kernel 2.6.5 (sleeping function called...)
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <407A2EAF.1080508@cisco.com>
-References: <407A2EAF.1080508@cisco.com>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-zE0mlmLPbXY0/2k/w6yJ"
-Message-Id: <1081804083.7064.7.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with external firewire hard drive
+Message-ID: <20040412195049.GX1947@phunnypharm.org>
+References: <20040411122134.30858beb.akpm@osdl.org> <20040411191637.GT1947@phunnypharm.org> <20040411124250.3cc344dd.akpm@osdl.org> <1081799090.2213.4.camel@localhost>
 Mime-Version: 1.0
+In-Reply-To: <1081799090.2213.4.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 12 14:09:02 2004
+Date: Mon Apr 12 13:13:02 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Richard Kinder <rkinder@cisco.com>
-Cc: bcollins@debian.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Konrath <ben@bagu.org>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, thomas@undata.org
 
---=-zE0mlmLPbXY0/2k/w6yJ
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+> Unable to handle kernel paging request at virtual address 00100104
 
-On Mon, 2004-04-12 at 01:52, Richard Kinder wrote:
+Yeah, this was a list corruption problem that was fixed with stuff
+that's in the -mm tree.
 
->     Attached is a bug report in the format as suggested in=20
-
-attachment missing
-
---=-zE0mlmLPbXY0/2k/w6yJ
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.3 (GNU/Linux)
-
-iD8DBQBAewUzRYZi/OsSN+sRAmADAKC/ZnmtZX68KGaUGKpAPsfl+s7CZwCfR/sQ
-RY5HfgUgUhMX6ix8+MwA8yU=
-=SCyN
------END PGP SIGNATURE-----
-
---=-zE0mlmLPbXY0/2k/w6yJ--
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
