@@ -1,69 +1,59 @@
-From: Adrian Bunk <bunk@fs.tum.de>
-Subject: [2.6 patch] eth1394: remove an inline
-Message-ID: <20040713002720.GD4701@fs.tum.de>
-Mime-Version: 1.0
+Message-ID: <40EED2D7.8010100@caldera.fr>
+From: Frederic Soulier <fred@caldera.fr>
+MIME-Version: 1.0
+Subject: Re: Firewire RAW1394 arm_register/arm_unregister problem
+References: <200407082259.i68MxXG1003344@einhorn.in-berlin.de>
+In-Reply-To: <200407082259.i68MxXG1003344@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 12 17:29:03 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jul  9 10:17:03 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Trying to compile drivers/ieee1394/eth1394.c with gcc 3.4 and
-  # define inline         __inline__ __attribute__((always_inline))
-results in the following compile error:
+Stefan Richter wrote:
+> On  8 Jul, Frederic Soulier wrote:
+> 
+>>   We now have to run under MDK10 (formely it is a 2.6.3 kernel named 
+>>2.6.3-7mdk).
+> 
+> 
+> I guess Mdk runs 2.4 as well. Or get the very latest 2.6 kernel.
 
-<--  snip  -->
+Hello,
 
-...
-  CC      drivers/ieee1394/eth1394.o
-drivers/ieee1394/eth1394.c: In function `eth1394_remove':
-drivers/ieee1394/eth1394.c:189: sorry, unimplemented: inlining failed in 
-call to 'purge_partial_datagram': function body not available
-drivers/ieee1394/eth1394.c:403: sorry, unimplemented: called from here
-make[2]: *** [drivers/ieee1394/eth1394.o] Error 1
+   Impressive solution :)
+   I've found the bug and since this concerns the "standard" kernel 
+version of the MDK10.0, maybe I'm not alone with this problem :
 
-<--  snip  -->
+   Since ARM registering/unregistering is now per host based, address 
+ranges are associated to hosts and ARM unregistering is done only if it 
+concerns the right host. BUT in the highlevel ARM registering function 
+(hpsb_register_addrspace) the host is not saved.
 
-
-The patch below removes the purge_partial_datagram inline from eth1394.c .
-
-An alternative approach to removing the inline would be to move the 
-function above the first function calling it.
-
-
-diffstat output:
- drivers/ieee1394/eth1394.c |    4 ++--
- 1 files changed, 2 insertions(+), 2 deletions(-)
+   This (very very) simple patch fixes the problem :
 
 
-Signed-off-by: Adrian Bunk <bunk@fs.tum.de>
-
---- linux-2.6.7-mm7-full-gcc3.4/drivers/ieee1394/eth1394.c.old	2004-07-13 02:21:05.000000000 +0200
-+++ linux-2.6.7-mm7-full-gcc3.4/drivers/ieee1394/eth1394.c	2004-07-13 02:23:35.000000000 +0200
-@@ -186,7 +186,7 @@
- 					  unsigned char * haddr);
- static int ether1394_mac_addr(struct net_device *dev, void *p);
- 
--static inline void purge_partial_datagram(struct list_head *old);
-+static void purge_partial_datagram(struct list_head *old);
- static int ether1394_tx(struct sk_buff *skb, struct net_device *dev);
- static void ether1394_iso(struct hpsb_iso *iso);
- 
-@@ -1081,7 +1081,7 @@
- 	return 0;
- }
- 
--static inline void purge_partial_datagram(struct list_head *old)
-+static void purge_partial_datagram(struct list_head *old)
- {
- 	struct partial_datagram *pd = list_entry(old, struct partial_datagram, list);
- 	struct list_head *lh, *n;
+diff -Naur drivers/ieee1394_orig/highlevel.c drivers/ieee1394/highlevel.c
+--- drivers/ieee1394_orig/highlevel.c   2004-02-18 04:59:17.000000000 +0100
++++ drivers/ieee1394/highlevel.c        2004-07-09 17:15:01.000000000 +0200
+@@ -336,6 +336,8 @@
+          as->op = ops;
+          as->start = start;
+          as->end = end;
++       /* Fred */
++       as->host = host;
 
 
+Kindest regards,
 
+Frederic.
+
+--
+Frederic SOULIER
+
+CALDERA GRAPHICS
+Software for Imaging
 
 
 
