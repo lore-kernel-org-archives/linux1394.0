@@ -1,53 +1,54 @@
-Message-ID: <3F161E86.6040606@goingware.com>
-From: "Michael D. Crawford" <crawford@goingware.com>
-MIME-Version: 1.0
-Subject: PCILynx question
+From: Manish Singh <manish.singh@oracle.com>
+Subject: Re: Trivial patch: libraw1394
+Message-ID: <20030717022745.GA22813@ca-server1.us.oracle.com>
+Reply-To: Manish Singh <manish.singh@oracle.com>
+References: <20030717021207.GB22718@ca-server1.us.oracle.com>
+Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="k1lZvvs/B4yU6o8G"
+Content-Disposition: inline
+In-Reply-To: <20030717021207.GB22718@ca-server1.us.oracle.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 20:38:19 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Jul 16 19:28:34 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-How much is the PCILynx like the TI GPLynx2 (TSB12LV32) or TSB12LV01B chips?
-I got to spend some time working with the GPLynx2 chip in an embedded device, 
-and now I'm writing a driver (which I'm afraid won't be open source) for the 
-TSB12LV01B.  The two chips I've worked with have some similarities but are 
-different in many details.
+--k1lZvvs/B4yU6o8G
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
 
-I have some PCILynx devices - a Macintosh, and two Newer Technology CardBus 
-cards - and as I've said before I'm interested to help out with PCILynx support, 
-but haven't had an opportunity to do so yet.
+On Wed, Jul 16, 2003 at 07:12:07PM -0700, Manish Singh wrote:
+> The following patch fixes src/Makefile.am in libraw1394 to actually build
+> version.c. There was trailing whitespace after the \ which confuses automake.
+> 
+> It's unfortunate this happened; the tests in libraw1394.m4 fail since
+> raw1394_get_libversion() isn't defined when version.c isn't built.
+> 
+> Ben, do you not use make dist and distcheck when doing releases? That catches
+> these sorts of things.
 
-I'm expecting to complete this embedded project this week, and take a vacation 
-next week, then after that I should have time to help.  Someone already 
-suggested I port the new isochronous code to pcilynx, which I should be able to do.
+And uhm, actually attach the patch here.
 
-The embedded project I'm working on is a port of the Apple FireWire Reference 
-Platform to Texas Instruments DSP/BIOS running on a DSP chip - just a special 
-purpose microprocessor.  The Apple code comes with a driver for the GPLynx2, 
-which comes on a board made by http://www.orsys.de/ which I used to do the 
-initial work, but my client designed his actual board with a TSB12LV01B chip, 
-which Apple's code doesn't support, so I'm getting to develop a driver from 
-scratch, using a couple of the other drivers as examples.
+-Manish
 
-Best,
+--k1lZvvs/B4yU6o8G
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: attachment; filename="libraw1394-makefile-bogus-whitespace.patch"
 
-Mike
--- 
-Michael D. Crawford
-GoingWare Inc. - Expert Software Development and Consulting
-http://www.goingware.com
-crawford@goingware.com
+Index: src/Makefile.am
+===================================================================
+--- src/Makefile.am	(revision 124)
++++ src/Makefile.am	(working copy)
+@@ -12,7 +12,7 @@
+ 	readwrite.c       \
+ 	iso.c             \
+ 	fcp.c             \
+-	arm.c             \	      
++	arm.c             \
+ 	version.c         \
+ 	kernel-raw1394.h  \
+ 	raw1394_private.h
 
-   Tilting at Windmills for a Better Tomorrow.
-
-     "I give you this one rule of conduct. Do what you will, but speak
-      out always. Be shunned, be hated, be ridiculed, be scared,
-      be in doubt, but don't be gagged."
-      -- John J. Chapman, "Make a Bonfire of Your Reputations"
-         http://www.goingware.com/reputation/
-
+--k1lZvvs/B4yU6o8G--
 
 
 
