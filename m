@@ -1,38 +1,89 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: Initialization Differences between Windows and Linux OHCI
-Message-ID: <20040623075002.GA23778@localhost>
-References: <C00B6C1383C86F4FAF2A4AF408B241A72E6E40@hi-mail01.de.bosch.com>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: ieee1394: unsolicited response packet received - no tlabel
+ match
+Message-Id: <20040622151333.03b1838e.akpm@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <C00B6C1383C86F4FAF2A4AF408B241A72E6E40@hi-mail01.de.bosch.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 23 00:51:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jun 22 15:11:02 2004
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Reinhardt Danilo (FV/SLM)" <Danilo.Reinhardt@de.bosch.com>
-Cc: "Linux1394 (E-Mail)" <linux1394-devel@lists.sourceforge.net>
-
-Reply to the mail from Reinhardt Danilo (FV/SLM) (Danilo.Reinhardt@de.bosch.com):
-
-> Thanks Arne. 
-> 
-> I dont know if its a WDM driver or if its build on top of m$ originals driver, but i've run a wdm sniffer on the driver and got some output. I've no idea how to interepret this output. I will try to read the ddk. 
-> 
-> Do you know the packet format for ohci wdm packets?
-
-Reinhardt, 
-
-You should at first check whether the nital driver replaces the MicroSoft OHCI bus driver. To do this, go to the device manager and check whether the "Texas Instruments OHCI Compliant IEEE1394 Host Controller" is still available in the "IEEE 1394 Bus Host Controllers" section ( strings may change for localized versions of Windows ). For a first check it may also be enough to simply connect a IEEE1394 harddisk or a firewire camera. If this device is seen by Windows, then chances are that nital did not replace the original driver - otherwise nital has replaced the ohci1394.sys driver and you are out of luck with your WDM sniffer. 
-
-I would bet nital has replaced the original driver. So I see only the chance to either ask TI directly ( you have done that, haven't you? ;-) ) or to try to reverse engineer the nital driver. I would first go to TI and try hard to get a technican on the phone - my experiences with TI aren't all that bad. 
-
-If this does not work out, I would try the wrapper as a last resort - if you are lucky and your project budget can effort such a development and if you have some expert for WDM drivers around ;-)
-
- -Arne
+To: linux1394-devel@lists.sourceforge.net
+Cc: Felix von Leitner <felix-kernel@fefe.de>
 
 
-> 
+Begin forwarded message:
+
+Date: Tue, 22 Jun 2004 23:38:30 +0200
+From: Felix von Leitner <felix-kernel@fefe.de>
+To: linux-kernel@vger.kernel.org
+Subject: ieee1394: unsolicited response packet received - no tlabel match
+
+
+This is an excerpt from my dmesg.  I am using a large Maxtor firewire
+hard disk as VCR storage.  This happens only when I read large files
+from the external firewire disk, not when watching an AVI movie on it
+(i.e. reading it slowly).
+
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a5 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a6 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a7 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a8 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 a9 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 aa 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 ab 00 00 01 00 
+Jun 22 22:58:43 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 22:58:43 hellhound 0x28 00 02 3c 93 ac 00 00 01 00 
+Jun 22 23:25:40 hellhound ieee1394: unsolicited response packet received - no tlabel match
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b 76 00 00 80 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f6 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f7 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f8 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b f9 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fa 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fb 00 00 01 00 
+Jun 22 23:26:44 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:26:44 hellhound 0x28 00 13 82 4b fc 00 00 01 00 
+Jun 22 23:29:34 hellhound ieee1394: unsolicited response packet received - no tlabel match
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 fe ed 00 00 80 00 
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6d 00 00 01 00 
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6e 00 00 01 00 
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 6f 00 00 01 00 
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 70 00 00 01 00 
+Jun 22 23:33:06 hellhound ieee1394: sbp2: aborting sbp2 command
+Jun 22 23:33:06 hellhound 0x28 00 1c b3 ff 71 00 00 01 00 
+
+[and so on]
+
+After 20-30 seconds, everything gets back to normal.  The copied files
+appear intact despite these timeouts.  Known problem?  Is my hardware
+getting bad?
+
+Felix
+-
+To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+the body of a message to majordomo@vger.kernel.org
+More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
