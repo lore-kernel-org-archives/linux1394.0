@@ -1,36 +1,69 @@
-Message-Id: <200305072129.h47LTVGU002973@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: tiny ohci->max_packet_size
+Message-ID: <003e01c314e2$61ca5400$3e1607d5@bigmac>
+From: "Christian Grossmann" <christian.grossmann@web.de>
+Subject: Status of libiec61883
 MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_0038_01C314F3.24449A30"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May  7 14:30:17 2003
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed May  7 12:48:17 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Cut'n'paste from linux1394-user:
+This is a multi-part message in MIME format.
 
-May  5 17:12:18 hihi kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[12] MMIO=[cfff6800-cfff6fff]  Max Packet=[2]
-May  5 17:12:18 hihi kernel: ieee1394: SelfID completion called outside of bus reset!
-May  5 17:12:19 hihi kernel: ieee1394: Host added: Node[00:1023]  GUID[000102031c9cc545] [Linux OHCI-1394]
-May  5 17:12:19 hihi kernel: ieee1394: Device added: Node[01:1023]  GUID[0800460900033047] [SONY]
-May  5 17:13:06 hihi kernel: ohci1394_0: Transmit packet size 8 is too big
-May  5 17:13:26 hihi kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+------=_NextPart_000_0038_01C314F3.24449A30
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-This is with a PCI card (X-Net 1394VS, VT6306 chipset), reported
-by Volker Kuhlmann:
-http://sourceforge.net/mailarchive/forum.php?thread_id=2069168&forum_id=5387
+Hi all,
+is anyone working on the announced libiec61883 ?
+I was just wondering no news were heard about it.
 
-Another report, actual OHCI adapter not mentioned:
-http://sourceforge.net/mailarchive/forum.php?thread_id=2068285&forum_id=5387
+I'm asking because I wanna use the amdtp module in particular and there it =
+would be a great help , having this libiec61883.
+If there is still some work, I also would like to help developing the lib.
 
-Shouldn't ohci->max_packet_size be much bigger, and what may have
-caused this value being so low?
--- 
-Stefan Richter
--=====-=--== -=-= --===
-http://arcgraph.de/sr/
+If anyone has some information about it, please tell me.
+
+
+Chris=
+
+------=_NextPart_000_0038_01C314F3.24449A30
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML><HEAD>
+<META http-equiv=3DContent-Type content=3D"text/html; charset=3Diso-8859-1">
+<META content=3D"MSHTML 6.00.2800.1170" name=3DGENERATOR>
+<STYLE></STYLE>
+</HEAD>
+<BODY bgColor=3D#ffffff>
+<DIV><FONT face=3DArial size=3D2>Hi all,</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>is anyone working on the announced libiec6=
+1883=20
+?</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>I was just wondering no news were heard&nb=
+sp;about=20
+it.</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2></FONT>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2>I'm asking because I wanna use the amdtp m=
+odule in=20
+particular and there it would be&nbsp;a great help , having this=20
+libiec61883.</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>If there is still some work, I also would =
+like to=20
+help developing the lib.</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2></FONT>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2>If anyone has some information about it, p=
+lease=20
+tell me.</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2></FONT>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2></FONT>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2>Chris</FONT></DIV></BODY></HTML>
+
+------=_NextPart_000_0038_01C314F3.24449A30--
 
 
 
