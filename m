@@ -2,22 +2,30 @@ From: Ivan Milicin <ivanm@fx.ro>
 Reply-To: ivanm@fx.ro
 Subject: Re: sbp2 isue in config-rom branch
 In-Reply-To: <1074880375.6604.111.camel@stevek.sncorp.intranet.com>
-Message-ID: <Pine.LNX.4.44.0401232117090.3103-100000@c-12-118.fx.ro>
+Message-ID: <Pine.LNX.4.44.0401232109260.3103-100000@c-12-118.fx.ro>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 23 11:40:14 2004
+Date: Fri Jan 23 11:37:07 2004
 Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-The results from the test:
-1. CSR1212 TEST: bi->crc: 9fbd    calc CRC: 9fbd    msft CRC: 6a03    test calc CRC: bfef
-2. CSR1212 TEST: bi->crc: 96a2    calc CRC: a270    msft CRC: 241b    test calc CRC: cf14
-3. CSR1212 TEST: bi->crc: 926a    calc CRC: 926a    msft CRC: 95df    test calc CRC: c7d5
-
-I supose the MAXTOR is number 2. (1 and 3 are a P4 and a PPC)
+On Fri, 23 Jan 2004, Steve Kinneberg wrote:
+> Index: csr1212.c
+> ===================================================================
+> --- csr1212.c   (revision 1104)
+> +++ csr1212.c   (working copy)
+> @@ -1223,6 +1223,11 @@
+>         if (bytes_to_quads(csr->bus_info_len - sizeof(csr1212_quad_t)) != bi->length)
+>                 return CSR1212_EINVAL;
+>   
+> +        printk("CSR1212 TEST: bi->crc: %04x    calc CRC: %04x    msft CRC: %04x    test calc CRC: %04x",
+> +               bi->crc, csr1212_crc16(bi->data, bi->crc_length),
+> +               csr1212_msft_crc16(bi->data, bi->crc_length),
+> +               csr1212_crc16(bi->data, bi->crc_bus_info_len));
+You mean: csr->bus_info_len
 
 Ivan
 
