@@ -1,33 +1,39 @@
-Message-ID: <3DB5B692.3050405@softwarekombinat.de>
-From: Norbert Wagner <nw@softwarekombinat.de>
-MIME-Version: 1.0
-Subject: Re: Best way to iso receive in kernel space?
-References: <3DB54DC5.9030205@softwarekombinat.de> 	<20021022145303.A8137@morpheus> <1035317435.3477.18.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [Linux1394-cvslog] rev 640 - trunk
+Message-ID: <20021022203130.GB536@phunnypharm.org>
+References: <E183zQR-0004yq-00@zachery.phunnypharm.org> <200210221948.g9MJmdSE029379@hirsch.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200210221948.g9MJmdSE029379@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 22 13:46:05 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Oct 22 13:32:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> On Tue, 2002-10-22 at 14:53, Dan Maas wrote:
+On Tue, Oct 22, 2002 at 09:51:35PM +0200, Stefan Richter wrote:
+> On 22 Oct, SVN User wrote:
+> > Author: bencollins
+> > Date: 2002-10-22 09:50:27 -0400 (Tue, 22 Oct 2002)
+> > New Revision: 640
+> > 
+> > Modified:
+> >    trunk/nodemgr.c
+> > Log:
+> > Call kmalloc with ATOMIC in addhost. Everywhere in knodemgrd can use
+> > GFP_KERNEL though.
 > 
->>to handle this stuff outside the kernel. (I hope V4L2 allows drivers
->>to be implemented in user space?)
-> 
-> 
-> Actually, there is a V4L driver called vloopback for user space
-> providers or just for V4L pipelining in general. I plan to play around
-> with it sometime soon.
-> 
+> Would this be valid for sbp2.c / sbp2_add_host(), too?
 
-Uups, I haven't seen that one - perhaps nobody has ported it to V4L Two, yet? 
-I'll definitly look after it, thank's for the hint!
+I believe so. Just took are of all of them...
 
-'Norbert
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
