@@ -1,56 +1,29 @@
-From: Jody McIntyre <linux1394@modernduck.com>
-Subject: PATCH: Fix broken PCILynx bus resets in 2.6.7
-Message-ID: <20040620031902.GL20595@conscoop.ottawa.on.ca>
+Subject: Re: MPEG2-TS now in libiec61883
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040618000407.238c190a.hugo@hugovil.com>
+References: <1087174089.30348.24.camel@kino.dennedy.org>
+	 <40D22385.9050706@bitplanet.net> <20040618000407.238c190a.hugo@hugovil.com>
+Message-Id: <1087689279.30351.211.camel@kino.dennedy.org>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="MAH+hnPXVZWQ5cD/"
-Content-Disposition: inline
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 19 20:20:14 2004
+Date: Sat Jun 19 16:55:05 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, andreas.bombe@munich.netsurf.de
+To: Hugo Villeneuve <hugo@hugovil.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---MAH+hnPXVZWQ5cD/
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
+On Fri, 2004-06-18 at 00:04, Hugo Villeneuve wrote:
+> I'm already doing amdtp reception using the new raw1394 iso api, and
+> effectively it is very simple to implement. I could have at look at
+> implementing this in libiec61883 if you want.
+
+I noticed in the libiec61883 log, there are patches you contributed. It
+would be great if you can contribute amdtp receive as well. Thanks for
+becoming a team player on this project! 
 
 
-PCILynx bus resets have been broken since 2.6.6.  The attached patch is
-against 2.6.7.  For details on the breakage, see my post to
-linux1394-user:
 
-http://sourceforge.net/mailarchive/forum.php?thread_id=4943685&forum_id=5387
-
-Signed-off-by: Jody McIntyre <linux1394@modernduck.com>
-
-Jody
-
---MAH+hnPXVZWQ5cD/
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename="pcilynx-fix.diff"
-
-diff -Nru linux-2.6.7.orig/drivers/ieee1394/pcilynx.c linux-2.6.7/drivers/ieee1394/pcilynx.c
---- linux-2.6.7.orig/drivers/ieee1394/pcilynx.c	Wed Jun 16 01:19:13 2004
-+++ linux-2.6.7/drivers/ieee1394/pcilynx.c	Sat Jun 19 23:06:55 2004
-@@ -500,7 +500,7 @@
-         pcl.async_error_next = PCL_NEXT_INVALID;
-         pcl.pcl_status = 0;
-         pcl.buffer[0].control = packet->speed_code << 14 | packet->header_size;
--#ifdef __BIG_ENDIAN
-+#ifndef __BIG_ENDIAN
-         pcl.buffer[0].control |= PCL_BIGENDIAN;
- #endif
-         pcl.buffer[0].pointer = d->header_dma;
-@@ -1697,7 +1697,7 @@
-         pcl.async_error_next = PCL_NEXT_INVALID;
- 
-         pcl.buffer[0].control = PCL_CMD_RCV | 16;
--#ifdef __BIG_ENDIAN
-+#ifndef __BIG_ENDIAN
- 	pcl.buffer[0].control |= PCL_BIGENDIAN;
- #endif
- 	pcl.buffer[1].control = PCL_LAST_BUFF | 4080;
-
---MAH+hnPXVZWQ5cD/--
 
 
 
