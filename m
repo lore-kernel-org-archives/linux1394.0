@@ -1,30 +1,58 @@
-Message-ID: <3E5EA4BB.7020507@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
-Subject: What happened to raw1394_iso_xmit_init?!?!
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: [Jackit-devel] alsa pcm_jack plugin
+Message-ID: <20030227183332.A25698@morpheus>
+References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com> <1046379477.8739.99.camel@insanity.tek.net>
+Mime-Version: 1.0
+In-Reply-To: <1046379477.8739.99.camel@insanity.tek.net>; from rah@bash.sh on Thu, Feb 27, 2003 at 08:57:57PM +0000
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 27 15:53:09 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 27 15:34:16 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Bob Ham <rah@bash.sh>
+Cc: Mark Knecht <mknecht@controlnet.com>, Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-I recently updated to the latest 1394 stuff (803 of the ieee 2.4 branch; 
-103 of libraw). All of multisend, howdysend, satsend are now failing 
-this function:
+* Bob Ham (rah@bash.sh) wrote:
+> > 1) A machine with a sound card and 1394. In this case I suggest the sound
+> > card is the Master clock and 1394 runs unsynchronized.
+> 
+> I really *really* want to syncronise these clocks.  Is it possible to
+> slave an OHCI controller's clock to one not on the bus (and thus force
+> the bus to slave to it aswell)?
 
-raw1394_iso_xmit_init: Inappropriate ioctl for device
+You can't mess with the 1394 bus clock. However, it doesn't
+matter. There does not need to be a fixed relationship between audio
+packets and 1394 bus cycles. The 1394 transport protocol (IEC 61883)
+allows data to be streamed at any rate. You must send a 1394 packet
+each bus cycle, but the packet can contain any amount of audio data
+(or even no data at all). All multimedia devices that operate over
+1394 employ a rate-control algorithm to packetize their data streams
+to the correct average transmission rate.
 
-I think I was using rev 98 of libraw before (don't remember which ieee 
-version, it was before the trunk became 2.5 specific). I'm using kernel 
-2.4.19, and have recently switched to gcc3.2 (instead of 3.0).
+> Ditto; the 1394 dma engine acts as the alsa interrupt source, which
+> eventually initiates the jack graph's processing.
 
-Any ideas what gives?
+That sounds good. AMDTP will be implemented as a user-space library
+that talks with our "rawiso" driver (isochronous transmission and
+reception). (currently AMDTP is a kernel module, but that is a
+pre-rawiso vestige; it will move into user-space son). 
 
--- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+rawiso uses a fixed-size DMA buffer, which is directly accessible to
+the application via mmap(). rawiso uses a "pull"-style API - when the
+transmission or reception buffer space reaches a user-specified
+threshold, you get a callback to queue outgoing packets or process
+incoming packets. I believe this is almost the same as what a sound
+card does with its DMA buffer.
+
+rawiso works very efficiently by queueing a batch of many packets with
+only one interrupt / trip into the kernel. Now, I know you audio guys
+want the lowest possible latency, so you'll probably want to specify a
+batch size of one packet. This means the latency of the 1394 stack
+will be on the order of a few (<10) bus cycles, probably less than 1ms.
+
+Regards,
+Dan
 
 
 
