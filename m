@@ -1,23 +1,41 @@
-From: "Kurt Konolige" <konolige@AI.SRI.COM>
-Subject: Problems with VIDEO_IOC_LISTEN_CHANNEL under 2.6.5
-Message-ID: <00cf01c44501$0aed3c60$78416b82@Quassia>
+Message-ID: <20040528221133.63564.qmail@web40607.mail.yahoo.com>
+From: Vladimir Avdonin <vldmrrr@yahoo.com>
+Subject: libraw raw1394_iso_recv_init undefined when called from pthread
 MIME-Version: 1.0
-In-Reply-To: <1076513592.2420.7.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 28 15:14:11 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri May 28 15:12:09 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Linux1394-Devel' <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Folks, I just tried the Debian 2.6.5 distribution.  With libdc1394 (under
-Coriander), the VIDEO_IOC_LISTEN_CHANNEL balks with error 22 (EINVAL).  This
-call works fine under 2.4 kernels.  Any idea what's going on?  I don't get
-any helpful kern printouts in /var/log/messages like I did with the 2.4
-kernels -- are these going somewhere else?
+Hi,
 
-Cheers --Kurt
+The thread that I create for ISO receive dies with the following message:
 
+./nScan: relocation error: ./nScan: undefined symbol: raw1394_iso_recv_init
+
+It does successfully complete calls to raw1394_new_handle and raw1394_set_port
+prior to dying in raw1394_iso_recv_init. Any idea what could be wrong with this
+particular function?
+
+I've got the same results with libraw1394-0.10.0 and libraw1394-0.10.1
+Here is the linker command:
+
+g++  -Wall -g -fmessage-length=0 -I/usr/lib/wx/include/gtk-2.4
+-DGTK_NO_CHECK_CASTS -D__WXGTK__ -D_FILE_OFFSET_BITS=64 -D_LARGE_FILES   -o
+nScan  nScan.o -pthread -lwx_gtk-2.4 -lraw1394
+
+Thanks.
+Vladimir
+
+
+	
+		
+__________________________________
+Do you Yahoo!?
+Friends.  Fun.  Try the all-new Yahoo! Messenger.
+http://messenger.yahoo.com/ 
 
 
 
