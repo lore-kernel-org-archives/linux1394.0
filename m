@@ -1,47 +1,38 @@
-Message-ID: <4050F3BA.50808@bitplanet.net>
-From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Switch to using sk_buff's for packets
-References: <20040311162159.GG29512@phunnypharm.org>
-In-Reply-To: <20040311162159.GG29512@phunnypharm.org>
+Message-ID: <20040311170244.GH29512@phunnypharm.org>
+References: <20040311162159.GG29512@phunnypharm.org> <1079024982.6045.131.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
+In-Reply-To: <1079024982.6045.131.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 11 15:37:01 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar 11 09:38:10 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Ben Collins wrote:
-> I'm about to start working on making use of sk_buff's (like the network
-> uses) for our packets.
+> > This will be gradual at first. Eventually, I think it will help the
+> > eth1394 driver since it wont have to convert between skb's and packet
+> > struct's.
 > 
-> This will have several advantages. First off is the standard lifetime
-> handling is well defined. We can also make use of the well defined
-> sharing and cloning features (ref counts and shared data) aswell as the
-> queuing and such.
+> Packet fragmentation will still be less than optimal until the low level
+> drivers can handle packets whose contents are split across discontiguous
+> chunks of memory.  Handling discontiguous memory will also deal with
+> packets that cross page boundaries.
 
-I haven't worked with sk_buffs before, but looking at skbuff.h I'm not 
-sure I understand how they are useful in the core subsystem.  Most of 
-the fields in struct sk_buff are specific to tcp, ip and ethernet and I 
-dont see how they could be used.  Are you planning to push changes to 
-sk_buff upstream (for example, a struct ieee1394hdr in the mac union), 
-or use it as it is?  Also, struct net_device, struct sock and netfilter 
-fields are never going to be useful, just to name a few.
+Internally we can make use of skb fragments. Then the ohci1394/pcilynx
+drivers can do skb_linearize() if until they can support the
+fragmentation.
 
-I recognize that the sk_buff system gives us allocation and reference 
-counting for free, but that's not a lot of code.  We already have 
-ref-counting in the current hpsb_packet and it's not like the lifetime 
-for those packets is complex or not well-defined.  The usb subsystem 
-doesn't uses sk_buff either, they have struct urb which is the core usb 
-packet struct.
+I think I am going to merge this into the trunk a little at a time.
 
-I dont want to sound overly negative, but as Steve points out, it's 
-going to be a big change, and maybe it would be better to implement it 
-in a branch so we can evaluate the merits of the sk_buff approach 
-without affecting the 2.6 trunk.
-
-Kristian
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
