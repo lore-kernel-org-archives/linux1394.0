@@ -1,235 +1,112 @@
-Subject: PATCH: Add GASP support
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1046286381.20328.1791.camel@stevek>
-Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-+ZOqOX3hDGqgNQe/rF5+"
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: Minimize the latancy of DVTS
+Message-ID: <NDBBLGIKBJENLAMOLFHGMELLBIAB.mknecht@controlnet.com>
+MIME-Version: 1.0
+In-Reply-To: <1046279403.12562.494.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 26 11:07:13 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
-
---=-+ZOqOX3hDGqgNQe/rF5+
-Content-Type: text/plain
+Date: Wed Feb 26 10:49:01 2003
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>, Mathias Sundman <Mathias.Sundman@sungard.se>
+Cc: Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-All,
-The attached patch applies to SVN trunk version 800.  Below is a list of
-changes included in this patch.  It is now significantly smaller and
-more manageable thanks to the new rawiso api.
+>
+> You need to understand that the cycle timer register is a 32 bit value
+> that contains 7 bits of cycle seconds, 13 bits of cycle count (8khz),
+> and 12 bits of *cycle offset*. cycle offset is not the same as SYT
+> offset. The spec says the CIP header timestamp contains the lower 4 bits
+> of the current cycle count and cycle offset plus the SYT offset. If you
+> look at video1394, you will see that it expects a large number for SYT
+> offset expressed in cycle offset units, and it overflows thereby
+> incrementing cycle count. On the other hand, dv1394 and dvout.c do not.
+> They expect SYT offset expressed in cycle count units, and always leave
+> the cycle offset portion set to 0.
+>
+> I was shocked to see this when I first analysed the difference; however,
+> dv1394 works better at transmission than the userspace + video1394
+> approach! I have equipment that does not work at all with video1394 and
+> works quite nicely with dv1394. IEC 61883-2 says that SYT is the
+> anticipated cycle count at the destination, and it is "somewhere"
+> between 2 and 3 cycle counts. This means, there is some inherent
+> ambiguity. Consequently, my belief is that cycle offset is so sensitive
+> that leaving it at 0 is fine. dv1394 and rawiso have a good technique
+> for minimizing the latency between when cycle time is read from OHCI,
+> computed into SYT, and queued for transmission.
+>
 
-While testing this on PowerPC board (IBM 405GP Walnut board w/
-off-the-shelf OHCI card), I encountered endian byte swapping problems
-with the rawiso code.  Included with this patch is a fix by ensuring
-that the context program data is in little endian order as is done for
-the legacy iso api.  Everything seems to be working form me.
+The Cycle Counter in a 1394 link is being run by a 24.576 MHz clock. The way
+the count works on the Cycle Master is:
 
-ieee1394_core.c:
-- Removed the incorrect setting of bus manager id.  The 1394 stack
-currently does not implement any of the bus manager duties anyways. 
-Removing this makes the linux 1394 stack more compliant with the 1394
-spec. than leaving it in and setting the bus manager id incorrectly.
-- Added export symbol for hpsb_send_gasp()
+1) The Cycle_Offset portion counts at 24.576MHz up to 3071, and then goes
+back to 0. This ratio is what sets the 125uS cycle time. (Do the math. It
+actually works!) ;-)
 
-ohci1394.c:
-- Tweaked code that sets up the async transmit context to handle async
-stream packets.
-- Applied calls to cpu_to_le32() and le32_to_cpu() in rawiso code where
-appropriate.  This is based off examining rest of ohci1394 code.
+2) The Cycle_Count portion increments on the Cycle_Offset rollover, and
+counts to 7999, and then rolls over itself. This creates a 1 second point.
 
-ieee1394_transactions.c:
-- Added fill_async_stream_packet().
-- Added hpsb_send_gasp().
+3) The Second_Count portion increments on the Cycle_Count rollover and
+counts to 127 (7 bits) and then rolls over naturally.
 
-ieee1394_transactions.h:
-- Added hpsb_send_gasp().
+In the Cycle Master, you do not know exactly when the Cycle Start packet is
+gong to be sent. Async operation may still be happening on the bus, so the
+Cycle Start packet is sent at the earliest time possible. All 3 portions of
+the Cycle Start packet (Second_Count, Cycle_Count, Cycle_Offset) are the
+values in the Cycle Master's Cycle Counter AT THE TIME the packet is sent.
+This is supposed to be important to the non-Cycle Master devices, if they
+follow the 1394 spec properly.
 
-nodemgr.c:
-- Added nodemgr_do_irm_duties().  Required functionality to properly
-setup broadcast channel on all nodes.
-- Added nodemgr_check_root_capability().  Required functionality to
-determine if the current IRM is as capable as we are.
-(The changes to nodemgr.c are required for the changes in eth1394 and
-add IRM functionality specified in IEEE 1394a-2000.)
+In the devices receiving the Cycle Start packets, (Cycle Slaves) they are
+supposed to compare the time in their own Cycle Counters and update them
+with the value received in the Cycle Start Packet. This is done in hardware
+on the reception of every Cycle Start packet. The intention is to keep all
+of the devices on the bus sync'ed very tightly to the value being sent by
+the Cycle Master. If you think about it, it's an interesting idea. All the
+devices on the bus should have the very same Cycle Count values AT THE TIME
+_they_ receive the Cycle Start packets. This is interesting as they do not
+receive the packets at the same time. (!!) ;-) Fun!
 
-eth1394.c:
-- Changed transmission of ARP packets to use GASP rather than broadcast
-write requests per RFC 2734.
-- Added code to handle reception of packets via rawiso api to get
-packets in the GASP format.
+There are a couple of tricky parts to all of this:
 
-eth1394.h:
-- Added entries to structures support GASP format communication.
+1) As you say Dan, the Cycle Offset is mostly invisible to the human eye and
+ear, as it represents a part of 125uS. You may well be able to throw it away
+in most cases and not have any trouble at all. However, the hardware should
+still be transmitting the value it had in its hardware at the time the
+packet went out.
 
-Anyone interested in this stuff, please let me know what you think.  If
-no one finds any serious problems with it, I hope that it makes it into
-the svn repository.
+2) There is a miserable little part of the 1394 spec that says a Cycle Slave
+must never appear to have time run backwards. This is not just being
+respectful to Steven Hawking, but it a real problem. If the Cycle Slave's
+clock is running faster than the Cycle Master's clock, then the Slave will
+receive a value in the Cycle Start packet that is 'backward' from where it
+happens to be in it's own hardware. To ensure that 'time does not run
+backward' the Cycle Slave must hold it's timer value, but count time from
+the received value, until it reaches the received value, and then it can
+allow its timer to advance. Time never goes backward, but is can stand
+still!
 
-Thanks,
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+3) If you will consider the effects of a bus reset for a moment, the default
+length being about 167uS (from memory) you will note that in the presence of
+a bus reset may in fact eliminate 2 Cycle Start packets and hence not
+transmit two cycles of data. In this case the stack has to decide what to
+do. Does it throw the packets away? (Most common) Or does it work to put out
+more data for a short period of time and catch up, assuming that buffering
+on the receiver will take advantage of it? (Not common, but allowed.)
 
---=-+ZOqOX3hDGqgNQe/rF5+
-Content-Disposition: attachment; filename=gasp-800.patch.gz
-Content-Type: application/x-gzip; name=gasp-800.patch.gz
-Content-Transfer-Encoding: base64
+I have at time screamed and shouted around here about how the Linux 1394
+stack was too free with it's ability to let the root device, and possibly
+the Cycle Master change upon bus reset. This is the reason why. (The Cycle
+Master is best placed at the root to ensure the most accurate time on a
+cycle by cycle basis.)
 
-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
-frkufwP9T+140WoAAA==
+I hope this might be helpful. I know there have been some questions here
+recently. If I've made any mistakes here, I shall work to clean them up. I
+hope having some of this in writing might be helpful to someone out there.
 
---=-+ZOqOX3hDGqgNQe/rF5+--
+With best regards,
+Mark
+
 
 
 
