@@ -1,164 +1,106 @@
-Message-Id: <20041229.230200.104027858.ppercot@free.fr>
-Subject: Re: A solution for bus resets
-From: Patrick Percot <ppercot@free.fr>
-In-Reply-To: <200412291722.iBTHM6Aq025194@einhorn.in-berlin.de>
-References: <20041228.232859.74757777.ppercot@free.fr>
-	<200412291722.iBTHM6Aq025194@einhorn.in-berlin.de>
-Mime-Version: 1.0
+Message-ID: <41D3253D.9000209@adelphia.net>
+From: "Caleb J. Howard" <calebh@adelphia.net>
+MIME-Version: 1.0
+Subject: Re: Coriander setup problems
+References: <41D30F5A.2090002@adelphia.net> <41D31378.2090408@adelphia.net>
+In-Reply-To: <41D31378.2090408@adelphia.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 29 14:03:02 2004
-Content-Type: Text/Plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Dec 29 13:45:09 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Caleb J. Howard" <calebh@adelphia.net>
+Cc: coriander-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, damien@douxchamps.net
 
-On=20Wed,=2029=20Dec=202004=2018:25:42=20+0100=20(CET),=20Stefan=20Richter=
-=20<stefanr@s5r6.in-berlin.de>=20wrote
+I am, in fact, a bonehead.  Thanks, Damien, and all.
 
+As boneheaded as I assuredly am, I must still develop a proof-of-concept 
+app in a month.  I am  quite glad for these fora (forums?).   I am 
+currently subscribing to the Coriander user and developer  lists.  
+Someone mentioned and reviewed a recent 1394 book, which I am  going to 
+hit pretty hard.
 
-[..Zapp=E9=2010=20lignes=20et=20670=20caract=E8res..]
+I have programmed professionally for a games company,  but most of my 
+experience is solving visual problems digitally in the film effects 
+industry.  Most recently, I  did  flocking  autonomous snakes for 
+"Elektra".  For this reason, I am quite without experience  where 1394 
+is concerned.
 
->=20
->=20crc_length=20=3D=204=20is=20OK=20for=20the=20host=20(if=20no=20ROM=20en=
-try=20for=20eth1394
->=20was=20aded)=20but=20not=20for=20an=20SBP-2=20unit.=20
+I hope my greeness doesn't come off as severe idiocy.  I shall try to 
+think for myself, but I hope to draw as I  always have, upon the 
+experiences of clever people around me, where my own thinking may be 
+slow, or ignorant.
 
-same=20values=20for=20kernel=202.4
+I   thank you  in advance for the help I hope this forum  will provide.
 
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ohci1394:=20$Rev:=201045=20$=20Be=
-n=20Collins=20<bcollins@debian.org>
-Dec=2029=2008:31:22=20muaddib=20kernel:=20PCI:=20Setting=20latency=20timer=
-=20of=20device=2000:0e.0=20to=2064
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ohci1394_0:=20OHCI-1394=201.0=20(=
-PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Packet=3D[2048]
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20jiffies=20=
-2B3
-Dec=2029=2008:31:22=20muaddib=20kernel:=20SCSI=20subsystem=20driver=20Revis=
-ion:=201.00
-Dec=2029=2008:31:22=20muaddib=20kernel:=20sbp2:=20$Rev:=201074=20$=20Ben=20=
-Collins=20<bcollins@debian.org>
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20sbp2:=20Driver=20forc=
-ed=20to=20serialize=20I/O=20(serialize_io=20=3D=201)
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
-th=20=3D=204,=20crc_length=20=3D=204
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
-S[0-00:1023]=20=20GUID[0800460300f5c496]
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
-th=20=3D=204,=20crc_length=20=3D=204
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20specifier=
-=20609E,=20flags=2024
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20version=20=
-10483,=20flags=202C
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
-S[0-01:1023]=20=20GUID[0001a31200100029]
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20The=20root=20node=20i=
-s=20not=20cycle=20master=20capable;=20selecting=20a=20new=20root=20node=20a=
-nd=20resetting...
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
-th=20=3D=204,=20crc_length=20=3D=204
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
-1:1023=20->=200-00:1023
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
-th=20=3D=204,=20crc_length=20=3D=204
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
-0:1023=20->=200-01:1023
-Dec=2029=2008:31:22=20muaddib=20kernel:=20scsi0=20:=20SCSI=20emulation=20fo=
-r=20IEEE-1394=20SBP-2=20Devices
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20sbp2:=20Logged=20into=
-=20SBP-2=20device
-Dec=2029=2008:31:22=20muaddib=20kernel:=20ieee1394:=20sbp2:=20Node=200-00:1=
-023:=20Max=20speed=20[S400]=20-=20Max=20payload=20[2048]
+-caleb
 
->=20Maybe=20my=20logging=20entry=20was
->=20not=20entirely=20correct.=20(But=20your=20logs=20are=20helpful=20anyway=
-.)=20
+Caleb J. Howard wrote:
 
-Tell=20me=20if=20I=20can=20add=20something=20else.=20
-
->=20
->=20>>=20Does=20it=20just=20need=20a=20bit=20more=20time?=20This=20could=20=
-be=20easily=20found
->=20>>=20out=20with=20gscanbus.=20When=20you=20start=20it,=20gscanbus=20fet=
-ches=20the=20ROM
->=20>>=20without=20help=20of=20the=20nodemgr.
->=20...
->=20>=20gscanbus=20finds=20correctly=20the=20nodes.=20
->=20
->=20Including=20the=20specifier=20and=20version=20for=20SBP-2?=20Thanks,
-
-SelfID=20Info
------------
-Physical=20ID:=201
-Link=20active:=20Yes
-Gap=20Count:=2063
-PHY=20Speed:=20S400
-PHY=20Delay:=20<=3D144ns
-IRM=20Capable:=20Yes
-Power=20Class:=20None
-Port=200:=20Connected=20to=20child=20node
-Init.=20reset:=20Yes
-
-CSR=20ROM=20Info
-------------
-GUID:=200x0800460300F5C496
-Node=20Capabilities:=200x000083C0
-Vendor=20ID:=200x00000000
-Unit=20Spec=20ID:=200x00000000
-Unit=20SW=20Version:=200x00000000
-Model=20ID:=200x00000000
-Nr.=20Textual=20Leafes:=201
-
-Vendor:=20=20XEROX=20CORPORATION
-Textual=20Leafes:=20
-Linux=20OHCI-1394
-
-AV/C=20Subunits
--------------
-N/A
+> Perhaps I am a bonehead.
+>
+> I mean to develop using IIDC, but was testing my initial hardware 
+> configuration using my camcorder.  Now I see that Kino is more aimed 
+> at camcorders, and that Coriander is not.  I will buy a IIDC camera 
+> today, and continue.
+>
+> ...nevermind.
+>
+> Thanks!
+>
+> Caleb J. Howard wrote:
+>
+>> Hello Clever and Experienced People,
+>>
+>> I  have recompiled the libdc1394 libraries, and linked them from 
+>> where they compiled (/usr/local/lib/) to /usr/lib.  This made 
+>> Coriander find them at launch time.  Then I  set the read/write 
+>> permissions on /dev/raw1394, and /dev/video1394, which solved another 
+>> problem which  Coriander reported.  All this is on Coriander 1.0.0.
+>>
+>> Now, I get the following error:
+>>
+>> --------------------------------------------------------
+>> Warning: could not find a Digital Camera on the bus.
+>>
+>> Please check that:
+>> - the cables are properly set
+>> - the devices on the bus are properly powered
+>> - your camera is compliant with the Digital Camera specs (see 
+>> http://www.1394ta.org).
+>>
+>> NOTICE:
+>> All consumer grade cameras in which you can insert a video tape are 
+>> NOT compliant with the above-mentioned specifications and therefor 
+>> cannot be controlled with Coriander.  These cameras can   be 
+>> controlled with the AV/C  protocol, please refer to 
+>> http://www.linux1394.org
+>> --------------------------------------------------------
+>>
+>> Now, gscanbus works fine, so I think the cables and the power are 
+>> OK.  I also think my Sony DCR-TRV10 NTSC (HandyCam) is 1394 
+>> compliant.  I could find no mention of  this model on 1394ta.org.  
+>> Perhaps it's non-compliant, but  it works well with gscanbus, and my 
+>> Mac.
+>>
+>> I'll  keep poking, but I sincerely appreciate any help which  any of 
+>> you may  provide.
+>>
+>> Thanks!
+>>
+>
+>
 
 
-SelfID=20Info
------------
-Physical=20ID:=200
-Link=20active:=20Yes
-Gap=20Count:=2063
-PHY=20Speed:=20S400
-PHY=20Delay:=20<=3D144ns
-IRM=20Capable:=20No
-Power=20Class:=20None
-Port=200:=20Connected=20to=20parent=20node
-Port=201:=20Not=20connected
-Init.=20reset:=20No
+-- 
+-caleb
 
-CSR=20ROM=20Info
-------------
-GUID:=200x0001A31200100029
-Node=20Capabilities:=200x000083C0
-Vendor=20ID:=200x000001A3
-Unit=20Spec=20ID:=200x0000609E
-Unit=20SW=20Version:=200x00010483
-Model=20ID:=200x00008034
-Nr.=20Textual=20Leafes:=201
+=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+ Caleb J. Howard - calebh@adelphia.net (home) - caleb@rhythm.com (work)
+      http://howards.vigilante.net/Caleb/Personal/CalebMain.html
+      'It was for this you were called, created, formed and made.'
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-Vendor:=20=20GENESYS=20LOGIC,=20INC.
-Textual=20Leafes:=20
-Generic
-
-AV/C=20Subunits
--------------
-N/A
-
-=C0+
-PP
---=20
-NE=20MANGEZ=20PAS=20DE=20FOIE=20GRAS=20:=20http://www.stopgavage.com
-
-Groupe=20Morbihannais=20d'Utilisateurs=20de=20Logiciels=20Libres=20http://w=
-ww.tuxbihan.org
-GPG=20fingerprint=20=3D=201A4F=20E154=203D2C=20A20E=20E4CA=20=20A543=207951=
-=20C5C2=20E44A=20A0B5
-
-Patrick=20Percot.
 
 
 
