@@ -1,55 +1,33 @@
-Message-ID: <3DB42C08.8040808@mobileye.com>
-From: Eyal Bagon <eyal@mobileye.com>
-MIME-Version: 1.0
-Subject: Re: debugging IEEE1394
-References: <200210202048.g9KKmObi015973@hirsch.in-berlin.de> 	<3DB3E7B1.1050908@mobileye.com> <1035209950.21042.2.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Changes to hpsb_send_packet()
+Message-ID: <20021021161028.GA540@phunnypharm.org>
+References: <m3bs5phxoi.fsf@DK300KRH.bang-olufsen.dk> <3DB2FC0E.6000104@ict.tuwien.ac.at> <m3wuobx01v.fsf@localhost.localdomain>
+Mime-Version: 1.0
+In-Reply-To: <m3wuobx01v.fsf@localhost.localdomain>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 09:33:01 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 21 09:11:05 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>, bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-will these drivers solve my problem ? where can I find a version of them 
-that contains the correct patches that will allow me to be able to see 
-the correct nodes on the ieee bus ?
-
-Dan Dennedy wrote:
-> On Mon, 2002-10-21 at 07:40, Eyal Bagon wrote:
 > 
->>>All drivers/ieee1394/ of 2.4.19 should compile in 2.4.18, except
->>>for video1394 and dv1394.
->>
->>I mostly need the video1394 and dv1394 - I need to connect a camera to 
->>my system. is there a way to install the new drivers ?
->>
+>         packet->generation = get_hpsb_generation(fi->host);
 > 
-> Then I suggest that you just use the old drivers in kernel 2.4.18 if you
-> are not capable of upgrading to kernel 2.4.19. dv1394 is not necessary
-> for DV work. Most of the applications still use raw1394 and video1394,
-> which are known to be reliable for DV or Digital Camera work in kernel
-> 2.4.18.
-> 
-> 
-> 
+> If a bus reset happened between filling out the packet and sending it,
+> raw1394 will happily send out the packet to a wrong or non-existent
+> node.  Use req->req.generation.
 
-On Wed, Oct 16, 2002 at 07:07:23PM +0200, Eyal Bagon wrote:
+That looked kind of odd to me too (if not inconsistent with the rest of
+the code). I've fixed it now.
 
- > hello
- >
- > it seems that we are getting closer - I received :
- >
- > <7>ohci1394_0: Received OHCI evt_* error 0x3
- > <3>ieee1394: ConfigROM quadlet transaction error for node 00:1023
- >
- > where should I look next ?
-
-
-Looks like you are hitting a device that needs to be enabled. We've seen
-this before. Check the list for a patch.
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
