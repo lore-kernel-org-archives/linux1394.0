@@ -1,29 +1,51 @@
-Subject: selfid in bus reset behavior in ohci1394
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1038277151.19637.192.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <008401c294f1$acf98ca0$4df02e93@snu.ac.kr>
+From: =?ks_c_5601-1987?B?vcm/rLy3?= <mcjunkie@malgn.com>
+Subject: Detection HDD failure
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_0081_01C2953D.1C9C6370"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 25 18:28:02 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Nov 25 18:17:01 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-I have noticed for some time that taking a certain device offline or
-placing a different device online always results in zero nodecount
-reported by raw1394. And, dmesg reports when this occurs:
-	SelfID received, but NodeID invalid
+This is a multi-part message in MIME format.
 
-So, I did some debugging:
-In ohci1394.c:irq_handler()'s selfIDComplete event handler (line 1956) I
-moved the "selfid_not_valid" label from near the bottom up to just after
-the call to handle_selfid().
+------=_NextPart_000_0081_01C2953D.1C9C6370
+Content-Type: text/plain; charset="ks_c_5601-1987"
+Content-Transfer-Encoding: base64
 
-This seems to fix the problem for me with no apparant side effects, but
-I admit I don't know enough about the process and this code to fully
-understand the consequences. Can someone indicate if this a wrong move?
+SSBjcmVhdGVkIHRoZSBIREQgUkFJRChSZWR1bnRhbnQgQXJyYXkgb2YgSW5leHBlbnNpdmUgRGlz
+a3MpIHN5c3RlbSB1c2luZyAxMzk0IGludGVyZmFjZS4NCk5vdywgSSdtIHVzaWduIFJBSUQgbGV2
+ZWwgMShtaXJyb3JpbmcpLg0KV2hlbiBhIEhERCBvZiBSQUlEIGlzIGJyb2tlbihkaXNrIGZhaWx1
+cmUpLCBpdCBtdXN0IGJlIHJlcGxhY2VkIHdpdGggbmV3IEhERC4NCklzIHRoZXJlIGFueSB3YXkg
+dG8ga25vdyB3aGljaCBIREQgaXMgYnJva2VuIGV4Y2VwdCBmZWVkaW5nIGNvbW1hbmQgbGlrZSAn
+Y2F0ICAvcHJvYy9tZHN0YXQnIG9yICdjYXQgL3Byb2Mvc2NzaS9zY3NpJz8NCklzIGl0IHBvc3Np
+YmxlIHRoYXQgTElOVVggaW5mb3JtcyBtZSBvZiBIREQgZmFpbHVyZSB2aWEgZS1tYWlsICBsaWtl
+IGNvbXBhbnkgcHJvZHVjZWQgc3RvcmFnZT8NCg==
 
+------=_NextPart_000_0081_01C2953D.1C9C6370
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: text/plain; charset="ks_c_5601-1987"
 
+PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
+L0VOIj4NCjxIVE1MPjxIRUFEPg0KPE1FVEEgaHR0cC1lcXVpdj1Db250ZW50LVR5cGUgY29udGVu
+dD0idGV4dC9odG1sOyBjaGFyc2V0PWtzX2NfNTYwMS0xOTg3Ij4NCjxNRVRBIGNvbnRlbnQ9Ik1T
+SFRNTCA2LjAwLjI3MTkuMjIwMCIgbmFtZT1HRU5FUkFUT1I+DQo8U1RZTEU+PC9TVFlMRT4NCjwv
+SEVBRD4NCjxCT0RZIGJnQ29sb3I9I2ZmZmZmZj4NCjxESVY+SSZuYnNwO2NyZWF0ZWQgdGhlIEhE
+RCBSQUlEKFJlZHVudGFudCBBcnJheSBvZiBJbmV4cGVuc2l2ZSANCkRpc2tzKSZuYnNwO3N5c3Rl
+bSB1c2luZyAxMzk0IGludGVyZmFjZS48L0RJVj4NCjxESVY+Tm93LCBJJ20gdXNpZ24gUkFJRCBs
+ZXZlbCAxKG1pcnJvcmluZykuPC9ESVY+DQo8RElWPldoZW4mbmJzcDthIEhERCBvZiBSQUlEIGlz
+IGJyb2tlbihkaXNrIGZhaWx1cmUpLCZuYnNwO2l0IG11c3QgYmUgcmVwbGFjZWQgDQp3aXRoIG5l
+dyBIREQuPC9ESVY+DQo8RElWPklzIHRoZXJlIGFueSB3YXkgdG8ga25vdyB3aGljaCBIREQgaXMg
+YnJva2VuIGV4Y2VwdCBmZWVkaW5nIGNvbW1hbmQgbGlrZSANCidjYXQmbmJzcDsgL3Byb2MvbWRz
+dGF0JyBvciAnY2F0IC9wcm9jL3Njc2kvc2NzaSc/PC9ESVY+DQo8RElWPklzIGl0IHBvc3NpYmxl
+IHRoYXQmbmJzcDtMSU5VWCZuYnNwO2luZm9ybXMgbWUgb2YgSEREIGZhaWx1cmUgdmlhIA0KZS1t
+YWlsJm5ic3A7IGxpa2UmbmJzcDtjb21wYW55Jm5ic3A7cHJvZHVjZWQmbmJzcDtzdG9yYWdlPzwv
+RElWPjwvQk9EWT48L0hUTUw+DQo=
+
+------=_NextPart_000_0081_01C2953D.1C9C6370--
 
 
 
