@@ -1,51 +1,45 @@
-Subject: Re: creative zen firewire driver
-Message-ID: <20030324164052.GA3847@superduper.net>
-References: <20030324120425.13434.qmail@web21511.mail.yahoo.com> <1048514635.9636.0.camel@localhost>
+From: Ben Collins <bcollins@debian.org>
+Message-ID: <20030324161226.GO29859@phunnypharm.org>
+References: <20030324145409.GA4608@control2.indigita.com>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="RnlQjJ0d97Da+TV1"
-Content-Disposition: inline
-In-Reply-To: <1048514635.9636.0.camel@localhost>
-From: Sam Clegg <sam@superduper.net>
+In-Reply-To: <20030324145409.GA4608@control2.indigita.com>
+Subject: Re: [PATCH] fix highlevel read/writes across address space boundaries
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 24 09:45:01 2003
+Date: Mon Mar 24 08:20:06 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Jim Radford <radford@indigita.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
---RnlQjJ0d97Da+TV1
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Mon, Mar 24, 2003 at 06:54:09AM -0800, Jim Radford wrote:
+> Hi All,
+> 
+> Highlevel writes across separately allocated but contiguous address
+> spaces lead to corruption in both 2.4 and 2.5.  This patch, against
+> 2.4, fixes it for me.
+> 
+> -Jim
+> 
+> BTW, Would you accept a patch that converts the hpsb_address_ops read
+>      and write functions (like arm_read, etc.) to accept a u8* instead
+>      of a quadlet_t*?  They generically get passed non byte aligned
+>      buffers with non mod 4 lengths.  On some architectures, like arm,
+>      you can't even dereference u32 pointers like this without checking
+>      first or you will get silent memory corruption, so I think it
+>      is misleading to call them quadlet_t*.
 
-On Mon, Mar 24, 2003 at 09:03:55AM -0500, Dan Dennedy wrote:
-> On Mon, 2003-03-24 at 07:04, ???????????????? ???????????????????? wrote:
-> > thanks for the tip but unfortunately no such entries exist in the zen
-> > device ;-( seem it is something custom from creative.=20
->=20
-> Then, I won't be buying one :-/
+How about accepting void *, and we can cast a local var to u8*. This
+will make it easy for callers to pass any sort of pointers without
+casting, and we take on the responsibility of doing the casting.
 
-Why would creative go to all this effort (new protocol, drivers etc.)
-when they could have used sbp2?=20=20
 
-Do they want to stop ppl using the device as a HD?=20=20
---=20
-sam clegg
-:: sam@superduper.net :: http://superduper.net/ :: PGP : D91EE369=20
-$superduper: .signature,v 1.11 2003/03/24 15:30:23 sam Exp $
-
---RnlQjJ0d97Da+TV1
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.1 (GNU/Linux)
-
-iD8DBQE+fzUULOvxONke42kRAmWRAKCyDep6b7AMWN0Y4I59hkvHQz9JOACeOKW+
-KfcG0fooOiMXPsvgJihHY0A=
-=gb6u
------END PGP SIGNATURE-----
-
---RnlQjJ0d97Da+TV1--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
