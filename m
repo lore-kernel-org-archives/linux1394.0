@@ -1,56 +1,32 @@
-Subject: Re: csr1212 status
+Subject: Re: image capture and hubs
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030620052423.GA948@phunnypharm.org>
-References: <1055961041.6044.7069.camel@stevek>
-	<20030619025352.GZ542@hopper.phunnypharm.org>
-	<1055997099.1363.110.camel@dell>
-	<20030619122925.GA542@hopper.phunnypharm.org>
-	<1056041774.6045.7118.camel@stevek>
-	<20030619155611.GE542@hopper.phunnypharm.org>
-	<1056043863.9714.7133.camel@stevek> <1056070958.9714.7169.camel@stevek>
-	<20030620003513.GO542@hopper.phunnypharm.org>
-	<1056076964.1363.177.camel@dell>  <20030620052423.GA948@phunnypharm.org>
-Message-Id: <1056145869.6045.7247.camel@stevek>
+In-Reply-To: <20030620154214.3796e204.billfink@mindspring.com>
+References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com>
+	<200306181721.49592.Daniel.A.Christian@NASA.gov>
+	<20030618211736.33b83385.billfink@mindspring.com>
+	<200306191510.48364.Daniel.A.Christian@NASA.gov> 
+	<20030620154214.3796e204.billfink@mindspring.com>
+Message-Id: <1056139038.9714.7186.camel@stevek>
 Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="=-dI7kU9jKb412DjwaPEi9"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 20 14:52:03 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Jun 20 12:58:03 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Francois Retief <fgretief@sun.ac.za>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: Bill Fink <billfink@mindspring.com>
+Cc: Daniel.A.Christian@NASA.gov, mattp@lsil.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-I have a couple of questions about using the exact same code files for
-both user space and kernel space.  One is logistical and the other is
-technical.
+--=-dI7kU9jKb412DjwaPEi9
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-1. How will the user space code be distributed?  I assume that at some
-point it will get wrapped up into a tar ball with autoconf and friends.
-If so, won't that make it hard to keep the same source files in both the
-kernel and the tar ball?
+Please tryout the attached patch.  I think it'll fix your problem.  This
+patch applies against revision 966 of the linux-2.4 branch.  If it works
+for you, I'll apply it to SVN.  Hopefully, this patch will work and
+there'll be no more need for "hitting the reset button" in gscanbus and
+hoping to get lucky.
 
-2. This one's a bit more complicated and harder to describe.  I can see
-potential usage of the csr1212 code to be used by bus code that exists
-completely in kernel space, completely in user space, or in both kernel
-and user space; Linux 1394 meets the latter criteria.
 
-Because of this, I'm not sure how to maintain the Config ROM tree in a
-manner that is easily accessible to both kernel and user space,
-particularly with the same code.  What I envisioned happening is that
-the tree of keyvals would be the master copy of the Config ROM
-information and if a driver modified the tree (addition or removal), it
-would notify the core bus code, and the core bus code would re-generate
-the Config ROM image and issue a bus reset (or equivalent for non-1394
-busses).
 
-I can see solving the kernel space only and kernel/user space access
-with a different libcsr1212 implementation that would be akin to
-libraw1394 and raw1394.  Unfortunately, that leaves out a user space
-only bus implementation.
-
-Do you have any ideas about this?
-
-Thanks,
 -- 
 Steve Kinneberg
 ACM Systems
@@ -58,6 +34,39 @@ ACM Systems
 Rancho Cordova, CA  95670
 Phone: (916) 463-7987
 Email: kinnebergsteve at acmsystems dot com
+
+--=-dI7kU9jKb412DjwaPEi9
+Content-Disposition: attachment; filename=cm.patch
+Content-Type: text/x-patch; name=cm.patch; charset=ISO-8859-1
+Content-Transfer-Encoding: base64
+
+SW5kZXg6IGllZWUxMzk0X2NvcmUuYw0KPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0tIGllZWUxMzk0X2NvcmUuYwko
+cmV2aXNpb24gOTY2KQ0KKysrIGllZWUxMzk0X2NvcmUuYwkod29ya2luZyBjb3B5KQ0KQEAgLTQ2
+Nyw3ICs0NjcsNyBAQA0KIAkJcmV0dXJuIC1FTk9NRU07DQogDQogCXBhY2tldC0+aG9zdCA9IGhv
+c3Q7DQotCXBhY2tldC0+aGVhZGVyX3NpemUgPSAxNjsNCisJcGFja2V0LT5oZWFkZXJfc2l6ZSA9
+IDg7DQogCXBhY2tldC0+ZGF0YV9zaXplID0gMDsNCiAJcGFja2V0LT5leHBlY3RfcmVzcG9uc2Ug
+PSAwOw0KIAlwYWNrZXQtPm5vX3dhaXRlciA9IDA7DQpAQCAtNDgyLDcgKzQ4Miw2IEBADQogDQog
+CXBhY2tldC0+Z2VuZXJhdGlvbiA9IGdldF9ocHNiX2dlbmVyYXRpb24oaG9zdCk7DQogDQotCUhQ
+U0JfREVCVUcoIlNlbmRpbmcgUEhZIGNvbmZpZ3VyYXRpb24gcGFja2V0IChJIGhvcGUpLi4uIik7
+DQogCWlmICghaHBzYl9zZW5kX3BhY2tldChwYWNrZXQpKSB7DQogCQlyZXR2YWwgPSAtRUlOVkFM
+Ow0KIAkJZ290byBmYWlsOw0KSW5kZXg6IG5vZGVtZ3IuYw0KPT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0tIG5vZGVt
+Z3IuYwkocmV2aXNpb24gOTY2KQ0KKysrIG5vZGVtZ3IuYwkod29ya2luZyBjb3B5KQ0KQEAgLTEy
+NDIsMTIgKzEyNDIsMTIgQEANCiAJLyogSWYgdGhlcmUgaXMgbm8gYnVzIG1hbmFnZXIgdGhlbiB3
+ZSBzaG91bGQgc2V0IHRoZSByb290IG5vZGUncw0KIAkgKiBmb3JjZV9yb290IGJpdCB0byBwcm9t
+b3RlIGJ1cyBzdGFiaWxpdHkgcGVyIHRoZSAxMzk0DQogCSAqIHNwZWMuICg4LjQuMi42KSAqLw0K
+LQlpZiAoaG9zdC0+YnVzbWdyX2lkID09IDB4M2YgJiYgaG9zdC0+bm9kZV9jb3VudCA+IDEpDQor
+CWlmIChob3N0LT5idXNtZ3JfaWQgPT0gMHhmZmZmICYmIGhvc3QtPm5vZGVfY291bnQgPiAxKQ0K
+IAl7DQogCQl1MTYgcm9vdF9ub2RlID0gaG9zdC0+bm9kZV9jb3VudCAtIDE7DQotCQlzdHJ1Y3Qg
+bm9kZV9lbnRyeSAqbmUgPSBocHNiX25vZGVpZF9nZXRfZW50cnkoaG9zdCwgcm9vdF9ub2RlKTsN
+CisJCXN0cnVjdCBub2RlX2VudHJ5ICpuZSA9IGZpbmRfZW50cnlfYnlfbm9kZWlkKGhvc3QsIHJv
+b3Rfbm9kZSB8IExPQ0FMX0JVUyk7DQogDQotCQlpZiAobmUtPmJ1c29wdC5jbWMpDQorCQlpZiAo
+bmUgJiYgbmUtPmJ1c29wdC5jbWMpDQogCQkJaHBzYl9zZW5kX3BoeV9jb25maWcoaG9zdCwgcm9v
+dF9ub2RlLCAtMSk7DQogCQllbHNlIHsNCiAJCQlIUFNCX0RFQlVHKCJUaGUgcm9vdCBub2RlIGlz
+IG5vdCBjeWNsZSBtYXN0ZXIgY2FwYWJsZTsgIg0K
+
+--=-dI7kU9jKb412DjwaPEi9--
 
 
 
