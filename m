@@ -1,33 +1,38 @@
-From: Rishabh Kumar Goel <rishabh@soc-soft.com>
-Subject: how to turn on phy dma in TSB43ab22
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Message-Id: <200311101352.57339.rishabh@soc-soft.com>
+References: <3FAEA98B.5080704@wldelft.nl>
+Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
+Message-ID: <30723.1068447933@www22.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 10 00:24:05 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Sun Nov  9 23:06:06 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Irv Elshoff <Irv.Elshoff@wldelft.nl>
+Cc: linux1394-devel@lists.sourceforge.net
 
-hi,
+> obelix wrote: 
+>  
+> >>>     
+> >>> 
+> > is your power supply sufficient for all these devices ?? 
+>  
+> Yes, there is sufficient power for all devices.  I've got hubs to spread  
+> the load and 8-40 VDC power supplies to feed it, and an OHCI with  
+> sufficient receive contexts. 
+ 
+Sometimes also the hubs can cause problems. Did you check this ? 
+ 
+Alex 
 
-I have seen in ur mailing lists that tsb43ab2X chips disbles the phy dma on 
-busreset. Can anyone tell me how to enable phy dma on this chip. I tried 
-setting phyrequest filterhi/lo register and asynchronousrequestfilterhi/lo 
-registers to oxffffffff, but nothing happend.
-
-is there something else i need to do.
 -- 
-Regards,
-Rishabh Kumar Goel
-Software Engineer
-SoCrates Software India Pvt. Ltd.
-Bangalore
+NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
+Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
 
-Scanned by SecureSynergy VirusScreen Service. 
-For more information log on to : http://www.securesynergyonline.com or http://www.securesynergy.com
+Jetzt kostenlos anmelden unter http://www.gmx.net
+
++++ GMX - die erste Adresse für Mail, Message, More! +++
+
 
 
 
