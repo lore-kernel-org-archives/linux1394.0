@@ -1,58 +1,48 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: patch for 2.4.22 sbp2 hang when loaded with devices already connected
-Message-ID: <20031021014602.GD866@phunnypharm.org>
-References: <ord6csra7h.fsf@free.redhat.lsd.ic.unicamp.br> <orbrsba0eg.fsf@free.redhat.lsd.ic.unicamp.br> <20031021010610.GB866@phunnypharm.org> <or1xt79xr3.fsf@free.redhat.lsd.ic.unicamp.br>
-Mime-Version: 1.0
-In-Reply-To: <or1xt79xr3.fsf@free.redhat.lsd.ic.unicamp.br>
+From: "Michael C. B. Ashley" <mcba@phys.unsw.edu.au>
+Subject: Interrupt sharing causing I/O errors when writing to Firewire IDE
+ disks?
+Message-ID: <20031021141448.W70594@newt.phys.unsw.edu.au>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 20 23:07:13 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Mon Oct 20 22:39:17 2003
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexandre Oliva <aoliva@redhat.com>
-Cc: marcelo.tosatti@cyclades.com.br, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-user@lists.sourceforge.net
 
-On Mon, Oct 20, 2003 at 11:37:36PM -0200, Alexandre Oliva wrote:
-> On Oct 20, 2003, Ben Collins <bcollins@debian.org> wrote:
-> 
-> > Please let me send the patch to Marcelo. I have to get this into our
-> > repo, and merge things around back to Marcelo, else it makes things
-> > harder later.
-> 
-> Sure, do however you prefer.  Sorry that I wasn't aware of the
-> procedure, and this ws the first patch I've ever submitted for the
-> kernel, woohoo! :-)
-> 
-> I just asked around where patches for 2.4 were supposed to be sent,
-> and got Marcelo's e-mail.  Then I noticed another firewire-related
-> patch mentioned in the same bug report in Red Hat's bugzilla, saw it
-> had been posted to these two mailing lists, and thought I'd do that as
-> well.
-> 
-> Thanks again, your help was extremely useful in nailing the problem
-> down.
+Hi folks,
 
-No problem. Generally, Marcelo is the right place for 2.4, but sometimes
-it's better to filter things through the subsystem maintainer if at all
-possible. For something trivial, I wouldn't have bothered asking to
-redirect through me, but for something like this I want to make sure we
-get on the same page, and that I test it out a little bit more (I hadn't
-even tested this patch myself yet :)
+Along with many other people on these lists, I have experienced problems
+with writing to Firewire disks. The typical symptoms are that the computer
+slows right down, and the kernel log fills up with device I/O errors. The
+disk then becomes inaccessible.  Reloading the ieee1394 modules can lead
+to a kernel oops.
 
-Definitely thanks again for the help. This is the second bug recently
-that I could not reproduce and it takes feedback and effort like you
-gave me in order to track things down.
+This has happened to me regularly on three different systems: two VAIO
+laptops (one running Red Hat 9, one running a custom 2.4.22 kernel), and
+an old Pentium III system with a Lucent FW323 (rev 4) PCI Firewire
+controller. The computers were connected to one of two different external
+Firewire IDE disk devices.
 
-FYI, I checked, and this is a non-issue with our current 2.6 code (not
-sure it's pushed to Linus yet) because we removed several points of
-problems like this.
+Following a suggestion from one person that USB devices may be
+interacting, I unplugged the USB devices. Since then, no problems.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Looking at /proc/interrupts shows that the USB hub was sharing a line with
+ohci1394.
+
+Another person I know has Firewire problems without USB, but she has eth0
+sharing an interrupt line with ohci1394.
+
+So... perhaps there are some issues with interrupt sharing? Perhaps a
+module is enabling/disabling interrupts on the shared line and affecting
+other modules?
+
+It would be good to fix this, since otherwise Firewire disks are
+essentially unusable on Linux.
+
+Regards,
+Michael Ashley
 
 
 
