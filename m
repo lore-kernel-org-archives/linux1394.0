@@ -1,79 +1,54 @@
-content-class: urn:content-classes:message
+Message-ID: <3F4A2636.4040200@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Content-Type: multipart/mixed;
-	boundary="----_=_NextPart_001_01C36B51.C1233675"
-Subject: RE: missing cpu_to_le32
-Message-ID: <0F88EBFA1ECDAB429C6E2500803A10962BFF70@exchange.ttcdas.com>
-From: "Alberto Perez" <APerez@TTCDAS.com>
+Subject: Re: libraw1394: inconsistent data types
+References: <3F48F13A.4050201@ict.tuwien.ac.at> <17755.1061792355@www18.gmx.net>
+In-Reply-To: <17755.1061792355@www18.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 25 14:44:04 2003
+Date: Mon Aug 25 10:35:02 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
+a.neundorf-work@gmx.net wrote:
+> Very nice :-) 
+>  
+> Btw. could you please also have a look at the patches from Alexander Unrau ?
+> 
+> http://sourceforge.net/mailarchive/message.php?msg_id=4308325 
+> http://sourceforge.net/mailarchive/message.php?msg_id=4279040 
 
-------_=_NextPart_001_01C36B51.C1233675
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+A few comments:
+1) The patches are a bit old now, and do not apply cleanly anymore. I do 
+not think, that we need the LARGE_BUF argument, because with the patch I 
+commited, we support large buffers without a special argument.
 
+2) Alexander Unrau's patch was intended for linux-2.4. I will for sure 
+not commit such new features to the linux-2.4 branch, because I am 
+afraid Ben would shoot me, if I did :-). We can only do it on trunk.
 
-Guessed? Writing on a shared data structure across a PCI bus without taking=
- care of the endianess. The instruction trashes the first descriptor on a b=
-ig-endian machine. And yes, it was tested on a ppc system.
-Attached is the patch. You can add it to the tree if you want.=20
-Take it easy,=20
-Al
+3) raw1394 traditionally does not use ioctl system calls, but does 
+everything via write and read system calls (well, rawiso actually 
+introduced an exception, but everything else still uses read/write). Of 
+course we could discuss, whether this is good and we might convert some 
+(most or all) operations to ioctl. But for now I would prefer, that the 
+new functions are called via write instead of ioctl, because this fits 
+more into the current architecture of raw1394.
 
------Original Message-----
-From: Ben Collins [mailto:bcollins@debian.org]
-Sent: Friday, August 22, 2003 8:15 PM
-To: Alberto Perez
-Cc: linux1394-devel@lists.sourceforge.net
-Subject: Re: missing cpu_to_le32
+4) Maybe we should split the patch into two parts: I think the 
+set_buf/get_buf is much less invasive and could easily applied. The 
+memory mapping stuff might require a bit more discussion.
 
+Since I have no commit access to libraw1394, I could only commit the 
+kernel part. Therefore this should be done by somebody else. But 
+concerning the get_buf/set_buf stuff, I would support applying it (after 
+the patch was adapted to use the write system call like the other 
+libraw1394 functions do). For the mmap stuff I must take a closer look 
+at the code.
 
-On Fri, Aug 22, 2003 at 10:55:46AM -0400, Alberto Perez wrote:
-> File ohci1394.c
-> Function ohci_iso_recv_start=20
-> line "cmd->control |=3D DMA_CTL_WAIT;"=20
-> regards,
+Manfred
 
-Are these things you just guessed at or what? A little explanation and a
-real patch would go a lot further than a line number and a two word
-description.
-
---=20
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
-
-------_=_NextPart_001_01C36B51.C1233675
-Content-Type: application/octet-stream;
-	name="diffs"
-Content-Transfer-Encoding: base64
-Content-Description: diffs
-Content-Disposition: attachment;
-	filename="diffs"
-
-LS0tIG9oY2kxMzk0LmMJTW9uIEF1ZyAyNSAwODoxODowMyAyMDAzCisrKyBvaGNpMTM5NC5jCU1v
-biBBdWcgMjUgMDk6MTE6MDQgMjAwMwpAQCAtMTQ2NCw3ICsxNDY0LDcgQEAKIAlpZiAoc3luYyAh
-PSAtMSkgewogCQkvKiBzZXQgc3luYyBmbGFnIG9uIGZpcnN0IERNQSBkZXNjcmlwdG9yICovCiAJ
-CXN0cnVjdCBkbWFfY21kICpjbWQgPSAmcmVjdi0+YmxvY2tbcmVjdi0+YmxvY2tfZG1hXTsKLQkJ
-Y21kLT5jb250cm9sIHw9IERNQV9DVExfV0FJVDsKKwkJY21kLT5jb250cm9sIHw9IGNwdV90b19s
-ZTMyKERNQV9DVExfV0FJVCk7CiAKIAkJLyogbWF0Y2ggc3luYyBmaWVsZCAqLwogCQljb250ZXh0
-TWF0Y2ggfD0gKHN5bmMmMHhmKTw8ODsKQEAgLTE2ODgsMTAgKzE2ODgsMTAgQEAKIAkJc3RydWN0
-IGRtYV9jbWQgKmltID0gJnJlY3YtPmJsb2NrW3JlY3YtPmJsb2NrX2RtYV07CiAJCQogCQkvKiBj
-aGVjayB0aGUgRE1BIGRlc2NyaXB0b3IgZm9yIG5ldyB3cml0ZXMgdG8geGZlclN0YXR1cyAqLwot
-CQl1MTYgeGZlcnN0YXR1cyA9IGltLT5zdGF0dXMgPj4gMTY7CisJCXUxNiB4ZmVyc3RhdHVzID0g
-bGUzMl90b19jcHUoaW0tPnN0YXR1cykgPj4gMTY7CiAJCQogCQkvKiByZXNjb3VudCBpcyB0aGUg
-bnVtYmVyIG9mIGJ5dGVzICpyZW1haW5pbmcgdG8gYmUgd3JpdHRlbiogaW4gdGhlIGJsb2NrICov
-Ci0JCXUxNiByZXNjb3VudCA9IGltLT5zdGF0dXMgJiAweEZGRkY7CisJCXUxNiByZXNjb3VudCA9
-IGxlMzJfdG9fY3B1KGltLT5zdGF0dXMpICYgMHhGRkZGOwogCiAJCXVuc2lnbmVkIGNoYXIgZXZl
-bnQgPSB4ZmVyc3RhdHVzICYgMHgxRjsKIAo=
-
-------_=_NextPart_001_01C36B51.C1233675--
 
 
 
