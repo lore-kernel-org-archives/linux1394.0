@@ -1,61 +1,57 @@
-Message-ID: <36308.216.47.222.50.1080825340.squirrel@www.microplexus.net>
-Subject: Re: LaCie 200gb, Fedora Core 1 -- non-standard ROM format (0 quads), cannot parse
-From: "William D. Ezell" <William.Ezell@microplexus.net>
-In-Reply-To: <orad1w3bhz.fsf@free.redhat.lsd.ic.unicamp.br>
-References: <200403311936.i2VJaevs015660@einhorn.in-berlin.de>
-        <orad1w3bhz.fsf@free.redhat.lsd.ic.unicamp.br>
-Reply-To: William.Ezell@microplexus.net
+Message-ID: <20040401030842.53511.qmail@web80504.mail.yahoo.com>
+From: Dmitry Torokhov <dtor_core@ameritech.net>
+Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  1 05:16:29 2004
-Content-Type: text/plain; charset=iso-8859-1
+Date: Wed Mar 31 19:09:09 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: oliva@lsd.ic.unicamp.br
-Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Thanks to both of you for your assistance in getting my drive online.  The
-log output from sbp2's load still reads largely the same as the fragment
-posted.  By all appearances, to me at least, it still does look as if the
-protocol driver is unable to identify what kind of device it's seeing. 
-I'd think that would be an impass.  However, I tried rescan-scsi-bus and
-it came online.
+Apologies for breaking the thread but for some reason
+none of the mails I send from Kmail reached the list.
+Anyone knows why it happens? Anyway, the real message
+below:
 
-I'll probably transition to FC2 in May for other reasons so my present
-working config is good enough to meet my needs.  I do appreciate the
-assistance.
+On Wednesday 31 March 2004 05:11 pm, Alexandre Oliva
+wrote:
+> On Mar 30, 2004, Alexandre Oliva
+<oliva@lsd.ic.unicamp.br> wrote:
+> 
+> > I thought of this because the two times I got the
+problem I described,
+> > it was after leaving the notebook on overnight,
+and I found the disks
+> > dead when I got up.
+> 
+> So today I got it while actively using the disks,
+while running kernel
+> builds on them, even.  So it's certainly not it.
+> 
 
-Regards,
-Bill
+I think there is a race between hpsbpkt_thread and
+hpsb_packet_sent:
 
-----------------------------------------------------
-Help fight Spam/UCE
-visit http://www.cauce.org
+hpsb_packet_received comes earliy, before
+hpsb_packet_sent (is it possible?)
+and it puts packet into hpsbpkt_queue.
+hpsb_packet_sent will most likely get
+ack code different from ACK_PENDING, will decrement
+refcount and will put the
+packet in question in hpsbpkt_queue again. At the
+meantime hpsbpkt_thread is
+running and tries to free the packet (refcount allows
+it).
 
+Question: can hpsb_packet_received and
+hpsb_packet_sent be running
+simultaneously for the same packet or they are
+serialized? Should
+packet->state be protected by a spinlock?
 
-> On Mar 31, 2004, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->
->> I had a quick look on the README you provide there. You seem to
->> address the scsi rescan issue.
->
-> Pretty much.
->
->> However the original poster cannot access the drive because it is not
->> even recognized at the CSR level.
->
-> Oddly, after running rescan-scsi-bus, he was able to access it.  Maybe
-> he just failed to post enough info.  My experience has been that
-> pointing people at this file when they mention IEEE1394 regressions in
-> FC1 has solved the issue in 99.9% of the times.  Actually, I can't
-> remember a single time that it didn't fix such a regression :-)
->
-> --
-> Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
-> Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
-> Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
-
-
-
+--
+Dmitry
 
 
 
