@@ -1,32 +1,28 @@
-Subject: Status of a raw1394handle_t handle
-From: Daniel Wagner <wagi@gmx.ch>
-Message-ID: <873cf2cboq.fsf@hurin.monom.org>
+Message-ID: <3F6199AC.8050203@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
+Subject: Re: [PATCH] missing vmalloc in raw1394.c
+References: <20030910075229.GA12225@suse.de> <3F60E89B.4020507@ict.tuwien.ac.at> <20030912083025.GA28762@suse.de>
+In-Reply-To: <20030912083025.GA28762@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 12 07:44:20 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Sep 12 03:23:03 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+Olaf Hering wrote:
+>  On Thu, Sep 11, Manfred Weihs wrote:
+>>What version of gcc are you using or do you have any idea, why your 
+>>compiler makes a problem, whereas I can compile it without any warning?
+> 
+> 
+> ppc64 has vmalloc() unresolved.
 
-Is there a way to find out which status a raw1394handle_t is?  The
-problem I have in my applicaiton is that raw1394_loop_iterate is
-called in a helper thread which doesn't do anything besides calling
-raw1394_loop_iterate.  It would be very convenient if would be
-possible the check if the handle is still open.  In short I'd like to
-have something like this:
+OK. I commited your patch.
 
-while (raw1394_handle_status (handle) != ISO_STOP) {
-      if (raw1394_loop_iterate (handle))
-         break;
-}
+Manfred
 
-Is this feature missing or left away with purpose?
-
-thanks,
-daniel
 
 
 
