@@ -1,49 +1,34 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Re: a userspace ioctl dilemna
-Message-ID: <20040107214213.GA22832@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <1073511349.8161.21.camel@kino.dennedy.org>
+Subject: a userspace ioctl dilemna
+From: Dan Dennedy <dan@dennedy.org>
+Message-Id: <1073511349.8161.21.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1073511349.8161.21.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan  7 13:48:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Jan  7 13:37:01 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed Jan 07, 2004 at 04:35:50PM -0500, Dan Dennedy wrote:
-> I have moved the popular userspace applications to the new ioctl scheme
-> since 2.6.0 is out and it is backwards compatible to 2.4.21 except for
-> one situation. Due to a type check in some distributed <asm/ioctl.h>,
-> the signature on VIDEO1394_TALK_QUEUE_BUFFER changed from
-> 
-> #define VIDEO1394_TALK_QUEUE_BUFFER 	\
-> 	_IOW ('#', 0x16, sizeof (struct video1394_wait) + \
-> 		sizeof (struct video1394_queue_variable))
-> 
-> in kernels 2.4.21 and 2.4.22, to
-> 
-> #define VIDEO1394_TALK_QUEUE_BUFFER 	\
-> 	_IOW ('#', 0x16, size_t)
-> 
-> in kernels 2.6.0 (and 2.4.23?)
-> 
-> Does anyone know of a workaround to make this change compatible between
-> the two iterations, or if at all?
+I have moved the popular userspace applications to the new ioctl scheme
+since 2.6.0 is out and it is backwards compatible to 2.4.21 except for
+one situation. Due to a type check in some distributed <asm/ioctl.h>,
+the signature on VIDEO1394_TALK_QUEUE_BUFFER changed from
 
-#undef _IOW then include either the 2.4.x definition of _IOW and
-the 2.4.x definition of VIDEO1394_TALK_QUEUE_BUFFER, or include
-the 2.6.x definition of _IOW and the 2.6.x definition of
-VIDEO1394_TALK_QUEUE_BUFFER.
+#define VIDEO1394_TALK_QUEUE_BUFFER 	\
+	_IOW ('#', 0x16, sizeof (struct video1394_wait) + \
+		sizeof (struct video1394_queue_variable))
 
- -Erik
+in kernels 2.4.21 and 2.4.22, to
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+#define VIDEO1394_TALK_QUEUE_BUFFER 	\
+	_IOW ('#', 0x16, size_t)
+
+in kernels 2.6.0 (and 2.4.23?)
+
+Does anyone know of a workaround to make this change compatible between
+the two iterations, or if at all?
+
+
 
 
 
