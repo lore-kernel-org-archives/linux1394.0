@@ -1,112 +1,61 @@
-Message-Id: <200210262225.g9QMPPvZ019107@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: RFC, patch: ignore "inactive" link
-MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="669441-1804289383-1035671314=:992"
-Content-Transfer-Encoding: BINARY
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: dv1394 receive integrity restored
+Message-ID: <20021026164848.A16727@morpheus>
+References: <1035647798.700.20.camel@kino.dennedy.org> <1035657768.673.2.camel@kino.dennedy.org> <20021026150335.A16586@morpheus> <1035659974.698.20.camel@kino.dennedy.org>
+Mime-Version: 1.0
+In-Reply-To: <1035659974.698.20.camel@kino.dennedy.org>; from dan@dennedy.org on Sat, Oct 26, 2002 at 03:19:34PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 26 15:26:03 2002
+Date: Sat Oct 26 13:49:04 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Daniel Pittman <daniel@rimspace.net>, Alexey Marinichev <lyosha-1394@lyosha.no-ip.org>, Keith Baker <syzygy@pubnix.org>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
---669441-1804289383-1035671314=:992
-Content-Type: TEXT/plain; charset=us-ascii
+* Dan Dennedy (dan@dennedy.org) wrote:
+> No, I don't know how to save the error to run it through ksymoops. It is
+> not saving it to my kern.log, maybe because I am testing it in single
+> user mode?
 
-There have been some SBP-2 devices (IDE drive enclosures) spotted
-in the wilderness that suffer these symptoms:
-- work with Windows and OSX but not with Linux
-- /proc and gscanbus show their link layer as inactive
+Could be; also try looking in /var/log/messages, /var/log/debug, etc.
 
-The suggestion to send link-on packets did *not* help for a
-Compucable FireWire + USB 1.1 enclosure:
-http://sourceforge.net/mailarchive/forum.php?thread_id=1086631&forum_id=5389
+If you can see the stack addresses on screen, you can write them down
+and manually pass them to ksymoops. (or even look them up in
+/proc/ksyms yourself). Usually only the first 3-4 addresses are
+relevant.
 
-Jozef Hatala found a workaround that got a CA-405PFWH and a CA-805PFW1
-enclosure from Part II Research, Inc. going:
-http://sourceforge.net/mailarchive/forum.php?thread_id=950861&forum_id=5387
-http://sourceforge.net/mailarchive/forum.php?thread_id=952742&forum_id=5387
-http://sourceforge.net/mailarchive/forum.php?thread_id=960050&forum_id=5387
+Sometimes you get bogus addresses when the oops occurs in a kernel
+module. If that appears to be the case, try compiling dv1394 into the
+kernel.
 
-This workaround also helped connect to a New Motion DVD writer:
-http://sourceforge.net/mailarchive/forum.php?thread_id=1217045&forum_id=5387
+> I can setup my spare PC as a serial debugger--gotta look for
+> a howto.
 
-Do the devices report an inactive link because /a/ stupid firmware,
-/b/ conspiration against Linux, or /c/ a deficiency in Linux drivers
-(power manager...)?
+Once you have a cable hooked up, you'll have to enable the "serial
+console" option in your kernel config. Then there is a boot parameter
+you need to pass to the kernel - it's something like
+"console=ttyS01,9600", I forget exactly (check the howto). Finally
+you'll need to run a terminal program on the console machine to read
+the output. (I use miniterm for this, but I hate it with a vengeance -
+it's a throwback to the DOS era - there must be a better program...)
 
-The attached patch which is derived from Jozef Hatala's patch
-(I cannot find his email address here) would be the solution to
-/a/ and /b/, or at least a useful hack that works around /c/.
+Note that when the serial console is set up, printk() will block until
+all of the data goes out the serial port. This can slow your system
+down a bit if you are printing lots of stuff to the console. (normally
+printk() can be considered an asynchronous function - which is why you
+don't always see certain oopses without the serial console!)
 
-Could somebody who owns one of the problematic devices test the
-patch? Before you load other 1394 drivers, do a "modprobe ieee1394
-ignore_inactive_link=1". I do not have such a device here, nor do
-I have the standard documents to look up the theory.
+If all else fails, you might want to check out one of the newer kernel
+debugging projects like Linux Kernel Crash Dumps.
 
-Should the added MODULE_PARM go into nodemgr.c?
--- 
-Stefan Richter
--=====-=--=- =-=- ==-=-
-http://arcgraph.de/sr/
+BTW, make sure you enable all "kernel debugging" options in your
+kernel config. This will give more detailed panic messages. (if
+panic() happens without kernel debugging enabled, all you will see is
+"Invalid Instruction: 0000")
 
---669441-1804289383-1035671314=:992
-Content-Type: TEXT/plain; name="ignore_inactive_link.diff"
-Content-Description: patch against trunk rev 647
-Content-Disposition: attachment; filename="ignore_inactive_link.diff"
-
-Index: ./ieee1394_core.c
-===================================================================
---- ./ieee1394_core.c
-+++ ./.svn/tmp/ieee1394_core.c.62332.00001.tmp	Sat Oct 26 23:57:35 2002
-@@ -54,6 +54,14 @@
- MODULE_PARM_DESC(disable_hotplug, "Disable hotplug for detected nodes.");
- static int disable_hotplug = 0;
- 
-+/*
-+ * Probe nodes by nodemgr even if their link layers are not active.
-+ * Some SBP-2 devices seem to erroneously report an inactive link layer.
-+ */
-+MODULE_PARM(ignore_inactive_link, "i");
-+MODULE_PARM_DESC(ignore_inactive_link, "Probe nodes with inactive link layers too.");
-+/* defined in nodemgr.c: static int ignore_inactive_link = 0; */
-+
- /* We are GPL, so treat us special */
- MODULE_LICENSE("GPL");
- 
-Index: ./nodemgr.c
-===================================================================
---- ./nodemgr.c
-+++ ./.svn/tmp/nodemgr.c.62332.00001.tmp	Sat Oct 26 23:57:36 2002
-@@ -32,6 +32,9 @@
- #include "csr.h"
- #include "nodemgr.h"
- 
-+/* ignore_inactive_link is a MODULE_PARM in ieee1394_core.c */
-+static int ignore_inactive_link = 0;
-+
- #ifdef CONFIG_IEEE1394_OUI_DB
- struct oui_list_struct {
- 	int oui;
-@@ -1192,8 +1195,14 @@
- 			continue;
- 
- 		if (!sid->link_active) {
--			nodeid++;
--			continue;
-+#ifdef CONFIG_IEEE1394_VERBOSEDEBUG
-+			HPSB_DEBUG("link inactive at node " NODE_BUS_FMT ,
-+			           NODE_BUS_ARGS(nodeid));
-+#endif
-+			if (!ignore_inactive_link) {
-+				nodeid++;
-+				continue;
-+			}
- 		}
- 
- 		nodemgr_node_probe_one(host, nodeid++, generation);
-
---669441-1804289383-1035671314=:992--
+Regards,
+Dan
 
 
 
