@@ -1,22 +1,35 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: list corruption in hpsb_packet_sent()
-Message-ID: <20040314204218.GA6311@phunnypharm.org>
-References: <20040308145240.6c61993d.akpm@osdl.org> <20040312233130.GA31228@suse.de> <20040314185456.GA17554@suse.de>
+Subject: Re: Toshiba Satellite 5105 Support
+Message-ID: <20040314195646.GA6174@phunnypharm.org>
+References: <20040314194044.71922.qmail@web21407.mail.yahoo.com>
 Mime-Version: 1.0
-In-Reply-To: <20040314185456.GA17554@suse.de>
+In-Reply-To: <20040314194044.71922.qmail@web21407.mail.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 14 14:12:43 2004
+Date: Sun Mar 14 12:17:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Secure Z <securez1984@yahoo.com>
+Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-> I just got that again on the ibook while updating the gcc cvs tree, 2.6.4, revision 1184.
+On Sun, Mar 14, 2004 at 11:40:44AM -0800, Secure Z wrote:
+> Ben,
+> 
+> Support for the 1394a TI chipset, TSB43AB22/A, still
+> does not work with the latest kernels. The external
+> firewire disk ADS Technologies DLX-185 works fine on
+> WinXP on the other bootable side of the same laptop.
 
-Try the latest svn revision (r1190). I've switched to using sk_buff_head
-for the queue's, let's see if that helped.
+> ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11]  MMIO=[30000800-30000fff]  Max Packet=[65536]
+
+I keep reminding people that this is not a driver problem, IMO. Look at
+these values. The registers are obviously filled with bogus info. I
+think Toshiba laptops have the worst BIOS in all of creation. Talk to
+Toshiba about what needs to be done (special for their laptop) so that
+Firewire will be working correctly. We can incorporate whatever
+workaround is needed, but until someone coughs up some information, we
+can't do a damn thing but guess.
 
 -- 
 Debian     - http://www.debian.org/
