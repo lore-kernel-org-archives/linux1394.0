@@ -1,60 +1,34 @@
-From: "David Cougle" <dcougle@hotmail.com>
-Subject: Re: eth1394 direct connect not working
+Subject: Re: linux1394.org website updates
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <3E39BFFA.8030908@maasdigital.com>
+References: <1043957863.14162.147.camel@kino.dennedy.org>
+	 <3E39BFFA.8030908@maasdigital.com>
+Message-Id: <1043989844.14162.160.camel@kino.dennedy.org>
 Mime-Version: 1.0
-Message-ID: <F733ox0UOD1KLsEL4b400004f6b@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 31 01:31:02 2003
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Thu Jan 30 23:11:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-thanks to ali, i just needed to do ping -I eth1 ip, and it works.
-yay!
+On Thu, 2003-01-30 at 19:14, Dan Maas wrote:
+> Thanks Dan, everything looks fine to me.
+> 
+> I have one question on the dv1394 page:
+> 
+> "Attempting to receive PAL DV when dv1394 is configured for NTSC can 
+> result in a kernel oops."
+> 
+> Is this still true? Can it be reproduced? Ideally dv1394 should give an 
+> error message rather than crashing the system :)
 
+Yes, we had one very good bug report on this, but I have not yet
+attempted to address this bug; it should not be too hard. I should be
+able to reproduce here between two adapters because I have a PAL clip. I
+agree with your assessment :-)
 
-
-
-
-
-
->From: "David Cougle" <dcougle@hotmail.com>
->To: linux1394-devel@lists.sourceforge.net
->Subject: eth1394 direct connect not working
->Date: Thu, 30 Jan 2003 19:04:20 -0600
->
->I have two computers directly connected and using eth1394 module on eth1 on 
->both, one is 192.168.0.1 and the other is 192.168.0.2.
->both can ping themselves, but cannot ping each other?
->
->When both are in xp, they work fine.
->
->
->what to do?
->also, once this is fixed, am i able to share internet?
->
->
->
->
->
->_________________________________________________________________
->The new MSN 8: advanced junk mail protection and 2 months FREE*  
->http://join.msn.com/?page=features/junkmail
->
->
->
->-------------------------------------------------------
->This SF.NET email is sponsored by:
->SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
->http://www.vasoftware.com
->_______________________________________________
->mailing list linux1394-devel@lists.sourceforge.net
->https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
-
-_________________________________________________________________
-MSN 8 with e-mail virus protection service: 2 months FREE*  
-http://join.msn.com/?page=features/virus
 
 
 
