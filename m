@@ -1,72 +1,36 @@
-Subject: Re: Re: Bus reset problem in IP/1394.Linux able to ping  XP
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030425100855.17072.qmail@webmail25.rediffmail.com>
-References: <20030425100855.17072.qmail@webmail25.rediffmail.com>
-Message-Id: <1051289942.7574.2903.camel@stevek>
+From: Erik Andersen <andersen@codepoet.org>
+Subject: Re: sbp2 and bad sectors don't mix
+Message-ID: <20030425122800.GA25570@codepoet.org>
+Reply-To: andersen@codepoet.org
+References: <20030425053053.GA20202@codepoet.org> <20030425081307.GB417@phunnypharm.org> <20030425082913.GA22389@codepoet.org> <20030425120220.GA25017@codepoet.org> <20030425115102.GB492@phunnypharm.org>
 Mime-Version: 1.0
+In-Reply-To: <20030425115102.GB492@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 25 10:00:10 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Apr 25 05:40:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>
-Cc: rajamd@india.hp.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-04-25 at 03:08, Ramanathan Ramakrishnan wrote:
-> hi steve ,
->   thanx for ur reply.i will send out the patch by next week.i 
-> tried out ur suggestion by putting a while(1) loop around the 
-Hmmm.  I don't recall saying that.
-
-> channel validity checking part in the code
-> here is what i had done
+On Fri Apr 25, 2003 at 07:51:02AM -0400, Ben Collins wrote:
+> > That worked a bit better.  It didn't kernel panic, but the scsi
+> > drive did end up disappearing on me and a "device set offline"
+> > message showed up in the kernel logs...
 > 
->   if(bc&oxc0000000)==0xc0000..)
->   {
-> 
->      while(1)
->      {
->        /*commented out iso_shutdown()*/
->        iso_recv_init(...)
->      }
->   }
+> I think that's the correct thing then. If not, then it's the SCSI layer
+> to change. SBP-2 just does what the SCSI layer asks of it.
 
-When the valid bit is cleared your while loop will never execute.  Not
-to mention you really don't want a while(1) loop here in the first
-place.  I'm currently trying wrap-up the link fragmentation stuff at the
-moment.  It will include a change to how the ISO context is allocate. 
-It still wont be technically right but it may fix your problem.
+I guess I'll need to teach the scsi layer a lesson on error
+handling.  A few bad sectors is not a good reason to take a 
+drive offline.  But as you say, it is no longer a 1394 problem.
 
-> 
-> but this did not work out.is the function recv_init() for starting 
-> iso reception again?.what is the way to prevent a iso shutdown on 
-> a reset stuck up on this for one week.
+ -Erik
 
-The root of the problem is that the Linux box is not getting the valid
-bit set in it local copy of broadcast_channel register in the CSR.  If
-the valid bit is cleared then eth1394 will not re-allocate the ISO
-receive context.
-
-If you have access to a 1394 protocol analyzer, you should be able to
-watch what is happening when a bus reset occurs.  Find out which node is
-the IRM after the bus reset, determine if that node sends out a write
-request packet that set the valid bit in the broadcast_channel
-register.  If not, determine why not.  If it does set the bit, then
-determine why the Linux box fails to set it internally.
-
-
-> regards
-> Ramanathan.R
-> 
-
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
+--
+Erik B. Andersen             http://codepoet-consulting.com/
+--This message was written using 73% post-consumer electrons--
 
 
 
