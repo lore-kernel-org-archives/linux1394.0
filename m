@@ -1,50 +1,37 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: RE: missing delay during driver initialization
-Message-ID: <NDBBLGIKBJENLAMOLFHGGEGNBOAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <20030423192943.A13056@suse.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: missing delay during driver initialization
+Message-ID: <20030423171823.GW354@phunnypharm.org>
+References: <20030423162520.GB18353@suse.de> <NDBBLGIKBJENLAMOLFHGMEGLBOAB.mknecht@controlnet.com>
+Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGMEGLBOAB.mknecht@controlnet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 23 10:36:09 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Wed Apr 23 10:34:17 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: Olaf Hering <olh@suse.de>, linux1394-devel@lists.sourceforge.net
 
-My mistake Olaf. Sorry. I'm too PC oriented, I think, although I guess the
-PC equivalent would be a /boot partition on an IDE drive, and the root
-partition on Firewire? I don't know enough about doing that as it seems like
-the mounting part is backwards.
+On Wed, Apr 23, 2003 at 10:08:07AM -0700, Mark Knecht wrote:
+> Because a bootable disk must be recognized by BIOS. If your BIOS supports
+> 1394 devices, then you can boot from 1394 devices. Many Macs can and do boot
+> from 1394 devices...
 
-Anyway, one again my immense ignorance shines through! (shame...)
+He didn't say boot, he said use it as a root disk. It's perfectly sane
+for me to think I can netboot a kernel on a sparc and have it mount a
+firewire disk as the root partition. Problem is, there is no holdoff for
+scsi scanning on the sbp2 device, becuase it relies on a reverse scan
+from the nodemgr.
 
-> -----Original Message-----
-> From: Olaf Hering [mailto:olh@suse.de]
-> Sent: Wednesday, April 23, 2003 10:30 AM
-> To: Mark Knecht
-> Cc: linux1394-devel@lists.sourceforge.net
-> Subject: Re: RE: missing delay during driver initialization
->
->
->  On Wed, Apr 23, Mark Knecht wrote:
->
-> > Because a bootable disk must be recognized by BIOS. If your
-> BIOS supports
-> > 1394 devices, then you can boot from 1394 devices. Many Macs
-> can and do boot
-> > from 1394 devices...
->
-> I'm not talking about the 'how to boot the kernel' part, but about root
-> on FW disks.
->
->
-> --
-> USB is for mice, FireWire is for men!
->
->
+Not sure we have a way around this. Can people use USB storage as a root
+device?
 
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
