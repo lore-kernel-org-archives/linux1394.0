@@ -1,58 +1,37 @@
-Subject: Re: Best way to iso receive in kernel space?
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <3DB613D4.8020900@maasdigital.com>
-References: <20021022145345.B8137@morpheus>
-	<3DB5B0E2.9080302@softwarekombinat.de>  <3DB613D4.8020900@maasdigital.com>
-Message-Id: <1035395755.3101.73.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: ieee1394diag compilation failure
+Message-ID: <20021023152121.GW536@phunnypharm.org>
+References: <1035385390.3db6ba2eec1a7@imap.ru.ac.za>
 Mime-Version: 1.0
+In-Reply-To: <1035385390.3db6ba2eec1a7@imap.ru.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 23 11:03:03 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 23 08:22:05 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2002-10-22 at 23:13, Dan Maas wrote:
+> Quoting Andreas Micklei <andreas.micklei@ivistar.de>:
+> > ----- snip -----
+> > c++ -DHAVE_CONFIG_H -I. -I. -I.. -I/net/pkg/stow/qt/include
+> > -I/usr/X11R6/include  -DQT_THREAD_SUPPORT -I/net/pkg/include
+> > -D_REENTRANT  -O2 -fno-exceptions -fno-check-new  -c 1394.cpp
+> > 1394.cpp: In method `int M1394::update_config_rom (const quadlet_t *, 
+> > unsigned int, unsigned char)':
 > 
-> Back when I wrote dv1394 I didn't have much experience with ISO 
-> transmission so I thought it was necessary to handle all of the DV 
-> protocol handling in kernel space. Now I have a much better 
-> understanding of the process, and I am certain that protocol handling 
-> belongs in user space. The savings in code complexity alone are 
-> tremendous. dv1394 is 3000+ lines of quite complicated kernel code. The 
-> new rawiso infrastructure is far more general, and the implementation is 
-> much simpler. The user-space utilities for DV protocol handling amount 
-> to less than 500 lines of simple code.
+> I completely overlooked this. I had applied Manfred's config rom patch to my 
+> libraw a while back. Commenting out everything in update_config_rom  and 
+> read_config_rom should let you compile. I do not make
+> use of these routines in the app at all. 
 
-Yes, but users are telling me they really like dv1394 esp. its ability
-to cat to/from raw streams! I kind of see your point though. One pain
-prior to dv1394 was that the code for transmission was not consolidated
-into a lib. I believe with the new rawiso code, we ought to make a
-prominant library for the various IEC 61883 formats along with utilites
-that operate on stdin and stdout for using as filters in pipes. I am
-willing to start helping soon because I am becoming familiar with the
-code as I have been trying to fixup dv1394 reception... last nite I
-killed my /usr/bin/X11 while debugging :( Also, because I want to
-resurrect mpeg2-ts.
- 
-> Also, as some list members have been pointing out recently, dv1394 is 
-> not quite up to the 1394 spec for ISO operations. To be fully compliant, 
-> we have to handle ISO bandwidth allocation and add some stuff to the 
-> ConfigROM. I'd much rather accomplish these things in user-space than 
-> pollute the kernel with them.
+This reminds me. Who's going to merge Manfred's patch in libraw?
 
-Yep, despite the fact that there is the cmp module, an engineer I worked
-with preferred userspace control. Another client is currently paying me
-to make a LGPL lib for plug control and hosting via the address range
-mapping features provided my Manfred Weihs (not working correctly in
-current Subversion rev). I plan to call it either libplug1394 (current
-name) or libcmp1394 (if I attempt to automate these high level
-procedures) and put it in the libavc1394 project. This week, I also
-started to add basic ConfigROM manipulation routines intended to also
-work with the new raw1394-based features from Manfred Weihs.
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
