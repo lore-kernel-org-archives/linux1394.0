@@ -1,39 +1,73 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.64+ Firewire sbp2 problem
-Message-ID: <20040622125923.GE29346@phunnypharm.org>
-References: <200406210125.23577.andre@eisenbach.com> <20040621040741.7a07d160.akpm@osdl.org> <200406211659.24495.andre@eisenbach.com> <200406221328.13722.Andreas.Klauer@metamorpher.de>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: amdtp reception in libiec61883
+Message-Id: <20040622091748.23a6fb4b.hvilleneuve@cvds.com>
+In-Reply-To: <1087689279.30351.211.camel@kino.dennedy.org>
+References: <1087174089.30348.24.camel@kino.dennedy.org>
+	<40D22385.9050706@bitplanet.net>
+	<20040618000407.238c190a.hugo@hugovil.com>
+	<1087689279.30351.211.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <200406221328.13722.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 22 06:29:06 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jun 22 06:18:21 2004
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jun 22, 2004 at 01:28:13PM +0200, Andreas Klauer wrote:
-> Am Tuesday 22 June 2004 01:59 schrieb Andre Eisenbach:
-> > Apparently not. I've just finished compiling and testing 2.6.7, 2.6.6,
-> > 2.6.5, 2.6.4 and 2.6.3.
-> >
-> > It works onnly with 2.6.3. All subsequent kernels do not work.
-> 
-> You don't happen to have a multi-drive enclosure, do you? Because it's the 
-> same for me, in kernels above 2.6.3 my Firewire Disk won't be detected... 
-> It sounds suspicious, could it be the same error?
+Hi Dan,
 
-And that would make sense, because the changes he narrowed down are the
-ones that implement the newer lun scanning I did a long time ago. I'm
-looking at the diff now, and I'll see if I can come up with something
-for you two to test.
+	I started implementing amdtp reception in libiec61883. I should have a wor=
+king version in a few days. Compared to xmit, we cannot pass as arguments t=
+o the init function the sampling rate, dimension, format, etc, but these in=
+formations can be deduced from the CIP header and label of isochronous pack=
+ets. So I'm planning to fill in the amdtp structure informations when we re=
+ceive the first packet only. But maybe the application could pass as argume=
+nt to the init function the number of audio channels it wants to receive (w=
+hich can be lower or equal to the actual number of audio channels received)=
+, as well as the desired format of 16, 24 or 32-bits (which can be differen=
+t than what is actually received in the isochronous packet).
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+	What do you think?
+
+	Hugo.
+
+On Sat, 19 Jun 2004 19:54:39 -0400
+Dan Dennedy <dan@dennedy.org> wrote:
+
+> On Fri, 2004-06-18 at 00:04, Hugo Villeneuve wrote:
+> > I'm already doing amdtp reception using the new raw1394 iso api, and
+> > effectively it is very simple to implement. I could have at look at
+> > implementing this in libiec61883 if you want.
+>=20
+> I noticed in the libiec61883 log, there are patches you contributed. It
+> would be great if you can contribute amdtp receive as well. Thanks for
+> becoming a team player on this project!=20
+>=20
+>=20
+>=20
+>=20
+>=20
+> -------------------------------------------------------
+> This SF.Net email is sponsored by The 2004 JavaOne(SM) Conference
+> Learn from the experts at JavaOne(SM), Sun's Worldwide Java Developer
+> Conference, June 28 - July 1 at the Moscone Center in San Francisco, CA
+> REGISTER AND SAVE! http://java.sun.com/javaone/sf Priority Code NWMGYKND
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
+
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
