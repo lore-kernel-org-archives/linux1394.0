@@ -1,74 +1,35 @@
-Message-ID: <408733E4.8000403@exavio.com.cn>
-From: Yao Peter <peter@exavio.com.cn>
-MIME-Version: 1.0
-Subject: [PATCH] Fix sleeping while holding rwlock in highlevel.c
-Content-Type: multipart/mixed;
- boundary="------------080706020806070502030701"
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: non-working hack for sbp2 logout (ipod)
+Message-ID: <20040422005350.GW3647@phunnypharm.org>
+References: <1082581561.2827.5.camel@heat>
+Mime-Version: 1.0
+In-Reply-To: <1082581561.2827.5.camel@heat>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 21 19:59:01 2004
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-This is a multi-part message in MIME format.
---------------080706020806070502030701
+Date: Wed Apr 21 18:27:02 2004
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: "Jeffrey W. Baker" <jwbaker@acm.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
-I found a bug in 2.4 branch, which causes sleeping while holding a rwlock.
-The bug happens when driver calls nodemgr_remove_host(or other
-remove_host and add_host routines) in highlevel_remove_host. I add a
-semaphore to serialize all accesses to hl_drivers in process context
-which can sleep, and still use the original rwlock to serialize accesses
-from irq context.
-Thanks.
+On Wed, Apr 21, 2004 at 02:06:01PM -0700, Jeffrey W. Baker wrote:
+> I horked this up to allow me to log out of my ipod without a modular
+> SBP2.  This is desirable as the ipod will keep spinning as long as the
+> host is logged in.
+> 
+> The patch doesn't work, it OOPSes.  But I got tired of playing with it
+> and maybe someone on this list will take it from here.
 
-Peter
+Your hack is uneeded. Just do this:
 
---------------080706020806070502030701
-Content-Type: text/plain; charset="utf-8"; name=highlevel.diff
-Content-Transfer-Encoding: base64
-Content-Disposition: inline;
- filename="highlevel.diff"
+echo 1 /sys/bus/ieee1394/devices/<node-unitdir/ignore_driver
 
-ZGlmZiAtTnJ1IGxpbnV4LTIuNC9oaWdobGV2ZWwuYyBsaW51eC0yLjQtcGF0Y2gvaGlnaGxldmVs
-LmMKLS0tIGxpbnV4LTIuNC9oaWdobGV2ZWwuYwlNb24gSnVsIDI4IDAwOjM2OjEyIDIwMDMKKysr
-IGxpbnV4LTIuNC1wYXRjaC9oaWdobGV2ZWwuYwlUaHUgQXByIDIyIDEwOjQxOjM2IDIwMDQKQEAg
-LTM5LDYgKzM5LDcgQEAKIAogc3RhdGljIExJU1RfSEVBRChobF9kcml2ZXJzKTsKIHN0YXRpYyBy
-d2xvY2tfdCBobF9kcml2ZXJzX2xvY2sgPSBSV19MT0NLX1VOTE9DS0VEOworc3RhdGljIERFQ0xB
-UkVfTVVURVgoaGxfZHJpdmVyc19zZW0pOwogCiBzdGF0aWMgTElTVF9IRUFEKGFkZHJfc3BhY2Up
-Owogc3RhdGljIHJ3bG9ja190IGFkZHJfc3BhY2VfbG9jayA9IFJXX0xPQ0tfVU5MT0NLRUQ7CkBA
-IC0yMzgsOSArMjM5LDExIEBACiAKIAlyd2xvY2tfaW5pdCgmaGwtPmhvc3RfaW5mb19sb2NrKTsK
-IAorCWRvd24oJmhsX2RyaXZlcnNfc2VtKTsKIAl3cml0ZV9sb2NrX2lycXNhdmUoJmhsX2RyaXZl
-cnNfbG9jaywgZmxhZ3MpOwogICAgICAgICBsaXN0X2FkZF90YWlsKCZobC0+aGxfbGlzdCwgJmhs
-X2RyaXZlcnMpOwogCXdyaXRlX3VubG9ja19pcnFyZXN0b3JlKCZobF9kcml2ZXJzX2xvY2ssIGZs
-YWdzKTsKKwl1cCgmaGxfZHJpdmVyc19zZW0pOwogCiAJaWYgKGhsLT5hZGRfaG9zdCkgewogCQlk
-b3duKCZocHNiX2hvc3RzX2xvY2spOwpAQCAtMjY4LDkgKzI3MSwxMSBAQAogICAgICAgICB9CiAJ
-d3JpdGVfdW5sb2NrX2lycXJlc3RvcmUoJmFkZHJfc3BhY2VfbG9jaywgZmxhZ3MpOwogCisJZG93
-bigmaGxfZHJpdmVyc19zZW0pOwogCXdyaXRlX2xvY2tfaXJxc2F2ZSgmaGxfZHJpdmVyc19sb2Nr
-LCBmbGFncyk7CiAgICAgICAgIGxpc3RfZGVsKCZobC0+aGxfbGlzdCk7CiAJd3JpdGVfdW5sb2Nr
-X2lycXJlc3RvcmUoJmhsX2RyaXZlcnNfbG9jaywgZmxhZ3MpOworCXVwKCZobF9kcml2ZXJzX3Nl
-bSk7CiAKICAgICAgICAgaWYgKGhsLT5yZW1vdmVfaG9zdCkgewogCQlkb3duKCZocHNiX2hvc3Rz
-X2xvY2spOwpAQCAtMzk0LDEzICszOTksMTMgQEAKICAgICAgICAgc3RydWN0IGxpc3RfaGVhZCAq
-ZW50cnk7CiAgICAgICAgIHN0cnVjdCBocHNiX2hpZ2hsZXZlbCAqaGw7CiAKLSAgICAgICAgcmVh
-ZF9sb2NrKCZobF9kcml2ZXJzX2xvY2spOworICAgICAgICBkb3duKCZobF9kcml2ZXJzX3NlbSk7
-CiAgICAgICAgIGxpc3RfZm9yX2VhY2goZW50cnksICZobF9kcml2ZXJzKSB7CiAgICAgICAgICAg
-ICAgICAgaGwgPSBsaXN0X2VudHJ5KGVudHJ5LCBzdHJ1Y3QgaHBzYl9oaWdobGV2ZWwsIGhsX2xp
-c3QpOwogCQlpZiAoaGwtPmFkZF9ob3N0KQogCQkJaGwtPmFkZF9ob3N0KGhvc3QpOwogICAgICAg
-ICB9Ci0gICAgICAgIHJlYWRfdW5sb2NrKCZobF9kcml2ZXJzX2xvY2spOworICAgICAgICB1cCgm
-aGxfZHJpdmVyc19zZW0pOwogfQogCiB2b2lkIGhpZ2hsZXZlbF9yZW1vdmVfaG9zdChzdHJ1Y3Qg
-aHBzYl9ob3N0ICpob3N0KQpAQCAtNDA4LDcgKzQxMyw3IEBACiAgICAgICAgIHN0cnVjdCBsaXN0
-X2hlYWQgKmVudHJ5OwogICAgICAgICBzdHJ1Y3QgaHBzYl9oaWdobGV2ZWwgKmhsOwogCi0JcmVh
-ZF9sb2NrKCZobF9kcml2ZXJzX2xvY2spOworCWRvd24oJmhsX2RyaXZlcnNfc2VtKTsKIAlsaXN0
-X2Zvcl9lYWNoKGVudHJ5LCAmaGxfZHJpdmVycykgewogICAgICAgICAgICAgICAgIGhsID0gbGlz
-dF9lbnRyeShlbnRyeSwgc3RydWN0IGhwc2JfaGlnaGxldmVsLCBobF9saXN0KTsKIApAQCAtNDE3
-LDcgKzQyMiw3IEBACiAJCQlocHNiX2Rlc3Ryb3lfaG9zdGluZm8oaGwsIGhvc3QpOwogCQl9CiAg
-ICAgICAgIH0KLQlyZWFkX3VubG9jaygmaGxfZHJpdmVyc19sb2NrKTsKKwl1cCgmaGxfZHJpdmVy
-c19zZW0pOwogfQogCiB2b2lkIGhpZ2hsZXZlbF9ob3N0X3Jlc2V0KHN0cnVjdCBocHNiX2hvc3Qg
-Kmhvc3QpCg==
-
---------------080706020806070502030701--
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
