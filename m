@@ -1,44 +1,34 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <402441AD.4050105@key.net>
-Subject: Re: raw1394_iso_recv_flush()
-Message-ID: <3038.1076310702@www1.gmx.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Should the SBP-2 problems be gone with r1125?
+Message-ID: <20040208181339.GZ1042@phunnypharm.org>
+References: <20040201130915.GL868@phunnypharm.org> <1076258912.14303.6.camel@paragon.slim>
+Mime-Version: 1.0
+In-Reply-To: <1076258912.14303.6.camel@paragon.slim>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  8 23:12:11 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb  8 10:18:13 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
+To: Jurgen Kramer <gtm.kramer@inter.nl.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> What is the correct way to use the subject? 
->  
-> I want to sync off the sync bit of a start of frame, then loop_iterate  
-> to get data. But that might not drain the bus. So I have to call this  
-> guy. But I need to have timeout too, so I precursor any loop_iterate  
-> with a 5 second poll(). What exactly is the pattern one would use to get  
-> all of a fixed amount of data as quick as possible, but also support the  
-> timeout of 5 seconds? I don't want to wait 5 seconds to get all the data  
-> when it's really there. 
- 
-I use it this way: I start an iso recv and receive data. I know how much
-packets 
-I want to receive. I start receiving. My main loop has a timeout of 0.1
-seconds. If 
-it happens that I didn't receive new iso packets for let's say 0.5 seconds,
-but I 
-still don't have them all, I call iso_recv_flush(). The flushed packets will
-be 
-received via your normal iso recv handler. 
- 
-Bye 
-Alex 
- 
+On Sun, Feb 08, 2004 at 05:48:38PM +0100, Jurgen Kramer wrote:
+> After catching up with last weeks mails I thought I should give
+> the latest release from the SVN repo (r1125) a try. As far as I can see
+> it doesn't fix the sbp-2 problems reported on the list. Should they be
+> fixed? To get my CD-RW working I still have to comment out lines 609-610
+> from sbp2.c.
+
+Sounds like the nodemgr is giving that ud a UNIT_DIRECTORY_HAS_LUN_DIRECTORY
+flag, but that it isn't processing that lun directory correctly. See if
+you can track it down in nodemgr.c.
 
 -- 
-GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
-jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
