@@ -1,37 +1,29 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: ieee1394.o module exports
-Message-ID: <20021029020231.GL1521@phunnypharm.org>
-References: <20021028203645.A22315@morpheus>
+Subject: Re: rawiso update & documentation
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20021028191151.A22133@morpheus>
+References: <20021025233437.A15431@morpheus> <3DBDAF87.6090606@keyww.com>
+	<20021028171708.B21887@morpheus> <3DBDC344.2000708@keyww.com> 
+	<20021028191151.A22133@morpheus>
+Message-Id: <1035855397.7558.55.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <20021028203645.A22315@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 18:03:03 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Oct 28 17:43:03 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Travis Griggs <tgriggs@keyww.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, Oct 28, 2002 at 08:36:45PM -0500, Dan Maas wrote:
-> Is there any particular reason all exported symbols in ieee1394.o are
-> listed in ieee1394_core.c rather than the individual .c files?
-> Just noticed this as I started merging...
+On Mon, 2002-10-28 at 19:11, Dan Maas wrote:
+> 
+> I would prefer not to allow more than one isochronous stream per
+> libraw1394 handle. (how would you specify which stream to start or
+> stop? - plus it would complicate the kernel implementation)
+>
+I too vote against multiplexing streams across a single context. 
 
-Yeah, because you can't #include module.h in more than one source file
-that will be in a single module. So if you #include module.h in
-ieee1394_transactions.c and ieee1394_core.c and nodemgr.c, then try to
-link ieee1394.o, it will fail with duplicated symbols (statics from
-module.h).
 
-Sucks, but that's why I took the time to redo the export list, so we
-know where things come from.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
 
 
 
