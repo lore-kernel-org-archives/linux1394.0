@@ -1,61 +1,109 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
-Message-ID: <20030217150145.GD1748@phunnypharm.org>
-References: <20030211104206.A21359@lst.de>
-Mime-Version: 1.0
-In-Reply-To: <20030211104206.A21359@lst.de>
+Message-ID: <20030217093312.44556.qmail@web12005.mail.yahoo.com>
+From: Bradley Klinkradt <b_klinkradt@yahoo.com>
+Subject: RE: YAMAHA mLAN
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGMELHBGAB.mknecht@controlnet.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 17 07:03:23 2003
+Date: Mon Feb 17 01:34:13 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christoph Hellwig <hch@lst.de>
-Cc: jamesg@filanet.com, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 11, 2003 at 10:42:07AM +0100, Christoph Hellwig wrote:
-> This patch moves over the sbp2 driver in 2.5.60 to my new scsi_add_host /
-> scsi_remove_host scheme to allow proper hotplugging of hosts.  This
-> should allow the driver to detect any new ieee1394 stroage device at
-> runtime.  Unfortunately I don't have any ieee1394 hardware so the patch
-> is likely to be totally hosed - but it should be a guide on how to get
-> this working in 2.5 anyway and remove lots of cruft due to the <= 2.4
-> scsi midlayer misdesign.
+Yamaha provide a variety of mLAN licensing options. 
+These can be found at:
+http://www.yamaha.co.jp/tech/1394mLAN/english/
 
-I'm hoping that since this is your new model, you can help me understand
-some things with it :)
+Regards,
+Brad
 
-I'll be completely honest and admit that I didn't know too much about
-the old model, even with regard to the SBP-2 driver.
 
-Seems that back with 2.2.x and early 2.4.x (before we had our own
-hotplug functionality) that the SBP-2 driver would simply initialize a
-SCSI host entry for each 1394 card inserted. It would then be called to
-detect the devices by the SCSI layer, in which it would then probe each
-device attached to the 1394 bus to see if it was an SBP-2 device.
+--- Mark Knecht <mknecht@controlnet.com> wrote:
+> Hi,
+>    Check the 1394 Trade Association for any public
+> documents on mLAN. I'm
+> not sure that the spec can be developed into a
+> driver without paying money
+> to Yamaha, but it wouldn't hurt to look and see.
+> 
+> Good luck,
+> Mark
+> 
+> -----Original Message-----
+> From: linux1394-devel-admin@lists.sourceforge.net
+>
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On
+> Behalf Of Pavel
+> Sent: Thursday, February 13, 2003 1:13 PM
+> To: linux1394-devel@lists.sourceforge.net
+> Subject: YAMAHA mLAN
+> 
+> 
+> Hi,
+> I want to write an application which will use YAMAHA
+> mLAN.
+> My first question is about status of drivers for
+> YAMAHA mLAN
+> chipsets. If exists, could you give me some
+> references and advices which
+> will help me to develop the application which will
+> use about 32 audio
+> channels?
+> 
+> If driver do not exist can you help me - give me
+> some advices and references
+> to develop the driver?
+> 
+> Could you give me some other related advices?
+> 
+>                                                     
+>    Thanks
+>                                                     
+>                Ing.
+> Pavel Nikitenko
+> 
+> 
+> 
+> 
+>
+-------------------------------------------------------
+> This SF.NET email is sponsored by: FREE  SSL Guide
+> from Thawte
+> are you planning your Web Server Security? Click
+> here to get a FREE
+> Thawte SSL guide and find the answers to all your 
+> SSL security issues.
+>
+http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0026en
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+>
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
+> 
+> 
+> 
+> 
+>
+-------------------------------------------------------
+> This SF.NET email is sponsored by: FREE  SSL Guide
+> from Thawte
+> are you planning your Web Server Security? Click
+> here to get a FREE
+> Thawte SSL guide and find the answers to all your 
+> SSL security issues.
+>
+http://ads.sourceforge.net/cgi-bin/redirect.pl?thaw0026en
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+>
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Now, with our hotplug model, we too hot plugging of the devices and
-attached those to the SCSI host.
 
-This new model seems to allow for hotplug in all cases, but I am
-uncertain how to best take advantage of it. The USB storage layer
-handles it quite differently than we do. It creates a new host for each
-device. IOW, one host-per-device. This seems pretty wasteful to me,
-unless there's some benefit I can't see.
-
-What I would rather do is initialize a SCSI Host per 1394 Host as we do
-now. And then with each insertion of a new device, I would create a
-hostdata kept structure for local info, and call back to the scsi layer
-to probe and initialize this new target. There doesn't appear to be a
-way to do that though.
-
-Any suggestions?
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+__________________________________________________
+Do you Yahoo!?
+Yahoo! Shopping - Send Flowers for Valentine's Day
+http://shopping.yahoo.com
 
 
 
