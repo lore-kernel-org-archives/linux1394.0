@@ -1,53 +1,50 @@
-From: martinvseverdingen@gmx.net
+Message-ID: <4196D2F8.3020203@gentoo.org>
+From: Daniel Drake <dsd@gentoo.org>
 MIME-Version: 1.0
-Subject: complete crash with SMP
-Message-ID: <20464.1100516962@www22.gmx.net>
+Subject: [PATCH 2/3] raw1394: __copy_from_user check
+Content-Type: multipart/mixed;
+ boundary="------------050005010105030202050603"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 15 03:10:04 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Sun Nov 14 13:15:12 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: bcollins@debian.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+This is a multi-part message in MIME format.
+--------------050005010105030202050603
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 
-recently I found a big problem when using SMP. I have got a firewire device
-that's
-communicating via Raw1394 and libraw. We are using only asynchronous
-transfers. Everything works pretty fine on a UP-machine. The kernel version
-doesn't really matter,
-since the calls to raw1394 are pretty much basic stuff.
-The async-packages are transfered by the ARM-feature to the user space. Now
-we did some testing on a SMP machine and realized the following problem. In
-the error case, that means if the user programm crashes (hopefully only
-while development ;), the complete machine skrews. I can't even do a ktrace
-nor do enough debugging output. So I tried to 
-debug the kernel-mode driver. It seems like the bug comes directly from
-ohci1394.o, but   this is almost impossible since the ohci doesn't
-communicate with the user space. There is one more weirdiness thing. My
-user-space programm doesn't called any iterate_loop function in this case.
-That's pretty weird. I found out that only a write request from a node is
-enough to send the PC to this crash. When I stop all the devices before I
-close the application everything works. But if there are still sending
-packages the ieee1394-stack crashes. I can't even imagine where the user
-space process may influence the behaviour of the kernel space.
-The crash is mostly (exessive debugging) in ohci1394.c:
-...
-ohci1394: fw-host-0: IntEvent: 0000010
-ohci1394: fw-host-0: Got RQPktinterrupt status=0x00008451
-ohci1394: fw-host-0: Single packet rcv'd
---> crash!
+Add a check for the return value of __copy_to_user
+Depends on the previous whitespace fix patch.
 
-I've seen split when I use 2 devices, too.
+Signed-off-by: Daniel Drake <dsd@gentoo.org>
 
-I am pretty much lost right now. Does anyone saw such behaviour and does
-anyone know a solution for this problem?
+--------------050005010105030202050603
+Content-Type: text/plain;
+ name="raw1394-02-check-copy-from-user.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="raw1394-02-check-copy-from-user.patch"
 
-Thank you
-Martin
+--- linux/drivers/ieee1394/raw1394.c.orig	2004-11-14 03:02:30.000000000 +0000
++++ linux/drivers/ieee1394/raw1394.c	2004-11-14 03:12:12.928827600 +0000
+@@ -447,9 +447,12 @@ static ssize_t raw1394_read(struct file 
+ 			req->req.error = RAW1394_ERROR_MEMFAULT;
+ 		}
+ 	}
+-	__copy_to_user(buffer, &req->req, sizeof(req->req));
+ 
+ 	free_pending_request(req);
++
++	if (__copy_to_user(buffer, &req->req, sizeof(req->req)))
++		return -EFAULT;
++
+ 	return sizeof(struct raw1394_request);
+ }
+ 
 
-PS.: I though Daniel Drake's copy_from_user Patch may help unfortunately it
-didn't .... since the read() isn't called by the loop_iterate function. 
+--------------050005010105030202050603--
 
 
 
