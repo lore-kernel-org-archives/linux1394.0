@@ -1,61 +1,67 @@
-Message-ID: <20030522034914.65970.qmail@web14008.mail.yahoo.com>
-From: ashok singh <appusingh@yahoo.com>
-Subject: Errors on Firewire Drive ..Pl Help 
-In-Reply-To: <20030522034142.22346.qmail@web14007.mail.yahoo.com>
+From: Michael Born <michael.born@stud.uni-hannover.de>
+Subject: coriander 0.32 compilation error
 MIME-Version: 1.0
+Message-Id: <200305211658.26900.michael.born@stud.uni-hannover.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 21 21:09:14 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed May 21 07:59:06 2003
+Content-Type: text/plain; charset="iso-8859-15"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
- Hi ,
- 
- I have a Maxtor DV 3000 firewire drive .
- I was working fine (20 days).
- I am using it with Redhat linux 8 .
- Suddenly it has started giving me the following
- errors
- 
-Attached scsi disk sda at scsi0, channel 0, id 0, lun
-0
-SCSI device sda: 120101888 512-byte hdwr sectors
-(61492 MB)
- sda:scsi0: ERROR on channel 0, id 0, lun 0, CDB: Read
-(10) 00 00 00 00 02 00 00 02 00
-Current sd08:00: sense key Medium Error
-Additional sense indicates Data phase error
- I/O error: dev 08:00, sector 2
-scsi0: ERROR on channel 0, id 0, lun 0, CDB: Read (10)
-00 00 00 00 02 00 00 02 00
-Current sd08:00: sense key Medium Error
-Additional sense indicates Data phase error
- I/O error: dev 08:00, sector 2
- unable to read partition table
-scsi0: ERROR on channel 0, id 0, lun 0, CDB: Read (10)
-00 00 00 00 02 00 00 02 00
-Current sd08:00: sense key Medium Error
-Additional sense indicates Data phase error
- I/O error: dev 08:00, sector 2
+Hi list members.
+
+I have problems compiling coriander 0.32 on my Suse8.0 / kernel 2.4.20 /=20
+libraw1394 0.9.0 / libdc1394 0.9.1 system.
+
+./configure looks for gnomeConf.sh at /usr/local/lib  - how can I change th=
+is=20
+location? I solved this by just copying /opt/gnome/lib/gnomeConf.sh to=20
+/usr/local/lib
+./configure --with-gnome=3D/opt/gnome  did not help.
+
+If I run "make install" now I get the following errormessage:
+
+fordprefect:~/coriander-0.32 # make install
+Making install in macros
+make[1]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/mac=
+ros=AB
+make[2]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/mac=
+ros=AB
+make[2]: F=FCr das Target =BBinstall-exec-am=AB gibt es nichts zu tun.
+/bin/sh ../mkinstalldirs
+make[2]: Verlassen des Verzeichnisses Verzeichnis=20
+=BB/root/coriander-0.32/macros=AB
+make[1]: Verlassen des Verzeichnisses Verzeichnis=20
+=BB/root/coriander-0.32/macros=AB
+Making install in src
+make[1]: Wechsel in das Verzeichnis Verzeichnis =BB/root/coriander-0.32/src=
+=AB
+source=3D'main.c' object=3D'main.o' libtool=3Dno \
+depfile=3D'.deps/main.Po' tmpdepfile=3D'.deps/main.TPo' \
+depmode=3Dnone /bin/sh ../depcomp \
+gcc -DHAVE_CONFIG_H -I. -I. -I.. -I../intl -I/opt/gnome/include/gnome-1.0=20
+-DNEED_GNOMESUPPORT_H -I/opt/gnome/lib/gnome-libs/include=20
+-I/usr/include/gtk-1.2 -I/usr/include/glib-1.2 -I/usr/lib/glib/include=20
+-I/usr/X11R6/include -I/usr/include/SDL -D_REENTRANT=20=20=20
+-I/usr/include/gnome-xml  -I/usr/include/gtk-1.2 -I/usr/include/glib-1.2=20
+-I/usr/lib/glib/include -I/usr/X11R6/include  -g -O2 -Wall -Wunused  -c `te=
+st=20
+-f main.c || echo './'`main.c
+../depcomp: ../depcomp: Datei oder Verzeichnis nicht gefunden
+make[1]: *** [main.o] Fehler 127
+make[1]: Verlassen des Verzeichnisses Verzeichnis =BB/root/coriander-0.32/s=
+rc=AB
+make: *** [install-recursive] Fehler 1
+-------
+
+What is this ../depcomp that is not found?
+
+Please help
+Best regards
+Michael
 
 
-Maxtor says they don't support linux.
-If i do a format on windows98 it says trying to
-recover allocation unit ...
-I think the drive is bad but how do I convince Maxtor
-to give me a new drive .
-
-Or is there a way that I can fix the drive .
-
-Thanks,
-
-Ashok 
-
-__________________________________
-Do you Yahoo!?
-The New Yahoo! Search - Faster. Easier. Bingo.
-http://search.yahoo.com
 
 
 
