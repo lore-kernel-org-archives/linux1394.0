@@ -1,37 +1,54 @@
-Message-ID: <40A3AEBC.60904@key.net>
-From: Travis Griggs <tgriggs@key.net>
+Subject: [PATCH] fix crash on `modprobe ohci1394; modprobe -r ohci1394'
+From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+Message-ID: <orn04eou7n.fsf@livre.redhat.lsd.ic.unicamp.br>
 MIME-Version: 1.0
-Subject: one card, two card, good card, bad card
+Content-Type: multipart/mixed; boundary="=-=-="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 13 10:24:01 2004
-Content-Type: text/plain;
-	charset="us-ascii";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Wed May 12 13:36:18 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: arjanv@redhat.com, davej@redhat.com
 
-Are there any resources for determining what 1394 cards work well, and 
-which don't under Linux? Our methodology has been to buy a couple of 
-them and then thrash them. Our thrashing of them involves doing lots of 
-xmit/recv over multiple isoc channels. It would be cool if there were 
-some sort of database of how well different cards held up under 
-different scenarios.
+--=-=-=
+Content-Type: text/plain
 
-I'm curious of others have found the ultimate rock solid 1394 card under 
-Linux for lots of parallel isoc recv and xmit?
+If you rmmod ohci1394 before the delayed reset runs, the kernel oopses
+when it attempts to run delayed_reset_bus() after it was unloaded.
 
-TIA
+This patch fixes this problem, that occurs very often when Kudzu
+probes for firewire controllers.
+
+
+--=-=-=
+Content-Type: text/x-patch
+Content-Disposition: inline;
+  filename=ieee1394-aoliva-del-host-timer.patch
+
+Index: hosts.c
+===================================================================
+--- hosts.c	(revision 1207)
++++ hosts.c	(working copy)
+@@ -187,6 +187,9 @@
+ void hpsb_remove_host(struct hpsb_host *host)
+ {
+         host->is_shutdown = 1;
++
++	del_timer_sync(&host->delayed_reset);
++
+         host->driver = &dummy_driver;
+ 
+         highlevel_remove_host(host);
+
+--=-=-=
+Content-Type: text/plain
+
 
 -- 
-Travis Griggs
-Objologist
-Key Technology
-Achille's Heel?!?! What about "Goliath's Forehead"
+Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
+Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
+Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
 
------------------------------------------
-This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
-
+--=-=-=--
 
 
 
