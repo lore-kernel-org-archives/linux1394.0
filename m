@@ -1,78 +1,55 @@
-From: "kedar n" <kedarnag@hotmail.com>
-Subject: Re: FireWire Help
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: nodemgr in linux-2.4 = broken
+Message-ID: <20030327205017.A30840@morpheus>
+References: <200303272057.h2RKuurw021255@hirsch.in-berlin.de> <1048800952.9511.1084.camel@localhost>
 Mime-Version: 1.0
-Message-ID: <F54SpB28sS0Um3rGlZs0005708a@hotmail.com>
+In-Reply-To: <1048800952.9511.1084.camel@localhost>; from dan@dennedy.org on Thu, Mar 27, 2003 at 04:35:52PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 28 02:43:04 2003
-Content-Type: text/plain; charset="utf-8"; format=flowed
+Date: Thu Mar 27 17:51:18 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: tgriggs@keyww.com
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Dear Travis Griggs ,
+* Dan Dennedy (dan@dennedy.org) wrote:
+> I do not deny your claim, but let me put it this way... something after
+> Rev 810 made ieee1394 extremely less stable for me. Do you deny that 810
+> is more stable than a later Rev? A recently introduced bug is typically
+> easier to chase down than a 2 year old bug.
 
-I want to develop a data transfer application using firewire ports.
-I will have a sender application on one machine which will send the 
-datastream. On the other machine the data stream will be captured by a 
-listner application.
+My guess is that you can trace the instability to bus reset handling
+in either ohci1394 or nodemgr... 
 
-I am using a 6-pin firewire cable to connect the firewire ports.
+Somewhere around rev. 815 there was a bogus patch that introduced
+lockups in ohci1394 during bus resets. I already reverted that
+patch. 
 
+I'm pretty sure nodemgr still has some bugs with respect to bus reset
+handling. Jim Radford posted a patch that alters the bus reset backoff
+behavior - this cures the "reset storms" I was seeing with recent
+revs. (the unpatched nodemgr has problems settling down after a bus
+reset, and often triggers additional resets unnecessarily)
+
+However, I am still getting lots of crashes with the latest linux-2.4
+rev. They always happen when I either insert or remove the ohci1394
+module. The crashes that I've bothered to trace all happened in
+nodemgr.c. My guess is that nodemgr forgets to take a lock somewhere
+or frees some structure too early, corrupting its internal bus/node
+info data structures.
+
+These crashes happen much more often without Jim's patch, which leads
+me to believe that they are triggered by a bus reset. With Jim's
+patch, there is less of a chance for crashes because fewer bus resets
+occur.
+
+If I had time (which I don't right now), I would start by auditing
+nodemgr.c to find out precisely what it tries to do after a bus reset,
+and where it corrupts itself...
 
 Regards,
-Kedar
-
-
-
-
-
-
-
->From: Travis Griggs <tgriggs@keyww.com>
->To: linux1394-devel@lists.sourceforge.net
->Subject: Re: FireWire Help
->Date: Wed, 26 Mar 2003 09:34:07 -0800
->
->kedar wrote:
->>Hai All,
->>
->>Could you please suggest me an apllication which can
->>tranmsit data between two systems with firewire
->>interfaces that are connected by a firewire cable.
->
->Kedar, could you give a little more information on what you want to 
->accomplish? Do you want to use isoc or async? There are a couple of 
->different protocol libraries/apps, and sometimes it seems that people are 
->able to paste their application's needs on top of one these. For my own 
->part, I know that what you ask is very doable. I'm running data processing 
->involving 6 separate computers. Four producing seperate data streams, fed 
->into one node which does intermediate processing, feeding the unified data 
->stream to the 6th cpu. All via firewire.
->
->Much of that due to all the great help provided by members of this list 
->(thanks again all).
->
->--
->Travis Griggs
->Key Technology
->One Man's Pink Plane is Another Man's Blue Plane
->
->
->
->-------------------------------------------------------
->This SF.net email is sponsored by:
->The Definitive IT and Networking Event. Be There!
->NetWorld+Interop Las Vegas 2003 -- Register today!
->http://ads.sourceforge.net/cgi-bin/redirect.pl?keyn0001en
->_______________________________________________
->mailing list linux1394-devel@lists.sourceforge.net
->https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
-
-_________________________________________________________________
-Find a partner. For life. http://www.shaadi.com/ptnr.php?ptnr=hmlql 
-Meet@Shaadi.com
+Dan
 
 
 
