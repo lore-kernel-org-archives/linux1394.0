@@ -1,38 +1,27 @@
-Message-Id: <200403022114.i22LE3oV006357@einhorn.in-berlin.de>
+Message-Id: <200403022106.i22L6noV005792@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: 1394 ipod: transmit packet size 8 is too big
-In-Reply-To: <1078261021.6045.8.camel@stevek.sncorp.intranet.com>
+Subject: Re: Some VIA based OHCI adapters return bogus max_packet
+In-Reply-To: <1078192976.4681.3.camel@dell.kberg.us>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 13:30:02 2004
+Date: Tue Mar  2 13:20:07 2004
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kinnebergsteve@acmsystems.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On  2 Mar, Steve Kinneberg wrote:
-> On Tue, 2004-03-02 at 11:55, Stefan Richter wrote:
->> Instead of overwriting max_packet with a fixed value, this patch
->> merely changes the order of OHCI register reads and writes. Maybe
->> the VT6306 r46 and the Linux driver don't agree on a certain
->> sentence in the OHCI specification.
-> 
-> Stefan,
-> Can you identify which part of the OHCI spec you think is in
-> contention?  
+On  1 Mar, Steve Kinneberg wrote:
+> How about this patch?  If some who is having problems enables verbose
+> debug, then the contents of the serial EEPROM will be output to help
+> determine of its corrupted, erased, or whatever.  At the very least, it
+> may be possible to determine if certain manufacturers have quality
+> control issues.
 
-Both the OHCI 1.0 and 1.1 spec say:
-"max_rec [...] IEEE 1394 bus management field. Hardware shall
-initialize max_rec to the maximum value supported by the
-implementation which shall be 512 or greater. Software may change
-max_rec, however this field shall be valid at any time the
-HCControl.linkEnable bit is set to 1."
-
-The last sentence certainly refers to changes to the field by
-software. Though maybe the chip in question initializes the
-max_rec only after the link was enabled by register write. Sounds
-stupid, but who knows?
+The extended checks are certainly a good idea. However the few
+VT6306-r46 owners out there would perhaps appreciate if their
+cards allow 4096 Byte packets. :-) Depending on further feedback
+from Tarmigan I'll submit a VT6306 fix which should also go into
+the 2.4 line, IMO.
 -- 
 Stefan Richter
 -=====-=-=-- --== ---=-
