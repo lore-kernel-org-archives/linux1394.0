@@ -1,72 +1,44 @@
-Message-ID: <3EE91C77.7080701@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
-Subject: debug help... please...
+Subject: Re: SBP2 hotplug doesn't update /proc/partitions
+From: Torrey Hoffman <thoffman@arnor.net>
+In-Reply-To: <1055446080.3480.291.camel@torrey.et.myrio.com>
+References: <1054770509.1198.79.camel@torrey.et.myrio.com>
+	 <3EDE870C.1EFA566C@digeo.com>
+	 <1054838369.1737.11.camel@torrey.et.myrio.com>
+	 <20030605175412.GF625@phunnypharm.org>
+	 <1054858724.3519.19.camel@torrey.et.myrio.com>
+	 <20030606025721.GJ625@phunnypharm.org>
+	 <1055446080.3480.291.camel@torrey.et.myrio.com>
+Message-Id: <1055449280.1789.28.camel@torrey.et.myrio.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 12 17:37:06 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Jun 12 13:22:14 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Andrew Morton <akpm@digeo.com>, linux firewire devel <linux1394-devel@lists.sourceforge.net>, Linux Kernel <linux-kernel@vger.kernel.org>
 
-I'm a novice enough C programmer I guess, this one's just baffling me though. I have a 1394 program which has ceased to behave well in the last couple of weeks. I was doing unit tests at my box, but not full integration tests, and somewhere in there... things went bad.
+This is perhaps a related problem:  I just noticed that if I have a
+firewire drive plugged in at boot, the SBP2 driver detects it during
+boot:
 
-This program used to have multiple threads, a dedicated one for isoc reading, and another for writing. I used different handles, but just to be safe, I've commented out the writer for now, so that's not the issue. The nature of the isoc data that comes across is such that I can tell as I stream through it when things have gone awry. I also have a separate simple "capture" program which uses nearly the same code to just accumulate and report batches of the isoc data stream. It's working fine. So I have to assume that the rest of my components are fine, but my main processing program has got a bug in it some how. I believe its some sort of memory bug. I've added some good ol' logging code in processing callback, it looks something like...
+ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[10]  MMIO=[e8201000-e82017ff]  Max Packet=[2048]
+scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Logged into SBP-2 device
+ieee1394: sbp2: Node[00:1023]: Max speed [S400] - Max payload [2048]
+  Vendor: Maxtor 4  Model: A250J8            Rev:     
+  Type:   Direct-Access                      ANSI SCSI revision: 06
+ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0004830000002cb3]
+ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0040630000001c47]
 
-static enum raw1394_iso_disposition isoCommandsHandler(raw1394handle_t handle,
-                        uint8_t *data,
-                        uint32_t len,
-                        uint8_t channel,
-                        uint8_t tag,
-                        uint8_t sy,
-                        uint32_t cycle,
-                        uint32_t dropped)
-{
-    pObjectProcessorContext pObjectProcessor;
-    uint32_t origLen = len;
-    if(len == 0)
-    {
-        return RAW1394_ISO_OK;
-    }
-    pObjectProcessor = objectProcessors[channel];
-    if(pObjectProcessor)
-    {
-        uint32_t *eachCommand = (uint32_t*)data;
-        uint32_t *lastCommand = (uint32_t*)(data + len);
-        LOGICAL wasSynced;
-        LOGICAL snapped = FALSE;
-        for(;eachCommand < lastCommand; eachCommand++)
-        {
-            wasSynced = !ProcessorValue(synchronize);
-            processNextCommand(pObjectProcessor, *eachCommand);
-            if(ProcessorValue(synchronize) && wasSynced && !snapped) // this is where the data integrity is checked
-            {
-                snapped = TRUE;
-                FILE * fs = fopen("breakSnap", "a");
-                int i;
-                fprintf(fs, "\n--------------%u---%u--%u----", cycle, len, origLen);
-                for(i = 0; i < (len / 4); i++)
-                {
-                    prettyPrintIPCommand(fs, ((uint32_t*)data)[i]);
-                }
-                fclose(fs);
-            }
-        }
-        ProcessorValue(ejectTime) = HALF(cycle);
-    }
-    if(dropped)
-    {
-        printf("dropped packets\n");
-        droppedPackets += dropped;
-    }
-    return RAW1394_ISO_OK;
+But, the drive itself (/dev/sda) and any partitions on it don't show up
+in /proc/partitions until I mount one of them or perform some sort of
+other access to the drive, like running fdisk on it.  
 
-ok so what's weird, is that some of the *data elements start to get weird. And then after a while, some of the parameters coming in via the callback get weird! IOW, originally, the log of the len will show 256, which is what the things configured to. After a bit, though, it will cease being 256 and start being other random values. I even captured right at the beginning of the callback, thinking I was trashing it after the callback started somehow, but its not. Which confuses me. I thought the kernel driver _set_ that value? How would it be getting it wrong? Any ideas/suggestions/etc... highly appreciated.
+To me, this seems to be a bug.  Or is it actually by design?
 
 -- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+Torrey Hoffman <thoffman@arnor.net>
 
 
 
