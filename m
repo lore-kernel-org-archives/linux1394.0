@@ -1,44 +1,36 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: 2.6.5-rc3-mm1
-Message-Id: <20040330213715.678ec46f.akpm@osdl.org>
-In-Reply-To: <1080710943.4050.7.camel@blaze.homeip.net>
-References: <1080710943.4050.7.camel@blaze.homeip.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
+Message-ID: <20040331050504.GH13168@phunnypharm.org>
+References: <orn066kygo.fsf@livre.redhat.lsd.ic.unicamp.br> <20040325031633.GN2255@phunnypharm.org> <or65clahs5.fsf@free.redhat.lsd.ic.unicamp.br> <200403310005.33631.dtor_core@ameritech.net>
 Mime-Version: 1.0
+In-Reply-To: <200403310005.33631.dtor_core@ameritech.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 30 21:38:04 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 30 21:12:03 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Paul Blazejowski <paulb@blazebox.homeip.net>, Ben Collins <bcollins@debian.org>
+To: Dmitry Torokhov <dtor_core@ameritech.net>
+Cc: linux1394-devel@lists.sourceforge.net, Alexandre Oliva <oliva@lsd.ic.unicamp.br>
 
-Paul Blazejowski <paulb@blazebox.homeip.net> wrote:
->
-> Hello Andrew,
-> 
-> This shows up on NForce2 board.
-> 
-> Linux version 2.6.5-rc3-mm1 (root@blaze) (gcc version 3.3.3) #1 Tue Mar
-> 30 14:40:20 EST 2004
-> 
-> from dmesg:
-> 
-> ...
->
-> ohci_hcd 0000:00:02.1: irq 22, pci mem 438ff000
-> Badness in get_phy_reg at drivers/ieee1394/ohci1394.c:238
-> Call Trace:
->  [<4381310e>] get_phy_reg+0x10e/0x120 [ohci1394]
->  [<43813f3c>] ohci_devctl+0x5c/0x5d0 [ohci1394]
->  [<02114a54>] delay_pmtmr+0x14/0x20
->  [<43816058>] ohci_irq_handler+0x588/0x830 [ohci1394]
->  [<0212827f>] do_timer+0xdf/0xf0
->  [<0210ac2a>] handle_IRQ_event+0x3a/0x70
->  [<0210b005>] do_IRQ+0xd5/0x1b0
+> Mar 30 11:59:10 core kernel:  [<c0242eee>] hpsbpkt_thread+0xbe/0xf0
+> Mar 30 11:59:10 core kernel:  [<c0242eee>] hpsbpkt_thread+0xbe/0xf0
+> Mar 30 11:59:10 core kernel:  [<c0242e30>] hpsbpkt_thread+0x0/0xf0
+> Mar 30 11:59:10 core kernel:  [<c01052e5>] kernel_thread_helper+0x5/0x10
 
-Guys, is there anything we can do about that mdelay-in-hard-IRQ, or should
-I just make this warning go away?
+I cannot see how this can happen. hpsbpkt_thread takes the packet _off_
+the list, and then calls the packet callback. Even if the packet's
+callback were to free it, it's still off the list. The only way this can
+happen is if hpsbpkt_thread takes it off the list, and while it's doing
+the callback, something puts it _back_ on a list.
 
+This is likely a bug in sbp2.
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
