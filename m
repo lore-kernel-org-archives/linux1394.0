@@ -1,35 +1,34 @@
-Subject: announcing ddr1394
-From: Dan Dennedy <dan@dennedy.org>
-Message-Id: <1038172311.682.12.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Subject: 1394 over 802
+From: "James H. Cloos Jr." <cloos@jhcloos.com>
+Message-ID: <m365uogfop.fsf@lugabout.jhcloos.org>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 24 13:21:02 2002
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov 23 13:06:02 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-ddr1394 is a new project I have started that is an IEEE 1394 digital
-disk recorder for IEC 61883 streams. This means it emulates a DV VTR or
-D-VHS deck minus any enocoders or decoders. It uses all bleeding edge
-code from libraw1394/rawiso to librom1394, libavc1394, and libplug1394.
-In other words, subversion and cvs versions of everything. The DV mode
-still uses dv1394. Soon, the project will appear in linux1394.org
-Subversion, and portions will be moved into another new project,
-libiec61883, also to appear in linux1394.org Subversion. In the
-meantime, if you are curious and want to investigate it, you can pickup
-a copy of the source at 
+How much work would be required to add 1394 over 802 support to linux?
 
-http://www.dennedy.org/pub/ddr1394-0.1.0.tar.gz
+I suspect transparent bridging can be done in userspace using
+libraw1394 and PF_PACKET, SOCK_RAW sockets, yes?
 
-You'll also find in this directory a small mpeg2 transport stream,
-ncaa.tp.bz2, if you need a known good HD mpeg2-ts file to work with.
+But I'd also like to be able to treat a gigE as though it were an S800
+capable 1394 interface, and a fastE as though it were an S100 capable
+1394 interface.  (Even though only supporting S100 is probably not
+allowed by the 1394 specs....)  For that I anticipate a kernel driver
+is necessary.
 
-P.S. You may not like the fact that it is written in C++, but it is very
-basic C++ -- nothing too fancy. If you indicate that you are willing to
-help in a major way and prefer only C, then I will gladly help convert
-to C and maybe GLib for some use of data structures.
+It would also be interesting to supprt 1394 over lo.  That should
+have some useful debuging applications.
 
+It would also be a way of allowing uml to have pseudo 1394 interfaces
+which could appear to have anything connected.
+
+Has anyone looked into doing this?
+
+-JimC
 
 
 
