@@ -1,40 +1,47 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Fw: [PROBLEM] 2.6.1-mm4 ohci1394 oops
-Message-ID: <20040118161051.GC473@phunnypharm.org>
-References: <20040116152441.5c73a6e7.akpm@osdl.org> <1074296690.11355.4.camel@paragon.slim> <20040116230459.GH1159@phunnypharm.org> <1074333271.10071.4.camel@paragon.slim> <20040117144855.GB611@phunnypharm.org> <20040117165712.GG611@phunnypharm.org> <1074366031.10549.3.camel@paragon.slim>
-Mime-Version: 1.0
-In-Reply-To: <1074366031.10549.3.camel@paragon.slim>
+Message-Id: <200401181509.i0IF9oSw023868@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 2.4.23, IDE->FW harddisk, sbp2, and system freeze
+In-Reply-To: <1111751.FixsUqMoOm@spamfreemail.de>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jan 18 09:15:00 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Jan 18 07:11:00 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jurgen Kramer <gtm.kramer@inter.nl.net>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
+To: jens-usenet@spamfreemail.de
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, Jan 17, 2004 at 08:00:32PM +0100, Jurgen Kramer wrote:
-> On Sat, 2004-01-17 at 17:57, Ben Collins wrote:
-> > On Sat, Jan 17, 2004 at 09:48:55AM -0500, Ben Collins wrote:
-> > > > I have currently attached 3 devices to one of the fw controller but they
-> > > > are not seen. If I try gscanbus I get:
-> > > 
-> > > Seems the last commit caused the problem you are seeing. I can atleast
-> > > reproduce this one (I can't reproduce the crashes and lockups other
-> > > people are seeing).
-> > 
-> > Fixed in SVN. I'm going to push to Linus aswell.
+On 18 Jan, Jens Benecke wrote:
+>> Only thing I can suggest is trying to set sbp2_serialize_io=1 or
+>> sbp2_max_speed=1 and see if that helps.
+[...]
+> unfortunately, it doesn't help :-(
+
+This is consistent with some other reports on linux1394-user
+concerning recent 2.4 variants (from 2.4.22 onwards I guess).
+
+> I tried 2.6.1 on a different machine and it seems to work (no timeouts). 
+> But 2.4.23 doesn't.
 > 
-> It is a bit better now but not as it should be:
+> I can detect it, partition it, format the partitions, mount the partitions,
+> write stuff to the partitions, but as soon as I try to read from them
+> (using Konqueror or 'mc'), I get timeouts.
+[...]
+> ieee1394: unsolicited response packet received - no tlabel match
+[...]
 
-Fixed the last bug. Things should be working for you now if you use
-trunk.
+Which patches are in the kernel (from debian unstable)?
+Could one of them affect ieee1394 transactions?
+What if you take vanilla kernel.org sources?
 
+What if you downgrade linux/drivers/ieee1394 to Rev 906 (the one
+that came with kernel 2.4.21)? You can get it e.g. this way:
+http://www.linux1394.org/viewcvs/ieee1394/branches/linux-2.4/?rev=906
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Stefan Richter
+-=====-=-=-- ---= =--=-
+http://arcgraph.de/sr/
+
 
 
 
