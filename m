@@ -1,94 +1,86 @@
-From: Eric Johanson <1394dev@cubesearch.com>
-Subject: Second LUN probe? 
-Message-ID: <Pine.LNX.4.33L2.0304010128410.24404-100000@butch.cubesearch.com>
-MIME-Version: 1.0
+From: Unrau Alexander <unrau@papillon.ru>
+Subject: BUG in hilevel
+Message-Id: <20030401120122.254c7f97.unrau@papillon.ru>
+Mime-Version: 1.0
+Content-Type: multipart/mixed;
+ boundary="Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr  1 01:44:20 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Mon Mar 31 22:06:01 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi there,
+This is a multi-part message in MIME format.
 
-I'm using an IOItech 142AV 1394 bridgeboard. It supports cdroms & drives.
-I have two devices connected on one IDE channel:
-
-a 48 burner
-a maxtor 60 gig drive
-
-Windows/mac OSX can see everything just fine, and can burn isos at 48x
-using the internal drive (on the same IDE bus!) as the source.
-
-However, under linux, only the primary drive (set via jumper) can be seen.
-
-I've tried:
-scsi add-single-device 0 0 0 1
-and
-scsi add-single-device 0 0 1 0
-
-with no luck.  :(
-
-I'm running 2.4.20-gentoo-r2, with the latest hotplug code.
-
-dmesg shows:
-
-ieee1394: Host added: Node[00:1023]  GUID[424fc0000a47a421]  [Linux
-OHCI-1394]
-usb-uhci.c: $Revision: 1.275 $ time 18:57:13 Mar 27 2003
-usb-uhci.c: High bandwidth mode enabled
-usb-uhci.c: v1.275:USB Universal Host Controller Interface driver
-ieee1394: Device added: Node[01:1023]  GUID[00027a075e002c07]  [Oxford
-Semiconductor Ltd.   ]
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: sbp2: Node[01:1023]: Max speed [S400] - Max payload [2048]
-scsi0 : IEEE-1394 SBP-2 protocol driver (host: ohci1394)
-$Rev: 584 $ James Goodwin <jamesg@filanet.com>
-SBP-2 module load options:
-- Max speed supported: S400
-- Max sectors per I/O supported: 255
-- Max outstanding commands supported: 8
-- Max outstanding commands per lun supported: 1
-- Serialized I/O (debug): no
-- Exclusive login: yes
-  Vendor: CDWRITER  Model: IDE4816           Rev: 482E
-  Type:   CD-ROM                             ANSI SCSI revision: 02
-Attached scsi CD-ROM sr0 at scsi0, channel 0, id 0, lun 0
-sr0: scsi3-mmc drive: 48x/48x writer cd/rw xa/form2 cdda tray
-sr0: mmc-3 profile capable, current profile: 0h
-sr0: mmc-3 profile: 0h
-sr0: mmc-3 profile: 0h
-scsi singledevice 0 0 0 0
-scsi singledevice 0 0 0 1
-scsi singledevice 0 0 1 0
-
-So, I'm guessing that the SBP2 driver doesn't really probe the second LUN.
-
-Looking in the code, I found the following comment:
-
-/*
- * 02/18/02
- * Minor change to use lun when logging into sbp2 devices. First step in
-supporting multi-lun devices such as CD/DVD changer devices.
-*/
-
-Running this:
-./rescan-scsi-bus.sh -l -w -c -r
-
-results in lots of messages to my logs, but no new devices. :(
-
-swapping the primary & secondary devices results in the drive being seen,
-but not the burner.  This leads me to think that the second ide (lun, I
-guess?) is not been scanned.
-
-Any ideas?
-
-Thanks in advance,
-Eric Johanson
+--Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 
 
 
+Im tried close my libraw-based application at time
+exchanging it with device over libraw ARM-interface.
+On this, system crashed!
 
+After long time debuging im find bug in hilevel.c
+
+In functions
+hpsb_register_addrspace() and hpsb_unregister_addrspace()
+
+lines:
+     write_lock_irq(&addr_space_lock);
+     write_unlock_irq(&addr_space_lock);
+need change to
+     write_unlock_irqrestore(&addr_space_lock, flags);
+     write_lock_irqsave(&addr_space_lock, flags);
+because interrupts may be already disabled.
+In particular functions
+     raw1394.c:arm_register()
+     raw1394.c:arm_unregister()
+     raw1394.c:raw1394_release()
+disable interrupt and call hpsb_register_addrspace() or
+hpsb_unregister_addrspace()
+
+-- 
+
+Unrau Alexander
+Papillon Systems
+ICQ#66740044
+
+--Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88
+Content-Type: application/octet-stream;
+ name="highlevel.patch"
+Content-Disposition: attachment;
+ filename="highlevel.patch"
+Content-Transfer-Encoding: base64
+
+LS0tIC4uL2llZWUxMzk0LXNyYy9saW51eC0yLjQtYnJhbmNoLXJldjg0OC9oaWdobGV2ZWwuYwlT
+YXQgT2N0ICA1IDEyOjAyOjU2IDIwMDIKKysrIGRyaXZlcnMvaWVlZTEzOTQvaGlnaGxldmVsLmMJ
+VHVlIEFwciAgMSAxMTozODozOSAyMDAzCkBAIC05OCw2ICs5OCw3IEBACiAgICAgICAgIHN0cnVj
+dCBocHNiX2FkZHJlc3Nfc2VydmUgKmFzOwogICAgICAgICBzdHJ1Y3QgbGlzdF9oZWFkICplbnRy
+eTsKICAgICAgICAgaW50IHJldHZhbCA9IDA7CisgICAgICAgIHVuc2lnbmVkIGxvbmcgZmxhZ3M7
+CiAKICAgICAgICAgaWYgKCgoc3RhcnR8ZW5kKSAmIDMpIHx8IChzdGFydCA+PSBlbmQpIHx8IChl
+bmQgPiAweDEwMDAwMDAwMDAwMDBVTEwpKSB7CiAgICAgICAgICAgICAgICAgSFBTQl9FUlIoIiVz
+IGNhbGxlZCB3aXRoIGludmFsaWQgYWRkcmVzc2VzIiwgX19GVU5DVElPTl9fKTsKQEAgLTExNiw3
+ICsxMTcsNyBAQAogICAgICAgICBhcy0+c3RhcnQgPSBzdGFydDsKICAgICAgICAgYXMtPmVuZCA9
+IGVuZDsKIAotICAgICAgICB3cml0ZV9sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAgICAg
+ICAgd3JpdGVfbG9ja19pcnFzYXZlKCZhZGRyX3NwYWNlX2xvY2ssIGZsYWdzKTsKICAgICAgICAg
+ZW50cnkgPSBhZGRyX3NwYWNlLm5leHQ7CiAKICAgICAgICAgd2hpbGUgKGxpc3RfZW50cnkoZW50
+cnksIHN0cnVjdCBocHNiX2FkZHJlc3Nfc2VydmUsIGFzX2xpc3QpLT5lbmQKQEAgLTEzMCw3ICsx
+MzEsNyBAQAogICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICBlbnRyeSA9IGVudHJ5
+LT5uZXh0OwogICAgICAgICB9Ci0gICAgICAgIHdyaXRlX3VubG9ja19pcnEoJmFkZHJfc3BhY2Vf
+bG9jayk7CisgICAgICAgIHdyaXRlX3VubG9ja19pcnFyZXN0b3JlKCZhZGRyX3NwYWNlX2xvY2ss
+IGZsYWdzKTsKIAogICAgICAgICBpZiAocmV0dmFsID09IDApIHsKICAgICAgICAgICAgICAgICBr
+ZnJlZShhcyk7CkBAIC0xNDQsOCArMTQ1LDkgQEAKICAgICAgICAgaW50IHJldHZhbCA9IDA7CiAg
+ICAgICAgIHN0cnVjdCBocHNiX2FkZHJlc3Nfc2VydmUgKmFzOwogICAgICAgICBzdHJ1Y3QgbGlz
+dF9oZWFkICplbnRyeTsKKyAgICAgICAgdW5zaWduZWQgbG9uZyBmbGFnczsKIAotICAgICAgICB3
+cml0ZV9sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAgICAgICAgd3JpdGVfbG9ja19pcnFz
+YXZlKCZhZGRyX3NwYWNlX2xvY2ssIGZsYWdzKTsKIAogICAgICAgICBlbnRyeSA9IGhsLT5hZGRy
+X2xpc3QubmV4dDsKIApAQCAtMTYxLDcgKzE2Myw3IEBACiAgICAgICAgICAgICAgICAgfQogICAg
+ICAgICB9CiAKLSAgICAgICAgd3JpdGVfdW5sb2NrX2lycSgmYWRkcl9zcGFjZV9sb2NrKTsKKyAg
+ICAgICAgd3JpdGVfdW5sb2NrX2lycXJlc3RvcmUoJmFkZHJfc3BhY2VfbG9jaywgZmxhZ3MpOwog
+CiAgICAgICAgIHJldHVybiByZXR2YWw7CiB9Cg==
+
+--Multipart_Tue__1_Apr_2003_12:01:22_+0600_082f9e88--
 
 
 
