@@ -1,59 +1,53 @@
-From: Martin Waitz <tali@admingilde.org>
-Subject: Re: [PATCH] fix use-after-free in sbp2.c
-Message-ID: <20031203085000.GC1117@admingilde.org>
-References: <20031201210212.GA2184@admingilde.org> <20031202233125.GP19051@phunnypharm.org>
-Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="H8ygTp4AXg6deix2"
-Content-Disposition: inline
-In-Reply-To: <20031202233125.GP19051@phunnypharm.org>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+MIME-Version: 1.0
+References: <20031203012131.GA6988@indigita.com>
+Subject: Re: ISO rx modes patch breaks backwards compatibility
+Message-ID: <32003.1070435640@www58.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec  3 00:51:02 2003
+Date: Tue Dec  2 23:15:01 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jim Radford <radford@indigita.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
---H8ygTp4AXg6deix2
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+> Hi Alexander, 
+>  
+> The following patch breaks binary compatibility for my isoch apps that 
+> use PACKET_PER_BUFFER_MODE.  It changed the size of the structure 
+used 
+> in the ioctl and more importantly changed the way one indicates 
+> PACKET_PER_BUFFER_MODE.  Was this intentional?  If so, any 
+suggestions 
+> on how to write an app that will work with kernels both before and 
+> after this patch goes in? 
+>  
+> Thanks, 
+> -Jim 
+ 
+I'm afraid there's no way around it. 
+The packet_per_buffer/bufferfill mode selection didn't work correctly before
+my 
+patches. Since it was obvious that the changes are source incompatible and 
+nobody objected, I think this means that basically everybody agreed with the
 
-hi :)
+changes. 
+The only version of libraw1394 which contains the new iso api is 0.10, so
+it's 
+not nice but I think (if you want to support both versions) write one
+version for 
+0.10 and one for all later versions, i.e. ifdef the iso_recv_init function
+call. 
+ 
+Bye 
+Alex 
+ 
 
-On Tue, Dec 02, 2003 at 06:31:25PM -0500, Ben Collins wrote:
-> Could you test what's in our repo first?
-will do next time ;)
+-- 
++++ GMX - die erste Adresse für Mail, Message, More +++
+Neu: Preissenkung für MMS und FreeMMS! http://www.gmx.net
 
-> We've already fixed this, but it was done in a way different way than
-> you did (we got rid of the semaphore).
-well thats even better
 
-your code is much cleaner,
-i just wanted to make it work with minimal changes as
-i didn't knew it was already fixed.
-
-thanks for the great 1394 work! :)
-
---=20
-CU,		  / Friedrich-Alexander University Erlangen, Germany
-Martin Waitz	//  Department of Computer Science 3       _________
-______________/// - - - - - - - - - - - - - - - - - - - - ///
-dies ist eine manuell generierte mail, sie beinhaltet    //
-tippfehler und ist auch ohne grossbuchstaben gueltig.   /
-
---H8ygTp4AXg6deix2
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.1 (GNU/Linux)
-
-iD8DBQE/zaO3j/Eaxd/oD7IRAhmNAJ0WYny1SiJl/Vo+lhMxObChrF+PJACfZeTU
-4qJDkLXkT8YRnKGTQKOLCds=
-=meSe
------END PGP SIGNATURE-----
-
---H8ygTp4AXg6deix2--
 
 
 
