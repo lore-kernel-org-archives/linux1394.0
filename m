@@ -1,51 +1,23 @@
-From: "Luiz Fernando N. Capitulino" <lcapitulino@terra.com.br>
-Subject: [PATCH] - fix a bug in ieee1394/sbp2.c.
-Message-ID: <20040528164958.GC1516@tirion.prodam>
-Mime-Version: 1.0
+From: "Kurt Konolige" <konolige@AI.SRI.COM>
+Subject: Problems with VIDEO_IOC_LISTEN_CHANNEL under 2.6.5
+Message-ID: <00cf01c44501$0aed3c60$78416b82@Quassia>
+MIME-Version: 1.0
+In-Reply-To: <1076513592.2420.7.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 28 16:03:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri May 28 15:14:11 2004
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, lcapitulino@terra.com.br
+To: 'Linux1394-Devel' <linux1394-devel@lists.sourceforge.net>
 
- Hi,
+Folks, I just tried the Debian 2.6.5 distribution.  With libdc1394 (under
+Coriander), the VIDEO_IOC_LISTEN_CHANNEL balks with error 22 (EINVAL).  This
+call works fine under 2.4 kernels.  Any idea what's going on?  I don't get
+any helpful kern printouts in /var/log/messages like I did with the 2.4
+kernels -- are these going somewhere else?
 
- In drivers/ieee1394/sbp2.c::sbp2_start_device() line 879
-the memory for `scsi_id' is freed before the call to
-list_del(), thus list_del() will handle a NULL pointer.
+Cheers --Kurt
 
- The patch bellow fixes that (only compiled, lack of
-hardware).
-
- Signed-off by: Luiz Capitulino <lcapitulino@terra.com.br>
-
-
- drivers/ieee1394/sbp2.c |    4 ++--
- 1 files changed, 2 insertions(+), 2 deletions(-)
-
-
-diff -X dontdiff -Nparu a/drivers/ieee1394/sbp2.c a~/drivers/ieee1394/sbp2.c
---- a/drivers/ieee1394/sbp2.c	2004-05-10 13:25:46.000000000 -0300
-+++ a~/drivers/ieee1394/sbp2.c	2004-05-28 13:30:27.000000000 -0300
-@@ -876,10 +876,10 @@ alloc_fail:
- 			SBP2_DMA_FREE("login FIFO DMA");
- 		}
- 
--		kfree(scsi_id);
--
- 		list_del(&scsi_id->scsi_list);
- 
-+		kfree(scsi_id);
-+
- 		SBP2_ERR ("Could not allocate memory for scsi_id");
- 
- 		return -ENOMEM;
--- 
-Luiz Fernando N. Capitulino
-<http://www.telecentros.sp.gov.br>
 
 
 
