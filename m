@@ -1,53 +1,58 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+From: Ivan Milicin <ivanm@fx.ro>
+Reply-To: ivanm@fx.ro
+Subject: Re: sbp2 isue in config-rom branch
+In-Reply-To: <1074880375.6604.111.camel@stevek.sncorp.intranet.com>
+Message-ID: <Pine.LNX.4.44.0401232000460.3103-100000@c-12-118.fx.ro>
 MIME-Version: 1.0
-References: <20040128095808.GA8625@localhost>
-Subject: Re: raw1394 bandwidth allocation
-Message-ID: <6474.1075290779@www57.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 28 13:25:07 2004
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Wed Jan 28 10:45:12 2004
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> Hello,  
->  
-> I am curious whether there are plans to add bandwidth allocation code to 
-> the raw1394 module.  
- 
-I think there were arguments against supporting the bandwidth allocation. I
-think 
-the reason was that different devices behave in different ways, so that it
-usually 
-works better without allocating. 
- 
-> I have already included bandwidth allocation code to my userspace code but
+On Fri, 23 Jan 2004, Steve Kinneberg wrote:
 
- 
-Can you please post this code ? I'm interested in it. I'd also like to have
-some 
-kind of bandwidth allocation. 
-For me some simple functions like get_free_bandwidth(), allocate_bandwidth()
+> I'm curious if Maxtor is some how computing bogus CRCs.  If you want o
+> help debug this further, could you apply the patch below and let me know
+OK, I will.
 
-and release_bandwidth() would be good enough. Then the user space 
-applications can chose whether they want to ignore it or not. 
+> what shows up in dmseg (dmesg | grep "^CSR1212 TEST")?  If not,
+> commenting the CRC checks out as you have done probably isn't that bid
+> of a deal considering that the nodemgr code in trunk and linux-2.4
+> branches don't verify CRCs.
+> 
+> Index: csr1212.c
+> ===================================================================
+> --- csr1212.c   (revision 1104)
+> +++ csr1212.c   (working copy)
+> @@ -1223,6 +1223,11 @@
+>         if (bytes_to_quads(csr->bus_info_len - sizeof(csr1212_quad_t)) != bi->length)
+>                 return CSR1212_EINVAL;
+>   
+> +        printk("CSR1212 TEST: bi->crc: %04x    calc CRC: %04x    msft CRC: %04x    test calc CRC: %04x",
+> +               bi->crc, csr1212_crc16(bi->data, bi->crc_length),
+> +               csr1212_msft_crc16(bi->data, bi->crc_length),
+> +               csr1212_crc16(bi->data, bi->crc_bus_info_len));
+> +
+>         if ((csr1212_crc16(bi->data, bi->crc_length) != bi->crc) &&
+>             (csr1212_msft_crc16(bi->data, bi->crc_length) != bi->crc))
+>                 return CSR1212_EINVAL;
+> 
+> Also, what is your Linux box (i.e., is it big-endian or little endian)
+> in case I have a endian related bug in there?
+Actualy I use both (a P4, and an embedded PPC405) and in both
+cases the same thing happen.
  
-> there are reasons why it should go into the module:      
->  
-> If the application crashes, there is no reliable way to free the resources
+> Thanks for giving the config-rom branch some testing.
+I want to be able to acces the embedded PPC and the SBP2 device
+from WinXP, so I need this.
 
-> the app has previously  allocated. If you then restart the application, it
-will  
- 
-How about signal handlers ? 
- 
-Bye 
-Alex 
+Thanks for your help,
+Ivan
 
--- 
-+++ GMX - die erste Adresse für Mail, Message, More +++
-Bis 31.1.: TopMail + Digicam für nur 29 EUR http://www.gmx.net/topmail
+
 
 
 
