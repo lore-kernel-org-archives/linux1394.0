@@ -1,45 +1,48 @@
-Message-Id: <200402042111.i14LB5Sq011719@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: raw1394 bandwidth allocation
-In-Reply-To: <20040204085633.GB14732@localhost>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: libraw1394 config rom update patches - take 2
+Message-ID: <20040204130151.GA562@phunnypharm.org>
+References: <20040114172907.GA486@phunnypharm.org> <1075062046.17529.16.camel@dell.kberg.us> <20040125215639.GB585@phunnypharm.org> <1075068210.17529.18.camel@dell.kberg.us> <20040201193723.GB651@phunnypharm.org> <1075737482.3964.29.camel@dell.kberg.us> <20040202155430.GT651@phunnypharm.org> <1075744977.6592.330.camel@stevek.sncorp.intranet.com> <20040202184033.GA735@phunnypharm.org> <1075875574.3836.3.camel@dell.kberg.us>
+Mime-Version: 1.0
+In-Reply-To: <1075875574.3836.3.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  4 13:12:37 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Wed Feb  4 05:14:12 2004
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: 
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On  4 Feb, Arne Caspari wrote:
->> Is it possible to mark processes non-swappable under vanilla Linux?
+On Tue, Feb 03, 2004 at 10:19:35PM -0800, Steve Kinneberg wrote:
+> On Mon, 2004-02-02 at 10:40, Ben Collins wrote:
+> > > Is your sbp2 device one of those with unit-dirs in unit-dirs?  Does the
+> > > attached test program see all the unit-dirs?  Compile it with a recent
+> > > csr1212.[ch] and link it against libraw1394.
+> > 
+> > Here's the output. Had to modify it a little since it didn't really work
+> > as-is with multiple cards (attached modified version). Once you
+> > raw1394_set_port(), the "if" goes into a "connected" state, and as such
+> > wont allow any further raw1394_set_port() calls.
 > 
-> Sure enough this can only be done by root. Not desirable, is it?
+> Ben,
+> Try revision 1120.  I was able to find reproduce the problem you were
+> seeing and fixed it for what I have to test with at least.  I still need
+> to look at the fw_attr_td() macro, but that shouldn't prevent usage of
+> SBP2 devices.
 
-Indeed. Though if you go the route with a resource manager daemon,
-this could perhaps be tolerable as a privileged process. This looks
-still safer than kernel code, does it not?
+Yep, that works for me now. I also fixed the kv attributes. It was a bug
+in the checks on whether to add them or not (the old flags didn't apply,
+and were never set). So the ne and ud *_kv attributes are visible and
+appear to produce correct info.
 
-> Also it would require interaction of the application developer and
-> this is what I want to avoid.
+I'm going to push this to Andrew Morton's tree (the -mm line of changes
+for 2.6) so it can get some testing before it goes to Linus.
 
-You cannot put any real-time problem into the hand of developers
-that do not understand RT problems and their solutions anyway.
-Hence if you plan to write a library, you could not have any
-portions in it that solve RT problems. You must shift all these
-portions into the kernel (hardly acceptable for any high-level
-stuff) or into ready-made stand-alone programs like this daemon.
-
-> Finally in my case the whole process may allocate some 100 megabytes
-> since it copes with streaming video and image data. Try to lock this :-)
-
-I understand you can have both locked and unlocked pages in a
-process. The event handler must steer clear from the big unlocked
-memory chunk.
 -- 
-Stefan Richter
--=====-=-=-- --=- --=--
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
