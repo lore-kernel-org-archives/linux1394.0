@@ -1,68 +1,48 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: 2.6.0-test7 nforce2 ipod problem -- FIXED
-Message-ID: <NDBBLGIKBJENLAMOLFHGGEOLDJAB.mknecht@controlnet.com>
+From: Andrew de Quincey <adq_dvb@lidskialf.net>
+Subject: [PATCH] 2.6.0-test9 ieee1394 on nforce2
 MIME-Version: 1.0
-In-Reply-To: <200310282131.20210.adq_dvb@lidskialf.net>
+Message-Id: <200310282217.52426.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 14:27:10 2003
+Date: Tue Oct 28 14:20:23 2003
 Content-Type: text/plain;
-	charset="iso-8859-1"
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew de Quincey <adq_dvb@lidskialf.net>
-Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net, lkml <linux-kernel@vger.kernel.org>
+Cc: torvalds@osdl.org
 
->
-> Found the problem. The Disabled bit (bit 0 (i386) of the Port
-> Status Page of
-> the PHY) for each port on the PHY is set to 1. I added a hack in
-> to set it to
-> 0, and now it can see the ipod fine.
->
-> Proper patch in an hourish. Sounds like the BIOS on most machines
-> enables the
-> ports, but doesn't on mine for some reason.
->
->
+Hi, ieee1394 does not work on my nforce2 motherboard. This patch fixes it. Please apply.
 
-Now that's pretty exciting. I wonder why it's set incorrectly?
+This basically enables each port supported by the ieee1394 PHY device, something 
+my BIOS/ the current code neglects to do.
 
-Actually....is your iPod self powered or cable powered when you are using
-it?
-
-I don't think it applies here, but there is a 'problem' called the 'Dead
-Phy' problem.
-
-http://www.semiconductors.philips.com/news/content/file_443.html
-
-The problem goes something like this:
-
-1) You have another 1394 device attached to your port (your iPod, for
-instance) but it is not powered up
-
-2) You do NOT generate cable power. (This might be a jumper setting on your
-motherboard.)
-
-3) You do generate TPBIAS which causes the unpowered device to power up 'a
-little bit'.
-
-4) The TPBIAS voltage leaks through the other device and generates enough
-voltage that it appears to operate, but  incorrectly.
-
-5) The whole bus doesn't work right and you have a problem.
-
-It's possible that the Realtek device is more sensitive to this sort of
-condition than most. You could test it (possibly) if you had power delivered
-to your iPod through a power supply instead of the cable, if that's
-possible.
-
-Great that you found a solution. Turning on all ports will burn a bit more
-power on laptop type machines that have more than 1 port (not many do) but
-it's better that it works.
-
-Cheers,
-Mark
-
+diff -Naurb linux-2.6.0-test9.orig/drivers/ieee1394/ohci1394.c linux-2.6.0-test9/drivers/ieee1394/ohci1394.c
+--- linux-2.6.0-test9.orig/drivers/ieee1394/ohci1394.c	2003-10-25 19:44:35.000000000 +0100
++++ linux-2.6.0-test9/drivers/ieee1394/ohci1394.c	2003-10-28 21:59:01.964472056 +0000
+@@ -500,6 +500,7 @@
+ static void ohci_initialize(struct ti_ohci *ohci)
+ {
+ 	char irq_buf[16];
++	int numports, port;
+ 	quadlet_t buf;
+ 
+ 	spin_lock_init(&ohci->phy_reg_lock);
+@@ -611,6 +612,14 @@
+ 	      pci_resource_start(ohci->dev, 0),
+ 	      pci_resource_start(ohci->dev, 0) + OHCI1394_REGISTER_SIZE - 1,
+ 	      ohci->max_packet_size);
++   
++	/* enable all ports on the PHY, in case the BIOS has neglected to */
++	numports = get_phy_reg(ohci, 2) & 0xf;
++	for(port=0; port < numports; port++) {
++		// choose the port and enable it
++		set_phy_reg(ohci, 7, (0 << 5) | (port & 0xf));
++		set_phy_reg(ohci, 8, (get_phy_reg(ohci, 8) & ~1));
++	}
+ }
+ 
+ /* 
 
 
 
