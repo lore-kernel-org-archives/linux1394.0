@@ -1,55 +1,75 @@
-Subject: Re: Fw: PROBLEM: oops with ieee1394 + alsa
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050203164837.56564a45.akpm@osdl.org>
-References: <20050203164837.56564a45.akpm@osdl.org>
-Message-Id: <1107528413.13371.19.camel@kino.dennedy.org>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: Re: Allocating isochronous channel
+Message-Id: <20050204095239.098bfea6.hvilleneuve@cvds.com>
+In-Reply-To: <6C619789D6357C40AF45D739DF78FAAA35BD51@vwagwox00008.vw.vwg>
+References: <6C619789D6357C40AF45D739DF78FAAA35BD51@vwagwox00008.vw.vwg>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb  4 06:53:20 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Feb  4 06:53:15 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Kirsch <kirsch@euc.de>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Alexander, can you provide your program to test this?
+Have a look at libiec61883 for a way to allocate channels. More specificall=
+y, look in the cmp.c source file for the iec61883_channel_modify() function.
 
-On Thu, 2005-02-03 at 16:48 -0800, Andrew Morton wrote:
-> 
-> Begin forwarded message:
-> 
-> Date: Sun, 30 Jan 2005 23:09:45 +0100
-> From: Alexander Kirsch <kirsch@euc.de>
-> To: linux-kernel@vger.kernel.org
-> Subject: PROBLEM: oops with ieee1394 + alsa
-> 
-> 
-> Hello Developers,
-> 
-> I receive kernel oops messages after including alsa sound api functions 
-> in my program wich receives and displays videostreams from two ieee1394
-> videocameras with libdc1394. 
-> 
-> videostreaming and alsa audio output work fine on their own, but together it 
-> seems as if the dma-controlling becomes somehow confused on the kernel-level,
-> upgrading from kernel 2.6.5 to current 2.6.10 did not help.
-> my program runs for about 1 second before it crashes with
-> 
-> (dc1394_capture.c) VIDEO1394_IOC_LISTEN_WAIT/POLL_BUFFER ioctl failed!
-> (dc1394_capture.c) VIDEO1394_IOC_LISTEN_QUEUE_BUFFER failed in done with buffer!
-> segmentation fault
-> 
-> and the kernelmessages as shown in the attachment. 
-> trying to start my prog again fails - only reboot enables the program to run briefly again.
-> unfortunately i cannot send my two cameras with this mail to try out the problem ..
-> 
-> greetings,
-> alex
->  
-> 
-> 
-> 
+	Hugo.
 
+
+On Fri, 4 Feb 2005 15:37:39 +0100
+"Girndt, Lars (K-EFE)" <lars.girndt@volkswagen.de> wrote:
+
+> Hello,
+>=20
+> I'm investigating real-time communication with firewire for my diploma
+> thesis. At the moment i'm trying to setup an isochronous channel. I alrea=
+dy
+> know, that i have to query the irm with read and lock to aquire a channel=
+.=20
+>=20
+> Are there already any api calls implemented to allocate a channel or do i
+> have to do it by myself? And in the latter case: i've already tried this =
+by
+> calling
+>=20
+> hpsb_read(host,host->irm_id,generation, CSR_CHANNELS_AVAILABLE_HI,
+> 		    &val,sizeof(quadlet_t));
+>=20
+> but somehow it ain't work. Could you explain me, what i have done wrong?
+>=20
+> With regards,
+>=20
+> Lars Girndt
+>=20
+> ----
+>=20
+> Lars Girndt
+> Volkswagen AG
+> Electronic Research
+>=20
+>=20
+> -------------------------------------------------------
+> This SF.Net email is sponsored by: IntelliVIEW -- Interactive Reporting
+> Tool for open source databases. Create drag-&-drop reports. Save time
+> by over 75%! Publish reports on the web. Export to DOC, XLS, RTF, etc.
+> Download a FREE copy at http://www.intelliview.com/go/osdn_nl
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
+
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
