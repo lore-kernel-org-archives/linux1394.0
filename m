@@ -1,81 +1,345 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: 2.6.4-rc1-mm2 ieee1394 and/or framebuffer crash
-Message-Id: <20040308145240.6c61993d.akpm@osdl.org>
-Mime-Version: 1.0
+Message-ID: <404CF2A8.8060004@key.net>
+From: Travis Griggs <tgriggs@key.net>
+MIME-Version: 1.0
+Subject: rawiso issues
+Content-Type: multipart/mixed;
+	boundary="------------020404030109010307030909"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  8 15:08:04 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Mon Mar  8 14:43:05 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+Cc: Dan Maas <dmaas@maasdigital.com>
 
-I think 2.6.4-rc1-mm2's 1394 stack is the same as what is in Linus's tree
-at present.
+This is a multi-part message in MIME format.
 
+--------------020404030109010307030909
+Content-Type: text/plain;
+	charset="us-ascii";
+	format="flowed"
+Content-Transfer-Encoding: 7bit
 
+We have a system that sends 4M (1024x1024x32bit) images over iso 
+channels. It sends them in 2048 wide packets. It sets the sync bit of 
+the first packet to 1. We have a C library used by various programs to 
+"get" this image. The source code is attached for the interested. We are 
+running a stock 2.6.1 kernel patched with svn# 1105 of the driver and 
+svn# 139 of libraw.
 
-Begin forwarded message:
+We have had a number of problems getting this to work. They seem to crop 
+up when we "stress" the system by taking pictures fast. The biggest 
+problem has been the "timeout". We tried using poll. We were frequently 
+able to get the call to stall forever on the poll call. So we 
+implemented an alternate branch which is a busy-loop implementation. 
+When the poll goes bad... the only way to get things working again is 
+rmmod/modprobe.
 
-Date: Mon, 08 Mar 2004 11:42:44 -0800
-From: Torrey Hoffman <thoffman@arnor.net>
-To: Linux-Kernel List <linux-kernel@vger.kernel.org>
-Subject: 2.6.4-rc1-mm2 ieee1394 and/or framebuffer crash
+Even with the busy spin, we still get somewhat frequent timeouts. The 
+weird thing is, we have a bus analyzer... it shows that the data is 
+getting on the bus. Every time. In those cases, we just never see any of 
+the data.
 
+We also have noticed we don't seem to need the flush call. We either get 
+all the data timely or not. If we don't it's almost always that we get 
+none. We've seen few (if any) cases that could be explained by "you got 
+a bunch of data, but not the last little bit".
 
-I got this while switching VC consoles during a large, long rsync backup
-from my workstation's RAID0 "/home" to an external firewire drive.  I'm
-using the Radeon framebuffer, if that matters?  
+Another thing we noticed was that unless we called all three "stop" 
+functions at the end (stop, shutdown, destroy), under stress, we often 
+didn't seem to get cleaned up fast enough to reinvoke.
 
-I doubt it was a coincidence that the crash happened while switching
-consoles, since the rsync had been running for a long time before the
-crash.
-
-The kernel was compiled with SMP, preempt, HT scheduluer support,
-register parameter passing, various kernel debug options.
-
-Copied by hand from a digicam pic of the screen, hopefully accurately.
-
----
- printing eip:
-f983e944
-*pde = 00000000
-Oops: 0000 [#1]
-PREEMPT SMP
-CPU:    1
-EIP:    0060:[<f983e944>]   Not tainted VLI
-EFLAGS: 00010047
-EIP is at hpsb_packet_sent+0x1d/0x91 [ieee1394]
-eax: 00000009   ebx: f6f68000   ecx: 00200200   edx: ef9d3ac4
-esi: 00000001   edi: ef9d3ac4   ebp: f2421f24   esp: f2421f20
-ds: 007b   es: 007b   ss: 0068
-Process rsync (pid: 20642, threadinfo=f2420000 task=f1729800)
-Stack: f6f6a1bc f2421f54 f98595b3 00010800 f7fff080 00000000 f2421f6c f6f6a1e7
-       00000292 f6f6a078 f6f6a1fc 00000000 f2420000 f2421f6c c01281f0 c04066ac
-       00000001 c03d7aa8 0000000a f2421f80 c0127f39 00000046 f2420000 00000012
-Call Trace:
- [<f98595b3>] dma_trm_tasklet+0xac/0x1be [ohci1394]
- [<c01281f0>] tasklet_action+0x65/0xae
- [<c0127f39>] __do_softirq+0xa5/0xa7
- [<c0127f6c>] do_softirq+0x31/0x33
- [<c010aa87>] do_IRQ+0x155/0x1b9
- [<c02fb728>] common_interrupt+0x18/0x20
-
-Code: 8e c6 0f b6 8e 92 00 00 00 e9 ec fe ff ff 55 89 e5 43 88 4a 15 89 c3 0f b6
- 42 17 a8 02 75 77 83 f9 02 74 45 f0 ff 4a 30 8b 4a 0f <39> 11 75 30 8b 02 39 50
- 04 75 1f 89 48 04 89 01 c7 42 04 00 02
-<0>Kernel panic: fatal exception in interrupt
-In interrupt handler - not syncing
- _ interrupt handler - not syncingin interrupt8b 4a 04 <39> 11 75 30 8b 02 39 50
-
+Any insights/thoughts/suggestions are greatly appreciated. TIA
 
 -- 
-Torrey Hoffman <thoffman@arnor.net>
+Travis Griggs
+Objologist
+Key Technology
+"Only two things are infinite, the universe and human stupidity, and I'm 
+not sure about the former." - Albert Einstein
 
--
-To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
-the body of a message to majordomo@vger.kernel.org
-More majordomo info at  http://vger.kernel.org/majordomo-info.html
-Please read the FAQ at  http://www.tux.org/lkml/
+
+
+-----------------------------------------
+This email message is intended only for the addressee(s) and contains information that may be confidential to and/or copyrighted by Key Technology.  If you are not the intended recipient, please notify the sender by reply email and immediately delete this email.  Use, disclosure or reproduction of this email by anyone other than the intended recipient(s) is strictly prohibited.  Any views expressed in the email are those of the individual sender unless the sender expressly states them to be the views of Key Technology.  No representation is made that this email or any attachments are free of viruses.  Virus scanning is recommended and is the responsibility of the recipient.
+
+--------------020404030109010307030909
+Content-Type: text/x-c-header;
+	name="get1394Image.h"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="get1394Image.h"
+
+#ifndef get1394Image_h
+#define get1394Image_h
+
+#include <stdint.h>
+
+typedef struct
+{
+	char* label;
+	uint32_t lineno;
+	int32_t theErrno;
+	char* printErrno;
+} ErrorData, *pErrorData;
+
+typedef struct
+{
+	uint32_t* pixels;
+	uint32_t pixelsGrabbed;
+	uint32_t pixelsToGrab;
+	uint32_t syncReceived;
+	int32_t dropped;
+	ErrorData errorData;
+} UserData, *pUserData;
+
+typedef uint32_t (*DroppedHandler)(uint32_t);
+typedef void (*CycleCountHandler)(uint32_t);
+
+void grab(pUserData userData, uint32_t packetWidth, int32_t ms_timeout);
+void setHandlers(DroppedHandler dropped, CycleCountHandler cycleCount);
+
+#endif
+
+
+--------------020404030109010307030909
+Content-Type: text/plain;	name="Makefile"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="Makefile"
+
+CFLAGS = -Wall -g -Os
+OBJS = get1394Image.o
+HEADERS = get1394Image.h
+
+all: get1394Image.so
+
+get1394Image.so: $(OBJS) $(HEADERS)
+	gcc $(CFLAGS) -shared -o get1394Image.so $(OBJS) -lraw1394
+
+package: get1394Image.so
+	-@mkdir -p package/usr/local/lib
+	@cp get1394Image.so package/usr/local/lib
+	@makedebpkg package
+
+clean:
+	$(RM) $(OBJS) get1394Image.so
+
+
+--------------020404030109010307030909
+Content-Type: text/x-c;
+	name="get1394Image.c"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="get1394Image.c"
+
+#include "get1394Image.h"
+#include <libraw1394/raw1394.h>
+#include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
+#include <string.h>
+#include <fcntl.h>
+#include <time.h>
+#include <sys/time.h>
+#include <sys/poll.h>
+
+static DroppedHandler droppedHandler = NULL;
+static CycleCountHandler cycleCountHandler = NULL;
+
+static uint32_t hasDroppedPackets(pUserData userData, uint32_t dropped)
+{
+	if (dropped == 0) return 0;
+
+	userData->dropped += dropped;
+	
+	if (droppedHandler != NULL) 
+	{
+		return droppedHandler(dropped);
+	}
+	else
+	{
+		return 1;
+	}
+}
+
+static uint32_t hasReceivedSync(pUserData userData, unsigned char syncBits)
+{
+	if (syncBits != 0)
+	{
+		userData->syncReceived = 1;
+	}
+	
+	return userData->syncReceived;
+}
+
+static enum raw1394_iso_disposition callback(
+		raw1394handle_t handle,
+		unsigned char *data,
+		unsigned int length,
+		unsigned char channel,
+		unsigned char tag,
+		unsigned char syncBits,
+		unsigned int cycle,
+		unsigned int dropped)
+{
+	pUserData userData = (pUserData)raw1394_get_userdata(handle);
+
+	if (hasDroppedPackets(userData, dropped)) return RAW1394_ISO_ERROR;
+	if (length == 0) return RAW1394_ISO_OK;
+	if (!hasReceivedSync(userData, syncBits)) return RAW1394_ISO_OK;
+	
+	if (cycleCountHandler != NULL)
+	{
+		cycleCountHandler(cycle);
+	}
+
+	uint32_t* srcPixel = (uint32_t*)data;
+	uint32_t* stopPixel = (uint32_t*)(data + length);
+	uint32_t* destPixel = userData->pixels + userData->pixelsGrabbed;
+	
+	while (userData->pixelsGrabbed != userData->pixelsToGrab && srcPixel < stopPixel)
+	{
+		*destPixel++ = *srcPixel++;
+		userData->pixelsGrabbed++;
+	}
+	return RAW1394_ISO_OK;
+}
+
+static uint32_t now()
+{
+	struct timeval now;
+	gettimeofday(&now, NULL);
+	return now.tv_sec * 1000 + now.tv_usec / 1000;
+}
+
+static void fillOutError(pUserData userData, int32_t lineno, int32_t errCode, char* label)
+{
+	userData->errorData.label = label;
+	userData->errorData.lineno = lineno;
+	userData->errorData.theErrno = errCode;
+	userData->errorData.printErrno = errCode != 0 ? strerror(errCode) : NULL;
+}
+
+static int32_t startReception(pUserData userData, raw1394handle_t handle, uint32_t packetWidth)
+{
+	const uint8_t channel = 16;
+	if(raw1394_iso_recv_init(handle,
+							 callback,
+							 1000,
+							 packetWidth,
+							 channel,
+							 RAW1394_DMA_DEFAULT,
+							 100))
+	{
+		fillOutError(userData, __LINE__, errno, "iso_recv_init"); 
+		return userData->errorData.theErrno;
+	}
+	
+	if(raw1394_iso_recv_start(handle, -1, 0xF, -1))
+	{
+		fillOutError(userData, __LINE__, errno, "iso_recv_start"); 
+		return userData->errorData.theErrno;
+	}
+	return 0;
+}
+
+static void doGrabUsingPoll(pUserData userData, raw1394handle_t handle, uint32_t packetWidth, int32_t ms_timeout)
+{
+	if (startReception(userData, handle, packetWidth) != 0) return;
+	
+	int fd = raw1394_get_fd(handle);
+	while(userData->pixelsGrabbed < userData->pixelsToGrab)
+	{
+		struct pollfd dataPoll;
+		dataPoll.fd = fd;
+		dataPoll.events = POLLIN;
+		dataPoll.revents = 0;
+		if(!poll(&dataPoll, 1, ms_timeout))
+		{
+			fillOutError(userData, __LINE__, ETIMEDOUT, "poll"); 
+			return;
+		}
+
+		int32_t iterateResult = raw1394_loop_iterate(handle);
+		if (iterateResult != 0)
+		{
+			char label[BUFSIZ];
+			sprintf(label, "loop iterate=%d", iterateResult);
+			fillOutError(userData, __LINE__, errno, label);
+			return;
+		}
+	}
+}
+
+static void doGrabUsingBusyWait(pUserData userData, raw1394handle_t handle, uint32_t packetWidth, int32_t ms_timeout)
+{
+	int fd = raw1394_get_fd(handle);
+	fcntl(fd, F_SETFL, O_NONBLOCK | fcntl(fd, F_GETFL));
+	
+	if (startReception(userData, handle, packetWidth) != 0) return;
+
+	uint32_t start = now();
+	while((userData->pixelsGrabbed < userData->pixelsToGrab))
+	{
+		if((now() - start) > ms_timeout)
+		{
+			fillOutError(userData, __LINE__, ETIMEDOUT, "busy wait timed out");
+			return;
+		}
+		int32_t iterateResult = raw1394_loop_iterate(handle);
+		if (!(iterateResult == 0 || iterateResult == -1))
+		{
+			static char label[BUFSIZ];
+			sprintf(label, "loop iterate=%d", iterateResult);
+			fillOutError(userData, __LINE__, errno, label);
+			return;
+		}
+	}
+}
+
+static void doGrab(pUserData userData, raw1394handle_t handle, uint32_t packetWidth, int32_t ms_timeout)
+{
+	raw1394_set_userdata(handle, userData);
+
+	if(ms_timeout >= 0)
+	{
+		doGrabUsingBusyWait(userData, handle, packetWidth, ms_timeout);		
+	}
+	else
+	{
+		doGrabUsingPoll(userData, handle, packetWidth, -ms_timeout);
+	}
+}
+
+void grab(pUserData userData, uint32_t packetWidth, int32_t ms_timeout)
+{
+	userData->pixelsGrabbed = 0;
+	userData->syncReceived = 0;
+	userData->dropped = 0;
+	fillOutError(userData, 0, 0, NULL);
+
+	const uint32_t card = 0;
+	raw1394handle_t handle = raw1394_new_handle_on_port(card);
+	if(!handle)
+	{
+		fillOutError(userData, __LINE__, errno, "new_handle_on_port"); 
+		return;
+	}
+
+	doGrab(userData, handle, packetWidth, ms_timeout);
+	
+	raw1394_iso_stop(handle);
+	raw1394_iso_shutdown(handle);
+	raw1394_destroy_handle(handle);
+}
+
+void setHandlers(DroppedHandler dropped, CycleCountHandler cycleCount)
+{
+	droppedHandler = dropped;
+	cycleCountHandler = cycleCount;
+}
+
+
+--------------020404030109010307030909--
 
 
 
