@@ -1,212 +1,99 @@
-From: Andi Kleen <ak@muc.de>
-Subject: [PATCH] Convert dv1394 driver to compat_ioctl
-Message-ID: <20050118123643.GD68224@muc.de>
+Message-ID: <857f673d05011801074cf9449d@mail.gmail.com>
+From: Dasha Hu <dasha.hu@gmail.com>
+Reply-To: Dasha Hu <dasha.hu@gmail.com>
+Subject: Re: [UPDATE PATCH] ieee1394/sbp2: use ssleep() instead of schedule_timeout()
+In-Reply-To: <41E7AA0E.4030103@s5r6.in-berlin.de>
 Mime-Version: 1.0
+References: <20050107213400.GD2924@us.ibm.com>
+	 <17a9eec54394ded0a28295a6548a5c65@localhost>
+	 <20050110173945.GB3099@us.ibm.com>
+	 <1105678375.7830.81.camel@kino.dennedy.org>
+	 <41E7AA0E.4030103@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 18 04:37:13 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jan 18 01:08:10 2005
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, akpm@osdl.org
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Convert dv1394 driver to compat_ioctl
+I am working on sbp2/ieee1394 now.
 
-Signed-off-by: Andi Kleen <ak@muc.de>
+I can't understand your discussion because I can't understand the
+things such as "set_current_state", "schedule_timeout" and "ssleep". I
+can't find anything about them except for source code.
 
-diff -u linux-2.6.11-rc1-bk4/drivers/ieee1394/dv1394.c-o linux-2.6.11-rc1-bk4/drivers/ieee1394/dv1394.c
---- linux-2.6.11-rc1-bk4/drivers/ieee1394/dv1394.c-o	2004-08-15 19:45:20.000000000 +0200
-+++ linux-2.6.11-rc1-bk4/drivers/ieee1394/dv1394.c	2005-01-18 03:42:02.000000000 +0100
-@@ -168,6 +168,11 @@
- static void it_tasklet_func(unsigned long data);
- static void ir_tasklet_func(unsigned long data);
- 
-+#ifdef CONFIG_COMPAT
-+static long dv1394_compat_ioctl(struct file *file, unsigned int cmd, 
-+			       unsigned long arg);
-+#endif
-+
- /* GLOBAL DATA */
- 
- /* list of all video_cards */
-@@ -1540,26 +1545,29 @@
- 
- /*** DEVICE IOCTL INTERFACE ************************************************/
- 
--/* I *think* the VFS serializes ioctl() for us, so we don't have to worry
--   about situations like having two threads in here at once... */
--
--static int dv1394_ioctl(struct inode *inode, struct file *file,
--			   unsigned int cmd, unsigned long arg)
-+static long dv1394_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
- {
--	struct video_card *video = file_to_video_card(file);
-+	struct video_card *video;
- 	unsigned long flags;
- 	int ret = -EINVAL;
- 	void __user *argp = (void __user *)arg;
- 
- 	DECLARE_WAITQUEUE(wait, current);
- 
-+	lock_kernel();
-+	video = file_to_video_card(file);
-+
- 	/* serialize this to prevent multi-threaded mayhem */
- 	if (file->f_flags & O_NONBLOCK) {
--		if (down_trylock(&video->sem))
-+		if (down_trylock(&video->sem)) { 
-+			unlock_kernel();
- 			return -EAGAIN;
-+		}
- 	} else {
--		if (down_interruptible(&video->sem))
-+		if (down_interruptible(&video->sem)) { 
-+			unlock_kernel();
- 			return -ERESTARTSYS;
-+		}
- 	}
- 
- 	switch(cmd)
-@@ -1783,11 +1791,10 @@
- 
-  out:
- 	up(&video->sem);
-+	unlock_kernel();
- 	return ret;
- }
- 
--
--
- /*** DEVICE FILE INTERFACE CONTINUED ***************************************/
- 
- static int dv1394_open(struct inode *inode, struct file *file)
-@@ -2165,7 +2172,10 @@
- {
- 	.owner =	THIS_MODULE,
- 	.poll =         dv1394_poll,
--	.ioctl =	dv1394_ioctl,
-+	.unlocked_ioctl = dv1394_ioctl,
-+#ifdef CONFIG_COMPAT
-+	.compat_ioctl = dv1394_compat_ioctl,
-+#endif
- 	.mmap =		dv1394_mmap,
- 	.open =		dv1394_open,
- 	.write =        dv1394_write,
-@@ -2507,8 +2517,9 @@
- 	u32 dropped_frames;
- };
- 
--static int handle_dv1394_init(unsigned int fd, unsigned int cmd, unsigned long arg,
--			      struct file *file)
-+/* RED-PEN: this should use compat_alloc_userspace instead */
-+
-+static int handle_dv1394_init(struct file *file, unsigned int cmd, unsigned long arg)
- {
- 	struct dv1394_init32 dv32;
- 	struct dv1394_init dv;
-@@ -2531,15 +2542,14 @@
- 
- 	old_fs = get_fs();
- 	set_fs(KERNEL_DS);
--	ret = dv1394_ioctl(file->f_dentry->d_inode, file,
-+	ret = dv1394_ioctl(file,
- 			   DV1394_IOC_INIT, (unsigned long)&dv);
- 	set_fs(old_fs);
- 
- 	return ret;
- }
- 
--static int handle_dv1394_get_status(unsigned int fd, unsigned int cmd, unsigned long arg,
--				    struct file *file)
-+static int handle_dv1394_get_status(struct file *file, unsigned int cmd, unsigned long arg)
- {
- 	struct dv1394_status32 dv32;
- 	struct dv1394_status dv;
-@@ -2551,7 +2561,7 @@
- 
- 	old_fs = get_fs();
- 	set_fs(KERNEL_DS);
--	ret = dv1394_ioctl(file->f_dentry->d_inode, file,
-+	ret = dv1394_ioctl(file,
- 			   DV1394_IOC_GET_STATUS, (unsigned long)&dv);
- 	set_fs(old_fs);
- 
-@@ -2574,6 +2584,30 @@
- 
- 	return ret;
- }
-+
-+
-+
-+static long dv1394_compat_ioctl(struct file *file, unsigned int cmd, 
-+			       unsigned long arg)
-+{
-+	int err;
-+	switch (cmd) { 
-+	case DV1394_IOC_SHUTDOWN:
-+	case DV1394_IOC_SUBMIT_FRAMES:
-+	case DV1394_IOC_WAIT_FRAMES:
-+	case DV1394_IOC_RECEIVE_FRAMES:
-+	case DV1394_IOC_START_RECEIVE:
-+		return dv1394_ioctl(file, cmd, arg);
-+
-+	case DV1394_IOC32_INIT:
-+		return handle_dv1394_init(file, cmd, arg);
-+	case DV1394_IOC32_GET_STATUS:
-+		return handle_dv1394_get_status(file, cmd, arg);
-+	default:
-+		return -ENOIOCTLCMD;
-+	}
-+}
-+
- #endif /* CONFIG_COMPAT */
- 
- 
-@@ -2586,20 +2620,6 @@
- 
- static void __exit dv1394_exit_module(void)
- {
--#ifdef CONFIG_COMPAT
--	int ret;
--
--	ret = unregister_ioctl32_conversion(DV1394_IOC_SHUTDOWN);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC_SUBMIT_FRAMES);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC_WAIT_FRAMES);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC_RECEIVE_FRAMES);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC_START_RECEIVE);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC32_INIT);
--	ret |= unregister_ioctl32_conversion(DV1394_IOC32_GET_STATUS);
--	if (ret)
--		printk(KERN_ERR "dv1394: Error unregistering ioctl32 translations\n");
--#endif
--
- 	hpsb_unregister_protocol(&dv1394_driver);
- 
- 	hpsb_unregister_highlevel(&dv1394_highlevel);
-@@ -2633,23 +2653,6 @@
- 		return ret;
- 	}
- 
--#ifdef CONFIG_COMPAT
--	{
--		/* First compatible ones */
--		ret = register_ioctl32_conversion(DV1394_IOC_SHUTDOWN, NULL);
--		ret |= register_ioctl32_conversion(DV1394_IOC_SUBMIT_FRAMES, NULL);
--		ret |= register_ioctl32_conversion(DV1394_IOC_WAIT_FRAMES, NULL);
--		ret |= register_ioctl32_conversion(DV1394_IOC_RECEIVE_FRAMES, NULL);
--		ret |= register_ioctl32_conversion(DV1394_IOC_START_RECEIVE, NULL);
--
--		/* These need to be handled by translation */
--		ret |= register_ioctl32_conversion(DV1394_IOC32_INIT, handle_dv1394_init);
--		ret |= register_ioctl32_conversion(DV1394_IOC32_GET_STATUS, handle_dv1394_get_status);
--		if (ret)
--			printk(KERN_ERR "dv1394: Error registering ioctl32 translations\n");
--	}
--#endif
--
- 	return 0;
- }
- 
+Do you read the kernel source code directly? Or could you help me?
+
+
+On Fri, 14 Jan 2005 12:16:30 +0100, Stefan Richter
+<stefanr@s5r6.in-berlin.de> wrote:
+> Dan Dennedy wrote:
+> > On Mon, 2005-01-10 at 09:39 -0800, Nishanth Aravamudan wrote:
+> >> On Sun, Jan 09, 2005 at 10:01:21AM +0100, Stefan Richter wrote:
+> >> > Nishanth Aravamudan wrote:
+> >> > >@@ -902,8 +902,7 @@ alloc_fail:
+> >> > >   * connected to the sbp2 device being removed. That host would
+> >> > >   * have a certain amount of time to relogin before the sbp2 device
+> >> > >   * allows someone else to login instead. One second makes sense. */
+> >> > >- set_current_state(TASK_INTERRUPTIBLE);
+> >> > >- schedule_timeout(HZ);
+> >> > >+ ssleep(1);
+> >> >
+> >> > Maybe the current code is _deliberately_ accepting interruption by
+> >> > signals but trying to complete sbp2_probe() anyway. However it seems
+> >> > more plausible to me to abort the device probe, for example like this:
+> >> > if (msleep_interruptible(1000)) {
+> >> >    sbp2_remove_device(scsi_id);
+> >> >    return -EINTR;
+> >> > }
+> [...]
+> >> I am trying to audit all usage of schedule_timeout() and the
+> >> semantic interpretation (to me) of using TASK_INTERRUPTIBLE is that you wish to
+> >> sleep a certain amount of time, but also are prepared for an early return on
+> >> either signals or wait-queue events. [...]
+> >
+> > Sounds like a sign-off. Any other input before I request Stefan to make
+> > the final decision?
+> 
+> Don't count on me here. I do not even know /which/ situations might
+> introduce signals or wait queue events at this point. The only one that
+> occurred to me is when nodemgr is about to be killed. In this situation,
+> it is hardly beneficial to continue with the login. But there may be
+> other events I do not know about which should not result in sbp2 giving
+> up. Sorry, I should have been clear about this in my previous post.
+> 
+> >> > Anyway, signal handling does not appear to be critical there.
+> 
+> Or rather, it is not that important (although desirable) to always wait
+> for 1000ms. This is just necessary for when another initiator was logged
+> in into the target but did not reconnect or login again immediately
+> after a bus reset. (Assuming the other initiator or the local host or
+> the target require exclusive login, which is more common than concurrent
+> login.)
+> 
+> >> Just out of curiousity, doesn't that run the risk, though, of
+> >> signal_pending(current) being true for quite a bit of time following the
+> >> timeout?
+> >
+> > How much of this is "curiosity" vs a real risk?
+> 
+> Well, what might those events be? May we hold them off for one second?
+> (Or perhaps even longer if we are about to login to several targets.)
+> Should sbp2 proceeed to login when such events occur? I can't answer
+> this for sure. Sorry,
+> --
+> Stefan Richter
+> -=====-=-=-= ---= -===-
+> http://arcgraph.de/sr/
+> 
+> -------------------------------------------------------
+> The SF.Net email is sponsored by: Beat the post-holiday blues
+> Get a FREE limited edition SourceForge.net t-shirt from ThinkGeek.
+> It's fun and FREE -- well, almost....http://www.thinkgeek.com/sfshirt
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+>
 
 
 
