@@ -1,30 +1,35 @@
-Message-ID: <3DC8D6AF.2000008@t.quake.net>
-From: Mike Park <sf415@t.quake.net>
-MIME-Version: 1.0
-Subject: Re: Bug in amdtp write_fop.  
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: cycle master
+Message-ID: <20021105174151.GT586@phunnypharm.org>
+References: <20021105153637.GM586@phunnypharm.org> <001e01c284f0$b8dc2d90$4b481280@ai.sri.com>
+Mime-Version: 1.0
+In-Reply-To: <001e01c284f0$b8dc2d90$4b481280@ai.sri.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov  6 00:56:41 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Nov  5 09:43:01 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kurt Konolige <konolige@AI.SRI.COM>
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Actually, there is a bug in this code.  The buffer_put_bytes call should 
-have count - i and not count as the second parameter.
+On Tue, Nov 05, 2002 at 09:28:14AM -0800, Kurt Konolige wrote:
+> Ben, are you going to put in the cycle master patch?  It was tested and
+> found to work.
 
-Without this fix data can be copied into the buffer multiple times, 
-incorrectly.
+Yeah. I need to get around to a bit of work on the tree this week.
 
-Mike
+- cycle master
+- sbp2 2.5.x fixes
 
-Fixed code below:
 
-for (i = 0; i < count; i += length) {
-            p = buffer_put_bytes(s->input, count - i, &length);
-            copy_from_user(p, buffer + i, length);
-            if (s->input->length < s->input->size)
-                 continue;
+Anything else?
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
