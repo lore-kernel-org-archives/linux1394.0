@@ -1,54 +1,67 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: raw1394 dropping packets without notice
-Message-ID: <20030707114658.A7538@morpheus>
-References: <edr8gv46tbr7qphu4fioib5snj43f8au3a@4ax.com> <20030703234431.A1851@morpheus> <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com>
+From: Georg Nikodym <georgn@somanetworks.com>
+Subject: possible bug in sbp2/ieee1394_transactions on 2.5.74
+Message-Id: <20030707111830.026ad0ad.georgn@somanetworks.com>
 Mime-Version: 1.0
-In-Reply-To: <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com>; from brn@iis.fhg.de on Mon, Jul 07, 2003 at 12:29:55PM +0200
+Content-Type: multipart/signed; protocol="application/pgp-signature";
+ micalg="pgp-sha1"; boundary="=.u051x.QVnSe0Gh"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul  7 08:52:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Jul  7 08:19:18 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bernhard Brunner <brn@iis.fhg.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-* Bernhard Brunner (brn@iis.fhg.de) wrote:
-> So what I suspect is that after the buffer is full, no further
-> interrupts are generated and therefore no overflows show up.  Is
-> this intended behaviour?
+--=.u051x.QVnSe0Gh
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 
-Not really... The overflow should show up as soon as you release some
-space in the buffer, which will re-start the DMA engine.
+So I've finally got around to taking the 2.5 plunge (ieee1394
+support and reported problems therewith scared me off).
 
-> >Are you sure? All ISO speeds operate at 8000 packets/sec. 1/2 second
-> >corresponds to a buffer of 4000 packets.
-> Hmm, that's a point. 
-> I calculated the number of buffers by dividing the expected bitrate
-> (12 MBps) by the size of one received packet packet (512 bytes). So I
-> would even need about 12000 buffers. However with this packet size a
-> data rate of 12 MBps should not possible by 1394 standard. So the
-> sending device seems to operate out of spec and produce even more than
-> one packet per cycle (because I can really see a data rate of 12
-> MBps). 
-> How is this possible at all?
-> Could that even be the reason for the performance problem on the
-> receiving side?   
+Anyway, I've enabled spin-lock debugging and my messages file is filling
+with things like:
 
-This is strange. Perhaps the sending device transmits one packet on
-some cycles and no packets on others? Do you have any control over the
-sending device, or is it manufactured elsewhere?
+Jul  4 22:29:55 keller kernel: Call Trace:
+Jul  4 22:29:55 keller kernel:  [__might_sleep+99/112] __might_sleep+0x63/0x70
+Jul  4 22:29:55 keller kernel:  [hpsb_get_tlabel+87/452] hpsb_get_tlabel+0x57/0x1c4
+Jul  4 22:29:55 keller kernel:  [hpsb_make_writepacket+119/236] hpsb_make_writepacket+0x77/0xec
+Jul  4 22:29:55 keller kernel:  [sbp2util_allocate_write_packet+40/84] sbp2util_allocate_write_packet+0x28/0x54
+Jul  4 22:29:55 keller kernel:  [sbp2_link_orb_command+80/364] sbp2_link_orb_command+0x50/0x16c
+Jul  4 22:29:55 keller kernel:  [sbp2_send_command+194/208] sbp2_send_command+0xc2/0xd0
+...
 
-The most common way to use isochronous 1394 is to send exactly one
-packet per cycle. The packet should always contain a header, but it
-doesn't need to contain any data payload. This way you can detect
-overflows immediately because there is one packet per cycle, and you
-can send more or less data with each packet to achieve the proper bit
-rate.
+on every access to my FW drive.  Seems to be a result of the:
 
-Regards,
-Dan
+	down(&tp->count);
 
+in drivers/ieee1394/ieee1394_transactions.c:hpsb_get_tlabel()
+
+For my purposes it's adequate to simply turn off the spin-lock
+debugging.
+
+As an aside, if this is a real bug in sbp2, then I'm thinking that Dave
+Miller's line of reasoning about mailing lists being superior to bug
+databases is flawed.  I've reported this issue once, I've worked around
+it and will not be reporting it again (at least until my machine breaks
+and I trace the breakage to this particular issue).  Moreover, I won't
+be reporting any problems elsewhere in the system that could be caught
+by spin-lock debugging.  So while I too detest dealing with bugzilla and
+I feel a certain affinity for Miller's position, I can't help but feel
+that the status quo is sub-optimal.
+
+-g
+
+--=.u051x.QVnSe0Gh
+Content-Type: application/pgp-signature
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.2 (GNU/Linux)
+
+iD8DBQE/CY9QoJNnikTddkMRArKQAJ0SNJx2vnIgKyyicJIhE9notMqtDgCgmMjH
+eQyvS8uuHIHqakP2hzFyiJc=
+=3vHB
+-----END PGP SIGNATURE-----
+
+--=.u051x.QVnSe0Gh--
 
 
 
