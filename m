@@ -1,41 +1,45 @@
-Message-ID: <4044D5ED.3000906@bitplanet.net>
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Message-ID: <4044C611.5060208@mailcan.com>
+From: Leon Woestenberg <leonw@mailcan.com>
 MIME-Version: 1.0
-Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
-References: <20040301225323.12070.qmail@web60301.mail.yahoo.com>	 <4043C797.3020909@bitplanet.net> <4043CD22.3090607@controlnet.com>	 <4043CF1A.3090907@bitplanet.net> <1078192599.2800.1.camel@marksmusic.myvnc.com>
-In-Reply-To: <1078192599.2800.1.camel@marksmusic.myvnc.com>
+Subject: Re: [PATCH] csr1212 compile fix
+References: <Pine.GSO.4.58.0402291708460.7483@waterleaf.sonytel.be>
+In-Reply-To: <Pine.GSO.4.58.0402291708460.7483@waterleaf.sonytel.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 10:57:13 2004
-Content-Type: text/plain; charset="iso-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Mar  2 09:55:05 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <markknecht@comcast.net>
-Cc: Mark Knecht <mknecht@controlnet.com>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Geert Uytterhoeven <geert@linux-m68k.org>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Development <linux-kernel@vger.kernel.org>
 
-Mark Knecht wrote:
-> On Mon, 2004-03-01 at 16:02, Kristian H=F8gsberg wrote:
->=20
->> There's a PCI card version available from
->>=20
->> http://fwdepot.com/thestore/product_info.php/products_id/481
->>=20
->> ... it's $62.  I'm sure an adapter card would work as well, and
->> it's a pretty standard device, but I've never worked with those
->> myself.
->>=20
->> Kristian
->=20
-> Thanks very much for the pointer. That was quick.
+Hello Geert,
 
-Well, I've searched for those before, so I had the link already :)
+Geert Uytterhoeven wrote:
+> 	Hi Ben,
+> 
+> in_interrupt() needs #include <linux/sched.h> on some platforms (e.g. m68k).
+> 
+> BTW, shouldn't most of the IEEE1394 stuff depend on CONFIG_PCI? E.g.
+> drivers/ieee1394/dma.c uses struct pci_dev and needs pci_alloc_consistent() and
+> friends.
+> 
+> (All found while trying to enable as many drivers as possible)
+> 
+Although most OHCI implementations are PCI based, there are embedded 
+link controllers that are not (OHCI nor) PCI-based.
 
-> I ordered one for work. 3 day shipping, so maybe by early next week
-> I'll be able to say whether the card works OK or not.
+Here is a driver by Steve Kinneberg that shows how he removed the 
+dependencies on CONFIG_PCI and written around the DMA functions.
 
-I haven't tried the card from fwdepot.com so I'm looking forward to hear=20
-how it works.
+http://mailman.uclinux.org/pipermail/uclinux-dev/2004-January/023691.html
 
-Kristian
+Based on this driver (thanks again Steve if you read this) we are adding 
+support for a Philips link layer device.
+
+Regards,
+
+Leon.
+
 
 
 
