@@ -1,28 +1,26 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: protocol driver (dis)association via sysfs
-Message-ID: <20040117145742.GD611@phunnypharm.org>
-References: <200401132307.i0DN7Dr4007584@einhorn.in-berlin.de>
+Subject: Re: linux1394.org system maint.
+Message-ID: <20040117145209.GC611@phunnypharm.org>
+References: <20040117013829.GI1159@phunnypharm.org>
 Mime-Version: 1.0
-In-Reply-To: <200401132307.i0DN7Dr4007584@einhorn.in-berlin.de>
+In-Reply-To: <20040117013829.GI1159@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 17 08:00:00 2004
+Date: Sat Jan 17 07:54:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Excuse me if I'm talking rubbish here. Also don't expect a patch
-> from me implementing these features anytime soon. :-)
+On Fri, Jan 16, 2004 at 08:38:29PM -0500, Ben Collins wrote:
+> Ok, I'm sick of fucking babysitting this system. As of now, the SVN
+> server is disabled. I am rebuilding the entire system (web, email, svn,
+> mysql, etc...) on an Ultra30.
+> 
+> Atleast then I'll know it wont crap up. Expect this to take a few hours.
 
-This all sounds good. I would think the only thing we would need is a
-way to make a driver detach from a device. Probably just something like:
-
-echo 1 > /sys/bus/ieee1394/devices/$unit/detach
-
-That should suffice. This can be done in nodemgr for each unit-directory
-that is claimed by a driver.
+Well, this only took 30 minutes. Everything is back up and in working
+order. Here's to hoping things stay that way.
 
 -- 
 Debian     - http://www.debian.org/
