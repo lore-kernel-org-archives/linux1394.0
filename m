@@ -1,44 +1,49 @@
-Message-ID: <3F60E89B.4020507@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: Francois Retief <fgretief@sun.ac.za>
+Subject: Re: libraw1394 config rom update patches
+References: <1063055602.14216.60.camel@stevek.acms.com> <200309091753.47634.fgretief@sun.ac.za> <1063299347.14216.203.camel@stevek.acms.com>
+In-Reply-To: <1063299347.14216.203.camel@stevek.acms.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH] missing vmalloc in raw1394.c
-References: <20030910075229.GA12225@suse.de>
-In-Reply-To: <20030910075229.GA12225@suse.de>
+Message-Id: <200309112022.13807.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 11 14:46:59 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Sep 11 12:35:18 2003
+Content-Type: text/plain;
+  charset="utf-8"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Olaf Hering wrote:
-> This patch is required to avoid unresolved symbols.
-> 
-> Revision: 1050
-> 
-> --- linux-2.4.21/drivers/ieee1394/raw1394.c	2003-09-08 14:22:12.000000000 +0200
-> +++ linux-2.4.21/drivers/ieee1394/raw1394.c	2003-09-08 13:41:00.000000000 +0200
-> @@ -37,6 +37,7 @@
->  #include <linux/init.h>
->  #include <linux/version.h>
->  #include <linux/smp_lock.h>
-> +#include <linux/vmalloc.h>
->  #include <asm/uaccess.h>
->  #include <asm/atomic.h>
->  #include <linux/devfs_fs_kernel.h>
+Hello Steve,
 
+On Thursday 11 September 2003 18:55, you wrote:
+> On Tue, 2003-09-09 at 08:53, Francois Retief wrote:
+> > > Also, as for including csr1212.[ch] into libraw1394, those files are
+> > > currently licensed under the GPL.  To be included in libraw1394,
+> > > csr1212.[ch] will need to be licensed under the LGPL as well.
+> > >
+> > > Francois, Ben,
+> > > Do you or anyone else have a problem with dual licensing csr1212.[ch]
+> > > under GPL and LGPL?
+> >
+> > I really don't have a preference about the license.   Either license is
+> > fine with me.
+>
+> I know I'm being pedantic, but I just want to make sure that all the
+> bases are covered.  Are you OK with relicensing csr1212.[ch] under the
+> Modified BSD License?
 
-I think, you are referring the branch linux-2.4. On trunk this was fixed 
-by Ben in revision 1048.
+I am OK with the Modified BSD License.  Go ahead.  ;-)
 
-The only strange thing is, that my compiler does not complain about 
-anything. I tried to compile it with gcc 2.95.4 and gcc 3.3.1 and both 
-compiled the 1394 modules without any warning.
-What version of gcc are you using or do you have any idea, why your 
-compiler makes a problem, whereas I can compile it without any warning?
+Cheers
+  Francois
 
-Manfred
+-- 
+Francois Retief
+Tel. (021) 808-4472
+http://www.esl.ee.sun.ac.za
+ESL, Dept. E&E Engineering
+Stellenbosch University
 
 
 
