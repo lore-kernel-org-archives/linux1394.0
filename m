@@ -1,260 +1,369 @@
-Message-ID: <3FAFA5FF.5060706@wldelft.nl>
-From: Irv Elshoff <Irv.Elshoff@wldelft.nl>
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
-Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
-References: <3FAD22F8.9080102@wldelft.nl>	 <1068353224.18076.101.camel@kino.dennedy.org> <3FAE6DAC.3040700@wldelft.nl> <1068420318.18076.120.camel@kino.dennedy.org>
-In-Reply-To: <1068420318.18076.120.camel@kino.dennedy.org>
-Content-Type: multipart/alternative;
- boundary="------------090605000306050605000704"
+Content-Type: multipart/mixed; boundary="========GMXBoundary296781068465179"
+Subject: [PATCH] specifying ohci iso dma receive modes and irq intervals
+Message-ID: <29678.1068465179@www22.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 10 06:52:12 2003
+Date: Mon Nov 10 03:54:02 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net, dmaas@maasdigital.com
 
-This is a multi-part message in MIME format.
---------------090605000306050605000704
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+This is a MIME encapsulated multipart message -
+please use a MIME-compliant e-mail program to open it.
 
-Hi Dan,
+Dies ist eine mehrteilige Nachricht im MIME-Format -
+bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
 
->As one of the developers, I can assure you ... None of
->the Linux 1394 drivers, libraw1394, or libdc1394 is allocating
->bandwidth.
->
-I meant "requesting"  Sorry.
+--========GMXBoundary296781068465179
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 
->>>How are you observing this?
->>>      
->>>
->>I can only run three cameras at 400 Mb/s and one at 200 Mb/s.
->>    
->>
->Not a very meaningful observation.
->
-Let me be a bit more specific.  One camera at 1024x768 YUV422 pixels at 
-7.5 frames per second is 90 Mb/s.  Three cameras "fit" in the 320 Mb/s 
-available for iso transmission on an S400 bus, with 50 Mb/s left over, 
-which is not enough for a fourth camera.
+Hi, 
+ 
+attached are patches against current libraw1394, kernel 2.6 and 2.4 ieee1394
 
-If I put a fiber-optic bridge that can only do 200 Mb/s between the 
-computer and the hub (to which the cameras are connected), I can only do 
-iso from one camera.  These seems reasonable since there is now only 160 
-Mb/s available, and two cameras would require 180 Mb/s.
+branches. 
+ 
+They change the following: 
+    
+-raw1394_iso_recv_init() has an additional parameter  enum 
+ raw1394_iso_dma_recv_mode mode.   
+ This can be set either to  RAW1394_DMA_DEFAULT,  
+RAW1394_DMA_OHCI_BUFFERFILL or  
+ RAW1394_DMA_OHCI_PACKET_PER_BUFFER.  
+So the dma mode is no longer implicitely determined via   
+ irq_interval. I.e. now it is possible to use PACKET_PER_BUFFER mode 
+together with irq_intervals > 1.   
+ In my case this lead to a huge performance improvement, now I always 
+receive all iso packets in this mode on my PIII/450 128 MB, even under heavy
 
-If I try to start iso transmission on one more camera than there's 
-bandwidth for, the 1394 system "fails" and all of the other running iso 
-transmissions stop.
+system load. 
+    
+-it fixes the calculation of block_irq_interval.    
+ Before my change it was always set to 1, no matter which value irq_interval
 
-The problem is, I don't need the bandwidth that goes with 7.5 fps, but I 
-seem to be paying for it.
+ had. Now block_irq_interval is set to the value corresponding to
+irq_interval or 
+at most 1/4 of the whole buffer set (e.g. 1000 buffers ->  
+block_irq_interval at 
+most 250)   
+ 
+I use these patches since  several months without problems, I posted them
+first 
+here in june I think. 
+One backdraw is that the raw1394_iso_recv_init() call now takes an
+additional 
+parameter, i.e. this change isn't source compatibel. 
+For me this patch is *really* required, without it I don't receive all iso
+packets 
+from the camera, the last packets are lost. 
+ 
+Please consider applying the patches (probably except 2.4 branch) 
+ 
+Bye 
+Alex 
+ 
+ 
 
->Yes, because linux1394 is an IRM, so it has code to handle transactions
->on these registers. However, it does not do any allocation automatically
->when isochronous activity is started.
->
-Without getting into semantic hair-splitting about "allocating" versus 
-"requesting", who is actually asking for bandwidth?  I assume somewhere, 
-somebody is.
+-- 
+NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
+Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
 
->>I've also seen a table-based translation of format, mode and frame
->>rate into "quadlets per packet", which appears to be translated
->>    
->>
->Yes, in libdc1394.
->
-What's this for if it has nothing to do with bandwidth?
+Jetzt kostenlos anmelden unter http://www.gmx.net
 
->>somewhere else into the bandwidth allocation units (time slices of
->>about 20 nanoseconds) used by the IRM.
->>    
->>
->No, this does not exist.
->
-Oh, this surprises me.  I guess I don't understand 1394 as well as I 
-thought I did.
++++ GMX - die erste Adresse für Mail, Message, More! +++
+--========GMXBoundary296781068465179
+Content-Type: text/x-csrc; name="ieee1394-2.4-10112003.patch.c"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="ieee1394-2.4-10112003.patch.c"
 
->Some of my DV/Analog converters/cameras were allocating bandwidth
->even though they were not actively transmitting or not releasing
->bandwidth properly or something, which was causing me problems because
->bandwidth runs out quickly. 
->
-I'm using IIDC 1.3 compliant cameras.  They're not allowed to allocate 
-(or even request) bandwidth.
+ZGlmZiAtYnVwIGxpbnV4LTIuNC9pc28uYyBsaW51eC0yLjQtcGF0Y2hlZC9pc28uYwotLS0gbGlu
+dXgtMi40L2lzby5jCVR1ZSBKdWwgIDggMjM6MzA6MzEgMjAwMworKysgbGludXgtMi40LXBhdGNo
+ZWQvaXNvLmMJTW9uIE5vdiAxMCAxMToyMTo1NCAyMDAzCkBAIC00MCw2ICs0MCw3IEBAIHN0YXRp
+YyBzdHJ1Y3QgaHBzYl9pc28qIGhwc2JfaXNvX2NvbW1vbl8KIAkJCQkJICAgICB1bnNpZ25lZCBp
+bnQgZGF0YV9idWZfc2l6ZSwKIAkJCQkJICAgICB1bnNpZ25lZCBpbnQgYnVmX3BhY2tldHMsCiAJ
+CQkJCSAgICAgaW50IGNoYW5uZWwsCisgICAgICAgICAgICAgICAgICAgIGludCBkbWFfbW9kZSwK
+IAkJCQkJICAgICBpbnQgaXJxX2ludGVydmFsLAogCQkJCQkgICAgIHZvaWQgKCpjYWxsYmFjayko
+c3RydWN0IGhwc2JfaXNvKikpCiB7CkBAIC01OCw4ICs1OSwxMyBAQCBzdGF0aWMgc3RydWN0IGhw
+c2JfaXNvKiBocHNiX2lzb19jb21tb25fCiAJaWYgKGJ1Zl9wYWNrZXRzIDwgMikKIAkJYnVmX3Bh
+Y2tldHMgPSAyOwogCi0JaWYgKGlycV9pbnRlcnZhbCA8IDEgfHwgaXJxX2ludGVydmFsID4gYnVm
+X3BhY2tldHMgLyAyKQotCQlpcnFfaW50ZXJ2YWwgPSBidWZfcGFja2V0cyAvIDI7CisgICBpZiAo
+KGRtYV9tb2RlPFJBVzEzOTRfRE1BX0RFRkFVTFQpIHx8IChkbWFfbW9kZT5SQVcxMzk0X0RNQV9P
+SENJX1BBQ0tFVF9QRVJfQlVGRkVSKSkKKyAgICAgIGRtYV9tb2RlPVJBVzEzOTRfRE1BX0RFRkFV
+TFQ7CisKKyAgIGlmIChpcnFfaW50ZXJ2YWw8MSkgICAgIC8qIHJlYWxseSBpbnRlcnJ1cHQgZm9y
+IGVhY2ggcGFja2V0Ki8KKyAgICAgIGlycV9pbnRlcnZhbD0xOworICAgZWxzZSBpZiAoaXJxX2lu
+dGVydmFsID4gYnVmX3BhY2tldHMgLyA0KQorICAgICAgaXJxX2ludGVydmFsID0gYnVmX3BhY2tl
+dHMgLyA0OwogCiAJaWYgKGNoYW5uZWwgPCAtMSB8fCBjaGFubmVsID49IDY0KQogCQlyZXR1cm4g
+TlVMTDsKQEAgLTgzLDYgKzg5LDcgQEAgc3RhdGljIHN0cnVjdCBocHNiX2lzbyogaHBzYl9pc29f
+Y29tbW9uXwogCWluaXRfd2FpdHF1ZXVlX2hlYWQoJmlzby0+d2FpdHEpOwogCWlzby0+Y2hhbm5l
+bCA9IGNoYW5uZWw7CiAJaXNvLT5pcnFfaW50ZXJ2YWwgPSBpcnFfaW50ZXJ2YWw7CisgICBpc28t
+PmRtYV9tb2RlPWRtYV9tb2RlOwogCWRtYV9yZWdpb25faW5pdCgmaXNvLT5kYXRhX2J1Zik7CiAJ
+aXNvLT5idWZfc2l6ZSA9IHJvdW5kX3VwX3RvX3BhZ2UoZGF0YV9idWZfc2l6ZSk7CiAJaXNvLT5i
+dWZfcGFja2V0cyA9IGJ1Zl9wYWNrZXRzOwpAQCAtMTM2LDcgKzE0Myw4IEBAIHN0cnVjdCBocHNi
+X2lzbyogaHBzYl9pc29feG1pdF9pbml0KHN0cnUKIHsKIAlzdHJ1Y3QgaHBzYl9pc28gKmlzbyA9
+IGhwc2JfaXNvX2NvbW1vbl9pbml0KGhvc3QsIEhQU0JfSVNPX1hNSVQsCiAJCQkJCQkgICAgZGF0
+YV9idWZfc2l6ZSwgYnVmX3BhY2tldHMsCi0JCQkJCQkgICAgY2hhbm5lbCwgaXJxX2ludGVydmFs
+LCBjYWxsYmFjayk7CisJCQkJCQkgICAgY2hhbm5lbCwgUkFXMTM5NF9ETUFfREVGQVVMVCwgaXJx
+X2ludGVydmFsLCBjYWxsYmFjayk7CisKIAlpZiAoIWlzbykKIAkJcmV0dXJuIE5VTEw7CiAKQEAg
+LTE1OCwxMiArMTY2LDEzIEBAIHN0cnVjdCBocHNiX2lzbyogaHBzYl9pc29fcmVjdl9pbml0KHN0
+cnUKIAkJCQkgICAgdW5zaWduZWQgaW50IGRhdGFfYnVmX3NpemUsCiAJCQkJICAgIHVuc2lnbmVk
+IGludCBidWZfcGFja2V0cywKIAkJCQkgICAgaW50IGNoYW5uZWwsCisgICAgICAgICAgICAgICAg
+aW50IGRtYV9tb2RlLAogCQkJCSAgICBpbnQgaXJxX2ludGVydmFsLAogCQkJCSAgICB2b2lkICgq
+Y2FsbGJhY2spKHN0cnVjdCBocHNiX2lzbyopKQogewogCXN0cnVjdCBocHNiX2lzbyAqaXNvID0g
+aHBzYl9pc29fY29tbW9uX2luaXQoaG9zdCwgSFBTQl9JU09fUkVDViwKIAkJCQkJCSAgICBkYXRh
+X2J1Zl9zaXplLCBidWZfcGFja2V0cywKLQkJCQkJCSAgICBjaGFubmVsLCBpcnFfaW50ZXJ2YWws
+IGNhbGxiYWNrKTsKKwkJCQkJCSAgICBjaGFubmVsLCBkbWFfbW9kZSwgaXJxX2ludGVydmFsLCBj
+YWxsYmFjayk7CiAJaWYgKCFpc28pCiAJCXJldHVybiBOVUxMOwogCmRpZmYgLWJ1cCBsaW51eC0y
+LjQvaXNvLmggbGludXgtMi40LXBhdGNoZWQvaXNvLmgKLS0tIGxpbnV4LTIuNC9pc28uaAlUdWUg
+SnVsICA4IDIzOjMwOjMxIDIwMDMKKysrIGxpbnV4LTIuNC1wYXRjaGVkL2lzby5oCU1vbiBOb3Yg
+MTAgMTE6MjM6MTEgMjAwMwpAQCAtNTEsNiArNTEsMTQgQEAgc3RydWN0IGhwc2JfaXNvX3BhY2tl
+dF9pbmZvIHsKIAogZW51bSBocHNiX2lzb190eXBlIHsgSFBTQl9JU09fUkVDViA9IDAsIEhQU0Jf
+SVNPX1hNSVQgPSAxIH07CiAKKy8qIGVudW0gdG8gc3BlY2lmeSB0aGUgbW9kZSBvZiB0aGUgZG1h
+IG9uIG9oY2kgYm9hcmRzIHdoZW4gcmVjZWl2aW5nIGlzbyBkYXRhLAorIGZvciBwY2lseW54IHRo
+ZSB2YWx1ZSBpcyBpZ25vcmVkICovCitlbnVtIHJhdzEzOTRfaXNvX2RtYV9yZWN2X21vZGUgewor
+ICAgUkFXMTM5NF9ETUFfREVGQVVMVD0wLAorICAgUkFXMTM5NF9ETUFfT0hDSV9CVUZGRVJGSUxM
+PTEsCisgICBSQVcxMzk0X0RNQV9PSENJX1BBQ0tFVF9QRVJfQlVGRkVSPTIKK307CisKIHN0cnVj
+dCBocHNiX2lzbyB7CiAJZW51bSBocHNiX2lzb190eXBlIHR5cGU7CiAKQEAgLTY4LDYgKzc2LDcg
+QEAgc3RydWN0IGhwc2JfaXNvIHsKIAogCWludCBzcGVlZDsgLyogSUVFRTEzOTRfU1BFRURfMTAw
+LCAyMDAsIG9yIDQwMCAqLwogCWludCBjaGFubmVsOyAvKiAtMSBpZiBtdWx0aWNoYW5uZWwgKi8K
+KyAgIGludCBkbWFfbW9kZTsgLyogZG1hIHJlY2VpdmUgbW9kZSBmb3Igb2hjaSBjaGlwcyovCiAK
+IAkvKiBncmVhdGVzdCAjIG9mIHBhY2tldHMgYmV0d2VlbiBpbnRlcnJ1cHRzIC0gY29udHJvbHMK
+IAkgICB0aGUgbWF4aW11bSBsYXRlbmN5IG9mIHRoZSBidWZmZXIgKi8KQEAgLTEzOSw2ICsxNDgs
+NyBAQCBzdHJ1Y3QgaHBzYl9pc28qIGhwc2JfaXNvX3JlY3ZfaW5pdChzdHJ1CiAJCQkJICAgIHVu
+c2lnbmVkIGludCBkYXRhX2J1Zl9zaXplLAogCQkJCSAgICB1bnNpZ25lZCBpbnQgYnVmX3BhY2tl
+dHMsCiAJCQkJICAgIGludCBjaGFubmVsLAorICAgICAgICAgICAgICAgIGludCBkbWFfbW9kZSwK
+IAkJCQkgICAgaW50IGlycV9pbnRlcnZhbCwKIAkJCQkgICAgdm9pZCAoKmNhbGxiYWNrKShzdHJ1
+Y3QgaHBzYl9pc28qKSk7CiAKZGlmZiAtYnVwIGxpbnV4LTIuNC9vaGNpMTM5NC5jIGxpbnV4LTIu
+NC1wYXRjaGVkL29oY2kxMzk0LmMKLS0tIGxpbnV4LTIuNC9vaGNpMTM5NC5jCUZyaSBBdWcgMjkg
+MTg6NDc6MDUgMjAwMworKysgbGludXgtMi40LXBhdGNoZWQvb2hjaTEzOTQuYwlNb24gTm92IDEw
+IDEyOjA2OjMwIDIwMDMKQEAgLTExMjYsOCArMTEyNiw4IEBAIHN0cnVjdCBvaGNpX2lzb19yZWN2
+IHsKIAlzdHJ1Y3Qgb2hjaTEzOTRfaXNvX3Rhc2tsZXQgdGFzazsKIAlpbnQgdGFza19hY3RpdmU7
+CiAKLQllbnVtIHsgQlVGRkVSX0ZJTExfTU9ERSwKLQkgICAgICAgUEFDS0VUX1BFUl9CVUZGRVJf
+TU9ERSB9IGRtYV9tb2RlOworCWVudW0geyBCVUZGRVJfRklMTF9NT0RFPTAsCisJICAgICAgIFBB
+Q0tFVF9QRVJfQlVGRkVSX01PREU9MSB9IGRtYV9tb2RlOwogCiAJLyogbWVtb3J5IGFuZCBQQ0kg
+bWFwcGluZyBmb3IgdGhlIERNQSBkZXNjcmlwdG9ycyAqLwogCXN0cnVjdCBkbWFfcHJvZ19yZWdp
+b24gcHJvZzsKQEAgLTExODgsNyArMTE4OCw3IEBAIHN0YXRpYyBpbnQgb2hjaV9pc29fcmVjdl9p
+bml0KHN0cnVjdCBocHMKIAkvKiB1c2UgYnVmZmVyLWZpbGwgbW9kZSwgdW5sZXNzIGlycV9pbnRl
+cnZhbCBpcyAxCiAJICAgKG5vdGU6IG11bHRpY2hhbm5lbCByZXF1aXJlcyBidWZmZXItZmlsbCkg
+Ki8KIAotCWlmIChpc28tPmlycV9pbnRlcnZhbCA9PSAxICYmIGlzby0+Y2hhbm5lbCAhPSAtMSkg
+eworICAgaWYgKGlzby0+ZG1hX21vZGU9PVJBVzEzOTRfRE1BX09IQ0lfUEFDS0VUX1BFUl9CVUZG
+RVIgJiYgaXNvLT5jaGFubmVsICE9IC0xKSB7CiAJCXJlY3YtPmRtYV9tb2RlID0gUEFDS0VUX1BF
+Ul9CVUZGRVJfTU9ERTsKIAl9IGVsc2UgewogCQlyZWN2LT5kbWFfbW9kZSA9IEJVRkZFUl9GSUxM
+X01PREU7CkBAIC0xMjA3LDggKzEyMDcsMTAgQEAgc3RhdGljIGludCBvaGNpX2lzb19yZWN2X2lu
+aXQoc3RydWN0IGhwcwogCQl9CiAKIAkJLyogaXNvLT5pcnFfaW50ZXJ2YWwgaXMgaW4gcGFja2V0
+cyAtIHRyYW5zbGF0ZSB0aGF0IHRvIGJsb2NrcyAqLwotCQkvKiAoZXJyLCBzb3J0IG9mLi4uIDEg
+aXMgYWx3YXlzIHRoZSBzYWZlc3QgdmFsdWUpICovCi0JCXJlY3YtPmJsb2NrX2lycV9pbnRlcnZh
+bCA9IGlzby0+aXJxX2ludGVydmFsIC8gcmVjdi0+bmJsb2NrczsKKyAgICAgIGlmIChpc28tPmly
+cV9pbnRlcnZhbD09MSkKKyAgICAgICAgIHJlY3YtPmJsb2NrX2lycV9pbnRlcnZhbD0xOworICAg
+ICAgZWxzZQorICAgICAgICAgcmVjdi0+YmxvY2tfaXJxX2ludGVydmFsPSBpc28tPmlycV9pbnRl
+cnZhbCAqICgocmVjdi0+bmJsb2NrcysxKS9pc28tPmJ1Zl9wYWNrZXRzKTsKIAkJaWYgKHJlY3Yt
+PmJsb2NrX2lycV9pbnRlcnZhbCo0ID4gcmVjdi0+bmJsb2NrcykKIAkJCXJlY3YtPmJsb2NrX2ly
+cV9pbnRlcnZhbCA9IHJlY3YtPm5ibG9ja3MvNDsKIAkJaWYgKHJlY3YtPmJsb2NrX2lycV9pbnRl
+cnZhbCA8IDEpCkBAIC0xMjE4LDYgKzEyMjAsMTAgQEAgc3RhdGljIGludCBvaGNpX2lzb19yZWN2
+X2luaXQoc3RydWN0IGhwcwogCQlpbnQgbWF4X3BhY2tldF9zaXplOwogCiAJCXJlY3YtPm5ibG9j
+a3MgPSBpc28tPmJ1Zl9wYWNrZXRzOworICAgICAgcmVjdi0+YmxvY2tfaXJxX2ludGVydmFsID0g
+aXNvLT5pcnFfaW50ZXJ2YWw7CisJCWlmIChyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwqNCA+IGlz
+by0+YnVmX3BhY2tldHMpCisJCQlyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwgPSBpc28tPmJ1Zl9w
+YWNrZXRzLzQ7CisJCWlmIChyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwgPCAxKQogCQlyZWN2LT5i
+bG9ja19pcnFfaW50ZXJ2YWwgPSAxOwogCiAJCS8qIGNob29zZSBhIGJ1ZmZlciBzdHJpZGUgKi8K
+ZGlmZiAtYnVwIGxpbnV4LTIuNC9yYXcxMzk0LmMgbGludXgtMi40LXBhdGNoZWQvcmF3MTM5NC5j
+Ci0tLSBsaW51eC0yLjQvcmF3MTM5NC5jCUZyaSBTZXAgMTIgMTE6NTc6NTkgMjAwMworKysgbGlu
+dXgtMi40LXBhdGNoZWQvcmF3MTM5NC5jCU1vbiBOb3YgMTAgMTE6MjY6MTQgMjAwMwpAQCAtMjEz
+OSw2ICsyMTM5LDcgQEAgc3RhdGljIGludCByYXcxMzk0X2lzb19yZWN2X2luaXQoc3RydWN0IAog
+CQkJCQkgICAgc3RhdC5jb25maWcuZGF0YV9idWZfc2l6ZSwKIAkJCQkJICAgIHN0YXQuY29uZmln
+LmJ1Zl9wYWNrZXRzLAogCQkJCQkgICAgc3RhdC5jb25maWcuY2hhbm5lbCwKKyAgICAgICAgICAg
+ICAgICAgICBzdGF0LmNvbmZpZy5kbWFfbW9kZSwKIAkJCQkJICAgIHN0YXQuY29uZmlnLmlycV9p
+bnRlcnZhbCwKIAkJCQkJICAgIHJhd2lzb19hY3Rpdml0eV9jYik7CiAJaWYgKCFmaS0+aXNvX2hh
+bmRsZSkKZGlmZiAtYnVwIGxpbnV4LTIuNC9yYXcxMzk0LmggbGludXgtMi40LXBhdGNoZWQvcmF3
+MTM5NC5oCi0tLSBsaW51eC0yLjQvcmF3MTM5NC5oCUZyaSBBdWcgMjkgMTk6MDE6MDQgMjAwMwor
+KysgbGludXgtMi40LXBhdGNoZWQvcmF3MTM5NC5oCU1vbiBOb3YgMTAgMTE6MjY6MzUgMjAwMwpA
+QCAtMTQ5LDYgKzE0OSwxMCBAQCBzdHJ1Y3QgcmF3MTM5NF9pc29fY29uZmlnIHsKIAkvKiB4bWl0
+IG9ubHkgLSBpc28gdHJhbnNtaXNzaW9uIHNwZWVkICovCiAJX191OCBzcGVlZDsKIAorCisgICAv
+KiB3aGVuIHJlY2VpdmluZywgb25lIG91dCBvZiBlbnVtIHJhdzEzOTRfaXNvX2RtYV9yZWN2X21v
+ZGUsIGlnbm9yZWQgZm9yIHRoZSBseW54IGNoaXAqLworICAgX191OCBkbWFfbW9kZTsKKwogCS8q
+IG1heC4gbGF0ZW5jeSBvZiBidWZmZXIsIGluIHBhY2tldHMgKC0xIGlmIHlvdSBkb24ndCBjYXJl
+KSAqLwogCV9fczMyIGlycV9pbnRlcnZhbDsKIH07Cg==
 
->What application that uses libdc1394 are you using? Maybe it is the
->culprit.
->
-Who me, a culprit?  I've written my own application on top of 
-libdc1394.  Here's the list of calls I make, in order:
+--========GMXBoundary296781068465179
+Content-Type: text/x-csrc; name="ieee1394-2.6-10112003.patch.c"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="ieee1394-2.6-10112003.patch.c"
 
-   1. dc1394_create_handle
-   2. dc1394_get_camera_nodes
-   3. dc1394_get_camera_info
-   4. dc1394_init_camera
-   5. dc1394_dma_setup_capture
-   6. A number of feature-related calls to set gain, shutter, etc.
-   7. dc1394_set_trigger_mode
-   8. dc1394_set_trigger_on_off (to "on")
-   9. dc1394_start_iso_transmission
+ZGlmZiAtYnVwIGllZWUxMzk0L2lzby5jIGllZWUxMzk0LnBhdGNoZWQvaXNvLmMKLS0tIGllZWUx
+Mzk0L2lzby5jCVR1ZSBKdWwgIDggMjM6MzQ6NTggMjAwMworKysgaWVlZTEzOTQucGF0Y2hlZC9p
+c28uYwlNb24gTm92IDEwIDEyOjIzOjU3IDIwMDMKQEAgLTQwLDYgKzQwLDcgQEAgc3RhdGljIHN0
+cnVjdCBocHNiX2lzbyogaHBzYl9pc29fY29tbW9uXwogCQkJCQkgICAgIHVuc2lnbmVkIGludCBk
+YXRhX2J1Zl9zaXplLAogCQkJCQkgICAgIHVuc2lnbmVkIGludCBidWZfcGFja2V0cywKIAkJCQkJ
+ICAgICBpbnQgY2hhbm5lbCwKKyAgICAgICAgICAgICAgICAgICAgaW50IGRtYV9tb2RlLAogCQkJ
+CQkgICAgIGludCBpcnFfaW50ZXJ2YWwsCiAJCQkJCSAgICAgdm9pZCAoKmNhbGxiYWNrKShzdHJ1
+Y3QgaHBzYl9pc28qKSkKIHsKQEAgLTU4LDggKzU5LDEzIEBAIHN0YXRpYyBzdHJ1Y3QgaHBzYl9p
+c28qIGhwc2JfaXNvX2NvbW1vbl8KIAlpZiAoYnVmX3BhY2tldHMgPCAyKQogCQlidWZfcGFja2V0
+cyA9IDI7CiAKLQlpZiAoaXJxX2ludGVydmFsIDwgMSB8fCBpcnFfaW50ZXJ2YWwgPiBidWZfcGFj
+a2V0cyAvIDIpCi0JCWlycV9pbnRlcnZhbCA9IGJ1Zl9wYWNrZXRzIC8gMjsKKyAgIGlmICgoZG1h
+X21vZGU8UkFXMTM5NF9ETUFfREVGQVVMVCkgfHwgKGRtYV9tb2RlPlJBVzEzOTRfRE1BX09IQ0lf
+UEFDS0VUX1BFUl9CVUZGRVIpKQorICAgICAgZG1hX21vZGU9UkFXMTM5NF9ETUFfREVGQVVMVDsK
+KworICAgaWYgKGlycV9pbnRlcnZhbDwxKSAgICAgLyogcmVhbGx5IGludGVycnVwdCBmb3IgZWFj
+aCBwYWNrZXQqLworICAgICAgaXJxX2ludGVydmFsPTE7CisgICBlbHNlIGlmIChpcnFfaW50ZXJ2
+YWwgPiBidWZfcGFja2V0cyAvIDQpCisgICAgICBpcnFfaW50ZXJ2YWwgPSBidWZfcGFja2V0cyAv
+IDQ7CiAKIAlpZiAoY2hhbm5lbCA8IC0xIHx8IGNoYW5uZWwgPj0gNjQpCiAJCXJldHVybiBOVUxM
+OwpAQCAtODMsNiArODksNyBAQCBzdGF0aWMgc3RydWN0IGhwc2JfaXNvKiBocHNiX2lzb19jb21t
+b25fCiAJaW5pdF93YWl0cXVldWVfaGVhZCgmaXNvLT53YWl0cSk7CiAJaXNvLT5jaGFubmVsID0g
+Y2hhbm5lbDsKIAlpc28tPmlycV9pbnRlcnZhbCA9IGlycV9pbnRlcnZhbDsKKyAgIGlzby0+ZG1h
+X21vZGU9ZG1hX21vZGU7CiAJZG1hX3JlZ2lvbl9pbml0KCZpc28tPmRhdGFfYnVmKTsKIAlpc28t
+PmJ1Zl9zaXplID0gcm91bmRfdXBfdG9fcGFnZShkYXRhX2J1Zl9zaXplKTsKIAlpc28tPmJ1Zl9w
+YWNrZXRzID0gYnVmX3BhY2tldHM7CkBAIC0xMzYsNyArMTQzLDcgQEAgc3RydWN0IGhwc2JfaXNv
+KiBocHNiX2lzb194bWl0X2luaXQoc3RydQogewogCXN0cnVjdCBocHNiX2lzbyAqaXNvID0gaHBz
+Yl9pc29fY29tbW9uX2luaXQoaG9zdCwgSFBTQl9JU09fWE1JVCwKIAkJCQkJCSAgICBkYXRhX2J1
+Zl9zaXplLCBidWZfcGFja2V0cywKLQkJCQkJCSAgICBjaGFubmVsLCBpcnFfaW50ZXJ2YWwsIGNh
+bGxiYWNrKTsKKwkJCQkJCSAgICBjaGFubmVsLCBSQVcxMzk0X0RNQV9ERUZBVUxULCBpcnFfaW50
+ZXJ2YWwsIGNhbGxiYWNrKTsKIAlpZiAoIWlzbykKIAkJcmV0dXJuIE5VTEw7CiAKQEAgLTE1OCwx
+MiArMTY1LDEzIEBAIHN0cnVjdCBocHNiX2lzbyogaHBzYl9pc29fcmVjdl9pbml0KHN0cnUKIAkJ
+CQkgICAgdW5zaWduZWQgaW50IGRhdGFfYnVmX3NpemUsCiAJCQkJICAgIHVuc2lnbmVkIGludCBi
+dWZfcGFja2V0cywKIAkJCQkgICAgaW50IGNoYW5uZWwsCisgICAgICAgICAgICAgICAgaW50IGRt
+YV9tb2RlLAogCQkJCSAgICBpbnQgaXJxX2ludGVydmFsLAogCQkJCSAgICB2b2lkICgqY2FsbGJh
+Y2spKHN0cnVjdCBocHNiX2lzbyopKQogewogCXN0cnVjdCBocHNiX2lzbyAqaXNvID0gaHBzYl9p
+c29fY29tbW9uX2luaXQoaG9zdCwgSFBTQl9JU09fUkVDViwKIAkJCQkJCSAgICBkYXRhX2J1Zl9z
+aXplLCBidWZfcGFja2V0cywKLQkJCQkJCSAgICBjaGFubmVsLCBpcnFfaW50ZXJ2YWwsIGNhbGxi
+YWNrKTsKKwkJCQkJCSAgICBjaGFubmVsLCBkbWFfbW9kZSwgaXJxX2ludGVydmFsLCBjYWxsYmFj
+ayk7CiAJaWYgKCFpc28pCiAJCXJldHVybiBOVUxMOwogCmRpZmYgLWJ1cCBpZWVlMTM5NC9pc28u
+aCBpZWVlMTM5NC5wYXRjaGVkL2lzby5oCi0tLSBpZWVlMTM5NC9pc28uaAlUdWUgSnVsICA4IDIz
+OjM0OjU4IDIwMDMKKysrIGllZWUxMzk0LnBhdGNoZWQvaXNvLmgJTW9uIE5vdiAxMCAxMjoyNToy
+NCAyMDAzCkBAIC01MSw2ICs1MSwxNCBAQCBzdHJ1Y3QgaHBzYl9pc29fcGFja2V0X2luZm8gewog
+CiBlbnVtIGhwc2JfaXNvX3R5cGUgeyBIUFNCX0lTT19SRUNWID0gMCwgSFBTQl9JU09fWE1JVCA9
+IDEgfTsKIAorLyogZW51bSB0byBzcGVjaWZ5IHRoZSBtb2RlIG9mIHRoZSBkbWEgb24gb2hjaSBi
+b2FyZHMgd2hlbiByZWNlaXZpbmcgaXNvIGRhdGEsCisgZm9yIHBjaWx5bnggdGhlIHZhbHVlIGlz
+IGlnbm9yZWQgKi8KK2VudW0gcmF3MTM5NF9pc29fZG1hX3JlY3ZfbW9kZSB7CisgICBSQVcxMzk0
+X0RNQV9ERUZBVUxUPTAsCisgICBSQVcxMzk0X0RNQV9PSENJX0JVRkZFUkZJTEw9MSwKKyAgIFJB
+VzEzOTRfRE1BX09IQ0lfUEFDS0VUX1BFUl9CVUZGRVI9MgorfTsKKwogc3RydWN0IGhwc2JfaXNv
+IHsKIAllbnVtIGhwc2JfaXNvX3R5cGUgdHlwZTsKIApAQCAtNjgsNiArNzYsOCBAQCBzdHJ1Y3Qg
+aHBzYl9pc28gewogCiAJaW50IHNwZWVkOyAvKiBJRUVFMTM5NF9TUEVFRF8xMDAsIDIwMCwgb3Ig
+NDAwICovCiAJaW50IGNoYW5uZWw7IC8qIC0xIGlmIG11bHRpY2hhbm5lbCAqLworICAgaW50IGRt
+YV9tb2RlOyAvKiBkbWEgcmVjZWl2ZSBtb2RlIGZvciBvaGNpIGNoaXBzKi8KKwogCiAJLyogZ3Jl
+YXRlc3QgIyBvZiBwYWNrZXRzIGJldHdlZW4gaW50ZXJydXB0cyAtIGNvbnRyb2xzCiAJICAgdGhl
+IG1heGltdW0gbGF0ZW5jeSBvZiB0aGUgYnVmZmVyICovCkBAIC0xMzksNiArMTQ5LDcgQEAgc3Ry
+dWN0IGhwc2JfaXNvKiBocHNiX2lzb19yZWN2X2luaXQoc3RydQogCQkJCSAgICB1bnNpZ25lZCBp
+bnQgZGF0YV9idWZfc2l6ZSwKIAkJCQkgICAgdW5zaWduZWQgaW50IGJ1Zl9wYWNrZXRzLAogCQkJ
+CSAgICBpbnQgY2hhbm5lbCwKKyAgICAgICAgICAgICAgICBpbnQgZG1hX21vZGUsCiAJCQkJICAg
+IGludCBpcnFfaW50ZXJ2YWwsCiAJCQkJICAgIHZvaWQgKCpjYWxsYmFjaykoc3RydWN0IGhwc2Jf
+aXNvKikpOwogCmRpZmYgLWJ1cCBpZWVlMTM5NC9vaGNpMTM5NC5jIGllZWUxMzk0LnBhdGNoZWQv
+b2hjaTEzOTQuYwotLS0gaWVlZTEzOTQvb2hjaTEzOTQuYwlUdWUgT2N0ICA3IDIyOjQzOjA5IDIw
+MDMKKysrIGllZWUxMzk0LnBhdGNoZWQvb2hjaTEzOTQuYwlNb24gTm92IDEwIDEyOjI4OjIwIDIw
+MDMKQEAgLTExMTMsOCArMTExMyw4IEBAIHN0cnVjdCBvaGNpX2lzb19yZWN2IHsKIAlzdHJ1Y3Qg
+b2hjaTEzOTRfaXNvX3Rhc2tsZXQgdGFzazsKIAlpbnQgdGFza19hY3RpdmU7CiAKLQllbnVtIHsg
+QlVGRkVSX0ZJTExfTU9ERSwKLQkgICAgICAgUEFDS0VUX1BFUl9CVUZGRVJfTU9ERSB9IGRtYV9t
+b2RlOworCWVudW0geyBCVUZGRVJfRklMTF9NT0RFPTAsCisJICAgICAgIFBBQ0tFVF9QRVJfQlVG
+RkVSX01PREU9MSB9IGRtYV9tb2RlOwogCiAJLyogbWVtb3J5IGFuZCBQQ0kgbWFwcGluZyBmb3Ig
+dGhlIERNQSBkZXNjcmlwdG9ycyAqLwogCXN0cnVjdCBkbWFfcHJvZ19yZWdpb24gcHJvZzsKQEAg
+LTExNzUsNyArMTE3NSw3IEBAIHN0YXRpYyBpbnQgb2hjaV9pc29fcmVjdl9pbml0KHN0cnVjdCBo
+cHMKIAkvKiB1c2UgYnVmZmVyLWZpbGwgbW9kZSwgdW5sZXNzIGlycV9pbnRlcnZhbCBpcyAxCiAJ
+ICAgKG5vdGU6IG11bHRpY2hhbm5lbCByZXF1aXJlcyBidWZmZXItZmlsbCkgKi8KIAotCWlmIChp
+c28tPmlycV9pbnRlcnZhbCA9PSAxICYmIGlzby0+Y2hhbm5lbCAhPSAtMSkgeworICAgaWYgKGlz
+by0+ZG1hX21vZGU9PVJBVzEzOTRfRE1BX09IQ0lfUEFDS0VUX1BFUl9CVUZGRVIgJiYgaXNvLT5j
+aGFubmVsICE9IC0xKSB7CiAJCXJlY3YtPmRtYV9tb2RlID0gUEFDS0VUX1BFUl9CVUZGRVJfTU9E
+RTsKIAl9IGVsc2UgewogCQlyZWN2LT5kbWFfbW9kZSA9IEJVRkZFUl9GSUxMX01PREU7CkBAIC0x
+MTk0LDggKzExOTQsMTAgQEAgc3RhdGljIGludCBvaGNpX2lzb19yZWN2X2luaXQoc3RydWN0IGhw
+cwogCQl9CiAKIAkJLyogaXNvLT5pcnFfaW50ZXJ2YWwgaXMgaW4gcGFja2V0cyAtIHRyYW5zbGF0
+ZSB0aGF0IHRvIGJsb2NrcyAqLwotCQkvKiAoZXJyLCBzb3J0IG9mLi4uIDEgaXMgYWx3YXlzIHRo
+ZSBzYWZlc3QgdmFsdWUpICovCi0JCXJlY3YtPmJsb2NrX2lycV9pbnRlcnZhbCA9IGlzby0+aXJx
+X2ludGVydmFsIC8gcmVjdi0+bmJsb2NrczsKKyAgICAgIGlmIChpc28tPmlycV9pbnRlcnZhbD09
+MSkKKyAgICAgICAgIHJlY3YtPmJsb2NrX2lycV9pbnRlcnZhbD0xOworICAgICAgZWxzZQorICAg
+ICAgICAgcmVjdi0+YmxvY2tfaXJxX2ludGVydmFsPSBpc28tPmlycV9pbnRlcnZhbCAqICgocmVj
+di0+bmJsb2NrcysxKS9pc28tPmJ1Zl9wYWNrZXRzKTsKIAkJaWYgKHJlY3YtPmJsb2NrX2lycV9p
+bnRlcnZhbCo0ID4gcmVjdi0+bmJsb2NrcykKIAkJCXJlY3YtPmJsb2NrX2lycV9pbnRlcnZhbCA9
+IHJlY3YtPm5ibG9ja3MvNDsKIAkJaWYgKHJlY3YtPmJsb2NrX2lycV9pbnRlcnZhbCA8IDEpCkBA
+IC0xMjA1LDYgKzEyMDcsMTAgQEAgc3RhdGljIGludCBvaGNpX2lzb19yZWN2X2luaXQoc3RydWN0
+IGhwcwogCQlpbnQgbWF4X3BhY2tldF9zaXplOwogCiAJCXJlY3YtPm5ibG9ja3MgPSBpc28tPmJ1
+Zl9wYWNrZXRzOworICAgICAgcmVjdi0+YmxvY2tfaXJxX2ludGVydmFsID0gaXNvLT5pcnFfaW50
+ZXJ2YWw7CisJCWlmIChyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwqNCA+IGlzby0+YnVmX3BhY2tl
+dHMpCisJCQlyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwgPSBpc28tPmJ1Zl9wYWNrZXRzLzQ7CisJ
+CWlmIChyZWN2LT5ibG9ja19pcnFfaW50ZXJ2YWwgPCAxKQogCQlyZWN2LT5ibG9ja19pcnFfaW50
+ZXJ2YWwgPSAxOwogCiAJCS8qIGNob29zZSBhIGJ1ZmZlciBzdHJpZGUgKi8KZGlmZiAtYnVwIGll
+ZWUxMzk0L3JhdzEzOTQuYyBpZWVlMTM5NC5wYXRjaGVkL3JhdzEzOTQuYwotLS0gaWVlZTEzOTQv
+cmF3MTM5NC5jCVN1biBOb3YgIDkgMjA6Mjk6NDQgMjAwMworKysgaWVlZTEzOTQucGF0Y2hlZC9y
+YXcxMzk0LmMJTW9uIE5vdiAxMCAxMjoyOToxMSAyMDAzCkBAIC0yMjQyLDYgKzIyNDIsNyBAQCBz
+dGF0aWMgaW50IHJhdzEzOTRfaXNvX3JlY3ZfaW5pdChzdHJ1Y3QgCiAJCQkJCSAgICBzdGF0LmNv
+bmZpZy5kYXRhX2J1Zl9zaXplLAogCQkJCQkgICAgc3RhdC5jb25maWcuYnVmX3BhY2tldHMsCiAJ
+CQkJCSAgICBzdGF0LmNvbmZpZy5jaGFubmVsLAorICAgICAgICAgICAgICAgICAgIHN0YXQuY29u
+ZmlnLmRtYV9tb2RlLAogCQkJCQkgICAgc3RhdC5jb25maWcuaXJxX2ludGVydmFsLAogCQkJCQkg
+ICAgcmF3aXNvX2FjdGl2aXR5X2NiKTsKIAlpZiAoIWZpLT5pc29faGFuZGxlKQpkaWZmIC1idXAg
+aWVlZTEzOTQvcmF3MTM5NC5oIGllZWUxMzk0LnBhdGNoZWQvcmF3MTM5NC5oCi0tLSBpZWVlMTM5
+NC9yYXcxMzk0LmgJU3VuIE5vdiAgOSAyMDoyOTo0NCAyMDAzCisrKyBpZWVlMTM5NC5wYXRjaGVk
+L3JhdzEzOTQuaAlNb24gTm92IDEwIDEyOjI5OjUyIDIwMDMKQEAgLTE1MSw2ICsxNTEsOSBAQCBz
+dHJ1Y3QgcmF3MTM5NF9pc29fY29uZmlnIHsKIAkvKiB4bWl0IG9ubHkgLSBpc28gdHJhbnNtaXNz
+aW9uIHNwZWVkICovCiAJX191OCBzcGVlZDsKIAorICAgLyogd2hlbiByZWNlaXZpbmcsIG9uZSBv
+dXQgb2YgZW51bSByYXcxMzk0X2lzb19kbWFfcmVjdl9tb2RlLCBpZ25vcmVkIGZvciB0aGUgbHlu
+eCBjaGlwKi8KKyAgIF9fdTggZG1hX21vZGU7CisKIAkvKiBtYXguIGxhdGVuY3kgb2YgYnVmZmVy
+LCBpbiBwYWNrZXRzICgtMSBpZiB5b3UgZG9uJ3QgY2FyZSkgKi8KIAlfX3MzMiBpcnFfaW50ZXJ2
+YWw7CiB9Owo=
 
-The only call that has any potential relationship to bandwidth is 
-dc1394_dma_setup_capture, in which I can specify the frame rate using 
-one of the predefined values (60 .. 1.875 fps encoded as 37 .. 32).  The 
-Sony DFW-X700 supports only 15 and 7.5 fps, so I would get an error if I 
-called dc1394_dma_setup_capture with a lower frame rate (e.g., to 
-"trick" the system).
+--========GMXBoundary296781068465179
+Content-Type: text/x-csrc; name="libraw1394-10112003.patch.c"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="libraw1394-10112003.patch.c"
 
-I see that the library also provides a dc1394_set_video_framerate 
-function, but this too uses the set of predefined values mandated by the 
-IIDC 1.3 standard.
+ZGlmZiAtYnVwIHNyYy9pc28uYyBzcmMucGF0Y2hlZC9pc28uYwotLS0gc3JjL2lzby5jCVR1ZSBK
+dWwgMjIgMTY6NTQ6MTkgMjAwMworKysgc3JjLnBhdGNoZWQvaXNvLmMJTW9uIE5vdiAxMCAxMjox
+MTo0NCAyMDAzCkBAIC0xMTQsNiArMTE0LDcgQEAgc3RhdGljIGludCBkb19pc29faW5pdChyYXcx
+Mzk0aGFuZGxlX3QgaAogCQkgICAgICAgdW5zaWduZWQgaW50IG1heF9wYWNrZXRfc2l6ZSwKIAkJ
+ICAgICAgIGludCBjaGFubmVsLAogCQkgICAgICAgZW51bSByYXcxMzk0X2lzb19zcGVlZCBzcGVl
+ZCwKKyAgICAgICAgICAgICBlbnVtIHJhdzEzOTRfaXNvX2RtYV9yZWN2X21vZGUgbW9kZSwKIAkJ
+ICAgICAgIGludCBpcnFfaW50ZXJ2YWwsCiAJCSAgICAgICBpbnQgY21kKQogewpAQCAtMTM5LDYg
+KzE0MCw3IEBAIHN0YXRpYyBpbnQgZG9faXNvX2luaXQocmF3MTM5NGhhbmRsZV90IGgKIAloYW5k
+bGUtPmlzb19zdGF0dXMuY29uZmlnLmNoYW5uZWwgPSBjaGFubmVsOwogCWhhbmRsZS0+aXNvX3N0
+YXR1cy5jb25maWcuc3BlZWQgPSBzcGVlZDsKIAloYW5kbGUtPmlzb19zdGF0dXMuY29uZmlnLmly
+cV9pbnRlcnZhbCA9IGlycV9pbnRlcnZhbDsKKwloYW5kbGUtPmlzb19zdGF0dXMuY29uZmlnLmRt
+YV9tb2RlID0gbW9kZTsKIAogCWlmKGlvY3RsKGhhbmRsZS0+ZmQsIGNtZCwgJmhhbmRsZS0+aXNv
+X3N0YXR1cykpCiAJCXJldHVybiAtMTsKQEAgLTE4Niw3ICsxODgsNyBAQCBpbnQgcmF3MTM5NF9p
+c29feG1pdF9pbml0KHJhdzEzOTRoYW5kbGVfCiAJCQkgIGVudW0gcmF3MTM5NF9pc29fc3BlZWQg
+c3BlZWQsCiAJCQkgIGludCBpcnFfaW50ZXJ2YWwpCiB7Ci0JaWYoZG9faXNvX2luaXQoaGFuZGxl
+LCBidWZfcGFja2V0cywgbWF4X3BhY2tldF9zaXplLCBjaGFubmVsLCBzcGVlZCwKKwlpZihkb19p
+c29faW5pdChoYW5kbGUsIGJ1Zl9wYWNrZXRzLCBtYXhfcGFja2V0X3NpemUsIGNoYW5uZWwsIHNw
+ZWVkLCBSQVcxMzk0X0RNQV9ERUZBVUxULAogCQkgICAgICAgaXJxX2ludGVydmFsLCBSQVcxMzk0
+X0lPQ19JU09fWE1JVF9JTklUKSkKIAkJcmV0dXJuIC0xOwogCkBAIC0yMTMsMTAgKzIxNSwxMSBA
+QCBpbnQgcmF3MTM5NF9pc29fcmVjdl9pbml0KHJhdzEzOTRoYW5kbGVfCiAJCQkgIHVuc2lnbmVk
+IGludCBidWZfcGFja2V0cywKIAkJCSAgdW5zaWduZWQgaW50IG1heF9wYWNrZXRfc2l6ZSwKIAkJ
+CSAgdW5zaWduZWQgY2hhciBjaGFubmVsLAorICAgICAgICAgICBlbnVtIHJhdzEzOTRfaXNvX2Rt
+YV9yZWN2X21vZGUgbW9kZSwKIAkJCSAgaW50IGlycV9pbnRlcnZhbCkKIHsKIAkvKiBhbnkgc3Bl
+ZWQgd2lsbCB3b3JrICovCi0JaWYoZG9faXNvX2luaXQoaGFuZGxlLCBidWZfcGFja2V0cywgbWF4
+X3BhY2tldF9zaXplLCBjaGFubmVsLCBSQVcxMzk0X0lTT19TUEVFRF8xMDAsCisJaWYoZG9faXNv
+X2luaXQoaGFuZGxlLCBidWZfcGFja2V0cywgbWF4X3BhY2tldF9zaXplLCBjaGFubmVsLCBSQVcx
+Mzk0X0lTT19TUEVFRF8xMDAsIG1vZGUsCiAJCSAgICAgICBpcnFfaW50ZXJ2YWwsIFJBVzEzOTRf
+SU9DX0lTT19SRUNWX0lOSVQpKQogCQlyZXR1cm4gLTE7CiAKQEAgLTI0Miw3ICsyNDUsNyBAQCBp
+bnQgcmF3MTM5NF9pc29fbXVsdGljaGFubmVsX3JlY3ZfaW5pdChyCiAJCQkJICAgICAgIGludCBp
+cnFfaW50ZXJ2YWwpCiB7CiAJLyogYW55IHNwZWVkIHdpbGwgd29yayAqLwotCWlmKGRvX2lzb19p
+bml0KGhhbmRsZSwgYnVmX3BhY2tldHMsIG1heF9wYWNrZXRfc2l6ZSwgLTEsIFJBVzEzOTRfSVNP
+X1NQRUVEXzEwMCwKKwlpZihkb19pc29faW5pdChoYW5kbGUsIGJ1Zl9wYWNrZXRzLCBtYXhfcGFj
+a2V0X3NpemUsIC0xLCBSQVcxMzk0X0lTT19TUEVFRF8xMDAsIFJBVzEzOTRfRE1BX09IQ0lfQlVG
+RkVSRklMTCAvKmZvciB0aGUgbHlueCBjaGlwIHRoaXMgcGFyYW1ldGVyIHdpbGwgYmUgaWdub3Jl
+ZCovLAogCQkgICAgICAgaXJxX2ludGVydmFsLCBSQVcxMzk0X0lPQ19JU09fUkVDVl9JTklUKSkK
+IAkJcmV0dXJuIC0xOwogCmRpZmYgLWJ1cCBzcmMva2VybmVsLXJhdzEzOTQuaCBzcmMucGF0Y2hl
+ZC9rZXJuZWwtcmF3MTM5NC5oCi0tLSBzcmMva2VybmVsLXJhdzEzOTQuaAlTdW4gTm92ICA5IDIw
+OjQ2OjIwIDIwMDMKKysrIHNyYy5wYXRjaGVkL2tlcm5lbC1yYXcxMzk0LmgJTW9uIE5vdiAxMCAw
+ODozMjozOCAyMDAzCkBAIC0xNTEsNiArMTUxLDggQEAgc3RydWN0IHJhdzEzOTRfaXNvX2NvbmZp
+ZyB7CiAJLyogeG1pdCBvbmx5IC0gaXNvIHRyYW5zbWlzc2lvbiBzcGVlZCAqLwogCV9fdTggc3Bl
+ZWQ7CiAKKyAgIF9fdTggZG1hX21vZGU7CisKIAkvKiBtYXguIGxhdGVuY3kgb2YgYnVmZmVyLCBp
+biBwYWNrZXRzICgtMSBpZiB5b3UgZG9uJ3QgY2FyZSkgKi8KIAlfX3MzMiBpcnFfaW50ZXJ2YWw7
+CiB9OwpkaWZmIC1idXAgc3JjL3JhdzEzOTQuaCBzcmMucGF0Y2hlZC9yYXcxMzk0LmgKLS0tIHNy
+Yy9yYXcxMzk0LmgJU3VuIE5vdiAgOSAyMDo0NjoyMCAyMDAzCisrKyBzcmMucGF0Y2hlZC9yYXcx
+Mzk0LmgJTW9uIE5vdiAxMCAxMjoxNTo0MyAyMDAzCkBAIC01NSw2ICs1NSwxNCBAQCBlbnVtIHJh
+dzEzOTRfaXNvX3NwZWVkIHsKIAlSQVcxMzk0X0lTT19TUEVFRF80MDAgPSAyLAogfTsKIAorLyog
+dmFsdWVzIGZvciB0aGUgZG1hIG1vZGUgd2hlbiByZWNlaXZpbmcgaXNvIGRhdGEsIG9oY2kKKyBi
+YW9yZHMgc3VwcG9ydCB0d28gZGlmZmVyZW50IG1vZGVzLCBseW54IG9ubHkgb25lKi8KK2VudW0g
+cmF3MTM5NF9pc29fZG1hX3JlY3ZfbW9kZSB7CisgICBSQVcxMzk0X0RNQV9ERUZBVUxUPTAsICAg
+ICAgICAgICAgICAgIC8qIHVzZSB0aGUgZGVmYXVsdCBtb2RlLCB0aGlzIGlzIEJVRkZFUkZJTEwg
+Zm9yIG9oY2kgYmFvcmRzKi8KKyAgIFJBVzEzOTRfRE1BX09IQ0lfQlVGRkVSRklMTD0xLCAgICAg
+ICAgLyogQlVGRkVSX0ZJTEwgbW9kZSBmb3Igb2hjaSBib2FyZHMqLworICAgUkFXMTM5NF9ETUFf
+T0hDSV9QQUNLRVRfUEVSX0JVRkZFUj0yICAvKiBQQUNLRVRfUEVSX0JVRkZFUiBtb2RlIGZvciBv
+aGNpIGJvYXJkcyovCit9OworCiAvKiByZXR1cm4gdmFsdWVzIGZyb20gaXNvY2hyb25vdXMgeG1p
+dC9yZWN2IGhhbmRsZXJzICovCiAKIGVudW0gcmF3MTM5NF9pc29fZGlzcG9zaXRpb24gewpAQCAt
+MTEwLDYgKzExOCw3IEBAIGludCByYXcxMzk0X2lzb19yZWN2X2luaXQocmF3MTM5NGhhbmRsZV8K
+IAkJCSAgdW5zaWduZWQgaW50IGJ1Zl9wYWNrZXRzLAogCQkJICB1bnNpZ25lZCBpbnQgbWF4X3Bh
+Y2tldF9zaXplLAogCQkJICB1bnNpZ25lZCBjaGFyIGNoYW5uZWwsCisgICAgICAgICAgIGVudW0g
+cmF3MTM5NF9pc29fZG1hX3JlY3ZfbW9kZSBtb2RlLAogCQkJICBpbnQgaXJxX2ludGVydmFsKTsK
+IAogaW50IHJhdzEzOTRfaXNvX211bHRpY2hhbm5lbF9yZWN2X2luaXQocmF3MTM5NGhhbmRsZV90
+IGhhbmRsZSwK
 
-I presume these frame rates are used for two purposes:
-
-    * To tell the camera at what frame rate to run (by writing the value
-      into one of its control registers);
-    * To determine how much bandwidth is needed for the iso channel that
-      will be used to transport the captured image data.
-
-My point (question) is I think these purposes need to be split.
-
-Cheers,
-    Irv.
-
---------------090605000306050605000704
-Content-Transfer-Encoding: 7bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="us-ascii"
-
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-<html>
-<head>
-  <meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1">
-  <title></title>
-</head>
-<body text="#000000" bgcolor="#ffffff">
-Hi Dan,<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <pre wrap="">As one of the developers, I can assure you ... None of
-the Linux 1394 drivers, libraw1394, or libdc1394 is allocating
-bandwidth.</pre>
-</blockquote>
-I meant "requesting"&nbsp; Sorry.<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <blockquote type="cite">
-    <blockquote type="cite">
-      <pre wrap="">How are you observing this?
-      </pre>
-    </blockquote>
-    <pre wrap="">I can only run three cameras at 400 Mb/s and one at 200 Mb/s.
-    </pre>
-  </blockquote>
-  <pre wrap=""><!---->Not a very meaningful observation.</pre>
-</blockquote>
-Let me be a bit more specific.&nbsp; One camera at 1024x768 YUV422 pixels at
-7.5 frames per second is 90 Mb/s.&nbsp; Three cameras "fit" in the 320 Mb/s
-available for iso transmission on an S400 bus, with 50 Mb/s left over,
-which is not enough for a fourth camera.<br>
-<br>
-If I put a fiber-optic bridge that can only do 200 Mb/s between the
-computer and the hub (to which the cameras are connected), I can only
-do iso from one camera.&nbsp; These seems reasonable since there is now only
-160 Mb/s available, and two cameras would require 180 Mb/s.<br>
-<br>
-If I try to start iso transmission on one more camera than there's
-bandwidth for, the 1394 system "fails" and all of the other running iso
-transmissions stop.<br>
-<br>
-The problem is, I don't need the bandwidth that goes with 7.5 fps, but
-I seem to be paying for it.<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <pre wrap="">Yes, because linux1394 is an IRM, so it has code to handle transactions
-on these registers. However, it does not do any allocation automatically
-when isochronous activity is started.</pre>
-</blockquote>
-Without getting into semantic hair-splitting about "allocating" versus
-"requesting", who is actually asking for bandwidth?&nbsp; I assume
-somewhere, somebody is.<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <blockquote type="cite">
-    <pre wrap="">I've also seen a table-based translation of format, mode and frame
-rate into "quadlets per packet", which appears to be translated
-    </pre>
-  </blockquote>
-  <pre wrap=""><!---->Yes, in libdc1394.</pre>
-</blockquote>
-What's this for if it has nothing to do with bandwidth?<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <blockquote type="cite">
-    <pre wrap="">somewhere else into the bandwidth allocation units (time slices of
-about 20 nanoseconds) used by the IRM.
-    </pre>
-  </blockquote>
-  <pre wrap=""><!---->No, this does not exist.</pre>
-</blockquote>
-Oh, this surprises me.&nbsp; I guess I don't understand 1394 as well as I
-thought I did.<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <pre wrap="">Some of my DV/Analog converters/cameras were allocating bandwidth
-even though they were not actively transmitting or not releasing
-bandwidth properly or something, which was causing me problems because
-bandwidth runs out quickly. </pre>
-</blockquote>
-I'm using IIDC 1.3 compliant cameras.&nbsp; They're not allowed to allocate
-(or even request) bandwidth.<br>
-<blockquote type="cite"
- cite="mid1068420318.18076.120.camel@kino.dennedy.org">
-  <pre wrap="">What application that uses libdc1394 are you using? Maybe it is the
-culprit.</pre>
-</blockquote>
-Who me, a culprit?&nbsp; I've written my own application on top of
-libdc1394.&nbsp; Here's the list of calls I make, in order:<br>
-<ol>
-  <li>dc1394_create_handle</li>
-  <li>dc1394_get_camera_nodes<br>
-  </li>
-  <li>dc1394_get_camera_info<br>
-  </li>
-  <li>dc1394_init_camera</li>
-  <li>dc1394_dma_setup_capture</li>
-  <li>A number of feature-related calls to set gain, shutter, etc.</li>
-  <li>dc1394_set_trigger_mode</li>
-  <li>dc1394_set_trigger_on_off (to "on")</li>
-  <li>dc1394_start_iso_transmission<br>
-  </li>
-</ol>
-The only call that has any potential relationship to bandwidth is
-dc1394_dma_setup_capture, in which I can specify the frame rate using
-one of the predefined values (60 .. 1.875 fps encoded as 37 .. 32).&nbsp;
-The Sony DFW-X700 supports only 15 and 7.5 fps, so I would get an error
-if I called dc1394_dma_setup_capture with a lower frame rate (e.g., to
-"trick" the system).<br>
-<br>
-I see that the library also provides a dc1394_set_video_framerate
-function, but this too uses the set of predefined values mandated by
-the IIDC 1.3 standard.<br>
-<br>
-I presume these frame rates are used for two purposes:<br>
-<ul>
-  <li>To tell the camera at what frame rate to run (by writing the
-value into one of its control registers);</li>
-  <li>To determine how much bandwidth is needed for the iso channel
-that will be used to transport the captured image data.</li>
-</ul>
-My point (question) is I think these purposes need to be split.<br>
-<br>
-Cheers,<br>
-&nbsp;&nbsp;&nbsp; Irv.<br>
-</body>
-</html>
-
---------------090605000306050605000704--
+--========GMXBoundary296781068465179--
 
 
 
