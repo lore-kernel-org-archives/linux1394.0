@@ -1,39 +1,40 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PROBLEM] ohci1394 oops under 2.6.3-rc2
-Message-ID: <20040210181657.GI24424@phunnypharm.org>
-References: <200402110612.15283.harisri@bigpond.com> <1076407816.933.4.camel@gaston>
-Mime-Version: 1.0
-In-Reply-To: <1076407816.933.4.camel@gaston>
+Message-ID: <4028FA24.6080309@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
+Subject: Re: raw1394 iso transmits
+References: <4028C0E5.5090803@espycorp.com>
+In-Reply-To: <4028C0E5.5090803@espycorp.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 10 10:24:01 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Feb 10 07:38:06 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-Cc: Srihari Vijayaraghavan <harisri@bigpond.com>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Feb 10, 2004 at 09:10:16PM +1100, Benjamin Herrenschmidt wrote:
-> On Wed, 2004-02-11 at 06:12, Srihari Vijayaraghavan wrote:
-> > eth1: 100Mbps Full-duplex operation.
-> > ohci1394: $Rev: 1097 $ Ben Collins <bcollins@debian.org>
-> > ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[11]  MMIO=[e3006000-e30067ff]  
-> > Max Packet=[4096]
-> > Badness in kobject_get at lib/kobject.c:431
-> 
-> Same oops 100% reproduceable at boot on the G5 here
-> 
-> Haven't had time to investigate before leaving work.
+Rich Natale wrote:
+> I am working on a project where I am receiving iso packets from a tuner 
+> and everything is working fine in that configuration. However, another 
+> piece of this project is to simulate the tuner which requires me to 
+> transmit iso packets. When I attempt this, my system hangs immediately 
+> and only responds to a power cycle. I then attempted to use sendiso, but 
+> I get the same result. I tried sendiso on another computer and again, it 
+> hung. Both of these computers are running Redhat 9.0. libraw1394 is at 
+> 0.9.0-8. Is there a known issue with iso xmits in this driver?
 
-I haven't been able to reproduce this damn problem at all, and nothing
-changed in nodemgr.c between the time it showed up and when people
-report it was working.
+There are two APIs for iso transmission in libraw1394. The old one 
+(which is the only one supported by libraw1394-0.9.0; it provides the 
+functions raw1394_start_iso_write raw1394_iso_write) worked reasonably 
+on pcilynx cards, but never worked well on ohci cards.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Libraw1394 0.10.0 introduced the new "rawiso API" (it also requires 
+Linux 2.4.21 or higher). Therefore the old API is now deprecated. The 
+new rawiso API should work much better (at least with ohci cards; 
+unfortunately it was not yet ported to the pcilynx driver).
+
+Therefore the sendiso example (which uses the old API) is no good one...
+
+Manfred
+
 
 
 
