@@ -1,34 +1,42 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: HDD not detected in kernel >=2.6.4
-Message-ID: <20040602025832.GI11678@phunnypharm.org>
-References: <200406012325.27531.Andreas.Klauer@metamorpher.de>
+Subject: Re: Hotplugging in a 2.6 kernel module
+Message-ID: <20040602025626.GH11678@phunnypharm.org>
+References: <DB3BD9C8-B376-11D8-8085-000A95B342EC@monitzer.com>
 Mime-Version: 1.0
-In-Reply-To: <200406012325.27531.Andreas.Klauer@metamorpher.de>
+In-Reply-To: <DB3BD9C8-B376-11D8-8085-000A95B342EC@monitzer.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  1 20:39:06 2004
+Date: Tue Jun  1 20:37:07 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andreas Klauer <Andreas.Klauer@metamorpher.de>
+To: Andreas Monitzer <1394@monitzer.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jun 01, 2004 at 11:25:27PM +0200, Andreas Klauer wrote:
+On Tue, Jun 01, 2004 at 04:53:27AM +0200, Andreas Monitzer wrote:
 > Hi,
 > 
-> I have an Oxford911 enclosure which holds two devices, 
-> one HDD and one DVD recorder, as Master/Slave pair on
-> a single IDE cable. In 2.6.2 and 2.6.3 both work fine.
+> I'm developing a kernel module for an ieee1394 device on Linux 2.6.6 
+> (on Debian testing).
+> The module itself is working fine, I can detect bus resets, read all 
+> devices on the bus, etc.
 > 
-> However, in Linux 2.6.4 and up to 2.6.7-r2 (most recent
-> SVN version of Linux1394 drivers), the HDD is no longer
-> detected. The DVD recorder still works, though.
+> However, I can't get hotplugging to work. I've set the 
+> ieee1394_device_id structure to the correct values (matching on vendor 
+> id and model id), then I'm trying to get that probe-callback from the 
+> hpsb_protocol_driver->driver structure, but that never happens (I only 
+> get bus resets when unplugging/re-plugging the device). Is there 
+> anything obvious I'm missing? I've scanned through all available 
+> drivers multiple times, but I can't find anything I might have missed.
+> I'm calling both hpsb_register_highlevel and hpsb_register_protocol on 
+> init, add_host and remove_host are working fine, too.
+> 
+> I'd be very grateful if someone could give me some pointers.
 
-Sounds like the same problem I was looking at last week (was that you?).
-Something changed in the way that the sbp2 device handles LUN's and it
-is only seeing the second LUN (lun 1, not seeing lun 0).
-
-I can try tracking this down, but someone else may get time before I do.
+So is there a device that matches that vendor/model? Have you cat the
+vendor and model nodes in the sysfs directory for that device, and also
+checked the /lib/modules/<ver>/modules.ieee1394map file to make sure it
+lists your mapping? Maybe you need to run depmod -a.
 
 -- 
 Debian     - http://www.debian.org/
