@@ -1,27 +1,31 @@
-Subject: Bandwidth and channel allocation
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Message-Id: <1058908615.14849.26.camel@localhost>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: libraw1394 release coming
+Message-ID: <20030721144557.GC1991@phunnypharm.org>
+References: <46C6A213F79E1D4DA73AB018C2CF615813D26A@deatcsstrmsx03.wins.fb.sony.de>
 Mime-Version: 1.0
+In-Reply-To: <46C6A213F79E1D4DA73AB018C2CF615813D26A@deatcsstrmsx03.wins.fb.sony.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 22 14:17:05 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Jul 21 07:54:10 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: "Tiedemann, Stephen" <tiedemann@sony.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello all, 
+On Mon, Jul 21, 2003 at 04:45:53PM +0200, Tiedemann, Stephen wrote:
+> It was attached (or is there somthing wrong with it?). I'll
+> attach it again. I have just tested if it works against
+> the current SVN version and it does so with just two minor
+> complains. I hope it follows the rules.
 
-I want to start isoch transmission on a node. Therefore I need to find a
-free channel. How is this done with libraw1394?
-Also I would have to allocate bandwidth on the bus for this
-transmission. How could this be done?
+Just shoot me. I should know better than to respond to email 20 minutes
+after waking up.
 
-I guess I have to send phy packets?!? But I do not find any
-documentation on this. Could anybody point me to the right direction?
-
-Thanks, 
- -Arne
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
