@@ -1,41 +1,31 @@
-Message-ID: <20040205223219.61401.qmail@web40605.mail.yahoo.com>
-From: Vladimir Avdonin <vldmrrr@yahoo.com>
-Subject: patch for config-rom-2.4/highlevel.c
-MIME-Version: 1.0
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: raw1394 bandwidth allocation
+Message-ID: <20040205083757.GA32686@localhost>
+Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+References: <20040204085816.GA15956@localhost> <200402042111.i14LBCSq011729@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200402042111.i14LBCSq011729@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  5 14:33:13 2004
+Date: Thu Feb  5 00:39:08 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Hi,
+Reply to the mail from Stefan Richter (stefanr@s5r6.in-berlin.de):
 
-This is to correct hpsb_unregister_addrspace failing because the host is not
-saved in hpsb_register_addrspace.
-
-Thanks
-
-Vladimir
-
---- config-rom-2.4/highlevel.c  2004-02-05 15:57:32.000000000 -0600
-+++ ../../UMAX/Prog/uclinux/Firewire/config-rom-2.4/highlevel.c 2004-02-04
-17:46:49.000000000 -0600
-
-@@ -395,6 +395,7 @@
-         as->op = ops;
-         as->start = start;
-         as->end = end;
-+         as->host = host;
-
-         write_lock_irqsave(&addr_space_lock, flags);
-         entry = host->addr_space.next;
+> Don't forget added kernel complexity and its implications.
 
 
-__________________________________
-Do you Yahoo!?
-Yahoo! Finance: Get your refund fast by filing online.
-http://taxes.yahoo.com/filing.html
+And finally one more reason to put the code into the kernel: 
+
+I can use it in our v4l2 driver for our video to firewire converter then 
+( which is a kernel driver ). 
+
+
+ -Arne
+
 
 
 
