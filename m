@@ -1,42 +1,32 @@
-From: Wang Zhi <wangzhi@liming.com>
-Message-ID: <001201c32a2f$a5f98ad0$0a0345a8@wangzhi>
-Subject: Please give me more detail about 1394 wire connection
+Message-ID: <3EDCD1C3.5060203@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
 MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_000F_01C32A72.B40C01F0"
+Subject: Re: Is a 1394-based wire connection between 2 Linux host feasible?
+References: <000f01c329b5$2f7fcd30$0a0345a8@wangzhi>
+In-Reply-To: <000f01c329b5$2f7fcd30$0a0345a8@wangzhi>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  3 17:22:03 2003
+Date: Tue Jun  3 09:51:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
+Wang Zhi wrote:
+> Hi,
+>     I have been think about a problem for several days. Is there a 
+> solution for 2 Linux hosts with a 1394 adapter card on each connected 
+> to one another through a wire? Each can send and receive packet to and 
+> from the other through user space APIs. Note that the data transfer 
+> should be reliable but without any TCP/IP protocol involved in.
+>     Anybody could help me?
 
-------=_NextPart_000_000F_01C32A72.B40C01F0
-Content-Type: text/plain; charset="gb2312"
-Content-Transfer-Encoding: base64
+We do exactly that. We have up to 5 embedded devices, all running uClinux which send data/take data from a central linux computation box, all over firewire. For simulations, we often replace the embedded devices with normal linux boxes so that we end up with many linux boxes all talking complete firewire based on the work and efforts of the linux1394 folks. We use the rawiso stuff... you'd have to share a little more about what the  nature of your app is, to get better feedback on whether the asynchronous or isochronous is better for you.
 
-QWxleCwNCiAgICBJIGFtIGEgbmV3YmllIHRvIDEzOTQuIFNvIHBsZWFzZSBnaXZlIG1lIG1vcmUg
-ZGV0YWlsIGFib3V0IHlvdXINCmFkdmljZS4gVGhhbmtzIQ0KICAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgDQo=
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-------=_NextPart_000_000F_01C32A72.B40C01F0
-Content-Transfer-Encoding: base64
-MIME-Version: 1.0
-Content-Type: text/plain; charset="gb2312"
-
-PCFET0NUWVBFIEhUTUwgUFVCTElDICItLy9XM0MvL0RURCBIVE1MIDQuMCBUcmFuc2l0aW9uYWwv
-L0VOIj4NCjxIVE1MPjxIRUFEPg0KDQo8TUVUQSBjb250ZW50PSJNU0hUTUwgNi4wMC4yNjAwLjAi
-IG5hbWU9R0VORVJBVE9SPg0KPFNUWUxFPjwvU1RZTEU+DQo8L0hFQUQ+DQo8Qk9EWSBiZ0NvbG9y
-PSNmZmZmZmY+DQo8RElWPjxGT05UIHNpemU9Mj5BbGV4LDwvRk9OVD48L0RJVj4NCjxESVY+PEZP
-TlQgc2l6ZT0yPiZuYnNwOyZuYnNwOyZuYnNwOyBJIGFtIGEgbmV3YmllIHRvIDEzOTQuIFNvIHBs
-ZWFzZSBnaXZlIG1lIA0KbW9yZSBkZXRhaWwgYWJvdXQgeW91ciBhZHZpY2UuIFRoYW5rcyE8L0ZP
-TlQ+PC9ESVY+DQo8RElWPjxGT05UIHNpemU9Mj4mbmJzcDsmbmJzcDsmbmJzcDsgJm5ic3A7Jm5i
-c3A7Jm5ic3A7ICZuYnNwOyZuYnNwOyZuYnNwOyANCiZuYnNwOyZuYnNwOyZuYnNwOyAmbmJzcDsm
-bmJzcDsmbmJzcDsgJm5ic3A7Jm5ic3A7Jm5ic3A7ICZuYnNwOyZuYnNwOyZuYnNwOyANCiZuYnNw
-OyZuYnNwOyZuYnNwOyAmbmJzcDsmbmJzcDsmbmJzcDsgPC9GT05UPjwvRElWPjwvQk9EWT48L0hU
-TUw+DQo=
-
-------=_NextPart_000_000F_01C32A72.B40C01F0--
 
 
 
