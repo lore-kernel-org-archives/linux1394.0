@@ -1,55 +1,75 @@
-Message-ID: <405336BB.3030005@bitplanet.net>
-From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-MIME-Version: 1.0
-Subject: Re: Nosy status
-References: <4052517E.3080902@controlnet.com>
-In-Reply-To: <4052517E.3080902@controlnet.com>
+Subject: Re: issue sending DV using dvconnect
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040312163506.26298.qmail@web40413.mail.yahoo.com>
+References: <20040312163506.26298.qmail@web40413.mail.yahoo.com>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-H2JKv2da6hyoXz7s3Xwv"
+Message-Id: <1079191776.9874.20.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar 13 08:29:35 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Mar 13 07:31:01 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
+To: Todd <to_dd@yahoo.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Mark Knecht wrote:
-> Kristian,
->    Please excuse me cross posting, but I don't remember who on which 
-> lists wanted to know about running this cool little program.
-> 
->    I made a lot of headway today getting ready to run nosy. I took one 
-> of my lab machines and completely switched it over from Redhat to Gentoo 
-> 2004.0, installed the PCI Lynx, got the Nosy code from your web page, 
-> got it built and was been able to insmod the nosy driver.
+--=-H2JKv2da6hyoXz7s3Xwv
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-That's pretty cool.  And it works fine with the fw-depot pci-lynx card?
+On Fri, 2004-03-12 at 11:35, Todd wrote:
+> I'm having a problem with the dvconnect application.=20
+> The capture function works perfectly.  I'm having the
+> issue when I attempt to send DV to a Pinnacle Systems
+> MovieBoxDV.=20=20
 
->    Unfortunately, when I first tried to run `dump` it segfaulted. It 
-> took me quite awhile to figure out that it actually *requires* me to 
-> choose a view! Once I did that I started getting results:
+> 1. Power up the Pinnacle Movie DV, the video output is
+> a "black screen".
+> 2. run the following:
+>    # ./dvconnect -s kag.dv
+>    the video screen briefly flashes grey blocks, then
+> switches to colorbars.
 
-Ugh, that's not very userfriendly :)  But it should default to packet 
-view if nothing is specified; both the tar.gz snapshot and the svn 
-version does this.  I doesn't crash for me, could you try to run it 
-under gdb to get a stack-trace?  Just do
+Have you tried using dv1394? It is generally a better approach than
+things based upon video1394.
 
-	$ gdb dump
-	(gdb) run
+> 3. run the command from the README.dvconnect
+>    # ./dvconnect -s --syt-offset=3D11000 <kag.dv=09
+>    a segmentation fault occurs
 
-and when it crashes type at the gdb prompt:
+Just remove the '<'
+If you really want to read from stdin you now have to put '-- ' on the
+command line.
 
-	(gdb) bt
+> It looks like the "poptGetNextOpt" function call from
+> the following section of code causes the segmentation
+> fault.
 
-[...]
+popt is an abomination, but I do not believe the lib itself is the
+problem. Anyway, you are using an old version of libdv and dvconnect,
+and I can not reproduce the problem; so, it must already be fixed.
 
-> Great work my friend, and thanks again for the quick pointer to the 
-> folks I got the PCI Lynx card from. So far it all looks quite good and 
-> useful. I can generate bus resets using gscanbus and see what's 
-> happening quite nicely.
+> Here are some details on my configuration:
+>   RedHat 8, 2.4.18
 
-Good stuff, glad to hear that it's useful.
+Oh, I see, dv1394 is not generally available on this version of the
+kernel unless RedHat's highly customised kernel adds a much newer
+version of ieee1394.
 
-Kristian
+
+
+--=-H2JKv2da6hyoXz7s3Xwv
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQBAUyjgRYZi/OsSN+sRAmFXAKCTpJSLvMexKQ+Fq9Hc2g8bTMqHzwCg4xA6
+JiELLFM1fZy8+HxTfPBO5w8=
+=xLy7
+-----END PGP SIGNATURE-----
+
+--=-H2JKv2da6hyoXz7s3Xwv--
+
 
 
 
