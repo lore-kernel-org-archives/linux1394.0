@@ -1,32 +1,16 @@
-From: "Jacob \(Jack\) Gryn" <jgryn@cs.yorku.ca>
 Subject: RE: [Coriander-devel] Coriander CVS Bugs
-MIME-Version: 1.0
-In-Reply-To: <1100850639.982.109.camel@spiff>
-Message-ID: <E1CV9fH-0000H8-R7@sc8-sf-mx2.sourceforge.net>
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <200411190705.iAJ74vfn007329@gaia.elec.ucl.ac.be>
+References: <200411190705.iAJ74vfn007329@gaia.elec.ucl.ac.be>
+Message-Id: <1100850639.982.109.camel@spiff>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 19 06:24:14 2004
-Content-Type: text/plain;
-	charset="US-ASCII"
+Date: Thu Nov 18 23:56:04 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Damien Douxchamps' <d.douxchamps@tele.ucl.ac.be>
-Cc: 'coriander devel list' <coriander-devel@lists.sourceforge.net>, 'linux 1394 development list' <linux1394-devel@lists.sourceforge.net>
-
-Meanwhile, maybe we should find out exactly what this limit is and limit the
-# of DMA buffers to be allocated to just under that limit (it would need to
-change at different resolutions and bpp levels).  This should hopefully
-prevent crashes.
-
-Jack
-
------Original Message-----
-From: coriander-devel-admin@lists.sourceforge.net
-[mailto:coriander-devel-admin@lists.sourceforge.net] On Behalf Of Damien
-Douxchamps
-Sent: Friday, November 19, 2004 2:51 AM
-To: Jacob (Jack) Gryn
-Cc: coriander devel list; linux 1394 development list
-Subject: RE: [Coriander-devel] Coriander CVS Bugs
+To: "Jacob (Jack) Gryn" <jgryn@cs.yorku.ca>
+Cc: coriander devel list <coriander-devel@lists.sourceforge.net>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
 Hi Jacob, all,
 
@@ -41,8 +25,7 @@ On Fri, 2004-11-19 at 16:04, Jacob (Jack) Gryn wrote:
 > 1280x960 at 16bpp uses about 2.34MB/frame, 10 frames is about 23.4 megs (I
 > guess this limit must be somewhere between 23.4 and 36.6 megs)
 > 
-> The question now is: where does this DMA buffer limit come from?  Can it
-be
+> The question now is: where does this DMA buffer limit come from?  Can it be
 > extended?
 
 The reason behind this '30ish MB' limit for the DMA buffer is unknown to
@@ -221,18 +204,6 @@ Damien
  ('-   PhD Student / Research Assistant
  //\   Image Processing Group, Communications Lab, UCL, Belgium
  V_/_  http://www.tele.ucl.ac.be/view-people.php?id=46
-
-
-
--------------------------------------------------------
-This SF.Net email is sponsored by: InterSystems CACHE
-FREE OODBMS DOWNLOAD - A multidimensional database that combines
-robust object and relational technologies, making it a perfect match
-for Java, C++,COM, XML, ODBC and JDBC. www.intersystems.com/match8
-_______________________________________________
-Coriander-devel mailing list
-Coriander-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/coriander-devel
 
 
 
