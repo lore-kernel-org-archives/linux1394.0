@@ -1,59 +1,260 @@
-Subject: Re: Deprecating speed map
+Subject: Re: Incremental Bus Scan
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3F7B4887.4000805@bitplanet.net>
-References: <3F7B4887.4000805@bitplanet.net>
-Message-Id: <1065048920.6656.588.camel@stevek.sncorp.intranet.com>
+In-Reply-To: <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
+References: <3F7765DB.1010801@bitplanet.net>
+	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>
+	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>
+	 <3F78B162.7030200@bitplanet.net>
+	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
+	 <3F79BA9A.1000206@bitplanet.net>
+	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
+Message-Id: <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="=-62PD9WDx9glHrkwc6bMN"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct  1 15:56:03 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: base64
+Date: Wed Oct  1 15:08:06 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-T24gV2VkLCAyMDAzLTEwLTAxIGF0IDE0OjM1LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
-Og0KPiBIaSwNCj4gDQo+IEFub3RoZXIgdGhpbmcgSSdsZCBsaWtlIHRvIGRpc2N1c3MsIGluIHJl
-bGF0aW9uIHRvIHRoZSBpbmNyZW1lbnRhbCBidXMgDQo+IHNjYW4gYWxnb3JpdGhtLCBpcyBkZXBy
-ZWNhdGluZyB0aGUgc3BlZWQgbWFwLiAgV2hlbiBJIHNheSBzcGVlZCBtYXAsIEkgDQo+IHNwZWNp
-ZmljYWxseSBtZWFuIHRoZSBhZGRyZXNzIHJhbmdlIGZyb20gMHhmZmZmZjAwMDIwMDAgdG8gDQo+
-IDB4ZmZmZmYwMDAzMDAwLCB3aGVyZSByZW1vdGUgbm9kZXMgY2FuIGxvb2t1cCBtYXggcGh5IHNw
-ZWVkIGJldHdlZW4gYW55IA0KPiB0d28gbm9kZXMuICBJbnRlcm5hbGx5LCB3ZSB3aWxsIG9mIGNv
-dXJzZSBzdGlsbCBuZWVkIHRoZSBhYmlsaXR5IHRvIA0KPiBjb21wdXRlIHRoZSBtYXggc3BlZWQg
-d2UgY2FuIHVzZSB0byBzZW5kIHBhY2tldHMgdG8gYSBkZXN0aW5hdGlvbiBub2RlLg0KPiANCj4g
-VGhlIDEzOTRhLTIwMDAgYW1lbmRtZW50IHRvIHRoZSBzdGFuZGFyZCBvYnNvbGV0ZXMgdGhlIHNw
-ZWVkIG1hcCANCj4gKHNlY3Rpb24gMTAuMjQpLCBzaW5jZSB3aXRoIHRoZSBpbnRyb2R1Y3Rpb24g
-b2YgdGhlIGxpbmtfc3BkIGZpZWxkIGluIA0KPiB0aGUgYnVzIGluZm8gYmxvY2ssIHRoZSBpbmZv
-cm1hdGlvbiBpbiB0aGUgc3BlZWQgbWFwIGNvdWxkIGJlIGludmFsaWQuDQo+IA0KPiBXaXRoIHRo
-ZSBpbmNyZW1lbnRhbCBidXMgc2NhbiBpbiBwbGFjZSwgSSB3YW50IHRvIHVzZSB0aGUgdG9wb2xv
-Z3kgZ3JhcGggDQo+IHRvIGNhbGN1bGF0ZSB0aGUgc3BlZWQgbWFwLCBhbmQgdGhlIGJ1aWxkX3Nw
-ZWVkX21hcCgpIGZ1bmN0aW9uIGluIA0KPiBpZWVlMTM5NF9jb3JlLmMgd2lsbCBoYXZlIHRvIGdv
-LiAgV2hlbiB0aGUgc3BlZWQgbWFwIGNhbGN1bGF0aW9uIGlzIA0KPiBiYXNlZCBvbiB0aGUgdG9w
-b2xvZ3kgZ3JhcGggc3RydWN0dXJlLCB3ZSBjYW4gYmV0dGVyIHN1cHBvcnQgdGhlIA0KPiBsaW5r
-X3NwZCBwYXJhbWV0ZXIsIHNpbmNlIHdlIG9ubHkgbmVlZCB0byByZWFkIGl0IG9uIHRoZSBpbml0
-aWFsIGRldmljZSANCj4gcHJvYmUuICBMaWtld2lzZSwgdGhlIHRvcG9sb2d5IGdyYXBoIGJldHRl
-ciBzdXBwb3J0cyBwcm9wZXIgMTM5NGIgc3BlZWQgDQo+IGNhbGN1bGF0aW9uLCB3aGVyZSB5b3Ug
-aGF2ZSB0byBzZW5kIHBoeSByZW1vdGUgYWNjZXNzIHBhY2tldHMgdG8gcmVhZCANCj4gb3V0IHBv
-cnQgc3BlZWRzIGZvciBhIHJlbW90ZSBwaHkuICBUaGUgcG9ydCBzcGVlZHMgY2FuIGJlIHN0b3Jl
-ZCBpbiB0aGUgDQo+IHRvcG9sb2d5IGdyYXBoIHN0cnVjdHVyZSwgc28gd2UgYWxzbyBvbmx5IG5l
-ZWQgdG8gcmVhZCB0aGVtIG9uIHRoZSANCj4gaW5pdGlhbCBkZXZpY2UgcHJvYmUuDQo+IA0KPiBJ
-dCBpcyBwb3NzaWJsZSB0byBjYWxjdWxhdGUgYWxsIHRoZSBtYXggc3BlZWRzIHdpdGggdGhlIHRv
-cG9sb2d5IG1hcCANCj4gY29kZSwgYnV0IEknbGQgcmF0aGVyIG5vdCBzdXBwb3J0IGl0LiBJIGRv
-bid0IHRoaW5rIHRoZSBzcGVlZCBtYXAgaXMgDQo+IHVzZWQgbXVjaCAoSSBoYXZlbid0IHNlZW4g
-YW55IGRldmljZSBhY2Nlc3MgaXQpLCBidXQgd2UgY291bGQgcmVnaXN0ZXIgDQo+IGFuIGFkZHJl
-c3MgaGFuZGxlciBmb3IgdGhlIHNwZWVkX21hcCB0aGF0IGp1c3QgcmV0dXJucyBTMTAwLCBzbyB3
-ZSBkb24ndCANCj4gYnJlYWsgb2xkIGFwcGxpY2F0aW9ucyB0aGF0IG5lZWQgdGhpcy4gQmVzaWRl
-cywgdGhlIHNwZWVkIG1hcCB0YWtlcyB1cCANCj4gNGtiIG9mIG1lbW9yeSB0aGF0IGNvdWxkIGJl
-IHNldCBmcmVlLCByZWN5Y2xlZCBvciBkb25hdGVkIHRvIGNoYXJpdHkuDQo+IA0KPiBUaG91Z2h0
-cz8NCg0KU291bmRzIGdvb2QgdG8gbWUuICBBIHF1aWNrIGdyZXAgb2YgdGhlIGtlcm5lbCBjb2Rl
-IHNob3dzIHRoYXQgZXRoMTM5NA0KYW5kIHNicDIgYXJlIHRoZSBvbmx5IHVzZXJzIG9mIGl0IGFu
-ZCBhIGR1bW15IHZhbHVlIGNvdWxkIGJlIHVzZWQgaW4gdGhlDQpldGgxMzk0IGNhc2UgYW55d2F5
-IHNpbmNlIGl0IG9ubHkgbG9va3MgdXAgdGhlIHNwZWVkIG9mIGRhdGEgcGFja2V0cw0KZGVzdGlu
-ZWQgZm9yIGl0c2VsZi4gIElmIHRoZXJlIGFyZSBubyB1c2VyIHNwYWNlIHVzZXJzIG9mIFNQRUVE
-X01BUCB0aGVuDQpzaW1wbHkgY2h1Y2tpbmcgaXQgb3V0IHRoZSB3aW5kb3cgYW5kIG5vdCBoYW5k
-bGluZyByZXF1ZXN0cyB0byB0aGF0DQphZGRyZXNzIHJhbmdlIHdvdWxkIGJlIGNvbXBsaWFudCB3
-aXRoIDEzOTRhLTIwMDAuDQoNCkp1c3QgbXkgMiBjZW50cy4NCi0tIA0KU3RldmUgS2lubmViZXJn
-DQpBQ00gU3lzdGVtcywgSW5jLg0KKDkxNikgNDYzLTc5ODcNCmtpbm5lYmVyZ3N0ZXZlIGF0IGFj
-bXN5c3RlbXMgZG90IGNvbQ0KDQo=
+--=-62PD9WDx9glHrkwc6bMN
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
+
+On Tue, 2003-09-30 at 11:39, Steve Kinneberg wrote:
+> I haven't actually tried it out yet.  I do have an idea in mind for
+> determining what happens when a bus reset is initiated during the 3
+> phases of the bus reset.  Of course this would only test how a given PHY
+> manufacturer implemented their chip.  If I get the chance to do this
+> test, I'll be sure to report the results.
+
+I've done some testing with initiating bus resets at near the same
+time.  I've attached the code I used for testing.  The end result is
+that there is a moment in time where a second bus reset can be initiated
+but is not actually seen on the bus.
+
+The key to the testing is the rohci program whose sole purpose is to
+initiate a bus reset at a certain time.  The rohci program takes 2
+parameters: first is the base address of the OHCI chip, second is a time
+offset.  The rohci program directly reads the IsochronousCycleTimer
+register and writes the PhyControl register.  It'll initiate the bus
+reset when the seconds portion of the IsochronousCycleTimer register
+modulo 16 is 0 plus the passed in offset.  This allows for simple
+synchronization with issuing a bus reset from another machine also
+running rohci.  It's not perfect but close enough for this test.
+
+My test setup is 2 computers with OHCI adapters with a 6 port hub in
+between (generates 2 selfid packets) and the attached code.
+
+On one machine I always ran rohci with a time offset of 0 and varied the
+offset of the other machine.
+
+Case 1:  Resets very close - rohci with offset of 0x10:
+One bus reset with both nodes having initiated_reset set to 1.
+
+Raw output from node with offset of 0:
+ieee1394: local PHY: 02
+ieee1394: Node 00:  initiated_reset: 1
+ieee1394:     sid: 807f895a
+ieee1394: Node 01:  initiated_reset: 0
+ieee1394:     sid: 813f81d5
+ieee1394:     sid: 81816000
+ieee1394: Node 02:  initiated_reset: 1
+ieee1394:     sid: 827f8c5e
+
+
+Case 2: Resets fairly far apart - rohci with offset of 0x1800:
+Two bus resets with each node have initiated_reset set to 1 for their
+respective resets.
+
+Raw output from node with offset of 0:
+ieee1394: local PHY: 00
+ieee1394: Node 00:  initiated_reset: 1
+ieee1394:     sid: 807f8c5a
+ieee1394: Node 01:  initiated_reset: 0
+ieee1394:     sid: 813f8195
+ieee1394:     sid: 81817000
+ieee1394: Node 02:  initiated_reset: 0
+ieee1394:     sid: 827f895c
+ieee1394: local PHY: 02
+ieee1394: Node 00:  initiated_reset: 1
+ieee1394:     sid: 807f895a
+ieee1394: Node 01:  initiated_reset: 0
+ieee1394:     sid: 813f81d5
+ieee1394:     sid: 81816000
+ieee1394: Node 02:  initiated_reset: 0
+ieee1394:     sid: 827f8c5c
+
+
+Case 3: Resets at the right time to cause problems - rohci with offset
+of 0x100:
+One bus reset with only the second bus reset initiator having
+initiated_reset set to 1.
+
+Raw output from node with offset of 0:
+ieee1394: local PHY: 02
+ieee1394: Node 00:  initiated_reset: 1
+ieee1394:     sid: 807f895a
+ieee1394: Node 01:  initiated_reset: 0
+ieee1394:     sid: 813f81d5
+ieee1394:     sid: 81816000
+ieee1394: Node 02:  initiated_reset: 0
+ieee1394:     sid: 827f8c5c
+
+
+Basically, this shows that there is a possibility that an updated config
+rom will not be read if the initiated_reset bit is used to determine
+which node need to be checked.
+
+A possible work around to ensure that the initiated_reset algorithm is
+100% reliable is to have the node that issues a bus reset verify that
+its own initiated_reset bit is set and issue another bus reset if it is
+not.  This is only an idea and should probably be discussed further. 
+Keep in mind that not everyone will do such a reset verification.
+
+
+-- 
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
+--=-62PD9WDx9glHrkwc6bMN
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename=rohci.c
+Content-Type: text/x-c; name=rohci.c; charset=
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#include <endian.h>
+#include <byteswap.h>
+#if __BYTE_ORDER == __LITTLE_ENDIAN
+#define be32_to_cpu(quad)	bswap_32(quad)
+#define cpu_to_be32(quad)	bswap_32(quad)
+#define le32_to_cpu(quad)	(quad)
+#define cpu_to_le32(quad)	(quad)
+#else
+#define be32_to_cpu(quad)	(quad)
+#define cpu_to_be32(quad)	(quad)
+#define le32_to_cpu(quad)	bswap_32(quad)
+#define cpu_to_le32(quad)	bswap_32(quad)
+#endif
+
+#define failif(c, s) do{if(c){perror(s);exit(1);}}while(0)
+
+void parse_args(int argc, char **argv, unsigned int *addr, unsigned int *offset)
+{
+    if(argc == 3)
+    {
+        *addr = strtoul(argv[1], NULL, 16);
+        *offset = strtoul(argv[2], NULL, 16);
+    }
+    else
+    {
+        printf("rohci <addr> <offset>\n");
+        exit(1);
+    }
+
+}
+
+int main(int argc, char **argv)
+{
+    unsigned int addr, offset, truestart;
+    int mfd;
+    volatile unsigned int * volatile mem;
+
+    parse_args(argc, argv, &addr, &offset);
+
+    mfd = open("/dev/mem", O_RDWR);
+    failif(mfd < 0, "opening /dev/mem");
+
+    truestart = addr & (~0xfff);
+    /* printf("start: %08x\n", truestart); */
+
+    mem = mmap(0, 0x800, PROT_READ | PROT_WRITE, MAP_SHARED, mfd, truestart);
+    failif(mem == (void*)-1 , "mapping memory region");
+
+    while ((mem[0x0f0 / sizeof(u_int32_t)] & cpu_to_le32(0x1fff0000)) != 0 ||
+           (le32_to_cpu(mem[0x0f0 / sizeof(u_int32_t)]) & 0xfffff) < offset);
+
+    mem[0x0ec / sizeof(u_int32_t)] = cpu_to_le32(0x417f);
+
+    fsync(mfd);
+
+    munmap(mem, 0x800);
+    close(mfd);
+    return 0;
+}
+
+
+--=-62PD9WDx9glHrkwc6bMN
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename=reset_test.patch
+Content-Type: text/x-patch; name=reset_test.patch; charset=
+
+Index: ieee1394_core.c
+===================================================================
+--- ieee1394_core.c	(revision 1065)
++++ ieee1394_core.c	(working copy)
+@@ -229,6 +229,7 @@
+                 if (!sid->extended) {
+                         nodeid++;
+                         esid_seq = 0;
++                        HPSB_ERR("Node %02x:  initiated_reset: %d", sid->phy_id, sid->initiated_reset);
+                         
+                         if (sid->phy_id != nodeid) {
+                                 HPSB_INFO("SelfIDs failed monotony check with "
+@@ -252,6 +253,7 @@
+                         }
+                         esid_seq++;
+                 }
++                HPSB_ERR("    sid: %08x", be32_to_cpu(*((u32*)sid)));
+                 sid++;
+         }
+         
+@@ -368,6 +370,8 @@
+ 	if (!host->in_bus_reset)
+ 		HPSB_NOTICE("SelfID completion called outside of bus reset!");
+ 
++        HPSB_ERR("local PHY: %02x", phyid);
++
+         host->node_id = LOCAL_BUS | phyid;
+         host->is_root = isroot;
+ 
+@@ -1212,7 +1216,6 @@
+ 	ieee1394_procfs_entry->owner = THIS_MODULE;
+ #endif
+ 
+-	init_hpsb_highlevel();
+ 	if (init_csr())
+ 		return -ENOMEM;
+ 
+@@ -1291,6 +1294,7 @@
+ /** highlevel.c **/
+ EXPORT_SYMBOL(hpsb_register_highlevel);
+ EXPORT_SYMBOL(hpsb_unregister_highlevel);
++EXPORT_SYMBOL(hpsb_allocate_and_register_addrspace);
+ EXPORT_SYMBOL(hpsb_register_addrspace);
+ EXPORT_SYMBOL(hpsb_unregister_addrspace);
+ EXPORT_SYMBOL(hpsb_listen_channel);
+@@ -1324,7 +1328,6 @@
+ 
+ /** csr.c **/
+ EXPORT_SYMBOL(hpsb_update_config_rom);
+-EXPORT_SYMBOL(hpsb_get_config_rom);
+ 
+ /** dma.c **/
+ EXPORT_SYMBOL(dma_prog_region_init);
+
+--=-62PD9WDx9glHrkwc6bMN--
+
+
 
 
