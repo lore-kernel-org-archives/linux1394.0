@@ -1,39 +1,89 @@
-From: Dan Hollis <goemon@localhost>
-Subject: Re: 100% repeatable way to send firewire out to lunch permanently
- on 2.6.8.1
-Message-ID: <Pine.LNX.4.44.0409132244290.11370-100000@sasami.anime.net>
-MIME-Version: 1.0
+Subject: Hotplug patch
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Content-Type: multipart/mixed; boundary="=-YcXDGC9MpikW0w9ckbk+"
+Message-Id: <1095068842.7632.9.camel@spiff>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 13 22:52:18 2004
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Mon Sep 13 02:48:07 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org, stefanr@s5r6.in-berlin.de
+To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+Cc: rddunlap@osdl.org
 
-Stefan Richter writes:
-> What we see is not necessarily sbp2's fault, it may also be a bug
-> in one of the scsi drivers, or in the interaction between sbp2 and
-> scsi.
+--=-YcXDGC9MpikW0w9ckbk+
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-If I do:
+Hi all,
 
-echo "scsi remove-single-device 1 0 0 0" > /proc/scsi/scsi
+I have tested and updated a patch from Randy Dunlap that fixes missing
+entries in the modules.ieee1394map file. The patch is against latest SVN
+(1233).
 
-Then everything is perfectly fine and it survives. I can turn the drive 
-back on and sbp2 autodetects and re-installs the device.
+The patch adds the following entries for IIDC cameras that would not be
+detected otherwise:
 
-If I don't do this, then the system goes out to lunch as described, even 
-if I turn the drive back on. It never recovers from 'cat /proc/scsi/scsi' 
-which imho is a bug.
+video1394            0x0000000c  0x000000  0x000000 0x00a02d     0x000101
+video1394            0x0000000c  0x000000  0x000000 0x00a02d     0x000102
+raw1394              0x0000000c  0x000000  0x000000 0x00a02d     0x000101
+raw1394              0x0000000c  0x000000  0x000000 0x00a02d     0x000102
 
-Shouldn't sbp2 driver do the remove-single-device automatically? If the 
-device isn't opened by anything of course.
+Thanks for applying the patch,
 
-sbp2 certainly does the add-single-device automatically. 
-remove-single-device would be for completeness.
+Damien
 
--Dan
+-- 
+  _    Damien Douxchamps
+ ('-   PhD Student / Research Assistant
+ //\   Image Processing Group, Communications Lab, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/view-people.php?id=46
+
+--=-YcXDGC9MpikW0w9ckbk+
+Content-Disposition: attachment; filename=camera_hotplug.patch
+Content-Type: text/x-patch; name=camera_hotplug.patch; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
+
+diff -u trunk/raw1394.c trunk-new/raw1394.c
+--- trunk/raw1394.c	2004-07-08 16:29:51.000000000 +0200
++++ trunk-new/raw1394.c	2004-09-13 11:35:14.000000000 +0200
+@@ -2688,6 +2688,16 @@
+ 		.specifier_id	= CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
+ 		.version	= CAMERA_SW_VERSION_ENTRY & 0xffffff
+ 	},
++        {
++                .match_flags    = IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++                .specifier_id   = CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++                .version        = (CAMERA_SW_VERSION_ENTRY + 1) & 0xffffff
++        },
++        {
++                .match_flags    = IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++                .specifier_id   = CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++                .version        = (CAMERA_SW_VERSION_ENTRY + 2) & 0xffffff
++        },
+ 	{ }
+ };
+ 
+diff -u trunk/video1394.c trunk-new/video1394.c
+--- trunk/video1394.c	2004-07-08 16:29:51.000000000 +0200
++++ trunk-new/video1394.c	2004-09-13 11:35:32.000000000 +0200
+@@ -1256,6 +1256,16 @@
+ 		.specifier_id	= CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
+ 		.version	= CAMERA_SW_VERSION_ENTRY & 0xffffff
+ 	},
++        {
++                .match_flags    = IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++                .specifier_id   = CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++                .version        = (CAMERA_SW_VERSION_ENTRY + 1) & 0xffffff
++        },
++        {
++                .match_flags    = IEEE1394_MATCH_SPECIFIER_ID | IEEE1394_MATCH_VERSION,
++                .specifier_id   = CAMERA_UNIT_SPEC_ID_ENTRY & 0xffffff,
++                .version        = (CAMERA_SW_VERSION_ENTRY + 2) & 0xffffff
++        },
+ 	{ }
+ };
+ 
+
+--=-YcXDGC9MpikW0w9ckbk+--
 
 
 
