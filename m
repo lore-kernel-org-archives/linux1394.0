@@ -1,42 +1,49 @@
-Message-ID: <F6E1228667B6D411BAAA00306E00F2A5029D2F3F@pdc2.nestec.net>
-From: MINI MOL <mini@nestec.net>
-Subject: PCILynx snoop functionality
+From: Francois Retief <fgretief@sun.ac.za>
+Subject: Re: Dynamic ConfigROM Support
+References: <E19N8nD-0007AP-00@sc8-sf-list2.sourceforge.net> <200306040845.29547.fgretief@sun.ac.za> <20030604172418.GE10102@phunnypharm.org>
+In-Reply-To: <20030604172418.GE10102@phunnypharm.org>
 MIME-Version: 1.0
+Message-Id: <200306050941.35046.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  5 02:12:08 2003
+Date: Thu Jun  5 00:42:08 2003
 Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+Hello Ben,
 
-I have a requirement to snoop all the packets going through a 1394 bus.
+On Wednesday 04 June 2003 19:24, you wrote:
+>
+> Looks pretty good at first glance. Question: can it be used to easily by
+> nodemgr to parse configrom's from nodes into this tree format?
 
-For this purpose I have bought Unibrain Firewire 400 PCILynx card.
-I have been able to successfully snoop all the packets in the 1394 bus using
-this card.
-This was done by setting the LINK_CONTROL_SNOOP_ENABLE flag and programming
-only DMA Channel 0 (CHANNEL_LOCALBUS) in accordance with the PCILynx
-functional specification. Now my card works as a passive snooper. ie. now I
-am able to view
-all the packets in the bus but I cannot take part in any 1394 transactions.
+I have been working on the ROM parse function.  At the moment it parses only a 
+local ROM, but I could extend it to read from other nodes' ROM.
 
-But to meet my project requirements fully, I need to set up the card as an
-active snooper.
-i.e. the card should be able to transmit packets to the bus when it is in
-SNOOP mode.
-I know that the card would not send acknowledge to any requests addressed to
-it. But that is not much of a problem for me.
-What is more important for me is that the card should be able to
-successfully transmit packets to the bus.
-I want to know whether it is possible to setup the card like this or it just
-works only as a passive snooper.
+> Also, I'd much rather see it converted to p1212 instead of cfrom. Also
+> the init function should take the quad for the IEEE1394 ('1', '3', '9',
+> '4') label as an argument to generalize this further.
 
-Regards,
-Mini
+Agree. The driver that initialize the ROM must supply a bus_info block that 
+will be copied verbatim into the ROM.
 
+> Glad someone is finally getting some time to do this.
+
+My pleasure.
+
+Cheers 
+  Francois Retief 
+
+-- 
+Francois Retief
+Tel. (021) 808-4472
+http://www.esl.ee.sun.ac.za
+ESL, Dept. E&E Engineering
+Stellenbosch University
 
 
 
