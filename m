@@ -1,70 +1,55 @@
-Subject: Re: image capture and hubs
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <200306191510.48364.Daniel.A.Christian@NASA.gov>
-References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com>
-	<200306181721.49592.Daniel.A.Christian@NASA.gov>
-	<20030618211736.33b83385.billfink@mindspring.com> 
-	<200306191510.48364.Daniel.A.Christian@NASA.gov>
-Message-Id: <1056137904.6045.7175.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: csr1212 status
+Message-ID: <20030620052556.GB948@phunnypharm.org>
+References: <1055961041.6044.7069.camel@stevek> <20030619025352.GZ542@hopper.phunnypharm.org> <1055997099.1363.110.camel@dell> <20030619122925.GA542@hopper.phunnypharm.org> <1056041774.6045.7118.camel@stevek> <20030619155611.GE542@hopper.phunnypharm.org> <1056043863.9714.7133.camel@stevek> <1056070958.9714.7169.camel@stevek> <20030620001544.GM542@hopper.phunnypharm.org> <1056076656.1363.170.camel@dell>
 Mime-Version: 1.0
+In-Reply-To: <1056076656.1363.170.camel@dell>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 20 12:39:06 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Jun 19 23:39:09 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daniel.A.Christian@NASA.gov
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kberg@pobox.com>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Francois Retief <fgretief@sun.ac.za>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-There is a bug in the Linux 1394 code that is not properly detecting
-cycle master capabilities of the root node and issuing resets properly
-(one bug is that it doesn't even do the check in the first place).  I'm
-working on fixing it at the moment.  I'll post a patch for testing when
-I think I have it working.
+On Thu, Jun 19, 2003 at 07:37:37PM -0700, Steve Kinneberg wrote:
+> On Thu, 2003-06-19 at 17:15, Ben Collins wrote:
+> > > The bus_read() callback is used during parsing when the parser needs
+> > > help from the bus code to read data outside the ConfigROM space.  The
+> > > parser assumes that the bus code has read in the full 1K Config ROM
+> > > space and pointed to by the csr_image parameter, but it does not assume
+> > > that the bus code has read any Config ROM data outside that 1K region. 
+> > > The bus_read() callback uses the EUI because the node id isn't passed to
+> > > any part of csr1212 (maybe should consider changing that for parsing).
+> > 
+> > Isn't this going to cause us to do a lot of reading in nodemgr? I was
+> > hoping that the parser would be incremental like the nodemgr is now.
+> > Where it reads the bus info block, the root directory, and then does
+> > reads for things after that, parsing as it goes.
+> 
+> I am aware of the comment in nodemgr about some nodes not supporting 64
+> byte read requests, but I don't know the history of it.  I have noticed,
+> however, that nodemgr does not look for, nor honor the max_rom field in
+> the bus info block (it was added in 1394a).  The max_rom field is used
+> to inform other nodes the maximum data read sizes the node allows when
+> reading the Config ROM space (the max specified enumeration is a 1K
+> read).  Another thing to note is that the current Linux 1394 csr code
+> that handles read requests of the Config ROM doesn't even properly
+> handle 64 byte reads.  It makes me wonder if the comment in nodemgr is
+> actually the result of trying to read the Config ROM of another Linux
+> box.
 
+When I was dealing with the same code, I could not get _any_ nodes to
+respond to 64byte reads. CSR1212 says that all compliant bus's must
+support 64byte reads on 64byte boundaries, but that doesn't seem to be
+the case for ieee1394.
 
-On Fri, 2003-06-20 at 10:47, Dan Christian wrote:
-> <This may be a re-post, but our mail is acting funny and I haven't seen 
-> it on the list.>
-> 
-> I tried this, but it usually reconfigures the same way.  The hub is the 
-> "root".  About one in ten times, it comes up with one of the cameras as 
-> root ( image capture still doesn't work).  
-> 
-> This is an embedded system.  Even if it did reconfigure right some of 
-> the time, it still wouldn't be good enough.  I need to be able to 
-> configure it right every time.
-> 
-> The only way that I got Linux to be the root was to unplug everything 
-> else.  As soon as I plug in the hub, something else becomes root.
-> 
-> -Dan
-> 
-> On Wednesday 18 June 2003 18:17, Bill Fink wrote:
-> > Hi Dan,
-> >
-> > Yeah, I've run into the same type of problem and also noticed there's
-> > no longer an "attempt-root" parameter.  In my case I was able to
-> > workaround the problem by using gscanbus to do a bus reset which
-> > then put the Linux OHCI-1394 node at the top of the tree, and then
-> > my dv1394 device (a Sony DV media converter) would work once more.
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by: INetU
-> Attention Web Developers & Consultants: Become An INetU Hosting Partner.
-> Refer Dedicated Servers. We Manage Them. You Get 10% Monthly Commission!
-> INetU Dedicated Managed Hosting http://www.inetu.net/partner/index.php
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
