@@ -1,39 +1,29 @@
 From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Multi Hardware Issue!
-Message-ID: <20030730182531.A24784@morpheus>
-References: <003901c35584$61289740$3572510a@Z8712.wabu.com> <1059488999.845.41.camel@dan> <00c001c3565c$36fdab80$3572510a@Z8712.wabu.com>
+Subject: Re: (no subject)
+Message-ID: <20030730182718.B24784@morpheus>
+References: <5586DDC4D6DEF04CA34515FCDA8B718CCD14@ntexchange.fillfactory.com>
 Mime-Version: 1.0
-In-Reply-To: <00c001c3565c$36fdab80$3572510a@Z8712.wabu.com>; from cyang@psl.com.sg on Wed, Jul 30, 2003 at 01:34:14PM +0800
+In-Reply-To: <5586DDC4D6DEF04CA34515FCDA8B718CCD14@ntexchange.fillfactory.com>; from Pieter.Willems@FillFactory.com on Wed, Jul 30, 2003 at 09:04:39AM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 30 15:37:08 2003
+Date: Wed Jul 30 15:29:08 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yang Chang <cyang@psl.com.sg>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Pieter Willems <Pieter.Willems@FillFactory.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-* Yang Chang (cyang@psl.com.sg) wrote:
-> I have a further question about multi-hardware. Is device driver
-> which support multi-hardware the same as device driver which only
-> support one piece of hardware? What I want to know is whether Linux
-> kernol can automaticly process multi-hardware issue, or device
-> driver must be made multi-hardware enabled before multi-hardware
-> could be supported, such as including some multi-entity mangement
-> module to handle different entity.
+* Pieter Willems (Pieter.Willems@FillFactory.com) wrote:
+> (the camera first puts them in its memory) from the memory to an other 
+> pc (on wich for example windows is running. For this I would like to 
+> use the sbp2 protocol (so the pc will actually ask for the images). I 
+> am a compleet newbie on sbp2 on ieee1394 so could you please help me 
+> with some sample programs/code.
 
-All the 1394 device drivers support multiple cards, buses, and
-devices. The only potential problem is user-level software - any
-program that uses libraw1394 must specify a "port number" to choose a
-particular PCI card. Some libraw1394 programs hard-code port number 0,
-so they are limited to the first PCI card. But most libraw1394
-software offers an option to choose the port.
-
-dv1394 and video1394 are a little bit different; they select a PCI
-card based on the minor number of the device node.
-
-I've personally been using two 1394 cards with no problems, both on
-separate buses and on the same bus.
+It may be easier to use isochronous or asynchronous transmission
+rather than sbp2... I know a lot about isochronous 1394, so I could
+help you with that option. (Windows offers an isochronous reception
+API, right?)
 
 Regards,
 Dan
