@@ -1,73 +1,88 @@
-Subject: RE: Still EXPERIMENTAL?
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <1035259822.21042.48.camel@kino.dennedy.org>
-References: <LCEIIHMNDMMNBIKJGOEKEEPFDDAA.mattp@lsil.com> 
-	<1035245072.12676.68.camel@stevek> 
-	<1035259822.21042.48.camel@kino.dennedy.org>
-Message-Id: <1035304945.12677.108.camel@stevek>
+Subject: async r/w operating to myself
+From: Sakamoto Show <sakamoto@apm.seikei.ac.jp>
 Mime-Version: 1.0
+Message-Id: <20021023011248C.sakamoto@ap.seikei.ac.jp>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 22 09:44:03 2002
-Content-Type: text/plain; charset="utf-8"
+Date: Tue Oct 22 09:04:02 2002
+Content-Type: Text/Plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2002-10-21 at 21:10, Dan Dennedy wrote:
-> On Mon, 2002-10-21 at 20:04, Steve Kinneberg wrote:
-> > 
-> > >From what I've been able to determine, the linux 1394 stack actually
-> > already supports most of what it takes to be an IRM (I believe that it's
-> 
-> yes, there was discussion regarding this a couple of months ago, and
-> someone (Kristian, I believe) toggled the IRM capable bit for our
-> configROM.
+Hi,
 
-I seem to recall the same thing and I thought that a change went in that
-enabled the IRM contender bit.  Maybe my memory is just faulty.
+I have wrote a test program, async r/w between PCs with libraw1394.
+Writing data to another PC is succeeded in the address MEMAREA (all
+lower 48 bits = 0). The data are stable until new one comes. In order
+to copy data easily via IEEE1394, I am tring to use these functions.
+But the library calls raw1394_write() and raw1394_read() are always
+failed when dest_id = my_id.  
+Could you show me how to get data directly from the 64 bits addressing
+area ?
 
-> 
-> > mostly CSR the presence of registers).  The GASP patch that I posted a
-> > couplet months ago pretty much brings the linux 1394 stack to being a
-> > full IRM capable node.  Unfortunately, that patch which currently exists
-> > as a branch under SVN is grossly out of date and breaks big-endian
-> > machines.  I hope to get back to it in November.
-> 
-> To save me from research.. is GASP required to be IRM? Or, is there
-> something else you added? 
+Thank you, in advance,
 
-Proper usage of GASP requires a 1394-2000 (formerly 1394a) compliant
-IRM.  1394-2000 adds a couple registers to the CSR which describe which
-ISO channel GASP uses.  (That may not be a precisely correct summary of
-the spec. but its close enough for now.)
+Sakamoto
 
+-------------------- program ---------------------
+//
+// asyncrw.c    : test async r/w
+//
+// % asyncrw dest_id (failed when dest_id = my_id)
+//
 
->  
-> > One bit of functionality that the linux 1394 stack is missing (or at
-> > least was missing) is full bus master support.  I think this would be
-> > easiest to implement as part of the nodemgr kernel thread since most of
-> > the bus manager duties are post bus reset if I remember correctly.
-> 
-> What is interesting is that our configROM reports that we are not busmgr
-> capable, yet /proc/bus/ieee1394/devices reports that my Linux OHCI node
-> is currently busmgr.
+#include <stdio.h>
+#include <stdlib.h>
+#include "raw1394.h"
+#include "csr.h"
 
-I don't know if things have changed yet or not, but I remember somewhere
-in the code that if the Linux box is the root node that it would set a
-flag indicating that it was the bus manager rather than using the 1394
-specified algorithm for determining the bus master (much less do any bus
-master duties).  I suspect /proc/bus/ieee1394/devices is just reporting
-the status of that flag.
+#define MEMAREA 0x000000000000ULL
 
+int my_tag_handler( raw1394handle_t handle,
+                    unsigned long tag,
+                    raw1394_errcode_t errcode )
+{
+        int err = raw1394_errcode_to_errno(errcode);
 
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+        if (err) printf("tag handle error: %s\n", strerror(err));
+
+        return 0;
+}
+
+int main(int argc, char *argv[])
+{
+        raw1394handle_t handle;
+        tag_handler_t std_handler;
+        quadlet_t wbuf,rbuf;
+
+        int my_id, dest_id;
+        int retval;
+
+        handle = raw1394_new_handle();
+        raw1394_set_port(handle, 0);
+        my_id = raw1394_get_local_id(handle) & 0x3f;
+
+        if (argc<2) dest_id=my_id;
+        else        dest_id=atoi(argv[1]);
+
+        printf("  My ID %d\n",  my_id);
+        printf("Dest ID %d\n\n",dest_id);
+
+        std_handler = raw1394_set_tag_handler(handle, my_tag_handler);
+        raw1394_set_tag_handler(handle, std_handler);
+
+        /* async write to destID */
+        wbuf = 0x01234567;
+        retval = raw1394_write(handle, 0xffc0|dest_id, MEMAREA,4,&wbuf);
+        if ( retval < 0 ) printf("Error in write\n");
+        else printf("write 0x%08x\n", wbuf);
+
+        /* async read from destID */
+        retval = raw1394_read (handle, 0xffc0|dest_id, MEMAREA,4,&rbuf);
+        if ( retval < 0 ) printf("Error in read\n");
+        else printf("read  0x%08x\n", rbuf);
+}
+-------------------- program end ---------------------
 
 
 
