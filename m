@@ -1,39 +1,48 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: Per host 1394 address space allocation
-Message-ID: <20030926180116.GR31386@phunnypharm.org>
-References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com> <3F74686A.2040203@bitplanet.net> <1064595740.6656.61.camel@stevek.sncorp.intranet.com>
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3F74686A.2040203@bitplanet.net>
+References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
+	 <3F74686A.2040203@bitplanet.net>
+Message-Id: <1064595740.6656.61.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-In-Reply-To: <1064595740.6656.61.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 26 11:03:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Sep 26 10:21:04 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Kristian H?gsberg <krh@bitplanet.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Ben Collins <bcollins@debian.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> > I'm not saying your per-host address allocation isn't needed, just that 
-> > for this problem there may be a better solution.
-> 
-> That's a good point, however, I'd like to at least keep the descriptor
-> leaf with the text "Linux 1394 - PCI-Lynx" for PCI-Lynx cards and "Linux
-> 1394 - OHCI" for OHCI cards.  It would be possible to make them the same
-> length by removing the chipset portion of the string if that's desired.
-> 
-> I kept the other PCI-Lynx stuff just to reduce unnecessary changes. 
-> I'll go ahead and remove the module info directory in the config-rom-2.4
-> pcilynx driver.
-
-You could just do:
-
-	"Linux 1394 - %s", host->driver->name
-
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
-
+T24gRnJpLCAyMDAzLTA5LTI2IGF0IDA5OjI1LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
+Og0KPiBTdGV2ZSBLaW5uZWJlcmcgd3JvdGU6DQo+ID4gQmVuLA0KPiA+IEhlcmUncyBhIHBhdGNo
+IHRoYXQgaGFzIHdoYXQgSSdtIHRoaW5raW5nIG9mIGZvciBhbGxvY2F0aW5nIDEzOTQgc3BhY2UN
+Cj4gPiBvbiBhIHBlciBob3N0IGJhc2lzLiAgSSBhcHBsaWVzIHRvIGJyYW5jaGVzL2NvbmZpZy1y
+b20tMi40IG9ubHkuIA0KPiA+IEFsdGhvdWdoLCB0aGVyZSBpcyBubyByZWFzb24gaXQgY2FuIGJl
+IHBvcnRlZCB0byB0cnVuayBhcyBpdCBkb2VzIG5vdA0KPiA+IGRlcGVuZCBvbiBhbnl0aGluZyBz
+cGVjaWFsIGluIHRoZSBjb25maWctcm9tLTIuNCBicmFuY2guDQo+ID4gDQo+ID4gQXMgYSBtZW1v
+cnkgcmVmcmVzaGVyLCB0aGlzIGlzIG5lZWRlZCBpbiBjYXNlIGEgc3lzdGVtIGhhcyBhIFBDSUx5
+bngNCj4gPiBhZGFwdGVyIGFuZCBhbiBPSENJIGFkYXB0ZXIgYW5kIHRoZSBDb25maWdST00gZ2V0
+cyBlbm91Z2ggc3R1ZmYgaW4gaXQNCj4gPiB3aGVyZSB0aGUgUENJTHlueCBDb25maWdST00gbmVl
+ZHMgYW4gZXh0ZW5kZWQgYXJlYSBhbmQgdGhlIE9IQ0kNCj4gPiBDb25maWdST00gZG9lcyBub3Qg
+YmVjYXVzZSB0aGUgUENJTHlueCBzdGFydHMgb3V0IHdpdGggbW9yZSBzdHVmZiBpbiB0aGUNCj4g
+PiBDb25maWdST00gdGhhbiBPSENJLg0KPiANCj4gV2h5IG5vdCBqdXN0IHNjcmFwIHRoZSBwY2kt
+bHlueCByb20gYW5kIHVzZSB0aGUgc2FtZSByb20gY29udGVudHMgZm9yIA0KPiBhbGwgdHlwZXMg
+b2YgaG9zdCBhZGFwdGVycz8gQWZ0ZXIgYWxsLCB0aGUgY29uZmlnIHJvbSBpcyB0aGVyZSB0byAN
+Cj4gYWR2ZXJ0aXNlIHRoZSBzb2Z0d2FyZSBjYXBhYmlsaXRpZXMgb2YgdGhlIGRldmljZSwgbm90
+IHRoZSBtYWtlIGFuZCANCj4gbW9kZWwgb2YgdGhlIDEzOTQgY2hpcHNldC4gIEFsc28sIHN0dWZm
+IHN1Y2ggYXMgbm9kZSB1bmlxdWUgSUQgbGVhZiwgDQo+IHdoaWNoIGlzIGluIHRoZSBwY2ktbHlu
+eCByb20sIGlzIGRlcHJlY2F0ZWQuDQo+IA0KPiBJJ20gbm90IHNheWluZyB5b3VyIHBlci1ob3N0
+IGFkZHJlc3MgYWxsb2NhdGlvbiBpc24ndCBuZWVkZWQsIGp1c3QgdGhhdCANCj4gZm9yIHRoaXMg
+cHJvYmxlbSB0aGVyZSBtYXkgYmUgYSBiZXR0ZXIgc29sdXRpb24uDQoNClRoYXQncyBhIGdvb2Qg
+cG9pbnQsIGhvd2V2ZXIsIEknZCBsaWtlIHRvIGF0IGxlYXN0IGtlZXAgdGhlIGRlc2NyaXB0b3IN
+CmxlYWYgd2l0aCB0aGUgdGV4dCAiTGludXggMTM5NCAtIFBDSS1MeW54IiBmb3IgUENJLUx5bngg
+Y2FyZHMgYW5kICJMaW51eA0KMTM5NCAtIE9IQ0kiIGZvciBPSENJIGNhcmRzLiAgSXQgd291bGQg
+YmUgcG9zc2libGUgdG8gbWFrZSB0aGVtIHRoZSBzYW1lDQpsZW5ndGggYnkgcmVtb3ZpbmcgdGhl
+IGNoaXBzZXQgcG9ydGlvbiBvZiB0aGUgc3RyaW5nIGlmIHRoYXQncyBkZXNpcmVkLg0KDQpJIGtl
+cHQgdGhlIG90aGVyIFBDSS1MeW54IHN0dWZmIGp1c3QgdG8gcmVkdWNlIHVubmVjZXNzYXJ5IGNo
+YW5nZXMuIA0KSSdsbCBnbyBhaGVhZCBhbmQgcmVtb3ZlIHRoZSBtb2R1bGUgaW5mbyBkaXJlY3Rv
+cnkgaW4gdGhlIGNvbmZpZy1yb20tMi40DQpwY2lseW54IGRyaXZlci4NCg0KLS0gDQpTdGV2ZSBL
+aW5uZWJlcmcNCkFDTSBTeXN0ZW1zLCBJbmMuDQooOTE2KSA0NjMtNzk4Nw0Ka2lubmViZXJnc3Rl
+dmUgYXQgYWNtc3lzdGVtcyBkb3QgY29tDQoNCg==
 
 
