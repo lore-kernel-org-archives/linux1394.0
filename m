@@ -1,37 +1,56 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Linux-Firewire based IDE Raid System
-Message-ID: <20030527104910.GB1237@phunnypharm.org>
-References: <620C4224-8FF0-11D7-A050-003065E56E7E@deltaprime.com>
-Mime-Version: 1.0
-In-Reply-To: <620C4224-8FF0-11D7-A050-003065E56E7E@deltaprime.com>
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+References: <20030526102457.A18674@morpheus>
+Subject: Re: [PATCH] Re: arm_register() problem with big memory areas
+Message-ID: <21077.1054026278@www35.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 27 04:41:13 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Tue May 27 02:05:08 2003
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Laszlo Kiss <lkiss@deltaprime.com>
+To: Dan Maas <dmaas@maasdigital.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> I envision the driver of the Adaptec 2400A card talking at the kernel
-> level with the Firewire card driver directly. These connected drivers 
-> would
-> essentially perform protocol translation Firewire <--> RAID. The RAID
-> storage would NOT need to appear to the local Linux system. In fact,
-> I hope all I'd need is a netboot capable network card that loads just
-> enough of the Linux system to accomplish the task at hand.
-
-The RAID has to appear to the local Linux system else you have nothing
-to translate.
-
-In actuality what you need is an SBP-2 emulation driver. I've thought
-about exactly this setup. No one has ever written the driver though.
+You wrote: 
+ 
+> * a.neundorf-work@gmx.net (a.neundorf-work@gmx.net) wrote: 
+> > Changing the kfree()s to vfree()s fixed the crasg and seems to make it 
+> > work for me ( I thought I wouldn't call  
+> > any functions which would free the memory again so I thought I wouldn't 
+> > have to care for this for testing  
+> > purposes, but obviously I was wrong).  
+>  
+> I'm not sure this will work in general. vmalloc() memory is different 
+> >from kmalloc() memory: it is not physically contiguous. Therefore if 
+> you try to e.g. DMA a block of memory that crosses a page boundary, 
+> you will get the wrong results. Also, you cannot directly map from 
+> vmalloc() pages to I/O bus pages. 
+>  
+> I don't know the specifics about how this driver uses the memory, but 
+> I would be very cautious about replacing kmalloc with vmalloc without 
+> fully auditing the driver (to remove any assumption that the memory is 
+> physically contiguous). I would also suggest that you switch between 
+> kmalloc and vmalloc depending on the size of the allocation, since 
+> vmalloc() must allocate at least one whole page (4096 bytes). 
+>  
+> The driver should be OK as long as it does not perform any DMA on the 
+> vmalloc memory. 
+ 
+Well, I'm completely new to kernel-level programming. 
+I searched the whole drivers/ieee1394/ directory.  
+addr->addr_space_buffer (the buffer which is now allocated using vmalloc())
+is 
+only used in calls to memcpy(), memset() and copy_from_user(). 
+I guess this means there is no DMA work related to this buffer.  
+ 
+Bye 
+Alex 
+ 
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+
 
 
 
