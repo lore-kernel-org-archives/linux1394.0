@@ -1,45 +1,31 @@
-Subject: Re: linux1394 patches merged
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <41BD4AAA.1050806@informatik.uni-bremen.de>
-References: <1102556231.3714.14.camel@kino.dennedy.org>
-	 <41B94A27.2010801@informatik.uni-bremen.de>
-	 <1102878505.13515.24.camel@kino.dennedy.org>
-	 <41BD4AAA.1050806@informatik.uni-bremen.de>
-Message-Id: <1102990336.13515.56.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: A solution for bus resets
+Message-ID: <20041213144730.GD18851@phunnypharm.org>
+References: <20041213.082657.112626482.ppercot@free.fr>
 Mime-Version: 1.0
+In-Reply-To: <20041213.082657.112626482.ppercot@free.fr>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 13 18:20:02 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Dec 13 07:51:05 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Patrick Percot <ppercot@free.fr>
+Cc: linux1394-user@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-On Mon, 2004-12-13 at 08:54 +0100, Arne Caspari wrote:
-> Dan Dennedy wrote:
-> 
-> > What are you using for isochronous comms? Are you access the DMA
-> > contexts directly, which is something we are trying to avoid now, or
-> > making use of the highlevel iso API?
-> 
-> Currently, I am using the highlevel. But my goal was to not use the 
-> highlevel API since it does not seem to provide the functionality required.
-> 
-> I was not able to find out how to set up an isochronous receive in 
-> buffer-fill-mode, dropping the iso headers to user provided buffers 
-> using the highlevel. I think this functionality is just not there :-(
+> +		interruptible_sleep_on_timeout(&reset_wait_queue, 0.2 * HZ);
 
-My brief experiment from a while ago tells me the same. However, I was
-hoping you could extend the highlevel iso API to accomodate the changes.
-Hopefully, then, we can let raw1394 absorb the changes and not
-necessarily change the libraw1394 interface. I think there is already a
-provision for handling the sy, but it might not be working correct.
-Then, some little option can be added to specify header handling. I am
-not sure about how to handle to both user- and driver-based buffers.
-Currently, all buffers are driver-based and can be mmap-ed by the user
-space. Are you needing something like kiobuf?
+You can't use decimals in kernel code (could require floating point
+procedures, which cannot be in the kernel). Instead do something like:
+
+	HZ / 5
 
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
