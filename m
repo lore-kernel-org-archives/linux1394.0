@@ -1,46 +1,43 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <1075724875.370.33.camel@spiff>
 Subject: Re: libdc1394 compatible cameras wanted
-Message-ID: <25376.1075725306@www1.gmx.net>
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <8103.1075724418@www1.gmx.net>
+References: <1075723155.370.27.camel@spiff>  <8103.1075724418@www1.gmx.net>
+Message-Id: <1075724875.370.33.camel@spiff>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 04:36:01 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Feb  2 04:29:00 2004
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-> On Mon, 2004-02-02 at 13:20, Alexander Neundorf wrote: 
-> > Does this basically mean that there are no digital cameras with more 
-> > than 3 megapixel which work under linux ?  
->  
-> Yes, most will work, but as Arne pointed out they will be seen as file 
-> system. You can access these cams by using sbp2. I have no idea how you 
-> can change the cameras parameters in this case, because sbp2 is 
-> obviously limited to file access. 
- 
-I think most high-end cameras directly transfer the images via firewire,
-like the 
-Kodak DCS. The images are too big to keep them in storage on the camera and 
-the qualitiy is too important to save them as jpeg. 
-  
-> > Are there technical reasons why they don't support IIDC ?  
->  
-> IIDC is for video cameras, not for photo cameras.  
-> What are the specs of the camera you need? (pixel count, sensor, mech. 
-> interface,...) 
- 
-I am just gathering some information. 
-Maybe you'll here something soon :-) 
- 
-Thanks 
-Alex 
- 
+On Mon, 2004-02-02 at 13:20, Alexander Neundorf wrote:
+> Does this basically mean that there are no digital cameras with more than=
+ 3
+> megapixel which work under=20
+> linux ?=20
 
--- 
-GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
-jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
+Yes, most will work, but as Arne pointed out they will be seen as file
+system. You can access these cams by using sbp2. I have no idea how you
+can change the cameras parameters in this case, because sbp2 is
+obviously limited to file access.
+
+> Are there technical reasons why they don't support IIDC ?=20
+
+IIDC is for video cameras, not for photo cameras.=20
+
+What are the specs of the camera you need? (pixel count, sensor, mech.
+interface,...)
+
+Damien
+
+--=20
+  _    Damien Douxchamps
+ (=B0-   PhD Student / Research Assistant
+ //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
+
 
 
 
