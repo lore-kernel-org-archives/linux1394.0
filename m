@@ -1,38 +1,32 @@
-Subject: Re: libraw1394 config rom update patches - take 2
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20040114141226.GD507@phunnypharm.org>
-References: <1064340728.6656.94.camel@stevek.acms.com>
-	 <1065460474.19790.7.camel@stevek.sncorp.intranet.com>
-	 <3F89B84B.9070606@ict.tuwien.ac.at>
-	 <1066322810.9964.4431.camel@stevek.sncorp.intranet.com>
-	 <20040114141226.GD507@phunnypharm.org>
-Message-Id: <1074098332.6574.287.camel@stevek.sncorp.intranet.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Per host 1394 address space allocation
+Message-ID: <20040114152458.GM507@phunnypharm.org>
+References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com> <20030926012033.GL31386@phunnypharm.org> <1064606980.6656.99.camel@stevek.sncorp.intranet.com> <20040114141049.GC507@phunnypharm.org> <1074097240.6574.272.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
+In-Reply-To: <1074097240.6574.272.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 14 08:40:02 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jan 14 08:24:03 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2004-01-14 at 06:12, Ben Collins wrote:
-> Was this last patch still good? If so, I am going to apply it today.
+On Wed, Jan 14, 2004 at 08:20:41AM -0800, Steve Kinneberg wrote:
+> Umm.  The message you replied to had a patch attached that would apply
+> to trunk rev 1064.  I haven't updated it to the latest trunk, though. 
+> Also, I never committed the change since I never tested it on a 2.6
+> kernel.  If you want, I can resend you the patch.  Unfortunately, I
+> don't really have time to update it myself right now.
 
-I'm not entirely sure at this point.  The libraw1394 patch should be
-really close.  The kernel side patch may need a few fixes (and only
-applies to the config-rom branch).  If you commit the libraw1394 patch,
-you'll probably want to at least make a stub in the kernel raw1394.c.  I
-seem to recall trying the case where libraw1394 was updated and the
-kernel was not and getting unexpected results.
+I'll take care of it. Thanks.
 
 -- 
-Steve Kinneberg
-ACM Systems
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
-
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
