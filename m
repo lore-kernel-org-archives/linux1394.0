@@ -1,31 +1,41 @@
 From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-References: <5586DDC4D6DEF04CA34515FCDA8B718CCD12@ntexchange.fillfactory.com>
-Subject: Re: Digital camera
-Message-ID: <25851.1060587885@www25.gmx.net>
+References: <20030806161805908734.GyazMail.koh39@sfc.wide.ad.jp>
+Subject: Re: How to dump AV/C commands??
+Message-ID: <30406.1060586997@www25.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 11 00:53:05 2003
+Date: Mon Aug 11 00:31:01 2003
 Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Willems <Pieter.Willems@FillFactory.com>
+To: Kohei Ogura <koh39@sfc.wide.ad.jp>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> Hello, 
+> ----- Begin forwarded message ----- 
+> From: Kohei Ogura <koh39@sfc.wide.ad.jp> 
+> Date: Tue, 5 Aug 2003 19:40:54 +0900 
+> To: linux1394-devel@lists.sourceforge.net 
+> Subject: Re: How to dump AV/C commands?? 
 >  
-> I have kind of a global question for this group. But let me first 
-> explain a bit what I am doing here. 
+> Hi, 
+> Everyone, thanks for the support. 
+> And sorry for the late reply. 
 >  
-> I'm using an embedded linux to control a digital camera that is being 
-> developed. I would like to use the ieee1394 capabilities of linux to 
-> transport the images from the camra to a pc. But it is vital that when I 
-> decide to transport an image, the ENTIRE image is being transmitted (I 
-> can not afford to loose one or more pixels/lines). This kind of 
-> criterium rules out isochronous transfers because there is no way you 
-> are sure all data will be received. 
+> I also thought that the device uses AV/C Tuner commands, and I already  
+> have the specifications for it. And I found that the device uses vendor  
+> dependent commands so this doesn't work. 
+>  
+> I didn't know that OHCI chips forbids the snooping mode. 
+> So, does this mean that it is impossible to dump commands from Linux? 
+> Hmm. I think we will need something for it. 
+>  
+> I'll try bushound and wdmsniffer to capture it. 
+>  
+> Regards, 
+> Kohei 
  
-JenOptik digital still cameras (EyeLike, ProgRes) also use the iso mode to 
-transmit the images, it works without problems. 
+We use FireSpy here, but maybe you need a windows-box for it, I'm afraid it 
+doesn't come with linux-drivers. 
  
 Bye 
 Alex 
