@@ -1,209 +1,346 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: minor rawiso API changes
-Message-ID: <20030115084443.A16263@morpheus>
-References: <3E2480D2.1010006@keyww.com>
+Subject: dvgrab stops working after some time.
+From: q@nupi.com
+Content-Type: multipart/mixed; boundary="=-PdBmfdxO8D024vy6hdNA"
+Message-Id: <1042632832.1611.17.camel@x30>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="n8g4imXOkfNTN/H1"
-Content-Disposition: inline
-In-Reply-To: <3E2480D2.1010006@keyww.com>; from tgriggs@keyww.com on Tue, Jan 14, 2003 at 01:27:46PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 15 05:45:05 2003
+Date: Wed Jan 15 04:15:02 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
---n8g4imXOkfNTN/H1
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: inline
+--=-PdBmfdxO8D024vy6hdNA
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-As a result of some cleanup work I've done, the behavior of
-'prebuffer_packets' has changed slightly. Before, prebuffer_packets
-actually had no effect on the number of packets buffered before
-starting DMA; in all cases the entire buffer was filled with packets
-before starting DMA. 
+Hi,
 
-Now, prebuffer_packets has more of an effect. (it's still not exact
-with the streaming API, since you handler will be called more than
-once before the kernel sees any of the packets). But, if you set it
-too low you're likely to see dropped packets immediately.
+i have a Adaptect FireConnect AFW-1430(CardBus), 
+using the modules from 2.4.20 or the latest svn checkout the cards works
+fine for about 10 minutes, capturing images from a DV-Cam. but than the
+image is suddenly broken; with strange green pixels in it. the only way
+to get the image back, ist to remove and insert the modules raw1394 and
+ohci1394. than all is fine for some minutes.
+switching on the debug option in the kernel revealed nothing special 
+in that moment. any ideas?
 
-So this is just a little warning - if you get dropped packets
-immediately upon starting ISO transmission with the new code, try
-setting prebuffer_packets to a higher value, or use the default of -1.
-
-A similar thing has happened to irq_interval in the receive code. It
-used to be that the "real" irq_interval was hard-wired to one page
-worth of packets. Now, the irq_interval passed to recv_init() may
-result in a larger "real" irq_interval. This might actually reduce
-the chance of overflow, but it may also have a negative effect. You can
-get the old behavior back by passing a small number like 1 or 2 for
-irq_interval.
-
-You'll see in raw1394.h I've done some work on a blocking-write()
-API. I consider it "experimental" at this point, but it should
-work... It's not very efficient though, it copies the packet data into
-the DMA buffer, and it makes a trip into the kernel for each packet
-sent.
-
-I've attached an example program for the blocking-write() API. To use
-it, you just pass NULL instead of a handler to xmit_init(). Then call
-raw1394_iso_xmit_write() (NOT raw1394_iso_write(), that's the old API).
-
-By default raw1394_iso_xmit_write() will sleep if no buffer space is
-available. If you don't want to sleep, you can set the O_NONBLOCK flag
-on the file descriptor (see the if(0) block in isowrite.c). In that
-case xmit_write() will return -1 and set errno to EAGAIN if no buffer
-space is available.
-
-Note that you can't write a packet with xmit_write() that is larger
-than the 'max_packet_size' value passed to xmit_init().
-
-Along with xmit_write() I've added a new function called 
-raw1394_iso_xmit_sync(). This flushes the buffer by waiting until
-all queued packets have been transmitted.
-
-Regards,
-Dan
+thanks,
+q
 
 
---n8g4imXOkfNTN/H1
-Content-Type: text/plain; charset=us-ascii
-Content-Disposition: attachment; filename="isowrite.c"
+-----snip------
+lspci -vv 02:00
+02:00.0 FireWire (IEEE 1394): NEC Corporation IEEE 1394 [OrangeLink]
+Host Controller (rev 03) (prog-if 10 [OHCI])
+        Subsystem: NEC Corporation: Unknown device 0063
+        Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop-
+ParErr- Stepping- SERR- FastB2B-
+        Status: Cap+ 66Mhz- UDF- FastB2B+ ParErr- DEVSEL=medium >TAbort-
+<TAbort- <MAbort- >SERR- <PERR-
+        Latency: 64
+        Interrupt: pin A routed to IRQ 11
+        Region 0: Memory at 10800000 (32-bit, non-prefetchable)
+[size=4K]
+        Region 1: Memory at 10801000 (32-bit, non-prefetchable)
+[size=256]
+        Region 2: Memory at 10801100 (32-bit, non-prefetchable)
+[size=256]
+        Capabilities: [60] Power Management version 2
+                Flags: PMEClk- DSI- D1- D2+ AuxCurrent=0mA
+PME(D0-,D1-,D2+,D3hot+,D3cold-)
+                Status: D0 PME-Enable- DSel=0 DScale=0 PME-
 
-/*
-  isowrite.c - blocking-write API demo
-  
-  (c) 2002 Maas Digital LLC. 
-
-  This program is free software; you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation; either version 2 of the License, or
-  (at your option) any later version.
-
-  This program is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-  
-  You should have received a copy of the GNU General Public License
-  along with this program; if not, write to the Free Software Foundation,
-  Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/
-
-#include "raw1394.h"
-#include <stdio.h>
-#include <errno.h>
-#include <string.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <getopt.h>
-
-/* parameters */
-static unsigned int card = 0;
-static unsigned int packetsize = 500;
+-----snip------
+lspci -vv -s 01:00.2
+01:00.2 FireWire (IEEE 1394): Ricoh Co Ltd R5C552 IEEE 1394 Controller
+(prog-if
+10 [OHCI])
+        Subsystem: IBM ThinkPad A/T/X Series
+        Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop-
+ParErr- Stepping- SERR+ FastB2B-
+        Status: Cap+ 66Mhz- UDF- FastB2B- ParErr- DEVSEL=medium >TAbort-
+<TAbort- <MAbort- >SERR- <PERR-
+        Latency: 64 (500ns min, 1000ns max)
+        Interrupt: pin C routed to IRQ 11
+        Region 0: Memory at d0201000 (32-bit, non-prefetchable)
+[size=2K]
+        Capabilities: [dc] Power Management version 2
+                Flags: PMEClk- DSI- D1- D2- AuxCurrent=0mA
+PME(D0+,D1-,D2-,D3hot+,D3cold+)
+                Status: D0 PME-Enable- DSel=0 DScale=2 PME+
 
 
-static void parse_args(int argc, char **argv) {
-	static const struct option options[] = {
-		{"card", 1, 0, 'c'},
-		{"packetsize", 1, 0, 'p'},
-		{ 0, 0, 0, 0 }
-	};
+--=-PdBmfdxO8D024vy6hdNA
+Content-Disposition: attachment; filename=syslog.txt
+Content-Type: text/plain; name=syslog.txt; charset=ISO-8859-15
+Content-Transfer-Encoding: 7bit
 
-	int c, index;
+Jan 15 13:10:04 x30 kernel: ohci1394_0: Freeing dma_rcv_ctx 0
+Jan 15 13:10:04 x30 kernel: ohci1394_0: Freeing dma_trm_ctx 0
+Jan 15 13:10:04 x30 kernel: ohci1394_0: Freeing dma_trm_ctx 1
+Jan 15 13:10:04 x30 kernel: ieee1394: NodeMgr: Exiting thread for <NULL>
+Jan 15 13:10:04 x30 kernel: ieee1394: Host removed: Node[00:1023]  GUID[0030952410002f50]  [Linux OHCI-1394]
+Jan 15 13:10:04 x30 kernel: ohci1394_1: Soft reset finished
+Jan 15 13:10:04 x30 kernel: ohci1394_1: Freeing dma_rcv_ctx 0
+Jan 15 13:10:04 x30 kernel: ohci1394_1: Freeing dma_rcv_ctx 0
+Jan 15 13:10:04 x30 kernel: ohci1394_1: Freeing dma_trm_ctx 0
+Jan 15 13:10:04 x30 kernel: ohci1394_1: Freeing dma_trm_ctx 1
+Jan 15 13:10:10 x30 kernel: ohci1394: $Rev$ Ben Collins <bcollins@debian.org>
+Jan 15 13:10:10 x30 kernel: PCI: Found IRQ 11 for device 01:00.2
+Jan 15 13:10:10 x30 kernel: PCI: Sharing IRQ 11 with 00:1d.2
+Jan 15 13:10:10 x30 kernel: PCI: Sharing IRQ 11 with 00:1f.1
+Jan 15 13:10:10 x30 kernel: PCI: Sharing IRQ 11 with 01:02.0
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Remapped memory spaces reg 0xd09fc000
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Soft reset finished
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Iso contexts reg: 000000a8 implemented: 0000000f
+Jan 15 13:10:10 x30 kernel: ohci1394_0: 4 iso receive contexts available
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Iso contexts reg: 00000098 implemented: 0000000f
+Jan 15 13:10:10 x30 kernel: ohci1394_0: 4 iso transmit contexts available
+Jan 15 13:10:10 x30 kernel: ohci1394_0: GUID: 00061b02:0100f53a
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Receive DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Receive DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Transmit DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Transmit DMA ctx=1 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[11]  MMIO=[d0201000-d02017ff]  Max Packet=[2048]
+Jan 15 13:10:10 x30 kernel: ohci1394_0: request csr_rom address: ce380000
+Jan 15 13:10:10 x30 kernel: ohci1394_0: IntEvent: 00030010
+Jan 15 13:10:10 x30 kernel: ohci1394_0: irq_handler: Bus reset requested
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Cancel request received
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Got RQPkt interrupt status=0x00008409
+Jan 15 13:10:10 x30 kernel: ohci1394_0: SelfID interrupt received (phyid 0, root)
+Jan 15 13:10:10 x30 kernel: ohci1394_0: SelfID packet 0x807f8852 received
+Jan 15 13:10:10 x30 kernel: ieee1394: Including SelfID 0x52887f80
+Jan 15 13:10:10 x30 kernel: ohci1394_0: SelfID for this node is 0x807f8852
+Jan 15 13:10:10 x30 kernel: ohci1394_0: SelfID complete
+Jan 15 13:10:10 x30 kernel: ohci1394_0: PhyReqFilter=ffffffffffffffff
+Jan 15 13:10:10 x30 kernel: 
+Jan 15 13:10:10 x30 kernel: ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
+Jan 15 13:10:10 x30 kernel: ieee1394: NodeMgr: Processing host reset for ohci1394
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Single packet rcv'd
+Jan 15 13:10:10 x30 kernel: ohci1394_0: Got phy packet ctx=0 ... discarded
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Unexpected PCI resource length of 1000!
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Remapped memory spaces reg 0xd0afb000
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Soft reset finished
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Iso contexts reg: 000000a8 implemented: 0000000f
+Jan 15 13:10:10 x30 kernel: ohci1394_1: 4 iso receive contexts available
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Iso contexts reg: 00000098 implemented: 0000000f
+Jan 15 13:10:10 x30 kernel: ohci1394_1: 4 iso transmit contexts available
+Jan 15 13:10:10 x30 kernel: ohci1394_1: GUID: 00309524:10002f50
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Receive DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Receive DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Transmit DMA ctx=0 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Transmit DMA ctx=1 initialized
+Jan 15 13:10:10 x30 kernel: ohci1394_1: OHCI-1394 1.0 (PCI): IRQ=[11]  MMIO=[10800000-108007ff]  Max Packet=[1024]
+Jan 15 13:10:10 x30 kernel: ohci1394_1: request csr_rom address: c065c000
+Jan 15 13:10:10 x30 kernel: ohci1394_1: IntEvent: 00030010
+Jan 15 13:10:10 x30 kernel: ohci1394_1: irq_handler: Bus reset requested
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Cancel request received
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Got RQPkt interrupt status=0x00008409
+Jan 15 13:10:10 x30 kernel: ohci1394_1: SelfID interrupt received (phyid 0, root)
+Jan 15 13:10:10 x30 kernel: ohci1394_1: SelfID packet 0x807f8d56 received
+Jan 15 13:10:10 x30 kernel: ieee1394: Including SelfID 0x568d7f80
+Jan 15 13:10:10 x30 kernel: ohci1394_1: SelfID for this node is 0x807f8d56
+Jan 15 13:10:10 x30 kernel: ohci1394_1: SelfID complete
+Jan 15 13:10:10 x30 kernel: ohci1394_1: PhyReqFilter=ffffffffffffffff
+Jan 15 13:10:10 x30 kernel: 
+Jan 15 13:10:10 x30 kernel: ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
+Jan 15 13:10:10 x30 kernel: ieee1394: NodeMgr: Processing host reset for ohci1394
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Single packet rcv'd
+Jan 15 13:10:10 x30 kernel: ohci1394_1: Got phy packet ctx=0 ... discarded
+Jan 15 13:10:10 x30 kernel: ieee1394: Initiating ConfigROM request for node 00:1023
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00140 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00140 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00160 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00160 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00540 ffc0ffff f0000404
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00540 ffc0ffff f0000404
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00560 ffc00000 00000000 34393331
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00560 ffc00000 00000000 34393331
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00940 ffc0ffff f0000408
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00940 ffc0ffff f0000408
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00960 ffc00000 00000000 02a000e0
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00960 ffc00000 00000000 02a000e0
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00d40 ffc0ffff f000040c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00d40 ffc0ffff f000040c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc00d60 ffc00000 00000000 021b0600
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc00d60 ffc00000 00000000 021b0600
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01140 ffc0ffff f0000410
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01140 ffc0ffff f0000410
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01160 ffc00000 00000000 3af50001
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01160 ffc00000 00000000 3af50001
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01540 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01540 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01560 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01560 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01940 ffc0ffff f0000414
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01940 ffc0ffff f0000414
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01960 ffc00000 00000000 fb230300
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01960 ffc00000 00000000 fb230300
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01d40 ffc0ffff f0000418
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01d40 ffc0ffff f0000418
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc01d60 ffc00000 00000000 00000003
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc01d60 ffc00000 00000000 00000003
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02140 ffc0ffff f000041c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02140 ffc0ffff f000041c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02160 ffc00000 00000000 02000081
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02160 ffc00000 00000000 02000081
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02540 ffc0ffff f0000424
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02540 ffc0ffff f0000424
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02560 ffc00000 00000000 ab030600
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02560 ffc00000 00000000 ab030600
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02940 ffc0ffff f0000420
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02940 ffc0ffff f0000420
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02960 ffc00000 00000000 c083000c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02960 ffc00000 00000000 c083000c
+Jan 15 13:10:10 x30 kernel: ieee1394: NodeMgr: raw=0xe000a002 irmc=1 cmc=1 isc=1 bmc=0 pmc=0 cyc_clk_acc=0 max_rec=2048 gen=0 lspd=2
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02d40 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02d40 ffc0ffff f0000400
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc02d60 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc02d60 ffc00000 00000000 c43b0404
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03140 ffc0ffff f0000414
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03140 ffc0ffff f0000414
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03160 ffc00000 00000000 fb230300
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03160 ffc00000 00000000 fb230300
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03540 ffc0ffff f0000418
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03540 ffc0ffff f0000418
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03560 ffc00000 00000000 00000003
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03560 ffc00000 00000000 00000003
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03940 ffc0ffff f000041c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03940 ffc0ffff f000041c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03960 ffc00000 00000000 02000081
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03960 ffc00000 00000000 02000081
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03d40 ffc0ffff f0000424
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03d40 ffc0ffff f0000424
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc03d60 ffc00000 00000000 ab030600
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc03d60 ffc00000 00000000 ab030600
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04140 ffc0ffff f0000428
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04140 ffc0ffff f0000428
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04160 ffc00000 00000000 00000000
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04160 ffc00000 00000000 00000000
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04540 ffc0ffff f000042c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04540 ffc0ffff f000042c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04560 ffc00000 00000000 00000000
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04560 ffc00000 00000000 00000000
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04940 ffc0ffff f0000430
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04940 ffc0ffff f0000430
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04960 ffc00000 00000000 756e694c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04960 ffc00000 00000000 756e694c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04d40 ffc0ffff f0000434
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04d40 ffc0ffff f0000434
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc04d60 ffc00000 00000000 484f2078
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc04d60 ffc00000 00000000 484f2078
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05140 ffc0ffff f0000438
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05140 ffc0ffff f0000438
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05160 ffc00000 00000000 312d4943
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05160 ffc00000 00000000 312d4943
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05540 ffc0ffff f000043c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05540 ffc0ffff f000043c
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05560 ffc00000 00000000 00343933
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05560 ffc00000 00000000 00343933
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05940 ffc0ffff f0000420
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05940 ffc0ffff f0000420
+Jan 15 13:10:10 x30 kernel: ieee1394: send packet local: ffc05960 ffc00000 00000000 c083000c
+Jan 15 13:10:10 x30 kernel: ieee1394: received packet: ffc05960 ffc00000 00000000 c083000c
+Jan 15 13:10:10 x30 kernel: ieee1394: vendor_id=0x000000 [Linux OHCI-1394], capabilities=0x0083c0
+Jan 15 13:10:10 x30 kernel: ieee1394: Host added: ID:BUS[00:1023]  GUID[00061b020100f53a]  [XEROX CORPORATION] (Linux OHCI-1394)
+Jan 15 13:10:11 x30 kernel: ieee1394: Initiating ConfigROM request for node 00:1023
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00140 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00140 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00160 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00160 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00540 ffc0ffff f0000404
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00540 ffc0ffff f0000404
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00560 ffc00000 00000000 34393331
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00560 ffc00000 00000000 34393331
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00940 ffc0ffff f0000408
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00940 ffc0ffff f0000408
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00960 ffc00000 00000000 029000e0
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00960 ffc00000 00000000 029000e0
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00d40 ffc0ffff f000040c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00d40 ffc0ffff f000040c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc00d60 ffc00000 00000000 24953000
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc00d60 ffc00000 00000000 24953000
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01140 ffc0ffff f0000410
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01140 ffc0ffff f0000410
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01160 ffc00000 00000000 502f0010
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01160 ffc00000 00000000 502f0010
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01540 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01540 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01560 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01560 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01940 ffc0ffff f0000414
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01940 ffc0ffff f0000414
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01960 ffc00000 00000000 32c90300
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01960 ffc00000 00000000 32c90300
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01d40 ffc0ffff f0000418
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01d40 ffc0ffff f0000418
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc01d60 ffc00000 00000000 4c000003
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc01d60 ffc00000 00000000 4c000003
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02140 ffc0ffff f000041c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02140 ffc0ffff f000041c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02160 ffc00000 00000000 02000081
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02160 ffc00000 00000000 02000081
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02540 ffc0ffff f0000424
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02540 ffc0ffff f0000424
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02560 ffc00000 00000000 ab030600
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02560 ffc00000 00000000 ab030600
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02940 ffc0ffff f0000420
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02940 ffc0ffff f0000420
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02960 ffc00000 00000000 c083000c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02960 ffc00000 00000000 c083000c
+Jan 15 13:10:11 x30 kernel: ieee1394: NodeMgr: raw=0xe0009002 irmc=1 cmc=1 isc=1 bmc=0 pmc=0 cyc_clk_acc=0 max_rec=1024 gen=0 lspd=2
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02d40 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02d40 ffc0ffff f0000400
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc02d60 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc02d60 ffc00000 00000000 56a50404
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03140 ffc0ffff f0000414
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03140 ffc0ffff f0000414
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03160 ffc00000 00000000 32c90300
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03160 ffc00000 00000000 32c90300
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03540 ffc0ffff f0000418
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03540 ffc0ffff f0000418
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03560 ffc00000 00000000 4c000003
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03560 ffc00000 00000000 4c000003
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03940 ffc0ffff f000041c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03940 ffc0ffff f000041c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03960 ffc00000 00000000 02000081
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03960 ffc00000 00000000 02000081
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03d40 ffc0ffff f0000424
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03d40 ffc0ffff f0000424
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc03d60 ffc00000 00000000 ab030600
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc03d60 ffc00000 00000000 ab030600
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04140 ffc0ffff f0000428
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04140 ffc0ffff f0000428
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04160 ffc00000 00000000 00000000
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04160 ffc00000 00000000 00000000
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04540 ffc0ffff f000042c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04540 ffc0ffff f000042c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04560 ffc00000 00000000 00000000
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04560 ffc00000 00000000 00000000
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04940 ffc0ffff f0000430
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04940 ffc0ffff f0000430
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04960 ffc00000 00000000 756e694c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04960 ffc00000 00000000 756e694c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04d40 ffc0ffff f0000434
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04d40 ffc0ffff f0000434
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc04d60 ffc00000 00000000 484f2078
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc04d60 ffc00000 00000000 484f2078
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05140 ffc0ffff f0000438
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05140 ffc0ffff f0000438
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05160 ffc00000 00000000 312d4943
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05160 ffc00000 00000000 312d4943
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05540 ffc0ffff f000043c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05540 ffc0ffff f000043c
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05560 ffc00000 00000000 00343933
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05560 ffc00000 00000000 00343933
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05940 ffc0ffff f0000420
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05940 ffc0ffff f0000420
+Jan 15 13:10:11 x30 kernel: ieee1394: send packet local: ffc05960 ffc00000 00000000 c083000c
+Jan 15 13:10:11 x30 kernel: ieee1394: received packet: ffc05960 ffc00000 00000000 c083000c
+Jan 15 13:10:11 x30 kernel: ieee1394: vendor_id=0x00004c [Linux OHCI-1394], capabilities=0x0083c0
+Jan 15 13:10:11 x30 kernel: ieee1394: Host added: ID:BUS[00:1023]  GUID[0030952410002f50]  [NEC CORPORATION] (Linux OHCI-1394)
 
-	while((c = getopt_long(argc, argv, "c:p:", options, &index)) != -1) {
-		switch(c) {
-		case 'c': card = atoi(optarg); break;
-		case 'p': packetsize = atoi(optarg); break;
-		default: break;
-		}
-	}
-}
+--=-PdBmfdxO8D024vy6hdNA--
 
-int main(int argc, char **argv)
-{
-	raw1394handle_t handle;
-	
-	parse_args(argc, argv);
-
-	if(packetsize > 4000) {
-		fprintf(stderr, "packet size too large (>4000)\n");
-		return -1;
-	}
-
-	printf("isowrite: card %u packetsize %u\n", card, packetsize);
-
-	handle = raw1394_new_handle();
-	if(!handle) {
-		perror("raw1394_new_handle");
-		return -1;
-	}
-
-	do {
-		if(raw1394_get_port_info(handle, NULL, 0) < 0) {
-			perror("raw1394_get_port_info");
-			return -1;
-		}
-		raw1394_set_port(handle, card);
-	} while (errno == ESTALE);
-
-	if(errno) {
-		perror("raw1394_set_port");
-		return -1;
-	}
-
-	if(raw1394_iso_xmit_init(handle,
-				 NULL,
-				 500,
-				 packetsize,
-				 63,
-				 RAW1394_ISO_SPEED_100,
-				 1)) {
-		perror("raw1394_iso_xmit_init");
-		return -1;
-	}
-
-	if(raw1394_iso_xmit_start(handle, -1, 0)) {
-		perror("raw1394_iso_xmit_start");
-		return -1;
-	}
-
-	if(0) {
-		fcntl(raw1394_get_fd(handle), F_SETFL,
-		      fcntl(raw1394_get_fd(handle), F_GETFL) | O_NONBLOCK);
-	}
-
-	/* main loop */
-	while(1) {
-		unsigned char buf[4096];
-
-		int nread = read(0, buf, packetsize);
-		if(nread < 0) {
-			perror("read");
-			return -1;
-		}
-
-		if(nread == 0) {
-			/* end of the file */
-			if(raw1394_iso_xmit_sync(handle)) {
-				perror("raw1394_iso_xmit_sync");
-				return -1;
-			}
-			break;
-		}
-
-		if(raw1394_iso_xmit_write(handle, buf, nread, 1, 0)) {
-			perror("raw1394_iso_write");
-			return -1;
-		}
-	}
-	
-	return 0;
-}
-
---n8g4imXOkfNTN/H1--
 
 
 
