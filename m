@@ -1,26 +1,33 @@
-From: Andrew Hogue <hogue@cs.yorku.ca>
-Subject: SedNet
-Message-ID: <Pine.LNX.4.58.0502181400570.31836@wormwood.cs.yorku.ca>
+From: Parag Warudkar <kernel-stuff@comcast.net>
+Subject: Re: [PATCH] ohci1394: dma_pool_destroy while in_atomic() && irqs_disabled()
+References: <41FD498C.9000708@comcast.net> <1108180477.30605.7.camel@localhost.localdomain> <1108740772.4588.3.camel@kino.dennedy.org>
+In-Reply-To: <1108740772.4588.3.camel@kino.dennedy.org>
 MIME-Version: 1.0
+Message-Id: <200502181042.47404.kernel-stuff@comcast.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 18 11:02:31 2005
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Fri Feb 18 07:43:54 2005
+Content-Type: text/plain;
+  charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+On Friday 18 February 2005 10:32 am, Dan Dennedy wrote:
+> I have tested the patches (including for allocation), and it is working
+> great, but should I only commit for now the deallocation patch? Hmm..
+> which is worse the debug or the 200K waste?
+Thanks for following it up.
 
-I was just wondering if I could get anybody's opinion on :
-http://www.mindready.com/documents/embedded/Embedded_software_SedNetLLA.pdf
+IMHO, we should commit both patches for now since we don't have an alternative 
+solution yet. 
 
-It says there is a linux port, but I'm not sure if provide any more
-functionality or speed than the current firewire drivers...
+Jody - Is the 200K waste for sure or do you want me to verify it by some 
+means? ( Reason I am asking is firstly, Dave Brownell was quite sure it 
+wasn't that costly and secondly, I am hoping it isn't.. ;)
 
-Thanks,
-
--- Andrew
-
+Parag
 
 
 
