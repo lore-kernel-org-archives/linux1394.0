@@ -1,43 +1,71 @@
-From: Dmitry Torokhov <dtor_core@ameritech.net>
-Subject: Re: [BK PATCH] SCSI updates for 2.6.9
-References: <1098137016.2011.339.camel@mulgrave>
-In-Reply-To: <1098137016.2011.339.camel@mulgrave>
-MIME-Version: 1.0
-Message-Id: <200410182341.13648.dtor_core@ameritech.net>
+Subject: Re: IEEE 1394 LINUX AUDIO SUPPORT
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <NIBBKGGHIEHCOIFNMOLPKEGJCBAA.manoj.s@jasmin-infotech.com>
+References: <NIBBKGGHIEHCOIFNMOLPKEGJCBAA.manoj.s@jasmin-infotech.com>
+Message-Id: <1098159413.2547.57.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 18 21:42:01 2004
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Mon Oct 18 21:15:08 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: James Bottomley <James.Bottomley@SteelEye.com>, Linus Torvalds <torvalds@osdl.org>, Andrew Morton <akpm@osdl.org>, SCSI Mailing List <linux-scsi@vger.kernel.org>, willy@debian.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Manoj S <manoj.s@jasmin-infotech.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Monday 18 October 2004 05:03 pm, James Bottomley wrote:
+Hi,
+We are trying to keep protocol-level code like IEC 61883 out of kernel
+drivers. Pick a Linux distribution to install that is not too old. It
+should have kernel 2.4.22 or newer (preferrably newer) or a 2.6 kernel.
+Then, make sure you have loaded the ieee1394, ohci1394 (or pcilynx), and
+raw1394 drivers. Next, download and compile libraw1394 and libiec61883.
+libiec61883 is our new, second generation developments, so you must get
+these from our source code repository. Here are links to downloads:
+http://www.linux1394.org/viewcvs/libraw1394/trunk.tar.gz?view=tar
 
-> Matthew Wilcox:
->   o Add SPI-5 constants to scsi.h
+http://www.linux1394.org/viewcvs/libiec61883/trunk.tar.gz?view=tar
 
-This breaks Firewire SBP2 build:
+libiec61883 does implement part 6, AMDTP, and it comes with an example
+program.
 
-  CC [M]  drivers/ieee1394/sbp2.o
-In file included from drivers/ieee1394/sbp2.c:78:
-drivers/ieee1394/sbp2.h:61:1: warning: "ABORT_TASK_SET" redefined
-In file included from drivers/scsi/scsi.h:31,
-                 from drivers/ieee1394/sbp2.c:67:
-include/scsi/scsi.h:255:1: warning: this is the location of the previous definition
-In file included from drivers/ieee1394/sbp2.c:78:
-drivers/ieee1394/sbp2.h:62:1: warning: "LOGICAL_UNIT_RESET" redefined
-In file included from drivers/scsi/scsi.h:31,
-                 from drivers/ieee1394/sbp2.c:67:
-include/scsi/scsi.h:267:1: warning: this is the location of the previous definition
+On Mon, 2004-10-18 at 18:14 +0530, Manoj S wrote:
+> Sir,
+> 
+>     My name is manoj.Right know i have been given a task of writing drivers
+> for IEEE 1394.We are solely concentrating on PUMPING AUDIO THROUGH IEEE
+> 1394(IEC 61833-6).My application looks similar to the one which is available
+> in the attached JPG.I have a IEEE 1394 node in my AVR board.I have to
+> receive streams through a IEEE 1394 dvd player(pioneer Elite DV-59AVi)AND
+> SEND IT TO MY DECODER WHICH WILL DECODE IT.I don't have any prior experience
+> in device drivers.So only through this project i can learn it.I was looking
+> for some support and i came through your website.I know nothing about linux
+> too.But i think i can install linux and start working on it immediately.So,
+> sir will it be possible for you to guide me in understanding how to
+> intilalize a IEEE 1394 NODE AND START DECODING AUDIO STREAMS(IEC  61833-6
+> PROTOCOL) in linux so that i can correlate it with my own hardware system.I
+> know iam troubling you.But Idon't have anyother resources to look
+> for.Looking for your reply.
+> 
+> Best regards,
+> manoj.s
+> 
+> Jasmin Infotech Pvt. Ltd.
+> No. 141, Old Mahabalipuram Road, II Floor,
+> Kottivakkam, Chennai - 600 041
+> Tel.:91-44-24483483 Fax: 91-44-24483485
+> 
+> ******************************************Disclaimer*********************
+> 
+> Information contained in this E-MAIL being proprietary to Jasmin Infotech
+> Pvt. Ltd.
+> is 'privileged' and 'confidential' and intended for use only by the
+> individual or entity
+> to which it is addressed. You are notified that any use, copying or
+> dissemination of
+> the information contained in the E-MAIL in any manner whatsoever is strictly
+> prohibited.
+> 
+> **********************************************************************
 
-It looks like firewire has its own set of commands with conflicting names.
-Who should win?
-
--- 
-Dmitry
 
 
 
