@@ -1,39 +1,36 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: External Firewire Disk Drive Fails to Be Seen on Latest ieee1394 Drivers
-Message-ID: <20040217121844.GG559@phunnypharm.org>
-References: <20040217064547.93940.qmail@web21405.mail.yahoo.com>
-Mime-Version: 1.0
+Message-Id: <200402171211.i1HCBOw2001794@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: External Firewire Disk Drive Fails to Be Seen on Latest
+ ieee1394 Drivers
 In-Reply-To: <20040217064547.93940.qmail@web21405.mail.yahoo.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 17 04:36:11 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Feb 17 04:16:03 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Secure Z <securez1984@yahoo.com>
+To: securez1984@yahoo.com
 Cc: linux1394-devel@lists.sourceforge.net
 
-> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
-> PCI: Enabling device 0000:02:07.0 (0000 -> 0002)
-> PCI: Assigned IRQ 11 for device 0000:02:07.0
-> PCI: Setting latency timer of device 0000:02:07.0 to 64
+On 16 Feb, Secure Z wrote:
 > ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
 > ohci1394: fw-host0: Runaway loop while stopping context: ...
 > ohci1394: fw-host0: Runaway loop while stopping context: ...
 > ohci1394: fw-host0: Runaway loop while stopping context: ...
 > ohci1394: fw-host0: Runaway loop while stopping context: ...
 > ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[11]  MMIO=[30000800-30000fff]  Max Packet=[65536]
-> ieee1394: Node manager called hpsb_create_hostinfo when hostinfo already exists
-> ieee1394: NodeMgr: out of memory in add host
 
-We need to figure out why you are getting this PHY Reg timeout. It seems
-to be the root of the problem.
+Actually it is not a problem with the drive but with the OHCI
+host bus adapter. Note the bogus Max Packet=[65536]. This value
+is usually 2048 and certainly cannot exceed 4096 on S400
+interfaces.
 
+Maybe you have more luck with the next subrelease of kernel 2.6.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Stefan Richter
+-=====-=-=-- --=- =---=
+http://arcgraph.de/sr/
+
 
 
 
