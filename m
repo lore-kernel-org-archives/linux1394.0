@@ -1,63 +1,46 @@
-From: "Matt Pujol" <mattp@lsil.com>
-Subject: RE: Still EXPERIMENTAL?
-Message-Id: <LCEIIHMNDMMNBIKJGOEKOEPCDDAA.mattp@lsil.com>
+Message-Id: <200210212234.g9LMYbTE030108@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Still EXPERIMENTAL?
+In-Reply-To: <3DB4560F.3080705@ict.tuwien.ac.at>
 MIME-Version: 1.0
-In-Reply-To: <20021021043444.GR696@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 15:38:04 2002
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 21 15:35:03 2002
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
-
-If you read the posting I recently submitted concerning the operation of the
-ohci driver in the RedHat 8.0 distribution, I'd say it's still somewhat
-experimental.
-
-Regards,
-
-Matt
-
-/***********************
-Matt Pujol
-CoreWare Product Marketing
-USB and 1394 CoreWare Technologies
-Consumer Custom Solutions Division
-
-LSI Logic
-2001 Danfield Court
-Fort Collins, Co 80525
-970-206-5816
-970-206-5116 fax
-matt.pujol@lsil.com
-***********************/
-
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Ben
-Collins
-Sent: Sunday, October 20, 2002 10:35 PM
 To: linux1394-devel@lists.sourceforge.net
-Subject: Still EXPERIMENTAL?
+
+On 21 Oct, Manfred Weihs wrote:
+> Ben Collins wrote:
+>> Who else thinks it's time we took ourselves out of EXPERIMENTAL?
+> [...] but still it somtimes 
+> freezes my machine. That problem occurs since I work with 1394 (which is 
+> almost three years now), but unfortunately I was not yet able to track 
+> down the bug. I have a large network with some repeaters and perhaps 
+> broken devices, [...]
+
+I just compiled rev 633 and tested it with up to 5 nodes (host,
+hub, up to 3 sbp2 devs). After the cable has been pulled and
+plugged back into the host a number of times, the machine locked
+up hard (if there were last log messages, I could not see them) a
+at the first attempt. At the second, at least [SysRq] did still
+react. --- Such things happen more often the larger the network
+is and the more repeatedly the plugin-plugout sport is done, but
+it may also happen with a 2-node topology (or even 1 node?) just
+after the low-level driver initialized, very rarely of course.
 
 
-Who else thinks it's time we took ourselves out of EXPERIMENTAL?
-
---
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
-
-
--------------------------------------------------------
-This sf.net email is sponsored by:ThinkGeek
-Welcome to geek heaven.
-http://thinkgeek.com/sf
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+Another, more specific issue: Cardbus 1394 cards are not fully
+functional yet. Well, their functionality is actually a superset
+of that of PCI 1394 cards already (hotplug insertion works), but
+suspend/resume and hot ejection can bring the whole system down.
+The Cardbus issue alone is of course not that significant that
+the ieee1394 driver suite is to be labeled 'experimental' as a
+whole just because of this one.
+-- 
+Stefan Richter
+-=====-=--=- =-=- =-==-
+http://arcgraph.de/sr/
 
 
 
