@@ -1,28 +1,44 @@
-From: <syzygy@pubnix.org>
-Subject: Re: Still EXPERIMENTAL?
-In-Reply-To: <20021021043444.GR696@phunnypharm.org>
-Message-ID: <Pine.GSO.4.20.0210211341100.6570-100000@emdub.pubnix.org>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Patch for setting root reliably
+Message-ID: <20021021183803.GJ536@phunnypharm.org>
+References: <20021021173157.GE536@phunnypharm.org> <000101c2792a$3a0022f0$2b416b82@ai.sri.com>
+Mime-Version: 1.0
+In-Reply-To: <000101c2792a$3a0022f0$2b416b82@ai.sri.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 11:52:03 2002
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Mon Oct 21 11:39:02 2002
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kurt Konolige <konolige@AI.SRI.COM>
+Cc: linux1394-devel@lists.sourceforge.net
 
-IMHO -- Yes...
-I have a simple config...  one Oxford 911 on the SBLive ieee1394...  I
-have been told the problem is likely due to a compleate lack of power
-management on the bus :-(
+>  
+> Index: ./ohci1394.c
+> ===================================================================
+> --- ./ohci1394.c
+> +++ ./.svn/tmp/ohci1394.c.62684.00001.tmp	Wed Sep 11 13:19:45 2002
+> @@ -38,6 +38,7 @@
 
-Keith Baker	
-Email:	Syzygy@pubnix.org
-IM:	t3chie	
-Tele:	631-786-3495
+> @@ -1239,6 +1245,9 @@
+>  		DBGMSG(ohci->id, "PhyReqFilter=%08x%08x\n",
+>  		       reg_read(ohci,OHCI1394_PhyReqFilterHiSet),
+>  		       reg_read(ohci,OHCI1394_PhyReqFilterLoSet));
+> +
+> +		/* see if we have set up cycle master correctly */
+> +		hpsb_check_cycle_master(ohci->host);
+>  	}
+>  
+>  	/* Make sure we handle everything, just in case we accidentally
 
-Life is a sexually transmitted disease with 100% mortality. 
+Shouldn't this be something that occurs in the subsystem, not in
+ohci1394?
 
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
