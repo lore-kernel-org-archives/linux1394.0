@@ -1,49 +1,53 @@
-From: Dan Maas <dmaas@maasdigital.com>
+Message-ID: <3E947B3A.8020400@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
 Subject: Re: How to synchronize two (or more) data streams
-Message-ID: <20030409162218.A3895@morpheus>
-References: <3E93B33B.3000309@keyww.com> <20030409032156.A2889@morpheus> <3E947B3A.8020400@ict.tuwien.ac.at>
-Mime-Version: 1.0
-In-Reply-To: <3E947B3A.8020400@ict.tuwien.ac.at>; from weihs@ict.tuwien.ac.at on Wed, Apr 09, 2003 at 09:57:46PM +0200
+References: <3E93B33B.3000309@keyww.com> <20030409032156.A2889@morpheus>
+In-Reply-To: <20030409032156.A2889@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  9 13:23:04 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Apr  9 12:59:01 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+To: Dan Maas <dmaas@maasdigital.com>
 Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Thanks Manfred, I never knew it was that easy :)
+Dan Maas wrote:
+> (hmm, I thought there was a libraw1394 API for this - turns out there
+> isn't, but it would be easy to add since it's already implemented in
+> the kernel. Just add a new ioctl to raw1394 that calls the hosts's
+> devctl() handler with GET_CYCLE_COUNTER and return the result).
 
-> > as long as the total size of your buffer is less than 1 second
-> > (8000 packets), the high-order bits of the cycle count register,
-> > including the seconds bits, should still be 100% accurate.
+There is no need for this. You can just use an ordinary read request. I 
+use this code fragment for a similar purpose:
+if (raw1394_read(handle, 0xffc0 | raw1394_get_local_id(handle),
+                  0xFFFFF0000200ull, 4, (quadlet_t*) buf) < 0) {
+	fprintf(stderr,"cannot read cycle time\n");
+}
 
-I should mention that this assumes you are receiving a packet on every
-cycle. If packets are coming in less often, the maximum buffer size is
-smaller. e.g. If you are only receiving a packet every other cycle,
-then the maximum buffer size is 4000 packets. (basically you just need
-to make sure that no two packets in the buffer will ever be received
-more than a second apart).
+If we add a special call to the raw1394 api, I would rather add a 
+general call to read local registers (which cannot return a generation 
+error), but definitely not one just to read the CYCLE_TIME register.
 
-One final note: be aware that if irq_interval is not 1, or if you are
-in multi-channel reception mode (even with irq_interval = 1), then you
-are using OHCI's "buffer-fill" mode. This means the handler is
-triggered when a fixed number of *bytes* of data come in. The exact
-number will depend on your values for irq_interval and
-max_packet_size, but typically it is a few hundred bytes. If the
-trigger threshold is 100 bytes, and you receive 99 bytes of data, the
-handler will not run until the next byte comes in (no matter how long
-that takes). So, if packets are coming in at a very slow trickle, you
-need to watch out for this extra source of latency. One solution is to
-set irq_interval=1, which selects "packet-per-buffer" mode, where the
-handler is triggered for every packet regardless of its size. (however
-this mode is less efficient for high-bandwidth streams like DV, and
-the OHCI chipset does not allow packet-per-buffer to be used in
-conjunction with multi-channel reception).
+> The low-order bits of the cycle count register won't accurately
+> reflect the packet reception time, because packets sit in the
+> reception buffer for an unknown length of time before your handler is
+> called. (the cycle number that rawiso passes to your handler is
+> determined in a different way and is guaranteed to be correct). But as
+> long as the total size of your buffer is less than 1 second (8000
+> packets), the high-order bits of the cycle count register, including
+> the seconds bits, should still be 100% accurate. So, take the cycle
+> number that rawiso passes to your handler, and put it together with
+> the seconds bits from the cycle counter register, and you'll end up
+> with the exact seconds and cycles the packet was received.
 
-Regards,
-Dan
+It should be mentioned (although it might be obvious) that if the cycle 
+number from rawiso is greater than the cycle count in the CYCLE_TIME 
+register, then you should use then second count of the CYCLE_TIME 
+register minus 1 (because then there was a wraparound in the CYCLE_TIME 
+register after the packet reception).
+
+Manfred
 
 
 
