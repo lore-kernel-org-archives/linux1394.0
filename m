@@ -1,63 +1,73 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <403E89E9.7060801@key.net>
-Subject: Re: Isochronous Questions
-Message-ID: <30595.1077865559@www34.gmx.net>
+Subject: Re: 1394a acknowledge codes
+From: Mark Knecht <markknecht@comcast.net>
+In-Reply-To: <200402270120.i1R1KXHt024578@einhorn.in-berlin.de>
+References: <200402270120.i1R1KXHt024578@einhorn.in-berlin.de>
+Message-Id: <1077858644.6203.4.camel@marksmusic.myvnc.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 23:17:07 2004
-Content-Type: text/plain; charset="us-ascii"
+Date: Thu Feb 26 21:22:00 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: mknecht@controlnet.com, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-> We do some large chunk of byte data transfers with the isochronous bus.  
-> We've been noticing that the node topology between send and receive  
-> nodes can sometimes cause the receive node to not get all of the data.  
-> My assumption at this point, is that we're getting what we deserve for  
-> using the isoch xfer, namely it's gauranteed timing, but not gauranteed  
-> delivery. I want to verify a couple of my assumptions about this though. 
->  
-> 1) The droppedPackets argument in an iso receive callback DOES NOT  
-> account for packets that the bus may have dropped, it only refers to  
-> packets which were recieved and your application was too slow to respond  
-> too. Is this correct? 
- 
-I'd say you can't rely on the dropped packets argument. I had a closer look
-but 
-I forgot the exact result. It isn't a 100% solution. 
- 
-> 2) If one has multiple nodes recieving the data, just because data  
-> appears lost on one node, the other node may have received it all. We  
-> note that our firewire bus analyzer will see all of the data, though our  
-> Linux box (if its in the right topology) will not. That would explain  
-> it. Is this a fair assumption? 
- 
-Yes. So the linux box doesn't get all the packets. 
-  
-> 3) If the sender is sending every cycle, one way to verify the data and  
-> that packets were not dropped, is once it starts coming, to make sure  
-> that the cycle counter does not skip. Is this correct? 
- 
-Are yu sure it transmits every single cycle ? There are several devices
-which 
-have gaps from time to time. 
- 
-Is the linux box a "normal" desktop box ? Which iso receive mode do you use
-? 
-DMA_FILL_BUFFER or DMA_PACKET_PER_BUFFER ? How many buffers ? 
-What's the irq interval ? 
- 
-Usually the iso receiving works very reliable, except with some strange 
-hardware like e.g. some notebooks. 
- 
-Bye 
-Alex 
- 
+On Thu, 2004-02-26 at 17:23, Stefan Richter wrote:
+> On 26 Feb, Mark Knecht wrote:
+> > I will add that it is not a requirement that hardware (Links in this
+> > case) support ACK_BUSY_AB protocols.
+> 
+> Indeed.
+> 
+> Though I am still puzzled what portions of the outbound/inbound/
+> single-phase/dual-phase protocols are mandatory and what are purely
+> optional according to 1394/1394a. Maybe I need a weekend off to
+> understand the wording. %-/
 
--- 
-GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
-jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
+Single phase, ACK_BUSY is all that's required. The A/B stuff is purely
+optional.
+
+> 
+> > Also, the idea (as I remember it) was to guarantee that the 
+> > next time the Async transaction was retried it would be guaranteed to 
+> > get through.
+> 
+> Or perhaps not actually *the* next time but one of the next times
+> as soon as resources come back.
+
+Could be, certainly. 
+> 
+> > if the packet isn't accepted, for whatever reason, and you receive an 
+> > ACK_BUSY_A or ACK_BUSY_B back, then you should resend the packet during 
+> > the next BUS A cycle (and I don't remember how the hardware figures that 
+> > out...)
+> 
+> A 'B' cycle ends (and an 'A' cycle begins) when all retry_B
+> transactions were completed successfully or when four fairness
+> intervals passed. And vice versa with single-phase retry mixed
+> in. I.e. it is by far not a fixed amount of time. But I realize
+> now that this all cannot easily be done in software since the
+> software had to be well aware of hardware states. I was confused
+> at first because the single and dual phase retries are associated
+> with the transaction layer which I thought would always be
+> completely software.
+
+I have completely forgotten that part about 4 fairness intervals. At
+least that's pretty easy to see how a Link would keep track.
+
+> 
+> > I'm sure this all makes sense in specific contexts, but most likely ones 
+> > I don't work in.
+> 
+> Looks like it was intended as a way to push a certain amount of
+> retry policy into silicon in hope to disburden upper layers.
+
+Yes, and also to make it happen quickly, and I think not propagate a lot
+of transaction retries back across the PCI bus which has been getting
+more and more congested as the years go by...
+
+Take care,
+Mark
 
 
 
