@@ -1,52 +1,42 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: PATCH: gasp-666
-Message-ID: <20021116154552.GG522@phunnypharm.org>
-References: <1037324300.2506.3470.camel@stevek> <20021116050814.GD522@phunnypharm.org> <3DD61A2C.90305@ict.tuwien.ac.at>
+Subject: Re: Fix for hanging ohci driver
+Message-ID: <20021116153516.GF522@phunnypharm.org>
+References: <3DD4FAD8.1030508@ict.tuwien.ac.at> <20021116045033.GB522@phunnypharm.org> <3DD61898.4020902@ict.tuwien.ac.at>
 Mime-Version: 1.0
-In-Reply-To: <3DD61A2C.90305@ict.tuwien.ac.at>
+In-Reply-To: <3DD61898.4020902@ict.tuwien.ac.at>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 16 07:47:02 2002
+Date: Sat Nov 16 07:37:01 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Manfred Weihs <weihs@ict.tuwien.ac.at>
-Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+Cc: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-On Sat, Nov 16, 2002 at 11:13:00AM +0100, Manfred Weihs wrote:
+On Sat, Nov 16, 2002 at 11:06:16AM +0100, Manfred Weihs wrote:
 > Ben Collins wrote:
-> >I admit I am just glancing at this from a bitfield perspective, and not
-> >looking at it as channel allocation, but it seems that channels 0-31 are
-> >in lo, and 32-63 are in hi. Is that right?
+> >Thanks for tracking this down! I redid the self-id interrupt handling in
+> >r667 based on your patch and comments. Can you try that rev and see if
+> >you can force (or not force) the old behavior you experienced?
 > 
-> No!
 > 
-> IEEE 1394-1994 says:
-> <quote>
-> Bits allocated in the channels_available_hi field of this register shall 
-> start at bit zero (channel number zero), and additional channel numbers 
-> shall be represented in a monotonically increasing sequence of bit 
-> numbers up to a maximum of bit 31 (channel number 31). Bits allocated in 
-> the channels_available_lo field of this register shall start at bit zero 
-> (channel number 32), and additional channel numbers shall be represented 
-> in a monotonically increasing sequence of bit numbers up to a maximum of 
-> bit 31 (channel number 63).
-> </quote>
+> Thanks. I will try it next week.
 > 
-> You can think of the channels_available register as a 64 bit register. 
-> But since in 1394 "everything" is big endian, bit 0 is the _most_ 
-> significant bit, and therefore it is in the hi register. And bit 0 
-> corresponds to channel 0, bit 1 corresponds to channel 1 a.s.o.
+> BTW: Your patch did not exactly, what your comment in the commit says. 
+> Your comment says, "we move the clearing of the clearing of the bus 
+> reset and enabling of the bus reset interrupt into the valid node-id 
+> block." But in fact you did not move the clearing of the event and the 
+> other stuff into the valid node-id block; instead you moved it into the 
+>  host->in_bus_reset block.
+> I am not sure, what you really intended to do, but you should probably 
+> check this.
 
-Ok, if channel_hi is the first 32 bits of a 64bit word, and it's
-big-endian, don't we have to treat it as a big-endian bitfield and do
-something like:
+You're right. Clearing the event though is done no matter what. We
+acknowledge we handled the event in some way.
 
-	host->csr.channels_available_hi = cpu_to_be32(0xefffffff);
-
-Setting hi to 0xfffffffe is definitely a non-portable way of placing a
-big-endian word on a little endian machine.
-
+The other stuff should only be done in a valid node-id situation. That
+was my intention, but I missed the boat on getting it right the first
+time.
 
 -- 
 Debian     - http://www.debian.org/
