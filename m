@@ -1,57 +1,60 @@
-Message-ID: <3E2F00BD.9030801@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: Simple keyboard send app is looping...
-References: <NDBBLGIKBJENLAMOLFHGKELFBAAB.mknecht@controlnet.com>
+Message-ID: <20030122143402.A5117@morpheus>
+References: <20030122005825.A2439@morpheus> <NDBBLGIKBJENLAMOLFHGKELFBAAB.mknecht@controlnet.com>
+Mime-Version: 1.0
+In-Reply-To: <NDBBLGIKBJENLAMOLFHGKELFBAAB.mknecht@controlnet.com>; from mknecht@controlnet.com on Wed, Jan 22, 2003 at 11:11:46AM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 22 12:37:02 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Jan 22 11:35:03 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <mknecht@controlnet.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Mark Knecht wrote:
-> 
-> 
->  > -----Original Message-----
->  > From: linux1394-devel-admin@lists.sourceforge.net
->  > [mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Dan
->  > Maas
->  > Some notes to remember:
->  >
->  > For the blocking API, you must pass NULL instead of a function pointer
->  > as the handler for raw1394_iso_xmit_init(). Also, pass 0 as the value
->  > for prebuffer_packets to raw1394_iso_xmit_start(); this instructs
->  > raw1394 to start transmitting as soon as the first packet is
->  > queued. (in streaming mode we usually pass a value greater than zero,
->  > or the default of -1, which will delay the transmitter start until
->  > after many packets have already been queued in the transmission
->  > buffer. This helps to avoid buffer underflows early in transmission)
->  >
-> Dan,
->    I've been watching these threads over the last few days with great
-> interest. Even though I am not a programmer, this all fits into an audio
-> area that I would like to try to make work across 1394.
-> 
+Hi Mark -
+
 >    In the streaming case, assume that I must have the lowest latency
 > possibly. My goal being that I must get the data to the other machine in as
 > close to real-time as possible. How do I start the transmit operation?
 > Should I use a value of 1 for prebuffer packets?
 
-It depends on what exactly you mean. The latency of queing packets 
-to/from the firewire layer is variable, and you can tune parameters to 
-try and change how often you respond to the ability to read/write. But 
-as for the data xmitted, it will xmit in real time, according the isoc 
-clock rate. This was hard for me to get my head around. We use it for 
-some real time data streams, and it was tough for me to remember that 
-"hey, it doesn't matter how bad the latencies are in putting the data 
-together, I'm gauranteed it will leave this box at a fixed rate."
+The two most effective ways to reduce transmission latency are:
 
--- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
+1. Use a small buffer - i.e. a small value for "buf_packets" in
+raw1394_xmit_init(). The only problem with a small buffer is that it
+makes underflow more likely. I recommend starting at a value around
+5-10 - which will probably cause underflows - and then try higher
+values until you stop seeing underflows.
 
+(raw1394 notifies you of a buffer underflow by passing a non-zero
+value of "dropped" to your packet handler)
+
+"buf_packets" is in units of isochronous packets. There are 8000
+packets per second, so your maximum latency will be approximately:
+buf_packets * 0.125 milliseconds
+
+e.g. with buf_packets = 100 the maximum latency would be 12.5 msec.
+
+Note that the OHCI card internally buffers a couple (1-3) packets, so
+the maximum latency you would actually see is more like
+(buf_packets+3)*0.125 msec
+
+2. Set "irq_interval" to a small value (1 is good).
+
+Prebuffer doesn't really matter. In fact, I recommend setting
+prebuffer equal to buf_packets, so that the entire buffer is queued
+before transmission starts. Otherwise you'll underflow
+immediately. (in a streaming application, usually the buffer should
+remain *almost full* at all times)...
+
+
+Low-latency reception is easy - just set irq_interval to 1 in
+raw1394_iso_recv_init().
+
+Regards,
+Dan
 
 
 
