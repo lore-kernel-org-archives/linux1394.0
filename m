@@ -1,35 +1,39 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: rawiso device driver side api question
-Message-ID: <20030206191725.A2757@morpheus>
-References: <1044576379.14324.737.camel@stevek>
+Subject: rawiso device driver side api question
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1044576379.14324.737.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1044576379.14324.737.camel@stevek>; from kinnebergsteve@acmsystems.com on Thu, Feb 06, 2003 at 04:06:18PM -0800
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  6 16:19:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Feb  6 16:07:02 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: dmass@maasdigital.com, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: dmass@maasdigital.com
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
-> I'm currently working on a driver for TI's TSB12LV32 link layer chip,
-> which is a non-PCI 1394 chip for use in embedded systems.  I'm just
-> getting into the iso receive portion of the driver and was wondering
-> about the *_iso_recv_set_channel_mask() functionality.  I see that it 
-> has a direct correlation with the OHCI capabilities, but I'm wondering
-> how generic that really is.
+Dan,
 
-set_channel_mask() applies to multi-channel reception (i.e. receiving
-packets from more than one isochronous channel on a single DMA
-context). If your controller doesn't support multi-channel reception,
-then *_iso_recv_init() should fail if multi-channel reception is
-requested (iso->channel == -1). Multi-channel reception is a
-specialized feature so don't worry if you can't implement it.
+I'm currently working on a driver for TI's TSB12LV32 link layer chip,
+which is a non-PCI 1394 chip for use in embedded systems.  I'm just
+getting into the iso receive portion of the driver and was wondering
+about the *_iso_recv_set_channel_mask() functionality.  I see that it 
+has a direct correlation with the OHCI capabilities, but I'm wondering
+how generic that really is.  The chip I'm working with does not have
+such functionality and I'm not certain that the PCILynx does either. 
+(Could a PCILynx expert jump in and clarify?)  I'm wondering why this
+functionality is exposed in, what appears to me, an OHCI centric
+manner.  If there is a need for this type of interface, is there
+possibly a more generic way to do this?
 
-Regards,
-Dan
+
+Thanks for any enlightenment you can provide,
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
 
 
 
