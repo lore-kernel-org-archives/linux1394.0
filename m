@@ -1,21 +1,30 @@
-From: Wim Coekaerts <wim.coekaerts@oracle.com>
-Subject: 1394b
-Message-ID: <20030111204530.GA8805@ca-server1.us.oracle.com>
-References: <20030110215936.1283f22c.james@tappin.me.uk> <1042240860.701.1170.camel@kino.dennedy.org> <20030111074822.43a09543.james@tappin.me.uk> <20030111084209.70ce88ee.james@tappin.me.uk> <1042315399.13530.53.camel@kino.dennedy.org>
+Subject: Re: Problems building current drivers.
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20030111084209.70ce88ee.james@tappin.me.uk>
+References: <20030110215936.1283f22c.james@tappin.me.uk>
+	 <1042240860.701.1170.camel@kino.dennedy.org>
+	 <20030111074822.43a09543.james@tappin.me.uk>
+	 <20030111084209.70ce88ee.james@tappin.me.uk>
+Message-Id: <1042315399.13530.53.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1042315399.13530.53.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 11 12:46:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Jan 11 12:15:07 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: James Tappin <james@tappin.me.uk>
+Cc: linux1394-user <linux1394-user@lists.sourceforge.net>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Anyone have 1394b cards yet ? would it be a lot of work to get the
-drivers working for those ? I saw 64bit pci cards -yum
+On Sat, 2003-01-11 at 03:42, James Tappin wrote:
 
-Wim
+> I was able to build with only
+> the low-latency installed. However the dv1394 module had several
+> unresolved references to dma routines. 
+
+I just did a test and ran into it too. I forgot to export those symbols,
+sorry! I just committed the fix to the linux-2.4 branch.
+
+
 
 
 
