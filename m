@@ -1,35 +1,47 @@
-Message-Id: <200402141609.i1EG8upW007926@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Several bugs fixed for ieee1394
-In-Reply-To: <20040214143135.GA594@phunnypharm.org>
-MIME-Version: 1.0
+From: Olaf Hering <olh@suse.de>
+Subject: Re: Persistent devices using nodemgr with driver support
+Message-ID: <20040214160249.GA21581@suse.de>
+References: <20040214144201.GB594@phunnypharm.org> <20040214150724.GA3214@suse.de> <20040214154934.GC594@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20040214154934.GC594@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 14 08:12:05 2004
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Feb 14 08:06:07 2004
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: gtm.kramer@inter.nl.net, bcollins@debian.org
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 14 Feb, Ben Collins wrote:
-> On Sat, Feb 14, 2004 at 09:54:26AM +0100, Jurgen Kramer wrote:
->> I presume this fix is also in current SVN? I just tried current SVN (I
->> didn't work yesterday):
+ On Sat, Feb 14, Ben Collins wrote:
+
+> On Sat, Feb 14, 2004 at 04:07:24PM +0100, Olaf Hering wrote:
+> >  On Sat, Feb 14, Ben Collins wrote:
+> > 
+> > > I want to try to implement a way for device nodes to stay persistent
+> > > after being disconnected, including ways for the drivers to support
+> > > staying bound to such devices.
+> > 
+> > You mean /dev/sda2 should go and one will mount
+> > /dev/ieee1394_sbp2-0001d20000038f29_p2 in the future? I'm all for it.
+> > udev does that for you. Today.
 > 
-> I'm going to need you to try and track this down. I can't even reproduce
-> it (and I put three sbp2's devices on my bus at once).
+> No, that's not what I meant. I mean if you attach a disk, mount it, and
+> then detach it, and reattach it, it will stay working.
+> 
+> I'm not talking about persistent naming, I'm talking about the data
+> structures. Right now if you disconnect and reconnect an sbp2 device
+> that is mounted, you have to unmount that stale mount reattach it, and
+> then remount it.  That's not ideal, IMO.
 
-...and
->> On Thu, 2004-02-12 at 21:11, Ben Collins wrote:
->>> Linus has the fix, so I expect to see it in bk soon.
+yes, that sounds much better. I was confused by the 'device nodes'
+above.
+Go for it!
 
-I.e. the fix is outside of drivers/ieee1394/, isn't it? (IOW it
-is not sufficient to update the linux1394.org sources alone.)
 -- 
-Stefan Richter
--=====-=-=-- --=- -===-
-http://arcgraph.de/sr/
+USB is for mice, FireWire is for men!
 
+sUse lINUX ag, nÜRNBERG
 
 
 
