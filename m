@@ -1,51 +1,42 @@
-From: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-1?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <1241352715.20040729192147@php-site.de>
-Subject: Re: generic bandwidth restriction?
-In-Reply-To: <200407290045.i6T0j0C3032182@einhorn.in-berlin.de>
-References: <15649.1091028269@www36.gmx.net>
- <200407290045.i6T0j0C3032182@einhorn.in-berlin.de>
-MIME-Version: 1.0
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: Re: Any commitment to support for high-end audio over 1394b?
+Message-Id: <20040729115220.2a376c83.hvilleneuve@cvds.com>
+In-Reply-To: <410911E6.8000107@controlnet.com>
+References: <41053910.1070502@controlnet.com>
+	<1090887647.1988.203.camel@localhost.localdomain>
+	<410664BC.2070006@controlnet.com>
+	<1091067496.1988.227.camel@localhost.localdomain>
+	<20040728225128.6937f182.hugo@hugovil.com>
+	<410906DB.7030908@controlnet.com>
+	<20040729104315.39abc364.hvilleneuve@cvds.com>
+	<410911E6.8000107@controlnet.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 29 10:21:15 2004
+Date: Thu Jul 29 08:53:04 2004
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hello Stefan,
+> Sounds cool. Gonna sell some to the Linux audio community? What are you=20
+> using for A/D-D/A? (If you don't mind me asking!)
 
-Attachments: <none>
-Thursday, July 29, 2004, 3:47:27 AM, you wrote:
+It would be nice. I'm working on the prototype right now, and I will post m=
+ore information when the production version will be ready.
 
-> [lowering gap count]
->> This was my solution, cause the Gap was 63 ;)
->> Actually, I don't understand this behaviour. I assume it's because of
->> isochronous transfers are preffered.
+	Hugo.
 
-> No, gap count and isochronous transactions do not influence each
-> other (except for the neglectible fact that there is at least a
-> subaction gap before each cycle start packet). Isochronous stream
-> packets are only separated by a short isochronous gap.
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
 
-I  realized  the  same problems. Is there any reason why the linux1394
-stack  did  not  implement the gap count optimization? If you only see
-the packages on the bus, it's like asynchronous transfer is restricted
-to  the  isochronous  bandwidth. The reason is obvious because the gap
-count  63  is  beyond  the  125=B5s  cycle  but the stack forces to send
-packages in the defined cycle. That's what I saw on the bus and in the
-code  (ieee1394core.c where the response packages are chained into the
-package list). Is this behavior right? I don't think so, the IEEE 1394
-spec says to wait until the gap count is reached.
-
-cheers
-Matthias H=E4nel
-
-
-=20
-
-
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
