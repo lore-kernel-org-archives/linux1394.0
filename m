@@ -1,54 +1,55 @@
-Message-ID: <3E8E0E0C.4010407@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: PCILynx PHY controller support
-References: <F6E1228667B6D411BAAA00306E00F2A51619D3@pdc2.nestec.net> <0304040912450D.02225@pcj86.jena.mazet.de>
-In-Reply-To: <0304040912450D.02225@pcj86.jena.mazet.de>
+Subject: Re: listen to iso channels
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3E8D54B9.1060700@wurmsdobler.org>
+References: <3E8D54B9.1060700@wurmsdobler.org>
+Message-Id: <1049488670.589.1654.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr  4 15:00:01 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Apr  4 12:38:07 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Peter Wurmsdobler <peter@wurmsdobler.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Stephan Linz wrote:
-> As far as I know the struct of PHY registers is vendor independent and 
-> specify in one of the IEEE1394 stuff.
+On Fri, 2003-04-04 at 01:47, Peter Wurmsdobler wrote:
+> Hello,
+> Using libraw1394, I would like to listen first to the broadcast channel. 
+> I should be receiving here an MCAP message from another node with the 
+> multicast channel. Then I would like to set up another listerner for 
+> that channel, where asynchronous stream messsages should come in. Does 
+> libraw1394 support these messages? Can I set up a handler for a channel 
+> if there are only asynch messages?
+> peter
 
-In principle yes, they are specified in IEEE 1394 (and a bit adapted in 
-1394a).
-But I just took a look into the IEEE 1394 specification. And according 
-to this specification the content of the register after the registers 
-containing the information about the ports (in case of three ports, this 
-is register 6, although the specification says #ports + 0100, but this 
-is an obvious mistake) contains the following information:
-ENV (2 bit): Used with enhanced register map. Indicates the type of 
-environment (00 = backplane 01 = cable 10, 11 reserved)
-Reg_count (6 bit): Used with enhanced register map. Indicates the number 
-of additional registers that follow.
+If you use eth1394 from a recent SVN version of the Linux 1394 stack,
+then eth1394 already has an iso context listening in on the broadcast
+channel.  This is actually wrong, but no one else was handling async
+stream packets on the broadcast channel at the time and it allowed me
+get async stream support in eth1394 easier.  It is my intention to move
+broadcast channel reception to the core 1394 code so that others can use
+it as well in parallel with eth1394.
 
-So according to IEEE 1394-1995, there is no information about the 
-contender flag and whether the last bus reset was initiated by this phy.
-Nevertheless the data sheet of TSB21LV03A states exactly the register 
-content that is assumed in pcilynx.c. So obviously TSB21LV03A is not 
-completely compliant to IEEE 1394.
-Therefore if a compliant phy is used (I do not know, which other phys 
-are typically used on pcilynx boards) the information about the 
-contender bit and initiated reset might be incorrect. Therefore it might 
-be better to always set contender to 1 (as it is done in the line 
-commented out) and initiated reset to 0. If the number of ports is 
-different than 3, the generated selfid might be wrong as well.
+You mention MCAP in your message.  Are you trying to implement the same
+MCAP functionality as defined in RFC 2734 (IPv4 over 1394)?  If so,
+could you work with the eth1394 driver instead as that is where it
+belongs.
 
-But note that this code only affects generation of the own selfid and 
-the only problem that could arise is a slightly incorrect topology map.
+As for receiving async streams, from user space, all you should really
+need to do is initialize an iso recv context with an irq interval of 1.
 
-BTW a 1394a compliant phy would provide information about the contender 
-bit in phy reg 4. But in that case we do not generate the own selfid, 
-because 1394a compliant phys transfer the own selfid to the attached phy.
+Sending async stream packets, however, has not yet been exposed to user
+space.  Hopefully, someone who better understands raw1394 and libraw1394
+could add this.
 
-I will have a closer look at the problem and try to commit a fix.
 
-Manfred
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
 
 
 
