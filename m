@@ -1,60 +1,63 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: [PATCH 11/11] Fix indentiation and comments to match Linux 2.6 BK.
-Message-ID: <20050201193406.GY18202@conscoop.ottawa.on.ca>
+Subject: [PATCH 10/11] swsusp: refrigerator cleanups
+Message-ID: <20050201193340.GX18202@conscoop.ottawa.on.ca>
 References: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
 In-Reply-To: <20050201192030.GN18202@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  1 11:39:26 2005
+Date: Tue Feb  1 11:36:29 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Fix indentiation and comments to match Linux 2.6 BK.
-
+[PATCH] swsusp: refrigerator cleanups
+  
+This patch is from Nigel's swsusp2, it kills ugly #include <suspend.h> from
+all over the tree, and makes code slightly nicer.  I only left those parts
+that do not change any code.
+  
+From: Nigel Cunningham <ncunningham@linuxmail.org>
+Signed-off-by: Pavel Machek <pavel@suse.cz>
+Signed-off-by: Andrew Morton <akpm@osdl.org>
+Signed-off-by: Linus Torvalds <torvalds@osdl.org>
 Signed-off-by: Jody McIntyre <scjody@modernduck.com>
 
-Index: ieee1394/sbp2.c
+
+Index: ieee1394/nodemgr.c
 ===================================================================
---- ieee1394.orig/sbp2.c	2005-01-28 19:02:18.000000000 -0500
-+++ ieee1394/sbp2.c	2005-01-31 15:42:02.000000000 -0500
-@@ -360,7 +360,7 @@ static int sbp2util_down_timeout(atomic_
- 	int i;
+--- ieee1394.orig/nodemgr.c	2005-01-31 15:14:22.000000000 -0500
++++ ieee1394/nodemgr.c	2005-01-31 15:16:11.000000000 -0500
+@@ -19,7 +19,6 @@
+ #include <linux/delay.h>
+ #include <linux/pci.h>
+ #include <linux/moduleparam.h>
+-#include <linux/suspend.h>
+ #include <asm/atomic.h>
  
- 	for (i = timeout; (i > 0 && atomic_read(done) == 0); i-= HZ/10) {
--		if (msleep_interruptible(100))
-+		if (msleep_interruptible(100))	/* 100ms */
- 			return(1);
- 	}
- 	return ((i > 0) ? 0:1);
-Index: ieee1394/sbp2.h
-===================================================================
---- ieee1394.orig/sbp2.h	2004-12-16 12:19:57.000000000 -0500
-+++ ieee1394/sbp2.h	2005-01-31 15:42:02.000000000 -0500
-@@ -52,15 +52,15 @@ struct sbp2_command_orb {
- 	u8 cdb[12];
- };
+ #include "ieee1394_types.h"
+@@ -1080,7 +1079,7 @@ static int nodemgr_hotplug(struct class_
  
--#define SBP2_LOGIN_REQUEST			0x0
--#define SBP2_QUERY_LOGINS_REQUEST		0x1
-+#define SBP2_LOGIN_REQUEST		0x0
-+#define SBP2_QUERY_LOGINS_REQUEST	0x1
- #define SBP2_RECONNECT_REQUEST		0x3
--#define SBP2_SET_PASSWORD_REQUEST		0x4
--#define SBP2_LOGOUT_REQUEST			0x7
-+#define SBP2_SET_PASSWORD_REQUEST	0x4
-+#define SBP2_LOGOUT_REQUEST		0x7
- #define SBP2_ABORT_TASK_REQUEST		0xb
--#define SBP2_ABORT_TASK_SET			0xc
-+#define SBP2_ABORT_TASK_SET		0xc
- #define SBP2_LOGICAL_UNIT_RESET		0xe
--#define SBP2_TARGET_RESET_REQUEST		0xf
-+#define SBP2_TARGET_RESET_REQUEST	0xf
+ #define PUT_ENVP(fmt,val) 					\
+ do {								\
+-	int printed;						\
++    	int printed;						\
+ 	envp[i++] = buffer;					\
+ 	printed = snprintf(buffer, buffer_size - length,	\
+ 			   fmt, val);				\
+@@ -1511,10 +1510,8 @@ static int nodemgr_host_thread(void *__h
  
- #define ORB_SET_LUN(value)                      (value & 0xffff)
- #define ORB_SET_FUNCTION(value)                 ((value & 0xf) << 16)
+ 		if (down_interruptible(&hi->reset_sem) ||
+ 		    down_interruptible(&nodemgr_serialize)) {
+-			if (current->flags & PF_FREEZE) {
+-				refrigerator(0);
++			if (try_to_freeze(PF_FREEZE))
+ 				continue;
+-			}
+ 			printk("NodeMgr: received unexpected signal?!\n" );
+ 			break;
+ 		}
 
 
 
