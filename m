@@ -1,102 +1,55 @@
-Subject: Re: Do I have an IRM problem?
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3E9F93C9.1060005@keyww.com>
-References: <3E9F93C9.1060005@keyww.com>
-Message-Id: <1050683265.1903.2456.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Problem to mount a DVD-Rom
+Message-ID: <20030418144305.GM2528@phunnypharm.org>
+References: <3EA008CE.1F3D391F@st.com>
 Mime-Version: 1.0
+In-Reply-To: <3EA008CE.1F3D391F@st.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr 18 09:28:23 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Apr 18 07:53:08 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: David Baranes <david.baranes@st.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This is only speculation, but is sounds like your embedded device is
-becoming the root node but doesn't send out cycle start packets.  If
-this is in fact the case, then your embedded device is also advertising
-that it is an IRM contender and the valid bit is being set in the
-broadcast register.
+On Fri, Apr 18, 2003 at 04:16:46PM +0200, David Baranes wrote:
+> Hello,
+> 
+> We have met a problem when trying to mount a DVD-Rom on
+> a Linux box. The DVDs we want to read have been recorded using "GEAR pro
+> DVD for Windows" and with the ISO/UDF option. We're using Linux
+> 2.4.14_18 with the Red Hat 7.8 Distribution.
+> 
+> We think that this is a file system problem. We've tried to mount the
+> volume with the the ISO9660 option; we can  access some files of the DVD
+> but still, files located at the and of the DVD are not readable (the
+> kernel is complaining about not supporting interleaved files and file
+> size being 0). When we try to mount the device with the UDF option, the
+> process is aborted because the driver can not find the VRS. Here are the
+> command we have tried :
+> 
+> # mount -t udf  /dev/cdrom /mnt/cdrom -o bs=2048
+> # mount -t iso9660 /dev/cdrom /mnt/cdrom
 
-I second Dan's suggestion to run gscanbus on your Linux box when you're
-in the condition of no data being transmitted.  While running gscanbus,
-try reading the broadcast channel on the embedded device node (address
-0xfffff0000234).  If it comes back all F's, then that's a problem.  If
-your embedded device is not IRM capable then reading this register
-should return either and address error or the value of all 0's.
+I've recorded lots of DVD's on linux using iso9660 and ufs, and mounted
+them with no problems (and played them on a variety of DVD players).
 
-Another thing to look at is the dmesg output and the
-/proc/bus/ieee1394/devices file.  The devices file should tell you what
-capabilities the embedded device node has.
+I've also created many DVD's using Toast/DVD Pro for MacOS X and a half
+dozen different programs on win2k, and been able to mount and view them
+with no problems on Linux.
 
-Hope that helps.
+This is all using an Sony DVD RW DRU-500A in a Firewire enclosure.
 
-On Thu, 2003-04-17 at 22:57, Travis Griggs wrote:
-> I know really only vaguely what this IRM stuff means. I do know that I 
-> do isochronous communications a bit. And I have had good success in 
-> making multiple Linux CPUs, sometimes with multiple cards per, talking 
-> with each other on lots of channels. But lately, I've started 
-> integrating with some embedded 1394 devices and today I saw some weird 
-> things.
-> 
-> These embedded devices are FPGA programmed and use a datamover device to 
-> integrate with a 1394 chip. One of them acts as a receiver, while a full 
-> fledged P4 running linux spews data at it. I've done all kinds of 
-> simulations, using a 2nd full CPU to simulate the recieving end. It's 
-> been working fine. But I could not get the linux box to talk to this 
-> device. It would drain one buffer worth of DMA, and then halt at the 
-> second loop iterate. I've got the reset code in their wich responds to 
-> cables being hot swapped. As soon as I removed the cable, the linux box 
-> would begin to report that it was spewing data (basically it was a 
-> single node bus unto itself). Plug the device back in and it would stop. 
-> What was weirder, is that it didn't matter what channels I was trying to 
-> write on, even if it didn't match that of the supposed recieving side, 
-> it would just stop going through cycles. Then I plugged it into the 
-> simulated receiver and it would fire right up and succeed in sending. 
-> Went back and forth a couple of times. The embedded device has some 
-> led's that let me know if its seeing anything, and it wasn't.
-> 
-> Then, I tried something different, I plugged both reception nodes (real 
-> and linux simulation in), and then it kept going. Moreover, the led's 
-> started flickering showing the embedded card was now getting data. It 
-> was like it needed the simulator on the bus to "prime the pump." What 
-> was even weirder, was that I continued playing with (un)plugging 
-> connections, and somewhere in there, the linux emitter to embedded 
-> reciever, without the linux simulator on the bus, kept working. It was 
-> like the responsibility of keeping the bus cycles going had moved from 
-> the simulator to the sender. I know the sparkies (electronics hardware 
-> guys) doing the embedded board design, have said that their devices 
-> won't do any of the "higher level" bus management facilities, and that 
-> the linux box will have to assume those. But its kind of unclear to us 
-> just which parts of those higher level manager facilities we need to 
-> assure are in place. Does this sound like an IRM issue? Or something 
-> else? TIA.
-> 
-> Oh yeah, I'm using kernel 2.4.19 with a libraw version that was about 
-> 102 I think.
-> 
-> -- 
-> Travis Griggs
-> Key Technology
-> One Man's Pink Plane is Another Man's Blue Plane
-> 
-> 
-> 
-> -------------------------------------------------------
-> This sf.net email is sponsored by:ThinkGeek
-> Welcome to geek heaven.
-> http://thinkgeek.com/sf
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+So I suspect your problem is the program you are using to create the DVD
+filesystem. I suggest using something else, or figure out what exactly
+Gear is doing wrong.
+
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
