@@ -1,69 +1,66 @@
-Subject: Re: hang on everything past 2.4.20
-From: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
-In-Reply-To: <20040301232426.GM1078@phunnypharm.org>
-References: <1078176495.1943.6.camel@eclerk.csail.mit.edu>
-	 <20040301221514.GJ1078@phunnypharm.org>
-	 <1078182615.1644.17.camel@eclerk.csail.mit.edu>
-	 <20040301232426.GM1078@phunnypharm.org>
-Message-Id: <1078351274.1656.13.camel@eclerk.csail.mit.edu>
-Mime-Version: 1.0
+Message-Id: <200403032004.i23K4CNI020094@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 1394 ipod: transmit packet size 8 is too big
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar  3 14:16:03 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar  3 12:18:06 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2004-03-01 at 18:24, Ben Collins wrote:
-> On Mon, Mar 01, 2004 at 06:10:15PM -0500, Jonathan Wolfe wrote:
-> > On Mon, 2004-03-01 at 17:15, Ben Collins wrote:
-> > > On Mon, Mar 01, 2004 at 04:28:15PM -0500, Jonathan Wolfe wrote:
-> > > > Hi all,
-> > > > 
-> > > > Has anyone experienced hanging with simple capture from a webcam (I've
-> > > > tried iBot and the ADS Pyro) in versions past what is included in
-> > > > 2.4.20?
-> > > > 
-> > > > I have tried simply running Coriander to view the video stream in order
-> > > > to test new versions of the driver, but they all seem to hang the
-> > > > machine.
-> > > > 
-> > > > I just tried 2.6.4-rc1 and I was able to receive from the camera but the
-> > > > minute I tried to display also I get a solid hang.
-> > > 
-> > > I've heard this, but so far no one has been willing to go revision by
-> > > revision through the linux-2.4 branch of our repo and nail down exactly
-> > > which change caused the problem.
-> > > 
-> > > Are you willing?
-> > 
-> > Sure am, I'd love to nail this bug.  As far as I know, it happened
-> > somewhere between 2.4.20 and 2.4.21 because (at least last time I
-> > checked), 2.4.21 hangs pretty instantaneously.
+On  2 Mar, I wrote:
+>> On Tue, 2004-03-02 at 11:55, Stefan Richter wrote:
+>>> Maybe the VT6306 r46 and the Linux driver don't agree on a certain
+>>> sentence in the OHCI specification.
+> "max_rec [...] IEEE 1394 bus management field. Hardware shall
+> initialize max_rec to the maximum value supported by the
+> implementation which shall be 512 or greater. Software may change
+> max_rec, however this field shall be valid at any time the
+> HCControl.linkEnable bit is set to 1."
 > 
-> We're going to need finer granularity than that. The diff for ieee1394
-> between 2.4.20 and 2.4.21 is pretty big. So start with rev 587 of
-> branches/linux-2.4 from the repo (see linux1394.org for how to access
-> the repo), and then move up a rev and retry till it dies on you.
-> 
-> Thanks!
+> The last sentence certainly refers to changes to the field by
+> software. Though maybe the chip in question initializes the
+> max_rec only after the link was enabled by register write. Sounds
+> stupid, but who knows?
 
-OK, I started with Rev. 686 because that was the beginning of the
-linux-2.4 branch in the repo.  This worked fine.  I made it up through
-r808 being able to run Coriander, view the video stream, switch modes
-and frame rates just fine for what seems to me like a stable amount of
-time (I say that because when I've experienced crashes they have been
-within seconds or instantaneous).
+Also have a look at this discussion about the VIA VT6306 r46
+from may 2003:
+http://sourceforge.net/mailarchive/forum.php?thread_id=2079790&forum_id=5387
+Begin quote:
 
-r809 causes what looks to be the same hang that I've experienced, and it
-happened when I tried to switch modes in Coriander (I'm running 0.99 and
-using the raw1394 mode, by the way).
+ --- linux-2.4.20.SuSE/drivers/ieee1394/ohci1394.c.orig	2003-05-03
+ 06:13:27.000000000 +1200
+ +++ linux-2.4.20.SuSE/drivers/ieee1394/ohci1394.c	2003-05-08
+ 12:00:36.000000000 +1200
+ @@ -547,7 +547,10 @@
+  	/* Now get our max packet size */
+  	ohci->max_packet_size = 
+  		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
+ -
+ +    /* VK: */
+ +	if ( (ohci->max_packet_size) < 512 )
+ +		ohci->max_packet_size = 512;
+ +	
+  	/* Don't accept phy packets into AR request context */ 
+  	reg_write(ohci, OHCI1394_LinkControlClear, 0x00000400);
+  
+ May  8 12:42:35 hihi kernel: ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[12] 
+ MMIO=[cfff6800-cfff6fff]  Max Packet=[512]
+[...]
+ May  8 12:43:20 hihi kernel: ieee1394: sbp2: Logged into SBP-2 device
+ May  8 12:43:20 hihi kernel: ieee1394: sbp2: Node[00:1023]: Max speed
+ [S400] - Max payload [2048]
 
-This rev was: "merge the rawiso implementation from trunk ohci1394.c". 
-I'm poking through the code now to see what I can see, but I'm not
-nearly as familiar with it as all of you are.  Any suggestions for where
-to start are welcome.
+End quote.
+The last log line comes from sbp2_max_speed_and_size() and is the
+result of reading from hi->host->csr.rom[2], or ->csr.max_rec as
+it is called nowadays. Who might have upped max_rec in the CSR in
+the meantime? The OHCI chip I guess.
+-- 
+Stefan Richter
+-=====-=-=-- --== ---==
+http://arcgraph.de/sr/
 
 
 
