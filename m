@@ -1,32 +1,31 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Extended Config ROM problem
-Message-ID: <20040531131835.GA11453@phunnypharm.org>
-References: <20040524081039.99507.qmail@web21101.mail.yahoo.com> <1085961334.2600.43.camel@dell>
+Subject: Re: Fw: Aliases are broken with ieee1394 modules
+Message-ID: <20040531131334.GA11334@phunnypharm.org>
+References: <20040531050158.46aa95a3.akpm@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <1085961334.2600.43.camel@dell>
+In-Reply-To: <20040531050158.46aa95a3.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 31 06:58:04 2004
+Date: Mon May 31 06:52:16 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
-Cc: "Phani Babu G." <phani_babu_99@yahoo.com>, linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> I've committed another change (revision 1220) that should fix the
-> problems with the Extended ROM.  I checked it with a 2.6 kernel and the
-> trunk line.  I don't have access to a 2.4 system at the moment, but it
-> should work for that too with the config-rom-2.4 branch.  The trunk line
-> changes uses vmalloc as Ben suggested, however, the config-rom-2.4
-> version only decreases CSR1212_EXTENDED_ROM_SIZE to 8K.  Note that the
-> config-rom-2.4 branch is not an official release branch, but rather a
-> development branch that may not always get the latest updates.
+> MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394 * 16);
+> 
+> The bad result is that in /lib/modules/2.6.6/modules.alias the following 
+> line appears:
+> 
+> alias char-major-171-1 * 16 video1394
+> 
+> I use gcc 3.3.2, if that matters. Similar problem exists with other 
+> ieee1394 modules.
 
-Maybe it would be better to have a CSR1212_MALLOC and a
-CSR1212_MALLOC_EXT define, and use vmalloc only for the latter. Is that
-possible? I think the idea is to limit the use of vmalloc only where
-it's needed (really small and frequent use of vmalloc sounds wasteful
-and slow).
+Never used aliasing myself. Always depended on hotplug to load modules.
+I guess we need a way to make sure that IEEE1394_MINOR_BLOCK_VIDEO1394
+is expanded, or maybe we should hardcode it (same for other modules).
 
 -- 
 Debian     - http://www.debian.org/
