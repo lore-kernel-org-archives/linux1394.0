@@ -1,37 +1,40 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <14614087226.20031203000112@php-site.de>
-Subject: Re: ARM get_buf ?
-Message-ID: <18646.1070434892@www58.gmx.net>
+From: Jim Radford <radford@indigita.com>
+Subject: ISO rx modes patch breaks backwards compatibility
+Message-ID: <20031203012131.GA6988@indigita.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  2 23:02:02 2003
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Tue Dec  2 16:22:00 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>, Matthias =?ISO-8859-1?Q?H=E4nel?= <matthias@php-site.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, Alexander Neundorf <a.neundorf-work@gmx.net>
 
-> Hello Everybody, 
->  
->       I  am  trying  to  understand  the  the great ARM functionality. 
-... 
->       function  description  it  copies  the  memory,  but there is no 
->       reason  to  do so. Isn't it? A direct mapping would be much more 
->       efficient.  Actually,  I  am  not  sure  which one is used. Does 
->       anybody knows this for sure? 
- 
-It copies. 
-Feel free to send patches if you feel this is not good enough :-) 
- 
-Bye 
-Alex 
-  
+Hi Alexander,
 
--- 
-+++ GMX - die erste Adresse für Mail, Message, More +++
-Neu: Preissenkung für MMS und FreeMMS! http://www.gmx.net
+The following patch breaks binary compatibility for my isoch apps that
+use PACKET_PER_BUFFER_MODE.  It changed the size of the structure used
+in the ioctl and more importantly changed the way one indicates
+PACKET_PER_BUFFER_MODE.  Was this intentional?  If so, any suggestions
+on how to write an app that will work with kernels both before and
+after this patch goes in?
 
+Thanks,
+-Jim
 
+Index: ohci1394.c
+===================================================================
+--- ohci1394.c  (revision 1078)
++++ ohci1394.c  (revision 1079)
+@@ -1175,7 +1175,7 @@
+        /* use buffer-fill mode, unless irq_interval is 1
+           (note: multichannel requires buffer-fill) */
+
+-       if (iso->irq_interval == 1 && iso->channel != -1) {
++       if (iso->dma_mode == HPSB_ISO_DMA_PACKET_PER_BUFFER && iso->channel != -1) {
+                recv->dma_mode = PACKET_PER_BUFFER_MODE;
+        } else {
+                recv->dma_mode = BUFFER_FILL_MODE;
 
 
 
