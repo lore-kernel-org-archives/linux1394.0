@@ -1,29 +1,35 @@
-From: "Kurt Konolige" <konolige@AI.SRI.COM>
-Subject: RE: rawiso update & documentation
-Message-ID: <003701c27eac$3338a460$2b416b82@ai.sri.com>
+Subject: Re: rawiso update & documentation
+References: <003501c27ea8$d47f4030$2b416b82@ai.sri.com>
+From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
+In-Reply-To: <003501c27ea8$d47f4030$2b416b82@ai.sri.com>
+Message-ID: <m3elaa8mqm.fsf@localhost.localdomain>
 MIME-Version: 1.0
-In-Reply-To: <20021027154503.A19415@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 28 10:10:03 2002
-Content-Type: text/plain;
-	charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 28 10:05:05 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Kurt Konolige <konolige@AI.SRI.COM>
+Cc: Kristian Hogsberg <hogsberg@users.sourceforge.net>, Dan Maas <dmaas@maasdigital.com>, Manfred Weihs <weihs@ict.tuwien.ac.at>, linux1394-devel@lists.sourceforge.net
 
-Having looked at the discussion of the new rawiso implementations, and
-without having looked at the code, I was wondering if anyone could say
-whether the video1394 functionality is present:
+"Kurt Konolige" <konolige@AI.SRI.COM> writes:
 
-1. Ability to queue multiple buffers to receive frames of video
-2. Ability to specify frame-per-buffer reception
-3. Ability to mmap buffers to user space
+> Kristian, I use video1394, and so do a lot of other folks with uncompressed
+> video cameras.  If the same functionality is available through the hpsb_iso
+> interface, that would be great, and I could switch my code.  The biggest
+> need is the ability to queue up frame buffers, and tell when they've been
+> filled, hopefully in non-blocking mode.
+> 
+> But, I would ask not to kill video1394 for 2.4.x kernels.  It would mean a
+> lot of switchover at a late  date in this version's life.
 
-Especially, I'm concerned with getting a "no-copy" interface to video
-frames, with low-cpu overhead (one frame per buffer).  The message about the
-iso loop handling 1000 packets before returning is a little scary...
+Sure enough, I think that's what we've agreed on: leave video1394 and
+the other ohci specific drivers in the 2.4 branch when we branch for 2.5.
+In the 2.5 branch we remove those drivers and introduce rawiso.  I
+have no problem with keeping video1394 in 2.4 for the rest of 2.4,
+hopefully the 2.4 branch shouldn't need much updating.
 
-Cheers --Kurt
+Kristian
 
 
 
