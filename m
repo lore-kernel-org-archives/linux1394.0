@@ -1,77 +1,56 @@
-Message-ID: <20031126221933.93553.qmail@web40909.mail.yahoo.com>
-From: Bradley Chapman <kakadu_croc@yahoo.com>
-Subject: Re: Beaver In Detox AND IEEE1394 badness message
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
 MIME-Version: 1.0
+References: <461010823.20031125201316@php-site.de>
+Subject: Re: asynchronous read and notification
+Message-ID: <8580.1069830395@www18.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 26 14:20:10 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Nov 25 23:07:04 2003
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Matthias =?ISO-8859-1?Q?H=E4nel?= <matthias@php-site.de>
 
-Mr. Collins,
+Hi Matthias, 
+...  
+> Thank you. I've found the address. 
+> Your method is convenient, but the step should be a quatlet ;) 
+ 
+Well, not necessarily. 
+You have something like 48 bit virtual address space, so it doesn't matter
+if you 
+skip some address areas. E.g. on Mac OSX you have no influence and they 
+use *very* large steps. And if you check every quadlet, you might end up
+with 
+very much calls if there are already several kilo-or megabyte mapped. 
+ 
+> Do you know how raw1394_arm_register behaves if I reregister a new 
+> buffer to the same address space? I assume it should unlink the old 
+> one from the driver and the new one is now used for this space --> 
+> buffer switching. 
+ 
+What do you mean with "reregister" ? 
+raw1394_arm_register() doesn't assign "buffers", it basically only registers
 
-After loading the detoxed beaver kernel, I noticed that the IEEE1394 badness message
-has changed location:
+address areas. 
+  
+> Yes, I did. Am I right to call raw1394_iterate_loop in a posix thread? 
+> Normally, this should work (I'll try it tomorrow) 
+ 
+Until you have it working I'd suggest not to use any extra threads. 
+ 
+Bye 
+Alex 
+ 
 
-ohci1394: $Rev: 1045 $ Ben Collins <bcollins@debian.org>
-ohci1394_0: OHCI-1394 1.1 (PCI): IRQ=[10]  MMIO=[e8207000-e82077ff]  Max
-Packet=[2048]
-Debug: sleeping function called from invalid context at mm/slab.c:1856
-in_atomic():1, irqs_disabled():0
-Call Trace:
- [<c01217dc>] __might_sleep+0xab/0xcb
- [<c0153164>] kmem_cache_alloc+0x1c8/0x1cd
- [<c01221b7>] dup_task_struct+0x28/0xc9
- [<c01239d3>] copy_process+0xd9/0x10c8
- [<c014bba1>] mempool_free+0xe2/0x214
- [<c027f3db>] freed_request+0xa0/0xa8
- [<c0124a1e>] do_fork+0x5c/0x1f3
- [<c0125ec4>] call_console_drivers+0x69/0x11f
- [<c010733d>] kernel_thread+0x8e/0x96
- [<e08ded8f>] nodemgr_host_thread+0x0/0x1a8 [ieee1394]
- [<c01072a4>] kernel_thread_helper+0x0/0xb
- [<e08df2aa>] nodemgr_add_host+0x186/0x1d2 [ieee1394]
- [<e08ded8f>] nodemgr_host_thread+0x0/0x1a8 [ieee1394]
- [<e08da629>] highlevel_add_host+0x6b/0x6f [ieee1394]
- [<e08d9c40>] hpsb_add_host+0x6d/0x95 [ieee1394]
- [<e0894b43>] ohci1394_pci_probe+0x512/0x620 [ohci1394]
- [<e0891b0d>] ohci_irq_handler+0x0/0x1129 [ohci1394]
- [<c02176df>] pci_device_probe_static+0x52/0x63
- [<c021772b>] __pci_device_probe+0x3b/0x4e
- [<c021776a>] pci_device_probe+0x2c/0x4a
- [<c027a952>] bus_match+0x3f/0x6a
- [<c027aa64>] driver_attach+0x56/0x80
- [<c027ad36>] bus_add_driver+0x9f/0xb1
- [<c027b19a>] driver_register+0x8c/0x90
- [<c0217956>] pci_register_driver+0x8c/0xab
- [<e0886013>] ohci1394_init+0x13/0x3d [ohci1394]
- [<c0145b7b>] sys_init_module+0x213/0x3e6
- [<c0172a0f>] sys_read+0x42/0x63
- [<c010a171>] sysenter_past_esp+0x52/0x71
+-- 
+GMX Weihnachts-Special: Seychellen-Traumreise zu gewinnen!
 
-blk: queue dfd658cc, I/O limit 4095Mb (mask 0xffffffff)
+Rentier entlaufen. Finden Sie Rudolph! Als Belohnung winken
+tolle Preise. http://www.gmx.net/de/cgi/specialmail/
 
-The badness message appears AFTER this line:
++++ GMX - die erste Adresse für Mail, Message, More! +++
 
-ohci1394_0: OHCI-1394 1.1 (PCI): IRQ=[10]  MMIO=[e8207000-e82077ff]  Max
-Packet=[2048]
-
-It used to appear BEFORE this line. Do the IEEE1394 fixes in the detoxed beaver
-kernel have something to do with that? Or was it a fix in an earlier kernel?
-
-TIA
-
-Brad
-
-=====
-
-
-__________________________________
-Do you Yahoo!?
-Free Pop-Up Blocker - Get it now
-http://companion.yahoo.com/
 
 
 
