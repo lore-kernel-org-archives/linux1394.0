@@ -1,100 +1,111 @@
-Message-ID: <3F89B84B.9070606@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: Re: libraw1394 config rom update patches - take 2
-References: <1064340728.6656.94.camel@stevek.acms.com> <1065460474.19790.7.camel@stevek.sncorp.intranet.com>
-In-Reply-To: <1065460474.19790.7.camel@stevek.sncorp.intranet.com>
-Content-Type: multipart/mixed;
- boundary="------------000605080903010106050204"
+Message-Id: <200310081852.h98IqAY03808@mail.osdl.org>
+Subject: 2.6.0.test6 - ppc - OHCI-1394 - bad: scheduling while atomic!
+From: Cliff White <cliffw@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 12 13:21:04 2003
+Date: Wed Oct  8 11:53:05 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------000605080903010106050204
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+(Resend of lkm post, thanks, benh )
 
-Sorry for the late reply.
-But today afternoon I had a few hours time to review your code.
+This has been happening to me since ~9/25/2003, with the
+linuxppc-2.5 bk tree on an iBook. Have not seen this error
+on my Via mini-ITX system, which runs mainline BK, and also
+has OHCI 1394. 
 
-Steve Kinneberg wrote:
-> Manfred, Ben,
-> I was wondering what you felt about this variation the code that
-> integrates libraw1394 and the csr1212 stuff?
+Problem: OHCI 1394 puts this error in logs. Happens if
+compiled-in or built as module.
 
-I found a small bug in csr.c (see the attached patch to fix it). It 
-caused that the old API did not work (on ohci cards), the changes to the 
-configuration ROM were only visible locally, but not for remote nodes.
+Normally i see this once during boot, and the device(s) runs
+fine. Discovered i can make it happen at will with modular
+driver by plugging/unplugging
+devices, so i finally have a copy of the error message to send :) 
 
-ohci.c: I think that in ohci_set_hw_config_rom the reg_writes in the 
-loop are a bit misleading. Parts of these registers are read-only. If 
-you pretend to overwrite all these registers, one could think, that it 
-is possible to modify the GUID. Therefore it would be cleaner to only 
-update the registers, which are writeable.
+Distro: Debian unstable
+Hardware: Mac iBook
+Devices: two Firewire disk drives (Cypress chipset, afaik)
 
-pcilynx.c: In the function add_card you added a some returns. This is no 
-good idea, you should rather use the FAIL macro to ensure that allocated 
-resources are freed. Especially the return in line 1962 is a problem, 
-because i2c_bit_del_bus(&i2c_adapter) would be missed.
-Furthermore your code will not work, if the skip_eeprom module parameter 
-flag is set.
-(The skip_eeprom flag was added, because the pcilynx specification does 
-not specify where the GUID of a device can be found. But it defines a 
-part of the serial eeprom as "user defined". It seems that all vendors 
-of pcilynx cards store config rom images in this area. And therefore the 
-code I added reads this image to initialize the bus info block of the 
-configuration rom. But if this does not work or the skip_eeprom flag is 
-set, I used the "old" behaviour and used a statically initialised bus 
-info block (with the hard coded GUID).)
-We could of course completely remove the skip_eeprom parameter (I would 
-prefer to leave it, but I do not insist on it). But the solution in your 
-branch is not good. If the flag is set, then we should use some sane 
-defaults.
+more details on request. 
+As i said, i've built both modular and not,
+usual config:
+CONFIG_IEEE1394=y
+CONFIG_IEEE1394_OUI_DB=y
+CONFIG_IEEE1394_PCILYNX=y
+CONFIG_IEEE1394_OHCI1394=y
+CONFIG_IEEE1394_SBP2=y
+CONFIG_IEEE1394_SBP2_PHYS_DMA=y
+CONFIG_IEEE1394_RAWIO=y
 
-hosts.c: I think, your handling of the generation field is not correct. 
-In hpsb_update_config_rom_image you create the new configuration rom and 
-then defer the bus reset in case it would result in a reuse of the 
-generation number within 60 seconds. But I think, the correct approach 
-would be to also defer the generation of the configuration rom. So if 
-there were too many updates, I think, the generation of the 
-configuration rom should be delayed for 60 seconds, but the bus reset 
-(which BTW could be a short one) should be issued immediately after the 
-modification.
+Log message:
 
-The new API looks fine. We already had a discussion about some issues of 
-this API a few weeks ago (whether it might be necessary for a program to 
-add something to an existing instance directory). I have no new comments 
-to add.
+ohci1394: $Rev: 1045 $ Ben Collins <bcollins@debian.org>
+ohci1394_0: Unexpected PCI resource length of 1000!
+ohci1394_0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[f5000000-f50007ff]  Max Packet=[2048]
+bad: scheduling while atomic!
+Call trace:
+ [c0009e88] dump_stack+0x18/0x28
+ [c0017624] schedule+0x830/0x834
+ [c00061f4] syscall_exit_work+0x120/0x124
+ [d796fd48] 0xd796fd48
+ [d997dacc] nodemgr_add_host+0xac/0x11c [ieee1394]
+ [d9979474] highlevel_add_host+0xac/0xb4 [ieee1394]
+ [d9978684] hpsb_add_host+0x80/0xc0 [ieee1394]
+ [d993c154] ohci1394_pci_probe+0x38c/0x4f4 [ohci1394]
+ [c00fa00c] pci_device_probe_static+0x6c/0x8c
+ [c00fa07c] __pci_device_probe+0x50/0x70
+ [c00fa0cc] pci_device_probe+0x30/0x60
+ [c01445a0] bus_match+0x50/0x8c
+ [c0144720] driver_attach+0x88/0xc8
+ [c0144a74] bus_add_driver+0x94/0xfc
+ [c0144eec] driver_register+0x30/0x40
+raw1394: /dev/raw1394 device initialized
+sbp2: $Rev: 1034 $ Ben Collins <bcollins@debian.org>
+ieee1394: Host added: ID:BUS[0-00:1023]  GUID[000393fffe73cddc]
+Found KeyWest i2c on "mac-io", 1 channel, stepping: 4 bits
+Found KeyWest i2c on "uni-n", 2 channels, stepping: 4 bits
+registering 0-0034
+drivers/usb/core/usb.c: registered new driver snd-usb-audio
+bad: scheduling while atomic!
+Call trace:
+ [c0009e88] dump_stack+0x18/0x28
+ [c0017624] schedule+0x830/0x834
+ [c0017a64] wait_for_completion+0xa8/0x150
+ [d997dc08] nodemgr_remove_host+0x60/0x94 [ieee1394]
+ [d997952c] highlevel_remove_host+0xb0/0xc4 [ieee1394]
+ [d9978760] hpsb_remove_host+0x9c/0xc0 [ieee1394]
+ [d993c308] ohci1394_pci_remove+0x4c/0x260 [ohci1394]
+ [c00fa15c] pci_device_remove+0x60/0x64
+ [c01447e4] device_release_driver+0x84/0x88
+ [c0144814] driver_detach+0x2c/0x50
+ [c0144b2c] bus_remove_driver+0x50/0xa8
+ [c0144f14] driver_unregister+0x18/0x78
+ [c00fa3ac] pci_unregister_driver+0x1c/0x34
+ [d993c91c] ohci1394_cleanup+0x18/0xf1c [ohci1394]
+ [c0033d58] sys_delete_module+0x19c/0x230
+Device 'fw-host0' does not have a release() function, it is broken and must be fixed.
+Badness in device_release at drivers/base/core.c:85
+Call trace:
+ [c0009e88] dump_stack+0x18/0x28
+ [c0006e9c] check_bug_trap+0x84/0xac
+ [c0006ff4] ProgramCheckException+0x130/0x170
+ [c00064ec] ret_from_except_full+0x0/0x4c
+ [c0142f3c] device_release+0x4c/0x54
+ [c00efa18] kobject_cleanup+0x98/0x9c
+ [c014330c] put_device+0x14/0x24
+ [d997dc18] nodemgr_remove_host+0x70/0x94 [ieee1394]
+ [d997952c] highlevel_remove_host+0xb0/0xc4 [ieee1394]
+ [d9978760] hpsb_remove_host+0x9c/0xc0 [ieee1394]
+ [d993c308] ohci1394_pci_remove+0x4c/0x260 [ohci1394]
+ [c00fa15c] pci_device_remove+0x60/0x64
+ [c01447e4] device_release_driver+0x84/0x88
+ [c0144814] driver_detach+0x2c/0x50
+ [c0144b2c] bus_remove_driver+0x50/0xa8
+IN from bad port 61 at c01daadc
+- ----------------------
 
-Manfred
-
---------------000605080903010106050204
-Content-Type: text/plain;
- name="config-rom.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="config-rom.patch"
-
-diff -u ./csr.c /usr/src/linux/drivers/ieee1394/csr.c
---- ./csr.c	Sun Oct 12 21:08:12 2003
-+++ /usr/src/linux/drivers/ieee1394/csr.c	Sun Oct 12 21:03:19 2003
-@@ -232,7 +232,9 @@
- 		/* Just overwrite the generated ConfigROM image with new data,
- 		 * it can be regenerated later. */
- 		memcpy(host->csr.rom->cache_head->data, new_rom, size);
--		host->csr.rom->cache_head->len = size);
-+		host->csr.rom->cache_head->len = size;
-+		if (host->driver->set_hw_config_rom)
-+			host->driver->set_hw_config_rom(host, host->csr.rom->bus_info_data);
- 
- 		/* Increment the generation number to keep some sort of sync
- 		 * with the newer ConfigROM manipulation method. */
-
---------------000605080903010106050204--
-
+cliffw
 
 
 
