@@ -1,47 +1,45 @@
-Subject: Re: 1394 ipod: transmit packet size 8 is too big
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
-References: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
-Message-Id: <1078261021.6045.8.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
+Message-Id: <200403022013.i22KD5oV001498@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: ??,?: 800Mbps speed of 1394b card not supported?
+In-Reply-To: <PDEJKPHHEKKNFMMLJABMEEAGCBAA.yongyu.ee@polyu.edu.hk>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 13:11:03 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar  2 12:27:03 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: yongyu.ee@polyu.edu.hk
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2004-03-02 at 11:55, Stefan Richter wrote:
-> On  1 Mar, Tarmigan Casebolt wrote:
-> >> > Chipset: Via VT6306
-> >> > 
-> >> > More relevant dmesg (after plugging in three times):
-> >> >> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
-> >> >> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[177]
-> >> > MMIO=[fafff800-faffffff]  Max Packet=[2]
-> [...]
-> > Thanks, the patch worked and I can now mount the ipod as an hfsplus
-> > partition as `mount -t hfsplus /dev/sdb /mnt/ipod`
-> 
-> Would you please restore the original ohci1394.c and then test
-> the new patch attached here?
-> 
-> Instead of overwriting max_packet with a fixed value, this patch
-> merely changes the order of OHCI register reads and writes. Maybe
-> the VT6306 r46 and the Linux driver don't agree on a certain
-> sentence in the OHCI specification.
+On  2 Mar, Y. Yu wrote:
+> Some more questions. When you said S800 works with 4096 packet size,
+> is that in Asynchronous mode?
 
-Stefan,
-Can you identify which part of the OHCI spec you think is in
-contention?  
+Yes, Ben was referring to asynchronous transactions, SBP2 in
+particular.
 
+> Another question is, do you know the performance of 1394b Isochronous
+> mode ? if follows the 1394b spec. the maximum packet size for the Iso.
+> mode can be 8192, that will be much better than the Asynchronous mode
+> I think, using only the Asynchronous mode can't fully utilize the
+> card's bandwidth, is that right?
+
+Neither async nor iso fully utilize the bus bandwidth. However,
+smaller async packets result in noticeable lower throughput on
+1394-1995 and 1394a buses compared to larger packets. The reason
+is lower ratio between actual traffic and arbitration gaps. But
+on a pure 1394b bus with all phys and links operating in 'Beta'
+mode, arbitration gaps are eliminiated. Therefore async packet
+size should hardly matter on such a bus (from what I understood).
+
+Besides, bandwith utilization is usually not a criterion for the
+decision whether a high-level protocol should use async or iso
+transactions. In short, async transactions guarantee delivery,
+iso transactions guarantee data rate.
 -- 
-Steve Kinneberg
-ACM Systems
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
-
+Stefan Richter
+-=====-=-=-- --== ---=-
+http://arcgraph.de/sr/
 
 
 
