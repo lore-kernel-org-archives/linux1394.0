@@ -1,44 +1,132 @@
-From: "Randy.Dunlap" <rddunlap@osdl.org>
-Subject: Re: [2.6 patch] let IEEE1394 select NET
-Message-Id: <20040529170826.48612cf9.rddunlap@osdl.org>
-In-Reply-To: <40B922EC.8060708@myrealbox.com>
-References: <200405291424.43982.theman@artemio.net>
-	<20040529121408.GM16099@fs.tum.de>
-	<20040529132356.A3014@flint.arm.linux.org.uk>
-	<40B922EC.8060708@myrealbox.com>
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: amdtp streaming problem
+Message-Id: <20040529155519.3f75a4d6.hugo@hugovil.com>
+In-Reply-To: <1083237869.1452.3.camel@62.79.102.158.adsl.arc.worldonline.dk>
+References: <05B4910E0216D411B14F00508B6A67A904537039@renexch5.rennes.thmulti.com>
+	<20040420092444.1eca543f.hvilleneuve@cvds.com>
+	<1083034358.1923.60.camel@kino.dennedy.org>
+	<20040427092740.3663f7c4.hvilleneuve@cvds.com>
+	<1083073361.25289.83.camel@kino.dennedy.org>
+	<20040427101552.04abe7df.hvilleneuve@cvds.com>
+	<1083150117.1577.12.camel@62.79.102.158.adsl.arc.worldonline.dk>
+	<20040429011841.4a895840.hugo@hugovil.com>
+	<1083237869.1452.3.camel@62.79.102.158.adsl.arc.worldonline.dk>
 Mime-Version: 1.0
+Content-Type: multipart/mixed;
+ boundary="Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 29 17:14:16 2004
+Date: Sat May 29 12:56:01 2004
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: krh@bitplanet.net
+
+This is a multi-part message in MIME format.
+
+--Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andy Lutomirski <luto@myrealbox.com>
-Cc: rmk+lkml@arm.linux.org.uk, theman@artemio.net, bcollins@debian.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Sat, 29 May 2004 16:55:24 -0700 Andy Lutomirski <luto@myrealbox.com> wrote:
+Hi Kristian,
+	I have finally managed to try the new rawiso API to stream audio. I'm sending you a patch to correct a problem I found (the patch is against trunk version, revision 15). I'm now able to stream correctly :)
 
-| Russell King wrote:
-| 
-| > On Sat, May 29, 2004 at 02:14:08PM +0200, Adrian Bunk wrote:
-| > 
-| >>The following patch lets FireWire support automatically select 
-| >>Networking support:
-| > 
-| > 
-| > And so we get another fscking symbol which has a non-obvious way to
-| > turn it off.
-| > 
-| 
-| Is it possible to make xconfig and menuconfig show what has an option selected?
+  ChangeLog:
+	-The TAG field in the isochronous header was hardcoded to 0, which means
+	 that no CIP headers are present. Changed this to '1'.
+	-Added raw1394handle_t parameter to iec61883_cip_fill_header() function
+	 in order to correctly set the SID bit (raw1394handle_t is needed to
+	 call raw1394_get_local_id).
+	-Changed the AM824 label 0x40 for IEC61883_AM824_LABEL_RAW_16BITS (0x43)
 
-It's possible to "Show all options" and several other gui options
-in xconfig.  I don't know of similar options in menuconfig.
+	Hugo.
 
-The xconfig options are useful for debugging where options are
-defined, what controls them, etc.
+-- 
+------------------
+ Hugo Villeneuve
 
---
-~Randy
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
+
+--Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn
+Content-Type: application/octet-stream;
+ name="libiec61883-tag-sid.patch"
+Content-Disposition: attachment;
+ filename="libiec61883-tag-sid.patch"
+Content-Transfer-Encoding: base64
+
+ZGlmZiAtdXIgLXggLnN2biBsaWJpZWM2MTg4My10cnVuay9zcmMvYW1kdHAuYyBsaWJpZWM2MTg4
+My1jb3JyZWN0ZWQvc3JjL2FtZHRwLmMKLS0tIGxpYmllYzYxODgzLXRydW5rL3NyYy9hbWR0cC5j
+CTIwMDQtMDUtMjkgMTU6NDg6MDkuMDAwMDAwMDAwIC0wNDAwCisrKyBsaWJpZWM2MTg4My1jb3Jy
+ZWN0ZWQvc3JjL2FtZHRwLmMJMjAwNC0wNS0yOSAxNTo0NjozOS4wMDAwMDAwMDAgLTA0MDAKQEAg
+LTEwNiwzMiArMTA2LDMxIEBACiAJCSAgIHVuc2lnbmVkIGNoYXIgKnRhZywgdW5zaWduZWQgY2hh
+ciAqc3ksCiAJCSAgIGludCBjeWNsZSwgdW5zaWduZWQgaW50IGRyb3BwZWQpCiB7Ci0gIGNoYXIg
+YnVmZmVyWzI1Nl07CisgIHVuc2lnbmVkIGNoYXIgYnVmZmVyWzI1Nl07CiAgIHN0cnVjdCBpZWM2
+MTg4M19wYWNrZXQgKnBhY2tldDsKICAgaW50IG5ldmVudHMsIG5zYW1wbGVzLCBpOwogICBzdHJ1
+Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRwOwogICB1bnNpZ25lZCBjaGFyICpwOwotICBxdWFkbGV0
+X3QgYml0cywgKmV2ZW50LCBzYW1wbGU7CisgIHF1YWRsZXRfdCAqZXZlbnQsIHNhbXBsZTsKIAog
+ICBhbWR0cCA9IHJhdzEzOTRfZ2V0X3VzZXJkYXRhKGhhbmRsZSk7CiAgIHBhY2tldCA9IChzdHJ1
+Y3QgaWVjNjE4ODNfcGFja2V0ICopIGRhdGE7Ci0gIG5ldmVudHMgPSBpZWM2MTg4M19jaXBfZmls
+bF9oZWFkZXIoJmFtZHRwLT5jaXAsIHBhY2tldCk7CisgIG5ldmVudHMgPSBpZWM2MTg4M19jaXBf
+ZmlsbF9oZWFkZXIoaGFuZGxlLCAmYW1kdHAtPmNpcCwgcGFja2V0KTsKIAogICBhbWR0cC0+Z2V0
+X2RhdGEoYnVmZmVyLCBuZXZlbnRzLCBhbWR0cC0+Y2FsbGJhY2tfZGF0YSk7CiAKICAgbnNhbXBs
+ZXMgPSBuZXZlbnRzICogYW1kdHAtPmRpbWVuc2lvbjsKLSAgYml0cyA9IDB4NDA7CiAKICAgZXZl
+bnQgPSAocXVhZGxldF90ICopIHBhY2tldC0+ZGF0YTsKICAgcCA9IGJ1ZmZlcjsKICAgZm9yIChp
+ID0gMDsgaSA8IG5zYW1wbGVzOyBpKyspIHsKICAgICBzYW1wbGUgPSAocFsxXSA8PCAxNikgfCAo
+cFswXSA8PCA4KTsKLSAgICBldmVudFtpXSA9IGh0b25sKChiaXRzIDw8IDI0KSB8IHNhbXBsZSk7
+CisgICAgZXZlbnRbaV0gPSBodG9ubCggKElFQzYxODgzX0FNODI0X0xBQkVMX1JBV18xNkJJVFMg
+PDwgMjQpIHwgc2FtcGxlICk7CiAgICAgcCArPSAyOwogICB9CiAKICAgKmxlbiA9IG5zYW1wbGVz
+ICogNCArIDg7Ci0gICp0YWcgPSAwOworICAqdGFnID0gSUVDNjE4ODNfVEFHX1dJVEhfQ0lQOwog
+ICAqc3kgPSAwOwogCSAgICAgCiAgIHJldHVybiBSQVcxMzk0X0lTT19PSzsgLyogS2VlcCBnb2lu
+ZyAqLwpkaWZmIC11ciAteCAuc3ZuIGxpYmllYzYxODgzLXRydW5rL3NyYy9jaXAuYyBsaWJpZWM2
+MTg4My1jb3JyZWN0ZWQvc3JjL2NpcC5jCi0tLSBsaWJpZWM2MTg4My10cnVuay9zcmMvY2lwLmMJ
+MjAwNC0wNS0yOSAxNTo0ODowOS4wMDAwMDAwMDAgLTA0MDAKKysrIGxpYmllYzYxODgzLWNvcnJl
+Y3RlZC9zcmMvY2lwLmMJMjAwNC0wNS0yOSAxNToyNjo1OC4wMDAwMDAwMDAgLTA0MDAKQEAgLTEy
+Niw3ICsxMjYsOCBAQAogfQogCiBpbnQKLWllYzYxODgzX2NpcF9maWxsX2hlYWRlcihzdHJ1Y3Qg
+aWVjNjE4ODNfY2lwICpwdHosIHN0cnVjdCBpZWM2MTg4M19wYWNrZXQgKnBhY2tldCkKK2llYzYx
+ODgzX2NpcF9maWxsX2hlYWRlcihyYXcxMzk0aGFuZGxlX3QgaGFuZGxlLCBzdHJ1Y3QgaWVjNjE4
+ODNfY2lwICpwdHosCisJCXN0cnVjdCBpZWM2MTg4M19wYWNrZXQgKnBhY2tldCkKIHsKICAgc3Ry
+dWN0IGllYzYxODgzX2ZyYWN0aW9uIG5leHQ7CiAgIGludCBuZXZlbnRzLCBzeXRfaW5kZXgsIHN5
+dDsKQEAgLTE2NCw3ICsxNjUsMTEgQEAKICAgICBzeXQgPSAweGZmZmY7CiAKICAgcGFja2V0LT5l
+b2gwID0gMDsKLSAgcGFja2V0LT5zaWQgPSAwOyAvKiBGSVhNRTogb3VyIG5vZGUgaWQgKi8KKwor
+ICAvKiBPdXIgbm9kZSBJRCBjYW4gY2hhbmdlIGFmdGVyIGEgYnVzIHJlc2V0LCBzbyBpdCBpcyBi
+ZXN0IHRvIGZldGNoCisgICAqIG91ciBub2RlIElEIGZvciBlYWNoIHBhY2tldC4gKi8KKyAgcGFj
+a2V0LT5zaWQgPSByYXcxMzk0X2dldF9sb2NhbF9pZCggaGFuZGxlICk7CisKICAgcGFja2V0LT5k
+YnMgPSBwdHotPmRiczsKICAgcGFja2V0LT5mbiA9IDA7CiAgIHBhY2tldC0+cXBjID0gMDsKZGlm
+ZiAtdXIgLXggLnN2biBsaWJpZWM2MTg4My10cnVuay9zcmMvZHYuYyBsaWJpZWM2MTg4My1jb3Jy
+ZWN0ZWQvc3JjL2R2LmMKLS0tIGxpYmllYzYxODgzLXRydW5rL3NyYy9kdi5jCTIwMDQtMDUtMjkg
+MTU6NDg6MDkuMDAwMDAwMDAwIC0wNDAwCisrKyBsaWJpZWM2MTg4My1jb3JyZWN0ZWQvc3JjL2R2
+LmMJMjAwNC0wNS0yOSAxMzo0ODoxNS4wMDAwMDAwMDAgLTA0MDAKQEAgLTcyLDcgKzcyLDcgQEAK
+IAlpbnQgcmVzdWx0ID0gUkFXMTM5NF9JU09fT0s7CiAKIAlwYWNrZXQgPSAoc3RydWN0IGllYzYx
+ODgzX3BhY2tldCAqKSBkYXRhOwotCW5fZGlmX2Jsb2NrcyA9IGllYzYxODgzX2NpcF9maWxsX2hl
+YWRlciAoJmR2LT5jaXAsIHBhY2tldCk7CisJbl9kaWZfYmxvY2tzID0gaWVjNjE4ODNfY2lwX2Zp
+bGxfaGVhZGVyIChoYW5kbGUsICZkdi0+Y2lwLCBwYWNrZXQpOwogCQogCSpsZW4gPSBuX2RpZl9i
+bG9ja3MgKiBESUZfQkxPQ0tfU0laRSArIDg7CiAJKnRhZyA9IDE7CmRpZmYgLXVyIC14IC5zdm4g
+bGliaWVjNjE4ODMtdHJ1bmsvc3JjL2llYzYxODgzLmggbGliaWVjNjE4ODMtY29ycmVjdGVkL3Ny
+Yy9pZWM2MTg4My5oCi0tLSBsaWJpZWM2MTg4My10cnVuay9zcmMvaWVjNjE4ODMuaAkyMDA0LTA1
+LTI5IDE1OjQ4OjA3LjAwMDAwMDAwMCAtMDQwMAorKysgbGliaWVjNjE4ODMtY29ycmVjdGVkL3Ny
+Yy9pZWM2MTg4My5oCTIwMDQtMDUtMjkgMTU6MjE6MDYuMDAwMDAwMDAwIC0wNDAwCkBAIC0zNSw2
+ICszNSwxNyBAQAogfTsKIAogLyoqCisgKiBUaGUgVEFHIHZhbHVlIGlzIHByZXNlbnQgaW4gdGhl
+IGlzb2Nocm9ub3VzIGhlYWRlciAoZmlyc3QgcXVhZGxldCkuIEl0CisgKiBwcm92aWRlcyBhIGhp
+Z2ggbGV2ZWwgbGFiZWwgZm9yIHRoZSBmb3JtYXQgb2YgZGF0YSBjYXJyaWVkIGJ5IHRoZQorICog
+aXNvY2hyb25vdXMgcGFja2V0LgorICovCisKKyNkZWZpbmUgSUVDNjE4ODNfVEFHX1dJVEhPVVRf
+Q0lQIDAgLyogQ0lQIGhlYWRlciBOT1QgaW5jbHVkZWQgKi8KKyNkZWZpbmUgSUVDNjE4ODNfVEFH
+X1dJVEhfQ0lQICAgIDEgLyogQ0lQIGhlYWRlciBpbmNsdWRlZC4gKi8KKyNkZWZpbmUgSUVDNjE4
+ODNfVEFHX1JFU0VSVkVEMSAgIDIgLyogUmVzZXJ2ZWQgKi8KKyNkZWZpbmUgSUVDNjE4ODNfVEFH
+X1JFU0VSVkVEMiAgIDMgLyogUmVzZXJ2ZWQgKi8KKworLyoqCiAgKiBDb21tb24gSXNvY2hyb25v
+dXMgUHJvdG9jb2wKICAqLwogCkBAIC0xMjcsNyArMTM4LDggQEAKIGllYzYxODgzX2NpcF9nZXRf
+bWF4X3BhY2tldF9zaXplKHN0cnVjdCBpZWM2MTg4M19jaXAgKnB0eik7CiAKIGludAotaWVjNjE4
+ODNfY2lwX2ZpbGxfaGVhZGVyKHN0cnVjdCBpZWM2MTg4M19jaXAgKmNpcCwgc3RydWN0IGllYzYx
+ODgzX3BhY2tldCAqcGFja2V0KTsKK2llYzYxODgzX2NpcF9maWxsX2hlYWRlcihyYXcxMzk0aGFu
+ZGxlX3QgaGFuZGxlLCBzdHJ1Y3QgaWVjNjE4ODNfY2lwICpjaXAsCisJCXN0cnVjdCBpZWM2MTg4
+M19wYWNrZXQgKnBhY2tldCk7CiAKIAogLyoqCkBAIC0xNDMsNiArMTU1LDExIEBACiAjZGVmaW5l
+IElFQzYxODgzX0ZERl9TRkNfMTc2SzRIWiAweDA1CiAjZGVmaW5lIElFQzYxODgzX0ZERl9TRkNf
+MTkyS0haICAweDA2CiAKKyNkZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzI0QklUUyAg
+IDB4NDAKKyNkZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzIwQklUUyAgIDB4NDEKKyNk
+ZWZpbmUgSUVDNjE4ODNfQU04MjRfTEFCRUxfUkFXXzE2QklUUyAgIDB4NDIKKyNkZWZpbmUgSUVD
+NjE4ODNfQU04MjRfTEFCRUxfUkFXX1JFU0VSVkVEIDB4NDMKKwogZW51bSB7CiAJSUVDNjE4ODNf
+QU1EVFBfRk9STUFUX1JBVywKIAlJRUM2MTg4M19BTURUUF9GT1JNQVRfSUVDOTU4X1BDTSwK
+
+--Multipart=_Sat__29_May_2004_15_55_19_-0400_Me9hB4ef6pX.QKzn--
 
 
 
