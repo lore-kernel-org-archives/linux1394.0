@@ -1,59 +1,40 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: isochronous bandwith
-Message-ID: <NDBBLGIKBJENLAMOLFHGGEJJBPAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <20030502163438.A14367@morpheus>
+From: Dan Maas <dmaas@maasdigital.com>
+Subject: Re: isochronous bandwith
+Message-ID: <20030502164113.B14367@morpheus>
+References: <3EB159F6.3010409@gmx.de> <LCEIIHMNDMMNBIKJGOEKCENCDKAA.matt.pujol@lsil.com> <20030502153422.A14163@morpheus> <1051907223.1903.3499.camel@stevek>
+Mime-Version: 1.0
+In-Reply-To: <1051907223.1903.3499.camel@stevek>; from kinnebergsteve@acmsystems.com on Fri, May 02, 2003 at 01:26:59PM -0700
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  2 13:57:23 2003
-Content-Type: text/plain;
-	charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
+Date: Fri May  2 13:42:50 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
->
-> * Mark Knecht (mknecht@controlnet.com) wrote:
-> >    Very interesting info. I'll go do a bit of research. I do not believe
-> > that our OHCI design works this way, but I shall poke about...
->
-> Cool. My experience is limited to OHCI chips by VIA and TI, which both
-> behave similarly.
->
-> Just to clarify, I think the my OHCI cards limit the *total size* of
-> all packets to be transmitted on one cycle. So if the limit at S100
-> and 2 channels is 1400 bytes, then you could send two 700-byte
-> packets, or one 1000-byte packet and one 400-byte packet, etc... I
-> have not experimented with unequal packet sizes very much, but this
-> appears to be the case.
->
+* Steve Kinneberg (kinnebergsteve@acmsystems.com) wrote:
+> This is purely speculation, so take this posting with an adequate sized
+> grain of salt....
 
-Dan,
-   I think that your understanding is correct. To ensure that all the
-packets that need to be transmitted CAN be transmitted, most OHCI
-controllers require that the data be buffered in the controller on the cycle
-BEFORE it is to be transmitted. That way, when the cycle begins, the data is
-all inside, no PCI bus transactions need occur, and the data goes out
-uninterrupted.
+Makes a lot of sense to me!
 
-   Your numbers and experience above confirm that. It's just a FIFO of a
-certain depth.
+I wish someone could point to a part of the OHCI spec that discusses
+this limit. It's a serious problem because when the limit is reached,
+*all* DMA transmit contexts freeze (go to sleep), and I have not found
+a way to re-activate them without completely re-loading the ohci1394
+driver. (setting the 'wake' bit of the DMA context control register
+does not re-start the context). This opens a sort of
+"denial-of-service" attack where any user can shut down the OHCI card
+simply by stuffing the iso transmit queue with too much data!
 
-   It was my vague recollection though that a number of OHCI controllers
-have a larger FIFO which can be subdivided into pieces for different
-functions. Iso Transmit, Async Transmit & Global Receive are the three main
-functions I remember. Some OHCI controllers (I'm looking in a TI spec now
-but not finding it) allow you to break this large FIFO up into pieces that
-make sense for the way you want to operate. If this is not just
-hallucinations on my part, then an Iso transmit FIFO of 6.5K bytes would
-serve up the sort of stream needed to get around the limitation you've seen.
+Ideally, we should add code to the ohci1394 driver that checks the iso
+transmit queues to prevent this from happening. But I'd like to know
+more about what causes this freeze condition before I do
+that...
 
-   I am not sure if this feature is supported on all OHCI controllers, but I
-have seen it on one spec from Via, and I believe from others.
-
-Mark
-
-
+Regards,
+Dan
 
 
 
