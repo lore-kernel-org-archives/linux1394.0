@@ -1,95 +1,126 @@
+Message-ID: <3F7C9A69.1090805@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+MIME-Version: 1.0
 Subject: Re: Incremental Bus Scan
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3F7C9A69.1090805@bitplanet.net>
-References: <3F7765DB.1010801@bitplanet.net>
-	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>
-	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>
-	 <3F78B162.7030200@bitplanet.net>
-	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
-	 <3F79BA9A.1000206@bitplanet.net>
-	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
-	 <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
-	 <3F7C9A69.1090805@bitplanet.net>
-Message-Id: <1065137416.6656.679.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
+References: <3F7765DB.1010801@bitplanet.net>	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>	 <3F78B162.7030200@bitplanet.net>	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>	 <3F79BA9A.1000206@bitplanet.net>	 <1064947182.6656.508.camel@stevek.sncorp.intranet.com> <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
+In-Reply-To: <1065045998.6656.569.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  2 16:31:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: base64
+Date: Thu Oct  2 14:38:03 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-T24gVGh1LCAyMDAzLTEwLTAyIGF0IDE0OjM2LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
-Og0KWy4uLl0NCj4gPiBCYXNpY2FsbHksIHRoaXMgc2hvd3MgdGhhdCB0aGVyZSBpcyBhIHBvc3Np
-YmlsaXR5IHRoYXQgYW4gdXBkYXRlZCBjb25maWcNCj4gPiByb20gd2lsbCBub3QgYmUgcmVhZCBp
-ZiB0aGUgaW5pdGlhdGVkX3Jlc2V0IGJpdCBpcyB1c2VkIHRvIGRldGVybWluZQ0KPiA+IHdoaWNo
-IG5vZGUgbmVlZCB0byBiZSBjaGVja2VkLg0KPiANCj4gSSdtIHdvbmRlcmluZyBpZiB0aGUgc2Vs
-ZiBJRCBnZW5lcmF0aW9uIHBhcnQgb2YgdGhlIHNlbGYgSUQgY291bnQgDQo+IHJlZ2lzdGVyIHdh
-cyBpbmNyZW1lbnRlZCB0d2ljZSBpbiBjYXNlIDMuICBUaGUgT0hDSSBjb250cm9sbGVyIGFzc2Vy
-dHMgDQo+IHRoZSBidXMgcmVzZXQgaW50ZXJydXB0IHRocm91Z2hvdXQgdGhlIGJ1cyByZXNldCwg
-dHJlZSBpZGVudGlmeSBhbmQgc2VsZiANCj4gSUQgcGhhc2UsIHNvIGV2ZW4gaWYgdGhlcmUgd2Vy
-ZSB0d28gYnVzIHJlc2V0cywgb25seSBvbmUgaW50ZXJydXB0IHdvdWxkIA0KPiBiZSB0cmlnZ2Vy
-ZWQuICBJZiB0aGUgZ2VuZXJhdGlvbiB3YXMgaW5jcmVtZW50ZWQgdHdpY2UsIHdlIGNvdWxkIHN0
-aWxsIA0KPiBkZXRlY3QgdGhhdCBzb21ldGhpbmcgZmlzaHkgd2FzIGdvaW5nIG9uLCBhbmQgdXNl
-IHRoZSBjYXRjaC1hbGwgDQo+IG1lY2hhbmlzbSB3aGVyZSB3ZSByZS1yZWFkIGFsbCBidXMgaW5m
-byBibG9ja3MuDQoNClRoaXMgaXMgcmVhbGx5IGp1c3QgYSBndWVzcywgYnV0IEkgc3VzcGVjdCB0
-aGF0IGl0cyBhIHBoeXNpY2FsIGxheWVyDQpvbmx5IHRoaW5nLiAgSXQnbGwgdGFrZSBtb3JlIHNw
-ZWNpYWxpemVkIGVxdWlwbWVudCB0aGF0IHdoYXQgSSBoYXZlDQphdmFpbGFibGUgdG8gZGV0ZXJt
-aW5lIHRoaXMuICBCYXNpY2FsbHkgd2hhdCdzIG5lZWRlZCBpcyBhIDEzOTQgcHJvdG9jb2wNCmFu
-YWx5emVyIHRoYXQgZXhhbWluZXMgdGhlIHNpZ25hbHMgZGlyZWN0bHkgb2ZmIHRoZSB3aXJlczsg
-aW4gb3RoZXINCndvcmRzIG5vdCBhIFBDSS1MeW54IGJhc2VkIHBhY2tldCBzbmlmZmVyLg0KDQoN
-ClsuLi5dDQo+IEkndmUgZG9uZSBhIGxpdHRlIGV4cGVyaW1lbnQgbXlzZWxmIC0gSSB1c2VkIHR3
-byBidXMgcG93ZXJlZCBkZXZlbG9wbWVudCANCj4gYm9hcmRzIHdpdGggdGhlIGV4YWN0IHNhbWUg
-c29mdHdhcmUgbG9hZGVkLCBhIGh1YiB0byBwcm92aWRlIHBvd2VyLCBhbmQgDQo+IG15IHBjaS1s
-eW54IGJhc2VkIHNuaWZmZXIgKGh0dHA6Ly9iaXRwbGFuZXQubmV0L25vc3kpLiAgTXkgcGMtY2Fy
-ZCANCj4gcGNpLWx5bnggY2FyZCBkb2Vzbid0IHByb3ZpZGUgcG93ZXIsIHNvIGluIHRoZSBpbml0
-aWFsIHNldHVwIChob3BpbmcgdGhlIA0KPiBhc2NpaSBhcnQgZG9lc24ndCBnZXQgdHJhc2hlZCBp
-biB0aGUgbWFpbCk6DQo+IA0KPiAgICArLS0tLS0tLS0tLSsgICArLS0tLS0tLS0tKyAgICstLS0t
-LS0tLSsgICArLS0tLS0rDQo+ICAgIHwgcGNpLWx5bnggfC0tLXwgYm9hcmQgMSB8LS0tfCBib2Fy
-ZCAyfCAgIHwgaHViIHwNCj4gICAgKy0tLS0tLS0tLS0rICAgKy0tLS0tLS0tLSsgICArLS0tLS0t
-LS0rICAgKy0tLS0tKw0KPiANCj4gdGhlIHR3byBib2FyZHMgYXJlIHVucG93ZXJlZCBhbmQgcGNp
-LWx5bnggY2FyZCBvbmx5IHNlZXMgaXRzZWxmIG9uIHRoZSANCj4gYnVzLiAgTm93LCB3aXRoIHRo
-ZSBzbmlmZmVyIHJ1bm5pbmcsIEkgcGx1ZyBib2FyZCAyIGludG8gdGhlIGh1Yiwgc28gDQo+IHRo
-YXQgdGhlIGJvYXJkcyBhcmUgcG93ZXJlZCB1cCBhdCBleGFjdGx5IHRoZSBzYW1lIHRpbWUgYW5k
-IEkgbG9nIHRoZSANCj4gdHJhZmZpYyBkdXJpbmcgYm9vdC11cC4gIEkgZGlkIHRoZSBleHBlcmlt
-ZW50IHNldmVyYWwgdGltZXMsIGFuZCB0aGUgDQo+IHJlc3VsdHMgd2VyZSBxdWl0ZSBjb25zaXN0
-ZW50OiBJIGdvdCB0d28gc2VwYXJhdGUgYnVzIHJlc2V0cyBldmVyeSB0aW1lLCANCj4gYW5kIHRo
-ZSBmaXJzdCBib2FyZCBhbHdheXMgc2VudCBvdXQgZm91ciBxdWFkbGV0IHJlYWQgcmVxdWVzdHMg
-KGZvciBidXMgDQo+IGluZm8gYmxvY2tzKSBiZWZvcmUgdGhlIHNlY29uZCByZXNldCB3YXMgdHJp
-Z2dlcmVkLiAgSSdtIG5vdCBzdXJlIGhvdyB0byANCj4gZXhwbGFpbiB0aGlzLCBJIGNhbiBvbmx5
-IHRoaW5rIG9mIGVsZWN0cmljYWwgcHJvcGFnYXRpb25hbCBkZWxheSBiZXR3ZWVuIA0KPiBib2Fy
-ZCAxIGFuZCBib2FyZCAyICg0bSAqIDVucy9tID0gMjBucyA9IDIgaW5zdHJ1Y3Rpb25zIGF0IDEw
-ME1Iei4uLiBJJ20gDQo+IG5vdCBzdXJlIGlmIHRoaXMgbWFrZXMgc2Vuc2UpLCBhbmQgcG9zc2li
-bHkgZGlmZmVyZW5jZSBpbiB0aGUgY2xvY2sgDQo+IHJhdGVzLiAgQW55d2F5LCB0aGUgcmVzdWx0
-cyB3ZXJlIGNvbnNpc3RlbnQgLSBhbHdheXMgdHdvIHNlcGVyYXRlIGJ1cyANCj4gcmVzZXRzLiAg
-RG8geW91IGhhdmUgdGhlIGVxdWlwbWVudCBhbmQgdGltZSB0byBkbyBhIHNpbWlsYXIgZXhwZXJp
-bWVudCANCj4gd2l0aCB0aGUgc2V0dXAgeW91IGFyZSB3b3JraW5nIG9uPw0KDQpJIHN1c3BlY3Qg
-dGhlIHJlYXNvbiB5b3UgYXJlIGdldHRpbmcgMiBidXMgcmVzZXRzIGlzIG1vcmUgbGlrZWx5IGR1
-ZSB0bw0KaW5hY2N1cmFjaWVzIGluIHRoZSBvc2NpbGxhdG9yIHRoYXQgZHJpdmVzIHRoZSBDUFUg
-b24geW91ciBkZXZlbG9wbWVudA0KYm9hcmRzLiAgQ2hlYXAgb3NjaWxsYXRvcnMgdHlwaWNhbGx5
-IGhhdmUgYW4gYWNjdXJhY3kgb2YgMTAwIFBQTQ0KKHRlbXBlcmF0dXJlIHZhcmlhdGlvbnMgY2Fu
-IG1ha2UgdGhhdCBldmVuIHdvcnNlKS4gIFRoYXQgaXMgdGhhdCBhZnRlciAxDQpzZWNvbmQgdGhl
-IGNsb2NrIGNvdWxkIGJlIDEwMCB1cyBmYXN0IG9yIDEwMCB1cyBzbG93LiAgSWYgeW91ciBib2Fy
-ZHMNCnRha2UgMzAgc2Vjb25kcyB0byBib290LCB0aGVpciBjbG9ja3MgY291bGQgYmUgb2ZmIGJ5
-IGFzIG11Y2ggYXMgNiBtcw0KcmVsYXRpdmUgdG8gZWFjaCBvdGhlciAoMzAgc2VjICogKCsvLSAw
-LjAwMDEpID0gKy8tIDAuMDAzIHNlYyA9ICsvLSAzIG1zDQpmb3IgZWFjaCBib2FyZCkuDQoNCkdp
-dmVuIHRoYXQsIGFueSBleHBlcmltZW50IHRoYXQgSSB0cnkgd2lsbCBwcm9iYWJseSB5aWVsZCB0
-aGUgc2FtZQ0KcmVzdWx0cyB0aGF0IHlvdSBnb3QuICBJdCdzIGp1c3QgdGhhdCB0aGVyZSBpcyBh
-IHBvc3NpYmlsaXR5ICh0aG91Z2gNCnZlcnkgc21hbGwpIHRoYXQgdGhhdCB0aGVyZSB3aWxsIGJl
-IDIgc3lzdGVtcyB3aXRoIGNsb2NrcyB0aGF0IGhhdmUNCmNsb3NlIGVub3VnaCBhY2N1cmFjeSB0
-byBjYXVzZSBwcm9ibGVtcy4NCg0KSSdtIHN0YXJ0aW5nIHRvIGNvbWUgdG8gdGhlIGNvbmNsdXNp
-b24gdGhhdCBpdHMgbm90IGFzIGJpZyBvZiBhIGRlYWwgYXMNCkkgc3RhcnRlZCBtYWtpbmcgaXQg
-b3V0IHRvIGJlLiAgVGhlIHdpbmRvdyBvZiBvcHBvcnR1bml0eSB0byBtaXNzIGFuDQppbml0aWF0
-ZWRfcmVzZXQgaW5kaWNhdGlvbiBpcyBzb21ld2hlcmUgdW5kZXIgMjUwIHVzIGluIG15IHRlc3Qg
-Y2FzZXMNCihtYXkgYmUgYSBsaXR0bGUgbGFyZ2VyIGZvciBsYXJnZSBub2RlIGNvdW50cykuICBB
-cyBzdHJhbmdlIGFzIGl0IG1heQ0Kc291bmQsIGluY3JlYXNpbmcgdGhlIHRpbWUgZnJvbSBwb3dl
-ciB1cCB0byBpc3N1aW5nIGEgYnVzIHJlc2V0IGR1ZSB0bw0KY29uZmlnIHJvbSBjaGFuZ2VzIHdp
-bGwgYWN0dWFsbHkgaGVscCBwcmV2ZW50IHRoZSBwcm9ibGVtLg0KDQpJdCdzIHByb2JhYmx5IHNh
-ZmUgdG8gZG8gYXMgUDEzOTQuMSBzdWdnZXN0cy4gIFRoZSBjaGFuY2VzIG9mIGEgcHJvYmxlbQ0K
-YXJpc2luZyBpcyBwcmV0dHkgc21hbGwgZXZlbiBpbiBhbiBlbWJlZGRlZCBzeXN0ZW0gdGhhdCBt
-dXN0IGhhbmRsZQ0KdW5hdHRlbmRlZCBwb3dlciBjeWNsZXMuDQoNClNvcnJ5IGlmIEkgY2F1c2Vk
-IGFueSB0cm91YmxlLg0KLS0gDQpTdGV2ZSBLaW5uZWJlcmcNCkFDTSBTeXN0ZW1zLCBJbmMuDQoo
-OTE2KSA0NjMtNzk4Nw0Ka2lubmViZXJnc3RldmUgYXQgYWNtc3lzdGVtcyBkb3QgY29tDQoNCg==
+Steve Kinneberg wrote:
+> On Tue, 2003-09-30 at 11:39, Steve Kinneberg wrote:
+> 
+> > I haven't actually tried it out yet.  I do have an idea in mind for
+> > determining what happens when a bus reset is initiated during the 3
+> > phases of the bus reset.  Of course this would only test how a given PHY
+> > manufacturer implemented their chip.  If I get the chance to do this
+> > test, I'll be sure to report the results.
+> 
+> I've done some testing with initiating bus resets at near the same
+> time.  I've attached the code I used for testing.  The end result is
+> that there is a moment in time where a second bus reset can be initiated
+> but is not actually seen on the bus.
+ >
+> The key to the testing is the rohci program whose sole purpose is to
+> initiate a bus reset at a certain time.  The rohci program takes 2
+> parameters: first is the base address of the OHCI chip, second is a time
+> offset.  The rohci program directly reads the IsochronousCycleTimer
+> register and writes the PhyControl register.  It'll initiate the bus
+> reset when the seconds portion of the IsochronousCycleTimer register
+> modulo 16 is 0 plus the passed in offset.  This allows for simple
+> synchronization with issuing a bus reset from another machine also
+> running rohci.  It's not perfect but close enough for this test.
+
+That's a cool idea, I particular like the trick of mapping the OHCI 
+controller into user space.  However, the outcome of the experiment is a 
+little disappointing...
+
+> Case 1:  Resets very close - rohci with offset of 0x10:
+[...]
+> Case 2: Resets fairly far apart - rohci with offset of 0x1800:
+[...]
+> Case 3: Resets at the right time to cause problems - rohci with offset
+> of 0x100:
+> One bus reset with only the second bus reset initiator having
+> initiated_reset set to 1.
+> 
+> Raw output from node with offset of 0:
+> ieee1394: local PHY: 02
+> ieee1394: Node 00:  initiated_reset: 1
+> ieee1394:     sid: 807f895a
+> ieee1394: Node 01:  initiated_reset: 0
+> ieee1394:     sid: 813f81d5
+> ieee1394:     sid: 81816000
+> ieee1394: Node 02:  initiated_reset: 0
+> ieee1394:     sid: 827f8c5c
+> 
+> Basically, this shows that there is a possibility that an updated config
+> rom will not be read if the initiated_reset bit is used to determine
+> which node need to be checked.
+
+I'm wondering if the self ID generation part of the self ID count 
+register was incremented twice in case 3.  The OHCI controller asserts 
+the bus reset interrupt throughout the bus reset, tree identify and self 
+ID phase, so even if there were two bus resets, only one interrupt would 
+be triggered.  If the generation was incremented twice, we could still 
+detect that something fishy was going on, and use the catch-all 
+mechanism where we re-read all bus info blocks.
+
+> A possible work around to ensure that the initiated_reset algorithm is
+> 100% reliable is to have the node that issues a bus reset verify that
+> its own initiated_reset bit is set and issue another bus reset if it is
+> not.  This is only an idea and should probably be discussed further. 
+> Keep in mind that not everyone will do such a reset verification.
+
+Yes, this is a good idea for the situation where we want to make sure 
+that remote nodes re-read our config-rom. But as you say, we can't 
+expect others to do the same so we may still miss a reset initiated by a 
+remote node.  Another mechanism is to use the GASP packet described in 
+P1394.1 (the bridging standard) section D1.4.  It is basically the bus 
+info block wrapped in a GASP packet.  The (draft) standard doesn't 
+specify when to use this packet (it's implementation dependent), but 
+suggests it shouldn't be used unless the config rom has changed. 
+However, like your work-around, we can't expect other nodes to use this 
+packet, so this doesn't solve the problem either.
+
+By the way, the incremental bus scan isn't something I've invented, it's 
+in the P1394.1 draft, annex E.  The standard says: "Because these 
+methods reduce the asynchronous traffic load on the bus subsequent to a 
+bus reset, all nodes are strongly encouraged to implement topology 
+analysis based upon self-ID packets."  They don't discuss the problem 
+with the missing initiated_reset bit, however.
+
+I've done a litte experiment myself - I used two bus powered development 
+boards with the exact same software loaded, a hub to provide power, and 
+my pci-lynx based sniffer (http://bitplanet.net/nosy).  My pc-card 
+pci-lynx card doesn't provide power, so in the initial setup (hoping the 
+ascii art doesn't get trashed in the mail):
+
+   +----------+   +---------+   +--------+   +-----+
+   | pci-lynx |---| board 1 |---| board 2|   | hub |
+   +----------+   +---------+   +--------+   +-----+
+
+the two boards are unpowered and pci-lynx card only sees itself on the 
+bus.  Now, with the sniffer running, I plug board 2 into the hub, so 
+that the boards are powered up at exactly the same time and I log the 
+traffic during boot-up.  I did the experiment several times, and the 
+results were quite consistent: I got two separate bus resets every time, 
+and the first board always sent out four quadlet read requests (for bus 
+info blocks) before the second reset was triggered.  I'm not sure how to 
+explain this, I can only think of electrical propagational delay between 
+board 1 and board 2 (4m * 5ns/m = 20ns = 2 instructions at 100MHz... I'm 
+not sure if this makes sense), and possibly difference in the clock 
+rates.  Anyway, the results were consistent - always two seperate bus 
+resets.  Do you have the equipment and time to do a similar experiment 
+with the setup you are working on?
+
+Kristian
+
+
 
 
