@@ -1,35 +1,69 @@
-Subject: Re: affect of plugging/unplugging running isoc apps
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030402234534.A14751@morpheus>
-References: <3E8B125E.2010408@keyww.com> <20030402133126.A13127@morpheus>
-	 <3E8B8B34.7080004@keyww.com>  <20030402234534.A14751@morpheus>
-Message-Id: <1049741728.4339.373.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <3E919C7F.8030403@is.aist-nara.ac.jp>
+From: faisst <faisst@is.aist-nara.ac.jp>
+MIME-Version: 1.0
+Subject: using libdc1394 and video1394... please help, I'm stuck...
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr  7 11:57:11 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Apr  7 08:43:11 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2003-04-02 at 23:45, Dan Maas wrote:
+First, and most urgent: I am trying to understand the video1394 driver, 
+but I have some problems with it. Is there any documentation that 
+explains what the different ioctl-commands do  (expecially 
+LISTEN_CHANNEL, LISTEN_QUEUE_BUFFER and LISTEN_WAIT_BUFFER) and a 
+description of their parameters ?
 
-> > 2) As near as I can tell from reading the libraw source, there is an 
-> > initial handler which makes the sole call:
-> > raw1394_update_generation(handle, generation);
-> > If I do my own handler, do I need to include this line? 
-> 
-> No idea. It could be an oversight in libraw1394. My intuition would be
-> that if the default handler does this, then maybe libraw1394 should
-> automatically call update_generation() independent of the handler. But
-> I'm not sure.
 
-When I implement bus reset handlers, I add the call update_generation()
-since I am overriding the default. If I understood correctly, generation
-controls whether newly generated and transmitted asynch (only?) packets
-belong to the old bus generation or the new one so receivers can discard
-old requests.
+My problem is, I have to understand how the dma-capturing of libdc1394 
+works (to be more precise, the "dc1394_dma_multi_capture" function);
+But I have several question regarding that topic, and ANY* help to any 
+of these questions is greatly appreciated!!!
+
+* I think to understand that each call to dma_multi_capture prepares 
+some elements of the ring-buffer to be filled by the next dma-transfer, 
+and returns some other elements to be read out.  But I don't understand 
+exactly WHICH elements are returned (to be read out), and WHICH elements 
+will be filled by the dma-transfer (probably understanding what the 
+ioctl-commands to would help...).
+
+* Another question is (assuming is set drop_frames=1): if the buffer is 
+not read out, are the images in the dma_buffer overwritten?
+
+* Dma_multi_capture returns a pointer in the ring-buffer, where a 
+captured image is. Can I read only one image, or is it safe to increment 
+the returned pointer to read more than 1 image. If so, how many images 
+can I read out ?
+(I'm asking because calling dma_multi_capture for every image is too 
+slow. The camera provides 30fps, but I can call dma_multi_capture only 
+20 times per seocnd, because it takes approx 40-50msec until the 
+function returns. So I have to read more than one image to get the 30fps 
+provided by the camera)
+
+Thanks in advance!!!
+
+Chris
+
+-- 
+Linux is like a wigwam: no windows, no gates and Apache inside
+---------------------------------------
+Christian FAISSTNAUER, Ph.D,
+
+Image Processing Laboratory,
+Graduate School of Information Science,
+Nara Institute of Science & Technology
+8916-5, Takayama, Ikoma, Nara
+JAPAN 630-0101
+
+Phone: +81-743-72-5270
+        +81-743-72-5274
+Fax:   +81-743-72-5279
+E-mail faisst@is.aist-nara.ac.jp
+---------------------------------------
+
+
+
 
 
 
