@@ -1,38 +1,34 @@
+Message-ID: <402F9CAB.4080901@bitplanet.net>
+From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+MIME-Version: 1.0
 Subject: Re: Persistent devices using nodemgr with driver support
-From: Steve Kinneberg <kberg@[66.93.44.164]>
-In-Reply-To: <200402150215.i1F2FF37027559@einhorn.in-berlin.de>
-References: <200402150215.i1F2FF37027559@einhorn.in-berlin.de>
-Message-Id: <1076864618.3848.439.camel@dell.kberg.us>
-Mime-Version: 1.0
+References: <20040214144201.GB594@phunnypharm.org>	 <1076789037.3848.110.camel@dell.kberg.us> <1076860660.1803.2.camel@Wizard.knechthome.com>
+In-Reply-To: <1076860660.1803.2.camel@Wizard.knechthome.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 15 09:07:02 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Sun Feb 15 08:26:01 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <markknecht@comcast.net>
+Cc: , Ben Collins <bcollins@debian.org>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-On Sat, 2004-02-14 at 18:17, Stefan Richter wrote:
-> On 14 Feb, Steve Kinneberg wrote:
-> > Would this limbo host be able to support more than 62 detached devices? 
-> > I think that it would have to support 62 times the number of physical
-> > hosts in the system.  Either that, or you would have to have one limbo
-> > host for each physical host.
+Mark Knecht wrote:
+> On Sat, 2004-02-14 at 12:03, Steve Kinneberg wrote:
 > 
-> The number of hosts (i.e. host bus adapters) is dynamic. Hence
-> the total number of possible "nodes in limbo" is dynamic too.
-> Moreover, much more than 62 individual nodes could be attached to
-> and detached from a bus over time.
+>>Would this limbo host be able to support more than 62 detached devices? 
+>>I think that it would have to support 62 times the number of physical
+>>hosts in the system.  Either that, or you would have to have one limbo
+>>host for each physical host.
+> 
+> Unfortunately, no. The circuit design of the Phy does the bus
+> enumeration, and those circuits only count from 0-63. Beyond that I
+> don't believe you can every have more than 63 devices on a single bus.
 
-Maybe limbo hosts could be instantiated as the number of nodes that go
-into limbo exceeds 62.
+The limbo host would be a software construction, a container for the 
+data structures that represent temporary unplugged devices.  It can hold 
+as many devices as you can fit in a linked list ;)
 
-Another thing to keep in mind is that number of nodes in limbo cannot be
-allowed to grow without bound.  I think it would also be dangerous to
-depend on a user or some user space daemon to clean up the limbo
-devices.
-
-
+Kristian
 
 
 
