@@ -1,72 +1,64 @@
-From: wwp <subscript@free.fr>
-Subject: Re: updated patch for linux-2.4.22/drivers/ieee1394/ dir
-Message-Id: <20031113104911.1c1efd5e.subscript@free.fr>
-In-Reply-To: <20031113023211.GY7904@phunnypharm.org>
-References: <20031112230331.49499168.subscript@free.fr>
-	<20031113014511.10437486.subscript@free.fr>
-	<20031113023211.GY7904@phunnypharm.org>
-Mime-Version: 1.0
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+MIME-Version: 1.0
+References: <1540.1068565069@www59.gmx.net>
+Subject: Re: dma/iso problems, was: iso problems with Transmeta Crusoe/Longrun
+Message-ID: <32116.1068712147@www59.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Nov 13 01:50:07 2003
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Thu Nov 13 00:30:03 2003
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi Ben Collins,
+> > Hi,   
+> >    
+> > with a 800 MHz Transmeta Crusoe with Longrun chipset I experience heavy 
 
+> > problems when receiving iso   
+>   
+> Ok, more information:  
+> when loosing the packets, the ohci_iso_recv_packetperbuf_task() reports 
+> "IR DMA error - OHCI error code 5", i.e. receive fifo overflow while iso
+reception.  
+> So the firewire card was not able to transfer the iso data fast enough via
 
-On Wed, 12 Nov 2003 21:32:12 -0500 Ben Collins <bcollins@debian.org> wrote:
-
-> On Thu, Nov 13, 2003 at 01:45:11AM +0100, wwp wrote:
-> > Hi dumb myself,
-> > 
-> > 
-> > On Wed, 12 Nov 2003 23:03:31 +0100 wwp <subscript@free.fr> wrote:
-> > 
-> > > I got an error trying to patch linux 2.4.22 + top-recent ieee1394 (cvs snapshot 
-> > > downloaded today) with the whole swsuspend 2.0-rc2 patchset.
-> > > 
-> > > Please found attached a patch that does the work for the drivers/ieee1394
-> > > directory.
-> > > Caution: the patched kernel sources compiled OK for me, and I'm running
-> > > the kernel w/ no problem. Anyway please consider having a look at the patch
-> > > (very short), since I did not play w/ swsuspend yet.
-> > 
-> > Ooops, wrong mailing list :-\.
-> > 
-> > Sorry for the inconvenience, even if ieee1394 users who also use swsuspend
-> > could find this helpful anyway.
-> 
-> No problem :)
-> 
-> BTW, I wonder about this part of the patch. Maybe SWSUSP_ACTIVITY_END
-> should be after the up() call, else it may try to sleep this thread
-> without releasing the semaphore and another nodemgr thread would be
-> pending on it, and not be able to suspend? Not sure how the logic goes
-> with swsusp, but it's probably safer to move it anyway.
-> 
-> @@ -1336,9 +1343,11 @@
-> 
->                 reset_cycles = 0;
-> 
-> +               SWSUSP_ACTIVITY_START(PF_SYNCTHREAD);
->                 nodemgr_node_probe(hi, generation);
->                 nodemgr_do_irm_duties(host);
-> 
-> +               SWSUSP_ACTIVITY_END;
->                 up(&nodemgr_serialize);
->         }
-
-I see what you mean. I will discuss about that point of view w/ the author
-of swsuspend. It sounds pertinent or at least logical!
-
-
-Thanx for your reply,
-regards
+> DMA to the system memory.  
+> The mainboard has a Lynx3DM graphic chip on board, using 16 MB of the 
+> system RAM as graphic memory  (I guess).  
+>   
+> Any ideas what I can do to improve the situation ?  
+> Using an external PCI graphic card ? Is it possible to increase the dma 
+> priority or something like this ?  
+> Other things ?  
+>   
+> It seems this also happens on some (very new, i.e. fast) notebooks.  
+ 
+Ok, I tried with a PCI graphic card, the situation didn't change, I still
+get the "fifo overflow" errors. 
+How can I find out which DMA channel is used by the ohci board ? 
+Would it help if I could force it to use channel 0 ? (i.e. the one with the
+highest priority) 
+How can I do this ? I didn't find anything about specifiyng dma channels in
+the ohci spec. 
+I inspected my received iso packets. I receive *all* packets, but not all of
+the packets contain valid data, 
+the invalid packets only contains 0's in the last 884 bytes (yes, always
+this number). 
+ 
+Any hints are very appreciated. 
+ 
+Bye 
+Alex 
+ 
 
 -- 
-wwp
+NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
+Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
+
+Jetzt kostenlos anmelden unter http://www.gmx.net
+
++++ GMX - die erste Adresse für Mail, Message, More! +++
+
 
 
 
