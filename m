@@ -5,10 +5,10 @@ In-Reply-To: <20030201162741.B22241@morpheus>
 References: <3E2F05F3.3050608@keyww.com> <20030131161948.A20573@morpheus>
 	<1044124092.1255.12.camel@Godzilla> <1044125981.2199.2.camel@Godzilla> 
 	<20030201162741.B22241@morpheus>
-Message-Id: <1044146355.1413.20.camel@Godzilla>
+Message-Id: <1044140825.5109.16.camel@Godzilla>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb  1 16:40:05 2003
+Date: Sat Feb  1 15:08:09 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -16,93 +16,18 @@ To: Dan Maas <dmaas@maasdigital.com>
 Cc: Linux-1394-Users <linux1394-user@lists.sourceforge.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
 Dan,
-   What did you mean when you said 'in a fully-configured kernel source
-tree'? 
+   Thanks for the good info. I'll see if I can figure out how to do
+this.
 
-   Am I back to this issue we discussed some weeks ago where I have to
-build a completely new kernel to use this stuff? I fear the answer is
-yes.
+   The problem I think I'm going to have is that I do not have a kernel
+source code tree at all. (This is that precompiled kernel that I use for
+audio that we spoke of a few weeks ago.) I'll have to see if I can get
+the right source for that.
 
-   OK, I have a kernel source tree which is at least named the same as
-the kernel that's running. (2.4.19.ll) It has preemptive scheduling and
-low-latency patches applied, plus whatever is required for Alsa. I have
-the first tarball untarred in my home directory, and have copied it to
-drivers/ieee1394 in the source code tree. I then ran make xconfig and
-selected a few of the most obvious 1394 options as modules. (ohci, sbp2,
-raw1394, etc.)
+   Thanks for your help.
 
-   I then try running 'make modules' from the top of the source code
-tree and fail:
-
-
-[root@Godzilla linux-2.4]# make modules
-gcc -Wall -Wstrict-prototypes -O2 -fomit-frame-pointer -o
-scripts/split-include scripts/split-include.c
-scripts/split-include include/linux/autoconf.h include/config
-make -C  kernel CFLAGS="-D__KERNEL__
--I/usr/src/linux-2.4.19-1.ll/include -Wall -Wstrict-prototypes
--Wno-trigraphs -O2 -fno-strict-aliasing -fno-common -fomit-frame-pointer
--pipe -mpreferred-stack-boundary=2 -march=i686 -DMODULE -DMODVERSIONS
--include /usr/src/linux-2.4.19-1.ll/include/linux/modversions.h"
-MAKING_MODULES=1 modules
-make[1]: Entering directory `/usr/src/linux-2.4.19-1.ll/kernel'
-make[1]: Nothing to be done for `modules'.
-make[1]: Leaving directory `/usr/src/linux-2.4.19-1.ll/kernel'
-make -C  drivers CFLAGS="-D__KERNEL__
--I/usr/src/linux-2.4.19-1.ll/include -Wall -Wstrict-prototypes
--Wno-trigraphs -O2 -fno-strict-aliasing -fno-common -fomit-frame-pointer
--pipe -mpreferred-stack-boundary=2 -march=i686 -DMODULE -DMODVERSIONS
--include /usr/src/linux-2.4.19-1.ll/include/linux/modversions.h"
-MAKING_MODULES=1 modules
-make[1]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers'
-make -C block modules
-make[2]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers/block'
-make[2]: Nothing to be done for `modules'.
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/block'
-make -C cdrom modules
-make[2]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers/cdrom'
-make[2]: Nothing to be done for `modules'.
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/cdrom'
-make -C char modules
-make[2]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers/char'
-make -C drm modules
-make[3]: Entering directory
-`/usr/src/linux-2.4.19-1.ll/drivers/char/drm'
-make[3]: Nothing to be done for `modules'.
-make[3]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/char/drm'
-make -C pcmcia modules
-make[3]: Entering directory
-`/usr/src/linux-2.4.19-1.ll/drivers/char/pcmcia'
-make[3]: Nothing to be done for `modules'.
-make[3]: Leaving directory
-`/usr/src/linux-2.4.19-1.ll/drivers/char/pcmcia'
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/char'
-make -C hotplug modules
-make[2]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers/hotplug'
-make[2]: Nothing to be done for `modules'.
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/hotplug'
-make -C ide modules
-make[2]: Entering directory `/usr/src/linux-2.4.19-1.ll/drivers/ide'
-make[2]: Nothing to be done for `modules'.
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/ide'
-make -C ieee1394 modules
-make[2]: Entering directory
-`/usr/src/linux-2.4.19-1.ll/drivers/ieee1394'
-make[2]: *** No rule to make target `modules'.  Stop.
-make[2]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers/ieee1394'
-make[1]: *** [_modsubdir_ieee1394] Error 2
-make[1]: Leaving directory `/usr/src/linux-2.4.19-1.ll/drivers'
-make: *** [_mod_drivers] Error 2
-
-
-   The Makefile that I've got in this ieee1394 directory is the one that
-came with the first tarball.
-
-   Any idea what I've done wrong?
-
-Thanks,
+Cheers,
 Mark
-
 
 On Sat, 2003-02-01 at 13:27, Dan Maas wrote:
 > * Mark Knecht (markknecht@attbi.com) wrote:
