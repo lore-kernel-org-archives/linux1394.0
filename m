@@ -1,55 +1,104 @@
-Message-ID: <20030630191659.99313.qmail@web12008.mail.yahoo.com>
-From: Bradley Klinkradt <b_klinkradt@yahoo.com>
-Subject: Re: some notes on eth1394 testing
-In-Reply-To: <20030630131152.GU501@phunnypharm.org>
-MIME-Version: 1.0
+Subject: Re: CSR1212 Image generation
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <200306301023.58702.fgretief@sun.ac.za>
+References: <200306301023.58702.fgretief@sun.ac.za>
+Message-Id: <1056995385.26642.7946.camel@stevek>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 30 12:17:15 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Mon Jun 30 10:50:15 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, "KR,RAMAPRASAD  (HP-India,ex2)" <ramaprasad.kr@hp.com>, "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
+To: Francois Retief <fgretief@sun.ac.za>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-> sender_max_rec in the ARP is defined as the value of
-> the sender's
-> max_rec field in the bus info block. That has
-> nothing to do with the
-> MTU. On my system the max_rec is 4096, and my MTU is
-> only 1500.
-I disagree.  Should there not be a correlation between
-these two value to effect the most efficient solution?
- Surely having to process to levels of fragmentation
-due to a poorly chosen MTU is of concern?  I concede
-that these values define when to fragment at different
-points in the networking stack, but I feel that
-thought should be given in the definiton of these
-values
+Francois,
+I'm in the process of redoing the generate and parse routines to deal
+with the Extended ROM functionality.  Something that I hadn't thought of
+until last week is that there may need to be multiple Extended ROMs.  An
+Extended ROM can only be approximately 256K in size (65535 quadlets of
+data).  What if someone were to create 10 200K icon descriptors?  The
+Extended ROM size also needs to be a multiple of the max_ROM of the
+local node and aligned on a max_ROM boundary.
+
+On Mon, 2003-06-30 at 01:23, Francois Retief wrote:
+> Hello Steve,
+> 
+> I tested the csr1212 code this weekend.   Attached to the email are the 
+> changes that I have made.  Here is some couple of comments:
+> 
+> 1) IEEE 1212 uses unsigned offsets.  The implication is that one cannot point 
+> to address lower that 0xFFFFF0000400.  The allocate_addr_range() has to 
+> return an address in the CSR range.  It also has implications in how the 
+> layout list is created. 
+> 
+> 2) I had to split the image generation function into 5 phases: 
+> - The first phase create the layout list.  Entries are moved to the tail of 
+> the list each time they are referenced.   Here we also calculate the number 
+> of entries in each directory. 
+> - The second phase calculate the ConfigROM sizes.  
+> - The third phase allocate the extend ROM memory and address range.
+> - The forth phase assign absolute addresses to each leaf and directory.
+> - The fifth phase build the actual ROM.
+
+I'm trying to keep the image generation to 2 phases:
+1. Arrange directories and leaves in an appropriate order and assign
+offsets relative to 0xffff f000 0000.  Allocate Extended ROM regions as
+needed.
+2. Place data into image buffers (offsets converted to proper relative
+offsets).
+
+Calculating the total Config ROM size before adding Extended ROM entries
+can cause problems.  Knowing that an Extended ROM leaf is finite in size
+and there can be multiple Extended ROM leaves, it becomes significantly
+more difficult to predict how many and what size to make the Extended
+ROM leaves.
+
+The approach I'm taking, actually does not even attempt to predict what
+size and how many Extended ROM leaves are needed.
 
 > 
-> Of course, we should be using that value for when to
-> fragment using
-> rfc2734. However, that has nothing to do with
-> Linux's IP fragmentation.
-> If it did, we wouldn't need to do fragmentation on
-> our own.
+> 3) All the different macros make it very difficult to follow what the code is 
+> doing.  (to me anyway ;-)
 
-My comments come from the utilising of a proprietary
-RFC 2734 implementation.  As far as I am aware this
-solution was able to interoperate with XP at any valid
-MTU.  This suggests to me that the error lies within
-the eth1394 module.
+Personally, I agree.  However, bit field structures, while generally
+easier to read, tend to get confusing when dealing with a mixed-endian
+environment.
 
-But this is just my 2 cents worth
+> 
+> 
+> Summary of changes in patch:
+> o Replaced printk with PRINT. Userspace uses printf and kernel uses printk.
+> o Fixed csr1212_new_leaf to handle data lengths smaller than 4.
 
--Brad  
+I'm changing the len_to_quadlets() macro to deal with this.
+
+> o Fixed copy bug in csr1212_new_keyword_leaf.
+
+Thanks.
+
+> o Created two helper functions for csr1212_generate_image.
+> o Major modifications to csr1212_generate_image.  
+>   - The function now creates a correct(?) ConfigROM image.  
+>   - Associated keyvals works.
+>   - Added support for extended immediates/leafs/directories.
+>   - Extended config ROM generation works.  An ExtendedROM leaf entry is 
+>     made in the root directory that points to the extended config ROM.
+
+> o Added a function to create extended immediate and leaf entries. 
+> o Added a function to create modifiable descriptor leafs.
+I'll incorporate those into the code base.
 
 
+Thanks for your help.
+-- 
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve at acmsystems dot com
 
-__________________________________
-Do you Yahoo!?
-SBC Yahoo! DSL - Now only $29.95 per month!
-http://sbc.yahoo.com
 
 
 
