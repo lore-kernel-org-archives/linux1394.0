@@ -1,79 +1,72 @@
 From: Bernhard Brunner <brn@iis.fhg.de>
 Subject: Re: raw1394 dropping packets without notice
-Message-ID: <etmngvkjvj58dlvnnk1cd0f5870kesa8d0@4ax.com>
-References: <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com> <3679.1057576889@www2.gmx.net>
-In-Reply-To: <3679.1057576889@www2.gmx.net>
+Message-ID: <g8lngvorhnmqbo3cugihfqsrc3keboi1gf@4ax.com>
+References: <edr8gv46tbr7qphu4fioib5snj43f8au3a@4ax.com> <20030703234431.A1851@morpheus> <migigv48dv8fof8nab8u8jkgmjemherars@4ax.com> <20030707114658.A7538@morpheus>
+In-Reply-To: <20030707114658.A7538@morpheus>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  9 03:36:11 2003
+Date: Wed Jul  9 03:36:10 2003
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: a.neundorf-work@gmx.net
+To: Dan Maas <dmaas@maasdigital.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 7 Jul 2003 13:21:29 +0200 (MEST), you wrote:
+On Mon, 7 Jul 2003 11:46:58 -0400, you wrote:
 
-[...]
->> Ok, but from the source code I expected the overflow count to=20
->> increment when the DMA buffer gets full. This obviously doesn't=20
->=20
->I see the same here. Which value for the parameter irq_interval do you use=
- ?
+>> So what I suspect is that after the buffer is full, no further
+>> interrupts are generated and therefore no overflows show up.  Is
+>> this intended behaviour?
 >
->If you are using 1, you are in packet_per_buffer mode. In this mode I also
->don't=20
->receive all packets but the dropped counter doesn't increase=20
->In the bufferfill mode the dropped counter seems to work much better. Also
->note=20
->that the dropped counter doesn't accumulate, see libraw1394/iso.c=20
->_raw1394_iso_dropped();=20
->Now I mlock()ed my user buffers and set the thread which handles the
->firewire=20
->events to realtime scheduling (SCHED_FIFO), this helps quite good.=20
->OTOH in bufferfill mode I received all packets without mlock()ing and=20
->SCHED_FIFO, except the last two packets under certain circumstances.=20
->=20
-For me, mlocking didn't change a thing because I haven't paging
-problems up to now.
-However it was not sufficient to change to SCHED_FIFO. You also have
-to set thread priorities in the right way. I use two threads (one to
-do the actual work and one to process the loop_iterate() calls) and it
-only worked relyable after increasing the loop_iterate thread's
-priority by one relative to the main thread.
-=20
->IOW, the missing packets in bufferfill mode were exactly reproducable, in=
-=20
->packet_per_buffer mode I can't predict whether or how much packets will be=
-=20
->lost/missed/dropped.=20
->
-It seem that this is only true, if the scheduling is done properly.=20
-If I run the same program without root privilege (so the calls to
-sched_setscheduler fail and all threads use SCHED_OTHER policy), the
-lost packets reappear.=20=20
-=20
-[...]
->> >=20
->> >A very large buffer might reduce the amount of free RAM to the point=20
->> >where your program goes into swap - do you know if this is happening?=20
->> No, there's definitely no swapping involved.=20
->=20
->Here on a PIII/450 128 MB the cpu is more or less at 100 %.=20
->(xosview show approx. 20 % user, the rest sys)=20
->
+>Not really... The overflow should show up as soon as you release some
+>space in the buffer, which will re-start the DMA engine.
+Obviously it doesn't.
+To be sure, I introduced a global counter into libraw that is
+incremented whenever an overflow is detected and never gets reset. It
+stayed at zero all the time.
+Intrigued by the post of Alex, I changed my code to use buffer_fill
+mode instead of packet_per_buffer and the situation changed
+dramatically. Now my counter work as expected, I see dropped packets
+within the handler and -strangest of all- the CPU load goes down from
+80% to about 15%.=20
+Sometimes I still observe a certain amount of lost packets that are
+not indicated, but until now I couldn't exactly reproduce the
+conditions causing this behaviour.=20=20=20
 
-Even in buffer_fill mode?
-I saw basically the same behaviour on my machine (P4/1.6G, 512 MB)
-when I used packet_per_buffer mode but not with buffer_fill.=20
+...
+>> I calculated the number of buffers by dividing the expected bitrate
+>> (12 MBps) by the size of one received packet packet (512 bytes). So I
+>> would even need about 12000 buffers. However with this packet size a
+>> data rate of 12 MBps should not possible by 1394 standard. So the
+>> sending device seems to operate out of spec and produce even more than
+>> one packet per cycle (because I can really see a data rate of 12
+>> MBps).=20
+>> How is this possible at all?
+>> Could that even be the reason for the performance problem on the
+>> receiving side?=20=20=20
+>
+>This is strange. Perhaps the sending device transmits one packet on
+>some cycles and no packets on others? Do you have any control over the
+>sending device, or is it manufactured elsewhere?
+I can't control the sending device myself, but I'm in contact with the
+developers. I've looked at the cycle count for each packet and it
+obviously sends three packets within the same cycle.=20
 
-Did you invoke nanosleep or anything alike within the thread that
-calls loop_iterate? A call to sched_yield isn't sufficient and calling
-loop_iterate in a tight loop didn't work for me.
-=20=20
+>
+>The most common way to use isochronous 1394 is to send exactly one
+>packet per cycle. The packet should always contain a header, but it
+>doesn't need to contain any data payload. This way you can detect
+>overflows immediately because there is one packet per cycle, and you
+>can send more or less data with each packet to achieve the proper bit
+>rate.
+The problem here is that the sending logic is mostly hardwired. As far
+as I know, the sending of a packet is triggered by a hardware-FIFO
+reaching a certain fill level. So the packet size has to remain always
+the same. I have to check whether it is possible to generate a dummy
+packet if not enough data have accumulated within one cycle.
+
 Best regards,=20
 Bernhard
-
 
 
 
