@@ -1,51 +1,52 @@
-Message-ID: <3F4A2636.4040200@ict.tuwien.ac.at>
+Message-ID: <3F49D2BA.2060009@ict.tuwien.ac.at>
 From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Subject: Re: libraw1394: inconsistent data types
-References: <3F48F13A.4050201@ict.tuwien.ac.at> <17755.1061792355@www18.gmx.net>
-In-Reply-To: <17755.1061792355@www18.gmx.net>
+Subject: Re: libraw1394: allocating ARM buffer with vmalloc (Re: libraw1394
+ release coming)
+References: <3F492088.5050507@ict.tuwien.ac.at> <4889.1061791819@www18.gmx.net>
+In-Reply-To: <4889.1061791819@www18.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 25 10:35:02 2003
+Date: Mon Aug 25 08:34:04 2003
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
 a.neundorf-work@gmx.net wrote:
-> Very nice :-) 
->  
-> Btw. could you please also have a look at the patches from Alexander Unrau ?
+>>OK. I commited your patch for 2.5 on trunk. 
+>>I did one modification: 
+>>Now we always use vmalloc to allocate these buffers. I removed your  
+>>check of the size (your patch used vmalloc for buffers > 128 kb and  
+>>kmalloc for smaller ones). I think it does not make much sense to check  
+>>against 128 kb. If we do such check, the size of a page as limit would  
+>>make more sense (using kmalloc for buffers up to one page and and  
+>>vmalloc for bigger ones), but IMHO it should be OK to generally use 
+>>vmalloc. 
 > 
-> http://sourceforge.net/mailarchive/message.php?msg_id=4308325 
-> http://sourceforge.net/mailarchive/message.php?msg_id=4279040 
+>  
+> I did the same in my first version of the patch, but then somebody
+> complained 
+> that using vmalloc() for blocks below 128kb would waste resources compared 
+> to using kmalloc(), since there is some overhead (as he stated in his mail).
 
-A few comments:
-1) The patches are a bit old now, and do not apply cleanly anymore. I do 
-not think, that we need the LARGE_BUF argument, because with the patch I 
-commited, we support large buffers without a special argument.
+According to Rubini's book "Linux Device Drivers" vmalloc has more 
+overhead, because it has to build page tables. It says, "Therefore, it 
+doesn't make sense to call vmalloc to allocate just one page." Hence I 
+think the only reasonalbe limit for such condition could be the size of 
+one page. Nevertheless I would not regard the additional overhead as a 
+problem here, because this allocation does not happen frequently, but 
+only once for each mapping.
 
-2) Alexander Unrau's patch was intended for linux-2.4. I will for sure 
-not commit such new features to the linux-2.4 branch, because I am 
-afraid Ben would shoot me, if I did :-). We can only do it on trunk.
+>>I did not apply the patch on the 2.4 branch. I think, it could safely be  
+>>applied, but because we have the code freeze, I do not want to do this  
+>>without discussion. If nobody opposes, I would commit it on that branch  
+>>as well. 
+> 
+>  
+> I use it since months with 2.4 and it works here without any problems :-) 
 
-3) raw1394 traditionally does not use ioctl system calls, but does 
-everything via write and read system calls (well, rawiso actually 
-introduced an exception, but everything else still uses read/write). Of 
-course we could discuss, whether this is good and we might convert some 
-(most or all) operations to ioctl. But for now I would prefer, that the 
-new functions are called via write instead of ioctl, because this fits 
-more into the current architecture of raw1394.
-
-4) Maybe we should split the patch into two parts: I think the 
-set_buf/get_buf is much less invasive and could easily applied. The 
-memory mapping stuff might require a bit more discussion.
-
-Since I have no commit access to libraw1394, I could only commit the 
-kernel part. Therefore this should be done by somebody else. But 
-concerning the get_buf/set_buf stuff, I would support applying it (after 
-the patch was adapted to use the write system call like the other 
-libraw1394 functions do). For the mmap stuff I must take a closer look 
-at the code.
+Since Ben also suggested to apply it to linux-2.4, I commited it a few 
+minutes ago.
 
 Manfred
 
