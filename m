@@ -1,87 +1,39 @@
-Subject: Running badblocks(8) on a firewire hdd
-Message-ID: <20031018004526.GA4333@cpp.xsdg.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.6.0-test7 nforce2 ipod problem
+Message-ID: <20031017131403.GL866@phunnypharm.org>
+References: <200310170024.01678.adq_dvb@lidskialf.net> <200310170151.31772.adq_dvb@lidskialf.net> <20031017011438.GJ866@phunnypharm.org> <200310170935.32397.adq_dvb@lidskialf.net>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="HcAYCG3uE/tztfnV"
-Content-Disposition: inline
-From: xsdg <xsdg@freenode.org>
+In-Reply-To: <200310170935.32397.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 17 17:48:22 2003
+Date: Fri Oct 17 06:17:05 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: xsdg@freenode.org
+To: Andrew de Quincey <adq_dvb@lidskialf.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
---HcAYCG3uE/tztfnV
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Fri, Oct 17, 2003 at 09:35:32AM +0100, Andrew de Quincey wrote:
+> 
+> > Well, we only got one selfid, and only show one active node. This is all
+> > outside the realm of the kernel, and down to the hardware. We can't
+> > force it to see something, we can only probe what it tells us is there.
+> > And it's not telling us about the iPod.
+> >
+> > Is this the same whether the iPod is attached at module load or not?
+> 
+> Yeah, I've tried lots of different combinations.. plugging it in after the 
+> modules are loaded, leaving it in, replugging it etc with no luck.
 
-Hi all.  I have a firewire hdd which has some bad blocks.  Trying to run
-badblocks(8) directly is very frustrating, because each time it encounters
-blocks which are bad, sbp2 does something akin to the following:
+Ok, I'm going to send you a patch later that exports a file to /sys that
+shows how many bus resets have occured. I want to see if plug/unplug is
+doing anything.
 
-Oct 18 00:09:43 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:09:43 cpp kernel: 0x28 00 00 aa 77 80 00 00 20 00=20
-Oct 18 00:10:52 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:10:52 cpp kernel: 0x28 00 00 aa 43 b8 00 00 18 00=20
-Oct 18 00:19:50 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:19:50 cpp kernel: 0x28 00 00 aa 46 c0 00 00 20 00=20
-Oct 18 00:21:48 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:21:48 cpp kernel: 0x28 00 00 a9 d3 e0 00 00 20 00=20
-Oct 18 00:22:43 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:22:43 cpp kernel: 0x28 00 00 b8 01 c0 00 00 20 00=20
-Oct 18 00:24:10 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:24:10 cpp kernel: 0x28 00 00 da ea a0 00 00 80 00=20
-Oct 18 00:24:20 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:24:20 cpp kernel: 0x00 00 00 00 00 00=20
-Oct 18 00:24:20 cpp kernel: ieee1394: sbp2: reset requested
-Oct 18 00:24:20 cpp kernel: ieee1394: sbp2: Generating sbp2 fetch agent res=
-et
-Oct 18 00:24:30 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:24:30 cpp kernel: 0x00 00 00 00 00 00=20
-Oct 18 00:24:30 cpp kernel: ieee1394: sbp2: reset requested
-Oct 18 00:24:30 cpp kernel: ieee1394: sbp2: Generating sbp2 fetch agent res=
-et
-Oct 18 00:24:50 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:24:50 cpp kernel: 0x00 00 00 00 00 00=20
-Oct 18 00:24:50 cpp kernel: ieee1394: sbp2: reset requested
-Oct 18 00:24:50 cpp kernel: ieee1394: sbp2: Generating sbp2 fetch agent res=
-et
-Oct 18 00:25:10 cpp kernel: ieee1394: sbp2: aborting sbp2 command
-Oct 18 00:25:10 cpp kernel: 0x00 00 00 00 00 00=20
-Oct 18 00:25:10 cpp kernel: scsi: Device offlined - not ready after error r=
-ecovery: host 5 channel 0 id 0 lun 0
-Oct 18 00:25:10 cpp kernel: SCSI error : <5 0 0 0> return code =3D 0x6050000
-Oct 18 00:25:10 cpp kernel: end_request: I/O error, dev sda, sector 14346912
-
-After this occurs, I have to either unplug and replug the drive, or rmmod a=
-nd
-modprobe sbp2 (in addition to doing ^C on badblocks while it's in the D wait
-state so that it doesn't detect all subsequent blocks as being bad).  Is th=
-ere
-any way to make this process less painful than it already is? TIA.
-
---=20
-| In the beginning, there was nothing. and God      |
-|   said, 'Let there be Light.' And there was still |
-|   nothing. But, you could see it.                 |
-) http://www.cuodan.net/~xsdg/    xsdg@freenode.org (
-
-
---HcAYCG3uE/tztfnV
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.3 (GNU/Linux)
-
-iD8DBQE/kI0mLa8oArNOsUERAiIhAJ43jyItflA1xb9Ju0J22k8AQroUbQCeNfvf
-OrrqMmghWPS1Kc2+Y2X9ZK4=
-=aDTe
------END PGP SIGNATURE-----
-
---HcAYCG3uE/tztfnV--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
