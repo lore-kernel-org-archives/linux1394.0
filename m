@@ -1,46 +1,74 @@
-Message-Id: <200403022013.i22KD5oV001498@einhorn.in-berlin.de>
+Message-Id: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: ??,?: 800Mbps speed of 1394b card not supported?
-In-Reply-To: <PDEJKPHHEKKNFMMLJABMEEAGCBAA.yongyu.ee@polyu.edu.hk>
+Subject: Re: 1394 ipod: transmit packet size 8 is too big
+In-Reply-To: <1078186424.2088.21.camel@tarm.stanford.edu>
 MIME-Version: 1.0
+Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-846930886-1078257313=:6281"
+Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 12:27:03 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Mar  2 12:06:07 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: yongyu.ee@polyu.edu.hk
+To: casebolt@stanford.edu
 Cc: linux1394-devel@lists.sourceforge.net
 
-On  2 Mar, Y. Yu wrote:
-> Some more questions. When you said S800 works with 4096 packet size,
-> is that in Asynchronous mode?
+---1463798016-846930886-1078257313=:6281
+Content-Type: TEXT/plain; charset=us-ascii
 
-Yes, Ben was referring to asynchronous transactions, SBP2 in
-particular.
+On  1 Mar, Tarmigan Casebolt wrote:
+>> > Chipset: Via VT6306
+>> > 
+>> > More relevant dmesg (after plugging in three times):
+>> >> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
+>> >> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[177]
+>> > MMIO=[fafff800-faffffff]  Max Packet=[2]
+[...]
+> Thanks, the patch worked and I can now mount the ipod as an hfsplus
+> partition as `mount -t hfsplus /dev/sdb /mnt/ipod`
 
-> Another question is, do you know the performance of 1394b Isochronous
-> mode ? if follows the 1394b spec. the maximum packet size for the Iso.
-> mode can be 8192, that will be much better than the Asynchronous mode
-> I think, using only the Asynchronous mode can't fully utilize the
-> card's bandwidth, is that right?
+Would you please restore the original ohci1394.c and then test
+the new patch attached here?
 
-Neither async nor iso fully utilize the bus bandwidth. However,
-smaller async packets result in noticeable lower throughput on
-1394-1995 and 1394a buses compared to larger packets. The reason
-is lower ratio between actual traffic and arbitration gaps. But
-on a pure 1394b bus with all phys and links operating in 'Beta'
-mode, arbitration gaps are eliminiated. Therefore async packet
-size should hardly matter on such a bus (from what I understood).
+Instead of overwriting max_packet with a fixed value, this patch
+merely changes the order of OHCI register reads and writes. Maybe
+the VT6306 r46 and the Linux driver don't agree on a certain
+sentence in the OHCI specification.
 
-Besides, bandwith utilization is usually not a criterion for the
-decision whether a high-level protocol should use async or iso
-transactions. In short, async transactions guarantee delivery,
-iso transactions guarantee data rate.
+Thank you very much,
 -- 
 Stefan Richter
 -=====-=-=-- --== ---=-
 http://arcgraph.de/sr/
 
+---1463798016-846930886-1078257313=:6281
+Content-Type: TEXT/plain; name="maxpacket.diff"
+Content-Disposition: attachment; filename="maxpacket.diff"
+
+--- ohci1394.c.orig	2004-03-01 20:29:15.000000000 +0100
++++ ohci1394.c	2004-03-02 20:45:16.276347968 +0100
+@@ -539,10 +539,6 @@
+ 	/* Set the Config ROM mapping register */
+ 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->csr_config_rom_bus);
+ 
+-	/* Now get our max packet size */
+-	ohci->max_packet_size = 
+-		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
+-
+ 	/* Don't accept phy packets into AR request context */ 
+ 	reg_write(ohci, OHCI1394_LinkControlClear, 0x00000400);
+ 
+@@ -595,6 +591,10 @@
+ 	/* Enable link */
+ 	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_linkEnable);
+ 
++	/* Now get our max packet size */
++	ohci->max_packet_size = 
++		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
++
+ 	buf = reg_read(ohci, OHCI1394_Version);
+ #ifndef __sparc__
+ 	sprintf (irq_buf, "%d", ohci->dev->irq);
+
+---1463798016-846930886-1078257313=:6281--
 
 
 
