@@ -1,57 +1,58 @@
-Message-ID: <20040401030842.53511.qmail@web80504.mail.yahoo.com>
-From: Dmitry Torokhov <dtor_core@ameritech.net>
-Subject: Re: khpsbpkt: kfree_skb passed an skb still on a list
+From: Christian Iversen <chrivers@iversen-net.dk>
+Subject: Re: My firewire card doesn't work. Is the chipset supported?
+References: <200403302259.45380.chrivers@iversen-net.dk> <200403312207.40131.chrivers@iversen-net.dk> <20040331223734.GT13168@phunnypharm.org>
+In-Reply-To: <20040331223734.GT13168@phunnypharm.org>
 MIME-Version: 1.0
+Message-Id: <200404010109.37766.chrivers@iversen-net.dk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 31 19:09:09 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Mar 31 15:09:15 2004
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Apologies for breaking the thread but for some reason
-none of the mails I send from Kmail reached the list.
-Anyone knows why it happens? Anyway, the real message
-below:
+On Thursday 01 April 2004 00:37, Ben Collins wrote:
+> On Wed, Mar 31, 2004 at 10:07:39PM +0200, Christian Iversen wrote:
+> > On Tuesday 30 March 2004 23:42, Ben Collins wrote:
+> > > > I tried compiling the latest snapshot but failed with 2 unknown
+> > > > functions:
+> > > >
+> > > > "pci_dma_sync_sg_for_cpu" and "pci_dma_sync_sg_for_device"
+> > >
+> > > You need 2.6.5-rc2 or newer to use the repo.
+> >
+> > I tried the very-latest snapshot of linux1394 with 2.6.4-rc3, with no
+> > luck.
+>
+> The latest needs 2.6.5-rc2 or newer.
 
-On Wednesday 31 March 2004 05:11 pm, Alexandre Oliva
-wrote:
-> On Mar 30, 2004, Alexandre Oliva
-<oliva@lsd.ic.unicamp.br> wrote:
-> 
-> > I thought of this because the two times I got the
-problem I described,
-> > it was after leaving the notebook on overnight,
-and I found the disks
-> > dead when I got up.
-> 
-> So today I got it while actively using the disks,
-while running kernel
-> builds on them, even.  So it's certainly not it.
-> 
+Sorry, I *meant* 2.6.5-rc3 :)
 
-I think there is a race between hpsbpkt_thread and
-hpsb_packet_sent:
+This is the output from "modprobe ohci1394", "modprobe sbp2"
 
-hpsb_packet_received comes earliy, before
-hpsb_packet_sent (is it possible?)
-and it puts packet into hpsbpkt_queue.
-hpsb_packet_sent will most likely get
-ack code different from ACK_PENDING, will decrement
-refcount and will put the
-packet in question in hpsbpkt_queue again. At the
-meantime hpsbpkt_thread is
-running and tries to free the packet (refcount allows
-it).
+ohci1394: $Rev$ Ben Collins <bcollins@debian.org>
+ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[17]  MMIO=[d6129000-d61297ff]  
+Max Packet=[2048]
+ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0010b920001f617b]
+ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0090e67880000083]
+sbp2: $Rev$ Ben Collins <bcollins@debian.org>
+scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+(several seconds pause)
+ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+sbp2: probe of 0010b920001f617b-1 failed with error -16
 
-Question: can hpsb_packet_received and
-hpsb_packet_sent be running
-simultaneously for the same packet or they are
-serialized? Should
-packet->state be protected by a spinlock?
+After this I recompiled the modules with "Excessive Debugging Output" on, I 
+thought that might help. 
 
---
-Dmitry
+For your reading pleasure(? ;), I have placed the entire output here:
+
+http://linux1394.flawless.dk/syslog
+
+-- 
+Regards,
+Christian Iversen
 
 
 
