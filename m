@@ -1,114 +1,68 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Fw: [Bug 2146] New: ieee1394 and/or kernel interface for hotplug is broken in mm-sources
-Message-ID: <20040219211755.GA4076@phunnypharm.org>
-References: <20040219110725.667e1ad8.akpm@osdl.org> <20040219112247.0168d6fe.akpm@osdl.org>
-Mime-Version: 1.0
-In-Reply-To: <20040219112247.0168d6fe.akpm@osdl.org>
+Message-ID: <000e01c3f72a$747ad540$370a0a0a@LABCOMPUTO5>
+From: "Gildardo Antonio" <adavila@citedi.mx>
+Subject: digital video
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_000_000B_01C3F6E7.633DAB10"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 19 13:39:07 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Feb 19 13:00:06 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, dale_d@telusplanet.net
+To: linux1394-devel@lists.sourceforge.net
 
-I'd like some testing with the latest code. Andrew, can you pull fresh
-patches from my bk repo for your next -mm release?
+This is a multi-part message in MIME format.
 
-On Thu, Feb 19, 2004 at 11:22:47AM -0800, Andrew Morton wrote:
-> Andrew Morton <akpm@osdl.org> wrote:
-> >
-> > 
-> > Some problems with the new 1394 code?
-> > 
-> 
-> Some additional info on this from Dale:
-> 
-> 
-> 
-> The first time after a fresh boot that you modprobe ohci1394 and sbp2
-> with an iPod plugged in, it detects the iPod and the correct devices are
-> created about 25% of the time (seemingly random): /dev/sda1 /dev/sda2
-> 
-> If you then rmmod sbp2 and ohci1394 and then re modprobe them, the device is not
-> recreated.
-> 
-> If you then remove the iPod, the system freezes.
-> 
-> It has been this way since 2.6.1 - I was hoping that it woudl get fixed by now
-> but maybe they don't know about it.
-> 
-> 
-> Reproducible: Always
-> Steps to Reproduce:
-> 1. connect iPod via firewire
-> 2. modprobe ohci1394
-> 3. modprobe sbp2
-> 4. mount the iPod (/dev/sda2)
-> 5. unount the iPod
-> 6. rmmod sbp2
-> 7. rmmod ohci1394
-> 8. repeat steps 2 & 3
-> Actual Results:  
-> /dev/sda1 and /dev/sda2 were not created.
-> 
-> disconnecting the iPod causes the system to freeze.
-> 
-> Sometimes, even on a fresh reboot, modprobing the ohci1394 and sbp2 modules doesn't
-> even work at all - i.e. no /dev/sda1 and /dev/sda2 are created.
-> 
-> 
-> Expected Results:  
-> created the /dev/sda1 and /dev/sda2 devices and NOT frozen.
-> 
-> this _never_ happens with 2.6.x - vanilla
-> 
-> <INSERT - Some How my Kernel Oops got deleted so here it is again>
-> 
-> Oops: 0000 [#1]
-> PREEMPT
-> CPU:0
-> EIP:0060 [<f89f24e8>] Tainted:PF VLI
-> EFLAGS:00010293
-> 
-> EIP is at nodemgr_ud_update_pdrv+0x3a/0x50 [ieee1394]
-> eax:fffffff4  ebx:f78242cc  ecx:00000000  edx:f7328840
-> esi:f78242cc  edi:f7824280  ebp:f89ffd40  egp:f7733f78
-> ds:007b  es:007b  ss:0068
-> 
-> Stack:f77105b0  f78242b4  f7328858 f7328840  f89f256a  f7824280 
-> f1704000  f7328d8
-> f7823b98  00000004  f89ffbb0  f8982c86  f7823b98  00000002  f7732000
-> 00000002
-> 
-> Call Trace:
-> [<f89f256a>] nodemgr_probe_net+0x6c/0x9e [ieee1394]
-> [<f89f2863>] nodemgr_node_probe+0x53/0x108 [ieee1394>]
-> [<f89f2c86>] nodemgr_host_thread+0x17d/0x1a1 [ieee1394]
-> [<f89f2b09>] nodemgr_host_thread+0x0/0x1a1 [ieee1394]
-> [<c0108e05>] kernel_thread_helper+0x5/0xb
-> 
-> Code: 0f 18 00 90 89 77 4c 39 f3 74 17 8d 43 cc 89 04 24 e8 db ff ff ff
-> 8b 1b 8b 87 a4 00 00 00 83 e8 0c <8b> 50 08 85 d2 75 07 83 c4 04 5b 5e
-> 5f c3 89 3c 24 ff 50 08 eb
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF.Net is sponsored by: Speed Start Your Linux Apps Now.
-> Build and deploy apps & Web services for Linux with
-> a free DVD software kit from IBM. Click Now!
-> http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+------=_NextPart_000_000B_01C3F6E7.633DAB10
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+I have a canon GL1 camera, i've all ready established communication (using =
+dvgrab) via ieee1394, the comunication is stil slow compared to the so call=
+ed 480Mbps
+it's normal to the naked eye, but i need it for image processing.=20
+=BFwhere can I find the structure of bits that are transmitted over the 139=
+4 port?
+(header, audio, video, etc)
+
+=BFdoes any body have source code, to just get the RGB of a video over fire=
+wire?
+
+thank you
+
+
+------=_NextPart_000_000B_01C3F6E7.633DAB10
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML><HEAD>
+<META content=3D"text/html; charset=3Diso-8859-1" http-equiv=3DContent-Type>
+<META content=3D"MSHTML 5.00.3315.2870" name=3DGENERATOR>
+<STYLE></STYLE>
+</HEAD>
+<BODY bgColor=3D#ffffff>
+<DIV><FONT face=3DArial size=3D2>I have a canon GL1 camera, i've all ready=
+=20
+established communication (using dvgrab) via ieee1394, the comunication is =
+stil=20
+slow compared to the so called 480Mbps</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>it's normal to the naked eye, but i need i=
+t for=20
+image processing. </FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>=BFwhere can&nbsp;I find the structure of =
+bits that=20
+are transmitted over the 1394 port?</FONT></DIV>
+<DIV><FONT face=3DArial size=3D2>(header, audio, video, etc)</FONT></DIV>
+<DIV>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2>=BFdoes any body have source code, to just=
+ get the=20
+RGB of a video over firewire?</FONT></DIV>
+<DIV>&nbsp;</DIV>
+<DIV><FONT face=3DArial size=3D2>thank you</FONT></DIV>
+<DIV>&nbsp;</DIV></BODY></HTML>
+
+------=_NextPart_000_000B_01C3F6E7.633DAB10--
+
 
 
 
