@@ -1,44 +1,36 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Isochronous update
-Message-ID: <20021223221239.A14201@morpheus>
-Mime-Version: 1.0
+Message-ID: <00b001c2aad6$c591b8a0$1f00a8c0@FujitsuLaptop>
+Reply-To: "Rishi Viner" <rishiviner@pavement.com.au>
+From: "Rishi Viner" <rishiviner@pavement.com.au>
+References: <006e01c2aa72$17344390$1f00a8c0@FujitsuLaptop> <1040648119.1164.6.camel@hobbes.tele.ucl.ac.be> <20021223150023.GS504@hopper.phunnypharm.org> <1040663100.1163.60.camel@hobbes.tele.ucl.ac.be> <20021223153504.GT504@hopper.phunnypharm.org>
+Subject: Re: video1394 driver problems with DCAM camera (Basler)
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 23 19:13:08 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Dec 23 14:59:02 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, Ben Collins <bcollins@debian.org>
+Cc: Tim Ferguson <timf@mail.csse.monash.edu.au>, David Ergo <ergo@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
 
-Hi all - I have just committed a significant update to the new
-isochronous API. The OHCI driver is now using buffer-fill mode, which
-will enable multi-channel reception and contiguous batch reception
-(the last video1394 feature which rawiso has been missing). As a
-bonus, this update generalizes the handling of isochronous packets,
-and paves the way for better zero-copy operations (sending and
-receiving on user-supplied buffers rather than a mmap-ed kernel
-buffer).
 
-I have changed the interface between raw1394 and libraw, so if you are
-using the new isochronous API, you will need to update both the
-ieee1394 kernel sources and libraw1394 for it to work. (I expect
-compatibility will be broken perhaps one or two more times before the
-API is completely finalized). Applications that do not use the new
-isochronous API are unaffected.
+----- Original Message From: "Ben Collins" <bcollins@debian.org>> 
+> Sounds like a good reason to convert it to the PCI DMA routines like
+> dv1394 and the rest of the stack uses.
+> 
+> If I had a camera, I'd do the conversion myself.
 
-I have added all the code for multi-channel reception to the OHCI
-driver. However, I cannot enable it since the legacy isochronous API
-claims the single multi-channel context for its own exclusive use...
+I'm working on getting you one. More on that later.
 
-I believe the time has come to get rid of the legacy kernel
-isochronous API (hpsb_make_isopacket and highlevel_iso_receive). To
-preserve compatibility with user-space programs, I intend to add code
-in libraw1394 that emulates the old API on top of the new one. So, the
-old API will disappear from the kernel, but user-space programs that
-use it (via libraw1394) will continue to work. Any objections?
+> 
+> Rishi, can you test the mem=896M to see if it fixes your problem?
 
-Regards,
-Dan
+We will try this ASAP and get back to you.
+
+Rishi Viner.
+
+
+
 
 
 
