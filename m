@@ -1,39 +1,48 @@
-Subject: Re: rawiso 2.4 backport / ioctl stuff
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <20030302181625.B2019@morpheus>
-References: <OF37F3E482.3CBE9A59-ONC1256CDD.007061BA@guardianit.se>
-	 <20030302181625.B2019@morpheus>
-Message-Id: <1046651483.10533.16.camel@insanity.tek.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: in_bus_reset watchdog
+Message-ID: <20030302233156.GF458@phunnypharm.org>
+References: <OF73A5F785.6CE5174C-ONC1256CDD.007FA49D@guardianit.se>
 Mime-Version: 1.0
+In-Reply-To: <OF73A5F785.6CE5174C-ONC1256CDD.007FA49D@guardianit.se>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  2 16:33:10 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Mar  2 15:38:55 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: Mathias Sundman <Mathias.Sundman@sungard.se>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, 2003-03-02 at 23:16, Dan Maas wrote:
+On Mon, Mar 03, 2003 at 12:24:13AM +0100, Mathias Sundman wrote:
+> 
+> > > As I still suffer from getting stuck in a in_bus_reset state, I?d
+> > > like to write a small "watchdog" app that monitors ieee1394 and
+> > > reboots if I get stuck in in_bus_reset.
+> > >
+> > > How can I check this from userspace? Is the only way to do this
+> > > to parse /proc/bus/ieee1394/devices?
+> >
+> > Why deal with a band-aide? Why not put some effort into why it is
+> > getting stuck? If you go the band-aide route, why not just build
+> > ohci1394 as a module and unload/load it when it occurs?
+> 
+> I will put some real effort into solving it the real way, but I just
+> don?t have the time right now. In next week, I?ll be using this for
+> a video conferance and I won?t be able to remotly administrate the
+> box, so I just don?t want it to hang! After that, when things calm
+> down again, I?ll go back to solving the real problem.
+> 
+> Yes, I was thinking of unloading/loading ohci1394 as a first attempt
+> before rebooting, but my question was how to determine if I am in
+> in_bus_reset state?
 
-> - AMDTP protocol handling (possibly with an ALSA or JACK plug-in)
-
-It's my intention to write a jack driver, btw.  And on the subject of an
-alsa driver, I'm assuming libiec61883 will be a user-space library; how
-would a kernel-space alsa driver go about using it?
-
-
-> Both you and Travis Griggs have pointed
-> out that the current callback-based approach is less than ideal
-> (because you can't access the DMA buffer outside the callback).
-
-Just out of interest, what does the DMA buffer contain?  Ie, why would
-you need to access it?
-
-Bob
+The procfile is the best way that I know of.
 
 -- 
-Bob Ham <rah@bash.sh>
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
