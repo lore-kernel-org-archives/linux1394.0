@@ -1,90 +1,63 @@
-Message-ID: <403E2045.2050507@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
-Subject: problem with 1394b nodes
+Subject: Re: DAC-100 and Bus Resets.
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <00f301c3fb15$fd0082e0$e0c2aa84@fusion>
+References: <9AB22454EB544F42AB0AEFF44DB325EF0AD03C@dlee2k05.ent.ti.com>
+	 <00f301c3fb15$fd0082e0$e0c2aa84@fusion>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-SIS4ct1zeyI0e4l/pIgb"
+Message-Id: <1077811968.25979.369.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 08:48:02 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 26 08:24:04 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Judd Tracy <jtracy@ist.ucf.edu>
+Cc: "Curran, Dominic" <dcurran@ti.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I did some experiments with 1394b nodes offering one S200 and two S400 
-ports.
-As demanded by 1394b these nodes report 3 as speed code (phy speed) in 
-their self id packets. According to 1394b this means: "Speed 
-capabilities reported in PHY port registers".
+--=-SIS4ct1zeyI0e4l/pIgb
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-The Linux 1394 driver, especially build_speed_map in ieee_1394_core 
-handles this like any other speed code: higher speed code means higher 
-phy speed. This interpretation is only true, if the node reporting 3 as 
-speed code supports S800.
+On Tue, 2004-02-24 at 15:37, Judd Tracy wrote:
+> Forgive me for my ignorance, but what is an oPCR and how do I control
+> it?
 
-Therefore if I send for instance a read request from one S400 node to 
-another and I have the S200 port of that 1394b node between them, my 
-node will (according to its local speed map) send and S400 packet to the 
-other node, which will never arrive.
+libplug1394 in libavc1394 CVS at http://sf.net/projects/libavc1394/
+provides convenient access to read and change oPCR. However, I strongly
+believe this is not your problem; I have the bigger brother datavideo
+DAC-2. These devices are designed for compatibility with consumer
+desktop video editing packages and thereby use simple av/c commands for
+switching mode and use broadcast iso channel 63 by default without
+requiring establishing a broadcast or peer-to-peer connection and
+channel on the MPR/PCR.
 
-I am not sure, what a really clean solution to this problem in a 1394b 
-network would be. The speed map (as part of CSR) is oboleted since 
-1394a, but anyway, even if the speed map is not provided to other nodes, 
-each node will have to create an equivalent data structure to find out, 
-how fast it could communicate with each other node.
-In 1394-1995 and 1394a-2000 it was possible to get this information from 
-the selfid packets *). I searched 1394b for a proper solution, but the 
-only way I found to find out the speed of a link, was to read the 
-corresponding phy registers.
-Therefore I see only two solutions to this problem:
+>         ----- Original Message -----=20
+>         From: Curran, Dominic
+>         To: Linux1394-Devel
+>         Sent: Tuesday, February 24, 2004 3:21 PM
+>         Subject: RE: DAC-100 and Bus Resets.
+>=20=20=20=20=20=20=20=20=20
+>=20=20=20=20=20=20=20=20=20=20
+>         It may not be the bus reset that is really needed...it maybe
+>         that you need to change the oPCR. Are you already doing this ?
 
-1) We could treat all nodes reporting 3 as phy speed in the selfid 
-packets as S100 nodes (worst case). This means replacing the line
-                         speedcap[n] = sid->speed;
-in ieee1394_core.c (in function build_speed_map) with
-                         speedcap[n] = ((sid->speed == 3)?0:sid->speed);
-The major drawback of this solution is, that all 1394b devices would be 
-treated as S100 nodes. Therefore higher capabilities as S200, S400, 
-S800... would not be used.
-So this is no good solution, but a quick hack, which would Linux1394 
-make work in a network with 1394b nodes (slower than S800).
-
-2) We could read the corresponding phy registers. For that purpose we 
-have to send remote access phy packets (actually it would be sufficient, 
-if only one node on the bus sends those packets) and the nodes will send 
-remote reply phy packets reporting the content of the queried register. 
-This information must then be used when generating the speed map. We 
-would also need a small adaptation in the lowlevel drivers to make them 
-report phy packet to the higher layers (this can easily be implemented 
-in the ohci1394 driver, I am not yet sure about the pcilynx driver).
-The major drawback of this solution is, that it will generate additional 
-traffic after each bus reset.
-
-If someone knows a better solution, please let me know.
+I do not think the reset should be necessary either, but check the
+topology and /proc/bus/ieee1394/devices. Is the root device also cycle
+master? Also check your dmesg log to make sure you are not stuck in a
+bus reset loop.=20=20
 
 
-I have another solution, which unfortunately only works for sending 
-response packets. When sending a response packet, we could (instead of 
-consulting the local speed map) use the same speed, which was used in 
-the request packet. Maybe this would be cleaner anyway. However, this 
-would also require a small adaptation of the lowlevel drivers. They 
-would have to report the speed code to hpsb_packet_received. But this 
-could very easily be implemented in both lowlevl drivers.
+--=-SIS4ct1zeyI0e4l/pIgb
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
 
-BTW one last comment about the speed map: Since the speed map was 
-obsoleted in 1394a, we should consider eventually removing it from csr.c 
-(accessing it should result in an address error). However, in that case 
-we would have to provide an interface to raw1394 to provide the 
-equivalent information to user space programs in some other way.
+iD8DBQBAPhsARYZi/OsSN+sRAhVPAJ4l4kFQ5TzlbWwTDSvd9b+7RTZFfACfb7Wj
+dWo1LFwD5RUIZILpjOo6drQ=
+=wZ4j
+-----END PGP SIGNATURE-----
 
-comments please!
-
-Manfred
-
-*) This is not completely true. According to 1394a the link_spd field of 
-the bus info block should be examined to find out the link speed of the 
-node (which might be less then the phy speed). When accessing a node at 
-most the link speed might be used; if the node is only used as repeater, 
-then the phy speed matters.
+--=-SIS4ct1zeyI0e4l/pIgb--
 
 
 
