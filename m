@@ -1,37 +1,39 @@
+Message-ID: <3DB9A26F.1010801@softwarekombinat.de>
+From: Norbert Wagner <nw@softwarekombinat.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
 Subject: Re: PCILynx questions (rawiso-related)
 References: <20021025155148.A14600@morpheus>
-From: Kristian Hogsberg <hogsberg@users.sourceforge.net>
-In-Reply-To: <20021025155148.A14600@morpheus>
-Message-ID: <m37kg6ff41.fsf@DK300KRH.bang-olufsen.dk>
-MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 13:18:02 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Oct 25 13:10:01 2002
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net, weihs@ict.tuwien.ac.at
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Maas <dmaas@maasdigital.com> writes:
+Dan Maas wrote:
+> 
+> On the reception side, OHCI provides a choice of either writing the
+> isochronous header into the packet buffer, or discarding it. Currently
+> the rawiso API discards headers, but I am probably going to switch to
+> keeping the headers so that applications can have access to the
+> tag/sy/etc fields... I am wondering whether this will work for
+> PCILynx. Could keeping or discarding headers be a run-time option?
 
-> I have some questions for anyone familiar with the PCILynx...
+If I'll really write my framegrabber driver in userspace , I'll definitly need 
+the header information. The device encodes field boundaries and field types in 
+the sy header field.
 
-I'm not (yet) familiar with the pcilynx, but I recently found the
-specs on TIs website:
-
-http://focus.ti.com/docs/apps/catalog/resources/appnoteabstract.jhtml?abstractName=scpa020a
-
-[...]
-
+> 
 > Finally, is "tcode" an OHCI-specific concept, or does PCILynx use it
 > also?
 
-tcode, which is short for transaction code, is the only field that is
-present in all ieee1394 packets.  It's defined in the 1394-1995 and is
-a core part of the standard.  The value 0x0a signifies isochronous
-data, other values are used for asynchronous traffic.
+The tcode field is part of the "normal" ieee1394 iso packet header - don't know 
+if this really is an answer to your question, though.
 
-Kristian
+Regards,
+Norbert
+
 
 
 
