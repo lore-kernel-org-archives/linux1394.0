@@ -1,97 +1,49 @@
-Subject: Re: Problem with Kernel 2.4.21-rc1 - latest svn
+Subject: Re: public access to subversion down ?
 From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <1051202415.1903.2774.camel@stevek>
-References: <20030422212802.9705.qmail@web14003.mail.yahoo.com> 
-	<1051202415.1903.2774.camel@stevek>
-Message-Id: <1051208920.1903.2803.camel@stevek>
+In-Reply-To: <20030424164004.GB10289@phunnypharm.org>
+References: <qwwptndxoem.fsf@decibel.fi.muni.cz>
+	<20030423154730.GQ354@phunnypharm.org> <1051202669.1903.2778.camel@stevek> 
+	<20030424164004.GB10289@phunnypharm.org>
+Message-Id: <1051203853.7574.2782.camel@stevek>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 24 11:29:10 2003
+Date: Thu Apr 24 10:05:10 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Tony Spinillo <tspinillo@yahoo.com>, linux1394-user@lists.sourceforge.net, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-The following patch should fix the invalid parameter problem.  These
-patches apply to SVN revision 902.  (Could someone with write access to
-the SVN repository apply these patches?  Thanks.)
-
-For trunk:
---- nodemgr.c~	Wed Apr 23 08:49:33 2003
-+++ nodemgr.c	Thu Apr 24 11:15:41 2003
-@@ -1550,7 +1550,7 @@
- 		else {
- 			HPSB_DEBUG("The root node is not cycle master capable; " 				   "selecting a new root node and resetting...");
--			hpsb_send_phy_config(host, host->node_id, -1);
-+			hpsb_send_phy_config(host, NODEID_TO_NODE(host->node_id), -1);
- 			hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
- 		}
- 	}
-@@ -1583,7 +1583,7 @@
- 			return 1;
- 		}
- 
--		hpsb_send_phy_config(host, host->node_id, -1);
-+		hpsb_send_phy_config(host, NODEID_TO_NODE(host->node_id), -1);
- 		hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
- 
- 		return 0;
-
-
-For branches/linux-2.4 (same thing different line numbers):
---- nodemgr.c~	Wed Apr 23 08:49:33 2003
-+++ nodemgr.c	Thu Apr 24 11:16:34 2003
-@@ -1255,7 +1255,7 @@
- 		else {
- 			HPSB_DEBUG("The root node is not cycle master capable; " 				   "selecting a new root node and resetting...");
--			hpsb_send_phy_config(host, host->node_id, -1);
-+			hpsb_send_phy_config(host, NODEID_TO_NODE(host->node_id), -1);
- 			hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
- 		}
- 	}
-@@ -1288,7 +1288,7 @@
- 			return 1;
- 		}
- 
--		hpsb_send_phy_config(host, host->node_id, -1);
-+		hpsb_send_phy_config(host, NODEID_TO_NODE(host->node_id), -1);
- 		hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
- 
- 		return 0;
-
-
-
-On Thu, 2003-04-24 at 09:40, Steve Kinneberg wrote:
-> Oops.  I think I may have spotted a problem...
+On Thu, 2003-04-24 at 09:40, Ben Collins wrote:
+> On Thu, Apr 24, 2003 at 09:44:29AM -0700, Steve Kinneberg wrote:
+> > When doing svn up, I get:
+> > 
+> > svn: Malformed network data
+> > svn: Malformed network data
+> > 
+> > I get the same when doing svn co svn://svn.linux1394.org....
 > 
-> On Tue, 2003-04-22 at 14:28, Tony Spinillo wrote:
-> > ieee1394: Current remote IRM is not 1394a-2000 compliant, resetting...
-> > ieee1394: Invalid Parameter: rootid = 65472   gapcnt = -1
+> Unfortunately 0.21.0 of the client didn't work with our 0.20.1 server.
+> So I upgraded the server to 0.21.0 and now it doesn't work with anything
+> less than 0.21.0. Bottom line is, you need to upgrade your client. If
+> you're using one of my pre-built clients, let me know and I'll rush some
+> builds for it.
+
+I'm using one of your pre-built clients, thanks.
+
 > 
-> The line above tells me that there is a bug in the code that's trying to
-> send a PHY config packet.  rootid should be in the range of 0-62
-> inclusive.  I forgot to mask off the bus number.  Sorry about that.
+> > Also, viewcvs appears to be down as well.
 > 
-> I'll see what I can't do about getting a patch out today to fix that (it
-> should be fairly trivial).
+> Seems to be running.
+
+Must have been a glitch on my end, I can get to it now.
+
+> 
 > -- 
-> Steve Kinneberg
-> ACM Systems
-> 3034 Gold Canal Drive
-> Rancho Cordova, CA  95670
-> Phone: (916) 463-7987
-> Email: kinnebergsteve@acmsystems.com
-> 
-> 
-> 
-> -------------------------------------------------------
-> This sf.net email is sponsored by:ThinkGeek
-> Welcome to geek heaven.
-> http://thinkgeek.com/sf
-> _______________________________________________
-> mailing list Linux1394-user@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-user
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+> Deqo       - http://www.deqo.com/
 -- 
 Steve Kinneberg
 ACM Systems
