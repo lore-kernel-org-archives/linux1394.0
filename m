@@ -1,67 +1,67 @@
-Subject: Re: libdc1394 don't detect a digital camera(camcorder)
-From: Damien Douxchamps <ddouxcha@tele.ucl.ac.be>
-In-Reply-To: <PHEOIGPGKCLNIHIPEEGCEEDPCAAA.renige@netian.com>
-References: <PHEOIGPGKCLNIHIPEEGCEEDPCAAA.renige@netian.com>
-Message-Id: <1034704871.3036.22.camel@localhost.localdomain>
+From: Ben Collins <bcollins@debian.org>
+Subject: UPDATE: Per node tlabel's now implemented
+Message-ID: <20021014125955.GA1493@phunnypharm.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 14 09:29:05 2002
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Oct 14 06:00:09 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+I've gone and done it. I need some folks with lots of nodes to bang on
+this though (I only have 2 plus my host).
 
-On Tue, 2002-10-08 at 04:51, =EC=9D=B4=EC=A3=BC=EC=84=B1 wrote:
-> Hello.
-> i am using a kernel version 2.4.18, ieee1394 driver(last version download=
-ed in CVS), installed libraw1394(last version), libdc1394(last version). bu=
-t libdc1394 don't detected a digital camera. i tested using libdc1394 test =
-program in example folder
-> i confirm checking a digital camera part is a problem.=20
->=20
-> libdc1394 checking procedure is following
-> 1. libdc1394 check a unit_spec_ID that inform whether digital camera is o=
-r not.
-> 2. libdc1394 check a unit_sw_version that inform software version
->=20
-> In my case checking a unit_spec_ID is performed well, but checking unit_s=
-w_version is not performed.
-> in1394-based Digital Camera Specification, unit_sw_version must be 0x0001=
-00 or 0x000102 but in my case unit_sw_version is 0x100001.
+The way it works now, there's a tlabel pool attached to hpsb_host and
+each node_entry. hpsb_get_tlabel checks to see if the nodeid is
+available from the nodemgr. If it is, it uses that tpool, if not it uses
+the generic host tpool.
 
-As Dan suggested, you can try to hardtype a test for your peculiar
-sw_version (just change the tests with 0x000100 with your 0x100001).
-Since you might read/write on bad ROM locations, this could be bad for
-your camera. Be sure about what you do! ;-)
+The only two reasons it might occur that the node_entry is not
+available (that I can think of) is if we are in a bus reset and are just
+now probing the new node, or the node was never able to be queried and
+somehow we are sending it raw packets.
 
-If you have a Point Grey camera, you can download the latest libdc1394
-CVS. It has additional unit_sw_version checks for all Point Grey cameras
-models that are IIDC compatible.
+I can't recall if we even support sending packets to nodes that were not
+able to be probed by the nodemgr. I'd have to check the code paths for
+that. I doubt this case will be often anyway.
 
-> because i tested a digital corder as dvgrab, dvgrab is working well, i th=
-ink digital camera is woring well using 1394.
-> i comfirm a Hardware Compatibility List in www.linux1394.org site. my mod=
-el is not list.
+This means that for the entire time we are doing node probes in nodemgr,
+we are using the hosts tlabel's. What I am worried about is somehow a
+tlabel goes out from the hosts tlabel pool, and then subsequently the
+nodes pool becomes available, and a same label packet is then sent out.
 
-You can visit
-http://www.tele.ucl.ac.be/PEOPLE/DOUXCHAMPS/ieee1394/cameras
-which is an industrial 1394 camera list. If your camera is not listed,
-please send me some info so that I can list it. You will be able to use
-under Linux all cameras that are IIDC comptatible.
+Someone with a lot of nodes would be doing me a big favor if they could
+do a lot of arbitrary bus resets (real stress test) to see how it gets
+handled.
 
-> my model is not support in1394-based Digital Camera Specification?
-> if that is not, how can i solve a this problem..
+WARNING WARNING: Users of the old get_tlabel need to know that they
+should have always been checking two things:
 
-If you see a 'no' for IIDC compatibility in the above-mentioned list,
-you will have to go through the manufacturer low-level datasheets to
-have it working. Unless it is THE camera you need, you'd probably better
-buy a new one that is IIDC compliant.
+1) If you passed 1 for wait, you should have been checking
+is_interrupt(). This caused me some grief night before last, even though
+it was my own stupidity. The new hpsb_get_tlabel will ignore wait if
+in_interrupt(), so you may get an unexpected error return. See #2
 
-Damien
+2) Always check the error return of hpsb_get_tlabel. Nothing ever
+checked this, and they should have.
 
 
+There are code paths where get_tlabel could have been called
+in_interrupt, even though wait was 1. This would have caused a
+"scheduling while in interrupt" oops. We couldn't simply return an error
+though, because none of the users of get_tlabel were checking for it.
+It's a brand new day now.
+
+
+Thanks
+
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
