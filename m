@@ -1,40 +1,30 @@
-Subject: Re: [Jackit-devel] alsa pcm_jack plugin
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <20030228164457.A27769@morpheus>
-References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com>
-	 <1046379477.8739.99.camel@insanity.tek.net>
-	 <20030227183332.A25698@morpheus>
-	 <1046434530.8806.149.camel@insanity.tek.net>
-	 <1046437548.1264.11.camel@Godzilla>  <20030228164457.A27769@morpheus>
-Message-Id: <1046543058.8807.412.camel@insanity.tek.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [Linux1394-cvslog] rev 810 - branches/linux-2.4
+Message-ID: <20030301044041.GQ2896@phunnypharm.org>
+References: <E18ow65-0003Ua-00@zachery.phunnypharm.org> <20030301021410.GN2896@phunnypharm.org> <20030228222539.A30048@morpheus>
 Mime-Version: 1.0
+In-Reply-To: <20030228222539.A30048@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar  1 10:28:25 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Feb 28 20:43:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-02-28 at 21:44, Dan Maas wrote:
+> I am stuck with linux-2.4 branch for now, so I want it to be as
+> maintainable as possible. I'd like to back-port most of what works
+> from trunk to lessen the headaches of merging future patches.
 
-> I don't really see the need for that, but you could probably do it
-> using libiec61883...
-
-> Second, it throttles the rate of data transmission using a ratio
-> algorithm. (e.g. for a given audio format, the proper data rate might
-> be something like 1 and 3/4ths packets per 1394 cycle - libiec61883's
-> throttling algorithm will send one packet on some cycles, and two
-> packets on some cycles, to achieve an average rate of 1.75 packets/cycle).
-
-I see.  In that case, it probably would be best to let the amdtp stuff
-deal with putting the data on the wire.
-
-Bob
+As long as it is done in a clean way so as to make backporting fixes
+easy. Might aswell backport the rest of the gasp stuff to 2.4 aswell.
 
 -- 
-Bob Ham <rah@bash.sh>
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
