@@ -1,94 +1,34 @@
-From: Chris Ruvolo <chris+lkml@ruvolo.net>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Firewire
-Message-ID: <20030725170255.GN23196@ruvolo.net>
-References: <20030725012908.GT1512@phunnypharm.org> <1059103424.24427.108.camel@daedalus.samhome.net> <20030725041234.GX1512@phunnypharm.org> <20030725053920.GH23196@ruvolo.net> <20030725133438.GZ1512@phunnypharm.org> <20030725142907.GI23196@ruvolo.net> <20030725142926.GD1512@phunnypharm.org> <20030725154009.GF1512@phunnypharm.org> <20030725160706.GK23196@ruvolo.net> <20030725161803.GJ1512@phunnypharm.org>
+Message-ID: <20030725161803.GJ1512@phunnypharm.org>
+References: <20030725012723.GF23196@ruvolo.net> <20030725012908.GT1512@phunnypharm.org> <1059103424.24427.108.camel@daedalus.samhome.net> <20030725041234.GX1512@phunnypharm.org> <20030725053920.GH23196@ruvolo.net> <20030725133438.GZ1512@phunnypharm.org> <20030725142907.GI23196@ruvolo.net> <20030725142926.GD1512@phunnypharm.org> <20030725154009.GF1512@phunnypharm.org> <20030725160706.GK23196@ruvolo.net>
 Mime-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="e8/wErwm0bqugfcz"
-Content-Disposition: inline
-In-Reply-To: <20030725161803.GJ1512@phunnypharm.org>
+In-Reply-To: <20030725160706.GK23196@ruvolo.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 25 10:05:08 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Sam Bromley <sbromley@cogeco.ca>, Torrey Hoffman <thoffman@arnor.net>, gaxt <gaxt@rogers.com>, Linux Kernel <linux-kernel@vger.kernel.org>, linux firewire devel <linux1394-devel@lists.sourceforge.net>
-
---e8/wErwm0bqugfcz
+Date: Fri Jul 25 09:31:04 2003
 Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Sam Bromley <sbromley@cogeco.ca>, Torrey Hoffman <thoffman@arnor.net>, gaxt <gaxt@rogers.com>, Linux Kernel <linux-kernel@vger.kernel.org>, linux firewire devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, Jul 25, 2003 at 12:18:04PM -0400, Ben Collins wrote:
-> Ok, in ieee1394_core.c, when it does the "packet removed in
-> abort_timedouts" could you make it print the value of jiffies, expire
-> and packet->sendtime?
+On Fri, Jul 25, 2003 at 09:07:06AM -0700, Chris Ruvolo wrote:
+> On Fri, Jul 25, 2003 at 11:40:09AM -0400, Ben Collins wrote:
+> > Ok, so revert everything and try this patch.
+> 
+> FYI, I got this compile warning (but I don't think its relevant).  Full
+> output from module load follows.
 
+Ok, in ieee1394_core.c, when it does the "packet removed in
+abort_timedouts" could you make it print the value of jiffies, expire
+and packet->sendtime?
 
-So, abort_timedouts() is called by the scheduler as part of work queue
-handling?  Every HZ or based on the expire timeout?
+Thanks.
 
-It looks like (packet->sendtime - jiffies) is always 99.
-
--Chris
-
-
-ieee1394: Initiating ConfigROM request for node 00:1023
-ieee1394: send packet local: ffc00140 ffc0ffff f0000400
-ieee1394: TLABEL: appending packet to pending list
-ieee1394: TLABEL: packet removed in abort_timedouts
-ieee1394: TLABEL: jiffies 612965374, expire 98, packet->sendtime 612965275
-ieee1394: received packet: ffc00140 ffc0ffff f0000400
-ieee1394: send packet local: ffc00160 ffc00000 00000000 60f30404
-ieee1394: TLABEL: no_waiter, returning
-ieee1394: received packet: ffc00160 ffc00000 00000000 60f30404
-ieee1394: TLABEL: Checking for tlabel 0
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: contents: ffc00160 ffc00000 00000000 60f30404
-ieee1394: send packet local: ffc00540 ffc0ffff f0000400
-ieee1394: TLABEL: appending packet to pending list
-ieee1394: TLABEL: packet removed in abort_timedouts
-ieee1394: TLABEL: jiffies 612965808, expire 98, packet->sendtime 612965709
-ieee1394: received packet: ffc00540 ffc0ffff f0000400
-ieee1394: send packet local: ffc00560 ffc00000 00000000 60f30404
-ieee1394: TLABEL: no_waiter, returning
-ieee1394: received packet: ffc00560 ffc00000 00000000 60f30404
-ieee1394: TLABEL: Checking for tlabel 1
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: contents: ffc00560 ffc00000 00000000 60f30404
-ieee1394: send packet local: ffc00940 ffc0ffff f0000400
-ieee1394: TLABEL: appending packet to pending list
-ieee1394: TLABEL: packet removed in abort_timedouts
-ieee1394: TLABEL: jiffies 612966242, expire 98, packet->sendtime 612966143
-ieee1394: received packet: ffc00940 ffc0ffff f0000400
-ieee1394: send packet local: ffc00960 ffc00000 00000000 60f30404
-ieee1394: TLABEL: no_waiter, returning
-ieee1394: received packet: ffc00960 ffc00000 00000000 60f30404
-ieee1394: TLABEL: Checking for tlabel 2
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: contents: ffc00960 ffc00000 00000000 60f30404
-ieee1394: ConfigROM quadlet transaction error for node 00:1023
-ieee1394: send packet 100: ffff0100 ffc0ffff f0000234 1f0000c0
-ohci1394_0: Inserting packet for node 63:1023, tlabel=0, tcode=0x0, speed=0
-ohci1394_0: Starting transmit DMA ctx=0
-ohci1394_0: IntEvent: 00000001
-ohci1394_0: Got reqTxComplete interrupt status=0x00008011
-ohci1394_0: Packet sent to node 63 tcode=0x0 tLabel=0x00 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
-ieee1394: TLABEL: not pending or no response expected, returning
-
-
---e8/wErwm0bqugfcz
-Content-Type: application/pgp-signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.0.6 (GNU/Linux)
-Comment: For info see http://www.gnupg.org
-
-iD8DBQE/IWK/KO6EG1hc77ERAl0vAJ9xylEkHYxuHDJwC2MQfZ7osynBEQCgxNs7
-pBVzvdYwDOd36tyuMY9HgmU=
-=xauW
------END PGP SIGNATURE-----
-
---e8/wErwm0bqugfcz--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
