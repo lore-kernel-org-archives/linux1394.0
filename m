@@ -1,65 +1,88 @@
+Message-ID: <3FAEA98B.5080704@wldelft.nl>
+From: Irv Elshoff <Irv.Elshoff@wldelft.nl>
+MIME-Version: 1.0
 Subject: Re: Iso Bandwidth Management and Exterally Triggered Cameras
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <3FAE6DAC.3040700@wldelft.nl>
-References: <3FAD22F8.9080102@wldelft.nl>
-	 <1068353224.18076.101.camel@kino.dennedy.org> <3FAE6DAC.3040700@wldelft.nl>
-Message-Id: <1068420318.18076.120.camel@kino.dennedy.org>
-Mime-Version: 1.0
+References: <3FAD22F8.9080102@wldelft.nl> <1068353224.18076.101.camel@kino.dennedy.org> <3FAEA0C1.5070106@cs.tu-berlin.de>
+In-Reply-To: <3FAEA0C1.5070106@cs.tu-berlin.de>
+Content-Type: multipart/alternative;
+ boundary="------------050803020508030803060700"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov  9 15:26:03 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Nov  9 12:54:02 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Irv Elshoff <Irv.Elshoff@wldelft.nl>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: obelix <obelix@cs.tu-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, 2003-11-09 at 11:39, Irv Elshoff wrote:
+This is a multi-part message in MIME format.
+--------------050803020508030803060700
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 
-> > AFAIK, the Linux1394 drivers, libraw1394, and libdc1394 are NOT
-> > allocating any bandwidth.
-> I think you're wrong.  See below.
+obelix wrote:
 
-As one of the developers, I can assure you that you are wrong. None of
-the Linux 1394 drivers, libraw1394, or libdc1394 is allocating
-bandwidth.
+>>>    
+>>>
+> is your power supply sufficient for all these devices ??
 
-> > > The IRM gets a 
-> > > greater bandwidth claim ... than strictly required ...
-> > >     
-> > How are you observing this?
-> I can only run three cameras at 400 Mb/s and one at 200 Mb/s.
+Yes, there is sufficient power for all devices.  I've got hubs to spread 
+the load and 8-40 VDC power supplies to feed it, and an OHCI with 
+sufficient receive contexts.
 
-Not a very meaningful observation.
+The issue is bandwidth requests for triggered cameras. 
 
-> Since the cameras don't allocate bandwidth, the only other possibility
-> is the "application software", i.e., my program, libraries and/or the
-> kernel drivers.  In fact, I've seen bandwidth stuff in the driver
-> source (2.4.22). 
+> did you try grabbing images at lower resolution (640x480) ? 
 
-Yes, because linux1394 is an IRM, so it has code to handle transactions
-on these registers. However, it does not do any allocation automatically
-when isochronous activity is started.
+No.  I don't want low resolution.  This is for science.
 
-> I've also seen a table-based translation of format, mode and frame
-> rate into "quadlets per packet", which appears to be translated
+> have a nice day
 
-Yes, in libdc1394.
+U 2
 
->  somewhere else into the bandwidth allocation units (time slices of
-> about 20 nanoseconds) used by the IRM.
+G<I
 
-No, this does not exist.
 
-I have only implemented bandwidth allocation in one Linux 1394
-app--dv1394d--and then I disabled it (still allocating channel with
-IRM). Some of my DV/Analog converters/cameras were allocating bandwidth
-even though they were not actively transmitting or not releasing
-bandwidth properly or something, which was causing me problems because
-bandwidth runs out quickly. 
+--------------050803020508030803060700
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
 
-What application that uses libdc1394 are you using? Maybe it is the
-culprit.
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1">
+  <title></title>
+</head>
+<body text="#000000" bgcolor="#ffffff">
+obelix wrote:
+<blockquote type="cite" cite="mid3FAEA0C1.5070106@cs.tu-berlin.de">
+  <title></title>
+  <blockquote type="cite"
+ cite="mid1068353224.18076.101.camel@kino.dennedy.org">
+    <blockquote type="cite">
+      <pre wrap="">
+    </pre>
+    </blockquote>
+    <pre wrap=""><!----></pre>
+  </blockquote>
+is your power supply sufficient for all these devices ??<br>
+</blockquote>
+Yes, there is sufficient power for all devices.&nbsp; I've got hubs to
+spread the load and 8-40 VDC power supplies to feed it, and an OHCI
+with sufficient receive contexts.<br>
+<br>
+The issue is bandwidth requests for triggered cameras.&nbsp; <br>
+<blockquote type="cite" cite="mid3FAEA0C1.5070106@cs.tu-berlin.de">did
+you try grabbing images at lower resolution (640x480) ? </blockquote>
+No.&nbsp; I don't want low resolution.&nbsp; This is for science.<br>
+<blockquote type="cite" cite="mid3FAEA0C1.5070106@cs.tu-berlin.de">have
+a nice day</blockquote>
+U 2<br>
+<br>
+G&lt;I<br>
+<br>
+</body>
+</html>
 
+--------------050803020508030803060700--
 
 
 
