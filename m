@@ -1,49 +1,49 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Persistent devices using nodemgr with driver support
-Message-ID: <20040214154934.GC594@phunnypharm.org>
-References: <20040214144201.GB594@phunnypharm.org> <20040214150724.GA3214@suse.de>
+Subject: Re: Several bugs fixed for ieee1394
+From: Jurgen Kramer <gtm.kramer@inter.nl.net>
+In-Reply-To: <20040214143135.GA594@phunnypharm.org>
+References: <20040212201139.GC716@phunnypharm.org>
+	 <1076748865.9801.1.camel@paragon.slim>
+	 <20040214143135.GA594@phunnypharm.org>
+Message-Id: <1076773189.11266.2.camel@paragon.slim>
 Mime-Version: 1.0
-In-Reply-To: <20040214150724.GA3214@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 14 08:03:01 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Feb 14 07:39:05 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, Feb 14, 2004 at 04:07:24PM +0100, Olaf Hering wrote:
->  On Sat, Feb 14, Ben Collins wrote:
+On Sat, 2004-02-14 at 15:31, Ben Collins wrote:
+> On Sat, Feb 14, 2004 at 09:54:26AM +0100, Jurgen Kramer wrote:
+> > On Thu, 2004-02-12 at 21:11, Ben Collins wrote:
+> > > A problem with bus_for_each_dev() and how nodemgr.c was using it ended
+> > > up causing us quite a few problems. The bus_for_each_dev() function was
+> > > not handling it well when being passed a starting device, and things got
+> > > kind of screwy.
+> > > 
+> > > This fixes the recent "Badness in kobject_get" problems, aswell as
+> > > problems with multiple SBP-2 devices, and also SBP-2 devices that had
+> > > LUN directories.
+> > > 
+> > > Linus has the fix, so I expect to see it in bk soon.
+> > 
+> > Ben,
+> > 
+> > I presume this fix is also in current SVN? I just tried current SVN (I
+> > didn't work yesterday):
 > 
-> > I want to try to implement a way for device nodes to stay persistent
-> > after being disconnected, including ways for the drivers to support
-> > staying bound to such devices.
-> 
-> You mean /dev/sda2 should go and one will mount
-> /dev/ieee1394_sbp2-0001d20000038f29_p2 in the future? I'm all for it.
-> udev does that for you. Today.
+> I'm going to need you to try and track this down. I can't even reproduce
+> it (and I put three sbp2's devices on my bus at once).
 
-No, that's not what I meant. I mean if you attach a disk, mount it, and
-then detach it, and reattach it, it will stay working.
+This could of course be specific to my FW-IDE enclosure. Maybe it's
+configROM is non-standard/buggy? But then again it did work normally
+with older versions of the linux 1394 drivers. If I can be of any
+assistance...
 
-I'm not talking about persistent naming, I'm talking about the data
-structures. Right now if you disconnect and reconnect an sbp2 device
-that is mounted, you have to unmount that stale mount reattach it, and
-then remount it.  That's not ideal, IMO.
+Jurgen
 
-It would also mean we wouldn't have to do full rescans of the bus if you
-say, disconnect the cable at the host when you have 50 devices attached
-and then reconnect it. It would only need to rescan the bus info, find
-the limbo'd node_entry by the GUID and check the generation to make sure
-everything is kosher. Then it could reuse the internally saved
-node_entry data, perhaps with the driver still attached.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
 
 
 
