@@ -1,18 +1,19 @@
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Panic while pinging from ip/1394
-From: Steve Kinneberg <kberg@pobox.com>
-In-Reply-To: <20040324104026.24092.qmail@webmail7.rediffmail.com>
+Message-ID: <20040324123720.GC2255@phunnypharm.org>
 References: <20040324104026.24092.qmail@webmail7.rediffmail.com>
-Message-Id: <1080143121.4603.6.camel@dell.kberg.us>
 Mime-Version: 1.0
+In-Reply-To: <20040324104026.24092.qmail@webmail7.rediffmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 24 07:50:19 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 24 06:13:25 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2004-03-24 at 02:40, Ramanathan Ramakrishnan wrote:
+On Wed, Mar 24, 2004 at 10:40:26AM -0000, Ramanathan  Ramakrishnan wrote:
 > Hi all,
 > while pinging from a linux box loaded with ip/1394, against . I got a panic 
 > 
@@ -24,16 +25,23 @@ On Wed, 2004-03-24 at 02:40, Ramanathan Ramakrishnan wrote:
 > 
 > Now why should this happen ie a tlabel of one packet gets cleared before the concerned packet clears it?. Steve any idea?. This bug has be eluding me for over a month
 
-I vaguely remember seeing something like that a long time ago, but I
-thought it was fixed.  Unfortunately, I don't remember the details. 
-What version of code are you using?
+I can't see how this would occur. Try changing that line to something
+like this:
 
-> 
-> Regards
-> Ramanathan.R 
+	if (unlikely(!test_and_clear(packet->tlabel, tp->pool)) {
+		printk(KERN_CRIT "ieee1394: Error clearing packet tlabel: %d\n",
+			packet->tlabel);
+		BUG();
+	}
+
+Then let's see if the tlabel is just plain invalid. You could also add
+the tlabel mask in there so we can see what the table looks like.
+
 -- 
-Steve Kinneberg
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
