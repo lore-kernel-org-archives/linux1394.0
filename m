@@ -1,54 +1,60 @@
-Message-ID: <3E95954C.8040603@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
-Subject: Re: How to synchronize two (or more) data streams
-References: <3E93B33B.3000309@keyww.com> <20030409032156.A2889@morpheus> <3E943E5A.9020603@keyww.com> <20030409211715.A4368@morpheus>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] sbp2 re-plug support
+Message-ID: <20030410145451.GD421@phunnypharm.org>
+References: <20030318093228.GA29593@control2.indigita.com> <20030320224229.GA28615@ca-server1.us.oracle.com> <20030321221134.GA12000@control2.indigita.com>
+Mime-Version: 1.0
+In-Reply-To: <20030321221134.GA12000@control2.indigita.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 10 09:02:18 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr 10 07:57:30 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Jim Radford <radford@indigita.com>
+Cc: Manish Singh <manish.singh@oracle.com>, linux1394-devel@lists.sourceforge.net
 
-Dan Maas wrote:
-> Hi Travis - as Manfred explained, you don't need to implement a new
-> ioctl, you can just use a standard read request.
+On Fri, Mar 21, 2003 at 02:11:34PM -0800, Jim Radford wrote:
+> On Thu, Mar 20, 2003 at 02:42:29PM -0800, Manish Singh wrote:
+> > On Tue, Mar 18, 2003 at 01:32:35AM -0800, Jim Radford wrote:
+> > >   o Currently any scsi command received during disconnect get
+> > >     I/O errors, where I'm guessing we should return DID_BUS_BUSY
+> > >     so that they just keep getting retried until we are re-plugged or 
+> > >     timeout. I'm not sure how to do this.  Suggestions?
 > 
->  > I'm going on faith that this will work, but one thing I don't
->  > understand is how it will indeed work. Let's say I'm bursting along,
->  > getting bursts in the 1000 callback at a time range. What happens
->  > when that range straddles two cycles. IOW, if the range of packets
->  > starts at cycle 7500 and ends at cycle 500 in the next cycle
->  > counter. Wont all of my 1000 queries return the cycle counter that
->  > belongs to the latter cycle counter?
+> > IIRC, that's not good enough, since the SCSI layer will give up after a
+> > small number of retries even with DID_BUS_BUSY. You'd want to use
+> > scsi_block/unblock_requests for the duration of the busy time (as I've
+> > done in a previous patch posted to this list).
 > 
-> As described in my last mail, the critical condition is that no two
-> packets in the receive buffer can be more than a second apart... If
-> you are using buffer-fill mode, there will be a problem if one of the
-> transmitters shuts off for a long time, because its packets may sit in
-> the receive buffer indefinitely. So, I suggest you request
-> packet-per-buffer mode by setting irq_interval=1.
+> Hi Manish,
 > 
-> (Are you using multi-channel reception for this? Unfortunately,
-> packet-per-buffer mode is not available if you're doing multi-channel
-> reception. If that is the case though, there might be other good ways
-> to synchronize the streams, since all the packets from a particular
-> cycle will always arrive together)
+> Thanks, scsi_block/unblock_requests is almost what I'm looking for,
+> but as far as I can see it disables on a per host, not per device,
+> basis, and I'd like per device.
+> 
+> There is a device_blocked field in the Scsi_Device structure but it
+> seems to be controlled by the scsi mid layer.  We might need a
+> device_self_blocked field in Scsi_Device that we can control analogous
+> to situation with the host_self_blocked and host_blocked fields in
+> Scsi_Host.
+> 
+> BTW, in looking at your patch it seems that you unblock the host after
+> the first device gets sbp2_update'ed, not after the last device on the
+> host gets updated, so with lots of devices there should still be the
+> same hole.  Of course currently we don't get notified when the last
+> device on a host gets updated. :-) One thing to try here would be to
+> disable per device (like above) on a reset and enable per device on
+> the update.
 
-In the end, I decided that (for now) the limit of 1 second delay was 
-fine. Usually, the delays between streams are in the 25 ms range. So I 
-just keep a 4000 x width buffer. The output stream, which writes real 
-data every other isoc cycle, just indexes directly from that buffer 
-based on cycle. The results of  the incoming stream computations are 
-placed in the buffer at their cycle count plus some delay. Seems to be 
-working.
+Have you checked 2.5.x scsi layer? I know that a lot has been done to
+provide better per-device mechanisms aswell as hotplug in 2.5.x (sbp2
+makes good use of it there), so it may have the mechanisms you need.
 
 -- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
