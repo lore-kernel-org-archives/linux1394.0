@@ -1,41 +1,29 @@
 From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: [Linux1394-cvslog] rev 810 - branches/linux-2.4
-Message-ID: <20030228222539.A30048@morpheus>
-References: <E18ow65-0003Ua-00@zachery.phunnypharm.org> <20030301021410.GN2896@phunnypharm.org>
+Subject: Re: rawiso 2.4 backport / ioctl stuff
+Message-ID: <20030228211557.A28234@morpheus>
+References: <20030228211110.A29918@morpheus>
 Mime-Version: 1.0
-In-Reply-To: <20030301021410.GN2896@phunnypharm.org>; from bcollins@debian.org on Fri, Feb 28, 2003 at 09:14:10PM -0500
+In-Reply-To: <20030228211110.A29918@morpheus>; from dmaas@maasdigital.com on Fri, Feb 28, 2003 at 09:11:10PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 28 19:26:06 2003
+Date: Fri Feb 28 18:17:01 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+Cc: Travis Griggs <tgriggs@keyww.com>
 
-* Ben Collins (bcollins@debian.org) wrote:
-> Are you sure this works? You merged over half of the GASP stuff that
-> was in ohci1394 without the rest of what's in the ieee1394 layer. I
-> don't see much of this merge that really is needed in 2.4.
+* Dan Maas (dmaas@maasdigital.com) wrote:
+> Oh and one more thing - we should probably do an official libraw
+> release (maybe 1.0?) around the time the next 2.4.x kernel comes
+> out. This will be necessary because the new ioctls break compatibility
+> with existing releases of libraw!
 
-The major changes were:
+Err, duh - except for rawiso, libraw doesn't *use* any ioctls. So we
+don't need to worry about this.
 
-- add rawiso implementation
-- allocate legacy ISO contexts on-demand
-- switch to pci_pool allocation for DMA prgs
-- handle unrecoverableError interrupt
-
-which were all in trunk and AFAIK stable.
-
-Yes, I did add the ASYNC_STREAM code to ohci1394.c, but it was only a
-few extra lines and should do no harm since nobody will call it...
-
-I was trying to get ohci1394.c as similar as possible in linux-2.4 and
-trunk. (the only major difference now is the bus reset handling)
-
-I am stuck with linux-2.4 branch for now, so I want it to be as
-maintainable as possible. I'd like to back-port most of what works
-from trunk to lessen the headaches of merging future patches.
+However, I'm pretty sure raw1394 is still going to need some
+special-case code for those 32-on-64 arches.
 
 Regards,
 Dan
