@@ -1,87 +1,80 @@
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: Re: inappropriate use of in_atomic()
-Message-Id: <20050311172511.1fa0919e.sfr@canb.auug.org.au>
-In-Reply-To: <20050310204006.48286d17.akpm@osdl.org>
-References: <20050310204006.48286d17.akpm@osdl.org>
-Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
- micalg="PGP-SHA1";
- boundary="Signature=_Fri__11_Mar_2005_17_25_11_+1100_XzibCpGjg+vlEUgZ"
+content-class: urn:content-classes:message
+MIME-Version: 1.0
+Subject: RE: inappropriate use of in_atomic()
+Message-ID: <9AB22454EB544F42AB0AEFF44DB325EF01B55B50@dlee2k05.ent.ti.com>
+From: "Curran, Dominic" <dcurran@ti.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 10 22:25:44 2005
+Date: Thu Mar 10 21:09:24 2005
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: paulus@samba.org, jt@bougret.hpl.hp.com, javier@tudela.mad.ttd.net, linux-fbdev-devel@lists.sourceforge.net, acpi-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, roland@topspin.com, linux-kernel@vger.kernel.org, linuxppc64-dev@ozlabs.org
+To: linux1394-devel@lists.sourceforge.net
 
---Signature=_Fri__11_Mar_2005_17_25_11_+1100_XzibCpGjg+vlEUgZ
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+I know this is kinda OT, but I was hoping someone on this list could
+clarify for me what Andrew is saying (because its new to me):
 
-Hi Andrew,
+If I understand correctly, it OK to use in_atomic() in a LKM, BUT if
+your code gets compiled straight into the kernel then it can become
+unreliable (specifically when CONFIG_PREEMPT=3Dn).  Correct ?
 
-On Thu, 10 Mar 2005 20:40:06 -0800 Andrew Morton <akpm@osdl.org> wrote:
->
-> in_atomic() is not a reliable indication of whether it is currently safe
-> to call schedule().
->
-> 	arch/ppc64/kernel/viopath.c
+Thanks for any clarification
+dom=20
 
-in_atomic() in viopath.c was just used to determine if we had initialised
-enough to be able to wait in a semaphore (i.e. schedule).  Thus it can be
-replaced now with checking system_state for SYSTEM_RUNNING.
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net] On Behalf Of Andrew
+Morton
+Sent: Thursday, March 10, 2005 10:40 PM
+To: Paul Mackerras; Jean Tourrilhes; javier@tudela.mad.ttd.net;
+linux-fbdev-devel@lists.sourceforge.net;
+acpi-devel@lists.sourceforge.net; linux1394-devel@lists.sourceforge.net;
+Roland Dreier
+Cc: linux-kernel@vger.kernel.org
+Subject: inappropriate use of in_atomic()
 
-Signed-off-by: Stephen Rothwell <sfr@canb.auug.org.au>
 
-Test booted on iSeries (which is the only place it is used).
--- 
-Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
 
-diff -ruNp linus/arch/ppc64/kernel/viopath.c linus-in_atomic/arch/ppc64/kernel/viopath.c
---- linus/arch/ppc64/kernel/viopath.c	2005-01-22 06:09:01.000000000 +1100
-+++ linus-in_atomic/arch/ppc64/kernel/viopath.c	2005-03-11 17:19:45.000000000 +1100
-@@ -79,7 +79,7 @@ static void handleMonitorEvent(struct Hv
- /*
-  * We use this structure to handle asynchronous responses.  The caller
-  * blocks on the semaphore and the handler posts the semaphore.  However,
-- * if in_atomic() is true in the caller, then wait_atomic is used ...
-+ * if system_state is not SYSTEM_RUNNING, then wait_atomic is used ...
-  */
- struct doneAllocParms_t {
- 	struct semaphore *sem;
-@@ -465,7 +465,7 @@ static int allocateEvents(HvLpIndex remo
- 	DECLARE_MUTEX_LOCKED(Semaphore);
- 	atomic_t wait_atomic;
- 
--	if (in_atomic()) {
-+	if (system_state != SYSTEM_RUNNING) {
- 		parms.used_wait_atomic = 1;
- 		atomic_set(&wait_atomic, 1);
- 		parms.wait_atomic = &wait_atomic;
-@@ -475,7 +475,7 @@ static int allocateEvents(HvLpIndex remo
- 	}
- 	mf_allocate_lp_events(remoteLp, HvLpEvent_Type_VirtualIo, 250,	/* It would be nice to put a real number here! */
- 			    numEvents, &viopath_donealloc, &parms);
--	if (in_atomic()) {
-+	if (system_state != SYSTEM_RUNNING) {
- 		while (atomic_read(&wait_atomic))
- 			mb();
- 	} else
+in_atomic() is not a reliable indication of whether it is currently safe
+to call schedule().
 
---Signature=_Fri__11_Mar_2005_17_25_11_+1100_XzibCpGjg+vlEUgZ
-Content-Type: application/pgp-signature
+This is because the lockdepth beancounting which in_atomic() uses is
+only accumulated if CONFIG_PREEMPT=3Dy.  in_atomic() will return false
+inside spinlocks if CONFIG_PREEMPT=3Dn.
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.0 (GNU/Linux)
+Consequently the use of in_atomic() in the below files is probably
+deadlocky if CONFIG_PREEMPT=3Dn:
 
-iD8DBQFCMTnI4CJfqux9a+8RAjn9AJ9xruaPaahKA3vcSh+xKvL+ir+3jwCfVVDO
-geeW/CNzOmGS9acstKu1byY=
-=k8EP
------END PGP SIGNATURE-----
+	arch/ppc64/kernel/viopath.c
+	drivers/net/irda/sir_kthread.c
+	drivers/net/wireless/airo.c
+	drivers/video/amba-clcd.c
+	drivers/acpi/osl.c
+	drivers/ieee1394/ieee1394_transactions.c
+	drivers/infiniband/core/mad.c
 
---Signature=_Fri__11_Mar_2005_17_25_11_+1100_XzibCpGjg+vlEUgZ--
+Note that the same beancounting is used for the "scheduling while
+atomic" warning, so if the code calls schedule with locks held, we won't
+get a warning.  Both are tied to CONFIG_PREEMPT=3Dy.
+
+The kernel provides no reliable runtime way of detecting whether or not
+it is safe to call schedule().
+
+Can we please find ways to change the above code to not use in_atomic()?
+
+Then we can whack #ifndef MODULE around its definition to reduce
+reoccurrences.  Will probably rename it to something more scary as well.
+
+Thanks.
+
+
+-------------------------------------------------------
+SF email is sponsored by - The IT Product Guide
+Read honest & candid reviews on hundreds of IT Products from real users.
+Discover which products truly live up to the hype. Start reading now.
+http://ads.osdn.com/?ad_id=3D6595&alloc_id=3D14396&op=3Dclick
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
