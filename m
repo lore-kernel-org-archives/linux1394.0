@@ -1,61 +1,62 @@
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: An idea for the nodemgr
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030523063011.50657.qmail@web12001.mail.yahoo.com>
-References: <20030523063011.50657.qmail@web12001.mail.yahoo.com>
-Message-Id: <1053706810.7574.4186.camel@stevek>
+Message-ID: <20030523140408.GC400@phunnypharm.org>
+References: <1053651131.589.4164.camel@stevek> <20030523061814.79066.qmail@web8102.in.yahoo.com>
 Mime-Version: 1.0
+In-Reply-To: <20030523061814.79066.qmail@web8102.in.yahoo.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 23 09:21:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri May 23 07:52:04 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bradley Klinkradt <b_klinkradt@yahoo.com>
-Cc: Ben Collins <bcollins@debian.org>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Balbir Singh <balbir_mls@yahoo.co.in>
+Cc: Steve Kinneberg <kinnebergsteve@acmsystems.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2003-05-22 at 23:30, Bradley Klinkradt wrote:
-> I am a little out of date with the current eth1394
-> implementation, but as I recall it is currently
-> functioning as an Ethernet emulation.  That is the ARP
-> tables see the network driver as an Ethernet device,
-> which does the required conversions between RFC 2734,
-> and conventional Ethernet packets. Is this correct?
-
-Yep that's still correct.  Fortunately, there's not a whole lot that
-needs translating.  
-
+On Fri, May 23, 2003 at 07:18:14AM +0100, Balbir Singh wrote:
+> Hello, Steve,
 > 
-> I have previously attempted to use a 64-bit address
-> (GUID) within the ARP tables but did not have much
-> success.  This resulted in the creation of a few
-> simple routines to provide address resolution routines
-> which required some basic house-keeping after a bus
-> reset.  But worked quite nicely.  This does mean
-> throwing out the provided ARP routines...unless some
-> sort of double resolution is done where the
-> RFC2734-ARP resolves to an Ethernet address.  But this
-> seems a little obscure and unnecessary.  
+> > I'm looking at converting eth1394 to use the EUI (aka GUID) for the
+> > hardware address and have some driver specific data that needs to be
+> > associated with the GUID and would persist across bus resets for nodes
+> > that were not removed.
+> > 
+> 
+> I am a newbie with 1394, but why would you want to associate driver specific
+> data with a GUID. Its time ieee1394 supported a mac address scheme, the problem
+> is that addresses on XIP and Linux seem to clash (I saw this just two days
+> ago).  Anyway, being able to update the configROM dynamically (which you plan
+> to implement) is a good thing. In addition, do you have any thoughts on mapping
+> the GUID (8 bytes) to Mac address  (6 bytes).
 
-As Ben has pointed out, the Linux networking stack supports 64 bit MAC
-addresses.  I think all that needs to really be done is to ensure that
-the netdevice struct is set to the correct values and the ARP packet is
-translated properly.  Regardless, I'll find out what really needs to be
-done soon enough.
+The Mac Address with Linux's 1394-IPv4 will be an 8byte mac address that
+is the same as the GUID.
 
-> 
-> Just my 2c worth!
-> 
-> Regards,
-> Brad
-> 
+For one this never changes even across resets, disconnects, tornados and
+tidal waves.
+
+Secondly, IPv6-1394 will require this.
+
+As far as the driver specific data, I'm not sure why you are against it
+or what it has to do with the mac address. It is for internal
+implementation of the driver. I have a feeling Steve is going to
+associate the fragmentation tables and such with a ud's driver data.
+
+> I have something in mind (just a thought)
+> Both the 1394 GUID and Mac address contain vendor specific id's. We can
+> maintain a mapping of 1394 vendor to Mac address vendor mapping. Hopefully
+> there won't be more 1394 vendors than ethernet vendors. In addition for
+> vendors producing both the 1394 and ethernet chipsets, lets use their
+> ethernet vendor id in the mapping. Does this sound ok.
+
+Why support mappings when we have a perfectly useful 8byte unique ID?
+
 
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve at acmsystems dot com
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
