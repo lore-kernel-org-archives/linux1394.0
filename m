@@ -1,41 +1,31 @@
-From: Andrew Morton <akpm@digeo.com>
-Subject: Re: [patch] 2.5.70-mm5: fix ieee1394_core.c compile if
- !CONFIG_PROC_FS
-Message-Id: <20030607130625.37f077da.akpm@digeo.com>
-In-Reply-To: <20030607144558.GO15311@fs.tum.de>
-References: <20030607144558.GO15311@fs.tum.de>
+Subject: Re: nforce2 support
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <3EE23709.4070806@cs.unc.edu>
+References: <3EE23709.4070806@cs.unc.edu>
+Message-Id: <1055015048.26668.40.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun  7 13:07:01 2003
-Content-Type: text/plain; charset=US-ASCII
+Date: Sat Jun  7 12:46:02 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Bunk <bunk@fs.tum.de>
-Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, trivial@rustcorp.com.au
+To: Justin Hensley <hensley@cs.unc.edu>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Adrian Bunk <bunk@fs.tum.de> wrote:
->
-> I got the following compile error with !CONFIG_PROC_FS:
+On Sat, 2003-06-07 at 15:03, Justin Hensley wrote:
+> It looks like my other question (about DMAing to video) was a little 
+> premature :-/. 
 > 
-> The following patch fixes it:
-> --- linux-2.5.70-mm5/drivers/ieee1394/ieee1394_core.c.old	2003-06-07 16:42:35.000000000 +0200
-> +++ linux-2.5.70-mm5/drivers/ieee1394/ieee1394_core.c	2003-06-07 16:42:47.000000000 +0200
-> @@ -1228,7 +1228,9 @@
->  
->  	unregister_chrdev(IEEE1394_MAJOR, "ieee1394");
->  	devfs_remove("ieee1394");
-> +#ifdef CONFIG_PROC_FS
->  	remove_proc_entry("ieee1394", proc_bus);
-> +#endif
->  }
->  
+> Does the linux1394 code support the nforce2 chipset, yet? 
 
-proc_fs.h has:
+Yes, it was recently fixed to support it, but you need the Subversion
+version or possibly the latest 2.4.21 pre-patch.
 
-static inline void remove_proc_entry(const char *name, struct proc_dir_entry *parent) {};
+> If not, will 
+> confuse things if I add a PCI firewire card for the time being.
 
-for the !CONFIG_PROC_FS case, so that _should_ have prevented this problem.
- What went wrong?
+No
+
 
 
 
