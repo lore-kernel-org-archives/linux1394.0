@@ -1,43 +1,49 @@
-From: Ben Collins <bcollins@debian.org>
+Message-Id: <200304271724.h3RHOho9028604@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: sbp2: initial bus scan gone
-Message-ID: <20030427171111.GA2774@phunnypharm.org>
-References: <20030427115603.5575cb8d.billfink@mindspring.com> <200304271724.h3RHOXo9028587@hirsch.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200304271724.h3RHOXo9028587@hirsch.in-berlin.de>
+In-Reply-To: <20030427115603.5575cb8d.billfink@mindspring.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 27 10:30:07 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Apr 27 10:26:01 2003
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: billfink@mindspring.com, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Apr 27, 2003 at 07:25:03PM +0200, Stefan Richter wrote:
-> On 27 Apr, Bill Fink wrote:
-> > On Sat, 26 Apr 2003, Ben Collins wrote:
-> >> To get around that, the new logic doesn't autoscan on sbp2 load, so you
-> >> need to use the infamous rescan-scsi-bus.sh scipt.
-> 
-> Or /etc/hotplug/ieee1394.agent running that script or echo'ing
-> into /proc itself.
-> 
-> > This seems a major step backwards to me.  We were just discussing
-> > recently the possibility of _directly_ booting from a root file system
-> > on a FireWire disk which would require sbp2 being built into the kernel.
-> > If I understand this change correctly, it would make such booting
-> > impossible.
-> 
-> Indeed. But couldn't that be accomplished easier in kernel 2.[56]
-> instead of kernel 2.4?
+On 27 Apr, Bill Fink wrote:
+> On Sat, 26 Apr 2003, Ben Collins wrote:
+>> Prior to 906, sbp2 could cause oopses
+>> very frequently because it did not interface well with the limited
+>> hotplug features of the scsi subsystem in 2.4. [...]
 
-Indeed, I think it may be very possible in 2.5.
+> [...] from my personal experience and following the ieee1394 user and
+> devel mailing lists, it doesn't seem that there are any significant
+> stability problems with the sbp2 driver.
 
+I saw sbp2 reliability gradually declining after the sync to
+kernel 2.4.19. First I and other users head read/write errors
+with devices that behaved well before (perhaps due to packet pool
+optimizations, it must have been corrected in the meantime). Than
+gross problems, or even impossibility, to work with more than one
+SBP-2 device as I have seen in a 2.4.21-pre kernel (shipped with
+Mandrake 9.1). There were also problems introduced that left a
+'ghost' hostadapter behind when the sbp2 driver module was
+unloaded, causing oopses with scsi_mod or its /proc interface
+(fixed in Rev 906).
+
+Time will show if the recent sbp2 revisions can hold up to the
+stability of that in kernel 2.4.19. If it does it would be really
+great considering the fact that the node manager seems to be
+stable now too. Combined with better userland tools (improved
+hotplug helper scripts, on-the-fly mount point creation,
+integration into graphical desktop systems) it could become
+really comfortable to use FireWire storage devices in Linux based
+systems, at last... :)
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Stefan Richter
+-=====-=--== -=-- ==-==
+http://arcgraph.de/sr/
+
 
 
 
