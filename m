@@ -1,41 +1,44 @@
-Subject: Re: rawiso 2.4 backport / ioctl stuff
-From: Bob Ham <rah@bash.sh>
-In-Reply-To: <20030302202712.A2204@morpheus>
-References: <OF37F3E482.3CBE9A59-ONC1256CDD.007061BA@guardianit.se>
-	 <20030302181625.B2019@morpheus>
-	 <1046651483.10533.16.camel@insanity.tek.net>
-	 <20030302202712.A2204@morpheus>
-Message-Id: <1046692568.10526.58.camel@insanity.tek.net>
-Mime-Version: 1.0
+From: "Michael Scholles" <scholles@ipms.fraunhofer.de>
+MIME-Version: 1.0
+Subject: Re: Where i can find free specifications.
+Reply-to: michael.scholles@ipms.fraunhofer.de
+Message-ID: <3E633A9E.3407.A03667@localhost>
+In-reply-to: <20030303151324.7200bc3a.unrau@papillon.ru>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  3 04:13:19 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Mar  3 02:27:55 2003
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
+Content-description: Mail message body
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2003-03-03 at 01:27, Dan Maas wrote:
-
-> > Just out of interest, what does the DMA buffer contain?  Ie, why would
-> > you need to access it?
+On 3 Mar 2003 at 15:13, Unrau Alexander wrote:
 > 
-> The DMA buffer contains the packetized audio samples. Direct access
-> allows you to avoid an extra copy of the samples.
+> Subj.
+> Im need some 1394 specifications for non-commercial use.
+> IEC61883-1 need.
+> IEC61883-2..IEC61883-6 and many of 1394ta specifications
+> very interesting.
+> 
+> -- 
+Hello,
 
-I see.
+no chance. These documents are copyrighted by the named institutions (IEC, 
+1394TA). Officially, they are only open for members or have to be purchased 
+from them. 
 
-And on that, how do you intend on organising the library?  What will be
-calling the callbacks?  I assume they'll be originating from a dma
-engine interrupt at some point?  You mentioned a "manual streaming" API;
-how would that differ?
-
-Cheers,
-
-Bob
-
+Regards,
+Michael Scholles
 -- 
-Bob Ham <rah@bash.sh>
++---+---+-+-+-+-+ +---------------------------------------+
+|   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
+|___|___|_|_|_|_| | Division Director "Electronic Systems"|
+|   |   |_|_|_|_| | Grenzstrasse 28; 01109 Dresden/Germany|
+|___|___|_|_|_|_| | Phone: +49-(0)351-8823-201            |
+|  __        __ | | Fax:   +49-(0)351-8823-266            |
+| /_   /_   /_  | | michael.scholles@ipms.fraunhofer.de   |
+|/    / /  /_/  | | http://www.ipms.fraunhofer.de         |
++-------+-------+ +---------------------------------------+
 
 
 
