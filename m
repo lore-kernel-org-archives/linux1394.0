@@ -1,50 +1,62 @@
-Message-ID: <4196D2F8.3020203@gentoo.org>
-From: Daniel Drake <dsd@gentoo.org>
+Message-ID: <4197593B.4090204@mailcan.com>
+From: Leon Woestenberg <leonw@mailcan.com>
 MIME-Version: 1.0
-Subject: [PATCH 2/3] raw1394: __copy_from_user check
-Content-Type: multipart/mixed;
- boundary="------------050005010105030202050603"
+Subject: Re: [uClinux-dev] RFC: PATCH to support IEEE1394 on non-PCI / non-MMU
+ platforms
+References: <41926EBF.6000006@mailcan.com> <20041114091248.GA30771@lst.de>
+In-Reply-To: <20041114091248.GA30771@lst.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 14 13:15:12 2004
+Date: Sun Nov 14 05:10:14 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------050005010105030202050603
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Hello Christoph,
 
-Add a check for the return value of __copy_to_user
-Depends on the previous whitespace fix patch.
+thanks for your valuable feedback.
 
-Signed-off-by: Daniel Drake <dsd@gentoo.org>
+Christoph Hellwig wrote:
 
---------------050005010105030202050603
-Content-Type: text/plain;
- name="raw1394-02-check-copy-from-user.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="raw1394-02-check-copy-from-user.patch"
+>>+#ifdef CONFIG_PCI
+>> 	prog->kvirt = pci_alloc_consistent(dev, n_bytes, &prog->bus_addr);
+>>+#else
+>>+	prog->kvirt = kmalloc(n_bytes, in_interrupt()? GFP_ATOMIC: GFP_KERNEL);
+>>+#endif
+>> 	if (!prog->kvirt) {
+>> 		printk(KERN_ERR "dma_prog_region_alloc: pci_alloc_consistent() failed\n");
+>> 		dma_prog_region_free(prog);
+>>@@ -45,7 +49,11 @@
+>> void dma_prog_region_free(struct dma_prog_region *prog)
+>> {
+>> 	if (prog->kvirt) {
+>>+#ifdef CONFIG_PCI
+>> 		pci_free_consistent(prog->dev, prog->n_pages << PAGE_SHIFT, prog->kvirt, prog->bus_addr);
+>>+#else
+>>+		kfree(prog->kvirt);
+>>+#endif
+>>    
+>>
+>
+>Please don't do things like this.  Use dma_alloc_coherent /
+>dma_free_coherent (aka the generic routines) instead of the pci specific
+>ones everywhere.  Also replace the struct pci_dev * with a struct device
+>* and then you can derive that one either from the pci_dev or from your
+>platform's busses implementation.
+>  
+>
+Sorry I screwed up here. I have been trying to read up to the 2.6 
+subsystems changes in PCI, DMA
+and non-MMU support the last few days, and I quite expected this 
+bring-forward of Steve's patch
+was the wrong way.
 
---- linux/drivers/ieee1394/raw1394.c.orig	2004-11-14 03:02:30.000000000 +0000
-+++ linux/drivers/ieee1394/raw1394.c	2004-11-14 03:12:12.928827600 +0000
-@@ -447,9 +447,12 @@ static ssize_t raw1394_read(struct file 
- 			req->req.error = RAW1394_ERROR_MEMFAULT;
- 		}
- 	}
--	__copy_to_user(buffer, &req->req, sizeof(req->req));
- 
- 	free_pending_request(req);
-+
-+	if (__copy_to_user(buffer, &req->req, sizeof(req->req)))
-+		return -EFAULT;
-+
- 	return sizeof(struct raw1394_request);
- }
- 
+But then, shouldn't ieee1394/dma.c be made totally independent of PCI 
+(pci_*) altogether?
 
---------------050005010105030202050603--
+Regards,
+
+Leon.
 
 
 
