@@ -1,43 +1,60 @@
-From: Andrew de Quincey <adq_dvb@lidskialf.net>
-Subject: Re: 2.6.0-test7 nforce2 ipod problem -- FIXED
-References: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com>
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: RE: 2.6.0-test7 nforce2 ipod problem
+Message-ID: <NDBBLGIKBJENLAMOLFHGIEOGDJAB.mknecht@controlnet.com>
 MIME-Version: 1.0
-Message-Id: <200310282131.20210.adq_dvb@lidskialf.net>
+In-Reply-To: <200310282026.38483.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 28 13:32:28 2003
+Date: Tue Oct 28 13:13:12 2003
 Content-Type: text/plain;
-  charset="iso-8859-1"
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
+To: Andrew de Quincey <adq_dvb@lidskialf.net>
 Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-> that the common factor is the 8801B. That boils it down, I think, to on of
-> the following:
+> >
+> > What motherboard and Phy are you using?
 >
-> 1) All 8801B's
-> 2) All Epox 8RDA+ motherboards
-> 3) You have a bad motherboard
+> I'm using a Epox 8RDA+ motherboard.It has an MCP-T south bridge.
+> The PHY is...
+> RT8801B. Aha.
 >
-> Is there *any* realistic chance that you'd consider adding dual-boot
-> capability to assess whether this works with Windows? 
+> I connected the two machines together. Neither saw each other.
 
-To tell you the truth I always have dual boot for games and hardware testing. 
-My next step would have been using softice to dump the OHCI registers raw 
-from windows. However this isn't necessary.
+Can you figure out who's Phy is on the OHCI adapter card in the other
+machine? TI? Via? Something else?
+>
+> Next step: some PHY register dumping code. Maybe its the RT8801B
+> thats the problem here.. hmm...
 
-> If not, I understand, 
-> but I wouldn't know how to proceed from here. Maybe someone else would have
-> an idea....
+Possibly, but I hate to jump to conclusions like that too quickly. At least
+3 motherboard manufacturers that I found are using this Phy. They all seem
+to be well accepted motherboard, although in the reviews I see that Windows
+gets run but the 1394 ports don't get tested, so who knows?
 
-Found the problem. The Disabled bit (bit 0 (i386) of the Port Status Page of 
-the PHY) for each port on the PHY is set to 1. I added a hack in to set it to 
-0, and now it can see the ipod fine.
+It's not uncommon for motherboard manufacturers to release updates from time
+to time to address bugs. Like Ben and I were saying a day or two ago, all of
+these chips have bugs. Although it does seem to me that if the following is
+the case:
 
-Proper patch in an hourish. Sounds like the BIOS on most machines enables the 
-ports, but doesn't on mine for some reason.
+1) iPod+OHCI Adapter card == PASS
+2) iPod+8801B == FAIL
+3) OHCI+8801B == FAIL
+
+that the common factor is the 8801B. That boils it down, I think, to on of
+the following:
+
+1) All 8801B's
+2) All Epox 8RDA+ motherboards
+3) You have a bad motherboard
+
+Is there *any* realistic chance that you'd consider adding dual-boot
+capability to assess whether this works with Windows? If not, I understand,
+but I wouldn't know how to proceed from here. Maybe someone else would have
+an idea....
+
+Mark
+
 
 
 
