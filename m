@@ -1,24 +1,24 @@
-Message-ID: <41D31378.2090408@adelphia.net>
+Message-ID: <41D311F4.1070505@adelphia.net>
 From: "Caleb J. Howard" <calebh@adelphia.net>
 MIME-Version: 1.0
 Subject: Re: Coriander setup problems
 References: <41D30F5A.2090002@adelphia.net>
 In-Reply-To: <41D30F5A.2090002@adelphia.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 29 12:29:00 2004
+Date: Wed Dec 29 12:23:02 2004
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Caleb J. Howard" <calebh@adelphia.net>, coriander-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, damien@douxchamps.net
+To: "Caleb J. Howard" <calebh@adelphia.net>
+Cc: coriander-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-Perhaps I am a bonehead.
+Just as a followup with more  information, dvgrab is also working 
+appropriately.
 
-I mean to develop using IIDC, but was testing my initial hardware 
-configuration using my camcorder.  Now I see that Kino is more aimed at 
-camcorders, and that Coriander is not.  I will buy a IIDC camera today, 
-and continue.
-
-...nevermind.
+Also, I am  now, officially, working on this night and day to  get my 
+project ready in three weeks.  Any help  will be greatly appreciated.  
+Any help *today* will be met with a happy dance, and deep and lasting 
+gratitude.
 
 Thanks!
 
