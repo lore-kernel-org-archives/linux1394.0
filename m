@@ -1,41 +1,153 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Per host 1394 address space allocation
-Message-ID: <20030926012033.GL31386@phunnypharm.org>
-References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
+Subject: Per host 1394 address space allocation
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
 Mime-Version: 1.0
-In-Reply-To: <1064523061.6656.9.camel@stevek.sncorp.intranet.com>
+Content-Type: multipart/mixed; boundary="=-lPeuH+HOUi9X4YcJsIVP"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 25 18:48:05 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Sep 25 13:52:06 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Sep 25, 2003 at 01:51:01PM -0700, Steve Kinneberg wrote:
-> Ben,
-> Here's a patch that has what I'm thinking of for allocating 1394 space
-> on a per host basis.  I applies to branches/config-rom-2.4 only. 
-> Although, there is no reason it can be ported to trunk as it does not
-> depend on anything special in the config-rom-2.4 branch.
-> 
-> As a memory refresher, this is needed in case a system has a PCILynx
-> adapter and an OHCI adapter and the ConfigROM gets enough stuff in it
-> where the PCILynx ConfigROM needs an extended area and the OHCI
-> ConfigROM does not because the PCILynx starts out with more stuff in the
-> ConfigROM than OHCI.
-> 
-> What do you (or anyone else) think?
+--=-lPeuH+HOUi9X4YcJsIVP
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-Looks like exactly what I was looking for. Would you possibly have time
-to port this to trunk (e.g., minus all the csr stuff)?
+Ben,
+Here's a patch that has what I'm thinking of for allocating 1394 space
+on a per host basis.  I applies to branches/config-rom-2.4 only. 
+Although, there is no reason it can be ported to trunk as it does not
+depend on anything special in the config-rom-2.4 branch.
 
+As a memory refresher, this is needed in case a system has a PCILynx
+adapter and an OHCI adapter and the ConfigROM gets enough stuff in it
+where the PCILynx ConfigROM needs an extended area and the OHCI
+ConfigROM does not because the PCILynx starts out with more stuff in the
+ConfigROM than OHCI.
+
+What do you (or anyone else) think?
+
+Thanks,
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Steve Kinneberg
+ACM Systems, Inc.
+(916) 463-7987
+kinnebergsteve at acmsystems dot com
+
+--=-lPeuH+HOUi9X4YcJsIVP
+Content-Disposition: attachment; filename=per-host-addrspace.patch.gz
+Content-Type: application/x-gzip; name=per-host-addrspace.patch.gz
+Content-Transfer-Encoding: base64
+
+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
+m4MvyvlS8LKcFIWTPxiv/gPHVvYPV2QAAA==
+
+--=-lPeuH+HOUi9X4YcJsIVP--
+
 
 
 
