@@ -1,34 +1,17 @@
 From: "Michael Scholles" <scholles@ipms.fraunhofer.de>
 MIME-Version: 1.0
-Subject: (Fwd) RE: Firewire Network Adaptors
+Subject: RE: Firewire Network Adaptors
 Reply-to: michael.scholles@ipms.fraunhofer.de
-Message-ID: <3EEF4436.19643.1433CAC@localhost>
+Message-ID: <3EEF4175.30745.1387944@localhost>
+In-reply-to: <NDBBLGIKBJENLAMOLFHGMEEECIAB.mknecht@controlnet.com>
+References: <3EEECBD9.3170.170B61@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 17 07:39:18 2003
+Date: Tue Jun 17 07:28:07 2003
 Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 Content-description: Mail message body
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Mark Knecht <mknecht@controlnet.com>, linux1394-devel@lists.sourceforge.net
-
-Hello again,
-
-I forgot one document:
-
-ETSI TS 101 493-5 Ver. 1.1.1 "HIPERLAN Type 2; Packet based Convergence Layer; 
-Part 5: IEEE 1394 Bridge Specific Functions sub-layer for unrestricted topology
-
-Maybe this goes beyond a point-to-point wireless connection and allows real 
-wireless networks.
-
-Regards, Michael Scholles 
-
-------- Forwarded message follows -------
-From:           	Michael Scholles <scholles@ipms.fraunhofer.de>
-To:             	"Mark Knecht" <mknecht@controlnet.com>, <linux1394-devel@lists.sourceforge.net>
-Subject:        	RE: Firewire Network Adaptors
-Send reply to:  	michael.scholles@ipms.fraunhofer.de
-Date sent:      	Tue, 17 Jun 2003 16:27:27 +0200
 
 On 17 Jun 2003 at 6:57, Mark Knecht wrote:
 
@@ -47,16 +30,27 @@ documents are:
     4: IEEE 1394 Bridge Specific Functions sub-layer for restricted topology"
 
 They are available free of charge from the ETSI web page (www.etsi.org)
--- 
-+---+---+-+-+-+-+ +---------------------------------------+
-|   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
-|___|___|_|_|_|_| | Division Director "Electronic Systems"|
-|   |   |_|_|_|_| | Grenzstrasse 28; 01109 Dresden/Germany|
-|___|___|_|_|_|_| | Phone: +49-(0)351-8823-201            |
-|  __        __ | | Fax:   +49-(0)351-8823-266            |
-| /_   /_   /_  | | michael.scholles@ipms.fraunhofer.de   |
-|/    / /  /_/  | | http://www.ipms.fraunhofer.de         |
-+-------+-------+ +---------------------------------------+
+
+>    Assuming the spec didn't change much, the Philips/Thomson spec allowed
+> only a single 1394 wireless bridge on the bus, and would actually
+> automatically disable if a second hard wired bridge was discovered. Did your
+> spec do anything similar, or did it allow multiple wireless bridges. Those
+> of us not driving the spec were potentially interested in more bridges.
+> 
+>    FYI for others possibly reading this. The presumed use of the
+> Philip/Thomson spec was to bridge to a single HDTV located in a second room
+> in the same house. I.e. - A set top box at the access point in the house
+> going to a bridge, and then a wireless connection to the HDTV located
+> elsewhere in the house.
+> 
+I'm not an expert on wireless 1394. The Thomson demonstration is definitely 
+based on Hiperlan/2, but someone else told me that they have a demo room with 
+several 1394 devices connected wireless. On the other hand, I remember a 
+presentation by Philips where a wireless connection just acts as a bridge 
+between two wired 1394 clusters. 
+
+Regards,
+Michael Scholles
 -- 
 +---+---+-+-+-+-+ +---------------------------------------+
 |   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
