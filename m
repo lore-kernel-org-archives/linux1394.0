@@ -1,131 +1,196 @@
-Message-ID: <41D2C7D5.3090301@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
-Subject: robustness of nodemgr and sbp2 WRT bus resets
-References: <200412281619.20530.dave@linkscape.net>
-In-Reply-To: <200412281619.20530.dave@linkscape.net>
+Message-Id: <20041228.232859.74757777.ppercot@free.fr>
+Subject: Re: A solution for bus resets
+From: Patrick Percot <ppercot@free.fr>
+In-Reply-To: <41D097D4.7010408@s5r6.in-berlin.de>
+References: <41CF3A27.2000000@s5r6.in-berlin.de>
+	<20041227.093040.66368488.ppercot@free.fr>
+	<41D097D4.7010408@s5r6.in-berlin.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 29 07:06:09 2004
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec 28 14:30:01 2004
+Content-Type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Dave Cinege <dave@linkscape.net>, Ben Collins <bcollins@debian.net>
 
-Dave Cinege wrote:
-(Subject: Prolific login and Oxford 911 reconnection - Progress made)
-> I lack the time to follow up on this more....but want to get this to the list  
-> before I forget what the hell I actual did do.
+On=20Tue,=2028=20Dec=202004=2000:16:36=20+0100,=20Stefan=20Richter=20<stefa=
+nr@s5r6.in-berlin.de>=20wrote
 
-Dave, the message did not seem to go through to linux1394-user. I take 
-the liberty to quote you on linux1349-devel.
 
-> Attached are my 'work in progress' files. A diff which I can't do right now, 
-> will give you an idea what I was playing with. (Or search 'dc:')
+[..Zapp=E9=2029=20lignes=20et=202105=20caract=E8res..]
 
-I will try to create a diff of your files against a suitable revision 
-and will post them on the list.
+>=20Could=20you=20also=20add=20an=20error=20check=20in=20the=20callback=20t=
+hat=20fetches=20the=20ROM=20
+>=20and=20a=20check=20of=20the=20size=20of=20the=20ROM?=20I=20attached=20pa=
+tches=20for=20kernel=202.6=20
+>=20and=202.4=20although=202.6=20is=20more=20interesting.=20I=20get=20for=
+=20a=20correctly=20working=20
+>=20HDD:=20info_length=20=3D=204,=20crc_length=20=3D=2040,=20and=20for=20a=
+=20CD-RW:=20info_length=20=3D=204,=20
+>=20crc_length=20=3D=2048.=20It=20should=20be=204=20=3D=20info_length=20<=
+=20crc_length=20<=3D=20255.=20
+>=20crc_length=20is=20the=20length=20of=20the=20whole=20ROM=20in=20quadlets.
+>=20
 
-> Again I had 2 main problems.
-> #1 Prolific would not turn up. I have fixed this by  always doing:
->   hpsb_send_phy_config(host, NODEID_TO_NODE(host->node_id), -1);
->   hpsb_reset_bus(host, LONG_RESET_FORCE_ROOT);
-> Each time  nodemgr_host_thread() gets woken up by a reset.
+OK=20:
 
-The problem is similar to the one discussed at linux1394-user: "Problem 
-loading SCSI Host (kernel 2.6.9)", "seagate external drive and ipod", 
-and linux1394-devel: "A solution for bus resets". A suitable workaround 
-there was to skip nodemgr_do_irm_duties() or to add another pause after 
-bus resets of this function.
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ohci1394:=20$Rev:=201223=20$=20Be=
+n=20Collins=20<bcollins@debian.org>
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ACPI:=20PCI=20interrupt=200000:00=
+:0e.0[A]=20->=20GSI=209=20(level,=20low)=20->=20IRQ=209
+Dec=2028=2022:38:34=20muaddib=20kernel:=20PCI:=20Setting=20latency=20timer=
+=20of=20device=200000:00:0e.0=20to=2064
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ohci1394:=20fw-host0:=20OHCI-1394=
+=201.0=20(PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Pack=
+et=3D[2048]
+Dec=2028=2022:38:34=20muaddib=20kernel:=20sbp2:=20$Rev:=201219=20$=20Ben=20=
+Collins=20<bcollins@debian.org>
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
+S[0-00:1023]=20=20GUID[0001a31200100029]
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
+S[0-01:1023]=20=20GUID[0800460300f5c496]
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20specifier=
+=20609E,=20flags=204
+Dec=2028=2022:38:34=20muaddib=20kernel:=20ieee1394:=20nodemgr:=20version=20=
+10483,=20flags=20C
+Dec=2028=2022:38:34=20muaddib=20kernel:=20scsi0=20:=20SCSI=20emulation=20fo=
+r=20IEEE-1394=20SBP-2=20Devices
 
-> #2 My RAID drives are on ox911 bridges, and performing a bus reset 
-> (hotplugging another device) will crash the raid, as it will not reconnect to 
-> the bridges, but instead re-login's.
-> 
-> I've made some progress in this area. To my surprise the issue mostly seems 
-> not that the linux code is too fast, but to slow.  Removing the pause inside 
-> of nodemgr_read_quadlet() actually allows the bridge to reconnect when a 
-> device is removed from the bus (and  nodemgr_update_node() is called)
-> If there is activity on the bus it's a crap shoot if it will survive. But if 
-> it's silent, all seems well.
+not=20OK=20:
 
-As I understood so far, nodemgr's scanning for config ROMs and 
-successive callbacks into protocol drivers (here especially sbp2's login 
-and reconnection routines) are all serial for a bus. Considering the 
-various pauses and timeouts in nodemgr and sbp2 (whose time spans are 
-mostly of empirical nature), this can take some time.
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ohci1394:=20$Rev:=201223=20$=20Be=
+n=20Collins=20<bcollins@debian.org>
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ACPI:=20PCI=20interrupt=200000:00=
+:0e.0[A]=20->=20GSI=209=20(level,=20low)=20->=20IRQ=209
+Dec=2028=2022:40:14=20muaddib=20kernel:=20PCI:=20Setting=20latency=20timer=
+=20of=20device=200000:00:0e.0=20to=2064
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ohci1394:=20fw-host0:=20OHCI-1394=
+=201.0=20(PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Pack=
+et=3D[2048]
+Dec=2028=2022:40:14=20muaddib=20kernel:=20sbp2:=20$Rev:=201219=20$=20Ben=20=
+Collins=20<bcollins@debian.org>
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
+S[0-00:1023]=20=20GUID[0800460300f5c496]
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
+S[0-01:1023]=20=20GUID[0001a31200100029]
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20The=20root=20node=20i=
+s=20not=20cycle=20master=20capable;=20selecting=20a=20new=20root=20node=20a=
+nd=20resetting...
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+1:1023=20->=200-00:1023
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+0:1023=20->=200-01:1023
+Dec=2028=2022:40:14=20muaddib=20kernel:=20Adding=20265032k=20swap=20on=20/d=
+ev/hda5.=20=20Priority:-1=20extents:1
+Dec=2028=2022:40:14=20muaddib=20kernel:=20EXT3=20FS=20on=20hda3,=20internal=
+=20journal
+Dec=2028=2022:40:14=20muaddib=20kernel:=20ieee1394:=20Error=20in=20nodemgr_=
+bus_read:=20-11
 
-I could imagine a few countermeasures:
+I=20attempted=20to=20remove=20the=20modules=20and=20to=20reload=20them=20:
 
-1. Parallelize nodemgr's scanning of nodes, and subsequently its
-    callbacks into Linux 2.6's device model or 2.4's 1394 hi-level. This
-    would of course render nodemgr's inner working and interaction with
-    other layers even harder to trace.
+Dec=2028=2023:00:41=20muaddib=20kernel:=20ieee1394:=20Node=20removed:=20ID:=
+BUS[0-01:1023]=20=20GUID[0800460300f5c496]
+Dec=2028=2023:00:41=20muaddib=20kernel:=20ieee1394:=20Node=20removed:=20ID:=
+BUS[0-00:1023]=20=20GUID[0001a31200100029]
+Dec=2028=2023:00:54=20muaddib=20kernel:=20ohci1394:=20$Rev:=201223=20$=20Be=
+n=20Collins=20<bcollins@debian.org>
+Dec=2028=2023:00:54=20muaddib=20kernel:=20ACPI:=20PCI=20interrupt=200000:00=
+:0e.0[A]=20->=20GSI=209=20(level,=20low)=20->=20IRQ=209
+Dec=2028=2023:00:54=20muaddib=20kernel:=20ohci1394:=20fw-host0:=20OHCI-1394=
+=201.0=20(PCI):=20IRQ=3D[9]=20=20MMIO=3D[e8004000-e80047ff]=20=20Max=20Pack=
+et=3D[2048]
+Dec=2028=2023:00:54=20muaddib=20kernel:=20sbp2:=20$Rev:=201219=20$=20Ben=20=
+Collins=20<bcollins@debian.org>
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=20Host=20added:=20ID:BU=
+S[0-00:1023]=20=20GUID[0800460300f5c496]
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=20Node=20added:=20ID:BU=
+S[0-01:1023]=20=20GUID[0001a31200100029]
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=20The=20root=20node=20i=
+s=20not=20cycle=20master=20capable;=20selecting=20a=20new=20root=20node=20a=
+nd=20resetting...
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+1:1023=20->=200-00:1023
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:00:55=20muaddib=20kernel:=20ieee1394:=20Node=20changed:=200-0=
+0:1023=20->=200-01:1023
+Dec=2028=2023:00:56=20muaddib=20kernel:=20ieee1394:=20Error=20in=20nodemgr_=
+bus_read:=20-11
 
-2. If not parallelize nodemgr, at least optimize its serial scanning.
-    Look for existing nodes with unchanged ROMs and process their
-    hi-level callbacks as quickly as possible. Then take as much time as
-    needed for new nodes or old nodes with changed ROM. Variant 1. seems
-    more promising to me though.
 
-3. Try to fetch config ROMs in block reads first. Only use quadlet reads
-    if block reads fail. However I do not know which percentage of
-    firmwares even support block reads to their ROM at all, or we might
-    even crash firmwares if we request blocks.
-    The number of quadlet read requests and responses and especially the
-    arbitration gaps can take quite a while. This would however be less a
-    problem if 1. or 2. was implemented.
+>=20The=20next=20step=20is=20to=20reconstruct=20the=20circumstances=20which=
+=20lead=20to=20
+>=20successful=20scanning=20of=20the=20drive=20give.=20Does=20it=20just=20n=
+eed=20a=20bit=20more=20
+>=20time?=20This=20could=20be=20easily=20found=20out=20with=20gscanbus.=20W=
+hen=20you=20start=20it,=20
+>=20gscanbus=20fetches=20the=20ROM=20without=20help=20of=20the=20nodemgr.=
+=20Or=20does=20an=20
+>=20additional=20bus=20reset=20help?=20(Another=20reset=20after=20the=20one=
+=20which=20selects=20a=20
+>=20new=20root=20node.)=20You=20can=20issue=20a=20reset=20with=20gscanbus=
+=20or=201394commander.=20
 
-4. Optimize nodemgr's IRM functions. A first, simple step would be to
-    optionally disable IRM functions --- as discussed on linux1394-user
-    in November. (A clean solution would require an extension of the
-    Linux1394 mid/low level interface.) People who only use sbp2 (and
-    eth1394?) are better off without CM and IRM.
+gscanbus=20finds=20correctly=20the=20nodes.=20
 
-I consider working on it but would very much appreciate any opinions and 
-experiences.
+A=20=20reset=20=20generates=20=20this,=20but=20=20don't=20=20help=20=20to=
+=20=20make=20things=20=20work=20=20when
+reloading=20modules=20(all=20modules=20or=20only=20sbp2).=20
 
-> However when adding a device, this is not the case. From my testing it seems 
-> like once nodemgr_create_node() is called reconnect will fail unless another 
-> reset is performed. I actually implemented this to see it  working...but alas 
-> that revision to nodemgr. is now an electron's memory.  : P 
+Dec=2028=2023:06:17=20muaddib=20kernel:=20ieee1394:=20unsolicited=20respons=
+e=20packet=20received=20-=20no=20tlabel=20match
+Dec=2028=2023:06:51=20muaddib=20kernel:=20ieee1394:=200-00:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:06:51=20muaddib=20kernel:=20ieee1394:=200-01:1023=20info_leng=
+th=20=3D=204,=20crc_length=20=3D=204
+Dec=2028=2023:06:52=20muaddib=20kernel:=20ieee1394:=20unsolicited=20respons=
+e=20packet=20received=20-=20no=20tlabel=20match
 
-The time for reconnect can be negotiated between initiator and target 
-when the initiator logs in. Linux' sbp2 requests the shortest 
-standardized reconnect interval, 1s. I only began to look into this 
-recently with one of my devices with a TI based bridge. On very rare 
-occasions, reconnection seems to fail even within this interval. The 
-bridge and its firmware plays quite a role here, of course. As time 
-permits, I will look how my other devices react. (I have also an OxSemi 
-911 and an LSI based bridge here.)
+>=20
+>=20What=20still=20puzzles=20me=20is=20why=20your=20additional=20pause=20he=
+lps=20in=20kernel=202.4=20
+>=20but=20not=20in=20kernel=202.6.=20There=20are=20a=20number=20of=20differ=
+ences=20between=20the=20old=20
+>=20and=20new=20code=20of=20nodemgr=20but=20I=20discovered=20nothing=20rele=
+vant=20yet.=20Maybe=20
+>=20kernel=202.6=20does=20not=20really=20sit=20through=20this=20pause=20bec=
+ause=20the=20bus=20reset=20
+>=20from=20irm_duties=20interrupts=20the=20sleeping=20function.
+>=20--=20
+>=20Stefan=20Richter
+>=20-=3D=3D=3D=3D=3D-=3D-=3D--=20=3D=3D--=20=3D=3D=3D--
+>=20http://arcgraph.de/sr/
 
-> Still in any event when the bus is reset during activity the handling of 
-> pending scsi cmd's needs to be revamped, as reconnection is no guarantee of 
-> survival. 
+=C0+
+PP
+--=20
+NE=20MANGEZ=20PAS=20DE=20FOIE=20GRAS=20:=20http://www.stopgavage.com
 
-Absolutely. And it became even worse under Linux 2.6 in my experience.
+Groupe=20Morbihannais=20d'Utilisateurs=20de=20Logiciels=20Libres=20http://w=
+ww.tuxbihan.org
+GPG=20fingerprint=20=3D=201A4F=20E154=203D2C=20A20E=20E4CA=20=20A543=207951=
+=20C5C2=20E44A=20A0B5
 
-> FYI I used to run Fibre Channel under Linux 2.4.X using Qlogic HBA's. I could 
-> walk up and unplug the host cable from the hub during I/O and if I didn't 
-> take forever to plug it back in, all would be well. The point being, I've 
-> seen 2.4's scsi layer is handle this hotpluging just fine, even if not in an 
-> ideal way.
-> 
-> Dave
-
-I believe sbp2 and scsi mid level agree on an ample timeout. (But I am 
-only at the beginning to learn how SCSI/SBP-2 and Linux' scsi/sbp2 
-work.) However if the 1394 drivers' transaction handling on one hand and 
-the behaviour of SBP-2 bridge firmwares on the other hand are in 
-agreement is at least doubtful.
-
-Dave, thanks for the sbp2 and nodemgr modifications you sent to me and 
-for all your observations.
--- 
-Stefan Richter
--=====-=-=-- ==-- ===-=
-http://arcgraph.de/sr/
+Patrick=20Percot.
 
 
 
