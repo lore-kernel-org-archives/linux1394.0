@@ -1,42 +1,29 @@
-Subject: building libraw
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1045870464.3484.2519.camel@stevek>
+From: Christoph Hellwig <hch@lst.de>
+Subject: Re: [PATCH][2.5] make sbp2 hotplug-aware
+Message-ID: <20030221233241.A30835@lst.de>
+References: <20030220013623.A10813@lst.de> <20030220034154.GE3855@phunnypharm.org> <20030220174951.A17964@lst.de> <20030220165739.GI3855@phunnypharm.org> <20030220182204.A18421@lst.de> <20030220193255.GM3855@phunnypharm.org> <20030220214744.A20008@lst.de> <20030221170956.GW3855@phunnypharm.org> <20030221181336.A28191@lst.de> <20030221222718.GZ3855@phunnypharm.org>
 Mime-Version: 1.0
+In-Reply-To: <20030221222718.GZ3855@phunnypharm.org>; from bcollins@debian.org on Fri, Feb 21, 2003 at 05:27:18PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb 21 15:35:17 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Feb 21 14:34:15 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Christoph Hellwig <hch@lst.de>, linux1394-devel@lists.sourceforge.net
 
-I think I'm missing something here.  I downloaded the latest libraw from
-svn so that I could try out some rawiso stuff with satsend/satget, but
-when I run autogen.sh, I get an error about it not being able to find
-ltmain.sh and configure.in.
+On Fri, Feb 21, 2003 at 05:27:18PM -0500, Ben Collins wrote:
+> On Fri, Feb 21, 2003 at 06:13:36PM +0100, Christoph Hellwig wrote:
+> > On Fri, Feb 21, 2003 at 12:09:56PM -0500, Ben Collins wrote:
+> > > Can I expect this interface in 2.5.63?
+> > 
+> > I'll send a set of patches implementing it to James ASAP, let's see
+> > whether it will make 2.5.63.
+> 
+> Do you mean James the sbp2 maintainer?
 
-I'm a bit of a newbie regarding autoconf/automake stuff so any help is
-greatly appreciated.  Below is the output from autogen.sh:
-
-I am going to run ./configure with no arguments - if you wish 
-to pass any to it, please specify them on the ./autogen.sh command line.
-/usr/bin/m4: configure.in: No such file or directory
-automake: configure.ac: installing `./install-sh'
-automake: configure.ac: installing `./mkinstalldirs'
-automake: configure.ac: installing `./missing'
-configure.ac: 142: required file `./ltmain.sh' not found
-automake: Makefile.am: installing `./COPYING'
-autoconf: configure.in: No such file or directory
-./autogen.sh: ./configure: No such file or directory
-
-
-Thanks,
--- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
+No, James Bottomley (scsi maintainer).
 
 
 
