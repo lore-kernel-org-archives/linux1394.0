@@ -1,54 +1,64 @@
-Message-ID: <403E6BA1.60009@controlnet.com>
+Message-ID: <403E6B26.60604@controlnet.com>
 From: Mark Knecht <mknecht@controlnet.com>
 MIME-Version: 1.0
-Subject: Re: problem with 1394b nodes
-References: <403E2045.2050507@ict.tuwien.ac.at> <403E50AD.4090506@bitplanet.net> <403E6212.9000309@controlnet.com> <403E687D.9050501@bitplanet.net>
-In-Reply-To: <403E687D.9050501@bitplanet.net>
+Subject: Re: 1394a acknowledge codes
+References: <200402262134.i1QLYTK0004977@einhorn.in-berlin.de>
+In-Reply-To: <200402262134.i1QLYTK0004977@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 26 14:07:05 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Thu Feb 26 14:05:08 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, weihs@ict.tuwien.ac.at
 
-Kristian Høgsberg wrote:
-> Mark Knecht wrote:
+Stefan Richter wrote:
+> On 26 Feb, Manfred Weihs wrote:
 > 
->> Kristian Høgsberg wrote:
+>>Stefan Richter wrote:
 >>
->>> Sure, as a short term solution this could work, but I dont think a short
->>> term solution is worthwhile, considering that most 1394b devices
->>> available today are S800.  I know about the 1394b UTP-5 and GOF medias
->>> that 1394b introduces, but those PHYs aren't widely available now, so
->>> there's no rush to make it work.
+>>>retry policy on ack_busy_{xAB} [...] I suppose this
+>>>is not implemented in OHCI hardware and PCILynx hardware, as it
+>>>is task of the transaction layer, not the link layer. [...]
 >>
->>
->> I think that both the 1394b-S100 and 1394b-S400 devices are out there, 
->> although in small quanties. I would encourage the group to consider 
->> adding support sooner rather than later.
+>>No, this retry protocol is done by hardware (AFAIK). Hardware does some 
+>>reties according to the retry protocol specified in IEEE 1394. I am not 
+>>sure, how often it retries, but after a few fails, it will return 
+>>ack_busy_{xAB}.
 > 
 > 
-> Sure enough, this one for example
-> 
->     http://www.ti.com/sc03120
-> 
-> But you can't just go down to a PC store and by that on a PCI board just 
-> yet... ;)
-> 
-> Kristian
-> 
-> 
+> Hmm, the OHCI 1.1 spec says:
+> "3.3.4 Retries
+> "For asynchronous receive, the Host Controller should 
 
-I'd have to check, but I think one of my ADS Pyro drive kits had an S400 
-1394-b interface on it. I may be wrong about that though, and  it's not 
-easy to get to.
+should...not shall
 
-Anyway, you are correct that there aren't a lot, but there are a few. 
-Fix me now, fix me later I guess... ;-)
+> support
+> dual-phase retry for packets that are busied.
+> "For asynchronous transmit, Host Controller implementations shall
+> support the single-phase retry protocol and may 
 
-Take care,
-Mark
+may, not must...
+
+> optionally
+> support the dual-phase retry protocol. The implemented retry
+> mechanism shall be managed by hardware and invisible to software.
+> Refer to section 7.6 and table 7-12 for details."
+
+Yep, in hardware. It has to be since the stack will never know when the 
+bus-A and bus-B times are. They go by too quickly.
+
+> 
+> (Well, the referenced section and table look wrong; at least I do
+> not understand them...)
+> 
+> So at least the single-phase protocol is indeed implemented in
+> silicon. What about OHCI 1.0, PCILynx, dual-phase retry...?
+> Evidently, dual-phase retry might remain unhandled by both
+> hardware and software, so a log message might be worth a thought.
+
+See my other email also...
+
 
 
 
