@@ -1,37 +1,41 @@
-Subject: Re: libdc1394 file names
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030805073149.GA7775@localhost>
-References: <20030805073149.GA7775@localhost>
-Message-Id: <1060103154.30164.151.camel@dan>
+Subject: Re: support for deterministic control loop bus
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <3F2FBF13.8050804@cis.saic.com>
+References: <3F2FBF13.8050804@cis.saic.com>
+Message-Id: <1060096854.2451.153.camel@dell>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 10:08:08 2003
+Date: Tue Aug  5 08:23:04 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: bgothard@cis.saic.com
+Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 2003-08-05 at 03:31, Arne Caspari wrote:
-> Hello all!
-> 
-> It seems that libdc1394 version 0.9.1 installs the library as
-> "libdc1394_control.so.9.0.0" which is the same 
-> name and version as libdc1394 v.0.9.0. 
+On Tue, 2003-08-05 at 07:28, Benny M Gothard wrote:
+> Our program would like to use 1394 and supporting protocols to do hard 
+> real-time deterministic vehicle and payload control. Does the IPv41394 
+> (RFC 2734 )( or other protocols) support deterministic udp algorithms, 
+> does it use the isochronous portion of the 1394 bandwidth?  Does anyone 
 
-The two are really unrelated. The so version changes based upon API/ABI
-changes and levels of backwards compatibility (see libtool docs). The
-package version changes based upon project management: milestones,
-impact of revisions, etc.
+Short answer, no.  While IPv4 over 1394 does use an Iso channel for some
+things (ARP, broadcast, multicast), it does not use any Iso bandwidth. 
+It uses Async streams instead which are not deterministic.
 
-> How do I tell which version is actually installed?
+> know if the HW 1394 systems support zero-copy DMA? If these are true 
 
-by distro package management facilities, or if you are compiling your
-own tarball and have lost track yourself; then reinstall.
-If you need to test version for application functionality, then test for
-the specific feature. I suppose we could a version definition to the
-installed header as well.
+I believe the raw-iso API is zero-copy.
 
+> then we believe that if in our system design we limit the messaging to 
+> less than the bandwidth of the isochronous portion of the 1394 bandwidth 
+
+The isochronous mechanism is design to be deterministic to a certain
+degree.  You are guaranteed that an iso packet can be sent every 125
+us.  However, I do not believe that you are guaranteed when during the
+125 us frame that your packet will be sent however.
+
+> that we can have a deterministic control loop messaging system. Please 
+> advise and thank you for your support.
 
 
 
