@@ -1,43 +1,43 @@
-From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: cat /dev/dv1394 > pippo.dv --> kernel 2.4.19 crash
-Message-ID: <20021013001121.A20136@morpheus>
-References: <3DA5FE2B.50708@xmerlin.org> <1034290313.19067.6.camel@kino.dennedy.org> <1034481181.25481.21.camel@kino.dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1034290313.19067.6.camel@kino.dennedy.org>
+References: <3DA5FE2B.50708@xmerlin.org> 
+	<1034290313.19067.6.camel@kino.dennedy.org>
+Message-Id: <1034481181.25481.21.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1034481181.25481.21.camel@kino.dennedy.org>; from dan@dennedy.org on Sat, Oct 12, 2002 at 11:53:01PM -0400
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Oct 12 21:12:06 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Oct 12 21:01:05 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
+To: Dan Maas <dmaas@dcine.com>
 Cc: Christian Zoffoli <czoffoli@xmerlin.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-* Dan Dennedy (dan@dennedy.org) wrote:
-> I just noticed in some video recently captured through dv1394 an
-> alarming number of bad frames with misplaced blocks. I have not seen
-> this many problems before as I normally capture with raw1394, and I
-> don't recall seeing an issue with old versions of dv1394. I believe this
-> is a bug in dv1394, and I suspect if this surfaced when irq interrupt
-> handling changed.
+On Thu, 2002-10-10 at 18:51, Dan Dennedy wrote:
+> On Thu, 2002-10-10 at 18:24, Christian Zoffoli wrote:
+> > 
+> > On another machine the same operation works fine but I have some ruined 
+> > frames (some old block in the newer frame), the same problem when I try 
+> > to acquire the stream from my code.
+> 
+> This can occur due to dropped iso packets. Each packet is put into
+> proper place in the DV frame based upon DIF sequence identifiers. If a
+> packet is dropped then a previous frame's DIF block will be there. This
+> ensures a consistent number of bytes per frame as well as helping to
+> prevent sending invalid DV data thru a DV decoder like libdv. Dropped
+> iso packets can occur due to latency. A typical cause is that if you are
+> capturing to an IDE drive you do not have DMA enabled for the drive.
 
-Yes, I think you are on the right track... With the current dv1394
-reception code, I think the incoming buffer size is only 16 packets or
-so. That means if the recv interrupt task runs 16/8000 sec late, then
-we drop packets. Perhaps the new tasklet-based code causes more
-latency than before, when we were directly hooked on the IRQ handler.
+I just noticed in some video recently captured through dv1394 an
+alarming number of bad frames with misplaced blocks. I have not seen
+this many problems before as I normally capture with raw1394, and I
+don't recall seeing an issue with old versions of dv1394. I believe this
+is a bug in dv1394, and I suspect if this surfaced when irq interrupt
+handling changed. I'll investigate. I also need to capture this same
+footage using raw1394 to rule any tape medium issues.
 
-The "correct" way to handle reception, as I see it, is to use a much
-larger buffer (perhaps 1k-16k packets), and only ask for interrupts
-every 1000 packets or so, then copy all of the DIF blocks in one large
-batch operation. You may want to look at the rawiso code, which
-follows this basic design.
 
-I wish I could be of more help but I am very busy with 3D graphics
-stuff at the moment...
 
-Regards,
-Dan
 
 
 
