@@ -1,31 +1,30 @@
-From: Alois Flammensboeck <alois.flamme@gmx.de>
-Subject: How to break a isochronous transmission clean?
-MIME-Version: 1.0
-Message-Id: <200311181152.22043.alois.flamme@gmx.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [OOPS] sbp2/hotplug 2.6.0-test9
+Message-ID: <20031117223320.GH476@phunnypharm.org>
+References: <20031117220839.GA6501@indigita.com>
+Mime-Version: 1.0
+In-Reply-To: <20031117220839.GA6501@indigita.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 18 02:53:06 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Nov 17 15:13:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jim Radford <radford@indigita.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
-After two days of testing how i could break an persistent Connection I decided 
-to ask this mailinglist. With persistent I mean, that one Node is already 
-sending isochronous packets but the other node should abort receiveing 
-datapackets. At the moment I start isochronous operation by calling 
-raw1394_start_iso_rcv. Then I call raw1394_loop_iterate  as long as I want to 
-listen to the "datastream". Then I thought I only must call 
-raw1394_stop_iso_rcv to stop receiving. But it seems stop_iso_rcv is calling 
-loop_iterate many times to empty the buffer.? Is there any possibility to 
-stop the operation immediately?
+On Mon, Nov 17, 2003 at 02:08:42PM -0800, Jim Radford wrote:
+> I got this with the latest linux1384 svn on 2.6.0-test9.
 
-Please help
-Thanks
-Alois
+You'll need to test with latest code in our svn trunk. I wont be syncing
+to Linus until after 2.6.0 is released. I know that sucks, but that's
+the way things ended up.
 
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
