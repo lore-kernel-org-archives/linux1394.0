@@ -1,32 +1,65 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: New ISO xmit/recv API
-Message-ID: <002801c290af$6dd6deb0$b50aa8c0@mknecht>
+From: =?iso-8859-1?Q?Carsten_K=FCbler?= <kuebler@ira.uka.de>
+Subject: sendiso and ohci hangs.
+Message-ID: <JLEJKDDDJJPLMPDKAIMOEEPECAAA.kuebler@ira.uka.de>
 MIME-Version: 1.0
-In-Reply-To: <1037757168.5309.377.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 20 08:13:05 2002
+Date: Wed Nov 20 08:03:02 2002
 Content-Type: text/plain;
 	charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Steve Kinneberg' <kinnebergsteve@acmsystems.com>
-Cc: 'Linux1394dev' <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Steve,
-   Thanks. So right you are. My speaking without the spec in hand doesn't
-work.
+Hello,
 
-Cheers,
-Mark
+I try to use iso write with my ohci firewire card.
+I dumped an iso stram with dumpiso from a firewire camera.
+Then I tried to send this stream again with sendiso.
 
-<SNIP>
-The spec. defines channel 31 as a kind of global broadcast channel when
-sending GASP format data.  However, I believe that there is nothing in
-the spec. that forbids a protocol from allocating a channel from the IRM
-and using it to send async. stream data.  To allocate channel other than
-channel 31 for async. stream is to get it from the IRM and _not_
-allocate any bandwidth from the IRM.
-<SNIP>
+The first problem is that sendiso has a bug. The variable buffer has to be
+an unsigned char array instead of an char array (see send_file_once).
+Otherwise lenght becomes sometimes neg. values.
+
+
+void send_file_once(raw1394handle_t handle, int file)
+{
+...
+        static unsigned char buffer[BUF_SIZE + BUF_OVER];
+
+
+And it would be fine to see what will be send. I add
+
+...
+                        fprintf(stderr, "\rLen: %d  Ch: %d  Tag: %d  Sy:
+%d", length, channel, tag, sy);
+
+
+
+
+Now sendiso "works" fine, if I don't call raw1394_iso_write. If I call
+raw1394_iso_write linux freeze and I had to reset the computer. I'm not
+familar with debugging kernel-modules and I don't know how to find the
+error. I use ieee1394 694 and libraw 94.
+
+I also tried the ISOSender and ISOGetter examples from the mailing list.
+The output is
+
+ISOSender:
+iterate
+In handler
+iterate
+
+ISOGetter
+Iterate
+Iterate
+
+--> no iso transmission. isodump receive no iso transmission
+
+how can I use iso transmission?
+
+
+
+Carsten Kübler
 
 
 
