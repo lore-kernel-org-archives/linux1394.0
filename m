@@ -1,24 +1,23 @@
-Message-ID: <3DB9BA79.4020303@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+From: "Mark Knecht" <mknecht@controlnet.com>
+Subject: Digital Audio (alsa) over 1394
+Message-ID: <000201c27c6d$ef626e00$b50aa8c0@mknecht>
 MIME-Version: 1.0
-Subject: Re: Greetings
-References: <000001c27c6c$42545350$b50aa8c0@mknecht>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 25 14:42:02 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Oct 25 14:37:01 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: 'Manfred Weihs' <weihs@ict.tuwien.ac.at>, "'Michael D. Crawford'" <crawford@goingware.com>, linux1394-devel@lists.sourceforge.net
+To: "Linux-1394-Users (E-mail)" <linux1394-user@lists.sourceforge.net>, "Linux-1394-X-Dev (E-mail)" <linux1394-devel@lists.sourceforge.net>
 
-Mark Knecht wrote:
-> Yikes!! $290!!
+Hi,
+   Has anyone seen, heard, done or tried anything to do with delivering alsa
+type audio over 1394 yet?
 
-Oh, I forgot to mention, that Unibrain is rather expensive ;-)
+   Just thinking of how to solve an interesting problem.
 
-But they do sell pcilynx cards...
-
-Manfred
+Cheers,
+Mark
 
 
 
