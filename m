@@ -1,47 +1,74 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Panic while pinging from ip/1394
-Message-ID: <20040324123720.GC2255@phunnypharm.org>
-References: <20040324104026.24092.qmail@webmail7.rediffmail.com>
-Mime-Version: 1.0
-In-Reply-To: <20040324104026.24092.qmail@webmail7.rediffmail.com>
+Message-ID: <20040324104026.24092.qmail@webmail7.rediffmail.com>
+MIME-Version: 1.0
+From: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
+Reply-To: "Ramanathan  Ramakrishnan" <asm2raja@rediffmail.com>
+Subject: Panic while pinging from ip/1394 
+Content-type: multipart/alternative;
+	boundary="Next_1080124826---0-202.54.124.152-24085"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 24 06:13:25 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Mar 24 04:19:19 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ramanathan Ramakrishnan <asm2raja@rediffmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, Mar 24, 2004 at 10:40:26AM -0000, Ramanathan  Ramakrishnan wrote:
-> Hi all,
-> while pinging from a linux box loaded with ip/1394, against . I got a panic 
-> 
-> Kernel Bug at ieee1394_transactions.c:180 process ping (pid 1515, stack page=c3cab000.
-> 
-> Looking into it the line it happens is
-> 
-> BUG_ON(!test_and_clear(packet->tlabel, tp->pool));
-> 
-> Now why should this happen ie a tlabel of one packet gets cleared before the concerned packet clears it?. Steve any idea?. This bug has be eluding me for over a month
+ This is a multipart mime message
 
-I can't see how this would occur. Try changing that line to something
-like this:
 
-	if (unlikely(!test_and_clear(packet->tlabel, tp->pool)) {
-		printk(KERN_CRIT "ieee1394: Error clearing packet tlabel: %d\n",
-			packet->tlabel);
-		BUG();
-	}
+--Next_1080124826---0-202.54.124.152-24085
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
 
-Then let's see if the tlabel is just plain invalid. You could also add
-the tlabel mask in there so we can see what the table looks like.
+<P>
+Hi all,<BR>
+while pinging from a linux box loaded with ip/1394, against . I got a panic=
+ <BR>
+<BR>
+Kernel Bug at ieee1394_transactions.c:180 process ping (pid 1515, stack pag=
+e=3Dc3cab000.<BR>
+<BR>
+Looking into it the line it happens is<BR>
+<BR>
+BUG_ON(!test_and_clear(packet-&gt;tlabel, tp-&gt;pool));<BR>
+<BR>
+Now why should this happen ie a tlabel of one packet gets cleared before th=
+e concerned packet clears it?. Steve any idea?. This bug has be eluding me =
+for over a month<BR>
+<BR>
+Regards<BR>
+Ramanathan.R=20
+</P>
+<br><br>
+<A target=3D"_blank" HREF=3D"http://clients.rediff.com/signature/track_sig.=
+asp"><IMG SRC=3D"http://ads.rediff.com/RealMedia/ads/adstream_nx.cgi/www.re=
+diffmail.com/inbox.htm@Bottom" BORDER=3D0 VSPACE=3D0 HSPACE=3D0 HEIGHT=
+=3D74 WIDTH=3D496></a>
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+--Next_1080124826---0-202.54.124.152-24085
+Content-type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
+
+Hi all,
+while pinging from a linux box loaded with ip/1394, against . I got a panic=
+=20
+
+Kernel Bug at ieee1394_transactions.c:180 process ping (pid 1515, stack pag=
+e=3Dc3cab000.
+
+Looking into it the line it happens is
+
+BUG_ON(!test_and_clear(packet->tlabel, tp->pool));
+
+Now why should this happen ie a tlabel of one packet gets cleared before th=
+e concerned packet clears it?. Steve any idea?. This bug has be eluding me =
+for over a month
+
+Regards
+Ramanathan.R=20=
+
+--Next_1080124826---0-202.54.124.152-24085--
+
 
 
 
