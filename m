@@ -1,40 +1,61 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Several bugs fixed for ieee1394
-Message-ID: <20040213003301.GF716@phunnypharm.org>
-References: <20040212201139.GC716@phunnypharm.org> <20040212233315.GA2599@codepoet.org>
+Subject: Re: Finding nodes on Bus
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1076601288.3848.10.camel@dell.kberg.us>
+References: <200402120902.00486.alois.flamme@gmx.de>
+	 <21242.1076575089@www51.gmx.net>  <200402121003.44766.alois.flamme@gmx.de>
+	 <1076601288.3848.10.camel@dell.kberg.us>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-G7V3he5OYRanaMWCPU8P"
+Message-Id: <1076630366.2897.2.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <20040212233315.GA2599@codepoet.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 16:44:01 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Feb 12 16:02:01 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Erik Andersen <andersen@codepoet.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Alois Flammensboeck <alois.flamme@gmx.de>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Feb 12, 2004 at 04:33:15PM -0700, Erik Andersen wrote:
-> On Thu Feb 12, 2004 at 03:11:39PM -0500, Ben Collins wrote:
-> > A problem with bus_for_each_dev() and how nodemgr.c was using it ended
-> > up causing us quite a few problems. The bus_for_each_dev() function was
-> > not handling it well when being passed a starting device, and things got
-> > kind of screwy.
-> > 
-> > This fixes the recent "Badness in kobject_get" problems, aswell as
-> > problems with multiple SBP-2 devices, and also SBP-2 devices that had
-> > LUN directories.
-> > 
-> > Linus has the fix, so I expect to see it in bk soon.
-> 
-> Is this a 2.6.x only thing, or is it also relevant to 2.4.x?
+--=-G7V3he5OYRanaMWCPU8P
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Only relevant to 2.6.x.
+On Thu, 2004-02-12 at 10:54, Steve Kinneberg wrote:
+> On Thu, 2004-02-12 at 01:03, Alois Flammensboeck wrote:
+> > > Try raw1394_get_port_info(), and then for every port
+> > > raw_1394_get_nodecount().
+> >=20
+> > That is clear but where can I find Vendor-Id's and the Node-Names from =
+these=20
+> > nodes like I can get it from config rom for the local node and like i c=
+an see=20
+> > it on /proc/bus/ieee1394/devices ?
+>=20
+> If you look for a set of messages from Ben and myself sent on February
+> 2, with the subject "Re: libraw1394 config rom update patches - take 2",
+> you will find that 2 of them have a file attached called csr_dump.c.  It
+> will dump the complete ConfigROM contents of all attached nodes.  I
+> recommend using the version in Ben's email.  To build it, you will need
+> a copy of csr1212.c and csr1212.h from the trunk line of the kernel code
+> and link it against libraw1394 version 0.10.0.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Just in case this approach is too bleeding edge for you, also try
+librom1394 from the libavc1394 package at
+http://sf.net/projects/libavc1394/
+It contains example programs that scan the bus.
+
+
+--=-G7V3he5OYRanaMWCPU8P
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQBALBNeRYZi/OsSN+sRAh2ZAKCZE4pVx+SsgEwVZ0qn+IxWvUFIRwCcDb3u
+/D1cnpDWXI/wPT2Wp4YlQhE=
+=wxqh
+-----END PGP SIGNATURE-----
+
+--=-G7V3he5OYRanaMWCPU8P--
+
 
 
 
