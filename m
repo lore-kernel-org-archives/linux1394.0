@@ -1,40 +1,40 @@
-In-Reply-To: <20040602025626.GH11678@phunnypharm.org>
-References: <DB3BD9C8-B376-11D8-8085-000A95B342EC@monitzer.com> <20040602025626.GH11678@phunnypharm.org>
-Mime-Version: 1.0 (Apple Message framework v618)
-Message-Id: <AEDFA118-B454-11D8-8034-000A95B342EC@monitzer.com>
-From: Andreas Monitzer <1394@monitzer.com>
-Subject: Re: Hotplugging in a 2.6 kernel module
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: HDD not detected in kernel >=2.6.4
+Message-ID: <20040602025832.GI11678@phunnypharm.org>
+References: <200406012325.27531.Andreas.Klauer@metamorpher.de>
+Mime-Version: 1.0
+In-Reply-To: <200406012325.27531.Andreas.Klauer@metamorpher.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun  1 22:22:01 2004
-Content-Type: text/plain; charset=US-ASCII; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Jun  1 20:39:06 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Andreas Klauer <Andreas.Klauer@metamorpher.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Jun 02, 2004, at 04:56, Ben Collins wrote:
+On Tue, Jun 01, 2004 at 11:25:27PM +0200, Andreas Klauer wrote:
+> Hi,
+> 
+> I have an Oxford911 enclosure which holds two devices, 
+> one HDD and one DVD recorder, as Master/Slave pair on
+> a single IDE cable. In 2.6.2 and 2.6.3 both work fine.
+> 
+> However, in Linux 2.6.4 and up to 2.6.7-r2 (most recent
+> SVN version of Linux1394 drivers), the HDD is no longer
+> detected. The DVD recorder still works, though.
 
-> So is there a device that matches that vendor/model? Have you cat the
-> vendor and model nodes in the sysfs directory for that device, and also
-> checked the /lib/modules/<ver>/modules.ieee1394map file to make sure it
-> lists your mapping? Maybe you need to run depmod -a.
+Sounds like the same problem I was looking at last week (was that you?).
+Something changed in the way that the sbp2 device handles LUN's and it
+is only seeing the second LUN (lun 1, not seeing lun 0).
 
-Hi,
+I can try tracking this down, but someone else may get time before I do.
 
-Thanks for the reply; I had verified everything possible.
-I've already discovered the cause: I had the raw1394 driver compiled 
-into the kernel, it took over my device without notice and didn't let 
-my driver get to it. Now raw1394 is a module, and everything works 
-fine.
-It seems that the hotplugging system wasn't built (tested) for 
-compiled-in drivers, my iPod didn't work either as long as the 
-sbp2-driver was inside the kernel, that was fixed by moving it into a 
-module.
-
-
-regards,
-andy
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
