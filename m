@@ -1,30 +1,26 @@
-From: Dan Christian <Daniel.A.Christian@NASA.gov>
-Reply-To: Daniel.A.Christian@NASA.gov
-Subject: Re: image capture and hubs
-References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com> <20030618211736.33b83385.billfink@mindspring.com> <1055992875.1363.102.camel@dell>
-In-Reply-To: <1055992875.1363.102.camel@dell>
+Message-ID: <3EF60B98.3050004@exavio.com.cn>
+From: Peter Yao <peter@exavio.com.cn>
 MIME-Version: 1.0
-Message-Id: <200306231039.30123.Daniel.A.Christian@NASA.gov>
+Subject: how should we complete scsi command when dead bit is set in status
+ block?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 23 10:40:15 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Sun Jun 22 05:04:06 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>, Bill Fink <billfink@mindspring.com>
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-My email has been a bit messed up.  I got your patch from the 6-20 out 
-of the archives.
+Hi,
 
-It works for me.  Linux is now taking root every time.  I can use my 
-cameras through a hub.  
+when dead bit is set in sbp2's status block, and the scsi status in 
+status block is good , should we complete the scsi command with 
+SBP2_SCSI_STATUS_GOOD(as the current code does)? Or the scsi status 
+should be discarded and complete the scsi command as 
+SBP2_SCSI_STATUS_BUSY to give it a retry? I did some tests and it seemed 
+that we should do as the latter.
 
-I've tried two different make of hubs and cameras, and everything works 
-fine for me.
+thanks.
 
-Thanks!
--Dan
 
 
 
