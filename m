@@ -1,28 +1,33 @@
-Message-Id: <200403042102.i24L2jc1017874@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: hang on everything past 2.4.20
-In-Reply-To: <1078351274.1656.13.camel@eclerk.csail.mit.edu>
-MIME-Version: 1.0
+From: Jonathan Wolfe <jwolfe@graphics.csail.mit.edu>
+In-Reply-To: <20040303220753.GI1078@phunnypharm.org>
+References: <1078176495.1943.6.camel@eclerk.csail.mit.edu>
+	 <20040301221514.GJ1078@phunnypharm.org>
+	 <1078182615.1644.17.camel@eclerk.csail.mit.edu>
+	 <20040301232426.GM1078@phunnypharm.org>
+	 <1078351274.1656.13.camel@eclerk.csail.mit.edu>
+	 <20040303220753.GI1078@phunnypharm.org>
+Message-Id: <1078432429.1680.2.camel@eclerk.csail.mit.edu>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  4 13:19:03 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Thu Mar  4 12:55:01 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: jwolfe@graphics.csail.mit.edu
+To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On  3 Mar, Jonathan Wolfe wrote:
-> r809 causes what looks to be the same hang that I've experienced, and it
-> happened when I tried to switch modes in Coriander (I'm running 0.99 and
-> using the raw1394 mode, by the way).
+> Ok, what if you get the latest in the 2.4 branch and comment out the
+> line in ohci1394.c that looks like this:
 > 
-> This rev was: "merge the rawiso implementation from trunk ohci1394.c". 
+>        .isoctl =               ohci_isoctl,
+> 
+> Do things work then?
 
-Does this rawiso merge require updates of the userspace (libs)?
--- 
-Stefan Richter
--=====-=-=-- --== --=--
-http://arcgraph.de/sr/
+Yes, although Coriander now displays the Receive rate as always 0 (I
+assume because the signal to actually begin transmitting did not go
+through).  I put the line back and hung when I clicked Display after
+already hitting Receive and Start.
 
 
 
