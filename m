@@ -1,60 +1,59 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="========GMXBoundary142851065084050"
-Subject: [PATCH] last missing part of iso_recv_flush() function
-Message-ID: <14285.1065084050@www38.gmx.net>
+Subject: Re: Deprecating speed map
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <3F7B4887.4000805@bitplanet.net>
+References: <3F7B4887.4000805@bitplanet.net>
+Message-Id: <1065048920.6656.588.camel@stevek.sncorp.intranet.com>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Oct  2 01:42:03 2003
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-This is a MIME encapsulated multipart message -
-please use a MIME-compliant e-mail program to open it.
-
-Dies ist eine mehrteilige Nachricht im MIME-Format -
-bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
-
---========GMXBoundary142851065084050
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
-
-Hi, 
- 
-my raw1394_iso_recv_flush() patch already made it into svn, both libraw1394
-and ieee1394 modules. 
-The only thing which is missing is the header entry in raw1394.h 
-Patch attached, please apply. 
- 
-Bye 
-Alex 
- 
- 
- 
-
--- 
-NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
-Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
-
-Jetzt kostenlos anmelden unter http://www.gmx.net
-
-+++ GMX - die erste Adresse für Mail, Message, More! +++
---========GMXBoundary142851065084050
-Content-Type: text/x-diff; name="raw1394.h.iso_recv_flush.patch"
+Date: Wed Oct  1 15:56:03 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="raw1394.h.iso_recv_flush.patch"
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-LS0tIHNyYy9yYXcxMzk0LmgJVGh1IFNlcCAxMSAwNDo0NzoyMiAyMDAzCisrKyBmbHVzaF9wYXRj
-aC9yYXcxMzk0LmgJVGh1IE9jdCAgMiAxMDo0NDo1NSAyMDAzCkBAIC0xMzUsNiArMTM1LDkgQEAg
-aW50IHJhdzEzOTRfaXNvX3htaXRfd3JpdGUocmF3MTM5NGhhbmRsZQogLyogd2FpdCB1bnRpbCBh
-bGwgcXVldWVkIHBhY2tldHMgaGF2ZSBiZWVuIHNlbnQgKi8KIGludCByYXcxMzk0X2lzb194bWl0
-X3N5bmMocmF3MTM5NGhhbmRsZV90IGhhbmRsZSk7CiAKKy8qIGZsdXNoIGFsbCBhbHJlYWR5IHJl
-Y2VpdmVkIGlzbyBwYWNrZXRzIGZyb20ga2VybmVsIGludG8gdXNlciBzcGFjZSovCitpbnQgcmF3
-MTM5NF9pc29fcmVjdl9mbHVzaChyYXcxMzk0aGFuZGxlX3QgaGFuZGxlKTsKKwogdm9pZCByYXcx
-Mzk0X2lzb19zdG9wKHJhdzEzOTRoYW5kbGVfdCBoYW5kbGUpOwogdm9pZCByYXcxMzk0X2lzb19z
-aHV0ZG93bihyYXcxMzk0aGFuZGxlX3QgaGFuZGxlKTsKIAo=
-
---========GMXBoundary142851065084050--
-
-
+T24gV2VkLCAyMDAzLTEwLTAxIGF0IDE0OjM1LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
+Og0KPiBIaSwNCj4gDQo+IEFub3RoZXIgdGhpbmcgSSdsZCBsaWtlIHRvIGRpc2N1c3MsIGluIHJl
+bGF0aW9uIHRvIHRoZSBpbmNyZW1lbnRhbCBidXMgDQo+IHNjYW4gYWxnb3JpdGhtLCBpcyBkZXBy
+ZWNhdGluZyB0aGUgc3BlZWQgbWFwLiAgV2hlbiBJIHNheSBzcGVlZCBtYXAsIEkgDQo+IHNwZWNp
+ZmljYWxseSBtZWFuIHRoZSBhZGRyZXNzIHJhbmdlIGZyb20gMHhmZmZmZjAwMDIwMDAgdG8gDQo+
+IDB4ZmZmZmYwMDAzMDAwLCB3aGVyZSByZW1vdGUgbm9kZXMgY2FuIGxvb2t1cCBtYXggcGh5IHNw
+ZWVkIGJldHdlZW4gYW55IA0KPiB0d28gbm9kZXMuICBJbnRlcm5hbGx5LCB3ZSB3aWxsIG9mIGNv
+dXJzZSBzdGlsbCBuZWVkIHRoZSBhYmlsaXR5IHRvIA0KPiBjb21wdXRlIHRoZSBtYXggc3BlZWQg
+d2UgY2FuIHVzZSB0byBzZW5kIHBhY2tldHMgdG8gYSBkZXN0aW5hdGlvbiBub2RlLg0KPiANCj4g
+VGhlIDEzOTRhLTIwMDAgYW1lbmRtZW50IHRvIHRoZSBzdGFuZGFyZCBvYnNvbGV0ZXMgdGhlIHNw
+ZWVkIG1hcCANCj4gKHNlY3Rpb24gMTAuMjQpLCBzaW5jZSB3aXRoIHRoZSBpbnRyb2R1Y3Rpb24g
+b2YgdGhlIGxpbmtfc3BkIGZpZWxkIGluIA0KPiB0aGUgYnVzIGluZm8gYmxvY2ssIHRoZSBpbmZv
+cm1hdGlvbiBpbiB0aGUgc3BlZWQgbWFwIGNvdWxkIGJlIGludmFsaWQuDQo+IA0KPiBXaXRoIHRo
+ZSBpbmNyZW1lbnRhbCBidXMgc2NhbiBpbiBwbGFjZSwgSSB3YW50IHRvIHVzZSB0aGUgdG9wb2xv
+Z3kgZ3JhcGggDQo+IHRvIGNhbGN1bGF0ZSB0aGUgc3BlZWQgbWFwLCBhbmQgdGhlIGJ1aWxkX3Nw
+ZWVkX21hcCgpIGZ1bmN0aW9uIGluIA0KPiBpZWVlMTM5NF9jb3JlLmMgd2lsbCBoYXZlIHRvIGdv
+LiAgV2hlbiB0aGUgc3BlZWQgbWFwIGNhbGN1bGF0aW9uIGlzIA0KPiBiYXNlZCBvbiB0aGUgdG9w
+b2xvZ3kgZ3JhcGggc3RydWN0dXJlLCB3ZSBjYW4gYmV0dGVyIHN1cHBvcnQgdGhlIA0KPiBsaW5r
+X3NwZCBwYXJhbWV0ZXIsIHNpbmNlIHdlIG9ubHkgbmVlZCB0byByZWFkIGl0IG9uIHRoZSBpbml0
+aWFsIGRldmljZSANCj4gcHJvYmUuICBMaWtld2lzZSwgdGhlIHRvcG9sb2d5IGdyYXBoIGJldHRl
+ciBzdXBwb3J0cyBwcm9wZXIgMTM5NGIgc3BlZWQgDQo+IGNhbGN1bGF0aW9uLCB3aGVyZSB5b3Ug
+aGF2ZSB0byBzZW5kIHBoeSByZW1vdGUgYWNjZXNzIHBhY2tldHMgdG8gcmVhZCANCj4gb3V0IHBv
+cnQgc3BlZWRzIGZvciBhIHJlbW90ZSBwaHkuICBUaGUgcG9ydCBzcGVlZHMgY2FuIGJlIHN0b3Jl
+ZCBpbiB0aGUgDQo+IHRvcG9sb2d5IGdyYXBoIHN0cnVjdHVyZSwgc28gd2UgYWxzbyBvbmx5IG5l
+ZWQgdG8gcmVhZCB0aGVtIG9uIHRoZSANCj4gaW5pdGlhbCBkZXZpY2UgcHJvYmUuDQo+IA0KPiBJ
+dCBpcyBwb3NzaWJsZSB0byBjYWxjdWxhdGUgYWxsIHRoZSBtYXggc3BlZWRzIHdpdGggdGhlIHRv
+cG9sb2d5IG1hcCANCj4gY29kZSwgYnV0IEknbGQgcmF0aGVyIG5vdCBzdXBwb3J0IGl0LiBJIGRv
+bid0IHRoaW5rIHRoZSBzcGVlZCBtYXAgaXMgDQo+IHVzZWQgbXVjaCAoSSBoYXZlbid0IHNlZW4g
+YW55IGRldmljZSBhY2Nlc3MgaXQpLCBidXQgd2UgY291bGQgcmVnaXN0ZXIgDQo+IGFuIGFkZHJl
+c3MgaGFuZGxlciBmb3IgdGhlIHNwZWVkX21hcCB0aGF0IGp1c3QgcmV0dXJucyBTMTAwLCBzbyB3
+ZSBkb24ndCANCj4gYnJlYWsgb2xkIGFwcGxpY2F0aW9ucyB0aGF0IG5lZWQgdGhpcy4gQmVzaWRl
+cywgdGhlIHNwZWVkIG1hcCB0YWtlcyB1cCANCj4gNGtiIG9mIG1lbW9yeSB0aGF0IGNvdWxkIGJl
+IHNldCBmcmVlLCByZWN5Y2xlZCBvciBkb25hdGVkIHRvIGNoYXJpdHkuDQo+IA0KPiBUaG91Z2h0
+cz8NCg0KU291bmRzIGdvb2QgdG8gbWUuICBBIHF1aWNrIGdyZXAgb2YgdGhlIGtlcm5lbCBjb2Rl
+IHNob3dzIHRoYXQgZXRoMTM5NA0KYW5kIHNicDIgYXJlIHRoZSBvbmx5IHVzZXJzIG9mIGl0IGFu
+ZCBhIGR1bW15IHZhbHVlIGNvdWxkIGJlIHVzZWQgaW4gdGhlDQpldGgxMzk0IGNhc2UgYW55d2F5
+IHNpbmNlIGl0IG9ubHkgbG9va3MgdXAgdGhlIHNwZWVkIG9mIGRhdGEgcGFja2V0cw0KZGVzdGlu
+ZWQgZm9yIGl0c2VsZi4gIElmIHRoZXJlIGFyZSBubyB1c2VyIHNwYWNlIHVzZXJzIG9mIFNQRUVE
+X01BUCB0aGVuDQpzaW1wbHkgY2h1Y2tpbmcgaXQgb3V0IHRoZSB3aW5kb3cgYW5kIG5vdCBoYW5k
+bGluZyByZXF1ZXN0cyB0byB0aGF0DQphZGRyZXNzIHJhbmdlIHdvdWxkIGJlIGNvbXBsaWFudCB3
+aXRoIDEzOTRhLTIwMDAuDQoNCkp1c3QgbXkgMiBjZW50cy4NCi0tIA0KU3RldmUgS2lubmViZXJn
+DQpBQ00gU3lzdGVtcywgSW5jLg0KKDkxNikgNDYzLTc5ODcNCmtpbm5lYmVyZ3N0ZXZlIGF0IGFj
+bXN5c3RlbXMgZG90IGNvbQ0KDQo=
 
 
