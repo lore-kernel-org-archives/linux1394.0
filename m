@@ -1,35 +1,34 @@
-Message-ID: <42386FA8.9070403@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
+Message-ID: <34165.63.168.60.138.1110983078.squirrel@www.dennedy.org>
 Subject: Re: video1394 single-buffer patch for kernel 2.6.9
-References: <OFAC326FAF.4A5BB83E-ONC1256FC6.004CFC43-C1256FC6.004D595A@philips.com> <34165.63.168.60.138.1110983078.squirrel@www.dennedy.org>
-In-Reply-To: <34165.63.168.60.138.1110983078.squirrel@www.dennedy.org>
+From: "Dan Dennedy" <dan@dennedy.org>
+In-Reply-To: <OFAC326FAF.4A5BB83E-ONC1256FC6.004CFC43-C1256FC6.004D595A@philips.com>
+References: <OFAC326FAF.4A5BB83E-ONC1256FC6.004CFC43-C1256FC6.004D595A@philips.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 16 09:41:54 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Wed Mar 16 06:26:04 2005
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: markus.tavenrath@philips.com
+To: markus.tavenrath@philips.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> I need a patch against
-> the latest version of ieee1394 you can get. If you can not get ieee1394
-> from our subversion due to ongoing DNS issues, then please use kernel
-> 2.6.11 with the -mm patch. Or convince some libdc1394 developers to bring
-> your patch up to this version.
+Markus wrote:
+> I've ported my single-buffer patch to kernel 2.6.9. As always I've
+> testes  receiving, but not transmitting images. Could you give me some
+> feedback if  it will be integrated into further versions, and if not,
+> what is missing  to make it acceptable.
 
-As long as the DNS problem is not fixed, the Subversion server should be
-accessible as svn://206.246.247.150/ieee1394/ . The current revision of
-the linux1394.org repo (rev 1269) is also available as a snapshot
-tarball here: http://me.in-berlin.de/~s5r6/linux1394/
-And there is a bk repo which is probably in sync with linux1394.org:
-http://linux-1394.bkbits.net/
--- 
-Stefan Richter
--=====-=-=-= --== =----
-http://arcgraph.de/sr/
+I started testing your patch, but it needs to merge against the latest
+version of ieee1394, the patch did not cleanly apply at all, and it looked
+like it would take a while to merge manually. I have been extremely busy
+lately so I deferred the task for some later time. I need a patch against
+the latest version of ieee1394 you can get. If you can not get ieee1394
+from our subversion due to ongoing DNS issues, then please use kernel
+2.6.11 with the -mm patch. Or convince some libdc1394 developers to bring
+your patch up to this version. Otherwise, I do not think I am afraid I may
+never get around to it.+-DRD-+
+
+
 
 
 
