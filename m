@@ -1,42 +1,47 @@
-Subject: Re: sbp2 isue in config-rom branch
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <Pine.LNX.4.44.0401232128091.3103-100000@c-12-118.fx.ro>
-References: <Pine.LNX.4.44.0401232128091.3103-100000@c-12-118.fx.ro>
-Message-Id: <1074889527.6604.161.camel@stevek.sncorp.intranet.com>
+From: Jean Delvare <khali@linux-fr.org>
+Subject: Message about PCILynx in kernel config
+Message-Id: <20040123210520.08108f9f.khali@linux-fr.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 27 01:56:58 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Jan 26 22:48:34 2004
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ivanm@fx.ro
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: LKML <linux-kernel@vger.kernel.org>
 
-On Fri, 2004-01-23 at 11:36, Ivan Milicin wrote:
-> On Fri, 23 Jan 2004, Steve Kinneberg wrote:
-> > I finally got your first message. :)  To answer your question about
-> > whether sbp2 and eth1394 protocols can co-exist on a 1394 bus, the
-> > answer is they should.  If they don't then there is a bug in the code. 
-> > eth1394 may have some problems with communicating immediately after a
-> > bus reset.  That problem should eventually clear up when the IP layer
-> > sends out an ARP request.
-> I've tested a little this new version (with the csr check commented out) 
-> and it seems that it behaves better than the previous in eth1394 and sbp2
-> co-habitation and responds well to BUSRESET stress. I saw a lot
-> of changes in nodemgr in the last version and I think that helped.
+Hi all,
 
-I'm glad to hear it.  I was a bit nervous about the nodemgr changes as
-they hadn't been heavily tested yet, particularly the sbp2 related
-changes.
+This is a proposed patch to alter the conditions under which the PCILynx
+message is displayed while configuring Linux 2.6. The way it is now, a
+user with PCI and I2C both disabled will see a message stating that
+"PCILynx requires I2C". If the user goes to the I2C section and selects
+I2C, then comes back to the IEEE 1394 section, the message will have
+disappeared (because I2C isn't missing anymore) but the PCILynx option
+will not show (because PCI is still not selected).
 
-Thanks,
+I think it might be confusing, so I suggest that the message shouldn't
+be displayed at all if PCI isn't selected. And here's a simple patch
+that does just this. Built against and tested on Linux 2.6.2-rc1.
+
+Thanks for your attention.
+
+--- linux-2.6.2-rc1/drivers/ieee1394/Kconfig.orig	2004-01-22 10:37:43 +0100
++++ linux-2.6.2-rc1/drivers/ieee1394/Kconfig	2004-01-22 10:43:10 +0100
+@@ -52,7 +52,7 @@
+ 	depends on IEEE1394
+ 
+ comment "Texas Instruments PCILynx requires I2C"
+-	depends on IEEE1394 && I2C=n
++	depends on PCI && IEEE1394 && I2C=n
+ 
+ config IEEE1394_PCILYNX
+ 	tristate "Texas Instruments PCILynx support"
+
+
 -- 
-Steve Kinneberg
-ACM Systems
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
-
-
+Jean Delvare
+http://www.ensicaen.ismra.fr/~delvare/
 
 
 
