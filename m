@@ -1,45 +1,48 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <200402120902.00486.alois.flamme@gmx.de>
-Subject: Re: Finding nodes on Bus
-Message-ID: <21242.1076575089@www51.gmx.net>
+From: Isaac Claymore <clay@exavio.com.cn>
+Subject: [Patch] a teeny-weeny one
+Message-ID: <20040212083348.GB536@exavio.com.cn>
+Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="GvXjxJ+pjyke8COw"
+Content-Disposition: inline
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 00:40:02 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 12 00:32:05 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alois Flammensboeck <alois.flamme@gmx.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: IEEE 1394 <linux1394-devel@lists.sourceforge.net>
 
-> Hi, 
-> Sorry if this Question was asked before and is now in the repository at  
-> sourceforge but the listsearch at sourceforge isn't really good. 
-> Now, I'm wondering how I can find other nodes on the bus. I thought I must
+--GvXjxJ+pjyke8COw
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
 
->  
-> only read at adress 0xFFFFF00000400 on every node to get the config-rom 
-> but I  
-> can only read from the localnode at this address. (So in this case I could
+As the subject suggects, it's a trivial thing I caught when I read the
+code just now.
 
-> even use raw1394_get_config_rom)). Can anyone tell me how to scan the bus 
-> for existing nodes? 
->  
-> Thanks in advance 
-> Alois 
->  
- 
-Try raw1394_get_port_info(), and then for every port
-raw_1394_get_nodecount(). 
-raw1394.h is your friend :-) 
- 
-Bye 
-Alex 
->  
+The diff was made against the svn trunk.
 
 -- 
-GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
-jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
 
+Regards, Isaac
+()  ascii ribbon campaign - against html e-mail
+/\                        - against microsoft attachments
+
+--GvXjxJ+pjyke8COw
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: attachment; filename="teeny.diff"
+
+Index: ieee1394_core.c
+===================================================================
+--- ieee1394_core.c	(revision 1125)
++++ ieee1394_core.c	(working copy)
+@@ -517,7 +517,7 @@
+                 quadlet_t *data;
+                 size_t size=packet->data_size+packet->header_size;
+ 
+-                data = kmalloc(packet->header_size + packet->data_size, GFP_ATOMIC);
++                data = kmalloc(size, GFP_ATOMIC);
+                 if (!data) {
+                         HPSB_ERR("unable to allocate memory for concatenating header and data");
+                         return -ENOMEM;
+
+--GvXjxJ+pjyke8COw--
 
 
 
