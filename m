@@ -1,34 +1,59 @@
-From: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Subject: Re: Subversion
-References: <20040610114126.25907.qmail@web41504.mail.yahoo.com>
-In-Reply-To: <20040610114126.25907.qmail@web41504.mail.yahoo.com>
-MIME-Version: 1.0
-Message-Id: <200406101437.45828.Andreas.Klauer@metamorpher.de>
+From: Hugo Villeneuve <hugo@hugovil.com>
+Subject: Re: Stopping isochronous transmission
+Message-Id: <20040606194232.5fe8c375.hugo@hugovil.com>
+In-Reply-To: <1086534278.2380.2.camel@kino.dennedy.org>
+References: <20040604215622.2823a448.hugo@hugovil.com>
+	<1086534278.2380.2.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 10 05:38:12 2004
-Content-Type: text/plain;
-  charset="windows-1252"
+Date: Sun Jun  6 16:43:02 2004
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Am Thursday 10 June 2004 13:41 schrieb loom raymond:
-> The http subversion page seems to be down,
-> http://www.linux1394.org/viewcvs/ dose any one have
-> the same problem
+On Sun, 06 Jun 2004 11:04:38 -0400
+Dan Dennedy <dan@dennedy.org> wrote:
 
-Yeah, looks like the repository is damaged or locked?
+> On Fri, 2004-06-04 at 21:56, Hugo Villeneuve wrote:
+> > Hi,
+> > 
+> > 	I'm using the new raw iso API to transmit isochronous packets. When I
+> > want to stop the isochronous transmission, how can I do this? I
+> > haven't seen a function in libraw1394 for stopping isochronous
+> > transmission? I have tried raw1394_iso_stop(), but then I canno't
+> > restart the isochronous transmission after that (I must restart the
+> > application).
+> 
+> An obvious thing to try is to shutdown and re-init before trying to
+> restarting.
 
-~#> svn checkout svn://svn.linux1394.org/ieee1394/trunk/ ieee1394
-svn: Berkeley DB error while opening 'nodes' table for 
-filesystem /home/svn/ieee1394/db:
-Cannot allocate memory
+The obvious thing to do for me, given no documentation, was to try stop, not shutdown. With raw1394_iso_stop(), I was re-initializing before restarting. I replaced raw1394_iso_stop() with raw1394_iso_shutdown(), and now it works. Wouldn't it be simpler if there was a function for stopping isochronous transmission, as there is a function for stopping isochronous reception?
 
-CC to the devel list, I suppose they are the only ones who can fix this ;-)
+Hugo.
 
-Andreas
+
+> 
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by the new InstallShield X.
+> >From Windows to Linux, servers to mobile, InstallShield X is the one
+> installation-authoring solution that does it all. Learn more and
+> evaluate today! http://www.installshield.com/Dev2Dev/0504
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+-- 
+------------------
+ Hugo Villeneuve
+
+ hugo@hugovil.com
+ www.hugovil.com
+------------------
 
 
 
