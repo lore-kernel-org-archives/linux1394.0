@@ -1,34 +1,41 @@
-From: Jody McIntyre <scjody@modernduck.com>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: svn wedged?
-Message-ID: <20050305180732.GG1111@conscoop.ottawa.on.ca>
-References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal>
+Message-ID: <20050305023009.GA29804@internal>
+References: <200503042320.j24NKiiF003392@einhorn.in-berlin.de> <20050304232908.GB7673@starks.org>
 Mime-Version: 1.0
-In-Reply-To: <20050304162344.GA28236@internal>
+In-Reply-To: <20050304232908.GB7673@starks.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar  5 10:08:38 2005
+Date: Fri Mar  4 20:40:36 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Jonathan Stark <stark1394@starks.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Mar 04, 2005 at 11:23:45AM -0500, Ben Collins wrote:
-> I surely hope it is not diverging from the main repository. I don't want
-> our users to have to use bk to get the latest patches.
+On Fri, Mar 04, 2005 at 03:29:08PM -0800, Jonathan Stark wrote:
+> Quoting Stefan Richter (stefanr@s5r6.in-berlin.de):
+> > > Join subversion devel and find out why it keeps getting wedged :)
+> > 
+> > I expected something more trivial, somehow... ;-)
+> 
+> Sorry; my joining of linux1394-devel was one message too late to
+> get Ben's direct email and respond to him offlist ...
+> 
+> Are you using BDB or FSFS?  I've seen BDB lock up and cause issues 
+> in the past.  If you're already using FSFS, then perhaps someone does 
+> need to go look at the subversion-devel list :)
 
-It diverges only when SVN is down.  Right now, there's one patch in SVN
-that's not yet in BK, and there are two patches in BK that are not yet
-in SVN.  SVN has been down every time I've tried it for over a week, but
-I'll certainly sync it with BK when it comes back.
+I switched to fsfs today, so we'll see how that goes. I also installed
+websvn at the below URL, to test that in place of viewcvs aswell.
 
-Another place where the latest patches (but no revision history) can be
-found is in the -mm kernel series:
-http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/
+http://www.linux1394.org/websvn/
 
-Look in the broken-out directory for bk-ieee1394.patch .
-
-Jody
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
