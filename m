@@ -1,37 +1,56 @@
-Subject: Re: Hotplug patch
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <41B5D3A6.5090303@osdl.org>
-References: <1102317667.1842.23.camel@spiff>
-	 <1102392832.6743.31.camel@kino.dennedy.org>  <41B5D3A6.5090303@osdl.org>
-Message-Id: <1102467771.4251.6.camel@kino.dennedy.org>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
+Subject: Re: [libiec61883] amdtp receive using the rawiso API
+Message-Id: <20041207142908.10070e60.hvilleneuve@cvds.com>
+In-Reply-To: <20041207113832.6e4ec197.hvilleneuve@cvds.com>
+References: <20041205232033.748587fa.hugo@hugovil.com>
+	<22310.64.6.108.100.1102370548.squirrel@www.dennedy.org>
+	<20041206230837.60b638fd.hugo@hugovil.com>
+	<1102394426.6743.40.camel@kino.dennedy.org>
+	<20041207113832.6e4ec197.hvilleneuve@cvds.com>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec  7 17:09:00 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec  7 11:41:23 2004
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Randy.Dunlap" <rddunlap@osdl.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Hugo Villeneuve <hvilleneuve@cvds.com>
+Cc: dan@dennedy.org, linux1394-devel@lists.sourceforge.net
 
-On Tue, 2004-12-07 at 08:00 -0800, Randy.Dunlap wrote:
-> For eth1394, ah, I just looked and I don't see why a change is
-> needed (now).  It now says:
-> config IEEE1394_ETH1394
-> 	tristate "Ethernet over 1394"
-> 	depends on IEEE1394 && EXPERIMENTAL && INET
-> and INET cannot be set without NET being set.
-> 
-> I suggest that you drop the "SELECT NET" patch.
+On Tue, 7 Dec 2004 11:38:32 -0500
+Hugo Villeneuve <hvilleneuve@cvds.com> wrote:
 
-It was not added for eth1394, although that seems like a logical
-conclusion. Rather, it was added because various routines in ieee1394
-core are using skb and because making NET a dependency only can be
-confusing in the menuconfig and xconfig - like how do I turn this sucker
-on?
-Actually, I see now it was Adrian Bunk who had submitted it. Please,
-what do you recommend now?
+> 	It seems my device is at fault. Here at work, I have a separate machine =
+onto which I can analyze isochronous packets, and the garbage comes from my=
+ device. The reason it was working is that I think the old version kept rec=
+eiving despite errors, and the new one has more stringent checks. I probabl=
+y won't have time to work on this problem for the next few days.
+
+	I now have a working device. The isochronous packets it sends are valid, c=
+onfirmed with the iso packets analyzer. I have put traces at the start and =
+end of the amdtp receive handler inside libiec61883. This is what I got:
+
+libiec61883: amdtp_recv_handler() entry
+libiec61883: CIP headers valids.
+libiec61883: amdtp_recv_handler() exit (result=3D0)
+
+	It seems that the handler is never called a second time, even though the r=
+eturn value is OK and isochronous packets are still sent by the device with=
+out errors. Any idea what can cause the handle to not be called again?
+
+	Hugo.
 
 
+--=20
+------------------------------------
+ Hugo Villeneuve
+ Concepteur de produits, mat=E9riel /
+ Product developer, hardware
+
+ CVDS Inc.
+ (514) 426-7879 ext.242
+ hvilleneuve@cvds.com
+ www.cvds.com
+------------------------------------
 
 
 
