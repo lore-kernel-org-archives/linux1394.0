@@ -1,44 +1,89 @@
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-Subject: Re: [libdc1394-devel] iSight single capture blocks
-Message-ID: <20040304091302.GA2352@localhost>
-Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
-References: <Pine.GSO.4.58.0403031352550.729@tardis-a02.ee.ethz.ch> <1078327725.387.24.camel@spiff>
-Mime-Version: 1.0
-In-Reply-To: <1078327725.387.24.camel@spiff>
+Message-ID: <20040304052734.66573.qmail@web60305.mail.yahoo.com>
+From: Girish Wadhwani <gwadh@yahoo.com>
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+In-Reply-To: <1078340597.2480.31.camel@marksmusic.myvnc.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  4 01:28:02 2004
+Date: Wed Mar  3 21:42:02 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <markknecht@comcast.net>
+Cc: Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
+Hello,
 
-> Hi Stephan,
+> Write your letter and copy a few of our email
+> addresses on the letter.
+> You have my permission. Maybe Dan, Ben, Stefan and a
+> few others wouldn't
+> have a problem with this. We're a group. It's not
+> just you. It will
+> likely look a bit better than just an email coming
+> from one guy.
+Sure, I can do that. I actually sent M-audio an email
+a while back asking for documentation but didn't get a
+reply. I don't think I sent it to the right person
+within M-audio. Who do you think would be the right
+person to send it to? 
+
+Can anybody let me know if I could use your addresses
+in the email?
+
+Cheers,
+Girish 
+ 
+> Just my 2 cents...
 > 
-> On Wed, 2004-03-03 at 14:04, Stephan Moser wrote:
+> Good luck,
+> Mark
+> > 
+> > -Girish 
+> > 
+> > 
+> > __________________________________
+> > Do you Yahoo!?
+> > Yahoo! Search - Find what youre looking for faster
+> > http://search.yahoo.com
+> > 
+> > 
+> >
+>
+-------------------------------------------------------
+> > SF.Net is sponsored by: Speed Start Your Linux
+> Apps Now.
+> > Build and deploy apps & Web services for Linux
+> with
+> > a free DVD software kit from IBM. Click Now!
+> >
+>
+http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> >
+>
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 > 
-> It took some time to tweak libdc to ba able to handle the iSight and now
-> the new firmware does not work? Damned, those guys from apple... ;-)
 > 
-> Unfortunately I don't have an upgraded iSight so I can't make more
-> tests. Do you need a Mac to upgrade the firmware (I guess you do)?
+> 
+>
+-------------------------------------------------------
+> SF.Net is sponsored by: Speed Start Your Linux Apps
+> Now.
+> Build and deploy apps & Web services for Linux with
+> a free DVD software kit from IBM. Click Now!
+>
+http://ads.osdn.com/?ad_id=1356&alloc_id=3438&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+>
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-It would be _great_ if anybody can snoop the update process with a firewire 
-sniffer ( eg. nosy from www.bitplanet.org/nosy ) and send me this log. 
 
-I would then be able to write an update app for linux.
-Please send it to me privately ( not to the list ) since the firmware is 
-copyrighted - but I also own an iSight so I bet it should be ok if someone 
-sends me the firmware this way. 
-
-Btw. I already have some code to get the audio part of the iSight working 
-( just dumps the raw samples to a file ). If anybody is interested in writing an 
-audio driver for the iSight, I can share this code. 
-
- -Arne
-
+__________________________________
+Do you Yahoo!?
+Yahoo! Search - Find what you’re looking for faster
+http://search.yahoo.com
 
 
 
