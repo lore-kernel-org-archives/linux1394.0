@@ -1,74 +1,68 @@
-Message-Id: <200403021952.i22JqWoV032392@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: 1394 ipod: transmit packet size 8 is too big
-In-Reply-To: <1078186424.2088.21.camel@tarm.stanford.edu>
+Message-ID: <4044DB44.4000702@controlnet.com>
+From: Mark Knecht <mknecht@controlnet.com>
 MIME-Version: 1.0
-Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-846930886-1078257313=:6281"
-Content-Transfer-Encoding: BINARY
+Subject: Re: Takers on converting dv/amdtp/video1394 to rawiso code?
+References: <20040301225323.12070.qmail@web60301.mail.yahoo.com>	 <4043C797.3020909@bitplanet.net> <4043CD22.3090607@controlnet.com>	 <4043CF1A.3090907@bitplanet.net> <1078192599.2800.1.camel@marksmusic.myvnc.com> <4044D5ED.3000906@bitplanet.net>
+In-Reply-To: <4044D5ED.3000906@bitplanet.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar  2 12:06:07 2004
+Date: Tue Mar  2 11:20:07 2004
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: casebolt@stanford.edu
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: Mark Knecht <markknecht@comcast.net>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
----1463798016-846930886-1078257313=:6281
-Content-Type: TEXT/plain; charset=us-ascii
+Kristian Høgsberg wrote:
+> Mark Knecht wrote:
+> 
+>> On Mon, 2004-03-01 at 16:02, Kristian Høgsberg wrote:
+>>
+>>> There's a PCI card version available from
+>>>
+>>> http://fwdepot.com/thestore/product_info.php/products_id/481
+>>>
+>>> ... it's $62.  I'm sure an adapter card would work as well, and
+>>> it's a pretty standard device, but I've never worked with those
+>>> myself.
+>>>
+>>> Kristian
+>>
+>>
+>> Thanks very much for the pointer. That was quick.
+> 
+> 
+> Well, I've searched for those before, so I had the link already :)
+> 
+>> I ordered one for work. 3 day shipping, so maybe by early next week
+>> I'll be able to say whether the card works OK or not.
+> 
+> 
+> I haven't tried the card from fwdepot.com so I'm looking forward to hear 
+> how it works.
+> 
+> Kristian
+> 
+> 
 
-On  1 Mar, Tarmigan Casebolt wrote:
->> > Chipset: Via VT6306
->> > 
->> > More relevant dmesg (after plugging in three times):
->> >> ohci1394: $Rev: 1131 $ Ben Collins <bcollins@debian.org>
->> >> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[177]
->> > MMIO=[fafff800-faffffff]  Max Packet=[2]
-[...]
-> Thanks, the patch worked and I can now mount the ipod as an hfsplus
-> partition as `mount -t hfsplus /dev/sdb /mnt/ipod`
+The order process was good. I got email confirmation of the order within 
+minutes and they sent another email this morning saying it had been 
+shipped. Can't ask for much more than that.
 
-Would you please restore the original ohci1394.c and then test
-the new patch attached here?
+If I had a complaint it would be that they are located in Georgia (I 
+think - from memory) but charged me CA sales tax. Maybe they keep 
+inventory here in CA so they would be required to do this, but I had 
+hoped to save that last $5. ;-)
 
-Instead of overwriting max_packet with a fixed value, this patch
-merely changes the order of OHCI register reads and writes. Maybe
-the VT6306 r46 and the Linux driver don't agree on a certain
-sentence in the OHCI specification.
+Anyway, very good so far.
 
-Thank you very much,
--- 
-Stefan Richter
--=====-=-=-- --== ---=-
-http://arcgraph.de/sr/
+Any comments about Arne's observation of lock-ups using nosy while the 
+bus is doing Iso? Does nosy support Iso? (I hope so! Very necessary for 
+the 1394 audio type work I think...)
 
----1463798016-846930886-1078257313=:6281
-Content-Type: TEXT/plain; name="maxpacket.diff"
-Content-Disposition: attachment; filename="maxpacket.diff"
+Anyway, thanks for your help.
 
---- ohci1394.c.orig	2004-03-01 20:29:15.000000000 +0100
-+++ ohci1394.c	2004-03-02 20:45:16.276347968 +0100
-@@ -539,10 +539,6 @@
- 	/* Set the Config ROM mapping register */
- 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->csr_config_rom_bus);
- 
--	/* Now get our max packet size */
--	ohci->max_packet_size = 
--		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
--
- 	/* Don't accept phy packets into AR request context */ 
- 	reg_write(ohci, OHCI1394_LinkControlClear, 0x00000400);
- 
-@@ -595,6 +591,10 @@
- 	/* Enable link */
- 	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_linkEnable);
- 
-+	/* Now get our max packet size */
-+	ohci->max_packet_size = 
-+		1<<(((reg_read(ohci, OHCI1394_BusOptions)>>12)&0xf)+1);
-+
- 	buf = reg_read(ohci, OHCI1394_Version);
- #ifndef __sparc__
- 	sprintf (irq_buf, "%d", ohci->dev->irq);
-
----1463798016-846930886-1078257313=:6281--
+Cheers,
+Mark
 
 
 
