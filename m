@@ -1,26 +1,41 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: Programming using the firewire interface
-Message-ID: <20030419221005.B18167@morpheus>
-References: <3EA0D92C.1050800@okstate.edu> <1050749731.407.2.camel@hobbes> <3EA18F3D.4090603@okstate.edu>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.4.21-pre6 with Rev 893 hangs on load of ohci1394
+Message-ID: <20030420012431.GF2528@phunnypharm.org>
+References: <qwwfzoe13nf.fsf@decibel.fi.muni.cz> <20030419231348.GB2528@phunnypharm.org> <qwwbrz212eb.fsf@decibel.fi.muni.cz> <20030420000755.GD2528@phunnypharm.org> <qww65pa102z.fsf@decibel.fi.muni.cz> <20030420003219.GE2528@phunnypharm.org> <qwwznmmyoew.fsf@decibel.fi.muni.cz>
 Mime-Version: 1.0
-In-Reply-To: <3EA18F3D.4090603@okstate.edu>; from joseos@okstate.edu on Sat, Apr 19, 2003 at 11:02:37AM -0700
+In-Reply-To: <qwwznmmyoew.fsf@decibel.fi.muni.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 19 19:11:03 2003
+Date: Sat Apr 19 18:36:06 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jose Sanchez <joseos@okstate.edu>
-Cc: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>, linux1394-devel@lists.sourceforge.net
+To: Petr Konecny <pekon@informatics.muni.cz>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> dc1394_control.h:28:32: libraw1394/raw1394.h: No such file or directory
+On Sun, Apr 20, 2003 at 02:59:19AM +0200, Petr Konecny wrote:
+> >>>>> Ben Collins (Ben) said:
+> 
+>  Ben> On Sun, Apr 20, 2003 at 02:31:16AM +0200, Petr Konecny wrote:
+>  >> >>>>> Ben Collins (Ben) said:
+>  >> 
+>  Ben> Does it happen without any devices attached, and if not what occurs
+>  Ben> after loading ohci1394 and then attaching a device? Is hotplug enabled?
+>  Ben> If so, disable it to make sure the lockup is in ieee1394/ohci1394 and
+>  Ben> not in some module loaded by hotplug for an attached device.
+>  >> Hangs without any devices and with /bin/true in /proc/sys/kernel/hotplug.
+> 
+>  Ben> I can reproduce it with an SMP kernel on a UP machine. I'll take it from
+>  Ben> here, thanks.
+> One more datapoint: Rev 866 works.
 
-You need to install libraw1394. Either install it as a package from
-your Linux distro, or download and compile the latest version from our
-SVN repository (http://www.linux1394.org).
+And 867 doesn't?
 
-Regards,
-Dan
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
