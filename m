@@ -1,28 +1,32 @@
-Message-Id: <200303052252.h25MqX07026550@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Western Digital 200GB Firewire and multihost access
-In-Reply-To: <003601c2e348$ae408690$6500a8c0@Sotec01>
+Message-ID: <3E667D47.2090801@goingware.com>
+From: "Michael D. Crawford" <crawford@goingware.com>
 MIME-Version: 1.0
+Subject: Re: Endianess Question?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar  5 14:54:26 2003
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Mar  5 14:38:12 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: rkab@optimumcomputing.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On  5 Mar, Roman Kab wrote:
-> sbp2.c modified sbp2_exclusive_login=0 on both systems [...]
-> Trying to load on both machine one will find the drive and the second will
-> not.
+One of my current clients just designed a board with a TI firewire chip.  When 
+he did, he was suprised to find that the chip's datasheet labeled the data pins 
+backwards from the way it's normally done.  That is, the most significant bit 
+was D0 and the least significant bit was D31.
 
-The IDE bridge in the drive has to support that feature, too. (It
-must support 'multiple initiators' if I'm not mistaken.) Not to
-mention the capabilities of the filesystem to be used.
+I asked around about this for him, and was told that the data sheet was 
+correct, if unconventional.
+
+Could something like that be your problem?
+
+Mike
 -- 
-Stefan Richter
--=====-=--== --== --=-=
-http://arcgraph.de/sr/
+Michael D. Crawford
+GoingWare Inc. - Expert Software Development and Consulting
+http://www.goingware.com/
+crawford@goingware.com
+
+      Tilting at Windmills for a Better Tomorrow.
 
 
 
