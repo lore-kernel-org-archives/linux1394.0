@@ -1,75 +1,42 @@
-From: Hugo Villeneuve <hvilleneuve@cvds.com>
 Subject: Re: Allocating isochronous channel
-Message-Id: <20050204095239.098bfea6.hvilleneuve@cvds.com>
+From: Dan Dennedy <dan@dennedy.org>
 In-Reply-To: <6C619789D6357C40AF45D739DF78FAAA35BD51@vwagwox00008.vw.vwg>
 References: <6C619789D6357C40AF45D739DF78FAAA35BD51@vwagwox00008.vw.vwg>
+Message-Id: <1107528087.13371.17.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb  4 06:53:15 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Feb  4 06:48:26 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Girndt, Lars (K-EFE)" <lars.girndt@volkswagen.de>
+Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-Have a look at libiec61883 for a way to allocate channels. More specificall=
-y, look in the cmp.c source file for the iec61883_channel_modify() function.
-
-	Hugo.
-
-
-On Fri, 4 Feb 2005 15:37:39 +0100
-"Girndt, Lars (K-EFE)" <lars.girndt@volkswagen.de> wrote:
-
+On Fri, 2005-02-04 at 15:37 +0100, Girndt, Lars (K-EFE) wrote:
 > Hello,
->=20
+> 
 > I'm investigating real-time communication with firewire for my diploma
-> thesis. At the moment i'm trying to setup an isochronous channel. I alrea=
-dy
-> know, that i have to query the irm with read and lock to aquire a channel=
-.=20
->=20
+> thesis. At the moment i'm trying to setup an isochronous channel. I already
+> know, that i have to query the irm with read and lock to aquire a channel. 
+> 
 > Are there already any api calls implemented to allocate a channel or do i
-> have to do it by myself? And in the latter case: i've already tried this =
-by
+> have to do it by myself? And in the latter case: i've already tried this by
 > calling
->=20
+
+There is an API call in userspace in libiec61883 in our Subversion.
+While a first release is not officially available, it is quite strong
+already. See the function iec61883_channel_modify() in:
+http://www.linux1394.org/viewcvs/libiec61883/trunk/src/cmp.c?view=auto
+
 > hpsb_read(host,host->irm_id,generation, CSR_CHANNELS_AVAILABLE_HI,
 > 		    &val,sizeof(quadlet_t));
->=20
+> 
 > but somehow it ain't work. Could you explain me, what i have done wrong?
->=20
-> With regards,
->=20
-> Lars Girndt
->=20
-> ----
->=20
-> Lars Girndt
-> Volkswagen AG
-> Electronic Research
->=20
->=20
-> -------------------------------------------------------
-> This SF.Net email is sponsored by: IntelliVIEW -- Interactive Reporting
-> Tool for open source databases. Create drag-&-drop reports. Save time
-> by over 75%! Publish reports on the web. Export to DOC, XLS, RTF, etc.
-> Download a FREE copy at http://www.intelliview.com/go/osdn_nl
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+You need to add CSR_CHANNELS_AVAILABLE_HI to the constant
+CSR_REGISTER_BASE.
 
 
---=20
-------------------------------------
- Hugo Villeneuve
- Concepteur de produits, mat=E9riel /
- Product developer, hardware
-
- CVDS Inc.
- (514) 426-7879 ext.242
- hvilleneuve@cvds.com
- www.cvds.com
-------------------------------------
 
 
 
