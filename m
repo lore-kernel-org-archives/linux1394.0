@@ -1,40 +1,139 @@
-From: Michael Born <michael.born@stud.uni-hannover.de>
-Subject: Re: Hamamatsu ORCA Firewire Camera doesn't work (coriander v0.32)
-References: <200305221542.26957.michael.born@stud.uni-hannover.de> <1053701134.2157.47.camel@ha008>
-In-Reply-To: <1053701134.2157.47.camel@ha008>
+From: a.neundorf-work@gmx.net
 MIME-Version: 1.0
-Message-Id: <200305261112.07029.michael.born@stud.uni-hannover.de>
+Content-Type: multipart/mixed; boundary="========GMXBoundary112581053939955"
+Subject: [PATCH] Re: arm_register() problem with big memory areas
+Message-ID: <11258.1053939955@www67.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 26 02:25:01 2003
-Content-Type: text/plain;
-  charset="iso-8859-15"
-Content-Transfer-Encoding: 8bit
+Date: Mon May 26 02:07:01 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Thanks for your responses.
+This is a MIME encapsulated multipart message -
+please use a MIME-compliant e-mail program to open it.
 
-I will try out the example programs and report what happened.
+Dies ist eine mehrteilige Nachricht im MIME-Format -
+bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
 
-Here are some further information about the camera.
+--========GMXBoundary112581053939955
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 
-http://www.hamamatsu.de/kameras/orca_1394/orca1394l.pdf
+> Hi! 
+>    
+> > The kmalloc() call fails. Unfortunately I'm no kernel hacker (at least 
+> until 
+> > now), but the kmalloc man page  
+> > says something about a maximum size of 128k, so this seems to be the 
+> > problem.  
+> > What has to be done to fix this problem ?  
+> > In my first stupid attempt I simply replaced the kmalloc() call with a 
+> > vmalloc() call, then libraw1394 crashed.  
+ 
+Ok, as I said it was my stupid first attempt. 
+Changing the kfree()s to vfree()s fixed the crasg and seems to make it work
+for me ( I thought I wouldn't call 
+any functions which would free the memory again so I thought I wouldn't have
+to care for this for testing 
+purposes, but obviously I was wrong). 
+I attached the diff against the cvs version of arm.c for kernel 2.4. 
+ 
+> > Any help is very appreciated.  
+>  
+> I write PATH for it, see thread in this list of 8 Apr 2003 
+>  
+> Subject: [PATCH] Raw1394 big ARM blocks, ioctl and mmap access to it. 
+ 
+I had a quick look at it, it seems you do even more, the simple change from
+kmalloc() to vmalloc() seems to 
+work for me. 
+ 
+Bye 
+Alex 
+  
 
-I've got a manual that hase some more data:
-- camera operates Format 7 modes: Mode 0 (normal), Mode 1 (2x2 binning), Mode 
-2 (4x4 binning) and Mode 3 (8x8 binning)
-- camera supports partial scanning (sub array scan): only that subarray will 
-be readout - framerate increases
+-- 
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+Bitte lächeln! Fotogalerie online mit GMX ohne eigene Homepage!
+--========GMXBoundary112581053939955
+Content-Type: text/x-diff; name="raw1394.c.diff"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="raw1394.c.diff"
 
-this works with the (dongled) Windows software from Hamammatsu (Hi-Pic).
+LS0tIHJhdzEzOTQuYwlGcmkgTWF5ICAyIDE1OjMxOjM4IDIwMDMKKysrIC91c3Ivc3JjL2xpbnV4
+L2RyaXZlcnMvaWVlZTEzOTQvcmF3MTM5NC5jCU1vbiBNYXkgMjYgMTE6NTc6NTIgMjAwMwpAQCAt
+MjUsNiArMjUsMTAgQEAKICAqICAgICAgICBidXNyZXNldCBub3RpZmljYXRpb24gY29udHJvbCAo
+c3dpdGNoIG9uL29mZikKICAqICAgICAgICBidXNyZXNldCB3aXRoIHNlbGVjdGlvbiBvZiB0eXBl
+IChzaG9ydC9sb25nKQogICogICAgICAgIHJlcXVlc3RfcmVwbHkKKyAqIEFsZXhhbmRlciBOZXVu
+ZG9yZiA8bmV1bmRvcmZAa2RlLm9yZz4KKyAqICAgICAgICB1c2Ugdm1hbGxvYygpL3ZmcmVlKCkg
+aW5zdGVhZCBvZiBrbWFsbG9jKCkva2ZyZWUoKQorICogICAgICAgIGZvciBhZGRyX3NwYWNlX2J1
+ZmZlciB0byBiZSBhYmxlIHRvIG1hcCBtZW1vcnkgYXJlYXMKKyAqICAgICAgICBsYXJnZXIgdGhh
+biAxMjhrCiAgKi8KIAogI2luY2x1ZGUgPGxpbnV4L2tlcm5lbC5oPgpAQCAtMTU3OSw5ICsxNTgz
+LDkgQEAgc3RhdGljIGludCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICAg
+ICAgICAgIHJldHVybiAoLUVOT01FTSk7CiAgICAgICAgIH0gCiAgICAgICAgIC8qIGFsbG9jYXRp
+b24gb2YgYWRkcl9zcGFjZV9idWZmZXIgKi8KLSAgICAgICAgYWRkci0+YWRkcl9zcGFjZV9idWZm
+ZXIgPSAodTggKilrbWFsbG9jKHJlcS0+cmVxLmxlbmd0aCxTTEFCX0tFUk5FTCk7CisgICAgICAg
+IGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyID0gKHU4ICopdm1hbGxvYyhyZXEtPnJlcS5sZW5ndGgp
+OwogICAgICAgICBpZiAoIShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcikpIHsKLSAgICAgICAgICAg
+ICAgICBrZnJlZShhZGRyKTsKKyAgICAgICAgICAgICAgICB2ZnJlZShhZGRyKTsKICAgICAgICAg
+ICAgICAgICByZXEtPnJlcS5sZW5ndGggPSAwOwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVO
+T01FTSk7CiAgICAgICAgIH0KQEAgLTE1OTMsNyArMTU5Nyw3IEBAIHN0YXRpYyBpbnQgYXJtX3Jl
+Z2lzdGVyKHN0cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAgICAgICAvKiBpbml0OiB1c2VyIC0+
+IGtlcm5lbCAqLwogICAgICAgICAgICAgICAgIGlmIChjb3B5X2Zyb21fdXNlcihhZGRyLT5hZGRy
+X3NwYWNlX2J1ZmZlcixpbnQycHRyKHJlcS0+cmVxLnNlbmRiKSwKICAgICAgICAgICAgICAgICAg
+ICAgICAgIHJlcS0+cmVxLmxlbmd0aCkpIHsKLSAgICAgICAgICAgICAgICAgICAgICAgIGtmcmVl
+KGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICAgICAgICAgIHZmcmVl
+KGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAgICAgICAgICAgICAgIGtmcmVl
+KGFkZHIpOwogICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUZBVUxUKTsKICAgICAg
+ICAgICAgICAgICB9CkBAIC0xNjM0LDcgKzE2MzgsNyBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3Rl
+cihzdHJ1Y3QgZmlsZV9pbmZvCiAgICAgICAgIH0KICAgICAgICAgaWYgKHNhbWVfaG9zdCkgewog
+ICAgICAgICAgICAgICAgIC8qIGFkZHJlc3NyYW5nZSBvY2N1cGllZCBieSBzYW1lIGhvc3QgKi8K
+LSAgICAgICAgICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAg
+ICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAg
+IGtmcmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhv
+c3RfaW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUFMUkVBRFkp
+OwpAQCAtMTY2OSw3ICsxNjczLDcgQEAgc3RhdGljIGludCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZp
+bGVfaW5mbwogICAgICAgICAgICAgICAgICAgICAgICAgaW50MnB0cigmYWRkci0+c3RhcnQpLHNp
+emVvZih1NjQpKSkgewogICAgICAgICAgICAgICAgICAgICAgICAgcHJpbnRrKEtFUk5fRVJSICJy
+YXcxMzk0OiBhcm1fcmVnaXN0ZXIgZmFpbGVkICIKICAgICAgICAgICAgICAgICAgICAgICAgICAg
+ICAgICIgYWRkcmVzcy1yYW5nZS1lbnRyeSBpcyBpbnZhbGlkIC0+IEVGQVVMVCAhISFcbiIpOwot
+ICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwor
+ICAgICAgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwog
+ICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAgICAgICAgICAgICAgICAgICAg
+ICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAg
+ICAgICAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUZBVUxUKTsKQEAgLTE2ODcsNyArMTY5MSw3
+IEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAg
+ICAgIGxpc3RfYWRkX3RhaWwoJmFkZHItPmFkZHJfbGlzdCwgJmZpLT5hZGRyX2xpc3QpOwogICAg
+ICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgIERCR01TRygiYXJtX3JlZ2lzdGVyIGZhaWxl
+ZCBlcnJubzogJWQgXG4iLHJldHZhbCk7Ci0gICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRk
+cl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2Vf
+YnVmZmVyKTsKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgICAgICAgICBz
+cGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAg
+ICAgICAgIHJldHVybiAoLUVBTFJFQURZKTsgCkBAIC0xNzYxLDcgKzE3NjUsNyBAQCBzdGF0aWMg
+aW50IGFybV91bnJlZ2lzdGVyKHN0cnVjdCBmaWxlX2luCiAgICAgICAgIGlmIChhbm90aGVyX2hv
+c3QpIHsKICAgICAgICAgICAgICAgICBEQkdNU0coImRlbGV0ZSBlbnRyeSBmcm9tIGxpc3QgLT4g
+c3VjY2VzcyIpOwogICAgICAgICAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xpc3QpOwot
+ICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAg
+ICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAg
+a2ZyZWUoYWRkcik7CiAgICAgICAgICAgICAgICAgZnJlZV9wZW5kaW5nX3JlcXVlc3QocmVxKTsg
+LyogaW1tZWRpYXRlIHN1Y2Nlc3Mgb3IgZmFpbCAqLwogICAgICAgICAgICAgICAgIHNwaW5fdW5s
+b2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CkBAIC0xNzc2LDcgKzE3ODAs
+NyBAQCBzdGF0aWMgaW50IGFybV91bnJlZ2lzdGVyKHN0cnVjdCBmaWxlX2luCiAgICAgICAgIERC
+R01TRygiZGVsZXRlIGVudHJ5IGZyb20gbGlzdCAtPiBzdWNjZXNzIik7CiAgICAgICAgIGxpc3Rf
+ZGVsKCZhZGRyLT5hZGRyX2xpc3QpOwogICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZo
+b3N0X2luZm9fbG9jaywgZmxhZ3MpOwotICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1
+ZmZlcik7CisgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAg
+a2ZyZWUoYWRkcik7CiAgICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0KHJlcSk7IC8qIGltbWVk
+aWF0ZSBzdWNjZXNzIG9yIGZhaWwgKi8KICAgICAgICAgcmV0dXJuIHNpemVvZihzdHJ1Y3QgcmF3
+MTM5NF9yZXF1ZXN0KTsKQEAgLTI0MzMsNyArMjQzNyw3IEBAIHN0YXRpYyBpbnQgcmF3MTM5NF9y
+ZWxlYXNlKHN0cnVjdCBpbm9kZSAKICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAg
+REJHTVNHKCJyYXcxMzk0X3JlbGVhc2U6IGRlbGV0ZSBhZGRyX2VudHJ5IGZyb20gbGlzdCIpOwog
+ICAgICAgICAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xpc3QpOwotICAgICAgICAgICAg
+ICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICB2ZnJl
+ZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7
+CiAgICAgICAgIH0gLyogd2hpbGUgKi8KICAgICAgICAgc3Bpbl91bmxvY2tfaXJxKCZob3N0X2lu
+Zm9fbG9jayk7Cg==
 
-Best regards
-Michael
-
-PS: I should retest coriander concerning the error messages. There were 2 
-Start ISO buttons in different places. The first one generated the "ISO not 
-properly restarted" message, while the second reported nothing ...
-
+--========GMXBoundary112581053939955--
 
 
 
