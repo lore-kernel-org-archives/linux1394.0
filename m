@@ -1,32 +1,31 @@
-From: Jody McIntyre <linux1394@modernduck.com>
 Subject: Re: Receiving reads/writes with libraw1394
-Message-ID: <20040707011704.GI18792@conscoop.ottawa.on.ca>
-References: <20040706214204.GH18792@conscoop.ottawa.on.ca> <1089161424.9796.139.camel@arch.dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040706214204.GH18792@conscoop.ottawa.on.ca>
+References: <20040706214204.GH18792@conscoop.ottawa.on.ca>
+Message-Id: <1089161424.9796.139.camel@arch.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1089161424.9796.139.camel@arch.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul  6 18:18:11 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Jul  6 17:51:19 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
+To: Jody McIntyre <linux1394@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jul 06, 2004 at 08:50:24PM -0400, Dan Dennedy wrote:
+On Tue, 2004-07-06 at 17:42, Jody McIntyre wrote:
+> I am using libraw1394 in an attempt to control an mLAN device from
+> Linux.  Sending reads and writes to other devices is obvious, but 
+> I can not figure out how to receive reads or writes from devices.  Can
+> anyone point me to functions, documentation, or sample code that might
+> help?  Sorry if this is an obvious question but I have looked around and
+> can't find any code that does this.
+> 
+You are probably interested in address range mapping features in
+libraw1394. You can register callbacks for operations on the address
+ranges that you map. Also, you might be interested in our lbiec61883
+with amdtp support, which is under development.
 
-> You are probably interested in address range mapping features in
-> libraw1394. You can register callbacks for operations on the address
-> ranges that you map. Also, you might be interested in our lbiec61883
-> with amdtp support, which is under development.
 
-Thanks for the pointer.  Yes, I am interested in libiec61883's amdtp
-support and have been following your posts here.  What would be even
-nicer would be a way to have an amdtp device show up as an ALSA sound
-device, but I haven't looked into how hard that would be.  I'm still on
-the first step of getting the mLan device to send amdtp data :)
-
-Jody
 
 
 
