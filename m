@@ -1,40 +1,95 @@
-From: Dan Christian <Daniel.A.Christian@NASA.gov>
-Reply-To: Daniel.A.Christian@NASA.gov
-Subject: Re: image capture and hubs
-References: <LCEIIHMNDMMNBIKJGOEKKEICDMAA.matt.pujol@lsil.com> <200306181721.49592.Daniel.A.Christian@NASA.gov> <20030618211736.33b83385.billfink@mindspring.com>
-In-Reply-To: <20030618211736.33b83385.billfink@mindspring.com>
+Message-Id: <200306192210.h5JMAInX008450@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Fix for preempt compiling not in yet (2.4)?
+In-Reply-To: <1056050956.4999.4.camel@paragon.slim>
 MIME-Version: 1.0
-Message-Id: <200306191510.48364.Daniel.A.Christian@NASA.gov>
+Content-Type: MULTIPART/mixed; BOUNDARY="-1463798016-1804289383-1056060706=:1398"
+Content-Transfer-Encoding: BINARY
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 19 15:12:21 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Thu Jun 19 15:11:22 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: mattp@lsil.com, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-I tried this, but it usually reconfigures the same way.  The hub is the 
-"root".  About one in ten times, it comes up with one of the cameras as 
-root ( image capture still doesn't work).  
+---1463798016-1804289383-1056060706=:1398
+Content-Type: TEXT/plain; charset=us-ascii
 
-This is an embedded system.  Even if it did reconfigure right some of 
-the time, it still wouldn't be good enough.  I need to be able to 
-configure it right every time.
+On 19 Jun, Jurgen Kramer wrote:
+> I thought I saw something in list a couple of weeks ago about some
+> #ifdefs in the IEEE1394 source specific for compiling with preemption.
 
-The only way that I got Linux to be the root was to unplug everything 
-else.  As soon as I plug in the hub, something else becomes root.
+That would be the posting of Dan Dennedy, April 26
+http://sourceforge.net/mailarchive/message.php?msg_id=4432531
 
--Dan
+and of me, June 09 + June 11, with a trivial patch similar to
+that below.
 
-On Wednesday 18 June 2003 18:17, Bill Fink wrote:
-> Hi Dan,
->
-> Yeah, I've run into the same type of problem and also noticed there's
-> no longer an "attempt-root" parameter.  In my case I was able to
-> workaround the problem by using gscanbus to do a bus reset which
-> then put the Linux OHCI-1394 node at the top of the tree, and then
-> my dv1394 device (a Sony DV media converter) would work once more.
+> It's not in the current 2.4 CVS version. Is this only included in
+> the 2.5 version?
+> 
+> I am missing an #include <linux/sched.h> in csr.c
+
+It is neither in branches/* nor in trunk.
+
+> Maybe the same #ifdef construction as in 2.5 can be used for 2.4?
+
+I guess the #include could be unconditional. I suggested
+#ifdef CONFIG_PREEMPT more for the reason of self-documentation.
+-- 
+Stefan Richter
+-=====-=--== -==- =--==
+http://arcgraph.de/sr/
+
+---1463798016-1804289383-1056060706=:1398
+Content-Type: TEXT/plain; name="csr.h_preempt.diff"
+Content-Disposition: attachment; filename="csr.h_preempt.diff"
+
+Index: trunk/csr.h
+===================================================================
+--- trunk/csr.h	(revision 964)
++++ trunk/csr.h	(working copy)
+@@ -2,6 +2,10 @@
+ #ifndef _IEEE1394_CSR_H
+ #define _IEEE1394_CSR_H
+ 
++#ifdef CONFIG_PREEMPT
++#include <linux/sched.h>
++#endif
++
+ #define CSR_REGISTER_BASE  0xfffff0000000ULL
+ 
+ /* register offsets relative to CSR_REGISTER_BASE */
+Index: branches/linux-2.4/csr.h
+===================================================================
+--- branches/linux-2.4/csr.h	(revision 964)
++++ branches/linux-2.4/csr.h	(working copy)
+@@ -2,6 +2,10 @@
+ #ifndef _IEEE1394_CSR_H
+ #define _IEEE1394_CSR_H
+ 
++#ifdef CONFIG_PREEMPT
++#include <linux/sched.h>
++#endif
++
+ #define CSR_REGISTER_BASE  0xfffff0000000ULL
+ 
+ /* register offsets relative to CSR_REGISTER_BASE */
+Index: branches/config-rom-2.4/csr.h
+===================================================================
+--- branches/config-rom-2.4/csr.h	(revision 964)
++++ branches/config-rom-2.4/csr.h	(working copy)
+@@ -2,6 +2,10 @@
+ #ifndef _IEEE1394_CSR_H
+ #define _IEEE1394_CSR_H
+ 
++#ifdef CONFIG_PREEMPT
++#include <linux/sched.h>
++#endif
++
+ #define CSR_REGISTER_BASE  0xfffff0000000ULL
+ 
+ /* register offsets relative to CSR_REGISTER_BASE */
+
+---1463798016-1804289383-1056060706=:1398--
 
 
 
