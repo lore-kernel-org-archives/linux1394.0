@@ -1,27 +1,30 @@
-Message-ID: <3DDB1D17.8080300@maasdigital.com>
-From: Dan Maas <dmaas@maasdigital.com>
-MIME-Version: 1.0
 Subject: Re: mpeg2-TS player
-References: <GMENJCJCLBGFECNECBNHKEKGCBAA.moota4@mmslab.kangwon.ac.kr> <1037767882.6600.107.camel@kino.dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <GMENJCJCLBGFECNECBNHKEKGCBAA.moota4@mmslab.kangwon.ac.kr>
+References: <GMENJCJCLBGFECNECBNHKEKGCBAA.moota4@mmslab.kangwon.ac.kr>
+Message-Id: <1037767882.6600.107.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 19 21:25:02 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue Nov 19 21:00:01 2002
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: "Lee.SY" <moota4@mmslab.kangwon.ac.kr>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: "Lee.SY" <moota4@mmslab.kangwon.ac.kr>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-> Is there any open source software out there for playing 
- > a mpeg2-TS that works over 1394?
+On Tue, 2002-11-19 at 22:43, Lee.SY wrote:
+> Hi! :)
+> 
+> Is there any open source software out there for playing a mpeg2-TS that works over 1394
 
-Do you want to encode/decode the MPEG stream, or just send an existing 
-stream over 1394 without displaying it? We can do the latter already.
+We have had experimental code in the past, and a full solution is in
+progress and nearly ready. Please stay tuned to the list or check the
+linux1394.org home page periodically. It will be nice to get other
+testers on board. When it comes out, it will require the latest
+subversion versions of ieee1394 and libraw1394. So, you can work on
+getting your system running stably with these in the meantime.
 
-I think VLC is supposed to be able to decode and display MPEG-2 TS 
-streams, but I haven't gotten it working. dvbtools claims to encode 
-MPEG-2 TS but it doesn't work for me either :)
 
-Dan
 
 
 
