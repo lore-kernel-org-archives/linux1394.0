@@ -1,39 +1,38 @@
-Subject: Re: Status of a raw1394handle_t handle
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <873cf2cboq.fsf@hurin.monom.org>
-References: <873cf2cboq.fsf@hurin.monom.org>
-Message-Id: <1063632121.21407.12.camel@dan>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
+Subject: Re: state of arm_[gs]et_buf() and iso recv mode patches ?
+Message-ID: <20030915094305.GA18045@localhost>
+References: <15398.1063606302@www29.gmx.net>
 Mime-Version: 1.0
+Content-Type: text/plain-8bit
+Content-Disposition: inline
+In-Reply-To: <15398.1063606302@www29.gmx.net>
+Content-Transfer-Encoding: quoted-printable
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 15 06:22:04 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon Sep 15 02:44:05 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daniel Wagner <wagi@gmx.ch>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2003-09-12 at 10:40, Daniel Wagner wrote:
+Reply to the mail from a.neundorf-work@gmx.net (a.neundorf-work@gmx.net):
 
-> Is there a way to find out which status a raw1394handle_t is?  The
-> problem I have in my applicaiton is that raw1394_loop_iterate is
-> called in a helper thread which doesn't do anything besides calling
-> raw1394_loop_iterate.  It would be very convenient if would be
-> possible the check if the handle is still open.  In short I'd like to
-> have something like this:
-> 
-> while (raw1394_handle_status (handle) != ISO_STOP) {
->       if (raw1394_loop_iterate (handle))
->          break;
-> }
-> 
+> How is the work with the two iso receive modes going ? (OHCI=20
+> packet-per-buffer vs. BUFFER_FILL).  I think there was a mail that ther=
+e is
+> no=20
+> equivalent for lynx cards. Nevertheless I would like to see this featur=
+e go
+> in,=20
+> since my app depends on it.=20
 
-You can check to see if a handle is not null or see if the corresponding
-fd is valid; however, your example does not make complete sense. There
-is no way to know when a particular iso communication session ends
-without some higher level session protocol like IEC 61883 Connection
-Management Procedures. If you just need to know when your application
-has completed (e.g., raw1394_stop_iso_rcv()), surely you can handle that
-yourself, even from another thread!
+I wonder also if the BUFFER_FILL mode is going to work with user provided=
+ buffers?=20
+This would be a realy usefull feature especially for digital cameras.=20
+
+I think that it does not make sense to leave this feature out because PCI=
+LYNX won=B4t=20
+support it, as long as the presence of this feature can be queried by the=
+ application.=20
+
+ -Arne
 
 
 
