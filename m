@@ -1,47 +1,65 @@
-From: Jody McIntyre <linux1394@modernduck.com>
-Subject: [PATCH] Re: incorrect "unsolicited response packet received" on connection
-Message-ID: <20050113191904.GF25389@conscoop.ottawa.on.ca>
-References: <b2971d463d6eb2f2641fa7e38b9d157a@localhost> <20050111212832.GJ17120@conscoop.ottawa.on.ca>
+From: Branden Robinson <branden@deadbeast.net>
+Subject: SIIG NN-8US212 FireWire 800/USB2 PCI card supported?
+Message-ID: <20050113163248.GB22777@redwald.deadbeast.net>
 Mime-Version: 1.0
-In-Reply-To: <20050111212832.GJ17120@conscoop.ottawa.on.ca>
-Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 13 11:20:09 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="m51xatjYGsM+13rf"
 Content-Disposition: inline
+Sender: linux1394-devel-admin@lists.sourceforge.net
+Date: Thu Jan 13 08:33:16 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, dan@dennedy.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-The root cause of this problem is packets being removed in
-abort_timedouts() because packet->sendtime is not set until
-hpsb_packet_sent().  This patch fixes the problem by setting
-packet->sendtime before adding the packet to the queue.  The time will
-be updated in hpsb_packet_sent().  An alternative to this fix is to
-ignore packets with sendtime == 0 in abort_timedouts() but that requires
-special handling for jiffies == 0.
+--m51xatjYGsM+13rf
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-Jody
+Hi folks,
 
+I am wanting to make my PowerMac G4 FireWire 800 and USB 2 aware, and was
+thinking about purchasing the SIIG NN-8US212 card[1] to achieve that.
 
-Sets the sendtime of a packet _before_ adding it to pending_packet_queue,
-to prevent premature expiry (which leads to "unsolicited response packet"
-errors, among other things).
+I've grepped the archives of this list and haven't seen any mention of SIIG
+devices in almost an entire year[2].  I also Googled for a list of FireWire
+host adapters supported by Linux, but could not find one.
 
-Signed-off-by: Jody McIntyre <linux1394@modernduck.com>
+Have we gotten to the point where FireWire 800 devices pretty much Just
+Work(tm)?  (I believe this to be the case with EHCI/USB2, but that's not
+apropos for this list.)
 
-Index: linux/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c	2005-01-13 13:56:51.000000000 -0500
-+++ linux/drivers/ieee1394/ieee1394_core.c	2005-01-13 13:59:13.000000000 -0500
-@@ -520,6 +520,7 @@ int hpsb_send_packet(struct hpsb_packet 
- 
- 	if (!packet->no_waiter || packet->expect_response) {
- 		atomic_inc(&packet->refcnt);
-+		packet->sendtime = jiffies;
- 		skb_queue_tail(&host->pending_packet_queue, packet->skb);
- 	}
- 
+If not, if anyone has any suggestions, particularly for a PowerPC user like
+myself (I know Ben Collins has been pretty militant about endian- and
+64-bit cleanness in the code, but he's not as active as he used to be), I'd
+certainly love to hear from you.
+
+If I've wandered too far off-topic for this mailing list, please scold me.
+Private replies are welcome if so.
+
+[1] http://www.siig.com/product.asp?pid=3D669
+[2] Date: Mon, 13 Jan 2003 21:21:59 -0800
+    Message-ID: <3E239E77.12A306E@verizon.net>
+
+--=20
+G. Branden Robinson            |       I am only good at complaining.
+Free Software Developer        |       You don't want me near your code.
+branden@deadbeast.net          |       -- Dan Jacobson
+http://deadbeast.net/~branden/ |
+
+--m51xatjYGsM+13rf
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.5 (GNU/Linux)
+
+iEYEARECAAYFAkHmorAACgkQ6kxmHytGonzHvQCcDxCHmX8RH5qYWWwjLY+3mqNF
+yrMAoKW4okz5gJGNpI6VG9QXQajoDadB
+=70p+
+-----END PGP SIGNATURE-----
+
+--m51xatjYGsM+13rf--
 
 
 
