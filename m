@@ -1,38 +1,33 @@
-Message-Id: <200412291722.iBTHM6Aq025194@einhorn.in-berlin.de>
+Message-Id: <200412291722.iBTHLxAq025185@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: A solution for bus resets
-In-Reply-To: <20041228.232859.74757777.ppercot@free.fr>
+Subject: Re: robustness of nodemgr and sbp2 WRT bus resets
+In-Reply-To: <41D2C7D5.3090301@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 29 09:23:01 2004
+Date: Wed Dec 29 09:23:00 2004
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: ppercot@free.fr
 
-On 28 Dec, Patrick Percot wrote:
-> OK :
+I wrote:
+> I could imagine a few countermeasures:
+> 
+> 1. Parallelize nodemgr's scanning of nodes,
+...  or
+> 2. at least optimize its serial scanning.
 ...
-> Dec 28 22:38:34 muaddib kernel: ieee1394: 0-00:1023 info_length = 4, crc_length = 4
-> Dec 28 22:38:34 muaddib kernel: ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001a31200100029]
-> Dec 28 22:38:34 muaddib kernel: ieee1394: 0-01:1023 info_length = 4, crc_length = 4
-> Dec 28 22:38:34 muaddib kernel: ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0800460300f5c496]
-> Dec 28 22:38:34 muaddib kernel: ieee1394: nodemgr: specifier 609E, flags 4
-> Dec 28 22:38:34 muaddib kernel: ieee1394: nodemgr: version 10483, flags C
-> Dec 28 22:38:34 muaddib kernel: scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
-
-crc_length = 4 is OK for the host (if no ROM entry for eth1394
-was aded) but not for an SBP-2 unit. Maybe my logging entry was
-not entirely correct. (But your logs are helpful anyway.)
-
->> Does it just need a bit more time? This could be easily found
->> out with gscanbus. When you start it, gscanbus fetches the ROM
->> without help of the nodemgr.
+> 3. Try to fetch config ROMs in block reads first. Only use quadlet reads
+>     if block reads fail.
 ...
-> gscanbus finds correctly the nodes. 
+> 4. Optimize nodemgr's IRM functions.
 
-Including the specifier and version for SBP-2? Thanks,
+5. If nodes without ROM or without anything in the ROM after the
+   bus info block is encountered, schedule another try to read
+   the ROM.
+
+> I consider working on it but would very much appreciate any opinions and 
+> experiences.
 -- 
 Stefan Richter
 -=====-=-=-- ==-- ===-=
