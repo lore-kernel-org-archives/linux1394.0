@@ -1,34 +1,32 @@
 From: Arne Caspari <arnem@informatik.uni-bremen.de>
 Subject: Re: libdc1394 compatible cameras wanted
-Message-ID: <20040202125038.GB16151@localhost>
+Message-ID: <20040202123658.GA16151@localhost>
 Reply-To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
-References: <1075724875.370.33.camel@spiff> <25376.1075725306@www1.gmx.net>
+References: <9724.1075446345@www66.gmx.net> <401CFCBB.3050706@informatik.uni-bremen.de> <1075723155.370.27.camel@spiff>
 Mime-Version: 1.0
-In-Reply-To: <25376.1075725306@www1.gmx.net>
+In-Reply-To: <1075723155.370.27.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  2 04:51:04 2004
+Date: Mon Feb  2 04:38:01 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Reply to the mail from Alexander Neundorf (a.neundorf-work@gmx.net):
+Reply to the mail from Damien Douxchamps (d.douxchamps@tele.ucl.ac.be):
 
-> I think most high-end cameras directly transfer the images via firewire,
-> like the 
-> Kodak DCS. The images are too big to keep them in storage on the camera and 
-> the qualitiy is too important to save them as jpeg. 
+> As a rule of thumb you can say that a camera will not be compliant with
+> IIDC if it has more than 3e6 pixels.
 
-Have had a Kodak DCS here some time ago and it indeed had enough storage to store 
-some images on the memory. IIRC it also presented itself as a sbp2 device. I found 
-no way to stream the live video image directly to firewire. 
-( Funny: The customer used our analog to firewire video converter connected to the 
-  analog video output of the camera to get the live video on his PC... The composite 
-  video signal did not really look like 5 Megapixels :-) ). 
-
+Nah, not really. Format_7 offers higher resolutions and some monochrome cameras use them. 
+I have a Teli camera here with 2k x 2k monochrome CMOS sensor supposed to support DCAM 1.3. 
+Immediately crashes coriander though.
 
  -Arne
+
+
+
+> 
 
 
 
