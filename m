@@ -1,35 +1,33 @@
-Message-ID: <F6E1228667B6D411BAAA00306E00F2A51619D3@pdc2.nestec.net>
-From: MINI MOL <mini@nestec.net>
-Subject: PCILynx PHY controller support 
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Raw1394 big ARM blocks, ioctl and mmap access to it
+Message-ID: <20030403130951.GJ28258@phunnypharm.org>
+References: <20030403183339.39445571.unrau@papillon.ru>
+Mime-Version: 1.0
+In-Reply-To: <20030403183339.39445571.unrau@papillon.ru>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  3 05:15:54 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Apr  3 05:13:59 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
-Cc: VISHNUDAS P <vishnudasp@nestec.net>
+To: Unrau Alexander <unrau@papillon.ru>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+On Thu, Apr 03, 2003 at 06:33:39PM +0600, Unrau Alexander wrote:
+> 
+> 
+> Im write some features for raw1394/libraw1394:
 
-We need a PCILynx based 1394 card as our work involves snooping all the
-packets in the 1394 bus as part of a 1394 bridge simulation.
+I want to make sure that in your patch you are not using virt_to_bus or
+bus_to_virt anywhere. If you are, your patch will be rejected outright.
+Also make sure any ioctl's you add are put in ieee1394-ioctl.h and
+follow the normal ioctl allocations.
 
-There is a comment in pcilynx.c in the 'generate_own_selfid' function  that
-"We assume a TSB21LV03A phy here."
-
-Does the current PCILynx have any restrictions regarding the PHY controller?
-Is this the only PCILynx PHY controller supported by the linux PCIlynx
-driver?
-
-Also it would be helpful if anyone can suggest some PCILynx cards that works
-well with Linux.
-
-Regards,
-Mini
-
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
