@@ -1,43 +1,29 @@
-From: Andrew Hogue <hogue@cs.yorku.ca>
-Subject: Cameras and Hubs
-Message-ID: <Pine.LNX.4.53.0306261123350.16383@nemesis.cs.yorku.ca>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: BUG (with fix) in ieee1394/ohci1394.c ? (iso related)
+Message-ID: <20030626142853.GO8208@phunnypharm.org>
+References: <28386.1056625076@www65.gmx.net>
+Mime-Version: 1.0
+In-Reply-To: <28386.1056625076@www65.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 26 08:47:04 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Thu Jun 26 08:41:06 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: a.neundorf-work@gmx.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+> I think the line should be replaced with something like this, at least this
+> gives results I would have expected: 
 
-I just wanted to post my experiences with cameras and hubs on firewire.
-First off, I'm using the debian ppc 2.4.20-ben10 kernel on a G4 Powerbook.
+You think, or you tested your theory? Did you notice problems with the
+current code, or is this just guessing from looking at it?
 
-As an experiment, I bought 2 firewire hubs, daisy chained them, had one
-camera connected to the main hub and 2 cameras connected to the secondary
-hub.
-
-As it turns out, running gscanbus shows that the ohci card is not the root
-node after connecting all of that while the computer is running.  But, a
-bus reset fixes that.
-
-Also, sometimes when hotplugging the 2 cameras into the secondary hub
-last, only one of the cameras shows up.  It takes a few tries of plugging
-and unplugging one of the cameras in order to actually get it to register
-with the system.
-
-Another interesting thing is that once in a while the ohci node disappears
-when plugging in one of the hubs and the hub becomes root, but this only
-happens once in a while.
-
-Also of interest is that the bus topology is correct after a reboot and/or
-a cold boot repeatedly.  So, this must be an issue with the code that
-takes care of the hotplugging.
-
-Just FYI.
-
--- Andrew
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
