@@ -1,53 +1,49 @@
-From: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Reply-To: =?ISO-8859-15?B?TWF0dGhpYXMgSORuZWw=?= <matthias@php-site.de>
-Message-ID: <221100432.20031204232451@php-site.de>
+From: Hugo Villeneuve <hvilleneuve@cvds.com>
 Subject: Re: asynchronous write
+Message-Id: <20031204142910.78b08d39.hvilleneuve@cvds.com>
 In-Reply-To: <200312041758.18292.alois.flamme@gmx.de>
 References: <200312041758.18292.alois.flamme@gmx.de>
-MIME-Version: 1.0
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec  4 14:25:02 2003
-Content-Type: text/plain; charset="ISO-8859-15"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu Dec  4 11:33:00 2003
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Alois Flammensboeck <alois.flamme@gmx.de>
 
-Hi Alois,
+Hi,
+I would suggest that you first read a little bit about FireWire in general before trying to develop an application if you are confused about isochronous and asynchronous transactions. Typically, for a DSP, you could use the isochronous mode to transfer the audio or video samples in real time. On the other hand, you would use asynchronous to send configuration and/or volume commands to the DSP for example. If you use asynchronous transactions, then you must use a specific address (like 0xFFFFF0003000 for example), but making sure this address is not the same as a reserved register.
 
-Attachments: <none>
-Thursday, December 4, 2003, 5:58:18 PM, you wrote:
+	Hugo.
+
+
+
+On Thu, 4 Dec 2003 17:58:18 +0100
+Alois Flammensboeck <alois.flamme@gmx.de> wrote:
 
 > Hi,
-> I'd like to test asyncronous transmission with the start_write function f=
-rom
-> libraw 1394, but I don't understand what address in the write function me=
-ans!
-> Unfortunatly there's not very much documentation about using libraw1394 to
-> asynchronous transmission. I want to send a packet from pc a to pc b. How=
- can
-> I do that. I don't understand that. Isochron transmission is rather simple
-> but asynchron...... I hope someone could help me, because I have to devel=
-ope
-> an Firewire-Application for Communication with a DSP and I don't know if I
+> I'd like to test asyncronous transmission with the start_write function from 
+> libraw 1394, but I don't understand what address in the write function means! 
+> Unfortunatly there's not very much documentation about using libraw1394 to 
+> asynchronous transmission. I want to send a packet from pc a to pc b. How can 
+> I do that. I don't understand that. Isochron transmission is rather simple 
+> but asynchron...... I hope someone could help me, because I have to develope 
+> an Firewire-Application for Communication with a DSP and I don't know if I 
 > should use isochr. or asynchr. transmission. so I'd like to test it.
-
-Actually,  I  had the same problems like you. First of all you have to
-know  there  is no event that's signaling a new asynchronous transfer.
-BUT  you  can  use  the  ARM (Address Range Mapping) functions. If you
-register  a  address  range assuming 0x0000000004LL till 0x000000004LL
-you  will  get a notification if someone writes to this range. Use the
-appropriate  function for the asynchronous write (I can't remember). I
-will provide a small sample program for asynchronous Read and Write as
-soon  I  have  enough  time  :)  If you do have some problems with the
-actual  firewire  1394a  standard stuff there is a very good book from
-Addison Wesley.
-
-
-cheers
-Matthias H=E4nel
-
-
+> 
+> Thanks in advance
+> Alois
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: IBM Linux Tutorials.
+> Become an expert in LINUX or just sharpen your skills.  Sign up for IBM's
+> Free Linux Tutorials.  Learn everything from the bash shell to sys admin.
+> Click now! http://ads.osdn.com/?ad_id=1278&alloc_id=3371&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
