@@ -1,62 +1,51 @@
-Subject: Re: MCAP and iso contexts
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <20030716134103.A28181@morpheus>
-References: <20030716081638.25698.qmail@webmail10.rediffmail.com>
-	 <26591.1058346830@www68.gmx.net> <1058373093.9635.46.camel@stevek.acms.com>
-	 <20030716134103.A28181@morpheus>
-Message-Id: <1058379466.10240.24.camel@stevek.acms.com>
+Subject: Re: VIDEO1394_LISTEN_WAIT_BUFFER Problem
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <Law11-F87xKjtgZe0J6000159c6@hotmail.com>
+References: <Law11-F87xKjtgZe0J6000159c6@hotmail.com>
+Message-Id: <1058378220.548.32.camel@dan>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 16 11:18:27 2003
+Date: Wed Jul 16 10:58:01 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: a.neundorf-work@gmx.net, Ramanathan Ramakrishnan <asm2raja@rediffmail.com>, linux1394-devel@lists.sourceforge.net
+To: P P <frikindor3@hotmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2003-07-16 at 10:41, Dan Maas wrote:
-> > > > We tried the option of multi-channel receive mode, so that we  
-> > > > allocate only one context and receive the traffic for the different
-> > > channels on  
-> > > > that context. Since the multi-channel rx mode requires that the DMA  
-> > > > buffer operate in buffer-fill mode, the eth1394 driver was not receiving  
-> > > > the pkts unless the buffer was getting full. 
-> >
-> > This may be a work around, but is less than ideal.  Unlike most
-> > applications that would use raw1394_iso_recv_flush(), eth1394 does not
-> > know in advance how many packets it should be getting.  It would have to
-> > call that function on a periodic basis.
+On Wed, 2003-07-16 at 12:15, P P wrote:
+> Hi, I'm working on a Point Grey's Dragonfly digital camera, black and white 
+> in a research projet to detect and track shapes in realtime.
 > 
-> Agree that recv_flush() is a hack; it works (and is necessary for some
-> applications) but is far less than ideal for you.
-> 
-> I am currently working on the "right" solution: configurable buffer
-> size for buffer-fill mode. Currently buffer-fill mode won't trigger
-> the interrupt until a one-page block (4096 bytes) of data is
-> received. This is a problem for applications like yours that want to
-> receive small, infrequent packets. The solution is to configure a much
-> smaller buffer size - say 4 bytes. Then any small packet should trip
-> the interrupt. (actually, what is the size of the smallest possible
-> packet you expect to receive?)
+> I'm trying to configure the dma transmission using the minimum possible 
+> buffers because I need real time processing and no delay in the reception of 
+> the frames, but when I set the dma buffers to 1 or 2, I always get de 
+> VIDEO1394_LISTEN_WAIT_BUFFER ioctl failed.
 
-The data payload for IP over 1394 using async streams should never be
-less than 32 bytes (8 for GASP, 4 for encapsulation, and 20 for IP
-header).  More generically, though, GASP uses 2 quadlets of overhead, so
-the smallest GASP packet will be 3 quadlets for any protocol that uses
-GASP.
+The number of buffers has no direct impact on the latency. video1394
+does not wait until all the buffers are filled and then start returning
+the tail of a circular queue. Rather, it returns asap with as many
+"ready" frames as possible. The key to minimizing latency is how you
+process the returned buffers. video1394 always tells how many frames are
+available upon return from VIDEO1394_LISTEN_WAIT_BUFFER. You can skip
+(video1394_wait.buffer - 1) frames and only process the last, most
+recent frame.
 
-A question I have, is if eth1394 uses a boat load of little buffers to
-make buffer-fill mode work, won't the memory used by the buffer
-descriptors be greater than the sum of the buffers themselves if the
-buffers are small enough?  Also, is there a limit to the number of
-buffer descritors OHCI can handle?
+> When I made ONLY capture and draw frame, I have no problem even with high 
+> number of  buffers, but when I put the postprocessing, the high number (3 or 
+> more) of buffers translates to delay (which I can't accept due that realtime 
+> is needed), and if I put 2 buffers I get the ioctl crash after 2 or 3 
+> seconds. And I'm not able to get it work with only one buffer.
 
-Thanks,
--- 
-Steve Kinneberg
-ACM Systems, Inc.
-(916) 463-7987
-kinnebergsteve at acmsystems dot com
+One buffer will never work; 2 is the minimum because video1394 must be
+filling one frame internally while your application has a different
+frame. 2 buffers works for me. Does it work for you with libdc1394
+examples?
+
+My suggestion is to use two threads: one to read from video1394 and
+another to process the image. Make sure upon return from
+VIDEO1394_LISTEN_WAIT_BUFFER, you advance a "next available frame"
+pointer using video1394_wait.buffer.
+
 
 
 
