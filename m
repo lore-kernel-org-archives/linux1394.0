@@ -1,46 +1,40 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <200402121003.44766.alois.flamme@gmx.de>
-Subject: Re: Finding nodes on Bus
-Message-ID: <26398.1076657055@www28.gmx.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Several bugs fixed for ieee1394
+Message-ID: <20040213003301.GF716@phunnypharm.org>
+References: <20040212201139.GC716@phunnypharm.org> <20040212233315.GA2599@codepoet.org>
+Mime-Version: 1.0
+In-Reply-To: <20040212233315.GA2599@codepoet.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb 12 23:27:00 2004
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb 12 16:44:01 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alois Flammensboeck <alois.flamme@gmx.de>
+To: Erik Andersen <andersen@codepoet.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> > Try raw1394_get_port_info(), and then for every port 
-> > raw_1394_get_nodecount(). 
->  
-> That is clear but where can I find Vendor-Id's and the Node-Names from 
-> these  
-> nodes like I can get it from config rom for the local node and like i can 
-> see it on /proc/bus/ieee1394/devices ? 
->  
-> Bye  
-> Alois 
->  
- 
-I use the following to get the guid: 
-octlet_t o=0; 
-int res=raw1394_read(handle, node_id, addr, sizeof(o),(quadlet_t*) &o); 
- 
-Here you can find a complete example of listing all busses and nodes and
-vendor name lookup: 
- 
-http://webcvs.kde.org/cgi-bin/cvsweb.cgi/kdebase/kcontrol/view1394/ 
-(it's part of KDE 3.2) 
- 
-Bye 
-Alex 
- 
+On Thu, Feb 12, 2004 at 04:33:15PM -0700, Erik Andersen wrote:
+> On Thu Feb 12, 2004 at 03:11:39PM -0500, Ben Collins wrote:
+> > A problem with bus_for_each_dev() and how nodemgr.c was using it ended
+> > up causing us quite a few problems. The bus_for_each_dev() function was
+> > not handling it well when being passed a starting device, and things got
+> > kind of screwy.
+> > 
+> > This fixes the recent "Badness in kobject_get" problems, aswell as
+> > problems with multiple SBP-2 devices, and also SBP-2 devices that had
+> > LUN directories.
+> > 
+> > Linus has the fix, so I expect to see it in bk soon.
+> 
+> Is this a 2.6.x only thing, or is it also relevant to 2.4.x?
+
+Only relevant to 2.6.x.
 
 -- 
-GMX ProMail (250 MB Mailbox, 50 FreeSMS, Virenschutz, 2,99 EUR/Monat...)
-jetzt 3 Monate GRATIS + 3x DER SPIEGEL +++ http://www.gmx.net/derspiegel +++
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
