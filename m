@@ -1,199 +1,113 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: New Oops at boot with 2.6.3-mm1
-Message-ID: <20040219003158.GC456@phunnypharm.org>
-References: <1077143358.2731.57.camel@mischief.mahonia.com> <20040218145449.513a54b2.akpm@osdl.org> <20040218230848.GB456@phunnypharm.org> <1077150546.2577.16.camel@mischief.mahonia.com>
+From: Mark McPherson <mark@mahonia.com>
+Reply-To: mark@mahonia.com
+In-Reply-To: <20040218230848.GB456@phunnypharm.org>
+References: <1077143358.2731.57.camel@mischief.mahonia.com>
+	 <20040218145449.513a54b2.akpm@osdl.org>
+	 <20040218230848.GB456@phunnypharm.org>
+Message-Id: <1077150546.2577.16.camel@mischief.mahonia.com>
 Mime-Version: 1.0
-In-Reply-To: <1077150546.2577.16.camel@mischief.mahonia.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 18 16:52:05 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Feb 18 16:35:00 2004
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark McPherson <mark@mahonia.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-Ok, try this patch out (something I had already worked on but haven't
-commited yet). Hopefully this doesn't depend on anything else in my
-tree. NOTE: This is untested.
+Ben,
+
+With that patch applied, the boot-time oops is gone.
+
+I can successfully power up, attach, mount and read an external IEEE1394
+drive, then unmount it.
+
+If I then power-cycle the external drive after unmounting it (but while
+leaving it connected to the IEEE1394 bus) I generate a new, non-fatal
+oops:
+
+Feb 18 16:18:12 mischief kernel: Unable to handle kernel paging request
+at virtual address fffffffc
+Feb 18 16:18:12 mischief kernel:  printing eip:
+Feb 18 16:18:12 mischief kernel: c0262d60
+Feb 18 16:18:12 mischief kernel: *pde = 00002067
+Feb 18 16:18:12 mischief kernel: Oops: 0000 [#1]
+Feb 18 16:18:12 mischief kernel: PREEMPT 
+Feb 18 16:18:12 mischief kernel: CPU:    0
+Feb 18 16:18:12 mischief kernel: EIP:   
+0060:[nodemgr_ud_update_pdrv+64/96]    Not tainted VLI
+Feb 18 16:18:12 mischief kernel: EFLAGS: 00010293
+Feb 18 16:18:12 mischief kernel: EIP is at
+nodemgr_ud_update_pdrv+0x40/0x60
+Feb 18 16:18:12 mischief kernel: eax: fffffff4   ebx: f705bb0c   ecx:
+00000000   edx: f7997240
+Feb 18 16:18:12 mischief kernel: esi: f705bb0c   edi: f705bac0   ebp:
+c03a22e0   esp: f7d87f78
+Feb 18 16:18:12 mischief kernel: ds: 007b   es: 007b   ss: 0068
+Feb 18 16:18:12 mischief kernel: Process knodemgrd_0 (pid: 9,
+threadinfo=f7d86000 task=c1b8a630)
+Feb 18 16:18:12 mischief kernel: Stack: c025bb0b f705baf4 f7997258
+f7997240 c0262deb f705bac0 00000004 f79972f0 
+Feb 18 16:18:12 mischief kernel:        f7dcec58 c03a232c c0263113
+f7dcec58 f7997200 f7d98000 00000007 f7dcec70 
+Feb 18 16:18:12 mischief kernel:        f7dcec58 00000004 c03a2150
+c0263555 f7dcec58 00000007 f7d86000 00000007 
+Feb 18 16:18:12 mischief kernel: Call Trace:
+Feb 18 16:18:12 mischief kernel:  [hpsb_send_phy_config+203/272]
+hpsb_send_phy_config+0xcb/0x110
+Feb 18 16:18:12 mischief kernel:  [nodemgr_probe_ne+107/160]
+nodemgr_probe_ne+0x6b/0xa0
+Feb 18 16:18:12 mischief kernel:  [nodemgr_node_probe+83/272]
+nodemgr_node_probe+0x53/0x110
+Feb 18 16:18:12 mischief kernel:  [nodemgr_host_thread+389/432]
+nodemgr_host_thread+0x185/0x1b0
+Feb 18 16:18:12 mischief kernel:  [nodemgr_host_thread+0/432]
+nodemgr_host_thread+0x0/0x1b0
+Feb 18 16:18:12 mischief kernel:  [kernel_thread_helper+5/12]
+kernel_thread_helper+0x5/0xc
+Feb 18 16:18:12 mischief kernel: 
+Feb 18 16:18:12 mischief kernel: Code: 4c 39 f3 74 1d 8d b6 00 00 00 00
+8d 43 cc 89 04 24 e8 d5 ff ff ff 8b 1b 8b 03 0f 18 00 90 39 f3 75 e9 8b
+87 a4 00 00 00 83 e8 0c <8b> 5
+0 08 85 d2 75 07 83 c4 04 5b 5e 5f c3 89 3c 24 ff 50 08 eb 
+
+Dunno whether cycling the power with the drive still physically attached
+but unmounted is a "legal" operation or not.  I think it used to survive
+this successfully (I use the external drive infrequently for backup) and
+can easily try it later with a vanilla kernel or an old -mm kernel for
+comparison.
+
+Cheers,
+Mark
 
 
-===== drivers/ieee1394/nodemgr.c 1.44 vs edited =====
---- 1.44/drivers/ieee1394/nodemgr.c	Tue Feb 17 16:24:25 2004
-+++ edited/drivers/ieee1394/nodemgr.c	Wed Feb 18 19:29:23 2004
-@@ -327,7 +327,7 @@
- {
- 	return sprintf(buf, "You can destroy in_limbo nodes by writing their GUID to this file\n");
- }
--BUS_ATTR(destroy, S_IWUGO | S_IRUGO, fw_get_destroy, fw_set_destroy);
-+BUS_ATTR(destroy, S_IWUSR | S_IRUGO, fw_get_destroy, fw_set_destroy);
- 
- 
- fw_attr(ne, struct node_entry, capabilities, unsigned int, "0x%06x\n")
-@@ -1177,46 +1177,6 @@
- }
- 
- 
--static void nodemgr_ud_update_pdrv(struct unit_directory *ud)
--{
--	struct device *dev;
--	struct hpsb_protocol_driver *pdrv;
--
--	list_for_each_entry(dev, &ud->device.children, node)
--		nodemgr_ud_update_pdrv(container_of(dev, struct unit_directory, device));
--
--	pdrv = container_of(ud->device.driver, struct hpsb_protocol_driver, driver);
--
--	if (pdrv->update)
--		pdrv->update(ud);
--}
--
--
--static void nodemgr_probe_ne(struct host_info *hi, struct node_entry *ne)
--{
--	struct device *dev;
--
--	if (ne->host != hi->host || ne->in_limbo)
--		return;
--
--	dev = get_device(&ne->device);
--	if (!dev)
--		return;
--
--	if (ne->needs_probe) {
--		nodemgr_process_root_directory(hi, ne);
--	} else {
--		struct device *udev;
--
--		/* Update unit_dirs with attached drivers */
--		list_for_each_entry(udev, &dev->children, node)
--			nodemgr_ud_update_pdrv(container_of(udev, struct unit_directory, device));
--	}
--
--	put_device(dev);
--}
--
--
- static void nodemgr_node_scan(struct host_info *hi, int generation)
- {
-         int count;
-@@ -1303,6 +1263,56 @@
- }
- 
- 
-+static void nodemgr_ud_update_pdrv(struct unit_directory *ud)
-+{
-+	struct device *dev;
-+	struct hpsb_protocol_driver *pdrv;
-+
-+	if (!get_device(&ud->device))
-+		return;
-+
-+	list_for_each_entry(dev, &ud->device.children, node)
-+		nodemgr_ud_update_pdrv(container_of(dev, struct unit_directory, device));
-+
-+	if (ud->device.driver) {
-+		pdrv = container_of(ud->device.driver, struct hpsb_protocol_driver, driver);
-+
-+		if (pdrv->update)
-+			pdrv->update(ud);
-+	}
-+
-+	put_device(&ud->device);
-+}
-+
-+
-+static void nodemgr_probe_ne(struct host_info *hi, struct node_entry *ne, int generation)
-+{
-+	struct device *dev, *udev;
-+
-+	if (ne->host != hi->host || ne->in_limbo)
-+		return;
-+
-+	dev = get_device(&ne->device);
-+	if (!dev)
-+		return;
-+
-+	/* If "needs_probe", then this is either a new or changed node we
-+	 * rescan totally. If the generation matches for an existing node
-+	 * (one that existed prior to the bus reset) we send update calls
-+	 * down to the drivers. Otherwise, this is a dead node and we
-+	 * suspend it. */
-+	if (ne->needs_probe)
-+		nodemgr_process_root_directory(hi, ne);
-+	else if (ne->generation == generation)
-+		list_for_each_entry(udev, &dev->children, node)
-+			nodemgr_ud_update_pdrv(container_of(udev, struct unit_directory, device));
-+	else
-+		nodemgr_suspend_ne(ne);
-+
-+	put_device(dev);
-+}
-+
-+
- static void nodemgr_node_probe(struct host_info *hi, int generation)
- {
- 	struct hpsb_host *host = hi->host;
-@@ -1315,7 +1325,7 @@
- 	 * unit-directories. */
- 	down_read(&class->subsys.rwsem);
- 	list_for_each_entry(cdev, &class->children, node)
--		nodemgr_probe_ne(hi, container_of(cdev, struct node_entry, class_dev));
-+		nodemgr_probe_ne(hi, container_of(cdev, struct node_entry, class_dev), generation);
-         up_read(&class->subsys.rwsem);
- 
- 
-@@ -1324,34 +1334,18 @@
- 	 * skip the clean up for now, since we could remove nodes that
- 	 * were still on the bus.  The bus reset increased hi->reset_sem,
- 	 * so there's a bus scan pending which will do the clean up
--	 * eventually. */
--	if (generation == get_hpsb_generation(host)) {
--		struct node_entry *ne;
--
--		/* Suspend any devices that are no longer connected */
--		down_read(&class->subsys.rwsem);
--		list_for_each_entry(cdev, &class->children, node) {
--			ne = container_of(cdev, struct node_entry, class_dev);
--
--			if (ne->in_limbo || ne->host != host)
--				continue;
-+	 * eventually.
-+	 *
-+	 * Now let's tell the bus to rescan our devices. This may seem
-+	 * like overhead, but the driver-model core will only scan a
-+	 * device for a driver when either the device is added, or when a
-+	 * new driver is added. A bus reset is a good reason to rescan
-+	 * devices that were there before.  For example, an sbp2 device
-+	 * may become available for login, if the host that held it was
-+	 * just removed.  */
- 
--			if (ne->generation == generation)
--				continue;
--
--			nodemgr_suspend_ne(ne);
--		}
--		up_read(&class->subsys.rwsem);
--
--		/* Now let's tell the bus to rescan our devices. This may
--		 * seem like overhead, but the driver-model core will only
--		 * scan a device for a driver when either the device is
--		 * added, or when a new driver is added. A bus reset is a
--		 * good reason to rescan devices that were there before.
--		 * For example, an sbp2 device may become available for
--		 * login, if the host that held it was just removed. */
-+	if (generation == get_hpsb_generation(host))
- 		bus_rescan_devices(&ieee1394_bus_type);
--	}
- 
- 	return;
- }
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+
+
+
+
+
+On Wed, 2004-02-18 at 15:08, Ben Collins wrote:
+> On Wed, Feb 18, 2004 at 02:54:49PM -0800, Andrew Morton wrote:
+> > 
+> > Ben, 2.6.3-mm1 is using your 1394 tree as of about twenty hours ago.
+> 
+> Give this patch a try:
+> 
+> 
+> ===== drivers/ieee1394/sbp2.c 1.53 vs edited =====
+> --- 1.53/drivers/ieee1394/sbp2.c	Tue Feb 17 07:47:23 2004
+> +++ edited/drivers/ieee1394/sbp2.c	Wed Feb 18 18:07:42 2004
+> @@ -808,7 +808,8 @@
+>  
+>  	hi = hpsb_get_hostinfo(&sbp2_highlevel, host);
+>  
+> -	scsi_block_requests(hi->scsi_host);
+> +	if (hi)
+> +		scsi_block_requests(hi->scsi_host);
+>  }
+>  
+> 
 
 
 
