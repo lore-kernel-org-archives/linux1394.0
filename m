@@ -1,41 +1,95 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: small reset cleanup patch
-Message-ID: <20030414212351.GR16706@phunnypharm.org>
-References: <1050354563.1899.1806.camel@stevek>
+Subject: small reset cleanup patch
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Message-Id: <1050354563.1899.1806.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1050354563.1899.1806.camel@stevek>
+Content-Type: multipart/mixed; boundary="=-2wAbXZW9B8nL02tca8GS"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 14 14:30:06 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Apr 14 14:10:07 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-> @@ -902,8 +902,6 @@
->  	case RESET_BUS:
->  		DBGMSG(ohci->id, "devctl: Bus reset requested%s",
->  		       attempt_root ? " and attempting to become root" : "");
-> -		set_phy_reg_mask (ohci, 1, 0x40 | (attempt_root ? 0x80 : 0));
-> -		//set_phy_reg_mask (ohci, 1, 0x40 | (attempt_root ? 0x80 : 0));
->  		switch (arg) {
->  		case SHORT_RESET:
->  			phy_reg = get_phy_reg(ohci, 5);
+--=-2wAbXZW9B8nL02tca8GS
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
+All,
+As I noted in a previous message, there is a chance for a double reset
+to occur in the linux-2.4 branch in ohci1394.c.  Attached is a small
+patch to take care of that.  There were only a couple places where the
+reset type was not specified with one of the reset_type enums.  (In the
+places where I arbitrarily changed the numeric reset type to the
+LONG_RESET enum name, please feel free to adjust those to more
+appropriate types if LONG_RESET is inappropriate.)
 
-Why comment this out? If it's not needed, I'd prefer just removing the
-line. If it is "possibly needed, and commenting it out is just a test or
-temporary", then I need more explanation on that.
+Also, I'm not certain that the call to hpsb_reset_bus() in
+ohci_irq_handler() to break out of a bus reset loop will work as
+intended.  hpsb_reset_bus() checks if host->in_bus_reset is set and only
+issues the bus reset when host->in_bus_reset is not set.  I've changed
+it to call ohci_devctl directly which should make it work as I believe
+was intended according to the comment.
 
-
-Thanks.
+Also, note that the patch includes changes to both the trunk and 2.4
+branch.
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
+--=-2wAbXZW9B8nL02tca8GS
+Content-Disposition: attachment; filename=ohci_reset_cleanup.patch
+Content-Type: text/x-patch; name=ohci_reset_cleanup.patch; charset=ISO-8859-1
+Content-Transfer-Encoding: base64
+
+SW5kZXg6IHRydW5rL29oY2kxMzk0LmMNCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0NCi0tLSB0cnVuay9vaGNpMTM5NC5j
+CShyZXZpc2lvbiA4NjQpDQorKysgdHJ1bmsvb2hjaTEzOTQuYwkod29ya2luZyBjb3B5KQ0KQEAg
+LTIzMTgsNyArMjMxOCw3IEBADQogCQkJCSAqIG9yIG91dCBtYW51YWxseSBpbnRvIGEgcG9ydCEg
+VGhlIGZvcmNlZCByZXNldCBzZWVtcw0KIAkJCQkgKiB0byBzb2x2ZSB0aGlzIHByb2JsZW0uIFRo
+aXMgbWFpbmx5IGVmZmVjdHMgbkZvcmNlMi4gKi8NCiAJCQkJaWYgKGxvb3BfY291bnQgPiAxMDAw
+MCkgew0KLQkJCQkJaHBzYl9yZXNldF9idXMoaG9zdCwgMSk7DQorCQkJCQlvaGNpX2RldmN0bCho
+b3N0LCBSRVNFVF9CVVMsIExPTkdfUkVTRVQpOw0KIAkJCQkJREJHTVNHKG9oY2ktPmlkLCAiRGV0
+ZWN0ZWQgYnVzLXJlc2V0IGxvb3AuIEZvcmNlZCBhIGJ1cyByZXNldCEiKTsNCiAJCQkJCWxvb3Bf
+Y291bnQgPSAwOw0KIAkJCQl9DQpJbmRleDogdHJ1bmsvaG9zdHMuYw0KPT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0t
+IHRydW5rL2hvc3RzLmMJKHJldmlzaW9uIDg2NCkNCisrKyB0cnVuay9ob3N0cy5jCSh3b3JraW5n
+IGNvcHkpDQpAQCAtMTY0LDcgKzE2NCw3IEBADQogICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0
+b3JlKCZob3N0c19sb2NrLCBmbGFncyk7DQogDQogICAgICAgICBoaWdobGV2ZWxfYWRkX2hvc3Qo
+aG9zdCk7DQotICAgICAgICBob3N0LT5kcml2ZXItPmRldmN0bChob3N0LCBSRVNFVF9CVVMsIDAp
+Ow0KKyAgICAgICAgaG9zdC0+ZHJpdmVyLT5kZXZjdGwoaG9zdCwgUkVTRVRfQlVTLCBMT05HX1JF
+U0VUKTsNCiB9DQogDQogdm9pZCBocHNiX3JlbW92ZV9ob3N0KHN0cnVjdCBocHNiX2hvc3QgKmhv
+c3QpDQpJbmRleDogYnJhbmNoZXMvbGludXgtMi40L29oY2kxMzk0LmMNCj09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0NCi0t
+LSBicmFuY2hlcy9saW51eC0yLjQvb2hjaTEzOTQuYwkocmV2aXNpb24gODY0KQ0KKysrIGJyYW5j
+aGVzL2xpbnV4LTIuNC9vaGNpMTM5NC5jCSh3b3JraW5nIGNvcHkpDQpAQCAtOTAyLDggKzkwMiw2
+IEBADQogCWNhc2UgUkVTRVRfQlVTOg0KIAkJREJHTVNHKG9oY2ktPmlkLCAiZGV2Y3RsOiBCdXMg
+cmVzZXQgcmVxdWVzdGVkJXMiLA0KIAkJICAgICAgIGF0dGVtcHRfcm9vdCA/ICIgYW5kIGF0dGVt
+cHRpbmcgdG8gYmVjb21lIHJvb3QiIDogIiIpOw0KLQkJc2V0X3BoeV9yZWdfbWFzayAob2hjaSwg
+MSwgMHg0MCB8IChhdHRlbXB0X3Jvb3QgPyAweDgwIDogMCkpOw0KLQkJLy9zZXRfcGh5X3JlZ19t
+YXNrIChvaGNpLCAxLCAweDQwIHwgKGF0dGVtcHRfcm9vdCA/IDB4ODAgOiAwKSk7DQogCQlzd2l0
+Y2ggKGFyZykgew0KIAkJY2FzZSBTSE9SVF9SRVNFVDoNCiAJCQlwaHlfcmVnID0gZ2V0X3BoeV9y
+ZWcob2hjaSwgNSk7DQpAQCAtMjMzNCw3ICsyMzMyLDcgQEANCiAJCQkJICogb3Igb3V0IG1hbnVh
+bGx5IGludG8gYSBwb3J0ISBUaGUgZm9yY2VkIHJlc2V0IHNlZW1zDQogCQkJCSAqIHRvIHNvbHZl
+IHRoaXMgcHJvYmxlbS4gVGhpcyBtYWlubHkgZWZmZWN0cyBuRm9yY2UyLiAqLw0KIAkJCQlpZiAo
+bG9vcF9jb3VudCA+IDEwMDAwKSB7DQotCQkJCQlocHNiX3Jlc2V0X2J1cyhob3N0LCAxKTsNCisJ
+CQkJCW9oY2lfZGV2Y3RsKGhvc3QsIFJFU0VUX0JVUywgTE9OR19SRVNFVCk7DQogCQkJCQlEQkdN
+U0cob2hjaS0+aWQsICJEZXRlY3RlZCBidXMtcmVzZXQgbG9vcC4gRm9yY2VkIGEgYnVzIHJlc2V0
+ISIpOw0KIAkJCQkJbG9vcF9jb3VudCA9IDA7DQogCQkJCX0NCkluZGV4OiBicmFuY2hlcy9saW51
+eC0yLjQvaG9zdHMuYw0KPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PQ0KLS0tIGJyYW5jaGVzL2xpbnV4LTIuNC9ob3N0cy5j
+CShyZXZpc2lvbiA4NjQpDQorKysgYnJhbmNoZXMvbGludXgtMi40L2hvc3RzLmMJKHdvcmtpbmcg
+Y29weSkNCkBAIC0xNTUsNyArMTU1LDcgQEANCiAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3Rv
+cmUoJmhvc3RzX2xvY2ssIGZsYWdzKTsNCiANCiAgICAgICAgIGhpZ2hsZXZlbF9hZGRfaG9zdCho
+b3N0KTsNCi0gICAgICAgIGhvc3QtPmRyaXZlci0+ZGV2Y3RsKGhvc3QsIFJFU0VUX0JVUywgMCk7
+DQorICAgICAgICBob3N0LT5kcml2ZXItPmRldmN0bChob3N0LCBSRVNFVF9CVVMsIExPTkdfUkVT
+RVQpOw0KIH0NCiANCiB2b2lkIGhwc2JfcmVtb3ZlX2hvc3Qoc3RydWN0IGhwc2JfaG9zdCAqaG9z
+dCkNCg==
+
+--=-2wAbXZW9B8nL02tca8GS--
+
 
 
 
