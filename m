@@ -1,40 +1,29 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: sbp2 inquiry hack; nodemgr oopses with DViCO Momobay
-Message-ID: <20030323165244.A22047@morpheus>
-References: <20030322192844.A19685@morpheus> <200303231824.h2NINxdk005140@hirsch.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200303231824.h2NINxdk005140@hirsch.in-berlin.de>; from stefanr@s5r6.in-berlin.de on Sun, Mar 23, 2003 at 07:25:19PM +0100
+Message-Id: <200303231824.h2NIO8dk005164@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: creative zen firewire driver
+In-Reply-To: <20030323080022.69246.qmail@web21512.mail.yahoo.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 23 13:53:32 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Mar 23 10:25:15 2003
+Content-Type: TEXT/plain; charset="iso-8859-7"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: nikos_kalogridis@yahoo.gr
 Cc: linux1394-devel@lists.sourceforge.net
 
-* Stefan Richter (stefanr@s5r6.in-berlin.de) wrote:
-> Code;  ca8f1737 <[ieee1394]nodemgr_node_probe_cleanup+27/34>
-> 00000000 <_EIP>:
-> Code;  ca8f1737 <[ieee1394]nodemgr_node_probe_cleanup+27/34>   <=====
->    0:   8b 18                     mov    (%eax),%ebx   <=====
-> Code;  ca8f1739 <[ieee1394]nodemgr_node_probe_cleanup+29/34>
->    2:   3d 54 4c 8f ca            cmp    $0xca8f4c54,%eax
-> Code;  ca8f173e <[ieee1394]nodemgr_node_probe_cleanup+2e/34>
->    7:   75 e2                     jne    ffffffeb <_EIP+0xffffffeb> ca8f1722 <[ieee1394]nodemgr_node_probe_cleanup+12/34>
+On 23 Mar, =CD=E9=EA=FC=EB=E1=EF=F2 =CA=E1=EB=EF=E3=F1=DF=E4=E7=F2 wrote:
+> Is there any kind of handshake which all sbp2 conforming devices do?
 
-As far as I can tell, this means 'node_list' was corrupt. (probably a
-node_entry was freed without removing it from the list). 
-
-I haven't worked on the nodemgr code so I can't really trace it
-further - Ben or anyone else want to look at this?
-
-If it's any comfort, I have occasionally seen similar crashes myself
-(having to do with nodemgr node entries that are freed while still
-being referenced from somewhere else)...
-
-Regards,
-Dan
+They should have a unit directory in the config rom with software
+specifier ID 0x00609e and software version 0x010483. If the Zen
+reports other values, you could hack SBP2_UNIT_SPEC_ID_ENTRY and
+SBP2_SW_VERSION_ENTRY in sbp2.h to force association of the sbp2
+driver with this unit, but I don't think it is a SBP-2 device if
+it lacks these entries.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D--=3D=3D --=3D=3D =3D-=3D=3D=3D
+http://arcgraph.de/sr/
 
 
 
