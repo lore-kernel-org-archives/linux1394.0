@@ -1,35 +1,30 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with
- external firewire hard drive
-Message-Id: <20040411124250.3cc344dd.akpm@osdl.org>
-In-Reply-To: <20040411191637.GT1947@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Fw: [Bugme-new] [Bug 2493] New: hard freeze on heavy load with external firewire hard drive
+Message-ID: <20040411191637.GT1947@phunnypharm.org>
 References: <20040411122134.30858beb.akpm@osdl.org>
-	<20040411191637.GT1947@phunnypharm.org>
 Mime-Version: 1.0
+In-Reply-To: <20040411122134.30858beb.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 11 12:44:00 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sun Apr 11 12:37:01 2004
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net, thomas@undata.org
+To: Andrew Morton <akpm@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Ben Collins <bcollins@debian.org> wrote:
->
-> > Software Environment:
-> > Vanilla linux kernels 2.6.4 and 2.6.5
-> > All drives formatted with reiserfs
-> 
-> Can we get some testing with spinlock debug enabled and using your
-> latest 2.6.5-mm release (which has the latest linux1394 code in it)?
+> Software Environment:
+> Vanilla linux kernels 2.6.4 and 2.6.5
+> All drives formatted with reiserfs
 
-Best Cc the reporter...
+Can we get some testing with spinlock debug enabled and using your
+latest 2.6.5-mm release (which has the latest linux1394 code in it)?
 
-That would involve:
-
-a) Use 2.6.5-mm4
-
-b) Enable CONFIG_PREEMPT, CONFIG_DEBUG_SPINLOCK, CONFIG_DEBUG_SPINLOCK_SLEEP
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
