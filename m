@@ -1,11 +1,11 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: static 2.4.21-rc1-cset-1.1122-to-1.1137 oops
-Message-ID: <20030427005730.GS2774@phunnypharm.org>
+Message-ID: <20030427005109.GR2774@phunnypharm.org>
 References: <20030426173207.GA5296@suse.de> <20030426185214.GA7649@suse.de> <20030427002301.GO2774@phunnypharm.org> <20030427004547.GA15588@suse.de>
 Mime-Version: 1.0
 In-Reply-To: <20030427004547.GA15588@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 26 18:15:10 2003
+Date: Sat Apr 26 18:09:03 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -35,14 +35,8 @@ On Sun, Apr 27, 2003 at 02:45:47AM +0200, Olaf Hering wrote:
 > 
 > sbp2scsi_detect host-pdev 00000000
 
-I need you to recheck this. It seems thoroughly impossible. host->pdev
-is set in the pcilynx and ohci1394 probe functions before the host is
-added with hpsb_add_host(), which is when the add_host callbacks are
-done.
-
-If host->pdev was NULL, sbp2 would not work even if you did take the
-highmem_io away, since all the pci_dma routines would fail (see them all
-using host->pdev as a parameter?).
+Oh, damn...I need to pay attention. I wonder why pdev is null in the
+host....
 
 -- 
 Debian     - http://www.debian.org/
