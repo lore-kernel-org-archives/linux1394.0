@@ -1,25 +1,37 @@
-Message-ID: <3ED39693.1080404@keyww.com>
-From: Travis Griggs <tgriggs@keyww.com>
-MIME-Version: 1.0
-Subject: that email you're not supposed to delete...
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Linux-Firewire based IDE Raid System
+Message-ID: <20030527104910.GB1237@phunnypharm.org>
+References: <620C4224-8FF0-11D7-A050-003065E56E7E@deltaprime.com>
+Mime-Version: 1.0
+In-Reply-To: <620C4224-8FF0-11D7-A050-003065E56E7E@deltaprime.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 27 09:48:05 2003
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue May 27 04:41:13 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Laszlo Kiss <lkiss@deltaprime.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-you know the one that tells you how to unsubscribe and subscribe and all that. I appear to have lost mine, can anyone send me there's? Pretty please?
+> I envision the driver of the Adaptec 2400A card talking at the kernel
+> level with the Firewire card driver directly. These connected drivers 
+> would
+> essentially perform protocol translation Firewire <--> RAID. The RAID
+> storage would NOT need to appear to the local Linux system. In fact,
+> I hope all I'd need is a netboot capable network card that loads just
+> enough of the Linux system to accomplish the task at hand.
 
- I assume I'm sending unsubscibe tgriggs to some derivative of this address. I promise I'm not going away for good, I figure I'll just delist myself for a day or two, and then resubscribe and see if these massive replications go away. You guys are probably seeing messages in the 10's... I'm seeing them in the 100's. Now if only I could get that sudden jump in bandwidth out of 1394 :)
+The RAID has to appear to the local Linux system else you have nothing
+to translate.
 
-TIA
+In actuality what you need is an SBP-2 emulation driver. I've thought
+about exactly this setup. No one has ever written the driver though.
 
 -- 
-Travis Griggs
-Key Technology
-One Man's Pink Plane is Another Man's Blue Plane
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
