@@ -1,35 +1,50 @@
-From: John Stanley <stanley@peak.org>
-Subject: Re: External trigger ...
-In-Reply-To: <3E3973A8.1010806@dia.fi.upm.es>
-Message-ID: <Pine.LNX.4.44.0301301057090.893-100000@localhost.localdomain>
-MIME-Version: 1.0
+From: Jose Miguel Buenaposada <jmbuena@dia.fi.upm.es>
+Subject: External trigger ...
+Message-id: <3E3973A8.1010806@dia.fi.upm.es>
+MIME-version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 30 11:04:06 2003
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Thu Jan 30 10:53:01 2003
+Content-type: text/plain; charset="ISO-8859-1"; format=flowed
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jose Miguel Buenaposada <jmbuena@dia.fi.upm.es>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 30 Jan 2003, Jose Miguel Buenaposada wrote:
+Hi,
 
-> - Is there some hardware (cables included) sold anyware to generate the 
-> trigger signal?
+Maybe it is off-topic, but I don't know any other place to ask for help.
 
-Not that I know of. I've looked. The Sony cameras I got included a 
-connector to make your own cable. The hardware is a simple pulse 
-generator, and you will not find anyone making a "Sony trigger generator", 
-you'll see "function generators". 
+We have here a Sony VL500 and Sony V500 cameras. We are thinking
+in doing stereo vision and we like to have perfect stereo pairs by capturing
+two images at the same time. To do this we need to use the external trigger
+capability of these cameras and then ...
 
-You can also program any of the multitudes of PIC or other single chip
-micros to produce the pulses you need. For example, the Basic Stamp. You
-will get a much more consistent result from this than from trying to use
-the parallel port or sound card to do this, if you even have a sound card
-that could.
+- Is there some hardware (cables included) sold anyware to generate the 
+trigger
+signal?
+- Has anybody do such a thing? If so, do you have some manual to do that?
 
-Or, if this becomes a hot item, _I_ could sell you one of these things 
-programmed to produce pulses. It will be much cheaper for you to do it
-yourself, however.
+Thanks a lot in advance for your help (and for this great support for 
+ieee 1394
+on Linux kernel ;-)).
+
+Regards
+José Miguel.
+
+-- 
+-------------------------------------------------------------------
+Jose Miguel Buenaposada Biencinto
+Facultad de Informática                  | Computer Science School
+Universidad Politécnica de Madrid  (UPM) | Madrid Tech. University.
+Campus de Montegancedo s/n 
+28660 Boadilla del Monte, Madrid (ESPAÑA)| (SPAIN)
+Voice:    +34 91 336 69 47
+Fax  :    +34 91 352 48 19
+jmbuena@dia.fi.upm.es
+http://www.dia.fi.upm.es/~jmbuena,
+http://www.dia.fi.upm.es/~lbaumela/FaceExpressionRecognition
+-------------------------------------------------------------------
+Yo soy Precario FPU, ¿ y tu ?: http://www.precarios.org
+
 
 
 
