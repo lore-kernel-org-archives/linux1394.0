@@ -1,35 +1,57 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Per host 1394 address space allocation
-Message-ID: <20040114141049.GC507@phunnypharm.org>
-References: <1064523061.6656.9.camel@stevek.sncorp.intranet.com> <20030926012033.GL31386@phunnypharm.org> <1064606980.6656.99.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
-In-Reply-To: <1064606980.6656.99.camel@stevek.sncorp.intranet.com>
+Message-Id: <200401132307.i0DN7Dr4007584@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: protocol driver (dis)association via sysfs
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 14 07:10:05 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Jan 13 15:08:01 2004
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, Sep 26, 2003 at 01:09:40PM -0700, Steve Kinneberg wrote:
-> On Thu, 2003-09-25 at 18:20, Ben Collins wrote:
-> > Looks like exactly what I was looking for. Would you possibly have time
-> > to port this to trunk (e.g., minus all the csr stuff)?
-> 
-> Here's the patch for trunk.  It compiles cleanly, but I haven't had a
-> chance to try it (my 2.6 machine got screwed up a while back and I
-> haven't had a chance to get 2.6 going again).
+There was the topic of user-triggered logout for sbp2 brought up
+in linux1394-user (again). This idea is inspired by the iPod
+which seems to react on SBP-2 logout, displaying a message that
+the plug can be pulled.
 
-Hey, did you ever port this to trunk? If not, I'm going to work on that
-today.
+A very similar feature would be useful for USB storage devices. I
+own a flash memory stick that turns off a LED when "ejected"
+under Windows.
 
+Therefore I wondered if the Linux Driver Model provides a generic
+means to request a driver to disconnect from a device. A quick
+search turned this one up:
+http://marc.theaimsgroup.com/?l=linux-usb-devel&m=106536757907671
+Translated to IEEE 1394,
+  rm "$sysfs/bus/ieee1394/drivers/sbp2/$unit"
+would mean a request for sbp2 to disassociate from device $unit.
+
+Another idea would be to implement a different SBP-2 login
+policy. Instead of log in into everything SBP-2 capable found on
+the 1394 network, log in only when the administrator requests it
+for a specific unit. (The alternative policy could be a module
+load parameter or compile time option.) The administrator's
+method to say 'log in, now!' would be, following the above logic:
+  ln -s "$sysfs/devices/$bus/$adapter/$fwhost/$node/$unit" \
+        "$sysfs/bus/ieee1394/drivers/sbp2/"
+This way it looks actually more like changing the nodemanager's
+policy than that of the sbp2 driver, doesn't it?
+
+A different possibility was a read/writeable attribute in the
+sysfs directory of an SBP-2 capable unit, e.g. named
+"login_status", as a means to display and change the login status
+from userspace. The sbp2 driver had to take care of that
+attribute; alas it would therefore be an SBP-2 speciality,
+different from any possible solutions for the similar task with
+other hot-pluggable devices.
+
+Excuse me if I'm talking rubbish here. Also don't expect a patch
+from me implementing these features anytime soon. :-)
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+Stefan Richter
+-=====-=-=-- ---= -==-=
+http://arcgraph.de/sr/
+
 
 
 
