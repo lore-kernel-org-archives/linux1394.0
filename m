@@ -1,47 +1,67 @@
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: Arrggghhh!
-Message-Id: <20030627102301.08ec92f5.billfink@mindspring.com>
-In-Reply-To: <1056722454.22429.46.camel@dan>
-References: <1056675655.729.26.camel@lappy2.localdomain>
-	<1056722454.22429.46.camel@dan>
+Subject: Re: get_shutter causing lock ups
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <200306261423.46156.Daniel.A.Christian@NASA.gov>
+References: <200306261423.46156.Daniel.A.Christian@NASA.gov>
+Message-Id: <1056699853.21595.75.camel@draco.tele.ucl.ac.be>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 27 07:32:06 2003
-Content-Type: text/plain; charset=US-ASCII
+Date: Fri Jun 27 07:14:05 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: tal@vextech.net, linux1394-devel@lists.sourceforge.net
+To: Daniel.A.Christian@NASA.gov
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 27 Jun 2003, Dan Dennedy wrote:
+Hi Daniel,
 
-> On Thu, 2003-06-26 at 21:00, tal wrote:
-> > Two weeks ago I had no problems capturing from a camera, and using a dvd
-> > burner. Not now though. E.g. Kino tells me there's no camera attached,
-> > or it's powered off. Going back to basics with gscanbus I get:
+Which program do you use for your tests? Did you try 'Coriander'? I have
+tested coriander with a dozen different cameras and never had that 'same
+value' problem...
+
+Damien
+
+On Thu, 2003-06-26 at 23:23, Dan Christian wrote:
+> I'm running into some problems using machine vision cameras with Linux 
+> 2.4.21+ 1394 updates.
 > 
-> > Reading the archives implies I should be using a later kernel. Well, I
-> > was on 2.4.21 with the preempt patch. In desperation I've resorted to a
-> > vanilla 2.4.21. Same results. I've also tried a few -pre and -rc patches
-> > on 2.4.20. Still no joy.
+> My application grabs multiple images from multiple cameras.  I'm trying 
+> to capture the exposure information with each image: shutter and gain.
 > 
-> Recent versions are not working correctly with my DV camera. The DV
-> camera tries to become root (it is cycle master capable), but linux1394
-> nodemgr sees that it is not fully IRM, and it issues a bus reset from
-> which it loops and never recovers. I'll have to test this again when I
-> get a chance and see what can be done. Maybe the same thing is
-> happenning for you. This results in an error in dmesg of "The root node
-> is not cycle master capable" Another developer submitted a patch to our
-> Subversion 3 days ago that affects this piece of code; so I definitely
-> need to retest.
+> However, I'm running into two problems.  First, the gain and shutter 
+> values that I get are exactly the same for all images and all cameras.  
+> This is wrong.  There are different types of cameras and they should 
+> not be reading the same thing.
+> 
+> Second, eventually the application will hang waiting for image capture.  
+> Ctrl-C will cause a segmentation fault (even though the application 
+> tries to trap it).  It never leaves a core, so I don't know where it 
+> died.
+> 
+> At this point, I can no longer unload most of the 1394 drivers (raw1394 
+> can still be unloaded).  They claim to still be in use, but the 
+> application has exited.  I have to reboot to reset everything.
+> 
+> Is there something that breaks  reading parameters while doing DMA 
+> multi-grabs?  If I don't try to read the parameters, then everything 
+> runs fine.
+> 
+> Is there any way to get the drivers to unload after a application crash?
+> 
+> Thanks,
+> -Dan Christian
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by: INetU
+> Attention Web Developers & Consultants: Become An INetU Hosting Partner.
+> Refer Dedicated Servers. We Manage Them. You Get 10% Monthly Commission!
+> INetU Dedicated Managed Hosting http://www.inetu.net/partner/index.php
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
-This sounds like the same kind of problem I'm having with my Sony
-DV media converter.  In my case, it goes into a bus reset loop if
-the Sony box is powered on when I load all the Linux IEEE1394 drivers.
-If I power up the Sony box after the drivers are loaded, then there
-is no bus reset loop and the Sony box works fine.
 
-						-Bill
 
 
 
