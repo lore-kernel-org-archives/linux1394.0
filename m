@@ -1,30 +1,31 @@
-From: "Mark Knecht" <mknecht@controlnet.com>
-Subject: RE: 200GB WD drive only 137GB usable
-Message-ID: <NDBBLGIKBJENLAMOLFHGMEDMBLAB.mknecht@controlnet.com>
-MIME-Version: 1.0
-In-Reply-To: <20030313225700.GC563@phunnypharm.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 200GB WD drive only 137GB usable
+Message-ID: <20030313225805.GD563@phunnypharm.org>
+References: <20030313220255.GA1396@cicero.werkleitz.de> <1047595766.1903.51.camel@stevek>
+Mime-Version: 1.0
+In-Reply-To: <1047595766.1903.51.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 13 15:17:07 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar 13 15:00:07 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Martin Mueller <mm@sig21.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
->
-> LBA48 is not specific to Serial ATA. It's an addressing specification.
-> Whereas legacy IDE implementations use 32bit addressing (for
-> sector/head/cylinder), drivers > 127 (or is it really 137?) need the
-> extra addressing.
->
+> > If it's the oxford bridge, then my question is if there are any
+> > firewire <-> ide bridges, that support larger disks than 137GB?
+> Don't know anything about them.  They probably exist, because I recall
+> Maxtor making a 250 GB firewire hardrive.
 
-I understood that. I just didn't want anyone to think that I found a 1394
-bridge that supported LBA48.
+A native firewire driver doesn't have the limitations like an IDE bridge
+or real IDE would.
 
-This support does exist on at least an NEC USB 2.0 to EIDE bridge
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
