@@ -1,56 +1,45 @@
-Message-Id: <200306140915.h5E9FMnX006873@hirsch.in-berlin.de>
+Message-Id: <200306140914.h5E9EYnX006718@hirsch.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Running Linux from a 1394 drive
-In-Reply-To: <NDBBLGIKBJENLAMOLFHGIEKJCHAB.mknecht@controlnet.com>
+Subject: Re: rebuild modules ieee1394 only?
+In-Reply-To: <3EEA5CE5.5090701@cs.unc.edu>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 14 02:16:12 2003
+Date: Sat Jun 14 02:15:10 2003
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: mknecht@controlnet.com
+To: hensley@cs.unc.edu
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 13 Jun, Mark Knecht wrote:
-> Hi,
->    I'm interested in setting up a box where I will boot from an EIDE
-> partition, but then all other partitions will be on a 1394 drive. I will
-> then dismount /boot and spin down the EIDE drive.
+On 13 Jun, Justin Hensley wrote:
+> Is it possible to rebuild only the ieee1394 kernel modules (instead of 
+> the entire set of modules)?
 
-There is no filesystem mounted when the bootloader fetches the
-kernel image, IOW you don't need to umount /boot after that.
+The build system is meant to detect which sources have changed
+after the last build and to compile and link only those parts
+that are affected by that sources (or by changed configuration
+options).
 
->    Has anyone done this recently. Will it work?
+That is, "make modules" still traverses through the whole source
+tree but gcc and ld run only where necessary.
 
-Some people have done this with modular 1394 drivers and initrd.
+"make modules_install" will erase all previously installed module
+objects and install all modules again, though.
 
-The initrd (initial RAM disk) has to
-- load the 1394 drivers
-- wait for the SBP-2 drive to become ready (if necessary)
-- mount the new root FS from the SBP-2 drive
-- swap the root between the initrd FS and the FS from the
-  SBP-2 drive
+A person set up a special Makefile that allowed him to build
+drivers/ieee1394 without traversion through the whole kernel
+source tree, and posted an URL for that Makefile some time ago.
 
-> I presume that with /boot
-> and grub on EIDE, and 1394 support built into the kernel, I should be able
-> to do this?
+That Makefile had two limitations:
+A) It was not universally applicable to arbitrary kernel versions
+   and ieee1394 versions.
+B) It did not check changes outside of drivers/ieee1394,
+   especially not in the main .config, for impact on the 1394
+   modules.
 
-There were reports that it is possible to link the sbp2 driver
-statically into the kernel. But this was absolutely unsupported
-and not meant to work at all for some time.
-
-I'm not up-to-date if this is still true since the changes of
-sbp2 driver initialization and interaction with SCSI that went
-into the linux1394.org sources at the end of April. AFAIU those
-changes make it a strict requirement that you construct an initrd
-that, among other steps, runs rescan-scsi-bus.sh.
-
-Maybe you can make it work without an initrd if you apply Erik
-Andersen's linux2.4-scsi-hotplug patch. It duplicates the
-registration of SCSI devices from the /proc/scsi interface to a
-direct interface between sbp2 and the SCSI base driver. The patch
-can be found in the feature tracker at the sourceforge site of
-linux1394.
+A) means nobody maintains a Makefile that you could just copy and
+use for your system. B) just means you need to know when to 'make
+clean' and start over.
 -- 
 Stefan Richter
 -=====-=--== -==- -===-
