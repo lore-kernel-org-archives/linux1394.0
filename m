@@ -1,41 +1,70 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: public access to subversion down ?
-Message-ID: <20030424164004.GB10289@phunnypharm.org>
-References: <qwwptndxoem.fsf@decibel.fi.muni.cz> <20030423154730.GQ354@phunnypharm.org> <1051202669.1903.2778.camel@stevek>
+From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+In-Reply-To: <20030423154730.GQ354@phunnypharm.org>
+References: <qwwptndxoem.fsf@decibel.fi.muni.cz> 
+	<20030423154730.GQ354@phunnypharm.org>
+Message-Id: <1051202669.1903.2778.camel@stevek>
 Mime-Version: 1.0
-In-Reply-To: <1051202669.1903.2778.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 24 09:56:23 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Apr 24 09:45:08 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+To: Ben Collins <bcollins@debian.org>
 Cc: Petr Konecny <pekon@informatics.muni.cz>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Thu, Apr 24, 2003 at 09:44:29AM -0700, Steve Kinneberg wrote:
-> When doing svn up, I get:
+When doing svn up, I get:
+
+svn: Malformed network data
+svn: Malformed network data
+
+I get the same when doing svn co svn://svn.linux1394.org....
+
+Also, viewcvs appears to be down as well.
+
+
+On Wed, 2003-04-23 at 08:47, Ben Collins wrote:
+> On Wed, Apr 23, 2003 at 04:46:09PM +0200, Petr Konecny wrote:
+> > Hi,
+> > 
+> > I have had trouble getting the latest and greatest revisions out of the
+> > repository in the last few days:
+> > 
+> > previously/checked/out/ieee1394 $ svn update
+> > svn: Connection refused
+> > svn: Can't connect to host 'svn.linux1394.org'
+> > 
+> > Cursory look at the strace log shows that it's trying to connect to
+> > 65.207.35.130:3690
+> > 
+> > Telnet to the this port gets refused connection. Am I the only one
+> > having trouble with this ?
 > 
-> svn: Malformed network data
-> svn: Malformed network data
+> I had taken svnserve down for a 1 minute maint. Forgot to start it back
+> up. My mistake. It's back up now.
 > 
-> I get the same when doing svn co svn://svn.linux1394.org....
-
-Unfortunately 0.21.0 of the client didn't work with our 0.20.1 server.
-So I upgraded the server to 0.21.0 and now it doesn't work with anything
-less than 0.21.0. Bottom line is, you need to upgrade your client. If
-you're using one of my pre-built clients, let me know and I'll rush some
-builds for it.
-
-> Also, viewcvs appears to be down as well.
-
-Seems to be running.
-
+> -- 
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> Subversion - http://subversion.tigris.org/
+> Deqo       - http://www.deqo.com/
+> 
+> 
+> -------------------------------------------------------
+> This sf.net email is sponsored by:ThinkGeek
+> Welcome to geek heaven.
+> http://thinkgeek.com/sf
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+Steve Kinneberg
+ACM Systems
+3034 Gold Canal Drive
+Rancho Cordova, CA  95670
+Phone: (916) 463-7987
+Email: kinnebergsteve@acmsystems.com
+
 
 
 
