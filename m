@@ -1,45 +1,107 @@
-From: Hugo Villeneuve <hugo@hugovil.com>
-Subject: Re: Any commitment to support for high-end audio over 1394b?
-Message-Id: <20040728225128.6937f182.hugo@hugovil.com>
-In-Reply-To: <1091067496.1988.227.camel@localhost.localdomain>
-References: <41053910.1070502@controlnet.com>
-	<1090887647.1988.203.camel@localhost.localdomain>
-	<410664BC.2070006@controlnet.com>
-	<1091067496.1988.227.camel@localhost.localdomain>
-Mime-Version: 1.0
+Message-Id: <200407290045.i6T0j0C3032182@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: generic bandwidth restriction?
+In-Reply-To: <15649.1091028269@www36.gmx.net>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 28 19:52:03 2004
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Wed Jul 28 17:47:06 2004
+Content-Type: TEXT/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: mknecht@controlnet.com, dan@dennedy.org
+To: martinvseverdingen@gmx.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-> >     Actually, this is always the hard/slow part of the develop process - 
-> > getting hardware into the hands of a developer. I wish there was someone 
-> > who could work remotely with my hardware so that they didn't have to 
-> > spend the bucks, or talk the company into providing freebies.
-> 
-> Yeah, I can not make a committment to this. It seems like an expensive
-> proprosition with high risk that I would not do it. The only thing I can
-> think of is that Hugo will take an interest. He is on a little break at
-> the moment. So, you can check his interest and capability when he
-> resurfaces.
+On 28 Jul, martinvseverdingen@gmx.net wrote:
+>> The difference between arbitration reset gap and subaction gap is
+>> that the former signals the start of a new round of fair
+>> arbitration. A node may send only one async packet per fairness
+>> interval.
+> Hhm, my nodes send more than a package in one cycle. Otherwise it's
+> not possible to reach near maximum load round about 46 Mbyte/s.
 
-Hi,
+Fairness intervals are not related to isochronous cycles in any
+way, if you meant that by the term cycle. (The length of a
+fairness interval is solely dependent on how many nodes are
+contending for how much async bus usage, and on the various gaps
+in between.)
 
-	I checked the website for the device you mention, but I couldn't find anything about what protocols or standards it uses. If it uses the IEC61883 protocol, then supporting this device should be relatively easy, the only problem being the lack of ALSA or JACK support. Just to give you an idea, I'm currently working on a high-end, multi-channel playback/recording Firewire unit I developped, and I'm able to stream and record 8 channels simultaneously, using libiec61883. But I'm doing so using custom made playback and recording applications, not through ALSA or JACK. I don't think I will be able to work on a ALSA or JACK support right now, but I will be more than happy to help you or anyone who would like to do so.
+There is no way that a node could send more than one async packet
+during one fairness interval. --- There is one exception, the
+priority arbitration introduced by 1394a. A bus manager may grant
+nodes the right to send more packets in the same interval by
+means of priority arbitration. This has several obvious effects:
+One node may get a bigger share of async bandwith than other
+nodes; fairness intervals may become longer; more subaction gaps
+and less arbitration gaps may occur during transmission of the
+same overall amount of data.
 
-	Hugo.
+>> Aside from the traffic explained above, the cycle master (if
+>> there is one) broadcasts a cycle start packet about every 125=B5s.
+...
+> Yes, but if I don't have isochronous devices cycle starts aren't=20
+> neccessary.
 
+Correct. I think it is quite easily possible to remove the cycle
+master functionality from the Linux drivers. If you have any
+other cycle master capable node on the bus, there is the question
+whether it waits for the bus manager or IRM to switch its cycle
+master function on, or whether it starts it on its own.
 
--- 
-------------------
- Hugo Villeneuve
+[lowering gap count]
+> This was my solution, cause the Gap was 63 ;)
+> Actually, I don't understand this behaviour. I assume it's because of=20
+> isochronous transfers are preffered.
 
- hugo@hugovil.com
- www.hugovil.com
-------------------
+No, gap count and isochronous transactions do not influence each
+other (except for the neglectible fact that there is at least a
+subaction gap before each cycle start packet). Isochronous stream
+packets are only separated by a short isochronous gap.
+
+The maximum value of 63 is set automatically after bus
+reconfigurations (cable connection/ disconnection, which cause
+always a rapid succession of bus resets) in order to ensure that
+asynchronous arbitration works even if the maximum allowed
+physical bus size is reached (maximum count of intermediate
+repeater PHYs, maximum cable lengths). Each repeater (=3D all
+devices with more than one plugged connector) and each cable adds
+a certain lag of signal propagation that has to be accounted for
+during async arbitration. Because of its asynchronous nature and
+the need for ack packets, async arbitration needs much longer
+gaps than isochronous arbitration.
+
+> Today I realized my windows system now has the same problems.
+
+Why? Windows implements IEEE 1394 bus management, including gap
+count optimization. At least the stack in Win98SE does so.
+
+> I talked to some hardware people and they told
+> me the TI-OHCI has a flash onboard but it is NOT writeable. So I tried
+> to create this PHY package with my busanalyser and I got the expected
+> results. Do you have any idea for this strange behaviour? In the past I=20
+> always reach the maximum load with my windows ieee1394 driver (witch beha=
+ves
+> almost like raw1394).
+
+The gap count may only be modified by a PHY packet sent by the
+bus manager or (if there is none) by the IRM. Perhaps Windows did
+not win the bus manager role. Or you used a different 1394 stack
+on Windows that does not implement it.
+
+> You proposed to use 0x00450000 that means a Gap count of 5 for 2 nodes (s=
+ee
+> Firewire System Architecture pg. 348 ;). Do you have an good algorithm for
+> these Gap counts?
+
+The complete algorithm is given in IEEE 1394a. Here is a table
+that applies to common hardware:
+cable hops:  1  2  3  4  5  6  7  8 ... 15 ... 23
+gap count:   5  7  8 10 13 16 18 21 ... 40 ... 62
+Smaller values may work too in a controlled environment.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-- -=3D=3D=3D =3D=3D=3D-=3D
+http://arcgraph.de/sr/
+
 
 
 
