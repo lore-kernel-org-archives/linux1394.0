@@ -1,54 +1,137 @@
-From: Ben Collins <bcollins@debian.org>
+From: a.neundorf-work@gmx.net
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="========GMXBoundary109441058164317"
 Subject: Re: libraw1394 release coming
-Message-ID: <20030714133254.GJ450@phunnypharm.org>
-References: <10944.1058164317@www48.gmx.net>
-Mime-Version: 1.0
-In-Reply-To: <10944.1058164317@www48.gmx.net>
+Message-ID: <10944.1058164317@www48.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 14 06:33:30 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Jul 13 23:33:04 2003
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: a.neundorf-work@gmx.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, Jul 14, 2003 at 08:31:57AM +0200, a.neundorf-work@gmx.net wrote:
-> Hi Ben,  
->  
-> > Any last requests? I've been wanting to get the new ioctl/rawiso stuff  
-> > out for awhile. The soversion is being bumped to 6.0.1.  
->   
-> Any specific date ?  
-> Dan (and I) is currently working on improving some rawiso issues, maybe
-> there should be some time to  
-> test the new code thoroughly.  
-> Additionally I'd like to have the attached patch comitted, which uses
-> vamlloc() instead of kmalloc() for  
-> allocationg memory blocks > 128K for arm memory areas, it stores which one
-> was used in with_vmalloc. 
-> I use this code here since several weeks without noticing any problems. 
->   
-> The patch is against the 2.4 branch.  
+This is a MIME encapsulated multipart message -
+please use a MIME-compliant e-mail program to open it.
 
-Sure, but let's get rid of stuff like:
+Dies ist eine mehrteilige Nachricht im MIME-Format -
+bitte verwenden Sie zum Lesen ein MIME-konformes Mailprogramm.
 
+--========GMXBoundary109441058164317
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 
-+                if (addr->with_vmalloc)
-+                   vfree(addr->addr_space_buffer);
-+                else
-                 kfree(addr->addr_space_buffer);
-
-I believe in reducing the size of diffs as much as anyone, but not at
-the cost of crappy formatting.
-
-Also, please attempt to create a patch against 2.5 aswell.
+Hi Ben,  
+ 
+> Any last requests? I've been wanting to get the new ioctl/rawiso stuff  
+> out for awhile. The soversion is being bumped to 6.0.1.  
+  
+Any specific date ?  
+Dan (and I) is currently working on improving some rawiso issues, maybe
+there should be some time to  
+test the new code thoroughly.  
+Additionally I'd like to have the attached patch comitted, which uses
+vamlloc() instead of kmalloc() for  
+allocationg memory blocks > 128K for arm memory areas, it stores which one
+was used in with_vmalloc. 
+I use this code here since several weeks without noticing any problems. 
+  
+The patch is against the 2.4 branch.  
+  
+Bye  
+Alex  
+  
+  
 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
++++ GMX - Mail, Messaging & more  http://www.gmx.net +++
+
+Jetzt ein- oder umsteigen und USB-Speicheruhr als Prämie sichern!
+--========GMXBoundary109441058164317
+Content-Type: text/x-csrc; name="ieee1394.vmalloc-kmalloc.diff.c"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="ieee1394.vmalloc-kmalloc.diff.c"
+
+ZGlmZiAtYnVwIGxpbnV4LTIuNC9yYXcxMzk0LXByaXZhdGUuaCAvdXNyL3NyYy9saW51eC9kcml2
+ZXJzL2llZWUxMzk0L3JhdzEzOTQtcHJpdmF0ZS5oCi0tLSBsaW51eC0yLjQvcmF3MTM5NC1wcml2
+YXRlLmgJTW9uIEFwciAyMSAxODozMDo0OSAyMDAzCisrKyAvdXNyL3NyYy9saW51eC9kcml2ZXJz
+L2llZWUxMzk0L3JhdzEzOTQtcHJpdmF0ZS5oCVR1ZSBKdWwgIDEgMTE6MDQ6MDggMjAwMwpAQCAt
+NTQsNiArNTQsNyBAQCBzdHJ1Y3QgYXJtX2FkZHIgewogICAgICAgICB1OCAgICAgYWNjZXNzX3Jp
+Z2h0czsKICAgICAgICAgdTggICAgIG5vdGlmaWNhdGlvbl9vcHRpb25zOwogICAgICAgICB1OCAg
+ICAgY2xpZW50X3RyYW5zYWN0aW9uczsKKyAgICAgICAgdTggICAgIHdpdGhfdm1hbGxvYzsKICAg
+ICAgICAgdTY0ICAgIHJlY3ZiOwogICAgICAgICB1MTYgICAgcmVjX2xlbmd0aDsKICAgICAgICAg
+dTggICAgICphZGRyX3NwYWNlX2J1ZmZlcjsgLyogYWNjZXNzZWQgYnkgcmVhZC93cml0ZS9sb2Nr
+ICovCmRpZmYgLWJ1cCBsaW51eC0yLjQvcmF3MTM5NC5jIC91c3Ivc3JjL2xpbnV4L2RyaXZlcnMv
+aWVlZTEzOTQvcmF3MTM5NC5jCi0tLSBsaW51eC0yLjQvcmF3MTM5NC5jCVNhdCBKdW4gMTQgMTU6
+MTg6MDQgMjAwMworKysgL3Vzci9zcmMvbGludXgvZHJpdmVycy9pZWVlMTM5NC9yYXcxMzk0LmMJ
+VHVlIEp1bCAgMSAxMjoxNjowOSAyMDAzCkBAIC0yNSw2ICsyNSw5IEBACiAgKiAgICAgICAgYnVz
+cmVzZXQgbm90aWZpY2F0aW9uIGNvbnRyb2wgKHN3aXRjaCBvbi9vZmYpCiAgKiAgICAgICAgYnVz
+cmVzZXQgd2l0aCBzZWxlY3Rpb24gb2YgdHlwZSAoc2hvcnQvbG9uZykKICAqICAgICAgICByZXF1
+ZXN0X3JlcGx5CisgKiBBbGV4YW5kZXIgTmV1bmRvcmYgPG5ldW5kb3JmQGtkZS5vcmc+CisgKiAg
+ICAgICAgdXNlIHZtYWxsb2MoKS92ZnJlZSgpIGluc3RlYWQgb2Yga21hbGxvYygpL2tmcmVlKCkg
+Zm9yCisgKiAgICAgICAgYWRkcl9zcGFjZV9idWZmZXIgdG8gYmUgYWJsZSB0byBtYXAgbWVtb3J5
+IGFyZWFzIGxhcmdlciB0aGFuIDEyOGsKICAqLwogCiAjaW5jbHVkZSA8bGludXgva2VybmVsLmg+
+CkBAIC0xNTc5LDcgKzE1ODIsOSBAQCBzdGF0aWMgaW50IGFybV9yZWdpc3RlcihzdHJ1Y3QgZmls
+ZV9pbmZvCiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRU5PTUVNKTsKICAgICAgICAgfSAKICAg
+ICAgICAgLyogYWxsb2NhdGlvbiBvZiBhZGRyX3NwYWNlX2J1ZmZlciAqLwotICAgICAgICBhZGRy
+LT5hZGRyX3NwYWNlX2J1ZmZlciA9ICh1OCAqKWttYWxsb2MocmVxLT5yZXEubGVuZ3RoLFNMQUJf
+S0VSTkVMKTsKKyAgICAgICAgYWRkci0+d2l0aF92bWFsbG9jPShyZXEtPnJlcS5sZW5ndGg+MTI4
+KjEwMjQpOworCisgICAgICAgIGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyID0gKGFkZHItPndpdGhf
+dm1hbGxvYz8odTggKil2bWFsbG9jKHJlcS0+cmVxLmxlbmd0aCk6KHU4ICopa21hbGxvYyhyZXEt
+PnJlcS5sZW5ndGgsIFNMQUJfS0VSTkVMKSk7CiAgICAgICAgIGlmICghKGFkZHItPmFkZHJfc3Bh
+Y2VfYnVmZmVyKSkgewogICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAgICAgICAg
+ICAgIHJlcS0+cmVxLmxlbmd0aCA9IDA7CkBAIC0xNTkzLDYgKzE1OTgsMTAgQEAgc3RhdGljIGlu
+dCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICAgICAgICAgIC8qIGluaXQ6
+IHVzZXIgLT4ga2VybmVsICovCiAgICAgICAgICAgICAgICAgaWYgKGNvcHlfZnJvbV91c2VyKGFk
+ZHItPmFkZHJfc3BhY2VfYnVmZmVyLGludDJwdHIocmVxLT5yZXEuc2VuZGIpLAogICAgICAgICAg
+ICAgICAgICAgICAgICAgcmVxLT5yZXEubGVuZ3RoKSkgeworCisgICAgICAgICAgICAgICAgICAg
+ICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAgICAgICAgICAg
+dmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgICAgICAgICAg
+ZWxzZQogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZm
+ZXIpOwogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7CiAgICAgICAgICAgICAg
+ICAgICAgICAgICByZXR1cm4gKC1FRkFVTFQpOwpAQCAtMTYzNCw2ICsxNjQzLDkgQEAgc3RhdGlj
+IGludCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZpbGVfaW5mbwogICAgICAgICB9CiAgICAgICAgIGlm
+IChzYW1lX2hvc3QpIHsKICAgICAgICAgICAgICAgICAvKiBhZGRyZXNzcmFuZ2Ugb2NjdXBpZWQg
+Ynkgc2FtZSBob3N0ICovCisgICAgICAgICAgICAgICAgaWYgKGFkZHItPndpdGhfdm1hbGxvYykK
+KyAgICAgICAgICAgICAgICAgICB2ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAg
+ICAgICAgICAgICAgZWxzZQogICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2Vf
+YnVmZmVyKTsKICAgICAgICAgICAgICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgICAgICAgICBz
+cGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwpAQCAtMTY2OSw2
+ICsxNjgxLDkgQEAgc3RhdGljIGludCBhcm1fcmVnaXN0ZXIoc3RydWN0IGZpbGVfaW5mbwogICAg
+ICAgICAgICAgICAgICAgICAgICAgaW50MnB0cigmYWRkci0+c3RhcnQpLHNpemVvZih1NjQpKSkg
+ewogICAgICAgICAgICAgICAgICAgICAgICAgcHJpbnRrKEtFUk5fRVJSICJyYXcxMzk0OiBhcm1f
+cmVnaXN0ZXIgZmFpbGVkICIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICIgYWRkcmVz
+cy1yYW5nZS1lbnRyeSBpcyBpbnZhbGlkIC0+IEVGQVVMVCAhISFcbiIpOworICAgICAgICAgICAg
+ICAgICAgICAgICAgaWYgKGFkZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICAg
+ICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICAg
+ICAgICAgIGVsc2UKICAgICAgICAgICAgICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3Bh
+Y2VfYnVmZmVyKTsKICAgICAgICAgICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAg
+ICAgICAgICAgICAgICAgICAgc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmaG9zdF9pbmZvX2xvY2ss
+IGZsYWdzKTsKQEAgLTE2ODcsNiArMTcwMiw5IEBAIHN0YXRpYyBpbnQgYXJtX3JlZ2lzdGVyKHN0
+cnVjdCBmaWxlX2luZm8KICAgICAgICAgICAgICAgIGxpc3RfYWRkX3RhaWwoJmFkZHItPmFkZHJf
+bGlzdCwgJmZpLT5hZGRyX2xpc3QpOwogICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAg
+IERCR01TRygiYXJtX3JlZ2lzdGVyIGZhaWxlZCBlcnJubzogJWQgXG4iLHJldHZhbCk7CisgICAg
+ICAgICAgICAgICAgaWYgKGFkZHItPndpdGhfdm1hbGxvYykKKyAgICAgICAgICAgICAgICAgICB2
+ZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CisgICAgICAgICAgICAgICAgZWxzZQogICAg
+ICAgICAgICAgICAgIGtmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAg
+ICAgICBrZnJlZShhZGRyKTsKICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3Jl
+KCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwpAQCAtMTc2MSw2ICsxNzc5LDkgQEAgc3RhdGljIGlu
+dCBhcm1fdW5yZWdpc3RlcihzdHJ1Y3QgZmlsZV9pbgogICAgICAgICBpZiAoYW5vdGhlcl9ob3N0
+KSB7CiAgICAgICAgICAgICAgICAgREJHTVNHKCJkZWxldGUgZW50cnkgZnJvbSBsaXN0IC0+IHN1
+Y2Nlc3MiKTsKICAgICAgICAgICAgICAgICBsaXN0X2RlbCgmYWRkci0+YWRkcl9saXN0KTsKKyAg
+ICAgICAgICAgICAgICBpZiAoYWRkci0+d2l0aF92bWFsbG9jKQorICAgICAgICAgICAgICAgICAg
+IHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgICAgICAgICBlbHNlCiAg
+ICAgICAgICAgICAgICAga2ZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAg
+ICAgICAgIGtmcmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0
+KHJlcSk7IC8qIGltbWVkaWF0ZSBzdWNjZXNzIG9yIGZhaWwgKi8KQEAgLTE3NzYsNiArMTc5Nyw5
+IEBAIHN0YXRpYyBpbnQgYXJtX3VucmVnaXN0ZXIoc3RydWN0IGZpbGVfaW4KICAgICAgICAgREJH
+TVNHKCJkZWxldGUgZW50cnkgZnJvbSBsaXN0IC0+IHN1Y2Nlc3MiKTsKICAgICAgICAgbGlzdF9k
+ZWwoJmFkZHItPmFkZHJfbGlzdCk7CiAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhv
+c3RfaW5mb19sb2NrLCBmbGFncyk7CisgICAgICAgIGlmIChhZGRyLT53aXRoX3ZtYWxsb2MpCisg
+ICAgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKKyAgICAgICAgZWxzZQog
+ICAgICAgICBrZnJlZShhZGRyLT5hZGRyX3NwYWNlX2J1ZmZlcik7CiAgICAgICAgIGtmcmVlKGFk
+ZHIpOwogICAgICAgICBmcmVlX3BlbmRpbmdfcmVxdWVzdChyZXEpOyAvKiBpbW1lZGlhdGUgc3Vj
+Y2VzcyBvciBmYWlsICovCgo=
+
+--========GMXBoundary109441058164317--
+
 
 
 
