@@ -1,47 +1,32 @@
-Mime-Version: 1.0 (Apple Message framework v552)
-Subject: Linux-Firewire based IDE Raid System
-From: Laszlo Kiss <lkiss@deltaprime.com>
-Message-Id: <620C4224-8FF0-11D7-A050-003065E56E7E@deltaprime.com>
+Subject: Coriander goes V4L
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Message-Id: <1053960036.426.14.camel@hobbes>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 26 20:08:08 2003
-Content-Type: text/plain; charset=US-ASCII; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon May 26 07:38:03 2003
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: libdc1394-devel <libdc1394-devel@lists.sourceforge.net>, Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+Cc: sandras@info.tele.ucl.ac.be
 
-I'd like to ask those of you knowledgeable about the Firewire spec,
-whether it would be possible to create a Linux based storage solution
-that would simply appear to its users as if it was a Firewire drive.
+Hi all,=20
 
-I am interested in building a RAID storage solution on a PC platform
-running Linux that would appear to its users as if it was nothing but
-a beefy Firewire drive.
+Thanks to the very nice example of V4L loopback from Dan Dennedy I could
+add a V4L service in Coriander in just 3 hours. I haven't tested all
+formats/modes because I only have a lousy single-format camera (512x384)
+but I see no reason why it would'nt work. If you wish to play with it
+you can get it from the SF CVS.=20
 
-The RAID component would be based on the Adaptec 2400A hardware RAID
-PCI controller card. This card is known to work on Linux systems. Then
-add to the PC a Firewire interface card which presumable works with the
-Firewire drivers available on this site.
+Oh boy! Now let's have some fun with gnomemeeting, effectv,...! :-)=20
 
-I envision the driver of the Adaptec 2400A card talking at the kernel
-level with the Firewire card driver directly. These connected drivers 
-would
-essentially perform protocol translation Firewire <--> RAID. The RAID
-storage would NOT need to appear to the local Linux system. In fact,
-I hope all I'd need is a netboot capable network card that loads just
-enough of the Linux system to accomplish the task at hand.
+Damien
 
-As the standards are evolving this solution could be evolved to cover
-Firewire 800, FibreChannel.
-
-An equivalent off the shelf solution (w/o HDs) is about $2,500. A bit
-over my budget. However, if the necessary software is available GPL,
-such a beast would cost about $500-$700 (w/o HDs) depending on what PC
-motherboard hardware is being used.
-
-Any input would be appreciated.
-
-
-Laszlo
+--=20
+  _    Damien Douxchamps
+ (=B0-   PhD Student / Research Assistant
+ //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
 
 
 
