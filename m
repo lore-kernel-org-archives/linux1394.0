@@ -1,24 +1,31 @@
-From: Martin Fahr <maf@epost.de>
-Reply-To: maf.@gmx.de
-Subject: unknown symbol: kernel_locked
+Message-Id: <200502050811.j158BD1Q017881@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] Re: [SVN-Commits] rev 1263 - trunk
+In-Reply-To: <E1Cwmen-0005nn-Gw@bristol.swissdisk.com>
 MIME-Version: 1.0
-Message-Id: <200308051637.44268.maf@epost.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Aug  5 07:38:13 2003
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+Date: Sat Feb  5 00:11:37 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+List-Id: <linux1394-devel.lists.sf.net>
+To: linux1394-devel@lists.sf.net
 
-I compiled linux-2.6-test2-bk5 with Firewire as modules. 
-"make modules_install" gets me "ieee1394: unknown symbol kernel_locked". 
-This happens only with CONFIG_PREEMPT=ON.
-I think this was added between bk2 and bk5.
+sbp2: add precautionary log notice to new exit branch from last
+patch
 
-Hope that helps, 
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Martin
+Index: trunk/sbp2.c
+===================================================================
+--- trunk/sbp2.c	(revision 1263)
++++ trunk/sbp2.c	(working copy)
+@@ -907,6 +907,7 @@
+ 	 * allows someone else to login instead. One second makes sense. */
+ 	msleep_interruptible(1000);
+ 	if (signal_pending(current)) {
++		SBP2_WARN("aborting sbp2_start_device due to event");
+ 		sbp2_remove_device(scsi_id);
+ 		return -EINTR;
+ 	}
 
 
