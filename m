@@ -1,28 +1,37 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: sysfs block device path points to legacy
-Message-ID: <20040129211715.GA1788@phunnypharm.org>
-References: <20031206214631.GA8736@suse.de> <20031207011919.GD586@phunnypharm.org> <20040102162933.GA31417@suse.de> <20040105163622.GZ5570@phunnypharm.org> <20040129171203.GA27009@suse.de>
+Subject: SVN devel access
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-o//Zp2PLVkQD0iyVZHhX"
+Message-Id: <1075390491.22545.115.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <20040129171203.GA27009@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 30 23:24:16 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jan 30 23:22:41 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> Now someone has to fill in some useful content, and rename the file to
-> something else.
+--=-o//Zp2PLVkQD0iyVZHhX
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Done.
+Is anyone else getting authenticated access to svn since svn+ssh
+protocol was dropped and we sent passwords to Ben? If so, how do I tell
+svn to authenticate me instead of anonymous?
++-DRD-+
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+
+--=-o//Zp2PLVkQD0iyVZHhX
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
+
+iD8DBQBAGSgbRYZi/OsSN+sRAoDTAKCviU2ljh+yZIx1OOz9EMWbFX3q4QCePp4Z
+CDFrXVMqFxTQrsW3bl/H9jY=
+=2WLM
+-----END PGP SIGNATURE-----
+
+--=-o//Zp2PLVkQD0iyVZHhX--
+
 
 
 
