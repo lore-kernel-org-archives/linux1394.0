@@ -1,38 +1,32 @@
-content-class: urn:content-classes:message
-Subject: RE: ????????????????????????????
+From: "Michael Scholles" <scholles@ipms.fraunhofer.de>
 MIME-Version: 1.0
-Message-ID: <5586DDC4D6DEF04CA34515FCDA8B718C3A8440@ntexchange.fillfactory.com>
-From: "Pieter Willems" <Pieter.Willems@FillFactory.com>
-Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 10 02:13:03 2003
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: michael.scholles@ipms.fraunhofer.de, linux1394-devel@lists.sourceforge.net
-
-me too
-
------Original Message-----
-From: Michael Scholles [mailto:scholles@ipms.fraunhofer.de]
-Sent: Tuesday, June 10, 2003 10:56 AM
-To: linux1394-devel@lists.sourceforge.net
 Subject: Re: ????????????????????????????
-
+Reply-to: michael.scholles@ipms.fraunhofer.de
+Message-ID: <3EE5B927.21068.B5875A@localhost>
+In-reply-to: <20030610084651.GB2016@dynablaster.ivistar.de>
+References: <E19PXZN-0001G7-00@sc8-sf-list1.sourceforge.net>
+Sender: linux1394-devel-admin@lists.sourceforge.net
+Date: Tue Jun 10 01:56:08 2003
+Content-type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: 7bit
+Content-description: Mail message body
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
 On 10 Jun 2003 at 10:46, Andreas Micklei wrote:
 
 > Hi,
->=20
+> 
 > am I the only one seeing these HTML spam mails from xiyu@800j.com coming
 > through the list?
->=20
+> 
 Hello,
 
 no, I'm receiving them, too.
 
 Regards,
 Michael Scholles
---=20
+-- 
 +---+---+-+-+-+-+ +---------------------------------------+
 |   |   |_|_|_|_| | Michael Scholles / Fraunhofer IPMS    |
 |___|___|_|_|_|_| | Division Director "Electronic Systems"|
@@ -43,15 +37,6 @@ Michael Scholles
 |/    / /  /_/  | | http://www.ipms.fraunhofer.de         |
 +-------+-------+ +---------------------------------------+
 
-
-
--------------------------------------------------------
-This SF.net email is sponsored by:  Etnus, makers of TotalView, The best
-thread debugger on the planet. Designed with thread debugging features
-you've never dreamed of, try TotalView 6 free at www.etnus.com.
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
