@@ -1,47 +1,133 @@
-From: Matthew Spencer <mxs@adv.sonybpe.com>
-Subject: Re: use of pci_dma_sync_sg in  ir_tasklet_func
-In-Reply-To: <20021106223906.A6684@morpheus>
-Message-ID: <Pine.LNX.4.44.0211071542320.1470-100000@jeckle.adv>
+From: "Matt Pujol" <mattp@lsil.com>
+Subject: RE: 1394b
+Message-Id: <LCEIIHMNDMMNBIKJGOEKOELLDEAA.mattp@lsil.com>
 MIME-Version: 1.0
+In-Reply-To: <000101c285ba$84b01a20$b50aa8c0@mknecht>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Nov  7 07:42:04 2002
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 8bit
+Date: Wed Nov  6 22:07:04 2002
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <mknecht@controlnet.com>, linux1394-devel@lists.sourceforge.net
 
+Hi Mark,
 
-On Wed, 6 Nov 2002, Dan Maas wrote:
+Here's a link to a 1394b adapter
+http://www.indigita.com/products/prod_fireidt88xpci.htm.  From the looks of
+the picture (and a wild guess) I'd have to say it's the TI chipset.  I have
+no idea of availablity, but it's interesting to see it advertised.
 
-> * Matthew Spencer (mxs@adv.sonybpe.com) wrote:
-> > Surely we only need to sync the dma buffer that we are reading from
-> > rather than all 1000 packets worth as is achieved with the sync_sg
-> > function?
-> 
-> Yes, you're right. I just fixed it.
-> 
-> I can't test the fix since sync_sg() is a no-op on my machines, but I
-> believe it should work OK. Let me know if it doesn't.
-> 
-> Regards,
-> Dan
-> 
+The OHCI controllers for 1394b are supposed to be OHCI 1.1 compliant, so
+most of the code should work with the exception of extended speed codes and
+such.
 
-Thanks for that Dan, it seems to be working fine now.
 Regards,
-Mat
+
+
+Matt
+
+/***********************
+Matt Pujol
+CoreWare Product Marketing
+USB and 1394 CoreWare Technologies
+Consumer Custom Solutions Division
+
+LSI Logic
+2001 Danfield Court
+Fort Collins, Co 80525
+970-206-5816
+970-206-5116 fax
+matt.pujol@lsil.com
+***********************/
+
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Mark
+Knecht
+Sent: Wednesday, November 06, 2002 10:33 AM
+To: linux1394-devel@lists.sourceforge.net
+Subject: RE: 1394b
+
+
+I'm not even sure that setting the bus up with a 1394b adapter is supposed
+to be _that_ transparent...
+
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of Mark
+Knecht
+Sent: Wednesday, November 06, 2002 6:27 AM
+To: blah@tesco.net; linux1394-devel@lists.sourceforge.net
+Subject: RE: 1394b
+
+
+What 1394b Adapter card is this? This is likely the first OHCI controller
+tested here for 1394b, so it would be good to get a couple more spread
+around to see if the problems are consistent. I'll but one if you can tell
+me where to get it.
+
+Thanks
+
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of
+blah@tesco.net
+Sent: Tuesday, November 05, 2002 4:14 AM
+To: linux1394-devel@lists.sourceforge.net
+Subject: 1394b
+
+
+I have a 1394b card which I would like to try to get working properly with
+Linux (although my OHCI knowledge is poor!).
+
+To set the scene: with RH8, when I plug in a 1394b SBP device, the config
+ROM is read at S400. The ORB pointer is written (again at S400) but the
+login ORB fetch fails with an address error, the host then comes up with:
+sbp2: Error logging into SBP-2 device - login timed-out
+sbp2: sbp2_login_device failed
+
+I've then modified the two places in the source code where SPEED_400 occurs:
+ieee1394_core.c appears to assume a maximim of S400 in the speed map and
+sbp2.c also can also limit the maximum speed). The config ROM reads don't
+show up on the bus analyser (presuambly because they are S800) but the login
+still fails (presuambly because of the ORB fetch that failed at S400).
+
+Any ideas as to where to go from here?
 
 
 
 
-*************************************************************************
-The information contained in this message or any of its
-attachments may be privileged and confidential and intended 
-for the exclusive use of the addressee. If you are not the
-addressee any disclosure, reproduction, distribution or other
-dissemination or use of this communication is strictly prohibited
-*************************************************************************
+-------------------------------------------------------
+This sf.net email is sponsored by: See the NEW Palm
+Tungsten T handheld. Power & Color in a compact size!
+http://ads.sourceforge.net/cgi-bin/redirect.pl?palm0001en
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+
+
+-------------------------------------------------------
+This sf.net email is sponsored by: See the NEW Palm
+Tungsten T handheld. Power & Color in a compact size!
+http://ads.sourceforge.net/cgi-bin/redirect.pl?palm0001en
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+
+
+-------------------------------------------------------
+This sf.net email is sponsored by: See the NEW Palm
+Tungsten T handheld. Power & Color in a compact size!
+http://ads.sourceforge.net/cgi-bin/redirect.pl?palm0001en
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 
 
 
