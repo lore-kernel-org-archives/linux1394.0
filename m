@@ -1,11 +1,11 @@
 From: Ben Collins <bcollins@debian.org>
 Subject: Re: trunk drivers freeze during/after init
-Message-ID: <20040229143527.GA1078@phunnypharm.org>
+Message-ID: <20040229141604.GB2416@phunnypharm.org>
 References: <200402291411.i1TEBh79015761@einhorn.in-berlin.de>
 Mime-Version: 1.0
 In-Reply-To: <200402291411.i1TEBh79015761@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 29 06:51:04 2004
+Date: Sun Feb 29 06:32:00 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -28,7 +28,8 @@ On Sun, Feb 29, 2004 at 03:14:16PM +0100, Stefan Richter wrote:
 > hpsb_packet_ctor() back into hpsb_alloc_packet(). Looks like it
 > works again.
 
-Ok, I reverted all that stuff. See how it works with stock 1176.
+Can you try the patch I sent? I'd atleast like to put the memset into
+the ctor.
 
 -- 
 Debian     - http://www.debian.org/
