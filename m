@@ -1,36 +1,32 @@
-From: Andrew de Quincey <adq_dvb@lidskialf.net>
-Subject: Re: 2.6.0-test7 nforce2 ipod problem
-References: <200310170024.01678.adq_dvb@lidskialf.net> <200310221922.44543.adq_dvb@lidskialf.net> <200310230136.22824.adq_dvb@lidskialf.net>
-In-Reply-To: <200310230136.22824.adq_dvb@lidskialf.net>
+Message-Id: <200310260900.h9Q90WW0015252@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: x86 laptops with 6-pin 1394 connectors?
+In-Reply-To: <1067128254.20179.145.camel@shuttle>
 MIME-Version: 1.0
-Message-Id: <200310261655.00647.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 26 08:57:02 2003
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Sun Oct 26 01:01:08 2003
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Its working fine in Windows XP however (dual booted on the same machine).
+[4-pin connectors, 6-pin connectors without bus power]
+> Usually the reason is that it drains the laptop's power too much.
 
-Very weird! None of the earlier kernels worked either. 
-Windows XP always works no matter what.
-Linux actually worked for one trial... it saw the device, and I could use it 
-normally.
-However, apart from that one time it doesn't see the ipod.
+I possessed a G4 powerbook a while ago. It could power a 5.25"
+CD-RW (yes, a regular desktop drive in a FireWire case that can
+be bus-powered) and it worked impressively long using just the
+powerbooks battery.
 
-It is not the ipod: I have tried it on another non-nforce machine (under 
-linux) and it is fine. I have tried another ipod on the nforce machine, and 
-it does not work either.
+The single reason why there seem to be no x86 notebooks with bus
+power on the 1394 port is simply because notebook developers as
+well as marketers lack vision WRT portability(*) and usability.
 
-This looks like linux is not doing something correctly. 
-
-Does anyone happen to have the nforce2 docs for the firewire controller? If 
-they're under an NDA, I can send information and try patches....
-
+*) notable exception: the japanese market
+-- 
+Stefan Richter
+-=====-=--== =-=- ==-=-
+http://arcgraph.de/sr/
 
 
 
