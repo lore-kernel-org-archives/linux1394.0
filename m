@@ -1,30 +1,35 @@
-From: "Y. Yu" <yongyu.ee@polyu.edu.hk>
-Subject: About speed of 800M card
-Message-ID: <000001c519d9$cd6bf850$52ed849e@yy1945>
-MIME-Version: 1.0
+From: Nishanth Aravamudan <nacc@us.ibm.com>
+Subject: Re: [PATCH] 18/34: ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
+Message-ID: <20050222173733.GB2711@us.ibm.com>
+References: <20050215220340.GN9231@conscoop.ottawa.on.ca> <20050221174623.GA2656@us.ibm.com> <20050222172902.GV9231@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20050222172902.GV9231@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 23 11:02:26 2005
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Feb 22 09:39:13 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
 
-Hi,All:
+On Tue, Feb 22, 2005 at 12:29:02PM -0500, Jody McIntyre wrote:
+> Please add a Signed-off-by: line.
 
-   Did anybody evaluate the 800M 1394 card speed? I found using raw1394
-interface in single thread the 800M card can only sustain a speed less than
-300Mbit/s. Comparing to Under Windows, using TCP/IP over 1394, also single
-thread, the same card can sustain a speed around 600Mbit/s.
-   Although I can improve the overall performance of Linux 1394 by using
-multiple threads, why using single thread under Windows get much better
-performance than using single thread under Linux? Is that because the TCP/IP
-layer of windows employs some optimization mechanisms inside (such as using
-multi-thread)?=20
-Hope someone can help about the question, thanks in advance!
+Will do, I just wanted to get you a patch to test first. If it works,
+I'll send an "official" one :)
 
-Jeremy
+> (more comments below)
 
+<snip>
 
+> > +			if (signal_pending(current)) {
+> 
+> Extra {.
+
+Whoops, thanks for the catch. Let us know how the testing goes...
+
+-Nish
 
 
 
