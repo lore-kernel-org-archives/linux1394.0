@@ -1,50 +1,43 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Debugging sbp2 device detection
-Message-ID: <20040211001446.GA308@codepoet.org>
-Reply-To: andersen@codepoet.org
+Subject: Re: DAC-100 input control
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <001001c3ef3d$b5d56310$e0c2aa84@fusion>
+References: <001001c3ef3d$b5d56310$e0c2aa84@fusion>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-GG6PvnBq+oGQkDWVTyfS"
+Message-Id: <1076451149.30987.34.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 10 16:16:02 2004
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Feb 10 14:13:12 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Judd Tracy <jtracy@ist.ucf.edu>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Is there any sortof procedure one should follow when trying
-to debug an sbp2 device?
+--=-GG6PvnBq+oGQkDWVTyfS
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-I have an exabyte VXA tape drive on loan for evaluation, and
-while I can see the device via gscanbus, the sbp2 layer simply
-will not acknowledge its existance...
+On Mon, 2004-02-09 at 13:51, Judd Tracy wrote:
+> Does anyone know how to control the input of the dac-100 so that it
+> will input from analog?  It defaults to dv when power is applied and I
+> cannot be there to press the button every time it boots up.
 
-Loading the sbp2 modules gives:
+On most DV-analog converters you can send AV/C Play and Stop commands to
+toggle the direction. Try it using dvcont from the libavc1394 package.
 
-sbp2: $Rev: 1074 $ Ben Collins <bcollins@debian.org>
-scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
-ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: unsolicited response packet received - no tlabel match
 
-Loading with sbp2_force_inquiry_hack=1 gives:
+--=-GG6PvnBq+oGQkDWVTyfS
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
-sbp2: $Rev: 1074 $ Ben Collins <bcollins@debian.org>
-scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
-ieee1394: sbp2: sbp2_firmware_revision = 120
-ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
 
-Any other suggestions?  I've hacked about a bit with the 1394
-drivers, but I've never had any problems before with devices not
-being recognized...  Is this perhaps a badly designed product or
-a problem in the 1394 layer?  Any suggestions on how I should try
-to proceed?  Send it back to the vendor and say no-thanks since
-it doesn't work with Linux?
+iD8DBQBAKVdNRYZi/OsSN+sRAgFfAKCidmmY3WnPayK8N11BYVBsdw/XFwCfYhup
+U3v81KnV+NycS8owT3OH5kM=
+=Ukjn
+-----END PGP SIGNATURE-----
 
- -Erik
+--=-GG6PvnBq+oGQkDWVTyfS--
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
 
 
 
