@@ -1,33 +1,30 @@
+From: "Mark Knecht" <mknecht@controlnet.com>
 Subject: RE: Minimize the latancy of DVTS
-Message-ID: <OF1C36CDA2.E3D4C7BA-ONC1256CDA.00037666@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
+Message-ID: <NDBBLGIKBJENLAMOLFHGMEMJBIAB.mknecht@controlnet.com>
 MIME-Version: 1.0
+In-Reply-To: <20030226182811.A23007@morpheus>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 26 16:55:01 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Feb 26 16:22:10 2003
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mark Knecht <mknecht@controlnet.com>
-Cc: Dan Dennedy <dan@dennedy.org>, Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Dan Maas <dmaas@maasdigital.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-> Don't know if I'm helping or obscuring the understanding though...
+> I am having trouble understanding why the "cycle offset" field is a
+> necessary part of an 1394 bus timestamp.
 
-Well, you=B4re all helping me understand that this was harder than
-I first thought :-) I just wanted to get rid of some annoying
-buffering in dvts, and ended up in this mess!
+What if you want presentation time to be a non-multiple of 125uS? I'm not a
+DV guy at all, but aren't there multiple standards around the world? (25,
+29.97, 30, 60HZ, etc.) I think that 125uS presentation times doesn't give
+you exact placement of a new MPEG2-TS does it? You can have NTSC and PAL
+devices on the same bus. Right? (Different streams of the same raw data.)
 
-Now I only have who ways to get further. Either I have to almost
-give up and use a "frame oriented" buffer under-/over-flow protection
-sheme, and then I might as well go back and use dv1394.
+Also, what about uncompressed video?
 
-Or, I have to figure out how to get those timestamps right. If I
-would make an attempt at using the cycle_offset value, where do I
-get it from? Would you, Dan, have to change the rawiso API to
-make it availible in the xmit handler, or could I bypass libraw
-and get it from elsewhere (just for testing)?
-
-Regards
-      Mathias
+I'm interested in understanding this more since I do not know much about DV
+formats other than an MPEG class I took once.
 
 
 
