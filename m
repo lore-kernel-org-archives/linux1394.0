@@ -4,9 +4,9 @@ Subject: Re: clean up on crash broken
 References: <200304151031.29711.Daniel.A.Christian@NASA.gov> <20030415175321.GD16706@phunnypharm.org>
 In-Reply-To: <20030415175321.GD16706@phunnypharm.org>
 MIME-Version: 1.0
-Message-Id: <200304151230.14002.Daniel.A.Christian@NASA.gov>
+Message-Id: <200304151133.30648.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 15 12:31:26 2003
+Date: Tue Apr 15 11:34:10 2003
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
@@ -24,31 +24,36 @@ On Tuesday 15 April 2003 10:53, Ben Collins wrote:
 >
 > Did you get anything in the kernel logs?
 
-This may be a bit interesting.  I had the cameras plugged in at boot.  I 
-loaded the drivers like this:
+I was afraid someone would ask me that.  I have "excessive debugging" 
+on, so there is a zillion things in the log.
 
-insmod ieee1394 && insmod ohci1394 attempt_root=1 \
- && insmod raw1394 && insmod video1394
+I'm trying to reproduce it.  This time the driver was loaded before the 
+cameras were plugged in.  Coriander didn't crash, but it didn't display 
+anything, either.  I can send the dmesg listing from (attempted) 
+startup if you want (285 lines).
 
-
-I went to unload the drivers (having never run an application), like 
-this:
-
-[root@rudi dac]# rmmod video1394 raw1394 ohci1394 ieee1394
+I tried to reload the drivers, but rmmod produced this interesting 
+result:
+rmmod video1394 raw1394 ohci1394 ieee1394
 Segmentation fault
-[root@rudi dac]# lsmod | grep 1394
-ohci1394                   0   0  (deleted)
-ieee1394               60652   0  [ohci1394]
-[root@rudi dac]# rmmod ohci1394 ieee1394
+
+Trying again:
+rmmod ohci1394 ieee1394
 rmmod: module ohci1394 is not loaded
 ieee1394: Device or resource busy
 
+Note that ohci1394 appears to be loaded:
+lsmod | grep 1394
+ohci1394                   0   0  (deleted)
+ieee1394               60652   0  [ohci1394]
 
-The dmesg log from unloading the drivers looks like this:
+Here is the dmesg output from attempting to unload the drivers:
+dmesg
 video1394: Removed video1394 module
 ieee1394: NodeMgr: Exiting thread for <NULL>
-ieee1394: Device removed: Node[00:1023]  GUID[00d0f540030004c9]  
-[Unknown]
+ieee1394: Host removed: Node[01:1023]  GUID[00d0f520088088a7]  [Linux 
+OHCI-1394]ieee1394: Device removed: Node[00:1023]  
+GUID[00d0f54002000dd2]  [Unknown]
 Unable to handle kernel paging request at virtual address f89c48cc
  printing eip:
 f89a8cfc
@@ -57,10 +62,10 @@ f89a8cfc
 Oops: 0000
 CPU:    0
 EIP:    0010:[<f89a8cfc>]    Not tainted
+EFLAGS: 00010086
 ...
 
-So, it's not a actually problem of cleaning up after a failed 
-application.
+My modprobe is version 2.4.18.
 
 -Dan
 
