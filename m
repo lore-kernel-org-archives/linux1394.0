@@ -1,87 +1,345 @@
-Message-ID: <3DBE56CB.7030407@ict.tuwien.ac.at>
-From: Manfred Weihs <weihs@ict.tuwien.ac.at>
-MIME-Version: 1.0
+From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: rawiso update & documentation
-References: <20021025233437.A15431@morpheus> <3DBADF52.2040609@ict.tuwien.ac.at> <20021026144542.A16521@morpheus> <3DBBEBA1.6000108@ict.tuwien.ac.at> <20021027154503.A19415@morpheus> <3DBD36DB.4050504@ict.tuwien.ac.at> <20021028094050.A20979@morpheus>
+Message-ID: <20021028225631.A22518@morpheus>
+References: <20021025233437.A15431@morpheus> <20021027171303.A19648@morpheus>
+Mime-Version: 1.0
+Content-Type: multipart/mixed; boundary="5vNYLRcllDrimb99"
+Content-Disposition: inline
+In-Reply-To: <20021027171303.A19648@morpheus>; from dmaas@maasdigital.com on Sun, Oct 27, 2002 at 05:13:03PM -0500
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct 29 01:38:03 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 28 19:57:02 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Dan Maas wrote:
-> The re-entrancy issue remains however. The packet handler is called
-> multiple times from raw1394_loop_iterate() (and currently it is also
-> called from within raw1394_iso_start(), although I think it would be a
-> good idea to change that). What should happen if the packet handler
-> calls some other function in libraw1394? This could get messy -
-> e.g. if it calls raw1394_destroy_handle(), raw1394_loop_iterate() must
-> notice that and stop trying to queue packets!
+--5vNYLRcllDrimb99
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
 
-Must it? It also could continue to queue the packets; it is just a 
-matter of definition, what will happen in that case...
-It will not be able to get new packets from the kernel (because the file 
-descriptor is destroyed). But it could continue to handle the queued 
-packets.
-Another (probably cleanser solution) would be, that one call to 
-raw1394_loop_iterate just processes one isochronous packet. So you would 
-have to remember the current position in the iso receive buffer 
-somewhere in the handle data structure. Then raw1394_destroy_handle 
-would empty that buffer and the next call of raw1394_loop_iterate would 
-not cause a packet handler to be called.
-So that would reestablish the old policy that one call to 
-raw1394_loop_iterate causes the call of (at most) one handler.
-On the other hand that approach has the major drawback, that we could no 
-more use poll to check, if raw1394_loop_iterate would block. Therefore 
-we could add a new function that returns, whether raw1394_loop_iterate 
-would block (i.e. there is iso data pending or poll reports pending data).
+OK, the kernel part of rawiso has been merged. Unfortunately the code
+doesn't actually do anything without the rawiso-enhanced libraw1394
+=).
 
-> I think perhaps it would be best to allow libraw1394 function calls,
-> and set up some mechanism (e.g. a "I'm in the packet handler" flag) to
-> prevent unwanted behavior.
+I am going out of town shortly; I'll tackle the libraw1394 merge when
+I get back later this week.
 
-The old policy was, that calls from within a handler were allowed and 
-the application programmer has to care, if that could cause problems in 
-his application. The root of this policy is probably, that it is allowed 
-to call raw1394_loop_iterate within one thread; and since the handler is 
-executed in the same thread, it might call raw1394_loop_iterate. But of 
-course we could change that policy.
+In the meantime, if you are brave and want to test the code, get the
+rawiso branch from libraw1394 SVN. Attached are sample programs for
+sending and receiving DV.
 
-> rawiso does not use the queued read() interface. Isochronous
-> transmission status needs to be updated with as little latency as
-> possible, so it uses a special ioctl() that returns the very latest
-> status of the ringbuffer.
+Be aware that there are still some problems with
+raw1394_iso_xmit_start() - it doesn't correctly pick an iso cycle if
+you pass -1 as the starting cycle. You have to pick a cycle yourself
+for it to work. (I'll fix this when I do the libraw1394 merge).
 
-You still could use the queued read() interface. Just queue a request 
-similar to the old RAW1394_REQ_ISO_RECEIVE or RAW1394_REQ_BUS_RESET, 
-that notifies you about changes in the iso transmission status. I would 
-not expect latency problems. If you call raw1394_loop_iterate on a 
-regular basis (in a loop, as it is supposed to be used), the queue will 
-usually be empty (and if there are requests in the queue, they might 
-need small latency as well...).
-I think, it would be clean design, if we use that read mechanism for all 
-notifications from kernel to userspace. And for the other direction 
-(userspace to kernel) we should use either write or ioctl.
+Also, raw1394_iso_recv_start() doesn't do start-on-cycle yet, and the
+cycle and tag/sy fields passed to your receive handler will be
+incorrect. (again, I'll fix these things ASAP)
 
-> The problem is that raw1394_loop_iterate() must choose to perform
-> either one read() or one isochronous ioctl(). If isochronous activity
-> is pending but no queued event is pending, the read() will block!
-> poll() must provide some way to distinguish between a pending read()
-> event and isochronous (ioctl) activity.
+Regards,
+Dan
 
-As I proposed above, you could also report the isochronous activity 
-using the read() syscall. And then poll would work as before.
+--5vNYLRcllDrimb99
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: attachment; filename="dvin.c"
 
-> I suppose I could add *another* ioctl() that tells you whether a read
-> event() or isochronous activity are pending
+/*
+  dvin.c
 
-Anyway it would not be correct, that poll reports, that there is data to 
-read and then a read would block (because only an ioctl works).
+  Reception of DV video stream, using new rawiso API
 
-Manfred
+  (c) 2002 Maas Digital LLC. 
 
+  This program is free software; you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation; either version 2 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+  
+  You should have received a copy of the GNU General Public License
+  along with this program; if not, write to the Free Software Foundation,
+  Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+*/
+
+#include <raw1394.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <errno.h>
+
+static int recv_handler(raw1394handle_t handler, unsigned char *data,
+			unsigned int len, unsigned char channel,
+			unsigned char tag, unsigned char sy,
+			unsigned int cycle, unsigned int dropped)
+{
+	static int packet_num = -1;
+
+	if(dropped) {
+		fprintf(stderr, "UNDERFLOW\n");
+		exit(-4);
+	}
+	
+	if(len != 488) {
+		return 0;
+	}
+
+	if(packet_num == -1) {
+		// wait for start of first complete frame
+		if(data[8] != 0x1f || data[9] != 0x07)
+			return 0;
+		
+		fprintf(stderr, "got first SOF\n");
+		packet_num = 0;
+	}
+
+	// check for SOF
+	if(packet_num == 0) {
+		if(data[8] != 0x1f || data[9] != 0x07) {
+			fprintf(stderr, "SOF missing!\n");
+			exit(-5);
+		}
+	}
+
+	write(1, data + 8, 480);
+			
+	packet_num++;
+	if(packet_num >= 250)
+		packet_num = 0;
+
+	return 0;
+}
+
+int main(int argc, char *argv[])
+{
+	raw1394handle_t handle;
+
+	handle = raw1394_new_handle();
+	if(!handle) {
+		perror("raw1394_new_handle");
+		return -1;
+	}
+
+	do {
+		int which_port = 0;
+                if (raw1394_get_port_info(handle, NULL, 0) <= which_port) {
+                        fprintf(stderr, "Port %d does not exist.\n",
+                                which_port);
+			return 1;
+                }
+		
+                raw1394_set_port(handle, which_port);
+        } while (errno == ESTALE);
+
+	if(errno) {
+		perror("raw1394_set_port");
+		return 1;
+	}
+
+	if(raw1394_iso_recv_init(handle,
+				 recv_handler,
+				 8000,
+				 488,
+				 63,
+				 1000)) {
+		perror("raw1394_iso_recv_init");
+		return 1;
+	}
+
+	if(raw1394_iso_recv_start(handle, -1)) {
+		perror("raw1394_iso_recv_start");
+		return 1;
+	}
+	
+	while(1) {
+		if(raw1394_loop_iterate(handle)) {
+			perror("raw1394_loop_iterate");
+			return 1;
+		}
+	}
+	
+	return 0;
+}
+
+--5vNYLRcllDrimb99
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: attachment; filename="dvout.c"
+
+/*
+  dvout.c
+
+  Transmission of DV stream, using new rawiso API
+
+  (c) 2002 Maas Digital LLC. 
+
+  This program is free software; you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation; either version 2 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+  
+  You should have received a copy of the GNU General Public License
+  along with this program; if not, write to the Free Software Foundation,
+  Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+*/
+
+#include <raw1394.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <errno.h>
+
+#define NTSC
+//#define PAL
+
+static int xmit_packet(raw1394handle_t handle, unsigned char *data,
+		       unsigned int *len, unsigned char *tag,
+		       unsigned char *sy, unsigned int cycle,
+		       unsigned int dropped)
+{
+#ifdef NTSC	
+	static const int cip_n = 68;
+	static const int cip_d = 1068;
+	static const int packets_per_frame = 250;
+#else
+	static const int cip_n = 1;
+	static const int cip_d = 16;
+	static const int packets_per_frame = 300;
+#endif	
+	static const int syt_offset = 3;
+
+	static int cip_accum = 0;
+	static int packet_num = 0;
+	static int continuity_counter = 0;
+
+	unsigned int ts;
+	
+	if(dropped) {
+		fprintf(stderr, "UNDERFLOW\n");
+		exit(-1);
+	}
+
+	// timestamp (first packet in frame only)
+	if(packet_num == 0) {
+		ts = cycle + syt_offset;
+		if(ts > 8000)
+			ts -= 8000;
+		ts = (ts & 0xF) << 12;
+	} else {
+		ts = 0xFFFF;
+	}
+
+	// ISO header
+	*tag = 1;
+	*sy = 0;
+
+	// CIP header
+	data[0] = raw1394_get_local_id(handle);
+	data[1] = 0x78;
+	data[2] = 0x00;
+	data[3] = continuity_counter;
+	data[4] = 0x80;
+#ifdef NTSC
+	data[5] = 0x00;
+#else
+	data[5] = 0x80;
+#endif
+	data[6] = ts >> 8;
+	data[7] = ts & 0xFF;
+
+	// run num/denom algorithm
+	if(cip_accum > (cip_d - cip_n)) {
+		cip_accum -= (cip_d - cip_n);
+
+		// empty packet
+		*len = 8;
+		return 0;
+	}
+
+	// else, full packet
+	cip_accum += cip_n;
+
+	if(read(0, data + 8, 480) != 480) {
+		exit(0);
+	}
+	
+	*len = 488;
+
+	continuity_counter++;
+	packet_num++;
+	
+	if(packet_num >= packets_per_frame) {
+		// next frame
+		packet_num = 0;
+	}
+	
+	return 0;
+}
+
+
+int main(int argc, char *argv[])
+{
+	raw1394handle_t handle;
+
+	handle = raw1394_new_handle();
+	if(!handle) {
+		perror("raw1394_new_handle");
+		return -1;
+	}
+
+	do {
+		int which_port = 0;
+                if (raw1394_get_port_info(handle, NULL, 0) <= which_port) {
+                        fprintf(stderr, "Port %d does not exist.\n",
+                                which_port);
+			return 1;
+                }
+		
+                raw1394_set_port(handle, which_port);
+        } while (errno == ESTALE);
+
+	if(errno) {
+		perror("raw1394_set_port");
+		return 1;
+	}
+
+	if(raw1394_iso_xmit_init(handle,
+				 xmit_packet,
+				 1000,
+				 488,
+				 63,
+				 RAW1394_ISO_SPEED_100,
+				 -1)) {
+		perror("raw1394_iso_xmit_init");
+		return 1;
+	}
+
+	if(raw1394_iso_xmit_start(handle, 0, 50)) {
+		perror("raw1394_iso_xmit_start");
+		return 1;
+	}
+
+	while(1) {
+		if(raw1394_loop_iterate(handle)) {
+			perror("raw1394_loop_iterate");
+			return 1;
+		}
+	}
+	
+	return 0;
+}
+
+--5vNYLRcllDrimb99--
 
 
 
