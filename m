@@ -1,50 +1,39 @@
-Subject: Re: rawiso 2.4 backport / ioctl stuff
-Message-ID: <OF37F3E482.3CBE9A59-ONC1256CDD.007061BA@guardianit.se>
-From: "Mathias Sundman" <Mathias.Sundman@sungard.se>
-MIME-Version: 1.0
+Subject: Re: [Jackit-devel] alsa pcm_jack plugin
+From: Bob Ham <rah@bash.sh>
+In-Reply-To: <20030228164457.A27769@morpheus>
+References: <NDBBLGIKBJENLAMOLFHGCEPFBIAB.mknecht@controlnet.com>
+	 <1046379477.8739.99.camel@insanity.tek.net>
+	 <20030227183332.A25698@morpheus>
+	 <1046434530.8806.149.camel@insanity.tek.net>
+	 <1046437548.1264.11.camel@Godzilla>  <20030228164457.A27769@morpheus>
+Message-Id: <1046543058.8807.412.camel@insanity.tek.net>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar  2 12:52:14 2003
-Content-type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Sat Mar  1 10:28:25 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Maas <dmaas@maasdigital.com>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Linux 1394 Mailing List <linux1394-devel@lists.sourceforge.net>
 
-> I've now back-ported the rawiso API to the linux-2.4 branch. So, you
-> should be able to use rawiso with either the latest linux-2.4 rev or
-> the latest trunk rev (both cases also require the latest libraw1394
-> rev).
+On Fri, 2003-02-28 at 21:44, Dan Maas wrote:
 
-Just wanted to let you know that I=B4ve tested your backport of rawiso.
+> I don't really see the need for that, but you could probably do it
+> using libiec61883...
 
-Now i=B4m running my dvts-clone on kernel 2.4.20 with linux1394-rev810
-2.4 bransch and libraw-rev103. It=B4s working fine with both raw1394
-reception and transmission, aswell as transmitting with dv1394.
+> Second, it throttles the rate of data transmission using a ratio
+> algorithm. (e.g. for a given audio format, the proper data rate might
+> be something like 1 and 3/4ths packets per 1394 cycle - libiec61883's
+> throttling algorithm will send one packet on some cycles, and two
+> packets on some cycles, to achieve an average rate of 1.75 packets/cycle).
 
-Also, with this kernel and version of ieee1394 drivers it seems much
-more stable over bus resets. I=B4ve pulled my cables in and out during
-transmission about 50 times now, and have only got stuck in "In Bus
-Reset" once. On 2.5.59 with linux1394-rev-758 it happend about one
-time out of five.
+I see.  In that case, it probably would be best to let the amdtp stuff
+deal with putting the data on the wire.
 
-Thanks for the backport. I was a bit sad about having to use a 2.5
-kernel, bacause it made it impossible for me to put my software
-on a bootable floppy (Not enough room for a 2.5 kernel). Now I can do
-that again...
+Bob
 
-
-> I am planning to hold off further rawiso development for a while, so
-> that I can get libiec61883 off the ground, and sync the 2.4 branch a
-> little better.
-
-Okey, what will libiec61883 contain? Will it have a dv1394 version
-written on top of rawiso?
-
-
-Btw, handling bus resets in dv1394, with raw1394 worked fine.
-
-/Mathias
-
+-- 
+Bob Ham <rah@bash.sh>
 
 
 
