@@ -1,34 +1,47 @@
-From: Hugo Villeneuve <hvilleneuve@cvds.com>
-Subject: Re: Error when sending PHY configuration packets (Agere FW323 chip)
-Message-Id: <20031115174347.2abe3f02.hvilleneuve@cvds.com>
-In-Reply-To: <1068583970.10169.64.camel@stevek.sncorp.intranet.com>
-References: <1068512015.10169.49.camel@stevek.sncorp.intranet.com>
-	<20031111021030.GK7904@phunnypharm.org>
-	<1068569754.10169.55.camel@stevek.sncorp.intranet.com>
-	<20031111192346.GN7904@phunnypharm.org>
-	<20031111150740.19481f83.hvilleneuve@cvds.com>
-	<1068583970.10169.64.camel@stevek.sncorp.intranet.com>
+Subject: Re: critical trigger
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <BAY8-F16gXdoLqixxvo00003d53@hotmail.com>
+References: <BAY8-F16gXdoLqixxvo00003d53@hotmail.com>
+Message-Id: <1068932948.32372.87.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 15 14:47:07 2003
-Content-Type: text/plain; charset=US-ASCII
+Date: Sat Nov 15 13:55:30 2003
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: pat leang <pkleang@hotmail.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 11 Nov 2003 12:52:50 -0800
-Steve Kinneberg <kinnebergsteve@acmsystems.com> wrote:
+On Thu, 2003-11-13 at 13:18, pat leang wrote:
+> Say I'm using the trigger mode for a particular camera, and that I have 2 
+> dma buffers set up.  1 buffer will be used internally for video1394 to fill 
+> up, and I guess the other will be the working buffer for me to use.  If the 
 
-> As the typical suggestion goes, try the SVN version of the drivers.  The
-> 1394 code in a stock 2.4.21 is fairly old, and there have been some bug
-> fixes regarding PHY config packet stuff along the way.  That's no
-> guarantee that it'll fix your problem, but it's something to try.
+correct
 
-	Thank-you, I tried the SVN version and my Belkin card seems to be working fine now.
+> next set of triggers occur before the new image is able to be put into the 
+> working buffer, does the function call dc1394_dma_single_capture(..) just 
+> keep returning the same image in the working buffer or does it wait for a 
+> new image?  If it keeps returning the same image, is there a way to know 
+> that the image has been returned and processed before?
 
-	But now I have a new problem, I'm no longer able to stream audio using the amdtp driver. Has something changed from stock kernel version 2.4.21 compared to the SVN version? The audio streaming was working nicely before when I used kernel 2.4.21.
+In general, dc1394_dma_single_capture() waits/blocks, and does not
+return an existing ready frame.
 
-	Hugo.
+> I want to set it up so that when I make the call 
+> dc1394_dma_single_capture(..), I don't want it to return with what is 
+> already in the working buffer at that time, but the contents of the buffer 
+> corresponding to the next trigger event that will occur.  This way, I will 
+> know that the image corresponds with the current trigger event, and not from 
+> a past event.  This is for real-time processing, and I want to be able to 
+> time-stamp each triggered image.
+
+I do not have any experience with trigger mode. It sounds like you want
+to call dc1394_dma_single_capture() before sending a trigger. Is that
+not possible now?
+
+
+
 
 
 
