@@ -1,66 +1,71 @@
-Message-ID: <3DC2E026.3070203@keyww.com>
+Message-ID: <3DC2E829.1070601@keyww.com>
 From: Travis Griggs <tgriggs@keyww.com>
 MIME-Version: 1.0
-Subject: ISO testing problems
+Subject: Further ISO testing problems -- multiple channels
 Content-Type: multipart/mixed;
- boundary="------------030502080809080408020306"
+ boundary="------------000307030105070600080105"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov  1 13:13:21 2002
+Date: Fri Nov  1 12:57:23 2002
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
 This is a multi-part message in MIME format.
---------------030502080809080408020306
+--------------000307030105070600080105
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 
-I still am not having any luck getting simple PC-2-PC iso xmission 
-working. Dan, I can compile dvin/dvout, but can I use them to verify 
-pc-2-pc comms? Attached is the simpler of my pc-2-pc attempts. I tried 
-to copy it as directly from dvin/dvout as much as possible. Only real 
-difference is the actual amount of work the handlers do.
+In anticipation of hopefully being able to resolve the problems with my 
+simple 1 channel pc-2-pc, I have a multi channel version. Following the 
+advice of others, I'm just creating 4 handles and doing them parallel 
+like. This one doesn't have any debug "I'm here" code in it. Because it 
+seems to die right away. The whole goal with this is to saturate the bus 
+with as much data as possible, basically test real throughput when using 
+4 channels. Here's what I get when running satget:
 
-At this point, I'm beginning to wonder about my hardware. If anyone else 
-with two computers and a firewire cable between them were able to test 
-them and either verify my results are invalidate them, I would be 
-forever grateful.
+travis@aedv-tgriggs8:~/firewire/tests$ satget
+raw1394_iso_recv_init: Cannot allocate memory
 
-When I run these programs, I get the following:
-
-travis@aedv-tgriggs8:~/firewire/tests$ howdyget
-Iterate
-
-
-and
-
-
-travis@aedv-tgriggs8:~/firewire/tests$ howdysend
-iterate
-In handler
-raw1394_loop_iterate: Success
-
-
-IOW, the sender is returning an error on iterate, but perror is set to 
-Success. Any idea what gives?
+The weird thing is, I dropped the max-packet down to like 200, and the 
+num-packets all the way to 1! But it still tells me it can't allocate. 
+As soon as I go to 3 channels though, everythings just fine. Any ideas.
 
 -- 
 Travis Griggs
 Key Technology
 One Man's Pink Plane is Another Man's Blue Plane
 
---------------030502080809080408020306
-Content-Type: text/x-csrc;
- name="howdyget.c"
+--------------000307030105070600080105
+Content-Type: text/x-chdr;
+ name="sat.h"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline;
- filename="howdyget.c"
+ filename="sat.h"
 
-#include <libraw1394/raw1394.h>
+#define NUM_CHANNELS 4
+#define PAYLOAD_SIZE (2048 / NUM_CHANNELS)
+#define RING_SIZE 256
+#define STAT_INCREMENT 2000000
+
+--------------000307030105070600080105
+Content-Type: text/x-csrc;
+ name="satget.c"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="satget.c"
+
 #include <stdio.h>
 #include <errno.h>
+#include <sys/poll.h>
 #include <unistd.h>
+#include <sys/time.h>
+#include <libraw1394/raw1394.h>
 
-int myISOGetter(raw1394handle_t handle,
+#include "sat.h"
+
+unsigned int bytesRcvd;
+struct timeval startTime, stopTime;
+
+int isoLineHandler(raw1394handle_t handle,
 		unsigned char *data,
 		unsigned int len,
 		unsigned char channel,
@@ -69,83 +74,99 @@ int myISOGetter(raw1394handle_t handle,
 		unsigned int cycle,
 		unsigned int dropped)
 {
-printf("in handler\n");
-	write(STDOUT_FILENO, data, len);
-	if(dropped) printf("Dropped packets!\n");
-	return 1;
+	bytesRcvd += len;
+	if(bytesRcvd > STAT_INCREMENT)
+	{
+		unsigned int diff;
+		gettimeofday(&stopTime, NULL);
+		diff =
+			((stopTime.tv_sec - startTime.tv_sec) * 1000000) +
+			(stopTime.tv_usec - startTime.tv_usec);
+		printf("%f bytes/second received\n",
+				((float)(bytesRcvd * 1000000) / (float)diff));
+		bytesRcvd = 0;
+		gettimeofday(&startTime, NULL);
+	}
 }
 
 int main(int argc, char **argv)
 {
-	raw1394handle_t handle;
-	unsigned count = 0;
+	raw1394handle_t handles[NUM_CHANNELS];
+	int i;
 
-	handle = raw1394_new_handle();
-	if(!handle)
+	for(i = 0; i < NUM_CHANNELS; i++)
 	{
-		perror("raw1394_new_handle");
-		return -1;
-	}
-
-	do
-	{
-		if (raw1394_get_port_info(handle, NULL, 0) < 0)
+		if(!(handles[i] = raw1394_new_handle()))
 		{
-			perror("raw1394_get_port_info");
-			return 1;
-        }
-        raw1394_set_port(handle, 0);
-	} while (errno == ESTALE);
+			perror("raw1394_new_handle");
+			return -1;
+		}
 
-	if(errno)
-	{
-		perror("raw1394_set_port");
-		return 1;
-	}
-
-	if(raw1394_iso_recv_init(handle,
-				myISOGetter,
-				2000,
-				sizeof("Hello World 12345678\n"),
-				63,
-				1000))
-	{
-		perror("raw1394_iso_recv_init");
-		return 1;
-	}
-
-	if(raw1394_iso_recv_start(handle, -1))
-	{
-		perror("raw1394_iso_recv_start");
-		return 1;
-	}
+		do
+		{
+			if (raw1394_get_port_info(handles[i], NULL, 0) < 0)
+			{
+				perror("raw1394_get_port_info");
+				return 1;
+	        }
+	        raw1394_set_port(handles[i], 0);
+		} while (errno == ESTALE);
 	
-	while(1)
-	{
-printf("Iterate\n");
-		if(raw1394_loop_iterate(handle))
+		if(errno)
 		{
-			perror("raw1394_loop_iterate");
+			perror("raw1394_set_port");
 			return 1;
 		}
 	}
-	return 0;
+
+	for(i = 0; i < NUM_CHANNELS; i++)
+	{
+		if(raw1394_iso_recv_init(handles[i],
+					isoLineHandler,
+					RING_SIZE,
+					PAYLOAD_SIZE,
+					i,
+					-1))
+		{
+			perror("raw1394_iso_recv_init");
+			return 1;
+		}
+		if(raw1394_iso_recv_start(handles[i], -1))
+		{
+			perror("raw1394_iso_recv_start");
+			return 1;
+		}
+	}
+
+	gettimeofday(&startTime, NULL);
+	bytesRcvd = 0;
+	while(1)
+	{
+		for(i = 0; i < NUM_CHANNELS; i++) raw1394_loop_iterate(handles[i]);
+	}
+	exit(0);
 }
 
---------------030502080809080408020306
+--------------000307030105070600080105
 Content-Type: text/x-csrc;
- name="howdysend.c"
+ name="satsend.c"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline;
- filename="howdysend.c"
+ filename="satsend.c"
 
-#include <libraw1394/raw1394.h>
 #include <stdio.h>
 #include <errno.h>
+#include <sys/poll.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <libraw1394/raw1394.h>
+#include "sat.h"
 
-unsigned int count = 0;
+struct timeval startTime, stopTime;
+unsigned bytesXmted;
+unsigned int currentChannel;
 
-int myISOSender(raw1394handle_t handle,
+int sendHandler(raw1394handle_t handle,
 		unsigned char *data,
 		unsigned int *len,
 		unsigned char *tag,
@@ -153,73 +174,86 @@ int myISOSender(raw1394handle_t handle,
 		unsigned int cycle,
 		unsigned int dropped)
 {
-printf("In handler\n");
-	sprintf(data, "Hello World %08X\n", count++);
-	*len = sizeof("Hello World 12345678\n");
+	unsigned int *xmit;
+	bytesXmted += PAYLOAD_SIZE;
+	if(bytesXmted > STAT_INCREMENT)
+	{
+		unsigned int diff;
+		gettimeofday(&stopTime, NULL);
+		diff = ((stopTime.tv_sec - startTime.tv_sec) * 1000000) +
+ 		      (stopTime.tv_usec - startTime.tv_usec);
+		printf("%f bytes/second transmitted\n", (float)(bytesXmted * 1000000) / (float)diff);
+		bytesXmted = 0;
+		gettimeofday(&startTime, NULL);
+	}
+	*len = PAYLOAD_SIZE;
 	*tag = 1;
 	*sy = 0;
 	if(dropped) printf("Dropped packets!\n");
-	return 1;
+	return RAW1394_ISO_OK;
 }
 
 int main(int argc, char **argv)
 {
-	raw1394handle_t handle;
+	raw1394handle_t handles[NUM_CHANNELS];
 
-	handle = raw1394_new_handle();
-	if(!handle)
+	for(currentChannel = 0; currentChannel < NUM_CHANNELS; currentChannel++)
 	{
-		perror("raw1394_new_handle");
-		return -1;
-	}
-
-	do
-	{
-		if (raw1394_get_port_info(handle, NULL, 0) < 0)
+		if(!(handles[currentChannel] = raw1394_new_handle()))
 		{
-			perror("raw1394_get_port_info");
-			return 1;
-        }
-        raw1394_set_port(handle, 0);
-	} while (errno == ESTALE);
+			perror("raw1394_new_handle");
+			return -1;
+		}
 
-	if(errno)
-	{
-		perror("raw1394_set_port");
-		return 1;
-	}
-
-	if(raw1394_iso_xmit_init(handle,
-				myISOSender,
-				2000,
-				sizeof("Hello World 12345678\n"),
-				63,
-				RAW1394_ISO_SPEED_100,
-				-1))
-	{
-		perror("raw1394_iso_xmit_init");
-		return 1;
-	}
-
-	if(raw1394_iso_xmit_start(handle, 0, 50))
-	{
-		perror("raw1394_iso_xmit_start");
-		return 1;
-	}
+		do
+		{
+			if (raw1394_get_port_info(handles[currentChannel], NULL, 0) < 0)
+			{
+				perror("raw1394_get_port_info");
+				return 1;
+	        }
+	        raw1394_set_port(handles[currentChannel], 0);
+		} while (errno == ESTALE);
 	
-	while(1)
-	{
-printf("iterate\n");
-		if(raw1394_loop_iterate(handle))
+		if(errno)
 		{
-			perror("raw1394_loop_iterate");
+			perror("raw1394_set_port");
 			return 1;
 		}
 	}
-	return 0;
+
+	for(currentChannel = 0; currentChannel < NUM_CHANNELS; currentChannel++)
+	{
+		if(raw1394_iso_xmit_init(handles[currentChannel],
+					sendHandler,
+					RING_SIZE,
+					PAYLOAD_SIZE,
+					currentChannel,
+					RAW1394_ISO_SPEED_400,
+					-1))
+		{
+			perror("raw1394_iso_xmit_init");
+			return 1;
+		}
+		if(raw1394_iso_xmit_start(handles[currentChannel], -1, 0))
+		{
+			perror("raw1394_iso_xmit_start");
+			return 1;
+		}
+	}
+
+	gettimeofday(&startTime, NULL);
+	bytesXmted = 0;
+	while(1)
+	{
+		for(currentChannel = 0; currentChannel < NUM_CHANNELS; currentChannel++)
+			raw1394_loop_iterate(handles[currentChannel]);
+	}
+	exit(0);
 }
 
---------------030502080809080408020306--
+
+--------------000307030105070600080105--
 
 
 
