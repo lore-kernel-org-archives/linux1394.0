@@ -1,36 +1,32 @@
-Subject: Re: [PATCH] fix races in ieee1394_core.c
-References: <16535.35963.980340.942613@cargo.ozlabs.ibm.com>
-	<20040504124427.GE3647@phunnypharm.org>
-From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
-In-Reply-To: <20040504124427.GE3647@phunnypharm.org>
-Message-ID: <orlljykab5.fsf@free.redhat.lsd.ic.unicamp.br>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: issues with TSB43AB22
+Message-ID: <20040510131445.GC964@phunnypharm.org>
+References: <20040508190055.JDRT27639.mta01-svc.ntlworld.com@[62.253.162.61]>
+Mime-Version: 1.0
+In-Reply-To: <20040508190055.JDRT27639.mta01-svc.ntlworld.com@[62.253.162.61]>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 11 12:57:00 2004
+Date: Mon May 10 06:30:05 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Paul Mackerras <paulus@samba.org>, linux1394-devel@lists.sourceforge.net, torvalds@osdl.org, akpm@osdl.org
+To: garlicbread@ntlworld.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-On May  4, 2004, Ben Collins <bcollins@debian.org> wrote:
+> ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
 
->> Comments?  This patch does make firewire work better for me, although
->> still not perfectly (it gets timeouts on the sbp2 login far too often,
->> as well as aborted sbp2 commands from time to time).
+When the driver can't set the PHY reg, it is definitely hardware. Yes,
+the Toshiba needs to be "enabled". The adapters on there are in a dead
+state.
 
-> I'll review this patch today.
-
-FWIW, I tried this patch atop of -r1207 in the linux1394 SVN tree, and
-the problems I had reported before appear to be gone.  It's a pity
-that this didn't make it to 2.6.6 (or did it?  I didn't check); it
-would have made 2.6.6 at least as solid as 2.6.3 in terms of ieee1394
-support.
+You can prove this by booting to WinXP, then soft booting to Linux (no
+power cycle).
 
 -- 
-Alexandre Oliva             http://www.ic.unicamp.br/~oliva/
-Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
-Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
