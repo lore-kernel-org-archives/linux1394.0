@@ -1,48 +1,36 @@
-From: Dan Maas <dmaas@maasdigital.com>
-Subject: Re: How to synchronize two (or more) data streams
-Message-ID: <20030409032156.A2889@morpheus>
-References: <3E93B33B.3000309@keyww.com>
-Mime-Version: 1.0
-In-Reply-To: <3E93B33B.3000309@keyww.com>; from tgriggs@keyww.com on Tue, Apr 08, 2003 at 10:44:27PM -0700
+Message-ID: <3E93B33B.3000309@keyww.com>
+From: Travis Griggs <tgriggs@keyww.com>
+MIME-Version: 1.0
+Subject: How to synchronize two (or more) data streams
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  9 00:23:02 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Apr  8 22:45:05 2003
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Assuming all the input streams are on the same bus, you could use the
-cycle count register. The cycle number, as passed to your handler by
-rawiso, does wrap every second, but you should be able to get an
-accurate number for the seconds field by querying the full cycle count
-register from within your packet handler. 
+I need to synchronize the output on one isochronous stream, with the 
+input on one or more other input isoc streams. We have a processor that 
+recieves data from multiple sources, via isoc channels. It processes 
+that incoming data, and produces a new single output stream. The output 
+stream will have a determined delay between it and the incoming data 
+points. This time delay can be mapped nicely onto the 1394 bus 
+frequency, but I need a way of sychronizing it. Of course, our 
+processing of the data is "bursty", since that's how the rawiso api 
+works. And that's fine. That's actually nice because it means that we 
+can take our time and deal with slop in serializing that output back 
+into the bus. It seems that to do this robustly though, I need access to 
+more than just the cycle counter, since it rolls every second. I have to 
+deal with the fact that the input streams can drop on and off at any 
+time, and get sync'ed when they do. Any suggestions or ideas?
 
-(hmm, I thought there was a libraw1394 API for this - turns out there
-isn't, but it would be easy to add since it's already implemented in
-the kernel. Just add a new ioctl to raw1394 that calls the hosts's
-devctl() handler with GET_CYCLE_COUNTER and return the result).
+TIA
 
-The low-order bits of the cycle count register won't accurately
-reflect the packet reception time, because packets sit in the
-reception buffer for an unknown length of time before your handler is
-called. (the cycle number that rawiso passes to your handler is
-determined in a different way and is guaranteed to be correct). But as
-long as the total size of your buffer is less than 1 second (8000
-packets), the high-order bits of the cycle count register, including
-the seconds bits, should still be 100% accurate. So, take the cycle
-number that rawiso passes to your handler, and put it together with
-the seconds bits from the cycle counter register, and you'll end up
-with the exact seconds and cycles the packet was received.
+-- 
+Travis Griggs
+Key Technology
+One Man's Pink Plane is Another Man's Blue Plane
 
-Do you have any control over the transmitters? If so, you could also
-have the transmitters put a timestamp in each of the packets they
-transmit, and use that for synchronization. You could even use both
-techniques and check them against each other for redundancy.
-
-Regards,
-Dan
 
 
 
