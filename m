@@ -1,68 +1,39 @@
-Message-ID: <BAY104-F419B32355CE785B68525C8CF5C0@phx.gbl>
-From: "Carlos Moffat" <raghos@hotmail.com>
-Subject: Re: TSB43AB22/A Toshiba patch
-Mime-Version: 1.0
+Message-ID: <4228D660.2040303@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
+Subject: Re: svn wedged?
+References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal>
+In-Reply-To: <20050304162344.GA28236@internal>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar  4 13:48:59 2005
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Fri Mar  4 13:45:33 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+Ben Collins wrote:
+> I surely hope it is not diverging from the main repository. I don't want
+> our users to have to use bk to get the latest patches.
+> 
+> On Thu, Mar 03, 2005 at 11:46:09PM +0100, Stefan Richter wrote:
+[...]
+>> Jody McIntyre set up a mirror repo at http://linux-1394.bkbits.net/. 
 
-I have a toshiba satellite 5005-S504 with the same firewire chip. I've tried 
-the patch below and it works (I applied it manually) with my computer 
-(Slackware 10.0, kernel 2.4.26). The only gadget I have to test it is a 
-external firewire HD, and I can mount it and tranfer stuff, although I get 
-several errors like this:
+Well, it is not strictly a mirror, but said to be frequently updated
+from the linux1394 repo.
 
-Mar  3 04:42:24 localhost kernel: ieee1394: sbp2: aborting sbp2 command
-Mar  3 04:42:24 localhost kernel: 0x28 00 02 a7 29 ec 00 00 08 00
+>> And there are a few snapshots and
+>> the full changelog at http://me.in-berlin.de/~s5r6/linux1394/.
 
-when this happens the transfer rate (and in general the response of HD) is 
-really slow, as it might be expected, I guess. I was unable to umount the HD 
-as well.
+These are just svn checkouts straight from linux1394.org.
 
-In any case, I'm happy this is kind of working, and thanks to everybody who 
-figured this out. Let me know if I can help test anything or give any ID 
-info to add to the code.
-
-Cheers,
-Carlos
-
-*** ohci1394.c.orig	2004-12-31 19:38:46.000000000 -0500
---- ohci1394.c	2005-01-06 02:03:42.000000000 -0500
-***************
-*** 3189,3199 ****
---- 3189,3210 ----
-   	struct ti_ohci *ohci;	/* shortcut to currently handled device */
-   	unsigned long ohci_base;
-
-+ 	u16 data;
-+
-   	if (version_printed++ == 0)
-   		PRINT_G(KERN_INFO, "%s", version);
-
-+ 	pci_read_config_word(dev,PCI_CACHE_LINE_SIZE,&data);
-+
-           if (pci_enable_device(dev))
-   		FAIL(-ENXIO, "Failed to enable OHCI hardware");
-+
-+ 	mdelay(10);
-+ 	pci_write_config_word(dev,PCI_CACHE_LINE_SIZE,data);
-+ 	pci_write_config_word(dev,PCI_INTERRUPT_LINE,dev->irq);
-+ 	pci_write_config_dword(dev,PCI_BASE_ADDRESS_0,pci_resource_start(dev, 
-0));
-+ 	pci_write_config_dword(dev,PCI_BASE_ADDRESS_1,pci_resource_start(dev, 
-1));
-+
-           pci_set_master(dev);
-
-   	host = hpsb_alloc_host(&ohci1394_driver, sizeof(struct ti_ohci), 
-&dev->dev);
-
-
+Ben, thanks for looking after the server. Is there something anyone of
+us could contribute for higher availability of the repo?
+-- 
+Stefan Richter
+-=====-=-=-= --== --=--
+http://arcgraph.de/sr/
 
 
 
