@@ -1,54 +1,41 @@
-From: Jim Radford <radford@indigita.com>
-Subject: [PATCH] React to config rom updates
-Message-ID: <20030806213229.GA31320@indigita.com>
-Mime-Version: 1.0
+From: Brad Hards <bhards@bigpond.net.au>
+Subject: Re: Announce: Nosy, pcilynx based IEEE1394 sniffer
+In-reply-to: <200308061437.21903.fgretief@sun.ac.za>
+Message-id: <200308070650.00178.bhards@bigpond.net.au>
+MIME-version: 1.0
+References: <3F30083B.2030203@bitplanet.net>
+ <200308061756.37432.bhards@bigpond.net.au>
+ <200308061437.21903.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug  6 14:33:13 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Aug  6 13:52:04 2003
+Content-type: Text/Plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Francois Retief <fgretief@sun.ac.za>, linux1394-devel@lists.sourceforge.net
 
-Currently we notice when a config rom generation changes, and try to
-re-read it, but we don't update the node's generation before doing so
-so the re-read fails.  This leaves the node without any unit
-directories.
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
 
-This patch fixes this issue, though the comment 
+On Wed, 6 Aug 2003 22:37 pm, Francois Retief wrote:
+> Attached is a patch for ethereal 0.9.6 that add a plug-in for IEEE 1394
+> packets.  The plug-in was a first attempt and was only used to display iso
+> packets.  I used the isodump program from libraw1394 to capture an iso
+> stream and converted the file to a wiretap file format.  Ethereal was then
+> used to view the raw iso packets.  Unfortunately, I never completed the
+> exercise do to other commitments.
+I'll take a look, with intent to get it in Ethereal.
 
-  /* Since that's done, we can declare this record current */
+Can you send me a capture file? 
 
-seems to imply that we shouldn't change the generation as early as
-I've done.
+Brad
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.0.7 (GNU/Linux)
 
--Jim
-
-Index: nodemgr.c
-===================================================================
---- nodemgr.c	(revision 1023)
-+++ nodemgr.c	(working copy)
-@@ -1326,6 +1326,9 @@
- 		update_ud_names++;
- 	}
- 
-+    /* Can't read the config rom without updating the generation */
-+    ne->generation = generation;
-+
- 	if (ne->busopt.generation != ((busoptions >> 4) & 0xf)) {
- 		/* If the node's configrom generation has changed, we
- 		 * unregister all the unit directories. */
-@@ -1340,9 +1343,6 @@
- 	if (update_ud_names)
- 		nodemgr_update_ud_names(hi, ne);
- 
--	/* Since that's done, we can declare this record current */
--	ne->generation = generation;
--
- 	/* Update unit_dirs with attached drivers */
- 	bus_for_each_dev(&ieee1394_bus_type, NULL, ne,
- 			 nodemgr_driver_search_cb);
+iD8DBQE/MWn4W6pHgIdAuOMRAjhsAJ9w0/rZTNOjvqz3HLR3RbdYdaJIWwCfa/Is
+u1KkiwN5cJhVMaXA6mHRpl4=
+=8BSJ
+-----END PGP SIGNATURE-----
 
 
 
