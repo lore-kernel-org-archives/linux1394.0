@@ -1,58 +1,42 @@
-Message-ID: <41D30F5A.2090002@adelphia.net>
-From: "Caleb J. Howard" <calebh@adelphia.net>
+Message-Id: <200412291722.iBTHM6Aq025194@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: A solution for bus resets
+In-Reply-To: <20041228.232859.74757777.ppercot@free.fr>
 MIME-Version: 1.0
-Subject: Coriander setup problems
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 29 12:12:01 2004
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Dec 29 09:23:01 2004
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: coriander-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: ppercot@free.fr
 
-Hello Clever and Experienced People,
+On 28 Dec, Patrick Percot wrote:
+> OK :
+...
+> Dec 28 22:38:34 muaddib kernel: ieee1394: 0-00:1023 info_length = 4, crc_length = 4
+> Dec 28 22:38:34 muaddib kernel: ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001a31200100029]
+> Dec 28 22:38:34 muaddib kernel: ieee1394: 0-01:1023 info_length = 4, crc_length = 4
+> Dec 28 22:38:34 muaddib kernel: ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0800460300f5c496]
+> Dec 28 22:38:34 muaddib kernel: ieee1394: nodemgr: specifier 609E, flags 4
+> Dec 28 22:38:34 muaddib kernel: ieee1394: nodemgr: version 10483, flags C
+> Dec 28 22:38:34 muaddib kernel: scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
 
-I  have recompiled the libdc1394 libraries, and linked them from where 
-they compiled (/usr/local/lib/) to /usr/lib.  This made Coriander find 
-them at launch time.  Then I  set the read/write permissions on 
-/dev/raw1394, and /dev/video1394, which solved another problem which  
-Coriander reported.  All this is on Coriander 1.0.0.
+crc_length = 4 is OK for the host (if no ROM entry for eth1394
+was aded) but not for an SBP-2 unit. Maybe my logging entry was
+not entirely correct. (But your logs are helpful anyway.)
 
-Now, I get the following error:
+>> Does it just need a bit more time? This could be easily found
+>> out with gscanbus. When you start it, gscanbus fetches the ROM
+>> without help of the nodemgr.
+...
+> gscanbus finds correctly the nodes. 
 
---------------------------------------------------------
-Warning: could not find a Digital Camera on the bus.
-
-Please check that:
-- the cables are properly set
-- the devices on the bus are properly powered
-- your camera is compliant with the Digital Camera specs (see 
-http://www.1394ta.org).
-
-NOTICE:
-All consumer grade cameras in which you can insert a video tape are NOT 
-compliant with the above-mentioned specifications and therefor cannot be 
-controlled with Coriander.  These cameras can   be controlled with the 
-AV/C  protocol, please refer to http://www.linux1394.org
---------------------------------------------------------
-
-Now, gscanbus works fine, so I think the cables and the power are OK.  I 
-also think my Sony DCR-TRV10 NTSC (HandyCam) is 1394 compliant.  I could 
-find no mention of  this model on 1394ta.org.  Perhaps it's 
-non-compliant, but  it works well with gscanbus, and my Mac.
-
-I'll  keep poking, but I sincerely appreciate any help which  any of you 
-may  provide.
-
-Thanks!
-
+Including the specifier and version for SBP-2? Thanks,
 -- 
--caleb
-
-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
- Caleb J. Howard - calebh@adelphia.net (home) - caleb@rhythm.com (work)
-      http://howards.vigilante.net/Caleb/Personal/CalebMain.html
-      'It was for this you were called, created, formed and made.'
--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+Stefan Richter
+-=====-=-=-- ==-- ===-=
+http://arcgraph.de/sr/
 
 
 
