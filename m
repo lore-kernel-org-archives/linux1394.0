@@ -1,39 +1,34 @@
-Message-Id: <200402152139.i1FLd3kZ015758@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Persistent devices using nodemgr with driver support
-In-Reply-To: <20040214144201.GB594@phunnypharm.org>
+Message-ID: <402FDBEA.5040907@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 MIME-Version: 1.0
+Subject: Re: Persistent devices using nodemgr with driver support
+References: <20040214144201.GB594@phunnypharm.org>	 <1076789037.3848.110.camel@dell.kberg.us>	 <1076860660.1803.2.camel@Wizard.knechthome.com>	 <402F9CAB.4080901@bitplanet.net> <1076874978.2362.66.camel@Wizard.knechthome.com>
+In-Reply-To: <1076874978.2362.66.camel@Wizard.knechthome.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 15 13:43:02 2004
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Feb 15 12:56:00 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mark Knecht <markknecht@comcast.net>
+Cc: , Ben Collins <bcollins@debian.org>, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
 
-> it would also fix some race conditition we currently have
-> in sbp2 (the scsi layer is not really setup well to allow what we are
-> doing in sbp2, and no one else uses it like we do, which I think is sad,
-> since it should be used that way).
+Mark Knecht wrote:
+[...]
 
-Is the bigger picture missing in how Linux' SCSI is developed?
+> again. (I.e. more consistent, I guess. However, and this is where I'm
+> most certainly missing the real point, if this 'detached' device device
+> was physically attached to another system, changed in some way (as in a
+> hard drive being reformatted or just directories moving around) I don't
+> see what is supposed to happen when this limboed device becomes active
+> again.
 
-SCSI hotplugging and hotswapping have actually been in fashion on
-other platforms since the 80s of the last century. And I am
-certain that of all devices used today over Linux' SCSI layer,
-both the device types that are in most frequent day-by-day use
-(USB and 1394) as well as the device types that are the most
-expensive and most critical (the big iron storage systems) demand
-hotplug/ hotswap by nature.
+If you unplug a mounted drive in the first place, you're in trouble 
+already.  With this limbo-idea, you can plug it back in and have it work 
+again.  One could imagine the Desktop Environment would show a warning 
+dialog box saying "You've unplugged a mounted device.  If you really 
+want to remove it plug it back in and unmount it first to avoid data loss."
 
-I guess nobody ever cared to make a bullet list of requirements
-for the SCSI layer.
-
-Excuse the rant, CNR.
--- 
-Stefan Richter
--=====-=-=-- --=- -====
-http://arcgraph.de/sr/
-
+Kristian
 
 
 
