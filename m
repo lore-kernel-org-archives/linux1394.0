@@ -1,41 +1,46 @@
 From: Dan Maas <dmaas@maasdigital.com>
 Subject: Re: How to synchronize two (or more) data streams
-Message-ID: <20030409211715.A4368@morpheus>
-References: <3E93B33B.3000309@keyww.com> <20030409032156.A2889@morpheus> <3E943E5A.9020603@keyww.com>
+Message-ID: <20030409162218.A3895@morpheus>
+References: <3E93B33B.3000309@keyww.com> <20030409032156.A2889@morpheus> <3E947B3A.8020400@ict.tuwien.ac.at>
 Mime-Version: 1.0
-In-Reply-To: <3E943E5A.9020603@keyww.com>; from tgriggs@keyww.com on Wed, Apr 09, 2003 at 08:38:02AM -0700
+In-Reply-To: <3E947B3A.8020400@ict.tuwien.ac.at>; from weihs@ict.tuwien.ac.at on Wed, Apr 09, 2003 at 09:57:46PM +0200
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  9 18:18:03 2003
+Date: Wed Apr  9 13:23:04 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@keyww.com>
-Cc: Linux1394 <linux1394-devel@lists.sourceforge.net>
+To: Manfred Weihs <weihs@ict.tuwien.ac.at>
+Cc: Travis Griggs <tgriggs@keyww.com>, Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hi Travis - as Manfred explained, you don't need to implement a new
-ioctl, you can just use a standard read request.
+Thanks Manfred, I never knew it was that easy :)
 
-> I'm going on faith that this will work, but one thing I don't
-> understand is how it will indeed work. Let's say I'm bursting along,
-> getting bursts in the 1000 callback at a time range. What happens
-> when that range straddles two cycles. IOW, if the range of packets
-> starts at cycle 7500 and ends at cycle 500 in the next cycle
-> counter. Wont all of my 1000 queries return the cycle counter that
-> belongs to the latter cycle counter?
+> > as long as the total size of your buffer is less than 1 second
+> > (8000 packets), the high-order bits of the cycle count register,
+> > including the seconds bits, should still be 100% accurate.
 
-As described in my last mail, the critical condition is that no two
-packets in the receive buffer can be more than a second apart... If
-you are using buffer-fill mode, there will be a problem if one of the
-transmitters shuts off for a long time, because its packets may sit in
-the receive buffer indefinitely. So, I suggest you request
-packet-per-buffer mode by setting irq_interval=1.
+I should mention that this assumes you are receiving a packet on every
+cycle. If packets are coming in less often, the maximum buffer size is
+smaller. e.g. If you are only receiving a packet every other cycle,
+then the maximum buffer size is 4000 packets. (basically you just need
+to make sure that no two packets in the buffer will ever be received
+more than a second apart).
 
-(Are you using multi-channel reception for this? Unfortunately,
-packet-per-buffer mode is not available if you're doing multi-channel
-reception. If that is the case though, there might be other good ways
-to synchronize the streams, since all the packets from a particular
-cycle will always arrive together)
+One final note: be aware that if irq_interval is not 1, or if you are
+in multi-channel reception mode (even with irq_interval = 1), then you
+are using OHCI's "buffer-fill" mode. This means the handler is
+triggered when a fixed number of *bytes* of data come in. The exact
+number will depend on your values for irq_interval and
+max_packet_size, but typically it is a few hundred bytes. If the
+trigger threshold is 100 bytes, and you receive 99 bytes of data, the
+handler will not run until the next byte comes in (no matter how long
+that takes). So, if packets are coming in at a very slow trickle, you
+need to watch out for this extra source of latency. One solution is to
+set irq_interval=1, which selects "packet-per-buffer" mode, where the
+handler is triggered for every packet regardless of its size. (however
+this mode is less efficient for high-bandwidth streams like DV, and
+the OHCI chipset does not allow packet-per-buffer to be used in
+conjunction with multi-channel reception).
 
 Regards,
 Dan
