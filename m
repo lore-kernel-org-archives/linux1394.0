@@ -1,302 +1,237 @@
-From: Christoph Hellwig <hch@lst.de>
-Subject: Re: [PATCH] avoid obsolete scsi APIs in sbp2
-Message-ID: <20040925140759.GA20156@lst.de>
-References: <20040828180350.GA17144@lst.de>
+From: Jody McIntyre <linux1394@modernduck.com>
+Subject: [PATCH 4/4] nosy dump: hex data dump fixes
+Message-ID: <20040924192214.GR4273@conscoop.ottawa.on.ca>
+References: <20040914160900.GM25801@conscoop.ottawa.on.ca> <41473128.4030305@bitplanet.net> <20040914180906.GU25801@conscoop.ottawa.on.ca> <414750DA.7010505@bitplanet.net> <20040924191634.GN4273@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
-In-Reply-To: <20040828180350.GA17144@lst.de>
+In-Reply-To: <20040924191634.GN4273@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 25 08:46:44 2004
+Date: Fri Sep 24 12:23:22 2004
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: jejb@steeleye.com, bcollins@debian.org
+To: Kristian H??gsberg <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, Aug 28, 2004 at 08:03:50PM +0200, Christoph Hellwig wrote:
-> 
-> --- 1.71/drivers/ieee1394/sbp2.c	2004-06-19 17:24:29 +02:00
-> +++ edited/drivers/ieee1394/sbp2.c	2004-08-25 17:42:59 +02:00
+Added data display for variable length packets (write_block and
+read_block_response), as well as crc and ack display for these.
 
-Heh, looks like ieee1394 development is dead or something.
+This is untested on big endian.  A warning will be printed if needed.
 
-James, maybe you could put this patch so we can move forward?
+Also added -x, which dumps each packet in hex.  -x matches tcpdump.
 
---- 1.71/drivers/ieee1394/sbp2.c	2004-06-19 17:24:29 +02:00
-+++ edited/drivers/ieee1394/sbp2.c	2004-08-25 17:42:59 +02:00
-@@ -64,7 +64,10 @@
- #include <asm/system.h>
- #include <asm/scatterlist.h>
+Signed-off-by: Jody McIntyre <linux1394@modernduck.com>
+
+
+Index: nosy.svn/dump.c
+===================================================================
+--- nosy.svn.orig/dump.c	2004-09-24 11:46:58.664316152 -0400
++++ nosy.svn/dump.c	2004-09-24 14:57:34.921740760 -0400
+@@ -23,6 +23,7 @@ print_packet(unsigned long *data, size_t
+ static char *option_nosy_device = "/dev/nosy";
+ static char *option_view = "packet";
+ static int option_quick = 0;
++static int option_hex = 0;
  
--#include "../scsi/scsi.h"
-+#include <scsi/scsi.h>
-+#include <scsi/scsi_cmnd.h>
-+#include <scsi/scsi_dbg.h>
-+#include <scsi/scsi_device.h>
- #include <scsi/scsi_host.h>
+ #define SPEED_100                0x0
+ #define SPEED_200                0x1
+@@ -60,6 +61,14 @@ static const struct poptOption options[]
+                 "information.",
+     argDescrip:        "QUICK"
+   },
++  {
++    longName:  "hex",
++    shortName: 'x',
++    argInfo:   POPT_ARG_NONE,
++    arg:       &option_hex,
++    descrip:   "Print each packet in hex.",
++    argDescrip:        "HEX"
++  },
+   POPT_AUTOHELP
+   POPT_TABLEEND
+ };
+@@ -477,7 +486,8 @@ enum {
  
- #include "csr1212.h"
-@@ -224,10 +227,10 @@
- 					   u32 status);
+ struct packet_field {
+   const char *name;	/* Short name for field. */
+-  int offset, width;   /* Location of field, specified in bits. */
++  int offset;		/* Location of field in bits (- = from end) */
++  int width;		/* Width of field in bits (0 = variable) */
+   int quick_action;	/* What to do in quick mode */
+   const char *quick_format;	/* printf format */
+   const char * const *value_names;
+@@ -505,14 +515,14 @@ struct packet_field {
+ struct packet_field read_quadlet_request_fields[] = {
+   COMMON_REQUEST_FIELDS,
+   { "crc", 96, 32, QUICK_HIDE, NULL },
+-  { "ack", 156, 4, QUICK_VALUEONLY, NULL, ack_names, ack_names }
++  { "ack", 156, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
  
- static void sbp2scsi_complete_command(struct scsi_id_instance_data *scsi_id,
--				      u32 scsi_status, Scsi_Cmnd *SCpnt,
--				      void (*done)(Scsi_Cmnd *));
-+				      u32 scsi_status, struct scsi_cmnd *SCpnt,
-+				      void (*done)(struct scsi_cmnd *));
+ struct packet_field read_quadlet_response_fields[] = {
+   COMMON_RESPONSE_FIELDS,
+   { "data", 96, 32, QUICK_SHOW, "%s=%08x " },
+   { "crc", 128, 32, QUICK_HIDE, NULL },
+-  { "ack", 188, 4, QUICK_VALUEONLY, NULL, ack_names, ack_names }
++  { "ack", 188, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
  
--static Scsi_Host_Template scsi_driver_template;
-+static struct scsi_host_template scsi_driver_template;
+ struct packet_field read_block_request_fields[] = {
+@@ -520,31 +530,40 @@ struct packet_field read_block_request_f
+   { "data_length", 96, 16, QUICK_SHOW, "%s=%d " },
+   { "extended_tcode", 112, 16, QUICK_HIDE, NULL },
+   { "crc", 128, 32, QUICK_HIDE, NULL },
+-  { "ack", 188, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names },
++  { "ack", 188, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
  
- const u8 sbp2_speedto_max_payload[] = { 0x7, 0x8, 0x9, 0xA, 0xB, 0xC };
+ struct packet_field read_block_response_fields[] = {
+   COMMON_RESPONSE_FIELDS,
+   { "data_length", 96, 16, QUICK_HIDE, NULL },
+-  { "extended_tcode", 96, 16, QUICK_HIDE, NULL },
+-  /* FIXME: How to describe payload... */
++  { "extended_tcode", 112, 16, QUICK_HIDE, NULL },
++  { "crc", 128, 32, QUICK_HIDE, NULL },
++  { "data", 160, 0, QUICK_SHOW, NULL },
++  { "crc", -64, 32, QUICK_HIDE, NULL },
++  { "ack", -4, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
++  /* fixme and similar, should be -4,4? */
+ };
  
-@@ -521,8 +524,8 @@
-  */
- static struct sbp2_command_info *sbp2util_allocate_command_orb(
- 		struct scsi_id_instance_data *scsi_id,
--		Scsi_Cmnd *Current_SCpnt,
--		void (*Current_done)(Scsi_Cmnd *))
-+		struct scsi_cmnd *Current_SCpnt,
-+		void (*Current_done)(struct scsi_cmnd *))
- {
- 	struct list_head *lh;
- 	struct sbp2_command_info *command = NULL;
-@@ -1701,14 +1704,14 @@
- 				   unsigned int scsi_use_sg,
- 				   unsigned int scsi_request_bufflen,
- 				   void *scsi_request_buffer,
--				   unsigned char scsi_dir)
-+				   enum dma_data_direction dma_dir)
+ struct packet_field write_quadlet_request_fields[] = {
+   COMMON_REQUEST_FIELDS,
+-  { "data", 96, 32, QUICK_SHOW, "%s=%08x" }
++  { "data", 96, 32, QUICK_SHOW, "%s=%08x" },
++  { "ack", -4, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
+ 
+ struct packet_field write_block_request_fields[] = {
+   COMMON_REQUEST_FIELDS,
+   { "data_length", 96, 16, QUICK_HIDE, NULL },
+   { "extended_tcode", 112, 16, QUICK_HIDE, NULL },
+-  /* FIXME: How to describe payload... */
++  { "crc", 128, 32, QUICK_HIDE, NULL },
++  { "data", 160, 0, QUICK_SHOW, NULL },
++  { "crc", -64, 32, QUICK_HIDE, NULL },
++  { "ack", -4, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
+ 
+ struct packet_field write_response_fields[] = {
+   COMMON_RESPONSE_FIELDS,
+-  { "reserved", 64, 32, QUICK_HIDE, NULL }
++  { "reserved", 64, 32, QUICK_HIDE, NULL },
++  { "ack", -4, 4, QUICK_VALUEONLY, "%s ", ack_names, ack_names }
+ };
+ 
+ struct packet_field cycle_start_fields[] = {
+@@ -778,38 +797,69 @@ unsigned int get_bits(struct link_packet
+   return (data[index] >> shift) & mask;
+ }
+ 
+-void decode_link_packet(struct link_packet *packet)
++void dump_data(unsigned char *data, int length)
++{
++  int i;
 +
++  for (i = 0; i < length; i++) {
++#if __BYTE_ORDER == __LITTLE_ENDIAN
++    int corr = 3 - 2*(i%4);
++#elif __BYTE_ORDER == __BIG_ENDIAN
++#define corr 0
++    static int warned = 0;
++    if (!warned++) {
++      fprintf(stderr, "warning: data dumping is untested on big endian\n");
++    }
++#endif
++    printf("%s%02hhx", (i%4 == 0 && i != 0) ? " " : "", *(data+i+corr));
++  }
++}
++
++void decode_link_packet(unsigned long *data, size_t length)
  {
- 	struct sbp2scsi_host_info *hi = scsi_id->hi;
- 	struct scatterlist *sgpnt = (struct scatterlist *) scsi_request_buffer;
- 	struct sbp2_command_orb *command_orb = &command->command_orb;
- 	struct sbp2_unrestricted_page_table *scatter_gather_element =
- 		&command->scatter_gather_element[0];
--	int dma_dir = scsi_to_pci_dma_dir (scsi_dir);
- 	u32 sg_count, sg_len, orb_direction;
- 	dma_addr_t sg_addr;
- 	int i;
-@@ -1731,22 +1734,22 @@
- 	 * Get the direction of the transfer. If the direction is unknown, then use our
- 	 * goofy table as a back-up.
- 	 */
--	switch (scsi_dir) {
--		case SCSI_DATA_NONE:
-+	switch (dma_dir) {
-+		case DMA_NONE:
- 			orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
- 			break;
--		case SCSI_DATA_WRITE:
-+		case DMA_TO_DEVICE:
- 			orb_direction = ORB_DIRECTION_WRITE_TO_MEDIA;
- 			break;
--		case SCSI_DATA_READ:
-+		case DMA_FROM_DEVICE:
- 			orb_direction = ORB_DIRECTION_READ_FROM_MEDIA;
- 			break;
--		case SCSI_DATA_UNKNOWN:
-+		case DMA_BIDIRECTIONAL:
- 		default:
- 			SBP2_ERR("SCSI data transfer direction not specified. "
- 				 "Update the SBP2 direction table in sbp2.h if "
- 				 "necessary for your application");
--			print_command (scsi_cmd);
-+			__scsi_print_command(scsi_cmd);
- 			orb_direction = sbp2scsi_direction_table[*scsi_cmd];
- 			break;
- 	}
-@@ -2032,7 +2035,8 @@
-  * This function is called in order to begin a regular SBP-2 command.
-  */
- static int sbp2_send_command(struct scsi_id_instance_data *scsi_id,
--			     Scsi_Cmnd *SCpnt, void (*done)(Scsi_Cmnd *))
-+			     struct scsi_cmnd *SCpnt,
-+			     void (*done)(struct scsi_cmnd *))
- {
- 	unchar *cmd = (unchar *) SCpnt->cmnd;
- 	unsigned int request_bufflen = SCpnt->request_bufflen;
-@@ -2041,7 +2045,7 @@
- 	SBP2_DEBUG("sbp2_send_command");
- #if (CONFIG_IEEE1394_SBP2_DEBUG >= 2) || defined(CONFIG_IEEE1394_SBP2_PACKET_DUMP)
- 	printk("[scsi command]\n   ");
--	print_command (cmd);
-+	scsi_print_command(SCpnt);
- #endif
- 	SBP2_DEBUG("SCSI transfer size = %x", request_bufflen);
- 	SBP2_DEBUG("SCSI s/g elements = %x", (unsigned int)SCpnt->use_sg);
-@@ -2234,7 +2238,7 @@
-  * response data translations for the SCSI stack
-  */
- static void sbp2_check_sbp2_response(struct scsi_id_instance_data *scsi_id, 
--				     Scsi_Cmnd *SCpnt)
-+				     struct scsi_cmnd *SCpnt)
- {
- 	u8 *scsi_buf = SCpnt->request_buffer;
- 	u8 device_type = SBP2_DEVICE_TYPE (scsi_id->sbp2_device_type_and_lun);
-@@ -2313,7 +2317,7 @@
- 	struct sbp2scsi_host_info *hi;
- 	struct scsi_id_instance_data *scsi_id = NULL, *scsi_id_tmp;
- 	u32 id;
--	Scsi_Cmnd *SCpnt = NULL;
-+	struct scsi_cmnd *SCpnt = NULL;
- 	u32 scsi_status = SBP2_SCSI_STATUS_GOOD;
- 	struct sbp2_command_info *command;
+   struct packet_info *pi;
+   int i;
++  struct link_packet *packet = (struct link_packet *) data;
  
-@@ -2455,7 +2459,8 @@
-  * This routine is the main request entry routine for doing I/O. It is
-  * called from the scsi stack directly.
-  */
--static int sbp2scsi_queuecommand (Scsi_Cmnd *SCpnt, void (*done)(Scsi_Cmnd *))
-+static int sbp2scsi_queuecommand(struct scsi_cmnd *SCpnt,
-+				 void (*done)(struct scsi_cmnd *))
- {
- 	struct scsi_id_instance_data *scsi_id =
- 		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
-@@ -2551,9 +2556,8 @@
- 					    PCI_DMA_BIDIRECTIONAL);
- 		sbp2util_mark_command_completed(scsi_id, command);
- 		if (command->Current_SCpnt) {
--			void (*done)(Scsi_Cmnd *) = command->Current_done;
- 			command->Current_SCpnt->result = status << 16;
--			done (command->Current_SCpnt);
-+			command->Current_done(command->Current_SCpnt);
- 		}
- 	}
+   pi = &packet_info[packet->common.tcode];
+   
+   for (i = 0; i < pi->field_count; i++) {
+     struct packet_field *f = &pi->fields[i];
++    int offset = f->offset;
  
-@@ -2566,8 +2570,8 @@
-  * This can be called in interrupt context.
-  */
- static void sbp2scsi_complete_command(struct scsi_id_instance_data *scsi_id,
--				      u32 scsi_status, Scsi_Cmnd *SCpnt,
--				      void (*done)(Scsi_Cmnd *))
-+				      u32 scsi_status, struct scsi_cmnd *SCpnt,
-+				      void (*done)(struct scsi_cmnd *))
- {
- 	unsigned long flags;
+     if (option_quick && f->quick_action == QUICK_HIDE)
+       continue;
  
-@@ -2612,8 +2616,8 @@
- 			 * Debug stuff
- 			 */
- #if CONFIG_IEEE1394_SBP2_DEBUG >= 1
--			print_command (SCpnt->cmnd);
--			print_sense("bh", SCpnt);
-+			scsi_print_command(SCpnt);
-+			scsi_print_sense("bh", SCpnt);
- #endif
++    if (f->offset < 0) {
++      offset = length*8 + f->offset - 32;
++    }
++
+     if (f->value_names != NULL) {
+       unsigned long bits;
  
- 			break;
-@@ -2621,7 +2625,7 @@
- 		case SBP2_SCSI_STATUS_SELECTION_TIMEOUT:
- 			SBP2_ERR("SBP2_SCSI_STATUS_SELECTION_TIMEOUT");
- 			SCpnt->result = DID_NO_CONNECT << 16;
--			print_command (SCpnt->cmnd);
-+			scsi_print_command(SCpnt);
- 			break;
+-      bits = get_bits(packet, f->offset, f->width);
++      bits = get_bits(packet, offset, f->width);
+       if (!option_quick)
+ 	  printf("%s", f->value_names[bits]);
+       else
+ 	  printf(f->quick_format, f->quick_names[bits]);
+     }
++    else if (f->width == 0) {
++      int length = (data[4] >> 16) & 65535;
++      unsigned long index = offset / 32 + 1;
++      printf("%s=[", f->name);
++      dump_data((unsigned char *)packet+index*4, length);
++      printf("] ");
++    }
+     else if (f->width > 32) {
+       unsigned long long bits;
+       int high_width, low_width;
  
- 		case SBP2_SCSI_STATUS_CONDITION_MET:
-@@ -2629,7 +2633,7 @@
- 		case SBP2_SCSI_STATUS_COMMAND_TERMINATED:
- 			SBP2_ERR("Bad SCSI status = %x", scsi_status);
- 			SCpnt->result = DID_ERROR << 16;
--			print_command (SCpnt->cmnd);
-+			scsi_print_command(SCpnt);
- 			break;
+-      high_width = ((f->offset + 31) & ~31) - f->offset;
++      high_width = ((offset + 31) & ~31) - offset;
+       low_width = f->width - high_width;
  
- 		default:
-@@ -2689,7 +2693,7 @@
-  * Called by scsi stack when something has really gone wrong.  Usually
-  * called when a command has timed-out for some reason.
-  */
--static int sbp2scsi_abort (Scsi_Cmnd *SCpnt)
-+static int sbp2scsi_abort(struct scsi_cmnd *SCpnt)
- {
- 	struct scsi_id_instance_data *scsi_id =
- 		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
-@@ -2697,7 +2701,7 @@
- 	struct sbp2_command_info *command;
+-      bits = get_bits(packet, f->offset, high_width);
++      bits = get_bits(packet, offset, high_width);
+       bits = (bits << low_width) | 
+-	get_bits(packet, f->offset + high_width, low_width);
++	get_bits(packet, offset + high_width, low_width);
  
- 	SBP2_ERR("aborting sbp2 command");
--	print_command (SCpnt->cmnd);
-+	scsi_print_command(SCpnt);
+       if (option_quick) {
+ 	if (f->quick_action == QUICK_VALUEONLY)
+@@ -823,7 +873,7 @@ void decode_link_packet(struct link_pack
+     else {
+       unsigned int bits;
  
- 	if (scsi_id) {
+-      bits = get_bits(packet, f->offset, f->width);
++      bits = get_bits(packet, offset, f->width);
  
-@@ -2718,9 +2722,8 @@
- 						    PCI_DMA_BIDIRECTIONAL);
- 			sbp2util_mark_command_completed(scsi_id, command);
- 			if (command->Current_SCpnt) {
--				void (*done)(Scsi_Cmnd *) = command->Current_done;
- 				command->Current_SCpnt->result = DID_ABORT << 16;
--				done (command->Current_SCpnt);
-+				command->Current_done(command->Current_SCpnt);
- 			}
- 		}
+       if (option_quick) {
+ 	if (f->quick_action == QUICK_AND3F) {
+@@ -843,6 +893,13 @@ void decode_link_packet(struct link_pack
+     if (!option_quick && i < pi->field_count - 1)
+       printf(", ");
+   }
++  
++  if (option_hex) {
++    printf("[");
++    dump_data((unsigned char *)data, length);
++    printf("]");
++  }
++  
+   printf("\n");
+ }
  
-@@ -2737,7 +2740,7 @@
- /*
-  * Called by scsi stack when something has really gone wrong.
-  */
--static int sbp2scsi_reset (Scsi_Cmnd *SCpnt)
-+static int sbp2scsi_reset(struct scsi_cmnd *SCpnt)
- {
- 	struct scsi_id_instance_data *scsi_id =
- 		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
-@@ -2790,7 +2793,7 @@
- MODULE_LICENSE("GPL");
+@@ -927,8 +984,7 @@ print_packet(unsigned long *data, size_t
+     }
+   }
+   else {
+-    struct link_packet *packet = (struct link_packet *) data;
+-    decode_link_packet(packet);
++    decode_link_packet(data, length);
+   }
+ }
  
- /* SCSI host template */
--static Scsi_Host_Template scsi_driver_template = {
-+static struct scsi_host_template scsi_driver_template = {
- 	.module =			THIS_MODULE,
- 	.name =				"SBP-2 IEEE-1394",
- 	.proc_name =			SBP2_DEVICE_NAME,
-===== drivers/ieee1394/sbp2.h 1.25 vs edited =====
---- 1.25/drivers/ieee1394/sbp2.h	2004-04-06 13:34:15 +02:00
-+++ edited/drivers/ieee1394/sbp2.h	2004-08-25 17:40:52 +02:00
-@@ -324,8 +324,8 @@
- 	struct list_head list;
- 	struct sbp2_command_orb command_orb ____cacheline_aligned;
- 	dma_addr_t command_orb_dma ____cacheline_aligned;
--	Scsi_Cmnd *Current_SCpnt;
--	void (*Current_done)(Scsi_Cmnd *);
-+	struct scsi_cmnd *Current_SCpnt;
-+	void (*Current_done)(struct scsi_cmnd *);
- 
- 	/* Also need s/g structure for each sbp2 command */
- 	struct sbp2_unrestricted_page_table scatter_gather_element[SG_ALL] ____cacheline_aligned;
-@@ -434,8 +434,8 @@
- static struct sbp2_command_info *sbp2util_find_command_for_orb(struct scsi_id_instance_data *scsi_id, dma_addr_t orb);
- static struct sbp2_command_info *sbp2util_find_command_for_SCpnt(struct scsi_id_instance_data *scsi_id, void *SCpnt);
- static struct sbp2_command_info *sbp2util_allocate_command_orb(struct scsi_id_instance_data *scsi_id,
--							  Scsi_Cmnd *Current_SCpnt,
--							  void (*Current_done)(Scsi_Cmnd *));
-+							  struct scsi_cmnd *Current_SCpnt,
-+							  void (*Current_done)(struct scsi_cmnd *));
- static void sbp2util_mark_command_completed(struct scsi_id_instance_data *scsi_id,
- 		struct sbp2_command_info *command);
- 
-@@ -466,14 +466,16 @@
- 				   unsigned int scsi_use_sg,
- 				   unsigned int scsi_request_bufflen,
- 				   void *scsi_request_buffer,
--				   unsigned char scsi_dir);
-+				   enum dma_data_direction dma_dir);
- static int sbp2_link_orb_command(struct scsi_id_instance_data *scsi_id,
- 				 struct sbp2_command_info *command);
- static int sbp2_send_command(struct scsi_id_instance_data *scsi_id,
--			     Scsi_Cmnd *SCpnt, void (*done)(Scsi_Cmnd *));
-+			     struct scsi_cmnd *SCpnt,
-+			     void (*done)(struct scsi_cmnd *));
- static unsigned int sbp2_status_to_sense_data(unchar *sbp2_status, unchar *sense_data);
- static void sbp2_check_sbp2_command(struct scsi_id_instance_data *scsi_id, unchar *cmd);
--static void sbp2_check_sbp2_response(struct scsi_id_instance_data *scsi_id, Scsi_Cmnd *SCpnt);
-+static void sbp2_check_sbp2_response(struct scsi_id_instance_data *scsi_id,
-+				     struct scsi_cmnd *SCpnt);
- static void sbp2_parse_unit_directory(struct scsi_id_instance_data *scsi_id,
- 				      struct unit_directory *ud);
- static int sbp2_set_busy_timeout(struct scsi_id_instance_data *scsi_id);
 
 
 
