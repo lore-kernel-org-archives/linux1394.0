@@ -1,49 +1,39 @@
+Message-Id: <200310052141.h95LfgOf025384@hirsch.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Fwd: LaCie Big Disk Query]
+In-Reply-To: <20031005132631.GD802@phunnypharm.org>
 MIME-Version: 1.0
-Message-ID: <16256.56491.671416.205944@cargo.ozlabs.ibm.com>
-From: Paul Mackerras <paulus@samba.org>
-Subject: Re: oops when removing sbp2 module
-In-Reply-To: <20031005074902.A26284@beaverton.ibm.com>
-References: <16256.6322.388402.857084@cargo.ozlabs.ibm.com>
-	<20031005074902.A26284@beaverton.ibm.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  5 20:10:03 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Sun Oct  5 14:42:08 2003
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Patrick Mansfield <patmans@us.ibm.com>
-Cc: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Patrick Mansfield writes:
+On  5 Oct, Ben Collins wrote:
+> On Fri, Oct 03, 2003 at 10:41:35PM -0400, Dan Dennedy wrote:
+>> what is the status of firewire 800 support
+> Things should just work. I've got an S800 LaCie 200gig drive hooked to
+> one of my test machines.
 
-> There is a typo on a change to the access_count check. 
-> 
-> Try this patch:
-> 
-> --- bleed-2.5/drivers/scsi/scsi_sysfs.c-orig	Mon Sep 29 12:21:09 2003
-> +++ bleed-2.5/drivers/scsi/scsi_sysfs.c	Mon Sep 29 16:19:22 2003
-> @@ -412,7 +412,7 @@
->  		set_bit(SDEV_DEL, &sdev->sdev_state);
->  		if (sdev->host->hostt->slave_destroy)
->  			sdev->host->hostt->slave_destroy(sdev);
-> -		if (atomic_read(&sdev->access_count))
-> +		if (!atomic_read(&sdev->access_count))
->  			device_del(&sdev->sdev_gendev);
->  		up_write(&class->subsys.rwsem);
->  	}
+The TODO page on the project's site mentions "1394b compati-
+bility". If I understand it correctly, this means actually
+two work items:
 
-That fixes it, it no longer oopses on removing sbp2.  As before I get
-a message saying "Device 'fw-host0' does not have a release()
-function, it is broken and must be fixed."  I assume that is a problem
-with the sbp2 module.
+1. Acknowledge that there are 3 additional speed modes (S800,
+   S1600, S3200).
+   Already done in some of the 1394 drivers, notably with
+   respect to asynchronous transmissions as in sbp2 and eth1394.
 
-The code in the patch looks a little worrying to me, though.  Is there
-some lock we have taken to ensure that no other process could be
-modifying sdev->access_count at the same time?  Also, what is to stop
-some other process from noticing that sdev->access_count is 0 and
-calling device_del(&sdev->sdev_gendev) ?
+2. Implement BOSS (overlapped pipelined arbitration).
 
-Regards,
-Paul.
+Right? If so, it would be nice to have the project's TODO list 
+going into these details.
+-- 
+Stefan Richter
+-=====-=--== =-=- --=-=
+http://arcgraph.de/sr/
+
 
 
 
