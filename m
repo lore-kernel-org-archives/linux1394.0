@@ -1,30 +1,32 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200501112254.j0BMsQuV028887@auster.physics.adelaide.edu.au>
-Subject: Re: PROGRESS...Re: robustness of nodemgr and sbp2 WRT bus resets
+Message-Id: <200501112139.j0BLdrE07362@netlx050.vf.utwente.nl>
+From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
+Subject: the svn://svn.linux1394.org/ieee1394/ is down?
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 11 14:55:10 2005
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Jan 11 13:40:13 2005
+Content-Type: text/plain;
+	charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Jonathan Woithe <jwoithe@localhost>
 
-Stefan
+Hi, 
 
-> > I would be interested in trying out his patch since I too have an
-> > external disk based on the PL3507 which does not work under Linux.  The
-> > sourceforge mailing list archive doesn't include the attached patch,
-> > however.
-> It is available at MARC.
+are you guys able to access the svn server? 
+Since yesterday, I have tried many times, but not been able to connect. Now,
+my TortoiseSVN returns with an error msg: Berkeley DB error while opening
+'nodes' table for filesystem /home/svn/ieee1394/db: Cannot allocate memory.
+I am sure this is not a problem on my own machine, coz I can access other
+SVN repository. 
 
-Thanks for this.  I tried the patch out but unfortunately it didn't solve my
-problems - the device remained unusable through ieeee1394.  Obviously I have
-a different problem.  Accordingly I will post my dmesg output in a separate
-thread.
+Rgrds,
+Zhang Yuchen
+MSc Student
+Control Engineering Group
+University of Twente
+The Netherlands
+ 
 
-Regards
-  jonathan
 
 
 
