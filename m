@@ -1,43 +1,78 @@
+From: Gene Heskett <gene.heskett@verizon.net>
 Subject: Re: 2.6.11-mm2 vs audio for kino and tvtime
-Message-ID: <XO42l8mC.1110444770.5508140.khali@localhost>
-In-Reply-To: <200503091927.24558.gene.heskett@verizon.net>
-From: "Jean Delvare" <khali@linux-fr.org>
-MIME-Version: 1.0
+In-reply-to: <20050309203317.64916119.khali@linux-fr.org>
+Reply-to: gene.heskett@verizon.net
+Message-id: <200503091937.47733.gene.heskett@verizon.net>
+MIME-version: 1.0
+References: <200503082326.28737.gene.heskett@verizon.net>
+ <200503090243.06270.gene.heskett@verizon.net>
+ <20050309203317.64916119.khali@linux-fr.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 10 00:55:33 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Mar  9 16:38:09 2005
+Content-type: text/plain; charset=us-ascii
+Content-transfer-encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, video4linux-list@redhat.com, sensors@stimpy.netroedge.com
+Cc: Jean Delvare <khali@linux-fr.org>, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, video4linux-list@redhat.com, sensors@stimpy.netroedge.com
 
-Hi Gene,
-
-> > I've dropped the "id" member of struct i2c_client, as it were
-> > useless. Third-party driver authors now need to do the same.
+On Wednesday 09 March 2005 14:33, Jean Delvare wrote:
+>Hi Gene, Andrew, all,
+>[Gene Heskett]
 >
-> Aha!  As in just 'dd' any line containing the .id in vim?
-
-Exactly. Don't kill all lines with .id though, only the i2c_client id
-was dropped, and there are plenty of other ids in the media/video
-drivers.
-
-> > THRM is most likely a temperature you get from
-> > /proc/acpi/thermal_zone, and isn't related with the w83627hf
-> > driver.
+>> /usr/pcHDTV3000/linux/pcHDTV-1.6/kernel-2.6.x/driver/bttv-i2c.c:36
+>>2: error: unknown field `id' specified in initializer
 >
-> Humm, it is the highest temp reported, as is temp2 in gkrellm, so I
-> had assumed it was somehow a dup of the diode in the cpu, or of the
-> thermistor against the bottom of it inside the socket.  Wrong
-> assumption?
+>I've dropped the "id" member of struct i2c_client, as it were
+> useless. Third-party driver authors now need to do the same.
+>
+>Patches to pcHDTV 1.6 and 2.0 attached (untested). Feel free to push
+> the latter to the author of hdPCTV. Note that the removed struct
+> member was really not used before, so the driver will still work
+> with earlier kernels.
 
-Not necessarily wrong. It is possible that the same diode temperature is
-read from the W83627HF chip by both the ACPI subsystem and by the
-w83627hf driver. But if this is the case, I would be worried by
-concurrent I/O accesses to the chip, which could possibly cause trouble.
+I unpacked and patched the pcHDTV-2.0 driver kit, but the make bails 
+out with this:
 
---
-Jean Delvare
+/usr/src/pcHDTV-2.0/cx88-cards.c: In function `hauppauge_eeprom_dvb':
+/usr/src/pcHDTV-2.0/cx88-cards.c:772: warning: control reaches end of 
+non-void function
+[...]
+
+That one I may be able to fix, probably a braces error.
+Then 10 lines or so later:
+
+ CC [M]  /usr/src/pcHDTV-2.0/saa7134-tvaudio.o
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c: In function 
+`saa7134_tvaudio_init2':
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c:988: warning: implicit 
+declaration of function `DECLARE_MUTEX_LOCKED'
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c:988: error: `sem' undeclared 
+(first use in this function)
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c:988: error: (Each undeclared 
+identifier is reported only once
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c:988: error: for each function it 
+appears in.)
+/usr/src/pcHDTV-2.0/saa7134-tvaudio.c:989: warning: ISO C90 forbids 
+mixed declarations and code
+make[2]: *** [/usr/src/pcHDTV-2.0/saa7134-tvaudio.o] Error 1
+make[1]: *** [_module_/usr/src/pcHDTV-2.0] Error 2
+make[1]: Leaving directory `/usr/src/linux-2.6.11.2-RT-V0.7.39-02'
+make: *** [default] Error 2
+
+Header file error?
+
+I'll go try the 1.6 patch now.
+
+-- 
+Cheers, Gene
+"There are four boxes to be used in defense of liberty:
+ soap, ballot, jury, and ammo. Please use in that order."
+-Ed Howdershelt (Author)
+99.34% setiathome rank, not too shabby for a WV hillbilly
+Yahoo.com attorneys please note, additions to this message
+by Gene Heskett are:
+Copyright 2005 by Maurice Eugene Heskett, all rights reserved.
 
 
 
