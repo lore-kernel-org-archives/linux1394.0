@@ -1,58 +1,66 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-MIME-Version: 1.0
-References: <1068654805.10169.119.camel@stevek.sncorp.intranet.com>
-Subject: Re: [PATCH] specifying ohci iso dma receive modes and irq intervals
-Message-ID: <19666.1068706945@www59.gmx.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: updated patch for linux-2.4.22/drivers/ieee1394/ dir
+Message-ID: <20031113023211.GY7904@phunnypharm.org>
+References: <20031112230331.49499168.subscript@free.fr> <20031113014511.10437486.subscript@free.fr>
+Mime-Version: 1.0
+In-Reply-To: <20031113014511.10437486.subscript@free.fr>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 12 23:03:14 2003
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Wed Nov 12 19:06:07 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Cc: dmaas@maasdigital.com, linux1394-devel@lists.sourceforge.net
+To: wwp <subscript@free.fr>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> Sorry for not looking at this sooner, but I have a couple comments. 
->  
-> 1. eth1394 needs packet-per-buffer mode. 
- 
-Oh, ok. 
-  
-> 2. Is there a reason to prefix the enumerations with "RAW1394" 
-> considering that this is not specific, nor limited to the raw1394 
-> driver? 
- 
-I considered it specific, if it isn't, ok. Your suggestion ? 
-  
-> 3. I would also suggest removing the "OHCI" part of the 
-> "RAW1394_DMA_OHCI_BUFFERFILL" and "RAW1394_DMA_OHCI_PACKET_PER_BUFFER" 
-> names.  I have a low level driver for TI's GP2Lynx link-layer chip that 
-> implements both packet-per-buffer and buffer-fill modes even though that 
-> chip is FIFO based rather than DMA based.  If someone adds rawiso 
-> capability to PCILynx, I believe that they can simulate buffer-fill 
-> capabilities in the driver for programs that prefer buffer-fill.  The 
-> only thing that is truly OHCI specific is receiving multiple channels on 
-> a single context. 
- 
-Well, I already sent similar patches to this list some time ago, and I
-thought there was the conclusion that 
-the lynx chip supports only one mode, that's why I explicitly included the
-OHCI in the other two mode 
-names. 
-So, how should they be named ? 
- 
-Bye 
-Alex 
- 
-  
+On Thu, Nov 13, 2003 at 01:45:11AM +0100, wwp wrote:
+> Hi dumb myself,
+> 
+> 
+> On Wed, 12 Nov 2003 23:03:31 +0100 wwp <subscript@free.fr> wrote:
+> 
+> > I got an error trying to patch linux 2.4.22 + top-recent ieee1394 (cvs snapshot 
+> > downloaded today) with the whole swsuspend 2.0-rc2 patchset.
+> > 
+> > Please found attached a patch that does the work for the drivers/ieee1394
+> > directory.
+> > Caution: the patched kernel sources compiled OK for me, and I'm running
+> > the kernel w/ no problem. Anyway please consider having a look at the patch
+> > (very short), since I did not play w/ swsuspend yet.
+> 
+> Ooops, wrong mailing list :-\.
+> 
+> Sorry for the inconvenience, even if ieee1394 users who also use swsuspend
+> could find this helpful anyway.
+
+
+No problem :)
+
+
+BTW, I wonder about this part of the patch. Maybe SWSUSP_ACTIVITY_END
+should be after the up() call, else it may try to sleep this thread
+without releasing the semaphore and another nodemgr thread would be
+pending on it, and not be able to suspend? Not sure how the logic goes
+with swsusp, but it's probably safer to move it anyway.
+
+@@ -1336,9 +1343,11 @@
+
+                reset_cycles = 0;
+
++               SWSUSP_ACTIVITY_START(PF_SYNCTHREAD);
+                nodemgr_node_probe(hi, generation);
+                nodemgr_do_irm_duties(host);
+
++               SWSUSP_ACTIVITY_END;
+                up(&nodemgr_serialize);
+        }
+
 
 -- 
-NEU FÜR ALLE - GMX MediaCenter - für Fotos, Musik, Dateien...
-Fotoalbum, File Sharing, MMS, Multimedia-Gruß, GMX FotoService
-
-Jetzt kostenlos anmelden unter http://www.gmx.net
-
-+++ GMX - die erste Adresse für Mail, Message, More! +++
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+WatchGuard - http://www.watchguard.com/
 
 
 
