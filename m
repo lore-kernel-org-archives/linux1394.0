@@ -1,47 +1,39 @@
-From: Arne Caspari <arnem@Informatik.Uni-Bremen.DE>
-Subject: Re: DMA question
-Message-ID: <20030306150945.GA27465@localhost>
-References: <3E52EC63.6020101@cs.unc.edu> <20030218225408.A1121@morpheus> <1046956667.2658.9.camel@lotte>
+Subject: Re: hotplug for raw1394, video1394, and dv1394
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1046951106.413.4.camel@hobbes>
+References: <1046874054.2350.793.camel@dvd.dennedy.org>
+	 <20030305160719.GE373@phunnypharm.org>
+	 <1046887380.25822.5.camel@dvd.dennedy.org> <1046951106.413.4.camel@hobbes>
+Message-Id: <1046960281.11558.17.camel@dvd.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1046956667.2658.9.camel@lotte>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  6 07:11:01 2003
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Mar  6 06:21:19 2003
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Reply to the mail from Justin Cormack (justin@street-vision.com):
-
-> On Wed, 2003-02-19 at 03:54, Dan Maas wrote:
-> > * Justin Hensley (hensley@cs.unc.edu) wrote:
-> > > Is it possible to supply video1394 with the location of it's memory 
-> > > buffer?  Basically, I'd like to DMA straight from 1394 into a buffer 
-> > > allocated with glXAllocMemoryNV() for use with NVIDIA's 
-> > > NV_pixel_data_range extension.  I'm doing some work using the video card 
-> > > to perform processing, and don't want the processor to waste time 
-> > > copying buffers.
-> > 
-> > This is theoretically possible but not currently implemented. I have
-> > been thinking about zero-copy DMA for rawiso (our new generic
-> > isochronous API). It may be a while before I have time to work on it
-> > again though...
+On Thu, 2003-03-06 at 06:45, Damien Douxchamps wrote:
+> Hi Dan,
 > 
-> I dont think it is theoretically possible actually, as
-> glXAllocMemoryNV() appears to allocate memory on the graphica card. You
-> cant do O_DIRECT io into it anyway, apparently.
+> Just two little questions. I don't know heck about hotplug, but...
 > 
-> Justin
->
+> 1) Is it normal that AVC and CAMERA have the same UNIT_SPEC_ID?
 
-On Windows(TM) systems, there is no problem in doing DMA to the graphics card memory. 
+Yes
 
-Sad to see the linux driver architecture is far behind the Windows one. 
+> 2) Only one CAMERA_SW is specified, while 3 are available in IIDC. Would
+> this make other cameras unrecognised?
 
-Best regards, 
+Ah, right, I need to modify the matching process to accommodate bitwise
+comparison.
 
-Arne Caspari 
+BTW, when this is combined with my new hotplug scripts, one can very
+easily add a script at /etc/hotplug/ieee1394/video1394 to launch
+Coriander automatically when the camera is plugged in!
+
+
 
 
 
