@@ -1,38 +1,32 @@
-Message-Id: <200309131101.h8DB1MBj029497@hirsch.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: todo list
+Subject: Status of a raw1394handle_t handle
+From: Daniel Wagner <wagi@gmx.ch>
+Message-ID: <873cf2cboq.fsf@hurin.monom.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 13 04:02:06 2003
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Fri Sep 12 07:44:20 2003
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Here are two more bits to consider for http://www.linux1394.org/todo.html :
+Hi,
 
-- Enable sbp2 to logout per unit, triggered from user space.
+Is there a way to find out which status a raw1394handle_t is?  The
+problem I have in my applicaiton is that raw1394_loop_iterate is
+called in a helper thread which doesn't do anything besides calling
+raw1394_loop_iterate.  It would be very convenient if would be
+possible the check if the handle is still open.  In short I'd like to
+have something like this:
 
-(This should probably not be done in the 2.4 branch.)
+while (raw1394_handle_status (handle) != ISO_STOP) {
+      if (raw1394_loop_iterate (handle))
+         break;
+}
 
-- Prevent sbp2 from login into units that do not support SCSI/SBP2.
-  See thread
-  http://marc.theaimsgroup.com/?l=linux1394-devel&m=105716127414766&w=2
+Is this feature missing or left away with purpose?
 
-(The initial posting of the thread even suggested to trigger all sbp2
-logins from user space instead of automatic login.)
-
-I just skimmed through sbp2.c. I am not sure, is sbp2_parse_unit_directory()
-called after sbp2 logged in into a unit? If that is the case, and if the
-order cannot be swapped, sbp2 should logout if
-    scsi_id->sbp2_command_set_spec_id != 0x00609e ||
-    scsi_id->sbp2_command_set != 0x0104d8,
-shouldn't it?
--- 
-Stefan Richter
--=====-=--== =--= -==-=
-http://arcgraph.de/sr/
-
+thanks,
+daniel
 
 
 
