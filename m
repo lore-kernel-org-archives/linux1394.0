@@ -1,31 +1,37 @@
-From: Manish Singh <manish.singh@oracle.com>
-Subject: Re: [PATCH] sbp2 re-plug support
-Message-ID: <20030320224229.GA28615@ca-server1.us.oracle.com>
-Reply-To: Manish Singh <manish.singh@oracle.com>
-References: <20030318093228.GA29593@control2.indigita.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2 multi-lun and software_version check for hotplug
+Message-ID: <20030320202514.GK7045@phunnypharm.org>
+References: <1048190375.16849.75.camel@localhost>
 Mime-Version: 1.0
-In-Reply-To: <20030318093228.GA29593@control2.indigita.com>
+In-Reply-To: <1048190375.16849.75.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 20 14:43:17 2003
+Date: Thu Mar 20 12:27:22 2003
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jim Radford <radford@indigita.com>
-Cc: James Goodwin <jamesg@filanet.com>, linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, Mar 18, 2003 at 01:32:35AM -0800, Jim Radford wrote:
->   o Currently any scsi command received during disconnect get
->     I/O errors, where I'm guessing we should return DID_BUS_BUSY
->     so that they just keep getting retried until we are re-plugged or 
->     timeout. I'm not sure how to do this.  Suggestions?
+On Thu, Mar 20, 2003 at 02:59:35PM -0500, Dan Dennedy wrote:
+> I checked into the linux-2.4 branch some improvements. I added support
+> for parsing config ROM logical unit directories to nodemgr. This results
+> in hotplug associating sbp2 with each logical unit. Then, I changed sbp2
+> to do the right thing when notified with either the unit directory or
+> the logical unit directory. As a result, the Powerfile C200 DVD changer
+> is now working:
 
-IIRC, that's not good enough, since the SCSI layer will give up after a
-small number of retries even with DID_BUS_BUSY. You'd want to use
-scsi_block/unblock_requests for the duration of the busy time (as I've
-done in a previous patch posted to this list).
+Note, I am in the middle of implementing this differently (which is why
+I had hoped to keep this patch out till I was done). I want scsi to
+recognize each LUN as a LUN. As that may only be possible with the 2.5.x
+code, the patch to the 2.4 branch isn't such a big deal, but I hope it
+doesn't cause any conflicts with support code (e.g. hotplug).
 
--Manish
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
