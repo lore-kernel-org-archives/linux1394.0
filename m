@@ -1,50 +1,65 @@
-From: Andreas Bombe <bombe@informatik.tu-muenchen.de>
-Subject: Re: UPDATE: Per node tlabel's now implemented
-Message-ID: <20021014231928.GA8873@infernal.debian.net>
-References: <20021014125955.GA1493@phunnypharm.org>
+Subject: Re: librom1394/libavc1394 for targets
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20021014193526.C434642C6B@smtp-relay.omnis.com>
+References: <20021014193526.C434642C6B@smtp-relay.omnis.com>
+Message-Id: <1034627166.1526.32.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <20021014125955.GA1493@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 14 16:21:02 2002
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Oct 14 13:33:03 2002
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alan Perry <alanp@snowmoose.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, Oct 14, 2002 at 08:59:55AM -0400, Ben Collins wrote:
-> I've gone and done it. I need some folks with lots of nodes to bang on
-> this though (I only have 2 plus my host).
+On Mon, 2002-10-14 at 15:35, Alan Perry wrote:
 > 
-> The way it works now, there's a tlabel pool attached to hpsb_host and
-> each node_entry. hpsb_get_tlabel checks to see if the nodeid is
-> available from the nodemgr. If it is, it uses that tpool, if not it uses
-> the generic host tpool.
+> I posted something about this a while back, but I have put a bit more
+> work into it and have something a bit more concrete.
+> 
+> I would like to do an AV/C implementation for target devices.  I looked
+> at the existing libavc1394 and it seems oriented to controller devices. 
+> I worked on a lot of the 1394 TA A/V specs and I would like to make a
+> free implementation available to encourage their use.  (BTW, if anyone
+> wants to hire a software engineer who knows the AV/C and related specs,
+> I am available.)
+> 
+> One big problem that I see is the lack of a common config ROM interface
+> used across the Linux 1394 work.  How do I implement a device that
+> implements both, say, SBP and AV/C, but keep the modules separate. 
+> IIRC, the current SBP modules presumes it is the only thing that needs
+> config tom entries.  A common config ROM module is probably needed
+> (which I could do, but don't really want to).
+> 
+> The thing that I want to do is implement AV/C unit and subunit target
+> modules that could be easily hooked into applications so that set-top
+> boxes and small devices running Linux could be easily made to support
+> 1394.  I would guess that this work would need to be integrated with the
+> current libavc1394 work, but I presume that I need to talk to Dan D. to
+> figure out the best way to go about this.
 
-Why actually have the tlabel pool linked to nodemgr?  These labels don't
-survive a bus reset anyway.
+Alan, I tried to respond to your personal email, but it bounced. It
+attempted to send to your SourceForge account, tipo158.
 
-> This means that for the entire time we are doing node probes in nodemgr,
-> we are using the hosts tlabel's. What I am worried about is somehow a
-> tlabel goes out from the hosts tlabel pool, and then subsequently the
-> nodes pool becomes available, and a same label packet is then sent out.
+One problem is that configROM needs to be manipulated both from a kernel
+module and userspace. Ben Collins already started some work on a kernel
+interface, but I have not looked at it. I am working on a user space
+version for librom1394 that could be used with the low-level read/write
+rom functions in libraw1394. These two implementations could co-exist
+instead of put a lot of engineering into making a user space interface
+for the kernel routines. I can continue to work on the configROM
+manipulations if you want to tackle AV/C target stuff.
 
-One simple solution for that case I could think of would be to only use,
-say, tlabels 0-59 for node specific tlabels and reserve 60-63 for bus
-global tlabels.  This means that without the pool available only 4
-transactions can be outstanding per node, which should be good enough.
+> So, what should I do next?
 
-> 2) Always check the error return of hpsb_get_tlabel. Nothing ever
-> checked this, and they should have.
+I will send you an example program that implements a subunit. So, you
+can start commenting on how to make parts of it generic and
+callback-based.
 
-If wait was 1, it was supposed to always succeed (after waiting for
-whatever time was neccessary).  Rare failure cases could have been
-catched by the generation code.
+> alan perry
+> 
 
-Not checking while not waiting was however always an error.
 
--- 
-Andreas Bombe <bombe@informatik.tu-muenchen.de>    DSA key 0x04880A44
 
 
 
