@@ -1,37 +1,39 @@
-Subject: Re: Linux as a SBP-2 device
-From: Justin Cormack <justin@street-vision.com>
-In-Reply-To: <Pine.LNX.4.53.0306240947200.9873@blake.timetraveller.org>
-References: <m19Ulzk-000TqqC@cloud.wampner.org> 
-	<Pine.LNX.4.53.0306240947200.9873@blake.timetraveller.org>
-Message-Id: <1056472947.17746.2.camel@lotte>
-Mime-Version: 1.0
+From: Francois Retief <fgretief@sun.ac.za>
+Subject: Re: csr1212 status
+References: <EC075B0D6C7D3B4BBDF3572BFBE993D829888A@stbevs02.stb.sun.ac.za> <1056387533.6045.7364.camel@stevek>
+In-Reply-To: <1056387533.6045.7364.camel@stevek>
+MIME-Version: 1.0
+Message-Id: <200306241753.17179.fgretief@sun.ac.za>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 24 09:44:02 2003
-Content-Type: text/plain; charset="utf-8"
+Date: Tue Jun 24 08:54:07 2003
+Content-Type: text/plain;
+  charset="utf-8"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Brockway <robert@timetraveller.org>
-Cc: eww@wampner.org, 1394 <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2003-06-24 at 14:50, Robert Brockway wrote:
-> On Tue, 24 Jun 2003 eww@wampner.org wrote:
-> 
-> > Hi, I joined this list after seeing a message from a person named Manish
-> > saying that he was about to post some code to do SPB-2 device emulation
-> > using Linux (i.e. make Linux look like a FW HD to another computer).
-> 
-> Given than sbp2 devices themselves emulate a SCSI disk, this would seem to
-> be a lot of emulation going on :)  Surely it would make more sense to use
-> or improve Linux's Network Block Device code than to tie anything to sbp2
-> specifically.
+Hello Steve,
 
-Emulating scsi is really simple (modulo dealing with errors). Most
-"native" sbp2 devices are ide and do it anyway. nbd is completely non
-standard (and exists in a huge variety of incompatible versions) and is
-not supported on non Linux hosts. ANd CPUs are fast...
+On Monday 23 June 2003 18:58, you wrote:
+> Sounds like an interesting tool.  I don't know the constraints of your
+> design, but might I suggest more of a "compiler" route.  For example,
+> you could have an XML representation of the ConfigROM in a source file
+> that can be easily modified and run it through your tool that would
+> generate the ConfigROM image that gets loaded into the EEPROM.
 
-Justin
+Hmm, that might be a good solution.  
 
+Thanks
+  Francois 
+
+-- 
+Francois Retief
+Tel. (021) 808-4472
+http://www.esl.ee.sun.ac.za
+ESL, Dept. E&E Engineering
+Stellenbosch University
 
 
 
