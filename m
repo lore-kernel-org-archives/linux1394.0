@@ -1,58 +1,86 @@
-Message-ID: <422851AB.3020909@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
-Subject: libraw1394: setting the minimal nb of packets received before poll
- returns
-References: <20050222172902.GV9231@conscoop.ottawa.on.ca> <20050222173733.GB2711@us.ibm.com> <20050303220752.GS1111@conscoop.ottawa.on.ca> <20050303232235.GC16078@us.ibm.com>
-In-Reply-To: <20050303232235.GC16078@us.ibm.com>
+From: Nishanth Aravamudan <nacc@us.ibm.com>
+Subject: [UPDATE PATCH] ieee1394/video1394: replace interruptible_sleep_on() with wait_event_interruptible()
+Message-ID: <20050303232235.GC16078@us.ibm.com>
+References: <20050222172902.GV9231@conscoop.ottawa.on.ca> <20050222173733.GB2711@us.ibm.com> <20050303220752.GS1111@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20050303220752.GS1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar  4 04:18:40 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Mar  3 15:23:47 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@lists.osdl.org
 
-Hi all,
+On Thu, Mar 03, 2005 at 05:07:52PM -0500, Jody McIntyre wrote:
+> On Tue, Feb 22, 2005 at 09:37:33AM -0800, Nishanth Aravamudan wrote:
+> > On Tue, Feb 22, 2005 at 12:29:02PM -0500, Jody McIntyre wrote:
+> > > Please add a Signed-off-by: line.
+> > 
+> > Will do, I just wanted to get you a patch to test first. If it works,
+> > I'll send an "official" one :)
+> 
+> It's been over a week and nobody's reported any problems with your
+> patch.  Please send an "official" one and I will apply it.
 
-I was wondering: is there any way to ask libraw1394 to delay the poll 
-return (or block raw1394_loop_iterate) untill a minimum number of 
-packets is received? Using the irq_interval parameter it's possibe to 
-set the maximum nb of packets, but I can't find any clues about setting 
-the minimum nb of packets.
+Description: Use wait_event_interruptible() instead of the deprecated
+interruptible_sleep_on(). Add a helper function to make the condition
+for wait_event_interruptible() sane and lock-safe. Patch is compile-tested.
 
-I'd like to be able to set such a minimum in order to lower the overhead 
-involved. I'm experimenting with a JACK audio driver for AMDTP devices, 
-and I noticed that polling the raw1394 fd returns every one or two 
-packets. Knowing that the packets each contain 8 audio samples, this 
-means that there is quite some unnescessary overhead when using sane 
-buffer sizes on the JACK side (e.g.128 samples).
+Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
 
-It would be even better if I would be able to set the interrupt interval 
-to an exact number of packets. This would allow me to eliminate a buffer 
-level:
 
-The current driver design polls the raw1394 fd, and calls 
-raw1394_loop_iterate to receive the packets. The recv callback function 
-extracts the audio samples from the packet and puts these samples in an 
-intermediate ringbuffer. It also maintains a count of how many audio 
-samples are received. Once the number of received samples is bigger than 
-the buffer size on the JACK side, the ringbuffer is read out to fill the 
-buffer on the JACK side.
-
-If I would know that polling the fd wouldn't return before a specific nb 
-of packets is received (JACK buffer size/8 in this case), it would be 
-possible to directly decode the packets into the jack buffer. This isn't 
-possible otherwise because this JACK buffer has to be filled in one 
-operation.
-
-Any thoughts?
-
-Greets,
-
-Pieter Palmers
-Freebob developer
-freebob.sf.net
-
+--- 2.6.11-v/drivers/ieee1394/video1394.c	2005-03-01 23:37:49.000000000 -0800
++++ 2.6.11/drivers/ieee1394/video1394.c	2005-03-03 15:22:01.000000000 -0800
+@@ -699,6 +699,17 @@ static void initialize_dma_it_ctx(struct
+ 	reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1<<d->ctx);
+ }
+ 
++static inline unsigned video1394_buffer_state(struct dma_iso_ctx *d,
++					      unsigned int buffer)
++{
++	unsigned long flags;
++	unsigned int ret;
++	spin_lock_irqsave(&d->lock, flags);
++	ret = d->buffer_status[buffer];
++	spin_unlock_irqrestore(&d->lock, flags);
++	return ret;
++}
++
+ static int __video1394_ioctl(struct file *file,
+ 			     unsigned int cmd, unsigned long arg)
+ {
+@@ -952,24 +963,12 @@ static int __video1394_ioctl(struct file
+ 			    return -EINTR;
+ 			}
+ 
+-#if 1
+-			while (d->buffer_status[v.buffer]!=
+-			      VIDEO1394_BUFFER_READY) {
+-				spin_unlock_irqrestore(&d->lock, flags);
+-				interruptible_sleep_on(&d->waitq);
+-				spin_lock_irqsave(&d->lock, flags);
+-				if (signal_pending(current)) {
+-					spin_unlock_irqrestore(&d->lock,flags);
+-					return -EINTR;
+-				}
+-			}
+-#else
+-			if (wait_event_interruptible(d->waitq,
+-						     d->buffer_status[v.buffer]
+-						     == VIDEO1394_BUFFER_READY)
+-			    == -ERESTARTSYS)
++			spin_unlock_irqrestore(&d->lock, flags);
++			wait_event_interruptible(d->waitq,
++					video1394_buffer_state(d, v.buffer) == VIDEO1394_BUFFER_READY);
++			if (signal_pending(current))
+ 				return -EINTR;
+-#endif
++			spin_lock_irqsave(&d->lock, flags);
+ 			d->buffer_status[v.buffer]=VIDEO1394_BUFFER_FREE;
+ 			break;
+ 		default:
 
 
 
