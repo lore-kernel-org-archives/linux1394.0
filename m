@@ -1,43 +1,40 @@
 Subject: Re: [2.6 patch] ieee1394_core.c: remove unneeded EXPORT_SYMBOL's
-From: Arjan van de Ven <arjan@infradead.org>
-In-Reply-To: <20041220132012.GA6046@localhost>
+From: Lee Revell <rlrevell@joe-job.com>
+In-Reply-To: <41C8B330.8050803@joow.be>
 References: <20041220015320.GO21288@stusta.de>
 	 <41C694E0.8010609@informatik.uni-bremen.de>
-	 <1103544944.4133.7.camel@laptopd505.fenrus.org>
-	 <20041220132012.GA6046@localhost>
-Message-Id: <1103704157.4131.5.camel@laptopd505.fenrus.org>
+	 <20041220175156.GW21288@stusta.de>
+	 <1103576759.1252.93.camel@krustophenia.net>
+	 <e2e1047f04122013493f5b0151@mail.gmail.com>  <41C8B330.8050803@joow.be>
+Message-Id: <1103676972.2134.4.camel@krustophenia.net>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 22 00:30:01 2004
+Date: Tue Dec 21 16:57:00 2004
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Pieter Palmers <pieterp@joow.be>
+Cc: girish wadhwani <girish.wadh@gmail.com>, Adrian Bunk <bunk@stusta.de>, Arne Caspari <arnem@informatik.uni-bremen.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, 2004-12-20 at 14:20 +0100, Arne Caspari wrote:
-> Reply to the mail from Arjan van de Ven (arjan@infradead.org):
-> 
-> > On Mon, 2004-12-20 at 10:01 +0100, Arne Caspari wrote:
-> > > Adrian,
-> > > 
-> > > Some of these symbols are used by the open source driver "video-2-1394" 
-> > > ( http://sourceforge.net/projects/video-2-1394 ).
-> > 
-> > 
-> > are you going to submit that driver for inclusion any time soon ?
-> 
-> What would be the benefit if I do so? 
+On Wed, 2004-12-22 at 00:35 +0100, Pieter Palmers wrote:
+> And isn't driver writing a bit of kernel hacking anyway? As far as I 
+> know, you have to be very aware of kernel issues/internals when writing 
+> a driver...
 
-you get a lot more eyes on the code; other people help adjusting your
-code to new apis etc etc
+Ideally, not at all.  For example ALSA provides a very clean API for
+driver writers.  If you know your hardware you could implement a driver
+in a few days.
 
-> I have no access to linux1394 SVN or kernel repositories 
-> so I can only support the version on sourceforge. 
+http://www.alsa-project.org/~iwai/writing-an-alsa-driver/
 
-well.. you do have access to the kernel one basically; just submit well
-isolated patches to akpm/linus and they'll show up in a not-too-long
-time....
+Lee
+
+
+
+
+
+
+
 
 
 
