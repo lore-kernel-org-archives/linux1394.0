@@ -1,101 +1,87 @@
+Message-ID: <3F79BA9A.1000206@bitplanet.net>
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+MIME-Version: 1.0
 Subject: Re: Incremental Bus Scan
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-In-Reply-To: <3F79BA9A.1000206@bitplanet.net>
-References: <3F7765DB.1010801@bitplanet.net>
-	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>
-	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>
-	 <3F78B162.7030200@bitplanet.net>
-	 <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
-	 <3F79BA9A.1000206@bitplanet.net>
-Message-Id: <1064947182.6656.508.camel@stevek.sncorp.intranet.com>
-Mime-Version: 1.0
+References: <3F7765DB.1010801@bitplanet.net>	 <1064798102.3556.123.camel@dell>  <3F788732.8090707@bitplanet.net>	 <1064868442.6656.265.camel@stevek.sncorp.intranet.com>	 <3F78B162.7030200@bitplanet.net> <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
+In-Reply-To: <1064883610.6656.459.camel@stevek.sncorp.intranet.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 30 11:41:08 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: base64
+Date: Tue Sep 30 10:18:10 2003
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-T24gVHVlLCAyMDAzLTA5LTMwIGF0IDEwOjE3LCBLcmlzdGlhbiBI77+977+9Z3NiZXJnIHdyb3Rl
-Og0KPiBTdGV2ZSBLaW5uZWJlcmcgd3JvdGU6DQo+ID4gT24gTW9uLCAyMDAzLTA5LTI5IGF0IDE1
-OjI1LCBLcmlzdGlhbiBI77+977+977+977+9Z3NiZXJnIHdyb3RlOg0KPiA+IA0KPiA+ID4gSWYg
-dHdvIG5vZGVzIGlzc3VlIGEgYnVzIHJlc2V0IHNpbXVsdGFub3VzbHksIHRoZXkgd2lsbCBib3Ro
-IHNldCB0aGUgDQo+ID4gPiBpbml0aWF0b3IgYml0IGluIHRoZWlyIHNlbGYgSUQgcGFja2V0cyAt
-IGJ1dCB0aGF0IGlzIHRoZSBlYXN5IGNhc2UsIHdlIA0KPiA+ID4ganVzdCByZWFkIHRoZSBjb25m
-aWcgcm9tIGZyb20gYm90aC4gIFRoZSB0cmlja3kgcGFydCBpcyB3aGVuIHRoZSBidXMgDQo+ID4g
-PiByZXNldHMgZG8gbm90IGhhcHBlbiBzaW11bHRhbmVvdXNseSwgYnV0IGNsb3NlIGVub3VnaCB0
-aGF0IHRoZSBzZWxmIElEcyANCj4gPiA+IGZyb20gdGhlIHByZXZpb3VzIHJlc2V0IGdldCBvdmVy
-d3JpdHRlbiBieSB0aGUgc2VsZiBJRHMgZnJvbSB0aGUgbmV4dCANCj4gPiA+IHJlc2V0IGJlZm9y
-ZSBzb2Z0d2FyZSBnZXRzIGEgY2hhbmNlIHRvIGxvb2sgYXQgdGhlbS4gIEZvcnR1bmF0ZWx5IHRo
-aXMgDQo+ID4gPiBjYW4gYmUgZGV0ZWN0ZWQgYnkgYSBqdW1wIGluIHRoZSBzZWxmIElEIGdlbmVy
-YXRpb24gY291bnQgd3JpdHRlbiBieSB0aGUgDQo+ID4gPiBPSENJIGNvbnRyb2xsZXIuICBJbiB0
-aGlzIGNhc2Ugd2Ugc2NoZWR1bGUgYWxsIG5vZGUgZm9yIGEgY29uZmlnIHJvbSANCj4gPiA+IHJl
-LXJlYWQsIGFzIGNhdGNoLWFsbCBtZWNoYW5pc20uDQo+ID4gDQo+ID4gSSd2ZSBiZWVuIGRpZ2dp
-bmcgYXJvdW5kIHRoZSAxMzk0IHNwZWMgdG8gdHJ5IGFuZCB1bmRlcnN0YW5kIHRoZSBidXMNCj4g
-PiByZXNldCBtZWNoYW5pc20gYmV0dGVyLiAgSXQgbG9va3MgbGlrZSB0aGUgb25seSBjYXNlIHRo
-YXQgY2FuJ3QgYmUNCj4gPiBkZXRlY3RlZCBpcyBpZiBhIGJ1cyByZXNldCBvY2N1cnMgZHVyaW5n
-IHRoZSB0cmVlLWlkIHByb2Nlc3MuICBUaGUNCj4gPiB0cmVlLWlkIHByb2Nlc3Mgb2NjdXJzIGFm
-dGVyIHRoZSBidXMgcmVzZXQgc2lnbmFscyBhcmUgc2VudCBhbmQgYmVmb3JlDQo+ID4gdGhlIHNl
-bGYtaWQgcGFja2V0cyBhcmUgc2VudC4gIEhvd2V2ZXIsIHRoaXMgaXMgb25seSBhIHByb2JsZW0g
-aWYgdGhlDQo+ID4gaW5pdGlhdGVkX3Jlc2V0IGJpdCBmcm9tIHRoZSBwcmV2aW91cyBidXMgcmVz
-ZXQgaXMgY2xlYXJlZCBieSB0aGUgbmV3DQo+ID4gYnVzIHJlc2V0Lg0KPiANCj4gSSB3YXNuJ3Qg
-c3VyZSBhYm91dCB0aGlzIGVpdGhlci4uLiAgSSdsbCBzZWUgaWYgSSBjYW4gZmluZCB0aGUgcmVs
-ZXZhbnQgDQo+IGJpdHMgaW4gdGhlIHN0YW5kYXJkLiAgRXZlbiBpZiB0aGUgaW5pdGlhdGVkX3Jl
-c2V0IGJpdCBpcyBjbGVhcmVkIGJ5IHRoZSANCj4gICBuZXh0IHJlc2V0LCBpdCB3b3VsZG4ndCBt
-YXR0ZXIsIGFzIGxvbmcgYXMgdGhlIGxpbmsganVzdCBnZXRzIHRoZSBidXMgDQo+IHJlc2V0IGlu
-ZGljYXRpb24gYW5kIGluY3JlbWVudHMgaXRzIGdlbmVyYXRpb24gY291bnQuDQo+IA0KPiBTbywg
-SSdtIGJhc2luZyB0aGUgYWxnb3JpdGhtIG9uIHRoaXMgYXNzdW1wdGlvbjogd2hlbiB0d28gbm9k
-ZXMgaW5pdGlhdGUgDQo+IGEgYnVzIHJlc2V0IHNpbXVsdGFub3VzbHksIHlvdXIgZWl0aGVyIGdl
-dCBleGFjdGx5IG9uZSBidXMgcmVzZXQgDQo+IGluZGljYXRpb24gYW5kIHR3byBzZWxmIElEcyB3
-aXRoIHRoZSBpbml0aWF0ZWRfcmVzZXQgYml0IHNldCwgb3IgeW91IGdldCANCj4gdHdvIGJ1cyBy
-ZXNldCBpbmRpY2F0aW9ucywgYW5kIGJvdGggd2lsbCBiZSByZWdpc3RlcmVkIGJ5IHRoZSBsaW5r
-LiANCj4gSSdsbCBoYXZlIHRvIGNoZWNrIHRoaXMuDQoNCk9uZSB3b3VsZCBob3BlIHRoYXQgdGhl
-IGluaXRpYXRlZF9yZXNldCBiaXQgd2lsbCBzdGF5IHNldCB0aHJvdWdoIGENCmNvbXBsZXRlIGJ1
-cyByZXNldCBzZXF1ZW5jZS4gIE15IGZlYXIgaXMgdGhhdCBpZiBpdCBnZXRzIGNsZWFyZWQgZHVy
-aW5nDQp0aGUgdHJlZS1pZCBwcm9jZXNzIGZyb20gYSBzZWNvbmQgYnVzIHJlc2V0LCB0aGF0IHRo
-ZXJlIHdpbGwgYmUgbm8NCmluZGljYXRpb24gYXQgYWxsIHRvIHRoZSBoaWdoZXIgbGF5ZXJzIHRo
-YXQgdGhpcyBoYXBwZW5lZC4NCg0KPiANCj4gIEZyb20gYSBwcmFjdGljYWwgcG9pbnQgb2Ygdmll
-dzogaGF2ZSB5b3UgdHJpZWQgdXNpbmcgYSBidXMgYW5hbHl6ZXIgdG8gDQo+IHNlZSB3aGF0IGFj
-dHVhbGx5IGhhcHBlbnMgd2hlbiB5b3UgcG93ZXIgdGhlIGJvYXJkcyB1cCBzaW11bHRhbm91c2x5
-PyBEbyANCj4geW91IGdldCB0d28gY29tcGxldGUgcmVzZXRzLCBvbmx5IG9uZSB3aXRoIHR3byBp
-bml0aWF0b3JzLCBvciBzb21lIHRoaW5nIA0KPiBpbiBiZXR3ZWVuLCBsaWtlIGEgYnVzIHJlc2V0
-IHdoZXJlIHRoZSBzZWxmIElEIHBoYXNlIGlzIGludGVycnVwdGVkIGJ5IGEgDQo+IG5ldyBidXMg
-cmVzZXQ/DQoNCkkgaGF2ZW4ndCBhY3R1YWxseSB0cmllZCBpdCBvdXQgeWV0LiAgSSBkbyBoYXZl
-IGFuIGlkZWEgaW4gbWluZCBmb3INCmRldGVybWluaW5nIHdoYXQgaGFwcGVucyB3aGVuIGEgYnVz
-IHJlc2V0IGlzIGluaXRpYXRlZCBkdXJpbmcgdGhlIDMNCnBoYXNlcyBvZiB0aGUgYnVzIHJlc2V0
-LiAgT2YgY291cnNlIHRoaXMgd291bGQgb25seSB0ZXN0IGhvdyBhIGdpdmVuIFBIWQ0KbWFudWZh
-Y3R1cmVyIGltcGxlbWVudGVkIHRoZWlyIGNoaXAuICBJZiBJIGdldCB0aGUgY2hhbmNlIHRvIGRv
-IHRoaXMNCnRlc3QsIEknbGwgYmUgc3VyZSB0byByZXBvcnQgdGhlIHJlc3VsdHMuDQoNCj4gDQo+
-ID4gPiBBbm90aGVyIHNpdHVhdGlvbiB0aGUgYWxnb3JpdGhtIG11c3QgaGFuZGxlIGlzIHdoZW4g
-dGhlIGxpbmstb24gYml0IA0KPiA+ID4gdHJhbnNpdGlvbnMgZnJvbSAwIHRvIDEgZm9yIGEgbm9k
-ZS4gIEluIHRoaXMgY2FzZSB3ZSBzaG91bGQgb2YgY291cnNlIA0KPiA+ID4gc2NoZWR1bGUgdGhl
-IG5vZGUgZm9yIGEgY29uZmlnIHJvbSBwcm9iZSwgYXMgaWYgaXQganVzdCBoYWQgYmVlbiBwbHVn
-Z2VkIA0KPiA+ID4gaW50byB0aGUgYnVzLg0KPiA+IA0KPiA+IFlvdSBtaWdodCB3YW50IHRvIGNv
-bnNpZGVyIGEgZGVsYXllZCBjb25maWcgcm9tIHByb2JlIGluIHRoaXMgY2FzZS4gIEkNCj4gPiBl
-eHBlY3QgdGhhdCBzb21lIGRldmljZXMgd2lsbCBjaGFuZ2UgdGhlaXIgY29uZmlnIHJvbXMgYXJv
-dW5kIGFuZCBpc3N1ZQ0KPiA+IGEgYnVzIHJlc2V0IGFmdGVyIHRoZSB1cHBlciBsYXllcnMgYXJl
-IHBvd2VyZWQgb24gd2l0aCB0aGUgbGluay1vbg0KPiA+IHBhY2tldC4NCj4gDQo+IEFyZSB5b3Ug
-cmVmZXJyaW5nIHRvIHRoZSBzaXR1YXRpb24gd2hlcmUgd2Ugc2VuZCBhIGxpbmtfb24gcGFja2V0
-IA0KPiAoYXNzdW1pbmcgd2UgZG8gcG93ZXItbWFuYWdlbWVudCkgdG8gYSBub2RlPyAgWW91J3Jl
-IHJpZ2h0IGluIHRoYXQgDQo+IHNpdHVhdGlvbiB3ZSBzaG91bGQgc2NoZWR1bGUgYSBkZWxheWVk
-IHByb2JlLCB1bmxlc3MgdGhlIG5vZGUgaXRzZWxmIA0KPiBpbml0aWF0ZXMgYSBidXMgcmVzZXQu
-DQo+IA0KPiBIb3dldmVyLCBJIHdhcyB0aGlua2luZyBhYm91dCB0aGUgc2l0dWF0aW9uIHdoZXJl
-IGEgcmVtb3RlIG5vZGUgcG93ZXJzIA0KPiB1cCBhbmQgaW5pdGlhbGx5IGRvZXNuJ3QgaGF2ZSB0
-aGUgbGlua19vbiBiaXQgc2V0IGluIHRoZSBzZWxmIElEIGl0IA0KPiBzZW5kcyBvdXQgaW4gdGhl
-IGZpcnN0IHJlc2V0LiAgV2hlbiB0aGUgc29mdHdhcmUgYm9vdHMgaXQgZW5hYmxlcyB0aGUgDQo+
-IGxpbmsgYW5kIGluaXRpYXRlcyBhIGJ1cyByZXNldCwgYW5kIHRoZSBzZWNvbmQgc2VsZiBJRCBp
-dCBzZW5kcyBoYXMgdGhlIA0KPiBsaW5rX29uIGJpdCBzZXQuICBXaGVuIHRoZSBidXMgc2NhbiBh
-bGdvcml0aG0gc2VlcyB0aGlzIGl0IHNob3VsZCANCj4gc2NoZWR1bGUgYSBwcm9iZSBmb3IgdGhl
-IG5vZGUuDQoNClRoZSBtb3JlIEkgdGhpbmsgYWJvdXQgaXQsIHRoZSBtb3JlIEkgdGhpbmsganVz
-dCBzaW1wbHkgbm90IHByb2JpbmcNCm5vZGVzIHdpdGggdGhlIGxpbmstYWN0aXZlIGJpdCBjbGVh
-cmVkIHNob3VsZCBiZSBzdWZmaWNpZW50LiAgSW4gdGhlDQpwb3dlciBtYW5hZ2VtZW50IHNjZW5h
-cmlvLCB0aGUgcmVtb3RlIGRldmljZSBzaG91bGQgaXNzdWUgYSBidXMgcmVzZXQNCndoZW4gaXQg
-aGFzIGl0cyBjb25maWcgcm9tIGluIHBsYWNlLiAgSW4gdGhlIHNlY29uZCBzY2VuYXJpbyB5b3UN
-Cm1lbnRpb24sIHRoZSByZW1vdGUgbm9kZSBpc3N1ZXMgYSBidXMgcmVzZXQgYXMgd2VsbC4gIElu
-IGVpdGhlciBjYXNlLA0KeW91ciBhbGdvcml0aG0gdGhhdCBjaGVja3MgdGhlIGluaXRpYXRlZF9y
-ZXNldCBiaXQgd2lsbCBjYXRjaCB0aGUNCmNoYW5nZXMuDQoNCg0KLS0gDQpTdGV2ZSBLaW5uZWJl
-cmcNCkFDTSBTeXN0ZW1zLCBJbmMuDQooOTE2KSA0NjMtNzk4Nw0Ka2lubmViZXJnc3RldmUgYXQg
-YWNtc3lzdGVtcyBkb3QgY29tDQoNCg==
+Steve Kinneberg wrote:
+> On Mon, 2003-09-29 at 15:25, Kristian H=C3=B8gsberg wrote:
+>=20
+> > If two nodes issue a bus reset simultanously, they will both set the=20
+> > initiator bit in their self ID packets - but that is the easy case, we=
+=20
+> > just read the config rom from both.  The tricky part is when the bus=20
+> > resets do not happen simultaneously, but close enough that the self IDs=
+=20
+> > from the previous reset get overwritten by the self IDs from the next=20
+> > reset before software gets a chance to look at them.  Fortunately this=
+=20
+> > can be detected by a jump in the self ID generation count written by th=
+e=20
+> > OHCI controller.  In this case we schedule all node for a config rom=20
+> > re-read, as catch-all mechanism.
+>=20
+> I've been digging around the 1394 spec to try and understand the bus
+> reset mechanism better.  It looks like the only case that can't be
+> detected is if a bus reset occurs during the tree-id process.  The
+> tree-id process occurs after the bus reset signals are sent and before
+> the self-id packets are sent.  However, this is only a problem if the
+> initiated_reset bit from the previous bus reset is cleared by the new
+> bus reset.
+
+I wasn't sure about this either...  I'll see if I can find the relevant=20
+bits in the standard.  Even if the initiated_reset bit is cleared by the=20
+  next reset, it wouldn't matter, as long as the link just gets the bus=20
+reset indication and increments its generation count.
+
+So, I'm basing the algorithm on this assumption: when two nodes initiate=20
+a bus reset simultanously, your either get exactly one bus reset=20
+indication and two self IDs with the initiated_reset bit set, or you get=20
+two bus reset indications, and both will be registered by the link.=20
+I'll have to check this.
+
+ From a practical point of view: have you tried using a bus analyzer to=20
+see what actually happens when you power the boards up simultanously? Do=20
+you get two complete resets, only one with two initiators, or some thing=20
+in between, like a bus reset where the self ID phase is interrupted by a=20
+new bus reset?
+
+> > Another situation the algorithm must handle is when the link-on bit=20
+> > transitions from 0 to 1 for a node.  In this case we should of course=20
+> > schedule the node for a config rom probe, as if it just had been plugge=
+d=20
+> > into the bus.
+>=20
+> You might want to consider a delayed config rom probe in this case.  I
+> expect that some devices will change their config roms around and issue
+> a bus reset after the upper layers are powered on with the link-on
+> packet.
+
+Are you referring to the situation where we send a link_on packet=20
+(assuming we do power-management) to a node?  You're right in that=20
+situation we should schedule a delayed probe, unless the node itself=20
+initiates a bus reset.
+
+However, I was thinking about the situation where a remote node powers=20
+up and initially doesn't have the link_on bit set in the self ID it=20
+sends out in the first reset.  When the software boots it enables the=20
+link and initiates a bus reset, and the second self ID it sends has the=20
+link_on bit set.  When the bus scan algorithm sees this it should=20
+schedule a probe for the node.
+
+By the way, I'm Cc'ing this back to the list, I guess you forgot to=20
+follow-up.
+
+kristian
+
+
 
 
