@@ -1,58 +1,34 @@
-Message-ID: <3DC47A9D.2080105@goingware.com>
-From: "Michael D. Crawford" <crawford@goingware.com>
-MIME-Version: 1.0
-Subject: Can't enable PCILynx in kernel config
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2util_allocate_write_request_packet errors in 2.4.20pre11
+Message-ID: <20021102165538.GU1521@phunnypharm.org>
+References: <20021102151422.A27697@suse.de> <200211021621.gA2GLheW016129@hirsch.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200211021621.gA2GLheW016129@hirsch.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  2 17:39:26 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov  2 09:00:17 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, olh@suse.de
 
-I just got the debian version of the linux kernel 2.4.19 sources, I think it is 
-debian's 2.4.19-4.  I also applied the debian powerpc kernel patch.  I'm using a 
-Mac 8500 with a G4 CPU upgrade card from PowerLogix.
+On Sat, Nov 02, 2002 at 05:24:50PM +0100, Stefan Richter wrote:
+> On  2 Nov, Olaf Hering wrote:
+> > ohci1394: $Rev$ Ben Collins <bcollins@debian.org>
+> 
+> The Rev number is missing. It should be there in tarballs from
+> linux1394.org as well as in sources downloaded by the svn client.
 
-When I configure the kernel, the option to select the PCILynx driver is 
-disabled.  If I use "make xconfig", the option is there but is dimmed and there 
-are no buttons for it.  If I use "make menu config" I can go to the option but 
-selecting it doesn't do anything.
+No, WebCVS does not do keyword substitution when you download a tarball
+via it's interface. Maybe I'll fix that this weekend.
 
-What do I need to do to enable PCILynx in my kernel?
 
-Note that I'm aware that some think there might be problems with it, that's OK 
-I'd like to test it anyway, maybe fix it if there are problems.
-
-Just today I got an Elan Digital Systems P111 Cardbus to PCI adapter:
-
-http://www.elan-digital-systems.co.uk/adapter/p111.php
-
-I want to use it with my Newer Technology FireWire 2 Go PCILynx cardbus card.
-
-As part of the process I need to enable PCMCIA support on my Mac.  It didn't 
-have it before because it's a desktop model.  I thought it would be best if I 
-recompiled both the kernel and pcmcia-cs.
-
-In the short term I want to use my PCILynx card under the Mac OS with Apple's 
-FireBug firewire protocol analyzer.  In the long term I want to write a protocol 
-analyzer for linux.  What I'm trying to do right now is determine whether my 
-adapter works on my Mac at all - I haven't been able to get it to show up under 
-the Mac OS I think because I can't convince the system software installer to 
-install cardbus support because my Mac's not a powerbook.
-
-The Elan adapter card has a TI 1211 PCMCIA bridge in it.
-
-Best,
-
-Mike
 -- 
-Michael D. Crawford
-GoingWare Inc. - Expert Software Development and Consulting
-http://www.goingware.com/
-crawford@goingware.com
-
-      Tilting at Windmills for a Better Tomorrow.
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
