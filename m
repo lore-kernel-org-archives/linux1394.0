@@ -1,116 +1,64 @@
+Message-ID: <40196C14.30204@ict.tuwien.ac.at>
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
+MIME-Version: 1.0
 Subject: Re: raw1394 bandwidth allocation
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20040128131845.GA11640@localhost>
 References: <20040128095808.GA8625@localhost>
-	 <6474.1075290779@www57.gmx.net>  <20040128131845.GA11640@localhost>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-ta0K1fJnXQ7/BfCd3Ffb"
-Message-Id: <1075391472.22545.130.camel@kino.dennedy.org>
-Mime-Version: 1.0
+In-Reply-To: <20040128095808.GA8625@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 30 22:36:53 2004
+Date: Fri Jan 30 22:25:39 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394 devel <linux1394-devel@lists.sourceforge.net>
 
---=-ta0K1fJnXQ7/BfCd3Ffb
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Arne Caspari wrote:
+> I am curious whether there are plans to add bandwidth allocation code to the raw1394 module. 
+> 
+> I have already included bandwidth allocation code to my userspace code but there are reasons 
+> why it should go into the module: 
+> 
+> If the application crashes, there is no reliable way to free the resources the app has previously 
+> allocated. If you then restart the application, it will deny to open the device again because of 
+> low bandwidth. 
+> 
+> The raw1394 application could free the bandwidth if the fd gets closed. This would at least allow 
+> the application to be started again. 
 
-On Wed, 2004-01-28 at 08:18, Arne Caspari wrote:
-> > I think there were arguments against supporting the bandwidth allocatio=
-n. I
-> > think=20
-> > the reason was that different devices behave in different ways, so that=
- it
-> > usually=20
-> > works better without allocating.=20
+IIRC we already had similar discussions in the past.
+When discussing such mechanisms for automatic allocation or deallocation 
+of bandwidth two things must be kept in mind (which are sometimes 
+forgotten):
+1) The device, which is responsible for bandwidth allocation is often 
+not the same device, which streams the data. (Like in your example, 
+where the PC has to allocate the data and then tell the camera to stream.)
+2) The device which allocated the data is not necessarily the device 
+which is responsible for freeing the bandwidth. Consider for example 
+point-to-point connections according to IEC 61883-1: Device A 
+establishes a PtP connection and therefore has to allocate isochronous 
+channel and bandwidth. Then device B overlays that connection (it does 
+not allocate any iso resources, but only increments the PtP connection 
+counters). Now device A breaks its connection (it decrements the PtP 
+connection counters, but does not free the resource, because there is 
+still the connection of device B). When device B breaks its connection, 
+then it will have to free the resources.
 
-Yes, I raised the issue.
+So in this scenario it would be a problem, if the resources were freed 
+automatically after the application on device A terminates (or crashes). 
+Of course we could put the IEC 61883-1 connection management procedures 
+into the kernel and make established connections automatically be 
+closed, when the fd gets closed. But I do not think, that we want this. 
+I think this is a feature, which should typically be implemented in user 
+space.
 
-> I remember such arguments but I do not agree to them. I use IIDC conform =
-cameras=20
-> and the IIDC spec requires the controlling host to allocate bandwidth. So=
- their=20
-> behaviour is well defined.=20
+We could add iso resource management functions to libraw1394 (which 
+would in fact be wrappers around raw1394_lock), but I do not think, that 
+it should be put into the raw1394 kernel module.
 
-Of course, you do not agree because you do not see past IIDC ;-)
-However, if it is implemented in such as way that the fd is only tracked
-when a public libraw1394 function allocates bandwidth, then it will work
-regardless of protocol.
+The conclusion is, that application may not crash :-)
+We cannot ensure that we cleanup every resource allocation correctly. 
+Only the application knows, if it has to free resources.
 
-> If you are using a device for which no such specification exists, you may=
- still=20
-> operate as usual - without BW allocation.=20
-
-that puts too much protocol context in *raw*1394.
-
-> >=20=20
-> > Can you please post this code ? I'm interested in it. I'd also like to =
-have
-> > some=20
-> > kind of bandwidth allocation.=20
->=20
-> Not at this time - unfortunately. It is uncertain whether this code will =
-become open=20
-> sourced or not.=20
-
-nice, so your employer does not understand that they benefited enough
-from open source that they can give back just a little?
-
-> I think Ben Collins ( or was it Dan Dennedy ) once sent me some sample co=
-de he used=20
-> for BW allocation. Maybe you could ask him about that. I can also look if=
- I can find=20
-> his code in my archives or it may also be in the mailing lists archives.
-
-Yes, I did. If you need some, see dv1394d on SourceForge in
-dv1394d/src/raw1394util.c
-
-> > > there are reasons why it should go into the module:=20=20=20=20=20=20
-> > >=20=20
-> > > If the application crashes, there is no reliable way to free the reso=
-urces
-> >=20
-> > > the app has previously  allocated. If you then restart the applicatio=
-n, it
-> > will=20=20
-> >=20=20
-> > How about signal handlers ?=20
->=20
-> I already thought about that but if the module handles that, it would be =
-far better.=20
-> I use this code in a library providing a unified API to video capture dev=
-ices.=20
-> While this lib could install a signal handler the user would have to take=
- care to call=20
-> my signal handler also if he installs his own signal handler. But since n=
-o user reads=20
-> the docs saying he has to do so, this is a potential source of errors.=20
-
-I agree this can be a problem.
-
-> I wont have such problems if raw1394 would handle it in the described way=
-.=20
-
-How about in a modified way of what you describe? There is no way you
-will get automatic bandwidth allocation in raw1394. However, we may be
-able to do simple bandwidth *management* upon user request--a
-combination of both what you and Alexander are suggesting.
-
-
-
---=-ta0K1fJnXQ7/BfCd3Ffb
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.3 (GNU/Linux)
-
-iD8DBQBAGSvwRYZi/OsSN+sRAhKQAKCMn3rCcSQIE6LYucrfkcmhohDvFACfeZ7I
-ZNkLkBRvxftOLbNb5Rngo20=
-=nyyj
------END PGP SIGNATURE-----
-
---=-ta0K1fJnXQ7/BfCd3Ffb--
+Manfred
 
 
 
