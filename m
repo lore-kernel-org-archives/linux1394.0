@@ -1,49 +1,41 @@
-Subject: Re: Troubles with libcam1394
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1061472711.3f44c9c790861@webmail.cheapnet.it>
-References: <1061472711.3f44c9c790861@webmail.cheapnet.it>
-Message-Id: <1061485092.663.7.camel@dan>
+Subject: Re: iSight audio
+From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
+In-Reply-To: <sa7brukcjk0.wl%t@keshi.org>
+References: <sa7brukcjk0.wl%t@keshi.org>
+Message-Id: <1061456988.464.5.camel@spiff>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug 22 04:53:06 2003
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri Aug 22 03:22:10 2003
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: mauri@pop.cheapnet.it
-Cc: linux1394-devel@lists.sourceforge.net, YOSHIMOTO@1control.com, Hiromasa <yosimoto@limu.is.kyushu-u.ac.jp>
+To: YAEGASHI Takeshi <t@keshi.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, 2003-08-21 at 09:31, mauri@pop.cheapnet.it wrote:
-> Hi everybody.
-> 
-> Hope this is the right list to write to.
-> 
-> I have bought a webcam from Unibrain called Fire-I.
-> This cheap camera should be compatible with IIDC v1.04.
-> 
-> I have tried to use cam1394 (see libcam1394-0.1.6.tar.gz that you can find at 
-> ftp://ftp.unibrain.com/pub/linux1394/).
-> Using the -D let you have the window with real time video, and it works.
-> All I need is to use the -O for saving to disk a snapshot, but I can't get it 
-> work. From the command line you get no error message, but no file gets created 
-> everywhere I've been looking.
-> 
-> Does anybody know how to use at best that software?
+Hi,
 
-I have never heard of libcam1394. I downloaded it from unibrain and
-checked it out. I see it is using a custom Linux1394 module, which can
-be obtained from the author's site. I doubt you will get much help here
-because his tools are not popular. I suggest you contact the author
-directly, and I have cc'ed him on this reply.
+On Wed, 2003-08-20 at 19:42, YAEGASHI Takeshi wrote:
+> Hi,
+>=20
+> I could see Apple iSight working as a standard 1394 digital camera
+> with libdc1394 with some modification.  I expect that libdc1394 will
+> officially support iSight soon.
+>=20
+> Now, is there any information on the audio function of iSight?  There
+> are several unit directories with an unknwon spec id in the config
+> rom.  I searched the web but no clue has yet been found.
 
-> Or does anybody know a simple and stable software to be used from the command 
-> line for grabbing 640x480 color images from a firewire webcam like Unibrain 
-> Fire-I?
+Apple used a proprietary audio protocol because none is included in IIDC
+at this time. From what I know, Apple will probably 'open' the audio
+specs and the IIDC group might include those in the next IIDC version.
 
-You can change the grab_gray_image example from libdc1394 to use a color
-image format. You can also hack the dc1394_vloopback example to work
-with a video4linux application that provides what you need, like perhaps
-motion.
+Damien
 
+--=20
+  _    Damien Douxchamps
+ (=B0-   PhD Student / Research Assistant
+ //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
+ V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
 
 
 
