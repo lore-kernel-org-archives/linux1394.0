@@ -1,72 +1,51 @@
-Subject: Re: Hamamatsu ORCA Firewire Camera doesn't work (coriander v0.32)
-From: Damien Douxchamps <d.douxchamps@tele.ucl.ac.be>
-In-Reply-To: <200305261112.07029.michael.born@stud.uni-hannover.de>
-References: <200305221542.26957.michael.born@stud.uni-hannover.de>
-	<1053701134.2157.47.camel@ha008> 
-	<200305261112.07029.michael.born@stud.uni-hannover.de>
-Message-Id: <1055252678.795.56.camel@hobbes>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: shared drive from another node
+Message-ID: <20030610122920.GI3282@phunnypharm.org>
+References: <20030610113734.GA9053@suse.de>
 Mime-Version: 1.0
+In-Reply-To: <20030610113734.GA9053@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 10 06:41:04 2003
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Jun 10 06:28:02 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Michael Born <michael.born@stud.uni-hannover.de>
-Cc: Linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Olaf Hering <olh@suse.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Michael,
+On Tue, Jun 10, 2003 at 01:37:34PM +0200, Olaf Hering wrote:
+> Hi,
+> 
+> I have one drive on my workstation and a direct cable between it and
+> another Mac. 
+> To my surprise, the other Mac sees my local drive, but can not access
+> it. A hotplug event for the remote drive is triggered.
+> Is that a feature or a bug?
 
-Please try the current CVS of Coriander (or latest version 0.33). A lost
-of F7 bugs have been fixed.
+> Node[02:1023]  GUID[00010410100036e0]:
+>   Vendor ID: `"DViCO" ' [0x000104]
+>   Capabilities: 0x0083c0
+>   Bus Options:
+>     IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0)
+>     LSPD(2) MAX_REC(2048) CYC_CLK_ACC(255)
+>   Unit Directory 0:
+>     Vendor/Model ID: "DViCO"  [000104] / MOMOBAY CX-1 [001010]
+>     Software Specifier ID: 00609e
+>     Software Version: 010483
+>     Driver: SBP2 Driver
+>     Length (in quads): 7
 
-Damien
+The device is claimed by SBP-2 on this host. If you want to sure it to
+the other, you'll need to unload sbp2. If you want both of them to
+access it (could be dangerous unless you know what you are doing) you
+can set sbp2_exclusive_login=0 for the sbp2 modules. This assumes your
+drive supports multiple logins.
 
-On Mon, 2003-05-26 at 11:12, Michael Born wrote:
-> Thanks for your responses.
->=20
-> I will try out the example programs and report what happened.
->=20
-> Here are some further information about the camera.
->=20
-> http://www.hamamatsu.de/kameras/orca_1394/orca1394l.pdf
->=20
-> I've got a manual that hase some more data:
-> - camera operates Format 7 modes: Mode 0 (normal), Mode 1 (2x2 binning), =
-Mode=20
-> 2 (4x4 binning) and Mode 3 (8x8 binning)
-> - camera supports partial scanning (sub array scan): only that subarray w=
-ill=20
-> be readout - framerate increases
->=20
-> this works with the (dongled) Windows software from Hamammatsu (Hi-Pic).
->=20
-> Best regards
-> Michael
->=20
-> PS: I should retest coriander concerning the error messages. There were 2=
-=20
-> Start ISO buttons in different places. The first one generated the "ISO n=
-ot=20
-> properly restarted" message, while the second reported nothing ...
->=20
->=20
->=20
->=20
-> -------------------------------------------------------
-> This SF.net email is sponsored by: ObjectStore.
-> If flattening out C++ or Java code to make your application fit in a
-> relational database is painful, don't do it! Check out ObjectStore.
-> Now part of Progress Software. http://www.objectstore.net/sourceforge
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->=20
---=20
-  _    Damien Douxchamps
- (=B0-   PhD Student / Research Assistant
- //\   Image Processing Group, Telecom Laboratory, UCL, Belgium
- V_/_  http://www.tele.ucl.ac.be/MEMBERS/Douxchamps_Damien_e.html
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
