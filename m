@@ -1,33 +1,33 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.4.21/962 build problem
-Message-ID: <20030618223207.GX542@hopper.phunnypharm.org>
-References: <200306181620.37985.Daniel.A.Christian@NASA.gov>
-Mime-Version: 1.0
-In-Reply-To: <200306181620.37985.Daniel.A.Christian@NASA.gov>
+From: Dan Christian <Daniel.A.Christian@NASA.gov>
+Reply-To: Daniel.A.Christian@NASA.gov
+Subject: image capture and hubs
+MIME-Version: 1.0
+Message-Id: <200306181627.42058.Daniel.A.Christian@NASA.gov>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 18 16:41:11 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Wed Jun 18 16:28:23 2003
+Content-Type: text/plain;
+  charset="us-ascii"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Christian <Daniel.A.Christian@NASA.gov>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, Jun 18, 2003 at 04:20:37PM -0700, Dan Christian wrote:
-> I'm having some trouble building 2.4.21 using the nightly tarball 
-> (revision 962).
-> 
-> First of all the tarball seems to be missing Config.in.  So I used the 
-> one from 2.4.21.  That lets "make oldconfig" work.
+I trying to capture some images from machine vision cameras.
 
-You need branches/linux-2.4, not trunk.
+When the cameras are directly connected to the card, thing usually work 
+fine (sometimes I have to reload the drivers).  However, if I plug them 
+into a hub, then nothing works.  I can see the camera, but can't get 
+video from it.  
 
+I've tried two different brands of hubs, and different cameras.  
+Re-plugging the camera doesn't help.  Re-loading the drivers doesn't 
+help.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-Deqo       - http://www.deqo.com/
+I tried to build the latest snapshot, but that won't build (see separate 
+posting).
+
+Any ideas?
+
+-Dan
 
 
 
