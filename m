@@ -1,41 +1,58 @@
-From: Ben Collins <bcollins@debian.org>
 Subject: Re: Persistent devices using nodemgr with driver support
-Message-ID: <20040215171851.GA1990@phunnypharm.org>
-References: <200402150215.i1F2FF37027559@einhorn.in-berlin.de> <1076864618.3848.439.camel@dell.kberg.us>
+From: Steve Kinneberg <kberg@[66.93.44.164]>
+In-Reply-To: <402F6518.60408@bitplanet.net>
+References: <20040214144201.GB594@phunnypharm.org>
+	 <402F6518.60408@bitplanet.net>
+Message-Id: <1076866075.3848.468.camel@dell.kberg.us>
 Mime-Version: 1.0
-In-Reply-To: <1076864618.3848.439.camel@dell.kberg.us>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 15 09:34:00 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Feb 15 09:32:03 2004
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
 
-On Sun, Feb 15, 2004 at 09:03:38AM -0800, Steve Kinneberg wrote:
-> On Sat, 2004-02-14 at 18:17, Stefan Richter wrote:
-> > On 14 Feb, Steve Kinneberg wrote:
-> > > Would this limbo host be able to support more than 62 detached devices? 
-> > > I think that it would have to support 62 times the number of physical
-> > > hosts in the system.  Either that, or you would have to have one limbo
-> > > host for each physical host.
+On Sun, 2004-02-15 at 04:24, Kristian H��gsberg wrote:
+> Ben Collins wrote:
+> > I want to try to implement a way for device nodes to stay persistent
+> > after being disconnected, including ways for the drivers to support
+> > staying bound to such devices.
 > > 
-> > The number of hosts (i.e. host bus adapters) is dynamic. Hence
-> > the total number of possible "nodes in limbo" is dynamic too.
-> > Moreover, much more than 62 individual nodes could be attached to
-> > and detached from a bus over time.
+> > This will rely heavily on some driver layer stuff. What I was thinking
+> > of was a "limbo" host where nodes can be attached to instead of being
+> > deleted. This limbo host would be registered with the driver layer so
+> > cleanup would be handled more easily. The nodes would still show up in
+> > sysfs, and we could add an attribute file called "destroy" so that users
+> > could force deleting of stale entries (this also reminds me that I want
+> > to write a userspace app that makes use of some of the data we have in
+> > sysfs).
+> 
+> Maybe this should be an option for the highlevel drivers: they could 
+> tell nodemgr to keep a device even if it gets disconnected.  For 
+> example, the sbp2 would do this, but if you plug in a DV-camera and 
+> nobody is interested in it, there's no reason to keep it in limbo when 
+> it is unplugged.
 
-Well, the limbo host is kind of pointless. I don't think I'll be able to
-relocate nodes to a new host, we will have to only support same-host
-connect/disconnect. Problem is caused by not being easy to re-parent a
-device under the device layer.
+I second this suggestion.  The eth1394 driver will not care about nodes
+in limbo.  In fact, eth1394 will probably want to not be aware of the
+limbo host at all, much less nodes that are attached to it.  The IP
+stack will handle remote hosts being disconnected itself.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-WatchGuard - http://www.watchguard.com/
+> 
+> As for the limbo host, maybe it should be special cased in raw1394 so 
+> you can't connect to it from userspace - a host with only non-existent 
+> devices would be useless for userspace.
+
+Actually, I don't think any high level driver, user space or kernel
+space, should initiate a connection with nodes on the limbo host. 
+However, I do think that user space should be allowed to choose if they
+want to keep the connection if a node goes into limbo, just as kernel
+space drivers should get the choice.
+
+Steve
+
+
 
 
 
