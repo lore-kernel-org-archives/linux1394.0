@@ -1,26 +1,39 @@
-Message-ID: <42080B1C.2080701@osdl.org>
-From: "Randy.Dunlap" <rddunlap@osdl.org>
+Message-Id: <200502080020.j180K8PA029022@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: Re: 1394a link layer with 1394b PHY and speed map
 MIME-Version: 1.0
-Subject: sbp2: sync message after unplug
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  7 16:44:28 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Feb  7 16:22:44 2005
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I saw this today after unmounting and disconnecting a firewire drive
-on 2.6.11-rc3:
+Baker, Billy wrote:
+> Has anyone else run across this issue?
 
-ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[00063a27d4000013]
-Synchronizing SCSI cache for disk sda:
+This is a known issue but AFAIR you are the first to report affected
+hardware.
 
+(The case where link speed is lower than phy speed is not handled by the
+ieee1394 base driver itself yet. In particular, it is not reflected by
+the speed map. Link speed lower than phy speed can be determined from
+the bus info block of 1394a compliant nodes.)
 
-I'll look into it later, but I wanted to log it here too.
+> I can certainly make mods to the kernel module but wanted to hear
+> what others had to say first.
 
+I think nodemgr could lower the speed map entry of respective nodes as
+soon as he has read the bus info block. However this leaves a certain
+timeframe after bus resets within which this condition remains
+undetected.
 -- 
-~Randy
+Stefan Richter
+-=====-=-=-= --=- -=---
+http://arcgraph.de/sr/
+
 
 
 
