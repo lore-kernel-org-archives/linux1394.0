@@ -1,35 +1,46 @@
 Subject: Re: Minimize the latancy of DVTS
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20030226182811.A23007@morpheus>
-References: <OFE8E3671A.A930B530-ONC1256CD9.00488BF2@guardianit.se>
-	 <1046279403.12562.494.camel@kino.dennedy.org>
-	 <20030226182811.A23007@morpheus>
-Message-Id: <1046318629.1894.70.camel@kino.dennedy.org>
+In-Reply-To: <1046317243.2297.12.camel@Godzilla>
+References: <OF1C36CDA2.E3D4C7BA-ONC1256CDA.00037666@guardianit.se>
+	 <20030226200739.B23153@morpheus> <1046310796.1781.9.camel@Godzilla>
+	 <20030226221244.A23412@morpheus>  <1046317243.2297.12.camel@Godzilla>
+Message-Id: <1046318432.1894.66.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb 26 20:17:18 2003
+Date: Wed Feb 26 20:14:04 2003
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Maas <dmaas@maasdigital.com>
-Cc: Mathias Sundman <Mathias.Sundman@sungard.se>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Mark Knecht <markknecht@attbi.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2003-02-26 at 18:28, Dan Maas wrote:
-> This is probably because video1394 does not track the cycle counter
-> (there is no way to know exactly which cycle a given packet will be
-> transmitted on). I am surprised anyone has actually gotten DV to work
-> with video1394. This is the whole reason I wrote dv1394 and rawiso :).
+On Wed, 2003-02-26 at 22:40, Mark Knecht wrote:
+> in 1394 is that nothing in the Iso area is supposed to be effected by a
+> bus reset. It is technically NOT and error case, but rather a situation
+> we are supposed to deal with. The IRM doesn't change, or not
+> immediately.
 
-video1394 uses the current value of cycle time register in the interrupt
-handler.
+Really? It is my understanding IRM does change, but I don't understand
+what you mean by "not immediately."
 
-> > Here is a very good document:
-> > http://sourceforge.net/docman/display_doc.php?docid=2701&group_id=2252
-> 
-> That's a good summary. I think there were a few minor inaccuracies
-> though - trust dv1394.c over that document if they disagree :)
+> Cycle Master doesn't change, or at least not immediately.
+> Channels are still valid for at least one second. Cycle count goes on,
 
-I always trust code over comments :-)
+It is my understanding, channels are not valid because the IRM changes
+and even if it does not change, the IRM registers are cleared. I can
+confirm that this does happen even if ohci1394 is not the IRM. Again, I
+am not sure what you mean by "still valid for at least one second."
+
+If there is latency with respect to IRM and its register state, and it
+eventually always changes, then what's the point? You will eventually
+have to stop iso, re-perform the connection management, and commence iso
+activity anyway, right? IEC 61883-1 CMP even describes things that must
+be done for broadcast connections (set broadcast connection count on
+plugs) and that begins with resource allocation at the IRM. 
+
+
+
+
 
 
 
