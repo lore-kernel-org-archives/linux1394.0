@@ -1,203 +1,81 @@
-From: Hugo Villeneuve <hugo@hugovil.com>
-Subject: Re: amdtp reception in libiec61883
-In-reply-to: <20040629212208.571168c3.hugo@hugovil.com>
-Message-id: <20040629213019.434ee3a0.hugo@hugovil.com>
-MIME-version: 1.0
-Content-type: multipart/mixed; boundary="Boundary_(ID_hE2gN6QL06+VW5lRETEJXQ)"
-References: <1087174089.30348.24.camel@kino.dennedy.org>
- <40D22385.9050706@bitplanet.net> <20040618000407.238c190a.hugo@hugovil.com>
- <1087689279.30351.211.camel@kino.dennedy.org>
- <20040622091748.23a6fb4b.hvilleneuve@cvds.com>
- <1088045316.2433.32.camel@kino.dennedy.org>
- <20040629212208.571168c3.hugo@hugovil.com>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: 2.6.7-mm4: regression: ieee1394: sbp2: null pointer dereference
+Message-Id: <20040629154300.5c938913.akpm@osdl.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 29 18:33:02 2004
+Date: Tue Jun 29 15:41:00 2004
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: dan@dennedy.org, hugo@hugovil.com
+Cc: Matthias Urlichs <smurf@smurf.noris.de>
 
-This is a multi-part message in MIME format.
 
---Boundary_(ID_hE2gN6QL06+VW5lRETEJXQ)
-Content-type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: 7bit
+Begin forwarded message:
 
- Hi Dan,
- 
- 	Here is a patch for implementing amdtp reception in libiec61883. I have successfully tested it with my recording application and it's working. I still need to add support for more formats and I also must add a small test application. Here is the ChangeLog:
- 
- -------------------------------------------------------------
- -Added functions for amdtp reception.
- -Added iso_packet_header structure for checking the <tag> field
-  in amdtp reception (maybe this could be checked in libraw1394 instead).
- -Added constants to iec61883.h for bit length and input format
-  of AM824 data.
- -Redefined callback function for amdtp reception to pass a
-  quadlet_t buffer instead of a char buffer.
- -Added <rate> member to iec61883_amdtp structure.
- -Separated the transmit and receive amdtp init functions:
-     iec61883_amdtp_xmit_init
-     iec61883_amdtp_recv_init
- --------------------------------------------------------------
- 
- 
- 	Hugo.
+Date: Tue, 29 Jun 2004 20:13:47 +0200
+From: "Matthias Urlichs" <smurf@smurf.noris.de>
+To: linux-kernel@vger.kernel.org
+Subject: 2.6.7-mm4: regression: ieee1394: sbp2: null pointer dereference
+
+
+2.6.7-mm4 oopses when confronted with an unresponsive iee1394 disk.
+
+-mm4:
+kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
+kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device - reconnect timed-out
+kernel: Unable to handle kernel NULL pointer dereference at virtual address 00000013
+kernel:  printing eip:
+kernel: fb2c55a3
+kernel: *pde = 00000000
+kernel: Oops: 0002 [#1]
+kernel: PREEMPT SMP
+kernel: Modules linked in: saa7115 saa7127 raw1394 sbp2 dv1394 eth1394 ivtv tun radeonfb agpgart btaudio tuner tvaudio msp3400 bttv video_buf i2c_algo_bit v4l2_common btcx_risc i2c_core videodev psmouse snd_pcm_oss snd_mixer_oss snd_seq_midi snd_seq_oss snd_seq_midi_event snd_seq snd_ens1370 snd_ak4531_codec snd_via82xx snd_ac97_codec snd_pcm snd_timer snd_page_alloc snd_mpu401_uart snd_rawmidi snd_seq_device snd soundcore ide_cd cdrom ohci1394 ieee1394
+via_rhine mii crc32 rtc sata_via libata reiserfs sym53c8xx scsi_transport_spi sd_mod scsi_mod via82cxxx piix ide_disk ide_core ext3 jbd mbcache kernel: CPU:    0
+kernel: EIP:    0060:[<fb2c55a3>]    Not tainted VLI
+kernel: EFLAGS: 00010282   (2.6.7-mm4-1.16)
+kernel: EIP is at sbp2_logout_device+0x13/0x140 [sbp2]
+kernel: eax: 00000013   ebx: c1a61b60   ecx: c02d0dd8   edx: 00004a00
+kernel: esi: 00000020   edi: c1a5f8f4   ebp: f689df64   esp: f689df4c
+kernel: ds: 007b   es: 007b   ss: 0068
+kernel: Process knodemgrd_0 (pid: 867, threadinfo=f689c000 task=f7013210)
+kernel: Stack: f7a69878 0000c0ff 00e0e537 c1a61b60 c1a61b60 c1a5f800 f689df74 fb2c49f1
+kernel:        f7fc5600 f7fc5600 f689df90 f8f7a5b5 f0000234 fb31b000 f7fc5600 f75f71f8
+kernel:        00000002 f689dfa8 f8f7a697 f7fc5640 f7fc56fc f75f71f8 00000002 f689dfc0
+kernel: Call Trace:
+kernel:  [<c010801a>] show_stack+0x7a/0x90
+kernel:  [<c01081a2>] show_registers+0x152/0x1c0
+kernel:  [<c0108376>] die+0xb6/0x180
+kernel:  [<c011a8f5>] do_page_fault+0x1e5/0x583
+kernel:  [<c0107ca9>] error_code+0x2d/0x38
+kernel:  [<fb2c49f1>] sbp2_update+0x21/0x80 [sbp2]
+kernel:  [<f8f7a5b5>] nodemgr_update_pdrv+0x95/0x100 [ieee1394]
+kernel:  [<f8f7a697>] nodemgr_probe_ne+0x77/0x90 [ieee1394]
+kernel:  [<f8f7a70f>] nodemgr_node_probe+0x5f/0xa0 [ieee1394]
+kernel:  [<f8f7aab6>] nodemgr_host_thread+0x176/0x1a0 [ieee1394]
+kernel:  [<c01052c5>] kernel_thread_helper+0x5/0x10
+kernel: Code: 25 fe ff ff c7 04 24 c0 75 2c fb eb 81 8d 74 26 00 8d bc 27 00 00 00 00 55 89 e5 56 53 83 ec 10 89 c3 8b b0 b0 00 00 00 8b 40 30 <c7> 00 00 00 00 00 8b 43 30 c7 40 04 00 00 00 00 8b 43 30 c7 40
+
+No -mm4:
+
+kernel: ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
+kernel: ieee1394: raw1394: /dev/raw1394 device initialized
+kernel: ieee1394: Error parsing configrom for node 0-01:1023
+kernel: ieee1394: Error parsing configrom for node 0-03:1023
+kernel: ieee1394: Node suspended: ID:BUS[0-03:1023]  GUID[006037444d4c4353]
+kernel: scsi6 : SCSI emulation for IEEE-1394 SBP-2 Devices
+kernel: ieee1394: sbp2: Error logging into SBP-2 device - login failed
+kernel: sbp2: probe of 00a0b80a0000144f-0 failed with error -16
+
 -- 
-------------------
- Hugo Villeneuve
-
- hugo@hugovil.com
- www.hugovil.com
-------------------
-
---Boundary_(ID_hE2gN6QL06+VW5lRETEJXQ)
-Content-type: application/octet-stream; name=iec61883-amdtp-recv.patch
-Content-transfer-encoding: base64
-Content-disposition: attachment; filename=iec61883-amdtp-recv.patch
-
-ZGlmZiAtdXIgc3JjLW9sZC9hbWR0cC5jIHNyYy1uZXcvYW1kdHAuYwotLS0gc3JjLW9sZC9hbWR0
-cC5jCTIwMDQtMDYtMjkgMjE6MDk6MjMuMDAwMDAwMDAwIC0wNDAwCisrKyBzcmMtbmV3L2FtZHRw
-LmMJMjAwNC0wNi0yNyAyMTozNDozNy4wMDAwMDAwMDAgLTA0MDAKQEAgLTIxLDExICsyMSwxMiBA
-QAogI2lmZGVmIEhBVkVfQ09ORklHX0gKICNpbmNsdWRlIDxjb25maWcuaD4KICNlbmRpZgorI2lu
-Y2x1ZGUgPHN0ZGlvLmg+CiAKICNpbmNsdWRlICJpZWM2MTg4My5oIgogCiBpbnQKLWllYzYxODgz
-X2FtZHRwX2luaXQoc3RydWN0IGllYzYxODgzX2FtZHRwICphbWR0cCwgcmF3MTM5NGhhbmRsZV90
-IGhhbmRsZSwKK2llYzYxODgzX2FtZHRwX3htaXRfaW5pdChzdHJ1Y3QgaWVjNjE4ODNfYW1kdHAg
-KmFtZHRwLCByYXcxMzk0aGFuZGxlX3QgaGFuZGxlLAogCQlpbnQgcmF0ZSwgaW50IGZvcm1hdCwg
-aW50IG1vZGUsIGludCBkaW1lbnNpb24sCiAJCWllYzYxODgzX2FtZHRwX3JlY3ZfdCBwdXRfZGF0
-YSwgCiAJCWllYzYxODgzX2FtZHRwX3htaXRfdCBnZXRfZGF0YSwgCkBAIC0xNTMsMyArMTU0LDE1
-NSBAQAogCiAgIHJhdzEzOTRfaXNvX3htaXRfc3RhcnQoYW1kdHAtPmhhbmRsZSwgMCwgcHJlYnVm
-ZmVyX3BhY2tldHMpOwogfQorCitpbnQKK2llYzYxODgzX2FtZHRwX3JlY3ZfaW5pdChzdHJ1Y3Qg
-aWVjNjE4ODNfYW1kdHAgKmFtZHRwLCByYXcxMzk0aGFuZGxlX3QgaGFuZGxlLAorCQlpZWM2MTg4
-M19hbWR0cF9yZWN2X3QgcHV0X2RhdGEsIHZvaWQgKmNhbGxiYWNrX2RhdGEpCit7CisgIGFtZHRw
-LT5oYW5kbGUgPSBoYW5kbGU7CisgIGFtZHRwLT5wdXRfZGF0YSA9IHB1dF9kYXRhOworICBhbWR0
-cC0+Y2FsbGJhY2tfZGF0YSA9IGNhbGxiYWNrX2RhdGE7CisKKyAgcmF3MTM5NF9zZXRfdXNlcmRh
-dGEoaGFuZGxlLCBhbWR0cCk7CisKKyAgcmV0dXJuIDA7Cit9CisKK3N0YXRpYyBpbnQKK2FtZHRw
-X3JlY3ZfaGFuZGxlcihyYXcxMzk0aGFuZGxlX3QgaGFuZGxlLCBpbnQgY2hhbm5lbCwKKwkJICAg
-c2l6ZV90IGxlbmd0aCwgcXVhZGxldF90ICpkYXRhICkKK3sKKyAgaW50IG5zYW1wbGVzLCBpOwor
-ICBpbnQgbGFiZWw7CisgIHF1YWRsZXRfdCAqZXZlbnQsIHNhbXBsZTsKKyAgc3RydWN0IGllYzYx
-ODgzX2FtZHRwICphbWR0cDsKKyAgc3RydWN0IGllYzYxODgzX3BhY2tldCAqcGFja2V0OworICBz
-dHJ1Y3QgaXNvX3BhY2tldF9oZWFkZXIgKmlzb19oZWFkZXI7CisKKyAgYW1kdHAgPSByYXcxMzk0
-X2dldF91c2VyZGF0YShoYW5kbGUpOworICAKKyAgLyogVGhlIGZpcnN0IHF1YWRsZXQgaXMgdGhl
-IGlzb2Nocm9ub3VzIGhlYWRlci4gV2UgY2hlY2sgZm9yIGEgY29ycmVjdCA8dGFnPiBmaWVsZC4g
-Ki8KKyAgaXNvX2hlYWRlciA9IChzdHJ1Y3QgaXNvX3BhY2tldF9oZWFkZXIgKikgZGF0YTsKKyAg
-aWYgKGlzb19oZWFkZXItPnRhZyAhPSBJRUM2MTg4M19UQUdfV0lUSF9DSVApIHsKKyAgICBwcmlu
-dGYoICJsaWJpZWM2MTg4MzogaW52YWxpZCB0YWcgKCVkKS5cbiIsIGlzb19oZWFkZXItPnRhZyAp
-OworICAgIHJldHVybiAtMTsKKyAgfQorCisgIHBhY2tldCA9IChzdHJ1Y3QgaWVjNjE4ODNfcGFj
-a2V0ICopICZkYXRhWzFdOworCisgIC8qIFdlIHNob3VsZCBjaGVjayB0aGUgREJDIHZhbHVlIHRv
-IG1ha2Ugc3VyZSB3ZSBkb24ndCBtaXNzIGFueSBwYWNrZXQuICovCisgIAorICBpZiAocGFja2V0
-LT5mbXQgIT0gSUVDNjE4ODNfRk1UX0FNRFRQKSB7CisgICAgcmV0dXJuIC0xOworICB9CisKKyAg
-LyogV2Ugb25seSBzdXBwb3J0IEFNODI0IGRhdGEgZm9yIHRoZSBtb21lbnQuICovCisgIGlmICgo
-cGFja2V0LT5mZGYgJiB+SUVDNjE4ODNfRkRGX1NGQ19NQVNLKSAhPSBJRUM2MTg4M19GREZfQU04
-MjQpIHsKKyAgICByZXR1cm4gLTE7CisgIH0KKyAgCisgIC8qIFdlIGZpbGwgYW1kdHAgc3RydWN0
-dXJlIGZpZWxkcyB1cG9uIHJlY2VwdGlvbiBvZiBmaXJzdCBwYWNrZXQuICovCisgIGlmICgoYW1k
-dHAtPmRpbWVuc2lvbiA8IDApICYmIChwYWNrZXQtPnN5dCAhPSAweEZGRkYgKSApIHsKKyAgICBh
-bWR0cC0+ZGltZW5zaW9uID0gcGFja2V0LT5kYnM7IC8qIE51bWJlciBvZiBhdWRpbyBjaGFubmVs
-cy4gKi8KKworICAgIHByaW50ZiggImxpYmllYzYxODgzOiBGREYgY29kZSA9ICVkLlxuIiwgcGFj
-a2V0LT5mZGYgKTsKKworICAgIC8qIE9idGFpbmluZyBzYW1wbGluZyByYXRlIGZyb20gU0ZDIGNv
-ZGUuICovCisgICAgc3dpdGNoIChwYWNrZXQtPmZkZiAmIElFQzYxODgzX0ZERl9TRkNfTUFTSykg
-eworICAgIGNhc2UgSUVDNjE4ODNfRkRGX1NGQ18zMktIWjoKKyAgICAgIGFtZHRwLT5yYXRlID0g
-MzIwMDA7CisgICAgICBicmVhazsKKyAgICBjYXNlIElFQzYxODgzX0ZERl9TRkNfNDRLMUhaOgor
-ICAgICAgYW1kdHAtPnJhdGUgPSA0NDEwMDsKKyAgICAgIGJyZWFrOworICAgIGNhc2UgSUVDNjE4
-ODNfRkRGX1NGQ180OEtIWjoKKyAgICAgIGFtZHRwLT5yYXRlID0gNDgwMDA7CisgICAgICBicmVh
-azsKKyAgICBjYXNlIElFQzYxODgzX0ZERl9TRkNfODhLMkhaOgorICAgICAgYW1kdHAtPnJhdGUg
-PSA4ODIwMDsKKyAgICAgIGJyZWFrOworICAgIGNhc2UgSUVDNjE4ODNfRkRGX1NGQ185NktIWjoK
-KyAgICAgIGFtZHRwLT5yYXRlID0gOTYwMDA7CisgICAgICBicmVhazsKKyAgICBjYXNlIElFQzYx
-ODgzX0ZERl9TRkNfMTc2SzRIWjoKKyAgICAgIGFtZHRwLT5yYXRlID0gMTc2NDAwOworICAgICAg
-YnJlYWs7CisgICAgY2FzZSBJRUM2MTg4M19GREZfU0ZDXzE5MktIWjoKKyAgICAgIGFtZHRwLT5y
-YXRlID0gMTkyMDAwOworICAgIGRlZmF1bHQ6CisgICAgICByZXR1cm4gLTE7CisgICAgfQorICAg
-IAorICAgIGxhYmVsID0gaHRvbmwoICooKHF1YWRsZXRfdCAqKSBwYWNrZXQtPmRhdGEpICkgPj4g
-MjQ7CisKKyAgICAvKiBDaGVja2luZyBsYWJlbC4gKi8KKyAgICBpZiAoKGxhYmVsICYgfjB4MDMp
-ID09IElFQzYxODgzX0FNODI0X0xBQkVMKSB7CisgICAgICBwcmludGYoICJsaWJpZWM2MTg4Mzog
-TXVsdGktYml0IExpbmVhciBBdWRpbyAoTUJMQSkgc2FtcGxlcy5cbiIgKTsKKyAgICAgIC8qIE11
-bHRpLWJpdCBMaW5lYXIgQXVkaW8gKE1CTEEpLiAqLworICAgICAgYW1kdHAtPmZvcm1hdCA9IElF
-QzYxODgzX0FNRFRQX0ZPUk1BVF9SQVc7CisKKyAgICAgIC8qIENoZWNraW5nIFZhbGlkIEJpdCBM
-ZW5ndGggY29kZS4gKi8KKyAgICAgIHN3aXRjaCAobGFiZWwgJiAweDAzKSB7CisgICAgICBjYXNl
-IElFQzYxODgzX0FNODI0X1ZCTF8yNEJJVFM6CisJcHJpbnRmKCAibGliaWVjNjE4ODM6IDI0LWJp
-dHMgc2FtcGxlcy5cbiIgKTsKKwlhbWR0cC0+c2FtcGxlX2Zvcm1hdCA9IElFQzYxODgzX0FNRFRQ
-X0lOUFVUX0xFMjQ7CisJYnJlYWs7CisgICAgICBjYXNlIElFQzYxODgzX0FNODI0X1ZCTF8yMEJJ
-VFM6CisJcHJpbnRmKCAibGliaWVjNjE4ODM6IDIwLWJpdHMgc2FtcGxlcy5cbiIgKTsKKwlhbWR0
-cC0+c2FtcGxlX2Zvcm1hdCA9IElFQzYxODgzX0FNRFRQX0lOUFVUX0xFMjA7CisJYnJlYWs7Cisg
-ICAgICBjYXNlIElFQzYxODgzX0FNODI0X1ZCTF8xNkJJVFM6CisJcHJpbnRmKCAibGliaWVjNjE4
-ODM6IDE2LWJpdHMgc2FtcGxlcy5cbiIgKTsKKwlhbWR0cC0+c2FtcGxlX2Zvcm1hdCA9IElFQzYx
-ODgzX0FNRFRQX0lOUFVUX0xFMTY7CisJYnJlYWs7CisgICAgICBkZWZhdWx0OgorCXJldHVybiAt
-MTsKKyAgICAgIH0KKyAgICB9CisgICAgZWxzZSBpZiAoKGxhYmVsID49IDAgKSAmJiAobGFiZWwg
-PD0gMHgzRiApICkgeworICAgICAgLyogSUVDNjA5NTggQ29uZm9ybWFudCBEYXRhLiAqLworICAg
-ICAgYW1kdHAtPmZvcm1hdCA9IElFQzYxODgzX0FNRFRQX0ZPUk1BVF9JRUM5NThfUENNOworICAg
-IH0KKyAgICBlbHNlIHsKKyAgICAgIC8qIFVuc3VwcG9ydGVkIGZvcm1hdC4gKi8KKyAgICAgIHJl
-dHVybiAtMTsKKyAgICB9CisgIH0KKworICBuc2FtcGxlcyA9IChsZW5ndGggLyBzaXplb2YocXVh
-ZGxldF90KSkgLSAzOyAvKiBTdWJzdHJhY3RpbmcgSVNPIGhlYWRlciArIENJUCBoZWFkZXJzLiAq
-LworCisgIGV2ZW50ID0gKHF1YWRsZXRfdCAqKSBwYWNrZXQtPmRhdGE7CisgIGZvciAoaSA9IDA7
-IGkgPCBuc2FtcGxlczsgaSsrKSB7CisgICAgZXZlbnRbaV0gPSBodG9ubChldmVudFtpXSkgJiAw
-eDAwRkZGRkZGOyAvKiBSZW1vdmluZyBsYWJlbC4gKi8KKworICAgIC8qIFdlIHNob3VsZCBjb252
-ZXJ0IHRvIGZvcm1hdCAoMTYsIDIwIG9yIDI0LWJpdHMpIHJlcXVlc3RlZCBieSBhcHBsaWNhdGlv
-bi4gKi8KKyAgICAvKmV2ZW50W2ldID49IGZvcm1hdF9zaGlmdDsqLworICB9CisgIAorICBpZiAo
-cGFja2V0LT5zeXQgIT0gMHhGRkZGICkgeworICAgIC8qIENhbGxpbmcgb25seSBpZiBkYXRhIGlz
-IHByZXNlbnQuICovCisgICAgYW1kdHAtPnB1dF9kYXRhKCZkYXRhWzNdLCBuc2FtcGxlcyAvIGFt
-ZHRwLT5kaW1lbnNpb24sIGFtZHRwLT5jYWxsYmFja19kYXRhKTsKKyAgfQorCisgIHJldHVybiAw
-OyAvKiBLZWVwIGdvaW5nICovCit9CisKK3ZvaWQKK2llYzYxODgzX2FtZHRwX3JlY3Zfc3RhcnQo
-c3RydWN0IGllYzYxODgzX2FtZHRwICphbWR0cCwgaW50IGNoYW5uZWwpCit7CisgIGFtZHRwLT5k
-aW1lbnNpb24gPSAtMTsgLyogVGhlIGF1ZGlvIGluZm9ybWF0aW9ucyBpbiBhbWR0cCBzdHJ1Y3R1
-cmUgd2lsbCBiZQorCQkJICAqIGZpbGxlZC1pbiB1cG9uIHJlY2VwdGlvbiBvZiB0aGUgZmlyc3Qg
-aXNvY2hyb25vdXMKKwkJCSAgKiBwYWNrZXQuICovCisKKyAgcmF3MTM5NF9zZXRfaXNvX2hhbmRs
-ZXIoIGFtZHRwLT5oYW5kbGUsIGNoYW5uZWwsIGFtZHRwX3JlY3ZfaGFuZGxlciApOworICAKKyAg
-cmF3MTM5NF9zdGFydF9pc29fcmN2KCBhbWR0cC0+aGFuZGxlLCBjaGFubmVsICk7Cit9CisKK3Zv
-aWQKK2llYzYxODgzX2FtZHRwX3JlY3Zfc3RvcChzdHJ1Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRw
-LCBpbnQgY2hhbm5lbCkKK3sKKyAgcmF3MTM5NF9zdG9wX2lzb19yY3YoIGFtZHRwLT5oYW5kbGUs
-IGNoYW5uZWwgKTsKKworICByYXcxMzk0X3NldF9pc29faGFuZGxlciggYW1kdHAtPmhhbmRsZSwg
-Y2hhbm5lbCwgTlVMTCApOworfQpkaWZmIC11ciBzcmMtb2xkL2llYzYxODgzLmggc3JjLW5ldy9p
-ZWM2MTg4My5oCi0tLSBzcmMtb2xkL2llYzYxODgzLmgJMjAwNC0wNi0yOSAyMTowOToyNy4wMDAw
-MDAwMDAgLTA0MDAKKysrIHNyYy1uZXcvaWVjNjE4ODMuaAkyMDA0LTA2LTI3IDIxOjM3OjIyLjAw
-MDAwMDAwMCAtMDQwMApAQCAtNTksNiArNTksMTQgQEAKIAogI2lmIF9fQllURV9PUkRFUiA9PSBf
-X0JJR19FTkRJQU4KIAorc3RydWN0IGlzb19wYWNrZXRfaGVhZGVyIHsKKwl1bnNpZ25lZCBpbnQg
-ZGF0YV9sZW5ndGggOiAxNjsKKwl1bnNpZ25lZCBpbnQgdGFnICAgICAgICAgOiAyOworCXVuc2ln
-bmVkIGludCBjaGFubmVsICAgICA6IDY7CisJdW5zaWduZWQgaW50IHRjb2RlICAgICAgIDogNDsK
-Kwl1bnNpZ25lZCBpbnQgc3kgICAgICAgICAgOiA0OworfTsKKwogc3RydWN0IGllYzYxODgzX3Bh
-Y2tldCB7CiAJLyogRmlyc3QgcXVhZGxldCAqLwogCXVuc2lnbmVkIGludCBkYnMgICAgICA6IDg7
-CkBAIC04Myw2ICs5MSwxNCBAQAogCiAjZWxpZiBfX0JZVEVfT1JERVIgPT0gX19MSVRUTEVfRU5E
-SUFOCiAKK3N0cnVjdCBpc29fcGFja2V0X2hlYWRlciB7CisJdW5zaWduZWQgaW50IGRhdGFfbGVu
-Z3RoIDogMTY7CisJdW5zaWduZWQgaW50IGNoYW5uZWwgICAgIDogNjsKKwl1bnNpZ25lZCBpbnQg
-dGFnICAgICAgICAgOiAyOworCXVuc2lnbmVkIGludCBzeSAgICAgICAgICA6IDQ7CisJdW5zaWdu
-ZWQgaW50IHRjb2RlICAgICAgIDogNDsKK307CisKIHN0cnVjdCBpZWM2MTg4M19wYWNrZXQgewog
-CS8qIEZpcnN0IHF1YWRsZXQgKi8KIAl1bnNpZ25lZCBpbnQgc2lkICAgICAgOiA2OwpAQCAtMTU0
-LDExICsxNzAsMTkgQEAKICNkZWZpbmUgSUVDNjE4ODNfRkRGX1NGQ18xNzZLNEhaIDB4MDUKICNk
-ZWZpbmUgSUVDNjE4ODNfRkRGX1NGQ18xOTJLSFogIDB4MDYKIAorI2RlZmluZSBJRUM2MTg4M19G
-REZfU0ZDX01BU0sgMHgwMworCisjZGVmaW5lIElFQzYxODgzX0FNODI0X0xBQkVMICAgICAgICAg
-ICAgICAweDQwCiAjZGVmaW5lIElFQzYxODgzX0FNODI0X0xBQkVMX1JBV18yNEJJVFMgICAweDQw
-CiAjZGVmaW5lIElFQzYxODgzX0FNODI0X0xBQkVMX1JBV18yMEJJVFMgICAweDQxCiAjZGVmaW5l
-IElFQzYxODgzX0FNODI0X0xBQkVMX1JBV18xNkJJVFMgICAweDQyCiAjZGVmaW5lIElFQzYxODgz
-X0FNODI0X0xBQkVMX1JBV19SRVNFUlZFRCAweDQzCiAKKyNkZWZpbmUgSUVDNjE4ODNfQU04MjRf
-VkJMXzI0QklUUyAgIDB4MAorI2RlZmluZSBJRUM2MTg4M19BTTgyNF9WQkxfMjBCSVRTICAgMHgx
-CisjZGVmaW5lIElFQzYxODgzX0FNODI0X1ZCTF8xNkJJVFMgICAweDIKKyNkZWZpbmUgSUVDNjE4
-ODNfQU04MjRfVkJMX1JFU0VSVkVEIDB4MworCiBlbnVtIHsKIAlJRUM2MTg4M19BTURUUF9GT1JN
-QVRfUkFXLAogCUlFQzYxODgzX0FNRFRQX0ZPUk1BVF9JRUM5NThfUENNLApAQCAtMTY4LDEwICsx
-OTIsMTQgQEAKIGVudW0gewogCUlFQzYxODgzX0FNRFRQX0lOUFVUX0xFMTYsCiAJSUVDNjE4ODNf
-QU1EVFBfSU5QVVRfQkUxNiwKKwlJRUM2MTg4M19BTURUUF9JTlBVVF9MRTIwLAorCUlFQzYxODgz
-X0FNRFRQX0lOUFVUX0JFMjAsCisJSUVDNjE4ODNfQU1EVFBfSU5QVVRfTEUyNCwKKwlJRUM2MTg4
-M19BTURUUF9JTlBVVF9CRTI0CiB9OwogCiB0eXBlZGVmIGludCAKLSgqaWVjNjE4ODNfYW1kdHBf
-cmVjdl90KShjaGFyICpkYXRhLCBpbnQgbmV2ZW50cywgdm9pZCAqY2FsbGJhY2tfZGF0YSk7Ciso
-KmllYzYxODgzX2FtZHRwX3JlY3ZfdCkocXVhZGxldF90ICpkYXRhLCBpbnQgbmV2ZW50cywgdm9p
-ZCAqY2FsbGJhY2tfZGF0YSk7CiAKIHR5cGVkZWYgaW50IAogKCppZWM2MTg4M19hbWR0cF94bWl0
-X3QpKGNoYXIgKmRhdGEsIGludCBuZXZlbnRzLCB2b2lkICpjYWxsYmFja19kYXRhKTsKQEAgLTE3
-OSw2ICsyMDcsNyBAQAogc3RydWN0IGllYzYxODgzX2FtZHRwIHsKIAlzdHJ1Y3QgaWVjNjE4ODNf
-Y2lwIGNpcDsKIAlpbnQgZGltZW5zaW9uOworCWludCByYXRlOwogCWludCBpZWM5NThfcmF0ZV9j
-b2RlOwogCWludCBzYW1wbGVfZm9ybWF0OwogCWllYzYxODgzX2FtZHRwX3JlY3ZfdCBwdXRfZGF0
-YTsKQEAgLTE5MCwxNyArMjE5LDI0IEBACiB9OwogCiBpbnQKLWllYzYxODgzX2FtZHRwX2luaXQo
-c3RydWN0IGllYzYxODgzX2FtZHRwICphbWR0cCwgcmF3MTM5NGhhbmRsZV90IGhhbmRsZSwKK2ll
-YzYxODgzX2FtZHRwX3htaXRfaW5pdChzdHJ1Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRwLCByYXcx
-Mzk0aGFuZGxlX3QgaGFuZGxlLAogCQlpbnQgcmF0ZSwgaW50IGZvcm1hdCwgaW50IG1vZGUsIGlu
-dCBkaW1lbnNpb24sCiAJCWllYzYxODgzX2FtZHRwX3JlY3ZfdCBwdXRfZGF0YSwKIAkJaWVjNjE4
-ODNfYW1kdHBfeG1pdF90IGdldF9kYXRhLAogCQl2b2lkICpjYWxsYmFja19kYXRhKTsKIAoraW50
-CitpZWM2MTg4M19hbWR0cF9yZWN2X2luaXQoc3RydWN0IGllYzYxODgzX2FtZHRwICphbWR0cCwg
-cmF3MTM5NGhhbmRsZV90IGhhbmRsZSwKKwkJaWVjNjE4ODNfYW1kdHBfcmVjdl90IHB1dF9kYXRh
-LCB2b2lkICpjYWxsYmFja19kYXRhKTsKKwordm9pZAoraWVjNjE4ODNfYW1kdHBfeG1pdF9zdGFy
-dChzdHJ1Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRwLCBpbnQgY2hhbm5lbCk7CisKIHZvaWQKIGll
-YzYxODgzX2FtZHRwX3JlY3Zfc3RhcnQoc3RydWN0IGllYzYxODgzX2FtZHRwICphbWR0cCwgaW50
-IGNoYW5uZWwpOwogCiB2b2lkCi1pZWM2MTg4M19hbWR0cF94bWl0X3N0YXJ0KHN0cnVjdCBpZWM2
-MTg4M19hbWR0cCAqYW1kdHAsIGludCBjaGFubmVsKTsKK2llYzYxODgzX2FtZHRwX3JlY3Zfc3Rv
-cChzdHJ1Y3QgaWVjNjE4ODNfYW1kdHAgKmFtZHRwLCBpbnQgY2hhbm5lbCk7CiAKIC8qKgogICog
-RFYgRGlnaXRhbCBWaWRlbwo=
-
---Boundary_(ID_hE2gN6QL06+VW5lRETEJXQ)--
+Matthias Urlichs   |   {M:U} IT Design @ m-u-it.de   |  smurf@smurf.noris.de
+-
+To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+the body of a message to majordomo@vger.kernel.org
+More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
