@@ -1,31 +1,39 @@
-Subject: Re: libraw1394 v1.1.0 released
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <41AFABA6.8030005@s5r6.in-berlin.de>
-References: <1101787333.18768.1.camel@kino.dennedy.org>
-	 <41AFABA6.8030005@s5r6.in-berlin.de>
-Message-Id: <1102123911.3794.36.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Mime-Version: 1.0 (Apple Message framework v619)
+Message-Id: <65EAD53E-455B-11D9-94DB-000D935228D0@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: Possible Linux 1394 contract wok
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec  3 17:38:02 2004
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Dec  3 10:46:04 2004
+Content-Type: text/plain;
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Yes, I know; they are callback function prototypes, but I dont really
-care. Its not that important. What is important is that all this
-important doc is in the raw1394.h header that programmers really tend to
-reference :-)
+We have some need of some 1394 development work, and are looking for 
+any in the community who are quite comfortable with the linux 1394 
+drivers to do some contract work for us. Specifically, to make the 
+interrupt frequency in BUFFERFILL_MODE more flexible and robust (we 
+would like to use the multi-channel receive mode). While we could 
+probably pull this off ourselves eventually, we'd like to both expedite 
+it AND strengthen our knowledge/understanding of the driver 
+architecture by calling on someone with more experience to help us out. 
+If you're interested and think you might be able to help, please 
+contact me.
 
-On Fri, 2004-12-03 at 00:56 +0100, Stefan Richter wrote:
-> Dan Dennedy wrote:
-> > FYI, I released libraw1394 v1.1.0 tonight.
-> > Updated documentation is on the website as well.
-> 
-> Some function documentations were not properly generated:
-> http://www.linux1394.org/doc/libraw1394/r1566.html
-> http://www.linux1394.org/doc/libraw1394/r1592.html
-> http://www.linux1394.org/doc/libraw1394/r3002.html
+Thanks.
+
+--
+Travis Griggs
+Objologist
+"It had better be a pretty good meeting, to be better than no meeting
+at all" -- Boyd K Packer
+
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described at
+http://www.key.net/disclaimer.htm
 
 
 
