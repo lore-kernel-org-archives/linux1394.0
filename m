@@ -1,34 +1,37 @@
-Subject: RE: mpeg2-TS player
+Subject: Re: sendiso and ohci hangs.
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <GMENJCJCLBGFECNECBNHOEKICBAA.moota4@mmslab.kangwon.ac.kr>
-References: <GMENJCJCLBGFECNECBNHOEKICBAA.moota4@mmslab.kangwon.ac.kr>
-Message-Id: <1037832774.6600.202.camel@kino.dennedy.org>
+In-Reply-To: <JLEJKDDDJJPLMPDKAIMOEEPECAAA.kuebler@ira.uka.de>
+References: <JLEJKDDDJJPLMPDKAIMOEEPECAAA.kuebler@ira.uka.de>
+Message-Id: <1037832505.6707.196.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 20 15:02:02 2002
-Content-Type: text/plain; charset="UTF-8"
+Date: Wed Nov 20 14:57:06 2002
+Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?=EC=9D=B4=EC=84=B1?= =?UTF-8?Q?=EC=9A=A9?= <moota4@mmslab.kangwon.ac.kr>
+To: Carsten =?ISO-8859-1?Q?K=FCbler?= <kuebler@ira.uka.de>
 Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2002-11-20 at 01:01, =EC=9D=B4=EC=84=B1=EC=9A=A9 wrote:
-> Thank you for your help..
+On Wed, 2002-11-20 at 11:01, Carsten K=FCbler wrote:
 >=20
-> Um.. I want MPEG2-TS stream player likes XINE that can play mpeg1394 stre=
-am thru mpeg1394 driver NOT local
+> how can I use iso transmission?
+>=20
+We have had a lot of problems with the existing raw1394-based iso
+transmission, and no one has been willing to really put any support
+behind because we have been resorting to other modules for streaming
+transmissions like video1394, dv1394, and amdtp. Therefore, practically
+speaking, you can consider the old raw1394_iso_write deprecated.
 
-Tomorrow, I can provide you with a program that will capture mpeg2-ts to
-disk if that helps, but like I said earlier, it requires absolute latest
-versions. I have successfuly used mpgtx.sf.net to demux to a playable SD
-video elementary program stream. I have not yet figured out a system for
-get a muxed a/v program stream nor a playable HD video stream using
-mplayer or mpeg2dec. However, I have not spent too much time on that.
-However, eventually, I would like to split and join at GOP boundaries,
-remux to TS, and be able to send it back over 1394 to an external
-decoder.
+We now have a new API termed "rawiso" in subversion versions of ieee1394
+and libraw1394. For these you will find active developers and supporters
+including myself. I myself have been successfully using it for mpeg2-ts
+transmission. I am having an issue with DV, but it worked for the main
+rawiso developer. DV reception is working for me, and I plan to work on
+mpeg reception tomorrow; it should be easy.
 
-
+The examples for these were posted to the list, and I can send them to
+you if this is your application area. If not, then I don't have generic
+sender and getter examples yet.
 
 
 
