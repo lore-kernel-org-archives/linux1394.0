@@ -1,69 +1,61 @@
-From: Arne Caspari <arnem@Informatik.Uni-Bremen.DE>
-Subject: Re: External trigger ...
-Message-ID: <20030131093651.GA17681@localhost>
-Reply-To: linux1394-devel@lists.sourceforge.net
-References: <3E3973A8.1010806@dia.fi.upm.es>
+From: "David Cougle" <dcougle@hotmail.com>
+Subject: Re: eth1394 direct connect not working
 Mime-Version: 1.0
-In-Reply-To: <3E3973A8.1010806@dia.fi.upm.es>
+Message-ID: <F733ox0UOD1KLsEL4b400004f6b@hotmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 31 01:38:02 2003
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Jan 31 01:31:02 2003
+Content-Type: text/plain; charset="utf-8"; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Reply to the mail from Jose Miguel Buenaposada (jmbuena@dia.fi.upm.es):
-
-> Hi,
-> 
-> - Has anybody do such a thing? If so, do you have some manual to do that?
-
-Triggering should be rather simple: If you fire the trigger, the camera 
-sends one image to the host. 
-
-One thing you have to take into account is that the Sony V500 ( and VL500 ) 
-can not be triggered to more than 15 FPS ( according to the specs ). In 
-reality, I only managed to trigger the VL500 only up to 10FPS. 
-
-Best regards, 
-
-Arne Caspari
+thanks to ali, i just needed to do ping -I eth1 ip, and it works.
+yay!
 
 
-> 
-> Thanks a lot in advance for your help (and for this great support for 
-> ieee 1394
-> on Linux kernel ;-)).
-> 
-> Regards
-> Jos? Miguel.
-> 
-> -- 
-> -------------------------------------------------------------------
-> Jose Miguel Buenaposada Biencinto
-> Facultad de Inform?tica                  | Computer Science School
-> Universidad Polit?cnica de Madrid  (UPM) | Madrid Tech. University.
-> Campus de Montegancedo s/n 
-> 28660 Boadilla del Monte, Madrid (ESPA?A)| (SPAIN)
-> Voice:    +34 91 336 69 47
-> Fax  :    +34 91 352 48 19
-> jmbuena@dia.fi.upm.es
-> http://www.dia.fi.upm.es/~jmbuena,
-> http://www.dia.fi.upm.es/~lbaumela/FaceExpressionRecognition
-> -------------------------------------------------------------------
-> Yo soy Precario FPU, ? y tu ?: http://www.precarios.org
-> 
-> 
-> 
-> 
-> -------------------------------------------------------
-> This SF.NET email is sponsored by:
-> SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
-> http://www.vasoftware.com
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+
+
+
+>From: "David Cougle" <dcougle@hotmail.com>
+>To: linux1394-devel@lists.sourceforge.net
+>Subject: eth1394 direct connect not working
+>Date: Thu, 30 Jan 2003 19:04:20 -0600
+>
+>I have two computers directly connected and using eth1394 module on eth1 on 
+>both, one is 192.168.0.1 and the other is 192.168.0.2.
+>both can ping themselves, but cannot ping each other?
+>
+>When both are in xp, they work fine.
+>
+>
+>what to do?
+>also, once this is fixed, am i able to share internet?
+>
+>
+>
+>
+>
+>_________________________________________________________________
+>The new MSN 8: advanced junk mail protection and 2 months FREE*  
+>http://join.msn.com/?page=features/junkmail
+>
+>
+>
+>-------------------------------------------------------
+>This SF.NET email is sponsored by:
+>SourceForge Enterprise Edition + IBM + LinuxWorld = Something 2 See!
+>http://www.vasoftware.com
+>_______________________________________________
+>mailing list linux1394-devel@lists.sourceforge.net
+>https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+_________________________________________________________________
+MSN 8 with e-mail virus protection service: 2 months FREE*  
+http://join.msn.com/?page=features/virus
+
 
 
 
