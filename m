@@ -1,51 +1,76 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Re: [PATCH] enable cycle master
-Message-ID: <20040401143550.GA12381@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <200403281528.i2SFS1La020816@einhorn.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200403281528.i2SFS1La020816@einhorn.in-berlin.de>
+Message-ID: <36688.216.47.222.50.1080825724.squirrel@www.microplexus.net>
+Subject: Re: LaCie 200gb, Fedora Core 1 -- non-standard ROM format (0 quads), cannot parse
+From: "William D. Ezell" <William.Ezell@microplexus.net>
+In-Reply-To: <200403311936.i2VJaWvs015643@einhorn.in-berlin.de>
+References: <30344.216.47.222.50.1080670862.squirrel@www.microplexus.net>
+        <200403311936.i2VJaWvs015643@einhorn.in-berlin.de>
+Reply-To: William.Ezell@microplexus.net
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  1 06:37:11 2004
-Content-Type: text/plain; charset=us-ascii
+Date: Thu Apr  1 05:23:05 2004
+Content-Type: text/plain; charset=iso-8859-1
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: stefanr@s5r6.in-berlin.de
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun Mar 28, 2004 at 05:30:57PM +0200, Stefan Richter wrote:
-> The attached patch is a partial bug fix. The IRM shall enable the
-> cycle master if no busmanager is present. See IEEE 1394 sections
-> 8.3.2.2.1, 8.4.2.6, and 8.5.2 for more information.
-> 
-> The if (host->node_id != root_node) is purely cosmetic, if (1)
-> would work as well.
-> 
-> Still TODO: Detect the busmanager correctly. At present, the
-> Linux stack never becomes aware of a busmanager. (The function
-> that the attached patch adds is harmless if there is a busmgr
-> present who is also enabling the cycle master.)
-> 
-> Please review and apply. You may want to apply it also to the
-> linux-2.4 branch since it is a bug fix, if incomplete.
+I had gone through a few hot plugs cycles with the single drive trying to
+observe the sequence of events and figure out what was happening.  Looks
+like I copied a fragment of a prior sequence's output.
 
-I tested your patch using 2.4.x.  I get "doh, someone wants to
-mess with state set" messages that I did not see previously...  I
-suspect the fact that csr.c ignores CSR_STATE_SET might have
-something to do with it...
+I'll admit I'm not that familiar with the low-level details of handling
+firewire devices, though I have a basic understanding that the sbp2 module
+implements the communication protocol to the device.  It struck me as odd
+that it could "log out" of a device which it appears it cannot identify.
 
-Using the card for which I originally made the host->busmgr_id ==
-0x3f patch, I get a "the root node is not cycle master capable"
-message and sbp2 times out trying to log into cold plugged
-devices.  Using my original patch allows this to work (by never
-setting the root node when there is no busmgr).  
+Regards,
+Bill
 
- -Erik
+----------------------------------------------------
+Help fight Spam/UCE
+visit http://www.cauce.org
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+
+> On 30 Mar, William D. Ezell wrote:
+>> ieee1394: Node removed: ID:BUS[1-00:1023]  GUID[00d04b3c0602ff4e]
+>> ieee1394: sbp2: Logged out of SBP-2 device
+>
+> So the drive (or another one?) was already usable, then
+> disconnected.
+>
+>> ieee1394: ConfigROM quadlet transaction error for node 1-01:1023
+>> ieee1394: The root node is not cycle master capable; selecting a new
+>> root node and resetting...
+>> ieee1394: ConfigROM quadlet transaction error for node 1-00:1023
+>> ieee1394: Node changed: 1-00:1023 -> 1-01:1023
+>> ieee1394: Node changed: 1-01:1023 -> 1-00:1023
+>> ieee1394: Node 1-00:1023 has non-standard ROM format (0 quads), cannot
+>> parse ieee1394: Node changed: 1-00:1023 -> 1-01:1023
+>
+> The base driver tries to determine which kind of device was
+> connected now. The type of device is encoded in the "config ROM"
+> which is produced by the drive's bridge logic. If the config ROM
+> is empty (IOW the drive returns zero data on read requests to the
+> config ROM area), the Linux drivers simply cannot know what to do
+> with this device.
+>
+> An empty config ROM may be caused by incorrect assembly of the
+> device. In particular, many bridge boards do not recognize a
+> drive that is jumpered as IDE slave; they do only deal with those
+> which are jumpered as master. The config ROM is prepared 'on the
+> fly' by the bridge as soon as a connected drive became ready
+> (i.e. spun up) and was properly recognized by the bridge.
+>
+> Another problem that was seen with some drives that feature both
+> USB and IEEE 1394 connectors, was an inability of the bridge to
+> automatically switch to 1394 when USB was not used.
+> --
+> Stefan Richter
+> -=====-=-=-- --== =====
+> http://arcgraph.de/sr/
+
+
+
 
 
 
