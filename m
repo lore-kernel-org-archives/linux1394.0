@@ -1,11 +1,11 @@
 From: Andrew de Quincey <adq_dvb@lidskialf.net>
 Subject: Re: 2.6.0-test7 nforce2 ipod problem
-References: <200310170024.01678.adq_dvb@lidskialf.net> <200310221631.59791.adq_dvb@lidskialf.net> <20031022152725.GA518@phunnypharm.org>
-In-Reply-To: <20031022152725.GA518@phunnypharm.org>
+References: <200310170024.01678.adq_dvb@lidskialf.net> <200310221244.09091.adq@lidskialf.net> <20031022133500.GW518@phunnypharm.org>
+In-Reply-To: <20031022133500.GW518@phunnypharm.org>
 MIME-Version: 1.0
-Message-Id: <200310221922.44543.adq_dvb@lidskialf.net>
+Message-Id: <200310221631.59791.adq_dvb@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 22 11:56:12 2003
+Date: Wed Oct 22 09:04:04 2003
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
@@ -14,24 +14,27 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-> Can you give me the run down so far of your problem again. Sorry, I've
-> been dealing with so many issues the past couple of days, I've lost some
-> details. Just a quick summary of what kernels/linux1394 code works and
-> doesn't work.
+On Wednesday 22 Oct 2003 2:35 pm, Ben Collins wrote:
+> On Wed, Oct 22, 2003 at 12:44:09PM +0100, Andrew de Quincey wrote:
+> > On Friday 17 Oct 2003 9:35 am, Andrew de Quincey wrote:
+> > > > Well, we only got one selfid, and only show one active node. This is
+> > > > all outside the realm of the kernel, and down to the hardware. We
+> > > > can't force it to see something, we can only probe what it tells us
+> > > > is there. And it's not telling us about the iPod.
+> > > >
+> > > > Is this the same whether the iPod is attached at module load or not?
+> > >
+> > > Yeah, I've tried lots of different combinations.. plugging it in after
+> > > the modules are loaded, leaving it in, replugging it etc with no luck.
+> >
+> > Hi, any update on things you want me to try out?
+>
+> A different ohci1394 card? As I said, the card is only showing us one
+> device is attached, which is the host itself. It doesn't show any sign
+> of the iPod. There's nothing the drivers can do about that.
 
-Yeah, know the feeling :)
+It works perfectly on 2.4.22 though.
 
-Anyway:
-
-2.6.0-test7 doesn't work (I've tried both modules and statically linked)
-2.5.30 doesn't work (the earliest I've tried so far)
-2.4.20 works.
-2.4.21 works.
-
-I will try 2.4.22 tomorrow (too much wine right now :)
-
-I thought it might be another ACPI IRQ problem, despite all my efforts... but 
-it doesn't work with ACPI disabled.
 
 
 
