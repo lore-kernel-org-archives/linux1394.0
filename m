@@ -1,33 +1,32 @@
-From: Erik Andersen <andersen@codepoet.org>
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Still EXPERIMENTAL?
-Message-ID: <20021021224228.GA21038@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <3DB4560F.3080705@ict.tuwien.ac.at> <200210212234.g9LMYbTE030108@hirsch.in-berlin.de>
+Message-ID: <20021021223919.GV536@phunnypharm.org>
+References: <20021021043444.GR696@phunnypharm.org> <LCEIIHMNDMMNBIKJGOEKOEPCDDAA.mattp@lsil.com>
 Mime-Version: 1.0
-In-Reply-To: <200210212234.g9LMYbTE030108@hirsch.in-berlin.de>
+In-Reply-To: <LCEIIHMNDMMNBIKJGOEKOEPCDDAA.mattp@lsil.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 21 15:43:02 2002
+Date: Mon Oct 21 15:40:03 2002
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Matt Pujol <mattp@lsil.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue Oct 22, 2002 at 12:37:32AM +0200, Stefan Richter wrote:
-> Another, more specific issue: Cardbus 1394 cards are not fully
-> functional yet. Well, their functionality is actually a superset
-> of that of PCI 1394 cards already (hotplug insertion works), but
-> suspend/resume and hot ejection can bring the whole system down.
+On Mon, Oct 21, 2002 at 04:35:45PM -0600, Matt Pujol wrote:
+> If you read the posting I recently submitted concerning the operation of the
+> ohci driver in the RedHat 8.0 distribution, I'd say it's still somewhat
+> experimental.
 
-Seconded.  I have certainly seen my Cardbus 1394 cards
-lock up the whole system on resume.
+RH8.0 is using a 2.4.18 kernel. I can't make them upgrade to the much
+more stable 2.4.19 (or SVN) code, so I can't help that problem. Send the
+problem report to RH so they can make an errata for the issue.
 
- -Erik
-
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
