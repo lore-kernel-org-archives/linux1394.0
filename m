@@ -1,25 +1,35 @@
-From: Srihari Vijayaraghavan <harisri@telstra.com>
-Subject: Solved ohci1394 oops (was: [PROBLEM] 2.6.1-mm4 ohci1394 oops)
-Message-id: <6ec69c3e.9c3e6ec6@email.bigpond.com>
-MIME-version: 1.0
-Content-language: en
+Message-ID: <400EBE6D.5000406@key.net>
+From: Travis Griggs <tgriggs@key.net>
+MIME-Version: 1.0
+Subject: web cvs interface to svn down?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 21 14:59:03 2004
-Content-type: text/plain; charset="us-ascii"
+Date: Wed Jan 21 10:22:07 2004
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394 <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+I can't seem to get to http://www.linux1394.org/viewcvs/, is it down?
 
-With 2.6.1-mm5 I am unable to reproduce this oops.
+I finally got the following error:
 
-Thanks
-Hari
-                                                                      
 
+Parse error: parse error in /usr/share/apache2/error/include/top.html on 
+line 7
+The server encountered an internal error and was unable to complete your 
+request.
+
+Error message:
+Premature end of script headers: viewcvs.cgi
+
+Error
+
+-- 
+Travis Griggs
+Objologist
+Key Technology
+"Only two things are infinite, the universe and human stupidity, and I'm 
+not sure about the former." - Albert Einstein
 
 
 
