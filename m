@@ -1,55 +1,43 @@
-Subject: Small patch to remove erroneous setting of busmgr_id
-From: Steve Kinneberg <kinnebergsteve@acmsystems.com>
-Message-Id: <1037667800.5306.251.camel@stevek>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: PATCH: csr-693
+Message-ID: <20021119004743.GF533@phunnypharm.org>
+References: <1037665644.5306.227.camel@stevek>
 Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-4W/wa2liNSIffn2epCaL"
+In-Reply-To: <1037665644.5306.227.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 18 17:05:06 2002
+Date: Mon Nov 18 16:49:05 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394dev <linux1394-devel@lists.sourceforge.net>
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
---=-4W/wa2liNSIffn2epCaL
-Content-Type: text/plain
-Content-Transfer-Encoding: 7bit
+On Mon, Nov 18, 2002 at 04:27:24PM -0800, Steve Kinneberg wrote:
+> Ben,
+> I've looked over the handling of big/little endian parameters in
+> lock_regs() and lock64_regs().  They do look correct.  The parameters
+> data and arg are converted from big endian to cpu endian so that
+> operations can be done in the cpu native format.  The result is
+> converted back to big endian from cpu endian as it is written to
+> parameter *store.
+> 
+> The algorithms for bandwidth_available and channels_available are taken
+> from tables 8-3B and 8-3C of the IEEE 1394a-2000 spec.
+> 
+> This patch covers only the additional CSR registers as defined in
+> 1394a-2000 and recommended compare-and-swap algorithms for certain
+> registers.  This patch is a pre-requisite for GASP support.  It depends
+> on nothing else so it can be evaluated and applied separately.
 
-It has been mentioned before on this list that the Linux 1394 stack is
-not yet bus manager capable but does set an internal flag that it is the
-bus manager.  This small patch removes the setting of this flag. 
-Setting of the busmgr_id variable should be done when there is code that
-does actual bus management (which is already in the TODO file).
+Thanks for doing this. With our prior discussion, all of this appears to
+be correct and make sense.
 
-If this patch causes problems that I'm not aware of, I'd be interested
-in knowing what they are.
-
-Thanks,
 -- 
-Steve Kinneberg
-ACM Systems
-3034 Gold Canal Drive
-Rancho Cordova, CA  95670
-Phone: (916) 463-7987
-Email: kinnebergsteve@acmsystems.com
-
---=-4W/wa2liNSIffn2epCaL
-Content-Disposition: attachment; filename=ieee1394_core.patch
-Content-Type: text/x-patch; name=ieee1394_core.patch; charset=ISO-8859-1
-Content-Transfer-Encoding: quoted-printable
-
---- trunk-693/ieee1394=5Fcore.c	Sat Nov 16 12:33:37 2002
-+++ ieee1394/ieee1394=5Fcore.c	Mon Nov 18 16:34:36 2002
-@@ -396,9 +396,6 @@
-         /* irm=5Fid is kept up to date by check=5Fselfids() */
-         if (host->irm=5Fid =3D=3D host->node=5Fid) {
-                 host->is=5Firm =3D 1;
--                host->is=5Fbusmgr =3D 1;
--                host->busmgr=5Fid =3D host->node=5Fid;
--                host->csr.bus=5Fmanager=5Fid =3D host->node=5Fid;
-         } else {
-                 host->is=5Fbusmgr =3D 0;
-                 host->is=5Firm =3D 0;
-
---=-4W/wa2liNSIffn2epCaL--
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
