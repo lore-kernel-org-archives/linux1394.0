@@ -1,80 +1,34 @@
-From: "Matt Pujol" <mattp@lsil.com>
-Subject: RE: isochronous bandwith
-Message-Id: <LCEIIHMNDMMNBIKJGOEKCENCDKAA.matt.pujol@lsil.com>
-MIME-Version: 1.0
-In-Reply-To: <3EB159F6.3010409@gmx.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: A question for the rawiso and OHCI experts
+Message-ID: <20030502171358.GB426@phunnypharm.org>
+References: <1051740977.589.3352.camel@stevek> <20030430184133.A4716@morpheus> <1051747647.589.3413.camel@stevek> <20030430235950.GD372@phunnypharm.org> <20030430203442.A5764@morpheus> <1051894388.589.3462.camel@stevek>
+Mime-Version: 1.0
+In-Reply-To: <1051894388.589.3462.camel@stevek>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  2 11:33:12 2003
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Fri May  2 10:45:59 2003
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthias Wenzel <maZZoo@gmx.de>, linux1394-devel@lists.sourceforge.net
+To: Steve Kinneberg <kinnebergsteve@acmsystems.com>
+Cc: Dan Maas <dmaas@maasdigital.com>, Linux1394dev <linux1394-devel@lists.sourceforge.net>
 
-Matthias,
+On Fri, May 02, 2003 at 09:53:08AM -0700, Steve Kinneberg wrote:
+> Ben,
+> Here's that patch again to fix a potential crash when receiving stream
+> data in packet-per-buffer mode.  I've included some changes to some of
+> the debug messages in ohci1394.c to make them a little clearer and
+> correctly report the sending of async stream packets.
 
-You could design your app to use more than one isoc channel.  It wouldn't
-even have to be non-compliant.
+Applied. We really need defines for some of the constants in ohci1394.c.
 
-Matt
+Thanks
 
-/***********************
-Matt Pujol
-CoreWare Product Marketing
-USB and 1394 CoreWare Technologies
-Consumer Custom Solutions Division
-
-LSI Logic
-2001 Danfield Court
-Fort Collins, Co 80525
-970-206-5816
-970-206-5116 fax
-matt.pujol@lsil.com
-***********************/
-
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net]On Behalf Of
-Matthias Wenzel
-Sent: Thursday, May 01, 2003 11:32 AM
-To: linux1394-devel@lists.sourceforge.net
-Subject: isochronous bandwith
-
-
-Hi,
-
-1)
-Could anyone confirm whether it is possible to transmit the full 400
-Mbps in isochronous transfer mode.
-Where will I run into bottlenecks first (e.g. chipset, DMA, PCI-bus,
-user-space to kernel-space transfer)?
-
-I need this for a non-standard home-brew kind of application.
-
-2)
-Will it be possible (mainly by adopting the driver-code) to transmit
-(isoch.) data even when no device is connected on the bus?
-
-
-thanks for any hints,
-
-Matthias
-
---
-good from far
-far from good
-windows (tm).
-
-
-
--------------------------------------------------------
-This sf.net email is sponsored by:ThinkGeek
-Welcome to geek heaven.
-http://thinkgeek.com/sf
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+Deqo       - http://www.deqo.com/
 
 
 
