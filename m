@@ -1,29 +1,29 @@
-Message-ID: <3DF77E7E.8000009@smarttech.com>
-From: Benjamin Lovece <benjaminl@smarttech.com>
+From: netopml@newview.com
+Subject: Re: status of 1394 in 2.5
+References: <23326.1039604606@www47.gmx.net> <20021211140301.GG563@hopper.phunnypharm.org> <xltd6o8ehgp.fsf@shookay.newview.com> <20021211150255.GI563@hopper.phunnypharm.org>
+In-Reply-To: <20021211150255.GI563@hopper.phunnypharm.org>
+Message-ID: <xltznrcd2aq.fsf@shookay.newview.com>
 MIME-Version: 1.0
-Subject: 1394 Transaction labels 
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 11 10:06:03 2002
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Dec 11 07:06:03 2002
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi, I've been doing some work with Linux, and trying to get it to talk 
-to our cameras properly.  I encountered a problem with the transaction 
-labels before, in the early driver versions, and it seems some work has 
-been done to fix it.  However, I'm not sure as to why whoever wrote the 
-code, chose to setup tlabels for each node, when it's actually tlabels 
-per bus.  So right now, under the hpsb_get_tlabel, to get a tlabel, they 
-index into the tpool structure array.  This however, should be a single 
-item, not an array, or have it be an item per bus, not per node, as it 
-is now.  Otherwise, the tlabels seem to work at the beginning, but then 
-they deteriorate into pretty bizarre situations. I've tried the solution 
-out myself, and seen it on our 1394 bus analyzer, and it works.  If 
-whoever's responsible for the code has any questions about what I'm 
-saying, feel free to send me an email.
-benjamin
+bcollins@debian.org (Ben Collins) writes:
+> There is no nightly tarball. It isn't broken.
+> 
+> What is broken is viewcvs, and I am working on that. No ETA on it being
+> fixed though. Use wget recursive on http://svn.linux1394.org/ieee1394/trunk
+> if you want.
 
+Good idea, I'll try that. Thanks!
+-- 
+Mathieu Chouquet-Stringer              E-Mail : mathieu@newview.com
+    It is exactly because a man cannot do a thing that he is a
+                      proper judge of it.
+                      -- Oscar Wilde
 
 
 
