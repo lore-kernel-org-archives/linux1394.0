@@ -1,73 +1,29 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [patch 2/2] drivers/char/ieee1394/*: convert to pci_register_driver
-Message-ID: <20050307202643.GY1111@conscoop.ottawa.on.ca>
-References: <20050306104256.D181D1F203@trashy.coderock.org>
+Subject: Re: svn wedged?
+Message-ID: <20050307200058.GX1111@conscoop.ottawa.on.ca>
+References: <200503032245.j23MjHlW032279@einhorn.in-berlin.de> <20050304162344.GA28236@internal> <20050305180732.GG1111@conscoop.ottawa.on.ca> <20050305200206.GB29804@internal> <20050305222826.GJ1111@conscoop.ottawa.on.ca> <20050306142530.GC29804@internal> <20050306171030.GK1111@conscoop.ottawa.on.ca> <20050306152702.GA2945@internal>
 Mime-Version: 1.0
-In-Reply-To: <20050306104256.D181D1F203@trashy.coderock.org>
+In-Reply-To: <20050306152702.GA2945@internal>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar  7 12:28:25 2005
+Date: Mon Mar  7 12:02:03 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: domen@coderock.org
-Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net, c.lucas@ifrance.com
+To: Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Mar 06, 2005 at 11:42:56AM +0100, domen@coderock.org wrote:
+On Sun, Mar 06, 2005 at 10:27:02AM -0500, Ben Collins wrote:
+> It's correct. I email sunfish and get him to fix things. You should be
+> able to ping 206.246.247.150. You can also, in the meantime do:
 > 
-> convert from pci_module_init to pci_register_driver
+> svn://206.246.247.150/ieee1394/trunk
 > 
+> to get the repo.
 
-Thanks, applied.
+OK, that works.  SVN and BK are now in sync again.
 
 Jody
-
-> Signed-off-by: Christophe Lucas <c.lucas@ifrance.com>
-> Signed-off-by: Domen Puncer <domen@coderock.org>
-> ---
-> 
-> 
->  kj-domen/drivers/ieee1394/ohci1394.c |    2 +-
->  kj-domen/drivers/ieee1394/pcilynx.c  |    2 +-
->  2 files changed, 2 insertions(+), 2 deletions(-)
-> 
-> diff -puN drivers/ieee1394/ohci1394.c~pci_register_driver-drivers_ieee1394 drivers/ieee1394/ohci1394.c
-> --- kj/drivers/ieee1394/ohci1394.c~pci_register_driver-drivers_ieee1394	2005-03-05 16:12:21.000000000 +0100
-> +++ kj-domen/drivers/ieee1394/ohci1394.c	2005-03-05 16:12:21.000000000 +0100
-> @@ -3676,7 +3676,7 @@ static void __exit ohci1394_cleanup (voi
->  
->  static int __init ohci1394_init(void)
->  {
-> -	return pci_module_init(&ohci1394_pci_driver);
-> +	return pci_register_driver(&ohci1394_pci_driver);
->  }
->  
->  module_init(ohci1394_init);
-> diff -puN drivers/ieee1394/pcilynx.c~pci_register_driver-drivers_ieee1394 drivers/ieee1394/pcilynx.c
-> --- kj/drivers/ieee1394/pcilynx.c~pci_register_driver-drivers_ieee1394	2005-03-05 16:12:21.000000000 +0100
-> +++ kj-domen/drivers/ieee1394/pcilynx.c	2005-03-05 16:12:21.000000000 +0100
-> @@ -1938,7 +1938,7 @@ static int __init pcilynx_init(void)
->          }
->  #endif
->  
-> -        ret = pci_module_init(&lynx_pci_driver);
-> +        ret = pci_register_driver(&lynx_pci_driver);
->          if (ret < 0) {
->                  PRINT_G(KERN_ERR, "PCI module init failed");
->                  goto free_char_dev;
-> _
-> 
-> 
-> -------------------------------------------------------
-> SF email is sponsored by - The IT Product Guide
-> Read honest & candid reviews on hundreds of IT Products from real users.
-> Discover which products truly live up to the hype. Start reading now.
-> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
--- 
 
 
 
