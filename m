@@ -1,48 +1,44 @@
-Subject: Re: Please confirm my svn checkout for 2.4
-From: Mark Knecht <markknecht@comcast.net>
-In-Reply-To: <200402221812.i1MICqWR017495@einhorn.in-berlin.de>
-References: <200402221812.i1MICqWR017495@einhorn.in-berlin.de>
-Message-Id: <1077476803.5367.79.camel@marksmusic.myvnc.com>
+Subject: Re: libiec61883
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20040222032643.50584.qmail@web60310.mail.yahoo.com>
+References: <20040222032643.50584.qmail@web60310.mail.yahoo.com>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-Wyr+RRTyx7ZoU/Oa6Puo"
+Message-Id: <1077476150.25979.51.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 22 11:15:00 2004
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb 22 11:04:00 2004
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: mknecht@controlnet.com, Linux-1394-X-Dev <linux1394-devel@lists.sourceforge.net>
+To: Girish Wadhwani <gwadh@yahoo.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sun, 2004-02-22 at 10:15, Stefan Richter wrote:
-> On 19 Feb, Mark Knecht wrote:
-> >     1394 on my Gentoo system has been broken for some time and I'd like 
-> > to get it working. Please confirm that this is the most appropriate 
-> > checkout for me to do. I'm running a 2.4.22 kernel on Gentoo.
-> [...]
-> > mknecht@Gentoo2 mknecht $ svn co svn://svn.linux1394.org/ieee1394/branches/linux-2.4/ ieee1394
-> [...]
-> > Checked out revision 1142.
-> 
-> The checkout is OK but if it is the fix for the brokeness depends
-> on the latter.
+--=-Wyr+RRTyx7ZoU/Oa6Puo
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Stefan,
-   I'm sorry. I don't understand your comment.
+On Sat, 2004-02-21 at 22:26, Girish Wadhwani wrote:
+> Hello,
+>=20
+> I was trying to check out libiec61883 with subversion
+> and there seem to be no files checked in. Is there
+> anybody working on it? Where can I find the code?
 
-   I'm running 2.4 kernels on Gentoo. I just want to check out the most
-up to date version of whatever the 1394 developers would call a
-'production' driver stack. I don't want anything bleeding edge. Just
-whatever is up to date and stable for 2.4.
+what you see is what you get ;-)
+IOW, it does not exist.
 
-   Was that command correct?
 
-   BTW - that command works from my office Gentoo PC, but it will not
-work from my home Gentoo PC. Here's what I'm seeing at home:
+--=-Wyr+RRTyx7ZoU/Oa6Puo
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
-mark@Wizard mark $ svn co
-svn://svn.linux1394.org/ieee1394/branches/linux-2.4/ ieee1394
-svn: Invalid diff stream: insn 1848 has non-positive length
-mark@Wizard mark $ 
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.2.3 (GNU/Linux)
 
+iD8DBQBAOPs2RYZi/OsSN+sRAuGAAJ9NfudrJxeizFS7hPUyIObt4Z61FQCfZmyt
+PPDUU6E6/FDNxWlqNxfWmRU=
+=njQ/
+-----END PGP SIGNATURE-----
+
+--=-Wyr+RRTyx7ZoU/Oa6Puo--
 
 
 
