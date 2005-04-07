@@ -1,62 +1,63 @@
-content-class: urn:content-classes:message
-MIME-Version: 1.0
-Subject: RE: OHCI state machine question
-Message-ID: <EDA0386667E99A4CAC673109B023D2B65E1282@exnswn2-syd.nexus.csiro.au>
-From: <Keith.Bengston@csiro.au>
+From: "Randy.Dunlap" <rddunlap@osdl.org>
+Subject: Re: How to develop for ieee1394?
+Message-Id: <20050407134201.7234ac16.rddunlap@osdl.org>
+In-Reply-To: <1112906145.6563.36.camel@kino.dennedy.org>
+References: <eb4fda73c249a7dd07bef15b09adb416@key.net>
+	<1112906145.6563.36.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  7 18:54:07 2005
-Content-Type: text/plain; charset="Windows-1252"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu Apr  7 13:43:47 2005
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: willisfield@yahoo.com.cn
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: tgriggs@key.net, linux1394-devel@lists.sourceforge.net
 
-> Yesday, I did the test again and found the active bit's value remain=20
-> unchaged!
+On Thu, 07 Apr 2005 16:35:45 -0400 Dan Dennedy wrote:
 
-> The test is like this: In the dma_trm_flush function,if( run=3D=3D1) and =
-active=20
-> =3D=3D1,I will let the processor wait for active bit change to active =3D=
-=3D0=20
-> situation in a while loop.
+| On Wed, 2005-04-06 at 15:09 -0700, Travis Griggs wrote:
+| 
+| > What I'm not familiar with, is the defacto way one does this kind of 
+| > development?
+| 
+| There is no defacto way.
+| 
+| > I've downloaded source trees and compiled them, I've used 
+| > the web interface to download the sources for libraw/ieee1394. 
+| 
+| The use of svn is the defacto way to work with the source code
+| repository. It makes it much easier to get your differences, check logs,
+| and to revert changes.
+| 
+| > But I'm 
+| > guessing that those of you who really *develop* this stuff use a setup 
+| > that is a little more fluid/integrated. 
+| 
+| I do not know of anything as integrated and fluid as MS Visual Studio or
+| one of the various Java IDEs. However, I tend to use kdevelop only
+| because I also use it for userspace apps. However, I still use a
+| terminal window (as a panel in kdevelop) to compile, reload modules, run
+| tests, and check logs. However, often I also just use a simple text
+| editor with syntax highlighting. The kdevelop IDE in this case, for me,
+| is just a glorified text editor making it easier to work with multiple
+| open files--searching across them, ctags for cross-referencing
+| declarations, definitions, and calls.
+| 
+| > I'm hoping I can get one of you 
+| > to explain to me how one ought to set their environment up to do this 
+| > kind of development.
+| 
+| The other thing to understand is just kernel and module maintenance:
+| usage of bitkeeper; configuring, building, and installing new kernels;
+| using multiple copies of the drivers/ieee1394 directory and symlink to
+| the current working one.
 
-> Every time I can see the value of ContextControl register is 0x8400, the=
-=20
-> active bit remain unchaged, while Z=3D=3D0 !
+except that you can drop the BitKeeper part since the kernel
+is now moving away from using BK (almost immediately).
+See thread on lkml, or see lwn.net or slashdot etc.
 
-
-So, you're putting a packet in the queue, then at the end of the routine yo=
-u're spinning in a tight loop, waiting for Active to go to zero when the ha=
-rdware has transmitted all the available packets. I agree Active should go =
-to zero. If it doesn't something weird is happening. (The failed test must =
-cause your PC to lock up.) I don't have any great ideas for figuring it out=
-, except to say that maybe you're not seeing the true value of Active. Try =
-some other approach.
-
-Along similar lines, I had a  problem with the NEC chips that my firewire i=
-nterface uses. I find that when a IsoReceive context stops, ie when process=
-ing reaches a context with branchAddress having Z=3D0, reading of the comma=
-ndPtr register doesn't return a value with the Z field set 0. It returns th=
-e last branchAddress value which did not have Z=3D0. For a while I couldn't=
- work out why the contexts were stopping when it seemed the the Z field was=
- not 0. Eventually, I added a proc directory entry that allowed me to see t=
-he in-memory chain of the stopped context program, and that rather than try=
-ing to read the card registers pointed me to the real trouble.
-
-If you want to discuss the specifics further, just email me direct: we've p=
-robably bored the list members long enough.
-
--Keith
-
-
-=20
-
-
-
----------------------------------
-Do You Yahoo!?
-???????????????
-
+---
+~Randy
 
 
 
