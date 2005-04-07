@@ -1,47 +1,49 @@
-Message-ID: <4255831C.8050100@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
+Message-ID: <20050407172030.54831.qmail@web15306.mail.bjs.yahoo.com>
+From: =?gb2312?q?=CA=AF=20=CD=F5?= <willisfield@yahoo.com.cn>
+Subject: RE: OHCI state machine question
+In-Reply-To: 6667
 MIME-Version: 1.0
-Subject: [PATCH] ohci1394: debug log cosmetics
+Content-Type: multipart/alternative; boundary="0-1304543988-1112894430=:53824"
+Content-Transfer-Encoding: 8bit
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  7 12:00:13 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr  7 10:21:12 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Keith.Bengston@csiro.au
+Cc: linux1394-devel@lists.sourceforge.net
 
-Use the same print format when logging tlabels throughout ohci1394.c.
+--0-1304543988-1112894430=:53824
+Content-Type: text/plain; charset=gb2312
+Content-Transfer-Encoding: 8bit
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+Yesday, I did the test again and found the active bit's value remain unchaged!
+
+The test is like this: In the dma_trm_flush function,if( run==1) and active ==1,I will let the processor wait for active bit change to active ==0 situation in a while loop.
+
+Every time I can see the value of ContextControl register is 0x8400, the active bit remain unchaged, while Z==0 !
+
+--willisfield
+
+ 
 
 
-Index: trunk/ohci1394.c
-===================================================================
---- trunk/ohci1394.c	(Revision 1273)
-+++ trunk/ohci1394.c	(Arbeitskopie)
-@@ -2753,8 +2753,8 @@
-  				       le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])>>16,
-  				       d->ctx);
-  			else
--				DBGMSG("Packet sent to node %d tcode=0x%X tLabel="
--				       "0x%02X ack=0x%X spd=%d dataLength=%d ctx=%d",
-+				DBGMSG("Packet sent to node %d tcode=0x%X tLabel=%d "
-+				       "ack=0x%X spd=%d dataLength=%d ctx=%d",
-  				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])>>16)&0x3f,
-  				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])>>4)&0xf,
-  				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])>>10)&0x3f,
-@@ -2762,8 +2762,8 @@
-  				       le32_to_cpu(d->prg_cpu[d->sent_ind]->data[3])>>16,
-  				       d->ctx);
-  		else
--			DBGMSG("Packet sent to node %d tcode=0x%X tLabel="
--			       "0x%02X ack=0x%X spd=%d data=0x%08X ctx=%d",
-+			DBGMSG("Packet sent to node %d tcode=0x%X tLabel=%d "
-+			       "ack=0x%X spd=%d data=0x%08X ctx=%d",
-                                  (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])
-                                          >>16)&0x3f,
-                                  (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])
 
+---------------------------------
+Do You Yahoo!?
+注册世界一流品质的雅虎免费电邮
+--0-1304543988-1112894430=:53824
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="gb2312"
+
+<P>Yesday, I did the test again and found the active bit's value remain unchaged!</P>
+<P>The test is like this: In the dma_trm_flush function,if( run==1) and active ==1,I will let the processor wait for active bit change to active ==0 situation in a while loop.</P>
+<P>Every time I can see the value of ContextControl register is 0x8400, the active bit remain unchaged, while Z==0 !</P>
+<P>--willisfield</P>
+<P>&nbsp;</P><p><br><hr size=1>
+<b>Do You Yahoo!?</b><br>
+<a href="http://cn.rd.yahoo.com/mail_cn/tag/1g/*http://cn.mail.yahoo.com/" target=blank>注册世界一流品质的雅虎免费电邮</a>
+--0-1304543988-1112894430=:53824--
 
 
 
