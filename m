@@ -1,78 +1,40 @@
-Message-ID: <3318.10.0.0.66.1113010075.squirrel@10.0.0.66>
-In-Reply-To: <425445DF.2050908@s5r6.in-berlin.de>
-References: <19582.192.91.147.36.1112109556.squirrel@192.91.147.36>   
-    <1112122427.7631.19.camel@kino.dennedy.org>   
-    <43825.192.91.147.36.1112127318.squirrel@192.91.147.36>   
-    <20050329202049.GL23313@phunnypharm.org>
-    <2904.192.91.147.34.1112310835.squirrel@192.91.147.34>
-    <425445DF.2050908@s5r6.in-berlin.de>
-Subject: Re: How to debug device with 'Error parsing configrom' error?
-From: "Brian Wagener" <brian@forceconstant.com>
-MIME-Version: 1.0
+From: Jim Westfall <jwestfall@surrealistic.net>
+Subject: Re: libiec61883 1.0.0 released
+Message-ID: <20050408210730.GD675@surrealistic.net>
+References: <1112993114.4912.45.camel@kino.dennedy.org>
+Mime-Version: 1.0
+In-Reply-To: <1112993114.4912.45.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Apr  8 18:28:20 2005
-Content-Type: text/plain;charset=iso-8859-1
+Date: Fri Apr  8 14:07:58 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Freebob-devel <Freebob-devel@lists.sourceforge.net>
 
-I have found that has something to do with power up device while it is
-connected via firewire.  If I power the device first, then connect with
-firewire it works.
-Brian
+Thanks for your hard work dan.  I will grab it and check it out.
 
-> Brian Wagener wrote:
-> ...
->> Mar 31 20:26:29 fileserver kernel: ohci1394: fw-host0: SelfID interrupt
->> received (phyid 1, root)
->> Mar 31 20:26:29 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x803f8c66 received
->> Mar 31 20:26:29 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x817f8cd0 received
->> Mar 31 20:26:29 fileserver kernel: ohci1394: fw-host0: SelfID for this
->> node is 0x817f8cd0
-> ...
->> Mar 31 20:26:35 fileserver kernel: ohci1394: fw-host0: SelfID interrupt
->> received (phyid 0, root)
->> Mar 31 20:26:35 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x807f8c52 received
->> Mar 31 20:26:35 fileserver kernel: ohci1394: fw-host0: SelfID for this
->> node is 0x807f8c52
-> ...
->> Mar 31 20:26:37 fileserver kernel: ohci1394: fw-host0: SelfID interrupt
->> received (phyid 2, root)
->> Mar 31 20:26:37 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x807f8182 received
->> Mar 31 20:26:37 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x813f8ce4 received
->> Mar 31 20:26:37 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x827f8cd0 received
->> Mar 31 20:26:37 fileserver kernel: ohci1394: fw-host0: SelfID for this
->> node is 0x827f8cd0
-> ...
->> Mar 31 20:26:40 fileserver kernel: ohci1394: fw-host0: IntEvent:
->> 00010000
->> Mar 31 20:26:40 fileserver kernel: ohci1394: fw-host0: SelfID interrupt
->> received (phyid 0, root)
->> Mar 31 20:26:40 fileserver kernel: ohci1394: fw-host0: SelfID packet
->> 0x807f8c52 received
->> Mar 31 20:26:40 fileserver kernel: ohci1394: fw-host0: SelfID for this
->> node is 0x807f8c52
-> ...
->
-> 20:26:29 - one external phy detected
-> 20:26:35 - no external phy
-> 20:26:37 - two external phys
-> 20:26:40 - no external phy
->
-> If all this happened when you simply connected the external device, than
-> there is probably something wrong at the physical level.
-> --
-> Stefan Richter
-> -=====-=-=-= -=-- --==-
-> http://arcgraph.de/sr/
->
->
+The link on the web page is wrong.  
+
+http://www.linux1394.org/dl/libiec61883-1.1.0.tar.gz
+
+vs
+
+http://www.linux1394.org/dl/libiec61883-1.0.0.tar.gz
+
+jim
+
+Dan Dennedy <dan@dennedy.org> wrote [04.08.05]:
+> Today, I finally let libiec61883 1.0.0 out of the gate! I updated
+> linux1394.org, which has the tarball for download and a news post.
+> Jim, I do not know the best way to inform MythTV users - probably via a
+> forum, but I will leave that for you.
+> +-DRD-+
+> 
+> 
+> 
+> 
 > -------------------------------------------------------
 > SF email is sponsored by - The IT Product Guide
 > Read honest & candid reviews on hundreds of IT Products from real users.
@@ -81,10 +43,6 @@ Brian
 > _______________________________________________
 > mailing list linux1394-devel@lists.sourceforge.net
 > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->
->
-
-
 
 
 
