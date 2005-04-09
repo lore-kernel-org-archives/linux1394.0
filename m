@@ -1,31 +1,21 @@
-Message-Id: <200504111306.j3BD6nq19864@netlx010.civ.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: question about ConfigurationRom
+Message-ID: <4257C719.4000008@informatik.uni-bremen.de>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
 MIME-Version: 1.0
+Subject: Re: 1394 hang on SiS chipset
+References: <4257C68E.7010908@informatik.uni-bremen.de>
+In-Reply-To: <4257C68E.7010908@informatik.uni-bremen.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 11 06:07:23 2005
-Content-Type: text/plain;
-	charset="us-ascii"
+Date: Sat Apr  9 05:15:34 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-HI, all,
-about the ConfigurationRom, I have one silly question: Is it implemeted in
-registers on Firewire board (I am only talking about Firewire PCI board for
-PC), or in software? 
-Or partly in hardware, partly in software? And in which occasions, the
-ConfigurationRom is used? How does the software keep the ConfigurationRom
-updated? 
+I forgot to say:
 
-Regards,
-Zhang Yuchen
-MSc Student
-Control Engineering Group
-University of Twente
-The Netherlands
- 
+The system runs the latest Ubuntu hoary with kernel 2.6.10
 
+  /Arne
 
 
 
