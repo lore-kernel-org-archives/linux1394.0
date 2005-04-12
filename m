@@ -1,165 +1,108 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [Freebob-devel] firmware version
-Message-ID: <20050413201704.GC1111@conscoop.ottawa.on.ca>
-References: <20050405173848.GU1111@conscoop.ottawa.on.ca> <4252FB57.90909@joow.be>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Re: firewire and/or sbp2 problem with rc2-mm3, but not rc2-mm2
+Message-Id: <20050412043736.7fec243e.akpm@osdl.org>
+In-Reply-To: <20050412111859.GA29765@gamma.logic.tuwien.ac.at>
+References: <20050412111859.GA29765@gamma.logic.tuwien.ac.at>
 Mime-Version: 1.0
-In-Reply-To: <4252FB57.90909@joow.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 13 13:19:52 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Apr 12 04:38:31 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: freebob-devel@lists.sourceforge.net, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Norbert Preining <preining@at43.tuwien.ac.at>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Patrick Mochel <mochel@digitalimplant.org>
 
-Pieter,
+Norbert Preining <preining@at43.tuwien.ac.at> wrote:
+>
+> Hi Andrew! Hi 1394 developers!
+>=20
+> I have a bit of a problem with firewire. WIth 2.6.12-rc2-mm3 it does not
+> recognize my external hard disk any more:
+>=20
+> I use an external hard disk via firewire, and when I plug it in I get:
+> vmunix: sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+> vmunix: Device not ready. Make sure there is a disc in the drive.
+>=20
+> With -mm2 it was working, also with older kernels.
 
-Please try this patch and let me know if it fixes the problem.  I've
-tested it with legacy- and non-legacy ISO receive (including
-test-freebob-iso) and it works for me.  Note that running legacy ISO
-receives with verbose debugging on is a fairly bad idea because every
-ISO packet hits dmesg.
+There are no 1394 changes in 2.6.12-rc2-mm3.
+
+> Now, there is also a problem with removing modules:
+>=20
+> I remove sbp2, works.
+>=20
+> Then I try to remove ohci1394 and it stucks:
+
+It's not very obvious who called wait_for_completion() here.  Possibly
+driver_unregister(), but it's way up the stack.  You might get a better
+trace if you enable CONFIG_FRAME_POINTER.
+
+Still.  I assume this is some interaction between 1394 and Pat's new device
+management work.
 
 
-
-Fix non-legacy multichannel ISO receive, broken by Parag Wardukar's
-allocation fix.  Multichannel ISO receive still sucks; it should be possible
-to use both legacy and non-legacy modes at the same time, but with this
-patch, things are no worse than they were in 2.6.11 and allocation is
-still done at the correct time.
-
-Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
-
-Index: 1394-dev/drivers/ieee1394/ohci1394.c
-===================================================================
---- 1394-dev.orig/drivers/ieee1394/ohci1394.c	2005-04-11 11:19:26.000000000 -0400
-+++ 1394-dev/drivers/ieee1394/ohci1394.c	2005-04-13 15:55:11.000000000 -0400
-@@ -539,10 +539,8 @@ static void ohci_initialize(struct ti_oh
- 	initialize_dma_trm_ctx(&ohci->at_req_context);
- 	initialize_dma_trm_ctx(&ohci->at_resp_context);
- 	
--	/* Initialize IR Legacy DMA */
-+	/* Initialize IR Legacy DMA channel mask */
- 	ohci->ir_legacy_channels = 0;
--	initialize_dma_rcv_ctx(&ohci->ir_legacy_context, 1);
--	DBGMSG("ISO receive legacy context activated");
- 
- 	/*
- 	 * Accept AT requests from all nodes. This probably
-@@ -1032,6 +1030,8 @@ static int ohci_devctl(struct hpsb_host 
- 	case ISO_LISTEN_CHANNEL:
-         {
- 		u64 mask;
-+		struct dma_rcv_ctx *d = &ohci->ir_legacy_context;
-+		int ir_legacy_active;
- 
- 		if (arg<0 || arg>63) {
- 			PRINT(KERN_ERR,
-@@ -1052,9 +1052,37 @@ static int ohci_devctl(struct hpsb_host 
- 			return -EFAULT;
- 		}
- 
-+		ir_legacy_active = ohci->ir_legacy_channels;
-+
- 		ohci->ISO_channel_usage |= mask;
- 		ohci->ir_legacy_channels |= mask;
- 
-+                spin_unlock_irqrestore(&ohci->IR_channel_lock, flags);
-+
-+		if (!ir_legacy_active) {
-+			if (ohci1394_register_iso_tasklet(ohci,
-+					  &ohci->ir_legacy_tasklet) < 0) {
-+				PRINT(KERN_ERR, "No IR DMA context available");
-+				return -EBUSY;
-+			}
-+
-+			/* the IR context can be assigned to any DMA context
-+			 * by ohci1394_register_iso_tasklet */
-+			d->ctx = ohci->ir_legacy_tasklet.context;
-+			d->ctrlSet = OHCI1394_IsoRcvContextControlSet +
-+				32*d->ctx;
-+			d->ctrlClear = OHCI1394_IsoRcvContextControlClear +
-+				32*d->ctx;
-+			d->cmdPtr = OHCI1394_IsoRcvCommandPtr + 32*d->ctx;
-+			d->ctxtMatch = OHCI1394_IsoRcvContextMatch + 32*d->ctx;
-+
-+			initialize_dma_rcv_ctx(&ohci->ir_legacy_context, 1);
-+
-+			PRINT(KERN_ERR, "IR legacy activated");
-+		}
-+
-+                spin_lock_irqsave(&ohci->IR_channel_lock, flags);
-+
- 		if (arg>31)
- 			reg_write(ohci, OHCI1394_IRMultiChanMaskHiSet,
- 				  1<<(arg-32));
-@@ -1101,6 +1129,12 @@ static int ohci_devctl(struct hpsb_host 
- 
-                 spin_unlock_irqrestore(&ohci->IR_channel_lock, flags);
-                 DBGMSG("Listening disabled on channel %d", arg);
-+
-+		if (ohci->ir_legacy_channels == 0) {
-+			stop_dma_rcv_ctx(&ohci->ir_legacy_context);
-+			DBGMSG("ISO legacy receive context stopped");
-+		}
-+
-                 break;
-         }
- 	default:
-@@ -1270,8 +1304,10 @@ static int ohci_iso_recv_init(struct hps
- 				                       OHCI_ISO_RECEIVE,
- 				  ohci_iso_recv_task, (unsigned long) iso);
- 
--	if (ohci1394_register_iso_tasklet(recv->ohci, &recv->task) < 0)
-+	if (ohci1394_register_iso_tasklet(recv->ohci, &recv->task) < 0) {
-+		ret = -EBUSY;
- 		goto err;
-+	}
- 
- 	recv->task_active = 1;
- 
-@@ -1896,8 +1932,10 @@ static int ohci_iso_xmit_init(struct hps
- 	ohci1394_init_iso_tasklet(&xmit->task, OHCI_ISO_TRANSMIT,
- 				  ohci_iso_xmit_task, (unsigned long) iso);
- 
--	if (ohci1394_register_iso_tasklet(xmit->ohci, &xmit->task) < 0)
-+	if (ohci1394_register_iso_tasklet(xmit->ohci, &xmit->task) < 0) {
-+		ret = -EBUSY;
- 		goto err;
-+	}
- 
- 	xmit->task_active = 1;
- 
-@@ -2999,20 +3037,6 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
- 		ohci1394_init_iso_tasklet(&ohci->ir_legacy_tasklet,
- 					  OHCI_ISO_MULTICHANNEL_RECEIVE,
- 					  dma_rcv_tasklet, (unsigned long) d);
--		if (ohci1394_register_iso_tasklet(ohci,
--						  &ohci->ir_legacy_tasklet) < 0) {
--			PRINT(KERN_ERR, "No IR DMA context available");
--			free_dma_rcv_ctx(d);
--			return -EBUSY;
--		}
--
--		/* the IR context can be assigned to any DMA context
--		 * by ohci1394_register_iso_tasklet */
--		d->ctx = ohci->ir_legacy_tasklet.context;
--		d->ctrlSet = OHCI1394_IsoRcvContextControlSet + 32*d->ctx;
--		d->ctrlClear = OHCI1394_IsoRcvContextControlClear + 32*d->ctx;
--		d->cmdPtr = OHCI1394_IsoRcvCommandPtr + 32*d->ctx;
--		d->ctxtMatch = OHCI1394_IsoRcvContextMatch + 32*d->ctx;
- 	} else {
- 		d->ctrlSet = context_base + OHCI1394_ContextControlSet;
- 		d->ctrlClear = context_base + OHCI1394_ContextControlClear;
-@@ -3413,7 +3437,6 @@ static void ohci1394_pci_remove(struct p
- 
- 	switch (ohci->init_state) {
- 	case OHCI_INIT_DONE:
--		stop_dma_rcv_ctx(&ohci->ir_legacy_context);
- 		hpsb_remove_host(ohci->host);
- 
- 		/* Clear out BUS Options */
+> vmunix: rmmod         D C036EBC0     0  5310 5175                     (NO=
+TLB)
+> vmunix: cec79de8 00200246 cec79dd0 c036ebc0 cec79e18 d9c40500 dec808ec df=
+7923bc=20
+> vmunix:        00000941 f7ae5f13 0000004d cf8dea90 cf8debb8 defc4058 cec7=
+8000 cec78000=20
+> vmunix:        cec79e3c c0305e08 00000000 cf8dea90 c0117bb0 00000000 0000=
+0000 defc4150=20
+> vmunix: Call Trace:
+> vmunix:  [<c0305e08>] wait_for_completion+0x78/0xf0
+> vmunix:  [<c0117bb0>] default_wake_function+0x0/0x10
+> vmunix:  [<c0227c64>] class_dev_release+0x64/0x70
+> vmunix:  [<c0117bb0>] default_wake_function+0x0/0x10
+> vmunix:  [<c01c64db>] kobject_cleanup+0x8b/0xa0
+> vmunix:  [<e096b400>] __nodemgr_remove_host_dev+0x0/0x10 [ieee1394]
+> vmunix:  [<c02260cb>] device_del+0x1b/0x80
+> vmunix:  [<c0226138>] device_unregister+0x8/0x10
+> vmunix:  [<e096b3e0>] nodemgr_remove_ne+0x70/0x90 [ieee1394]
+> vmunix:  [<e096b408>] __nodemgr_remove_host_dev+0x8/0x10 [ieee1394]
+> vmunix:  [<c0226193>] device_for_each_child+0x33/0x50
+> vmunix:  [<e096b422>] nodemgr_remove_host_dev+0x12/0x40 [ieee1394]
+> kernel:  [exit_notify+766/2080] exit_notify+0x2fe/0x820
+> vmunix:  [<e0968187>] __unregister_host+0xc7/0xd0 [ieee1394]
+> vmunix:  [<c012f080>] autoremove_wake_function+0x0/0x50
+> vmunix:  [<e0968bfb>] highlevel_remove_host+0x3b/0x70 [ieee1394]
+> vmunix:  [<e0967b68>] hpsb_remove_host+0x38/0x60 [ieee1394]
+> vmunix:  [<e095c3a0>] ohci1394_pci_remove+0x60/0x230 [ohci1394]
+> vmunix:  [<c018c2a5>] sysfs_hash_and_remove+0xd5/0x105
+> vmunix:  [<c01cf288>] pci_device_remove+0x28/0x30
+> vmunix:  [<c022752f>] device_release_driver+0x7f/0x90
+> vmunix:  [<c0227545>] __remove_driver+0x5/0x10
+> vmunix:  [<c0227635>] driver_for_each_device+0x45/0x60
+> vmunix:  [<c0227563>] driver_detach+0x13/0x15
+> vmunix:  [<c0227540>] __remove_driver+0x0/0x10
+> vmunix:  [<c0226fd6>] bus_remove_driver+0x26/0x40
+> vmunix:  [<c022774b>] driver_unregister+0xb/0x20
+> vmunix:  [<c01cf48b>] pci_unregister_driver+0xb/0x20
+> vmunix:  [<e095c830>] ohci1394_cleanup+0x0/0xa [ohci1394]
+> vmunix:  [<c0133a3d>] sys_delete_module+0x12d/0x160
+> vmunix:  [<c014c29a>] unmap_vma_list+0x1a/0x30
+> vmunix:  [<c014c60a>] do_munmap+0xfa/0x130
+> vmunix:  [<c014c680>] sys_munmap+0x40/0x70
+> vmunix:  [<c0103095>] syscall_call+0x7/0xb
+> kernel:  [do_futex+53/144] do_futex+0x35/0x90
+>=20
+>=20
+> Best wishes
+>=20
+> Norbert
+>=20
+> -------------------------------------------------------------------------=
+------
+> Dr. Norbert Preining <preining AT logic DOT at>             Universit=E0 =
+di Siena
+> sip:preining@at43.tuwien.ac.at                             +43 (0) 59966-690018
+> gpg DSA: 0x09C5B094      fp: 14DF 2E6C 0307 BE6D AD76  A9C0 D2BF 4AA3 09C=
+5 B094
+> -------------------------------------------------------------------------=
+------
+> TINGRITH (n.)
+> The feeling of silver paper against your fillings.
+> 			--- Douglas Adams, The Meaning of Liff
 
 
 
