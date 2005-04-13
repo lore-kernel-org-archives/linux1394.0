@@ -1,34 +1,30 @@
-Subject: Re: Camera Syncronization
-From: Damien Douxchamps <damien@douxchamps.net>
-In-Reply-To: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
-References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
-Message-Id: <1113462638.3449.95.camel@spiff>
-Mime-Version: 1.0
+From: Kenneth Porter <shiva@sewingwitch.com>
+Subject: Re: Bus analyzers
+Message-ID: <4373D0035A6A2CB4CA196654@[10.169.6.246]>
+In-Reply-To: <716FB80B-85CD-4346-A3CC-F9743178EBE8@mac.com>
+References: <CACAF0FC35E502AF789A8E03@[10.169.6.246]>
+ <716FB80B-85CD-4346-A3CC-F9743178EBE8@mac.com>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 14 00:14:51 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Apr 13 23:36:55 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: T.Evers@gom.com
-Cc: Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
+To: Linux 1394 Development <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2005-04-14 at 08:16 +0200, T.Evers@gom.com wrote:
-> We alwys use an old fashioned Analogue Oscilloscope,
-> set the timebase to whateever accuracy you want to see, then set the
-> cameras to a short exposure time and let them capture the oscilloscopes
-> display.
-> the images taken will reveal any lag (I caught some up to 1 microsecond,
-> you need a bright oscilloscope for that)
+--On Wednesday, April 13, 2005 9:01 PM -0700 Niels <noggin@mac.com> wrote:
 
-Very good idea! :)
+> If you have a Mac with a PCI-Lynx FireWire interface, you can use the
+> free analyzer software (FireBug) we include in our FireWire SDK.  (Blue &
+> White G3, first generation G4, PowerMac with a PCI-Lynx PCI  card or
+> powerbook with PCI-Lynx cardbus card) See http:// developer.apple.com/sdk
+> for more. If you want to see 800 traffic  you'll need a standalone
+> analyzer.
 
-Damien
-
--- 
-  _    Damien 'Takahara' Douxchamps, PhD
- ('-   Post-doctoral investigator
- //\   Image Processing Group, Nara Institute of Science and Technology
- V_/_  http://chihara.aist-nara.ac.jp/
+Alas, it's an all-Windows shop I'm dealing with (and I'm pretty sure I'm 
+dealing with a MS driver bug). Kudos to Apple for once again being the 
+technology leader here.
 
 
 
