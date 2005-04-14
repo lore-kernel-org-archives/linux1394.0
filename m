@@ -1,58 +1,35 @@
-Message-ID: <425EA3F2.3060301@mailcan.com>
-From: Leon Woestenberg <leonw@mailcan.com>
-Subject: Re: Bus analyzers
-References: <CACAF0FC35E502AF789A8E03@[10.169.6.246]>
-In-Reply-To: <CACAF0FC35E502AF789A8E03@[10.169.6.246]>
-Mime-Version: 1.0
-Content-Type: multipart/mixed; boundary=------------000309030908090802020306
+Message-ID: <425EB1F8.5020805@ptgrey.com>
+From: Don Murray <donm@ptgrey.com>
+MIME-Version: 1.0
+Subject: Re: Camera Syncronization
+References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com> <425EB097.1060904@ptgrey.com>
+In-Reply-To: <425EB097.1060904@ptgrey.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 14 12:11:40 2005
+Date: Thu Apr 14 11:12:20 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kenneth Porter <shiva@sewingwitch.com>
-Cc: Linux 1394 Development <linux1394-devel@lists.sourceforge.net>
-
---------------000309030908090802020306
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
-
-Hello Kenneth,
-
-Kenneth Porter wrote:
-
-> I'm looking at bus analyzers and am wondering if anyone has experience 
-> with the ones from CATC or Protocol Tools, and if there are others I 
-> should consider. 
-
-Cannot comment on how it compares to others, but my collegae uses the 
-400 version of this device:
-
-http://www.dapdesign.com/firespy_1394b_IEEE_1394_analyzer.html
-
-Leon.
-
---------------000309030908090802020306
-Content-Type: text/x-vcard; charset=utf8; name=leonw.vcf
-Content-Transfer-Encoding: 7bit
-Content-Disposition: attachment; filename="leonw.vcf"
-
-begin:vcard
-fn:Leon Woestenberg
-n:Woestenberg;Leon
-version:2.1
-end:vcard
+To: Don Murray <donm@ptgrey.com>
+Cc: T.Evers@gom.com, Damien Douxchamps <damien@douxchamps.net>, Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
 
 
---------------000309030908090802020306
-Content-Type: text/plain; charset="us-ascii"; x-avg=cert
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
-Content-Description: "AVG certification"
+<shameless plug>
 
-No virus found in this outgoing message.
-Checked by AVG Anti-Virus.
-Version: 7.0.308 / Virus Database: 266.9.7 - Release Date: 4/12/2005
+The support guys also just told me that if you use Point Grey cameras 
+you can:
 
---------------000309030908090802020306--
+(a) get the 1394 cycle time embedded into the first N pixels of the image or
+(b) set the camera to pulse the GPIO pins of the camera at the beginning 
+of the integration time and connect these to your oscilloscope - that 
+would probably be the most accurate way...
+
+The advantage of (a) is that you could do it just with software.
+
+</shameless plug>
+
+Don
+
+
 
 
 
