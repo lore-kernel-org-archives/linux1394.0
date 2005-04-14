@@ -1,50 +1,54 @@
-Message-ID: <425EB097.1060904@ptgrey.com>
-From: Don Murray <donm@ptgrey.com>
-MIME-Version: 1.0
-Subject: Re: Camera Syncronization
-References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
-In-Reply-To: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: CONFIG_IEEE1394_SBP2_PHYS_DMA in sbp2.c
+Message-ID: <20050414151128.GI1111@conscoop.ottawa.on.ca>
+References: <20050413230113.GE1111@conscoop.ottawa.on.ca> <D91FDE6F-5859-499D-98D9-C7B1BF01F419@mac.com> <20050413233220.GG1111@conscoop.ottawa.on.ca> <7D60910E-9D0B-4253-A4DE-3B9B3ECD5D8C@mac.com>
+Mime-Version: 1.0
+In-Reply-To: <7D60910E-9D0B-4253-A4DE-3B9B3ECD5D8C@mac.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 14 11:06:21 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr 14 08:13:44 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: T.Evers@gom.com
-Cc: Damien Douxchamps <damien@douxchamps.net>, Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
+To: Niels <noggin@mac.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-T.Evers@gom.com wrote:
+On Wed, Apr 13, 2005 at 04:44:12PM -0700, Niels wrote:
+> Well, if someone can physically access your computer in the first  
+> place...
+> 
+> The FireWire stack in Mac OS checks for an Open Firmware setting and  
+> disables physical access accordingly.
 
->We alwys use an old fashioned Analogue Oscilloscope,
->set the timebase to whateever accuracy you want to see, then set the
->cameras to a short exposure time and let them capture the oscilloscopes
->display.
->the images taken will reveal any lag (I caught some up to 1 microsecond,
->you need a bright oscilloscope for that)
->  
->
+We have a similar option.  Physical DMA can also be disabled without
+a reboot if ieee1394 is built as modules.
 
-I asked the guys in our support group this question.
+> I found these pages:
+> 
+> http://pacsec.jp/advisories.html
+> http://rentzsch.com/macosx/securingFirewire
+> 
+> Is there some specific ppc64 hardware you're trying to support?
 
-What they recommended is  to use a "computer stopwatch" program (maybe 
-something like this:
-http://www.stopwatch-timer.com/) and take pictures of it on your 
-computer screen.
+The kernel needs to build on ppc64.  Currently it doesn't if
+CONFIG_IEEE1394_SBP2_PHYS_DMA is on.  This option handles requests that
+would normally be handled by physical DMA by converting the bus address
+to a virtual address and doing a memcpy() on that.  This is not possible
+on some platforms, such as ppc64.  AFAICT it's only actually _required_
+for chipsets that don't support physical DMA (pcilynx), but it will be
+used if the user turns off physical DMA in ohci1394 too.
 
-I pointed out to the guy who suggested this that your screen retrace 
-will have a granularity of only 1/60 or 1/72 of a second anyway, poorer 
-than the 10 ms granularity that the stopwatch program claims it has.  He 
-said, "yeah, but you use a CRT screen and you compare the positions of 
-the horizontal retrace lines on the screen".  I guess if you could 
-identify, say, 10 positions within your CRT screen, then you could get a 
-granularity of 1/(60*10)  which would be in the 2ms range.
+It looks like the correct fix is to make the functions work on all
+platforms (by determining the virtual address some other way) and build
+them all the time (drop the CONFIG_IEEE1394_SBP2_PHYS_DMA option).  If
+this works well, I'd even consider disabling physical DMA by default in
+ohci1394 so that users who need the speed boost and are aware of the
+security implications can enable it.
 
-Its a bit of a hack, not as good as the oscilloscope.  But it made sense 
-to me and it would be easy for those without an oscilloscope.  I haven't 
-tried this myself though.
+Jody
 
-Don
-
-
+> 
+> .n
 
 
 
