@@ -1,35 +1,36 @@
-Message-ID: <425E1EAF.3040702@informatik.uni-bremen.de>
-From: Arne Caspari <arnem@informatik.uni-bremen.de>
-MIME-Version: 1.0
-Subject: Re: Bus analyzers
-References: <CACAF0FC35E502AF789A8E03@[10.169.6.246]> <716FB80B-85CD-4346-A3CC-F9743178EBE8@mac.com>
-In-Reply-To: <716FB80B-85CD-4346-A3CC-F9743178EBE8@mac.com>
+Subject: Re: Camera Syncronization
+From: Damien Douxchamps <damien@douxchamps.net>
+In-Reply-To: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
+References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
+Message-Id: <1113462638.3449.95.camel@spiff>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 14 00:44:23 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Thu Apr 14 00:14:51 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Niels <noggin@mac.com>
-Cc: Kenneth Porter <shiva@sewingwitch.com>, Linux 1394 Development <linux1394-devel@lists.sourceforge.net>
+To: T.Evers@gom.com
+Cc: Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
 
-Niels wrote:
-> If you have a Mac with a PCI-Lynx FireWire interface, you can use the  
-> free analyzer software (FireBug) we include in our FireWire SDK.  (Blue 
-> & White G3, first generation G4, PowerMac with a PCI-Lynx PCI  card or 
-> powerbook with PCI-Lynx cardbus card) See http:// 
-> developer.apple.com/sdk for more. If you want to see 800 traffic  you'll 
-> need a standalone analyzer.
->
+On Thu, 2005-04-14 at 08:16 +0200, T.Evers@gom.com wrote:
+> We alwys use an old fashioned Analogue Oscilloscope,
+> set the timebase to whateever accuracy you want to see, then set the
+> cameras to a short exposure time and let them capture the oscilloscopes
+> display.
+> the images taken will reveal any lag (I caught some up to 1 microsecond,
+> you need a bright oscilloscope for that)
 
-There is also a simple Linux sniffer tool that works with PCILynx cards:
+Very good idea! :)
 
-http://www.bitplanet.net/nosy/
+Damien
 
-It is a console app only with no speciall support for protocols but it 
-is OK for many tasks. If you are lucky, you might be able to get it 
-running in a Live-CD environment also.
+-- 
+  _    Damien 'Takahara' Douxchamps, PhD
+ ('-   Post-doctoral investigator
+ //\   Image Processing Group, Nara Institute of Science and Technology
+ V_/_  http://chihara.aist-nara.ac.jp/
 
-  /Arne
+
 
 
 
