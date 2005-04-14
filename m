@@ -1,31 +1,46 @@
-Message-ID: <425EB1F8.5020805@ptgrey.com>
+Message-ID: <425EB097.1060904@ptgrey.com>
 From: Don Murray <donm@ptgrey.com>
 MIME-Version: 1.0
 Subject: Re: Camera Syncronization
-References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com> <425EB097.1060904@ptgrey.com>
-In-Reply-To: <425EB097.1060904@ptgrey.com>
+References: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
+In-Reply-To: <OF2FCF7EEE.B372A85F-ONC1256FE3.00223AE1-C1256FE3.00227CD0@gom.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 14 11:12:20 2005
+Date: Thu Apr 14 11:06:21 2005
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Don Murray <donm@ptgrey.com>
-Cc: T.Evers@gom.com, Damien Douxchamps <damien@douxchamps.net>, Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
+To: T.Evers@gom.com
+Cc: Damien Douxchamps <damien@douxchamps.net>, Andrew Hogue <hogue@cs.yorku.ca>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, linux1394-devel-admin@lists.sourceforge.net
 
+T.Evers@gom.com wrote:
 
-<shameless plug>
+>We alwys use an old fashioned Analogue Oscilloscope,
+>set the timebase to whateever accuracy you want to see, then set the
+>cameras to a short exposure time and let them capture the oscilloscopes
+>display.
+>the images taken will reveal any lag (I caught some up to 1 microsecond,
+>you need a bright oscilloscope for that)
+>  
+>
 
-The support guys also just told me that if you use Point Grey cameras 
-you can:
+I asked the guys in our support group this question.
 
-(a) get the 1394 cycle time embedded into the first N pixels of the image or
-(b) set the camera to pulse the GPIO pins of the camera at the beginning 
-of the integration time and connect these to your oscilloscope - that 
-would probably be the most accurate way...
+What they recommended is  to use a "computer stopwatch" program (maybe 
+something like this:
+http://www.stopwatch-timer.com/) and take pictures of it on your 
+computer screen.
 
-The advantage of (a) is that you could do it just with software.
+I pointed out to the guy who suggested this that your screen retrace 
+will have a granularity of only 1/60 or 1/72 of a second anyway, poorer 
+than the 10 ms granularity that the stopwatch program claims it has.  He 
+said, "yeah, but you use a CRT screen and you compare the positions of 
+the horizontal retrace lines on the screen".  I guess if you could 
+identify, say, 10 positions within your CRT screen, then you could get a 
+granularity of 1/(60*10)  which would be in the 2ms range.
 
-</shameless plug>
+Its a bit of a hack, not as good as the oscilloscope.  But it made sense 
+to me and it would be easy for those without an oscilloscope.  I haven't 
+tried this myself though.
 
 Don
 
