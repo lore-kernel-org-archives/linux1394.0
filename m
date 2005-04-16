@@ -1,69 +1,89 @@
-Message-ID: <1608f4d705041603552d315985@mail.gmail.com>
-From: Boris Maryshev <borkee@gmail.com>
-Reply-To: Boris Maryshev <borkee@gmail.com>
-Subject: Re: eth1394
-In-Reply-To: <1113613655.6023.5.camel@mightymouse.home>
-Mime-Version: 1.0
-References: <1608f4d70504141516f9ab067@mail.gmail.com>
-	 <425F7331.6060805@informatik.uni-bremen.de>
-	 <1608f4d705041512457e69a9ca@mail.gmail.com>
-	 <1113613655.6023.5.camel@mightymouse.home>
+Message-ID: <4260D53F.4000007@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: [PATCH] ohci1394: tlabels misprinted in DBGMSG
+References: <42558B72.5040408@s5r6.in-berlin.de>
+In-Reply-To: <42558B72.5040408@s5r6.in-berlin.de>
+Content-Type: multipart/mixed;
+ boundary="------------070609040203040507070603"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 16 03:56:31 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Sat Apr 16 02:07:18 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-I see. Thanks for your reply!
+This is a multi-part message in MIME format.
+--------------070609040203040507070603
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 
-Boris
+- Print the correct value in the DBGMSG in dma_rcv_tasklet().
+   See OHCI 1.1 section 8.7, page 103 ff.
+- Print tlabels as %d everywhere.
 
-On 4/16/05, Steve Kinneberg <kberg@pobox.com> wrote:
-> On Fri, 2005-04-15 at 22:45 +0300, Boris Maryshev wrote:
-> > Any plans to fix this?
->=20
-> The changes required to fix the 2.4 kernel are too significant for the
-> 2.4 1394 driver subsystem.  Development on 2.4 has been in
-> small/critical bug fix mode for a long time now and the changes to make
-> 2.4 compatible with the rest of the world requires significant changes
-> to the core 1394 subsystem.  These major changes have been in the 2.6
-> kernel since 2.6.4.
->=20
-> >
-> > On 4/15/05, Arne Caspari <arnem@informatik.uni-bremen.de> wrote:
-> > > Boris Maryshev wrote:
-> > > > Hi!
-> > > >
-> > > > I'm trying to set up ethernet-over-firewire connection between two =
-computers.
-> > > >
-> > > > I have successfully configured interfaces on both machines (eth2,
-> > > > 192.168.222.1, Linux 2.4.27 vs. eth1, 192.168.222.2,  Linux 2.6.11;
-> > > > MTU is 170 for both) and I'm trying to ping one another.
-> > >
-> > > Linux 2.4.27 kernels eth1394 is compatible only to linux 2.4 and to
-> > > nothing else. Linux 2.6 works fine with other Linux2.6, WinXP and Mac=
-OS.
-> > >
-> > > So you need to upgrade the 2.4 kernel to 2.6
-> > >
-> > >   /Arne
-> > >
-> >
-> >
-> > -------------------------------------------------------
-> > SF email is sponsored by - The IT Product Guide
-> > Read honest & candid reviews on hundreds of IT Products from real users.
-> > Discover which products truly live up to the hype. Start reading now.
-> > http://ads.osdn.com/?ad_ide95&alloc_id=14396&op=3Dclick
-> > _______________________________________________
-> > mailing list linux1394-devel@lists.sourceforge.net
-> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->=20
->
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+--------------070609040203040507070603
+Content-Type: text/x-patch;
+ name="ohci1394_tlabel_dbgmsg.diff"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="ohci1394_tlabel_dbgmsg.diff"
+
+Index: trunk/ohci1394.c
+===================================================================
+--- trunk/ohci1394.c	(Revision 1273)
++++ trunk/ohci1394.c	(Arbeitskopie)
+@@ -2691,7 +2691,7 @@
+ 				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>16)&0x1f,
+ 				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>21)&0x3,
+ 				tcode, length, d->ctx,
+-				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>10)&0x3f);
++				(cond_le32_to_cpu(d->spb[0], ohci->no_swap_incoming)>>10)&0x3f);
+ 
+ 			ack = (((cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>16)&0x1f)
+ 				== 0x11) ? 1 : 0;
+@@ -2754,7 +2754,7 @@
+ 				       d->ctx);
+ 			else
+ 				DBGMSG("Packet sent to node %d tcode=0x%X tLabel="
+-				       "0x%02X ack=0x%X spd=%d dataLength=%d ctx=%d",
++				       "%d ack=0x%X spd=%d dataLength=%d ctx=%d",
+ 				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])>>16)&0x3f,
+ 				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])>>4)&0xf,
+ 				       (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])>>10)&0x3f,
+@@ -2763,7 +2763,7 @@
+ 				       d->ctx);
+ 		else
+ 			DBGMSG("Packet sent to node %d tcode=0x%X tLabel="
+-			       "0x%02X ack=0x%X spd=%d data=0x%08X ctx=%d",
++			       "%d ack=0x%X spd=%d data=0x%08X ctx=%d",
+                                 (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])
+                                         >>16)&0x3f,
+                                 (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])
+Index: branches/linux-2.4/ohci1394.c
+===================================================================
+--- branches/linux-2.4/ohci1394.c	(Revision 1273)
++++ branches/linux-2.4/ohci1394.c	(Arbeitskopie)
+@@ -2657,7 +2657,7 @@
+ 				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>16)&0x1f,
+ 				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>21)&0x3,
+ 				tcode, length, d->ctx,
+-				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>10)&0x3f);
++				(cond_le32_to_cpu(d->spb[0], ohci->no_swap_incoming)>>10)&0x3f);
+ 
+ 			ack = (((cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>16)&0x1f)
+ 				== 0x11) ? 1 : 0;
+@@ -2737,7 +2737,7 @@
+ 		else 
+ 			DBGMSG(ohci->id,
+ 			       "Packet sent to node %d tcode=0x%X tLabel="
+-			       "0x%02X ack=0x%X spd=%d data=0x%08X ctx=%d", 
++			       "%d ack=0x%X spd=%d data=0x%08X ctx=%d", 
+                                 (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[1])
+                                         >>16)&0x3f,
+                                 (le32_to_cpu(d->prg_cpu[d->sent_ind]->data[0])
+
+--------------070609040203040507070603--
 
 
 
