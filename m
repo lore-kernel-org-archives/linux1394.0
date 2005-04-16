@@ -1,31 +1,115 @@
-Message-ID: <426162AA.40901@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jesper Juhl <juhl-lkml@dif.dk>
+Subject: [PATCH] ieee1394: remove NULL checks prior to kfree in ieee1394,
+ kfree handles null pointers fine.
+Message-ID: <Pine.LNX.4.62.0504161748560.2480@dragon.hyggekrogen.localhost>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ohci1394: tlabels misprinted in DBGMSG
-References: <42558B72.5040408@s5r6.in-berlin.de> <4260D53F.4000007@s5r6.in-berlin.de>
-In-Reply-To: <4260D53F.4000007@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 16 12:10:07 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Apr 16 08:53:01 2005
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Jody McIntyre <scjody@steamballoon.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote:
-> -				(cond_le32_to_cpu(d->spb[length/4-1], ohci->no_swap_incoming)>>10)&0x3f);
-> +				(cond_le32_to_cpu(d->spb[0], ohci->no_swap_incoming)>>10)&0x3f);
+This patch removes redundant NULL pointer checks before kfree() in all of drivers/ieee1394/
 
-I just realized we discussed this already in January. I actually had 
-forgotten about it. The patch I posted at that time was incorrect.
-http://marc.theaimsgroup.com/?l=linux1394-devel&m=110547896425005
+Signed-off-by: Jesper Juhl <juhl-lkml@dif.dk>
+---
 
-Please apply this new patch (to 2.6 and 2.4). The current logging is 
-plainly wrong as everybody can verify quickly. Witness the bogus debug 
-logs that are coming in at linux1394-{devel,user} all the time.
+ drivers/ieee1394/nodemgr.c   |    3 +--
+ drivers/ieee1394/ohci1394.c  |    2 +-
+ drivers/ieee1394/video1394.c |   29 ++++++++---------------------
+ 3 files changed, 10 insertions(+), 24 deletions(-)
+
+
+diff -upr linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/nodemgr.c linux-2.6.12-rc2-mm3/drivers/ieee1394/nodemgr.c
+--- linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/nodemgr.c	2005-04-11 21:20:41.000000000 +0200
++++ linux-2.6.12-rc2-mm3/drivers/ieee1394/nodemgr.c	2005-04-16 17:44:23.000000000 +0200
+@@ -1006,8 +1006,7 @@ static struct unit_directory *nodemgr_pr
+ 	return ud;
+ 
+ unit_directory_error:
+-	if (ud != NULL)
+-		kfree(ud);
++	kfree(ud);
+ 	return NULL;
+ }
+ 
+diff -upr linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/ohci1394.c linux-2.6.12-rc2-mm3/drivers/ieee1394/ohci1394.c
+--- linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/ohci1394.c	2005-04-05 21:21:24.000000000 +0200
++++ linux-2.6.12-rc2-mm3/drivers/ieee1394/ohci1394.c	2005-04-16 17:44:48.000000000 +0200
+@@ -2893,7 +2893,7 @@ static void free_dma_rcv_ctx(struct dma_
+ 		kfree(d->prg_cpu);
+ 		kfree(d->prg_bus);
+ 	}
+-	if (d->spb) kfree(d->spb);
++	kfree(d->spb);
+ 
+ 	/* Mark this context as freed. */
+ 	d->ohci = NULL;
+diff -upr linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/video1394.c linux-2.6.12-rc2-mm3/drivers/ieee1394/video1394.c
+--- linux-2.6.12-rc2-mm3-orig/drivers/ieee1394/video1394.c	2005-04-11 21:20:41.000000000 +0200
++++ linux-2.6.12-rc2-mm3/drivers/ieee1394/video1394.c	2005-04-16 17:47:03.000000000 +0200
+@@ -180,23 +180,13 @@ static int free_dma_iso_ctx(struct dma_i
+ 		kfree(d->prg_reg);
+ 	}
+ 
+-	if (d->ir_prg)
+-		kfree(d->ir_prg);
+-
+-	if (d->it_prg)
+-		kfree(d->it_prg);
+-
+-	if (d->buffer_status)
+-		kfree(d->buffer_status);
+-	if (d->buffer_time)
+-		kfree(d->buffer_time);
+-	if (d->last_used_cmd)
+-		kfree(d->last_used_cmd);
+-	if (d->next_buffer)
+-		kfree(d->next_buffer);
+-
++	kfree(d->ir_prg);
++	kfree(d->it_prg);
++	kfree(d->buffer_status);
++	kfree(d->buffer_time);
++	kfree(d->last_used_cmd);
++	kfree(d->next_buffer);
+ 	list_del(&d->link);
+-
+ 	kfree(d);
+ 
+ 	return 0;
+@@ -1060,8 +1050,7 @@ static int __video1394_ioctl(struct file
+ 			PRINT(KERN_ERR, ohci->host->id,
+ 			      "Buffer %d is already used",v.buffer);
+ 			spin_unlock_irqrestore(&d->lock,flags);
+-			if (psizes)
+-				kfree(psizes);
++			kfree(psizes);
+ 			return -EBUSY;
+ 		}
+ 
+@@ -1116,9 +1105,7 @@ static int __video1394_ioctl(struct file
+ 			}
+ 		}
+ 
+-		if (psizes)
+-			kfree(psizes);
+-
++		kfree(psizes);
+ 		return 0;
+ 
+ 	}
+
+
+
 -- 
-Stefan Richter
--=====-=-=-= -=-- =----
-http://arcgraph.de/sr/
+Jesper Juhl
+
+PS. Please CC: me on replies as I'm not subscribed to the linux1394-devel list.
+
+
 
 
 
