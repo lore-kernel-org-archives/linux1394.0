@@ -1,85 +1,59 @@
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] drivers/ieee1394/: remove unneeded EXPORT_SYMBOL's
-Message-ID: <20050417195706.GD3625@stusta.de>
-Mime-Version: 1.0
+Message-ID: <426237C9.7030900@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: 1394 hang on SiS chipset
+References: <4257C68E.7010908@informatik.uni-bremen.de>
+In-Reply-To: <4257C68E.7010908@informatik.uni-bremen.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 17 12:58:01 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Apr 17 03:18:42 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, scjody@steamballoon.com
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-This patch removes unneeded EXPORT_SYMBOL's.
+Arne Caspari wrote:
+> "Running dma failed because Node ID is not valid"
+> 
+> This happens only, when I perform the following actions:
+> 
+> 1.) Power up the system
+> 2.) Connect the device to the system and power it externally.
+> 3.) Power down the system and remove the power cable and keep the 
+> external device powered
+> 4.) wait at least 10 seconds
+> 5.) Replug power cable and power up system
+> 
+> After that, the devices are not accessible. 'gscanbus' hangs forever if 
+> it is started in this situation and can not be killed. The devices stay 
+> inaccessible no matter if I reboot or power down the system and start it 
+> again. But when I remove the firewire cable and replug it, firewire 
+> works as normal!
+> 
+> Since this system is used in an unmaintained Kiosk system, it is 
+> important to power up reliably.
+> 
+> I tried to unload/reload the modules and also to generate bus-resets 
+> with libraw1394 but no success.
 
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
+Another thought. The iDValid bit should be set as soon as the tree ID 
+phase is over, i.e. after a bus reset/ power reset, just before a selfID 
+complete event. I don't know whether our code would access the node ID 
+register before tree identification was completed and would then become 
+unable to serve self ID complete interrupts. That would of course be a bug.
 
----
+But if it is a hardware bug of the Saintsong Latte and you must use the 
+Saintsong, would it help to power up the DFG/1394 a little later than 
+the Saintsong? There are power terminals available which switch their 
+ports on one after another, for example if too much startup current has 
+to be avoided or in order to power up a computer later than its peripherals.
 
- drivers/ieee1394/ieee1394_core.c |   16 ----------------
- 1 files changed, 16 deletions(-)
-
---- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_core.c.old	2005-04-17 20:49:31.000000000 +0200
-+++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_core.c	2005-04-17 20:57:34.000000000 +0200
-@@ -1225,9 +1225,7 @@
- EXPORT_SYMBOL(hpsb_set_packet_complete_task);
- EXPORT_SYMBOL(hpsb_alloc_packet);
- EXPORT_SYMBOL(hpsb_free_packet);
--EXPORT_SYMBOL(hpsb_send_phy_config);
- EXPORT_SYMBOL(hpsb_send_packet);
--EXPORT_SYMBOL(hpsb_send_packet_and_wait);
- EXPORT_SYMBOL(hpsb_reset_bus);
- EXPORT_SYMBOL(hpsb_bus_reset);
- EXPORT_SYMBOL(hpsb_selfid_received);
-@@ -1246,9 +1244,6 @@
- EXPORT_SYMBOL(hpsb_make_lock64packet);
- EXPORT_SYMBOL(hpsb_make_phypacket);
- EXPORT_SYMBOL(hpsb_make_isopacket);
--EXPORT_SYMBOL(hpsb_read);
--EXPORT_SYMBOL(hpsb_write);
--EXPORT_SYMBOL(hpsb_lock);
- EXPORT_SYMBOL(hpsb_packet_success);
- 
- /** highlevel.c **/
-@@ -1265,8 +1260,6 @@
- EXPORT_SYMBOL(hpsb_set_hostinfo_key);
- EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
- EXPORT_SYMBOL(hpsb_set_hostinfo);
--EXPORT_SYMBOL(highlevel_add_host);
--EXPORT_SYMBOL(highlevel_remove_host);
- EXPORT_SYMBOL(highlevel_host_reset);
- 
- /** nodemgr.c **/
-@@ -1275,7 +1268,6 @@
- EXPORT_SYMBOL(hpsb_register_protocol);
- EXPORT_SYMBOL(hpsb_unregister_protocol);
- EXPORT_SYMBOL(ieee1394_bus_type);
--EXPORT_SYMBOL(nodemgr_for_each_host);
- 
- /** csr.c **/
- EXPORT_SYMBOL(hpsb_update_config_rom);
-@@ -1312,19 +1304,11 @@
- EXPORT_SYMBOL(hpsb_iso_recv_flush);
- 
- /** csr1212.c **/
--EXPORT_SYMBOL(csr1212_create_csr);
--EXPORT_SYMBOL(csr1212_init_local_csr);
--EXPORT_SYMBOL(csr1212_new_immediate);
- EXPORT_SYMBOL(csr1212_new_directory);
--EXPORT_SYMBOL(csr1212_associate_keyval);
- EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
--EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
- EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
- EXPORT_SYMBOL(csr1212_release_keyval);
--EXPORT_SYMBOL(csr1212_destroy_csr);
- EXPORT_SYMBOL(csr1212_read);
--EXPORT_SYMBOL(csr1212_generate_csr_image);
- EXPORT_SYMBOL(csr1212_parse_keyval);
--EXPORT_SYMBOL(csr1212_parse_csr);
- EXPORT_SYMBOL(_csr1212_read_keyval);
- EXPORT_SYMBOL(_csr1212_destroy_keyval);
-
+Or would it help if you put a repeater or hub between PC and DFG/1394? 
+(You could first try with a FireWire disk or perhaps even another PC if 
+you don't have access to a repeater or hub.)
+-- 
+Stefan Richter
+-=====-=-=-= -=-- =---=
+http://arcgraph.de/sr/
 
 
 
