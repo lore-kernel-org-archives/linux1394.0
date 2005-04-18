@@ -1,62 +1,35 @@
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] drivers/ieee1394/ieee1394_transactions.c: possible cleanups
-Message-ID: <20050419004523.GK5489@stusta.de>
-Mime-Version: 1.0
+Message-ID: <426420CD.9060207@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: 1394 hang on SiS chipset
+References: <4257C68E.7010908@informatik.uni-bremen.de> <426237C9.7030900@s5r6.in-berlin.de> <42636F31.6030000@informatik.uni-bremen.de> <4263EFC7.8000603@s5r6.in-berlin.de> <D175EAAB-3177-47A9-9CEE-A57C37B1E5F4@mac.com> <426412D3.6060507@informatik.uni-bremen.de>
+In-Reply-To: <426412D3.6060507@informatik.uni-bremen.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 18 17:46:21 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Apr 18 14:05:13 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, scjody@steamballoon.com
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-This patch contains the following possible cleanups:
-- #if 0 the following unused global functions:
-  - hpsb_lock
-  - hpsb_send_gasp
-- ieee1394_transactions.h: remove the stale hpsb_lock64 prototype
+> Niels wrote:
+>> Arne - did you try clearing the computer's contender bit and then  
+>> cause a bus reset?
 
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
+I have doubts that this would bring it nearer a usable state. It seems 
+like if the link chip missed the outcome of the tree identification 
+phase. Or the bus went into tree identification but the controller did 
+not issue a bus reset interrupt before invalidating its nodeID register. 
+Or something.
 
----
+>> I don't know how you'd do that on linux.
 
- drivers/ieee1394/ieee1394_transactions.c |    3 +++
- drivers/ieee1394/ieee1394_transactions.h |    7 -------
- 2 files changed, 3 insertions(+), 7 deletions(-)
-
---- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h.old	2005-04-19 00:24:13.000000000 +0200
-+++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h	2005-04-19 00:25:00.000000000 +0200
-@@ -53,12 +53,5 @@
- 	      u64 addr, quadlet_t *buffer, size_t length);
- int hpsb_write(struct hpsb_host *host, nodeid_t node, unsigned int generation,
- 	       u64 addr, quadlet_t *buffer, size_t length);
--int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
--	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg);
--int hpsb_lock64(struct hpsb_host *host, nodeid_t node, unsigned int generation,
--		u64 addr, int extcode, octlet_t *data, octlet_t arg);
--int hpsb_send_gasp(struct hpsb_host *host, int channel, unsigned int generation,
--                   quadlet_t *buffer, size_t length, u32 specifier_id,
--                   unsigned int version);
- 
- #endif /* _IEEE1394_TRANSACTIONS_H */
---- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c.old	2005-04-19 00:24:31.000000000 +0200
-+++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c	2005-04-19 00:24:51.000000000 +0200
-@@ -535,6 +535,7 @@
-         return retval;
- }
- 
-+#if 0
- 
- int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
- 	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg)
-@@ -599,3 +600,5 @@
- 
- 	return retval;
- }
-+
-+#endif  /*  0  */
-
+There was an option added to ieee1394 (and the low-level drivers) that 
+lets you disable IRM capability. Similar points in the code would have 
+to be modified to remove cycle master capability.
+-- 
+Stefan Richter
+-=====-=-=-= -=-- =--=-
+http://arcgraph.de/sr/
 
 
 
