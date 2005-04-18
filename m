@@ -1,28 +1,37 @@
-Message-ID: <4263EFC7.8000603@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: 1394 hang on SiS chipset
-References: <4257C68E.7010908@informatik.uni-bremen.de> <426237C9.7030900@s5r6.in-berlin.de> <42636F31.6030000@informatik.uni-bremen.de>
-In-Reply-To: <42636F31.6030000@informatik.uni-bremen.de>
+Subject: Re: Question about 1394 driver support
+From: Damien Douxchamps <damien@douxchamps.net>
+In-Reply-To: <20050418101515.86985.qmail@web17116.mail.tpe.yahoo.com>
+References: <20050418101515.86985.qmail@web17116.mail.tpe.yahoo.com>
+Message-Id: <1113824639.2460.2.camel@spiff>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 18 10:35:26 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Apr 18 04:46:52 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: alexjoyee <alexjoyee@yahoo.com.tw>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-Arne Caspari wrote:
-> They now manufacture a relay that 
-> plugs onto the parallel port of the computer that allows to switch off 
-> the power to the device :-P
+On Mon, 2005-04-18 at 18:15 +0800, alexjoyee wrote:
+> Dear All, 
+>    I would like to do some testing about 1394 on
+> Linux. I have a 1394 Webcam and a 1394 DV. Are there
+> 1394 drivers to support webcam and DV ?? Where can i
+> get them? And which ap can show the video image?
 
-OTOH they could simply replace the thing by the new small-form-factor 
-offer from Apple. It doesn't feature a parallel port, but maybe its 
-FireWire port actually works.
+For the webcam have a look at coriander. For the DV camera get Kino.
+More info on http://www.linux1394.org, http://kino.schirmacher.de and
+http://www.tele.ucl.ac.be/PEOPLE/DOUXCHAMPS/ieee1394/coriander/
+
+Damien
+
 -- 
-Stefan Richter
--=====-=-=-= -=-- =--=-
-http://arcgraph.de/sr/
+  _    Damien 'Takahara' Douxchamps, PhD
+ ('-   Post-doctoral investigator
+ //\   Image Processing Group, Nara Institute of Science and Technology
+ V_/_  http://chihara.aist-nara.ac.jp/
+
+
 
 
 
