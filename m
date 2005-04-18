@@ -1,40 +1,62 @@
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: 1394 hang on SiS chipset
-Message-Id: <20050418230827.0b5d8583.billfink@mindspring.com>
-In-Reply-To: <4264109C.6070304@informatik.uni-bremen.de>
-References: <4257C68E.7010908@informatik.uni-bremen.de>
-	<426237C9.7030900@s5r6.in-berlin.de>
-	<42636F31.6030000@informatik.uni-bremen.de>
-	<4263EFC7.8000603@s5r6.in-berlin.de>
-	<4264109C.6070304@informatik.uni-bremen.de>
+From: Adrian Bunk <bunk@stusta.de>
+Subject: [2.6 patch] drivers/ieee1394/ieee1394_transactions.c: possible cleanups
+Message-ID: <20050419004523.GK5489@stusta.de>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 18 20:09:13 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Mon Apr 18 17:46:21 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arne Caspari <arnem@informatik.uni-bremen.de>
-Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net
+To: bcollins@debian.org, scjody@steamballoon.com
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, 18 Apr 2005, Arne Caspari wrote:
+This patch contains the following possible cleanups:
+- #if 0 the following unused global functions:
+  - hpsb_lock
+  - hpsb_send_gasp
+- ieee1394_transactions.h: remove the stale hpsb_lock64 prototype
 
-> Stefan Richter wrote:
-> > Arne Caspari wrote:
-> > 
-> >> They now manufacture a relay that plugs onto the parallel port of the 
-> >> computer that allows to switch off the power to the device :-P
-> > 
-> > 
-> > OTOH they could simply replace the thing by the new small-form-factor 
-> > offer from Apple. It doesn't feature a parallel port, but maybe its 
-> > FireWire port actually works.
-> 
-> That was what I said also but apparently they need the serial port to 
-> control a camera zoom/pan/tilt unit which the apple does not offer.
+Signed-off-by: Adrian Bunk <bunk@stusta.de>
 
-How about a USB to serial adapter?
+---
 
-						-Bill
+ drivers/ieee1394/ieee1394_transactions.c |    3 +++
+ drivers/ieee1394/ieee1394_transactions.h |    7 -------
+ 2 files changed, 3 insertions(+), 7 deletions(-)
+
+--- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h.old	2005-04-19 00:24:13.000000000 +0200
++++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h	2005-04-19 00:25:00.000000000 +0200
+@@ -53,12 +53,5 @@
+ 	      u64 addr, quadlet_t *buffer, size_t length);
+ int hpsb_write(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+ 	       u64 addr, quadlet_t *buffer, size_t length);
+-int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+-	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg);
+-int hpsb_lock64(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+-		u64 addr, int extcode, octlet_t *data, octlet_t arg);
+-int hpsb_send_gasp(struct hpsb_host *host, int channel, unsigned int generation,
+-                   quadlet_t *buffer, size_t length, u32 specifier_id,
+-                   unsigned int version);
+ 
+ #endif /* _IEEE1394_TRANSACTIONS_H */
+--- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c.old	2005-04-19 00:24:31.000000000 +0200
++++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c	2005-04-19 00:24:51.000000000 +0200
+@@ -535,6 +535,7 @@
+         return retval;
+ }
+ 
++#if 0
+ 
+ int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+ 	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg)
+@@ -599,3 +600,5 @@
+ 
+ 	return retval;
+ }
++
++#endif  /*  0  */
+
 
 
 
