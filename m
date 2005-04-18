@@ -1,35 +1,172 @@
-Message-ID: <426420CD.9060207@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <42641E25.20505@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: 1394 hang on SiS chipset
-References: <4257C68E.7010908@informatik.uni-bremen.de> <426237C9.7030900@s5r6.in-berlin.de> <42636F31.6030000@informatik.uni-bremen.de> <4263EFC7.8000603@s5r6.in-berlin.de> <D175EAAB-3177-47A9-9CEE-A57C37B1E5F4@mac.com> <426412D3.6060507@informatik.uni-bremen.de>
-In-Reply-To: <426412D3.6060507@informatik.uni-bremen.de>
+Subject: Re: [Freebob-devel] firmware version
+References: <20050405173848.GU1111@conscoop.ottawa.on.ca> <4252FB57.90909@joow.be> <20050413201704.GC1111@conscoop.ottawa.on.ca>
+In-Reply-To: <20050413201704.GC1111@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 18 14:05:13 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Apr 18 13:52:22 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: freebob-devel@lists.sourceforge.net, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> Niels wrote:
->> Arne - did you try clearing the computer's contender bit and then  
->> cause a bus reset?
+This seems to solve the problem.
 
-I have doubts that this would bring it nearer a usable state. It seems 
-like if the link chip missed the outcome of the tree identification 
-phase. Or the bus went into tree identification but the controller did 
-not issue a bus reset interrupt before invalidating its nodeID register. 
-Or something.
+Jody McIntyre wrote:
 
->> I don't know how you'd do that on linux.
+>Pieter,
+>
+>Please try this patch and let me know if it fixes the problem.  I've
+>tested it with legacy- and non-legacy ISO receive (including
+>test-freebob-iso) and it works for me.  Note that running legacy ISO
+>receives with verbose debugging on is a fairly bad idea because every
+>ISO packet hits dmesg.
+>
+>
+>
+>Fix non-legacy multichannel ISO receive, broken by Parag Wardukar's
+>allocation fix.  Multichannel ISO receive still sucks; it should be possible
+>to use both legacy and non-legacy modes at the same time, but with this
+>patch, things are no worse than they were in 2.6.11 and allocation is
+>still done at the correct time.
+>
+>Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
+>
+>Index: 1394-dev/drivers/ieee1394/ohci1394.c
+>===================================================================
+>--- 1394-dev.orig/drivers/ieee1394/ohci1394.c	2005-04-11 11:19:26.000000000 -0400
+>+++ 1394-dev/drivers/ieee1394/ohci1394.c	2005-04-13 15:55:11.000000000 -0400
+>@@ -539,10 +539,8 @@ static void ohci_initialize(struct ti_oh
+> 	initialize_dma_trm_ctx(&ohci->at_req_context);
+> 	initialize_dma_trm_ctx(&ohci->at_resp_context);
+> 	
+>-	/* Initialize IR Legacy DMA */
+>+	/* Initialize IR Legacy DMA channel mask */
+> 	ohci->ir_legacy_channels = 0;
+>-	initialize_dma_rcv_ctx(&ohci->ir_legacy_context, 1);
+>-	DBGMSG("ISO receive legacy context activated");
+> 
+> 	/*
+> 	 * Accept AT requests from all nodes. This probably
+>@@ -1032,6 +1030,8 @@ static int ohci_devctl(struct hpsb_host 
+> 	case ISO_LISTEN_CHANNEL:
+>         {
+> 		u64 mask;
+>+		struct dma_rcv_ctx *d = &ohci->ir_legacy_context;
+>+		int ir_legacy_active;
+> 
+> 		if (arg<0 || arg>63) {
+> 			PRINT(KERN_ERR,
+>@@ -1052,9 +1052,37 @@ static int ohci_devctl(struct hpsb_host 
+> 			return -EFAULT;
+> 		}
+> 
+>+		ir_legacy_active = ohci->ir_legacy_channels;
+>+
+> 		ohci->ISO_channel_usage |= mask;
+> 		ohci->ir_legacy_channels |= mask;
+> 
+>+                spin_unlock_irqrestore(&ohci->IR_channel_lock, flags);
+>+
+>+		if (!ir_legacy_active) {
+>+			if (ohci1394_register_iso_tasklet(ohci,
+>+					  &ohci->ir_legacy_tasklet) < 0) {
+>+				PRINT(KERN_ERR, "No IR DMA context available");
+>+				return -EBUSY;
+>+			}
+>+
+>+			/* the IR context can be assigned to any DMA context
+>+			 * by ohci1394_register_iso_tasklet */
+>+			d->ctx = ohci->ir_legacy_tasklet.context;
+>+			d->ctrlSet = OHCI1394_IsoRcvContextControlSet +
+>+				32*d->ctx;
+>+			d->ctrlClear = OHCI1394_IsoRcvContextControlClear +
+>+				32*d->ctx;
+>+			d->cmdPtr = OHCI1394_IsoRcvCommandPtr + 32*d->ctx;
+>+			d->ctxtMatch = OHCI1394_IsoRcvContextMatch + 32*d->ctx;
+>+
+>+			initialize_dma_rcv_ctx(&ohci->ir_legacy_context, 1);
+>+
+>+			PRINT(KERN_ERR, "IR legacy activated");
+>+		}
+>+
+>+                spin_lock_irqsave(&ohci->IR_channel_lock, flags);
+>+
+> 		if (arg>31)
+> 			reg_write(ohci, OHCI1394_IRMultiChanMaskHiSet,
+> 				  1<<(arg-32));
+>@@ -1101,6 +1129,12 @@ static int ohci_devctl(struct hpsb_host 
+> 
+>                 spin_unlock_irqrestore(&ohci->IR_channel_lock, flags);
+>                 DBGMSG("Listening disabled on channel %d", arg);
+>+
+>+		if (ohci->ir_legacy_channels == 0) {
+>+			stop_dma_rcv_ctx(&ohci->ir_legacy_context);
+>+			DBGMSG("ISO legacy receive context stopped");
+>+		}
+>+
+>                 break;
+>         }
+> 	default:
+>@@ -1270,8 +1304,10 @@ static int ohci_iso_recv_init(struct hps
+> 				                       OHCI_ISO_RECEIVE,
+> 				  ohci_iso_recv_task, (unsigned long) iso);
+> 
+>-	if (ohci1394_register_iso_tasklet(recv->ohci, &recv->task) < 0)
+>+	if (ohci1394_register_iso_tasklet(recv->ohci, &recv->task) < 0) {
+>+		ret = -EBUSY;
+> 		goto err;
+>+	}
+> 
+> 	recv->task_active = 1;
+> 
+>@@ -1896,8 +1932,10 @@ static int ohci_iso_xmit_init(struct hps
+> 	ohci1394_init_iso_tasklet(&xmit->task, OHCI_ISO_TRANSMIT,
+> 				  ohci_iso_xmit_task, (unsigned long) iso);
+> 
+>-	if (ohci1394_register_iso_tasklet(xmit->ohci, &xmit->task) < 0)
+>+	if (ohci1394_register_iso_tasklet(xmit->ohci, &xmit->task) < 0) {
+>+		ret = -EBUSY;
+> 		goto err;
+>+	}
+> 
+> 	xmit->task_active = 1;
+> 
+>@@ -2999,20 +3037,6 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
+> 		ohci1394_init_iso_tasklet(&ohci->ir_legacy_tasklet,
+> 					  OHCI_ISO_MULTICHANNEL_RECEIVE,
+> 					  dma_rcv_tasklet, (unsigned long) d);
+>-		if (ohci1394_register_iso_tasklet(ohci,
+>-						  &ohci->ir_legacy_tasklet) < 0) {
+>-			PRINT(KERN_ERR, "No IR DMA context available");
+>-			free_dma_rcv_ctx(d);
+>-			return -EBUSY;
+>-		}
+>-
+>-		/* the IR context can be assigned to any DMA context
+>-		 * by ohci1394_register_iso_tasklet */
+>-		d->ctx = ohci->ir_legacy_tasklet.context;
+>-		d->ctrlSet = OHCI1394_IsoRcvContextControlSet + 32*d->ctx;
+>-		d->ctrlClear = OHCI1394_IsoRcvContextControlClear + 32*d->ctx;
+>-		d->cmdPtr = OHCI1394_IsoRcvCommandPtr + 32*d->ctx;
+>-		d->ctxtMatch = OHCI1394_IsoRcvContextMatch + 32*d->ctx;
+> 	} else {
+> 		d->ctrlSet = context_base + OHCI1394_ContextControlSet;
+> 		d->ctrlClear = context_base + OHCI1394_ContextControlClear;
+>@@ -3413,7 +3437,6 @@ static void ohci1394_pci_remove(struct p
+> 
+> 	switch (ohci->init_state) {
+> 	case OHCI_INIT_DONE:
+>-		stop_dma_rcv_ctx(&ohci->ir_legacy_context);
+> 		hpsb_remove_host(ohci->host);
+> 
+> 		/* Clear out BUS Options */
+>
+>  
+>
 
-There was an option added to ieee1394 (and the low-level drivers) that 
-lets you disable IRM capability. Similar points in the code would have 
-to be modified to remove cycle master capability.
--- 
-Stefan Richter
--=====-=-=-= -=-- =--=-
-http://arcgraph.de/sr/
 
 
 
