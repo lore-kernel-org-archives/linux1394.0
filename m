@@ -1,67 +1,37 @@
-Subject: Re: question about 1394 webcam
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050420131854.16839.qmail@web17109.mail.tpe.yahoo.com>
-References: <20050420131854.16839.qmail@web17109.mail.tpe.yahoo.com>
-Message-Id: <1114014055.5781.26.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Content-class: urn:content-classes:message
+MIME-Version: 1.0
+Subject: RE: memory mapped I/O / DMA for ISO streams
+Message-ID: <C9A1B02029670844947B59B973D692D9793467@FRQWOLEX01.frequentis.frq>
+From: "ACHTER Lucien" <Lucien.ACHTER@frequentis.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 20 09:23:32 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Apr 20 07:03:11 2005
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: alexjoyee <alexjoyee@yahoo.com.tw>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-This belongs on the user list, not devel.
+=20
 
-On Wed, 2005-04-20 at 21:18 +0800, alexjoyee wrote:
-> Hi all, 
->    I would like to use my iBot 1394 webcam on linux. I
-> use dvgrab and libdc to show image, but some error
+-----Original Message-----
+From: linux1394-devel-admin@lists.sourceforge.net
+[mailto:linux1394-devel-admin@lists.sourceforge.net] On Behalf Of Dan Denne=
+dy
+Sent: Dienstag, 19. April 2005 22:22
+To: Pieter Palmers
+Cc: Linux1394-Devel
+Subject: Re: memory mapped I/O / DMA for ISO streams
 
-You can not use dvgrab with an iBot. See the FAQ on linux1394.org.
+> The output rate is controlled by the iso data rate (S100, S200, or S400),
+the packet size, and empty packets. > > This is all encapsulated with
+libiec61883.=20
 
-> ----------------------------------
-> [root@localhost examples]# ./dc1394_multiview
-> Unable to aquire a raw1394 handle
-> : No such file or directory
-> did you load the drivers?
+How can i set the iso transfer speed to S800 for 1394b nodes ?
+There's no define for it in raw1394.h, although the low level modules suppo=
+rt
+S800.
+Can i simply use 0x03 (=3DS800) ?
 
-Well, did you? Do you understand how to determine if the driver is
-loaded and the proper /dev/... files are setup?
-
-> Could you tell how to do and let me be able to use my
-> 1394webcam on linux??
-
-I will address this at a high, user-level since it appears that you are
-a beginner. Apparantly, you are using a 2.6 kernel that has broken
-support for IEEE 1394 hotplug and related things (/dev/...) that would
-take care of most things for you automatically. Currently, that includes
-all released 2.6 kernels. Only the next major kernel release (2.6.12)
-fixes these things. Unfortunately, popular distros are providing the 2.6
-kernel without addressing many applications that are impacted by all of
-its changes. Also, unfortunately, our project slacked and failed to
-address this during the 2.5 development time period. (Yes, I am part of
-the problem too.)
-
-Consequently, you get to experience yet again what makes Linux suck for
-general purpose usage--poor management. Since I am a developer and power
-user, I do not have enough exposure to distros from the user perspective
-to recommend one that mostly JustWorks especially with respect to
-desktop and multimedia usage and which uses kernel 2.4 by default or
-uses kernel 2.6 but addresses the details especially for IEEE 1394. 
-
-Do you want the details on how to make this work without having to
-switch to a better-managed distro? There is plenty of information on our
-website and in the mailing list archives if you would please take the
-time to research it.
-
-Quick tip: load the raw1394 and video1394 drivers and make sure
-the /dev/... files are setup according to the respective pages on
-linux1394.org. If you do that and still get an error with
-dc1394_multiview, then send a message to linux1394-user@lists.sf.net
-with the error message and in your message, demonstrate that the drivers
-are loaded and /dev is setup correctly.
 
 
 
