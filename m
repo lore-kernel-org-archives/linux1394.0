@@ -1,39 +1,67 @@
-Content-class: urn:content-classes:message
+Message-ID: <20050420131854.16839.qmail@web17109.mail.tpe.yahoo.com>
+From: alexjoyee <alexjoyee@yahoo.com.tw>
+Subject: question about 1394 webcam
 MIME-Version: 1.0
-Subject: RE: memory mapped I/O / DMA for ISO streams
-Message-ID: <C9A1B02029670844947B59B973D692D9793467@FRQWOLEX01.frequentis.frq>
-From: "ACHTER Lucien" <Lucien.ACHTER@frequentis.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 20 07:03:11 2005
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed Apr 20 06:20:23 2005
+Content-Type: text/plain; charset=big5
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-=20
+Hi all, 
+   I would like to use my iBot 1394 webcam on linux. I
+use dvgrab and libdc to show image, but some error
+message orrour as following: 
 
------Original Message-----
-From: linux1394-devel-admin@lists.sourceforge.net
-[mailto:linux1394-devel-admin@lists.sourceforge.net] On Behalf Of Dan Denne=
-dy
-Sent: Dienstag, 19. April 2005 22:22
-To: Pieter Palmers
-Cc: Linux1394-Devel
-Subject: Re: memory mapped I/O / DMA for ISO streams
+----------------------------------
+[root@localhost examples]# ./dc1394_multiview
+Unable to aquire a raw1394 handle
+: No such file or directory
+did you load the drivers?
+: Illegal seek
 
-> The output rate is controlled by the iso data rate (S100, S200, or S400),
-the packet size, and empty packets. > > This is all encapsulated with
-libiec61883.=20
+Dmesg 
 
-How can i set the iso transfer speed to S800 for 1394b nodes ?
-There's no define for it in raw1394.h, although the low level modules suppo=
-rt
-S800.
-Can i simply use 0x03 (=3DS800) ?
+ohci1394: fw-host0: Inserting packet for node
+0-63:1023, tlabel=3, tcode=0x0, speed=0
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt
+status=0x00008011
+ohci1394: fw-host0: Packet sent to node 63 tcode=0x0
+tLabel=0x03 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
+ohci1394: fw-host0: IntEvent: 00000020
+ohci1394: fw-host0: Got RSPkt interrupt
+status=0x00008411
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Packet received from node 0
+ack=0x11 spd=0 tcode=0x2 length=16 ctx=0 tlabel=52
+ieee1394: received packet: ffc10c20 ffc06000 00000000
+ieee1394: unsolicited response packet received - no
+tlabel match
+ieee1394: contents: ffc10c20 ffc06000 00000000
+8411d258
+ieee1394: send packet 100: 01800000 fe7fffff
+ohci1394: fw-host0: Inserting packet for node
+0-00:0000, tlabel=0, tcode=0x0, speed=0
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt
+status=0x00008011
+ohci1394: fw-host0: Packet sent to node 0 tcode=0xE
+tLabel=0x00 ack=0x11 spd=0 data=0x00000000 ctx=0
 
 
+Could you tell how to do and let me be able to use my
+1394webcam on linux??
+Thanks 
 
+
+_______________________________________________________________________
+Yahoo!奇摩電子信箱
+免費容量250MB，信件在多也不怕
+http://tw.promo.yahoo.com/mail_new/index.html
 
 
 
