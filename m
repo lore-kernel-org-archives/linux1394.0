@@ -1,61 +1,79 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [UPDATE PATCH] drivers/ieee1394/pcilynx.c: Use the DMA_32BIT_MASK constant
-Message-ID: <20050421204859.GZ1111@conscoop.ottawa.on.ca>
-References: <20050308134328.GB5311@localhost.localdomain> <20050318171424.GD3356@localhost.localdomain>
+From: Jody McIntyre <scjody@steamballoon.com>
+Subject: Re: [2.6 patch] drivers/ieee1394/ieee1394_transactions.c: possible cleanups
+Message-ID: <20050421204515.GX1111@conscoop.ottawa.on.ca>
+References: <20050419004523.GK5489@stusta.de>
 Mime-Version: 1.0
-In-Reply-To: <20050318171424.GD3356@localhost.localdomain>
+In-Reply-To: <20050419004523.GK5489@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 21 13:50:41 2005
+Date: Thu Apr 21 13:49:46 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tobias Klauser <tklauser@nuerscht.ch>
-Cc: kernel-janitors@lists.osdl.org, linux1394-devel@lists.sourceforge.net, andreas.bombe@munich.netsurf.de
+To: Adrian Bunk <bunk@stusta.de>
+Cc: bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Fri, Mar 18, 2005 at 06:14:24PM +0100, Tobias Klauser wrote:
-> The previous patch did not compile cleanly on all architectures so
-> here's a fixed one.
-> 
-> Use the DMA_32BIT_MASK constant from dma-mapping.h when calling
-> pci_set_dma_mask() or pci_set_consistent_dma_mask()
-> These patches include dma-mapping.h explicitly because it caused errors
-> on some architectures otherwise.
-> See http://marc.theaimsgroup.com/?t=108001993000001&r=1&w=2 for details
+On Tue, Apr 19, 2005 at 02:45:23AM +0200, Adrian Bunk wrote:
+> This patch contains the following possible cleanups:
+> - #if 0 the following unused global functions:
+>   - hpsb_lock
+>   - hpsb_send_gasp
+> - ieee1394_transactions.h: remove the stale hpsb_lock64 prototype
 
-Applied to our SVN and queued for 2.6.13.  Thanks!
+I also removed the EXPORT_SYMBOL of hpsb_lock, since we're not (yet?)
+accepting your earlier patch.
+
+Applied to our SVN and queued for 2.6.13.  Thanks.
 
 Jody
 
+> Signed-off-by: Adrian Bunk <bunk@stusta.de>
 > 
-> Signed-off-by: Tobias Klauser <tklauser@nuerscht.ch>
+> ---
 > 
-> --- linux-2.6.11.orig/drivers/ieee1394/pcilynx.c	2005-03-02 12:50:39.000000000 +0100
-> +++ linux-2.6.11/drivers/ieee1394/pcilynx.c	2005-03-18 16:00:11.000000000 +0100
-> @@ -43,6 +43,7 @@
->  #include <linux/fs.h>
->  #include <linux/poll.h>
->  #include <linux/kdev_t.h>
-> +#include <linux/dma-mapping.h>
->  #include <asm/byteorder.h>
->  #include <asm/atomic.h>
->  #include <asm/io.h>
-> @@ -1527,7 +1528,7 @@ static int __devinit add_card(struct pci
+>  drivers/ieee1394/ieee1394_transactions.c |    3 +++
+>  drivers/ieee1394/ieee1394_transactions.h |    7 -------
+>  2 files changed, 3 insertions(+), 7 deletions(-)
+> 
+> --- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h.old	2005-04-19 00:24:13.000000000 +0200
+> +++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.h	2005-04-19 00:25:00.000000000 +0200
+> @@ -53,12 +53,5 @@
+>  	      u64 addr, quadlet_t *buffer, size_t length);
+>  int hpsb_write(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+>  	       u64 addr, quadlet_t *buffer, size_t length);
+> -int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+> -	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg);
+> -int hpsb_lock64(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+> -		u64 addr, int extcode, octlet_t *data, octlet_t arg);
+> -int hpsb_send_gasp(struct hpsb_host *host, int channel, unsigned int generation,
+> -                   quadlet_t *buffer, size_t length, u32 specifier_id,
+> -                   unsigned int version);
 >  
->          error = -ENXIO;
+>  #endif /* _IEEE1394_TRANSACTIONS_H */
+> --- linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c.old	2005-04-19 00:24:31.000000000 +0200
+> +++ linux-2.6.12-rc2-mm3-full/drivers/ieee1394/ieee1394_transactions.c	2005-04-19 00:24:51.000000000 +0200
+> @@ -535,6 +535,7 @@
+>          return retval;
+>  }
 >  
-> -        if (pci_set_dma_mask(dev, 0xffffffff))
-> +        if (pci_set_dma_mask(dev, DMA_32BIT_MASK))
->                  FAIL("DMA address limits not supported for PCILynx hardware");
->          if (pci_enable_device(dev))
->                  FAIL("failed to enable PCILynx hardware");
+> +#if 0
+>  
+>  int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+>  	      u64 addr, int extcode, quadlet_t *data, quadlet_t arg)
+> @@ -599,3 +600,5 @@
+>  
+>  	return retval;
+>  }
+> +
+> +#endif  /*  0  */
+> 
 > 
 > 
 > -------------------------------------------------------
-> SF email is sponsored by - The IT Product Guide
-> Read honest & candid reviews on hundreds of IT Products from real users.
-> Discover which products truly live up to the hype. Start reading now.
-> http://ads.osdn.com/?ad_id=6595&alloc_id=14396&op=click
+> This SF.Net email is sponsored by: New Crystal Reports XI.
+> Version 11 adds new functionality designed to reduce time involved in
+> creating, integrating, and deploying reporting solutions. Free runtime info,
+> new features, or free trial, at: http://www.businessobjects.com/devxi/728
 > _______________________________________________
 > mailing list linux1394-devel@lists.sourceforge.net
 > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
