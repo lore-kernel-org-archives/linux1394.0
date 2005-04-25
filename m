@@ -1,25 +1,35 @@
-content-class: urn:content-classes:message
+Message-ID: <426D32E7.7060104@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: RE: [patch] rawiso buffer leak
-Message-ID: <EDA0386667E99A4CAC673109B023D2B65E12AF@exnswn2-syd.nexus.csiro.au>
-From: <Keith.Bengston@csiro.au>
+Subject: Re: What exactly does 'processing is probably too slow' mean?
+References: <57962.192.91.147.35.1114176854.squirrel@192.91.147.35> <33505.192.91.147.35.1114440747.squirrel@192.91.147.35>
+In-Reply-To: <33505.192.91.147.35.1114440747.squirrel@192.91.147.35>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 25 18:03:43 2005
-Content-Type: text/plain; charset="Windows-1252"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Apr 25 11:13:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: scjody@modernduck.com
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
->>I'm not convinced you've got this part right.
+Brian Wagener wrote:
+>> is this a problem with not having enough horsepower?
 
-You're right - it's wrong in the padding department. It's simple to fix, bu=
-t I'd like to see it run on my test system and have it ride through some pa=
-cket buffer overflows before I resubmit. That will take a day. I actually t=
-hought I was  running the patch on the test machine, but, well, oops... it =
-was slightly different code.
+I don't think there is an easy answer. While processing is "probably too 
+slow", the hardware itself most often is _not_. Furthermore, you have to 
+figure out whether "too slow" means "with too low throughput" or (and) 
+"with too high latency". I think the latter is very often the _only_ 
+problem.
 
--Keith
+Maybe there are too small buffers. Maybe there is one interrupt handler 
+which blocks other handlers too long. Maybe there is harddisk access 
+going on with PIO instead of DMA. Maybe...
+
+(This is just my uninformed opinion. I am quite ignorant about most 
+things concerning isochronous FireWire applications.)
+-- 
+Stefan Richter
+-=====-=-=-= -=-- ==--=
+http://arcgraph.de/sr/
 
 
 
