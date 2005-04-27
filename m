@@ -1,43 +1,30 @@
-Message-ID: <4271128B.7070400@key.net>
-From: Russel Hill <rhill@key.net>
-MIME-Version: 1.0
-Subject: Re: Zero length packet problem?
-References: <426E7407.6030604@key.net>
-In-Reply-To: <426E7407.6030604@key.net>
+Subject: Possible bug signed vs. unsigned
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+Message-Id: <1114653512.7111.216.camel@gaston>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 28 09:45:05 2005
-Content-Type: text/plain;
-	charset="ISO-8859-1";
-	format="flowed"
+Date: Wed Apr 27 19:00:36 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Travis Griggs <tgriggs@key.net>
 
-Sending zero length packets used to work, but stopped sometime in the 
-last year or so.  We haven't tracked down exactly what changed to cause 
-that but we did notice a problem with zero length packets in cross_bound 
-(ohci1394.h).
+Hi !
 
-Here's a patch for it  (this seems to have fixed the problem we've been 
-having):
+ieee1394_core.h contains these definitions in struct hpsb_packet:
 
---- linux1394.orig/ohci1394.h   2004-12-08 16:05:57.000000000 -0800
-+++ linux1394/ohci1394.h        2005-04-28 09:23:36.000000000 -0700
-@@ -236,6 +236,9 @@
+        /* These are core internal. */
+        signed char tlabel;
+        char ack_code;
+        char tcode;
 
-  static inline int cross_bound(unsigned long addr, unsigned int size)
-  {
-+       if (size == 0)
-+               return 0;
-+
-         if (size > PAGE_SIZE)
-                 return 1;
+Should ack_code and tcode be either explicitely signed or explicitely
+unsigned ? I've seen a patch by paulus making ack_code explicitely
+signed a while ago, but it seem to have never made it in.
 
+(FYI: On some archs, like ppc, char is unsigned by default)
 
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
+Ben.
 
 
 
