@@ -1,29 +1,44 @@
-From: Ben Collins <bcollins@debian.org>
+Message-ID: <4271128B.7070400@key.net>
+From: Russel Hill <rhill@key.net>
+MIME-Version: 1.0
 Subject: Re: Zero length packet problem?
-Message-ID: <20050428182153.GG18051@phunnypharm.org>
-References: <426E7407.6030604@key.net> <4271128B.7070400@key.net>
-Mime-Version: 1.0
-In-Reply-To: <4271128B.7070400@key.net>
+References: <426E7407.6030604@key.net>
+In-Reply-To: <426E7407.6030604@key.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 28 11:21:18 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Apr 28 09:45:05 2005
+Content-Type: text/plain;
+	charset="ISO-8859-1";
+	format="flowed"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Russel Hill <rhill@key.net>
-Cc: linux1394-devel@lists.sourceforge.net, Travis Griggs <tgriggs@key.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Travis Griggs <tgriggs@key.net>
 
-> -----------------------------------------
-> DISCLAIMER: This email is bound by the terms and conditions described at
-> http://www.key.net/disclaimer.htm
+Sending zero length packets used to work, but stopped sometime in the 
+last year or so.  We haven't tracked down exactly what changed to cause 
+that but we did notice a problem with zero length packets in cross_bound 
+(ohci1394.h).
 
-This disclaimer kind of screws things up. Not sure if you realize that the
-patch is bound by this disclaimer.
+Here's a patch for it  (this seems to have fixed the problem we've been 
+having):
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
+--- linux1394.orig/ohci1394.h   2004-12-08 16:05:57.000000000 -0800
++++ linux1394/ohci1394.h        2005-04-28 09:23:36.000000000 -0700
+@@ -236,6 +236,9 @@
+
+  static inline int cross_bound(unsigned long addr, unsigned int size)
+  {
++       if (size == 0)
++               return 0;
++
+         if (size > PAGE_SIZE)
+                 return 1;
+
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described at
+http://www.key.net/disclaimer.htm
+
 
 
 
