@@ -1,39 +1,29 @@
-Message-ID: <42712AFF.6060905@key.net>
-From: Russel Hill <rhill@key.net>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
 Subject: Re: Zero length packet problem?
-References: <426E7407.6030604@key.net> <4271128B.7070400@key.net> <20050428182153.GG18051@phunnypharm.org>
-In-Reply-To: <20050428182153.GG18051@phunnypharm.org>
+Message-ID: <20050428182153.GG18051@phunnypharm.org>
+References: <426E7407.6030604@key.net> <4271128B.7070400@key.net>
+Mime-Version: 1.0
+In-Reply-To: <4271128B.7070400@key.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr 28 11:29:26 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Apr 28 11:21:18 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
+To: Russel Hill <rhill@key.net>
 Cc: linux1394-devel@lists.sourceforge.net, Travis Griggs <tgriggs@key.net>
 
-Ben Collins wrote:
->>-----------------------------------------
->>DISCLAIMER: This email is bound by the terms and conditions described at
->>http://www.key.net/disclaimer.htm
-> 
-> 
-> This disclaimer kind of screws things up. Not sure if you realize that the
-> patch is bound by this disclaimer.
+> -----------------------------------------
+> DISCLAIMER: This email is bound by the terms and conditions described at
+> http://www.key.net/disclaimer.htm
 
+This disclaimer kind of screws things up. Not sure if you realize that the
+patch is bound by this disclaimer.
 
-What can I say?  How about &%*#*($()@&%$&#(%&&@#*(!!!!!!
-
-I'm touching base with our management just to be sure, but you can 
-probably expect this patch to be resubmitted from my gmail account this 
-afternoon.
-
-My apologies,
-Russel Hill
-
-------
-"The first thing we do, let's kill all the lawyers"
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
