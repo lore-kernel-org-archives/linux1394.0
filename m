@@ -1,104 +1,125 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: [Bugme-new] [Bug 4567] New: capturing from dv-camera (firewire)
- to external USB2 hard-disk causes lockup
-Message-Id: <20050430152318.27d23151.akpm@osdl.org>
-Mime-Version: 1.0
+Message-ID: <42715A5E.1090002@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
+Subject: Re: memory mapped I/O / DMA for ISO streams
+References: <42653884.8000706@joow.be>	 <1113942113.5016.86.camel@kino.dennedy.org>  <42714578.2010804@joow.be> <1114721577.14849.62.camel@kino.dennedy.org>
+In-Reply-To: <1114721577.14849.62.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 30 15:24:36 2005
-Content-Type: text/plain; charset=US-ASCII
+Date: Thu Apr 28 14:50:21 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: tuimonen@cc.hut.fi
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
+Lot's of questions...
 
-Begin forwarded message:
+Dan Dennedy wrote:
 
-Date: Sat, 30 Apr 2005 15:19:35 -0700
-From: bugme-daemon@osdl.org
-To: bugme-new@lists.osdl.org
-Subject: [Bugme-new] [Bug 4567] New: capturing from dv-camera (firewire) to external USB2 hard-disk causes lockup
+>On Thu, 2005-04-28 at 22:20 +0200, Pieter Palmers wrote:
+>  
+>
+>>I assume that this is true for the packet rate, but the problem is that 
+>>I need to control the 'frame rate' (one frame = 1 audio sample for each 
+>>channel).
+>>    
+>>
+>
+>I hope Jody McIntyre can help out here because he has a FreeBob device
+>and this is his primary area of interest in FireWire, and he is a
+>Linux1394 developer. I still dont have a FreeBob device, but I can try
+>to follow along even though I remain quite swamped supporting the video
+>side of things.
+>  
+>
+ok
 
+>You can provide a non-callback based API over the top of libraw1394, but
+>it will add latency because 1394 iso is inherently callback-oriented.
+>Therefore, you'd just end up throwing a buffer between the push function
+>and the libraw1394 callback. Is that what you are doing now? I believe
+>you understand that iso data is driven by the iso cycle master, which
+>causes the software stack to request a packet from its user on each
+>cycle. However, as you suggest, the problem is more of a frame rate
+>control problem, which is a libiec61883 AMDTP design flaw. Do you agree?
+>  
+>
+I'm using a buffer between the libraw callback and the jackd read 
+function. But I would think that this approach introduces extra latency.
+I would think that it is better (wrt latency) to get a notification 
+(e.g. by a poll() return) after a certain amount of packets (frames?) 
+are ready in the kernel buffer. Those can then be decoded directly into 
+the audio buffer. What I do at this moment is read the audio buffers, 
+encode the audio frames into the AMDTP format ('events'), and put these 
+events into a buffer. The transmit callback then reads this buffer.
 
-http://bugme.osdl.org/show_bug.cgi?id=4567
+>Regarding the irq interval parameter, I would have to review the details
+>of the source to better understand the relationship of poll to irq
+>interval. The poll reports if space is free in the kernel buffer. IRQ
+>interval controls how often the DMA engine requests an interrupt while
+>processing the buffer. Is this a problem; do you want to me to analyse
+>this further?
+>  
+>
 
-           Summary: capturing from dv-camera (firewire) to external USB2
-                    hard-disk causes lockup
-    Kernel Version: 2.6.11.6
-            Status: NEW
-          Severity: high
-             Owner: bcollins@debian.org
-         Submitter: tuimonen@cc.hut.fi
+The documentation in raw1394.h is somewhat unclear:
+e.g. what is a 'notification' and/or a 'wake-up' and why this function 
+if the irq parameter only applies to the kernel space?
 
+/**
+ * raw1394_iso_recv_flush - flush all already received iso packets from 
+kernel into user space
+ * @handle: libraw1394 handle
+ *
+ * If you specified an irq_interval > 1 in
+ * iso_recv_init, you won't be notified for every single iso packet, but
+ * for groups of them. Now e.g. if irq_interval is 100, and you were just
+ * notified about iso packets and after them only 20 more packets arrived,
+ * no notification will be generated (20 < 100). In the case that you know
+ * that there should be more packets at this moment, you can call this
+ * function and all iso packets which are already received by the kernel
+ * will be flushed out to user space.
+ *
+ * Returns: 0 on success or -1 on failure (sets errno)
+ **/
 
-Distribution: Debian unstable
-Hardware Environment: Athlon XP
+and:
+ * @irq_interval: maximum latency of wake-ups, in packets
+ * (-1 if you don't care)
 
-pci firewire card:
-0000:00:0c.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host
-Controller (rev 46) (prog-if 10 [OHCI])
-        Subsystem: VIA Technologies, Inc. IEEE 1394 Host Controller
-        Flags: bus master, medium devsel, latency 32, IRQ 3
-        Memory at ee002000 (32-bit, non-prefetchable) [size=2K]
-        I/O ports at c800 [size=128]
-        Capabilities: [50] Power Management version 2
+>Have you reviewed libiec61883 internals much? 
+>  
+>
+somewhat, it seems nescessary in order to understand how to use it.
 
-pci usb2.0-card:
-0000:00:0d.2 USB Controller: VIA Technologies, Inc. USB 2.0 (rev 51) (prog-if 20
-[EHCI])
-        Subsystem: VIA Technologies, Inc. (Wrong ID): Unknown device 1234
-        Flags: bus master, medium devsel, latency 32, IRQ 10
-        Memory at ee003000 (32-bit, non-prefetchable) [size=256]
-        Capabilities: [80] Power Management version 2
+>Maybe you want to directly
+>use libraw1394, and just borrow bits of logic from libiec61883 AMDTP to
+>achieve what you need. Then, we can look at how to adopt your approach
+>within libiec61883. Does that make sense?
+>  
+>
+I would like to stay away from libraw1394 for now, so I'm thinking about 
+adding an option to disable the frame rate control currently used by 
+libiec61883.
+I would add something like iec61883_amdtp_set_frames_per_callback 
+(iec61883_amdtp_set_fixed_frames_per_callback?) to specify the number of 
+frames each callback should request. A value of -1 would enable the 
+built-in rate control, and would be the default init value.
 
-Software Environment: dvgrab 1.7 & 2.0
-Problem Description: 
+It would then be the responsability of the application using libiec61883 
+to make sure the right number of frames is sent.
 
-I'm using dvgrab to capture digital video from dv-camera by firewire. It works
-fine, unless I capture the video directly to an external USB2.0 hard disk.
-System log says:
+>Do you still need to enhance the kernel to get the status of the buffer?
+>
+>  
+>
+There is an IOCTL available to inquire the buffer status. It's just a 
+matter of adding a function to libraw1394. I added a function to find 
+the amount of packets present in the kernel buffers. But at this point I 
+don't need it anymore. So I'll wait for a while and see if it is usefull 
+to submit a patch. (I hope this answers your question)
 
-ohci1394: fw-host0: IR DMA error - OHCI error code 0x05
-
-multiple times (around 20) and then comes the lockup. Magic sysrq works, but I
-don't have the output to put here.
-
-Steps to reproduce:
-
-Connect dv-camera to firewire port
-Connect external hard drive to usb2 port
-use dvgrab to capture video directly to the external hd
-
-
-
-
-output from scripts/ver_linux:
-Gnu C                  3.3.5
-Gnu make               3.80
-binutils               2.15
-util-linux             2.12p
-mount                  2.12p
-module-init-tools      3.2-pre1
-e2fsprogs              1.37
-reiserfsprogs          3.6.19
-reiser4progs           line
-nfs-utils              1.0.7
-Linux C Library        2.3.2
-Dynamic linker (ldd)   2.3.2
-Procps                 3.2.5
-Net-tools              1.60
-Console-tools          0.2.3
-Sh-utils               5.2.1
-udev                   056
-Modules Loaded         radeon iptable_filter ehci_hcd uhci_hcd snd_ice1712
-snd_ice17xx_ak4xxx snd_ak4xxx_adda snd_cs8427 snd_ac97_codec snd_pcm_oss
-snd_mixer_oss snd_pcm snd_timer snd_page_alloc snd_i2c snd_mpu401_uart
-snd_rawmidi snd_seq_device snd parport_pc lp thermal processor realtime
-iptable_nat sbp2 dv1394 raw1394 ohci1394 ieee1394 vfat fat ide_scsi sg sr_mod
-cdrom usb_storage scsi_mod 8139too mii crc32 parport
-
-------- You are receiving this mail because: -------
-You are on the CC list for the bug, or are watching someone who is.
+Pieter
 
 
 
