@@ -1,61 +1,104 @@
-Message-ID: <4274382D.2010208@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: miscellaneous observations
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: [Bugme-new] [Bug 4567] New: capturing from dv-camera (firewire)
+ to external USB2 hard-disk causes lockup
+Message-Id: <20050430152318.27d23151.akpm@osdl.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 30 19:01:08 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sat Apr 30 15:24:36 2005
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: tuimonen@cc.hut.fi
 
-Hi all,
 
-a month ago Olaf Hering's small patch to sr_mod from October 
-(http://marc.theaimsgroup.com/?l=linux1394-devel&m=109862922621832&w=2) 
-which aims to make SBP-2 CD-ROMs hotpluggable again resurfaced again at 
-linux1394-user. I still did not manage to test it yet... Anyway, the sad 
-reality is, _any_ SBP-2 devices are practically not hotpluggable anymore.
+Begin forwarded message:
 
-I am running vanilla Linux 2.6.11.x + our trunk (kept up to date), but 
-the same is to say about Linux 2.6.10 + linux1394 rev 1241 and probably 
-several older combinations. I mostly used a single SBP-2 device at once 
-during the past months, thus the problem was not that apparent to me.
+Date: Sat, 30 Apr 2005 15:19:35 -0700
+From: bugme-daemon@osdl.org
+To: bugme-new@lists.osdl.org
+Subject: [Bugme-new] [Bug 4567] New: capturing from dv-camera (firewire) to external USB2 hard-disk causes lockup
 
-I just put a second host adapter card to my Linux 2.6 PC (TSB82AA2, 
-1394b) and added two different 1394b harddisks two my small collection 
-of SBP-2 devices. All that and my older gadgets are basically useless if 
-tried to use them in combination. The only positive aspect is, all the 
-devices behave subtly different which enables me to study different ways 
-to break the drivers (some day, when I have time to waste).
 
-Misc bits:
-- "modprobe -r eth1394" goes straight into D state (sleeps 
-uninterruptible). I don't know whether this would also happen with only 
-one card. I disabled IP 1394 support for now and do not plan to 
-investigate this.
-- By plugging/ unplugging SBP-2 devices (here: harddisks mainly) you 
-always risk a mess in the scsi subsystem. Nodemgr often falls into D 
-sleep. "modprobe -r sbp2"? Forget it. This is not related to my adding 
-the 2nd card; it happened before, too.
-- An INIC-2430 based 2.5" enclosure, when subjected to "hdparm -tT" at 
-the 1394b card, only provokes two aborted read(10) commands, nothing 
-else. It works on my 1394a card though.
-- An OXUF922 based 3.5" enclosure yields 17 MB/s at the 1394b card but 
-34 MB/s at the 1394a card (with hdparm, after lowering the gap count). 
-The 1394b card is just a 32bit PCI card and will probably not operate as 
-fast as S800 would allow, however it should still be faster than the 
-1394a card. (The 1394b card is no-name and was not as pricey as most 
-1394b adpaters. Maybe it was a bad choice.)
+http://bugme.osdl.org/show_bug.cgi?id=4567
 
-Sorry for the rant. I will try not to complain anymore before I managed 
-to really learn what is going on. :-)
--- 
-Stefan Richter
--=====-=-=-= -=-= ----=
-http://arcgraph.de/sr/
+           Summary: capturing from dv-camera (firewire) to external USB2
+                    hard-disk causes lockup
+    Kernel Version: 2.6.11.6
+            Status: NEW
+          Severity: high
+             Owner: bcollins@debian.org
+         Submitter: tuimonen@cc.hut.fi
 
-We have nothing to lose but our daisy chains and an HPSB to gain!
+
+Distribution: Debian unstable
+Hardware Environment: Athlon XP
+
+pci firewire card:
+0000:00:0c.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host
+Controller (rev 46) (prog-if 10 [OHCI])
+        Subsystem: VIA Technologies, Inc. IEEE 1394 Host Controller
+        Flags: bus master, medium devsel, latency 32, IRQ 3
+        Memory at ee002000 (32-bit, non-prefetchable) [size=2K]
+        I/O ports at c800 [size=128]
+        Capabilities: [50] Power Management version 2
+
+pci usb2.0-card:
+0000:00:0d.2 USB Controller: VIA Technologies, Inc. USB 2.0 (rev 51) (prog-if 20
+[EHCI])
+        Subsystem: VIA Technologies, Inc. (Wrong ID): Unknown device 1234
+        Flags: bus master, medium devsel, latency 32, IRQ 10
+        Memory at ee003000 (32-bit, non-prefetchable) [size=256]
+        Capabilities: [80] Power Management version 2
+
+Software Environment: dvgrab 1.7 & 2.0
+Problem Description: 
+
+I'm using dvgrab to capture digital video from dv-camera by firewire. It works
+fine, unless I capture the video directly to an external USB2.0 hard disk.
+System log says:
+
+ohci1394: fw-host0: IR DMA error - OHCI error code 0x05
+
+multiple times (around 20) and then comes the lockup. Magic sysrq works, but I
+don't have the output to put here.
+
+Steps to reproduce:
+
+Connect dv-camera to firewire port
+Connect external hard drive to usb2 port
+use dvgrab to capture video directly to the external hd
+
+
+
+
+output from scripts/ver_linux:
+Gnu C                  3.3.5
+Gnu make               3.80
+binutils               2.15
+util-linux             2.12p
+mount                  2.12p
+module-init-tools      3.2-pre1
+e2fsprogs              1.37
+reiserfsprogs          3.6.19
+reiser4progs           line
+nfs-utils              1.0.7
+Linux C Library        2.3.2
+Dynamic linker (ldd)   2.3.2
+Procps                 3.2.5
+Net-tools              1.60
+Console-tools          0.2.3
+Sh-utils               5.2.1
+udev                   056
+Modules Loaded         radeon iptable_filter ehci_hcd uhci_hcd snd_ice1712
+snd_ice17xx_ak4xxx snd_ak4xxx_adda snd_cs8427 snd_ac97_codec snd_pcm_oss
+snd_mixer_oss snd_pcm snd_timer snd_page_alloc snd_i2c snd_mpu401_uart
+snd_rawmidi snd_seq_device snd parport_pc lp thermal processor realtime
+iptable_nat sbp2 dv1394 raw1394 ohci1394 ieee1394 vfat fat ide_scsi sg sr_mod
+cdrom usb_storage scsi_mod 8139too mii crc32 parport
+
+------- You are receiving this mail because: -------
+You are on the CC list for the bug, or are watching someone who is.
 
 
 
