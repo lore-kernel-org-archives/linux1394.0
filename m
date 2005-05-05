@@ -1,38 +1,29 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <c840e15f86e5ddd6f076fcc9611d7c09@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: Cycle seconds
+Message-ID: <427AB609.20405@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Zero length packet problem?
+References: <a5536fa205042813333d1c4904@mail.gmail.com> <20050505204548.GA31050@conscoop.ottawa.on.ca>
+In-Reply-To: <20050505204548.GA31050@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May  5 22:18:32 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+Date: Thu May  5 17:11:31 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-One of the nice things about the isochronous firewire bus is the built 
-in time stamping via the cycle count. I use it quite a bit to 
-coordinate data recv'ed with data xmit'ed. Which works well as long as 
-any of the differences in timing are less than a second. But if there 
-more than a second, then it gets kinda hard. IIRC, there's a 3 bit 
-cycle seconds somewhere in the packet. Is there anyway to get access to 
-this in an isoch callback. I think I asked about this a long time ago, 
-I've searched the archives as well as google, but am not turning 
-anything up.
+Jody McIntyre wrote:
+> On Thu, Apr 28, 2005 at 01:33:13PM -0700, Russel Hill wrote:
+>>Here's the patch without the disclaimer
+...
+> Your patch looks good, but unfortunately I haven't been able to test it
+> due to other problems.  Has anyone else had the chance?
 
-TIA
-
---
-Travis Griggs
-Objologist
-10 2 letter words: "If it is to be, it is up to me"
-
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
-
+I don't do iso, therefore did not test it. But it seems obvious to me 
+that the patch is both necessary and correct.
+-- 
+Stefan Richter
+-=====-=-=-= -=-= --==-
+http://arcgraph.de/sr/
 
 
 
