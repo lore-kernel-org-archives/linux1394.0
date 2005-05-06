@@ -1,46 +1,52 @@
-Message-ID: <427BACAE.8010606@dennedy.org>
-From: Dan Dennedy <dan@dennedy.org>
-MIME-Version: 1.0
-Subject: Re: Cycle seconds
-References: <c840e15f86e5ddd6f076fcc9611d7c09@key.net>
-In-Reply-To: <c840e15f86e5ddd6f076fcc9611d7c09@key.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Fix for furthur "no tlabel match" problems
+Message-ID: <20050506161058.GD14680@phunnypharm.org>
+References: <20050505183835.GW31050@conscoop.ottawa.on.ca> <20050505204425.GA1851@phunnypharm.org> <20050505205934.GB31050@conscoop.ottawa.on.ca> <20050505234510.GA14680@phunnypharm.org> <20050506145712.GG31050@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20050506145712.GG31050@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  6 10:52:24 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri May  6 09:36:38 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Travis Griggs wrote:
- > One of the nice things about the isochronous firewire bus is the built
- > in time stamping via the cycle count. I use it quite a bit to coordinate
- > data recv'ed with data xmit'ed. Which works well as long as any of the
- > differences in timing are less than a second. But if there more than a
- > second, then it gets kinda hard. IIRC, there's a 3 bit cycle seconds
- > somewhere in the packet. Is there anyway to get access to this in an
- > isoch callback. I think I asked about this a long time ago, I've
- > searched the archives as well as google, but am not turning anything up.
+> > > On furthur reflection, there's another problem with the current code: it
+> > > is possible to reuse a tlabel.  Consider:
+> > >  - Packet gets a tlabel, is queued for transmission.
+> > >  - Packet expires prematurely, tlabel returned to pool.
+> > >  - New packet is queued with the same tlabel.
+> > >  - Packet is sent.
+> > 
+> > I can't see this being a problem, since until the tlabel means nothing
+> > until it's been put on the wire.
+> 
+> It seems we _do_ send packets that expire prematurely.  I know this
+> because we get reply packets to them, which is what alerted me to the
+> problem in the first place.  I haven't looked in to why this happens.
 
-An iso packet contains a 16bit timestamp trailer. It contains the 13 
-bits of the cycle counter (8KHz) and therefore only has 3 bits for 
-representing seconds. This is already supplied in the callback. In 
-ohci1394.c, ohci_iso_recv_bufferfill_parse():
+I missed the last part of your scenario. Expire packets being sent, but if
+the packet expires, I would have expected it to be removed and pulled from
+all queue's. Sounds like a different issue.
 
-	/* parse timestamp */
-	cycle = p[recv->dma_offset+0] | (p[recv->dma_offset+1]<<8);
-	cycle &= 0x1FFF;
+> > What could cause such a long delay between a packet being queued and
+> > actually being sent? That to me seems like a problem needing attention.
+> > Having a packet on the queue for 10 seconds (or even a couple of seconds)
+> > just doesn't make sense.
+> 
+> I can't think of anything that would cause such a long delay.  I'm just
+> saying it's _possible_.  But you're right - I'll leave it as 10 seconds
+> so that in the unlikely event packets do end up on the queue for that
+> long, we notice the problem and can fix the underlying bug.
 
-In ohci_iso_xmit_task():
-	/* parse cycle */
-	cycle = le32_to_cpu(cmd->output_last.status) & 0x1FFF;
+Ok.
 
-Try removing the maskings from those operations. The goal of the design 
-here was to do the iso header/trailer parsing and provide discrete 
-values to the user, but I suppose Dan Maas did not want to add another 
-item to the callbacks' parameter lists.
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
