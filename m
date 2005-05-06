@@ -1,43 +1,25 @@
-From: Ryan Emge <ryan.emge@securearchitecture.com>
-Subject: RAW1394 with KINO
-Message-Id: <20050506205329.5a493764.ryan.emge@securearchitecture.com>
-Mime-Version: 1.0
+Message-Id: <41b61h$81mbia@mxip14a.cluster1.charter.net>
+From: <russh347@charter.net>
+Subject: raw1394_iso_multichannel_recv_init fails
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May  6 18:13:47 2005
-Content-Type: text/plain; charset=US-ASCII
+Date: Fri May  6 14:41:52 2005
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA1
+This is my third attempt to post this message (this time from a different account).  So, I apologize in advance if it shows up a few times.
 
+Our multichannel receive application runs fine on 2.6.2/1124/139 but fails on 2.6.11/1282/154.
 
-Dan,
+I've tracked the problem back as far as ohci1394_register_iso_tasklet, which complains that there is already a multichannel context.  Beyond that, simply loading the ohci1394 driver creates a multichannel receive context.
 
-Hello. I just upgraded my kernel to 2.6.11 and now raw1394 doesn't work with KINO. What kind of fix is there to remedy this problem ASAP? Thanks.
+Why is the driver consuming the only available multichannel context?
 
-- - Ryan
+Thanks,
+Russel Hill
 
-- -- 
-
-			 |	
-			 |  Ryan O. Emge
-       			 |
-			 | 	                   
-   Secure Architecture	 |  http://www.securearchitecture.com
-			 | 
-			 |
-			 |  "Transparent Security through Architecture & Design"
-			 |
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.4 (GNU/Linux)
-
-iD8DBQFCfBGJcVRRchMmUbkRAjzyAJ9++545KRbqavxZTfiDUwIt75Kc8wCgySM5
-i8F1XYopy+3lAGYx2SGdM8M=
-=p+HC
------END PGP SIGNATURE-----
 
 
 
