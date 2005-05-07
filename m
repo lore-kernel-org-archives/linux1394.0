@@ -1,66 +1,35 @@
-From: Ryan Emge <ryan.emge@securearchitecture.com>
-Subject: Firewire not working in 2.6.11.8 kernel
-Message-Id: <20050508190916.43a80a3d.ryan.emge@securearchitecture.com>
-Mime-Version: 1.0
+Message-ID: <2610.62.104.119.28.1115452622.squirrel@mailhost.uni-koblenz.de>
+Subject: sometimes(!) hang while dma_single_capture
+From: xena@uni-koblenz.de
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May  8 16:30:46 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat May  7 00:57:46 2005
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, dennedy@COOLSITE.NET
+To: linux1394-devel@lists.sourceforge.net
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA1
+Hi,
 
+ I wrote a little test program that captures a single frame by
+ dma_single_capture(...).
+ With a Unibrain Fire-i 1.2 - Cam there are no problems. In a loop I can
+ capture as much pictures as I want.
+ But when I use a SONY DFW-X700 v1.60D the program sometimes hangs at
+ dma_single_capture(...), it seems as if its waiting for a frame without
+ success. dma_single_capture_poll returns immediately without success. The
+ strange thing is that sometimes it works and I get a frame and sometimes
+ not...
+ By the way: With coriander the SONY DFW-X700 v1.60D works without any
+ problems!
 
+ I hope that somebody of you can help me.
 
-Ben Collins, Dan Kennedy;
-
-I think I've narrowed it down to this
-
-ieee1394: unsolicited response packet received - no tlabel match
-
-Fedora Core 2/kernel 2.6.11.8 (latest stable)
-
-Firewire Video capture using kino. Neither kino nor dvgrab actually have any video signal coming in.
-
-I have dvgrab, raw1394, libiec.., libdv, libsamplerate, libavc and of course kino latest tarballs installed. 
-
-Once i hit the capture button in keno, the terminal where I spawned kino from just fills the screen with this line once again
-
-"ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: unsolicited response packet received - no tlabel match
-ieee1394: unsolicited response packet received - no tlabel match
-
-I see a whole list of people with 2.6.x kernels with this problem. I hope there is a fix real soon.
-
-Can you let me know if there is?
-
-Thanks.
+ Thank you,
+ Bye,
+ Sarah
 
 
-- -- 
-
-			 |	
-			 |  Ryan O. Emge
-       			 |
-			 | 	                   
-   Secure Architecture	 |  http://www.securearchitecture.com
-			 | 
-			 |
-			 |  "Transparent Security through Architecture & Design"
-			 |
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.2.4 (GNU/Linux)
-
-iD8DBQFCfpwccVRRchMmUbkRAnj6AKDO1N+mF1Qlq6X5Ze9UhMmpuVhxCQCeO8vt
-/w0A/HSpOhm6BZQgOkh3q/I=
-=d6BW
------END PGP SIGNATURE-----
 
 
 
