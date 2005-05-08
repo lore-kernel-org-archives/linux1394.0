@@ -1,33 +1,25 @@
-Subject: Re: Cycle seconds
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <e9cc1bc868ccecb338a5c32aff98e72b@key.net>
-References: <c840e15f86e5ddd6f076fcc9611d7c09@key.net>
-	 <427BACAE.8010606@dennedy.org>  <e9cc1bc868ccecb338a5c32aff98e72b@key.net>
-Message-Id: <1115645689.23109.7.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <427F0380.1000109@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Firewire not working in 2.6.11.8 kernel
+References: <20050508190916.43a80a3d.ryan.emge@securearchitecture.com>
+In-Reply-To: <20050508190916.43a80a3d.ryan.emge@securearchitecture.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May  9 06:53:30 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Sun May  8 23:32:06 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2005-05-06 at 12:07 -0700, Travis Griggs wrote:
-> I'm fine with 8 seconds of additional information. I'm actually using a 
-> chasing counters, odd or even, to get simply just 2 seconds of delay 
-> (rather than the nominal one). I'd just like a cleaner way to do it. 
-> Going to 4 might be handy, but that's definitely tops.
-> 
-> It sounds Iike this is a change to the userspace library code then? 
-> It's not something I can access as is from the current library?
+Ryan Emge wrote:
+> Fedora Core 2/kernel 2.6.11.8 (latest stable)
 
-No, this is a change to ohci1394.c in the kernel, and the userspace libs
-will just pass it through. However, you might have to do something in
-your code to separate the bits of the cycle count from the cycle
-seconds.
-
-
+And how do the drivers from svn.linux1394.org work? The drivers in Linux 
+2.6.11 are a bit old.
+-- 
+Stefan Richter
+-=====-=-=-= -=-= -=--=
+http://arcgraph.de/sr/
 
 
 
