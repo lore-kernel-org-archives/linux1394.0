@@ -1,35 +1,51 @@
-From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
-Subject: Rules for Dropping packages?
-MIME-Version: 1.0
-Message-Id: <200505122049.47497.matthias@php-site.de>
+Mime-Version: 1.0 (Apple Message framework v622)
+In-Reply-To: <1115645689.23109.7.camel@kino.dennedy.org>
+References: <c840e15f86e5ddd6f076fcc9611d7c09@key.net> <427BACAE.8010606@dennedy.org>  <e9cc1bc868ccecb338a5c32aff98e72b@key.net> <1115645689.23109.7.camel@kino.dennedy.org>
+Message-Id: <5881a96385e0dc45d758198b023548d8@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: Re: Cycle seconds
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu May 12 11:50:44 2005
+Date: Wed May 11 23:56:36 2005
 Content-Type: text/plain;
-  charset="us-ascii"
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+On May 9, 2005, at 6:34, Dan Dennedy wrote:
 
-today I realized probably a conceptional problem in the raw1394 
-infrastructure. What happens if raw1394_loop_iterate isn't called frequently 
-enough? In my case ARM (async transfer) feature + FCP handling it seems to 
-acumulate the incomming packages in some kind of a queue inside the Raw1394 
-kernel mode driver. Do you think it is the right way? In my opinion there 
-should be a hyphenation point. How about dropping some entire buffers?
-The problem with the current implementation is after beeing pretty slowly the 
-PC starts to write these buffers to disk and then it never returns. So the 
-computer becomes unusable. The same behaviour is the case if some you try to 
-debug raw1394 code with gdb. The entire user space process is halted by 
-SIGINT and the kernel driver goes on with data acquisition and the buffers 
-are still filled. My software is build on top of the libraw1394 and it uses a 
-Thread to call raw1394_loop_iterate. This thread is gone to sleep in this 
-case, too. Any ideas for this problem? Maybe I am doing something wrong.
+> On Fri, 2005-05-06 at 12:07 -0700, Travis Griggs wrote:
+>> I'm fine with 8 seconds of additional information. I'm actually using 
+>> a
+>> chasing counters, odd or even, to get simply just 2 seconds of delay
+>> (rather than the nominal one). I'd just like a cleaner way to do it.
+>> Going to 4 might be handy, but that's definitely tops.
+>>
+>> It sounds Iike this is a change to the userspace library code then?
+>> It's not something I can access as is from the current library?
+>
+> No, this is a change to ohci1394.c in the kernel, and the userspace 
+> libs
+> will just pass it through. However, you might have to do something in
+> your code to separate the bits of the cycle count from the cycle
+> seconds.
 
-with best regards
-Matthias
+Bummer. It seemed, that when I asked about this eons ago, someone said 
+there was some generic api to read the ohci registers from libraw, and 
+you could just get the cycle time that way. But I'm not seeing that API 
+or finding those old posts.
+
+--
+Travis Griggs
+Objologist
+My Other Machine runs OSX. But then... so does this one.
+
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described at
+http://www.key.net/disclaimer.htm
+
 
 
 
