@@ -1,66 +1,40 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <9cf03eb73df66cb0516a69fb81ec99ff@pocketinet.com>
-Content-Type: multipart/mixed; boundary=Apple-Mail-1-260683205
-From: Travis Griggs <tgriggs@pocketinet.com>
-Subject: documentation nit
+From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
+Subject: Re: sometimes(!) hang while dma_single_capture
+References: <2610.62.104.119.28.1115452622.squirrel@mailhost.uni-koblenz.de>
+In-Reply-To: <2610.62.104.119.28.1115452622.squirrel@mailhost.uni-koblenz.de>
+MIME-Version: 1.0
+Message-Id: <200505131946.46627.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 13 10:56:49 2005
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
-
---Apple-Mail-1-260683205
+Date: Fri May 13 10:54:25 2005
 Content-Type: text/plain;
-	charset=US-ASCII;
-	format=flowed
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-I note in the INSTALL instructions for libraw, that the description of 
-"the simplest way to install the driver" leaves out the step of running 
-autogen.sh. I modified the wording a little and am humbly submitting my 
-diff. This was made from svn 154.
+Hi Sarah,
 
-TIA
+Am Samstag, 7. Mai 2005 09:57 schrieb xena@uni-koblenz.de:
+>  I wrote a little test program that captures a single frame by
+>  dma_single_capture(...).
+>  With a Unibrain Fire-i 1.2 - Cam there are no problems. In a loop I can
+>  capture as much pictures as I want.
+>  But when I use a SONY DFW-X700 v1.60D the program sometimes hangs at
+>  dma_single_capture(...), it seems as if its waiting for a frame without
+>  success. dma_single_capture_poll returns immediately without success. The
+>  strange thing is that sometimes it works and I get a frame and sometimes
+>  not...
+>  By the way: With coriander the SONY DFW-X700 v1.60D works without any
+>  problems!
 
---
-Travis Griggs
-Objologist
-"It had better be a pretty good meeting, to be better than no meeting
-at all" -- Boyd K Packer
+I found a similar problem to yours some months ago in asynchronous transfer 
+mode. I posted a patch that was called _DISABLE_SPINLOCKS-Patch. I doubt it 
+will fix your problems. Maybe it could give you an idea. How about sending 
+your small testproggy to the list?
 
-
---Apple-Mail-1-260683205
-Content-Transfer-Encoding: 7bit
-Content-Type: application/octet-stream;
-	x-unix-mode=0644;
-	name="INSTALL.diff"
-Content-Disposition: attachment;
-	filename=INSTALL.diff
-
-Index: INSTALL
-===================================================================
---- INSTALL	(revision 154)
-+++ INSTALL	(working copy)
-@@ -41,11 +41,12 @@
- 
- The simplest way to compile this package is:
- 
--  1. `cd' to the directory containing the package's source code and type
--     `./configure' to configure the package for your system.  If you're
--     using `csh' on an old version of System V, you might need to type
--     `sh ./configure' instead to prevent `csh' from trying to execute
--     `configure' itself.
-+  1. `cd' to the directory containing the package's source code. Type
-+     `./autogen.sh' which will generate the configure script using
-+     autoconf. Then type `./configure' to configure the package for
-+     your system.  If you're using `csh' on an old version of System V,
-+     you might need to type `sh ./configure' instead to prevent `csh'
-+     from trying to execute `configure' itself.
- 
-      Running `configure' takes awhile.  While running, it prints some
-      messages telling which features it is checking for.
-
---Apple-Mail-1-260683205--
-
+best regards
+Matthias
 
 
 
