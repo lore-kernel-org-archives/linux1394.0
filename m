@@ -1,11 +1,11 @@
 From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
-Subject: Re: sometimes(!) hang while dma_single_capture
-References: <2610.62.104.119.28.1115452622.squirrel@mailhost.uni-koblenz.de>
-In-Reply-To: <2610.62.104.119.28.1115452622.squirrel@mailhost.uni-koblenz.de>
+Subject: Re: Kind Attention : IEEE1394 Help needed
+References: <20050513091852.13155.qmail@web42405.mail.yahoo.com>
+In-Reply-To: <20050513091852.13155.qmail@web42405.mail.yahoo.com>
 MIME-Version: 1.0
-Message-Id: <200505131946.46627.matthias@php-site.de>
+Message-Id: <200505131951.47111.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 13 10:54:25 2005
+Date: Fri May 13 10:54:21 2005
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
@@ -13,25 +13,27 @@ Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi Sarah,
+Hi Jhonson,
 
-Am Samstag, 7. Mai 2005 09:57 schrieb xena@uni-koblenz.de:
->  I wrote a little test program that captures a single frame by
->  dma_single_capture(...).
->  With a Unibrain Fire-i 1.2 - Cam there are no problems. In a loop I can
->  capture as much pictures as I want.
->  But when I use a SONY DFW-X700 v1.60D the program sometimes hangs at
->  dma_single_capture(...), it seems as if its waiting for a frame without
->  success. dma_single_capture_poll returns immediately without success. The
->  strange thing is that sometimes it works and I get a frame and sometimes
->  not...
->  By the way: With coriander the SONY DFW-X700 v1.60D works without any
->  problems!
+Am Freitag, 13. Mai 2005 11:18 schrieb Jhonson Knight:
+> I am a beginner and start studying IEEE1394 but I cud
+> not find good articles and tutorials on this topic.
+You may read the ieee1394 standard you may find it on 
+www.1394ta.org or you could read the Firewire book that 
+is available from O'Reilley.
 
-I found a similar problem to yours some months ago in asynchronous transfer 
-mode. I posted a patch that was called _DISABLE_SPINLOCKS-Patch. I doubt it 
-will fix your problems. Maybe it could give you an idea. How about sending 
-your small testproggy to the list?
+> can you please point me some link where I can get
+> information and also the way I can learn Firewire from
+> scratch, from architecture to developing Device driver
+Why developing a firewire device driver while there is a 
+generic driver that's called raw1394? There is a user space 
+library (libraw1394), too. Everything you need to start 
+interfacing your firewire device is available under 
+www.linux1394.org. 
+If you indeed want to develop a device driver start reading 
+Allesandro Rubini's "Linux Device Driver" book (O'Reilley too). 
+It's somewhat of a standard book in the field of Linux device
+driver.
 
 best regards
 Matthias
