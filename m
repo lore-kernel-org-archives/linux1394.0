@@ -1,57 +1,65 @@
 Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <beb6a5499bc966cf750981f28245422d@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: heads up with mlockall()
+Message-Id: <9cf03eb73df66cb0516a69fb81ec99ff@pocketinet.com>
+Content-Type: multipart/mixed; boundary=Apple-Mail-1-260683205
+From: Travis Griggs <tgriggs@pocketinet.com>
+Subject: documentation nit
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri May 13 12:50:27 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Fri May 13 10:56:49 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-It is common advice when doing steady state computations with 
-isochronous transmissions to run your program as root and use 
-techniques such as using the SCHED_RR/SCHED_FF for your process/thread 
-priority as well as locking memory in memory via something like all 
-mlockall(MCL_CURRENT | MCL_FUTURE). If you're experiencing lots of 
-dropped packets, it is likely that not doing this is your problem.
+--Apple-Mail-1-260683205
+Content-Type: text/plain;
+	charset=US-ASCII;
+	format=flowed
+Content-Transfer-Encoding: 7bit
 
-However there is an interesting side affect with doing this. For each 
-pthread you create in your program, you'll end up with an additional 
-8MB of wired memory. A program that makes use of 10 or 20 pthreads can 
-get pretty large (and wired large too) pretty quick. Using 
-pthread_attr_t at pthread_create() time can alleviate this. We were 
-able to shrink our 194 MB program to about 20 by doing this. The 
-following helper function illustrates the technique:
+I note in the INSTALL instructions for libraw, that the description of 
+"the simplest way to install the driver" leaves out the step of running 
+autogen.sh. I modified the wording a little and am humbly submitting my 
+diff. This was made from svn 154.
 
-#define ENOUGH_MEMORY_FOR_ANYBODY (640 * 1024)
-
-int32_t makePThread(pthread_t * thread, void * (*start_routine)(void 
-*), void * arg)
-{
-         pthread_attr_t attributes;
-         pthread_attr_init(&attributes);
-         pthread_attr_setstacksize(&attributes, 
-ENOUGH_MEMORY_FOR_ANYBODY);
-
-         return (pthread_create(thread, &attributes, start_routine, 
-arg));
-}
-
-Of course, you'll have to arrive at your own definition of what 
-ENOUGH_MEMORY_FOR_ANYBODY should be. :)
+TIA
 
 --
 Travis Griggs
 Objologist
-My Other Machine runs OSX. But then... so does this one.
+"It had better be a pretty good meeting, to be better than no meeting
+at all" -- Boyd K Packer
 
 
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described at
-http://www.key.net/disclaimer.htm
+--Apple-Mail-1-260683205
+Content-Transfer-Encoding: 7bit
+Content-Type: application/octet-stream;
+	x-unix-mode=0644;
+	name="INSTALL.diff"
+Content-Disposition: attachment;
+	filename=INSTALL.diff
+
+Index: INSTALL
+===================================================================
+--- INSTALL	(revision 154)
++++ INSTALL	(working copy)
+@@ -41,11 +41,12 @@
+ 
+ The simplest way to compile this package is:
+ 
+-  1. `cd' to the directory containing the package's source code and type
+-     `./configure' to configure the package for your system.  If you're
+-     using `csh' on an old version of System V, you might need to type
+-     `sh ./configure' instead to prevent `csh' from trying to execute
+-     `configure' itself.
++  1. `cd' to the directory containing the package's source code. Type
++     `./autogen.sh' which will generate the configure script using
++     autoconf. Then type `./configure' to configure the package for
++     your system.  If you're using `csh' on an old version of System V,
++     you might need to type `sh ./configure' instead to prevent `csh'
++     from trying to execute `configure' itself.
+ 
+      Running `configure' takes awhile.  While running, it prints some
+      messages telling which features it is checking for.
+
+--Apple-Mail-1-260683205--
 
 
 
