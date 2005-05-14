@@ -1,47 +1,58 @@
-Message-ID: <428618EF.6020002@s5r6.in-berlin.de>
+Message-ID: <42860948.7000108@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: concurrency in node mgmt/ bus mgmt (was Re: bus reset after adding
- host)
-References: <200505111008.j4BA8jp00175@netlx014.civ.utwente.nl> <42827ECE.5070408@s5r6.in-berlin.de>
-In-Reply-To: <42827ECE.5070408@s5r6.in-berlin.de>
+Subject: Re: Kind Attention : IEEE1394 Help needed
+References: <20050513091852.13155.qmail@web42405.mail.yahoo.com> <200505131951.47111.matthias@php-site.de>
+In-Reply-To: <200505131951.47111.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 14 08:28:06 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat May 14 07:21:26 2005
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> A short reset is scheduled (i.e. submitted as delayed work to a 
-> workqueue) whenever the config ROM was modified. This includes the 
-> initial creation of the ROM as far as I understand.
+Matthias H=E4nel wrote:
+> Hi Jhonson,
+> Am Freitag, 13. Mai 2005 11:18 schrieb Jhonson Knight:
+>>I am a beginner and start studying IEEE1394 but I cud
+>>not find good articles and tutorials on this topic.
+>=20
+> You may read the ieee1394 standard you may find it on=20
+> www.1394ta.org or you could read the Firewire book that=20
+> is available from O'Reilley.
 
-Apropos. There is room for further sophistication: Maybe the two "long 
-reset force root" resets by nodemgr's CMC and IRM checks could be 
-coordinated with the workqueued "short" resets for ROM changes. On first 
-thought, nodemgr should cancel pending delayed resets.
+O'Reilly? I think you mean Don Anderson: FireWire System Architecture,=20
+published by Addison Wesley. I don't know of any other book about IEEE=20
+1394 than this.
 
-Furthermore, how about pushing nodemgr's device probing into a 
-workqueue? This could make device updates happening faster. Dave Cinege 
-pointed out some time ago that at least the order of execution of device 
-updates and device probes should be optimized: Perform all updates of 
-old devices before probing any new devices. Something complex like a 
-workqueue is of course not really necessary for this.
+I recommend to first study the book. If necessary, proceed to the IEEE=20
+1394 and 1394a specs then (if you are into low-level stuff) and/or to=20
+protocol specs from the field of your interest. The 1394 spec is not=20
+well suited to actually learn something about FireWire, it is not very=20
+accessibly written.
 
-A more thorough and even more complex approach would be to spawn a 
-thread for each probe. This would bring more timing flexibility to node 
-management and bus management, helping us to address compliance issues 
-(compliance to the SBP-2 spec in particular, and "compliance to the real 
-world"). It would also be a good basis to add more bus management 
-features. I mentioned before that I have been thinking about it for a 
-while but was not yet able to start experiments.
+>>can you please point me some link where I can get
+>>information and also the way I can learn Firewire from
+>>scratch, from architecture to developing Device driver
+>=20
+> Why developing a firewire device driver while there is a=20
+> generic driver that's called raw1394? There is a user space=20
+> library (libraw1394), too. Everything you need to start=20
+> interfacing your firewire device is available under=20
+> www.linux1394.org.
 
-However, nodemgr will perhaps get more concurrency for free at at some 
-point: http://www.kroah.com/log/2005/02/16/#todo
--- 
+Indeed, much can and should be done in userspace.
+
+> If you indeed want to develop a device driver start reading=20
+> Allesandro Rubini's "Linux Device Driver" book (O'Reilley too).=20
+> It's somewhat of a standard book in the field of Linux device
+> driver.
+
+Make sure to get the 3rd edition (Feb 2005) which was updated for Linux=20
+2.6. The book is also available under Creative Commons license.
+--=20
 Stefan Richter
--=====-=-=-= -=-= -===-
+-=3D=3D=3D=3D=3D-=3D-=3D-=3D -=3D-=3D -=3D=3D=3D-
 http://arcgraph.de/sr/
 
 
