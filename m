@@ -1,56 +1,48 @@
-Message-ID: <4287CE6E.9060905@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
+Subject: Re: Rules for Dropping packages?
+References: <200505122049.47497.matthias@php-site.de>
+In-Reply-To: <200505122049.47497.matthias@php-site.de>
 MIME-Version: 1.0
-Subject: Re: aborting sbp2 command
-References: <20050425201518.GK1711@mur.org.uk> <857f673d05042518546aa851cc@mail.gmail.com> <20050426215634.GL1711@mur.org.uk>
-In-Reply-To: <20050426215634.GL1711@mur.org.uk>
+Message-Id: <200505151708.46087.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 15 15:35:08 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sun May 15 08:08:58 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 2005-04-26 Robert Murray wrote to linux1394-user@lists.sourceforge.net:
-> On Tue, Apr 26, 2005 at 09:54:14AM +0800, Dasha Hu wrote:
-> 
->> As my experiments, there are two reasons:
->>
->> 1. SBP2 ring door bell lost. No resp, no error. I dont know why it
->> occurs. I just send packet again.
-> 
-> Do you mean the hardware ignores the packet, or is it being dropped by
-> the driver some how? 
+Hi,
 
-Have there been any news about it yet?
+> today I realized probably a conceptional problem in the raw1394
+> infrastructure. What happens if raw1394_loop_iterate isn't called
+> frequently enough? In my case ARM (async transfer) feature + FCP handling
+> it seems to acumulate the incomming packages in some kind of a queue inside
+> the Raw1394 kernel mode driver. Do you think it is the right way? In my
+> opinion there should be a hyphenation point. How about dropping some entire
+> buffers? The problem with the current implementation is after beeing pretty
+> slowly the PC starts to write these buffers to disk and then it never
+> returns. So the computer becomes unusable. The same behaviour is the case
+> if some you try to debug raw1394 code with gdb. The entire user space
+> process is halted by SIGINT and the kernel driver goes on with data
+> acquisition and the buffers are still filled. My software is build on top
+> of the libraw1394 and it uses a Thread to call raw1394_loop_iterate. This
+> thread is gone to sleep in this case, too. Any ideas for this problem?
+> Maybe I am doing something wrong.
 
->> 2. Bug or not.
->>    sbp2_handle_status_write in sbp2.c
->>	/*
->>	 * Check here to see if there are no commands in-use. If there are none, we can
->>	 * null out last orb so that next time around we write directly to the orb pointer...
->>	 * Quick start saves one 1394 bus transaction.
->>	 */
->>	if (list_empty(&scsi_id->sbp2_command_orb_inuse)) {
->>		scsi_id->last_orb = NULL;
->>	}
->>
->> This must be commented when doing RAID because it causes ORB
->> lost. Maybe bug isnt here, but i cant find out.
-> 
-> I tried commenting the above, but it made no difference.
+I wrote a patch to raw1394.c that restricts the incomming packages to some 
+amount of packages in my current case it is 32 MB. I used almost the same 
+package dropping mechanism as the isochronous transfer. Actually, I think we 
+don't have any chance to workaround this problem as to drop some packages 
+otherwise PC may lock up in some cases. It's not a real lock up but a 
+statical swapping to disk. The only way to get out of this is to unplug the 
+device and to wait until the data was read back ;) I don't think it is good 
+in all cases. Maybe it is good to make a switch in raw1394 and libraw1394 to 
+distinguish witch version is used. What is your opinion about this?
 
-So either sbp2 is tripping over its own feet, or sbp2 and the target's 
-fetch agent begin to work on differing data when new ORBs are appended. 
-Maybe the doorbell is rung (or heard) at a wrong moment. Or something.
-
-(Excuse my cross-posting. I suggest we carry this discussion over to 
-linux1394-devel.)
--- 
-Stefan Richter
--=====-=-=-= -=-= =----
-http://arcgraph.de/sr/
+best regards
+Matthias 
 
 
 
