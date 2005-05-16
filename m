@@ -1,38 +1,86 @@
-From: Daniel Wagner <wagi@monom.org>
-Subject: Re: [Freebob-devel] libavc1394 endianness bug
-References: <4288B198.7050308@esat.kuleuven.ac.be>
-In-Reply-To: <4288B198.7050308@esat.kuleuven.ac.be>
+Message-ID: <4288B198.7050308@esat.kuleuven.ac.be>
+From: Pieter Palmers <ppalmers@esat.kuleuven.ac.be>
 MIME-Version: 1.0
-Message-Id: <200505161712.38150.wagi@monom.org>
+Subject: libavc1394 endianness bug
+Content-Type: multipart/mixed;
+ boundary="------------070106050900080700040703"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 16 08:13:45 2005
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Date: Mon May 16 07:43:10 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: freebob-devel@lists.sourceforge.net
-Cc: Pieter Palmers <ppalmers@esat.kuleuven.ac.be>, Dan Dennedy <dan@dennedy.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Freebob-devel <Freebob-devel@lists.sourceforge.net>
 
-On Monday 16 May 2005 16:43, Pieter Palmers wrote:
-> Dan,
->
-> I've discovered what I believe to be a bug in libavc1394,
-> avc1394_transaction_block. When doing the endianness conversion, the
-> library assumes that the response is as long as the command, which isn't
-> always true, especially when dealing with descriptors. See attached
-> patch for details.
+This is a multi-part message in MIME format.
+--------------070106050900080700040703
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 
-ATM, I am also strangling with some odd endias problems with the stream_format 
-test commando. I have tried your patch. As it seems you patch has a off by 
-one problem:
-  ntohl_block(response, g_fcp_response_length + 1);
-instead of 
-  ntohl_block(response, g_fcp_response_length);
+Dan,
 
-Is that possible?
+I've discovered what I believe to be a bug in libavc1394, 
+avc1394_transaction_block. When doing the endianness conversion, the 
+library assumes that the response is as long as the command, which isn't 
+always true, especially when dealing with descriptors. See attached 
+patch for details.
 
-daniel
+I know that I've encountered this problem a few monts ago, but didn't 
+realise where it was coming from. I built the freebob code in a 
+trial-and-error way that worked around these endianness oddities. When 
+applying the patch, this code breaks. Every program that uses responses 
+larger than the request, and works will be broken. I don't know if there 
+are many...
+
+Greets,
+
+Pieter
+
+
+
+
+--------------070106050900080700040703
+Content-Type: text/x-patch;
+ name="length_bug.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="length_bug.patch"
+
+Index: libavc1394/avc1394_internal.c
+===================================================================
+RCS file: /cvsroot/libavc1394/libavc1394/libavc1394/avc1394_internal.c,v
+retrieving revision 1.4
+diff -r1.4 avc1394_internal.c
+27a28
+> unsigned int g_fcp_response_length;
+71c72
+< 		if ( *((quadlet_t*)data) != 0 ) 
+---
+> 		if ( *((quadlet_t*)data) != 0 ) {
+72a74,81
+> 			g_fcp_response_length=length/sizeof(quadlet_t);
+> 			/* check if floor'ed*/
+> 			if(g_fcp_response_length*sizeof(quadlet_t)<length) {
+> 				g_fcp_response_length+1;
+> 			}
+> 		} else {
+> 			g_fcp_response_length=0;
+> 		}
+Index: libavc1394/avc1394_simple.c
+===================================================================
+RCS file: /cvsroot/libavc1394/libavc1394/libavc1394/avc1394_simple.c,v
+retrieving revision 1.12
+diff -r1.12 avc1394_simple.c
+52a53
+> extern unsigned int g_fcp_response_length;
+174c175
+< 				ntohl_block(response, len);
+---
+> 				ntohl_block(response, g_fcp_response_length);
+186c187
+< 						ntohl_block(response, len);
+---
+> 						ntohl_block(response, g_fcp_response_length);
+
+--------------070106050900080700040703--
 
 
 
