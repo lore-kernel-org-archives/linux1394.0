@@ -1,30 +1,27 @@
-Subject: Re: Preemptible Kernel
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <48d5310c1c2a361e07a86b94b3cca51e@key.net>
-References: <48d5310c1c2a361e07a86b94b3cca51e@key.net>
-Message-Id: <1116265853.5555.6.camel@kino.dennedy.org>
-Mime-Version: 1.0
+From: Daniel Wagner <wagi@monom.org>
+Subject: Re: [Freebob-devel] libavc1394 endianness bug
+References: <4288B198.7050308@esat.kuleuven.ac.be> <200505161715.23194.wagi@monom.org> <4288C5D9.5070309@joow.be>
+In-Reply-To: <4288C5D9.5070309@joow.be>
+MIME-Version: 1.0
+Message-Id: <200505161833.48281.wagi@monom.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 16 10:59:24 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Mon May 16 09:35:00 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: freebob-devel@lists.sourceforge.net
+Cc: Pieter Palmers <pieterp@joow.be>, linux1394-devel@lists.sourceforge.net, Pieter Palmers <ppalmers@esat.kuleuven.ac.be>, Dan Dennedy <dan@dennedy.org>
 
-On Fri, 2005-05-13 at 10:40 -0700, Travis Griggs wrote:
-> We experience conditions where with lots of reading and writing on the 
-> isoch bus, we stall on the xmit context. I'd like to figure this out.
-> 
-> One question I have is if others are using the Preemptible Kernel 
-> option when compiling their kernels/drivers? Does/should this option 
-> have any effect either way on the behavior of the 
-> ieee1394/ohci1394/raw1394 drivers?
+> I did this to support the scenario where the length isn't an integer nb
+> of quadlet_t's.
+> I don't know if this is allowed by the spec, but this was just to be safe
 
-I use Preempt, and I have not experienced issues, but it has been a
-while since I have done any long duration transmission.
+Hmm, I didn't look into the problem but I had to patch it in order to get my 
+new stream_format toy program working.  So my report is maybe wrong.
 
-
+daniel
 
 
 
