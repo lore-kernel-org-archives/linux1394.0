@@ -1,79 +1,68 @@
-From: randy_dunlap <rdunlap@xenotime.net>
-Subject: Re: [patch] rawiso buffer leak - take 2
-Message-Id: <20050516121633.05aa418a.rdunlap@xenotime.net>
-In-Reply-To: <EDA0386667E99A4CAC673109B023D2B65E12F0@exnswn2-syd.nexus.csiro.au>
-References: <EDA0386667E99A4CAC673109B023D2B65E12F0@exnswn2-syd.nexus.csiro.au>
-Mime-Version: 1.0
+Message-ID: <428812FE.90602@torque.net>
+From: Douglas Gilbert <dougg@torque.net>
+Reply-To: dougg@torque.net
+MIME-Version: 1.0
+Subject: Re: TYPE_RBC cache fixes (sbp2.c affected)
+References: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk>
+In-Reply-To: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 16 19:06:11 2005
-Content-Type: text/plain; charset=US-ASCII
+Date: Mon May 16 18:54:46 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Keith.Bengston@csiro.au
-Cc: linux1394-devel@lists.sourceforge.net
+To: Al Viro <viro@parcelfarce.linux.theplanet.co.uk>
+Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Mon, 16 May 2005 10:17:52 +1000 Keith.Bengston@csiro.au wrote:
+Al Viro wrote:
+> 	a) TYPE_SDAD renamed to TYPE_RBC and taken to scsi.h
+> 	b) in sbp2.c remapping of TYPE_RPB to TYPE_DISK turned off
+> 	c) relevant places in midlayer and sd.c taught to accept TYPE_RBC
+> 	d) sd.c::sd_read_cache_type() looks into page 6 when dealing with
 
-Please don't use quoted-printable or other encodings, only text/plain.
+Al,
+Adding some information:
 
+The name of mode page 6 is "RBC device parameters".
+References for RBC:
+http://www.t10.org/ftp/t10/drafts/rbc/rbc-r10a.pdf
+http://www.t10.org/ftp/t10/drafts/rbc/rbc-a101.pdf
 
-| diff -Naurp ieee1394vanilla/iso.c ieee1394/iso.c
-| --- ieee1394vanilla/iso.c	2004-04-06 02:13:16.000000000 +1000
-| +++ ieee1394/iso.c	2005-05-03 14:07:53.000000000 +1000
+I just added mode page 6 to my sdparm beta.
 
-diff file names should begin at linux/ top-level directory, e.g.,
---- a/drivers/ieee1394vanilla/iso.c	2004-04-06 02:13:16.000000000 +1000
-+++ b/drivers/ieee1394/iso.c	2005-05-03 14:07:53.000000000 +1000
+> TYPE_RBC - these guys have writeback cache flag there and are not guaranteed
+> to have page 8 at all.
 
+The Write(back) Cache Disable (WCD) flag in mode page 6
+is logically flipped from WCE in DASD (i.e. disk) caching
+mode page (page number 8).
 
-| @@ -395,7 +396,7 @@ void hpsb_iso_packet_sent(struct hpsb_is
-|  }
-|  
-|  void hpsb_iso_packet_received(struct hpsb_iso *iso, u32 offset, u16
-| len,
-^^^^^^^^^^^^ lots of weird line breaks, needs a new email client
+> 	e) sd_read_cache_type() got an extra sanity check - it checks that
+> it got the page it asked for before using its contents.  And screams if
+> mismatch had happened.  Rationale: there are broken devices out there that
+> are "helpful" enough to go for "I don't have a page you've asked for, here,
+> have another one".  For example, PL3507 had been caught doing just that...
+> 	f) sbp2 sets sdev->use_10_for_rw and sdev->use_10_for_ms instead
+> of bothering to remap READ6/WRITE6/MOD_SENSE, so most of the conversions
+> in there are gone now.
 
+RBC makes MODE_SENSE/SELECT (6) support mandatory but does
+not support MODE_SENSE/SELECT(10).
 
-| diff -Naurp ieee1394vanilla/iso.h ieee1394/iso.h
-| --- ieee1394vanilla/iso.h	2003-12-09 02:22:45.000000000 +1100
-| +++ ieee1394/iso.h	2005-05-03 14:07:53.000000000 +1000
-| +
-| +	/* length in bytes of the packet including header/trailer.
-| +         * MUST be at structure end, since the first part of this
-| structure is also 
-| +         * defined in raw1394.h (i.e. struct raw1394_iso_packet_info),
-| is copied to 
-| +         * userspace and is accessed there through libraw1394. 
-| +         */
+> 	Incidentally, I wonder if USB storage devices that have no
+> mode page 8 are simply RBC ones.  I haven't touched that, but it might
+> be interesting to check...
 
-Kernel long comment style is:
-	/*
-	 * comments
-	 */
+I tried on a SanDisk SDDR-31 which doesn't support
+any mode pages at all! Same with a SanDisk mini Cruzer.
+My USB enclosure with a ATA disk inside is an
+abomination wrt MODE SENSE. It doesn't respond to
+MODE SENSE 6 but does to a MODE SENSE 10 but with
+a mode parameter header for the 6 byte variant.
+Any code that silently switches mode sense 6 to
+10 (or vice versa) and doesn't fix the response is just
+wrong.
 
-| diff -Naurp ieee1394vanilla/ohci1394.c ieee1394/ohci1394.c
-| --- ieee1394vanilla/ohci1394.c	2005-04-22 06:48:11.000000000 +1000
-| +++ ieee1394/ohci1394.c	2005-05-03 14:11:25.000000000 +1000
-| @@ -1566,6 +1566,9 @@ static void ohci_iso_recv_release_block(
-|  
-|  	struct dma_cmd *next = &recv->block[next_i];
-|  	struct dma_cmd *prev = &recv->block[prev_i];
-| +	
-| +	if( (block < 0) || (block > recv->nblocks)) /* ignore out-of-range requests */
-^^^^^^: if ((block < 0) ...
-
-
-There are lots of good docs on submitting patches, e.g.:
-
-linux/Documentation/SubmittingPatches
-http://linux.yyz.us/patch-format.html
-http://www.zip.com.au/~akpm/linux/patches/stuff/tpp.txt
-
-Please follow the process.
-
----
-~Randy
-free agent --- http://www.madrone.org/donate/RFD1.html
+Doug Gilbert
 
 
 
