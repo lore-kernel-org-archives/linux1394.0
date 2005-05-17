@@ -1,137 +1,44 @@
-Message-ID: <60708.71.240.242.38.1116373028.squirrel@71.240.242.38>
-Subject: Re: Fix for furthur "no tlabel match" problems
-From: "Benjamin Kojm Stuhl" <bks24@cornell.edu>
+Message-ID: <4289BA4C.5000107@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: multipart/mixed;boundary="----=_20050517193708_46737"
+Subject: Re: [Freebob-devel] libavc1394 endianness bug
+References: <4288B198.7050308@esat.kuleuven.ac.be>	<200505161712.38150.wagi@monom.org>	<200505161715.23194.wagi@monom.org>	<4288C5D9.5070309@joow.be> <20050517011319.2814a318.billfink@mindspring.com>
+In-Reply-To: <20050517011319.2814a318.billfink@mindspring.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 17 16:38:23 2005
+Date: Tue May 17 02:34:11 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Bill Fink <billfink@mindspring.com>
+Cc: wagi@monom.org, linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net, dan@dennedy.org
 
-------=_20050517193708_46737
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Bill Fink wrote:
 
-I apologize for jumping in without much background on the topic, but
-changes like this always make me nervious... anyways, I locally undid this
-change and put in some debug printfs, and I wonder if the root problem is
-actually that the timeout calculation in csr.c:calculate_expire() is
-incorrect. If I replace the entire calculation with
+>On Mon, 16 May 2005, Pieter Palmers wrote:
+>
+>  
+>
+>>That would be due to this code:
+>>            g_fcp_response_length=length/sizeof(quadlet_t);
+>>            /* check if floor'ed*/
+>>            if(g_fcp_response_length*sizeof(quadlet_t)<length) {
+>>                g_fcp_response_length+1;
+>>            }
+>>    
+>>
+>
+>I don't know anything about this code, but shouldn't that be:
+>
+>                g_fcp_response_length+=1;
+>
+>above?  Or was that just a typo?
+>  
+>
+you are right. it should be
 
-csr->expire = msecs_to_jiffies((csr->split_timeout_hi & 0x07) * 1000 +
-((csr->split_timeout_lo >> 19) * 8));
-
-(which should be correct, if I understood the comment correctly), I get a
-very different number (csr->expire = 6400 vs. 97 with the current
-calculation) and no "no tlabel match" errors or prematurely expired
-packets. Here's the patch (apply with -p1) (also attached, in case
-Cornell's webmail mangles the whitespace):
-
-Index: ieee1394/ieee1394_core.c
-===================================================================
---- ieee1394/ieee1394_core.c	(revision 1284)
-+++ ieee1394/ieee1394_core.c	(working copy)
-@@ -520,10 +520,7 @@
-
- 	if (!packet->no_waiter || packet->expect_response) {
- 		atomic_inc(&packet->refcnt);
--		/* Set the initial "sendtime" to 10 seconds from now, to
--		   prevent premature expiry.  If a packet takes more than
--		   10 seconds to hit the wire, we have bigger problems :) */
--		packet->sendtime = jiffies + 10 * HZ;
-+		packet->sendtime = jiffies;
- 		skb_queue_tail(&host->pending_packet_queue, packet->skb);
- 	}
-
-Index: ieee1394/csr.c
-===================================================================
---- ieee1394/csr.c	(revision 1284)
-+++ ieee1394/csr.c	(working copy)
-@@ -160,21 +160,12 @@
-  */
- static inline void calculate_expire(struct csr_control *csr)
- {
--	unsigned long units;
-+	unsigned long msecs;
-
--	/* Take the seconds, and convert to units */
--	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
-+	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo
->> 19) * 8;
-+	csr->expire = msecs_to_jiffies(msecs);
-
--	/* Add in the fractional units */
--	units += (unsigned long)(csr->split_timeout_lo >> 19);
--
--	/* Convert to jiffies */
--	csr->expire = (unsigned long)(units * HZ) >> 13UL;
--
--	/* Just to keep from rounding low */
--	csr->expire++;
--
--	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
-+	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire,
-msecs);
- }
+g_fcp_response_length+=1;
 
 
-
-
-Is this reasonable, or am I way off-base?
-
--- BKS
-------=_20050517193708_46737
-Content-Type: text/x-diff; name="ieee1394-fix-expiration.patch"
-Content-Transfer-Encoding: 8bit
-Content-Disposition: attachment; filename="ieee1394-fix-expiration.patch"
-
-Index: ieee1394/ieee1394_core.c
-===================================================================
---- ieee1394/ieee1394_core.c	(revision 1284)
-+++ ieee1394/ieee1394_core.c	(working copy)
-@@ -520,10 +520,7 @@
- 
- 	if (!packet->no_waiter || packet->expect_response) {
- 		atomic_inc(&packet->refcnt);
--		/* Set the initial "sendtime" to 10 seconds from now, to
--		   prevent premature expiry.  If a packet takes more than
--		   10 seconds to hit the wire, we have bigger problems :) */
--		packet->sendtime = jiffies + 10 * HZ;
-+		packet->sendtime = jiffies;
- 		skb_queue_tail(&host->pending_packet_queue, packet->skb);
- 	}
- 
-Index: ieee1394/csr.c
-===================================================================
---- ieee1394/csr.c	(revision 1284)
-+++ ieee1394/csr.c	(working copy)
-@@ -160,21 +160,12 @@
-  */
- static inline void calculate_expire(struct csr_control *csr)
- {
--	unsigned long units;
-+	unsigned long msecs;
- 
--	/* Take the seconds, and convert to units */
--	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
-+	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo >> 19) * 8;
-+	csr->expire = msecs_to_jiffies(msecs);
- 
--	/* Add in the fractional units */
--	units += (unsigned long)(csr->split_timeout_lo >> 19);
--
--	/* Convert to jiffies */
--	csr->expire = (unsigned long)(units * HZ) >> 13UL;
--
--	/* Just to keep from rounding low */
--	csr->expire++;
--
--	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
-+	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire, msecs);
- }
- 
- 
-------=_20050517193708_46737--
 
 
 
