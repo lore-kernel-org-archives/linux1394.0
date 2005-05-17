@@ -1,56 +1,138 @@
-Message-Id: <200505181642.j4IGgqp24069@netlx014.civ.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: RE: bus reset after adding host
+Message-ID: <60708.71.240.242.38.1116373028.squirrel@71.240.242.38>
+Subject: Re: Fix for furthur "no tlabel match" problems
+From: "Benjamin Kojm Stuhl" <bks24@cornell.edu>
 MIME-Version: 1.0
-In-Reply-To: <42827ECE.5070408@s5r6.in-berlin.de>
+Content-Type: multipart/mixed;boundary="----=_20050517193708_46737"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 18 09:52:59 2005
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Tue May 17 16:38:23 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
- How's the configrom get initialized and updated in Kernel2.4?
-I saw the function hpsb_update_config_rom , but it's only used by raw1394. 
-Well, ofcourse the configrom gets initialized somewhere, otherwise the
-nodemgr will not
-print out the businfo of each host, but I just need a pointer to the related
-code. 
+------=_20050517193708_46737
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 
-TIA.
+I apologize for jumping in without much background on the topic, but
+changes like this always make me nervious... anyways, I locally undid this
+change and put in some debug printfs, and I wonder if the root problem is
+actually that the timeout calculation in csr.c:calculate_expire() is
+incorrect. If I replace the entire calculation with
 
-Yuchen
+csr->expire = msecs_to_jiffies((csr->split_timeout_hi & 0x07) * 1000 +
+((csr->split_timeout_lo >> 19) * 8));
 
-> -----Original Message-----
-> From: linux1394-devel-admin@lists.sourceforge.net 
-> [mailto:linux1394-devel-admin@lists.sourceforge.net] On 
-> Behalf Of Stefan Richter
-> Sent: Wednesday, May 11, 2005 11:53 PM
-> To: linux1394-devel@lists.sourceforge.net
-> Subject: Re: bus reset after adding host
-> 
-> Zhang Yuchen wrote:
-> > the bus reset is missing from "hpsb_add_host".
-> 
-> A short reset is scheduled (i.e. submitted as delayed work to a
-> workqueue) whenever the config ROM was modified. This 
-> includes the initial creation of the ROM as far as I understand.
-> --
-> Stefan Richter
-> -=====-=-=-= -=-= -=-==
-> http://arcgraph.de/sr/
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by Oracle Space Sweepstakes 
-> Want to be the first software developer in space?
-> Enter now for the Oracle Space Sweepstakes!
-> http://ads.osdn.com/?ad_id=7393&alloc_id=16281&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-> 
+(which should be correct, if I understood the comment correctly), I get a
+very different number (csr->expire = 6400 vs. 97 with the current
+calculation) and no "no tlabel match" errors or prematurely expired
+packets. Here's the patch (apply with -p1) (also attached, in case
+Cornell's webmail mangles the whitespace):
+
+Index: ieee1394/ieee1394_core.c
+===================================================================
+--- ieee1394/ieee1394_core.c	(revision 1284)
++++ ieee1394/ieee1394_core.c	(working copy)
+@@ -520,10 +520,7 @@
+
+ 	if (!packet->no_waiter || packet->expect_response) {
+ 		atomic_inc(&packet->refcnt);
+-		/* Set the initial "sendtime" to 10 seconds from now, to
+-		   prevent premature expiry.  If a packet takes more than
+-		   10 seconds to hit the wire, we have bigger problems :) */
+-		packet->sendtime = jiffies + 10 * HZ;
++		packet->sendtime = jiffies;
+ 		skb_queue_tail(&host->pending_packet_queue, packet->skb);
+ 	}
+
+Index: ieee1394/csr.c
+===================================================================
+--- ieee1394/csr.c	(revision 1284)
++++ ieee1394/csr.c	(working copy)
+@@ -160,21 +160,12 @@
+  */
+ static inline void calculate_expire(struct csr_control *csr)
+ {
+-	unsigned long units;
++	unsigned long msecs;
+
+-	/* Take the seconds, and convert to units */
+-	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
++	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo
+>> 19) * 8;
++	csr->expire = msecs_to_jiffies(msecs);
+
+-	/* Add in the fractional units */
+-	units += (unsigned long)(csr->split_timeout_lo >> 19);
+-
+-	/* Convert to jiffies */
+-	csr->expire = (unsigned long)(units * HZ) >> 13UL;
+-
+-	/* Just to keep from rounding low */
+-	csr->expire++;
+-
+-	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
++	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire,
+msecs);
+ }
+
+
+
+
+Is this reasonable, or am I way off-base?
+
+-- BKS
+------=_20050517193708_46737
+Content-Type: text/x-diff; name="ieee1394-fix-expiration.patch"
+Content-Transfer-Encoding: 8bit
+Content-Disposition: attachment; filename="ieee1394-fix-expiration.patch"
+
+Index: ieee1394/ieee1394_core.c
+===================================================================
+--- ieee1394/ieee1394_core.c	(revision 1284)
++++ ieee1394/ieee1394_core.c	(working copy)
+@@ -520,10 +520,7 @@
+ 
+ 	if (!packet->no_waiter || packet->expect_response) {
+ 		atomic_inc(&packet->refcnt);
+-		/* Set the initial "sendtime" to 10 seconds from now, to
+-		   prevent premature expiry.  If a packet takes more than
+-		   10 seconds to hit the wire, we have bigger problems :) */
+-		packet->sendtime = jiffies + 10 * HZ;
++		packet->sendtime = jiffies;
+ 		skb_queue_tail(&host->pending_packet_queue, packet->skb);
+ 	}
+ 
+Index: ieee1394/csr.c
+===================================================================
+--- ieee1394/csr.c	(revision 1284)
++++ ieee1394/csr.c	(working copy)
+@@ -160,21 +160,12 @@
+  */
+ static inline void calculate_expire(struct csr_control *csr)
+ {
+-	unsigned long units;
++	unsigned long msecs;
+ 
+-	/* Take the seconds, and convert to units */
+-	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
++	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo >> 19) * 8;
++	csr->expire = msecs_to_jiffies(msecs);
+ 
+-	/* Add in the fractional units */
+-	units += (unsigned long)(csr->split_timeout_lo >> 19);
+-
+-	/* Convert to jiffies */
+-	csr->expire = (unsigned long)(units * HZ) >> 13UL;
+-
+-	/* Just to keep from rounding low */
+-	csr->expire++;
+-
+-	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
++	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire, msecs);
+ }
+ 
+ 
+------=_20050517193708_46737--
+
 
 
 
