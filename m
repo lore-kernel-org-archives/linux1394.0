@@ -1,149 +1,103 @@
-Message-ID: <42905BCB.4070809@torque.net>
+Message-ID: <4290273E.6050306@torque.net>
 From: Douglas Gilbert <dougg@torque.net>
 Reply-To: dougg@torque.net
 MIME-Version: 1.0
 Subject: Re: TYPE_RBC cache fixes (sbp2.c affected)
-References: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk> <1116689077.4999.9.camel@mulgrave>
-In-Reply-To: <1116689077.4999.9.camel@mulgrave>
-Content-Type: multipart/mixed;
- boundary="------------040306060501070705000901"
+References: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk>
+In-Reply-To: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 22 03:20:49 2005
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Bottomley <James.Bottomley@SteelEye.com>
-Cc: Al Viro <viro@parcelfarce.linux.theplanet.co.uk>, SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
-
-This is a multi-part message in MIME format.
---------------040306060501070705000901
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Sat May 21 23:35:51 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Al Viro <viro@parcelfarce.linux.theplanet.co.uk>, James.Bottomley@SteelEye.com
+Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net, jgarzik@pobox.com
 
-James Bottomley wrote:
-> Here's a tiny update that means we print the correct ASCII type
-> information
-> 
-> James
-> 
-> --- a/drivers/scsi/scsi.c
-> +++ b/drivers/scsi/scsi.c
-> @@ -111,6 +111,7 @@ const char *const scsi_device_types[MAX_
->  	"Unknown          ",
->  	"RAID             ",
->  	"Enclosure        ",
-> +	"Direct-Access-RBC",
->  };
->  EXPORT_SYMBOL(scsi_device_types);
->  
-> --- a/include/scsi/scsi.h
-> +++ b/include/scsi/scsi.h
-> @@ -28,7 +28,7 @@ extern const unsigned char scsi_command_
->   *	SCSI device types
+Al + James,
+Some comments about the original patch:
+
+<snip>
+> diff -urN RC12-rc4-base/drivers/scsi/sd.c RC12-rc4-rbc/drivers/scsi/sd.c
+> --- RC12-rc4-base/drivers/scsi/sd.c	2005-05-07 04:05:00.000000000 -0400
+> +++ RC12-rc4-rbc/drivers/scsi/sd.c	2005-05-15 12:30:38.769387199 -0400
+> @@ -1368,17 +1368,26 @@
 >   */
+>  static void
+>  sd_read_cache_type(struct scsi_disk *sdkp, char *diskname,
+> -		   struct scsi_request *SRpnt, unsigned char *buffer) {
+> +		   struct scsi_request *SRpnt, unsigned char *buffer)
+> +{
+>  	int len = 0, res;
 >  
-> -#define MAX_SCSI_DEVICE_CODE 14
-> +#define MAX_SCSI_DEVICE_CODE 15
->  extern const char *const scsi_device_types[MAX_SCSI_DEVICE_CODE];
+> -	const int dbd = 0;	   /* DBD */
+> -	const int modepage = 0x08; /* current values, cache page */
+> +	int dbd;
+> +	int modepage;
+>  	struct scsi_mode_data data;
+>  	struct scsi_sense_hdr sshdr;
 >  
->  /*
-> @@ -211,8 +211,8 @@ static inline int scsi_status_is_good(in
->  				     * - treated as TYPE_DISK */
->  #define TYPE_MEDIUM_CHANGER 0x08
->  #define TYPE_COMM           0x09    /* Communications device */
-> -#define TYPE_ENCLOSURE      0x0d    /* Enclosure Services Device */
->  #define TYPE_RAID           0x0c
-> +#define TYPE_ENCLOSURE      0x0d    /* Enclosure Services Device */
->  #define TYPE_RBC	    0x0e
->  #define TYPE_NO_LUN         0x7f
+>  	if (sdkp->device->skip_ms_page_8)
+>  		goto defaults;
 >  
-> 
-> 
-> -
+> +	if (sdkp->device->type == TYPE_RBC) {
+> +		modepage = 6;
+> +		dbd = 8;
+
+Al,
+In my experience setting the DBD flag only increases the
+chance of failure (from devices that don't understand the
+DBD (i.e. disable block descriptors) bit. Also dbd should
+be set (to 1) or cleared; not set to 8. Best to leave it clear
+(the default) as the offset calculation below takes into
+account any returned block descriptors.
 
 James,
-Here is my take which goes a bit further.
-One thing my patch does is change "CD-ROM"
-to "CD/DVD" which might hurt any program
-that parsers 'cat /proc/scsi/scsi". The
-comments are taken from spc3r23 section 6.4.2
-table 83.
+scsi_lib.c::__scsi_mode_sense() has a bug in it.
+If dbd is set then both the DBD and LLBA bits in the
+MODE SENSE cdb are set. However LLBA is not defined for
+MODE SENSE 6 (in SPC or RBC). That may be why Al's
+hardware doesn't like MODE SENSE 6 cdbs issued by the
+SCSI mid level :-)
+
+> +	} else {
+> +		modepage = 8;
+> +		dbd = 0;
+> +	}
+> +
+>  	/* cautiously ask */
+>  	res = sd_do_mode_sense(SRpnt, dbd, modepage, buffer, 4, &data);
+>  
+> @@ -1409,11 +1418,20 @@
+>  			"write back, no read (daft)"
+>  		};
+>  		int ct = 0;
+> -		int offset = data.header_length +
+> -			data.block_descriptor_length + 2;
+> +		int offset = data.header_length + data.block_descriptor_length;
+>  
+> -		sdkp->WCE = ((buffer[offset] & 0x04) != 0);
+> -		sdkp->RCD = ((buffer[offset] & 0x01) != 0);
+> +		if ((buffer[offset] & 0x3f) != modepage) {
+> +			printk(KERN_ERR "%s: got wrong page\n", diskname);
+> +			goto defaults;
+> +		}
+
+So here is the sanity check that I have been talking
+about. On my hardware since a MODE SENSE 10 was issued,
+the response is corrupt (actually the response for the
+corresponding MODE SENSE 6 is returned) so the exercise
+becomes futile. Note that my hardware complies with
+the RBC standard in properly supporting MODE SENSE 6.
+[The RBC standard doesn't say anything about what should
+happen when MODE SENSE 10 is issued :-)]
+
+To work on my hardware the next move would be to
+"sdev->use_10_for_ms = 0;" and try again (and if
+that fails give up).
+
+<snip>
 
 Doug Gilbert
-
---------------040306060501070705000901
-Content-Type: text/x-patch;
- name="scsi_2612rc4i1.diff"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="scsi_2612rc4i1.diff"
-
---- linux/include/scsi/scsi.h	2005-05-21 13:08:06.000000000 +1000
-+++ linux/include/scsi/scsi.h2612rc4i1	2005-05-22 17:51:50.000000000 +1000
-@@ -28,7 +28,7 @@
-  *	SCSI device types
-  */
- 
--#define MAX_SCSI_DEVICE_CODE 14
-+#define MAX_SCSI_DEVICE_CODE 32
- extern const char *const scsi_device_types[MAX_SCSI_DEVICE_CODE];
- 
- /*
---- linux/drivers/scsi/scsi.c	2005-05-08 15:12:20.000000000 +1000
-+++ linux/drivers/scsi/scsi.c2612rc4i1	2005-05-22 17:50:24.000000000 +1000
-@@ -97,20 +97,38 @@
- #endif
- 
- const char *const scsi_device_types[MAX_SCSI_DEVICE_CODE] = {
--	"Direct-Access    ",
--	"Sequential-Access",
--	"Printer          ",
--	"Processor        ",
--	"WORM             ",
--	"CD-ROM           ",
--	"Scanner          ",
--	"Optical Device   ",
--	"Medium Changer   ",
--	"Communications   ",
--	"Unknown          ",
--	"Unknown          ",
--	"RAID             ",
--	"Enclosure        ",
-+	"Direct-Access    ",	/* SBC-2 */
-+	"Sequential-Access",	/* SSC-2 */
-+	"Printer          ",	/* SSC */
-+	"Processor        ",	/* SPC-2 */
-+	"WORM             ",	/* SBC */
-+	"CD/DVD           ",	/* MMC-4,5 */
-+	"Scanner          ",	/* SCSI-2 */
-+	"Optical Device   ",	/* SBC */
-+	"Medium Changer   ",	/* SMC-2 */
-+	"Communications   ",	/* SCSI-2 */
-+	"Graphics(0xa)    ",
-+	"Graphics(0xb)    ",
-+	"RAID             ",	/* SCC-2 */
-+	"Enclosure        ",	/* SES-2 */
-+	"Simplified D-A   ",	/* RBC */
-+	"Optical card rw  ",	/* OCRW */
-+	"Bridge controller",	/* BCC */	/* 0x10 */
-+	"Object storage   ",	/* OSD */
-+	"Automation drv   ",	/* ADT */
-+	"Unknown(0x13)    ",
-+	"Unknown(0x14)    ",
-+	"Unknown(0x15)    ",
-+	"Unknown(0x16)    ",
-+	"Unknown(0x17)    ",
-+	"Unknown(0x18)    ",
-+	"Unknown(0x19)    ",
-+	"Unknown(0x1a)    ",
-+	"Unknown(0x1b)    ",
-+	"Unknown(0x1c)    ",
-+	"Unknown(0x1e)    ",
-+	"Well known lu    ",	/* SPC-3 */
-+	"no dev on this lu",	/* SPC-3 */	/* 0x1f */
- };
- EXPORT_SYMBOL(scsi_device_types);
- 
-
---------------040306060501070705000901--
 
 
 
