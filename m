@@ -1,357 +1,139 @@
-From: t-stop@gmx.de
+Message-ID: <4291F33B.9060505@torque.net>
+From: Douglas Gilbert <dougg@torque.net>
+Reply-To: dougg@torque.net
 MIME-Version: 1.0
-References: <200505151708.46087.matthias@php-site.de>
-Subject: Re: [PATCH] Rules for Dropping packages?
-Message-ID: <720.1116865569@www28.gmx.net>
+Subject: Re: TYPE_RBC cache fixes (sbp2.c affected)
+References: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk>	 <4290273E.6050306@torque.net> <1116770775.5002.21.camel@mulgrave>
+In-Reply-To: <1116770775.5002.21.camel@mulgrave>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 23 09:28:34 2005
-Content-Type: text/plain; charset="us-ascii"
+Date: Mon May 23 08:16:08 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: James Bottomley <James.Bottomley@SteelEye.com>
+Cc: Al Viro <viro@parcelfarce.linux.theplanet.co.uk>, SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Jeff Garzik <jgarzik@pobox.com>
 
-Hi,
- 
-> > today I realized probably a conceptional problem in the raw1394
-> > infrastructure. What happens if raw1394_loop_iterate isn't called
-> > frequently enough? In my case ARM (async transfer) feature + FCP
-> handling
-> > it seems to acumulate the incomming packages in some kind of a queue
-> inside
-> > the Raw1394 kernel mode driver. Do you think it is the right way? In my
-> > opinion there should be a hyphenation point. How about dropping some
-> entire
-> > buffers? The problem with the current implementation is after beeing
-> pretty
-> > slowly the PC starts to write these buffers to disk and then it never
-> > returns. So the computer becomes unusable. The same behaviour is the
-> case
-> > if some you try to debug raw1394 code with gdb. The entire user space
-> > process is halted by SIGINT and the kernel driver goes on with data
-> > acquisition and the buffers are still filled. My software is build on
-> top
-> > of the libraw1394 and it uses a Thread to call raw1394_loop_iterate.
-> This
-> > thread is gone to sleep in this case, too. Any ideas for this problem?
-> > Maybe I am doing something wrong.
+James Bottomley wrote:
+> On Sun, 2005-05-22 at 16:31 +1000, Douglas Gilbert wrote:
 > 
-> I wrote a patch to raw1394.c that restricts the incomming packages to some
-> amount of packages in my current case it is 32 MB. I used almost the same 
-> package dropping mechanism as the isochronous transfer. Actually, I think
-> we 
-> don't have any chance to workaround this problem as to drop some packages 
-> otherwise PC may lock up in some cases. It's not a real lock up but a 
-> statical swapping to disk. The only way to get out of this is to unplug
-> the 
-> device and to wait until the data was read back ;) I don't think it is
-> good 
-> in all cases. Maybe it is good to make a switch in raw1394 and libraw1394
-> to 
-> distinguish witch version is used. What is your opinion about this?
+>>In my experience setting the DBD flag only increases the
+>>chance of failure (from devices that don't understand the
+>>DBD (i.e. disable block descriptors) bit. Also dbd should
+>>be set (to 1) or cleared; not set to 8. Best to leave it clear
+>>(the default) as the offset calculation below takes into
+>>account any returned block descriptors.
+> 
+> 
+> DBD is a listed *requirement* of RBC devices ... so I think we have to
+> have it.  Also, it's a pass through to __scsi_mode_sense() not a bit
+> flag (i.e. to set dbd in the command header, you have to set it to its
+> correct bit position, i.e. 8).
 
-As I wrote in my two prevoius mails I found some weird behaviour in async
-transmission when slowing down the user space. The buffers are never
-dropped. Personally, I think it is not a good behaviour. How are your
-opinions? Attached you will find a patch that contains the package dropping
-for asynchronous packages and my old _DISABLE_SPIN_LOCK patch. I found that
-on Hyperthreading and SMP-systems this patch is essential to work without
-complete lockup. How about applying this to the trunk? Both patches are
-configurable via kernel config and so they shouldn't harm anything. Both
-patches leave isochronous transfer untouched. The only thing in the
-_DROP_PACKAGES patch is the maximum queue size of 32 MB. Maybe it is a good
-idea to make it configurable through the kernel configuration tool?
+No wonder our colleagues in Redmond don't want a
+bar of RBC and tell USB and 1394 driver writers
+to convert MODE SENSE 10 from their OS as required.
 
-best regards
-Matthias
+Why doesn't the RBC standard leave the DBD switch as
+it is in SPC and simply say that MODE SENSE responses
+shall not contain block descriptors?? That would
+be too simple.
 
-here is the patch:
+Another strange thing I saw in RBC is the 5 byte
+field containing the number of logical blocks field
+in the RBC device parameters mode page. Trouble is
+RBC only supports READ CAPACITY (10) which is limited
+to 4 bytes for the number of logical blocks.
 
-diff -a -u -N -r ieee1394_orig/Kconfig ieee1394/Kconfig
---- ieee1394_orig/Kconfig	2005-04-21 22:42:44.000000000 +0200
-+++ ieee1394/Kconfig	2005-05-23 17:32:50.000000000 +0200
-@@ -157,6 +157,26 @@
- 	  To compile this driver as a module, say M here: the
- 	  module will be called raw1394.
- 
-+config IEEE1394_DISABLE_SPINLOCKS
-+	bool "disable unused spinlocks"
-+	depends on IEEE1394_RAWIO
-+	help
-+	  Say Y here if you have problems with lockups when using SMP-systems.
-+		  
-+	  If you are unsure say N.
-+
-+config IEEE1394_DROP_ASYNC_PACKAGES
-+	bool "drops asynchronous packages"
-+	depends on IEEE1394_RAWIO
-+	help
-+	  Say Y here if you have problems with debugging while asynchronous
-+	  packages are still transfered. The queue is restricted to 32 MB. 
-+	  !Maybe it is a good idea to make it configurable here in the kernel
-+	  configuration!
-+
-+	  If you are unsure say N.
-+
-+
- config IEEE1394_CMP
- 	tristate "IEC61883-1 Plug support"
- 	depends on IEEE1394
-diff -a -u -N -r ieee1394_orig/raw1394.c ieee1394/raw1394.c
---- ieee1394_orig/raw1394.c	2005-04-19 19:54:37.000000000 +0200
-+++ ieee1394/raw1394.c	2005-05-23 17:57:29.000000000 +0200
-@@ -69,6 +69,14 @@
- #define DBGMSG(fmt, args...)
- #endif
- 
-+#ifdef CONFIG_IEEE1394_DISABLE_SPINLOCKS
-+#define _DISABLE_SPINLOCKS 	1
-+#endif
-+
-+#ifdef CONFIG_IEEE1394_DROP_ASYNC_PACKAGES
-+#define _DROP_PACKAGES		1
-+#endif
-+
- static LIST_HEAD(host_info_list);
- static int host_count;
- static DEFINE_SPINLOCK(host_info_lock);
-@@ -77,6 +85,11 @@
- static atomic_t iso_buffer_size;
- static const int iso_buffer_max = 4 * 1024 * 1024;	/* 4 MB */
- 
-+#if _DROP_PACKAGES
-+static atomic_t arm_buffer_size;
-+static const int arm_buffer_max = 32 * 1024 * 1024; 	/* 32 MB */
-+#endif
-+
- static struct hpsb_highlevel raw1394_highlevel;
- 
- static int arm_read(struct hpsb_host *host, int nodeid, quadlet_t * buffer,
-@@ -119,12 +132,22 @@
- 
- static void free_pending_request(struct pending_request *req)
- {
-+#if _DROP_PACKAGES
-+	struct arm_request  *arm_req = NULL;
-+#endif	
- 	if (req->ibs) {
- 		if (atomic_dec_and_test(&req->ibs->refcount)) {
- 			atomic_sub(req->ibs->data_size, &iso_buffer_size);
- 			kfree(req->ibs);
- 		}
- 	} else if (req->free_data) {
-+#if _DROP_PACKAGES 	
-+		arm_req  = (struct arm_request *) ((byte_t *)(req->data) +
-+                        (sizeof (struct arm_request_response)));
-+					            	    
-+		if(atomic_read(&arm_buffer_size)>0)
-+		    atomic_sub(arm_req->buffer_length, &arm_buffer_size);
-+#endif	
- 		kfree(req->data);
- 	}
- 	hpsb_free_packet(req->packet);
-@@ -351,7 +374,9 @@
- static void fcp_request(struct hpsb_host *host, int nodeid, int direction,
- 			int cts, u8 * data, size_t length)
- {
-+#ifndef _DISABLE_SPINLOCKS
- 	unsigned long flags;
-+#endif	
- 	struct host_info *hi;
- 	struct file_info *fi;
- 	struct pending_request *req, *req_next;
-@@ -362,8 +387,9 @@
- 		HPSB_INFO("dropped fcp request");
- 		return;
- 	}
--
-+#ifndef _DISABLE_SPINLOCKS
- 	spin_lock_irqsave(&host_info_lock, flags);
-+#endif	
- 	hi = find_host_info(host);
- 
- 	if (hi != NULL) {
-@@ -403,8 +429,9 @@
- 			list_add_tail(&req->list, &reqs);
- 		}
- 	}
-+#ifndef _DISABLE_SPINLOCKS	
- 	spin_unlock_irqrestore(&host_info_lock, flags);
--
-+#endif
- 	list_for_each_entry_safe(req, req_next, &reqs, list)
- 	    queue_complete_req(req);
- }
-@@ -899,7 +926,9 @@
- 	       "addr: %4.4x %8.8x length: %Zu", nodeid,
- 	       (u16) ((addr >> 32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
- 	       length);
-+#ifndef _DISABLE_SPINLOCKS	       
- 	spin_lock(&host_info_lock);
-+#endif	
- 	hi = find_host_info(host);	/* search address-entry */
- 	if (hi != NULL) {
- 		list_for_each_entry(fi, &hi->file_info_list, list) {
-@@ -924,7 +953,9 @@
- 	if (!found) {
- 		printk(KERN_ERR "raw1394: arm_read FAILED addr_entry not found"
- 		       " -> rcode_address_error\n");
-+#ifndef _DISABLE_SPINLOCKS		       
- 		spin_unlock(&host_info_lock);
-+#endif		
- 		return (RCODE_ADDRESS_ERROR);
- 	} else {
- 		DBGMSG("arm_read addr_entry FOUND");
-@@ -954,7 +985,9 @@
- 		req = __alloc_pending_request(SLAB_ATOMIC);
- 		if (!req) {
- 			DBGMSG("arm_read -> rcode_conflict_error");
-+#ifndef _DISABLE_SPINLOCKS			
- 			spin_unlock(&host_info_lock);
-+#endif			
- 			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
- 							   The request may be retried */
- 		}
-@@ -974,7 +1007,9 @@
- 		if (!(req->data)) {
- 			free_pending_request(req);
- 			DBGMSG("arm_read -> rcode_conflict_error");
-+#ifndef _DISABLE_SPINLOCKS			
- 			spin_unlock(&host_info_lock);
-+#endif			
- 			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
- 							   The request may be retried */
- 		}
-@@ -1031,7 +1066,9 @@
- 			    sizeof(struct arm_request));
- 		queue_complete_req(req);
- 	}
-+#ifndef _DISABLE_SPINLOCKS	
- 	spin_unlock(&host_info_lock);
-+#endif	
- 	return (rcode);
- }
- 
-@@ -1052,7 +1089,19 @@
- 	       "addr: %4.4x %8.8x length: %Zu", nodeid,
- 	       (u16) ((addr >> 32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
- 	       length);
-+	       
-+#if _DROP_PACKAGES 
-+	// new arm drop packages	
-+	if ((atomic_read(&arm_buffer_size) + length) > arm_buffer_max) {
-+	        HPSB_INFO("dropped arm_write request");
-+	        return RCODE_DATA_ERROR;
-+	}
-+#endif
-+	       
-+	       
-+#ifndef _DISABLE_SPINLOCKS	       
- 	spin_lock(&host_info_lock);
-+#endif	
- 	hi = find_host_info(host);	/* search address-entry */
- 	if (hi != NULL) {
- 		list_for_each_entry(fi, &hi->file_info_list, list) {
-@@ -1077,7 +1126,9 @@
- 	if (!found) {
- 		printk(KERN_ERR "raw1394: arm_write FAILED addr_entry not found"
- 		       " -> rcode_address_error\n");
-+#ifndef _DISABLE_SPINLOCKS		       
- 		spin_unlock(&host_info_lock);
-+#endif		
- 		return (RCODE_ADDRESS_ERROR);
- 	} else {
- 		DBGMSG("arm_write addr_entry FOUND");
-@@ -1106,7 +1157,9 @@
- 		req = __alloc_pending_request(SLAB_ATOMIC);
- 		if (!req) {
- 			DBGMSG("arm_write -> rcode_conflict_error");
-+#ifndef _DISABLE_SPINLOCKS			
- 			spin_unlock(&host_info_lock);
-+#endif			
- 			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
- 							   The request my be retried */
- 		}
-@@ -1118,10 +1171,17 @@
- 		if (!(req->data)) {
- 			free_pending_request(req);
- 			DBGMSG("arm_write -> rcode_conflict_error");
-+#ifndef _DISABLE_SPINLOCKS			
- 			spin_unlock(&host_info_lock);
-+#endif			
- 			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
- 							   The request may be retried */
- 		}
-+#if _DROP_PACKAGES 		
-+		// new data block dropping		
-+                atomic_add(length, &arm_buffer_size);
-+#endif	
-+		
- 		req->free_data = 1;
- 		req->file_info = fi;
- 		req->req.type = RAW1394_REQ_ARM;
-@@ -1165,7 +1225,9 @@
- 			    sizeof(struct arm_request));
- 		queue_complete_req(req);
- 	}
-+#ifndef _DISABLE_SPINLOCKS	
- 	spin_unlock(&host_info_lock);
-+#endif	
- 	return (rcode);
- }
- 
-@@ -1849,6 +1911,11 @@
- 	vfree(addr->addr_space_buffer);
- 	kfree(addr);
- 	free_pending_request(req);	/* immediate success or fail */
-+	
-+#if _DROP_PACKAGES
-+        atomic_set(&arm_buffer_size, 0);
-+#endif
-+	
- 	return sizeof(struct raw1394_request);
- }
- 
-@@ -2722,9 +2789,10 @@
- 	spin_unlock_irq(&host_info_lock);
- 
- 	fail = 0;
-+#ifndef _DISABLE_SPINLOCKS	
- 	/* set address-entries invalid */
- 	spin_lock_irq(&host_info_lock);
--
-+#endif
- 	while (!list_empty(&fi->addr_list)) {
- 		another_host = 0;
- 		lh = fi->addr_list.next;
-@@ -2774,7 +2842,9 @@
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
- 	}			/* while */
-+#ifndef _DISABLE_SPINLOCKS	
- 	spin_unlock_irq(&host_info_lock);
-+#endif	
- 	if (fail > 0) {
- 		printk(KERN_ERR "raw1394: during addr_list-release "
- 		       "error(s) occurred \n");
-@@ -2923,6 +2993,15 @@
- 
- 	HPSB_INFO("raw1394: /dev/%s device initialized", RAW1394_DEVICE_NAME);
- 
-+#if _DROP_PACKAGES
-+	HPSB_INFO("raw1394: _DROP_PACKAGES patch activated!");
-+	atomic_set(&arm_buffer_size, 0);
-+#endif  
-+
-+#ifdef _DISABLE_SPINLOCKS
-+        HPSB_INFO("raw1394: _DISABLE_SPINLOCKS patch activated!");
-+#endif	
-+
- 	ret = hpsb_register_protocol(&raw1394_driver);
- 	if (ret) {
- 		HPSB_ERR("raw1394: failed to register protocol");
+>>James,
+>>scsi_lib.c::__scsi_mode_sense() has a bug in it.
+>>If dbd is set then both the DBD and LLBA bits in the
+>>MODE SENSE cdb are set. However LLBA is not defined for
+>>MODE SENSE 6 (in SPC or RBC). That may be why Al's
+>>hardware doesn't like MODE SENSE 6 cdbs issued by the
+>>SCSI mid level :-)
+> 
+> 
+> no, look again; the statement is:
+> 
+> 	cmd[1] = dbd & 0x18;	/* allows DBD and LLBA bits */
+
+Coffee didn't make up for that 4 hours of sleep
+I lost to that travesty in Wales, but I digress ...
+
+> So if you set dbd  0x08, you get dbd and 0x10 you get LLBA etc.
+
+I feel ill.
+
+> However, I agree, we shouldn't allow the setting of LLBA on MODE SENSE
+> 6, fixed below.
+
+Now I feel better.
+
+For my hardware it makes no difference whether DBD
+is set or not (MODE SENSE/SELECT 6 works while MODE
+SENSE 10 returns a MODE SENSE 6 response).
+
+>>>+		if ((buffer[offset] & 0x3f) != modepage) {
+>>>+			printk(KERN_ERR "%s: got wrong page\n", diskname);
+>>>+			goto defaults;
+>>>+		}
+>>
+>>So here is the sanity check that I have been talking
+>>about. On my hardware since a MODE SENSE 10 was issued,
+>>the response is corrupt (actually the response for the
+>>corresponding MODE SENSE 6 is returned) so the exercise
+>>becomes futile. Note that my hardware complies with
+>>the RBC standard in properly supporting MODE SENSE 6.
+>>[The RBC standard doesn't say anything about what should
+>>happen when MODE SENSE 10 is issued :-)]
+>>
+>>To work on my hardware the next move would be to
+>>"sdev->use_10_for_ms = 0;" and try again (and if
+>>that fails give up).
+> 
+> 
+> Well ... what I was wondering is whether to predicate the setting of
+> use_10_for_ms in the firewire slave_configure on if (sdev->type !=
+> TYPE_RBC).
+> 
+> However, checking for corrupt mode pages in the routine seems like a
+> good idea as well, does the attached work?
+
+Yes.
+
+This is what I saw (with WCD=0):
+
+May 23 10:40:21 frig kernel:     <<< prior to patch >>>
+sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Logged into SBP-2 device
+   Vendor: ST380011  Model: A                 Rev:
+   Type:   Simplified D-A                     ANSI SCSI revision: 06
+SCSI device sdb: 156301488 512-byte hdwr sectors (80026 MB)
+sdb: got wrong page
+sdb: assuming drive cache: write through
+SCSI device sdb: 156301488 512-byte hdwr sectors (80026 MB)
+sdb: got wrong page
+sdb: assuming drive cache: write through
+  sdb: sdb1 sdb2 sdb3 sdb4
+Attached scsi disk sdb at scsi2, channel 0, id 1, lun 0
 
 
+May 23 18:00:09 frig kernel:     <<< after patch >>>
+sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+ieee1394: sbp2: Logged into SBP-2 device
+   Vendor: ST380011  Model: A                 Rev:
+   Type:   Simplified D-A                     ANSI SCSI revision: 06
+SCSI device sdb: 156301488 512-byte hdwr sectors (80026 MB)
+SCSI device sdb: drive cache: write back
+SCSI device sdb: 156301488 512-byte hdwr sectors (80026 MB)
+SCSI device sdb: drive cache: write back
+  sdb: sdb1 sdb2 sdb3 sdb4
+Attached scsi disk sdb at scsi2, channel 0, id 1, lun 0
 
+
+Doug Gilbert
 
 
 
