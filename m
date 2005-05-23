@@ -1,64 +1,141 @@
-Message-ID: <429236AD.7020806@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] Rules for Dropping packages?
-References: <200505151708.46087.matthias@php-site.de> <720.1116865569@www28.gmx.net>
-In-Reply-To: <720.1116865569@www28.gmx.net>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Fix for furthur "no tlabel match" problems
+Message-ID: <20050519191040.GA23507@phunnypharm.org>
+References: <60708.71.240.242.38.1116373028.squirrel@71.240.242.38>
+Mime-Version: 1.0
+In-Reply-To: <60708.71.240.242.38.1116373028.squirrel@71.240.242.38>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 23 13:04:25 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon May 23 11:04:58 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Benjamin Kojm Stuhl <bks24@cornell.edu>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Matthias <t-stop@gmx.de> wrote:
-[...]
- >> I wrote a patch to raw1394.c that restricts the incomming
- >> packages to some amount of packages in my current case it is 32 MB.
+Patch looks pretty good. Simpler, and I'm guessing correct. I feel more
+comfortable with this than a blanker workaround.
 
-About package dropping: It seems to me that this contradicts the 
-principle about the kernel implementing only mechanisms, not policy. 
-Moreover, I don't understand why anybody would drop packets from 
-asynchronous transactions. After all their whole point is guaranteed 
-delivery. Doesn't the link layer controller already take care of 
-situations when software doesn't supply receive buffers in time?
+On Tue, May 17, 2005 at 07:37:08PM -0400, Benjamin Kojm Stuhl wrote:
+> I apologize for jumping in without much background on the topic, but
+> changes like this always make me nervious... anyways, I locally undid this
+> change and put in some debug printfs, and I wonder if the root problem is
+> actually that the timeout calculation in csr.c:calculate_expire() is
+> incorrect. If I replace the entire calculation with
+> 
+> csr->expire = msecs_to_jiffies((csr->split_timeout_hi & 0x07) * 1000 +
+> ((csr->split_timeout_lo >> 19) * 8));
+> 
+> (which should be correct, if I understood the comment correctly), I get a
+> very different number (csr->expire = 6400 vs. 97 with the current
+> calculation) and no "no tlabel match" errors or prematurely expired
+> packets. Here's the patch (apply with -p1) (also attached, in case
+> Cornell's webmail mangles the whitespace):
+> 
+> Index: ieee1394/ieee1394_core.c
+> ===================================================================
+> --- ieee1394/ieee1394_core.c	(revision 1284)
+> +++ ieee1394/ieee1394_core.c	(working copy)
+> @@ -520,10 +520,7 @@
+> 
+>  	if (!packet->no_waiter || packet->expect_response) {
+>  		atomic_inc(&packet->refcnt);
+> -		/* Set the initial "sendtime" to 10 seconds from now, to
+> -		   prevent premature expiry.  If a packet takes more than
+> -		   10 seconds to hit the wire, we have bigger problems :) */
+> -		packet->sendtime = jiffies + 10 * HZ;
+> +		packet->sendtime = jiffies;
+>  		skb_queue_tail(&host->pending_packet_queue, packet->skb);
+>  	}
+> 
+> Index: ieee1394/csr.c
+> ===================================================================
+> --- ieee1394/csr.c	(revision 1284)
+> +++ ieee1394/csr.c	(working copy)
+> @@ -160,21 +160,12 @@
+>   */
+>  static inline void calculate_expire(struct csr_control *csr)
+>  {
+> -	unsigned long units;
+> +	unsigned long msecs;
+> 
+> -	/* Take the seconds, and convert to units */
+> -	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
+> +	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo
+> >> 19) * 8;
+> +	csr->expire = msecs_to_jiffies(msecs);
+> 
+> -	/* Add in the fractional units */
+> -	units += (unsigned long)(csr->split_timeout_lo >> 19);
+> -
+> -	/* Convert to jiffies */
+> -	csr->expire = (unsigned long)(units * HZ) >> 13UL;
+> -
+> -	/* Just to keep from rounding low */
+> -	csr->expire++;
+> -
+> -	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
+> +	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire,
+> msecs);
+>  }
+> 
+> 
+> 
+> 
+> Is this reasonable, or am I way off-base?
+> 
+> -- BKS
+> Index: ieee1394/ieee1394_core.c
+> ===================================================================
+> --- ieee1394/ieee1394_core.c	(revision 1284)
+> +++ ieee1394/ieee1394_core.c	(working copy)
+> @@ -520,10 +520,7 @@
+>  
+>  	if (!packet->no_waiter || packet->expect_response) {
+>  		atomic_inc(&packet->refcnt);
+> -		/* Set the initial "sendtime" to 10 seconds from now, to
+> -		   prevent premature expiry.  If a packet takes more than
+> -		   10 seconds to hit the wire, we have bigger problems :) */
+> -		packet->sendtime = jiffies + 10 * HZ;
+> +		packet->sendtime = jiffies;
+>  		skb_queue_tail(&host->pending_packet_queue, packet->skb);
+>  	}
+>  
+> Index: ieee1394/csr.c
+> ===================================================================
+> --- ieee1394/csr.c	(revision 1284)
+> +++ ieee1394/csr.c	(working copy)
+> @@ -160,21 +160,12 @@
+>   */
+>  static inline void calculate_expire(struct csr_control *csr)
+>  {
+> -	unsigned long units;
+> +	unsigned long msecs;
+>  
+> -	/* Take the seconds, and convert to units */
+> -	units = (unsigned long)(csr->split_timeout_hi & 0x07) << 13;
+> +	msecs = (csr->split_timeout_hi & 0x07) * 1000 + (csr->split_timeout_lo >> 19) * 8;
+> +	csr->expire = msecs_to_jiffies(msecs);
+>  
+> -	/* Add in the fractional units */
+> -	units += (unsigned long)(csr->split_timeout_lo >> 19);
+> -
+> -	/* Convert to jiffies */
+> -	csr->expire = (unsigned long)(units * HZ) >> 13UL;
+> -
+> -	/* Just to keep from rounding low */
+> -	csr->expire++;
+> -
+> -	HPSB_VERBOSE("CSR: setting expire to %lu, HZ=%u", csr->expire, HZ);
+> +	HPSB_VERBOSE("CSR: setting expire to %lu, (%lu msecs)", csr->expire, msecs);
+>  }
+>  
+>  
 
- >> I used almost the same package dropping mechanism as the isochronous
- >> transfer. Actually, I think we don't have any chance to workaround
- >> this problem as to drop some packages otherwise PC may lock up in
- >> some cases. It's not a real lock up but a statical swapping to disk.
- >> The only way to get out of this is to unplug the device and to wait
- >> until the data was read back ;) I don't think it is good in all
- >> cases.
-
-Do you mean that the receive buffer automatically grows as packets 
-arrive? As far as I understand the matter, only your application program 
-would be able to resize the buffer. But I may be mistaken, not being a 
-libraw1394 user myself.
-
-[...]
-> Attached you will find a patch that contains the package dropping
-> for asynchronous packages and my old _DISABLE_SPIN_LOCK patch. I found that
-> on Hyperthreading and SMP-systems this patch is essential to work without
-> complete lockup.
-[...]
-
-What does lock up --- the kernel or a userspace application?
-
-Has the patch already been discussed in another thread? I don't find any 
-earlier thread about it in the archive.
-
-I am not familiar with the guts of the raw1394 driver, but I highly 
-doubt that the fix would be to simply omit the locking. Rather, hunt 
-down the calls that lock each other up and reconsider their access logic.
-
-If a userspace application hangs, make sure that it does not use the 
-same handle from libraw1394 in different threads. (Or has this been 
-changed in libraw1394 in the meantime?)
 -- 
-Stefan Richter
--=====-=-=-= -=-= =-===
-http://arcgraph.de/sr/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
 
 
 
