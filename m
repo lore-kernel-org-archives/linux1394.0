@@ -1,25 +1,35 @@
-Message-ID: <42933CC0.8080705@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
-Subject: plug operations
+Subject: Re: [Freebob-devel] libavc1394 endianness bug
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <4288B198.7050308@esat.kuleuven.ac.be>
+References: <4288B198.7050308@esat.kuleuven.ac.be>
+Message-Id: <1116943868.30318.71.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 24 07:41:56 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Tue May 24 07:22:20 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>
+To: Pieter Palmers <ppalmers@esat.kuleuven.ac.be>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Freebob-devel <Freebob-devel@lists.sourceforge.net>
 
-Dan,
+On Mon, 2005-05-16 at 16:43 +0200, Pieter Palmers wrote:
+> I've discovered what I believe to be a bug in libavc1394, 
+> avc1394_transaction_block. When doing the endianness conversion, the 
+> library assumes that the response is as long as the command, which isn't 
+> always true, especially when dealing with descriptors. See attached 
+> patch for details.
+[...]
+>                       g_fcp_response_length=length/sizeof(quadlet_t);
+>                       /* check if floor'ed*/
+>                       if(g_fcp_response_length*sizeof(quadlet_t)<length) {
+>                               g_fcp_response_length+1;
+>                       }
 
-I can't find how to use local plugs with libiec61883. There are 
-functions to init and create them, but how do we know when another node 
-manipulates them?
+I applied the patch, but this part as:
+g_fcp_response_length = (length + sizeof(quadlet_t) - 1) /
+sizeof(quadlet_t);
 
-I could iterate() on the handle the plugs are created on, but how do I 
-access the plug contents?
 
-Pieter
 
 
 
