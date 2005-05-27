@@ -1,46 +1,42 @@
-Message-ID: <46a038f9050528042830d7d535@mail.gmail.com>
-From: Martin Langhoff <martin.langhoff@gmail.com>
-Reply-To: Martin Langhoff <martin.langhoff@gmail.com>
-Subject: PL3507 and testing Al Viro's patch
+From: Chris White <chriswhite@gentoo.org>
+Subject: md5sum avaliability?
+Message-ID: <20050528045721.325946a5@localhost>
 Mime-Version: 1.0
+Content-Type: multipart/signed;
+ boundary=Signature_Sat__28_May_2005_04_57_21_+0900_iqkRLjQZ86o_pNx+;
+ protocol="application/pgp-signature"; micalg=pgp-sha1
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 28 04:29:01 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Fri May 27 12:57:25 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I've bought a PL3507-based enclosure, without knowing what I was
-getting myself into ;-)
+--Signature_Sat__28_May_2005_04_57_21_+0900_iqkRLjQZ86o_pNx+
+Content-Type: text/plain; charset="US-ASCII"
+Content-Transfer-Encoding: quoted-printable
 
-Currently testing different versions of the ieee1394 drivers. With a
-vanilla 2.6.11.1 (on an Ubuntu PPC laptop) sbp2 logins would fail
-(timeout, error -16) on the initial try, but unplugging and replugging
-works, although not every time. Using serialize_io=3D1 and
-force_inquiry_hack=3D1 makes it significantly better. When the login
-succeeds, the hotplug scripts setup /dev/sda but queries about the
-partition fail, and we end up with "device offlined".
+I was wondering if there was an official list of md5sums for the various li=
+nux1394 packages.  I'm trying to package libiec61883 for Gentoo, but I like=
+ to get ahold of some form of archive verification before proceeding, to en=
+sure package sanity, and make sure the source code was not maliciously alte=
+red (while rare, I've seen it happen enough to not take chances).  I checke=
+d the mailing lists and didn't see any sort of annoucements with md5sums re=
+ferenced in them.  If I'm wrong, please point me in the right direction.  T=
+hank you ahead of time.
 
-I tested 2.6.11.1 with Al Viro's patch (from this thread
-http://marc.theaimsgroup.com/?l=3Dlinux1394-devel&m=3D111628295829495&w=3D2
-) and things improved a bit. Still failed initially, but on the second
-try it would read the disk size more reliably. Still impossible to
-read the sda partition table. Ends up with device offlined.
+Chris White
 
-And so I tested with 2.6.11.1 with latest ieee1394 from SVN (the
-"trunk" daily (patch-1285 seems to be the patchlevel), using Al Viro's
-patch plus an additional patch from Douglas Gilbert. With those
-patches, sbp2 kicks in but I never get /dev/sda
+--Signature_Sat__28_May_2005_04_57_21_+0900_iqkRLjQZ86o_pNx+
+Content-Type: application/pgp-signature
 
-Is anyone hacking sbp2 and interested in verbose logs of these
-sessions or have any pointers of things to try? Its fun trying to get
-this thing to go...
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.0 (GNU/Linux)
 
-cheers,
+iD8DBQFCl3umFdQwWVoAgN4RAtB7AKC9wE7oWRc+LB5mDkwcw+1VtZhrMwCgmvLD
+ycfZYQeWuxQA1eVDZbJq6uM=
+=1uHm
+-----END PGP SIGNATURE-----
 
-
-martin
+--Signature_Sat__28_May_2005_04_57_21_+0900_iqkRLjQZ86o_pNx+--
 
 
 
