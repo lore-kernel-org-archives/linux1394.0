@@ -1,38 +1,61 @@
-Subject: Re: md5sum avaliability?
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050528045721.325946a5@localhost>
-References: <20050528045721.325946a5@localhost>
-Message-Id: <1117307591.29149.2.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Message-ID: <42986A1F.6040901@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: PL3507 and testing Al Viro's patch
+References: <46a038f9050528042830d7d535@mail.gmail.com>
+In-Reply-To: <46a038f9050528042830d7d535@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat May 28 12:14:46 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Sat May 28 05:55:25 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris White <chriswhite@gentoo.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2005-05-28 at 04:57 +0900, Chris White wrote:
-> I was wondering if there was an official list of md5sums for the
-> various linux1394 packages.  I'm trying to package libiec61883 for
-> Gentoo, but I like to get ahold of some form of archive verification
-> before proceeding, to ensure package sanity, and make sure the source
-> code was not maliciously altered (while rare, I've seen it happen
-> enough to not take chances).  I checked the mailing lists and didn't
-> see any sort of annoucements with md5sums referenced in them.  If I'm
-> wrong, please point me in the right direction.  Thank you ahead of
-> time.
+Martin Langhoff wrote:
+> I've bought a PL3507-based enclosure, without knowing what I was
+> getting myself into [...] Using serialize_io=1 and
+> force_inquiry_hack=1 makes it significantly better. When the login
+> succeeds, the hotplug scripts setup /dev/sda but queries about the
+> partition fail, and we end up with "device offlined".
+> 
+> I tested 2.6.11.1 with Al Viro's patch [...]  Still impossible to
+> read the sda partition table. Ends up with device offlined.
+> 
+> And so I tested with 2.6.11.1 with latest ieee1394 from SVN (the
+> "trunk" daily (patch-1285 seems to be the patchlevel), using Al Viro's
+> patch plus an additional patch from Douglas Gilbert. With those
+> patches, sbp2 kicks in but I never get /dev/sda
 
-I just added them as:
-http://linux1394.org/dl/libraw1394-1.2.0.tar.gz.md5sum
-and 
-http://linux1394.org/dl/libiec61883-1.0.0.tar.gz.md5sum
+Seems all quite arbitrary to me.
 
-I created them using the tarballs on my harddrive that I uploaded to the
-site--not by downloading the existing tarballs at linux1394.org. Then, I
-downloaded each tarball and md5sum and checked them with md5sum --check.
+  - Try to verify that it is not a hardware problem (noisy connectors,
+    cables, boards; overheating enclosure...) Linux' sbp2/scsi couple has
+    weak capabilities of error recovery, so you need flawless hardware.
 
+  - Look for decent firmware for the PL3507. Maybe you find pointers in
+    the linux1394-user or -devel list archive.
 
+  - Narrow down at which level problems begin: Are ieee1394/ohci1394
+    logging anything suspicious? Is sbp2 reporting aborted commands? Or
+    are the problems beginning at the SCSI commands' and responses'
+    level?
+
+  - How does it work under Linux 2.4? Many distributions still offer
+    optional kernel 2.4 packages, so you might be able to test this
+    without much trouble. Interaction between sbp2 and scsi under Linux
+    2.4 is messy, but it seems not to be that horrible mess it is under
+    Linux 2.6. (This would be another clue whether it is Linux' fault or
+    PL3507 weirdness.)
+
+I am afraid there are so little resources here for maintenance of sbp2 
+that getting it to work with such flawed products, as many Prolific 
+based ones are, is utopian. Linux is not the only OS which struggles 
+whith many of these devices. (I have a PL3507 based enclosure myself but 
+it worked well so far. Seems I got one with proper firmware.)
+-- 
+Stefan Richter
+-=====-=-=-= -=-= ===--
+http://arcgraph.de/sr/
 
 
 
