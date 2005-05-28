@@ -1,48 +1,38 @@
-Message-ID: <42999FF4.8050806@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: PL3507 and testing Al Viro's patch
-References: <46a038f9050528042830d7d535@mail.gmail.com>
-In-Reply-To: <46a038f9050528042830d7d535@mail.gmail.com>
+Subject: Re: md5sum avaliability?
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20050528045721.325946a5@localhost>
+References: <20050528045721.325946a5@localhost>
+Message-Id: <1117307591.29149.2.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 29 03:58:09 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sat May 28 12:14:46 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Chris White <chriswhite@gentoo.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Martin Langhoff wrote:
-> Using serialize_io=1 and force_inquiry_hack=1 makes it significantly
-> better [...]  but queries about the partition fail, and we end up
-> with "device offlined".
+On Sat, 2005-05-28 at 04:57 +0900, Chris White wrote:
+> I was wondering if there was an official list of md5sums for the
+> various linux1394 packages.  I'm trying to package libiec61883 for
+> Gentoo, but I like to get ahold of some form of archive verification
+> before proceeding, to ensure package sanity, and make sure the source
+> code was not maliciously altered (while rare, I've seen it happen
+> enough to not take chances).  I checked the mailing lists and didn't
+> see any sort of annoucements with md5sums referenced in them.  If I'm
+> wrong, please point me in the right direction.  Thank you ahead of
+> time.
 
-Two more comments:
+I just added them as:
+http://linux1394.org/dl/libraw1394-1.2.0.tar.gz.md5sum
+and 
+http://linux1394.org/dl/libiec61883-1.0.0.tar.gz.md5sum
 
-1.) Depending on the firmware of the SBP-2 bridge, the 
-force_inquiry_hack is either strictly required or it is superfluous. 
-_If_ it is really required for the device in question, we can add the 
-devices firmware revision to sbp2's list of faulty devices. If this hack 
-is required, a consistent error message regarding a failed inquiry 
-should be logged if the parameter is not applied. Or at least that's 
-what happened under Linux 2.4; I haven't checked how Linux 2.6 logs it. 
-Thus you should be able to determine whether you need the parameter or not.
+I created them using the tarballs on my harddrive that I uploaded to the
+site--not by downloading the existing tarballs at linux1394.org. Then, I
+downloaded each tarball and md5sum and checked them with md5sum --check.
 
-The force_inquiry_hack influences how the SCSI inquiry command is passed 
-down to the device. AFAIU, Al Viro's patch addresses similar issues. I 
-have not yet taken the time to look how the patch affects the inquiry. 
-(I possess one device which requires the inquiry hack.)
 
-2.) Similar to force_inquiry_hack, the serialize_io parameter is meant 
-for interoperation with some faulty firmwares. However it became evident 
-that this parameter may also mask bugs in the drivers. Some time ago 
-there were one or two driver revisions at which this parameter "fixed" 
-the driver --- absolutely, not gradually like you wrote. Is your 
-assessment that serialize_io=1 improves the situation based on repeated 
-tests or may it have been mere coincidence?
--- 
-Stefan Richter
--=====-=-=-= -=-= ===-=
-http://arcgraph.de/sr/
 
 
 
