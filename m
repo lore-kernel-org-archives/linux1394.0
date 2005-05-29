@@ -1,109 +1,121 @@
-Message-ID: <4299E931.8030406@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <46a038f90505290629249a53d2@mail.gmail.com>
+From: Martin Langhoff <martin.langhoff@gmail.com>
+Reply-To: Martin Langhoff <martin.langhoff@gmail.com>
 Subject: Re: PL3507 and testing Al Viro's patch
-References: <46a038f9050528042830d7d535@mail.gmail.com> <46a038f90505290629249a53d2@mail.gmail.com>
-In-Reply-To: <46a038f90505290629249a53d2@mail.gmail.com>
+In-Reply-To: <46a038f9050528042830d7d535@mail.gmail.com>
+Mime-Version: 1.0
+References: <46a038f9050528042830d7d535@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 29 09:10:53 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun May 29 06:29:57 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Martin Langhoff <martin.langhoff@gmail.com>
 
-Martin Langhoff wrote:
-[...]
-> The other thing is... I don't know how to query the enclosure for the
-> version string of the firmware.
+Thanks for the quick reply Stefan! My notes follow...
 
-sbp2's sbp2_parse_unit_directory() parses the config ROM and prints a 
-firmware revision value if debug logging is enabled or 
-force_inquiry_hack=1 was given. Whether this value helps for this 
-specific problem is another question.
+> Seems all quite arbitrary to me.
 
-BTW, there is also a ROM field that should identify the command set that 
-is implemented by a unit. Units which implement RBC (and are therefore 
-affected by Al Viro's patch) should feature a sbp2_command_set of 
-0x104D8. But I am not sure whether this value is unique to RBC. AFAIU, 
-the command set is identified later by the scsi driver from the response 
-to the inquiry command, i.e. not by evaluating the config ROM.
+Agreed.=20
 
-[...]
->> Are ieee1394/ohci1394 logging anything suspicious? Is sbp2 reporting
->> aborted commands? Or are the problems beginning at the SCSI commands'
->>  and responses' level?
-> 
-> Definitely sbp2 command aborted, followed by the scasi layer reporting
-> that it can't read the disk partition table, and then the device is
-> offlined.
+>  - Try to verify that it is not a hardware problem (noisy connectors,
+>   cables, boards; overheating enclosure...) Linux' sbp2/scsi couple has
+>    weak capabilities of error recovery, so you need flawless hardware.
 
-So there are the "aborting sbp2 command"s again.
+Hmmm. I don't have another PL3507. I do have access to a different
+drive enclosure that I suspect is using the Oxford chipset.
 
-[...]
-> I'll try 2.4 in a couple of days. There are a few bits of this
-> hardware that seem to like 2.6 better, AFAIK, so I have a good
-> incentive to test bits and pieces on 2.6 ;)
+>  - Look for decent firmware for the PL3507. Maybe you find pointers in
+>    the linux1394-user or -devel list archive.
 
-(To clarify: I suggested tu run Linux 2.4 only as a test to get more 
-clues where the causes might be, not as a permanent solution.)
+I did find an archive with firmware downloads, offered by Prolific
+themselves. Unfortunately, I don't know how to apply them from my Mac
+-- they come with a nice Windows utility for that. The drive works
+A-OK under USB so I can patch it via usb if anyone could point me to a
+linux or osx utility.
 
-[...]
->> (I have a PL3507 based enclosure myself but 
->> it worked well so far. Seems I got one with proper firmware.)
-> 
-> Can you tell me more about what firmware you've got, and what kernel
-> versions you've been successful with?
+The other thing is... I don't know how to query the enclosure for the
+version string of the firmware.
 
-It is a MacPower Prefect II 5.25" enclosure which I use whith a DVD-R/W. 
-It's the firmware which originally came with the device. Unfortunately I 
-cannot easily extract version information since I don't want to reload 
-sbp2 right now (would probably require a reboot). Maybe I give the 
-ieee1394diag utility a try next week.
+>  - Narrow down at which level problems begin: Are ieee1394/ohci1394
+>   logging anything suspicious? Is sbp2 reporting aborted commands? Or
+>   are the problems beginning at the SCSI commands' and responses'
+>    level?
 
-I am running kernel.org's Linux 2.6.11.5 with 1394 drivers at revision 
-1284. It works quite well with a few different SBP-2 devices except for 
-the usual problems of nodemgr to handle bus resets, the unnerving 
-inability of sbp2 and the scsi drivers to manage device removals, and 
-rare data transfer problems (but not whith the Prefect II so far) which 
-were very problably hardware related.
+Definitely sbp2 command aborted, followed by the scasi layer reporting
+that it can't read the disk partition table, and then the device is
+offlined. One thing that would be just perfect is a log of a *correct*
+session. Right now I am not sure how a successful session looks in the
+(verbose) logs, so it's pretty hard to tell where we deviate.
 
-It's a preemptible uni-processor kernel on an AMD Athlon PC.
+>  - How does it work under Linux 2.4? Many distributions still offer
+>    optional kernel 2.4 packages, so you might be able to test this
+>    without much trouble. Interaction between sbp2 and scsi under Linux
+>    2.4 is messy, but it seems not to be that horrible mess it is under
+>    Linux 2.6. (This would be another clue whether it is Linux' fault or
+>    PL3507 weirdness.)
 
-> The device is working perfectly
-> with MacOSX -- and it seems that the SBP2 driver is part of Darwin. Is
-> that useful?
+I'll try 2.4 in a couple of days. There are a few bits of this
+hardware that seem to like 2.6 better, AFAIK, so I have a good
+incentive to test bits and pieces on 2.6 ;)
 
-I assume you tried OS X on the same machine. That would mean the 
-hardware/ firmware is OK or OS X is able to cope with any hardware/ 
-firmware flaws.
+> I am afraid there are so little resources here for maintenance of sbp2=20
+> that getting it to work with such flawed products, as many Prolific=20
+> based ones are, is utopian. Linux is not the only OS which struggles=20
+> whith many of these devices. (I have a PL3507 based enclosure myself but=
+=20
+> it worked well so far. Seems I got one with proper firmware.)
 
-> Now... following to your 2nd email...
-> 
->>1.) Depending on the firmware of the SBP-2 bridge, the 
->>...
->>Thus you should be able to determine whether you need the parameter or not.
-> 
-> I saw nothing related to the force inquiry_hack in the logs. I'll
-> recheck the source and see if it's consistent with what you're
-> describing.
+Can you tell me more about what firmware you've got, and what kernel
+versions you've been successful with? The device is working perfectly
+with MacOSX -- and it seems that the SBP2 driver is part of Darwin. Is
+that useful?
 
-I could check what really happens if a device that needs it is 
-confronted with a regular inquiry, but probably not before next weekend.
+Now... following to your 2nd email...
 
-[...]
-> Is it useful if I post the logs for different attempts somewhere?
+> 1.) Depending on the firmware of the SBP-2 bridge, the=20
+> ...
+> Thus you should be able to determine whether you need the parameter or no=
+t.
 
-Probably. Such logs tend do become quite big; at some point it's better 
-to put them on a web site instead to post them.
+I saw nothing related to the force inquiry_hack in the logs. I'll
+recheck the source and see if it's consistent with what you're
+describing.
 
-> BTW, I'm not subscribed to the list. CC'ing me would be a great
-> courtesy, thanks!
+> 2.) Similar to force_inquiry_hack, the serialize_io parameter is meant=20
+> for interoperation with some faulty firmwares. However it became evident=
+=20
+> that this parameter may also mask bugs in the drivers. Some time ago=20
+> there were one or two driver revisions at which this parameter "fixed"=20
+> the driver --- absolutely, not gradually like you wrote. Is your=20
+> assessment that serialize_io=3D1 improves the situation based on repeated=
+=20
+> tests or may it have been mere coincidence?
 
--- 
-Stefan Richter
--=====-=-=-= -=-= ===-=
-http://arcgraph.de/sr/
+Well... I never got to mount the drive, so I can't really tell you
+that much. With serialize_io I do get further on the 2nd attempt (1st
+attempt always fails). The most I got was to actually have /dev/sda
+registered, and then soon offlined. This happened with vanilla
+2.6.11.1, newer code and Al Viro's patch looked better in the logs,
+but I never got to have /dev/sda.
+
+I did go through the code in SBP2, trying to follow the patches to
+understand whether things made sense, and whether there were any more
+tunable parameters I could try. But I'm not familiar with the protocol
+at all. Is it useful if I post the logs for different attempts
+somewhere?
+
+Thanks a lot for your time. I'd really like to get this going -- and
+at least document what firmware/driver combinations are workable.
+Shouldn't be this hard ;)
+
+cheers,
+
+
+martin
+BTW, I'm not subscribed to the list. CC'ing me would be a great
+courtesy, thanks!
 
 
 
