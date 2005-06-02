@@ -1,79 +1,69 @@
-Subject: [Fwd: [libdc1394-devel] video1394 docs? / raw1394 at 800Mbs mods]
+Subject: [Fwd: [libdc1394-devel] Estimates on how long it would take to
+	enhance or duplicate video1394 module]
 From: Damien Douxchamps <ddouxcha@is.naist.jp>
-Message-Id: <1117762598.2451.8.camel@spiff>
+Message-Id: <1117762217.2451.2.camel@spiff>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  2 18:39:22 2005
+Date: Thu Jun  2 18:33:10 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
-Cc: David.Carr@ni.com
+Cc: bdrew@gmu.edu
 
-Hi David,
+Hi Brendan,
 
-Another forward to the linux1394-devel list ;-)
-
-I don't know much about the kernel guts, hence these missing definitions
-are very strange to me...
+I forward this to the linux1394-devel list as this topic is more related
+to kernel developement.
 
 Damien
 
 -------- Forwarded Message --------
-From: David.Carr@ni.com
-To: libdc1394-devel@lists.sourceforge.net
-Subject: [libdc1394-devel] video1394 docs? / raw1394 at 800Mbs mods
-Date: Wed, 1 Jun 2005 10:05:00 -0500
+From: Brendan Drew <bdrew@gmu.edu>
+To: libdc1394 <libdc1394-devel@lists.sourceforge.net>
+Subject: [libdc1394-devel] Estimates on how long it would take to
+enhance or duplicate video1394 module
+Date: Thu, 02 Jun 2005 11:36:33 -0600
+A couple questions for the gurus:
 
-Does anyone know where to find documentation on the video1394
-interface?  I've looked at the headers/source in the kernel but thats
-rough going without much background in how the driver is designed.   
+1) How much effort do you estimate it would take for a person with no
+prior kernel level programming experience to augment video1394 such that
+it can drop either 1 or 11 header quadlets (depending on what it's been
+told to do via ioctl calls)?
 
-I'm trying to put together a simple program to send ISO DCAM video
-frames over the wire at the max 1394b ISO rate (640Mbps).  Basically,
-anything that sends iso data using libraw1394 or the video1394 driver is
-interesting.  So far I've only seen sendiso.c in libraw1394, is there
-any other documentation (video1394) or further example code
-(libraw/video1394)? 
+2) If (1) is unfeasible, how long do you estimate it would take for
+someone with no prior kernel level programming experience to build a new
+module which includes the same functionality as video1394 but with the
+ability to drop variable numbers of header quadlets per packet?
 
-As far as I can tell raw1394 didn't support 800Mbps so I made the
-following changes.  I haven't had a chance to test them yet but maybe
-someone has something to say about whether or not this will work. 
+3) In video1394, is it hardware or the kernel module itself which strips
+out the header quadlets? If it is hardware, are the number of header
+quadlets stripped programmable or is it fixed to 1?
 
-Thanks, 
-David Carr 
+I've tried reading the source for video1394 and suffice it to say it was
+*way* over my head. The comments (and general lack thereof) aren't
+overly helpful either.
 
-diff -cr trunk/src/ieee1394.h libraw1394-cvs/src/ieee1394.h 
-*** trunk/src/ieee1394.h        Wed Nov 22 17:12:56 2000 
---- libraw1394-cvs/src/ieee1394.h       Tue May 31 20:59:16 2005 
-*************** 
-*** 18,23 **** 
---- 18,26 ---- 
-  #define L1394_SPEED_100                0x0 
-  #define L1394_SPEED_200                0x1 
-  #define L1394_SPEED_400                0x2 
-+ #define L1394_SPEED_800                0x3 
-+ #define L1394_SPEED_1600               0x4 
-+ #define L1394_SPEED_3200               0x5 
+If you would be interested in working on this (you would be
+compensated), please email me at
+brendan.drew@remove-this.piece.perceptek-robotics.com I would need to
+check, but my expectation is that with high probability any work that is
+done to this end would be released under the GPL.
 
-  #define L1394_SELFID_PWRCL_NO_POWER    0x0 
-  #define L1394_SELFID_PWRCL_PROVIDE_15W 0x1 
-diff -cr trunk/src/raw1394.h libraw1394-cvs/src/raw1394.h 
-*** trunk/src/raw1394.h Wed Feb 16 10:54:58 2005 
---- libraw1394-cvs/src/raw1394.h        Tue May 31 20:58:21 2005 
-*************** 
-*** 80,85 **** 
---- 80,88 ---- 
-        RAW1394_ISO_SPEED_100 = 0, 
-        RAW1394_ISO_SPEED_200 = 1, 
-        RAW1394_ISO_SPEED_400 = 2, 
-+       RAW1394_ISO_SPEED_800 = 3, 
-+       RAW1394_ISO_SPEED_1600 = 4, 
-+       RAW1394_ISO_SPEED_3200 = 5, 
-  }; 
+Thanks!
 
-  /* The dma mode when receiving iso data. Must be supported by chipset
-*/ 
+
+
+-------------------------------------------------------
+This SF.Net email is sponsored by Yahoo.
+Introducing Yahoo! Search Developer Network - Create apps using Yahoo!
+Search APIs Find out how you can build Yahoo! directly into your own
+Applications - visit http://developer.yahoo.net/?fr=offad-ysdn-ostg-q22005
+_______________________________________________
+Mailing list for libdc1394-devel
+libdc1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/libdc1394-devel
+
 -- 
   _    Damien 'Takahara' Douxchamps, PhD
  ('-   Post-doctoral investigator
