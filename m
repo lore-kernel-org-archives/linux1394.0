@@ -1,50 +1,37 @@
-From: Andreas Koch <koch@esa.informatik.tu-darmstadt.de>
-Subject: Re: Port in docking station fails, internal one is OK
-Message-ID: <20050603214429.GB23004@erebor.esa.informatik.tu-darmstadt.de>
-References: <20050602224427.GB11064@erebor.esa.informatik.tu-darmstadt.de> <42A0B136.7070300@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <42A0B136.7070300@s5r6.in-berlin.de>
+Message-ID: <42A0B53B.6010002@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [Fwd: [libdc1394-devel] Estimates on how long it would take to
+ enhance or duplicate video1394 module]
+References: <1117762217.2451.2.camel@spiff>
+In-Reply-To: <1117762217.2451.2.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun  3 14:44:43 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Jun  3 12:54:31 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, Jun 03, 2005 at 09:36:22PM +0200, Stefan Richter wrote:
-> Andreas Koch wrote:
-> >	ohci1394: fw-host0: Runaway loop while stopping context: ...
-> 
-> Such errors have been seen in the past on PCs that had problems with PCI 
-> resources. This is a hint that it might indeed be an issue with the bus 
-> bridge which would be out of ohci1394's hands, but I am absolutely not 
-> sure about it.
+> -------- Forwarded Message --------
+> From: Brendan Drew [...]
+> with high probability any work that is
+> done to this end would be released under the GPL.
 
-I looked into this more closely, and indeed, the PCI Express-to-PCI
-bridge in the docking station is not memory-mapped correctly:
+Just a side note: A video1394 derivative, _if_ it is released, must be 
+released in compliance with GPL.
 
-PCI: Cannot allocate resource region 7 of bridge 0000:02:00.0
-PCI: Cannot allocate resource region 8 of bridge 0000:02:00.0
+A video1394 replacement, _if_ it is released, should probably also be 
+released under GPL or a compatible license since it would hardly be a 
+program that is separate from ieee1394 and ohci1394, not to mention the 
+rest of the kernel.
 
-Config space accesses work (thus the devices are visible), but all
-normal accesses fail (reads return 0xff).
+"Released" means for example given to a client.
 
-The good news is that fixing this single problem will most likely
-enable all peripherals in the dock (USB and FireWire).  The bad news
-is that I have no idea yet on how to resolve this conflict :-((
-
-Anyway, the ohci1394 driver is innocent here.
-
-Many thanks for your help,
-  Andreas Koch
-
-
-> -- 
-> Stefan Richter
-> -=====-=-=-= -==- ---==
-> http://arcgraph.de/sr/
+(IANAL though.)
+-- 
+Stefan Richter
+-=====-=-=-= -==- ---==
+http://arcgraph.de/sr/
 
 
 
