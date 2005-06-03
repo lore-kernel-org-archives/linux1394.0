@@ -1,33 +1,23 @@
-Message-ID: <42A0B53B.6010002@s5r6.in-berlin.de>
+Message-ID: <42A0B136.7070300@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Fwd: [libdc1394-devel] Estimates on how long it would take to
- enhance or duplicate video1394 module]
-References: <1117762217.2451.2.camel@spiff>
-In-Reply-To: <1117762217.2451.2.camel@spiff>
+Subject: Re: Port in docking station fails, internal one is OK
+References: <20050602224427.GB11064@erebor.esa.informatik.tu-darmstadt.de>
+In-Reply-To: <20050602224427.GB11064@erebor.esa.informatik.tu-darmstadt.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun  3 12:54:31 2005
+Date: Fri Jun  3 12:36:57 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-> -------- Forwarded Message --------
-> From: Brendan Drew [...]
-> with high probability any work that is
-> done to this end would be released under the GPL.
+Andreas Koch wrote:
+> 	ohci1394: fw-host0: Runaway loop while stopping context: ...
 
-Just a side note: A video1394 derivative, _if_ it is released, must be 
-released in compliance with GPL.
-
-A video1394 replacement, _if_ it is released, should probably also be 
-released under GPL or a compatible license since it would hardly be a 
-program that is separate from ieee1394 and ohci1394, not to mention the 
-rest of the kernel.
-
-"Released" means for example given to a client.
-
-(IANAL though.)
+Such errors have been seen in the past on PCs that had problems with PCI 
+resources. This is a hint that it might indeed be an issue with the bus 
+bridge which would be out of ohci1394's hands, but I am absolutely not 
+sure about it.
 -- 
 Stefan Richter
 -=====-=-=-= -==- ---==
