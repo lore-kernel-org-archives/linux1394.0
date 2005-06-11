@@ -1,62 +1,71 @@
-Subject: sbp2 slab corruption
-From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
-Message-ID: <orhdg161i0.fsf@livre.redhat.lsd.ic.unicamp.br>
-MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="=-=-="
+Subject: Re: config ROM access by libraw1394 (was Re: SBP-2 target
+	implementation)
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <42AA91F8.8090902@s5r6.in-berlin.de>
+References: <5b45756a0506091219539cb86b@mail.gmail.com>
+	 <1118369002.11650.5.camel@localhost.localdomain>
+	 <42A93C15.8040804@s5r6.in-berlin.de>
+	 <1118449542.11646.16.camel@localhost.localdomain>
+	 <42AA91F8.8090902@s5r6.in-berlin.de>
+Message-Id: <1118537694.11650.25.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 13 20:53:03 2005
+Date: Sat Jun 11 17:58:48 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
---=-=-=
-Content-Type: text/plain
+On Sat, 2005-06-11 at 09:25 +0200, Stefan Richter wrote:
+> Steve Kinneberg wrote:
+> > On Fri, 2005-06-10 at 09:07 +0200, Stefan Richter wrote:
+> >> The current libraw1394 can get the ROM image and exchange it by a
+> >> new image.
+> > 
+> > That's the old API.  I created a new one to work with the new dynamic
+> > ConfigROM capability that was added to the 2.6 kernels.
+> ...
+> >  I didn't push it very hard back then because someone was concerned
+> > about it's  incompatibility with the old API.
+> ...
+> 
+>  From today's point of view, what are the chances that someone runs two 
+> or more userspace programs which change the configuration ROM, using the 
+> old and new API concurrently? Those who do may have means to get the old 
+> program updated.
+> 
+> Why not
+> 1. add the new API,
+> 2. keep 50% of the old API in the long run (raw1394_get_config_rom),
+> 3. immediately deprecate the other 50% (raw1394_update_config_rom),
+>     add warnings at compile time and run time of programs and of the
+>     driver (cpp directives in libraw1394/raw1394.h, output to stderr,
+>     output to syslog),
+> 4. remove raw1394_update_config_rom in a few years?
+> 
+> The 3rd step could even be done before the 1st step. :-)
 
-Sorry for taking so long to post this patch.  I fixed this bug just
-before two weeks in which I've been mostly away and disconnected.
+That's all fine by me.  In fact the patch I created did not change the
+old API.  The problem occurs when a program that uses the new API starts
+after a program that uses the old API is running.
 
-This fixed a problem that showed up in the Fedora development tree a
-few weeks before the Fedora Core 4 release, initially as slab
-corruption, later as hard crashes on boot up, when slab debugging
-was disabled for the release.  More details on the history at
-https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=158424
+For historical reference, and access to that patch, you might want to
+read up on th following thread:
 
-The problem is caused by sbp2's use of scsi_host->hostdata[0] to hold
-a scsi_id, without explicitly requesting space for it.  Since hostdata
-is declared as a zero-sized array, we don't get any such space by
-default, so it must be explicitly requested.  The patch below
-implements just that.
+http://marc.theaimsgroup.com/?l=linux1394-devel&m=106434314009170&w=2
 
-Signed-off-by: Alexandre Oliva <aoliva@redhat.com>
+And my first shot (includes a sample test application).
 
+http://marc.theaimsgroup.com/?l=linux1394-devel&m=106307785418295&w=4
 
---=-=-=
-Content-Type: text/x-patch
-Content-Disposition: inline;
-  filename=firewire-scsi-host-slab-corruption.patch
-
---- drivers/ieee1394/sbp2.c~	2005-05-29 14:00:06.000000000 -0300
-+++ drivers/ieee1394/sbp2.c	2005-05-29 20:04:07.000000000 -0300
-@@ -745,7 +745,8 @@
- 	list_add_tail(&scsi_id->scsi_list, &hi->scsi_ids);
- 
- 	/* Register our host with the SCSI stack. */
--	scsi_host = scsi_host_alloc(&scsi_driver_template, 0);
-+	scsi_host = scsi_host_alloc(&scsi_driver_template,
-+				    sizeof (unsigned long));
- 	if (!scsi_host) {
- 		SBP2_ERR("failed to register scsi host");
- 		goto failed_alloc;
-
---=-=-=
-Content-Type: text/plain
+I do believe that that the raw1394 kernel driver changes are already in
+there, so only the libraw1394 stuff needs to be considered.
 
 
 -- 
-Alexandre Oliva         http://www.lsd.ic.unicamp.br/~oliva/
-Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
-Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+Steve Kinneberg
 
---=-=-=--
+
 
 
 
