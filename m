@@ -1,37 +1,37 @@
-Message-Id: <200506141338.j5EDcbK31079@linuxupdserver.utsp.utwente.nl>
-From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
-Subject: remote isochronous resource allocation
+From: t-stop@gmx.de
 MIME-Version: 1.0
+References: <1118537694.11650.25.camel@localhost.localdomain>
+Subject: Re: config ROM access by libraw1394 (was Re: SBP-2 target implementation)
+Message-ID: <3067.1118729213@www28.gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 14 06:39:24 2005
-Content-Type: text/plain;
-	charset="gb2312"
+Date: Mon Jun 13 23:07:40 2005
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-HI, all, 
+Hi,
 
-I am just trying to implement isochronous resource allocation between two
-nodes: one normal node and one manager.
- Strange problem: the read and lock of "channel" are quite ok, but the read
-of "bandwidth" fails eveytime. 
-According to the OHCI spec, the access to these registers are handled
-directly by physical response unit, and that's proved
-since I didnt see any message printed from the interrupt handler. But why
-the read of "bandwidth" fails? 
+> > Why not
+> > 1. add the new API,
+> > 2. keep 50% of the old API in the long run (raw1394_get_config_rom),
+> > 3. immediately deprecate the other 50% (raw1394_update_config_rom),
+> >     add warnings at compile time and run time of programs and of the
+> >     driver (cpp directives in libraw1394/raw1394.h, output to stderr,
+> >     output to syslog),
+> > 4. remove raw1394_update_config_rom in a few years?
+> > 
+> > The 3rd step could even be done before the 1st step. :-)
+> 
+> That's all fine by me.  In fact the patch I created did not change the
+> old API.  The problem occurs when a program that uses the new API starts
+> after a program that uses the old API is running.
 
-Btw, the same code works quite well on local, ie. the manager is local node.
+The proposed procedure sounds pretty liberal to me and it shouldn't harm
+anything that bad. So I'd like to see the new CROM Api in libraw too :)
 
-
-Looking forward to comments and/or suggestions. 
-
-Zhang Yuchen, MSc. Student
-Control Lab.
-Faculty of Electrical Engineering
-University of Twente 
-The Netherlands
-
+best regards
+Matthias
 
 
 
