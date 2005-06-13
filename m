@@ -1,37 +1,62 @@
-From: t-stop@gmx.de
+Subject: sbp2 slab corruption
+From: Alexandre Oliva <oliva@lsd.ic.unicamp.br>
+Message-ID: <orhdg161i0.fsf@livre.redhat.lsd.ic.unicamp.br>
 MIME-Version: 1.0
-References: <1118537694.11650.25.camel@localhost.localdomain>
-Subject: Re: config ROM access by libraw1394 (was Re: SBP-2 target implementation)
-Message-ID: <3067.1118729213@www28.gmx.net>
+Content-Type: multipart/mixed; boundary="=-=-="
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 13 23:07:40 2005
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Jun 13 20:53:03 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+--=-=-=
+Content-Type: text/plain
 
-> > Why not
-> > 1. add the new API,
-> > 2. keep 50% of the old API in the long run (raw1394_get_config_rom),
-> > 3. immediately deprecate the other 50% (raw1394_update_config_rom),
-> >     add warnings at compile time and run time of programs and of the
-> >     driver (cpp directives in libraw1394/raw1394.h, output to stderr,
-> >     output to syslog),
-> > 4. remove raw1394_update_config_rom in a few years?
-> > 
-> > The 3rd step could even be done before the 1st step. :-)
-> 
-> That's all fine by me.  In fact the patch I created did not change the
-> old API.  The problem occurs when a program that uses the new API starts
-> after a program that uses the old API is running.
+Sorry for taking so long to post this patch.  I fixed this bug just
+before two weeks in which I've been mostly away and disconnected.
 
-The proposed procedure sounds pretty liberal to me and it shouldn't harm
-anything that bad. So I'd like to see the new CROM Api in libraw too :)
+This fixed a problem that showed up in the Fedora development tree a
+few weeks before the Fedora Core 4 release, initially as slab
+corruption, later as hard crashes on boot up, when slab debugging
+was disabled for the release.  More details on the history at
+https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=158424
 
-best regards
-Matthias
+The problem is caused by sbp2's use of scsi_host->hostdata[0] to hold
+a scsi_id, without explicitly requesting space for it.  Since hostdata
+is declared as a zero-sized array, we don't get any such space by
+default, so it must be explicitly requested.  The patch below
+implements just that.
+
+Signed-off-by: Alexandre Oliva <aoliva@redhat.com>
+
+
+--=-=-=
+Content-Type: text/x-patch
+Content-Disposition: inline;
+  filename=firewire-scsi-host-slab-corruption.patch
+
+--- drivers/ieee1394/sbp2.c~	2005-05-29 14:00:06.000000000 -0300
++++ drivers/ieee1394/sbp2.c	2005-05-29 20:04:07.000000000 -0300
+@@ -745,7 +745,8 @@
+ 	list_add_tail(&scsi_id->scsi_list, &hi->scsi_ids);
+ 
+ 	/* Register our host with the SCSI stack. */
+-	scsi_host = scsi_host_alloc(&scsi_driver_template, 0);
++	scsi_host = scsi_host_alloc(&scsi_driver_template,
++				    sizeof (unsigned long));
+ 	if (!scsi_host) {
+ 		SBP2_ERR("failed to register scsi host");
+ 		goto failed_alloc;
+
+--=-=-=
+Content-Type: text/plain
+
+
+-- 
+Alexandre Oliva         http://www.lsd.ic.unicamp.br/~oliva/
+Red Hat Compiler Engineer   aoliva@{redhat.com, gcc.gnu.org}
+Free Software Evangelist  oliva@{lsd.ic.unicamp.br, gnu.org}
+
+--=-=-=--
 
 
 
