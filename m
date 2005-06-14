@@ -1,35 +1,78 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <dc2f1e9165b5c36fba3583d2aa70c0ca@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: epoll() example for isoch recv
+Message-Id: <200506142104.j5EL4GcM024976@netlx050.vf.utwente.nl>
+From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
+Subject: RE: remote isochronous resource allocation
+MIME-Version: 1.0
+In-Reply-To: <1118756718.4941.52.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 14 16:49:55 2005
+Date: Tue Jun 14 14:06:20 2005
 Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: 'Dan Dennedy' <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Does anyone have such an example? I have some iso receive code that I 
-need to modify, and I thought I'd give epoll a try. I've had some weird 
-behavior with poll and the 1394 fd's before, which leads to wonder if 
-I'm missing some nuance. So... if you hade to epoll on a 1394 fd, how 
-would you do it? If you have an example using just normal poll() or 
-select(), that actually might be enlightening as well.
+Yes, Linux ohci1394 running on OHCI-compliant hardware. 
+I have tried the same program on two adapters, but both gave the same
+result. 
+Probably it is a problem in the hardware, since the signal doesnt go to
+software at all. 
 
-TIA
+Yuchen  
 
---
-Travis Griggs
-Objologist
-One man's blue plane is another man's pink plane.
-
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described
-at
-http://www.key.net/disclaimer.htm
+> -----Original Message-----
+> From: Dan Dennedy [mailto:dan@dennedy.org] 
+> Sent: Tuesday, June 14, 2005 3:45 PM
+> To: Zhang Yuchen
+> Cc: linux1394-devel@lists.sourceforge.net
+> Subject: Re: remote isochronous resource allocation
+> 
+> What model of device (or Linux ohci1394?) is the remote node 
+> that is the manager?
+> 
+> On Tue, 2005-06-14 at 15:40 +0200, Zhang Yuchen wrote:
+> > HI, all,
+> > 
+> > I am just trying to implement isochronous resource 
+> allocation between 
+> > two
+> > nodes: one normal node and one manager.
+> >  Strange problem: the read and lock of "channel" are quite 
+> ok, but the 
+> > read of "bandwidth" fails eveytime.
+> > According to the OHCI spec, the access to these registers 
+> are handled 
+> > directly by physical response unit, and that's proved since I didnt 
+> > see any message printed from the interrupt handler. But why 
+> the read 
+> > of "bandwidth" fails?
+> > 
+> > Btw, the same code works quite well on local, ie. the 
+> manager is local node.
+> > 
+> > 
+> > Looking forward to comments and/or suggestions. 
+> > 
+> > Zhang Yuchen, MSc. Student
+> > Control Lab.
+> > Faculty of Electrical Engineering
+> > University of Twente
+> > The Netherlands
+> > 
+> > 
+> > 
+> > -------------------------------------------------------
+> > This SF.Net email is sponsored by: NEC IT Guy Games.  How 
+> far can you 
+> > shotput a projector? How fast can you ride your desk chair 
+> down the office luge track?
+> > If you want to score the big prize, get to know the little guy.  
+> > Play to win an NEC 61" plasma display: 
+> http://www.necitguy.com/?r=20 
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
 
 
