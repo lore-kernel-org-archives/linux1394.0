@@ -1,32 +1,41 @@
-Subject: Re: SBP-2 target implementation
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <1118449542.11646.16.camel@localhost.localdomain>
-References: <5b45756a0506091219539cb86b@mail.gmail.com>
-	 <1118369002.11650.5.camel@localhost.localdomain>
-	 <42A93C15.8040804@s5r6.in-berlin.de>
-	 <1118449542.11646.16.camel@localhost.localdomain>
-Message-Id: <1118842525.6082.52.camel@kino.dennedy.org>
+From: randy_dunlap <rdunlap@xenotime.net>
+Subject: Re: epoll() example for isoch recv
+Message-Id: <20050614220939.4ea5b774.rdunlap@xenotime.net>
+In-Reply-To: <dc2f1e9165b5c36fba3583d2aa70c0ca@key.net>
+References: <dc2f1e9165b5c36fba3583d2aa70c0ca@key.net>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 15 06:43:54 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Tue Jun 14 22:10:36 2005
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
+To: Travis Griggs <tgriggs@key.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, 2005-06-10 at 17:25 -0700, Steve Kinneberg wrote:
-> Digging back in my memory, I recall sending the patch to libraw1394 to
-> this list a couple years ago, but I didn't push it very hard back then
+On Tue, 14 Jun 2005 16:48:50 -0700 Travis Griggs wrote:
 
-That is interesting. Someone else contributed a patch in December 2004
-to integrate the work into libraw1394 as well. It has been on my TODO
-list to add this capability to libraw1394 - just waiting for the
-project/app requiring it to force me into it :-) Updating the Dec. 2004
-patch is probably not too difficult except the proper testing and
-documentation. Now, to compare it to yours adds more work.
+| Does anyone have such an example? I have some iso receive code that I 
+| need to modify, and I thought I'd give epoll a try. I've had some weird 
+| behavior with poll and the 1394 fd's before, which leads to wonder if 
+| I'm missing some nuance. So... if you hade to epoll on a 1394 fd, how 
+| would you do it? If you have an example using just normal poll() or 
+| select(), that actually might be enlightening as well.
+
+Not strictly ieee1394-related, but meybe the epoll web pages
+could be helpful to you:
+
+http://www.xmailserver.org/linux-patches/nio-improve.html
+http://lse.sourceforge.net/epoll/index.html
 
 
+| -----------------------------------------
+| DISCLAIMER: This email is bound by the terms and conditions described
+| at http://www.key.net/disclaimer.htm
+
+barf.
+
+---
+~Randy
 
 
 
