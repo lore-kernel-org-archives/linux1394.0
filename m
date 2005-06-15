@@ -1,40 +1,30 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <b9c1781b9f043311709ef5a793f7b6d6@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: ohci1394.c comments up to date?
+Subject: Re: Should xmit loop_iterate *ever* block?
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <a09b6309544d03eff8e7414c56a8e037@key.net>
+References: <a09b6309544d03eff8e7414c56a8e037@key.net>
+Message-Id: <1118843560.6082.66.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 15 11:32:13 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+Date: Wed Jun 15 07:00:57 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-The comments at the top of the ohci1394.c states:
+On Sat, 2005-06-11 at 11:31 -0700, Travis Griggs wrote:
+> Or block for a long period that is. We have found that from time to a 
+> loop_iterate() call on an isoch xmit channel will just block 
+> indefinitely. We've put a poll() in front of it to detect when that 
+> might happen and put all kinds of bandaids on it. But what I really 
+> want to know is why this would _ever_ happen. It seems like you should 
+> always be able to write data, even if no one's listening. Thoughts?
 
-...
-  * Things implemented, but still in test phase:
-  * . Iso Transmit
-...
-  * Things not implemented:
-  * . DMA error recovery
-...
+raw1394 blocks when there are new new events/messages to process. rawiso
+generates the messages that causes the callbacks to fetch more data. It
+seems as though DMA is stopping and not waking for some reason. I
+suspect you are hitting some unkown bug :-(
 
-Is this still true? If it is... it could explain why I'm so frustrated 
-with the system we've built using ochi cards that do xmission.
-
---
-Travis Griggs
-Objologist
-"Conference calls: the appearance of doing work without the substance 
-thereof" -- Bruce Boyer
-
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described
-at
-http://www.key.net/disclaimer.htm
 
 
 
