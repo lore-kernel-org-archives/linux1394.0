@@ -1,29 +1,31 @@
-Subject: Re: Should xmit loop_iterate *ever* block?
+Subject: Re: config ROM access by libraw1394 (was Re: SBP-2 target
+	implementation)
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <a09b6309544d03eff8e7414c56a8e037@key.net>
-References: <a09b6309544d03eff8e7414c56a8e037@key.net>
-Message-Id: <1118843560.6082.66.camel@kino.dennedy.org>
+In-Reply-To: <42AA91F8.8090902@s5r6.in-berlin.de>
+References: <5b45756a0506091219539cb86b@mail.gmail.com>
+	 <1118369002.11650.5.camel@localhost.localdomain>
+	 <42A93C15.8040804@s5r6.in-berlin.de>
+	 <1118449542.11646.16.camel@localhost.localdomain>
+	 <42AA91F8.8090902@s5r6.in-berlin.de>
+Message-Id: <1118842755.6082.57.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 15 07:00:57 2005
+Date: Wed Jun 15 06:47:18 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2005-06-11 at 11:31 -0700, Travis Griggs wrote:
-> Or block for a long period that is. We have found that from time to a 
-> loop_iterate() call on an isoch xmit channel will just block 
-> indefinitely. We've put a poll() in front of it to detect when that 
-> might happen and put all kinds of bandaids on it. But what I really 
-> want to know is why this would _ever_ happen. It seems like you should 
-> always be able to write data, even if no one's listening. Thoughts?
-
-raw1394 blocks when there are new new events/messages to process. rawiso
-generates the messages that causes the callbacks to fetch more data. It
-seems as though DMA is stopping and not waking for some reason. I
-suspect you are hitting some unkown bug :-(
+On Sat, 2005-06-11 at 09:25 +0200, Stefan Richter wrote:
+> 1. add the new API,
+> 2. keep 50% of the old API in the long run (raw1394_get_config_rom),
+> 3. immediately deprecate the other 50% (raw1394_update_config_rom),
+>     add warnings at compile time and run time of programs and of the
+>     driver (cpp directives in libraw1394/raw1394.h, output to stderr,
+>     output to syslog),
+> 4. remove raw1394_update_config_rom in a few years?
+Fine by me. #4 can be as short as one year - the nice thing about
+versions is that someone can choose not to upgrade.
 
 
 
