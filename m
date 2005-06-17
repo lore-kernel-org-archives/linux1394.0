@@ -1,9 +1,9 @@
 Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <4d70a7fde4d17e29f34013c728ad6637@key.net>
+Message-Id: <f3cb67fb75f7331c3fe340244a181032@key.net>
 From: Travis Griggs <tgriggs@key.net>
-Subject: more on isoch xmit hangs
+Subject: xmit isoch hangs
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jun 17 14:28:59 2005
+Date: Fri Jun 17 11:13:21 2005
 Content-Type: text/plain;
 	charset="US-ASCII";
 	format="flowed"
@@ -11,33 +11,32 @@ Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-With just one thread writing on one channel, we've noticed that the 
-failures are few and far between. With two threads each transmitting on 
-a different handle/channel, the failures come far more readily. Like 
-every 20 seconds or so.
+I've been doing a bunch of testing with the latest 2.6.11.12 and most 
+recent versions of both the driver and libraw. What I'm seeing is that 
+from time to time, xmit over isoch hangs. Usually, a poll() call with a 
+timeout catches the case where it's going to hang. It just times out. A 
+variety of bandaids such as reseting the bus, or a sequence of 
+stop/shutdown/init/start will often get it restarted. To make it worse 
+though, I just had a case this morning where the poll passed, but then 
+it hung/blocked indefinitely on the iterate. It's pretty frustrating, 
+because sometimes it may take as long as 6 or 8 hours of heavy duty 
+xmission before it stalls. The receive is known to be able to go days 
+on end without problems. I'm curious what this might indicate to any of 
+those more in the know about the guts of the driver.
 
-OTOH, I've written a small test program, that attempts to mimic only 
-the xmission mode of our larger program. And I've been running it with 
-_four_ xmission threads for an hour or so with nary a hitch. So I'm 
-beginning now to suspect:
 
-* Kernel preemption flag?
-* The fact that not only is there xmission going on, but lots of 
-reception as well
-* That the reception occurs at different (lower) SCHED_RR priority than 
-the xmitters
-
-I'm sorry to be sharing the blow by blow soap opera of our firewire 
-application woes with the list... I keep hoping that any moment, I'll 
-reveal something about our system that will kick someone's memory and 
-they'll say "ahahh! you can't do that! or you need to do so & so".
-
+I've got a firewire inspector device (really cool UI for seeing 
+activity, windows only, would be really cool to have something like 
+this for Linux). I've trapped the data before and after the reset 
+occurs (which is timeout time after the hang). I can't see anything 
+that indicates the bus going south leading up to the event. We're 
+xmitting on channel 40, and suddenly, these packets just quit showing 
+up. The multiple receive packets keep coming in just fine though.
 
 --
 Travis Griggs
 Objologist
-"Conference calls: the appearance of doing work without the substance 
-thereof" -- Bruce Boyer
+One man's blue plane is another man's pink plane.
 
 
 -----------------------------------------
