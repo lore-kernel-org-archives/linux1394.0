@@ -1,39 +1,33 @@
-From: Tim Winkler <Tim.Winkler@Tu-Clausthal.de>
-Reply-To: Tim Winkler <Tim.Winkler@Tu-Clausthal.de>
-Message-ID: <1817176221.20050619174845@Tu-Clausthal.de>
-Subject: Master/Slave Problem
+Message-ID: <42B5348A.5050400@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
 MIME-Version: 1.0
+Subject: [PATCH] libraw1394.h: comment on resource allocation
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun 19 08:49:33 2005
-Content-Type: text/plain; charset=us-ascii
+Date: Sun Jun 19 01:56:49 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi Guys,
+Add a comment that libraw does not allocate channels and bandwidth. This
+is already mentioned in doc/libraw1394.sgml but an existing comment about
+raw1394_iso_xmit_init may be misleading.
 
-I just have bought this external firewire enclosure
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-http://kc31n.mapower.com.tw/mapower/Product.asp?CateID=96&LineID=13
-
-its using the Oxford 911 Bridge.
-
-Its equiped with 6 harddisks in Master/Slave Configuration
-
-The Problem now is, only the Drives configured as Master are visible.
-
-Searching the archive revealed that this seems to be a known problem,
-but I havent found a solution in the archive.
-
-Is there any help available?
-
-(System is SuSE 9.2 Pro / Kernel 2.6)
-
-
-Best regards,
-Tim
-
-
+Index: trunk/src/raw1394.h
+===================================================================
+--- trunk/src/raw1394.h	(revision 155)
++++ trunk/src/raw1394.h	(working copy)
+@@ -151,6 +151,7 @@
+   * @irq_interval: maximum latency of wake-ups, in packets (-1 if you don't care)
+   *
+   * Allocates all user and kernel resources necessary for isochronous transmission.
++ * Channel and bandwidth allocation at the IRM is not performed.
+   *
+   * Returns: 0 on success or -1 on failure (sets errno)
+   **/
 
 
 
