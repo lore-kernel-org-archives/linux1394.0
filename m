@@ -1,31 +1,38 @@
-Message-ID: <42B70BF7.2050604@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
-Subject: Re: raw1394_start_async_stream help
-References: <20050519144328.91962.qmail@web33013.mail.mud.yahoo.com> <42B52E3E.5050302@s5r6.in-berlin.de>
-In-Reply-To: <42B52E3E.5050302@s5r6.in-berlin.de>
+Subject: Re: xmit isoch hangs
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <f3cb67fb75f7331c3fe340244a181032@key.net>
+References: <f3cb67fb75f7331c3fe340244a181032@key.net>
+Message-Id: <1119291019.4917.27.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 20 11:27:46 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Jun 20 11:19:43 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Joseph Richey <runner_31337@yahoo.com>
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote:
-> On 2005-05-19 Joseph Richey wrote:
->> - For reception, do you just use the standard iso
->> reception api, listing on the same channel?
-> 
-> Good question.
+On Fri, 2005-06-17 at 11:12 -0700, Travis Griggs wrote:
+> I've been doing a bunch of testing with the latest 2.6.11.12 and most 
+> recent versions of both the driver and libraw. What I'm seeing is that 
+> from time to time, xmit over isoch hangs. Usually, a poll() call with a 
+> timeout catches the case where it's going to hang. It just times out. A 
+> variety of bandaids such as reseting the bus, or a sequence of 
+> stop/shutdown/init/start will often get it restarted. To make it worse 
+> though, I just had a case this morning where the poll passed, but then 
+> it hung/blocked indefinitely on the iterate. It's pretty frustrating, 
+> because sometimes it may take as long as 6 or 8 hours of heavy duty 
+> xmission before it stalls. The receive is known to be able to go days 
+> on end without problems. I'm curious what this might indicate to any of 
+> those more in the know about the guts of the driver.
 
-OK, Steve K. just described it in another thread.
-It's nothing else than iso reception in packet-per-buffer mode.
--- 
-Stefan Richter
--=====-=-=-= -==- =-=--
-http://arcgraph.de/sr/
+I am thinking DMA may be going into an inactive state when the rawiso
+ring buffer is full. ohci1394 only awakes DMA when it enqueues the next
+buffer, but it does not enqueue additional buffers when its queue is
+full. Give me some to try to reproduce or to think of what to suggest.
+
+
+
 
 
 
