@@ -1,34 +1,34 @@
-Message-Id: <200506212049.j5LKnP6H032192@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] trunk/pcilynx.c: typo in add_card()
+content-class: urn:content-classes:message
 MIME-Version: 1.0
+Subject: RE: xmit isoch hangs
+Message-ID: <EDA0386667E99A4CAC673109B023D2B65E135C@exnswn2-syd.nexus.csiro.au>
+From: <Keith.Bengston@csiro.au>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 21 13:50:26 2005
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Mon Jun 20 22:06:23 2005
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: tgriggs@key.net
+Cc: linux1394-devel@lists.sourceforge.net, dan@dennedy.org
 
-Inverty binary instead of logical when masking the contender bit out.
+>=20
+> I am thinking DMA may be going into an inactive state when=20
+> the rawiso ring buffer is full. ohci1394 only awakes DMA when=20
+> it enqueues the next buffer, but it does not enqueue=20
+> additional buffers when its queue is full. Give me some to=20
+> try to reproduce or to think of what to suggest.
+>=20
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+When looking for a similar "iso receive just stops" problem, the most
+useful things I found were:
+1 	add a /proc filesystem entry so it's see the status of each of
+the buffers in the ring, and=20
+2	reduce the size of the buffer ring (choice of libraw1394
+parameters), to make the problem happen quickly.
 
-Index: pcilynx.c
-===================================================================
---- pcilynx.c	(revision 1286)
-+++ pcilynx.c	(working copy)
-@@ -1422,7 +1422,7 @@
- 		i = get_phy_reg(lynx, 4);
- 		i |= PHY_04_LCTRL;
- 		if (hpsb_disable_irm)
--			i &= !PHY_04_CONTENDER;
-+			i &= ~PHY_04_CONTENDER;
- 		else
- 			i |= PHY_04_CONTENDER;
- 		if (i != -1) set_phy_reg(lynx, 4, i);
-
+It's possible you'll only ever see the problem on your heavily loaded
+system - my receive problem only  occurred on particular hardware with
+an intense load.
 
 
 
