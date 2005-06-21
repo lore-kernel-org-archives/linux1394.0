@@ -1,26 +1,25 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: [Bugme-new] [Bug 4779] New: amd64: raw1394 returns EINVAL
-Message-Id: <20050622135514.1f7c3d55.akpm@osdl.org>
-Mime-Version: 1.0
+Message-Id: <200506212116.j5LLGT6H001938@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: Re: [PATCH] trunk/pcilynx.c: typo in add_card()
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 22 13:55:42 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue Jun 21 14:17:28 2005
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
+I wrote:
+> Inverty
 
-Begin forwarded message:
+How is this possible on a qwertz keyboard?
+-- 
+Stefan Richter
+-=====-=-=-= -==- =-=-=
+http://arcgraph.de/sr/
 
-Date: Wed, 22 Jun 2005 09:56:13 -0700
-From: bugme-daemon@kernel-bugs.osdl.org
-To: bugme-new@lists.osdl.org
-Subject: [Bugme-new] [Bug 4779] New: amd64: raw1394 returns EINVAL
-
-
-http://bugzilla.kernel.org/show_bug.cgi?id=4779
-
-           Summary: amd64: raw1394 returns EINVAL
 
 
 
