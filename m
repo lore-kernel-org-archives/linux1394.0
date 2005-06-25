@@ -1,26 +1,69 @@
-Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
+Subject: Re: [SVN-Commits] rev 1289 - trunk
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050625185650.GC30169@phunnypharm.org>
-References: <00ec9080f7063d05ad43a695384e265c@gmail.com>
-	 <20050625185650.GC30169@phunnypharm.org>
-Message-Id: <1119734908.12949.82.camel@kino.dennedy.org>
+In-Reply-To: <20050625185503.GB30169@phunnypharm.org>
+References: <E1DmF9f-0008WN-6X@bristol.phunnypharm.org>
+	 <20050625185503.GB30169@phunnypharm.org>
+Message-Id: <1119733699.12949.79.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 14:38:06 2005
+Date: Sat Jun 25 14:19:08 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
-Cc: Hani Mustafa <hani.mustafa@gmail.com>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sat, 2005-06-25 at 14:56 -0400, Ben Collins wrote:
-> Just readd the EXPORT_SYMBOLS for your work. Someone did a cleanup job for
-> exported symbols some time back, and a few in ieee1394 got removed because
-> we had no users of them in our code.
+On Sat, 2005-06-25 at 14:55 -0400, Ben Collins wrote:
+> Would it make sense to return EAGAIN here instead? Maybe a seperate case
+> where they are trying to send more packets than it could ever handle at
+> once would return EINVAL, but if there just aren't enough slots ready at
+> this monent, maybe EAGAIN is the right thing to return?
+> 
+> 
+> On Sat, Jun 25, 2005 at 02:13:23PM -0400, SVN User wrote:
+> > Author: ddennedy
+> > Date: 2005-06-25 14:13:21 -0400 (Sat, 25 Jun 2005)
+> > New Revision: 1289
+> > 
+> > Modified:
+> >    trunk/raw1394.c
+> > Log:
+> > Do not let user submit max packets for rawiso transmission, which
+> > would prevent DMA from resuming operation.
+> > 
+> > Signed-off-by: Dan Dennedy <dan@dennedy.org>
+> > 
+> > 
+> > Modified: trunk/raw1394.c
+> > ===================================================================
+> > --- trunk/raw1394.c	2005-06-24 20:09:41 UTC (rev 1288)
+> > +++ trunk/raw1394.c	2005-06-25 18:13:21 UTC (rev 1289)
+> > @@ -2506,7 +2506,7 @@
+> >  	if (copy_from_user(&upackets, uaddr, sizeof(upackets)))
+> >  		return -EFAULT;
+> >  
+> > -	if (upackets.n_packets > hpsb_iso_n_ready(fi->iso_handle))
+> > +	if (upackets.n_packets >= hpsb_iso_n_ready(fi->iso_handle))
+> >  		return -EINVAL;
+> >  
+> >  	/* ensure user-supplied buffer is accessible and big enough */
+> > 
 
-Actually, hpsb_nodeid_get_entry() was removed from nodemgr.c, but not
-nodemgr.h :-/ So, we should re-add the definition now, or remove the
-declaration. Which do you think?
+Hmm, thanks for making me think about this further. The new test
+condition is wrong; it is invalid when it is equal to buf_packets, not
+n_ready. I was too closely following the libraw1394 change, which I now
+see how to improve upon. The problem only occurs when n_ready ==
+buf_packets.
+
+However, I think you are suggesting:
+
+if (upackets.n_packets >= fi->iso_handle->buf_packets)
+	return -EINVAL;
+
+if (upackets.n_packets > hpsb_iso_n_ready(fi->iso_handle)
+	return -EAGAIN;
+
+?
 
 
 
