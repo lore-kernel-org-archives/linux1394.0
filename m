@@ -1,37 +1,28 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [SVN-Commits] rev 1289 - trunk
-Message-ID: <20050625214738.GE30169@phunnypharm.org>
-References: <E1DmF9f-0008WN-6X@bristol.phunnypharm.org> <20050625185503.GB30169@phunnypharm.org> <1119733699.12949.79.camel@kino.dennedy.org>
+Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <20050625185650.GC30169@phunnypharm.org>
+References: <00ec9080f7063d05ad43a695384e265c@gmail.com>
+	 <20050625185650.GC30169@phunnypharm.org>
+Message-Id: <1119734908.12949.82.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1119733699.12949.79.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 14:48:08 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Jun 25 14:38:06 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>
+Cc: Hani Mustafa <hani.mustafa@gmail.com>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-Yeah, that's what I was thinking.
+On Sat, 2005-06-25 at 14:56 -0400, Ben Collins wrote:
+> Just readd the EXPORT_SYMBOLS for your work. Someone did a cleanup job for
+> exported symbols some time back, and a few in ieee1394 got removed because
+> we had no users of them in our code.
 
-> However, I think you are suggesting:
-> 
-> if (upackets.n_packets >= fi->iso_handle->buf_packets)
-> 	return -EINVAL;
-> 
-> if (upackets.n_packets > hpsb_iso_n_ready(fi->iso_handle)
-> 	return -EAGAIN;
-> 
-> ?
-> 
-> 
+Actually, hpsb_nodeid_get_entry() was removed from nodemgr.c, but not
+nodemgr.h :-/ So, we should re-add the definition now, or remove the
+declaration. Which do you think?
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+
 
 
 
