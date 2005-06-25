@@ -1,75 +1,37 @@
-Message-Id: <200506252152.j5PLqVMV012561@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: Re: [PATCH] nodemgr may miss changed ROM of a 1394-1995 device
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
+Message-ID: <20050625214914.GF30169@phunnypharm.org>
+References: <00ec9080f7063d05ad43a695384e265c@gmail.com> <20050625185650.GC30169@phunnypharm.org> <1119734908.12949.82.camel@kino.dennedy.org>
+Mime-Version: 1.0
+In-Reply-To: <1119734908.12949.82.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 14:53:06 2005
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Date: Sat Jun 25 14:50:04 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Hani Mustafa <hani.mustafa@gmail.com>, Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote:
-> According to 1394a section 8.3.2.5.4, 1394-1995 devices show always
-> a ROM generation of 0. Nodemgr mistakes that for a ROM that did not
-> change upon last bus reset. Nodemgr should re-probe a device if
-> busopt.generation == 0.
+On Sat, Jun 25, 2005 at 05:28:28PM -0400, Dan Dennedy wrote:
+> On Sat, 2005-06-25 at 14:56 -0400, Ben Collins wrote:
+> > Just readd the EXPORT_SYMBOLS for your work. Someone did a cleanup job for
+> > exported symbols some time back, and a few in ieee1394 got removed because
+> > we had no users of them in our code.
+> 
+> Actually, hpsb_nodeid_get_entry() was removed from nodemgr.c, but not
+> nodemgr.h :-/ So, we should re-add the definition now, or remove the
+> declaration. Which do you think?
 
-This seems to affect quite many devices, even ones that are supposed to
-be 1394a-2000 compliant. So with this patch we get much more traffic due
-to nodemgr_update_node().
+I didn't know it was removed completely. I think it should remain. Some
+people just don't understand that some things like this are sort of an
+API. Even if it isn't used by the kernel proper, it's still got a purpose.
 
-But please evaluate the specification. Devices that comply to 1394a-2000
-and may ever change their ROM must set a ROM generation of 0x2...0xf.
-Devices that comply to 1394a-2000 and never change their ROM must set a
-generation of 0x1. In case of generation == 0x0, we cannot assume that
-the ROM did not change.
-
-Here is my personal statistics:
-
-$ for dir in /sys/bus/ieee1394/devices/*[0-9a-f]?;do cat $dir/guid_vendor_oui $dir/bus_options;done
-DVICO Co., Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(255)
-DVICO Co., Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(255)
-DVICO Co., Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(255)
-DVICO Co., Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(255)
-AVLAB Technology, Inc.
-IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(3) LSPD(3) MAX_REC(4096) MAX_ROM(2) CYC_CLK_ACC(100)
-MacPower Peripherals, Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(0) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-MacPower Peripherals, Ltd.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-INITIO CORPORATION
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(3) MAX_REC(4096) MAX_ROM(0) CYC_CLK_ACC(255)
-SHUTTLE, INC.
-IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(3) LSPD(2) MAX_REC(2048) MAX_ROM(2) CYC_CLK_ACC(100)
-OXFORD SEMICONDUCTOR LTD.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(0) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-SYMBIOS LOGIC INC.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-VST TECHNOLOGIES, INC.
-IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(0) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-ORANGE MICRO, INC.
-IRMC(1) CMC(1) ISC(1) BMC(1) PMC(1) GEN(4) LSPD(2) MAX_REC(1024) MAX_ROM(0) CYC_CLK_ACC(0)
-
-So only 3 out of 13 devices make use of the generation field. All of
-these happen to be OHCI host adapter cards. The rest of the devices,
-featuring GEN(0), are assorted SBP-2 devices. Very sad.
-
-At least one of these devices, an OXUF922 based 3.5" enclosure made by
-Macpower, is evidently affected by the problem: The bridge _does_ change
-its ROM but nodemgr ignored that because busopt.generation was 0 and
-stayed 0. http://marc.theaimsgroup.com/?t=111495952000003
 -- 
-Stefan Richter
--=====-=-=-= -==- ==--=
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
