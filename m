@@ -1,37 +1,37 @@
-Message-Id: <200506252004.j5PK4CMV007010@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] nodemgr may miss changed ROM of a 1394-1995 device
-MIME-Version: 1.0
+Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <00ec9080f7063d05ad43a695384e265c@gmail.com>
+References: <00ec9080f7063d05ad43a695384e265c@gmail.com>
+Message-Id: <1119722401.12949.65.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 13:05:00 2005
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Sat Jun 25 11:09:05 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Hani Mustafa <hani.mustafa@gmail.com>
+Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-According to 1394a section 8.3.2.5.4, 1394-1995 devices show always
-a ROM generation of 0. Nodemgr mistakes that for a ROM that did not
-change upon last bus reset. Nodemgr should re-probe a device if
-busopt.generation == 0.
+If you are developing Linux1394 kernel code, please follow our
+subversion and read the mailing list. The change was submitted in our
+subversion in rev 1238 in December, 2004. There have been a few
+discussions on linux1394-devel about exactly this issue over the past 6
+months. 
+We can revert the changes when you submit your code for inclusion into
+our subversion.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On Sat, 2005-06-25 at 20:34 +0300, Hani Mustafa wrote:
+> Hello Folks,
+> 
+> I was trying to make my sbp2 target implementation work on 2.6.12.1 
+> (which was compiling fine on 2.6.11.x), and I noticed some missing 
+> functions: hpsb_nodeid_get_entry() and csr1212_new_csr_offset(). Are 
+> there alternative functions that I'm missing?
+> 
+> Best Regards,
+> 
+> ~Hani Mustafa
 
-Index: trunk/nodemgr.c
-===================================================================
---- trunk/nodemgr.c	(revision 1288)
-+++ trunk/nodemgr.c	(working copy)
-@@ -1151,7 +1151,8 @@
- 		ne->nodeid = nodeid;
- 	}
- 
--	if (ne->busopt.generation != ((be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf)) {
-+	if (ne->busopt.generation == 0 /* 1394-1995 bus options */ ||
-+	    ne->busopt.generation != ((be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf)) {
- 		kfree(ne->csr->private);
- 		csr1212_destroy_csr(ne->csr);
- 		ne->csr = csr;
 
 
 
