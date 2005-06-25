@@ -1,50 +1,38 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
-Message-ID: <20050625185650.GC30169@phunnypharm.org>
-References: <00ec9080f7063d05ad43a695384e265c@gmail.com>
-Mime-Version: 1.0
-In-Reply-To: <00ec9080f7063d05ad43a695384e265c@gmail.com>
+Message-Id: <200506252004.j5PK4CMV007010@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: [PATCH] nodemgr may miss changed ROM of a 1394-1995 device
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 13:46:30 2005
-Content-Type: text/plain; charset=us-ascii
+Date: Sat Jun 25 13:05:00 2005
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hani Mustafa <hani.mustafa@gmail.com>
-Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Just readd the EXPORT_SYMBOLS for your work. Someone did a cleanup job for
-exported symbols some time back, and a few in ieee1394 got removed because
-we had no users of them in our code.
+According to 1394a section 8.3.2.5.4, 1394-1995 devices show always
+a ROM generation of 0. Nodemgr mistakes that for a ROM that did not
+change upon last bus reset. Nodemgr should re-probe a device if
+busopt.generation == 0.
 
-On Sat, Jun 25, 2005 at 08:34:42PM +0300, Hani Mustafa wrote:
-> Hello Folks,
-> 
-> I was trying to make my sbp2 target implementation work on 2.6.12.1 
-> (which was compiling fine on 2.6.11.x), and I noticed some missing 
-> functions: hpsb_nodeid_get_entry() and csr1212_new_csr_offset(). Are 
-> there alternative functions that I'm missing?
-> 
-> Best Regards,
-> 
-> ~Hani Mustafa
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
-> from IBM. Find simple to follow Roadmaps, straightforward articles,
-> informative Webcasts and more! Get everything you need to get up to
-> speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+Index: trunk/nodemgr.c
+===================================================================
+--- trunk/nodemgr.c	(revision 1288)
++++ trunk/nodemgr.c	(working copy)
+@@ -1151,7 +1151,8 @@
+ 		ne->nodeid = nodeid;
+ 	}
+ 
+-	if (ne->busopt.generation != ((be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf)) {
++	if (ne->busopt.generation == 0 /* 1394-1995 bus options */ ||
++	    ne->busopt.generation != ((be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf)) {
+ 		kfree(ne->csr->private);
+ 		csr1212_destroy_csr(ne->csr);
+ 		ne->csr = csr;
+
 
 
 
