@@ -1,53 +1,41 @@
-Message-Id: <200506261009.j5QA92MV017328@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] csr1212.c: array indexes may be out of bound
-MIME-Version: 1.0
+Subject: Re: [PATCH] nodemgr may miss changed ROM of a 1394-1995 device
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <42BDD74B.8050309@s5r6.in-berlin.de>
+References: <42BDD410.2020304@s5r6.in-berlin.de>
+	 <42BDD74B.8050309@s5r6.in-berlin.de>
+Message-Id: <1119753650.12949.98.camel@kino.dennedy.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jun 26 03:10:47 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Jun 25 19:50:09 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-The public functions csr1212_init_local_csr(), csr1212_parse_csr(),
-csr1212_new_icon_descriptor_leaf() do not perform range checks on
-indexes into static arrays. The patch prevents overflows in a simple
-way but does not enforce proper input.
+On Sun, 2005-06-26 at 00:14 +0200, Stefan Richter wrote:
+> I wrote:
+> > So only 3 out of 13 devices make use of the generation field. All of
+> > these happen to be OHCI host adapter cards. The rest of the devices,
+> > featuring GEN(0), are assorted SBP-2 devices. Very sad.
+> 
+> Could somebody check what IIDC or AV/C devices typically put into their 
+> bus options?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Here is one of each class; I have 3 additional AV/C devices and another
+IIDC device I could attach.
 
-Index: trunk/csr1212.c
-===================================================================
---- trunk/csr1212.c	(revision 1288)
-+++ trunk/csr1212.c	(working copy)
-@@ -209,7 +209,7 @@
- {
- 	static const int mr_map[] = { 4, 64, 1024, 0 };
- 
--	csr->max_rom = mr_map[max_rom];
-+	csr->max_rom = mr_map[max_rom & 0x3];
- 	memcpy(csr->bus_info_data, bus_info_data, csr->bus_info_len);
- }
- 
-@@ -533,7 +533,7 @@
- 	static const int pd[4] = { 0, 4, 16, 256 };
- 	static const int cs[16] = { 4, 2 };
- 	struct csr1212_keyval *kv;
--	int palette_size = pd[palette_depth] * cs[color_space];
-+	int palette_size = pd[palette_depth & 0x3] * cs[color_space & 0x1];
- 	int pixel_size = (hscan * vscan + 3) & ~0x3;
- 
- 	if ((palette_depth && !palette) || !pixels)
-@@ -1583,7 +1583,7 @@
- 		csr->max_rom = mr_map[0];	/* default value */
- 	else
- 		csr->max_rom = mr_map[csr->ops->get_max_rom(csr->bus_info_data,
--							    csr->private)];
-+							    csr->private) & 0x3];
- 
- 	csr->cache_head->layout_head = csr->root_kv;
- 	csr->cache_head->layout_tail = csr->root_kv;
+AV/C: Data Video Technologies Co., Ltd.
+IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(1) LSPD(1) MAX_REC(16)
+MAX_ROM(0) CYC_CLK_ACC(100)
+
+IIDC: IEEE REGISTRATION AUTHORITY
+IRMC(0) CMC(0) ISC(1) BMC(0) PMC(0) GEN(0) LSPD(0) MAX_REC(32)
+MAX_ROM(0) CYC_CLK_ACC(255)
+
+OHCI: XEROX CORPORATION
+IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(3) LSPD(2) MAX_REC(2048)
+MAX_ROM(2) CYC_CLK_ACC(100)
+
 
 
 
