@@ -1,71 +1,50 @@
-Subject: Re: [SVN-Commits] rev 1289 - trunk
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <20050625185503.GB30169@phunnypharm.org>
-References: <E1DmF9f-0008WN-6X@bristol.phunnypharm.org>
-	 <20050625185503.GB30169@phunnypharm.org>
-Message-Id: <1119733699.12949.79.camel@kino.dennedy.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: 2.6.12.1 removed EXPORT_SYMBOLs
+Message-ID: <20050625185650.GC30169@phunnypharm.org>
+References: <00ec9080f7063d05ad43a695384e265c@gmail.com>
 Mime-Version: 1.0
+In-Reply-To: <00ec9080f7063d05ad43a695384e265c@gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jun 25 14:19:08 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sat Jun 25 13:46:30 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Hani Mustafa <hani.mustafa@gmail.com>
+Cc: Linux1394 Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sat, 2005-06-25 at 14:55 -0400, Ben Collins wrote:
-> Would it make sense to return EAGAIN here instead? Maybe a seperate case
-> where they are trying to send more packets than it could ever handle at
-> once would return EINVAL, but if there just aren't enough slots ready at
-> this monent, maybe EAGAIN is the right thing to return?
+Just readd the EXPORT_SYMBOLS for your work. Someone did a cleanup job for
+exported symbols some time back, and a few in ieee1394 got removed because
+we had no users of them in our code.
+
+On Sat, Jun 25, 2005 at 08:34:42PM +0300, Hani Mustafa wrote:
+> Hello Folks,
+> 
+> I was trying to make my sbp2 target implementation work on 2.6.12.1 
+> (which was compiling fine on 2.6.11.x), and I noticed some missing 
+> functions: hpsb_nodeid_get_entry() and csr1212_new_csr_offset(). Are 
+> there alternative functions that I'm missing?
+> 
+> Best Regards,
+> 
+> ~Hani Mustafa
 > 
 > 
-> On Sat, Jun 25, 2005 at 02:13:23PM -0400, SVN User wrote:
-> > Author: ddennedy
-> > Date: 2005-06-25 14:13:21 -0400 (Sat, 25 Jun 2005)
-> > New Revision: 1289
-> > 
-> > Modified:
-> >    trunk/raw1394.c
-> > Log:
-> > Do not let user submit max packets for rawiso transmission, which
-> > would prevent DMA from resuming operation.
-> > 
-> > Signed-off-by: Dan Dennedy <dan@dennedy.org>
-> > 
-> > 
-> > Modified: trunk/raw1394.c
-> > ===================================================================
-> > --- trunk/raw1394.c	2005-06-24 20:09:41 UTC (rev 1288)
-> > +++ trunk/raw1394.c	2005-06-25 18:13:21 UTC (rev 1289)
-> > @@ -2506,7 +2506,7 @@
-> >  	if (copy_from_user(&upackets, uaddr, sizeof(upackets)))
-> >  		return -EFAULT;
-> >  
-> > -	if (upackets.n_packets > hpsb_iso_n_ready(fi->iso_handle))
-> > +	if (upackets.n_packets >= hpsb_iso_n_ready(fi->iso_handle))
-> >  		return -EINVAL;
-> >  
-> >  	/* ensure user-supplied buffer is accessible and big enough */
-> > 
+> 
+> -------------------------------------------------------
+> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
+> from IBM. Find simple to follow Roadmaps, straightforward articles,
+> informative Webcasts and more! Get everything you need to get up to
+> speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Hmm, thanks for making me think about this further. The new test
-condition is wrong; it is invalid when it is equal to buf_packets, not
-n_ready. I was too closely following the libraw1394 change, which I now
-see how to improve upon. The problem only occurs when n_ready ==
-buf_packets.
-
-However, I think you are suggesting:
-
-if (upackets.n_packets >= fi->iso_handle->buf_packets)
-	return -EINVAL;
-
-if (upackets.n_packets > hpsb_iso_n_ready(fi->iso_handle)
-	return -EAGAIN;
-
-?
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
