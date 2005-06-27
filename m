@@ -1,47 +1,38 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: 1394 nasties on pmac G5
-Message-Id: <20050627231425.155ed149.akpm@osdl.org>
-In-Reply-To: <20050624155310.GA10499@phunnypharm.org>
-References: <20050623213756.67398328.akpm@osdl.org>
-	<20050624155310.GA10499@phunnypharm.org>
+From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
+Subject: Re: Problems with Firewire and -mm kernels (was: Re: 2.6.12-mm2)
+Message-ID: <20050628061245.GA5696@ime.usp.br>
+References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org> <20050628040057.GA12499@phunnypharm.org>
 Mime-Version: 1.0
+In-Reply-To: <20050628040057.GA12499@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 27 23:17:22 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Mon Jun 27 23:13:20 2005
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@debian.org>
-Cc: linux1394-devel@lists.sourceforge.net, linuxppc64-dev@lists.linuxppc.org
+Cc: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Ben Collins <bcollins@debian.org> wrote:
->
-> Looks like a case where maybe some of our workarounds (byte swapping
-> special cases for ppc) are either not enabled for g5 as it should be, or
-> it is enabled when it shouldn't be.
-> 
-> Can you look in ohci1394, search for PCI_VENDOR_ID_APPLE, inside the block
-> that should be getting used for big-endian. It does some byte-swap
-> settings, specially for Uni North chipsets. Try force enabling or
-> disabling that block (depending on whether that G5 matches the
-> vendor/device combination in that block). See if that fixes things.
-> 
-> If it is matching the vendor/device id, but the work around isn't needed
-> for G5, we need some way of detecting that, but the likely case is that
-> there's a new vendor/device id in the G5 that needs this workaround
-> aswell, in which case a patch adding those in the check would be
-> appreciated.
+On Jun 28 2005, Ben Collins wrote:
+> Unless something is in git that isn't in subversion, nothing has really
+> changed in the sbp2 module for 5-6 months.
 
-It mysteriously went away, perhaps as a result of reerting another of the
-break-everything patches from Greg's PCI tree.
+Is there any other information that I can provide you with that would help
+track this?
 
-I'm still seeing this though:
+> Doesn't appear to be a problem with the ieee1394 subsystem itself (the
+> cycle master thing isn't all that important), since that would cause not
+> even being able to send/recv packets.
 
-PCI: Enabling device: (0001:03:0e.0), cmd 2
-ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[80200000-802007ff]  Max Packet=[4096]
-sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+So, could this be a problem with the SCSI layer, then?
 
 
+Thank you, Rog=E9rio.
+
+--=20
+Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+Homepage of the algorithms package : http://algorithms.berlios.de
+Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 
 
