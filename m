@@ -1,32 +1,59 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Problems with Firewire and -mm kernels (was: Re: 2.6.12-mm2)
-Message-ID: <20050628040057.GA12499@phunnypharm.org>
-References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org>
+Subject: Re: latest svn commits fail quick on test program
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1119927107.19799.53.camel@kino.dennedy.org>
+References: <163ec726baf19bf0145f7b7b2d9558b3@key.net>
+	 <1119921026.19799.43.camel@kino.dennedy.org>
+	 <1119927107.19799.53.camel@kino.dennedy.org>
+Message-Id: <1119928926.19799.55.camel@kino.dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <20050627202226.43ebd761.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 27 21:02:21 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Jun 27 20:32:07 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: Rog?rio Brito <rbrito@ime.usp.br>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-> Could the 1394 guys please suggest what might have caused this?
+On Mon, 2005-06-27 at 22:51 -0400, Dan Dennedy wrote:
+> On Mon, 2005-06-27 at 21:10 -0400, Dan Dennedy wrote:
+> > On Mon, 2005-06-27 at 16:45 -0700, Travis Griggs wrote:
+> > > A week or so ago, I ginned up this stress test program that I was using 
+> > > to try and identify the iso xmit hangs. It was working pretty well. 
+> > > Somewhere in the update stream, something's gone south with it. The 
+> > > source and makefile are attached.
+> > > 
+> > > ./lotsasend -5
+> > > 
+> > > will fail pretty quickly for me (tries to send data on channel 5).
+> > > 
+> > > I was running 2.6.11.12 with the svn driver from a couple back and 
+> > > libraw1394 155 (with and without the patch Dan suggested).
+> > > 
+> > > Now, I'm using the latest of each, compiled against 2.6.12.1.
+> > 
+> > I still need to test some older revs to see what went wrong... It was
+> > not even starting for me, but changing the prebuffer parameter (3rd)  of
+> > the raw1394_iso_xmit_start() to 0 makes it work for me.
+> 
+> I tested your program as written on various ieee1394 revs as far back as
+> 1230--over a year ago--with the same results as HEAD: fails to start,
+> first poll times out. I also tried increasing the buf_packets param and
+> poll timeout. I did all my tests on 2.6.12. So, if you are certain that
+> you were using a ieee1394 rev from within the past year, then it seems
+> something in kernel 2.6.12 may have changed behaviour.
 
-Unless something is in git that isn't in subversion, nothing has really
-changed in the sbp2 module for 5-6 months.
+Sorry, disregard the above, I had something wrong in my testing process.
+Was running new stuff when I thought I was not. I am still working it
+out.
 
-Doesn't appear to be a problem with the ieee1394 subsystem itself (the
-cycle master thing isn't all that important), since that would cause not
-even being able to send/recv packets.
+> Curiously, the prebuffer param works ok from 0 to buf_packets-1 (7) in
+> all revisions I tried. A param value of -1 makes it default to
+> buf_packets. This behaviour is remarkably similar to the stalling bug!
+> Ugh.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+this observation still holds true
+
+
 
 
 
