@@ -1,58 +1,51 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: Problems with Firewire and -mm kernels (was: Re: 2.6.12-mm2)
-Message-Id: <20050627202226.43ebd761.akpm@osdl.org>
-In-Reply-To: <20050628010052.GA3947@ime.usp.br>
-References: <20050626040329.3849cf68.akpm@osdl.org>
-	<42BE99C3.9080307@trex.wsi.edu.pl>
-	<20050627025059.GC10920@ime.usp.br>
-	<20050627164540.7ded07fc.akpm@osdl.org>
-	<20050628010052.GA3947@ime.usp.br>
+Subject: Re: latest svn commits fail quick on test program
+From: Dan Dennedy <dan@dennedy.org>
+In-Reply-To: <1119921026.19799.43.camel@kino.dennedy.org>
+References: <163ec726baf19bf0145f7b7b2d9558b3@key.net>
+	 <1119921026.19799.43.camel@kino.dennedy.org>
+Message-Id: <1119927107.19799.53.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jun 27 20:24:36 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Jun 27 20:04:31 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?B?Um9n6XJpbw==?= Brito <rbrito@ime.usp.br>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Travis Griggs <tgriggs@key.net>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Rog=E9rio Brito <rbrito@ime.usp.br> wrote:
->
-> On Jun 27 2005, Andrew Morton wrote:
->  > Could you please generate the dmesg output from 2.6.12 and 2.6.12-mm2 =
-and,
->  > if there are any relevant-looking differences, send them?
->=20
->  Ok, I put them both on <http://www.ime.usp.br/~rbrito/bug/>.
+On Mon, 2005-06-27 at 21:10 -0400, Dan Dennedy wrote:
+> On Mon, 2005-06-27 at 16:45 -0700, Travis Griggs wrote:
+> > A week or so ago, I ginned up this stress test program that I was using 
+> > to try and identify the iso xmit hangs. It was working pretty well. 
+> > Somewhere in the update stream, something's gone south with it. The 
+> > source and makefile are attached.
+> > 
+> > ./lotsasend -5
+> > 
+> > will fail pretty quickly for me (tries to send data on channel 5).
+> > 
+> > I was running 2.6.11.12 with the svn driver from a couple back and 
+> > libraw1394 155 (with and without the patch Dan suggested).
+> > 
+> > Now, I'm using the latest of each, compiled against 2.6.12.1.
+> 
+> I still need to test some older revs to see what went wrong... It was
+> not even starting for me, but changing the prebuffer parameter (3rd)  of
+> the raw1394_iso_xmit_start() to 0 makes it work for me.
 
-Great, here we are:
+I tested your program as written on various ieee1394 revs as far back as
+1230--over a year ago--with the same results as HEAD: fails to start,
+first poll times out. I also tried increasing the buf_packets param and
+poll timeout. I did all my tests on 2.6.12. So, if you are certain that
+you were using a ieee1394 rev from within the past year, then it seems
+something in kernel 2.6.12 may have changed behaviour.
 
--ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0050c501e00010e8]
-+ieee1394: Node added: ID:BUS[0-01:1023]  GUID[0050c501e00010e8]
-+ieee1394: The root node is not cycle master capable; selecting a new root =
-node and resetting...
-+ieee1394: Node changed: 0-01:1023 -> 0-00:1023
- ieee1394: Node changed: 0-00:1023 -> 0-01:1023
- SCSI subsystem initialized
- sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
-@@ -300,14 +308,6 @@
- ieee1394: sbp2: Logged into SBP-2 device
- ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-   Vendor: ST316002  Model: 1A                Rev: 3.06
--  Type:   Direct-Access                      ANSI SCSI revision: 06
--SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
--sda: asking for cache data failed
--sda: assuming drive cache: write through
--SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
--sda: asking for cache data failed
--sda: assuming drive cache: write through
-- sda: [mac] sda1 sda2 sda3 sda4
--Attached scsi disk sda at scsi0, channel 0, id 0, lun 0
-+  Type:   Unknown                            ANSI SCSI revision: 04
- ieee1394: Node changed: 0-01:1023 -> 0-00:1023
- ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0050c501e00010e8]
+Curiously, the prebuffer param works ok from 0 to buf_packets-1 (7) in
+all revisions I tried. A param value of -1 makes it default to
+buf_packets. This behaviour is remarkably similar to the stalling bug!
+Ugh.
 
-Could the 1394 guys please suggest what might have caused this?
+
 
 
 
