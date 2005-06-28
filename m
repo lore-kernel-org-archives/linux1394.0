@@ -1,35 +1,46 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: 1394 nasties on pmac G5
-Message-ID: <20050628161653.GB25788@phunnypharm.org>
-References: <20050623213756.67398328.akpm@osdl.org> <20050624155310.GA10499@phunnypharm.org> <20050627231425.155ed149.akpm@osdl.org>
+From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
+Subject: Re: Problems with Firewire and -mm kernels
+Message-ID: <20050628083745.GD21412@ime.usp.br>
+References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org> <42C0FF50.7080300@s5r6.in-berlin.de> <20050628004650.18282bd6.akpm@osdl.org>
 Mime-Version: 1.0
-In-Reply-To: <20050627231425.155ed149.akpm@osdl.org>
+In-Reply-To: <20050628004650.18282bd6.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 28 09:18:19 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Tue Jun 28 01:38:31 2005
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, linuxppc64-dev@lists.linuxppc.org
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-> It mysteriously went away, perhaps as a result of reerting another of the
-> break-everything patches from Greg's PCI tree.
-> 
-> I'm still seeing this though:
-> 
-> PCI: Enabling device: (0001:03:0e.0), cmd 2
-> ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[80200000-802007ff]  Max Packet=[4096]
-> sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+On Jun 28 2005, Andrew Morton wrote:
+> Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> >
+> > >  ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+> > >  ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0050c501e00010e8]
+> >=20
+> > What caused these two messages? Did you disconnect the drive at this
+> > point?=20
+>=20
+> No, there is no device plugged into the machine.
 
-That can be ignored, but the rest is good to hear. THanks.
+Right, at that time I had already disconnected the drive.
 
--- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+> Maybe the G5 has some internal 1394 device?  It would be news to me if so.
+
+Heh, I don't have the money for a G5. :-) I'm using this on a vanilla x86
+with a Duron 1.1GHz (which I recently upgraded from a Duron 600MHz).
+
+Perhaps I should provide more information regarding my system? If yes,
+please let me know what and I will do my best.
+
+
+Thanks, Rog=E9rio.
+
+--=20
+Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+Homepage of the algorithms package : http://algorithms.berlios.de
+Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 
 
