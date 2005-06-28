@@ -1,24 +1,35 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: Problems with Firewire and -mm kernels
-Message-ID: <20050628162507.GC25788@phunnypharm.org>
-References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org> <42C0FF50.7080300@s5r6.in-berlin.de> <20050628004650.18282bd6.akpm@osdl.org> <20050628083745.GD21412@ime.usp.br>
+Subject: Re: Problems with Firewire and -mm kernels (was: Re: 2.6.12-mm2)
+Message-ID: <20050628161500.GA25788@phunnypharm.org>
+References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org> <20050628040057.GA12499@phunnypharm.org> <20050628061245.GA5696@ime.usp.br>
 Mime-Version: 1.0
-In-Reply-To: <20050628083745.GD21412@ime.usp.br>
+In-Reply-To: <20050628061245.GA5696@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jun 28 11:23:18 2005
+Date: Tue Jun 28 11:19:24 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
+To: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-> > Maybe the G5 has some internal 1394 device?  It would be news to me if so.
+On Tue, Jun 28, 2005 at 03:12:45AM -0300, Rog?rio Brito wrote:
+> On Jun 28 2005, Ben Collins wrote:
+> > Unless something is in git that isn't in subversion, nothing has really
+> > changed in the sbp2 module for 5-6 months.
 > 
-> Heh, I don't have the money for a G5. :-) I'm using this on a vanilla x86
-> with a Duron 1.1GHz (which I recently upgraded from a Duron 600MHz).
+> Is there any other information that I can provide you with that would help
+> track this?
 
-I think Andrew got two of his 1394 threads mixed up here in that last
-response :)
+Diff git2's ieee1394 directory and the SVN repo from linux1394.org if you
+could.
+
+> > Doesn't appear to be a problem with the ieee1394 subsystem itself (the
+> > cycle master thing isn't all that important), since that would cause not
+> > even being able to send/recv packets.
+> 
+> So, could this be a problem with the SCSI layer, then?
+
+Doubtful.
 
 -- 
 Debian     - http://www.debian.org/
