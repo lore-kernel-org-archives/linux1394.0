@@ -1,48 +1,45 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-In-Reply-To: <42C2EE51.5000007@s5r6.in-berlin.de>
-References: <0833a49e07a9db05e133c882660aedf8@key.net> <42C2EE51.5000007@s5r6.in-berlin.de>
-Message-Id: <bc7a0569249d28d389e3b38e0237e764@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: Re: libraw question
+Message-ID: <42C2F7EB.8060307@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
+Subject: Re: tree views; /proc entries
+References: <da3d89879b3b5f04d34a1835fd51035f@key.net>
+In-Reply-To: <da3d89879b3b5f04d34a1835fd51035f@key.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 29 12:42:20 2005
-Content-Type: text/plain;
-	format="flowed";
-	charset="US-ASCII";
-	delsp="yes"
+Date: Wed Jun 29 12:36:19 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On Jun 29, 2005, at 11:54, Stefan Richter wrote:
+Travis Griggs wrote:
+> There used to be this program called gscanbus. It was nice because it 
+> could show the topology of the bus.  [...]
+> What APIs does one use to get that information?
 
-> Travis Griggs wrote:
->> there's a version 157 of libraw, but I can't see why.
->> There's no log entry.
->
-> $ svn log -v -r 157
-> ----------------------------------------------------------------------- 
-> -
-> r157 | ddennedy | 2005-06-23 19:11:08 +0200 (Thu, 23 Jun 2005) | 1 line
-> Changed paths:
->    A /tags/v1.2.0 (from /trunk:154)
->
-> tagged v1.2.0
+The ieee1394 base driver maintains a topology map in each host's CSRs. 
+Gscanbus reads this map from the local node. The address and format of 
+the topology map are standardized by IEEE 1394. The spec demands only 
+bus manager capable nodes to provide the map. Linux, despite not 
+implementing bus manager, maintains the map anyway. It's sort of a self 
+ID buffer made public.
 
-Thanks Stefan. I've just got the trunk checked out, so I wouldn't see  
-that. Should've thought of that. Pretty frazzled lately. :(
+> Is this something that the driver(s) could do all by themselves with 
+> /proc info.
 
---
-Travis Griggs
-Objologist
-My Other Machine runs OSX. But then... so does this one.
+Sure it could be implemented (under Linux 2.6 in sysfs, not procfs). But 
+a command line tool in userspace would be more appropriate IMO.
 
+> Being able to look at the ohci registers via a /proc entry when the darn 
+> things appear to have hung might be very enlightening.
 
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described
-at
-http://www.key.net/disclaimer.htm
-
+OK, OHCI registers can obviously not be read without help of the 
+ohci1394 driver. I assume there could be leaves added to 
+/sys/bus/pci/drivers/ohci1394/*/.
+-- 
+Stefan Richter
+-=====-=-=-= -==- ===-=
+http://arcgraph.de/sr/
 
 
 
