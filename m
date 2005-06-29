@@ -1,38 +1,72 @@
-Subject: Re: latest svn commits fail quick on test program
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <b09a031e5d7843dd86eb1684e66808a8@key.net>
-References: <163ec726baf19bf0145f7b7b2d9558b3@key.net>
-	 <1119921026.19799.43.camel@kino.dennedy.org>
-	 <1119927107.19799.53.camel@kino.dennedy.org>
-	 <1119928926.19799.55.camel@kino.dennedy.org>
-	 <1119931179.19799.70.camel@kino.dennedy.org>
-	 <251f9c45219c0838378f383a0385a8f3@key.net>
-	 <1120082086.25002.119.camel@kino.dennedy.org>
-	 <b09a031e5d7843dd86eb1684e66808a8@key.net>
-Message-Id: <1120091760.25002.134.camel@kino.dennedy.org>
+From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
+Subject: Re: Problems with Firewire and -mm kernels
+Message-ID: <20050630004349.GA1405@ime.usp.br>
+References: <20050626040329.3849cf68.akpm@osdl.org> <42BE99C3.9080307@trex.wsi.edu.pl> <20050627025059.GC10920@ime.usp.br> <20050627164540.7ded07fc.akpm@osdl.org> <20050628010052.GA3947@ime.usp.br> <20050627202226.43ebd761.akpm@osdl.org> <42C0FF50.7080300@s5r6.in-berlin.de>
 Mime-Version: 1.0
+In-Reply-To: <42C0FF50.7080300@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 29 17:47:44 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Jun 29 17:45:50 2005
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: stefanr@s5r6.in-berlin.de
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, akpm@osdl.org, bcollins@debian.org
 
-On Wed, 2005-06-29 at 17:27 -0700, Travis Griggs wrote:
-> Do you see any problem with just using the 0 for prebuffer? The whole 
+On Jun 28 2005, Stefan Richter wrote:
+> If the node with the highest ID does not fulfill certain criteria, Linux=
+=20
+> tries to get the highest ID moved to the local node. This function is=20
+> unrelated to SBP-2 (it is necessary to let streaming devices like=20
+> cameras work) but it has been observed that it disturbs a few SBP-2=20
+> devices. But again, I don't see how -mm and the stock kernel should=20
+> differ to that respect.
 
-Not usually. If you are running with very few buffers and getting
-dropped packets at the very begining and you need every packet, I think
-prebuffer would help. But if you need every packet, then you best run
-with more buffers anyways.
+Well, my observation is that they differ. Well, up to kernel 2.6.13-rc1.
+This latest kernel shows the same behaviour that -mm showed, unfortunately.
 
-> prebuffer packets is just at first when it's getting going right? Once 
-> emptied, I assume it never comes into play again.
+> You could load ieee1394 with a new parameter that supresses the "Root=20
+> node is not cycle master capable..." routine:
+> # modprobe ieee1394 disable_irm=3D1
+> before ohci1394 and the other 1394 related drivers are loaded.
 
-Correct
+Now *this* made things work! I have put another dmesg log on my homepage at
+http://www.ime.usp.br/~rbrito/bug/ (see the 3rd-try log). This made things
+work and I could mount the device.
 
+I had to disable hotplug and udev, since trying to unload the Firewire
+modules made my machine hang (I think that it was trying to unload ohci1394
+that made my machine hang).
 
+So, does this ring any bell? Can I provide extra information?
+
+I am keeping the following diff just for reference's sake:
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+> SCSI subsystem initialized
+> sbp2: $Rev: 1219 $ Ben Collins <bcollins@debian.org>
+>@@ -300,14 +308,6 @@
+> ieee1394: sbp2: Logged into SBP-2 device
+> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+>   Vendor: ST316002  Model: 1A                Rev: 3.06
+>-  Type:   Direct-Access                      ANSI SCSI revision: 06
+>-SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
+>-sda: asking for cache data failed
+>-sda: assuming drive cache: write through
+>-SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
+>-sda: asking for cache data failed
+>-sda: assuming drive cache: write through
+>- sda: [mac] sda1 sda2 sda3 sda4
+>-Attached scsi disk sda at scsi0, channel 0, id 0, lun 0
+>+  Type:   Unknown                            ANSI SCSI revision: 04
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+Thanks for all your kind responses, Rog=E9rio Brito.
+
+--=20
+Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+Homepage of the algorithms package : http://algorithms.berlios.de
+Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 
 
