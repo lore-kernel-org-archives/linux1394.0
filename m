@@ -1,33 +1,42 @@
-Message-ID: <42C2EE51.5000007@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
-Subject: Re: libraw question
-References: <0833a49e07a9db05e133c882660aedf8@key.net>
-In-Reply-To: <0833a49e07a9db05e133c882660aedf8@key.net>
+Mime-Version: 1.0 (Apple Message framework v622)
+Message-Id: <da3d89879b3b5f04d34a1835fd51035f@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: tree views; /proc entries
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 29 11:55:04 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Jun 29 10:44:25 2005
+Content-Type: text/plain;
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Travis Griggs wrote:
-> there's a version 157 of libraw, but I can't see why.
-> There's no log entry.
+There used to be this program called gscanbus. It was nice because it 
+could show the topology of the bus. While the topology is not supposed 
+to matter, I have seen cases where I suspect it does. The problem with 
+gscanbus is that it appears to be pretty much a dead project. Also, it 
+requires an X environment. I want to have a simple command line tool 
+which shows the topology of the bus.
 
-$ svn log -v -r 157
-------------------------------------------------------------------------
-r157 | ddennedy | 2005-06-23 19:11:08 +0200 (Thu, 23 Jun 2005) | 1 line
-Changed paths:
-    A /tags/v1.2.0 (from /trunk:154)
+What APIs does one use to get that information?
 
-tagged v1.2.0
+Is this something that the driver(s) could do all by themselves with 
+/proc info. It seems that with all the debugging going on with the 1394 
+stuff, that a really rich set of /proc entries would be uber-handy. 
+Being able to look at the ohci registers via a /proc entry when the 
+darn things appear to have hung might be very enlightening.
 
--- 
-Stefan Richter
--=====-=-=-= -==- ===-=
-http://arcgraph.de/sr/
+--
+Travis Griggs
+Objologist
+One man's blue plane is another man's pink plane.
+
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described
+at
+http://www.key.net/disclaimer.htm
+
 
 
 
