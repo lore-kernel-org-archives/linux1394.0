@@ -1,45 +1,32 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-In-Reply-To: <42C2F7EB.8060307@s5r6.in-berlin.de>
-References: <da3d89879b3b5f04d34a1835fd51035f@key.net> <42C2F7EB.8060307@s5r6.in-berlin.de>
-Message-Id: <3a17a06345d1cf5bfa7a2970c3607c4c@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: Bus Manager
+Message-Id: <200506292020.j5TKKfb22615@linuxupdserver.utsp.utwente.nl>
+From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
+Subject: about IPon1394
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jun 29 13:38:48 2005
+Date: Wed Jun 29 13:21:26 2005
 Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On Jun 29, 2005, at 12:35, Stefan Richter wrote:
+Hi,all,
 
->
-> The ieee1394 base driver maintains a topology map in each host's CSRs. 
-> Gscanbus reads this map from the local node. The address and format of 
-> the topology map are standardized by IEEE 1394. The spec demands only 
-> bus manager capable nodes to provide the map. Linux, despite not 
-> implementing bus manager, maintains the map anyway. It's sort of a 
-> self ID buffer made public.
+in the IPon1394 protocol, it specifies that the eth1394 header only includes
+the "MAC" address of destination node, so the "MAC" address of source node
+is missing. 
+Is there any special reason for that? I.e. if I add source "MAC" address to
+the header, therefore change the implementation in eth1394.c, will it cause
+any other problem?
 
-This has me curious. What exactly does "bus manager" provide? Let's say 
-you have two linux boxen on your 1394 network, plus a bunch of other 
-small devices which I don't believe provide this... what's it mean for 
-your network?
+Thanks for response!
 
-
-> --
-Travis Griggs
-Objologist
-"It had better be a pretty good meeting, to be better than no meeting
-at all" -- Boyd K Packer
-
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described
-at
-http://www.key.net/disclaimer.htm
+Zhang Yuchen
+MSc Student
+Control Engineering Group
+University of Twente
+The Netherlands
+ 
 
 
 
