@@ -1,57 +1,109 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: Problems with Firewire and -mm kernels
-Message-ID: <20050701011226.GB2067@phunnypharm.org>
-References: <20050628161500.GA25788@phunnypharm.org> <20050701010157.GA7877@ime.usp.br>
+Subject: RE: about IPon1394
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <200506300913.j5U9Du5Y009777@netlx050.vf.utwente.nl>
+References: <200506300913.j5U9Du5Y009777@netlx050.vf.utwente.nl>
+Message-Id: <1120182716.6777.9.camel@localhost.localdomain>
 Mime-Version: 1.0
-In-Reply-To: <20050701010157.GA7877@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 30 19:01:20 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Thu Jun 30 18:53:06 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: rbrito@ime.usp.br
-Cc: Andrew Morton <akpm@osdl.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Zhang Yuchen <y.zhang-4@student.utwente.nl>
+Cc: 'Niels' <noggin@mac.com>, linux1394-devel@lists.sourceforge.net
 
-On Thu, Jun 30, 2005 at 10:01:57PM -0300, Rog?rio Brito wrote:
-> On Jun 28 2005, Ben Collins wrote:
-> > On Tue, Jun 28, 2005 at 03:12:45AM -0300, Rog?rio Brito wrote:
-> > > Is there any other information that I can provide you with that would help
-> > > track this?
+Yuchen,
+I probably should have asked this first:  Which header are you referring
+to?  Each layer adds its own header.  Because IP over 1394 uses both
+asynchronous streams (for broadcast packets) and asynchronous
+transactions (for point to point data transfers, there are 2 different
+firewire headers used.  Also, when sending broadcast packets, there is a
+header for the GASP format.  Then there is the IP over 1394 headers.
+Finally, the IP stack puts its headers in there as well (eth1394 is out
+of the loop for this though).  The ARP packet is handled specially
+because of its special format defined by RFC 2734 (the "standard" for IP
+over 1394).
+
+
+On Thu, 2005-06-30 at 11:13 +0200, Zhang Yuchen wrote:
+> > I think the real question would be why are you trying to do this?  
+> > What is your application/problem to be solved?
 > > 
-> > Diff git2's ieee1394 directory and the SVN repo from linux1394.org if you
-> > could.
-
-Where are these patches coming from? Also, have you tried using 2.6.13-rc1
-using linux1394.org's subversion tree?
-
-> Ok, I see that this is getting to be really important now, because I think
-> that Andrew forwarded some patches to Linus and now the Firewire enclosure
-> doesn't seem to work with 2.6.13-rc1 anymore (it works perfectly with
-> vanilla kernel 2.6.12).
+> > .niels
+> > 
 > 
-> The behaviour that I get with 2.6.13-rc1 is the same one that I got with
-> 2.6.12-mm1 or 2.6.12-mm2. :-(
+> In my case, I need to port a network protocol to IPover1394, which uses the
+> source MAC address in header and already works on real Ethernet. 
 > 
-> Oh, BTW, I just checked this with another drive, an iPod (2nd Generation)
-> and its partition table is also not read (like what happens with the drive
-> in the Firewire enclosure).
+> > 
+> > Niels Gabel -- FireWire CPU Software
+> > Apple Computer, Inc.
+> > 
+> > On Jun 29, 2005, at 6:39 PM, Steve Kinneberg wrote:
+> > 
+> > > On Wed, 2005-06-29 at 22:20 +0200, Zhang Yuchen wrote:
+> > >
+> > >> Hi,all,
+> > >>
+> > >> in the IPon1394 protocol, it specifies that the eth1394 
+> > header only 
+> > >> includes the "MAC" address of destination node, so the 
+> > "MAC" address 
+> > >> of source node is missing.
+> > >> Is there any special reason for that? I.e. if I add source "MAC"  
+> > >> address to
+> > >> the header, therefore change the implementation in 
+> > eth1394.c, will it 
+> > >> cause any other problem?
+> > >>
+> > >
+> > > Yes.  Read RFC 2734.  It defines the encapsulation of IP over 1394.
+> > > This includes the ARP1394 packet format.
+> > >
 > 
-> So, I guess that this is another data point that may be useful.
+> But my question is: why Eth1394 header must not include the source MAC
+> address? It seems I can just increase the lenght of Eth1394 header to 18,
+> and it can include 
+> the source MAC also. Will that work?
 > 
+> Thanks.
 > 
-> Thank you very much for your help, Rog?rio.
+> Yuchen  
 > 
-> -- 
-> Rog?rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
-> Homepage of the algorithms package : http://algorithms.berlios.de
-> Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
-
+> > >> -------------------------------------------------------
+> > >> SF.Net email is sponsored by: Discover Easy Linux Migration 
+> > >> Strategies from IBM. Find simple to follow Roadmaps, 
+> > straightforward 
+> > >> articles, informative Webcasts and more! Get everything 
+> > you need to 
+> > >> get up to speed, fast. 
+> > >> http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
+> > >> _______________________________________________
+> > >> mailing list linux1394-devel@lists.sourceforge.net
+> > >> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> > >>
+> > > --
+> > > Steve Kinneberg
+> > >
+> > >
+> > >
+> > >
+> > > -------------------------------------------------------
+> > > SF.Net email is sponsored by: Discover Easy Linux Migration 
+> > Strategies 
+> > > from IBM. Find simple to follow Roadmaps, straightforward articles, 
+> > > informative Webcasts and more! Get everything you need to get up to 
+> > > speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
+> > > _______________________________________________
+> > > mailing list linux1394-devel@lists.sourceforge.net
+> > > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> > >
+> > 
+> 
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+Steve Kinneberg
+
+
 
 
 
