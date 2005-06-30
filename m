@@ -1,73 +1,42 @@
-Message-Id: <20050630215413.046599000@>
-From: domen@coderock.org
-Subject: [patch 4/4] ieee1394 - uninitialize static variables - sbp2
+Message-ID: <42C44398.10609@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
+Subject: Re: [PATCH] disable_irm not thorough enough
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 30 15:52:57 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Thu Jun 30 12:11:55 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, Carlo Perassi <carlo@linux.it>, domen@coderock.org
+To: linux1394-devel@lists.sourceforge.net
 
-From: Carlo Perassi <carlo@linux.it>
+I wrote:
+> ieee1394's disable_irm parameter missed to switch off every last
+> reminder of IRM capability.
+> 
+> csr.c, add_host(): Clear IRMC in the initial ROM image.
+> 
+> ohci1394.c, ohci_initialize(): Explicitly clear IRMC in the bus
+> options and selfID. We should not rely on a power reset default of 0.
 
+PS: A recent discussion on linux1394-user 
+(http://marc.theaimsgroup.com/?t=111904791900002) has shown that without 
+the patch, IRMC is always set in the bus options even if ieee1394 was 
+loaded with disable_irm=1.
 
-One of the tasks at http://janitor.kernelnewbies.org/TODO
-is described as
-"
-uninitialize static variables initialized to 0, to make it go to the
-.bss, instead of .data.
-"
+The selfID is another matter. The spec says that the selfID's contender 
+flag is cleared to 0 on power reset "if hardware 
+implementation-dependent means are not available to configure the power 
+reset value of this bit". We better don't count on the flag being zero 
+when ohci1394 gets started.
 
-To proof that it is still guaranteed that those variables will be
-initialized to zero
-
-Tom Bradley <tojabr@gmail.com> (on the kernel-janitors mailing list)
-wrote
-"
-the default for gcc is `-fzero-initialized-in-bss', the kernel
-makefile does not change this therefore bss is zeroed, this is
-documented in the gcc manpage.
-"
-
-and David P Howell <david.p.howell@intel.com> added that
-"
-By definition .bss is always zero'ed by the implementation.
-"
-
-This patch uninitializes two static int initialized to 0.
-
-Signed-off-by: Carlo Perassi <carlo@linux.it>
-Signed-off-by: Domen Puncer <domen@coderock.org>
----
- sbp2.c |    4 ++--
- 1 files changed, 2 insertions(+), 2 deletions(-)
-
-Index: quilt/drivers/ieee1394/sbp2.c
-===================================================================
---- quilt.orig/drivers/ieee1394/sbp2.c
-+++ quilt/drivers/ieee1394/sbp2.c
-@@ -104,7 +104,7 @@ MODULE_PARM_DESC(max_speed, "Force max s
-  * down to us at a time (debugging). This might be necessary for very
-  * badly behaved sbp2 devices.
-  */
--static int serialize_io = 0;
-+static int serialize_io;
- module_param(serialize_io, int, 0444);
- MODULE_PARM_DESC(serialize_io, "Serialize all I/O coming down from the scsi drivers (default = 0)");
- 
-@@ -145,7 +145,7 @@ MODULE_PARM_DESC(exclusive_login, "Exclu
-  * please submit the logged sbp2_firmware_revision value of this device to
-  * the linux1394-devel mailing list.
-  */
--static int force_inquiry_hack = 0;
-+static int force_inquiry_hack;
- module_param(force_inquiry_hack, int, 0444);
- MODULE_PARM_DESC(force_inquiry_hack, "Force SCSI inquiry hack (default = 0)");
- 
-
---
-
+Also remember to apply the related patch for pcilynx which turns a 
+logical Not into a bitwise Not as originally intended:
+http://marc.theaimsgroup.com/?m=111938703207920
+-- 
+Stefan Richter
+-=====-=-=-= -==- ====-
+http://arcgraph.de/sr/
 
 
 
