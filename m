@@ -1,6 +1,6 @@
-Message-Id: <20050630215412.646559000@>
+Message-Id: <20050630215412.260709000@>
 From: domen@coderock.org
-Subject: [patch 3/4] ieee1394 - uninitialize static variables - pcilynx
+Subject: [patch 2/4] ieee1394 - uninitialize static variables - nodemgr
 Sender: linux1394-devel-admin@lists.sourceforge.net
 Date: Thu Jun 30 15:53:30 2005
 Content-Type: text/plain; charset="utf-8"
@@ -40,21 +40,21 @@ This patch uninitializes a static int initialized to 0.
 Signed-off-by: Carlo Perassi <carlo@linux.it>
 Signed-off-by: Domen Puncer <domen@coderock.org>
 ---
- pcilynx.c |    2 +-
+ nodemgr.c |    2 +-
  1 files changed, 1 insertion(+), 1 deletion(-)
 
-Index: quilt/drivers/ieee1394/pcilynx.c
+Index: quilt/drivers/ieee1394/nodemgr.c
 ===================================================================
---- quilt.orig/drivers/ieee1394/pcilynx.c
-+++ quilt/drivers/ieee1394/pcilynx.c
-@@ -76,7 +76,7 @@
+--- quilt.orig/drivers/ieee1394/nodemgr.c
++++ quilt/drivers/ieee1394/nodemgr.c
+@@ -30,7 +30,7 @@
+ #include "csr.h"
+ #include "nodemgr.h"
  
- 
- /* Module Parameters */
--static int skip_eeprom = 0;
-+static int skip_eeprom;
- module_param(skip_eeprom, int, 0444);
- MODULE_PARM_DESC(skip_eeprom, "Use generic bus info block instead of serial eeprom (default = 0).");
+-static int ignore_drivers = 0;
++static int ignore_drivers;
+ module_param(ignore_drivers, int, 0444);
+ MODULE_PARM_DESC(ignore_drivers, "Disable automatic probing for drivers.");
  
 
 --
