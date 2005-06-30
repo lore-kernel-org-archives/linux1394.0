@@ -1,43 +1,66 @@
-From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
-Subject: Re: Problems with Firewire and -mm kernels
-Message-ID: <20050701043038.GA4537@ime.usp.br>
-References: <20050628161500.GA25788@phunnypharm.org> <20050701010157.GA7877@ime.usp.br> <20050701011226.GB2067@phunnypharm.org> <20050701024432.GA18150@ime.usp.br> <20050701031801.GA12915@phunnypharm.org>
-Mime-Version: 1.0
-In-Reply-To: <20050701031801.GA12915@phunnypharm.org>
+Message-ID: <42C4D15F.1090702@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+MIME-Version: 1.0
+Subject: Re: Firewire not working in 2.6.12.2 kernel
+References: <20050519132256.6b13244f.ryan.emge@securearchitecture.com>	 <1116523816.13884.80.camel@kino.dennedy.org>	 <20050519134807.0c837803.ryan.emge@securearchitecture.com>	 <1116525299.13884.87.camel@kino.dennedy.org>	 <20050519140536.3ec7276f.ryan.emge@securearchitecture.com>	 <1116526377.13884.104.camel@kino.dennedy.org>	 <20050630225406.7f9041e2.ryan.emge@securearchitecture.com>	 <1120188731.25002.295.camel@kino.dennedy.org>	 <20050701002521.1d8a0b3a.ryan.emge@securearchitecture.com> <1120191758.4847.11.camel@kino.dennedy.org>
+In-Reply-To: <1120191758.4847.11.camel@kino.dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 30 22:33:50 2005
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Thu Jun 30 22:17:56 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Andrew Morton <akpm@osdl.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-user@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-On Jun 30 2005, Ben Collins wrote:
-> Try reverting just the sbp2.[ch] changes from the 2.6.13-rc1 tree.
+Dan Dennedy wrote:
+> Until we figure out the cause and come up with a resolution, add
+> "options ieee1394 disable_irm=1" to your /etc/modprobe.conf to make it
+> automatic. I will ask you to test if and when we think we are onto
+> something.
 
-Ok, I did that and it worked fine, thanks! I'm trying to upload the
-resulting dmesg so that you can see yourself, but it seems that my
-University's site isn't working for some reason. :-(
+It's interesting to see that the IRM's bus resets not only disturb a few 
+SBP-2 devices, but also an AV/C device (if I understood the discussion 
+correctly).
 
-Oh, I got one warning when I was compiling sbp2.c (it was something like an
-invalid initialization around line 27xx--yes, yes, I know that this doesn't
-help much, but I don't have the log of the compilation here).
+These resets that disable_irm=1 suppresses are standardized procedures 
+and I expect that Windows and OS X implement these as well, or at the 
+very least the reset that ensures a cycle master capable root node. If 
+these OSs implement the spec correctly, they also should always issue a 
+reset after a device was added or removed. (They optimize the gap count, 
+and a reset is supposed to follow each modification of the gap count.)
 
-> I'll see if I can figure out why our tree and kernel tree have gotten so
-> far out of whack and how such huge changes that don't seem to fix
-> anything (like the large changes to sbp2) have gotten into the kernel
-> proper without being tested. Most of the sbp2 changes seem to be a new
-> feature rather than fixing minor or even major bugs.
+That is, IMO not the resets themselves are to be questioned, but perhaps 
+their timing. Months ago (last year?) there was even one report that 
+certain SBP-2 enclosures could only be detected by issuing another bus 
+reset each time a bus reset was encountered. If I recall that case 
+correctly, it was again a matter of the config ROM probe.
 
-Yes, it would help a lot if the fixes were included in 2.6.13 (final).
+Two things to try:
+  - Perform 1394a IRM functions earlier, i.e. immediately after nodemgr's
+    host thread is woken up by a bus reset event, not after the small
+    pause.
+  - Or perform them later...
 
+I've got to compare the spec and our implementation, but IEEE 1394 
+defines a certain interval within which bus manager capable nodes are 
+supposed to check out who becomes bus manager. An IRM that is not bus 
+manager should perform no bus manager functions before that interval is 
+past --- so he could determine whether there has one node become bus 
+manager, against whom he should not compete. We are not compliant to 
+IEEE 1394(a) yet in that department! (I don't say that Windows and OS X 
+are fully compliant WRT determination of the bus manager.)
 
-Thank you very much again, Rog=E9rio Brito.
---=20
-Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
-Homepage of the algorithms package : http://algorithms.berlios.de
-Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
+That said, the question remains whether a standards compliant timing is 
+best or a timing that mimics Windows' and OS X's behaviour as closely as 
+possible (whatever their timing actually is...).
+
+Or maybe it is not really a timing problem. Maybe there are further 
+refinements of nodemgr's ROM probe necessary, e.g. check for ack_tardy 
+and retry later.
+-- 
+Stefan Richter
+-=====-=-=-= -=== ----=
+http://arcgraph.de/sr/
 
 
 
