@@ -1,42 +1,49 @@
-Message-ID: <42C44398.10609@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
-Subject: Re: [PATCH] disable_irm not thorough enough
+In-Reply-To: <200506300913.j5U9Du5Y009777@netlx050.vf.utwente.nl>
+References: <200506300913.j5U9Du5Y009777@netlx050.vf.utwente.nl>
+Mime-Version: 1.0 (Apple Message framework v730)
+Message-Id: <A946D65C-D68B-4E58-BBE1-06268A21B357@mac.com>
+From: Niels <noggin@mac.com>
+Subject: Re: about IPon1394
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun 30 12:11:55 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Jun 30 11:20:03 2005
+Content-Type: text/plain; charset=US-ASCII; delsp=yes; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Zhang Yuchen <y.zhang-4@student.utwente.nl>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote:
-> ieee1394's disable_irm parameter missed to switch off every last
-> reminder of IRM capability.
-> 
-> csr.c, add_host(): Clear IRMC in the initial ROM image.
-> 
-> ohci1394.c, ohci_initialize(): Explicitly clear IRMC in the bus
-> options and selfID. We should not rely on a power reset default of 0.
+Yuchen -
 
-PS: A recent discussion on linux1394-user 
-(http://marc.theaimsgroup.com/?t=111904791900002) has shown that without 
-the patch, IRMC is always set in the bus options even if ieee1394 was 
-loaded with disable_irm=1.
+I don't know anything about ethernet/IP, etc., but would ARP (or  
+wherever ARP gets its info from) help you in this case? Or maybe a  
+simple FireWire specific encapsulation of your protocol would give  
+you the best performance?
 
-The selfID is another matter. The spec says that the selfID's contender 
-flag is cleared to 0 on power reset "if hardware 
-implementation-dependent means are not available to configure the power 
-reset value of this bit". We better don't count on the flag being zero 
-when ohci1394 gets started.
+Just throwing ideas around...
 
-Also remember to apply the related patch for pcilynx which turns a 
-logical Not into a bitwise Not as originally intended:
-http://marc.theaimsgroup.com/?m=111938703207920
--- 
-Stefan Richter
--=====-=-=-= -==- ====-
-http://arcgraph.de/sr/
+Good luck...
+
+.niels
+
+Niels Gabel -- FireWire CPU Software
+Apple Computer, Inc.
+
+
+
+On Jun 30, 2005, at 2:13 AM, Zhang Yuchen wrote:
+
+>> I think the real question would be why are you trying to do this?
+>> What is your application/problem to be solved?
+>>
+>> .niels
+>>
+>>
+>
+> In my case, I need to port a network protocol to IPover1394, which  
+> uses the
+> source MAC address in header and already works on real Ethernet.
+>
+>
 
 
 
