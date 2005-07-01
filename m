@@ -1,36 +1,36 @@
-Message-ID: <42C664CE.9020009@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
-Subject: Re: Firewire/SBP2 and the -mm tree
+From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
+Subject: Re: Firewire/SBP2 and the -mm tree (was: Re: 2.6.13-rc1-mm1)
+Message-ID: <20050702043435.GA4879@ime.usp.br>
 References: <20050701044018.281b1ebd.akpm@osdl.org> <200507020005.04947.rjw@sisk.pl> <20050702031955.GC28251@ime.usp.br>
+Mime-Version: 1.0
 In-Reply-To: <20050702031955.GC28251@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  2 02:58:41 2005
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Date: Fri Jul  1 21:36:00 2005
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: =?ISO-8859-1?Q?Rog=E9rio_Brito?= <rbrito@ime.usp.br>, Andrew Morton <akpm@osdl.org>
+To: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Rog=E9rio Brito wrote:
-> Is there any estimated possibility of including an update from the
-> linux1394 team in future versions of -mm or, even better, pushing them to
-> Linus's tree?
+On Jul 02 2005, Rog=E9rio Brito wrote:
+> I have not tested -rc1-mm1 without the patch, but assuming that all other
+> things are equal regarding it, I need this patch for using Firewire on my
+> computer.
 
-That is what usually happens. But the sbp2 related diffs between 2.6.13=20
-and linux1394 are not an update by linux1394 but rather a rewrite by the=20
-scsi folk. Unfortunately, that rewrite was not tested by the linux1394=20
-team. (And was therefore not checked in at svn.linux1394.org. Lack of=20
-manpower was one factor.) So, applying the sbp2 portion of your diff is=20
-a back-out, not an update.
+Now, I have tested the -rc1-mm1 and things got worse: it doesn't matter if
+I use plain -rc1-mm1 or if I modify sbp2.[ch]. The result is that I can't
+see my Firewire drive.
 
-I have a question: Do you need _both_ the sbp2 back-out and ieee1394's=20
-disable_irm parameter, or only one of them?
+Going to 2.6.13-rc1 with the modification to sbp2.[ch] seems to make the
+drive work fine (that's what I am using in this exact moment).
+
+
+Thanks, Rog=E9rio Brito.
+
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D-=3D -=3D=3D=3D ---=3D-
-http://arcgraph.de/sr/
+Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+Homepage of the algorithms package : http://algorithms.berlios.de
+Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 
 
