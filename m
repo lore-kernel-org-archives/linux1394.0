@@ -1,63 +1,65 @@
-From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
-Subject: Re: Firewire/SBP2 and the -mm tree
-Message-ID: <20050703053304.GA815@ime.usp.br>
-References: <20050701044018.281b1ebd.akpm@osdl.org> <200507020005.04947.rjw@sisk.pl> <20050702031955.GC28251@ime.usp.br> <42C664CE.9020009@s5r6.in-berlin.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: Firewire/SBP2 and the -mm tree (was: Re: 2.6.13-rc1-mm1)
+Message-ID: <20050702133908.GB9300@phunnypharm.org>
+References: <20050701044018.281b1ebd.akpm@osdl.org> <200507020005.04947.rjw@sisk.pl> <20050702031955.GC28251@ime.usp.br>
 Mime-Version: 1.0
-In-Reply-To: <42C664CE.9020009@s5r6.in-berlin.de>
+In-Reply-To: <20050702031955.GC28251@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  2 22:35:06 2005
-Content-Type: text/plain; charset="iso-8859-1"
+Date: Sat Jul  2 07:36:23 2005
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
+To: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Hi, Stefan.
+Hoping that will occur this weekend.
 
-Sorry for the late reply, but I am about to be submitted to a surgery and
-had to make some health tests, which prevented me from trying to debug
-things regarding this problem.
-
-On Jul 02 2005, Stefan Richter wrote:
-> That is what usually happens. But the sbp2 related diffs between 2.6.13=20
-> and linux1394 are not an update by linux1394 but rather a rewrite by the=
-=20
-> scsi folk.
-
-Ok, I see.
-
-> Unfortunately, that rewrite was not tested by the linux1394 team. (And
-> was therefore not checked in at svn.linux1394.org. Lack of manpower was
-> one factor.) So, applying the sbp2 portion of your diff is a back-out,
-> not an update.
-
-Well, it surely looked like an update, since the revision number of the svn
-repo was higher than what is in the kernel right now. But that's from the
-standpoint from a luser (me).
-
-> I have a question: Do you need _both_ the sbp2 back-out and ieee1394's
-> disable_irm parameter, or only one of them?
-
-With 2.6.13-rc1, I just need the sbp2.[ch] files patched from trunk and
-everything works fine (that is, BTW, what I am using right now).
-
-But with the recently released 2.6.13-rc1-mm1, patching the sbp2.[ch] files
-isn't sufficient anymore (i.e., I get results similar to what I had when I
-first started this thread).
-
-I have not yet had time to pass the disable_irm parameter to a -rc1-mm1
-kernel (patched or not), but will do (or anything else, if you guys want me
-to) so that we can have Linus's kernel 2.6.13 working as 2.6.12 did (but
-with the nice improvements to other subsystems also). :-)
-
-
-Thank you very much, Rog=E9rio.
+On Sat, Jul 02, 2005 at 12:19:55AM -0300, Rog?rio Brito wrote:
+> Hi, Andrew.
+>=20
+> On Friday, 1 of July 2005 13:40, Andrew Morton wrote:
+> > ftp://ftp.kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.13-rc=
+1/2.6.13-rc1-mm1/
+>=20
+> Please, correct me if I am wrong, but this doesn't seem to include any
+> fixes for the SBP2 problems that I was seeing, right?
+>=20
+> I generated a patch from Linus's 2.6.13-rc1 against the trunk of
+> linux1394.org's tree containing (as Ben Collins suggested), just the
+> differences on sbp2.[ch] and it applied without any problems (no skips, no
+> rejects, no nothing) in -rc1-mm1.
+>=20
+> I have not tested -rc1-mm1 without the patch, but assuming that all other
+> things are equal regarding it, I need this patch for using Firewire on my
+> computer.
+>=20
+> Is there any estimated possibility of including an update from the
+> linux1394 team in future versions of -mm or, even better, pushing them to
+> Linus's tree?
+>=20
+>=20
+> Thank you very much, Rog?rio.
+>=20
+> --=20
+> Rog?rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+> Homepage of the algorithms package : http://algorithms.berlios.de
+> Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
+>=20
+>=20
+> -------------------------------------------------------
+> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
+> from IBM. Find simple to follow Roadmaps, straightforward articles,
+> informative Webcasts and more! Get everything you need to get up to
+> speed, fast. http://ads.osdn.com/?ad_idt77&alloc_id=16492&op=3Dclick
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 --=20
-Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
-Homepage of the algorithms package : http://algorithms.berlios.de
-Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
