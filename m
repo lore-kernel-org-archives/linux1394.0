@@ -1,51 +1,38 @@
-Message-Id: <200507032147.j63LlbvK017181@einhorn.in-berlin.de>
+Message-ID: <42C84478.2020302@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] ieee1394-core.h: make ack_code and tcode explicitly signed
-In-Reply-To: <1114653512.7111.216.camel@gaston>
+Reply-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 MIME-Version: 1.0
+Subject: Re: Firewire/SBP2 and the -mm tree
+References: <20050701044018.281b1ebd.akpm@osdl.org> <200507020005.04947.rjw@sisk.pl> <20050702031955.GC28251@ime.usp.br> <42C664CE.9020009@s5r6.in-berlin.de> <20050703053304.GA815@ime.usp.br> <20050703180455.GA1947@ime.usp.br>
+In-Reply-To: <20050703180455.GA1947@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul  3 14:49:43 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Jul  3 13:05:07 2005
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: benh@kernel.crashing.org
+To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: =?ISO-8859-1?Q?Rog=E9rio_Brito?= <rbrito@ime.usp.br>, Andrew Morton <akpm@osdl.org>
 
-Platforms differ WRT hpsb_packet.ack_code and hpsb_packet.tcode being
-signed char or unsigned char.
+Rog=E9rio Brito wrote:
+> With 2.6.13-rc1-mm1, it works if I patch sbp2.[ch] *and* pass the
+> disable_irm parameter. If I don't pass the parameter, I get the same
+> strange behaviour as I did before.
 
-This leads to different behaviour when ack_code is cast to int in
-hpsb_packet_success(). All ACKX_* codes may be mistaken for invalid ack,
-although this only adds a spurious warning.
+Thanks for the systematic tests.
 
-There does not seem to be a problem with tcode, but better be safe and
-use the same datatype on all platforms.
+> I have not yet tested with a vanilla 2.6.13-rc1-mm1 (i.e., without patchi=
+ng
+> sbp2.[ch]) and with disable_irm=3D1. I can test this, if desired or any o=
+ther
+> thing that you may want me to test.
 
-Spotted by Paul Mackerras (?) and Benjamin Herrenschmidt,
-http://marc.theaimsgroup.com/?l=linux1394-devel&m=111465364509329
-ACKX_* mismatch seen in a report by Sjoerd Simons,
-http://marc.theaimsgroup.com/?l=linux1394-user&m=111692728832395
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-
-Index: ieee1394_core.h
-===================================================================
---- ieee1394_core.h	(revision 1294)
-+++ ieee1394_core.h	(working copy)
-@@ -38,8 +38,8 @@
- 
-         /* These are core internal. */
-         signed char tlabel;
--        char ack_code;
--        char tcode;
-+        signed char ack_code;
-+        signed char tcode;
- 
-         unsigned expect_response:1;
-         unsigned no_waiter:1;
-
+We need to get it working without disable_irm. I hope to have some spare=20
+time sooner or later to look closer into it. I would get back to you if=20
+I come up with patches to try out or if somebody else proposes a fix.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D-=3D -=3D=3D=3D ---=3D=3D
+http://arcgraph.de/sr/
 
 
 
