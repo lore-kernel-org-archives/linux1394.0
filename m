@@ -1,52 +1,154 @@
-From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
-Subject: Re: Firewire/SBP2 and the -mm tree
-Message-ID: <20050704200544.GA28900@ime.usp.br>
-References: <20050701044018.281b1ebd.akpm@osdl.org> <200507020005.04947.rjw@sisk.pl> <20050702031955.GC28251@ime.usp.br> <42C664CE.9020009@s5r6.in-berlin.de> <20050703053304.GA815@ime.usp.br> <20050703180455.GA1947@ime.usp.br> <42C84478.2020302@s5r6.in-berlin.de>
+From: Adrian Bunk <bunk@stusta.de>
+Subject: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal (fwd)
+Message-ID: <20050703232405.GR5346@stusta.de>
 Mime-Version: 1.0
-In-Reply-To: <42C84478.2020302@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul  4 13:07:15 2005
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Sun Jul  3 16:27:29 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Jul 03 2005, Stefan Richter wrote:
-> Rog=E9rio Brito wrote:
-> >With 2.6.13-rc1-mm1, it works if I patch sbp2.[ch] *and* pass the
-> >disable_irm parameter. If I don't pass the parameter, I get the same
-> >strange behaviour as I did before.
->=20
-> Thanks for the systematic tests.
+This patch I sent on 13 May 2005 is still not in Linus' tree, and now 
+it's July.
 
-You're welcome. If I can be of any help, then please let me know.
+What shall I do?
+- resend this patch with the removal date set to August or
+- send a patch to remove these symbols
 
-> >I have not yet tested with a vanilla 2.6.13-rc1-mm1 (i.e., without
-> >patching sbp2.[ch]) and with disable_irm=3D1. I can test this, if desired
-> >or any other thing that you may want me to test.
->=20
-> We need to get it working without disable_irm.
+cu
+Adrian
 
-There seems to be an undesired side-effect when I use disable_irm: my PS/2
-mouse stops working in X. :-( I have not paid attention to any changes in
-the dmesg output, but I didn't notice anything different from a regular
-boot.  I can test it more as soon as I have some spare time.
-
-> I hope to have some spare time sooner or later to look closer into it. I
-> would get back to you if I come up with patches to try out or if somebody
-> else proposes a fix.
-
-I am, then, awaiting for any feedback from you or other linux1394 person.
+<--  snip  -->
 
 
-Thank you, Rog=E9rio.
+This patch schedules unused EXPORT_SYMBOL's for removal.
 
---=20
-Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
-Homepage of the algorithms package : http://algorithms.berlios.de
-Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
+Signed-off-by: Adrian Bunk <bunk@stusta.de>
+
+---
+
+ Documentation/feature-removal-schedule.txt |   21 ++++++++++++++
+ drivers/ieee1394/ieee1394_core.c           |   31 +++++++++++++++++++++
+ 2 files changed, 52 insertions(+)
+
+--- linux-2.6.12-rc4-mm1-full/Documentation/feature-removal-schedule.txt.old	2005-05-13 15:19:54.000000000 +0200
++++ linux-2.6.12-rc4-mm1-full/Documentation/feature-removal-schedule.txt	2005-05-13 15:29:24.000000000 +0200
+@@ -93,0 +94,21 @@
++
++---------------------------
++
++What:	remove the following ieee1394 EXPORT_SYMBOL's:
++	- hpsb_send_phy_config
++	- hpsb_send_packet_and_wait
++	- highlevel_add_host
++	- highlevel_remove_host
++	- nodemgr_for_each_host
++	- csr1212_create_csr
++	- csr1212_init_local_csr
++	- csr1212_new_immediate
++	- csr1212_associate_keyval
++	- csr1212_new_string_descriptor_leaf
++	- csr1212_destroy_csr
++	- csr1212_generate_csr_image
++	- csr1212_parse_csr
++When:	July 2005
++Files:	drivers/ieee1394/ieee1394_core.c
++Why:	No modular usage in the kernel.
++Who:	Adrian Bunk <bunk@stusta.de>
+--- linux-2.6.12-rc4-mm1-full/drivers/ieee1394/ieee1394_core.c.old	2005-05-13 15:19:34.000000000 +0200
++++ linux-2.6.12-rc4-mm1-full/drivers/ieee1394/ieee1394_core.c	2005-05-13 15:28:17.000000000 +0200
+@@ -1226,7 +1226,13 @@
+ EXPORT_SYMBOL(hpsb_alloc_packet);
+ EXPORT_SYMBOL(hpsb_free_packet);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(hpsb_send_phy_config);
++
+ EXPORT_SYMBOL(hpsb_send_packet);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(hpsb_send_packet_and_wait);
++
+ EXPORT_SYMBOL(hpsb_reset_bus);
+ EXPORT_SYMBOL(hpsb_bus_reset);
+@@ -1265,6 +1271,11 @@
+ EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
+ EXPORT_SYMBOL(hpsb_set_hostinfo);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(highlevel_add_host);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(highlevel_remove_host);
++
+ EXPORT_SYMBOL(highlevel_host_reset);
+ 
+@@ -1275,4 +1286,6 @@
+ EXPORT_SYMBOL(hpsb_unregister_protocol);
+ EXPORT_SYMBOL(ieee1394_bus_type);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(nodemgr_for_each_host);
+ 
+@@ -1312,18 +1325,36 @@
+ 
+ /** csr1212.c **/
++
++/* EXPORT_SYMBOLs scheduled for removal */
+ EXPORT_SYMBOL(csr1212_create_csr);
+ EXPORT_SYMBOL(csr1212_init_local_csr);
+ EXPORT_SYMBOL(csr1212_new_immediate);
++
+ EXPORT_SYMBOL(csr1212_new_directory);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(csr1212_associate_keyval);
++
+ EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
++
+ EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
+ EXPORT_SYMBOL(csr1212_release_keyval);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(csr1212_destroy_csr);
++
+ EXPORT_SYMBOL(csr1212_read);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(csr1212_generate_csr_image);
++
+ EXPORT_SYMBOL(csr1212_parse_keyval);
++
++/* EXPORT_SYMBOL scheduled for removal */
+ EXPORT_SYMBOL(csr1212_parse_csr);
++
+ EXPORT_SYMBOL(_csr1212_read_keyval);
+ EXPORT_SYMBOL(_csr1212_destroy_keyval);
+
+-
+To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+the body of a message to majordomo@vger.kernel.org
+More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Please read the FAQ at  http://www.tux.org/lkml/
+
+----- End forwarded message -----
+
+cu
+Adrian
+
+-- 
+
+       "Is there not promise of rain?" Ling Tan asked suddenly out
+        of the darkness. There had been need of rain for many days.
+       "Only a promise," Lao Er said.
+                                       Pearl S. Buck - Dragon Seed
+
 
 
 
