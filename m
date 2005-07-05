@@ -1,18 +1,38 @@
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: Isoch data length in header
-Message-ID: <14669C437B5AFC80D319380C@[10.0.0.14]>
-MIME-Version: 1.0
+From: Olaf Hering <olh@suse.de>
+Subject: [PATCH] missing malloc result check in libavc1394
+Message-ID: <20050705083647.GA20217@suse.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  6 09:53:21 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul  5 01:37:15 2005
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Does the length in the isoch header include the header and 2 CRC quadlets? 
-I've been assuming it doesn't and only includes the payload. (I'm trying to 
-interpret packet dumps and it's not clear where the packet ends.)
+The comment is misleading, the caller has to free the pointer, just like
+for strdup.
+malloc can return NULL, caller has to check result as well.
+
+
+ libavc1394/avc1394_vcr.c |    3 ++-
+ 1 files changed, 2 insertions(+), 1 deletion(-)
+
+Index: libavc1394/libavc1394/avc1394_vcr.c
+===================================================================
+--- libavc1394.orig/libavc1394/avc1394_vcr.c
++++ libavc1394/libavc1394/avc1394_vcr.c
+@@ -283,8 +283,9 @@ avc1394_vcr_get_timecode(raw1394handle_t
+ 		return NULL;
+ 	}
+ 	
+-	output = malloc(12); // XXX: memory leak!
++	output = malloc(12);
+ 	// consumer timecode format
++	if (output)
+ 	sprintf(output, "%2.2x:%2.2x:%2.2x:%2.2x",
+ 		response[1] & 0x000000ff,
+ 		(response[1] >> 8) & 0x000000ff,
 
 
 
