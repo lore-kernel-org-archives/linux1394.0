@@ -1,45 +1,36 @@
-Subject: Re: iso recv quit working :(
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <2973b7ed4962d36e3817cf4d7774b92f@key.net>
-References: <3f59229ba87ffbcd66dfea40540b6af5@key.net>
-	 <1120677127.29518.13.camel@kino.dennedy.org>
-	 <2973b7ed4962d36e3817cf4d7774b92f@key.net>
-Message-Id: <1120680587.29518.28.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Mime-Version: 1.0 (Apple Message framework v622)
+In-Reply-To: <1120678061.29518.17.camel@kino.dennedy.org>
+References: <14669C437B5AFC80D319380C@[10.0.0.14]> <42CC1E97.4030208@s5r6.in-berlin.de> <1120678061.29518.17.camel@kino.dennedy.org>
+Message-Id: <1128e95b4458322877272a9d29ff9f9e@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: What is the right thing to do on a reset?
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  6 13:50:10 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Wed Jul  6 12:46:40 2005
+Content-Type: text/plain;
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2005-07-06 at 12:21 -0700, Travis Griggs wrote:
-> On Jul 6, 2005, at 12:12, Dan Dennedy wrote:
-> 
-> > What is your Rev? I made a bad checkin sometime Friday, that applied
-> > some of the validation rules to recv instead of xmit. It was fixed 
-> > later
-> > that evening.
-> 
-> I *think* I was using ieee1394 1284 and libraw 157 (or 9?) Either way, 
-> I've moved up to 1294 and 160 now. Having all kinds of problems trying 
-> to keep 4 steady recv streams, and 2 gasp recv streams running though. 
-> Lotsa timeouts. Still investigating.
+I have followed to general patterns in reset handlers for recv and xmit 
+isoch streams. One is to simply do the update_generation() thing. The 
+other is to do that as well as set a flag upon which next time around 
+my loop which calls loop_iterate, will cause the handle to be 
+stopped/shutdown and then init/start'ed. What is the "proper" way to 
+handle resets?
 
-OK, I did an audit of the recent checkins via svn log:
-
-ieee1394 r1289 to raw1394.c is in raw1394_iso_send_packets()
-ieee1394 r1291 to iso.c is in hpsb_iso_xmit_start()
-ieee1394 r1294 to raw1394.c is in raw1394_iso_send_packets()
-
-libraw1394 r156 to iso.c is in _raw1394_iso_xmit_queue_packets()
-libraw1394 r159 to iso.c is in  _raw1394_iso_xmit_queue_packets()
-libraw1394 r160 to iso.c is in raw1394_iso_xmit_write()
-
-seems like nothing remotely affecting recv at all.
+--
+Travis Griggs
+Objologist
+"There are a thousand hacking at the branches of evil to one who is 
+striking at the root"-- Henry David Thoreau
 
 
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described
+at
+http://www.key.net/disclaimer.htm
 
 
 
