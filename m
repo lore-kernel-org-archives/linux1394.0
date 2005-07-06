@@ -1,27 +1,33 @@
 Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <3f59229ba87ffbcd66dfea40540b6af5@key.net>
+In-Reply-To: <42CC1E97.4030208@s5r6.in-berlin.de>
+References: <14669C437B5AFC80D319380C@[10.0.0.14]> <42CC1E97.4030208@s5r6.in-berlin.de>
+Message-Id: <c231c2511ed4079381626aca4d3f0ff6@key.net>
 From: Travis Griggs <tgriggs@key.net>
-Subject: iso recv quit working :(
+Subject: Re: Isoch data length in header
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  6 11:31:25 2005
+Date: Wed Jul  6 11:27:23 2005
 Content-Type: text/plain;
 	charset="US-ASCII";
 	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Somewhere in trying to track changes to get to a stable version of 
-Dan's fixes for the isoch xmit stuff, I think I went far with either 
-the driver, and not far enough with the library, or vice versa. Because 
-I'm getting "Resource temporarily unavailable" errors out 
-loop_iterate(). Grok/google-ing around a little, I'm guessing this has 
-something to do with the EAGAIN/EINVAL changes that were going on, and 
-that I ended up astraddle of them somehow. I'm rebuilding with latest 
-versions now in hopes it will go away.
+On Jul 6, 2005, at 11:10, Stefan Richter wrote:
 
-Does my guess as to why recv's quit working sound reasonable though? 
-xmit is working fine.
+> Kenneth Porter wrote:
+>> Does the length in the isoch header include the header and 2 CRC 
+>> quadlets? I've been assuming it doesn't and only includes the 
+>> payload.
+>
+> The spec says the header's data_length component specifies the size of 
+> the "data field". The data_CRC quadlet is not part of the "data 
+> field". Your assumption is correct.
+
+And off topic, but related, and just for clarification, when setting up 
+the packet size for an iso recv channel that uses DMA_DEFAULT (Packet 
+per buffer), your packetWidth should be set to data_length + 8 (the 
+crc, etc.).
 
 --
 Travis Griggs
