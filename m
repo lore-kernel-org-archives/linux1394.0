@@ -1,55 +1,29 @@
-Subject: Re: iso recv quit working :(
+Subject: Re: Isoch data length in header
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <3f59229ba87ffbcd66dfea40540b6af5@key.net>
-References: <3f59229ba87ffbcd66dfea40540b6af5@key.net>
-Message-Id: <1120677127.29518.13.camel@kino.dennedy.org>
+In-Reply-To: <14669C437B5AFC80D319380C@[10.0.0.14]>
+References: <14669C437B5AFC80D319380C@[10.0.0.14]>
+Message-Id: <1120674647.29518.5.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul  6 12:15:29 2005
+Date: Wed Jul  6 11:33:28 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Kenneth Porter <shiva@sewingwitch.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-What is your Rev? I made a bad checkin sometime Friday, that applied
-some of the validation rules to recv instead of xmit. It was fixed later
-that evening.
+On Wed, 2005-07-06 at 09:51 -0700, Kenneth Porter wrote:
+> Does the length in the isoch header include the header and 2 CRC quadlets? 
+> I've been assuming it doesn't and only includes the payload. (I'm trying to 
+> interpret packet dumps and it's not clear where the packet ends.)
 
-On Wed, 2005-07-06 at 11:28 -0700, Travis Griggs wrote:
-> Somewhere in trying to track changes to get to a stable version of 
-> Dan's fixes for the isoch xmit stuff, I think I went far with either 
-> the driver, and not far enough with the library, or vice versa. Because 
-> I'm getting "Resource temporarily unavailable" errors out 
-> loop_iterate(). Grok/google-ing around a little, I'm guessing this has 
-> something to do with the EAGAIN/EINVAL changes that were going on, and 
-> that I ended up astraddle of them somehow. I'm rebuilding with latest 
-> versions now in hopes it will go away.
-> 
-> Does my guess as to why recv's quit working sound reasonable though? 
-> xmit is working fine.
-> 
-> --
-> Travis Griggs
-> Objologist
-> One man's blue plane is another man's pink plane.
-> 
-> 
-> -----------------------------------------
-> DISCLAIMER: This email is bound by the terms and conditions described
-> at
-> http://www.key.net/disclaimer.htm
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
-> from IBM. Find simple to follow Roadmaps, straightforward articles,
-> informative Webcasts and more! Get everything you need to get up to
-> speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+The packet itself has a header 2 CRC quadlets, but if you are receiving
+it through OHCI, it is delivered to your buffer space in 4 different
+ways: see 10.6 in the OHCI spec.
+How are you dumping packets--in the kernel or through one of the APIs?
+If API, which one?
+
+
 
 
 
