@@ -1,20 +1,21 @@
-Subject: Re: [PATCH] [UPDATE] csr1212.c: array indexes may be out of bound
+Subject: Re: [PATCH] ieee1394-core.h: make ack_code and tcode explicitly
+	signed
 From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <200507031058.j63AvwjB032030@einhorn.in-berlin.de>
-References: <200507031058.j63AvwjB032030@einhorn.in-berlin.de>
-Message-Id: <1120776788.31822.51.camel@kino.dennedy.org>
+In-Reply-To: <200507032147.j63LlbvK017181@einhorn.in-berlin.de>
+References: <200507032147.j63LlbvK017181@einhorn.in-berlin.de>
+Message-Id: <1120776476.31822.49.camel@kino.dennedy.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul  7 15:55:00 2005
+Date: Thu Jul  7 15:50:02 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: benh@kernel.crashing.org
 
-On Sun, 2005-07-03 at 12:57 +0200, Stefan Richter wrote:
-> Add index and pointer checks to various csr1212 library functions.
-> When parameters are out of bound...
+On Sun, 2005-07-03 at 23:47 +0200, Stefan Richter wrote:
+> Platforms differ WRT hpsb_packet.ack_code and hpsb_packet.tcode being
+> signed char or unsigned char.
 applied
 
 
