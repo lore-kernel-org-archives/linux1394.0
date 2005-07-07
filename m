@@ -1,30 +1,32 @@
-Subject: Re: DC1394 question
-From: Dan Dennedy <dan@dennedy.org>
-In-Reply-To: <bc35c00cd44360c084c27e57fcc3b958@key.net>
-References: <bc35c00cd44360c084c27e57fcc3b958@key.net>
-Message-Id: <1120761040.31822.2.camel@kino.dennedy.org>
-Mime-Version: 1.0
+Mime-Version: 1.0 (Apple Message framework v622)
+Message-Id: <bc35c00cd44360c084c27e57fcc3b958@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: DC1394 question
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul  7 11:33:28 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Jul  7 09:54:12 2005
+Content-Type: text/plain;
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2005-07-07 at 09:50 -0700, Travis Griggs wrote:
-> Does this protocol use the isochronous or asynchronous services? 
-> Somebody pinged me noting that they've used the VT3606 (no L) to get 5 
-> or 6 worth of camera data at once. If DC1394 uses isoch, then this 
-> doesn't make sense based on what I'm seeing. If it uses asynch, then I 
-> don't know.
+Does this protocol use the isochronous or asynchronous services? 
+Somebody pinged me noting that they've used the VT3606 (no L) to get 5 
+or 6 worth of camera data at once. If DC1394 uses isoch, then this 
+doesn't make sense based on what I'm seeing. If it uses asynch, then I 
+don't know.
 
-It uses async for control and iso for video data. It makes sense if they
-are using a multichannel receive context (not video1394) or using
-multiple ports. I think your limitation is on the number of transmit
-contexts?
+--
+Travis Griggs
+Objologist
+My Other Machine runs OSX. But then... so does this one.
 
 
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described
+at
+http://www.key.net/disclaimer.htm
 
 
 
