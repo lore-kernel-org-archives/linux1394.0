@@ -1,36 +1,40 @@
-Message-ID: <42CEF394.9000703@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Adrian Bunk <bunk@stusta.de>
 Subject: Re: 2.6.13-rc2 compilation errors with linux1394.org rev.1296
-References: <200507081117.AA241041554@usfltd.com> <20050708200400.GG3671@stusta.de>
-In-Reply-To: <20050708200400.GG3671@stusta.de>
+Message-ID: <20050708200400.GG3671@stusta.de>
+References: <200507081117.AA241041554@usfltd.com>
+Mime-Version: 1.0
+In-Reply-To: <200507081117.AA241041554@usfltd.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul  8 14:45:12 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Jul  8 13:05:16 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: Adrian Bunk <bunk@stusta.de>, art <art@usfltd.com>, mingo@elte.hu
+To: art <art@usfltd.com>
+Cc: linux-kernel@vger.kernel.org, mingo@elte.hu, linux1394-devel@lists.sourceforge.net
 
-Adrian Bunk wrote:
-> On Fri, Jul 08, 2005 at 11:17:31AM -0500, art wrote:
->>2.6.13-rc2 compilation errors with linux1394.org rev.1
->>...
-> This issue doesn't belong on this list.
+[ sorry for the empty email ]
+
+On Fri, Jul 08, 2005 at 11:17:31AM -0500, art wrote:
 > 
-> You should tell the developers at linux1394.org (Cc'ed) that they should 
-> fix it in their tree.
+> 2.6.13-rc2 compilation errors with linux1394.org rev.1
+>...
 
-Better yet: Send in a patch. It is trivial to prepare and only costs 
-time that the linux1394 maintainers should spend for _actual_ fixes and 
-improvements.
+This issue doesn't belong on this list.
 
-I think it is already known that the local linux1394 code does not yet 
-compile in 2.6.13.
+You should tell the developers at linux1394.org (Cc'ed) that they should 
+fix it in their tree.
+
+cu
+Adrian
+
 -- 
-Stefan Richter
--=====-=-=-= -=== -=---
-http://arcgraph.de/sr/
+
+       "Is there not promise of rain?" Ling Tan asked suddenly out
+        of the darkness. There had been need of rain for many days.
+       "Only a promise," Lao Er said.
+                                       Pearl S. Buck - Dragon Seed
+
 
 
 
