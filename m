@@ -1,26 +1,63 @@
-Message-Id: <200507090722.j697Mcrv015292@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's
- for removal
-In-Reply-To: <20050709030734.GD28243@stusta.de>
-MIME-Version: 1.0
+From: Adrian Bunk <bunk@stusta.de>
+Subject: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
+Message-ID: <20050709030734.GD28243@stusta.de>
+References: <20050703232405.GR5346@stusta.de> <20050707144513.GG10001@conscoop.ottawa.on.ca> <42CD82CD.5040903@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <42CD82CD.5040903@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 00:23:09 2005
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Fri Jul  8 20:09:12 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: scjody@modernduck.com, bunk@stusta.de
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Jody McIntyre <scjody@modernduck.com>
 
-On  9 Jul, Adrian Bunk wrote:
-> On Thu, Jul 07, 2005 at 09:30:21PM +0200, Stefan Richter wrote:
->> Now that we are at it, the following EXPORT_SYMBOLs should be removed too...
->> 	_csr1212_read_keyval
-> used in sbp2.c
->> 	_csr1212_destroy_keyval
-> used in raw1394.c
+On Thu, Jul 07, 2005 at 09:30:21PM +0200, Stefan Richter wrote:
+> Jody McIntyre wrote:
+> >On Mon, Jul 04, 2005 at 01:24:05AM +0200, Adrian Bunk wrote:
+> >>What shall I do?
+> >>- resend this patch with the removal date set to August or
+> >
+> >That should be fine.  I'll watch for it this time.  August isn't much
+> >time though; isn't the "standard" 6 months to a year?
+> 
+> August is fine; it's our sloppiness that the remove announcement did not 
+> go in earlier. People who run external projects that use such symbols 
+> might have had forewarning by the previous discussion rounds on 
+> linux1394-devel.
 
-You are right.
+Updated patch below.
+
+> >>+What:	remove the following ieee1394 EXPORT_SYMBOL's:
+> >>+	- hpsb_send_phy_config
+> >>+	- hpsb_send_packet_and_wait
+> >>+	- highlevel_add_host
+> >>+	- highlevel_remove_host
+> >>+	- nodemgr_for_each_host
+> >>+	- csr1212_create_csr
+> >>+	- csr1212_init_local_csr
+> >>+	- csr1212_new_immediate
+> >>+	- csr1212_associate_keyval
+> >>+	- csr1212_new_string_descriptor_leaf
+> >>+	- csr1212_destroy_csr
+> >>+	- csr1212_generate_csr_image
+> >>+	- csr1212_parse_csr
+> 
+> Now that we are at it, the following EXPORT_SYMBOLs should be removed too...
+> 	_csr1212_read_keyval
+
+used in sbp2.c
+
+> 	_csr1212_destroy_keyval
+
+used in raw1394.c
+
+>...
+> Stefan Richter
+
+cu
+Adrian
 
 
 <--  snip  -->
@@ -30,7 +67,6 @@ You are right.
 This patch schedules unused EXPORT_SYMBOL's for removal.
 
 Signed-off-by: Adrian Bunk <bunk@stusta.de>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 ---
 
@@ -134,7 +170,6 @@ Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 +
  EXPORT_SYMBOL(_csr1212_read_keyval);
  EXPORT_SYMBOL(_csr1212_destroy_keyval);
-
 
 
 
