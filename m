@@ -1,40 +1,89 @@
-Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
-From: James Bottomley <James.Bottomley@SteelEye.com>
-In-Reply-To: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de>
-References: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de>
-Message-Id: <1120922306.5008.5.camel@mulgrave>
-Mime-Version: 1.0
+Message-Id: <200507091256.j69Cu162004866@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] [UPDATE] remove trailing whitespace (trivial patch, taken
+ from 2.6.13-rc2)
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 08:19:08 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sat Jul  9 05:57:09 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, 2005-07-09 at 14:37 +0200, Stefan Richter wrote:
-> there are a few changes to sbp2 in linux-2.6.13 (-rc2) that were not
-> merged back into the linux1394.org repository (and were not tested by
-> linux1394 maintainers as far as I have heard). Most of these changes
-> deal with TYPE_RBC devices.
+Sorry, I missed two blank lines in the first attempt.
+It's less trivial than I thought. ;-)
 
-That's probably because no-one knows about you: the sbp2 driver is
-listed as Orphaned in the MAINTAINERS file.  You're welcome to take over
-maintenance, but you need to get that file updated.
+- - - - - - - - - - - - 8< - - - - - - - - - - - -
 
-> I have one question for now: Is the following part of the diff related
-> to the TYPE_RBC issue, or is it unrelated? As you can see, locking is
-> removed from sbp2scsi_complete_command() but added to sbp2scsi_reset():
+Patch removes a few trailing spaces. Brings linux1394.org's trunk
+on par with linux-2.6.13-rc2, whitespace-wise.
 
-It's from the SCSI reset API changes, as a quick excursion into the
-kernel web history viewer would have shown you:
-
-http://www.kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=history;h=a92b7b80579fe68fe229892815c750f6652eb6a9;f=drivers/ieee1394/sbp2.c
-
-James
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 
-
+Index: trunk/ohci1394.h
+===================================================================
+--- trunk/ohci1394.h	(revision 1297)
++++ trunk/ohci1394.h	(working copy)
+@@ -236,7 +236,7 @@
+ 
+ static inline int cross_bound(unsigned long addr, unsigned int size)
+ {
+-	if (size == 0) 
++	if (size == 0)
+ 		return 0;
+ 
+ 	if (size > PAGE_SIZE)
+Index: trunk/video1394.c
+===================================================================
+--- trunk/video1394.c	(revision 1297)
++++ trunk/video1394.c	(working copy)
+@@ -35,7 +35,7 @@
+  *
+  */
+ 
+-/* Markus Tavenrath <speedygoo@speedygoo.de> : 
++/* Markus Tavenrath <speedygoo@speedygoo.de> :
+    - fixed checks for valid buffer-numbers in video1394_icotl
+    - changed the ways the dma prg's are used, now it's possible to use
+      even a single dma buffer
+@@ -193,9 +193,7 @@
+ 	kfree(d->buffer_time);
+ 	kfree(d->last_used_cmd);
+ 	kfree(d->next_buffer);
+-
+ 	list_del(&d->link);
+-
+ 	kfree(d);
+ 
+ 	return 0;
+@@ -401,7 +399,7 @@
+ 	d->ir_prg[n][i].status = cpu_to_le32(d->left_size);
+ }
+ 
+-static void reprogram_dma_ir_prg(struct dma_iso_ctx *d, int n, int buffer, int flags) 
++static void reprogram_dma_ir_prg(struct dma_iso_ctx *d, int n, int buffer, int flags)
+ {
+ 	struct dma_cmd *ir_prg = d->ir_prg[n];
+ 	unsigned long buf = (unsigned long)d->dma.kvirt + buffer * d->buf_size;
+@@ -411,7 +409,7 @@
+ 
+ 	ir_prg[0].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma, buf -
+   	                        (unsigned long)d->dma.kvirt));
+-	ir_prg[1].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma, 
++	ir_prg[1].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma,
+ 				(buf + 4) - (unsigned long)d->dma.kvirt));
+ 
+ 	for (i=2;i<d->nb_cmd-1;i++) {
+@@ -636,7 +634,7 @@
+ 	d->buffer_prg_assignment[n] = buffer;
+ 	for (i=0;i<d->nb_cmd;i++) {
+ 	  it_prg[i].end.address =
+-		cpu_to_le32(dma_region_offset_to_bus(&d->dma, 
++		cpu_to_le32(dma_region_offset_to_bus(&d->dma,
+ 			(buf+i*d->packet_size) - (unsigned long)d->dma.kvirt));
+ 	}
+ }
 
 
 
