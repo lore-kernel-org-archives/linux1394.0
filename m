@@ -1,49 +1,38 @@
-Message-Id: <200507092111.j69LBW5Y014611@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] remove locking from sbp2scsi_complete_command (merge from
- 2.6.13)
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: alternative [PATCH] 1/2) drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
+Message-ID: <20050709211054.GO29099@phunnypharm.org>
+References: <20050709075035.GA20151@phunnypharm.org> <200507091032.j69AWXrv027400@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200507091032.j69AWXrv027400@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 14:12:12 2005
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Jul  9 14:11:15 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, scjody@modernduck.com, bunk@stusta.de
 
-Taken from a patch by James Bottomley from May, submitted to Linus' tree
-by Jeff Garzik on June 17:
-"The SCSI ->done() hook should not be called from inside a spinlock."
+Applied, but I set the default to "N". No reason to prolong doing it,
+since it doesn't break anything in the kernel or in our tree. It's an easy
+pointer to the option for anyone inquiring about the change.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On Sat, Jul 09, 2005 at 12:32:33PM +0200, Stefan Richter wrote:
+> Ben Collins wrote:
+> > Can we, instead of removing these, wrap then in a "Export full API" config
+> > option? I've already got several reports from external projects that are
+> > using most of these exported symbols, and I'd hate to make it harder on
+> > them to use our drivers (for internal projects or otherwise).
+> 
+> OK, why not. Here is an alternative patch, split in two parts. The first
+> part is independent of the second, although the 2nd motivates the 1st.
+> 2nd part follows in a separate posting.
 
-
-Index: trunk/sbp2.c
-===================================================================
---- trunk/sbp2.c	(revision 1301)
-+++ trunk/sbp2.c	(working copy)
-@@ -2580,8 +2580,6 @@
- 				      u32 scsi_status, struct scsi_cmnd *SCpnt,
- 				      void (*done)(struct scsi_cmnd *))
- {
--	unsigned long flags;
--
- 	SBP2_DEBUG("sbp2scsi_complete_command");
- 
- 	/*
-@@ -2680,11 +2678,7 @@
- 	/*
- 	 * Tell scsi stack that we're done with this command
- 	 */
--	spin_lock_irqsave(scsi_id->scsi_host->host_lock,flags);
- 	done (SCpnt);
--	spin_unlock_irqrestore(scsi_id->scsi_host->host_lock,flags);
--
--	return;
- }
- 
- 
-
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
