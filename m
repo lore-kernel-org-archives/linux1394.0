@@ -1,32 +1,65 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: alternative [PATCH] 1/2) drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
-Message-ID: <20050709211054.GO29099@phunnypharm.org>
-References: <20050709075035.GA20151@phunnypharm.org> <200507091032.j69AWXrv027400@einhorn.in-berlin.de>
+Subject: Re: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
+Message-ID: <20050709204952.GN29099@phunnypharm.org>
+References: <20050709030734.GD28243@stusta.de> <200507090722.j697Mcrv015292@einhorn.in-berlin.de> <20050709075035.GA20151@phunnypharm.org> <20050709185557.GI28243@stusta.de>
 Mime-Version: 1.0
-In-Reply-To: <200507091032.j69AWXrv027400@einhorn.in-berlin.de>
+In-Reply-To: <20050709185557.GI28243@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 14:11:15 2005
+Date: Sat Jul  9 13:50:14 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, scjody@modernduck.com, bunk@stusta.de
+To: Adrian Bunk <bunk@stusta.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, scjody@modernduck.com
 
-Applied, but I set the default to "N". No reason to prolong doing it,
-since it doesn't break anything in the kernel or in our tree. It's an easy
-pointer to the option for anyone inquiring about the change.
-
-On Sat, Jul 09, 2005 at 12:32:33PM +0200, Stefan Richter wrote:
-> Ben Collins wrote:
+On Sat, Jul 09, 2005 at 08:55:57PM +0200, Adrian Bunk wrote:
+> On Sat, Jul 09, 2005 at 03:50:35AM -0400, Ben Collins wrote:
+> 
 > > Can we, instead of removing these, wrap then in a "Export full API" config
 > > option? I've already got several reports from external projects that are
+> 
+> This will end in all distributions having this option enabled resulting 
+> in no change compared to todays status quo.
+
+Yeah, I've heard this over and over, but as someone who works with
+distributing Linux, I can say it is utterly incorrect. Distributors are
+looking to support as little as possible and make things as tight and
+stable as possible. THe API is only there for people doing development
+work of some sort, and those people are going to be building kernels from
+scratch anyway. That's the people that will enable this option.
+
+And if it's as you suggest, that there is so much demand on the
+distributions by users to enable this option, then by all means that
+should show that it needs to be there anyway, don't you think? Not only
+that, the distributions could just as easily add patches to put them back,
+in order to support it, so taking it out completely doesn't help anything.
+
+
 > > using most of these exported symbols, and I'd hate to make it harder on
 > > them to use our drivers (for internal projects or otherwise).
 > 
-> OK, why not. Here is an alternative patch, split in two parts. The first
-> part is independent of the second, although the 2nd motivates the 1st.
-> 2nd part follows in a separate posting.
+> What are these external projects?
+> 
+> Is they are internal projects, re-adding the EXPORT_SYMBOL's should be 
+> trivial for them.
+> 
+> If they aren't only internal internal project, why can't they simply be 
+> merged (making all discussions about removal of the EXPORT_SYMBOL's they 
+> use obsolete)?
+
+These projects all fall in a lot of categories, from hobbyist, to
+acedemics, to companies doing embedded systems (I've gotten feedback from
+someone using linux1394 in next generation US fighter planes, and they
+have some custom modules).
+
+Allowing them to do as little changing to the kernel as possible makes
+their life easier, and ensures that changes we get back are cleaner and
+more useful. Plus for two of those three examples, they may be
+distributing their work to classmates or other hobbyists. THis might be in
+the way of a single driver file that can be compiled with a stock kernel,
+and no one wants to say "oh, and you need to patch the ieee1394 drivers
+before you can use my driver".
 
 -- 
 Debian     - http://www.debian.org/
