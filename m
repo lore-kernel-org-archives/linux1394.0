@@ -1,48 +1,47 @@
-Message-Id: <200507091902.j69J2N5Y005614@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: Re: [PATCH] refrigerator change in Linux 2.6.13
-In-Reply-To: <20050709104424.3c1c3178.rdunlap@xenotime.net>
-MIME-Version: 1.0
+From: Adrian Bunk <bunk@stusta.de>
+Subject: Re: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
+Message-ID: <20050709185557.GI28243@stusta.de>
+References: <20050709030734.GD28243@stusta.de> <200507090722.j697Mcrv015292@einhorn.in-berlin.de> <20050709075035.GA20151@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20050709075035.GA20151@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 12:03:21 2005
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Jul  9 11:57:05 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: rdunlap@xenotime.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, scjody@modernduck.com
 
-randy_dunlap wrote:
-> On Sat, 9 Jul 2005 19:16:23 +0200 (CEST) Stefan Richter wrote:
-> | Warning: This breaks linux1394's compatibility with Linux 2.6.11 and
-> | 2.6.12 at source level.
-...
-> You realize that no other in-kernel-tree subsystem tries to maintain
-> 2.6.* source level compatibility, right?
+On Sat, Jul 09, 2005 at 03:50:35AM -0400, Ben Collins wrote:
 
-I don't know what the other subsystem developers do. And I am personally
-not trying to maintain anything. I merely added the above comment to my
-patch so that advanced users are able to figure out which single svn
-revisions to revert if they want to run a brand-new IEEE 1394 subsystem
-on top of a stable kernel, or on top of the kernel of their choice
-anyway.
+> Can we, instead of removing these, wrap then in a "Export full API" config
+> option? I've already got several reports from external projects that are
 
-> And that no other in-kernel-tree subsystem tries to support
-> out-of-tree drivers the way that linux1394 does, right?
-> (e.g., CONFIG_IEEE1394_FULL_API or whatever it is called)
+This will end in all distributions having this option enabled resulting 
+in no change compared to todays status quo.
 
-Many out-of-tree projects greatly contributed to Linux' IEEE 1394
-subsystem in various ways. I as a linux1394 user cannot thank these
-people enough and I wish that they stay interested and keep up the great
-work.
+> using most of these exported symbols, and I'd hate to make it harder on
+> them to use our drivers (for internal projects or otherwise).
 
-That said, I know about the arguments against stable in-kernel APIs and
-against support for external drivers and acknowledge the validity of
-these arguments.
+What are these external projects?
+
+Is they are internal projects, re-adding the EXPORT_SYMBOL's should be 
+trivial for them.
+
+If they aren't only internal internal project, why can't they simply be 
+merged (making all discussions about removal of the EXPORT_SYMBOL's they 
+use obsolete)?
+
+cu
+Adrian
+
 -- 
-Stefan Richter
--=====-=-=-= -=== -=--=
-http://arcgraph.de/sr/
+
+       "Is there not promise of rain?" Ling Tan asked suddenly out
+        of the darkness. There had been need of rain for many days.
+       "Only a promise," Lao Er said.
+                                       Pearl S. Buck - Dragon Seed
 
 
 
