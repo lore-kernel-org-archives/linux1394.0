@@ -1,30 +1,70 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
-Message-ID: <20050709230656.GS29099@phunnypharm.org>
-References: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de> <1120922306.5008.5.camel@mulgrave>
+Subject: Re: [PATCH] add locking to sbp2scsi_reset (merge from 2.6.13)
+Message-ID: <20050709225046.GR29099@phunnypharm.org>
+References: <200507092213.j69MDZ5Y018532@einhorn.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <1120922306.5008.5.camel@mulgrave>
+In-Reply-To: <200507092213.j69MDZ5Y018532@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 16:07:05 2005
+Date: Sat Jul  9 15:51:13 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Bottomley <James.Bottomley@SteelEye.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Alright, I need some explanation on these changes to sbp2. Lots of things
-ripped out.
+Applied.
 
-I can understand that TYPE_RDC is what we had as TYPE_SDAD. Now, in our
-tree for TYPE_RDC, we converted it to TYPE_DISK. We also did a lot of mode
-conversions for DISK/RDC/ROM types.
-
-My question is, why were the conversions all removed? The conversions, as
-far as I know, are related to SBP protocol, and not SCSI, so why would the
-SCSI maintainers feel the need to rip out an important part of the SBP2
-driver? Note, this isn't really a SCSI device, or a scsi host controller.
-It's a protocol translation layer.
+On Sun, Jul 10, 2005 at 12:13:34AM +0200, Stefan Richter wrote:
+> Taken from a patch by Jeff Garzik, committed to Linus' tree on June 17:
+> allow sleeping in ->eh_device_reset_handler()
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> 
+> Index: trunk/sbp2.c
+> ===================================================================
+> --- trunk/sbp2.c	(revision 1303)
+> +++ trunk/sbp2.c	(working copy)
+> @@ -2741,7 +2741,7 @@
+>  /*
+>   * Called by scsi stack when something has really gone wrong.
+>   */
+> -static int sbp2scsi_reset(struct scsi_cmnd *SCpnt)
+> +static int __sbp2scsi_reset(struct scsi_cmnd *SCpnt)
+>  {
+>  	struct scsi_id_instance_data *scsi_id =
+>  		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
+> @@ -2756,6 +2756,18 @@
+>  	return(SUCCESS);
+>  }
+>  
+> +static int sbp2scsi_reset(struct scsi_cmnd *SCpnt)
+> +{
+> +	unsigned long flags;
+> +	int rc;
+> +
+> +	spin_lock_irqsave(SCpnt->device->host->host_lock, flags);
+> +	rc = __sbp2scsi_reset(SCpnt);
+> +	spin_unlock_irqrestore(SCpnt->device->host->host_lock, flags);
+> +
+> +	return rc;
+> +}
+> +
+>  static const char *sbp2scsi_info (struct Scsi_Host *host)
+>  {
+>          return "SCSI emulation for IEEE-1394 SBP-2 Devices";
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by the 'Do More With Dual!' webinar happening
+> July 14 at 8am PDT/11am EDT. We invite you to explore the latest in dual
+> core and dual graphics technology at this free one hour event hosted by HP,
+> AMD, and NVIDIA.  To register visit http://www.hp.com/go/dualwebinar
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 -- 
 Debian     - http://www.debian.org/
