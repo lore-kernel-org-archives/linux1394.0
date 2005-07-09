@@ -1,36 +1,38 @@
-Message-ID: <42D133EE.9090204@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: sbp2: modprobe -r fails, module allegedly in use
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
+Message-ID: <20050710043838.GG2972@phunnypharm.org>
+References: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de> <1120922306.5008.5.camel@mulgrave> <20050709233138.GT29099@phunnypharm.org> <20050710032914.GA13883@havoc.gtf.org>
+Mime-Version: 1.0
+In-Reply-To: <20050710032914.GA13883@havoc.gtf.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 10 07:44:03 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Jul  9 21:39:26 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
+To: Jeff Garzik <jgarzik@pobox.com>
+Cc: James Bottomley <James.Bottomley@SteelEye.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
 
-Hi all,
+On Sat, Jul 09, 2005 at 11:29:14PM -0400, Jeff Garzik wrote:
+> On Sat, Jul 09, 2005 at 07:31:38PM -0400, Ben Collins wrote:
+> > Thing is, these don't seem to be working for SBP2. I assume these
+> > conversions came from libata
+> 
+> Incorrect.
+> 
+> 
+> > (since that's the only other user of them).
+> 
+> Incorrect.
 
-it seems the sbp2 driver module can never be unloaded because the
-module "is in use" even though all SBP-2 devices were physically removed
-(after umount etc.). I believe it is an old problem of the last few 2.6
-kernels but am not sure when it was really introduced.
+Well, I didn't see anything else in the kernel that set the use_10_*
+settings, other than libata.
 
-One thing can easily be spotted by "ps x": The scsi_error_handler of an
-SBP-2 device does not exit. The /sys/bus/scsi/devices/$a:$b:$c:$d 
-vanished, the /sys/bus/ieee1394/devices/$guid-$unit too, but the 
-scsi_eh_# daemon is still there. It seems shost->shost_gendev.release 
-was never called.
-
-So I just added a few more scsi_host_put() to sbp2_remove_device(). 
-scsi_eh_# now goes away when I disconnect the device. Still, modprobe -r 
-sbp2 fails with "FATAL: Module sbp2 is in use.".
 -- 
-Stefan Richter
--=====-=-=-= -=== -=-=-
-http://arcgraph.de/sr/
-
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
