@@ -1,52 +1,58 @@
-From: randy_dunlap <rdunlap@xenotime.net>
-Subject: Re: [PATCH] refrigerator change in Linux 2.6.13
-Message-Id: <20050709132402.55cd6594.rdunlap@xenotime.net>
-In-Reply-To: <200507091902.j69J2N5Y005614@einhorn.in-berlin.de>
-References: <20050709104424.3c1c3178.rdunlap@xenotime.net>
-	<200507091902.j69J2N5Y005614@einhorn.in-berlin.de>
-Mime-Version: 1.0
+Message-Id: <200507091944.j69Jhv5Y008419@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's
+ for removal
+In-Reply-To: <20050709185557.GI28243@stusta.de>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 13:25:03 2005
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat Jul  9 12:45:07 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: stefanr@s5r6.in-berlin.de
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: bcollins@debian.org, scjody@modernduck.com, bunk@stusta.de
 
-On Sat, 9 Jul 2005 21:02:23 +0200 (CEST) Stefan Richter wrote:
+Adrian Bunk wrote:
+> On Sat, Jul 09, 2005 at 03:50:35AM -0400, Ben Collins wrote:
+>> Can we, instead of removing these, wrap then in a "Export full API" config
+>> option? I've already got several reports from external projects that are
+> 
+> This will end in all distributions having this option enabled resulting 
+> in no change compared to todays status quo.
 
-| randy_dunlap wrote:
-| > On Sat, 9 Jul 2005 19:16:23 +0200 (CEST) Stefan Richter wrote:
-| > | Warning: This breaks linux1394's compatibility with Linux 2.6.11 and
-| > | 2.6.12 at source level.
-| ...
-| > You realize that no other in-kernel-tree subsystem tries to maintain
-| > 2.6.* source level compatibility, right?
-| 
-| I don't know what the other subsystem developers do. And I am personally
-| not trying to maintain anything. I merely added the above comment to my
-| patch so that advanced users are able to figure out which single svn
-| revisions to revert if they want to run a brand-new IEEE 1394 subsystem
-| on top of a stable kernel, or on top of the kernel of their choice
-| anyway.
+I disagree. Distributors, especially those oriented towards private/
+SOHO/ big commercial customers, don't need to care much for classroom
+projects or the hacker next door. Distributors will not enable this
+option once it defaults to off in mainline. This config option is
+ultimately *no* solution for commercial support of external drivers,
+regardless whether they are free software or unfree. The patch does not
+attempt to establish a warranted managed API.
 
-OK, thanks, that certainly clarifies the comments.
+>> using most of these exported symbols, and I'd hate to make it harder on
+>> them to use our drivers (for internal projects or otherwise).
+> 
+> What are these external projects?
 
-| > And that no other in-kernel-tree subsystem tries to support
-| > out-of-tree drivers the way that linux1394 does, right?
-| > (e.g., CONFIG_IEEE1394_FULL_API or whatever it is called)
-| 
-| Many out-of-tree projects greatly contributed to Linux' IEEE 1394
-| subsystem in various ways. I as a linux1394 user cannot thank these
-| people enough and I wish that they stay interested and keep up the great
-| work.
-| 
-| That said, I know about the arguments against stable in-kernel APIs and
-| against support for external drivers and acknowledge the validity of
-| these arguments.
+There are countless FireWire related projects, especially in academia.
+For example, FireWire seems to be a hit in robotics. We at
+linux1394-devel may not even hear about what they are doing in
+particular but we do get feedback, bugfixes, and improvements from them.
+For them, Linux' IEEE 1394 stack may be only one choice out of several,
+including stacks in the big desktop operating systems or in various
+embedded OSs. So in my personal opinion, it is in best interest for
+Linux' 1394 stack if we can keep these people motivated to stick with
+Linux.
 
----
-~Randy
+> Is they are internal projects, re-adding the EXPORT_SYMBOL's should be 
+> trivial for them.
+
+We make it even more trivial by providing a compile option for that. The
+cost is minimal.
+-- 
+Stefan Richter
+-=====-=-=-= -=== -=--=
+http://arcgraph.de/sr/
+
 
 
 
