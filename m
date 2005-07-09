@@ -1,136 +1,164 @@
-Message-Id: <200507091032.j69AWXrv027400@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: alternative [PATCH] 1/2) drivers/ieee1394/: schedule unused
- EXPORT_SYMBOL's for removal
-In-Reply-To: <20050709075035.GA20151@phunnypharm.org>
-MIME-Version: 1.0
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [2.6 patch] drivers/ieee1394/: schedule unused EXPORT_SYMBOL's for removal
+Message-ID: <20050709075035.GA20151@phunnypharm.org>
+References: <20050709030734.GD28243@stusta.de> <200507090722.j697Mcrv015292@einhorn.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <200507090722.j697Mcrv015292@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 03:34:14 2005
-Content-Type: TEXT/plain; charset=us-ascii
+Date: Sat Jul  9 00:51:14 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: scjody@modernduck.com, bunk@stusta.de, bcollins@debian.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, scjody@modernduck.com, bunk@stusta.de
 
-Ben Collins wrote:
-> Can we, instead of removing these, wrap then in a "Export full API" config
-> option? I've already got several reports from external projects that are
-> using most of these exported symbols, and I'd hate to make it harder on
-> them to use our drivers (for internal projects or otherwise).
+Can we, instead of removing these, wrap then in a "Export full API" config
+option? I've already got several reports from external projects that are
+using most of these exported symbols, and I'd hate to make it harder on
+them to use our drivers (for internal projects or otherwise).
 
-OK, why not. Here is an alternative patch, split in two parts. The first
-part is independent of the second, although the 2nd motivates the 1st.
-2nd part follows in a separate posting.
+On Sat, Jul 09, 2005 at 09:22:38AM +0200, Stefan Richter wrote:
+> On  9 Jul, Adrian Bunk wrote:
+> > On Thu, Jul 07, 2005 at 09:30:21PM +0200, Stefan Richter wrote:
+> >> Now that we are at it, the following EXPORT_SYMBOLs should be removed too...
+> >> 	_csr1212_read_keyval
+> > used in sbp2.c
+> >> 	_csr1212_destroy_keyval
+> > used in raw1394.c
+> 
+> You are right.
+> 
+> 
+> <--  snip  -->
+> 
+> 
+> 
+> This patch schedules unused EXPORT_SYMBOL's for removal.
+> 
+> Signed-off-by: Adrian Bunk <bunk@stusta.de>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> ---
+> 
+>  Documentation/feature-removal-schedule.txt |   21 ++++++++++++++
+>  drivers/ieee1394/ieee1394_core.c           |   31 +++++++++++++++++++++
+>  2 files changed, 52 insertions(+)
+> 
+> --- linux-2.6.12-rc4-mm1-full/Documentation/feature-removal-schedule.txt.old	2005-05-13 15:19:54.000000000 +0200
+> +++ linux-2.6.12-rc4-mm1-full/Documentation/feature-removal-schedule.txt	2005-05-13 15:29:24.000000000 +0200
+> @@ -93,0 +94,21 @@
+> +
+> +---------------------------
+> +
+> +What:	remove the following ieee1394 EXPORT_SYMBOL's:
+> +	- hpsb_send_phy_config
+> +	- hpsb_send_packet_and_wait
+> +	- highlevel_add_host
+> +	- highlevel_remove_host
+> +	- nodemgr_for_each_host
+> +	- csr1212_create_csr
+> +	- csr1212_init_local_csr
+> +	- csr1212_new_immediate
+> +	- csr1212_associate_keyval
+> +	- csr1212_new_string_descriptor_leaf
+> +	- csr1212_destroy_csr
+> +	- csr1212_generate_csr_image
+> +	- csr1212_parse_csr
+> +When:	August 2005
+> +Files:	drivers/ieee1394/ieee1394_core.c
+> +Why:	No modular usage in the kernel.
+> +Who:	Adrian Bunk <bunk@stusta.de>
+> --- linux-2.6.12-rc4-mm1-full/drivers/ieee1394/ieee1394_core.c.old	2005-05-13 15:19:34.000000000 +0200
+> +++ linux-2.6.12-rc4-mm1-full/drivers/ieee1394/ieee1394_core.c	2005-05-13 15:28:17.000000000 +0200
+> @@ -1226,7 +1226,13 @@
+>  EXPORT_SYMBOL(hpsb_alloc_packet);
+>  EXPORT_SYMBOL(hpsb_free_packet);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(hpsb_send_phy_config);
+> +
+>  EXPORT_SYMBOL(hpsb_send_packet);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(hpsb_send_packet_and_wait);
+> +
+>  EXPORT_SYMBOL(hpsb_reset_bus);
+>  EXPORT_SYMBOL(hpsb_bus_reset);
+> @@ -1265,6 +1271,11 @@
+>  EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
+>  EXPORT_SYMBOL(hpsb_set_hostinfo);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(highlevel_add_host);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(highlevel_remove_host);
+> +
+>  EXPORT_SYMBOL(highlevel_host_reset);
+>  
+> @@ -1275,4 +1286,6 @@
+>  EXPORT_SYMBOL(hpsb_unregister_protocol);
+>  EXPORT_SYMBOL(ieee1394_bus_type);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(nodemgr_for_each_host);
+>  
+> @@ -1312,18 +1325,36 @@
+>  
+>  /** csr1212.c **/
+> +
+> +/* EXPORT_SYMBOLs scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_create_csr);
+>  EXPORT_SYMBOL(csr1212_init_local_csr);
+>  EXPORT_SYMBOL(csr1212_new_immediate);
+> +
+>  EXPORT_SYMBOL(csr1212_new_directory);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_associate_keyval);
+> +
+>  EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
+> +
+>  EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
+>  EXPORT_SYMBOL(csr1212_release_keyval);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_destroy_csr);
+> +
+>  EXPORT_SYMBOL(csr1212_read);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_generate_csr_image);
+> +
+>  EXPORT_SYMBOL(csr1212_parse_keyval);
+> +
+> +/* EXPORT_SYMBOL scheduled for removal */
+>  EXPORT_SYMBOL(csr1212_parse_csr);
+> +
+>  EXPORT_SYMBOL(_csr1212_read_keyval);
+>  EXPORT_SYMBOL(_csr1212_destroy_keyval);
+> 
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by the 'Do More With Dual!' webinar happening
+> July 14 at 8am PDT/11am EDT. We invite you to explore the latest in dual
+> core and dual graphics technology at this free one hour event hosted by HP,
+> AMD, and NVIDIA.  To register visit http://www.hp.com/go/dualwebinar
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-- - - - - - - - - - - - 8< - - - - - - - - - - - -
-
-IEEE 1394 subsystem: Wrap symbols that are neither used by the 1394 drivers in
-the mainline kernel (a.k.a. Linux1394) nor by dfg1394 (a.k.a the video-2-1394
-project) into a new configuration option. Switch this option on by default.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-
-diff -ru linux-2.6.13-rc2.old/drivers/ieee1394/Kconfig linux-2.6.13-rc2/drivers/ieee1394/Kconfig
---- linux-2.6.13-rc2.old/drivers/ieee1394/Kconfig	2005-07-06 05:46:33.000000000 +0200
-+++ linux-2.6.13-rc2/drivers/ieee1394/Kconfig	2005-07-09 12:01:32.000000000 +0200
-@@ -66,6 +66,18 @@
- 	  with MacOSX and WinXP IP-over-1394), enable this option and the
- 	  eth1394 option below.
- 
-+config IEEE1394_EXPORT_FULL_API
-+	bool "Export all symbols of ieee1394's API"
-+	depends on IEEE1394
-+	default y
-+	help
-+	  Export all symbols of ieee1394's driver programming interface, even
-+	  those that are not currently used by the standard IEEE 1394 drivers.
-+
-+	  This option does not affect the interface to userspace applications.
-+	  Say Y here if you want to compile externally developed drivers that
-+	  make extended use of ieee1394's API. It is otherwise safe to say N.
-+
- comment "Device Drivers"
- 	depends on IEEE1394
- 
-diff -ru linux-2.6.13-rc2.old/drivers/ieee1394/ieee1394_core.c linux-2.6.13-rc2/drivers/ieee1394/ieee1394_core.c
---- linux-2.6.13-rc2.old/drivers/ieee1394/ieee1394_core.c	2005-07-06 05:46:33.000000000 +0200
-+++ linux-2.6.13-rc2/drivers/ieee1394/ieee1394_core.c	2005-07-09 11:53:25.000000000 +0200
-@@ -1223,9 +1223,7 @@
- EXPORT_SYMBOL(hpsb_set_packet_complete_task);
- EXPORT_SYMBOL(hpsb_alloc_packet);
- EXPORT_SYMBOL(hpsb_free_packet);
--EXPORT_SYMBOL(hpsb_send_phy_config);
- EXPORT_SYMBOL(hpsb_send_packet);
--EXPORT_SYMBOL(hpsb_send_packet_and_wait);
- EXPORT_SYMBOL(hpsb_reset_bus);
- EXPORT_SYMBOL(hpsb_bus_reset);
- EXPORT_SYMBOL(hpsb_selfid_received);
-@@ -1233,6 +1231,10 @@
- EXPORT_SYMBOL(hpsb_packet_sent);
- EXPORT_SYMBOL(hpsb_packet_received);
- EXPORT_SYMBOL_GPL(hpsb_disable_irm);
-+#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
-+EXPORT_SYMBOL(hpsb_send_phy_config);
-+EXPORT_SYMBOL(hpsb_send_packet_and_wait);
-+#endif
- 
- /** ieee1394_transactions.c **/
- EXPORT_SYMBOL(hpsb_get_tlabel);
-@@ -1262,9 +1264,11 @@
- EXPORT_SYMBOL(hpsb_set_hostinfo_key);
- EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
- EXPORT_SYMBOL(hpsb_set_hostinfo);
-+EXPORT_SYMBOL(highlevel_host_reset);
-+#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
- EXPORT_SYMBOL(highlevel_add_host);
- EXPORT_SYMBOL(highlevel_remove_host);
--EXPORT_SYMBOL(highlevel_host_reset);
-+#endif
- 
- /** nodemgr.c **/
- EXPORT_SYMBOL(hpsb_node_fill_packet);
-@@ -1272,7 +1276,9 @@
- EXPORT_SYMBOL(hpsb_register_protocol);
- EXPORT_SYMBOL(hpsb_unregister_protocol);
- EXPORT_SYMBOL(ieee1394_bus_type);
-+#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
- EXPORT_SYMBOL(nodemgr_for_each_host);
-+#endif
- 
- /** csr.c **/
- EXPORT_SYMBOL(hpsb_update_config_rom);
-@@ -1309,19 +1315,21 @@
- EXPORT_SYMBOL(hpsb_iso_recv_flush);
- 
- /** csr1212.c **/
--EXPORT_SYMBOL(csr1212_create_csr);
--EXPORT_SYMBOL(csr1212_init_local_csr);
--EXPORT_SYMBOL(csr1212_new_immediate);
- EXPORT_SYMBOL(csr1212_new_directory);
--EXPORT_SYMBOL(csr1212_associate_keyval);
- EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
--EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
- EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
- EXPORT_SYMBOL(csr1212_release_keyval);
--EXPORT_SYMBOL(csr1212_destroy_csr);
- EXPORT_SYMBOL(csr1212_read);
--EXPORT_SYMBOL(csr1212_generate_csr_image);
- EXPORT_SYMBOL(csr1212_parse_keyval);
--EXPORT_SYMBOL(csr1212_parse_csr);
- EXPORT_SYMBOL(_csr1212_read_keyval);
- EXPORT_SYMBOL(_csr1212_destroy_keyval);
-+#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
-+EXPORT_SYMBOL(csr1212_create_csr);
-+EXPORT_SYMBOL(csr1212_init_local_csr);
-+EXPORT_SYMBOL(csr1212_new_immediate);
-+EXPORT_SYMBOL(csr1212_associate_keyval);
-+EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
-+EXPORT_SYMBOL(csr1212_destroy_csr);
-+EXPORT_SYMBOL(csr1212_generate_csr_image);
-+EXPORT_SYMBOL(csr1212_parse_csr);
-+#endif
-
+-- 
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+Subversion - http://subversion.tigris.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
