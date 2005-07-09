@@ -1,75 +1,50 @@
-Message-Id: <200507091111.j69BBMrv029908@einhorn.in-berlin.de>
+Message-Id: <200507091033.j69AXhrv027477@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-Subject: [PATCH] remove trailing whitespace (trivial patch, taken from
- 2.6.13-rc2)
+Subject: alternative [PATCH] 2/2) drivers/ieee1394/: schedule unused
+ EXPORT_SYMBOL's for removal
+In-Reply-To: <20050709075035.GA20151@phunnypharm.org>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 04:12:14 2005
+Date: Sat Jul  9 03:34:25 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: scjody@modernduck.com, bunk@stusta.de, bcollins@debian.org
 
-Patch removes a few trailing spaces. Brings linux1394.org's trunk
-on par with linux-2.6.13-rc2, whitespace-wise.
+IEEE 1394 subsystem: Unused EXPORT_SYMBOLs will be disabled as of August.
+Based on a proposal by Adrian Bunk <bunk@stusta.de>.
+May affect external FireWire driver projects.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 
-Index: trunk/ohci1394.h
-===================================================================
---- trunk/ohci1394.h	(revision 1297)
-+++ trunk/ohci1394.h	(working copy)
-@@ -236,7 +236,7 @@
+diff -ru linux-2.6.13-rc2.old/Documentation/feature-removal-schedule.txt linux-2.6.13-rc2/Documentation/feature-removal-schedule.txt
+--- linux-2.6.13-rc2.old/Documentation/feature-removal-schedule.txt	2005-07-06 05:46:33.000000000 +0200
++++ linux-2.6.13-rc2/Documentation/feature-removal-schedule.txt	2005-07-09 11:32:43.000000000 +0200
+@@ -102,6 +102,22 @@
  
- static inline int cross_bound(unsigned long addr, unsigned int size)
- {
--	if (size == 0) 
-+	if (size == 0)
- 		return 0;
+ ---------------------------
  
- 	if (size > PAGE_SIZE)
-Index: trunk/video1394.c
-===================================================================
---- trunk/video1394.c	(revision 1297)
-+++ trunk/video1394.c	(working copy)
-@@ -35,7 +35,7 @@
-  *
-  */
- 
--/* Markus Tavenrath <speedygoo@speedygoo.de> : 
-+/* Markus Tavenrath <speedygoo@speedygoo.de> :
-    - fixed checks for valid buffer-numbers in video1394_icotl
-    - changed the ways the dma prg's are used, now it's possible to use
-      even a single dma buffer
-@@ -401,7 +401,7 @@
- 	d->ir_prg[n][i].status = cpu_to_le32(d->left_size);
- }
- 
--static void reprogram_dma_ir_prg(struct dma_iso_ctx *d, int n, int buffer, int flags) 
-+static void reprogram_dma_ir_prg(struct dma_iso_ctx *d, int n, int buffer, int flags)
- {
- 	struct dma_cmd *ir_prg = d->ir_prg[n];
- 	unsigned long buf = (unsigned long)d->dma.kvirt + buffer * d->buf_size;
-@@ -411,7 +411,7 @@
- 
- 	ir_prg[0].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma, buf -
-   	                        (unsigned long)d->dma.kvirt));
--	ir_prg[1].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma, 
-+	ir_prg[1].address = cpu_to_le32(dma_region_offset_to_bus(&d->dma,
- 				(buf + 4) - (unsigned long)d->dma.kvirt));
- 
- 	for (i=2;i<d->nb_cmd-1;i++) {
-@@ -636,7 +636,7 @@
- 	d->buffer_prg_assignment[n] = buffer;
- 	for (i=0;i<d->nb_cmd;i++) {
- 	  it_prg[i].end.address =
--		cpu_to_le32(dma_region_offset_to_bus(&d->dma, 
-+		cpu_to_le32(dma_region_offset_to_bus(&d->dma,
- 			(buf+i*d->packet_size) - (unsigned long)d->dma.kvirt));
- 	}
- }
++What:	Make IEEE1394_EXPORT_FULL_API=n the default. Will disable the
++	following EXPORT_SYMBOLs in drivers/ieee1394/ieee1394_core.c:
++	hpsb_send_phy_config,     hpsb_send_packet_and_wait,
++	highlevel_add_host,       highlevel_remove_host,
++	nodemgr_for_each_host,    csr1212_create_csr,
++	csr1212_init_local_csr,   csr1212_new_immediate,
++	csr1212_associate_keyval, csr1212_new_string_descriptor_leaf,
++	csr1212_destroy_csr,      csr1212_generate_csr_image,
++	csr1212_parse_csr
++When:	August 2005
++Files:	drivers/ieee1394/Kconfig
++Why:	No modular usage in the kernel.
++Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
++
++---------------------------
++
+ What:	register_serial/unregister_serial
+ When:	December 2005
+ Why:	This interface does not allow serial ports to be registered against
 
 
 
