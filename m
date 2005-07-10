@@ -1,36 +1,27 @@
-Message-ID: <42D1602C.3040303@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Christoph Hellwig <hch@infradead.org>
 Subject: Re: sbp2: modprobe -r fails, module allegedly in use
-References: <42D133EE.9090204@s5r6.in-berlin.de> <1121016562.5078.15.camel@mulgrave> <20050710173732.GF14956@phunnypharm.org>
-In-Reply-To: <20050710173732.GF14956@phunnypharm.org>
+Message-ID: <20050710174913.GA28702@infradead.org>
+References: <42D133EE.9090204@s5r6.in-berlin.de> <20050710153126.GB14956@phunnypharm.org> <20050710174054.GA28623@infradead.org> <20050710174643.GG14956@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20050710174643.GG14956@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 10 10:53:23 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Jul 10 10:51:03 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-Cc: Ben Collins <bcollins@debian.org>, James Bottomley <James.Bottomley@SteelEye.com>, SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@debian.org>
+Cc: Christoph Hellwig <hch@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Ben Collins wrote:
-[James Bottomley wrote]
->>I notice that you don't do a scsi_device_put() after
->>scsi_add_device().  I think this is probably the source of the
->>refcounting errors: scsi_add_device returns an sdev with the refcount
->>incremented by one, so you need to decrement the count after you've
->>finished with it (in your case, you do nothing with it, so just
->>decrement after you've checked it's not an error pointer).
-> 
-> Thanks. Stefan, can you test with that change? I've already put it in the
-> repo.
+On Sun, Jul 10, 2005 at 01:46:43PM -0400, Ben Collins wrote:
+> The exposed implementation might not have, but atleast 3 times now, since
+> the driver model started being used, I've had to change the way I use the
+> exposed implementation in order to get bean counting right with the device
+> and host devices.
 
-That fixes it. The error handler commits suicide when he should, and the
-sbp2 module can be unloaded.
+What about reporting your problems to linux-scsi instead of all this
+silly bitching?
 
-Thanks James.
--- 
-Stefan Richter
--=====-=-=-= -=== -=-=-
-http://arcgraph.de/sr/
 
 
 
