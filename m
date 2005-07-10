@@ -1,55 +1,40 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: about IPon1394
-Message-ID: <20050711005250.GL14956@phunnypharm.org>
-References: <200506292020.j5TKKfb22615@linuxupdserver.utsp.utwente.nl>
-Mime-Version: 1.0
-In-Reply-To: <200506292020.j5TKKfb22615@linuxupdserver.utsp.utwente.nl>
+Message-ID: <42D1A1EF.1060006@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
+References: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de> <1120922306.5008.5.camel@mulgrave> <20050709230656.GS29099@phunnypharm.org> <20050710033431.GB13883@havoc.gtf.org> <20050710043645.GF2972@phunnypharm.org> <1121009100.5078.4.camel@mulgrave> <42D15C28.5030705@s5r6.in-berlin.de> <1121019274.5078.22.camel@mulgrave> <42D18171.8050207@s5r6.in-berlin.de> <20050710202734.GI14956@phunnypharm.org> <42D191F7.8030506@s5r6.in-berlin.de> <42D19BF8.9080507@s5r6.in-berlin.de>
+In-Reply-To: <42D19BF8.9080507@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 10 17:54:52 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Jul 10 15:33:15 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Zhang Yuchen <y.zhang-4@student.utwente.nl>
-Cc: linux1394-devel@lists.sourceforge.net
+To: SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+Cc: Ben Collins <bcollins@debian.org>, James Bottomley <James.Bottomley@SteelEye.com>, Jeff Garzik <jgarzik@pobox.com>
 
-Wont cause a problem as long as you only use eth1394 on all ends.
+I wrote:
+>>>> - As written in the other post, one of my 2.5" disks lets the system
+>>>>   reboot shortly after the disk was attached.
+>>
+>> Maybe the MODE_SENSE response needs to be mangled for this device as if
+>> it was an RBC device. (But remember, my older 2.5" disk says it's
+>> Direct-Access and it worked without MODE_SENSE response conversion.)
+> 
+> No difference with sbp2's former MODE_SENSE conversion put back into
+> sbp2_check_sbp2_response().
 
-On Wed, Jun 29, 2005 at 10:20:39PM +0200, Zhang Yuchen wrote:
-> Hi,all,
-> 
-> in the IPon1394 protocol, it specifies that the eth1394 header only includes
-> the "MAC" address of destination node, so the "MAC" address of source node
-> is missing. 
-> Is there any special reason for that? I.e. if I add source "MAC" address to
-> the header, therefore change the implementation in eth1394.c, will it cause
-> any other problem?
-> 
-> Thanks for response!
-> 
-> Zhang Yuchen
-> MSc Student
-> Control Engineering Group
-> University of Twente
-> The Netherlands
->  
-> 
-> 
-> 
-> -------------------------------------------------------
-> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
-> from IBM. Find simple to follow Roadmaps, straightforward articles,
-> informative Webcasts and more! Get everything you need to get up to
-> speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+I tested again with all conversions reactivated in sbp2 and with
+sdev->use_10_for_rw = 1, sdev->use_10_for_ms = 1 removed from
+sbp2scsi_slave_configure again --- i.e. the old pseudo TYPE_DISK
+mangling completely reinstated. This prevents the reboot and lets
+me access the disk again.
 
+That is, scsi's mid or high level definitely needs protection from
+bogus TYPE_DISKs like this one --- in one way or another.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+Stefan Richter
+-=====-=-=-= -=== -=-==
+http://arcgraph.de/sr/
 
 
 
