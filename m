@@ -1,28 +1,52 @@
-Message-ID: <42D36871.60509@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: eth1394 needs a hack
-References: <smsovjj2.1121066022.9737200.khali@localhost>	 <42D2AC3B.4040800@s5r6.in-berlin.de>	 <20050711181616.GE8186@phunnypharm.org>	 <42D2C189.1060507@s5r6.in-berlin.de> <1121132670.6688.7.camel@localhost.localdomain>
-In-Reply-To: <1121132670.6688.7.camel@localhost.localdomain>
+From: Unrau Alexander <unrau@papillon.ru>
+Subject: Re: raw1394 backlog (was Re: Sync with Linus, getting back to fluid
+ development)
+Message-Id: <20050712110445.654c6178.unrau@papillon.ru>
+In-Reply-To: <42D2BCE0.6080809@s5r6.in-berlin.de>
+References: <20050710000704.GB2972@phunnypharm.org>
+	<42D2BCE0.6080809@s5r6.in-berlin.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 11 23:52:24 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Jul 11 22:05:10 2005
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Steve Kinneberg wrote:
-> There are OHCI chips out there that can only handle 1024 byte async
-> packets at S400.  When I was working on eth1394, I had access to one.
-> They are quite old now as most newer OHCI chips implement internal FIFOs
-> that can hold multiple 2048 (or 4096 byte for 1394b) I believe.
+> Ben Collins wrote:
+> > If there are any outstanding issues that have not been resolved,
+> > bring them up now.
+> 
+> Here is an issue brought up in May, but I don't know if this is one to
+> be resolved soon. According to the submitter,
+>   - raw1394 grabs host_info_lock unnecessarily and may lock dead on SMP
+>     if userspace is unresponsive,
+>   - write requests to ARM buffers may consume memory endlessly and lead
+>     to a DoS condition if userspace is unresponsive.
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=111686572002047
+> 
+> I don't use raw1394 as a programmer and can't give qualified commments on
+> the problem report and proposed solution. Mathias, maybe you should repost
+> patch and explanation to have them discussed.
 
-I have such a card (NEC based CardBus card) but can't test it with the
-eth1394 workaround since my Linux notebook is dismantled right now.
+I use raw1394 with ARM buffer and transfer to 2 ARM buffers video
+frames (~3Mb each) with async write transaction on speed ~20Mb/sec.
+On SMP kernel PC very fast deadlock.
+
+
+About one more problem with host_info_lock I already wrote:
+http://sourceforge.net/mailarchive/message.php?msg_id=10720946
+http://sourceforge.net/mailarchive/message.php?msg_id=11553360
+
+To resolve it problem I offer change spinlock host_info_lock
+to read/write lock. Currently I test it on 2.4 kernel, and if
+it interest, I may release path for 2.6 kernel.
+
+
 -- 
-Stefan Richter
--=====-=-=-= -=== -==--
-http://arcgraph.de/sr/
+Unrau Alexander
+Papillon Systems
+ICQ#66740044
 
 
 
