@@ -1,49 +1,37 @@
-Message-ID: <42D324BF.6010501@dennedy.org>
-From: Dan Dennedy <dan@dennedy.org>
-MIME-Version: 1.0
-Subject: Re: raw1394 backlog (was Re: Sync with Linus, getting back to fluid
- development)
-References: <20050710000704.GB2972@phunnypharm.org> <42D2BCE0.6080809@s5r6.in-berlin.de>
-In-Reply-To: <42D2BCE0.6080809@s5r6.in-berlin.de>
+Subject: Re: eth1394 needs a hack
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <42D2C189.1060507@s5r6.in-berlin.de>
+References: <smsovjj2.1121066022.9737200.khali@localhost>
+	 <42D2AC3B.4040800@s5r6.in-berlin.de>
+	 <20050711181616.GE8186@phunnypharm.org>
+	 <42D2C189.1060507@s5r6.in-berlin.de>
+Message-Id: <1121132670.6688.7.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jul 11 19:04:04 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Mon Jul 11 18:45:40 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Matthias <t-stop@gmx.de>
+Cc: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
+On Mon, 2005-07-11 at 20:59 +0200, Stefan Richter wrote:
 > Ben Collins wrote:
+> > I appled the workaround to the linux1394 repo with a note.
 > 
->> If there are any outstanding issues that have not been resolved,
->> bring them up now.
-> 
-> 
-> Here is an issue brought up in May, but I don't know if this is one to
-> be resolved soon. According to the submitter,
->  - raw1394 grabs host_info_lock unnecessarily and may lock dead on SMP
->    if userspace is unresponsive,
->  - write requests to ARM buffers may consume memory endlessly and lead
->    to a DoS condition if userspace is unresponsive.
-> http://marc.theaimsgroup.com/?l=linux1394-devel&m=111686572002047
-> 
-> I don't use raw1394 as a programmer and can't give qualified commments on
-> the problem report and proposed solution. Mathias, maybe you should repost
-> patch and explanation to have them discussed.
+> Does 2048 always work? There are S400 cards with max async payload
+> of 1024 bytes.
 
-I have this email flagged and reviewed it last week, but I do not have 
-full analysis yet to make good comment. In general, I do not like the 
-usage of kconfig in the patch. I am suspicious about the spinlock claims 
-on SMP; I use FCP heavily on SMP with no problem. However, we do not 
-have a good test case for ARM on which it might be a problem or in 
-combination. However, I am concerned about what appears to be a very 
-legitimate problem of the limitless buffering.
+There are OHCI chips out there that can only handle 1024 byte async
+packets at S400.  When I was working on eth1394, I had access to one.
+They are quite old now as most newer OHCI chips implement internal FIFOs
+that can hold multiple 2048 (or 4096 byte for 1394b) I believe.
 
-Otherwise, I flag messages that come by that I feel are important or 
-contain patches. I have tried to keep up with them, and I do not have 
-any outstanding flagged messages besides the above except for the 
-feature to integrate raw1394 with csr1212 for updates.
+
+-- 
+Steve Kinneberg
+
+
 
 
 
