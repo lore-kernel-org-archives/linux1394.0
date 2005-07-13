@@ -1,39 +1,44 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [SVN-Commits] rev 1299 - trunk
-Message-ID: <20050709182224.GK29099@phunnypharm.org>
-References: <E1DrJR6-0007Yn-N8@bristol.phunnypharm.org> <200507091817.j69IHh5Y002242@einhorn.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200507091817.j69IHh5Y002242@einhorn.in-berlin.de>
+Message-ID: <42D59F4F.7030306@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [SVN-Commits] rev 1310 - trunk
+References: <E1Dsjgw-0004Du-27@bristol.phunnypharm.org>
+In-Reply-To: <E1Dsjgw-0004Du-27@bristol.phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul  9 11:23:12 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Jul 13 16:12:31 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sf.net
+To: linux1394-devel@lists.sf.net
 
-On Sat, Jul 09, 2005 at 08:17:43PM +0200, Stefan Richter wrote:
-> On  9 Jul, SVN User wrote:
-> > Replace CONFIG_PMAC_PBOOK by CONFIG_PPC_PMAC/ in ohci1394's suspend
-> > and resume callbacks. Patch taken from linux-2.6.13-rc2. Original
-> > author of the patch is not known to me.
-> > 
-> > Signed-off-by: Ben Collins <bcollins@debian.org>
-> > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> 
-> Post scriptum: The patch is part of Benjamin Herrenschmidt's patch which
-> replaces CONFIG_PMAC_PBOOK by other config options.
-> http://www.kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=8c8709334cec803368a432a33e0f2e116d48fe07
+> Modified:
+>    trunk/sbp2.c
+>    trunk/sbp2.h
+> Log:
+> Merge TYPE_RBC and 10byte removal patch from scsi maintainers. Added more
+> cleanups, to remove unused code.
 
-Since we're not syncing with Linus, this isn't that important. We just
-have to verify where are patches come from when we merge with him.
+That's all nice and well. What's left to do now is to make scsi or sd fit
+for the real world: SBP-2 bridges that give funny responses which let the
+scsi code crash.
 
-But thanks for checking into it.
+Anyway. It can't hurt if that dangerous code gets a little more exposure
+to testers.
 
+>  			/*
+> -			 * Check for Simple Direct Access Device and change it to TYPE_DISK
+> -			 */
+> -			if ((scsi_buf[0] & 0x1f) == TYPE_RBC) {
+> -				SBP2_DEBUG("Changing TYPE_RBC to TYPE_DISK");
+> -				scsi_buf[0] &= 0xe0;
+> -			}
+
+For those who didn't follow the related discussion very closely: These few
+removed lines expose a change of the kernel's interface to userspace.
+Existing hotplug scripts (which are different from distro to distro to make
+matters worse) will cease to auto-load sd_mod for most SBP-2 harddisks.
 -- 
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-Subversion - http://subversion.tigris.org/
-SwissDisk  - http://www.swissdisk.com/
+Stefan Richter
+-=====-=-=-= -=== -===-
+http://arcgraph.de/sr/
 
