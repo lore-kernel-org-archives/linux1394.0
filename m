@@ -1,54 +1,44 @@
-From: Olaf Hering <olh@suse.de>
-Subject: [PATCH] ratelimit the ieee1394 IR legacy activated messages
-Message-ID: <20050714061132.GA23034@suse.de>
-Mime-Version: 1.0
+Message-Id: <200507132344.j6DNisFG022740@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] hotplug: scsi.agent update for Linux 2.6.13
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 13 23:12:58 2005
-Content-Type: text/plain; charset=utf-8
+Date: Wed Jul 13 16:47:14 2005
+Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
+To: linux-hotplug-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-running coriander1 with an Apple iSight produces lots of dmesg output.
+Linux 2.6.13-rc2 treats RBC devices differently than before. (RBC: Reduced
+Block Command set for logical block devices, commonly seen implemented by
+SBP-2 harddisks.) Among else, the hotplug helpers now get to read type 14
+from sysfs for RBC devices instead of type 0.
 
-Jul 13 22:14:17 ibook kernel: ieee1394: raw1394: /dev/raw1394 device initialized
-Jul 13 22:15:28 ibook kernel: ohci1394: fw-host0: IR legacy activated
-Jul 13 22:15:59 ibook last message repeated 208 times
-Jul 13 22:17:00 ibook last message repeated 762 times
-Jul 13 22:18:01 ibook last message repeated 914 times
-Jul 13 22:18:17 ibook last message repeated 238 times
-Jul 13 22:18:17 ibook kernel: ieee1394: unsolicited response packet received - no tlabel match
-Jul 13 22:18:17 ibook kernel: ohci1394: fw-host0: IR legacy activated
+The patch updates scsi.agent's device types and re-enables autoloading of
+sd_mod for SBP-2 devices under Linux 2.6.13-rc2.
 
-its less noisy with the patch:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Jul 14 08:03:08 ibook kernel: ieee1394: raw1394: /dev/raw1394 device initialized
-Jul 14 08:03:26 ibook kernel: ohci1394: fw-host0: IR legacy activated
-Jul 14 08:03:42 ibook last message repeated 10 times
-Jul 14 08:03:47 ibook kernel: printk: 63 messages suppressed.
-Jul 14 08:03:47 ibook kernel: ohci1394: fw-host0: IR legacy activated
-Jul 14 08:03:52 ibook kernel: printk: 74 messages suppressed.
-
-Signed-off-by: Olaf Hering <olh@suse.de>
-
- drivers/ieee1394/ohci1394.c |    3 ++-
- 1 files changed, 2 insertions(+), 1 deletion(-)
-
-Index: linux-2.6.13-rc3-olh-ibook/drivers/ieee1394/ohci1394.c
+Index: etc/hotplug/scsi.agent
 ===================================================================
---- linux-2.6.13-rc3-olh-ibook.orig/drivers/ieee1394/ohci1394.c
-+++ linux-2.6.13-rc3-olh-ibook/drivers/ieee1394/ohci1394.c
-@@ -1084,7 +1084,8 @@ static int ohci_devctl(struct hpsb_host 
- 
- 			initialize_dma_rcv_ctx(&ohci->ir_legacy_context, 1);
- 
--			PRINT(KERN_ERR, "IR legacy activated");
-+			if (printk_ratelimit())
-+				PRINT(KERN_ERR, "IR legacy activated");
- 		}
- 
-                 spin_lock_irqsave(&ohci->IR_channel_lock, flags);
+RCS file: /cvsroot/linux-hotplug/admin/etc/hotplug/scsi.agent,v
+retrieving revision 1.9
+diff -u -r1.9 scsi.agent
+--- etc/hotplug/scsi.agent	19 Jan 2005 17:42:46 -0000	1.9
++++ etc/hotplug/scsi.agent	13 Jul 2005 23:41:59 -0000
+@@ -50,7 +50,9 @@
+     7)		TYPE=mod ; MODULE=sd_mod ;;
+     8)		TYPE=changer ;;
+     9)		TYPE=comm ;;
+-    14)		TYPE=enclosure ;;
++    12)		TYPE=raid ;;
++    13)		TYPE=enclosure ;;
++    14)		TYPE=rbc-disk ;  MODULE=sd_mod ;;
+     esac
+     if [ "$MODULE" != "" ]; then
+ 	mesg "$TYPE at $DEVPATH"
+
 
 
 
