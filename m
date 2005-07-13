@@ -1,123 +1,163 @@
-Message-ID: <42D571F3.1070105@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <42D5713B.6070505@softhome.net>
+From: David Guzman <david_aaron@softhome.net>
 MIME-Version: 1.0
-Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
-References: <200507091237.j69Cbtrv003425@einhorn.in-berlin.de>	 <1120922306.5008.5.camel@mulgrave> <20050709230656.GS29099@phunnypharm.org>	 <20050710033431.GB13883@havoc.gtf.org>	 <20050710043645.GF2972@phunnypharm.org> <1121009100.5078.4.camel@mulgrave>	 <42D15C28.5030705@s5r6.in-berlin.de> <1121019274.5078.22.camel@mulgrave>	 <42D18171.8050207@s5r6.in-berlin.de>	 <20050710202734.GI14956@phunnypharm.org>	 <42D191F7.8030506@s5r6.in-berlin.de> <42D19BF8.9080507@s5r6.in-berlin.de>	 <42D1A1EF.1060006@s5r6.in-berlin.de> <1121090241.5045.3.camel@mulgrave>
-In-Reply-To: <1121090241.5045.3.camel@mulgrave>
+Subject: Re: ohci1394: fw-host0: IT DMA error - OHCI error code 0x04
+References: <42D547D9.1080500@softhome.net> <20050713181750.GB16665@phunnypharm.org>
+In-Reply-To: <20050713181750.GB16665@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 13 13:00:08 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Jul 13 12:57:13 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: SCSI Mailing List <linux-scsi@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
-Cc: James Bottomley <James.Bottomley@SteelEye.com>
+To: Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
 
-James Bottomley wrote:
-> Could you get a trace of what's going on from the command response point
-> of view?  Doing a scsi_print_command() in the queuecommand() routine and
-> printing the return code and sense (with scsi_print_sense()) in the
-> ->done() should be sufficient.
+Hello,
 
-If I only new where the done() is taken from. Seems to come
-from scsi.c.
+Thanks for your reply, I always start looking at Google, that's why I am
+rather lost with this problem.
 
-Here is the log with all the old conversions active in sbp2.
-I put scsi_print_command() into sbp2scsi_queuecommand() and
-scsi_print_sense() into scsi_done().
+This is how I configured DMA in 2.6.12 kernel
+BLK_DEV_IDEDMA_PCI [=y]
+IDEDMA_PCI_AUTO [=y]
+BLK_DEV_VIA82CXXX [=y]
 
-Jul 13 21:53:20 shuttle kernel: scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
-Jul 13 21:53:21 shuttle kernel: ieee1394: sbp2: Logged into SBP-2 device
-Jul 13 21:53:21 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:21 shuttle kernel:         command: Inquiry: 12 00 00 00 24 00
-Jul 13 21:53:21 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:21 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:21 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:21 shuttle kernel:   Vendor: Initio    Model: IC25N080ATMR04-0  Rev: 2.18
-Jul 13 21:53:21 shuttle kernel:   Type:   Direct-Access                      ANSI SCSI revision: 02
-Jul 13 21:53:21 shuttle scsi.agent: disk at /devices/pci0000:00/0000:00:0c.0/fw-host1/00101003b80001e0/00101003b80001e0-0/host0/target0:0:0/0:0:0:0
-Jul 13 21:53:21 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:21 shuttle kernel:         command: Test Unit Ready: 00 00 00 00 00 00
-Jul 13 21:53:21 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:21 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:21 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:21 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:22 shuttle kernel:         command: Read Capacity (10): 25 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:22 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:22 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:22 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:22 shuttle kernel: SCSI device sda: 156301488 512-byte hdwr sectors (80026 MB)
-Jul 13 21:53:22 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:23 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda4
-Jul 13 21:53:23 shuttle kernel:         command: Mode Sense (6): 1a 00 08 00 04 00
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Convert MODE_SENSE_6 to MODE_SENSE_10
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Modify mode sense response (10 byte version)
-Jul 13 21:53:23 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:23 shuttle kernel:         command: Mode Sense (6): 1a 00 08 00 10 00
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Convert MODE_SENSE_6 to MODE_SENSE_10
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Modify mode sense response (10 byte version)
-Jul 13 21:53:23 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: sda: got wrong page
-Jul 13 21:53:23 shuttle kernel: sda: assuming drive cache: write through
-Jul 13 21:53:23 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:23 shuttle kernel:         command: Test Unit Ready: 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:23 shuttle kernel:         command: Read Capacity (10): 25 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle kernel: SCSI device sda: 156301488 512-byte hdwr sectors (80026 MB)
-Jul 13 21:53:23 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:23 shuttle kernel:         command: Mode Sense (6): 1a 00 08 00 04 00
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Convert MODE_SENSE_6 to MODE_SENSE_10
-Jul 13 21:53:23 shuttle kernel: ieee1394: sbp2: Modify mode sense response (10 byte version)
-Jul 13 21:53:23 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:24 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:24 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:24 shuttle kernel: scsi0 : destination target 0, lun 0
-Jul 13 21:53:24 shuttle kernel:         command: Mode Sense (6): 1a 00 08 00 10 00
-Jul 13 21:53:24 shuttle kernel: ieee1394: sbp2: Convert MODE_SENSE_6 to MODE_SENSE_10
-Jul 13 21:53:24 shuttle kernel: ieee1394: sbp2: Modify mode sense response (10 byte version)
-Jul 13 21:53:24 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:24 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:24 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda3
-Jul 13 21:53:24 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:23 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda1
-Jul 13 21:53:24 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda6
-Jul 13 21:53:25 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda9
-Jul 13 21:53:25 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda8
-Jul 13 21:53:25 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda10
-Jul 13 21:53:25 shuttle kernel: sda: got wrong page
-Jul 13 21:53:25 shuttle kernel: sda: assuming drive cache: write through
-Jul 13 21:53:25 shuttle kernel:  sda:scsi0 : destination target 0, lun 0
-Jul 13 21:53:25 shuttle kernel:         command: Read (10): 28 00 00 00 00 00 00 00 08 00
-Jul 13 21:53:25 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:25 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:25 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:25 shuttle kernel:  [mac] sda1 sda2 sda3 sda4 sda5 sda6 sda7scsi0 : destination target 0, lun 0
-Jul 13 21:53:25 shuttle kernel:         command: Read (10): 28 00 00 00 00 08 00 00 08 00
-Jul 13 21:53:25 shuttle kernel: Unrecognized sense data (in hex):
-Jul 13 21:53:25 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:25 shuttle kernel:         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-Jul 13 21:53:25 shuttle kernel:  sda8 sda9 sda10
-Jul 13 21:53:25 shuttle kernel: Attached scsi disk sda at scsi0, channel 0, id 0, lun 0
-Jul 13 21:53:25 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda7
-Jul 13 21:53:26 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda5
-Jul 13 21:53:26 shuttle perl: drakupdate_fstab called with --auto --add /dev/sda2
+I enabled this last option as this is the chip I have:
+00:07.1 IDE interface: VIA Technologies, Inc. VT82C586/B/686A/B PIPC Bus
+Master IDE (rev 06)
 
-Next I will try the new sbp2 without conversion (the one that lets the
-system reboot).
--- 
-Stefan Richter
--=====-=-=-= -=== -==-=
-http://arcgraph.de/sr/
+The IDE part from dmesg:
+
+PCI: Via IRQ fixup for 0000:00:07.1, from 0 to 11
+VP_IDE: chipset revision 6
+VP_IDE: not 100% native mode: will probe irqs later
+VP_IDE: VIA vt82c686b (rev 40) IDE UDMA100 controller on pci0000:00:07.1
+    ide0: BM-DMA at 0xd800-0xd807, BIOS settings: hda:DMA, hdb:pio
+    ide1: BM-DMA at 0xd808-0xd80f, BIOS settings: hdc:DMA, hdd:DMA
+Probing IDE interface ide0...
+hda: SAMSUNG SV4002H, ATA DISK drive
+ide0 at 0x1f0-0x1f7,0x3f6 on irq 14
+Probing IDE interface ide1...
+hdc: ASUS CRW-5232AS, ATAPI CD/DVD-ROM drive
+hdd: SAMSUNG DVD-ROM SD-616F, ATAPI CD/DVD-ROM drive
+ide1 at 0x170-0x177,0x376 on irq 15
+Probing IDE interface ide2...
+Probing IDE interface ide3...
+Probing IDE interface ide4...
+Probing IDE interface ide5...
+hda: max request size: 128KiB
+hda: 78242976 sectors (40060 MB) w/1945KiB Cache, CHS=65535/16/63
+hda: cache flushes supported
+hda: hda1 hda2 hda3 hda4 < hda5 hda6 hda7 hda8 hda9 hda10 >
+
+And for ieee1394 (I enabled verbose DEBUG data in kernel):
+
+ieee1394: Initialized config rom entry `ip1394'
+ieee1394: raw1394: /dev/raw1394 device initialized
+ohci1394: $Rev: 1250 $ Ben Collins <bcollins@debian.org>
+ACPI: PCI Interrupt 0000:00:0d.0[A] -> GSI 16 (level, low) -> IRQ 16
+ohci1394: fw-host0: Unexpected PCI resource length of 1000!
+ohci1394: fw-host0: Remapped memory spaces reg 0xe0bd2000
+ohci1394: fw-host0: Soft reset finished
+ohci1394: fw-host0: Iso contexts reg: 000000a8 implemented: 000000ff
+ohci1394: fw-host0: 8 iso receive contexts available
+ohci1394: fw-host0: Iso contexts reg: 00000098 implemented: 000000ff
+ohci1394: fw-host0: 8 iso transmit contexts available
+ohci1394: fw-host0: Receive DMA ctx=0 initialized
+ohci1394: fw-host0: Receive DMA ctx=0 initialized
+ohci1394: fw-host0: Transmit DMA ctx=0 initialized
+ohci1394: fw-host0: Transmit DMA ctx=1 initialized
+ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[16] 
+MMIO=[e5800000-e58007ff]  Max Packet=[2048]
+ieee1394: CSR: setting expire to 98, HZ=1000
+...
+ohci1394: fw-host0: IntEvent: 00030010
+ohci1394: fw-host0: irq_handler: Bus reset requested
+ohci1394: fw-host0: Cancel request received
+ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
+ohci1394: fw-host0: SelfID interrupt received (phyid 0, root)
+ohci1394: fw-host0: SelfID packet 0x807f8c56 received
+ieee1394: Including SelfID 0x568c7f80
+ohci1394: fw-host0: SelfID for this node is 0x807f8c56
+ohci1394: fw-host0: SelfID complete
+ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
+ieee1394: selfid_complete called with successful SelfID stage ... 
+irm_id: 0xFFC0 node_id: 0xFFC0
+ieee1394: NodeMgr: Processing host reset for knodemgrd_0
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
+ieee1394: send packet local: ffc00140 ffc0ffff f0000400
+ieee1394: received packet: ffc00140 ffc0ffff f0000400
+ieee1394: send packet local: ffc00160 ffc00000 00000000 5fc60404
+ieee1394: received packet: ffc00160 ffc00000 00000000 5fc60404
+ieee1394: send packet local: ffc00540 ffc0ffff f0000404
+ieee1394: received packet: ffc00540 ffc0ffff f0000404
+ieee1394: send packet local: ffc00560 ffc00000 00000000 34393331
+ieee1394: received packet: ffc00560 ffc00000 00000000 34393331
+ieee1394: send packet local: ffc00940 ffc0ffff f0000408
+ieee1394: received packet: ffc00940 ffc0ffff f0000408
+ieee1394: send packet local: ffc00960 ffc00000 00000000 32a264e0
+ieee1394: received packet: ffc00960 ffc00000 00000000 32a264e0
+ieee1394: send packet local: ffc00d40 ffc0ffff f000040c
+ieee1394: received packet: ffc00d40 ffc0ffff f000040c
+ieee1394: send packet local: ffc00d60 ffc00000 00000000 00160500
+ieee1394: received packet: ffc00d60 ffc00000 00000000 00160500
+ieee1394: send packet local: ffc01140 ffc0ffff f0000410
+ieee1394: received packet: ffc01140 ffc0ffff f0000410
+ieee1394: send packet local: ffc01160 ffc00000 00000000 ed864100
+ieee1394: received packet: ffc01160 ffc00000 00000000 ed864100
+ieee1394: send packet local: ffc01550 ffc0ffff f0000400 04000000
+ieee1394: received packet: ffc01550 ffc0ffff f0000400 04000000
+ieee1394: send packet local: ffc01570 ffc00000 00000000 04000000
+ieee1394: received packet: ffc01570 ffc00000 00000000 04000000
+ieee1394: NodeMgr: raw=0xe064a232 irmc=1 cmc=1 isc=1 bmc=0 pmc=0 
+cyc_clk_acc=100 max_rec=2048 max_rom=1024 gen=3 lspd=2
+ieee1394: Host added: ID:BUS[0-00:1023]  GUID[00051600004186ed]
+ieee1394: send packet 100: ffff0100 ffc0ffff f0000234 1f0000c0
+ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=0, 
+tcode=0x0, speed=0
+ohci1394: fw-host0: Starting transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=0 ack=0x11 
+spd=0 data=0x1F0000C0 ctx=0
+
+I use always the Firewire PCI card, which has the following info from lspci:
+
+00:0d.0 FireWire (IEEE 1394): Lucent Microelectronics FW323 (rev 04) 
+(prog-if 10 [OHCI])
+         Subsystem: Risq Modular Systems, Inc.: Unknown device 5811
+         Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV+ VGASnoop- 
+ParErr- Stepping- SERR- FastB2B-
+         Status: Cap+ 66Mhz- UDF- FastB2B+ ParErr- DEVSEL=medium 
+ >TAbort- <TAbort- <MAbort- >SERR- <PERR-
+         Latency: 32 (3000ns min, 6000ns max), cache line size 08
+         Interrupt: pin A routed to IRQ 16
+         Region 0: Memory at e5800000 (32-bit, non-prefetchable) [size=4K]
+         Capabilities: [44] Power Management version 2
+                 Flags: PMEClk- DSI- D1+ D2+ AuxCurrent=0mA 
+PME(D0+,D1+,D2+,D3hot+,D3cold-)
+                 Status: D0 PME-Enable- DSel=0 DScale=0 PME+
+
+This computer also has one more ieee1394 port + 2 usb in front.
+
+Thanks
+
+
+
+Ben Collins wrote:
+
+>Never seen this error triggered before. Google doesn't show anything about
+>anyone ever reporting this bug.
+>
+>Sounds like the ide dma is conflicting with the ohci1394 dma. This may be
+>something in your bios (are the ide and ohci both builtin, or is the ohci
+>a PCI card?), or it could be a bug in one of the drivers.
+>
+>Are you using generic DMA, or DMA support specific to your ide chipset?
+>Can you send the relevant dmesg output for your ide chipset too.
+>
+
+
 
 
 
