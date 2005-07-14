@@ -1,51 +1,33 @@
-Message-Id: <20050714222118.777191000@homer>
-From: domen@coderock.org
-Subject: [patch 1/1] drivers/ieee1394/hosts.c : Use of time_before macro
+Message-ID: <42D6E5AD.5000300@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: sbp2_remove() logs out before scsi lets go of the host
+References: <42D6E1F3.1090100@s5r6.in-berlin.de>
+In-Reply-To: <42D6E1F3.1090100@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jul 14 15:28:48 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=time_after-drivers_ieee1394_hosts
+Date: Thu Jul 14 15:27:34 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org
-Cc: linux1394-devel@lists.sourceforge.net, Marcelo Feitoza Parisi <marcelo@feitoza.com.br>, domen@coderock.org
+To: linux1394-devel@lists.sourceforge.net
 
-From: Marcelo Feitoza Parisi <marcelo@feitoza.com.br>
+I wrote:
+> modify the scsi error handler
 
+i.e. in sbp2_remove or in sbp2_logout_device(), set an own
+eh_strategy_handler that prevents retries.
 
-Use of time_before() macro, defined at linux/jiffies.h, which deal with
-wrapping correctly and are nicer to read.
+But thinking about it, there must be a way to let scsi actually
+complete everything it feels like doing to the device before the
+device is detached --- at least in cases where we really log out
+before the device is physically disconnected.
 
-Signed-off-by: Marcelo Feitoza Parisi <marcelo@feitoza.com.br>
-Signed-off-by: Domen Puncer <domen@coderock.org>
-
----
- hosts.c |    3 ++-
- 1 files changed, 2 insertions(+), 1 deletion(-)
-
-Index: quilt/drivers/ieee1394/hosts.c
-===================================================================
---- quilt.orig/drivers/ieee1394/hosts.c
-+++ quilt/drivers/ieee1394/hosts.c
-@@ -18,6 +18,7 @@
- #include <linux/slab.h>
- #include <linux/pci.h>
- #include <linux/timer.h>
-+#include <linux/jiffies.h>
- 
- #include "csr1212.h"
- #include "ieee1394.h"
-@@ -217,7 +218,7 @@ int hpsb_update_config_rom_image(struct 
- 
- 	/* IEEE 1394a-2000 prohibits using the same generation number
- 	 * twice in a 60 second period. */
--	if (jiffies - host->csr.gen_timestamp[next_gen] < 60 * HZ)
-+	if (time_before(jiffies, host->csr.gen_timestamp[next_gen] + 60 * HZ))
- 		/* Wait 60 seconds from the last time this generation number was
- 		 * used. */
- 		reset_delay = (60 * HZ) + host->csr.gen_timestamp[next_gen] - jiffies;
-
---
+(It's a different matter if the device was physically disconnected
+before logout.)
+-- 
+Stefan Richter
+-=====-=-=-= -=== -====
+http://arcgraph.de/sr/
 
 
 
