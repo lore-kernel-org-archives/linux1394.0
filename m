@@ -1,31 +1,31 @@
-Message-ID: <42DAB58F.4000801@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
 Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
-References: <20050715005309.GB14816@ime.usp.br> <20050715014312.GI13229@phunnypharm.org> <20050715155332.GA3954@ime.usp.br> <20050715172854.GJ13229@phunnypharm.org> <20050715185034.GA3903@ime.usp.br> <20050715205741.GN13229@phunnypharm.org> <20050716014225.GA9733@ime.usp.br> <20050716155637.GA22044@phunnypharm.org> <20050716164202.GA3846@ime.usp.br> <20050717165712.GA7883@phunnypharm.org> <20050717191832.GB15629@ime.usp.br>
-In-Reply-To: <20050717191832.GB15629@ime.usp.br>
+Message-ID: <20050717191832.GB15629@ime.usp.br>
+References: <20050715005309.GB14816@ime.usp.br> <20050715014312.GI13229@phunnypharm.org> <20050715155332.GA3954@ime.usp.br> <20050715172854.GJ13229@phunnypharm.org> <20050715185034.GA3903@ime.usp.br> <20050715205741.GN13229@phunnypharm.org> <20050716014225.GA9733@ime.usp.br> <20050716155637.GA22044@phunnypharm.org> <20050716164202.GA3846@ime.usp.br> <20050717165712.GA7883@phunnypharm.org>
+Mime-Version: 1.0
+In-Reply-To: <20050717165712.GA7883@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 17 12:48:36 2005
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Date: Sun Jul 17 12:20:26 2005
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: =?ISO-8859-1?Q?Rog=E9rio_Brito?= <rbrito@ime.usp.br>, Ben Collins <bcollins@debian.org>
+To: Ben Collins <bcollins@debian.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net, James.Bottomley@SteelEye.com, arjan@infradead.org
 
-Rog=E9rio Brito wrote:
-> On Jul 17 2005, Ben Collins wrote:
->=20
->>That's exactly what we were expecting. The hotplug scripts don't
->>recognize TYEP_RBC just yet, but that will be resolved soon.
->=20
-> Oh, right. I can test any further changes that you might have, then.
+On Jul 17 2005, Ben Collins wrote:
+> That's exactly what we were expecting. The hotplug scripts don't
+> recognize TYEP_RBC just yet, but that will be resolved soon.
 
-But didn't you add type 14 (RBC disk) and its association with sd_mod
-to your distro's scsi.agent script already...?
+Oh, right. I can test any further changes that you might have, then.
+
+
+Thanks, Rog=E9rio.
+
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D-=3D -=3D=3D=3D =3D---=3D
-http://arcgraph.de/sr/
+Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+Homepage of the algorithms package : http://algorithms.berlios.de
+Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 
 
