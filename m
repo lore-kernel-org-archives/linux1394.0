@@ -1,70 +1,75 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: sbp2_remove() logs out before scsi lets go of the host
-Message-ID: <20050717170113.GC7883@phunnypharm.org>
-References: <42D6E1F3.1090100@s5r6.in-berlin.de> <42DA16DB.5000500@s5r6.in-berlin.de>
+Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
+Message-ID: <20050717165712.GA7883@phunnypharm.org>
+References: <200507091656.j69GuP5Y028863@einhorn.in-berlin.de> <20050715005309.GB14816@ime.usp.br> <20050715014312.GI13229@phunnypharm.org> <20050715155332.GA3954@ime.usp.br> <20050715172854.GJ13229@phunnypharm.org> <20050715185034.GA3903@ime.usp.br> <20050715205741.GN13229@phunnypharm.org> <20050716014225.GA9733@ime.usp.br> <20050716155637.GA22044@phunnypharm.org> <20050716164202.GA3846@ime.usp.br>
 Mime-Version: 1.0
-In-Reply-To: <42DA16DB.5000500@s5r6.in-berlin.de>
+In-Reply-To: <20050716164202.GA3846@ime.usp.br>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Jul 17 11:32:37 2005
+Date: Sun Jul 17 11:17:38 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Rog?rio Brito <rbrito@ime.usp.br>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net, James.Bottomley@SteelEye.com, arjan@infradead.org
 
-That sounds like a good idea.
+That's exactly what we were expecting. The hotplug scripts don't recognize
+TYEP_RBC just yet, but that will be resolved soon.
 
-On Sun, Jul 17, 2005 at 10:29:15AM +0200, Stefan Richter wrote:
-> I wrote:
-> >sbp2_remove() is for example called when you run
-> ># echo 1 > /sys/bus/ieee1394/devices/$GUID-$UD/ignore_driver
-> >
-> >sbp2_remove() then logs out of the device first, then removes
-> >the scsi host. At least in case of harddisks, scsi tries to send
-> >some commands to the device before it lets go of the device and
-> >host. This leads to the scsi error handler repeatedly retrying to
-> >abort commands, unjam the host, and resend commands.
+James, I'm wondering is there anyway to make the scsi device model setup
+correct mappings internally? The Linux1394 device modules all have
+mappings so they get autoloaded. We never have to change the hotplug
+scripts, just add new mappings in the modules (and the modutils-scripts
+pull the info out).
+
+On Sat, Jul 16, 2005 at 01:42:02PM -0300, Rog?rio Brito wrote:
+> Hi, Ben, Stefan and co.
 > 
-> According to this thread at linux-scsi
-> http://marc.theaimsgroup.com/?t=112155579400001 , it is
-> sd_shutdown()/ sd_sync_cache() which sends these commands.
+> On Jul 16 2005, Ben Collins wrote:
+> > From your last dmesg, it appears that things are in fact working.
+> > 
+> > Are you sure that you just don't need to do modprobe sd_mod?
 > 
-> I believe in addition to the above echo command, there are
-> other triggers for the sync attempts after the FireWire
-> disk is gone, but I can't remember specifics right now.
+> You are right. I just modprobe'd sd_mod by hand and the device was
+> recognized:
 > 
-> >Would it be possible to first remove the scsi host, then log out
-> >of the device? Seems more sensible to me. If that is not possible
-> >for whatever reason, we should at least modify the scsi error
-> >handler so that it does not retry endlessly after logout.
+> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+> ieee1394: Initialized config rom entry `ip1394'
+> ohci1394: $Rev: 1313 $ Ben Collins <bcollins@debian.org>
+> PCI: Found IRQ 5 for device 0000:00:0a.0
+> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[5]  MMIO=[db800000-db8007ff]  Max Packet=[2048]
+> ieee1394: Host added: ID:BUS[0-00:1023]  GUID[0011066645555ead]
+> eth1394: $Rev: 1312 $ Ben Collins <bcollins@debian.org>
+> eth1394: eth2: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
+> eth0: link up, 100Mbps, full-duplex, lpa 0x45E1
+> eth1: link up, 10Mbps, half-duplex, lpa 0x0000
+> ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0050c501e00010e8]
+> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> SCSI subsystem initialized
+> sbp2: $Rev: 1311 $ Ben Collins <bcollins@debian.org>
+> scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
+> ieee1394: sbp2: Logged into SBP-2 device
+> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+>   Vendor: ST316002  Model: 1A                Rev: 3.06
+>   Type:   Unknown                            ANSI SCSI revision: 06
+> SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
+> SCSI device sda: drive cache: write back
+> SCSI device sda: 312581808 512-byte hdwr sectors (160042 MB)
+> SCSI device sda: drive cache: write back
+>  sda: [mac] sda1 sda2 sda3 sda4
+> Attached scsi disk sda at scsi0, channel 0, id 0, lun 0
+> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 > 
-> Or perhaps better, add another failure case to
-> sbp2scsi_queuecommand(), although I don't see at the moment how
-> sbp2scsi_queuecommand() could be aware of an earlier logout.
-> (Only of a logout without a re-login, that is.)
+> I had to load sd_mod by hand, though. The hotplug scripts didn't load it
+> this time.
 > 
-> How about this? Use scsi_id_instance_data.sbp2_login_complete
-> for login status only, i.e. add another scsi_id_instance_data
-> member for reconnects, logouts, login queries. Ensure that
-> sbp2_login_complete is cleared whenever sbp2 logged out. In
-> sbp2scsi_queuecommand(), fail if sbp2_login_complete is 0.
-> Would require a review of all places where login status changes
-> and where sbp2_login_complete is accessed.
+> 
+> Hope this helps, Rog?rio.
+> 
 > -- 
-> Stefan Richter
-> -=====-=-=-= -=== =---=
-> http://arcgraph.de/sr/
-> 
-> 
-> -------------------------------------------------------
-> SF.Net email is sponsored by: Discover Easy Linux Migration Strategies
-> from IBM. Find simple to follow Roadmaps, straightforward articles,
-> informative Webcasts and more! Get everything you need to get up to
-> speed, fast. http://ads.osdn.com/?ad_id=7477&alloc_id=16492&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> Rog?rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
+> Homepage of the algorithms package : http://algorithms.berlios.de
+> Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
 
 -- 
 Debian     - http://www.debian.org/
