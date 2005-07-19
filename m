@@ -1,41 +1,55 @@
-From: =?iso-8859-1?Q?Rog=E9rio?= Brito <rbrito@ime.usp.br>
-Subject: Re: changes to ieee1394/sbp2 outside of linux1394.org
-Message-ID: <20050720002039.GA4127@ime.usp.br>
-References: <20050716014225.GA9733@ime.usp.br> <20050716155637.GA22044@phunnypharm.org> <20050716164202.GA3846@ime.usp.br> <20050717165712.GA7883@phunnypharm.org> <20050717191832.GB15629@ime.usp.br> <42DAB58F.4000801@s5r6.in-berlin.de> <42DAF44D.2040500@ime.usp.br> <42DAE951.1080209@s5r6.in-berlin.de> <42DB3526.9050009@cs.uni-sb.de> <20050718081813.GA5976@ime.usp.br>
-Mime-Version: 1.0
-In-Reply-To: <20050718081813.GA5976@ime.usp.br>
+Message-ID: <42DD6F8F.8090806@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: 1394b Fiber Optic
+References: <20050713142931.GK32480@kalle.ardoe.net> <42D5B8DC.4080008@s5r6.in-berlin.de> <20050714101511.GO32480@kalle.ardoe.net> <42D6CCED.1060903@s5r6.in-berlin.de> <20050715121943.GA26787@kalle.ardoe.net> <42D83EFF.7040700@s5r6.in-berlin.de> <20050718102616.GD26787@kalle.ardoe.net> <42DC3F3C.70406@s5r6.in-berlin.de> <20050719112446.GC26516@kalle.ardoe.net>
+In-Reply-To: <20050719112446.GC26516@kalle.ardoe.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 19 18:46:56 2005
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Tue Jul 19 14:28:25 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philipp Slusallek <slusallek@cs.uni-sb.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Hakan Ardo <hakan@debian.org>
 
-Hi, all.
+Hakan Ardo wrote:
+> now I recieve the phy responce packets! But if I read the bits right
+> (the selfid printout is in reverse byte order?) my host adapter has phyid 1
 
-On Jul 18 2005, Rog=E9rio Brito wrote:
-> On Jul 18 2005, Philipp Slusallek wrote:
-> > I though everyone would notice it: There is an "S" missing in the=20
-> > rbc-disk line from Rogerio's scsi.agent file.
->=20
-> Good catch! I am now going to bed, but I will change that and test it as
-> soon as I wake up. I will report back the results that I get.
+Well, the respective debug macro lacks a byte order conversion.
+Maybe we should add it; reading all the hexdumps is already
+tiresome enough in correct byte order.
 
-Just reporting what I promised, indeed, the missing "S" in the scsi.agent
-script was enough to make everything work with the linux1394 trunk.
+> and the cameras has phyid 0 and port 0 on the host adapter is connected to
+> port 3 on the camera, and both sides of the connection reports the
+> negotiation_speed to be 3, eg 800 MBit/s. So I'm afraid reading the phy regs
+> won't solve my porblem :(
+> 
+> From 1394commander:
+> 
+>   new generation number: 6, 2 nodes on the bus, local ID: 1
+>   Command: p 0x00141100
 
-Now, with the patched scsi.agent, the sd_mod actually gets loaded when I
-plug the device.
+That's port 2, isn't it?
 
+>   Command: p 0x01140100
 
-Thank you very much, Rog=E9rio.
+Correct.
 
---=20
-Rog=E9rio Brito : rbrito@ime.usp.br : http://www.ime.usp.br/~rbrito
-Homepage of the algorithms package : http://algorithms.berlios.de
-Homepage on freshmeat:  http://freshmeat.net/projects/algorithms/
+> From the log:
+> 
+>   ieee1394: Including SelfID 0x58c47f80
+>   ieee1394: Including SelfID 0xd6cc7f81
+>   fw-host1: Got phy packet ctx=0 0x001c1160 ... discarded
+>   fw-host1: Got phy packet ctx=0 0x011c0160 ... discarded 
+
+Yes, node 0 port 2 has negotiated_speed = S800, as has node 1
+port 0. So either they lie, or they are indeed S800 capable and
+only the link is limited to S400.
+-- 
+Stefan Richter
+-=====-=-=-= -=== =--==
+http://arcgraph.de/sr/
 
 
 
