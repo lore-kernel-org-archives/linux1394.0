@@ -1,39 +1,31 @@
-Mime-Version: 1.0 (Apple Message framework v622)
-Message-Id: <35c8dbf3367149c7ea3c1b054d1741ed@key.net>
-From: Travis Griggs <tgriggs@key.net>
-Subject: weird receive phenomonen
+From: Hakan Ardo <hakan@debian.org>
+Subject: Re: 1394b Fiber Optic
+Message-ID: <20050719113055.GD26516@kalle.ardoe.net>
+References: <20050713142931.GK32480@kalle.ardoe.net> <42D5B8DC.4080008@s5r6.in-berlin.de> <20050714101511.GO32480@kalle.ardoe.net> <42D6CCED.1060903@s5r6.in-berlin.de> <20050715121943.GA26787@kalle.ardoe.net> <42D84219.70406@s5r6.in-berlin.de> <20050718073217.GC26787@kalle.ardoe.net> <42DBFCE9.4060603@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <42DBFCE9.4060603@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jul 19 12:26:32 2005
-Content-Type: text/plain;
-	charset="US-ASCII";
-	format="flowed"
-Content-Transfer-Encoding: 7bit
+Date: Tue Jul 19 04:32:46 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-We have a (soft) real time data acquisition program that receives on 
-multiple channels. We're not sure exactly how we get into this state, 
-it seems to occur at startup time mostly, where the receive iterates() 
-process long bursts of packets. We use an irq of 1 and ring size of 
-400. The weird thing, is that after it "gets going" it tends to level 
-off, and the separate receive threads interleave nicely. But when it's 
-doing these long bursts, the other receive threads stall for too long 
-to meet our soft real time requirements. We're not sure to suspect an 
-increase in number of channels, a rise in bandwidth, or a switch to a 
-Belkin card as a suspect. I assume that a sched_yield() inside of a 
-callback is not a good thing? I admit to not even trying it.
+On Mon, Jul 18, 2005 at 09:03:05PM +0200, Stefan Richter wrote:
+> 
+> The stupid thing is, you get the bus options from the link layer controller,
+> not from the PHY. That means there are two options to deal with this kind of
+> devices: We could always fetch the bus options at S100, or try to fetch them
+> at PHY speed and retry at S100 if that fails. I vote for the former since it
+> does not really matter WRT bandwidth consumption whether we do that one
+> quadlet read per node at S100 or at max speed.
 
---
-Travis Griggs
-Objologist
-10 2 letter words: "If it is to be, it is up to me"
+OK, so where is the bus options red?
 
-
------------------------------------------
-DISCLAIMER: This email is bound by the terms and conditions described
-at
-http://www.key.net/disclaimer.htm
-
+-- 
+Hakan Ardo
 
 
 
