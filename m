@@ -1,53 +1,93 @@
-Message-ID: <42E0F050.1020103@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
+Message-ID: <42E0EFEC.4050608@oxsemi.com>
+From: Duncan Beadnell <duncan.beadnell@oxsemi.com>
 MIME-Version: 1.0
-Subject: Re: 1394b Fiber Optic
-References: <20050713142931.GK32480@kalle.ardoe.net> <42D5B8DC.4080008@s5r6.in-berlin.de> <20050714101511.GO32480@kalle.ardoe.net> <42D6CCED.1060903@s5r6.in-berlin.de> <20050715121943.GA26787@kalle.ardoe.net> <42D84219.70406@s5r6.in-berlin.de> <20050718073217.GC26787@kalle.ardoe.net> <42DBFCE9.4060603@s5r6.in-berlin.de> <20050719113055.GD26516@kalle.ardoe.net> <42DD6665.6070909@s5r6.in-berlin.de> <20050722080933.GB20975@kalle.ardoe.net>
-In-Reply-To: <20050722080933.GB20975@kalle.ardoe.net>
+Subject: Re: IPover1394, possible modification?
+References: <200507221211.j6MCBhm4007325@netlx050.vf.utwente.nl>
+In-Reply-To: <200507221211.j6MCBhm4007325@netlx050.vf.utwente.nl>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 22 06:15:49 2005
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Jul 22 06:14:23 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Hakan Ardo <hakan@debian.org>
+To: Zhang Yuchen <y.zhang-4@student.utwente.nl>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hakan Ardo wrote:
-> here is now a patch adding _speed version of hpsb_send_packet,=20
-> hpdb_send_packet_and_wait and hpsb_read with an additional parameter to
-> specify the sending speed (or -1 to use the speed_map). They are used in
-> nodemgr_bus_read to read at S100. The speed_map is not yet updated (nor
-> nodemgr_bus_read to read at full speed when possible) as I'm not sure whe=
-re
-> that should be done, but if that=C3's easy maybe you can fix it?
->=20
-> Also, I suppose that the original hpdb_* functions could be overloded by
-> #defines to prevent the extra functioncalls in code complied with such
-> headderfiles.
->=20
-> I'm leaving tomorrow for a 3 veek vacation, so if anyone get's this done
-> before that, please let me know, otherwise I'll finnish it when I get bac=
-k.
+Hi Yuchen,
 
-There may happen a lot in three weeks... But on the other hand, this=20
-problem is so old now and nothing happened except your start, so maybe=20
-you will have to complete it yourself. :-)
 
-Have a nice vacation.
+> Then you mean all the real-time data should be transfered via multicasting
+> IP address. 
 
-> Will this fix the "speed should be read from PHY-registers"-problem as we=
-ll
-> or is it possible for the PHY speed to be lower than the link-speed?
+Yes, multicast the real-time data on an isochronous channel if you can.
 
-Alas it's possible. All ports of one and the same 1394b PHY may have=20
-different maximum speeds, and they may be slower than the PHY-link=20
-interface. Luckily, that happens mostly with S800 PHYs/links which are=20
-no problem for our existing code.
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D-=3D -=3D=3D=3D =3D-=3D=3D-
-http://arcgraph.de/sr/
+
+> But the current eth1394 in Linux1394 only supports really limited
+> multicasting address: 224.0.0.1 to 224.0.0.2. 
+
+How much effort is required to improve upon this situation?
+
+
+> Do you have any idea about how to make the extension to current MCAP
+> protocol?
+
+Yes, but I think this would be best done by the 1394 Trade Association.
+
+
+
+> So, if we stick to asynchronous transmission for now, we see the media
+> access rule between FireWire nodes is kind of round-robin. That means even
+> root node may get blocked by leaf node. Actually, this is already much
+> better than Ethernet's CSMA, which can result in uncertain waitng time when
+> the collisoin in packets transaction happens. But  to make a fully agreed
+> media access protocol between nodes, RTnet's TDMA is a good solution. Every
+> node reserves a time slot before participating the traffic. This way,
+> real-time node can get more bandwidth, say time slot in each cycle; while
+> non real-time node may only have one time slot in each 5 cycles.  
+
+Fair enough, if you stick to async 1394 transmission then RTnet may well 
+provide you with a solution but I still think that isoch 1394 
+transmission would be better.
+
+
+> IMHO, as you said, node id is dynamic, so a new ARP process needs to be
+> carried out anyway after a bus reset. That means the "static" GUID does not
+> help in this sense. 
+
+The 1394ARP packets contain the node id, the GUID and the IP address of 
+the node in question. Perhaps this is more information than your devices 
+require but it is already specified and implemented so why not use it?
+
+
+> What's more, to use GUID means we need to do twice looking up from IP
+> address to FireWire nodeid: IP -> GUID -> FireWire nodeid, which is not
+> considered optimal and efficient, especiall in real-time context. 
+
+Bear in mind that the GUID does not appear in the IP packets in 1394 so 
+you don't have to do the look up on every packet.
+
+Remember that the GUID can be used to uniquely identify each device and 
+it is particularly useful if the whole system has been power cycled, I 
+would not discard it lightly.
+
+Ultimately the design decisions are yours to take, I hope your work is 
+successful.
+
+
+regards,
+
+Duncan.
+
+
+-- 
+Duncan Beadnell                      Email: duncan.beadnell@oxsemi.com
+Principal R&D Engineer         Direct Line:         +44 (0)1235 824907
+______________________________________________________________________
+Oxford Semiconductor Ltd,              Switchboard: +44 (0)1235 824900
+25 Milton Park,                                Fax: +44 (0)1235 821141
+Abingdon, Oxfordshire,                         Web:     www.oxsemi.com
+OX14 4SH, UK.
+
+
 
 
 
