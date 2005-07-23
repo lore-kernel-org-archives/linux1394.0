@@ -1,15 +1,18 @@
-Message-Id: <200507232107.j6NL79OO012064@einhorn.in-berlin.de>
+Message-Id: <200507232135.j6NLZBOO013255@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 Subject: Re: [2.6 patch] drivers/ieee1394/sbp2.c: fix warnings with -Wundef
 In-Reply-To: <20050722214756.GY3160@stusta.de>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul 23 14:52:40 2005
+Date: Sat Jul 23 14:37:11 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Adrian Bunk <bunk@stusta.de>
+To: linux1394-devel@lists.sourceforge.net
+Cc: bunk@stusta.de
+
+I'm afraid my first reply went only to linux-kernel. 2nd attempt.
 
 On 22 Jul, Adrian Bunk wrote:
 > drivers/ieee1394/sbp2.c:202:5: warning: "CONFIG_IEEE1394_SBP2_DEBUG" is not defined
@@ -46,6 +49,7 @@ Index: linux-2.6.13-rc3/drivers/ieee1394/sbp2.c
  #ifdef CONFIG_IEEE1394_SBP2_DEBUG_ORBS
  #define SBP2_ORB_DEBUG(fmt, args...)	HPSB_ERR("sbp2(%s): "fmt, __FUNCTION__, ## args)
  static u32 global_outstanding_command_orbs = 0;
+
 
 
 
