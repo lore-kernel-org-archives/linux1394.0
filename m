@@ -1,34 +1,50 @@
-Message-ID: <67BDC44EE870F04183CA36084D53EA9B118BBB14@fl51m01a.space.honeywell.com>
-From: "Satinoff, Brianna (FL51)" <Brianna.Satinoff@honeywell.com>
-Subject: RE: Help with raw1394 isoch receive
+Message-Id: <200507291349.j6TDnJ7L030275@netlx050.vf.utwente.nl>
+From: "Zhang Yuchen" <y.zhang-4@student.utwente.nl>
+Subject: RE: 3rd quadlet of header implicitly  changed
 MIME-Version: 1.0
+In-Reply-To: <200507282104.j6SL4Ib28973@linuxupdserver.utsp.utwente.nl>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jul 29 07:00:18 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Fri Jul 29 06:50:28 2005
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <tgriggs@key.net>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Thanks for all your help. Now I know the problem isn't just with my
-software: I compiled and ran your programs howdysend and howdyget, and they
-both printed the message "Inappropriate ioctl for device." What could that
-mean?
+> I got a strange problem when trying to sent WRITE request 
+> from one node to
+> another: the 3rd quadlet of header is totally changed on the 
+> receiving side.
+> Because of this, my high-level application can not receive 
+> the Write request at all. But READ request is transferred as 
+> normal. What could be the cause of this strange problem? Is 
+> there any CRC in OHCI that implicitly changes the 3rd quadlet 
+> of header? 
 
-To answer your questions, I just downloaded the raw1394 package from
-linux1394.org last week. Also, the Mindready 1394 card isn't connected with
-the HP computer - it's what the HP computer and its 1394 card are trying to
-communicate with. The 1394 card in the HP computer was built into it; I
-don't see any information about the type of card.
+The problem is more clear now: only when I do block asynchronous transmit
+(i.e. can be write request or read response), the 3rd quadlet (destination
+address offset low) will get changed (to a wierd number I totally can not
+recognize).I guess it is somewhere register setting in OHCI, (I changed OHCI
+driver a little bit to adapt it to realtime, but not that much, especially I
+think I did not touch the register setting part)
+Any hints or suggestion? I am totally clueless now. 
 
-And yes, I'm pretty sure the VxWorks device is sending isoch data - it's a
-driver that another company wrote, that we're just porting to another OS and
-doing some other things with. 
+Thanks.
+Yuchen
 
-So...what should I try next?
+> 
+> 
+> -------------------------------------------------------
+> SF.Net email is Sponsored by the Better Software Conference & 
+> EXPO September 19-22, 2005 * San Francisco, CA * Development 
+> Lifecycle Practices Agile & Plan-Driven Development * 
+> Managing Projects & Teams * Testing & QA Security * Process 
+> Improvement & Measurement * http://www.sqe.com/bsce5sf 
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
 
-Thanks,
-Brianna Satinoff :-) 
 
 
 
