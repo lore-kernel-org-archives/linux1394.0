@@ -1,49 +1,63 @@
-Message-ID: <42EBF6A2.7040305@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Martin Drab <drab@kepler.fjfi.cvut.cz>
+Subject: Re: PL-3507 IDE HDD box not identified
+In-Reply-To: <42EB329D.8070805@s5r6.in-berlin.de>
+Message-ID: <Pine.LNX.4.60.0507301630390.25179@kepler.fjfi.cvut.cz>
+References: <Pine.LNX.4.60.0507300329530.22325@kepler.fjfi.cvut.cz>
+ <42EB329D.8070805@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Unplugging of SBP-2 devices still does not work
-References: <42E29DF5.5090603@s5r6.in-berlin.de> <42E2A15A.2030609@s5r6.in-berlin.de> <20050726042640.GA17885@phunnypharm.org>
-In-Reply-To: <20050726042640.GA17885@phunnypharm.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jul 30 14:53:54 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Jul 30 07:39:07 2005
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Ben Collins wrote on 2005-07-26:
-> Sounds like it is probably hanging in sbp2 while it is trying to logout.
+On Sat, 30 Jul 2005, Stefan Richter wrote:
+> Martin Drab wrote:
+> > I have an USB/FW IDE HDD box (Aluminum UE350A to be specific) which uses
+> > Prolific PL-3507 chip and it is not properly identified when connected over
+> > FireWire (USB works). When plugged it results in this (with
+> > 2.6.13-rc3-git4):
+... 
+> > [  468.319516] ieee1394: unsolicited response packet received - no tlabel
+> > match
+> 
+> This single unsolicited response shortly after a bus reset may
+> indeed be unsolicited. When the local node is IRM, it issues a
+> broadcast write request announcing the broadcast channel. Some
+> devices respond to broadcast writes even though IEEE 1394 forbids
+> it. Anyway, this is not related to the login failure but I thought
+> I mention it anyway.
 
-I don't think so. According to dmesg with SBP2_DEBUGs enabled,
-scsi_remove_device() is entered but sbp2_logout_device() not.
-IOW scsi_remove_device() is not completed. (I'm using sbp2 rev
-1316 which calls scsi_remove_device() before logout. Also, I'm
-on 2.6.13-rc4 now.)
+OK, thanks for the clarification.
 
-> Perhaps you can turn on spinlock debug to see if there is a deadlock
-> somewhere? Check wstat for the knodemgrd process aswell, see what it is
-> waiting for.
+> > [  468.320498] scsi1 : SCSI emulation for IEEE-1394 SBP-2 Devices
+> > [  491.122594] ieee1394: sbp2: Error logging into SBP-2 device - login
+> > timed-out
+> > [  491.122919] sbp2: probe of 0050770e000000a0-0 failed with error -16
+... 
+> The "Error logging into SBP-2 device" is resposible for the unit
+> not being added as a disk device.
+... 
+> Many PL-3507 based products contain bad firmware. Check whether
+> yours has a chip revision whose firmware can be updated and try get
+> hold of the contained firmware's revision number versus the latest
+> availabe Prolific firmware's revision number.
 
-I did not enable spinlock debugging yet.
-Here is more process info for now:
-# ps lx
-F   UID   PID  PPID PRI  NI   VSZ  RSS WCHAN  STAT TTY        TIME COMMAND
-1     0  1539     1  15   0     0    0 scsi_w D    ?          0:00 [knodemgrd_1]
-# cat /proc/1539/wchan
-scsi_wait_req
+OK, so I did. Updated from original 2003.06.06.237 to the latest 
+2004.12.09.200 and now it works perfectly. Thanks a lot.
 
-Patrick Mansfield wrote on 2005-07-27:
-> Seeing sysrq-t stack traces might help debugging.
+I just originally thought it may be a problem somewhere in Linux driver, 
+because (as I forgot to mention) it worked with Windows even with the 
+original firmware.
 
-The knodemgrd is not traced by sysrq-t, and no userspace task is
-hanging.
+> > P.S.: Please CC me on answers, since I'm not subscribed.
+> It would be polite to subscribe.
 
-Thanks for the hints so far, I will hopefully be back with better
-debug info later.
--- 
-Stefan Richter
--=====-=-=-= -=== ====-
-http://arcgraph.de/sr/
+Of course, sorry for the inconvenience. I'm subscribed now.
+
+Thanks again,
+Martin.
 
 
 
