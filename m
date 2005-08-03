@@ -1,35 +1,52 @@
-Message-ID: <42F267F7.9020106@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: sbp2 and gap count
+Mime-Version: 1.0 (Apple Message framework v622)
+In-Reply-To: <42EE8C04.2060008@s5r6.in-berlin.de>
+References: <47f50d69a0498ebdb3873983ef7c6cc2@key.net> <42EE8C04.2060008@s5r6.in-berlin.de>
+Message-Id: <6e7ee5dea64fbdff2448307d123442ad@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: Re: topology map
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug  4 12:11:29 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Aug  3 10:15:10 2005
+Content-Type: text/plain;
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi list,
+On Aug 1, 2005, at 13:54, Stefan Richter wrote:
 
-a few days ago I noticed another phenomenon about the elusive "aborting
-sbp2 command" glitch. I moved a large amount of small to medium sized
-files to a FireWire disk and these messages began to appear repeatedly.
-(The SBP-2 devices in my possession nearly never show "aborting sbp2
-command"s.) I don't know why but I lowered the gap count from 63 to 5
-and the messages stopped immediately. It stopped too promptly to be mere
-coincidence.
+>
+>> Is it possible that it's not currently capable of putting the "more" 
+>> SelfID packets in its topology info? Trying to figure out why it's 
+>> not there otherwise.
+>
+> I have a 6-port repeater, and gscanbus reads all its port info just
+> fine from the local CSRs. Have a look at ieee1394_core.c, 
+> check_selfids()
+> and build_speed_map(). Extended selfIDs are supported there.
+>
+> Maybe your 4-port card has actually a 3-port PHY. Check what chip is
+> on there.
+>
 
-(A few more details: I used 1394commander for that, which caused raw1394
-to autoload when I ran it. But I don't think the mere module loading was
-the decisive point. Furthermore I only sent the phy packet but did not
-reset the bus.)
+My first thought was... is that possible? So I got gazing out the card 
+directly, and lo and behold, the 4th port, which shows up inside the 
+CPU (I assume this is done for internal firewire drives and the like), 
+appears to actually "branch" off of one of the other ports. I assume 
+this means you get to use one port or the other. Weird. Thanks for the 
+hint Stefan. Now, I just need to find a "more than 3 port" device.
 
-I can't offer an interpretation yet but I thought I should mention it
-here anyway.
--- 
-Stefan Richter
--=====-=-=-= =--- --=--
-http://arcgraph.de/sr/
+--
+Travis Griggs
+Objologist
+My Other Machine runs OSX. But then... so does this one.
+
+
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described
+at
+http://www.key.net/disclaimer.htm
+
 
 
 
