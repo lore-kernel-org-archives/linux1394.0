@@ -1,38 +1,72 @@
-Message-ID: <B24387D33D980A478A2BE113479D3D4644D203@SERVER-FILE-4>
-From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
-Subject: RE: sbp2 and gap count
-MIME-Version: 1.0
+Subject: Re: _Not_ getting rid of raw1394_update_config_rom?
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <20050804202039.GP31896@conscoop.ottawa.on.ca>
+References: <20050804202039.GP31896@conscoop.ottawa.on.ca>
+Message-Id: <1123206175.2955.35.camel@mightymouse>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug  4 23:01:15 2005
-Content-Type: text/plain;
-	charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Thu Aug  4 18:47:12 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Stefan Richter' <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Stefan,
+On Thu, 2005-08-04 at 16:20 -0400, Jody McIntyre wrote:
+> I have been working with config ROM stuff lately and I would prefer
+> _not_ to get rid of raw1394_update_config_rom.  Instead, we should
+> document its flaws in raw1394.h and strongly recommend that people use
+> raw1394_modify_config_rom instead.  This also means not deprecating
+> hpsb_update_config_rom in the kernel.
+> 
+> My reason is that there are things that can not be done by
+> raw1394_modify_config_rom, specifically changing non-user entries.  For
+> example, with the old API, I can change my Vendor ID and descriptor to
+> match an mLAN device in order to pretend to be that device.  This is not
+> possible using the new API as far as I can tell.
+> 
+> Comments?
 
-> a few days ago I noticed another phenomenon about the elusive "aborting
-> sbp2 command" glitch. I moved a large amount of small to medium sized
-> files to a FireWire disk and these messages began to appear repeatedly.
-> (The SBP-2 devices in my possession nearly never show "aborting sbp2
-> command"s.) I don't know why but I lowered the gap count from 63 to 5
-> and the messages stopped immediately. It stopped too promptly to be mere
-> coincidence.
+The raw1394_modify_config_rom() function and the nature of the csr1212
+code in general is designed to prevent code from changing parts of the
+ConfigROM that belongs to other code.  The intent is more to reduce
+potential bugs than anything else.  Setting up a valid ConfigROM image
+can be tricky, especially when an extended ConfigROM is required.
 
-Actually, this behaviour of the linux-ieee1394 causes a performance lack. 
-I began to implement a gap count optimization according IEEE1394a. When I 
-am not that bussy anymore I'll try to put my user space implementation into
-ieee1394.c . As you originally wrote, this will siginficantly increase the 
-speed of spb2 and any other async receive (
-http://marc.theaimsgroup.com/?l=linux1394-devel&m=109106278731947&w=2 ). The
-first implementation will be implemented 
-as a table lookup and then I'll try to do a real arbitration gap measuring
-that
-will enhance everything a little bit.
+The old API had serious race conditions if multiple userspace programs
+were to use it at the same time.  The method of updating the ConfigROM
+from userspace was not atomic.  With the inclusion of dynamic ConfigROM
+support (starting in 2.6.4), new problems with the old API were created.
+It also had the problem, where, if a userspace program exited (crashed,
+SIGKILL, etc.), it would leave garbage in the ConfigROM that advertised
+capabilities that were no longer available.
 
-best regards
-Matthias
+Today, the kernel keeps the master ConfigROM as a tree structure and
+generates a new image from that master structure every time it is
+altered.  Back when the IPv4 over 1394 ConfigROM entries were part of
+eth1394.c instead of config_roms.c, loading and unloading of the eth1394
+driver would cause the master ConfigROM structure to change, which would
+in turn cause the image to be regenerated.
+
+How the old API fits into this is it just simply overwrites the
+generated image.  If, for some reason, the master ConfigROM structure
+were to change, then the ConfigROM image set by the old API would be
+lost.  Also, the old problems with the old API still exist as they
+cannot dealt with due its design.
+
+Besides, why would you want to spoof the Vendor ID and descriptor to
+match some mLAN device?  The Vendor ID should _NEVER_ be used to
+indicate the capability of a device.  That's what all the Instance,
+Unit, and Feature directories in the ConfigROM are for.  The mLAN
+capabilities should be described under a Unit/Feature directory which
+can easily be added using the new API.
+
+
+> 
+> Jody
+
+-- 
+Steve Kinneberg
 
 
 
