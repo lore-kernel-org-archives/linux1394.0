@@ -1,100 +1,115 @@
-Message-ID: <42F3BB53.50507@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
+From: Matthias Haenel <mhaenel@baumeroptronic.de>
+Subject: [PATCH] asynchronous packet queue size restriction
 MIME-Version: 1.0
-Subject: Re: ieee1394 and gap count
-References: <B24387D33D980A478A2BE113479D3D4644D206@SERVER-FILE-4>
-In-Reply-To: <B24387D33D980A478A2BE113479D3D4644D206@SERVER-FILE-4>
+Content-Disposition: inline
+Content-Type: Multipart/Mixed;
+  boundary="Boundary-00=_5hz8CZV63DwCurQ"
+Message-Id: <200508051159.22055.mhaenel@baumeroptronic.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug  5 12:19:22 2005
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Aug  5 02:55:21 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Matthias H=E4nel wrote:
-> Hello Stefan,
->=20
->=20
->>The 1394b hardware I have here, if operating in 1394(a) mode,
->>requires a minimum gap count that is higher than given in the
->>table in IEEE 1394a. I have not yet figured out why.
->=20
-> That's pretty weird. I couldn't find a difference between a and b=20
-> nodes at this time. If you have more information please let me=20
-> know.
+--Boundary-00=_5hz8CZV63DwCurQ
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-These PHYs either have a very long repeater delay in "a" mode
-or there is simply a hardware bug. The one 1394b host adapter
-card I have her does not work too well.
-http://marc.theaimsgroup.com/?m=3D111495906102563
-http://www.linux1394.org/view_device.php?id=3D918
-http://www.linux1394.org/view_device.php?id=3D917
-http://www.linux1394.org/view_device.php?id=3D916
-http://www-s.ti.com/sc/psheets/sllz015a/sllz015a.pdf
+Hello,
 
->>This additional bus reset after sending the PHY packet has to be
->>integrated well with the IRM and node/driver management functions
->>of ieee1394's nodemgr.
->=20
-> Yes, that will be the hardest thing to do.
->=20
->>One more thing: contention for bus manager role has to be performed
->>first,
+it's been a long time when we were discussing the dropping=20
+mechanism for asynchronous packages=20=20
+( http://marc.theaimsgroup.com/?l=3Dlinux1394-devel&m=3D112119818731187&w=
+=3D2 )
+and now I split up the part drop packets and made it a bit more usable=20
+in the kernel config. I replaced the bool switch with a int that maybe used
+to tune the async queue.  This is the first place where we may drop=20
+these async packets. I will have a look in ieee1394_core to bounce the
+packet in a lower level. The patch isn't wrong in all cases since isochrono=
+us
+transfer in raw1394 has a similar mechnism to drop the packets. Unfortunale=
+tly
+the user doesn't have the possibility to tune the size for iso packets.
 
-By "first" I meant "before modifying the gap count".
-
->>at least if we want to be fully compliant to the spec (and
->>don't want to stay IRM but wait for bus manager contention phase to
->>pass). However it seems that neither OS X nor Windows actively
->>contend for bus manager role if their local node is not IRM.
-[...]
-> The order should be IRM and then gap count optimization but besides=20
-> this it should be totally independent I think.
-
-Hmm, I think we were talking about different things. Gap
-count optimization should be optional, and one should be able
-to switch it off but leave IRM on. On the other, gap count
-optimization as well as all IRM functions which are currently
-implemented in nodemgr have something in common: They are bus
-management functions which can be performed by a bus manager
-or, if there is no bus manager present, by the IRM.
-
-BTW, ieee1394 always has got a variable for the bus manager ID
-and nodemgr even looks at this variable, however the variable
-is never populated with the actual bus manager ID. The bus
-manager ID has to be read from IRM's CSR, but not before 625ms
-after a bus reset.
-
-If we don't implement bus manager capability (including bus
-manager contention), we still could implement gap count
-optimization, then in the role of the IRM. The big drawback is
-that the IRM must wait at least for these 625ms after bus reset
-before it is allowed to manage the bus in place of a real bus
-manager.
-
-I currently believe that the sooner the PHY packet and bus reset
-for gap count optimization follow after a bus reset, the better.
-This opportunity for a bus reset should be used for an IRM
-related bus reset too. I.e. nodemgr's current IRM routines had to
-be performed earlier than by our current code. Such changes need
-of course much field testing.
-
-One thing is for sure: Gap count optimization has to be completed
-either _before_ nodemgr read all config ROMs and all high-level
-driver probes and updates were performed, or it has to be done
-_after_ that --- but not in between.
-
-I hope such a change in reset timing also fixes the problem where
-"The root node is not cycle master capable; selecting a new root
-node and resetting..." is consistently followed by "error parsing
-config ROM" or by a silent failure to detect an external device's
-type. But ideally we find a fix for this problem before we add
-further complexity with bus manager code.
+best regards
+Matthias
 --=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D-=3D =3D--- --=3D-=3D
-http://arcgraph.de/sr/
+_________________________________
+ =A0
+Dipl.-Inf. Matthias H=E4nel
+www.baumeroptronic.de
+
+--Boundary-00=_5hz8CZV63DwCurQ
+Content-Type: text/x-diff;
+  charset="iso-8859-1";
+  name="async_queue_size.diff"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment;
+	filename="async_queue_size.diff"
+
+diff ./ieee1394_orig/Kconfig ./ieee1394/Kconfig
+171a172,183
+> config IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 	int "Size of the asynchronous receive queue"
+> 	depends on IEEE1394_RAWIO
+> 	default "32"
+> 	help    
+> 	  This restricts the asynchronous receive queue to the given value. The 
+> 	  value is given in MegaByte. Attention this value may cause packet
+> 	  dropping and therefore data loss! To disable this feature set this 
+> 	  value to 0.
+> 	
+> 	  If you are unsure leave it 32.
+> 
+diff ./ieee1394_orig/raw1394.c ./ieee1394/raw1394.c
+79a80,84
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> static atomic_t arm_buffer_size;
+> static const int arm_buffer_max = CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE * 1024 * 1024; 	/* in MB */
+> #endif
+> 
+121a127,129
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 	struct arm_request  *arm_req = NULL;
+> #endif	
+127a136,141
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 		arm_req  = (struct arm_request *) ((byte_t *)(req->data) +
+> 	                    (sizeof (struct arm_request_response)));					            	    
+> 		if(atomic_read(&arm_buffer_size)>0)
+> 		    atomic_sub(arm_req->buffer_length, &arm_buffer_size);
+> #endif	
+1054a1069,1077
+> 	       
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 	// arm drop packages	
+> 	if ((atomic_read(&arm_buffer_size) + length) > arm_buffer_max) {
+> 	        HPSB_INFO("dropped arm_write request");
+> 	        return RCODE_DATA_ERROR;
+> 	}
+> #endif
+> 	
+1124a1148,1153
+> 		
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 		// data block added
+> 		atomic_add(length, &arm_buffer_size);
+> #endif
+> 		
+1851a1881,1884
+> 	
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+>         atomic_set(&arm_buffer_size, 0);
+> #endif
+2928c2961,2964
+< 
+---
+> #if CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE
+> 	HPSB_INFO("raw1394: asynchronous receive queue restricted to %d MB!", CONFIG_IEEE1394_RAWIO_ASYNC_QUEUE_SIZE);
+> 	atomic_set(&arm_buffer_size, 0);
+> #endif 
+
+--Boundary-00=_5hz8CZV63DwCurQ--
 
 
 
