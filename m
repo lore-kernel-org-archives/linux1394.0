@@ -2,16 +2,16 @@ Subject: Re: Bug in raw1394.c modify_config_rom() ?
 From: Steve Kinneberg <kberg@pobox.com>
 In-Reply-To: <20050805195839.GW31896@conscoop.ottawa.on.ca>
 References: <20050805195839.GW31896@conscoop.ottawa.on.ca>
-Content-Type: multipart/mixed; boundary="=-Pz5PFUm/Dh8q0TVallAV"
-Message-Id: <1123294708.2955.40.camel@mightymouse>
+Content-Type: multipart/mixed; boundary="=-UtW+caR9/TC15seDk32k"
+Message-Id: <1123294419.2955.37.camel@mightymouse>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug  5 19:18:33 2005
+Date: Fri Aug  5 19:14:20 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jody McIntyre <scjody@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
---=-Pz5PFUm/Dh8q0TVallAV
+--=-UtW+caR9/TC15seDk32k
 Content-Type: text/plain
 Content-Transfer-Encoding: 7bit
 
@@ -32,28 +32,25 @@ On Fri, 2005-08-05 at 15:58 -0400, Jody McIntyre wrote:
 > 
 > Has anyone actually used modify_config_rom() ?  Has it ever worked?
 
-Yes I have, while working at my previous job.  The trick is to base your
-patch off this version.  When I originally did this work, there was some
-resistance to including these changes.  I didn't followup like I should
-have with the bug fixes that I've made.  Sorry about that.  The attached
-patch should explain the ~0 better.
+Yes, I have while working at my previous job.  The trick is to use base
+your patch off this version.  Sorry about that.  When I originally did
+this work, there was some resistance to including these changes.  I
+didn't followup like I should have with the bug fixes that I've made.
 
 > 
 > Thanks,
 > Jody
--- 
-Steve Kinneberg
 
---=-Pz5PFUm/Dh8q0TVallAV
+--=-UtW+caR9/TC15seDk32k
 Content-Disposition: attachment; filename=libraw1394.patch
 Content-Type: text/x-patch; name=libraw1394.patch; charset=utf-8
 Content-Transfer-Encoding: 7bit
 
 Index: src/raw1394.h
 ===================================================================
---- src/raw1394.h	(revision 129)
+--- src/raw1394.h	(revision 139)
 +++ src/raw1394.h	(working copy)
-@@ -484,26 +484,76 @@
+@@ -532,26 +532,76 @@
  const char *raw1394_get_libversion(void);
  
  
@@ -138,7 +135,7 @@ Index: src/raw1394.h
  }
 Index: src/main.c
 ===================================================================
---- src/main.c	(revision 129)
+--- src/main.c	(revision 139)
 +++ src/main.c	(working copy)
 @@ -28,6 +28,7 @@
  #include <fcntl.h>
@@ -156,7 +153,7 @@ Index: src/main.c
 +        **kv_list, unsigned int kv_cnt, u_int32_t configrom_dir_id)
 +{
 +	struct raw1394_request req;
-+	int status = 0;
++	int status = -1;
 +	size_t csr_tree_size;
 +	struct csr1212_keyval *dummydir;
 +	struct csr1212_csr_rom_cache *cache;
@@ -260,7 +257,7 @@ Index: src/main.c
  }
 Index: src/Makefile.am
 ===================================================================
---- src/Makefile.am	(revision 129)
+--- src/Makefile.am	(revision 139)
 +++ src/Makefile.am	(working copy)
 @@ -14,8 +14,9 @@
  	fcp.c             \
@@ -275,9 +272,9 @@ Index: src/Makefile.am
 +pkginclude_HEADERS = raw1394.h csr.h ieee1394.h csr1212.h
 Index: src/kernel-raw1394.h
 ===================================================================
---- src/kernel-raw1394.h	(revision 129)
+--- src/kernel-raw1394.h	(revision 139)
 +++ src/kernel-raw1394.h	(working copy)
-@@ -26,6 +26,7 @@
+@@ -27,6 +27,7 @@
  #define RAW1394_REQ_GET_ROM         203
  #define RAW1394_REQ_UPDATE_ROM      204
  #define RAW1394_REQ_ECHO            205
@@ -286,7 +283,7 @@ Index: src/kernel-raw1394.h
  #define RAW1394_REQ_ARM_REGISTER    300
  #define RAW1394_REQ_ARM_UNREGISTER  301
 
---=-Pz5PFUm/Dh8q0TVallAV--
+--=-UtW+caR9/TC15seDk32k--
 
 
 
