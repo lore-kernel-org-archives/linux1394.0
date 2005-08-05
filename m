@@ -1,46 +1,70 @@
-Message-ID: <42F31C5C.30805@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
+Message-ID: <B24387D33D980A478A2BE113479D3D4644D206@SERVER-FILE-4>
+From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
+Subject: RE: ieee1394 and gap count (was Re: sbp2 and gap count)
 MIME-Version: 1.0
-Subject: Re: _Not_ getting rid of raw1394_update_config_rom?
-References: <20050804202039.GP31896@conscoop.ottawa.on.ca> <1123206175.2955.35.camel@mightymouse>
-In-Reply-To: <1123206175.2955.35.camel@mightymouse>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug  5 01:01:13 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Aug  5 00:45:23 2005
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-Steve Kinneberg wrote:
-> On Thu, 2005-08-04 at 16:20 -0400, Jody McIntyre wrote:
-...
->>My reason is that there are things that can not be done by
->>raw1394_modify_config_rom, specifically changing non-user entries.  For
->>example, with the old API, I can change my Vendor ID and descriptor to
->>match an mLAN device in order to pretend to be that device.  This is not
->>possible using the new API as far as I can tell.
-...
-> The old API had serious race conditions if multiple userspace programs
-> were to use it at the same time.  The method of updating the ConfigROM
-> from userspace was not atomic.  With the inclusion of dynamic ConfigROM
-> support (starting in 2.6.4), new problems with the old API were created.
-...
-> Besides, why would you want to spoof the Vendor ID and descriptor to
-> match some mLAN device?  The Vendor ID should _NEVER_ be used to
-> indicate the capability of a device.
-...
+Hello Stefan,
 
-I understood Jody referred to an implementation of an impostor of
-another device, which is obviously a quite special application.
+> The 1394b hardware I have here, if operating in 1394(a) mode,
+> requires a minimum gap count that is higher than given in the
+> table in IEEE 1394a. I have not yet figured out why.
 
-I see this alternative: Keep both APIs (ugly and dangerous), or dump
-the old API and extend the new API for modification of non-user entries
-(may be difficult or even impossible to do this cleanly either).
--- 
-Stefan Richter
--=====-=-=-= =--- --=-=
-http://arcgraph.de/sr/
+That's pretty weird. I couldn't find a difference between a and b 
+nodes at this time. If you have more information please let me 
+know.
+
+> BTW, there is a misinformation in my old post that you referred
+> to:
+> | The maximum value of 63 is set automatically after bus
+> | reconfigurations (cable connection/ disconnection, which cause
+> | always a rapid succession of bus resets) in order to ensure that
+> | asynchronous arbitration works even if the maximum allowed
+> | physical bus size is reached
+> Correction: The gap count is reset to 63 after two bus resets.
+> Connection or disconnection of nodes should often cause only a
+> single bus reset (due to connection debounce logic introduced by
+> IEEE 1394a). It is therefore necessary that the bus manager code
+> that implements gap count optimization resets the bus after
+> sending the PHY packet, like the spec demands. Else asynchronous
+> arbitration may fail after a new node joined the bus. Of course
+> the bus manager code has to check for consistent gap count in all
+> selfIDs anyway.
+
+Well, this behaviour significatnly changed between IEEE1394 and 
+IEEE1394a. I was totally puzzled after reading the paragraph 10.3 
+in IEEE1394a that completely replaces the former implementation ;)
+I found that the old implementation wasn't secure enough and the new
+one will work for 1995 devices and A-devices at the same time. The
+bus reset after gap count optimization you told is an essential for
+this behaviour.
+
+> This additional bus reset after sending the PHY packet has to be
+> integrated well with the IRM and node/driver management functions
+> of ieee1394's nodemgr.
+
+Yes, that will be the hardest thing to do.
+
+> One more thing: contention for bus manager role has to be performed
+> first, at least if we want to be fully compliant to the spec (and
+> don't want to stay IRM but wait for bus manager contention phase to
+> pass). However it seems that neither OS X nor Windows actively
+> contend for bus manager role if their local node is not IRM. I
+> never saw them alter BUS_MANAGER_ID on a Linux IRM. Well, maybe
+> Linux failed to fulfill the lock request to BUS_MANAGER_ID but I
+> believe to remember that there was never such a request coming in.
+
+The order should be IRM and then gap count optimization but besides 
+this it should be totally independent I think.
+
+best regards
+Matthias
 
 
 
