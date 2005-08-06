@@ -1,44 +1,133 @@
-Message-ID: <42F5EE72.8010802@s5r6.in-berlin.de>
+Message-Id: <200508062149.j76LnhDn004439@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Reply-To: linux1394-devel@lists.sourceforge.net
+Subject: [PATCH] [UPDATE 2] ieee1394/sbp2: fix for hot-unplug
 MIME-Version: 1.0
-Subject: broken module aliases in amdtp, dv1394, raw1394, video1394
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug  7 04:21:37 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Aug  6 14:51:45 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Sergey Vlasov <vsu@altlinux.org>
 
-Several month ago, Sergey Vlasov reported this bug:
-http://bugzilla.kernel.org/show_bug.cgi?id=3966
-> $ grep MODULE_ALIAS_CHARDEV drivers/ieee1394/*.c
-> drivers/ieee1394/amdtp.c:MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR,
-> IEEE1394_MINOR_BLOCK_AMDTP * 16);
-> drivers/ieee1394/dv1394.c:MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR,
-> IEEE1394_MINOR_BLOCK_DV1394 * 16);
-> drivers/ieee1394/raw1394.c:MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR,
-> IEEE1394_MINOR_BLOCK_RAW1394 * 16);
-> drivers/ieee1394/video1394.c:MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR,
-> IEEE1394_MINOR_BLOCK_VIDEO1394 * 16);
-> 
-> These lines produce broken entries in the module info (like
-> "alias=char-major-171-3 * 16"), which depmod then carries to the modules.alias
-> file. Currently depmod and modprobe do not complain about this brokenness.
+When a FireWire CD-ROM or RBC harddisk was detached, the ieee1394
+subsystem and probably the scsi subsystem was locked up because
+scsi_remove_device() is prone to hang after scsi_block_requests().
+sbp2 now no longer blocks requests after a node was detached but
+rather completes them with DID_NO_CONNECT.
 
-__stringify() does not evaluate the expression, at least not with
-gcc 3.4. And more than one minor number can be valid anyway.
+Do the same if the FireWire host is gone. This fixes "modprobe -r
+ohci1394" hanging if sbp2 was still connected to CD-ROMs RBC disks.
 
-What is the solution? Replace MODULE_ALIAS_CHARDEV by multiple
-MODULE_ALIAS with fixed strings? If yes, the series of MODULE_ALIASes
-should be predifined at the same place as IEEE1394_MINOR_BLOCK_...,
-i.e. in ieee1394_core.h.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Or can we drop these aliases altogether?
--- 
-Stefan Richter
--=====-=-=-= =--- --===
-http://arcgraph.de/sr/
+Index: sbp2.c
+===================================================================
+--- sbp2.c	(revision 1316)
++++ sbp2.c	(working copy)
+@@ -637,8 +637,12 @@
+ 	scsi_id = ud->device.driver_data;
+ 
+ 	/* Trigger shutdown functions in scsi's highlevel. */
+-	if (scsi_id && scsi_id->sdev)
+-		scsi_remove_device(scsi_id->sdev);
++	if (scsi_id) {
++		if (scsi_id->scsi_host)
++			scsi_unblock_requests(scsi_id->scsi_host);
++		if (scsi_id->sdev);
++			scsi_remove_device(scsi_id->sdev);
++	}
+ 
+ 	sbp2_logout_device(scsi_id);
+ 	sbp2_remove_device(scsi_id);
+@@ -2310,6 +2314,7 @@
+ 	struct scsi_id_instance_data *scsi_id =
+ 		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
+ 	struct sbp2scsi_host_info *hi;
++	int result = DID_NO_CONNECT << 16;
+ 
+ 	SBP2_DEBUG("sbp2scsi_queuecommand");
+ 
+@@ -2317,30 +2322,28 @@
+ 	 * If scsi_id is null, it means there is no device in this slot,
+ 	 * so we should return selection timeout.
+ 	 */
+-	if (!scsi_id) {
+-		SCpnt->result = DID_NO_CONNECT << 16;
+-		done (SCpnt);
+-		return 0;
+-	}
++	if (!scsi_id)
++		goto done;
+ 
++	/*
++	 * Node was detached, or 1394 host adapter is being removed.
++	 */
++	if (scsi_id->ne->in_limbo || scsi_id->ne->host->is_shutdown)
++		goto done;
++
+ 	hi = scsi_id->hi;
+ 
+ 	if (!hi) {
+ 		SBP2_ERR("sbp2scsi_host_info is NULL - this is bad!");
+-		SCpnt->result = DID_NO_CONNECT << 16;
+-		done (SCpnt);
+-		return(0);
++		goto done;
+ 	}
+ 
+ 	/*
+ 	 * Until we handle multiple luns, just return selection time-out
+ 	 * to any IO directed at non-zero LUNs
+ 	 */
+-	if (SCpnt->device->lun) {
+-		SCpnt->result = DID_NO_CONNECT << 16;
+-		done (SCpnt);
+-		return(0);
+-	}
++	if (SCpnt->device->lun)
++		goto done;
+ 
+ 	/*
+ 	 * Check for request sense command, and handle it here
+@@ -2351,7 +2354,7 @@
+ 		memcpy(SCpnt->request_buffer, SCpnt->sense_buffer, SCpnt->request_bufflen);
+ 		memset(SCpnt->sense_buffer, 0, sizeof(SCpnt->sense_buffer));
+ 		sbp2scsi_complete_command(scsi_id, SBP2_SCSI_STATUS_GOOD, SCpnt, done);
+-		return(0);
++		return 0;
+ 	}
+ 
+ 	/*
+@@ -2359,9 +2362,8 @@
+ 	 */
+ 	if (!hpsb_node_entry_valid(scsi_id->ne)) {
+ 		SBP2_ERR("Bus reset in progress - rejecting command");
+-		SCpnt->result = DID_BUS_BUSY << 16;
+-		done (SCpnt);
+-		return(0);
++		result = DID_BUS_BUSY << 16;
++		goto done;
+ 	}
+ 
+ 	/*
+@@ -2372,8 +2374,12 @@
+ 		sbp2scsi_complete_command(scsi_id, SBP2_SCSI_STATUS_SELECTION_TIMEOUT,
+ 					  SCpnt, done);
+ 	}
++	return 0;
+ 
+-	return(0);
++done:
++	SCpnt->result = result;
++	done(SCpnt);
++	return 0;
+ }
+ 
+ /*
+
+
+
 
 
 
