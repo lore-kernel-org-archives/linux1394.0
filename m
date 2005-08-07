@@ -1,30 +1,39 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: broken module aliases in amdtp, dv1394, raw1394, video1394
-Message-ID: <20050807165834.GC26914@swissdisk.com>
-References: <42F5EE72.8010802@s5r6.in-berlin.de> <20050807130749.GC13723@procyon.home>
+Subject: Re: another sync before 2.6.13?
+Message-ID: <20050807165035.GB26914@swissdisk.com>
+References: <42F4B73B.2070107@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <20050807130749.GC13723@procyon.home>
+In-Reply-To: <42F4B73B.2070107@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Aug  7 11:04:30 2005
+Date: Sun Aug  7 10:56:07 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sergey Vlasov <vsu@altlinux.ru>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Most of drivers which use IEEE1394_MAJOR are loaded by hotplug anyway;
-> seems that the only problematic driver is amdtp (it does not have
-> MODULE_DEVICE_TABLE for some reason).  Maybe we can declare that all
-> highlevel IEEE1394 drivers should be loaded by hotplug, and remove
-> MODULE_ALIAS_CHARDEV from them.
+Yeah, I'm hoping to have that done to send to Linus tomorrow.
 
->From my understanding, the module alias stuff is kind of legacy anyway,
-right? I personally have never done anything that used it (hotplug and
-devfs is the main thing I use).
+Can you resend whatever patches you have outstanding (to me directly,
+since the list already has them). I recall atleast 2 that you needed
+integrated.
 
-I say we just drop them, since they aren't working, and fixing it for
-something like legacy aliasing is just way too ugly.
+Thanks
+
+On Sat, Aug 06, 2005 at 03:12:27PM +0200, Stefan Richter wrote:
+> I think it would be nice to have all the latest fixes from our repo
+> in mainline before Linus' next release. Even the group of patches
+> that drop sbp2's RBC conversions should go in now IMO, although the
+> new sd_mod might not be as proven as our old code yet.
+> 
+> The sbp2 + sr_mod/sd_mod hot-unplug fix from today or a functional
+> equivalent would be good to have in 2.6.13 too. Also remember the
+> -Wno-def patch from mainline or my derivative from Thursday. Thanks
+> a lot,
+> -- 
+> Stefan Richter
+> -=====-=-=-= =--- --==-
+> http://arcgraph.de/sr/
 
 -- 
 Debian     - http://www.debian.org/
