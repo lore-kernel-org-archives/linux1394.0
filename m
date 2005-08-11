@@ -1,70 +1,58 @@
-Message-ID: <42FBC624.2000904@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Reply-To: linux1394-devel@lists.sourceforge.net
-MIME-Version: 1.0
+From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
 Subject: Re: Some Questions about Libraw1394 Please Help
-References: <533df3cf050809064860636df9@mail.gmail.com>	 <42F9FE75.70409@s5r6.in-berlin.de>	 <533df3cf05081013492a30a6bd@mail.gmail.com>	 <42FB8FD6.4000004@s5r6.in-berlin.de> <533df3cf05081112521e9006ad@mail.gmail.com>
+References: <533df3cf050809064860636df9@mail.gmail.com> <42FB8FD6.4000004@s5r6.in-berlin.de> <533df3cf05081112521e9006ad@mail.gmail.com>
 In-Reply-To: <533df3cf05081112521e9006ad@mail.gmail.com>
+MIME-Version: 1.0
+Message-Id: <200508112248.57281.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug 11 14:43:42 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Thu Aug 11 13:44:53 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Michal Porzuczek <mporzuczek@gmail.com>
 
-Michal Porzuczek wrote:
-> I'm not sure about it being AV/C, how do I check that?
+Hi Michal,
 
-Gscanbus detects AV/C units and has a UI with AV/C controls.
+Am Donnerstag, 11. August 2005 21:52 schrieb Michal Porzuczek:
+> > Is this an entirely proprietary protocol? Or is it AV/C or IIDC?
+>
+> I'm not sure about it being AV/C, how do I check that?, but I'm sure
+> it's not IIDC because the program I initially wrote was compatible for
+> all IIDC but it turns out all high speed firewire cameras are not IIDC
+> compatible so I have to try to communicate with it this way.
 
-Or are these FCP commands/ responses (IEC 61883-1)?
+This is an antigoly ;) IIDC is defined as an high speed protocol.
 
+> > A "response telegram" is probably sent by the camera to the CSR space of
+> > the PC. The camera sends a write request which contains the "response
+> > telegram" in its payload to the CSR offset + MasterResponseAddress to
+> > the PC. The PC's FireWire driver has to wait for any requests to that
+> > address and pass it through to the responsible software. Libraw1394
+> > contains the _arm_ functions for that. (ARM = Address Range Mapping.)
+> > These functions are used to map CSR adresses to local memory buffers and
+> > to attach handlers to ARM buffers.
+>
 > With the arm commands what do I put for the start and length of the
 > address? And should I call raw1394_arm_register together with
 > raw1394_arm_buf?
 
-I am not a libraw1394 user myself, so I am not entirely sure about all 
-this. I don't know more about it than is documented. Somebody please 
-correct me where I'm wrong or imprecise.
-
-The start and length depends on your protocol. It should reflect the CSR 
-range for the response telegram (if that is how your protocol works). It 
-seems the kernel will keep an internal memory buffer for this range, and 
-you copy to or from this kernel buffer by means of 
-raw1394_arm_{s,g}et_buf. (I'll mention an exception to this rule below.)
-
-> Furthermore, how exactly do the tags work? I read the libraw1394
-> documents but I'm still a bit confused by how the tags work.
-
-If you register an own tag handler ( = handler for incoming responses to 
-async requests you sent beforehand) or arm tag handler ( = handler for 
-incoming requests to the mapped address range), you can put anything you 
-like into the tag. It could for example be a unique identifier that 
-helps your program keep track of which request a response belongs to.
-
-If you use libraw1394's own default tag handlers, the tag is the address 
-of a struct raw1394_reqhandle. You have to create and initialize this 
-struct first.
+start and length have to come from the protocol description. 
+This is the place in the IEEE1394 address space. If you need to trace 
+all async packages use the arm_callback ... if not you can retrieve a filled
+address space by calling raw1394_arm_get_buf. This call copies data from
+the kernel buffer to your user supplied buffer.
 
 > Finally, if I do raw1394_raw_register do I have to change the
 > access_rights/notifacation_options/client_transactions depending on
 > whether I do Writes/Reads/Locks?
+If your devices sends aysnc packages the notification option on PC side got to 
+be WRITE, so libraw1394 can call your supplied callback everytime a device 
+writes into the specified address space. The same is true for READ and LOCK.
 
-Of course you have to set all flags you need. If it is true that your 
-camera wants to write its response telegrams to the PC's CSRs, you have 
-to allow writes and have your program notified for writes.
-
-Alternatively, but not at the same time, you could set these flags in 
-client_transactions. In that case I suppose there is no kernel buffer 
-behind the address. Instead, your handler is responsible to generate 
-responses to incoming requests to the registered address range on the 
-fly, and within a certain timeframe. In case you wonder how to generate 
-a response --- I would not know.
--- 
-Stefan Richter
--=====-=-=-= =--- -=-==
-http://arcgraph.de/sr/
+best regards
+Matthias
 
 
 
