@@ -1,58 +1,50 @@
-From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
+Message-ID: <533df3cf05081112521e9006ad@mail.gmail.com>
+From: Michal Porzuczek <mporzuczek@gmail.com>
 Subject: Re: Some Questions about Libraw1394 Please Help
-References: <533df3cf050809064860636df9@mail.gmail.com> <42FB8FD6.4000004@s5r6.in-berlin.de> <533df3cf05081112521e9006ad@mail.gmail.com>
-In-Reply-To: <533df3cf05081112521e9006ad@mail.gmail.com>
-MIME-Version: 1.0
-Message-Id: <200508112248.57281.matthias@php-site.de>
+In-Reply-To: <42FB8FD6.4000004@s5r6.in-berlin.de>
+Mime-Version: 1.0
+References: <533df3cf050809064860636df9@mail.gmail.com>
+	 <42F9FE75.70409@s5r6.in-berlin.de>
+	 <533df3cf05081013492a30a6bd@mail.gmail.com>
+	 <42FB8FD6.4000004@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Aug 11 13:44:53 2005
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Thu Aug 11 12:54:34 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-Hi Michal,
+> Is this an entirely proprietary protocol? Or is it AV/C or IIDC?
 
-Am Donnerstag, 11. August 2005 21:52 schrieb Michal Porzuczek:
-> > Is this an entirely proprietary protocol? Or is it AV/C or IIDC?
->
-> I'm not sure about it being AV/C, how do I check that?, but I'm sure
-> it's not IIDC because the program I initially wrote was compatible for
-> all IIDC but it turns out all high speed firewire cameras are not IIDC
-> compatible so I have to try to communicate with it this way.
+I'm not sure about it being AV/C, how do I check that?, but I'm sure
+it's not IIDC because the program I initially wrote was compatible for
+all IIDC but it turns out all high speed firewire cameras are not IIDC
+compatible so I have to try to communicate with it this way.
 
-This is an antigoly ;) IIDC is defined as an high speed protocol.
+> A "response telegram" is probably sent by the camera to the CSR space of
+> the PC. The camera sends a write request which contains the "response
+> telegram" in its payload to the CSR offset + MasterResponseAddress to
+> the PC. The PC's FireWire driver has to wait for any requests to that
+> address and pass it through to the responsible software. Libraw1394
+> contains the _arm_ functions for that. (ARM =3D Address Range Mapping.)
+> These functions are used to map CSR adresses to local memory buffers and
+> to attach handlers to ARM buffers.
 
-> > A "response telegram" is probably sent by the camera to the CSR space of
-> > the PC. The camera sends a write request which contains the "response
-> > telegram" in its payload to the CSR offset + MasterResponseAddress to
-> > the PC. The PC's FireWire driver has to wait for any requests to that
-> > address and pass it through to the responsible software. Libraw1394
-> > contains the _arm_ functions for that. (ARM = Address Range Mapping.)
-> > These functions are used to map CSR adresses to local memory buffers and
-> > to attach handlers to ARM buffers.
->
-> With the arm commands what do I put for the start and length of the
-> address? And should I call raw1394_arm_register together with
-> raw1394_arm_buf?
+With the arm commands what do I put for the start and length of the
+address? And should I call raw1394_arm_register together with
+raw1394_arm_buf?
 
-start and length have to come from the protocol description. 
-This is the place in the IEEE1394 address space. If you need to trace 
-all async packages use the arm_callback ... if not you can retrieve a filled
-address space by calling raw1394_arm_get_buf. This call copies data from
-the kernel buffer to your user supplied buffer.
+Furthermore, how exactly do the tags work? I read the libraw1394
+documents but I'm still a bit confused by how the tags work.
 
-> Finally, if I do raw1394_raw_register do I have to change the
-> access_rights/notifacation_options/client_transactions depending on
-> whether I do Writes/Reads/Locks?
-If your devices sends aysnc packages the notification option on PC side got to 
-be WRITE, so libraw1394 can call your supplied callback everytime a device 
-writes into the specified address space. The same is true for READ and LOCK.
+Finally, if I do raw1394_raw_register do I have to change the
+access_rights/notifacation_options/client_transactions depending on
+whether I do Writes/Reads/Locks?
 
-best regards
-Matthias
+Thanks a lot for the help,
+
+Michal
 
 
 
