@@ -1,37 +1,31 @@
-Message-ID: <B24387D33D980A478A2BE113479D3D4644D221@SERVER-FILE-4>
-From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
-Subject: Re: Some Questions about Libraw1394 Please Help
+Message-ID: <42FC60FE.3030004@informatik.uni-bremen.de>
+From: Arne Caspari <arnem@informatik.uni-bremen.de>
 MIME-Version: 1.0
+Subject: Re: Some Questions about Libraw1394 Please Help
+References: <533df3cf050809064860636df9@mail.gmail.com>	 <42F9FE75.70409@s5r6.in-berlin.de>	 <533df3cf05081013492a30a6bd@mail.gmail.com>	 <42FB8FD6.4000004@s5r6.in-berlin.de> <533df3cf05081112521e9006ad@mail.gmail.com>
+In-Reply-To: <533df3cf05081112521e9006ad@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Aug 12 01:50:13 2005
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri Aug 12 01:44:01 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Michal Porzuczek <mporzuczek@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-Hello Arne,
+Michal Porzuczek wrote:
+>>Is this an entirely proprietary protocol? Or is it AV/C or IIDC?
+> 
+> 
+> I'm not sure about it being AV/C, how do I check that?, but I'm sure
+> it's not IIDC because the program I initially wrote was compatible for
+> all IIDC but it turns out all high speed firewire cameras are not IIDC
+> compatible so I have to try to communicate with it this way.
 
->> This is an antigoly ;) IIDC is defined as an high speed protocol.
->>=20
->
->He has a camera that captures >1000 FPS high resolution images ( 512x512=20
->or even 1024x1024 ) to internal memory. The images have to be fetched=20
->asynchronously. This is a bit too high speed for the IIDC streaming=20
->formats ;-)
+Michal,
 
-Of course, my statement wasn't really serious. Sorry about beeing
-misleading.
-I do work day by day with cameras that doesn't fit IIDC and work
-asynchronous=20
-to reach these speeds/ bandwidth ;)=20
+your camera is not AV/C. The protocol is proprietary.
 
-best regards
-Matthias
-=20
-_________________________________
-
-  Dipl.-Inf. Matthias H=E4nel
-  Internet: www.baumeroptronic.de
+  /Arne
 
 
 
