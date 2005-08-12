@@ -1,134 +1,104 @@
-Message-Id: <200508131025.j7DAPKPq006514@einhorn.in-berlin.de>
+Message-ID: <42FCDE3F.4020601@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] [UPDATE 4] ieee1394/sbp2: fix for hot-unplug
 MIME-Version: 1.0
+Subject: Re: Some Questions about Libraw1394 Please Help
+References: <533df3cf050809064860636df9@mail.gmail.com>	 <42FB8FD6.4000004@s5r6.in-berlin.de>	 <533df3cf05081112521e9006ad@mail.gmail.com>	 <200508112248.57281.matthias@php-site.de>	 <42FC60A3.6040906@informatik.uni-bremen.de>	 <42FC6928.4020907@s5r6.in-berlin.de> <533df3cf050812062137869694@mail.gmail.com>
+In-Reply-To: <533df3cf050812062137869694@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Aug 13 03:26:25 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Aug 12 10:38:14 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org
+Cc: Michal Porzuczek <mporzuczek@gmail.com>
 
-4th update: some more paranoia in sbp2scsi_queuecommand
+Michal Porzuczek wrote:
+> On 8/12/05, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>>Arne Caspari wrote:
+>>>He has a camera that captures >1000 FPS high resolution images ( 512x512
+>>>or even 1024x1024 ) to internal memory. The images have to be fetched
+>>>asynchronously.
+> 
+> The commands sent to/from the camera are sent asynchronously but the
+> images that are fetched from the camera isosynchronously.
+> 
+>>Does the PC fetch them by read requests (and Michal has to implement a
+>>tag handler that catches read responses from the camera)? Or does the
+>>camera write to the PC's memory, similar to how SBP-2 works (and Michal
+>>hast to implement an ARM tag handler that catches write requests to the
+>>PC)? Well, I guess Michal might get answers to such questions from the
+>>camera's manufacturer.
+> 
+> The images are of less importance right now, all I want to do right
+> now is actually communicate with the camera, try to actually send a
+> command to the camera and get a response from it. I attached the
+> command list pdf, and a telegram header file for the Windows SDK,
+> hopefully this will clear some things up.
 
--------------------------------- 8< --------------------------------
+Please do not post such big files on a mailinglist. It is by far to much 
+volume. And the copyright notice in the document prohibits such 
+distribution anyway.
 
-When a FireWire CD-ROM or RBC harddisk was detached, the ieee1394
-subsystem and probably the scsi subsystem was locked up because
-scsi_remove_device() is prone to hang after scsi_block_requests().
-sbp2 now no longer blocks requests after a node was detached but
-rather completes them with DID_NO_CONNECT.
+Well, chapter 7 of the camera's spec pretty clearly states how it works. 
+  "Command telegrams" are transported by write requests from the PC to 
+the camera. "Response telegrams" are transported by write requests from 
+the camera to the PC. Images are streamed isochronously from the camera 
+to a programmable channel.
 
-The same is done if the FireWire host is shutting down. This fixes
-"modprobe -r ohci1394" hanging if sbp2 was still connected to
-CD-ROMs or RBC disks.
+The response subaction of a write request from PC to camera (for a 
+"command telegram") can probably be ignored, so you don't need to care 
+about a tag handler. (The response subaction is not a "response 
+telegram" or a "response" as per the camera's spec.)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+But you need an ARM tag handler to get the contents of write requests 
+from camera to PC ("response telegrams"). Addresses and ranges for the 
+ARMapping are given in the spec.
 
-Index: sbp2.c
-===================================================================
---- sbp2.c	(revision 1317)
-+++ sbp2.c	(working copy)
-@@ -637,8 +637,12 @@
- 	scsi_id = ud->device.driver_data;
- 
- 	/* Trigger shutdown functions in scsi's highlevel. */
--	if (scsi_id && scsi_id->sdev)
--		scsi_remove_device(scsi_id->sdev);
-+	if (scsi_id) {
-+		if (scsi_id->scsi_host)
-+			scsi_unblock_requests(scsi_id->scsi_host);
-+		if (scsi_id->sdev)
-+			scsi_remove_device(scsi_id->sdev);
-+	}
- 
- 	sbp2_logout_device(scsi_id);
- 	sbp2_remove_device(scsi_id);
-@@ -2310,37 +2314,31 @@
- 	struct scsi_id_instance_data *scsi_id =
- 		(struct scsi_id_instance_data *)SCpnt->device->host->hostdata[0];
- 	struct sbp2scsi_host_info *hi;
-+	int result = DID_NO_CONNECT << 16;
- 
- 	SBP2_DEBUG("sbp2scsi_queuecommand");
- 
- 	/*
--	 * If scsi_id is null, it means there is no device in this slot,
--	 * so we should return selection timeout.
-+	 * There is no device in this slot, node was detached,
-+	 * or 1394 host adapter is being removed.
- 	 */
--	if (!scsi_id) {
--		SCpnt->result = DID_NO_CONNECT << 16;
--		done (SCpnt);
--		return 0;
--	}
-+	if (!scsi_id || !scsi_id->ne || scsi_id->ne->in_limbo ||
-+	    !scsi_id->ne->host || scsi_id->ne->host->is_shutdown)
-+		goto done;
- 
- 	hi = scsi_id->hi;
- 
- 	if (!hi) {
- 		SBP2_ERR("sbp2scsi_host_info is NULL - this is bad!");
--		SCpnt->result = DID_NO_CONNECT << 16;
--		done (SCpnt);
--		return(0);
-+		goto done;
- 	}
- 
- 	/*
- 	 * Until we handle multiple luns, just return selection time-out
- 	 * to any IO directed at non-zero LUNs
- 	 */
--	if (SCpnt->device->lun) {
--		SCpnt->result = DID_NO_CONNECT << 16;
--		done (SCpnt);
--		return(0);
--	}
-+	if (SCpnt->device->lun)
-+		goto done;
- 
- 	/*
- 	 * Check for request sense command, and handle it here
-@@ -2351,7 +2349,7 @@
- 		memcpy(SCpnt->request_buffer, SCpnt->sense_buffer, SCpnt->request_bufflen);
- 		memset(SCpnt->sense_buffer, 0, sizeof(SCpnt->sense_buffer));
- 		sbp2scsi_complete_command(scsi_id, SBP2_SCSI_STATUS_GOOD, SCpnt, done);
--		return(0);
-+		return 0;
- 	}
- 
- 	/*
-@@ -2359,9 +2357,8 @@
- 	 */
- 	if (!hpsb_node_entry_valid(scsi_id->ne)) {
- 		SBP2_ERR("Bus reset in progress - rejecting command");
--		SCpnt->result = DID_BUS_BUSY << 16;
--		done (SCpnt);
--		return(0);
-+		result = DID_BUS_BUSY << 16;
-+		goto done;
- 	}
- 
- 	/*
-@@ -2372,8 +2369,12 @@
- 		sbp2scsi_complete_command(scsi_id, SBP2_SCSI_STATUS_SELECTION_TIMEOUT,
- 					  SCpnt, done);
- 	}
-+	return 0;
- 
--	return(0);
-+done:
-+	SCpnt->result = result;
-+	done(SCpnt);
-+	return 0;
- }
- 
- /*
+Furthermore, the first command that you send has to be the init command 
+in order to log in into the camera, as described in chapter 7 of the spec.
 
+> What I'm trying to do so far
+> is just to get the camera information. The weird thing is:
+> 
+> for the following code:
+> quadlet_t test = 0x100110;
+> raw1394_write(handle, raw1394_get_local_id(handle), 0xF8000000L, 4, &test);
+> 
+> dmesg shows me the following:
+> ieee1394: send packet local: ffc0bd00 ffc00000 f8000000 00100110
+> ieee1394: received packet: ffc0bd00 ffc00000 f8000000 00100110
+> ieee1394: send packet local: ffc0bd20 ffc07000 00000000
+> ieee1394: received packet: ffc0bd20 ffc07000 00000000
+> 
+> now I'm not sure why the address has been cut off for one
 
+The address wasn't cut off.
+
+destination ID = 0xffc0
+transaction label = 47
+retry code = retry_1
+transaction code = quadlet write request
+source ID = 0xffc0
+destination offset = 0x0000f8000000
+data = 0x00100110
+
+> and secondly
+> why does it send the secondary packet when it dosen't specify to?
+
+Every transaction (but not streams) consist of a request subaction and a 
+response subaction (again, these terms from IEEE 1394 mean different 
+things than in the camera's spec). You sent a quadlet write request 
+packet to the local node and received a write response packet 
+(transaction code = 2) from the local node.
+
+If you want to write to the camera you have of course to submit the 
+camera's node ID instead of the local node's ID. If there are only two 
+nodes on the bus (actually only two PHYs, i.e. raw1394_get_nodecount(h) 
+== 2), then the camera's node ID = raw1394_get_local_id(h) ^ 1.
+-- 
+Stefan Richter
+-=====-=-=-= =--- -==--
+http://arcgraph.de/sr/
 
 
 
