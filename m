@@ -1,41 +1,35 @@
-From: Nishanth Aravamudan <nacc@us.ibm.com>
-Subject: [-mm PATCH 21/32] ieee1394: fix-up schedule_timeout() usage
-Message-ID: <20050815182254.GX2854@us.ibm.com>
-References: <20050815180514.GC2854@us.ibm.com>
-Mime-Version: 1.0
-In-Reply-To: <20050815180514.GC2854@us.ibm.com>
+From: Matthias =?iso-8859-1?q?H=E4nel?= <matthias@php-site.de>
+Subject: Re: ieee1394 and gap count
+References: <B24387D33D980A478A2BE113479D3D4644D206@SERVER-FILE-4> <42FE7E03.1090804@s5r6.in-berlin.de>
+In-Reply-To: <42FE7E03.1090804@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200508141236.41407.matthias@php-site.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Aug 15 11:24:36 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Aug 14 03:31:14 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, scjody@steamballoon.com
-Cc: akpm@osdl.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Description: Use schedule_timeout_interruptible() instead of
-set_current_state()/schedule_timeout() to reduce kernel size.
+Hi Stefan,
 
-Signed-off-by: Nishanth Aravamudan <nacc@us.ibm.com>
+Am Sonntag, 14. August 2005 01:10 schrieb Stefan Richter:
+> >>This additional bus reset after sending the PHY packet has to be
+> >>integrated well with the IRM and node/driver management functions
+> >>of ieee1394's nodemgr.
+> >
+> > Yes, that will be the hardest thing to do.
+>
+> But don't let this stop you from submitting a first implementation when
+> you have time for this. Optimization and adjustments to flaky hardware
+> can be done afterwards.
+Yes, of course I'll see what I can do. I need some time for I first move to 
+ieee1394core.c.
 
----
-
- drivers/ieee1394/amdtp.c |    3 +--
- 1 files changed, 1 insertion(+), 2 deletions(-)
-
-diff -urpN 2.6.13-rc5-mm1/drivers/ieee1394/amdtp.c 2.6.13-rc5-mm1-dev/drivers/ieee1394/amdtp.c
---- 2.6.13-rc5-mm1/drivers/ieee1394/amdtp.c	2005-08-07 09:57:27.000000000 -0700
-+++ 2.6.13-rc5-mm1-dev/drivers/ieee1394/amdtp.c	2005-08-08 15:04:47.000000000 -0700
-@@ -320,8 +320,7 @@ static void ohci1394_stop_it_ctx(struct 
- 			if ((control & OHCI1394_CONTEXT_ACTIVE) == 0)
- 				break;
- 
--			set_current_state(TASK_INTERRUPTIBLE);
--			schedule_timeout(1);
-+			schedule_timeout_interruptible(1);
- 		}
- 	}
- }
+best regards
+Matthias
 
 
 
