@@ -1,125 +1,79 @@
-From: Unrau Alexander <unrau@papillon.ru>
-Subject: [PATCH] vfree() after irqrestore
-Message-Id: <20050901115408.51a1c0d5.unrau@papillon.ru>
+Subject: Re: inquiry: GP2Lynx driver port from 2.4 to 2.6
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <200508311145.51069.linz@li-pro.net>
+References: <200508311145.51069.linz@li-pro.net>
+Message-Id: <1125538858.3495.23.camel@mightymouse>
 Mime-Version: 1.0
-Content-Type: multipart/mixed;
- boundary="Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Aug 31 22:55:14 2005
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-This is a multi-part message in MIME format.
-
---Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI
-Content-Type: text/plain; charset=US-ASCII
+Date: Wed Aug 31 18:40:04 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linz@li-pro.net
+Cc: Linux 1394 Devel List <linux1394-devel@lists.sourceforge.net>
 
-Without this patch I receive:
+Hi Stephan,
 
-Badness in smp_call_function at arch/i386/kernel/smp.c:565
- [dump_stack+30/32] dump_stack+0x1e/0x20
- [<c010400e>] dump_stack+0x1e/0x20
- [smp_call_function+222/256] smp_call_function+0xde/0x100
- [<c011435e>] smp_call_function+0xde/0x100
- [flush_tlb_all+42/64] flush_tlb_all+0x2a/0x40
- [<c011423a>] flush_tlb_all+0x2a/0x40
- [remove_vm_area+75/112] remove_vm_area+0x4b/0x70
- [<c01b74cb>] remove_vm_area+0x4b/0x70
- [__vunmap+120/272] __vunmap+0x78/0x110
- [<c01b7568>] __vunmap+0x78/0x110
- [vfree+42/64] vfree+0x2a/0x40
- [<c01b762a>] vfree+0x2a/0x40
- [pg0+278815379/1068778496] raw1394_release+0x203/0x433 [raw1394]
- [<d0ea0293>] raw1394_release+0x203/0x433 [raw1394]
- [__fput+365/416] __fput+0x16d/0x1a0
- [<c01c32fd>] __fput+0x16d/0x1a0
- [filp_close+247/1248] filp_close+0xf7/0x4e0
- [<c01c1407>] filp_close+0xf7/0x4e0
- [sys_close+107/144] sys_close+0x6b/0x90
- [<c01c185b>] sys_close+0x6b/0x90
- [sysenter_past_esp+82/117] sysenter_past_esp+0x52/0x75
- [<c0103151>] sysenter_past_esp+0x52/0x75
+On Wed, 2005-08-31 at 11:45 +0200, Stephan Linz wrote:
+> Hello Steve,
+> 
+> my Name ist Stephan Linz and I'm a software developer in a small german 
+> engineering consultant. Just I'm working in line with a special customer 
+> project on porting your IEEE1394 driver gp2lynx.[ch] from Linux 2.4 to 2.6 
+> target a XScale platform. The patch I've got is dated from March this year, 
+> the content is dated from September last year. The patch comes from:
+> 
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=110977516121805&w=2
+> 
+> Now, I want to ask you directly because www.linux1394.org seems to be dead and 
+> so I can't announce to the linux1394-devel mailing list.
+
+The mailing list is still alive (I've cc'd it so anyone else can jump in
+if they wish to).  It runs from sourceforge.net.  Just the website and
+SVN repository is down.  I believe they are working out the details of
+moving it to a different server.
+
+> 
+> 1) Is there any further development on this driver by you or anybody else?
+
+I have not worked on it in over a year.  The version in that message is
+probably the latest.
+
+> 2) Knows you about a present port of your work to Linux 2.6?
+
+I am not aware of anyone working on porting it to 2.6.
+
+> 3) If not, what do you think are the main facts to do the port?
+
+I'm digging into some rusty memory here, but I think the biggest
+difference in the internal APIs between 2.4 and 2.6 is the dynamic
+ConfigROM stuff, which that patch already includes.
+
+You will have to change the 2.6 ieee1394 Makefile and Kconfig files.
+The 2.6 makefile system is significantly different from the 2.4 makefile
+system.
+
+Another thing to keep in mind is that the gp2lynx driver uses the RawISO
+API which, last I looked, uses the Linux kernel's DMA infrastructure.
+The gp2lynx simulates the DMA writes and reads to and from the chip
+manually as it lacks any real DMA.
+
+Another thing that sticks out in my mind is that skb's are now used to
+hold packet data.  I don't recall if this affects the hardware level
+drivers or not.
 
 
--- 
-Unrau Alexander
-Papillon Systems
-ICQ#66740044
+> 
+> Any hint are welcome. My last contact with Linux1394 was in 1999 (PCILynx 
+> extensions for 1394a-PHY / RAM less working). So I think there were many many 
+> changes in the linx1394 stack I should know.
+> 
+> Many many thanks in advance.
+
+Enjoy,
+Steve Kinneberg
 
 
---Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI
-Content-Type: application/octet-stream;
- name="patch1"
-Content-Disposition: attachment;
- filename="patch1"
-Content-Transfer-Encoding: base64
-
-LS0tIGllZWUxMzk0LWxpbnV4LTIuNi4xMS1vcmlnL3JhdzEzOTQuYwkyMDA1LTA4LTIzIDE2OjMw
-OjM4LjAwMDAwMDAwMCArMDYwMAorKysgaWVlZTEzOTQtbGludXgtMi42LjExLXBhdGNoMS9yYXcx
-Mzk0LmMJMjAwNS0wOC0zMSAyMToxOTozMy4wMDAwMDAwMDAgKzA2MDAKQEAgLTE1OTQsOSArMTU5
-NCw5IEBACiAgICAgICAgIH0KICAgICAgICAgaWYgKHNhbWVfaG9zdCkgewogICAgICAgICAgICAg
-ICAgIC8qIGFkZHJlc3NyYW5nZSBvY2N1cGllZCBieSBzYW1lIGhvc3QgKi8KKyAgICAgICAgICAg
-ICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAg
-ICAgICAgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAg
-ICAgICBrZnJlZShhZGRyKTsKLSAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3Jl
-KCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVBTFJF
-QURZKTsKICAgICAgICAgfQogICAgICAgICAvKiBhbm90aGVyIGhvc3Qgd2l0aCB2YWxpZCBhZGRy
-ZXNzLWVudHJ5IGNvbnRhaW5pbmcgc2FtZSBhZGRyZXNzcmFuZ2UgKi8KQEAgLTE2MjUsMTEgKzE2
-MjUsMTEgQEAKICAgICAgICAgICAgICAgICBEQkdNU0coImFub3RoZXIgaG9zdHMgZW50cnkgaXMg
-dmFsaWQgLT4gU1VDQ0VTUyIpOwogICAgICAgICAgICAgICAgIGlmIChjb3B5X3RvX3VzZXIoaW50
-MnB0cihyZXEtPnJlcS5yZWN2YiksCiAgICAgICAgICAgICAgICAgICAgICAgICAmYWRkci0+c3Rh
-cnQsc2l6ZW9mKHU2NCkpKSB7CisgICAgICAgICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19p
-cnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgICAgICAg
-ICAgcHJpbnRrKEtFUk5fRVJSICJyYXcxMzk0OiBhcm1fcmVnaXN0ZXIgZmFpbGVkICIKICAgICAg
-ICAgICAgICAgICAgICAgICAgICAgICAgICIgYWRkcmVzcy1yYW5nZS1lbnRyeSBpcyBpbnZhbGlk
-IC0+IEVGQVVMVCAhISFcbiIpOwogICAgICAgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+
-YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7
-Ci0gICAgICAgICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2lu
-Zm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUZBVUxU
-KTsKICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgZnJlZV9wZW5kaW5nX3JlcXVl
-c3QocmVxKTsgLyogaW1tZWRpYXRlIHN1Y2Nlc3Mgb3IgZmFpbCAqLwpAQCAtMTY0NCwxMCArMTY0
-NCwxMCBAQAogICAgICAgICAgICAgICAgLyogSU5TRVJUIEVOVFJZICovCiAgICAgICAgICAgICAg
-ICBsaXN0X2FkZF90YWlsKCZhZGRyLT5hZGRyX2xpc3QsICZmaS0+YWRkcl9saXN0KTsKICAgICAg
-ICAgfSBlbHNlIHsKKyAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0
-X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgIERCR01TRygiYXJtX3JlZ2lzdGVy
-IGZhaWxlZCBlcnJubzogJWQgXG4iLHJldHZhbCk7CiAgICAgICAgICAgICAgICAgdmZyZWUoYWRk
-ci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwotICAg
-ICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFn
-cyk7CiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUFMUkVBRFkpOwogICAgICAgICB9CiAgICAg
-ICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CkBAIC0x
-NzE2LDEwICsxNzE2LDEwIEBACiAgICAgICAgIGlmIChhbm90aGVyX2hvc3QpIHsKICAgICAgICAg
-ICAgICAgICBEQkdNU0coImRlbGV0ZSBlbnRyeSBmcm9tIGxpc3QgLT4gc3VjY2VzcyIpOwogICAg
-ICAgICAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xpc3QpOworICAgICAgICAgICAgICAg
-IHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAg
-ICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAg
-IGtmcmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0KHJlcSk7
-IC8qIGltbWVkaWF0ZSBzdWNjZXNzIG9yIGZhaWwgKi8KLSAgICAgICAgICAgICAgICBzcGluX3Vu
-bG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAg
-IHJldHVybiBzaXplb2Yoc3RydWN0IHJhdzEzOTRfcmVxdWVzdCk7CiAgICAgICAgIH0KICAgICAg
-ICAgcmV0dmFsID0gaHBzYl91bnJlZ2lzdGVyX2FkZHJzcGFjZSgmcmF3MTM5NF9oaWdobGV2ZWws
-IGZpLT5ob3N0LCBhZGRyLT5zdGFydCk7CkBAIC0yNTU2LDYgKzI1NTYsMTAgQEAKICAgICAgICAg
-aW50IGFub3RoZXJfaG9zdDsKIAlpbnQgY3NyX21vZCA9IDA7CiAKKyAgICBzdHJ1Y3QgbGlzdF9o
-ZWFkIHRtcF9hZGRyX2xpc3Q7CisKKyAgICBJTklUX0xJU1RfSEVBRCgmdG1wX2FkZHJfbGlzdCk7
-CisJCiAJaWYgKGZpLT5pc29fc3RhdGUgIT0gUkFXMTM5NF9JU09fSU5BQ1RJVkUpCiAJCXJhdzEz
-OTRfaXNvX3NodXRkb3duKGZpKTsKIApAQCAtMjYxMiwxMCArMjYxNiwyMCBAQAogICAgICAgICAg
-ICAgICAgIH0KICAgICAgICAgICAgICAgICBEQkdNU0coInJhdzEzOTRfcmVsZWFzZTogZGVsZXRl
-IGFkZHJfZW50cnkgZnJvbSBsaXN0Iik7CiAgICAgICAgICAgICAgICAgbGlzdF9kZWwoJmFkZHIt
-PmFkZHJfbGlzdCk7Ci0gICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZm
-ZXIpOwotICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOworICAgICAgICAgICAgICAgIC8qIHN0
-b3JlIHRvIHRtcF9hZGRyX2xpc3QgKi8KKyAgICAgICAgICAgICAgICBsaXN0X2FkZF90YWlsKCZh
-ZGRyLT5hZGRyX2xpc3QsICZ0bXBfYWRkcl9saXN0KTsKICAgICAgICAgfSAvKiB3aGlsZSAqLwog
-ICAgICAgICBzcGluX3VubG9ja19pcnEoJmhvc3RfaW5mb19sb2NrKTsKKworCQkvKiBGcmVlIHRt
-cF9hZGRyX2xpc3QgKi8KKyAgICAgICAgd2hpbGUgKCFsaXN0X2VtcHR5KCZ0bXBfYWRkcl9saXN0
-KSkgeworICAgICAgICAgICAgICAgIGxoID0gdG1wX2FkZHJfbGlzdC5uZXh0OworICAgICAgICAg
-ICAgICAgIGFkZHIgPSBsaXN0X2VudHJ5KGxoLCBzdHJ1Y3QgYXJtX2FkZHIsIGFkZHJfbGlzdCk7
-CisgICAgICAgICAgICAgICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7CisgICAgICAgICAg
-ICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIGtm
-cmVlKGFkZHIpOworICAgICAgICB9CisKICAgICAgICAgaWYgKGZhaWwgPiAwKSB7CiAgICAgICAg
-ICAgICAgICAgcHJpbnRrKEtFUk5fRVJSICJyYXcxMzk0OiBkdXJpbmcgYWRkcl9saXN0LXJlbGVh
-c2UgIgogICAgICAgICAgICAgICAgICAgICAgICAgImVycm9yKHMpIG9jY3VycmVkIFxuIik7Cg==
-
---Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI--
 
 
 
