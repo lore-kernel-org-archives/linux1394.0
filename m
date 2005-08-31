@@ -1,81 +1,125 @@
-From: Olaf Hering <olh@suse.de>
-Subject: [PATCH] provide MODALIAS= enviroment variable to autoload ieee1394 modules via udev
-Message-ID: <20050902135008.GA11029@suse.de>
+From: Unrau Alexander <unrau@papillon.ru>
+Subject: [PATCH] vfree() after irqrestore
+Message-Id: <20050901115408.51a1c0d5.unrau@papillon.ru>
 Mime-Version: 1.0
+Content-Type: multipart/mixed;
+ boundary="Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep  2 06:51:02 2005
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Aug 31 22:55:14 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@debian.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-https://bugzilla.novell.com/show_bug.cgi?id=103746
+This is a multi-part message in MIME format.
 
-Old 2.6.13 hotplug enviroment for 'plug in firewire disk' event:
+--Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 
-==> debug.01139.ieee1394.add.8211 <==
-set -- ieee1394
-UDEV_LOG='7'
-ACTION='add'
-DEVPATH='/class/ieee1394/00010410100036e0-0'
-SUBSYSTEM='ieee1394'
-SEQNUM='1139'
-PHYSDEVPATH='/devices/pci0001:10/0001:10:0d.0/0001:11:0a.0/fw-host0/00010410100036e0/00010410100036e0-0'
-PHYSDEVBUS='ieee1394'
-VENDOR_ID='000000'
-MODEL_ID='001010'
-GUID='00010410100036e0'
-SPECIFIER_ID='00609e'
-VERSION='010483'
-UDEVD_EVENT='1'
+Without this patch I receive:
 
-Module spb2 is not loaded.
-
-grep sbp2 /lib/modules/2.6.13-20050901172817-default/modules.alias 
-alias ieee1394:ven*mo*sp0000609Ever00010483* sbp2
-
-
-printf 'ieee1394:ven%08Xmo%08Xsp%08Xver%08X\n' '0x000000' '0x001010' '0x00609e' '0x010483' 
-ieee1394:ven00000000mo00001010sp0000609Ever00010483
-
-modprobe -v ieee1394:ven00000000mo00001010sp0000609Ever00010483
-insmod /lib/modules/2.6.13-20050901172817-default/kernel/drivers/ieee1394/sbp2.ko
+Badness in smp_call_function at arch/i386/kernel/smp.c:565
+ [dump_stack+30/32] dump_stack+0x1e/0x20
+ [<c010400e>] dump_stack+0x1e/0x20
+ [smp_call_function+222/256] smp_call_function+0xde/0x100
+ [<c011435e>] smp_call_function+0xde/0x100
+ [flush_tlb_all+42/64] flush_tlb_all+0x2a/0x40
+ [<c011423a>] flush_tlb_all+0x2a/0x40
+ [remove_vm_area+75/112] remove_vm_area+0x4b/0x70
+ [<c01b74cb>] remove_vm_area+0x4b/0x70
+ [__vunmap+120/272] __vunmap+0x78/0x110
+ [<c01b7568>] __vunmap+0x78/0x110
+ [vfree+42/64] vfree+0x2a/0x40
+ [<c01b762a>] vfree+0x2a/0x40
+ [pg0+278815379/1068778496] raw1394_release+0x203/0x433 [raw1394]
+ [<d0ea0293>] raw1394_release+0x203/0x433 [raw1394]
+ [__fput+365/416] __fput+0x16d/0x1a0
+ [<c01c32fd>] __fput+0x16d/0x1a0
+ [filp_close+247/1248] filp_close+0xf7/0x4e0
+ [<c01c1407>] filp_close+0xf7/0x4e0
+ [sys_close+107/144] sys_close+0x6b/0x90
+ [<c01c185b>] sys_close+0x6b/0x90
+ [sysenter_past_esp+82/117] sysenter_past_esp+0x52/0x75
+ [<c0103151>] sysenter_past_esp+0x52/0x75
 
 
-Providing a MODALIAS= enviroment variable with the content above will fix it.
+-- 
+Unrau Alexander
+Papillon Systems
+ICQ#66740044
 
-Signed-off-by: Olaf Hering <olh@suse.de>
 
- drivers/ieee1394/nodemgr.c |    8 ++++++++
- 1 files changed, 8 insertions(+)
+--Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI
+Content-Type: application/octet-stream;
+ name="patch1"
+Content-Disposition: attachment;
+ filename="patch1"
+Content-Transfer-Encoding: base64
 
-Index: linux-2.6.13/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux-2.6.13.orig/drivers/ieee1394/nodemgr.c
-+++ linux-2.6.13/drivers/ieee1394/nodemgr.c
-@@ -1068,6 +1068,8 @@ static int nodemgr_hotplug(struct class_
- 	struct unit_directory *ud;
- 	int i = 0;
- 	int length = 0;
-+	/* ieee1394:venNmoNspNverN */
-+	char buf[8 + 1 + 3 + 8 + 2 + 8 + 2 + 8 + 3 + 8 + 1];
- 
- 	if (!cdev)
- 		return -ENODEV;
-@@ -1094,6 +1096,12 @@ do {								\
- 	PUT_ENVP("GUID=%016Lx", (unsigned long long)ud->ne->guid);
- 	PUT_ENVP("SPECIFIER_ID=%06x", ud->specifier_id);
- 	PUT_ENVP("VERSION=%06x", ud->version);
-+	snprintf(buf, sizeof(buf), "ieee1394:ven%08Xmo%08Xsp%08Xver%08X",
-+			ud->vendor_id,
-+			ud->model_id,
-+			ud->specifier_id,
-+			ud->version);
-+	PUT_ENVP("MODALIAS=%s", buf);
- 
- #undef PUT_ENVP
- 
+LS0tIGllZWUxMzk0LWxpbnV4LTIuNi4xMS1vcmlnL3JhdzEzOTQuYwkyMDA1LTA4LTIzIDE2OjMw
+OjM4LjAwMDAwMDAwMCArMDYwMAorKysgaWVlZTEzOTQtbGludXgtMi42LjExLXBhdGNoMS9yYXcx
+Mzk0LmMJMjAwNS0wOC0zMSAyMToxOTozMy4wMDAwMDAwMDAgKzA2MDAKQEAgLTE1OTQsOSArMTU5
+NCw5IEBACiAgICAgICAgIH0KICAgICAgICAgaWYgKHNhbWVfaG9zdCkgewogICAgICAgICAgICAg
+ICAgIC8qIGFkZHJlc3NyYW5nZSBvY2N1cGllZCBieSBzYW1lIGhvc3QgKi8KKyAgICAgICAgICAg
+ICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAg
+ICAgICAgICAgICAgIHZmcmVlKGFkZHItPmFkZHJfc3BhY2VfYnVmZmVyKTsKICAgICAgICAgICAg
+ICAgICBrZnJlZShhZGRyKTsKLSAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3Jl
+KCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgIHJldHVybiAoLUVBTFJF
+QURZKTsKICAgICAgICAgfQogICAgICAgICAvKiBhbm90aGVyIGhvc3Qgd2l0aCB2YWxpZCBhZGRy
+ZXNzLWVudHJ5IGNvbnRhaW5pbmcgc2FtZSBhZGRyZXNzcmFuZ2UgKi8KQEAgLTE2MjUsMTEgKzE2
+MjUsMTEgQEAKICAgICAgICAgICAgICAgICBEQkdNU0coImFub3RoZXIgaG9zdHMgZW50cnkgaXMg
+dmFsaWQgLT4gU1VDQ0VTUyIpOwogICAgICAgICAgICAgICAgIGlmIChjb3B5X3RvX3VzZXIoaW50
+MnB0cihyZXEtPnJlcS5yZWN2YiksCiAgICAgICAgICAgICAgICAgICAgICAgICAmYWRkci0+c3Rh
+cnQsc2l6ZW9mKHU2NCkpKSB7CisgICAgICAgICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19p
+cnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgICAgICAg
+ICAgcHJpbnRrKEtFUk5fRVJSICJyYXcxMzk0OiBhcm1fcmVnaXN0ZXIgZmFpbGVkICIKICAgICAg
+ICAgICAgICAgICAgICAgICAgICAgICAgICIgYWRkcmVzcy1yYW5nZS1lbnRyeSBpcyBpbnZhbGlk
+IC0+IEVGQVVMVCAhISFcbiIpOwogICAgICAgICAgICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+
+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgICAgICAgICAga2ZyZWUoYWRkcik7
+Ci0gICAgICAgICAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0X2lu
+Zm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUZBVUxU
+KTsKICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgZnJlZV9wZW5kaW5nX3JlcXVl
+c3QocmVxKTsgLyogaW1tZWRpYXRlIHN1Y2Nlc3Mgb3IgZmFpbCAqLwpAQCAtMTY0NCwxMCArMTY0
+NCwxMCBAQAogICAgICAgICAgICAgICAgLyogSU5TRVJUIEVOVFJZICovCiAgICAgICAgICAgICAg
+ICBsaXN0X2FkZF90YWlsKCZhZGRyLT5hZGRyX2xpc3QsICZmaS0+YWRkcl9saXN0KTsKICAgICAg
+ICAgfSBlbHNlIHsKKyAgICAgICAgICAgICAgICBzcGluX3VubG9ja19pcnFyZXN0b3JlKCZob3N0
+X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAgIERCR01TRygiYXJtX3JlZ2lzdGVy
+IGZhaWxlZCBlcnJubzogJWQgXG4iLHJldHZhbCk7CiAgICAgICAgICAgICAgICAgdmZyZWUoYWRk
+ci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOwotICAg
+ICAgICAgICAgICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFn
+cyk7CiAgICAgICAgICAgICAgICAgcmV0dXJuICgtRUFMUkVBRFkpOwogICAgICAgICB9CiAgICAg
+ICAgIHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CkBAIC0x
+NzE2LDEwICsxNzE2LDEwIEBACiAgICAgICAgIGlmIChhbm90aGVyX2hvc3QpIHsKICAgICAgICAg
+ICAgICAgICBEQkdNU0coImRlbGV0ZSBlbnRyeSBmcm9tIGxpc3QgLT4gc3VjY2VzcyIpOwogICAg
+ICAgICAgICAgICAgIGxpc3RfZGVsKCZhZGRyLT5hZGRyX2xpc3QpOworICAgICAgICAgICAgICAg
+IHNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJmhvc3RfaW5mb19sb2NrLCBmbGFncyk7CiAgICAgICAg
+ICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOwogICAgICAgICAgICAgICAg
+IGtmcmVlKGFkZHIpOwogICAgICAgICAgICAgICAgIGZyZWVfcGVuZGluZ19yZXF1ZXN0KHJlcSk7
+IC8qIGltbWVkaWF0ZSBzdWNjZXNzIG9yIGZhaWwgKi8KLSAgICAgICAgICAgICAgICBzcGluX3Vu
+bG9ja19pcnFyZXN0b3JlKCZob3N0X2luZm9fbG9jaywgZmxhZ3MpOwogICAgICAgICAgICAgICAg
+IHJldHVybiBzaXplb2Yoc3RydWN0IHJhdzEzOTRfcmVxdWVzdCk7CiAgICAgICAgIH0KICAgICAg
+ICAgcmV0dmFsID0gaHBzYl91bnJlZ2lzdGVyX2FkZHJzcGFjZSgmcmF3MTM5NF9oaWdobGV2ZWws
+IGZpLT5ob3N0LCBhZGRyLT5zdGFydCk7CkBAIC0yNTU2LDYgKzI1NTYsMTAgQEAKICAgICAgICAg
+aW50IGFub3RoZXJfaG9zdDsKIAlpbnQgY3NyX21vZCA9IDA7CiAKKyAgICBzdHJ1Y3QgbGlzdF9o
+ZWFkIHRtcF9hZGRyX2xpc3Q7CisKKyAgICBJTklUX0xJU1RfSEVBRCgmdG1wX2FkZHJfbGlzdCk7
+CisJCiAJaWYgKGZpLT5pc29fc3RhdGUgIT0gUkFXMTM5NF9JU09fSU5BQ1RJVkUpCiAJCXJhdzEz
+OTRfaXNvX3NodXRkb3duKGZpKTsKIApAQCAtMjYxMiwxMCArMjYxNiwyMCBAQAogICAgICAgICAg
+ICAgICAgIH0KICAgICAgICAgICAgICAgICBEQkdNU0coInJhdzEzOTRfcmVsZWFzZTogZGVsZXRl
+IGFkZHJfZW50cnkgZnJvbSBsaXN0Iik7CiAgICAgICAgICAgICAgICAgbGlzdF9kZWwoJmFkZHIt
+PmFkZHJfbGlzdCk7Ci0gICAgICAgICAgICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZm
+ZXIpOwotICAgICAgICAgICAgICAgIGtmcmVlKGFkZHIpOworICAgICAgICAgICAgICAgIC8qIHN0
+b3JlIHRvIHRtcF9hZGRyX2xpc3QgKi8KKyAgICAgICAgICAgICAgICBsaXN0X2FkZF90YWlsKCZh
+ZGRyLT5hZGRyX2xpc3QsICZ0bXBfYWRkcl9saXN0KTsKICAgICAgICAgfSAvKiB3aGlsZSAqLwog
+ICAgICAgICBzcGluX3VubG9ja19pcnEoJmhvc3RfaW5mb19sb2NrKTsKKworCQkvKiBGcmVlIHRt
+cF9hZGRyX2xpc3QgKi8KKyAgICAgICAgd2hpbGUgKCFsaXN0X2VtcHR5KCZ0bXBfYWRkcl9saXN0
+KSkgeworICAgICAgICAgICAgICAgIGxoID0gdG1wX2FkZHJfbGlzdC5uZXh0OworICAgICAgICAg
+ICAgICAgIGFkZHIgPSBsaXN0X2VudHJ5KGxoLCBzdHJ1Y3QgYXJtX2FkZHIsIGFkZHJfbGlzdCk7
+CisgICAgICAgICAgICAgICAgbGlzdF9kZWwoJmFkZHItPmFkZHJfbGlzdCk7CisgICAgICAgICAg
+ICAgICAgdmZyZWUoYWRkci0+YWRkcl9zcGFjZV9idWZmZXIpOworICAgICAgICAgICAgICAgIGtm
+cmVlKGFkZHIpOworICAgICAgICB9CisKICAgICAgICAgaWYgKGZhaWwgPiAwKSB7CiAgICAgICAg
+ICAgICAgICAgcHJpbnRrKEtFUk5fRVJSICJyYXcxMzk0OiBkdXJpbmcgYWRkcl9saXN0LXJlbGVh
+c2UgIgogICAgICAgICAgICAgICAgICAgICAgICAgImVycm9yKHMpIG9jY3VycmVkIFxuIik7Cg==
+
+--Multipart=_Thu__1_Sep_2005_11_54_08_+0600_=5pYwMPO0CO=TdRI--
 
 
 
