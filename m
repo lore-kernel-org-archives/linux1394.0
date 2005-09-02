@@ -1,27 +1,25 @@
-Message-ID: <4318808A.5000808@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] provide MODALIAS= enviroment variable to autoload ieee1394
- modules via udev
-References: <20050902135008.GA11029@suse.de> <43186CFD.2050609@s5r6.in-berlin.de> <20050902153202.GA15910@suse.de>
-In-Reply-To: <20050902153202.GA15910@suse.de>
+From: Olaf Hering <olh@suse.de>
+Subject: Re: [PATCH] provide MODALIAS= enviroment variable to autoload ieee1394 modules via udev
+Message-ID: <20050902153202.GA15910@suse.de>
+References: <20050902135008.GA11029@suse.de> <43186CFD.2050609@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43186CFD.2050609@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep  2 09:41:01 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Sep  2 08:33:02 2005
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Olaf Hering <olh@suse.de>, Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@debian.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@debian.org>
 
-Olaf Hering wrote:
-> I heard the future is modules.alias and this patch implements it for
-> ieee1394. We dont parse modules.${foo}map anymore.
+ On Fri, Sep 02, Stefan Richter wrote:
 
-I see. So the patch is actually a feature addition.
--- 
-Stefan Richter
--=====-=-=-= =--= ---=-
-http://arcgraph.de/sr/
+> Why? Module autoloading works beautifully via hotplug and ieee1394's 
+> modules map in /lib/modules/x.y.z/. It did still work in the last kernel 
+
+I heard the future is modules.alias and this patch implements it for
+ieee1394. We dont parse modules.${foo}map anymore.
 
 
 
