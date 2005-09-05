@@ -1,47 +1,39 @@
-Message-ID: <9ee8a08d050907153129c94c5c@mail.gmail.com>
-From: Marcio Teixeira <marciotex@gmail.com>
-Subject: libraw1394-5: new upstream release available
-Mime-Version: 1.0
+From: Jan De Luyck <lkml@kcore.org>
+Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
+References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de>
+In-Reply-To: <431B8C00.1000008@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200509051123.47286.lkml@kcore.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep  7 15:32:25 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Mon Sep  5 02:25:27 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Debian BTS <304890@bugs.debian.org>
-Cc: freebob-devel@lists.sourceforge.net, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
 
-Hi
+On Monday 05 September 2005 02:06, Stefan Richter wrote:
+> > Using the sbp2 module with serialize_io=1 fixes the problem,
+>
+> Then it is more likely the fault of the bridge's firmware.
 
-I'm working on FreeBoB Debian packaging:
+As I thought. Doesn't Genesys make any decent bridges?
 
-http://freebob.sourceforge.net/index.php/Main_Page (upstream project)
-https://alioth.debian.org/projects/pkg-freebob
-http://pkg-freebob.alioth.debian.org
+> > but it's also quite slow.
+>
+> How slow? Are there still 'aborting sbp2 command' messages?
 
-For buil FreeBoB, libraw1394 must be updated: we need version > or =3D
-1.2.0. The problem: on unstable, version is 1.1.0. By this reason, I'm
-working on new upstream (1.2.0, svn rev 154):
+I'm seeing around 10MByte/s, no more 'aborting sbp2 command' messages. It 
+works perfectly, just slow.
 
-deb http://pkg-freebob.alioth.debian.org/debian unstable main
-deb-src http://pkg-freebob.alioth.debian.org/debian unstable main
+Jan
 
-I need last svn snapshot. But (svn|www).linux1394.org is down. So,
-could something send me it?.
-
-Thanks in advance.
-
-Best regards,
---=20
-Marcio Roberto Teixeira
-
-endere=E7o eletr=F4nico: marciotex@gmail.com
-chave p=FAblica: hkp://wwwkeys.pgp.net
-                      http://www.marciotex.pro.br/keypub_8709626B.asc
-p=E1gina pessoal (em constru=E7=E3o): http://www.marciotex.pro.br
-Usu=E1rio "tch=EA" Debian/GNULinux
-
-Porto Alegre - RS - Brasil
+-- 
+Q:	Why should you always serve a Southern Carolina football man
+	soup in a plate?
+A:	'Cause if you give him a bowl, he'll throw it away.
 
 
 
