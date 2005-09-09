@@ -1,37 +1,38 @@
-Message-Id: <200509101333.j8ADXlt8018515@einhorn.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394/amdtp: undefined symbol
- schedule_timeout_interruptible
-MIME-Version: 1.0
+Message-ID: <9ee8a08d0509092152fc9dfe3@mail.gmail.com>
+From: Marcio Teixeira <marciotex@gmail.com>
+Reply-To: marciotex@gmail.com
+Subject: libraw1394-8 (svn rev 160) unofficial Debian package released
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 10 06:35:02 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Fri Sep  9 21:54:00 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org, scjody@steamballoon.com
+To: Debian BTS <304890@bugs.debian.org>
+Cc: freebob-devel@lists.sourceforge.net, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-The following patch is derived from linux-2.6.13.1 and is intended
-for svn.linux1394.org's trunk.
+Hi
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+First release with new upstream available. These are sources.list lines:
 
-Index: amdtp.c
-===================================================================
---- amdtp.c	(revision 1322)
-+++ amdtp.c	(working copy)
-@@ -320,7 +320,8 @@
- 			if ((control & OHCI1394_CONTEXT_ACTIVE) == 0)
- 				break;
- 
--			schedule_timeout_interruptible(1);
-+			set_current_state(TASK_INTERRUPTIBLE);
-+			schedule_timeout(1);
- 		}
- 	}
- }
+deb http://pkg-freebob.alioth.debian.org/debian unstable/
+deb-src http://pkg-freebob.alioth.debian.org/debian unstable/
 
+Note: this is not official release. Not yet :). I'm not libraw1394
+Debian mantainer.
 
+Regards,
+--=20
+Marcio Roberto Teixeira
+
+endere=E7o eletr=F4nico: marciotex@gmail.com
+chave p=FAblica: hkp://wwwkeys.pgp.net
+                      http://www.marciotex.pro.br/keypub_8709626B.asc
+p=E1gina pessoal (em constru=E7=E3o): http://www.marciotex.pro.br
+Usu=E1rio "tch=EA" Debian/GNULinux
+
+Porto Alegre - RS - Brasil
 
 
 
