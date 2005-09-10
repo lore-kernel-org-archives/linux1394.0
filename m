@@ -1,42 +1,97 @@
-Message-ID: <43237151.3010701@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
-References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de> <200509051123.47286.lkml@kcore.org>
-In-Reply-To: <200509051123.47286.lkml@kcore.org>
+Subject: Re: scsi device refcounting in sbp2 (was Re: [PATCH 3/8] aacraid:
+	handle AIF hotplug events)
+From: James Bottomley <James.Bottomley@SteelEye.com>
+In-Reply-To: <200509102116.j8ALGqt8011874@einhorn.in-berlin.de>
+References: <200509102116.j8ALGqt8011874@einhorn.in-berlin.de>
+Message-Id: <1126392585.4813.79.camel@mulgrave>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 10 16:51:05 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sat Sep 10 15:50:01 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jan De Luyck <lkml@kcore.org>, Andrew Morton <akpm@osdl.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, SCSI Mailing List <linux-scsi@vger.kernel.org>, Ben Collins <bcollins@debian.org>
 
-Jan De Luyck wrote:
-> On Monday 05 September 2005 02:06, Stefan Richter wrote:
->>>Using the sbp2 module with serialize_io=1 fixes the problem,
->>Then it is more likely the fault of the bridge's firmware.
+On Sat, 2005-09-10 at 23:16 +0200, Stefan Richter wrote:
+> I was just trying to adapt that fix and stumbled upon potential problems
+> of my code. Two questions:
 > 
-> As I thought. Doesn't Genesys make any decent bridges?
-> 
->>>but it's also quite slow.
->>How slow? Are there still 'aborting sbp2 command' messages?
-> 
-> I'm seeing around 10MByte/s, no more 'aborting sbp2 command' messages. It 
-> works perfectly, just slow.
+> 1. Is the following sequence safe?
+> [connect to device]
+> 	sdev = __scsi_add_device();
+> 	scsi_device_put(sdev);
+> 	store sdev in sbp2's private data for later use
+> [sbp2 .remove hook]
+> 	scsi_remove_device(sdev);
 
-I get less than 10 MB/s at average too (with huge variation), copying 
-large files with rsync from an IDE harddisk to an SBP-2 disk, both 7200 
-rpm ones with reiserfs. Hdparm shows 50 MB/s on that device though. 
-(It's an S800 1394b disk.)
+not really ... you have an undeclared reference to sdev.  If someone
+removed it outside of the driver (using one of the remove APIs) then
+you'd be left with a stale pointer.
 
-If your 10 MB/s are over a filesystem, then you are seing the usual 
-overheads. But if the value came from hdparm, then it's perhaps still an 
-issue with the firmware.
--- 
-Stefan Richter
--=====-=-=-= =--= -=-==
-http://arcgraph.de/sr/
+
+> 2. Is this safe?
+> [connect to device]
+> 	sdev = __scsi_add_device();
+> 	scsi_device_put(sdev);
+> [sbp2 .remove hook]
+> 	scsi_remove_host(shost);
+> I ask because scsi_remove_host will implicitly remove the device too.
+> 
+> BTW, the following won't work:
+> [connect to device]
+> 	sdev = __scsi_add_device();
+> 	store sdev for later use
+> [sbp2 .remove hook]
+> 	scsi_remove_device(sdev);
+> 	scsi_device_put(sdev);
+> That way, "modprobe -r sbp2" would fail because sbp2 is "in use" until
+> scsi_device_put.
+
+well, you could do this
+
+[connect to device]
+	sdev = __scsi_add_device();
+	get_device(&sdev->sdev_gendev);
+	scsi_device_put(sdev);
+	store sdev for later use
+[sbp2 .remove hook]
+	scsi_remove_device(sdev);
+	put_device(&sdev->sdev_gendev);
+
+But that would hold the device for the entire lifetime of your module,
+which I think, isn't really what you want.  Any user requested removal
+would remove the visibility of the device but wouldn't actually destroy
+it (so the next add would get into difficulty).  I suspect what you want
+to do is something like this:
+
+[connect to device]
+	scsi_add_device();
+	store sdev parameters (id and lun) for later use
+[sbp2 .remove hook]
+	spin_lock_irqsave(host_lock);
+	sdev = __scsi_lookup_device(shost, c, id, lun);
+	spin_unlock_irqsave(host_lock);
+	if (sdev)
+		scsi_remove_device(sdev);
+
+which will behave correctly if the user removes the device;  It's a bit
+inelegant, but it should be the minimum code change.
+
+A better method would be to use the slave_alloc/slave_destroy hooks to
+attach your data to that of the device.  You know that if slave_destroy
+hasn't been called on the sdev, then it must be valid ... and you also
+know that the user has requested an ejection if you get a slave_destroy
+() call on it.
+
+James
+
+
+
+
+
+
+
 
 
 
