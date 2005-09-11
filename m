@@ -1,39 +1,45 @@
-From: Jan De Luyck <lkml@kcore.org>
-Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
-References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de>
-In-Reply-To: <431B8C00.1000008@s5r6.in-berlin.de>
+Message-ID: <4323E6D4.3010105@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200509111552.27448.lkml@kcore.org>
+Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
+References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de> <200509051123.47286.lkml@kcore.org> <43237151.3010701@s5r6.in-berlin.de>
+In-Reply-To: <43237151.3010701@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Sep 11 07:03:08 2005
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Sun Sep 11 01:13:08 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jan De Luyck <lkml@kcore.org>, Andrew Morton <akpm@osdl.org>
 
-On Monday 05 September 2005 02:06, Stefan Richter wrote:
-> "hdparm -tT /dev/sdX" should show about 23 MByte/s with modern 3.5"
-> FireWire harddisks at S400 under Linux.
+I wrote:
+> Jan De Luyck wrote:
+>> Doesn't Genesys make any decent bridges?
+>> I'm seeing around 10MByte/s, no more 'aborting sbp2 command' messages. 
+>> It works perfectly, just slow.
+> 
+> I get less than 10 MB/s at average too (with huge variation), copying 
+> large files with rsync from an IDE harddisk to an SBP-2 disk, both 7200 
+> rpm ones with reiserfs.
 
-precious:/home/devilkin# hdparm -tT /dev/sda
+BTW, both disks are the same mechanism. Both are mounted with noatime 
+and notail. Both are filled to about the same extent.
 
-/dev/sda:
- Timing cached reads:   1472 MB in  2.00 seconds = 735.01 MB/sec
- Timing buffered disk reads:   32 MB in  3.08 seconds =  10.39 MB/sec
+> Hdparm shows 50 MB/s on that device though. (It's an S800 1394b disk.)
 
-like.. Slow ;p
+...and 60 MB/s on the internal one.
 
-This is with serialize_io=1
+> If your 10 MB/s are over a filesystem, then you are seing the usual 
+> overheads. But if the value came from hdparm, then it's perhaps still an 
+> issue with the firmware.
 
-Jan
+But rsync is more than doubly as fast when copying from the SBP-2 disk 
+to the IDE disk. So there might be ways to tune this. The SBP-2 disk is 
+obviously forced to move the head much more often.
 -- 
-Women professionals do tend to over-compensate.
-		-- Dr. Elizabeth Dehaver, "Where No Man Has Gone Before",
-		   stardate 1312.9.
-
+Stefan Richter
+-=====-=-=-= =--= -=-==
+http://arcgraph.de/sr/
 
 
 
