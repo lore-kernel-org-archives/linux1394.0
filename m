@@ -1,49 +1,39 @@
-From: Daniel Wagner <wagi@monom.org>
-Subject: hotplug events missing
+From: Jan De Luyck <lkml@kcore.org>
+Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
+References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de>
+In-Reply-To: <431B8C00.1000008@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200509112318.47650.wagi@monom.org>
+Message-Id: <200509111552.27448.lkml@kcore.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Sep 11 14:19:24 2005
+Date: Sun Sep 11 07:03:08 2005
 Content-Type: text/plain;
-  charset="us-ascii"
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: freebob-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>
 
-Hi,
+On Monday 05 September 2005 02:06, Stefan Richter wrote:
+> "hdparm -tT /dev/sdX" should show about 23 MByte/s with modern 3.5"
+> FireWire harddisks at S400 under Linux.
 
-I'm working on a new version of the freebob driver. Until now the device 
-discovering part was running as daemon waiting for something to happen on the 
-1394 bus. As Jody McInyre noted this will most likely not be accept by any 
-distro. A possible solution would be using the hotplug mechanism.
+precious:/home/devilkin# hdparm -tT /dev/sda
 
-I had a look at the hotplug mechanism and found two "issues":
+/dev/sda:
+ Timing cached reads:   1472 MB in  2.00 seconds = 735.01 MB/sec
+ Timing buffered disk reads:   32 MB in  3.08 seconds =  10.39 MB/sec
 
-1) Currently, the hotplug mechanism just sends two kinds of events: add and 
-remove. Those events are (or should, see next point) send when a device is 
-added to the bus or removed from the bus. There is no event which tells
-that there was a "change". After a bus reset a AV/C device should be 
-rediscovered. For example a BeBoB device can change its AV/C model due sample 
-frequency change and to inform about the AV/C model change the driver 
-generates a bus reset. So after a bus reset the freebob driver should get 
-informed that it should rediscover the devices. (BTW, the TA has a document 
-where they list the most common problems. And guess what: the *not* 
-rediscovering of devices after a bus reset is one of them...)
+like.. Slow ;p
 
-Would a patch which sends a new event type (e.g. the KOBJ_CHANGE) after a bus 
-reset to userland  exceptable? 
+This is with serialize_io=1
 
-2) The nodemgr code seems not to handle node removes at all WRT sysfs. Is this 
-observation correct? I suspect the lack of the code is that there is a more 
-or less complicated problem somewhere. If there isn't a real problem just a 
-missing feature I would also like to send a patch for this. (It is not that I 
-don't like to solve hard problems but I'd like to push the freebob driver 
-before spending much time somewhere else :))
+Jan
+-- 
+Women professionals do tend to over-compensate.
+		-- Dr. Elizabeth Dehaver, "Where No Man Has Gone Before",
+		   stardate 1312.9.
 
-cheers,
-daniel
 
 
 
