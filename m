@@ -1,75 +1,38 @@
-From: Jan De Luyck <lkml@kcore.org>
-Subject: ACPI S3 and ieee1394 don't get along
-MIME-Version: 1.0
-Message-Id: <200509131156.31914.lkml@kcore.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: eth1394 and sbp2 maintainers
+Message-ID: <20050913015051.GA3669@swissdisk.com>
+References: <43232875.4040702@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43232875.4040702@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 13 02:59:13 2005
-Content-Type: text/plain;
-  charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Date: Mon Sep 12 19:58:12 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: Pavel Machek <pavel@suse.cz>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Ben Collins <bcollins@debian.org>, Jody McIntyre <scjody@steamballoon.com>, Steve Kinneberg <kberg@pobox.com>
 
-Hello lists,
+On Sat, Sep 10, 2005 at 08:39:49PM +0200, Stefan Richter wrote:
+> Hi all,
+> 
+> the MAINTAINERS list of Linus' tree is still listing eth1394 and sbp2 as 
+> orphaned. This is certainly not correct for sbp2. Is it for eth1394?
+> 
+> Ben, I remember you wanted to have your contact added back in, at least 
+> for sbp2. In case this should not be true anymore, I'd volunteer for 
+> sbp2 maintenance.
 
-Running kernel 2.6.13.1, no patches.
+Yeah, I sent a patch to Linus, but I guess it never got added. Stefan,
+feel free to send a patch adding you as the maintainer if you want, Cc me.
 
-Yesterday, after putting my laptop into S3 and reviving it at home, the firewire interface was
-unusable, no response when plugging in my external disk, loading sbp2 manually didn't trigger anything.
-
-At this point I unloaded the ohci1394 module, and reloaded it:
-
-Sep 12 16:59:52 precious kernel: ieee1394: Node removed: ID:BUS[0-00:1023]  GUID[00c09f00000c8dfa]
-Sep 12 16:59:52 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 16:59:53 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 16:59:57 precious kernel: ohci1394: $Rev: 1299 $ Ben Collins <bcollins@debian.org>
-Sep 12 16:59:57 precious kernel: ACPI: PCI Interrupt 0000:02:07.0[A] -> Link [LNKC] -> GSI 10 (level, low) -> IRQ 10
-Sep 12 16:59:57 precious kernel: PCI: Setting latency timer of device 0000:02:07.0 to 64
-Sep 12 16:59:57 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 16:59:57 precious kernel: ohci1394: fw-host0: Runaway loop while stopping context: ...
-Sep 12 16:59:58 precious last message repeated 3 times
-Sep 12 16:59:58 precious kernel: ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[10]  MMIO=[d0209000-d02097ff]  Max Packet=[65536]
-Sep 12 16:59:58 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 17:00:01 precious last message repeated 29 times
-Sep 12 17:00:01 precious kernel: ohci1394: fw-host0: Serial EEPROM has suspicious values, attempting to setting max_packet_size to 512 bytes
-Sep 12 17:00:02 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 17:00:31 precious last message repeated 2 times
-Sep 12 17:00:39 precious kernel: ieee1394: Initialized config rom entry `ip1394'
-Sep 12 17:00:39 precious kernel: ohci1394: $Rev: 1299 $ Ben Collins <bcollins@debian.org>
-Sep 12 17:00:39 precious kernel: ACPI: PCI Interrupt 0000:02:07.0[A] -> Link [LNKC] -> GSI 10 (level, low) -> IRQ 10
-Sep 12 17:00:40 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 17:00:40 precious kernel: ohci1394: fw-host0: Runaway loop while stopping context: ...
-Sep 12 17:00:40 precious last message repeated 3 times
-Sep 12 17:00:40 precious kernel: ohci1394: fw-host0: OHCI-1394 165.165 (PCI): IRQ=[10]  MMIO=[d0209000-d02097ff]  Max Packet=[65536]
-Sep 12 17:00:40 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-Sep 12 17:00:43 precious last message repeated 29 times
-Sep 12 17:00:43 precious kernel: ohci1394: fw-host0: Serial EEPROM has suspicious values, attempting to setting max_packet_size to 512 bytes
-Sep 12 17:00:44 precious kernel: ohci1394: fw-host0: Set PHY Reg timeout [0xffffffff/0x00004000/100]
-
-clearly it didn't really got back it's old state when returning from S3. Rebooting helped, but that's
-what i'm trying to avoid by using S3 :p
-
-lspci for the firewire interface:
-
-0000:02:07.0 FireWire (IEEE 1394): Texas Instruments TSB43AB21 IEEE-1394a-2000 Controller (PHY/Link) (prog-if 10 [OHCI])
-        Subsystem: Acer Incorporated [ALI]: Unknown device 001f
-        Flags: bus master, medium devsel, latency 64, IRQ 10
-        Memory at d0209000 (32-bit, non-prefetchable) [size=2K]
-        Memory at d0200000 (32-bit, non-prefetchable) [size=16K]
-        Capabilities: [44] Power Management version 2
-
-I saw this thread: http://marc.theaimsgroup.com/?l=linux1394-user&m=111262313930798&w=2 tho I'm not sure if it's relevant to this.
-
-Any patches I might try? The linux1394.org site still is down, so nothing to dig on there ;)
-
-For the firewire maintainers: great job you're doing on it!
-
-Jan
+Thansk
 
 -- 
-  Smoking is the leading cause of statistics.
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
