@@ -1,49 +1,45 @@
-Message-ID: <43261D16.4070403@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [Freebob-devel] Re: hotplug events missing
-References: <200509112318.47650.wagi@monom.org> <4324B040.1040102@s5r6.in-berlin.de> <4325D4DD.501@monom.org>
-In-Reply-To: <4325D4DD.501@monom.org>
+From: Jody McIntyre <scjody@steamballoon.com>
+Subject: Re: eth1394 and sbp2 maintainers
+Message-ID: <20050912215855.GQ26223@conscoop.ottawa.on.ca>
+References: <43232875.4040702@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43232875.4040702@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 12 17:31:13 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Sep 12 15:01:13 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net
-Cc: Daniel Wagner <wagi@monom.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Ben Collins <bcollins@debian.org>, Steve Kinneberg <kberg@pobox.com>
 
-Daniel Wagner wrote:
-> Stefan Richter wrote:
->>Do you mean physical removal of devices? Nodemgr puts those node entries 
->>into "limbo" instead of removing them entirely. A sysfs attribute called 
->>'in_limbo' should appear in the sysfs directory of a node that was 
->>removed. Should the node appear again later, its 'in_limbo' attribute is 
->>deleted again.
+On Sat, Sep 10, 2005 at 08:39:49PM +0200, Stefan Richter wrote:
+> Hi all,
 > 
-> Hmm, but when a device is marked as limbo then there is no KOBJ_REMOVE
-> event fired, right? Maybe I don't understand what sysfs also offers but
-> as long there is no way to get informed from sysfs about that new
-> attribute I see a problem.
+> the MAINTAINERS list of Linus' tree is still listing eth1394 and sbp2 as 
+> orphaned. This is certainly not correct for sbp2. Is it for eth1394?
 
-I am not the best qualified to comment on this. But I believe the 
-background is that the node entries, including their sysfs 
-representation, are primarily internal objects of the ieee1394 core 
-itself. Besides them there are the unit directory objects (and their 
-sysfs representations). These objects are actually removed and added 
-instead of being only suspended and resumed AFAIU. These unit directory 
-objects are given to the protocol drivers to deal with. That way, actual 
-probe/ update/ remove calls occur for these objects and are dealt with 
-by the protocol drivers. The update hooks are actually a specialty of 
-the IEEE 1394 subsystem, not common to the Linux driver model.
+eth1394: I emailed Steve Kinneberg, the last person to do any serious
+work on the driver,  before I made this change, and he's OK with that.
+If someone else wants to take it, I suggest they submit a patch.
 
-However I can't offer a suggestion how userspace drivers/ application 
-programs fit into this picture. What your request primarily is about is 
-obviously to get update events out to userspace, just like probe (= add) 
-and remove hotplug events.
+> Ben, I remember you wanted to have your contact added back in, at least 
+> for sbp2. In case this should not be true anymore, I'd volunteer for 
+> sbp2 maintenance.
+
+Ben is currently listed for ieee1394, ohci1394, and raw1394.  Someone
+should take sbp2 now that it's being worked on actively again, but I'll
+leave that up to you two.
+
+Cheers,
+Jody
+
+> -- 
+> Stefan Richter
+> -=====-=-=-= =--= -=-=-
+> http://arcgraph.de/sr/
+
 -- 
-Stefan Richter
--=====-=-=-= =--= -==-=
-http://arcgraph.de/sr/
 
 
 
