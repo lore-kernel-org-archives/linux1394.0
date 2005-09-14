@@ -1,65 +1,60 @@
-Message-ID: <4328BE9B.8010403@Nomadics.com>
-From: Virgil Smith <Virgil@Nomadics.com>
+Message-ID: <43289D9B.1080109@monom.org>
+From: Daniel Wagner <wagi@monom.org>
 MIME-Version: 1.0
-Subject: phys_dma and ditching that other OS Boot
+Subject: Re: [Freebob-devel] Re: hotplug events missing
+References: <200509112318.47650.wagi@monom.org> <4324B040.1040102@s5r6.in-berlin.de> <43253E9F.5090806@monom.org> <432708CA.4040803@dennedy.org> <432720AA.7030806@monom.org> <43273225.7000409@s5r6.in-berlin.de> <43273D6D.7010301@dennedy.org>
+In-Reply-To: <43273D6D.7010301@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 14 17:23:44 2005
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Wed Sep 14 15:02:00 2005
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net
 
-Recently I posted a request that the following else clause in ohci.c ...
+>>I think what Dan meant was to rely only on the already available hotplug 
+> 
+> 
+> Correct. I believe everything desired can be achieve quite easily using 
+> existing hotplug and libraw1394 functionality.
 
-if (phys_dma) {
-   reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0xffffffff);
-   reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0xffffffff);
-   reg_write(ohci,OHCI1394_PhyUpperBound, 0xffff0000);
-} else {
-   reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0x00000000);
-   reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0x00000000);
-}
+Ok, this sounds also good to me. I just wanted to find a more generic
+way for the 1394 hotplug events and not to come up with something which
+is very freebob specific.
 
-be changed to...
+>>"add" event. That event starts a daemon. You could put all high-level 
+>>protocol knowledge into such a daemon as you like. And the daemon could 
+>>shut itself down as soon as all relevant external nodes were removed.
+> 
+> 
+> Jody McIntyre took issue with a daemon (for seemingly valid reasons), 
+> and according to Daniel Wagner's new driver architecture there is no 
+> daemon requirement for the freebob or jack functionality (outside jackd 
+> itself, of course). So, instead of a daemon, I merely suggest a separate 
+> app thread or some inclusion of polling raw1394 in the app's main loop.
 
-} else {
-   reg_write(ohci,OHCI1394_PhyReqFilterHiClear, 0xffffffff);
-   reg_write(ohci,OHCI1394_PhyReqFilterLoClear, 0xffffffff);
-}
+If there is generic daemon where application can register plugins or
+hotplug scripts which are triggered then this daemon might be not
+rejected by the distros. But I really don't know that :)
 
-I'd like to amend that to...
+>>There are still software distribution related problems remaining: First 
+>>and foremost, you add dependency on a new kernel feature. Furthermore 
+>>you still need to provide enhanced hotplug scripts.
 
-} else {
-   reg_write(ohci,OHCI1394_PhyReqFilterHiClear, 0xffffffff);
-   reg_write(ohci,OHCI1394_PhyReqFilterLoClear, 0xffffffff);
-   reg_write(ohci,OHCI1394_PhyUpperBound, 0x00010000);
-}
+Yep, this is very true.
 
-While I expect that most people run with the phys_dma module parameter 
-set to 1/true (the default), for anyone who does not this particular bug 
-would be most distressing since the ohci driver would fail to configure 
-the host controller to NOT do "physical" transfers.  Specifically it 
-fails to configure the controller one way or another.  Bugs like this 
-are likely the reason for problem reports stating that "it doesn't work 
-unless I boot Windows first" or "it doesn't work if I boot this kernel 
-without powering the machine off first".  So in the spirit of "ditching 
-that other OS", here's one bugfix.   I encourage everybody to dig 
-through the code for more ;-)
+> I volunteer to look into hal and dbus integration.
 
-The reason for setting the PhyUpperBound to 0x00010000 is that when I 
-left it at 0xffffffff my host controller didn't perform "posted writes" 
-(or notify the driver of anything at all) even though the PhyReqFilter 
-was cleared out.  In other words stopping the "physical unit" didn't 
-free up any address range for "posted writes" with the "async unit".  
-I'd suggest setting the PhyUpperBound to 0 so that the entire address 
-range could actually function, but the ohci docs state that when the 
-PhyUpperBound register is set to 0 the operating "Physical Upper Bound" 
-is effectively 0x0001_00000_0000.  So, I'm assuming that value is a 
-minimum and suggesting that minimum.
+Great. Maybe you find out how hal and dbus wants hotplug events handling.
 
-I'll leave the explanation for why <I> was disabling phys_dma for 
-another post.
+Now, I will write a small daemon which should be started with the first
+'add' event and stopped when the last 'removed' event is coming from the
+ieee1394 subsystem. The daemon will listen for bus resets and in case of
+such an event it will call hotplug scrips in /etc/hotplug.d/ieee1394.
+Freebob will install a script under /etc/hotplug.d/ieee1394
 
+cheers,
+daniel
 
 
 
