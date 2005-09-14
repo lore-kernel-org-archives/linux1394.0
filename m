@@ -1,60 +1,48 @@
-Message-ID: <43289D9B.1080109@monom.org>
-From: Daniel Wagner <wagi@monom.org>
-MIME-Version: 1.0
-Subject: Re: [Freebob-devel] Re: hotplug events missing
-References: <200509112318.47650.wagi@monom.org> <4324B040.1040102@s5r6.in-berlin.de> <43253E9F.5090806@monom.org> <432708CA.4040803@dennedy.org> <432720AA.7030806@monom.org> <43273225.7000409@s5r6.in-berlin.de> <43273D6D.7010301@dennedy.org>
-In-Reply-To: <43273D6D.7010301@dennedy.org>
+From: Pavel Machek <pavel@ucw.cz>
+Subject: Re: ACPI S3 and ieee1394 don't get along
+Message-ID: <20050914205432.GA3460@elf.ucw.cz>
+References: <200509131156.31914.lkml@kcore.org> <43276C2D.2000901@s5r6.in-berlin.de> <200509140708.12281.lkml@kcore.org>
+Mime-Version: 1.0
+In-Reply-To: <200509140708.12281.lkml@kcore.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 14 15:02:00 2005
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Wed Sep 14 13:57:06 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net
+To: Jan De Luyck <lkml@kcore.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
->>I think what Dan meant was to rely only on the already available hotplug 
+Hi!
+
+> > > after putting my laptop into S3 and reviving it at home, the firewire
+> > > interface was unusable, no response when plugging in my external disk,
+> > > loading sbp2 manually didn't trigger anything.
+> >
+> > [...]
+> >
+> > > I saw this thread:
+> > > http://marc.theaimsgroup.com/?l=linux1394-user&m=111262313930798&w=2
+> > > tho I'm not sure if it's relevant to this.
+> >
+> > IEEE 1394 power management (i.e. management of bus power consumption or
+> > of other nodes' internal power states) is not related to ACPI suspend/
+> > resume of the local controller AFAICS.
 > 
+> I thought so. It was the only thing even remotely relevant I found on the mailinglists tho.
 > 
-> Correct. I believe everything desired can be achieve quite easily using 
-> existing hotplug and libraw1394 functionality.
-
-Ok, this sounds also good to me. I just wanted to find a more generic
-way for the 1394 hotplug events and not to come up with something which
-is very freebob specific.
-
->>"add" event. That event starts a daemon. You could put all high-level 
->>protocol knowledge into such a daemon as you like. And the daemon could 
->>shut itself down as soon as all relevant external nodes were removed.
+> > According to your log, the cause is to be looked for in ohci1394's
+> > purely hardware related parts or perhaps even outside of the ieee1394
+> > subsystem.
 > 
-> 
-> Jody McIntyre took issue with a daemon (for seemingly valid reasons), 
-> and according to Daniel Wagner's new driver architecture there is no 
-> daemon requirement for the freebob or jack functionality (outside jackd 
-> itself, of course). So, instead of a daemon, I merely suggest a separate 
-> app thread or some inclusion of polling raw1394 in the app's main loop.
+> I've attached the lspci -vvx before and after suspending to S3. There are a lot of differences, 
+> but I have no idea how to interprete them :/
 
-If there is generic daemon where application can register plugins or
-hotplug scripts which are triggered then this daemon might be not
-rejected by the distros. But I really don't know that :)
+pci_save_state/pci_restore_state missing somewhere?
+									Pavel
 
->>There are still software distribution related problems remaining: First 
->>and foremost, you add dependency on a new kernel feature. Furthermore 
->>you still need to provide enhanced hotplug scripts.
-
-Yep, this is very true.
-
-> I volunteer to look into hal and dbus integration.
-
-Great. Maybe you find out how hal and dbus wants hotplug events handling.
-
-Now, I will write a small daemon which should be started with the first
-'add' event and stopped when the last 'removed' event is coming from the
-ieee1394 subsystem. The daemon will listen for bus resets and in case of
-such an event it will call hotplug scrips in /etc/hotplug.d/ieee1394.
-Freebob will install a script under /etc/hotplug.d/ieee1394
-
-cheers,
-daniel
+-- 
+if you have sharp zaurus hardware you don't need... you know my address
 
 
 
