@@ -1,63 +1,65 @@
-Message-ID: <4329DC1B.9090304@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4328BE9B.8010403@Nomadics.com>
+From: Virgil Smith <Virgil@Nomadics.com>
 MIME-Version: 1.0
-Subject: Re: phys_dma and ditching that other OS Boot
-References: <4328BE9B.8010403@Nomadics.com>
-In-Reply-To: <4328BE9B.8010403@Nomadics.com>
+Subject: phys_dma and ditching that other OS Boot
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 15 13:41:18 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Sep 14 17:23:44 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Virgil Smith <Virgil@Nomadics.com>
 
-Virgil Smith wrote:
-> } else {
->   reg_write(ohci,OHCI1394_PhyReqFilterHiClear, 0xffffffff);
->   reg_write(ohci,OHCI1394_PhyReqFilterLoClear, 0xffffffff);
+Recently I posted a request that the following else clause in ohci.c ...
 
-You are of course right about set registers versus clear registers. But 
-do we ever need to clear PhysicalRequestFilter in the first place? All 
-bits in PhysicalRequestFilter shall be 0 after (bus) reset as per OHCI 
-1.1 clause 5.14.2. BTW, AsynchronousRequestFilter is cleared on bus 
-reset too.
+if (phys_dma) {
+   reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0xffffffff);
+   reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0xffffffff);
+   reg_write(ohci,OHCI1394_PhyUpperBound, 0xffff0000);
+} else {
+   reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0x00000000);
+   reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0x00000000);
+}
 
->   reg_write(ohci,OHCI1394_PhyUpperBound, 0x00010000);
-> }
-...
-> The reason for setting the PhyUpperBound to 0x00010000 is that when I 
-> left it at 0xffffffff my host controller didn't perform "posted writes" 
-> (or notify the driver of anything at all) even though the PhyReqFilter 
-> was cleared out.
+be changed to...
 
-Seems like a hardware bug. Nevertheless it would not hurt to take the 
-physUpperBoundOffset down if physical DMA was disabled.
+} else {
+   reg_write(ohci,OHCI1394_PhyReqFilterHiClear, 0xffffffff);
+   reg_write(ohci,OHCI1394_PhyReqFilterLoClear, 0xffffffff);
+}
 
-Furthermore, OHCI1394_PhyUpperBound is only set in the bus reset 
-interrupt handler. Should it be set in ohci_initialize() too?
+I'd like to amend that to...
 
-> In other words stopping the "physical unit" didn't 
-> free up any address range for "posted writes" with the "async unit".
-> I'd suggest setting the PhyUpperBound to 0 so that the entire address 
-> range could actually function, but the ohci docs state that when the 
-> PhyUpperBound register is set to 0 the operating "Physical Upper Bound" 
-> is effectively 0x0001_00000_0000.
+} else {
+   reg_write(ohci,OHCI1394_PhyReqFilterHiClear, 0xffffffff);
+   reg_write(ohci,OHCI1394_PhyReqFilterLoClear, 0xffffffff);
+   reg_write(ohci,OHCI1394_PhyUpperBound, 0x00010000);
+}
 
-Hmm. 0x0001_0000_0000 is the value to be returned if 
-physUpperBoundOffset is implemented as read-only instead of read/write. 
-I did not find a clause that says that a register value of 0 (which is a 
-valid value according to figure 5-27) shall work like an offset of 
-0x0001_0000_0000. Did I miss something?
+While I expect that most people run with the phys_dma module parameter 
+set to 1/true (the default), for anyone who does not this particular bug 
+would be most distressing since the ohci driver would fail to configure 
+the host controller to NOT do "physical" transfers.  Specifically it 
+fails to configure the controller one way or another.  Bugs like this 
+are likely the reason for problem reports stating that "it doesn't work 
+unless I boot Windows first" or "it doesn't work if I boot this kernel 
+without powering the machine off first".  So in the spirit of "ditching 
+that other OS", here's one bugfix.   I encourage everybody to dig 
+through the code for more ;-)
 
-> So, I'm assuming that value is a minimum and suggesting that minimum.
+The reason for setting the PhyUpperBound to 0x00010000 is that when I 
+left it at 0xffffffff my host controller didn't perform "posted writes" 
+(or notify the driver of anything at all) even though the PhyReqFilter 
+was cleared out.  In other words stopping the "physical unit" didn't 
+free up any address range for "posted writes" with the "async unit".  
+I'd suggest setting the PhyUpperBound to 0 so that the entire address 
+range could actually function, but the ohci docs state that when the 
+PhyUpperBound register is set to 0 the operating "Physical Upper Bound" 
+is effectively 0x0001_00000_0000.  So, I'm assuming that value is a 
+minimum and suggesting that minimum.
 
-Does anybody know what the magic offset of 0x0001_0000_0000 (4GB) 
-actually stands for?
--- 
-Stefan Richter
--=====-=-=-= =--= -====
-http://arcgraph.de/sr/
+I'll leave the explanation for why <I> was disabling phys_dma for 
+another post.
+
 
 
 
