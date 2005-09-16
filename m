@@ -1,37 +1,32 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: sbp2.serialize_io (was Re: Firewire HD Enclosure using Genesys chip)
-Message-ID: <20050916221131.GB17047@swissdisk.com>
-References: <432A8EDE.7010407@users.sourceforge.net> <200509161452.23620.Andreas.Klauer@metamorpher.de> <432B175F.6040003@s5r6.in-berlin.de> <200509162244.29000.Andreas.Klauer@metamorpher.de> <432B4EF8.9000905@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <432B4EF8.9000905@s5r6.in-berlin.de>
+Message-ID: <432B4EE8.5020709@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Fw: [2.6.13] ieee1394: sbp2: aborting sbp2 command
+References: <20050904141732.2e8f108c.akpm@osdl.org> <431B8C00.1000008@s5r6.in-berlin.de> <200509051123.47286.lkml@kcore.org> <43237151.3010701@s5r6.in-berlin.de>
+In-Reply-To: <43237151.3010701@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 16 16:19:06 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Sep 16 16:03:26 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Jan De Luyck <lkml@kcore.org>, Andrew Morton <akpm@osdl.org>
 
-> Other random ideas:
->  - automatically switch to serialized I/O if a certain number of
->    commands had to be aborted (although I do not know yet whether this
->    can be tuned while the scsi_host is already in action)
+I wrote on 2005-09-11:
+> Jan De Luyck wrote:
+>> I'm seeing around 10MByte/s, no more 'aborting sbp2 command' messages. 
+>> It works perfectly, just slow.
+> 
+> I get less than 10 MB/s at average too (with huge variation), copying 
+> large files with rsync from an IDE harddisk to an SBP-2 disk, both 7200 
+> rpm ones with reiserfs. Hdparm shows 50 MB/s on that device though. 
 
-I think this can be done. Thing is, it would be nice to do on a per device
-basis. Right now, it's all or none.
-
->  - switch to serialized I/O based on a blacklist of known bad firmwares
->    (hard to make it specific to firmwares, maintenance nightmare, and
->    not very useful to end users)
-
-Yeah, way too much time involved. Required people to actually tell us they
-required this.
-
+PS: That was on a 90% full disk. #-)
+With the disk only half full, the same procedure yields 15...20 MB/s.
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
+Stefan Richter
+-=====-=-=-= =--= =---=
+http://arcgraph.de/sr/
 
 
 
