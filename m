@@ -1,110 +1,74 @@
-Message-Id: <200509172314.j8HNE3cH030531@einhorn.in-berlin.de>
+Message-Id: <200509172313.j8HNDAcH030500@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.14-rc1 6/13] ieee1394: trivial optimization
+Subject: [PATCH 2.6.14-rc1 5/13] ieee1394: fix for device detection
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 17 16:15:01 2005
+Date: Sat Sep 17 16:14:18 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: bcollins@debian.org, scjody@steamballoon.com, dan@dennedy.org
 
-ieee1394:
-Fix debug code so it prints the correct speed (was defaulting to 100, so
-anything > 400 showed only 100).
+ieee1394/nodemgr:
+Units were not detected if the local IRM performed a bus reset. ("The root node
+is not cycle master capable; selecting a new root node and resetting...", often
+seen with iPods and other SBP-2 devices). Rearrange the order of IRM duties and
+node scanning. TODO: Audit the ROM caching and parsing code for underlying
+issues.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Ben Collins <bcollins@debian.org>
+---
 
---- linux-2.6.14-rc1.orig/drivers/ieee1394/ieee1394_core.c	2005-09-13 05:12:09.000000000 +0200
-+++ linux-2.6.14-rc1/drivers/ieee1394/ieee1394_core.c	2005-09-17 20:21:15.000000000 +0200
-@@ -70,7 +70,7 @@ const char *hpsb_speedto_str[] = { "S100
- struct class *hpsb_protocol_class;
+ drivers/ieee1394/nodemgr.c |   19 +++++++++----------
+ 1 files changed, 9 insertions(+), 10 deletions(-)
+
+--- linux-2.6.14-rc1.orig/drivers/ieee1394/nodemgr.c	2005-09-13 05:12:09.000000000 +0200
++++ linux-2.6.14-rc1/drivers/ieee1394/nodemgr.c	2005-09-17 18:12:08.000000000 +0200
+@@ -1438,9 +1438,13 @@ static int nodemgr_do_irm_duties(struct 
+ 	if (host->busmgr_id == 0xffff && host->node_count > 1)
+ 	{
+ 		u16 root_node = host->node_count - 1;
+-		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
  
- #ifdef CONFIG_IEEE1394_VERBOSEDEBUG
--static void dump_packet(const char *text, quadlet_t *data, int size)
-+static void dump_packet(const char *text, quadlet_t *data, int size, int speed)
- {
- 	int i;
+-		if (ne && ne->busopt.cmc)
++		/* get cycle master capability flag from root node */
++		if (host->is_cycmst ||
++		    (!hpsb_read(host, LOCAL_BUS | root_node, get_hpsb_generation(host),
++				(CSR_REGISTER_BASE + CSR_CONFIG_ROM + 2 * sizeof(quadlet_t)),
++				&bc, sizeof(quadlet_t)) &&
++		     be32_to_cpu(bc) & 1 << CSR_CMC_SHIFT))
+ 			hpsb_send_phy_config(host, root_node, -1);
+ 		else {
+ 			HPSB_DEBUG("The root node is not cycle master capable; "
+@@ -1557,24 +1561,19 @@ static int nodemgr_host_thread(void *__h
+ 			}
+ 		}
  
-@@ -78,12 +78,15 @@ static void dump_packet(const char *text
- 	size = (size > 4 ? 4 : size);
+-		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
++		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
++		    !nodemgr_do_irm_duties(host, reset_cycles)) {
+ 			reset_cycles++;
+ 			up(&nodemgr_serialize);
+ 			continue;
+ 		}
++		reset_cycles = 0;
  
- 	printk(KERN_DEBUG "ieee1394: %s", text);
-+	if (speed > -1 && speed < 6)
-+		printk(" at %s", hpsb_speedto_str[speed]);
-+	printk(":");
- 	for (i = 0; i < size; i++)
- 		printk(" %08x", data[i]);
- 	printk("\n");
- }
- #else
--#define dump_packet(x,y,z)
-+#define dump_packet(a,b,c,d)
- #endif
+ 		/* Scan our nodes to get the bus options and create node
+ 		 * entries. This does not do the sysfs stuff, since that
+ 		 * would trigger hotplug callbacks and such, which is a
+ 		 * bad idea at this point. */
+ 		nodemgr_node_scan(hi, generation);
+-		if (!nodemgr_do_irm_duties(host, reset_cycles)) {
+-			reset_cycles++;
+-			up(&nodemgr_serialize);
+-			continue;
+-		}
+-
+-		reset_cycles = 0;
  
- static void abort_requests(struct hpsb_host *host);
-@@ -544,8 +547,7 @@ int hpsb_send_packet(struct hpsb_packet 
-                 if (packet->data_size)
- 			memcpy(((u8*)data) + packet->header_size, packet->data, packet->data_size);
- 
--                dump_packet("send packet local:", packet->header,
--                            packet->header_size);
-+                dump_packet("send packet local", packet->header, packet->header_size, -1);
- 
-                 hpsb_packet_sent(host, packet, packet->expect_response ? ACK_PENDING : ACK_COMPLETE);
-                 hpsb_packet_received(host, data, size, 0);
-@@ -561,21 +563,7 @@ int hpsb_send_packet(struct hpsb_packet 
-                                        + NODEID_TO_NODE(packet->node_id)];
-         }
- 
--#ifdef CONFIG_IEEE1394_VERBOSEDEBUG
--        switch (packet->speed_code) {
--        case 2:
--                dump_packet("send packet 400:", packet->header,
--                            packet->header_size);
--                break;
--        case 1:
--                dump_packet("send packet 200:", packet->header,
--                            packet->header_size);
--                break;
--        default:
--                dump_packet("send packet 100:", packet->header,
--                            packet->header_size);
--        }
--#endif
-+        dump_packet("send packet", packet->header, packet->header_size, packet->speed_code);
- 
-         return host->driver->transmit_packet(host, packet);
- }
-@@ -636,7 +624,7 @@ static void handle_packet_response(struc
- 
- 	if (packet == NULL) {
-                 HPSB_DEBUG("unsolicited response packet received - no tlabel match");
--                dump_packet("contents:", data, 16);
-+                dump_packet("contents", data, 16, -1);
- 		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-                 return;
-         }
-@@ -677,7 +665,7 @@ static void handle_packet_response(struc
-         if (!tcode_match) {
- 		spin_unlock_irqrestore(&host->pending_packet_queue.lock, flags);
-                 HPSB_INFO("unsolicited response packet received - tcode mismatch");
--                dump_packet("contents:", data, 16);
-+                dump_packet("contents", data, 16, -1);
-                 return;
-         }
- 
-@@ -914,7 +902,7 @@ void hpsb_packet_received(struct hpsb_ho
-                 return;
-         }
- 
--        dump_packet("received packet:", data, size);
-+        dump_packet("received packet", data, size, -1);
- 
-         tcode = (data[0] >> 4) & 0xf;
- 
+ 		/* This actually does the full probe, with sysfs
+ 		 * registration. */
 
 
 
