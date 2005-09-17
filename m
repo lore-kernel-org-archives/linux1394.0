@@ -1,9 +1,9 @@
-Message-Id: <200509172315.j8HNEwcH030572@einhorn.in-berlin.de>
+Message-Id: <200509172314.j8HNE3cH030531@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.14-rc1 7/13] ieee1394: fix for debug output
+Subject: [PATCH 2.6.14-rc1 6/13] ieee1394: trivial optimization
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 17 16:16:06 2005
+Date: Sat Sep 17 16:15:01 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
