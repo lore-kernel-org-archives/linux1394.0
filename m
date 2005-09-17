@@ -1,72 +1,78 @@
-Message-Id: <200509172308.j8HN8ZcH030215@einhorn.in-berlin.de>
+Message-ID: <432BD175.3060108@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.14-rc1 0/13] ieee1394: fixes and cleanups
 MIME-Version: 1.0
+Subject: Re: sbp2.serialize_io (was Re: Firewire HD Enclosure using Genesys
+ chip)
+References: <432A8EDE.7010407@users.sourceforge.net> <200509161452.23620.Andreas.Klauer@metamorpher.de> <432B175F.6040003@s5r6.in-berlin.de> <200509162244.29000.Andreas.Klauer@metamorpher.de> <432B4EF8.9000905@s5r6.in-berlin.de>
+In-Reply-To: <432B4EF8.9000905@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 17 16:10:07 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Sep 17 01:20:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
-Cc: Ben Collins <bcollins@debian.org>, Jody McIntyre <scjody@steamballoon.com>, Dan Dennedy <dan@dennedy.org>, James Bottomley <James.Bottomley@SteelEye.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Ben Collins <bcollins@debian.org>
 
-Hi all,
+I wrote:
+> here are some numbers to compare serialize_io=0 versus 
+> serialize_io=1. All tests on Linux 2.6.13.1 plus linux1394.org's drivers.
+> 
+> d1) Macpower IceCube, OXFW911, Samsung SV1204H 5400rpm, 13% full
+> d2) Macpower IceCube 800+, OXUF922, Seagate ST340083 7200rpm, 40 % full
+> d3) DViCO Momobay FX-3A, TI StorageLynx, Maxtor 4A300J0? 5400rpm, empty
+> 
+> d1 and d3 are S400 devices, d2 is S800. d1 and d2 are connected to a 
+> 1394b card (32bit PCI), gap count is 0xc. d3 is connected to an 1394a 
+> card, gap count is 0x5.
 
-the following posts contain patches to the ieee1394 subsystem that are
-suggested for Linux 2.6.14. If there are no objections I'd like to send
-them upstream to the 2.6 maintainers next week, probably on Thursday.
+PS:
+d4) same as d3, but now without gap count optimization
 
-Most of the stuff is taken from the currently defunct svn.linux1394.org
-repo. Alas I don't have all of the repo's changelog available, therefore
-I might have gotten the Signed-off-by's wrong. Please correct me where I
-missed someone or included a wrong person. (I hope I did not.)
+> hdparm -tT  (raw block read)
+> ----------
+> d1)  29 MB/s | 26 MB/s | 92%
+> d2)  52 MB/s | 36 MB/s | 69%
+> d3)  35 MB/s | 33 MB/s | 96%
+   d4)  21 MB/s | 21 MB/s | ~100%
 
-I will post only the sbp2 related patches to linux-scsi, the rest is
-going to linux1394-devel only.
+> copy a 700 MB file from IDE to SBP-2  (filesystem write, big file)
+> ------------------------------------
+> d1)  18 MB/s | 17 MB/s | 95%
+> d2)  25 MB/s | 18 MB/s | 71%
+> d3)  23 MB/s | 23 MB/s | 97%
+   d4)  18 MB/s | 18 MB/s | ~100%
 
-One big chunk of sbp2 updates is not included in this series of patches:
-The move of RBC handling into the scsi subsystem's command set layer.
-("[SCSI] TYPE_RBC cache fixes (sbp2.c affected)" plus Ben's additional
-cleanups.) I will post a separate updated patch with these changes soon
-which could go back again into -mm for public exposure. The huge delay
-for these changes has several reasons; one of them being the chronic
-breakage of sbp2 unplugging/unloading which basically made any tests of
-other code changes in sbp2 impossible.
+> untar Linux source from IDE to SBP-2  (filesystem write, small files)
+> ------------------------------------
+> d1)   9 MB/s |  8 MB/s | 87%
+> d2)  14 MB/s | 10 MB/s | 76%
+> d3)  15 MB/s | 14 MB/s | 95%
+   d4)  13 MB/s | 13 MB/s | ~100%
 
-Comments on single patches:
+> Conclusion: The question whether to use serialize_io=0 or =1 is not that 
+> important for S400 disks.
 
-3/13 ieee1394/sbp2: fixes for hot-unplug and module unloading
+The difference between serialize_io=0 or =1 drops even below the 
+tolerance of these benchmarks if run without gap count optimization, 
+i.e. without further tricks on top of the current drivers. Therefore the 
+default value of serialize_io is irrelevant for 1394a devices as long as 
+gap count optimization is not implemented. (I did not check CPU 
+utilization though which I consider a marginal factor.)
 
-If you test it on 2.6.14-rc1, it will actually not show the desired
-effect due to other, new breakage in the scsi core. I think I will post
-a variation of this patch for Linux 2.6.13.x due to its importance for
-all sbp2 users, and in order to demonstrate that these fixes work
-indeed. :-) Precursors of this patch were successfully tested by several
-people on 2.6.12 and 2.6.13-rcX. I hope the scsi core's issues in
-2.6.14-rc1 get sorted out eventually. Maybe they are already?
+> But it has considerable impact on S800 disks. 
 
-4/13 ieee1394/sbp2: safer default parameter
+This still holds true since pure 1394b buses are not affected by gap 
+count optimization. According to my results above, performance of S800 
+disks falls practically down into the range of S400 disks if 
+serialize_io=1 is used.
 
-See the current discussion of an evergreen in "Firewire HD Enclosure
-using Genesys chip" at linux1394-devel.
-
-5/13 ieee1394: fix for device detection
-
-Probably only a workaround, not the real fix. The problem can be
-reproduced whenever the bus has to be reset to enforce a CMC root node,
-e.g. by first joining two or more nodes, then adding the Linux node as
-the last one to the bus. I'd like to get this workaround out there since
-it is better than instructing users to "modprobe ieee1394
-disable_irm=1". I hope to be able to spend time on search for a real fix
-next month. However this patch has no negative side effects AFAICS,
-unlike the disable_irm workaround.
-
-Patches 7...13/13 (and most of 3/13) are backlog from svn.linux1394.org.
+(I guess though that there are still performance gains of S800 buses 
+compared to S400 for scenarios where more than 2 nodes are attached to 
+the bus and use it concurrently, despite serialize_io=1.)
 -- 
 Stefan Richter
--=====-=-=-= =--= =--=-
+-=====-=-=-= =--= =---=
 http://arcgraph.de/sr/
-
 
 
 
