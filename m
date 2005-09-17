@@ -1,74 +1,61 @@
-Message-Id: <200509172313.j8HNDAcH030500@einhorn.in-berlin.de>
+Message-Id: <200509172312.j8HNCNcH030458@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.14-rc1 5/13] ieee1394: fix for device detection
+Subject: [PATCH 2.6.14-rc1 4/13] ieee1394/sbp2: safer default parameter
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 17 16:14:18 2005
+Date: Sat Sep 17 16:13:06 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org, scjody@steamballoon.com, dan@dennedy.org
+Cc: linux-scsi@vger.kernel.org, bcollins@debian.org, scjody@steamballoon.com, dan@dennedy.org, James.Bottomley@SteelEye.com
 
-ieee1394/nodemgr:
-Units were not detected if the local IRM performed a bus reset. ("The root node
-is not cycle master capable; selecting a new root node and resetting...", often
-seen with iPods and other SBP-2 devices). Rearrange the order of IRM duties and
-node scanning. TODO: Audit the ROM caching and parsing code for underlying
-issues.
+sbp2:
+Set serialize_io=1 by default. This is safer and required by seemingly more and
+more hardware. It causes little or no performance loss for S400 devices.
+Performance of S800 1394b devices may drop by 25...30%. Therefore make the
+parameter's description and dmesg message clearer about performance impact.
+
+Update description of the max_speed parameter too. IEEE1394_SPEED_MAX is
+currently S800.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
 
- drivers/ieee1394/nodemgr.c |   19 +++++++++----------
- 1 files changed, 9 insertions(+), 10 deletions(-)
 
---- linux-2.6.14-rc1.orig/drivers/ieee1394/nodemgr.c	2005-09-13 05:12:09.000000000 +0200
-+++ linux-2.6.14-rc1/drivers/ieee1394/nodemgr.c	2005-09-17 18:12:08.000000000 +0200
-@@ -1438,9 +1438,13 @@ static int nodemgr_do_irm_duties(struct 
- 	if (host->busmgr_id == 0xffff && host->node_count > 1)
- 	{
- 		u16 root_node = host->node_count - 1;
--		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
+--- linux-2.6.14-rc1.orig/drivers/ieee1394/sbp2.c	2005-09-13 05:12:09.000000000 +0200
++++ linux-2.6.14-rc1/drivers/ieee1394/sbp2.c	2005-09-17 16:51:56.000000000 +0200
+@@ -97,16 +97,18 @@ static char version[] __devinitdata =
+  */
+ static int max_speed = IEEE1394_SPEED_MAX;
+ module_param(max_speed, int, 0644);
+-MODULE_PARM_DESC(max_speed, "Force max speed (3 = 800mb, 2 = 400mb default, 1 = 200mb, 0 = 100mb)");
++MODULE_PARM_DESC(max_speed, "Force max speed (3 = 800mb, 2 = 400mb, 1 = 200mb, 0 = 100mb)");
  
--		if (ne && ne->busopt.cmc)
-+		/* get cycle master capability flag from root node */
-+		if (host->is_cycmst ||
-+		    (!hpsb_read(host, LOCAL_BUS | root_node, get_hpsb_generation(host),
-+				(CSR_REGISTER_BASE + CSR_CONFIG_ROM + 2 * sizeof(quadlet_t)),
-+				&bc, sizeof(quadlet_t)) &&
-+		     be32_to_cpu(bc) & 1 << CSR_CMC_SHIFT))
- 			hpsb_send_phy_config(host, root_node, -1);
- 		else {
- 			HPSB_DEBUG("The root node is not cycle master capable; "
-@@ -1557,24 +1561,19 @@ static int nodemgr_host_thread(void *__h
- 			}
- 		}
+ /*
+  * Set serialize_io to 1 if you'd like only one scsi command sent
+  * down to us at a time (debugging). This might be necessary for very
+  * badly behaved sbp2 devices.
++ *
++ * TODO: Make this configurable per device.
+  */
+-static int serialize_io;
++static int serialize_io = 1;
+ module_param(serialize_io, int, 0444);
+-MODULE_PARM_DESC(serialize_io, "Serialize all I/O coming down from the scsi drivers (default = 0)");
++MODULE_PARM_DESC(serialize_io, "Serialize I/O coming from scsi drivers (default = 1, faster = 0)");
  
--		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
-+		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
-+		    !nodemgr_do_irm_duties(host, reset_cycles)) {
- 			reset_cycles++;
- 			up(&nodemgr_serialize);
- 			continue;
- 		}
-+		reset_cycles = 0;
+ /*
+  * Bump up max_sectors if you'd like to support very large sized
+@@ -2837,7 +2859,8 @@ static int sbp2_module_init(void)
  
- 		/* Scan our nodes to get the bus options and create node
- 		 * entries. This does not do the sysfs stuff, since that
- 		 * would trigger hotplug callbacks and such, which is a
- 		 * bad idea at this point. */
- 		nodemgr_node_scan(hi, generation);
--		if (!nodemgr_do_irm_duties(host, reset_cycles)) {
--			reset_cycles++;
--			up(&nodemgr_serialize);
--			continue;
--		}
--
--		reset_cycles = 0;
- 
- 		/* This actually does the full probe, with sysfs
- 		 * registration. */
+ 	/* Module load debug option to force one command at a time (serializing I/O) */
+ 	if (serialize_io) {
+-		SBP2_ERR("Driver forced to serialize I/O (serialize_io = 1)");
++		SBP2_INFO("Driver forced to serialize I/O (serialize_io=1)");
++		SBP2_INFO("Try serialize_io=0 for better performance");
+ 		scsi_driver_template.can_queue = 1;
+ 		scsi_driver_template.cmd_per_lun = 1;
+ 	}
 
 
 
