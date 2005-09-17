@@ -1,77 +1,54 @@
-Message-Id: <200509172311.j8HNAxcH030369@einhorn.in-berlin.de>
+Message-Id: <200509172310.j8HNA1cH030296@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.14-rc1 2/13] ieee1394: MAINTAINERS: change web link
+Subject: [PATCH 2.6.14-rc1 1/13] ieee1394: MAINTAINERS: add contacts for
+ sbp2
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Sep 17 16:12:00 2005
+Date: Sat Sep 17 16:11:10 2005
 Content-Type: TEXT/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org, scjody@steamballoon.com, dan@dennedy.org
+Cc: linux-scsi@vger.kernel.org, bcollins@debian.org, scjody@steamballoon.com, dan@dennedy.org, James.Bottomley@SteelEye.com
 
 MAINTAINERS:
-www.linux1394.org is currently offline. Point to the sourceforge site of the
-linux1394 project from where people may proceed to mailinglists.
+sbp2 driver is not orphaned.
 
+Acked-by: Ben Collins <bcollins@debian.org>
+Acked-by: Jody McIntyre <scjody@steamballoon.com>
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 
---- linux-2.6.14-rc1/MAINTAINERS.bak	2005-09-17 15:30:50.000000000 +0200
-+++ linux-2.6.14-rc1/MAINTAINERS	2005-09-17 15:42:41.000000000 +0200
-@@ -1148,7 +1148,7 @@ S:	Maintained
- 
- IEEE 1394 ETHERNET (eth1394)
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
+--- linux-2.6.14-rc1.orig/MAINTAINERS	2005-09-13 05:12:09.000000000 +0200
++++ linux-2.6.14-rc1/MAINTAINERS	2005-09-17 15:30:50.000000000 +0200
+@@ -1151,11 +1151,6 @@ L:	linux1394-devel@lists.sourceforge.net
+ W:	http://www.linux1394.org/
  S:	Orphan
  
+-IEEE 1394 SBP2
+-L:	linux1394-devel@lists.sourceforge.net
+-W:	http://www.linux1394.org/
+-S:	Orphan
+-
  IEEE 1394 SUBSYSTEM
-@@ -1157,7 +1157,7 @@ M:	bcollins@debian.org
- P:	Jody McIntyre
- M:	scjody@steamballoon.com
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
+ P:	Ben Collins
+ M:	bcollins@debian.org
+@@ -1190,6 +1185,15 @@ L:	linux1394-devel@lists.sourceforge.net
+ W:	http://www.linux1394.org/
  S:	Maintained
  
- IEEE 1394 OHCI DRIVER
-@@ -1166,14 +1166,14 @@ M:	bcollins@debian.org
- P:	Jody McIntyre
- M:	scjody@steamballoon.com
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
- S:	Maintained
- 
- IEEE 1394 PCILYNX DRIVER
- P:	Jody McIntyre
- M:	scjody@steamballoon.com
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
- S:	Maintained
- 
- IEEE 1394 RAW I/O DRIVER
-@@ -1182,7 +1182,7 @@ M:	bcollins@debian.org
- P:	Dan Dennedy
- M:	dan@dennedy.org
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
- S:	Maintained
- 
- IEEE 1394 SBP2
-@@ -1191,7 +1191,7 @@ M:	bcollins@debian.org
- P:	Stefan Richter
- M:	stefanr@s5r6.in-berlin.de
- L:	linux1394-devel@lists.sourceforge.net
--W:	http://www.linux1394.org/
-+W:	http://sourceforge.net/projects/linux1394
- S:	Maintained
- 
++IEEE 1394 SBP2
++P:	Ben Collins
++M:	bcollins@debian.org
++P:	Stefan Richter
++M:	stefanr@s5r6.in-berlin.de
++L:	linux1394-devel@lists.sourceforge.net
++W:	http://www.linux1394.org/
++S:	Maintained
++
  IMS TWINTURBO FRAMEBUFFER DRIVER
+ P:	Paul Mundt
+ M:	lethal@chaoticdreams.org
 
 
 
