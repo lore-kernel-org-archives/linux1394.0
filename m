@@ -1,63 +1,106 @@
-From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH 2.6.14-rc1 0/13] ieee1394: fixes and cleanups
-Message-ID: <20050921015544.GC25668@swissdisk.com>
-References: <200509172308.j8HN8ZcH030215@einhorn.in-berlin.de> <20050920213121.GB1114@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@steamballoon.com>
+Subject: Re: [PATCH 2.6.14-rc1 2/13] ieee1394: MAINTAINERS: change web link
+Message-ID: <20050921005118.GH1114@conscoop.ottawa.on.ca>
+References: <200509172311.j8HNAxcH030369@einhorn.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <20050920213121.GB1114@conscoop.ottawa.on.ca>
+In-Reply-To: <200509172311.j8HNAxcH030369@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 20 20:03:39 2005
+Date: Tue Sep 20 17:53:41 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@steamballoon.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, dan@dennedy.org
 
-(trimmed cc list)
+Hi Stefan,
 
-Right now, I'd just want them pushed to Linus and Andrew, since ETA on
-getting linux1394.org back up is undetermined.
+On Sun, Sep 18, 2005 at 01:10:57AM +0200, Stefan Richter wrote:
+> MAINTAINERS:
+> www.linux1394.org is currently offline. Point to the sourceforge site of the
+> linux1394 project from where people may proceed to mailinglists.
 
-I'm in the middle of a move, so hopefully after that's done I can just get
-a git repo setup on kernel.org for us to use. I'll control the main repo,
-and just pull stuff from you guys (Jody, Stefan, Dan, and whoever else).
+OK, this seems a bit odd to me.  Can't we get something[*] up at
+www.linux1394.org up relatively soon?  I can do it within a few hours if
+someone can add an entry to the working nameserver (ns.swissdisk.com) or
+within 48 hours if these nameservers need to be changed.  Of course, Ben
+has to do either of these (or give someone else access..)  That seems
+better than changing MAINTAINERS temporarily over this issue.
 
-Andrew can pull directly from there.
+BTW sorry for my inattention to this issue.  I assumed it was just SVN
+that was down (which I'm used to :) since I haven't needed the website
+lately.
 
-FYI, linux1394.org has been offered a colo for free, but I'm not sure
-what's taking so long to set it up. Only thing I can do is wait.
+[*] links to mailing list archives, sf.net, and your SVN mirror would be
+a good start...
 
-On Tue, Sep 20, 2005 at 05:31:21PM -0400, Jody McIntyre wrote:
-> Stefan,
+Cheers,
+Jody
+
+
+
 > 
-> Do you have any strong feelings as to what we should do with these
-> patches?  My practice has been to send them to akpm for testing in -mm,
-> then to Linus after 2 weeks.  All the fixes are for fairly longstanding
-> issues AFAICT, so probably not urgent enough to skip that.  In any case,
-> they should be sent in by Ben or myself, to avoid confusing people :)
-> 
-> Ben,
-> 
-> You indicated that you want to handle merges like this from now on.  Is
-> that still the case?
-> 
-> Jody
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > 
 > 
-> -------------------------------------------------------
-> SF.Net email is sponsored by:
-> Tame your development challenges with Apache's Geronimo App Server. Download
-> it for free - -and be entered to win a 42" plasma tv or your very own
-> Sony(tm)PSP.  Click here to play: http://sourceforge.net/geronimo.php
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> --- linux-2.6.14-rc1/MAINTAINERS.bak	2005-09-17 15:30:50.000000000 +0200
+> +++ linux-2.6.14-rc1/MAINTAINERS	2005-09-17 15:42:41.000000000 +0200
+> @@ -1148,7 +1148,7 @@ S:	Maintained
+>  
+>  IEEE 1394 ETHERNET (eth1394)
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Orphan
+>  
+>  IEEE 1394 SUBSYSTEM
+> @@ -1157,7 +1157,7 @@ M:	bcollins@debian.org
+>  P:	Jody McIntyre
+>  M:	scjody@steamballoon.com
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Maintained
+>  
+>  IEEE 1394 OHCI DRIVER
+> @@ -1166,14 +1166,14 @@ M:	bcollins@debian.org
+>  P:	Jody McIntyre
+>  M:	scjody@steamballoon.com
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Maintained
+>  
+>  IEEE 1394 PCILYNX DRIVER
+>  P:	Jody McIntyre
+>  M:	scjody@steamballoon.com
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Maintained
+>  
+>  IEEE 1394 RAW I/O DRIVER
+> @@ -1182,7 +1182,7 @@ M:	bcollins@debian.org
+>  P:	Dan Dennedy
+>  M:	dan@dennedy.org
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Maintained
+>  
+>  IEEE 1394 SBP2
+> @@ -1191,7 +1191,7 @@ M:	bcollins@debian.org
+>  P:	Stefan Richter
+>  M:	stefanr@s5r6.in-berlin.de
+>  L:	linux1394-devel@lists.sourceforge.net
+> -W:	http://www.linux1394.org/
+> +W:	http://sourceforge.net/projects/linux1394
+>  S:	Maintained
+>  
+>  IMS TWINTURBO FRAMEBUFFER DRIVER
+> 
 
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
 
 
 
