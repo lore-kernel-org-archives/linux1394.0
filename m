@@ -1,28 +1,39 @@
-Message-ID: <4330A27B.9010209@s5r6.in-berlin.de>
+Message-Id: <200509202251.j8KMoxxw026608@einhorn.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [correction] [PATCH 2.6.14-rc1 6/13] ieee1394: trivial
+ optimization
+In-Reply-To: <20050920213135.GC1114@conscoop.ottawa.on.ca>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2.6.14-rc1 0/13] ieee1394: fixes and cleanups
-References: <200509172308.j8HN8ZcH030215@einhorn.in-berlin.de> <20050920213121.GB1114@conscoop.ottawa.on.ca> <43309010.6010205@s5r6.in-berlin.de>
-In-Reply-To: <43309010.6010205@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Sep 20 17:02:03 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Sep 20 15:52:32 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: bcollins@debian.org, dan@dennedy.org, scjody@steamballoon.com
 
-I promised:
-> to produce a patch against the then latest -rc or -rc-mm with these 
-> changes as soon as I have the time;
+ieee1394/nodemgr:
+Skip a superfluous pause that occured when the config ROM of a node was scanned
+unsuccessfully.
 
-Also on my to-do list: Complete the small patch that adds support for 
-link speed < phy speed || 1394b phy < S800; figure out what the 
-underlying cause of the problem is that the disable_irm workaround and 
-patch 5/13 address; and more.
--- 
-Stefan Richter
--=====-=-=-= =--= =-=-=
-http://arcgraph.de/sr/
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+--- linux-2.6.14-rc1.orig/drivers/ieee1394/nodemgr.c	2005-09-13 05:12:09.000000000 +0200
++++ linux-2.6.14-rc1/drivers/ieee1394/nodemgr.c	2005-09-17 19:19:49.000000000 +0200
+@@ -64,10 +64,10 @@ static int nodemgr_bus_read(struct csr12
+ 	struct nodemgr_csr_info *ci = (struct nodemgr_csr_info*)__ci;
+ 	int i, ret = 0;
+ 
+-	for (i = 0; i < 3; i++) {
++	for (i = 1; ; i++) {
+ 		ret = hpsb_read(ci->host, ci->nodeid, ci->generation, addr,
+ 				buffer, length);
+-		if (!ret)
++		if (!ret || i == 3)
+ 			break;
+ 
+ 		if (msleep_interruptible(334))
+
 
 
 
