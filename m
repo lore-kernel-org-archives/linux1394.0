@@ -1,110 +1,28 @@
-From: Jody McIntyre <scjody@steamballoon.com>
-Subject: Re: [PATCH 2.6.14-rc1 11/13] eth1394: workaround for 1394b cards
-Message-ID: <20050921185844.GN1114@conscoop.ottawa.on.ca>
-References: <200509172318.j8HNIgcH030784@einhorn.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <200509172318.j8HNIgcH030784@einhorn.in-berlin.de>
+Message-ID: <43319733.4020006@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [correction] [PATCH 2.6.14-rc1 6/13] ieee1394: trivial optimization
+References: <20050920213135.GC1114@conscoop.ottawa.on.ca> <200509202251.j8KMoxxw026608@einhorn.in-berlin.de> <20050921151028.GK1114@conscoop.ottawa.on.ca>
+In-Reply-To: <20050921151028.GK1114@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 21 12:01:52 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Sep 21 10:26:25 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, dan@dennedy.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Sep 18, 2005 at 01:18:40AM +0200, Stefan Richter wrote:
-> [...]
+> On Wed, Sep 21, 2005 at 12:50:56AM +0200, Stefan Richter wrote:
+>> ieee1394/nodemgr:
+>> Skip a superfluous pause that occured when the config ROM of a node
+>> was scanned unsuccessfully.
 
-> @@ -222,8 +222,8 @@ static int ether1394_open (struct net_de
->  		/* we'll try again */
->  		priv->iso = hpsb_iso_recv_init(priv->host,
->  					       ETHER1394_GASP_BUFFERS * 2 *
-> -					       (1 << (priv->host->csr.max_rec +
-> -						      1)),
-> +					       // XXX Workaround limitation in rawiso
-> +					       min(2048, (1 << (priv->host->csr.max_rec + 1))),
->  					       ETHER1394_GASP_BUFFERS,
-
-I see several problems here:
- - does not respect 80 character "limit"
- - hardcodes 2048, which isn't even correct for all architectures
- - code is duplicated in 2 places
- - uses C99 comment
-
-How about the following patch instead, or if you don't like using
-#define, declaring a variable to hold the size.
-
-
-eth1394:
-Workaround limitation in rawiso routines. Required with 1394b cards on
-architectures where PAGE_SIZE is 4096.  Based on a previous patch
-by Ben Collins.
-
-Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
-
-Index: linux-2.6.13/drivers/ieee1394/eth1394.c
-===================================================================
---- linux-2.6.13.orig/drivers/ieee1394/eth1394.c
-+++ linux-2.6.13/drivers/ieee1394/eth1394.c
-@@ -89,7 +89,7 @@
- #define TRACE() printk(KERN_ERR "%s:%s[%d] ---- TRACE\n", driver_name, __FUNCTION__, __LINE__)
- 
- static char version[] __devinitdata =
--	"$Rev: 1264 $ Ben Collins <bcollins@debian.org>";
-+	"$Rev: 1312 $ Ben Collins <bcollins@debian.org>";
- 
- struct fragment_info {
- 	struct list_head list;
-@@ -220,10 +220,7 @@ static int ether1394_open (struct net_de
- 	/* Something bad happened, don't even try */
- 	if (priv->bc_state == ETHER1394_BC_ERROR) {
- 		/* we'll try again */
--		priv->iso = hpsb_iso_recv_init(priv->host,
--					       ETHER1394_GASP_BUFFERS * 2 *
--					       (1 << (priv->host->csr.max_rec +
--						      1)),
-+		priv->iso = hpsb_iso_recv_init(priv->host, ISO_BUF_SIZE,
- 					       ETHER1394_GASP_BUFFERS,
- 					       priv->broadcast_channel,
- 					       HPSB_ISO_DMA_PACKET_PER_BUFFER,
-@@ -635,8 +632,8 @@ static void ether1394_add_host (struct h
- 	 * be checked when the eth device is opened. */
- 	priv->broadcast_channel = host->csr.broadcast_channel & 0x3f;
- 
--	priv->iso = hpsb_iso_recv_init(host, (ETHER1394_GASP_BUFFERS * 2 *
--					      (1 << (host->csr.max_rec + 1))),
-+	printk("BUF_SIZE: %d\n", ISO_BUF_SIZE);
-+	priv->iso = hpsb_iso_recv_init(host, ISO_BUF_SIZE,
- 				       ETHER1394_GASP_BUFFERS,
- 				       priv->broadcast_channel,
- 				       HPSB_ISO_DMA_PACKET_PER_BUFFER,
-@@ -1770,7 +1767,7 @@ fail:
- static void ether1394_get_drvinfo(struct net_device *dev, struct ethtool_drvinfo *info)
- {
- 	strcpy (info->driver, driver_name);
--	strcpy (info->version, "$Rev: 1264 $");
-+	strcpy (info->version, "$Rev: 1312 $");
- 	/* FIXME XXX provide sane businfo */
- 	strcpy (info->bus_info, "ieee1394");
- }
-Index: linux-2.6.13/drivers/ieee1394/eth1394.h
-===================================================================
---- linux-2.6.13.orig/drivers/ieee1394/eth1394.h
-+++ linux-2.6.13/drivers/ieee1394/eth1394.h
-@@ -44,6 +44,12 @@
- 
- #define ETHER1394_GASP_BUFFERS 16
- 
-+/* rawiso buffer size - due to a limitation in rawiso, we must limit each
-+ * GASP buffer to be less than PAGE_SIZE. */
-+#define ISO_BUF_SIZE	ETHER1394_GASP_BUFFERS *                               \
-+				min((unsigned int)PAGE_SIZE,                   \
-+				    2 * (1U << (priv->host->csr.max_rec + 1)))
-+
- /* Node set == 64 */
- #define NODE_SET			(ALL_NODES + 1)
- 
+This does not only happen if a link is for some reason unresponsive, but 
+also if a node without link wrongly enables its "link active" self ID 
+flag. A GWCTech 6-port hub does this.
+-- 
+Stefan Richter
+-=====-=-=-= =--= =-=-=
+http://arcgraph.de/sr/
 
 
 
