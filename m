@@ -1,137 +1,121 @@
-Message-ID: <4331BB7A.6060503@linuxfreak.ca>
-From: Patrick McLean <chutzpah@linuxfreak.ca>
-MIME-Version: 1.0
-Subject: sbp2 fixes for 2.6.14
-Content-Type: multipart/mixed;
- boundary="------------050401060806080206040509"
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH 2.6.14-rc1 11/13] eth1394: workaround for 1394b cards
+Message-ID: <20050921184208.GA7604@swissdisk.com>
+References: <200509172318.j8HNIgcH030784@einhorn.in-berlin.de> <20050921185844.GN1114@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20050921185844.GN1114@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 21 12:59:33 2005
+Date: Wed Sep 21 12:50:19 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@steamballoon.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, dan@dennedy.org
 
-This is a multi-part message in MIME format.
---------------050401060806080206040509
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+That looks fine.
 
-Hi, I noticed that there was recently a discussion about 2.6.14 sbp2 
-fixes, I picked up this on this mailing list a few weeks ago, and I am 
-not sure if it made it into anybody's queue. It fixes some problems 
-detecting certain drives (LaCie 1TB drives randomly stop working without 
-  it).
+Signed-off-by: Ben Collins <bcollins@debian.org>
 
---------------050401060806080206040509
-Content-Type: text/x-patch;
- name="ieee1394-nodemgr-detect-fix.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="ieee1394-nodemgr-detect-fix.patch"
+On Wed, Sep 21, 2005 at 02:58:44PM -0400, Jody McIntyre wrote:
+> On Sun, Sep 18, 2005 at 01:18:40AM +0200, Stefan Richter wrote:
+> > [...]
+> 
+> > @@ -222,8 +222,8 @@ static int ether1394_open (struct net_de
+> >  		/* we'll try again */
+> >  		priv->iso = hpsb_iso_recv_init(priv->host,
+> >  					       ETHER1394_GASP_BUFFERS * 2 *
+> > -					       (1 << (priv->host->csr.max_rec +
+> > -						      1)),
+> > +					       // XXX Workaround limitation in rawiso
+> > +					       min(2048, (1 << (priv->host->csr.max_rec + 1))),
+> >  					       ETHER1394_GASP_BUFFERS,
+> 
+> I see several problems here:
+>  - does not respect 80 character "limit"
+>  - hardcodes 2048, which isn't even correct for all architectures
+>  - code is duplicated in 2 places
+>  - uses C99 comment
+> 
+> How about the following patch instead, or if you don't like using
+> #define, declaring a variable to hold the size.
+> 
+> 
+> eth1394:
+> Workaround limitation in rawiso routines. Required with 1394b cards on
+> architectures where PAGE_SIZE is 4096.  Based on a previous patch
+> by Ben Collins.
+> 
+> Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
+> 
+> Index: linux-2.6.13/drivers/ieee1394/eth1394.c
+> ===================================================================
+> --- linux-2.6.13.orig/drivers/ieee1394/eth1394.c
+> +++ linux-2.6.13/drivers/ieee1394/eth1394.c
+> @@ -89,7 +89,7 @@
+>  #define TRACE() printk(KERN_ERR "%s:%s[%d] ---- TRACE\n", driver_name, __FUNCTION__, __LINE__)
+>  
+>  static char version[] __devinitdata =
+> -	"$Rev: 1264 $ Ben Collins <bcollins@debian.org>";
+> +	"$Rev: 1312 $ Ben Collins <bcollins@debian.org>";
+>  
+>  struct fragment_info {
+>  	struct list_head list;
+> @@ -220,10 +220,7 @@ static int ether1394_open (struct net_de
+>  	/* Something bad happened, don't even try */
+>  	if (priv->bc_state == ETHER1394_BC_ERROR) {
+>  		/* we'll try again */
+> -		priv->iso = hpsb_iso_recv_init(priv->host,
+> -					       ETHER1394_GASP_BUFFERS * 2 *
+> -					       (1 << (priv->host->csr.max_rec +
+> -						      1)),
+> +		priv->iso = hpsb_iso_recv_init(priv->host, ISO_BUF_SIZE,
+>  					       ETHER1394_GASP_BUFFERS,
+>  					       priv->broadcast_channel,
+>  					       HPSB_ISO_DMA_PACKET_PER_BUFFER,
+> @@ -635,8 +632,8 @@ static void ether1394_add_host (struct h
+>  	 * be checked when the eth device is opened. */
+>  	priv->broadcast_channel = host->csr.broadcast_channel & 0x3f;
+>  
+> -	priv->iso = hpsb_iso_recv_init(host, (ETHER1394_GASP_BUFFERS * 2 *
+> -					      (1 << (host->csr.max_rec + 1))),
+> +	printk("BUF_SIZE: %d\n", ISO_BUF_SIZE);
+> +	priv->iso = hpsb_iso_recv_init(host, ISO_BUF_SIZE,
+>  				       ETHER1394_GASP_BUFFERS,
+>  				       priv->broadcast_channel,
+>  				       HPSB_ISO_DMA_PACKET_PER_BUFFER,
+> @@ -1770,7 +1767,7 @@ fail:
+>  static void ether1394_get_drvinfo(struct net_device *dev, struct ethtool_drvinfo *info)
+>  {
+>  	strcpy (info->driver, driver_name);
+> -	strcpy (info->version, "$Rev: 1264 $");
+> +	strcpy (info->version, "$Rev: 1312 $");
+>  	/* FIXME XXX provide sane businfo */
+>  	strcpy (info->bus_info, "ieee1394");
+>  }
+> Index: linux-2.6.13/drivers/ieee1394/eth1394.h
+> ===================================================================
+> --- linux-2.6.13.orig/drivers/ieee1394/eth1394.h
+> +++ linux-2.6.13/drivers/ieee1394/eth1394.h
+> @@ -44,6 +44,12 @@
+>  
+>  #define ETHER1394_GASP_BUFFERS 16
+>  
+> +/* rawiso buffer size - due to a limitation in rawiso, we must limit each
+> + * GASP buffer to be less than PAGE_SIZE. */
+> +#define ISO_BUF_SIZE	ETHER1394_GASP_BUFFERS *                               \
+> +				min((unsigned int)PAGE_SIZE,                   \
+> +				    2 * (1U << (priv->host->csr.max_rec + 1)))
+> +
+>  /* Node set == 64 */
+>  #define NODE_SET			(ALL_NODES + 1)
+>  
 
---- linux-2.6.13-rc6-git13-orig/drivers/ieee1394/nodemgr.c	2005-08-23 12:20:30.000000000 -0400
-+++ linux-2.6.13-rc6-git13/drivers/ieee1394/nodemgr.c	2005-08-23 12:24:14.000000000 -0400
-@@ -1134,6 +1134,25 @@
- }
- 
- 
-+static int nodemgr_ne_has_pdrv(struct node_entry *ne)
-+{
-+       struct class_device *cdev;
-+       struct unit_directory *ud;
-+       int ret = 0;
-+
-+       down_read(&ne->device.bus->subsys.rwsem);
-+       list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
-+               ud = container_of(cdev, struct unit_directory, class_dev);
-+               if (ud->ne == ne && ud->device.driver) {
-+                       ret = 1;
-+                       break;
-+               }
-+       }
-+       up_read(&ne->device.bus->subsys.rwsem);
-+       return ret;
-+}
-+
-+
- /*
-  * This function updates nodes that were present on the bus before the
-  * reset and still are after the reset.  The nodeid and the config rom
-@@ -1145,6 +1164,8 @@
- 				struct host_info *hi, nodeid_t nodeid,
- 				unsigned int generation)
- {
-+	u8 businfo_gen = (be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf;
-+	
- 	if (ne->nodeid != nodeid) {
- 		HPSB_DEBUG("Node changed: " NODE_BUS_FMT " -> " NODE_BUS_FMT,
- 			   NODE_BUS_ARGS(ne->host, ne->nodeid),
-@@ -1152,13 +1173,19 @@
- 		ne->nodeid = nodeid;
- 	}
- 
--	if (ne->busopt.generation != ((be32_to_cpu(csr->bus_info_data[2]) >> 4) & 0xf)) {
-+       /* The node's config ROM generation has changed, or the ROM generation
-+        * is zero and we assume that the ROM may have changed if we bound no
-+        * protocol driver to the node yet.
-+        * XXX: If !businfo_gen, we should better compare last and current csr
-+        * before destroying everything here.  */
-+       if (ne->busopt.generation != businfo_gen || !nodemgr_ne_has_pdrv(ne)) {
-+               HPSB_DEBUG("Redo node " NODE_BUS_FMT,
-+                          NODE_BUS_ARGS(ne->host, nodeid));
-+
- 		kfree(ne->csr->private);
- 		csr1212_destroy_csr(ne->csr);
- 		ne->csr = csr;
- 
--		/* If the node's configrom generation has changed, we
--		 * unregister all the unit directories. */
- 		nodemgr_remove_uds(ne);
- 
- 		nodemgr_update_bus_options(ne);
-@@ -1430,9 +1457,12 @@
- 	if (host->busmgr_id == 0xffff && host->node_count > 1)
- 	{
- 		u16 root_node = host->node_count - 1;
--		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
- 
--		if (ne && ne->busopt.cmc)
-+		if (host->is_cycmst ||
-+		    (!hpsb_read(host, LOCAL_BUS | root_node, get_hpsb_generation(host),
-+				(CSR_REGISTER_BASE + CSR_CONFIG_ROM + 2 * sizeof(quadlet_t)),
-+				&bc, sizeof(quadlet_t)) &&
-+		     be32_to_cpu(bc) & 1 << CSR_CMC_SHIFT))
- 			hpsb_send_phy_config(host, root_node, -1);
- 		else {
- 			HPSB_DEBUG("The root node is not cycle master capable; "
-@@ -1549,24 +1579,19 @@
- 			}
- 		}
- 
--		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
-+		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
-+		    !nodemgr_do_irm_duties(host, reset_cycles)) {
- 			reset_cycles++;
- 			up(&nodemgr_serialize);
- 			continue;
- 		}
-+		reset_cycles = 0;
- 
- 		/* Scan our nodes to get the bus options and create node
- 		 * entries. This does not do the sysfs stuff, since that
- 		 * would trigger hotplug callbacks and such, which is a
- 		 * bad idea at this point. */
- 		nodemgr_node_scan(hi, generation);
--		if (!nodemgr_do_irm_duties(host, reset_cycles)) {
--			reset_cycles++;
--			up(&nodemgr_serialize);
--			continue;
--		}
--
--		reset_cycles = 0;
- 
- 		/* This actually does the full probe, with sysfs
- 		 * registration. */
-
---------------050401060806080206040509--
+-- 
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
