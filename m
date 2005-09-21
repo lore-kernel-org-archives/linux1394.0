@@ -1,29 +1,40 @@
-From: Ben Collins <bcollins@debian.org>
+Message-ID: <43310610.4040401@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH 2.6.14-rc1 2/13] ieee1394: MAINTAINERS: change web link
-Message-ID: <20050921110437.GB1262@swissdisk.com>
-References: <200509172311.j8HNAxcH030369@einhorn.in-berlin.de> <20050921005118.GH1114@conscoop.ottawa.on.ca> <43310610.4040401@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <43310610.4040401@s5r6.in-berlin.de>
+References: <200509172311.j8HNAxcH030369@einhorn.in-berlin.de> <20050921005118.GH1114@conscoop.ottawa.on.ca>
+In-Reply-To: <20050921005118.GH1114@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Sep 21 05:12:48 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Sep 21 00:06:47 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jody McIntyre <scjody@steamballoon.com>, dan@dennedy.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@steamballoon.com>, bcollins@debian.org, dan@dennedy.org
 
-> People started to wonder whether the whole project was dead. Anyway, the 
-> FAQ, compatibilty database, links to utilities etc. should come back 
-> _some_ day.
+Jody McIntyre wrote:
+> On Sun, Sep 18, 2005 at 01:10:57AM +0200, Stefan Richter wrote:
+>>MAINTAINERS:
+>>www.linux1394.org is currently offline. Point to the sourceforge site of the
+>>linux1394 project from where people may proceed to mailinglists.
+> 
+> OK, this seems a bit odd to me.
 
-The HCL is the main resource I want to see back up.
+Well, in light of your propositions for a temporary solution and since 
+there is a plan for the permanent solution for www.linux1394.org 
+(although without deadline), I'm inclined to drop this patch.
 
+[...]
+> I assumed it was just SVN that was down (which I'm used to :)
+> since I haven't needed the website lately.
+
+People started to wonder whether the whole project was dead. Anyway, the 
+FAQ, compatibilty database, links to utilities etc. should come back 
+_some_ day.
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
+Stefan Richter
+-=====-=-=-= =--= =-=-=
+http://arcgraph.de/sr/
 
 
 
