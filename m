@@ -1,95 +1,40 @@
-From: Jody McIntyre <scjody@steamballoon.com>
 Subject: Re: [PATCH 2.6.14-rc1 11/13] eth1394: workaround for 1394b cards
-Message-ID: <20050922165506.GT1114@conscoop.ottawa.on.ca>
-References: <200509172318.j8HNIgcH030784@einhorn.in-berlin.de> <20050921185844.GN1114@conscoop.ottawa.on.ca> <4331BC59.2080201@s5r6.in-berlin.de> <1127354978.8824.4.camel@mightymouse>
+From: Steve Kinneberg <kberg@pobox.com>
+In-Reply-To: <4331BC59.2080201@s5r6.in-berlin.de>
+References: <200509172318.j8HNIgcH030784@einhorn.in-berlin.de>
+	 <20050921185844.GN1114@conscoop.ottawa.on.ca>
+	 <4331BC59.2080201@s5r6.in-berlin.de>
+Message-Id: <1127354978.8824.4.camel@mightymouse>
 Mime-Version: 1.0
-In-Reply-To: <1127354978.8824.4.camel@mightymouse>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 09:59:09 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Wed Sep 21 19:10:30 2005
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Steve Kinneberg <kberg@pobox.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jody McIntyre <scjody@steamballoon.com>, bcollins@debian.org
 
-On Wed, Sep 21, 2005 at 07:09:38PM -0700, Steve Kinneberg wrote:
+On Wed, 2005-09-21 at 22:02 +0200, Stefan Richter wrote:
+> Jody McIntyre wrote:
+> > +#define ISO_BUF_SIZE	ETHER1394_GASP_BUFFERS *                               \
+> > +				min((unsigned int)PAGE_SIZE,                   \
+> > +				    2 * (1U << (priv->host->csr.max_rec + 1)))
+> 
+> Or
+> 
+> #define ISO_BUF_SIZE(priv) ETHER1394_GASP_BUFFERS * 
+>                              \
+>                             min((unsigned int)PAGE_SIZE,                \
+>                             2 * (1U << ((priv)->host->csr.max_rec + 1)))
+> 
+> to make it really by the book. :-)
 
-> Might I suggest a name like ETHER1394_GASP_BUF_SIZE instead of
-> ISO_BUF_SIZE?  ISO_BUF_SIZE sounds more generic than it is.
+Might I suggest a name like ETHER1394_GASP_BUF_SIZE instead of
+ISO_BUF_SIZE?  ISO_BUF_SIZE sounds more generic than it is.
 
-How about ETHER1394_ISO_BUF_SIZE?  I don't like GASP_BUF_SIZE because
-we've already multiplied by GASP_BUFFERS.
+-- 
+Steve Kinneberg
 
-
-eth1394:
-Workaround limitation in rawiso routines. Required with 1394b cards on
-architectures where PAGE_SIZE is 4096.  Based on a previous patch
-by Ben Collins.
-
-Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
-
-Index: linux-2.6.13/drivers/ieee1394/eth1394.c
-===================================================================
---- linux-2.6.13.orig/drivers/ieee1394/eth1394.c
-+++ linux-2.6.13/drivers/ieee1394/eth1394.c
-@@ -89,7 +89,7 @@
- #define TRACE() printk(KERN_ERR "%s:%s[%d] ---- TRACE\n", driver_name, __FUNCTION__, __LINE__)
- 
- static char version[] __devinitdata =
--	"$Rev: 1264 $ Ben Collins <bcollins@debian.org>";
-+	"$Rev: 1312 $ Ben Collins <bcollins@debian.org>";
- 
- struct fragment_info {
- 	struct list_head list;
-@@ -221,9 +221,7 @@ static int ether1394_open (struct net_de
- 	if (priv->bc_state == ETHER1394_BC_ERROR) {
- 		/* we'll try again */
- 		priv->iso = hpsb_iso_recv_init(priv->host,
--					       ETHER1394_GASP_BUFFERS * 2 *
--					       (1 << (priv->host->csr.max_rec +
--						      1)),
-+					       ETHER1394_ISO_BUF_SIZE,
- 					       ETHER1394_GASP_BUFFERS,
- 					       priv->broadcast_channel,
- 					       HPSB_ISO_DMA_PACKET_PER_BUFFER,
-@@ -635,8 +633,8 @@ static void ether1394_add_host (struct h
- 	 * be checked when the eth device is opened. */
- 	priv->broadcast_channel = host->csr.broadcast_channel & 0x3f;
- 
--	priv->iso = hpsb_iso_recv_init(host, (ETHER1394_GASP_BUFFERS * 2 *
--					      (1 << (host->csr.max_rec + 1))),
-+	priv->iso = hpsb_iso_recv_init(host,
-+				       ETHER1394_ISO_BUF_SIZE,
- 				       ETHER1394_GASP_BUFFERS,
- 				       priv->broadcast_channel,
- 				       HPSB_ISO_DMA_PACKET_PER_BUFFER,
-@@ -1770,7 +1768,7 @@ fail:
- static void ether1394_get_drvinfo(struct net_device *dev, struct ethtool_drvinfo *info)
- {
- 	strcpy (info->driver, driver_name);
--	strcpy (info->version, "$Rev: 1264 $");
-+	strcpy (info->version, "$Rev: 1312 $");
- 	/* FIXME XXX provide sane businfo */
- 	strcpy (info->bus_info, "ieee1394");
- }
-Index: linux-2.6.13/drivers/ieee1394/eth1394.h
-===================================================================
---- linux-2.6.13.orig/drivers/ieee1394/eth1394.h
-+++ linux-2.6.13/drivers/ieee1394/eth1394.h
-@@ -44,6 +44,12 @@
- 
- #define ETHER1394_GASP_BUFFERS 16
- 
-+/* rawiso buffer size - due to a limitation in rawiso, we must limit each
-+ * GASP buffer to be less than PAGE_SIZE. */
-+#define ETHER1394_ISO_BUF_SIZE	ETHER1394_GASP_BUFFERS *                        \
-+				   min((unsigned int)PAGE_SIZE,                 \
-+				       2 * (1U << (priv->host->csr.max_rec + 1)))
-+
- /* Node set == 64 */
- #define NODE_SET			(ALL_NODES + 1)
- 
 
 
 
