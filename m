@@ -1,91 +1,63 @@
-Message-Id: <20050922232527.822091000@conifer.conscoop.ottawa.on.ca>
+Message-Id: <20050922232530.911725000@conifer.conscoop.ottawa.on.ca>
 References: <20050922232437.426645000@conifer.conscoop.ottawa.on.ca>
 From: scjody@modernduck.com
-Subject: [patch 04/10] provide MODALIAS= enviroment variable to autoload ieee1394 modules via udev
+Subject: [patch 07/10] late spinlock initialization in ieee1394/ohci
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 16:28:25 2005
+Date: Thu Sep 22 16:28:24 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=add_modalias.patch
+Content-Disposition: inline; filename=late_spinlock_initialization.patch
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
 
-tree 42dca9f6fb039abcde575b377ffd29ce4e29b1ca
-parent 736c7b808f38f3bb72941345e11e236ec65dec3d
-author Olaf Hering <olh@suse.de> Wed, 07 Sep 2005 05:18:18 -0700
-committer Linus Torvalds <torvalds@g5.osdl.org> Thu, 08 Sep 2005 06:57:41 -0700
+tree 986c5aa31761cbc186b4de7b410d539633f5ceb1
+parent a46206e74e1897bf34d6b58f0991a0d6f3797e27
+author Al Viro <viro@parcelfarce.linux.theplanet.co.uk> Thu, 25 Aug 2005 23:13:14 +0100
+committer Linus Torvalds <torvalds@g5.osdl.org> Sat, 27 Aug 2005 06:30:30 -0700
 
-[PATCH] provide MODALIAS= enviroment variable to autoload ieee1394 modules via udev
+[PATCH] late spinlock initialization in ieee1394/ohci
 
-https://bugzilla.novell.com/show_bug.cgi?id=103746
+spinlock used in irq handler should be initialized before registering
+irq, even if we know that our device has interrupts disabled; handler
+is registered shared and taking spinlock is done unconditionally.  As
+it is, we can and do get oopsen on boot for some configuration, depending
+on irq routing - I've got a reproducer.
 
-Old 2.6.13 hotplug enviroment for 'plug in firewire disk' event:
-
-==> debug.01139.ieee1394.add.8211 <==
-set -- ieee1394
-UDEV_LOG='7'
-ACTION='add'
-DEVPATH='/class/ieee1394/00010410100036e0-0'
-SUBSYSTEM='ieee1394'
-SEQNUM='1139'
-PHYSDEVPATH='/devices/pci0001:10/0001:10:0d.0/0001:11:0a.0/fw-host0/00010410100036e0/00010410100036e0-0'
-PHYSDEVBUS='ieee1394'
-VENDOR_ID='000000'
-MODEL_ID='001010'
-GUID='00010410100036e0'
-SPECIFIER_ID='00609e'
-VERSION='010483'
-UDEVD_EVENT='1'
-
-Module spb2 is not loaded.
-
-grep sbp2 /lib/modules/2.6.13-20050901172817-default/modules.alias
-alias ieee1394:ven*mo*sp0000609Ever00010483* sbp2
-
-printf 'ieee1394:ven%08Xmo%08Xsp%08Xver%08X\n' '0x000000' '0x001010' '0x00609e' '0x010483'
-ieee1394:ven00000000mo00001010sp0000609Ever00010483
-
-modprobe -v ieee1394:ven00000000mo00001010sp0000609Ever00010483
-insmod /lib/modules/2.6.13-20050901172817-default/kernel/drivers/ieee1394/sbp2.ko
-
-Providing a MODALIAS= enviroment variable with the content above will fix it.
-
-Signed-off-by: Olaf Hering <olh@suse.de>
-Cc: Ben Collins <bcollins@debian.org>
-Signed-off-by: Andrew Morton <akpm@osdl.org>
+Signed-off-by: Al Viro <viro@parcelfarce.linux.theplanet.co.uk>
+Signed-off-by: Ben Collins <bcollins@debian.org>
 Signed-off-by: Linus Torvalds <torvalds@osdl.org>
 Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
 
- drivers/ieee1394/nodemgr.c |    8 ++++++++
- 1 files changed, 8 insertions(+)
+ drivers/ieee1394/ohci1394.c |    8 +++++++-
+ 1 files changed, 7 insertions(+), 1 deletion(-)
 
-Index: ieee1394/nodemgr.c
+Index: ieee1394/ohci1394.c
 ===================================================================
---- ieee1394.orig/nodemgr.c
-+++ ieee1394/nodemgr.c
-@@ -1068,6 +1068,8 @@ static int nodemgr_hotplug(struct class_
- 	struct unit_directory *ud;
- 	int i = 0;
- 	int length = 0;
-+	/* ieee1394:venNmoNspNverN */
-+	char buf[8 + 1 + 3 + 8 + 2 + 8 + 2 + 8 + 3 + 8 + 1];
+--- ieee1394.orig/ohci1394.c
++++ ieee1394/ohci1394.c
+@@ -478,7 +478,6 @@ static void ohci_initialize(struct ti_oh
+ 	int num_ports, i;
  
- 	if (!cdev)
- 		return -ENODEV;
-@@ -1094,6 +1096,12 @@ do {								\
- 	PUT_ENVP("GUID=%016Lx", (unsigned long long)ud->ne->guid);
- 	PUT_ENVP("SPECIFIER_ID=%06x", ud->specifier_id);
- 	PUT_ENVP("VERSION=%06x", ud->version);
-+	snprintf(buf, sizeof(buf), "ieee1394:ven%08Xmo%08Xsp%08Xver%08X",
-+			ud->vendor_id,
-+			ud->model_id,
-+			ud->specifier_id,
-+			ud->version);
-+	PUT_ENVP("MODALIAS=%s", buf);
+ 	spin_lock_init(&ohci->phy_reg_lock);
+-	spin_lock_init(&ohci->event_lock);
  
- #undef PUT_ENVP
+ 	/* Put some defaults to these undefined bus options */
+ 	buf = reg_read(ohci, OHCI1394_BusOptions);
+@@ -3402,7 +3401,14 @@ static int __devinit ohci1394_pci_probe(
+ 	/* We hopefully don't have to pre-allocate IT DMA like we did
+ 	 * for IR DMA above. Allocate it on-demand and mark inactive. */
+ 	ohci->it_legacy_context.ohci = NULL;
++	spin_lock_init(&ohci->event_lock);
  
++	/*
++	 * interrupts are disabled, all right, but... due to SA_SHIRQ we
++	 * might get called anyway.  We'll see no event, of course, but
++	 * we need to get to that "no event", so enough should be initialized
++	 * by that point.
++	 */
+ 	if (request_irq(dev->irq, ohci_irq_handler, SA_SHIRQ,
+ 			 OHCI1394_DRIVER_NAME, ohci))
+ 		FAIL(-ENOMEM, "Failed to allocate shared interrupt %d", dev->irq);
 
 --
 
