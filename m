@@ -1,30 +1,44 @@
-From: Olaf Hering <olh@suse.de>
-Subject: rmmod ohci1394 hangs in OHCI_INIT_HAVE_TXRX_BUFFERS__MAYBE
-Message-ID: <20050926154924.GA2389@suse.de>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2 SVN vs Linus differences
+Message-ID: <20050923000659.GE25773@swissdisk.com>
+References: <20050922233248.GD1114@conscoop.ottawa.on.ca> <200509230044.j8N0ilLN014517@einhorn.in-berlin.de>
 Mime-Version: 1.0
+In-Reply-To: <200509230044.j8N0ilLN014517@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Sep 26 08:58:37 2005
-Content-Type: text/plain; charset=utf-8
+Date: Thu Sep 22 18:15:27 2005
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, scjody@modernduck.com
 
-I can not rmmod ohci1394 reliable on my powerbook pismo. It locks up the
-machine. Adding some traces shows that it dies in the first
-free_dma_rcv_ctx call in OHCI_INIT_HAVE_TXRX_BUFFERS__MAYBE in
-ohci1394_pci_remove.
-Sometimes I can rmmod twice, sometimes it happens right after the first
-rmmod. I'm using nfsroot, 2.6.13 with a minimal config.
+You can get to the repo now with:
 
-#!/bin/bash
-mount -vt proc
-/sbin/modprobe -v ohci1394
-while /sbin/rmmod -v ohci1394 ; do /sbin/modprobe -v ohci1394 ; done
+svn://svn.phunnypharm.org/ieee1394/trunk
+
+On Fri, Sep 23, 2005 at 02:44:24AM +0200, Stefan Richter wrote:
+> On 22 Sep, Jody McIntyre wrote:
+> > I have access to two DVDs that I occasionally test against; I will make
+> > sure and test these changes once you've posted them.
+> ...
+> > I'd like to get the diff down to a small one that we can confidently
+> > say is all RBC changes.
+> 
+> I'm offline during the weekend and busy during next week but will try to
+> get the remaining diffs done early next week. Will be trivial once the
+> repo or the commit archive is accessible from here again.
+> -- 
+> Stefan Richter
+> -=====-=-=-= =--= =-===
+> http://arcgraph.de/sr/
+> 
 
 -- 
-short story of a lazy sysadmin:
- alias appserv=wotan
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
