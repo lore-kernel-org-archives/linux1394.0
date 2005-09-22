@@ -1,66 +1,91 @@
-Message-Id: <20050922232526.021052000@conifer.conscoop.ottawa.on.ca>
-References: <20050922232437.426645000@conifer.conscoop.ottawa.on.ca>
-From: scjody@modernduck.com
-Subject: [patch 02/10] sbp2: default to serialize_io=1
+Message-ID: <43333A19.20001@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: sbp2 SVN vs Linus differences
+References: <20050922213815.GY1114@conscoop.ottawa.on.ca> <20050922211313.GA25773@swissdisk.com>
+In-Reply-To: <20050922211313.GA25773@swissdisk.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 16:28:02 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=sbp2-module-parm-changes.patch
+Date: Thu Sep 22 16:13:32 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Ben Collins <bcollins@debian.org>, Jody McIntyre <scjody@modernduck.com>
 
-sbp2:
-Set serialize_io=1 by default. This is safer and required by seemingly more and
-more hardware. It causes little or no performance loss for S400 devices.
-Performance of S800 1394b devices may drop by 25...30%. Therefore make the
-parameter's description and dmesg message clearer about performance impact.
+Ben Collins wrote:
+> On Thu, Sep 22, 2005 at 05:38:15PM -0400, Jody McIntyre wrote:
+> 
+>>There are many differences between sbp2.[ch] in SVN and Linus's tree.
 
-Update description of the max_speed parameter too. IEEE1394_SPEED_MAX is
-currently S800.
+Don't worry. It's mostly the move of RBC conversion out of sbp2 into the 
+SCSI subsystem's upper layers. SVN had it (Al Viro's initial patch plus 
+Ben's additional cleanups), Linus' tree does not.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
+As I mentioned I will create an updated diff against the latest mainline 
+-rc or -mm that catches all of these remaining differences soon. That 
+patch has big potential for compatibility regression, therefore it 
+should reside in -mm for a while. (Actually that stuff initially let my 
+system reboot immediately when I connected a quirky disk; however last 
+time I checked this most critical bug seemed to be fixed in the SCSI 
+subsystem; issues with that disk remain. I'm also unsure about CD-ROMs, 
+which is why I really hope to get the patch out soon to get it tested.)
 
+>>I posted two of the obvious ones here (and will check them into SVN when
+>>it comes back up) but there are many others.
+> 
+> I wouldn't check anything into SVN at the moment. I plan on stopping
+> development in that tree and switching to git.
+> 
+> Let's keep Linus' tree as the primary right now. Just merge all of our
+> outstanding things there.
 
-Index: ieee1394/sbp2.c
-===================================================================
---- ieee1394.orig/sbp2.c
-+++ ieee1394/sbp2.c
-@@ -97,16 +97,18 @@ static char version[] __devinitdata =
-  */
- static int max_speed = IEEE1394_SPEED_MAX;
- module_param(max_speed, int, 0644);
--MODULE_PARM_DESC(max_speed, "Force max speed (3 = 800mb, 2 = 400mb default, 1 = 200mb, 0 = 100mb)");
-+MODULE_PARM_DESC(max_speed, "Force max speed (3 = 800mb, 2 = 400mb, 1 = 200mb, 0 = 100mb)");
- 
- /*
-  * Set serialize_io to 1 if you'd like only one scsi command sent
-  * down to us at a time (debugging). This might be necessary for very
-  * badly behaved sbp2 devices.
-+ *
-+ * TODO: Make this configurable per device.
-  */
--static int serialize_io;
-+static int serialize_io = 1;
- module_param(serialize_io, int, 0444);
--MODULE_PARM_DESC(serialize_io, "Serialize all I/O coming down from the scsi drivers (default = 0)");
-+MODULE_PARM_DESC(serialize_io, "Serialize I/O coming from scsi drivers (default = 1, faster = 0)");
- 
- /*
-  * Bump up max_sectors if you'd like to support very large sized
-@@ -2675,7 +2677,8 @@ static int sbp2_module_init(void)
- 
- 	/* Module load debug option to force one command at a time (serializing I/O) */
- 	if (serialize_io) {
--		SBP2_ERR("Driver forced to serialize I/O (serialize_io = 1)");
-+		SBP2_INFO("Driver forced to serialize I/O (serialize_io=1)");
-+		SBP2_INFO("Try serialize_io=0 for better performance");
- 		scsi_driver_template.can_queue = 1;
- 		scsi_driver_template.cmd_per_lun = 1;
- 	}
+I agree with Ben.
 
---
+Although it is very desirable to keep as much history of linux1394.org's 
+Subversion repo as managable. One way to do this would be to sync that 
+repo with mainline as soon as the pending patches were merged (but not 
+revert the RBC changes).
+
+However the svn-commits archive might also suffice for future reference 
+if an import of the complete old repo should become too difficult.
+
+>>Stefan, can you look into the situation?  It appears not all of the
+>>changes in your 03 patch are in SVN,
+
+Yes. I added sbp2util_node_is_available, sbp2scsi_slave_alloc, and 
+sbp2scsi_slave_destroy later. And a tiny but relevant change in SCSI 
+core's API occured between 2.6.13 and 2.6.14-rc that is accounted for in 
+the patch 03.
+
+Furthermore, the patches
+[PATCH 2.6.14-rc1 4/13] ieee1394/sbp2: safer default parameter
+[PATCH 2.6.14-rc1 5/13] ieee1394: fix for device detection
+[PATCH 2.6.14-rc1 6/13] ieee1394: trivial optimization
+were not present in the Subversion repo. (But they were tested, 
+especially 5/13 which got exposure on linux1394-user and to people who I 
+knew had affected hardware.)
+
+And, as you noticed, the -Wundef compile warning fix was added to Linus' 
+tree in a different way. Ditto the fix for signed char/ unsigend char 
+ambiguity in ieee1394_core.h. These differences are nonessential and may 
+stay like they are in Linus' tree.
+
+>>but there are other changes as well.
+
+The RBC changes.
+
+>>I will check through the history of Linus's tree when I get the chance.
+
+http://www.kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=history;f=drivers/ieee1394
+
+Some of the changes after the sync on 2005-07-10 went into Subversion 
+too, the newer ones did not. Unless I made a mistake, everything except 
+for sbp2.[ch]'s RBC changes has been taken care of in the patches that I 
+submitted.
+-- 
+Stefan Richter
+-=====-=-=-= =--= =-===
+http://arcgraph.de/sr/
 
 
 
