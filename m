@@ -1,59 +1,40 @@
-Message-Id: <20050922232531.967132000@conifer.conscoop.ottawa.on.ca>
+Message-Id: <20050922232532.990281000@conifer.conscoop.ottawa.on.ca>
 References: <20050922232437.426645000@conifer.conscoop.ottawa.on.ca>
 From: scjody@modernduck.com
-Subject: [patch 08/10] Kill skb->list
+Subject: [patch 09/10] ieee1394: skip unnecessary pause when scanning config ROMs
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 16:28:28 2005
+Date: Thu Sep 22 16:28:26 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=kill_skb_list.patch
+Content-Disposition: inline; filename=skip-unnecessary-pause.patch
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-tree 2fd51ff3b7097eb3ffc41ea3a1d8b3ba04715b4c
-parent 6869c4d8e066e21623c812c448a05f1ed931c9c6
-author David S. Miller <davem@davemloft.net> Wed, 10 Aug 2005 09:25:21 -0700
-committer David S. Miller <davem@sunset.davemloft.net> Tue, 30 Aug 2005 05:31:14 -0700
+ieee1394/nodemgr:
+Skip a superfluous pause that occured when the config ROM of a node was scanned
+unsuccessfully.  This also occurs if a node without link wrongly enables
+its "link active" self ID flag.  A GWCTech 6-port hub does this.
 
-[NET]: Kill skb->list
-
-Remove the "list" member of struct sk_buff, as it is entirely
-redundant.  All SKB list removal callers know which list the
-SKB is on, so storing this in sk_buff does nothing other than
-taking up some space.
-
-Two tricky bits were SCTP, which I took care of, and two ATM
-drivers which Francois Romieu <romieu@fr.zoreil.com> fixed
-up.
-
-Signed-off-by: David S. Miller <davem@davemloft.net>
-Signed-off-by: Francois Romieu <romieu@fr.zoreil.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
 
- drivers/ieee1394/ieee1394_core.c |    4 
-
-Index: ieee1394/ieee1394_core.c
+Index: ieee1394/nodemgr.c
 ===================================================================
---- ieee1394.orig/ieee1394_core.c
-+++ ieee1394/ieee1394_core.c
-@@ -669,7 +669,7 @@ static void handle_packet_response(struc
-                 return;
-         }
+--- ieee1394.orig/nodemgr.c
++++ ieee1394/nodemgr.c
+@@ -64,10 +64,10 @@ static int nodemgr_bus_read(struct csr12
+ 	struct nodemgr_csr_info *ci = (struct nodemgr_csr_info*)__ci;
+ 	int i, ret = 0;
  
--	__skb_unlink(skb, skb->list);
-+	__skb_unlink(skb, &host->pending_packet_queue);
+-	for (i = 0; i < 3; i++) {
++	for (i = 1; ; i++) {
+ 		ret = hpsb_read(ci->host, ci->nodeid, ci->generation, addr,
+ 				buffer, length);
+-		if (!ret)
++		if (!ret || i == 3)
+ 			break;
  
- 	if (packet->state == hpsb_queued) {
- 		packet->sendtime = jiffies;
-@@ -977,7 +977,7 @@ void abort_timedouts(unsigned long __opa
- 		packet = (struct hpsb_packet *)skb->data;
- 
- 		if (time_before(packet->sendtime + expire, jiffies)) {
--			__skb_unlink(skb, skb->list);
-+			__skb_unlink(skb, &host->pending_packet_queue);
- 			packet->state = hpsb_complete;
- 			packet->ack_code = ACKX_TIMEOUT;
- 			queue_packet_complete(packet);
+ 		if (msleep_interruptible(334))
 
 --
 
