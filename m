@@ -1,68 +1,42 @@
-Message-Id: <20050922232528.640628000@conifer.conscoop.ottawa.on.ca>
+Message-Id: <20050922232526.950728000@conifer.conscoop.ottawa.on.ca>
 References: <20050922232437.426645000@conifer.conscoop.ottawa.on.ca>
 From: scjody@modernduck.com
-Subject: [patch 05/10] I2C: Drop debug eeprom dump code in pcilynx
+Subject: [patch 03/10] trivial __user cleanup (video1394)
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 16:28:10 2005
+Date: Thu Sep 22 16:28:07 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=drop_pcilynx_i2c_debug.patch
+Content-Disposition: inline; filename=copy_to_user_fix.patch
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-tree 15746d1a5c66fa476487a7f95d84115f86ac3f81
-parent 4e0c64cfc1126a2946487d4771168458bb9ba9be
-author Jean Delvare <khali@linux-fr.org> Thu, 25 Aug 2005 16:43:29 +0200
-committer Greg Kroah-Hartman <gregkh@suse.de> Mon, 05 Sep 2005 23:26:52 -0700
+tree 91c4a76517f5d166d31c47a920ec6f24cdb07fa6
+parent 18fb9442576c79fc2f4bca1fd90c3aa4d1115e97
+author viro@ZenIV.linux.org.uk <viro@ZenIV.linux.org.uk> Fri, 09 Sep 2005 20:26:01 +0100
+committer Linus Torvalds <torvalds@g5.osdl.org> Sat, 10 Sep 2005 04:05:54 -0700
 
-[PATCH] I2C: Drop debug eeprom dump code in pcilynx
+[PATCH] trivial __user cleanup (video1394)
 
-The pcilynx driver includes code to dump the contents of an i2c eeprom
-for debugging purposes. The same can be done from userspace using the
-i2cdump tool (part of the lm_sensors project) instead, in a more
-efficient and flexible way.
-
-Thus I would suggest that this functionality be simply dropped from the
-pcilynx driver.
-
-Signed-off-by: Jean Delvare <khali@linux-fr.org>
-Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
+Signed-off-by: Al Viro <viro@zeniv.linux.org.uk>
+Signed-off-by: Linus Torvalds <torvalds@osdl.org>
 Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
 
- drivers/ieee1394/pcilynx.c |   20 --------------------
- 1 files changed, 20 deletions(-)
+ drivers/ieee1394/video1394.c |    2 +-
+ 1 files changed, 1 insertion(+), 1 deletion(-)
 
-Index: ieee1394/pcilynx.c
+Index: ieee1394/video1394.c
 ===================================================================
---- ieee1394.orig/pcilynx.c
-+++ ieee1394/pcilynx.c
-@@ -1464,26 +1464,6 @@ static int __devinit add_card(struct pci
-                                                   { 0x50, I2C_M_RD, 20, (unsigned char*) lynx->bus_info_block }
-                                                 };
+--- ieee1394.orig/video1394.c
++++ ieee1394/video1394.c
+@@ -883,7 +883,7 @@ static int __video1394_ioctl(struct file
+ 			      v.channel);
+ 		}
  
--
--#ifdef CONFIG_IEEE1394_VERBOSEDEBUG
--                        union i2c_smbus_data data;
--
--                        if (i2c_smbus_xfer(i2c_ad, 80, 0, I2C_SMBUS_WRITE, 0, I2C_SMBUS_BYTE,NULL))
--                                PRINT(KERN_ERR, lynx->id,"eeprom read start has failed");
--                        else
--                        {
--                                u16 addr;
--                                for (addr=0x00; addr < 0x100; addr++) {
--                                        if (i2c_smbus_xfer(i2c_ad, 80, 0, I2C_SMBUS_READ, 0, I2C_SMBUS_BYTE,& data)) {
--                                                PRINT(KERN_ERR, lynx->id, "unable to read i2c %x", addr);
--                                                break;
--                                        }
--                                        else
--                                                PRINT(KERN_DEBUG, lynx->id,"got serial eeprom data at %x: %x",addr, data.byte);
--                                }
--                        }
--#endif
--
-                         /* we use i2c_transfer, because i2c_smbus_read_block_data does not work properly and we
-                            do it more efficiently in one transaction rather then using several reads */
-                         if (i2c_transfer(i2c_ad, msg, 2) < 0) {
+-		if (copy_to_user((void *)arg, &v, sizeof(v))) {
++		if (copy_to_user(argp, &v, sizeof(v))) {
+ 			/* FIXME : free allocated dma resources */
+ 			return -EFAULT;
+ 		}
 
 --
 
