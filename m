@@ -1,74 +1,59 @@
-Message-Id: <20050922232534.217453000@conifer.conscoop.ottawa.on.ca>
+Message-Id: <20050922232531.967132000@conifer.conscoop.ottawa.on.ca>
 References: <20050922232437.426645000@conifer.conscoop.ottawa.on.ca>
 From: scjody@modernduck.com
-Subject: [patch 10/10] ieee1394: reorder activities after bus reset (fixes device detection)
+Subject: [patch 08/10] Kill skb->list
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 22 16:28:31 2005
+Date: Thu Sep 22 16:28:28 2005
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=reorder-activities-after-bus-reset.patch
+Content-Disposition: inline; filename=kill_skb_list.patch
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-ieee1394/nodemgr:
-Units were not detected if the local IRM performed a bus reset. ("The root node
-is not cycle master capable; selecting a new root node and resetting...", often
-seen with iPods and other SBP-2 devices). Rearrange the order of IRM duties and
-node scanning. TODO: Audit the ROM caching and parsing code for underlying
-issues.
+tree 2fd51ff3b7097eb3ffc41ea3a1d8b3ba04715b4c
+parent 6869c4d8e066e21623c812c448a05f1ed931c9c6
+author David S. Miller <davem@davemloft.net> Wed, 10 Aug 2005 09:25:21 -0700
+committer David S. Miller <davem@sunset.davemloft.net> Tue, 30 Aug 2005 05:31:14 -0700
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+[NET]: Kill skb->list
+
+Remove the "list" member of struct sk_buff, as it is entirely
+redundant.  All SKB list removal callers know which list the
+SKB is on, so storing this in sk_buff does nothing other than
+taking up some space.
+
+Two tricky bits were SCTP, which I took care of, and two ATM
+drivers which Francois Romieu <romieu@fr.zoreil.com> fixed
+up.
+
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Signed-off-by: Francois Romieu <romieu@fr.zoreil.com>
 Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
 
+ drivers/ieee1394/ieee1394_core.c |    4 
 
-Index: ieee1394/nodemgr.c
+Index: ieee1394/ieee1394_core.c
 ===================================================================
---- ieee1394.orig/nodemgr.c
-+++ ieee1394/nodemgr.c
-@@ -1438,9 +1438,13 @@ static int nodemgr_do_irm_duties(struct 
- 	if (host->busmgr_id == 0xffff && host->node_count > 1)
- 	{
- 		u16 root_node = host->node_count - 1;
--		struct node_entry *ne = find_entry_by_nodeid(host, root_node | LOCAL_BUS);
+--- ieee1394.orig/ieee1394_core.c
++++ ieee1394/ieee1394_core.c
+@@ -669,7 +669,7 @@ static void handle_packet_response(struc
+                 return;
+         }
  
--		if (ne && ne->busopt.cmc)
-+		/* get cycle master capability flag from root node */
-+		if (host->is_cycmst ||
-+		    (!hpsb_read(host, LOCAL_BUS | root_node, get_hpsb_generation(host),
-+				(CSR_REGISTER_BASE + CSR_CONFIG_ROM + 2 * sizeof(quadlet_t)),
-+				&bc, sizeof(quadlet_t)) &&
-+		     be32_to_cpu(bc) & 1 << CSR_CMC_SHIFT))
- 			hpsb_send_phy_config(host, root_node, -1);
- 		else {
- 			HPSB_DEBUG("The root node is not cycle master capable; "
-@@ -1557,24 +1561,19 @@ static int nodemgr_host_thread(void *__h
- 			}
- 		}
+-	__skb_unlink(skb, skb->list);
++	__skb_unlink(skb, &host->pending_packet_queue);
  
--		if (!nodemgr_check_irm_capability(host, reset_cycles)) {
-+		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
-+		    !nodemgr_do_irm_duties(host, reset_cycles)) {
- 			reset_cycles++;
- 			up(&nodemgr_serialize);
- 			continue;
- 		}
-+		reset_cycles = 0;
+ 	if (packet->state == hpsb_queued) {
+ 		packet->sendtime = jiffies;
+@@ -977,7 +977,7 @@ void abort_timedouts(unsigned long __opa
+ 		packet = (struct hpsb_packet *)skb->data;
  
- 		/* Scan our nodes to get the bus options and create node
- 		 * entries. This does not do the sysfs stuff, since that
- 		 * would trigger hotplug callbacks and such, which is a
- 		 * bad idea at this point. */
- 		nodemgr_node_scan(hi, generation);
--		if (!nodemgr_do_irm_duties(host, reset_cycles)) {
--			reset_cycles++;
--			up(&nodemgr_serialize);
--			continue;
--		}
--
--		reset_cycles = 0;
- 
- 		/* This actually does the full probe, with sysfs
- 		 * registration. */
+ 		if (time_before(packet->sendtime + expire, jiffies)) {
+-			__skb_unlink(skb, skb->list);
++			__skb_unlink(skb, &host->pending_packet_queue);
+ 			packet->state = hpsb_complete;
+ 			packet->ack_code = ACKX_TIMEOUT;
+ 			queue_packet_complete(packet);
 
 --
 
