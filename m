@@ -1,177 +1,147 @@
 From: Andrew Morton <akpm@osdl.org>
-Subject: Re: Fix broken module aliases in ieee1394
-Message-Id: <20050929121038.54d4cef0.akpm@osdl.org>
-In-Reply-To: <20050929185732.GA31117@redhat.com>
-References: <20050929185732.GA31117@redhat.com>
+Subject: Fw: oops on firewire pcmcia card removal
+Message-Id: <20050929024529.042e32ca.akpm@osdl.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Sep 29 12:14:22 2005
+Date: Thu Sep 29 02:57:29 2005
 Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dave Jones <davej@redhat.com>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Jody McIntyre <scjody@modernduck.com>
-
-Dave Jones <davej@redhat.com> wrote:
->
-> https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=134047
-> 
-> The ieee1394 drivers have buggered module aliases.
-> 
-> alias:          char-major-171-0 * 16
-> 
-> This is because MODULE_ALIAS_CHARDEV stringifies its arguments.
-> 
-
-hm.  There are a bunch of 1394 patches in -mm which appear to remove
-most/all of this stuff.
-
-So what-the-heck I think I'll send those patches on to Linus today.  Please
-review the result and send any remaining fixups on to Linus for 2.6.14. 
-(I'm offline for ~10 days, starting tomorrow).
+To: linux1394-devel@lists.sourceforge.net
+Cc: Grzegorz Piotr Jaskiewicz <gj@kdemail.net>
 
 
-> 
-> --- linux-2.6.13/drivers/ieee1394/amdtp.c~	2005-09-29 03:50:20.000000000 -0400
-> +++ linux-2.6.13/drivers/ieee1394/amdtp.c	2005-09-29 03:50:54.000000000 -0400
-> @@ -1234,7 +1234,7 @@ static void amdtp_add_host(struct hpsb_h
->  
->  	hpsb_set_hostinfo_key(&amdtp_highlevel, host, ah->host->id);
->  
-> -	minor = IEEE1394_MINOR_BLOCK_AMDTP * 16 + ah->host->id;
-> +	minor = IEEE1394_MINOR_BLOCK_AMDTP + ah->host->id;
->  
->  	INIT_LIST_HEAD(&ah->stream_list);
->  	spin_lock_init(&ah->stream_list_lock);
-> @@ -1297,4 +1297,4 @@ static void __exit amdtp_exit_module (vo
->  
->  module_init(amdtp_init_module);
->  module_exit(amdtp_exit_module);
-> -MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_AMDTP * 16);
-> +MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_AMDTP);
-> --- linux-2.6.13/drivers/ieee1394/dv1394.c~	2005-09-29 03:51:08.000000000 -0400
-> +++ linux-2.6.13/drivers/ieee1394/dv1394.c	2005-09-29 03:51:26.000000000 -0400
-> @@ -2344,7 +2344,7 @@ static void dv1394_remove_host (struct h
->  	} while (video != NULL);
->  
->  	class_device_destroy(hpsb_protocol_class,
-> -		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 * 16 + (id<<2)));
-> +		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 + (id<<2)));
->  	devfs_remove("ieee1394/dv/host%d/NTSC", id);
->  	devfs_remove("ieee1394/dv/host%d/PAL", id);
->  	devfs_remove("ieee1394/dv/host%d", id);
-> @@ -2362,7 +2362,7 @@ static void dv1394_add_host (struct hpsb
->  	ohci = (struct ti_ohci *)host->hostdata;
->  
->  	class_device_create(hpsb_protocol_class, MKDEV(
-> -		IEEE1394_MAJOR,	IEEE1394_MINOR_BLOCK_DV1394 * 16 + (id<<2)), 
-> +		IEEE1394_MAJOR,	IEEE1394_MINOR_BLOCK_DV1394 + (id<<2)), 
->  		NULL, "dv1394-%d", id);
->  	devfs_mk_dir("ieee1394/dv/host%d", id);
->  	devfs_mk_dir("ieee1394/dv/host%d/NTSC", id);
-> @@ -2660,4 +2660,4 @@ static int __init dv1394_init_module(voi
->  
->  module_init(dv1394_init_module);
->  module_exit(dv1394_exit_module);
-> -MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 * 16);
-> +MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394);
-> --- linux-2.6.13/drivers/ieee1394/raw1394.c~	2005-09-29 03:51:34.000000000 -0400
-> +++ linux-2.6.13/drivers/ieee1394/raw1394.c	2005-09-29 03:51:53.000000000 -0400
-> @@ -2905,14 +2905,14 @@ static int __init init_raw1394(void)
->  	hpsb_register_highlevel(&raw1394_highlevel);
->  
->  	if (IS_ERR(class_device_create(hpsb_protocol_class, MKDEV(
-> -		IEEE1394_MAJOR,	IEEE1394_MINOR_BLOCK_RAW1394 * 16), 
-> +		IEEE1394_MAJOR,	IEEE1394_MINOR_BLOCK_RAW1394), 
->  		NULL, RAW1394_DEVICE_NAME))) {
->  		ret = -EFAULT;
->  		goto out_unreg;
->  	}
->  	
->  	devfs_mk_cdev(MKDEV(
-> -		IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16),
-> +		IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394),
->  		S_IFCHR | S_IRUSR | S_IWUSR, RAW1394_DEVICE_NAME);
->  
->  	cdev_init(&raw1394_cdev, &raw1394_fops);
-> @@ -2938,7 +2938,7 @@ static int __init init_raw1394(void)
->  out_dev:
->  	devfs_remove(RAW1394_DEVICE_NAME);
->  	class_device_destroy(hpsb_protocol_class,
-> -		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16));
-> +		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394));
->  out_unreg:
->  	hpsb_unregister_highlevel(&raw1394_highlevel);
->  out:
-> @@ -2948,7 +2948,7 @@ out:
->  static void __exit cleanup_raw1394(void)
->  {
->  	class_device_destroy(hpsb_protocol_class,
-> -		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16));
-> +		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394));
->  	cdev_del(&raw1394_cdev);
->  	devfs_remove(RAW1394_DEVICE_NAME);
->  	hpsb_unregister_highlevel(&raw1394_highlevel);
-> @@ -2958,4 +2958,4 @@ static void __exit cleanup_raw1394(void)
->  module_init(init_raw1394);
->  module_exit(cleanup_raw1394);
->  MODULE_LICENSE("GPL");
-> -MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16);
-> +MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394);
-> --- linux-2.6.13/drivers/ieee1394/video1394.c~	2005-09-29 03:51:59.000000000 -0400
-> +++ linux-2.6.13/drivers/ieee1394/video1394.c	2005-09-29 03:52:10.000000000 -0400
-> @@ -1369,7 +1369,7 @@ static void video1394_add_host (struct h
->  	hpsb_set_hostinfo(&video1394_highlevel, host, ohci);
->  	hpsb_set_hostinfo_key(&video1394_highlevel, host, ohci->host->id);
->  
-> -	minor = IEEE1394_MINOR_BLOCK_VIDEO1394 * 16 + ohci->host->id;
-> +	minor = IEEE1394_MINOR_BLOCK_VIDEO1394 + ohci->host->id;
->  	class_device_create(hpsb_protocol_class, MKDEV(
->  		IEEE1394_MAJOR,	minor), 
->  		NULL, "%s-%d", VIDEO1394_DRIVER_NAME, ohci->host->id);
-> @@ -1385,7 +1385,7 @@ static void video1394_remove_host (struc
->  
->  	if (ohci) {
->  		class_device_destroy(hpsb_protocol_class, MKDEV(IEEE1394_MAJOR,
-> -			IEEE1394_MINOR_BLOCK_VIDEO1394 * 16 + ohci->host->id));
-> +			IEEE1394_MINOR_BLOCK_VIDEO1394 + ohci->host->id));
->  		devfs_remove("%s/%d", VIDEO1394_DRIVER_NAME, ohci->host->id);
->  	}
->  	
-> @@ -1571,4 +1571,4 @@ static int __init video1394_init_module 
->  
->  module_init(video1394_init_module);
->  module_exit(video1394_exit_module);
-> -MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394 * 16);
-> +MODULE_ALIAS_CHARDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394);
-> --- linux-2.6.13/drivers/ieee1394/ieee1394_core.h~	2005-09-29 03:52:20.000000000 -0400
-> +++ linux-2.6.13/drivers/ieee1394/ieee1394_core.h	2005-09-29 03:53:14.000000000 -0400
-> @@ -200,17 +200,17 @@ void hpsb_packet_received(struct hpsb_ho
->  #define IEEE1394_MAJOR               171
->  
->  #define IEEE1394_MINOR_BLOCK_RAW1394       0
-> -#define IEEE1394_MINOR_BLOCK_VIDEO1394     1
-> -#define IEEE1394_MINOR_BLOCK_DV1394        2
-> -#define IEEE1394_MINOR_BLOCK_AMDTP         3
-> +#define IEEE1394_MINOR_BLOCK_VIDEO1394     (1*16)
-> +#define IEEE1394_MINOR_BLOCK_DV1394        (2*16)
-> +#define IEEE1394_MINOR_BLOCK_AMDTP         (3*16)
->  #define IEEE1394_MINOR_BLOCK_EXPERIMENTAL 15
->  
->  #define IEEE1394_CORE_DEV		MKDEV(IEEE1394_MAJOR, 0)
-> -#define IEEE1394_RAW1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16)
-> -#define IEEE1394_VIDEO1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394 * 16)
-> -#define IEEE1394_DV1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 * 16)
-> -#define IEEE1394_AMDTP_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_AMDTP * 16)
-> -#define IEEE1394_EXPERIMENTAL_DEV	MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_EXPERIMENTAL * 16)
-> +#define IEEE1394_RAW1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394)
-> +#define IEEE1394_VIDEO1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394)
-> +#define IEEE1394_DV1394_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394)
-> +#define IEEE1394_AMDTP_DEV		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_AMDTP)
-> +#define IEEE1394_EXPERIMENTAL_DEV	MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_EXPERIMENTAL)
->  
->  /* return the index (within a minor number block) of a file */
->  static inline unsigned char ieee1394_file_to_instance(struct file *file)
+Begin forwarded message:
+
+Date: Wed, 28 Sep 2005 22:02:05 +0200
+From: Grzegorz Piotr Jaskiewicz <gj@kdemail.net>
+To: linux-kernel@vger.kernel.org
+Subject: oops on firewire pcmcia card removal
+
+
+sometimes it's enough to just unplug the cable first, than eject pcmcia card. 
+And sometimes not:
+2.6.13.2
+
+Sep 28 19:56:10 thinkpaddie kernel: Unable to handle kernel NULL pointer 
+dereference at virtual address 00000000
+Sep 28 19:56:10 thinkpaddie kernel:  printing eip:
+Sep 28 19:56:10 thinkpaddie kernel: e1dc88ae
+Sep 28 19:56:10 thinkpaddie kernel: *pde = 00000000
+Sep 28 19:56:10 thinkpaddie kernel: Oops: 0000 [#1]
+Sep 28 19:56:10 thinkpaddie kernel: Modules linked in: dv1394 raw1394 eth1394 
+ohci1394 binfmt_misc rfcomm l2cap bluetooth ipv6 deflate zlib_deflate twofish 
+serpent aes_i586 blowfish des sha256 crypto_null af_key joydev ide_cd cdrom 
+8250_pnp snd_intel8x0m 8250_pci 8250 serial_core snd_intel8x0 snd_ac97_codec 
+tpm_nsc tpm_atmel tpm uhci_hcd usbcore isofs zlib_inflate tun irtty_sir 
+sir_dev irda radeon drm intel_agp evdev vmmon vmnet nvram snd_pcm_oss snd_pcm 
+snd_timer snd_page_alloc snd_mixer_oss agpgart ieee1394 pcmcia firmware_class 
+yenta_socket rsrc_nonstatic pcmcia_core rtc 3c59x mii nfs lockd nfs_acl 
+sunrpc af_packet
+Sep 28 19:56:10 thinkpaddie kernel: CPU:    0
+Sep 28 19:56:10 thinkpaddie kernel: EIP:    0060:[pg0+563624110/1069257728]    
+Tainted: P      VLI
+Sep 28 19:56:10 thinkpaddie kernel: EFLAGS: 00010282   (2.6.13.1)
+Sep 28 19:56:10 thinkpaddie kernel: EIP is at dv1394_remove_host+0x20/0xd8 
+[dv1394]
+Sep 28 19:56:10 thinkpaddie kernel: eax: e1ac2354   ebx: 00000000   ecx: 
+e1dc4c34   edx: e1dcab40
+Sep 28 19:56:10 thinkpaddie kernel: esi: 00000000   edi: e1dc90fd   ebp: 
+df4b9e10   esp: df4b9df4
+Sep 28 19:56:10 thinkpaddie kernel: ds: 007b   es: 007b   ss: 0068
+Sep 28 19:56:10 thinkpaddie kernel: Process pccardd (pid: 2070, 
+threadinfo=df4b8000 task=df406540)
+Sep 28 19:56:10 thinkpaddie kernel: Stack: d586c000 e1dc4c2c df4b9e10 e1a8ac51 
+e1dcab40 e1ac2388 d586c000 df4b9e34
+Sep 28 19:56:10 thinkpaddie kernel:        e1a8ae3c d586c000 d586c000 df406540 
+00000282 e1dcab40 e1ac2388 d586c000
+Sep 28 19:56:10 thinkpaddie kernel:        df4b9e54 e1a8b7d4 e1dcab40 d586c000 
+00000000 d586c000 e1c776ec d586ded8
+Sep 28 19:56:10 thinkpaddie kernel: Call Trace:
+Sep 28 19:56:10 thinkpaddie kernel:  [show_stack+159/213] show_stack+0x9f/0xd5
+Sep 28 19:56:10 thinkpaddie kernel:  [show_registers+362/510] 
+show_registers+0x16a/0x1fe
+Sep 28 19:56:10 thinkpaddie kernel:  [die+209/330] die+0xd1/0x14a
+Sep 28 19:56:10 thinkpaddie kernel:  [do_page_fault+601/1818] 
+do_page_fault+0x259/0x71a
+Sep 28 19:56:10 thinkpaddie kernel:  [error_code+79/84] error_code+0x4f/0x54
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+560225852/1069257728] 
+__unregister_host+0x1b/0xa9 [ieee1394]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+560228308/1069257728] 
+highlevel_remove_host+0x3c/0x69 [ieee1394]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+560224650/1069257728] 
+hpsb_remove_host+0x42/0x6c [ieee1394]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+562227819/1069257728] 
+ohci1394_pci_remove+0x6f/0x266 [ohci1394]
+Sep 28 19:56:10 thinkpaddie kernel:  [pci_device_remove+32/55] 
+pci_device_remove+0x20/0x37
+Sep 28 19:56:10 thinkpaddie kernel:  [__device_release_driver+90/116] 
+__device_release_driver+0x5a/0x74
+Sep 28 19:56:10 thinkpaddie kernel:  [device_release_driver+35/53] 
+device_release_driver+0x23/0x35
+Sep 28 19:56:10 thinkpaddie kernel:  [bus_remove_device+105/125] 
+bus_remove_device+0x69/0x7d
+Sep 28 19:56:10 thinkpaddie kernel:  [device_del+51/105] device_del+0x33/0x69
+Sep 28 19:56:10 thinkpaddie kernel:  [device_unregister+18/32] 
+device_unregister+0x12/0x20
+Sep 28 19:56:10 thinkpaddie kernel:  [pci_destroy_dev+41/121] 
+pci_destroy_dev+0x29/0x79
+Sep 28 19:56:10 thinkpaddie kernel:  [pci_remove_bus_device+49/56] 
+pci_remove_bus_device+0x31/0x38
+Sep 28 19:56:10 thinkpaddie kernel:  [pci_remove_behind_bridge+45/74] 
+pci_remove_behind_bridge+0x2d/0x4a
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559380642/1069257728] 
+cb_free+0x24/0x5d [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559363616/1069257728] 
+shutdown_socket+0x64/0xaf [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559363907/1069257728] 
+socket_shutdown+0x34/0x3a [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559365255/1069257728] 
+socket_remove+0x12/0x43 [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559365385/1069257728] 
+socket_detect_change+0x51/0x88 [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [pg0+559365944/1069257728] 
+pccardd+0x1f8/0x1fd [pcmcia_core]
+Sep 28 19:56:10 thinkpaddie kernel:  [kernel_thread_helper+5/11] 
+kernel_thread_helper+0x5/0xb
+Sep 28 19:56:10 thinkpaddie kernel: Code: e8 94 96 37 de 83 c4 38 5b 5d c3 55 
+89 e5 57 56 53 83 ec 10 8b 45 08 8b 98 28 1d 00 00 8b 80 20 1d 00 00 8b 70 04 
+bf fd 90 dc e1 <ac> ae 75 08 84 c0 75 f8 31 c0 eb 04 19 c0 0c 01 85 c0 0f 85 
+98
+
+I tried to find out what might be wrong, but this requires some indepth 
+knowledge about the thing.
+
+
+0000:07:00.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host 
+Controller (rev 46) (prog-if 10 [OHCI])
+        Subsystem: VIA Technologies, Inc. IEEE 1394 Host Controller
+        Control: I/O+ Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop- ParErr- 
+Stepping+ SERR- FastB2B-
+        Status: Cap+ 66MHz- UDF- FastB2B- ParErr- DEVSEL=medium >TAbort- 
+<TAbort- <MAbort- >SERR- <PERR-
+        Latency: 64 (8000ns max)
+        Interrupt: pin A routed to IRQ 11
+        Region 0: Memory at f6000000 (32-bit, non-prefetchable) [size=2K]
+        Region 1: I/O ports at 3000 [size=128]
+        Region 2: Memory at f6000800 (32-bit, non-prefetchable) [size=256]
+        Capabilities: [50] Power Management version 2
+                Flags: PMEClk- DSI- D1- D2+ AuxCurrent=0mA 
+PME(D0-,D1-,D2+,D3hot+,D3cold+)
+                Status: D0 PME-Enable- DSel=0 DScale=0 PME-
+
+Thanks.
+
+-- 
+GJ
+
+Binary system, you're either 1 or 0...
+dead or alive ;)
+-
+To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+the body of a message to majordomo@vger.kernel.org
+More majordomo info at  http://vger.kernel.org/majordomo-info.html
+Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
