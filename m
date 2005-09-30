@@ -1,80 +1,32 @@
-From: Jody McIntyre <scjody@modernduck.com>
+From: Olaf Hering <olh@suse.de>
 Subject: Re: oops in sbp2util_find_command_for_SCpnt
-Message-ID: <20050930160230.GK8095@conscoop.ottawa.on.ca>
-References: <20050929200337.GA22184@suse.de> <20050930032420.GH8095@conscoop.ottawa.on.ca> <20050930032948.GJ8095@conscoop.ottawa.on.ca> <20050930150804.GA21439@suse.de>
+Message-ID: <20050930150804.GA21439@suse.de>
+References: <20050929200337.GA22184@suse.de> <20050930032420.GH8095@conscoop.ottawa.on.ca> <20050930032948.GJ8095@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
-In-Reply-To: <20050930150804.GA21439@suse.de>
+In-Reply-To: <20050930032948.GJ8095@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Sep 30 09:06:43 2005
-Content-Type: text/plain; charset=us-ascii
+Date: Fri Sep 30 08:09:34 2005
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
+To: Jody McIntyre <scjody@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Sep 30, 2005 at 05:08:04PM +0200, Olaf Hering wrote:
+ On Thu, Sep 29, Jody McIntyre wrote:
 
-> Thats only half of the truth. Make it a long.
+> +++ linux-2.6.14-rc2-git1/drivers/ieee1394/sbp2.c
+> @@ -2351,6 +2351,7 @@ static int sbp2_handle_status_write(stru
+>  	struct scsi_cmnd *SCpnt = NULL;
+>  	u32 scsi_status = SBP2_SCSI_STATUS_GOOD;
+>  	struct sbp2_command_info *command;
+> +	unsigned int flags;
 
-Argh.   Was I completely on crack when I wrote that patch?  Thanks for
-noticing.
+Thats only half of the truth. Make it a long.
 
-Jody
-
-
-sbp2: fix sbp2_command_orb_inuse locking.
-
-sbp2_command_orb_lock must be held when accessing this list.  Fixes an oops:
-
-https://bugzilla.novell.com/show_bug.cgi?id=113734
-
-Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
-
-Index: linux-2.6.14-rc2-git1/drivers/ieee1394/sbp2.c
-===================================================================
---- linux-2.6.14-rc2-git1.orig/drivers/ieee1394/sbp2.c
-+++ linux-2.6.14-rc2-git1/drivers/ieee1394/sbp2.c
-@@ -2351,6 +2351,7 @@ static int sbp2_handle_status_write(stru
- 	struct scsi_cmnd *SCpnt = NULL;
- 	u32 scsi_status = SBP2_SCSI_STATUS_GOOD;
- 	struct sbp2_command_info *command;
-+	unsigned long flags;
- 
- 	SBP2_DEBUG("sbp2_handle_status_write");
- 
-@@ -2452,9 +2453,11 @@ static int sbp2_handle_status_write(stru
- 		 * null out last orb so that next time around we write directly to the orb pointer...
- 		 * Quick start saves one 1394 bus transaction.
- 		 */
-+		spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
- 		if (list_empty(&scsi_id->sbp2_command_orb_inuse)) {
- 			scsi_id->last_orb = NULL;
- 		}
-+		spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
- 
- 	} else {
- 
-@@ -2564,9 +2567,11 @@ static void sbp2scsi_complete_all_comman
- 	struct sbp2scsi_host_info *hi = scsi_id->hi;
- 	struct list_head *lh;
- 	struct sbp2_command_info *command;
-+	unsigned long flags;
- 
- 	SBP2_DEBUG("sbp2scsi_complete_all_commands");
- 
-+	spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
- 	while (!list_empty(&scsi_id->sbp2_command_orb_inuse)) {
- 		SBP2_DEBUG("Found pending command to complete");
- 		lh = scsi_id->sbp2_command_orb_inuse.next;
-@@ -2583,6 +2588,7 @@ static void sbp2scsi_complete_all_comman
- 			command->Current_done(command->Current_SCpnt);
- 		}
- 	}
-+	spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
- 
- 	return;
- }
+-- 
+short story of a lazy sysadmin:
+ alias appserv=wotan
 
 
 
