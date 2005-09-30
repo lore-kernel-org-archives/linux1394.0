@@ -1,125 +1,94 @@
-From: Grzegorz Piotr Jaskiewicz <gj@kdemail.net>
-Subject: oops on firewire pcmcia card removal - 2.6.14rc3
-MIME-Version: 1.0
-Content-Type: Multipart/Mixed;
-  boundary="Boundary-00=_lBDQDxor3VWfg99"
-Message-Id: <200510022109.25768@gj-laptop>
+Mime-Version: 1.0 (Apple Message framework v623)
+Message-Id: <8f84369495918147a74d7f8fde5806aa@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: looking for someone to test my topology tool
+Content-Type: multipart/mixed;
+	boundary="Apple-Mail-1--529816155"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  2 12:13:27 2005
+Date: Fri Sep 30 13:01:36 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
---Boundary-00=_lBDQDxor3VWfg99
+--Apple-Mail-1--529816155
 Content-Type: text/plain;
-  charset="us-ascii"
+	charset="US-ASCII";
+	format="flowed"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 
-in case this didn't made it in first place (can't see it on archives)
--- 
-GJ
+I've thrown together this little command line based topology inspection 
+tool. It's been really handy for us. I know it works well for and of 
+the SelfID packets that aren't of the "more" type. But I don't have any 
+devices I can put on a network that have more than 3 ports, so I never 
+get to exercise the code that deals with the "more" packets that show 
+up for 3+ port devices. I'm hoping there's someone on the list that 
+does have such a device in there topology, and that they could compile 
+and run the attached program, and tell me if it worked.
 
-Binary system, you're either 1 or 0...
-dead or alive ;)
+TIA
 
---Boundary-00=_lBDQDxor3VWfg99
-Content-Type: message/rfc822;
-  name="forwarded message"
-Content-Transfer-Encoding: 7bit
-Content-Description: Grzegorz Piotr Jaskiewicz <gj@kdemail.net>: Re: Fw: oops on firewire pcmcia card removal
-Content-Disposition: inline
-
-From: Grzegorz Piotr Jaskiewicz <gj@kdemail.net>
-Organization: KDE
-To: Andrew Morton <akpm@osdl.org>
-Subject: Re: Fw: oops on firewire pcmcia card removal
-Date: Sat, 1 Oct 2005 17:33:13 +0200
-User-Agent: KMail/1.8.91
-Cc: linux1394-devel@lists.sourceforge.net
-References: <20050929024529.042e32ca.akpm@osdl.org>
-In-Reply-To: <20050929024529.042e32ca.akpm@osdl.org>
-X-Face: ?m}EMc-C]"l7<^`)a1NYO-(=?utf-8?q?=27xy3=3A5V=7B82Z=5E-/D3=5E=5BMU8IHkf=24o=60=7E=25CC5D4=5BGhaIgk?=
- =?utf-8?q?/=24oN7=0A=09Y7=3Bf=7D!?=(<IG>ooAGiKCVs$m~P1B-8Vt=]<V,FX{h4@fK/?Qtg]5ofD|P~&)q:6H>
- =?utf-8?q?=7E1Nt2fh=0A=09s-iKbN=24=2ENe=5E1?=(4tdwmmW>ew'=LPv+{{=YE=LoZU-5kfYnZSa`P7Q4pW]tKmUk`@&}M,
- =?utf-8?q?dn-=0A=09Kh=7BhA=7B=7ELs4a=24NjJI?=@1_f')]3|_}!GoJZss[Q$D-#l^.4GxPp[p:s<S~B&+6)
-MIME-Version: 1.0
-Message-Id: <200510011733.21484@gj-laptop>
-X-UID: 39
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-
-follow up, this time on 2.6.14rc3 (rc2 didn't worked here):
-Same problem, no vmware:
+--
+Travis Griggs
+Objologist
+What's next, Intel Processors branded with "Apple Outside" stickers?
 
 
-thinkpaddie kernel: Unable to handle kernel NULL pointer dereference at 
-virtual address 00000000
- printing eip:
-e1e2a8ae
-*pde = 00000000
-Oops: 0000 [#1]
-Modules linked in: dv1394 raw1394 binfmt_misc rfcomm l2cap bluetooth deflate 
-zlib_deflate twofish serpent aes
- blowfish des sha256 crypto_null af_key joydev ide_cd cdrom 8250_pnp 
-snd_intel8x0m 8250_pci 8250 serial_core snd_intel8x0 snd_ac97_codec snd_ac97
-_bus tpm_nsc tpm_infineon tpm_atmel tpm usbhid uhci_hcd usbcore isofs 
-zlib_inflate eth1394 tun irtty_sir sir_dev irda radeon drm ohci1394 intel_a
-gp evdev nvram snd_pcm_oss snd_pcm snd_timer snd_page_alloc snd_mixer_oss 
-agpgart ieee1394 pcmcia yenta_socket rsrc_nonstatic pcmcia_core rtc 3c5
-9x mii nfs lockd nfs_acl sunrpc
-CPU:    0
-EIP:    0060:[pg0+563566766/1068798976]    Not tainted VLI
-EFLAGS: 00010282   (2.6.14-rc3)
-EIP is at dv1394_remove_host+0x20/0xd8 [dv1394]
-eax: e1ab0014   ebx: 00000000   ecx: e1e26c14   edx: e1e2cb20
-esi: 00000000   edi: e1e2b0fd   ebp: de94de10   esp: de94ddf4
-ds: 007b   es: 007b   ss: 0068
-Process pccardd (pid: 2094, threadinfo=de94c000 task=df9bda70)
-Stack: d1120000 e1e26c0c de94de10 e1a77c81 e1e2cb20 e1ab0048 d1120000 de94de34
-       e1a77e6c d1120000 d1120000 df9bda70 00000282 e1e2cb20 e1ab0048 d1120000
-       de94de54 e1a78804 e1e2cb20 d1120000 00000000 d1120000 e1a706ac d1121ee0
-Call Trace:
- [show_stack+159/213] show_stack+0x9f/0xd5
- [show_registers+351/495] show_registers+0x15f/0x1ef
- [die+209/330] die+0xd1/0x14a
- [do_page_fault+515/1663] do_page_fault+0x203/0x67f
- [error_code+79/84] error_code+0x4f/0x54
- [pg0+559689324/1068798976] __unregister_host+0x1b/0xa9 [ieee1394]
- [pg0+559691780/1068798976] highlevel_remove_host+0x3c/0x69 [ieee1394]
- [pg0+559688122/1068798976] hpsb_remove_host+0x42/0x6c [ieee1394]
- [pg0+559643195/1068798976] ohci1394_pci_remove+0x6f/0x266 [ohci1394]
- [pci_device_remove+32/55] pci_device_remove+0x20/0x37
- [__device_release_driver+90/116] __device_release_driver+0x5a/0x74
- [device_release_driver+35/53] device_release_driver+0x23/0x35
- [bus_remove_device+105/125] bus_remove_device+0x69/0x7d
- [device_del+51/105] device_del+0x33/0x69
- [device_unregister+18/32] device_unregister+0x12/0x20
- [pci_destroy_dev+41/121] pci_destroy_dev+0x29/0x79
- [pci_remove_bus_device+49/56] pci_remove_bus_device+0x31/0x38
- [pci_remove_behind_bridge+45/70] pci_remove_behind_bridge+0x2d/0x46
- [pg0+558893224/1068798976] cb_free+0x24/0x5f [pcmcia_core]
- [pg0+558876192/1068798976] shutdown_socket+0x64/0xaf [pcmcia_core]
- [pg0+558876483/1068798976] socket_shutdown+0x34/0x3a [pcmcia_core]
- [pg0+558877831/1068798976] socket_remove+0x12/0x43 [pcmcia_core]
- [pg0+558877961/1068798976] socket_detect_change+0x51/0x88 [pcmcia_core]
- [pg0+558878405/1068798976] pccardd+0x185/0x1fb [pcmcia_core]
- [kernel_thread_helper+5/11] kernel_thread_helper+0x5/0xb
-Code: e8 9e 7a 31 de 83 c4 38 5b 5d c3 55 89 e5 57 56 53 83 ec 10 8b 45 08 8b 
-98 28 1d 00 00 8b 80 20 1d 00 0
-0 8b 70 04 bf fd b0 e2 e1 <ac> ae 75 08 84 c0 75 f8 31 c0 eb 04 19 c0 0c 01 85 
-c0 0f 85 98
 
-ta
 
--- 
-GJ
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions described
+at
+http://www.key.net/disclaimer.htm
 
-Binary system, you're either 1 or 0...
-dead or alive ;)
+--Apple-Mail-1--529816155
+Content-Type: application/x-gzip;
+	name="fireplace.tgz";
+	x-unix-mode="0644"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+	filename=fireplace.tgz
 
---Boundary-00=_lBDQDxor3VWfg99--
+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
+7X/hfHknACgAAA==
+
+--Apple-Mail-1--529816155--
+
 
 
 
