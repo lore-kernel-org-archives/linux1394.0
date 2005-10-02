@@ -1,43 +1,88 @@
-From: "Randy.Dunlap" <rdunlap@xenotime.net>
-Subject: [PATCH] eth1394: fix gfp flags type
-Message-Id: <20051004200905.610eb0e9.rdunlap@xenotime.net>
-Mime-Version: 1.0
+Message-ID: <433EDEA8.8080801@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: oops in sbp2util_find_command_for_SCpnt
+References: <20050929200337.GA22184@suse.de> <20050930032420.GH8095@conscoop.ottawa.on.ca> <20050930032948.GJ8095@conscoop.ottawa.on.ca> <20050930150804.GA21439@suse.de> <20050930160230.GK8095@conscoop.ottawa.on.ca>
+In-Reply-To: <20050930160230.GK8095@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Oct  4 20:20:28 2005
-Content-Type: text/plain; charset=US-ASCII
+Date: Sun Oct  2 16:36:15 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kjo <kernel-janitors@lists.osdl.org>
-Cc: alexey <adobriyan@gmail.com>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@modernduck.com>, Olaf Hering <olh@suse.de>
 
-From: Randy Dunlap <rdunlap@xenotime.net>
+Jody McIntyre wrote:
+> sbp2: fix sbp2_command_orb_inuse locking.
+> 
+> sbp2_command_orb_lock must be held when accessing this list.  Fixes an oops:
+> 
+> https://bugzilla.novell.com/show_bug.cgi?id=113734
+> 
+> Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
 
-Fix nocast sparse warnings:
-drivers/ieee1394/eth1394.c:1651:46: warning: implicit cast to nocast type
-drivers/ieee1394/eth1394.c:1667:35: warning: implicit cast to nocast type
-
-Signed-off-by: Randy Dunlap <rdunlap@xenotime.net>
----
-
- drivers/ieee1394/eth1394.c |    3 ++-
- 1 files changed, 2 insertions(+), 1 deletion(-)
-
-diff -Naurp linux-2614-rc2-git6/drivers/ieee1394/eth1394.c~eth1394_gfpmask linux-2614-rc2-git6/drivers/ieee1394/eth1394.c
---- linux-2614-rc2-git6/drivers/ieee1394/eth1394.c~eth1394_gfpmask	2005-08-28 16:41:01.000000000 -0700
-+++ linux-2614-rc2-git6/drivers/ieee1394/eth1394.c	2005-10-03 22:35:51.000000000 -0700
-@@ -1632,7 +1632,8 @@ static void ether1394_complete_cb(void *
- /* Transmit a packet (called by kernel) */
- static int ether1394_tx (struct sk_buff *skb, struct net_device *dev)
- {
--	int kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
-+	unsigned int __nocast kmflags =
-+				in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
- 	struct eth1394hdr *eth;
- 	struct eth1394_priv *priv = netdev_priv(dev);
- 	int proto;
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 
----
+> Index: linux-2.6.14-rc2-git1/drivers/ieee1394/sbp2.c
+> ===================================================================
+> --- linux-2.6.14-rc2-git1.orig/drivers/ieee1394/sbp2.c
+> +++ linux-2.6.14-rc2-git1/drivers/ieee1394/sbp2.c
+> @@ -2351,6 +2351,7 @@ static int sbp2_handle_status_write(stru
+>  	struct scsi_cmnd *SCpnt = NULL;
+>  	u32 scsi_status = SBP2_SCSI_STATUS_GOOD;
+>  	struct sbp2_command_info *command;
+> +	unsigned long flags;
+>  
+>  	SBP2_DEBUG("sbp2_handle_status_write");
+>  
+> @@ -2452,9 +2453,11 @@ static int sbp2_handle_status_write(stru
+>  		 * null out last orb so that next time around we write directly to the orb pointer...
+>  		 * Quick start saves one 1394 bus transaction.
+>  		 */
+> +		spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
+>  		if (list_empty(&scsi_id->sbp2_command_orb_inuse)) {
+>  			scsi_id->last_orb = NULL;
+>  		}
+> +		spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
+>  
+>  	} else {
+>  
+> @@ -2564,9 +2567,11 @@ static void sbp2scsi_complete_all_comman
+>  	struct sbp2scsi_host_info *hi = scsi_id->hi;
+>  	struct list_head *lh;
+>  	struct sbp2_command_info *command;
+> +	unsigned long flags;
+>  
+>  	SBP2_DEBUG("sbp2scsi_complete_all_commands");
+>  
+> +	spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
+>  	while (!list_empty(&scsi_id->sbp2_command_orb_inuse)) {
+>  		SBP2_DEBUG("Found pending command to complete");
+>  		lh = scsi_id->sbp2_command_orb_inuse.next;
+> @@ -2583,6 +2588,7 @@ static void sbp2scsi_complete_all_comman
+>  			command->Current_done(command->Current_SCpnt);
+>  		}
+>  	}
+> +	spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
+>  
+>  	return;
+>  }
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by:
+> Power Architecture Resource Center: Free content, downloads, discussions,
+> and more. http://solutions.newsforge.com/ibmarch.tmpl
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
+-- 
+Stefan Richter
+-=====-=-=-= =-=- ----=
+http://arcgraph.de/sr/
 
 
 
