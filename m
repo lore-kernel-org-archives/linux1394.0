@@ -1,32 +1,43 @@
-From: Alexey Dobriyan <adobriyan@gmail.com>
-Subject: Re: [PATCH] eth1394: fix gfp flags type
-Message-ID: <20051005121822.GA803@mipter.zuzino.mipt.ru>
-References: <20051004200905.610eb0e9.rdunlap@xenotime.net>
+From: "Randy.Dunlap" <rdunlap@xenotime.net>
+Subject: [PATCH] eth1394: fix gfp flags type
+Message-Id: <20051004200905.610eb0e9.rdunlap@xenotime.net>
 Mime-Version: 1.0
-In-Reply-To: <20051004200905.610eb0e9.rdunlap@xenotime.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct  5 05:07:46 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Tue Oct  4 20:20:28 2005
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Randy.Dunlap" <rdunlap@xenotime.net>
-Cc: kernel-janitors@lists.osdl.org, linux1394-devel@lists.sourceforge.net
+To: kjo <kernel-janitors@lists.osdl.org>
+Cc: alexey <adobriyan@gmail.com>, linux1394-devel@lists.sourceforge.net
 
-On Tue, Oct 04, 2005 at 08:09:05PM -0700, Randy.Dunlap wrote:
->  static int ether1394_tx (struct sk_buff *skb, struct net_device *dev)
->  {
-> -	int kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
-> +	unsigned int __nocast kmflags =
-> +				in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
+From: Randy Dunlap <rdunlap@xenotime.net>
 
->From Matthew Wilcox:
+Fix nocast sparse warnings:
+drivers/ieee1394/eth1394.c:1651:46: warning: implicit cast to nocast type
+drivers/ieee1394/eth1394.c:1667:35: warning: implicit cast to nocast type
 
-	This construct is bad and needs to be removed.  We should
-	*know* what context ether1394_tx is being called in.  Just
-	leave this one alone so we continue to get a warning until
-	someone fixes it properly.
+Signed-off-by: Randy Dunlap <rdunlap@xenotime.net>
+---
 
+ drivers/ieee1394/eth1394.c |    3 ++-
+ 1 files changed, 2 insertions(+), 1 deletion(-)
+
+diff -Naurp linux-2614-rc2-git6/drivers/ieee1394/eth1394.c~eth1394_gfpmask linux-2614-rc2-git6/drivers/ieee1394/eth1394.c
+--- linux-2614-rc2-git6/drivers/ieee1394/eth1394.c~eth1394_gfpmask	2005-08-28 16:41:01.000000000 -0700
++++ linux-2614-rc2-git6/drivers/ieee1394/eth1394.c	2005-10-03 22:35:51.000000000 -0700
+@@ -1632,7 +1632,8 @@ static void ether1394_complete_cb(void *
+ /* Transmit a packet (called by kernel) */
+ static int ether1394_tx (struct sk_buff *skb, struct net_device *dev)
+ {
+-	int kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
++	unsigned int __nocast kmflags =
++				in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
+ 	struct eth1394hdr *eth;
+ 	struct eth1394_priv *priv = netdev_priv(dev);
+ 	int proto;
+
+
+---
 
 
 
