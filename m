@@ -1,49 +1,39 @@
 From: Dan Dennedy <dan@dennedy.org>
-Subject: raw1394 security issue
+Subject: Re: [patch] raw1394: fix locking in the presence of SMP and interrupts
+References: <1128530142.12591.26.camel@localhost.localdomain>
+In-Reply-To: <1128530142.12591.26.camel@localhost.localdomain>
 MIME-Version: 1.0
-Message-Id: <200510091221.16785.dan@dennedy.org>
+Message-Id: <200510091105.48336.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct  9 12:22:30 2005
+Date: Sun Oct  9 11:06:49 2005
 Content-Type: text/plain;
-  charset="us-ascii"
+  charset="iso-8859-6"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Andy Wingo <wingo@pobox.com>
+Cc: Andy Wingo <wingo@pobox.com>, linux-kernel@vger.kernel.org
 
-See the following links for more background info, but basically, raw1394 is 
-pretty much a necessity outside of sbp2, but it lacks any granularity of 
-access control...
+On Wednesday 05 October 2005 09:35 am, Andy Wingo wrote:
+> In raw1394.c:handle_iso_listen(), don't grab host_info_lock at all --
+> we're not accessing host_info_list or host_count, and holding this lock
+> while trying to tasklet_kill the iso tasklet this can cause an ABBA
+> deadlock if ohci:dma_rcv_tasklet is running and tries to grab
+> host_info_lock in raw1394.c:receive_iso. Test program attached reliably
+> deadlocks all SMP machines I have been able to test without this patch.
 
-https://bugzilla.ubuntu.com/show_bug.cgi?id=10517
-http://bugzilla.ubuntu.com/show_bug.cgi?id=14330
+I have to admit being surprised to see this because I have been using an SMP 
+machine for a few years and not noticed a consistent or reproducible problem 
+here. However, I have to admit the majority of my isochronous usage on kernel 
+2.6 has been using the new API and implementation (aka rawiso and 
+libiec61883). So, I tested your program on my dual Athlon running a 2.6.12 
+SMP kernel, and it worked fine a few times when run manually. Then, I put it 
+into a shell loop:
+I="0"; while [ $I -lt 1000 ]; do ./raw1394reader_nothreads; \
+echo ran iteration $I; I=`expr $I + 1`; done
 
-Here is my response...
-
-Ben's characterization of Linux 1394 interfaces and modules is spot on. 
-However, the situation is not as simple as Ben describes (the app 
-supporting dv1394 and/or video1394). First of all, to reap full functionality 
-of video applications, the app may need to communicate with 
-device to setup a connection on a unique isochronous channel or simply to tell 
-it to start transmitting. raw1394 is the only thing that can provide this 
-currently. Secondly, dv1394 is being deprecated in favor of a new isochronous 
-API in raw1394, and libraries and applications are building atop this 
-(libiec61883, dvgrab, mythtv, freebob). Therefore, granularity of access 
-control policy remains a major problem for Linux 1394. My recommendation, 
-given the current situation, to distributions is to create a new group, 
-ieee1394, and recommend to admins to add only "trusted users" to the group. 
-If the goal is to create a very user friendly desktop, automatically add the 
-user created during install to the ieee1394 group for a desktop install but 
-not a server install.
-
-I am not sure what the long term solution should be. Having a simple kernel 
-module and kernel interface has definitely helped Linux 1394 development to 
-flourish (libraw1394, libavc1394, libiec61883, and all the apps that are 
-using them). Can we somehow use Linux Capabilities (by extending the list, if 
-needed)?
-
-+-DRD-+
+Eventually, it did deadlock. So, I applied the patch, and the above looping 
+test ran fine 3 times.Works for me.
 
 
 
