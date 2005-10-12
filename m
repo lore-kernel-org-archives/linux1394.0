@@ -1,89 +1,66 @@
 From: Ben Collins <bcollins@debian.org>
-Subject: Re: [PATCH] fix wrong timestamps in video1394
-Message-ID: <20051013031230.GF1521@swissdisk.com>
-References: <1129086440.2429.23.camel@spiff>
+Subject: Re: raw1394 security issue
+Message-ID: <20051013031048.GE1521@swissdisk.com>
+References: <200510091221.16785.dan@dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <1129086440.2429.23.camel@spiff>
+In-Reply-To: <200510091221.16785.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 12 21:21:07 2005
+Date: Wed Oct 12 21:19:20 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <ddouxcha@is.naist.jp>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Andy Wingo <wingo@pobox.com>
 
-Let's get rid of the superflouse debug printk's.
+Is it possible to have raw1394 export one or more extra device nodes that
+can specifically handle things like iso for these types of libraries and
+apps? Would it still secure enough if this device was given read/write
+perms to all users (e.g. would they be able to access a disk or dvd burner
+though it)?
 
-On Wed, Oct 12, 2005 at 12:07:20PM +0900, Damien Douxchamps wrote:
-> Hi all,
+On Sun, Oct 09, 2005 at 12:21:16PM -0700, Dan Dennedy wrote:
+> See the following links for more background info, but basically, raw1394 is 
+> pretty much a necessity outside of sbp2, but it lacks any granularity of 
+> access control...
 > 
-> The following patch fixes a problem that appeared in 2.6.12: the
-> timestamps attached to each image buffer were periodically wrong. See
-> the following post on the libdc1394-devel list for a more accurate
-> description of the problem:
+> https://bugzilla.ubuntu.com/show_bug.cgi?id=10517
+> http://bugzilla.ubuntu.com/show_bug.cgi?id=14330
 > 
-> http://sourceforge.net/mailarchive/forum.php?thread_id=8435600&forum_id=7492
+> Here is my response...
 > 
-> Thanks to Johann Schoonees and David Penman for their help in correcting
-> the bug.
+> Ben's characterization of Linux 1394 interfaces and modules is spot on. 
+> However, the situation is not as simple as Ben describes (the app 
+> supporting dv1394 and/or video1394). First of all, to reap full functionality 
+> of video applications, the app may need to communicate with 
+> device to setup a connection on a unique isochronous channel or simply to tell 
+> it to start transmitting. raw1394 is the only thing that can provide this 
+> currently. Secondly, dv1394 is being deprecated in favor of a new isochronous 
+> API in raw1394, and libraries and applications are building atop this 
+> (libiec61883, dvgrab, mythtv, freebob). Therefore, granularity of access 
+> control policy remains a major problem for Linux 1394. My recommendation, 
+> given the current situation, to distributions is to create a new group, 
+> ieee1394, and recommend to admins to add only "trusted users" to the group. 
+> If the goal is to create a very user friendly desktop, automatically add the 
+> user created during install to the ieee1394 group for a desktop install but 
+> not a server install.
 > 
-> Damien
+> I am not sure what the long term solution should be. Having a simple kernel 
+> module and kernel interface has definitely helped Linux 1394 development to 
+> flourish (libraw1394, libavc1394, libiec61883, and all the apps that are 
+> using them). Can we somehow use Linux Capabilities (by extending the list, if 
+> needed)?
 > 
-> -- 
->   _    Damien 'Takahara' Douxchamps, PhD
->  ('-   Post-doctoral investigator
->  //\   Image Processing Group, NAIST
->  V_/_  http://chihara.aist-nara.ac.jp/
+> +-DRD-+
 > 
-
-> diff -u ieee1394-old/video1394.c ieee1394/video1394.c
-> --- ieee1394-old/video1394.c	2005-10-11 03:54:29.000000000 +0900
-> +++ ieee1394/video1394.c	2005-10-12 11:20:50.000000000 +0900
-> @@ -33,12 +33,15 @@
->   * EAGAIN for resource allocation failure that could perhaps succeed later
->   * ENOTTY for unsupported ioctl request
->   *
-> - */
-> -
-> -/* Markus Tavenrath <speedygoo@speedygoo.de> :
-> -   - fixed checks for valid buffer-numbers in video1394_icotl
-> -   - changed the ways the dma prg's are used, now it's possible to use
-> -     even a single dma buffer
-> + * Markus Tavenrath <speedygoo@speedygoo.de> :
-> + * - fixed checks for valid buffer-numbers in video1394_icotl
-> + * - changed the ways the dma prg's are used, now it's possible to use
-> + *   even a single dma buffer
-> + *
-> + * Damien Douxchamps <ddouxchamps@users.sourceforge.net>, Johann Schoonees and
-> + * David Penman:
-> + *  - fixed wrong timestamps bug introduced during the last change.
-> + *
->  */
->  #include <linux/config.h>
->  #include <linux/kernel.h>
-> @@ -539,7 +542,10 @@
->  		if (d->ir_prg[i][d->nb_cmd-1].status & cpu_to_le32(0xFFFF0000)) {
->  			reset_ir_status(d, i);
->  			d->buffer_status[d->buffer_prg_assignment[i]] = VIDEO1394_BUFFER_READY;
-> -			do_gettimeofday(&d->buffer_time[i]);
-> +			do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
-> +
-> +			//printk("Got timestamp %d.%.06d\n",(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_sec,(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_usec);
-> +
->  		}
->  	}
->  
-> @@ -1046,7 +1052,7 @@
->  
->  		/* set time of buffer */
->  		v.filltime = d->buffer_time[v.buffer];
-> -//		printk("Buffer %d time %d\n", v.buffer, (d->buffer_time[v.buffer]).tv_usec);
-> +		//printk("Set buffer %d time to %d.%.06d\n", v.buffer, (int)(d->buffer_time[v.buffer]).tv_sec, (int)(d->buffer_time[v.buffer]).tv_usec);
->  
->  		/*
->  		 * Look ahead to see how many more buffers have been received
-
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by:
+> Power Architecture Resource Center: Free content, downloads, discussions,
+> and more. http://solutions.newsforge.com/ibmarch.tmpl
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 -- 
 Ubuntu     - http://www.ubuntu.com/
