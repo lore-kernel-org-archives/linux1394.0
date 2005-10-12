@@ -1,60 +1,73 @@
-Message-ID: <434D51EC.7070806@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] fix wrong timestamps in video1394
-References: <1129086440.2429.23.camel@spiff>
-In-Reply-To: <1129086440.2429.23.camel@spiff>
+Subject: re: [patch] raw1394: fix locking in the presence of SMP and
+	interrupts
+From: Andy Wingo <wingo@pobox.com>
+In-Reply-To: <200510121303.01912.tal@vextech.net>
+References: <200510121303.01912.tal@vextech.net>
+Message-Id: <1129139243.27061.14.camel@localhost.localdomain>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Oct 12 11:13:35 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Wed Oct 12 10:49:39 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
-Cc: Damien Douxchamps <ddouxcha@is.naist.jp>
+To: "Tony A. Lambley" <tal@vextech.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Damien Douxchamps wrote:
-> The following patch fixes a problem that appeared in 2.6.12: the
-> timestamps attached to each image buffer were periodically wrong.
-[...]
+Hi Tony,
 
-I can't comment on the technical aspects, but here are some formal nitpicks.
+On Wed, 2005-10-12 at 13:03 -0400, Tony A. Lambley wrote:
+> I used to be able to lock a machine on demand with dvgrab like this:
+> 
+> while [ 1 ]; do dvgrab --format jpeg cam --duration 0.01
+> --jpeg-overwrite; done
+> 
+> A few frames would be taken and then the system froze. The dvgrab maintainers 
+> appear to have updated this to work around the kernel bug.
 
-> -/* Markus Tavenrath <speedygoo@speedygoo.de> :
-> -   - fixed checks for valid buffer-numbers in video1394_icotl
-> -   - changed the ways the dma prg's are used, now it's possible to use
-> -     even a single dma buffer
-> + * Markus Tavenrath <speedygoo@speedygoo.de> :
-> + * - fixed checks for valid buffer-numbers in video1394_icotl
-> + * - changed the ways the dma prg's are used, now it's possible to use
-> + *   even a single dma buffer
-> + *
-> + * Damien Douxchamps <ddouxchamps@users.sourceforge.net>, Johann Schoonees and
-> + * David Penman:
-> + *  - fixed wrong timestamps bug introduced during the last change.
-> + *
->  */
-[...]
+They use a different iso receive api now from what I know. The old API
+doesn't seem to be very well tested on SMP.
 
-There should be only copyright information and a general description of 
-the file at this place. Changelogs and credits are kept in the SCM's 
-histories.
+> I believe the problem lies with asynchronous access. My dvgrab test would 
+> capture a small number of images then the system would be frozen (no 
+> networking, no SysReq etc). I noted that SMP kernels died quicker than 
+> non-SMP. Streaming data from the camera never has this problem, just grabbing 
+> single frames.
 
-> +			//printk("Got timestamp %d.%.06d\n",(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_sec,(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_usec);
-[...]
+You got non-SMP kernels to die? That's surprising. The deadlocks I was
+seeing involved spinlocks, which are compiled out of the non-SMP
+kernels. It could have been something regarding interript safety, but
+that shouldn't deadlock...
 
-Always use /* */ instead of //. Furthermore, if the printk is not needed 
-anymore, remove it. If you think it should stay, consider to use DBGMSG 
-which is defined at the top of video1394.c.
+> What happened with gnomemeeting with AVC plugin was that a few seconds of 
+> frames being displayed (a bit lagged), and then the image froze. The system 
+> was still usable, but access to raw1394 was not. Trying to rmmod raw1394 and 
+> modprobing it didn't help. But a new message appeared in the term when 
+> launching gnomemeeting:
+> rom1394_0 warning: read failed: 0x0000fffff0000414
+> 
+> dmesg had a few:
+> ohci1394: fw-host0: IR legacy activated
+> printk: 40 messages suppressed.
 
-> -//		printk("Buffer %d time %d\n", v.buffer, (d->buffer_time[v.buffer]).tv_usec);
-> +		//printk("Set buffer %d time to %d.%.06d\n", v.buffer, (int)(d->buffer_time[v.buffer]).tv_sec, (int)(d->buffer_time[v.buffer]).tv_usec);
-[...]
+These IR legacy things have to do with the iso receive api that dvgrab
+used to use, afaik. Normal. Indicates that gnomemeeting is using the old
+API.
 
-This too.
+> followed by several:
+> ieee1394: unsolicited response packet received - no tlabel match 
+
+strange
+
+> I unplugging the camera and the system froze the machine.
+
+Switch to a console before doing this; it could be the NMI watchdog will
+give you a backtrace in 5 seconds.
+
+Regards,
 -- 
-Stefan Richter
--=====-=-=-= =-=- -==--
-http://arcgraph.de/sr/
+Andy Wingo
+http://wingolog.org/
+
 
 
 
