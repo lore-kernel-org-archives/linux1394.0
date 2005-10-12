@@ -1,49 +1,95 @@
-Message-ID: <434FEDE3.2010701@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: raw1394 security issue
-References: <200510091221.16785.dan@dennedy.org> <20051013031048.GE1521@swissdisk.com>
-In-Reply-To: <20051013031048.GE1521@swissdisk.com>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: [PATCH] fix wrong timestamps in video1394
+Message-ID: <20051013031230.GF1521@swissdisk.com>
+References: <1129086440.2429.23.camel@spiff>
+Mime-Version: 1.0
+In-Reply-To: <1129086440.2429.23.camel@spiff>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Oct 14 10:44:57 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Oct 12 21:21:07 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>, Dan Dennedy <dan@dennedy.org>, Andy Wingo <wingo@pobox.com>
+To: Damien Douxchamps <ddouxcha@is.naist.jp>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
 
-Ben Collins wrote:
-> Is it possible to have raw1394 export one or more extra device nodes that
-> can specifically handle things like iso for these types of libraries and
-> apps? Would it still secure enough if this device was given read/write
-> perms to all users (e.g. would they be able to access a disk or dvd burner
-> though it)?
+Let's get rid of the superflouse debug printk's.
 
-Most popular video/ audio applications need the following raw1394 features:
-  (1) iso receive, transmit,
-  (2) (async) read, write, lock transactions.
+On Wed, Oct 12, 2005 at 12:07:20PM +0900, Damien Douxchamps wrote:
+> Hi all,
+> 
+> The following patch fixes a problem that appeared in 2.6.12: the
+> timestamps attached to each image buffer were periodically wrong. See
+> the following post on the libdc1394-devel list for a more accurate
+> description of the problem:
+> 
+> http://sourceforge.net/mailarchive/forum.php?thread_id=8435600&forum_id=7492
+> 
+> Thanks to Johann Schoonees and David Penman for their help in correcting
+> the bug.
+> 
+> Damien
+> 
+> -- 
+>   _    Damien 'Takahara' Douxchamps, PhD
+>  ('-   Post-doctoral investigator
+>  //\   Image Processing Group, NAIST
+>  V_/_  http://chihara.aist-nara.ac.jp/
+> 
 
-Features of which I am not sure how often they are needed:
-  (3) ARM,
-  (4) bus reset,
-  (5) modify of the local config ROM.
+> diff -u ieee1394-old/video1394.c ieee1394/video1394.c
+> --- ieee1394-old/video1394.c	2005-10-11 03:54:29.000000000 +0900
+> +++ ieee1394/video1394.c	2005-10-12 11:20:50.000000000 +0900
+> @@ -33,12 +33,15 @@
+>   * EAGAIN for resource allocation failure that could perhaps succeed later
+>   * ENOTTY for unsupported ioctl request
+>   *
+> - */
+> -
+> -/* Markus Tavenrath <speedygoo@speedygoo.de> :
+> -   - fixed checks for valid buffer-numbers in video1394_icotl
+> -   - changed the ways the dma prg's are used, now it's possible to use
+> -     even a single dma buffer
+> + * Markus Tavenrath <speedygoo@speedygoo.de> :
+> + * - fixed checks for valid buffer-numbers in video1394_icotl
+> + * - changed the ways the dma prg's are used, now it's possible to use
+> + *   even a single dma buffer
+> + *
+> + * Damien Douxchamps <ddouxchamps@users.sourceforge.net>, Johann Schoonees and
+> + * David Penman:
+> + *  - fixed wrong timestamps bug introduced during the last change.
+> + *
+>  */
+>  #include <linux/config.h>
+>  #include <linux/kernel.h>
+> @@ -539,7 +542,10 @@
+>  		if (d->ir_prg[i][d->nb_cmd-1].status & cpu_to_le32(0xFFFF0000)) {
+>  			reset_ir_status(d, i);
+>  			d->buffer_status[d->buffer_prg_assignment[i]] = VIDEO1394_BUFFER_READY;
+> -			do_gettimeofday(&d->buffer_time[i]);
+> +			do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
+> +
+> +			//printk("Got timestamp %d.%.06d\n",(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_sec,(int)d->buffer_time[d->buffer_prg_assignment[i]].tv_usec);
+> +
+>  		}
+>  	}
+>  
+> @@ -1046,7 +1052,7 @@
+>  
+>  		/* set time of buffer */
+>  		v.filltime = d->buffer_time[v.buffer];
+> -//		printk("Buffer %d time %d\n", v.buffer, (d->buffer_time[v.buffer]).tv_usec);
+> +		//printk("Set buffer %d time to %d.%.06d\n", v.buffer, (int)(d->buffer_time[v.buffer]).tv_sec, (int)(d->buffer_time[v.buffer]).tv_usec);
+>  
+>  		/*
+>  		 * Look ahead to see how many more buffers have been received
 
-No video/ audio/ communications/ ... application should ever need to
-  (6) transmit phy packets.
 
-Malicious software could use any of these features to create DoS-like 
-situations on the FireWire bus, and some of these features to stress the 
-local PCI bus. In order to move data from and to SBP-2 devices, the ARM 
-features (and in case of devices into which the local sbp2 driver is 
-logged in, some guesswork or probing) would be required.
-
-My opinion: Making raw1394 access any more complicated than it is now, 
-while trying to retain non-root access to essential functionality, will 
-_not_ result in actual security improvements.
 -- 
-Stefan Richter
--=====-=-=-= =-=- -===-
-http://arcgraph.de/sr/
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
