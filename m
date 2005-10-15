@@ -1,44 +1,32 @@
-Message-ID: <42D59F4F.7030306@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [SVN-Commits] rev 1310 - trunk
-References: <E1Dsjgw-0004Du-27@bristol.phunnypharm.org>
-In-Reply-To: <E1Dsjgw-0004Du-27@bristol.phunnypharm.org>
+From: jbarnes@virtuousgeek.org
+Subject: ohci1394 unhandled interrupts bug in 2.6.14-rc2
+Message-ID: <20051015185502.GA9940@plato.virtuousgeek.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jul 13 16:12:31 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Oct 15 12:00:42 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sf.net>
-To: linux1394-devel@lists.sf.net
+To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sf.net
 
-> Modified:
->    trunk/sbp2.c
->    trunk/sbp2.h
-> Log:
-> Merge TYPE_RBC and 10byte removal patch from scsi maintainers. Added more
-> cleanups, to remove unused code.
+I've been experiencing a bug in the Fedora kernels for awhile involving
+the ohci1394 driver.  If I include the driver in my initrd (causing it
+to be loaded at boot time), the IRQ corresponding to my TI OHCI firewire
+controller is disabled (message says "Disabling IRQ #11", I think due to
+the kernel irq debug code noticing that it hasn't been handled too many
+times).  Since this IRQ is shared with my pcmcia, wireless, and usb
+devices (don't ask me why it's wired this way, this is a Toshiba
+Satellite laptop), nothing important works after the IRQ is disabled.
 
-That's all nice and well. What's left to do now is to make scsi or sd fit
-for the real world: SBP-2 bridges that give funny responses which let the
-scsi code crash.
+I've reproduced this problem under 2.6.14-rc2, which includes Al Viro's
+latest fix to initialize interrupt handler spinlock (which I was hoping
+would fix the problem but didn't).
 
-Anyway. It can't hurt if that dangerous code gets a little more exposure
-to testers.
+Is this a known issue?  Does the interrupt handler need to special case
+initialization somehow and return IRQ_HANDLED even if there's no event
+sometimes?
 
->  			/*
-> -			 * Check for Simple Direct Access Device and change it to TYPE_DISK
-> -			 */
-> -			if ((scsi_buf[0] & 0x1f) == TYPE_RBC) {
-> -				SBP2_DEBUG("Changing TYPE_RBC to TYPE_DISK");
-> -				scsi_buf[0] &= 0xe0;
-> -			}
-
-For those who didn't follow the related discussion very closely: These few
-removed lines expose a change of the kernel's interface to userspace.
-Existing hotplug scripts (which are different from distro to distro to make
-matters worse) will cease to auto-load sd_mod for most SBP-2 harddisks.
--- 
-Stefan Richter
--=====-=-=-= -=== -===-
-http://arcgraph.de/sr/
+Thanks,
+Jesse
 
