@@ -1,103 +1,59 @@
-Message-ID: <4353FDAD.1010204@chello.be>
-From: "F. Poncin" <cr27587@chello.be>
+Message-ID: <4353F290.10009@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Fw: slab error in cache_free_debugcheck(): cache `sgpool-8':
-References: <20051017002339.5156d7f4.akpm@osdl.org> <4353754B.1040500@s5r6.in-berlin.de>
-In-Reply-To: <4353754B.1040500@s5r6.in-berlin.de>
+Subject: Re: ohci1394 unhandled interrupts bug in 2.6.14-rc2
+References: <20051015185502.GA9940@plato.virtuousgeek.org> <20051017024219.08662190.akpm@osdl.org> <4353770F.3010605@s5r6.in-berlin.de> <200510170930.33530.jbarnes@virtuousgeek.org>
+In-Reply-To: <200510170930.33530.jbarnes@virtuousgeek.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 17 12:39:44 2005
+Date: Mon Oct 17 11:54:25 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, Andrew Morton <akpm@osdl.org>
+To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Jesse Barnes <jbarnes@virtuousgeek.org>, Andrew Morton <akpm@osdl.org>, rob@janerob.com
 
-Stefan Richter wrote:
+Jesse Barnes wrote:
+>>Jesse, what DMI_PRODUCT_NAME matches your laptop?
+> 
+> I'll have to check when I get home, is the relevant info from the "System 
+> Information" section of the dmidecode output?
 
-> Andrew Morton wrote:
->
->> THis is rather deadly. Is it likely to be a 1394 bug, or scsi?
->
->
-> I am not sure.
+AFAICT yes. Although I wonder if there is a better suited part of the 
+DMI table to look at. From what Rob posted, we could simply match 
+{DMI_SYS_VENDOR, "TOSHIBA"} && {DMI_PRODUCT_VERSION, "PS5"} which 
+probably catches all Satellite 5xxx's. I hope this isn't too general.
 
-No impact on disk access.
+I also wonder how 1394 CardBus cards would react on this patch in 
+affected Toshibas...
 
->
->> Begin forwarded message:
->
-> ...
->
->> Summary: slab error in cache_free_debugcheck(): cache `sgpool-8': 
->> double free, or memory outside object was overwritten
->> Kernel version: 2.6.14-rc4-g9149ccfa
->> Steps to reproduce: on boot
->> Hardware: Dell 8300 + External USB disk enclosures
->
->
-> (FireWire enclosure, or FireWire attached combo enclosure)
+| +	toshiba = dmi_check_system(extra_init_dmi_table);
+| +	if (toshiba) {
+| +	        PRINT_G(KERN_INFO, "Toshiba %s detected, enabling extra 
+initialization code",
+| +			dmi_get_system_info(DMI_PRODUCT_NAME));
+| +	        dev->current_state = 4;
+| +		pci_read_config_word(dev, PCI_CACHE_LINE_SIZE, &toshiba_pcls);
+| +	}
+...
+|	if (pci_enable_device(dev))
+|  		FAIL(-ENXIO, "Failed to enable OHCI hardware");
+...
+| +	if (toshiba) {
+| +	        mdelay(10);
+| +	        pci_write_config_word(dev, PCI_CACHE_LINE_SIZE, toshiba_pcls);
+| +	        pci_write_config_word(dev, PCI_INTERRUPT_LINE, dev->irq);
+| +	        pci_write_config_dword(dev, PCI_BASE_ADDRESS_0, 
+pci_resource_start(dev, 0));
+| +	        pci_write_config_dword(dev, PCI_BASE_ADDRESS_1, 
+pci_resource_start(dev, 1));
+| +	}
+...
+|	pci_set_master(dev);
 
-
-Brand new Seagate USB/FireWire External Hard Drive - 
-http://www.seagate.com/products/personal/external.html
-Connected through FireWire to PCI card: FireWire (IEEE 1394): Agere 
-Systems (former Lucent Microelectronics) FW323 (rev 61)
-
-The older Seagate model (same size) is not affected.
-Vendor: ST340083 Model: 2A Rev:
-Type: Direct-Access-RBC ANSI SCSI revision: 04
-
->
->> I'm not subscribed to the list. Please Cc:
->> Additional info / test on request.
->>
->> extract from dmesg:
->>
->> scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
->> ieee1394: sbp2: Logged into SBP-2 device
->> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
->> Vendor: Initio Model: ST3400832A Rev: 4.07
->> Type: Direct-Access ANSI SCSI revision: 00
->> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
->> slab error in cache_free_debugcheck(): cache `sgpool-8': double free, 
->> or memory outside object was overwritten
->> [<c014a43b>] cache_free_debugcheck+0x15e/0x215
->> [<c0144c73>] mempool_free+0x6c/0x73
->> [<c014ae71>] kmem_cache_free+0x25/0x59
->> [<c0144c73>] mempool_free+0x6c/0x73
->> [<f8891d92>] scsi_io_completion+0x1fd/0x4ac [scsi_mod]
->> [<f8826d3f>] sd_rw_intr+0x155/0x30e [sd_mod]
->> [<c0148e2b>] poison_obj+0x1c/0x38
->> [<c032ca6e>] _spin_lock+0x1c/0x75
->> [<f888cc33>] scsi_finish_command+0x82/0xb5 [scsi_mod]
->
-> ...
->
->> [<c03f088a>] start_kernel+0x18c/0x1cb
->> [<c03f030b>] unknown_bootoption+0x0/0x1b0
->> c233b7a8: redzone 1: 0x170fc2a5, redzone 2: 0xc0144b47.
->> sdc: asking for cache data failed
->> sdc: assuming drive cache: write through
->> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
->> slab error in cache_free_debugcheck(): cache `sgpool-8': double free, 
->> or memory outside object was overwritten
->
->
-> Note: RBC (reduced block command set) handling, which affects the 
-> "asking for cache data" and is applicable to most FireWire harddisks, 
-> was moved out of sbp2 into sd_mod (?) some time ago, then temporarily 
-> back into sbp2 again due to bugs and incompatibilities of the new RBC 
-> handling. We are about to free sbp2 of RBC handling again RSN. (We 
-> need to test it more, plus to push the proper patches to -mm for more 
-> exposure.)
->
-> I have one Initio based 2.5" disk myself which reacted really nasty 
-> when the RBC handling changes were introduced. The bridge's firmware 
-> seems to be quite quirky. I think the RBC code in sd_mod (?) has 
-> become a bit more robust since, but I did not touch that Initio based 
-> disk recently. Will test RSN.
-
-
+-- 
+Stefan Richter
+-=====-=-=-= =-=- =---=
+http://arcgraph.de/sr/
 
 
 
