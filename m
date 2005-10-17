@@ -1,40 +1,42 @@
-From: "rob" <rob@janerob.com>
-Subject: Re: ohci1394 unhandled interrupts bug in 2.6.14-rc2
-Message-Id: <20051018052149.M34048@janerob.com>
-In-Reply-To: <4353CA12.8020708@s5r6.in-berlin.de>
-References: <20051015185502.GA9940@plato.virtuousgeek.org> <43515ADA.6050102@s5r6.in-berlin.de> <20051015202944.GA10463@plato.virtuousgeek.org> <20051017005515.755decb6.akpm@osdl.org> <4353705D.6060809@s5r6.in-berlin.de> <20051017024219.08662190.akpm@osdl.org> <20051017124711.M44026@janerob.com> <4353CA12.8020708@s5r6.in-berlin.de>
+Message-ID: <435408F4.4090907@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: Fw: slab error in cache_free_debugcheck(): cache `sgpool-8':
+References: <20051017002339.5156d7f4.akpm@osdl.org> <4353754B.1040500@s5r6.in-berlin.de> <4353FDAD.1010204@chello.be>
+In-Reply-To: <4353FDAD.1010204@chello.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 17 22:32:57 2005
-Content-Type: text/plain;
-	charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Date: Mon Oct 17 13:30:07 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Andrew Morton <akpm@osdl.org>, jbarnes@virtuousgeek.org, Jody McIntyre <scjody@modernduck.com>
+To: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+Cc: "F. Poncin" <cr27587@chello.be>, Andrew Morton <akpm@osdl.org>
 
-On Mon, 17 Oct 2005 17:58:10 +0200, Stefan Richter wrote
-...
-> > Toshiba Satellite 5105-s607
+F. Poncin wrote:
+> Brand new Seagate USB/FireWire External Hard Drive - 
+> http://www.seagate.com/products/personal/external.html
+> Connected through FireWire to PCI card: FireWire (IEEE 1394): Agere 
+> Systems (former Lucent Microelectronics) FW323 (rev 61)
 > 
-> Thanks a lot for the survey. Do they all _need_ the patch, or do 
-> some of them need it and the others are just not harmed by the patch?
+> The older Seagate model (same size) is not affected.
+> Vendor: ST340083 Model: 2A Rev:
+> Type: Direct-Access-RBC ANSI SCSI revision: 04
+...
+>>> scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+>>> ieee1394: sbp2: Logged into SBP-2 device
+>>> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+>>> Vendor: Initio Model: ST3400832A Rev: 4.07
+>>> Type: Direct-Access ANSI SCSI revision: 00
 
-they all need the patch to modprobe without errors, not all had firewire
-devices to test with.
-
-> Does anybody know a DMI_PRODUCT_NAME of a Libretto L1? Something 
-> like PAL1060TNMM or PAL1060TNCM?
-
-Might try John Belmonte <john at neggie.net>, he has an L5 and runs a website
-for it.
-
-rob.
-
-
---
-Open WebMail Project (http://openwebmail.org)
-
+I suspect that most of these alleged Direct-Access FireWire bridges are 
+actually more or less Direct-Access-RBC bridges. I have two bridges that 
+report to be of the Direct-Access type; the Initio based one (although 
+1394b/S800, not 1394a like yours) and an older based on TI StorageLynx. 
+Both feature different firmware quirks.
+-- 
+Stefan Richter
+-=====-=-=-= =-=- =---=
+http://arcgraph.de/sr/
 
 
 
