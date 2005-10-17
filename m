@@ -1,26 +1,76 @@
-Message-ID: <4353770F.3010605@s5r6.in-berlin.de>
+Message-ID: <4353754B.1040500@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ohci1394 unhandled interrupts bug in 2.6.14-rc2
-References: <20051015185502.GA9940@plato.virtuousgeek.org>	<43515ADA.6050102@s5r6.in-berlin.de>	<20051015202944.GA10463@plato.virtuousgeek.org>	<20051017005515.755decb6.akpm@osdl.org>	<4353705D.6060809@s5r6.in-berlin.de> <20051017024219.08662190.akpm@osdl.org>
-In-Reply-To: <20051017024219.08662190.akpm@osdl.org>
+Subject: Re: Fw: slab error in cache_free_debugcheck(): cache `sgpool-8':
+References: <20051017002339.5156d7f4.akpm@osdl.org>
+In-Reply-To: <20051017002339.5156d7f4.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 17 03:00:51 2005
+Date: Mon Oct 17 02:53:09 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Andrew Morton <akpm@osdl.org>, jbarnes@virtuousgeek.org, rob@janerob.com
+To: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+Cc: Andrew Morton <akpm@osdl.org>, "F. Poncin" <cr27587@chello.be>
 
 Andrew Morton wrote:
-> Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->>Of course we don't have a complete picture of which models are affected 
->>though.
-> 
-> I suppose we could do both.  As people are found who need the module
-> parameter, we grab their DMI strings and add them to the table?
+> THis is rather deadly.   Is it likely to be a 1394 bug, or scsi?
 
-Jesse, what DMI_PRODUCT_NAME matches your laptop?
+I am not sure.
+
+> Begin forwarded message:
+...
+> Summary: slab error in cache_free_debugcheck(): cache `sgpool-8': double 
+> free, or memory outside object was overwritten
+> Kernel version: 2.6.14-rc4-g9149ccfa
+> Steps to reproduce: on boot
+> Hardware: Dell 8300 + External USB disk enclosures
+
+(FireWire enclosure, or FireWire attached combo enclosure)
+
+> I'm not subscribed to the list. Please Cc:
+> Additional info / test on request.
+> 
+> extract from dmesg:
+> 
+> scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
+> ieee1394: sbp2: Logged into SBP-2 device
+> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+>   Vendor: Initio    Model: ST3400832A        Rev: 4.07
+>   Type:   Direct-Access                      ANSI SCSI revision: 00
+> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
+> slab error in cache_free_debugcheck(): cache `sgpool-8': double free, or 
+> memory outside object was overwritten
+>  [<c014a43b>] cache_free_debugcheck+0x15e/0x215
+>  [<c0144c73>] mempool_free+0x6c/0x73
+>  [<c014ae71>] kmem_cache_free+0x25/0x59
+>  [<c0144c73>] mempool_free+0x6c/0x73
+>  [<f8891d92>] scsi_io_completion+0x1fd/0x4ac [scsi_mod]
+>  [<f8826d3f>] sd_rw_intr+0x155/0x30e [sd_mod]
+>  [<c0148e2b>] poison_obj+0x1c/0x38
+>  [<c032ca6e>] _spin_lock+0x1c/0x75
+>  [<f888cc33>] scsi_finish_command+0x82/0xb5 [scsi_mod]
+...
+>  [<c03f088a>] start_kernel+0x18c/0x1cb
+>  [<c03f030b>] unknown_bootoption+0x0/0x1b0
+> c233b7a8: redzone 1: 0x170fc2a5, redzone 2: 0xc0144b47.
+> sdc: asking for cache data failed
+> sdc: assuming drive cache: write through
+> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
+> slab error in cache_free_debugcheck(): cache `sgpool-8': double free, or 
+> memory outside object was overwritten
+
+Note: RBC (reduced block command set) handling, which affects the 
+"asking for cache data" and is applicable to most FireWire harddisks, 
+was moved out of sbp2 into sd_mod (?) some time ago, then temporarily 
+back into sbp2 again due to bugs and incompatibilities of the new RBC 
+handling. We are about to free sbp2 of RBC handling again RSN. (We need 
+to test it more, plus to push the proper patches to -mm for more exposure.)
+
+I have one Initio based 2.5" disk myself which reacted really nasty when 
+the RBC handling changes were introduced. The bridge's firmware seems to 
+be quite quirky. I think the RBC code in sd_mod (?) has become a bit 
+more robust since, but I did not touch that Initio based disk recently. 
+Will test RSN.
 -- 
 Stefan Richter
 -=====-=-=-= =-=- =---=
