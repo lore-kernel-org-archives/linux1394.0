@@ -1,59 +1,34 @@
-Message-ID: <4353F290.10009@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Jesse Barnes <jbarnes@virtuousgeek.org>
 Subject: Re: ohci1394 unhandled interrupts bug in 2.6.14-rc2
-References: <20051015185502.GA9940@plato.virtuousgeek.org> <20051017024219.08662190.akpm@osdl.org> <4353770F.3010605@s5r6.in-berlin.de> <200510170930.33530.jbarnes@virtuousgeek.org>
-In-Reply-To: <200510170930.33530.jbarnes@virtuousgeek.org>
+References: <20051015185502.GA9940@plato.virtuousgeek.org> <20051017024219.08662190.akpm@osdl.org> <4353770F.3010605@s5r6.in-berlin.de>
+In-Reply-To: <4353770F.3010605@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200510170930.33530.jbarnes@virtuousgeek.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 17 11:54:25 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Oct 17 09:32:38 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: Jesse Barnes <jbarnes@virtuousgeek.org>, Andrew Morton <akpm@osdl.org>, rob@janerob.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Andrew Morton <akpm@osdl.org>, rob@janerob.com
 
-Jesse Barnes wrote:
->>Jesse, what DMI_PRODUCT_NAME matches your laptop?
-> 
-> I'll have to check when I get home, is the relevant info from the "System 
-> Information" section of the dmidecode output?
+On Monday, October 17, 2005 3:03 am, Stefan Richter wrote:
+> Andrew Morton wrote:
+> > Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> >>Of course we don't have a complete picture of which models are
+> >> affected though.
+> >
+> > I suppose we could do both.  As people are found who need the module
+> > parameter, we grab their DMI strings and add them to the table?
+>
+> Jesse, what DMI_PRODUCT_NAME matches your laptop?
 
-AFAICT yes. Although I wonder if there is a better suited part of the 
-DMI table to look at. From what Rob posted, we could simply match 
-{DMI_SYS_VENDOR, "TOSHIBA"} && {DMI_PRODUCT_VERSION, "PS5"} which 
-probably catches all Satellite 5xxx's. I hope this isn't too general.
+I'll have to check when I get home, is the relevant info from the "System 
+Information" section of the dmidecode output?
 
-I also wonder how 1394 CardBus cards would react on this patch in 
-affected Toshibas...
-
-| +	toshiba = dmi_check_system(extra_init_dmi_table);
-| +	if (toshiba) {
-| +	        PRINT_G(KERN_INFO, "Toshiba %s detected, enabling extra 
-initialization code",
-| +			dmi_get_system_info(DMI_PRODUCT_NAME));
-| +	        dev->current_state = 4;
-| +		pci_read_config_word(dev, PCI_CACHE_LINE_SIZE, &toshiba_pcls);
-| +	}
-...
-|	if (pci_enable_device(dev))
-|  		FAIL(-ENXIO, "Failed to enable OHCI hardware");
-...
-| +	if (toshiba) {
-| +	        mdelay(10);
-| +	        pci_write_config_word(dev, PCI_CACHE_LINE_SIZE, toshiba_pcls);
-| +	        pci_write_config_word(dev, PCI_INTERRUPT_LINE, dev->irq);
-| +	        pci_write_config_dword(dev, PCI_BASE_ADDRESS_0, 
-pci_resource_start(dev, 0));
-| +	        pci_write_config_dword(dev, PCI_BASE_ADDRESS_1, 
-pci_resource_start(dev, 1));
-| +	}
-...
-|	pci_set_master(dev);
-
--- 
-Stefan Richter
--=====-=-=-= =-=- =---=
-http://arcgraph.de/sr/
+Jesse
 
 
 
