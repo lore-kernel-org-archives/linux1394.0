@@ -1,67 +1,65 @@
-Subject: Re: infinite loop with 36 Byte inquiry (sbp2 regression in
-	2.6.14-rcX)
-From: James Bottomley <James.Bottomley@SteelEye.com>
-In-Reply-To: <435ADA6D.4040705@s5r6.in-berlin.de>
-References: <435ADA6D.4040705@s5r6.in-berlin.de>
-Message-Id: <1130107402.3437.54.camel@mulgrave>
-Mime-Version: 1.0
+Message-Id: <200510231138.j9NBcEXk021794@einhorn.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.14-rc5] sbp2: fix sbp2_command_orb_inuse locking
+In-Reply-To: <435B7411.3080704@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Oct 23 15:44:32 2005
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Oct 23 04:39:34 2005
+Content-Type: TEXT/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, Ben Collins <bcollins@debian.net>
+To: bcollins@debian.org
+Cc: linux1394-devel@lists.sourceforge.net, scjody@modernduck.com
 
-On Sun, 2005-10-23 at 02:33 +0200, Stefan Richter wrote:
-> I just noticed that devices which require sbp2's inquiry hack are not 
-> usable anymore. I don't know when the regression crept in since I don't 
-> remember when I used the affected device successfully the last time. One 
-> thing is for sure: The code change which triggered the regression took 
-> not place in sbp2 itself.
-> 
-> The device in question is an older 2.5" FireWire disk, DViCO Momobay 
-> CX-1. What happens under Linux 2.6.14-rc5 is this: Without debug logging 
-> turned on, it seems as if the process which started the sbp2 probe 
-> (knodemgrd or modprobe) is hanging in D state. But debug logging enabled 
-> in sbp2 reveals that it isn't locked up but rather caught in a loop, 
-> sending inquiry commands:
-> 
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_module_init
-> > Oct 23 01:26:59 shuttle kernel: sbp2: $Rev: 1306 $ Ben Collins <bcollins@debian.org>
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_probe
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_alloc_device
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_alloc_device: allocated hostinfo
-> > Oct 23 01:26:59 shuttle kernel: scsi0 : SCSI emulation for IEEE-1394 SBP-2 Devices
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_parse_unit_directory
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_management_agent_addr = f0010000
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_unit_characteristics = a08
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_command_set_spec_id = 609e
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_command_set = 104d8
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: sbp2_firmware_revision = 2800
-> > Oct 23 01:26:59 shuttle kernel: ieee1394: sbp2: Node 1-01:1023: Using 36byte inquiry workaround
+sbp2_command_orb_lock must be held when accessing this list.  Fixes an oops:
 
-I don't see any looping in the traces, could you characterise what's
-going on for those of us who haven't fully explored the sbp2 driver?
+https://bugzilla.novell.com/show_bug.cgi?id=113734
 
-However, at a brief examination it looks like you do quite a lot of
-response snooping.  This always was broken for commands from userspace,
-but it's completely broken now we only use scatter/gather commands from
-block.
+Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Secondly, I don't think your inquiry hack is effective any more, because
-you try to alter request_bufflen, which doesn't carry the length of a
-s/g command.
-
-We have a device flag: BLIST_INQUIRY_36 which restricts the named
-devices only to having 36 byte inquiries sent.  Could your internal
-table be migrated up to the mid-layer list to avoid the issue
-altogether?
-
-James
-
-
-James
+--- linux-2.6.14-rc5.orig/drivers/ieee1394/sbp2.c	2005-10-20 08:23:05.000000000 +0200
++++ linux-2.6.14-rc5/drivers/ieee1394/sbp2.c	2005-10-23 13:33:54.000000000 +0200
+@@ -2350,6 +2350,7 @@
+ 	struct scsi_cmnd *SCpnt = NULL;
+ 	u32 scsi_status = SBP2_SCSI_STATUS_GOOD;
+ 	struct sbp2_command_info *command;
++	unsigned long flags;
+ 
+ 	SBP2_DEBUG("sbp2_handle_status_write");
+ 
+@@ -2451,9 +2452,11 @@
+ 		 * null out last orb so that next time around we write directly to the orb pointer...
+ 		 * Quick start saves one 1394 bus transaction.
+ 		 */
++		spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
+ 		if (list_empty(&scsi_id->sbp2_command_orb_inuse)) {
+ 			scsi_id->last_orb = NULL;
+ 		}
++		spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
+ 
+ 	} else {
+ 
+@@ -2563,9 +2566,11 @@
+ 	struct sbp2scsi_host_info *hi = scsi_id->hi;
+ 	struct list_head *lh;
+ 	struct sbp2_command_info *command;
++	unsigned long flags;
+ 
+ 	SBP2_DEBUG("sbp2scsi_complete_all_commands");
+ 
++	spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
+ 	while (!list_empty(&scsi_id->sbp2_command_orb_inuse)) {
+ 		SBP2_DEBUG("Found pending command to complete");
+ 		lh = scsi_id->sbp2_command_orb_inuse.next;
+@@ -2582,6 +2587,7 @@
+ 			command->Current_done(command->Current_SCpnt);
+ 		}
+ 	}
++	spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
+ 
+ 	return;
+ }
 
 
 
