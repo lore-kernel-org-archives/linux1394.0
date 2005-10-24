@@ -1,67 +1,57 @@
-From: Jesse Barnes <jbarnes@virtuousgeek.org>
-Subject: Re: new PCI quirk for Toshiba Satellite?
-References: <20051015185502.GA9940@plato.virtuousgeek.org> <200510211138.57847.jbarnes@virtuousgeek.org> <43594BD3.9070103@s5r6.in-berlin.de>
-In-Reply-To: <43594BD3.9070103@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Message-Id: <200510241045.08494.jbarnes@virtuousgeek.org>
+From: Ben Collins <bcollins@debian.org>
+Subject: Re: sbp2 patch queue
+Message-ID: <20051024143135.GF1839@swissdisk.com>
+References: <435B7411.3080704@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <435B7411.3080704@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 24 10:46:52 2005
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Mon Oct 24 08:40:52 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-pci@atrey.karlin.mff.cuni.cz, bcollins@debian.org, Greg KH <greg@kroah.com>, scjody@steamballoon.com, gregkh@suse.de
+Cc: linux1394-devel@lists.sourceforge.net, Jody McIntyre <scjody@modernduck.com>
 
-On Friday, October 21, 2005 1:13 pm, Stefan Richter wrote:
-> Jesse Barnes wrote:
-> > Stefan, is a PCI quirk addition possible or do we have to use
-> > dmi_check_system in the ohci driver itself (since we have to
-> > reprogram the cache line size in addition to the other registers)?
->
-> I am not familiar with the PCI subsystem, thus cannot advise how to
-> handle it best nor wanted to post a patch myself (yet).
+Will do.
+On Sun, Oct 23, 2005 at 01:29:21PM +0200, Stefan Richter wrote:
+> Ben,
+> 
+> could you add the following patches to git for akpm to pull?
+> 
+> I tested everything again under 2.6.14-rc5. The RBC handling by SCSI
+> high-level is now properly working on 3 different HDD bridges and 3
+> different CD_ROM bridges. I have two more HDD bridges which I could not
+> fully test at the moment because they are not properly working for other
+> reasons (inquiry bug in SCSI core on one disk, buggy PHY on the other
+> disk; but the RBC changes do at least not cause more harm with these
+> disks, i.e. no kernel crashes in SCSI high-level anymore).
+> 
+> sbp2: fix sbp2_command_orb_inuse locking
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=112809698707460
+> I will repost that patch for your convenience and add my Signed-off-by,
+> now that I am listed as maintainer. This patch may even go straight to
+> Linus. Perhaps to stable@kernel.org too if it comes too late for 2.6.14.
+> 
+> sbp2 merges: remove TYPE_RBC and 10byte handling
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=112785243602303
+> http://www.kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=e61935d453acd5f7f22cfc3aac4280bfc0683eda
+> 
+> sbp2 merges: remove tracking of device type
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=112785249412770
+> http://www.kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=2b615b97d57c2b778be952357deaf5c287d97777
+> 
+> Thanks,
+> -- 
+> Stefan Richter
+> -=====-=-=-= =-=- =-===
+> http://arcgraph.de/sr/
 
-Ok, I'll update Rob's patch to the latest tree and send it on (I hadn't 
-seen it yet when I wrote my version).
-
-> It seems to me, using the .callback and .driver_data doesn't make it
-> cleaner and leaner.
-
-I agree, I thought it was necessary since I hadn't looked at 
-dmi_check_system and didn't know if it had a return value I could check.  
-Rob's patch looks much simpler and nicer.
-
-> > But then what about the dev->current_state = 4?  Is that necessary?
->
-> It is necessary; at least if the workaround resides in ohci1394.
-> Otherwise the controller won't come back after a suspend/ resume
-> cycle. (See Rob's post from February,
-> http://marc.theaimsgroup.com/?m=110786495210243 ) Maybe there is
-> another way to do that if the workaround was moved to pci/quirks.c.
-
-Having it all in the driver probably makes the most sense if we have to 
-have code there anyway.  Otherwise future users may have to check both 
-places if things break again in another configuration.
-
-> Furthermore, everything which belongs to the workaround should IMO be
-> enclosed by #ifdef SOME_SENSIBLE_MACRO. This avoids kernel bloat for
-> any target which is surely not a Toshiba laptop. Rob used an #if
-> defined(__i386__).
-
-Checks against the compiler defined arch are usually wrong since users 
-could be cross compiling, and I'd like to avoid an ifdef altogether.  I 
-think we can make the code collapse entirely by fixing linux/dmi.h.  If 
-we remove the !defined(CONFIG_X86_64) check around the extern of 
-dmi_check_system, all other arches will have it defined to simply return 
-0, causing gcc to remove the dead conditional in ohci1394.c.
-
-Anyway, I'll refresh that patch, test it, and send it on to Andrew, 
-hopefully tonight.
-
-Thanks,
-Jesse
+-- 
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
 
 
