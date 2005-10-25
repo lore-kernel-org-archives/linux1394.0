@@ -1,41 +1,84 @@
-Message-ID: <43666FC8.8010005@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <a84d7bc60510251549o491ab8f5pb50df1d43c302701@mail.google.com>
+From: Adam Langley <agl@google.com>
+Subject: [PATCH 1/1] Add timeout support when waiting for DMA buffers
 MIME-Version: 1.0
-Subject: memory leak in nodemgr?
+Content-Type: multipart/mixed; 
+	boundary="----=_Part_1302_29656056.1130280565148"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 31 11:28:50 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Oct 25 15:51:43 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
 
-Hi all,
+------=_Part_1302_29656056.1130280565148
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-here is an excerpt from nodemgr_process_unit_directory():
+This is a pretty direct forward-port (from 2.4) of a patch that we're
+using. It adds an ioctl which acts like LISTEN_WAIT_BUFFER, but has a
+timeout. It might be useful in general for people.
 
-> if (kv->key.type == CSR1212_KV_TYPE_IMMEDIATE) {
-> 	if (ud->flags & UNIT_DIRECTORY_HAS_LUN) {
-> 		ud_child = kmalloc(sizeof(struct unit_directory), GFP_KERNEL);
-> 		if (!ud_child)
-> 			goto unit_directory_error;
-> 		memcpy(ud_child, ud, sizeof(struct unit_directory));
-> 		nodemgr_register_device(ne, ud_child, &ne->device);
-> 		ud_child = NULL;
-> 		
-> 		ud->id = (*id)++;
-> 	}
-> 	ud->lun = kv->value.immediate;
-> 	ud->flags |= UNIT_DIRECTORY_HAS_LUN;
-> 
-> /* Logical Unit Directory */
-> } else if (kv->key.type == CSR1212_KV_TYPE_DIRECTORY) {
 
-Shouldn't there be a kfree(ud_child); before ud_child = NULL; ?
--- 
-Stefan Richter
--=====-=-=-= =-=- =====
-http://arcgraph.de/sr/
+AGL
+
+------=_Part_1302_29656056.1130280565148
+Content-Type: application/octet-stream; name="linux-2.6.13.4-video1394-timed-dma-wait.agl.patch"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="linux-2.6.13.4-video1394-timed-dma-wait.agl.patch"
+
+LS0tIHZpZGVvMTM5NC5jCTIwMDUtMTAtMjUgMTU6MDU6NDEuMDAwMDAwMDAwIC0wNzAwCisrKyB2
+aWRlbzEzOTQuYwkyMDA1LTEwLTI1IDE1OjIxOjU1LjAwMDAwMDAwMCAtMDcwMApAQCAtOTk1LDEw
+ICs5OTUsMTIgQEAKIAl9CiAJY2FzZSBWSURFTzEzOTRfSU9DX0xJU1RFTl9XQUlUX0JVRkZFUjoK
+IAljYXNlIFZJREVPMTM5NF9JT0NfTElTVEVOX1BPTExfQlVGRkVSOgorCWNhc2UgVklERU8xMzk0
+X0lPQ19MSVNURU5fV0FJVF9CVUZGRVJfVElNRUQ6CiAJewogCQlzdHJ1Y3QgdmlkZW8xMzk0X3dh
+aXQgdjsKIAkJc3RydWN0IGRtYV9pc29fY3R4ICpkOwogCQlpbnQgaSA9IDA7CisJCWxvbmcganRp
+bWVvdXQsIHJlbWFpbmluZ19qaWZmaWVzOwogCiAJCWlmIChjb3B5X2Zyb21fdXNlcigmdiwgYXJn
+cCwgc2l6ZW9mKHYpKSkKIAkJCXJldHVybiAtRUZBVUxUOwpAQCAtMTAxMiw2ICsxMDE0LDI1IEBA
+CiAJCQlyZXR1cm4gLUVJTlZBTDsKIAkJfQogCisJCS8qIC0tYWdsIGFkZCB0aW1lb3V0IHN1cHBv
+cnQuIFdlIGFscmVhZHkgaGF2ZSBhIHRpbWV2YWwKKwkJICogc3RydWN0dXJlIHBhc3NlZCB0byB1
+cywgYnV0IGJlZm9yZSBpdCB3YXMgb25seSB1c2VkIGFzIGFuCisJCSAqIG91dHB1dCB2YXJpYWJs
+ZS4gTm93IHdlIGNhbiB1c2UgaXRzIGluY29tbWluZyB2YWx1ZSBhcyBhCisJCSAqIG1heGltdW0g
+YW1vdW50IG9mIHRpbWUgdG8gd2FpdC4gKi8KKworCQlpZiAoY21kICE9IFZJREVPMTM5NF9JT0Nf
+TElTVEVOX1dBSVRfQlVGRkVSX1RJTUVEIHx8CisJCSAgICAodi5maWxsdGltZS50dl9zZWMgPT0g
+MCAmJiB2LmZpbGx0aW1lLnR2X3VzZWMgPT0gMCkpIHsKKwkJICAvKiBmaWxsdGltZSBpcyAwLCBv
+ciB0aGlzIGlzIGFuIHVudGltZWQgY2FsbC4gTm8gdGltZW91dC4gKi8KKwkJICBqdGltZW91dCA9
+IE1BWF9TQ0hFRFVMRV9USU1FT1VUOworCQl9IGVsc2UgeworCQkgIGp0aW1lb3V0ID0KKwkJICAg
+IGppZmZpZXMgKworCQkgICAgLyogdGhpcyBuZXh0IHRlcm0gZ2l2ZXMgdXMgdGhlIHRpbWVvdXQg
+aW4gbXMgKi8KKwkJICAgICgoKHYuZmlsbHRpbWUudHZfc2VjICogMTAwMCkgKworCQkgICAgICAo
+di5maWxsdGltZS50dl91c2VjIC8gMTAwMCkpICoKKwkJICAgICAvKiBub3cgY29udmVydCBpbnRv
+IGppZmZpZXMgKi8KKwkJICAgICBIWiArIDk5OSkgLyAxMDAwOworCQl9CisKIAkJLyoKIAkJICog
+SSBjaGFuZ2UgdGhlIHdheSBpdCB3b3JrcyBzbyB0aGF0IGl0IHJldHVybnMKIAkJICogdGhlIGxh
+c3QgcmVjZWl2ZWQgZnJhbWUuCkBAIC0xMDI4LDE0ICsxMDQ5LDI2IEBACiAJCQkgICAgcmV0dXJu
+IC1FSU5UUjsKIAkJCX0KIAotCQkJc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmZC0+bG9jaywgZmxh
+Z3MpOwotCQkJd2FpdF9ldmVudF9pbnRlcnJ1cHRpYmxlKGQtPndhaXRxLAotCQkJCQl2aWRlbzEz
+OTRfYnVmZmVyX3N0YXRlKGQsIHYuYnVmZmVyKSA9PQotCQkJCQkgVklERU8xMzk0X0JVRkZFUl9S
+RUFEWSk7Ci0JCQlpZiAoc2lnbmFsX3BlbmRpbmcoY3VycmVudCkpCi0gICAgICAgICAgICAgICAg
+ICAgICAgICAgICAgICAgIHJldHVybiAtRUlOVFI7Ci0JCQlzcGluX2xvY2tfaXJxc2F2ZSgmZC0+
+bG9jaywgZmxhZ3MpOwotCQkJZC0+YnVmZmVyX3N0YXR1c1t2LmJ1ZmZlcl09VklERU8xMzk0X0JV
+RkZFUl9GUkVFOworCQkJd2hpbGUoZC0+YnVmZmVyX3N0YXR1c1t2LmJ1ZmZlcl0gIT0gVklERU8x
+Mzk0X0JVRkZFUl9SRUFEWSkgeworCQkJICBpZiAoanRpbWVvdXQgPT0gTUFYX1NDSEVEVUxFX1RJ
+TUVPVVQpIHsKKwkJCSAgICByZW1haW5pbmdfamlmZmllcyA9IE1BWF9TQ0hFRFVMRV9USU1FT1VU
+OworCQkJICB9IGVsc2UgeworCQkJICAgIHJlbWFpbmluZ19qaWZmaWVzID0ganRpbWVvdXQgLSBq
+aWZmaWVzOworCQkJICAgIGlmIChyZW1haW5pbmdfamlmZmllcyA8PSAwKSB7CisJCQkgICAgICBz
+cGluX3VubG9ja19pcnFyZXN0b3JlKCZkLT5sb2NrLCBmbGFncyk7CisJCQkgICAgICByZXR1cm4g
+LUVBR0FJTjsKKwkJCSAgICB9CisJCQkgIH0KKworCQkJICBzcGluX3VubG9ja19pcnFyZXN0b3Jl
+KCZkLT5sb2NrLCBmbGFncyk7CisJCQkgIHdhaXRfZXZlbnRfaW50ZXJydXB0aWJsZV90aW1lb3V0
+KGQtPndhaXRxLAorCQkJCQkgIHZpZGVvMTM5NF9idWZmZXJfc3RhdGUoZCwgdi5idWZmZXIpID09
+CisJCQkJCSAgIFZJREVPMTM5NF9CVUZGRVJfUkVBRFksIHJlbWFpbmluZ19qaWZmaWVzKTsKKwkJ
+CSAgaWYgKHNpZ25hbF9wZW5kaW5nKGN1cnJlbnQpKQorCQkJCSAgcmV0dXJuIC1FSU5UUjsKKwkJ
+CSAgc3Bpbl9sb2NrX2lycXNhdmUoJmQtPmxvY2ssIGZsYWdzKTsKKwkJCSAgZC0+YnVmZmVyX3N0
+YXR1c1t2LmJ1ZmZlcl09VklERU8xMzk0X0JVRkZFUl9GUkVFOworCQkJfQogCQkJYnJlYWs7CiAJ
+CWRlZmF1bHQ6CiAJCQlQUklOVChLRVJOX0VSUiwgb2hjaS0+aG9zdC0+aWQsCi0tLSBpZWVlMTM5
+NC1pb2N0bC5oCTIwMDUtMTAtMjUgMTU6MTM6MjUuMDAwMDAwMDAwIC0wNzAwCisrKyBpZWVlMTM5
+NC1pb2N0bC5oCTIwMDUtMTAtMjUgMTU6MTM6NTguMDAwMDAwMDAwIC0wNzAwCkBAIC01Niw2ICs1
+Niw4IEBACiAJX0lPVyAoJyMnLCAweDEyLCBzdHJ1Y3QgdmlkZW8xMzk0X3dhaXQpCiAjZGVmaW5l
+IFZJREVPMTM5NF9JT0NfTElTVEVOX1dBSVRfQlVGRkVSCVwKIAlfSU9XUignIycsIDB4MTMsIHN0
+cnVjdCB2aWRlbzEzOTRfd2FpdCkKKyNkZWZpbmUgVklERU8xMzk0X0lPQ19MSVNURU5fV0FJVF9C
+VUZGRVJfVElNRUQJXAorCV9JT1dSKCcjJywgMHgxOSwgc3RydWN0IHZpZGVvMTM5NF93YWl0KQog
+I2RlZmluZSBWSURFTzEzOTRfSU9DX1RBTEtfQ0hBTk5FTAkJXAogCV9JT1dSKCcjJywgMHgxNCwg
+c3RydWN0IHZpZGVvMTM5NF9tbWFwKQogI2RlZmluZSBWSURFTzEzOTRfSU9DX1VOVEFMS19DSEFO
+TkVMCQlcCg==
+------=_Part_1302_29656056.1130280565148--
 
 
 
