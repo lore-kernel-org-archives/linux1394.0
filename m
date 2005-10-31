@@ -1,32 +1,27 @@
-Subject: FWmem device
-From: Christophe Monniez <d-fence@swing.be>
-Reply-To: d-fence@swing.be
-Message-Id: <1130793413.5990.3.camel@localhost.localdomain>
-Mime-Version: 1.0
+Message-ID: <4366940B.4030902@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 4/7] ieee1394: partial whitespace cleanup
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Oct 31 14:17:57 2005
-Content-Type: text/plain; charset="utf-8"
+Date: Mon Oct 31 14:02:22 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+I wrote:
+> sbp2: various code formatting cleanups
+> ohci1394: remove form feed characters
 
-maybe I'm out of the topic of this list but anyway, here is my
-question :
-
-Is there any plan to have a FireWire memory device like in FreeBSD
-(/dev/fwmem).
-
-
-While searching the net, I found an attempt from an IBM guy but it was
-for an old kernel.
-
-
+BTW, I first attempted a complete whitespace patch for the whole 1394 
+subsystem. Lindent created a diff of about 800kB size. However it had 
+too many bad choices where to split long lines, and many erroneous 
+formattings too, so I gave quickly up to beautify Lindent's output and 
+submitted only the sbp2 part.
 -- 
-Christophe Monniez <d-fence@swing.be>
-www.d-fence.be
-
+Stefan Richter
+-=====-=-=-= =-=- =====
+http://arcgraph.de/sr/
 
 
 
