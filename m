@@ -1,29 +1,45 @@
-Message-ID: <4367E55A.4050605@s5r6.in-berlin.de>
+Message-ID: <43670A2A.3010108@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: FWmem device
-References: <1130793413.5990.3.camel@localhost.localdomain>	 <43669CF8.6000000@s5r6.in-berlin.de> <1130800377.6513.7.camel@localhost.localdomain>
-In-Reply-To: <1130800377.6513.7.camel@localhost.localdomain>
+Subject: Re: [PATCH 5/7] ieee1394: remove version strings
+References: <200510312123.j9VLNoWZ001470@einhorn.in-berlin.de> <200510312030.46571.dan@dennedy.org>
+In-Reply-To: <200510312030.46571.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov  1 14:03:43 2005
+Date: Mon Oct 31 22:26:09 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: d-fence@swing.be
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Ben Collins <bcollins@debian.net>, linux1394-devel@lists.sourceforge.net
 
-Christophe Monniez wrote:
-> The idea is the get access to the whole memory of a remote computer
-> trough the firewire cable.
+Dan Dennedy wrote:
+> On Monday 31 October 2005 01:22 pm, Stefan Richter wrote:
+>>Remove version strings from eth1394, ohci1394, sbp2.
+>>Their version information is not trustworthy.
+> 
+> Can you explain this more? I have used them in the past and found them very 
+> helpful (particularly in ohci1394). Is it because our svn is not being used 
+> reliably any longer and differences between our tree and a kernel's?
 
-This can of course be done with a simple userspace tool. OTOH a kernel 
-driver with block device file as interface would be more comfortable 
-since it could provide random access without having to fetch the whole 
-memory first.
+Yes, that is the reason for the proposed patch.
 
-> It's a OHCI specification I think.
+My impression is that the Subversion repo won't come back again 
+(reliably). At the moment, neither svn.linux1394.org nor 
+svn.phunnypharm.org exist in DNS. But even while it was up and running, 
+we were fairly bad in ensuring frequent updates from linux1394.org to 
+mainline and vice versa.
 
-http://www.intel.com/technology/1394/download/ohci_11.pdf
+I agree that the Subversion revision number was very helpful during the 
+past. It would be nice to keep it that way or to replace it by an 
+equivalent. But the Subversion revision actually was only meaningful 
+during times when the repo was udated often && was pushed to mainline 
+reasonably often.
+
+I don't believe that we have the resources to establish such a routine 
+again in forseeable time. It looks to me that the -mm patch series and 
+Linus' releases and snapshots have to suffice now as (indirect) sources 
+of version information. Anyway, this is of course just my opinion; I 
+should have put "RFC" in front of the patch's subject.
 -- 
 Stefan Richter
 -=====-=-=-= =-== ----=
