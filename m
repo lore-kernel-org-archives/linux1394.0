@@ -1,51 +1,38 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH 0/7] ieee1394 updates
-Message-ID: <20051103234406.GB3062@conscoop.ottawa.on.ca>
-References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de>
+Subject: Re: [PATCH 5/7] ieee1394: remove version strings
+Message-ID: <20051102205542.GQ3214@conscoop.ottawa.on.ca>
+References: <200510312123.j9VLNoWZ001470@einhorn.in-berlin.de> <200510312030.46571.dan@dennedy.org>
 Mime-Version: 1.0
-In-Reply-To: <43668952.6010708@s5r6.in-berlin.de>
+In-Reply-To: <200510312030.46571.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Nov  3 15:46:36 2005
+Date: Wed Nov  2 12:57:22 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>, Dan Dennedy <dan@dennedy.org>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, scjody@modernduck.com
 
-On Mon, Oct 31, 2005 at 10:14:58PM +0100, Stefan Richter wrote:
-> Hi all,
+What happened to your To: line?  Restoring Cc: list...
+
+On Mon, Oct 31, 2005 at 08:30:46PM -0800, Dan Dennedy wrote:
+> On Monday 31 October 2005 01:22 pm, Stefan Richter wrote:
+> > Remove version strings from eth1394, ohci1394, sbp2.
+> > Their version information is not trustworthy.
 > 
-> if there are no objections, I will forward the following patches to akpm 
-> next weekend:
-> 
-> [PATCH 1/7] ieee1394: fix sbp2_command_orb_inuse locking
-> [PATCH 2/7] ieee1394: remove sbp2's TYPE_RBC and 10byte handling
-> [PATCH 3/7] ieee1394: remove sbp2's tracking of device type
-> [PATCH 4/7] ieee1394: partial whitespace cleanup
-> [PATCH 5/7] ieee1394: remove version strings
-> [PATCH 6/7] ieee1394: consolidate kmalloc and kzalloc
-> [PATCH 7/7] ieee1394: remove unused macros from dv1394 and video1394
+> Can you explain this more? I have used them in the past and found them very 
+> helpful (particularly in ohci1394). Is it because our svn is not being used 
+> reliably any longer and differences between our tree and a kernel's?
 
-I don't object to these patches.. we should really be doing this through
-git though.  I now have a tree setup that I can ask akpm to pull
-regularly, and I can put any future patches in there too, like I was
-doing previously with BK.
-
-Does anyone object to me doing this?  Ben, you previously asked akpm to
-pull your tree but since you haven't done anything with it, I'd like to
-resume doing this.
+I've never found them to be reliable, for example the common case of
+changes being made to Linus's tree without going through this list (e.g.
+as part of a larger cleanup to drivers/) breaks them.  I'd rather know
+where people got a kernel and what they did to it (e.g. 2.6.13-rc4 from
+Linus plus Stefan's XXXXX patch).
 
 Cheers,
 Jody
 
-> Patches 1/7...3/7 appeared on the list before, therefore I will only 
-> post patch 4/7...7/7. All patches are also stored at 
-> http://me.in-berlin.de/~s5r6/linux1394/patches/ .
-> -- 
-> Stefan Richter
-> -=====-=-=-= =-=- =====
-> http://arcgraph.de/sr/
 > 
 > 
 > -------------------------------------------------------
