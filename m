@@ -1,56 +1,40 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH 0/7] ieee1394 updates
-Message-ID: <20051105053014.GK14318@conscoop.ottawa.on.ca>
-References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com>
-Mime-Version: 1.0
-In-Reply-To: <20051103225524.GA15620@swissdisk.com>
+Message-ID: <436C3B59.7050202@pobox.com>
+From: Jeff Garzik <jgarzik@pobox.com>
+MIME-Version: 1.0
+Subject: Re: host lock in EH
+References: <436BFC3C.5030209@s5r6.in-berlin.de>
+In-Reply-To: <436BFC3C.5030209@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov  4 21:32:13 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Fri Nov  4 20:56:39 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Thu, Nov 03, 2005 at 02:55:25PM -0800, Ben Collins wrote:
+Stefan Richter wrote:
+> Hi all,
+> 
+> some time ago eh_device_reset_handlers of most drivers were changed to 
+> grab the host lock.
+> http://www.kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=94d0e7b805961c44e4dc486ffc21075084bb7175 
+> 
+> 
+> Are there general reasons to acquire the host lock in eh_s?
 
-> Dan, do you want to update the linux1394 website? I can't give you direct
-> access, but I can enable WebDAV for file modifications. Something should
-> be said about the move from SVN to Git. I think git is our best bet (I'm
-> using it for Ubuntu's kernel tree, and it's great). The kernel.org gitweb
-> interface can be linked to directly for web based access to changes.
+The patch you reference simply maintains existing locking rules, 
+whatever they were at the time.
 
-This branch contains the latest patches:
+For drivers that unlocked the host lock and did their own thing, those 
+lock manipulations simply went away.
 
-http://www.kernel.org/pub/scm/linux/kernel/git/scjody/ieee1394.git#latest
-http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=shortlog;h=latest
+For drivers that took no locks, they were updated to take the host lock 
+since that is no longer done by the upper layers.
 
-This branch contains stuff that's ready for -mm:
+	Jeff
 
-http://www.kernel.org/pub/scm/linux/kernel/git/scjody/ieee1394.git#for-mm
-http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=shortlog;h=for-mm
 
-In most cases, they will be the same.
 
-For historical reference, here is a copy of SVN:
-
-http://www.kernel.org/pub/scm/linux/kernel/git/scjody/old-ieee1394-svn.git
-http://kernel.org/git/?p=linux/kernel/git/scjody/old-ieee1394-svn.git;a=shortlog
-
-It may be incomplete and I have no idea what happened to the branches.
-It will not be updated.
-
-Cheers,
-Jody
-
-> -- 
-> Ubuntu     - http://www.ubuntu.com/
-> Debian     - http://www.debian.org/
-> Linux 1394 - http://www.linux1394.org/
-> SwissDisk  - http://www.swissdisk.com/
-
--- 
 
 
 
