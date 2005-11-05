@@ -1,51 +1,59 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH 0/7] ieee1394 updates
-Message-ID: <20051105233525.GM14318@conscoop.ottawa.on.ca>
-References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com> <20051105053014.GK14318@conscoop.ottawa.on.ca> <436C7A97.8010706@s5r6.in-berlin.de> <20051105143323.GL14318@conscoop.ottawa.on.ca> <436CCCC3.10802@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <436CCCC3.10802@s5r6.in-berlin.de>
+From: Michael Brade <brade@informatik.uni-muenchen.de>
+Subject: Re: sbp2: sbp2util_node_write_no_wait failed
+References: <200510241451.27320.brade@informatik.uni-muenchen.de> <200511051657.04491.brade@informatik.uni-muenchen.de> <436CFEEB.2080605@s5r6.in-berlin.de>
+In-Reply-To: <436CFEEB.2080605@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: multipart/signed;
+  boundary="nextPart1369243.akl323DZk5";
+  protocol="application/pgp-signature";
+  micalg=pgp-sha1
+Content-Transfer-Encoding: 7bit
+Message-Id: <200511052017.39773.brade@informatik.uni-muenchen.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  5 15:37:23 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Nov  5 11:16:35 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-user@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-On Sat, Nov 05, 2005 at 04:16:19PM +0100, Stefan Richter wrote:
+--nextPart1369243.akl323DZk5
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-> What I meant is that the diff contains some other unrelated commits, 
-> i.e. your sbp2 lock fix plus several of the commits before it (ARM CPU 
-> hotplugging, swiotlb branch merge and whatnot).
+On Saturday 05 November 2005 19:50, you wrote:
+> I meant the drive which you have now, not the one you sent back.
+Ahh, now I get it! Yes, I definitely didn't wanna end up with another Proli=
+fic=20
+one and made damn sure of that. I got an Oxford 911 with the Cypress, I=20
+think, but I forgot the exact id, I don't need the USB, I only got USB 1.1 =
+on=20
+my laptop, I was happy when I found the OXFW911 in there :-) Firmware is=20
+version 3.8.
 
-Oh yeah, you're right.  I'll keep an eye out for that problem in future.
+> Interesting. Linux 2.6.14's changes in sbp2 and other ieee1394 drivers
+> cannot have had an impact on this. There were certainly enough other
+> changes at other places (like the SCSI subsystem) which influence more
+> or less subtly how the SBP-2 disk is fed commands.
+If you want, I still have the log around.
 
-> Maybe you should start over with a fresh clone of Linus' tree after an 
-> update of your git tools...?
+--=20
+Michael Brade;                 KDE Developer, Student of Computer Science
+  |-mail: echo brade !#|tr -d "c oh"|s\e\d 's/e/\@/2;s/$/.org/;s/bra/k/2'
+  =B0--web: http://www.kde.org/people/michaelb.html
 
-Yeah, I'm going to do that, to fix that problem and the missing 2
-patches.
+KDE 3: The Next Generation in Desktop Experience
 
-> I didn't play with git myself yet, only heard that there are temporary 
-> problems with it now and then.
+--nextPart1369243.akl323DZk5
+Content-Type: application/pgp-signature
 
-um, yeah :)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.2 (GNU/Linux)
 
-By the way, do you use Quilt?  I find it really useful for the type of
-stuff you're doing.  It's basically a bunch of scripts around patch/diff
-that manage a patch series in a fairly intelligent way.
+iD8DBQBDbQVTdK2tAWD5bo0RAkAEAKCnaXR6v5KtaRoBCLWqb7WZTAj08ACgmFQy
+MUzbW2cJ6f/KXdj/t5ec270=
+=GqdE
+-----END PGP SIGNATURE-----
 
-Cheers,
-Jody
-
-
-> -- 
-> Stefan Richter
-> -=====-=-=-= =-== --=-=
-> http://arcgraph.de/sr/
-
--- 
+--nextPart1369243.akl323DZk5--
 
 
 
