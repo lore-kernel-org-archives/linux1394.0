@@ -1,50 +1,46 @@
-Message-ID: <436CCCC3.10802@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Jody McIntyre <scjody@modernduck.com>
 Subject: Re: [PATCH 0/7] ieee1394 updates
-References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com> <20051105053014.GK14318@conscoop.ottawa.on.ca> <436C7A97.8010706@s5r6.in-berlin.de> <20051105143323.GL14318@conscoop.ottawa.on.ca>
-In-Reply-To: <20051105143323.GL14318@conscoop.ottawa.on.ca>
+Message-ID: <20051105143323.GL14318@conscoop.ottawa.on.ca>
+References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com> <20051105053014.GK14318@conscoop.ottawa.on.ca> <436C7A97.8010706@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <436C7A97.8010706@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov  5 07:18:44 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov  5 06:35:06 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jody McIntyre wrote:
-> On Sat, Nov 05, 2005 at 10:25:43AM +0100, Stefan Richter wrote:
->>The first commitdiff (or at least its gitweb representation) is defective:
->>http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=34a462274880e49e7858c905ae8ebec2f336e468
-> 
-> That link works for me,
+On Sat, Nov 05, 2005 at 10:25:43AM +0100, Stefan Richter wrote:
 
-What I meant is that the diff contains some other unrelated commits, 
-i.e. your sbp2 lock fix plus several of the commits before it (ARM CPU 
-hotplugging, swiotlb branch merge and whatnot).
+> The first commitdiff (or at least its gitweb representation) is defective:
+> http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=34a462274880e49e7858c905ae8ebec2f336e468
 
-> as does
-> 
-> http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commitdiff;h=34a462274880e49e7858c905ae8ebec2f336e468;hp=06024f217d607369f0ee0071034ebb03071d5fb2
-> 
-> I have no idea what could be wrong.  Normally I'd guess it's slow to
-> rsync from master.kernel.org, but I uploaded it over 24 hours before my
-> post.
-> 
-> I also don't know why your two TYPE_RBC changes (patches 2 and 3) don't
-> show.  The changes are in there (see
-> http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=blob;h=84875cd5a70dd9b55bd0fbd33545ddc9465fc2e6;hb=latest;f=drivers/ieee1394/sbp2.c
-> )  I'll investigate...
+That link works for me, as does
 
-Maybe you should start over with a fresh clone of Linus' tree after an 
-update of your git tools...?
+http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commitdiff;h=34a462274880e49e7858c905ae8ebec2f336e468;hp=06024f217d607369f0ee0071034ebb03071d5fb2
 
-I didn't play with git myself yet, only heard that there are temporary 
-problems with it now and then.
+I have no idea what could be wrong.  Normally I'd guess it's slow to
+rsync from master.kernel.org, but I uploaded it over 24 hours before my
+post.
+
+I also don't know why your two TYPE_RBC changes (patches 2 and 3) don't
+show.  The changes are in there (see
+http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=blob;h=84875cd5a70dd9b55bd0fbd33545ddc9465fc2e6;hb=latest;f=drivers/ieee1394/sbp2.c
+)  I'll investigate...
+
+Cheers,
+Jody
+
+
+> -- 
+> Stefan Richter
+> -=====-=-=-= =-== --=-=
+> http://arcgraph.de/sr/
+
 -- 
-Stefan Richter
--=====-=-=-= =-== --=-=
-http://arcgraph.de/sr/
 
 
 
