@@ -1,33 +1,39 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH 0/7] ieee1394 updates
-Message-ID: <20051107123553.GQ14318@conscoop.ottawa.on.ca>
-References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com> <20051105053014.GK14318@conscoop.ottawa.on.ca> <436C7A97.8010706@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <436C7A97.8010706@s5r6.in-berlin.de>
+Message-ID: <436E4DF0.9060009@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] sbp2: check if fwhost is shutting down
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  7 04:37:48 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Nov  6 10:42:10 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, Nov 05, 2005 at 10:25:43AM +0100, Stefan Richter wrote:
+I wrote:
+>  static inline int sbp2util_node_is_available(struct scsi_id_instance_data *scsi_id)
+>  {
+> -	return scsi_id && scsi_id->ne && !scsi_id->ne->in_limbo;
+> +	return scsi_id && scsi_id->ne && !scsi_id->ne->in_limbo &&
+> +	       scsi_id->ne->host && !scsi_id->ne->host->is_shutdown;
+>  }
 
-> The first commitdiff (or at least its gitweb representation) is defective:
-> http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=34a462274880e49e7858c905ae8ebec2f336e468
+I had this already in an earlier variant of the sbp2-unload/unplug patch 
+but somehow thought it wasn't necessary. Perhaps I tricked myself during 
+testing.
 
-Fixed now.  I have no idea what git is smoking.
+Also, what do you think: It is currently possible to unload a low-level 
+driver while SBP-2 devices are connected and perhaps mounted. Should 
+sbp2 somehow take a reference on the scsi_id->ne->host->device to make 
+it impossible to unload the low-level driver as long as the scsi_id is 
+in use?
 
-Jody
-
-> -- 
-> Stefan Richter
-> -=====-=-=-= =-== --=-=
-> http://arcgraph.de/sr/
-
+Of course such a refcounting would not prevent a hot removal of a 
+CardBus adapter, so the above patch is still necessary even with 
+refcounting.
 -- 
+Stefan Richter
+-=====-=-=-= =-== --==-
+http://arcgraph.de/sr/
 
 
 
