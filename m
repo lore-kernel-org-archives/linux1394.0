@@ -1,12 +1,11 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Re: [PATCH] sbp2: slimmer interface to scsi_mod
-Message-ID: <20051107183302.GA21934@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <200511061822.jA6IMQoq018834@einhorn.in-berlin.de>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH 0/7] ieee1394 updates
+Message-ID: <20051107123553.GQ14318@conscoop.ottawa.on.ca>
+References: <435B7411.3080704@s5r6.in-berlin.de> <43668952.6010708@s5r6.in-berlin.de> <20051103234406.GB3062@conscoop.ottawa.on.ca> <20051103225524.GA15620@swissdisk.com> <20051105053014.GK14318@conscoop.ottawa.on.ca> <436C7A97.8010706@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <200511061822.jA6IMQoq018834@einhorn.in-berlin.de>
+In-Reply-To: <436C7A97.8010706@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov  7 10:34:31 2005
+Date: Mon Nov  7 04:37:48 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -14,25 +13,21 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun Nov 06, 2005 at 07:21:18PM +0100, Stefan Richter wrote:
-> -static const char *sbp2scsi_info(struct Scsi_Host *host)
-> -{
-> -	return "SCSI emulation for IEEE-1394 SBP-2 Devices";
-> -}
-> -
+On Sat, Nov 05, 2005 at 10:25:43AM +0100, Stefan Richter wrote:
 
-Right now I can do i.e. a SCSI_IOCTL_PROBE_HOST and check if a
-drive is in fact a 1394 device by matching on the above string.
-Once this patch goes in I don't believe I'll have any good way to
-distinguish between natural SCSI devices and 1394 devices.  Is
-there a better way to distinguish what sortof bus a device lives
-on?  If not, I'd prefer to keep the existing code in place.
+> The first commitdiff (or at least its gitweb representation) is defective:
+> http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git;a=commit;h=34a462274880e49e7858c905ae8ebec2f336e468
 
- -Erik
+Fixed now.  I have no idea what git is smoking.
 
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+Jody
+
+> -- 
+> Stefan Richter
+> -=====-=-=-= =-== --=-=
+> http://arcgraph.de/sr/
+
+-- 
 
 
 
