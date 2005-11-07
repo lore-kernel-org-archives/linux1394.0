@@ -1,54 +1,32 @@
-From: Erik Andersen <andersen@codepoet.org>
-Subject: Re: [PATCH] sbp2: slimmer interface to scsi_mod
-Message-ID: <20051109072600.GA9045@codepoet.org>
-Reply-To: andersen@codepoet.org
-References: <200511061822.jA6IMQoq018834@einhorn.in-berlin.de> <20051107183302.GA21934@codepoet.org> <436FA90F.6060706@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <436FA90F.6060706@s5r6.in-berlin.de>
+Message-ID: <4370527D.9070906@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: inappropriate use of in_atomic()
+References: <20050310204006.48286d17.akpm@osdl.org> <20051107212713.GS14318@conscoop.ottawa.on.ca> <436FE394.4070103@s5r6.in-berlin.de> <20051108012818.GX14318@conscoop.ottawa.on.ca>
+In-Reply-To: <20051108012818.GX14318@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov  8 23:26:34 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Nov  7 23:25:46 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-On Mon Nov 07, 2005 at 08:20:47PM +0100, Stefan Richter wrote:
-> Erik Andersen wrote:
-> >On Sun Nov 06, 2005 at 07:21:18PM +0100, Stefan Richter wrote:
-> >
-> >>-static const char *sbp2scsi_info(struct Scsi_Host *host)
-> >>-{
-> >>-	return "SCSI emulation for IEEE-1394 SBP-2 Devices";
-> >>-}
-> >>-
-> >
-> >
-> >Right now I can do i.e. a SCSI_IOCTL_PROBE_HOST and check if a
-> >drive is in fact a 1394 device by matching on the above string.
-> >Once this patch goes in I don't believe I'll have any good way to
-> >distinguish between natural SCSI devices and 1394 devices.  Is
-> >there a better way to distinguish what sortof bus a device lives
-> >on?  If not, I'd prefer to keep the existing code in place.
+Jody McIntyre wrote:
+> On Tue, Nov 08, 2005 at 12:30:28AM +0100, Stefan Richter wrote:
+...
+>>at least sbp2's in-atomic 
+>>usage of hpsb_get_tlabel and its callers has to be eliminated.
 > 
-> The effect of the patch is that the string "SBP-2 IEEE-1394" would 
-> appear instead, i.e. scsi_host_template.name instead of 
-> scsi_host_template.info. If you did only a substring search for "SBP-2" 
-> or for "IEEE-1394", then your code would continue to work.
-> 
-> We can keep the old string of course, although it is an incorrect 
-> statement. (SBP-2 is merely another SCSI transport, no emulation.)
-> 
-> Shall I resubmit the patch without the string change?
+> OK, let's try that.  Let me know if you start working on this, and I'll
+> do likewise (not sure when I'll have time, but "soon" seems likely :)
 
-No problem, I retract my objection.   :-)
-
- -Erik
-
---
-Erik B. Andersen             http://codepoet-consulting.com/
---This message was written using 73% post-consumer electrons--
+I should have something ready for public trial & criticism by the end of 
+the week. We will then see if it can be put into production soon.
+-- 
+Stefan Richter
+-=====-=-=-= =-== -=---
+http://arcgraph.de/sr/
 
 
 
