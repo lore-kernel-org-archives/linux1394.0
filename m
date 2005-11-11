@@ -1,29 +1,34 @@
-Message-ID: <4374F8C0.50905@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Martin Drab <drab@kepler.fjfi.cvut.cz>
+Subject: ViPower VP-9009 FireWire to IDE cable recognition error
+Message-ID: <Pine.LNX.4.60.0511111941590.20665@kepler.fjfi.cvut.cz>
 MIME-Version: 1.0
-Subject: Re: ViPower VP-9009 FireWire to IDE cable recognition error
-References: <Pine.LNX.4.60.0511111941590.20665@kepler.fjfi.cvut.cz>
-In-Reply-To: <Pine.LNX.4.60.0511111941590.20665@kepler.fjfi.cvut.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 11 12:06:04 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Nov 11 10:52:03 2005
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Martin Drab <drab@kepler.fjfi.cvut.cz>
+To: 1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Martin Drab wrote:
-> [   65.244051] ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+Hi,
 
-Sbp2 waits for the device to write a login response to the PC's memory. 
-The most probable cause of a timeout here is that even though the device 
-actually wrote the login response, sbp2 was not notified of the write 
-operation. Don't ask me how that could happen. One thing to try is to 
-swap the PC's FireWire card for a different model.
--- 
-Stefan Richter
--=====-=-=-= =-== -=-==
-http://arcgraph.de/sr/
+does anybody have a practical experience with using the ViPower VP-9009 
+FireWire to IDE cable under Linux? I'm only getting these messages:
+
+[   93.412851] sbp2: $Rev: 1306 $ Ben Collins <bcollins@debian.org>
+[   94.236241] ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
+[   94.265505] ieee1394: Error parsing configrom for node 0-00:1023
+[   94.265614] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+[   63.329901] ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[0010100300002a25]
+[   63.330030] scsi3 : SCSI emulation for IEEE-1394 SBP-2 Devices
+[   65.244051] ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+[   65.244786] sbp2: probe of 0010100300002a25-0 failed with error -16
+
+Is it a problem of the driver or the device? ViPower doesn't seem to have 
+any Firmware update on their web site and under windows it works well 
+(without any additional drivers or software), so why it fails like this 
+under Linux?
+
+Martin
 
 
 
