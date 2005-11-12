@@ -1,65 +1,61 @@
-Message-ID: <437750D4.4070807@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Martin Drab <drab@kepler.fjfi.cvut.cz>
+Subject: Re: ViPower VP-9009 FireWire to IDE cable recognition error (fwd)
+Message-ID: <Pine.LNX.4.60.0511130103350.29430@kepler.fjfi.cvut.cz>
 MIME-Version: 1.0
-Subject: sbp2 has to prevent removal of ohci1394/pcilynx (was Re: [PATCH]
- sbp2: check if fwhost is shutting down)
-References: <436E4DF0.9060009@s5r6.in-berlin.de>
-In-Reply-To: <436E4DF0.9060009@s5r6.in-berlin.de>
+Content-Type: MULTIPART/Mixed; BOUNDARY=------------080408090806010609040205
+Content-ID: <Pine.LNX.4.60.0511130103351.29430@kepler.fjfi.cvut.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 13 06:46:01 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Nov 12 16:06:00 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Jody McIntyre <scjody@modernduck.com>
 
-I wrote on 2005-11-13:
->>  static inline int sbp2util_node_is_available(struct 
->> scsi_id_instance_data *scsi_id)
->>  {
->> -    return scsi_id && scsi_id->ne && !scsi_id->ne->in_limbo;
->> +    return scsi_id && scsi_id->ne && !scsi_id->ne->in_limbo &&
->> +           scsi_id->ne->host && !scsi_id->ne->host->is_shutdown;
->>  }
-> 
-> I had this already in an earlier variant of the sbp2-unload/unplug patch 
-> but somehow thought it wasn't necessary. Perhaps I tricked myself during 
-> testing.
-> 
-> Also, what do you think: It is currently possible to unload a low-level 
-> driver while SBP-2 devices are connected and perhaps mounted. Should 
-> sbp2 somehow take a reference on the scsi_id->ne->host->device to make 
-> it impossible to unload the low-level driver as long as the scsi_id is 
-> in use?
+  This message is in MIME format.  The first part should be readable text,
+  while the remaining parts are likely unreadable without MIME-aware tools.
 
-The answer is Yes.
+--------------080408090806010609040205
+Content-Type: TEXT/PLAIN; CHARSET=ISO-8859-1; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-ID: <Pine.LNX.4.60.0511130103352.29430@kepler.fjfi.cvut.cz>
 
-Not only "modprobe -r ohci1394" (issued manually or by an administrative 
-script) will remove the low level driver. Something like "modprobe -r 
-dv1394" will do the same.
+This patch from Dave works.
 
-Nobody wants to loose SBP-2 connections when unloading unrelated 
-protocol drivers. I will post a patch for sbp2 soon.
+Martin
 
-> Of course such a refcounting would not prevent a hot removal of a 
-> CardBus adapter, so the above patch is still necessary even with 
-> refcounting.
+---------- Forwarded message ----------
+Date: Sat, 12 Nov 2005 09:52:43 +0100
+From: "[ISO-8859-1] David M=FCller" <dave.mueller@gmx.ch>
+To: Martin Drab <drab@kepler.fjfi.cvut.cz>
+Subject: Re: ViPower VP-9009 FireWire to IDE cable recognition error
 
-Here I am probably wrong. If I get the refcounting right, 
-pci_driver.remove is not called (i.e. host->is_shutdown is never true) 
-while sbp2 is attached to a unit on the respective bus.
+Hello
 
-The patch "sbp2: check if fwhost is shutting down" will then not be of 
-any value in conjunction with 1394 CardBus adapters. Jody, I withdraw 
-this patch for now; please don't apply it to your git tree.
+Martin Drab wrote:
 
-I will eventually set up a Linux 2.6 machine with CardBus (hopefully 
-still this year) and will then look into how sbp2 reacts on ejection or 
-suspension of CardBus cards. If nobody else does.
--- 
-Stefan Richter
--=====-=-=-= =-== -==-=
-http://arcgraph.de/sr/
+> --- lspci -vvv; lspci -vn -------------------------
+> 02:00.4 FireWire (IEEE 1394): ALi Corporation M5253 P1394 OHCI 1.1 Contro=
+ller (prog-if 10 [OHCI])
+>         Subsystem: ALi Corporation M5253 P1394 OHCI 1.1 Controller
+
+Could you please give the attached patch a try?
+
+Dave
+
+--------------080408090806010609040205
+Content-Type: APPLICATION/X-BZIP2; NAME="ohci1394_ali_m5272.patch.bz2"
+Content-Transfer-Encoding: BASE64
+Content-ID: <Pine.LNX.4.60.0511130103353.29430@kepler.fjfi.cvut.cz>
+Content-Description: 
+Content-Disposition: INLINE; FILENAME="ohci1394_ali_m5272.patch.bz2"
+
+QlpoOTFBWSZTWR1J9VkAAF/fgEYwYX//+39n2wCv5//qMAF6gAhTU09TQaYQ2oyaZMjEGQGQ
+000BhDmjJiYAJiMCNMCDEYJkwCMEkhE2ppiGgp6J6npqPU3pJ6mg9J6ZDRBsJHqS6tg8Txnv
+GThJUIgFTDzu73HMzHxa7tmeTnAcQUwHAQBSEiQKBmuuGEWgR9ZbNZjFRXwqAuqeURPLF1dn
+ykyYd1e5FI0V6nimMJvSkvjfMsOZHlEajJpLhE65rJziSGgAmGSjhKTsGhINgPq41GAjSsbA
+6aV/ybGZTYlEmYtGouUQoJGUqQ47Uigq73ESUlLxdcOI5Eh9rFazJdZgKg0js3odixbUvEh4
+QPTdu4hvStj0pJhx4EB/l0JRsuyJW/YNHFmcoRmKv2/X9Eoat6XDQUeqDiuR/an/gt622Jaw
+tnQl3ZNmIKVMDzgG1fwLYwH6B1xLKg8ixKe8g0lysvbq+AchyDCUlQX+ae8zl5K4S5cpyXwM
+Ctc1OGNkq0neyU5AvFlZKQDMX0oBBdRIUyDs6WE3AVgYzJ/xdyRThQkB1J9VkA==
+--------------080408090806010609040205--
 
 
 
