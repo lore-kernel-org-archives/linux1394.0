@@ -1,75 +1,61 @@
-Message-ID: <4378F688.5000405@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <43785F19.1050804@users.sourceforge.net>
+From: Mike Lewis <michael-lewis@users.sourceforge.net>
+Reply-To: michael-lewis@users.sourceforge.net
 MIME-Version: 1.0
-Subject: Re: Fw: [PPC] 2.6.14.1: Loading FireWire disk fails. Fix: "modprobe
- ieee1394 disable_irm=1"
-References: <20051113235642.37d64de1.akpm@osdl.org>
-In-Reply-To: <20051113235642.37d64de1.akpm@osdl.org>
+Subject: Firewire Disk behaviour / Genesys chips
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 14 12:45:04 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Nov 14 01:56:01 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wolfgang Pfeiffer <roto@gmx.net>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, debian-powerpc@lists.debian.org
+To: linux1394-devel@lists.sourceforge.net
 
-Andrew Morton wrote:
-> Begin forwarded message:
-> Date: Sun, 13 Nov 2005 19:14:01 +0100
-> From: Wolfgang Pfeiffer <roto@gmx.net>
-[...]
-> Without the mentioned workaround: Firewire dead-ends on 2.6.14.1.
-> 
-> Works as expected on 2.6.12 without extra params for "modprobe ieee1394"
+Dear All,
 
-Disturbingly, Linux 2.6.14 contains a patch with my name on it which 
-lets quite a large number of devices work without disable_irm=1, while 
-these devices required that parameter under earlier kernels.
+Thanks to Stefan Richter for the hint about serialize_io.
+I am still using kernel 2.6.13 (SuSE hasn't brought out
+2.6.13 yet).
 
-> Here's how loading the FW disk fails on 2.6.14.1 without the
-> "disable_irm=1" parameter, IIRC: 
-[...]
-> Nov 13 14:39:13 debby kernel: [   38.741714] ieee1394: Error parsing configrom for node 0-00:1023
-> Nov 13 14:39:13 debby kernel: [   38.757533] ieee1394: Host added: ID:BUS[0-02:1023]  GUID[000393fffecde4c4]
-> Nov 13 14:39:13 debby kernel: [   39.043579] eth1394: $Rev: 1312 $ Ben Collins <bcollins@debian.org>
-> Nov 13 14:39:13 debby kernel: [   39.054433] eth1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
-[...]
-> or when plugging in (I think it was in, not out ... not being sure tho')
-> the firewire disk;
-> 
-> Nov 13 15:00:44 debby kernel: [ 1348.826766] ieee1394: Error parsing configrom for node 0-00:1023
-> Nov 13 15:00:44 debby kernel: [ 1348.827140] ieee1394: Node changed: 0-00:1023 -> 0-02:1023
+The internal HD is an 80GB Samsung 2.5" disk.
+The Firewire disk is a 200GB Samsung 3.5" disk.
 
-It was plugged in.
+Performance figures (copying GB sized files) look like:
 
-Strange. The local node is already root node here, which means that 
-there is really no difference in the driver's behaviour with and without 
-disable_irm=1 and under 2.6.12 or 2.6.14 respectively, AFAICS. Except 
-that there is a small, harmless, and fully standards compliant PHY 
-packet sent if IRM is enabled.
+1.0 MB/s for FW HD -> FW HD.
+9.0 MB/s for FW HD -> Int. HD.
+3.3 MB/s for Int. HD -> FW HD.
 
-Wolfgang, could you configure the 1394 drivers for "Excessive debugging 
-output" and send syslogs of sessions with and without disable_irm=1? 
-Such logs tend to be big, so you should put them on a web or FTP site 
-or, as last resort, send them to me off list.
+I find the asymmetry between the last two numbers quite
+extraordinary. Is any one else seeing this kind of behaviour?
+Further, there seems to be some kind of "bounce" in the speed.
+It varies between 10.0 MB and about 3 or 4 MB second. A timout
+problem somewhere?
+------------------
 
-Also, please remove the above mentioned patch from Linux 2.6.14.1 and 
-see if it works like 2.6.12 again: 
-ftp://ftp.kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.14-rc2/2.6.14-rc2-mm2/broken-out/ieee1394-reorder-activities-after-bus-reset-fixes-device-detection.patch
-I.e.
-# cd linux-2.6.14.1
-# patch -R -p1 < 
-ieee1394-reorder-activities-after-bus-reset-fixes-device-detection.patch
-# make modules modules_install
+Two further points:
+---
 
-[...]
-> This issue being ppc specific?
+My disk contains an "encrypted partition which I cannot use
+(probably because there is some fatal interplay between the
+crypto file system and removable devices which may be causing
+this problem). I am seeing a permanent loop of:
 
-Most certainly not.
--- 
-Stefan Richter
--=====-=-=-= =-== -===-
-http://arcgraph.de/sr/
+udevd[9999]: get_netlink_msg: no ACTION in payload found,
+              skip event 'mount'
+udevd[9999]: get_netlink_msg: no ACTION in payload found,
+              skip event 'umount'
+
+which go away when the FW disk is disconnected. Anyone got
+a better idea of the source of these messages?
+---
+
+On booting up with the disk connected, sometimes the disk
+is not seen, even though ohci/sbp2 have been loaded.
+
+Is this a problem in the Firewire stack? Or in SuSE hotplug?
+
+Thanks and kind regards to all from foggy Switzerland, Mike.
+
 
 
 
