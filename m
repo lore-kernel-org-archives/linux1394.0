@@ -1,42 +1,38 @@
-From: Jason Jesso <jesso1607@rogers.com>
-Subject: libiec61883-1.0.0 compile problem
+Message-ID: <437CD10C.3040006@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200511181056.06025.jesso1607@rogers.com>
+Subject: Re: ViPower VP-9009 FireWire to IDE cable recognition error
+References: <Pine.LNX.4.60.0511130103350.29430@kepler.fjfi.cvut.cz> <Pine.LNX.4.60.0511132047350.24011@kepler.fjfi.cvut.cz>
+In-Reply-To: <Pine.LNX.4.60.0511132047350.24011@kepler.fjfi.cvut.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 18 08:09:28 2005
-Content-Type: text/plain;
-  charset="us-ascii"
+Date: Thu Nov 17 10:55:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Martin Drab <drab@kepler.fjfi.cvut.cz>
 
-I have libraw1394-1.2.0 installed (no problem).  I try to build 
-libiec61883-1.0.0 and get
+Martin Drab wrote on 2005-11-13:
+> so now the controller and linux recognize the disk, but I'm getting lots 
+> of messages like this:
+> 
+> ...
+> [  325.375546] sd 2:0:0:0:
+> [  325.375548]         command: Read (10): 28 00 00 00 09 3f 00 00 f8 00
+> [  325.375691] ieee1394: sbp2: aborting sbp2 command
+> ...
+> 
+> and the disk is VERY SLOW. Perhaps some other tuning of the controller 
+> would be necessary?
 
-cmp.c: In function `allocate_channel':
-cmp.c:429: error: `RAW1394_MODIFY_ALLOC' undeclared (first use in this 
-function)
-cmp.c:429: error: (Each undeclared identifier is reported only once
-cmp.c:429: error: for each function it appears in.)
-cmp.c: In function `iec61883_cmp_connect':
-cmp.c:512: error: `RAW1394_MODIFY_ALLOC' undeclared (first use in this 
-function)
-cmp.c:522: error: `RAW1394_MODIFY_FREE' undeclared (first use in this 
-function)
-cmp.c: In function `iec61883_cmp_reconnect':
-cmp.c:825: error: `RAW1394_MODIFY_ALLOC' undeclared (first use in this 
-function)
-cmp.c:834: error: `RAW1394_MODIFY_FREE' undeclared (first use in this 
-function)
-cmp.c: In function `iec61883_cmp_disconnect':
-cmp.c:1118: error: `RAW1394_MODIFY_FREE' undeclared (first use in this 
-function)
-make[2]: *** [cmp.lo] Error 1
-make[2]: Leaving directory `/home/jason/Documents/libiec61883-1.0.0/src'
-make[1]: *** [all-recursive] Error 1
-make[1]: Leaving directory `/home/jason/Documents/libiec61883-1.0.0'
-make: *** [all] Error 2
+Try the workarounds mentioned in the FAQ at www.linux1394.org.
+
+There is probably an old bug in sbp2 but we were not yet able to 
+identify it. I will start looking into it during the winter.
+-- 
+Stefan Richter
+-=====-=-=-= =-== =---=
+http://arcgraph.de/sr/
 
 
 
