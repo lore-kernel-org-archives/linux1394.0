@@ -1,9 +1,9 @@
 From: Jason Jesso <jesso1607@rogers.com>
 Subject: libiec61883-1.0.0 compile problem
 MIME-Version: 1.0
-Message-Id: <200511181107.54100.jesso1607@rogers.com>
+Message-Id: <200511181056.06025.jesso1607@rogers.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Nov 18 08:15:43 2005
+Date: Fri Nov 18 08:09:28 2005
 Content-Type: text/plain;
   charset="us-ascii"
 Content-Transfer-Encoding: 7bit
@@ -13,7 +13,6 @@ To: linux1394-devel@lists.sourceforge.net
 
 I have libraw1394-1.2.0 installed (no problem).  I try to build 
 libiec61883-1.0.0 and get
-
 
 cmp.c: In function `allocate_channel':
 cmp.c:429: error: `RAW1394_MODIFY_ALLOC' undeclared (first use in this 
