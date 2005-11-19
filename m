@@ -1,33 +1,28 @@
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] drivers/ieee1394/ieee1394_transactions.c should #include "ieee1394_transactions.h"
-Message-ID: <20051119075420.GB16060@stusta.de>
+Message-ID: <437F7E26.5080507@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: Firewire Disk behaviour / Genesys chips
+References: <43785F19.1050804@users.sourceforge.net> <437F7D95.3070205@s5r6.in-berlin.de>
+In-Reply-To: <437F7D95.3070205@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 19 12:34:01 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Nov 19 11:38:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, scjody@steamballoon.com
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: michael-lewis@users.sourceforge.net
 
-Every file should #include the headers containing the prototypes for 
-it's global functions.
+I wrote:
+> You could add a printk (or HPSB_NOTICE) to 
+> drivers/ieee1394/ieee1394_core.c::hpsb_bus_reset() to check whether 
+> there are repeated bus resets.
 
-
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
-
---- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/ieee1394_transactions.c.old	2005-11-19 02:29:46.000000000 +0100
-+++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/ieee1394_transactions.c	2005-11-19 02:30:09.000000000 +0100
-@@ -22,6 +22,7 @@
- #include "ieee1394_core.h"
- #include "highlevel.h"
- #include "nodemgr.h"
-+#include "ieee1394_transactions.h"
- 
- 
- #define PREP_ASYNC_HEAD_ADDRESS(tc) \
-
+Well, this is actually not necessary. If there are messages from sbp2 
+that it attempted to reconnect, then there was also a bus reset.
+-- 
+Stefan Richter
+-=====-=-=-= =-== =--==
+http://arcgraph.de/sr/
 
 
 
