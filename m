@@ -1,38 +1,35 @@
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] drivers/ieee1394/csr1212.c: remove dead code
-Message-ID: <20051120231000.GE16060@stusta.de>
+From: Jason Jesso <jesso1607@rogers.com>
+Subject: Re: libiec61883-1.0.0 compile problem
+References: <200511181107.54100.jesso1607@rogers.com> <200511191921.36334.dan@dennedy.org>
+In-Reply-To: <200511191921.36334.dan@dennedy.org>
 MIME-Version: 1.0
+Message-Id: <200511200848.27011.jesso1607@rogers.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 20 15:11:23 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Nov 20 05:49:04 2005
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, scjody@steamballoon.com
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
 
-The Coverity checker spotted that the same check was already done above.
+You're right.  Works now.
 
+Thanks
 
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
-
---- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/csr1212.c.old	2005-11-20 22:50:14.000000000 +0100
-+++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/csr1212.c	2005-11-20 22:50:36.000000000 +0100
-@@ -1616,12 +1616,8 @@
- 	 * and make cache regions for them */
- 	for (dentry = csr->root_kv->value.directory.dentries_head;
- 	     dentry; dentry = dentry->next) {
--		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
-+		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM)
- 			csr1212_get_keyval(csr, dentry->kv);
--
--			if (ret != CSR1212_SUCCESS)
--				return ret;
--		}
- 	}
- 
- 	return CSR1212_SUCCESS;
-
+On November 19, 2005 10:21 pm, you wrote:
+> On Friday 18 November 2005 08:07 am, Jason Jesso wrote:
+> > I have libraw1394-1.2.0 installed (no problem).  I try to build
+> > libiec61883-1.0.0 and get
+> >
+> >
+> > cmp.c: In function `allocate_channel':
+> > cmp.c:429: error: `RAW1394_MODIFY_ALLOC' undeclared (first use in this
+> > function)
+>
+> More than likely you have more than one libraw1394 installation and the
+> libiec61883 build is locating the older version of libraw1394's include
+> files. Do an exhaustive search on your system for all raw1394.h files.
 
 
 
