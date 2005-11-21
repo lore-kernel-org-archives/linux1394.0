@@ -1,51 +1,44 @@
-Message-ID: <438223D9.8010504@s5r6.in-berlin.de>
+Message-ID: <43821C47.6010702@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [2.6 patch] drivers/ieee1394/csr1212.c: remove dead code
-References: <20051120231000.GE16060@stusta.de>
-In-Reply-To: <20051120231000.GE16060@stusta.de>
+Subject: Re: [2.6 patch] drivers/ieee1394/raw1394.c: fix a NULL pointer dereference
+References: <20051120232009.GH16060@stusta.de> <20051120234055.GF28918@redhat.com> <20051120235242.GR16060@stusta.de>
+In-Reply-To: <20051120235242.GR16060@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 21 11:47:01 2005
+Date: Mon Nov 21 11:15:11 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Adrian Bunk <bunk@stusta.de>
-Cc: bcollins@debian.org, scjody@steamballoon.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Dave Jones <davej@redhat.com>, bcollins@debian.org, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, scjody@steamballoon.com, linux-kernel@vger.kernel.org, stable@kernel.org
 
 Adrian Bunk wrote:
-> The Coverity checker spotted that the same check was already done above.
+[...]
+> There's no need to free cache at this point, and it's getting free'd 
+> later.
 > 
 > 
 > Signed-off-by: Adrian Bunk <bunk@stusta.de>
 > 
-> --- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/csr1212.c.old	2005-11-20 22:50:14.000000000 +0100
-> +++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/csr1212.c	2005-11-20 22:50:36.000000000 +0100
-> @@ -1616,12 +1616,8 @@
->  	 * and make cache regions for them */
->  	for (dentry = csr->root_kv->value.directory.dentries_head;
->  	     dentry; dentry = dentry->next) {
-> -		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
-> +		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM)
->  			csr1212_get_keyval(csr, dentry->kv);
-> -
-> -			if (ret != CSR1212_SUCCESS)
-> -				return ret;
-> -		}
->  	}
->  
->  	return CSR1212_SUCCESS;
+> --- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c.old	2005-11-20 22:08:57.000000000 +0100
+> +++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c	2005-11-21 00:49:38.000000000 +0100
+> @@ -2131,7 +2131,6 @@
+>  			   req->req.length)) {
+>  		csr1212_release_keyval(fi->csr1212_dirs[dr]);
+>  		fi->csr1212_dirs[dr] = NULL;
+> -		CSR1212_FREE(cache);
+>  		ret = -EFAULT;
+>  	} else {
+>  		cache->len = req->req.length;
 
-Yes, this is dead code. But when I looked through csr1212_parse_csr() 
-which you are patching here, I wondered why the return code of 
-csr1212_get_keyval() is never checked there. csr1212_get_keyval() 
-performs memory allocations and bus reads. Shouldn't both calls of 
-csr1212_get_keyval() be enclosed in something like this?
+This looks OK to me. But there seems to be another bug. I think the line
 
-	if(!csr1212_get_keyval(...))
-		return ~ CSR1212_SUCCESS;
+	kfree(cache);
 
-Or for better yet, we should use _csr1212_read_keyval() instead so that 
-we get more sensible error codes.
+after the if and else blocks has to be replaced by
+
+	CSR1212_FREE(cache);
+
 -- 
 Stefan Richter
 -=====-=-=-= =-== =-=-=
