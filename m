@@ -1,66 +1,59 @@
-Message-ID: <438243E2.6050807@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [2.6 patch] drivers/ieee1394/csr1212.c: remove dead code
-References: <20051120231000.GE16060@stusta.de> <438223D9.8010504@s5r6.in-berlin.de> <20051121214130.GL20781@conscoop.ottawa.on.ca>
-In-Reply-To: <20051121214130.GL20781@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@steamballoon.com>
+Subject: Re: [2.6 patch] drivers/ieee1394/raw1394.c: fix a NULL pointer dereference
+Message-ID: <20051121215518.GO20781@conscoop.ottawa.on.ca>
+References: <20051120232009.GH16060@stusta.de> <20051120234055.GF28918@redhat.com> <20051120235242.GR16060@stusta.de>
+Mime-Version: 1.0
+In-Reply-To: <20051120235242.GR16060@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 21 14:04:00 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Nov 21 14:01:02 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@steamballoon.com>
-Cc: Adrian Bunk <bunk@stusta.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Adrian Bunk <bunk@stusta.de>
+Cc: Dave Jones <davej@redhat.com>, bcollins@debian.org, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@kernel.org
 
-Jody McIntyre wrote:
-> --- linux.orig/drivers/ieee1394/csr1212.c
-> +++ linux/drivers/ieee1394/csr1212.c
-> @@ -1610,16 +1610,16 @@ int csr1212_parse_csr(struct csr1212_csr
->  	csr->root_kv->valid = 0;
->  	csr->root_kv->next = csr->root_kv;
->  	csr->root_kv->prev = csr->root_kv;
-> -	csr1212_get_keyval(csr, csr->root_kv);
-> +	if (_csr1212_read_keyval(csr, csr->root_kv) != CSR1212_SUCCESS)
-> +		return ret;
+On Mon, Nov 21, 2005 at 12:52:42AM +0100, Adrian Bunk wrote:
 
--	csr1212_get_keyval(csr, csr->root_kv);
-+	ret = _csr1212_read_keyval(csr, csr->root_kv);
-+	if (ret != CSR1212_SUCCESS)
-+		return ret;
-
->  
->  	/* Scan through the Root directory finding all extended ROM regions
->  	 * and make cache regions for them */
->  	for (dentry = csr->root_kv->value.directory.dentries_head;
->  	     dentry; dentry = dentry->next) {
->  		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
-> -			csr1212_get_keyval(csr, dentry->kv);
-> -
-> -			if (ret != CSR1212_SUCCESS)
-> +			if (_csr1212_read_keyval(csr, dentry->kv) !=
-> +						CSR1212_SUCCESS)
->  				return ret;
->  		}
->  	}
+> The coverity checker spotted that this was a NULL pointer dereference in 
+> the "if (copy_from_user(...))" case since the next step is to 
+> kfree(cache->filled_head).
 > 
+> There's no need to free cache at this point, and it's getting free'd 
+> later.
 
--		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
--			csr1212_get_keyval(csr, dentry->kv);
--
-+		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM &&
-+		    !dentry->kv->valid) {
-+			ret = _csr1212_read_keyval(csr, dentry->kv);
-  			if (ret != CSR1212_SUCCESS)
-  				return ret;
-  		}
+Applied.
 
+Cheers,
+Jody
 
-Although I am not quite sure if the check for !valid is really required. 
-It certainly cannot hurt.
+> 
+> 
+> Signed-off-by: Adrian Bunk <bunk@stusta.de>
+> 
+> --- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c.old	2005-11-20 22:08:57.000000000 +0100
+> +++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c	2005-11-21 00:49:38.000000000 +0100
+> @@ -2131,7 +2131,6 @@
+>  			   req->req.length)) {
+>  		csr1212_release_keyval(fi->csr1212_dirs[dr]);
+>  		fi->csr1212_dirs[dr] = NULL;
+> -		CSR1212_FREE(cache);
+>  		ret = -EFAULT;
+>  	} else {
+>  		cache->len = req->req.length;
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by the JBoss Inc.  Get Certified Today
+> Register for a JBoss Training Course.  Free Certification Exam
+> for All Training Attendees Through End of 2005. For more info visit:
+> http://ads.osdn.com/?ad_id=7628&alloc_id=16845&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 -- 
-Stefan Richter
--=====-=-=-= =-== =-=-=
-http://arcgraph.de/sr/
 
 
 
