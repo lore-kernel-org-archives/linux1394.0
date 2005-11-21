@@ -1,47 +1,44 @@
 From: Jody McIntyre <scjody@steamballoon.com>
 Subject: Re: [2.6 patch] drivers/ieee1394/raw1394.c: fix a NULL pointer dereference
-Message-ID: <20051121215518.GO20781@conscoop.ottawa.on.ca>
-References: <20051120232009.GH16060@stusta.de> <20051120234055.GF28918@redhat.com> <20051120235242.GR16060@stusta.de>
+Message-ID: <20051121215226.GN20781@conscoop.ottawa.on.ca>
+References: <20051120232009.GH16060@stusta.de> <20051120234055.GF28918@redhat.com> <20051120235242.GR16060@stusta.de> <43821C47.6010702@s5r6.in-berlin.de> <20051121185609.GB14962@swissdisk.com>
 Mime-Version: 1.0
-In-Reply-To: <20051120235242.GR16060@stusta.de>
+In-Reply-To: <20051121185609.GB14962@swissdisk.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 21 14:01:02 2005
+Date: Mon Nov 21 13:59:01 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Bunk <bunk@stusta.de>
-Cc: Dave Jones <davej@redhat.com>, bcollins@debian.org, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@kernel.org
+To: Ben Collins <bcollins@debian.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Adrian Bunk <bunk@stusta.de>, Dave Jones <davej@redhat.com>, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@kernel.org
 
-On Mon, Nov 21, 2005 at 12:52:42AM +0100, Adrian Bunk wrote:
-
-> The coverity checker spotted that this was a NULL pointer dereference in 
-> the "if (copy_from_user(...))" case since the next step is to 
-> kfree(cache->filled_head).
+On Mon, Nov 21, 2005 at 10:56:09AM -0800, Ben Collins wrote:
+> > 
+> > This looks OK to me. But there seems to be another bug. I think the line
+> > 
+> > 	kfree(cache);
+> > 
+> > after the if and else blocks has to be replaced by
+> > 
+> > 	CSR1212_FREE(cache);
 > 
-> There's no need to free cache at this point, and it's getting free'd 
-> later.
+> Yes, please. We are trying to keep the csr1212.[ch] files compatible for
+> use in userspace and kernel.
 
-Applied.
+raw1394.c does not have to be kept compatible.  Stefan's suggestion
+doesn't hurt though.  Anyone have a patch?
 
 Cheers,
 Jody
 
+
 > 
-> 
-> Signed-off-by: Adrian Bunk <bunk@stusta.de>
-> 
-> --- linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c.old	2005-11-20 22:08:57.000000000 +0100
-> +++ linux-2.6.15-rc1-mm2-full/drivers/ieee1394/raw1394.c	2005-11-21 00:49:38.000000000 +0100
-> @@ -2131,7 +2131,6 @@
->  			   req->req.length)) {
->  		csr1212_release_keyval(fi->csr1212_dirs[dr]);
->  		fi->csr1212_dirs[dr] = NULL;
-> -		CSR1212_FREE(cache);
->  		ret = -EFAULT;
->  	} else {
->  		cache->len = req->req.length;
-> 
+> -- 
+> Ubuntu     - http://www.ubuntu.com/
+> Debian     - http://www.debian.org/
+> Linux 1394 - http://www.linux1394.org/
+> SwissDisk  - http://www.swissdisk.com/
 > 
 > 
 > -------------------------------------------------------
