@@ -1,44 +1,64 @@
 From: Jody McIntyre <scjody@steamballoon.com>
-Subject: Re: [2.6 patch] drivers/ieee1394/raw1394.c: fix a NULL pointer dereference
-Message-ID: <20051121215226.GN20781@conscoop.ottawa.on.ca>
-References: <20051120232009.GH16060@stusta.de> <20051120234055.GF28918@redhat.com> <20051120235242.GR16060@stusta.de> <43821C47.6010702@s5r6.in-berlin.de> <20051121185609.GB14962@swissdisk.com>
+Subject: Re: [2.6 patch] drivers/ieee1394/csr1212.c: remove dead code
+Message-ID: <20051121214130.GL20781@conscoop.ottawa.on.ca>
+References: <20051120231000.GE16060@stusta.de> <438223D9.8010504@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <20051121185609.GB14962@swissdisk.com>
+In-Reply-To: <438223D9.8010504@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 21 13:59:01 2005
+Date: Mon Nov 21 13:48:04 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@debian.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Adrian Bunk <bunk@stusta.de>, Dave Jones <davej@redhat.com>, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Adrian Bunk <bunk@stusta.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, Nov 21, 2005 at 10:56:09AM -0800, Ben Collins wrote:
-> > 
-> > This looks OK to me. But there seems to be another bug. I think the line
-> > 
-> > 	kfree(cache);
-> > 
-> > after the if and else blocks has to be replaced by
-> > 
-> > 	CSR1212_FREE(cache);
-> 
-> Yes, please. We are trying to keep the csr1212.[ch] files compatible for
-> use in userspace and kernel.
+On Mon, Nov 21, 2005 at 08:45:29PM +0100, Stefan Richter wrote:
 
-raw1394.c does not have to be kept compatible.  Stefan's suggestion
-doesn't hurt though.  Anyone have a patch?
+> Or for better yet, we should use _csr1212_read_keyval() instead so that 
+> we get more sensible error codes.
 
-Cheers,
-Jody
+Good idea.  How about:
 
 
-> 
+csr1212: check results of keyval reads
+
+csr1212_parse_csr() did not properly check return values when reading
+keyvals.  Fix this by using _csr1212_read_keyval() instead of
+csr1212_get_keyval() and checking the return code.
+
+Signed-off-by: Jody McIntyre <scjody@steamballoon.com>
+
+Index: linux/drivers/ieee1394/csr1212.c
+===================================================================
+--- linux.orig/drivers/ieee1394/csr1212.c
++++ linux/drivers/ieee1394/csr1212.c
+@@ -1610,16 +1610,16 @@ int csr1212_parse_csr(struct csr1212_csr
+ 	csr->root_kv->valid = 0;
+ 	csr->root_kv->next = csr->root_kv;
+ 	csr->root_kv->prev = csr->root_kv;
+-	csr1212_get_keyval(csr, csr->root_kv);
++	if (_csr1212_read_keyval(csr, csr->root_kv) != CSR1212_SUCCESS)
++		return ret;
+ 
+ 	/* Scan through the Root directory finding all extended ROM regions
+ 	 * and make cache regions for them */
+ 	for (dentry = csr->root_kv->value.directory.dentries_head;
+ 	     dentry; dentry = dentry->next) {
+ 		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
+-			csr1212_get_keyval(csr, dentry->kv);
+-
+-			if (ret != CSR1212_SUCCESS)
++			if (_csr1212_read_keyval(csr, dentry->kv) !=
++						CSR1212_SUCCESS)
+ 				return ret;
+ 		}
+ 	}
+
 > -- 
-> Ubuntu     - http://www.ubuntu.com/
-> Debian     - http://www.debian.org/
-> Linux 1394 - http://www.linux1394.org/
-> SwissDisk  - http://www.swissdisk.com/
+> Stefan Richter
+> -=====-=-=-= =-== =-=-=
+> http://arcgraph.de/sr/
 > 
 > 
 > -------------------------------------------------------
