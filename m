@@ -1,36 +1,66 @@
-Message-Id: <200511212209.jALM9TpR032499@einhorn.in-berlin.de>
+Message-ID: <438243E2.6050807@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [2.6 patch] drivers/ieee1394/raw1394.c: fix a NULL pointer
- dereference
-In-Reply-To: <20051121215226.GN20781@conscoop.ottawa.on.ca>
 MIME-Version: 1.0
+Subject: Re: [2.6 patch] drivers/ieee1394/csr1212.c: remove dead code
+References: <20051120231000.GE16060@stusta.de> <438223D9.8010504@s5r6.in-berlin.de> <20051121214130.GL20781@conscoop.ottawa.on.ca>
+In-Reply-To: <20051121214130.GL20781@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 21 14:11:00 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Mon Nov 21 14:04:00 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: scjody@steamballoon.com
-Cc: bcollins@debian.org, bunk@stusta.de, davej@redhat.com, dan@dennedy.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, stable@kernel.org
+To: Jody McIntyre <scjody@steamballoon.com>
+Cc: Adrian Bunk <bunk@stusta.de>, bcollins@debian.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-[PATCH 2.6.15-rc2] raw1394: fix memory deallocation in modify_config_rom
+Jody McIntyre wrote:
+> --- linux.orig/drivers/ieee1394/csr1212.c
+> +++ linux/drivers/ieee1394/csr1212.c
+> @@ -1610,16 +1610,16 @@ int csr1212_parse_csr(struct csr1212_csr
+>  	csr->root_kv->valid = 0;
+>  	csr->root_kv->next = csr->root_kv;
+>  	csr->root_kv->prev = csr->root_kv;
+> -	csr1212_get_keyval(csr, csr->root_kv);
+> +	if (_csr1212_read_keyval(csr, csr->root_kv) != CSR1212_SUCCESS)
+> +		return ret;
 
-raw1394: use correct deallocation macro for CSR cache
- 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+-	csr1212_get_keyval(csr, csr->root_kv);
++	ret = _csr1212_read_keyval(csr, csr->root_kv);
++	if (ret != CSR1212_SUCCESS)
++		return ret;
 
---- linux-2.6.15-rc2/drivers/ieee1394/raw1394.c.orig	2005-11-21 22:17:13.000000000 +0100
-+++ linux-2.6.15-rc2/drivers/ieee1394/raw1394.c	2005-11-21 22:29:19.000000000 +0100
-@@ -2172,7 +2171,7 @@ static int modify_config_rom(struct file
- 		}
- 	}
- 	kfree(cache->filled_head);
--	kfree(cache);
-+	CSR1212_FREE(cache);
- 
- 	if (ret >= 0) {
- 		/* we have to free the request, because we queue no response,
+>  
+>  	/* Scan through the Root directory finding all extended ROM regions
+>  	 * and make cache regions for them */
+>  	for (dentry = csr->root_kv->value.directory.dentries_head;
+>  	     dentry; dentry = dentry->next) {
+>  		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
+> -			csr1212_get_keyval(csr, dentry->kv);
+> -
+> -			if (ret != CSR1212_SUCCESS)
+> +			if (_csr1212_read_keyval(csr, dentry->kv) !=
+> +						CSR1212_SUCCESS)
+>  				return ret;
+>  		}
+>  	}
+> 
+
+-		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM) {
+-			csr1212_get_keyval(csr, dentry->kv);
+-
++		if (dentry->kv->key.id == CSR1212_KV_ID_EXTENDED_ROM &&
++		    !dentry->kv->valid) {
++			ret = _csr1212_read_keyval(csr, dentry->kv);
+  			if (ret != CSR1212_SUCCESS)
+  				return ret;
+  		}
 
 
+Although I am not quite sure if the check for !valid is really required. 
+It certainly cannot hurt.
+-- 
+Stefan Richter
+-=====-=-=-= =-== =-=-=
+http://arcgraph.de/sr/
 
 
 
