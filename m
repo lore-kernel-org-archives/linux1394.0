@@ -1,36 +1,111 @@
-Message-ID: <43838336.1070602@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <20051122165223.24758.qmail@web33507.mail.mud.yahoo.com>
+From: "Phani Babu G." <phani_babu_99@yahoo.com>
+Subject: oops in _csr1212_destroy_keyval
 MIME-Version: 1.0
-Subject: Re: oops in _csr1212_destroy_keyval
-References: <20051122165223.24758.qmail@web33507.mail.mud.yahoo.com>
-In-Reply-To: <20051122165223.24758.qmail@web33507.mail.mud.yahoo.com>
+Content-Type: multipart/alternative; boundary="0-876040456-1132678343=:23524"
+Content-Transfer-Encoding: 8bit
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 22 12:48:57 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Nov 22 08:53:28 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: "Phani Babu G." <phani_babu_99@yahoo.com>
 
-Phani Babu G. wrote:
->   Some times i come across the listed oops. Its a linux 2.4.20 box using
-> revision 1181.
+--0-876040456-1132678343=:23524
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
 
-You are obviously using the config-rom-2.4 branch of linux1394.org's 
-drivers. You should either update to the very latest revision of this 
-branch (rev 1181 does contain bugs WRT memory allocations/ 
-deallocations) or switch to the stock linux-2.4 branch. I don't know 
-though if newer driver revisions still work in Linux 2.4.20. I would 
-hope so.
+Hi All,
+   
+  Some times i come across the listed oops. Its a linux 2.4.20 box using revision 1181. Has somebody seen this before.
+   
+     Unable to handle kernel NULL pointer dereference at virtual address 00000000
+    printing eip:
+   d092f03d
+   *pde = 00000000
+  Oops: 0002
+   CPU:    0
+   EIP:    0010:[<d092f03d>]    Not tainted
+   EFLAGS: 00010246
+   eax: 00000000   ebx: cd163560   ecx: cd1746e0   edx: 00000000
+   esi: 00000000   edi: cd1746c0   ebp: 00000000   esp: cdb5bf08
+   ds: 0018   es: 0018   ss: 0018
+   Process knodemgrd_0 (pid: 686, stackpage=cdb5b000)
+   Stack: f0000434 0000ffff cb8d105c 00000004 cd174780 00000000 ce920e60 cb8d1000
+         0000ffc1 cd193e60 cbb91320 ce920ea0 d092f0e6 ce920e60 cb8d103c 00000000
+          cbb91320 00000282 0000ffc1 cd193e60 cbb91320 00d0c911 d092d9d5 ce920ea0
+   Call Trace:    [<d092f0e6>] [<d092d9d5>] [<d092dbea>] [<d092dc90>] [<d092df27>]
+     [kernel_thread+38/64] [<d092de60>]
+    [<c0105616>] [<d092de60>]
+   
+   Code: 89 45 00 8b 43 08 85 c0 74 03 89 68 04 0f b6 03 8b 6b 0c 3c
+   
+   
+   
+  >>EIP; d092f03d <[ieee1394]_csr1212_destroy_keyval+5d/e0>   <=====
+  Trace; d092f0e6 <[ieee1394]csr1212_destroy_csr+26/70>
+  Trace; d092d9d5 <[ieee1394]nodemgr_update_node+95/e0>
+  Trace; d092dbea <[ieee1394]nodemgr_node_probe_one+13a/150>
+  Trace; d092dc90 <[ieee1394]nodemgr_node_probe+50/80>
+  Trace; d092df27 <[ieee1394]nodemgr_host_thread+c7/120>
+  Trace; c0105616 <kernel_thread+26/40>
+  Trace; d092de60 <[ieee1394]nodemgr_host_thread+0/120>
+  Code;  d092f03d <[ieee1394]_csr1212_destroy_keyval+5d/e0>
+  00000000 <_EIP>:
+  Code;  d092f03d <[ieee1394]_csr1212_destroy_keyval+5d/e0>   <=====
+     0:   89 45 00                  mov    %eax,0x0(%ebp)   <=====
+  Code;  d092f040 <[ieee1394]_csr1212_destroy_keyval+60/e0>
+     3:   8b 43 08                  mov    0x8(%ebx),%eax
+  Code;  d092f043 <[ieee1394]_csr1212_destroy_keyval+63/e0>
+     6:   85 c0                     test   %eax,%eax
+  Code;  d092f045 <[ieee1394]_csr1212_destroy_keyval+65/e0>
+     8:   74 03                     je     d <_EIP+0xd> d092f04a <[ieee1394]_csr1212_destroy_keyval+6a/e0>
+  Code;  d092f047 <[ieee1394]_csr1212_destroy_keyval+67/e0>
+     a:   89 68 04                  mov    %ebp,0x4(%eax)
+  Code;  d092f04a <[ieee1394]_csr1212_destroy_keyval+6a/e0>
+     d:   0f b6 03                  movzbl (%ebx),%eax
+  Code;  d092f04d <[ieee1394]_csr1212_destroy_keyval+6d/e0>
+    10:   8b 6b 0c                  mov    0xc(%ebx),%ebp
+  Code;  d092f050 <[ieee1394]_csr1212_destroy_keyval+70/e0>
+    13:   3c 00                     cmp    $0x0,%al
+   
+  Thanks in advance.
+   
+  --Phani Babu
 
-Changelog and last checkouts from svn.linux1394.org can be found here:
-http://me.in-berlin.de/~s5r6/linux1394/historic/
-If you don't need the config-rom-2.4 branch's features, the 1394 drivers 
-in the latest Linux 2.4 subrelease should be fine.
--- 
-Stefan Richter
--=====-=-=-= =-== =-==-
-http://arcgraph.de/sr/
+
+		
+---------------------------------
+ Yahoo! FareChase - Search multiple travel sites in one click.  
+--0-876040456-1132678343=:23524
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+
+<DIV id=RTEContent>Hi All,</DIV>  <DIV>&nbsp;</DIV>  <DIV>Some times i come across the listed oops. Its a linux 2.4.20 box using revision 1181. Has somebody seen this before.</DIV>  <DIV>&nbsp;</DIV>  <DIV><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-fareast-font-family: 'Times New Roman'; mso-bidi-font-family: Verdana; mso-ansi-language: EN-US; mso-fareast-language: EN-US; mso-bidi-language: HI">  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;Unable to handle kernel NULL pointer dereference at virtual address 00000000<?xml:namespace prefix = o ns = "urn:schemas-microsoft-com:office:office" /><o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family:
+ Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp; </SPAN>printing eip:<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;d092f03d<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;*pde = 00000000<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Oops: 0002<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana
+ size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;CPU: <SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;</SPAN>0<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;EIP:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>0010:[&lt;d092f03d&gt;]<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>Not tainted<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;EFLAGS: 00010246<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN
+ style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;eax: 00000000<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>ebx: cd163560<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>ecx: cd1746e0<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>edx: 00000000<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;esi: 00000000<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>edi: cd1746c0<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>ebp: 00000000<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>esp: cdb5bf08<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana;
+ mso-bidi-language: HI">&nbsp;ds: 0018<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>es: 0018<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>ss: 0018<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;Process knodemgrd_0 (pid: 686, stackpage=cdb5b000)<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;Stack: f0000434 0000ffff cb8d105c 00000004 cd174780 00000000 ce920e60 cb8d1000<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family:
+ Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>0000ffc1 cd193e60 cbb91320 ce920ea0 d092f0e6 ce920e60 cb8d103c 00000000<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>cbb91320 00000282 0000ffc1 cd193e60 cbb91320 00d0c911 d092d9d5 ce920ea0<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;Call Trace:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>[&lt;d092f0e6&gt;] [&lt;d092d9d5&gt;] [&lt;d092dbea&gt;] [&lt;d092dc90&gt;]
+ [&lt;d092df27&gt;]<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>[kernel_thread+38/64] [&lt;d092de60&gt;]<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp; </SPAN>[&lt;c0105616&gt;] [&lt;d092de60&gt;]<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><o:p></o:p></SPAN></FONT>&nbsp;</div>  <div class=MsoNormal style="MARGIN:
+ 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&nbsp;Code: 89 45 00 8b 43 08 85 c0 74 03 89 68 04 0f b6 03 8b 6b 0c 3c</SPAN></FONT><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 10pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt"><FONT face=Arial size=2><SPAN style="FONT-SIZE: 10pt; FONT-FAMILY: Arial; mso-bidi-font-family: Arial"><o:p>&nbsp;</o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt"><FONT face=Arial size=2><SPAN style="FONT-SIZE: 10pt; FONT-FAMILY: Arial; mso-bidi-font-family: Arial"><o:p>&nbsp;</o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt"><FONT face=Arial size=2><SPAN style="FONT-SIZE: 10pt; FONT-FAMILY: Arial; mso-bidi-font-family: Arial"><o:p>&nbsp;</o:p></SPAN></FONT></div> 
+ <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">&gt;&gt;EIP; d092f03d &lt;[ieee1394]_csr1212_destroy_keyval+5d/e0&gt;<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>&lt;=====<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092f0e6 &lt;[ieee1394]csr1212_destroy_csr+26/70&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092d9d5 &lt;[ieee1394]nodemgr_update_node+95/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal
+ style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092dbea &lt;[ieee1394]nodemgr_node_probe_one+13a/150&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092dc90 &lt;[ieee1394]nodemgr_node_probe+50/80&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092df27 &lt;[ieee1394]nodemgr_host_thread+c7/120&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana
+ size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; c0105616 &lt;kernel_thread+26/40&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Trace; d092de60 &lt;[ieee1394]nodemgr_host_thread+0/120&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f03d &lt;[ieee1394]_csr1212_destroy_keyval+5d/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana;
+ mso-bidi-font-family: Verdana; mso-bidi-language: HI">00000000 &lt;_EIP&gt;:<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f03d &lt;[ieee1394]_csr1212_destroy_keyval+5d/e0&gt;<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>&lt;=====<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>0:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>89 45 00<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>mov<SPAN
+ style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>%eax,0x0(%ebp)<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>&lt;=====<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f040 &lt;[ieee1394]_csr1212_destroy_keyval+60/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>3:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>8b 43 08<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>mov<SPAN
+ style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>0x8(%ebx),%eax<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f043 &lt;[ieee1394]_csr1212_destroy_keyval+63/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>6:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>85 c0<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>test<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;
+ </SPAN>%eax,%eax<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f045 &lt;[ieee1394]_csr1212_destroy_keyval+65/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>8:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>74 03<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>je<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>d &lt;_EIP+0xd&gt; d092f04a
+ &lt;[ieee1394]_csr1212_destroy_keyval+6a/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f047 &lt;[ieee1394]_csr1212_destroy_keyval+67/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>a:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>89 68 04<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>mov<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;
+ </SPAN>%ebp,0x4(%eax)<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f04a &lt;[ieee1394]_csr1212_destroy_keyval+6a/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>d:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>0f b6 03<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>movzbl (%ebx),%eax<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align:
+ none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f04d &lt;[ieee1394]_csr1212_destroy_keyval+6d/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp; </SPAN>10:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>8b 6b 0c<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>mov<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>0xc(%ebx),%ebp<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY:
+ Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Code;<SPAN style="mso-spacerun: yes">&nbsp; </SPAN>d092f050 &lt;[ieee1394]_csr1212_destroy_keyval+70/e0&gt;<o:p></o:p></SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"><SPAN style="mso-spacerun: yes">&nbsp; </SPAN>13:<SPAN style="mso-spacerun: yes">&nbsp;&nbsp; </SPAN>3c 00<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </SPAN>cmp<SPAN style="mso-spacerun: yes">&nbsp;&nbsp;&nbsp; </SPAN>$0x0,%al</SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language:
+ HI"></SPAN></FONT>&nbsp;</div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">Thanks in advance.</SPAN></FONT></div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI"></SPAN></FONT>&nbsp;</div>  <div class=MsoNormal style="MARGIN: 0in 0in 0pt; mso-layout-grid-align: none"><FONT face=Verdana size=2><SPAN style="FONT-SIZE: 11pt; FONT-FAMILY: Verdana; mso-bidi-font-family: Verdana; mso-bidi-language: HI">--Phani Babu</SPAN></FONT></div></SPAN></DIV><p>
+		<hr size=1> <a href="http://us.lrd.yahoo.com/_ylc=X3oDMTFqODRtdXQ4BF9TAzMyOTc1MDIEX3MDOTY2ODgxNjkEcG9zAzEEc2VjA21haWwtZm9vdGVyBHNsawNmYw--/SIG=110oav78o/**http%3a//farechase.yahoo.com/">Yahoo! FareChase - Search multiple travel sites in one click.</a>
+
+ 
+
+ 
+--0-876040456-1132678343=:23524--
 
 
 
