@@ -1,71 +1,61 @@
-Message-ID: <20051125050902.30132.qmail@web33512.mail.mud.yahoo.com>
-From: "Phani Babu G." <phani_babu_99@yahoo.com>
-Subject: Re: oops in _csr1212_destroy_keyval
-In-Reply-To: <4384D8A9.9000103@s5r6.in-berlin.de>
+Message-ID: <438569D1.2050702@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; boundary="0-1491240634-1132895342=:29535"
-Content-Transfer-Encoding: 8bit
+Subject: Re: Controlling power to IEEE1394 devices?
+References: <4383962B.9040209@gentoo.org> <4384D800.7090505@s5r6.in-berlin.de> <4384E500.10605@gentoo.org>
+In-Reply-To: <4384E500.10605@gentoo.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Nov 24 21:10:00 2005
+Date: Wed Nov 23 23:22:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: "Phani Babu G." <phani_babu_99@yahoo.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Daniel Drake <dsd@gentoo.org>
 
---0-1491240634-1132895342=:29535
-Content-Type: text/plain; charset=iso-8859-1
-Content-Transfer-Encoding: 8bit
+Daniel Drake wrote:
+> Stefan Richter wrote:
+>> IEEE 1394a specifies PHY packets which allow to suspend and resume
+>> the physical interfaces of remote nodes.
+...
+> Any hints on those phyid and port 
+> fields? I can see phyid's 0 and 1 mentioned in the ohci1394 debug 
+> output, but I'm not sure what port is referring to.
 
-Hi Stefan,
-   
-  Thanks for the link. It works now!
-   
-  I have upgraded to revision 1233 and i dont see the kernel panic any more. The latest revision seems to be 1334; are these fixes available for config-rom-2.4 branch also or its obselte now?
-   
-  Is switching to linux-2.6 the only option? Please comment.
-   
-  Regards,
-  Phani
+The phy_ID field in the disable port command packet is the phy_ID of 
+that one of the target (i.e. of the camera). The same field in the 
+resume packet is the phy_ID of the sender (i.e. of the PC). The PHY IDs 
+are configured dynamically each time a node joins or leaves a bus. PHY 
+IDs are counted from 0 upwards. The most intuitive way to check PHY IDs 
+is with gscanbus.
 
-Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-  Phani Babu G. wrote:
-> We are not able to find the source for the config-rom-2.4 .
+The port number is also counted from 0 upwards on each PHY. Perhaps you 
+need to suspend only the port that is connected with the bus, or perhaps 
+you need to suspend all ports. Again, gscanbus is the easiest way to 
+check port numbers. Gscanbus reads that info from the local node's 
+topology map CSRs which contain self IDs of all nodes. Self ID packets 
+are broadcast from each node after a bus reset and captured by the OHCI 
+chip and ieee1394 driver. They contain information about present PHYs, 
+among it some about a PHY's ports.
 
-http://me.in-berlin.de/~s5r6/linux1394/historic/1233_branches_config-rom-2.4.tar.bz2
+As soon as you suspend the port of the camera's PHY which is connected 
+to the bus, the camera will vanish from the bus (if it has a fully 1394a 
+compliant PHY). It will reappear after broadcast of a resume packet.
 
-> Is the code available still?.Is there any other link thorugh
-> which it might be accessed. We tried accessing it through the
-> 1394.org page, but we were'nt able to. 
+Again, it is unclear what effect this will have on the camera. At least 
+the camera will loose (and regain) the connection to the bus, similar to 
+as if you unplugged (and replugged) the cable.
 
-The linux1394.org Subversion repo is not operational anymore.
+> I assume the resume packet is more of a global wake-up since it has no 
+> destination field and is broadcasted..?
+
+Yes, it is global and undirected. It has to be because suspended PHYs 
+cannot be addressed. They are basically invisible, except that PHY port 
+status of connected and active PHYs gives hints about possibly connected 
+but suspended PHYs.
 -- 
 Stefan Richter
--=====-=-=-= =-== =-===
+-=====-=-=-= =-== ==---
 http://arcgraph.de/sr/
-
-
--------------------------------------------------------
-This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
-for problems? Stop! Download the new AJAX search engine that makes
-searching your log files as easy as surfing the web. DOWNLOAD SPLUNK!
-http://ads.osdn.com/?ad_id=7637&alloc_id=16865&op=click
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-  
-
-
-		
----------------------------------
- Yahoo! Music Unlimited - Access over 1 million songs. Try it free.
---0-1491240634-1132895342=:29535
-Content-Transfer-Encoding: 8bit
-MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-
-<DIV>Hi Stefan,</DIV>  <DIV>&nbsp;</DIV>  <DIV>Thanks for the link. It works now!</DIV>  <DIV>&nbsp;</DIV>  <DIV>I have upgraded to revision 1233 and i dont see the kernel panic any more. The latest revision seems to be&nbsp;1334; are these fixes available for config-rom-2.4 branch also or its obselte now?</DIV>  <DIV>&nbsp;</DIV>  <DIV>Is switching to linux-2.6 the only option? Please comment.</DIV>  <DIV>&nbsp;</DIV>  <DIV>Regards,</DIV>  <DIV>Phani<BR><BR><B><I>Stefan Richter &lt;stefanr@s5r6.in-berlin.de&gt;</I></B> wrote:</DIV>  <BLOCKQUOTE class=replbq style="PADDING-LEFT: 5px; MARGIN-LEFT: 5px; BORDER-LEFT: #1010ff 2px solid">Phani Babu G. wrote:<BR>&gt; We are not able to find the source for the config-rom-2.4 .<BR><BR>http://me.in-berlin.de/~s5r6/linux1394/historic/1233_branches_config-rom-2.4.tar.bz2<BR><BR>&gt; Is the code available still?.Is there any other link thorugh<BR>&gt; which it might be accessed. We tried accessing it through the<BR>&gt; 1394.org page, but we
- were'nt able to. <BR><BR>The linux1394.org Subversion repo is not operational anymore.<BR>-- <BR>Stefan Richter<BR>-=====-=-=-= =-== =-===<BR>http://arcgraph.de/sr/<BR><BR><BR>-------------------------------------------------------<BR>This SF.net email is sponsored by: Splunk Inc. Do you grep through log files<BR>for problems? Stop! Download the new AJAX search engine that makes<BR>searching your log files as easy as surfing the web. DOWNLOAD SPLUNK!<BR>http://ads.osdn.com/?ad_id=7637&amp;alloc_id=16865&amp;op=click<BR>_______________________________________________<BR>mailing list linux1394-devel@lists.sourceforge.net<BR>https://lists.sourceforge.net/lists/listinfo/linux1394-devel<BR></BLOCKQUOTE>  <DIV><BR></DIV><p>
-		<hr size=1> <a href="http://pa.yahoo.com/*http://us.rd.yahoo.com/evt=36035/*http://music.yahoo.com/unlimited/">Yahoo! Music Unlimited - Access over 1 million songs. Try it free.</a>
---0-1491240634-1132895342=:29535--
 
 
 
