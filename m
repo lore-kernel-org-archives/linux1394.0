@@ -1,35 +1,25 @@
-Message-ID: <43881717.2090101@s5r6.in-berlin.de>
+Message-ID: <438809CE.4070308@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: oops in _csr1212_destroy_keyval
-References: <20051125050902.30132.qmail@web33512.mail.mud.yahoo.com>
-In-Reply-To: <20051125050902.30132.qmail@web33512.mail.mud.yahoo.com>
+Subject: Re: Hotplug, 1394, and security
+References: <20051125213209.GZ20781@conscoop.ottawa.on.ca> <438786FD.2000106@ai.sri.com> <20051125225217.GA20781@conscoop.ottawa.on.ca> <43880616.2080208@ai.sri.com>
+In-Reply-To: <43880616.2080208@ai.sri.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Nov 26 00:06:02 2005
+Date: Fri Nov 25 23:09:05 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: "Phani Babu G." <phani_babu_99@yahoo.com>
+To: Kurt Konolige <konolige@AI.SRI.COM>
+Cc: Jody McIntyre <scjody@modernduck.com>, Freebob-devel <freebob-devel@lists.sourceforge.net>, linux-hotplug-devel@lists.sourceforge.net, 1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Phani Babu G. wrote:
->   I have upgraded to revision 1233 and i dont see the kernel panic
-> any more.  The latest revision seems to be 1334; are these fixes
-> available for  config-rom-2.4 branch also or its obselte now?
+Kurt Konolige wrote:
+> Will libraw1394 access be 
+> restricted to root, as a default policy?  There are user programs that 
+> need access to libraw read/write, at least for DCAM-compliant devices.
 
-config-rom-2.4 is no longer actively maintained. That's mainly because 
-it is a feauture update to Linux 2.4, and that has been feature frozen 
-for some time now.
-
-Alas it is hard to tell without linux1394.org's commit log which of the 
-many updates of Linux 2.6's 1394 drivers would be applicable to 
-config-rom-2.4 too. There was only one fix for Linux 2.4's 1394 drivers 
-after rev1233 (iso reception fix by Keith Bengston) which could probably 
-be applied to config-rom-2.4.
-
->   Is switching to linux-2.6 the only option?
-
-Do not fix what is not broken. If it works for you now, stick with it.
+In my opinion, the kernel should not enforce one or the other policy. As 
+long as a policy (e.g. security policy) can be controlled in userspace, 
+control it in userspace.
 -- 
 Stefan Richter
 -=====-=-=-= =-== ==-=-
