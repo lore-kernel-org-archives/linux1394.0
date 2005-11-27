@@ -1,68 +1,55 @@
-From: Wolfgang Pfeiffer <roto@gmx.net>
-Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading FireWire disk fails. [ ... ]"
-Message-ID: <20051127171731.GA2899@localhost>
-References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de>
+Message-ID: <4389C6EE.1070800@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <4389C6EE.1070800@s5r6.in-berlin.de>
+Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
+ FireWire disk fails. [ ... ]"
+References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost>
+In-Reply-To: <20051126221454.GD2901@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Nov 27 09:18:01 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Nov 27 06:49:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Wolfgang Pfeiffer <roto@gmx.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Stefan
+Wolfgang Pfeiffer wrote on 2005-11-26:
+> On Sat, Nov 26, 2005 at 09:43:00PM +0100, Wolfgang Pfeiffer wrote:
+>>On Sun, Nov 13, 2005 at 07:14:01PM +0100, Wolfgang Pfeiffer wrote:
+>>>Without the mentioned workaround: Firewire dead-ends on 2.6.14.1.
 
-On Sun, Nov 27, 2005 at 03:47:10PM +0100, Stefan Richter wrote:
-> Wolfgang Pfeiffer wrote on 2005-11-26:
-> >On Sat, Nov 26, 2005 at 09:43:00PM +0100, Wolfgang Pfeiffer wrote:
-> >>On Sun, Nov 13, 2005 at 07:14:01PM +0100, Wolfgang Pfeiffer wrote:
-> >>>Without the mentioned workaround: Firewire dead-ends on 2.6.14.1.
+Still, could you generate an "excessive debug" log under 2.6.14.x for a 
+failing session?
+
+>>>Works as expected on 2.6.12 without extra params for "modprobe ieee1394"
+>>
+>>At least at the very most of the time, IIRC, it worked on 2.6.12. 
 > 
-> Still, could you generate an "excessive debug" log under 2.6.14.x for a 
-> failing session?
+> More precise: The versions before 2.6.14x were working with
+> Firewire. I didn't use 2.6.13, IIRC. I used very shortly 2.6.14, and I
+> switched quickly to 2.6.14.1, so I probably didn't have time enough to
+> see any bug on 2.6.14 ... :)
 
-Yes, I can. But does it mean my email telling about my old "excessive
-debug" log from Nov 15 did not reach you?:
------------------------------------------------------
-> Hm, thanks. :-(
->
-> Could you also create an 'excessive' log with the original 2.6.14.x
-> kernel without disable_irm=1, i.e. for a failing session?
+The fact that removal of this certain patch made it work confirms that 
+it is basically an issue of 2.6.14 and later kernels.
 
-Yes:
-http://wolfgangpfeiffer.com/kern.log.2.6.14-1.untouched.txt
+We had a report in December 2004 about a device which could only be 
+probed successfully if the ieee1394 driver issued a bus reset when a 
+configROM read error occurred: 
+http://marc.theaimsgroup.com/?l=linux1394-user&m=110289919113954
+The report was for Linux 2.4 but it certainly applied to the then 
+current 2.6 drivers as well. Maybe your device has a similarly special 
+behaviour, with the added curiosity that there must be a read request to 
+the device before the reset occurs, for whatever incomprehensible 
+reason. Of course a forced bus reset is very certainly not the really 
+correct solution.
 
-The log is from the moment this "untouched" 2.6.14.1 is booted with
-IRM not being disabled, as it seems:
-------------------------------------------------------
-
-(I removed the pointed brackets ("<>") in the "quote" above around the URL
-this time, hoping the URL will show up on the archived thread this time ..
-
-http://sourceforge.net/mailarchive/forum.php?thread_id=8964383&forum_id=5389
-
-But please let me know if you just need a second excessive log for a
-failing session: I'll try to generate one in that case; no problem ...
-
->    [ .... ]
-> 
-> (BTW, please keep linux1394-devel CCed even if you don't chose to 
-> subscribe. Nevertheless thanks for the report.)
-
-Yes. Sorry for not doing it the last times ...
-
-'til then
-Wolfgang
-
+(BTW, please keep linux1394-devel CCed even if you don't chose to 
+subscribe. Nevertheless thanks for the report.)
 -- 
-Wolfgang Pfeiffer
-http://profiles.yahoo.com/wolfgangpfeiffer
-
-Key ID: E3037113
-Key fingerprint = A8CA 9D8C 54C4 4CC1 0B26  AA3C 9108 FB42 E303 7113
+Stefan Richter
+-=====-=-=-= =-== ==-==
+http://arcgraph.de/sr/
 
 
 
