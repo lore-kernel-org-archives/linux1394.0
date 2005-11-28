@@ -1,53 +1,51 @@
-Message-ID: <438B9BE3.3070200@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Hotplug, 1394, and security
-References: <20051125213209.GZ20781@conscoop.ottawa.on.ca> <43879E4F.1040109@s5r6.in-berlin.de> <20051127052836.GD20781@conscoop.ottawa.on.ca> <4389B72A.2040804@s5r6.in-berlin.de> <20051128223003.GO20781@conscoop.ottawa.on.ca>
-In-Reply-To: <20051128223003.GO20781@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: 2.6.15-rc2: oops after abortion of SCSI inquiry
+Message-ID: <20051128223411.GP20781@conscoop.ottawa.on.ca>
+References: <438832A0.7000309@s5r6.in-berlin.de> <20051128190457.GH20781@conscoop.ottawa.on.ca> <438B6106.3070709@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <438B6106.3070709@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 28 16:10:02 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Nov 28 14:37:19 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: Freebob-devel <freebob-devel@lists.sourceforge.net>, linux-hotplug-devel@lists.sourceforge.net, 1394 devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Jody McIntyre wrote:
-> On Sun, Nov 27, 2005 at 02:39:54PM +0100, Stefan Richter wrote:
->>Raw1394 and libraw1394 do support async streams AFAIU from the sources.
-...
-> Let's leave it in "iso" for now. 
+On Mon, Nov 28, 2005 at 08:56:54PM +0100, Stefan Richter wrote:
 
-What about naming it "streams" then?
+> I am quite certain that when I first saw the oops I had all post-2.6.14 
+> ieee1394 updates applied, i.e. the sbp2_command_orb_lock fix too. It 
+> happened the same way with and without these ieee1394 updates.
 
-...
->>>Do you know of any cases where read transactions are harmful?
->>
->>Read access to the physical address range of PCs with OHCI interface.
+Darn.  Well, can you produce a .s file following the steps in
+Documentation/oops-tracing.txt and try to track down exactly what is
+happening?  If not, send me the .s and I'll see if I have time to look
+into it.  Be sure the .s matches your configuration and patches at the
+time of the oops :)
+
+How reproducible is this anyway?
+
+Cheers,
+Jody
+
+> -- 
+> Stefan Richter
+> -=====-=-=-= =-== ===--
+> http://arcgraph.de/sr/
 > 
-> Sure, but as far as I know, non-root processes do not need any access to
-> other PCs on the bus.
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://ads.osdn.com/?ad_id=7637&alloc_id=16865&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-This means furthermore that only privileged users (e.g. root) should be 
-allowed to add unit directories to the local configROM, or generally to 
-manipulate the ROM.
-
-OTOH the problem with phys DMA should rather be solved in the driver 
-stack which enables phys DMA.
-
-...
->>IEEE 1394 itself does not explicitly deal with security matters,
-...
-> Yes, therefore my proposal is not in violation of IEEE 1394, 1394a, or
-> 1394b.
-
-No, it isn't, and I never wanted to imply the contrary. I just assumed 
-so far that IEEE 1394 makes it very difficult to combine security and 
-functionality. But what you describe sounds feasible.
 -- 
-Stefan Richter
--=====-=-=-= =-== ===-=
-http://arcgraph.de/sr/
 
 
 
