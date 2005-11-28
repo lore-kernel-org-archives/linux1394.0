@@ -1,33 +1,49 @@
-Message-ID: <438BA06A.5000703@s5r6.in-berlin.de>
+Message-ID: <438B9BE3.3070200@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: 2.6.15-rc2: oops after abortion of SCSI inquiry
-References: <438832A0.7000309@s5r6.in-berlin.de> <20051128190457.GH20781@conscoop.ottawa.on.ca> <438B6106.3070709@s5r6.in-berlin.de> <20051128223411.GP20781@conscoop.ottawa.on.ca>
-In-Reply-To: <20051128223411.GP20781@conscoop.ottawa.on.ca>
+Subject: Re: Hotplug, 1394, and security
+References: <20051125213209.GZ20781@conscoop.ottawa.on.ca> <43879E4F.1040109@s5r6.in-berlin.de> <20051127052836.GD20781@conscoop.ottawa.on.ca> <4389B72A.2040804@s5r6.in-berlin.de> <20051128223003.GO20781@conscoop.ottawa.on.ca>
+In-Reply-To: <20051128223003.GO20781@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Nov 28 16:30:01 2005
+Date: Mon Nov 28 16:10:02 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+Cc: Freebob-devel <freebob-devel@lists.sourceforge.net>, linux-hotplug-devel@lists.sourceforge.net, 1394 devel <linux1394-devel@lists.sourceforge.net>
 
 Jody McIntyre wrote:
-> can you produce a .s file following the steps in
-> Documentation/oops-tracing.txt and try to track down exactly what is
-> happening?  If not, send me the .s and I'll see if I have time to look
-> into it.  Be sure the .s matches your configuration and patches at the
-> time of the oops :)
+> On Sun, Nov 27, 2005 at 02:39:54PM +0100, Stefan Richter wrote:
+>>Raw1394 and libraw1394 do support async streams AFAIU from the sources.
+...
+> Let's leave it in "iso" for now. 
 
-Thanks for the pointer & offer. Alas I don't have a spare machine to run 
-an alpha kernel on right now. I have to defer this.
+What about naming it "streams" then?
 
-> How reproducible is this anyway?
+...
+>>>Do you know of any cases where read transactions are harmful?
+>>
+>>Read access to the physical address range of PCs with OHCI interface.
+> 
+> Sure, but as far as I know, non-root processes do not need any access to
+> other PCs on the bus.
 
-100% with a disk which is prone to the "aborting sbp2 command" 
-phenomenon during inquiry. Again, no other kernel ever showed this oops 
-with any of my SBP-2 devices. Until 2.6.15-rcX, the drivers were able to 
-recover if inquiry was aborted.
+This means furthermore that only privileged users (e.g. root) should be 
+allowed to add unit directories to the local configROM, or generally to 
+manipulate the ROM.
+
+OTOH the problem with phys DMA should rather be solved in the driver 
+stack which enables phys DMA.
+
+...
+>>IEEE 1394 itself does not explicitly deal with security matters,
+...
+> Yes, therefore my proposal is not in violation of IEEE 1394, 1394a, or
+> 1394b.
+
+No, it isn't, and I never wanted to imply the contrary. I just assumed 
+so far that IEEE 1394 makes it very difficult to combine security and 
+functionality. But what you describe sounds feasible.
 -- 
 Stefan Richter
 -=====-=-=-= =-== ===-=
