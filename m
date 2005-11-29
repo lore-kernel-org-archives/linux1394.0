@@ -1,43 +1,51 @@
-From: Matthias Haenel <mhaenel@baumeroptronic.de>
-Subject: Re: Fwd: Dropped ISO Packets
-References: <CEDAB32C-F6D3-4B3B-AB9A-6A4B0194D1C7@cs.yorku.ca> <5F27E623-B7E8-42FE-A091-34D1FF64B0A1@cs.yorku.ca>
-In-Reply-To: <5F27E623-B7E8-42FE-A091-34D1FF64B0A1@cs.yorku.ca>
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Correction: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading FireWire disk fails. [ ... ]"
+Message-ID: <20051129233306.GB3267@localhost>
+References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost>
 MIME-Version: 1.0
-Message-Id: <200511300835.12335.mhaenel@baumeroptronic.de>
+In-Reply-To: <20051129232728.GA3267@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 29 23:34:03 2005
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Tue Nov 29 15:36:01 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Hogue <hogue@cs.yorku.ca>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Andrew,
+I made a mistake, Sorry:
 
-> Yes, I understand why it would drop the packets, however this causes
-> ...
-> On my other PC, it works perfectly but it seems to only have this
-> problem on my SlimPRO board.  I'm using the onboard firewire (since
-> there are no PCI slots on the board) which is why I can't just change
-> the PCI slot.
-Maybe it's enough to use a firewire board with another ohci chipset. I do=20
-prefer "Agere" chipset through to the bigger count of the isochronous recei=
-ve=20
-fifo ( one has 8  - and "Agere FW323 06" can handle up to 8 simultaious dma=
-=20
-channels ).=20
+On Wed, Nov 30, 2005 at 12:27:28AM +0100, Wolfgang Pfeiffer wrote:
 
-> It seems that the VGA controller, one of the uhci usb's and the 1394
-> device are all on the same interrupt.
-Yes, probably that is the main reason for your problem.
+> 
+> Something different:
+> 
+> On compiling one single modules dir, to prevent having to compile the
+> whole driver again:
 
-best regards
-Matthias
-_________________________________
- =A0
-=A0Dipl.-Inf. Matthias H=E4nel
-=A0Internet: www.baumeroptronic.de
+should say:
+
+On compiling one single modules dir, to prevent having to compile the
+whole kernel sources again:
+      ^^^^^^^^^^^^^^ 
+
+
+> 
+> 
+> I had to recompile the whole kernel (took me nearly 40 minutes)
+> because I didn't see how to print the needed kernel version into the
+> modules via the compile of only the drivers/ieee1394/ directory:
+
+
+Sorry 
+Wolfgang
+
+-- 
+Wolfgang Pfeiffer
+http://profiles.yahoo.com/wolfgangpfeiffer
+
+Key ID: E3037113
+Key fingerprint = A8CA 9D8C 54C4 4CC1 0B26  AA3C 9108 FB42 E303 7113
 
 
 
