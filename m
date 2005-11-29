@@ -1,38 +1,43 @@
-Mime-Version: 1.0 (Apple Message framework v746.2)
-Message-Id: <70C13816-C8FE-4864-8202-7B765A4AAC6C@cs.yorku.ca>
-From: Andrew Hogue <hogue@cs.yorku.ca>
-Subject: Dropped ISO Packets
+Message-ID: <438C7B5A.2080603@Nomadics.com>
+From: Virgil Smith <Virgil@Nomadics.com>
+MIME-Version: 1.0
+Subject: Re: Hotplug, 1394, and security
+References: <20051125213209.GZ20781@conscoop.ottawa.on.ca> <43879E4F.1040109@s5r6.in-berlin.de> <20051127052836.GD20781@conscoop.ottawa.on.ca> <4389B72A.2040804@s5r6.in-berlin.de> <20051128223003.GO20781@conscoop.ottawa.on.ca> <438B9BE3.3070200@s5r6.in-berlin.de> <20051129054308.GS20781@conscoop.ottawa.on.ca>
+In-Reply-To: <20051129054308.GS20781@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Nov 29 09:04:05 2005
-Content-Type: text/plain; charset=US-ASCII; delsp=yes; format=flowed
+Date: Tue Nov 29 08:02:05 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: 1394 devel <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+>>OTOH the problem with phys DMA should rather be solved in the driver 
+>>stack which enables phys DMA.
+>>    
+>>
+>I agree.  Unfortunately it's impossible to solve for everyone.  Most
+>sbp2 users will want it enabled, but security-conscious people will want
+>it off.  I don't know what a sane default is (so let's stick with what
+>we've got.. in any case, that's beyond the scope of this discussion.
+>  
+>
+Just so its known to the dev list, there are devices that will not 
+function without the use of Phys DMA (at the very least one).  I lost a 
+lot of time trying to support a device that required the use of "unified 
+transactions".  To support that via raw1394 requires a patch to 
+ohci1394.c to adjust the value of the PhysUpperBound register in order 
+to open up a non-phys DMA region that "auto-acks" packets.  
+Unfortunately, that usage is unstable due to problems with OHCI (tested 
+with a TI based OHCI chip).  I have not had time to write a properly 
+tested/documented report to the list, but I wanted to mention it here.  
+This thread might lead to a revisiting of the phys DMA 
+enabling/disabling code and combined with my previous posts concerning 
+the PhysUpperBound register might lead someone to attempt supporting 
+non-phys DMA unified transactions.  Based on my experiences that would 
+be ill-advised.
 
-I'm currently running into a very serious issue with firewire on  
-linux and was wondering if anyone could lend some advice.
-
-My system is an SlimPRO 625F single board pc, running linux kernel  
-2.6.13.2.
-I'm trying to capture data from a PointGrey Bumblebee camera over the  
-firewire bus and have absolutely no trouble with this on other  
-computers, but for some reason, after about a minute of data  
-streaming it hangs for a bit.
-
-Dmesg reports many lines like:
-ieee1394: dropped iso packet
-
-I looked at my /proc/interrupts and it seems like the ieee1394 bus  
-gets put on IRQ 10 along with my i915 VGA controller and the USB bus.
-
-Has anyone run into similar problems and can think of things for me  
-to try?
-
-Thanks,
-
---  Andrew
+I am not at liberty to identify the device in question, but it is not an 
+sbp2 (or other standard protocol) device.
 
 
 
