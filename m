@@ -1,90 +1,97 @@
-Message-ID: <438E06CA.9080106@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
- FireWire disk fails. [ ... ]"
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading FireWire disk fails. [ ... ]"
+Message-ID: <20051130195020.GB2891@localhost>
 References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost>
+MIME-Version: 1.0
 In-Reply-To: <20051130191603.GA2891@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 30 12:11:01 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Nov 30 11:51:09 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wolfgang Pfeiffer <roto@gmx.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Wolfgang Pfeiffer wrote:
-> On Wed, Nov 30, 2005 at 09:42:57AM +0100, Stefan Richter wrote:
-...
-> [root@ 17:45:02]# ls /sys/bus/ieee1394/devices/*/bus_options
-> /sys/bus/ieee1394/devices/000393fffecde4c4/bus_options
-> /sys/bus/ieee1394/devices/0030ffa046010cd5/bus_options
+On Wed, Nov 30, 2005 at 08:16:03PM +0100, Wolfgang Pfeiffer wrote:
+
 > 
-> [root@ 17:47:32]# cat /sys/bus/ieee1394/devices/*/bus_options
-> IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(3) LSPD(2) MAX_REC(2048) MAX_ROM(2) CYC_CLK_ACC(100)
-> IRMC(0) CMC(0) ISC(0) BMC(0) PMC(0) GEN(0) LSPD(2) MAX_REC(64) MAX_ROM(0) CYC_CLK_ACC(255)
-
-Good. The disk reports it is not isochronous capable (ISC = 0). 
-Therefore we can conditionally write the broadcast channel based on this 
-flag.
-
-> And the solution so far does not seem to be stable: An hour ago I
-> switched on the Firewire disk, and /dev/sda was not created, IIRC
-> (hal/hotplug problem?). 
-
-So many different things can go wrong, in nodemgr as well as in sbp2 or 
-later in scsi_mod or sd_mod. What is relevant for the 2.6.14 specific 
-regression is that your tests confirmed with high certainty that the 
-broadcast channel stuff is causing the "error parsing configrom".
-
-> After this failure I rebooted the computer about 3 times, each instance
-> with no probs as to the SCSI disk getting recognised by the system ..
+> 'K: gscanbus says on 
 > 
-> BTW:
-> 
-> Today I remembered again that the whole SCSI disk in its case fell
-> down from my table, about 70 cm (not a yard) high, on a thick,
-> relatively soft carpet on the floor. This happened about 6 months
-> ago. Nothing broke, as far as I can say, and the disk still worked
-> even after that leap from my desk ... but who knows ...
+> S400 1394:
 
- From the picture that you made of the board I take it that it is a 2.5" 
-drive. These are built to survive such drops, unless it was still 
-spinning. However if the drop had caused a defect, it would have most 
-likely been noticable immediately after the drop.
 
-> When I slowly turn this disk in my hand - after having switched it off
->  .. :) - all I hear is a soft, very faint and single click: The sound
-> of the arm, one of the platters?
+   [ ... ]
 
-Such sounds are normal.
+I realised *after* sending my last message that gscanbus started with
+errors for the results that I pasted to my last email: errors like this:
 
->  ... But as I wrote: Usually no bigger
-> problems so far that I'd knew about after this leap ...
-> 
-> Except:
-> If I recall correctly it was *sometimes* a problem, from the beginning
-> after I hooked this disk to this Powerbook (about 11 months ago) to get
-> it recognised by the system .. but usually I fixed this by unloading
-> and reloading sg, scsi_mod, ieee1394, sbp2, sd_mod, ohci_hcd, ohci1394
-> etc.
+--------------------------------------
+$ sudo gscanbus 
+/home/shorty/.gtkrc.mine:2: error: unexpected identifier `xthickness', expected character `}'
+Error while reading from IEEE1394: : Resource temporarily unavailable
+Error while reading from IEEE1394: : Invalid argument
+-------------------------------------
 
-I have a few different devices here and from time to time I too get 
-random failures to recognize them in ieee1394, log in into them in sbp2, 
-or perform the SCSI inquiry, with varying frequency. Happens under OS X 
-too but Linux is still not as capable as OS X in this sport.
 
-...
-> APPEND_TO_VERSION = -untouched
-> might be Debian specific, and ignored by make. Perhaps.
-> Not being sure on that .... 
+So I just repeated the whole test, this time without the IEEE1394
+errors above (but still with the ".gtkrc.mine:2: error") and it
+seems there are only minor differences for the 
+S400 Unknown 
+output, where this time I get different results for Port0, Port1, Port2:
 
-I am using Linus' releases and cannot find any file containing 
-APPEND_TO_VERSION in the tree.
+
+--------------------------------------------------
+SelfID Info
+-----------
+Physical ID: 1
+Link active: No
+Gap Count: 63
+PHY Speed: S400
+PHY Delay: <=144ns
+IRM Capable: No
+Power Class: -1W
+Port 0: Connected to parent node
+Port 1: Not connected
+Port 2: Connected to child node
+Init. reset: No
+
+CSR ROM Info
+------------
+GUID: 0x0000000000000000
+Node Capabilities: 0x00000000
+Vendor ID: 0x00000000
+Unit Spec ID: 0x00000000
+Unit SW Version: 0x00000000
+Model ID: 0x00000000
+Nr. Textual Leafes: 0
+
+Vendor: (null)
+Textual Leafes: 
+
+AV/C Subunits
+-------------
+N/A
+
+--------------------------------------------------
+
+Not being sure on those different port results: Perhaps I simply
+plugged the Firewire cable to a different connector at the SCSI board
+(I have 2 of those connectors at this board). But in the end I don't
+know whether the "unknown" output above is related to the SCSI disk
+here at all ...
+
+Best Regards
+
+Wolfgang
+  
+
 -- 
-Stefan Richter
--=====-=-=-= =-== ====-
-http://arcgraph.de/sr/
+Wolfgang Pfeiffer
+http://profiles.yahoo.com/wolfgangpfeiffer
+
+Key ID: E3037113
+Key fingerprint = A8CA 9D8C 54C4 4CC1 0B26  AA3C 9108 FB42 E303 7113
 
 
 
