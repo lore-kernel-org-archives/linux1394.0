@@ -1,105 +1,90 @@
-Message-ID: <438E1468.3090506@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading FireWire disk fails. [ ... ]"
+Message-ID: <20051130210420.GC2891@localhost>
+References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost> <438E06CA.9080106@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
- FireWire disk fails. [ ... ]"
-References: <20051113181401.GA3038@localhost> <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost> <20051130195020.GB2891@localhost>
-In-Reply-To: <20051130195020.GB2891@localhost>
+In-Reply-To: <438E06CA.9080106@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 30 13:08:01 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Nov 30 13:05:06 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wolfgang Pfeiffer <roto@gmx.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Wolfgang Pfeiffer wrote:
-> $ sudo gscanbus 
-> /home/shorty/.gtkrc.mine:2: error: unexpected identifier `xthickness', expected character `}'
+On Wed, Nov 30, 2005 at 09:08:42PM +0100, Stefan Richter wrote:
+> Wolfgang Pfeiffer wrote:
 
-I assume this is harmless.
-
-> Error while reading from IEEE1394: : Resource temporarily unavailable
-
-Happens during bus resets in short succession. A series of bus resets 
-should usually end quickly. Else there is something wrong, more likely 
-with hardware than with software.
-
-> Error while reading from IEEE1394: : Invalid argument
-
-Hm.
-
-> So I just repeated the whole test, this time without the IEEE1394
-> errors above (but still with the ".gtkrc.mine:2: error") and it
-> seems there are only minor differences for the 
-> S400 Unknown 
-> output, where this time I get different results for Port0, Port1, Port2:
+> >BTW:
+> >
+> >Today I remembered again that the whole SCSI disk in its case fell
+> >down from my table, about 70 cm (not a yard) high, on a thick,
+> >relatively soft carpet on the floor. This happened about 6 months
+> >ago. Nothing broke, as far as I can say, and the disk still worked
+> >even after that leap from my desk ... but who knows ...
 > 
-> 
-> --------------------------------------------------
-> SelfID Info
-> -----------
-> Physical ID: 1
-> Link active: No
-> Gap Count: 63
-> PHY Speed: S400
-> PHY Delay: <=144ns
-> IRM Capable: No
-> Power Class: -1W
-> Port 0: Connected to parent node
-> Port 1: Not connected
-> Port 2: Connected to child node
-> Init. reset: No
-> 
-> CSR ROM Info
-> ------------
-> GUID: 0x0000000000000000
-> Node Capabilities: 0x00000000
-> Vendor ID: 0x00000000
-> Unit Spec ID: 0x00000000
-> Unit SW Version: 0x00000000
-> Model ID: 0x00000000
-> Nr. Textual Leafes: 0
-> 
-> Vendor: (null)
-> Textual Leafes: 
-> 
-> AV/C Subunits
-> -------------
-> N/A
-> 
-> --------------------------------------------------
-> 
-> Not being sure on those different port results: Perhaps I simply
-> plugged the Firewire cable to a different connector at the SCSI board
-> (I have 2 of those connectors at this board).
+> From the picture that you made of the board I take it that it is a 2.5" 
+> drive. These are built to survive such drops, unless it was still 
+> spinning. However if the drop had caused a defect, it would have most 
+> likely been noticable immediately after the drop.
 
-Port numbers are fixed, unlike the physical ID and unlike who is parent 
-and who is child. IOW which port is connected and which is not depends 
-on where you plug something in, while the physical ID of a node and the 
-roles of connected neighbour nodes is somewhat random. (If IRM is 
-enabled, Linux tries to become the topmost parent = root node = the one 
-with the highest physical ID with a software-issued bus reset.)
+I'm 99 % sure the disk was completely shut down and powered off.
 
-> But in the end I don't know whether the "unknown" output above is
-> related to the SCSI disk here at all ...
+And I made another picture of the disk, from the top side (this time
+only about 76 KB ... :)  .... :
 
-Is there a 3rd device except the Powerbook and the Disk?
+http://wolfgangpfeiffer.com/scsi.top.jpg
 
-So far I assumed you had a hub, e.g. an Apple Cinema Display. However 
-there are also devices which have a built-in hub. These show up as two 
-nodes while one would expect to see only one node. Such devices consist 
-internally of a PHY chip (the one with external connectors, with one 
-more port than externally visible), another PHY, and a link layer 
-controller; the latter two possibly being integrated in a single chip. I 
-don't know if the SYM13FW501 is only a LLC or an integrated LLC & PHY. 
-The TSB41LV03A is a 3-port PHY.
+Sorry for the flash light, blurring parts of the image ...
 
-However it doesn't matter much if the device has one or two PHYs.
+Please note the 2 Firewire connectors on the left-hand side of the
+disk/picture: One near the upper edge, the second near the bottom edge
+of the board.  Between these 2 connectors you can see the DC/USB bus
+power switch (below the upper side SCSI connector) and below that a DC
+connector (4.5 V)
+
+The DC/USB switch lets me choose whether to power the disk either from
+an adapter, or via the USB connector at the computer.
+
+And yes: The label says "HITACHI" ... :)
+"Hitachi and LSI Logic forge technology alliance":
+http://www.lsilogic.com/news/corporate_news/1999_10_11.html
+
+Sorry: You probably already know the latter ...
+
+>        [ .... ] 
+> ...
+> >APPEND_TO_VERSION = -untouched
+> >might be Debian specific, and ignored by make. Perhaps.
+> >Not being sure on that .... 
+> 
+> I am using Linus' releases and cannot find any file containing 
+> APPEND_TO_VERSION in the tree.
+
+Yes, I also use kernel-org releases, but instead of doing a "make" I
+enter "make-kpkg" (Debian utility) to compile the kernel, something like this:
+
+time MAKEFLAGS="CC=gcc-4.0"  fakeroot make-kpkg --append-to-version=-untouched --revision 20051116 kernel_image
+
+See the "--append-to-version=-untouched" part? That's responsible,
+too, for the specific print of a version to the resulting kernel, and
+the accompanying modules directory .. and this version is printed also
+to the conf.vars file .... IINM, that is ... :)
+
+Next time I change conv.vars differently, and manually .. :)
+
+Thanks a lot ...
+
+Regards
+Wolfgang 
+
 -- 
-Stefan Richter
--=====-=-=-= =-== ====-
-http://arcgraph.de/sr/
+Wolfgang Pfeiffer
+http://profiles.yahoo.com/wolfgangpfeiffer
+
+Key ID: E3037113
+Key fingerprint = A8CA 9D8C 54C4 4CC1 0B26  AA3C 9108 FB42 E303 7113
 
 
 
