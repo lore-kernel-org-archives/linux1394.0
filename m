@@ -1,98 +1,56 @@
-Message-Id: <200511302341.jAUNfLno031745@einhorn.in-berlin.de>
+Message-ID: <438E2747.6030409@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] ieee1394: resume remote ports when starting a host
- (fixes device recognition)
 MIME-Version: 1.0
+Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
+ FireWire disk fails. [ ... ]"
+References: <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost> <20051130195020.GB2891@localhost> <438E1468.3090506@s5r6.in-berlin.de> <20051130215456.GE2891@localhost>
+In-Reply-To: <20051130215456.GE2891@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Nov 30 15:42:04 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Wed Nov 30 14:29:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Will Dormann <wdormann@yahoo.com>
+To: Wolfgang Pfeiffer <roto@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-ieee1394: resume remote ports when starting a host (fixes device recognition)
+Wolfgang Pfeiffer wrote:
+> On Wed, Nov 30, 2005 at 10:06:48PM +0100, Stefan Richter wrote:
+>>Is there a 3rd device except the Powerbook and the Disk?
+> 
+> A 3rd device attached connected to the one Firewire connector? No.
+...
+>>However 
+>>there are also devices which have a built-in hub. These show up as two 
+>>nodes while one would expect to see only one node. Such devices consist 
+>>internally of a PHY chip (the one with external connectors, with one 
+>>more port than externally visible), another PHY, and a link layer 
+>>controller; the latter two possibly being integrated in a single chip. I 
+>>don't know if the SYM13FW501 is only a LLC or an integrated LLC & PHY. 
+>>The TSB41LV03A is a 3-port PHY.
+> 
+> Yes. But I didn't understand much ... :) 
 
-After initializing an IEEE 1394 host, broadcast a resume packet.  This makes
-remote nodes visible which suspended their ports while the host was down.
-Such nodes had to be unplugged and replugged in order to be recognized.
+Well, in short: A node which is displayed by gscanbus is usually, but 
+not necessarily, a separate device. A few devices are shown as two nodes 
+simply because they have internal hardware like two normal nodes. That 
+is what I called PHY chip (physical interface; just the most basic 
+circuitry which attaches to the FireWire plugs).
 
-Motorola DCT6200 cable reciever was affected, probably other devices too.
-http://marc.theaimsgroup.com/?t=113202715800001
+The Link Layer Controller is another FireWire chip, e.g. the OHCI host 
+adapter in PCs or the SBP-2 to IDE bridge in storage devices. FireWire 
+hubs or repeaters don't have LLCs, all other FireWire devices do have one.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Since you have no other FireWire device, your disk's SYM13FW501 is most 
+likely an integrated LLC & PHY (I can't find documentation on the net), 
+and for some reason Datafab put another PHY on the board, the 
+TSB41LV03A. The Winbond chip is an EEPROM which contains the firmware.
 
----
-This patch applies to Linux 2.6.14.x as well as to Jody's for-mm branch.
-Probably applies to older kernels as well.
-
-Patch update: Code concentrated in a helper function, sending of packet moved
-past the CMC root check and reset because the bus generation could change
-immediately after the resume packet was sent; no_waiter is now set.
-
-Note: I will follow up with a separate patch which introduces macro definitions
-for the constants used in nodemgr_send_resume_packet().  Also, a whitespace fix
-of hosts.h is in order.
-
- hosts.h   |    1 +
- nodemgr.c |   25 +++++++++++++++++++++++++
- 2 files changed, 26 insertions(+)
-
-diff -uprN --ignore-all-space -X linux/Documentation/dontdiff linux-2.6.14.3/drivers/ieee1394.orig/hosts.h linux-2.6.14.3/drivers/ieee1394/hosts.h
---- linux-2.6.14.3/drivers/ieee1394.orig/hosts.h	2005-11-24 23:10:21.000000000 +0100
-+++ linux-2.6.14.3/drivers/ieee1394/hosts.h	2005-11-30 21:10:56.000000000 +0100
-@@ -41,6 +41,7 @@ struct hpsb_host {
-         /* this nodes state */
-         unsigned in_bus_reset:1;
-         unsigned is_shutdown:1;
-+	unsigned resume_packet_sent:1;
- 
-         /* this nodes' duties on the bus */
-         unsigned is_root:1;
-diff -uprN --ignore-all-space -X linux/Documentation/dontdiff linux-2.6.14.3/drivers/ieee1394.orig/nodemgr.c linux-2.6.14.3/drivers/ieee1394/nodemgr.c
---- linux-2.6.14.3/drivers/ieee1394.orig/nodemgr.c	2005-11-24 23:10:21.000000000 +0100
-+++ linux-2.6.14.3/drivers/ieee1394/nodemgr.c	2005-11-30 21:27:48.000000000 +0100
-@@ -1413,6 +1413,24 @@ static void nodemgr_node_probe(struct ho
- 	return;
- }
- 
-+static int nodemgr_send_resume_packet(struct hpsb_host *host)
-+{
-+	struct hpsb_packet *packet;
-+	int ret = 1;
-+
-+	packet = hpsb_make_phypacket(host,
-+			0x003c0000 | NODEID_TO_NODE(host->node_id) << 24);
-+	if (packet) {
-+		packet->no_waiter = 1;
-+		packet->generation = get_hpsb_generation(host);
-+		ret = hpsb_send_packet(packet);
-+	}
-+	if (ret)
-+		HPSB_WARN("fw-host%d: Failed to broadcast resume packet",
-+			  host->id);
-+	return ret;
-+}
-+
- /* Because we are a 1394a-2000 compliant IRM, we need to inform all the other
-  * nodes of the broadcast channel.  (Really we're only setting the validity
-  * bit). Other IRM responsibilities go in here as well. */
-@@ -1463,6 +1481,13 @@ static int nodemgr_do_irm_duties(struct 
- 		}
- 	}
- 
-+	/* Some devices suspend their ports while being connected to an inactive
-+	 * host adapter, i.e. if connected before the low-level driver is
-+	 * loaded.  They become visible either when physically unplugged and
-+	 * replugged, or when receiving a resume packet.  Send one once. */
-+	if (!host->resume_packet_sent && !nodemgr_send_resume_packet(host))
-+		host->resume_packet_sent = 1;
-+
- 	return 1;
- }
- 
-
-
+But as I said, it doesn't matter except that gscanbus and the kernel log 
+look like there was another device.
+-- 
+Stefan Richter
+-=====-=-=-= =-== ====-
+http://arcgraph.de/sr/
 
 
 
