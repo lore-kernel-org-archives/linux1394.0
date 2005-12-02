@@ -1,47 +1,56 @@
-Message-ID: <4392B913.4010205@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4390DD9E.6070600@yahoo.com>
+From: Will Dormann <wdormann@yahoo.com>
 MIME-Version: 1.0
-Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
- FireWire disk fails. [ ... ]"
-References: <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost> <20051130195020.GB2891@localhost> <438E1468.3090506@s5r6.in-berlin.de> <20051130215456.GE2891@localhost>
-In-Reply-To: <20051130215456.GE2891@localhost>
+Subject: Re: [PATCH] ieee1394: resume remote ports when starting a host
+References: <43887CB2.2030305@s5r6.in-berlin.de> <43906957.4090408@yahoo.com> <4390B13C.7080504@s5r6.in-berlin.de>
+In-Reply-To: <4390B13C.7080504@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec  4 01:40:02 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Dec  2 15:50:02 2005
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wolfgang Pfeiffer <roto@gmx.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Wolfgang Pfeiffer wrote on 2005-11-30:
-> On Wed, Nov 30, 2005 at 10:06:48PM +0100, Stefan Richter wrote:
->>>But in the end I don't know whether the "unknown" output above is
->>>related to the SCSI disk here at all ...
->>
->>Is there a 3rd device except the Powerbook and the Disk?
+Stefan Richter wrote:
+> Take your time. But please test it eventually since I have no hardware
+> to reproduce this myself.
+
+I was just able to test your patch, and it works great.  I can power
+down the PC, and when it comes back up I can see the cable box via
+firewire.  Thanks!
+
+
+> So these events come out of the blue...
+
+As far as I can see, yes.
+
+
+> After you tested my patch (and _hopefully_ could confirm that it indeed
+> achieved what it is supposed to do...), you could replace the lines
 > 
-> A 3rd device attached connected to the one Firewire connector? No.
+>     if (!host->resume_packet_sent && !nodemgr_send_resume_packet(host))
+>             host->resume_packet_sent = 1;
 > 
->>So far I assumed you had a hub,
-[...]
->>However there are also devices which have a built-in hub. These
->>show up as two nodes while one would expect to see only one node.
+> in drivers/ieee1394/nodemgr.c by a simple
+> 
+>     nodemgr_send_resume_packet(host);
 
-Actually I have one of those devices too. It is an older portable CD-RW, 
-a SmartDisk VST FWCDRW-V8. And guess what: It suffers from the exact 
-same problem like your Datafab MD2-FW2. I don't use it very often so I 
-found it out when I tested right now. Thanks for pointing me into the 
-right direction. :-)
+OK, I've made this change to my system.   Only time will tell if the
+problem is fixed.  (Since it's intermittent)
 
-The device is recognized either with disable_irm=1 or if another bus 
-reset is forced after the devices was connected, using gscanbus. 
-(Strangely enough, a bus reset from 1394commander doesn't help.)
 
-Now back to creating the patch...
--- 
-Stefan Richter
--=====-=-=-= ==-- --=--
-http://arcgraph.de/sr/
+> If more people report the same issue, we could certainly add the
+> unconditional sending of a resume packet by way of a module load parameter.
+
+If anything, this problem would be seen by other MythTV folks.  For
+example, here's a post from somebody saying that the firewire would stop
+working at times, but worked again after a cable unplug and re-plug:
+
+http://www.gossamer-threads.com/lists/mythtv/users/110624#110624
+
+Thanks again for your help!
+-WD
 
 
 
