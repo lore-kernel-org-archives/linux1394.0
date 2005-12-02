@@ -1,77 +1,47 @@
-Message-ID: <43906957.4090408@yahoo.com>
-From: Will Dormann <wdormann@yahoo.com>
+Message-ID: <43900C53.9050802@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ieee1394: resume remote ports when starting a host
-References: <43887CB2.2030305@s5r6.in-berlin.de>
-In-Reply-To: <43887CB2.2030305@s5r6.in-berlin.de>
+Subject: Re: Fw: [PPC] 2.6.14.1: Loading FireWire disk fails. Fix: "modprobe
+ ieee1394 disable_irm=1"
+References: <20051113235642.37d64de1.akpm@osdl.org> <438D652F.1060603@s5r6.in-berlin.de> <20051202000708.GE5526@conscoop.ottawa.on.ca> <4390022C.7010907@s5r6.in-berlin.de>
+In-Reply-To: <4390022C.7010907@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec  2 07:34:11 2005
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Fri Dec  2 00:59:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>, Wolfgang Pfeiffer <roto@gmx.net>
 
-Stefan Richter wrote:
-> I wrote:
->
->> After initializing an IEEE 1394 host, broadcast a resume packet.  This
->> makes
->> remote nodes visible which suspended their ports while the host was down.
->> Such nodes had to be unplugged and replugged in order to be recognized.
->
->
-> Will, could you confirm that this patch fixes recognition of the
-> Motorola 6200? Although I based the patch on Linux 2.6.14, it should
-> apply to older kernels too.
+I wrote:
+> My proposal: Force CMC root -> read bus info blocks -> publish broadcast 
+>  channel and validity bit.
+> 
+> If we put the BC channel stuff after reading of bus info blocks, we have 
+> the *same* as 2.6.13 and before in this respect. Only the force-CMC-root 
+> bus reset will then remain as first action taken by nodemgr after a bus 
+> reset. IMO it is the sanest strategy to perform the bus reset first.
 
+PPS: I can see only one reason why 2.6.13 and before first read bus info 
+blocks, then performed the reset. The check of CMCapability of the root 
+node requires to read its bus options field of the bus info block. 
+(Except if some other tricks would be implemented, like check for 
+cycle-start timeout events from the local link layer controller, which 
+could have other reasons though.)
 
-Hi Stefan,
+Of course it was somewhat lazy to wait until the whole bus info blocks 
+from all nodes were read if only one quadlet from one node is necessary. 
+Also, it was awkward to first read all bus info blocks, then decide that 
+a bus reset was needed, then read all the bus info blocks again.
 
-Unfortunately, I haven't had the chance to test your patch yet.  If you
-are still interested, I may be able to get to it this weekend.
-
-I have noticed one strange thing, though.   Aside from going into
-suspend when the computer is turned off or restarted (which happens
-every time), the firewire seems to go into suspend mode at other
-seemingly random times, too.   I haven't been able to correlate this
-suspend with any cause, though.   Sometimes it will go a few days,
-sometimes it will happen once a day.
-
-Here are relevant log entries:
-
-Dec  1 22:30:10 [kernel] saa7115: decoder enable output
-
-Dec  1 22:56:50 [kernel] ieee1394: Node suspended: ID:BUS[0-02:1023]
-GUID[000f9ffffe0c4af1]
-Dec  1 23:00:10 [kernel] saa7115: decoder set picture bright=127
-contrast=63 saturation=63 hue=0
-
-
-Nov 30 02:30:08 [kernel] saa7115: decoder enable output
-
-Nov 30 19:54:26 [kernel] ieee1394: Node suspended: ID:BUS[0-02:1023]
-GUID[000f9ffffe0c4af1]
-Nov 30 21:58:11 [kernel] saa7115: decoder set picture bright=127
-contrast=63 saturation=63 hue=0
-
-
-I don't suppose your patch would address this problem, would it?
-
-I think it's more of a case of a misbehaving firewire device, rather
-than an issue with the linux firewire driver.
-
-As a workaround I suppose I could either add the "echo p 0x003c0000 |
-1394commander" command before my channel change command (so that each
-time I change channels it makes sure the cable box is awake.   Or maybe
-monitor the system log for the suspend line, and then send the resume
-signal when that happens.    Either way seems like a major hack, but as
-long as it works I'll be happy.
-
-Any ideas?
-
-Thanks!
--WD
+However this is only loosely related to the matter at hand. (Avoid to 
+write to 1394a-2000's BROADCAST_CHANNEL register on remote 1394-1995 
+link layer controllers, which I suppose SYM13FW501 to be, or more 
+easily, don't write it to nodes which are not isochronous capable.)
+-- 
+Stefan Richter
+-=====-=-=-= ==-- ---=-
+http://arcgraph.de/sr/
 
 
 
