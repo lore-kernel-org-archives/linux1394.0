@@ -1,4 +1,4 @@
-Message-ID: <43900C53.9050802@s5r6.in-berlin.de>
+Message-ID: <43900307.7090703@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: Fw: [PPC] 2.6.14.1: Loading FireWire disk fails. Fix: "modprobe
@@ -6,7 +6,7 @@ Subject: Re: Fw: [PPC] 2.6.14.1: Loading FireWire disk fails. Fix: "modprobe
 References: <20051113235642.37d64de1.akpm@osdl.org> <438D652F.1060603@s5r6.in-berlin.de> <20051202000708.GE5526@conscoop.ottawa.on.ca> <4390022C.7010907@s5r6.in-berlin.de>
 In-Reply-To: <4390022C.7010907@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec  2 00:59:01 2005
+Date: Fri Dec  2 00:19:02 2005
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,30 +14,12 @@ To: Jody McIntyre <scjody@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>, Wolfgang Pfeiffer <roto@gmx.net>
 
 I wrote:
-> My proposal: Force CMC root -> read bus info blocks -> publish broadcast 
->  channel and validity bit.
-> 
-> If we put the BC channel stuff after reading of bus info blocks, we have 
-> the *same* as 2.6.13 and before in this respect. Only the force-CMC-root 
-> bus reset will then remain as first action taken by nodemgr after a bus 
-> reset. IMO it is the sanest strategy to perform the bus reset first.
+> Jody McIntyre wrote:
+>> I'd prefer not to do this unless absolutely necessary, in case we break
+>> something else by doing it.
 
-PPS: I can see only one reason why 2.6.13 and before first read bus info 
-blocks, then performed the reset. The check of CMCapability of the root 
-node requires to read its bus options field of the bus info block. 
-(Except if some other tricks would be implemented, like check for 
-cycle-start timeout events from the local link layer controller, which 
-could have other reasons though.)
-
-Of course it was somewhat lazy to wait until the whole bus info blocks 
-from all nodes were read if only one quadlet from one node is necessary. 
-Also, it was awkward to first read all bus info blocks, then decide that 
-a bus reset was needed, then read all the bus info blocks again.
-
-However this is only loosely related to the matter at hand. (Avoid to 
-write to 1394a-2000's BROADCAST_CHANNEL register on remote 1394-1995 
-link layer controllers, which I suppose SYM13FW501 to be, or more 
-easily, don't write it to nodes which are not isochronous capable.)
+PS: My hope is we eventually get to a nodemgr which works without such 
+gross workarounds like disable_irm.
 -- 
 Stefan Richter
 -=====-=-=-= ==-- ---=-
