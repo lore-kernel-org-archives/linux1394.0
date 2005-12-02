@@ -1,56 +1,39 @@
-Message-ID: <4390DD9E.6070600@yahoo.com>
-From: Will Dormann <wdormann@yahoo.com>
+Message-ID: <4390CAFC.5040104@ai.sri.com>
+From: Kurt Konolige <konolige@AI.SRI.COM>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ieee1394: resume remote ports when starting a host
-References: <43887CB2.2030305@s5r6.in-berlin.de> <43906957.4090408@yahoo.com> <4390B13C.7080504@s5r6.in-berlin.de>
-In-Reply-To: <4390B13C.7080504@s5r6.in-berlin.de>
+Subject: Re: Broadcast writes and AVC devices
+References: <20051113235642.37d64de1.akpm@osdl.org> <438D652F.1060603@s5r6.in-berlin.de> <20051202000708.GE5526@conscoop.ottawa.on.ca> <4390022C.7010907@s5r6.in-berlin.de> <43900C53.9050802@s5r6.in-berlin.de> <439074AC.3070307@ai.sri.com> <4390B378.2030702@s5r6.in-berlin.de> <4390C494.4080507@ai.sri.com> <4390C806.3040501@esitcom.org>
+In-Reply-To: <4390C806.3040501@esitcom.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec  2 15:50:02 2005
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Fri Dec  2 14:32:01 2005
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Raphael Jacquot <sxpert@esitcom.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Take your time. But please test it eventually since I have no hardware
-> to reproduce this myself.
+Yes, it is a bad error in the device, but there's no way to fix the ones 
+that are out there...
 
-I was just able to test your patch, and it works great.  I can power
-down the PC, and when it comes back up I can see the cable box via
-firewire.  Thanks!
+Cheers --Kurt
 
-
-> So these events come out of the blue...
-
-As far as I can see, yes.
-
-
-> After you tested my patch (and _hopefully_ could confirm that it indeed
-> achieved what it is supposed to do...), you could replace the lines
+Raphael Jacquot wrote:
+> Kurt Konolige wrote:
 > 
->     if (!host->resume_packet_sent && !nodemgr_send_resume_packet(host))
->             host->resume_packet_sent = 1;
+>> Stefan, I've had this problem for several years, ever since the 
+>> IEEE1394 drivers started doing broadcast writes (BTW, MSW doesn't seem 
+>> to do them).  I have to patch the drivers (nodemgr.c) to get rid of 
+>> broadcast writes; I've done printk tests to verify this is where the 
+>> device hangs.  It's also been verified by the company that makes the 
+>> devices.  This is just one device, so I don't know if others might 
+>> also be affected.
 > 
-> in drivers/ieee1394/nodemgr.c by a simple
 > 
->     nodemgr_send_resume_packet(host);
-
-OK, I've made this change to my system.   Only time will tell if the
-problem is fixed.  (Since it's intermittent)
-
-
-> If more people report the same issue, we could certainly add the
-> unconditional sending of a resume packet by way of a module load parameter.
-
-If anything, this problem would be seen by other MythTV folks.  For
-example, here's a post from somebody saying that the firewire would stop
-working at times, but worked again after a cable unplug and re-plug:
-
-http://www.gossamer-threads.com/lists/mythtv/users/110624#110624
-
-Thanks again for your help!
--WD
+> appears to me like a rather annoying bug in the device...
+> <troll>
+> is it running windows embedded by chance ?
+> </troll> ;D
+> 
 
 
 
