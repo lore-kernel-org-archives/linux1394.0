@@ -1,51 +1,47 @@
-Message-Id: <200512041040.jB4Aei7B018350@einhorn.in-berlin.de>
+Message-ID: <4392B913.4010205@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: remove nonexistent functions from nodemgr.h
 MIME-Version: 1.0
+Subject: Re: Addendum III (Promised: the last one :) Re: [PPC] 2.6.14.1: Loading
+ FireWire disk fails. [ ... ]"
+References: <20051126204300.GB2901@localhost> <20051126221454.GD2901@localhost> <4389C6EE.1070800@s5r6.in-berlin.de> <20051127171731.GA2899@localhost> <438A4476.9010601@s5r6.in-berlin.de> <20051129232728.GA3267@localhost> <438D6611.4030000@s5r6.in-berlin.de> <20051130191603.GA2891@localhost> <20051130195020.GB2891@localhost> <438E1468.3090506@s5r6.in-berlin.de> <20051130215456.GE2891@localhost>
+In-Reply-To: <20051130215456.GE2891@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec  4 02:41:03 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Dec  4 01:40:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Wolfgang Pfeiffer <roto@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-ieee1394: remove nonexistent functions from nodemgr.h
+Wolfgang Pfeiffer wrote on 2005-11-30:
+> On Wed, Nov 30, 2005 at 10:06:48PM +0100, Stefan Richter wrote:
+>>>But in the end I don't know whether the "unknown" output above is
+>>>related to the SCSI disk here at all ...
+>>
+>>Is there a 3rd device except the Powerbook and the Disk?
+> 
+> A 3rd device attached connected to the one Firewire connector? No.
+> 
+>>So far I assumed you had a hub,
+[...]
+>>However there are also devices which have a built-in hub. These
+>>show up as two nodes while one would expect to see only one node.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Actually I have one of those devices too. It is an older portable CD-RW, 
+a SmartDisk VST FWCDRW-V8. And guess what: It suffers from the exact 
+same problem like your Datafab MD2-FW2. I don't use it very often so I 
+found it out when I tested right now. Thanks for pointing me into the 
+right direction. :-)
 
----
- nodemgr.h |   18 ------------------
- 1 files changed, 18 deletions(-)
+The device is recognized either with disable_irm=1 or if another bus 
+reset is forced after the devices was connected, using gscanbus. 
+(Strangely enough, a bus reset from 1394commander doesn't help.)
 
---- linux-2.6.14.3/drivers/ieee1394-11/nodemgr.h	2005-11-24 23:10:21.000000000 +0100
-+++ linux-2.6.14.3/drivers/ieee1394/nodemgr.h	2005-12-04 11:33:42.000000000 +0100
-@@ -151,24 +151,6 @@ static inline int hpsb_node_entry_valid(
- }
- 
- /*
-- * Returns a node entry (which has its reference count incremented) or NULL if
-- * the GUID in question is not known.  Getting a valid entry does not mean that
-- * the node with this GUID is currently accessible (might be powered down).
-- */
--struct node_entry *hpsb_guid_get_entry(u64 guid);
--
--/* Same as above, but use the nodeid to get an node entry. This is not
-- * fool-proof by itself, since the nodeid can change.  */
--struct node_entry *hpsb_nodeid_get_entry(struct hpsb_host *host, nodeid_t nodeid);
--
--/*
-- * If the entry refers to a local host, this function will return the pointer
-- * to the hpsb_host structure.  It will return NULL otherwise.  Once you have
-- * established it is a local host, you can use that knowledge from then on (the
-- * GUID won't wander to an external node).  */
--struct hpsb_host *hpsb_get_host_by_ne(struct node_entry *ne);
--
--/*
-  * This will fill in the given, pre-initialised hpsb_packet with the current
-  * information from the node entry (host, node ID, generation number).  It will
-  * return false if the node owning the GUID is not accessible (and not modify the
-
-
+Now back to creating the patch...
+-- 
+Stefan Richter
+-=====-=-=-= ==-- --=--
+http://arcgraph.de/sr/
 
 
 
