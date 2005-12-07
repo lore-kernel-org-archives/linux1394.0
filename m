@@ -3,18 +3,15 @@ Subject: Re: linux kernel panic when ejecting ieee1394 ipod
 References: <200512072358.15398.adq_dvb@lidskialf.net>
 In-Reply-To: <200512072358.15398.adq_dvb@lidskialf.net>
 MIME-Version: 1.0
-Message-Id: <200512080157.29179.adq@lidskialf.net>
+Message-Id: <200512080119.48740.adq@lidskialf.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec  7 17:58:08 2005
+Date: Wed Dec  7 17:20:26 2005
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org
-
-(resent to include other lists)
 
 On Wednesday 07 December 2005 23:58, Andrew de Quincey wrote:
 > Reposting to the -devel list since there was no response on -user.
