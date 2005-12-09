@@ -1,99 +1,76 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] sbp2: better check of transfer direction (protects from panic or oops)
-Message-ID: <20051209171922.GW19441@conscoop.ottawa.on.ca>
-References: <200512082144.jB8Li6Ul022982@einhorn.in-berlin.de>
+From: Jens Axboe <axboe@suse.de>
+Subject: Re: linux kernel panic when ejecting ieee1394 ipod
+Message-ID: <20051209134216.GO26185@suse.de>
+References: <200512072358.15398.adq_dvb@lidskialf.net> <200512080119.48740.adq@lidskialf.net> <200512080159.10913.adq_dvb@lidskialf.net> <200512080209.17757.adq_dvb@lidskialf.net> <43979E1A.30801@s5r6.in-berlin.de> <20051208173429.GA2666@us.ibm.com> <20051209133743.GN26185@suse.de>
 Mime-Version: 1.0
-In-Reply-To: <200512082144.jB8Li6Ul022982@einhorn.in-berlin.de>
+In-Reply-To: <20051209133743.GN26185@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Dec  9 09:22:30 2005
+Date: Fri Dec  9 05:41:09 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>, Andrew de Quincey <adq@lidskialf.net>
+To: Patrick Mansfield <patmans@us.ibm.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Andrew de Quincey <adq_dvb@lidskialf.net>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, James Bottomley <James.Bottomley@steeleye.com>
 
-On Thu, Dec 08, 2005 at 10:42:02PM +0100, Stefan Richter wrote:
-> sbp2: better check of transfer direction (protects from panic or oops)
+On Fri, Dec 09 2005, Jens Axboe wrote:
+> On Thu, Dec 08 2005, Patrick Mansfield wrote:
+> > On Thu, Dec 08, 2005 at 03:44:42AM +0100, Stefan Richter wrote:
+> > 
+> > > What if you replace WRITE by READ in 
+> > > drivers/scsi/scsi_ioctl.c::scsi_cmd_ioctl()::case CDROMEJECT ?
+> > 
+> > You must mean block/scsi_ioctl.c? i.e.:
+> > 
+> > diff -uprN -X /home/patman/dontdiff linux-2.6.15-rc5-git1/block/scsi_ioctl.c mod- linux-2.6.15-rc5-git1/block/scsi_ioctl.c
+> > --- /home/linux/views/linux-2.6.15-rc5-git1/block/scsi_ioctl.c	2005-12-03 22:51:54.000000000 -0800
+> > +++ linux-2.6.15-rc5-git1/block/scsi_ioctl.c	2005-12-08 09:31:52.000000000 -0800
+> > @@ -566,7 +566,7 @@ int scsi_cmd_ioctl(struct file *file, st
+> >  		case CDROMCLOSETRAY:
+> >  			close = 1;
+> >  		case CDROMEJECT:
+> > -			rq = blk_get_request(q, WRITE, __GFP_WAIT);
+> > +			rq = blk_get_request(q, READ, __GFP_WAIT);
+> >  			rq->flags |= REQ_BLOCK_PC;
+> >  			rq->data = NULL;
+> >  			rq->data_len = 0;
 > 
-> Move transfer direction check in sbp2_create_command_orb() up a bit to catch
-> more error cases.  Now we log an error note and proceed happily instead of a
-> kernel panic or oops.  Debugging and original variant of the patch by Andrew
-> de Quincey.
+> This should not make a difference, the direction flag must be ignored
+> for !rq->data_len. Similarly you could translate the request with the
+> change above into DMA_FROM_DEVICE which is clearly false as well. So it
+> must be a bug somewhere that somebody only looks at the direction flag.
 
-Do you still want this if Jens' patch is applied to the SCSI subsystem?
-Extra checks are nice, but extra code is not :)  It's up to you...
+This looks like the real bug.
 
-Cheers,
-Jody
+---
 
 
-> Problem became apparent when iPods were to be ejected:
-> http://marc.theaimsgroup.com/?l=linux1394-devel&m=113399994920181
-> http://marc.theaimsgroup.com/?l=linux1394-user&m=112152701817435
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> Cc: Ben Collins <bcollins@debian.org>
-> Cc: Andrew de Quincey <adq@lidskialf.net>
-> 
-> ---
->  drivers/ieee1394/sbp2.c |   24 ++++++++++++++----------
->  1 files changed, 14 insertions(+), 10 deletions(-)
-> 
-> --- linux/drivers/ieee1394.orig/sbp2.c	2005-11-24 23:10:21.000000000 +0100
-> +++ linux/drivers/ieee1394/sbp2.c	2005-12-08 22:06:49.000000000 +0100
-> @@ -1785,6 +1785,20 @@ static int sbp2_create_command_orb(struc
->  	}
->  
->  	/*
-> +	 * Sanity check, in case we got a bogus direction from upper layers
-> +	 * or if sbp2scsi_direction_table is inadequate.
-> +	 */
-> +	if (orb_direction != ORB_DIRECTION_NO_DATA_TRANSFER &&
-> +	    scsi_request_bufflen == 0) {
-> +		SBP2_ERR("Transfer direction is \"%s\" but request buffer "
-> +			 "length is 0. This is a bug! Enforcing transfer "
-> +			 "direction DMA_NONE",
-> +			 orb_direction == ORB_DIRECTION_WRITE_TO_MEDIA ?
-> +			 "out" : "in");
-> +		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
-> +	}
-> +
-> +	/*
->  	 * Set-up our pagetable stuff... unfortunately, this has become
->  	 * messier than I'd like. Need to clean this up a bit.   ;-)
->  	 */
-> @@ -1900,16 +1914,6 @@ static int sbp2_create_command_orb(struc
->  			command_orb->misc |= ORB_SET_DATA_SIZE(scsi_request_bufflen);
->  			command_orb->misc |= ORB_SET_DIRECTION(orb_direction);
->  
-> -			/*
-> -			 * Sanity, in case our direction table is not
-> -			 * up-to-date
-> -			 */
-> -			if (!scsi_request_bufflen) {
-> -				command_orb->data_descriptor_hi = 0x0;
-> -				command_orb->data_descriptor_lo = 0x0;
-> -				command_orb->misc |= ORB_SET_DIRECTION(1);
-> -			}
-> -
->  		} else {
->  			/*
->  			 * Need to turn this into page tables, since the
-> 
-> 
-> 
-> 
-> -------------------------------------------------------
-> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
-> for problems?  Stop!  Download the new AJAX search engine that makes
-> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
-> http://ads.osdn.com/?ad_id=7637&alloc_id=16865&op=click
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+diff --git a/drivers/scsi/scsi_lib.c b/drivers/scsi/scsi_lib.c
+index 4afef5c..0978887 100644
+--- a/drivers/scsi/scsi_lib.c
++++ b/drivers/scsi/scsi_lib.c
+@@ -1215,12 +1215,12 @@ static int scsi_prep_fn(struct request_q
+ 		} else {
+ 			memcpy(cmd->cmnd, req->cmd, sizeof(cmd->cmnd));
+ 			cmd->cmd_len = req->cmd_len;
+-			if (rq_data_dir(req) == WRITE)
++			if (!req->data_len)
++				cmd->sc_data_direction = DMA_NONE;
++			else if (rq_data_dir(req) == WRITE)
+ 				cmd->sc_data_direction = DMA_TO_DEVICE;
+-			else if (req->data_len)
+-				cmd->sc_data_direction = DMA_FROM_DEVICE;
+ 			else
+-				cmd->sc_data_direction = DMA_NONE;
++				cmd->sc_data_direction = DMA_FROM_DEVICE;
+ 			
+ 			cmd->transfersize = req->data_len;
+ 			cmd->allowed = 3;
+
 
 -- 
+Jens Axboe
+
 
 
 
