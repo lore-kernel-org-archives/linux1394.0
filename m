@@ -1,40 +1,87 @@
-From: Christoph Hellwig <hch@infradead.org>
-Subject: Re: linux kernel panic when ejecting ieee1394 ipod
-Message-ID: <20051210182001.GA19765@infradead.org>
-References: <200512091938.jB9JbnnQ025362@einhorn.in-berlin.de> <1134168322.3491.5.camel@mulgrave>
+From: Jody McIntyre <scjody@modernduck.com>
+Message-ID: <20051210173233.GG19441@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
-In-Reply-To: <1134168322.3491.5.camel@mulgrave>
+Subject: (no subject)
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 10 10:21:03 2005
+Date: Sat Dec 10 09:38:01 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Bottomley <James.Bottomley@SteelEye.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-scsi@vger.kernel.org, patmans@us.ibm.com, adq_dvb@lidskialf.net, linux1394-devel@lists.sourceforge.net, axboe@suse.de
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: stable@kernel.org, torvalds@osdl.org, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, adq@lidskialf.net, linux-kernel@vger.kernel.org
 
-On Fri, Dec 09, 2005 at 05:45:22PM -0500, James Bottomley wrote:
-> On Fri, 2005-12-09 at 20:35 +0100, Stefan Richter wrote:
-> > When preparing a request in scsi_lib or in a SCSI high-level driver,
-> > always set a transfer direction of DMA_NONE if data length is zero,
-> > even for alleged write requests. (Extended patch derived from Jens
-> > Axboe's version.)
-> > 
-> > Write requests with request buffer length == 0 lead to kernel panic
-> > or oops if channeled through sbp2:
-> > http://marc.theaimsgroup.com/?l=linux1394-devel&m=113399994920181
-> > http://marc.theaimsgroup.com/?l=linux1394-user&m=112152701817435
-> > 
-> > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+James Bottomley <James.Bottomley@SteelEye.com>
+Bcc: 
+Subject: Re: [PATCH] sbp2: fix panic when ejecting an ipod
+Reply-To: 
+In-Reply-To: <200512101125.jBABP7Z9001085@einhorn.in-berlin.de>
+
+On Sat, Dec 10, 2005 at 12:24:59PM +0100, Stefan Richter wrote:
+> sbp2: fix panic when ejecting an ipod
 > 
-> The problem is that I already picked up Jens' patch in rc fixes, so this
-> no-longer applies.  However, given that the fix needed to be in four
-> separate places, which looks rather bad, I propose the following
-> consolidation instead.
+> Sbp2 did not catch some bogus transfer directions in requests from upper
+> layers.  Problem became apparent when iPods were to be ejected:
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=113399994920181
+> http://marc.theaimsgroup.com/?l=linux1394-user&m=112152701817435
+> Debugging and original variant of the patch by Andrew de Quincey.
 
-Please make the export _GPL so people see it's internal and can go away
-real soon.  Hopefull for 2.6.16 already when Mike's patch series is merged.
+NAK.  James has a patch to fix this in the SCSI layer, which is his
+preference.
 
+Cheers,
+Jody
+
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Cc: Andrew de Quincey <adq@lidskialf.net>
+> 
+> ---
+> 
+> Corresponding fix of the places where transfer direction is actually set and
+> how to clean sbp2_create_command_orb() up after this fix is being discussed.
+> A patch for SCSI mid and high level has been submitted.
+> http://marc.theaimsgroup.com/?t=113400010000001
+> Please apply the following patch to prevent kernel panics as the first step.
+> 
+>  drivers/ieee1394/sbp2.c |   16 ++++++----------
+>  1 files changed, 6 insertions(+), 10 deletions(-)
+> 
+> --- linux/drivers/ieee1394.orig/sbp2.c	2005-11-24 23:10:21.000000000 +0100
+> +++ linux/drivers/ieee1394/sbp2.c	2005-12-10 11:57:41.000000000 +0100
+> @@ -1784,6 +1784,12 @@ static int sbp2_create_command_orb(struc
+>  			break;
+>  	}
+>  
+> +	if (orb_direction != ORB_DIRECTION_NO_DATA_TRANSFER &&
+> +	    scsi_request_bufflen == 0) {
+> +		SBP2_WARN("Enforcing transfer direction DMA_NONE");
+> +		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
+> +	}
+> +
+>  	/*
+>  	 * Set-up our pagetable stuff... unfortunately, this has become
+>  	 * messier than I'd like. Need to clean this up a bit.   ;-)
+> @@ -1900,16 +1906,6 @@ static int sbp2_create_command_orb(struc
+>  			command_orb->misc |= ORB_SET_DATA_SIZE(scsi_request_bufflen);
+>  			command_orb->misc |= ORB_SET_DIRECTION(orb_direction);
+>  
+> -			/*
+> -			 * Sanity, in case our direction table is not
+> -			 * up-to-date
+> -			 */
+> -			if (!scsi_request_bufflen) {
+> -				command_orb->data_descriptor_hi = 0x0;
+> -				command_orb->data_descriptor_lo = 0x0;
+> -				command_orb->misc |= ORB_SET_DIRECTION(1);
+> -			}
+> -
+>  		} else {
+>  			/*
+>  			 * Need to turn this into page tables, since the
+> 
+
+-- 
 
 
 
