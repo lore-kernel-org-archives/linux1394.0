@@ -1,87 +1,54 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Message-ID: <20051210173233.GG19441@conscoop.ottawa.on.ca>
-Mime-Version: 1.0
-Subject: (no subject)
+Message-ID: <439AE0B5.4080808@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] sbp2: better check of transfer direction (protects from
+ panic or oops)
+References: <200512082144.jB8Li6Ul022982@einhorn.in-berlin.de> <20051209171922.GW19441@conscoop.ottawa.on.ca> <4399D477.8010504@s5r6.in-berlin.de>
+In-Reply-To: <4399D477.8010504@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 10 09:38:01 2005
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Dec 10 06:08:00 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: stable@kernel.org, torvalds@osdl.org, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, adq@lidskialf.net, linux-kernel@vger.kernel.org
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>, linux-scsi@vger.kernel.org
 
-James Bottomley <James.Bottomley@SteelEye.com>
-Bcc: 
-Subject: Re: [PATCH] sbp2: fix panic when ejecting an ipod
-Reply-To: 
-In-Reply-To: <200512101125.jBABP7Z9001085@einhorn.in-berlin.de>
+I wrote on 2005-12-09:
+> Jody McIntyre wrote:
+...
+>> Do you still want this if Jens' patch is applied to the SCSI subsystem?
+>> Extra checks are nice, but extra code is not :)  It's up to you...
+...
+> scsi_prep_fn() is not the only path which may set the transfer 
+> direction. Unless *all* paths are guaranteed to send us a proper 
+> direction, we still need the patch for sbp2_create_command_orb().
+> 
+> If all *known* paths are fixed, we could consider to override a bad 
+> transfer direction silently like e.g. usb_storage does. But we should 
+> not leave sbp2_create_command_orb() as fragile as it currently is.
+> 
+> I wonder if I know all paths where the direction could be set.
 
-On Sat, Dec 10, 2005 at 12:24:59PM +0100, Stefan Richter wrote:
-> sbp2: fix panic when ejecting an ipod
-> 
-> Sbp2 did not catch some bogus transfer directions in requests from upper
-> layers.  Problem became apparent when iPods were to be ejected:
-> http://marc.theaimsgroup.com/?l=linux1394-devel&m=113399994920181
-> http://marc.theaimsgroup.com/?l=linux1394-user&m=112152701817435
-> Debugging and original variant of the patch by Andrew de Quincey.
+I learned now of many more points which set the transfer direction. It 
+can apparently even come from userspace.
 
-NAK.  James has a patch to fix this in the SCSI layer, which is his
-preference.
+> I also wonder if there could ever be something else execpt DMA_NONE, 
+> DMA_TO_DEVICE, or DMA_FROM_DEVICE being passed to sbp2. If it is 
+> guaranteed that scsi_cmnd.sc_data_direction is one of these three, we 
+> should remove ieee1394/sbp2.h::sbp2scsi_direction_table[].
 
-Cheers,
-Jody
+AFAIU it is still possibly that DMA_BIDIRECTIONAL is passed down. 
+However I think now that we should delete sbp2scsi_direction_table 
+anyway and simply reject DMA_BIDIRECTIONAL. This is what a few other 
+SCSI low-level drivers do, and I think it is appropriate for a low-level 
+driver to fail such commands instead of converting them to a "known" 
+direction.
 
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> Cc: Andrew de Quincey <adq@lidskialf.net>
-> 
-> ---
-> 
-> Corresponding fix of the places where transfer direction is actually set and
-> how to clean sbp2_create_command_orb() up after this fix is being discussed.
-> A patch for SCSI mid and high level has been submitted.
-> http://marc.theaimsgroup.com/?t=113400010000001
-> Please apply the following patch to prevent kernel panics as the first step.
-> 
->  drivers/ieee1394/sbp2.c |   16 ++++++----------
->  1 files changed, 6 insertions(+), 10 deletions(-)
-> 
-> --- linux/drivers/ieee1394.orig/sbp2.c	2005-11-24 23:10:21.000000000 +0100
-> +++ linux/drivers/ieee1394/sbp2.c	2005-12-10 11:57:41.000000000 +0100
-> @@ -1784,6 +1784,12 @@ static int sbp2_create_command_orb(struc
->  			break;
->  	}
->  
-> +	if (orb_direction != ORB_DIRECTION_NO_DATA_TRANSFER &&
-> +	    scsi_request_bufflen == 0) {
-> +		SBP2_WARN("Enforcing transfer direction DMA_NONE");
-> +		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
-> +	}
-> +
->  	/*
->  	 * Set-up our pagetable stuff... unfortunately, this has become
->  	 * messier than I'd like. Need to clean this up a bit.   ;-)
-> @@ -1900,16 +1906,6 @@ static int sbp2_create_command_orb(struc
->  			command_orb->misc |= ORB_SET_DATA_SIZE(scsi_request_bufflen);
->  			command_orb->misc |= ORB_SET_DIRECTION(orb_direction);
->  
-> -			/*
-> -			 * Sanity, in case our direction table is not
-> -			 * up-to-date
-> -			 */
-> -			if (!scsi_request_bufflen) {
-> -				command_orb->data_descriptor_hi = 0x0;
-> -				command_orb->data_descriptor_lo = 0x0;
-> -				command_orb->misc |= ORB_SET_DIRECTION(1);
-> -			}
-> -
->  		} else {
->  			/*
->  			 * Need to turn this into page tables, since the
-> 
-
+Or am I missing something?
 -- 
+Stefan Richter
+-=====-=-=-= ==-- -=-=-
+http://arcgraph.de/sr/
 
 
 
