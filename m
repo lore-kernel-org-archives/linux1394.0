@@ -1,72 +1,41 @@
-Message-Id: <200512101125.jBABP7Z9001085@einhorn.in-berlin.de>
+Message-ID: <439AB426.1060106@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] sbp2: fix panic when ejecting an ipod
-In-Reply-To: <20051209171922.GW19441@conscoop.ottawa.on.ca>
 MIME-Version: 1.0
+Subject: Re: linux kernel panic when ejecting ieee1394 ipod
+References: <4399CF7B.7060708@s5r6.in-berlin.de> <200512091938.jB9JbnnQ025362@einhorn.in-berlin.de> <20051210084832.GS26185@suse.de> <20051210092827.GA4356@infradead.org>
+In-Reply-To: <20051210092827.GA4356@infradead.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Dec 10 03:27:00 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sat Dec 10 02:57:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stable@kernel.org, torvalds@osdl.org
-Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, adq@lidskialf.net, scjody@modernduck.com, linux-kernel@vger.kernel.org
+To: Christoph Hellwig <hch@infradead.org>
+Cc: Jens Axboe <axboe@suse.de>, linux-scsi@vger.kernel.org, patmans@us.ibm.com, adq_dvb@lidskialf.net, linux1394-devel@lists.sourceforge.net, James.Bottomley@steeleye.com
 
-sbp2: fix panic when ejecting an ipod
+Christoph Hellwig wrote:
+> On Sat, Dec 10, 2005 at 09:48:33AM +0100, Jens Axboe wrote:
+>>On Fri, Dec 09 2005, Stefan Richter wrote:
+>>>scsi: dont allow DMA_TO_DEVICE with zero data length
+>>>
+>>>When preparing a request in scsi_lib or in a SCSI high-level driver,
+>>>always set a transfer direction of DMA_NONE if data length is zero,
+>>>even for alleged write requests. (Extended patch derived from Jens
+>>>Axboe's version.)
+...
+>>My quick grep just showed the one, I'd encourage you to turn this into a
+>>static inline function instead of duplicating the same code again 3 (or
+>>more) times.
+> 
+> Actually Mike has code pending to remove all copies but the scsi_lib.c
+> one.
 
-Sbp2 did not catch some bogus transfer directions in requests from upper
-layers.  Problem became apparent when iPods were to be ejected:
-http://marc.theaimsgroup.com/?l=linux1394-devel&m=113399994920181
-http://marc.theaimsgroup.com/?l=linux1394-user&m=112152701817435
-Debugging and original variant of the patch by Andrew de Quincey.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew de Quincey <adq@lidskialf.net>
-
----
-
-Corresponding fix of the places where transfer direction is actually set and
-how to clean sbp2_create_command_orb() up after this fix is being discussed.
-A patch for SCSI mid and high level has been submitted.
-http://marc.theaimsgroup.com/?t=113400010000001
-Please apply the following patch to prevent kernel panics as the first step.
-
- drivers/ieee1394/sbp2.c |   16 ++++++----------
- 1 files changed, 6 insertions(+), 10 deletions(-)
-
---- linux/drivers/ieee1394.orig/sbp2.c	2005-11-24 23:10:21.000000000 +0100
-+++ linux/drivers/ieee1394/sbp2.c	2005-12-10 11:57:41.000000000 +0100
-@@ -1784,6 +1784,12 @@ static int sbp2_create_command_orb(struc
- 			break;
- 	}
- 
-+	if (orb_direction != ORB_DIRECTION_NO_DATA_TRANSFER &&
-+	    scsi_request_bufflen == 0) {
-+		SBP2_WARN("Enforcing transfer direction DMA_NONE");
-+		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
-+	}
-+
- 	/*
- 	 * Set-up our pagetable stuff... unfortunately, this has become
- 	 * messier than I'd like. Need to clean this up a bit.   ;-)
-@@ -1900,16 +1906,6 @@ static int sbp2_create_command_orb(struc
- 			command_orb->misc |= ORB_SET_DATA_SIZE(scsi_request_bufflen);
- 			command_orb->misc |= ORB_SET_DIRECTION(orb_direction);
- 
--			/*
--			 * Sanity, in case our direction table is not
--			 * up-to-date
--			 */
--			if (!scsi_request_bufflen) {
--				command_orb->data_descriptor_hi = 0x0;
--				command_orb->data_descriptor_lo = 0x0;
--				command_orb->misc |= ORB_SET_DIRECTION(1);
--			}
--
- 		} else {
- 			/*
- 			 * Need to turn this into page tables, since the
-
-
+I was about to prepare a subsequent patch which collapses 4 x 9 lines of
+common code of scsi_prep_fn and s[drt]_init_command. I guess Mike's work
+goes _much_ further than that, so I'd like to leave it to him. :-)
+-- 
+Stefan Richter
+-=====-=-=-= ==-- -=-=-
+http://arcgraph.de/sr/
 
 
 
