@@ -1,34 +1,30 @@
-Message-ID: <439C097A.6030403@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: How can I get the number of ISO channels of a card?
-References: <1134279591.2425.11.camel@localhost>
-In-Reply-To: <1134279591.2425.11.camel@localhost>
+Subject: How can I get the number of ISO channels of a card?
+From: Damien Douxchamps <damien@douxchamps.net>
+Message-Id: <1134279591.2425.11.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec 11 03:13:00 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Sat Dec 10 21:42:00 2005
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <damien@douxchamps.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-Damien Douxchamps wrote:
-> Is there a way to obtain the number of ISO channels supported by an 1394
-> interface card?
+Hi all,
 
-Do you mean the number of iso recieve and transmit contexts? 
-ohci1394_pci_probe() contains two debug messages which print these 
-numbers which are obtained from hardware registers. You can compile the 
-drivers with "excessive debug logging" or just turn the two messages 
-below /* Determine the number of available IR and IT contexts. */ into 
-regular print macro. In July Travis Griggs posted a patch which does the 
-latter. http://marc.theaimsgroup.com/?t=112069682200007
+Is there a way to obtain the number of ISO channels supported by an 1394
+interface card?
 
-I don't know about PCILynx.
+TIA,
+
+Damien
+
 -- 
-Stefan Richter
--=====-=-=-= ==-- -=-==
-http://arcgraph.de/sr/
+  _    Damien 'Takahara' Douxchamps, PhD
+ ('-   Post-doctoral investigator
+ //\   Image Processing Group, NAIST
+ V_/_  http://chihara.aist-nara.ac.jp/
+
+
 
 
 
