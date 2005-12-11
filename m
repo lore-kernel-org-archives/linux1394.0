@@ -1,36 +1,41 @@
-Message-Id: <200512111826.jBBIQKkq013475@einhorn.in-berlin.de>
+Message-ID: <439C5400.8050000@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] sbp2: did not clean up after scsi_add_device() failed
 MIME-Version: 1.0
+Subject: Re: How can I get the number of ISO channels of a card?
+References: <1134279591.2425.11.camel@localhost>	 <439C097A.6030403@s5r6.in-berlin.de> <1134300814.2425.29.camel@localhost>	 <439C13FA.8040401@s5r6.in-berlin.de> <1134308184.2425.60.camel@localhost> <439C4D48.8000702@s5r6.in-berlin.de>
+In-Reply-To: <439C4D48.8000702@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec 11 10:28:02 2005
-Content-Type: TEXT/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Sun Dec 11 08:31:01 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@debian.org>
+To: Damien Douxchamps <damien@douxchamps.net>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-sbp2: did not clean up after scsi_add_device() failed
+I wrote:
+> If we speak about iso channels and bandwidth:
+...
+> However, how far it can be _automated_ is another topic. Just one of the 
+>  problems is that _who_ allocates/ reallocates/ deallocates is specific 
+> to application protocols. I.e. is the talker, a listener, or another 
+> node responsible for it?
 
-If scsi_add_device() at the end of sbp2_start_device() fails, e.g. due to
-transport errors during SCSI inquiry, sbp2 needs to log out of the device
-and release all associated resources.
+An older discussion about it, you surely remember it:
+http://sourceforge.net/mailarchive/forum.php?thread_id=3632976&forum_id=5389
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Only the place _where_ to allocate/ reallocate/ 
+> deallocate is standardized for all protocols on top of IEEE 1394: It is 
+> the Isochronous Resource Manager.
 
---- linux/drivers/ieee1394-16/sbp2.c	2005-12-11 02:38:06.000000000 +0100
-+++ linux/drivers/ieee1394/sbp2.c	2005-12-11 19:11:01.000000000 +0100
-@@ -964,6 +964,8 @@ alloc_fail:
- 	error = scsi_add_device(scsi_id->scsi_host, 0, scsi_id->ud->id, 0);
- 	if (error) {
- 		SBP2_ERR("scsi_add_device failed");
-+		sbp2_logout_device(scsi_id);
-+		sbp2_remove_device(scsi_id);
- 		return error;
- 	}
- 
+Steps involved in talking with the IRM:
+http://marc.theaimsgroup.com/?l=linux1394-devel&m=109979055921850
 
-
+The IRM's node ID can be found from the local node's topology map, or 
+simpler with raw1394_get_irm_id().
+-- 
+Stefan Richter
+-=====-=-=-= ==-- -=-==
+http://arcgraph.de/sr/
 
 
 
