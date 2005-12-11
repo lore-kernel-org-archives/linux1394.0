@@ -1,9 +1,9 @@
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [rfc PATCH] sbp2: prevent unloading of 1394 low-level driver
-Message-ID: <tkrat.a99f9acccc81b8ad@s5r6.in-berlin.de>
+Subject: [PATCH] 
+Message-ID: <tkrat.1a19bf1c3279a5c3@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Dec 11 14:45:01 2005
+Date: Sun Dec 11 13:34:01 2005
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
@@ -11,48 +11,88 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Ben Collins <bcollins@debian.org>
 
-sbp2: prevent unloading of 1394 low-level driver
-
-When a new SBP-2 unit is added, sbp2 now takes a reference on the 1394
-low-level driver (ohci1394 or pcilynx).  This prevents the 1394 host driver
-module from being unloaded, e.g. by an administrative routine cleanup of
-unused kernel modules or when another 1394 driver which depends on ohci1394
-is unloaded.
-
-The reference is dropped when the SBP-2 unit was disconnected, when sbp2 is
-unloaded or detached from the unit, or when addition of the SBP-2 unit failed.
-
-Patch depends on patch "sbp2: remove duplicate code from sbp2_start_device()"
-because all error paths in sbp2_alloc_device() and sbp2_start_device() must
-now call sbp2_remove_device() to drop the host driver reference.
+sbp2: remove duplicate code from sbp2_start_device()
+Use sbp2_remove_device() to free FIFO and ORB DMAs in a failure case.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/sbp2.c |   57 +++++-------------------------------------------
+ 1 files changed, 7 insertions(+), 50 deletions(-)
 
---- linux/drivers/ieee1394-18/sbp2.c	2005-12-11 21:44:35.000000000 +0100
-+++ linux/drivers/ieee1394/sbp2.c	2005-12-11 23:34:48.000000000 +0100
-@@ -759,6 +759,12 @@ static struct scsi_id_instance_data *sbp
- #endif
+diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-17/sbp2.c linux/drivers/ieee1394/sbp2.c
+--- linux/drivers/ieee1394-17/sbp2.c	2005-12-11 19:11:01.000000000 +0100
++++ linux/drivers/ieee1394/sbp2.c	2005-12-11 21:44:35.000000000 +0100
+@@ -860,56 +860,8 @@ static int sbp2_start_device(struct scsi
+ 		pci_alloc_consistent(hi->host->pdev,
+ 				     sizeof(struct sbp2_login_orb),
+ 				     &scsi_id->login_orb_dma);
+-	if (!scsi_id->login_orb) {
+-alloc_fail:
+-		if (scsi_id->query_logins_response) {
+-			pci_free_consistent(hi->host->pdev,
+-					    sizeof(struct sbp2_query_logins_response),
+-					    scsi_id->query_logins_response,
+-					    scsi_id->query_logins_response_dma);
+-			SBP2_DMA_FREE("query logins response DMA");
+-		}
+-
+-		if (scsi_id->query_logins_orb) {
+-			pci_free_consistent(hi->host->pdev,
+-					    sizeof(struct sbp2_query_logins_orb),
+-					    scsi_id->query_logins_orb,
+-					    scsi_id->query_logins_orb_dma);
+-			SBP2_DMA_FREE("query logins ORB DMA");
+-		}
+-
+-		if (scsi_id->logout_orb) {
+-			pci_free_consistent(hi->host->pdev,
+-					    sizeof(struct sbp2_logout_orb),
+-					    scsi_id->logout_orb,
+-					    scsi_id->logout_orb_dma);
+-			SBP2_DMA_FREE("logout ORB DMA");
+-		}
+-
+-		if (scsi_id->reconnect_orb) {
+-			pci_free_consistent(hi->host->pdev,
+-					    sizeof(struct sbp2_reconnect_orb),
+-					    scsi_id->reconnect_orb,
+-					    scsi_id->reconnect_orb_dma);
+-			SBP2_DMA_FREE("reconnect ORB DMA");
+-		}
+-
+-		if (scsi_id->login_response) {
+-			pci_free_consistent(hi->host->pdev,
+-					    sizeof(struct sbp2_login_response),
+-					    scsi_id->login_response,
+-					    scsi_id->login_response_dma);
+-			SBP2_DMA_FREE("login FIFO DMA");
+-		}
+-
+-		list_del(&scsi_id->scsi_list);
+-
+-		kfree(scsi_id);
+-
+-		SBP2_ERR("Could not allocate memory for scsi_id");
+-
+-		return -ENOMEM;
+-	}
++	if (!scsi_id->login_orb)
++		goto alloc_fail;
+ 	SBP2_DMA_ALLOC("consistent DMA region for login ORB");
+ 
+ 	SBP2_DEBUG("New SBP-2 device inserted, SCSI ID = %x", scsi_id->ud->id);
+@@ -970,6 +922,11 @@ alloc_fail:
  	}
  
-+	/* Prevent unloading of the 1394 host */
-+	if (!try_module_get(hi->host->driver->owner)) {
-+		SBP2_ERR("failed to get a reference on 1394 host driver");
-+		goto failed_alloc;
-+	}
+ 	return 0;
 +
- 	scsi_id->hi = hi;
++alloc_fail:
++	SBP2_ERR("Could not allocate memory for scsi_id");
++	sbp2_remove_device(scsi_id);
++	return -ENOMEM;
+ }
  
- 	list_add_tail(&scsi_id->scsi_list, &hi->scsi_ids);
-@@ -1003,6 +1009,9 @@ static void sbp2_remove_device(struct sc
- 
- 	scsi_id->ud->device.driver_data = NULL;
- 
-+	if (hi)
-+		module_put(hi->host->driver->owner);
-+
- 	SBP2_DEBUG("SBP-2 device removed, SCSI ID = %d", scsi_id->ud->id);
- 
- 	kfree(scsi_id);
+ /*
 
 
 
