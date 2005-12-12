@@ -1,80 +1,161 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] ieee1394: run high-level updates before high-level probes
-Message-ID: <20051213040526.GR19441@conscoop.ottawa.on.ca>
-References: <200512102035.jBAKZL0o014785@einhorn.in-berlin.de>
+Subject: Re: [PATCH] sbp2: delete sbp2scsi_direction_table
+Message-ID: <20051213040512.GQ19441@conscoop.ottawa.on.ca>
+References: <200512110149.jBB1nd0o003499@einhorn.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <200512102035.jBAKZL0o014785@einhorn.in-berlin.de>
+In-Reply-To: <200512110149.jBB1nd0o003499@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Dec 12 20:08:01 2005
+Date: Mon Dec 12 20:07:02 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dave Cinege <dcinege-mlists@psychosis.com>
+Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
 
-On Sat, Dec 10, 2005 at 09:35:05PM +0100, Stefan Richter wrote:
-> ieee1394: run high-level updates before high-level probes
+On Sun, Dec 11, 2005 at 02:49:27AM +0100, Stefan Richter wrote:
+> sbp2: delete sbp2scsi_direction_table
 > 
-> After a bus reset, let nodemgr call high-level update hooks first for nodes
-> which do not need to be probed.  The main benefit is for a bus with more
-> than one SBP-2 device:  SBP-2 reconnects will be performed before SBP-2
-> logins, thus have a much higher chance to succeed, and their SCSI devices
-> will not be blocked much longer than necessary.  This was demonstrated for
-> Linux 2.4 by Dave Cinege a while ago.
-> 
-> A better approach would be to perform time-consuming probes in parallel by a
-> subthread.  I actually plan to implement this for sbp2 but it may take a
-> while to get that done and tested.  Until then, this tweak is a huge
-> improvement for users with multiple SBP-2 devices.
+> DMA_BIDIRECTIONAL data direction may be handled properly by Linux in the
+> future.  For now, reject it instead to convert it to another direction.
 
-Applied, thanks.
+Applied this, instead of "sbp2: better check of transfer direction
+(protects from panic or oops)" - I'm reasonably certain doing a check
+in sbp2 is the right thing to do, and this patch is more recent.
 
+Cheers,
 Jody
 
 > 
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > 
 > ---
-> Ignore this patch if you want to wait for the better implementation.
+>  drivers/ieee1394/sbp2.c |   45 ++++++++++++++++-----------------------------
+>  drivers/ieee1394/sbp2.h |   40 +---------------------------------------
+>  2 files changed, 17 insertions(+), 68 deletions(-)
 > 
->  drivers/ieee1394/nodemgr.c |   20 +++++++++++++++++---
->  1 files changed, 17 insertions(+), 3 deletions(-)
-> 
-> --- linux/drivers/ieee1394-14/nodemgr.c	2005-12-10 13:17:18.000000000 +0100
-> +++ linux/drivers/ieee1394/nodemgr.c	2005-12-10 21:21:22.000000000 +0100
-> @@ -1407,14 +1407,28 @@ static void nodemgr_node_probe(struct ho
->  	struct hpsb_host *host = hi->host;
->  	struct class *class = &nodemgr_ne_class;
->  	struct class_device *cdev;
-> +	struct node_entry *ne;
+> diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-13/sbp2.c linux/drivers/ieee1394/sbp2.c
+> --- linux/drivers/ieee1394-13/sbp2.c	2005-12-10 23:37:15.000000000 +0100
+> +++ linux/drivers/ieee1394/sbp2.c	2005-12-10 23:51:06.000000000 +0100
+> @@ -1744,28 +1744,15 @@ static int sbp2_create_command_orb(struc
+>  	command_orb->misc |= ORB_SET_SPEED(scsi_id->speed_code);
+>  	command_orb->misc |= ORB_SET_NOTIFY(1);	/* Notify us when complete */
 >  
->  	/* Do some processing of the nodes we've probed. This pulls them
->  	 * into the sysfs layer if needed, and can result in processing of
->  	 * unit-directories, or just updating the node and it's
-> -	 * unit-directories. */
-> +	 * unit-directories.
-> +	 *
-> +	 * Run updates before probes. Usually, updates are time-critical
-> +	 * while probes are time-consuming. (Well, those probes need some
-> +	 * improvement...) */
+> -	/*
+> -	 * Get the direction of the transfer. If the direction is unknown, then use our
+> -	 * goofy table as a back-up.
+> -	 */
+> -	switch (dma_dir) {
+> -	case DMA_NONE:
+> +	if (dma_dir == DMA_NONE)
+>  		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
+> -		break;
+> -	case DMA_TO_DEVICE:
+> +	else if (dma_dir == DMA_TO_DEVICE && scsi_request_bufflen)
+>  		orb_direction = ORB_DIRECTION_WRITE_TO_MEDIA;
+> -		break;
+> -	case DMA_FROM_DEVICE:
+> +	else if (dma_dir == DMA_FROM_DEVICE && scsi_request_bufflen)
+>  		orb_direction = ORB_DIRECTION_READ_FROM_MEDIA;
+> -		break;
+> -	case DMA_BIDIRECTIONAL:
+> -	default:
+> -		SBP2_ERR("SCSI data transfer direction not specified. "
+> -			 "Update the SBP2 direction table in sbp2.h if "
+> -			 "necessary for your application");
+> -		__scsi_print_command(scsi_cmd);
+> -		orb_direction = sbp2scsi_direction_table[*scsi_cmd];
+> -		break;
+> +	else {
+> +		SBP2_WARN("Falling back to DMA_NONE");
+> +		orb_direction = ORB_DIRECTION_NO_DATA_TRANSFER;
+>  	}
+>  
+>  	/*
+> @@ -1884,16 +1871,6 @@ static int sbp2_create_command_orb(struc
+>  			command_orb->misc |= ORB_SET_DATA_SIZE(scsi_request_bufflen);
+>  			command_orb->misc |= ORB_SET_DIRECTION(orb_direction);
+>  
+> -			/*
+> -			 * Sanity, in case our direction table is not
+> -			 * up-to-date
+> -			 */
+> -			if (!scsi_request_bufflen) {
+> -				command_orb->data_descriptor_hi = 0x0;
+> -				command_orb->data_descriptor_lo = 0x0;
+> -				command_orb->misc |= ORB_SET_DIRECTION(1);
+> -			}
+> -
+>  		} else {
+>  			/*
+>  			 * Need to turn this into page tables, since the
+> @@ -2375,6 +2352,16 @@ static int sbp2scsi_queuecommand(struct 
+>  	}
+>  
+>  	/*
+> +	 * Bidirectional commands are not yet implemented,
+> +	 * and unknown transfer direction not handled.
+> +	 */
+> +	if (SCpnt->sc_data_direction == DMA_BIDIRECTIONAL) {
+> +		SBP2_ERR("Cannot handle DMA_BIDIRECTIONAL - rejecting command");
+> +		result = DID_ERROR << 16;
+> +		goto done;
+> +	}
 > +
->  	down_read(&class->subsys.rwsem);
-> -	list_for_each_entry(cdev, &class->children, node)
-> -		nodemgr_probe_ne(hi, container_of(cdev, struct node_entry, class_dev), generation);
-> +	list_for_each_entry(cdev, &class->children, node) {
-> +		ne = container_of(cdev, struct node_entry, class_dev);
-> +		if (!ne->needs_probe)
-> +			nodemgr_probe_ne(hi, ne, generation);
-> +	}
-> +	list_for_each_entry(cdev, &class->children, node) {
-> +		ne = container_of(cdev, struct node_entry, class_dev);
-> +		if (ne->needs_probe)
-> +			nodemgr_probe_ne(hi, ne, generation);
-> +	}
->          up_read(&class->subsys.rwsem);
+> +	/*
+>  	 * Try and send our SCSI command
+>  	 */
+>  	if (sbp2_send_command(scsi_id, SCpnt, done)) {
+> diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-13/sbp2.h linux/drivers/ieee1394/sbp2.h
+> --- linux/drivers/ieee1394-13/sbp2.h	2005-12-10 13:17:13.000000000 +0100
+> +++ linux/drivers/ieee1394/sbp2.h	2005-12-10 23:46:17.000000000 +0100
+> @@ -260,45 +260,7 @@ struct sbp2_status_block {
+>  #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
+>  #define SBP2_MAX_UDS_PER_NODE		16	/* Maximum scsi devices per node */
+>  #define SBP2_MAX_SECTORS		255	/* Max sectors supported */
+> -
+> -/*
+> - * SCSI direction table...
+> - * (now used as a back-up in case the direction passed down from above is "unknown")
+> - *
+> - * DIN = IN data direction
+> - * DOU = OUT data direction
+> - * DNO = No data transfer
+> - * DUN = Unknown data direction
+> - *
+> - * Opcode 0xec (Teac specific "opc execute") possibly should be DNO,
+> - * but we'll change it when somebody reports a problem with this.
+> - */
+> -#define DIN				ORB_DIRECTION_READ_FROM_MEDIA
+> -#define DOU				ORB_DIRECTION_WRITE_TO_MEDIA
+> -#define DNO				ORB_DIRECTION_NO_DATA_TRANSFER
+> -#define DUN				DIN
+> -
+> -static unchar sbp2scsi_direction_table[0x100] = {
+> -	DNO,DNO,DIN,DIN,DOU,DIN,DIN,DOU,DIN,DUN,DOU,DOU,DUN,DUN,DUN,DIN,
+> -	DNO,DIN,DIN,DOU,DIN,DOU,DNO,DNO,DOU,DNO,DIN,DNO,DIN,DOU,DNO,DUN,
+> -	DIN,DUN,DIN,DIN,DOU,DIN,DUN,DUN,DIN,DIN,DOU,DNO,DUN,DIN,DOU,DOU,
+> -	DOU,DOU,DOU,DNO,DIN,DNO,DNO,DIN,DOU,DOU,DOU,DOU,DIN,DOU,DIN,DOU,
+> -	DOU,DOU,DIN,DIN,DIN,DNO,DIN,DNO,DNO,DNO,DUN,DNO,DOU,DIN,DNO,DUN,
+> -	DUN,DIN,DIN,DNO,DNO,DOU,DUN,DUN,DNO,DIN,DIN,DNO,DIN,DOU,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DNO,DOU,DOU,DIN,DNO,DNO,DNO,DIN,DNO,DOU,DUN,DNO,DIN,DOU,DOU,
+> -	DOU,DOU,DOU,DNO,DUN,DIN,DOU,DIN,DIN,DIN,DNO,DNO,DNO,DIN,DIN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DOU,DUN,DUN,DUN,DUN,DUN,
+> -	DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN,DUN
+> -};
+> -
+> -/* This should be safe */
+> -#define SBP2_MAX_CMDS		8
+> +#define SBP2_MAX_CMDS			8	/* This should be safe */
 >  
->  
+>  /* This is the two dma types we use for cmd_dma below */
+>  enum cmd_dma_types {
 > 
 > 
 > 
