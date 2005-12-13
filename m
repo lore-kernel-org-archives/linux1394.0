@@ -1,43 +1,42 @@
-Message-ID: <43A07C05.90800@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [stable] [PATCH] sbp2: fix panic when ejecting an ipod
-References: <20051209171922.GW19441@conscoop.ottawa.on.ca> <200512101125.jBABP7Z9001085@einhorn.in-berlin.de> <20051210232837.GE11094@kroah.com> <439B7A8F.6000209@s5r6.in-berlin.de>
-In-Reply-To: <439B7A8F.6000209@s5r6.in-berlin.de>
+From: Jens Axboe <axboe@suse.de>
+Subject: Re: linux kernel panic when ejecting ieee1394 ipod
+Message-ID: <20051213205426.GV12024@suse.de>
+References: <200512091938.jB9JbnnQ025362@einhorn.in-berlin.de> <1134168322.3491.5.camel@mulgrave> <439F3299.9020804@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <439F3299.9020804@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 14 12:12:07 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec 13 12:54:00 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Greg KH <greg@kroah.com>
-Cc: stable@kernel.org, torvalds@osdl.org, scjody@modernduck.com, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, adq@lidskialf.net, linux-kernel@vger.kernel.org, James Bottomley <James.Bottomley@SteelEye.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: James Bottomley <James.Bottomley@SteelEye.com>, Jody McIntyre <scjody@modernduck.com>, linux-scsi@vger.kernel.org, patmans@us.ibm.com, adq_dvb@lidskialf.net, linux1394-devel@lists.sourceforge.net
 
-I wrote on 2005-12-11:
-> Greg KH wrote:
->> On Sat, Dec 10, 2005 at 12:24:59PM +0100, Stefan Richter wrote:
->>> Sbp2 did not catch some bogus transfer directions in requests from upper
->>> layers.
-...
->> Is this in linus's tree yet? 
-...
->> Do the 1394 maintainers accept it as a valid fix?
-...
-> Jody posted a NAK a few hours ago:
-> || NAK.  James has a patch to fix this in the SCSI layer, which is his
-> || preference.
+On Tue, Dec 13 2005, Stefan Richter wrote:
+> James Bottomley wrote:
+> >On Fri, 2005-12-09 at 20:35 +0100, Stefan Richter wrote:
+> >>When preparing a request in scsi_lib or in a SCSI high-level driver,
+> >>always set a transfer direction of DMA_NONE if data length is zero,
+> >>even for alleged write requests. (Extended patch derived from Jens
+> >>Axboe's version.)
+> [...]
+> >The problem is that I already picked up Jens' patch in rc fixes, so this
+> >no-longer applies.  However, given that the fix needed to be in four
+> >separate places, which looks rather bad, I propose the following
+> >consolidation instead.
+> 
+> Jens' patch alone does not fix the kernel panic AFAICS. "eject /dev/sdX" 
+> goes through sd_init_command. James, could you put your patch into 
+> scsi-rc-fixes too? And what about -stable?
 
-FYI, James' fix for sd_init_command etc. is this one:
-http://www.kernel.org/git/?p=linux/kernel/git/jejb/scsi-rc-fixes-2.6.git;a=commit;h=c9526497cf03ee775c3a6f8ba62335735f98de7a
+I trust James already included his own updated version, which is
+basically fixing that bug but abstracting the rq_to_scsi_dir() stuff
+into a helper instead. That should fix it for all cases.
 
-It depends on the following patch to apply cleanly (but does not 
-actually require it to work and fix the iPod related panic):
-http://www.kernel.org/git/?p=linux/kernel/git/jejb/scsi-rc-fixes-2.6.git;a=commit;h=a8c730e85e80734412f4f73ab28496a0e8b04a7b
-
-Sorry for any confusion I might have created,
 -- 
-Stefan Richter
--=====-=-=-= ==-- -===-
-http://arcgraph.de/sr/
+Jens Axboe
+
 
 
 
