@@ -1,70 +1,121 @@
-Message-ID: <439F1E2E.6080908@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: How can I get the number of ISO channels of a card?
-References: <1134279591.2425.11.camel@localhost>	 <439C097A.6030403@s5r6.in-berlin.de> <1134300814.2425.29.camel@localhost>	 <439C13FA.8040401@s5r6.in-berlin.de> <1134308184.2425.60.camel@localhost>	 <439C4D48.8000702@s5r6.in-berlin.de> <1134394275.2345.49.camel@localhost>	 <439DCCBF.3000506@s5r6.in-berlin.de> <1134470525.4274.19.camel@localhost>
-In-Reply-To: <1134470525.4274.19.camel@localhost>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH]
+Message-ID: <20051213160555.GY19441@conscoop.ottawa.on.ca>
+References: <tkrat.1a19bf1c3279a5c3@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <tkrat.1a19bf1c3279a5c3@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec 13 11:19:04 2005
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Dec 13 08:07:04 2005
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <damien@douxchamps.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
 
-Damien Douxchamps wrote:
-> Given that everything does not seem to be ready in the 1394 kernel
-> drivers and libraw1394, I will first implement in libdc1394 a "quick
-> hack" that will already do the job better than a manual setting of the
-> ISO channels. Once the function is defined it will be easy to upgrade it
-> to do more complex stuff (e.g. take the speed map into account).
+On Sun, Dec 11, 2005 at 10:33:20PM +0100, Stefan Richter wrote:
+> sbp2: remove duplicate code from sbp2_start_device()
+> Use sbp2_remove_device() to free FIFO and ORB DMAs in a failure case.
 
-Note that libraw1394 1.2.0 contains two functions to help with 
-isochronous resource management:
+Applied.
 
-/**
-  * raw1394_bandwidth_modify - allocate or release bandwidth
-  * @handle: a libraw1394 handle
-  * @bandwidth: IEEE 1394 Bandwidth Alloction Units
-  * @mode: whether to allocate or free
-  *
-  * Communicates with the isochronous resource manager.
-  *
-  * Return:
-  * -1 for failure, 0 for success
-  **/
-int
-raw1394_bandwidth_modify (raw1394handle_t handle, unsigned int bandwidth,
-	enum raw1394_modify_mode mode);
+Thanks,
+Jody
 
-/**
-  * raw1394_bandwidth_modify - allocate or release isochronous channel
-Well, this ^ ^ ^ ^ ^  should read _channel_.
-  * @handle: a libraw1394 handle
-  * @channel: isochronous channel
-  * @mode: whether to allocate or free
-  *
-  * Communicates with the isochronous resource manager.
-  *
-  * Return:
-  * -1 for failure, 0 for success
-  **/
-int
-raw1394_channel_modify (raw1394handle_t handle, unsigned int channel,
-	enum raw1394_modify_mode mode);
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+>  drivers/ieee1394/sbp2.c |   57 +++++-------------------------------------------
+>  1 files changed, 7 insertions(+), 50 deletions(-)
+> 
+> diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-17/sbp2.c linux/drivers/ieee1394/sbp2.c
+> --- linux/drivers/ieee1394-17/sbp2.c	2005-12-11 19:11:01.000000000 +0100
+> +++ linux/drivers/ieee1394/sbp2.c	2005-12-11 21:44:35.000000000 +0100
+> @@ -860,56 +860,8 @@ static int sbp2_start_device(struct scsi
+>  		pci_alloc_consistent(hi->host->pdev,
+>  				     sizeof(struct sbp2_login_orb),
+>  				     &scsi_id->login_orb_dma);
+> -	if (!scsi_id->login_orb) {
+> -alloc_fail:
+> -		if (scsi_id->query_logins_response) {
+> -			pci_free_consistent(hi->host->pdev,
+> -					    sizeof(struct sbp2_query_logins_response),
+> -					    scsi_id->query_logins_response,
+> -					    scsi_id->query_logins_response_dma);
+> -			SBP2_DMA_FREE("query logins response DMA");
+> -		}
+> -
+> -		if (scsi_id->query_logins_orb) {
+> -			pci_free_consistent(hi->host->pdev,
+> -					    sizeof(struct sbp2_query_logins_orb),
+> -					    scsi_id->query_logins_orb,
+> -					    scsi_id->query_logins_orb_dma);
+> -			SBP2_DMA_FREE("query logins ORB DMA");
+> -		}
+> -
+> -		if (scsi_id->logout_orb) {
+> -			pci_free_consistent(hi->host->pdev,
+> -					    sizeof(struct sbp2_logout_orb),
+> -					    scsi_id->logout_orb,
+> -					    scsi_id->logout_orb_dma);
+> -			SBP2_DMA_FREE("logout ORB DMA");
+> -		}
+> -
+> -		if (scsi_id->reconnect_orb) {
+> -			pci_free_consistent(hi->host->pdev,
+> -					    sizeof(struct sbp2_reconnect_orb),
+> -					    scsi_id->reconnect_orb,
+> -					    scsi_id->reconnect_orb_dma);
+> -			SBP2_DMA_FREE("reconnect ORB DMA");
+> -		}
+> -
+> -		if (scsi_id->login_response) {
+> -			pci_free_consistent(hi->host->pdev,
+> -					    sizeof(struct sbp2_login_response),
+> -					    scsi_id->login_response,
+> -					    scsi_id->login_response_dma);
+> -			SBP2_DMA_FREE("login FIFO DMA");
+> -		}
+> -
+> -		list_del(&scsi_id->scsi_list);
+> -
+> -		kfree(scsi_id);
+> -
+> -		SBP2_ERR("Could not allocate memory for scsi_id");
+> -
+> -		return -ENOMEM;
+> -	}
+> +	if (!scsi_id->login_orb)
+> +		goto alloc_fail;
+>  	SBP2_DMA_ALLOC("consistent DMA region for login ORB");
+>  
+>  	SBP2_DEBUG("New SBP-2 device inserted, SCSI ID = %x", scsi_id->ud->id);
+> @@ -970,6 +922,11 @@ alloc_fail:
+>  	}
+>  
+>  	return 0;
+> +
+> +alloc_fail:
+> +	SBP2_ERR("Could not allocate memory for scsi_id");
+> +	sbp2_remove_device(scsi_id);
+> +	return -ENOMEM;
+>  }
+>  
+>  /*
+> 
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://ads.osdn.com/?ad_id=7637&alloc_id=16865&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-
-"mode" can be RAW1394_MODIFY_ALLOC or RAW1394_MODIFY_FREE.
-"bandwidth" takes a number as defined in IEEE 1394.
-
-These functions are of course only part of what is required. You need to 
-build a bus reset handler around them in order to play fair and not 
-allocate resources earlier than 1000ms after a bus reset, and in order 
-to reallocate resources within 1000ms after bus resets.
 -- 
-Stefan Richter
--=====-=-=-= ==-- -==-=
-http://arcgraph.de/sr/
 
 
 
