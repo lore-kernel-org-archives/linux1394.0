@@ -1,107 +1,72 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH]
-Message-ID: <20051213160555.GY19441@conscoop.ottawa.on.ca>
-References: <tkrat.1a19bf1c3279a5c3@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ohci1394: log number of implemented isochronous contexts
+Message-ID: <20051213160534.GX19441@conscoop.ottawa.on.ca>
+References: <439C097A.6030403@s5r6.in-berlin.de> <200512111122.jBBBMTU6009560@einhorn.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <tkrat.1a19bf1c3279a5c3@s5r6.in-berlin.de>
+In-Reply-To: <200512111122.jBBBMTU6009560@einhorn.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Dec 13 08:07:04 2005
+Date: Tue Dec 13 08:07:02 2005
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+Cc: linux1394-devel@lists.sourceforge.net, Damien Douxchamps <damien@douxchamps.net>, Travis Griggs <tgriggs@key.net>
 
-On Sun, Dec 11, 2005 at 10:33:20PM +0100, Stefan Richter wrote:
-> sbp2: remove duplicate code from sbp2_start_device()
-> Use sbp2_remove_device() to free FIFO and ORB DMAs in a failure case.
+On Sun, Dec 11, 2005 at 12:22:12PM +0100, Stefan Richter wrote:
+> ohci1394: log number of implemented isochronous contexts
+> 
+> Print the number of IR and IT contexts which a hardware implements
+> as an informational log message when ohci1394 initializes.
 
-Applied.
+Applied, thanks.
 
-Thanks,
 Jody
 
-> 
+
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->  drivers/ieee1394/sbp2.c |   57 +++++-------------------------------------------
->  1 files changed, 7 insertions(+), 50 deletions(-)
 > 
-> diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-17/sbp2.c linux/drivers/ieee1394/sbp2.c
-> --- linux/drivers/ieee1394-17/sbp2.c	2005-12-11 19:11:01.000000000 +0100
-> +++ linux/drivers/ieee1394/sbp2.c	2005-12-11 21:44:35.000000000 +0100
-> @@ -860,56 +860,8 @@ static int sbp2_start_device(struct scsi
->  		pci_alloc_consistent(hi->host->pdev,
->  				     sizeof(struct sbp2_login_orb),
->  				     &scsi_id->login_orb_dma);
-> -	if (!scsi_id->login_orb) {
-> -alloc_fail:
-> -		if (scsi_id->query_logins_response) {
-> -			pci_free_consistent(hi->host->pdev,
-> -					    sizeof(struct sbp2_query_logins_response),
-> -					    scsi_id->query_logins_response,
-> -					    scsi_id->query_logins_response_dma);
-> -			SBP2_DMA_FREE("query logins response DMA");
-> -		}
-> -
-> -		if (scsi_id->query_logins_orb) {
-> -			pci_free_consistent(hi->host->pdev,
-> -					    sizeof(struct sbp2_query_logins_orb),
-> -					    scsi_id->query_logins_orb,
-> -					    scsi_id->query_logins_orb_dma);
-> -			SBP2_DMA_FREE("query logins ORB DMA");
-> -		}
-> -
-> -		if (scsi_id->logout_orb) {
-> -			pci_free_consistent(hi->host->pdev,
-> -					    sizeof(struct sbp2_logout_orb),
-> -					    scsi_id->logout_orb,
-> -					    scsi_id->logout_orb_dma);
-> -			SBP2_DMA_FREE("logout ORB DMA");
-> -		}
-> -
-> -		if (scsi_id->reconnect_orb) {
-> -			pci_free_consistent(hi->host->pdev,
-> -					    sizeof(struct sbp2_reconnect_orb),
-> -					    scsi_id->reconnect_orb,
-> -					    scsi_id->reconnect_orb_dma);
-> -			SBP2_DMA_FREE("reconnect ORB DMA");
-> -		}
-> -
-> -		if (scsi_id->login_response) {
-> -			pci_free_consistent(hi->host->pdev,
-> -					    sizeof(struct sbp2_login_response),
-> -					    scsi_id->login_response,
-> -					    scsi_id->login_response_dma);
-> -			SBP2_DMA_FREE("login FIFO DMA");
-> -		}
-> -
-> -		list_del(&scsi_id->scsi_list);
-> -
-> -		kfree(scsi_id);
-> -
-> -		SBP2_ERR("Could not allocate memory for scsi_id");
-> -
-> -		return -ENOMEM;
-> -	}
-> +	if (!scsi_id->login_orb)
-> +		goto alloc_fail;
->  	SBP2_DMA_ALLOC("consistent DMA region for login ORB");
+> ---
+> Example output of cards with TSB82AA2 and VT6306:
+> ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[11]  MMIO=[e7004000-e70047ff]  Max Packet=[4096]  IR/IT contexts=[4/8]
+> ohci1394: fw-host1: OHCI-1394 1.0 (PCI): IRQ=[5]  MMIO=[e7006000-e70067ff]  Max Packet=[2048]  IR/IT contexts=[8/8]
+> 
+>  drivers/ieee1394/ohci1394.c |   10 +++-------
+>  1 files changed, 3 insertions(+), 7 deletions(-)
+> 
+> diff -uprN -X linux/Documentation/dontdiff linux/drivers/ieee1394-15/ohci1394.c linux/drivers/ieee1394/ohci1394.c
+> --- linux/drivers/ieee1394-15/ohci1394.c	2005-12-10 13:17:13.000000000 +0100
+> +++ linux/drivers/ieee1394/ohci1394.c	2005-12-11 11:57:44.000000000 +0100
+> @@ -584,12 +584,13 @@ static void ohci_initialize(struct ti_oh
+>  	sprintf (irq_buf, "%s", __irq_itoa(ohci->dev->irq));
+>  #endif
+>  	PRINT(KERN_INFO, "OHCI-1394 %d.%d (PCI): IRQ=[%s]  "
+> -	      "MMIO=[%lx-%lx]  Max Packet=[%d]",
+> +	      "MMIO=[%lx-%lx]  Max Packet=[%d]  IR/IT contexts=[%d/%d]",
+>  	      ((((buf) >> 16) & 0xf) + (((buf) >> 20) & 0xf) * 10),
+>  	      ((((buf) >> 4) & 0xf) + ((buf) & 0xf) * 10), irq_buf,
+>  	      pci_resource_start(ohci->dev, 0),
+>  	      pci_resource_start(ohci->dev, 0) + OHCI1394_REGISTER_SIZE - 1,
+> -	      ohci->max_packet_size);
+> +	      ohci->max_packet_size,
+> +	      ohci->nb_iso_rcv_ctx, ohci->nb_iso_xmit_ctx);
 >  
->  	SBP2_DEBUG("New SBP-2 device inserted, SCSI ID = %x", scsi_id->ud->id);
-> @@ -970,6 +922,11 @@ alloc_fail:
->  	}
+>  	/* Check all of our ports to make sure that if anything is
+>  	 * connected, we enable that port. */
+> @@ -3351,13 +3352,8 @@ static int __devinit ohci1394_pci_probe(
+>  	/* Determine the number of available IR and IT contexts. */
+>  	ohci->nb_iso_rcv_ctx =
+>  		get_nb_iso_ctx(ohci, OHCI1394_IsoRecvIntMaskSet);
+> -	DBGMSG("%d iso receive contexts available",
+> -	       ohci->nb_iso_rcv_ctx);
+> -
+>  	ohci->nb_iso_xmit_ctx =
+>  		get_nb_iso_ctx(ohci, OHCI1394_IsoXmitIntMaskSet);
+> -	DBGMSG("%d iso transmit contexts available",
+> -	       ohci->nb_iso_xmit_ctx);
 >  
->  	return 0;
-> +
-> +alloc_fail:
-> +	SBP2_ERR("Could not allocate memory for scsi_id");
-> +	sbp2_remove_device(scsi_id);
-> +	return -ENOMEM;
->  }
->  
->  /*
+>  	/* Set the usage bits for non-existent contexts so they can't
+>  	 * be allocated */
 > 
 > 
 > 
