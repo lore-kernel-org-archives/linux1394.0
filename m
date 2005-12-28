@@ -1,186 +1,425 @@
-Message-ID: <43B2B08B.2010002@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <43B29EA9.6090904@esat.kuleuven.ac.be>
+From: Pieter Palmers <ppalmers@esat.kuleuven.ac.be>
 MIME-Version: 1.0
-Subject: patch for external build of linux1394 kernel modules
+Subject: Problems (bug?) when restarting ISO xmit/recv
 Content-Type: multipart/mixed;
- boundary="------------000703020305040302090700"
+ boundary="------------020208050202060105000407"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 28 07:35:01 2005
+Date: Wed Dec 28 06:19:01 2005
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
 This is a multi-part message in MIME format.
---------------000703020305040302090700
+--------------020208050202060105000407
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 
-I modified the Makefile in order to be able to build the linux1394 
-modules from outside the kernel tree. It works for external builds, but 
-I haven't got a kernel source tree set up here, so I cant test if it 
-breaks in-kernel compilation.
+Can anybody shed light on the following problem. I'm trying to restart 
+ISO xmit and/or recv streams. I have to do this to keep sync between an 
+incoming and outgoing stream: when things go wrong (e.g. data supply 
+buffer underrun), I have to restart the receive and send streams on the 
+same cycle. I use the start_on_cycle parameter in the start functions. 
+However they don't work as expected.
 
-I am no makefile expert either so probably it is not very clean 
-(especially the oui.c stuff). But it compiles.
+In order to illustrate the behaviour I've adapted Travis' example 
+programs howdyget and howdysend to simulate the behaviour. What I want 
+to achieve is that after NB_PACKETS_BEFORE_RESTART (=999) packets 
+received/sent the reception/transmission stops and restarts some fixed 
+amount of ISO cycles (NB_CYCLES_TO_SKIP) later. I attached the modified 
+programs I use to test this, and according to my knowledge this should 
+work. But it doesn't.
 
-Can someone verify & check this? And maybe commit?
+I also attached 2 log files of the program's output.
+The first problem is in the howdyget.log. On the sending end there is an 
+unmodified howdysend program (without restart). The receiving end is my 
+modified howdyget program. The log file shows that the start_on_cycle 
+parameter is ignored: we want it to start on cycle 7299 but the packet 
+handler gets called for cycle 7280, which is nothing else than the next 
+cycle.
+
+A more problematic problem is when running the modified howdysend.c: 
+after two restarts the program hangs. This time the start_on_cycle is 
+used, but there is a strange first packet.
+
+Can anybody inform me what is going wrong? My first guess would be that 
+I have to re-init the transmission and/or reception but that wouldn't be 
+logical (if so, why separate init and start?). I think something goes 
+wrong elsewhere.
+
+Can somebody reproduce this?
+
+Thx,
 
 Pieter
 
---------------000703020305040302090700
-Content-Type: text/x-patch;
- name="Makefile.patch"
+
+
+
+--------------020208050202060105000407
+Content-Type: text/x-csrc;
+ name="howdyget.c"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline;
- filename="Makefile.patch"
+ filename="howdyget.c"
 
-Index: Makefile
-===================================================================
---- Makefile	(revision 1334)
-+++ Makefile	(working copy)
-@@ -1,7 +1,24 @@
- #
- # Makefile for the Linux IEEE 1394 implementation
- #
-+# based upon the Makefile for the Linux Wireless network device drivers.
-+#
-+# Original makefile by Peter Johanson
-+#
-+# Modifications for external build by Pieter Palmers
-+#
- 
-+ifndef CONFIG_IEEE1394
-+
-+EXTERNAL_BUILD=y
-+CONFIG_IEEE1394=m
-+CONFIG_IPW_DEBUG=y
-+CONFIG_IPW_QOS=y
-+CONFIG_SHELL=/bin/sh
-+else 
-+
-+endif
-+
- ieee1394-objs := ieee1394_core.o ieee1394_transactions.o hosts.o \
- 		 highlevel.o csr.o nodemgr.o oui.o dma.o iso.o \
- 		 csr1212.o config_roms.o
-@@ -17,10 +34,114 @@
- obj-$(CONFIG_IEEE1394_AMDTP) += amdtp.o
- obj-$(CONFIG_IEEE1394_CMP) += cmp.o
- 
-+ifdef KBUILD_EXTMOD
-+	EXTRA_CFLAGS += -I$(KBUILD_EXTMOD)
-+endif
-+
-+#
-+# Begin dual Makefile mode here.  First we provide support for when we
-+# are being invoked by the kernel build system
-+#
-+ifneq ($(KERNELRELEASE),)
-+EXTRA_CFLAGS += -DCONFIG_PM
- quiet_cmd_oui2c = OUI2C   $@
-       cmd_oui2c = $(CONFIG_SHELL) $(srctree)/$(src)/oui2c.sh < $< > $@
- 
- targets := oui.c
- $(obj)/oui.o: $(obj)/oui.c
--$(obj)/oui.c: $(src)/oui.db $(src)/oui2c.sh FORCE
--	$(call if_changed,oui2c)
-+ $(obj)/oui.c: $(src)/oui.db $(src)/oui2c.sh FORCE
-+ 	$(call if_changed,oui2c)
-+
-+else 
-+# Here we begin the portion that is executed if the user invoked this Makefile
-+# directly.
-+
-+# KSRC should be set to the path to your sources
-+# modules are installed into KMISC
-+KVER  := $(shell uname -r)
-+KSRC := /lib/modules/$(KVER)/build
-+KMISC := /lib/modules/$(KVER)/kernel/drivers/ieee1394/
-+KMISC_INC := /lib/modules/$(KVER)/include
-+
-+# KSRC_OUTPUT should be overridden if you are using a 2.6 kernel that
-+# has it's output sent elsewhere via KBUILD_OUTPUT= or O=
-+KSRC_OUTPUT := $(KSRC)
-+
-+PWD=$(shell pwd)
-+
-+VERFILE := $(KSRC_OUTPUT)/include/linux/version.h
-+KERNELRELEASE := $(shell \
-+	if [ -r $(VERFILE) ]; then \
-+		(cat $(VERFILE); echo UTS_RELEASE) | \
-+		$(CC) -I$(KSRC_OUTPUT) $(CFLAGS) -E - | \
-+		tail -n 1 | \
-+		xargs echo; \
-+        else \
-+		uname -r; \
-+	fi)
-+
-+MODPATH := $(DESTDIR)/lib/modules/$(KERNELRELEASE)
-+
-+
-+all: oui modules
-+
-+oui:
-+	/bin/sh ./oui2c.sh < oui.db > oui.c;
-+
-+clean:
-+	rm -f *.mod.c *.mod *.o *.ko .*.cmd .*.flags .lst *.lst
-+	rm -rf $(PWD)/tmp
-+	for file in *.{c,h}; do \
-+		sed -i -e "s:\ *$$::g" -e "s:\t*$$::g" $$file; \
-+	done
-+
-+distclean: clean
-+	rm -f tags TAGS
-+
-+TMP=$(PWD)/tmp
-+MODVERDIR=$(TMP)/.tmp_versions
-+
-+modules:
-+	mkdir -p $(MODVERDIR)
-+ifdef ($(KSRC_OUTPUT)/.tmp_versions)
-+	-cp $(KSRC_OUTPUT)/.tmp_versions/*.mod $(MODVERDIR)
-+endif
-+ifeq ($(KSRC),$(KSRC_OUTPUT)) # We're not outputting elsewhere
-+ifdef ($(KSRC)/.tmp_versions)
-+	-cp $(KSRC)/.tmp_versions/*.mod $(MODVERDIR)
-+endif
-+	$(MAKE) -C $(KSRC) M=$(PWD) MODVERDIR=$(MODVERDIR) modules
-+else # We've got a kernel with seperate output, copy the config, and use O=
-+	mkdir -p $(TMP)
-+	cp $(KSRC_OUTPUT)/.config $(TMP)
-+	$(MAKE) -C $(KSRC) M=$(PWD) MODVERDIR=$(MODVERDIR)) O=$(PWD)/tmp modules
-+endif
-+
-+install: modules
-+	install -d $(KMISC)
-+	install -m 644 -c $(addsuffix .ko,$(list-m)) $(KMISC)
-+	/sbin/depmod -a
-+
-+uninstall:
-+	rm -rf $(addprefix $(KMISC),$(addsuffix .ko,$(list-m)))
-+	/sbin/depmod -a
-+
-+
-+endif
-+
-+
-+.PHONY: TAGS tags check_inc
-+
-+RCS_FIND_IGNORE := \( -name SCCS -o -name BitKeeper -o -name .svn -o -name CVS \) -prune -o
-+define all-sources
-+	( find . $(RCS_FIND_IGNORE) -name '*.[chS]' -print )
-+endef
-+
-+TAGS:
-+	$(all-sources) | etags -
-+tags:
-+	rm -f $@
-+	CTAGSF=`ctags --version | grep -i exuberant >/dev/null && echo "-I __initdata,__exitdata,EXPORT_SYMBOL,EXPORT_SYMBOL_NOVERS"`; \
-+	$(all-sources) | xargs ctags $$CTAGSF -a
-+
-+
+#include <libraw1394/raw1394.h>
+#include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
 
---------------000703020305040302090700--
+int last_cycle=0;
+int packetcounter=0;
+unsigned long lasttime;
+
+static unsigned long getCurrentUTime() {
+	struct timeval now;
+	gettimeofday(&now, NULL);
+	return now.tv_sec*1000000+now.tv_usec;
+}
+
+static enum raw1394_iso_disposition myISOGetter(raw1394handle_t handle,
+		unsigned char *data,
+		unsigned int len,
+		unsigned char channel,
+		unsigned char tag,
+		unsigned char sy,
+		unsigned int cycle,
+		unsigned int dropped)
+{
+	//write(STDOUT_FILENO, data, len);
+	unsigned long thistime=getCurrentUTime();
+	
+	data[len-3]=0;
+	
+	fprintf(stdout,"RECV [time %08u %04u] [cycle %04u] [packet %06u] [dropped %06u] [len %06d] [channel %02d] [tag 0x%02X] [sy 0x%02X] [%s]\n",thistime,thistime-lasttime,cycle,packetcounter,dropped,len,channel,tag,sy,data);
+	fflush(stdout);
+	
+	if(dropped) printf("Dropped packets!\n");
+	
+	last_cycle=cycle;
+	packetcounter++;
+	
+	lasttime=thistime;
+		
+	return RAW1394_ISO_DEFER;
+}
+
+int main(int argc, char **argv)
+{
+	int IEEE1394_CARD=0;
+	raw1394handle_t handle;
+	
+	int cycle_to_start_on=-1;
+	
+	handle = raw1394_new_handle();
+	if(!handle)
+	{
+		perror("raw1394_new_handle");
+		return -1;
+	}
+
+	if(argc>1) {
+		IEEE1394_CARD=atoi(argv[1]);
+	}
+	
+	printf("Using card %d\n",IEEE1394_CARD);
+	
+	do
+	{
+		if (raw1394_get_port_info(handle, NULL, 0) < 0)
+		{
+			perror("raw1394_get_port_info");
+			return 1;
+        }
+        raw1394_set_port(handle, IEEE1394_CARD);
+	} while (errno == ESTALE);
+
+	if(errno)
+	{
+		perror("raw1394_set_port");
+		return 1;
+	}
+	
+	printf("Init receive...\n");
+	
+	if(raw1394_iso_recv_init(handle,
+				myISOGetter,
+				2000,
+				sizeof("Hello World 12345678\n"),
+				63,
+				RAW1394_DMA_DEFAULT,
+				1000))
+	{
+		perror("raw1394_iso_recv_init");
+		return 1;
+	}
+	
+#define NB_PACKETS_BEFORE_RESTART 999
+#define NB_CYCLES_TO_SKIP 20
+
+	while(1) {
+		packetcounter=0;
+		
+		printf("Start receive on cycle %d...\n",cycle_to_start_on);
+		if(raw1394_iso_recv_start(handle, cycle_to_start_on, -1, -1))
+		{
+			perror("raw1394_iso_recv_start");
+			return 1;
+		}
+		
+		printf("Iterate...\n");
+			
+		while((packetcounter)<NB_PACKETS_BEFORE_RESTART)
+		{
+			if(raw1394_loop_iterate(handle))
+			{
+				perror("raw1394_loop_iterate");
+				return 1;
+			}
+		}
+		
+		printf("Stop receive after cycle %d...\n",last_cycle);
+		
+		raw1394_iso_stop(handle);
+		
+		cycle_to_start_on=last_cycle+NB_CYCLES_TO_SKIP;
+	}
+	return 0;
+}
+
+--------------020208050202060105000407
+Content-Type: text/x-log;
+ name="howdyget.log"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="howdyget.log"
+
+Using card 1
+Init receive...
+Start receive on cycle -1...
+Iterate...
+RECV [time 4216253797 4216253797] [cycle 5416] [packet 000000] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74524189]
+RECV [time 4216254118 0321] [cycle 5417] [packet 000001] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74524190]
+RECV [time 4216254230 0112] [cycle 5418] [packet 000002] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74524191]
+RECV [time 4216254338 0108] [cycle 5419] [packet 000003] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74524192]
+
+<...>
+
+RECV [time 4217444425 0018] [cycle 7277] [packet 000996] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534050]
+RECV [time 4217444483 0058] [cycle 7278] [packet 000997] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534051]
+RECV [time 4217444501 0018] [cycle 7279] [packet 000998] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534052]
+Stop receive after cycle 7279...
+Start receive on cycle 7299...
+Iterate...
+RECV [time 4217444661 0160] [cycle 7280] [packet 000000] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534053]
+RECV [time 4217444682 0021] [cycle 7281] [packet 000001] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534054]
+RECV [time 4217444701 0019] [cycle 7282] [packet 000002] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534055]
+RECV [time 4217444718 0017] [cycle 7283] [packet 000003] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74534056]
+
+<...>
+
+RECV [time 4218571311 0083] [cycle 0245] [packet 000996] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543018]
+RECV [time 4218571405 0094] [cycle 0246] [packet 000997] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543019]
+RECV [time 4218571490 0085] [cycle 0247] [packet 000998] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543020]
+Stop receive after cycle 247...
+Start receive on cycle 267...
+Iterate...
+RECV [time 4218571697 0207] [cycle 0248] [packet 000000] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543021]
+RECV [time 4218571781 0084] [cycle 0249] [packet 000001] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543022]
+RECV [time 4218571865 0084] [cycle 0250] [packet 000002] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543023]
+RECV [time 4218571948 0083] [cycle 0251] [packet 000003] [dropped 000000] [len 000023] [channel 63] [tag 0x01] [sy 0x00] [Hello World 74543024]
+
+<....>
+
+--------------020208050202060105000407
+Content-Type: text/x-csrc;
+ name="howdysend.c"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="howdysend.c"
+
+#include <libraw1394/raw1394.h>
+#include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+uint32_t count = 0;
+int last_cycle=0;
+int packetcounter=0;
+
+unsigned long lasttime;
+
+static unsigned long getCurrentUTime() {
+	struct timeval now;
+	gettimeofday(&now, NULL);
+	return now.tv_sec*1000000+now.tv_usec;
+}
+
+static enum raw1394_iso_disposition myISOSender(raw1394handle_t handle,
+		unsigned char *data,
+		uint32_t *len,
+		unsigned char *tag,
+		unsigned char *sy,
+		int32_t cycle,
+		uint32_t dropped)
+{
+// 	printf("In handler\n");
+	unsigned long thistime=getCurrentUTime();
+	
+	sprintf(data, "Hello World %8u\n", count++);
+	fprintf(stdout,"SEND [time %08u %04u] [cycle %08u] [packet %06u] [dropped %06u]\n",thistime,thistime-lasttime,cycle, packetcounter,dropped);
+	fflush(stdout);
+	
+	*len = strlen(data) + 2;
+	*tag = 1;
+	*sy = 0;
+	if(dropped) printf("Dropped packets!\n");
+	
+	last_cycle=cycle;
+	packetcounter++;
+	
+	lasttime=thistime;
+	
+	return RAW1394_ISO_DEFER;
+}
+
+int32_t myResetHandler(raw1394handle_t handle, uint32_t generation)
+{	
+	printf("Reset happened\n");	
+	raw1394_iso_shutdown(handle);
+	raw1394_update_generation(handle, generation);
+	
+	return 0;
+}
+
+int32_t main(int32_t argc, char **argv)
+{
+	int IEEE1394_CARD=0;
+	raw1394handle_t handle;
+	
+	int cycle_to_start_on=-1;	
+
+	handle = raw1394_new_handle();
+	if(!handle)
+	{
+		perror("raw1394_new_handle");
+		return -1;
+	}
+
+	if(argc>1) {
+		IEEE1394_CARD=atoi(argv[1]);
+	}
+	
+	printf("Using card %d\n",IEEE1394_CARD);
+	
+	do
+	{
+		if (raw1394_get_port_info(handle, NULL, 0) < 0)
+		{
+			perror("raw1394_get_port_info");
+			return 1;
+        }
+        raw1394_set_port(handle, IEEE1394_CARD );
+	} while (errno == ESTALE);
+
+	if(errno)
+	{
+		perror("raw1394_set_port");
+		return 1;
+	}
+
+	if(raw1394_busreset_notify(handle, RAW1394_NOTIFY_ON))
+	{
+		perror("raw1394_busreset_notify");
+		exit(1);
+	}
+	raw1394_set_bus_reset_handler(handle, myResetHandler);
+	
+	if(raw1394_iso_xmit_init(handle,
+	   myISOSender,
+	   2000,
+	   sizeof("Hello World 12345678\n"),
+	   63,
+	   RAW1394_ISO_SPEED_400,
+	   -1))
+	{
+		perror("raw1394_iso_xmit_init");
+		exit(1);
+	}
+
+	#define NB_PACKETS_BEFORE_RESTART 999
+	#define NB_CYCLES_TO_SKIP 100
+
+	while(1) {
+		packetcounter=0;
+		printf("Start xmit on cycle %d...\n",cycle_to_start_on);
+		if(raw1394_iso_xmit_start(handle, cycle_to_start_on, -1))
+		{
+			perror("raw1394_iso_xmit_start");
+			exit(1);
+		}
+		
+		printf("Iterate...\n");
+			
+		while((packetcounter)<NB_PACKETS_BEFORE_RESTART)
+		{
+			if(raw1394_loop_iterate(handle))
+			{
+				perror("raw1394_loop_iterate");
+				return 1;
+			}
+		}
+		
+		printf("Stop xmit after cycle %d...\n",last_cycle);
+		
+		raw1394_iso_stop(handle);
+		
+		cycle_to_start_on=last_cycle+NB_CYCLES_TO_SKIP;
+	}	
+	return 0;
+}
+
+--------------020208050202060105000407
+Content-Type: text/x-log;
+ name="howdysend.log"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="howdysend.log"
+
+Using card 1
+Start xmit on cycle -1...
+Iterate...
+SEND [time 3978252540 3978252540] [cycle 4294967295] [packet 000000] [dropped 000000]
+SEND [time 3978252615 0075] [cycle 00000000] [packet 000001] [dropped 000000]
+SEND [time 3978252632 0017] [cycle 00000001] [packet 000002] [dropped 000000]
+SEND [time 3978252646 0014] [cycle 00000002] [packet 000003] [dropped 000000]
+
+<...>
+
+SEND [time 3978324273 0014] [cycle 00000995] [packet 000996] [dropped 000000]
+SEND [time 3978324302 0029] [cycle 00000996] [packet 000997] [dropped 000000]
+SEND [time 3978324318 0016] [cycle 00000997] [packet 000998] [dropped 000000]
+Stop xmit after cycle 997...
+Start xmit on cycle 1097...
+Iterate...
+SEND [time 3978324341 0023] [cycle 00001097] [packet 000000] [dropped 000000]
+SEND [time 3978324356 0015] [cycle 00001098] [packet 000001] [dropped 000000]
+SEND [time 3978324370 0014] [cycle 00001099] [packet 000002] [dropped 000000]
+
+<...>
+
+SEND [time 3978339219 0015] [cycle 00002093] [packet 000996] [dropped 000000]
+SEND [time 3978339233 0014] [cycle 00002094] [packet 000997] [dropped 000000]
+SEND [time 3978339247 0014] [cycle 00002095] [packet 000998] [dropped 000000]
+Stop xmit after cycle 2095...
+Start xmit on cycle 2195...
+Iterate...
+SEND [time 3978339263 0016] [cycle 00002195] [packet 000000] [dropped 000000]
+SEND [time 3978339277 0014] [cycle 00002196] [packet 000001] [dropped 000000]
+
+--------------020208050202060105000407--
 
 
 
