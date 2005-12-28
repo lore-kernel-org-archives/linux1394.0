@@ -1,73 +1,33 @@
-Message-ID: <362bb3ce0512282203p4fa24aceo7f1fc31bd962e113@mail.gmail.com>
-From: Jared Jennings <jjenning@gmail.com>
-Subject: autogen.sh parses pkg-config version improperly
+Message-ID: <43B2E67E.5020802@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: patch for external build of linux1394 kernel modules
+References: <43B2B08B.2010002@joow.be> <43B2D52A.6090505@s5r6.in-berlin.de> <43B2DE80.1080002@joow.be>
+In-Reply-To: <43B2DE80.1080002@joow.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 28 22:04:01 2005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Wed Dec 28 11:20:02 2005
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Should I make a ticket? Do you folks do that sort of thing?
+Pieter Palmers wrote:
+> Is the Makefile in svn a directly committed to the kernel tree?
+> maybe some specific SVN makefile can be used?
 
-Transcript:
-jaredj@tunesmith:~/src/libiec61883_trunk$ ./autogen.sh
+The repo was moved to a Git tree which is maintained by Jody: 
+http://kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git
+Andrew and Linus pull patches from branches of this tree.
 
-You must have pkg-config 0.7.0 or greater to bootstrap libiec61883.
-I got mine from ftp://ftp.gtk.org/pub/gtk/v1.3/dependencies/
-jaredj@tunesmith:~/src/libiec61883_trunk$ pkgconfig --version
-bash: pkgconfig: command not found
-jaredj@tunesmith:~/src/libiec61883_trunk$ ./autogen.sh
+Either you ask Jody to keep a special branch for patches which are never 
+meant to be merged or you simply post your patch at our tracker of 
+external patches: http://sourceforge.net/tracker/?atid=352252&group_id=2252
+-- 
+Stefan Richter
+-=====-=-=-= ==-- ===--
+http://arcgraph.de/sr/
 
-You must have pkg-config 0.7.0 or greater to bootstrap libiec61883.
-I got mine from ftp://ftp.gtk.org/pub/gtk/v1.3/dependencies/
-jaredj@tunesmith:~/src/libiec61883_trunk$ pkg-config --version
-0.20
-jaredj@tunesmith:~/src/libiec61883_trunk$ sh -x ./autogen.sh 2>&1 |
-grep pkg | grep minor
-+ pkgconfig_minor=3D2
-jaredj@tunesmith:~/src/libiec61883_trunk$ grep pkgconfig_minor=3D autogen.=
-sh
-pkgconfig_minor=3D`pkg-config --version | sed
-'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\2/'`
-jaredj@tunesmith:~/src/libiec61883_trunk$
-
-
-
-Problem:
-the regex uses '.' to match dots, but '.' matches anything, in this
-case the 0 in 20.
-
-Is there a reason that the version number parsing for autoconf,
-automake and pkg-config is done with sed regexes while the version
-number parsing for libtool is done rather more simply with cut?
-
-You could e.g.
-pkgconfig_minor=3D`pkg-config --version | cut -d. -f2`
-
-In fact here's a diff:
-
-
-
-
-
---- autogen.sh  (revision 67)
-+++ autogen.sh  (working copy)
-@@ -95,8 +95,8 @@
-        pkgconfig_version_msg
- }
-
--pkgconfig_major=3D`pkg-config --version | sed
-'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\1/'`
--pkgconfig_minor=3D`pkg-config --version | sed
-'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\2/'`
-+pkgconfig_major=3D`pkg-config --version | cut -d. -f1`
-+pkgconfig_minor=3D`pkg-config --version | cut -d. -f2`
-
- if [ $pkgconfig_major -lt 1 ]; then
-        if [ $pkgconfig_minor -lt 7 ]; then
 
 
 
