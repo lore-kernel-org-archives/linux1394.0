@@ -1,43 +1,73 @@
-From: Ben Collins <ben.collins@ubuntu.com>
-Subject: Re: patch for external build of linux1394 kernel modules
-In-reply-to: <43B2B08B.2010002@joow.be>
-Message-id: <1135881396.8223.1.camel@grayson>
-MIME-version: 1.0
-References: <43B2B08B.2010002@joow.be>
+Message-ID: <362bb3ce0512282203p4fa24aceo7f1fc31bd962e113@mail.gmail.com>
+From: Jared Jennings <jjenning@gmail.com>
+Subject: autogen.sh parses pkg-config version improperly
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Dec 29 10:38:01 2005
-Content-type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed Dec 28 22:04:01 2005
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2005-12-28 at 16:34 +0100, Pieter Palmers wrote:
-> I modified the Makefile in order to be able to build the linux1394 
-> modules from outside the kernel tree. It works for external builds, but 
-> I haven't got a kernel source tree set up here, so I cant test if it 
-> breaks in-kernel compilation.
-> 
-> I am no makefile expert either so probably it is not very clean 
-> (especially the oui.c stuff). But it compiles.
-> 
-> Can someone verify & check this? And maybe commit?
+Should I make a ticket? Do you folks do that sort of thing?
 
-We can't put this in the kernel. For starters, the svn repo is no longer
-used.
+Transcript:
+jaredj@tunesmith:~/src/libiec61883_trunk$ ./autogen.sh
 
-Secondly, to build out-of-tree with any modules just do:
+You must have pkg-config 0.7.0 or greater to bootstrap libiec61883.
+I got mine from ftp://ftp.gtk.org/pub/gtk/v1.3/dependencies/
+jaredj@tunesmith:~/src/libiec61883_trunk$ pkgconfig --version
+bash: pkgconfig: command not found
+jaredj@tunesmith:~/src/libiec61883_trunk$ ./autogen.sh
 
-cd module-dir
-make -C /path/to/kernel/source O=`pwd`
+You must have pkg-config 0.7.0 or greater to bootstrap libiec61883.
+I got mine from ftp://ftp.gtk.org/pub/gtk/v1.3/dependencies/
+jaredj@tunesmith:~/src/libiec61883_trunk$ pkg-config --version
+0.20
+jaredj@tunesmith:~/src/libiec61883_trunk$ sh -x ./autogen.sh 2>&1 |
+grep pkg | grep minor
++ pkgconfig_minor=3D2
+jaredj@tunesmith:~/src/libiec61883_trunk$ grep pkgconfig_minor=3D autogen.=
+sh
+pkgconfig_minor=3D`pkg-config --version | sed
+'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\2/'`
+jaredj@tunesmith:~/src/libiec61883_trunk$
 
-It's that simple.
 
--- 
-   Ben Collins <ben.collins@ubuntu.com>
-   Developer
-   Ubuntu Linux
 
+Problem:
+the regex uses '.' to match dots, but '.' matches anything, in this
+case the 0 in 20.
+
+Is there a reason that the version number parsing for autoconf,
+automake and pkg-config is done with sed regexes while the version
+number parsing for libtool is done rather more simply with cut?
+
+You could e.g.
+pkgconfig_minor=3D`pkg-config --version | cut -d. -f2`
+
+In fact here's a diff:
+
+
+
+
+
+--- autogen.sh  (revision 67)
++++ autogen.sh  (working copy)
+@@ -95,8 +95,8 @@
+        pkgconfig_version_msg
+ }
+
+-pkgconfig_major=3D`pkg-config --version | sed
+'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\1/'`
+-pkgconfig_minor=3D`pkg-config --version | sed
+'s/\([0-9]*\).\([0-9]*\).\([0-9]*\)/\2/'`
++pkgconfig_major=3D`pkg-config --version | cut -d. -f1`
++pkgconfig_minor=3D`pkg-config --version | cut -d. -f2`
+
+ if [ $pkgconfig_major -lt 1 ]; then
+        if [ $pkgconfig_minor -lt 7 ]; then
 
 
 
