@@ -1,36 +1,25 @@
-Message-ID: <43B2B6BF.1000009@joow.be>
+Message-ID: <43B2B2EE.6050301@joow.be>
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: malloc/free in ISO packet iterator
+Subject: Re: Problems (bug?) when restarting ISO xmit/recv
+References: <43B29EA9.6090904@esat.kuleuven.ac.be>
+In-Reply-To: <43B29EA9.6090904@esat.kuleuven.ac.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Dec 28 08:02:01 2005
+Date: Wed Dec 28 07:45:04 2005
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Pieter Palmers <ppalmers@esat.kuleuven.ac.be>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I don't think it is a good idea to include malloc/free inside a timing 
-critical callback like _raw1394_iso_recv_packets.
-In my application I give realtime privileges to the thread doing 
-raw1394_loop_iterate and therefore this callback runs with realtime 
-privileges. Functions like malloc etc are not realtime safe.
+I wrote:
 
-The offending code (iso.c:454)
-static int _raw1394_iso_recv_packets(raw1394handle_t handle)
-{
-<...>
-    /* ask the kernel to fill an array with packet info structs */
-    packets.n_packets = stat->n_packets;
-    packets.infos = malloc(packets.n_packets * sizeof(struct 
-raw1394_iso_packet_info));
+> A more problematic problem is when running the modified howdysend.c: 
+> after two restarts the program hangs. This time the start_on_cycle is 
+> used, but there is a strange first packet.
 
-<...>
-out_free:
-    free(packets.infos);
-<...>
-
-
-Any thoughts?
+the strange packet is due to using %u for a signed integer. the other 
+questions remain.
 
 Pieter
 
