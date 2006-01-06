@@ -1,55 +1,54 @@
-Message-ID: <43BFAEE9.7090707@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: sbp2 address space
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: patch for external build of linux1394 kernel modules
+Message-ID: <20060106175409.GY5297@conscoop.ottawa.on.ca>
+References: <43B2B08B.2010002@joow.be> <1135881396.8223.1.camel@grayson>
+Mime-Version: 1.0
+In-Reply-To: <1135881396.8223.1.camel@grayson>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan  7 04:09:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Jan  6 09:56:01 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Ben Collins <ben.collins@ubuntu.com>
+Cc: Pieter Palmers <pieterp@joow.be>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+On Thu, Dec 29, 2005 at 01:36:36PM -0500, Ben Collins wrote:
 
-sbp2 currently puts its status FIFO at the address range of 
-0xfffe_0000_0000 ... 0xfffe_0000_0220 (FireWire bus addresses, i.e. 
-addresses according to ISO/IEC 13213). This range must not fall into the 
-"physical range" of OHCI host adapters (OHCI 1.1 figure 1-2, see also 
-OHCI 1.1 sections 12 and 5.15).
+> We can't put this in the kernel. For starters, the svn repo is no longer
+> used.
 
-Most OHCI implementations hardwire the physical range to 
-0x0000_0000_0000 ... 0x0000_ffff_ffff. A few however implement a 
-writable PhysicalUpperBound register. Ohci1394 sets this register to the 
-maximum allowed value which extends the physical range to 
-0x0000_0000_0000 ... 0xfffe_ffff_ffff.
+Is is worth getting rid of the SVN repo to make this more clear?  The
+old revision history (minus branches, or maybe with them folded in) is
+available from
+http://kernel.org/git/?p=linux/kernel/git/scjody/old-ieee1394-svn.git
 
-Sbp2 has never worked with the latter kind of host adapters, except if 
-physical DMA was disabled. Else sbp2 always ended up in an alleged login 
-timeout. http://marc.theaimsgroup.com/?t=113639033500002
+Jody
 
-What is the solution?
-  - Modify ohci1394 to keep the physical range below sbp2's status FIFO?
-Or
-  - move sbp2's status FIFO into the "upper address space" (OHCI 1.1
-    figure 1-2), between 0xffff_0000_0000 and the CSR space, i.e. below
-    0xffff_f000_0000?
+> Secondly, to build out-of-tree with any modules just do:
+> 
+> cd module-dir
+> make -C /path/to/kernel/source O=`pwd`
+> 
+> It's that simple.
+> 
+> -- 
+>    Ben Collins <ben.collins@ubuntu.com>
+>    Developer
+>    Ubuntu Linux
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://ads.osdn.com/?ad_id=7637&alloc_id=16865&op=click
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Are any FireWire protocols or important application programs already 
-using the upper address space? If we move sbp2's status FIFO, we don't 
-want to break other software. No other 1394 high-level driver is using 
-the upper address space. Oracle's Endpoint (SBP-2 target) seems not to 
-use it either. What about applications like AV/C "targets"?
-
-Or is it better to leave sbp2 as it is but restrict ohci1394 to use the 
-same physical range on _all_ controllers, i.e. 0x0000_0000_0000 ... 
-0x0000_ffff_ffff == 4 GB?
-
-Does PCIe provide a bigger host bus address space than PCI?
 -- 
-Stefan Richter
--=====-=-==- ---= --===
-http://arcgraph.de/sr/
 
 
 
