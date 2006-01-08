@@ -1,115 +1,79 @@
-Message-ID: <43C28E9F.3050903@Nomadics.com>
-From: Virgil Smith <Virgil@Nomadics.com>
+Message-ID: <43C155D5.2050206@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: sbp2 address space
-References: <43BFAEE9.7090707@s5r6.in-berlin.de>
-In-Reply-To: <43BFAEE9.7090707@s5r6.in-berlin.de>
+Subject: Raw1394 patch implementing retry response from the callback
+Content-Type: multipart/mixed;
+ boundary="------------020803050600060602060705"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan  9 08:27:05 2006
+Date: Sun Jan  8 10:12:01 2006
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+
+This is a multi-part message in MIME format.
+--------------020803050600060602060705
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Why not implement a more complete solution, by adding functions for 
-allocating address space at run time rather than hardcoding addresses?
+Hi all,
 
-A list is already being kept of non-Physical DMA address ranges to 
-support notification callbacks.  Also, a short list of required 
-properties (alignment, Physical-DMA vs non-Physical DMA) could be added 
-to the interface along with a couple of sentences of documentation 
-describing the significance of the properties.  If this function handles 
-the allocation setup for Physical DMA ranges, it could avoid some 
-repeated code in the drivers AND it could open up Physical DMA transfers 
-to users of raw1394 (assuming the raw1394 interface provided a means of 
-accessing this functionality).
+I would like to propose to add a new callback response for xmit 
+handlers: RAW1394_ISO_AGAIN
 
-Frankly the existence of such a facility would have saved me an 
-embarrassing amount of development time.
+This would be returned when the callback doesn't have enough data to 
+create a complete packet. This can occur when the xmit buffers are 
+bigger than the buffers supplying the data. It is not nescessarily an 
+error, because there are enough packets in the xmit buffer. This 
+response could give the data supplyer more time to fill the intermediate 
+buffer without losing any packets.
 
-Lastly, such an interface could "hide" the enabling/disabling of 
-Physical DMA from individual drivers.  Since Physical DMA is such a 
-performance boon, but significant security risk, options for configuring 
-it have been much discussed in the past.  Such an allocation function 
-could transparently provide a non-Physical DMA memory range (with no 
-access callback) when a Physical DMA range is requested if the system 
-configuration disallowed Physical DMA (or if the adapter did not support 
-it, etc.).
+I attached a patch implementing this.
 
-== Background: Physical DMA ==
-OHCI 1394 adapters support two basic modes of operation for 
-non-isochronous transfers. 
+Pieter Palmers
 
-One uses "context buffers" to source/receive data transmitted to / 
-received from the 1394 bus.  These "context buffers" are memory blocks 
-in a linked list format supplied by the host driver.  After a "context 
-buffer" has been read from / written to the host controller signals an 
-interrupt to the host driver.  This interrupt can be used to initiate a 
-callback to the appropriate driver based on what 1394 addresses were 
-accessed.
+--------------020803050600060602060705
+Content-Type: text/x-patch;
+ name="libraw1394-svn160-freebob_iso_again.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="libraw1394-svn160-freebob_iso_again.patch"
 
-The second mode "Physical DMA" uses the 1394 addresses to directly 
-address host memory.  The host controller performs DMA directly on host 
-memory using the 1394 addresses and does NOT signal an interrupt to the 
-host CPU/driver.  This is very useful for performing large transfers 
-without consuming any host CPU time, however, it provides no indication 
-when such a transfer starts or finishes.  It also turns the 1394 bus 
-into a complete security gap.  If 1394 devices are all "trusted" 
-devices, then this is a non-issue.  If, however, "untrusted" devices can 
-be attached to the 1394 bus, then this is a complete security breach.
+Index: src/raw1394.h
+===================================================================
+--- src/raw1394.h	(revision 160)
++++ src/raw1394.h	(working copy)
+@@ -106,6 +106,11 @@
+ 
+ 	/* (transmission only) - like ISO_STOP, but don't wait for the buffer to empty */
+ 	RAW1394_ISO_STOP_NOSYNC = 4,
++	
++	/* (transmission only) - use this if the data you need for the packet was not ready yet
++	 * The packet queueing will retry at a later point
++	 */
++	RAW1394_ISO_AGAIN = 5,
+ };
+ 
+ enum raw1394_modify_mode {
+Index: src/iso.c
+===================================================================
+--- src/iso.c	(revision 160)
++++ src/iso.c	(working copy)
+@@ -320,6 +320,14 @@
+ 			if(ioctl(handle->fd, RAW1394_IOC_ISO_QUEUE_ACTIVITY, 0))
+ 				goto out_produce;
+ 			break;
++		} else if(disp == RAW1394_ISO_AGAIN) {
++			/* the last packet was not ready, decrement counter */
++			packets.n_packets--;
++			
++			/* queue an event so that we don't hang in the next read() */
++			if(ioctl(handle->fd, RAW1394_IOC_ISO_QUEUE_ACTIVITY, 0))
++				goto out_produce;
++			break;
+ 		} else if(disp == RAW1394_ISO_STOP) {
+ 			stop_sync = 1;
+ 			break;
 
-
-Stefan Richter wrote:
-
-> Hi all,
->
-> sbp2 currently puts its status FIFO at the address range of 
-> 0xfffe_0000_0000 ... 0xfffe_0000_0220 (FireWire bus addresses, i.e. 
-> addresses according to ISO/IEC 13213). This range must not fall into 
-> the "physical range" of OHCI host adapters (OHCI 1.1 figure 1-2, see 
-> also OHCI 1.1 sections 12 and 5.15).
->
-> Most OHCI implementations hardwire the physical range to 
-> 0x0000_0000_0000 ... 0x0000_ffff_ffff. A few however implement a 
-> writable PhysicalUpperBound register. Ohci1394 sets this register to 
-> the maximum allowed value which extends the physical range to 
-> 0x0000_0000_0000 ... 0xfffe_ffff_ffff.
->
-> Sbp2 has never worked with the latter kind of host adapters, except if 
-> physical DMA was disabled. Else sbp2 always ended up in an alleged 
-> login timeout. http://marc.theaimsgroup.com/?t=113639033500002
->
-> What is the solution?
->  - Modify ohci1394 to keep the physical range below sbp2's status FIFO?
-> Or
->  - move sbp2's status FIFO into the "upper address space" (OHCI 1.1
->    figure 1-2), between 0xffff_0000_0000 and the CSR space, i.e. below
->    0xffff_f000_0000?
->
-> Are any FireWire protocols or important application programs already 
-> using the upper address space? If we move sbp2's status FIFO, we don't 
-> want to break other software. No other 1394 high-level driver is using 
-> the upper address space. Oracle's Endpoint (SBP-2 target) seems not to 
-> use it either. What about applications like AV/C "targets"?
->
-> Or is it better to leave sbp2 as it is but restrict ohci1394 to use 
-> the same physical range on _all_ controllers, i.e. 0x0000_0000_0000 
-> ... 0x0000_ffff_ffff == 4 GB?
->
-> Does PCIe provide a bigger host bus address space than PCI?
-
-
--- 
-=====================================================
-Virgil Smith               EMAIL: Virgil@Nomadics.com
-Nomadics Inc               HTTP:  www.Nomadics.com
-1024 S. Innovation Way     PHONE: 405-372-9535
-Stillwater, OK 74074, USA  FAX:   405-372-9537
-=====================================================
-
-
-
+--------------020803050600060602060705--
 
 
 
