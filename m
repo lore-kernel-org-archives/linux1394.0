@@ -1,133 +1,115 @@
-Message-ID: <43C2D00A.6000802@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <43C28E9F.3050903@Nomadics.com>
+From: Virgil Smith <Virgil@Nomadics.com>
 MIME-Version: 1.0
 Subject: Re: sbp2 address space
-References: <43BFAEE9.7090707@s5r6.in-berlin.de> <43C28E9F.3050903@Nomadics.com>
-In-Reply-To: <43C28E9F.3050903@Nomadics.com>
+References: <43BFAEE9.7090707@s5r6.in-berlin.de>
+In-Reply-To: <43BFAEE9.7090707@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan  9 13:06:33 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Jan  9 08:27:05 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Virgil Smith <Virgil@Nomadics.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Virgil Smith wrote:
-> Why not implement a more complete solution, by adding functions for 
-> allocating address space at run time rather than hardcoding addresses?
+Why not implement a more complete solution, by adding functions for 
+allocating address space at run time rather than hardcoding addresses?
 
-Now that you say this, I think sbp2 should deal with its status FIFO the 
-same as eth1394 does with its sender_unicast_FIFO: Use 
-hpsb_allocate_and_register_addrspace(). AFAIU this has the following 
-benefits:
-  - start address not fixed; will intermingle nicely with other apps,
-  - phys DMA problem accounted for.
+A list is already being kept of non-Physical DMA address ranges to 
+support notification callbacks.  Also, a short list of required 
+properties (alignment, Physical-DMA vs non-Physical DMA) could be added 
+to the interface along with a couple of sentences of documentation 
+describing the significance of the properties.  If this function handles 
+the allocation setup for Physical DMA ranges, it could avoid some 
+repeated code in the drivers AND it could open up Physical DMA transfers 
+to users of raw1394 (assuming the raw1394 interface provided a means of 
+accessing this functionality).
 
-So there is already a 1394 mid-level function for dynamically allocated 
-address space. It just doesn't implement all of what you suggest...
+Frankly the existence of such a facility would have saved me an 
+embarrassing amount of development time.
 
-> A list is already being kept of non-Physical DMA address ranges to 
-> support notification callbacks.  Also, a short list of required 
-> properties (alignment, Physical-DMA vs non-Physical DMA) could be added 
-> to the interface along with a couple of sentences of documentation 
-> describing the significance of the properties.  If this function handles 
-> the allocation setup for Physical DMA ranges, it could avoid some 
-> repeated code in the drivers AND it could open up Physical DMA transfers 
-> to users of raw1394 (assuming the raw1394 interface provided a means of 
-> accessing this functionality).
+Lastly, such an interface could "hide" the enabling/disabling of 
+Physical DMA from individual drivers.  Since Physical DMA is such a 
+performance boon, but significant security risk, options for configuring 
+it have been much discussed in the past.  Such an allocation function 
+could transparently provide a non-Physical DMA memory range (with no 
+access callback) when a Physical DMA range is requested if the system 
+configuration disallowed Physical DMA (or if the adapter did not support 
+it, etc.).
 
-...in particular, hpsb_allocate_and_register_addrspace() has OHCI's 
-maximum physicalUpperBound (the start of OHCI's "Upper Address Space") 
-hardwired into it. I.e. there are just interfaces missing
-  - for low level drivers to tell the core if and where phys DMA is
-    done,
-  - for high level drivers and userspace to specify whether they want
-    phys DMA.
+== Background: Physical DMA ==
+OHCI 1394 adapters support two basic modes of operation for 
+non-isochronous transfers. 
 
-The LLD interface could be extended by means of new fields in struct 
-hpsb_host. The HLD interface could be extended
-  - by means of new fields in struct hpsb_address_ops or
-  - by a new function alongside hpsb_allocate_and_register_addrspace()
-    and hpsb_register_addrspace() or
-  - by adding special constants to be used in @start and @end of
-    hpsb_allocate_and_register_addrspace(). Remark: We currently use the
-    constant range ~0ULL...~0ULL to specify "any address range above
-    OHCI's Middle Address Space, i.e. out of maximum possible physical
-    range".
-The userspace interface (libraw1394) could be extended
-  - by adding flags to one of raw1394_arm_register()'s arguments of type
-    arm_options_t
-  - or by adding a new function, e.g raw1394_arm_allocate_and_register().
+One uses "context buffers" to source/receive data transmitted to / 
+received from the 1394 bus.  These "context buffers" are memory blocks 
+in a linked list format supplied by the host driver.  After a "context 
+buffer" has been read from / written to the host controller signals an 
+interrupt to the host driver.  This interrupt can be used to initiate a 
+callback to the appropriate driver based on what 1394 addresses were 
+accessed.
 
-BTW, alignment is already considered by 
-hpsb_allocate_and_register_addrspace() but raw1394_arm_register() does not.
+The second mode "Physical DMA" uses the 1394 addresses to directly 
+address host memory.  The host controller performs DMA directly on host 
+memory using the 1394 addresses and does NOT signal an interrupt to the 
+host CPU/driver.  This is very useful for performing large transfers 
+without consuming any host CPU time, however, it provides no indication 
+when such a transfer starts or finishes.  It also turns the 1394 bus 
+into a complete security gap.  If 1394 devices are all "trusted" 
+devices, then this is a non-issue.  If, however, "untrusted" devices can 
+be attached to the 1394 bus, then this is a complete security breach.
 
-*But* do we actually need to allocate (and deallocate) address ranges in 
-physical range? Doesn't it suffice to merely check whether a certain 
-address range is within physical range?
 
-IOW, do applications require *exclusive* use of address ranges in 
-physical range?
+Stefan Richter wrote:
 
-> Frankly the existence of such a facility would have saved me an 
-> embarrassing amount of development time.
-> 
-> Lastly, such an interface could "hide" the enabling/disabling of 
-> Physical DMA from individual drivers.  Since Physical DMA is such a 
-> performance boon, but significant security risk, options for configuring 
-> it have been much discussed in the past.  Such an allocation function 
-> could transparently provide a non-Physical DMA memory range (with no 
-> access callback) when a Physical DMA range is requested if the system 
-> configuration disallowed Physical DMA (or if the adapter did not support 
-> it, etc.).
+> Hi all,
+>
+> sbp2 currently puts its status FIFO at the address range of 
+> 0xfffe_0000_0000 ... 0xfffe_0000_0220 (FireWire bus addresses, i.e. 
+> addresses according to ISO/IEC 13213). This range must not fall into 
+> the "physical range" of OHCI host adapters (OHCI 1.1 figure 1-2, see 
+> also OHCI 1.1 sections 12 and 5.15).
+>
+> Most OHCI implementations hardwire the physical range to 
+> 0x0000_0000_0000 ... 0x0000_ffff_ffff. A few however implement a 
+> writable PhysicalUpperBound register. Ohci1394 sets this register to 
+> the maximum allowed value which extends the physical range to 
+> 0x0000_0000_0000 ... 0xfffe_ffff_ffff.
+>
+> Sbp2 has never worked with the latter kind of host adapters, except if 
+> physical DMA was disabled. Else sbp2 always ended up in an alleged 
+> login timeout. http://marc.theaimsgroup.com/?t=113639033500002
+>
+> What is the solution?
+>  - Modify ohci1394 to keep the physical range below sbp2's status FIFO?
+> Or
+>  - move sbp2's status FIFO into the "upper address space" (OHCI 1.1
+>    figure 1-2), between 0xffff_0000_0000 and the CSR space, i.e. below
+>    0xffff_f000_0000?
+>
+> Are any FireWire protocols or important application programs already 
+> using the upper address space? If we move sbp2's status FIFO, we don't 
+> want to break other software. No other 1394 high-level driver is using 
+> the upper address space. Oracle's Endpoint (SBP-2 target) seems not to 
+> use it either. What about applications like AV/C "targets"?
+>
+> Or is it better to leave sbp2 as it is but restrict ohci1394 to use 
+> the same physical range on _all_ controllers, i.e. 0x0000_0000_0000 
+> ... 0x0000_ffff_ffff == 4 GB?
+>
+> Does PCIe provide a bigger host bus address space than PCI?
 
-I hope it is sufficient to configure physical DMA only at the moment 
-when the host is added, i.e. not during runtime. :-) Otherwise high 
-level and userspace would be required to _reallocate_ address ranges, in 
-addition to allocation and deallocation of address ranges.
 
-Another difficult problem would be filtering of physical DMA based on 
-node IDs. Among else it would require further interface extensions 
-beyond what I listed above.
-
-But back to sbp2. Fully dynamic allocation of address ranges in sbp2 
-would be quite expensive. Sbp2 allocates only the memory of status FIFO 
-and Operation Request Blocks. The actual data buffers come from the 
-block I/O layer or SCSI layer. For now, sbp2 lazily registers a 4 GB big 
-address range (0x0000_0000_0000...0x0000_ffff_fffc) for data and ORBs if 
-compiled for hosts without physical DMA.
-
-> == Background: Physical DMA ==
-> OHCI 1394 adapters support two basic modes of operation for 
-> non-isochronous transfers.
-> One uses "context buffers" to source/receive data transmitted to / 
-> received from the 1394 bus.  These "context buffers" are memory blocks 
-> in a linked list format supplied by the host driver.  After a "context 
-> buffer" has been read from / written to the host controller signals an 
-> interrupt to the host driver.  This interrupt can be used to initiate a 
-> callback to the appropriate driver based on what 1394 addresses were 
-> accessed.
-> 
-> The second mode "Physical DMA" uses the 1394 addresses to directly 
-> address host memory.  The host controller performs DMA directly on host 
-> memory using the 1394 addresses and does NOT signal an interrupt to the 
-> host CPU/driver.  This is very useful for performing large transfers 
-> without consuming any host CPU time, however, it provides no indication 
-> when such a transfer starts or finishes.  It also turns the 1394 bus 
-> into a complete security gap.  If 1394 devices are all "trusted" 
-> devices, then this is a non-issue.  If, however, "untrusted" devices can 
-> be attached to the 1394 bus, then this is a complete security breach.
-
-Indeed.
-
-PS: What we are discussing here should not distract us from fixing the 
-sbp2<->ohci1394 bug ("login timed out") quickly...! I will look into 
-suitability of hpsb_allocate_and_register_addrspace() for such a quick 
-fix ASAP.
 -- 
-Stefan Richter
--=====-=-==- ---= -=--=
-http://arcgraph.de/sr/
+=====================================================
+Virgil Smith               EMAIL: Virgil@Nomadics.com
+Nomadics Inc               HTTP:  www.Nomadics.com
+1024 S. Innovation Way     PHONE: 405-372-9535
+Stillwater, OK 74074, USA  FAX:   405-372-9537
+=====================================================
+
+
+
 
 
 
