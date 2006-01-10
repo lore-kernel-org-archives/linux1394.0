@@ -1,249 +1,270 @@
-From: Alexey Dobriyan <adobriyan@gmail.com>
-Subject: [PATCH] eth1394: endian annotations
-Message-ID: <20060111161043.GE8686@mipter.zuzino.mipt.ru>
-Mime-Version: 1.0
+From: Jeff Hansen <x@jeffhansen.com>
+Reply-To: Jeff Hansen <x@jeffhansen.com>
+Subject: PL3507 and 2.6.14
+Message-ID: <Pine.LNX.4.64.0601102048320.8624@ren>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 11 07:54:03 2006
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Jan 10 20:00:01 2006
+Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Al Viro <viro@zeniv.linux.org.uk>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Also:
-* fix __constant_ntohl(skb->nh.iph->daddr)
-* fix __constant_ntohs(ether_type), where ether_type is a function argument
-* printk shutuplet
+Hello,
 
-Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
----
+I just bought an IO Gear ION External Hard Drive, and unfortunately it 
+uses the PL3507 chip for its USB and Firewire interfaces.  I upgraded the 
+firmware on the chip to the latest (it has a date of November 2005), but 
+to no avail on the IEEE 1394 interface.  It works fine with USB 2, but I 
+get the following messages when using IEEE 1394.
 
- drivers/ieee1394/eth1394.c       |   40 +++++++++++++++++++--------------------
- drivers/ieee1394/eth1394.h       |   14 ++++++-------
- drivers/ieee1394/ieee1394_core.h |    2 -
- 3 files changed, 28 insertions(+), 28 deletions(-)
+If anyone could give any pointers or any particular firmware versions that 
+work, I'd really appreciate it.  I'd love to help, but I've never delved 
+into the ieee1394 code, just USB code mostly.  I started to debug it, but 
+my system does a hard lock up (i.e. caps lock stops working) half of the 
+time when I plug the drive in.
 
---- a/drivers/ieee1394/eth1394.c
-+++ b/drivers/ieee1394/eth1394.c
-@@ -98,7 +98,7 @@ struct partial_datagram {
- 	struct list_head list;
- 	u16 dgl;
- 	u16 dg_size;
--	u16 ether_type;
-+	__be16 ether_type;
- 	struct sk_buff *skb;
- 	char *pbuf;
- 	struct list_head frag_info;
-@@ -774,7 +774,7 @@ static int ether1394_rebuild_header(stru
- 	default:
- 		ETH1394_PRINT(KERN_DEBUG, dev->name,
- 			      "unable to resolve type %04x addresses.\n",
--			      eth->h_proto);
-+			      ntohs(eth->h_proto));
- 		break;
- 	}
- 
-@@ -791,7 +791,7 @@ static int ether1394_header_parse(struct
- 
- static int ether1394_header_cache(struct neighbour *neigh, struct hh_cache *hh)
- {
--	unsigned short type = hh->hh_type;
-+	__be16 type = hh->hh_type;
- 	struct eth1394hdr *eth = (struct eth1394hdr*)(((u8*)hh->hh_data) +
- 						      (16 - ETH1394_HLEN));
- 	struct net_device *dev = neigh->dev;
-@@ -832,8 +832,8 @@ static int ether1394_mac_addr(struct net
-  ******************************************/
- 
- /* Copied from net/ethernet/eth.c */
--static inline u16 ether1394_type_trans(struct sk_buff *skb,
--				       struct net_device *dev)
-+static inline __be16 ether1394_type_trans(struct sk_buff *skb,
-+					  struct net_device *dev)
- {
- 	struct eth1394hdr *eth;
- 	unsigned char *rawp;
-@@ -867,19 +867,19 @@ static inline u16 ether1394_type_trans(s
- 
- /* Parse an encapsulated IP1394 header into an ethernet frame packet.
-  * We also perform ARP translation here, if need be.  */
--static inline u16 ether1394_parse_encap(struct sk_buff *skb,
-+static inline __be16 ether1394_parse_encap(struct sk_buff *skb,
- 					struct net_device *dev,
- 					nodeid_t srcid, nodeid_t destid,
--					u16 ether_type)
-+					__be16 ether_type)
- {
- 	struct eth1394_priv *priv = netdev_priv(dev);
--	u64 dest_hw;
--	unsigned short ret = 0;
-+	__be64 dest_hw;
-+	__be16 ret = 0;
- 
- 	/* Setup our hw addresses. We use these to build the
- 	 * ethernet header.  */
- 	if (destid == (LOCAL_BUS | ALL_NODES))
--		dest_hw = ~0ULL;  /* broadcast */
-+		dest_hw = cpu_to_be64(~0ULL);  /* broadcast */
- 	else
- 		dest_hw = cpu_to_be64((((u64)priv->host->csr.guid_hi) << 32) |
- 				      priv->host->csr.guid_lo);
-@@ -943,7 +943,7 @@ static inline u16 ether1394_parse_encap(
- 	}
- 
- 	/* Now add the ethernet header. */
--	if (dev->hard_header (skb, dev, __constant_ntohs (ether_type),
-+	if (dev->hard_header (skb, dev, ntohs (ether_type),
- 			      &dest_hw, NULL, skb->len) >= 0)
- 		ret = ether1394_type_trans(skb, dev);
- 
-@@ -1104,7 +1104,7 @@ static int ether1394_data_handler(struct
- 	unsigned long flags;
- 	struct eth1394_priv *priv = netdev_priv(dev);
- 	union eth1394_hdr *hdr = (union eth1394_hdr *)buf;
--	u16 ether_type = 0;  /* initialized to clear warning */
-+	__be16 ether_type = 0;  /* initialized to clear warning */
- 	int hdr_len;
- 	struct unit_directory *ud = priv->ud_list[NODEID_TO_NODE(srcid)];
- 	struct eth1394_node_info *node_info;
-@@ -1306,7 +1306,7 @@ static int ether1394_write(struct hpsb_h
- 
- static void ether1394_iso(struct hpsb_iso *iso)
- {
--	quadlet_t *data;
-+	__be32 *data;
- 	char *buf;
- 	struct eth1394_host_info *hi;
- 	struct net_device *dev;
-@@ -1330,7 +1330,7 @@ static void ether1394_iso(struct hpsb_is
- 	for (i = 0; i < nready; i++) {
- 		struct hpsb_iso_packet_info *info =
- 			&iso->infos[(iso->first_packet + i) % iso->buf_packets];
--		data = (quadlet_t*) (iso->data_buf.kvirt + info->offset);
-+		data = (__be32*) (iso->data_buf.kvirt + info->offset);
- 
- 		/* skip over GASP header */
- 		buf = (char *)data + 8;
-@@ -1395,7 +1395,7 @@ static inline void ether1394_arp_to_1394
- /* We need to encapsulate the standard header with our own. We use the
-  * ethernet header's proto for our own. */
- static inline unsigned int ether1394_encapsulate_prep(unsigned int max_payload,
--						      int proto,
-+						      __be16 proto,
- 						      union eth1394_hdr *hdr,
- 						      u16 dg_size, u16 dgl)
- {
-@@ -1495,7 +1495,7 @@ static inline int ether1394_prep_write_p
- 
- 	p->header[3] = tx_len << 16;
- 	p->data_size = (tx_len + 3) & ~3;
--	p->data = (quadlet_t*)data;
-+	p->data = (__be32*)data;
- 
- 	return 0;
- }
-@@ -1511,7 +1511,7 @@ static inline void ether1394_prep_gasp_p
- 		| ((priv->broadcast_channel) << 8)
- 		| (TCODE_STREAM_DATA << 4);
- 	p->data_size = length;
--	p->data = ((quadlet_t*)skb->data) - 2;
-+	p->data = ((__be32*)skb->data) - 2;
- 	p->data[0] = cpu_to_be32((priv->host->node_id << 16) |
- 				 ETHER1394_GASP_SPECIFIER_ID_HI);
- 	p->data[1] = __constant_cpu_to_be32((ETHER1394_GASP_SPECIFIER_ID_LO << 24) |
-@@ -1626,7 +1626,7 @@ static int ether1394_tx (struct sk_buff 
- 	gfp_t kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
- 	struct eth1394hdr *eth;
- 	struct eth1394_priv *priv = netdev_priv(dev);
--	int proto;
-+	__be16 proto;
- 	unsigned long flags;
- 	nodeid_t dest_node;
- 	eth1394_tx_type tx_type;
-@@ -1672,7 +1672,7 @@ static int ether1394_tx (struct sk_buff 
- 	if (memcmp(eth->h_dest, dev->broadcast, ETH1394_ALEN) == 0 ||
- 	    proto == __constant_htons(ETH_P_ARP) ||
- 	    (proto == __constant_htons(ETH_P_IP) &&
--	     IN_MULTICAST(__constant_ntohl(skb->nh.iph->daddr)))) {
-+	     IN_MULTICAST(ntohl(skb->nh.iph->daddr)))) {
- 		tx_type = ETH1394_GASP;
- 		dest_node = LOCAL_BUS | ALL_NODES;
- 		max_payload = priv->bc_maxpayload - ETHER1394_GASP_OVERHEAD;
-@@ -1682,7 +1682,7 @@ static int ether1394_tx (struct sk_buff 
- 			priv->bc_dgl++;
- 	} else {
- 		node = eth1394_find_node_guid(&priv->ip_node_list,
--					      be64_to_cpu(*(u64*)eth->h_dest));
-+					      be64_to_cpu(*(__be64*)eth->h_dest));
- 		if (!node) {
- 			ret = -EAGAIN;
- 			goto fail;
---- a/drivers/ieee1394/eth1394.h
-+++ b/drivers/ieee1394/eth1394.h
-@@ -84,7 +84,7 @@ struct eth1394_priv {
- 
- struct eth1394hdr {
- 	unsigned char	h_dest[ETH1394_ALEN];	/* destination eth1394 addr	*/
--	unsigned short	h_proto;		/* packet type ID field	*/
-+	__be16		h_proto;		/* packet type ID field	*/
- }  __attribute__((packed));
- 
- #ifdef __KERNEL__
-@@ -112,7 +112,7 @@ struct eth1394_uf_hdr {
- struct eth1394_uf_hdr {
- 	u16 res:14;
- 	u16 lf:2;
--	u16 ether_type;
-+	__be16 ether_type;
- } __attribute__((packed));
- #else
- #error Unknown bit field type
-@@ -124,7 +124,7 @@ struct eth1394_ff_hdr {
- 	u16 lf:2;
- 	u16 res1:2;
- 	u16 dg_size:12;		/* Datagram size */
--	u16 ether_type;		/* Ethernet packet type */
-+	__be16 ether_type;	/* Ethernet packet type */
- 	u16 dgl;		/* Datagram label */
- 	u16 res2;
- } __attribute__((packed));
-@@ -133,7 +133,7 @@ struct eth1394_ff_hdr {
- 	u16 dg_size:12;
- 	u16 res1:2;
- 	u16 lf:2;
--	u16 ether_type;
-+	__be16 ether_type;
- 	u16 dgl;
- 	u16 res2;
- } __attribute__((packed));
-@@ -214,11 +214,11 @@ struct eth1394_arp {
- 	u16 opcode;		/* ARP Opcode	*/
- 	/* Above is exactly the same format as struct arphdr */
- 
--	u64 s_uniq_id;		/* Sender's 64bit EUI			*/
-+	__be64 s_uniq_id;	/* Sender's 64bit EUI			*/
- 	u8 max_rec;		/* Sender's max packet size		*/
- 	u8 sspd;		/* Sender's max speed			*/
--	u16 fifo_hi;		/* hi 16bits of sender's FIFO addr	*/
--	u32 fifo_lo;		/* lo 32bits of sender's FIFO addr	*/
-+	__be16 fifo_hi;		/* hi 16bits of sender's FIFO addr	*/
-+	__be32 fifo_lo;		/* lo 32bits of sender's FIFO addr	*/
- 	u32 sip;		/* Sender's IP Address			*/
- 	u32 tip;		/* IP Address of requested hw addr	*/
- };
---- a/drivers/ieee1394/ieee1394_core.h
-+++ b/drivers/ieee1394/ieee1394_core.h
-@@ -55,7 +55,7 @@ struct hpsb_packet {
- 	 * also guaranteed to be DMA mappable.
- 	 */
- 	quadlet_t *header;
--	quadlet_t *data;
-+	__be32 *data;
- 	size_t header_size;
- 	size_t data_size;
- 
+I'm using Gentoo with Linux 2.6.14.2 and Low-Latency Desktop Pre-emption. 
+Does turning off pre-emption help when talking to this chip?
 
+-Jeff Hansen
+x@jeffhansen.com
+
+ieee1394: NodeMgr: raw=0xe064a232 irmc=1 cmc=1 isc=1 bmc=0 pmc=0 cyc_clk_acc=100 max_rec=2048 max_rom=1024 gen=3 lspd=2
+ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0011060000009a9a]
+ohci1394: fw-host0: ohci_iso_recv_init: packet-per-buffer mode, DMA buffer is 16 pages (65536 bytes), using 16 blocks, buf_stride 4096, block_irq_interval 1
+sbp2: $Rev: 1334 $ Ben Collins <bcollins@debian.org>
+ieee1394: sbp2: Driver forced to serialize I/O (serialize_io=1)
+ieee1394: sbp2: Try serialize_io=0 for better performance
+ohci1394: fw-host0: IntEvent: 00020010
+ohci1394: fw-host0: irq_handler: Bus reset requested
+ohci1394: fw-host0: Cancel request received
+ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
+ohci1394: fw-host0: IntEvent: 00010000
+ohci1394: fw-host0: SelfID interrupt received (phyid 0, root)
+ohci1394: fw-host0: SelfID packet 0x807f8956 received
+ieee1394: Including SelfID 0x56897f80
+ohci1394: fw-host0: SelfID for this node is 0x807f8956
+ohci1394: fw-host0: SelfID complete
+ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
+ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
+ieee1394: NodeMgr: Processing host reset for knodemgrd_0
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
+ieee1394: send packet at S100: ffff0900 ffc0ffff f0000234 1f0000c0
+ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=2, tcode=0x0, speed=0
+ohci1394: fw-host0: Starting transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=2 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
+ieee1394: send packet local: ffc01540 ffc0ffff f0000400
+ieee1394: received packet: ffc01540 ffc0ffff f0000400
+ieee1394: send packet local: ffc01560 ffc00000 00000000 95480404
+ieee1394: received packet: ffc01560 ffc00000 00000000 95480404
+ieee1394: send packet local: ffc01940 ffc0ffff f0000404
+ieee1394: received packet: ffc01940 ffc0ffff f0000404
+ieee1394: send packet local: ffc01960 ffc00000 00000000 34393331
+ieee1394: received packet: ffc01960 ffc00000 00000000 34393331
+ieee1394: send packet local: ffc01d40 ffc0ffff f0000408
+ieee1394: received packet: ffc01d40 ffc0ffff f0000408
+ieee1394: send packet local: ffc01d60 ffc00000 00000000 32a264e0
+ieee1394: received packet: ffc01d60 ffc00000 00000000 32a264e0
+ieee1394: send packet local: ffc02140 ffc0ffff f000040c
+ieee1394: received packet: ffc02140 ffc0ffff f000040c
+ieee1394: send packet local: ffc02160 ffc00000 00000000 00061100
+ieee1394: received packet: ffc02160 ffc00000 00000000 00061100
+ieee1394: send packet local: ffc02540 ffc0ffff f0000410
+ieee1394: received packet: ffc02540 ffc0ffff f0000410
+ieee1394: send packet local: ffc02560 ffc00000 00000000 9a9a0000
+ieee1394: received packet: ffc02560 ffc00000 00000000 9a9a0000
+ieee1394: send packet local: ffc02950 ffc0ffff f0000400 04000000
+ieee1394: received packet: ffc02950 ffc0ffff f0000400 04000000
+ieee1394: send packet local: ffc02970 ffc00000 00000000 04000000
+ieee1394: received packet: ffc02970 ffc00000 00000000 04000000
+ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+ohci1394: fw-host0: IntEvent: 00020010
+ohci1394: fw-host0: irq_handler: Bus reset requested
+ohci1394: fw-host0: Cancel request received
+ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
+ohci1394: fw-host0: IntEvent: 00010000
+ohci1394: fw-host0: SelfID interrupt received (phyid 0, not root)
+ohci1394: fw-host0: SelfID packet 0x807f8994 received
+ieee1394: Including SelfID 0x94897f80
+ohci1394: fw-host0: SelfID for this node is 0x807f8994
+ohci1394: fw-host0: SelfID is inconsistent [0x817f8036/0x3f803fc9]
+ohci1394: fw-host0: SelfID complete
+ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
+ieee1394: SelfIDs failed root check
+ieee1394: Error in SelfID stage, resetting
+ohci1394: fw-host0: IntEvent: 00030010
+ohci1394: fw-host0: irq_handler: Bus reset requested
+ohci1394: fw-host0: Cancel request received
+ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
+ohci1394: fw-host0: SelfID interrupt received (phyid 0, not root)
+ohci1394: fw-host0: SelfID packet 0x807f8996 received
+ieee1394: Including SelfID 0x96897f80
+ohci1394: fw-host0: SelfID for this node is 0x807f8996
+ohci1394: fw-host0: SelfID packet 0x817f8070 received
+ieee1394: Including SelfID 0x70807f81
+ohci1394: fw-host0: SelfID complete
+ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
+ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
+ieee1394: NodeMgr: Processing host reset for knodemgrd_0
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
+ieee1394: send packet at S100: ffff0d00 ffc0ffff f0000234 1f0000c0
+ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3, tcode=0x0, speed=0
+ohci1394: fw-host0: Starting transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=3 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
+ieee1394: send packet at S400: ffc11d40 ffc0ffff f0000408
+ohci1394: fw-host0: Inserting packet for node 0-01:1023, tlabel=7, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x0000801D
+ohci1394: fw-host0: Packet sent to node 1 tcode=0x4 tLabel=7 ack=0x1D spd=0 data=0x00000000 ctx=0
+ieee1394: impossible ack_data_error from node 65473 (tcode 4)
+ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
+ieee1394: send packet at S100: 00800000 ff7fffff
+ohci1394: fw-host0: Inserting packet for node 0-00:0000, tlabel=0, tcode=0x0, speed=0
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 0 tcode=0xE tLabel=0 ack=0x11 spd=0 data=0x00000000 ctx=0
+ohci1394: fw-host0: IntEvent: 00030010
+ohci1394: fw-host0: irq_handler: Bus reset requested
+ohci1394: fw-host0: Cancel request received
+ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
+ohci1394: fw-host0: SelfID interrupt received (phyid 1, root)
+ohci1394: fw-host0: SelfID packet 0x807f8060 received
+ieee1394: Including SelfID 0x60807f80
+ohci1394: fw-host0: SelfID packet 0x817f89d6 received
+ieee1394: Including SelfID 0xd6897f81
+ohci1394: fw-host0: SelfID for this node is 0x817f89d6
+ohci1394: fw-host0: SelfID complete
+ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
+ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC1 node_id: 0xFFC1
+ohci1394: fw-host0: Cycle master enabled
+ieee1394: NodeMgr: Processing host reset for knodemgrd_0
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
+ieee1394: send packet at S100: ffff1100 ffc1ffff f0000234 1f0000c0
+ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=4, tcode=0x0, speed=0
+ohci1394: fw-host0: Starting transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=4 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
+ieee1394: send packet at S100: 01800000 fe7fffff
+ohci1394: fw-host0: Inserting packet for node 0-00:0000, tlabel=0, tcode=0x0, speed=0
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
+ohci1394: fw-host0: Packet sent to node 0 tcode=0xE tLabel=0 ack=0x11 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc02d40 ffc1ffff f0000400
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=11, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x0000801D
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=11 ack=0x1D spd=0 data=0x00000000 ctx=0
+ieee1394: impossible ack_data_error from node 65472 (tcode 4)
+ieee1394: send packet at S400: ffc03140 ffc1ffff f0000400
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=12, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=12 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc03540 ffc1ffff f0000400
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=13, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=13 ack=0x12 spd=0 data=0x00000000 ctx=0
+ohci1394: fw-host0: IntEvent: 00000020
+ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=13
+ieee1394: received packet: ffc13560 ffc00000 00000000 a7852404
+ieee1394: send packet at S400: ffc03940 ffc1ffff f0000404
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=14, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=14 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc03d40 ffc1ffff f0000404
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=15, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=15 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc04140 ffc1ffff f0000404
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=16, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=16 ack=0x12 spd=0 data=0x00000000 ctx=0
+ohci1394: fw-host0: IntEvent: 00000020
+ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=16
+ieee1394: received packet: ffc14160 ffc00000 00000000 34393331
+ieee1394: send packet at S400: ffc04540 ffc1ffff f0000408
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=17, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=17 ack=0x12 spd=0 data=0x00000000 ctx=0
+ohci1394: fw-host0: IntEvent: 00000020
+ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
+ohci1394: fw-host0: Single packet rcv'd
+ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=17
+ieee1394: received packet: ffc14560 ffc00000 00000000 0050ff00
+ieee1394: send packet at S400: ffc04940 ffc1ffff f000040c
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=18, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=18 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc04d40 ffc1ffff f000040c
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=19, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=19 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: send packet at S400: ffc05140 ffc1ffff f000040c
+ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=20, tcode=0x4, speed=2
+ohci1394: fw-host0: Waking transmit DMA ctx=0
+ohci1394: fw-host0: IntEvent: 00000001
+ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
+ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=20 ack=0x12 spd=0 data=0x00000000 ctx=0
+ieee1394: Error parsing configrom for node 0-00:1023
+ieee1394: send packet local: ffc12140 ffc1ffff f0000400
+ieee1394: received packet: ffc12140 ffc1ffff f0000400
+ieee1394: send packet local: ffc12160 ffc10000 00000000 95480404
+ieee1394: received packet: ffc12160 ffc10000 00000000 95480404
+ieee1394: send packet local: ffc12540 ffc1ffff f0000404
+ieee1394: received packet: ffc12540 ffc1ffff f0000404
+ieee1394: send packet local: ffc12560 ffc10000 00000000 34393331
+ieee1394: received packet: ffc12560 ffc10000 00000000 34393331
+ieee1394: send packet local: ffc12940 ffc1ffff f0000408
+ieee1394: received packet: ffc12940 ffc1ffff f0000408
+ieee1394: send packet local: ffc12960 ffc10000 00000000 32a264e0
+ieee1394: received packet: ffc12960 ffc10000 00000000 32a264e0
+ieee1394: send packet local: ffc12d40 ffc1ffff f000040c
+ieee1394: received packet: ffc12d40 ffc1ffff f000040c
+ieee1394: send packet local: ffc12d60 ffc10000 00000000 00061100
+ieee1394: received packet: ffc12d60 ffc10000 00000000 00061100
+ieee1394: send packet local: ffc13140 ffc1ffff f0000410
+ieee1394: received packet: ffc13140 ffc1ffff f0000410
+ieee1394: send packet local: ffc13160 ffc10000 00000000 9a9a0000
+ieee1394: received packet: ffc13160 ffc10000 00000000 9a9a0000
+ieee1394: send packet local: ffc13550 ffc1ffff f0000400 04000000
+ieee1394: received packet: ffc13550 ffc1ffff f0000400 04000000
+ieee1394: send packet local: ffc13570 ffc10000 00000000 04000000
+ieee1394: received packet: ffc13570 ffc10000 00000000 04000000
+ieee1394: Node changed: 0-00:1023 -> 0-01:1023
 
 
 
