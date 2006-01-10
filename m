@@ -1,270 +1,89 @@
-From: Jeff Hansen <x@jeffhansen.com>
-Reply-To: Jeff Hansen <x@jeffhansen.com>
-Subject: PL3507 and 2.6.14
-Message-ID: <Pine.LNX.4.64.0601102048320.8624@ren>
+Message-ID: <43C4509A.2040002@Nomadics.com>
+From: Virgil Smith <Virgil@Nomadics.com>
 MIME-Version: 1.0
+Subject: Re: sbp2 address space
+References: <43BFAEE9.7090707@s5r6.in-berlin.de> <43C28E9F.3050903@Nomadics.com> <43C2D00A.6000802@s5r6.in-berlin.de>
+In-Reply-To: <43C2D00A.6000802@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 10 20:00:01 2006
-Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Tue Jan 10 16:27:01 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Hello,
 
-I just bought an IO Gear ION External Hard Drive, and unfortunately it 
-uses the PL3507 chip for its USB and Firewire interfaces.  I upgraded the 
-firmware on the chip to the latest (it has a date of November 2005), but 
-to no avail on the IEEE 1394 interface.  It works fine with USB 2, but I 
-get the following messages when using IEEE 1394.
+Stefan Richter wrote:
 
-If anyone could give any pointers or any particular firmware versions that 
-work, I'd really appreciate it.  I'd love to help, but I've never delved 
-into the ieee1394 code, just USB code mostly.  I started to debug it, but 
-my system does a hard lock up (i.e. caps lock stops working) half of the 
-time when I plug the drive in.
+> Virgil Smith wrote:
+>
+>> Why not implement a more complete solution, by adding functions for 
+>> allocating address space at run time rather than hardcoding addresses?
+>
+(...)
 
-I'm using Gentoo with Linux 2.6.14.2 and Low-Latency Desktop Pre-emption. 
-Does turning off pre-emption help when talking to this chip?
+> *But* do we actually need to allocate (and deallocate) address ranges 
+> in physical range? Doesn't it suffice to merely check whether a 
+> certain address range is within physical range?
+>
+> IOW, do applications require *exclusive* use of address ranges in 
+> physical range?
 
--Jeff Hansen
-x@jeffhansen.com
+Right, physical range addresses have to match host physical memory 
+addresses, and using physical DMA should save you a memory copy.  So, 
+right, the interface would be more along the lines of here's a callback 
+to use, or here's a host memory range to use, return me the 1394 address 
+I should use.  Then if phys dma can be used and no callback notification 
+is requested, the core would be free to either return the appropriate 
+phys dma address, or arrange for a callback that will perform the memory 
+copy and return a non-phys dma address.
 
-ieee1394: NodeMgr: raw=0xe064a232 irmc=1 cmc=1 isc=1 bmc=0 pmc=0 cyc_clk_acc=100 max_rec=2048 max_rom=1024 gen=3 lspd=2
-ieee1394: Host added: ID:BUS[0-01:1023]  GUID[0011060000009a9a]
-ohci1394: fw-host0: ohci_iso_recv_init: packet-per-buffer mode, DMA buffer is 16 pages (65536 bytes), using 16 blocks, buf_stride 4096, block_irq_interval 1
-sbp2: $Rev: 1334 $ Ben Collins <bcollins@debian.org>
-ieee1394: sbp2: Driver forced to serialize I/O (serialize_io=1)
-ieee1394: sbp2: Try serialize_io=0 for better performance
-ohci1394: fw-host0: IntEvent: 00020010
-ohci1394: fw-host0: irq_handler: Bus reset requested
-ohci1394: fw-host0: Cancel request received
-ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
-ohci1394: fw-host0: IntEvent: 00010000
-ohci1394: fw-host0: SelfID interrupt received (phyid 0, root)
-ohci1394: fw-host0: SelfID packet 0x807f8956 received
-ieee1394: Including SelfID 0x56897f80
-ohci1394: fw-host0: SelfID for this node is 0x807f8956
-ohci1394: fw-host0: SelfID complete
-ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
-ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
-ieee1394: NodeMgr: Processing host reset for knodemgrd_0
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
-ieee1394: send packet at S100: ffff0900 ffc0ffff f0000234 1f0000c0
-ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=2, tcode=0x0, speed=0
-ohci1394: fw-host0: Starting transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
-ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=2 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
-ieee1394: send packet local: ffc01540 ffc0ffff f0000400
-ieee1394: received packet: ffc01540 ffc0ffff f0000400
-ieee1394: send packet local: ffc01560 ffc00000 00000000 95480404
-ieee1394: received packet: ffc01560 ffc00000 00000000 95480404
-ieee1394: send packet local: ffc01940 ffc0ffff f0000404
-ieee1394: received packet: ffc01940 ffc0ffff f0000404
-ieee1394: send packet local: ffc01960 ffc00000 00000000 34393331
-ieee1394: received packet: ffc01960 ffc00000 00000000 34393331
-ieee1394: send packet local: ffc01d40 ffc0ffff f0000408
-ieee1394: received packet: ffc01d40 ffc0ffff f0000408
-ieee1394: send packet local: ffc01d60 ffc00000 00000000 32a264e0
-ieee1394: received packet: ffc01d60 ffc00000 00000000 32a264e0
-ieee1394: send packet local: ffc02140 ffc0ffff f000040c
-ieee1394: received packet: ffc02140 ffc0ffff f000040c
-ieee1394: send packet local: ffc02160 ffc00000 00000000 00061100
-ieee1394: received packet: ffc02160 ffc00000 00000000 00061100
-ieee1394: send packet local: ffc02540 ffc0ffff f0000410
-ieee1394: received packet: ffc02540 ffc0ffff f0000410
-ieee1394: send packet local: ffc02560 ffc00000 00000000 9a9a0000
-ieee1394: received packet: ffc02560 ffc00000 00000000 9a9a0000
-ieee1394: send packet local: ffc02950 ffc0ffff f0000400 04000000
-ieee1394: received packet: ffc02950 ffc0ffff f0000400 04000000
-ieee1394: send packet local: ffc02970 ffc00000 00000000 04000000
-ieee1394: received packet: ffc02970 ffc00000 00000000 04000000
-ieee1394: Node changed: 0-01:1023 -> 0-00:1023
-ohci1394: fw-host0: IntEvent: 00020010
-ohci1394: fw-host0: irq_handler: Bus reset requested
-ohci1394: fw-host0: Cancel request received
-ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
-ohci1394: fw-host0: IntEvent: 00010000
-ohci1394: fw-host0: SelfID interrupt received (phyid 0, not root)
-ohci1394: fw-host0: SelfID packet 0x807f8994 received
-ieee1394: Including SelfID 0x94897f80
-ohci1394: fw-host0: SelfID for this node is 0x807f8994
-ohci1394: fw-host0: SelfID is inconsistent [0x817f8036/0x3f803fc9]
-ohci1394: fw-host0: SelfID complete
-ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
-ieee1394: SelfIDs failed root check
-ieee1394: Error in SelfID stage, resetting
-ohci1394: fw-host0: IntEvent: 00030010
-ohci1394: fw-host0: irq_handler: Bus reset requested
-ohci1394: fw-host0: Cancel request received
-ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
-ohci1394: fw-host0: SelfID interrupt received (phyid 0, not root)
-ohci1394: fw-host0: SelfID packet 0x807f8996 received
-ieee1394: Including SelfID 0x96897f80
-ohci1394: fw-host0: SelfID for this node is 0x807f8996
-ohci1394: fw-host0: SelfID packet 0x817f8070 received
-ieee1394: Including SelfID 0x70807f81
-ohci1394: fw-host0: SelfID complete
-ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
-ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC0 node_id: 0xFFC0
-ieee1394: NodeMgr: Processing host reset for knodemgrd_0
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
-ieee1394: send packet at S100: ffff0d00 ffc0ffff f0000234 1f0000c0
-ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3, tcode=0x0, speed=0
-ohci1394: fw-host0: Starting transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
-ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=3 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
-ieee1394: send packet at S400: ffc11d40 ffc0ffff f0000408
-ohci1394: fw-host0: Inserting packet for node 0-01:1023, tlabel=7, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x0000801D
-ohci1394: fw-host0: Packet sent to node 1 tcode=0x4 tLabel=7 ack=0x1D spd=0 data=0x00000000 ctx=0
-ieee1394: impossible ack_data_error from node 65473 (tcode 4)
-ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-ieee1394: send packet at S100: 00800000 ff7fffff
-ohci1394: fw-host0: Inserting packet for node 0-00:0000, tlabel=0, tcode=0x0, speed=0
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
-ohci1394: fw-host0: Packet sent to node 0 tcode=0xE tLabel=0 ack=0x11 spd=0 data=0x00000000 ctx=0
-ohci1394: fw-host0: IntEvent: 00030010
-ohci1394: fw-host0: irq_handler: Bus reset requested
-ohci1394: fw-host0: Cancel request received
-ohci1394: fw-host0: Got RQPkt interrupt status=0x00008409
-ohci1394: fw-host0: SelfID interrupt received (phyid 1, root)
-ohci1394: fw-host0: SelfID packet 0x807f8060 received
-ieee1394: Including SelfID 0x60807f80
-ohci1394: fw-host0: SelfID packet 0x817f89d6 received
-ieee1394: Including SelfID 0xd6897f81
-ohci1394: fw-host0: SelfID for this node is 0x817f89d6
-ohci1394: fw-host0: SelfID complete
-ohci1394: fw-host0: PhyReqFilter=ffffffffffffffff
-ieee1394: selfid_complete called with successful SelfID stage ... irm_id: 0xFFC1 node_id: 0xFFC1
-ohci1394: fw-host0: Cycle master enabled
-ieee1394: NodeMgr: Processing host reset for knodemgrd_0
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Got phy packet ctx=0 ... discarded
-ieee1394: send packet at S100: ffff1100 ffc1ffff f0000234 1f0000c0
-ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=4, tcode=0x0, speed=0
-ohci1394: fw-host0: Starting transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
-ohci1394: fw-host0: Packet sent to node 63 tcode=0x0 tLabel=4 ack=0x11 spd=0 data=0x1F0000C0 ctx=0
-ieee1394: send packet at S100: 01800000 fe7fffff
-ohci1394: fw-host0: Inserting packet for node 0-00:0000, tlabel=0, tcode=0x0, speed=0
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008011
-ohci1394: fw-host0: Packet sent to node 0 tcode=0xE tLabel=0 ack=0x11 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc02d40 ffc1ffff f0000400
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=11, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x0000801D
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=11 ack=0x1D spd=0 data=0x00000000 ctx=0
-ieee1394: impossible ack_data_error from node 65472 (tcode 4)
-ieee1394: send packet at S400: ffc03140 ffc1ffff f0000400
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=12, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=12 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc03540 ffc1ffff f0000400
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=13, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=13 ack=0x12 spd=0 data=0x00000000 ctx=0
-ohci1394: fw-host0: IntEvent: 00000020
-ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=13
-ieee1394: received packet: ffc13560 ffc00000 00000000 a7852404
-ieee1394: send packet at S400: ffc03940 ffc1ffff f0000404
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=14, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=14 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc03d40 ffc1ffff f0000404
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=15, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=15 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc04140 ffc1ffff f0000404
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=16, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=16 ack=0x12 spd=0 data=0x00000000 ctx=0
-ohci1394: fw-host0: IntEvent: 00000020
-ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=16
-ieee1394: received packet: ffc14160 ffc00000 00000000 34393331
-ieee1394: send packet at S400: ffc04540 ffc1ffff f0000408
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=17, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=17 ack=0x12 spd=0 data=0x00000000 ctx=0
-ohci1394: fw-host0: IntEvent: 00000020
-ohci1394: fw-host0: Got RSPkt interrupt status=0x00008451
-ohci1394: fw-host0: Single packet rcv'd
-ohci1394: fw-host0: Packet received from node 0 ack=0x11 spd=2 tcode=0x6 length=20 ctx=0 tlabel=17
-ieee1394: received packet: ffc14560 ffc00000 00000000 0050ff00
-ieee1394: send packet at S400: ffc04940 ffc1ffff f000040c
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=18, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=18 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc04d40 ffc1ffff f000040c
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=19, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=19 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: send packet at S400: ffc05140 ffc1ffff f000040c
-ohci1394: fw-host0: Inserting packet for node 0-00:1023, tlabel=20, tcode=0x4, speed=2
-ohci1394: fw-host0: Waking transmit DMA ctx=0
-ohci1394: fw-host0: IntEvent: 00000001
-ohci1394: fw-host0: Got reqTxComplete interrupt status=0x00008012
-ohci1394: fw-host0: Packet sent to node 0 tcode=0x4 tLabel=20 ack=0x12 spd=0 data=0x00000000 ctx=0
-ieee1394: Error parsing configrom for node 0-00:1023
-ieee1394: send packet local: ffc12140 ffc1ffff f0000400
-ieee1394: received packet: ffc12140 ffc1ffff f0000400
-ieee1394: send packet local: ffc12160 ffc10000 00000000 95480404
-ieee1394: received packet: ffc12160 ffc10000 00000000 95480404
-ieee1394: send packet local: ffc12540 ffc1ffff f0000404
-ieee1394: received packet: ffc12540 ffc1ffff f0000404
-ieee1394: send packet local: ffc12560 ffc10000 00000000 34393331
-ieee1394: received packet: ffc12560 ffc10000 00000000 34393331
-ieee1394: send packet local: ffc12940 ffc1ffff f0000408
-ieee1394: received packet: ffc12940 ffc1ffff f0000408
-ieee1394: send packet local: ffc12960 ffc10000 00000000 32a264e0
-ieee1394: received packet: ffc12960 ffc10000 00000000 32a264e0
-ieee1394: send packet local: ffc12d40 ffc1ffff f000040c
-ieee1394: received packet: ffc12d40 ffc1ffff f000040c
-ieee1394: send packet local: ffc12d60 ffc10000 00000000 00061100
-ieee1394: received packet: ffc12d60 ffc10000 00000000 00061100
-ieee1394: send packet local: ffc13140 ffc1ffff f0000410
-ieee1394: received packet: ffc13140 ffc1ffff f0000410
-ieee1394: send packet local: ffc13160 ffc10000 00000000 9a9a0000
-ieee1394: received packet: ffc13160 ffc10000 00000000 9a9a0000
-ieee1394: send packet local: ffc13550 ffc1ffff f0000400 04000000
-ieee1394: received packet: ffc13550 ffc1ffff f0000400 04000000
-ieee1394: send packet local: ffc13570 ffc10000 00000000 04000000
-ieee1394: received packet: ffc13570 ffc10000 00000000 04000000
-ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+However, this brings up a problem with the alignment parameter.  If the 
+specified host memory range itself violates the alignment constraint 
+then phys dma cannot be used and the core must fall back on a memory 
+copying callback to satisfy the request.  Actually, it is a little more 
+complicated than that, because an "intelligent" client driver (e.g. 
+sbp2) would need to break "large" user mode supplied buffers down into 
+separate contiguous blocks and may separate off short sections at the 
+start and end of the "buffer" to resolve alignment issues.
+
+This also, leaves the question of what raw1394 clients should do.  A 
+user mode client cannot know the physical addresses of its buffers, but 
+only the virtual addresses.  raw1394 helping out by returning a list of 
+physical address ranges corresponding to a given user mode buffer may 
+not be a particularly agreeable interface.
+
+So... It would be handy for raw1394 clients at least, if a function was 
+provided that would setup an address range, of a particular size, 
+alignment, and suitable for physical dma.  However, for other uses it 
+would be better to just check if a given address range is suitable for 
+physical dma.
+
+(...)
+
+> Another difficult problem would be filtering of physical DMA based on 
+> node IDs. Among else it would require further interface extensions 
+> beyond what I listed above.
+
+I think that filtering phys dma based on node identity is probably 
+pointless.  Such a scheme could never be secure from intentional attacks 
+because 1394 lacks an authentication scheme.  So, there is no way to 
+keep black hats from just lying about the device identity or interface.  
+That still leaves the question of defective devices, but if a device has 
+developed some tendency to produce (semi-)random traffic then it should 
+be completely blocked rather than just blocking physical DMA.  Of course 
+I don't recall how one would go about that via OHCI.
+
+However, I suppose if one has a device that insists on predefined 
+addresses on the PC side it might be handy to disable phys dma for just 
+that device.  Such a device would be troublesome if the host side driver 
+needed notifications of address range accesses, or if the driver could 
+not allocate that particular range in physical memory.  Hmm.
+
+
+(...)
+
+
 
 
 
