@@ -1,69 +1,103 @@
-Message-ID: <43C572AF.8000206@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <b6fcc0a0601111240j64309ba0t7ee73b069e3289a1@mail.gmail.com>
+From: Alexey Dobriyan <adobriyan@gmail.com>
+Subject: Re: [PATCH] eth1394: endian annotations
 MIME-Version: 1.0
-Subject: mdelay in ohci1394's interrupt handler (was Re: Init failure)
-References: <43A4A8D1.2060906@eagercon.com>
-In-Reply-To: <43A4A8D1.2060906@eagercon.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Jan 11 13:05:04 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Jan 11 12:42:01 2006
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Michael Eager <eager@eagercon.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Al Viro <viro@zeniv.linux.org.uk>, linux1394-devel@lists.sourceforge.net
 
-Michael Eager wrote to linux1394-user on 2005-12-18:
-> I'm running FC3 2.6.12-1.1381_FC3smp.  During boot, I
-> get the following messages:
-> 
-> ieee1394: Initialized config rom entry `ip1394'
-> ohci1394: $Rev: 1250 $ Ben Collins <bcollins@debian.org>
-> ohci1394: fw-host0: Unexpected PCI resource length of 1000!
-> ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[177]  
-> MMIO=[f3000000-f30007ff]  Ma
-> x Packet=[1024]
-> . . .
-> Badness in ohci_hw_csr_reg at drivers/ieee1394/ohci1394.c:3185 (Not 
-> tainted)
->  [<f8a5bd10>] ohci_hw_csr_reg+0xad/0xaf [ohci1394]
->  [<f8aacd1c>] host_reset+0x11a/0x126 [ieee1394]
->  [<f8aac529>] highlevel_host_reset+0x3b/0x49 [ieee1394]
->  [<f8a5abe3>] ohci_irq_handler+0x580/0x71d [ohci1394]
->  [<c01431b0>] handle_IRQ_event+0x31/0x62
->  [<c014329f>] __do_IRQ+0xbe/0x10f
->  [<c0106570>] do_IRQ+0x50/0x89
->  =======================
+[sorry for formatting problems, I'm forced to post this via web interface]
 
-When searching the web for "Badness in ohci_hw_csr_reg" I got the 
-impression it might be a specific problem of Fedora/RedHat kernels. But 
-when looking through the code, it looks actually like a general problem.
+On Wed, Jan 11, 2006 at 07:17:05PM +0100, Stefan Richter wrote:
+> Alexey Dobriyan wrote:
+> >Also:
+> >* fix __constant_ntohl(skb->nh.iph->daddr)
+> >* fix __constant_ntohs(ether_type), where ether_type is a function argum=
+ent
+> >* printk shutuplet
 
-The full call trace is actually ohci_irq_handler -> hpsb_selfid_complete 
--> highlevel_host_reset -> host_reset -> {ohci_}hw_csr_reg -> mdelay(1) 
--> WARN_ON(in_irq...).
+> What is it what your patch is doing? (I honestly don't know.)
 
-So the "Badness" message is just a warning about a "suboptimal" 
-implementation, i.e. calling mdelay while in an interrupt handler. At 
-least it does not mean something critical like corruption kernel memory.
+It adds endian annotations which sparse(1) understands.
 
-mdelay(1) is a 1 ms long busy loop and may be called up to 100 times by 
-ohci1394_hw_csr_reg. Interrupt handlers arew supposed to finish as 
-quickly as possible. Work which requires more time should be done 
-outside of interrupt handlers as far as possible.
+> >--- a/drivers/ieee1394/eth1394.c
+> >+++ b/drivers/ieee1394/eth1394.c
+> [...]
+> > 	if (destid =3D=3D (LOCAL_BUS | ALL_NODES))
+> >-		dest_hw =3D ~0ULL;  /* broadcast */
+> >+		dest_hw =3D cpu_to_be64(~0ULL);  /* broadcast */
+> > 	else
+> > 		dest_hw =3D cpu_to_be64((((u64)priv->host->csr.guid_hi) << 32)
+> > 		|
+>
+> Does this have an effect?
 
-csr.c::host_reset uses {ohci_}hw_csr_reg to allocate channel 31 which is 
-the default broadcast channel. This is only done if the local node is 
-IRM. Question to the fellow 1394 developers: Couldn't/ shouldn't we move 
-this functionality into nodemgr?
+Yes. This change shuts up a warning. I'm not sure if sparse should
+understand that all-ones is OK regardless of endianness. Right now it
+doesn't. Al?
 
-(If yes, the same code should be removed from csr.c::add_host. 
-hw_csr_reg is also called from csr.c's ARM callbacks but is never called 
-for ohci1394 hosts AFAIU because they handle respective registers 
-autonomously in hardware.)
--- 
-Stefan Richter
--=====-=-==- ---= -=-==
-http://arcgraph.de/sr/
+> >@@ -1306,7 +1306,7 @@ static int ether1394_write(struct hpsb_h
+> >
+> > static void ether1394_iso(struct hpsb_iso *iso)
+> > {
+> >-	quadlet_t *data;
+> >+	__be32 *data;
+>
+> I don't think the interface between eth1394 and the Linux IEEE 1394
+> stack should be touched.
+
+It isn't. gcc sees __be32 as u32. quadlet_t is also u32. sparse sees
+__be32 as __be32 and does more checks.
+
+> >--- a/drivers/ieee1394/eth1394.h
+> >+++ b/drivers/ieee1394/eth1394.h
+
+> >@@ -133,7 +133,7 @@ struct eth1394_ff_hdr {
+> > 	u16 dg_size:12;
+> > 	u16 res1:2;
+> > 	u16 lf:2;
+> >-	u16 ether_type;
+> >+	__be16 ether_type;
+> > 	u16 dgl;
+> > 	u16 res2;
+> > } __attribute__((packed));
+>
+> Why do you mix annotated and plain data types in packed structs?
+
+I haven't done the rest of drivers/ieee1394/ so they will or will not
+change. It's a start of removing noise there.
+
+> >--- a/drivers/ieee1394/ieee1394_core.h
+> >+++ b/drivers/ieee1394/ieee1394_core.h
+> >@@ -55,7 +55,7 @@ struct hpsb_packet {
+> > 	 * also guaranteed to be DMA mappable.
+> > 	 */
+> > 	quadlet_t *header;
+> >-	quadlet_t *data;
+> >+	__be32 *data;
+> > 	size_t header_size;
+> > 	size_t data_size;
+>
+> Did you check where and how hpsb_packet is used?
+
+Yes. The only reference to ->data I can find is
+
+	p->data =3D ((quadlet_t*)skb->data) - 2;
+	p->data[0] =3D cpu_to_be32((priv->host->node_id << 16) |
+ETHER1394_GASP_SPECIFIER_ID_HI);
+	p->data[1] =3D __constant_cpu_to_be32((ETHER1394_GASP_SPECIFIER_ID_LO
+<< 24) | ETHER1394_GASP_VERSION);
+
+> Again, I don't think
+> the interface between eth1394 and the Linux IEEE 1394 stack should be
+> touched.
+
+That's not what I'm doing.
 
 
 
