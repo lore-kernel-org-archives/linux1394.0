@@ -1,95 +1,51 @@
-From: Martin Drab <drab@kepler.fjfi.cvut.cz>
-Subject: Problems with HDD detection over IEEE1394 in 2.6.15-git3
-Message-ID: <Pine.LNX.4.60.0601121640150.1988@kepler.fjfi.cvut.cz>
+Message-ID: <43C58FC9.7080601@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: mdelay in ohci1394's interrupt handler (was Re: Init failure)
+References: <43A4A8D1.2060906@eagercon.com> <43C572AF.8000206@s5r6.in-berlin.de> <43C5785B.1080709@eagercon.com>
+In-Reply-To: <43C5785B.1080709@eagercon.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 12 08:15:03 2006
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Wed Jan 11 15:09:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Michael Eager <eager@eagercon.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+Michael Eager wrote:
+> OK, so the "Badness" doesn't appear to be related to the problem
+> connecting to the device.
+> 
+> There seems to be a problem in initialization:
+> gscanbus gives:
+>    GUID: 0x2323232323232323
+>    Node Capabilities: 0x000083C0
+>    Vendor ID: 0x00232323
+>    Unit Spec ID: 0x0000005E
+>    Unit SW Version: 0x00000001
+>    Model ID: 0x00000000
+>    Nr. Textual Leafes: 1
+> 
+> GUID and Vendor ID seem garbled.
+> 
 
-does anybody know what could this mean?
+The warning and stack dump are of course unrelated to the problems (1. 
+bogus GUID and vendor ID, 2. inability to access a Nicon ED 4000 
+scanner). The delay in ohci_hw_csr_reg is probably also unrelated. If 
+you want to verify this, you can comment the entire for(){} loop out of 
+ohci_hw_csr_reg. The reading of OHCI1394_CSRControl is not necessary to 
+complete the operation, it is only necessary to wait for the moment 
+*when* the operation was completed. But the code path which triggers the 
+Badness (host_rest) does not really need to wait for it. Other code 
+paths probably do though.
 
-------------------------------------
-[10250.028546] ieee1394: Error parsing configrom for node 0-00:1023
-[10250.028664] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-[10257.011264] ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[0010100300002a25]
-[10257.017174] scsi2 : SBP-2 IEEE-1394
-[10257.996182] ieee1394: sbp2: Logged into SBP-2 device
-[10257.996228] ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-[10257.997361]   Vendor: Initio    Model: Maxtor 7Y250P0    Rev: 4.56
-[10257.997369]   Type:   Direct-Access                      ANSI SCSI revision: 00
-[10257.999410] SCSI device sda: 490234752 512-byte hdwr sectors (251000 MB)
-[10258.000529] sda: Write Protect is off
-[10258.000533] sda: Mode Sense: 86 0b 00 02
-[10284.640298] ieee1394: sbp2: aborting sbp2 command
-[10284.640303] sd 2:0:0:0:
-[10284.640305]         command: Mode Sense (10): 5a 00 08 00 00 00 00 00 54 00
-[10284.640317] ieee1394: sbp2: hpsb_node_write failed.
-[10284.640318]
-[10284.640322] ieee1394: sbp2: Bus reset in progress - rejecting command
-[10284.640327] ieee1394: sbp2: reset requested
-[10284.640329] ieee1394: sbp2: Generating sbp2 fetch agent reset
-[10284.640332] ieee1394: sbp2: hpsb_node_write failed.
-[10284.640334]
-[10284.640336] ieee1394: sbp2: Bus reset in progress - rejecting command
-[10284.640340] sd 2:0:0:0: scsi: Device offlined - not ready after error recovery
-[10284.640354] sda: got wrong page
-[10284.640356] sda: assuming drive cache: write through
-[10284.641205] sd 2:0:0:0: Attached scsi disk sda
-[10285.552299] ieee1394: Error parsing configrom for node 0-00:1023
-[10285.552446] ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0010100300002a25]
-------------------------------------
-
-I'm getting this with kernel 2.6.15-git3 whenever I insert an external HDD 
-in a ViPower IEEE1394 to IDE box. The IEEE1394 controller is
-
-00:0b.2 FireWire (IEEE 1394): Ricoh Co Ltd R5C552 IEEE 1394 Controller (rev 02)
-00:0b.2 Class 0c00: 1180:0552 (rev 02) (prog-if 10)
-        Subsystem: 1025:0046
-
-I didn't try this for quite a while, but if I remember correctly, it used 
-to work with older kernels (I'm not exactly sure with which ones at this 
-point, but I may try to find out, in case someone would be interested).
-
-The same device works with the following controller and the same kernel 
-version (though the former one is a x86_64 and the latter one is just x86 
-system, but it's probably irrelevant):
-
-04:00.4 FireWire (IEEE 1394): ALi Corporation M5253 P1394 OHCI 1.1 Controller
-04:00.4 Class 0c00: 10b9:5253 (prog-if 10)
-        Subsystem: 10b9:5253
-
-There it looks like this:
-
--------------------------------------
-[4298607.659000] ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-[4298608.587000] ieee1394: Error parsing configrom for node 0-00:1023
-[4298608.587000] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-[4298615.991000] ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0010100300002a25]
-[4298616.118000] scsi4 : SBP-2 IEEE-1394
-[4298617.222000] ieee1394: sbp2: Logged into SBP-2 device
-[4298617.222000] ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-[4298617.223000]   Vendor: Initio    Model: Maxtor 7Y250P0    Rev: 4.56
-[4298617.223000]   Type:   Direct-Access                      ANSI SCSI revision: 00
-[4298617.225000] SCSI device sdd: 490234752 512-byte hdwr sectors (251000 MB)
-[4298617.226000] sdd: Write Protect is off
-[4298617.226000] sdd: Mode Sense: 86 0b 00 02
-[4298617.228000] sdd: got wrong page
-[4298617.228000] sdd: assuming drive cache: write through
-[4298617.230000] SCSI device sdd: 490234752 512-byte hdwr sectors (251000 MB)
-[4298617.231000] sdd: Write Protect is off
-[4298617.231000] sdd: Mode Sense: 86 0b 00 02
-[4298617.233000] sdd: got wrong page
-[4298617.233000] sdd: assuming drive cache: write through
-[4298617.233000]  sdd: sdd1
-[4298617.255000] sd 4:0:0:0: Attached scsi disk sdd
--------------------------------------
-
-Martin
+Do kernel messages appear in the syslog when you connect the scanner? If 
+not, do messages appear if you compile the 1394 drivers with "excessive 
+debugging output" enabled?
+-- 
+Stefan Richter
+-=====-=-==- ---= -==--
+http://arcgraph.de/sr/
 
 
 
