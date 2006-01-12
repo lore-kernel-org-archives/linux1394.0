@@ -1,81 +1,118 @@
-Message-ID: <43C6EFF6.3020102@s5r6.in-berlin.de>
+Message-ID: <43C6A3B5.6000004@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: sbp2 address space
-References: <43BFAEE9.7090707@s5r6.in-berlin.de>
-In-Reply-To: <43BFAEE9.7090707@s5r6.in-berlin.de>
+Subject: Re: Problems with HDD detection over IEEE1394 in 2.6.15-git3
+References: <Pine.LNX.4.60.0601121640150.1988@kepler.fjfi.cvut.cz>
+In-Reply-To: <Pine.LNX.4.60.0601121640150.1988@kepler.fjfi.cvut.cz>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 12 16:12:05 2006
+Date: Thu Jan 12 10:47:00 2006
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Virgil Smith <Virgil@Nomadics.com>
+To: Martin Drab <drab@kepler.fjfi.cvut.cz>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> sbp2 currently puts its status FIFO at the address range of 
-> 0xfffe_0000_0000 ... 0xfffe_0000_0220
-[...which is in the physical range of some OHCI adapters...]
-> What is the solution?
->  - Modify ohci1394 to keep the physical range below sbp2's status FIFO?
-> Or
->  - move sbp2's status FIFO into the "upper address space" (OHCI 1.1
->    figure 1-2), between 0xffff_0000_0000 and the CSR space, i.e. below
->    0xffff_f000_0000?
+Martin Drab wrote:
+> Hi,
+> 
+> does anybody know what could this mean?
+> 
+> ------------------------------------
+> [10250.028546] ieee1394: Error parsing configrom for node 0-00:1023
+> [10250.028664] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> [10257.011264] ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[0010100300002a25]
+> [10257.017174] scsi2 : SBP-2 IEEE-1394
+> [10257.996182] ieee1394: sbp2: Logged into SBP-2 device
+> [10257.996228] ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+> [10257.997361]   Vendor: Initio    Model: Maxtor 7Y250P0    Rev: 4.56
+> [10257.997369]   Type:   Direct-Access                      ANSI SCSI revision: 00
+> [10257.999410] SCSI device sda: 490234752 512-byte hdwr sectors (251000 MB)
+> [10258.000529] sda: Write Protect is off
+> [10258.000533] sda: Mode Sense: 86 0b 00 02
+> [10284.640298] ieee1394: sbp2: aborting sbp2 command
+> [10284.640303] sd 2:0:0:0:
+> [10284.640305]         command: Mode Sense (10): 5a 00 08 00 00 00 00 00 54 00
+> [10284.640317] ieee1394: sbp2: hpsb_node_write failed.
+> [10284.640318]
+> [10284.640322] ieee1394: sbp2: Bus reset in progress - rejecting command
+> [10284.640327] ieee1394: sbp2: reset requested
+> [10284.640329] ieee1394: sbp2: Generating sbp2 fetch agent reset
+> [10284.640332] ieee1394: sbp2: hpsb_node_write failed.
+> [10284.640334]
+> [10284.640336] ieee1394: sbp2: Bus reset in progress - rejecting command
+> [10284.640340] sd 2:0:0:0: scsi: Device offlined - not ready after error recovery
+> [10284.640354] sda: got wrong page
+> [10284.640356] sda: assuming drive cache: write through
+> [10284.641205] sd 2:0:0:0: Attached scsi disk sda
+> [10285.552299] ieee1394: Error parsing configrom for node 0-00:1023
+> [10285.552446] ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0010100300002a25]
 
-I realized by the comment in sbp2.h that 0xfffe_0000_0000 was 
-deliberately chosen to benefit from posted writes (OHCI 1.1 section 
-3.3.3). I am not sure that this is safe. Sbp2 does not detect and 
-recover from lost writes to the status FIFO. Wouldn't a crowded PCI bus 
-lead to "aborting sbp2 command"s...?
+"Bus reset in progress" and "hpsb_node_write failed" indicate 
+transmission problems on the bus. I may be wrong but I can't see this 
+being a software problem. Although...
 
-I think I will implement several of Virgil's ideas and also address 
-related issues. In particular,
+> I'm getting this with kernel 2.6.15-git3
 
-1. extend ieee1394's low level interface to let host controllers specify
-    features of address ranges (physical DMA capability, also posted
-    writes).
+...when using such a kernel version, anything is possible. (I for one 
+did not even test 2.6.15 yet.)
 
-2. Extend ieee1394' high level interface to allow for allocation of
-    address ranges with special features.
+> whenever I insert an external HDD 
+> in a ViPower IEEE1394 to IDE box. The IEEE1394 controller is
+> 
+> 00:0b.2 FireWire (IEEE 1394): Ricoh Co Ltd R5C552 IEEE 1394 Controller (rev 02)
+> 00:0b.2 Class 0c00: 1180:0552 (rev 02) (prog-if 10)
+>         Subsystem: 1025:0046
+> 
+> I didn't try this for quite a while, but if I remember correctly, it used 
+> to work with older kernels (I'm not exactly sure with which ones at this 
+> point, but I may try to find out, in case someone would be interested).
+> 
+> The same device works with the following controller and the same kernel 
+> version (though the former one is a x86_64 and the latter one is just x86 
+> system, but it's probably irrelevant):
+> 
+> 04:00.4 FireWire (IEEE 1394): ALi Corporation M5253 P1394 OHCI 1.1 Controller
+> 04:00.4 Class 0c00: 10b9:5253 (prog-if 10)
+>         Subsystem: 10b9:5253
+> 
+> There it looks like this:
+> 
+> -------------------------------------
+> [4298607.659000] ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
+> [4298608.587000] ieee1394: Error parsing configrom for node 0-00:1023
+> [4298608.587000] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> [4298615.991000] ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0010100300002a25]
+> [4298616.118000] scsi4 : SBP-2 IEEE-1394
+> [4298617.222000] ieee1394: sbp2: Logged into SBP-2 device
+> [4298617.222000] ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+> [4298617.223000]   Vendor: Initio    Model: Maxtor 7Y250P0    Rev: 4.56
+> [4298617.223000]   Type:   Direct-Access                      ANSI SCSI revision: 00
+> [4298617.225000] SCSI device sdd: 490234752 512-byte hdwr sectors (251000 MB)
+> [4298617.226000] sdd: Write Protect is off
+> [4298617.226000] sdd: Mode Sense: 86 0b 00 02
+> [4298617.228000] sdd: got wrong page
+> [4298617.228000] sdd: assuming drive cache: write through
+> [4298617.230000] SCSI device sdd: 490234752 512-byte hdwr sectors (251000 MB)
+> [4298617.231000] sdd: Write Protect is off
+> [4298617.231000] sdd: Mode Sense: 86 0b 00 02
+> [4298617.233000] sdd: got wrong page
+> [4298617.233000] sdd: assuming drive cache: write through
+> [4298617.233000]  sdd: sdd1
+> [4298617.255000] sd 4:0:0:0: Attached scsi disk sdd
+> -------------------------------------
 
-3. Let sbp2 allocate variable address ranges for its status FIFOs which
-    are guaranteed to reside outside of the physical range. I think they
-    should also reside outside posted writes area.
+The Initio based bridges are a bit special since they announce HDDs as 
+"Direct-Access" devices instead of "Direct-Access-RBC" like by far most 
+other SBP-2 bridges do. On the other hand, the "got wrong page" message 
+shows that the Initio bridge does not behave like Linux' SCSI high-level 
+expects. But so far I know too litle about SCSI command sets to help fix 
+such issues.
 
-4. Let sbp2 check if physical DMA is available for data and ORBs. If
-    not, register the lower 4GB address space as if
-    CONFIG_IEEE1394_SBP2_PHYS_DMA was set. Still crude, but better than
-    the compile option which I will then eliminate.
-
-5. Change ohci1394 to set the physical upper bound to considerably less
-    than 0xffff_0000_0000 on LLCs which feature a programmable physical
-    upper bound. This leaves a range which features posted writes but is
-    not served by the physical response unit.
-
-6. While we are at it, correct the disabling of physical DMA. Virgil
-    commented on that in September.
-
-7. Add a check in ohci_irq_handler() for IntEvent.PostedWriteErr.
-    IMO there should be a warning about this host bus error at least if
-    compiled for excessive debugging output. Same for events like
-    cycleLost.
-
-The essence of step 3 can be implemented before steps 1 and 2. Since it 
-is an overdue bug fix I will start with step 3.
-
-If we disable posted writes for sbp2's status FIFO, we _might_ get rid 
-of some "aborting command" situations at the cost of some asynchronous 
-bandwidth. One reason more to implement gap count optimization. :-)
-
-Whoever is interested in the new features of steps 1 and 2 should follow 
-up and extend raw1394 and libraw1394 to make the features available to 
-user space.
-
-Does anybody have objections, corrections, further ideas?
+However this has nothing to do with the errors you get on the other 
+controller.
 -- 
 Stefan Richter
--=====-=-==- ---= -==-=
+-=====-=-==- ---= -==--
 http://arcgraph.de/sr/
 
 
