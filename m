@@ -1,42 +1,80 @@
-From: "Randy.Dunlap" <rdunlap@xenotime.net>
-Subject: Re: sbp2 address space
-Message-Id: <20060114141210.567eab77.rdunlap@xenotime.net>
-In-Reply-To: <43C2D899.2080302@s5r6.in-berlin.de>
-References: <43BFAEE9.7090707@s5r6.in-berlin.de>
-	<43C2D899.2080302@s5r6.in-berlin.de>
-Mime-Version: 1.0
+Message-ID: <43C950B3.4020507@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: PL3507 and 2.6.14
+References: <Pine.LNX.4.64.0601141051020.8874@ren>
+In-Reply-To: <Pine.LNX.4.64.0601141051020.8874@ren>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 14 14:13:03 2006
-Content-Type: text/plain; charset=US-ASCII
+Date: Sat Jan 14 11:30:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jeff Hansen <x@jeffhansen.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 09 Jan 2006 22:41:45 +0100 Stefan Richter wrote:
-
-> I wrote:
-> > Does PCIe provide a bigger host bus address space than PCI?
+Jeff Hansen wrote:
+> On Sat, 14 Jan 2006, Stefan Richter wrote:
+>> Does Gentoo's kernel contain low latency related patches
+...
+> As far as I know Gentoo doesn't have any patches that relate to pre-emption
+> directly, they're mostly just a lot of oops-fixes.  You can find out more
+> about the Gentoo patches at:
 > 
-> PCIe obviously supports 64bit addressing. Do newer revisions of 
-> conventional PCI support more than 32bit addressing? What about PCI-X? TIA.
+> http://dev.gentoo.org/~dsd/genpatches/
+> 
+>  From what I hear, Gentoo is a lot closer to Linus' kernel than most other
+> distros.
 
-PCI-X allows 32-bit or 64-bit transfers.
-IIRC, PCI conventional supports 64-bit by "DAC" == dual-address cycle,
-basically 2 32-bit transfers.
+Thanks. A very informative site.
 
-> [sbp2 depends on a <= 32bit address space of the host bus. Single-chip 
-> FireWire PCIe adapters are available now but I believe they are merely 
-> based on a PCI FireWire link layer controller plus PCI-PCIe bridge.]
+...
+>> In case there are no messages from sbp2 among them, perhaps
+...
+>> one of the following patches helps:
+...
+> I actually have been using linux1394 from subversion, so (I think) I 
+> already have those patches in my modules.
 
-The PCI specs cost money, else we could just download and read them.  :(
+The Subversion repo is no longer being updated. Several patches which 
+are found in Linux 2.6.14...2.6.16 are not present in this repo. OTOH a 
+last few revisions from the repo went into Linus' tree just recently 
+when 2.6.16 was opened.
 
-Google found some hits, mostly marketing-speak, and this
-1394b PCI-64bit host controller:
-  http://tekgems.com/Products/MJ-FW-PCI-13.htm
+IOW, the sources at svn.linux1394.org are partially newer, partially 
+older than those in Linux 2.6.14.
 
----
-~Randy
+The 1394 kernel drivers are now maintained via Jody's git tree at 
+http://www.kernel.org/git/ --- which has a few disadvantages to a 
+Subversion repo but makes it a bit easier for Andrew and Linus to pull 
+updates.
+
+Since I haven't learned yet how to handle git I am keeping some kind of 
+patch tracker at http://me.in-berlin.de/~s5r6/linux1394/. I am soon 
+going to publish combo patches there which can be used to update 
+released kernels with latest 1394 subsystem code. Through the last 
+several months, "latest" 1394 code fortunately almost always meant 
+"least buggy" 1394 code.
+
+> I actually went back to the pre-emptive kernel (Gentoo's), and used a
+> different physical port on my firewire card, and it appears to be working
+> fine.  The only problem is that the device does not get recognized if I 
+> turn it on while it's plugged in, i.e. I have to turn on the device,
+> *then* plug it in, and it works fine.
+
+You should revert the 1394 sources to what originally came with Gentoo's 
+2.6.14-x. If this does not fix the recognition problem, and I bet it 
+won't, try what I mentioned: the module load parameter (which is 
+actually an awkward workaround) or the patches (of which the broadcast 
+patch is one of the steps to make the workaround obsolete).
+
+> So, it may have just been a crummy port after all.
+> Do you want me to try the stock kernel still?
+
+I suppose there would be no difference to Gentoo's kernel.
+-- 
+Stefan Richter
+-=====-=-==- ---= -===-
+http://arcgraph.de/sr/
 
 
 
