@@ -1,99 +1,42 @@
-From: "Kenny Root" <kenny@the-b.org>
-Subject: packet header and EMI
-Message-ID: <web-4564789@beci.com>
-MIME-Version: 1.0
-Content-Type: multipart/signed; protocol="application/x-pkcs7-signature"; micalg="SHA1"; boundary="_===signed==4564789====beci.com===_"
+Subject: Re: valgrind and raw1394
+From: Damien Douxchamps <damien@douxchamps.net>
+In-Reply-To: <200601260822.k0Q8Mmc13066@mail.macqel.be>
+References: <200601260822.k0Q8Mmc13066@mail.macqel.be>
+Message-Id: <1138277944.14579.7.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 26 06:02:06 2006
+Date: Thu Jan 26 04:49:07 2006
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Philippe De Muyter <phdm@localhost>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-This is a signed S/MIME message
+Hello Philippe,
 
---_===signed==4564789====beci.com===_
-Content-Type: text/plain; charset="utf-8"; format="flowed"
-Content-Transfer-Encoding: 8bit
+On Thu, 2006-01-26 at 09:22 +0100, Philippe De Muyter wrote:
+> Hi all,
+> 
+> Valgrind is a powerful tool to debug memory leaks and accesses to uninitialised
+> memory and probably other things too.
+> 
+> I just spent one day using valgrind trying to debug a possible problem
+> in libdc1394 or in my application to eventually discover it is a design
+> bug in the raw1394 interface.
 
-I want to be able to determine if the MPEG-2 stream I'm 
-receiving from the source will be readable without having 
-to probe the actual stream itself.
+FYI:
 
-Is there a reason that the encryption mode indicator part 
-of the packet header isn't being tracked in raw1394? You 
-can see the packet breakdown in the DTCP 5C whitepaper at 
-http://www.dtcp.com/data/wp_spec.pdf on page 8.
+There was a post related to that problem on the libdc1394-devel list
+some time ago (25 Oct 2005).
 
-I don't know the full spec, but it looks like this field 
-will be sent whenever the tag field is 1 and it would be 
-the best way of determining whether the content is 
-scrambled or not.
+Damien
+-- 
+  _    Damien 'Takahara' Douxchamps, PhD
+ ('-   Post-doctoral investigator
+ //\   Image Processing Group, NAIST
+ V_/_  http://chihara.aist-nara.ac.jp/
 
-Kenny
 
---_===signed==4564789====beci.com===_
-Content-Type: application/x-pkcs7-signature; name="smime.p7s"
-Content-Transfer-Encoding: base64
-Content-Disposition: attachment; filename="smime.p7s"
-
-MIILzwYJKoZIhvcNAQcCoIILwDCCC7wCAQExCzAJBgUrDgMCGgUAMAsGCSqGSIb3DQEHAaCC
-CW0wggL1MIICXqADAgECAhAKrzA7qnFwcYVBuosISl35MA0GCSqGSIb3DQEBBAUAMGIxCzAJ
-BgNVBAYTAlpBMSUwIwYDVQQKExxUaGF3dGUgQ29uc3VsdGluZyAoUHR5KSBMdGQuMSwwKgYD
-VQQDEyNUaGF3dGUgUGVyc29uYWwgRnJlZW1haWwgSXNzdWluZyBDQTAeFw0wNjAxMTgxNjE4
-MzlaFw0wNzAxMTgxNjE4MzlaMF4xDTALBgNVBAQTBFJvb3QxEzARBgNVBCoTCktlbm5ldGgg
-TC4xGDAWBgNVBAMTD0tlbm5ldGggTC4gUm9vdDEeMBwGCSqGSIb3DQEJARYPa2VubnlAdGhl
-LWIub3JnMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2fBFZCdJkXYKTJd4GRaa
-zBJkBrMwWd+/FKRCUGiWcdMfquvOgapqiKq1yqVR6m+WAB+dyLdB3st3VOYGOZfy2aji8kjB
-K4MNqC94wME2isPXN/+U1/rwumHhQz5rMg10pZswbbfOQTMZHIn3oEwqGyKhOYGlccFxONLy
-5/Llo6KbVkxPaD5bcL98gP8mIo9QcsXEGUM/9E2X8yuVK2tyu9meOqL9jj0rHfKT+lD+ZJ81
-I2pnktWeEXcdULQmYpBlKuc+Mw8Gy7iA72TBe9I7eo9b4JdNqxrchVjOVlcVvFitQ/BaG/0w
-nWNu7gLNz2dmHlLa9CWqKZpTH3aDKP+wwQIDAQABoywwKjAaBgNVHREEEzARgQ9rZW5ueUB0
-aGUtYi5vcmcwDAYDVR0TAQH/BAIwADANBgkqhkiG9w0BAQQFAAOBgQCS+Ty2uZ7I8F0jl8dF
-jktPlHwAGVO+8oeg9uYh0pfdTwwhShZbC3udNBWOW3rhywWOgRIDyvzO1TjAwcywPcUH0GaY
-/ntM2p/o4XzFN3CSh3dup7c9h+0RQlp/TN8LozESq/cg0PTiVVVa3KemI4NKfUXOoB1NPIRt
-7PyO7eH0CzCCAy0wggKWoAMCAQICAQAwDQYJKoZIhvcNAQEEBQAwgdExCzAJBgNVBAYTAlpB
-MRUwEwYDVQQIEwxXZXN0ZXJuIENhcGUxEjAQBgNVBAcTCUNhcGUgVG93bjEaMBgGA1UEChMR
-VGhhd3RlIENvbnN1bHRpbmcxKDAmBgNVBAsTH0NlcnRpZmljYXRpb24gU2VydmljZXMgRGl2
-aXNpb24xJDAiBgNVBAMTG1RoYXd0ZSBQZXJzb25hbCBGcmVlbWFpbCBDQTErMCkGCSqGSIb3
-DQEJARYccGVyc29uYWwtZnJlZW1haWxAdGhhd3RlLmNvbTAeFw05NjAxMDEwMDAwMDBaFw0y
-MDEyMzEyMzU5NTlaMIHRMQswCQYDVQQGEwJaQTEVMBMGA1UECBMMV2VzdGVybiBDYXBlMRIw
-EAYDVQQHEwlDYXBlIFRvd24xGjAYBgNVBAoTEVRoYXd0ZSBDb25zdWx0aW5nMSgwJgYDVQQL
-Ex9DZXJ0aWZpY2F0aW9uIFNlcnZpY2VzIERpdmlzaW9uMSQwIgYDVQQDExtUaGF3dGUgUGVy
-c29uYWwgRnJlZW1haWwgQ0ExKzApBgkqhkiG9w0BCQEWHHBlcnNvbmFsLWZyZWVtYWlsQHRo
-YXd0ZS5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBANRp19SwlGRbcelH2AxRtupy
-kbCEXn0tDY97Et+FJXUodDpCLGMnn5V7S+9+GYcdhuqj3bnOlmQawhRuRKx85o/oTQ9xH0A4
-pgCjh3j2+ZSGXq3qwF5269kUo11uenwMpUtVfwYZKX+emibVars4JAhqmMex2qOYkf152+Va
-xBy5AgMBAAGjEzARMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQEEBQADgYEAx+ySfk74
-9ZalZ2IqpPBNEWDQb41gWGGsJrtSNVwIzzD7qEqWih9iQiOMFw/0umScF6xHKd+dmF7SbGBx
-XKKs3Hnj524ARx+1DSjoAp3kmv0T9KbZfLH43F8jJgmRgHPQFBveQ6mDJfLmnC8Vyv6mq4oH
-dYsM3VGEa+T40c53ooEwggM/MIICqKADAgECAgENMA0GCSqGSIb3DQEBBQUAMIHRMQswCQYD
-VQQGEwJaQTEVMBMGA1UECBMMV2VzdGVybiBDYXBlMRIwEAYDVQQHEwlDYXBlIFRvd24xGjAY
-BgNVBAoTEVRoYXd0ZSBDb25zdWx0aW5nMSgwJgYDVQQLEx9DZXJ0aWZpY2F0aW9uIFNlcnZp
-Y2VzIERpdmlzaW9uMSQwIgYDVQQDExtUaGF3dGUgUGVyc29uYWwgRnJlZW1haWwgQ0ExKzAp
-BgkqhkiG9w0BCQEWHHBlcnNvbmFsLWZyZWVtYWlsQHRoYXd0ZS5jb20wHhcNMDMwNzE3MDAw
-MDAwWhcNMTMwNzE2MjM1OTU5WjBiMQswCQYDVQQGEwJaQTElMCMGA1UEChMcVGhhd3RlIENv
-bnN1bHRpbmcgKFB0eSkgTHRkLjEsMCoGA1UEAxMjVGhhd3RlIFBlcnNvbmFsIEZyZWVtYWls
-IElzc3VpbmcgQ0EwgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBAMSmPFVzVftOucqZWh5o
-wHUEcJ3f6f+jHuy9zfVb8hp2vX8MOmHyv1HOAdTlUAow1wJjWiyJFXCO3cnwK4Vaqj9xVsuv
-PAsH5/EfkTYkKhPPK9Xzgnc9A74r/rsYPge/QIACZNenprufZdHFKlSFD0gEf6e20TxhBEAe
-ZBlyYLf7AgMBAAGjgZQwgZEwEgYDVR0TAQH/BAgwBgEB/wIBADBDBgNVHR8EPDA6MDigNqA0
-hjJodHRwOi8vY3JsLnRoYXd0ZS5jb20vVGhhd3RlUGVyc29uYWxGcmVlbWFpbENBLmNybDAL
-BgNVHQ8EBAMCAQYwKQYDVR0RBCIwIKQeMBwxGjAYBgNVBAMTEVByaXZhdGVMYWJlbDItMTM4
-MA0GCSqGSIb3DQEBBQUAA4GBAEiM0VCD6gsuzA2jZqxnD3+vrL7CF6FDlpSdf0whuPg2H6ot
-nzYvwPQcUCCTcDz9reFhYsPZOhl+hLGZGwDFGguCdJ4lUJRix9sncVcljd2pnDmOjCBPZV+V
-2vf3h9bGCE6u9uo05RAaWzVNd+NWIXiC3CEZNd4ksdMdRv9dX2VPMYICKjCCAiYCAQEwdjBi
-MQswCQYDVQQGEwJaQTElMCMGA1UEChMcVGhhd3RlIENvbnN1bHRpbmcgKFB0eSkgTHRkLjEs
-MCoGA1UEAxMjVGhhd3RlIFBlcnNvbmFsIEZyZWVtYWlsIElzc3VpbmcgQ0ECEAqvMDuqcXBx
-hUG6iwhKXfkwCQYFKw4DAhoFAKCBijAYBgkqhkiG9w0BCQMxCwYJKoZIhvcNAQcBMBwGCSqG
-SIb3DQEJBTEPFw0wNjAxMjYxNDAwNDlaMCMGCSqGSIb3DQEJBDEWBBT4mYOhB0eZaoPiioEY
-XaTGcl4qPTArBgkqhkiG9w0BCQ8xHjAcMAoGCCqGSIb3DQMHMA4GCCqGSIb3DQMCAgIAgDAN
-BgkqhkiG9w0BAQEFAASCAQCqf8n0hQLygtr5TB7SOtPh/hUT0/8rBvFJgIvFedbuBRxqM9vB
-EUJXVNUfE8cF5D5LGMTn4ahKW/fjCkuZR310HSeKwyC6kjs99iF2MINcY6ZM1xBcLD/fYh2u
-ZUyQiXGdgrwseNGZCAZg7FO1TvWYNh8g5IIYUz9z5cBFPd98gMgczKnHSS3D0herJrTsLuRF
-jKnwedvEJ0smxMg6o7Ee/9TA47oLvb/rfGmKq19PUVczh8kt9Iv4P3fGTgOyHGgNEMqh/CSs
-rjKgi8JL/BSndX2bwnfthShFzGDZiydjpuPzApuVlpHPXaq4u1VLfbb/eE33k5W98y+Guifa
-ux9g
-
---_===signed==4564789====beci.com===_--
 
 
 
