@@ -1,41 +1,34 @@
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: remove amdtp remains from ieee1394_core.h
-Message-ID: <tkrat.a4c71f4fa22aeddf@s5r6.in-berlin.de>
+Message-Id: <200601261505.k0QF5I319133@mail.macqel.be>
+Subject: Re: valgrind and raw1394
+In-Reply-To: <1138277944.14579.7.camel@localhost> from Damien Douxchamps at "Jan
+ 26, 2006 08:19:04 pm"
+From: "Philippe De Muyter" <phdm@localhost>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jan 26 10:44:03 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Thu Jan 26 07:06:08 2006
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Damien Douxchamps <damien@douxchamps.net>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-ieee1394: remove amdtp remains from ieee1394_core.h
-since amdtp driver was deleted
+Damien Douxchamps wrote :
+> > I just spent one day using valgrind trying to debug a possible problem
+> > in libdc1394 or in my application to eventually discover it is a design
+> > bug in the raw1394 interface.
+> 
+> FYI:
+> 
+> There was a post related to that problem on the libdc1394-devel list
+> some time ago (25 Oct 2005).
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+I had not found that post before, I am not subscribed to the libdc1394-devel
+list, and I cannot see the attachment or the address of the sender on
+sourceforge,
 
-Index: linux/drivers/ieee1394/ieee1394_core.h
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.h	2006-01-21 18:56:00.000000000 +0100
-+++ linux/drivers/ieee1394/ieee1394_core.h	2006-01-26 19:35:16.000000000 +0100
-@@ -202,14 +202,12 @@ void hpsb_packet_received(struct hpsb_ho
- #define IEEE1394_MINOR_BLOCK_RAW1394	   0
- #define IEEE1394_MINOR_BLOCK_VIDEO1394	   1
- #define IEEE1394_MINOR_BLOCK_DV1394	   2
--#define IEEE1394_MINOR_BLOCK_AMDTP	   3
- #define IEEE1394_MINOR_BLOCK_EXPERIMENTAL 15
- 
- #define IEEE1394_CORE_DEV	  MKDEV(IEEE1394_MAJOR, 0)
- #define IEEE1394_RAW1394_DEV	  MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_RAW1394 * 16)
- #define IEEE1394_VIDEO1394_DEV	  MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_VIDEO1394 * 16)
- #define IEEE1394_DV1394_DEV	  MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 * 16)
--#define IEEE1394_AMDTP_DEV	  MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_AMDTP * 16)
- #define IEEE1394_EXPERIMENTAL_DEV MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_EXPERIMENTAL * 16)
- 
- /* return the index (within a minor number block) of a file */
+but I would be glad to send him a copy of my mail, if I had his address.
 
-
+Philippe
 
 
 
