@@ -1,80 +1,204 @@
-Message-ID: <43DB5986.1090008@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [RFC] dynamic minor allocation below ieee1394 major number
-References: <1138235156.10202.11.camel@localhost>	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>	 <1138396623.20521.9.camel@localhost>  <1138397089.20521.11.camel@localhost> <1138399669.20521.19.camel@localhost>
-In-Reply-To: <1138399669.20521.19.camel@localhost>
+From: Johannes Berg <johannes@sipsolutions.net>
+In-Reply-To: <43DAA94C.5090604@s5r6.in-berlin.de>
+References: <1138235156.10202.11.camel@localhost>
+	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>
+	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>
+	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>
+	 <1138396623.20521.9.camel@localhost> <1138397089.20521.11.camel@localhost>
+	 <1138399669.20521.19.camel@localhost>  <43DAA94C.5090604@s5r6.in-berlin.de>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-NQ4BvA5JODEo9tKyaPTg"
+Message-Id: <1138404765.20521.30.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 28 03:49:05 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Jan 27 15:34:06 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Johannes Berg wrote:
-...
-> +static int nodemgr_bus_match_ne(struct device * dev, struct device_driver * drv)
-> +{
-> +	struct hpsb_protocol_driver *driver;
-> +	struct node_entry *ne;
-> +	struct ieee1394_device_id *id;
-> +
-> +	ne = container_of(dev, struct node_entry, device);
-> +	driver = container_of(drv, struct hpsb_protocol_driver, driver);
-> +
-> +	/* open question: do we want/need ignore_driver here? */
-> +	if (ne->in_limbo /* && ne->ignore_driver */)
-> +		return 0;
-> +
-> +	for (id = driver->id_table; id->match_flags != 0; id++) {
-> +		if (!(id->match_flags & IEEE1394_MATCH_NODE_ENTRY))
-> +			continue;
-> +
-> +		if ((id->match_flags & IEEE1394_MATCH_VENDOR_ID) &&
-> +		    id->vendor_id != ne->vendor_id)
-> +			continue;
-> +		return 1;
-> +	}
-> +
-> +	return 0;
-> +}
+--=-NQ4BvA5JODEo9tKyaPTg
+Content-Type: multipart/mixed; boundary="=-l9y8FeHklku2uf9Av8R1"
 
-This looks rather like a misuse of hpsb_protocol_driver to me:
+--=-l9y8FeHklku2uf9Av8R1
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-  - hpsb_protocol_driver.id_table is meant to match leaves which are
-    found in configuration ROMs' unit directories. Root leaf entries and
-    unit leaf entries are disparate sets of ROM entries.
+On Sat, 2006-01-28 at 00:14 +0100, Stefan Richter wrote:
 
-  - hpsb_protocol_driver.update() only works for unit directories, not
-    for nodes.
+> Note another potential problem: Nodemgr does not represent nodes to the=20
+> driver core which do not feature a ROM in General ROM format. [That's=20
+> because so far nodemgr's purpose was to provide driver core interfaces=20
+> for protocol drivers which correspond to certain unit architectures;=20
+> besides fulfilling bus management functions.] Although the kind of nodes=
+=20
+> that your driver is meant to talk to will typically feature such a ROM.
 
-  - A "protocol driver" talks to units which implement a protocol...
-    A driver which binds to nodes instead of units is something different
-    from what I would call a "protocol driver"
+It probably won't be able to actually talk to anything but other
+computers or smart devices :)
 
-Furthermore, your nodemgr extension seems incomplete. Don't you need to 
-extend nodemgr_suspend_ne() and nodemgr_resume_ne() too?
+> BTW, I still don't comprehend why you need a driver core representation=20
+> of FireWire nodes... :-)=20
 
-If a hypothetical node_entry-bound driver matched one or more root leaf 
-entries (currently only Module_Vendor_Id), what if one of those entries 
-is changed later by the remote node? More generally spoken, your nodemgr 
-extension does not provide update methods to node_entry-bound drivers. 
-(OTOH, the only foreseeable driver of this class, mem1394, neither 
-matches any root leaf entries nor cares for update calls.)
+Well I need a sysfs representation of my /dev/fwmem-<node-id>. Wouldn't
+it be logical to have it associated with the actual sysfs representation
+of the node, which is through the device struct embedded in struct
+node_entry?
 
-Also note that there will probably be no other driver which needs an 
-extension like you are proposing. Therefore take extra care to keep your 
-nodemgr as lean and clean as possible. For example, IMO you should not 
-implement the IEEE1394_MATCH_VENDOR_ID feature if there is no driver 
-which requires it.
+> I guess time will tell when your project makes=20
+> further progress.
 
-In general, I would prefer if mem1394 would manage without any nodemgr 
-extension. But I am absolutely not the one to make the decision.
--- 
-Stefan Richter
--=====-=-==- ---= ===--
-http://arcgraph.de/sr/
+Here's some code illustrating the direction. It'll most likely not work
+properly. I really do need another device before I can continue
+developing this :)
+
+johannes
+
+--=-l9y8FeHklku2uf9Av8R1
+Content-Disposition: attachment; filename=mem1394.c
+Content-Transfer-Encoding: base64
+Content-Type: text/x-csrc; name=mem1394.c; charset=utf-8
+
+LyoNCiAqIElFRUUgMTM5NCBmb3IgTGludXgNCiAqDQogKiBDb3B5cmlnaHQgKEMpIDIwMDYgSm9o
+YW5uZXMgQmVyZyA8am9oYW5uZXNAc2lwc29sdXRpb25zLm5ldD4NCiAqDQogKiBUaGlzIGNvZGUg
+aXMgbGljZW5zZWQgdW5kZXIgdGhlIEdQTCB2Mi4gU2VlIHRoZSBmaWxlIENPUFlJTkcgaW4gdGhl
+IHJvb3QNCiAqIGRpcmVjdG9yeSBvZiB0aGUga2VybmVsIHNvdXJjZXMgZm9yIGRldGFpbHMuDQog
+Kg0KICogVGhpcyBtb2R1bGUgcHJvdmlkZXMgYSBjaGFyYWN0ZXIgZGV2aWNlIGZvciBlYWNoIG5v
+ZGUgYXR0YWNoZWQNCiAqIHRvIHRoZSBidXMgYW5kIGFsbG93cyBkaXJlY3QgbWVtb3J5IGFjY2Vz
+cyBvbiB0aGVtLg0KICoNCiAqLw0KDQojaW5jbHVkZSA8bGludXgva2VybmVsLmg+DQojaW5jbHVk
+ZSA8bGludXgvbW9kdWxlLmg+DQojaW5jbHVkZSA8bGludXgvZnMuaD4NCiNpbmNsdWRlIDxsaW51
+eC9tbS5oPg0KI2luY2x1ZGUgPGxpbnV4L2NkZXYuaD4NCg0KI2luY2x1ZGUgImllZWUxMzk0Lmgi
+DQojaW5jbHVkZSAiaWVlZTEzOTRfY29yZS5oIg0KI2luY2x1ZGUgImllZWUxMzk0X3RyYW5zYWN0
+aW9ucy5oIg0KI2luY2x1ZGUgIm1lbTEzOTQuaCINCiNpbmNsdWRlICJub2RlbWdyLmgiDQojaW5j
+bHVkZSAiaGlnaGxldmVsLmgiDQoNCnN0YXRpYyBpbnQgbWVtMTM5NF9tbWFwKHN0cnVjdCBmaWxl
+ICogZmlsZSwgc3RydWN0IHZtX2FyZWFfc3RydWN0ICogdm1hKQ0Kew0KCXJldHVybiAtRU5PU1lT
+Ow0KfQ0KDQpzdGF0aWMgaW50IG1lbTEzOTRfb3BlbihzdHJ1Y3QgaW5vZGUgKmlub2RlLCBzdHJ1
+Y3QgZmlsZSAqZmlsZSkNCnsNCglzdHJ1Y3QgbWVtMTM5NF9maWxlX2luZm8gKmZpOw0KDQoJZmkg
+PSBremFsbG9jKHNpemVvZigqZmkpLCBHRlBfS0VSTkVMKTsNCglpZiAoIWZpKQ0KCQlyZXR1cm4g
+LUVOT01FTTsNCglmaWxlLT5wcml2YXRlX2RhdGEgPSBmaTsNCglmaS0+bWVtZGV2ID0gY29udGFp
+bmVyX29mKGlub2RlLT5pX2NkZXYsIHN0cnVjdCBtZW0xMzk0X2RldiwgY2Rldik7DQoJcmV0dXJu
+IDA7DQp9DQoNCi8qIFRoaXMgZnVuY3Rpb24gZXNzZW50aWFsbHkgY2xvbmVzIGhwc2JfcmVhZC4g
+TWlnaHQgYmUgYmV0dGVyDQogKiB0byBjcmVhdGUgYSBuZXcgaHBzYl9yZWFkX3VzZXIgZnVuY3Rp
+b24gaW5zdGVhZC4uLiAqLw0Kc3RhdGljIGludCBtZW0xMzk0X3JlYWQoc3RydWN0IGZpbGUgKmZp
+bGUsIGNoYXIgX191c2VyICogYnVmZmVyLA0KCQkJc2l6ZV90IGNvdW50LCBsb2ZmX3QgKm9mZnNl
+dCkNCnsNCglzdHJ1Y3QgbWVtMTM5NF9maWxlX2luZm8gKmZpID0gKHN0cnVjdCBtZW0xMzk0X2Zp
+bGVfaW5mbyopZmlsZS0+cHJpdmF0ZV9kYXRhOw0KCS8qIGxvd2VyIGxldmVscyBvbmx5IHN1cHBv
+cnQgY291bnQgYXMgYSBtdWx0aXBsZSBvZiA0ICovDQoJc2l6ZV90IHN1Ym1pdGNvdW50ID0gKGNv
+dW50ICsgKDQtMSkpICYgfig0LTEpOw0KCWludCByZXR2YWwgPSAwOw0KCXN0cnVjdCBocHNiX3Bh
+Y2tldCAqcGFja2V0Ow0KDQoJaWYgKGNvdW50ID09IDApDQoJCXJldHVybiAwOw0KDQoJLyogSSB3
+b25kZXIgaWYgaXQgaXMgcG9zc2libGUgdG8gZG8gRE1BIGRpcmVjdGx5IHRvIHRoZSB1c2Vyc3Bh
+Y2UgYnVmZmVyLi4uICovDQoJcGFja2V0ID0gaHBzYl9tYWtlX3JlYWRwYWNrZXQoZmktPm1lbWRl
+di0+bmUtPmhvc3QsIGZpLT5tZW1kZXYtPm5lLT5ub2RlaWQsICpvZmZzZXQsIHN1Ym1pdGNvdW50
+KTsNCglpZiAoIXBhY2tldCkNCgkJcmV0dXJuIC1FTk9NRU07DQoJDQoJcGFja2V0LT5nZW5lcmF0
+aW9uID0gZmktPm1lbWRldi0+bmUtPmdlbmVyYXRpb247DQoJcmV0dmFsID0gaHBzYl9zZW5kX3Bh
+Y2tldF9hbmRfd2FpdChwYWNrZXQpOw0KCWlmIChyZXR2YWwgPCAwKQ0KCQlnb3RvIG91dF9mcmVl
+Ow0KDQoJcmV0dmFsID0gaHBzYl9wYWNrZXRfc3VjY2VzcyhwYWNrZXQpOw0KCQ0KCWlmIChyZXR2
+YWwgPT0gMCkgew0KCQlpZiAoc3VibWl0Y291bnQgPT0gNCkgew0KCQkJaWYgKGNvcHlfdG9fdXNl
+cihidWZmZXIsICZwYWNrZXQtPmhlYWRlclszXSwgY291bnQpKQ0KCQkJCXJldHZhbCA9IC1FRkFV
+TFQ7DQoJCX0gZWxzZSB7DQoJCQlpZiAoY29weV90b191c2VyKGJ1ZmZlciwgcGFja2V0LT5kYXRh
+LCBjb3VudCkpDQoJCQkJcmV0dmFsID0gLUVGQVVMVDsNCgkJfQ0KCX0NCg0KCWlmIChyZXR2YWwg
+PT0gMCkgew0KCQlyZXR2YWwgPSBjb3VudDsNCgkJKm9mZnNldCArPSBjb3VudDsNCgl9DQoNCiBv
+dXRfZnJlZToNCglocHNiX2ZyZWVfdGxhYmVsKHBhY2tldCk7DQoJaHBzYl9mcmVlX3BhY2tldChw
+YWNrZXQpOw0KDQoJcmV0dXJuIHJldHZhbDsNCn0NCg0Kc3RhdGljIGludCBtZW0xMzk0X3JlbGVh
+c2Uoc3RydWN0IGlub2RlICppbm9kZSwgc3RydWN0IGZpbGUgKmZpbGUpDQp7DQoJc3RydWN0IG1l
+bTEzOTRfZmlsZV9pbmZvICpmaSA9IChzdHJ1Y3QgbWVtMTM5NF9maWxlX2luZm8qKWZpbGUtPnBy
+aXZhdGVfZGF0YTsNCgkNCglrZnJlZShmaSk7DQoNCglyZXR1cm4gMDsNCn0NCg0Kc3RhdGljIHN0
+cnVjdCBmaWxlX29wZXJhdGlvbnMgbWVtMTM5NF9mb3BzID0gew0KCS5vd25lciA9IFRISVNfTU9E
+VUxFLA0KCS5tbWFwID0gbWVtMTM5NF9tbWFwLA0KCS5vcGVuID0gbWVtMTM5NF9vcGVuLA0KCS5y
+ZWFkID0gbWVtMTM5NF9yZWFkLA0KCS5yZWxlYXNlID0gbWVtMTM5NF9yZWxlYXNlLA0KfTsNCg0K
+c3RhdGljIHN0cnVjdCBsaXN0X2hlYWQgbWVtMTM5NF9kZXZfbGlzdDsNCnN0YXRpYyBzcGlubG9j
+a190IG1lbTEzOTRfZGV2X2xpc3RfbG9jazsNCg0Kc3RhdGljIHN0cnVjdCBtZW0xMzk0X2RldiAq
+IGFsbG9jX2RldihzdHJ1Y3QgZGV2aWNlICpkZXYpDQp7DQoJc3RydWN0IG1lbTEzOTRfZGV2ICpy
+ZXN1bHQ7DQoJaW50IHJldDsNCgl1bnNpZ25lZCBsb25nIGZsYWdzOw0KDQoJcmVzdWx0ID0ga3ph
+bGxvYyhzaXplb2YoKnJlc3VsdCksIEdGUF9LRVJORUwpOw0KCWlmICghcmVzdWx0KQ0KCQlyZXR1
+cm4gTlVMTDsNCg0KCWNkZXZfaW5pdCgmcmVzdWx0LT5jZGV2LCAmbWVtMTM5NF9mb3BzKTsNCgly
+ZXN1bHQtPmNkZXYub3duZXIgPSBUSElTX01PRFVMRTsNCglyZXN1bHQtPm5lID0gY29udGFpbmVy
+X29mKGRldiwgc3RydWN0IG5vZGVfZW50cnksIGRldmljZSk7DQoNCglyZXQgPSBocHNiX2NkZXZf
+YWRkKCZyZXN1bHQtPmNkZXYpOw0KCWlmIChyZXQpIHsNCgkJcHJpbnRrKEtFUk5fRVJSICJtZW0x
+Mzk0OiBmYWlsZWQgdG8gcmVnaXN0ZXIgY2hhcmFjdGVyIGRldmljZSFcbiIpOw0KCQlnb3RvIG91
+dF9mcmVlOw0KCX0NCg0KCXByaW50ayhLRVJOX0lORk8gIm1lbTEzOTQ6IGRldmljZSAldToldSBh
+ZGRlZFxuIiwgTUFKT1IocmVzdWx0LT5jZGV2LmRldiksIE1JTk9SKHJlc3VsdC0+Y2Rldi5kZXYp
+KTsNCg0KCXNwaW5fbG9ja19pcnFzYXZlKCZtZW0xMzk0X2Rldl9saXN0X2xvY2ssIGZsYWdzKTsN
+CglsaXN0X2FkZCgmcmVzdWx0LT5saXN0LCAmbWVtMTM5NF9kZXZfbGlzdCk7DQoJc3Bpbl91bmxv
+Y2tfaXJxcmVzdG9yZSgmbWVtMTM5NF9kZXZfbGlzdF9sb2NrLCBmbGFncyk7DQoNCglyZXR1cm4g
+cmVzdWx0Ow0KIG91dF9mcmVlOg0KCWtmcmVlKHJlc3VsdCk7DQoJcmV0dXJuIE5VTEw7DQp9DQoN
+CnN0YXRpYyBzdHJ1Y3QgaWVlZTEzOTRfZGV2aWNlX2lkIG1lbTEzOTRfaWRfdGFibGVbXSA9IHsN
+Cgl7DQoJIC5tYXRjaF9mbGFncyA9IElFRUUxMzk0X01BVENIX05PREVfRU5UUlksDQoJfSwNCgl7
+fQ0KfTsNCg0Kc3RhdGljIGludCBtZW0xMzk0X3Byb2JlKHN0cnVjdCBkZXZpY2UgKmRldikNCnsN
+CglzdHJ1Y3QgbWVtMTM5NF9kZXYgKm1lbWRldiA9IGFsbG9jX2RldihkZXYpOw0KCWlmICghbWVt
+ZGV2KQ0KCQlyZXR1cm4gLUVOT01FTTsNCgkvKiBuZWVkIHdlIGRvIGFueXRoaW5nIGVsc2U/ICov
+DQoJcmV0dXJuIDA7DQp9DQoNCnN0YXRpYyBpbnQgbWVtMTM5NF9yZW1vdmUoc3RydWN0IGRldmlj
+ZSAqZGV2KQ0Kew0KCXN0cnVjdCBtZW0xMzk0X2RldiAqcG9zLCAqZm91bmQgPSBOVUxMOw0KCXVu
+c2lnbmVkIGxvbmcgZmxhZ3M7DQoNCglzcGluX2xvY2tfaXJxc2F2ZSgmbWVtMTM5NF9kZXZfbGlz
+dF9sb2NrLCBmbGFncyk7DQoJLyogZmluZCBjb3JyZWN0IGVudHJ5LiBJcyB0aGlzIGNvcnJlY3Q/
+PyAqLw0KCWxpc3RfZm9yX2VhY2hfZW50cnkocG9zLCAmbWVtMTM5NF9kZXZfbGlzdCwgbGlzdCkg
+ew0KCQlpZiAoZGV2ID09IHBvcy0+ZGV2KSB7DQoJCQlmb3VuZCA9IHBvczsNCgkJCWJyZWFrOw0K
+CQl9DQoJfQ0KCWlmICghZm91bmQpIHsNCgkJc3Bpbl91bmxvY2tfaXJxcmVzdG9yZSgmbWVtMTM5
+NF9kZXZfbGlzdF9sb2NrLCBmbGFncyk7DQoJCXJldHVybiAwOw0KCX0NCgkNCglsaXN0X2RlbCgm
+Zm91bmQtPmxpc3QpOw0KCXNwaW5fdW5sb2NrX2lycXJlc3RvcmUoJm1lbTEzOTRfZGV2X2xpc3Rf
+bG9jaywgZmxhZ3MpOw0KCQ0KCS8qIGtpbGwgb2ZmIGV2ZXJ5dGhpbmcgdGhhdCBtaWdodCBiZSBp
+biBwcm9ncmVzcyAqLw0KCS8qIFRPRE8gKi8NCg0KCS8qIHJlbW92ZSBjaGFyYWN0ZXIgZGV2aWNl
+ICovDQoJaHBzYl9jZGV2X2RlbCgmZm91bmQtPmNkZXYpOw0KCWtmcmVlKGZvdW5kKTsNCglyZXR1
+cm4gMDsNCn0NCg0Kc3RhdGljIHN0cnVjdCBocHNiX3Byb3RvY29sX2RyaXZlciBtZW0xMzk0X2Ry
+aXZlciA9IHsNCgkubmFtZSA9ICJtZW0xMzk0IERyaXZlciIsDQoJLmlkX3RhYmxlID0gbWVtMTM5
+NF9pZF90YWJsZSwNCgkuZHJpdmVyID0gew0KCQkubmFtZSA9ICJtZW0xMzk0IiwNCgkJLmJ1cyA9
+ICZpZWVlMTM5NF9idXNfdHlwZSwNCgkJLnByb2JlID0gbWVtMTM5NF9wcm9iZSwNCgkJLnJlbW92
+ZSA9IG1lbTEzOTRfcmVtb3ZlLA0KCQl9LA0KfTsNCg0Kdm9pZCBtZW0xMzk0X2hvc3RfcmVzZXQo
+c3RydWN0IGhwc2JfaG9zdCAqaG9zdCkNCnsNCgkvKiBUTyBCRSBET05FIChvciBub3Q/KSAqLw0K
+fQ0KDQpzdGF0aWMgc3RydWN0IGhwc2JfaGlnaGxldmVsIG1lbTEzOTRfaGlnaGxldmVsID0gew0K
+CS5uYW1lID0JCSJtZW0xMzk0IiwNCgkuaG9zdF9yZXNldCA9CW1lbTEzOTRfaG9zdF9yZXNldCwN
+Cn07DQoNCnN0YXRpYyBpbnQgX19pbml0IGluaXRfbWVtMTM5NCh2b2lkKQ0Kew0KCWludCByZXQ7
+DQoJc3Bpbl9sb2NrX2luaXQoJm1lbTEzOTRfZGV2X2xpc3RfbG9jayk7DQoJaHBzYl9yZWdpc3Rl
+cl9oaWdobGV2ZWwoJm1lbTEzOTRfaGlnaGxldmVsKTsNCglyZXQgPSBocHNiX3JlZ2lzdGVyX3By
+b3RvY29sKCZtZW0xMzk0X2RyaXZlcik7DQoJaWYgKHJldCkNCgkJaHBzYl91bnJlZ2lzdGVyX2hp
+Z2hsZXZlbCgmbWVtMTM5NF9oaWdobGV2ZWwpOw0KCXJldHVybiByZXQ7DQp9DQoNCnN0YXRpYyB2
+b2lkIF9fZXhpdCBjbGVhbnVwX21lbTEzOTQodm9pZCkNCnsNCglocHNiX3VucmVnaXN0ZXJfaGln
+aGxldmVsKCZtZW0xMzk0X2hpZ2hsZXZlbCk7DQoJaHBzYl91bnJlZ2lzdGVyX3Byb3RvY29sKCZt
+ZW0xMzk0X2RyaXZlcik7DQp9DQoNCm1vZHVsZV9pbml0KGluaXRfbWVtMTM5NCk7DQptb2R1bGVf
+ZXhpdChjbGVhbnVwX21lbTEzOTQpOw0KTU9EVUxFX0xJQ0VOU0UoIkdQTCIpOw0KTU9EVUxFX0FV
+VEhPUigiSm9oYW5uZXMgQmVyZyA8am9oYW5uZXNAc2lwc29sdXRpb25zLm5ldD4iKTsNCg==
+
+
+--=-l9y8FeHklku2uf9Av8R1
+Content-Disposition: attachment; filename=mem1394.h
+Content-Transfer-Encoding: base64
+Content-Type: text/x-chdr; name=mem1394.h; charset=utf-8
+
+I2lmbmRlZiBJRUVFMTM5NF9NRU0xMzk0X0gNCiNkZWZpbmUgSUVFRTEzOTRfTUVNMTM5NF9IDQoN
+CiNpbmNsdWRlIDxhc20vdHlwZXMuaD4NCiNpbmNsdWRlIDxsaW51eC9jZGV2Lmg+DQojaW5jbHVk
+ZSA8bGludXgvbGlzdC5oPg0KI2luY2x1ZGUgIm5vZGVtZ3IuaCINCg0Kc3RydWN0IG1lbTEzOTRf
+ZGV2IHsNCglzdHJ1Y3QgbGlzdF9oZWFkIGxpc3Q7DQoJc3RydWN0IGNkZXYgY2RldjsNCglzdHJ1
+Y3QgZGV2aWNlICpkZXY7DQoJc3RydWN0IG5vZGVfZW50cnkgKm5lOw0KfTsNCg0Kc3RydWN0IG1l
+bTEzOTRfZmlsZV9pbmZvIHsNCglzdHJ1Y3QgbWVtMTM5NF9kZXYgKm1lbWRldjsNCn07DQoNCiNk
+ZWZpbmUgdG9fbWVtMTM5NF9kZXYoY2RldikgY29udGFpbmVyX29mKChjZGV2KSwgc3RydWN0IG1l
+bTEzOTRfZGV2LCBjZGV2KQ0KDQojZW5kaWYgLyogSUVFRTEzOTRfTUVNMTM5NF9IICovDQo=
+
+
+--=-l9y8FeHklku2uf9Av8R1--
+
+--=-NQ4BvA5JODEo9tKyaPTg
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
+
+iQIVAwUAQ9qtnKVg1VMiehFYAQJGGw/+Lvpe+jl+t4wfPV9bzXfex0W9NmoClMXc
+AZijOu+0qXnYhlXqCQ5F1XcuAd4Bdf+A8LDmGQHBdtTSLRyif9MeDnkyXeEoaCEu
+QNmnKRVaxRSEbXy0CF0wrzdW+01fnUUwSCdXgcvnMz3b9MVwayIVWHytuoo0kXy1
+7IFot2mBJ3FKTBWyowHDLrm4v0GmIae4oYY2DBbBOyV5t8pZ7jPMI0O/HYnjKYKN
+eOwBX8YDOvUwa+wt1xP+mnCCnxx6+RULY1zmFTZey/qCq0SqdoctCso/XXL6ha8Q
+yCTO9GJzIEYh35fuXa1S4WoaEUvqFikOHj/9GDnj00oKimTYGhMK5bLS6XqGuruB
+UqE+EfcVUtPjZQzwV+I/k7g2zUtas1fm20Jn83X90yMXC6ftVK2oYqhS8M6S80Vr
+UTLtTFEBkFW1HCcHkN821kCxqby+Ar0Qdo8wCch9bGSH/L0OzTgF2H53klJqyocE
+FVd2gVb3HNsYfdKYPCPf73yTP1O58g50uPMLCUujXb9yeWR49NPV6++6r4F6k4f3
+NnGQmMiP7AZWxC+ZGU0dLlgQw9vX3lowGcEpkfHcHaLrg485yEEUzOgXxTaTeFve
+eaxKPCvAG8VnjcrkOXbhpSbbPads/t2Go9pbmHmr4n2bgtBU2F6L/j+DGIqcOg/U
+r4KSdBnf+kg=
+=7Vgq
+-----END PGP SIGNATURE-----
+
+--=-NQ4BvA5JODEo9tKyaPTg--
+
 
 
 
