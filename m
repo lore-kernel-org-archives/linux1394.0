@@ -1,37 +1,59 @@
-Message-ID: <43DAA94C.5090604@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [RFC] dynamic minor allocation below ieee1394 major number
-References: <1138235156.10202.11.camel@localhost>	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>	 <1138396623.20521.9.camel@localhost>  <1138397089.20521.11.camel@localhost> <1138399669.20521.19.camel@localhost>
-In-Reply-To: <1138399669.20521.19.camel@localhost>
+From: Johannes Berg <johannes@sipsolutions.net>
+In-Reply-To: <43DA9951.1000307@s5r6.in-berlin.de>
+References: <1138235156.10202.11.camel@localhost>
+	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>
+	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>
+	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>
+	 <1138396623.20521.9.camel@localhost> <1138397089.20521.11.camel@localhost>
+	 <43DA9951.1000307@s5r6.in-berlin.de>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-hobteUbIbWXCQIREN1EY"
+Message-Id: <1138400033.20521.21.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Jan 27 15:17:03 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Jan 27 14:15:04 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Johannes Berg wrote:
-...
->  static int nodemgr_ud_platform_data;
-> +static int nodemgr_ne_platform_data;
-...
+--=-hobteUbIbWXCQIREN1EY
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Note another potential problem: Nodemgr does not represent nodes to the 
-driver core which do not feature a ROM in General ROM format. [That's 
-because so far nodemgr's purpose was to provide driver core interfaces 
-for protocol drivers which correspond to certain unit architectures; 
-besides fulfilling bus management functions.] Although the kind of nodes 
-that your driver is meant to talk to will typically feature such a ROM.
+On Fri, 2006-01-27 at 23:06 +0100, Stefan Richter wrote:
 
-BTW, I still don't comprehend why you need a driver core representation 
-of FireWire nodes... :-) I guess time will tell when your project makes 
-further progress.
--- 
-Stefan Richter
--=====-=-==- ---= ===--
-http://arcgraph.de/sr/
+> Do you need to do so? I am somehow not convinced. What is it what you=20
+> need ieee1394's interface to the driver core for?
+
+Because I want my mem1394 devices to show up in the right place in the
+device tree/be linked correctly to the struct node_entry?
+
+johannes
+
+--=-hobteUbIbWXCQIREN1EY
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
+
+iQIVAwUAQ9qbIKVg1VMiehFYAQLpAw/9G6LUNBBWAjpN3oUYrtlofWXQVQSHiCE5
+Gw+L1Bu/0PpCv73JcYWZB+DGmvzJU6zlSsWfEQBXySkWMrBGKzCgKqLbsCcJCmF3
+Ytls9WXrCHABM/P7S4HezUQZev5lgAVuk98Aq5rcnm8y5hLWcyt389wOivekUi1/
+wQeaI0zOfhigny2chfdS6W5qyc7+bS4b44f3d+cq7GtuNBa2vY3tyQ+U39rpbovw
+lvxlX9XcWKl2r+MvKTtc+YttQn9B+kOsLVgpoBVz1DmKT1qLV9xS+QCQbNU8k8oL
+NoBo/+d91STABg7IxFd/rpDKn67JswpsVL6wTA+f6jF1lli5cHDp4H9RN9+qM0Dp
+zy4GoeCLkSdnR+BhOV2ip7vrOaESXa/7v7DKPv1lnIXGs98fai+frc4SBOxrNpjR
+hx8Rn6xsACvWuNTH/8epiTfPqwWFGiMQ/HKyv4jLIAueZpJh9ufQU8AvuGKMdYW0
+ztPM54SL4Kx+HcTuhLFInFEcnuYpPm8DHOqfGVz07UbsdrAemzUGjxInpjE/k0xt
+BR6w6MhmnDORdAl50joSApnQqYX8mWALo1ug9qQpXbKDJrsF0H8Hx+8d/ESUOUzI
+kcpdNBpo+wvCbqPeewoHg4h81sO/3WjjQmH7QXZHcycQBr7aXEOIdsmwhVCtvhBU
+Jn2vKwEU+ZY=
+=JY5U
+-----END PGP SIGNATURE-----
+
+--=-hobteUbIbWXCQIREN1EY--
+
 
 
 
