@@ -1,53 +1,53 @@
-Subject: Re: new mem1394 device
-From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <1138456479.20521.56.camel@localhost>
-References: <1138456479.20521.56.camel@localhost>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-5kOQWwrXcfSU+Ov24o7g"
-Message-Id: <1138463047.20521.58.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <43DB790C.9040305@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [RFC] dynamic minor allocation below ieee1394 major number
+References: <1138235156.10202.11.camel@localhost>	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>	 <1138396623.20521.9.camel@localhost> <1138397089.20521.11.camel@localhost>	 <1138399669.20521.19.camel@localhost> <43DAA94C.5090604@s5r6.in-berlin.de>	 <1138404765.20521.30.camel@localhost> <43DB6A3B.7070402@s5r6.in-berlin.de> <1138453953.20521.50.camel@localhost>
+In-Reply-To: <1138453953.20521.50.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 28 07:45:02 2006
+Date: Sat Jan 28 06:04:01 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Johannes Berg <johannes@sipsolutions.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
---=-5kOQWwrXcfSU+Ov24o7g
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Johannes Berg wrote:
+> When does a bus reset happen?
 
-On Sat, 2006-01-28 at 14:54 +0100, Johannes Berg wrote:
-> These files are a new iteration of the mem1394 code I'm working on. This
-> is against the patch I just posted (with struct hpsb_node_driver). For
-> reference, the patch is also there.
+  - when a node is plugged in/ out, powered on/ off
+  - when a Bus Manager, Isochronous Resource Manager, or IRM contender
+    issues a bus reset to ensure optimum functionality of the bus
+  - when application layer software on any node issues a bus reset,
+    for example to notify all other nodes of a changed ROM
 
-cf. also http://johannes.sipsolutions.net/Projects/mem1394 for all the
-required stuff. Comments welcome.
+Moreover, electrically unstable buses may be plagued by false bus resets.
 
-johannes
+> (i.e. would this bite users frequently?)
 
---=-5kOQWwrXcfSU+Ov24o7g
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
+If I was to implement mem1394, I would not bother with bus reset 
+handling for first iterations of the driver. Users of this driver will 
+be able to avoid bus resets while accessing it.
 
------BEGIN PGP SIGNATURE-----
-Comment: Johannes Berg (SIP Solutions)
+Two hooks are provided for bus reset handling: 
+hpsb_highlevel.host_reset() is called immediately when a bus reset 
+occurs, and hpsb_protocol_driver.update() is called when nodemgr is done 
+with node scanning after a bus reset. hpsb_highlevel.host_rest() is 
+called from IRQ context, hpsb_protocol_driver.update() from nodemgr's 
+process context.
 
-iQIVAwUAQ9uRRKVg1VMiehFYAQJbVxAAjaFihdlxbEzEXPlWgyWwlB71rUGXVAYZ
-tDijRnMryvx+1ihHdnBbOURR1nFI825HRKIGflQzUaIBmFef1LSDlBOhx7Z13t5a
-V9kl1lr41NvmHm6ahEVkJc022nq37T8OKX7z5n8R2NaanRYpwJLr21/0JVIdcwAx
-4+Z8jNud1dvziHtyOm8lqlO0mYue9fZAVzn0+3kfInYxXJAJK+UKBsgs3BwS5rKD
-rsUiqvDnscAIr1Iso7hNkDvdPt5Pr6HXj6WvsB/5BUatr0vG4ry8wHiXcNqCQ0NX
-jQ0chyX+2kUU+MJYDZ+QoZSJqHaJL4pTHVcEpE67imkbKJr1k65203YhlkXXXjVW
-MrYoE7UtH00Fwubfjl0jEKFSlY+7naHbgi+Z5rimZAzvtNMD9oTxvlcla/i9KCTc
-J8qQiv3LIih3Brt7B81GmHfb0OWsuVoH+HLltmmIg62EPEwJnpcsYuyrijK/ju3C
-sJM4bOLaMn3SuHvcfRAcsGCAuxlWCsV6UYGppvE3W3qLwhc7slWnl8QMVU2Mxt65
-1UsyOWXVVsiqFeQSI+2aLINyaZCPUJWWkrDL0Cl3Pq7V/JitnZQAnw14JuYLXNhp
-tjDHKCPWao1KD+trcLu9W2zKVbcPRI1bUfLP/2zM0ObWtjTJ95CXZfCoIATA05Z1
-rsd/4rSXdd4=
-=Zu3n
------END PGP SIGNATURE-----
+...
+>> check linux/Documentation/CodingStyle chapter 11.
+> 
+> Right, I'll probably not even need this. Not sure what you wanted to
+> point out about coding style with this macro though?
 
---=-5kOQWwrXcfSU+Ov24o7g--
-
+Could be named in upper case, or could be an inline function. But it is 
+not an important point at all. :-)
+-- 
+Stefan Richter
+-=====-=-==- ---= ===--
+http://arcgraph.de/sr/
 
 
 
