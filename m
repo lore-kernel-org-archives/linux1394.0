@@ -1,53 +1,51 @@
-Message-ID: <43DB790C.9040305@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [RFC] dynamic minor allocation below ieee1394 major number
-References: <1138235156.10202.11.camel@localhost>	 <43D94139.7010302@s5r6.in-berlin.de> <1138361413.5983.22.camel@localhost>	 <43DA7498.8000703@s5r6.in-berlin.de> <1138390474.5983.63.camel@localhost>	 <43DA82E1.1040502@s5r6.in-berlin.de>  <1138394427.20521.0.camel@localhost>	 <1138396623.20521.9.camel@localhost> <1138397089.20521.11.camel@localhost>	 <1138399669.20521.19.camel@localhost> <43DAA94C.5090604@s5r6.in-berlin.de>	 <1138404765.20521.30.camel@localhost> <43DB6A3B.7070402@s5r6.in-berlin.de> <1138453953.20521.50.camel@localhost>
-In-Reply-To: <1138453953.20521.50.camel@localhost>
+Subject: new mem1394 device
+From: Johannes Berg <johannes@sipsolutions.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-0Rq+2UQD0suvJZUvxhAU"
+Message-Id: <1138456479.20521.56.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Jan 28 06:04:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Jan 28 05:55:05 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Johannes Berg wrote:
-> When does a bus reset happen?
+--=-0Rq+2UQD0suvJZUvxhAU
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-  - when a node is plugged in/ out, powered on/ off
-  - when a Bus Manager, Isochronous Resource Manager, or IRM contender
-    issues a bus reset to ensure optimum functionality of the bus
-  - when application layer software on any node issues a bus reset,
-    for example to notify all other nodes of a changed ROM
+These files are a new iteration of the mem1394 code I'm working on. This
+is against the patch I just posted (with struct hpsb_node_driver). For
+reference, the patch is also there.
 
-Moreover, electrically unstable buses may be plagued by false bus resets.
+http://johannes.sipsolutions.net/files/mem1394.h
+http://johannes.sipsolutions.net/files/mem1394.c
+http://johannes.sipsolutions.net/files/node-driver.patch
 
-> (i.e. would this bite users frequently?)
+johannes
 
-If I was to implement mem1394, I would not bother with bus reset 
-handling for first iterations of the driver. Users of this driver will 
-be able to avoid bus resets while accessing it.
+--=-0Rq+2UQD0suvJZUvxhAU
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
-Two hooks are provided for bus reset handling: 
-hpsb_highlevel.host_reset() is called immediately when a bus reset 
-occurs, and hpsb_protocol_driver.update() is called when nodemgr is done 
-with node scanning after a bus reset. hpsb_highlevel.host_rest() is 
-called from IRQ context, hpsb_protocol_driver.update() from nodemgr's 
-process context.
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
 
-...
->> check linux/Documentation/CodingStyle chapter 11.
-> 
-> Right, I'll probably not even need this. Not sure what you wanted to
-> point out about coding style with this macro though?
+iQIVAwUAQ9t3nKVg1VMiehFYAQLeMg//RL5t4LHdazmcSvBe/niz2Ic1nCLuMU7H
+lY0M7+UeVgBNZAdHTTOOLMEPfrcLdmgoTJMhSPy1+qii8t2/2NijtNETJElXmnh1
+qNUO59MdTzJLToCbzGQkvangW8nkJdJ2dwLxldLBQaL0fKGLFnOaPUqpw++qqT3h
+f14roMSuVDYB7aDbxTXvXM7B3/mzsmH/nMJcyA8daxVM8Zz6eAY5LTUGmggS9H7z
+zzHuoO/JvtgKclKsEvvvJIz1psTZk94x2YYIjNlUWovg3TX8tfFqYoW/GAE1gp/+
+zQiS+SQQ3050dy1WN9hsvnCPjAYPAH0zGi50/owwWNkoaNC1grQFr2p5R/3gDouM
+clv+JJqBw+dPN7S/16Skd/kpPUIhRiuPAO2Z002IIsRZgRhtIokngy4TqVQPBv+T
+duK3pI2TEymvWl5ID37DHDIgtdzAl0KgL9ehMNpnkygY3k+garyn8+cpQPfEjQJg
+/NEiyofsBUh5zwMGf9sPO2M8k5ycY5zXYrByvF97xozgViida0XGPbMnLrboqXAH
+GB55FY6E9SnVj3Sr7k6NOJ6LOdkIJ8r2dMJwESeFM8vy8eOFCxP97o71fjo4/ZrD
+vm58tiFFEIlSTddEwTT5M74+RwYskL0NYwHmMS+awSOQqwmu5rBpQPF3wKLAeRhk
+X26tCza13xk=
+=G96d
+-----END PGP SIGNATURE-----
 
-Could be named in upper case, or could be an inline function. But it is 
-not an important point at all. :-)
--- 
-Stefan Richter
--=====-=-==- ---= ===--
-http://arcgraph.de/sr/
+--=-0Rq+2UQD0suvJZUvxhAU--
+
 
 
 
