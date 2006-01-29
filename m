@@ -1,241 +1,35 @@
-Subject: [RFC] yet another approach to handling mem1394 (final?)
-From: Johannes Berg <johannes@sipsolutions.net>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-VrS2kbLaPtCEGwAUrZ07"
-Message-Id: <1138616886.20521.78.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <43DD142E.8040005@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] ohci1394: log physical posted write errors
+References: <tkrat.ee29dc9f3f3d66e9@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.ee29dc9f3f3d66e9@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 30 02:29:06 2006
+Date: Sun Jan 29 11:18:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, Peter Larsen <plarsen@famlarsen.homelinux.com>
 
---=-VrS2kbLaPtCEGwAUrZ07
-Content-Type: multipart/mixed; boundary="=-YLI0PyjQ8HuMq1PaxDJk"
+I wrote:
+> +	if (event & OHCI1394_postedWriteErr) {
+> +		PRINT(KERN_ERR, "physical posted write error");
+> +		/* no recovery strategy yet, had to involve protocol drivers */
+> +	}
 
---=-YLI0PyjQ8HuMq1PaxDJk
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+One of my 1394b disks tends to deliver corrupted data. No error messages 
+came from the drivers. I wondered whether the 1394b card on the 32bit 
+PCI bus of my VIA KM266 based PC might have difficulties with physical 
+posted writes, therefore the patch. I tested the disk several hours, and 
+although I got occasionally corrupt data again, no posted write error 
+was logged.
 
-Ok, so I'm stupid. mem1394 is not a driver per se, it doesn't "drive" a
-device. Think about it :)
-
-So -- what tools does the LDM give us? Right, a class_interface! :)
-That's exactly what mem1394 is, a different interface to a certain class
-of devices (namely ieee1394_node's).
-
-This makes the patch to nodemgr trivial and allows registering multiple
-such interfaces (for example a per-node raw interface could be
-implemented to allow finer-grained access control to firewire devices
-that can belong to a user, while allowing raw1394 to users could allow
-them to access other user's devices or even the hd):
-
-diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-index fdafa21..bf48aea 100644
---- a/drivers/ieee1394/nodemgr.c
-+++ b/drivers/ieee1394/nodemgr.c
-@@ -1796,3 +1796,11 @@ void cleanup_ieee1394_nodemgr(void)
- 	class_unregister(&nodemgr_ud_class);
- 	class_unregister(&nodemgr_ne_class);
- }
-+
-+int hspb_register_node_interface(struct class_interface *intf)
-+{
-+	intf->class =3D &nodemgr_ne_class;
-+
-+	return class_interface_register(intf);
-+}
-+EXPORT_SYMBOL_GPL(hspb_register_node_interface);
-diff --git a/drivers/ieee1394/nodemgr.h b/drivers/ieee1394/nodemgr.h
-index 0b26616..d779f81 100644
---- a/drivers/ieee1394/nodemgr.h
-+++ b/drivers/ieee1394/nodemgr.h
-@@ -170,6 +170,14 @@ int hpsb_node_write(struct node_entry *n
- int hpsb_node_lock(struct node_entry *ne, u64 addr,
- 		   int extcode, quadlet_t *data, quadlet_t arg);
-=20
-+/*
-+ * things like mem1394 are interfaces to nodes, thus
-+ * allow them to register and unregister one.
-+ */
-+int hpsb_register_node_interface(struct class_interface *intf);
-+static inline void hpsb_unregister_node_interface(struct class_interface *=
-intf) {
-+	class_interface_unregister(intf);
-+}
-=20
- /* Iterate the hosts, calling a given function with supplied data for each
-  * host. */
-
-
-Attached are the corresponding mem1394.{c,h} for this implementation.
-There is a problem with this approach, however, namely that devices go
-into limbo and bus resets can happen. This isn't really notified to the
-interfaces (for resets they can register a highlevel struct). So I have
-to get the interface to check, or something. There's a long comment in
-this version of mem1394, comments on it would be much appreciated.
-
-johannes
-
---=-YLI0PyjQ8HuMq1PaxDJk
-Content-Disposition: attachment; filename=mem1394.c
-Content-Type: text/x-csrc; name=mem1394.c; charset=UTF-8
-Content-Transfer-Encoding: base64
-
-LyoNCiAqIElFRUUgMTM5NCBmb3IgTGludXgNCiAqDQogKiBDb3B5cmlnaHQgKEMpIDIwMDYgSm9o
-YW5uZXMgQmVyZyA8am9oYW5uZXNAc2lwc29sdXRpb25zLm5ldD4NCiAqDQogKiBUaGlzIGNvZGUg
-aXMgbGljZW5zZWQgdW5kZXIgdGhlIEdQTCB2Mi4gU2VlIHRoZSBmaWxlIENPUFlJTkcgaW4gdGhl
-IHJvb3QNCiAqIGRpcmVjdG9yeSBvZiB0aGUga2VybmVsIHNvdXJjZXMgZm9yIGRldGFpbHMuDQog
-Kg0KICogVGhpcyBtb2R1bGUgcHJvdmlkZXMgYSBjaGFyYWN0ZXIgZGV2aWNlIGZvciBlYWNoIG5v
-ZGUgYXR0YWNoZWQNCiAqIHRvIHRoZSBidXMgYW5kIGFsbG93cyBkaXJlY3QgbWVtb3J5IGFjY2Vz
-cyBvbiB0aGVtLg0KICoNCiAqLw0KDQojaW5jbHVkZSA8bGludXgva2VybmVsLmg+DQojaW5jbHVk
-ZSA8bGludXgvbW9kdWxlLmg+DQojaW5jbHVkZSA8bGludXgvZnMuaD4NCiNpbmNsdWRlIDxsaW51
-eC9tbS5oPg0KI2luY2x1ZGUgPGxpbnV4L2NkZXYuaD4NCg0KI2luY2x1ZGUgImllZWUxMzk0Lmgi
-DQojaW5jbHVkZSAiaWVlZTEzOTRfY29yZS5oIg0KI2luY2x1ZGUgImllZWUxMzk0X3RyYW5zYWN0
-aW9ucy5oIg0KI2luY2x1ZGUgIm1lbTEzOTQuaCINCiNpbmNsdWRlICJub2RlbWdyLmgiDQojaW5j
-bHVkZSAiaGlnaGxldmVsLmgiDQoNCnN0YXRpYyBpbnQgbWVtMTM5NF9tbWFwKHN0cnVjdCBmaWxl
-ICogZmlsZSwgc3RydWN0IHZtX2FyZWFfc3RydWN0ICogdm1hKQ0Kew0KCXJldHVybiAtRU5PU1lT
-Ow0KfQ0KDQpzdGF0aWMgaW50IG1lbTEzOTRfb3BlbihzdHJ1Y3QgaW5vZGUgKmlub2RlLCBzdHJ1
-Y3QgZmlsZSAqZmlsZSkNCnsNCglzdHJ1Y3QgbWVtMTM5NF9maWxlX2luZm8gKmZpOw0KDQoJZmkg
-PSBremFsbG9jKHNpemVvZigqZmkpLCBHRlBfS0VSTkVMKTsNCglpZiAoIWZpKQ0KCQlyZXR1cm4g
-LUVOT01FTTsNCglmaWxlLT5wcml2YXRlX2RhdGEgPSBmaTsNCglmaS0+bWVtZGV2ID0gY29udGFp
-bmVyX29mKGlub2RlLT5pX2NkZXYsIHN0cnVjdCBtZW0xMzk0X2RldiwgY2Rldik7DQoJcmV0dXJu
-IDA7DQp9DQoNCi8qIFRoaXMgZnVuY3Rpb24gZXNzZW50aWFsbHkgY2xvbmVzIGhwc2JfcmVhZC4g
-TWlnaHQgYmUgYmV0dGVyDQogKiB0byBjcmVhdGUgYSBuZXcgaHBzYl9yZWFkX3VzZXIgZnVuY3Rp
-b24gaW5zdGVhZC4uLiAqLw0Kc3RhdGljIGludCBtZW0xMzk0X3JlYWQoc3RydWN0IGZpbGUgKmZp
-bGUsIGNoYXIgX191c2VyICogYnVmZmVyLA0KCQkJc2l6ZV90IGNvdW50LCBsb2ZmX3QgKm9mZnNl
-dCkNCnsNCglzdHJ1Y3QgbWVtMTM5NF9maWxlX2luZm8gKmZpID0gKHN0cnVjdCBtZW0xMzk0X2Zp
-bGVfaW5mbyopZmlsZS0+cHJpdmF0ZV9kYXRhOw0KCS8qIGxvd2VyIGxldmVscyBvbmx5IHN1cHBv
-cnQgY291bnQgYXMgYSBtdWx0aXBsZSBvZiA0ICovDQoJc2l6ZV90IHN1Ym1pdGNvdW50ID0gKGNv
-dW50ICsgKDQtMSkpICYgfig0LTEpOw0KCWludCByZXR2YWwgPSAwOw0KCXN0cnVjdCBocHNiX3Bh
-Y2tldCAqcGFja2V0Ow0KDQoJLyogdGhpcyBpcyBhIGJpdCBpY2t5LiBJIHRoaW5rIEknbGwgd2Fu
-dCB0byBjcmVhdGUgYQ0KCSAqICJzdHJ1Y3QgaHBzYl9ub2RlX2NsYXNzX2ludGVyZmFjZSIgdGhh
-dCB5b3UgcmVnaXN0ZXINCgkgKiB3aXRoIG5vZGVtZ3IuYyBpbnN0ZWFkIG9mIHJlZ2lzdGVyaW5n
-IHRoZSAic3RydWN0IGNsYXNzX2ludGVyZmFjZSINCgkgKiBkaXJlY3RseS4gSXQgd291bGQgd3Jh
-cCBhcm91bmQgdGhlICJzdHJ1Y3QgY2xhc3NfaW50ZXJmYWNlIg0KCSAqIGFuZCBoYW5kbGUgdGhp
-bmdzIGxpa2UgdGhpcy4NCgkgKg0KCSAqIFRoaXMgbWVhbnMgaXQgd291bGQgY2FsbCB0aGUgbm9k
-ZV9jbGFzc19pbnRlcmZhY2Uncw0KCSAqICAtICJhZGQiIG1ldGhvZCB3aGVuZXZlciB0aGUgZGV2
-aWNlIGlzIGZ1bGx5IHRoZXJlLCBhbmQgYW4NCgkgKiAgLSAidXBkYXRlIiBtZXRob2Qgd2hlbiBp
-dCBzdXJ2aXZlZCBhIGJ1cyByZXNldCwgYW5kIHRoZQ0KCSAqICAtICJyZW1vdmUiIG1ldGhvZCB3
-aGVuIGl0IHdlbnQgYXdheSwgYWxzbyB0YWtpbmcgY2FyZSBvZg0KCSAqIGRlYm91bmNpbmcsIHdo
-aWNoIHRoZSBtZW0xMzk0IGludGVyZmFjZSBjdXJyZW50bHkgZG9lc24ndCBoYW5kbGUuDQoJICoN
-CgkgKiBCdXQgSSBuZWVkIGFkdmljZSBvbiB0aGlzLiBJdCdsbCBwcm9iYWJseSB3b3JrcyB0aGlz
-IHdheQ0KCSAqIGJ1dCBtb3N0IGxpa2VseSBub3Qgb25jZSB0aGlzIGludGVyZmFjZSBzdHVmZiBn
-ZXRzIG1vcmUNCgkgKiB1c2U7IEkgY2FuIGltYWdpbmUgdXNpbmcgaXQgZm9yIHNjYW5uZXJzIGlu
-c3RlYWQgb2YgcmF3MTM5NA0KCSAqIHNvIHRoYXQgdGhlIGtlcm5lbCBjYW4gdmFsaWRhdGUgdGhh
-dCBhIHVzZXIgY2FuIG9ubHkNCgkgKiBhY2Nlc3MgYSBjZXJ0YWluIHNjYW5uZXIgYW5kIG5vdCBh
-bGwgMTM5NCBkZXZpY2VzIG9uIHRoZSBidXMuDQoJICogSW4gb3RoZXIgd29yZHMgc29tZSAncmF3
-MTM5NGludGYnIGluc3RlYWQgb2YgJ3JhdzEzOTQnIHdoaWNoDQoJICogY3JlYXRlcyBvbmUgY2hh
-cmFjdGVyIGRldmljZSBwZXIgaWVlZTEzOTQgbm9kZSBmb3IgZmluZXINCgkgKiBncmFpbmVkIGFj
-Y2VzcyBjb250cm9sLg0KCSAqIFRoYXQgd291bGQgZGVmaW5pdGVseSB3YW50IHRvIGhhdmUgZGVi
-b3VuY2luZyBldGMuDQoJICoNCgkgKiBIb3dldmVyLCBJIGRvbid0IGZ1bGx5IHVuZGVyc3RhbmQg
-dGhlIHN0YXRlcyBub2RlX2VudHJpZXMgZ28NCgkgKiB0aHJvdWdoIHlldCwgc28gSSdtIG5vdCBz
-dXJlIHRoaXMgc2hvdWxkIGV2ZW4gYmUgaGVyZSENCgkgKiBNYXliZSBpdCBzaG91bGQgYmUgaW4g
-b3Blbj8gQnV0IHRoZW4gdGhlIGRldmljZSBjb3VsZCBnbw0KCSAqIGludG8gbGltYm8gd2hlbiBp
-dCBpcyBhbHJlYWR5IG9wZW5lZC4uLg0KCSAqDQoJICogU2ltaWxhcmx5LCB3aGF0IGhhcHBlbnMg
-aWYgYSBub2RlIGlzIHN1c3BlbmRlZD8NCgkgKi8NCglpZiAoZmktPm1lbWRldi0+bmUtPmluX2xp
-bWJvKQ0KCQlyZXR1cm4gLUVOT0RFVjsNCg0KCWlmIChjb3VudCA9PSAwKQ0KCQlyZXR1cm4gMDsN
-Cg0KCS8qIEkgd29uZGVyIGlmIGl0IGlzIHBvc3NpYmxlIHRvIGRvIERNQSBkaXJlY3RseSB0byB0
-aGUgdXNlcnNwYWNlIGJ1ZmZlci4uLiAqLw0KCXBhY2tldCA9IGhwc2JfbWFrZV9yZWFkcGFja2V0
-KGZpLT5tZW1kZXYtPm5lLT5ob3N0LCBmaS0+bWVtZGV2LT5uZS0+bm9kZWlkLCAqb2Zmc2V0LCBz
-dWJtaXRjb3VudCk7DQoJaWYgKCFwYWNrZXQpDQoJCXJldHVybiAtRU5PTUVNOw0KCQ0KCXBhY2tl
-dC0+Z2VuZXJhdGlvbiA9IGZpLT5tZW1kZXYtPm5lLT5nZW5lcmF0aW9uOw0KCXJldHZhbCA9IGhw
-c2Jfc2VuZF9wYWNrZXRfYW5kX3dhaXQocGFja2V0KTsNCglpZiAocmV0dmFsIDwgMCkNCgkJZ290
-byBvdXRfZnJlZTsNCg0KCXJldHZhbCA9IGhwc2JfcGFja2V0X3N1Y2Nlc3MocGFja2V0KTsNCgkN
-CglpZiAocmV0dmFsID09IDApIHsNCgkJaWYgKHN1Ym1pdGNvdW50ID09IDQpIHsNCgkJCWlmIChj
-b3B5X3RvX3VzZXIoYnVmZmVyLCAmcGFja2V0LT5oZWFkZXJbM10sIGNvdW50KSkNCgkJCQlyZXR2
-YWwgPSAtRUZBVUxUOw0KCQl9IGVsc2Ugew0KCQkJaWYgKGNvcHlfdG9fdXNlcihidWZmZXIsIHBh
-Y2tldC0+ZGF0YSwgY291bnQpKQ0KCQkJCXJldHZhbCA9IC1FRkFVTFQ7DQoJCX0NCgl9DQoNCglp
-ZiAocmV0dmFsID09IDApIHsNCgkJcmV0dmFsID0gY291bnQ7DQoJCSpvZmZzZXQgKz0gY291bnQ7
-DQoJfQ0KDQogb3V0X2ZyZWU6DQoJaHBzYl9mcmVlX3RsYWJlbChwYWNrZXQpOw0KCWhwc2JfZnJl
-ZV9wYWNrZXQocGFja2V0KTsNCg0KCXJldHVybiByZXR2YWw7DQp9DQoNCnN0YXRpYyBpbnQgbWVt
-MTM5NF9yZWxlYXNlKHN0cnVjdCBpbm9kZSAqaW5vZGUsIHN0cnVjdCBmaWxlICpmaWxlKQ0Kew0K
-CXN0cnVjdCBtZW0xMzk0X2ZpbGVfaW5mbyAqZmkgPSAoc3RydWN0IG1lbTEzOTRfZmlsZV9pbmZv
-KilmaWxlLT5wcml2YXRlX2RhdGE7DQoJDQoJa2ZyZWUoZmkpOw0KDQoJcmV0dXJuIDA7DQp9DQoN
-CnN0YXRpYyBzdHJ1Y3QgZmlsZV9vcGVyYXRpb25zIG1lbTEzOTRfZm9wcyA9IHsNCgkub3duZXIg
-PSBUSElTX01PRFVMRSwNCgkubW1hcCA9IG1lbTEzOTRfbW1hcCwNCgkub3BlbiA9IG1lbTEzOTRf
-b3BlbiwNCgkucmVhZCA9IG1lbTEzOTRfcmVhZCwNCgkucmVsZWFzZSA9IG1lbTEzOTRfcmVsZWFz
-ZSwNCn07DQoNCnN0YXRpYyBzdHJ1Y3QgbWVtMTM5NF9kZXYgKiBhbGxvY19tZW0xMzk0X2Rldihz
-dHJ1Y3QgZGV2aWNlICpkZXYpDQp7DQoJc3RydWN0IG1lbTEzOTRfZGV2ICpyZXN1bHQ7DQoJc3Ry
-dWN0IG5vZGVfZW50cnkgKm5lID0gY29udGFpbmVyX29mKGRldiwgc3RydWN0IG5vZGVfZW50cnks
-IGRldmljZSk7DQoJaW50IHJldDsNCg0KCXJlc3VsdCA9IGt6YWxsb2Moc2l6ZW9mKCpyZXN1bHQp
-LCBHRlBfS0VSTkVMKTsNCglpZiAoIXJlc3VsdCkNCgkJcmV0dXJuIE5VTEw7DQoNCgljZGV2X2lu
-aXQoJnJlc3VsdC0+Y2RldiwgJm1lbTEzOTRfZm9wcyk7DQoJcmVzdWx0LT5jZGV2Lm93bmVyID0g
-VEhJU19NT0RVTEU7DQoJcmVzdWx0LT5uZSA9IG5lOw0KDQoJcmV0ID0gaHBzYl9jZGV2X2FkZCgm
-cmVzdWx0LT5jZGV2KTsNCglpZiAocmV0KSB7DQoJCXByaW50ayhLRVJOX0VSUiAibWVtMTM5NDog
-ZmFpbGVkIHRvIHJlZ2lzdGVyIGNoYXJhY3RlciBkZXZpY2UhXG4iKTsNCgkJZ290byBvdXRfZnJl
-ZTsNCgl9DQoNCglwcmludGsoS0VSTl9JTkZPICJtZW0xMzk0OiBkZXZpY2UgJXU6JXUgYWRkZWRc
-biIsIE1BSk9SKHJlc3VsdC0+Y2Rldi5kZXYpLCBNSU5PUihyZXN1bHQtPmNkZXYuZGV2KSk7DQoJ
-DQoJZGV2LT5kcml2ZXJfZGF0YSA9IHJlc3VsdDsNCg0KCXJldHVybiByZXN1bHQ7DQogb3V0X2Zy
-ZWU6DQoJa2ZyZWUocmVzdWx0KTsNCglyZXR1cm4gTlVMTDsNCn0NCg0Kc3RhdGljIERFRklORV9T
-UElOTE9DSyhkZXZfbGlzdF9sb2NrKTsNCnN0YXRpYyBzdHJ1Y3QgbGlzdF9oZWFkIGRldl9saXN0
-Ow0KDQpzdGF0aWMgaW50IG1lbTEzOTRfYWRkKHN0cnVjdCBjbGFzc19kZXZpY2UgKmNsX2Rldiwg
-c3RydWN0IGNsYXNzX2ludGVyZmFjZSAqY2xfaW50ZikNCnsNCglzdHJ1Y3QgbWVtMTM5NF9kZXYg
-Km1lbWRldiA9IGFsbG9jX21lbTEzOTRfZGV2KGNsX2Rldi0+ZGV2KTsNCglpZiAoIW1lbWRldikN
-CgkJcmV0dXJuIC1FTk9NRU07DQoNCglzcGluX2xvY2soJmRldl9saXN0X2xvY2spOw0KCWxpc3Rf
-YWRkX3RhaWwoJm1lbWRldi0+bGlzdCwgJmRldl9saXN0KTsNCglzcGluX3VubG9jaygmZGV2X2xp
-c3RfbG9jayk7DQoNCgkvKiBuZWVkIHdlIGRvIGFueXRoaW5nIGVsc2U/ICovDQoJcmV0dXJuIDA7
-DQp9DQoNCnN0YXRpYyB2b2lkIG1lbTEzOTRfcmVtb3ZlKHN0cnVjdCBjbGFzc19kZXZpY2UgKmNs
-X2Rldiwgc3RydWN0IGNsYXNzX2ludGVyZmFjZSAqY2xfaW50ZikNCnsNCglzdHJ1Y3QgbWVtMTM5
-NF9kZXYgKm1lbWRldiwgKnRtcCwgKmZvdW5kID0gTlVMTDsNCgkNCgkvKiBmaW5kIG91ciBtZW1k
-ZXYgY29ycmVzcG9uZGluZyB0byB0aGUgY2xhc3MgZGV2aWNlICovDQoJc3Bpbl9sb2NrKCZkZXZf
-bGlzdF9sb2NrKTsNCglsaXN0X2Zvcl9lYWNoX2VudHJ5X3NhZmUobWVtZGV2LCB0bXAsICZkZXZf
-bGlzdCwgbGlzdCkgew0KCQlpZiAoY2xfZGV2LT5kZXYgPT0gbWVtZGV2LT5kZXYpIHsNCgkJCWxp
-c3RfZGVsKCZtZW1kZXYtPmxpc3QpOw0KCQkJZm91bmQgPSBtZW1kZXY7DQoJCQlicmVhazsNCgkJ
-fQ0KCX0NCglzcGluX3VubG9jaygmZGV2X2xpc3RfbG9jayk7DQoJaWYgKCFmb3VuZCkNCgkJcmV0
-dXJuOw0KDQoJLyoga2lsbCBvZmYgZXZlcnl0aGluZyB0aGF0IG1pZ2h0IGJlIGluIHByb2dyZXNz
-ICovDQoJLyogVE9ETyAqLw0KDQoJLyogcmVtb3ZlIGNoYXJhY3RlciBkZXZpY2UgKi8NCglocHNi
-X2NkZXZfZGVsKCZmb3VuZC0+Y2Rldik7DQoJa2ZyZWUoZm91bmQpOw0KCXJldHVybjsNCn0NCg0K
-c3RhdGljIHN0cnVjdCBjbGFzc19pbnRlcmZhY2UgbWVtMTM5NF9pbnRlcmZhY2UgPSB7DQoJLmFk
-ZAkJPSBtZW0xMzk0X2FkZCwNCgkucmVtb3ZlCQk9IG1lbTEzOTRfcmVtb3ZlLA0KfTsNCiAgICAg
-ICAgICAgICAgICANCnN0YXRpYyBpbnQgX19pbml0IGluaXRfbWVtMTM5NCh2b2lkKQ0Kew0KCWlu
-dCByZXQ7DQoJDQoJc3Bpbl9sb2NrX2luaXQoJmRldl9saXN0X2xvY2spOw0KCQ0KCXJldCA9IGhw
-c2JfcmVnaXN0ZXJfbm9kZV9pbnRlcmZhY2UoJm1lbTEzOTRfaW50ZXJmYWNlKTsNCglyZXR1cm4g
-cmV0Ow0KfQ0KDQpzdGF0aWMgdm9pZCBfX2V4aXQgY2xlYW51cF9tZW0xMzk0KHZvaWQpDQp7DQoJ
-aHBzYl91bnJlZ2lzdGVyX25vZGVfaW50ZXJmYWNlKCZtZW0xMzk0X2ludGVyZmFjZSk7DQp9DQoN
-Cm1vZHVsZV9pbml0KGluaXRfbWVtMTM5NCk7DQptb2R1bGVfZXhpdChjbGVhbnVwX21lbTEzOTQp
-Ow0KTU9EVUxFX0xJQ0VOU0UoIkdQTCIpOw0KTU9EVUxFX0FVVEhPUigiSm9oYW5uZXMgQmVyZyA8
-am9oYW5uZXNAc2lwc29sdXRpb25zLm5ldD4iKTsNCg==
-
-
---=-YLI0PyjQ8HuMq1PaxDJk
-Content-Disposition: attachment; filename=mem1394.h
-Content-Type: text/x-chdr; name=mem1394.h; charset=UTF-8
-Content-Transfer-Encoding: base64
-
-I2lmbmRlZiBJRUVFMTM5NF9NRU0xMzk0X0gNCiNkZWZpbmUgSUVFRTEzOTRfTUVNMTM5NF9IDQoN
-CiNpbmNsdWRlIDxhc20vdHlwZXMuaD4NCiNpbmNsdWRlIDxsaW51eC9jZGV2Lmg+DQojaW5jbHVk
-ZSA8bGludXgvbGlzdC5oPg0KI2luY2x1ZGUgIm5vZGVtZ3IuaCINCg0Kc3RydWN0IG1lbTEzOTRf
-ZGV2IHsNCglzdHJ1Y3QgZGV2aWNlICpkZXY7DQoJc3RydWN0IG5vZGVfZW50cnkgKm5lOw0KCXN0
-cnVjdCBjZGV2IGNkZXY7DQoJc3RydWN0IGxpc3RfaGVhZCBsaXN0Ow0KfTsNCg0Kc3RydWN0IG1l
-bTEzOTRfZmlsZV9pbmZvIHsNCglzdHJ1Y3QgbWVtMTM5NF9kZXYgKm1lbWRldjsNCn07DQoNCiNl
-bmRpZiAvKiBJRUVFMTM5NF9NRU0xMzk0X0ggKi8NCg==
-
-
---=-YLI0PyjQ8HuMq1PaxDJk--
-
---=-VrS2kbLaPtCEGwAUrZ07
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-Comment: Johannes Berg (SIP Solutions)
-
-iQIVAwUAQ93qNaVg1VMiehFYAQKzkQ/+O6Yt5/9c/ovYh60ZRXgmD8Q/Ul4yHn8q
-eo6UyWQGmCpSi9hex3ONUSi9NuXdSbT6Xb3aGO/E4jLR88zxsvGwkERZTDq23EBG
-IVv7ed4RWnVZkdP4RdvZT/1T2mqjouaywAdqmLrfIDXCGI//RsSdBYVGh3yzaFXQ
-j+PIUywWzo52Cni362q5nbfbEkKOePSsxLECmMHdiOx7Q891XussHWeDse6yHeaA
-y1oVfKOd0+xXqdkU7UDSWuLXD/1AbI52507f385uxYjU9N6sQ887pDxbjtThOd98
-nLc8Cnzt0cYkSHm0r8TMz5OQV/QFmXud1LiJXd/RAJPNAUT2zLZT1m/7qbqNhM0J
-8DZslYACy1V7uGK1hEj/qid175wubaSdA2kadOSk6/tgN5GQy+iAb9JJldTtWYuZ
-iqf/p5WWs5xkMyQQ8I36xoloVREIeOts4kxE0AQGXeSNjzll4Vt88taFhmS4kp//
-4vzXBKWQXU5F710XHiPCGLnz2XgDgfVN8Kb/1fCff3NYlbw6ROt3DmzE10VBC60T
-vkcvM4FTJZlzH4xf9Aj3mBXXNswAw+MSKMsxt9GSC/80g5J8kd9ZjMdMeV+YV0tG
-LR8tguqLP+9EkpKk4RBVGWUAanht854bt2OWzmLFgYGtUOJgUcB9YDAC6z9Q9DwQ
-EYgxRGW7YdM=
-=viAB
------END PGP SIGNATURE-----
-
---=-VrS2kbLaPtCEGwAUrZ07--
-
+This patch should be integrated nevertheless since it helps eliminate 
+(or perhaps identify) a possible source of problems.
+-- 
+Stefan Richter
+-=====-=-==- ---= ===-=
+http://arcgraph.de/sr/
 
 
 
