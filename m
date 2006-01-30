@@ -1,80 +1,30 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH resend] sbp2: prevent unloading of 1394 low-level driver
-Message-ID: <20060131051430.GX9667@conscoop.ottawa.on.ca>
-References: <tkrat.8254cf02dc44df5e@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <tkrat.8254cf02dc44df5e@s5r6.in-berlin.de>
+From: Neil Brown <neilb@suse.de>
+MIME-Version: 1.0
+Message-ID: <17374.36482.175051.360224@cse.unsw.edu.au>
+Subject: Re: Raid5 over sbp2 : sbp2 command abort
+In-Reply-To: message from Stefan Richter on Monday January 30
+References: <fd8d0180601300550k7316bb14t@mail.gmail.com>
+	<43DE7053.1030706@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 30 21:17:02 2006
+Date: Mon Jan 30 14:10:03 2006
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Francois Barre <francois.barre@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-raid <linux-raid@vger.kernel.org>
 
-On Sun, Jan 29, 2006 at 06:07:19PM +0100, Stefan Richter wrote:
-> sbp2: prevent unloading of 1394 low-level driver
+On Monday January 30, stefanr@s5r6.in-berlin.de wrote:
+> 
+> Question to the linux-raid folks: Does md support disks on different 
+> SCSI host adapters to be in the same RAID set?
+> 
 
-Applied, thanks.  Sorry I missed this in December.
+md doesn't notice and doesn't care what the underlying devices are.
+It just sees Linux block devices, and sends read/write requests as
+appropriate.  Obviously if the different devices are badly mis-matched
+you might get poor performance, but it should "work".
 
-Jody
-
-> 
-> When a new SBP-2 unit is added, sbp2 now takes a reference on the 1394
-> low-level driver (ohci1394 or pcilynx).  This prevents the 1394 host driver
-> module from being unloaded, e.g. by an administrative routine cleanup of
-> unused kernel modules or when another 1394 driver which depends on ohci1394
-> is unloaded.
-> 
-> The reference is dropped when the SBP-2 unit was disconnected, when sbp2 is
-> unloaded or detached from the unit, or when addition of the SBP-2 unit failed.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
-> (first posted on December 11)
-> 
-> Index: linux-2.6.16-rc1/drivers/ieee1394/sbp2.c
-> ===================================================================
-> --- linux-2.6.16-rc1.orig/drivers/ieee1394/sbp2.c	2006-01-17 08:44:47.000000000 +0100
-> +++ linux-2.6.16-rc1/drivers/ieee1394/sbp2.c	2006-01-27 18:54:35.000000000 +0100
-> @@ -755,6 +755,12 @@ static struct scsi_id_instance_data *sbp
->  #endif
->  	}
->  
-> +	/* Prevent unloading of the 1394 host */
-> +	if (!try_module_get(hi->host->driver->owner)) {
-> +		SBP2_ERR("failed to get a reference on 1394 host driver");
-> +		goto failed_alloc;
-> +	}
-> +
->  	scsi_id->hi = hi;
->  
->  	list_add_tail(&scsi_id->scsi_list, &hi->scsi_ids);
-> @@ -999,6 +1005,9 @@ static void sbp2_remove_device(struct sc
->  
->  	scsi_id->ud->device.driver_data = NULL;
->  
-> +	if (hi)
-> +		module_put(hi->host->driver->owner);
-> +
->  	SBP2_DEBUG("SBP-2 device removed, SCSI ID = %d", scsi_id->ud->id);
->  
->  	kfree(scsi_id);
-> 
-> 
-> 
-> 
-> -------------------------------------------------------
-> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
-> for problems?  Stop!  Download the new AJAX search engine that makes
-> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
-> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
--- 
+NeilBrown
 
 
 
