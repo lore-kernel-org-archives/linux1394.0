@@ -1,53 +1,57 @@
-Message-ID: <fd8d0180601300550k7316bb14t@mail.gmail.com>
-From: Francois Barre <francois.barre@gmail.com>
-Subject: Raid5 over sbp2 : sbp2 command abort
-MIME-Version: 1.0
+Subject: per-device raw1394 interface?
+From: Johannes Berg <johannes@sipsolutions.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-9NsrO71YlCNkNIKKxC8s"
+Message-Id: <1138627419.20521.102.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 30 05:58:01 2006
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Mon Jan 30 05:24:12 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-raid <linux-raid@vger.kernel.org>
+To: linux1394-devel@lists.sourceforge.net
 
-Hello all,
+--=-9NsrO71YlCNkNIKKxC8s
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-This is a cross-post (sorry for that), but I don't know where it comes from=
- yet.
-A. The setup
-VIA EPIA 10k Nehemiah, OHCI with VIA
-4 sbp2 250Go IDE drives
-Vanilla 2.6.15.1 kernel, mdadm 2.2, superblock 0.90
-ohci1394+sbp2 in kernel (default params : serialize_io=3D1, ...), raid5
-as a module.
+While writing mem1394 I realised that the raw1394 interface has a major
+drawback: once you allow users to access it, they have access to all
+devices on the bus and can do arbitrary things on the bus. This seems
+bad for the case where you have multiple devices, so I'm thinking one
+could have the kernel check these things by creating a raw1394 device
+that is bound to a specific guid and no operations are allowed that
+would affect other devices.
 
-B. The tests
-Test0 : Creating a 4-drive raid5 with 1 drive missing, copying the 4th
-drive content to the raid5, works great.
-Stress-testing multiple drive copy seems to be ok (Test0 + various
-tests), very responsive, absolutely no error, but Test1 has a lot of
-'command abort' errors, which blocks io for seconds, then starts
-again.
+I'm not too familiar with it all -- does this sound feasible? Would it
+be useful? Would it be possible to support the entire raw1394 interface
+for this device, but filter and deny things that affect the wrong
+device, so that user space programs need not change except
+opening /dev/raw1394-<guid> instead of /dev/raw1394?
 
-Test1 : Building from scratch the raid5 with 4 drives (i.e. none
-missing), causes 'sbp2 : command abort' messages.
-At the end of Test1, raid5 is not created : one drive is set faulty.
+johannes
 
-C. The questions :
-How could I run a parano=EFd/degraded bandwidth mode ? I tried playing
-with /proc/sys/dev/raid/speed_limit_max, reducing to far away from
-highest bandwidth, but it did not have the expected behaviour : io
-runs to highest bw for seconds, then stops, then runs again at highest
-rate, ...
-Is there a way to avoid write back at sbp2 level ? I could not find
-any way to do so...
+--=-9NsrO71YlCNkNIKKxC8s
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
-What kernel version should I rather use ? Seems like scsi on 2.6.15.x
-is not really trustworthy, should I run 2.6.14.x ?
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
 
-Best regards,
+iQIVAwUAQ94TWKVg1VMiehFYAQJLtQ//Y4jJBhksWDBCx7rPTLA29LmOU134AwvB
+RV4BOxiNEvqwg0F98sNOhXsWbHekKLeAh04ERwEJcEL3AkHx83Db6kSqbdhAILvD
+RjpIm/Ft7c+DASJrHXF9RB8WzJeU7bixSt3aXQ571YkAA54i5SpxBigaFvfDNWSW
+FhhYbx/QtGBJPMplihmHmktxgcgSn/0TMxwbVLTjhQH743jt/7oSDjxkeiiEhRSL
+IMw9JM3/Mo6U67po8KuRwSU0rCLqJG1TzlttEMmPSOF7kBypnumVSki2mw0WRGOS
+kN8aG3FzJr6QDD0fOx7tPMOEJwxIKrE6JsUPIOnlEL9E8C1Oa6vbOEYM7fuw9Mlm
+ow2rJ34nCincvaq5cPBhCDuzxzhhTiL/5MN8fD4VX1k8H9qBSCbQsflatmtO/cCM
+e2hBKxCm8StVGe5aCgtPjuz8ytaFtbwdoObSiIzaoC0lAXbdmZhiw0fY7zVyRXB/
+4dJmroc+z7vYxBJDSjEdX2uSfFoA07N1UONOrhvHJkT9/6TIB5Gh8+jwiFI+dgWY
+DYM0ZrzyrK52CDZTAhtQOpQNvzZSMAuKiHT356/hAeLS9RmiwtXv4L8U0SrX0zzQ
+bNpmTAvE65QKfcs2qd/FznIWm/uaQCW468gCjuAtT1pdNsdVaJ01D4gN68gvcA50
+FsdAU2fRqLM=
+=2QKz
+-----END PGP SIGNATURE-----
 
-F.-E.B.
+--=-9NsrO71YlCNkNIKKxC8s--
+
 
 
 
