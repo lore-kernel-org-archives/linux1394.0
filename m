@@ -1,52 +1,37 @@
-Message-ID: <43DFABBA.50303@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Raid5 over sbp2 : sbp2 command abort
-References: <fd8d0180601300550k7316bb14t@mail.gmail.com>	<43DE7053.1030706@s5r6.in-berlin.de> <17374.36482.175051.360224@cse.unsw.edu.au>
-In-Reply-To: <17374.36482.175051.360224@cse.unsw.edu.au>
+From: Greg KH <gregkh@suse.de>
+Subject: Re: [PATCH] ieee1394: remove devfs support
+Message-ID: <20060131060310.GA11900@suse.de>
+References: <tkrat.3e0c8ea0d923f632@s5r6.in-berlin.de> <20060131051947.GZ9667@conscoop.ottawa.on.ca>
+Mime-Version: 1.0
+In-Reply-To: <20060131051947.GZ9667@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Jan 31 10:29:04 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Jan 30 22:04:03 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Francois Barre <francois.barre@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-raid@vger.kernel.org
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Francois Barre wrote in personal mail:
-> it appeared that it was a harddrive problem. A
-> simple dd from was showing the abort messages as well
-
-Over SBP-2 or IDE? Either way, md is no longer a suspect, and we don't 
-need to bother linux-raid anymore. :-)
-
->> What about sbp2's max_speed parameter?
+On Tue, Jan 31, 2006 at 12:19:47AM -0500, Jody McIntyre wrote:
+> On Sun, Jan 29, 2006 at 06:21:26PM +0100, Stefan Richter wrote:
+> > ieee1394: remove devfs support
 > 
-> Hidden option of the level37 ? I've never seen it...
+> Not sure about this.  I agree with the principle, but this patch
+> actually creates _more_ work for Greg since he now has to update that
+> massive "remove devfs" patch he's been carrying all these months :)
 
-It is listed on www.linux1394.org's sbp2 page (Linux 2.4 syntax) and of 
-course in the source. Anyway, it is not important. Since you don't get 
-any error messages from the 1394 stack's lower layers, it is obviously 
-not an issue of an electrically unreliable bus which would be the main 
-reason to use sbp2's max_speed parameter.
+Handing merges like this are a piece of cake, I was already starting to
+split things up on the devfs series into different subsystems, to try to
+go about it in a different way.
 
-> I was wondering if sbp2 didn't behave as if it was buffering
-> writes, waiting for a sufficient amount of data before sending it to
-> drives... Regardless of the io scheduler I mean...
+> I'll apply if I see an ack from Greg.
 
-No, there is no additional scheduling in sbp2 or in the ieee1394 
-transactions layer.
+Acked-by: Greg Kroah-Hartman <gregkh@suse.de>
 
-It works a bit different anyway: Sbp2 gets pointers to the scsi layer's 
-data buffers, puts SCSI commands into additional small buffers, and 
-notifies the target (disk) of new commands. The target fetches commands, 
-fetches data or sends data, and sends completion status. IOW the target 
-is performing all the data movement. So, strictly speaking, there is 
-also some kind of scheduler on the other side of the wire involved (the 
-target's fetch agent).
--- 
-Stefan Richter
--=====-=-==- ---= =====
-http://arcgraph.de/sr/
+thanks,
+
+greg k-h
 
 
 
