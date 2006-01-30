@@ -1,50 +1,53 @@
-Message-ID: <43DE5D7F.1080005@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <fd8d0180601300550k7316bb14t@mail.gmail.com>
+From: Francois Barre <francois.barre@gmail.com>
+Subject: Raid5 over sbp2 : sbp2 command abort
 MIME-Version: 1.0
-Subject: Re: per-device raw1394 interface?
-References: <1138627419.20521.102.camel@localhost>
-In-Reply-To: <1138627419.20521.102.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Jan 30 10:43:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Jan 30 05:58:01 2006
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, linux-raid <linux-raid@vger.kernel.org>
 
-Johannes Berg wrote:
-> While writing mem1394 I realised that the raw1394 interface has a major
-> drawback: once you allow users to access it, they have access to all
-> devices on the bus and can do arbitrary things on the bus. This seems
-> bad for the case where you have multiple devices, so I'm thinking one
-> could have the kernel check these things by creating a raw1394 device
-> that is bound to a specific guid and no operations are allowed that
-> would affect other devices.
-[...]
+Hello all,
 
-Jody proposed a similar approach, using multiple raw1394 device files 
-with different security settings: Thread "Hotplug, 1394, and security" 
-http://marc.theaimsgroup.com/?t=113295446700001
+This is a cross-post (sorry for that), but I don't know where it comes from=
+ yet.
+A. The setup
+VIA EPIA 10k Nehemiah, OHCI with VIA
+4 sbp2 250Go IDE drives
+Vanilla 2.6.15.1 kernel, mdadm 2.2, superblock 0.90
+ohci1394+sbp2 in kernel (default params : serialize_io=3D1, ...), raid5
+as a module.
 
-Jody proposed devices on a per-bus/per-node basis, not per GUID. A 
-per-GUID approach would be interesting too. Could it be implemented on 
-top of the per-node approach in userspace?
+B. The tests
+Test0 : Creating a 4-drive raid5 with 1 drive missing, copying the 4th
+drive content to the raid5, works great.
+Stress-testing multiple drive copy seems to be ok (Test0 + various
+tests), very responsive, absolutely no error, but Test1 has a lot of
+'command abort' errors, which blocks io for seconds, then starts
+again.
 
-General requirements, AFAIU:
-  - kernel provides mechanism, userspace controls policy
-  - raw1394 is protocol agnostic (libraw1394 is protocol agnostic too at
-    the moment and should probably stay that way)
-  - userspace helpers (udev helpers) need to get access to the config
-    ROMs in order to detect subunits and set device file permissions
-  - some types of FireWire access are per-channel or broadcast (instead
-    of per-node), therefore some raw1394 devices need to be created per
-    bus
-  - libraw1394 automatically accesses the most suitable device, providing
-    binary compatibility in userspace
--- 
-Stefan Richter
--=====-=-==- ---= ====-
-http://arcgraph.de/sr/
+Test1 : Building from scratch the raid5 with 4 drives (i.e. none
+missing), causes 'sbp2 : command abort' messages.
+At the end of Test1, raid5 is not created : one drive is set faulty.
+
+C. The questions :
+How could I run a parano=EFd/degraded bandwidth mode ? I tried playing
+with /proc/sys/dev/raid/speed_limit_max, reducing to far away from
+highest bandwidth, but it did not have the expected behaviour : io
+runs to highest bw for seconds, then stops, then runs again at highest
+rate, ...
+Is there a way to avoid write back at sbp2 level ? I could not find
+any way to do so...
+
+What kernel version should I rather use ? Seems like scsi on 2.6.15.x
+is not really trustworthy, should I run 2.6.14.x ?
+
+Best regards,
+
+F.-E.B.
 
 
 
