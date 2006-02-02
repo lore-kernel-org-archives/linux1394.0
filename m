@@ -1,64 +1,54 @@
+Message-ID: <43E2557E.7020005@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: mem1394 working
-From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <43E2557E.7020005@s5r6.in-berlin.de>
 References: <1138893534.5063.1.camel@localhost>
-	 <43E2557E.7020005@s5r6.in-berlin.de>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-azZx60aRDP9Zk1+awhCk"
-Message-Id: <1138908161.3621.0.camel@localhost>
-Mime-Version: 1.0
+In-Reply-To: <1138893534.5063.1.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  2 11:24:00 2006
+Date: Thu Feb  2 10:50:07 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Johannes Berg <johannes@sipsolutions.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
---=-azZx60aRDP9Zk1+awhCk
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Johannes Berg wrote:
+> I collected everything on
+> http://johannes.sipsolutions.net/Projects/mem1394
 
-On Thu, 2006-02-02 at 19:54 +0100, Stefan Richter wrote:
+A quick remark about your new add-mem1394-to-build.patch: I assume you 
+would like to get this driver into the "official" kernel. Therefore you 
+  should not make it dependent on CONFIG_IEEE1394_EXPORT_FULL_API. 
+Instead, export all 1394 core symbols which mem1394 needs. 
+CONFIG_IEEE1394_EXPORT_FULL_API is only meant to provide a certain level 
+of compatibility to out-of-tree projects.
 
-> A quick remark about your new add-mem1394-to-build.patch: I assume you=20
-> would like to get this driver into the "official" kernel. Therefore you=20
->   should not make it dependent on CONFIG_IEEE1394_EXPORT_FULL_API.=20
-> Instead, export all 1394 core symbols which mem1394 needs.=20
-> CONFIG_IEEE1394_EXPORT_FULL_API is only meant to provide a certain level=
-=20
-> of compatibility to out-of-tree projects.
+mem1394.c and mem1394.h should be provided in Linux' canonical patch 
+format too. (Could both be put into add-mem1394-to-build.patch.)
 
-Makes sense. I'll update the patches to export the relevant symbol all
-the time.
+I will hopefully have some time at the weekend for a test and a few more 
+comments. In general, I think mem1394 is a nice feature addition. Sure, 
+  it has a limited user base and some of its functionality could be 
+implemented in userspace. OTOH there is no overwhelming amount of new 
+kernel code required, and a userspace application could obviously not 
+present an interface which comes as close to /dev/mem as mem1394's 
+character devices. Mem1394 might also draw attention of more kernel 
+hackers to the 1394 subsystem.
 
-> mem1394.c and mem1394.h should be provided in Linux' canonical patch=20
-> format too. (Could both be put into add-mem1394-to-build.patch.)
+The dynamic-ieee1394-chardev.patch --- i.e. half of the 1394 core 
+changes to accomodate mem1394 --- might get additional use later if more 
+secure raw1394 interfaces to userspace will be created. (Except if fully 
+dynamic majors + minors will be preferred by then.)
 
-Right. Will do that for posting.
+> If you want, I'll post the patches for a wider audience to lkml.
 
-johannes
-
---=-azZx60aRDP9Zk1+awhCk
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-Comment: Johannes Berg (SIP Solutions)
-
-iQIVAwUAQ+JcAKVg1VMiehFYAQKf4Q/+MkuPMF7eSWkNTP90j8SyTYKccE752yoK
-QQ7o+yKKmrfVHlasdMp7PB4OEKcrjB/gYJpMj9dWCOGD+TGUPTfKPs5Kl0i5AOTa
-PneTkPLvS/ZbthqFFE+6GaFNV2wOvttutR5Gh5GSoneRG8XPFUzskxHMzNmiUk49
-QD7jHGjlwQRhc/ZOo3+7HaMFRbfI82JlOOvaDGdOI/7QoVoODmZOL+J6bXMkKGRn
-rq0GxfD7hVlJmRcooi0Mp3DxdLSYWOw3tfPqxciSwXj2wjiZsEE31FMV55cesONJ
-RgFy+/kt99Hy53EJA+rUQiEgtqziehRhYVYfdEUVG1l1Og9NLq/24O5Y1Z8ixwAz
-ntlfUk5H7SzyQcTgwT3CehiLsCOhMvPR0zBuQva0VHZlMy4XIACn/5LWshFfzl0z
-E4w8x28fEHyl/M9zrJyr/3UfQd/of+vWOP4wbYsomIi07mlX+je+aE2NNQ+HeaJL
-/d3x7axwh2SobPdobNSJa8Fq2/fl1H6taCLdVl4clHWMZU+NqJ3UC7TcZS3C1dqU
-0O6F5+b5kHJxd7m+kBK+UNT0b9ri4N1/RRl2X8LnLR6SvLnKKd/e37fbDLuAbxpL
-96DFehy76593hQ8J/fvJMNfyO0xbb6LRyE4TC7hn1uBgBg7YQpGpXbaTZa/PanUS
-25j4NaCcy+k=
-=ipRt
------END PGP SIGNATURE-----
-
---=-azZx60aRDP9Zk1+awhCk--
+It's up to you. I recommend you do so, either now or after you got more 
+comments from the linux1394 fellows. Please Cc linux1394-devel if you 
+post mem1394 at LKML.
+-- 
+Stefan Richter
+-=====-=-==- --=- ---=-
+http://arcgraph.de/sr/
 
 
 
