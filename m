@@ -1,159 +1,55 @@
-Subject: [RFC 2/4] firewire: dynamic cdev allocation below firewire major
+Subject: [RFC 1/4] firewire: node interface
 From: Johannes Berg <johannes@sipsolutions.net>
 In-Reply-To: <1138919238.3621.12.camel@localhost>
 References: <1138919238.3621.12.camel@localhost>
-Message-Id: <1138920012.3621.19.camel@localhost>
+Message-Id: <1138919880.3621.15.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  2 14:41:08 2006
+Date: Thu Feb  2 14:39:08 2006
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-This  patch implements dynamic minor number allocation below the 171
-major allocated for ieee1394. Since on today's systems one doesn't need
-to have fixed device numbers any more we could just use any, but it's
-probably still useful to use the ieee1394 major number for any firewire
-related devices (like mem1394).
+This patch adds just two small helper functions to allow other code to
+register a struct class_interface to interface node entries.
 
-diff --git a/drivers/ieee1394/ieee1394_core.c b/drivers/ieee1394/ieee1394_core.c
-index 25ef5a8..17afc3b 100644
---- a/drivers/ieee1394/ieee1394_core.c
-+++ b/drivers/ieee1394/ieee1394_core.c
-@@ -29,10 +29,12 @@
- #include <linux/interrupt.h>
- #include <linux/module.h>
- #include <linux/moduleparam.h>
-+#include <linux/bitmap.h>
- #include <linux/bitops.h>
- #include <linux/kdev_t.h>
- #include <linux/skbuff.h>
- #include <linux/suspend.h>
-+#include <linux/cdev.h>
- 
- #include <asm/byteorder.h>
- #include <asm/semaphore.h>
-@@ -1053,9 +1055,14 @@ static int hpsbpkt_thread(void *__hi)
- 	complete_and_exit(&khpsbpkt_complete, 0);
+diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
+index 082c7fd..06f4544 100644
+--- a/drivers/ieee1394/nodemgr.c
++++ b/drivers/ieee1394/nodemgr.c
+@@ -1796,3 +1796,11 @@ void cleanup_ieee1394_nodemgr(void)
+ 	class_unregister(&nodemgr_ud_class);
+ 	class_unregister(&nodemgr_ne_class);
  }
- 
-+/* used further below, but needs to be here for initialisation */
-+static spinlock_t used_minors_lock;
 +
- static int __init ieee1394_init(void)
- {
- 	int i, ret;
-+	
-+	spin_lock_init(&used_minors_lock);
- 
- 	skb_queue_head_init(&hpsbpkt_queue);
- 
-@@ -1197,6 +1204,47 @@ static void __exit ieee1394_cleanup(void
- module_init(ieee1394_init);
- module_exit(ieee1394_cleanup);
- 
-+/* dynamic minor allocation functions */
-+static DECLARE_BITMAP(used_minors, IEEE1394_MINOR_DYNAMIC_COUNT);
-+
-+int hpsb_cdev_add(struct cdev *chardev)
++int hpsb_register_node_interface(struct class_interface *intf)
 +{
-+	int minor, ret;
++	intf->class = &nodemgr_ne_class;
 +
-+	spin_lock(&used_minors_lock);
-+	minor = find_first_zero_bit(used_minors, IEEE1394_MINOR_DYNAMIC_COUNT);
-+	if (minor >= IEEE1394_MINOR_DYNAMIC_COUNT) {
-+		spin_unlock(&used_minors_lock);
-+		return -ENODEV;
-+	}
-+	set_bit(minor, used_minors);
-+	spin_unlock(&used_minors_lock);
-+
-+	minor += IEEE1394_MINOR_DYNAMIC_FIRST;
-+	ret = cdev_add(chardev, MKDEV(IEEE1394_MAJOR, minor), 1);
-+	if (unlikely(ret)) {
-+		spin_lock(&used_minors_lock);
-+		clear_bit(minor-IEEE1394_MINOR_DYNAMIC_FIRST, used_minors);
-+		spin_unlock(&used_minors_lock);
-+	}
-+	return ret;
++	return class_interface_register(intf);
 +}
-+EXPORT_SYMBOL_GPL(hpsb_cdev_add);
-+
-+void hpsb_cdev_del(struct cdev *chardev)
-+{
-+	dev_t dev;
-+
-+	BUG_ON(MAJOR(chardev->dev) != IEEE1394_MAJOR);
-+	dev = chardev->dev;
-+	cdev_del(chardev);
-+
-+	spin_lock(&used_minors_lock);
-+	clear_bit(MINOR(dev) - IEEE1394_MINOR_DYNAMIC_FIRST, used_minors);
-+	spin_unlock(&used_minors_lock);
++EXPORT_SYMBOL_GPL(hpsb_register_node_interface);
+diff --git a/drivers/ieee1394/nodemgr.h b/drivers/ieee1394/nodemgr.h
+index 0b26616..d779f81 100644
+--- a/drivers/ieee1394/nodemgr.h
++++ b/drivers/ieee1394/nodemgr.h
+@@ -170,6 +170,14 @@ int hpsb_node_write(struct node_entry *n
+ int hpsb_node_lock(struct node_entry *ne, u64 addr,
+ 		   int extcode, quadlet_t *data, quadlet_t arg);
+ 
++/*
++ * things like mem1394 are interfaces to nodes, thus
++ * allow them to register and unregister one.
++ */
++int hpsb_register_node_interface(struct class_interface *intf);
++static inline void hpsb_unregister_node_interface(struct class_interface *intf) {
++	class_interface_unregister(intf);
 +}
-+EXPORT_SYMBOL_GPL(hpsb_cdev_del);
-+
- /* Exported symbols */
  
- /** hosts.c **/
-diff --git a/drivers/ieee1394/ieee1394_core.h b/drivers/ieee1394/ieee1394_core.h
-index b354660..d248ed7 100644
---- a/drivers/ieee1394/ieee1394_core.h
-+++ b/drivers/ieee1394/ieee1394_core.h
-@@ -186,19 +186,38 @@ void hpsb_packet_received(struct hpsb_ho
-  * 171:0-255, the various drivers must then cdev_add() their cdev
-  * objects to handle their respective sub-regions.
-  *
-+ * Alternatively, drivers may use a dynamic minor number character
-+ * device by using the functions hpsb_cdev_add and hpsb_cdev_del.
-+ * hpsb_cdev_add requires an initialised struct cdev and will add
-+ * it with cdev_add() automatically, reserving a new minor number
-+ * for the new device (unless cdev_add() fails). It returns the
-+ * status of cdev_add(), or -ENODEV if no minor could be allocated.
-+ * 
-+ * Currently 64 minor numbers are reserved for that, if necessary
-+ * this number can be increased by simply adjusting the constant
-+ * IEEE1394_MINOR_DYNAMIC_FIRST.
-+ *
-  * Minor device number block allocations:
-  *
-  * Block 0  (  0- 15)  raw1394
-  * Block 1  ( 16- 31)  video1394
-  * Block 2  ( 32- 47)  dv1394
-  *
-- * Blocks 3-14 free for future allocation
-+ * Blocks 3-10 free for future allocation
-  *
-+ * Block 11 (176-191)  dynamic allocation region
-+ * Block 12 (192-207)  dynamic allocation region
-+ * Block 13 (208-223)  dynamic allocation region
-+ * Block 14 (224-239)  dynamic allocation region
-  * Block 15 (240-255)  reserved for drivers under development, etc.
-  */
- 
- #define IEEE1394_MAJOR			 171
- 
-+#define IEEE1394_MINOR_DYNAMIC_FIRST	176
-+#define IEEE1394_MINOR_DYNAMIC_LAST	239
-+#define IEEE1394_MINOR_DYNAMIC_COUNT	(IEEE1394_MINOR_DYNAMIC_LAST-IEEE1394_MINOR_DYNAMIC_FIRST+1)
-+
- #define IEEE1394_MINOR_BLOCK_RAW1394	   0
- #define IEEE1394_MINOR_BLOCK_VIDEO1394	   1
- #define IEEE1394_MINOR_BLOCK_DV1394	   2
-@@ -218,6 +237,11 @@ static inline unsigned char ieee1394_fil
- 	return file->f_dentry->d_inode->i_cindex;
- }
- 
-+/* add a dynamic ieee1394 device */
-+int hpsb_cdev_add(struct cdev *chardev);
-+/* remove a dynamic ieee1394 device */
-+void hpsb_cdev_del(struct cdev *chardev);
-+
- extern int hpsb_disable_irm;
- 
- /* Our sysfs bus entry */
+ /* Iterate the hosts, calling a given function with supplied data for each
+  * host. */
 
 
 
