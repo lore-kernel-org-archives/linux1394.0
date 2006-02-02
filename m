@@ -1,54 +1,53 @@
-Message-ID: <43E2557E.7020005@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: mem1394 working
-References: <1138893534.5063.1.camel@localhost>
-In-Reply-To: <1138893534.5063.1.camel@localhost>
+Subject: mem1394 working
+From: Johannes Berg <johannes@sipsolutions.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-2Pwu6RhpN0Be7yBwbYWd"
+Message-Id: <1138893534.5063.1.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  2 10:50:07 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb  2 07:20:09 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Johannes Berg wrote:
-> I collected everything on
-> http://johannes.sipsolutions.net/Projects/mem1394
+--=-2Pwu6RhpN0Be7yBwbYWd
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-A quick remark about your new add-mem1394-to-build.patch: I assume you 
-would like to get this driver into the "official" kernel. Therefore you 
-  should not make it dependent on CONFIG_IEEE1394_EXPORT_FULL_API. 
-Instead, export all 1394 core symbols which mem1394 needs. 
-CONFIG_IEEE1394_EXPORT_FULL_API is only meant to provide a certain level 
-of compatibility to out-of-tree projects.
+I collected everything on
+http://johannes.sipsolutions.net/Projects/mem1394
 
-mem1394.c and mem1394.h should be provided in Linux' canonical patch 
-format too. (Could both be put into add-mem1394-to-build.patch.)
+It's tested now and works for reading, writing isn't implemented yet.
+There were some bugs in the previous patch for the dynamic device
+registration (wrong checking of return value of cdev_add) and in the
+node_interface registration (misnamed function) that have both been
+corrected now.
 
-I will hopefully have some time at the weekend for a test and a few more 
-comments. In general, I think mem1394 is a nice feature addition. Sure, 
-  it has a limited user base and some of its functionality could be 
-implemented in userspace. OTOH there is no overwhelming amount of new 
-kernel code required, and a userspace application could obviously not 
-present an interface which comes as close to /dev/mem as mem1394's 
-character devices. Mem1394 might also draw attention of more kernel 
-hackers to the 1394 subsystem.
+If you want, I'll post the patches for a wider audience to lkml.
 
-The dynamic-ieee1394-chardev.patch --- i.e. half of the 1394 core 
-changes to accomodate mem1394 --- might get additional use later if more 
-secure raw1394 interfaces to userspace will be created. (Except if fully 
-dynamic majors + minors will be preferred by then.)
+johannes
 
-> If you want, I'll post the patches for a wider audience to lkml.
+--=-2Pwu6RhpN0Be7yBwbYWd
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
-It's up to you. I recommend you do so, either now or after you got more 
-comments from the linux1394 fellows. Please Cc linux1394-devel if you 
-post mem1394 at LKML.
--- 
-Stefan Richter
--=====-=-==- --=- ---=-
-http://arcgraph.de/sr/
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
+
+iQIVAwUAQ+Ii3aVg1VMiehFYAQIjWg//fCrbcNZ5+ATxiS/Ye7XdNezT9MIamkq4
+RM2U90oVgvVBiCMzPztoh+un8EMO519gpUxdqQ4qjhHHTj+AJSbA9XePWojcLzU8
+couK41djPPzMqC8ovEDK3d9g5PpAwIIJgAoQNYRQRxgy4Jx+nDVULB/S8WkWBzw6
+IPVI78Xdp01Owz8QrUJg1tGdhO0kiA1olsXFGwbG/RzPmYmSTfAxbi+fNEN9Pyxw
+ZyvKbeGFzA2AFXTKRcF2VvcoG5Yo0bga8x4651WOWNO1/mD/9M+SRBH4OmZi0ESx
+jlZexmAmw8gQ3kg1YkYKl4nP9FnME0NzKWu7vtZyYqsWQlBuSbDtobIRe/Rev6yO
+IT8KfAlyGI+TobKaY+ZpdcdacvittCtMmehf3qtWaMx6MW0UF4HDNtA8mcYx3QsJ
+JKgDGb4OF4HaUxD1q2pX6LEqgD+QppZj2yJ5ZuUc6XPESJRVdrXDYiKnmyBj+65Z
+C8W3o+hLLRQr38mHGN3gogl2DQfuxDD7UMM6jGix81P5YywMTqYczwtKjhiC7LKT
+FzMgRrpYobNSpiWfzoIj/Db5IjfrhP+835kCaAeRueZ+HH8ePHDJ22VgQR132IV3
+elzhWqC+aHU3OjRLVnYoHXlmu8DhNXyl09XwJk+cfD/qqtCi7eC4ffkmn4esBPKQ
+3sU6Xkkamf8=
+=D26D
+-----END PGP SIGNATURE-----
+
+--=-2Pwu6RhpN0Be7yBwbYWd--
 
 
 
