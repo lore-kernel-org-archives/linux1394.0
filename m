@@ -1,56 +1,76 @@
-Subject: [RFC 1/4] firewire: node interface
+Subject: [RFC 0/4] firewire: interface to remote memory (mem1394)
 From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <1138919238.3621.12.camel@localhost>
-References: <1138919238.3621.12.camel@localhost>
-Message-Id: <1138919880.3621.15.camel@localhost>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-04BagNTDK3udtUqtDVhq"
+Message-Id: <1138919238.3621.12.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  2 14:39:08 2006
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu Feb  2 14:28:09 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-This patch adds just two small helper functions to allow other code to
-register a struct class_interface to interface node entries.
+--=-04BagNTDK3udtUqtDVhq
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-index 082c7fd..06f4544 100644
---- a/drivers/ieee1394/nodemgr.c
-+++ b/drivers/ieee1394/nodemgr.c
-@@ -1796,3 +1796,11 @@ void cleanup_ieee1394_nodemgr(void)
- 	class_unregister(&nodemgr_ud_class);
- 	class_unregister(&nodemgr_ne_class);
- }
-+
-+int hpsb_register_node_interface(struct class_interface *intf)
-+{
-+	intf->class = &nodemgr_ne_class;
-+
-+	return class_interface_register(intf);
-+}
-+EXPORT_SYMBOL_GPL(hpsb_register_node_interface);
-diff --git a/drivers/ieee1394/nodemgr.h b/drivers/ieee1394/nodemgr.h
-index 0b26616..d779f81 100644
---- a/drivers/ieee1394/nodemgr.h
-+++ b/drivers/ieee1394/nodemgr.h
-@@ -170,6 +170,14 @@ int hpsb_node_write(struct node_entry *n
- int hpsb_node_lock(struct node_entry *ne, u64 addr,
- 		   int extcode, quadlet_t *data, quadlet_t arg);
- 
-+/*
-+ * things like mem1394 are interfaces to nodes, thus
-+ * allow them to register and unregister one.
-+ */
-+int hpsb_register_node_interface(struct class_interface *intf);
-+static inline void hpsb_unregister_node_interface(struct class_interface *intf) {
-+	class_interface_unregister(intf);
-+}
- 
- /* Iterate the hosts, calling a given function with supplied data for each
-  * host. */
+The following series of four patches adds the possiblity for creating
+device nodes for each node attached to the firewire bus and accessing
+them (currently read-only) which yields access to the node's RAM, if
+supported. This is useful for peeking into machines during debugging
+(obviously only if you can attach a firewire cable). This is already
+supported via the raw1394 interface, but surfacing this like /dev/mem is
+advantageous because then user-space tools can work without
+modification.
 
+mem1394 itself is currently a bit limited and lacking on the
+error-checking, it will be improved but I wanted to get some comments on
+the current patches too. Write support will also be added.
+
+The node interface and dynamic character device allocation are useful on
+their own if another layer is ever introduced -- which has been under
+discussion once a while to make something similar to raw1394 that gives
+access only to certain nodes to separate users.
+
+If you want to test this add a udev rule like the following:
+  KERNEL=3D=3D"fwmem-[0-9]*", NAME=3D"fwmem-%s{device/guid}"
+and then use
+  dd if=3D/dev/fwmem-0x<GUID> bs=3D1K count=3D1024 of=3D/tmp/first-megabyte
+to, for example, read the targets first megabyte of memory.
+
+The patches (will be posted as follow-ups):
+1/4: node interface
+2/4: dynamic cdev allocation below firewire major
+3/4: unconditionally export hpsb_send_packet_and_wait
+4/4: add mem1394
+
+Comments would be appreciated.
+
+Thanks,
+Johannes
+
+--=-04BagNTDK3udtUqtDVhq
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
+
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
+
+iQIVAwUAQ+KHRaVg1VMiehFYAQKiwRAAsAToJRUNo3ppNsM6kDTnlxwKNj7x5Yn/
+J7fR8nZSRGWK8FuoUejM3H/3faw+H8G+TF62KxCfqRY01p//SsGpFqx8r5UC3fAA
+j56OT4rdlw9aZg+YM/K0b1m2396E0D2TzVat6zrbvqeipRs0C/dAbmhrPZcN8GBd
+EOmT4yX8DzUyHJpWB/GjIOFgGoYTRipbU3RfXVZ8g1VMz8b2umd30vIlLpKiSM2b
+eD1mUp+Xac4v5/msr7/JY1WvZ3FQ3cy34okU18AjYfIr2uHDLImoFbFR669QYmsD
+MV0BMUoWWzqYfdkXxdbjJDheZNqo/X8hB+PucU6KJ8zf2l7qRCLCR75S2lLIrmD4
+VfcVZ76f8tXRiIeWs0ev+c2Kj/Q39CTbooijIzneDlBoxonom2qJD0ab328lcrbn
+OjhfHLSf6sN007UG0/i+XqvszxxaK7V8UbFoi1Jx7LxNfhhsSC0RBorIHLYluCBt
+zVYSjH7jPKP4UdCqbPhc8jUFuF6NyJSAUr9grV5ItkTOAPt9L2wXsn2dxhVGgN6w
+5qKhobBgnFAvz7El8LqeRaSeUkVCz7hEPMIkPemGNQb65Zvcich1jLPLyB6eDa34
+q/wK6RS8tMliIZcW0jP9XN7YKQ2pWE4v+ReMTAWs7lHGLPZVy77N44JBPcOcTW0S
+goeFQbSmIyE=
+=+8t2
+-----END PGP SIGNATURE-----
+
+--=-04BagNTDK3udtUqtDVhq--
 
 
 
