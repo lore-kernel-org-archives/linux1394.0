@@ -1,76 +1,64 @@
-Subject: [RFC 0/4] firewire: interface to remote memory (mem1394)
+Subject: Re: mem1394 working
 From: Johannes Berg <johannes@sipsolutions.net>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-04BagNTDK3udtUqtDVhq"
-Message-Id: <1138919238.3621.12.camel@localhost>
+In-Reply-To: <43E2557E.7020005@s5r6.in-berlin.de>
+References: <1138893534.5063.1.camel@localhost>
+	 <43E2557E.7020005@s5r6.in-berlin.de>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-azZx60aRDP9Zk1+awhCk"
+Message-Id: <1138908161.3621.0.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Feb  2 14:28:09 2006
+Date: Thu Feb  2 11:24:00 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
---=-04BagNTDK3udtUqtDVhq
+--=-azZx60aRDP9Zk1+awhCk
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: quoted-printable
 
-The following series of four patches adds the possiblity for creating
-device nodes for each node attached to the firewire bus and accessing
-them (currently read-only) which yields access to the node's RAM, if
-supported. This is useful for peeking into machines during debugging
-(obviously only if you can attach a firewire cable). This is already
-supported via the raw1394 interface, but surfacing this like /dev/mem is
-advantageous because then user-space tools can work without
-modification.
+On Thu, 2006-02-02 at 19:54 +0100, Stefan Richter wrote:
 
-mem1394 itself is currently a bit limited and lacking on the
-error-checking, it will be improved but I wanted to get some comments on
-the current patches too. Write support will also be added.
+> A quick remark about your new add-mem1394-to-build.patch: I assume you=20
+> would like to get this driver into the "official" kernel. Therefore you=20
+>   should not make it dependent on CONFIG_IEEE1394_EXPORT_FULL_API.=20
+> Instead, export all 1394 core symbols which mem1394 needs.=20
+> CONFIG_IEEE1394_EXPORT_FULL_API is only meant to provide a certain level=
+=20
+> of compatibility to out-of-tree projects.
 
-The node interface and dynamic character device allocation are useful on
-their own if another layer is ever introduced -- which has been under
-discussion once a while to make something similar to raw1394 that gives
-access only to certain nodes to separate users.
+Makes sense. I'll update the patches to export the relevant symbol all
+the time.
 
-If you want to test this add a udev rule like the following:
-  KERNEL=3D=3D"fwmem-[0-9]*", NAME=3D"fwmem-%s{device/guid}"
-and then use
-  dd if=3D/dev/fwmem-0x<GUID> bs=3D1K count=3D1024 of=3D/tmp/first-megabyte
-to, for example, read the targets first megabyte of memory.
+> mem1394.c and mem1394.h should be provided in Linux' canonical patch=20
+> format too. (Could both be put into add-mem1394-to-build.patch.)
 
-The patches (will be posted as follow-ups):
-1/4: node interface
-2/4: dynamic cdev allocation below firewire major
-3/4: unconditionally export hpsb_send_packet_and_wait
-4/4: add mem1394
+Right. Will do that for posting.
 
-Comments would be appreciated.
+johannes
 
-Thanks,
-Johannes
-
---=-04BagNTDK3udtUqtDVhq
+--=-azZx60aRDP9Zk1+awhCk
 Content-Type: application/pgp-signature; name=signature.asc
 Content-Description: This is a digitally signed message part
 
 -----BEGIN PGP SIGNATURE-----
 Comment: Johannes Berg (SIP Solutions)
 
-iQIVAwUAQ+KHRaVg1VMiehFYAQKiwRAAsAToJRUNo3ppNsM6kDTnlxwKNj7x5Yn/
-J7fR8nZSRGWK8FuoUejM3H/3faw+H8G+TF62KxCfqRY01p//SsGpFqx8r5UC3fAA
-j56OT4rdlw9aZg+YM/K0b1m2396E0D2TzVat6zrbvqeipRs0C/dAbmhrPZcN8GBd
-EOmT4yX8DzUyHJpWB/GjIOFgGoYTRipbU3RfXVZ8g1VMz8b2umd30vIlLpKiSM2b
-eD1mUp+Xac4v5/msr7/JY1WvZ3FQ3cy34okU18AjYfIr2uHDLImoFbFR669QYmsD
-MV0BMUoWWzqYfdkXxdbjJDheZNqo/X8hB+PucU6KJ8zf2l7qRCLCR75S2lLIrmD4
-VfcVZ76f8tXRiIeWs0ev+c2Kj/Q39CTbooijIzneDlBoxonom2qJD0ab328lcrbn
-OjhfHLSf6sN007UG0/i+XqvszxxaK7V8UbFoi1Jx7LxNfhhsSC0RBorIHLYluCBt
-zVYSjH7jPKP4UdCqbPhc8jUFuF6NyJSAUr9grV5ItkTOAPt9L2wXsn2dxhVGgN6w
-5qKhobBgnFAvz7El8LqeRaSeUkVCz7hEPMIkPemGNQb65Zvcich1jLPLyB6eDa34
-q/wK6RS8tMliIZcW0jP9XN7YKQ2pWE4v+ReMTAWs7lHGLPZVy77N44JBPcOcTW0S
-goeFQbSmIyE=
-=+8t2
+iQIVAwUAQ+JcAKVg1VMiehFYAQKf4Q/+MkuPMF7eSWkNTP90j8SyTYKccE752yoK
+QQ7o+yKKmrfVHlasdMp7PB4OEKcrjB/gYJpMj9dWCOGD+TGUPTfKPs5Kl0i5AOTa
+PneTkPLvS/ZbthqFFE+6GaFNV2wOvttutR5Gh5GSoneRG8XPFUzskxHMzNmiUk49
+QD7jHGjlwQRhc/ZOo3+7HaMFRbfI82JlOOvaDGdOI/7QoVoODmZOL+J6bXMkKGRn
+rq0GxfD7hVlJmRcooi0Mp3DxdLSYWOw3tfPqxciSwXj2wjiZsEE31FMV55cesONJ
+RgFy+/kt99Hy53EJA+rUQiEgtqziehRhYVYfdEUVG1l1Og9NLq/24O5Y1Z8ixwAz
+ntlfUk5H7SzyQcTgwT3CehiLsCOhMvPR0zBuQva0VHZlMy4XIACn/5LWshFfzl0z
+E4w8x28fEHyl/M9zrJyr/3UfQd/of+vWOP4wbYsomIi07mlX+je+aE2NNQ+HeaJL
+/d3x7axwh2SobPdobNSJa8Fq2/fl1H6taCLdVl4clHWMZU+NqJ3UC7TcZS3C1dqU
+0O6F5+b5kHJxd7m+kBK+UNT0b9ri4N1/RRl2X8LnLR6SvLnKKd/e37fbDLuAbxpL
+96DFehy76593hQ8J/fvJMNfyO0xbb6LRyE4TC7hn1uBgBg7YQpGpXbaTZa/PanUS
+25j4NaCcy+k=
+=ipRt
 -----END PGP SIGNATURE-----
 
---=-04BagNTDK3udtUqtDVhq--
+--=-azZx60aRDP9Zk1+awhCk--
 
 
 
