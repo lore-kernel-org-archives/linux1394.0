@@ -1,42 +1,44 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: per-device raw1394 interface?
-Message-ID: <20060204040015.GC22002@conscoop.ottawa.on.ca>
-References: <1138627419.20521.102.camel@localhost> <43DE5D7F.1080005@s5r6.in-berlin.de> <1138647258.20521.115.camel@localhost> <43DE75D0.3050105@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ieee1394: remove devfs support
+Message-ID: <20060204040031.GD22002@conscoop.ottawa.on.ca>
+References: <tkrat.3e0c8ea0d923f632@s5r6.in-berlin.de> <20060131051947.GZ9667@conscoop.ottawa.on.ca> <20060131060310.GA11900@suse.de>
 Mime-Version: 1.0
-In-Reply-To: <43DE75D0.3050105@s5r6.in-berlin.de>
+In-Reply-To: <20060131060310.GA11900@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Feb  3 20:04:01 2006
+Date: Fri Feb  3 20:03:00 2006
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net
+To: Greg KH <gregkh@suse.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-On Mon, Jan 30, 2006 at 09:23:44PM +0100, Stefan Richter wrote:
+On Mon, Jan 30, 2006 at 10:03:10PM -0800, Greg KH wrote:
 
-> >Don't think so, since the kernel still has to verify GUIDs after bus
-> >changes, if you want to be secure against malicious users, otherwise a
-> >user could keep a device open and wait for a bus reset...
+> > I'll apply if I see an ack from Greg.
 > 
-> This seems to be a problem indeed. There are perhaps ways to solve this 
-> but I don't know if compatibility at the kernel<->library interface 
-> might suffer and how complicated that interface might become.
+> Acked-by: Greg Kroah-Hartman <gregkh@suse.de>
 
-I think we can still work something out using the generation field.
-I'll think this through when I resume work on the raw1394 changes.
-I'm not sure when that will be - I've been busy.
+Applied, thanks.
 
-I originally proposed doing it by bus/device since that's the easiest
-thing to implement by far.  But GUID is possible and I'll consider that
-if necessary.
-
-Stefan's explained everything else in my proposal pretty well so I'll
-leave it at that :)
-
-Cheers,
 Jody
 
+> 
+> thanks,
+> 
+> greg k-h
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+-- 
 
 
 
