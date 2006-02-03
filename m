@@ -1,44 +1,42 @@
-Message-ID: <43E4742F.7060609@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: 2.6.16-rc1-mm5: drivers/ieee1394/oui O=... builds broken
-References: <20060203000704.3964a39f.akpm@osdl.org> <20060203212507.GR4408@stusta.de> <43E46F1F.9070503@s5r6.in-berlin.de>
-In-Reply-To: <43E46F1F.9070503@s5r6.in-berlin.de>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: per-device raw1394 interface?
+Message-ID: <20060204040015.GC22002@conscoop.ottawa.on.ca>
+References: <1138627419.20521.102.camel@localhost> <43DE5D7F.1080005@s5r6.in-berlin.de> <1138647258.20521.115.camel@localhost> <43DE75D0.3050105@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43DE75D0.3050105@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb  4 01:34:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Feb  3 20:04:01 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Adrian Bunk <bunk@stusta.de>, Andrew Morton <akpm@osdl.org>, bcollins@debian.org, scjody@modernduck.com, linux-kernel@vger.kernel.org, sam@ravnborg.org, Johannes Berg <johannes@sipsolutions.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net
 
-(2nd attempt with corrected list of recipients)
+On Mon, Jan 30, 2006 at 09:23:44PM +0100, Stefan Richter wrote:
 
-I wrote:
-> Adrian Bunk wrote:
->> ...
->>   OUI2C   drivers/ieee1394/oui.c
->> /bin/sh: drivers/ieee1394/oui2c.sh: No such file or directory
->> make[3]: *** [drivers/ieee1394/oui.c] Error 127
->>
->> <--  snip  -->
->>
->>
->> The change that broke it is:
->>
->>
->>  quiet_cmd_oui2c = OUI2C   $@
->> -      cmd_oui2c = $(CONFIG_SHELL) $(srctree)/$(src)/oui2c.sh < $< > $@
->> +      cmd_oui2c = $(CONFIG_SHELL) $(src)/oui2c.sh < $< > $@
+> >Don't think so, since the kernel still has to verify GUIDs after bus
+> >changes, if you want to be secure against malicious users, otherwise a
+> >user could keep a device open and wait for a bus reset...
 > 
-> 
-> How can this be reproduced? IOW which way of building the kernel is broken?
+> This seems to be a problem indeed. There are perhaps ways to solve this 
+> but I don't know if compatibility at the kernel<->library interface 
+> might suffer and how complicated that interface might become.
 
+I think we can still work something out using the generation field.
+I'll think this through when I resume work on the raw1394 changes.
+I'm not sure when that will be - I've been busy.
 
--- 
-Stefan Richter
--=====-=-==- --=- --=--
-http://arcgraph.de/sr/
+I originally proposed doing it by bus/device since that's the easiest
+thing to implement by far.  But GUID is possible and I'll consider that
+if necessary.
+
+Stefan's explained everything else in my proposal pretty well so I'll
+leave it at that :)
+
+Cheers,
+Jody
+
 
 
 
