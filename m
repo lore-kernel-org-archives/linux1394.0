@@ -1,33 +1,34 @@
-Message-ID: <43E4912F.6090908@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <43E49009.1020605@tremplin-utc.net>
+From: Eric Piel <Eric.Piel@tremplin-utc.net>
 MIME-Version: 1.0
-Subject: Re: Fw: [Bugme-new] [Bug 5998] New: oops on mount "kernel access
- of bad area, sig: 11 [#1]"
-References: <20060202150719.0dafc8ae.akpm@osdl.org>	 <43E306AC.60004@s5r6.in-berlin.de> <1138993250.10057.125.camel@cog.beaverton.ibm.com>
-In-Reply-To: <1138993250.10057.125.camel@cog.beaverton.ibm.com>
+Subject: Re: open bugzilla reports
+References: <20060203151150.3d9aa8b3.akpm@osdl.org>
+In-Reply-To: <20060203151150.3d9aa8b3.akpm@osdl.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb  4 03:38:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sat Feb  4 03:30:01 2006
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: john stultz <johnstul@us.ibm.com>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: Andrew Morton <akpm@osdl.org>
+Cc: linux-kernel@vger.kernel.org, linux-fsdevel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-john stultz wrote:
-> Let me know if there's anything else you need.
+04.02.2006 00:11, Andrew Morton wrote/a =E9crit:
+> This is a listing of the 263 bugzilla records which I felt worth keeping =
+an
+> eye on.  It would be appreciated if the various maintenance teams could
+> take a look, close off any which are fixed and see if we can fix any which
+> aren't.
+>=20
+> There's probably not a lot of point in replying to this email for any
+> particular bug: please do that within bugzilla and I can update this list
+> based upon any bugzilla updates.
 
-Please check if your kernel (2.6.15-rc5) contains Jody's patch 
-"sbp2_command_orb_lock must be held when accessing the _orb_inuse 
-list.": 
-http://www.kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=963f48a116bf3b797fe184e74c79c50de1da70bb
-I.e. check if drivers/ieee1394/sbp2.c::sbp2scsi_complete_all_commands() 
-contains a pair of spin_lock_irqsave/ spin_unlock_irqrestore.
 
-Linux 2.6.15 contains it, but I don't know into which -rc it went.
--- 
-Stefan Richter
--=====-=-==- --=- --=--
-http://arcgraph.de/sr/
+> [Bug 5860] ondemand and speedstep-ich fail on
+> 	http://bugzilla.kernel.org/show_bug.cgi?id=3D5860
+This bug status is "CLOSED", how come it's listed in the opened bugs?
+
+Eric
 
 
 
