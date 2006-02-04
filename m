@@ -1,34 +1,39 @@
-Message-ID: <43E49009.1020605@tremplin-utc.net>
-From: Eric Piel <Eric.Piel@tremplin-utc.net>
+Message-ID: <43E47ABD.1040101@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: open bugzilla reports
-References: <20060203151150.3d9aa8b3.akpm@osdl.org>
-In-Reply-To: <20060203151150.3d9aa8b3.akpm@osdl.org>
+Subject: Re: 2.6.16-rc1-mm5: drivers/ieee1394/oui O=... builds broken
+References: <20060203000704.3964a39f.akpm@osdl.org>	 <20060203212507.GR4408@stusta.de>  <43E46F1F.9070503@s5r6.in-berlin.de> <1139045463.3602.1.camel@localhost>
+In-Reply-To: <1139045463.3602.1.camel@localhost>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb  4 03:30:01 2006
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Sat Feb  4 02:02:07 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: linux-kernel@vger.kernel.org, linux-fsdevel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Johannes Berg <johannes@sipsolutions.net>
+Cc: Adrian Bunk <bunk@stusta.de>, Andrew Morton <akpm@osdl.org>, bcollins@debian.org, scjody@modernduck.com, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, sam@ravnborg.org
 
-04.02.2006 00:11, Andrew Morton wrote/a =E9crit:
-> This is a listing of the 263 bugzilla records which I felt worth keeping =
-an
-> eye on.  It would be appreciated if the various maintenance teams could
-> take a look, close off any which are fixed and see if we can fix any which
-> aren't.
->=20
-> There's probably not a lot of point in replying to this email for any
-> particular bug: please do that within bugzilla and I can update this list
-> based upon any bugzilla updates.
+Johannes Berg wrote:
+> On Sat, 2006-02-04 at 10:08 +0100, Stefan Richter wrote:
+>>Adrian Bunk wrote:
+>>>...
+>>>  OUI2C   drivers/ieee1394/oui.c
+>>>/bin/sh: drivers/ieee1394/oui2c.sh: No such file or directory
+>>>make[3]: *** [drivers/ieee1394/oui.c] Error 127
+...
+>>How can this be reproduced? IOW which way of building the kernel is broken?
+...
+> I was pretty sure I tested the normal in-kernel build way,
 
+When I confirmed your patch, I had successfully tested it on pristine 
+and on pre-built 2.6.15.1 and 2.6.16-rc1 trees when running make from 
+the trees' root directory, using the default shell of MDK 10.1.
 
-> [Bug 5860] ondemand and speedstep-ich fail on
-> 	http://bugzilla.kernel.org/show_bug.cgi?id=3D5860
-This bug status is "CLOSED", how come it's listed in the opened bugs?
-
-Eric
+But Adrian is right, "make O=/some/place/else" is broken. Which answers 
+my question above.
+-- 
+Stefan Richter
+-=====-=-==- --=- --=--
+http://arcgraph.de/sr/
 
 
 
