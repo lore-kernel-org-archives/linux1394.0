@@ -1,87 +1,42 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Re: [RFC 4/4] firewire: add mem1394
-Message-Id: <20060205004327.78926498.akpm@osdl.org>
-In-Reply-To: <1138920185.3621.24.camel@localhost>
-References: <1138919238.3621.12.camel@localhost>
-	<1138920185.3621.24.camel@localhost>
+From: Russell King <rmk+lkml@arm.linux.org.uk>
+Subject: Re: open bugzilla reports
+Message-ID: <20060204231425.GA24887@flint.arm.linux.org.uk>
+References: <20060203151150.3d9aa8b3.akpm@osdl.org> <20060204095023.GA11140@flint.arm.linux.org.uk> <20060204084729.defc7c19.mbligh@mbligh.org>
 Mime-Version: 1.0
+In-Reply-To: <20060204084729.defc7c19.mbligh@mbligh.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 00:44:02 2006
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Sat Feb  4 15:15:04 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: "Martin J. Bligh" <mbligh@mbligh.org>
+Cc: akpm@osdl.org, linux-kernel@vger.kernel.org, video4linux-list@redhat.com, linux-fbdev-devel@lists.sourceforge.net, linux-fsdevel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, netdev@vger.kernel.org, linux-ide@vger.kernel.org, linux-scsi@vger.kernel.org, linux-usb-devel@lists.sourceforge.net
 
-Johannes Berg <johannes@sipsolutions.net> wrote:
->
-> +config IEEE1394_MEMDEV
-> +	tristate "IEEE1394 memory device support"
-> +	depends on IEEE1394 && EXPERIMENTAL
-> +	help
-> +	  Say Y here if you want support for the ieee1394 memory device.
-> +	  This is useful for debugging systems attached via firewire
-> +	  since it usually allows you to read from and write to their memory,
-> +	  depending on the controller and machine setup.
+On Sat, Feb 04, 2006 at 08:47:29AM -0800, Martin J. Bligh wrote:
+> 
+> > > [Bug 5958] CF bluetooth card oopses machine when
+> > > 	http://bugzilla.kernel.org/show_bug.cgi?id=5958
+> > 
+> > This isn't a serial bug - it's a bluetooth ldisc bug.  I reported it
+> > to the bluetooth folk back when it first got raised by Pavel.  However,
+> > they seem to be completely disinterested in fixing it.
+> > 
+> > Unfortunately, there isn't a category for bt crap in bugzilla, otherwise
+> > I'd reassign it.  Please kick the bt folk.
+> 
+> Stick it under Drivers/Other if you want ...
 
-1394 is evil.  Does this mean that if a machine is completely
-dead-and-crashed, we can still suck all its memory out over 1394 with no
-cooperation from the dead machine's kernel?  If not, what limitations are
-there?
+It _is_ under Networking/Other, yet akpm still thinks it's a serial
+bug.  I'm not sure why though, I've fully explained why it isn't
+a serial problem in the bug comments.
 
+akpm is buggy and needs fixing.  Where do I file this bug? 8)
 
-
-Triviata:
-
-> +static int mem1394_read(struct file *file, char __user * buffer,
-> +			size_t count, loff_t *offset)
-> +{
-> +	struct mem1394_file_info *fi = (struct mem1394_file_info*)file->private_data;
-
-Unneeded cast.
-
-> +	packet = hpsb_make_readpacket(fi->memdev->ne->host, fi->memdev->ne->nodeid, *offset, submitcount);
-
-xterm too big!
-
-> +static int mem1394_release(struct inode *inode, struct file *file)
-> +{
-> +	struct mem1394_file_info *fi = (struct mem1394_file_info*)file->private_data;
-
-Unneeded cast.
-
-> +	
-
-Adds trailing whitespace ;)
-
-> +static struct mem1394_dev * alloc_mem1394_dev(struct device *dev)
-> +{
-> +	struct mem1394_dev *result;
-> +	struct node_entry *ne = container_of(dev, struct node_entry, device);
-> +	int ret;
-> +	struct class_device * mem1394_class_member;
-
-Inconsistent space-after-asterisk policy (no-space is preferred).
-
-> +	mem1394_class_member = class_device_create(mem1394_sysfs_class, NULL, result->cdev.dev,
-> +						dev, "fwmem-%d", atomic_read(&mem1394_dev_ctr));
-
-My eyes!
-
-> +	if (IS_ERR(mem1394_class_member)) {
-> +		printk(KERN_WARNING "mem1394: class_device_create failed\n");
-> +	} else {
-> +		class_set_devdata(mem1394_class_member, result);
-> +	}
-
-Unneeded braces.
-
-> +	if (IS_ERR(mem1394_sysfs_class)) {
-> +		return PTR_ERR(mem1394_sysfs_class);
-> +	}
-
-Ditto.
-
+-- 
+Russell King
+ Linux kernel    2.6 ARM Linux   - http://www.arm.linux.org.uk/
+ maintainer of:  2.6 Serial core
 
 
 
