@@ -1,37 +1,30 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: sbp2 fails if physical DMA disabled and payload >= page size
-Message-ID: <20060205213054.GK22002@conscoop.ottawa.on.ca>
-References: <43E6624A.1070005@s5r6.in-berlin.de>
+Subject: Re: Fw: [Bugme-new] [Bug 5998] New: oops on mount "kernel access of bad area, sig: 11 [#1]"
+Message-ID: <20060205212809.GJ22002@conscoop.ottawa.on.ca>
+References: <20060202150719.0dafc8ae.akpm@osdl.org> <43E306AC.60004@s5r6.in-berlin.de> <1138993250.10057.125.camel@cog.beaverton.ibm.com> <43E4912F.6090908@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <43E6624A.1070005@s5r6.in-berlin.de>
+In-Reply-To: <43E4912F.6090908@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 13:33:07 2006
+Date: Sun Feb  5 13:32:05 2006
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: john stultz <johnstul@us.ibm.com>, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On Sun, Feb 05, 2006 at 09:38:34PM +0100, Stefan Richter wrote:
-> [...]
-> 
-> Eth1394 is affected by the same problem AFAIU but has a workaround for that.
+On Sat, Feb 04, 2006 at 12:34:07PM +0100, Stefan Richter wrote:
 
-I doubt that, actually.  The MTU is too low.
+> Linux 2.6.15 contains it, but I don't know into which -rc it went.
 
-> Is there a way to implement split buffers > PAGE_SIZE for ohci1394's AR 
-> and AT request contexts?
-
-I don't know.  I'll add it to my list of things to look into when I get
-time :)
+-rc3.  John, don't bother checking.  It's in there :)
 
 Cheers,
 Jody
 
 > -- 
 > Stefan Richter
-> -=====-=-==- --=- --=-=
+> -=====-=-==- --=- --=--
 > http://arcgraph.de/sr/
 > 
 > 
