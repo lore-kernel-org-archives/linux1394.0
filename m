@@ -1,35 +1,39 @@
+Message-ID: <43E68B9A.60404@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: set read permission for parameter disable_irm
-Message-ID: <tkrat.9d0c5efed2d08c99@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: sbp2 fails if physical DMA disabled and payload >= page size
+References: <43E6624A.1070005@s5r6.in-berlin.de> <20060205213054.GK22002@conscoop.ottawa.on.ca>
+In-Reply-To: <20060205213054.GK22002@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 16:28:04 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Sun Feb  5 15:39:00 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-ieee1394: set read permission for parameter disable_irm
-No need to hide it from /sys/module/ieee1394/parameters/.
+Jody McIntyre wrote:
+> On Sun, Feb 05, 2006 at 09:38:34PM +0100, Stefan Richter wrote:
+>>Eth1394 is affected by the same problem AFAIU but has a workaround for that.
+> 
+> I doubt that, actually.  The MTU is too low.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To correct myself: In case of eth1394 it was actually not the AR/AT 
+receive DMAs but the IR receive DMA which caused trouble. The underlying 
+problem seems similar. Remember "[PATCH] eth1394: workaround limitation 
+in rawiso routines"?
 
-Index: linux-2.6.16-rc2/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux-2.6.16-rc2.orig/drivers/ieee1394/ieee1394_core.c	2006-02-05 20:58:04.000000000 +0100
-+++ linux-2.6.16-rc2/drivers/ieee1394/ieee1394_core.c	2006-02-06 01:16:15.000000000 +0100
-@@ -58,7 +58,7 @@ MODULE_PARM_DESC(disable_nodemgr, "Disab
- 
- /* Disable Isochronous Resource Manager functionality */
- int hpsb_disable_irm = 0;
--module_param_named(disable_irm, hpsb_disable_irm, bool, 0);
-+module_param_named(disable_irm, hpsb_disable_irm, bool, 0444);
- MODULE_PARM_DESC(disable_irm,
- 		 "Disable Isochronous Resource Manager functionality.");
- 
+>>Is there a way to implement split buffers > PAGE_SIZE for ohci1394's AR 
+>>and AT request contexts?
+> 
+> I don't know.  I'll add it to my list of things to look into when I get
+> time :)
 
-
+Good. I will put a workaround into sbp2 until then.
+-- 
+Stefan Richter
+-=====-=-==- --=- --==-
+http://arcgraph.de/sr/
 
 
 
