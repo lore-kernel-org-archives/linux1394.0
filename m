@@ -1,33 +1,50 @@
-Message-ID: <43E683F1.4010108@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: bus manager contention (was Re: firewire disk write speeds)
-References: <43D426CE.2070803@snet.net> <43DA8B63.8040202@s5r6.in-berlin.de> <43DACB11.1070808@snet.net> <43DB3657.3000504@s5r6.in-berlin.de> <fd8d0180601300418u9b3c30ei@mail.gmail.com> <43DE65D8.6020605@s5r6.in-berlin.de> <20060131052012.GA9667@conscoop.ottawa.on.ca> <43DF180E.3050400@s5r6.in-berlin.de> <20060204031214.GB22002@conscoop.ottawa.on.ca> <43E4A0AC.5000701@s5r6.in-berlin.de> <20060205212452.GI22002@conscoop.ottawa.on.ca>
-In-Reply-To: <20060205212452.GI22002@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: sbp2 fails if physical DMA disabled and payload >= page size
+Message-ID: <20060205213054.GK22002@conscoop.ottawa.on.ca>
+References: <43E6624A.1070005@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43E6624A.1070005@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 15:07:02 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb  5 13:33:07 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jody McIntyre wrote:
-> On Sat, Feb 04, 2006 at 01:40:12PM +0100, Stefan Richter wrote:
->>Just checked OS X 10.3.9 on a PowerBook with CardBus card (onboard port 
->>burnt out a while ago). It sets the bus options flags IRMC, CMC, ISC, 
->>BMC, PMC.
-[...]
-> Where are you seeing this?  I've never seen it set BMC or PMC.  Are you
-> looking at config ROM (408 from memory) or something else?
+On Sun, Feb 05, 2006 at 09:38:34PM +0100, Stefan Richter wrote:
+> [...]
+> 
+> Eth1394 is affected by the same problem AFAIU but has a workaround for that.
 
-Yes, at the ROM, particularly the bus info block which is indeed at 
-offset 0x408. I actually looked at the sysfs attribute created by 
-nodemgr from the bus options. But gscanbus reads of course the same.
+I doubt that, actually.  The MTU is too low.
+
+> Is there a way to implement split buffers > PAGE_SIZE for ohci1394's AR 
+> and AT request contexts?
+
+I don't know.  I'll add it to my list of things to look into when I get
+time :)
+
+Cheers,
+Jody
+
+> -- 
+> Stefan Richter
+> -=====-=-==- --=- --=-=
+> http://arcgraph.de/sr/
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 -- 
-Stefan Richter
--=====-=-==- --=- --=-=
-http://arcgraph.de/sr/
 
 
 
