@@ -1,37 +1,47 @@
-Message-ID: <43E6624A.1070005@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] sbp2: check for ARM failure
+Message-ID: <tkrat.90005dc229302509@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: sbp2 fails if physical DMA disabled and payload >= page size
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 12:43:00 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb  5 12:21:01 2006
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+sbp2: check for ARM failure
 
-if ohci1394 is loaded with the parameter phys_dma=0, sbp2 needs to 
-respond to targets' read and write requests by its respective ARM 
-handler. If there is an 1394b S800 host and 1394b S800 target, the 
-maximum payload of write requests or read responses is usually 4096 
-which, depending on the platform, may reach PAGE_SIZE.
+Sbp2 did not check for successful registration of the lower address range
+when CONFIG_IEEE1394_SBP2_PHYS_DMA was set. If hpsb_register_addrspace
+failed, a "login timed-out" would occur which is misleading. Now sbp2 logs
+a sensible error message.
 
-Ohci1394 cannot handle split packet buffers for AR and AT which exceed 
-PAGE_SIZE, therefore any requests from SBP-2 targets which utilize 
-S800's maximum payload cannot be handled by the AR and AT request units. 
-As a result, "Split packet size exceeded: dma prg stopped" is logged 
-when the first SCSI read or write command after login and inquiry is 
-sent, the SCSI commands fail and the SCSI device is put offline.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Eth1394 is affected by the same problem AFAIU but has a workaround for that.
+Index: linux-2.6.16-rc2/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux-2.6.16-rc2.orig/drivers/ieee1394/sbp2.c	2006-02-04 20:37:57.000000000 +0100
++++ linux-2.6.16-rc2/drivers/ieee1394/sbp2.c	2006-02-05 20:56:56.000000000 +0100
+@@ -750,9 +750,13 @@ static struct scsi_id_instance_data *sbp
+ 
+ #ifdef CONFIG_IEEE1394_SBP2_PHYS_DMA
+ 		/* Handle data movement if physical dma is not
+-		 * enabled/supportedon host controller */
+-		hpsb_register_addrspace(&sbp2_highlevel, ud->ne->host, &sbp2_physdma_ops,
+-					0x0ULL, 0xfffffffcULL);
++		 * enabled or not supported on host controller */
++		if (!hpsb_register_addrspace(&sbp2_highlevel, ud->ne->host,
++					     &sbp2_physdma_ops,
++					     0x0ULL, 0xfffffffcULL)) {
++			SBP2_ERR("failed to register lower 4GB address range");
++			goto failed_alloc;
++		}
+ #endif
+ 	}
+ 
 
-Is there a way to implement split buffers > PAGE_SIZE for ohci1394's AR 
-and AT request contexts?
--- 
-Stefan Richter
--=====-=-==- --=- --=-=
-http://arcgraph.de/sr/
+
 
 
 
