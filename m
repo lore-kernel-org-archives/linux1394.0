@@ -1,30 +1,109 @@
-Message-ID: <43E6DE4B.2060600@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: bus manager contention (was Re: firewire disk write speeds)
-References: <43DACB11.1070808@snet.net> <43DB3657.3000504@s5r6.in-berlin.de> <fd8d0180601300418u9b3c30ei@mail.gmail.com> <43DE65D8.6020605@s5r6.in-berlin.de> <20060131052012.GA9667@conscoop.ottawa.on.ca> <43DF180E.3050400@s5r6.in-berlin.de> <20060204031214.GB22002@conscoop.ottawa.on.ca> <43E4A0AC.5000701@s5r6.in-berlin.de> <20060205212452.GI22002@conscoop.ottawa.on.ca> <43E683F1.4010108@s5r6.in-berlin.de> <20060206035619.GL22002@conscoop.ottawa.on.ca>
-In-Reply-To: <20060206035619.GL22002@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH] ohci1394: clean up asynchronous and physical request filters programming
+Message-ID: <20060206040148.GN22002@conscoop.ottawa.on.ca>
+References: <tkrat.e6b2fb0e42992132@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <tkrat.e6b2fb0e42992132@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 21:32:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb  5 20:04:04 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Virgil Smith <Virgil@Nomadics.com>
 
-Jody McIntyre wrote:
-> scjody@gribbl:/sys/bus/ieee1394/devices/0050e4fffe905964$ cat bus_options 
-> IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(4) LSPD(0) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(0)
+On Sun, Feb 05, 2006 at 09:15:16PM +0100, Stefan Richter wrote:
+> ohci1394: clean up asynchronous and physical request filters programming
 > 
-> OSX 10.4.something, pcilynx.  I'll stick an ohci card in there at some
-> point.
+> Various cleanups of how ohci1394 programs AsynchronousRequestFilter,
+> PhysicalRequestFilter, and physUpperBoundOffset. In particular, do not
+> rewrite registers within the bus reset interrupt handler if bus resets
+> do not affect the registers in the first place.
 
-Maybe they disable some bus management functionality on 1394-1995 
-hardware. Although I don't see a strict reason for doing so.
+Applied, thanks.
+
+Jody
+
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> Index: linux-2.6.16-rc2/drivers/ieee1394/ohci1394.c
+> ===================================================================
+> --- linux-2.6.16-rc2.orig/drivers/ieee1394/ohci1394.c	2006-02-04 20:37:57.000000000 +0100
+> +++ linux-2.6.16-rc2/drivers/ieee1394/ohci1394.c	2006-02-05 20:55:52.000000000 +0100
+> @@ -544,12 +544,19 @@ static void ohci_initialize(struct ti_oh
+>  	/* Initialize IR Legacy DMA channel mask */
+>  	ohci->ir_legacy_channels = 0;
+>  
+> -	/*
+> -	 * Accept AT requests from all nodes. This probably
+> -	 * will have to be controlled from the subsystem
+> -	 * on a per node basis.
+> -	 */
+> -	reg_write(ohci,OHCI1394_AsReqFilterHiSet, 0x80000000);
+> +	/* Accept AR requests from all nodes */
+> +	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
+> +
+> +	/* Set the address range of the physical response unit.
+> +	 * Most controllers do not implement it as a writable register though.
+> +	 * They will keep a hardwired offset of 0x00010000 and show 0x0 as
+> +	 * register content.
+> +	 * To actually enable physical responses is the job of our interrupt
+> +	 * handler which programs the physical request filter. */
+> +	reg_write(ohci, OHCI1394_PhyUpperBound, 0xffff0000);
+> +
+> +	DBGMSG("physUpperBoundOffset=%08x",
+> +	       reg_read(ohci, OHCI1394_PhyUpperBound));
+>  
+>  	/* Specify AT retries */
+>  	reg_write(ohci, OHCI1394_ATRetries,
+> @@ -2516,26 +2523,20 @@ static irqreturn_t ohci_irq_handler(int 
+>  			reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
+>  			spin_unlock_irqrestore(&ohci->event_lock, flags);
+>  
+> -			/* Accept Physical requests from all nodes. */
+> -			reg_write(ohci,OHCI1394_AsReqFilterHiSet, 0xffffffff);
+> -			reg_write(ohci,OHCI1394_AsReqFilterLoSet, 0xffffffff);
+> -
+>  			/* Turn on phys dma reception.
+>  			 *
+>  			 * TODO: Enable some sort of filtering management.
+>  			 */
+>  			if (phys_dma) {
+> -				reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0xffffffff);
+> -				reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0xffffffff);
+> -				reg_write(ohci,OHCI1394_PhyUpperBound, 0xffff0000);
+> -			} else {
+> -				reg_write(ohci,OHCI1394_PhyReqFilterHiSet, 0x00000000);
+> -				reg_write(ohci,OHCI1394_PhyReqFilterLoSet, 0x00000000);
+> +				reg_write(ohci, OHCI1394_PhyReqFilterHiSet,
+> +					  0xffffffff);
+> +				reg_write(ohci, OHCI1394_PhyReqFilterLoSet,
+> +					  0xffffffff);
+>  			}
+>  
+>  			DBGMSG("PhyReqFilter=%08x%08x",
+> -			       reg_read(ohci,OHCI1394_PhyReqFilterHiSet),
+> -			       reg_read(ohci,OHCI1394_PhyReqFilterLoSet));
+> +			       reg_read(ohci, OHCI1394_PhyReqFilterHiSet),
+> +			       reg_read(ohci, OHCI1394_PhyReqFilterLoSet));
+>  
+>  			hpsb_selfid_complete(host, phyid, isroot);
+>  		} else
+> 
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 -- 
-Stefan Richter
--=====-=-==- --=- --==-
-http://arcgraph.de/sr/
 
 
 
