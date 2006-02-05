@@ -1,11 +1,11 @@
-Message-ID: <43E5F0FA.3010009@s5r6.in-berlin.de>
+Message-ID: <43E5DC99.9030101@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: firewire disk write speeds
-References: <43D426CE.2070803@snet.net> <43DACB11.1070808@snet.net>	 <43DB3657.3000504@s5r6.in-berlin.de> <43DE73CE.9030203@snet.net>	 <43DE742F.3020803@snet.net> <43DE8EEB.3090708@s5r6.in-berlin.de>	 <43E389B3.1000607@snet.net> <43E473A3.8080207@s5r6.in-berlin.de>	 <fd8d0180602050212jd3a5656h@mail.gmail.com>	 <43E5DC99.9030101@s5r6.in-berlin.de> <fd8d0180602050341x737d037au@mail.gmail.com>
-In-Reply-To: <fd8d0180602050341x737d037au@mail.gmail.com>
+References: <43D426CE.2070803@snet.net> <43DA8B63.8040202@s5r6.in-berlin.de>	 <43DACB11.1070808@snet.net> <43DB3657.3000504@s5r6.in-berlin.de>	 <43DE73CE.9030203@snet.net> <43DE742F.3020803@snet.net>	 <43DE8EEB.3090708@s5r6.in-berlin.de> <43E389B3.1000607@snet.net>	 <43E473A3.8080207@s5r6.in-berlin.de> <fd8d0180602050212jd3a5656h@mail.gmail.com>
+In-Reply-To: <fd8d0180602050212jd3a5656h@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb  5 04:40:02 2006
+Date: Sun Feb  5 03:12:03 2006
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -13,42 +13,41 @@ To: Francois Barre <francois.barre@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Francois Barre wrote:
-> Well, I was thinking of too-long bus resets, too-long drive wakeup, or
-> fuzz-on-the-line problems.
+> [moved from 1394-user]
+>>I guess there were also "aborting sbp2 command" in the log before the
+>>device was offlined.
+> 
+> BTW, speaking of "aborting sbp2 command", is there a way to make this
+> message more verbose, I mean to log more stuff in
+> sbp2.c:sbp2scsi_abort ?
 
-By far most if not all of fuzz-on-the-line problems should be corrected 
-or at least logged by lower levels.
+Well, raise sbp2's debug level (see the top of sbp2.c) and/or add your 
+own debug logging macros.
 
-> On my actual setup (3 drives on raid5 over sbp2), I encounter some
-> abort command messages that all seem to be corrected. I would only
-> know why they appeared, how they were corrected, and how they could
-> not be corrected.
-> Anyway, seems like all scsi timeout commands fails here, (i.e.
-> sbp2scsi_abort() ), or am I wrong ?
+> I studied the func, and thought it could be interresting to trace the
+> behaviour after the initial message (all the recovery stuff after),
+> but I would like to know if there would be interesting data to show up
+> from, let's say, SCpnt, actual command type (read ? write ?), fetch
+> agent reset status, time for recovery, actual command queue for the
+> driver, extra infos on pending commands...
+> Generally speaking, I think it could be relevant to show up how the
+> code manages -or not- to handle a read or write error from devices, I
+> guess.
+> I beg all of you pardon, but I'm pretty new to sbp2 and 1394 code,
+> however I would wish to investigate more on it...
 
-The lifecycle of a SCSI command within Linux' SCSI stack seems quite 
-complicated. The SCSI stack's error handling is explained in 
-Documentation/scsi/scsi_eh.txt. When a command times out, the 
-eh_timed_out handler of the SCSI low-level driver is called first, if it 
-exists. This is not used by sbp2 so far. Then the command is enqueued in 
-the SCSI stack's error handler thread's own queue. From there, a cascade 
-of low-level driver callbacks is tried; first the abort handler, then 
-device reset handler, bus reset handler, host reset handler. (Bus resets 
-and host resets have no meaning for the SBP-2 transport, therefore sbp2 
-does not implement them.)
+Everyone who finds something out about it is most welcome. BTW, in case 
+you didn't know already, here is the spec: 
+http://www.t10.org/drafts.htm#IEEE_1394
 
-I wondered if we should e.g. add an eh_timed_out handler which simply 
-writes to the SBP-2 target's "ring doorbell" register again. But if that 
-helped, it would just mean that we didn't do it right in the first place 
-when the command was enqueued. (Just thinking out loud.)
-
-> BTW, is there a may to decode this infamous hex scsi command (the
-> SCpnt stuff ?). Stuff in drivers/scsi/constants.c is really obscure at
-> first sight, you know, so if some magic func exists, I would be glad
-> to use it !
-
-Configure the kernel for "Verbose SCSI error reporting", i.e. 
-CONFIG_SCSI_CONSTANTS=y. Decodes SCSI commands at least partially.
+BTW, I suspect the problem might not necessarily be errors at the target 
+or "on the wire" but rather failures of sbp2 to properly notify the 
+target _or_ to translate status writes into SCSI command completion. I 
+also don't think the implementation of sbp2scsi_abort is the problem. I 
+suspect most of SCSI command timeouts should not happen in the first 
+place (except for real device errors or real communications errors of 
+course); they might be caused when sbp2 enqueues commands and notifies 
+the target or when sbp2 receives status writes.
 -- 
 Stefan Richter
 -=====-=-==- --=- --=-=
