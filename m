@@ -1,40 +1,30 @@
-From: Andi Kleen <ak@suse.de>
-Subject: Re: [RFC 4/4] firewire: add mem1394
-References: <1138919238.3621.12.camel@localhost> <p73lkwplfw8.fsf@verdi.suse.de> <43E6650C.1090407@s5r6.in-berlin.de>
-In-Reply-To: <43E6650C.1090407@s5r6.in-berlin.de>
+Message-ID: <43E6DE4B.2060600@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200602060944.03408.ak@suse.de>
+Subject: Re: bus manager contention (was Re: firewire disk write speeds)
+References: <43DACB11.1070808@snet.net> <43DB3657.3000504@s5r6.in-berlin.de> <fd8d0180601300418u9b3c30ei@mail.gmail.com> <43DE65D8.6020605@s5r6.in-berlin.de> <20060131052012.GA9667@conscoop.ottawa.on.ca> <43DF180E.3050400@s5r6.in-berlin.de> <20060204031214.GB22002@conscoop.ottawa.on.ca> <43E4A0AC.5000701@s5r6.in-berlin.de> <20060205212452.GI22002@conscoop.ottawa.on.ca> <43E683F1.4010108@s5r6.in-berlin.de> <20060206035619.GL22002@conscoop.ottawa.on.ca>
+In-Reply-To: <20060206035619.GL22002@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  6 01:45:04 2006
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Sun Feb  5 21:32:01 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sunday 05 February 2006 21:50, Stefan Richter wrote:
-> Andi Kleen wrote:
-> > BenH's firescope tool does this already using raw1394
-> > (I have it working now on x86-64 too). I dont quite see the point
-> > of adding another kernel driver for it though. This can be all
-> > done fine in userspace.
+Jody McIntyre wrote:
+> scjody@gribbl:/sys/bus/ieee1394/devices/0050e4fffe905964$ cat bus_options 
+> IRMC(1) CMC(1) ISC(1) BMC(0) PMC(0) GEN(4) LSPD(0) MAX_REC(2048) MAX_ROM(0) CYC_CLK_ACC(0)
 > 
-> The point is to provide an interface like /dev/mem in order to use a 
-> wider range of debug/ forensics/ hacker tools than specialized 
-> libraw1394 clients. 
+> OSX 10.4.something, pcilynx.  I'll stick an ohci card in there at some
+> point.
 
-I don't see the benefit really. It can be as well provided by 
-a userspace library 
-
-Many of the debug tools don't even work on /dev/mem, but use
-different interfaces (/proc/kcore, gdb remote protocol etc.) 
-
-Also raw1394 could possibly be used to cause interrupts
-on the target and also stop the target CPU this way.
-
--Andi
+Maybe they disable some bus management functionality on 1394-1995 
+hardware. Although I don't see a strict reason for doing so.
+-- 
+Stefan Richter
+-=====-=-==- --=- --==-
+http://arcgraph.de/sr/
 
 
 
