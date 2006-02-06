@@ -1,63 +1,40 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Fwd: Re: 2.6.16-rc1-mm5: drivers/ieee1394/oui O=... builds broken
-Message-ID: <20060206165953.GT22002@conscoop.ottawa.on.ca>
-Mime-Version: 1.0
+From: Andi Kleen <ak@suse.de>
+Subject: Re: [RFC 4/4] firewire: add mem1394
+References: <1138919238.3621.12.camel@localhost> <p73lkwplfw8.fsf@verdi.suse.de> <43E6650C.1090407@s5r6.in-berlin.de>
+In-Reply-To: <43E6650C.1090407@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200602060944.03408.ak@suse.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb  6 09:01:06 2006
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Date: Mon Feb  6 01:45:04 2006
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-This bounced.  Someone forgot the "t" in sourceforge.net.  If you reply,
-please copy the Cc: and To: list from the original message, and fix the
-"t".
-
------ Forwarded message from Jody McIntyre <scjody@modernduck.com> -----
-
-From: Jody McIntyre <scjody@modernduck.com>
-To: Adrian Bunk <bunk@stusta.de>
-Cc: Andrew Morton <akpm@osdl.org>, bcollins@debian.org,
-	linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net,
-	sam@ravnborg.org, Johannes Berg <johannes@sipsolutions.net>
-Subject: Re: 2.6.16-rc1-mm5: drivers/ieee1394/oui O=... builds broken
-
-On Fri, Feb 03, 2006 at 10:25:07PM +0100, Adrian Bunk wrote:
-
-> The change that broke it is:
+On Sunday 05 February 2006 21:50, Stefan Richter wrote:
+> Andi Kleen wrote:
+> > BenH's firescope tool does this already using raw1394
+> > (I have it working now on x86-64 too). I dont quite see the point
+> > of adding another kernel driver for it though. This can be all
+> > done fine in userspace.
 > 
-> 
->  quiet_cmd_oui2c = OUI2C   $@
-> -      cmd_oui2c = $(CONFIG_SHELL) $(srctree)/$(src)/oui2c.sh < $< > $@
-> +      cmd_oui2c = $(CONFIG_SHELL) $(src)/oui2c.sh < $< > $@
+> The point is to provide an interface like /dev/mem in order to use a 
+> wider range of debug/ forensics/ hacker tools than specialized 
+> libraw1394 clients. 
 
-Reverted.
+I don't see the benefit really. It can be as well provided by 
+a userspace library 
 
-Johannes, please fix this such that builds with O= still work, or change
-your out-of-tree Makefile so that this change is not needed.
+Many of the debug tools don't even work on /dev/mem, but use
+different interfaces (/proc/kcore, gdb remote protocol etc.) 
 
-Cheers,
-Jody
+Also raw1394 could possibly be used to cause interrupts
+on the target and also stop the target CPU this way.
 
-> 
-> 
-> cu
-> Adrian
-> 
-> -- 
-> 
->        "Is there not promise of rain?" Ling Tan asked suddenly out
->         of the darkness. There had been need of rain for many days.
->        "Only a promise," Lao Er said.
->                                        Pearl S. Buck - Dragon Seed
-> 
-
--- 
-
------ End forwarded message -----
-
--- 
+-Andi
 
 
 
