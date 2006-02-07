@@ -1,47 +1,60 @@
-Subject: distinguishing remote/local nodes?
+Subject: Re: [RFC 3/4] firewire: unconditionally
+	export	hpsb_send_packet_and_wait
 From: Johannes Berg <johannes@sipsolutions.net>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-5vhDEPLAwUoptkgkeE/u"
-Message-Id: <1139310477.25972.15.camel@localhost>
+In-Reply-To: <43E600BC.10408@s5r6.in-berlin.de>
+References: <1138919238.3621.12.camel@localhost>
+	 <1138920077.3621.22.camel@localhost>  <43E600BC.10408@s5r6.in-berlin.de>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-w+/0C2Qzu6KdRkG2mT8X"
+Message-Id: <1139309102.25972.12.camel@localhost>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  7 05:56:05 2006
+Date: Tue Feb  7 05:56:04 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
---=-5vhDEPLAwUoptkgkeE/u
+--=-w+/0C2Qzu6KdRkG2mT8X
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: quoted-printable
 
-For mem1394 I'd like to not add a device for local nodes since that's
-pretty useless. So far I haven't figured out though how to distinguish
-between remote and local nodes so I can skip local ones. Any ideas?
+On Sun, 2006-02-05 at 14:42 +0100, Stefan Richter wrote:
 
-Thanks,
+> Leave the export down at the end of ieee1394_core.c among all other=20
+> exports of ieee1394. Just move the export above the #ifdef.
+>=20
+> Same for the two new exports by "[RFC 2/4] firewire: dynamic cdev=20
+> allocation below firewire major": Place them at the end of ieee1394_core.=
+c.
+
+Somehow I thought we were supposed to now put the EXPORT_SYMBOL{,_GPL}
+right after the declaration. I can post a patch to move all of them
+instead just the few if desired, or change this patch.
+
 johannes
 
---=-5vhDEPLAwUoptkgkeE/u
+--=-w+/0C2Qzu6KdRkG2mT8X
 Content-Type: application/pgp-signature; name=signature.asc
 Content-Description: This is a digitally signed message part
 
 -----BEGIN PGP SIGNATURE-----
 Comment: Johannes Berg (SIP Solutions)
 
-iQIVAwUAQ+h/jKVg1VMiehFYAQLvWRAAoXE6mV3Tz04WWxV/e8QLgXZDIv/oSsuU
-GLa5sSmcpkYrZJtlchG+/5Jy2oHulUEuQ0Qblxv8qHoKc1Hb2kQ8a4og8TWmfQoV
-sQt5GQB7nsob/xh4yqpPLaRTQ8/PCEsGwJqctfBI0hjB6Exc3FKp0J0NLU3fspdZ
-tptOOyBhi5l2hBDmAgaTN1Ih3aFJI4pPf8r/bWk/KmlMNt7LKgj4bgCrrXhzYZIb
-BG6slKtiJqB8eIKzhn7eT7OlOTFC/A4kRtbvrJeCkGfJ+cc33jGIft/SrCKXMdQF
-UAmHStvfT+oK//FsnGEa6CBux3DoYjjPni9TeAc0Yngn9oTiY7AGx7U5aRZOsITP
-Ny5SrUDnnW7Ao80ifW9f6nI3nbQMqfaVfFXE5g8OBRTBXImdKe1R2lbw9Mc6uKl1
-spJXLv/CxScu/dqbbcJm91p8a3knSvDch613ZjgyXop8WSVUIOlqJ3PjE+YnegK5
-rBa/0Kbi7+PE1tqacWP1uujdJ8E5NUEQ7iS7qghxhe9unDrGA8402E7uercAuoHY
-mxoW0KJwm9HcyVfg/3vQFJtXRJqoSlSmJ6WweLLa1EuLlVgrwQGgZkGqUOyCpLex
-V6qQjaUcxN3FQ9yJX9X/RipV+TzqEHWmO2zBCU22AnMrBy7SRWWALlSAK0mkNF/D
-zySk+FAaL/g=
-=eO9Y
+iQIVAwUAQ+h6LaVg1VMiehFYAQJZfxAApNvMkVNA/cvzpGD7BUaIu9ZpR5uam/1z
+GicUNO0B9mmUkDx9W+iNS1rAH0TKdVV4Nb7wdFmdnXgsjiLw03qK7z00VcATVkif
+I38Xfss9+9BY4Velk3aQ9P1NPwKZ9ll2W9E29a9cVw0nAUWj/8nba4ML4GeXhR9T
+oy5/HlKjE6UxWqU9UDeYn63DVnUG9DTpvjI+0Q4PlGc88hQEZJv0M/27DDm2gihE
+JF/qGJIt4QLp+k+MQYtdfw6HTElMZ7U4UOudxZOc8fUAGRnxrPfiBsnylmAo9m7F
+alRBFrQ21vprKno80UNSPH/nuje+3MbiHkakmFyN2BzvSt6sl0i0/XvnKFCa6yC4
+3A1ZcDf7cCw4G+c7E3r3ov75zmtQ7pUV5Cy4KwrA/5eRB2+wmL+6YgB5rD8GlNd7
+PmphnI3mEhMcRh/XhYf7kxcAEEJBMYlr9BRTiqO47bpC7aGIcQMwGdjTsZ+QUOXf
+1ATzespx3dPwTEA8z+PQWqOGvsYlBMi7JNjuLnG13RWnaj6iDktspncL0bdJkgK6
+rM+IY9pOyChWq6EViMDmHLcgmQeiso6fmDPXsPz327WLd5n/7EpeenL5tbDDjKxK
+lgIpFqfHCJpdoNbXV49L4msTxJ7ZU5dpYrT7kOYemE9p/iOhAT25BXjoj362POLH
+crSKhkAPyVE=
+=OKMK
 -----END PGP SIGNATURE-----
 
---=-5vhDEPLAwUoptkgkeE/u--
+--=-w+/0C2Qzu6KdRkG2mT8X--
 
 
 
