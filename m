@@ -1,62 +1,58 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200602080450.k184o5OC011317@auster.physics.adelaide.edu.au>
-Subject: Re: options for mlock/setscheduler
-In-Reply-To: <20060208042939.1744E134F2@sc8-sf-spam2.sourceforge.net> from "linux1394-devel-request@lists.sourceforge.net" at Feb 07, 2006 08:28:32 PM
-MIME-Version: 1.0
+Mime-Version: 1.0 (Apple Message framework v746.2)
+Message-Id: <C6A2F678-D810-43B7-B00E-3FBBA7D43367@key.net>
+From: Travis Griggs <tgriggs@key.net>
+Subject: options for mlock/setscheduler
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  7 20:49:24 2006
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Feb  7 17:19:03 2006
+Content-Type: text/plain;
+	format="flowed";
+	charset="US-ASCII";
+	delsp="yes"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jonathan Woithe <jwoithe@localhost>, tgriggs@key.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Hi Travis
+I have a .so library that is used to suck some data off the firewire  
+bus. Just a short burst of data. Traditionally, we've just run the  
+library linked into a large program running as user. I am trying to  
+measure how much running unprivileged is making the transactions less  
+than robust at time.
 
-> It's like I want fine grained permissions that say "yes, this program is
-> allowed to run one of its threads at realtime priority with memory
-> locking."
+We have some dedicated/embedded code that does long running firewire  
+processing. There we do the mlockall, and run all processes with  
+SCHED_RR, 1+.
 
-You might like to consider using set_rlimits, a small utility I wrote to
-grant these sorts of privileges to selected programs run by selected users. 
-Audio work was my main motivation, but from your email I suspect it will
-probably do what you want.  You can find it at
+This library is for a quick UI data grab though. I'm trying to figure  
+out the simplest way to bridge the two. I was toying with using sudo  
+to run our UI so that the library when run, can flip its grab thread  
+into SCHED_RR and mlock the buffer, and then when done sucking the  
+data off, drop right back to normal. My concern is that who knows  
+what else will change when running under sudo? Is there another way/ 
+utility to skin this cat. It's like I want fine grained permissions  
+that say "yes, this program is allowed to run one of its threads at  
+realtime priority with memory locking."
 
-  http://www.physics.adelaide.edu.au/~jwoithe/set_rlimits-1.2.0.tgz
+I guess I could farm the "library" into a sort of service, where I  
+use IPC, pass a shared memory block, tell some quiescent RT process  
+that it's ok to fill it, wait for completion.. so on and so forth. I  
+was hoping for something simpler....
 
-There's fairly complete documentation included - see README and the manpage.
-It allows you to specify the maximum realtime, nice and mlock limits for
-programs as run by different users and/or groups.  The only real requirement
-is a 2.6.12 kernel or later (since that's when the realtime limits were 
-introduced).  After setting up the configuration file (/etc/set_rlimits.conf)
-simply do
+Thanks for any thoughts/ideas how to solve this.
 
-  set_rlimits your_program arg1 arg2 ...
+--
+Travis Griggs
+Objologist
+"Every institution finally perishes by an excess of its own first  
+principle." - Lord Acton
 
-to run it.
 
-Alternatively you may like to use the code ideas from set_rlimits to give
-your program the native ability to manipulate priority limits and the like. 
-However, to do so means your program must run setuid which for a GUI program
-- even one which relinquishes privilege early - is not regarded as a wise
-thing to do.
 
-Yet another alternative is to configure PAM (or login on a PAM-less system)
-to grant elevated realtime/mlock resource limits to your user.  IMHO there
-are problems with this (which is why I wrote set_rlimits):
 
- * not every system runs PAM (eg: Slackware)
+-----------------------------------------
+DISCLAIMER: This email is bound by the terms and conditions
+described at
+http://www.key.net/disclaimer.htm
 
- * PAM (and login) grants the elevated limits for *all* programs run by that
-   user.  set_rlimits works on a program-by-program basis, with the
-   possibility of having different limits for different programs and/or
-   users.
-
- * at least up to a few months back you still had to patch PAM or login so
-   they could control the new limits added in kernel 2.6.12.
-
-Regards
-  jonathan
 
 
 
