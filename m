@@ -1,45 +1,47 @@
-Message-ID: <43E8BE01.3090302@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [RFC 4/4] firewire: add mem1394
-References: <1138919238.3621.12.camel@localhost>	 <1138920185.3621.24.camel@localhost>	 <20060205004327.78926498.akpm@osdl.org>	 <C815B7F7-75F9-404A-9358-FD6E3E08699A@mac.com>	 <43E5D599.5040503@s5r6.in-berlin.de> <1139308693.25972.6.camel@localhost>
-In-Reply-To: <1139308693.25972.6.camel@localhost>
+Subject: distinguishing remote/local nodes?
+From: Johannes Berg <johannes@sipsolutions.net>
+Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-5vhDEPLAwUoptkgkeE/u"
+Message-Id: <1139310477.25972.15.camel@localhost>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb  7 07:31:20 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb  7 05:56:05 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Johannes Berg <johannes@sipsolutions.net>
-Cc: Kyle Moffett <mrmacman_g4@mac.com>, Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Johannes Berg wrote:
-> On Sun, 2006-02-05 at 11:38 +0100, Stefan Richter wrote:
-> 
->>Well, mem1394 does indeed not expose local memory. OTOH, ohci1394 does 
->>so if running with the default options. 
-> 
-> But only to *other* machines on the firewire bus.
+--=-5vhDEPLAwUoptkgkeE/u
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-Yes, correct.
+For mem1394 I'd like to not add a device for local nodes since that's
+pretty useless. So far I haven't figured out though how to distinguish
+between remote and local nodes so I can skip local ones. Any ideas?
 
->>Since sbp2 is the only 
->>beneficiary of physical DMA (besides obscure applications for which 
->>specialized kernels are acceptable), I am planning to try dynamic 
->>physical DMA filtering for sbp2, i.e. create a 3rd way to run ohci1394: 
->>Allow physical DMA to nodes which contain SBP-2 targets, disallow to all 
->>other nodes.
-> 
-> I don't see much sense in that. Then as an 'attacker', I just emulate a
-> harddrive and get physdma access again, no?
+Thanks,
+johannes
 
-Sure, a remote node could implement an SBP-2 target to get behind such 
-filtering. (At least one SBP-2 target implementation is available under 
-GPL.) I am aware of that. :-)
--- 
-Stefan Richter
--=====-=-==- --=- --===
-http://arcgraph.de/sr/
+--=-5vhDEPLAwUoptkgkeE/u
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: This is a digitally signed message part
 
+-----BEGIN PGP SIGNATURE-----
+Comment: Johannes Berg (SIP Solutions)
+
+iQIVAwUAQ+h/jKVg1VMiehFYAQLvWRAAoXE6mV3Tz04WWxV/e8QLgXZDIv/oSsuU
+GLa5sSmcpkYrZJtlchG+/5Jy2oHulUEuQ0Qblxv8qHoKc1Hb2kQ8a4og8TWmfQoV
+sQt5GQB7nsob/xh4yqpPLaRTQ8/PCEsGwJqctfBI0hjB6Exc3FKp0J0NLU3fspdZ
+tptOOyBhi5l2hBDmAgaTN1Ih3aFJI4pPf8r/bWk/KmlMNt7LKgj4bgCrrXhzYZIb
+BG6slKtiJqB8eIKzhn7eT7OlOTFC/A4kRtbvrJeCkGfJ+cc33jGIft/SrCKXMdQF
+UAmHStvfT+oK//FsnGEa6CBux3DoYjjPni9TeAc0Yngn9oTiY7AGx7U5aRZOsITP
+Ny5SrUDnnW7Ao80ifW9f6nI3nbQMqfaVfFXE5g8OBRTBXImdKe1R2lbw9Mc6uKl1
+spJXLv/CxScu/dqbbcJm91p8a3knSvDch613ZjgyXop8WSVUIOlqJ3PjE+YnegK5
+rBa/0Kbi7+PE1tqacWP1uujdJ8E5NUEQ7iS7qghxhe9unDrGA8402E7uercAuoHY
+mxoW0KJwm9HcyVfg/3vQFJtXRJqoSlSmJ6WweLLa1EuLlVgrwQGgZkGqUOyCpLex
+V6qQjaUcxN3FQ9yJX9X/RipV+TzqEHWmO2zBCU22AnMrBy7SRWWALlSAK0mkNF/D
+zySk+FAaL/g=
+=eO9Y
+-----END PGP SIGNATURE-----
+
+--=-5vhDEPLAwUoptkgkeE/u--
 
 
 
