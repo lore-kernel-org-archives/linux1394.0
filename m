@@ -1,61 +1,58 @@
-Subject: [PATCH 7/8] don't mangle INQUIRY if cmddt or evpd bits are set
-Message-Id: <E1F6vyJ-00009k-3Z@ZenIV.linux.org.uk>
-From: Al Viro <viro@ftp.linux.org.uk>
+Message-ID: <43EA5340.5070901@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: firewire driver development
+References: <43E9F260.808@papillon.ru>
+In-Reply-To: <43E9F260.808@papillon.ru>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  8 12:32:05 2006
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Date: Wed Feb  8 12:25:04 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
+To: Rumjantsev Egor <rumjantsev@papillon.ru>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Date: 1139425740 -0500
+Rumjantsev Egor wrote:
+> Please help me to solve some problems which appears in process of 
+> developing of driver for my hardware. Kernel version is 2.4.29
+...
+> In add_host function i receive pointer to hpsb_host structure and i see 
+> that there are some nodes on the bus and their SelfId packets but i 
+> don't understand how to get Config ROM of this devices. And one more 
+> question is there ability to get Config ROM without making bus request ?
 
-sbp2.c mangles INQUIRY response in a way that only applies to standard
-inquiry data (i.e. when both cmddt and evpd bits are 0).  Leave other cases
-alone; e.g. when asking for VPD the length of reply is in byte 3, not 4
-and byte 4 is the first byte of device serial number.
+The 1394 drivers use a common Config ROM cache. At first ieee1394's 
+nodemgr daemon fetches the ROM and parses root directory and unit 
+directories, then binds matching protocol drivers to unit directories. 
+Protocol drivers may parse the ROM for additional information. An 
+example is sbp2; see sbp2_parse_unit_directory().
 
-Signed-off-by: Al Viro <viro@zeniv.linux.org.uk>
+> Also i'll be very grateful  for  some  examples code of such  drivers.
 
----
+Just check the existing high-level drivers. There is also an out-of-tree 
+driver called dfg1394 which might be an example for what you want to do: 
+http://sourceforge.net/projects/video-2-1394/
+This driver does not rely on nodemgr to find proper nodes; instead it 
+parses all existing nodes for specifier and version. See dfg1394_firewire.c.
 
- drivers/ieee1394/sbp2.c |   10 +---------
- 1 files changed, 1 insertions(+), 9 deletions(-)
+However I agree with Matthias that much can be implemented in userspace 
+on top of libraw1394 and accompanying libs. Two drawbacks of a userspace 
+implementation:
+  - We don't have a ISO/IEC 13213 library yet, or at least I am not aware
+    of any.
+  - The kernel does not export its ROM cache to userspace. I.e. userspace
+    agnets have to fetch it themselves and don't have a standard way to
+    share the ROM image.
+But people are working on it or are at least planning to do so eventually.
 
-91d2006e216b5205a4fd076b73985a2f643c33e3
-diff --git a/drivers/ieee1394/sbp2.c b/drivers/ieee1394/sbp2.c
-index 18d7eda..c2c776f 100644
---- a/drivers/ieee1394/sbp2.c
-+++ b/drivers/ieee1394/sbp2.c
-@@ -2082,9 +2082,7 @@ static void sbp2_check_sbp2_response(str
- 
- 	SBP2_DEBUG("sbp2_check_sbp2_response");
- 
--	switch (SCpnt->cmnd[0]) {
--
--	case INQUIRY:
-+	if (SCpnt->cmnd[0] == INQUIRY && (SCpnt->cmnd[1] & 3) == 0) {
- 		/*
- 		 * Make sure data length is ok. Minimum length is 36 bytes
- 		 */
-@@ -2097,13 +2095,7 @@ static void sbp2_check_sbp2_response(str
- 		 */
- 		scsi_buf[2] |= 2;
- 		scsi_buf[3] = (scsi_buf[3] & 0xf0) | 2;
--
--		break;
--
--	default:
--		break;
- 	}
--	return;
- }
- 
- /*
+In case you consider to distribute your software, be aware that no new 
+drivers whose functionality could be implemented in userspace will be 
+accepted for mainline Linux 2.6 and no new drivers at all for mainline 
+Linux 2.4.
 -- 
-0.99.9.GIT
-
+Stefan Richter
+-=====-=-==- --=- -=---
+http://arcgraph.de/sr/
 
 
 
