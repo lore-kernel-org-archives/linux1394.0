@@ -1,34 +1,27 @@
-Message-ID: <43E9F260.808@papillon.ru>
-From: Rumjantsev Egor <rumjantsev@papillon.ru>
+Message-ID: <55595.131.234.108.52.1139403443.squirrel@secure.sipsolutions.net>
+In-Reply-To: <43E8E6A9.50808@s5r6.in-berlin.de>
+References: <1139310477.25972.15.camel@localhost>
+    <43E8E6A9.50808@s5r6.in-berlin.de>
+Subject: Re: distinguishing remote/local nodes?
+From: "Johannes Berg" <johannes@sipsolutions.net>
 MIME-Version: 1.0
-Subject: firewire driver development
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Feb  8 05:34:10 2006
-Content-Type: text/plain; charset=KOI8-R; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Wed Feb  8 04:58:04 2006
+Content-Type: text/plain;charset=iso-8859-15
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi.
-Please help me to solve some problems which appears in process of 
-developing of driver for my hardware. Kernel version is 2.4.29 and 
-hardware is ohci1394 compliance.
-In init_module i called hpsb_register_highlevel, 
-ieee1394_register_chardev and hpsb_register_protocol functions. After 
-that in /proc/bus/ieee1394/devices my device was associated  with my 
-driver.  But i don't know how to communicate with my hardware. In 
-add_host function i receive pointer to hpsb_host structure and i see 
-that there are some nodes on the bus and their SelfId packets but i 
-don't understand how to get Config ROM of this devices. And one more 
-question is there ability to get Config ROM without making bus request ?
-Also i'll be very grateful  for  some  examples code of such  drivers. 
-I write linux driver for the first time so sorry for my probably stupid 
-question.
-Also sorry for my bad english :)
+Stefan Richter wrote:
+> I'd say
+> 	node_entry->nodeid == node_entry->host->node_id &&
+> 	hpsb_node_entry_valid(node_entry)
 
--- 
-Egor Rumjantsev
+thanks, will add this to mem1394 shortly (when I have all the cleanups
+from your and everybody else's comments in).
 
+johannes
 
 
 
