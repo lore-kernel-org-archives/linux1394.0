@@ -1,42 +1,37 @@
-Message-ID: <43EDA2A5.6000901@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: 2.6.16-rc2-mm1 -- BUG: warning at	drivers/ieee1394/ohci1394.c:235/get_phy_reg()
-References: <a44ae5cd0602101207s4b2d61d7nc6705067b7913322@mail.gmail.com>	 <20060210122131.4b98cfb4.akpm@osdl.org>	 <43ED3046.6020407@s5r6.in-berlin.de> <1139625039.19342.49.camel@mindpipe>
-In-Reply-To: <1139625039.19342.49.camel@mindpipe>
+From: Andrew Morton <akpm@osdl.org>
+Subject: Re: 2.6.16-rc2-mm1 -- BUG: warning at
+ drivers/ieee1394/ohci1394.c:235/get_phy_reg()
+Message-Id: <20060210203715.57b39b0d.akpm@osdl.org>
+In-Reply-To: <1139624931.19342.46.camel@mindpipe>
+References: <a44ae5cd0602101207s4b2d61d7nc6705067b7913322@mail.gmail.com>
+	<20060210122131.4b98cfb4.akpm@osdl.org>
+	<1139624931.19342.46.camel@mindpipe>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 11 00:40:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Fri Feb 10 20:39:23 2006
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Lee Revell <rlrevell@joe-job.com>
-Cc: linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@osdl.org>, Miles Lane <miles.lane@gmail.com>, linux-kernel@vger.kernel.org
+Cc: miles.lane@gmail.com, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Lee Revell wrote:
-> On Sat, 2006-02-11 at 01:31 +0100, Stefan Richter wrote:
->>Andrew Morton wrote:
->>>That's a -mm-only warning telling you that get_phy_reg() is doing a
->>>one-millisecond-or-more busywait while local interrupts are disabled.
->>
->>Same with set_phy_reg, ohci_soft_reset, ohci_hw_csr_reg.
-[...]
-> In fact I'm pretty sure we have seen reports on the linux-audio-user
-> list of apps reporting underruns when a 1394 drive is accessed.
+Lee Revell <rlrevell@joe-job.com> wrote:
+>
+> On Fri, 2006-02-10 at 12:21 -0800, Andrew Morton wrote:
+> > Miles Lane <miles.lane@gmail.com> wrote:
+> > >
+> > > BUG: warning at drivers/ieee1394/ohci1394.c:235/get_phy_reg()
+> > 
+> > That's a -mm-only warning telling you that get_phy_reg() is doing a
+> > one-millisecond-or-more busywait while local interrupts are disabled.
+> > 
+> > That's the sort of thing which makes audio developers pursue 1394 developers
+> > with sharp sticks.
+> 
+> Hmm, interesting, did -mm get a "lite" version of Ingo's latency tracer?
+> 
 
-These might have different causes. The 1394 storage driver, sbp2, 
-performs quite a lot of protocol handling in IRQ or soft IRQ context. I 
-have been planning to move this off into process context -- not really 
-because of potential latency issues but for sake of more reliable 
-protocol handling. I hope I get to it RSN.
-
-AFAICS the offending ohci1394 functions mentioned above are never called 
-during normal access to an SBP-2 device. They only happen when a host 
-adapter is initialized or shut down or whenever a 1394 device is plugged 
-in or out (actually whenever self ID reception is completed).
--- 
-Stefan Richter
--=====-=-==- --=- -=-==
-http://arcgraph.de/sr/
+ftp://ftp.kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.16-rc2/2.6.16-rc2-mm1/broken-out/debug-warn-if-we-sleep-in-an-irq-for-a-long-time.patch
 
 
 
