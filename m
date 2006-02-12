@@ -1,65 +1,39 @@
 Subject: Re: [RFC 2/4] firewire: dynamic cdev allocation below firewire
 	major
-From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <1139815941.2997.9.camel@laptopd505.fenrus.org>
+From: Arjan van de Ven <arjan@infradead.org>
+In-Reply-To: <20060213035150.GE3072@conscoop.ottawa.on.ca>
 References: <1138919238.3621.12.camel@localhost>
 	 <1138920012.3621.19.camel@localhost>
 	 <20060213035150.GE3072@conscoop.ottawa.on.ca>
-	 <1139815941.2997.9.camel@laptopd505.fenrus.org>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-9pGNb9hzn/7LQlUw0D3x"
-Message-Id: <1139832174.6388.31.camel@localhost>
+Message-Id: <1139815941.2997.9.camel@laptopd505.fenrus.org>
 Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 13 04:05:21 2006
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arjan van de Ven <arjan@infradead.org>
-Cc: Jody McIntyre <scjody@modernduck.com>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-
---=-9pGNb9hzn/7LQlUw0D3x
+Date: Sun Feb 12 23:33:03 2006
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Jody McIntyre <scjody@modernduck.com>
+Cc: Johannes Berg <johannes@sipsolutions.net>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Mon, 2006-02-13 at 08:32 +0100, Arjan van de Ven wrote:
-> > I don't really like this.  There's no benefit to using the 1394 major
-> > number.  I'd rather see an improved alloc_chrdev_region() that does
-> > something like this but for the whole kernel (currently it "wastes" an
-> > entire major even if you only want 1 minor, and for what you're doing,
-> > grabbing 1 minor at a time makes the most sense.)
->=20
-> why bother? There's a LOT of majors nowadays (12 bits) so... what's the
-> problem with keeping the kernel side simple?
-> (it's not as if userspace needs to care about the exact numbers anyway
-> for almost everything)
+On Sun, 2006-02-12 at 22:51 -0500, Jody McIntyre wrote:
+> On Thu, Feb 02, 2006 at 11:40:12PM +0100, Johannes Berg wrote:
+> > This  patch implements dynamic minor number allocation below the 171
+> > major allocated for ieee1394. Since on today's systems one doesn't need
+> > to have fixed device numbers any more we could just use any, but it's
+> > probably still useful to use the ieee1394 major number for any firewire
+> > related devices (like mem1394).
+> 
+> I don't really like this.  There's no benefit to using the 1394 major
+> number.  I'd rather see an improved alloc_chrdev_region() that does
+> something like this but for the whole kernel (currently it "wastes" an
+> entire major even if you only want 1 minor, and for what you're doing,
+> grabbing 1 minor at a time makes the most sense.)
 
-Uh, ok. Seems pretty weird to effectively allocate 256 device numbers
-for just a single device, but ok :)
-I'll drop the patch and make it allocate a new major for every device
-plugged in.
 
-johannes
-
---=-9pGNb9hzn/7LQlUw0D3x
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
-
------BEGIN PGP SIGNATURE-----
-
-iQIVAwUAQ/B1baVg1VMiehFYAQJOYw//U0dCJTiTylegiJP+YIWejKTmFrZMcJTe
-q7VBVxhAESzZQO0FEC5BYRFe9CKAQ+q3M52y3kUVYgcNsKzZYzSFCyEcpbWURu8b
-W12iS1houFW7GU/M1W8r5V1PtOTbwzOWwhdGdBo64T2hUXRvAUMxy9GaVsn1eYj7
-ZFPppcTHk0fpVk/7gQhf0xDOFAuZnXPiKe5G+1QcsUrEuIDPOE6sSPeO7k2YoSFL
-Dy6rZCilBAqltnC8PxQpIVIPjnaHcWXBaa9MMO73pLD2wxt0dSYQ5rRhX3V4JwDh
-Pw1twlz+foRqlkBBGAJhZURiYFFD8XzQElICNR24cqeojatUuUkD2AZWnxqajprz
-Ghw3Wfyav6veXgJYdK4x0kpwhsMTn9kAjxMaQAD0QlWayMjuJ7GDNcFfx9r4QhD3
-HPNLE8RhRw25DmekEvFdZy6OF5UXXPtY2HEy1qmAC6JQ1oPDwO2XulSo4zn4incy
-bqyOTZ3Q8uW9Brxr70SK7tEEOX6Z4GQIcHGYMtKxi+rnd0Fv0vXrNL8EwpICP5s0
-o+CXpvxrLj/YGSS0Qngtur4ZzX5YrSvegeOVueQHKNoqyJRnE+GDbaxW+7cDV/fK
-MILI0iv4FPx0BDTJFvbGiCawZM7muCnYL4V8/CVZdwevsZkUgcIi7o9x5rm7VxtW
-PK/sMDo1PWc=
-=OOcT
------END PGP SIGNATURE-----
-
---=-9pGNb9hzn/7LQlUw0D3x--
+why bother? There's a LOT of majors nowadays (12 bits) so... what's the
+problem with keeping the kernel side simple?
+(it's not as if userspace needs to care about the exact numbers anyway
+for almost everything)
 
 
 
