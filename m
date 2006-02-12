@@ -1,40 +1,66 @@
-Subject: Re: [RFC 2/4] firewire: dynamic cdev allocation below firewire
-	major
-From: Arjan van de Ven <arjan@infradead.org>
-In-Reply-To: <20060213035150.GE3072@conscoop.ottawa.on.ca>
-References: <1138919238.3621.12.camel@localhost>
-	 <1138920012.3621.19.camel@localhost>
-	 <20060213035150.GE3072@conscoop.ottawa.on.ca>
-Message-Id: <1139815941.2997.9.camel@laptopd505.fenrus.org>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: Broken ISO receive on a VIA-based CardBus adaptor
+Message-ID: <20060213050556.GI3072@conscoop.ottawa.on.ca>
+References: <20060213040813.GF3072@conscoop.ottawa.on.ca>
 Mime-Version: 1.0
+In-Reply-To: <20060213040813.GF3072@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 12 23:33:03 2006
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun Feb 12 21:06:59 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: Johannes Berg <johannes@sipsolutions.net>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, 2006-02-12 at 22:51 -0500, Jody McIntyre wrote:
-> On Thu, Feb 02, 2006 at 11:40:12PM +0100, Johannes Berg wrote:
-> > This  patch implements dynamic minor number allocation below the 171
-> > major allocated for ieee1394. Since on today's systems one doesn't need
-> > to have fixed device numbers any more we could just use any, but it's
-> > probably still useful to use the ieee1394 major number for any firewire
-> > related devices (like mem1394).
+On Sun, Feb 12, 2006 at 11:08:13PM -0500, Jody McIntyre wrote:
+> I just bought a new CardBus adaptor for my laptop, based on a VIA
+> chipset.  Unfortunately, ISO receive does not work.  My userland program
+> (using the legacy API) doesn't ever see any input.  The program works
+> fine on other machines.  ISO send works fine.
+
+Forgot to add: I have entries like:
+ohci1394: fw-host0: IntEvent: 00000080
+in my logs, so the OHCI1394_isochRx interrupt is being received.
+
+Cheers,
+Jody
+
 > 
-> I don't really like this.  There's no benefit to using the 1394 major
-> number.  I'd rather see an improved alloc_chrdev_region() that does
-> something like this but for the whole kernel (currently it "wastes" an
-> entire major even if you only want 1 minor, and for what you're doing,
-> grabbing 1 minor at a time makes the most sense.)
+> I'll continue debugging this but has anyone seen this before?  Any
+> ideas?
+> 
+> Cheers,
+> Jody
+> 
+> dmesg:
+> 
+> ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[5] MMIO=[c4000000-c40007ff]  Max Packet=[1024]  IR/IT contexts=[4/8]
+> 
+> lspci -vvv:
+> 
+> 0000:07:00.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46) (prog-if 10 [OHCI])
+>         Subsystem: VIA Technologies, Inc. IEEE 1394 Host Controller
+>         Control: I/O+ Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop- ParErr- Stepping+ SERR- FastB2B-
+>         Status: Cap+ 66MHz- UDF- FastB2B- ParErr- DEVSEL=medium >TAbort- <TAbort- <MAbort- >SERR- <PERR-
+>         Latency: 64 (8000ns max)
+>         Interrupt: pin A routed to IRQ 5
+>         Region 0: Memory at c4000000 (32-bit, non-prefetchable) [size=2K]
+>         Region 1: I/O ports at 4800 [size=128]
+>         Region 2: Memory at c4000800 (32-bit, non-prefetchable) [size=256]
+>         Capabilities: <available only to root>
+> 
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-
-why bother? There's a LOT of majors nowadays (12 bits) so... what's the
-problem with keeping the kernel side simple?
-(it's not as if userspace needs to care about the exact numbers anyway
-for almost everything)
-
+-- 
 
 
 
