@@ -1,24 +1,57 @@
-Message-ID: <43F0EED2.4000203@s5r6.in-berlin.de>
+Message-ID: <43F0EBE1.8000001@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: TYPE_RBC cache fixes (sbp2.c affected)
-References: <20050516015955.GL1150@parcelfarce.linux.theplanet.co.uk> <43EA8128.9000205@s5r6.in-berlin.de> <20060208235415.GL27946@ftp.linux.org.uk> <43EDB35F.40709@s5r6.in-berlin.de>
-In-Reply-To: <43EDB35F.40709@s5r6.in-berlin.de>
+Subject: Re: [PATCH 7/8] don't mangle INQUIRY if cmddt or evpd bits are set
+References: <E1F6vyJ-00009k-3Z@ZenIV.linux.org.uk> <43EA7226.60306@s5r6.in-berlin.de> <20060208230559.GK27946@ftp.linux.org.uk> <43F0B1AB.6010708@s5r6.in-berlin.de> <20060213181839.GA27946@ftp.linux.org.uk>
+In-Reply-To: <20060213181839.GA27946@ftp.linux.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 13 12:42:11 2006
+Date: Mon Feb 13 12:30:05 2006
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org
-Cc: Al Viro <viro@ftp.linux.org.uk>, linux1394-devel@lists.sourceforge.net
+To: Al Viro <viro@ftp.linux.org.uk>
+Cc: Jody McIntyre <scjody@modernduck.com>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-I wrote:
-[panic when attaching a INIC-2430F based 1394b SBP-2 disk]
-> MODE_SENSE_10 seemed to be the trigger, as mentioned in 
-> http://marc.theaimsgroup.com/?l=linux-scsi&m=112128914912105 .
+Al Viro wrote:
+> On Mon, Feb 13, 2006 at 05:19:55PM +0100, Stefan Richter wrote:
+>>BTW, a Prolific based enclosure indeed seems to be unable to handle
+>>CD-ROMs after scsiinfo treatment. An enclosure based on an old
+>>revision of TI StorageLynx apparently causes mode_sense -> check
+>>condition/ unit attention loops when scsiinfo tries to access some
+>>mode page.
+> 
+> The former is best treated by using the hardware in question as a pissuary,
+> to make sure that its contents matches the quality of design.
 
-The BLIST_MS_SKIP_PAGE_08 (skip_ms_page_8) flag avoids the panic.
-I will continue to investigate...
+I have got the impression that most of IEEE 1394a/ USB 2.0 combo bridges 
+on the market are now based on Prolific chips.
+
+> The latter
+> might be more interesting - RBC devices are only required to implement
+> MODE SENSE/SELECT page 6; they shouldn't get messed by the rest, but at
+> least some of them blindly respond with page 6 to _every_ MODE SENSE.
+> So that might be a good reason to blacklist.
+
+Some more findings:
+  - The TI StorageLynx based bridge reports device type 0 (TYPE_DISK).
+    The problem occurs apparently with page 4 and page 8. Sbp2 has a
+    fix since yesterday which sets the skip_ms_page_8 flag.
+    http://marc.theaimsgroup.com/?l=linux1394-devel&m=113969287630893
+  - Another bridge made by the same manufacturer but based on TI
+    StorageLynx revision A features the same MODE SENSE bug. This bridge
+    reports type 14 (TYPE_RBC).
+  - I tested a tenth bridge now, based on Initio INIC-2430F. The bridge
+    reports TYPE_DISK and seems to support all pages which scsiinfo is
+    interested in. Sd_mod is a different story: After sd_mod accesses
+    page 8, the kernel panics. (This is discussed in another thread. The
+    mentioned sbp2 patch catches this bridge as a skip_ms_page_8
+    candidate too, thus avoids the panic. I will eventually check what
+    sd_mod is doing; the sbp2 patch is not the real fix.)
+
+Of course sg does not care for any black list flags (like sd_mod and 
+sr_mod do), but considering the nature of the bugs and anticipated usage 
+of affected devices, there is hardly a reason for further safeguards in 
+sbp2, let alone sg.
 -- 
 Stefan Richter
 -=====-=-==- --=- -==-=
