@@ -1,59 +1,72 @@
-Message-ID: <43F196CF.9060608@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Al Viro <viro@ftp.linux.org.uk>
 Subject: Re: [PATCH 7/8] don't mangle INQUIRY if cmddt or evpd bits are set
-References: <E1F6vyJ-00009k-3Z@ZenIV.linux.org.uk> <43EA7226.60306@s5r6.in-berlin.de> <20060208230559.GK27946@ftp.linux.org.uk> <43F0B1AB.6010708@s5r6.in-berlin.de> <20060213181839.GA27946@ftp.linux.org.uk> <43F0EBE1.8000001@s5r6.in-berlin.de> <20060214024049.GB27946@ftp.linux.org.uk>
-In-Reply-To: <20060214024049.GB27946@ftp.linux.org.uk>
+Message-ID: <20060214024049.GB27946@ftp.linux.org.uk>
+References: <E1F6vyJ-00009k-3Z@ZenIV.linux.org.uk> <43EA7226.60306@s5r6.in-berlin.de> <20060208230559.GK27946@ftp.linux.org.uk> <43F0B1AB.6010708@s5r6.in-berlin.de> <20060213181839.GA27946@ftp.linux.org.uk> <43F0EBE1.8000001@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43F0EBE1.8000001@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 14 00:39:16 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Feb 13 18:42:02 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Al Viro <viro@ftp.linux.org.uk>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Jody McIntyre <scjody@modernduck.com>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Al Viro wrote:
-> On Mon, Feb 13, 2006 at 09:28:17PM +0100, Stefan Richter wrote:
-...
->> - The TI StorageLynx based bridge reports device type 0 (TYPE_DISK).
->>   The problem occurs apparently with page 4 and page 8. Sbp2 has a
->>   fix since yesterday which sets the skip_ms_page_8 flag.
+On Mon, Feb 13, 2006 at 09:28:17PM +0100, Stefan Richter wrote:
+> Al Viro wrote:
+> >On Mon, Feb 13, 2006 at 05:19:55PM +0100, Stefan Richter wrote:
+> >>BTW, a Prolific based enclosure indeed seems to be unable to handle
+> >>CD-ROMs after scsiinfo treatment. An enclosure based on an old
+> >>revision of TI StorageLynx apparently causes mode_sense -> check
+> >>condition/ unit attention loops when scsiinfo tries to access some
+> >>mode page.
+> >
+> >The former is best treated by using the hardware in question as a pissuary,
+> >to make sure that its contents matches the quality of design.
 > 
-> That's going to cause fun problems on reboot if it actually has write-behind
-> cache...
+> I have got the impression that most of IEEE 1394a/ USB 2.0 combo bridges 
+> on the market are now based on Prolific chips.
 
-Not only on reboot but always when sd is told to shut down. I did not 
-notice an actual problem so far but I will keep an eye on it.
+Unfortunately.  Finding OXFW911-based ones for about the same price is still
+not hard...
 
-But AFAIU, sd's cache syncing (of devices with WCE set) is ineffective 
-anyway if devices are unplugged without manually shutting the driver 
-down beforehand.
+> Some more findings:
+>  - The TI StorageLynx based bridge reports device type 0 (TYPE_DISK).
+>    The problem occurs apparently with page 4 and page 8. Sbp2 has a
+>    fix since yesterday which sets the skip_ms_page_8 flag.
 
->>   http://marc.theaimsgroup.com/?l=linux1394-devel&m=113969287630893
->> - Another bridge made by the same manufacturer but based on TI
->>   StorageLynx revision A features the same MODE SENSE bug. This bridge
->>   reports type 14 (TYPE_RBC).
-> 
-> Pardon?  If it's type 14, we won't issue MODE SENSE for page 8 and will
-> go for page 6 instead...
+That's going to cause fun problems on reboot if it actually has write-behind
+cache...
 
-Correct. Which is why I did not notice the bug until testing with scsiinfo.
+>    http://marc.theaimsgroup.com/?l=linux1394-devel&m=113969287630893
+>  - Another bridge made by the same manufacturer but based on TI
+>    StorageLynx revision A features the same MODE SENSE bug. This bridge
+>    reports type 14 (TYPE_RBC).
 
-...
->>Of course sg does not care for any black list flags (like sd_mod and 
->>sr_mod do), but considering the nature of the bugs and anticipated usage 
->>of affected devices, there is hardly a reason for further safeguards in 
->>sbp2, let alone sg.
-> 
-> Maybe, maybe not.  Note that e.g. aforementioned INQUIRY bug in pl3507 is
-> triggered by dmraid, which works via SG_IO, just as scsiinfo.  And unlike
-> scsiinfo it's run from /etc/rc.sysinit on current FC4...
+Pardon?  If it's type 14, we won't issue MODE SENSE for page 8 and will
+go for page 6 instead...
 
-Are they probing all devices or only those which are part of a RAID set?
--- 
-Stefan Richter
--=====-=-==- --=- -===-
-http://arcgraph.de/sr/
+>  - I tested a tenth bridge now, based on Initio INIC-2430F. The bridge
+>    reports TYPE_DISK and seems to support all pages which scsiinfo is
+>    interested in. Sd_mod is a different story: After sd_mod accesses
+>    page 8, the kernel panics. (This is discussed in another thread. The
+>    mentioned sbp2 patch catches this bridge as a skip_ms_page_8
+>    candidate too, thus avoids the panic. I will eventually check what
+>    sd_mod is doing; the sbp2 patch is not the real fix.)
+
+sd_mod issues MODE SENSE from sd_read_cache_size() and does that twice -
+once for minimal length to get the length device wants to give and then
+for actual length.
+
+> Of course sg does not care for any black list flags (like sd_mod and 
+> sr_mod do), but considering the nature of the bugs and anticipated usage 
+> of affected devices, there is hardly a reason for further safeguards in 
+> sbp2, let alone sg.
+
+Maybe, maybe not.  Note that e.g. aforementioned INQUIRY bug in pl3507 is
+triggered by dmraid, which works via SG_IO, just as scsiinfo.  And unlike
+scsiinfo it's run from /etc/rc.sysinit on current FC4...
 
 
 
