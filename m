@@ -1,59 +1,59 @@
-Subject: Re: [RFC 2/4] firewire: dynamic cdev allocation below firewire
-	major
-From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <1139865008.2904.13.camel@laptopd505.fenrus.org>
-References: <1138919238.3621.12.camel@localhost>
-	 <1138920012.3621.19.camel@localhost>
-	 <20060213035150.GE3072@conscoop.ottawa.on.ca>
-	 <1139815941.2997.9.camel@laptopd505.fenrus.org>
-	 <1139832174.6388.31.camel@localhost>
-	 <1139865008.2904.13.camel@laptopd505.fenrus.org>
-Content-Type: multipart/signed; micalg=pgp-sha1; protocol="application/pgp-signature"; boundary="=-oNSR1nBAApz+ehVl41du"
-Message-Id: <1139931706.6388.53.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <43F196CF.9060608@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 7/8] don't mangle INQUIRY if cmddt or evpd bits are set
+References: <E1F6vyJ-00009k-3Z@ZenIV.linux.org.uk> <43EA7226.60306@s5r6.in-berlin.de> <20060208230559.GK27946@ftp.linux.org.uk> <43F0B1AB.6010708@s5r6.in-berlin.de> <20060213181839.GA27946@ftp.linux.org.uk> <43F0EBE1.8000001@s5r6.in-berlin.de> <20060214024049.GB27946@ftp.linux.org.uk>
+In-Reply-To: <20060214024049.GB27946@ftp.linux.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 14 07:45:09 2006
+Date: Tue Feb 14 00:39:16 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arjan van de Ven <arjan@infradead.org>
-Cc: Jody McIntyre <scjody@modernduck.com>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
+To: Al Viro <viro@ftp.linux.org.uk>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
---=-oNSR1nBAApz+ehVl41du
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Al Viro wrote:
+> On Mon, Feb 13, 2006 at 09:28:17PM +0100, Stefan Richter wrote:
+...
+>> - The TI StorageLynx based bridge reports device type 0 (TYPE_DISK).
+>>   The problem occurs apparently with page 4 and page 8. Sbp2 has a
+>>   fix since yesterday which sets the skip_ms_page_8 flag.
+> 
+> That's going to cause fun problems on reboot if it actually has write-behind
+> cache...
 
-On Mon, 2006-02-13 at 22:10 +0100, Arjan van de Ven wrote:
+Not only on reboot but always when sd is told to shut down. I did not 
+notice an actual problem so far but I will keep an eye on it.
 
-> it's not 256 it's 2^20.... but still :)=20
-> (eg there are 20 bits to a minor, 12 to a major)
+But AFAIU, sd's cache syncing (of devices with WCE set) is ineffective 
+anyway if devices are unplugged without manually shutting the driver 
+down beforehand.
 
-Umm, right. But I guess Stefan's right too, I should instead allocate a
-single major and use it's minors.
+>>   http://marc.theaimsgroup.com/?l=linux1394-devel&m=113969287630893
+>> - Another bridge made by the same manufacturer but based on TI
+>>   StorageLynx revision A features the same MODE SENSE bug. This bridge
+>>   reports type 14 (TYPE_RBC).
+> 
+> Pardon?  If it's type 14, we won't issue MODE SENSE for page 8 and will
+> go for page 6 instead...
 
-johannes
+Correct. Which is why I did not notice the bug until testing with scsiinfo.
 
---=-oNSR1nBAApz+ehVl41du
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: This is a digitally signed message part
+...
+>>Of course sg does not care for any black list flags (like sd_mod and 
+>>sr_mod do), but considering the nature of the bugs and anticipated usage 
+>>of affected devices, there is hardly a reason for further safeguards in 
+>>sbp2, let alone sg.
+> 
+> Maybe, maybe not.  Note that e.g. aforementioned INQUIRY bug in pl3507 is
+> triggered by dmraid, which works via SG_IO, just as scsiinfo.  And unlike
+> scsiinfo it's run from /etc/rc.sysinit on current FC4...
 
------BEGIN PGP SIGNATURE-----
-
-iQIVAwUAQ/H6OKVg1VMiehFYAQIEzw//ahTPx2/UNV5uu/fi6U94zIXtfPi7yAgf
-fyH2ROC2vl+8RCyHm+zSyg3UlBHsCjF/XwpfWz/PBnDbMLOnc1332RJCD0IH0iBZ
-0M84q5FYn8rhgdYNF5pzpMe8QX/j1yPjo5sg9YmvO4koFHBy3pMwg52gCVjwt34P
-nSJIGNjVVRj8qw0Lk1V6PpDgSyIcm+VU/1pm3DwmAcWbNquFpQb7ER+oB63RR1BQ
-+7fXYaDrre+OXlJ8tD2w+62TOrKm1ksBvr7q/T4D64GU6iz91TpJS+jUC8lzuc4m
-A/txIGjitN56hphQJbrwpv1L5/eNff4GQhZ4Jlx4rnf7N+uRNvNIV5ZRmDsJfMu1
-vOyUKIXCaWl1FpGW4XkFYnW88tp4yVZsyizhJoHcWyrdgOHuRFGuY3HTcGaKoORk
-Gi3aG1k9liMX9pkFEiAnY6ZaEVRf15NXswOddaZ/gZ2w4/p9RMKpOyw3HrWW4rDd
-omQB3pJ4fINIULzjsF2ByvWaVG5qUD1uy0JOGru7lNzUbFcw+E0iDQeGLYur3CmA
-zjdDTnzR7KtJVedEOiwb2yl5plCTzdXrbtTjINRz+pbP0u10vaAbaX4JfJORY0Jg
-sqpldOw8qtf4cx9UuXi6UatVrAAIkxVWX2sAXLHEO2b47pRIhypEbu2KRTEAXjA6
-RBxTvUVdgQ0=
-=uxSh
------END PGP SIGNATURE-----
-
---=-oNSR1nBAApz+ehVl41du--
-
+Are they probing all devices or only those which are part of a RAID set?
+-- 
+Stefan Richter
+-=====-=-==- --=- -===-
+http://arcgraph.de/sr/
 
 
 
