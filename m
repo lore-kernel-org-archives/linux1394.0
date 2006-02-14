@@ -1,45 +1,31 @@
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+Message-ID: <43F2C7E0.3090708@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <CBB7C396-F7A4-4E9E-B29D-037CAB4A7AD4@key.net>
-Subject: Re: raw1394_iso_recv_flush()
-Message-ID: <2226.1139990146@www024.gmx.net>
+Subject: Re: [PATCH] sbp2: update 36byte inquiry workaround (fix compatibility
+ regression)
+References: <tkrat.5fb1b168e0d808fe@s5r6.in-berlin.de>	<43EE574D.50301@s5r6.in-berlin.de>	<17392.60453.542960.329839@fels.sger.harvard.edu>	<43F0FBA9.90500@s5r6.in-berlin.de>	<17393.5791.721345.486171@fels.sger.harvard.edu>	<43F23D4C.2060303@s5r6.in-berlin.de> <17394.33874.983458.914288@fels.sger.harvard.edu>
+In-Reply-To: <17394.33874.983458.914288@fels.sger.harvard.edu>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 14 23:56:03 2006
-Content-Type: text/plain; charset="us-ascii"
+Date: Tue Feb 14 22:21:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Travis Griggs <TGriggs@key.net>
+To: andreas_plesch@harvard.edu
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi, 
- 
-> Von: Travis Griggs <TGriggs@key.net> 
->  
-> Couple of questions: 
->  
-> 1) Has anyone used epoll with a 1394 fd? 
- 
-I don't know. 
- 
-> 2) When is the correct time to call raw1394_iso_recv_flush()? Before   
-> or after a poll/select/epoll? 
- 
-I use it for receiving single images over the iso channel. If I didn't 
-get all packets I call recv_flush() after a timeout at the end of the 
-image.  
-But I'm still using 2.6.5 here. 
- 
-> 3) Has anyone actually ever used this call?  
- 
-Regularly. 
- 
-Bye 
-Alex 
- 
+Andreas Plesch wrote:
+...
+> I connected the drive to two more PCs. One of those is the PC I had
+> successfully used earlier with the drive, the other a newish Dell. The
+> upshot is that neither linux 2.6 nor win xp or win2k recognized the
+> drive in any way, so I have to assume the hardware is defective.
+...
 
+Sorry to hear that, and thanks again for taking the time to test it.
 -- 
-10 GB Mailbox, 100 FreeSMS/Monat http://www.gmx.net/de/go/topmail
-+++ GMX - die erste Adresse für Mail, Message, More +++
+Stefan Richter
+-=====-=-==- --=- -====
+http://arcgraph.de/sr/
 
 
 
