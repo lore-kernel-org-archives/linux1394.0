@@ -1,31 +1,47 @@
-Message-ID: <43F2C7E0.3090708@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] sbp2: update 36byte inquiry workaround (fix compatibility
- regression)
-References: <tkrat.5fb1b168e0d808fe@s5r6.in-berlin.de>	<43EE574D.50301@s5r6.in-berlin.de>	<17392.60453.542960.329839@fels.sger.harvard.edu>	<43F0FBA9.90500@s5r6.in-berlin.de>	<17393.5791.721345.486171@fels.sger.harvard.edu>	<43F23D4C.2060303@s5r6.in-berlin.de> <17394.33874.983458.914288@fels.sger.harvard.edu>
-In-Reply-To: <17394.33874.983458.914288@fels.sger.harvard.edu>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [PATCH] ohci1394: cleanup the "Unexpected PCI resource length" warning.
+Message-ID: <20060215032303.GM3072@conscoop.ottawa.on.ca>
+References: <20060213041434.GH3072@conscoop.ottawa.on.ca> <43F09C85.1050304@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <43F09C85.1050304@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 14 22:21:02 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb 14 19:25:12 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: andreas_plesch@harvard.edu
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Andreas Plesch wrote:
-...
-> I connected the drive to two more PCs. One of those is the PC I had
-> successfully used earlier with the drive, the other a newish Dell. The
-> upshot is that neither linux 2.6 nor win xp or win2k recognized the
-> drive in any way, so I have to assume the hardware is defective.
-...
+On Mon, Feb 13, 2006 at 03:49:41PM +0100, Stefan Richter wrote:
+> [...]
+> >+		PRINT(KERN_WARNING, "PCI resource length of %lx too small!",
+> > 		      pci_resource_len(dev, 0));
+> 
+> What about 0x%lx or %ld as format string?
 
-Sorry to hear that, and thanks again for taking the time to test it.
+Good point.  I'll go with 0x.
+
+Applied
+
+Jody
+
+> -- 
+> Stefan Richter
+> -=====-=-==- --=- -==-=
+> http://arcgraph.de/sr/
+> 
+> 
+> -------------------------------------------------------
+> This SF.net email is sponsored by: Splunk Inc. Do you grep through log files
+> for problems?  Stop!  Download the new AJAX search engine that makes
+> searching your log files as easy as surfing the  web.  DOWNLOAD SPLUNK!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=103432&bid=230486&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 -- 
-Stefan Richter
--=====-=-==- --=- -====
-http://arcgraph.de/sr/
 
 
 
