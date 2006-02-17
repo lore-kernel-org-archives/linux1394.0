@@ -1,81 +1,59 @@
-Subject: [Fwd: [libdc1394-devel] problem in dma basic setup]
-From: Damien Douxchamps <damien@douxchamps.net>
-Message-Id: <1140269178.3642.114.camel@localhost>
-Mime-Version: 1.0
+Message-ID: <43F609AC.2020003@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: firewire driver development
+References: <B24387D33D980A478A2BE113479D3D4644D3A8@SERVER-FILE-4>
+In-Reply-To: <B24387D33D980A478A2BE113479D3D4644D3A8@SERVER-FILE-4>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Feb 18 05:28:02 2006
-Content-Type: text/plain; charset="utf-8"
+Date: Fri Feb 17 09:39:04 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
-Cc: michael bg <mblancgonnet@netceler.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Hanel Matthias <mhaenel@baumeroptronic.de>, 'Rumjantsev Egor' <rumjantsev@papillon.ru>
 
-Hi List,
+Hanel Matthias wrote:
+> Hi Egor,
+...
+>> And as i understand my system crashed at the moment of beginning of 
+>> transfer.
 
-We received this bug report on the libdc1394 mailing list. Given the
-kernel module crash I believe it should be discussed here instead.
+A userspace implementation is easier to debug. (Of course a userspace 
+implementation interacts with the kernelspace drivers, so the issue of 
+limited debugging tools is not entirely solved by a userspace 
+implementation.)
 
-Note the very high framerate that Michael uses (5000+ fps).
+...
+>> Is there any possibility to transfer more than 4KB of data in async
+>> transfer mode ?
+> 
+> Unfortunately not, asynchrnous transfer is restricted to 2K. You can
+> transfer more but that's probably luck if you succeed. It "only"
+> depends on your CPU. In order to make your system stable with
+> asnychronous transfer you'll have to restrict it to 2K.
+> 
+>> I haven't had possibility to change firmware in my hardware device.
+> 
+> If the devices block size is higher than 2K it does not behave IEEE1394a
+> conform. In IEEE1394b you can transmit 4K.
 
-Damien
+Clarification: These limits are maximum payload per asynchronous 
+transaction (i.e. payload of a block read response packet or of a block 
+write request). It is not a matter of 1394a versus 1394b but a matter of 
+the speed at which the packet is sent.
 
--------- Forwarded Message --------
-From: michael bg <mblancgonnet@netceler.com>
-To: libdc1394-devel@lists.sourceforge.net
-Subject: [libdc1394-devel] problem in dma basic setup
-Date: Thu, 16 Feb 2006 17:23:39 +0100
+Moreover, hardware or software may impose further limits. E.g. many 
+1394a CardBus adapters accept only 1024 kB asynchronous payload.
 
-Hello !
-
-I have finally set my shutter to 0.00004. If I set the imagesize (472*8)
-with the maximum framerate (5137.426270) there is a problem with the
-function setup capture. I tried to look inside. The bug is in the
-function _dc1394_dma_basic_setup(camera, num_dma_buffers) and inside the
-loop
-
-for (i= 0; i < vmmap.nb_buffers; i++) {
-    vwait.buffer= i;
-   
-    if (ioctl(camera->capture.dma_fd,VIDEO1394_IOC_LISTEN_QUEUE_BUFFER,&vwait) < 0) {
-      printf("(%s) VIDEO1394_IOC_LISTEN_QUEUE_BUFFER ioctl failed!\n", __FILE__);
-      ioctl(camera->capture.dma_fd, VIDEO1394_IOC_UNLISTEN_CHANNEL, &(vwait.channel));
-      camera->capture_is_set=0;
-      return DC1394_FAILURE;
-    }
-}
-
-the problem appeared when i=(vmmap.nb_buffers-1). The function ioctl 
-crashed. I looked at the Kernel problem:
-
-video1394_0: Iso receive DMA: 10 buffers of size 4096 allocated for a 
-frame size 3840, each with 2 prgs
-video1394_0: iso context 1 listen on channel 0
- ------------[ cut here ]------------
-kernel BUG at drivers/ieee1394/dma.c:154!
-invalid operand: 0000 [#10]
-SMP
-Modules linked in: nfs i915 drm nfsd exportfs lockd nfs_acl sunrpc ipv6 
-button ac battery autofs4 sr_mod sbp2 ide_disk eth1394 video1394 raw1394 
-joydev i810_audio ac97_codec evdev mousedev ohci1394 ieee1394 psmouse 
-serio_raw parport_pc parport floppy rtc snd_intel8x0 snd_ac97_codec 
-snd_ac97_bus pcspkr snd_pcm snd_timer snd soundcore intel_agp agpgart 
-snd_page_alloc ext3 jbd mbcache ide_cd cdrom ide_generic usbhid sd_mod 
-piix ata_piix libata scsi_mod tg3 generic ide_core ehci_hcd uhci_hcd 
-usbcore thermal processor fan
-CPU:    1
-EIP:    0060:[pg0+947374487/1070175232]    Not tainted VLI
-EFLAGS: 00010046   (2.6.15-1-686-smp)
-EIP is at dma_region_offset_to_bus+0x32/0x45 [ieee1394]
-
-I used dc1394-2006-02-07, with a kernel 2.6.15.1
-
+Another issue are limitations of the AR DMA programs. OHCI controllers 
+run AR DMA in buffer fill mode. Linux' ohci1394 driver has a limitation 
+of the contexts' buffers to one page size each. The page size may differ 
+between host architectures. A whole packet including headers must fit 
+into ohci1394's private context program buffer.
 -- 
-  _    Damien 'Takahara' Douxchamps, PhD
- ('-   Post-doctoral investigator
- //\   Image Processing Group, NAIST
- V_/_  http://chihara.aist-nara.ac.jp/
-
-
+Stefan Richter
+-=====-=-==- --=- =---=
+http://arcgraph.de/sr/
 
 
 
