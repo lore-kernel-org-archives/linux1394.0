@@ -1,44 +1,64 @@
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] sbp2: update comment in sbp2_broken_inquiry_list
-Message-ID: <tkrat.c8b4bc29bf6990c8@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Andrew Morton <akpm@osdl.org>
+Subject: Fw: [Bugme-new] [Bug 6093] New: ieee1394 storage disconnects
+ abruptly
+Message-Id: <20060218124355.67a9230c.akpm@osdl.org>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 19 03:44:01 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Sat Feb 18 12:46:01 2006
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-sbp2: update comment in sbp2_broken_inquiry_list
-
-Document fix for another SBP-2 bridge.  Follow-up to patch "sbp2: update
-36byte inquiry workaround (fix compatibility regression)"
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-Index: linux-2.6.16-rc3/drivers/ieee1394/sbp2.c
-===================================================================
---- linux-2.6.16-rc3.orig/drivers/ieee1394/sbp2.c	2006-02-15 17:01:40.000000000 +0100
-+++ linux-2.6.16-rc3/drivers/ieee1394/sbp2.c	2006-02-19 12:28:43.000000000 +0100
-@@ -270,10 +270,11 @@ static struct hpsb_protocol_driver sbp2_
-  * Yields a few false positives but did not break other devices so far.
-  */
- static u32 sbp2_broken_inquiry_list[] = {
--	0x00002800,	/* Stefan Richter <stefanr@s5r6.in-berlin.de> */
--			/* DViCO Momobay CX-1 */
--	0x00000200	/* Andreas Plesch <plesch@fas.harvard.edu> */
--			/* QPS Fire DVDBurner */
-+	/* DViCO Momobay CX-1; Stefan Richter <stefanr@s5r6.in-berlin.de> */
-+	0x00002800,
-+	/* QPS Fire DVDBurner; Andreas Plesch <plesch@fas.harvard.edu>,
-+	 * AVLAB 1394b-to-IDE 2.5" Drive Kit; <stefanr@s5r6.in-berlin.de> */
-+	0x00000200
- };
- 
- /**************************************
+To: linux1394-devel@lists.sourceforge.net, "bugme-daemon@kernel-bugs.osdl.org" <bugme-daemon@bugzilla.kernel.org>, kevkim55@yahoo.com
 
 
+Begin forwarded message:
+
+Date: Sat, 18 Feb 2006 04:43:33 -0800
+From: bugme-daemon@bugzilla.kernel.org
+To: bugme-new@lists.osdl.org
+Subject: [Bugme-new] [Bug 6093] New: ieee1394 storage disconnects abruptly
+
+
+http://bugzilla.kernel.org/show_bug.cgi?id=6093
+
+           Summary: ieee1394 storage disconnects abruptly
+    Kernel Version: 2.6.13-15
+            Status: NEW
+          Severity: normal
+             Owner: io_scsi@kernel-bugs.osdl.org
+         Submitter: kevkim55@yahoo.com
+
+
+Most recent kernel where this bug did not occur: 2.6.13-15
+Distribution: SuSE 10.0
+Hardware Environment: Intel P4M, Texas Instruments ieee1394 link on BenQ 
+JoyBook DH3000
+Software Environment:
+Problem Description: External storage connected thru'  ieee1394 disconnects 
+unexpectedly.
+
+Steps to reproduce:
+A Maxtor 300 gigs HD connected by means of ieee1394. Of the 11 partitions, two 
+reiserfs partitions are mounted by Hotplug which triggers a custom script 
+whenever the device is powered/connected. The rest are NTFS, which are 
+accessed thru' autofs. 
+Whenever I access this disk for say compiling a package on one of the reiserfs 
+partitions or to read from or write to the command that I used be it make, cp 
+or whatever just hangs. Doing a 'cat /proc/scsi/scsi' tells me that the device 
+Maxtor OneTouch II is attached. But accessing device nodes under dev directory 
+(/dev/sda[1-11]) fails because, these nodes get removed for a reason I don'e 
+understand and thatz why I'm filing this bug report. 
+The only option to get this device back online is to reboot as unloading and 
+re-inserting the scsi_mod,sd_mod,ieee1394,sbp2 modules don't do the trick I 
+expect nor repowering/reconnecting the device brings it online. 
+This happens most of the time, if not all the time. I can tell one thing 
+though, the times when the storage device worked without getting disconnected, 
+there was nothing common. OK, what I'm trying to say is that this might not be 
+reproducible under the exact same conditions. Sometimes it works fine but, 
+most of the times it just vanishes.
+
+------- You are receiving this mail because: -------
+You are on the CC list for the bug, or are watching someone who is.
 
 
 
