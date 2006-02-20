@@ -1,62 +1,37 @@
-From: Matthias =?ISO-8859-1?Q?Bl=E4sing?= <matthias.blaesing@rwth-aachen.de>
+Message-ID: <43F9E70C.5030809@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: ieee1394 failed to work after S3 resume.
-In-reply-to: <43F9E70C.5030809@s5r6.in-berlin.de>
-Message-id: <1140454826.30310.6.camel@prometheus.glx>
-MIME-version: 1.0
-Content-type: multipart/signed; boundary="=-k+U75p5ywzBg/4raaNlE";
- protocol="application/pgp-signature"; micalg=pgp-sha1
 References: <8b12046a0602191137n12997938kd8404814f7c8e2ba@mail.gmail.com>
- <43F9E70C.5030809@s5r6.in-berlin.de>
+In-Reply-To: <8b12046a0602191137n12997938kd8404814f7c8e2ba@mail.gmail.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 20 09:00:13 2006
+Date: Mon Feb 20 08:00:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Subodh Shrivastava <subodh.shrivastava@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, bcollins@debian.org, scjody@modernduck.com
+To: Subodh Shrivastava <subodh.shrivastava@gmail.com>, linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, bcollins@debian.org, scjody@modernduck.com
 
---=-k+U75p5ywzBg/4raaNlE
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subodh Shrivastava wrote:
+> Suspend to Ram works fine here with 2.6.16-rc3 kernel except ieee1394
+> fails to resume properly.
+...
+[SCSI command timeout in sbp2 after resume; no nodemgr updates after resume]
+...
 
-Am Montag, den 20.02.2006, 16:58 +0100 schrieb Stefan Richter:
-> Subodh Shrivastava wrote:
-> > Suspend to Ram works fine here with 2.6.16-rc3 kernel except ieee1394
-> > fails to resume properly.
-> ...
-> [SCSI command timeout in sbp2 after resume; no nodemgr updates after resu=
-me]
-> ...
->=20
-> [
->  I could perhaps look into it in late spring or summer.
+AFAICT the reason is that the host adapter drivers (1394 low-level 
+drivers) ohci1394 and pcilynx lack proper .suspend and .resume hooks. 
+Such functionality seems only be present for Powermacs with Uninorth 
+chipset.
 
-
-A workaround till then is the usage of a script (I use hibernate and
-have blacklisted ohci1394), that unloads ohci1394 prior to suspending
-and reloading the module after resume.
-
-HTH
-
-Matthias
-
---=20
-Matthias Bl=E4sing (GPG-Schl=FCsselkennung: A71B4BD5)
-ICQ: 84617206   AIM: linuxfun81   MSN: linuxfun@hotmail.com
-
---=-k+U75p5ywzBg/4raaNlE
-Content-Type: application/pgp-signature; name=signature.asc
-Content-Description: Dies ist ein digital signierter Nachrichtenteil
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.2 (GNU/Linux)
-
-iD8DBQBD+fWpwuNy6qcbS9URAo8vAKCBWBa16IAPg90b19KftFzElBAkpgCfXTxM
-L7Hg648nS6+sP5LQIrv4aMk=
-=RnZq
------END PGP SIGNATURE-----
-
---=-k+U75p5ywzBg/4raaNlE--
-
-
+OHCI 1.1 table A-11 says (surprise!) that host adapters loose PCI 
+configuration and 1394 configuration when going into D3 state. We don't 
+backup and restore it yet. I could perhaps look into it in late spring 
+or summer.
+-- 
+Stefan Richter
+-=====-=-==- --=- =-=--
+http://arcgraph.de/sr/
 
 
 
