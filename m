@@ -1,146 +1,62 @@
-Message-ID: <43FA1C34.40604@chello.be>
-From: "F. Poncin" <cr27587@chello.be>
-MIME-Version: 1.0
-Subject: Re: Fw: slab error in cache_free_debugcheck(): cache `sgpool-8':
-References: <20051017002339.5156d7f4.akpm@osdl.org> <4353754B.1040500@s5r6.in-berlin.de> <4353FDAD.1010204@chello.be> <43F9019C.3010505@s5r6.in-berlin.de>
-In-Reply-To: <43F9019C.3010505@s5r6.in-berlin.de>
+From: Matthias =?ISO-8859-1?Q?Bl=E4sing?= <matthias.blaesing@rwth-aachen.de>
+Subject: Re: ieee1394 failed to work after S3 resume.
+In-reply-to: <43F9E70C.5030809@s5r6.in-berlin.de>
+Message-id: <1140454826.30310.6.camel@prometheus.glx>
+MIME-version: 1.0
+Content-type: multipart/signed; boundary="=-k+U75p5ywzBg/4raaNlE";
+ protocol="application/pgp-signature"; micalg=pgp-sha1
+References: <8b12046a0602191137n12997938kd8404814f7c8e2ba@mail.gmail.com>
+ <43F9E70C.5030809@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 20 11:46:03 2006
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 8bit
+Date: Mon Feb 20 09:00:13 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, Andrew Morton <akpm@osdl.org>
+Cc: Subodh Shrivastava <subodh.shrivastava@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, bcollins@debian.org, scjody@modernduck.com
 
-Stefan Richter wrote:
+--=-k+U75p5ywzBg/4raaNlE
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 
-> F. Poncin wrote on 2005-10-17:
->
->> Stefan Richter wrote:
->>
->>> Andrew Morton wrote:
->>>
->>>> THis is rather deadly. Is it likely to be a 1394 bug, or scsi?
->>>
->>>
->>> I am not sure.
->>
->>
->> No impact on disk access.
->>
->>>> Begin forwarded message:
->>>
->>> ...
->>>
->>>> Summary: slab error in cache_free_debugcheck(): cache `sgpool-8': 
->>>> double free, or memory outside object was overwritten
->>>> Kernel version: 2.6.14-rc4-g9149ccfa
->>>> Steps to reproduce: on boot
->>>> Hardware: Dell 8300 + External USB disk enclosures
->>>
+Am Montag, den 20.02.2006, 16:58 +0100 schrieb Stefan Richter:
+> Subodh Shrivastava wrote:
+> > Suspend to Ram works fine here with 2.6.16-rc3 kernel except ieee1394
+> > fails to resume properly.
 > ...
->
->> Brand new Seagate USB/FireWire External Hard Drive - 
->> http://www.seagate.com/products/personal/external.html
->> Connected through FireWire to PCI card: FireWire (IEEE 1394): Agere 
->> Systems (former Lucent Microelectronics) FW323 (rev 61)
->>
->> The older Seagate model (same size) is not affected.
->> Vendor: ST340083 Model: 2A Rev:
->> Type: Direct-Access-RBC ANSI SCSI revision: 04
->
+> [SCSI command timeout in sbp2 after resume; no nodemgr updates after resu=
+me]
 > ...
->
->>>> scsi2 : SCSI emulation for IEEE-1394 SBP-2 Devices
->>>> ieee1394: sbp2: Logged into SBP-2 device
->>>> ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
->>>> Vendor: Initio Model: ST3400832A Rev: 4.07
->>>> Type: Direct-Access ANSI SCSI revision: 00
->>>> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
->>>> slab error in cache_free_debugcheck(): cache `sgpool-8': double 
->>>> free, or memory outside object was overwritten
->>>
-> ...
->
->>>> c233b7a8: redzone 1: 0x170fc2a5, redzone 2: 0xc0144b47.
->>>> sdc: asking for cache data failed
->>>> sdc: assuming drive cache: write through
->>>> SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
->>>> slab error in cache_free_debugcheck(): cache `sgpool-8': double 
->>>> free, or memory outside object was overwritten
->>>
-> ...
->
-> Finally there is news for Initio SBP-2 bridges.
-> http://marc.theaimsgroup.com/?l=linux-scsi&m=114038995826749
->
-> Could you try the scsi_mod parameters mentioned there?
->
-> Alternatively, update to the latest 1394 drivers (soon to be in -mm, 
-> curently only at 
-> http://www.kernel.org/git/?p=linux/kernel/git/scjody/ieee1394.git or 
-> http://me.in-berlin.de/~s5r6/linux1394/updates/ ) and load sbp2 with 
-> "modprobe sbp2 force_inquiry_hack=1" before connecting the disk.
->
-> If either one of these workarounds helps I would be interested in the 
-> firmware revision which is logged by sbp2 with force_inquiry_hack=1. 
-> You can get this value with unpatched drivers too.
+>=20
+> [
+>  I could perhaps look into it in late spring or summer.
 
 
+A workaround till then is the usage of a script (I use hibernate and
+have blacklisted ohci1394), that unloads ohci1394 prior to suspending
+and reloading the module after resume.
 
-On my side, the problem seems to be "solved" since mid-December / 
-end-December (linus-git).
+HTH
 
-latest linus-git:
-ieee1394: sbp2: sbp2_firmware_revision = 407
+Matthias
 
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-Vendor: Initio Model: ST3400832A Rev: 4.07
-Type: Direct-Access ANSI SCSI revision: 00
-SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
-sdc: Write Protect is off
-sdc: Mode Sense: 00 13 00 00
-sdc: got wrong page
-sdc: assuming drive cache: write through
-SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
-sdc: Write Protect is off
-sdc: Mode Sense: 00 13 00 00
-sdc: got wrong page
-sdc: assuming drive cache: write through
-sdc: sdc1
-sd 8:0:0:0: Attached scsi disk sdc
+--=20
+Matthias Bl=E4sing (GPG-Schl=FCsselkennung: A71B4BD5)
+ICQ: 84617206   AIM: linuxfun81   MSN: linuxfun@hotmail.com
 
-#echo 8192 > /sys/module/scsi_mod/parameters/default_dev_flags
-#modprobe sbp2
+--=-k+U75p5ywzBg/4raaNlE
+Content-Type: application/pgp-signature; name=signature.asc
+Content-Description: Dies ist ein digital signierter Nachrichtenteil
 
-ieee1394: Error parsing configrom for node 0-00:1023
-=> device not recognised.
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.2 (GNU/Linux)
 
-#echo "Initio:0KLAT80:8192" > 
-/sys/module/scsi_mod/parameters/default_dev_flags
-#modprobe sbp2
+iD8DBQBD+fWpwuNy6qcbS9URAo8vAKCBWBa16IAPg90b19KftFzElBAkpgCfXTxM
+L7Hg648nS6+sP5LQIrv4aMk=
+=RnZq
+-----END PGP SIGNATURE-----
 
-ieee1394: sbp2: Driver forced to serialize I/O (serialize_io=1)
-ieee1394: sbp2: Try serialize_io=0 for better performance
-scsi9 : SBP-2 IEEE-1394
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-Vendor: Initio Model: ST3400832A Rev: 4.07
-Type: Direct-Access ANSI SCSI revision: 00
-SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
-sdc: Write Protect is off
-sdc: Mode Sense: 00 13 00 00
-sdc: assuming drive cache: write through
-SCSI device sdc: 781422768 512-byte hdwr sectors (400088 MB)
-sdc: Write Protect is off
-sdc: Mode Sense: 00 13 00 00
-sdc: assuming drive cache: write through
-sdc: sdc1
-sd 9:0:0:0: Attached scsi disk sdc
+--=-k+U75p5ywzBg/4raaNlE--
 
---
-Frédéric Poncin
+
 
 
 
