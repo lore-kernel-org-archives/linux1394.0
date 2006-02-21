@@ -1,44 +1,42 @@
-Message-ID: <43FBFF34.9080909@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Fw: [Bugme-new] [Bug 6114] New: Initio sbp2 causes: "slab error
- in cache_free_debugcheck(): cache `size-512(DMA)': double free, or memory
- outside" object was overwritten
-References: <20060221040511.35b69d26.akpm@osdl.org> <43FB6545.8080103@s5r6.in-berlin.de> <43FB67BD.7030101@s5r6.in-berlin.de> <20060221134543.5f844d7c.akpm@osdl.org> <43FB9FE5.8070309@s5r6.in-berlin.de> <Pine.LNX.4.64.0602220041070.21474@jbgna.fhfr.qr> <43FBB1A2.9030009@s5r6.in-berlin.de> <20060222012942.GY27946@ftp.linux.org.uk>
-In-Reply-To: <20060222012942.GY27946@ftp.linux.org.uk>
+From: Al Viro <viro@ftp.linux.org.uk>
+Subject: Re: Fw: [Bugme-new] [Bug 6114] New: Initio sbp2 causes: "slab error in cache_free_debugcheck(): cache `size-512(DMA)': double free, or memory outside" object was overwritten
+Message-ID: <20060222032541.GZ27946@ftp.linux.org.uk>
+References: <43FBB608.5060202@torque.net> <20060222012057.GX27946@ftp.linux.org.uk> <43FBCEF0.4090208@torque.net>
+Mime-Version: 1.0
+In-Reply-To: <43FBCEF0.4090208@torque.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 21 22:06:05 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Feb 21 19:26:01 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Al Viro <viro@ftp.linux.org.uk>
-Cc: Bernhard Kaindl <bk@suse.de>, Andrew Morton <akpm@osdl.org>, bcollins@debian.org, scjody@modernduck.com, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, James Bottomley <James.Bottomley@SteelEye.com>
+To: Douglas Gilbert <dougg@torque.net>
+Cc: linux-scsi@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-Al Viro wrote:
-> On Wed, Feb 22, 2006 at 01:34:42AM +0100, Stefan Richter wrote:
+On Tue, Feb 21, 2006 at 09:39:44PM -0500, Douglas Gilbert wrote:
+> >>Stefan Richter wrote:
+> >>>What I don't understand is why mode page 8 is still accessed in your
+> >>>log: http://bugzilla.kernel.org/attachment.cgi?id=7432&action=view
+> >>>(Log lines "command: Mode Sense (10): 5a 00 08 00 00 00 00 00 d9 00",
 > 
->>Al's patch is certainly better since it adds checks to the actual 
->>affected code region, i.e. mode_sense handling in the SCSI layers. 
->>James, would you integrate this patch?
->>
->>However sbp2 will keep some sort of skip_ms_page_8 blacklisting anyway 
->>because of different issues with other bridges.
+> Also apart from being a MODE SENSE (10) rather than the
+> required MODE SENSE (6), the DBD bit is not set as
+> required by: www.t10.org/ftp/t10/drafts/rbc/rbc-r10a.pdf
+> section 6.3 .
 > 
-> 
-> Sure, but for this bridge it's not needed - with that fix we get the
-> right data out of bridge response.  Note
-> +sda: missing header in MODE_SENSE response
-> and
-> +SCSI device sda: drive cache: write back
-> in that diff.  The former is exactly what we get when we detect that
-> sort of breakage (bare page 6 without header) and the latter is where
-> we manage to get the cache type.
+> Perhaps someone could try setting DBD and see if
+> the bridge is any better behaved. The cdb would be:
+>   5a 08 08 00 ....   or
+>   1a 08 08 00 ....
 
-Yes, you are definitly right about it.
--- 
-Stefan Richter
--=====-=-==- --=- =-==-
-http://arcgraph.de/sr/
+DBD doesn't affect the result, MODE SENSE (6) is actually even worse -
+you get the same page without header _and_ with the first byte missing.
+BTW, the reason why we don't get DBD is that bridge lies, claiming to be
+type 0.  Note that for _all_ values of modepage it returns (mutilated)
+page 6, which isn't even defined for type 0.
+
+And yes, the only chance that creators of that thing would ever
+see the light is colonoscopy; what else is new?
 
 
 
