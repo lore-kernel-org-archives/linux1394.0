@@ -1,36 +1,51 @@
-Message-ID: <43FB6383.9050302@s5r6.in-berlin.de>
+Message-ID: <43FB5C84.30309@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: sbp2 patch release status
+Subject: Re: [PATCH] sbp2: update comment in sbp2_broken_inquiry_list
+References: <tkrat.c8b4bc29bf6990c8@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.c8b4bc29bf6990c8@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 21 11:03:03 2006
+Date: Tue Feb 21 10:33:01 2006
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net
+
+I wrote:
+> sbp2: update comment in sbp2_broken_inquiry_list
+> 
+> Document fix for another SBP-2 bridge.  Follow-up to patch "sbp2: update
+> 36byte inquiry workaround (fix compatibility regression)"
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> Index: linux-2.6.16-rc3/drivers/ieee1394/sbp2.c
+> ===================================================================
+> --- linux-2.6.16-rc3.orig/drivers/ieee1394/sbp2.c	2006-02-15 17:01:40.000000000 +0100
+> +++ linux-2.6.16-rc3/drivers/ieee1394/sbp2.c	2006-02-19 12:28:43.000000000 +0100
+> @@ -270,10 +270,11 @@ static struct hpsb_protocol_driver sbp2_
+>   * Yields a few false positives but did not break other devices so far.
+>   */
+>  static u32 sbp2_broken_inquiry_list[] = {
+> -	0x00002800,	/* Stefan Richter <stefanr@s5r6.in-berlin.de> */
+> -			/* DViCO Momobay CX-1 */
+> -	0x00000200	/* Andreas Plesch <plesch@fas.harvard.edu> */
+> -			/* QPS Fire DVDBurner */
+> +	/* DViCO Momobay CX-1; Stefan Richter <stefanr@s5r6.in-berlin.de> */
+> +	0x00002800,
+> +	/* QPS Fire DVDBurner; Andreas Plesch <plesch@fas.harvard.edu>,
+> +	 * AVLAB 1394b-to-IDE 2.5" Drive Kit; <stefanr@s5r6.in-berlin.de> */
+> +	0x00000200
+>  };
+>  
+>  /**************************************
+> 
 
 Jody,
 
-there are three sbp2 fixes in -mm (or just being enqueued for -mm) which 
-I recommend to be forwared to Linus before 2.6.16 is released, or rather 
-before 2.6.16 goes into its final -rc stage:
-"sbp2: fix another deadlock after disconnection"
-"sbp2: variable status FIFO address (fix login timeout)"
-"sbp2: update 36byte inquiry workaround (fix compatibility regression)"
-
-I am not sure if "sbp2: prevent unloading of 1394 low-level driver" is 
-2.6.16 material. It does prevent data loss --- and this is actually the 
-sole reason why I submitted the patch. But it is also somewhat of an 
-administrative change or feature change.
-
-When the deadlock patch and inquiry+mode_sense patch are in Linus tree, 
-I plan to post downsized versions for -stable.
-
-(BTW, I had hoped to accomplish much bigger things with sbp2 in February 
-but then other unexpected duties came along...)
-
-Thanks,
+I retract this patch. There are many more bridges with the same bugs and 
+(sometimes) the same firmware match pattern --- therefore it is not 
+particularly useful to add more models to the comments.
 -- 
 Stefan Richter
 -=====-=-==- --=- =-=-=
