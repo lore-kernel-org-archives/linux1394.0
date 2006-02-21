@@ -1,29 +1,40 @@
-Message-ID: <43FC0A11.3000909@s5r6.in-berlin.de>
+Message-ID: <43FBFF34.9080909@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] sbp2: update 36byte inquiry workaround (fix compatibility
- regression)
-References: <tkrat.5fb1b168e0d808fe@s5r6.in-berlin.de>	<43EE574D.50301@s5r6.in-berlin.de>	<17392.60453.542960.329839@fels.sger.harvard.edu>	<43F0FBA9.90500@s5r6.in-berlin.de>	<17393.5791.721345.486171@fels.sger.harvard.edu>	<43F23D4C.2060303@s5r6.in-berlin.de> <17394.33874.983458.914288@fels.sger.harvard.edu>
-In-Reply-To: <17394.33874.983458.914288@fels.sger.harvard.edu>
+Subject: Re: Fw: [Bugme-new] [Bug 6114] New: Initio sbp2 causes: "slab error
+ in cache_free_debugcheck(): cache `size-512(DMA)': double free, or memory
+ outside" object was overwritten
+References: <20060221040511.35b69d26.akpm@osdl.org> <43FB6545.8080103@s5r6.in-berlin.de> <43FB67BD.7030101@s5r6.in-berlin.de> <20060221134543.5f844d7c.akpm@osdl.org> <43FB9FE5.8070309@s5r6.in-berlin.de> <Pine.LNX.4.64.0602220041070.21474@jbgna.fhfr.qr> <43FBB1A2.9030009@s5r6.in-berlin.de> <20060222012942.GY27946@ftp.linux.org.uk>
+In-Reply-To: <20060222012942.GY27946@ftp.linux.org.uk>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Feb 21 22:53:01 2006
+Date: Tue Feb 21 22:06:05 2006
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: andreas_plesch@harvard.edu
-Cc: linux1394-devel@lists.sourceforge.net
+To: Al Viro <viro@ftp.linux.org.uk>
+Cc: Bernhard Kaindl <bk@suse.de>, Andrew Morton <akpm@osdl.org>, bcollins@debian.org, scjody@modernduck.com, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, James Bottomley <James.Bottomley@SteelEye.com>
 
-Andreas Plesch wrote:
-...
-> neither linux 2.6 nor win xp or win2k recognized the
-> drive in any way, so I have to assume the hardware is defective.
+Al Viro wrote:
+> On Wed, Feb 22, 2006 at 01:34:42AM +0100, Stefan Richter wrote:
+> 
+>>Al's patch is certainly better since it adds checks to the actual 
+>>affected code region, i.e. mode_sense handling in the SCSI layers. 
+>>James, would you integrate this patch?
+>>
+>>However sbp2 will keep some sort of skip_ms_page_8 blacklisting anyway 
+>>because of different issues with other bridges.
+> 
+> 
+> Sure, but for this bridge it's not needed - with that fix we get the
+> right data out of bridge response.  Note
+> +sda: missing header in MODE_SENSE response
+> and
+> +SCSI device sda: drive cache: write back
+> in that diff.  The former is exactly what we get when we detect that
+> sort of breakage (bare page 6 without header) and the latter is where
+> we manage to get the cache type.
 
-Andreas,
-
-do you have the enclosure still around and could take a look what bridge 
-chip it contains? I am interested to know whether it is the same one as 
-in a few other devices which reportedly trigger the QPS's blacklist 
-entry in sbp2.
+Yes, you are definitly right about it.
 -- 
 Stefan Richter
 -=====-=-==- --=- =-==-
