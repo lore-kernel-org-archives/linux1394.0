@@ -1,34 +1,27 @@
-From: Alexey Dobriyan <adobriyan@gmail.com>
-Subject: [PATCH] video1394: fix "return E;" typo
-Message-ID: <20060227065538.GA10862@mipter.zuzino.mipt.ru>
-Mime-Version: 1.0
+Message-ID: <44023817.1000903@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] sbp2: consolidate workarounds
+References: <tkrat.3875542d0b42efd5@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.3875542d0b42efd5@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Feb 26 22:56:01 2006
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun Feb 26 15:24:04 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@modernduck.com>
 
-Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
----
+I wrote on 2006-02-23:
+> This patch relies on the presence of patch "sd: fix memory corruption
+> by sd_read_cache_type"
 
- drivers/ieee1394/video1394.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
---- a/drivers/ieee1394/video1394.c
-+++ b/drivers/ieee1394/video1394.c
-@@ -744,7 +744,7 @@ static int __video1394_ioctl(struct file
- 			if (i == ISO_CHANNELS) {
- 			    PRINT(KERN_ERR, ohci->host->id, 
- 				  "No free channel found");
--			    return EAGAIN;
-+			    return -EAGAIN;
- 			}
- 			if (!(ohci->ISO_channel_usage & mask)) {
- 			    v.channel = i;
-
+which was now merged by Linus.
+(Renamed to "sd: fix memory corruption with broken mode page headers".)
+-- 
+Stefan Richter
+-=====-=-==- --=- ==-==
+http://arcgraph.de/sr/
 
 
 
