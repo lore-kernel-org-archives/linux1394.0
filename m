@@ -1,27 +1,23 @@
-Message-ID: <44032DB5.70106@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: IEEE 1394b support for Linux?
-References: <Pine.LNX.4.60.0602271355280.27937@kepler.fjfi.cvut.cz>
-In-Reply-To: <Pine.LNX.4.60.0602271355280.27937@kepler.fjfi.cvut.cz>
+Message-ID: <BasiliX-1.1.0-114105467944031cd7b4ab6@charon.bcc.bilkent.edu.tr>
+From: <polat@ee.bilkent.edu.tr>
+Reply-To: polat@ee.bilkent.edu.tr
+Subject: Setting BusID
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Feb 27 08:52:08 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Mon Feb 27 07:39:03 2006
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Martin Drab <drab@kepler.fjfi.cvut.cz>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Martin Drab wrote:
-> is there any support for the IEEE 1394b in Linux? (either in-kernel or 
-> at least out-of-kernel)
+Hi,
+Is there any way to set the busID of the handle (in other 
+words 1394 card)? Or by default each of the handles has the 
+busID 0x3FF?
 
-Linux 2.4 and 2.6 support 1394b at S800B. There is no support for 
-S100B...S400B yet.
--- 
-Stefan Richter
--=====-=-==- --=- ==-==
-http://arcgraph.de/sr/
+Bests,
+
+Polat
+
 
 
 
