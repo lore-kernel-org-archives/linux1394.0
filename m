@@ -1,117 +1,128 @@
-Message-ID: <4406CBAE.4000605@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
-Subject: [PATCH] Raw1394 patch implementing retry response from the callback
-Content-Type: multipart/mixed;
- boundary="------------030604050801070900070301"
+From: Jim Westfall <jwestfall@surrealistic.net>
+Subject: cpu usage of dma_region_sync_for_cpu
+Message-ID: <20060301225011.GX1055@surrealistic.net>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar  2 02:41:02 2006
+Date: Wed Mar  1 14:51:02 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
+To: linux1394-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
---------------030604050801070900070301
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Hi
 
-As there weren't any comments on this message for the last month (or 
-more), I assume that nobody objects on this patch. Therefore I'd like to 
-ask if it can be included into libraw1394 SVN, so that the freebob users 
-don't have to patch libraw1394 to get things working.
+I am using firewire to dump mpeg2 content from an DCT-6200 and notice some 
+very high cpu usage in dma_region_sync_for_cpu().  On my p3 733mhz box its 
+taking 50% of the cpu while dumping content.
 
-I really think this response is a very usefull addition because there is 
-  currently no way to defer the processing of the packet the callback 
-was called for. You can defer the processing of next packets, but you 
-have to process the current packet. When using the packet callback to 
-transfer stuff from another buffer, this can be problematic, especially 
-if you have several streams that should be synchonized. I use a single 
-thread to iterate on all connections because that eliminates the need 
-for locks etc. This means that I can end up in the situation where my 
-internal output buffers are empty when a packet callback is called (as 
-libraw1394 calls it repeatedly) without that being an error condition. 
-The internal output buffers are filled with data that is processed from 
-the received (incoming) ISO stream. As long as this processing is done 
-fast enough so that the outgoing packet can be queued on time, there is 
-no error. Only if I have the case where my internal output buffers are 
-empty AND the current packet is the next one to be buffered, there is an 
-underrun.
+It seem directly related to the number of buf_packets setup with 
+raw1394_iso_recv_init(), which the documentation suggests between 
+2000-16000.  For my computer for every 1000 buf_packets the cpu time goes 
+up 7%.  I have been testing with 7000 buf_packets which is getting it to 
+50% on my cpu.
 
-To summarize: There should be a way from within the callback to postpone 
-the queueing of the current packet.
+Profiling through timer interrupt
+samples  %        diff %    app name                 symbol name
+25273    50.1438        0   vmlinux                  dma_region_sync_for_cpu
+22056    43.7610        0   vmlinux                  default_idle
+...
 
-We (freebob) would like to release a beta version pretty soon and asking 
-users to patch the libraw1394 SVN is unacceptable. Getting them to 
-checkout SVN and compile it would be the max. Otherwise we spend more 
-time on patching questions than on the actual code problems.
+static inline int dma_region_find(struct dma_region *dma, unsigned long offset, unsigned long *rem)
+{
+        int i;
+        unsigned long off = offset;
 
-Thanks,
+        for (i = 0; i < dma->n_dma_pages; i++) {
+                if (off < sg_dma_len(&dma->sglist[i])) {
+                        *rem = off;
+                        break;
+                }
 
-Pieter
+                off -= sg_dma_len(&dma->sglist[i]);
+        }
 
-== original message ==
+        BUG_ON(i >= dma->n_dma_pages);
 
-Hi all,
+        return i;
+}
 
-I would like to propose to add a new callback response for xmit
-handlers: RAW1394_ISO_AGAIN
+void dma_region_sync_for_cpu(struct dma_region *dma, unsigned long offset, unsigned long len)
+{
+        int first, last;
+        unsigned long rem;
 
-This would be returned when the callback doesn't have enough data to
-create a complete packet. This can occur when the xmit buffers are
-bigger than the buffers supplying the data. It is not nescessarily an
-error, because there are enough packets in the xmit buffer. This
-response could give the data supplyer more time to fill the intermediate
-buffer without losing any packets.
+        if (!len)
+                len = 1;
 
-I attached a patch implementing this.
+        first = dma_region_find(dma, offset, &rem);
+        last = dma_region_find(dma, offset + len - 1, &rem);
 
-Pieter Palmers
+        pci_dma_sync_sg_for_cpu(dma->dev, &dma->sglist[first], last - first + 1, dma->direction);
+}
 
+That 2nd dma_region_find call is wasteful.  Since we know 'last' will be 
+after 'first', there is no reason to start the search from the beginning.
+I would like to suggest the following patch, which cuts the cpu usage on 
+the function by 50+%.  Even with the reduction it still seems very high?
 
---------------030604050801070900070301
-Content-Type: text/x-patch;
- name="libraw1394-svn160-freebob_iso_again.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="libraw1394-svn160-freebob_iso_again.patch"
+CPU: CPU with timer interrupt, speed 0 MHz (estimated)
+Profiling through timer interrupt
+samples  %        app name                 symbol name
+79345    70.5722  vmlinux                  default_idle
+26310    23.4010  vmlinux                  dma_region_sync_for_cpu
+...
 
-Index: src/raw1394.h
-===================================================================
---- src/raw1394.h	(revision 160)
-+++ src/raw1394.h	(working copy)
-@@ -106,6 +106,11 @@
+jim
+
+--- linux-orig/drivers/ieee1394/dma.c	2005-10-27 17:02:08.000000000 -0700
++++ linux/drivers/ieee1394/dma.c	2006-03-01 14:32:16.000000000 -0800
+@@ -137,12 +137,12 @@
  
- 	/* (transmission only) - like ISO_STOP, but don't wait for the buffer to empty */
- 	RAW1394_ISO_STOP_NOSYNC = 4,
-+	
-+	/* (transmission only) - use this if the data you need for the packet was not ready yet
-+	 * The packet queueing will retry at a later point
-+	 */
-+	RAW1394_ISO_AGAIN = 5,
- };
+ /* find the scatterlist index and remaining offset corresponding to a
+    given offset from the beginning of the buffer */
+-static inline int dma_region_find(struct dma_region *dma, unsigned long offset, unsigned long *rem)
++static inline int dma_region_find(struct dma_region *dma, unsigned long offset, unsigned int start, unsigned long *rem)
+ {
+ 	int i;
+ 	unsigned long off = offset;
  
- enum raw1394_modify_mode {
-Index: src/iso.c
-===================================================================
---- src/iso.c	(revision 160)
-+++ src/iso.c	(working copy)
-@@ -320,6 +320,14 @@
- 			if(ioctl(handle->fd, RAW1394_IOC_ISO_QUEUE_ACTIVITY, 0))
- 				goto out_produce;
+-	for (i = 0; i < dma->n_dma_pages; i++) {
++	for (i = start; i < dma->n_dma_pages; i++) {
+ 		if (off < sg_dma_len(&dma->sglist[i])) {
+ 			*rem = off;
  			break;
-+		} else if(disp == RAW1394_ISO_AGAIN) {
-+			/* the last packet was not ready, decrement counter */
-+			packets.n_packets--;
-+			
-+			/* queue an event so that we don't hang in the next read() */
-+			if(ioctl(handle->fd, RAW1394_IOC_ISO_QUEUE_ACTIVITY, 0))
-+				goto out_produce;
-+			break;
- 		} else if(disp == RAW1394_ISO_STOP) {
- 			stop_sync = 1;
- 			break;
-
-
---------------030604050801070900070301--
+@@ -160,7 +160,7 @@
+ {
+ 	unsigned long rem = 0;
+ 
+-	struct scatterlist *sg = &dma->sglist[dma_region_find(dma, offset, &rem)];
++	struct scatterlist *sg = &dma->sglist[dma_region_find(dma, offset, 0, &rem)];
+ 	return sg_dma_address(sg) + rem;
+ }
+ 
+@@ -172,8 +172,8 @@
+ 	if (!len)
+ 		len = 1;
+ 
+-	first = dma_region_find(dma, offset, &rem);
+-	last = dma_region_find(dma, offset + len - 1, &rem);
++	first = dma_region_find(dma, offset, 0, &rem);
++	last = dma_region_find(dma, rem + len - 1, first, &rem);
+ 
+ 	pci_dma_sync_sg_for_cpu(dma->dev, &dma->sglist[first], last - first + 1, dma->direction);
+ }
+@@ -186,8 +186,8 @@
+ 	if (!len)
+ 		len = 1;
+ 
+-	first = dma_region_find(dma, offset, &rem);
+-	last = dma_region_find(dma, offset + len - 1, &rem);
++	first = dma_region_find(dma, offset, 0, &rem);
++	last = dma_region_find(dma, rem + len - 1, first, &rem);
+ 
+ 	pci_dma_sync_sg_for_device(dma->dev, &dma->sglist[first], last - first + 1, dma->direction);
+ }
 
 
 
