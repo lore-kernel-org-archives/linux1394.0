@@ -1,69 +1,149 @@
-Message-ID: <44098135.6040105@joow.be>
+Message-ID: <44097E48.2080509@joow.be>
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: cpu usage of dma_region_sync_for_cpu
-References: <20060301225011.GX1055@surrealistic.net>
-In-Reply-To: <20060301225011.GX1055@surrealistic.net>
+Subject: Re: malloc/free in ISO packet iterator
+References: <43B2B6BF.1000009@joow.be> <200603031755.49803.dan@dennedy.org> <200603031838.06138.dan@dennedy.org>
+In-Reply-To: <200603031838.06138.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar  4 04:00:00 2006
+Date: Sat Mar  4 03:48:02 2006
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jim Westfall <jwestfall@surrealistic.net>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jim Westfall wrote:
-> Hi
-> 
-> I am using firewire to dump mpeg2 content from an DCT-6200 and notice some 
-> very high cpu usage in dma_region_sync_for_cpu().  On my p3 733mhz box its 
-> taking 50% of the cpu while dumping content.
-> 
-> It seem directly related to the number of buf_packets setup with 
-> raw1394_iso_recv_init(), which the documentation suggests between 
-> 2000-16000.  For my computer for every 1000 buf_packets the cpu time goes 
-> up 7%.  I have been testing with 7000 buf_packets which is getting it to 
-> 50% on my cpu.
-> 
-> Profiling through timer interrupt
-> samples  %        diff %    app name                 symbol name
-> 25273    50.1438        0   vmlinux                  dma_region_sync_for_cpu
-> 22056    43.7610        0   vmlinux                  default_idle
-> ...
-> 
+I'll test it.
 
-I have been profiling the ieee1394 code too, and I noticed that 
-especially hpsb_iso_xmit_queue_packet was very CPU consuming. When doing 
-source code annotation most CPU use was concentrated on the modulo 
-operator. Apparently it gives a huge performance penalty (googling 
-around confirms this), and it is used quite oftenly.
+I was thinking: It probably would make sense to mlock this type of 
+timing-critical buffers (if sufficient privileges are available). We 
+probably don't want to have these swapped out, because that would almost 
+certainly give dropped packets.
 
-Quite a lot it is used to implement a modulo counter like this:
+OTOH if it is accessed frequently enough (which it probably is when ISO 
+traffic is running) it won't get swapped...
 
-cntr = (cntr++) % 8000;
+But that's also true for the audio buffers in the jackd sound server, 
+and they mlock all this type of memory in order to have a predictable 
+behaviour (i.e. eliminate the 'probably''s from the previous text).
 
-especially within packet callbacks this is bad (at least on my AthlonXP 
-system)
-
-I've replaced all these counters with code like this:
-
-cntr++;
-if (cntr==8000)
-	cntr=0;
-
-which should work for increment-by-one counters. In certain parts of the 
-code this seems to halve the CPU load. I'm also going to see if branch 
-prediction guidance directives would help (we know that the branch is 
-taken only 1 out of 8000). My current preliminary results show some 
-improvement, although it's difficult to quantify.
-
-I'll post a patch and test results once I'm confident about the 
-functional operation and I have some evidence that it does lower the CPU 
-load.
+Any thoughts?
 
 Pieter
 
-PS: I think this modulo thing also goes for libraw1394 and libiec61883
+
+Dan Dennedy wrote:
+> On Friday 03 March 2006 17:55, Dan Dennedy wrote:
+> 
+>>On Wednesday 28 December 2005 08:01, Pieter Palmers wrote:
+>>
+>>>I don't think it is a good idea to include malloc/free inside a timing
+>>>critical callback like _raw1394_iso_recv_packets.
+>>>In my application I give realtime privileges to the thread doing
+>>>raw1394_loop_iterate and therefore this callback runs with realtime
+>>>privileges. Functions like malloc etc are not realtime safe.
+>>
+>>Agreed, so I have not forgotten about this. It is flagged for my TODO list.
+>>I just did a quick analysis, and I believe buf_packets of memory can be
+>>safely allocated in do_iso_init() and re-used. The change would apply to
+>>xmit as well. It will use more memory, but such is life; I'd rather not
+>>change the interface.
+> 
+> 
+> I have briefly tested this patch. What do you think?
+> 
+> Index: src/raw1394_private.h
+> ===================================================================
+> --- src/raw1394_private.h	(revision 160)
+> +++ src/raw1394_private.h	(working copy)
+> @@ -43,7 +43,8 @@
+>  	raw1394_iso_xmit_handler_t iso_xmit_handler;
+>  	raw1394_iso_recv_handler_t iso_recv_handler;
+>  
+> -        quadlet_t buffer[HBUF_SIZE/4]; /* 2048 */
+> +	quadlet_t buffer[HBUF_SIZE/4]; /* 2048 */
+> +	void *iso_packet_infos; /* actually a struct raw1394_iso_packet_info* */
+>  };
+>  
+>  struct sync_cb_data {
+> Index: src/iso.c
+> ===================================================================
+> --- src/iso.c	(revision 161)
+> +++ src/iso.c	(working copy)
+> @@ -152,7 +152,15 @@
+>  
+>  	handle->iso_state = ISO_STOP;
+>  
+> -	return 0;			
+> +	handle->iso_packet_infos = malloc(buf_packets * sizeof(struct 
+> raw1394_iso_packet_info));
+> +	if(handle->iso_packet_infos == NULL) {
+> +		munmap(handle->iso_buffer, handle->iso_status.config.data_buf_size);
+> +		handle->iso_buffer = NULL;
+> +		ioctl(handle->fd, RAW1394_IOC_ISO_SHUTDOWN, 0);
+> +		return -1;
+> +	}
+> +
+> +	return 0;
+>  }
+>  
+>  int raw1394_iso_xmit_init(raw1394handle_t handle,
+> @@ -287,7 +295,7 @@
+>  
+>  	/* we could potentially send up to stat->n_packets packets */
+>  	packets.n_packets = 0;
+> -	packets.infos = malloc(stat->n_packets * sizeof(struct 
+> raw1394_iso_packet_info));
+> +	packets.infos = handle->iso_packet_infos;
+>  	if(packets.infos == NULL)
+>  		goto out;
+>  
+> @@ -347,7 +355,6 @@
+>  		if(ioctl(handle->fd, RAW1394_IOC_ISO_XMIT_PACKETS, &packets))
+>  			retval = -1;
+>  	}
+> -	free(packets.infos);
+>  out:
+>  	if(stop_sync) {
+>  		if(raw1394_iso_xmit_sync(handle))
+> @@ -456,6 +463,11 @@
+>  		ioctl(handle->fd, RAW1394_IOC_ISO_SHUTDOWN, 0);
+>  	}
+>  
+> +	if(handle->iso_packet_infos) {
+> +		free(handle->iso_packet_infos);
+> +		handle->iso_packet_infos = NULL;
+> +	}
+> +
+>  	handle->iso_mode = ISO_INACTIVE;
+>  }
+>  
+> @@ -473,12 +485,12 @@
+>  	
+>  	/* ask the kernel to fill an array with packet info structs */
+>  	packets.n_packets = stat->n_packets;
+> -	packets.infos = malloc(packets.n_packets * sizeof(struct 
+> raw1394_iso_packet_info));
+> +	packets.infos = handle->iso_packet_infos;
+>  	if(packets.infos == NULL)
+>  		goto out;
+>  
+>  	if(ioctl(handle->fd, RAW1394_IOC_ISO_RECV_PACKETS, &packets) < 0)
+> -		goto out_free;
+> +		goto out;
+>  
+>  	while(stat->n_packets > 0) {
+>  		struct raw1394_iso_packet_info *info;
+> @@ -519,8 +531,6 @@
+>  		if(ioctl(handle->fd, RAW1394_IOC_ISO_RECV_RELEASE_PACKETS, packets_done))
+>  			retval = -1;
+>  	}
+> -out_free:
+> -	free(packets.infos);
+>  out:	
+>  	return retval;
+>  }
+> 
+
 
 
 
