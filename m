@@ -1,79 +1,88 @@
-Message-ID: <4416E069.9000702@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [RFC] Broken SBP-2 devices
-References: <m33bhll3k9.fsf_-_@localhost.localdomain>	<4416B19F.7040601@s5r6.in-berlin.de> <m3irqhxjw1.fsf@localhost.localdomain>
-In-Reply-To: <m3irqhxjw1.fsf@localhost.localdomain>
+References: <m33bhll3k9.fsf_-_@localhost.localdomain>
+	<4416B19F.7040601@s5r6.in-berlin.de>
+From: Mathieu Chouquet-Stringer <ml2news@free.fr>
+In-Reply-To: <4416B19F.7040601@s5r6.in-berlin.de>
+Message-ID: <m3irqhxjw1.fsf@localhost.localdomain>
+MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Mar 14 07:30:11 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 14 05:00:11 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mathieu Chouquet-Stringer <ml2news@free.fr>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org
 
-Mathieu Chouquet-Stringer wrote:
-> stefanr@s5r6.in-berlin.de (Stefan Richter) writes:
->>For the iPod problem, I suggest we fetch
->>	ud->vendor_id ? ud->vendor_id : ud->ne->vendor_id
->>and ud->model_id. The list of broken devices should then perhaps be
->>extended to an array of something like a
->>struct sbp2_match_breakage {
->>	u32 vendor_id;
->>	u32 model_id;
->>	u32 firmware_revision;
->>	unsigned match_flags;
->>	unsigned workaround_flags;
->>};
-> 
-> One question: what would you store and how would you use match_flags? The
-> same thing / same way the USB people use it?
+stefanr@s5r6.in-berlin.de (Stefan Richter) writes:
+> I wonder why we did not get any other report of this kind before, at
+> least not for iPods. Could this be a regression with later Linux
+> versions? Post 2.6.12 or post 2.6.13 perhaps? Would you be willing to
+> test 2.6.12 for us?
 
-match_flags would signal which of vendor_id, model_id, firmware_revision 
-should be looked at for each blacklist entry.
+That's doable as I just can't really remember how long ago it broke
+down... I'll keep you posted.
+ 
+> Adding a conditional sdev->fix_capacity = 1; to
+> sbp2scsi_slave_configure() is certainly the way to go.
 
-However on second thought, match_flags can be omitted. If one of the 
-keys is 0, we ignore it.
+That's what I figured out...
+ 
+> [...]
+> This array should be the place to stick broken devices of any kind into.
+> I already posted a patch which extends this array to cover all other
+> known device bugs:
+> http://marc.theaimsgroup.com/?l=linux1394-devel&m=114065678722190
+> You can get this patch and its prerequisites also here:
+> http://me.in-berlin.de/~s5r6/linux1394/
 
-const static sbp2_match_breakage sbp2_breakage_list[] = {
-	/* TSB42AA9 */
-	{0, 0, 0x00002800, SBP2_BREAKAGE_INQUIRY_36 | SBP2_BREAKAGE_MODE_SENSE_8},
-	/* some Initio bridges */
-	{0, 0, 0x00000200, SBP2_BREAKAGE_INQUIRY_36},
-	/* Symbios bridge */
-	{0, 0, 0x00a0b800, SBP2_BREAKAGE_128K_MAX_TRANSFER},
-	/* Apple iPod */
-	{0x000a27, 0x??????, 0, SBP2_BREAKAGE_READ_CAPACITY}
-};
+Nice that's what I had in mind (especially the sbp2_breakage_list array): I
+started working a patch that adds a SBP2_FIX_CAPACITY...
 
-In sbp2_parse_unit_directory(), as replacement for the current loop over 
-sbp2_breakage_list:
+> That's impossible to answer safely without a very broad survey over
+> broken and non-broken devices. The existing array only matches against
+> firmware_revision & 0xffff00 which is a pretty good indicator for bridge
+> chips. This is probably not how we want to detect the iPod.
+> usb/storage/unusual_devs.h matches against a vendor ID for Apple and
+> four different model IDs for USB iPod revisions. It appears from a
+> comment in there that all USB equipped iPods are affected, but this is
+> no conclusive evidence for the FireWire equipped iPod revisions.
 
-	struct sbp2_match_breakage *l = sbp2_breakage_list;
+Correct.
+ 
+> To stay on the safe side we should perhaps match vendor_id and model_id
+> first and see later if we have to add more model_ids. vendor_id alone is
+> not enough since Apple sells other SBP-2 targets too, notably all
+> Macintosh PCs and portables with FireWire port. These do not feature the
+> READ_CAPACITY bug, or at least did older Linux releases not stumble over
+> anything like this with Macs in target disk mode.
 
-	/* All non-zero members of sbp2_breakage_list[i] must match. */
-	for (; l < sbp2_breakage_list + ARRAY_SIZE(sbp2_breakage_list); l++) {
-		if (l->firmware_revision &&
-		    (firmware_revision & 0xffff00) != l->firmware_revision)
-			continue;
-		if (l->vendor_id &&
-		    (ud->vendor_id ? ud->vendor_id : ud->ne->vendor_id)
-		    != l->vendor_id)
-			continue;
-		if (l->model_id &&
-		    ud->model_id != l->model_id)
-			continue;
-		workarounds |= l->workaround_flags;
-		break;
-	}
+That would make sense I was just wondering how I would be able to match my
+device by just using the firmware_revision... ;-)
+ 
+> Of course that would require to expand sbp2's device matching routines.
+> For the iPod problem, I suggest we fetch
+> 	ud->vendor_id ? ud->vendor_id : ud->ne->vendor_id
+> and ud->model_id. The list of broken devices should then perhaps be
+> extended to an array of something like a
+> struct sbp2_match_breakage {
+> 	u32 vendor_id;
+> 	u32 model_id;
+> 	u32 firmware_revision;
+> 	unsigned match_flags;
+> 	unsigned workaround_flags;
+> };
 
-...or something more elegant.
+One question: what would you store and how would you use match_flags? The
+same thing / same way the USB people use it?
 
-Plus the necessary additions in sbp2.h and sbp2scsi_slave_configure().
+> Will you be prepare a patch, preferrably against my above mentioned
+> patch? Or just post your iPod's model_id and wait for me to put a patch
+> together...
+
+I'll patch my kernel with yours and I'll cook something up for you.
+
 -- 
-Stefan Richter
--=====-=-==- --== -===-
-http://arcgraph.de/sr/
+Mathieu Chouquet-Stringer
 
 
 
