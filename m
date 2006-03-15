@@ -1,83 +1,62 @@
-Subject: Re: [RFC] Broken SBP-2 devices
-References: <m33bhll3k9.fsf_-_@localhost.localdomain>
-	<4416B19F.7040601@s5r6.in-berlin.de>
-	<m3irqhxjw1.fsf@localhost.localdomain>
-	<4416E069.9000702@s5r6.in-berlin.de>
-	<m3d5goy7yw.fsf@localhost.localdomain>
-	<44175A18.3040008@s5r6.in-berlin.de>
-	<20060315084446.GB4128@pirates.ivistar.de>
-From: Mathieu Chouquet-Stringer <ml2news@free.fr>
-In-Reply-To: <20060315084446.GB4128@pirates.ivistar.de>
-Message-ID: <m34q20xdis.fsf@localhost.localdomain>
+Message-ID: <4417DDE2.3040204@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [RFC] Broken SBP-2 devices
+References: <m33bhll3k9.fsf_-_@localhost.localdomain> <4416B19F.7040601@s5r6.in-berlin.de> <m3irqhxjw1.fsf@localhost.localdomain> <4416E069.9000702@s5r6.in-berlin.de> <m3d5goy7yw.fsf@localhost.localdomain> <44175A18.3040008@s5r6.in-berlin.de> <20060315084446.GB4128@pirates.ivistar.de>
+In-Reply-To: <20060315084446.GB4128@pirates.ivistar.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 15 01:30:02 2006
+Date: Wed Mar 15 01:28:03 2006
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Andreas Micklei <andreas.micklei@ivistar.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
+Cc: Mathieu Chouquet-Stringer <ml2news@free.fr>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
 
-        Hello Andreas,
-
-andreas.micklei@ivistar.de (Andreas Micklei) writes:
+Andreas Micklei wrote:
+> For the record. I have a 3rd gen iPod which I regularly sync with gtkpod
+> via 1394. I had even Linux installed on the iPod half a year ago or so,
+> doing all the repartitioning and stuff from my gentoo box.
+> 
 > I haven't really followed this thread (I only briefly scan this
 > mailinglist), so I am not sure if I understand the reported symptoms
-> correctly. However if there is anything I can check let me know.
+> correctly.
 
-Well if I plug mine (4th gen photo) with the latest apple firmware and an
-unpatched kernel I get this:
+When the sd driver (for SCSI HDDs) starts up, it reads the disk size by
+the READ_CAPACITY command. Some devices have an off-by-one bug, they
+report one sector too many. It seems all USB iPods do this, and
+obviously Mathieu's USB+FireWire iPod does this also when connected via
+FireWire.
 
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [1024]
-  Vendor: Apple     Model: iPod              Rev: 1.62
-  Type:   Direct-Access-RBC                  ANSI SCSI revision: 00
- 0:0:0:0: Attached scsi generic sg0 type 14
-sda: Spinning up disk......ready
-SCSI device sda: 117210240 512-byte hdwr sectors (60012 MB)
-sda: Write Protect is off
-sda: Mode Sense: 00 08 00 00
-sda: assuming drive cache: write through
-SCSI device sda: 117210240 512-byte hdwr sectors (60012 MB)
-sda: Write Protect is off
-sda: Mode Sense: 00 08 00 00
-sda: assuming drive cache: write through
- sda: sda1 sda2
-sd 0:0:0:0: Attached scsi removable disk sda
-end_request: I/O error, dev sda, sector 117210237
-Buffer I/O error on device sda2, logical block 117129912
-Buffer I/O error on device sda2, logical block 117129913
-Buffer I/O error on device sda2, logical block 117129914
-end_request: I/O error, dev sda, sector 117210237
-Buffer I/O error on device sda2, logical block 117129912
-Buffer I/O error on device sda2, logical block 117129913
-Buffer I/O error on device sda2, logical block 117129914
-end_request: I/O error, dev sda, sector 117210237
-Buffer I/O error on device sda2, logical block 117129912
-Buffer I/O error on device sda2, logical block 117129913
-Buffer I/O error on device sda2, logical block 117129914
-end_request: I/O error, dev sda, sector 117210237
-Buffer I/O error on device sda2, logical block 117129912
-end_request: I/O error, dev sda, sector 117210237
-end_request: I/O error, dev sda, sector 117210237
-end_request: I/O error, dev sda, sector 80325
-end_request: I/O error, dev sda, sector 80325
-end_request: I/O error, dev sda, sector 80326
-end_request: I/O error, dev sda, sector 80327
-end_request: I/O error, dev sda, sector 80328
-end_request: I/O error, dev sda, sector 80329
-end_request: I/O error, dev sda, sector 80330
-end_request: I/O error, dev sda, sector 80331
-end_request: I/O error, dev sda, sector 80332
+I actually don't know what happens if a preformatted iPod is used with a
+wrong sector count in sd_mod. Of course if one would try to repartition
+it under Linux, the actual disk limits would be exceeded.
 
+>From what I remember of past reports from iPod users and from what can
+be seen in the compatibility data base at www.linux1394.org, this has
+never been a problem before. Maybe it's because
+ - previous iPods don't have this bug
+or
+ - older kernels determined the disk size differently
+or
+ - nobody tried to use affected iPods in a way which would lead to read
+   or write commands to the very last sector.
 
-At this stage the ipod doesn't respond anymore to anything...
+> However if there is anything I can check let me know.
 
-Note that according to the usb list not all ipods were created equal.
-So I guess if you want to try something, update your firmware to the latest
-release and give it a whirl.
+Could you post the content of
+/sys/bus/ieee1394/devices/${GUID_OF_IPOD}-0/model_id when you use it the
+next time? Please also load sbp2 once with "modprobe sbp2
+force_inquiry_hack=1" and post the iPod's firmware_revision which is
+then printed in dmesg when sbp2 logs in. And which was the latest kernel
+you ever used with the iPod?
+
+Thanks in advance if you could take the time.
+
+(Mathieu, please post the firmware_revision of your iPod too.)
 -- 
-Mathieu Chouquet-Stringer
+Stefan Richter
+-=====-=-==- --== -====
+http://arcgraph.de/sr/
 
 
 
