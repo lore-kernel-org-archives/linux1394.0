@@ -1,28 +1,54 @@
-Message-ID: <441B3553.70604@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ieee1394/ohci1394 : CycleTooLong interrupt management
+In-Reply-To: <200603171437.57519.jeanbaptiste@maunakeatech.com>
+Message-ID: <tkrat.6f7cb1ffe1d70bc4@s5r6.in-berlin.de>
+References: <200603171437.57519.jeanbaptiste@maunakeatech.com>
 MIME-Version: 1.0
-Subject: Re: Patch proposal ("cycle too long" problem)
-References: <200603131929.06692.jeanbaptiste@maunakeatech.com> <4415D9BE.8070400@s5r6.in-berlin.de> <200603171436.28772.jeanbaptiste@maunakeatech.com>
-In-Reply-To: <200603171436.28772.jeanbaptiste@maunakeatech.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 17 14:22:00 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Mar 17 13:07:08 2006
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jean-Baptiste Mur <jeanbaptiste@maunakeatech.com>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel <linux-kernel@vger.kernel.org>
 
-Jean-Baptiste Mur wrote:
-> I have made more tests and no there's no bus reset before this event. 
-> Moreover, I have only one device on the bus which sends 2240 bytes long 
-> isochronous packets (+12 bytes for header and CRCs). This means that only 
-> about 45 us of the 100 us allowed time slice are used at 400 MHz.
+Jean-Baptiste MUR wrote:
+...
+> Kernel version : 2.6.16-rc4
 
-How frequently does the cycle too long interrupt occur?
+(actually plus an ohci1394 patch from the linux1394 development tree)
+
+...
+> +                /* If this event occurs, we try to reactivate the "cycle 
+> master" bit. */
+> +                reg_write(ohci, OHCI1394_LinkControlSet, 
+> OHCI1394_LinkControl_CycleMaster);
+...
+
+Three minor nits:
+
+There are tabs replaced by spaces and superfluous line breaks inserted
+in your posting. Take care that the mailer does not mangle whitespace.
+If you cannot prevent this nor switch the mailer, send the patch as
+attachment without recoding (i.e. 7bit encoding, not base64 or the
+like).
+
+Take care of a maximum line length of 80 characters. For example:
+
+		/* Try to reactivate the "cycle master" bit. */
+		reg_write(ohci, OHCI1394_LinkControlSet,
+			  OHCI1394_LinkControl_CycleMaster);
+
+The comment is unnecessary since the actual code is clear enough, at
+least IMO.
+
+Anyway, thanks again for identifying this problem.
 -- 
 Stefan Richter
 -=====-=-==- --== =---=
 http://arcgraph.de/sr/
+
 
 
 
