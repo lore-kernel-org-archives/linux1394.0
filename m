@@ -1,49 +1,28 @@
-Message-ID: <441B3F37.8000406@mailcan.com>
-From: Leon Woestenberg <leonw@mailcan.com>
+Message-ID: <441B3553.70604@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: hotplug support for SCSI disks
-References: <1142598225.25906.256865850@webmail.messagingengine.com> <441B1388.20704@s5r6.in-berlin.de>
-In-Reply-To: <441B1388.20704@s5r6.in-berlin.de>
+Subject: Re: Patch proposal ("cycle too long" problem)
+References: <200603131929.06692.jeanbaptiste@maunakeatech.com> <4415D9BE.8070400@s5r6.in-berlin.de> <200603171436.28772.jeanbaptiste@maunakeatech.com>
+In-Reply-To: <200603171436.28772.jeanbaptiste@maunakeatech.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Fri Mar 17 15:00:02 2006
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Fri Mar 17 14:22:00 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Jean-Baptiste Mur <jeanbaptiste@maunakeatech.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan,
+Jean-Baptiste Mur wrote:
+> I have made more tests and no there's no bus reset before this event. 
+> Moreover, I have only one device on the bus which sends 2240 bytes long 
+> isochronous packets (+12 bytes for header and CRCs). This means that only 
+> about 45 us of the 100 us allowed time slice are used at 400 MHz.
 
-thanks for your elaborate explanation, and follow-up on linux-scsi. I 
-should have gone there myself as well.
-
-I will try to understand what you have written about the references to 
-the upper layer objects by following the calls, although this needs some 
-of my time next week at first.
-
-Stefan Richter wrote:
-> Leon Woestenberg wrote:
->> we are working on 2.6.15 hotplug support for SCSI disks (but outside
->> IEEE1394 context) for a Marvell SATA controller
->
->> We are using the udev userspace daemon.
->
-> I am personally running a setup with static device files and cannot 
-> comment on udev. While I am not sure if udev may be involved in having 
-> a reference on a device sticking around, I rather think that the cause 
-> for the device enumeration problem you are facing sits in the kernel.
-Yes, that is what we currently are quite sure of as well, although we 
-have not yet drawn out the complete code path.
->
->> Does anyone have a clue where we should be seeking in the kernel sources
->> for this behaviour?
->
-> You should inspect your code (and layers with which it interacts) 
-> where references on one or another kind of device structure may be held.
-
-With kind regards,
-
-Leon Woestenberg.
+How frequently does the cycle too long interrupt occur?
+-- 
+Stefan Richter
+-=====-=-==- --== =---=
+http://arcgraph.de/sr/
 
 
 
