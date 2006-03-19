@@ -1,37 +1,48 @@
-Message-ID: <441DD645.5040408@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 3/3] sbp2: make TSB42AA9 workaround specific to Momobay CX-1
+In-Reply-To: <tkrat.6ede61622c4a1c6b@s5r6.in-berlin.de>
+Message-ID: <tkrat.ea98e6d219ffa18c@s5r6.in-berlin.de>
+References: <tkrat.3875542d0b42efd5@s5r6.in-berlin.de>
+ <tkrat.f5646fc94d2b5fc1@s5r6.in-berlin.de>
+ <tkrat.6ede61622c4a1c6b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: kernel 2.6.12.4 CSR_BROADCAST_CHANNEL problem
-References: <B24387D33D980A478A2BE113479D3D46C2CF40@SERVER-FILE-4> <4417098F.1050609@s5r6.in-berlin.de> <200603151309.56537.mhaenel@baumeroptronic.de>
-In-Reply-To: <200603151309.56537.mhaenel@baumeroptronic.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Mar 19 14:09:11 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun Mar 19 05:29:01 2006
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthias Haenel <mhaenel@baumeroptronic.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@modernduck.com>, Mathieu Chouquet-Stringer <ml2news@free.fr>
 
-Matthias Haenel wrote on 2006-03-15:
-> there is just the Linux PC that acts as IRM and it does not respond to 
-> asynchronous requests anymore. The funny thing is that writerequests from the 
-> PC are sent to the bus properly. 
-...
-> I think I'll need some more investigation and testing. If you have an idea
-> please let me know.
+sbp2: make TSB42AA9 workaround specific to Momobay CX-1
 
-One thing to do is of course to compile for verbose debug logging. You 
-could also start just with debug messages from ohci1394's interrupt 
-handler by replacing "DBGMSG(" by "PRINT(KERN_DEBUG, " in 
-ohci_irq_handler. Furthermore, you could replace the reg_write(...) 
-which enables selected interrupt events in ohci_initialize by 
-reg_write(ohci, OHCI1394_IntMaskSet, 0xefff83ff); to catch every 
-imaginable interrupt event. I am not sure though whether enabled but 
-unhandled events could break some functionality.
--- 
-Stefan Richter
--=====-=-==- --== =--==
-http://arcgraph.de/sr/
+The workarounds are not required for DViCO Momobay FX-3A and AFAIR not
+for Momobay CX-2. These contain an TSB42AA9A but feature the same
+firmware_revision value as the older DViCO Momobay CX-1.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+
+depends on patch "sbp2: add read_capacity workaround for iPod"
+
+Index: linux-2.6.16-rc6/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux-2.6.16-rc6.orig/drivers/ieee1394/sbp2.c	2006-03-19 13:29:32.000000000 +0100
++++ linux-2.6.16-rc6/drivers/ieee1394/sbp2.c	2006-03-19 13:30:33.000000000 +0100
+@@ -299,8 +299,9 @@ static const struct {
+ 	u32 model_id;
+ 	unsigned workarounds;
+ } sbp2_workarounds_table[] = {
+-	/* TSB42AA9 */ {
++	/* DViCO Momobay CX-1 with TSB42AA9 bridge */ {
+ 		.firmware_revision	= 0x002800,
++		.model_id		= 0x001010,
+ 		.workarounds		= SBP2_WORKAROUND_INQUIRY_36 |
+ 					  SBP2_WORKAROUND_MODE_SENSE_8,
+ 	},
+
+
 
 
 
