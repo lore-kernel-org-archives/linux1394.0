@@ -1,162 +1,154 @@
-Message-ID: <441F3258.5020605@joow.be>
+Message-ID: <441F1B47.1070807@joow.be>
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: found a kernel ?bug? causing libavc to fail...
-References: <441F1B47.1070807@joow.be>
-In-Reply-To: <441F1B47.1070807@joow.be>
-Content-Type: multipart/mixed;
- boundary="------------050109000302000207090805"
+Subject: found a kernel ?bug? causing libavc to fail...
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 20 14:54:00 2006
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: freebob-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
-
-This is a multi-part message in MIME format.
---------------050109000302000207090805
+Date: Mon Mar 20 13:15:09 2006
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: freebob-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Pieter Palmers wrote:
+I think I spotted the bug causing the libavc trouble... (one of them)
 
-> ...
+First of all note that the FCP transactions should be serialized, 
+because there is no way to tie the request to the device response. 
+apparently it is assumed that the initiator of the FCP request 
+serializes the requests. In this case the ieee1394 kernel modules should 
+do this (i don't know if they do at this point). This could explain the 
+fact that our test program fails when two instances are run at the same 
+time. So I tried serializing things in libavc, but that didn't work 
+neither. It seemed to to take a little longer for them to fail, but 
+nevertheless they did. I also noticed that a single instance would also 
+fail (time-out) if there is some system load (e.g. switching X11 
+windows), but the messages were sent by the device (and as I would 
+discover later on, also received by the kernel). So I digged a little 
+deeper.
 
-> So now on to solving this... (ideas are welcome).
->
-> I think it is possible to implement a workaround in libavc, but maybe 
-> this problem has consequences for other raw1394 users too.
->
-This patch works around the problem for libavc1394. It should apply 
-against current libavc1394 CVS.
+I think it's a problem in the kernel - libraw interface, as Daniel 
+expected. When the PC is too slow to process the responses from the 
+device, the order of events gets screwed up...
 
-The serialization problem still isn't solved.
-I see three candidate options to solve this:
-(1) Make sure that only one fcp handler can be registered for a 
-controller card.
-(2) Dispatch all fcp responses to all fcp handlers registered.
-(3) Another option would be to make FCP handling a 'blocking' routine in 
-libraw1394. After all, it is a transaction. That would incorporate the 
-callback into libraw1394. Are there any other uses to this callback 
-other than receving responses to FCP requests? Can it also be used to 
-implement FCP listening for requests from other devices?
+I put some debug statements in the kernel modules, and this is the output:
 
-my vote would go to option 3, as that's the best guarantee that things 
-will work correctly.
+The thing to notice is that in the bad transaction, the request_complete 
+'event' with type 10002 (RAW1394_REQ_FCP_REQUEST) is queued before the 
+one with type 101  (RAW1394_REQ_ASYNC_WRITE). When this situation 
+occurrs, the poll() fails to indicate the presence of new data and it 
+times out.
+
+<good transaction>
+raw1394:raw1394_write enter
+raw1394:  write type = 201
+raw1394:        misc = 1
+raw1394:handle_fcp_listen called
+raw1394:queue_complete_req enter 201
+raw1394:queue_complete_req exit
+raw1394:handle_fcp_listen exit
+raw1394:raw1394_write exit
+raw1394:raw1394_read enter
+raw1394:raw1394_read exit type=201
+raw1394:raw1394_write enter
+raw1394:  write type = 101
+raw1394:        misc = 0
+raw1394:write_request called
+raw1394: FFC09110
+raw1394: block
+ieee1394: send packet (header) at S400: ffc09110 ffc1ffff f0000b00 00080000
+ieee1394:             (data  ) at S400: 0002ff01 ffffffff
+ieee1394:    tlabel=24, rt=1, tcode=1
+raw1394:raw1394_write exit
+raw1394:raw1394_read enter
+ieee1394: received packet: ffc19120 ffc00000 00000000
+ieee1394:    tlabel=24, rt=1, tcode=2
+raw1394:queue_complete_req enter 101
+raw1394:queue_complete_req exit
+raw1394:raw1394_read exit type=101
+raw1394:raw1394_poll enter
+raw1394:raw1394_poll wake
+raw1394:raw1394_poll exit 104
+ieee1394: received packet: ffc11110 ffc0ffff f0000d00 00080000
+ieee1394:    tlabel=04, rt=1, tcode=1
+raw1394:fcp_request called
+raw1394:queue_complete_req enter 10002
+raw1394:queue_complete_req exit
+raw1394:fcp_request exit
+ieee1394: send packet (header) at S400: ffc01120 ffc10000 00000000
+ieee1394:             (data  ) at S400:
+ieee1394:    tlabel=04, rt=1, tcode=2
+raw1394:raw1394_poll enter
+raw1394:raw1394_poll wake
+raw1394:raw1394_poll exit 145
+raw1394:raw1394_read enter
+raw1394:raw1394_read exit type=10002
+raw1394:raw1394_write enter
+raw1394:  write type = 201
+raw1394:        misc = 0
+raw1394:handle_fcp_listen called
+raw1394:queue_complete_req enter 201
+raw1394:queue_complete_req exit
+raw1394:handle_fcp_listen exit
+raw1394:raw1394_write exit
+raw1394:raw1394_read enter
+raw1394:raw1394_read exit type=201
+</good transaction>
+
+<bad transaction>
+raw1394:raw1394_write enter
+raw1394:  write type = 201
+raw1394:        misc = 1
+raw1394:handle_fcp_listen called
+raw1394:queue_complete_req enter 201
+raw1394:queue_complete_req exit
+raw1394:handle_fcp_listen exit
+raw1394:raw1394_write exit
+raw1394:raw1394_read enter
+raw1394:raw1394_read exit type=201
+raw1394:raw1394_write enter
+raw1394:  write type = 101
+raw1394:        misc = 0
+raw1394:write_request called
+raw1394: FFC09510
+raw1394: block
+ieee1394: send packet (header) at S400: ffc09510 ffc1ffff f0000b00 00080000
+ieee1394:             (data  ) at S400: 0002ff01 ffffffff
+ieee1394:    tlabel=25, rt=1, tcode=1
+raw1394:raw1394_write exit
+raw1394:raw1394_read enter
+ieee1394: received packet: ffc19520 ffc00000 00000000
+ieee1394:    tlabel=25, rt=1, tcode=2
+ieee1394: received packet: ffc11510 ffc0ffff f0000d00 00080000
+ieee1394:    tlabel=05, rt=1, tcode=1
+raw1394:fcp_request called
+raw1394:queue_complete_req enter 10002
+raw1394:queue_complete_req exit
+raw1394:fcp_request exit
+ieee1394: send packet (header) at S400: ffc01520 ffc10000 00000000
+ieee1394:             (data  ) at S400:
+ieee1394:    tlabel=05, rt=1, tcode=2
+raw1394:queue_complete_req enter 101
+raw1394:queue_complete_req exit
+raw1394: more than 1 entry in list (2)
+raw1394:raw1394_read exit type=10002
+raw1394:raw1394_read enter
+raw1394:raw1394_read exit type=101
+raw1394:raw1394_poll enter
+raw1394:raw1394_poll wake
+raw1394:raw1394_poll exit 104
+raw1394:raw1394_poll enter
+raw1394:raw1394_poll wake
+raw1394:raw1394_poll exit 104
+</bad transaction>
+
+
+So now on to solving this... (ideas are welcome).
+
+I think it is possible to implement a workaround in libavc, but maybe 
+this problem has consequences for other raw1394 users too.
 
 Pieter
 
---------------050109000302000207090805
-Content-Type: text/x-patch;
- name="fix_out_of_order_event_queueing.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="fix_out_of_order_event_queueing.patch"
-
-? INSTALL
-? Makefile
-? Makefile.in
-? aclocal.m4
-? autom4te.cache
-? config.guess
-? config.h
-? config.h.in
-? config.log
-? config.status
-? config.sub
-? configure
-? depcomp
-? fix_out_of_order_event_queueing.patch
-? install-sh
-? libavc1394.pc
-? libavc1394.spec
-? libtool
-? ltmain.sh
-? missing
-? stamp-h1
-? common/.deps
-? common/.libs
-? common/Makefile
-? common/Makefile.in
-? common/libraw1394util.la
-? common/raw1394util.lo
-? libavc1394/.deps
-? libavc1394/.libs
-? libavc1394/Makefile
-? libavc1394/Makefile.in
-? libavc1394/avc1394_internal.lo
-? libavc1394/avc1394_simple.lo
-? libavc1394/avc1394_vcr.lo
-? libavc1394/libavc1394.la
-? librom1394/.deps
-? librom1394/.libs
-? librom1394/Makefile
-? librom1394/Makefile.in
-? librom1394/librom1394.la
-? librom1394/rom1394_internal.lo
-? librom1394/rom1394_main.lo
-? test/.deps
-? test/.libs
-? test/Makefile
-? test/Makefile.in
-? test/avc_vcr
-? test/dvcont
-? test/mkrfc2734
-? test/romtest
-? test/setrom
-Index: libavc1394/avc1394_simple.c
-===================================================================
-RCS file: /cvsroot/libavc1394/libavc1394/libavc1394/avc1394_simple.c,v
-retrieving revision 1.18
-diff -u -r1.18 avc1394_simple.c
---- libavc1394/avc1394_simple.c	4 Jul 2005 00:51:36 -0000	1.18
-+++ libavc1394/avc1394_simple.c	20 Mar 2006 22:41:06 -0000
-@@ -111,11 +111,15 @@
- 			continue;
- 		}
- 	
--		if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
--			if (raw1394_poll.revents & POLLIN) {
--				raw1394_loop_iterate(handle);
--				response = ntohl(fr.data[0]);
-+		if(fr.length==0) { // only poll if the receive handler hasn't been called yet
-+			if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
-+				if (raw1394_poll.revents & POLLIN) {
-+					raw1394_loop_iterate(handle);
-+					response = ntohl(fr.data[0]);
-+				}
- 			}
-+		} else {
-+			response = ntohl(fr.data[0]);
- 		}
- 		if (response != 0) {
- 			while (AVC1394_MASK_RESPONSE(response) == AVC1394_RESPONSE_INTERIM) {
-@@ -185,14 +189,18 @@
- 			continue;
- 		}
- 	
--		if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
--			if (raw1394_poll.revents & POLLIN) {
--				raw1394_loop_iterate(handle);
--				response = fr->data;
--				ntohl_block(response, fr->length);
-+		if(fr->length==0) { // only poll if the receive handler hasn't been called yet
-+			if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
-+				if (raw1394_poll.revents & POLLIN) {
-+					raw1394_loop_iterate(handle);
-+					response = fr->data;
-+					ntohl_block(response, fr->length);
-+				}
- 			}
-+		} else {
-+			response = fr->data;
-+			ntohl_block(response, fr->length);
- 		}
--
- 		if (response != NULL) {
- 			while (AVC1394_MASK_RESPONSE(response[0]) == AVC1394_RESPONSE_INTERIM) {
- #ifdef DEBUG
-
---------------050109000302000207090805--
 
 
 
