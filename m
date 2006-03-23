@@ -1,105 +1,43 @@
-From: Jean-Baptiste MUR <jeanbaptiste@maunakeatech.com>
-Subject: Re: [PATCH] ieee1394/ohci1394 : CycleTooLong interrupt management
-References: <200603171437.57519.jeanbaptiste@maunakeatech.com> <tkrat.6f7cb1ffe1d70bc4@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.6f7cb1ffe1d70bc4@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: Re: found a kernel ?bug? causing libavc to fail...
+References: <441F1B47.1070807@joow.be>
+In-Reply-To: <441F1B47.1070807@joow.be>
 MIME-Version: 1.0
-Content-Type: Multipart/Mixed;
-  boundary="Boundary-00=_xcmIEwAaO5KQiyQ"
-Message-Id: <200603231015.29960.jeanbaptiste@maunakeatech.com>
+Message-Id: <200603230030.32769.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 23 01:16:07 2006
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel <linux-kernel@vger.kernel.org>
-
---Boundary-00=_xcmIEwAaO5KQiyQ
+Date: Thu Mar 23 00:37:02 2006
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Pieter Palmers <pieterp@joow.be>, freebob-devel@lists.sourceforge.net
 
-Sorry for pollution. I have updated the patch accordingly to your comments.
-It seems my mailer don't like tab very much so I send it as an attachment.
-I hope this will be ok.
+On Monday 20 March 2006 13:14, Pieter Palmers wrote:
+> I think it's a problem in the kernel - libraw interface, as Daniel
+> expected. When the PC is too slow to process the responses from the
+> device, the order of events gets screwed up...
+>
+> I put some debug statements in the kernel modules, and this is the output:
 
-Jean-Baptiste
+I investigated this. Recall that 1394 asynchronous transactions consist of a 
+request and response "subaction" packets. Received request subactions are 
+sent immediately to the raw1394 driver, which then adds it to a queue in 
+queue_complete_req(), Also, recall that the FCP/AVC response is actually an 
+async request. Received response subactions are queued in the ieee1394 core 
+driver, and a thread processes them before sending them up to the raw1394 
+driver.The reason for this is that received async responses have to be 
+matched up to their request (by transaction label and node id) in ieee1394 
+proper rather than the higher level raw1394 driver.
 
-On Friday 17 March 2006 22:01, Stefan Richter wrote:
-> Jean-Baptiste MUR wrote:
-> ...
-> > Kernel version : 2.6.16-rc4
-> 
-> (actually plus an ohci1394 patch from the linux1394 development tree)
-> 
-> ...
-> > +                /* If this event occurs, we try to reactivate the "cycle 
-> > master" bit. */
-> > +                reg_write(ohci, OHCI1394_LinkControlSet, 
-> > OHCI1394_LinkControl_CycleMaster);
-> ...
-> 
-> Three minor nits:
-> 
-> There are tabs replaced by spaces and superfluous line breaks inserted
-> in your posting. Take care that the mailer does not mangle whitespace.
-> If you cannot prevent this nor switch the mailer, send the patch as
-> attachment without recoding (i.e. 7bit encoding, not base64 or the
-> like).
-> 
-> Take care of a maximum line length of 80 characters. For example:
-> 
-> 		/* Try to reactivate the "cycle master" bit. */
-> 		reg_write(ohci, OHCI1394_LinkControlSet,
-> 			  OHCI1394_LinkControl_CycleMaster);
-> 
-> The comment is unnecessary since the actual code is clear enough, at
-> least IMO.
-> 
-> Anyway, thanks again for identifying this problem.
-> -- 
-> Stefan Richter
-> -=====-=-==- --== =---=
-> http://arcgraph.de/sr/
-> 
-
---Boundary-00=_xcmIEwAaO5KQiyQ
-Content-Type: text/x-diff;
-  charset="iso-8859-1";
-  name="CycleTooLong.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: attachment;
-	filename="CycleTooLong.patch"
-
-diff --git a/drivers/ieee1394/ohci1394.c b/drivers/ieee1394/ohci1394.c
-index ab01a54..a240b2a 100644
---- a/drivers/ieee1394/ohci1394.c
-+++ b/drivers/ieee1394/ohci1394.c
-@@ -580,6 +580,7 @@ static void ohci_initialize(struct ti_oh
- 		  OHCI1394_isochRx |
- 		  OHCI1394_isochTx |
- 		  OHCI1394_postedWriteErr |
-+		  OHCI1394_cycleTooLong |
- 		  OHCI1394_cycleInconsistent);
- 
- 	/* Enable link */
-@@ -2386,6 +2387,15 @@ static irqreturn_t ohci_irq_handler(int 
- 		PRINT(KERN_ERR, "physical posted write error");
- 		/* no recovery strategy yet, had to involve protocol drivers */
- 	}
-+	if (event & OHCI1394_cycleTooLong) {
-+		if(printk_ratelimit())
-+			PRINT(KERN_WARNING, "isochronous cycle too long");
-+		else
-+			DBGMSG("OHCI1394_cycleTooLong");
-+		reg_write(ohci, OHCI1394_LinkControlSet, 
-+			  OHCI1394_LinkControl_CycleMaster);
-+		event &= ~OHCI1394_cycleTooLong;
-+	}
- 	if (event & OHCI1394_cycleInconsistent) {
- 		/* We subscribe to the cycleInconsistent event only to
- 		 * clear the corresponding event bit... otherwise,
-
---Boundary-00=_xcmIEwAaO5KQiyQ--
+I do not believe this is really a problem for the design of asynchronous 
+transaction handling in raw1394. The libavc1394 patch you sent is really a 
+bug fix for some interaction between libraw1394 and libavc1394 more so than a 
+workaround to the above. I claim this because I think a response subaction  
+could be delivered or arrive later than the request subaction of the AV/C 
+response and create the out-of-order condition as well. But I could be wrong; 
+I do not spend a whole of time in the these depths of 1394.
 
 
 
