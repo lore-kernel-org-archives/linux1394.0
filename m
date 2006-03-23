@@ -1,39 +1,34 @@
-Message-ID: <4422DD6B.5010807@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
+From: Jean-Baptiste MUR <jeanbaptiste@maunakeatech.com>
+Subject: Re: Patch proposal ("cycle too long" problem)
+References: <200603131929.06692.jeanbaptiste@maunakeatech.com> <200603171436.28772.jeanbaptiste@maunakeatech.com> <441B3553.70604@s5r6.in-berlin.de>
+In-Reply-To: <441B3553.70604@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: list_del or list_del_init?
+Message-Id: <200603231036.22283.jeanbaptiste@maunakeatech.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Mar 23 09:40:09 2006
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Thu Mar 23 01:37:01 2006
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-According to the "linux device drivers" book, p297:
-(/Linux Device Drivers 3d edition/, by Jonathan Corbet, 
-http://lwn.net/Kernel/LDD3/)
+On Friday 17 March 2006 23:16, Stefan Richter wrote:
+> Jean-Baptiste Mur wrote:
+> > I have made more tests and no there's no bus reset before this event. 
+> > Moreover, I have only one device on the bus which sends 2240 bytes long 
+> > isochronous packets (+12 bytes for header and CRCs). This means that only 
+> > about 45 us of the 100 us allowed time slice are used at 400 MHz.
+> 
+> How frequently does the cycle too long interrupt occur?
 
-"list_del(struct list_head *entry);
-list_del_init(struct list_head *entry);
-The given entry is removed from the list. If the entry might ever be 
-reinserted
-into another list, you should use list_del_init, which reinitializes the 
-linked list
-pointers."
+It's not regular. Sometimes I can have 3 or more interrupts in less than 2 minutes. 
+And other times, I could have none during half one hour. Perhaps it's my firewire 
+peripheral (the microscope) which is faulty : it's more like a "prototype" than a market 
+product.
 
-therefore in raw1394.c __queue_complete_req(struct pending_request *req)
-
-list_del(&req->list);
-
-should become:
-    list_del_init(&req->list);
-
-because the item is added to a new list:
-    list_add_tail(&req->list, &fi->req_complete);
-
-Does remark this make sense?
-
-Pieter
+Jean-Baptiste MUR
 
 
 
