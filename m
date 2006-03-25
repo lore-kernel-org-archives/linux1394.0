@@ -1,54 +1,58 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] video1394: be quiet
-Message-ID: <20060326011025.GI9682@conscoop.ottawa.on.ca>
-References: <43FEE4C1.8020909@gentoo.org> <44061835.2010600@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <44061835.2010600@s5r6.in-berlin.de>
+Message-ID: <442531E9.7020204@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: list_del or list_del_init?
+References: <4422DD6B.5010807@joow.be>
+In-Reply-To: <4422DD6B.5010807@joow.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Mar 25 17:13:01 2006
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat Mar 25 04:07:01 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Daniel Drake <dsd@gentoo.org>, linux1394-devel@lists.sourceforge.net
+To: Pieter Palmers <pieterp@joow.be>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, Mar 01, 2006 at 10:55:01PM +0100, Stefan Richter wrote:
+Pieter Palmers wrote:
+> According to the "linux device drivers" book, p297:
+> (/Linux Device Drivers 3d edition/, by Jonathan Corbet, 
+> http://lwn.net/Kernel/LDD3/)
 > 
-> I can't voice an opinion here because I don't know the usage patterns of 
-> video1394. However while supporting sbp2 users I am sometimes needing 
-> more verbose debug logs from them (usually from layers below or above 
-> sbp2, not sbp2 itself). If these people are not in a position to compile 
-> their own kernel, they can't generate such logs. It'd be nice in such 
-> situations if log verbosity could be raised via module load parameter or 
-> sysfs.
+> "list_del(struct list_head *entry);
+> list_del_init(struct list_head *entry);
+> The given entry is removed from the list. If the entry might ever be 
+> reinserted into another list, you should use list_del_init, which
+> reinitializes the linked list pointers."
 
-Yeah.  I got about halfway through a patch to do that a while ago, but
-then ran out of time and forgot about it.  It's still on my (extensive)
-list of things to do.
+list_del and list_del_init actually do not differ that much. Unlike 
+list_del, list_del_init not only removes the entry from a list, it also 
+makes the removed entry appear like a new empty list. This allows to 
+subsequently run list operations on the removed entry. list_del_init is 
+also supposedly safe to run concurrently with list_empty_careful.
 
-Cheers,
-Jody
+As far as I can see, there is no problem to add an entry to a list if 
+the entry was previously removed from a list with list_del. Of course 
+adding it to the list has to be protected from concurrent list 
+operations since the list is in an undefined state during the addition.
 
-> Note however that I (a) don't know if above messages from video1394 fall 
-> into a similar category and (b) don't advocate to bloat stock kernels 
-> with dormant debug logging capability, let alone always-on debug logging.
-> -- 
-> Stefan Richter
-> -=====-=-==- --== ----=
-> http://arcgraph.de/sr/
+> therefore in raw1394.c __queue_complete_req(struct pending_request *req)
 > 
+> list_del(&req->list);
 > 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by xPML, a groundbreaking scripting language
-> that extends applications into web and mobile media. Attend the live webcast
-> and join the prime developer group breaking into this new coding territory!
-> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=110944&bid=241720&dat=121642
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> should become:
+>    list_del_init(&req->list);
+> 
+> because the item is added to a new list:
+>    list_add_tail(&req->list, &fi->req_complete);
+> 
+> Does remark this make sense?
 
+The current code is safe by virtue of fi->reqlists_lock. list_add_tail 
+itself is unaffected by the invalid content of the entry that is to be 
+added.
 -- 
+Stefan Richter
+-=====-=-==- --== ==--=
+http://arcgraph.de/sr/
 
 
 
