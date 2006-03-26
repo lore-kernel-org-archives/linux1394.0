@@ -1,66 +1,105 @@
-From: Brent Casavant <bcasavan@sgi.com>
-Reply-To: Brent Casavant <bcasavan@sgi.com>
-Subject: ISO receive drops first packet
-Message-ID: <20060327185648.U72605@chenjesu.americas.sgi.com>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update] ieee1394: save RAM by using a single tlabel for
+ broadcast transactions
+In-Reply-To: <tkrat.9112ad50e0472b1d@s5r6.in-berlin.de>
+Message-ID: <tkrat.1559801716633df8@s5r6.in-berlin.de>
+References: <tkrat.9112ad50e0472b1d@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 27 17:30:08 2006
-Content-Type: TEXT/PLAIN; charset=US-ASCII
+Date: Sun Mar 26 15:53:05 2006
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@modernduck.com>
 
-Hello,
+ieee1394: save RAM by using a single tlabel for broadcast transactions
 
-I'm encountering an anomaly during ISO reception that I hope somebody
-else can validate, or tell me I'm crazy.
+Since broadcast transactions are already complete when the request has
+been sent, the same transaction label can be reused all over again, see
+IEEE 1394 7.3.2.5 and 6.2.4.3.  Therefore we can reduce the footprint
+of struct hpsb_host by the size of one struct hpsb_tlabel_pool.
 
-I wrote a test program to send and receive a file via ISO packets.
-I've cabled two 1394b cards back-to-back to perform this testing,
-transmitting from one and receiving on the other, in the same system.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/hosts.h                 |   18 +++++++++---------
+ drivers/ieee1394/ieee1394_transactions.c |   10 ++++++++--
+ 2 files changed, 17 insertions(+), 11 deletions(-)
 
-I'm using PACKET_PER_BUFFER mode and irq_interval=0 at the receiver,
-and buf_packets=1 at the transmitter, only to simplify debugging.
+Applies after patch "ieee1394: support for slow links or slow 1394b phy
+ports" for nicer code but does not depend on it functionality-wise.
 
-The strange behavior I observe is that the receive handler will not
-be called until at least one packet arrives at the receiving end
-without the sync bit set.  After such a packet is received, all
-remaining packets are received as expected.
+Patch update: Broadcast transactions are unlikely().
 
-To be clear, the following packet sequence seems to cause incorrect
-behavior:
+Index: linux-2.6.16/drivers/ieee1394/hosts.h
+===================================================================
+--- linux-2.6.16.orig/drivers/ieee1394/hosts.h	2006-03-26 20:24:52.000000000 +0200
++++ linux-2.6.16/drivers/ieee1394/hosts.h	2006-03-26 20:24:52.000000000 +0200
+@@ -30,14 +30,14 @@ struct hpsb_host {
+ 
+ 	unsigned char iso_listen_count[64];
+ 
+-	int node_count;     /* number of identified nodes on this bus */
+-	int selfid_count;   /* total number of SelfIDs received */
+-	int nodes_active;   /* number of nodes with active link layer */
+-	u8 speed[63];       /* speed between each node and local node */
+-
+-	nodeid_t node_id;   /* node ID of this host */
+-	nodeid_t irm_id;    /* ID of this bus' isochronous resource manager */
+-	nodeid_t busmgr_id; /* ID of this bus' bus manager */
++	int node_count;      /* number of identified nodes on this bus */
++	int selfid_count;    /* total number of SelfIDs received */
++	int nodes_active;    /* number of nodes with active link layer */
++	u8 speed[ALL_NODES]; /* speed between each node and local node */
++
++	nodeid_t node_id;    /* node ID of this host */
++	nodeid_t irm_id;     /* ID of this bus' isochronous resource manager */
++	nodeid_t busmgr_id;  /* ID of this bus' bus manager */
+ 
+ 	/* this nodes state */
+ 	unsigned in_bus_reset:1;
+@@ -56,7 +56,7 @@ struct hpsb_host {
+ 	struct csr_control csr;
+ 
+ 	/* Per node tlabel pool allocation */
+-	struct hpsb_tlabel_pool tpool[64];
++	struct hpsb_tlabel_pool tpool[ALL_NODES];
+ 
+ 	struct hpsb_host_driver *driver;
+ 
+Index: linux-2.6.16/drivers/ieee1394/ieee1394_transactions.c
+===================================================================
+--- linux-2.6.16.orig/drivers/ieee1394/ieee1394_transactions.c	2006-03-26 20:24:45.000000000 +0200
++++ linux-2.6.16/drivers/ieee1394/ieee1394_transactions.c	2006-03-27 01:39:56.000000000 +0200
+@@ -136,8 +136,11 @@ int hpsb_get_tlabel(struct hpsb_packet *
+ {
+ 	unsigned long flags;
+ 	struct hpsb_tlabel_pool *tp;
++	int n = NODEID_TO_NODE(packet->node_id);
+ 
+-	tp = &packet->host->tpool[packet->node_id & NODE_MASK];
++	if (unlikely(n == ALL_NODES))
++		return 0;
++	tp = &packet->host->tpool[n];
+ 
+ 	if (irqs_disabled() || in_atomic()) {
+ 		if (down_trylock(&tp->count))
+@@ -175,8 +178,11 @@ void hpsb_free_tlabel(struct hpsb_packet
+ {
+ 	unsigned long flags;
+ 	struct hpsb_tlabel_pool *tp;
++	int n = NODEID_TO_NODE(packet->node_id);
+ 
+-	tp = &packet->host->tpool[packet->node_id & NODE_MASK];
++	if (unlikely(n == ALL_NODES))
++		return;
++	tp = &packet->host->tpool[n];
+ 
+ 	BUG_ON(packet->tlabel > 63 || packet->tlabel < 0);
+ 
 
-	Packet	Sync set?	Receive handler invoked?
-	1	Yes		No
-	2	No		Yes
-	3	No		Yes
-	...	...		...
-	
-Whereas this sequence seems to invoke "correct" behavior (from
-the perspective of the test program waiting to see a sync bit set
-before processing packet contents):
 
-	Packet	Sync set?	Receive handler invoked?
-	0	No		Yes
-	1	Yes		Yes
-	2	No		Yes
-	3	No		Yes
-	...	...		...
-
-It seems that changing the sense of the sync bit (i.e. setting *sy=0
-for the first packet, *sy=1 for the rest) would solve this problem,
-but I don't see such a behavior documented anywhere.  Do I require
-enlightenment?
-
-This is with top-of-tree libraw1394 and Linux 2.6.16-rc6.
-
-Thanks,
-Brent Casavant
-
--- 
-Brent Casavant                          All music is folk music.  I ain't
-bcasavan@sgi.com                        never heard a horse sing a song.
-Silicon Graphics, Inc.                    -- Louis Armstrong
 
 
 
