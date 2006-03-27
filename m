@@ -1,34 +1,45 @@
 From: Brent Casavant <bcasavan@sgi.com>
 Reply-To: Brent Casavant <bcasavan@sgi.com>
 Subject: Re: ISO receive drops first packet
-In-Reply-To: <20060327193622.R72605@chenjesu.americas.sgi.com>
-Message-ID: <20060327195459.E72605@chenjesu.americas.sgi.com>
+In-Reply-To: <20060327185648.U72605@chenjesu.americas.sgi.com>
+Message-ID: <20060327193622.R72605@chenjesu.americas.sgi.com>
 References: <20060327185648.U72605@chenjesu.americas.sgi.com>
- <20060327193622.R72605@chenjesu.americas.sgi.com>
 MIME-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Mar 27 18:02:14 2006
+Date: Mon Mar 27 17:40:18 2006
 Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-OK, sorry to waste everyone's time.
+On Mon, 27 Mar 2006, Brent Casavant wrote:
 
-What I failed to recognize is that the OHCI driver (can't speak to
-others) uses the sync flag as a context matching value.  I had assumed
-that it was passed through opaquely by the software stack, which it is
-not.
+> To be clear, the following packet sequence seems to cause incorrect
+> behavior:
+> 
+> 	Packet	Sync set?	Receive handler invoked?
+> 	1	Yes		No
+> 	2	No		Yes
+> 	3	No		Yes
+> 	...	...		...
 
-Compound that with setting sync=0 in my call raw1394_iso_recv_start(),
-not having seen any documentation to the contrary, and it produced
-exactly the behavior I described.
+Oh, I forgot to mention, and to be clear, the following sequence also
+appears to cause incorrect behavor:
 
-Are patches to the documentation accepted?  I've learned a few hard-won
-lessons the past few days (such as the above), and I'd like to contribute
-some updates that should help clarify various points.
+ 	Packet	Sync set?	Receive handler invoked?
+	...	Yes		No
+	0	Yes		No
+ 	1	Yes		No
+ 	2	No		Yes
+ 	3	No		Yes
+ 	...	...		...
 
-Again, sorry for the noise,
+And finally, if it matters, this is using OHCI host controllers.  From lspci:
+
+01:02.0 FireWire (IEEE 1394): Texas Instruments TSB82AA2 IEEE-1394b Link Layer Controller (rev 01)
+02:02.0 FireWire (IEEE 1394): Texas Instruments TSB82AA2 IEEE-1394b Link Layer Controller (rev 01)
+
+Thanks,
 Brent
 
 -- 
