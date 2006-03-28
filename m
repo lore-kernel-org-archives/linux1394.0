@@ -1,83 +1,59 @@
-Message-ID: <442AB4A8.8070307@alma.ch>
-From: Mi <mi.lists@alma.ch>
+Message-ID: <B24387D33D980A478A2BE113479D3D46C2CF60@SERVER-FILE-4>
+From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
+Subject: RE: kernel 2.6.12.4 CSR_BROADCAST_CHANNEL problem
 MIME-Version: 1.0
-Subject: Maxtor drive doesn't wake from sleep
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Mar 29 08:24:01 2006
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue Mar 28 02:54:05 2006
+Content-Type: text/plain;
+	charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: 'Stefan Richter' <stefanr@s5r6.in-berlin.de>
+Cc: "'linux1394-devel@lists.sourceforge.net'" <linux1394-devel@lists.sourceforge.net>
 
-Hello,
+Hi Stefan,
 
-I have 3 external firewire Maxtor One Touch III drives, which appear to 
-go into a "sleep" state after between one and two hours, and cannot be 
-accessed after that.
+>> there is just the Linux PC that acts as IRM and it does not respond to 
+>> asynchronous requests anymore. The funny thing is that writerequests from
+the 
+>> PC are sent to the bus properly. 
+>> I think I'll need some more investigation and testing. If you have an
+idea
+>> please let me know.
 
-After a lot of searches and tests, I have found a few clues, but still 
-wonder why they don't wake up automatically as needed. Is there anything 
-I can do to my system so that it "Just Works"? Is this a known problem?
+> One thing to do is of course to compile for verbose debug logging. You 
+> could also start just with debug messages from ohci1394's interrupt 
+...
 
-To have the drive re-appear, I found I can
+We did some "progress" regarding this problem. Actually, it did solve it but
+we see
+now a:
 
-   rmmod sbp2
-   modprobe sbp2
+ohci1394: fw-host1: Unexpected tcode 0x8(0x827f8180) in AR ctx=0, length=-1:
+dma prg stopped
+ohci1394: fw-host1: Unexpected tcode 0x8(0x827f8180) in AR ctx=0, length=-1:
+dma prg stopped
+ohci1394: fw-host2: Unexpected tcode 0x8(0x8e8f8f8f) in AR ctx=0, length=-1:
+dma prg stopped
+ohci1394: fw-host2: Unexpected tcode 0x8(0x8e8f8f8f) in AR ctx=0, length=-1:
+dma prg stopped
 
-and I later found scsi-spin which is also able to wake up the drive:
+I far as I can see it should never occour since a wrong tcode wrong be
+bounced by the 
+ohci controller itself during the CRC check (the actual async package is
+verified on the bus). 
+Therfore the only possibility to make this behaviour occour is a wrong SMP
+context switching.
+The PC is a dual dual core 64 bit system ... hence 4 CPU's at one (big SMP
+load). I checked
+the locking in ohci1394. Actually, I couldn't find a problem in the first
+shot. I'll do some
+more reviewing regarding this in the next days.
+Currently, it seems to me that the async receive context is switched to some
+scrambled memory. 
 
-   scsi-spin -u /dev/sdd
-
-But since these drives are on a server and suposed to be mounted with 
-automount, these manual steps to wake them are nt much help.
-
-Note that there is absolutely nothing in the logs when the drive goes to 
-sleep. Only errors when I try to access them:
-
-    kernel: Device sdd not ready.
-    kernel: end_request: I/O error, dev sdd, sector 0
-
-
-My system is Debian stable (Sarge / 3.1) with kernel 2.6:
-
- # uname -a
- Linux gc 2.6.8-2-686 #1 Tue Aug 16 13:22:48 UTC 2005 i686 GNU/Linux
-
-In case it's relevant, the Firewire card is
-
-  0000:02:02.0 FireWire (IEEE 1394): Texas Instruments TSB82AA2 
-IEEE-1394b Link Layer Controller (rev 01) (prog-if 10 [OHCI])
-        Subsystem: Timedia Technology Co Ltd: Unknown device 3110
-        Flags: bus master, medium devsel, latency 32, IRQ 209
-        Memory at fe9ff800 (32-bit, non-prefetchable) [size=2K]
-        Memory at fe9f8000 (32-bit, non-prefetchable) [size=16K]
-        Capabilities: [44] Power Management version 2
-
-and an excerpt from lsmod (I kept the loaded modules which looked 
-relevant + the ones I didn't know):
-
-sbp2                   24392  0
-ohci1394               35492  0
-ieee1394              111512  2 sbp2,ohci1394
-shpchp                101900  0
-pciehp                 99020  0
-pci_hotplug            34640  2 shpchp,pciehp
-ide_scsi               17412  0
-capability              4520  0
-commoncap               7232  1 capability
-mbcache                 9348  2 ext2,ext3
-sd_mod                 21728  11
-scsi_mod              125228  5 sbp2,aic79xx,ide_scsi,sd_mod,aic7xxx
-
-
-I don't know how to find out the module versions, but they are the 
-modules which come with that stock Debian kernel.
-
-
-Thanks for any help
-
-M
-
+best regards
+Matthias
 
 
 
