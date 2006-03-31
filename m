@@ -1,42 +1,56 @@
-Message-ID: <442E4FC8.3060305@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Fw: 2.6.16.1 (1) vs ieee1394 (0)  HELP! (I told the missus I
- could do this)
-References: <20060331181814.60b65ea3.akpm@osdl.org>
-In-Reply-To: <20060331181814.60b65ea3.akpm@osdl.org>
+From: Gene Heskett <gene.heskett@verizon.net>
+Subject: Re: Welcome to the "linux1394-devel" mailing list
+In-reply-to: <20060401041843.E3D6517593@sc8-sf-spam2.sourceforge.net>
+Reply-to: gene.heskett@verizononline.net
+Message-id: <200604010107.02317.gene.heskett@verizon.net>
+MIME-version: 1.0
+References: <20060401041843.E3D6517593@sc8-sf-spam2.sourceforge.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr  1 02:05:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri Mar 31 22:08:00 2006
+Content-type: text/plain; charset=us-ascii
+Content-transfer-encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Gene Heskett <gene.heskett@verizon.net>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> Date: Fri, 31 Mar 2006 18:12:26 -0500
-> From: Gene Heskett <gene.heskett@verizon.net>
-> To: linux kernel mailing list <linux-kernel@vger.kernel.org>
-...
-> its blank and kino is locked up, needing kde's emergency kill 
-> the process to kill it when I click on the closing x.
-...
-> Mar 31 17:31:28 coyote kernel: ohci1394: fw-host0: Waking dma ctx=0 ... 
-> processing is probably too slow
-...
-> The last time I ran this config to do some movie editing of a wedding, 
-> along about June of last year, it all Just Worked.
-...
+On Friday 31 March 2006 23:18, 
+linux1394-devel-request@lists.sourceforge.net wrote:
 
-If it is a kernel regression, then it may have happened already after 
-2.6.12 = before 2.6.13. That is, there were two or three users who 
-reported a post 2.6.12 regression of isochronous transmission which has 
-not been debugged yet. I don't know if reception is similarly affected.
+I hope the mailing list itself doesn't suffer this fate at spamassassins 
+hands.
 
-(I don't run any isochronous applications myself.)
+>Spam detection software, running on the system "coyote.coyote.den",
+> has identified this incoming email as possible spam.  The original
+> message has been attached to this so you can view it (if it isn't
+> spam) or label similar future email.  If you have any questions, see
+>the administrator of that system for details.
+>
+>Content preview:  Welcome to the linux1394-devel@lists.sourceforge.net
+>  mailing list! Messages to the list are limited to 50kB. If you have
+>  bigger files to share, please put them up for download somewhere and
+>  send the URL instead. [...]
+>
+>Content analysis details:   (7.1 points, 5.0 required)
+>
+> pts rule name              description
+>---- ----------------------
+> -------------------------------------------------- 1.0 NO_REAL_NAME  
+>         From: does not include a real name 2.6 HELO_DYNAMIC_IPADDR2  
+> Relay HELO'd using suspicious hostname (IP addr 2)
+> 2.0 BAYES_80               BODY: Bayesian spam probability is 80 to
+> 95% [score: 0.8100]
+> 1.6 RCVD_IN_BL_SPAMCOP_NET RBL: Received via a relay in
+> bl.spamcop.net [Blocked - see
+> <http://www.spamcop.net/bl.shtml?66.35.250.225>]
+
 -- 
-Stefan Richter
--=====-=-==- -=-- ----=
-http://arcgraph.de/sr/
+Cheers, Gene
+People having trouble with vz bouncing email to me should add the word
+'online' between the 'verizon', and the dot which bypasses vz's
+stupid bounce rules.  I do use spamassassin too. :-)
+Yahoo.com and AOL/TW attorneys please note, additions to the above
+message by Gene Heskett are:
+Copyright 2006 by Maurice Eugene Heskett, all rights reserved.
 
 
 
