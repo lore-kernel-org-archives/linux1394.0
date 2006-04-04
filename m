@@ -1,69 +1,30 @@
-Message-ID: <4433EC88.6030605@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
-Subject: [patch] libavc1394 fix for improper handling of INTERIM responses
-Content-Type: multipart/mixed;
- boundary="------------020009020708060600070400"
+From: Greg KH <greg@kroah.com>
+Subject: Re: [stable] [PATCH] sbp2: fix spinlock recursion
+Message-ID: <20060404221318.GH6150@kroah.com>
+References: <tkrat.11bf8809a766b402@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <tkrat.11bf8809a766b402@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr  5 09:13:07 2006
+Date: Tue Apr  4 15:15:08 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Linus Torvalds <torvalds@osdl.org>, Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, stable@kernel.org, linux-kernel@vger.kernel.org
 
-This is a multi-part message in MIME format.
---------------020009020708060600070400
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+On Sat, Apr 01, 2006 at 09:11:41PM +0200, Stefan Richter wrote:
+> sbp2util_mark_command_completed takes a lock which was already taken by
+> sbp2scsi_complete_all_commands.  This is a regression in Linux 2.6.15.
+> Reported by Kristian Harms at
+> https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=187394
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-The response data of a response after an INTERIM response is discarded 
-in the receive handler. this patch fixes this.
+queued to -stable, thanks.
 
-Pieter
+greg k-h
 
---------------020009020708060600070400
-Content-Type: text/x-patch;
- name="interim.patch"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="interim.patch"
-
-? .deps
-? .libs
-? Makefile
-? Makefile.in
-? avc1394_internal.lo
-? avc1394_simple.lo
-? avc1394_vcr.lo
-? interim.patch
-? libavc1394.la
-Index: avc1394_simple.c
-===================================================================
-RCS file: /cvsroot/libavc1394/libavc1394/libavc1394/avc1394_simple.c,v
-retrieving revision 1.19
-diff -u -r1.19 avc1394_simple.c
---- avc1394_simple.c	23 Mar 2006 07:04:58 -0000	1.19
-+++ avc1394_simple.c	5 Apr 2006 16:12:21 -0000
-@@ -129,6 +129,9 @@
- #ifdef DEBUG
- 				fprintf(stderr,"INTERIM\n");
- #endif
-+				response = 0;
-+				fr.length = 0;
-+
- 				if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
- 					if (raw1394_poll.revents & POLLIN) {
- 						raw1394_loop_iterate(handle);
-@@ -212,6 +215,9 @@
- #ifdef DEBUG
- 				fprintf(stderr,"INTERIM\n");
- #endif
-+				response = NULL;
-+				fr->length = 0;
-+
- 				if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
- 					if (raw1394_poll.revents & POLLIN) {
- 						raw1394_loop_iterate(handle);
-
---------------020009020708060600070400--
 
 
 
