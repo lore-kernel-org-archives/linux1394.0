@@ -1,35 +1,69 @@
-From: Gene Heskett <gene.heskett@verizon.net>
-Subject: Re: [patch] libavc1394 fix for improper handling of INTERIM responses
-In-reply-to: <4433EC88.6030605@joow.be>
-Reply-to: gene.heskett@verizononline.net
-Message-id: <200604061001.47606.gene.heskett@verizon.net>
-MIME-version: 1.0
-References: <4433EC88.6030605@joow.be>
+Message-ID: <4433EC88.6030605@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
+Subject: [patch] libavc1394 fix for improper handling of INTERIM responses
+Content-Type: multipart/mixed;
+ boundary="------------020009020708060600070400"
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Apr  6 07:03:04 2006
-Content-type: text/plain; charset=us-ascii
-Content-transfer-encoding: 7bit
-Content-disposition: inline
+Date: Wed Apr  5 09:13:07 2006
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
 
-On Wednesday 05 April 2006 12:12, Pieter Palmers wrote:
->The response data of a response after an INTERIM response is discarded
->in the receive handler. this patch fixes this.
->
->Pieter
+This is a multi-part message in MIME format.
+--------------020009020708060600070400
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 
-But will it make my Sony DCR-TVR460 camera work again?  It been busted 
-since 2.6.13-rc1.
+The response data of a response after an INTERIM response is discarded 
+in the receive handler. this patch fixes this.
 
--- 
-Cheers, Gene
-People having trouble with vz bouncing email to me should add the word
-'online' between the 'verizon', and the dot which bypasses vz's
-stupid bounce rules.  I do use spamassassin too. :-)
-Yahoo.com and AOL/TW attorneys please note, additions to the above
-message by Gene Heskett are:
-Copyright 2006 by Maurice Eugene Heskett, all rights reserved.
+Pieter
+
+--------------020009020708060600070400
+Content-Type: text/x-patch;
+ name="interim.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="interim.patch"
+
+? .deps
+? .libs
+? Makefile
+? Makefile.in
+? avc1394_internal.lo
+? avc1394_simple.lo
+? avc1394_vcr.lo
+? interim.patch
+? libavc1394.la
+Index: avc1394_simple.c
+===================================================================
+RCS file: /cvsroot/libavc1394/libavc1394/libavc1394/avc1394_simple.c,v
+retrieving revision 1.19
+diff -u -r1.19 avc1394_simple.c
+--- avc1394_simple.c	23 Mar 2006 07:04:58 -0000	1.19
++++ avc1394_simple.c	5 Apr 2006 16:12:21 -0000
+@@ -129,6 +129,9 @@
+ #ifdef DEBUG
+ 				fprintf(stderr,"INTERIM\n");
+ #endif
++				response = 0;
++				fr.length = 0;
++
+ 				if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
+ 					if (raw1394_poll.revents & POLLIN) {
+ 						raw1394_loop_iterate(handle);
+@@ -212,6 +215,9 @@
+ #ifdef DEBUG
+ 				fprintf(stderr,"INTERIM\n");
+ #endif
++				response = NULL;
++				fr->length = 0;
++
+ 				if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {
+ 					if (raw1394_poll.revents & POLLIN) {
+ 						raw1394_loop_iterate(handle);
+
+--------------020009020708060600070400--
 
 
 
