@@ -1,91 +1,51 @@
+Message-ID: <44374FC0.3070507@s5r6.in-berlin.de>
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH] sbp2: remove manipulation of inquiry response
-Message-ID: <tkrat.d3b4470a9a767dd4@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [RFC: 2.6 patch] the overdue removal of RAW1394_REQ_ISO_{LISTEN,SEND}
+References: <20060406224706.GD7118@stusta.de>
+In-Reply-To: <20060406224706.GD7118@stusta.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr  8 11:47:09 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Fri Apr  7 22:55:03 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Adrian Bunk <bunk@stusta.de>
+Cc: scjody@modernduck.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-This code became ineffective a few Linux releases ago and is
-apparently not required anyway.
+Adrian Bunk wrote:
+> This patch contains the overdue removal of the RAW1394_REQ_ISO_SEND and 
+> RAW1394_REQ_ISO_LISTEN request types plus all support code for them.
+[...]
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+I am not familiar with the isochronous part of Linux' 1394 software 
+stack, so I can't comment whether there are high-profile applications 
+which still did not migrate away from this interface, or did so only 
+recently.
 
-Index: linux-2.6.17-rc1/drivers/ieee1394/sbp2.c
-===================================================================
---- linux-2.6.17-rc1.orig/drivers/ieee1394/sbp2.c	2006-04-08 09:43:33.000000000 +0200
-+++ linux-2.6.17-rc1/drivers/ieee1394/sbp2.c	2006-04-08 20:40:00.000000000 +0200
-@@ -2079,33 +2079,6 @@ static unsigned int sbp2_status_to_sense
- }
- 
- /*
-- * This function is called after a command is completed, in order to do any necessary SBP-2
-- * response data translations for the SCSI stack
-- */
--static void sbp2_check_sbp2_response(struct scsi_id_instance_data *scsi_id,
--				     struct scsi_cmnd *SCpnt)
--{
--	u8 *scsi_buf = SCpnt->request_buffer;
--
--	SBP2_DEBUG_ENTER();
--
--	if (SCpnt->cmnd[0] == INQUIRY && (SCpnt->cmnd[1] & 3) == 0) {
--		/*
--		 * Make sure data length is ok. Minimum length is 36 bytes
--		 */
--		if (scsi_buf[4] == 0) {
--			scsi_buf[4] = 36 - 5;
--		}
--
--		/*
--		 * Fix ansi revision and response data format
--		 */
--		scsi_buf[2] |= 2;
--		scsi_buf[3] = (scsi_buf[3] & 0xf0) | 2;
--	}
--}
--
--/*
-  * This function deals with status writes from the SBP-2 device
-  */
- static int sbp2_handle_status_write(struct hpsb_host *host, int nodeid, int destid,
-@@ -2444,13 +2417,6 @@ static void sbp2scsi_complete_command(st
- 	}
- 
- 	/*
--	 * Take care of any sbp2 response data mucking here (RBC stuff, etc.)
--	 */
--	if (SCpnt->result == DID_OK << 16) {
--		sbp2_check_sbp2_response(scsi_id, SCpnt);
--	}
--
--	/*
- 	 * If a bus reset is in progress and there was an error, complete
- 	 * the command as busy so that it will get retried.
- 	 */
-Index: linux-2.6.17-rc1/drivers/ieee1394/sbp2.h
-===================================================================
---- linux-2.6.17-rc1.orig/drivers/ieee1394/sbp2.h	2006-04-08 09:43:32.000000000 +0200
-+++ linux-2.6.17-rc1/drivers/ieee1394/sbp2.h	2006-04-08 20:40:00.000000000 +0200
-@@ -394,9 +394,8 @@ static int sbp2_link_orb_command(struct 
- static int sbp2_send_command(struct scsi_id_instance_data *scsi_id,
- 			     struct scsi_cmnd *SCpnt,
- 			     void (*done)(struct scsi_cmnd *));
--static unsigned int sbp2_status_to_sense_data(unchar *sbp2_status, unchar *sense_data);
--static void sbp2_check_sbp2_response(struct scsi_id_instance_data *scsi_id,
--				     struct scsi_cmnd *SCpnt);
-+static unsigned int sbp2_status_to_sense_data(unchar *sbp2_status,
-+					      unchar *sense_data);
- static void sbp2_parse_unit_directory(struct scsi_id_instance_data *scsi_id,
- 				      struct unit_directory *ud);
- static int sbp2_set_busy_timeout(struct scsi_id_instance_data *scsi_id);
+However I have a few remarks about this patch:
 
+  1. You are not only removing the two ioctls but also two EXPORTs and
+     their implementations, i.e. hpsb_listen_channel() and
+     hpsb_make_isopacket().
+     1.a  Nobody scheduled to remove these EXPORTs.
+     1.b  So far we moved unused ieee1394 EXPORTs into #if/#endif blocks
+          and let people reactivate them via kernel config.
 
+  2. If it will be decided to remove or hide the EXPORTs and
+     implementations, then the following should go as well:
+     2.a  EXPORT and implementation of hpsb_unlisten_channel()
+     2.b  struct member hpsb_host.iso_listen_count[]
+
+  3. These should go regardless of the EXPORTs matter:
+     struct members file_info.listen_channels, file_info.iso_buffer,
+     file_info.iso_buffer_length.
+
+Perhaps there is even *much* more code which becomes superfluous which I 
+am unable to identify now.
+-- 
+Stefan Richter
+-=====-=-==- -=-- -=---
+http://arcgraph.de/sr/
 
 
 
