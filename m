@@ -1,30 +1,27 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: [patch] libavc1394 fix for improper handling of INTERIM responses
-References: <4433EC88.6030605@joow.be> <200604061001.47606.gene.heskett@verizon.net>
-In-Reply-To: <200604061001.47606.gene.heskett@verizon.net>
+Message-ID: <4438070E.9000804@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200604081200.21457.dan@dennedy.org>
+Subject: Re: [RFC PATCH] sbp2: remove manipulation of inquiry response
+References: <tkrat.d3b4470a9a767dd4@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.d3b4470a9a767dd4@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr  8 12:06:02 2006
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Sat Apr  8 11:57:01 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, gene.heskett@verizononline.net
+To: linux-scsi@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thursday 06 April 2006 07:01, Gene Heskett wrote:
-> On Wednesday 05 April 2006 12:12, Pieter Palmers wrote:
-> >The response data of a response after an INTERIM response is discarded
-> >in the receive handler. this patch fixes this.
-> >
-> >Pieter
->
-> But will it make my Sony DCR-TVR460 camera work again?  It been busted
-> since 2.6.13-rc1.
+I wrote:
+> This code became ineffective a few Linux releases ago and is
+> apparently not required anyway.
 
-Hi Gene, I have been seeing your warning flags. I am using Kino and dvgrab on 
-2.6.15 just fine.
+PS: Of my SBP-2 devices, 3 of 3 CD-RWs and 3 of 7 HDDs report a SCSI 
+level of 0. With and without the patch.
+-- 
+Stefan Richter
+-=====-=-==- -=-- -=---
+http://arcgraph.de/sr/
 
 
 
