@@ -1,43 +1,56 @@
-Subject: Re: [RFC: 2.6 patch] the overdue removal of
-	RAW1394_REQ_ISO_{LISTEN,SEND}
-From: Andy Wingo <wingo@pobox.com>
-In-Reply-To: <200604081218.24544.dan@dennedy.org>
-References: <20060406224706.GD7118@stusta.de>
-	 <44374FC0.3070507@s5r6.in-berlin.de>  <200604081218.24544.dan@dennedy.org>
-Message-Id: <1144669360.6051.46.camel@localhost.localdomain>
-Mime-Version: 1.0
+Message-ID: <44395E36.3070501@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] sbp2: variable status FIFO address (fix login timeout)
+References: <tkrat.0b12744529e9c90b@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.0b12744529e9c90b@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 10 04:51:05 2006
-Content-Type: text/plain; charset="utf-8"
+Date: Sun Apr  9 12:21:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bcollins@debian.org
 
-Hi,
+I wrote on 2006-01-21:
+> Let the ieee1394 core select a suitable 1394 address range for sbp2's
+> status FIFO instead of using a fixed range. Since the core only selects
+> addresses which are guaranteed to be out of the "physical range" as per
+> OHCI 1.1, this patch also fixes an old bug:
+> 
+> OHCI controllers which implement a writeable PhysicalUpperBound register
+> included sbp2's status FIFO in the physical range. That way sbp2 was
+> never notified of a succesful login and always failed after timeout.
+> Affected OHCI host adapters include ALi and Fujitsu controllers.
+> 
+> As another side effect of this patch, the status FIFO is no longer
+> located in a range for which OHCI chips perform "posted writes". Each
+> status write now requires a response subaction. But since large data
+> transfers involve only few status writes, there is no measurable
+> decrease of I/O throughput. What's more, the status FIFO is now safe
+> from potential host bus errors. Nevertheless, posted writes could be
+> re-enabled by extensions to the ARM features of the 1394 stack.
 
-On Sat, 2006-04-08 at 12:18 -0700, Dan Dennedy wrote:
-> Unfortunately, gstreamer still uses legacy raw1394 iso interface
+In other words, status writes were performed as unified transactions 
+under Linux 2.6.15 and before and are now being performed as normal 
+transactions.
 
-The last time I looked at using the new raw1394 interface, libraw1394 in
-debian wasn't new enough. In my current dapper installation, the version
-is 0.10.1 -- the same as in debian unstable. This was uploaded last in
-November 2004.
+It turned out that this change may irritate Prolific PL-3507 based 
+devices: http://bugzilla.kernel.org/show_bug.cgi?id=6356
+When the bridge grants the login via write request to the PC's status 
+FIFO, it seems to insist on an ack_complete instead of ack_pending plus 
+a write response. With this status FIFO patch, the device in question 
+does not accept SCSI commands after it granted the login.
 
-Here are some bugs regarding the new version:
-https://launchpad.net/distros/ubuntu/+source/libraw1394/+bugs
-
-The ubuntu package maintainer is the same as the debian maintainer.
-
-Do what you want -- in GStreamer I can add conditional code so that it
-works against either version of the raw1394 interface, once I get a
-system with the newer libraw1394. We've had enough advance notice.
-
-Regards,
+I plan to put a series of patches together wich moves sbp2's status FIFO 
+back into an area suitable for unified transactions --- on OHCI hosts at 
+least. Is PCILynx able to complete incoming write requests as unified 
+transactions? Or more generally spoken, is there somewhere programming 
+information available for PCILynx? I found only a datasheet with 
+hardware information.
 -- 
-Andy Wingo
-http://wingolog.org/
-
+Stefan Richter
+-=====-=-==- -=-- -=--=
+http://arcgraph.de/sr/
 
 
 
