@@ -1,34 +1,51 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: libraw1394: handling incoming write requests?
-References: <200604110159.k3B1xV00031659@auster.physics.adelaide.edu.au>
-In-Reply-To: <200604110159.k3B1xV00031659@auster.physics.adelaide.edu.au>
+Message-ID: <443C3AC4.8090407@monom.org>
+From: Daniel Wagner <wagi@monom.org>
 MIME-Version: 1.0
-Message-Id: <200604111815.55659.dan@dennedy.org>
+Subject: Re: [patch] libavc1394 fix for improper handling of INTERIM responses
+References: <4433EC88.6030605@joow.be> <200604082037.30399.dan@dennedy.org>
+In-Reply-To: <200604082037.30399.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 11 18:17:02 2006
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Tue Apr 11 16:25:02 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jonathan Woithe <jwoithe@localhost>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Pieter Palmers <pieterp@joow.be>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Monday 10 April 2006 6:59 pm, Jonathan Woithe wrote:
-> I am currently working on user-space software to control a firewire device
-> and possibly will have the need to handle incoming async quadlet write
-> requests from remote nodes (although this is yet to be confirmed).  Is it
-> possible to do this using libraw1394 and if so, how?  From my reading the
-> libraw1394 docs appear to suggest that it can't be done.
+>> The response data of a response after an INTERIM response is discarded
+>> in the receive handler. this patch fixes this.
+> applied
 
-You can use the libraw1394 ARM (Address Range Mapping) feature. A good example 
-of how to use it can be found in libiec61883/src/plug.c. See the latter half 
-under the comment header "Local host plugs implementation."
+I'm still having problems with an interim response. The device first 
+sends interim and as next message the 'implemented/stable' response. I 
+have control over the device so I'm pretty sure what's the device is doing.
 
-The implementation uses lock rather than write, but you get the idea.
+In the debugger I see that the first response is correctly identified as 
+interim. As next (1), poll is executed and the next two condition are 
+true and the most inner if body is exectured (2).  Though it seems as 
+the correct response is never copied into the fcp_response struct 
+because the value of first quadlet in the response stays the same, it 
+just swapped big/little endian again. Then the while condition does not 
+hold anymore and the loop is terminated (3).
 
--- 
-+-DRD-+
+
+if (response != NULL) {
+   while (AVC1394_MASK_RESPONSE(response[0]) == 
+AVC1394_RESPONSE_INTERIM)  { // (3)
+     if ( poll( &raw1394_poll, 1, AVC1394_POLL_TIMEOUT) > 0 ) {    // (1)
+       if (raw1394_poll.revents & POLLIN) {
+         raw1394_loop_iterate(handle);
+         response = fr->data;
+         ntohl_block(response, fr->length);                        // (2)
+       }
+     }
+   }
+}
+
+I do not know where the problem is. Just wanted to report my findings.
+
+daniel
+
 
 
 
