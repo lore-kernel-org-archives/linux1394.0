@@ -1,31 +1,36 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200604120212.k3C2CGJQ005495@auster.physics.adelaide.edu.au>
-Subject: Re: libraw1394: handling incoming write requests?
-In-Reply-To: <200604111815.55659.dan@dennedy.org> from "Dan Dennedy" at Apr 11, 2006 06:15:55 PM
+From: Dan Dennedy <dan@dennedy.org>
+Subject: Re: libraw1394: access to iso cycle counter?
+References: <200604110201.k3B21Hc4031878@auster.physics.adelaide.edu.au>
+In-Reply-To: <200604110201.k3B21Hc4031878@auster.physics.adelaide.edu.au>
 MIME-Version: 1.0
+Message-Id: <200604111827.58706.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 11 19:09:01 2006
-Content-Type: text/plain; charset=us-ascii
+Date: Tue Apr 11 18:29:00 2006
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jonathan Woithe <jwoithe@localhost>
 
-Dan
-
-> On Monday 10 April 2006 6:59 pm, Jonathan Woithe wrote:
-> > I am currently working on user-space software to control a firewire device
-> > and possibly will have the need to handle incoming async quadlet write
-> > requests from remote nodes ...
+On Monday 10 April 2006 7:01 pm, Jonathan Woithe wrote:
+> Hi guys
 >
-> You can use the libraw1394 ARM (Address Range Mapping) feature. A good example 
-> of how to use it can be found in libiec61883/src/plug.c. See the latter half 
-> under the comment header "Local host plugs implementation."
+> Another libraw1394 question: is it possible for userspace to gain access
+> to the *current* value of the iso cycle timer?
 
-Excellent - thanks for the reference.  Most helpful.
+with libraw1394, you can perform a read against the local node id using, 
+quadlet_t buf;
+raw1394_read(handle, raw1394_get_local_id(handle), CSR_REGISTER_BASE | 
+CSR_CYCLE_TIME, 1, &buf);
 
-jonathan
+Also, the iso callbacks provide a cycle count, that can be useful for certain 
+things. I think reviewing the libiec61883 source code may be very helpful for 
+you to understand how to use libraw1394 ARM and iso.
 
+-- 
++-DRD-+
 
 
 
