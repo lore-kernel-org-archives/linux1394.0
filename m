@@ -1,90 +1,128 @@
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/7] ieee1394, ohci1394, sbp2: properties of address ranges
-Message-ID: <tkrat.54c24e630f030212@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Christoph Hellwig <hch@lst.de>
+Subject: [PATCH] ieee1394_core: switch to kthread API
+Message-ID: <20060414182620.GB20913@lst.de>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sat Apr 15 14:13:01 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Date: Fri Apr 14 11:27:00 2006
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jody McIntyre <scjody@modernduck.com>, Steve Kinneberg <kberg@pobox.com>
+To: scjody@modernduck.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+Signed-off-by: Christoph Hellwig <hch@lst.de>
 
-the following patches extend ieee1394's lowlevel API by adding
-two members to struct hpsb_host:  The upper bounds of the "low
-address space" and of the "middle address space" (OHCI terms).
-
-The "low address space" is nothing else than the range where
-physical DMA is performed by the host adapter (if it is capable
-and allowed to do so). The "middle address space" is where OHCI
-adapters perform "posted write", i.e. incoming write requests
-are immediately completed with ack_complete before the interrupt
-fires and the drivers get to see the data.  See OHCI 1.1 section
-1.5 for details.
-
-I suppose PCILynx and GP2Lynx do not implement anything like
-physical DMA and posted writes.  Therefore their respective
-drivers (pcilynx and Steve Kinneberg's gp2lynx driver) do not
-need to be adapted to the API change.
-
-Benefits of this patchset:
-
- - The hardwired, OHCI specific lower bound for the default
-   address range in hpsb_allocate_and_register_addrspace() is
-   replaced by a variable supplied by each host.
-
- - Protocol drivers which register ARM handlers do not have to
-   observe hardwired, OHCI specific boundaries anymore.
-
- - Sbp2's status FIFO is moved back into "posted write" area.
-   In order to make this work on all host adapters, I lowered
-   ohci1394's programmed physUpperBound to leave a gap for the
-   "middle address space".
-
- - Most importantly, sbp2 is now able to figure out by itself
-   whether physical DMA is enabled or not.  If not, sbp2
-   automatically registers its own ARM handlers for data
-   movement.  Recompilation with a mysterious config option is
-   no longer required.
-
-So, while at first this small API extension may sound like an
-overly OHCI dependent one, it actually enables us to get rid
-of the few OHCI specific constants that were sprinkled over
-the middle and upper 1394 subsystem layers.
-
-Diffstat of the whole bunch:
-
- drivers/ieee1394/highlevel.c          |    4 +-
- drivers/ieee1394/hosts.h              |    2 +
- drivers/ieee1394/ohci1394.c           |   13 ++++++-
- drivers/ieee1394/ohci1394.h           |    8 ++++
- drivers/ieee1394/sbp2.c               |   58 ++++++++++++++++------------------
- drivers/ieee1394/sbp2.h               |    2 -
- drivers/ieee1394/Kconfig              |    4 --
- arch/powerpc/configs/g5_defconfig     |    1
- arch/powerpc/configs/pmac32_defconfig |    1
- arch/powerpc/configs/ppc64_defconfig  |    1
- arch/ppc/configs/prep_defconfig       |    1
- 11 files changed, 52 insertions(+), 43 deletions(-)
-
-Don't worry, the arch/defconfig stuff is purely cosmetic.
-
-As usual, these patches apply on top of Linus' last -rc plus
-all previously posted 1394 patches (i.e. those in -mm as well
-as the few others that have not been merged yet).  But even
-though I am posting diffs against 2.6.17-rc1, I actually
-wrote and tested them on 2.6.16.x.
-
-(Steve, I assume I don't need to keep your Cc when posting the
-actual patches.)
--- 
-Stefan Richter
--=====-=-==- -=-- -====
-http://arcgraph.de/sr/
-
+Index: linux-2.6/drivers/ieee1394/ieee1394_core.c
+===================================================================
+--- linux-2.6.orig/drivers/ieee1394/ieee1394_core.c	2006-03-30 11:54:04.000000000 +0200
++++ linux-2.6/drivers/ieee1394/ieee1394_core.c	2006-04-14 15:48:09.000000000 +0200
+@@ -33,6 +33,7 @@
+ #include <linux/kdev_t.h>
+ #include <linux/skbuff.h>
+ #include <linux/suspend.h>
++#include <linux/kthread.h>
+ 
+ #include <asm/byteorder.h>
+ #include <asm/semaphore.h>
+@@ -997,10 +998,8 @@
+  * packets that have a "complete" function are sent here. This way, the
+  * completion is run out of kernel context, and doesn't block the rest of
+  * the stack. */
+-static int khpsbpkt_pid = -1, khpsbpkt_kill;
+-static DECLARE_COMPLETION(khpsbpkt_complete);
++static struct task_struct *khpsbpkt_thread;
+ static struct sk_buff_head hpsbpkt_queue;
+-static DECLARE_MUTEX_LOCKED(khpsbpkt_sig);
+ 
+ 
+ static void queue_packet_complete(struct hpsb_packet *packet)
+@@ -1011,9 +1010,7 @@
+ 	}
+ 	if (packet->complete_routine != NULL) {
+ 		skb_queue_tail(&hpsbpkt_queue, packet->skb);
+-
+-		/* Signal the kernel thread to handle this */
+-		up(&khpsbpkt_sig);
++		wake_up_process(khpsbpkt_thread);
+ 	}
+ 	return;
+ }
+@@ -1025,19 +1022,9 @@
+ 	void (*complete_routine)(void*);
+ 	void *complete_data;
+ 
+-	daemonize("khpsbpkt");
+-
+ 	current->flags |= PF_NOFREEZE;
+ 
+-	while (1) {
+-		if (down_interruptible(&khpsbpkt_sig)) {
+-			printk("khpsbpkt: received unexpected signal?!\n" );
+-			break;
+-		}
+-
+-		if (khpsbpkt_kill)
+-			break;
+-
++	while (!kthread_should_stop()) {
+ 		while ((skb = skb_dequeue(&hpsbpkt_queue)) != NULL) {
+ 			packet = (struct hpsb_packet *)skb->data;
+ 
+@@ -1048,9 +1035,12 @@
+ 
+ 			complete_routine(complete_data);
+ 		}
++
++		set_current_state(TASK_INTERRUPTIBLE );
++		schedule();
+ 	}
+ 
+-	complete_and_exit(&khpsbpkt_complete, 0);
++	return 0;
+ }
+ 
+ static int __init ieee1394_init(void)
+@@ -1065,10 +1055,10 @@
+ 		HPSB_ERR("Some features may not be available\n");
+ 	}
+ 
+-	khpsbpkt_pid = kernel_thread(hpsbpkt_thread, NULL, CLONE_KERNEL);
+-	if (khpsbpkt_pid < 0) {
++	khpsbpkt_thread = kthread_run(hpsbpkt_thread, NULL, "khpsbpkt");
++	if (IS_ERR(khpsbpkt_thread)) {
+ 		HPSB_ERR("Failed to start hpsbpkt thread!\n");
+-		ret = -ENOMEM;
++		ret = PTR_ERR(khpsbpkt_thread);
+ 		goto exit_cleanup_config_roms;
+ 	}
+ 
+@@ -1148,10 +1138,7 @@
+ release_chrdev:
+ 	unregister_chrdev_region(IEEE1394_CORE_DEV, 256);
+ exit_release_kernel_thread:
+-	if (khpsbpkt_pid >= 0) {
+-		kill_proc(khpsbpkt_pid, SIGTERM, 1);
+-		wait_for_completion(&khpsbpkt_complete);
+-	}
++	kthread_stop(khpsbpkt_thread);
+ exit_cleanup_config_roms:
+ 	hpsb_cleanup_config_roms();
+ 	return ret;
+@@ -1172,12 +1159,7 @@
+ 		bus_remove_file(&ieee1394_bus_type, fw_bus_attrs[i]);
+ 	bus_unregister(&ieee1394_bus_type);
+ 
+-	if (khpsbpkt_pid >= 0) {
+-		khpsbpkt_kill = 1;
+-		mb();
+-		up(&khpsbpkt_sig);
+-		wait_for_completion(&khpsbpkt_complete);
+-	}
++	kthread_stop(khpsbpkt_thread);
+ 
+ 	hpsb_cleanup_config_roms();
+ 
 
 
 
