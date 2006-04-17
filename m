@@ -1,58 +1,34 @@
-From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] sbp2: variable status FIFO address (fix login timeout)
-Message-ID: <20060418090323.GG5346@conscoop.ottawa.on.ca>
-References: <tkrat.0b12744529e9c90b@s5r6.in-berlin.de> <44395E36.3070501@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <44395E36.3070501@s5r6.in-berlin.de>
+Message-ID: <44447D8B.3070003@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Vendor_id and node_bus_match
+References: <4413F4E5.2040701@papillon.ru> <4414072C.4000706@s5r6.in-berlin.de> <4415064D.8060402@papillon.ru> <44426D6A.5060700@s5r6.in-berlin.de> <44436E18.4060608@papillon.ru> <44443022.5060903@s5r6.in-berlin.de> <44446857.60401@papillon.ru>
+In-Reply-To: <44446857.60401@papillon.ru>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 18 02:06:03 2006
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Mon Apr 17 22:49:02 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Rumjantsev Egor <rumjantsev@papillon.ru>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Apr 09, 2006 at 09:19:18PM +0200, Stefan Richter wrote:
+Rumjantsev Egor wrote:
+> a unit directory doesn't contains any vendor_id
 
-> I plan to put a series of patches together wich moves sbp2's status FIFO 
-> back into an area suitable for unified transactions --- on OHCI hosts at 
-> least. Is PCILynx able to complete incoming write requests as unified 
-> transactions?
+In this case, Linux 2.6 as well as (unmodified) Linux 2.4 would have a 
+vendor_id of 0 (i.e. no vendor_id) stored in the struct unit_directory. 
+You could locally change nodemgr_bus_match() to also compare the 
+node_entry's vendor_id if the unit_directory's vendor_id is 0.
 
-I don't remember :)
-
-> Or more generally spoken, is there somewhere programming 
-> information available for PCILynx? I found only a datasheet with 
-> hardware information.
-
-I can't find it on TI's site anymore, but I've been using
-scpa020a: PCILynx Functional Specification.  Google finds:
-http://www.nalanda.nitc.ac.in/industry/appnotes/Texas/analog/scpa020a.pdf
-
-There's also Initialization and Programming of the PCILynx Device:
-http://focus.ti.com/lit/an/slla023/slla023.pdf
-but I don't think I've ever used it :)
-
-Cheers,
-Jody
-
-> -- 
-> Stefan Richter
-> -=====-=-==- -=-- -=--=
-> http://arcgraph.de/sr/
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by xPML, a groundbreaking scripting language
-> that extends applications into web and mobile media. Attend the live webcast
-> and join the prime developer group breaking into this new coding territory!
-> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=110944&bid=241720&dat=121642
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
+             if ((id->match_flags & IEEE1394_MATCH_VENDOR_ID) &&
+-               id->vendor_id != ud->vendor_id)
++               id->vendor_id != (ud->vendor_id ?
++                                 ud->vendor_id : ud->ne->vendor_id))
+                     continue;
 -- 
+Stefan Richter
+-=====-=-==- -=-- =--=-
+http://arcgraph.de/sr/
 
 
 
