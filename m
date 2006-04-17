@@ -1,65 +1,59 @@
-From: Andrew Morton <akpm@osdl.org>
-Subject: Fw: [Bugme-new] [Bug 6400] New: IEEE1394 related freezes on ppc64
-Message-Id: <20060417123803.1b467564.akpm@osdl.org>
-Mime-Version: 1.0
+Message-ID: <44436E18.4060608@papillon.ru>
+From: Rumjantsev Egor <rumjantsev@papillon.ru>
+MIME-Version: 1.0
+Subject: Re: Vendor_id and node_bus_match
+References: <4413F4E5.2040701@papillon.ru> <4414072C.4000706@s5r6.in-berlin.de> <4415064D.8060402@papillon.ru> <44426D6A.5060700@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 17 12:39:02 2006
-Content-Type: text/plain; charset=US-ASCII
+Date: Mon Apr 17 03:20:19 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
+
+Stefan Richter wrote:
+> I had a look at linux-2.4.29/drivers/ieee1394/nodemgr.c now but did 
+> nowhere see that ne->vendor_id would be copied into ud->vendor_id. IOW I 
+> don't see hwy 2.4.29 and 2.6.14 could behave differently WRT ud->vendor_id.
+>
+It's a stange thing.....may be it was a compiler error
+I used following code:
+
+//the definition of id table and other driver's structs
+static struct ieee1394_device_id p1394_id[] = {
+	{
+			.match_flags = IEE1394_MATCH_VENDOR_ID | IEEE1394_MATCH_SPECIFIER_ID,
+			.vendor_id = MY_VENDOR & 0xFFFFFF,
+			.specifier_id = MY_SPEC & 0xFFFFFF
+	}
+};
+
+MODULE_DEVICE_TABLE(ieee1394, p1394_id);
+
+static struct hpsb_protocol_driver p1394_drv = {
+	.name = "P1394 Driver",
+	.id_table = p1394_id,
+	.probe = dev_probe,
+	.disconnect = dev_disc,
+}
+
+and my device was found with this match flags. But after that i've 
+changed the structure of driver's project because of there were a lot of 
+troubles with compiler. When i started this project i splitted sources 
+of driver on some small files and there were a lot of strange things 
+when i built the project for example some variables disappear in the 
+bulding phase and compiler didn't build the project.
+And when i concatenated source files to one file this troubles finished 
+but also my device didn't match with this matching flags. So i thing 
+that this situation was a compiler error. I use gcc 2.96
+
+> But not within a unit directory, does it?
+Yes, it does :)
 
 
-Begin forwarded message:
+-- 
+Egor Rumjantsev
 
-Date: Mon, 17 Apr 2006 11:58:35 -0700
-From: bugme-daemon@bugzilla.kernel.org
-To: bugme-new@lists.osdl.org
-Subject: [Bugme-new] [Bug 6400] New: IEEE1394 related freezes on ppc64
-
-
-http://bugzilla.kernel.org/show_bug.cgi?id=6400
-
-           Summary: IEEE1394 related freezes on ppc64
-    Kernel Version: 2.6.12
-            Status: NEW
-          Severity: normal
-             Owner: drivers_ieee1394@kernel-bugs.osdl.org
-         Submitter: ericvh@gmail.com
-
-
-Most recent kernel where this bug did not occur:
-Distribution: Ubuntu
-Hardware Environment: ppc64 (Apple G5)
-Software Environment: 
-Problem Description:
-
-I have experienced chronic freezes when using IEEE1394 on PPC64 kernels -- I
-don't seem to see these problems on 32-bit x86.  When the problem occurs the
-entire system freezes and I don't see anything in debug-output or syslog to clue
-me into the problem.
-
-The problem is most likely to occur when using an IEEE1394 camera (such as an
-Apple iSight).  Problem seems to occur rather quickly (within 5-10 minutes of
-activating the camera via GnomeMeeting or other application).
-
-I also have witnessed the problems with IEEE1394 connected storage (such as an
-iPod) -- although the problem typically takes longer to happen (3-4 hours).
-
-Perhaps some sort of a race condition complicated by large amounts of data transfer?
-
-I don't believe this is the same problem as Bug#6393 as I don't have the
-configuration it details.
-
-Steps to reproduce:
-
-Connect an IEEE1394 camera, access using Gnome Meeting, wait for system to go
-unresponsive (sorry I don't have a better reproduction procedure..I've had this
-problem for 2 years, and held off trying to find a better way to describe or
-fault isolate the problem).
-
-------- You are receiving this mail because: -------
-You are on the CC list for the bug, or are watching someone who is.
 
 
 
