@@ -1,11 +1,11 @@
 From: Jody McIntyre <scjody@modernduck.com>
 Subject: Re: [RFC: 2.6 patch] the overdue removal of RAW1394_REQ_ISO_{LISTEN,SEND}
-Message-ID: <20060418094828.GP5346@conscoop.ottawa.on.ca>
-References: <20060406224706.GD7118@stusta.de> <44374FC0.3070507@s5r6.in-berlin.de> <200604081218.24544.dan@dennedy.org> <443813C4.9090000@s5r6.in-berlin.de>
+Message-ID: <20060418094540.GO5346@conscoop.ottawa.on.ca>
+References: <20060406224706.GD7118@stusta.de> <44374FC0.3070507@s5r6.in-berlin.de> <200604081218.24544.dan@dennedy.org> <443813C4.9090000@s5r6.in-berlin.de> <443814AA.1040707@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <443813C4.9090000@s5r6.in-berlin.de>
+In-Reply-To: <443814AA.1040707@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 18 02:54:00 2006
+Date: Tue Apr 18 02:51:03 2006
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
@@ -13,34 +13,22 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net, Adrian Bunk <bunk@stusta.de>, linux-kernel@vger.kernel.org
 
-On Sat, Apr 08, 2006 at 09:49:24PM +0200, Stefan Richter wrote:
-> 
-> Then I suggest we adjust the date in 
-> Documentation/feature-removal-schedule.txt (increment by 1 year?) and 
-> also list kino and gstreamer as affected application programs there.
+On Sat, Apr 08, 2006 at 09:53:14PM +0200, Stefan Richter wrote:
 
-Done.
+> We should have added such warnings already to the kernel at the moment 
+> when the two ioctls went into feature-removal-schedule.txt.
+
+We originally decided just to put it into libraw1394.  I don't see the
+point of having it in two places, but I suppose it couldn't hurt.. I'll
+take a patch :)
 
 Cheers,
 Jody
 
-> 
-> It appears from grep'ing through the sources of Ekiga 2.0.1 that it does 
-> not access (lib)raw1394 by itself.
 > -- 
 > Stefan Richter
 > -=====-=-==- -=-- -=---
 > http://arcgraph.de/sr/
-> 
-> 
-> -------------------------------------------------------
-> This SF.Net email is sponsored by xPML, a groundbreaking scripting language
-> that extends applications into web and mobile media. Attend the live webcast
-> and join the prime developer group breaking into this new coding territory!
-> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=110944&bid=241720&dat=121642
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 -- 
 
