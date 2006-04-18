@@ -1,34 +1,48 @@
-Message-ID: <4444C556.2040709@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] sbp2: variable status FIFO address (fix login timeout)
-References: <tkrat.0b12744529e9c90b@s5r6.in-berlin.de> <44395E36.3070501@s5r6.in-berlin.de> <20060418090323.GG5346@conscoop.ottawa.on.ca>
-In-Reply-To: <20060418090323.GG5346@conscoop.ottawa.on.ca>
+From: Jody McIntyre <scjody@modernduck.com>
+Subject: Re: [RFC: 2.6 patch] the overdue removal of RAW1394_REQ_ISO_{LISTEN,SEND}
+Message-ID: <20060418094828.GP5346@conscoop.ottawa.on.ca>
+References: <20060406224706.GD7118@stusta.de> <44374FC0.3070507@s5r6.in-berlin.de> <200604081218.24544.dan@dennedy.org> <443813C4.9090000@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <443813C4.9090000@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 18 03:56:03 2006
+Date: Tue Apr 18 02:54:00 2006
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jody McIntyre <scjody@modernduck.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net, Adrian Bunk <bunk@stusta.de>, linux-kernel@vger.kernel.org
 
-Jody McIntyre wrote:
-> I've been using
-> scpa020a: PCILynx Functional Specification.  Google finds:
-> http://www.nalanda.nitc.ac.in/industry/appnotes/Texas/analog/scpa020a.pdf
+On Sat, Apr 08, 2006 at 09:49:24PM +0200, Stefan Richter wrote:
 > 
-> There's also Initialization and Programming of the PCILynx Device:
-> http://focus.ti.com/lit/an/slla023/slla023.pdf
-> but I don't think I've ever used it :)
+> Then I suggest we adjust the date in 
+> Documentation/feature-removal-schedule.txt (increment by 1 year?) and 
+> also list kino and gstreamer as affected application programs there.
 
-Thanks a lot. At first glance, chapter E.1 of scpa020a somehow looks
-like PCILynx can be programmed to do physical DMA. (And unified
-transactions along with it.) But I may be mistaken; I haven't yet
-started to really study this spec...
+Done.
+
+Cheers,
+Jody
+
+> 
+> It appears from grep'ing through the sources of Ekiga 2.0.1 that it does 
+> not access (lib)raw1394 by itself.
+> -- 
+> Stefan Richter
+> -=====-=-==- -=-- -=---
+> http://arcgraph.de/sr/
+> 
+> 
+> -------------------------------------------------------
+> This SF.Net email is sponsored by xPML, a groundbreaking scripting language
+> that extends applications into web and mobile media. Attend the live webcast
+> and join the prime developer group breaking into this new coding territory!
+> http://sel.as-us.falkag.net/sel?cmd=lnk&kid=110944&bid=241720&dat=121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
 -- 
-Stefan Richter
--=====-=-==- -=-- =--=-
-http://arcgraph.de/sr/
 
 
 
