@@ -1,138 +1,78 @@
 From: Jody McIntyre <scjody@modernduck.com>
-Subject: Re: [PATCH] ieee1394_core: switch to kthread API
-Message-ID: <20060418094141.GM5346@conscoop.ottawa.on.ca>
-References: <20060414182620.GB20913@lst.de>
+Subject: Re: [PATCH] sbp2: log number of supported concurrent logins
+Message-ID: <20060418094133.GJ5346@conscoop.ottawa.on.ca>
+References: <tkrat.1d610350100634f0@s5r6.in-berlin.de>
 Mime-Version: 1.0
-In-Reply-To: <20060414182620.GB20913@lst.de>
+In-Reply-To: <tkrat.1d610350100634f0@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 18 02:44:05 2006
+Date: Tue Apr 18 02:44:02 2006
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christoph Hellwig <hch@lst.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Apr 14, 2006 at 08:26:20PM +0200, Christoph Hellwig wrote:
+On Fri, Apr 14, 2006 at 03:05:30PM +0200, Stefan Richter wrote:
+> sbp2: log number of supported concurrent logins
 > 
-> Signed-off-by: Christoph Hellwig <hch@lst.de>
+> Since this is useful information, promote it from a debug macro to
+> a regular log message.  The message appears only if the user set
+> exclusive_login=0, therefore won't clutter the logs in normal use.
+> Also update the comment on exclusive_login.
 
-Applied, thanks.
+Applied.  Also added Lustre to the comment.
 
 Cheers,
 Jody
 
 > 
-> Index: linux-2.6/drivers/ieee1394/ieee1394_core.c
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+> 
+>  drivers/ieee1394/sbp2.c |   16 ++++++++--------
+>  1 files changed, 8 insertions(+), 8 deletions(-)
+> 
+> 
+> Index: linux-2.6.17-rc1/drivers/ieee1394/sbp2.c
 > ===================================================================
-> --- linux-2.6.orig/drivers/ieee1394/ieee1394_core.c	2006-03-30 11:54:04.000000000 +0200
-> +++ linux-2.6/drivers/ieee1394/ieee1394_core.c	2006-04-14 15:48:09.000000000 +0200
-> @@ -33,6 +33,7 @@
->  #include <linux/kdev_t.h>
->  #include <linux/skbuff.h>
->  #include <linux/suspend.h>
-> +#include <linux/kthread.h>
+> --- linux-2.6.17-rc1.orig/drivers/ieee1394/sbp2.c	2006-04-14 13:20:28.000000000 +0200
+> +++ linux-2.6.17-rc1/drivers/ieee1394/sbp2.c	2006-04-14 13:20:30.000000000 +0200
+> @@ -127,10 +127,12 @@ MODULE_PARM_DESC(max_sectors, "Change ma
+>   * talking to a single sbp2 device at the same time (filesystem coherency,
+>   * etc.). If you're running an sbp2 device that supports multiple logins,
+>   * and you're either running read-only filesystems or some sort of special
+> - * filesystem supporting multiple hosts (one such filesystem is OpenGFS,
+> - * see opengfs.sourceforge.net for more info), then set exclusive_login
+> - * to zero. Note: The Oxsemi OXFW911 sbp2 chipset supports up to four
+> - * concurrent logins.
+> + * filesystem supporting multiple hosts, e.g. OpenGFS or Oracle Cluster
+> + * File System, then set exclusive_login to zero.
+> + *
+> + * So far only bridges from Oxford Semiconductor are known to support
+> + * concurrent logins. Depending on firmware, four or two concurrent logins
+> + * are possible on OXFW911 and newer Oxsemi bridges.
+>   */
+>  static int exclusive_login = 1;
+>  module_param(exclusive_login, int, 0644);
+> @@ -1209,13 +1211,11 @@ static int sbp2_query_logins(struct scsi
+>  	SBP2_DEBUG("length_max_logins = %x",
+>  		   (unsigned int)scsi_id->query_logins_response->length_max_logins);
 >  
->  #include <asm/byteorder.h>
->  #include <asm/semaphore.h>
-> @@ -997,10 +998,8 @@
->   * packets that have a "complete" function are sent here. This way, the
->   * completion is run out of kernel context, and doesn't block the rest of
->   * the stack. */
-> -static int khpsbpkt_pid = -1, khpsbpkt_kill;
-> -static DECLARE_COMPLETION(khpsbpkt_complete);
-> +static struct task_struct *khpsbpkt_thread;
->  static struct sk_buff_head hpsbpkt_queue;
-> -static DECLARE_MUTEX_LOCKED(khpsbpkt_sig);
->  
->  
->  static void queue_packet_complete(struct hpsb_packet *packet)
-> @@ -1011,9 +1010,7 @@
->  	}
->  	if (packet->complete_routine != NULL) {
->  		skb_queue_tail(&hpsbpkt_queue, packet->skb);
+> -	SBP2_DEBUG("Query logins to SBP-2 device successful");
 > -
-> -		/* Signal the kernel thread to handle this */
-> -		up(&khpsbpkt_sig);
-> +		wake_up_process(khpsbpkt_thread);
->  	}
->  	return;
->  }
-> @@ -1025,19 +1022,9 @@
->  	void (*complete_routine)(void*);
->  	void *complete_data;
+>  	max_logins = RESPONSE_GET_MAX_LOGINS(scsi_id->query_logins_response->length_max_logins);
+> -	SBP2_DEBUG("Maximum concurrent logins supported: %d", max_logins);
+> +	SBP2_INFO("Maximum concurrent logins supported: %d", max_logins);
 >  
-> -	daemonize("khpsbpkt");
-> -
->  	current->flags |= PF_NOFREEZE;
+>  	active_logins = RESPONSE_GET_ACTIVE_LOGINS(scsi_id->query_logins_response->length_max_logins);
+> -	SBP2_DEBUG("Number of active logins: %d", active_logins);
+> +	SBP2_INFO("Number of active logins: %d", active_logins);
 >  
-> -	while (1) {
-> -		if (down_interruptible(&khpsbpkt_sig)) {
-> -			printk("khpsbpkt: received unexpected signal?!\n" );
-> -			break;
-> -		}
-> -
-> -		if (khpsbpkt_kill)
-> -			break;
-> -
-> +	while (!kthread_should_stop()) {
->  		while ((skb = skb_dequeue(&hpsbpkt_queue)) != NULL) {
->  			packet = (struct hpsb_packet *)skb->data;
->  
-> @@ -1048,9 +1035,12 @@
->  
->  			complete_routine(complete_data);
->  		}
-> +
-> +		set_current_state(TASK_INTERRUPTIBLE );
-> +		schedule();
->  	}
->  
-> -	complete_and_exit(&khpsbpkt_complete, 0);
-> +	return 0;
->  }
->  
->  static int __init ieee1394_init(void)
-> @@ -1065,10 +1055,10 @@
->  		HPSB_ERR("Some features may not be available\n");
->  	}
->  
-> -	khpsbpkt_pid = kernel_thread(hpsbpkt_thread, NULL, CLONE_KERNEL);
-> -	if (khpsbpkt_pid < 0) {
-> +	khpsbpkt_thread = kthread_run(hpsbpkt_thread, NULL, "khpsbpkt");
-> +	if (IS_ERR(khpsbpkt_thread)) {
->  		HPSB_ERR("Failed to start hpsbpkt thread!\n");
-> -		ret = -ENOMEM;
-> +		ret = PTR_ERR(khpsbpkt_thread);
->  		goto exit_cleanup_config_roms;
->  	}
->  
-> @@ -1148,10 +1138,7 @@
->  release_chrdev:
->  	unregister_chrdev_region(IEEE1394_CORE_DEV, 256);
->  exit_release_kernel_thread:
-> -	if (khpsbpkt_pid >= 0) {
-> -		kill_proc(khpsbpkt_pid, SIGTERM, 1);
-> -		wait_for_completion(&khpsbpkt_complete);
-> -	}
-> +	kthread_stop(khpsbpkt_thread);
->  exit_cleanup_config_roms:
->  	hpsb_cleanup_config_roms();
->  	return ret;
-> @@ -1172,12 +1159,7 @@
->  		bus_remove_file(&ieee1394_bus_type, fw_bus_attrs[i]);
->  	bus_unregister(&ieee1394_bus_type);
->  
-> -	if (khpsbpkt_pid >= 0) {
-> -		khpsbpkt_kill = 1;
-> -		mb();
-> -		up(&khpsbpkt_sig);
-> -		wait_for_completion(&khpsbpkt_complete);
-> -	}
-> +	kthread_stop(khpsbpkt_thread);
->  
->  	hpsb_cleanup_config_roms();
->  
+>  	if (active_logins >= max_logins) {
+>  		return -EIO;
+> 
+> 
 > 
 > 
 > -------------------------------------------------------
