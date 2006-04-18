@@ -1,32 +1,34 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: [RFC: 2.6 patch] the overdue removal of RAW1394_REQ_ISO_{LISTEN,SEND}
-References: <20060406224706.GD7118@stusta.de> <443814AA.1040707@s5r6.in-berlin.de> <20060418094540.GO5346@conscoop.ottawa.on.ca>
-In-Reply-To: <20060418094540.GO5346@conscoop.ottawa.on.ca>
+Message-ID: <4444C556.2040709@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200604181659.28416.dan@dennedy.org>
+Subject: Re: [PATCH] sbp2: variable status FIFO address (fix login timeout)
+References: <tkrat.0b12744529e9c90b@s5r6.in-berlin.de> <44395E36.3070501@s5r6.in-berlin.de> <20060418090323.GG5346@conscoop.ottawa.on.ca>
+In-Reply-To: <20060418090323.GG5346@conscoop.ottawa.on.ca>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue Apr 18 17:02:02 2006
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Date: Tue Apr 18 03:56:03 2006
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jody McIntyre <scjody@modernduck.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Adrian Bunk <bunk@stusta.de>, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tuesday 18 April 2006 2:45 am, Jody McIntyre wrote:
-> On Sat, Apr 08, 2006 at 09:53:14PM +0200, Stefan Richter wrote:
-> > We should have added such warnings already to the kernel at the moment
-> > when the two ioctls went into feature-removal-schedule.txt.
->
-> We originally decided just to put it into libraw1394.  I don't see the
-> point of having it in two places, but I suppose it couldn't hurt.. I'll
-> take a patch :)
+Jody McIntyre wrote:
+> I've been using
+> scpa020a: PCILynx Functional Specification.  Google finds:
+> http://www.nalanda.nitc.ac.in/industry/appnotes/Texas/analog/scpa020a.pdf
+> 
+> There's also Initialization and Programming of the PCILynx Device:
+> http://focus.ti.com/lit/an/slla023/slla023.pdf
+> but I don't think I've ever used it :)
 
-The compile warnings were put into libraw1394 repo a while ago, but there was 
-not a release containing them until about a week ago. 
+Thanks a lot. At first glance, chapter E.1 of scpa020a somehow looks
+like PCILynx can be programmed to do physical DMA. (And unified
+transactions along with it.) But I may be mistaken; I haven't yet
+started to really study this spec...
 -- 
-+-DRD-+
+Stefan Richter
+-=====-=-==- -=-- =--=-
+http://arcgraph.de/sr/
 
 
 
