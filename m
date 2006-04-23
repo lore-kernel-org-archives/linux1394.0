@@ -1,66 +1,105 @@
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.17-rc2] ohci1394, sbp2: fix "scsi_add_device failed" with
- PL-3507 based devices
-Message-ID: <tkrat.2c541162432ec304@s5r6.in-berlin.de>
+Message-ID: <444B388B.6040806@gmx.net>
+From: Jens Maurer <Jens.Maurer@gmx.net>
 MIME-Version: 1.0
+Subject: Re: [patch] replace modulo operation by branch in libraw1394
+References: <4447D45A.90808@joow.be> <1145636040.21176.4.camel@grayson>
+In-Reply-To: <1145636040.21176.4.camel@grayson>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun Apr 23 05:09:09 2006
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Sun Apr 23 01:21:03 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@osdl.org>
-Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Jody McIntyre <scjody@modernduck.com>
+To: Ben Collins <bcollins@ubuntu.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Re-enable posted writes for status FIFO.
-Besides bringing back a very minor bandwidth tweak from Linux 2.6.15.x
-and older, this also fixes an interoperability regression since 2.6.16:
-http://bugzilla.kernel.org/show_bug.cgi?id=6356
-(sbp2: scsi_add_device failed. IEEE1394 HD is not working anymore.)
+Ben Collins wrote:
+> On Thu, 2006-04-20 at 20:35 +0200, Pieter Palmers wrote:
+> 
+>>The title says it all I guess.
+>>
+>>replaces anu modulo operator that is called after an increment-by-one by 
+>>a branch based equivalent. This compiles into more efficient code on x86.
+> 
+> How much more efficient? Do you have some assembly or numbers to prove
+> that this is the case? 
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-The ugly hardwired PhyUpperBound which this patch (re-)introduces into
-sbp2 will be eliminated by a subsequent patchset (which has already been
-sent to linux1394-devel).
 
-Index: linux-2.6.17-rc2/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux-2.6.17-rc2.orig/drivers/ieee1394/ohci1394.c	2006-04-22 19:23:46.000000000 +0200
-+++ linux-2.6.17-rc2/drivers/ieee1394/ohci1394.c	2006-04-22 19:24:49.000000000 +0200
-@@ -553,7 +553,7 @@ static void ohci_initialize(struct ti_oh
- 	 * register content.
- 	 * To actually enable physical responses is the job of our interrupt
- 	 * handler which programs the physical request filter. */
--	reg_write(ohci, OHCI1394_PhyUpperBound, 0xffff0000);
-+	reg_write(ohci, OHCI1394_PhyUpperBound, 0x01000000);
- 
- 	DBGMSG("physUpperBoundOffset=%08x",
- 	       reg_read(ohci, OHCI1394_PhyUpperBound));
-Index: linux-2.6.17-rc2/drivers/ieee1394/sbp2.c
-===================================================================
---- linux-2.6.17-rc2.orig/drivers/ieee1394/sbp2.c	2006-04-22 19:23:46.000000000 +0200
-+++ linux-2.6.17-rc2/drivers/ieee1394/sbp2.c	2006-04-22 19:24:50.000000000 +0200
-@@ -765,11 +765,16 @@ static struct scsi_id_instance_data *sbp
- 
- 	/* Register the status FIFO address range. We could use the same FIFO
- 	 * for targets at different nodes. However we need different FIFOs per
--	 * target in order to support multi-unit devices. */
-+	 * target in order to support multi-unit devices.
-+	 * The FIFO is located out of the local host controller's physical range
-+	 * but, if possible, within the posted write area. Status writes will
-+	 * then be performed as unified transactions. This slightly reduces
-+	 * bandwidth usage, and some Prolific based devices seem to require it.
-+	 */
- 	scsi_id->status_fifo_addr = hpsb_allocate_and_register_addrspace(
- 			&sbp2_highlevel, ud->ne->host, &sbp2_ops,
- 			sizeof(struct sbp2_status_block), sizeof(quadlet_t),
--			~0ULL, ~0ULL);
-+			0x010000000000ULL, CSR1212_ALL_SPACE_END);
- 	if (!scsi_id->status_fifo_addr) {
- 		SBP2_ERR("failed to allocate status FIFO address range");
- 		goto failed_alloc;
+Here is my test code:
 
+
+int mod8000(int x)
+{
+   return (x + 1) % 8000;
+}
+
+int modn(int x, int n)
+{
+   return (x + 1) % n;
+}
+
+int branch_modn(int x, int n)
+{
+   ++x;
+   if (x >= n)
+     x = 0;
+   return x;
+}
+
+
+Here is the assembly (with gcc -O2 -march=pentium3):
+
+mod8000:
+         pushl   %ebp
+         movl    $274877907, %edx
+         movl    %esp, %ebp
+         pushl   %ebx
+         movl    8(%ebp), %ebx
+         incl    %ebx
+         movl    %ebx, %eax
+         movl    %ebx, %ecx
+         imull   %edx
+         sarl    $31, %ecx
+         sarl    $9, %edx
+         subl    %ecx, %edx
+         imull   $8000, %edx, %edx
+         subl    %edx, %ebx
+         movl    %ebx, %eax
+         popl    %ebx
+         popl    %ebp
+         ret
+
+modn:
+         pushl   %ebp
+         movl    %esp, %ebp
+         movl    8(%ebp), %eax
+         incl    %eax
+         cltd
+         idivl   12(%ebp)
+         popl    %ebp
+         movl    %edx, %eax
+         ret
+
+branch_modn:
+         pushl   %ebp
+         movl    $0, %edx
+         movl    %esp, %ebp
+         movl    8(%ebp), %eax
+         incl    %eax
+         cmpl    12(%ebp), %eax
+         popl    %ebp
+         cmovge  %edx, %eax
+         ret
+
+On my Pentium3 850 MHz, I get 30 million calls per second to
+mod8000, 15 million calls per second to modn and 60 million
+calls per second to branch_modn.
+
+Note that branch_modn has slightly different semantics:
+If we start with an input value larger than the modulus,
+we silently reduce it to 0.   But that shouldn't be a
+problem in our case.
+
+Jens Maurer
 
 
 
