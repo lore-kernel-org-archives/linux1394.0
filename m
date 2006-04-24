@@ -1,40 +1,39 @@
-Message-ID: <444D3353.8080701@joow.be>
+Message-ID: <444D31DB.50804@joow.be>
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
 Subject: Re: [patch] replace modulo operation by branch in libraw1394
-References: <4447D45A.90808@joow.be> <4447EC8F.1010003@s5r6.in-berlin.de> <4447FDD2.70806@gmx.net>
-In-Reply-To: <4447FDD2.70806@gmx.net>
+References: <4447D45A.90808@joow.be> <4447EC8F.1010003@s5r6.in-berlin.de> <4447FDD2.70806@gmx.net> <200604210052.40948.dan@dennedy.org>
+In-Reply-To: <200604210052.40948.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 24 13:22:03 2006
+Date: Mon Apr 24 13:16:04 2006
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jens Maurer <Jens.Maurer@gmx.net>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Jens Maurer wrote:
-
-> Further, at least my gcc 4.0 sometimes has difficulties finding out
-> that the access to handle->next_packet in the "if" is actually to
-> the same variable than the increment in code like this, thus no
-> further memory access is necessary:
+Dan Dennedy wrote:
+> On Thursday 20 April 2006 14:32, Jens Maurer wrote:
 > 
->         handle->next_packet++;
->         if(handle->next_packet >= stat->config.buf_packets)
->             handle->next_packet=0;
+>>Stefan Richter wrote:
+>>
+>>>How about a helper like this?
+>>>
+>>>/* more efficient than "i = (i + 1) % w" */
+>>>#define INCR_AND_WRAP(i, w) do {(i)++; if ((i) >= (w)) (i) = 0;} while
+>>>(0)
+>>
+>>I would rather suggest an inline function.  Macros that evaluate
+>>their arguments more than once are surprising.
+> 
+> 
+> As the maintainer, I would appreciate an updated patch using an inline 
+> function. Thanks.
+> 
 
-What do you mean with this statement? I read this as that GCC generates 
-assembly that fetches/stores the handle->next_packet from/to memory 
-before/after each operation.
-
-Wouldn't that be solved by introducing a local variable like this:
-
-	 int next_packet = handle->next_packet++;
-          if(next_packet >= stat->config.buf_packets)
-              next_packet=0;
-          handle->next_packet = next_packet;
-
-I do find it strange however that GCC doesn't find this.
+Compiler wise, what would be the best: "static inline" or "inline"? I 
+recall reading somewhere that only the "static inline" versions are 
+really inlined, but I don't recall the specifics.
 
 Pieter
 
