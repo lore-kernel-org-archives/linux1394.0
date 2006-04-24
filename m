@@ -1,37 +1,67 @@
-Message-ID: <444D4D67.6040001@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <444D3A47.4050806@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
 Subject: Re: [patch] replace modulo operation by branch in libraw1394
-References: <4447D45A.90808@joow.be> <4447EC8F.1010003@s5r6.in-berlin.de> <4447FDD2.70806@gmx.net> <200604210052.40948.dan@dennedy.org> <444D31DB.50804@joow.be>
-In-Reply-To: <444D31DB.50804@joow.be>
+References: <4447D45A.90808@joow.be> <1145636040.21176.4.camel@grayson>
+In-Reply-To: <1145636040.21176.4.camel@grayson>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon Apr 24 15:15:16 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Mon Apr 24 13:52:01 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: Dan Dennedy <dan@dennedy.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@ubuntu.com>, linux1394-devel@lists.sourceforge.net
 
-Pieter Palmers wrote:
-> Compiler wise, what would be the best: "static inline" or "inline"? I 
-> recall reading somewhere that only the "static inline" versions are 
-> really inlined, but I don't recall the specifics.
+Ben Collins wrote:
+> On Thu, 2006-04-20 at 20:35 +0200, Pieter Palmers wrote:
+> 
+>>The title says it all I guess.
+>>
+>>replaces anu modulo operator that is called after an increment-by-one by 
+>>a branch based equivalent. This compiles into more efficient code on x86.
+> 
+> 
+> How much more efficient? Do you have some assembly or numbers to prove
+> that this is the case? I really like the readability of the code that is
+> already there, so unless it's a measurable improvement, I'd have to say
+> -1 to the patch (note, it's not my decision, just putting in my two
+> cents).
+> 
 
-Better use "static inline". Define it in a header file if the function 
-is to be used in several c files, or define it in a c file if it is to 
-be used in only this one c file.
+The key performance gain here is the elimination of the division and/or 
+multiplication operations. These are known to be problematic 
+instructions (e.g. http://www.agner.org/assem/ p114-115). Way more 
+problematic than a simple increments and tests. And as Jens pointed out, 
+there doesn't even have to be a branch involved on modern processors.
 
-Different compilers have different rules for "inline", "static inline", 
-"extern inline". Here is how gcc handles it: 
-http://gcc.gnu.org/onlinedocs/gcc-4.1.0/gcc/Inline.html
-If you write "inline" alone, gcc will always produce a standalone 
-version of the function besides its inlined incarnations. And "extern 
-inline"'s effects are too obscure to bother with. Furthermore, "static 
-inline" is the only variant for which gcc behaves like ISO C99.
--- 
-Stefan Richter
--=====-=-==- -=-- ==---
-http://arcgraph.de/sr/
+The main issue is that these operations are in a highly active part of 
+the code, as they are executed for every packet sent or received.
+
+As a second note, I don't think readability has to be sacrificed for 
+efficiency. Which one is more readable:
+
+   handle->next_packet=(handle->next_packet++) % stat->config.buf_packets;
+
+or:
+
+   handle->next_packet++;
+   if(handle->next_packet >= stat->config.buf_packets)
+      handle->next_packet=0;
+
+My opinion is that the second piece of code is actually a better 
+reflection of what is happening. I find it more difficult to interpret 
+the modulo operator as a wrap around operation than the 
+if-too-big-then-zero notation.
+
+And as a third note: I think that every bit of extra performance that 
+can be obtained in a cross-platform way is worth the effort. If that 
+makes the code less readable, add some comment lines to explain the code.
+
+Together we now have 4 cents ;)
+
+Greetes,
+
+Pieter
+
 
 
 
