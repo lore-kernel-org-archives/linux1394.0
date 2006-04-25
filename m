@@ -1,53 +1,46 @@
-Message-ID: <444FE78B.7060306@gmx.net>
-From: Jens Maurer <Jens.Maurer@gmx.net>
-MIME-Version: 1.0
+From: Dan Dennedy <dan@dennedy.org>
 Subject: Re: [patch] replace modulo operation by branch in libraw1394
-References: <4447D45A.90808@joow.be> <4447EC8F.1010003@s5r6.in-berlin.de> <4447FDD2.70806@gmx.net> <444D3353.8080701@joow.be>
-In-Reply-To: <444D3353.8080701@joow.be>
+References: <4447D45A.90808@joow.be> <200604210052.40948.dan@dennedy.org> <444D31DB.50804@joow.be>
+In-Reply-To: <444D31DB.50804@joow.be>
+MIME-Version: 1.0
+Message-Id: <200604250818.00199.dan@dennedy.org>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed Apr 26 14:35:03 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue Apr 25 08:26:10 2006
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Pieter Palmers <pieterp@joow.be>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Pieter Palmers wrote:
-> Jens Maurer wrote:
-> 
->> Further, at least my gcc 4.0 sometimes has difficulties finding out
->> that the access to handle->next_packet in the "if" is actually to
->> the same variable than the increment in code like this, thus no
->> further memory access is necessary:
->>
->>         handle->next_packet++;
->>         if(handle->next_packet >= stat->config.buf_packets)
->>             handle->next_packet=0;
-> 
-> 
-> What do you mean with this statement? I read this as that GCC generates 
-> assembly that fetches/stores the handle->next_packet from/to memory 
-> before/after each operation.
+On Monday 24 April 2006 13:15, Pieter Palmers wrote:
+> Dan Dennedy wrote:
+> > On Thursday 20 April 2006 14:32, Jens Maurer wrote:
+> >>Stefan Richter wrote:
+> >>>How about a helper like this?
+> >>>
+> >>>/* more efficient than "i = (i + 1) % w" */
+> >>>#define INCR_AND_WRAP(i, w) do {(i)++; if ((i) >= (w)) (i) = 0;} while
+> >>>(0)
+> >>
+> >>I would rather suggest an inline function.  Macros that evaluate
+> >>their arguments more than once are surprising.
+> >
+> > As the maintainer, I would appreciate an updated patch using an inline
+> > function. Thanks.
+>
+> Compiler wise, what would be the best: "static inline" or "inline"? I
+> recall reading somewhere that only the "static inline" versions are
+> really inlined, but I don't recall the specifics.
 
-Yes.
-
-I believe while looking through the compiler's assembly output,
-I saw code similar to the above where the compiler did not avoid
-the branch, for example because it figured that
-handle->next_packet and stat->config.buf_packets could actually
-be the same location in memory and incrementing the first could
-have changed the latter.  At least gcc 4.1 should have sufficiently
-advanced alias analysis to determine that "handle" and "stat"
-are of different type and thus cannot point to the same memory
-location, ever.  (Otherwise, it's undefined behavior.)
-
-> Wouldn't that be solved by introducing a local variable like this:
-
-Yes, but then we've got enough lines of code to warrant a separate
-(inline) function to explain what we really want to do.
-
-Jens Maurer
-
+Logically, I choose 'static' inline to make the symbol private. Inline alone 
+should be enough to integrate the function's code into the caller in this 
+file, but it also requires usage of an optimization switch/flag. The 'static' 
+is also a hint to let the compiler not keep a standalone copy of the function 
+if possible. This page is actually very readable: 
+http://gcc.gnu.org/onlinedocs/gcc-4.0.0/gcc/Inline.html
+I plan to use static inline when I merge the patch.
 
 
 
