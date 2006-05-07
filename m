@@ -1,27 +1,24 @@
-From: Philippe De Muyter <phdm@localhost>
-Subject: using a linux pc as an ieee1394 device
-Message-ID: <20060508123726.A7650@mail.macqel.be>
-Mime-Version: 1.0
+Message-ID: <445DBEF4.8090202@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] sbp2: use __attribute__((packed)) for on-the-wire structures
+References: <tkrat.686ccf55770890af@s5r6.in-berlin.de> <445DBE4D.208@s5r6.in-berlin.de>
+In-Reply-To: <445DBE4D.208@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May  8 03:38:02 2006
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sun May  7 02:35:06 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, libdc1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+I wrote:
+> They are actually multiples of quadlets.
 
-I would like to make a linux pc act as a ieee1394 dcam/iidc camera,
-to be able to replay recorded video sequences.  Does such a library or
-program already exist, and if not, are there reasons why it would be
-impossible ?
-
-Philippe
-
+...erm, octlets. #-|
 -- 
-Philippe De Muyter  phdm at macqel dot be  Tel +32 27029044
-Macq Electronique SA  rue de l'Aeronef 2  B-1140 Bruxelles  Fax +32 27029077
+Stefan Richter
+-=====-=-==- -=-= --===
+http://arcgraph.de/sr/
 
 
 
