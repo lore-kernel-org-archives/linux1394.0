@@ -1,61 +1,33 @@
-Message-ID: <4461B23E.90208@joow.be>
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <44611331.5070403@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [patch] some performance optimisations for review
-References: <445FAA60.1070107@joow.be> <44611189.6060709@s5r6.in-berlin.de>
-In-Reply-To: <44611189.6060709@s5r6.in-berlin.de>
+Subject: Re: using a linux pc as an ieee1394 device
+References: <20060508123726.A7650@mail.macqel.be>
+In-Reply-To: <20060508123726.A7650@mail.macqel.be>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 10 02:31:03 2006
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Tue May  9 15:12:09 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Philippe De Muyter <phdm@localhost>
+Cc: linux1394-devel@lists.sourceforge.net, libdc1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
+Philippe De Muyter wrote:
+> I would like to make a linux pc act as a ieee1394 dcam/iidc camera,
+> to be able to replay recorded video sequences.  Does such a library or
+> program already exist, and if not, are there reasons why it would be
+> impossible ?
 
-> Pieter Palmers wrote:
->
->> ohci1394.c:
->
-> ...
->
->>  - reorder the processing of interrupt events by the frequency at 
->> which they (can) occur,
->
->
-> Be carefully with that. IMO error detection should stay first.
-
-I have mixed feelings about this. The irq handler is one of the most CPU 
-consuming parts of the ieee1394 stack, and I think it should be as 
-optimal as possible. On the other hand it should of course also be 
-functional in all cases.
-
-What about adding unlikely() to the error condition checks? Might result 
-in almost the same performance.
-A branch prediction miss on an error condition is not a problem anyway.
-
-or something like:
-if (unlikely(event & ~(errFlag1 | errFlag2 | ...))) {
-    if(event & ~(errFlag1)) {
-       ...
-    }
-    if(event & ~(errFlag2)) {
-       ...
-    }
-    ...
-}
-if(event & ~(isoTxFlag)){
-...
-and so on.
-
-This keeps the error checking first but at a cost of only one 'if' with 
-assisted branch prediction. I think this isn't a big performance 
-penalty. I don't know if the if-no-events-left-then-return code should 
-stay inbetween ISO and async interrupts.
-
-Pieter
-
+I don't know what the requirements for IIDC compliance are and if there 
+is high-level code readily available. However, libraw1394 lets you
+  - add handlers for local Control and Status Registers,
+  - add entries to the local configuration ROM,
+  - send isochronously,
+and more.
+-- 
+Stefan Richter
+-=====-=-==- -=-= -=-=-
+http://arcgraph.de/sr/
 
 
 
