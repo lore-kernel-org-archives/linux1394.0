@@ -1,57 +1,33 @@
-Message-ID: <44610FF7.1030306@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Bernhard Kaindl <bk@suse.de>
+Subject: Re: configuring firewire card as network cards
+In-Reply-To: <58947BF70C126F4A816CAFF58EF069D42AB674@XY01EX22.xy01.xyratex.com>
+Message-ID: <Pine.LNX.4.64.0605091706140.24915@jbgna.fhfr.qr>
+References: <58947BF70C126F4A816CAFF58EF069D42AB674@XY01EX22.xy01.xyratex.com>
 MIME-Version: 1.0
-Subject: Re: [patch] some performance optimisations for review
-References: <445FAA60.1070107@joow.be> <445FBCCF.5060101@gmx.net>
-In-Reply-To: <445FBCCF.5060101@gmx.net>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May  9 14:58:01 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue May  9 08:12:01 2006
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jens Maurer <Jens.Maurer@gmx.net>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Nd Ngoka <Nd_Ngoka@xyratex.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Jens Maurer wrote:
-> Pieter Palmers wrote:
->>      /* Make sure we handle everything, just in case we accidentally
->>       * enabled an interrupt that we didn't write a handler for.  */
->> -    if (event)
->> +    if (event_left)
->>          PRINT(KERN_ERR, "Unhandled interrupt(s) 0x%08x",
->> -              event);
->> +              event_left);
->>  
->>      return IRQ_HANDLED;
->>  }
-> 
-> 
-> Why not just check for ~(bitmask of all handled stuff), as
-> shown above?
+On Tue, 9 May 2006, Nd Ngoka wrote:
+> Hi,
+> I have two systems which each have a firewire card, running mandrake
+> 10.0 (kernel 2.6.10).
 
-That "Unhandled interrupt" coda is there to warn when ohci_initialize() 
-was forgotten to be adapted to changes in ohci_irq_handler(). If you 
-check against bitmask_of_all_handled_stuff, you add a 3rd point which 
-has to be kept in synchron, which goes against the purpose of that check 
-in the first place.
+You could try a a recent kernel such as 2.6.16 (at least), 2.6.10
+is quite old already and losts of firewire fixes have been added
+to mainline since the 2.6.10 days.
 
-If the cascade of "event_left &= ~interrupt_event_code" is such a 
-problem for you, then I suggest you replace it either by
+Note: Due to extensive (e.g. hotplug -> new udev API) development
+between 2.6.10 and 2.6.16, there some chance that a distro which
+was designed for 2.6.10 will still boot properly with 2.6.16.
 
-	if (event & (all_other_event_codes_known_to_mankind))
-		PRINT(KERN_ERR, "Unhandled interrupt(s) 0x%08x", event);
-
-or by a mere comment near the top of ohci_irq_handler() like:
-
-/*
-  * If event are added or removed here, remember to adjust
-  * ohci_initialize().
-  */
-
--- 
-Stefan Richter
--=====-=-==- -=-= -=--=
-http://arcgraph.de/sr/
+--
+Bernhard Kaindl
+http://opensuse.org (based on 2.6.16)
 
 
 
