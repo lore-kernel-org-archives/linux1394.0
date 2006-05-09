@@ -1,65 +1,60 @@
-From: Bernhard Kaindl <bk@suse.de>
-Subject: Re: using a linux pc as an ieee1394 device
-In-Reply-To: <20060508123726.A7650@mail.macqel.be>
-Message-ID: <Pine.LNX.4.64.0605091602280.24915@jbgna.fhfr.qr>
-References: <20060508123726.A7650@mail.macqel.be>
+Content-class: urn:content-classes:message
 MIME-Version: 1.0
+Subject: configuring firewire card as network cards
+Message-ID: <58947BF70C126F4A816CAFF58EF069D42AB674@XY01EX22.xy01.xyratex.com>
+From: "Nd Ngoka" <Nd_Ngoka@xyratex.com>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May  9 08:06:02 2006
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Date: Tue May  9 07:53:03 2006
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe De Muyter <phdm@localhost>
-Cc: linux1394-devel@lists.sourceforge.net, libdc1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, 8 May 2006, Philippe De Muyter wrote:
-> 
-> Hi all,
-> 
-> I would like to make a linux pc act as a ieee1394 dcam/iidc camera,
-> to be able to replay recorded video sequences.  Does such a library or
-> program already exist, and if not, are there reasons why it would be
-> impossible ?
+Hi,
+I have two systems which each have a firewire card, running mandrake
+10.0 (kernel 2.6.10).
+Each of the firewire cards has three ports.
+I want to be able to configure the cards as network cards.
+To my knowledge, I need to load the following drivers:
 
-Dear Philippe,
 
-I'm not a DC1394 expert, but as you are resending this now, you seem
-to want an answer, so..:
+Modprobe eth1394
+Modprobe ohci1394
 
-I did not see a library ore application which does dcam/iidc playout,
-but there are a other applications like dv1394 for playout of DV data
+On loading both modules, a new Ethernet number is assigned to my
+firewire card.
+The entry for the new configured firewire port looks like this:
 
-http://dv1394d.sourceforge.net/
+"Eth2 Link encap:UNSPEC HWaddr
+00-01-08-00-00-00-7c-79-00-00-00-00-00-00-00-00
+BROADCAST MULTICAST MTU:1500 Metric:1
+RX packets:0 errors:0 dropped:0 overuns=3D0 frame:0
+TX packets:0 errors:0 dropped:0 overuns=3D0 carrier:0
+Collisions:0 txqueuelen:1000
+RX byte:0 (0.0b) TX byte:0 (0.0 b)
+"
 
-or endpoint
+Unfortunately, that is as far as I can get. If I then try to activate
+the newly assigned eth2 port using ifup, or ifconfig.
+For example executing  "ifconfig eth2 10.0.139.1 netmask 255.255.255.0
+up" , I get the following response :
 
-http://oss.oracle.com/projects/endpoint/
+"SIOCSIFFLAGS: Resource temporarily unavaliable
+SIOCSIFFLAGS: Resource temporarily unavailable"
 
-to make a linux node appear as a SBP2-target, so it should certainly
-be possible and there are already products on the market which send
-digtial video out of a firewire port:
+Your help will be greatly appreciated.
 
-http://www.1394imaging.com/en/products/converters/dfg13941e/overview/
-http://www.pixelink.com/products.asp?id=13
+Regards=20
+__________________________________
 
-If you want to produce a video1394 playout server for raw, uncompressed
-video, you may have to have someone working on it who is paid to do it
-for you.
+Nd Ngoka=20
+Software Engineer
+Storage Systems Engineering
+Xyratex,=20
+Langstone Road, Havant, Hampshire
+PO9 1SA, United Kingdom
+Tel: x6510
 
-If sending DV(50)-compressed data instead is ok for you, you can
-consider looking at normal DV playout software like dv1394d or
-even dvgrab or simply cat the data out out the dv1394 devices.
-
-The latest ffmpeg appearently can create DVPRO50 files which
-provides more image fidelity than what the standard DV codec
-provides using 25 Mbits of bandwith. There are also already
-some video-to-DV converters which do exactly that on the market.
-
-Bernhard
-
-PS: Please don't cross-post, I only also have to crosspost
-to answer your questions, but in general there are separate
-mailing lists to use them separately.
 
 
 
