@@ -1,39 +1,26 @@
-From: Ben Collins <bcollins@ubuntu.com>
+Message-ID: <44622E41.8050104@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [patch] some performance optimisations for review
-In-reply-to: <44621282.3020202@joow.be>
-Message-id: <1147287484.3877.20.camel@grayson>
-MIME-version: 1.0
-References: <445FAA60.1070107@joow.be> <44611189.6060709@s5r6.in-berlin.de>
- <4461B23E.90208@joow.be> <4461D122.3070001@s5r6.in-berlin.de>
- <44621282.3020202@joow.be>
+References: <445FAA60.1070107@joow.be> <44611189.6060709@s5r6.in-berlin.de> <4461B23E.90208@joow.be> <4461D122.3070001@s5r6.in-berlin.de>
+In-Reply-To: <4461D122.3070001@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Wed May 10 11:59:05 2006
-Content-type: text/plain; charset="utf-8"
+Date: Wed May 10 11:20:03 2006
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Wed, 2006-05-10 at 18:19 +0200, Pieter Palmers wrote:
-> The thing is that I don't recall seeing any "cross-flag" influence in 
-> the interrupt handler, i.e. it looks as if it is independant of the 
-> processing order.
+I wrote:
+> Yes, the IRQ handler has to be optimized for low CPU usage, and 
+> especially the top half should be left as quick as possible.
 
-I can't recall the exact ordering, but there is a special situation in
-the IRQ handler, I think relating to req/req-ack/req-resp.
-
-We used to attempt a very clever optimization based on how things should
-work, but sometimes we got the resp before the ack, which caused all
-kinds of ugliness.
-
-Just something to watch out for if you plan on optimizing this stuff.
-
+This reminds me of this old bug: There is mdelay called in ohci1394's 
+interrupt context. http://bugzilla.kernel.org/show_bug.cgi?id=6070
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
-
+Stefan Richter
+-=====-=-==- -=-= -=-=-
+http://arcgraph.de/sr/
 
 
 
