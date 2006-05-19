@@ -1,48 +1,52 @@
-Message-ID: <c195ebf70605221505w108bda80l3fa4f73d2db7e6fc@mail.gmail.com>
-From: "sean darcy" <seandarcy2@gmail.com>
-Subject: 1394 on radeon; driver doesn't work with udev
-MIME-Version: 1.0
+From: Alexey Dobriyan <adobriyan@gmail.com>
+Subject: [PATCH] eth1394: endian fixes
+Message-ID: <20060519132539.GC17751@mipter.zuzino.mipt.ru>
+Mime-Version: 1.0
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Mon May 22 15:06:08 2006
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Fri May 19 06:56:03 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: netdev@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-I have a radeon 8500dv which has a firewire port on it. The drivers find it:
+Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
+---
 
-dmesg | grep 1394
-ieee1394: Initialized config rom entry `ip1394'
-ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=3D[193]
-MMIO=3D[f5000000-f50007ff]  Max Packet=3D[2048]  IR/IT contexts=3D[8/8]
-ieee1394: Host added: ID:BUS[0-00:1023]  GUID[0006bb0016051a55]
+ drivers/ieee1394/eth1394.c |    6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
-raw1394 is not loaded, but:
+--- a/drivers/ieee1394/eth1394.c
++++ 1/drivers/ieee1394/eth1394.c
+@@ -935,7 +935,7 @@ static inline u16 ether1394_parse_encap(
+ 		*(u32*)arp_ptr = arp1394->sip;	/* move sender IP addr */
+ 		arp_ptr += arp->ar_pln;		/* skip over sender IP addr */
+ 
+-		if (arp->ar_op == 1)
++		if (arp->ar_op == htons(1))
+ 			/* just set ARP req target unique ID to 0 */
+ 			*((u64*)arp_ptr) = 0;
+ 		else
+@@ -1395,7 +1395,7 @@ static inline void ether1394_arp_to_1394
+ /* We need to encapsulate the standard header with our own. We use the
+  * ethernet header's proto for our own. */
+ static inline unsigned int ether1394_encapsulate_prep(unsigned int max_payload,
+-						      int proto,
++						      __be16 proto,
+ 						      union eth1394_hdr *hdr,
+ 						      u16 dg_size, u16 dgl)
+ {
+@@ -1626,7 +1626,7 @@ static int ether1394_tx (struct sk_buff 
+ 	gfp_t kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
+ 	struct eth1394hdr *eth;
+ 	struct eth1394_priv *priv = netdev_priv(dev);
+-	int proto;
++	__be16 proto;
+ 	unsigned long flags;
+ 	nodeid_t dest_node;
+ 	eth1394_tx_type tx_type;
 
-lsmod | grep 1394
-ohci1394               71961  0
-ieee1394              411865  1 ohci1394
-
-And udev finds the entries for the device:
-
-udevtrigger --verbose | grep 1394
-/sys/bus/ieee1394/devices/0006bb0016051a55-0
-/sys/bus/ieee1394/devices/0006bb0016051a55
-/sys/bus/ieee1394/devices/fw-host0
-/sys/class/ieee1394/0006bb0016051a55-0
-/sys/class/ieee1394_node/0006bb0016051a55
-/sys/class/ieee1394_host/fw-host0
-
-but it generates no /dev entries for dv1394 or raw1394. The reason is
-that none of these /sys directories contain a "dev" file containing
-the MAJOR  MINOR numbers. I originally posted to the udev list, but
-they suggested it was a driver issue.
-
-This is odd, since the drivers play nicely with udev on another mobo
-that has a 1394 port directly on the board.
-
-sean
 
 
 
