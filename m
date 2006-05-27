@@ -1,37 +1,86 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: 1394 on radeon; driver doesn't work with udev
-References: <c195ebf70605221505w108bda80l3fa4f73d2db7e6fc@mail.gmail.com>
-In-Reply-To: <c195ebf70605221505w108bda80l3fa4f73d2db7e6fc@mail.gmail.com>
-MIME-Version: 1.0
-Message-Id: <200605281040.09749.dan@dennedy.org>
+From: Alexey Dobriyan <adobriyan@gmail.com>
+Subject: Re: [PATCH] eth1394: endian fixes
+Message-ID: <20060527161249.GA7276@martell.zuzino.mipt.ru>
+References: <20060519132539.GC17751@mipter.zuzino.mipt.ru> <44782474.9050304@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <44782474.9050304@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Sun May 28 10:41:01 2006
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Sat May 27 09:42:05 2006
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: sean darcy <seandarcy2@gmail.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: netdev@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Monday 22 May 2006 15:05, sean darcy wrote:
-> ieee1394: Host added: ID:BUS[0-00:1023]  GUID[0006bb0016051a55]
-[...]
-> udevtrigger --verbose | grep 1394
-> /sys/bus/ieee1394/devices/0006bb0016051a55-0
-> /sys/bus/ieee1394/devices/0006bb0016051a55
-> /sys/bus/ieee1394/devices/fw-host0
-> /sys/class/ieee1394/0006bb0016051a55-0
-> /sys/class/ieee1394_node/0006bb0016051a55
-> /sys/class/ieee1394_host/fw-host0
->
-> but it generates no /dev entries for dv1394 or raw1394. 
+On Sat, May 27, 2006 at 12:05:40PM +0200, Stefan Richter wrote:
+> Alexey Dobriyan wrote on 2006-05-16:
+> >Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
+> ...
+> >@@ -935,7 +935,7 @@ static inline u16 ether1394_parse_encap(
+> > 		*(u32*)arp_ptr = arp1394->sip;	/* move sender IP addr */
+> > 		arp_ptr += arp->ar_pln;		/* skip over sender IP addr 
+> > 		*/
+> > 
+> >-		if (arp->ar_op == 1)
+> >+		if (arp->ar_op == htons(1))
+> > 			/* just set ARP req target unique ID to 0 */
+> > 			*((u64*)arp_ptr) = 0;
+> > 		else
+> 
+> I suggest __constant_htons(ARPOP_REQUEST).
 
-The sysfs entries above only show a node for the 1394 controller. It appears 
-as though you have not plugged in another device. raw1394 and dv1394 are only 
-loaded when there is an AV/C device (DV camcorder being most popular) plugged 
-in. Then, when the drivers load, sysfs contains the information for udev. 
-Have you plugged in a camera or similar?
+OK. htons(ARPOP_REQUEST) should be enough. __constant_* really needed in
+initializators. Updated patch below.
+
+> Alexey, I am afraid none of the current 1394 developers is actively
+> using eth1394. Did you have the chance to test your patch on different
+> platforms and with different peer OSs/platforms?
+
+Unfortunately not.
+
+> Also, did someone of the netdev guys already forward the patch (since we
+> 1394 people are slow and eth1394 is marked unmaintained)? If not, I
+> could send it along with a few other 1394 patches to akpm soon.
+
+[PATCH] eth1394: endian fixes
+
+Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
+---
+
+ drivers/ieee1394/eth1394.c |    6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+--- a/drivers/ieee1394/eth1394.c
++++ 1/drivers/ieee1394/eth1394.c
+@@ -935,7 +935,7 @@ static inline u16 ether1394_parse_encap(
+ 		*(u32*)arp_ptr = arp1394->sip;	/* move sender IP addr */
+ 		arp_ptr += arp->ar_pln;		/* skip over sender IP addr */
+ 
+-		if (arp->ar_op == 1)
++		if (arp->ar_op == htons(ARPOP_REQUEST))
+ 			/* just set ARP req target unique ID to 0 */
+ 			*((u64*)arp_ptr) = 0;
+ 		else
+@@ -1395,7 +1395,7 @@ static inline void ether1394_arp_to_1394
+ /* We need to encapsulate the standard header with our own. We use the
+  * ethernet header's proto for our own. */
+ static inline unsigned int ether1394_encapsulate_prep(unsigned int max_payload,
+-						      int proto,
++						      __be16 proto,
+ 						      union eth1394_hdr *hdr,
+ 						      u16 dg_size, u16 dgl)
+ {
+@@ -1626,7 +1626,7 @@ static int ether1394_tx (struct sk_buff 
+ 	gfp_t kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
+ 	struct eth1394hdr *eth;
+ 	struct eth1394_priv *priv = netdev_priv(dev);
+-	int proto;
++	__be16 proto;
+ 	unsigned long flags;
+ 	nodeid_t dest_node;
+ 	eth1394_tx_type tx_type;
+
 
 
 
