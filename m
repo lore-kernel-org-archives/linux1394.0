@@ -1,102 +1,70 @@
-Message-ID: <447CA301.5000802@s5r6.in-berlin.de>
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <447C0E0F.7090506@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [RFC PATCH] Fix broken suspend/resume in ohci1394 (Was: ACPI
- suspend problems revisited)
+Subject: kernel 2.6.16 insta-hang when unloading ohci1394
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Tue May 30 12:56:03 2006
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Date: Tue May 30 02:20:08 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Hancock <hancockr@shaw.ca>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Robert Hancock wrote to lkml on 2006-05-22:
-(full quote for linux1394-devel)
-> I've been experimenting to track down the cause of suspend/resume
-> problems on my Compaq Presario X1050 laptop:
-> 
-> http://bugzilla.kernel.org/show_bug.cgi?id=6075
-> 
-> Essentially the ACPI Embedded Controller and keyboard controller would
-> get into a bizarre, confused state after resume.
-> 
-> I found that unloading the ohci1394 module before suspend and reloading
-> it after resume made the problem go away. Diffing the dmesg output from
-> resume, with and without the module loaded, I found that with the module
-> loaded I was missing these:
-> 
-> PM: Writing back config space on device 0000:02:00.0 at offset 1. (Was 2100080, writing 2100007)
-> PM: Writing back config space on device 0000:02:00.0 at offset 3. (Was 0, writing 8008)
-> PM: Writing back config space on device 0000:02:00.0 at offset 4. (Was 0, writing 90200000)
-> PM: Writing back config space on device 0000:02:00.0 at offset 5. (Was 1, writing 2401)
-> PM: Writing back config space on device 0000:02:00.0 at offset f. (Was 20000100, writing 2000010a)
-> The default PCI driver performs the pci_restore_state when no driver is
-> loaded for the device. When the ohci1394 driver is loaded, it is
-> supposed to do this, however it appears not to do so.
-> 
-> I created the patch below and tested it, and it appears to resolve the
-> suspend problems I was having with the module loaded. I only added in
-> the pci_save_state and pci_restore_state - however, though I know little
-> of this hardware, surely the driver should really be doing more than
-> this when suspending and resuming? Currently it does almost nothing,
-> what if there are commands in progress, etc? As such this is just an RFC.
+I just experienced several instant hangs, nothing helps (not even magic 
+sysreq).
+The hang occurs when I:
+* try to remove a cardbus ohci adapter
+* or when I do modprobe -r ohci1394
 
-Thanks, this is at least a start. Apart from the code for PPC 
-Macintoshs, ohci1394 does indeed lack any suspend/resume handling. I 
-don't know anything about this matter, however the OHCI spec (gratis 
-available, linked from www.linux1394.org) table A-11 on page 168 says 
-which losses of configuration result from what power state transitions: 
-Interrupts are masked when going into D1. IEEE 1394 configuration is 
-lost when going into D2. PCI configuration is lost when going into D3. 
-Since we don't handle this yet, a suspend/resume cycle results at least 
-in loss of FireWire connectivity.
+kernels exhibiting this behaviour:
+2.6.16-1.2122_FC5  (Fedora Core 5 updates)
+2.6.16-1.2080.13.rdt.rhfc5.ccrma (PlanetCCRMA)
 
-As you may have guessed, this problem is basically as old as the driver. 
-Nobody is actively working on it AFAIK. (Except that I dusted off an old 
-notebook and put a fresh Linux distro on it --- with the plan check 
-power management and hot ejection handling by ohci1394... later this 
-year...)
+Nothing is written to the system log.
 
-> Don't ask me why the failure to save/restore the state of the 1394
-> controller messes with the keyboard/EC controller, but it apparently does..
-> 
-> Signed-off-by: Robert Hancock <hancockr@shaw.ca>
-> 
-> (Patch attached to stop Thunderbird from destroying it..)
-> 
-> -- 
-> Robert Hancock      Saskatoon, SK, Canada
-> To email, remove "nospam" from hancockr@nospamshaw.ca
-> Home Page: http://www.roberthancock.com/
-> 
-> 
-> 
-> 
-> --- linux-2.6.16-1.2208_FC6/drivers/ieee1394/ohci1394.c	2006-05-22 12:34:30.000000000 -0600
-> +++ linux-2.6.16-1.2208_FC6ide/drivers/ieee1394/ohci1394.c	2006-05-22 14:56:53.000000000 -0600
-> @@ -3539,6 +3539,7 @@ static int ohci1394_pci_resume (struct p
->  	}
->  #endif /* CONFIG_PPC_PMAC */
->  
-> +	pci_restore_state(pdev);
->  	pci_enable_device(pdev);
->  
->  	return 0;
-> @@ -3558,6 +3559,8 @@ static int ohci1394_pci_suspend (struct 
->  	}
->  #endif
->  
-> +	pci_save_state(pdev);
-> +
->  	return 0;
->  }
->  
+Distro is Fedora Core 5
+hardware is a Pentium M notebook
+00:00.0 Host bridge: Intel Corporation 82855PM Processor to I/O 
+Controller (rev 21)
+00:01.0 PCI bridge: Intel Corporation 82855PM Processor to AGP 
+Controller (rev 21)
+00:1d.0 USB Controller: Intel Corporation 82801DB/DBL/DBM 
+(ICH4/ICH4-L/ICH4-M) USB UHCI Controller #1 (rev 03)
+00:1d.1 USB Controller: Intel Corporation 82801DB/DBL/DBM 
+(ICH4/ICH4-L/ICH4-M) USB UHCI Controller #2 (rev 03)
+00:1d.2 USB Controller: Intel Corporation 82801DB/DBL/DBM 
+(ICH4/ICH4-L/ICH4-M) USB UHCI Controller #3 (rev 03)
+00:1d.7 USB Controller: Intel Corporation 82801DB/DBM (ICH4/ICH4-M) USB2 
+EHCI Controller (rev 03)
+00:1e.0 PCI bridge: Intel Corporation 82801 Mobile PCI Bridge (rev 83)
+00:1f.0 ISA bridge: Intel Corporation 82801DBM (ICH4-M) LPC Interface 
+Bridge (rev 03)
+00:1f.1 IDE interface: Intel Corporation 82801DBM (ICH4-M) IDE 
+Controller (rev 03)
+00:1f.3 SMBus: Intel Corporation 82801DB/DBL/DBM (ICH4/ICH4-L/ICH4-M) 
+SMBus Controller (rev 03)
+00:1f.5 Multimedia audio controller: Intel Corporation 82801DB/DBL/DBM 
+(ICH4/ICH4-L/ICH4-M) AC'97 Audio Controller (rev 03)
+00:1f.6 Modem: Intel Corporation 82801DB/DBL/DBM (ICH4/ICH4-L/ICH4-M) 
+AC'97 Modem Controller (rev 03)
+01:00.0 VGA compatible controller: ATI Technologies Inc RV350 [Mobility 
+Radeon 9600 M10]
+02:09.0 FireWire (IEEE 1394): Texas Instruments TSB43AB22/A 
+IEEE-1394a-2000 Controller (PHY/Link)
+02:0a.0 Ethernet controller: Realtek Semiconductor Co., Ltd. 
+RTL-8139/8139C/8139C+ (rev 10)
+02:0b.0 CardBus bridge: O2 Micro, Inc. OZ711M1/MC1 4-in-1 MemoryCardBus 
+Controller (rev 20)
+02:0b.1 CardBus bridge: O2 Micro, Inc. OZ711M1/MC1 4-in-1 MemoryCardBus 
+Controller (rev 20)
+02:0b.2 System peripheral: O2 Micro, Inc. OZ711Mx 4-in-1 MemoryCardBus 
+Accelerator
+02:0c.0 Network controller: Intel Corporation PRO/Wireless 2200BG (rev 05)
+02:0d.0 Multimedia controller: Philips Semiconductors SAA7133 Video 
+Broadcast Decoder (rev f0)
+03:00.0 FireWire (IEEE 1394): NEC Corporation uPD72874 IEEE1394 OHCI 1.1 
+3-port PHY-Link Ctrlr (rev 01)
 
--- 
-Stefan Richter
--=====-=-==- -=-= ====-
-http://arcgraph.de/sr/
+Pieter
 
 
 
