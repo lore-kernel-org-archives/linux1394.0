@@ -1,11 +1,11 @@
-Message-ID: <447E9BED.3070006@joow.be>
+Message-ID: <447E9A22.10307@joow.be>
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: performance optimisations (take 2)
-References: <4467ACEB.1030603@joow.be> <447DDFE8.4090104@s5r6.in-berlin.de>
-In-Reply-To: <447DDFE8.4090104@s5r6.in-berlin.de>
+Subject: Re: kernel 2.6.16 insta-hang when unloading ohci1394
+References: <447C0E0F.7090506@joow.be> <447DC6C1.70005@s5r6.in-berlin.de>
+In-Reply-To: <447DC6C1.70005@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  1 00:49:12 2006
+Date: Thu Jun  1 00:41:59 2006
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -13,39 +13,53 @@ To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
 Stefan Richter wrote:
-> Pieter Palmers wrote on 2006-05-15:
->> Another patch with performance related optimisations for you all to 
->> check. When running 2 ISO streams (1TX, 1RX) in packet_per_buffer 
->> mode, cpu usage drops from 6.5% to 4% with this patch.
+> Pieter Palmers wrote:
+>> I just experienced several instant hangs, nothing helps (not even 
+>> magic sysreq).
+>> The hang occurs when I:
+>> * try to remove a cardbus ohci adapter
+>> * or when I do modprobe -r ohci1394
+>>
+>> kernels exhibiting this behaviour:
+>> 2.6.16-1.2122_FC5  (Fedora Core 5 updates)
+>> 2.6.16-1.2080.13.rdt.rhfc5.ccrma (PlanetCCRMA)
+>>
+>> Nothing is written to the system log.
+>>
+>> Distro is Fedora Core 5
+>> hardware is a Pentium M notebook
+> ...
+>> 02:09.0 FireWire (IEEE 1394): Texas Instruments TSB43AB22/A 
+>> IEEE-1394a-2000 Controller (PHY/Link)
+> ...
+>> 02:0b.0 CardBus bridge: O2 Micro, Inc. OZ711M1/MC1 4-in-1 
+>> MemoryCardBus Controller (rev 20)
+> ...
+>> 03:00.0 FireWire (IEEE 1394): NEC Corporation uPD72874 IEEE1394 OHCI 
+>> 1.1 3-port PHY-Link Ctrlr (rev 01)
 > 
-> If you are confident that this can be pushed to broader testing, it'd be 
-> nice if you brushed it up according to Documentation/CodingStyle and 
-> especially split it into a series of smaller, logically more or less 
-> independent patches. When you are doing so, perhaps add lkml to the 
-> recipients for more eyes to look at the code.
+> Were there other 1394 drivers loaded besides ohci1394+ieee1394 before or 
+> while it hangs?
+> 
+> Did you ever use this hardware with older kernels?
+yes, I used it with 2.6.14 on fedora4 for a long time, and the problems 
+didn't occur. Now I have reinstalled the machine with fedora5, 
+initiating the problem.
 
-I'll do that in the (near?) future.
+However I did use your git backports to compile the most recent ieee1394 
+drivers when I used fc4, and I can't recall any problems with ejecting. 
+I did experience hangs from time to time, but I blaimed the RT patches 
+for that. Which I'm not running now btw.
 
-The thing I'm mostly interested in is the "dummy read of the cycle 
-timer" in hbsp_iso_xmit_queue:
+> 
+> Sometimes it is possible to get some last messages by switching to a 
+> virtual text console and run
+> # killall klogd
+> # klogd
+> there. This will restart klogd in background but with output to this 
+> console. Then unload ohci1394 from this console or eject the card.
 
-        /* wake DMA in case it is sleeping */
-        reg_write(xmit->ohci, xmit->ContextControlSet, 1 << 12);
-
-        /* issue a dummy read of the cycle timer to force all PCI
-           writes to be posted immediately */
-        mb();
-
-        reg_read(xmit->ohci, OHCI1394_IsochronousCycleTimer);
-
-It's definatly a performance killer. But why is it there? I'm reluctant 
-to remove things without knowing what they intend to do. Not to mention 
-proposing patches to LKML without knowing what I'm doing ;).
-
-Don't get me wrong though, this is the only bit of the patch I'm not 
-confident about.
-
-Can you shed any light on this?
+I'll try that. Along with a debug build of the modules to see what happens.
 
 Pieter
 
