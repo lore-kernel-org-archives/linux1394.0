@@ -1,64 +1,53 @@
-Subject: Re: 2.6.17-rc5-mm2
-From: Arjan van de Ven <arjan@linux.intel.com>
-In-Reply-To: <447F0905.8020600@gmail.com>
-References: <20060601014806.e86b3cc0.akpm@osdl.org>
-	 <447F0905.8020600@gmail.com>
-Message-Id: <1149176945.3115.70.camel@laptopd505.fenrus.org>
-Mime-Version: 1.0
+Message-ID: <447E9BED.3070006@joow.be>
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
+Subject: Re: performance optimisations (take 2)
+References: <4467ACEB.1030603@joow.be> <447DDFE8.4090104@s5r6.in-berlin.de>
+In-Reply-To: <447DDFE8.4090104@s5r6.in-berlin.de>
 Sender: linux1394-devel-admin@lists.sourceforge.net
-Date: Thu Jun  1 08:50:03 2006
-Content-Type: text/plain; charset="utf-8"
+Date: Thu Jun  1 00:49:12 2006
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jiri Slaby <jirislaby@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, scjody@modernduck.com, linux-kernel@vger.kernel.org, Andrew Morton <akpm@osdl.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Thu, 2006-06-01 at 17:34 +0159, Jiri Slaby wrote:
-> Andrew Morton napsal(a):
-> > ftp://ftp.kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.17-rc5/2.6.17-rc5-mm2/
-> > 
-> Hello,
+Stefan Richter wrote:
+> Pieter Palmers wrote on 2006-05-15:
+>> Another patch with performance related optimisations for you all to 
+>> check. When running 2 ISO streams (1TX, 1RX) in packet_per_buffer 
+>> mode, cpu usage drops from 6.5% to 4% with this patch.
 > 
-> just another locking bug, I wonder if this wasn't discussed yet, but I can't
-> find it.
-> 
+> If you are confident that this can be pushed to broader testing, it'd be 
+> nice if you brushed it up according to Documentation/CodingStyle and 
+> especially split it into a series of smaller, logically more or less 
+> independent patches. When you are doing so, perhaps add lkml to the 
+> recipients for more eyes to look at the code.
 
-this appears to be a genuine bug:
+I'll do that in the (near?) future.
 
-> ============================
-> [ BUG: illegal lock usage! ]
-> ----------------------------
-> illegal {hardirq-on-W} -> {in-hardirq-R} usage.
-> events/0/8 [HC1[1]:SC0[0]:HE0:SE1] takes:
->  (hl_irqs_lock){--+.}, at: [<f88e4e09>] highlevel_host_reset+0x15/0x63 [ieee1394]
-> {hardirq-on-W} state was registered at:
->   [<c013e3af>] lockdep_acquire+0x59/0x6e
->   [<c03a982c>] _write_lock+0x3e/0x4c
->   [<f88e5772>] hpsb_register_highlevel+0xe1/0x123 [ieee1394]
+The thing I'm mostly interested in is the "dummy read of the cycle 
+timer" in hbsp_iso_xmit_queue:
 
+        /* wake DMA in case it is sleeping */
+        reg_write(xmit->ohci, xmit->ContextControlSet, 1 << 12);
 
-hpsb_register_highlevel() does
-	        write_lock(&hl_irqs_lock);
-which is not irq safe
-yet
+        /* issue a dummy read of the cycle timer to force all PCI
+           writes to be posted immediately */
+        mb();
 
-> stack backtrace:
->  [<c03a94a3>] _read_lock+0x3e/0x4c
->  [<f88e4e09>] highlevel_host_reset+0x15/0x63 [ieee1394]
+        reg_read(xmit->ohci, OHCI1394_IsochronousCycleTimer);
 
-the highlevel_host_reset function
+It's definatly a performance killer. But why is it there? I'm reluctant 
+to remove things without knowing what they intend to do. Not to mention 
+proposing patches to LKML without knowing what I'm doing ;).
 
->  [<f88e27f3>] hpsb_selfid_complete+0x222/0x2fe [ieee1394]
->  [<f895fe83>] ohci_irq_handler+0x705/0x9d2 [ohci1394]
->  [<c014b30d>] handle_IRQ_event+0x31/0x65
->  [<c014c52f>] handle_fasteoi_irq+0x6f/0xc8
->  [<c0105b3a>] do_IRQ+0x61/0x87
->  =======================
+Don't get me wrong though, this is the only bit of the patch I'm not 
+confident about.
 
-calls read_lock() from irq context.
+Can you shed any light on this?
 
-this appears to be a genuine and real deadlock 
-
+Pieter
 
 
 
