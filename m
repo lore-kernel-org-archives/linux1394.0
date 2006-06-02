@@ -1,9 +1,10 @@
-Message-ID: <4480C7F4.907@s5r6.in-berlin.de>
-Date: Sat, 03 Jun 2006 01:21:24 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide
-	helptext	for	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
+Date: Fri, 02 Jun 2006 18:20:08 -0400
+From: Ben Collins <bcollins@ubuntu.com>
+Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide helptext	for
+	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
+In-reply-to: <4480B45E.4060909@s5r6.in-berlin.de>
+Message-id: <1149286809.4533.319.camel@grayson>
+MIME-version: 1.0
 References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.31172d1c0b7ae8e8@s5r6.in-berlin.de>
 	<tkrat.51c50df7e692bbfa@s5r6.in-berlin.de>
@@ -24,43 +25,42 @@ References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.df90273c07dd7503@s5r6.in-berlin.de>
 	<1149281162.4533.304.camel@grayson>
 	<4480B45E.4060909@s5r6.in-berlin.de>
-	<1149286809.4533.319.camel@grayson>
-In-Reply-To: <1149286809.4533.319.camel@grayson>
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@ubuntu.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Andrew Morton <akpm@osdl.org>, Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Olaf Hering <olh@suse.de>
 
-Ben Collins wrote:
-> Rather it be in the config. Plus your suggestion still makes it
-> unusable :)
+On Fri, 2006-06-02 at 23:57 +0200, Stefan Richter wrote:
+> Ben Collins wrote:
+> > On Fri, 2006-06-02 at 22:27 +0200, Stefan Richter wrote:
+> >>It appears I will not get it fixed overnight.
+> > 
+> >>-	bool "Enable Phys DMA support for SBP2 (Debug)"
+> >>-	depends on IEEE1394 && IEEE1394_SBP2
+> >>+	bool "Enable replacement for physical DMA in SBP2"
+> >>+	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL
+> > 
+> > 
+> > Please add '&& !SPARC' to the depends line. Other architectures may
+> > apply, but I know for sure that this cannot be enabled on SPARC or
+> > SPARC64 since the module will be unloadable due to missing symbols
+> > (virt_to_bus, bus_to_virt).
+> 
+> Are there suggestions for more architectures? PPC64?
 
-Right. But only if ohci1394 is loaded with phys_dma=0 or a controller 
-without phys DMA is used. Only these conditions let sbp2 run into the 
-routine which currently uses bus_to_virt.
+Rather it be in the config. Plus your suggestion still makes it
+unusable :)
 
-Right now, sbp2 is unusable _on all platforms_ if these conditions apply 
-and if CONFIG_IEEE1394_SBP2_PHYS_DMA=N.
+I suggest instead doing '&& X86_32'. That should affect the least people
+and keep it where it's known to work.
 
-The previously sent "address range properties" patches would allow sbp2 
-to check for phys DMA at runtime. If phys DMA is off, sbp2 may either 
-proceed to use the old bus_to_virt mapping or say: "Sorry lad, I won't 
-connect unless you get this phys DMA thing going." (Until sbp2 learns 
-platform independent DMA mapping.) IOW we could get rid of the 
-CONFIG_IEEE1394_SBP2_PHYS_DMA switch immediately.
-
-But since the non-phys-DMA mode of sbp2 is currently prone to lock-ups, 
-runtime detection of non-phys-DMA is of lower priority to me.
-
-> I suggest instead doing '&& X86_32'. That should affect the least people
-> and keep it where it's known to work.
-
-Would '&& (X86_32 || PPC_32)' work too?
 -- 
-Stefan Richter
--=====-=-==- -==- ---==
-http://arcgraph.de/sr/
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
+
 
 
 
