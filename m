@@ -1,9 +1,9 @@
-Date: Fri, 2 Jun 2006 22:28:48 +0200 (CEST)
+Date: Fri, 2 Jun 2006 22:27:10 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.17-rc5-mm2 18/18] sbp2: use __attribute__((packed)) for
-	on-the-wire structures
-In-Reply-To: <tkrat.df90273c07dd7503@s5r6.in-berlin.de>
-Message-ID: <tkrat.9d29f76876c2d347@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide helptext for
+	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
+In-Reply-To: <tkrat.96e1b392429fe277@s5r6.in-berlin.de>
+Message-ID: <tkrat.df90273c07dd7503@s5r6.in-berlin.de>
 References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.31172d1c0b7ae8e8@s5r6.in-berlin.de>
 	<tkrat.51c50df7e692bbfa@s5r6.in-berlin.de>
@@ -21,7 +21,6 @@ References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.8f06b4d6dec62d08@s5r6.in-berlin.de>
 	<tkrat.8a65694fd3ed4036@s5r6.in-berlin.de>
 	<tkrat.96e1b392429fe277@s5r6.in-berlin.de>
-	<tkrat.df90273c07dd7503@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -30,96 +29,34 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Andrew Morton <akpm@osdl.org>
 Cc: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org
 
-It seems to have worked without the attribute during all the years
-just because sizes of all struct members are multiples of octlets.
+It appears I will not get it fixed overnight.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Index: linux-2.6.17-rc5-mm2/drivers/ieee1394/sbp2.h
+Index: linux-2.6.17-rc5-mm2/drivers/ieee1394/Kconfig
 ===================================================================
---- linux-2.6.17-rc5-mm2.orig/drivers/ieee1394/sbp2.h	2006-06-01 20:55:43.000000000 +0200
-+++ linux-2.6.17-rc5-mm2/drivers/ieee1394/sbp2.h	2006-06-01 20:55:49.000000000 +0200
-@@ -52,7 +52,7 @@ struct sbp2_command_orb {
- 	u32 data_descriptor_lo;
- 	u32 misc;
- 	u8 cdb[12];
--};
-+} __attribute__((packed));
+--- linux-2.6.17-rc5-mm2.orig/drivers/ieee1394/Kconfig	2006-06-01 20:55:03.000000000 +0200
++++ linux-2.6.17-rc5-mm2/drivers/ieee1394/Kconfig	2006-06-01 20:55:48.000000000 +0200
+@@ -128,8 +128,17 @@ config IEEE1394_SBP2
+ 	  1394 bus.  SBP-2 devices include harddrives and DVD devices.
  
- #define SBP2_LOGIN_REQUEST		0x0
- #define SBP2_QUERY_LOGINS_REQUEST	0x1
-@@ -80,7 +80,7 @@ struct sbp2_login_orb {
- 	u32 passwd_resp_lengths;
- 	u32 status_fifo_hi;
- 	u32 status_fifo_lo;
--};
-+} __attribute__((packed));
+ config IEEE1394_SBP2_PHYS_DMA
+-	bool "Enable Phys DMA support for SBP2 (Debug)"
+-	depends on IEEE1394 && IEEE1394_SBP2
++	bool "Enable replacement for physical DMA in SBP2"
++	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL
++	help
++	  This builds sbp2 for use with non-OHCI host adapters which do not
++	  support physical DMA or for when ohci1394 is run with phys_dma=0.
++	  Physical DMA is data movement without assistence of the drivers'
++	  interrupt handlers.  This option includes the interrupt handlers
++	  that are required in absence of this hardware feature.
++
++	  This option is buggy and currently broken on some architectures.
++	  If unsure, say N.
  
- #define RESPONSE_GET_LOGIN_ID(value)            (value & 0xffff)
- #define RESPONSE_GET_LENGTH(value)              ((value >> 16) & 0xffff)
-@@ -91,7 +91,7 @@ struct sbp2_login_response {
- 	u32 command_block_agent_hi;
- 	u32 command_block_agent_lo;
- 	u32 reconnect_hold;
--};
-+} __attribute__((packed));
- 
- #define ORB_SET_LOGIN_ID(value)                 (value & 0xffff)
- 
-@@ -106,7 +106,7 @@ struct sbp2_query_logins_orb {
- 	u32 reserved_resp_length;
- 	u32 status_fifo_hi;
- 	u32 status_fifo_lo;
--};
-+} __attribute__((packed));
- 
- #define RESPONSE_GET_MAX_LOGINS(value)          (value & 0xffff)
- #define RESPONSE_GET_ACTIVE_LOGINS(value)       ((RESPONSE_GET_LENGTH(value) - 4) / 12)
-@@ -116,7 +116,7 @@ struct sbp2_query_logins_response {
- 	u32 misc_IDs;
- 	u32 initiator_misc_hi;
- 	u32 initiator_misc_lo;
--};
-+} __attribute__((packed));
- 
- struct sbp2_reconnect_orb {
- 	u32 reserved1;
-@@ -127,7 +127,7 @@ struct sbp2_reconnect_orb {
- 	u32 reserved5;
- 	u32 status_fifo_hi;
- 	u32 status_fifo_lo;
--};
-+} __attribute__((packed));
- 
- struct sbp2_logout_orb {
- 	u32 reserved1;
-@@ -138,7 +138,7 @@ struct sbp2_logout_orb {
- 	u32 reserved5;
- 	u32 status_fifo_hi;
- 	u32 status_fifo_lo;
--};
-+} __attribute__((packed));
- 
- #define PAGE_TABLE_SET_SEGMENT_BASE_HI(value)   (value & 0xffff)
- #define PAGE_TABLE_SET_SEGMENT_LENGTH(value)    ((value & 0xffff) << 16)
-@@ -146,7 +146,7 @@ struct sbp2_logout_orb {
- struct sbp2_unrestricted_page_table {
- 	u32 length_segment_base_hi;
- 	u32 segment_base_lo;
--};
-+} __attribute__((packed));
- 
- #define RESP_STATUS_REQUEST_COMPLETE		0x0
- #define RESP_STATUS_TRANSPORT_FAILURE		0x1
-@@ -191,7 +191,7 @@ struct sbp2_status_block {
- 	u32 ORB_offset_hi_misc;
- 	u32 ORB_offset_lo;
- 	u8 command_set_dependent[24];
--};
-+} __attribute__((packed));
- 
- /*
-  * Miscellaneous SBP2 related config rom defines
+ config IEEE1394_ETH1394
+ 	tristate "Ethernet over 1394"
 
 
 
