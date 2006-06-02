@@ -1,10 +1,9 @@
-Date: Fri, 02 Jun 2006 19:49:31 -0400
-From: Ben Collins <bcollins@ubuntu.com>
-Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide	helptext	for
-	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
-In-reply-to: <4480C7F4.907@s5r6.in-berlin.de>
-Message-id: <1149292171.4533.330.camel@grayson>
-MIME-version: 1.0
+Message-ID: <4480C7F4.907@s5r6.in-berlin.de>
+Date: Sat, 03 Jun 2006 01:21:24 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide
+	helptext	for	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
 References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.31172d1c0b7ae8e8@s5r6.in-berlin.de>
 	<tkrat.51c50df7e692bbfa@s5r6.in-berlin.de>
@@ -26,36 +25,42 @@ References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<1149281162.4533.304.camel@grayson>
 	<4480B45E.4060909@s5r6.in-berlin.de>
 	<1149286809.4533.319.camel@grayson>
-	<4480C7F4.907@s5r6.in-berlin.de>
-Content-type: text/plain; charset="utf-8"
+In-Reply-To: <1149286809.4533.319.camel@grayson>
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Ben Collins <bcollins@ubuntu.com>
 Cc: Andrew Morton <akpm@osdl.org>, Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Olaf Hering <olh@suse.de>
 
-On Sat, 2006-06-03 at 01:21 +0200, Stefan Richter wrote:
-> Ben Collins wrote:
-> > Rather it be in the config. Plus your suggestion still makes it
-> > unusable :)
-> 
-> Right. But only if ohci1394 is loaded with phys_dma=0 or a controller 
-> without phys DMA is used. Only these conditions let sbp2 run into the 
-> routine which currently uses bus_to_virt.
+Ben Collins wrote:
+> Rather it be in the config. Plus your suggestion still makes it
+> unusable :)
 
-Sure, that's not a problem. I just don't think we should make the option
-available on platforms where it cannot work at all. No need to add to
-the confusion.
+Right. But only if ohci1394 is loaded with phys_dma=0 or a controller 
+without phys DMA is used. Only these conditions let sbp2 run into the 
+routine which currently uses bus_to_virt.
 
-> Would '&& (X86_32 || PPC_32)' work too?
+Right now, sbp2 is unusable _on all platforms_ if these conditions apply 
+and if CONFIG_IEEE1394_SBP2_PHYS_DMA=N.
 
-Perfect.
+The previously sent "address range properties" patches would allow sbp2 
+to check for phys DMA at runtime. If phys DMA is off, sbp2 may either 
+proceed to use the old bus_to_virt mapping or say: "Sorry lad, I won't 
+connect unless you get this phys DMA thing going." (Until sbp2 learns 
+platform independent DMA mapping.) IOW we could get rid of the 
+CONFIG_IEEE1394_SBP2_PHYS_DMA switch immediately.
 
+But since the non-phys-DMA mode of sbp2 is currently prone to lock-ups, 
+runtime detection of non-phys-DMA is of lower priority to me.
+
+> I suggest instead doing '&& X86_32'. That should affect the least people
+> and keep it where it's known to work.
+
+Would '&& (X86_32 || PPC_32)' work too?
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
-
+Stefan Richter
+-=====-=-==- -==- ---==
+http://arcgraph.de/sr/
 
 
 
