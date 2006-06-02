@@ -1,9 +1,9 @@
-Date: Fri, 2 Jun 2006 22:27:10 +0200 (CEST)
+Date: Fri, 2 Jun 2006 22:25:45 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide helptext for
-	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
-In-Reply-To: <tkrat.96e1b392429fe277@s5r6.in-berlin.de>
-Message-ID: <tkrat.df90273c07dd7503@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.17-rc5-mm2 16/18] Update feature removal of obsolete
+	raw1394 ISO requests.
+In-Reply-To: <tkrat.8a65694fd3ed4036@s5r6.in-berlin.de>
+Message-ID: <tkrat.96e1b392429fe277@s5r6.in-berlin.de>
 References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.31172d1c0b7ae8e8@s5r6.in-berlin.de>
 	<tkrat.51c50df7e692bbfa@s5r6.in-berlin.de>
@@ -20,7 +20,6 @@ References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.4daedad8356d5ae7@s5r6.in-berlin.de>
 	<tkrat.8f06b4d6dec62d08@s5r6.in-berlin.de>
 	<tkrat.8a65694fd3ed4036@s5r6.in-berlin.de>
-	<tkrat.96e1b392429fe277@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -29,34 +28,26 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Andrew Morton <akpm@osdl.org>
 Cc: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org
 
-It appears I will not get it fixed overnight.
+Signed-off-by: Jody McIntyre <scjody@modernduck.com>
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-Index: linux-2.6.17-rc5-mm2/drivers/ieee1394/Kconfig
+Index: linux-2.6.17-rc5-mm2/Documentation/feature-removal-schedule.txt
 ===================================================================
---- linux-2.6.17-rc5-mm2.orig/drivers/ieee1394/Kconfig	2006-06-01 20:55:03.000000000 +0200
-+++ linux-2.6.17-rc5-mm2/drivers/ieee1394/Kconfig	2006-06-01 20:55:48.000000000 +0200
-@@ -128,8 +128,17 @@ config IEEE1394_SBP2
- 	  1394 bus.  SBP-2 devices include harddrives and DVD devices.
+--- linux-2.6.17-rc5-mm2.orig/Documentation/feature-removal-schedule.txt	2006-06-01 20:55:03.000000000 +0200
++++ linux-2.6.17-rc5-mm2/Documentation/feature-removal-schedule.txt	2006-06-01 20:55:48.000000000 +0200
+@@ -34,11 +34,11 @@ Who:	Adrian Bunk <bunk@stusta.de>
+ ---------------------------
  
- config IEEE1394_SBP2_PHYS_DMA
--	bool "Enable Phys DMA support for SBP2 (Debug)"
--	depends on IEEE1394 && IEEE1394_SBP2
-+	bool "Enable replacement for physical DMA in SBP2"
-+	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL
-+	help
-+	  This builds sbp2 for use with non-OHCI host adapters which do not
-+	  support physical DMA or for when ohci1394 is run with phys_dma=0.
-+	  Physical DMA is data movement without assistence of the drivers'
-+	  interrupt handlers.  This option includes the interrupt handlers
-+	  that are required in absence of this hardware feature.
-+
-+	  This option is buggy and currently broken on some architectures.
-+	  If unsure, say N.
+ What:	raw1394: requests of type RAW1394_REQ_ISO_SEND, RAW1394_REQ_ISO_LISTEN
+-When:	November 2005
++When:	November 2006
+ Why:	Deprecated in favour of the new ioctl-based rawiso interface, which is
+ 	more efficient.  You should really be using libraw1394 for raw1394
+ 	access anyway.
+-Who:	Jody McIntyre <scjody@steamballoon.com>
++Who:	Jody McIntyre <scjody@modernduck.com>
  
- config IEEE1394_ETH1394
- 	tristate "Ethernet over 1394"
+ ---------------------------
+ 
 
 
 
