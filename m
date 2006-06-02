@@ -1,9 +1,10 @@
-Message-ID: <4480B45E.4060909@s5r6.in-berlin.de>
-Date: Fri, 02 Jun 2006 23:57:50 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide helptext
-	for	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
+Date: Fri, 02 Jun 2006 16:46:01 -0400
+From: Ben Collins <bcollins@ubuntu.com>
+Subject: Re: [PATCH 2.6.17-rc5-mm2 17/18] sbp2: provide helptext for
+	CONFIG_IEEE1394_SBP2_PHYS_DMA and mark it experimental
+In-reply-to: <tkrat.df90273c07dd7503@s5r6.in-berlin.de>
+Message-id: <1149281162.4533.304.camel@grayson>
+MIME-version: 1.0
 References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.31172d1c0b7ae8e8@s5r6.in-berlin.de>
 	<tkrat.51c50df7e692bbfa@s5r6.in-berlin.de>
@@ -22,42 +23,31 @@ References: <tkrat.10011841414bfa88@s5r6.in-berlin.de>
 	<tkrat.8a65694fd3ed4036@s5r6.in-berlin.de>
 	<tkrat.96e1b392429fe277@s5r6.in-berlin.de>
 	<tkrat.df90273c07dd7503@s5r6.in-berlin.de>
-	<1149281162.4533.304.camel@grayson>
-In-Reply-To: <1149281162.4533.304.camel@grayson>
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@ubuntu.com>, Olaf Hering <olh@suse.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Andrew Morton <akpm@osdl.org>, Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Ben Collins wrote:
-> On Fri, 2006-06-02 at 22:27 +0200, Stefan Richter wrote:
->>It appears I will not get it fixed overnight.
-> 
->>-	bool "Enable Phys DMA support for SBP2 (Debug)"
->>-	depends on IEEE1394 && IEEE1394_SBP2
->>+	bool "Enable replacement for physical DMA in SBP2"
->>+	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL
-> 
-> 
-> Please add '&& !SPARC' to the depends line. Other architectures may
-> apply, but I know for sure that this cannot be enabled on SPARC or
-> SPARC64 since the module will be unloadable due to missing symbols
-> (virt_to_bus, bus_to_virt).
+On Fri, 2006-06-02 at 22:27 +0200, Stefan Richter wrote:
+> It appears I will not get it fixed overnight.
 
-Are there suggestions for more architectures? PPC64?
+> -	bool "Enable Phys DMA support for SBP2 (Debug)"
+> -	depends on IEEE1394 && IEEE1394_SBP2
+> +	bool "Enable replacement for physical DMA in SBP2"
+> +	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL
 
-Or maybe I should put something into sbp2 like
-#if defined(CONFIG_X86_32) || defined(CONFIG_PPC32)
-	a = bus_to_virt(b);
-#else
-	printk("this functionality will be brought to you RSN");
-#endif
-until I had time to implement a proper mapping.
+Please add '&& !SPARC' to the depends line. Other architectures may
+apply, but I know for sure that this cannot be enabled on SPARC or
+SPARC64 since the module will be unloadable due to missing symbols
+(virt_to_bus, bus_to_virt).
+
 -- 
-Stefan Richter
--=====-=-==- -==- ---=-
-http://arcgraph.de/sr/
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
+
 
 
 
