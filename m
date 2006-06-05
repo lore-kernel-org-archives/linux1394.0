@@ -1,84 +1,124 @@
-Message-ID: <4485798B.4030007@s5r6.in-berlin.de>
-Date: Tue, 06 Jun 2006 14:48:11 +0200
+Date: Mon, 5 Jun 2006 13:28:16 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.17-rc5-mm3] ieee1394: hl_irqs_lock is taken in hardware
+	interrupt context
+In-Reply-To: <1149179744.4533.205.camel@grayson>
+Message-ID: <tkrat.02c63cb007e86f12@s5r6.in-berlin.de>
+References: <20060601014806.e86b3cc0.akpm@osdl.org>
+	<447F0905.8020600@gmail.com>
+	<1149176945.3115.70.camel@laptopd505.fenrus.org>
+	<1149179744.4533.205.camel@grayson>
 MIME-Version: 1.0
-Subject: Re: 2.6.17-rc5-mm3-lockdep -
-References: <200606060250.k562oCrA004583@turing-police.cc.vt.edu>
-	<44852819.2080503@gmail.com>
-In-Reply-To: <44852819.2080503@gmail.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jiri Slaby <jirislaby@gmail.com>
-Cc: Andrew Morton <akpm@osdl.org>, Valdis.Kletnieks@vt.edu, linux-kernel@vger.kernel.org, mingo@redhat.com, linux1394-devel@lists.sourceforge.net, arjan@infradead.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>, Jiri Slaby <jirislaby@gmail.com>, linux-kernel@vger.kernel.org, =?iso-8859-1?Q?J=2EA=2E_Magall=F3n?= <jamagallon@ono.com>, Arjan van de Ven <arjan@linux.intel.com>
 
-Jiri Slaby wrote at lkml:
-> Valdis.Kletnieks@vt.edu napsal(a):
->> It's living longer before it throws a complaint - we're making it out of
->> rc.sysinit and into rc5.d ;)  This time we were in an 'id' command from this:
->> 
->> test `id -u` = 0  || exit 4
->> 
->> in either S11mcstrans or S18auditd.  Looks like the Firewire (which I
->> don't actually use for anything) threw an IRQ at an inopportune time?
->> 
->> (Obviously I stress different code paths than Arjan or Ingo.  But if
->> I did the same things they did, it wouldn't be interesting.. ;)
->> 
->> [  464.687000] (              id-2700 |#0): new 569737200 us user-latency.
->> [  464.687000] stopped custom tracer.
->> [  464.687000] 
->> [  464.687000] ============================
->> [  464.687000] [ BUG: illegal lock usage! ]
->> [  464.687000] ----------------------------
->> [  464.687000] illegal {in-hardirq-W} -> {hardirq-on-W} usage.
->> [  464.687000] id/2700 [HC0[0]:SC0[1]:HE1:SE0] takes:
->> [  464.687000]  (&list->lock){++..}, at: [<c0351a07>] unix_stream_connect+0x334/0x408
->> [  464.687000] {in-hardirq-W} state was registered at:
->> [  464.687000]   [<c012dd45>] lockdep_acquire+0x67/0x7f
->> [  464.687000]   [<c0383f11>] _spin_lock_irqsave+0x30/0x3f
->> [  464.687000]   [<c02fa93f>] skb_dequeue+0x18/0x49
->> [  464.687000]   [<f086b7f1>] hpsb_bus_reset+0x5e/0xa2 [ieee1394]
->> [  464.687000]   [<f0887007>] ohci_irq_handler+0x370/0x726 [ohci1394]
->> [  464.687000]   [<c013f9a8>] handle_IRQ_event+0x1d/0x52
->> [  464.687000]   [<c0140bc4>] handle_level_irq+0x97/0xe3
->> [  464.687000]   [<c01045d0>] do_IRQ+0x8b/0xaf
->> [  464.687000] irq event stamp: 2964
->> [  464.687000] hardirqs last  enabled at (2963): [<c0384223>] _spin_unlock_irqrestore+0x3b/0x6d
->> [  464.687000] hardirqs last disabled at (2962): [<c0383ef5>] _spin_lock_irqsave+0x14/0x3f
->> [  464.687000] softirqs last  enabled at (2956): [<c0119da0>] __do_softirq+0x9d/0xa5
->> [  464.687000] softirqs last disabled at (2964): [<c0383f6b>] _spin_lock_bh+0x10/0x3a
->> [  464.687000] 
->> [  464.687000] other info that might help us debug this:
->> [  464.687000] 1 locks held by id/2700:
->> [  464.687000]  #0:  (&u->lock){--..}, at: [<c03517bb>] unix_stream_connect+0xe8/0x408
->> [  464.687000] 
->> [  464.687000] stack backtrace:
->> [  464.687000]  [<c01032d6>] show_trace_log_lvl+0x64/0x125
->> [  464.687000]  [<c0103865>] show_trace+0x1b/0x20
->> [  464.687000]  [<c010391c>] dump_stack+0x1f/0x24
->> [  464.687000]  [<c012bfb1>] print_usage_bug+0x1a8/0x1b4
->> [  464.687000]  [<c012c6c7>] mark_lock+0x2ba/0x4e5
->> [  464.687000]  [<c012d2b8>] __lockdep_acquire+0x476/0xa91
->> [  464.687000]  [<c012dd45>] lockdep_acquire+0x67/0x7f
->> [  464.687000]  [<c0383f87>] _spin_lock_bh+0x2c/0x3a
->> [  464.687000]  [<c0351a07>] unix_stream_connect+0x334/0x408
->> [  464.687000]  [<c02f7236>] sys_connect+0x6e/0xa3
->> [  464.687000]  [<c02f79da>] sys_socketcall+0x96/0x190
->> [  464.687000]  [<c03845e2>] sysenter_past_esp+0x63/0xa1
->> 
-> That one would be corrected now:
-> http://lkml.org/lkml/2006/6/5/100
+ohci1394 and pcilynx call highlevel_host_reset from their hardware
+interrupt handler (via hpsb_selfid_complete).  Therefore all readers and
+writers of hl_irqs_lock have to disable interrupts.  Reported by Jiri
+Slaby and J. A. Magallon.
 
-Do you think so? Looks different to me: skb_dequeue is obviously called
-from ieee1394's packet handling. The patch from 2006/6/5 addresses
-ieee1394's management of protocol driver callbacks.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/highlevel.c |   27 +++++++++++++++++----------
+ 1 files changed, 17 insertions(+), 10 deletions(-)
 
-(added Cc: linux1394-devel)
--- 
-Stefan Richter
--=====-=-==- -==- ---=-
-http://arcgraph.de/sr/
+Index: linux/drivers/ieee1394/highlevel.c
+===================================================================
+--- linux.orig/drivers/ieee1394/highlevel.c	2006-06-03 14:11:58.000000000 +0200
++++ linux/drivers/ieee1394/highlevel.c	2006-06-05 11:42:07.000000000 +0200
+@@ -210,6 +210,8 @@ static int highlevel_for_each_host_reg(s
+ 
+ void hpsb_register_highlevel(struct hpsb_highlevel *hl)
+ {
++	unsigned long flags;
++
+         INIT_LIST_HEAD(&hl->addr_list);
+ 	INIT_LIST_HEAD(&hl->host_info_list);
+ 
+@@ -219,9 +221,9 @@ void hpsb_register_highlevel(struct hpsb
+         list_add_tail(&hl->hl_list, &hl_drivers);
+ 	up_write(&hl_drivers_sem);
+ 
+-	write_lock(&hl_irqs_lock);
++	write_lock_irqsave(&hl_irqs_lock, flags);
+ 	list_add_tail(&hl->irq_list, &hl_irqs);
+-	write_unlock(&hl_irqs_lock);
++	write_unlock_irqrestore(&hl_irqs_lock, flags);
+ 
+ 	if (hl->add_host)
+ 		nodemgr_for_each_host(hl, highlevel_for_each_host_reg);
+@@ -282,9 +284,11 @@ static int highlevel_for_each_host_unreg
+ 
+ void hpsb_unregister_highlevel(struct hpsb_highlevel *hl)
+ {
+-	write_lock(&hl_irqs_lock);
++	unsigned long flags;
++
++	write_lock_irqsave(&hl_irqs_lock, flags);
+ 	list_del(&hl->irq_list);
+-	write_unlock(&hl_irqs_lock);
++	write_unlock_irqrestore(&hl_irqs_lock, flags);
+ 
+ 	down_write(&hl_drivers_sem);
+         list_del(&hl->hl_list);
+@@ -518,42 +522,45 @@ void highlevel_remove_host(struct hpsb_h
+ 
+ void highlevel_host_reset(struct hpsb_host *host)
+ {
++	unsigned long flags;
+         struct hpsb_highlevel *hl;
+ 
+-	read_lock(&hl_irqs_lock);
++	read_lock_irqsave(&hl_irqs_lock, flags);
+ 	list_for_each_entry(hl, &hl_irqs, irq_list) {
+                 if (hl->host_reset)
+                         hl->host_reset(host);
+         }
+-	read_unlock(&hl_irqs_lock);
++	read_unlock_irqrestore(&hl_irqs_lock, flags);
+ }
+ 
+ void highlevel_iso_receive(struct hpsb_host *host, void *data, size_t length)
+ {
++	unsigned long flags;
+         struct hpsb_highlevel *hl;
+         int channel = (((quadlet_t *)data)[0] >> 8) & 0x3f;
+ 
+-        read_lock(&hl_irqs_lock);
++        read_lock_irqsave(&hl_irqs_lock, flags);
+ 	list_for_each_entry(hl, &hl_irqs, irq_list) {
+                 if (hl->iso_receive)
+                         hl->iso_receive(host, channel, data, length);
+         }
+-        read_unlock(&hl_irqs_lock);
++        read_unlock_irqrestore(&hl_irqs_lock, flags);
+ }
+ 
+ void highlevel_fcp_request(struct hpsb_host *host, int nodeid, int direction,
+ 			   void *data, size_t length)
+ {
++	unsigned long flags;
+         struct hpsb_highlevel *hl;
+         int cts = ((quadlet_t *)data)[0] >> 4;
+ 
+-        read_lock(&hl_irqs_lock);
++        read_lock_irqsave(&hl_irqs_lock, flags);
+ 	list_for_each_entry(hl, &hl_irqs, irq_list) {
+                 if (hl->fcp_request)
+                         hl->fcp_request(host, nodeid, direction, cts, data,
+ 					length);
+         }
+-        read_unlock(&hl_irqs_lock);
++        read_unlock_irqrestore(&hl_irqs_lock, flags);
+ }
+ 
+ int highlevel_read(struct hpsb_host *host, int nodeid, void *data,
+
+
 
 
 
