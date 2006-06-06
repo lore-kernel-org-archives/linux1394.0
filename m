@@ -1,40 +1,26 @@
-Date: Wed, 7 Jun 2006 17:12:08 +1000
-Subject: Re: 2.6.17-rc5-mm3-lockdep -
-Message-ID: <20060607071208.GA1951@gondor.apana.org.au>
-References: <200606060250.k562oCrA004583@turing-police.cc.vt.edu>
-	<44852819.2080503@gmail.com> <4485798B.4030007@s5r6.in-berlin.de>
-	<4485AFB9.3040005@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <4485AFB9.3040005@s5r6.in-berlin.de>
-From: Herbert Xu <herbert@gondor.apana.org.au>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <4485FDEB.3060609@s5r6.in-berlin.de>
+Date: Wed, 07 Jun 2006 00:12:59 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: How to change default for 1394b to 400Mbps
+References: <4485E9FC.4080900@raytheon.com>
+	<4485FD32.6030905@s5r6.in-berlin.de>
+In-Reply-To: <4485FD32.6030905@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@osdl.org>, Valdis.Kletnieks@vt.edu, Jiri Slaby <jirislaby@gmail.com>, netdev@vger.kernel.org, linux-kernel@vger.kernel.org, mingo@redhat.com, linux1394-devel@lists.sourceforge.net, "David S. Miller" <davem@davemloft.net>, arjan@infradead.org
+To: Robert Crocombe <rwcrocombe@raytheon.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jun 06, 2006 at 04:39:21PM +0000, Stefan Richter wrote:
-> 
-> BTW, the locking in -mm's net/unix/af_unix.c::unix_stream_connect() 
-> differs a bit from stock unix_stream_connect(). I see spin_lock_bh() in 
-> 2.6.17-rc5-mm3 where 2.6.17-rc5 has spin_lock().
+I wrote:
+> The patch has been added to -mm a few days ago and will perhaps be 
+> merged into Linux 2.6.17.
 
-Hi Ingo:
-
-Looks like this change was introduced by the validator patch.  Any idea
-why this was done? AF_UNIX is a user-space-driven socket so there shouldn't
-be any need for BH to be disabled there.
-
-Even if it does this patch should go through the normal channels rather
-than the lock validator.
-
-Cheers,
+Correction: will perhaps be merged into Linux 2.6.18.
 -- 
-Visit Openswan at http://www.openswan.org/
-Email: Herbert Xu ~{PmV>HI~} <herbert@gondor.apana.org.au>
-Home Page: http://gondor.apana.org.au/~herbert/
-PGP Key: http://gondor.apana.org.au/~herbert/pubkey.txt
+Stefan Richter
+-=====-=-==- -==- --===
+http://arcgraph.de/sr/
 
 
 
