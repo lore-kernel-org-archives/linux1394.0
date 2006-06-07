@@ -1,55 +1,40 @@
-Message-ID: <4486BD5F.3030104@s5r6.in-berlin.de>
-Date: Wed, 07 Jun 2006 13:49:51 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: How to change default for 1394b to 400Mbps
-References: <4485E9FC.4080900@raytheon.com>
-	<4485FD32.6030905@s5r6.in-berlin.de>
-	<44860A18.8010707@raytheon.com>
-In-Reply-To: <44860A18.8010707@raytheon.com>
+Date: Wed, 7 Jun 2006 17:12:08 +1000
+Subject: Re: 2.6.17-rc5-mm3-lockdep -
+Message-ID: <20060607071208.GA1951@gondor.apana.org.au>
+References: <200606060250.k562oCrA004583@turing-police.cc.vt.edu>
+	<44852819.2080503@gmail.com> <4485798B.4030007@s5r6.in-berlin.de>
+	<4485AFB9.3040005@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <4485AFB9.3040005@s5r6.in-berlin.de>
+From: Herbert Xu <herbert@gondor.apana.org.au>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Crocombe <rwcrocombe@RAYTHEON.COM>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andrew Morton <akpm@osdl.org>, Valdis.Kletnieks@vt.edu, Jiri Slaby <jirislaby@gmail.com>, netdev@vger.kernel.org, linux-kernel@vger.kernel.org, mingo@redhat.com, linux1394-devel@lists.sourceforge.net, "David S. Miller" <davem@davemloft.net>, arjan@infradead.org
 
-Robert Crocombe wrote:
-> Actually, maybe it's a non-issue.  We're designing some hardware that 
-> uses the Lynx link (TSB82AA2) but a phy (TSB41BA3A) that only supports 
-> up to 400Mbps.  I thought that this earlier message mentioned that there 
-> could be a problem in this situation (link/phy max speed are different).
-
-The link being faster than the PHY is not a problem. (Link slower than
-PHY would be a problem.) However since TSB41BA3A is a 1394b compliant
-PHY, it will set the speed code field in its self ID packet to 3 ( =
-"1394b PHY, speed is reported in PHY port register map"). An unpatched
-Linux interprets that as S800.
-
->   I just need to ensure that if I plug:
+On Tue, Jun 06, 2006 at 04:39:21PM +0000, Stefan Richter wrote:
 > 
-> 1) a PC using a Unibrain Fireboard 800 which has the TSB81BA3 phy (800Mbps)
-> 2) into the new hardware that has the 400Mbps phy
-> 
-> That Linux understands to talk 400Mbps back and forth.  I know there's a 
-> bunch of automatic/smart rate matching stuff that is supposed to keep 
-> stuff sane, but in light of this earlier message, I wanted to make sure 
-> all was copacetic.
+> BTW, the locking in -mm's net/unix/af_unix.c::unix_stream_connect() 
+> differs a bit from stock unix_stream_connect(). I see spin_lock_bh() in 
+> 2.6.17-rc5-mm3 where 2.6.17-rc5 has spin_lock().
 
-The links and PHYs would work well together. But Linux wouldn't notice
-that they negotiated S400(B) instead of S800. Linux would try to send
-all asynchronous transmissions at S800. This would fail with an event
-code of "missing ACK". You have to limit the speed artificially to S400
-by hacking ieee1394_core.c _or_ you need to apply my patch. (The patch
-corrects the speed to the maximum working value of S400 after
-experiencing failures at S800. This is easier than to read the PHY port
-registers.)
+Hi Ingo:
 
-That said, it _might_ work without patch if the PC is only listening,
-not transmitting.
+Looks like this change was introduced by the validator patch.  Any idea
+why this was done? AF_UNIX is a user-space-driven socket so there shouldn't
+be any need for BH to be disabled there.
+
+Even if it does this patch should go through the normal channels rather
+than the lock validator.
+
+Cheers,
 -- 
-Stefan Richter
--=====-=-==- -==- --===
-http://arcgraph.de/sr/
+Visit Openswan at http://www.openswan.org/
+Email: Herbert Xu ~{PmV>HI~} <herbert@gondor.apana.org.au>
+Home Page: http://gondor.apana.org.au/~herbert/
+PGP Key: http://gondor.apana.org.au/~herbert/pubkey.txt
 
 
 
