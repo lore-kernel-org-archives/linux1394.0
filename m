@@ -1,122 +1,55 @@
-Date: Wed, 7 Jun 2006 17:56:40 +0100
-From: koniu@sheket.org
-Subject: Edirol FA-101 and  Iso Xmit 0 Context died
-Message-ID: <20060607165640.GA22226@skyvds.northernet.co.uk>
-Mime-Version: 1.0
+Message-ID: <4486BD5F.3030104@s5r6.in-berlin.de>
+Date: Wed, 07 Jun 2006 13:49:51 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: How to change default for 1394b to 400Mbps
+References: <4485E9FC.4080900@raytheon.com>
+	<4485FD32.6030905@s5r6.in-berlin.de>
+	<44860A18.8010707@raytheon.com>
+In-Reply-To: <44860A18.8010707@raytheon.com>
 Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Robert Crocombe <rwcrocombe@RAYTHEON.COM>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hello there,
-		
-I'm trying to get Edirol FA-101 [1] Firewire Audio Interface to work
-with
-my Thinkpad X31 [2] running Linux but I'm experiencing some very
-substantial 
-difficulties.
+Robert Crocombe wrote:
+> Actually, maybe it's a non-issue.  We're designing some hardware that 
+> uses the Lynx link (TSB82AA2) but a phy (TSB41BA3A) that only supports 
+> up to 400Mbps.  I thought that this earlier message mentioned that there 
+> could be a problem in this situation (link/phy max speed are different).
 
+The link being faster than the PHY is not a problem. (Link slower than
+PHY would be a problem.) However since TSB41BA3A is a 1394b compliant
+PHY, it will set the speed code field in its self ID packet to 3 ( =
+"1394b PHY, speed is reported in PHY port register map"). An unpatched
+Linux interprets that as S800.
 
+>   I just need to ensure that if I plug:
+> 
+> 1) a PC using a Unibrain Fireboard 800 which has the TSB81BA3 phy (800Mbps)
+> 2) into the new hardware that has the 400Mbps phy
+> 
+> That Linux understands to talk 400Mbps back and forth.  I know there's a 
+> bunch of automatic/smart rate matching stuff that is supposed to keep 
+> stuff sane, but in light of this earlier message, I wanted to make sure 
+> all was copacetic.
 
-[ SYNOPSIS ]
+The links and PHYs would work well together. But Linux wouldn't notice
+that they negotiated S400(B) instead of S800. Linux would try to send
+all asynchronous transmissions at S800. This would fail with an event
+code of "missing ACK". You have to limit the speed artificially to S400
+by hacking ieee1394_core.c _or_ you need to apply my patch. (The patch
+corrects the speed to the maximum working value of S400 after
+experiencing failures at S800. This is easier than to read the PHY port
+registers.)
 
-ieee1394 subsys fails with:
-ohci1394: fw-host0: Unrecoverable error!
-ohci1394: fw-host0: Iso Xmit 0 Context died: ctrl[20649806] cmdptr[f000e2c3]
-ohci1394: fw-host0: IT DMA error - OHCI error code 0x04
-
-
-
-[ DESCRIPTION ]
-		
-Basically, I'm using libFreeBob [3] and SVN version of JACK [4] which
-now 
-includes FreeBob support. Everything compiles and starts fine but it's
-extremely unstable.
-
-When I run jackd with:
-# jackd -R -v -dfreebob
-
-It continues to run until any general load emerges (top -d0 is enough)
-when it simply terminates. In dmesg I see:
-
-ohci1394: fw-host0: Unrecoverable error!
-ohci1394: fw-host0: Iso Xmit 0 Context died: ctrl[20649806]
-cmdptr[f000e2c3]
-ohci1394: fw-host0: IT DMA error - OHCI error code 0x04
-
-After that, I need to reload ieee1394 modules to be able to start jackd 
-again.
-
-
-
-[ ATTEMPTS ]
-
-Basing on info found in google I've tried the following:
-
-- loading ohci1394 with phys_dma=0 
-- forcing firewire to use an exclusive irq
-
-Also tested with kernels: 
-
-- 2.6.16 vanilla  
-- 2.6.16 vanilla + ieee1394 update patch [5]
-- 2.6.16-beyond [6]
-- 2.6.16.20 vanilla + ieee1394 update patch
-
-But nothing helped so far.
-
-
-
-[ ADDITIONAL INFO ]
-
-The system is a standard X31 laptop. The lspci output for firewire
-shows:
-
-02:00.2 FireWire (IEEE 1394): Ricoh Co Ltd R5C552 IEEE 1394 Controller
-(rev 02) (prog-if 10 [OHCI])
-        Subsystem: IBM Unknown device 0533
-        Control: I/O- Mem+ BusMaster+ SpecCycle- MemWINV- VGASnoop-
-ParErr- Stepping- SERR+ FastB2B-
-        Status: Cap+ 66MHz- UDF- FastB2B- ParErr- DEVSEL=medium >TAbort-
-<TAbort- <MAbort- >SERR- <PERR-
-        Latency: 64 (500ns min, 1000ns max)
-        Interrupt: pin C routed to IRQ 3
-        Region 0: Memory at c0240000 (32-bit, non-prefetchable)
-[size=2K]
-        Capabilities: [dc] Power Management version 2
-                Flags: PMEClk- DSI- D1- D2- AuxCurrent=0mA
-PME(D0+,D1-,D2-,D3hot+,D3cold+)
-                Status: D0 PME-Enable- DSel=0 DScale=2 PME+
-
-
-
-If you feel some more info would be helpful, please let me know. I have
-all the time to do testing/debugging as needed and I'm desperate to get
-this working (it'd make the most expensive paper weight in my possession)
-therefore I'd appreciate any help and any piece of advice anyone is
-willing to offer. This includes both fixing and debugging tips.
-
-Thanks a lot.
-
-koniu
-
-ps. I would appreciate a CC as I'm not a subscriber to this list.
-
-
-[ LINKS ]
- 
- [1]
-http://www.rolandus.com/products/productdetails.aspx?ObjectId=702&ParentId=114
- [2] http://www.thinkwiki.org/wiki/Category:X31
- [3] http://freebob.sf.net
- [4] http://jackaudio.org/
- [5]
-http://freebob.sourceforge.net/index.php/Building_the_latest_IEEE1394_kernel_drivers_%282.6_only%29
- [6] http://iphitus.loudas.com/beyond.html
-
-
+That said, it _might_ work without patch if the PC is only listening,
+not transmitting.
+-- 
+Stefan Richter
+-=====-=-==- -==- --===
+http://arcgraph.de/sr/
 
 
 
