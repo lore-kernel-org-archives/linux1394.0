@@ -1,52 +1,43 @@
-Message-ID: <448A65AB.3090509@s5r6.in-berlin.de>
-Date: Sat, 10 Jun 2006 08:24:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4487FB5C.6000203@joow.be>
+Date: Thu, 08 Jun 2006 12:26:36 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [RFC]  Slimming down struct inode
-References: <E1Foqjw-00010e-Ln@candygram.thunk.org>
-	<20060610012757.GC27946@ftp.linux.org.uk>
-	<20060610015631.GA29805@thunk.org>
-In-Reply-To: <20060610015631.GA29805@thunk.org>
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Subject: Re: Edirol FA-101 and  Iso Xmit 0 Context died
+References: <20060607165640.GA22226@skyvds.northernet.co.uk>	<44870A7A.8000205@joow.be>	<20060607173442.GA14534@skyvds.northernet.co.uk>
+	<44871EB1.8080507@monom.org>
+In-Reply-To: <44871EB1.8080507@monom.org>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Theodore Tso <tytso@mit.edu>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Al Viro <viro@ftp.linux.org.uk>
+To: Daniel Wagner <wagi@monom.org>
+Cc: linux1394-devel@lists.sourceforge.net, Grzegorz Kusnierz <koniu@skyvds.northernet.co.uk>
 
-Theodore Tso wrote at lkml:
-[saving space in the numerously instantiated struct inode]
-> On Sat, Jun 10, 2006 at 02:27:57AM +0100, Al Viro wrote:
->>>5) Nuke i_cindex.  This is only used by ieee1394's
->>>   ieee_file_to_instance.  There must be another place where we can
->>>   store this --- say, in a ieee1394-specific field in struct file?  Or
->>>   maybe it can be derived some other way, but to chew up 4 bytes in
->>>   i_cindex for all inodes just for ieee1394's benefit seems like the
->>>   Wrong Thing(tm).
->>
->>No, it's actually the right thing for _all_ char devices.  And it's used
->>before we get a struct file.  If anything, ->i_rdev should go long-term...
+Daniel Wagner wrote:
+>>>> 02:00.2 FireWire (IEEE 1394): Ricoh Co Ltd R5C552 IEEE 1394
+>>>> Controller
+>>> I have heard that the Ricoh controller is very buggy and that it is
+>>> almost unusable.
 > 
-> i_cindex is set by fs/char_dev.h, and the only user of that field (I
-> grepped the entire sources) is ./drivers/ieee1394/ieee1394_core.h:
+> Yep, the Ricoh controller is not a good choice for ISO streaming. I have 
+> seen the same problem with my X31 (under Linux and Windows).
 > 
->    /* return the index (within a minor number block) of a file */
->    static inline unsigned char ieee1394_file_to_instance(struct file *file)
->    {
-> 	return file->f_dentry->d_inode->i_cindex;
->    }
-...
+>> Darn, how's that possible? Anyway, would you be able to recommend some
+>> cards/chips that are known to work fine with Linux? 
+> 
+> For ISO streaming I recommend to use TI chip sets.
 
-Also, the places where ieee1394_file_to_instance() is used appear not to 
-be fast paths. (It's the struct file_operations.open() hook of two 
-protocol drivers.) I.e. there is no harm in replacing it by whatever 
-more expensive lookup method.
+I have a TI chipset built in to the notebook, and it works very good. I 
+also have a NEC chipset based cardbus adapter, and that seems to be 
+doing fine too.
 
-Dv1394 calls ieee1394_file_to_instance() from within spin_lock_irqsave() 
-/unlock_irqrestore(), but it can easily moved out of it if need be.
--- 
-Stefan Richter
--=====-=-==- -==- -=-=-
-http://arcgraph.de/sr/
+On the desktop I have mainly VIA based boards, and I haven't experienced 
+problems with these. I did blow up the onboard nvidia firewire port, so 
+apparently that can still happen these days.
+
+Greets,
+
+Pieter
+
 
 
 
