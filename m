@@ -1,96 +1,178 @@
-Date: Sat, 10 Jun 2006 21:27:32 +0200
-From: Olaf Hering <olh@suse.de>
-Subject: sbp2 driver cannot handle hard disks going into power save mode
-Message-ID: <20060610192732.GA5853@suse.de>
+Date: Sat, 10 Jun 2006 19:37:03 +0100
+From: Christoph Hellwig <hch@infradead.org>
+Subject: Re: [PATCH] kthread conversion: convert ieee1394 from kernel_thread
+Message-ID: <20060610183703.GA1497@infradead.org>
+References: <20060610143100.GA15536@sergelap.austin.ibm.com>
+	<20060610144205.GA13850@infradead.org>
+	<448AE12E.5060002@s5r6.in-berlin.de>
+	<20060610154213.GA19077@infradead.org>
+	<1149957286.4448.542.camel@grayson>
+	<20060610163859.GA24081@infradead.org>
+	<1149962931.4448.557.camel@grayson>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
+In-Reply-To: <1149962931.4448.557.camel@grayson>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@ubuntu.com>
+Cc: lkml <linux-kernel@vger.kernel.org>, Christoph Hellwig <hch@infradead.org>, weihs@ict.tuwien.ac.at, Stefan Richter <stefanr@s5r6.in-berlin.de>, bcollins@debian.org, "Eric W. Biederman" <ebiederm@xmission.com>, "Serge E. Hallyn" <serue@us.ibm.com>, linux1394-devel@lists.sourceforge.net
+
+On Sat, Jun 10, 2006 at 02:08:50PM -0400, Ben Collins wrote:
+> Most rescans are initiated by a bus reset (usually caused by a
+> connect/disconnect of a device) that is detected in interrupt.
+> Obviously, we cannot initiate these rescans in interrupt, so a tasklet
+> or kthread is the only option.
+> 
+> The reason for handling user-initiated rescans (through some sysfs
+> interface?) and hardware-initiated rescans in the same place is code
+> simplicity, and synchronization.
+> 
+> I'm not sure what your implying about user-initiated rescans. The only
+> thing I can think of is device/driver binding, which isn't handled in
+> our kernel thread anyway (except where it's a new device being detected,
+> as opposed to a new driver being loaded).
+
+Sorry, I was confused when looking at the code.  There are two calls
+to kernel_thread in drivers/ieee1394/nodemgr.c.  The first one is from
+fw_set_rescan, which handles a writeable sysfs attribute.  For that all
+my comments in this thread stand, and I think it should not start a
+thread.
+
+The second one is the actual, real daemon you talked about most of the
+time.  That one should of course stay a kernel thread!
+
+Below is a draft patch to convert it to the kthread API and replace the
+reset_sem with a simple wake_up_process scheme.  I removed the down_trylock
+loop there which I think should be fine because we get the wakeup again
+ASAP, but please double-check.
 
 
-Maxtor OneTouch III seems to be a new toy, google doesnt know about this problem.
-
-https://bugzilla.novell.com/show_bug.cgi?id=183011
-
-Description:  
-
-The sbp2 driver cannot handle hard disks going into power save mode.
-
-When connecting the disk to the system and mounting a file system I get in the
-logs:
-
-Jun  7 22:04:05 sigkill kernel: ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-Jun  7 22:04:05 sigkill kernel: ieee1394: Node added: ID:BUS[0-00:1023] GUID[0010b92100c8066f]
-Jun  7 22:04:05 sigkill kernel: ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-Jun  7 22:04:06 sigkill syslog-ng[17605]: Changing permissions on special file /dev/xconsole
-Jun  7 22:04:06 sigkill syslog-ng[17605]: Changing permissions on special file /dev/tty10
-Jun  7 22:04:06 sigkill hwup: No module alias available
-Jun  7 22:04:06 sigkill hwup: No module alias available
-Jun  7 22:04:06 sigkill hwup: No module alias available
-Jun  7 22:04:06 sigkill kernel: ieee1394: sbp2: Driver forced to serialize I/O (serialize_io=1)
-Jun  7 22:04:06 sigkill kernel: ieee1394: sbp2: Try serialize_io=0 for better performance
-Jun  7 22:04:06 sigkill kernel: scsi5 : SBP-2 IEEE-1394
-Jun  7 22:04:08 sigkill kernel: ieee1394: sbp2: Logged into SBP-2 device
-Jun  7 22:04:08 sigkill kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-Jun  7 22:04:08 sigkill kernel:   Vendor: Maxtor    Model: OneTouch III     Rev: 0325
-Jun  7 22:04:08 sigkill kernel:   Type:   Direct-Access                     ANSI SCSI revision: 04
-Jun  7 22:04:08 sigkill kernel: SCSI device sdc: 586114704 512-byte hdwr sectors (300091 MB)
-Jun  7 22:04:08 sigkill kernel: sdc: Write Protect is off
-Jun  7 22:04:08 sigkill kernel: sdc: Mode Sense: 00 5a 00 00
-Jun  7 22:04:08 sigkill kernel: sdc: cache data unavailable
-Jun  7 22:04:08 sigkill kernel: sdc: assuming drive cache: write through
-Jun  7 22:04:08 sigkill kernel: SCSI device sdc: 586114704 512-byte hdwr sectors (300091 MB)
-Jun  7 22:04:08 sigkill kernel: sdc: Write Protect is off
-Jun  7 22:04:08 sigkill kernel: sdc: Mode Sense: 00 5a 00 00
-Jun  7 22:04:08 sigkill kernel: sdc: cache data unavailable
-Jun  7 22:04:08 sigkill kernel: sdc: assuming drive cache: write through
-Jun  7 22:04:08 sigkill kernel:  sdc: sdc1 sdc2
-Jun  7 22:04:08 sigkill kernel: sd 5:0:1:0: Attached scsi disk sdc
-Jun  7 22:04:08 sigkill kernel: sd 5:0:1:0: Attached scsi generic sg2 type 0
-Jun  7 22:04:33 sigkill kernel: ReiserFS: sdc2: found reiserfs format "3.6" with standard journal
-Jun  7 22:04:48 sigkill kernel: ReiserFS: sdc2: using ordered data mode
-Jun  7 22:04:48 sigkill kernel: reiserfs: using flush barriers
-Jun  7 22:04:48 sigkill kernel: ReiserFS: sdc2: journal params: device sdc2, size 8192, journal first block 18, max trans len 1024, max batch 900, max commit age 30, max trans age 30
-Jun  7 22:04:48 sigkill kernel: ReiserFS: sdc2: checking transaction log (sdc2)
-Jun  7 22:04:48 sigkill kernel: ReiserFS: sdc2: Using r5 hash to sort names
-
-The disk works as expected. Waiting then some time until the disk goes to power
-save mode (nothing in the logs about this but the disk is telling this).
-
-Trying to access the mounted file system again leads to:
-
-Jun  8 00:18:08 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:08 sigkill kernel: end_request: I/O error, dev sdc, sector 608948
-Jun  8 00:18:08 sigkill kernel: Buffer I/O error on device sdc2, logical block 3826
-Jun  8 00:18:08 sigkill kernel: lost page write due to I/O error on sdc2
-Jun  8 00:18:08 sigkill kernel: Buffer I/O error on device sdc2, logical block 3827
-Jun  8 00:18:08 sigkill kernel: lost page write due to I/O error on sdc2
-Jun  8 00:18:08 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:08 sigkill kernel: end_request: I/O error, dev sdc, sector 608964
-Jun  8 00:18:08 sigkill kernel: REISERFS: abort (device sdc2): Journal write error in flush_commit_list
-Jun  8 00:18:08 sigkill kernel: REISERFS: Aborting journal for filesystem on sdc2
-Jun  8 00:18:16 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:16 sigkill kernel: end_request: I/O error, dev sdc, sector 563880524
-Jun  8 00:18:16 sigkill kernel: ReiserFS: sdc2: warning: vs-13070: reiserfs_read_locked_inode: i/o failure occurred trying to find stat data of [176217 195377 0x0 SD]
-Jun  8 00:18:16 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:16 sigkill kernel: end_request: I/O error, dev sdc, sector 563880524
-Jun  8 00:18:16 sigkill kernel: ReiserFS: sdc2: warning: vs-13070: reiserfs_read_locked_inode: i/o failure occurred trying to find stat data of [176217 176417 0x0 SD]
-Jun  8 00:18:41 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:41 sigkill kernel: end_request: I/O error, dev sdc, sector 608972
-Jun  8 00:18:41 sigkill kernel: Buffer I/O error on device sdc2, logical block 3829
-Jun  8 00:18:41 sigkill kernel: lost page write due to I/O error on sdc2
-Jun  8 00:18:41 sigkill kernel: Buffer I/O error on device sdc2, logical block 3830
-Jun  8 00:18:41 sigkill kernel: lost page write due to I/O error on sdc2
-Jun  8 00:18:41 sigkill kernel: sd 5:0:1:0: Device not ready.
-Jun  8 00:18:41 sigkill kernel: end_request: I/O error, dev sdc, sector 608988
-
-The system does recover from this situation if you disconnect and reconnect the
-drive.
-
-
-
+Index: linux-2.6/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux-2.6.orig/drivers/ieee1394/nodemgr.c	2006-06-10 20:25:14.000000000 +0200
++++ linux-2.6/drivers/ieee1394/nodemgr.c	2006-06-10 20:33:01.000000000 +0200
+@@ -19,6 +19,7 @@
+ #include <linux/delay.h>
+ #include <linux/pci.h>
+ #include <linux/moduleparam.h>
++#include <linux/kthread.h>
+ #include <asm/atomic.h>
+ 
+ #include "ieee1394_types.h"
+@@ -113,11 +114,7 @@
+ struct host_info {
+ 	struct hpsb_host *host;
+ 	struct list_head list;
+-	struct completion exited;
+-	struct semaphore reset_sem;
+-	int pid;
+-	char daemon_name[15];
+-	int kill_me;
++	struct task_struct *thread;
+ };
+ 
+ static int nodemgr_bus_match(struct device * dev, struct device_driver * drv);
+@@ -1567,9 +1564,6 @@
+ 	struct hpsb_host *host = hi->host;
+ 	int reset_cycles = 0;
+ 
+-	/* No userlevel access needed */
+-	daemonize(hi->daemon_name);
+-
+ 	/* Setup our device-model entries */
+ 	nodemgr_create_host_dev_files(host);
+ 
+@@ -1579,15 +1573,14 @@
+ 		unsigned int generation = 0;
+ 		int i;
+ 
+-		if (down_interruptible(&hi->reset_sem) ||
+-		    down_interruptible(&nodemgr_serialize)) {
++		if (down_interruptible(&nodemgr_serialize)) {
+ 			if (try_to_freeze())
+ 				continue;
+ 			printk("NodeMgr: received unexpected signal?!\n" );
+ 			break;
+ 		}
+ 
+-		if (hi->kill_me) {
++		if (kthread_should_stop()) {
+ 			up(&nodemgr_serialize);
+ 			break;
+ 		}
+@@ -1608,13 +1601,8 @@
+ 			 * returning bogus data. */
+ 			generation = get_hpsb_generation(host);
+ 
+-			/* If we get a reset before we are done waiting, then
+-			 * start the the waiting over again */
+-			while (!down_trylock(&hi->reset_sem))
+-				i = 0;
+-
+-			/* Check the kill_me again */
+-			if (hi->kill_me) {
++			/* Check the whether we should stop again */
++			if (kthread_should_stop()) {
+ 				up(&nodemgr_serialize);
+ 				goto caught_signal;
+ 			}
+@@ -1647,7 +1635,7 @@
+ caught_signal:
+ 	HPSB_VERBOSE("NodeMgr: Exiting thread");
+ 
+-	complete_and_exit(&hi->exited, 0);
++	return 0;
+ }
+ 
+ int nodemgr_for_each_host(void *__data, int (*cb)(struct hpsb_host *, void *))
+@@ -1714,16 +1702,11 @@
+ 	}
+ 
+ 	hi->host = host;
+-	init_completion(&hi->exited);
+-        sema_init(&hi->reset_sem, 0);
++	hi->thread = kthread_create(nodemgr_host_thread, hi, "knodemgrd_%d", host->id);
+ 
+-	sprintf(hi->daemon_name, "knodemgrd_%d", host->id);
+-
+-	hi->pid = kernel_thread(nodemgr_host_thread, hi, CLONE_KERNEL);
+-
+-	if (hi->pid < 0) {
+-		HPSB_ERR ("NodeMgr: failed to start %s thread for %s",
+-			  hi->daemon_name, host->driver->name);
++	if (IS_ERR(hi->thread)) {
++		HPSB_ERR ("NodeMgr: failed to start thread for %s",
++			  host->driver->name);
+ 		hpsb_destroy_hostinfo(&nodemgr_highlevel, host);
+ 		return;
+ 	}
+@@ -1736,8 +1719,7 @@
+ 	struct host_info *hi = hpsb_get_hostinfo(&nodemgr_highlevel, host);
+ 
+ 	if (hi != NULL) {
+-		HPSB_VERBOSE("NodeMgr: Processing host reset for %s", hi->daemon_name);
+-		up(&hi->reset_sem);
++		wake_up_process(hi->thread);
+ 	} else
+ 		HPSB_ERR ("NodeMgr: could not process reset of unused host");
+ 
+@@ -1749,13 +1731,8 @@
+ 	struct host_info *hi = hpsb_get_hostinfo(&nodemgr_highlevel, host);
+ 
+ 	if (hi) {
+-		if (hi->pid >= 0) {
+-			hi->kill_me = 1;
+-			mb();
+-			up(&hi->reset_sem);
+-			wait_for_completion(&hi->exited);
+-			nodemgr_remove_host_dev(&host->device);
+-		}
++		kthread_stop(hi->thread);
++		nodemgr_remove_host_dev(&host->device);
+ 	} else
+ 		HPSB_ERR("NodeMgr: host %s does not exist, cannot remove",
+ 			 host->driver->name);
 
 
 
