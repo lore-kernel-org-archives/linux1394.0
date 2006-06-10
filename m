@@ -1,52 +1,48 @@
-Message-ID: <448A74B1.5000606@s5r6.in-berlin.de>
-Date: Sat, 10 Jun 2006 09:28:49 +0200
+Message-ID: <448A65AB.3090509@s5r6.in-berlin.de>
+Date: Sat, 10 Jun 2006 08:24:43 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: 2.6.17-rc6-mm1 -- BUG: warning at
-	drivers/ieee1394/ohci1394.c:235/get_phy_reg()
-References: <a44ae5cd0606092234k70f92bfajb359a9e0c09db3b9@mail.gmail.com>
-In-Reply-To: <a44ae5cd0606092234k70f92bfajb359a9e0c09db3b9@mail.gmail.com>
+Subject: Re: [RFC]  Slimming down struct inode
+References: <E1Foqjw-00010e-Ln@candygram.thunk.org>
+	<20060610012757.GC27946@ftp.linux.org.uk>
+	<20060610015631.GA29805@thunk.org>
+In-Reply-To: <20060610015631.GA29805@thunk.org>
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Miles Lane <miles.lane@gmail.com>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Theodore Tso <tytso@mit.edu>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Al Viro <viro@ftp.linux.org.uk>
 
-Miles Lane wrote at lkml:
-> BUG: warning at drivers/ieee1394/ohci1394.c:235/get_phy_reg()
-> [<c0103999>] show_trace_log_lvl+0x53/0xff
-> [<c0103ff1>] show_trace+0x16/0x19
-> [<c0104037>] dump_stack+0x1a/0x1f
-> [<f9295ade>] get_phy_reg+0x77/0xe4 [ohci1394]
-> [<f9295e66>] ohci_devctl+0x49/0x56c [ohci1394]
-> [<f9298e82>] ohci_irq_handler+0x329/0x720 [ohci1394]
-> [<c01435cd>] handle_IRQ_event+0x18/0x4d
-> [<c01443fb>] handle_fasteoi_irq+0x57/0x95
-> [<c01050bf>] do_IRQ+0xa1/0xc6
-> [<c0103475>] common_interrupt+0x25/0x2c
-> BUG: warning at drivers/ieee1394/ohci1394.c:264/set_phy_reg()
-> [<c0103999>] show_trace_log_lvl+0x53/0xff
-> [<c0103ff1>] show_trace+0x16/0x19
-> [<c0104037>] dump_stack+0x1a/0x1f
-> [<f9295a14>] set_phy_reg+0x84/0xd7 [ohci1394]
-> [<f9295e79>] ohci_devctl+0x5c/0x56c [ohci1394]
-> [<f9298e82>] ohci_irq_handler+0x329/0x720 [ohci1394]
-> [<c01435cd>] handle_IRQ_event+0x18/0x4d
-> [<c01443fb>] handle_fasteoi_irq+0x57/0x95
-> [<c01050bf>] do_IRQ+0xa1/0xc6
-> [<c0103475>] common_interrupt+0x25/0x2c
+Theodore Tso wrote at lkml:
+[saving space in the numerously instantiated struct inode]
+> On Sat, Jun 10, 2006 at 02:27:57AM +0100, Al Viro wrote:
+>>>5) Nuke i_cindex.  This is only used by ieee1394's
+>>>   ieee_file_to_instance.  There must be another place where we can
+>>>   store this --- say, in a ieee1394-specific field in struct file?  Or
+>>>   maybe it can be derived some other way, but to chew up 4 bytes in
+>>>   i_cindex for all inodes just for ieee1394's benefit seems like the
+>>>   Wrong Thing(tm).
+>>
+>>No, it's actually the right thing for _all_ char devices.  And it's used
+>>before we get a struct file.  If anything, ->i_rdev should go long-term...
+> 
+> i_cindex is set by fs/char_dev.h, and the only user of that field (I
+> grepped the entire sources) is ./drivers/ieee1394/ieee1394_core.h:
+> 
+>    /* return the index (within a minor number block) of a file */
+>    static inline unsigned char ieee1394_file_to_instance(struct file *file)
+>    {
+> 	return file->f_dentry->d_inode->i_cindex;
+>    }
+...
 
-Above trace seems to appear due to a hack to get certain FireWire 
-controllers going: Apple UniNorth, NVidia nForce2. Miles, do you have 
-one of those?
+Also, the places where ieee1394_file_to_instance() is used appear not to 
+be fast paths. (It's the struct file_operations.open() hook of two 
+protocol drivers.) I.e. there is no harm in replacing it by whatever 
+more expensive lookup method.
 
-A similar trace occurs as ohci_irq_handler -> hpsb_selfid_complete
--> highlevel_host_reset -> csr.c::host_reset -> {ohci_}hw_csr_reg -> 
-mdelay. This host_rest's purpose is to mark iso channel 31 as default 
-broadcast channel. This functionality can probably be moved into a 
-workqueue job or into nodemgr's kthread. This is currently being tracked 
-as http://bugzilla.kernel.org/show_bug.cgi?id=6070 but I am afraid 
-nobody is actively working on it yet.
+Dv1394 calls ieee1394_file_to_instance() from within spin_lock_irqsave() 
+/unlock_irqrestore(), but it can easily moved out of it if need be.
 -- 
 Stefan Richter
 -=====-=-==- -==- -=-=-
