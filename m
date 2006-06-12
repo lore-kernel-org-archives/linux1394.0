@@ -1,33 +1,31 @@
-Message-ID: <e7e642fc0606150323t23f2141bled7dbdd6d6366ee4@mail.gmail.com>
-Date: Thu, 15 Jun 2006 12:23:44 +0200
-From: "Hakan Ardo" <hakan@debian.org>
-Sender: hakan.ardo@gmail.com
-Subject: Re: [PATCH] ieee1394: support for slow links or slow 1394b phy ports
-In-Reply-To: <tkrat.1c03797c41585d8a@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <tkrat.1c03797c41585d8a@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Mon, 12 Jun 2006 13:08:19 -0700 (PDT)
+Message-Id: <20060612.130819.56815772.davem@davemloft.net>
+Subject: Re: [patch] undo AF_UNIX _bh locking changes and split lock-type
+	instead
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <20060612084936.GA29516@elte.hu>
+References: <20060612064122.GA1101@gondor.apana.org.au>
+	<20060612065701.GA24213@elte.hu> <20060612084936.GA29516@elte.hu>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Jody McIntyre <scjody@modernduck.com>, "Robert J. Kosinski" <robk@cmcherald.com>, linux1394-devel@lists.sourceforge.net, Calculex <linux@calculex.com>
+To: mingo@elte.hu
+Cc: akpm@osdl.org, Valdis.Kletnieks@vt.edu, herbert@gondor.apana.org.au, netdev@vger.kernel.org, linux-kernel@vger.kernel.org, stefanr@s5r6.in-berlin.de, jirislaby@gmail.com, linux1394-devel@lists.sourceforge.net, mingo@redhat.com, arjan@infradead.org
 
-Hi,
-I've now verifyied that this patch with kernel v 2.6.16.9 makes the
-fiber optic port of my prosilica CV1280F camera usable. Great Work!
+From: Ingo Molnar <mingo@elte.hu>
+Date: Mon, 12 Jun 2006 10:49:36 +0200
 
-On 3/26/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> ieee1394: support for slow links or slow 1394b phy ports
->
-> Add support for the following types of hardware:
->  + nodes that have a link speed < PHY speed
->  + 1394b PHYs that are less than S800 capable
->  + 1394b/1394a adapter cable between two 1394b PHYs
-> Also, S1600 and S3200 are now supported if IEEE1394_SPEED_MAX is raised.
+> Subject: undo AF_UNIX _bh locking changes and split lock-type
+> From: Ingo Molnar <mingo@elte.hu>
+> 
+> this cleans up lock-validator-special-locking-af_unix.patch: instead
+> of adding _bh locking to AF_UNIX, this patch splits their
+> sk_receive_queue.lock type from the other networking skb-queue locks.
+> 
+> Signed-off-by: Ingo Molnar <mingo@elte.hu>
 
---=20
-H=E5kan Ard=F6
+Signed-off-by: David S. Miller <davem@davemloft.net>
 
 
 
