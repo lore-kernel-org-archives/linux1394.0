@@ -1,85 +1,118 @@
-Message-ID: <44944D8A.6090808@s5r6.in-berlin.de>
-Date: Sat, 17 Jun 2006 20:44:26 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Thu, 15 Jun 2006 20:31:45 +0300
+From: Moshe Kaminsky <kaminsky@math.huji.ac.il>
+Subject: network problems with eth1394
+Message-ID: <20060615173145.GA5927@kaminsky>
 MIME-Version: 1.0
-Subject: Re: [PATCH] kthread conversion: convert ieee1394 from kernel_thread
-References: <20060610143100.GA15536@sergelap.austin.ibm.com>
-	<20060610144205.GA13850@infradead.org>
-	<448AE12E.5060002@s5r6.in-berlin.de>
-	<20060610154213.GA19077@infradead.org>
-	<1149957286.4448.542.camel@grayson>
-	<20060610163859.GA24081@infradead.org>
-	<1149962931.4448.557.camel@grayson>
-	<20060610183703.GA1497@infradead.org>
-In-Reply-To: <20060610183703.GA1497@infradead.org>
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="DocE+STaALJfprDB"
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christoph Hellwig <hch@infradead.org>
-Cc: Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org, weihs@ict.tuwien.ac.at, "Eric W. Biederman" <ebiederm@xmission.com>, "Serge E. Hallyn" <serue@us.ibm.com>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Christoph Hellwig wrote on 2006-06-17:
-> Below is a draft patch to convert it to the kthread API and replace the
-> reset_sem with a simple wake_up_process scheme.  I removed the down_trylock
-> loop there which I think should be fine because we get the wakeup again
-> ASAP, but please double-check.
-[...]
-[in nodemgr_host_thread(), top of event loop]
-> @@ -1579,15 +1573,14 @@
->  		unsigned int generation = 0;
->  		int i;
->  
-> -		if (down_interruptible(&hi->reset_sem) ||
-> -		    down_interruptible(&nodemgr_serialize)) {
-> +		if (down_interruptible(&nodemgr_serialize)) {
+--DocE+STaALJfprDB
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-This won't work. "down_interruptible(&hi->reset_sem)" was there to put 
-the thread to sleep after it did its work, until the next bus reset. Now 
-the event loop would be entered continuously without an actual bus reset 
-event.
+Hi,
 
-(nodemgr_serialize is just a mutex disguised as a semaphore which 
-prevents multiple nodemgr host threads to enter their event loop 
-concurrently.)
+I'm trying to connect my laptop to my desktop using eth1394. It works=20
+fine for a while, and then breaks. When it breaks, I see the following=20
+kind of messages in the syslog:
 
->  			if (try_to_freeze())
->  				continue;
->  			printk("NodeMgr: received unexpected signal?!\n" );
->  			break;
->  		}
->  
-> -		if (hi->kill_me) {
-> +		if (kthread_should_stop()) {
->  			up(&nodemgr_serialize);
->  			break;
->  		}
-> @@ -1608,13 +1601,8 @@
->  			 * returning bogus data. */
->  			generation = get_hpsb_generation(host);
->  
-> -			/* If we get a reset before we are done waiting, then
-> -			 * start the the waiting over again */
-> -			while (!down_trylock(&hi->reset_sem))
-> -				i = 0;
-[...]
+Jun 15 19:41:09 kaminsky ieee1394: Current remote IRM is not 1394a-2000 com=
+pliant, resetting...
+Jun 15 19:41:09 kaminsky ieee1394: Current remote IRM is not 1394a-2000 com=
+pliant, resetting...
+Jun 15 19:41:10 kaminsky ieee1394: Current remote IRM is not 1394a-2000 com=
+pliant, resetting...
+Jun 15 19:41:10 kaminsky ohci1394: fw-host0: AT dma reset ctx=3D1, aborting=
+ transmission
+Jun 15 19:41:10 kaminsky ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+Jun 15 19:41:10 kaminsky ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[=
+633f0200fa45407e]
+Jun 15 19:41:12 kaminsky ieee1394: Error parsing configrom for node 0-00:10=
+23
+Jun 15 19:41:12 kaminsky ieee1394: Error parsing configrom for node 0-01:10=
+23
+Jun 15 19:41:12 kaminsky ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[=
+00502266000018d3]
+Jun 15 19:41:13 kaminsky ieee1394: Current remote IRM is not 1394a-2000 com=
+pliant, resetting...
+Jun 15 19:41:13 kaminsky ieee1394: Current remote IRM is not 1394a-2000 com=
+pliant, resetting...
+Jun 15 19:41:13 kaminsky ohci1394: fw-host0: AT dma reset ctx=3D1, aborting=
+ transmission
+Jun 15 19:41:13 kaminsky ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[00=
+502266000018d3]
 
-Another minor issue: This check cannot be removed without replacement. 
-However we could implement this check easily without a counting 
-semaphore. (We could check the bus generation before and after the sleep.)
+Similar messages appear on both machines. On one of the machines, I also se=
+e=20
+many lines saying:
 
-I will try to rework this patch and split it into more patches: One 
-which converts nodemgr to the kthread API but keeps the reset_sem, one 
-patch which gets rid of the counting semaphore reset_sem, one patch 
-which converts nodemgr_serialize to a mutex.
+Jun 15 16:48:33 kaminsky eth1394: No more tlabels left while sending to nod=
+e 0-00:1023
 
-BTW, it may be possible to remove nodemgr_serialize too. There are other 
-exclusion mechanisms in nodemgr.c which should already prevent most if 
-not all undesirable concurrency, notably the semaphores 
-dev->bus->subsys.rwsem and class->subsys.rwsem.
--- 
-Stefan Richter
--=====-=-==- -==- =---=
-http://arcgraph.de/sr/
+But this happens from the moment the interface goes up.
+
+'ifconfig eth0' looks like this:
+
+eth0      Link encap:UNSPEC  HWaddr 00-50-22-66-00-00-18-D3-00-00-00-00-00-=
+00-00-00=20=20
+          inet addr:192.168.0.2  Bcast:192.168.0.255  Mask:255.255.255.0
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:238769 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:331931 errors:849 dropped:849 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000=20
+          RX bytes:37578867 (35.8 Mb)  TX bytes:298220169 (284.4 Mb)
+
+Again, similar on both machines. This does not change before and after the=
+=20
+connection breaks. When I try to ping any of the machines from the other on=
+e,=20
+I get 'Destination Host Unreachable'.
+
+On the desktop, lspci shows:
+
+00:10.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host Control=
+ler (rev 46)
+
+On the laptop:
+
+08:06.1 FireWire (IEEE 1394): Texas Instruments Unknown device 803a
+
+On the desktop eth1394 is compiled into the kernel, on the laptop as a=20
+module. Both machines are running gentoo linux, on the desktop the=20
+kernel version is 2.6.16-ck11, 2.6.16-gentoo-r9. I don't know what other=20
+info to provide.
+
+Thanks,
+Moshe
+
+PS: I'm not subscribed, please reply to me as well.
+
+
+--=20
+I love deadlines. I like the whooshing sound they make as they fly by.=20
+                                        -- Douglas Adams
+=20=20=20=20
+    Moshe Kaminsky <kaminsky@math.huji.ac.il>
+    Home: 08-9456841
+
+
+--DocE+STaALJfprDB
+Content-Type: application/pgp-signature
+Content-Disposition: inline
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.3-ecc0.1.6 (GNU/Linux)
+
+iD8DBQFEkZmBkBjmVsKMBeMRAkT0AJ9i4qXJ8cIhur6ZDRbnzNEfwKgS8ACgmX+D
+7koTSZFzBEzOz9Ii5vZq2TY=
+=DAO9
+-----END PGP SIGNATURE-----
+
+--DocE+STaALJfprDB--
 
 
 
