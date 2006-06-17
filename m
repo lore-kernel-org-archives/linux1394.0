@@ -1,5 +1,5 @@
-Message-ID: <44952B1F.2000109@s5r6.in-berlin.de>
-Date: Sun, 18 Jun 2006 12:29:51 +0200
+Message-ID: <44944D8A.6090808@s5r6.in-berlin.de>
+Date: Sat, 17 Jun 2006 20:44:26 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] kthread conversion: convert ieee1394 from kernel_thread
@@ -11,42 +11,74 @@ References: <20060610143100.GA15536@sergelap.austin.ibm.com>
 	<20060610163859.GA24081@infradead.org>
 	<1149962931.4448.557.camel@grayson>
 	<20060610183703.GA1497@infradead.org>
-	<44944D8A.6090808@s5r6.in-berlin.de>
-In-Reply-To: <44944D8A.6090808@s5r6.in-berlin.de>
+In-Reply-To: <20060610183703.GA1497@infradead.org>
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Christoph Hellwig <hch@infradead.org>
+Cc: Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org, weihs@ict.tuwien.ac.at, "Eric W. Biederman" <ebiederm@xmission.com>, "Serge E. Hallyn" <serue@us.ibm.com>, linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> I will try to rework this patch
+Christoph Hellwig wrote on 2006-06-17:
+> Below is a draft patch to convert it to the kthread API and replace the
+> reset_sem with a simple wake_up_process scheme.  I removed the down_trylock
+> loop there which I think should be fine because we get the wakeup again
+> ASAP, but please double-check.
+[...]
+[in nodemgr_host_thread(), top of event loop]
+> @@ -1579,15 +1573,14 @@
+>  		unsigned int generation = 0;
+>  		int i;
+>  
+> -		if (down_interruptible(&hi->reset_sem) ||
+> -		    down_interruptible(&nodemgr_serialize)) {
+> +		if (down_interruptible(&nodemgr_serialize)) {
 
-While doing so I discovered an old bug which happens with current code 
-as well as with Linux 2.6.16.x and 2.6.15.x, maybe also on older kernels:
+This won't work. "down_interruptible(&hi->reset_sem)" was there to put 
+the thread to sleep after it did its work, until the next bus reset. Now 
+the event loop would be entered continuously without an actual bus reset 
+event.
 
-When "modprobe ohci1394" is followed shortly by "modprobe -r ohci1394" 
-(say, 1 second after the previous modprobe finished), one of the 
-following may happen:
-  - kernel panic due to exception in interrupt
-    (happened on 2.6.15.x preempt uniprocessor)
-    or
-  - modprobe -r hangs in D state, as does knodemgrd_0
-    (happened on 2.6.16.x preempt SMP on a uniprocessor machine).
+(nodemgr_serialize is just a mutex disguised as a semaphore which 
+prevents multiple nodemgr host threads to enter their event loop 
+concurrently.)
 
-I have two FireWirew host adapters installed. The knodemgrd_1 slept 
-interruptibly (S state) while the other slept uninterruptibly (D state) 
-right after modprobe -r was issued. This happens with or without other 
-nodes attached to the FireWire ports. Host adapters are based on a TI 
-1394b chip (host 0) and on a VIA 1394a chip (host 1).
+>  			if (try_to_freeze())
+>  				continue;
+>  			printk("NodeMgr: received unexpected signal?!\n" );
+>  			break;
+>  		}
+>  
+> -		if (hi->kill_me) {
+> +		if (kthread_should_stop()) {
+>  			up(&nodemgr_serialize);
+>  			break;
+>  		}
+> @@ -1608,13 +1601,8 @@
+>  			 * returning bogus data. */
+>  			generation = get_hpsb_generation(host);
+>  
+> -			/* If we get a reset before we are done waiting, then
+> -			 * start the the waiting over again */
+> -			while (!down_trylock(&hi->reset_sem))
+> -				i = 0;
+[...]
 
-"All's right with the world" if a longer pause is put between modprobe 
-and modprobe -r, say 4 seconds.
+Another minor issue: This check cannot be removed without replacement. 
+However we could implement this check easily without a counting 
+semaphore. (We could check the bus generation before and after the sleep.)
 
-(I will add a bugzilla entry and try to resolve this eventually...)
+I will try to rework this patch and split it into more patches: One 
+which converts nodemgr to the kthread API but keeps the reset_sem, one 
+patch which gets rid of the counting semaphore reset_sem, one patch 
+which converts nodemgr_serialize to a mutex.
+
+BTW, it may be possible to remove nodemgr_serialize too. There are other 
+exclusion mechanisms in nodemgr.c which should already prevent most if 
+not all undesirable concurrency, notably the semaphores 
+dev->bus->subsys.rwsem and class->subsys.rwsem.
 -- 
 Stefan Richter
--=====-=-==- -==- =--=-
+-=====-=-==- -==- =---=
 http://arcgraph.de/sr/
 
 
