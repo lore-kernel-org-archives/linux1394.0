@@ -1,9 +1,8 @@
-Date: Sun, 18 Jun 2006 19:05:50 +0200 (CEST)
+Date: Sun, 18 Jun 2006 19:03:49 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.17-rc6-mm2 6/6] ieee1394: convert nodemgr_serialize
-	semaphore to mutex
-In-Reply-To: <tkrat.d002fde02fba70c0@s5r6.in-berlin.de>
-Message-ID: <tkrat.13f1e5efe9b17b13@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.17-rc6-mm2 5/6] ieee1394: nodemgr: replace reset semaphore
+In-Reply-To: <tkrat.2acbea371dfb6404@s5r6.in-berlin.de>
+Message-ID: <tkrat.d002fde02fba70c0@s5r6.in-berlin.de>
 References: <20060610143100.GA15536@sergelap.austin.ibm.com>
 	<20060610144205.GA13850@infradead.org>
 	<448AE12E.5060002@s5r6.in-berlin.de>
@@ -18,7 +17,6 @@ References: <20060610143100.GA15536@sergelap.austin.ibm.com>
 	<tkrat.7fb54747c3c78ac1@s5r6.in-berlin.de>
 	<tkrat.68482958a026ceaa@s5r6.in-berlin.de>
 	<tkrat.2acbea371dfb6404@s5r6.in-berlin.de>
-	<tkrat.d002fde02fba70c0@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -27,61 +25,122 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Christoph Hellwig <hch@infradead.org>, "Serge E. Hallyn" <serue@us.ibm.com>, Ben Collins <bcollins@ubuntu.com>, "Eric W. Biederman" <ebiederm@xmission.com>, linux-kernel@vger.kernel.org
 
-Another trivial sem2mutex conversion.
-
-Side note:  nodemgr_serialize's purpose, when introduced in linux1394's
-revision 529 in July 2002, was to protect several data structures which
-are now largely handled by or together with Linux' driver core and are
-now protected by the LDM's own mechanisms.  It may very well be possible
-to get rid of this mutex entirely now.  But fully parallelized node
-scanning is on our long-term TODO list anyway.
+Convert knodemgrd's sleep/restart mechanism from a counting semaphore to
+a schedule()/wake_up_process() scheme.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 Index: linux/drivers/ieee1394/nodemgr.c
 ===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c	2006-06-18 16:34:45.000000000 +0200
-+++ linux/drivers/ieee1394/nodemgr.c	2006-06-18 17:28:48.000000000 +0200
-@@ -157,7 +157,7 @@ static struct csr1212_bus_ops nodemgr_cs
-  * but now we are much simpler because of the LDM.
-  */
- 
--static DECLARE_MUTEX(nodemgr_serialize);
-+static DEFINE_MUTEX(nodemgr_serialize);
- 
+--- linux.orig/drivers/ieee1394/nodemgr.c	2006-06-18 12:06:30.000000000 +0200
++++ linux/drivers/ieee1394/nodemgr.c	2006-06-18 16:34:45.000000000 +0200
+@@ -162,7 +162,6 @@ static DECLARE_MUTEX(nodemgr_serialize);
  struct host_info {
  	struct hpsb_host *host;
-@@ -1615,7 +1615,7 @@ static int nodemgr_host_thread(void *__h
- 		if (kthread_should_stop())
- 			goto exit;
+ 	struct list_head list;
+-	struct semaphore reset_sem;
+ 	struct task_struct *thread;
+ };
  
--		if (down_interruptible(&nodemgr_serialize)) {
-+		if (mutex_lock_interruptible(&nodemgr_serialize)) {
+@@ -1468,9 +1467,8 @@ static void nodemgr_node_probe(struct ho
+ 	/* If we had a bus reset while we were scanning the bus, it is
+ 	 * possible that we did not probe all nodes.  In that case, we
+ 	 * skip the clean up for now, since we could remove nodes that
+-	 * were still on the bus.  The bus reset increased hi->reset_sem,
+-	 * so there's a bus scan pending which will do the clean up
+-	 * eventually.
++	 * were still on the bus.  Another bus scan is pending which will
++	 * do the clean up eventually.
+ 	 *
+ 	 * Now let's tell the bus to rescan our devices. This may seem
+ 	 * like overhead, but the driver-model core will only scan a
+@@ -1598,30 +1596,36 @@ static int nodemgr_host_thread(void *__h
+ {
+ 	struct host_info *hi = (struct host_info *)__hi;
+ 	struct hpsb_host *host = hi->host;
+-	unsigned int generation = 0;
++	unsigned int g, generation = get_hpsb_generation(host) - 1;
+ 	int i, reset_cycles = 0;
+ 
+ 	/* Setup our device-model entries */
+ 	nodemgr_create_host_dev_files(host);
+ 
+-	/* Sit and wait for a signal to probe the nodes on the bus. This
+-	 * happens when we get a bus reset. */
+-	while (1) {
+-		if (down_interruptible(&hi->reset_sem) ||
+-		    down_interruptible(&nodemgr_serialize)) {
++	for (;;) {
++		/* Sleep until next bus reset */
++		set_current_state(TASK_INTERRUPTIBLE);
++		if (get_hpsb_generation(host) == generation)
++			schedule();
++		__set_current_state(TASK_RUNNING);
++
++		/* Thread may have been woken up to freeze or to exit */
++		if (try_to_freeze())
++			continue;
++		if (kthread_should_stop())
++			goto exit;
++
++		if (down_interruptible(&nodemgr_serialize)) {
  			if (try_to_freeze())
  				continue;
+-			printk("NodeMgr: received unexpected signal?!\n" );
  			goto exit;
-@@ -1644,7 +1644,7 @@ static int nodemgr_host_thread(void *__h
- 		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
- 		    !nodemgr_do_irm_duties(host, reset_cycles)) {
- 			reset_cycles++;
--			up(&nodemgr_serialize);
-+			mutex_unlock(&nodemgr_serialize);
- 			continue;
  		}
- 		reset_cycles = 0;
-@@ -1662,10 +1662,10 @@ static int nodemgr_host_thread(void *__h
- 		/* Update some of our sysfs symlinks */
- 		nodemgr_update_host_dev_links(host);
  
--		up(&nodemgr_serialize);
-+		mutex_unlock(&nodemgr_serialize);
+-		if (kthread_should_stop())
+-			goto unlock_exit;
+-
+ 		/* Pause for 1/4 second in 1/16 second intervals,
+ 		 * to make sure things settle down. */
++		g = get_hpsb_generation(host);
+ 		for (i = 0; i < 4 ; i++) {
+-			if (msleep_interruptible(63))
++			if (msleep_interruptible(63) || kthread_should_stop())
+ 				goto unlock_exit;
+ 
+ 			/* Now get the generation in which the node ID's we collect
+@@ -1633,10 +1637,8 @@ static int nodemgr_host_thread(void *__h
+ 
+ 			/* If we get a reset before we are done waiting, then
+ 			 * start the the waiting over again */
+-			while (!down_trylock(&hi->reset_sem))
+-				i = 0;
+-			if (kthread_should_stop())
+-				goto unlock_exit;
++			if (generation != g)
++				g = generation, i = 0;
+ 		}
+ 
+ 		if (!nodemgr_check_irm_capability(host, reset_cycles) ||
+@@ -1731,7 +1733,6 @@ static void nodemgr_add_host(struct hpsb
+ 		return;
  	}
- unlock_exit:
--	up(&nodemgr_serialize);
-+	mutex_unlock(&nodemgr_serialize);
- exit:
- 	HPSB_VERBOSE("NodeMgr: Exiting thread");
- 	return 0;
+ 	hi->host = host;
+-	sema_init(&hi->reset_sem, 0);
+ 	hi->thread = kthread_run(nodemgr_host_thread, hi, "knodemgrd_%d",
+ 				 host->id);
+ 	if (IS_ERR(hi->thread)) {
+@@ -1746,7 +1747,7 @@ static void nodemgr_host_reset(struct hp
+ 
+ 	if (hi) {
+ 		HPSB_VERBOSE("NodeMgr: Processing reset for host %d", host->id);
+-		up(&hi->reset_sem);
++		wake_up_process(hi->thread);
+ 	}
+ }
+ 
+@@ -1755,7 +1756,7 @@ static void nodemgr_remove_host(struct h
+ 	struct host_info *hi = hpsb_get_hostinfo(&nodemgr_highlevel, host);
+ 
+ 	if (hi) {
+-		kthread_stop_sem(hi->thread, &hi->reset_sem);
++		kthread_stop(hi->thread);
+ 		nodemgr_remove_host_dev(&host->device);
+ 	}
+ }
 
 
 
