@@ -1,23 +1,29 @@
-Message-ID: <4495420F.7050601@s5r6.in-berlin.de>
-Date: Sun, 18 Jun 2006 14:07:43 +0200
+Message-ID: <44954102.3090901@s5r6.in-berlin.de>
+Date: Sun, 18 Jun 2006 14:03:14 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ieee1394: support for slow links or slow 1394b phy ports
-References: <tkrat.1c03797c41585d8a@s5r6.in-berlin.de>
-	<e7e642fc0606150323t23f2141bled7dbdd6d6366ee4@mail.gmail.com>
-In-Reply-To: <e7e642fc0606150323t23f2141bled7dbdd6d6366ee4@mail.gmail.com>
+Subject: [git pull] ieee1394 tree for 2.6.18
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Hakan Ardo <hakan@debian.org>
-Cc: Jody McIntyre <scjody@modernduck.com>, "Robert J. Kosinski" <robk@cmcherald.com>, linux1394-devel@lists.sourceforge.net, Calculex <linux@calculex.com>
+To: Linus Torvalds <torvalds@osdl.org>
+Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org
 
-Hakan Ardo wrote 2006-06-15:
-> I've now verifyied that this patch with kernel v 2.6.16.9 makes the
-> fiber optic port of my prosilica CV1280F camera usable.
+Linus,
 
-Thanks for testing. Alas we were too slow to move this patch into Linux 
-2.6.17. It is scheduled to go into 2.6.18.
+the IEEE 1394 subsystem updates for Linux 2.6.18 are now staged in Ben's 
+revived linux1394 git tree. I guess the URL to pull from is
+git://git.kernel.org/pub/scm/linux/kernel/git/bcollins/linux1394-2.6.git
+
+The updates in there are basically identical to the ieee1394 subsystem 
+patches in 2.6.17-rc6-mm2. The essence:
+  - a few fixes which did not seem important enough for 2.6.17
+  - a performance tweak in the DMA routines
+  - enhanced hardware compatibility (with 1394b PHYs when running at
+    S100...S400, and with devices with link speed < phy speed)
+  - minor coding updates, e.g. partial sem2mutex and kthread conversion
+
+Thanks,
 -- 
 Stefan Richter
 -=====-=-==- -==- =--=-
