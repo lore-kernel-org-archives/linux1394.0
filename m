@@ -1,39 +1,43 @@
-Subject: Re: [Jackit-devel] [REQUEST] test the influence of linux1394
-	kernel drivers on scheduling latency
-From: Lee Revell <rlrevell@joe-job.com>
-In-Reply-To: <449874F8.6070904@joow.be>
-References: <449874F8.6070904@joow.be>
-Date: Tue, 20 Jun 2006 18:28:18 -0400
-Message-Id: <1150842498.2754.186.camel@mindpipe>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <449874F8.6070904@joow.be>
+Date: Wed, 21 Jun 2006 00:21:44 +0200
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
+Subject: [REQUEST] test the influence of linux1394 kernel drivers on scheduling
+	latency
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: jackit-devel <jackit-devel@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>, "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>
+To: "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, jackit-devel <jackit-devel@lists.sourceforge.net>, The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>
 
-On Wed, 2006-06-21 at 00:21 +0200, Pieter Palmers wrote:
-> Hi all,
-> 
-> This weekend I've discovered a (serious) kernel scheduling latency issue 
-> with the current ieee1394 kernel drivers. Before I submit something 
-> about this to lkml, I'd like some more tests. I've been able to 
-> reproduce this on two different machines, so I suspect that this is a 
-> more general problem.
-> 
-> The problem summary is that running ieee1394 ISO traffic can cause 
-> scheduling latency spikes up to 1ms, even for RT threads with higher 
-> priority.
-> 
+Hi all,
 
-Latency tracer output please?
+This weekend I've discovered a (serious) kernel scheduling latency issue 
+with the current ieee1394 kernel drivers. Before I submit something 
+about this to lkml, I'd like some more tests. I've been able to 
+reproduce this on two different machines, so I suspect that this is a 
+more general problem.
 
-Use 2.6.16 with this patch:
+The problem summary is that running ieee1394 ISO traffic can cause 
+scheduling latency spikes up to 1ms, even for RT threads with higher 
+priority.
 
-http://people.redhat.com/mingo/latency-tracing-patches/latency-tracing-v2.6.16.patch
+I've written a simple test suite that can be used to reproduce this 
+behavior. The only thing needed is a firewire host controller (no 
+firewire devices). I'd appreciate it if some people would try the test 
+so that I can have an overview of the problem. Of course, this applies 
+mostly to people running an -RT patched kernel.
 
-Lee
+You can find the test suite here: 
+http://freebob.sourceforge.net/old/ieee1394-latencytest.tar.gz
+see the README for details.
 
+Please report the maximum latency you get and the kernel/hardware you're 
+running.
+
+Many thanks,
+
+Pieter Palmers
+FreeBoB developer
 
 
 
