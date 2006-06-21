@@ -1,44 +1,60 @@
-Message-ID: <44991622.2000109@s5r6.in-berlin.de>
-Date: Wed, 21 Jun 2006 11:49:22 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4499066A.7050503@joow.be>
+Date: Wed, 21 Jun 2006 10:42:18 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [git pull] ieee1394 tree for 2.6.18
-References: <44954102.3090901@s5r6.in-berlin.de>	<Pine.LNX.4.64.0606191902350.5498@g5.osdl.org>	<4497D014.1050704@s5r6.in-berlin.de>	<Pine.LNX.4.64.0606202001520.5498@g5.osdl.org>
-	<1150871560.4517.13.camel@grayson>
-In-Reply-To: <1150871560.4517.13.camel@grayson>
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: [Jackit-devel] [REQUEST] test the influence of linux1394	kernel
+	drivers on scheduling latency
+References: <449874F8.6070904@joow.be> <1150842498.2754.186.camel@mindpipe>
+In-Reply-To: <1150842498.2754.186.camel@mindpipe>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <bcollins@ubuntu.com>
-Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, Linus Torvalds <torvalds@osdl.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: Lee Revell <rlrevell@joe-job.com>
+Cc: jackit-devel <jackit-devel@lists.sourceforge.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>, "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>
 
-Ben Collins wrote:
-> On Tue, 2006-06-20 at 20:07 -0700, Linus Torvalds wrote:
->> Ok, I pulled, and pushed out, but this tree is really problematic: the 
->> authorship info has been dropped entirely, it looks.
-> 
-> Sorry about that. Was caused by the patches coming in to me in non-git,
-> non-mbox form, and me not taking the time to do each one by hand. Wont
-> be like that after this.
+Lee Revell wrote:
 
-Yes, I pointed Ben to patch files which lacked original rfc822 headers.
-Sorry for causing trouble.
+>On Wed, 2006-06-21 at 00:21 +0200, Pieter Palmers wrote:
+>  
+>
+>>Hi all,
+>>
+>>This weekend I've discovered a (serious) kernel scheduling latency issue 
+>>with the current ieee1394 kernel drivers. Before I submit something 
+>>about this to lkml, I'd like some more tests. I've been able to 
+>>reproduce this on two different machines, so I suspect that this is a 
+>>more general problem.
+>>
+>>The problem summary is that running ieee1394 ISO traffic can cause 
+>>scheduling latency spikes up to 1ms, even for RT threads with higher 
+>>priority.
+>>
+>>    
+>>
+>
+>Latency tracer output please?
+>
+>Use 2.6.16 with this patch:
+>
+>http://people.redhat.com/mingo/latency-tracing-patches/latency-tracing-v2.6.16.patch
+>
+>  
+>
+I've tried using the latency tracer, but I was unable to get any other 
+results than the system timer (or what extactly was it called) at about 
+20us. Nothing from the ieee1394 stack showed up.
 
-A related question: If a patch written by author A is forwarded via
-e-mail by person B to git tree maintainer C, and C imports the mail with
-git-am or git-applymbox --- will git catch the _last_ "From: " line
-(hopefully listing the address of A) or the first "From: " line (which
-contains the forwarding address of B) as author of the patch?
+I probably need some usage explanation because the stuff I find googling 
+around seems to be out of date. Or at least it does not provide the info 
+I need to get usefull output. But that could be me.
 
-Similarly, will it care for the last or first "Subject: " line? (The
-first line being the actual mail header, the last being a line in the
-mail body or a line in a plain-text encoded attachment, that is.)
+Greets,
 
-Thanks,
--- 
-Stefan Richter
--=====-=-==- -==- =-=-=
-http://arcgraph.de/sr/
+Pieter
+
+BTW: should you have a firewire card, try it for yourself. After all, 
+that saves you the explanation, and I'm pretty confident that it will be 
+present on other machines too.
 
 
 
