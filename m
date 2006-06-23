@@ -1,63 +1,67 @@
-Subject: Re: [linux-audio-dev] Re: [Freebob-devel] [REQUEST] test
-	the	influence of linux1394 kernel drivers on scheduling latency
-From: Lee Revell <rlrevell@joe-job.com>
-In-Reply-To: <449BBE80.1020004@joow.be>
-References: <200606230014.k5N0EFJ8005690@auster.physics.adelaide.edu.au>
-	<1151021526.17952.19.camel@mindpipe>  <449BBE80.1020004@joow.be>
-Date: Fri, 23 Jun 2006 16:39:40 -0400
-Message-Id: <1151095180.2931.25.camel@mindpipe>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri, 23 Jun 2006 19:43:51 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2.6.17-mm1] ieee1394: nodemgr: do not peek into struct
+	semaphore
+In-Reply-To: <30866.1151072338@warthog.cambridge.redhat.com>
+Message-ID: <tkrat.df6845846c72176e@s5r6.in-berlin.de>
+References: <449BEBFB.60302@s5r6.in-berlin.de>
+	<200606230904.k5N94Al3005245@shell0.pdx.osdl.net> 
+	<30866.1151072338@warthog.cambridge.redhat.com>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, freebob-devel@lists.sourceforge.net, The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>, Jonathan Woithe <jwoithe@localhost>
+To: bcollins@ubuntu.com, viro@zeniv.linux.org.uk
+Cc: akpm@osdl.org, scjody@modernduck.com, torvalds@osdl.org, linux1394-devel@lists.sourceforge.net, dhowells@redhat.com
 
-On Fri, 2006-06-23 at 12:12 +0200, Pieter Palmers wrote:
-> Lee Revell wrote:
-> 
-> >On Fri, 2006-06-23 at 09:44 +0930, Jonathan Woithe wrote:
-> >  
-> >
-> >>Despite what the log says, this was running a 2.0 GHz "Dothan"
-> >>Centrino CPU. Kernel was 2.6.16-rt25, distro was Slackware 10.2.  Both
-> >>the stress tester and the monitor were run with RT privilege access.
-> >>The firewire interface used has a TI OHCI chipset.
-> >>
-> >>I apologise that the run was particularly short and that therefore the
-> >>statistics aren't particularly good, but it does seem to confirm the
-> >>observations you made on your machine.  The large latencies only occur
-> >>when the stress tester is running. 
-> >>    
-> >>
-> >
-> >What if you run the latency tester at RT priority 99?  Testing at 80 is
-> >not particularly useful.
-> >  
-> >
-> Why not?
-> 
-> If the 1394 test user thread has a lower priority, and the ohci1394 irq 
-> priority is also lower, there is no reason for the latency tester to be 
-> preempted by them.
-> 
+also revert patch "frv: ieee1394 is borken on frv"
 
-Because as you stated below the system timer runs at a higher priority
-by default.  I wanted to rule out preemption by the system timer thread.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Ben, this should apply to your tree after a resync from Linus' tree.
+Al, is this fix complete?
 
-> >If anything else is running at 99, what happens if you lower those other
-> >processes to 98?
-> >  
-> >
-> I'll have to recheck, but if I remember correcly I have done this 
-> experiment. The only thing at 99 is the system timer. I tried giving it 
-> a lower priority than the latency test thread, which didn't change anything.
-> 
+Index: linux-2.6.17-mm1/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux-2.6.17-mm1.orig/drivers/ieee1394/nodemgr.c	2006-06-23 17:59:35.000000000 +0200
++++ linux-2.6.17-mm1/drivers/ieee1394/nodemgr.c	2006-06-23 19:12:30.000000000 +0200
+@@ -8,6 +8,7 @@
+  * directory of the kernel sources for details.
+  */
+ 
++#include <linux/bitmap.h>
+ #include <linux/kernel.h>
+ #include <linux/config.h>
+ #include <linux/list.h>
+@@ -326,10 +327,12 @@ static ssize_t fw_show_ne_bus_options(st
+ static DEVICE_ATTR(bus_options,S_IRUGO,fw_show_ne_bus_options,NULL);
+ 
+ 
++/* tlabels_free, tlabels_allocations, tlabels_mask are read non-atomically
++ * here, therefore displayed values may be occasionally wrong. */
+ static ssize_t fw_show_ne_tlabels_free(struct device *dev, struct device_attribute *attr, char *buf)
+ {
+ 	struct node_entry *ne = container_of(dev, struct node_entry, device);
+-	return sprintf(buf, "%d\n", atomic_read(&ne->tpool->count.count) + 1);
++	return sprintf(buf, "%d\n", 64 - bitmap_weight(ne->tpool->pool, 64));
+ }
+ static DEVICE_ATTR(tlabels_free,S_IRUGO,fw_show_ne_tlabels_free,NULL);
+ 
+Index: linux-2.6.17-mm1/drivers/ieee1394/Kconfig
+===================================================================
+--- linux-2.6.17-mm1.orig/drivers/ieee1394/Kconfig	2006-06-23 17:58:03.000000000 +0200
++++ linux-2.6.17-mm1/drivers/ieee1394/Kconfig	2006-06-23 19:13:17.000000000 +0200
+@@ -4,7 +4,7 @@ menu "IEEE 1394 (FireWire) support"
+ 
+ config IEEE1394
+ 	tristate "IEEE 1394 (FireWire) support"
+-	depends on (PCI || BROKEN) && (BROKEN || !FRV)
++	depends on PCI || BROKEN
+ 	select NET
+ 	help
+ 	  IEEE 1394 describes a high performance serial bus, which is also
 
-OK thanks, that answers my question.
-
-> Pieter
-> 
 
 
 
