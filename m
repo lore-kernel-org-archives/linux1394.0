@@ -1,54 +1,32 @@
-Message-ID: <449BBE80.1020004@joow.be>
-Date: Fri, 23 Jun 2006 12:12:16 +0200
-From: Pieter Palmers <pieterp@joow.be>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200606230116.k5N1GXqV009862@auster.physics.adelaide.edu.au>
+Subject: Re: [linux-audio-dev] Re: [Freebob-devel] [REQUEST] test the
+Date: Fri, 23 Jun 2006 10:46:33 +0930 (CST)
+In-Reply-To: <1151024127.17952.28.camel@mindpipe> from "Lee Revell" at Jun 22,
+	2006 08:55:26 PM
 MIME-Version: 1.0
-Subject: Re: [linux-audio-dev] Re: [Freebob-devel] [REQUEST] test the	influence
-	of linux1394 kernel drivers on scheduling latency
-References: <200606230014.k5N0EFJ8005690@auster.physics.adelaide.edu.au>
-	<1151021526.17952.19.camel@mindpipe>
-In-Reply-To: <1151021526.17952.19.camel@mindpipe>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>
-Cc: rlrevell@joe-job.com, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, freebob-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: Lee Revell <rlrevell@joe-job.com>
+Cc: jackit-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>, Jonathan Woithe <jwoithe@localhost>
 
-Lee Revell wrote:
+> On Fri, 2006-06-23 at 10:19 +0930, Jonathan Woithe wrote:
+> > At the time I ran the tests there were no other usermode processes
+> > running at any RT priority.  Only the latency analyser itself and the
+> > ieee stress tester had elevated RT priorities.  Also the system hasn't
+> > had priorities of kernel things tuned on startup - the system is a
+> > bog-standard 2.6.16-rt25 running as booted. 
+> 
+> In the -rt kernel IRQ handlers run as user processes with realtime
+> priority.  You have to use ps to check.
 
->On Fri, 2006-06-23 at 09:44 +0930, Jonathan Woithe wrote:
->  
->
->>Despite what the log says, this was running a 2.0 GHz "Dothan"
->>Centrino CPU. Kernel was 2.6.16-rt25, distro was Slackware 10.2.  Both
->>the stress tester and the monitor were run with RT privilege access.
->>The firewire interface used has a TI OHCI chipset.
->>
->>I apologise that the run was particularly short and that therefore the
->>statistics aren't particularly good, but it does seem to confirm the
->>observations you made on your machine.  The large latencies only occur
->>when the stress tester is running. 
->>    
->>
->
->What if you run the latency tester at RT priority 99?  Testing at 80 is
->not particularly useful.
->  
->
-Why not?
+I see.  I'll check.  Note that in this case I haven't done any tuning, so
+the priorities of the kernel IRQ handlers will be whatever an RT kernel sets
+them to by default.
 
-If the 1394 test user thread has a lower priority, and the ohci1394 irq 
-priority is also lower, there is no reason for the latency tester to be 
-preempted by them.
-
->If anything else is running at 99, what happens if you lower those other
->processes to 98?
->  
->
-I'll have to recheck, but if I remember correcly I have done this 
-experiment. The only thing at 99 is the system timer. I tried giving it 
-a lower priority than the latency test thread, which didn't change anything.
-
-Pieter
+Regards
+  jonathan
 
 
 
