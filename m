@@ -1,201 +1,38 @@
-Date: Sat, 24 Jun 2006 20:02:59 +0200 (CEST)
+Message-ID: <449D7A53.4080605@s5r6.in-berlin.de>
+Date: Sat, 24 Jun 2006 19:45:55 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] ieee1394: dv1394: sem2mutex conversion
-In-Reply-To: <1151170975.3181.73.camel@laptopd505.fenrus.org>
-Message-ID: <tkrat.aaa3ccccf9cfbd72@s5r6.in-berlin.de>
-References: <tkrat.7092f9b969592375@s5r6.in-berlin.de>
-	<1151170975.3181.73.camel@laptopd505.fenrus.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [RFC PATCH 2.6.17-mm1 4/3] ieee1394: convert ieee1394_transactions
+	from semaphores to waitqueue
+References: <449BEBFB.60302@s5r6.in-berlin.de>
+	<200606230904.k5N94Al3005245@shell0.pdx.osdl.net>
+	<30866.1151072338@warthog.cambridge.redhat.com>
+	<tkrat.df6845846c72176e@s5r6.in-berlin.de>
+	<tkrat.9c73406a85ae9ce4@s5r6.in-berlin.de>
+	<tkrat.e74b06c4105348f6@s5r6.in-berlin.de>
+	<tkrat.2ff7b57397a5a37e@s5r6.in-berlin.de>
+	<tkrat.3f9c07538e381afd@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.3f9c07538e381afd@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arjan van de Ven <arjan@infradead.org>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On 24 Jun, Arjan van de Ven wrote:
-> On Sat, 2006-06-24 at 19:37 +0200, Stefan Richter wrote:
->> 
->> -               if (down_trylock(&video->sem)) {
->> +               if (mutex_trylock(&video->mtx)) {
-> 
-> this is a bug!
-> 
-> mutex_trylock follows the spinlock trylock convention, not the semaphore
-> trylock convention!!!
+I wrote:
+> There were 63 instances of counting semaphores used for each hpsb_host.
+> All of them are now replaced by a single wait_queue.
 
-Oops, thanks.
+After this and patch "ieee1394: dv1394: sem2mutex conversion", the 
+following semaphores remain in the ieee1394 subsystem:
 
-------- 8< -------
-
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: dv1394: sem2mutex conversion
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/dv1394-private.h |    6 ++---
- drivers/ieee1394/dv1394.c         |   31 +++++++++++++++---------------
- 2 files changed, 19 insertions(+), 18 deletions(-)
-
-Index: linux/drivers/ieee1394/dv1394-private.h
-===================================================================
---- linux.orig/drivers/ieee1394/dv1394-private.h	2006-06-24 19:18:07.000000000 +0200
-+++ linux/drivers/ieee1394/dv1394-private.h	2006-06-24 19:18:31.000000000 +0200
-@@ -460,7 +460,7 @@ struct video_card {
- 	int dma_running;
- 
- 	/*
--	  3) the sleeping semaphore 'sem' - this is used from process context only,
-+	  3) the sleeping mutex 'mtx' - this is used from process context only,
- 	  to serialize various operations on the video_card. Even though only one
- 	  open() is allowed, we still need to prevent multiple threads of execution
- 	  from entering calls like read, write, ioctl, etc.
-@@ -468,9 +468,9 @@ struct video_card {
- 	  I honestly can't think of a good reason to use dv1394 from several threads
- 	  at once, but we need to serialize anyway to prevent oopses =).
- 
--	  NOTE: if you need both spinlock and sem, take sem first to avoid deadlock!
-+	  NOTE: if you need both spinlock and mtx, take mtx first to avoid deadlock!
- 	 */
--	struct semaphore sem;
-+	struct mutex mtx;
- 
- 	/* people waiting for buffer space, please form a line here... */
- 	wait_queue_head_t waitq;
-Index: linux/drivers/ieee1394/dv1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/dv1394.c	2006-06-24 19:18:28.000000000 +0200
-+++ linux/drivers/ieee1394/dv1394.c	2006-06-24 19:58:13.000000000 +0200
-@@ -96,6 +96,7 @@
- #include <linux/fs.h>
- #include <linux/poll.h>
- #include <linux/smp_lock.h>
-+#include <linux/mutex.h>
- #include <linux/bitops.h>
- #include <asm/byteorder.h>
- #include <asm/atomic.h>
-@@ -248,7 +249,7 @@ static void frame_delete(struct frame *f
- 
-    Frame_prepare() must be called OUTSIDE the video->spinlock.
-    However, frame_prepare() must still be serialized, so
--   it should be called WITH the video->sem taken.
-+   it should be called WITH the video->mtx taken.
-  */
- 
- static void frame_prepare(struct video_card *video, unsigned int this_frame)
-@@ -1272,7 +1273,7 @@ static int dv1394_mmap(struct file *file
- 	int retval = -EINVAL;
- 
- 	/* serialize mmap */
--	down(&video->sem);
-+	mutex_lock(&video->mtx);
- 
- 	if ( ! video_card_initialized(video) ) {
- 		retval = do_dv1394_init_default(video);
-@@ -1282,7 +1283,7 @@ static int dv1394_mmap(struct file *file
- 
- 	retval = dma_region_mmap(&video->dv_buf, file, vma);
- out:
--	up(&video->sem);
-+	mutex_unlock(&video->mtx);
- 	return retval;
- }
- 
-@@ -1338,17 +1339,17 @@ static ssize_t dv1394_write(struct file 
- 
- 	/* serialize this to prevent multi-threaded mayhem */
- 	if (file->f_flags & O_NONBLOCK) {
--		if (down_trylock(&video->sem))
-+		if (!mutex_trylock(&video->mtx))
- 			return -EAGAIN;
- 	} else {
--		if (down_interruptible(&video->sem))
-+		if (mutex_lock_interruptible(&video->mtx))
- 			return -ERESTARTSYS;
- 	}
- 
- 	if ( !video_card_initialized(video) ) {
- 		ret = do_dv1394_init_default(video);
- 		if (ret) {
--			up(&video->sem);
-+			mutex_unlock(&video->mtx);
- 			return ret;
- 		}
- 	}
-@@ -1419,7 +1420,7 @@ static ssize_t dv1394_write(struct file 
- 
- 	remove_wait_queue(&video->waitq, &wait);
- 	set_current_state(TASK_RUNNING);
--	up(&video->sem);
-+	mutex_unlock(&video->mtx);
- 	return ret;
- }
- 
-@@ -1435,17 +1436,17 @@ static ssize_t dv1394_read(struct file *
- 
- 	/* serialize this to prevent multi-threaded mayhem */
- 	if (file->f_flags & O_NONBLOCK) {
--		if (down_trylock(&video->sem))
-+		if (!mutex_trylock(&video->mtx))
- 			return -EAGAIN;
- 	} else {
--		if (down_interruptible(&video->sem))
-+		if (mutex_lock_interruptible(&video->mtx))
- 			return -ERESTARTSYS;
- 	}
- 
- 	if ( !video_card_initialized(video) ) {
- 		ret = do_dv1394_init_default(video);
- 		if (ret) {
--			up(&video->sem);
-+			mutex_unlock(&video->mtx);
- 			return ret;
- 		}
- 		video->continuity_counter = -1;
-@@ -1527,7 +1528,7 @@ static ssize_t dv1394_read(struct file *
- 
- 	remove_wait_queue(&video->waitq, &wait);
- 	set_current_state(TASK_RUNNING);
--	up(&video->sem);
-+	mutex_unlock(&video->mtx);
- 	return ret;
- }
- 
-@@ -1548,12 +1549,12 @@ static long dv1394_ioctl(struct file *fi
- 
- 	/* serialize this to prevent multi-threaded mayhem */
- 	if (file->f_flags & O_NONBLOCK) {
--		if (down_trylock(&video->sem)) {
-+		if (!mutex_trylock(&video->mtx)) {
- 			unlock_kernel();
- 			return -EAGAIN;
- 		}
- 	} else {
--		if (down_interruptible(&video->sem)) {
-+		if (mutex_lock_interruptible(&video->mtx)) {
- 			unlock_kernel();
- 			return -ERESTARTSYS;
- 		}
-@@ -1779,7 +1780,7 @@ static long dv1394_ioctl(struct file *fi
- 	}
- 
-  out:
--	up(&video->sem);
-+	mutex_unlock(&video->mtx);
- 	unlock_kernel();
- 	return ret;
- }
-@@ -2254,7 +2255,7 @@ static int dv1394_init(struct ti_ohci *o
- 	clear_bit(0, &video->open);
- 	spin_lock_init(&video->spinlock);
- 	video->dma_running = 0;
--	init_MUTEX(&video->sem);
-+	mutex_init(&video->mtx);
- 	init_waitqueue_head(&video->waitq);
- 	video->fasync = NULL;
- 
-
-
+highlevel.c:  hl_drivers_sem    (RW semaphore)
+nodemgr.c:    subsys.rwsem      (driver core's RW semaphores)
+raw1394.c:    fi->complete_sem  (completion semaphore)
+-- 
+Stefan Richter
+-=====-=-==- -==- ==---
+http://arcgraph.de/sr/
 
 
 
