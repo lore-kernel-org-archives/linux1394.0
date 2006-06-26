@@ -6,8 +6,8 @@ References: <449F1757.3080207@joow.be> <1151277118.2931.272.camel@mindpipe>
 	<449FF461.908@joow.be> <1151337451.26257.62.camel@mindpipe>
 	<44A02FF8.3030901@joow.be> <1151349863.26257.123.camel@mindpipe>
 	<44A03908.3050803@joow.be>
-Date: Mon, 26 Jun 2006 16:15:00 -0400
-Message-Id: <1151352901.26257.141.camel@mindpipe>
+Date: Mon, 26 Jun 2006 15:57:51 -0400
+Message-Id: <1151351871.26257.132.camel@mindpipe>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
@@ -45,20 +45,45 @@ On Mon, 2006-06-26 at 21:44 +0200, Pieter Palmers wrote:
 > That's the first thing I did: the printk before tasklet_kill succeeds, 
 > the one right after the tasklet_kill doesn't.
 
-Actually the problem might not be the change to tasklet_kill() but the
-change to tasklet_unlock_wait().
+OK that's what I suspected.
 
-include/linux/interrupt.h:
+It seems that the -rt patch changes tasklet_kill:
 
-#if defined(CONFIG_SMP) || defined(CONFIG_PREEMPT_RT)
-static inline void tasklet_unlock_wait(struct tasklet_struct *t)
+Unpatched 2.6.17:
+
+void tasklet_kill(struct tasklet_struct *t)
 {
-        while (test_bit(TASKLET_STATE_RUN, &(t)->state)) { barrier(); }
-}
-#else
-# define tasklet_unlock_wait(t)         do { } while (0)
+        if (in_interrupt())
+                printk("Attempt to kill tasklet from interrupt\n");
 
-Can you add a printk before that while loop?
+        while (test_and_set_bit(TASKLET_STATE_SCHED, &t->state)) {
+                do
+                        yield();
+                while (test_bit(TASKLET_STATE_SCHED, &t->state));
+        }
+        tasklet_unlock_wait(t);
+        clear_bit(TASKLET_STATE_SCHED, &t->state);
+}
+
+2.6.17-rt:
+
+void tasklet_kill(struct tasklet_struct *t)
+{
+        if (in_interrupt())
+                printk("Attempt to kill tasklet from interrupt\n");
+
+        while (test_and_set_bit(TASKLET_STATE_SCHED, &t->state)) {
+                do      
+                        msleep(1);
+                while (test_bit(TASKLET_STATE_SCHED, &t->state));
+        }
+        tasklet_unlock_wait(t);
+        clear_bit(TASKLET_STATE_SCHED, &t->state);
+}
+
+You should ask Ingo & the other -rt developers what the intent of this
+change was.  Obviously it loops forever waiting for the state bit to
+change.
 
 Lee
 
