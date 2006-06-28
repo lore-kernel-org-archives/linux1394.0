@@ -1,47 +1,35 @@
-Subject: Re: [Freebob-devel] [linux-audio-dev] ieee1394 deadlock	on	RT	kernels
-From: Lee Revell <rlrevell@joe-job.com>
-In-Reply-To: <44A184FF.7090501@joow.be>
-References: <449F1757.3080207@joow.be> <1151277118.2931.272.camel@mindpipe>
-	<449F96B2.1000807@joow.be> <1151330936.2872.129.camel@grayson>
-	<449FF461.908@joow.be> <1151337451.26257.62.camel@mindpipe>
-	<44A02FF8.3030901@joow.be> <1151349863.26257.123.camel@mindpipe>
-	<44A03908.3050803@joow.be> <1151351871.26257.132.camel@mindpipe>
-	<44A044FD.6020201@joow.be> <1151421832.2899.23.camel@mindpipe>
-	<44A184FF.7090501@joow.be>
-Date: Thu, 29 Jun 2006 13:47:55 -0400
-Message-Id: <1151603276.22380.30.camel@mindpipe>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+From: Andi Kleen <ak@suse.de>
+Subject: Re: x86_64-mm-ieee1394-early.patch  (was Re: 2.6.17-mm3)
+Date: Wed, 28 Jun 2006 10:54:16 +0200
+References: <20060627015211.ce480da6.akpm@osdl.org>
+	<44A112F8.50104@s5r6.in-berlin.de>
+	<6019a8e7463a2cd6ee436e03071c65bd@bga.com>
+In-Reply-To: <6019a8e7463a2cd6ee436e03071c65bd@bga.com>
+MIME-Version: 1.0
+Message-Id: <200606281054.16906.ak@suse.de>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: Ben Collins <bcollins@ubuntu.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, stefanr@s5r6.in-berlin.de, "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>
+To: Milton Miller <miltonm@bga.com>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-On Tue, 2006-06-27 at 21:20 +0200, Pieter Palmers wrote:
-> Lee Revell wrote:
-> > On Mon, 2006-06-26 at 22:35 +0200, Pieter Palmers wrote:
-> >> Another strange thing is: why doesn't the tasklet finish, so that it
-> >> can be 'unscheduled'? I have my IRQ priorities higher than any other
-> >> RT threads, so I would expect that the tasklet can finish. Or is 
-> >> tasklet_kill not-preemtible? that would be very strange as I would 
-> >> expect that busy waiting on something in a non-preemptible code path
-> >> on a single-cpu system always deadlocks. 
-> > 
-> > When are you going to report this to Ingo + LKML + the other -rt
-> > developers?
-> > 
-> After I do the printk testing to pinpoint the problem a little more 
-> precise (as you suggested yesterday).
+
+> >
+> > Perhaps it doesn't matter, but shouldn't it rather be a
+> > subsys_initcall(ieee1394_init)?
+
+It can't be too early because then it might be before PCI and other
+stuff it uses. fs_* is still before most other drivers.
+
 > 
-> However, I didn't feel like iterating through the recompile 
-> kernel/crash/reboot cycle even more yesterday.
-> 
-> Is there any underlying reason for this question?
+> and the #ifdef MODULE is not necessary, init.h detects building for
+> a module and coverts all *_initcall to module_init.
 
-Any news on this?
+Fair point.
 
-Lee
-
+-Andi
 
 
 
