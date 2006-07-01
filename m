@@ -1,44 +1,57 @@
-Message-ID: <44A7FAD8.7040007@s5r6.in-berlin.de>
-Date: Sun, 02 Jul 2006 18:56:56 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <44A6423B.2000505@joow.be>
+Date: Sat, 01 Jul 2006 11:36:59 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: How to detect dropped packets in viedo1394 DMA transfer?
-References: <449AB125.8000007@Ronneberger.net>
-In-Reply-To: <449AB125.8000007@Ronneberger.net>
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Subject: Re: [Freebob-devel] [linux-audio-dev] ieee1394	deadlock	on	RT	kernels
+References: <449F1757.3080207@joow.be> <1151277118.2931.272.camel@mindpipe>	
+	<449F96B2.1000807@joow.be> <1151330936.2872.129.camel@grayson>	
+	<449FF461.908@joow.be> <1151337451.26257.62.camel@mindpipe>	
+	<44A02FF8.3030901@joow.be> <1151349863.26257.123.camel@mindpipe>	
+	<44A03908.3050803@joow.be> <1151351871.26257.132.camel@mindpipe>	
+	<44A044FD.6020201@joow.be> <1151421832.2899.23.camel@mindpipe>	
+	<44A184FF.7090501@joow.be> <1151603276.22380.30.camel@mindpipe>
+In-Reply-To: <1151603276.22380.30.camel@mindpipe>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Ronneberger <Olaf@Ronneberger.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Lee Revell <rlrevell@joe-job.com>
+Cc: Ben Collins <bcollins@ubuntu.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, stefanr@s5r6.in-berlin.de, "freebob-devel@lists.sourceforge.net" <freebob-devel@lists.sourceforge.net>
 
-Olaf Ronneberger wrote on 2006-06-22:
-> Is there any way to detect dropped packets, when recieving using the 
-> video1394 DMA transfer?
-> I already tried to find any hints for that, but I did not find any code 
-> for checking the crc in the kernel module. Is this done in hardware by 
-> the firewire card, or is it just not implemented?
+Lee Revell wrote:
+> On Tue, 2006-06-27 at 21:20 +0200, Pieter Palmers wrote:
+> 
+>>Lee Revell wrote:
+>>
+>>>On Mon, 2006-06-26 at 22:35 +0200, Pieter Palmers wrote:
+>>>
+>>>>Another strange thing is: why doesn't the tasklet finish, so that it
+>>>>can be 'unscheduled'? I have my IRQ priorities higher than any other
+>>>>RT threads, so I would expect that the tasklet can finish. Or is 
+>>>>tasklet_kill not-preemtible? that would be very strange as I would 
+>>>>expect that busy waiting on something in a non-preemptible code path
+>>>>on a single-cpu system always deadlocks. 
+>>>
+>>>When are you going to report this to Ingo + LKML + the other -rt
+>>>developers?
+>>>
+>>
+>>After I do the printk testing to pinpoint the problem a little more 
+>>precise (as you suggested yesterday).
+>>
+>>However, I didn't feel like iterating through the recompile 
+>>kernel/crash/reboot cycle even more yesterday.
+>>
+>>Is there any underlying reason for this question?
+> 
+> 
+> Any news on this?
+> 
+Due to a rock festival from June 29 till July 2, I won't be submitting 
+anything before July 3rd.
 
-I haven't checked video1394 and possibly supporting code of ohci1394 to 
-come up with a complete answer. However the hardware side looks like this:
+Btw: where do I submit this?
 
-  - CRCs are checked in hardware.
-
-  - If isochronous packets were dropped due to CRC errors, OHCI chips
-    report this in the event code field of the IR DMA ContextControl
-    register. The exact events depend on whether the context was set up
-    for buffer-fill mode or packet-per-buffer mode. See the OHCI 1.1
-    specification at page 139, end of table 10-4. There is a link to the
-    spec at www.linux1394.org, in case you don't have it already.
-
-Besides CRC errors, there may be a few other reasons for missing packets 
-(problems on the sender side, problems with the bus itself, problems at 
-the receivers side). Some can be detected and reported by the controller 
-chip too, e.g. host bus errors. I suppose some types of errors can only 
-be detected at the application level though.
--- 
-Stefan Richter
--=====-=-==- -=== ---=-
-http://arcgraph.de/sr/
+Pieter
 
 
 
