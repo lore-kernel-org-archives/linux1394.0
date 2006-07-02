@@ -1,9 +1,7 @@
-Date: Mon, 3 Jul 2006 00:54:38 +0200 (CEST)
+Date: Mon, 3 Jul 2006 00:53:01 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 01/19] ieee1394: sbp2: enable auto spin-up for Maxtor disks
-In-Reply-To: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
-Message-ID: <tkrat.257693ae9d8cf587@s5r6.in-berlin.de>
-References: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
+Subject: [PATCH 00/19] ieee1394: misc updates
+Message-ID: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,30 +10,95 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@ubuntu.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-At least Maxtor OneTouch III require a "start stop unit" command after
-auto spin-down before the next access can proceed.  This patch activates
-the responsible code in scsi_mod for all Maxtor SBP-2 disks.
-https://bugzilla.novell.com/show_bug.cgi?id=183011
+Hi Ben,
 
-Maybe that should be done for all SBP-2 disks, but better be cautious.
+here are a few new, updated, or resent patches, most of them janitorial.
+I created them against 2.6.17-git18 but tested on 2.6.16.x. If they are
+OK with you, please apply them to your 1394 tree (after you resynced from
+Linus) for Andrew to pull eventually.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c	2006-07-01 09:37:55.000000000 +0200
-+++ linux/drivers/ieee1394/sbp2.c	2006-07-01 09:41:33.000000000 +0200
-@@ -2515,6 +2515,9 @@ static int sbp2scsi_slave_configure(stru
- 		sdev->skip_ms_page_8 = 1;
- 	if (scsi_id->workarounds & SBP2_WORKAROUND_FIX_CAPACITY)
- 		sdev->fix_capacity = 1;
-+	if (scsi_id->ne->guid_vendor_id == 0x0010b9 && /* Maxtor's OUI */
-+	    (sdev->type == TYPE_DISK || sdev->type == TYPE_RBC))
-+		sdev->allow_restart = 1;
- 	return 0;
- }
- 
+small fixes
+-----------
+01/19 (old) ieee1394: sbp2: enable auto spin-up for Maxtor disks
+02/19 (old) ieee1394: fix calculation of csr->expire
+03/19 (new) ieee1394: fix cosmetic problem in speed probe
 
+cleanups
+--------
+05/19 (new) ieee1394: replace __inline__ by inline
+06/19 (new) ieee1394: coding style and comment fixes in midlayer header files
+07/19 (new) ieee1394: update #include directives in midlayer header files
+08/19 (new) ieee1394: remove redundant code from ieee1394_hotplug.h
+09/19 (new) ieee1394: remove unused macros HPSB_PANIC and HPSB_TRACE
+10/19 (new) ieee1394: clean up declarations of hpsb_*_config_rom
+
+API conversions and related cleanups
+------------------------------------
+11/19 (old) ieee1394: dv1394: sem2mutex conversion
+12/19 (upd) ieee1394: raw1394: remove redundant counting semaphore
+13/19 (old) ieee1394: nodemgr: remove unnecessary includes
+14/19 (old) ieee1394: nodemgr: do not spawn kernel_thread for sysfs rescan
+15/19 (old) ieee1394: nodemgr: make module parameter ignore_drivers writable
+16/19 (upd) ieee1394: nodemgr: switch to kthread api, replace reset semaphore
+17/19 (old) ieee1394: nodemgr: convert nodemgr_serialize semaphore to mutex
+18/19 (new) ieee1394: fix kerneldoc of hpsb_alloc_host
+
+API conversion, struct hpsb_host size reduction
+-----------------------------------------------
+19/19 (upd) ieee1394: shrink tlabel pools, remove tpool semaphores
+
+Patch 11/19 is trivial but untested except for loading the driver,
+writing into its character device, and unloading it.
+
+Patch 16/19 was condensed from two previously posted patches.  I merged
+them because the first stage of the two used kthread_stop_sem() which
+may vanish from the kernel API at some point.
+
+Patch 19/19 replaces four previously posted patches.  They all touched
+the same code regions, so there was not much point to keep them
+separate.  Among other , this updated version incorporates your
+suggestion to make tlabel related sysfs attributes only conditionally
+available as debug code.
+
+The patches are mostly stand-alone WRT what they do; however they apply
+most easily in above order.  After this patch series, the 1394 drivers
+are completely converted to the kthread API, and all semaphores are
+removed except for some last few RW semaphores (hl_drivers_sem in
+highlevel.c, driver core's subsys RW semaphores in nodemgr.c).
+
+ drivers/ieee1394/csr.c                   |   31 --
+ drivers/ieee1394/csr.h                   |  107 ++++---
+ drivers/ieee1394/dma.c                   |    7
+ drivers/ieee1394/dma.h                   |   88 ++++--
+ drivers/ieee1394/dv1394-private.h        |    6
+ drivers/ieee1394/dv1394.c                |   43 +--
+ drivers/ieee1394/eth1394.c               |   11
+ drivers/ieee1394/highlevel.h             |  207 +++++++--------
+ drivers/ieee1394/hosts.c                 |    7 -
+ drivers/ieee1394/hosts.h                 |   51 +--
+ drivers/ieee1394/ieee1394-ioctl.h        |    9
+ drivers/ieee1394/ieee1394.h              |  314 +++++++++++------------
+ drivers/ieee1394/ieee1394_core.c         |    4
+ drivers/ieee1394/ieee1394_core.h         |   27 +
+ drivers/ieee1394/ieee1394_hotplug.h      |   30 --
+ drivers/ieee1394/ieee1394_transactions.c |  114 ++++----
+ drivers/ieee1394/ieee1394_transactions.h |   41 +--
+ drivers/ieee1394/ieee1394_types.h        |   66 +---
+ drivers/ieee1394/iso.c                   |    5
+ drivers/ieee1394/iso.h                   |   87 +++---
+ drivers/ieee1394/nodemgr.c               |  216 ++++++---------
+ drivers/ieee1394/nodemgr.h               |   27 -
+ drivers/ieee1394/ohci1394.c              |    5
+ drivers/ieee1394/raw1394-private.h       |    3
+ drivers/ieee1394/raw1394.c               |  102 ++++---
+ drivers/ieee1394/sbp2.c                  |    7
+ drivers/ieee1394/video1394.c             |   12
+ 27 files changed, 811 insertions(+), 816 deletions(-)
+
+-- 
+Stefan Richter
+-=====-=-==- -=== ---==
+http://arcgraph.de/sr/
 
 
 
