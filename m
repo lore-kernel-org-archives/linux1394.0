@@ -1,8 +1,8 @@
-Date: Mon, 3 Jul 2006 01:20:12 +0200 (CEST)
+Date: Mon, 3 Jul 2006 01:08:59 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 12/19] ieee1394: raw1394: remove redundant counting semaphore
+Subject: [PATCH 11/19] ieee1394: dv1394: sem2mutex conversion
 In-Reply-To: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
-Message-ID: <tkrat.ec101c502c6e8f0e@s5r6.in-berlin.de>
+Message-ID: <tkrat.6846050d082fee91@s5r6.in-berlin.de>
 References: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,208 +12,169 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Ben Collins <bcollins@ubuntu.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-An already existing wait queue replaces raw1394's complete_sem which was
-maintained in parallel to the wait queue.  The role of the semaphore's
-counter is taken over by a direct check of what was really counted:  The
-presence of items in the list of completed requests.
-
-Notes:
-
- - raw1394_release() sleeps uninterruptibly until all requests were
-   completed.  This is the same behaviour as before the patch.
-
- - The macros wait_event and wait_event_interruptible are called with a
-   condition argument which has a side effect, i.e. manipulation of the
-   requests list.  This side effect happens only if the condition is
-   true.  The patch relies on the fact that wait_event[_interruptible]
-   does not evaluate the condition again after it became true.
-
- - The diffstat looks unfavorable with respect to added lines of code.
-   However 19 of them are comments, and some are due to separation of
-   existing code blocks into two small helper functions.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (not runtime-tested)
 ---
- drivers/ieee1394/raw1394-private.h |    3
- drivers/ieee1394/raw1394.c         |   91 ++++++++++++++++++-----------
- 2 files changed, 58 insertions(+), 36 deletions(-)
+ drivers/ieee1394/dv1394-private.h |    6 ++---
+ drivers/ieee1394/dv1394.c         |   31 +++++++++++++++---------------
+ 2 files changed, 19 insertions(+), 18 deletions(-)
 
-Index: linux-2.6.17-mm5/drivers/ieee1394/raw1394-private.h
+Index: linux/drivers/ieee1394/dv1394-private.h
 ===================================================================
---- linux-2.6.17-mm5.orig/drivers/ieee1394/raw1394-private.h	2006-07-01 10:56:28.000000000 +0200
-+++ linux-2.6.17-mm5/drivers/ieee1394/raw1394-private.h	2006-07-02 13:47:26.000000000 +0200
-@@ -29,9 +29,8 @@ struct file_info {
+--- linux.orig/drivers/ieee1394/dv1394-private.h	2006-07-01 09:16:48.000000000 +0200
++++ linux/drivers/ieee1394/dv1394-private.h	2006-07-01 20:50:48.000000000 +0200
+@@ -460,7 +460,7 @@ struct video_card {
+ 	int dma_running;
  
-         struct list_head req_pending;
-         struct list_head req_complete;
--        struct semaphore complete_sem;
-         spinlock_t reqlists_lock;
--        wait_queue_head_t poll_wait_complete;
-+        wait_queue_head_t wait_complete;
+ 	/*
+-	  3) the sleeping semaphore 'sem' - this is used from process context only,
++	  3) the sleeping mutex 'mtx' - this is used from process context only,
+ 	  to serialize various operations on the video_card. Even though only one
+ 	  open() is allowed, we still need to prevent multiple threads of execution
+ 	  from entering calls like read, write, ioctl, etc.
+@@ -468,9 +468,9 @@ struct video_card {
+ 	  I honestly can't think of a good reason to use dv1394 from several threads
+ 	  at once, but we need to serialize anyway to prevent oopses =).
  
-         struct list_head addr_list;
+-	  NOTE: if you need both spinlock and sem, take sem first to avoid deadlock!
++	  NOTE: if you need both spinlock and mtx, take mtx first to avoid deadlock!
+ 	 */
+-	struct semaphore sem;
++	struct mutex mtx;
  
-Index: linux-2.6.17-mm5/drivers/ieee1394/raw1394.c
+ 	/* people waiting for buffer space, please form a line here... */
+ 	wait_queue_head_t waitq;
+Index: linux/drivers/ieee1394/dv1394.c
 ===================================================================
---- linux-2.6.17-mm5.orig/drivers/ieee1394/raw1394.c	2006-07-02 13:44:15.000000000 +0200
-+++ linux-2.6.17-mm5/drivers/ieee1394/raw1394.c	2006-07-02 13:48:23.000000000 +0200
-@@ -133,10 +133,9 @@ static void free_pending_request(struct 
- static void __queue_complete_req(struct pending_request *req)
- {
- 	struct file_info *fi = req->file_info;
--	list_move_tail(&req->list, &fi->req_complete);
+--- linux.orig/drivers/ieee1394/dv1394.c	2006-07-01 17:42:38.000000000 +0200
++++ linux/drivers/ieee1394/dv1394.c	2006-07-01 20:50:48.000000000 +0200
+@@ -95,6 +95,7 @@
+ #include <linux/fs.h>
+ #include <linux/poll.h>
+ #include <linux/smp_lock.h>
++#include <linux/mutex.h>
+ #include <linux/bitops.h>
+ #include <asm/byteorder.h>
+ #include <asm/atomic.h>
+@@ -247,7 +248,7 @@ static void frame_delete(struct frame *f
  
--	up(&fi->complete_sem);
--	wake_up_interruptible(&fi->poll_wait_complete);
-+	list_move_tail(&req->list, &fi->req_complete);
-+ 	wake_up(&fi->wait_complete);
+    Frame_prepare() must be called OUTSIDE the video->spinlock.
+    However, frame_prepare() must still be serialized, so
+-   it should be called WITH the video->sem taken.
++   it should be called WITH the video->mtx taken.
+  */
+ 
+ static void frame_prepare(struct video_card *video, unsigned int this_frame)
+@@ -1271,7 +1272,7 @@ static int dv1394_mmap(struct file *file
+ 	int retval = -EINVAL;
+ 
+ 	/* serialize mmap */
+-	down(&video->sem);
++	mutex_lock(&video->mtx);
+ 
+ 	if ( ! video_card_initialized(video) ) {
+ 		retval = do_dv1394_init_default(video);
+@@ -1281,7 +1282,7 @@ static int dv1394_mmap(struct file *file
+ 
+ 	retval = dma_region_mmap(&video->dv_buf, file, vma);
+ out:
+-	up(&video->sem);
++	mutex_unlock(&video->mtx);
+ 	return retval;
  }
  
- static void queue_complete_req(struct pending_request *req)
-@@ -464,13 +463,36 @@ raw1394_compat_read(const char __user *b
+@@ -1337,17 +1338,17 @@ static ssize_t dv1394_write(struct file 
  
- #endif
- 
-+/* get next completed request  (caller must hold fi->reqlists_lock) */
-+static inline struct pending_request *__next_complete_req(struct file_info *fi)
-+{
-+	struct list_head *lh;
-+	struct pending_request *req = NULL;
-+
-+	if (!list_empty(&fi->req_complete)) {
-+		lh = fi->req_complete.next;
-+		list_del(lh);
-+		req = list_entry(lh, struct pending_request, list);
-+	}
-+	return req;
-+}
-+
-+/* atomically get next completed request */
-+static struct pending_request *next_complete_req(struct file_info *fi)
-+{
-+	unsigned long flags;
-+	struct pending_request *req;
-+
-+	spin_lock_irqsave(&fi->reqlists_lock, flags);
-+	req = __next_complete_req(fi);
-+	spin_unlock_irqrestore(&fi->reqlists_lock, flags);
-+	return req;
-+}
- 
- static ssize_t raw1394_read(struct file *file, char __user * buffer,
- 			    size_t count, loff_t * offset_is_ignored)
- {
--	unsigned long flags;
- 	struct file_info *fi = (struct file_info *)file->private_data;
--	struct list_head *lh;
- 	struct pending_request *req;
- 	ssize_t ret;
- 
-@@ -488,22 +510,21 @@ static ssize_t raw1394_read(struct file 
- 	}
- 
+ 	/* serialize this to prevent multi-threaded mayhem */
  	if (file->f_flags & O_NONBLOCK) {
--		if (down_trylock(&fi->complete_sem)) {
-+		if (!(req = next_complete_req(fi)))
+-		if (down_trylock(&video->sem))
++		if (!mutex_trylock(&video->mtx))
  			return -EAGAIN;
--		}
  	} else {
--		if (down_interruptible(&fi->complete_sem)) {
-+		/*
-+		 * NB: We call the macro wait_event_interruptible() with a
-+		 * condition argument with side effect.  This is only possible
-+		 * because the side effect does not occur until the condition
-+		 * became true, and wait_event_interruptible() won't evaluate
-+		 * the condition again after that.
-+		 */
-+		if (wait_event_interruptible(fi->wait_complete,
-+					     (req = next_complete_req(fi))))
+-		if (down_interruptible(&video->sem))
++		if (mutex_lock_interruptible(&video->mtx))
  			return -ERESTARTSYS;
--		}
  	}
  
--	spin_lock_irqsave(&fi->reqlists_lock, flags);
--	lh = fi->req_complete.next;
--	list_del(lh);
--	spin_unlock_irqrestore(&fi->reqlists_lock, flags);
--
--	req = list_entry(lh, struct pending_request, list);
--
- 	if (req->req.length) {
- 		if (copy_to_user(int2ptr(req->req.recvb), req->data,
- 				 req->req.length)) {
-@@ -2745,7 +2766,7 @@ static unsigned int raw1394_poll(struct 
- 	unsigned int mask = POLLOUT | POLLWRNORM;
- 	unsigned long flags;
+ 	if ( !video_card_initialized(video) ) {
+ 		ret = do_dv1394_init_default(video);
+ 		if (ret) {
+-			up(&video->sem);
++			mutex_unlock(&video->mtx);
+ 			return ret;
+ 		}
+ 	}
+@@ -1418,7 +1419,7 @@ static ssize_t dv1394_write(struct file 
  
--	poll_wait(file, &fi->poll_wait_complete, pt);
-+	poll_wait(file, &fi->wait_complete, pt);
+ 	remove_wait_queue(&video->waitq, &wait);
+ 	set_current_state(TASK_RUNNING);
+-	up(&video->sem);
++	mutex_unlock(&video->mtx);
+ 	return ret;
+ }
  
- 	spin_lock_irqsave(&fi->reqlists_lock, flags);
- 	if (!list_empty(&fi->req_complete)) {
-@@ -2770,9 +2791,8 @@ static int raw1394_open(struct inode *in
- 	fi->state = opened;
- 	INIT_LIST_HEAD(&fi->req_pending);
- 	INIT_LIST_HEAD(&fi->req_complete);
--	sema_init(&fi->complete_sem, 0);
- 	spin_lock_init(&fi->reqlists_lock);
--	init_waitqueue_head(&fi->poll_wait_complete);
-+	init_waitqueue_head(&fi->wait_complete);
- 	INIT_LIST_HEAD(&fi->addr_list);
+@@ -1434,17 +1435,17 @@ static ssize_t dv1394_read(struct file *
  
- 	file->private_data = fi;
-@@ -2785,7 +2805,7 @@ static int raw1394_release(struct inode 
- 	struct file_info *fi = file->private_data;
- 	struct list_head *lh;
- 	struct pending_request *req;
--	int done = 0, i, fail = 0;
-+	int i, fail;
- 	int retval = 0;
- 	struct list_head *entry;
- 	struct arm_addr *addr = NULL;
-@@ -2865,25 +2885,28 @@ static int raw1394_release(struct inode 
- 		       "error(s) occurred \n");
+ 	/* serialize this to prevent multi-threaded mayhem */
+ 	if (file->f_flags & O_NONBLOCK) {
+-		if (down_trylock(&video->sem))
++		if (!mutex_trylock(&video->mtx))
+ 			return -EAGAIN;
+ 	} else {
+-		if (down_interruptible(&video->sem))
++		if (mutex_lock_interruptible(&video->mtx))
+ 			return -ERESTARTSYS;
  	}
  
--	while (!done) {
-+	for (;;) {
-+		/* This locked section guarantees that neither
-+		 * complete nor pending requests exist once i!=0 */
- 		spin_lock_irqsave(&fi->reqlists_lock, flags);
--
--		while (!list_empty(&fi->req_complete)) {
--			lh = fi->req_complete.next;
--			list_del(lh);
--
--			req = list_entry(lh, struct pending_request, list);
--
-+		while ((req = __next_complete_req(fi)))
- 			free_pending_request(req);
--		}
--
--		if (list_empty(&fi->req_pending))
--			done = 1;
+ 	if ( !video_card_initialized(video) ) {
+ 		ret = do_dv1394_init_default(video);
+ 		if (ret) {
+-			up(&video->sem);
++			mutex_unlock(&video->mtx);
+ 			return ret;
+ 		}
+ 		video->continuity_counter = -1;
+@@ -1526,7 +1527,7 @@ static ssize_t dv1394_read(struct file *
  
-+		i = list_empty(&fi->req_pending);
- 		spin_unlock_irqrestore(&fi->reqlists_lock, flags);
+ 	remove_wait_queue(&video->waitq, &wait);
+ 	set_current_state(TASK_RUNNING);
+-	up(&video->sem);
++	mutex_unlock(&video->mtx);
+ 	return ret;
+ }
  
--		if (!done)
--			down_interruptible(&fi->complete_sem);
-+		if (i)
-+			break;
-+		/*
-+		 * Sleep until more requests can be freed.
-+		 *
-+		 * NB: We call the macro wait_event() with a condition argument
-+		 * with side effect.  This is only possible because the side
-+		 * effect does not occur until the condition became true, and
-+		 * wait_event() won't evaluate the condition again after that.
-+		 */
-+		wait_event(fi->wait_complete, (req = next_complete_req(fi)));
-+		free_pending_request(req);
+@@ -1547,12 +1548,12 @@ static long dv1394_ioctl(struct file *fi
+ 
+ 	/* serialize this to prevent multi-threaded mayhem */
+ 	if (file->f_flags & O_NONBLOCK) {
+-		if (down_trylock(&video->sem)) {
++		if (!mutex_trylock(&video->mtx)) {
+ 			unlock_kernel();
+ 			return -EAGAIN;
+ 		}
+ 	} else {
+-		if (down_interruptible(&video->sem)) {
++		if (mutex_lock_interruptible(&video->mtx)) {
+ 			unlock_kernel();
+ 			return -ERESTARTSYS;
+ 		}
+@@ -1778,7 +1779,7 @@ static long dv1394_ioctl(struct file *fi
  	}
  
- 	/* Remove any sub-trees left by user space programs */
+  out:
+-	up(&video->sem);
++	mutex_unlock(&video->mtx);
+ 	unlock_kernel();
+ 	return ret;
+ }
+@@ -2253,7 +2254,7 @@ static int dv1394_init(struct ti_ohci *o
+ 	clear_bit(0, &video->open);
+ 	spin_lock_init(&video->spinlock);
+ 	video->dma_running = 0;
+-	init_MUTEX(&video->sem);
++	mutex_init(&video->mtx);
+ 	init_waitqueue_head(&video->waitq);
+ 	video->fasync = NULL;
+ 
 
 
 
