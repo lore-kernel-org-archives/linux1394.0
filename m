@@ -1,69 +1,36 @@
-Message-ID: <e6babb600607051646o68f83a06v49909d61ca2ae041@mail.gmail.com>
-Date: Wed, 5 Jul 2006 16:46:18 -0700
-From: "Robert Crocombe" <rcrocomb@gmail.com>
-Subject: Backwards permission check in arm_write?
-MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_66203_15399059.1152143178280"
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-------=_Part_66203_15399059.1152143178280
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Mon, 03 Jul 2006 12:05:35 -0400
+From: Ben Collins <bcollins@ubuntu.com>
+Subject: Re: [PATCH 00/19] ieee1394: misc updates
+In-reply-to: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
+Message-id: <1151942735.4864.32.camel@grayson>
+MIME-version: 1.0
+References: <tkrat.8d67352567e525c1@s5r6.in-berlin.de>
+Content-type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I set up an ARM-type area, but though writes were apparently succeeding
-(data showed up on destination machine), the response was always ack_pending
-and nothing else.  After some digging, I found the following conditional:
+On Mon, 2006-07-03 at 00:53 +0200, Stefan Richter wrote:
+> Hi Ben,
+> 
+> here are a few new, updated, or resent patches, most of them janitorial.
+> I created them against 2.6.17-git18 but tested on 2.6.16.x. If they are
+> OK with you, please apply them to your 1394 tree (after you resynced from
+> Linus) for Andrew to pull eventually.
 
-                      if (!(arm_addr->client_transactions & ARM_WRITE)) {
+All patches applied to the linux1394.git:
 
-in arm_write() in raw1394.c.  client_transactions is set via
-raw1394_arm_register, and in the call to that function in my code I have set
-the flags as RAW1394_ARM_WRITE | RAW1394_ARM_READ | RAW1394_ARM_LOCK.  So it
-seems like the conditional is backward, and the '!' should be removed.  If I
-do this, then, indeed, I get a write response indicating completion
-(recorded via DAP Firespy 810), and the return code from the writing machine
-is no longer 'Resource temporarily unavailable' but simply success.
+master.kernel.org:/pub/scm/linux/kernel/git/bcollins/linux1394-2.6.git
 
-Am I missing something?  There are several other spots that seem to be
-similarly inverted.
+It's up-to-date with Linus's tree as well.
 
 -- 
-Robert Crocombe
-rcrocomb@gmail.com
+Ubuntu     - http://www.ubuntu.com/
+Debian     - http://www.debian.org/
+Linux 1394 - http://www.linux1394.org/
+SwissDisk  - http://www.swissdisk.com/
 
-------=_Part_66203_15399059.1152143178280
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-
-I set up an ARM-type area, but though writes were apparently succeeding
-(data showed up on destination machine), the response was always
-ack_pending and nothing else.&nbsp; After some digging, I found the
-following conditional:<br>
-<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-if (!(arm_addr-&gt;client_transactions &amp; ARM_WRITE)) {<br>
-<br>
-in arm_write() in raw1394.c.&nbsp; client_transactions is set via
-raw1394_arm_register, and in the call to that function in my code I
-have set the flags as RAW1394_ARM_WRITE | RAW1394_ARM_READ |
-RAW1394_ARM_LOCK.&nbsp; So it seems like the conditional is backward,
-and the '!' should be removed.&nbsp; If I do this, then, indeed, I get
-a write response indicating completion (recorded via DAP Firespy 810),
-and the return code from the writing machine is no longer 'Resource
-temporarily unavailable' but simply success.<br>
-<br>
-Am I missing something?&nbsp; There are several other spots that seem to be similarly inverted.<br>
-<br>
--- <br>
-Robert Crocombe<br>
-<a href="mailto:rcrocomb@gmail.com">rcrocomb@gmail.com</a><br>
-
-------=_Part_66203_15399059.1152143178280--
 
 
 
