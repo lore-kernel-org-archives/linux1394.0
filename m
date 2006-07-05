@@ -1,43 +1,69 @@
-From: "Xing Qianqian\(Henry\)" <xingqq@21com.com>
-Subject: Question about AV/C
-Date: Thu, 6 Jul 2006 17:55:17 +0800
-Message-ID: <002201c6a0e2$48f5a8f0$6700a8c0@xingqq>
+Message-ID: <e6babb600607051646o68f83a06v49909d61ca2ae041@mail.gmail.com>
+Date: Wed, 5 Jul 2006 16:46:18 -0700
+From: "Robert Crocombe" <rcrocomb@gmail.com>
+Subject: Backwards permission check in arm_write?
 MIME-Version: 1.0
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_66203_15399059.1152143178280"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-DV is connected to the 1394 card. When press the DV record button, the 1394
-card should get the RECORD  AV/C command
-automatically. But when I debug this function, I found no RECORD command
-received. But I can get the response from DV after
-I send some AV/C command to DV. So maybe some interaction between the DV and
-1394 card should be taken firstly?
+------=_Part_66203_15399059.1152143178280
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 
-Could anyone here help me? 
+I set up an ARM-type area, but though writes were apparently succeeding
+(data showed up on destination machine), the response was always ack_pending
+and nothing else.  After some digging, I found the following conditional:
 
-BTW: I'm using the DV made by SONY.
+                      if (!(arm_addr->client_transactions & ARM_WRITE)) {
 
-Thank you!
+in arm_write() in raw1394.c.  client_transactions is set via
+raw1394_arm_register, and in the call to that function in my code I have set
+the flags as RAW1394_ARM_WRITE | RAW1394_ARM_READ | RAW1394_ARM_LOCK.  So it
+seems like the conditional is backward, and the '!' should be removed.  If I
+do this, then, indeed, I get a write response indicating completion
+(recorded via DAP Firespy 810), and the return code from the writing machine
+is no longer 'Resource temporarily unavailable' but simply success.
 
-Xing Qianqian(Henry)
-010-62082809,62081361,62081961 - 201
-xingqq@21com.com
-http://www.21com.com
-Privacy Declaration
-*****************************************************************
-This e-mail and its attachments contain confidential information from 21COM,
-which is intended only for the person or entity whose address is listed
-above. Any use of the information contained herein in any way (including,
-but not limited to, total or partial disclosure, reproduction, or
-dissemination) by persons other than the intended recipient(s) is
-prohibited. If you receive this e-mail in error, please notify the sender by
-phone or email immediately and delete it!
-*****************************************************************  
+Am I missing something?  There are several other spots that seem to be
+similarly inverted.
 
+-- 
+Robert Crocombe
+rcrocomb@gmail.com
 
+------=_Part_66203_15399059.1152143178280
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
+MIME-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
+
+I set up an ARM-type area, but though writes were apparently succeeding
+(data showed up on destination machine), the response was always
+ack_pending and nothing else.&nbsp; After some digging, I found the
+following conditional:<br>
+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+if (!(arm_addr-&gt;client_transactions &amp; ARM_WRITE)) {<br>
+<br>
+in arm_write() in raw1394.c.&nbsp; client_transactions is set via
+raw1394_arm_register, and in the call to that function in my code I
+have set the flags as RAW1394_ARM_WRITE | RAW1394_ARM_READ |
+RAW1394_ARM_LOCK.&nbsp; So it seems like the conditional is backward,
+and the '!' should be removed.&nbsp; If I do this, then, indeed, I get
+a write response indicating completion (recorded via DAP Firespy 810),
+and the return code from the writing machine is no longer 'Resource
+temporarily unavailable' but simply success.<br>
+<br>
+Am I missing something?&nbsp; There are several other spots that seem to be similarly inverted.<br>
+<br>
+-- <br>
+Robert Crocombe<br>
+<a href="mailto:rcrocomb@gmail.com">rcrocomb@gmail.com</a><br>
+
+------=_Part_66203_15399059.1152143178280--
 
 
 
