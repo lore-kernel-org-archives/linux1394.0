@@ -1,142 +1,85 @@
-Message-ID: <44AD7193.6000500@s5r6.in-berlin.de>
-Date: Thu, 06 Jul 2006 22:24:51 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <44AD6F2E.2050007@joow.be>
+Date: Thu, 06 Jul 2006 22:14:38 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: Fwd: Backwards permission check in arm_write?
-References: <e6babb600607051646o68f83a06v49909d61ca2ae041@mail.gmail.com>
-	<e6babb600607061139l190510ddv714ae8915ecfb543@mail.gmail.com>
-In-Reply-To: <e6babb600607061139l190510ddv714ae8915ecfb543@mail.gmail.com>
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Subject: Re: [Freebob-devel] [linux-audio-dev] ieee1394 deadlock	on	RT	kernels
+References: <449F1757.3080207@joow.be>
+	<1151277118.2931.272.camel@mindpipe>	<449F96B2.1000807@joow.be>
+	<1151330936.2872.129.camel@grayson>	<449FF461.908@joow.be>
+	<1151337451.26257.62.camel@mindpipe>	<44A02FF8.3030901@joow.be>
+	<1151349863.26257.123.camel@mindpipe>	<44A03908.3050803@joow.be>
+	<1151351871.26257.132.camel@mindpipe>	<44A044FD.6020201@joow.be>
+	<1151421832.2899.23.camel@mindpipe>	<44A184FF.7090501@joow.be>
+	<1151603276.22380.30.camel@mindpipe>
+In-Reply-To: <1151603276.22380.30.camel@mindpipe>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Crocombe <rcrocomb@gmail.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Lee Revell <rlrevell@joe-job.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Robert Crocombe wrote:
-> I set up an ARM-type area, but though writes were apparently succeeding
-> (data showed up on destination machine), the response was always 
-> ack_pending and nothing else.
-
-Do you mean the request subaction was completed with ack_pending but no 
-response subaction followed?
-
-> Further digging makes me thing that I am mistaken.  However, it does seem
-> like it is necessary to insert an assignment to set rcode in arm_write() 
-> for cases where a call to the callback registered via raw1394_arm_register()
-> is made.  Something like:
+Lee Revell wrote:
+> On Tue, 2006-06-27 at 21:20 +0200, Pieter Palmers wrote:
+>> Lee Revell wrote:
+>>> On Mon, 2006-06-26 at 22:35 +0200, Pieter Palmers wrote:
+>>>> Another strange thing is: why doesn't the tasklet finish, so that it
+>>>> can be 'unscheduled'? I have my IRQ priorities higher than any other
+>>>> RT threads, so I would expect that the tasklet can finish. Or is 
+>>>> tasklet_kill not-preemtible? that would be very strange as I would 
+>>>> expect that busy waiting on something in a non-preemptible code path
+>>>> on a single-cpu system always deadlocks. 
+>>> When are you going to report this to Ingo + LKML + the other -rt
+>>> developers?
+>>>
+>> After I do the printk testing to pinpoint the problem a little more 
+>> precise (as you suggested yesterday).
+>>
+>> However, I didn't feel like iterating through the recompile 
+>> kernel/crash/reboot cycle even more yesterday.
+>>
+>> Is there any underlying reason for this question?
 > 
-> --- /home/rcrocomb/kernel/orig-2.6.16/drivers/ieee1394/raw1394.c
-> 2006-07-05 16:19:51.097256892 -0700
-> +++ /home/rcrocomb/kernel/linux-2.6.16/drivers/ieee1394/raw1394.c
-> 2006-07-06 11:27:28.306254612 -0700
-> @@ -1239,6 +1239,7 @@
->                            sizeof(struct arm_request_response) +
->                            sizeof(struct arm_request));
->                queue_complete_req(req);
-> +                rcode= RCODE_COMPLETE;
->        }
->        spin_unlock_irqrestore(&host_info_lock, irqflags);
->        return (rcode);
-> 
-> If this is done, then in handle_incoming_packets() in ieee_core.c, the test
-> within the TCODE_WRITEB case does make the calls to PREP_REPLY_PACKET(),
-> etc.  This seems much more straight-forward than my earlier suggestion.
+> Any news on this?
 
-Look further above in raw1394.c::arm_write(). There is the part
+I've put the debugging printk's into tasklet_kill. One interesting 
+remark is that now that they are in place, I had to start/stop jackd 
+multiple times before deadlock occurs. Without the printk's the machine 
+always locked up on the first pass. However I stopped after the first 
+lockup, so maybe this is not really significant.
 
-| if (rcode == -1) {
-| 	if (arm_addr->access_rights & ARM_WRITE) {
-| 		if (!(arm_addr->client_transactions & ARM_WRITE)) {
-| 			memcpy((arm_addr->addr_space_buffer) +
-| 			       (addr - (arm_addr->start)), data,
-| 			       length);
-| 			DBGMSG("arm_write -> (rcode_complete)");
-| 			rcode = RCODE_COMPLETE;
-| 		}
-| 	} else {
-| 		rcode = RCODE_TYPE_ERROR;	/* function not allowed */
-| 		DBGMSG("arm_write -> rcode_type_error (access denied)");
-| 	}
-| }
+Anyway, the new tasklet_kill looks like this:
 
-That is, raw1394 sets rcode to RCODE_COMPLETE if the libraw1394 client 
-did _not_ set RAW1394_ARM_WRITE in @client_transactions when it called 
-raw1394_arm_register().
-
-OTOH raw1394 must not return RCODE_COMPLETE when the client flagged 
-@client_transactions with RAW1394_ARM_WRITE. In that case, the 
-libraw1394 client is responsible to generate the response packet. 
-raw1394.c::arm_write() must return something < 0 so that 
-ieee1394_core.c::handle_incoming_packet() does _not_ send a reply packet.
-
-As far as I understand, if the libraw1394 client gave RAW1394_ARM_WRITE 
-to @client_transactions, it has to fill in the response in @arm_req_resp 
-of its arm-request handler. I guess it is supposed to look that way:
-
-int main()
+void tasklet_kill(struct tasklet_struct *t)
 {
-	struct raw1394_arm_reqhandle tag = {
-		arm_callback = my_arm_tag_handler;
-		pcontext = my_arm_context;
-	};
-	...
-	err = raw1394_arm_register(handle, start, len, NULL, &tag,
-				   RAW1394_ARM_WRITE, RAW1394_ARM_WRITE,
-				   RAW1394_ARM_WRITE);
-	...
+	printk("enter tasklet_kill\n");
+	if (in_interrupt())
+		printk("Attempt to kill tasklet from interrupt\n");
+	
+	printk("passed interrupt check\n");
+
+	while (test_and_set_bit(TASKLET_STATE_SCHED, &t->state)) {
+		do
+			msleep(1);
+		while (test_bit(TASKLET_STATE_SCHED, &t->state));
+	}
+	printk("passed test_and_set_bit\n");
+	
+	tasklet_unlock_wait(t);
+	printk("passed tasklet_unlock_wait\n");
+	
+	clear_bit(TASKLET_STATE_SCHED, &t->state);
 }
 
-arm_tag_handler_t my_arm_tag_handler(
-	raw1394handle_t handle,
-	struct raw1394_arm_request_response *resp,
-	unsigned int reqlen,
-	void *pcontext,
-	byte_t reqtype)
-{
-	do_something(resp->request, pcontext);
-	resp->response->response_code = RAW1394_RCODE_COMPLETE;
-	/* more work if we handle RAW1394_ARM_READ or _LOCK */
-}
+And the last line printed before lockup is:
+"passed test_and_set_bit"
 
-That response here is somehow supposed to injected back into raw1394, 
-causing the kernel to send a write response packet. But don't ask me how 
-this works (or _if_ this works).
+So it is the tasklet_unlock_wait indeed.
 
-Or does the client have to build and send a write response packet via 
-raw1394_start_async_send()?
+How do I proceed for a bug report?
 
+Greets,
 
-As I said, the response should be generated by the kernel if the 
-@client_transactions was left empty:
-
-int main()
-{
-	struct raw1394_arm_reqhandle tag = {
-		arm_callback = my_arm_tag_handler;
-		pcontext = my_arm_context;
-	};
-	...
-	err = raw1394_arm_register(handle, start, len, NULL, &tag,
-			RAW1394_ARM_WRITE, RAW1394_ARM_WRITE, 0);
-	...
-}
-
-arm_tag_handler_t my_arm_tag_handler(
-	raw1394handle_t handle,
-	struct raw1394_arm_request_response *resp,
-	unsigned int reqlen,
-	void *pcontext,
-	byte_t reqtype)
-{
-	do_something(resp->request, pcontext);
-	/* more work if we handle RAW1394_ARM_READ or _LOCK */
-}
-
-Or something like that.
--- 
-Stefan Richter
--=====-=-==- -=== --==-
-http://arcgraph.de/sr/
+Pieter
 
 
 
