@@ -1,35 +1,43 @@
-Message-ID: <44AD0CAF.2080800@s5r6.in-berlin.de>
-Date: Thu, 06 Jul 2006 15:14:23 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: "Xing Qianqian\(Henry\)" <xingqq@21com.com>
+Subject: Question about AV/C
+Date: Thu, 6 Jul 2006 17:55:17 +0800
+Message-ID: <002201c6a0e2$48f5a8f0$6700a8c0@xingqq>
 MIME-Version: 1.0
-Subject: on patch "update pmac32_defconfig"
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain;
+	charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Anton Blanchard <anton@samba.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> [POWERPC] update pmac32_defconfig
->     
->     Some updates to the pmac32_defconfig to make it more useful:
-...
->     - Disable eth1394, I doubt any has that hardware and it has a nasty
->       habit of auto loading first and skewing network device numbering
-...
+DV is connected to the 1394 card. When press the DV record button, the 1394
+card should get the RECORD  AV/C command
+automatically. But when I debug this function, I found no RECORD command
+received. But I can get the response from DV after
+I send some AV/C command to DV. So maybe some interaction between the DV and
+1394 card should be taken firstly?
 
-Just a short comment: Anybody who has a FireWire controller has the
-hardware; eth1394 is just IPv4 over IEEE 1394 (RFC 2734), thus in itself
-hardware-independent. You are right though that the current method to
-insert eth1394 is too inflexible: The ieee1394 base driver has hardwired
-entries for RFC 2734 capability (if configured for that) which cause
-autoloading of eth1394 if a FireWire host adapter is present. Instead,
-an init script or the user should load eth1394, and eth1394 should
-insert the RFC 2734 entries into ieee1394. (If we implement that, the
-old behaviour should stay as an option though.)
--- 
-Stefan Richter
--=====-=-==- -=== --==-
-http://arcgraph.de/sr/
+Could anyone here help me? 
+
+BTW: I'm using the DV made by SONY.
+
+Thank you!
+
+Xing Qianqian(Henry)
+010-62082809,62081361,62081961 - 201
+xingqq@21com.com
+http://www.21com.com
+Privacy Declaration
+*****************************************************************
+This e-mail and its attachments contain confidential information from 21COM,
+which is intended only for the person or entity whose address is listed
+above. Any use of the information contained herein in any way (including,
+but not limited to, total or partial disclosure, reproduction, or
+dissemination) by persons other than the intended recipient(s) is
+prohibited. If you receive this e-mail in error, please notify the sender by
+phone or email immediately and delete it!
+*****************************************************************  
+
+
 
 
 
