@@ -1,97 +1,35 @@
-Message-ID: <e6babb600607061139l190510ddv714ae8915ecfb543@mail.gmail.com>
-Date: Thu, 6 Jul 2006 11:39:14 -0700
-From: "Robert Crocombe" <rcrocomb@gmail.com>
-Subject: Fwd: Backwards permission check in arm_write?
-In-Reply-To: <e6babb600607051646o68f83a06v49909d61ca2ae041@mail.gmail.com>
+Message-ID: <44AD0CAF.2080800@s5r6.in-berlin.de>
+Date: Thu, 06 Jul 2006 15:14:23 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_3771_5489046.1152211154378"
-References: <e6babb600607051646o68f83a06v49909d61ca2ae041@mail.gmail.com>
+Subject: on patch "update pmac32_defconfig"
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Anton Blanchard <anton@samba.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-------=_Part_3771_5489046.1152211154378
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+> [POWERPC] update pmac32_defconfig
+>     
+>     Some updates to the pmac32_defconfig to make it more useful:
+...
+>     - Disable eth1394, I doubt any has that hardware and it has a nasty
+>       habit of auto loading first and skewing network device numbering
+...
 
-Robert Crocombe <rcrocomb@gmail.com>
-
-I set up an ARM-type area, but though writes were apparently succeeding
-(data showed up on destination machine), the response was always ack_pending
-and nothing else.
-
-Further digging makes me thing that I am mistaken.  However, it does seem
-like it is necessary to insert an assignment to set rcode in arm_write() for
-cases where a call to the callback registered via raw1394_arm_register() is
-made.  Something like:
-
---- /home/rcrocomb/kernel/orig-2.6.16/drivers/ieee1394/raw1394.c
-2006-07-05 16:19:51.097256892 -0700
-+++ /home/rcrocomb/kernel/linux-2.6.16/drivers/ieee1394/raw1394.c
-2006-07-06 11:27:28.306254612 -0700
-@@ -1239,6 +1239,7 @@
-                            sizeof(struct arm_request_response) +
-                            sizeof(struct arm_request));
-                queue_complete_req(req);
-+                rcode= RCODE_COMPLETE;
-        }
-        spin_unlock_irqrestore(&host_info_lock, irqflags);
-        return (rcode);
-
-If this is done, then in handle_incoming_packets() in ieee_core.c, the test
-within the TCODE_WRITEB case does make the calls to PREP_REPLY_PACKET(),
-etc.  This seems much more straight-forward than my earlier suggestion.
-
+Just a short comment: Anybody who has a FireWire controller has the
+hardware; eth1394 is just IPv4 over IEEE 1394 (RFC 2734), thus in itself
+hardware-independent. You are right though that the current method to
+insert eth1394 is too inflexible: The ieee1394 base driver has hardwired
+entries for RFC 2734 capability (if configured for that) which cause
+autoloading of eth1394 if a FireWire host adapter is present. Instead,
+an init script or the user should load eth1394, and eth1394 should
+insert the RFC 2734 entries into ieee1394. (If we implement that, the
+old behaviour should stay as an option though.)
 -- 
-Robert Crocombe
-rcrocomb@gmail.com
-
-------=_Part_3771_5489046.1152211154378
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-
-<span class="gmail_quote"><b class="gmail_sendername">Robert Crocombe</b> &lt;<a href="mailto:rcrocomb@gmail.com">rcrocomb@gmail.com</a>&gt;</span><br>
-<blockquote>I set up an ARM-type area, but though writes were apparently succeeding
-(data showed up on destination machine), the response was always
-ack_pending and nothing else.<br>
-</blockquote>
-<div>Further digging makes me thing that I am mistaken.&nbsp; However,
-it does seem like it is necessary to insert an assignment to set rcode
-in arm_write() for cases where a call to the callback registered via
-raw1394_arm_register() is made.&nbsp; Something like:<br>
-<br>
----
-/home/rcrocomb/kernel/orig-2.6.16/drivers/ieee1394/raw1394.c&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-2006-07-05 16:19:51.097256892 -0700<br>
-+++
-/home/rcrocomb/kernel/linux-2.6.16/drivers/ieee1394/raw1394.c&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-2006-07-06 11:27:28.306254612 -0700<br>
-@@ -1239,6 +1239,7 @@<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-sizeof(struct arm_request_response) +<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-sizeof(struct arm_request));<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; queue_complete_req(req);<br>
-+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; rcode= RCODE_COMPLETE;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; }<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; spin_unlock_irqrestore(&amp;host_info_lock, irqflags);<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; return (rcode);<br>
-<br>
-If this is done, then in handle_incoming_packets() in ieee_core.c, the
-test within the TCODE_WRITEB case does make the calls to
-PREP_REPLY_PACKET(), etc.&nbsp; This seems much more straight-forward
-than my earlier suggestion.<br>
-<br>
--- <br></div><div><span class="sg">
-Robert Crocombe<br>
-<a href="mailto:rcrocomb@gmail.com" target="_blank" onclick="return top.js.OpenExtLink(window,event,this)">rcrocomb@gmail.com</a><br>
-
-</span></div>
-
-------=_Part_3771_5489046.1152211154378--
+Stefan Richter
+-=====-=-==- -=== --==-
+http://arcgraph.de/sr/
 
 
 
