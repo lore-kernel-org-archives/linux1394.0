@@ -9,8 +9,8 @@ References: <449F1757.3080207@joow.be> <1151277118.2931.272.camel@mindpipe>
 	<44A044FD.6020201@joow.be> <1151421832.2899.23.camel@mindpipe>
 	<44A184FF.7090501@joow.be> <1151603276.22380.30.camel@mindpipe>
 	<44AD6F2E.2050007@joow.be>
-Date: Thu, 06 Jul 2006 16:39:17 -0400
-Message-Id: <1152218357.4736.24.camel@mindpipe>
+Date: Thu, 06 Jul 2006 16:34:04 -0400
+Message-Id: <1152218045.4736.19.camel@mindpipe>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
@@ -47,9 +47,41 @@ On Thu, 2006-07-06 at 22:14 +0200, Pieter Palmers wrote:
 > multiple times before deadlock occurs. Without the printk's the machine 
 > always locked up on the first pass. However I stopped after the first 
 > lockup, so maybe this is not really significant.
+> 
+> Anyway, the new tasklet_kill looks like this:
+> 
+> void tasklet_kill(struct tasklet_struct *t)
+> {
+> 	printk("enter tasklet_kill\n");
+> 	if (in_interrupt())
+> 		printk("Attempt to kill tasklet from interrupt\n");
+> 	
+> 	printk("passed interrupt check\n");
+> 
+> 	while (test_and_set_bit(TASKLET_STATE_SCHED, &t->state)) {
+> 		do
+> 			msleep(1);
+> 		while (test_bit(TASKLET_STATE_SCHED, &t->state));
+> 	}
+> 	printk("passed test_and_set_bit\n");
+> 	
+> 	tasklet_unlock_wait(t);
+> 	printk("passed tasklet_unlock_wait\n");
+> 	
+> 	clear_bit(TASKLET_STATE_SCHED, &t->state);
+> }
+> 
+> And the last line printed before lockup is:
+> "passed test_and_set_bit"
+> 
+> So it is the tasklet_unlock_wait indeed.
+> 
+> How do I proceed for a bug report?
 
-Dammit, I meant to remove linux1394-devel from the cc:.  If the list is
-moderated - mods, please don't post that to the list.
+Post this message (along with a description of the symptoms and links to
+your screenshots of the soft lockup) to linux-kernel@vger.kernel.org,
+and cc: Ingo Molnar <mingo@elte.hu>, Steven Rostedt
+<rostedt@goodmis.org>. and Thomas Gleixner <tglx@linutronix.de>
 
 Lee
 
