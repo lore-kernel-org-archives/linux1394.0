@@ -1,85 +1,81 @@
-Message-ID: <44AD6F2E.2050007@joow.be>
-Date: Thu, 06 Jul 2006 22:14:38 +0200
-From: Pieter Palmers <pieterp@joow.be>
+Content-class: urn:content-classes:message
 MIME-Version: 1.0
-Subject: Re: [Freebob-devel] [linux-audio-dev] ieee1394 deadlock	on	RT	kernels
-References: <449F1757.3080207@joow.be>
-	<1151277118.2931.272.camel@mindpipe>	<449F96B2.1000807@joow.be>
-	<1151330936.2872.129.camel@grayson>	<449FF461.908@joow.be>
-	<1151337451.26257.62.camel@mindpipe>	<44A02FF8.3030901@joow.be>
-	<1151349863.26257.123.camel@mindpipe>	<44A03908.3050803@joow.be>
-	<1151351871.26257.132.camel@mindpipe>	<44A044FD.6020201@joow.be>
-	<1151421832.2899.23.camel@mindpipe>	<44A184FF.7090501@joow.be>
-	<1151603276.22380.30.camel@mindpipe>
-In-Reply-To: <1151603276.22380.30.camel@mindpipe>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Subject: RE: Question about AV/C
+Date: Thu, 6 Jul 2006 14:54:43 -0500
+Message-ID: <4AFF08648F84D148980B76B49C33433307144A99@dlee05.ent.ti.com>
+From: "Curran, Dominic" <dcurran@ti.com>
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Lee Revell <rlrevell@joe-job.com>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: "Xing Qianqian(Henry)" <xingqq@21com.com>, linux1394-devel@lists.sourceforge.net
 
-Lee Revell wrote:
-> On Tue, 2006-06-27 at 21:20 +0200, Pieter Palmers wrote:
->> Lee Revell wrote:
->>> On Mon, 2006-06-26 at 22:35 +0200, Pieter Palmers wrote:
->>>> Another strange thing is: why doesn't the tasklet finish, so that it
->>>> can be 'unscheduled'? I have my IRQ priorities higher than any other
->>>> RT threads, so I would expect that the tasklet can finish. Or is 
->>>> tasklet_kill not-preemtible? that would be very strange as I would 
->>>> expect that busy waiting on something in a non-preemptible code path
->>>> on a single-cpu system always deadlocks. 
->>> When are you going to report this to Ingo + LKML + the other -rt
->>> developers?
->>>
->> After I do the printk testing to pinpoint the problem a little more 
->> precise (as you suggested yesterday).
->>
->> However, I didn't feel like iterating through the recompile 
->> kernel/crash/reboot cycle even more yesterday.
->>
->> Is there any underlying reason for this question?
-> 
-> Any news on this?
 
-I've put the debugging printk's into tasklet_kill. One interesting 
-remark is that now that they are in place, I had to start/stop jackd 
-multiple times before deadlock occurs. Without the printk's the machine 
-always locked up on the first pass. However I stopped after the first 
-lockup, so maybe this is not really significant.
+When you press the 'Record' button on the DV device _NO_ AV/C command
+will be transmitted on the 1394 bus.=20
 
-Anyway, the new tasklet_kill looks like this:
+So what you are seeing (or in this case not seeing) is correct.
 
-void tasklet_kill(struct tasklet_struct *t)
-{
-	printk("enter tasklet_kill\n");
-	if (in_interrupt())
-		printk("Attempt to kill tasklet from interrupt\n");
-	
-	printk("passed interrupt check\n");
+Of course if you send an AV/C command from the PC to the DV (AV/C
+Device) then this will appear on the bus (again this is what you are
+reporting seeing).
 
-	while (test_and_set_bit(TASKLET_STATE_SCHED, &t->state)) {
-		do
-			msleep(1);
-		while (test_bit(TASKLET_STATE_SCHED, &t->state));
-	}
-	printk("passed test_and_set_bit\n");
-	
-	tasklet_unlock_wait(t);
-	printk("passed tasklet_unlock_wait\n");
-	
-	clear_bit(TASKLET_STATE_SCHED, &t->state);
-}
+dom
 
-And the last line printed before lockup is:
-"passed test_and_set_bit"
 
-So it is the tasklet_unlock_wait indeed.
+-----Original Message-----
+From: linux1394-devel-bounces@lists.sourceforge.net
+[mailto:linux1394-devel-bounces@lists.sourceforge.net] On Behalf Of Xing
+Qianqian(Henry)
+Sent: Thursday, July 06, 2006 4:55 AM
+To: linux1394-devel@lists.sourceforge.net
+Subject: Question about AV/C
 
-How do I proceed for a bug report?
+DV is connected to the 1394 card. When press the DV record button, the
+1394
+card should get the RECORD  AV/C command
+automatically. But when I debug this function, I found no RECORD command
+received. But I can get the response from DV after
+I send some AV/C command to DV. So maybe some interaction between the DV
+and
+1394 card should be taken firstly?
 
-Greets,
+Could anyone here help me?=20
 
-Pieter
+BTW: I'm using the DV made by SONY.
+
+Thank you!
+
+Xing Qianqian(Henry)
+010-62082809,62081361,62081961 - 201
+xingqq@21com.com
+http://www.21com.com
+Privacy Declaration
+*****************************************************************
+This e-mail and its attachments contain confidential information from
+21COM,
+which is intended only for the person or entity whose address is listed
+above. Any use of the information contained herein in any way
+(including,
+but not limited to, total or partial disclosure, reproduction, or
+dissemination) by persons other than the intended recipient(s) is
+prohibited. If you receive this e-mail in error, please notify the
+sender by
+phone or email immediately and delete it!
+*****************************************************************=20=20
+
+
+
+Using Tomcat but need to do more? Need to support web services,
+security?
+Get stuff done quickly with pre-integrated technology to make your job
+easier
+Download IBM WebSphere Application Server v.1.0.1 based on Apache
+Geronimo
+http://sel.as-us.falkag.net/sel?cmd=3Dlnk&kid=3D120709&bid=3D263057&dat=3D1=
+21642
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
