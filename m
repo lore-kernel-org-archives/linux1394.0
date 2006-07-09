@@ -1,61 +1,48 @@
-Date: Mon, 10 Jul 2006 05:29:19 +0100 (BST)
-From: Christian Kujau <evil@g-house.de>
-Subject: ohci1394: aborting transmission
-Message-ID: <Pine.LNX.4.64.0607100527200.10447@sheep.housecafe.de>
+Message-ID: <44B0AF89.8080804@s5r6.in-berlin.de>
+Date: Sun, 09 Jul 2006 09:26:01 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
-Content-Transfer-Encoding: 8bit
+Subject: Re: on patch "update pmac32_defconfig"
+References: <44AD0CAF.2080800@s5r6.in-berlin.de>
+	<1152392236.11731.481.camel@grayson>
+	<44B026D8.8060904@s5r6.in-berlin.de>
+	<1152395876.11731.494.camel@grayson>
+	<44B041F7.6000302@s5r6.in-berlin.de>
+	<1152408557.11731.512.camel@grayson>
+In-Reply-To: <1152408557.11731.512.camel@grayson>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Ben Collins <bcollins@ubuntu.com>
+Cc: linux1394-devel@lists.sourceforge.net, Anton Blanchard <anton@samba.org>
 
-Hello lkml, hello linux1394-devel,
+Ben Collins wrote:
+> Ideally, it would always add the entry when eth1394 is loaded, and never
+> be in ieee1394 as default for the host.
+...
+> The host is not ip1394 capable until eth1394 is loaded.
+...
 
-I've noticed a *very* long delay upon booting current -mm kernels. 
-Here's a snippet from netconsole with 2.6.17-mm6:
+Yes, that would be the more correct approach. It comes with two small 
+practical problems though:
+  - Hardware browsers or network setup utilities won't show IP1394 as 
+available option unless an external IP1394 capable node was plugged in 
+or eth1394 was loaded manually or by an init script.
+  - If you connect two Linux boxes which both implement the more correct 
+behaviour, you also need to load eth1394 manually or by an init script 
+on at least one of the two boxes.
 
-------------snip--------------------
-  [   50.651945] ACPI: PCI Interrupt 0000:01:00.0[A] -> Link [APC1] -> GSI 16 (level, low) -> IRQ 16
-  [   50.655774] NVRM: loading NVIDIA Linux x86_64 Kernel Module  1.0-7182  Wed Apr 19 13:55:00 PDT 2006
-  [   50.763074] ACPI: PCI Interrupt 0000:00:06.0[A] -> Link [APCJ] -> GSI 23 (level, high) -> IRQ 23
-  [   51.078391] intel8x0_measure_ac97_clock: measured 50730 usecs
-  [   51.082255] intel8x0: clocking to 46828
-  [   51.651890] ohci1394: fw-host0: AT dma reset ctx=0, aborting transmission
-  [  229.450216] input: USB HIDBP Keyboard 046a:0001 as /class/input/input0
-  [  229.458201] usbcore: registered new driver usbkbd
-  [  229.462264] drivers/usb/input/usbkbd.c: :USB HID Boot Protocol keyboard driver
-  [  229.473883] input: Logitech USB-PS/2 Optical Mouse as /class/input/input1
-  [  229.479629] usbcore: registered new driver usbmouse
-------------snap--------------------
+The current approach is only a little bit less correct: The IP1394 ROM 
+entry is inserted in anticipation that a hotplug event will successfully 
+load eth1394 immediately thereafter. In practice, that anticipation is 
+always fulfilled.
 
-So, we're waiting 3 minutes from 'ohci1394: aborting transmission' until 
-'input: USB HIDBP' kicks in and boot continues as usual. Unfortunately 
-I'm not sure since when this unusual delay is present as I don't
-monitor the box' startups closely. With 2.6.18-rc1 it's:
-
-------------snip------------
-[   48.318107] intel8x0_measure_ac97_clock: measured 50655 usecs
-[   48.322011] intel8x0: clocking to 46909
-[   48.748826] ieee1394: Host added: ID:BUS[0-00:1023] GUID[0010dc00009b6e48]
-[  226.073196] input: USB HIDBP Keyboard 046a:0001 as /class/input/input0
-[  226.080945] usbcore: registered new driver usbkbd
-[  226.084830] drivers/usb/input/usbkbd.c: :USB HID Boot Protocol keyboard driver
-------------snip------------
-
-Full logs/config/lspci here: http://nerdbynature.de/bits/2.6.17-mm6/
-
-While I'm trying to find out the first kernelversion with these 
-symptoms: any ideas on this one?
-
-I can see the "[PATCH 2.6.17-rc5-mm2 00/18] ieee1394: misc updates" 
-patchset, maybe I'll start with this one....
-
-Thanks,
-Christian.
+I think I will post a patch soon which implements the more correct 
+behavior as alternative to the current behavior.
 -- 
-BOFH excuse #54:
-
-Evil dogs hypnotised the night shift
+Stefan Richter
+-=====-=-==- -=== -=--=
+http://arcgraph.de/sr/
 
 
 
