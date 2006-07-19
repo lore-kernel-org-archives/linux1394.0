@@ -1,5 +1,5 @@
-Message-ID: <44BE23BA.6010905@s5r6.in-berlin.de>
-Date: Wed, 19 Jul 2006 14:21:14 +0200
+Message-ID: <44BE20E3.8070503@s5r6.in-berlin.de>
+Date: Wed, 19 Jul 2006 14:09:07 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: sbp2util_node_write_no_wait failed & ext3 with prop. fix
@@ -13,24 +13,12 @@ To: Toerless Eckert <eckert@i4.informatik.uni-erlangen.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
 I wrote:
-(premature reuse of tlabels)
-> I suppose the possible effects on data integrity are similar
-> to or even lower than that of command abortions.
+> Request packet and response packet contain a transaction label in their
+> header, which together with source node ID and target node ID and the
+> knowledge about eventual occurences of bus resets is used to associate
+> requests and responses.
 
-PS2: That's because of how SBP-2 works. (The final draft of the spec is
-openly available at t10.org.) The initiator sends only very tiny
-notifications to the target by means of
-    I, request <-> T, response
-(And that response does not carry information besides that this tiny
-request was accepted.)
-All the rest of communication (transfer of actual SCSI commands,
-transfer of data associated with SCSI commands, and transfer of
-completion status of SCSI commands) works the other way around:
-    T, request <-> I, response
-What is important to the discussion here is that the tlabels of the
-first direction of transactions are independent of the tlabels of the
-second direction of transactions. The problem that your approach
-introduces is only relevant to the first part of communication.
+PS: Both packets carry the same value in their tlabel fields.
 -- 
 Stefan Richter
 -=====-=-==- -=== =--==
