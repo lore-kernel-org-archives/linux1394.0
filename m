@@ -1,65 +1,53 @@
-Date: Sun, 23 Jul 2006 22:42:40 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: remove #include <asm/semaphore.h>
-Message-ID: <tkrat.8de68d8931ef4be8@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Mime-Version: 1.0 (Apple Message framework v752.2)
+Message-Id: <FF83FC15-2353-4161-AA6D-4D6C73089902@dasice.com>
+From: Dave <linux1394-user@dasice.com>
+Subject: Raw1394 1394b 800Mbit/s Speed limitation?
+Date: Sun, 23 Jul 2006 16:23:46 -0400
+Content-Type: text/plain; charset=US-ASCII; delsp=yes; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>
 
-These includes in ieee1394_core and eth1394 are obsolete.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/eth1394.c       |    1 -
- drivers/ieee1394/ieee1394_core.c |    1 -
- drivers/ieee1394/ieee1394_core.h |    1 -
- 3 files changed, 3 deletions(-)
-
-I somehow forgot these during my previous API conversions and header
-cleanups.
-
-Index: linux/drivers/ieee1394/ieee1394_core.h
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.h	2006-07-02 23:10:30.000000000 +0200
-+++ linux/drivers/ieee1394/ieee1394_core.h	2006-07-20 23:37:07.000000000 +0200
-@@ -7,7 +7,6 @@
- #include <linux/skbuff.h>
- #include <linux/types.h>
- #include <asm/atomic.h>
--#include <asm/semaphore.h>
- 
- #include "hosts.h"
- #include "ieee1394_types.h"
-Index: linux/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c	2006-07-02 23:10:30.000000000 +0200
-+++ linux/drivers/ieee1394/ieee1394_core.c	2006-07-20 23:37:24.000000000 +0200
-@@ -35,7 +35,6 @@
- #include <linux/kthread.h>
- 
- #include <asm/byteorder.h>
--#include <asm/semaphore.h>
- 
- #include "ieee1394_types.h"
- #include "ieee1394.h"
-Index: linux/drivers/ieee1394/eth1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/eth1394.c	2006-07-20 23:38:24.000000000 +0200
-+++ linux/drivers/ieee1394/eth1394.c	2006-07-20 23:38:43.000000000 +0200
-@@ -64,7 +64,6 @@
- #include <linux/ethtool.h>
- #include <asm/uaccess.h>
- #include <asm/delay.h>
--#include <asm/semaphore.h>
- #include <net/arp.h>
- 
- #include "config_roms.h"
+Fellow Linux developers,
 
 
+I've been trying to get the Indigita 4-port 1394b card working in  
+800MBit/S with iso xmit packets,
+and I've been running into many problems.
+
+No matter what I try, my code hangs at raw1394_loop_iterate() when I  
+set the packet
+*len > 4096 in the xmit_handler of libraw1394.
+
+Does this mean that you cannot transmit packets on the 1394b bus that  
+are larger than 4096 bytes?
+If this is the case, does that mean that 800Mbit mode is not  
+supported at all?  My calcuations are
+that 8000 packets/second * 4096 bytes = 32 MB/sec, which is around  
+262 MBit/sec.  This doesn't even
+fill the capacity of an S400 bus.
+
+I also tried using multiple ports transmitting simultaneously, but  
+the card seems to only be able
+to handle one transmit channel at a time.  Is this a driver limitation?
+
+
+My understanding is that the S800 bus should be able to handle  
+packets as large as 8kB.  Why
+is this not the case?  Is the limitation in hardware, PAGE_SIZE,  
+kernel drivers or libraw1394 itself?
+My research and understanding has led me to believe that it is a  
+hardware limitation with my particular card,
+and if this is the case, is there a card that can do what I need?
+
+The point of this raw1394 network is to connect a data stream from  
+one linux box to another linux box
+with approximately 64MB/sec of throughput.  Is this even possible  
+with firewire implementations?
+
+Thank you for your help in this matter,
+
+Dave
 
 
 
