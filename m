@@ -1,34 +1,64 @@
-Date: Sun, 23 Jul 2006 22:53:26 +0200 (CEST)
+Date: Sun, 23 Jul 2006 22:42:40 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.18-rc1-mm2 0/6] ieee1394: sbp2: misc updates
-Message-ID: <tkrat.25e69df87688def6@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: remove #include <asm/semaphore.h>
+Message-ID: <tkrat.8de68d8931ef4be8@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Ben Collins <bcollins@ubuntu.com>, linux-kernel@vger.kernel.org
+Cc: Jody McIntyre <scjody@modernduck.com>, Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>
 
-The following patches include minor fixes and cleanups:
+These includes in ieee1394_core and eth1394 are obsolete.
 
-1/6 ieee1394: sbp2: safer last_orb and next_ORB handling
-2/6 ieee1394: sbp2: discard return value of sbp2_link_orb_command
-3/6 ieee1394: sbp2: optimize DMA direction of command ORBs
-4/6 ieee1394: sbp2: safer initialization of status fifo
-5/6 ieee1394: sbp2: more checks of status block
-6/6 ieee1394: sbp2: convert sbp2util_down_timeout to waitqueue
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/eth1394.c       |    1 -
+ drivers/ieee1394/ieee1394_core.c |    1 -
+ drivers/ieee1394/ieee1394_core.h |    1 -
+ 3 files changed, 3 deletions(-)
 
- drivers/ieee1394/sbp2.c |  306 +++++++++++++++++-----------------------
- drivers/ieee1394/sbp2.h |   27 +--
- 2 files changed, 143 insertions(+), 190 deletions(-)
+I somehow forgot these during my previous API conversions and header
+cleanups.
 
-I hope to follow up with further fixes that deal with command ORB
-queueing during the next few weeks.
--- 
-Stefan Richter
--=====-=-==- -=== =-===
-http://arcgraph.de/sr/
+Index: linux/drivers/ieee1394/ieee1394_core.h
+===================================================================
+--- linux.orig/drivers/ieee1394/ieee1394_core.h	2006-07-02 23:10:30.000000000 +0200
++++ linux/drivers/ieee1394/ieee1394_core.h	2006-07-20 23:37:07.000000000 +0200
+@@ -7,7 +7,6 @@
+ #include <linux/skbuff.h>
+ #include <linux/types.h>
+ #include <asm/atomic.h>
+-#include <asm/semaphore.h>
+ 
+ #include "hosts.h"
+ #include "ieee1394_types.h"
+Index: linux/drivers/ieee1394/ieee1394_core.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ieee1394_core.c	2006-07-02 23:10:30.000000000 +0200
++++ linux/drivers/ieee1394/ieee1394_core.c	2006-07-20 23:37:24.000000000 +0200
+@@ -35,7 +35,6 @@
+ #include <linux/kthread.h>
+ 
+ #include <asm/byteorder.h>
+-#include <asm/semaphore.h>
+ 
+ #include "ieee1394_types.h"
+ #include "ieee1394.h"
+Index: linux/drivers/ieee1394/eth1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/eth1394.c	2006-07-20 23:38:24.000000000 +0200
++++ linux/drivers/ieee1394/eth1394.c	2006-07-20 23:38:43.000000000 +0200
+@@ -64,7 +64,6 @@
+ #include <linux/ethtool.h>
+ #include <asm/uaccess.h>
+ #include <asm/delay.h>
+-#include <asm/semaphore.h>
+ #include <net/arp.h>
+ 
+ #include "config_roms.h"
+
 
 
 
