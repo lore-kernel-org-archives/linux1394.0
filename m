@@ -1,58 +1,53 @@
-Subject: Re: SBP2 and login control
-From: Ben Collins <bcollins@ubuntu.com>
-In-Reply-To: <Pine.LNX.4.64.0607251833270.1168@ultros>
-References: <Pine.LNX.4.64.0607251833270.1168@ultros>
-Date: Wed, 26 Jul 2006 20:35:12 -0400
-Message-Id: <1153960512.5811.329.camel@grayson>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200607252341.k6PNfhIn016798@auster.physics.adelaide.edu.au>
+Subject: Re: Raw1394 1394b 800Mbit/s Speed limitation?
+Date: Wed, 26 Jul 2006 09:11:43 +0930 (CST)
+In-Reply-To: <44C5F85B.3060609@s5r6.in-berlin.de> from "Stefan Richter" at Jul
+	25, 2006 12:54:19 PM
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Lloyd <dmlloyd@flurg.com>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-On Tue, 2006-07-25 at 18:47 -0500, David Lloyd wrote:
-> It would be really, really nice if sbp2 could work in the following way:
+> Jonathan Woithe wrote:
+> >>BTW, some people reported that IT has been broken since Linux 2.6.13.
+> >>Linux 2.6.12 was the last kernel that worked for them. Nobody hunted
+> >>this bug down yet.
+> > 
+> > FYI Iso transmit seems to work fine for me under 2.6.16 and 2.6.17, and I
+> > *think* it's been ok even earlier than that.  I use it regularly as part of
+> > driver development for a firewire audio interface I'm working on in
+> > collaboration with the freebob guys.  However, one thing I did notice very
+> > early on was that iso transmit was unreliable when using libraw1394 1.2.0.
+> > Upgrading to version 1.2.1 fixed this for me.
+> 
+> Thanks, this is valuable information. As far as I can see from the 
+> sources, 2.6.13...2.6.17 should work the same with respect to 
+> isochronous transmission. Maybe the cause of the reports was related to 
+> libraw1394 or there are driver problems with specific OHCI chips.
 
-You can probably already do this with some udev magic. Using the sysfs
-attributes that we already export, you can detach the driver, keep the
-GUID, and use it later to "reattach" the driver and thus mount the
-device.
+I seem to recall seeing something somewhere that the raw1394 kernel API was
+tweaked at some point and that this required a minor change to libraw1394
+(which was in libraw1394 1.2.1).  However, this all occurred right around
+the time I started to get involved so I am not completely certain of the
+details.  In any case, I notice the following libraw1394 log entries which
+seem consistent with this view of events.
 
-Doing anything else special in the driver is probably a bad idea
-(especially since this can all be done from userspace).
+  ----
+  r160 | ddennedy | 2005-07-04 13:34:22 +0930 (Mon, 04 Jul 2005) | 3 lines
+  
+  Fix raw1394_iso_xmit_write() to work with recent kernel change to raw1394
+  to fix bug with stalling on buffer underrun.
 
-> 1) sbp2 module is loaded at bootup
-> 
-> 2) I plug in my iPod
-> 
-> 3) sbp2 detects that an sbp2-capable thingy was plugged in, and generates
->     some hotplug+udev magic to create a device node specifically to control
->     the sbp2 login/logout process, and any other dank details of the sbp2
->     protocol, say /dev/sbp2/1 or /dev/sbp2d1 or something
-> 
-> 4) I use that hotplug+udev magic to, say, pop up a window telling me that
->     my iPod was plugged in or something
-> 
-> 5) When I'm ready (and no sooner), I run some command like "sbp2login
->     /dev/sbp2/1" or something, which executes the login and thereby causes
->     hotplug+udev to create the disk device nodes just like it works today
-> 
-> 6) I sync up all my stuff, and then logout either using an sbp2logout
->     command on the sbp2 node, or eject on the disk node, don't really care
-> 
-> Default behavior could be just as it is today, if there were a module 
-> option like sbp2_auto_login=1 or something.
-> 
-> Brilliant?  Or ignorant?  Please CC me on replies.  Thanks.
-> 
-> - DML
--- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
+  ----
+  r159 | ddennedy | 2005-07-04 12:30:50 +0930 (Mon, 04 Jul 2005) | 1 line
 
+  add sanity check to queuing of packets in rawiso xmit
+
+Regards
+  jonathan
 
 
 
