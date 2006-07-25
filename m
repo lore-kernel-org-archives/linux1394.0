@@ -1,32 +1,24 @@
-Message-ID: <44C5F85B.3060609@s5r6.in-berlin.de>
-Date: Tue, 25 Jul 2006 12:54:19 +0200
+Message-ID: <44C5F762.6010006@s5r6.in-berlin.de>
+Date: Tue, 25 Jul 2006 12:50:10 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: Raw1394 1394b 800Mbit/s Speed limitation?
-References: <200607250005.k6P05gow004994@auster.physics.adelaide.edu.au>
-In-Reply-To: <200607250005.k6P05gow004994@auster.physics.adelaide.edu.au>
+References: <FF83FC15-2353-4161-AA6D-4D6C73089902@dasice.com>
+	<44C3F3EB.3030203@s5r6.in-berlin.de>
+	<356E5194-FDDF-4CB5-A261-73D6249C4BDB@dasice.com>
+	<44C47607.5000005@s5r6.in-berlin.de>
+In-Reply-To: <44C47607.5000005@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>
+To: Dave <linux1394-devel@dasice.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jonathan Woithe wrote:
->>BTW, some people reported that IT has been broken since Linux 2.6.13.
->>Linux 2.6.12 was the last kernel that worked for them. Nobody hunted
->>this bug down yet.
-> 
-> FYI Iso transmit seems to work fine for me under 2.6.16 and 2.6.17, and I
-> *think* it's been ok even earlier than that.  I use it regularly as part of
-> driver development for a firewire audio interface I'm working on in
-> collaboration with the freebob guys.  However, one thing I did notice very
-> early on was that iso transmit was unreliable when using libraw1394 1.2.0.
-> Upgrading to version 1.2.1 fixed this for me.
+I wrote:
+> Search the web for "TSB82AA2 1394b OHCI-Lynx Controller Data Manual".
+> It appears there are 8 IT and 4 IR DMA contexts.
 
-Thanks, this is valuable information. As far as I can see from the 
-sources, 2.6.13...2.6.17 should work the same with respect to 
-isochronous transmission. Maybe the cause of the reports was related to 
-libraw1394 or there are driver problems with specific OHCI chips.
+Yes, that's what told to ohci1394 too.
 -- 
 Stefan Richter
 -=====-=-==- -=== ==--=
