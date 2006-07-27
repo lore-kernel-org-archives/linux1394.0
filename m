@@ -1,84 +1,95 @@
-Date: Thu, 27 Jul 2006 21:58:38 +0200 (CEST)
+Message-ID: <44C90FB6.2060806@s5r6.in-berlin.de>
+Date: Thu, 27 Jul 2006 21:10:46 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] Re: x86_64-mm-ieee1394-early.patch  (was Re:
-	2.6.17-mm3)
-In-Reply-To: <200606281054.16906.ak@suse.de>
-Message-ID: <tkrat.5d566c45c3d3a7d1@s5r6.in-berlin.de>
-References: <20060627015211.ce480da6.akpm@osdl.org>
-	<44A112F8.50104@s5r6.in-berlin.de>
-	<6019a8e7463a2cd6ee436e03071c65bd@bga.com>
-	<200606281054.16906.ak@suse.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: SBP2 and login control
+References: <Pine.LNX.4.64.0607251833270.1168@ultros>
+	<1153960512.5811.329.camel@grayson>
+In-Reply-To: <1153960512.5811.329.camel@grayson>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andi Kleen <ak@suse.de>
-Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, Milton Miller <miltonm@bga.com>
+To: David Lloyd <dmlloyd@flurg.com>
+Cc: Ben Collins <bcollins@debian.org>, Ben Collins <bcollins@ubuntu.com>, linux1394-devel@lists.sourceforge.net
 
-On 28 Jun, Andi Kleen wrote:
+Ben Collins wrote:
+> On Tue, 2006-07-25 at 18:47 -0500, David Lloyd wrote:
 > 
->> >
->> > Perhaps it doesn't matter, but shouldn't it rather be a
->> > subsys_initcall(ieee1394_init)?
+>>It would be really, really nice if sbp2 could work in the following way:
 > 
-> It can't be too early because then it might be before PCI and other
-> stuff it uses. fs_* is still before most other drivers.
 > 
->> 
->> and the #ifdef MODULE is not necessary, init.h detects building for
->> a module and coverts all *_initcall to module_init.
+> You can probably already do this with some udev magic. Using the sysfs
+> attributes that we already export, you can detach the driver, keep the
+> GUID, and use it later to "reattach" the driver and thus mount the
+> device.
 > 
-> Fair point.
+> Doing anything else special in the driver is probably a bad idea
+> (especially since this can all be done from userspace).
 > 
-> -Andi
+> 
+>>1) sbp2 module is loaded at bootup
+>>
+>>2) I plug in my iPod
+>>
+>>3) sbp2 detects that an sbp2-capable thingy was plugged in, and generates
+>>    some hotplug+udev magic to create a device node specifically to control
+>>    the sbp2 login/logout process, and any other dank details of the sbp2
+>>    protocol, say /dev/sbp2/1 or /dev/sbp2d1 or something
+>>
+>>4) I use that hotplug+udev magic to, say, pop up a window telling me that
+>>    my iPod was plugged in or something
+>>
+>>5) When I'm ready (and no sooner), I run some command like "sbp2login
+>>    /dev/sbp2/1" or something, which executes the login and thereby causes
+>>    hotplug+udev to create the disk device nodes just like it works today
+>>
+>>6) I sync up all my stuff, and then logout either using an sbp2logout
+>>    command on the sbp2 node, or eject on the disk node, don't really care
+>>
+>>Default behavior could be just as it is today, if there were a module 
+>>option like sbp2_auto_login=1 or something.
+>>
+>>Brilliant?  Or ignorant?  Please CC me on replies.  Thanks.
 
+David,
 
-From: Andi Kleen <ak@suse.de>
-Subject: Initialize ieee1394 early when built in
+Ben is right; most if not all of what you want is already in place. 
+That's because he implemented this some time ago. :-)
 
-This makes debugging with firescope easier.
+The driver which discovers SBP-2 capability (as well as capability of 
+other functions like AV/C or IP over 1394) in device nodes is actually 
+the ieee1394 base driver. If you load ieee1394 with the parameter 
+ignore_drivers=1, it will _not_ attach the respective drivers to nodes 
+when they are plugged in. Only the usual node entries and unit directory 
+entries beneath /sys/bus/ieee1394/devices will be created. (Node entries 
+are those with a 16 digits wide GUID, unit directories are those with 
+the GUID and hyphen and unit number.)
 
-Signed-off-by: Andi Kleen <ak@suse.de> (original patch)
+Use this command to prepare a unit directory entry for driver attachment:
+# echo 0 > /sys/bus/ieee1394/devices/0001042033000e16-0/ignore_driver
 
-Update:
- - no need for #ifdef MODULE
- - add comment in ieee1394_core, more verbose comment in ohci1394
+Load all high-level protocol drivers you think you might need:
+# modprobe sbp2
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (update)
----
- drivers/ieee1394/ieee1394_core.c |    2 +-
- drivers/ieee1394/ohci1394.c      |    4 +++-
- 2 files changed, 4 insertions(+), 2 deletions(-)
+Then tell ieee1394 to run through an extra driver scan:
+# echo 1 > /sys/bus/ieee1394/rescan
 
-Index: linux/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c	2006-07-23 20:41:45.000000000 +0200
-+++ linux/drivers/ieee1394/ieee1394_core.c	2006-07-27 21:49:58.000000000 +0200
-@@ -1170,7 +1170,7 @@ static void __exit ieee1394_cleanup(void
- 	unregister_chrdev_region(IEEE1394_CORE_DEV, 256);
- }
- 
--module_init(ieee1394_init);
-+fs_initcall(ieee1394_init); /* same as ohci1394 */
- module_exit(ieee1394_cleanup);
- 
- /* Exported symbols */
-Index: linux/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c	2006-07-23 20:41:45.000000000 +0200
-+++ linux/drivers/ieee1394/ohci1394.c	2006-07-27 21:48:19.000000000 +0200
-@@ -3722,5 +3722,7 @@ static int __init ohci1394_init(void)
- 	return pci_register_driver(&ohci1394_pci_driver);
- }
- 
--module_init(ohci1394_init);
-+/* Register before most other device drivers.
-+ * Useful for remote debugging via physical DMA, e.g. using firescope. */
-+fs_initcall(ohci1394_init);
- module_exit(ohci1394_cleanup);
+Then sbp2 will be attached to 0001042033000e16-0 (if this was an SBP-2 
+unit directory), log in, and make the SCSI device available.
 
+After that, you can either use the eject command (works for iPods) or 
+detach sbp2 from the unit via sysfs (works for all SBP-2 devices):
+# echo 1 > /sys/bus/ieee1394/devices/0001042033000e16-0/ignore_driver
 
+This will cause sbp2 to finish ongoing SCSI transfers (if any) and log 
+out immediately.
+
+(The "modprobe sbp2" can also be done before the first echo or after the 
+second echo.)
+-- 
+Stefan Richter
+-=====-=-==- -=== ==-==
+http://arcgraph.de/sr/
 
 
 
