@@ -1,72 +1,42 @@
-Date: Sat, 29 Jul 2006 19:48:28 +0200
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [RFC: 2.6 patch] the scheduled removal of
-	drivers/ieee1394/sbp2.c:force_inquiry_hack
-Message-ID: <20060729174828.GC26963@stusta.de>
+Message-ID: <44CB34C1.5010400@s5r6.in-berlin.de>
+Date: Sat, 29 Jul 2006 12:13:21 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: Raw1394 1394b 800Mbit/s Speed limitation?
+References: <200607252341.k6PNfhIn016798@auster.physics.adelaide.edu.au>
+	<CA698356-24B4-41D0-A3F5-4E3C94026D20@dasice.com>
+	<44CB2E38.4010501@s5r6.in-berlin.de>
+In-Reply-To: <44CB2E38.4010501@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Dave <linux1394-devel@dasice.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This patch contains the scheduled removal of the force_inquiry_hack 
-module parameter.
+I wrote:
+> Broadcast transactions must be sent at a speed that is supported by 
+> all links and cable hops. [...]  I suppose we could optimize the code
+> to send at the minimum speed supported by all nodes.
 
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
+Dave,
 
----
+since you certainly use only S800 capable hardware, you could simply replace
 
- Documentation/feature-removal-schedule.txt |    9 ---------
- drivers/ieee1394/sbp2.c                    |   10 ----------
- 2 files changed, 19 deletions(-)
+	if (packet->type == hpsb_async &&
+	    NODEID_TO_NODE(packet->node_id) != ALL_NODES)
+		packet->speed_code =
+			host->speed[NODEID_TO_NODE(packet->node_id)];
 
---- linux-2.6.18-rc2-mm1-full/Documentation/feature-removal-schedule.txt.old	2006-07-27 20:36:51.000000000 +0200
-+++ linux-2.6.18-rc2-mm1-full/Documentation/feature-removal-schedule.txt	2006-07-27 20:37:00.000000000 +0200
-@@ -23,15 +23,6 @@
- 
- ---------------------------
- 
--What:	sbp2: module parameter "force_inquiry_hack"
--When:	July 2006
--Why:	Superceded by parameter "workarounds". Both parameters are meant to be
--	used ad-hoc and for single devices only, i.e. not in modprobe.conf,
--	therefore the impact of this feature replacement should be low.
--Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
--
-----------------------------
--
- What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
- When:	July 2006
- Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
---- linux-2.6.18-rc2-mm1-full/drivers/ieee1394/sbp2.c.old	2006-07-27 20:37:10.000000000 +0200
-+++ linux-2.6.18-rc2-mm1-full/drivers/ieee1394/sbp2.c	2006-07-27 20:37:23.000000000 +0200
-@@ -173,11 +173,6 @@
- 	", override internal blacklist = " __stringify(SBP2_WORKAROUND_OVERRIDE)
- 	", or a combination)");
- 
--/* legacy parameter */
--static int force_inquiry_hack;
--module_param(force_inquiry_hack, int, 0644);
--MODULE_PARM_DESC(force_inquiry_hack, "Deprecated, use 'workarounds'");
--
- /*
-  * Export information about protocols/devices supported by this driver.
-  */
-@@ -1554,11 +1549,6 @@
- 	}
- 
- 	workarounds = sbp2_default_workarounds;
--	if (force_inquiry_hack) {
--		SBP2_WARN("force_inquiry_hack is deprecated. "
--			  "Use parameter 'workarounds' instead.");
--		workarounds |= SBP2_WORKAROUND_INQUIRY_36;
--	}
- 
- 	if (!(workarounds & SBP2_WORKAROUND_OVERRIDE))
- 		for (i = 0; i < ARRAY_SIZE(sbp2_workarounds_table); i++) {
+in linux/drivers/ieee1394_core.c::hpsb_send_packet() by
 
+	if (packet->type == hpsb_async)
+		packet->speed_code = IEEE1394_SPEED_800;
+
+as a quick local hack. Unless you get iso streaming to work, that is.
+-- 
+Stefan Richter
+-=====-=-==- -=== ===-=
+http://arcgraph.de/sr/
 
 
 
