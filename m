@@ -1,81 +1,84 @@
-Message-ID: <8499950a0607292058q7cee61f8uf22f0871f313fd61@mail.gmail.com>
-Date: Sun, 30 Jul 2006 05:58:24 +0200
-From: "Oleg Verych" <olecom@gmail.com>
-Subject: [BUG?] ieee1394: sbp2: aborting sbp2 command
+Message-ID: <44CBA0F3.5020908@s5r6.in-berlin.de>
+Date: Sat, 29 Jul 2006 19:54:59 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [RFC: 2.6 patch] the scheduled removal of
+	drivers/ieee1394/sbp2.c:force_inquiry_hack
+References: <20060729174828.GC26963@stusta.de>
+In-Reply-To: <20060729174828.GC26963@stusta.de>
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Adrian Bunk <bunk@stusta.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hallo.
+Adrian Bunk wrote:
+> This patch contains the scheduled removal of the force_inquiry_hack 
+> module parameter.
+> 
+> Signed-off-by: Adrian Bunk <bunk@stusta.de>
 
-Subject: ieee1394: sbp2: aborting sbp2 command
-Package: linux-image-2.6.17-1-amd64-k8
-Version: 2.6.17-5
-Severity: normal
+How the time flies. Thanks.
 
-*** Please type your report below this line ***
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-I've just updated linux-image, but problem may be in hardware
-as well. I want help to figure out what it may be. TIA.
+> ---
+> 
+>  Documentation/feature-removal-schedule.txt |    9 ---------
+>  drivers/ieee1394/sbp2.c                    |   10 ----------
+>  2 files changed, 19 deletions(-)
+> 
+> --- linux-2.6.18-rc2-mm1-full/Documentation/feature-removal-schedule.txt.old	2006-07-27 20:36:51.000000000 +0200
+> +++ linux-2.6.18-rc2-mm1-full/Documentation/feature-removal-schedule.txt	2006-07-27 20:37:00.000000000 +0200
+> @@ -23,15 +23,6 @@
+>  
+>  ---------------------------
+>  
+> -What:	sbp2: module parameter "force_inquiry_hack"
+> -When:	July 2006
+> -Why:	Superceded by parameter "workarounds". Both parameters are meant to be
+> -	used ad-hoc and for single devices only, i.e. not in modprobe.conf,
+> -	therefore the impact of this feature replacement should be low.
+> -Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
+> -
+> ----------------------------
+> -
+>  What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
+>  When:	July 2006
+>  Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
+> --- linux-2.6.18-rc2-mm1-full/drivers/ieee1394/sbp2.c.old	2006-07-27 20:37:10.000000000 +0200
+> +++ linux-2.6.18-rc2-mm1-full/drivers/ieee1394/sbp2.c	2006-07-27 20:37:23.000000000 +0200
+> @@ -173,11 +173,6 @@
+>  	", override internal blacklist = " __stringify(SBP2_WORKAROUND_OVERRIDE)
+>  	", or a combination)");
+>  
+> -/* legacy parameter */
+> -static int force_inquiry_hack;
+> -module_param(force_inquiry_hack, int, 0644);
+> -MODULE_PARM_DESC(force_inquiry_hack, "Deprecated, use 'workarounds'");
+> -
+>  /*
+>   * Export information about protocols/devices supported by this driver.
+>   */
+> @@ -1554,11 +1549,6 @@
+>  	}
+>  
+>  	workarounds = sbp2_default_workarounds;
+> -	if (force_inquiry_hack) {
+> -		SBP2_WARN("force_inquiry_hack is deprecated. "
+> -			  "Use parameter 'workarounds' instead.");
+> -		workarounds |= SBP2_WORKAROUND_INQUIRY_36;
+> -	}
+>  
+>  	if (!(workarounds & SBP2_WORKAROUND_OVERRIDE))
+>  		for (i = 0; i < ARRAY_SIZE(sbp2_workarounds_table); i++) {
+> 
 
-I've worked with external hard drive and while deleting a big amount
-of data on it, i've got this in logs:
- __
-|ieee1394: sbp2: sbp2util_node_write_no_wait failed.
-|
-|ieee1394: sbp2: aborting sbp2 command
-|sd 0:0:0:0:
-|        command: Write (10): 2a 00 1a 95 a4 51 00 00 10 00
-|ieee1394: sbp2: sbp2util_node_write_no_wait failed.
-|
-|ieee1394: sbp2: aborting sbp2 command
-|sd 0:0:0:0:
-|__      command: Write (10): 2a 00 1b f6 87 81 00 00 10 00
-
-I couldn't reproduce that again, however.
-Tried to copy and delete same amount of data,
-two delayed 'dd </dev/sdaX>/dev/null' X=['', '3'].
-
--- System Information:
-Debian Release: testing/unstable
-  APT prefers unstable
-  APT policy: (500, 'unstable')
-Architecture: amd64 (x86_64)
-Shell:  /bin/sh linked to /bin/dash
-Kernel: Linux 2.6.17-1-amd64-k8
-Locale: LANG=ru_RU.KOI8-R, LC_CTYPE=ru_RU.KOI8-R (charmap=KOI8-R)
-
--- Device Information(dmesg):
-
-ieee1394: Error parsing configrom for node 0-00:1023
-ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0090a950000a0955]
-scsi0 : SBP-2 IEEE-1394
-ieee1394: sbp2: Workarounds for node 0-00:1023: 0x2 (firmware_revision
-0x000223, vendor_id 0x0090a9, model_id 0x000000)
-ieee1394: sbp2: Logged into SBP-2 device
-ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
-  Vendor: WD        Model: 2500JB External   Rev: 2.23
-  Type:   Direct-Access-RBC                  ANSI SCSI revision: 04
-SCSI device sda: 488397168 512-byte hdwr sectors (250059 MB)
-sda: Write Protect is off
-sda: Mode Sense: 0c 00 00 00
-SCSI device sda: drive cache: write back
-SCSI device sda: 488397168 512-byte hdwr sectors (250059 MB)
-sda: Write Protect is off
-sda: Mode Sense: 0c 00 00 00
-SCSI device sda: drive cache: write back
-  sda: sda1 sda2 sda3
-sd 0:0:0:0: Attached scsi disk sda
-XFS mounting filesystem sda3
 
 -- 
--o--=O`C
-  #oo'L O
-<___=E M
+Stefan Richter
+-=====-=-==- -=== ===-=
+http://arcgraph.de/sr/
 
 
 
