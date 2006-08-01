@@ -1,192 +1,87 @@
-Date: Wed, 2 Aug 2006 18:44:48 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: safer definition of empty macros
-Message-ID: <tkrat.9d250ffa7d61c59a@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: [PATCH] video1394: add poll file operation support
+From: David Moore <dcm@MIT.EDU>
+Date: Tue, 01 Aug 2006 19:00:31 -0400
+Message-Id: <1154473231.4730.37.camel@virgo.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-A deactivated macro, defined as "#define foo(bar)", will result in
-silent corruption if somebody forgets a semicolon after a call to foo.
-Replace it by "#define foo(bar) do {} while (0)" which will reveal any
-respective syntax errors.
+From: David Moore <dcm@acm.org>
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+This patch adds support for the poll file operation to the video1394
+driver.
+
+Signed-off-by: David Moore <dcm@acm.org>
+
 ---
- drivers/ieee1394/dv1394.c         |    4 ++--
- drivers/ieee1394/ieee1394_core.c  |    2 +-
- drivers/ieee1394/ieee1394_types.h |    2 +-
- drivers/ieee1394/ohci1394.c       |    8 ++++----
- drivers/ieee1394/raw1394.c        |    2 +-
- drivers/ieee1394/sbp2.c           |   18 +++++++++---------
- drivers/ieee1394/video1394.c      |    2 +-
- 7 files changed, 19 insertions(+), 19 deletions(-)
 
-Index: linux/drivers/ieee1394/dv1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/dv1394.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/dv1394.c	2006-08-01 20:36:25.000000000 +0200
-@@ -137,13 +137,13 @@
- #if DV1394_DEBUG_LEVEL >= 2
- #define irq_printk( args... ) printk( args )
- #else
--#define irq_printk( args... )
-+#define irq_printk( args... ) do {} while (0)
- #endif
+This new version of the patch implements the proper locking via
+lock_kernel(), wraps lines at 80 characters, and performs one less
+dereference.
+
+--- linux-2.6.17.i686/drivers/ieee1394/video1394.c.orig	2006-07-31 00:28:25.000000000 -0400
++++ linux-2.6.17.i686/drivers/ieee1394/video1394.c	2006-08-01 18:16:25.000000000 -0400
+@@ -1182,7 +1182,8 @@ static int video1394_mmap(struct file *f
  
- #if DV1394_DEBUG_LEVEL >= 1
- #define debug_printk( args... ) printk( args)
- #else
--#define debug_printk( args... )
-+#define debug_printk( args... ) do {} while (0)
- #endif
- 
- /* issue a dummy PCI read to force the preceding write
-Index: linux/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/ieee1394_core.c	2006-08-01 20:37:04.000000000 +0200
-@@ -85,7 +85,7 @@ static void dump_packet(const char *text
- 	printk("\n");
+ 	lock_kernel();
+ 	if (ctx->current_ctx == NULL) {
+-		PRINT(KERN_ERR, ctx->ohci->host->id, "Current iso context not set");
++		PRINT(KERN_ERR, ctx->ohci->host->id,
++				"Current iso context not set");
+ 	} else
+ 		res = dma_region_mmap(&ctx->current_ctx->dma, file, vma);
+ 	unlock_kernel();
+@@ -1190,6 +1191,40 @@ static int video1394_mmap(struct file *f
+ 	return res;
  }
- #else
--#define dump_packet(a,b,c,d)
-+#define dump_packet(a,b,c,d) do {} while (0)
+ 
++static unsigned int video1394_poll(struct file *file, poll_table *pt)
++{
++	struct file_ctx *ctx;
++	unsigned int mask = 0;
++	unsigned long flags;
++	struct dma_iso_ctx *d;
++	int i;
++
++	lock_kernel();
++	ctx = file->private_data;
++	d = ctx->current_ctx;
++	if (d == NULL) {
++		PRINT(KERN_ERR, ctx->ohci->host->id,
++				"Current iso context not set");
++		mask = POLLERR;
++		goto done;
++	}
++
++	poll_wait(file, &d->waitq, pt);
++
++	spin_lock_irqsave(&d->lock, flags);
++	for (i = 0; i < d->num_desc; i++) {
++		if (d->buffer_status[i] == VIDEO1394_BUFFER_READY) {
++			mask |= POLLIN | POLLRDNORM;
++			break;
++		}
++	}
++	spin_unlock_irqrestore(&d->lock, flags);
++done:
++	unlock_kernel();
++
++	return mask;
++}
++
+ static int video1394_open(struct inode *inode, struct file *file)
+ {
+ 	int i = ieee1394_file_to_instance(file);
+@@ -1258,6 +1293,7 @@ static struct file_operations video1394_
+ #ifdef CONFIG_COMPAT
+ 	.compat_ioctl = video1394_compat_ioctl,
  #endif
- 
- static void abort_requests(struct hpsb_host *host);
-Index: linux/drivers/ieee1394/ieee1394_types.h
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_types.h	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/ieee1394_types.h	2006-08-01 20:37:55.000000000 +0200
-@@ -41,7 +41,7 @@ typedef u16 arm_length_t;
- #define HPSB_VERBOSE(fmt, args...)	HPSB_PRINT(KERN_DEBUG, fmt , ## args)
- #define HPSB_DEBUG_TLABELS
- #else
--#define HPSB_VERBOSE(fmt, args...)
-+#define HPSB_VERBOSE(fmt, args...)	do {} while (0)
- #endif
- 
- #ifdef __BIG_ENDIAN
-Index: linux/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/ohci1394.c	2006-08-01 20:53:27.000000000 +0200
-@@ -136,7 +136,7 @@
- #define DBGMSG(fmt, args...) \
- printk(KERN_INFO "%s: fw-host%d: " fmt "\n" , OHCI1394_DRIVER_NAME, ohci->host->id , ## args)
- #else
--#define DBGMSG(fmt, args...)
-+#define DBGMSG(fmt, args...) do {} while (0)
- #endif
- 
- #ifdef CONFIG_IEEE1394_OHCI_DMA_DEBUG
-@@ -148,8 +148,8 @@ printk(KERN_INFO "%s: fw-host%d: " fmt "
- 		--global_outstanding_dmas, ## args)
- static int global_outstanding_dmas = 0;
- #else
--#define OHCI_DMA_ALLOC(fmt, args...)
--#define OHCI_DMA_FREE(fmt, args...)
-+#define OHCI_DMA_ALLOC(fmt, args...) do {} while (0)
-+#define OHCI_DMA_FREE(fmt, args...) do {} while (0)
- #endif
- 
- /* print general (card independent) information */
-@@ -210,7 +210,7 @@ static inline void packet_swab(quadlet_t
- }
- #else
- /* Don't waste cycles on same sex byte swaps */
--#define packet_swab(w,x)
-+#define packet_swab(w,x) do {} while (0)
- #endif /* !LITTLE_ENDIAN */
- 
- /***********************************
-Index: linux/drivers/ieee1394/raw1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/raw1394.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/raw1394.c	2006-08-01 20:39:34.000000000 +0200
-@@ -67,7 +67,7 @@
- #define DBGMSG(fmt, args...) \
- printk(KERN_INFO "raw1394:" fmt "\n" , ## args)
- #else
--#define DBGMSG(fmt, args...)
-+#define DBGMSG(fmt, args...) do {} while (0)
- #endif
- 
- static LIST_HEAD(host_info_list);
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/sbp2.c	2006-08-01 20:54:17.000000000 +0200
-@@ -203,9 +203,9 @@ static u32 global_outstanding_command_or
- #define outstanding_orb_incr global_outstanding_command_orbs++
- #define outstanding_orb_decr global_outstanding_command_orbs--
- #else
--#define SBP2_ORB_DEBUG(fmt, args...)
--#define outstanding_orb_incr
--#define outstanding_orb_decr
-+#define SBP2_ORB_DEBUG(fmt, args...)	do {} while (0)
-+#define outstanding_orb_incr		do {} while (0)
-+#define outstanding_orb_decr		do {} while (0)
- #endif
- 
- #ifdef CONFIG_IEEE1394_SBP2_DEBUG_DMA
-@@ -217,8 +217,8 @@ static u32 global_outstanding_command_or
- 		 --global_outstanding_dmas, ## args)
- static u32 global_outstanding_dmas = 0;
- #else
--#define SBP2_DMA_ALLOC(fmt, args...)
--#define SBP2_DMA_FREE(fmt, args...)
-+#define SBP2_DMA_ALLOC(fmt, args...)	do {} while (0)
-+#define SBP2_DMA_FREE(fmt, args...)	do {} while (0)
- #endif
- 
- #if CONFIG_IEEE1394_SBP2_DEBUG >= 2
-@@ -232,7 +232,7 @@ static u32 global_outstanding_dmas = 0;
- #define SBP2_NOTICE(fmt, args...)	HPSB_NOTICE("sbp2: "fmt, ## args)
- #define SBP2_WARN(fmt, args...)		HPSB_WARN("sbp2: "fmt, ## args)
- #else
--#define SBP2_DEBUG(fmt, args...)
-+#define SBP2_DEBUG(fmt, args...)	do {} while (0)
- #define SBP2_INFO(fmt, args...)		HPSB_INFO("sbp2: "fmt, ## args)
- #define SBP2_NOTICE(fmt, args...)       HPSB_NOTICE("sbp2: "fmt, ## args)
- #define SBP2_WARN(fmt, args...)         HPSB_WARN("sbp2: "fmt, ## args)
-@@ -375,8 +375,8 @@ static inline void sbp2util_cpu_to_be32_
- }
- #else /* BIG_ENDIAN */
- /* Why waste the cpu cycles? */
--#define sbp2util_be32_to_cpu_buffer(x,y)
--#define sbp2util_cpu_to_be32_buffer(x,y)
-+#define sbp2util_be32_to_cpu_buffer(x,y) do {} while (0)
-+#define sbp2util_cpu_to_be32_buffer(x,y) do {} while (0)
- #endif
- 
- #ifdef CONFIG_IEEE1394_SBP2_PACKET_DUMP
-@@ -412,7 +412,7 @@ static void sbp2util_packet_dump(void *b
- 	return;
- }
- #else
--#define sbp2util_packet_dump(w,x,y,z)
-+#define sbp2util_packet_dump(w,x,y,z) do {} while (0)
- #endif
- 
- static DECLARE_WAIT_QUEUE_HEAD(access_wq);
-Index: linux/drivers/ieee1394/video1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/video1394.c	2006-07-29 20:11:13.000000000 +0200
-+++ linux/drivers/ieee1394/video1394.c	2006-08-01 20:42:56.000000000 +0200
-@@ -129,7 +129,7 @@ struct file_ctx {
- #define DBGMSG(card, fmt, args...) \
- printk(KERN_INFO "video1394_%d: " fmt "\n" , card , ## args)
- #else
--#define DBGMSG(card, fmt, args...)
-+#define DBGMSG(card, fmt, args...) do {} while (0)
- #endif
- 
- /* print general (card independent) information */
++	.poll =		video1394_poll,
+ 	.mmap =		video1394_mmap,
+ 	.open =		video1394_open,
+ 	.release =	video1394_release
 
 
 
