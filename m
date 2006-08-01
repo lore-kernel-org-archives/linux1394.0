@@ -1,88 +1,45 @@
-Subject: [PATCH] video1394: add poll file operation support
+Subject: Re: polling file operation in video1394
 From: David Moore <dcm@MIT.EDU>
-Date: Tue, 01 Aug 2006 19:00:31 -0400
-Message-Id: <1154473231.4730.37.camel@virgo.csail.mit.edu>
+In-Reply-To: <44CFB76B.1040407@s5r6.in-berlin.de>
+References: <1154325014.3914.36.camel@pisces.mit.edu>
+	<44CFB76B.1040407@s5r6.in-berlin.de>
+Date: Tue, 01 Aug 2006 18:23:37 -0400
+Message-Id: <1154471017.4730.30.camel@virgo.csail.mit.edu>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: David Moore <dcm@acm.org>
+On Tue, 2006-08-01 at 22:19 +0200, Stefan Richter wrote:
+> 
+> If the patch works for you and the legal requirements in 
+> linux/Documentation/SubmittingPatches part "11) Sign your work" apply, 
+> please add a Signed-off-by line.
+> 
 
-This patch adds support for the poll file operation to the video1394
-driver.
+Okay, I'll resubmit shortly, following those guidelines.
 
-Signed-off-by: David Moore <dcm@acm.org>
+> 
+> I think you need mutual exclusion between video1394_poll and 
+> video1394_release, if not more. Currently, video1394 uses the Big Kernel 
+> Lock, i.e. lock_kernel() / unlock_kernel(), as top-level mutex in 
+> video1394_ioctl, video1394_mmap, and video1394_release. Note that the 
+> necessity to sleep in video1394_poll, i.e. by way of poll_wait, could 
+> make locking difficult to do properly. Or at least this is what I can 
+> see based on my nearly nonexisting knowledge of video1394. I never even 
+> use video1394 myself.
 
----
+Yes, the sleep worried me also, but it looked into the matter, and
+poll_wait() actually doesn't sleep -- it just adds the waitq to a list
+to be slept upon later.  So there no danger of calling lock_kernel()
+around it.  I found some places elsewhere in the kernel that do a
+similar thing.  I'll resubmit the patch after I test those changes.
 
-This new version of the patch implements the proper locking via
-lock_kernel(), wraps lines at 80 characters, and performs one less
-dereference.
+Thanks for the feedback.
 
---- linux-2.6.17.i686/drivers/ieee1394/video1394.c.orig	2006-07-31 00:28:25.000000000 -0400
-+++ linux-2.6.17.i686/drivers/ieee1394/video1394.c	2006-08-01 18:16:25.000000000 -0400
-@@ -1182,7 +1182,8 @@ static int video1394_mmap(struct file *f
- 
- 	lock_kernel();
- 	if (ctx->current_ctx == NULL) {
--		PRINT(KERN_ERR, ctx->ohci->host->id, "Current iso context not set");
-+		PRINT(KERN_ERR, ctx->ohci->host->id,
-+				"Current iso context not set");
- 	} else
- 		res = dma_region_mmap(&ctx->current_ctx->dma, file, vma);
- 	unlock_kernel();
-@@ -1190,6 +1191,40 @@ static int video1394_mmap(struct file *f
- 	return res;
- }
- 
-+static unsigned int video1394_poll(struct file *file, poll_table *pt)
-+{
-+	struct file_ctx *ctx;
-+	unsigned int mask = 0;
-+	unsigned long flags;
-+	struct dma_iso_ctx *d;
-+	int i;
-+
-+	lock_kernel();
-+	ctx = file->private_data;
-+	d = ctx->current_ctx;
-+	if (d == NULL) {
-+		PRINT(KERN_ERR, ctx->ohci->host->id,
-+				"Current iso context not set");
-+		mask = POLLERR;
-+		goto done;
-+	}
-+
-+	poll_wait(file, &d->waitq, pt);
-+
-+	spin_lock_irqsave(&d->lock, flags);
-+	for (i = 0; i < d->num_desc; i++) {
-+		if (d->buffer_status[i] == VIDEO1394_BUFFER_READY) {
-+			mask |= POLLIN | POLLRDNORM;
-+			break;
-+		}
-+	}
-+	spin_unlock_irqrestore(&d->lock, flags);
-+done:
-+	unlock_kernel();
-+
-+	return mask;
-+}
-+
- static int video1394_open(struct inode *inode, struct file *file)
- {
- 	int i = ieee1394_file_to_instance(file);
-@@ -1258,6 +1293,7 @@ static struct file_operations video1394_
- #ifdef CONFIG_COMPAT
- 	.compat_ioctl = video1394_compat_ioctl,
- #endif
-+	.poll =		video1394_poll,
- 	.mmap =		video1394_mmap,
- 	.open =		video1394_open,
- 	.release =	video1394_release
-
+-David
 
 
 
