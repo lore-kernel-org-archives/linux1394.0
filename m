@@ -1,45 +1,44 @@
-Message-ID: <8499950a0608071752n65497394g71af2c9c0bd65a10@mail.gmail.com>
-Date: Tue, 8 Aug 2006 00:52:01 +0000
-From: "Oleg Verych" <olecom@gmail.com>
-Subject: Re: [sdparm] sbp2 and shutdown timer
-In-Reply-To: <44D750DD.9010606@s5r6.in-berlin.de>
+Date: Mon, 7 Aug 2006 23:33:11 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [RFC PATCH] ieee1394: update MAINTAINERS
+Message-ID: <tkrat.c2b8d133bd52a5d9@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <8499950a0608070547u3a3b7769hd0e03d8cd2b5fbc8@mail.gmail.com>
-	<44D750DD.9010606@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Ben Collins <bcollins@ubuntu.com>, Jody McIntyre <scjody@modernduck.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 8/7/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Oleg Verych wrote:
-> > I couldn't change some values (f.e IDLE or ICT),
-> > while its "changing" flag is "y".
-> >
-> > Would you like to explain meaning of that flag and
-> > possibly why changing doesn't apply ?
-> [...]
->
-> There is a higher chance of proper answers if you post
-> this at linux-scsi@vger.kernel.org instead.
-Here's very cryptic answer for that ;D
-<http://www.spinics.net/lists/linux-scsi/msg11359.html>
+Point to current 1394 git tree.  Remove redundant info about ohci1394.
 
-In short: one would be very surprised if it will work
-that way, garbage in garbage out.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Ben, is @debian.org still correct?
 
-Maybe there's a way to manipulate power via Initio chip or all this
-needs datasheets from WD ?
+Index: linux-2.6.18-rc4/MAINTAINERS
+===================================================================
+--- linux-2.6.18-rc4.orig/MAINTAINERS	2006-08-07 21:39:35.000000000 +0200
++++ linux-2.6.18-rc4/MAINTAINERS	2006-08-07 23:29:03.000000000 +0200
+@@ -1371,16 +1371,7 @@ P:	Jody McIntyre
+ M:	scjody@modernduck.com
+ L:	linux1394-devel@lists.sourceforge.net
+ W:	http://www.linux1394.org/
+-T:	git kernel.org:/pub/scm/linux/kernel/git/scjody/ieee1394.git
+-S:	Maintained
+-
+-IEEE 1394 OHCI DRIVER
+-P:	Ben Collins
+-M:	bcollins@debian.org
+-P:	Jody McIntyre
+-M:	scjody@modernduck.com
+-L:	linux1394-devel@lists.sourceforge.net
+-W:	http://www.linux1394.org/
++T:	git kernel.org:/pub/scm/linux/kernel/git/bcollins/linux1394-2.6.git
+ S:	Maintained
+ 
+ IEEE 1394 PCILYNX DRIVER
 
-[ I didn't want to say that, but Windoz XPeH on suspend
-  of laptop, shutdowns that external drive. ]
-
--- 
--o--=O`C
-  #oo'L O
-<___=E M
 
 
 
