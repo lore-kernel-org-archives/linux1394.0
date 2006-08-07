@@ -1,29 +1,53 @@
-Message-ID: <44D7AF81.9090901@s5r6.in-berlin.de>
-Date: Mon, 07 Aug 2006 23:24:17 +0200
+Date: Mon, 7 Aug 2006 20:49:25 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [RFC PATCH] ieee1394: sbp2: enable auto spin-up for all SBP-2 devices
+Message-ID: <tkrat.db366d887faf2254@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: polling file operation in video1394
-References: <1154325014.3914.36.camel@pisces.mit.edu>	
-	<44CFB76B.1040407@s5r6.in-berlin.de> <44CFC328.1010404@ai.sri.com>
-	<1154470407.4730.26.camel@virgo.csail.mit.edu>
-In-Reply-To: <1154470407.4730.26.camel@virgo.csail.mit.edu>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: linux1394-devel@lists.sourceforge.net, Kurt Konolige <konolige@AI.SRI.COM>
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-scsi@vger.kernel.org
 
-David Moore wrote on 2006-08-02:
-> is there an active maintainer of video1394?  MAINTAINERS
-> doesn't list one.
+This is a follow-up to patch "ieee1394: sbp2: enable auto spin-up for
+Maxtor disks".  When I 'ejected' an OXUF922 based HDD from a Mac OS X
+box, it was spun down by the Mac and did not spin up by itself when
+attached to a Linux box right after that.  The first SCSI command that
+required the bridge to access the drive ended in
+sda:<6>sd 18:0:0:0: Device not ready: <6>: Current: sense key: Not Ready
+    Additional sense: Logical unit not ready, initializing cmd. required
 
-AFAIU: video1394 is maintained as part of the 1394 subsystem. Drivers 
-within the subsystem have only entries in MAINTAINERS if their status is 
-in any way special. (OK, ohci1394 contradicts me.)
--- 
-Stefan Richter
--=====-=-==- =--- --===
-http://arcgraph.de/sr/
+Therefore the flag which instructs scsi_mod to send START STOP UNIT with
+START=1 ("make medium ready") after such a condition is now enabled
+unconditionally for all FireWire storage devices.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux.orig/drivers/ieee1394/sbp2.c	2006-08-05 16:58:30.000000000 +0200
++++ linux/drivers/ieee1394/sbp2.c	2006-08-07 20:13:59.000000000 +0200
+@@ -2451,6 +2451,7 @@ static int sbp2scsi_slave_alloc(struct s
+ 		(struct scsi_id_instance_data *)sdev->host->hostdata[0];
+ 
+ 	scsi_id->sdev = sdev;
++	sdev->allow_restart = 1;
+ 
+ 	if (scsi_id->workarounds & SBP2_WORKAROUND_INQUIRY_36)
+ 		sdev->inquiry_len = 36;
+@@ -2473,9 +2474,6 @@ static int sbp2scsi_slave_configure(stru
+ 		sdev->fix_capacity = 1;
+ 	if (scsi_id->workarounds & SBP2_WORKAROUND_MODE_SENSE_6)
+ 		sdev->use_10_for_ms = 0;
+-	if (scsi_id->ne->guid_vendor_id == 0x0010b9 && /* Maxtor's OUI */
+-	    (sdev->type == TYPE_DISK || sdev->type == TYPE_RBC))
+-		sdev->allow_restart = 1;
+ 	return 0;
+ }
+ 
+
+
 
 
 
