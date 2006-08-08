@@ -1,33 +1,45 @@
-Date: Mon, 07 Aug 2006 22:50:49 -0400
-From: Ben Collins <bcollins@ubuntu.com>
-Subject: Re: [RFC PATCH] ieee1394: update MAINTAINERS
-In-reply-to: <tkrat.c2b8d133bd52a5d9@s5r6.in-berlin.de>
-Message-id: <1155005450.31278.46.camel@grayson.internal.net>
-MIME-version: 1.0
-References: <tkrat.c2b8d133bd52a5d9@s5r6.in-berlin.de>
-Content-type: text/plain; charset="utf-8"
+Message-ID: <8499950a0608071752n65497394g71af2c9c0bd65a10@mail.gmail.com>
+Date: Tue, 8 Aug 2006 00:52:01 +0000
+From: "Oleg Verych" <olecom@gmail.com>
+Subject: Re: [sdparm] sbp2 and shutdown timer
+In-Reply-To: <44D750DD.9010606@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <8499950a0608070547u3a3b7769hd0e03d8cd2b5fbc8@mail.gmail.com>
+	<44D750DD.9010606@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2006-08-07 at 23:33 +0200, Stefan Richter wrote:
-> Point to current 1394 git tree.  Remove redundant info about ohci1394.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On 8/7/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> Oleg Verych wrote:
+> > I couldn't change some values (f.e IDLE or ICT),
+> > while its "changing" flag is "y".
+> >
+> > Would you like to explain meaning of that flag and
+> > possibly why changing doesn't apply ?
+> [...]
+>
+> There is a higher chance of proper answers if you post
+> this at linux-scsi@vger.kernel.org instead.
+Here's very cryptic answer for that ;D
+<http://www.spinics.net/lists/linux-scsi/msg11359.html>
 
-How about kicking the maintainer back to me or you since Jody seems to
-be MIA.
+In short: one would be very surprised if it will work
+that way, garbage in garbage out.
 
-Also, do you have any patches for me that are not upstream that I can
-include in 1394 git?
+Maybe there's a way to manipulate power via Initio chip or all this
+needs datasheets from WD ?
+
+[ I didn't want to say that, but Windoz XPeH on suspend
+  of laptop, shutdowns that external drive. ]
 
 -- 
-Ubuntu     - http://www.ubuntu.com/
-Debian     - http://www.debian.org/
-Linux 1394 - http://www.linux1394.org/
-SwissDisk  - http://www.swissdisk.com/
-
+-o--=O`C
+  #oo'L O
+<___=E M
 
 
 
