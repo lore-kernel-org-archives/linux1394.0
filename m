@@ -1,64 +1,55 @@
-Message-ID: <44DB6C97.5090602@s5r6.in-berlin.de>
-Date: Thu, 10 Aug 2006 19:27:51 +0200
+Date: Tue, 8 Aug 2006 21:25:22 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 4/4] ieee1394: sbp2: enable auto spin-up for all SBP-2 devices
+In-Reply-To: <tkrat.57bb8cb1b7c97d1e@s5r6.in-berlin.de>
+Message-ID: <tkrat.24bcdb35a499bac0@s5r6.in-berlin.de>
+References: <tkrat.57bb8cb1b7c97d1e@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: firewire issues w/ 2.6...
-References: <44DB271B.1020000@lewis.ch>
-In-Reply-To: <44DB271B.1020000@lewis.ch>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: michael@lewis.ch
-Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
+To: linux-kernel@vger.kernel.org
+Cc: Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>, linux1394-devel@lists.sourceforge.net
 
-Michael W. Lewis wrote:
-> Hello Kyle,
-> 
-> Did you ever get a resolution to this problem?
-> 
-> I have a Novell/SuSE 10.1 and it is giving me the same
-> pains. I can't see what is reprobing the bus and causing
-> existing devices to be "re-installed".
+This is a follow-up to patch "ieee1394: sbp2: enable auto spin-up for
+Maxtor disks".  When I 'ejected' an OXUF922 based HDD from a Mac OS X
+box, it was spun down by the Mac and did not spin up by itself when
+attached to a Linux box right after that.  The first SCSI command that
+required the bridge to access the drive ended in
+sda:<6>sd 18:0:0:0: Device not ready: <6>: Current: sense key: Not Ready
+    Additional sense: Logical unit not ready, initializing cmd. required
 
-Bus resets do. Bus resets happen if something is plugged in or out, 
-connected devices are switched on or off, connected devices make 
-internal functional units available or unavailable, a bus managing 
-software issues bus resets --- or if there are electric problems 
-(electromagnetic interference or otherwise very bad signal quality or 
-unstable ICs).
+Therefore the flag which instructs scsi_mod to send START STOP UNIT with
+START=1 ("make medium ready") after such a condition is now enabled
+unconditionally for all FireWire storage devices.
 
-> I also keep getting "new" scsi host adapters. After two
-> hours its up to scsi24 (and /dev/sdx)!!!
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux.orig/drivers/ieee1394/sbp2.c	2006-08-05 16:58:30.000000000 +0200
++++ linux/drivers/ieee1394/sbp2.c	2006-08-07 20:13:59.000000000 +0200
+@@ -2451,6 +2451,7 @@ static int sbp2scsi_slave_alloc(struct s
+ 		(struct scsi_id_instance_data *)sdev->host->hostdata[0];
+ 
+ 	scsi_id->sdev = sdev;
++	sdev->allow_restart = 1;
+ 
+ 	if (scsi_id->workarounds & SBP2_WORKAROUND_INQUIRY_36)
+ 		sdev->inquiry_len = 36;
+@@ -2473,9 +2474,6 @@ static int sbp2scsi_slave_configure(stru
+ 		sdev->fix_capacity = 1;
+ 	if (scsi_id->workarounds & SBP2_WORKAROUND_MODE_SENSE_6)
+ 		sdev->use_10_for_ms = 0;
+-	if (scsi_id->ne->guid_vendor_id == 0x0010b9 && /* Maxtor's OUI */
+-	    (sdev->type == TYPE_DISK || sdev->type == TYPE_RBC))
+-		sdev->allow_restart = 1;
+ 	return 0;
+ }
+ 
 
-If the bus reset condition remains as short as it normally should do, 
-ieee1394 and sbp2 are able to reconnect an existing unit to the same 
-device file.
 
-But if ieee1394 cannot determine the GUID of a node after bus reset or 
-if sbp2 cannot reconnect or re-login, then the device file will 
-inevitably vanish (provided the last user closed it). If the FireWire 
-unit is discovered again later, a new SCSI host and device file will be 
-created for it. The SCSI stack will inevitably hand out a new host 
-number but that shouldn't bother anybody because the H:C:I:L tuple as 
-known from SCSI Parallel Interface is meaningless for all other SCSI 
-transports anyway.
-
-I am thinking about extending sbp2 to keep a suspended unit around for a 
-limited time in case ieee1394 discovers it again, e.g. if a cable was 
-inadvertently pulled out but plugged back in quickly.
-
-> SuSE 9.x didn't do this...
-
-Did you run it on the exact same hardware? What kernel was it based on?
-
-> This message may contain privileged and/or confidential
-> information.
-
-Then you shouldn't send it to lists.sourceforge.net. :-)
--- 
-Stefan Richter
--=====-=-==- =--- -=-=-
-http://arcgraph.de/sr/
 
 
 
