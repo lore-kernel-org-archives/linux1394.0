@@ -1,53 +1,33 @@
-Date: Sat, 12 Aug 2006 02:04:59 +0400
-From: Alexey Dobriyan <adobriyan@gmail.com>
-Subject: [PATCH] CONFIG_PM=n slim: drivers/ieee1394/ohci1394.c
-Message-ID: <20060811220459.GD6847@martell.zuzino.mipt.ru>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <44DB70D9.5010801@s5r6.in-berlin.de>
+Date: Thu, 10 Aug 2006 19:46:01 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: firewire issues w/ 2.6...
+References: <44DB271B.1020000@lewis.ch> <44DB6C97.5090602@s5r6.in-berlin.de>
+In-Reply-To: <44DB6C97.5090602@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+To: michael@lewis.ch
+Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
 
-Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
----
+I wrote:
+> Michael W. Lewis wrote:
+>> I also keep getting "new" scsi host adapters. After two
+>> hours its up to scsi24 (and /dev/sdx)!!!
 
- drivers/ieee1394/ohci1394.c |    6 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
-
---- a/drivers/ieee1394/ohci1394.c
-+++ b/drivers/ieee1394/ohci1394.c
-@@ -3529,7 +3529,7 @@ #endif /* CONFIG_PPC_PMAC */
- 		put_device(dev);
- }
- 
--
-+#ifdef CONFIG_PM
- static int ohci1394_pci_resume (struct pci_dev *pdev)
- {
- #ifdef CONFIG_PPC_PMAC
-@@ -3567,7 +3567,7 @@ #endif
- 
- 	return 0;
- }
--
-+#endif
- 
- #define PCI_CLASS_FIREWIRE_OHCI     ((PCI_CLASS_SERIAL_FIREWIRE << 8) | 0x10)
- 
-@@ -3590,8 +3590,10 @@ static struct pci_driver ohci1394_pci_dr
- 	.id_table =	ohci1394_pci_tbl,
- 	.probe =	ohci1394_pci_probe,
- 	.remove =	ohci1394_pci_remove,
-+#ifdef CONFIG_PM
- 	.resume =	ohci1394_pci_resume,
- 	.suspend =	ohci1394_pci_suspend,
-+#endif
- };
- 
- /***********************************
-
+PS: Increasing host numbers are normal and expected, as mentioned. 
+Increasing device file names however happen only if the old device files 
+were not closed by userspace (e.g. there are still partitions mounted at 
+/dev/sd[a-w]) or if a driver still holds a reference on the old 
+scsi_device when sbp2 tries to shut that device down. Sbp2 used to cause 
+one or more problems of this kind itself in several Linux 2.6 releases 
+until late 2005. Sbp2 in SuSE 10.1 should be clean of any of those older 
+reference counting problems.
+-- 
+Stefan Richter
+-=====-=-==- =--- -=-=-
+http://arcgraph.de/sr/
 
 
 
