@@ -1,41 +1,33 @@
-Message-ID: <44E0C0FF.3040606@s5r6.in-berlin.de>
-Date: Mon, 14 Aug 2006 20:29:19 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <5b45756a0608141057s6c00d7cfu388d9d342c5e936d@mail.gmail.com>
+Date: Mon, 14 Aug 2006 19:57:05 +0200
+From: "Hani Mustafa" <hani.mustafa@gmail.com>
+Subject: Open for adoption: orphan sbp2_target
 MIME-Version: 1.0
-Subject: Re: [RFT PATCH 2.6.17.x] ieee1394: sbp2: handle
-	"sbp2util_node_write_no_wait failed"
-References: <tkrat.acb16bacf038a751@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.acb16bacf038a751@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Oleg Verych <olecom@gmail.com>, Toerless Eckert <eckert@i4.informatik.uni-erlangen.de>, piergiorgio.sartor@nexgo.de
 
-I wrote on 2006-08-12:
-> This patch aims to fix http://bugzilla.kernel.org/show_bug.cgi?id=6948 .
+Folks,
 
-The fix has been confirmed by the bug submitter.
+I had finished writing an sbp2_target implementation in the linux
+kernel a year or so ago and was hoping I could get the time to polish
+it, but it got stuck in a vicious procrastination loop.
 
-...
-> As a first test version, this patch contains some debug code and was
-> created for application to 2.6.17.x.
-...
+The implementation worked fine with a usb-storage device (as it
+appears as a SCSI device) against windows/linux/mac, but otherwise
+panics the kernel when it is a real SCSI controller. Probably
+something wrong with the way I acquire and post CDB's to the SCSI
+device.
 
-I just posted an updated version of the patch to the list. The update
-  - brings the patch current with the latest -mm patchset,
-  - corrects the handling of rare corner cases, particularly mix-up with
-    bus resets.
-Due to time constraints I won't "backport" the latter corrections to the 
-2.6.17.x variant of the patch. Those who want to use the new patch on 
-top of Linux 2.6.17 or another stable release could take combo patches 
-from http://me.in-berlin.de/~s5r6/linux1394/updates/.
+In anycase, if anyone has the motivation to toss this project from the
+ears into a working module, you are more than welcome to contact me
+directly.
 
-Thanks to Piergiorgio for the very helpful feedback.
--- 
-Stefan Richter
--=====-=-==- =--- -===-
-http://arcgraph.de/sr/
+Cheers!
+
+~Hani Mustafa
 
 
 
