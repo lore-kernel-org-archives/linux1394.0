@@ -1,253 +1,94 @@
-Date: Fri, 18 Aug 2006 01:03:47 +0200
-From: Wolfgang Pfeiffer <roto@gmx.net>
-Subject: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-ID: <20060817230347.GC3440@localhost>
+Message-ID: <44E4C2DB.6090505@s5r6.in-berlin.de>
+Date: Thu, 17 Aug 2006 21:26:19 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: firewire issues w/ 2.6...
+References: <44DB271B.1020000@lewis.ch> <44DB6C97.5090602@s5r6.in-berlin.de>
+	<44E487CE.5080301@lewis.ch>
+In-Reply-To: <44E487CE.5080301@lewis.ch>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linuxppc-dev@ozlabs.org, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: michael@lewis.ch
+Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
 
-Hi All
+Michael W. Lewis wrote:
+[...]
+> I have two enclosures with Genesys Logic chips in them which worked fine
+> connected to an Acer Travelmate integrated Firewire controller.
+> 
+> Now they are connected to a Genesys PCI card (using 2 of the 3 I/Fs) on a
+> different machine running SuSE Linux 10.1, kernel 2.1.16.21-0.13.
 
-Short version first:
+Do you remember what kernel was installed on the Travelmate?
 
-The SCSI/FW routines seem to work like a charm with a LSILogic Model/
-SYM13FW500-Disk on my old Macintosh titanium-IV laptop, with exactly
-the same relatively fresh git-kernel that does not work on the
-PowerBook5,8.  That is I compiled the kernel on the Apple Powerbook5,8
-and installed it on both machines.
+> When I turn on the device, one after the other (machine booted up with the
+> devices unpowered), I get:
+[...]
 
+Could you provide all messages? The excerpts that you posted are 
+ambiguous. Is there anything else connected, e.g. a hub?
 
-SCSI/FW didn't work ever on the new PowerBook5,8.
+The reconnect trouble is related to the current discussion in thread 
+"Wedged firewire driver?". I plan to look for possible simple 
+improvements to sbp2's reconnect routine during the coming days. I have 
+some more ideas for potential improvements but I need to take care of 
+some old bugs first. However, ieee1394's and sbp2's handling of 
+reconnects is only one part of the story. The other one is how well the 
+device's firmware is handling it.
 
-I'll give you first some error messages for the failing FW disk,
-and at the end of this mail you'll find links to technical
-documentation for the 2 failng machines (Powerbook5,8 and FW board/disk)
+> Q1: Turning on the devices in the reverse order causes them to get the device
+> (/dev/sdb - /dev/sdc) of the other (or any free target). Shouldn't something
+> in the system be trying to give the same targets to previously seen devices?
 
-First I load the drivers with this little script:
+Scripts, particularly udev, can be set up to map between the GUID 
+(a.k.a. EUI-64) and LUN of SBP-2 devices and names of block device files 
+or symlinks to block device files or names of mountpoints. GUID and LUN 
+can be read from /sys/bus/scsi/devices/${hcil-enumeration}/ieee1394_id 
+or /sys/block/${block_device_name}/device/ieee1394_id or can be derived 
+from the path that the symlink /sys/block/${block_device_name}/device 
+links to.
 
-------------------------------------------
-#!/bin/sh -x
-/bin/sh -n /home/shorty/scripts/scsi.start.sh && \
+> Q2: "Something" is mounting the partitions (cf. reiserfs: using flush
+> barriers), even though fstab contains "noauto" for most of the /def/sdX
+> devices and the hal/udev "should_mount" hints are set to false for usb and
+> ieee1394 devices (but not for mmc, ide, sata, platform and pcmcia). Does
+> anyone have any idea which component might be triggereing the mounts?
 
-modprobe raw1394 && \
-modprobe ieee1394 disable_irm=0 disable_nodemgr=1 && \
-modprobe ohci1394 && \
-modprobe eth1394 && \
-modprobe sbp2 max_speed=3 workarounds=0x1 serialize_io=0 && \
-sleep 4 && \
-chown root.shorty /dev/raw1394
--------------------------------------------
+I don't. (I installed OpenSUSE 10.1 on a notebook not long ago but did 
+not use FireWire on it yet. And I didn't install KDE or Gnome.)
 
-After doing the latter:
+> A more meaningful message (details!!) than "Error parsing configrom" might
+> help ieee1394 laymen like me to get a handle on what is happening here!
 
--------------------------------
-$ sh kernel-factory/git.08102006/linux-2.6/scripts/ver_linux 
-If some fields are empty or look unusual you may have an old version.
-Compare to the current minimal requirements in Documentation/Changes.
- 
-Linux debby1-6 2.6.18-rc4-060811-dirty #1 Fri Aug 11 00:16:22 CEST 2006 ppc GNU/
-Linux
- 
-Gnu C                  4.1.2
-Gnu make               3.81
-binutils               2.17
-util-linux             2.12r
-mount                  2.12r
-module-init-tools      3.2.2
-e2fsprogs              1.39
-pcmcia-cs              3.2.8
-Linux C Library        2.3.6
-Dynamic linker (ldd)   2.3.6
-Procps                 3.2.7
-Net-tools              1.60
-Console-tools          0.2.3
-Sh-utils               5.97
-udev                   093
-Modules Loaded         sbp2 eth1394 ohci1394 raw1394 ieee1394 bluetooth radeon d
-rm nfs nfsd exportfs lockd nfs_acl sunrpc ipv6 therm_adt746x sr_mod cpufreq_powe
-rsave cpufreq_performance scsi_mod apm_emu joydev usblp appletouch usbhid snd_ao
-a_codec_onyx snd_aoa_fabric_layout snd_aoa pcmcia firmware_class evdev snd_aoa_i
-2sbus snd_pcm_oss snd_mixer_oss snd_pcm snd_timer snd_page_alloc snd ide_cd ohci
-_hcd yenta_socket sungem sungem_phy cdrom ehci_hcd usbcore rsrc_nonstatic pcmcia
-_core pmac_zilog serial_core soundcore snd_aoa_soundbus uninorth_agp agpgart i2c
-_powermac
-------------------------------
+It might be possible to log some more information about why the ROM 
+could not be parsed (e.g. missing response or all zeros in response 
+etc.). However that would still not show whether this error constitutes 
+a serious failure or if it was just a normal transient error without 
+consequence. It is frequently of the latter type.
 
+> There is no reason that I can see for bus resets, nor am I aware of any.
+> 
+> Q3: What can I do to increase tracing and/or debugging information so that I
+> can get a handle on this problem???
+[...]
 
-After loading the drivers above the failing kernel says this about the
-via FW attached disk:
+Logging of SCSI commands can be switched on at runtime if the kernel was 
+configured for that. But this is too high-level for problems like 
+reconnect failures.
 
------------------------------------
-Aug 18 00:24:03 debby1-6 kernel: [38907.611119] ieee1394: Initialized config rom entry `ip1394'
-Aug 18 00:24:03 debby1-6 kernel: [38907.628475] ieee1394: raw1394: /dev/raw1394 device initialized
-Aug 18 00:24:03 debby1-6 kernel: [38907.692766] PM: Adding info for ieee1394:fw-host0
-Aug 18 00:24:03 debby1-6 kernel: [38907.764726] ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[f5000000-f50007ff]  Max Packet=[4096]  IR/IT contexts=[8/8]
-Aug 18 00:24:03 debby1-6 kernel: [38907.912614] eth1394: eth2: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
-Aug 18 00:24:04 debby1-6 kernel: [38909.170610] ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
-Aug 18 00:24:05 debby1-6 kernel: [38910.425599] ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 00:24:05 debby1-6 kernel: [38910.425992] PM: Adding info for ieee1394:001451fffe3148be
-Aug 18 00:24:05 debby1-6 kernel: [38910.426064] ieee1394: Host added: ID:BUS[0-02:1023]  GUID[001451fffe3148be]
-Aug 18 00:24:05 debby1-6 kernel: [38910.426209] PM: Adding info for ieee1394:001451fffe3148be-0
------------------------------------
+More verbose logging of the 1394 drivers themselves can only be enabled 
+by recompilation. Interpretation of such log data requires deeper 
+knowledge of IEEE 1394 and related specs.
 
-And gscanbus says this for:
-"Unknown
-Linux - ohci1394":
-
---------------------------
-SelfID Info
------------
-Physical ID: 2
-Link active: Yes
-Gap Count: 63
-PHY Speed: Unknown
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: -1W
-Port 0: Not connected
-Port 1: Connected to child node
-Port 2: Not connected
-Init. reset: Yes
-
-CSR ROM Info
-------------
-GUID: 0x001451FFFE3148BE
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00001451
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor: Unknown
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
--------------------------
-
-
-And this for "S400 unknown":
-
----------------------------------
-SelfID Info
------------
-Physical ID: 1
-Link active: No
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: No
-Power Class: -1W
-Port 0: Connected to parent node
-Port 1: Not connected
-Port 2: Connected to child node
-Init. reset: No
-
-CSR ROM Info
-------------
-GUID: 0x0000000000000000
-Node Capabilities: 0x00000000
-Vendor ID: 0x00000000
-Unit Spec ID: 0x00000000
-Unit SW Version: 0x00000000
-Model ID: 0x00000000
-Nr. Textual Leafes: 0
-
-Vendor: (null)
-Textual Leafes: 
-
-AV/C Subunits
--------------
-N/A
-
------------------------------------
-
-
-I haven't enabled for the current kernel IEEE1394_VERBOSEDEBUG. I
-could recompile it and enable this option if necessary, to provide
-more verbose kernel logs.
-
-As to the documentation for the 2 machines, where all this is
-happening, first the computer, then the FW board/disk:
-
-
-*** 1:
-
-The computer:
-
-$ cat /proc/cpuinfo 
-processor       : 0
-cpu             : 7447A, altivec supported
-clock           : 1666.666000MHz
-revision        : 0.5 (pvr 8003 0105)
-bogomips        : 33.15
-timebase        : 8320000
-platform        : PowerMac
-machine         : PowerBook5,8
-motherboard     : PowerBook5,8 MacRISC3 Power Macintosh 
-detected as     : 287 (PowerBook G4 15")
-pmac flags      : 00000019
-L2 cache        : 512K unified
-pmac-generation : NewWorld
-
-Some Apple technical documentation for the Firewire 400/800 ports is here:
-http://developer.apple.com/documentation/Hardware/Developer_Notes/Macintosh_CPUs-G4/15inchPowerBookG4/3Input-Output/chapter_4_section_3.html#//apple_ref/doc/uid/TP40003165-CH207-TPXREF105
-
-Start page - if the link above is only a temporary one - seems being
-here: 
-
-http://developer.apple.com/documentation/Hardware/Developer_Notes/Macintosh_CPUs-G4/15inchPowerBookG4/index.html
-
-
-*** 2:
-
-The Firewire disk/board:
-
-I don't have reasonable technical docs for the FW board. Here's a
-picture of the package for the disk enclosure, with some technical data:
-http://www.geocities.com/wolfgangpfeiffer/scsi.case.specs.jpg
-
-This seems to be the board for the disk, inside the enclosure:
-Vendor: LSILogic  Model: SYM13FW500-Disk   Rev: 1.00
-
-I have pictures for the board here:
-
-Disk on the board, top side:
-http://wolfgangpfeiffer.com/scsi.top.jpg
-
-Bottomside, with wirings:
-http://wolfgangpfeiffer.com/scsi.focussed.flash.jpg
-[444 KB]
-
-Similar:
-http://www.wolfgangpfeiffer.com/scsi.disk.2.scaled.jpg
-[276 KB]
-
-Wirings side again:
-http://www.wolfgangpfeiffer.com/scsi.focussed.flash.jpg
-[444 KB]
-
-
-Please let me know if you need more information
-
-Thanks for your time.
-
-Wolfgang
-
+The 1394 subsystem's logging macros could be rewritten in order to allow 
+users to activate logging at runtime similar to the SCSI subsystem. But 
+AFAICS the logging messages themselves cannot be made substantially 
+easier to understand.
 -- 
-Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
-http://profiles.yahoo.com/wolfgangpfeiffer
-
-Key ID: E3037113
-http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
+Stefan Richter
+-=====-=-==- =--- =---=
+http://arcgraph.de/sr/
 
 
 
