@@ -1,73 +1,237 @@
-Date: Sat, 19 Aug 2006 01:49:30 +0200
-From: Wolfgang Pfeiffer <roto@gmx.net>
-Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-ID: <20060818234930.GB2662@localhost>
-References: <20060817230347.GC3440@localhost>
+Message-ID: <44E5BB39.1010008@lewis.ch>
+Date: Fri, 18 Aug 2006 15:06:01 +0200
+From: "Michael W. Lewis" <michael@lewis.ch>
 MIME-Version: 1.0
-In-Reply-To: <20060817230347.GC3440@localhost>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: firewire issues w/ 2.6...
+References: <44DB271B.1020000@lewis.ch> <44DB6C97.5090602@s5r6.in-berlin.de>
+	<44E487CE.5080301@lewis.ch> <44E4C2DB.6090505@s5r6.in-berlin.de>
+In-Reply-To: <44E4C2DB.6090505@s5r6.in-berlin.de>
+Reply-To: michael@lewis.ch
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linuxppc-dev@ozlabs.org, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
 
-On Fri, Aug 18, 2006 at 01:03:47AM +0200, Wolfgang Pfeiffer wrote:
-> Hi All
+Please read between the lines.
+
+Thanks for your help.
+
+Rgrds, Mike
+-----------------------------
+Stefan Richter wrote:
+> Michael W. Lewis wrote:
+> [...]
+>> I have two enclosures with Genesys Logic chips in them which worked fine
+>> connected to an Acer Travelmate integrated Firewire controller.
+>>
+>> Now they are connected to a Genesys PCI card (using 2 of the 3 I/Fs) on a
+>> different machine running SuSE Linux 10.1, kernel 2.1.16.21-0.13.
 > 
-> Short version first:
+> Do you remember what kernel was installed on the Travelmate?
+
+=== The same one (but I never connected both disks at the same time). I still
+=== have the Travelmate. Testing on each is possible (but time-consuming).
+
+>> When I turn on the device, one after the other (machine booted up with
+>> the devices unpowered), I get:
+> [...]
 > 
-> The SCSI/FW routines seem to work like a charm with a LSILogic Model/
-> SYM13FW500-Disk on my old Macintosh titanium-IV laptop, with exactly
-> the same relatively fresh git-kernel that does not work on the
-> PowerBook5,8.  That is I compiled the kernel on the Apple Powerbook5,8
-> and installed it on both machines.
+> Could you provide all messages? The excerpts that you posted are
+> ambiguous. Is there anything else connected, e.g. a hub?
+
+=== Those were ALL the messages which show up on screen "ALT+F10". An excerpt
+=== (new sequence) from /var/log/messages follows at the end of this mail.
+=== (The devices are daisy-chained this time, so that I can do the same on
+=== the TravelMate - which I will attempt over the weekend.)
+
+> 
+> ----SNIP----SNIP----SNIP----
 > 
 
-   [ ... ]
 
-In the meantime I suspect a hardware problem.
+Newest log file extract:
 
-Here's why:
+Aug 18 09:28:21 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 09:28:21 kernel: ieee1394: Node added: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
+Aug 18 09:28:21 kernel: scsi1 : SBP-2 IEEE-1394
+Aug 18 09:28:22 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 09:28:22 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 09:28:22 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
+Aug 18 09:28:22 kernel:   Type:   Direct-Access                      ANSI SCSI
+revision: 00
+Aug 18 09:28:22 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 09:28:22 kernel: sdb: Write Protect is off
+Aug 18 09:28:22 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 09:28:22 kernel: sdb: got wrong page
+Aug 18 09:28:22 kernel: sdb: assuming drive cache: write through
+Aug 18 09:28:22 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 09:28:22 kernel: sdb: Write Protect is off
+Aug 18 09:28:22 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 09:28:22 kernel: sdb: got wrong page
+Aug 18 09:28:22 kernel: sdb: assuming drive cache: write through
+Aug 18 09:28:22 kernel:  sdb: sdb1 sdb2 sdb3 < sdb5 sdb6 sdb7 sdb8 >
+Aug 18 09:28:22 kernel: sd 1:0:0:0: Attached scsi disk sdb
+Aug 18 09:28:22 kernel: sd 1:0:0:0: Attached scsi generic sg2 type 0
 
-I connected the FW disk I was reporting about in previous postings to
-both an older Apple titanium Powerbook and to the newer Apple alubook
-5,8.
+Aug 18 09:29:37 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 09:29:38 kernel: ieee1394: Error parsing configrom for node 0-01:1023
+Aug 18 09:29:38 kernel: ieee1394: Error parsing configrom for node 0-02:1023
+Aug 18 09:29:38 kernel: ieee1394: Node suspended: ID:BUS[0-02:1023]
+GUID[0000000000000b59]
+Aug 18 09:29:38 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
+Aug 18 09:29:39 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 09:29:39 kernel: ieee1394: Node resumed: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
+Aug 18 09:29:39 kernel: ieee1394: Node resumed: ID:BUS[0-02:1023]
+GUID[0000000000000b59]
+Aug 18 09:29:39 kernel: scsi2 : SBP-2 IEEE-1394
+Aug 18 09:29:41 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 09:29:41 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 09:29:41 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
+Aug 18 09:29:41 kernel:   Type:   Direct-Access                      ANSI SCSI
+revision: 00
+Aug 18 09:29:41 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 09:29:41 kernel: sdb: Write Protect is off
+Aug 18 09:29:41 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 09:29:41 kernel: sdb: got wrong page
+Aug 18 09:29:41 kernel: sdb: assuming drive cache: write through
+Aug 18 09:29:41 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 09:29:41 kernel: sdb: Write Protect is off
+Aug 18 09:29:41 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 09:29:41 kernel: sdb: got wrong page
+Aug 18 09:29:41 kernel: sdb: assuming drive cache: write through
+Aug 18 09:29:41 kernel:  sdb: sdb1 sdb2 sdb3 < sdb5 sdb6 sdb7 sdb8 >
+Aug 18 09:29:41 kernel: sd 2:0:0:0: Attached scsi disk sdb
+Aug 18 09:29:41 kernel: sd 2:0:0:0: Attached scsi generic sg2 type 0
 
-In both instances I rebooted the machines with the accompanying
-different Apple OS X install CD's. Both CD's have a so-called "Disk
-Utility" tool with them, a tool that generally detects and repairs
-disks. The tool clearly detected the FW disk attached to my old
-titanium. And the same tool didn't detect the same FW disk on the
-newer alubook 5,8 ... :)
+Aug 18 09:31:33 kernel: ieee1394: Node added: ID:BUS[0-00:1023]
+GUID[0001a338000100aa]
+Aug 18 09:31:33 kernel: ieee1394: Reconnected to SBP-2 device
+Aug 18 09:31:33 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 09:31:33 kernel: scsi3 : SBP-2 IEEE-1394
+Aug 18 09:31:34 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 09:31:34 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 09:31:34 kernel:   Vendor: Maxtor 6  Model: L200P0            Rev: 0.01
+Aug 18 09:31:34 kernel:   Type:   Direct-Access                      ANSI SCSI
+revision: 00
+Aug 18 09:31:34 kernel: SCSI device sdc: 398297088 512-byte hdwr sectors
+(203928 MB)
+Aug 18 09:31:34 kernel: sdc: Write Protect is off
+Aug 18 09:31:34 kernel: sdc: Mode Sense: 00 06 00 00
+Aug 18 09:31:34 kernel: sdc: got wrong page
+Aug 18 09:31:34 kernel: sdc: assuming drive cache: write through
+Aug 18 09:31:34 kernel: SCSI device sdc: 398297088 512-byte hdwr sectors
+(203928 MB)
+Aug 18 09:31:34 kernel: sdc: Write Protect is off
+Aug 18 09:31:34 kernel: sdc: Mode Sense: 00 06 00 00
+Aug 18 09:31:34 kernel: sdc: got wrong page
+Aug 18 09:31:34 kernel: sdc: assuming drive cache: write through
+Aug 18 09:31:34 kernel:  sdc: sdc1 sdc2 sdc3 sdc4
+Aug 18 09:31:34 kernel: sd 3:0:0:0: Attached scsi disk sdc
+Aug 18 09:31:34 kernel: sd 3:0:0:0: Attached scsi generic sg3 type 0
 
-In both instances I connected the FW disk to the FW 400 connector of
-the machines.
+Aug 18 09:58:26 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 09:58:26 kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device -
+reconnect failed
+Aug 18 09:58:26 kernel: ieee1394: sbp2: Logged out of SBP-2 device
+Aug 18 09:58:26 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 09:58:26 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 09:58:26 kernel: ieee1394: Node suspended: ID:BUS[0-00:1023]
+GUID[0001a338000100aa]
 
-So unless there are differing FW 400 versions available on both
-machines I'd suspect a hardware prob with the 5,8.
+Aug 18 10:46:42 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 10:46:43 kernel: ieee1394: Error parsing configrom for node 0-01:1023
+Aug 18 10:46:43 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
 
-[Note: Do there actually exist different Firewire 400 versions?]
+Aug 18 11:21:52 kernel: ieee1394: Node resumed: ID:BUS[0-00:1023]
+GUID[0001a338000100aa]
+Aug 18 11:21:53 kernel: ieee1394: Error parsing configrom for node 0-01:1023
+Aug 18 11:21:53 kernel: scsi5 : SBP-2 IEEE-1394
+Aug 18 11:21:54 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 11:21:54 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 11:21:54 kernel:   Vendor: Maxtor 6  Model: L200P0            Rev: 0.01
+Aug 18 11:21:54 kernel:   Type:   Direct-Access                      ANSI SCSI
+revision: 00
+Aug 18 11:21:54 kernel: SCSI device sdb: 398297088 512-byte hdwr sectors
+(203928 MB)
+Aug 18 11:21:54 kernel: sdb: Write Protect is off
+Aug 18 11:21:54 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 11:21:54 kernel: sdb: got wrong page
+Aug 18 11:21:54 kernel: sdb: assuming drive cache: write through
+Aug 18 11:21:54 kernel: SCSI device sdb: 398297088 512-byte hdwr sectors
+(203928 MB)
+Aug 18 11:21:54 kernel: sdb: Write Protect is off
+Aug 18 11:21:54 kernel: sdb: Mode Sense: 00 06 00 00
+Aug 18 11:21:54 kernel: sdb: got wrong page
+Aug 18 11:21:54 kernel: sdb: assuming drive cache: write through
+Aug 18 11:21:54 kernel:  sdb: sdb1 sdb2 sdb3 sdb4
+Aug 18 11:21:54 kernel: sd 5:0:0:0: Attached scsi disk sdb
+Aug 18 11:21:54 kernel: sd 5:0:0:0: Attached scsi generic sg2 type 0
 
-I'll make this issue clear next week with a trip to the shop where I
-bought the alubook.
+Aug 18 11:24:07 kernel: ieee1394: Node resumed: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
+Aug 18 11:24:08 kernel: ieee1394: Reconnected to SBP-2 device
+Aug 18 11:24:08 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 11:24:08 kernel: scsi6 : SBP-2 IEEE-1394
+Aug 18 11:24:09 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 11:24:09 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
+payload [2048]
+Aug 18 11:24:09 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
+Aug 18 11:24:09 kernel:   Type:   Direct-Access                      ANSI SCSI
+revision: 00
+Aug 18 11:24:09 kernel: SCSI device sdc: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 11:24:09 kernel: sdc: Write Protect is off
+Aug 18 11:24:09 kernel: sdc: Mode Sense: 00 06 00 00
+Aug 18 11:24:09 kernel: sdc: got wrong page
+Aug 18 11:24:09 kernel: sdc: assuming drive cache: write through
+Aug 18 11:24:09 kernel: SCSI device sdc: 390721968 512-byte hdwr sectors
+(200050 MB)
+Aug 18 11:24:09 kernel: sdc: Write Protect is off
+Aug 18 11:24:09 kernel: sdc: Mode Sense: 00 06 00 00
+Aug 18 11:24:09 kernel: sdc: got wrong page
+Aug 18 11:24:09 kernel: sdc: assuming drive cache: write through
+Aug 18 11:24:09 kernel:  sdc: sdc1 sdc2 sdc3 < sdc5 sdc6 sdc7 sdc8 >
+Aug 18 11:24:09 kernel: sd 6:0:0:0: Attached scsi disk sdc
+Aug 18 11:24:09 kernel: sd 6:0:0:0: Attached scsi generic sg3 type 0
 
-And I'll be back as soon as I know more ...
+Aug 18 11:32:49 kernel: ieee1394: Error parsing configrom for node 0-01:1023
+Aug 18 11:32:49 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
+GUID[0001a3380001004a]
+Aug 18 11:32:49 kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device -
+reconnect failed
+Aug 18 11:32:49 kernel: ieee1394: sbp2: Logged out of SBP-2 device
+Aug 18 11:32:49 kernel: ieee1394: sbp2: Logged into SBP-2 device
+Aug 18 11:32:49 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
+payload [2048]
 
-Thanks. And sorry the idea with the check via OSX didn't come to my
-mind earlier ...
+Aug 18 11:35:28 kernel: ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 11:35:29 kernel: ieee1394: Error parsing configrom for node 0-01:1023
+Aug 18 11:35:29 kernel: ieee1394: Node suspended: ID:BUS[0-00:1023]
+GUID[0001a338000100aa]
 
-Until then, and a nice week-end to everyone
 
-Regards
-Wolfgang
 
--- 
-Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
-http://profiles.yahoo.com/wolfgangpfeiffer
 
-Key ID: E3037113
-http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
+
+
+
+
 
 
 
