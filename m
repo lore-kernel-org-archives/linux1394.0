@@ -1,237 +1,164 @@
-Message-ID: <44E5BB39.1010008@lewis.ch>
-Date: Fri, 18 Aug 2006 15:06:01 +0200
-From: "Michael W. Lewis" <michael@lewis.ch>
+Date: Fri, 18 Aug 2006 12:17:47 +0200
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
+Message-ID: <20060818101747.GA3368@localhost>
+References: <20060817230347.GC3440@localhost>
+	<20060818012824.22e70b0f.billfink@mindspring.com>
 MIME-Version: 1.0
-Subject: Re: firewire issues w/ 2.6...
-References: <44DB271B.1020000@lewis.ch> <44DB6C97.5090602@s5r6.in-berlin.de>
-	<44E487CE.5080301@lewis.ch> <44E4C2DB.6090505@s5r6.in-berlin.de>
-In-Reply-To: <44E4C2DB.6090505@s5r6.in-berlin.de>
-Reply-To: michael@lewis.ch
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <20060818012824.22e70b0f.billfink@mindspring.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
+To: Bill Fink <billfink@mindspring.com>
+Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-Please read between the lines.
+Hi Bill
 
-Thanks for your help.
+Thanks for responding
 
-Rgrds, Mike
+On Fri, Aug 18, 2006 at 01:28:24AM -0400, Bill Fink wrote:
+> Hi Wolfgang,
+> 
+> On Fri, 18 Aug 2006, Wolfgang Pfeiffer wrote:
+> 
+> [ ... ]
+> > First I load the drivers with this little script:
+> > 
+> > ------------------------------------------
+> > #!/bin/sh -x
+> > /bin/sh -n /home/shorty/scripts/scsi.start.sh && \
+> > 
+> > modprobe raw1394 && \
+> > modprobe ieee1394 disable_irm=0 disable_nodemgr=1 && \
+> > modprobe ohci1394 && \
+> > modprobe eth1394 && \
+> > modprobe sbp2 max_speed=3 workarounds=0x1 serialize_io=0 && \
+> > sleep 4 && \
+> > chown root.shorty /dev/raw1394
+> > -------------------------------------------
+> 
+> I don't know if it matters for you (haven't tried Firewire yet on
+> a PowerBook), but on my desktop PowerMac systems, I need a "sleep 2"
+> before the modprobe for sbp2, to get my Firewire disks to work
+> properly.
+
+
+No, that doesn't help: I made several changes to the script now, with a
+shorter or longer sleep delay, changing driver options - still no /dev/sdX/:
+
+
+-------------------------------------
+#!/bin/sh -x
+/bin/sh -n /home/shorty/scripts/scsi.start.sh ; \
+
+modprobe raw1394; \
+modprobe ieee1394 disable_irm=1 disable_nodemgr=0; \
+modprobe ohci1394; \
+modprobe eth1394; \
+sleep 4; \
+#modprobe sbp2 max_speed=3 workarounds=0x1 serialize_io=0; \
+#modprobe sbp2 max_speed=3 serialize_io=0; \
+modprobe sbp2; \
+sleep 4; \
+chown root.shorty /dev/raw1394
+
+
+--------------------------------------
+
+What I got today is this:
+
 -----------------------------
-Stefan Richter wrote:
-> Michael W. Lewis wrote:
-> [...]
->> I have two enclosures with Genesys Logic chips in them which worked fine
->> connected to an Acer Travelmate integrated Firewire controller.
->>
->> Now they are connected to a Genesys PCI card (using 2 of the 3 I/Fs) on a
->> different machine running SuSE Linux 10.1, kernel 2.1.16.21-0.13.
-> 
-> Do you remember what kernel was installed on the Travelmate?
+Aug 18 11:57:46 debby1-6 kernel: [ 2113.770420] ieee1394: Initialized config rom entry `ip1394'
+Aug 18 11:57:46 debby1-6 kernel: [ 2113.777915] ieee1394: raw1394: /dev/raw1394 device initialized
+Aug 18 11:57:46 debby1-6 kernel: [ 2113.848894] PM: Adding info for ieee1394:fw-host0
+Aug 18 11:57:46 debby1-6 kernel: [ 2113.901455] ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[40]  MMIO=[f5000000-f50007ff]  Max Packet=[4096]  IR/IT contexts=[8/8]
+Aug 18 11:57:46 debby1-6 kernel: [ 2113.961215] eth1394: eth1: IEEE-1394 IPv4 over 1394 Ethernet (fw-host0)
+Aug 18 11:57:47 debby1-6 kernel: [ 2115.219661] ieee1394: The root node is not cycle master capable; selecting a new root node and resetting...
+Aug 18 11:57:48 debby1-6 kernel: [ 2116.448637] ieee1394: Error parsing configrom for node 0-00:1023
+Aug 18 11:57:48 debby1-6 kernel: [ 2116.449037] PM: Adding info for ieee1394:001451fffe3148be
+Aug 18 11:57:48 debby1-6 kernel: [ 2116.449126] ieee1394: Host added: ID:BUS[0-02:1023]  GUID[001451fffe3148be]
+Aug 18 11:57:48 debby1-6 kernel: [ 2116.449281] PM: Adding info for ieee1394:001451fffe3148be-0
+Aug 18 11:57:50 debby1-6 kernel: [ 2118.041601] ieee1394: sbp2: Driver forced to serialize I/O (serialize_io=1)
+Aug 18 11:57:50 debby1-6 kernel: [ 2118.041634] ieee1394: sbp2: Try serialize_io=0 for better performance
+-----------------------------------
 
-=== The same one (but I never connected both disks at the same time). I still
-=== have the Travelmate. Testing on each is possible (but time-consuming).
+Following a log excerpt from a few days ago, when I got /dev/sda at
+least, tho still no disk partition (Please don't ask me how I got that
+far: that time I must have played around with the FW drivers, un- and
+reloading them again .... and at one moment I had at least the following ):
 
->> When I turn on the device, one after the other (machine booted up with
->> the devices unpowered), I get:
-> [...]
-> 
-> Could you provide all messages? The excerpts that you posted are
-> ambiguous. Is there anything else connected, e.g. a hub?
-
-=== Those were ALL the messages which show up on screen "ALT+F10". An excerpt
-=== (new sequence) from /var/log/messages follows at the end of this mail.
-=== (The devices are daisy-chained this time, so that I can do the same on
-=== the TravelMate - which I will attempt over the weekend.)
-
-> 
-> ----SNIP----SNIP----SNIP----
-> 
-
-
-Newest log file extract:
-
-Aug 18 09:28:21 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 09:28:21 kernel: ieee1394: Node added: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-Aug 18 09:28:21 kernel: scsi1 : SBP-2 IEEE-1394
-Aug 18 09:28:22 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 09:28:22 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 09:28:22 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
-Aug 18 09:28:22 kernel:   Type:   Direct-Access                      ANSI SCSI
-revision: 00
-Aug 18 09:28:22 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 09:28:22 kernel: sdb: Write Protect is off
-Aug 18 09:28:22 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 09:28:22 kernel: sdb: got wrong page
-Aug 18 09:28:22 kernel: sdb: assuming drive cache: write through
-Aug 18 09:28:22 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 09:28:22 kernel: sdb: Write Protect is off
-Aug 18 09:28:22 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 09:28:22 kernel: sdb: got wrong page
-Aug 18 09:28:22 kernel: sdb: assuming drive cache: write through
-Aug 18 09:28:22 kernel:  sdb: sdb1 sdb2 sdb3 < sdb5 sdb6 sdb7 sdb8 >
-Aug 18 09:28:22 kernel: sd 1:0:0:0: Attached scsi disk sdb
-Aug 18 09:28:22 kernel: sd 1:0:0:0: Attached scsi generic sg2 type 0
-
-Aug 18 09:29:37 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 09:29:38 kernel: ieee1394: Error parsing configrom for node 0-01:1023
-Aug 18 09:29:38 kernel: ieee1394: Error parsing configrom for node 0-02:1023
-Aug 18 09:29:38 kernel: ieee1394: Node suspended: ID:BUS[0-02:1023]
-GUID[0000000000000b59]
-Aug 18 09:29:38 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-Aug 18 09:29:39 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 09:29:39 kernel: ieee1394: Node resumed: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-Aug 18 09:29:39 kernel: ieee1394: Node resumed: ID:BUS[0-02:1023]
-GUID[0000000000000b59]
-Aug 18 09:29:39 kernel: scsi2 : SBP-2 IEEE-1394
-Aug 18 09:29:41 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 09:29:41 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 09:29:41 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
-Aug 18 09:29:41 kernel:   Type:   Direct-Access                      ANSI SCSI
-revision: 00
-Aug 18 09:29:41 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 09:29:41 kernel: sdb: Write Protect is off
-Aug 18 09:29:41 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 09:29:41 kernel: sdb: got wrong page
-Aug 18 09:29:41 kernel: sdb: assuming drive cache: write through
-Aug 18 09:29:41 kernel: SCSI device sdb: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 09:29:41 kernel: sdb: Write Protect is off
-Aug 18 09:29:41 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 09:29:41 kernel: sdb: got wrong page
-Aug 18 09:29:41 kernel: sdb: assuming drive cache: write through
-Aug 18 09:29:41 kernel:  sdb: sdb1 sdb2 sdb3 < sdb5 sdb6 sdb7 sdb8 >
-Aug 18 09:29:41 kernel: sd 2:0:0:0: Attached scsi disk sdb
-Aug 18 09:29:41 kernel: sd 2:0:0:0: Attached scsi generic sg2 type 0
-
-Aug 18 09:31:33 kernel: ieee1394: Node added: ID:BUS[0-00:1023]
-GUID[0001a338000100aa]
-Aug 18 09:31:33 kernel: ieee1394: Reconnected to SBP-2 device
-Aug 18 09:31:33 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 09:31:33 kernel: scsi3 : SBP-2 IEEE-1394
-Aug 18 09:31:34 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 09:31:34 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 09:31:34 kernel:   Vendor: Maxtor 6  Model: L200P0            Rev: 0.01
-Aug 18 09:31:34 kernel:   Type:   Direct-Access                      ANSI SCSI
-revision: 00
-Aug 18 09:31:34 kernel: SCSI device sdc: 398297088 512-byte hdwr sectors
-(203928 MB)
-Aug 18 09:31:34 kernel: sdc: Write Protect is off
-Aug 18 09:31:34 kernel: sdc: Mode Sense: 00 06 00 00
-Aug 18 09:31:34 kernel: sdc: got wrong page
-Aug 18 09:31:34 kernel: sdc: assuming drive cache: write through
-Aug 18 09:31:34 kernel: SCSI device sdc: 398297088 512-byte hdwr sectors
-(203928 MB)
-Aug 18 09:31:34 kernel: sdc: Write Protect is off
-Aug 18 09:31:34 kernel: sdc: Mode Sense: 00 06 00 00
-Aug 18 09:31:34 kernel: sdc: got wrong page
-Aug 18 09:31:34 kernel: sdc: assuming drive cache: write through
-Aug 18 09:31:34 kernel:  sdc: sdc1 sdc2 sdc3 sdc4
-Aug 18 09:31:34 kernel: sd 3:0:0:0: Attached scsi disk sdc
-Aug 18 09:31:34 kernel: sd 3:0:0:0: Attached scsi generic sg3 type 0
-
-Aug 18 09:58:26 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 09:58:26 kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device -
-reconnect failed
-Aug 18 09:58:26 kernel: ieee1394: sbp2: Logged out of SBP-2 device
-Aug 18 09:58:26 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 09:58:26 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 09:58:26 kernel: ieee1394: Node suspended: ID:BUS[0-00:1023]
-GUID[0001a338000100aa]
-
-Aug 18 10:46:42 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 10:46:43 kernel: ieee1394: Error parsing configrom for node 0-01:1023
-Aug 18 10:46:43 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-
-Aug 18 11:21:52 kernel: ieee1394: Node resumed: ID:BUS[0-00:1023]
-GUID[0001a338000100aa]
-Aug 18 11:21:53 kernel: ieee1394: Error parsing configrom for node 0-01:1023
-Aug 18 11:21:53 kernel: scsi5 : SBP-2 IEEE-1394
-Aug 18 11:21:54 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 11:21:54 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 11:21:54 kernel:   Vendor: Maxtor 6  Model: L200P0            Rev: 0.01
-Aug 18 11:21:54 kernel:   Type:   Direct-Access                      ANSI SCSI
-revision: 00
-Aug 18 11:21:54 kernel: SCSI device sdb: 398297088 512-byte hdwr sectors
-(203928 MB)
-Aug 18 11:21:54 kernel: sdb: Write Protect is off
-Aug 18 11:21:54 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 11:21:54 kernel: sdb: got wrong page
-Aug 18 11:21:54 kernel: sdb: assuming drive cache: write through
-Aug 18 11:21:54 kernel: SCSI device sdb: 398297088 512-byte hdwr sectors
-(203928 MB)
-Aug 18 11:21:54 kernel: sdb: Write Protect is off
-Aug 18 11:21:54 kernel: sdb: Mode Sense: 00 06 00 00
-Aug 18 11:21:54 kernel: sdb: got wrong page
-Aug 18 11:21:54 kernel: sdb: assuming drive cache: write through
-Aug 18 11:21:54 kernel:  sdb: sdb1 sdb2 sdb3 sdb4
-Aug 18 11:21:54 kernel: sd 5:0:0:0: Attached scsi disk sdb
-Aug 18 11:21:54 kernel: sd 5:0:0:0: Attached scsi generic sg2 type 0
-
-Aug 18 11:24:07 kernel: ieee1394: Node resumed: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-Aug 18 11:24:08 kernel: ieee1394: Reconnected to SBP-2 device
-Aug 18 11:24:08 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 11:24:08 kernel: scsi6 : SBP-2 IEEE-1394
-Aug 18 11:24:09 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 11:24:09 kernel: ieee1394: Node 0-01:1023: Max speed [S400] - Max
-payload [2048]
-Aug 18 11:24:09 kernel:   Vendor: SAMSUNG   Model: SP2014N           Rev: 0.01
-Aug 18 11:24:09 kernel:   Type:   Direct-Access                      ANSI SCSI
-revision: 00
-Aug 18 11:24:09 kernel: SCSI device sdc: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 11:24:09 kernel: sdc: Write Protect is off
-Aug 18 11:24:09 kernel: sdc: Mode Sense: 00 06 00 00
-Aug 18 11:24:09 kernel: sdc: got wrong page
-Aug 18 11:24:09 kernel: sdc: assuming drive cache: write through
-Aug 18 11:24:09 kernel: SCSI device sdc: 390721968 512-byte hdwr sectors
-(200050 MB)
-Aug 18 11:24:09 kernel: sdc: Write Protect is off
-Aug 18 11:24:09 kernel: sdc: Mode Sense: 00 06 00 00
-Aug 18 11:24:09 kernel: sdc: got wrong page
-Aug 18 11:24:09 kernel: sdc: assuming drive cache: write through
-Aug 18 11:24:09 kernel:  sdc: sdc1 sdc2 sdc3 < sdc5 sdc6 sdc7 sdc8 >
-Aug 18 11:24:09 kernel: sd 6:0:0:0: Attached scsi disk sdc
-Aug 18 11:24:09 kernel: sd 6:0:0:0: Attached scsi generic sg3 type 0
-
-Aug 18 11:32:49 kernel: ieee1394: Error parsing configrom for node 0-01:1023
-Aug 18 11:32:49 kernel: ieee1394: Node suspended: ID:BUS[0-01:1023]
-GUID[0001a3380001004a]
-Aug 18 11:32:49 kernel: ieee1394: sbp2: Error reconnecting to SBP-2 device -
-reconnect failed
-Aug 18 11:32:49 kernel: ieee1394: sbp2: Logged out of SBP-2 device
-Aug 18 11:32:49 kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 18 11:32:49 kernel: ieee1394: Node 0-00:1023: Max speed [S400] - Max
-payload [2048]
-
-Aug 18 11:35:28 kernel: ieee1394: Error parsing configrom for node 0-00:1023
-Aug 18 11:35:29 kernel: ieee1394: Error parsing configrom for node 0-01:1023
-Aug 18 11:35:29 kernel: ieee1394: Node suspended: ID:BUS[0-00:1023]
-GUID[0001a338000100aa]
+--------------------------------
+Aug 11 23:53:16 debby1-6 kernel: [11154.413116] ieee1394: Node changed: 0-02:102
+3 -> 0-00:1023
+Aug 11 23:53:21 debby1-6 kernel: [11160.079353] PM: Adding info for ieee1394:003
+0ffa046010cd5
+Aug 11 23:53:21 debby1-6 kernel: [11160.079456] ieee1394: Node added: ID:BUS[0-0
+0:1023]  GUID[0030ffa046010cd5]
+Aug 11 23:53:21 debby1-6 kernel: [11160.079626] ieee1394: Node changed: 0-00:102
+3 -> 0-02:1023
+Aug 11 23:53:21 debby1-6 kernel: [11160.081535] PM: Adding info for ieee1394:003
+0ffa046010cd5-0
+Aug 11 23:53:21 debby1-6 kernel: [11160.190054] ieee1394: sbp2: Driver forced to
+ serialize I/O (serialize_io=1)
+Aug 11 23:53:21 debby1-6 kernel: [11160.190070] ieee1394: sbp2: Try serialize_io
+=0 for better performance
+Aug 11 23:53:21 debby1-6 kernel: [11160.191555] scsi2 : SBP-2 IEEE-1394
+Aug 11 23:53:21 debby1-6 kernel: [11160.191815] PM: Adding info for No Bus:host2
+Aug 11 23:53:23 debby1-6 kernel: [11161.295090] ieee1394: sbp2: Logged into SBP-
+2 device
+Aug 11 23:53:23 debby1-6 kernel: [11161.295728] ieee1394: Node 0-00:1023: Max sp
+eed [S400] - Max payload [2048]
+Aug 11 23:53:23 debby1-6 kernel: [11161.295932] PM: Adding info for No Bus:targe
+t2:0:0
+Aug 11 23:53:23 debby1-6 kernel: [11161.301996]   Vendor: LSILogic  Model: SYM13
+FW500-Disk   Rev: 1.00
+Aug 11 23:53:23 debby1-6 kernel: [11161.302026]   Type:   Direct-Access
+             ANSI SCSI revision: 00
+Aug 11 23:53:23 debby1-6 kernel: [11161.302323] PM: Adding info for scsi:2:0:0:0
+Aug 11 23:53:26 debby1-6 udevd-event[5667]: wait_for_sysfs: waiting for '/sys/de
+vices/pci0002:24/0002:24:0e.0/fw-host0/0030ffa046010cd5/0030ffa046010cd5-0/host2
+/target2:0:0/2:0:0:0/ioerr_cnt' failed
+Aug 11 23:53:53 debby1-6 kernel: [11191.302896] ieee1394: sbp2: aborting sbp2 command
+Aug 11 23:53:53 debby1-6 kernel: [11191.302912] sd 2:0:0:0:
+Aug 11 23:53:53 debby1-6 kernel: [11191.302915]         command: Test Unit Ready: 00 00 00 00 00 00
+Aug 11 23:54:03 debby1-6 kernel: [11201.302892] ieee1394: sbp2: aborting sbp2 command
+Aug 11 23:54:03 debby1-6 kernel: [11201.302909] sd 2:0:0:0:
+Aug 11 23:54:03 debby1-6 kernel: [11201.302913]         command: Test Unit Ready: 00 00 00 00 00 00
+Aug 11 23:54:03 debby1-6 kernel: [11201.302957] ieee1394: sbp2: reset requested
+Aug 11 23:54:03 debby1-6 kernel: [11201.302962] ieee1394: sbp2: Generating sbp2 fetch agent reset
+Aug 11 23:54:13 debby1-6 kernel: [11211.302892] ieee1394: sbp2: aborting sbp2 command
+Aug 11 23:54:13 debby1-6 kernel: [11211.302907] sd 2:0:0:0:
+Aug 11 23:54:13 debby1-6 kernel: [11211.302910]         command: Test Unit Ready: 00 00 00 00 00 00
+Aug 11 23:54:13 debby1-6 kernel: [11211.302955] sd 2:0:0:0: scsi: Device offlined - not ready after error recovery
+Aug 11 23:54:13 debby1-6 kernel: [11211.303150] sd 2:0:0:0: rejecting I/O to offline device
+Aug 11 23:54:13 debby1-6 kernel: [11211.303199] sd 2:0:0:0: rejecting I/O to offline device
+Aug 11 23:54:13 debby1-6 kernel: [11211.303237] sd 2:0:0:0: rejecting I/O to offline device
+Aug 11 23:54:13 debby1-6 kernel: [11211.303272] sda : READ CAPACITY failed.
+Aug 11 23:54:13 debby1-6 kernel: [11211.303276] sda : status=0, message=00, host=1, driver=00
+Aug 11 23:54:13 debby1-6 kernel: [11211.303282] sda : sense not available.
+Aug 11 23:54:13 debby1-6 kernel: [11211.303349] sd 2:0:0:0: rejecting I/O to offline device
+Aug 11 23:54:13 debby1-6 kernel: [11211.303384] sda: Write Protect is off
+Aug 11 23:54:13 debby1-6 kernel: [11211.303390] sda: Mode Sense: 00 00 00 00
+Aug 11 23:54:13 debby1-6 kernel: [11211.303423] sd 2:0:0:0: rejecting I/O to offline device
+Aug 11 23:54:13 debby1-6 kernel: [11211.303432] sda: asking for cache data failed
+Aug 11 23:54:13 debby1-6 kernel: [11211.303436] sda: assuming drive cache: write through
+Aug 11 23:54:13 debby1-6 kernel: [11211.304555] sd 2:0:0:0: Attached scsi disk sda
+Aug 11 23:54:13 debby1-6 kernel: [11211.304657] sd 2:0:0:0: Attached scsi generic sg0 type 0
+-----------------------------
 
 
+Thanks again, and
+Best Regards
+Wolfgang
 
 
+-- 
+Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
+http://profiles.yahoo.com/wolfgangpfeiffer
 
-
-
-
+Key ID: E3037113
+http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
 
 
 
