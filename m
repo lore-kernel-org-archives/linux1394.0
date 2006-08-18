@@ -1,60 +1,52 @@
-Date: Fri, 18 Aug 2006 01:28:24 -0400
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-Id: <20060818012824.22e70b0f.billfink@mindspring.com>
-In-Reply-To: <20060817230347.GC3440@localhost>
-References: <20060817230347.GC3440@localhost>
+Date: Fri, 18 Aug 2006 07:21:43 +0200
+From: danny@mailmij.org
+Subject: [PATCH] fix for recently added firewire patch that breaks things on
+	ppc
+Message-ID: <20060818072143.A32418@luna.ellen.dexterslabs.com>
+References: <20060805151050.B24484@luna.ellen.dexterslabs.com>
+	<1155118273.4040.81.camel@localhost.localdomain>
+	<20060809151226.A31391@luna.ellen.dexterslabs.com>
+	<1155201211.17187.128.camel@localhost.localdomain>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <1155201211.17187.128.camel@localhost.localdomain>;
+	from benh@kernel.crashing.org on Thu, Aug 10, 2006 at 11:13:30AM
+	+0200
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Wolfgang Pfeiffer <roto@gmx.net>
-Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
+To: linux-kernel@vger.kernel.org
+Cc: Andrew Morton <akpm@osdl.org>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, linux1394-devel@lists.sourceforge.net
 
-Hi Wolfgang,
+    Recently a patch was added for preliminary suspend/resume 
+    handling on !PPC_PMAC. However, this broke both suspend and firewire
+    on powerpc because it saves the pci state after the device has already
+    been disabled.
+ 
+    This moves the save state to before the pmac specific code.
+    Please apply before 2.6.18.
 
-On Fri, 18 Aug 2006, Wolfgang Pfeiffer wrote:
+    Signed-off-by: Danny Tholen <obiwan at mailmij.org>
 
-> Hi All
-> 
-> Short version first:
-> 
-> The SCSI/FW routines seem to work like a charm with a LSILogic Model/
-> SYM13FW500-Disk on my old Macintosh titanium-IV laptop, with exactly
-> the same relatively fresh git-kernel that does not work on the
-> PowerBook5,8.  That is I compiled the kernel on the Apple Powerbook5,8
-> and installed it on both machines.
-> 
-> 
-> SCSI/FW didn't work ever on the new PowerBook5,8.
-> 
-> I'll give you first some error messages for the failing FW disk,
-> and at the end of this mail you'll find links to technical
-> documentation for the 2 failng machines (Powerbook5,8 and FW board/disk)
-> 
-> First I load the drivers with this little script:
-> 
-> ------------------------------------------
-> #!/bin/sh -x
-> /bin/sh -n /home/shorty/scripts/scsi.start.sh && \
-> 
-> modprobe raw1394 && \
-> modprobe ieee1394 disable_irm=0 disable_nodemgr=1 && \
-> modprobe ohci1394 && \
-> modprobe eth1394 && \
-> modprobe sbp2 max_speed=3 workarounds=0x1 serialize_io=0 && \
-> sleep 4 && \
-> chown root.shorty /dev/raw1394
-> -------------------------------------------
-
-I don't know if it matters for you (haven't tried Firewire yet on
-a PowerBook), but on my desktop PowerMac systems, I need a "sleep 2"
-before the modprobe for sbp2, to get my Firewire disks to work
-properly.
-
-						-Hope this helps
-
-						-Bill
+--- linux-2.6.17.7/drivers/ieee1394/ohci1394.c~ 2006-08-09 09:00:32.556422070 -0400
++++ linux-2.6.17.7/drivers/ieee1394/ohci1394.c  2006-08-09 09:02:53.546090923 -0400
+@@ -3548,6 +3548,8 @@
+ 
+ static int ohci1394_pci_suspend (struct pci_dev *pdev, pm_message_t state)
+ {
++	pci_save_state(pdev);
++
+ #ifdef CONFIG_PPC_PMAC
+ 	if (machine_is(powermac)) {
+ 		struct device_node *of_node;
+@@ -3559,8 +3561,6 @@
+ 	}
+ #endif
+ 
+-	pci_save_state(pdev);
+-
+ 	return 0;
+ } 
 
 
 
