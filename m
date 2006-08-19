@@ -1,98 +1,84 @@
-Date: Sat, 19 Aug 2006 20:18:49 -0400
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-Id: <20060819201849.5e8d6e6c.billfink@mindspring.com>
-In-Reply-To: <44E6DAB9.50304@s5r6.in-berlin.de>
-References: <20060817230347.GC3440@localhost>
-	<20060818012824.22e70b0f.billfink@mindspring.com>
-	<44E6DAB9.50304@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <44E72D48.3090606@s5r6.in-berlin.de>
+Date: Sat, 19 Aug 2006 17:24:56 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: firewire issues w/ 2.6...
+References: <44DB271B.1020000@lewis.ch>
+	<44DB6C97.5090602@s5r6.in-berlin.de>	<44E487CE.5080301@lewis.ch>
+	<44E4C2DB.6090505@s5r6.in-berlin.de>	<44E5BB39.1010008@lewis.ch>
+	<44E6F0C9.7070100@s5r6.in-berlin.de> <44E71974.8090407@lewis.ch>
+In-Reply-To: <44E71974.8090407@lewis.ch>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: roto@gmx.net, linux1394-devel@lists.sourceforge.net, linuxppc-dev@ozlabs.org
+To: michael@lewis.ch
+Cc: linux1394-devel@lists.sourceforge.net, kylepablo@berkeley.edu
 
-On Sat, 19 Aug 2006, Stefan Richter wrote:
-
-> Bill Fink wrote:
-> ...
-> > on my desktop PowerMac systems, I need a "sleep 2"
-> > before the modprobe for sbp2, to get my Firewire disks to work
-> > properly.
+Michael W. Lewis wrote:
+> 1. During all these problems, NO plug events should be
+>    happening as I am not plugging/unplugging any devices
+>    (other than those power up/down cycles which I forced
+>    to create some logging information).
 > 
-> What happens if you don't put the pause in there? What disks do you have 
-> and what bridge chips are built in? (Please apologize if you reported 
-> this before and we didn't come to a solution then.)
+> 2. The real problem is that device names and scsi hosts
+>    are changing during times when I am doing nothing (the
+>    system is also doing "nothing").
 
-First of all this was on a somewhat older 2.6.11.8 kernel without
-any hotplug (I'll probably be trying this again soon with a newer
-2.6.15-rc5 kernel).  And I was actually booting off this Firewire
-disk.  Without the pause I would get:
+Then there are probably electrical problems on the bus. One of the 
+nodes, including the PC, or the cables may be defective or out of 
+specified tolerances. Or there may be something which induces EMI.
 
-	Loading sb2.ko module
-	sb2: $rev 1219 ...
-	Creating block devices
-	Creating root device
-	Mkrootdev: label fw1-root not found
+[...]
+> 7. The Firewire card shares interrupts with other devices.
+>    Could this be part of the problem? (Although I can't
+>    change it, the machine is an old DELL precision and
+>    doesn't give much freedom in the BIOS assignments.)
 
-Then it wouldn't be able to mount the root filesystem, which would
-be followed shortly by a kernel panic.
+I don't know if this is possible; I am not familiar enough with the PC 
+architecture. Long ago, Linux had problems with IRQ routing, resulting 
+in ohci1394 not getting interrupts at all AFAIR. I never heard that the 
+reverse could happen, i.e. ohci1394 getting interrupts that belong to 
+other hardware. I don't know if this is possible at all.
 
-If I put the "sleep 2" before the "modprobe sbp2" then everything
-works.  There's a message about initializing SCSI emulation for SBP-2,
-followed by the discovery of the Firewire disk and the creation of
-the sda device, which then allows the successful mounting of the
-root filesystem.
+> 8. Is there REALLY no way for me to trace bus events?
+>    (I am also prepared to build a kernel if it would
+>    help us).
 
-Here's the full linuxrc nash script from the initrd for the working case:
+What really happens on the bus can of course be only measured with a 
+signal analyzer. But the events that the drivers get from the OHCI chip 
+can be logged either by enabling "Excessive debugging output" in the 
+IEEE 1394 section of the kernel configuration (the title of this option 
+hints on its main advantage or disadvantage), or by changing the line
 
-#!/bin/nash
+	DBGMSG("IntEvent: %08x", event);
 
-mount -t proc /proc /proc
-setquiet
-echo Mounted /proc filesystem
-echo Mounting sysfs
-mount -t sysfs none /sys
-echo "Loading ieee1394.ko module"
-insmod /lib/ieee1394.ko
-echo "Loading ohci1394.ko module"
-insmod /lib/ohci1394.ko
-sleep 2
-echo "Loading raw1394.ko module"
-insmod /lib/raw1394.ko
-echo "Loading sbp2.ko module"
-insmod /lib/sbp2.ko
-echo Creating block devices
-mkdevices /dev
-echo Creating root device
-mkrootdev /dev/root
-umount /sys
-echo 0x0100 > /proc/sys/kernel/real-root-dev
-echo Mounting root filesystem
-mount -o defaults --ro -t ext3 /dev/root /sysroot
-pivot_root /sysroot /sysroot/initrd
-umount /initrd/proc
+in linux/drivers/ieee1394/ohci1394.c::ohci_irq_handler() to
 
-The disk is an 80 GB LaCie Firewire disk, reported by the kernel as:
+	printk(KERN_INFO "ohci1394: IntEvent: %08x\n", event);
 
-Aug 19 19:48:01 gwiz kernel: ieee1394: sbp2: Logged into SBP-2 device
-Aug 19 19:48:01 gwiz kernel:   Vendor: ST380021  Model: A                 Rev: 3.05
-Aug 19 19:48:01 gwiz kernel:   Type:   Direct-Access-RBC                  ANSI SCSI revision: 04
-Aug 19 19:48:01 gwiz kernel: SCSI device sda: 156301488 512-byte hdwr sectors (80026 MB)
-Aug 19 19:48:01 gwiz kernel: sda: asking for cache data failed
-Aug 19 19:48:01 gwiz kernel: sda: assuming drive cache: write through
-Aug 19 19:48:01 gwiz kernel: SCSI device sda: 156301488 512-byte hdwr sectors (80026 MB)
-Aug 19 19:48:01 gwiz kernel: sda: asking for cache data failed
-Aug 19 19:48:01 gwiz kernel: sda: assuming drive cache: write through
-Aug 19 19:48:01 gwiz kernel:  sda: [mac] sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11
-Aug 19 19:48:01 gwiz kernel: sd 1:0:0:0: Attached scsi disk sda
-Aug 19 19:48:01 gwiz kernel: sd 1:0:0:0: Attached scsi generic sg0 type 14
+The meaning of the event bitfield can be obtained from OHCI 1.1 table 
+6-1 on pages 62 to 64. A link to the OHCI specification can be found at 
+www.linux1394.org. After you changed the kernel option or modified the 
+source file, build the modules, install and reload them. If the running 
+kernel doesn't match the installed source tree, you may also need to 
+build and install the kernel image and reboot to the new kernel.
 
-The above messages are actually from booting (non-Firewire) the
-newer 2.6.15-rc5 kernel.
+But it is questionable whether this brings more information beyond what 
+we know now. Whenever sbp2 logs that a reconnect succeeded or failed, it 
+means that there was a bus reset. If a bus reset happens even though 
+nothing was plugged in or out shortly before that (or was switched on or 
+off), then there is a hardware problem. On your hardware, there seem to 
+be even extraordinary bursts of resets (or extremely prolonged reset 
+phases which could only happen on defective hardware), making it 
+sometimes impossible for ieee1394 and sbp2 to reconnect.
 
-						-Bill
+(If sbp2 cannot reconnect or at least re-login in one go, the respective 
+SCSI device file will inevitably be shut down. A new one may be created 
+if sbp2 is being attached to the device again once the disturbance is over.)
+-- 
+Stefan Richter
+-=====-=-==- =--- =--==
+http://arcgraph.de/sr/
 
 
 
