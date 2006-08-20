@@ -1,7 +1,7 @@
-Date: Mon, 21 Aug 2006 02:29:22 +0200
+Date: Sun, 20 Aug 2006 03:31:21 +0200
 From: Wolfgang Pfeiffer <roto@gmx.net>
 Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-ID: <20060821002921.GA2736@localhost>
+Message-ID: <20060820013121.GA2732@localhost>
 References: <20060817230347.GC3440@localhost> <20060818234930.GB2662@localhost>
 	<44E6D634.3000207@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -13,424 +13,108 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net
 
+
+Hi Stefan
+
+Thanks a lot for your very detailed explanations of the 1394
+et al. drivers. It helps me a lot ...    
+
 On Sat, Aug 19, 2006 at 11:13:24AM +0200, Stefan Richter wrote:
 
+
+                        [ ... ]
+> 
 > If you have got the TiBook around, you could connect it with the AlBook 
 > and look what gscanbus or OS X's system profiler have to say about it. 
 > If possible, also try the TiBook in target disk mode and see if it 
 > appears as a disk for Linux' sbp2 or under OS X.
 
-I sent the test results of the target disk mode last night.
-
-Now this evening I tried to connect the alubook to the titanium via the FW
-400 ports with both machines fully booted. 
-
-First the alubook with OSX connected to the titanium with Linux on it,
-and then both computers connected to each other with Linux running on
-both of them.
-
-The alubook is a dual-boot machine (OSX/Linux), while the titanium
-only has Linux on it.
-
-
-_____________________________________________________________________________
-PART I
-
-Connecting the alubook (with OSX running) to the tibook (with Linux running)
----------------------------------------------------------------------------
-
-Status on the titanium, with a kernel 2.6.14-1, IEEE1394_VERBOSEDEBUG
-is enabled there.
-
-After modprobing raw1394 the connected AluBook (OSX running) is seen
-via gscanbus, but /dev/sda is not created. sbp2 was not started at
-that time.  modprobing sbp2 does not help to change this.
-
-gscanbus tho:
-
-clicking
-S400 Linux - ohci 1394:
-
-------------------------
-SelfID Info
------------
-Physical ID: 1
-Link active: Yes
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: None
-Port 0: Connected to child node
-Init. reset: Yes
-
-CSR ROM Info
-------------
-GUID: 0x000393FFFECDE4C4
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00000393
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor:  Apple Computer, Inc.
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
----------------------
-
-
-clicking
-"Unknown
-Apple Computer, Inc." results in:
-
----------------------
-SelfID Info
------------
-Physical ID: 0
-Link active: Yes
-Gap Count: 63
-PHY Speed: Unknown
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: -1W
-Port 0: Not connected
-Port 1: Connected to parent node
-Port 2: Not connected
-Init. reset: No
-
-CSR ROM Info
-------------
-GUID: 0x001451FFFE3148BE
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00000A27
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000002
-Model ID: 0x00000000
-Nr. Textual Leafes: 2
-
-Vendor:  Apple Computer, Inc.
-Textual Leafes: 
-Apple Computer, Inc.
-Macintosh
-
-AV/C Subunits
--------------
-N/A
-
---------------------
-
-Im getting in /var/log/kern.log messages like this:
-
----------------------------------
-Aug 20 23:48:27 debby kernel: [ 2389.161336] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.161357] ieee1394: send packet local: ffc1a540 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.161369] ieee1394: received packet: ffc1a540 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.161386] ieee1394: send packet local: ffc1a560 ffc10000 00000000 7a2367e9
-Aug 20 23:48:27 debby kernel: [ 2389.161400] ieee1394: received packet: ffc1a560 ffc10000 00000000 7a2367e9
-Aug 20 23:48:27 debby kernel: [ 2389.261335] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.261356] ieee1394: send packet local: ffc1a940 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.261369] ieee1394: received packet: ffc1a940 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.261386] ieee1394: send packet local: ffc1a960 ffc10000 00000000 7a5567ff
-Aug 20 23:48:27 debby kernel: [ 2389.261400] ieee1394: received packet: ffc1a960 ffc10000 00000000 7a5567ff
-Aug 20 23:48:27 debby kernel: [ 2389.361334] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.361356] ieee1394: send packet local: ffc1ad40 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.361369] ieee1394: received packet: ffc1ad40 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.361386] ieee1394: send packet local: ffc1ad60 ffc10000 00000000 7a876814
-Aug 20 23:48:27 debby kernel: [ 2389.361401] ieee1394: received packet: ffc1ad60 ffc10000 00000000 7a876814
-Aug 20 23:48:27 debby kernel: [ 2389.461326] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.461348] ieee1394: send packet local: ffc1b140 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.461361] ieee1394: received packet: ffc1b140 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.461378] ieee1394: send packet local: ffc1b160 ffc10000 00000000 7ab96750
-Aug 20 23:48:27 debby kernel: [ 2389.461392] ieee1394: received packet: ffc1b160 ffc10000 00000000 7ab96750
-Aug 20 23:48:27 debby kernel: [ 2389.561323] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.561346] ieee1394: send packet local: ffc1b540 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.561359] ieee1394: received packet: ffc1b540 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.561377] ieee1394: send packet local: ffc1b560 ffc10000 00000000 7aeb675c
-Aug 20 23:48:27 debby kernel: [ 2389.561392] ieee1394: received packet: ffc1b560 ffc10000 00000000 7aeb675c
-Aug 20 23:48:27 debby kernel: [ 2389.661317] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.661338] ieee1394: send packet local: ffc1b940 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.661351] ieee1394: received packet: ffc1b940 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.661367] ieee1394: send packet local: ffc1b960 ffc10000 00000000 7b1d668a
-Aug 20 23:48:27 debby kernel: [ 2389.661382] ieee1394: received packet: ffc1b960 ffc10000 00000000 7b1d668a
-Aug 20 23:48:27 debby kernel: [ 2389.761314] raw1394:read_request called
-Aug 20 23:48:27 debby kernel: [ 2389.761335] ieee1394: send packet local: ffc1bd40 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.761348] ieee1394: received packet: ffc1bd40 ffc1ffff f0000200
-Aug 20 23:48:27 debby kernel: [ 2389.761366] ieee1394: send packet local: ffc1bd60 ffc10000 00000000 7b4f6677
-Aug 20 23:48:27 debby kernel: [ 2389.761381] ieee1394: received packet: ffc1bd60 ffc10000 00000000 7b4f6677
-Aug 20 23:48:28 debby kernel: [ 2389.862296] raw1394:read_request called
-Aug 20 23:48:28 debby kernel: [ 2389.862316] ieee1394: send packet local: ffc1c140 ffc1ffff f0000200
-Aug 20 23:48:28 debby kernel: [ 2389.862329] ieee1394: received packet: ffc1c140 ffc1ffff f0000200
-Aug 20 23:48:28 debby kernel: [ 2389.862347] ieee1394: send packet local: ffc1c160 ffc10000 00000000 7b81e4b4
-Aug 20 23:48:28 debby kernel: [ 2389.862362] ieee1394: received packet: ffc1c160 ffc10000 00000000 7b81e4b4
----------------------------
-
-
-This is what OSX (on the alubook) says:
----------------------
-
-
-.. about the titanium with Linux running: No pasting possible of the
-values I saw: I wrote it down what I saw on the OSX screen:
-
-
-Network status in OS X System Preferences reports something like this:
-
-"Built in Firewire"
-
-"Cable for built-in Firewire is connected, but your computer does not
-have an IP address and cannot connect to the Internet"
-
-I didn't even try (never will) to reconfigure this - I don't trust OSX
-enough to let it come closer than 500 meters to my Linux partitions.
-
-The Apple System Profiler, as it seems about the Titanium:
-
----------------------
-Firewire Bus:
-Unknown device
-
-Manufacturer: Linux - ohci1394
-Model: unknown device
-GUID: 0x393FFFECDE4C4
-Maximum Speed: Up to 400 Mb/Sec
-Connection Speed: Up to 400 Mb/Sec
-
-Unknown Unit:
-Unit Software version: 0x1
-Unit Spec ID: 0x5E
------------------------------
-
-
------------------------------------------------------------------------------------
-PART II
-
-Connecting the alubook to the titanium, with both machines running Linux on them:
----------------------------------------------------------------------------------
-
-Status on the titanium:
-
-----------------------------------------------
-$ /sbin/lsmod | grep -i sbp
-sbp2                   24932  0 
-scsi_mod              160836  2 sbp2,sg
-ieee1394              425552  4 sbp2,raw1394,eth1394,ohci1394
-[shorty@ 00:58:55]$ /sbin/lsmod | grep 1394  
-raw1394                35064  2 
-eth1394                20552  0 
-ohci1394               44980  0 
-ieee1394              425552  4 sbp2,raw1394,eth1394,ohci1394
---------------------------------------------------------
-
-No /dev/sda on the titanium.
-
-gscanbus:
-
-2 icons on the gscanbus window:
-
-#1:
-" <some Penguin picture>
- S400
- Linux - ohci1394"
-
-Clicking it:
-
-------------------------------
-SelfID Info
------------
-Physical ID: 1
-Link active: Yes
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: None
-Port 0: Connected to child node
-Init. reset: Yes
-
-CSR ROM Info
-------------
-GUID: 0x000393FFFECDE4C4
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00000393
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor:  Apple Computer, Inc.
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
-------------------------------
-
-
-#2:
-
-"<Question mark>
- Unknown
- Linux - ohci1394"
-
-
-Clicking it:
-
-----------------------------
-SelfID Info
------------
-Physical ID: 0
-Link active: Yes
-Gap Count: 63
-PHY Speed: Unknown
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: -1W
-Port 0: Not connected
-Port 1: Connected to parent node
-Port 2: Not connected
-Init. reset: No
-
-CSR ROM Info
-------------
-GUID: 0x001451FFFE3148BE
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00001451
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor: Unknown
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
------------------------------
-
-
----------------------------
-Status on the alubook:
----------------------------
-
-$ /sbin/lsmod | grep -i sbp
-sbp2                   23528  0 
-scsi_mod              154128  2 sr_mod,sbp2
-ieee1394              417744  4 raw1394,sbp2,eth1394,ohci1394
-[shorty@ 01:46:06]$ /sbin/lsmod | grep 1394
-raw1394                28128  2 
-eth1394                18628  0 
-ohci1394               37392  0 
-ieee1394              417744  4 raw1394,sbp2,eth1394,ohci1394
-
-kernel is 2.6.18-rc4
-
-$ zgrep IEEE1394_VERBOSEDEBUG /proc/config.gz
-# CONFIG_IEEE1394_VERBOSEDEBUG is not set
-
-
-gscanbus says this, after a "Force bus reset":
-
-2 icons:
-
-#1
-
-"<Monitor with an Apple logo picture>
-S400 
-Linux - ohci1394"
-
-clicking it:
-
--------------------------
-SelfID Info
------------
-Physical ID: 1
-Link active: Yes
-Gap Count: 63
-PHY Speed: S400
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: None
-Port 0: Connected to child node
-Init. reset: No
-
-CSR ROM Info
-------------
-GUID: 0x000393FFFECDE4C4
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00000393
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor:  Apple Computer, Inc.
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
----------------------------
- 
-
-#2:
-
-"<Monitor with a penguin picture>
-Unknown
-Linux - ohci1394"
-
-clicking the picture:
-
--------------------------
-SelfID Info
------------
-Physical ID: 0
-Link active: Yes
-Gap Count: 63
-PHY Speed: Unknown
-PHY Delay: <=144ns
-IRM Capable: Yes
-Power Class: -1W
-Port 0: Not connected
-Port 1: Connected to parent node
-Port 2: Not connected
-Init. reset: Yes
-
-CSR ROM Info
-------------
-GUID: 0x001451FFFE3148BE
-Node Capabilities: 0x000083C0
-Vendor ID: 0x00001451
-Unit Spec ID: 0x0000005E
-Unit SW Version: 0x00000001
-Model ID: 0x00000000
-Nr. Textual Leafes: 1
-
-Vendor: Unknown
-Textual Leafes: 
-Linux - ohci1394
-
-AV/C Subunits
--------------
-N/A
-
-----------------------------
-
-No kern.log messages that I saw after the bus reset via gscanbus.
-No /dev/sda on the alubook.
-
+I tested this, not on OSX, but Linux:
+Target disk mode works excellent on the new Powerbook5,8 (alubook): I
+booted the old TitaniumIV (tibook) -- connected via the FW cable to
+the alubook -- in target disk mode. Very quickly after the tibook
+started I was asked by KDE on the alubook what to do with the newly
+detected disks. And some news icons appeared on the KDE desktop, 2 of
+them correctly representing the 2 main partitions on the tibook.
+
+
+Here's /var/log/kern.log on the alubook, at about the time when I
+started the tibook in target disk mode
+
+
+------------------------------------
+Aug 20 02:04:18 debby1-6 kernel: [ 8644.941230] ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+Aug 20 02:04:18 debby1-6 kernel: [ 8644.941295] ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[000393fffecde4c4]
+Aug 20 02:04:27 debby1-6 kernel: [ 8653.484415] ieee1394: Node resumed: ID:BUS[0-00:1023]  GUID[000393fffecde4c4]
+Aug 20 02:04:27 debby1-6 kernel: [ 8653.484580] ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+Aug 20 02:05:53 debby1-6 kernel: [ 8740.212617] PM: Removing info for ieee1394:000393fffecde4c4-0
+Aug 20 02:06:00 debby1-6 kernel: [ 8746.315023] PM: Adding info for ieee1394:000393fffecde4c4-0
+Aug 20 02:06:00 debby1-6 kernel: [ 8746.315180] scsi1 : SBP-2 IEEE-1394
+Aug 20 02:06:00 debby1-6 kernel: [ 8746.315199] PM: Adding info for No Bus:host1
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.416987] ieee1394: sbp2: Logged into SBP-2 device
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.417194] ieee1394: Node 0-00:1023: Max speed [S400] - Max payload [2048]
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.417232] PM: Adding info for No Bus:target1:0:0
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.417738]   Vendor: AAPL      Model: FireWire Target   Rev: 0000
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.417767]   Type:   Direct-Access-RBC                  ANSI SCSI revision: 03
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.417791] PM: Adding info for scsi:1:0:0:0
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.485838] SCSI device sda: 78140160 512-byte hdwr sectors (40008 MB)
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.486345] sda: Write Protect is off
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.486354] sda: Mode Sense: 00 00 00 00
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.486774] sda: asking for cache data failed
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.486781] sda: assuming drive cache: write through
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.487400] SCSI device sda: 78140160 512-byte hdwr sectors (40008 MB)
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.487721] sda: Write Protect is off
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.487728] sda: Mode Sense: 00 00 00 00
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.488150] sda: asking for cache data failed
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.488156] sda: assuming drive cache: write through
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.488437]  sda: [mac] sda1 sda2 sda3 sda4 sda5
+Aug 20 02:06:01 debby1-6 kernel: [ 8747.492435] sd 1:0:0:0: Attached scsi disk sda
+--------------------------------------
+
+So at least it looks now as if the Firewire 400 Hardware on the
+alubook is not broken. Correct? Would be a great relief as I hate it
+to have it away at the repair service.
+
+I could mount the 2 tibook partitions easily on the alubook.
+
+On the alubook:
+-----------------------------------------
+# mount
+/dev/hda7 on / type ext3 (rw,errors=remount-ro)
+proc on /proc type proc (rw)
+sysfs on /sys type sysfs (rw)
+usbfs on /proc/bus/usb type usbfs (rw)
+tmpfs on /dev/shm type tmpfs (rw)
+devpts on /dev/pts type devpts (rw,gid=5,mode=620)
+/dev/hda6 on /home type ext3 (rw)
+/dev/hda5 on /var type ext3 (rw)
+tmpfs on /dev type tmpfs (rw,size=10M,mode=0755)
+nfsd on /proc/fs/nfsd type nfsd (rw)
+rpc_pipefs on /var/lib/nfs/rpc_pipefs type rpc_pipefs (rw)
+/dev/sda4 on /media/usbdisk type ext3 (rw,noexec,nosuid,nodev)
+/dev/sda5 on /media/usbdisk-1 type ext3 (rw,noexec,nosuid,nodev)
+-------------------------------- 
+
+sd4/sda5 must be the 2 main partitions on the tibook ..
+
+I mounted them, and a few seconds after unmounting them this must have
+been the corresponding kern.log:
+
+-------------------------------------------  
+Aug 20 03:05:20 debby1-6 kernel: [12306.976988] ieee1394: sbp2: Error logging into SBP-2 device - login timed-out
+Aug 20 03:05:20 debby1-6 kernel: [12306.977004] ieee1394: sbp2: Failed to reconnect to sbp2 device!
+Aug 20 03:05:20 debby1-6 kernel: [12306.977410] PM: Removing info for scsi:1:0:0:0
+Aug 20 03:05:20 debby1-6 kernel: [12306.977482] PM: Removing info for No Bus:target1:0:0
+Aug 20 03:05:20 debby1-6 kernel: [12306.977558] PM: Removing info for No Bus:host1
+Aug 20 03:05:20 debby1-6 kernel: [12307.233256] ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+Aug 20 03:05:20 debby1-6 kernel: [12307.233324] ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[000393fffecde4c4]
+--------------------------------------------
+
+
+OTOH: Connecting the alubook and tibook with Linux up and running on
+both machines did not create a working (FW) connection between them ..
+I'll try the latter later again -- even perhaps with OSX on the
+alubook and Linux on the tibook ...
 
 > 
 > The fact that Linux on the AlBook gets at least as far as "ieee1394: 
@@ -438,25 +122,21 @@ No /dev/sda on the alubook.
 > is lost. If you have got the time, compile the 1394 drivers for verbose 
 > logging and send the log. Don't crosspost the log if it gets too big.
 
-As I already wrote: Tuesday or Wednesday I'll have the git kernel
-compiled, if all goes well. With CONFIG_IEEE1394_VERBOSEDEBUG enabled.
+I'll compile a fresh git kernel next week, Tuesday or Wednesday, with
+verbose logging for the 1394 drivers. And I'll put the corresponding
+logs for the 1394 tests on my homepage instead of sending them via
+email anywhere, only the URL's for the logs will be sent in my
+messages. Please let me know if you disagree ...
 
+BTW: Do you know how to switch off verbose logging for the 1394
+drivers once they're compiled into the kernel, via some
+echo  "<some-value>" to /sys/*/* ?
+I didn't find any entry there until now for that purpose ...
 
-Note: About 2 days ago I had, IIRC, ext2fsx
-(http://sourceforge.net/project/showfiles.php?group_id=64713) shortly
-installed on OSX - I quickly uninstalled it afterwards, and at the time
-of the tests today on OSX nothing *should* have been installed of that
-software anymore .. let's hope :) 
-
-I do not know too much on OS X, that's why I keep my hands off Linux
-via OSX.
-
-
-Until then
+Until then, and thanks a lot for your time.
 
 Best Regards
 Wolfgang
-
 
 -- 
 Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
