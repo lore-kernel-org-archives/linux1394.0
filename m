@@ -1,55 +1,58 @@
-Message-ID: <44EE48C7.6050604@pobox.com>
-Date: Thu, 24 Aug 2006 20:48:07 -0400
-From: Brian White <bcwhite@pobox.com>
+Date: Fri, 25 Aug 2006 00:56:26 +0200
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
+Message-ID: <20060824225626.GA4100@localhost>
+References: <20060817230347.GC3440@localhost> <20060818234930.GB2662@localhost>
+	<44E6D634.3000207@s5r6.in-berlin.de>
+	<20060823002801.GA2709@localhost> <20060824192200.GA2715@localhost>
+	<44EE0173.9060403@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: ohci1394 crash
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <44EE0173.9060403@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linuxppc-dev@ozlabs.org, billfink@mindspring.com, linux1394-devel@lists.sourceforge.net
 
-I have a Panasonic PV-DV53D camera that will cause a computer to crash
-if it is connected to a FireWire port on a computer.  The camera used to
-work just fine; I've transferred many hours of tape and even more hours
-of direct capture.  However, about a week ago the camera started acting
-strange.  If I plug it in to a Linux machine, that machine dies
-immediately.  If the camera is plugged in and turned on, the machine
-dies during boot when it loads the ohci1394 module.
+On Thu, Aug 24, 2006 at 09:43:47PM +0200, Stefan Richter wrote:
+> Wolfgang Pfeiffer wrote:
+> ...
+> >Because i hate to burden my lousy memory with what I did to produce
+> >the logs above, I scrambled together my admittedly marginal bash
+> >knowledge and ran the tests with 4 scripts to produce the logs.
+> >
+> >All the following below is to give you control on how these logs were
+> >created.
+> ...
+> 
+> Thanks, I will look at them as soon as I have my lookup table for the 
+> hex codes and the mental capacity available. :-) BTW, a convenient way 
+> to annotate the syslog is the command "logger". E.g.
+> $ logger "hello world"
+> $ ./hello_world 2>&1 | logger -t hi_world
 
-Watching the console, I can see a constant stream of "SelfID is
-inconsistant" messages followed by a set of two numbers that are often
-all 0's but often appear to be random, too.  The system is efftively
-dead because of these constant interrupts.  Disconnecting the camera
-does not change anything.  Only a hard-reset will work.
+I'll keep that on my radar for the next time I could use 'logger' ...
+But after reading the - how do I say that without becoming offensive,
+- err .. possibly slightly esoteric explanations in "man logger" I'm
+not that much enthusiastic to use the tool ... but let's see .. :)
 
-This occurs with two IBM ThinkPad's using the same IEEE1394 pcmcia card
-and my desktop unit with an internal IEEE1394 card.  Each of the
-machines has a different kernel version, being 2.4.27, 2.6.17, and
-2.6.8, respectively.  All three of these machines worked with the camera
-previously and all three stopped working with the same behavior at the
-same time.
+Note: Please ignore most of the ugly explanations on how I created the
+logs for ieee1394 in my previous mail. Some should be nothing more
+than a reference if (and only if) the ieee logs I put on my home page
+don't help to debug the FW issue ...
 
-I've now bought a new Panasonic camera, a PV-DV52D, and it is working
-just fine, as did a Sony camera I borrowed from a friend.  There is 
-definitely a problem with my old camera.
+Thanks 
 
-The fact that the camera has a problem, however, doesn't change the fact
-that the machine is dying rather than handling the problem gracefully.
+Best regards
+Wolfgang    
 
-If you wish, I will mail the camera to someone so you can test/debug
-this yourself.  Unfortunately, I do not have a spare battery or AC
-adapter to send with it, but it does appear to be a standard round jack,
-center negative, DC supply.  I'll have to look up the actual voltage for
-you.
+-- 
+Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
+http://profiles.yahoo.com/wolfgangpfeiffer
 
-Any takers?
-
-                                           Brian
-                                 ( bcwhite@precidia.com )
-
--------------------------------------------------------------------------------
-     In theory, theory and practice are the same.  In practice, they're not.
-
+Key ID: E3037113
+http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
 
 
 
