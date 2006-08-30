@@ -1,65 +1,54 @@
-Date: Fri, 1 Sep 2006 14:13:15 +0200
-From: Wolfgang Pfeiffer <roto@gmx.net>
-Subject: Re: Broken Firewire 400/SCSI on ppc Powerbook5,8
-Message-ID: <20060901121315.GA5248@localhost>
-References: <20060817230347.GC3440@localhost> <20060818234930.GB2662@localhost>
-	<44E6D634.3000207@s5r6.in-berlin.de>
-	<20060823002801.GA2709@localhost> <20060824192200.GA2715@localhost>
+Date: Wed, 30 Aug 2006 18:35:00 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: sbp2: more help in Kconfig
+Message-ID: <tkrat.8eb23432964fc1e3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <20060824192200.GA2715@localhost>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>
 
-On Thu, Aug 24, 2006 at 09:22:00PM +0200, Wolfgang Pfeiffer wrote:
-> On Wed, Aug 23, 2006 at 02:28:01AM +0200, Wolfgang Pfeiffer wrote:
-> > 
-> > Hi Stefan,
-> > Hi All
-> > 
-> > On Sat, Aug 19, 2006 at 11:13:24AM +0200, Stefan Richter wrote:
-> > 
-> >           [ ... ]
-> > 
-> > > The fact that Linux on the AlBook gets at least as far as "ieee1394: 
-> > > Error parsing configrom for node 0-00:1023" indicates that not all hope 
-> > > is lost. If you have got the time, compile the 1394 drivers for verbose 
-> > > logging and send the log. Don't crosspost the log if it gets too big.
-> > 
-> > Some tests on the Alubook:
-> 
-> 
-> .. but this time with "modprobe ieee1394 disable_irm=1". 2 logs were be
-> created: 
-> www.wolfgangpfeiffer.com/disable-irm.kern.log.when.fw.disk.is.switched.on.txt
-> www.wolfgangpfeiffer.com/disable-irm.kern.log.with.gscanbus.after.failed.fw.connection.txt
-> 
-                                 
-                                [ ... ]
+Add some pointers to SCSI to the configuration menu item of sbp2.
 
-Hi 
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+This replaces the patch "ieee1394: sbp2: select SCSI in Kconfig".
+The select directive does not enable dependencies-of-dependencies but
+SCSI will depend on BLOCK soon.
 
-Didn't hear anything about whether the logs above were helpful or not.
+Andrew,
+please remove ieee1394-sbp2-select-scsi-in-kconfig.patch from -mm.
 
-What has happened in the meantime?
-
-If it does not make any sense to debug them please let me know ...
-
-Thanks
-
-Best Regards
-Wolfgang
-
+Index: linux/drivers/ieee1394/Kconfig
+===================================================================
+--- linux.orig/drivers/ieee1394/Kconfig	2006-08-30 18:12:01.000000000 +0200
++++ linux/drivers/ieee1394/Kconfig	2006-08-30 18:22:24.000000000 +0200
+@@ -120,12 +120,19 @@ config IEEE1394_VIDEO1394
+ 	  this option only if you have an IEEE 1394 video device connected to
+ 	  an OHCI-1394 card.
+ 
++comment "SBP-2 support (for storage devices) requires SCSI"
++	depends on IEEE1394 && SCSI=n
++
+ config IEEE1394_SBP2
+ 	tristate "SBP-2 support (Harddisks etc.)"
+ 	depends on IEEE1394 && SCSI && (PCI || BROKEN)
+ 	help
+-	  This option enables you to use SBP-2 devices connected to your IEEE
+-	  1394 bus.  SBP-2 devices include harddrives and DVD devices.
++	  This option enables you to use SBP-2 devices connected to an IEEE
++	  1394 bus.  SBP-2 devices include storage devices like harddisks and
++	  DVD drives, also some other FireWire devices like scanners.
++
++	  You should also enable support for disks, CD-ROMs, etc. in the SCSI
++	  configuration section.
+ 
+ config IEEE1394_SBP2_PHYS_DMA
+ 	bool "Enable replacement for physical DMA in SBP2"
 
 
--- 
-Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
-http://profiles.yahoo.com/wolfgangpfeiffer
-
-Key ID: E3037113
-http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
 
 
 
