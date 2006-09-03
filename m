@@ -1,149 +1,127 @@
-Message-ID: <44FB5ECC.8010708@s5r6.in-berlin.de>
-Date: Mon, 04 Sep 2006 01:01:32 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Dan Dennedy <dan@dennedy.org>
 Subject: Re: [Bug 6290] Re: use /dev/video1394, not /dev/raw1394
+Date: Sun, 3 Sep 2006 11:54:23 -0700
 References: <20051229210749.29373.10214.malonedeb@gangotri.ubuntu.com>
 	<20060903092431.30936.1947.malone@gandwana.ubuntu.com>
-	<200609031154.23602.dan@dennedy.org>
-In-Reply-To: <200609031154.23602.dan@dennedy.org>
-Content-Type: text/plain; charset=UTF-8
+In-Reply-To: <20060903092431.30936.1947.malone@gandwana.ubuntu.com>
+MIME-Version: 1.0
+Message-Id: <200609031154.23602.dan@dennedy.org>
+Content-Type: text/plain;
+  charset="utf-8"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefan-r-ubz@s5r6.in-berlin.de>
+Cc: "Linux1394-Devel, " <linux1394-devel@lists.sourceforge.net>
 
-Dan Dennedy wrote:
-[...]
-> As I looked into details of proper sanctioning of register address space for 
-> SBP-2 (not safe) and IIDC (safe), I see the need for this because their 
-> configrom defines their register base. 
-> 
-> Do you think it is correct to say, for asynch transations, anything greater 
-> than or equal to CSR_REGISTER_BASE except if SBP-2 node is safe?
+I want to move the more technically detailed discussions about this off the 
+launchpad bug (https://launchpad.net/bugs/6290).
 
-I have to check. But I actually don't have other application-level specs
-than what is openly available online, which is AFAIK just SBP-2, SBP-3,
-and RFC-2734 alias IPv4 over 1394. (I haven't read the latter yet.)
+On Sunday 03 September 2006 02:24, Stefan Richter wrote:
+> As I understood it, address based filtering could/would have been done
+> with the multiple files approach too. 
 
-I see roughly two approaches to async read/write/lock requests:
- - Lax security towards devices. Have a basic set of restrictions
-   independently of which applications are present on devices.
- - High security towards devices. Deny all per default (except for
-   privileged users of course). Allow certain requests if the
-   destination node exposes certain well-known units.
+OK, I misunderstood that.
 
-I think an in-between approach which would deny certain requests if
-certain well-known units are recognized (IOW would allow such requests
-if such units were not recognized) does not make too much sense from the
-security POV.
+> However the capabilities based approach sounds really good. AFAICS it
+> achieves basically the same in a simpler way. Simpler = more secure. 
 
-That said, I personally don't worry much about security of SBP-2 targets
-as long as our SBP-2 initiator driver, on the local side, opens a wide
-security hole due to its dependence on physical DMA. (To fix that for
-x86 and PPC32, we have to debug some hard lockups. To fix it for all
-architectures, we have to implement an engine that tracks DMA mappings
-of the request buffers. The better performing but less secure
-alternative of dynamically per-node-filtered physical DMA seems easier
-to implement. Having both alternatives available would be best.)
+I winced at Jody's proposal because I maintain and support much of the 
+libraries and a popular app. But I did not have anything to offer at the 
+time, and wanted time to think about it. Since then, I realized that the 
+flexibility is not really required, just a way to use the well-defined, very 
+narrow subset of raw1394 required by the clear majority of 
+applications/devices without being a root. This resulted in a safe vs. 
+non-safe approach or what I like to call "sandboxing raw1394."
 
-Whatever. SBP-2 target security looks like one of the more theoretical
-security issues.
+> I think the multi-file approach would allow to enable certain access
+> only if well-known unit directories are present. But this could also be
+> done via the capabilities based approach. It would add complexity either
+> way; maybe actually less so if done in-kernel. However, such features
 
-> What I have right now is simple:
+As I looked into details of proper sanctioning of register address space for 
+SBP-2 (not safe) and IIDC (safe), I see the need for this because their 
+configrom defines their register base. 
 
-Nice. I didn't know it could be this straightforward.
+Do you think it is correct to say, for asynch transations, anything greater 
+than or equal to CSR_REGISTER_BASE except if SBP-2 node is safe?
 
-[...]
-> @@ -701,6 +702,11 @@ static int handle_async_request(struct f
->         struct hpsb_packet *packet = NULL;
->         u64 addr = req->req.address & 0xffffffffffffULL;
-> 
-> +       if (req->req.type != RAW1394_REQ_ASYNC_STREAM &&
-> +           (addr - CSR_REGISTER_BASE) > CSR_SPEED_MAP_END &&
-> +           !capable(CAP_SYS_RAWIO))
-> +               return -EPERM;
-> +
->         switch (req->req.type) {
->         case RAW1394_REQ_ASYNC_READ:
->                 DBGMSG("read_request called");
+> could be considered later. If I look at our current track record of IEEE
+> 1394 kernel driver maintenance, simplicity is what we need in a
+> solution, first and foremost.
 
-Hmm. Correct me if I'm wrong, but without CAP_SYS_RAWIO,
-[0 ... CSR1212_PRIVATE_SPACE_BASE) should be denied.
+What I have right now is simple:
 
-CSR_REGISTER_BASE + [CSR_STATE_CLEAR ... CSR_CONFIG_ROM) may be
-readable, except for
-CSR_REGISTER_BASE + [CSR_BANDWIDTH_AVAILABLE ...
-CSR_CHANNELS_AVAILABLE+8) which may be fully accessible.
+--- raw1394.c.orig      2006-07-24 20:36:01.000000000 -0700
++++ raw1394.c   2006-08-29 22:17:48.000000000 -0700
+@@ -42,6 +42,7 @@
+ #include <asm/uaccess.h>
+ #include <asm/atomic.h>
+ #include <linux/compat.h>
++#include <linux/capability.h>
 
-I am not sure about CSR_REGISTER_BASE + [CSR_BROADCAST_CHANNEL ...
-CSR_BROADCAST_CHANNEL+4). Some pre-1394a firmwares are known to lock up
-if a write request goes to this 1394a register. Read access should be
-harmless.
+ #include "csr1212.h"
+ #include "ieee1394.h"
+@@ -701,6 +702,11 @@ static int handle_async_request(struct f
+        struct hpsb_packet *packet = NULL;
+        u64 addr = req->req.address & 0xffffffffffffULL;
 
-[CSR_REGISTER_BASE + CSR_CONFIG_ROM ... CSR_SPEED_MAP_END) look like
-they could be made fully accessible, although I don't know if there are
-protocols which put sensitive registers in there.
++       if (req->req.type != RAW1394_REQ_ASYNC_STREAM &&
++           (addr - CSR_REGISTER_BASE) > CSR_SPEED_MAP_END &&
++           !capable(CAP_SYS_RAWIO))
++               return -EPERM;
++
+        switch (req->req.type) {
+        case RAW1394_REQ_ASYNC_READ:
+                DBGMSG("read_request called");
+@@ -2277,9 +2283,13 @@ static int state_connected(struct file_i
+                return handle_iso_send(fi, req, node);
 
-I am not sure about [CSR1212_PRIVATE_SPACE_BASE ... CSR_REGISTER_BASE)
-and of CSR_REGISTER_BASE + CSR_SPEED_MAP_END ... CSR1212_ALL_SPACE_END).
-Within the latter, SBP-2 and SBP-3 targets locate the sensitive
-management agent registers and command block agent registers from
-CSR_REGISTER_BASE + 0x0000_0001_0000 onwards.
+        case RAW1394_REQ_ARM_REGISTER:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_register(fi, req);
 
-The sbp2 initiator driver currently puts its status FIFO somewhere above
-the "low address space" (OHCI lingo). Everything else is exposed in
-(0...0x0000_ffff_ffff], i.e. 32bit DMA range. The latter is usually
-backed by physical DMA; some OHCI chips allow for a wider range than
-that. We could change sbp2 to put the status FIFO beneath CSR space. Of
-course it does so already unless something else allocated everything
-below the CSRs.
+        case RAW1394_REQ_ARM_UNREGISTER:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_unregister(fi, req);
 
-I have to check eth1394.
+        case RAW1394_REQ_ARM_SET_BUF:
+@@ -2318,9 +2328,13 @@ static int state_connected(struct file_i
+                return get_config_rom(fi, req);
 
-[...]
->         case RAW1394_REQ_PHYPACKET:
-> +               if (!capable(CAP_SYS_ADMIN))
-> +                       return -EPERM;
+        case RAW1394_REQ_UPDATE_ROM:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return update_config_rom(fi, req);
 
-This is a gray area between CAP_SYS_ADMIN and CAP_SYS_RAWIO. Given how
-broadly used CAP_SYS_ADMIN already is, CAP_SYS_RAWIO may be preferable.
+        case RAW1394_REQ_MODIFY_ROM:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return modify_config_rom(fi, req);
+        }
 
-In light of that, what about using CAP_SYS_RAWIO for all other dangerous
-ops too, i.e. for local ROM manipulation and ARM?
+@@ -2334,6 +2348,8 @@ static int state_connected(struct file_i
 
-RAW1394_REQ_RESET_BUS should be restricted too.
+        switch (req->req.type) {
+        case RAW1394_REQ_PHYPACKET:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return write_phypacket(fi, req);
+        case RAW1394_REQ_ASYNC_SEND:
+                return handle_async_send(fi, req);
 
-[...]
-> The biggest drawback to capabilities is lack of usability for running 
-> something with a capability when not root.
+> (Note, I am not familiar with a lot of IEEE 1394 applications nor with
+> Linux Capabilities.)
 
-OK. As a total newbie to Linux Capabilities I just learned the
-following: Linux, in absence of fancy security extensions like SELinux,
-requires something to run as root, than lets it voluntary drop
-capabilities. OTOH capabilities cannot be raised. So,
- - /dev/raw1394 would be, for example, owned by root:root and had 600
-   as permissions.
- - Kino would be installed suid root, or had to be run as root. Kino
-   would be programmed to drop all capabilities right after it started.
- - Same with a bunch of other apps, typically in the audio/video field.
- - Gscanbus would be run as root.
-That's what a desktop-oriented distribution on top of plain Linux could
-look like, out of the box. Admins might prefer to change that, e.g. work
-with group ownership of raw1394, then loosing the benefit of
-capabilities based filtering of operations through raw1394. Right?
-Wrong? --- This is of course a severely limited concept. So...
+The biggest drawback to capabilities is lack of usability for running 
+something with a capability when not root. Here is what the pro audio 
+community is doing to accomodate it:
+http://realtime-lsm.cvs.sourceforge.net/realtime-lsm/realtime-lsm/
 
-> Here is what the pro audio community is doing to accomodate it:
-> http://realtime-lsm.cvs.sourceforge.net/realtime-lsm/realtime-lsm/
++-DRD-+
 
-...what we would like to have for raw1394 would be a
-CAP_HARMLESS_1394_OPS and an interface like realtime-lsm which grants
-this capability to selected non-root users or groups...?
--- 
-Stefan Richter
--=====-=-==- =--= ---==
-http://arcgraph.de/sr/
 
 
 
