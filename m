@@ -1,5 +1,5 @@
-Message-ID: <44FBED20.8080109@s5r6.in-berlin.de>
-Date: Mon, 04 Sep 2006 11:08:48 +0200
+Message-ID: <44FBFC5D.4040406@s5r6.in-berlin.de>
+Date: Mon, 04 Sep 2006 12:13:49 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: Open for adoption: orphan sbp2_target
