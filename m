@@ -1,62 +1,74 @@
-Message-ID: <44FBFC5D.4040406@s5r6.in-berlin.de>
-Date: Mon, 04 Sep 2006 12:13:49 +0200
+Message-ID: <44FBE0F5.8030203@s5r6.in-berlin.de>
+Date: Mon, 04 Sep 2006 10:16:53 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Open for adoption: orphan sbp2_target
-References: <5b45756a0608141057s6c00d7cfu388d9d342c5e936d@mail.gmail.com>	<44ED996A.4010009@s5r6.in-berlin.de>
-	<200608260448.k7Q4m8rq019092@r-dd.iij4u.or.jp>
-In-Reply-To: <200608260448.k7Q4m8rq019092@r-dd.iij4u.or.jp>
+Subject: Re: ohci1394 crash
+References: <44EE48C7.6050604@pobox.com>
+In-Reply-To: <44EE48C7.6050604@pobox.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>
-Cc: michaelc@cs.wisc.edu, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org, hani.mustafa@gmail.com, tomof@acm.org
+To: Brian White <bcwhite@pobox.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-FUJITA Tomonori wrote on 2006-08-26:
-> From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-...
->> Could someone of the SCSI target folks give a rough outline of a SCSI
->> target's building blocks when using this framework?
+Brian White wrote on 2006-08-25:
+> I have a Panasonic PV-DV53D camera that will cause a computer to crash
+> if it is connected to a FireWire port on a computer.  The camera used to
+> work just fine; I've transferred many hours of tape and even more hours
+> of direct capture.  However, about a week ago the camera started acting
+> strange.  If I plug it in to a Linux machine, that machine dies
+> immediately.  If the camera is plugged in and turned on, the machine
+> dies during boot when it loads the ohci1394 module.
 > 
-> Our OLS's paper and slides have good pictures.
-> 
-> http://stgt.berlios.de/
-> 
-> I guess that SBP target stuff works well with the target
-> framework. All you need to do is to take care of SBP protocol. The
-> framework does the rest, that is, SCSI protocol processing, I/O,
-> logical unit management, configuration, etc.
-> 
-> For example, your driver receives a SCSI command from an initiator,
-> tell the framework to perform it. Then the framework sends back the
-> result and buffer containing data you send to the initiator if
-> necessary.
+> Watching the console, I can see a constant stream of "SelfID is
+> inconsistant" messages followed by a set of two numbers that are often
+> all 0's but often appear to be random, too.
 
-This looks very comfortable to write a transport driver against.
+So the host adapter's self ID buffer gets flooded with garbage over and
+over again.
 
-> I don't know where your driver is implemented, in kernel space or user
-> space.
+> The system is efftively
+> dead because of these constant interrupts.  Disconnecting the camera
+> does not change anything.  Only a hard-reset will work.
 
-Hani Mustafa's unpublished target is in kernel. Manish Singh's is in
-userspace (as a libraw1394 application via the raw1394 character device;
-AFAIU multiple initiators capable, currently single-LU and just RBC). I
-don't know the pros and cons of either approach in detail, however it's
-good to have the choice. (Besides and off topic, an SBP-2 target
-implementation in BIOS would be useful, like in Apple's firmware of
-their desktops and portables.)
+After you disconnected the camera, does the kernel continue to log these
+messages, or does it freeze? Could you check this from a text console?
+(I.e. switched away from X11, with klogd logging to the console instead
+of syslog.)
 
-> The framework was designed for the former, however, it works
-> with both models now. You can find an example of the latter (though
-> it's just experiment):
-> 
-> svn co http://svn.berlios.de/svnroot/repos/stgt/branches/user-iscsi
-> 
-> 
-> BTW, we've prepared a new git tree:
-> 
-> http://www.kernel.org/git/?p=linux/kernel/git/mnc/linux-2.6-target.git;a=summary
+I think it is tolerable that the machine is more or less blocked while a
+defective device is attached. There is not much that can be done against
+a flood of hardware interrupts. It would be nice though if the machine
+would get back to normal once the device was unplugged.
 
-Thanks for the explanation and links.
+> This occurs with two IBM ThinkPad's using the same IEEE1394 pcmcia card
+> and my desktop unit with an internal IEEE1394 card.  Each of the
+> machines has a different kernel version, being 2.4.27, 2.6.17, and
+> 2.6.8, respectively.  All three of these machines worked with the camera
+> previously and all three stopped working with the same behavior at the
+> same time.
+> 
+> I've now bought a new Panasonic camera, a PV-DV52D, and it is working
+> just fine, as did a Sony camera I borrowed from a friend.  There is 
+> definitely a problem with my old camera.
+> 
+> The fact that the camera has a problem, however, doesn't change the fact
+> that the machine is dying rather than handling the problem gracefully.
+> 
+> If you wish, I will mail the camera to someone so you can test/debug
+> this yourself.  Unfortunately, I do not have a spare battery or AC
+> adapter to send with it, but it does appear to be a standard round jack,
+> center negative, DC supply.  I'll have to look up the actual voltage for
+> you.
+> 
+> Any takers?
+> 
+>                                            Brian
+>                                  ( bcwhite@precidia.com )
+> 
+> -------------------------------------------------------------------------------
+>      In theory, theory and practice are the same.  In practice, they're not.
+
 -- 
 Stefan Richter
 -=====-=-==- =--= --=--
