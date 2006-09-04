@@ -1,5 +1,5 @@
-Message-ID: <44FBEBD4.6070606@s5r6.in-berlin.de>
-Date: Mon, 04 Sep 2006 11:03:16 +0200
+Message-ID: <44FBED20.8080109@s5r6.in-berlin.de>
+Date: Mon, 04 Sep 2006 11:08:48 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: Open for adoption: orphan sbp2_target
@@ -37,16 +37,13 @@ This looks very comfortable to write a transport driver against.
 > I don't know where your driver is implemented, in kernel space or user
 > space.
 
-Hani Mustafa's unpublished target is in kernel, Manish Singh's in
+Hani Mustafa's unpublished target is in kernel. Manish Singh's is in
 userspace (as a libraw1394 application via the raw1394 character device;
-AFAIU multiple initiators capable, currently single-LU and only RBC
-implemented).
-
->>>From end-user perspective, userspace might be preferable. I don't know
-though what the performance implications are and how easy e.g. optical
-drives could be integrated one or the other way. However, choices are
-good. (Besides and off topic, an SBP-2 target implementation in BIOS
-would be useful, like in Apple's firmware of their desktops and portables.)
+AFAIU multiple initiators capable, currently single-LU and just RBC). I
+don't know the pros and cons of either approach in detail, however it's
+good to have the choice. (Besides and off topic, an SBP-2 target
+implementation in BIOS would be useful, like in Apple's firmware of
+their desktops and portables.)
 
 > The framework was designed for the former, however, it works
 > with both models now. You can find an example of the latter (though
@@ -60,9 +57,6 @@ would be useful, like in Apple's firmware of their desktops and portables.)
 > http://www.kernel.org/git/?p=linux/kernel/git/mnc/linux-2.6-target.git;a=summary
 
 Thanks for the explanation and links.
-
-BTW, why not write the source file names out as _target_ instead of
-_tgt_? I hear git supports file renaming... :-)
 -- 
 Stefan Richter
 -=====-=-==- =--= --=--
