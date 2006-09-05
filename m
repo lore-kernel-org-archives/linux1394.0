@@ -1,35 +1,46 @@
-Message-ID: <44FD5342.1040207@s5r6.in-berlin.de>
-Date: Tue, 05 Sep 2006 12:36:50 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Tue, 5 Sep 2006 10:14:26 +0200
+From: Pavel Machek <pavel@ucw.cz>
+Subject: set power state of firewire host during suspend
+Message-ID: <20060905081426.GA4105@elf.ucw.cz>
 MIME-Version: 1.0
-Subject: Re: set power state of firewire host during suspend
-References: <20060905081426.GA4105@elf.ucw.cz>
-In-Reply-To: <20060905081426.GA4105@elf.ucw.cz>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pavel Machek <pavel@ucw.cz>
-Cc: scjody@modernduck.com, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, kernel list <linux-kernel@vger.kernel.org>
+To: bcollins@debian.org, scjody@modernduck.com, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Andrew Morton <akpm@osdl.org>
 
-Pavel Machek wrote:
-> --- a/drivers/ieee1394/ohci1394.c
-> +++ b/drivers/ieee1394/ohci1394.c
-> @@ -3565,6 +3565,7 @@ static int ohci1394_pci_suspend (struct 
->  	}
->  #endif
->  
-> +	pci_set_power_state(pdev, pci_choose_state(pdev, state));
->  	return 0;
->  }
->  
-> 
+Put firewire host controller in PCI Dx state for system suspend.
+(I was not able to measure any power savings, but it sounds like right
+thing to do, anyway.)
 
-Does this work on PPC_PMAC? Note the platform code before #endif.
-http://www.linux-m32r.org/lxr/http/source/drivers/ieee1394/ohci1394.c?v=2.6.18-rc5-mm1#L3554
+Signed-off-by: Pavel Machek <pavel@suse.cz>
+
+---
+commit 099774f95904ca16463b9383d812d20621553555
+tree 9173983914ccf142ce948dc03f7ae493b489c28f
+parent c0aceb8cda90a681ee8028e22b45c00e98b7c33c
+author <pavel@amd.ucw.cz> Tue, 05 Sep 2006 10:13:37 +0200
+committer <pavel@amd.ucw.cz> Tue, 05 Sep 2006 10:13:37 +0200
+
+ drivers/ieee1394/ohci1394.c |    1 +
+ 1 files changed, 1 insertions(+), 0 deletions(-)
+
+diff --git a/drivers/ieee1394/ohci1394.c b/drivers/ieee1394/ohci1394.c
+index 448df27..12b6dfa 100644
+--- a/drivers/ieee1394/ohci1394.c
++++ b/drivers/ieee1394/ohci1394.c
+@@ -3565,6 +3565,7 @@ static int ohci1394_pci_suspend (struct 
+ 	}
+ #endif
+ 
++	pci_set_power_state(pdev, pci_choose_state(pdev, state));
+ 	return 0;
+ }
+ 
+
 -- 
-Stefan Richter
--=====-=-==- =--= --=-=
-http://arcgraph.de/sr/
+(english) http://www.livejournal.com/~pavelmachek
+(cesky, pictures) http://atrey.karlin.mff.cuni.cz/~pavel/picture/horses/blog.html
 
 
 
