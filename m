@@ -1,167 +1,107 @@
-Date: Wed, 6 Sep 2006 11:38:51 +0200 (CEST)
-From: Bernhard Kaindl <bkaindl@ffii.org>
-Subject: ohci1394: steps to implement suspend/resume
-In-Reply-To: <44A1AC3D.6080801@s5r6.in-berlin.de>
-Message-ID: <Pine.LNX.4.64.0608250010080.29016@jbgna.fhfr.qr>
-References: <20060627200745.771284000@localhost>
-	<20060627201539.350588000@localhost>
-	<44A1AC3D.6080801@s5r6.in-berlin.de>
+Message-ID: <44FE751E.4030505@s5r6.in-berlin.de>
+Date: Wed, 06 Sep 2006 09:13:34 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: Bernhard Kaindl <bkaindl@ffii.org>
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Subject: Re: 2.6.18-rc5-mm1 + all hotfixes -- INFO: possible recursive	locking
+	detected
+References: <a44ae5cd0609051037k47d1ad7dsa8276dc0cec416bf@mail.gmail.com>
+	<20060905111306.80398394.akpm@osdl.org>
+	<44FDCEAD.5070905@s5r6.in-berlin.de>
+In-Reply-To: <44FDCEAD.5070905@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Greg KH <gregkh@suse.de>
+Cc: Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>, Herbert Xu <herbert@gondor.apana.org.au>, LKML <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Miles Lane <miles.lane@gmail.com>
 
-Hi,
+I wrote:
+> Andrew Morton wrote:
+>> On Tue, 5 Sep 2006 10:37:51 -0700
+>> "Miles Lane" <miles.lane@gmail.com> wrote:
+>>
+>>> ieee1394: Node changed: 0-01:1023 -> 0-00:1023
+>>> ieee1394: Node changed: 0-02:1023 -> 0-01:1023
+>>> ieee1394: Node suspended: ID:BUS[0-00:1023]  GUID[0080880002103eae]
+>>>
+>>> =============================================
+>>> [ INFO: possible recursive locking detected ]
+>>> 2.6.18-rc5-mm1 #2
+>>> ---------------------------------------------
+>>> knodemgrd_0/2321 is trying to acquire lock:
+>>>  (&s->rwsem){----}, at: [<f8958897>] nodemgr_probe_ne+0x311/0x38d [ieee1394]
+>>>
+>>> but task is already holding lock:
+>>>  (&s->rwsem){----}, at: [<f8959078>] nodemgr_host_thread+0x717/0x883 [ieee1394]
+> [...]
+> 
+> This information confuses me. These places are not supposed to be the
+> ones where the locks were actually acquired, are they?
+> 
+>> That's a 1394 glitch, possibly introduced by git-ieee1394.patch.
+> 
+> Or maybe it's older. Nodemgr takes class->subsys.rwsem and
+> device.bus->subsys.rwsem. It always did. Could there be a change in
+> driver core which makes this recursive? Or has it always been recursive?
+> For example,
+> 
+> static void nodemgr_update_pdrv(struct node_entry *ne)
+> {
+> 	struct unit_directory *ud;
+> 	struct hpsb_protocol_driver *pdrv;
+> 	struct class *class = &nodemgr_ud_class;
+> 	struct class_device *cdev;
+> 
+> 	down_read(&class->subsys.rwsem);
+> 	list_for_each_entry(cdev, &class->children, node) {
+> 		ud = container_of(cdev, struct unit_directory, class_dev);
+> 		if (ud->ne != ne || !ud->device.driver)
+> 			continue;
+> 
+> 		pdrv = container_of(ud->device.driver, struct hpsb_protocol_driver, driver);
+> 
+> 		if (pdrv->update && pdrv->update(ud)) {
+> 			down_write(&ud->device.bus->subsys.rwsem);
+> 			device_release_driver(&ud->device);
+> 			up_write(&ud->device.bus->subsys.rwsem);
+> 		}
+> 	}
+> 	up_read(&class->subsys.rwsem);
+> }
 
-Regarding the tiny save/restore state patch which was sent on the lkml
-with the subject "ohci1394: Fix broken suspend/resume in ohci1394",
-which didn't actually fix suspend/resume of ohci1394, Stefan
-wrote on lkml:
+Hi Greg,
 
-> |  Thanks, this is at least a start. Apart from the code for PPC Macintoshs,
-> |  ohci1394 does indeed lack any suspend/resume handling. I don't know
-> |  anything about this matter, however the OHCI spec (gratis available,
-> |  linked from www.linux1394.org) table A-11 on page 168 says which losses
-> |  of configuration result from what power state transitions: Interrupts are
-> |  masked when going into D1. IEEE 1394 configuration is lost when going
-> |  into D2. PCI configuration is lost when going into D3. Since we don't
-> |  handle this yet, a suspend/resume cycle results at least in loss of
-> |  FireWire connectivity.
-> | 
-> |  As you may have guessed, this problem is basically as old as the driver.
-> |  Nobody is actively working on it AFAIK. ["it" = the resume problem]
-> |  (Except that I dusted off an old notebook and put a fresh Linux distro on
-> |  it --- with the plan [to] check power management and hot ejection
-> |  handling by ohci1394... later this year...)
+perhaps you could advise on this. It appears from grepping through the
+sources that drivers/ieee1394/nodemgr.c is the only one with mixed
+access to device.bus->subsys.rwsem and class->subsys.rwsem.
 
-I also came across found the OHCI spec page which you mention
-while I worked on a project to initialize the OHCI1394 controller
-very early during boot. You can find it here:
+Other usages of subsys.rwsem that I found are:
+1a.) dev->bus->subsys.rwsem
+driver/ide/ide-proc.c and drivers/net/phy/phy_device.c take
+dev->bus->subsys.rwsem. drivers/pnp/card.c takes dev.bus->subsys.rwsem.
 
-http://www.mail-archive.com/kgdb-bugreport@lists.sourceforge.net/msg00239.html
+1b.) driver.bus->subsys.rwsem
+drivers/s390/net/qeth_proc.c takes driver.bus->subsys.rwsem.
 
-For this, I looked thru all the ohci1394 initialisation code and ended up
-in trimming down ohci1394.c to the initialisation code only:
+2.) class->subsys.rwsem
+drivers/scsi/hosts.c takes class->subsys.rwsem.
 
-http://www.suse.de/~bk/firewire/ohci1394_earlyinit.diff
+3.) bustype.subsys.rwsem
+drivers/input/serio/serio.c takes serio_bus.subsys.rwsem.
+drivers/input/gameport/gameport.c takes gameport_bus.subsys.rwsem.
+drivers/base/power/shutdown.c takes devices_subsys.rwsem.
+drivers/usb/core/devices.c and devio.c take usb_bus_type.subsys.rwsem.
 
-Reading it may be helpful for people wanting to help to implement
-working transitions from D0 to D3 (aka suspend2disk) and back from
-D3 to D0 (aka resume from disk), where we need to initialize the
-OHCI1394 controller from ground up again because all state is lost
-when the machine powers off.
+Do class->subsys.rwsem, bus->subsys.rwsem, and bus_type.subsys.rwsem
+point to identical or different lock instances?
 
-I found reading Documentation/power/pci.txt very helpful. It even
-has example code for suspend/resume functions.
+Either way, could it hurt to convert nodemgr to uniformly use
+ieee1394_bus_type.subsys.rwsem all over the place?
 
-I guess handling transfers in progress can be quite complex, but
-as a start, the bare hardware needs to be brought on-line again,
-and this may be tested without active use of ohci1394 while suspending.
-status handling of active users of ohci1394 can then be added on
-top of that basic HW initialisation functionality.
-
-What is obvious to me is that a part of the HW-initialiation which
-is found in ohci1394_pci_probe() must be moved into special initialsation
-function which can then be also called from ohci1394_pci_resume():
-
-        /* Start off with a soft reset, to clear everything to a sane
-         * state. */
-        ohci_soft_reset(ohci);
-
-        /* Now enable LPS, which we need in order to start accessing
-         * most of the registers.  In fact, on some cards (ALI M5251),
-         * accessing registers in the SClk domain without LPS enabled
-         * will lock up the machine.  Wait 50msec to make sure we have
-         * full link enabled.  */
-        reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_LPS);
-
-        /* Disable and clear interrupts */
-        reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
-        reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
-
-        mdelay(50);
-
->>>From a PCI perspective, ohci1394_pci_probe then requests the IRQ
-and calls ohci_initialize() which only initializes the HW, except
-for these lines which mix HW initialisation with data initialisation:
-
-        /* Initialize AR dma */
-        initialize_dma_rcv_ctx(&ohci->ar_req_context, 0);
-        initialize_dma_rcv_ctx(&ohci->ar_resp_context, 0);
-
-        /* Initialize AT dma */
-        initialize_dma_trm_ctx(&ohci->at_req_context);
-        initialize_dma_trm_ctx(&ohci->at_resp_context);
-
-        /* Initialize IR Legacy DMA channel mask */
-        ohci->ir_legacy_channels = 0;
-
-Here, it becomes interesting, because if the OHCI1394 controller
-was actually used for something, it's the DMA contexts, which were
-running, will have to be restarted to prevent complete disaster
-after resume.
-
-However, the asyncronous transfer contexts may be aborted by
-a call to hpsb_bus_reset(ohci->host) which does the following:
-
-   abort_requests(host);
-        host->driver->devctl(host, CANCEL_REQUESTS, 0);
-            case CANCEL_REQUESTS:
-                dma_trm_reset(&ohci->at_req_context);
-                dma_trm_reset(&ohci->at_resp_context);
-
-Where dma_trm_reset() resets and releases the context, moves the packets
-that were pending in the context to packet_list and frees them.
-
-This happens on every bus request anyway, and this will happen
-anyway each time when the controller is re-initialized, so it seems
-that the suspend/resume code does not need to worry about asyncronous
-transfer contexts, except maybe to delete them.
-
-Using that principle, a supend cycle may look (ideally) just like
-a very long bus reset cycle to the higher layers.
-
-But there are other types of contexts as well,
-especially ISO transfer requests, which may need more attention:
-
-When I look at functions like ohci_iso_xmit_start() which execute
-a stringent procedure in order to start transmit operations, then
-it looks like these may will be needed in order to restart ISO
-operation after resume, but somebody who knows IEEE1394 better
-than me may have a better answer.
-
-Finally, on suspend to D3 and other states, this part from ohci1394_pci_remove()
-should likely be run, in order to disable interrupts and say goodbye on the bus,
-in addition to saving (or clearing) the DMA contexts:
-
-                /* Clear interrupt registers */
-                reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
-                reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
-                reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, 0xffffffff);
-                reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 0xffffffff); 
-                reg_write(ohci, OHCI1394_IsoRecvIntMaskClear, 0xffffffff);
-                reg_write(ohci, OHCI1394_IsoRecvIntEventClear, 0xffffffff);
-
-                /* Disable IRM Contender */
-                set_phy_reg(ohci, 4, ~0xc0 & get_phy_reg(ohci, 4));
-
-                /* Clear link control register */
-                reg_write(ohci, OHCI1394_LinkControlClear, 0xffffffff);
-
-                /* Let all other nodes know to ignore us */
-                ohci_devctl(ohci->host, RESET_BUS, LONG_RESET_NO_FORCE_ROOT);
-
-                /* Soft reset before we start - this disables
-                 * interrupts and clears linkEnable and LPS. */
-                ohci_soft_reset(ohci); 
-
-I don't know the details of the OHCI1394 DMA contexts, but I wanted to give
-a rough sketch of what may be needed and to add some more starting points.
-- Stefan may have some more detailed knowledge.
-
-Bernhard
+Thanks,
+-- 
+Stefan Richter
+-=====-=-==- =--= --==-
+http://arcgraph.de/sr/
 
 
 
