@@ -1,35 +1,34 @@
-Date: Fri, 8 Sep 2006 01:30:04 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [rfc PATCH] ieee1394: remove unused struct member from highlevel API
-Message-ID: <tkrat.4c6b3dd72ce080ef@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Fwd: Re: ohci1394: steps to implement suspend/resume]
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <4500743D.9000403@s5r6.in-berlin.de>
+References: <44FEDF5D.9060707@s5r6.in-berlin.de>
+	<1157590416.22705.269.camel@localhost.localdomain>
+	<4500743D.9000403@s5r6.in-berlin.de>
+Date: Fri, 08 Sep 2006 09:30:41 +1000
+Message-Id: <1157671842.22705.340.camel@localhost.localdomain>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, Pavel Machek <pavel@ucw.cz>
 
-struct hpsb_highlevel's struct module *owner is neither used by the IEEE
-1394 core nor set by any of the in-tree drivers or the two out-of-tree
-highlevel drivers I know about (dfg1394, mem1394) --- nor is this member
-documented.  An unscheduled removal seems acceptable.
+On Thu, 2006-09-07 at 21:34 +0200, Stefan Richter wrote:
+> Benjamin Herrenschmidt wrote:
+> > On Wed, 2006-09-06 at 16:46 +0200, Stefan Richter wrote:
+> [...]
+> >> We already broke your platform code once by what was meant as a bugfix
+> >> for non-PMacs. It'd be good to know enough to not repeat such mistakes...
+> > 
+> > The PowerMac code will stop the chip clocks. It should be used as the
+> > last step of the suspend sequence and first step of the return sequence,
+> > in _addition_ to your new code.
+> 
+> Thanks for the help.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-"unscheduled" = e.g. for 2.6.20, if nobody complains
+np. I'll try to test if I find some time :)
 
-Index: linux/drivers/ieee1394/highlevel.h
-===================================================================
---- linux.orig/drivers/ieee1394/highlevel.h	2006-08-30 20:47:57.000000000 +0200
-+++ linux/drivers/ieee1394/highlevel.h	2006-09-06 21:06:13.000000000 +0200
-@@ -24,7 +24,6 @@ struct hpsb_address_serve {
- /* Only the following structures are of interest to actual highlevel drivers. */
- 
- struct hpsb_highlevel {
--	struct module *owner;
- 	const char *name;
- 
- 	/* Any of the following pointers can legally be NULL, except for
+Ben.
 
 
 
