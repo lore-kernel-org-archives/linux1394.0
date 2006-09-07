@@ -1,94 +1,40 @@
-Message-ID: <a44ae5cd0609071545p26b42432ife69bf7c63d41dd0@mail.gmail.com>
-Date: Thu, 7 Sep 2006 15:45:34 -0700
-From: "Miles Lane" <miles.lane@gmail.com>
-Subject: Re: 2.6.18-rc5-mm1 + all hotfixes -- INFO: possible recursive locking
-	detected
-In-Reply-To: <44FEFC68.90201@s5r6.in-berlin.de>
+Message-ID: <45007B8C.5090002@s5r6.in-berlin.de>
+Date: Thu, 07 Sep 2006 22:05:32 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <a44ae5cd0609051037k47d1ad7dsa8276dc0cec416bf@mail.gmail.com>
-	<20060905111306.80398394.akpm@osdl.org>
-	<44FDCEAD.5070905@s5r6.in-berlin.de>
-	<44FE751E.4030505@s5r6.in-berlin.de>
-	<44FEFC68.90201@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: set power state of firewire host during suspend
+References: <20060905081426.GA4105@elf.ucw.cz>
+In-Reply-To: <20060905081426.GA4105@elf.ucw.cz>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@osdl.org>, Ben Collins <bcollins@ubuntu.com>, Herbert Xu <herbert@gondor.apana.org.au>, Greg KH <gregkh@suse.de>, LKML <linux-kernel@vger.kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Pavel Machek <pavel@ucw.cz>
+Cc: scjody@modernduck.com, Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, kernel list <linux-kernel@vger.kernel.org>
 
-On 9/6/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> I wrote:
-> > I wrote:
-> >> Or maybe it's older. Nodemgr takes class->subsys.rwsem and
-> >> device.bus->subsys.rwsem. It always did. Could there be a change in
-> >> driver core which makes this recursive? Or has it always been recursive?
-> >> For example,
-> >>
-> >> static void nodemgr_update_pdrv(struct node_entry *ne)
-> >> {
-> >>      struct unit_directory *ud;
-> >>      struct hpsb_protocol_driver *pdrv;
-> >>      struct class *class = &nodemgr_ud_class;
-> >>      struct class_device *cdev;
-> >>
-> >>      down_read(&class->subsys.rwsem);
-> >>      list_for_each_entry(cdev, &class->children, node) {
->
-> This may be wrong anyway. According to include/linux/device.h,
-> class->sem should be used to protect access to class->children. There
-> are more places in nodemgr of this sort.
->
-> >>              ud = container_of(cdev, struct unit_directory, class_dev);
-> >>              if (ud->ne != ne || !ud->device.driver)
-> >>                      continue;
-> >>
-> >>              pdrv = container_of(ud->device.driver, struct hpsb_protocol_driver, driver);
-> >>
-> >>              if (pdrv->update && pdrv->update(ud)) {
-> >>                      down_write(&ud->device.bus->subsys.rwsem);
-> >>                      device_release_driver(&ud->device);
-> >>                      up_write(&ud->device.bus->subsys.rwsem);
-> >>              }
-> >>      }
-> >>      up_read(&class->subsys.rwsem);
-> >> }
-> >
-> > Hi Greg,
-> >
-> > perhaps you could advise on this. It appears from grepping through the
-> > sources that drivers/ieee1394/nodemgr.c is the only one with mixed
-> > access to device.bus->subsys.rwsem and class->subsys.rwsem.
-> >
-> > Other usages of subsys.rwsem that I found are:
-> > 1a.) dev->bus->subsys.rwsem
-> > driver/ide/ide-proc.c and drivers/net/phy/phy_device.c take
-> > dev->bus->subsys.rwsem. drivers/pnp/card.c takes dev.bus->subsys.rwsem.
-> >
-> > 1b.) driver.bus->subsys.rwsem
-> > drivers/s390/net/qeth_proc.c takes driver.bus->subsys.rwsem.
-> >
-> > 2.) class->subsys.rwsem
-> > drivers/scsi/hosts.c takes class->subsys.rwsem.
-> >
-> > 3.) bustype.subsys.rwsem
-> > drivers/input/serio/serio.c takes serio_bus.subsys.rwsem.
-> > drivers/input/gameport/gameport.c takes gameport_bus.subsys.rwsem.
-> > drivers/base/power/shutdown.c takes devices_subsys.rwsem.
-> > drivers/usb/core/devices.c and devio.c take usb_bus_type.subsys.rwsem.
-> >
-> > Do class->subsys.rwsem, bus->subsys.rwsem, and bus_type.subsys.rwsem
-> > point to identical or different lock instances?
-> >
-> > Either way, could it hurt to convert nodemgr to uniformly use
-> > ieee1394_bus_type.subsys.rwsem all over the place?
+Pavel Machek wrote:
+> Put firewire host controller in PCI Dx state for system suspend.
+> (I was not able to measure any power savings, but it sounds like right
+> thing to do, anyway.)
+> 
+> Signed-off-by: Pavel Machek <pavel@suse.cz>
+[...]
+> --- a/drivers/ieee1394/ohci1394.c
+> +++ b/drivers/ieee1394/ohci1394.c
+> @@ -3565,6 +3565,7 @@ static int ohci1394_pci_suspend (struct 
+>  	}
+>  #endif
+>  
+> +	pci_set_power_state(pdev, pci_choose_state(pdev, state));
+>  	return 0;
+>  }
 
-I don't have time to do the bisection testing.  If there is a patch
-you'd like me to test against 2.6.18-rc5-mm1+all hotfixes, please let
-me know.  I apologize for not being able to narrow this down further
-for you.
-
-        Miles
+The order with existing PPC_PMAC code needs to be swapped. And the
+resume hook should set the power state too, right? I will post an update
+patch soon.
+-- 
+Stefan Richter
+-=====-=-==- =--= --===
+http://arcgraph.de/sr/
 
 
 
