@@ -1,34 +1,46 @@
-Subject: Re: [Fwd: Re: ohci1394: steps to implement suspend/resume]
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <4500743D.9000403@s5r6.in-berlin.de>
-References: <44FEDF5D.9060707@s5r6.in-berlin.de>
-	<1157590416.22705.269.camel@localhost.localdomain>
-	<4500743D.9000403@s5r6.in-berlin.de>
-Date: Fri, 08 Sep 2006 09:30:41 +1000
-Message-Id: <1157671842.22705.340.camel@localhost.localdomain>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri, 8 Sep 2006 01:27:27 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2/2] ieee1394: nodemgr: grab class.subsys.rwsem in
+	nodemgr_resume_ne
+In-Reply-To: <tkrat.ceacd93d10b62e13@s5r6.in-berlin.de>
+Message-ID: <tkrat.89703cf893132b13@s5r6.in-berlin.de>
+References: <tkrat.ceacd93d10b62e13@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, Pavel Machek <pavel@ucw.cz>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Miles Lane <miles.lane@gmail.com>
 
-On Thu, 2006-09-07 at 21:34 +0200, Stefan Richter wrote:
-> Benjamin Herrenschmidt wrote:
-> > On Wed, 2006-09-06 at 16:46 +0200, Stefan Richter wrote:
-> [...]
-> >> We already broke your platform code once by what was meant as a bugfix
-> >> for non-PMacs. It'd be good to know enough to not repeat such mistakes...
-> > 
-> > The PowerMac code will stop the chip clocks. It should be used as the
-> > last step of the suspend sequence and first step of the return sequence,
-> > in _addition_ to your new code.
-> 
-> Thanks for the help.
+nodemgr_resume_ne was iterating over nodemgr_ud_class.children without
+protection by nodemgr_ud_class.subsys.rwsem.
 
-np. I'll try to test if I find some time :)
+FIXME:
+Shouldn't we rather use class->sem there, not class->subsys.rwsem?
 
-Ben.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.c	2006-09-06 18:34:35.000000000 +0200
++++ linux/drivers/ieee1394/nodemgr.c	2006-09-06 18:38:20.000000000 +0200
+@@ -1352,6 +1352,7 @@ static void nodemgr_resume_ne(struct nod
+ 	ne->in_limbo = 0;
+ 	device_remove_file(&ne->device, &dev_attr_ne_in_limbo);
+ 
++	down_read(&nodemgr_ud_class.subsys.rwsem);
+ 	down_read(&ne->device.bus->subsys.rwsem);
+ 	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
+ 		ud = container_of(cdev, struct unit_directory, class_dev);
+@@ -1363,6 +1364,7 @@ static void nodemgr_resume_ne(struct nod
+ 			ud->device.driver->resume(&ud->device);
+ 	}
+ 	up_read(&ne->device.bus->subsys.rwsem);
++	up_read(&nodemgr_ud_class.subsys.rwsem);
+ 
+ 	HPSB_DEBUG("Node resumed: ID:BUS[" NODE_BUS_FMT "]  GUID[%016Lx]",
+ 		   NODE_BUS_ARGS(ne->host, ne->nodeid), (unsigned long long)ne->guid);
 
 
 
