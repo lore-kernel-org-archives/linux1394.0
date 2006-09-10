@@ -1,259 +1,214 @@
-Message-ID: <BAY120-DAV153D0B43585F95BCD29A74B02A0@phx.gbl>
-From: "will" <nodenet@hotmail.com>
-Subject: sbp2 driver error handling
-Date: Mon, 11 Sep 2006 15:32:01 +0100
-Message-ID: <004f01c6d5af$0bc5e6f0$1601a8c0@FDIWWI003>
+Date: Sun, 10 Sep 2006 15:00:31 +0200
+From: Wolfgang Pfeiffer <roto@gmx.net>
+Subject: Re: [PATCH 0/2] ieee1394: ohci1394: endianess bug in verbose debug log
+Message-ID: <20060910130031.GA2492@localhost>
+References: <tkrat.e9e9aee005df0fb6@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----=_NextPart_000_0050_01C6D5B7.6D8F09E0"
+In-Reply-To: <tkrat.e9e9aee005df0fb6@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andrew Morton <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@ubuntu.com>, linux-kernel <linux-kernel@vger.kernel.org>
 
-This is a multi-part message in MIME format.
+Hi Stefan, Hi All
 
-------=_NextPart_000_0050_01C6D5B7.6D8F09E0
-Content-Type: text/plain;
-	charset="us-ascii"
-Content-Transfer-Encoding: 7bit
+Success, on the PowerBook5,8, Stefan. ... :) At least it looks so to me ...
 
-Hi,
+And this:
+Sorry for the delay: I had to leave the house yesterday for work --
+with no access to computers in that time. And yes, I had a few fights
+with 'make' that also took some time ... :) 
 
+
+On Fri, Sep 08, 2006 at 01:55:24AM +0200, Stefan Richter wrote:
+> This fixes a debug macro on some big endian machines.  Related code is
+> touched up too to make it harder to introduce such bugs in the future.
+> 
+>  - ieee1394: ohci1394: fix endianess bug in debug message
+>  - ieee1394: ohci1394: more obvious endianess handling
+> 
+> Wolfgang, could you test and send an ACK?  The tlabel in each "Packet
+> received from node" message should match that of the previous "Packet
+> sent to node" line.  Example of a wrong log:
+> http://www.wolfgangpfeiffer.com/disable-irm.kern.log.when.fw.disk.is.switched.on.txt
+
+Seems with your patched ohci1394.ko tlabels from sent/received don't
+differ anymore. Here's a fresh log with the patched and recompiled
+ohci1394: 
+http://wolfgangpfeiffer.com/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+
+I repeated the test a few times. And I always saw the same results as
+to the identical tlabels. So log above is just one of a few I did the
+last minutes. 
+
+Ugly notes, for later reference:
+-----------------------------
+$ cat /proc/cpuinfo 
+processor       : 0
+cpu             : 7447A, altivec supported
+clock           : 833.333000MHz
+revision        : 0.5 (pvr 8003 0105)
+bogomips        : 16.57
+timebase        : 8320000
+platform        : PowerMac
+machine         : PowerBook5,8
+motherboard     : PowerBook5,8 MacRISC3 Power Macintosh 
+detected as     : 287 (PowerBook G4 15")
+pmac flags      : 00000019
+L2 cache        : 512K unified
+pmac-generation : NewWorld
+-----------------------
+
+
+The script I used (IIRC with the syntax shamelessly lifted from various
+files in my local /etc/ :)
+
+------------------------------------
+#!/bin/sh -x
+/bin/sh -nv /home/shorty/scripts/ieee.test.060910.sh; \
+/home/shorty/scripts/scsi.stop.sh; \
+/home/shorty/scripts/scsi.start.sh; \
+
+sleep 2; \
+/home/shorty/kernel-factory/git.make.test/git.060822/linux-2.6/scripts/ver_linux; \
+
+cat /dev/null > /var/log/kern.log; \
+echo "===> NOW SWITCH ON THE FW DISK <===="; \
+sleep 70; \
+ls /dev/sda*; \
+
+if [ -f   /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt ]; then
+    rm -f /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    cp /var/log/kern.log /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    chown shorty.shorty /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+else
+    cp /var/log/kern.log /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    chown shorty.shorty  /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+fi
+
+
+--------------------------------------
+
+
+
+
+And this should be the latest output from the script above, slightly
+reformatted (line wrappings, etc.) for better readability:
+
+--------------------------------------------------------
+# /home/shorty/scripts/ieee.test.060910.sh
++ /bin/sh -nv /home/shorty/scripts/ieee.test.060910.sh
+#!/bin/sh -x
+/bin/sh -nv /home/shorty/scripts/ieee.test.060910.sh; \
+/home/shorty/scripts/scsi.stop.sh; \
+/home/shorty/scripts/scsi.start.sh; \
+
+sleep 2; \
+/home/shorty/kernel-factory/git.make.test/git.060822/linux-2.6/scripts/ver_linux; \
+
+cat /dev/null > /var/log/kern.log; \
+echo "===> NOW SWITCH ON THE FW DISK <===="; \
+sleep 70; \
+ls /dev/sda*; \
+
+if [ -f   /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt ]; then
+    rm -f /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    cp /var/log/kern.log /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    chown shorty.shorty /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+else
+    cp /var/log/kern.log /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+    chown shorty.shorty  /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+fi
+
++ /home/shorty/scripts/scsi.stop.sh
++ /bin/sh -n /home/shorty/scripts/scsi.stop.sh
++ rmmod raw1394
++ rmmod eth1394
++ rmmod ohci1394
++ rmmod sbp2
++ rmmod ieee1394
++ /home/shorty/scripts/scsi.start.sh
++ /bin/sh -n /home/shorty/scripts/scsi.start.sh
++ modprobe ieee1394 disable_irm=0
++ sleep 2
++ modprobe ohci1394
++ sleep 2
++ modprobe sbp2
++ sleep 2
++ modprobe raw1394
++ sleep 2
++ chown root.shorty /dev/raw1394
++ sleep 2
++ /home/shorty/kernel-factory/git.make.test/git.060822/linux-2.6/scripts/ver_linux
+If some fields are empty or look unusual you may have an old version.
+Compare to the current minimal requirements in Documentation/Changes.
+ 
+Linux debby1-6 2.6.18-rc4-ieeeverbose-gef7d1b24-dirty #1 Tue Aug 22
+22:18:50 CEST 2006 ppc GNU/Linux
  
 
-I recently purchased a Sony VAIO media changer, and I'm very pleased to say
-it worked almost straight out of the box under linux (very pleasant surprise
-as I wasn't expecting it to!) I had to do a bit of work on mtx but other
-than that it works very well.
 
- 
-
-I'm at the junction now where I've noted that the error handling is not
-fully implemented and have started to try to implement it. At the moment
-unsurprisingly when a read error or something occours the scsi layer marks
-the device offline. I've added handlers for host and bus reset and called
-the highlevel host reset in the host_reset handler. Unfortunately this has
-not helped much and due to my limited knowledge of linux, scsi etc I'm
-seeking some advice. I've scouted around the other drivers but wasn't fully
-able to determine how (or if) I could use the available reset code
-effectively. 
-
- 
-
-Ideally I'd like to ensure the following.
-
- 
-
-1.	Read errors from the drive are fed back in the most complete and
-accurate fashion
-2.	Timeout values are set to accommodate slow reads due to scratched
-CDs etc in the best possible way
-3.	Device, Host and Bus reset functions are implemented as fully as
-possible
-
- 
-
-If you could provide any pointers on the above I'd be very grateful and more
-than happy to give it my best shot at fixing the problems. For CD ripping
-the above are all reasonably important especially when ripping scratched
-discs etc. as it's useful to know if something went wrong and be able to
-retry it automatically. I thought I may possibly be able to lift at least
-some of the code I need from another suitable driver any suggestions on what
-would be good to look at and where exactly within to look would also be very
-useful.
-
- 
-
-Thanks for any help you can offer
-
- 
-
-Regards
-
- 
-
-Will Wiseman
+Gnu C                  4.1.2
+Gnu make               3.81
+binutils               2.17
+util-linux             2.12r
+mount                  2.12r
+module-init-tools      3.2.2
+e2fsprogs              1.39
+pcmcia-cs              3.2.8
+PPP                    2.4.4
+Linux C Library        2.3.6
+Dynamic linker (ldd)   2.3.6
+Procps                 3.2.7
+Net-tools              1.60
+Console-tools          0.2.3
+Sh-utils               5.97
+udev                   100
 
 
-------=_NextPart_000_0050_01C6D5B7.6D8F09E0
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="us-ascii"
+Modules Loaded raw1394 sbp2 eth1394 ohci1394 ieee1394 bluetooth radeon
+drm ipv6 xt_multiport iptable_nat ip_nat xt_state ip_conntrack
+xt_tcpudp iptable_filter ip_tables x_tables therm_adt746x sr_m od
+cpufreq_powersave cpufreq_performance scsi_mod apm_emu joydev
+appletouch snd_aoa_codec_onyx snd_aoa_fabric_layout snd_aoa usbhid
+pcmcia firmware_class snd_aoa_i2sbus snd_pcm_oss snd_pcm
+snd_page_alloc snd_mixer_oss snd_seq_dummy snd_seq_oss snd_seq_midi
+snd_rawmidi snd_seq_midi_event ide_cd cdrom snd_seq snd_timer
+snd_seq_device yenta_socket rsrc_nonstatic pcmcia_core snd ohci_hcd
+sungem sungem_phy evd ev ehci_hcd soundcore snd_aoa_soundbus
+i2c_powermac uninorth_agp agpgart pmac_zilog serial_core usbcore
 
-<html xmlns:o=3D"urn:schemas-microsoft-com:office:office" xmlns:w=3D"urn:sc=
-hemas-microsoft-com:office:word" xmlns=3D"http://www.w3.org/TR/REC-html40">
 
-<head>
-<meta http-equiv=3DContent-Type content=3D"text/html; charset=3Dus-ascii">
-<meta name=3DGenerator content=3D"Microsoft Word 11 (filtered medium)">
-<style>
-<!--
- /* Style Definitions */
- p.MsoNormal, li.MsoNormal, div.MsoNormal
-	{margin:0cm;
-	margin-bottom:.0001pt;
-	font-size:12.0pt;
-	font-family:"Times New Roman";}
-a:link, span.MsoHyperlink
-	{color:blue;
-	text-decoration:underline;}
-a:visited, span.MsoHyperlinkFollowed
-	{color:purple;
-	text-decoration:underline;}
-span.EmailStyle17
-	{mso-style-type:personal-compose;
-	font-family:Arial;
-	color:windowtext;}
-@page Section1
-	{size:595.3pt 841.9pt;
-	margin:72.0pt 90.0pt 72.0pt 90.0pt;}
-div.Section1
-	{page:Section1;}
- /* List Definitions */
- @list l0
-	{mso-list-id:251471746;
-	mso-list-type:hybrid;
-	mso-list-template-ids:1651410492 134807567 134807577 134807579 134807567 1=
-34807577 134807579 134807567 134807577 134807579;}
-@list l0:level1
-	{mso-level-tab-stop:36.0pt;
-	mso-level-number-position:left;
-	text-indent:-18.0pt;}
-ol
-	{margin-bottom:0cm;}
-ul
-	{margin-bottom:0cm;}
--->
-</style>
++ cat /dev/null
++ echo '===> NOW SWITCH ON THE FW DISK <===='
+===> NOW SWITCH ON THE FW DISK <====
++ sleep 70
++ ls '/dev/sda*'
+ls: /dev/sda*: No such file or directory
++ '[' -f /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt ']'
++ rm -f /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
++ cp /var/log/kern.log /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
++ chown shorty.shorty /home/shorty/kern.log.06-09-10.when.fw.disk.is.switched.on.txt
+------------------------------------------------
 
-</head>
 
-<body lang=3DEN-GB link=3Dblue vlink=3Dpurple>
 
-<div class=3DSection1>
+> The received tlabel was always 48 on this Apple AluBook 5,8.
 
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>Hi,<o:p></o:p></span></font></p>
+Thanks Stefan for your work. Please let me know if I can help any more
+with tests.
 
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
+Best Regards
+Wolfgang
 
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>I recently purchased a Sony VAIO media changer, and I&#8=
-217;m
-very pleased to say it worked almost straight out of the box under linux (v=
-ery pleasant
-surprise as I wasn&#8217;t expecting it to!) I had to do a bit of work on m=
-tx
-but other than that it works very well.<o:p></o:p></span></font></p>
+-- 
+Wolfgang Pfeiffer: /ICQ: 286585973/ + + +  /AIM: crashinglinux/
+http://profiles.yahoo.com/wolfgangpfeiffer
 
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>I&#8217;m at the junction now where I&#8217;ve noted that
-the error handling is not fully implemented and have started to try to
-implement it. At the moment unsurprisingly when a read error or something
-occours the scsi layer marks the device offline. I&#8217;ve added handlers =
-for
-host and bus reset and called the highlevel host reset in the host_reset
-handler. Unfortunately this has not helped much and due to my limited knowl=
-edge
-of linux, scsi etc I&#8217;m seeking some advice. I&#8217;ve scouted around=
- the
-other drivers but wasn&#8217;t fully able to determine how (or if) I could =
-use
-the available reset code effectively. <o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>Ideally I&#8217;d like to ensure the following&#8230;<o:=
-p></o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<ol style=3D'margin-top:0cm' start=3D1 type=3D1>
- <li class=3DMsoNormal style=3D'mso-list:l0 level1 lfo1'><font size=3D2 fac=
-e=3DArial><span
-     style=3D'font-size:10.0pt;font-family:Arial'>Read errors from the driv=
-e are
-     fed back in the most complete and accurate fashion<o:p></o:p></span></=
-font></li>
- <li class=3DMsoNormal style=3D'mso-list:l0 level1 lfo1'><font size=3D2 fac=
-e=3DArial><span
-     style=3D'font-size:10.0pt;font-family:Arial'>Timeout values are set to=
- accommodate
-     slow reads due to scratched CDs etc in the best possible way</span></f=
-ont><o:p></o:p></li>
- <li class=3DMsoNormal style=3D'mso-list:l0 level1 lfo1'><font size=3D2 fac=
-e=3DArial><span
-     style=3D'font-size:10.0pt;font-family:Arial'>Device, Host and Bus reset
-     functions are implemented as fully as possible</span></font><o:p></o:p=
-></li>
-</ol>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>If you could provide any pointers on the above I&#8217;d=
- be
-very grateful and more than happy to give it my best shot at fixing the
-problems. For CD ripping the above are all reasonably important especially =
-when
-ripping scratched discs etc. as it&#8217;s useful to know if something went
-wrong and be able to retry it automatically. I thought I may possibly be ab=
-le
-to lift at least some of the code I need from another suitable driver any
-suggestions on what would be good to look at and where exactly within to lo=
-ok
-would also be very useful.<o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>Thanks for any help you can offer<o:p></o:p></span></fon=
-t></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>Regards<o:p></o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'><o:p>&nbsp;</o:p></span></font></p>
-
-<p class=3DMsoNormal><font size=3D2 face=3DArial><span style=3D'font-size:1=
-0.0pt;
-font-family:Arial'>Will Wiseman</span></font><o:p></o:p></p>
-
-</div>
-
-</body>
-
-</html>
-
-------=_NextPart_000_0050_01C6D5B7.6D8F09E0--
-
+Key ID: E3037113
+http://keyserver.mine.nu/pks/lookup?search=0xE3037113&fingerprint=on
 
 
 
