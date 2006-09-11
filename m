@@ -1,55 +1,45 @@
-Message-ID: <45059C3F.20701@s5r6.in-berlin.de>
-Date: Mon, 11 Sep 2006 19:26:23 +0200
+Message-ID: <45058657.8030206@s5r6.in-berlin.de>
+Date: Mon, 11 Sep 2006 17:52:55 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: sbp2 driver error handling
-References: <BAY120-DAV6671D0A6F029F2174F91DB02A0@phx.gbl>
-In-Reply-To: <BAY120-DAV6671D0A6F029F2174F91DB02A0@phx.gbl>
+References: <BAY120-DAV153D0B43585F95BCD29A74B02A0@phx.gbl>
+	<450582B4.9090201@s5r6.in-berlin.de>
+In-Reply-To: <450582B4.9090201@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: will <nodenet@hotmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-will wrote:
-> Thanks very much for the reply, what you're saying makes sense. Currently
-> the device reset handler seems to be issuing a fetch agent reset, however I
-> can see that a command abort is issued and presumably at this point the
-> drive will not respond ready when the SCSI layer queries the device which I
-> think is it's basis for marking it offline.
+I wrote:
+>> 1.	Read errors from the drive are fed back in the most complete and
+>> accurate fashion
 > 
-> One thing I did spot, but which seems to make no difference was the return
-> code from the device reset handler in sbp2 is opposite of what's expected by
-> the SCSI error handler. The SCSI error handler seems to expect a non zero
-> for success and a 0 for failure. 0 results in escalation of the error
-> handler, currently I believe a zero (SUCCESS) is being sent regardless.
+> This happens at the SCSI level. Sbp2 is not involved.
 
-Documentation/scsi/scsi_mid_low_api.txt says we should return SUCCESS if
-the command was aborted, FAILED otherwise. sbp2 should get the macros
-SUCCESS and FAILED from include/scsi/scsi.h. There they are defined as
-0x2002 and 0x2003. drivers/scsi/scsi_error.c::scsi_eh_abort_cmds()
-checks whether the ->eh_abort_handler() returned == SUCCESS. If it did
-and if the device is still marked online, a TEST UNIT READY command is sent.
+(Well, sbp2 /is/ involved: It just passes the status and sense data on
+upwards the SCSI stack.)
 
-You have a point though that we might pass the TEST UNIT READY through
-too early. I never got that idea. The latest driver code...
+PS: This comment at the top of sbp2.c
 
-> I'm going to try to download the latest sbp2.c and see how this goes. I'll
-> let you know what the results are for this.
+ * Current Issues:
+ *
+ *      - Error Handling: SCSI aborts and bus reset requests are handled
+somewhat
+ *        but the code needs additional debugging.
 
-...might have this fixed nevertheless. Particularly, patch "ieee1394:
-sbp2: safer agent reset in error handlers".
+is somewhat outdated. SCSI aborts work --- but most of the command
+aborts that users see should not happen in the first place; these are
+IMO issues with how commands are sent.
 
-But perhaps we need to be even more cautious than that. Please check if
-you still get failures of TEST UNIT READY after agent reset with patched
-drivers. Also please check if TEST UNIT READY is really the /first/
-command after an agent reset. SCSI command logging can be enabled with
-something like
-# echo 9216 > /sys/module/scsi_mod/parameters/scsi_logging_level
-if the respective kernel configuration option was set. (You probably did
-that already...)
-
-Thanks for the hint,
+Bus reset handling is not a matter for your application, except if you
+wish to plug other FireWire devices in and out while you access the
+jukebox. In general, more graceful handling of FireWire bus resets,
+particularly during ongoing transfers, is desirable and I hope there
+will be positive results in this area when I brush up the handling of
+ORB lists and of 1394 transactions. Ultimately though the target's
+robustness WRT bus reset handling is very important too.
 -- 
 Stefan Richter
 -=====-=-==- =--= -=-==
