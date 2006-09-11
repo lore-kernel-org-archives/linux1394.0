@@ -1,53 +1,59 @@
-Date: Mon, 11 Sep 2006 20:17:14 +0200 (CEST)
+Message-ID: <45059C3F.20701@s5r6.in-berlin.de>
+Date: Mon, 11 Sep 2006 19:26:23 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.18-rc6-mm1] ieee1394: sbp2: slightly reorder sbp2scsi_abort
-Message-ID: <tkrat.0508329ebccd5c6f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: sbp2 driver error handling
+References: <BAY120-DAV6671D0A6F029F2174F91DB02A0@phx.gbl>
+In-Reply-To: <BAY120-DAV6671D0A6F029F2174F91DB02A0@phx.gbl>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org
+To: will <nodenet@hotmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Put the target's fetch agent into reset state before the underlying ORB
-DMA is unmapped and the ->done handler is called.  It is highly unlikely
-but the target could access that ORB right before sbp2 sends the reset
-request.
+will wrote:
+> Thanks very much for the reply, what you're saying makes sense. Currently
+> the device reset handler seems to be issuing a fetch agent reset, however I
+> can see that a command abort is issued and presumably at this point the
+> drive will not respond ready when the SCSI layer queries the device which I
+> think is it's basis for marking it offline.
+> 
+> One thing I did spot, but which seems to make no difference was the return
+> code from the device reset handler in sbp2 is opposite of what's expected by
+> the SCSI error handler. The SCSI error handler seems to expect a non zero
+> for success and a 0 for failure. 0 results in escalation of the error
+> handler, currently I believe a zero (SUCCESS) is being sent regardless.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c	2006-09-08 20:07:44.000000000 +0200
-+++ linux/drivers/ieee1394/sbp2.c	2006-09-11 20:00:24.000000000 +0200
-@@ -2560,11 +2560,9 @@ static int sbp2scsi_abort(struct scsi_cm
- 	scsi_print_command(SCpnt);
- 
- 	if (sbp2util_node_is_available(scsi_id)) {
-+		sbp2_agent_reset(scsi_id, 1);
- 
--		/*
--		 * Right now, just return any matching command structures
--		 * to the free pool.
--		 */
-+		/* Return a matching command structure to the free pool. */
- 		spin_lock_irqsave(&scsi_id->sbp2_command_orb_lock, flags);
- 		command = sbp2util_find_command_for_SCpnt(scsi_id, SCpnt);
- 		if (command) {
-@@ -2585,10 +2583,6 @@ static int sbp2scsi_abort(struct scsi_cm
- 		}
- 		spin_unlock_irqrestore(&scsi_id->sbp2_command_orb_lock, flags);
- 
--		/*
--		 * Initiate a fetch agent reset.
--		 */
--		sbp2_agent_reset(scsi_id, 1);
- 		sbp2scsi_complete_all_commands(scsi_id, DID_BUS_BUSY);
- 	}
- 
+Documentation/scsi/scsi_mid_low_api.txt says we should return SUCCESS if
+the command was aborted, FAILED otherwise. sbp2 should get the macros
+SUCCESS and FAILED from include/scsi/scsi.h. There they are defined as
+0x2002 and 0x2003. drivers/scsi/scsi_error.c::scsi_eh_abort_cmds()
+checks whether the ->eh_abort_handler() returned == SUCCESS. If it did
+and if the device is still marked online, a TEST UNIT READY command is sent.
 
+You have a point though that we might pass the TEST UNIT READY through
+too early. I never got that idea. The latest driver code...
 
+> I'm going to try to download the latest sbp2.c and see how this goes. I'll
+> let you know what the results are for this.
+
+...might have this fixed nevertheless. Particularly, patch "ieee1394:
+sbp2: safer agent reset in error handlers".
+
+But perhaps we need to be even more cautious than that. Please check if
+you still get failures of TEST UNIT READY after agent reset with patched
+drivers. Also please check if TEST UNIT READY is really the /first/
+command after an agent reset. SCSI command logging can be enabled with
+something like
+# echo 9216 > /sys/module/scsi_mod/parameters/scsi_logging_level
+if the respective kernel configuration option was set. (You probably did
+that already...)
+
+Thanks for the hint,
+-- 
+Stefan Richter
+-=====-=-==- =--= -=-==
+http://arcgraph.de/sr/
 
 
 
