@@ -1,165 +1,70 @@
-Date: Thu, 14 Sep 2006 22:05:16 +0200 (CEST)
+Message-ID: <45069446.5080401@s5r6.in-berlin.de>
+Date: Tue, 12 Sep 2006 13:04:38 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: raw1394: arm functions slept in atomic context
-Message-ID: <tkrat.c06162a76410396f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH 2.6.18-rc6-mm1] ieee1394: sbp2: slightly reorder
+	sbp2scsi_abort
+References: <BAY120-DAV15B5D051DBB821F5634BE1B02B0@phx.gbl>
+In-Reply-To: <BAY120-DAV15B5D051DBB821F5634BE1B02B0@phx.gbl>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Dan Dennedy <dan@dennedy.org>, David Trent <DTrent@piacton.com>
+To: will <nodenet@hotmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Sleeping functions like copy_to_user were accessed inside spinlocks in
-raw1394's arm_register, arm_unregister, arm_get_buf, arm_set_buf.
-http://bugzilla.kernel.org/show_bug.cgi?id=7120
+will wrote:
+...
+> You were quite right about the use of SUCCESS / FAILURE with the handlers, I
+> miss read the code sorry about that.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+No problem, I'm actually glad you made me check this again. (BTW, sites
+like http://lxr.free-electrons.com/ are nice to browse the code. Cscope/
+KScope/ Cbrowser can do that too locally but I didn't try them myself yet.)
 
-David, could you please stress-test this?  It would also be good if
-you could test on uniprocessor and SMP.  I ran only a quick test on
-i386 uniprocessor (compiled for SMP and preemption) with Endpoint as
-libraw1394 client with very light ARM usage.  (You don't need to
-subscribe to linux1394-devel to post.)
+...
+> After the failure has happened the module has a lot of trouble
+> unloading, it tries to issue an Xwrite which then eventually aborts, and
+> retries this a number of times. This doesn't seem to help much as the driver
+> is unable to reconnect when it reloads. I guess I probably need to do the
+> same thing with the SCSI drivers / layer etc.
 
- drivers/ieee1394/raw1394.c |   34 ++++++++++++++++------------------
- 1 files changed, 16 insertions(+), 18 deletions(-)
+I think sr_mod issues a lot of such commands even after the device was
+already offlined by scsi_mod. Quite a nuisance. I haven't looked further
+into it yet and probably won't do so anytime soon.
 
-Index: linux/drivers/ieee1394/raw1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/raw1394.c	2006-09-08 20:07:44.000000000 +0200
-+++ linux/drivers/ieee1394/raw1394.c	2006-09-14 21:12:03.000000000 +0200
-@@ -1775,6 +1775,7 @@ static int arm_register(struct file_info
- 	addr->notification_options |= addr->client_transactions;
- 	addr->recvb = req->req.recvb;
- 	addr->rec_length = (u16) ((req->req.misc >> 16) & 0xFFFF);
-+
- 	spin_lock_irqsave(&host_info_lock, flags);
- 	hi = find_host_info(fi->host);
- 	same_host = 0;
-@@ -1800,9 +1801,9 @@ static int arm_register(struct file_info
- 	}
- 	if (same_host) {
- 		/* addressrange occupied by same host */
-+		spin_unlock_irqrestore(&host_info_lock, flags);
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
--		spin_unlock_irqrestore(&host_info_lock, flags);
- 		return (-EALREADY);
- 	}
- 	/* another host with valid address-entry containing same addressrange */
-@@ -1830,6 +1831,8 @@ static int arm_register(struct file_info
- 			}
- 		}
- 	}
-+	spin_unlock_irqrestore(&host_info_lock, flags);
-+
- 	if (another_host) {
- 		DBGMSG("another hosts entry is valid -> SUCCESS");
- 		if (copy_to_user(int2ptr(req->req.recvb),
-@@ -1838,11 +1841,11 @@ static int arm_register(struct file_info
- 			       " address-range-entry is invalid -> EFAULT !!!\n");
- 			vfree(addr->addr_space_buffer);
- 			kfree(addr);
--			spin_unlock_irqrestore(&host_info_lock, flags);
- 			return (-EFAULT);
- 		}
- 		free_pending_request(req);	/* immediate success or fail */
- 		/* INSERT ENTRY */
-+		spin_lock_irqsave(&host_info_lock, flags);
- 		list_add_tail(&addr->addr_list, &fi->addr_list);
- 		spin_unlock_irqrestore(&host_info_lock, flags);
- 		return sizeof(struct raw1394_request);
-@@ -1853,15 +1856,15 @@ static int arm_register(struct file_info
- 				    req->req.address + req->req.length);
- 	if (retval) {
- 		/* INSERT ENTRY */
-+		spin_lock_irqsave(&host_info_lock, flags);
- 		list_add_tail(&addr->addr_list, &fi->addr_list);
-+		spin_unlock_irqrestore(&host_info_lock, flags);
- 	} else {
- 		DBGMSG("arm_register failed errno: %d \n", retval);
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
--		spin_unlock_irqrestore(&host_info_lock, flags);
- 		return (-EALREADY);
- 	}
--	spin_unlock_irqrestore(&host_info_lock, flags);
- 	free_pending_request(req);	/* immediate success or fail */
- 	return sizeof(struct raw1394_request);
- }
-@@ -1927,10 +1930,10 @@ static int arm_unregister(struct file_in
- 	if (another_host) {
- 		DBGMSG("delete entry from list -> success");
- 		list_del(&addr->addr_list);
-+		spin_unlock_irqrestore(&host_info_lock, flags);
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
- 		free_pending_request(req);	/* immediate success or fail */
--		spin_unlock_irqrestore(&host_info_lock, flags);
- 		return sizeof(struct raw1394_request);
- 	}
- 	retval =
-@@ -1972,23 +1975,19 @@ static int arm_get_buf(struct file_info 
- 		    (arm_addr->end > req->req.address)) {
- 			if (req->req.address + req->req.length <= arm_addr->end) {
- 				offset = req->req.address - arm_addr->start;
-+				spin_unlock_irqrestore(&host_info_lock, flags);
- 
- 				DBGMSG
- 				    ("arm_get_buf copy_to_user( %08X, %p, %u )",
- 				     (u32) req->req.recvb,
- 				     arm_addr->addr_space_buffer + offset,
- 				     (u32) req->req.length);
--
- 				if (copy_to_user
- 				    (int2ptr(req->req.recvb),
- 				     arm_addr->addr_space_buffer + offset,
--				     req->req.length)) {
--					spin_unlock_irqrestore(&host_info_lock,
--							       flags);
-+				     req->req.length))
- 					return (-EFAULT);
--				}
- 
--				spin_unlock_irqrestore(&host_info_lock, flags);
- 				/* We have to free the request, because we
- 				 * queue no response, and therefore nobody
- 				 * will free it. */
-@@ -2028,24 +2027,23 @@ static int arm_set_buf(struct file_info 
- 		    (arm_addr->end > req->req.address)) {
- 			if (req->req.address + req->req.length <= arm_addr->end) {
- 				offset = req->req.address - arm_addr->start;
-+				spin_unlock_irqrestore(&host_info_lock, flags);
- 
- 				DBGMSG
- 				    ("arm_set_buf copy_from_user( %p, %08X, %u )",
- 				     arm_addr->addr_space_buffer + offset,
- 				     (u32) req->req.sendb,
- 				     (u32) req->req.length);
--
- 				if (copy_from_user
- 				    (arm_addr->addr_space_buffer + offset,
- 				     int2ptr(req->req.sendb),
--				     req->req.length)) {
--					spin_unlock_irqrestore(&host_info_lock,
--							       flags);
-+				     req->req.length))
- 					return (-EFAULT);
--				}
- 
--				spin_unlock_irqrestore(&host_info_lock, flags);
--				free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
-+				/* We have to free the request, because we
-+				 * queue no response, and therefore nobody
-+				 * will free it. */
-+				free_pending_request(req);
- 				return sizeof(struct raw1394_request);
- 			} else {
- 				DBGMSG("arm_set_buf request exceeded mapping");
+...
+> do you think that there is a more aggressive
+> error recovery strategy which could be applied if the 1st one fails (making
+> use of the escalating SCSI error handling routines). For example sort of
+> re-initialisation code?
 
+We should try the carrot before the stick. If the Test Unit Ready after
+fetch agent reset still fails, one thing that could be tried is to
+insert a pause of, say, half a second after the agent reset.
 
+Going the more aggressive route, one thing that could be considered for
+sbp2scsi_reset() is the Target Reset task management function as
+described in SBP-2 clause 10.4.4. This needs additional consideration
+for targets with multiple logical units though. And as far as semantics
+as per the spec go, Target Reset won't really help more than Fetch Agent
+Reset for this case. But who knows the inner workings of real target
+implementations.
+
+I have no advice on escalation of error handling in SCSI core and the
+CD-ROM driver; I don't know them well enough.
+
+> When I respond to mails should I reply directly to you or straight to
+> linux1394-devel@lists.sourceforge.net or cc the list etc?
+
+Please respond to the list, unless you have big logs to send or other
+information that is not suitable for the list. (You need to mark the
+latter explicitly, else I might accidently quote it on the list.) It is
+customary on linux-kernel related lists to keep every responder of a
+thread in Cc. But I will of course get mails to the list without Cc too.
+-- 
+Stefan Richter
+-=====-=-==- =--= -==--
+http://arcgraph.de/sr/
 
 
 
