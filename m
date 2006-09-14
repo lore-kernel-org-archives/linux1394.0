@@ -1,9 +1,7 @@
-Date: Thu, 14 Sep 2006 22:06:48 +0200 (CEST)
+Date: Thu, 14 Sep 2006 22:05:16 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: raw1394: add comments on lock usage
-In-Reply-To: <tkrat.c06162a76410396f@s5r6.in-berlin.de>
-Message-ID: <tkrat.0887b24218cb35ad@s5r6.in-berlin.de>
-References: <tkrat.c06162a76410396f@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: raw1394: arm functions slept in atomic context
+Message-ID: <tkrat.c06162a76410396f@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,49 +10,154 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Manfred Weihs <weihs@ict.tuwien.ac.at>, Dan Dennedy <dan@dennedy.org>, David Trent <DTrent@piacton.com>
 
-Add a who-is-who about some locks and list heads in raw1394's struct
-definitions.
+Sleeping functions like copy_to_user were accessed inside spinlocks in
+raw1394's arm_register, arm_unregister, arm_get_buf, arm_set_buf.
+http://bugzilla.kernel.org/show_bug.cgi?id=7120
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Index: linux/drivers/ieee1394/raw1394-private.h
+
+David, could you please stress-test this?  It would also be good if
+you could test on uniprocessor and SMP.  I ran only a quick test on
+i386 uniprocessor (compiled for SMP and preemption) with Endpoint as
+libraw1394 client with very light ARM usage.  (You don't need to
+subscribe to linux1394-devel to post.)
+
+ drivers/ieee1394/raw1394.c |   34 ++++++++++++++++------------------
+ 1 files changed, 16 insertions(+), 18 deletions(-)
+
+Index: linux/drivers/ieee1394/raw1394.c
 ===================================================================
---- linux.orig/drivers/ieee1394/raw1394-private.h	2006-09-08 20:07:43.000000000 +0200
-+++ linux/drivers/ieee1394/raw1394-private.h	2006-09-14 20:50:29.000000000 +0200
-@@ -27,12 +27,12 @@ struct file_info {
+--- linux.orig/drivers/ieee1394/raw1394.c	2006-09-08 20:07:44.000000000 +0200
++++ linux/drivers/ieee1394/raw1394.c	2006-09-14 21:12:03.000000000 +0200
+@@ -1775,6 +1775,7 @@ static int arm_register(struct file_info
+ 	addr->notification_options |= addr->client_transactions;
+ 	addr->recvb = req->req.recvb;
+ 	addr->rec_length = (u16) ((req->req.misc >> 16) & 0xFFFF);
++
+ 	spin_lock_irqsave(&host_info_lock, flags);
+ 	hi = find_host_info(fi->host);
+ 	same_host = 0;
+@@ -1800,9 +1801,9 @@ static int arm_register(struct file_info
+ 	}
+ 	if (same_host) {
+ 		/* addressrange occupied by same host */
++		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		vfree(addr->addr_space_buffer);
+ 		kfree(addr);
+-		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		return (-EALREADY);
+ 	}
+ 	/* another host with valid address-entry containing same addressrange */
+@@ -1830,6 +1831,8 @@ static int arm_register(struct file_info
+ 			}
+ 		}
+ 	}
++	spin_unlock_irqrestore(&host_info_lock, flags);
++
+ 	if (another_host) {
+ 		DBGMSG("another hosts entry is valid -> SUCCESS");
+ 		if (copy_to_user(int2ptr(req->req.recvb),
+@@ -1838,11 +1841,11 @@ static int arm_register(struct file_info
+ 			       " address-range-entry is invalid -> EFAULT !!!\n");
+ 			vfree(addr->addr_space_buffer);
+ 			kfree(addr);
+-			spin_unlock_irqrestore(&host_info_lock, flags);
+ 			return (-EFAULT);
+ 		}
+ 		free_pending_request(req);	/* immediate success or fail */
+ 		/* INSERT ENTRY */
++		spin_lock_irqsave(&host_info_lock, flags);
+ 		list_add_tail(&addr->addr_list, &fi->addr_list);
+ 		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		return sizeof(struct raw1394_request);
+@@ -1853,15 +1856,15 @@ static int arm_register(struct file_info
+ 				    req->req.address + req->req.length);
+ 	if (retval) {
+ 		/* INSERT ENTRY */
++		spin_lock_irqsave(&host_info_lock, flags);
+ 		list_add_tail(&addr->addr_list, &fi->addr_list);
++		spin_unlock_irqrestore(&host_info_lock, flags);
+ 	} else {
+ 		DBGMSG("arm_register failed errno: %d \n", retval);
+ 		vfree(addr->addr_space_buffer);
+ 		kfree(addr);
+-		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		return (-EALREADY);
+ 	}
+-	spin_unlock_irqrestore(&host_info_lock, flags);
+ 	free_pending_request(req);	/* immediate success or fail */
+ 	return sizeof(struct raw1394_request);
+ }
+@@ -1927,10 +1930,10 @@ static int arm_unregister(struct file_in
+ 	if (another_host) {
+ 		DBGMSG("delete entry from list -> success");
+ 		list_del(&addr->addr_list);
++		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		vfree(addr->addr_space_buffer);
+ 		kfree(addr);
+ 		free_pending_request(req);	/* immediate success or fail */
+-		spin_unlock_irqrestore(&host_info_lock, flags);
+ 		return sizeof(struct raw1394_request);
+ 	}
+ 	retval =
+@@ -1972,23 +1975,19 @@ static int arm_get_buf(struct file_info 
+ 		    (arm_addr->end > req->req.address)) {
+ 			if (req->req.address + req->req.length <= arm_addr->end) {
+ 				offset = req->req.address - arm_addr->start;
++				spin_unlock_irqrestore(&host_info_lock, flags);
  
-         struct hpsb_host *host;
+ 				DBGMSG
+ 				    ("arm_get_buf copy_to_user( %08X, %p, %u )",
+ 				     (u32) req->req.recvb,
+ 				     arm_addr->addr_space_buffer + offset,
+ 				     (u32) req->req.length);
+-
+ 				if (copy_to_user
+ 				    (int2ptr(req->req.recvb),
+ 				     arm_addr->addr_space_buffer + offset,
+-				     req->req.length)) {
+-					spin_unlock_irqrestore(&host_info_lock,
+-							       flags);
++				     req->req.length))
+ 					return (-EFAULT);
+-				}
  
--        struct list_head req_pending;
--        struct list_head req_complete;
-+        struct list_head req_pending;	/* protected by reqlists_lock */
-+        struct list_head req_complete;	/* protected by reqlists_lock */
-         spinlock_t reqlists_lock;
-         wait_queue_head_t wait_complete;
+-				spin_unlock_irqrestore(&host_info_lock, flags);
+ 				/* We have to free the request, because we
+ 				 * queue no response, and therefore nobody
+ 				 * will free it. */
+@@ -2028,24 +2027,23 @@ static int arm_set_buf(struct file_info 
+ 		    (arm_addr->end > req->req.address)) {
+ 			if (req->req.address + req->req.length <= arm_addr->end) {
+ 				offset = req->req.address - arm_addr->start;
++				spin_unlock_irqrestore(&host_info_lock, flags);
  
--        struct list_head addr_list;
-+        struct list_head addr_list;	/* protected by host_info_lock */
+ 				DBGMSG
+ 				    ("arm_set_buf copy_from_user( %p, %08X, %u )",
+ 				     arm_addr->addr_space_buffer + offset,
+ 				     (u32) req->req.sendb,
+ 				     (u32) req->req.length);
+-
+ 				if (copy_from_user
+ 				    (arm_addr->addr_space_buffer + offset,
+ 				     int2ptr(req->req.sendb),
+-				     req->req.length)) {
+-					spin_unlock_irqrestore(&host_info_lock,
+-							       flags);
++				     req->req.length))
+ 					return (-EFAULT);
+-				}
  
-         u8 __user *fcp_buffer;
- 
-@@ -63,7 +63,7 @@ struct arm_addr {
-         u8     client_transactions;
-         u64    recvb;
-         u16    rec_length;
--        u8     *addr_space_buffer; /* accessed by read/write/lock */
-+        u8     *addr_space_buffer; /* accessed by read/write/lock requests */
- };
- 
- struct pending_request {
-@@ -79,7 +79,7 @@ struct pending_request {
- struct host_info {
-         struct list_head list;
-         struct hpsb_host *host;
--        struct list_head file_info_list;
-+        struct list_head file_info_list;  /* protected by host_info_lock */
- };
- 
- #endif  /* IEEE1394_RAW1394_PRIVATE_H */
+-				spin_unlock_irqrestore(&host_info_lock, flags);
+-				free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
++				/* We have to free the request, because we
++				 * queue no response, and therefore nobody
++				 * will free it. */
++				free_pending_request(req);
+ 				return sizeof(struct raw1394_request);
+ 			} else {
+ 				DBGMSG("arm_set_buf request exceeded mapping");
 
 
 
