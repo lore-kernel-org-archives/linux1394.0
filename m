@@ -1,29 +1,29 @@
-Message-ID: <450DBBAF.6060607@s5r6.in-berlin.de>
-Date: Sun, 17 Sep 2006 23:18:39 +0200
+Message-ID: <450BD0C1.6040804@s5r6.in-berlin.de>
+Date: Sat, 16 Sep 2006 12:24:01 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: linux1394-2.6.git now in four hands
+Subject: Re: [RFC PATCH] MAINTAINERS: updates to IEEE 1394 subsystem
+	maintainership
+References: <tkrat.c2b8d133bd52a5d9@s5r6.in-berlin.de>
+	<1155005450.31278.46.camel@grayson.internal.net>
+	<44D853AB.5050401@s5r6.in-berlin.de>
+	<tkrat.61ce92327b22c35a@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.61ce92327b22c35a@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org
 
-Hi list,
+I wrote on 2006-09-09:
+> -T:	git kernel.org:/pub/scm/linux/kernel/git/scjody/ieee1394.git
+> +T:	git kernel.org:/pub/scm/linux/kernel/git/bcollins/linux1394-2.6.git
 
-here is just a note that Ben and the admins at kernel.org granted me
-commit access to the Linux1394 Git repo. My first exercise was to sync
-from mainline and pull -mm's 1394 patches in. I hope I didn't mess up.
-
-I also created an 'upstream-linus' branch with updates that I suggest to
-be committed to mainline during the upcoming 2.6.19-rc merge window.
-Apart from this there are three merge candidates not committed yet,
-  - capabilities in raw1394 (Dan Dennedy),
-  - ohci1394: steps to implement suspend/resume (Bernhard Kaindl),
-  - raw1394: arm functions slept in atomic context (me),
-as I am not sure about their finality ATM.
+The repo is now at
+	git kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
 -- 
 Stefan Richter
--=====-=-==- =--= =---=
+-=====-=-==- =--= =----
 http://arcgraph.de/sr/
 
 
