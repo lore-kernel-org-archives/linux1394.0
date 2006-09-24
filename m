@@ -1,35 +1,63 @@
-Date: Sun, 24 Sep 2006 11:43:08 +0200 (CEST)
+Message-ID: <451642C9.7020104@s5r6.in-berlin.de>
+Date: Sun, 24 Sep 2006 10:33:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/2] ieee1394: ohci1394: save/restore IEEE 1394 state in
-	suspend/resume
-In-Reply-To: <Pine.LNX.4.64.0609061417580.32750@ffii.org>
-Message-ID: <tkrat.14db1dad69489909@s5r6.in-berlin.de>
-References: <20060627200745.771284000@localhost>
-	<20060627201539.350588000@localhost>
-	<44A1AC3D.6080801@s5r6.in-berlin.de>
-	<Pine.LNX.4.64.0608250010080.29016@jbgna.fhfr.qr>
-	<Pine.LNX.4.64.0609061417580.32750@ffii.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: ohci1394: steps to implement suspend/resume
+References: <20060627200745.771284000@localhost>	<20060627201539.350588000@localhost>	<44A1AC3D.6080801@s5r6.in-berlin.de>	<Pine.LNX.4.64.0608250010080.29016@jbgna.fhfr.qr>
+	<Pine.LNX.4.64.0609061417580.32750@ffii.org>
+In-Reply-To: <Pine.LNX.4.64.0609061417580.32750@ffii.org>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Here comes a version of Bernhard's patch which is updated to the latest
-driver code, plus a minor cleanup of my previous patch + Bernhard's
-patch.
+> +	/* The following lines are copied from ohci1394_pci_probe(): */
+...
+> +	/* Now enable LPS, which we need in order to start accessing
+> +	 * most of the registers.  In fact, on some cards (ALI M5251),
+> +	 * accessing registers in the SClk domain without LPS enabled
+> +	 * will lock up the machine.  Wait 50msec to make sure we have
+> +	 * full link enabled.  */
+> +	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_LPS);
+> +
+> +	/* Disable and clear interrupts */
+> +	reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
+> +	reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
+> +
+> +	mdelay(50);
+> +
+> +	ohci_initialize(ohci);
+...
 
-Bernhard, you mentioned you get an oops if video1394 or dv1394 aren't
-unloaded before suspend. Does this only happen with your patch (which
-would be a regression) or does this also happen without it?
+A side note about this mdelay from ohci1394_pci_probe:
 
-Thanks,
+I wonder if this is really an issue with some cards like stated in the
+comment --- or rather a general issue with PCI write posting. reg_write
+is a writel, and writels may be arbitrarily delayed (IOW posted) for
+better system performance.
+
+On the other hand, the first thing that ohci_initialize does (in the
+current driver, maybe not when the mdelay was added; I will search the
+SVN commits) is a reg_read at OHCI1394_BusOptions. I presume this is
+located in the same MMIO area as OHCI1394_HCControlSet, therefore it
+should flush the possible posted write to OHCI1394_HCControlSet.
+
+IMO the right thing to do is either
+
+	reg_read(ohci, OHCI1394_HCControlSet);
+	mdelay(50);
+
+which would be safer than the current code, or only
+
+	reg_read(ohci, OHCI1394_HCControlSet);
+
+alone which _may_ be more correct than the current code. I will look
+into that later. It's not directly related to the suspend/resume
+implementation.
 -- 
 Stefan Richter
 -=====-=-==- =--= ==---
 http://arcgraph.de/sr/
-
 
 
 
