@@ -1,47 +1,131 @@
-Date: Mon, 25 Sep 2006 19:40:53 +0200 (CEST)
-From: Bernhard Kaindl <bk@fsfe.org>
-Subject: Re: [PATCH 0/2] ieee1394: ohci1394: save/restore IEEE 1394 state in
-	suspend/resume
-In-Reply-To: <tkrat.14db1dad69489909@s5r6.in-berlin.de>
-Message-ID: <Pine.LNX.4.64.0609251928490.12858@ffii.org>
-References: <20060627200745.771284000@localhost>
-	<20060627201539.350588000@localhost>
-	<44A1AC3D.6080801@s5r6.in-berlin.de>
-	<Pine.LNX.4.64.0608250010080.29016@jbgna.fhfr.qr>
-	<Pine.LNX.4.64.0609061417580.32750@ffii.org>
-	<tkrat.14db1dad69489909@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: RFC: raw1394 security sandbox patch
+Date: Sun, 24 Sep 2006 17:01:23 -0700
 MIME-Version: 1.0
-Sender: Bernhard Kaindl <bkaindl@ffii.org>
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Message-Id: <200609241701.23365.dan@dennedy.org>
+Content-Type: text/plain;
+  charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sun, 24 Sep 2006, Stefan Richter wrote:
+Here is another submission of the raw1394 sandbox patch based on Linux 
+Capabilities to continue dialog. The next submission will be a more proper 
+patch submission including Documentation updates.
 
-> Here comes a version of Bernhard's patch which is updated to the latest
-> driver code, plus a minor cleanup of my previous patch + Bernhard's
-> patch.
+This includes some of Stefan's suggestions as well as preventing access to the 
+space above configROM when the node is using the SBP-2 driver. Hmm... I just 
+thought of something, should we be concerned wehn ignore_driver is set on the 
+SBP-2 unit directory of a node?
 
-Thanks for carrying this on, Stefan. Personally, I do not like to
-duplicate code and remove all the helpful comments at the same time,
-which is why I do not like the result of these three patches from
-a coding viewpoint. However, in the end I prefer having something
-which works of course.
+It might be better design to have a framework where protocol drivers can 
+indicate what is accessible, but again, this is purely meant to scratch a 
+very irritating itch and practically speaking I do not see much need for  
+flexibility.
 
-> Bernhard, you mentioned you get an oops if video1394 or dv1394 aren't
-> unloaded before suspend. Does this only happen with your patch (which
-> would be a regression) or does this also happen without it?
+--- raw1394.c.orig      2006-07-24 20:36:01.000000000 -0700
++++ raw1394.c   2006-09-24 16:53:59.000000000 -0700
+@@ -42,6 +42,7 @@
+ #include <asm/uaccess.h>
+ #include <asm/atomic.h>
+ #include <linux/compat.h>
++#include <linux/capability.h>
 
->>>From what I remember, they didn't oops before, but the
-application first accessing firewre did hang.
+ #include "csr1212.h"
+ #include "ieee1394.h"
+@@ -694,12 +695,34 @@ static void handle_fcp_listen(struct fil
+        queue_complete_req(req);
+ }
 
-Anyway video1394 or dv1394 were not useable on my Laptop
-after resume, so striclty, it would not be a regression
-for me.
++static int is_device_sbp2(struct device *dev, void *data)
++{
++       struct unit_directory *ud =
++               container_of(dev, struct unit_directory, device);
++       nodeid_t *nodeid = data;
++       return (ud->ne->nodeid == *nodeid);
++}
++
+ static int handle_async_request(struct file_info *fi,
+                                struct pending_request *req, int node)
+ {
+        unsigned long flags;
+        struct hpsb_packet *packet = NULL;
+        u64 addr = req->req.address & 0xffffffffffffULL;
++       struct device_driver *sbp2_driver =
++               driver_find("sbp2", &ieee1394_bus_type);
++
++       /* A comprehensive and concise security/privacy rule to disallow
++        * access to initial memory and private memory spaces of nodes unless
++        * SYS_RAWIO capability is present! Also, prevent access to SBP-2
++        * unit space that could allow bypassing filesystem security.
++        */
++       if (!capable(CAP_SYS_RAWIO) &&
++           req->req.type != RAW1394_REQ_ASYNC_STREAM && /* addr undefined */
++           (addr < CSR1212_REGISTER_SPACE_BASE || /* initial memory */
++            (addr >= CSR1212_UNITS_SPACE_BASE && sbp2_driver && /* sbp2 unit 
+*/
++             driver_find_device(sbp2_driver, NULL, &node, is_device_sbp2))))
++               return -EPERM;
 
-Bernhard
+        switch (req->req.type) {
+        case RAW1394_REQ_ASYNC_READ:
+@@ -2277,15 +2300,23 @@ static int state_connected(struct file_i
+                return handle_iso_send(fi, req, node);
+
+        case RAW1394_REQ_ARM_REGISTER:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_register(fi, req);
+
+        case RAW1394_REQ_ARM_UNREGISTER:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_unregister(fi, req);
+
+        case RAW1394_REQ_ARM_SET_BUF:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_set_buf(fi, req);
+
+        case RAW1394_REQ_ARM_GET_BUF:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return arm_get_buf(fi, req);
+
+        case RAW1394_REQ_RESET_NOTIFY:
+@@ -2300,6 +2331,8 @@ static int state_connected(struct file_i
+                return sizeof(struct raw1394_request);
+
+        case RAW1394_REQ_RESET_BUS:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                if (req->req.misc == RAW1394_LONG_RESET) {
+                        DBGMSG("busreset called (type: LONG)");
+                        hpsb_reset_bus(fi->host, LONG_RESET);
+@@ -2318,9 +2351,13 @@ static int state_connected(struct file_i
+                return get_config_rom(fi, req);
+
+        case RAW1394_REQ_UPDATE_ROM:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return update_config_rom(fi, req);
+
+        case RAW1394_REQ_MODIFY_ROM:
++               if (!capable(CAP_SYS_ADMIN))
++                       return -EPERM;
+                return modify_config_rom(fi, req);
+        }
+
+@@ -2334,6 +2371,8 @@ static int state_connected(struct file_i
+
+        switch (req->req.type) {
+        case RAW1394_REQ_PHYPACKET:
++               if (!capable(CAP_SYS_RAWIO))
++                       return -EPERM;
+                return write_phypacket(fi, req);
+        case RAW1394_REQ_ASYNC_SEND:
+                return handle_async_send(fi, req);
 
 
 
