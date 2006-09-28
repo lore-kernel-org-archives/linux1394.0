@@ -1,415 +1,147 @@
-Date: Sat, 30 Sep 2006 10:17:40 +0200 (CEST)
+Date: Thu, 28 Sep 2006 20:22:07 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: ohci1394: steps to implement suspend/resume
-In-Reply-To: <451642C9.7020104@s5r6.in-berlin.de>
-Message-ID: <tkrat.2dcc9b2631b788fe@s5r6.in-berlin.de>
-References: <20060627200745.771284000@localhost>
-	<20060627201539.350588000@localhost>
-	<44A1AC3D.6080801@s5r6.in-berlin.de>
-	<Pine.LNX.4.64.0608250010080.29016@jbgna.fhfr.qr>
-	<Pine.LNX.4.64.0609061417580.32750@ffii.org>
-	<451642C9.7020104@s5r6.in-berlin.de>
+Subject: [GIT PULL] ieee1394 updates post 2.6.18
+Message-ID: <tkrat.33121604711a7251@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2006-09-24:
->> +	/* The following lines are copied from ohci1394_pci_probe(): */
-> ...
->> +	/* Now enable LPS, which we need in order to start accessing
->> +	 * most of the registers.  In fact, on some cards (ALI M5251),
->> +	 * accessing registers in the SClk domain without LPS enabled
->> +	 * will lock up the machine.  Wait 50msec to make sure we have
->> +	 * full link enabled.  */
->> +	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_LPS);
->> +
->> +	/* Disable and clear interrupts */
->> +	reg_write(ohci, OHCI1394_IntEventClear, 0xffffffff);
->> +	reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
->> +
->> +	mdelay(50);
->> +
->> +	ohci_initialize(ohci);
-> ...
-> 
-> A side note about this mdelay from ohci1394_pci_probe:
-> 
-> I wonder if this is really an issue with some cards like stated in the
-> comment --- or rather a general issue with PCI write posting. reg_write
-> is a writel, and writels may be arbitrarily delayed (IOW posted) for
-> better system performance.
-> 
-> On the other hand, the first thing that ohci_initialize does (in the
-> current driver, maybe not when the mdelay was added; I will search the
-> SVN commits) is a reg_read at OHCI1394_BusOptions. I presume this is
-> located in the same MMIO area as OHCI1394_HCControlSet, therefore it
-> should flush the possible posted write to OHCI1394_HCControlSet.
-> 
-> IMO the right thing to do is either
-> 
-> 	reg_read(ohci, OHCI1394_HCControlSet);
-> 	mdelay(50);
-> 
-> which would be safer than the current code, or only
-> 
-> 	reg_read(ohci, OHCI1394_HCControlSet);
-> 
-> alone which _may_ be more correct than the current code. I will look
-> into that later. It's not directly related to the suspend/resume
-> implementation.
+Linus, please pull from the upstream-linus branch at
 
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git upstream-linus
 
-I looked into the SVN history now:
+to receive IEEE 1394 subsystem updates as listed further below.
 
- - Commit 126 added two mdelay(100), one before and one after the write
-   which enabled LPS. There was no flushing read immediately after this
-   write.
+What's in there:
 
- - Commit 250 deleted the first mdelay and replaced the second one by an
-   mdelay(2) within a loop that reads from LinkControlSet. So here we
-   got a read that would have eliminated a write-posting related bug.
+  - bug fixes to sbp2
+  - locking fixes in ieee1394 and in raw1394
+  - other small bug fixes across the subsystem, code cleanups
+  - API conversions: replacements of semaphores by mutexes or
+    waitqueues, replacements of kernel_thread()
+  - new feature: support of poll operation on /dev/video1349
 
- - Commit 322 reverted the mdelay-loop to a single mdelay(50) --- the
-   one that is still in the current code. The commit log's comment
-   indicates that the loop wasn't working for everybody. There was a
-   reg_write to NodeID right after that, no flushing reg_read.
+All patches lived in -mm for a while, most of them since about their
+authorship date.
 
- - Commit 371 moved the enabling of LPS together with its delay to a
-   different place. There was a reg_write to IsoRecvIntMaskSet right
-   after that, and only then a flushing reg_read (in get_nb_iso_ctx).
+Caution, I am now committing to this tree too, besides Ben C.
+I hope I handled git correctly. Things to watch out for:
 
- - Commit 496 added the reference to ALI M5251 to the comment.
+  - Merge commit 9b4f2e9576658c4e52d95dc8d309f51b2e2db096 contains a
+    conflict resolution in ieee1394_core.c.
+  - Patch "ieee1394: sbp2: enable auto spin-up for Maxtor disks" was
+    applied as a mailed patch to your tree in parallel to
+    linux1394-2.6.git, thus shows up in 'git log' although it isn't
+    effectively in the diff.
+  - 'git diff -M --stat --summary mainline..upstream-linus' gives
+    slightly different results than a diff between checkouts of mainline
+    and upstream-linus. (I have branch mainline only local, not on
+    kernel.org.) I cross-checked the checkout with a separate quilt-
+    managed tree and it is fine.
 
-Conclusion: According to the log of commit 322, the 50ms delay is indeed
-necessary, even with the flushing read in the previous code. None of the
-commits except commit 250 flushed the possibly posted writes, but this
-doesn't prove it would be OK not to flush.
+Stat from git diff:
 
+ Documentation/feature-removal-schedule.txt |    9 -
+ MAINTAINERS                                |   37 +-
+ drivers/ieee1394/Kconfig                   |   11 +
+ drivers/ieee1394/csr.c                     |   31 +-
+ drivers/ieee1394/csr.h                     |  109 +++---
+ drivers/ieee1394/dma.c                     |    7 
+ drivers/ieee1394/dma.h                     |   90 +++--
+ drivers/ieee1394/dv1394-private.h          |    6 
+ drivers/ieee1394/dv1394.c                  |   47 +--
+ drivers/ieee1394/eth1394.c                 |   12 -
+ drivers/ieee1394/highlevel.h               |  201 ++++++------
+ drivers/ieee1394/hosts.c                   |   23 +
+ drivers/ieee1394/hosts.h                   |   51 +--
+ drivers/ieee1394/ieee1394-ioctl.h          |    9 -
+ drivers/ieee1394/ieee1394.h                |  316 +++++++++---------
+ drivers/ieee1394/ieee1394_core.c           |    9 -
+ drivers/ieee1394/ieee1394_core.h           |   28 +-
+ drivers/ieee1394/ieee1394_hotplug.h        |   30 --
+ drivers/ieee1394/ieee1394_transactions.c   |  114 ++++---
+ drivers/ieee1394/ieee1394_transactions.h   |   41 +-
+ drivers/ieee1394/ieee1394_types.h          |   68 +---
+ drivers/ieee1394/iso.c                     |    5 
+ drivers/ieee1394/iso.h                     |   87 +++--
+ drivers/ieee1394/nodemgr.c                 |  227 +++++--------
+ drivers/ieee1394/nodemgr.h                 |   27 +-
+ drivers/ieee1394/ohci1394.c                |   73 ++--
+ drivers/ieee1394/raw1394-private.h         |    3 
+ drivers/ieee1394/raw1394.c                 |  138 +++++---
+ drivers/ieee1394/sbp2.c                    |  481 ++++++++++++++--------------
+ drivers/ieee1394/sbp2.h                    |   37 +-
+ drivers/ieee1394/video1394.c               |   52 +++
+ 31 files changed, 1210 insertions(+), 1169 deletions(-)
 
-Here are the commits. I am citing only the relevant portions.
+The log, sans merge commits:
 
-------------------------------------------------------------------------
-r126 | rougeaux | 2000-04-22 15:34:46 +0200 (Sat, 22 Apr 2000) | 6 lines
+Adrian Bunk:
+    the scheduled removal of drivers/ieee1394/sbp2.c:force_inquiry_hack
 
-Added suggestions by James Goodwin <jamesg@Filanet.com>
-. delays during initialization
-. re-trigger bus reset if error in self-id packets
-. posted write handling (temporary).
-. enable physical dma reception upon completion of bus reset
+Alexey Dobriyan:
+    CONFIG_PM=n slim: drivers/ieee1394/ohci1394.c
 
-------------------------------------------------------------------------
+Pavel Machek:
+    set power state of firewire host during suspend
 
- trunk/ohci1394.c |   99 +++++++++++++++++++++++++++++++++++++++++++++--
- trunk/ohci1394.h |    2 
- 2 files changed, 98 insertions(+), 3 deletions(-)
+Andi Kleen:
+    Initialize ieee1394 early when built in
 
-[...]
-@@ -961,15 +980,34 @@
- 
- 	spin_lock_init(&ohci->phy_reg_lock);
-   
-+	/*
-+	 * Tip by James Goodwin <jamesg@Filanet.com>:
-+	 * We need to add delays after the soft reset, setting LPS, and
-+	 * enabling our link. This might fixes the self-id reception 
-+	 * problem at initialization.
-+	 */ 
-+
- 	/* Soft reset */
- 	if ((retval=ohci_soft_reset(ohci))<0) return retval;
-+
-+	/* 
-+	 *Delay aftger soft reset to make sure everything has settled
-+	 * down (sanity)
-+	 */
-+	mdelay(100);    
-   
-+	/* Set Link Power Status (LPS) */
-+	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
-+
-+	/*
-+	 * Delay after setting LPS in order to make sure link/phy
-+	 * communication is established
-+	 */
-+	mdelay(100);   
-+
- 	/* Set the bus number */
- 	reg_write(ohci, OHCI1394_NodeID, 0x0000ffc0);
- 
--	/* Set Link Power Status (LPS) */
--	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
--
- 	/* Enable posted writes */
- 	reg_write(ohci, OHCI1394_HCControlSet, 0x00040000);
-[...] 
+David Moore:
+    video1394: add poll file operation support
 
-
-------------------------------------------------------------------------
-r250 | aeb | 2001-08-06 08:54:10 +0200 (Mon, 06 Aug 2001) | 2 lines
-
-Moving bcollins branch to main trunk.
-
-------------------------------------------------------------------------
-
- trunk/Config.in               |   24 
- trunk/Makefile                |   15 
- trunk/aic5800.c               |  902 -------------
- trunk/aic5800.h               |  292 ----
- trunk/csr.c                   |   20 
- trunk/guid.c                  |  237 ---
- trunk/guid.h                  |   54 
- trunk/highlevel.c             |   42 
- trunk/highlevel.h             |    9 
- trunk/hosts.c                 |   80 -
- trunk/hosts.h                 |   14 
- trunk/ieee1394_core.c         |  110 -
- trunk/ieee1394_core.h         |   13 
- trunk/ieee1394_syms.c         |   19 
- trunk/ieee1394_transactions.c |  114 +
- trunk/ieee1394_transactions.h |    8 
- trunk/ieee1394_types.h        |    3 
- trunk/linux22compat.h         |  232 +++
- trunk/nodemgr.c               |  623 +++++++++
- trunk/nodemgr.h               |  107 +
- trunk/ohci1394.c              | 2215 +++++++++++++++-------------------
- trunk/ohci1394.h              |   59 
- trunk/pcilynx.c               |  145 +-
- trunk/pcilynx.h               |    8 
- trunk/raw1394.c               |  106 -
- trunk/sbp2.c                  |  850 +++++++------
- trunk/sbp2.h                  |   94 -
- trunk/video1394.c             |  405 ++++--
- trunk/video1394.h             |    1 
- 29 files changed, 3189 insertions(+), 3612 deletions(-)
-
-[...]
- static int ohci_initialize(struct hpsb_host *host)
- {
- 	struct ti_ohci *ohci=host->hostdata;
- 	int retval, i;
-+	quadlet_t buf;
- 
- 	spin_lock_init(&ohci->phy_reg_lock);
-+	spin_lock_init(&ohci->event_lock);
-   
--	/*
--	 * Tip by James Goodwin <jamesg@Filanet.com>:
--	 * We need to add delays after the soft reset, setting LPS, and
--	 * enabling our link. This might fixes the self-id reception 
--	 * problem at initialization.
--	 */ 
--
- 	/* Soft reset */
--	if ((retval=ohci_soft_reset(ohci))<0) return retval;
-+	if ((retval = ohci_soft_reset(ohci)) < 0)
-+		return retval;
- 
--	/* 
--	 * Delay after soft reset to make sure everything has settled
--	 * down (sanity)
--	 */
--	mdelay(100);    
--  
-+	/* Put some defaults to these undefined bus options */
-+	buf = reg_read(ohci, OHCI1394_BusOptions);
-+	buf |=  0x60000000; /* Enable CMC and ISC */
-+	buf &= ~0x00ff0000; /* XXX: Set cyc_clk_acc to zero for now */
-+	buf &= ~0x98000000; /* Disable PMC, IRMC and BMC */
-+	reg_write(ohci, OHCI1394_BusOptions, buf);
-+
- 	/* Set Link Power Status (LPS) */
- 	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
- 
--	/*
--	 * Delay after setting LPS in order to make sure link/phy
--	 * communication is established
--	 */
--	mdelay(100);   
-+	/* After enabling LPS, we need to wait for the connection
-+	 * between phy and link to be established.  This should be
-+	 * signaled by the LPS bit becoming 1, but this happens
-+	 * immediately.  Instead we wait for reads from LinkControl to
-+	 * give a valid result, i.e. not 0xffffffff. */
-+	while (reg_read(ohci, OHCI1394_LinkControlSet) == 0xffffffff) {
-+		DBGMSG(ohci->id, "waiting for phy-link connection");
-+		mdelay(2);
-+	}
- 
- 	/* Set the bus number */
- 	reg_write(ohci, OHCI1394_NodeID, 0x0000ffc0);
-[...]
-
-
-------------------------------------------------------------------------
-r322 | hogsberg | 2001-11-08 02:22:03 +0100 (Thu, 08 Nov 2001) | 4 lines
-
-Revert delay after LPS to simple (but working) mdelay.
-Remove ipv4 and ipv6 entries from ohci config rom.
-Skip over local node in nodemgr probe code.
-
-------------------------------------------------------------------------
-
- trunk/ieee1394_core.c |    2 -
- trunk/nodemgr.c       |    2 -
- trunk/ohci1394.c      |   53 +++---------------------------------------
- 3 files changed, 6 insertions(+), 51 deletions(-)
-
-[...]
-@@ -516,12 +516,9 @@
- 	/* After enabling LPS, we need to wait for the connection
- 	 * between phy and link to be established.  This should be
- 	 * signaled by the LPS bit becoming 1, but this happens
--	 * immediately.  Instead we wait for reads from LinkControl to
--	 * give a valid result, i.e. not 0xffffffff. */
--	while (reg_read(ohci, OHCI1394_LinkControlSet) == 0xffffffff) {
--		DBGMSG(ohci->id, "waiting for phy-link connection");
--		mdelay(2);
--	}
-+	 * immediately.  There seems to be no consistent way to wait
-+	 * for this, but 50ms seems to be enough. */
-+	mdelay(50);
- 
- 	/* Set the bus number */
- 	reg_write(ohci, OHCI1394_NodeID, 0x0000ffc0);
-[...]
-
-
-------------------------------------------------------------------------
-r371 | bencollins | 2002-01-18 21:35:46 +0100 (Fri, 18 Jan 2002) | 2 lines
-
-Enable LPS in ohci_soft_reset() and call this right after we map the ohci registers.
-
-------------------------------------------------------------------------
-
- trunk/ohci1394.c |   28 +++++++++++++---------------
- 1 files changed, 13 insertions(+), 15 deletions(-)
-
-Index: trunk/ohci1394.c
-===================================================================
---- trunk/ohci1394.c	(revision 370)
-+++ trunk/ohci1394.c	(revision 371)
-@@ -161,7 +161,7 @@
- printk(level "%s_%d: " fmt "\n" , OHCI1394_DRIVER_NAME, card , ## args)
- 
- static char version[] __devinitdata =
--	"$Revision: 1.90 $ Ben Collins <bcollins@debian.org>";
-+	"$Revision: 1.91 $ Ben Collins <bcollins@debian.org>";
- 
- /* Module Parameters */
- MODULE_PARM(attempt_root,"i");
-@@ -365,6 +365,12 @@
- 		mdelay(1);
- 	}
- 
-+	/* Now reenable LPS, since that's usually what we want after a
-+	 * softreset anyway. Wait 50msec to make sure we have full link
-+	 * enabled.  */
-+	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
-+	mdelay(50);
-+
- 	DBGMSG (ohci->id, "Soft reset finished");
- }
- 
-@@ -487,9 +493,6 @@
- 	spin_lock_init(&ohci->phy_reg_lock);
- 	spin_lock_init(&ohci->event_lock);
-   
--	/* Soft reset */
--	ohci_soft_reset(ohci);
--
- 	/* Put some defaults to these undefined bus options */
- 	buf = reg_read(ohci, OHCI1394_BusOptions);
- 	buf |=  0x60000000; /* Enable CMC and ISC */
-@@ -497,16 +500,6 @@
- 	buf &= ~0x98000000; /* Disable PMC, IRMC and BMC */
- 	reg_write(ohci, OHCI1394_BusOptions, buf);
- 
--	/* Set Link Power Status (LPS) */
--	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
--
--	/* After enabling LPS, we need to wait for the connection
--	 * between phy and link to be established.  This should be
--	 * signaled by the LPS bit becoming 1, but this happens
--	 * immediately.  There seems to be no consistent way to wait
--	 * for this, but 50ms seems to be enough. */
--	mdelay(50);
--
- 	/* Set the bus number */
- 	reg_write(ohci, OHCI1394_NodeID, 0x0000ffc0);
- 
-@@ -2090,9 +2083,14 @@
- 
- 	DBGMSG(ohci->id, "Remapped memory spaces reg 0x%p", ohci->registers);
- 
-+
-+	/* Start off with a softreset, to clear everything to a sane
-+	 * state.  This will also set Link Power State (LPS), which we
-+	 * need in order to start accessing most of the registers.  */
-+	ohci_soft_reset(ohci);
-+
- 	/* determinte the number of available IR and IT contexts right away,
- 	   because they need to be known for alloc_dma_*_ctx() */
--	
- 	ohci->nb_iso_rcv_ctx = 
- 		get_nb_iso_ctx(ohci, OHCI1394_IsoRecvIntMaskSet);
- 	DBGMSG(ohci->id, "%d iso receive contexts available",
-
-
-------------------------------------------------------------------------
-r496 | hogsberg | 2002-05-28 10:15:23 +0200 (Tue, 28 May 2002) | 1 line
-
-Rework initialization to explicitly track progress using state variable.
-------------------------------------------------------------------------
-
- trunk/ohci1394.c |  204 +++++++++++++++++++++--------------------------
- trunk/ohci1394.h |   11 ++
- 2 files changed, 105 insertions(+), 110 deletions(-)
-
-Index: trunk/ohci1394.c
-===================================================================
---- trunk/ohci1394.c	(revision 495)
-+++ trunk/ohci1394.c	(revision 496)
-@@ -360,13 +360,6 @@
- 			break;
- 		mdelay(1);
- 	}
--
--	/* Now reenable LPS, since that's usually what we want after a
--	 * softreset anyway. Wait 50msec to make sure we have full link
--	 * enabled.  */
--	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
--	mdelay(50);
--
- 	DBGMSG (ohci->id, "Soft reset finished");
- }
- 
-@@ -485,6 +478,34 @@
- {
- 	quadlet_t buf;
- 
-+	/* Start off with a soft reset, to clear everything to a sane
-+	 * state. */
-+	ohci_soft_reset(ohci);
-+
-+	/* Now enable LPS, which we need in order to start accessing
-+	 * most of the registers.  In fact, on some cards (ALI M5251),
-+	 * accessing registers in the SClk domain without LPS enabled
-+	 * will lock up the machine.  Wait 50msec to make sure we have
-+	 * full link enabled.  */
-+	reg_write(ohci, OHCI1394_HCControlSet, 0x00080000);
-+	mdelay(50);
-+
-+	/* Determine the number of available IR and IT contexts. */
-+	ohci->nb_iso_rcv_ctx =
-+		get_nb_iso_ctx(ohci, OHCI1394_IsoRecvIntMaskSet);
-[...]
+Stefan Richter:
+    ieee1394: raw1394: arm functions slept in atomic context
+    ieee1394: sbp2: enable auto spin-up for all SBP-2 devices
+    MAINTAINERS: updates to IEEE 1394 subsystem maintainership
+    ieee1394: ohci1394: check for errors in suspend or resume
+    ieee1394: ohci1394: more obvious endianess handling
+    ieee1394: ohci1394: fix endianess bug in debug message
+    ieee1394: sbp2: don't prefer MODE SENSE 10
+    ieee1394: nodemgr: grab class.subsys.rwsem in nodemgr_resume_ne
+    ieee1394: nodemgr: fix rwsem recursion
+    ieee1394: sbp2: more help in Kconfig
+    ieee1394: sbp2: prevent rare deadlock in shutdown
+    ieee1394: sbp2: update includes
+    ieee1394: sbp2: better handling of transport errors
+    ieee1394: sbp2: recheck node generation in sbp2_update
+    ieee1394: sbp2: safer agent reset in error handlers
+    ieee1394: sbp2: handle "sbp2util_node_write_no_wait failed"
+    ieee1394: safer definition of empty macros
+    ieee1394: sbp2: convert sbp2util_down_timeout to waitqueue
+    ieee1394: sbp2: more checks of status block
+    ieee1394: sbp2: safer initialization of status fifo
+    ieee1394: sbp2: optimize DMA direction of command ORBs
+    ieee1394: sbp2: discard return value of sbp2_link_orb_command
+    ieee1394: sbp2: safer last_orb and next_ORB handling
+    ieee1394: remove #include <asm/semaphore.h>
+    ieee1394: shrink tlabel pools, remove tpool semaphores
+    [PATCH] ieee1394: fix kerneldoc of hpsb_alloc_host
+    [PATCH] ieee1394: nodemgr: convert nodemgr_serialize semaphore to mutex
+    [PATCH] ieee1394: nodemgr: switch to kthread api, replace reset semaphore
+    [PATCH] ieee1394: nodemgr: make module parameter ignore_drivers writable
+    [PATCH] ieee1394: nodemgr: do not spawn kernel_thread for sysfs rescan
+    [PATCH] ieee1394: nodemgr: remove unnecessary includes
+    [PATCH] ieee1394: raw1394: remove redundant counting semaphore
+    [PATCH] ieee1394: dv1394: sem2mutex conversion
+    [PATCH] ieee1394: clean up declarations of hpsb_*_config_rom
+    [PATCH] ieee1394: remove unused macros HPSB_PANIC and HPSB_TRACE
+    [PATCH] ieee1394: remove redundant code from ieee1394_hotplug.h
+    [PATCH] ieee1394: update #include directives in midlayer header files
+    [PATCH] ieee1394: coding style and comment fixes in midlayer header files
+    [PATCH] ieee1394: replace __inline__ by inline
+    [PATCH] ieee1394: skip dummy loop in build_speed_map
+    [PATCH] ieee1394: fix calculation of csr->expire
+    [PATCH] ieee1394: fix cosmetic problem in speed probe
 
 -- 
 Stefan Richter
--=====-=-==- =--= ====-
+-=====-=-==- =--= ===--
 http://arcgraph.de/sr/
 
 
