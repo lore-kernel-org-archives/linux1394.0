@@ -1,36 +1,55 @@
-From: Alistair John Strachan <s0348365@sms.ed.ac.uk>
+Date: Fri, 6 Oct 2006 20:33:17 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: ohci1394 regression in 2.6.19-rc1
-Date: Fri, 6 Oct 2006 23:52:54 +0100
+In-Reply-To: <45268FB1.6080605@s5r6.in-berlin.de>
+Message-ID: <tkrat.9af0ae80a84cddfa@s5r6.in-berlin.de>
 References: <Pine.LNX.4.64.0610042017340.3952@g5.osdl.org>
+	<200610052132.11544.s0348365@sms.ed.ac.uk>
+	<4525842F.3040109@s5r6.in-berlin.de>
+	<200610052337.17805.s0348365@sms.ed.ac.uk>
+	<452593AC.3000406@s5r6.in-berlin.de>
+	<45266042.4060107@s5r6.in-berlin.de>
 	<45268FB1.6080605@s5r6.in-berlin.de>
-	<tkrat.9af0ae80a84cddfa@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.9af0ae80a84cddfa@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200610062352.54501.s0348365@sms.ed.ac.uk>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Alistair John Strachan <s0348365@sms.ed.ac.uk>
 Cc: Linus Torvalds <torvalds@osdl.org>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-On Friday 06 October 2006 19:33, Stefan Richter wrote:
-> Alistair, could you please test the following one-liner on top of
-> 2.6.19-rc1?
+Alistair, could you please test the following one-liner on top of
+2.6.19-rc1?
 
-Thanks Stefan, this fixes everything.
+-----------------
 
-I'm puzzled and annoyed that I wasn't able to observe the same behaviour you 
-were with the mentioned patches reverted, I'm certain I did it correctly.. 
-just as well you tried it.
+Date: Fri, 6 Oct 2006 19:49:52 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: ieee1394: nodemgr: fix startup of knodemgrd
 
--- 
-Cheers,
-Alistair.
+Revert a thinko in commit d2f119fe319528da8c76a1107459d6f478cbf28c:
+When knodemgrd starts, it needs to sleep until host->generation was
+incremented above its initial value of 0.  My wrong logic caused it to
+start sending requests when the bus wasn't completely ready.  Seen as
+"AT dma reset ctx=0, aborting transmission" messages in 2.6.19-rc1.
 
-Final year Computer Science undergraduate.
-1F2 55 South Clerk Street, Edinburgh, UK.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.c	2006-10-06 19:20:00.000000000 +0200
++++ linux/drivers/ieee1394/nodemgr.c	2006-10-06 19:26:28.000000000 +0200
+@@ -1614,7 +1614,7 @@ static int nodemgr_host_thread(void *__h
+ {
+ 	struct host_info *hi = (struct host_info *)__hi;
+ 	struct hpsb_host *host = hi->host;
+-	unsigned int g, generation = get_hpsb_generation(host) - 1;
++	unsigned int g, generation = 0;
+ 	int i, reset_cycles = 0;
+ 
+ 	/* Setup our device-model entries */
+
+
 
 
 
