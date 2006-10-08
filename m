@@ -1,66 +1,49 @@
-Date: Thu, 12 Oct 2006 10:37:26 -0400
-From: Will Simoneau <simoneau@ele.uri.edu>
-Subject: Re: [sparc64] 2.6.18 unaligned accesses in eth1394
-Message-ID: <20061012143726.GD21243@ele.uri.edu>
-References: <20061005211543.GA18539@ele.uri.edu>
-	<20061009.183607.63736982.davem@davemloft.net>
-	<20061010132943.GB18539@ele.uri.edu>
-	<20061010.151751.90998930.davem@davemloft.net>
+Message-ID: <4528BD47.5030509@free.fr>
+Date: Sun, 08 Oct 2006 10:56:39 +0200
+From: matthieu castet <castet.matthieu@free.fr>
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="76DTJ5CE0DCVQemd"
-Content-Disposition: inline
-In-Reply-To: <20061010.151751.90998930.davem@davemloft.net>
+Subject: Re: 2.6.19-rc1: known regressions (v2)
+References: <Pine.LNX.4.64.0610042017340.3952@g5.osdl.org>
+	<20061007214620.GB8810@stusta.de>
+In-Reply-To: <20061007214620.GB8810@stusta.de>
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Miller <davem@davemloft.net>
-Cc: sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Adrian Bunk <bunk@stusta.de>
+Cc: alsa-devel@alsa-project.org, Thierry Vignaud <tvignaud@mandriva.com>, fastboot@osdl.org, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Torsten Kaiser <kernel@bardioc.dyndns.org>, ak@suse.de, linux-ide@vger.kernel.org, Vivek Goyal <vgoyal@in.ibm.com>, Pavel Machek <pavel@ucw.cz>, linux1394-devel@lists.sourceforge.net, linux-usb-devel@lists.sourceforge.net, Steve Fox <drfickle@us.ibm.com>, Andreas Schwab <schwab@suse.de>, Magnus Damm <magnus.damm@gmail.com>, Alistair John Strachan <s0348365@sms.ed.ac.uk>, linux-acpi@vger.kernel.org, Mel Gorman <mel@skynet.ie>, "Michael S. Tsirkin" <mst@mellanox.co.il>, jgarzik@pobox.com, Prakash Punnoor <prakash@punnoor.de>, len.brown@intel.com, Olaf Hering <olaf@aepfle.de>, linux-pm@osdl.org, Trond Myklebust <Trond.Myklebust@netapp.com>, Alex Romosan <romosan@sycorax.lbl.gov>, Linus Torvalds <torvalds@osdl.org>, Dave Kleikamp <shaggy@austin.ibm.com>, Antonino Daplas <adaplas@pol.net>, perex@suse.cz, discuss@x86-64.org, linux-fbdev-devel@lists.sourceforge.net, linuxppc-dev@ozlabs.org, netdev@vger.kernel.org, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, Jens Axboe <axboe@oracle.com>, Sukadev Bhattiprolu <sukadev@us.ibm.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, ebiederm@xmission.com, Ernst Herzberg <list-lkml@net4u.de>
 
---76DTJ5CE0DCVQemd
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Hi,
 
-On 15:17 Tue 10 Oct     , David Miller wrote:
-> From: Will Simoneau <simoneau@ele.uri.edu>
-> Date: Tue, 10 Oct 2006 09:29:43 -0400
->=20
-> > I still get:
-> >=20
-> > Kernel unaligned access at TPC[10162164] ether1394_reset_priv+0x2c/0xe0=
- [eth1394]
-> > Kernel unaligned access at TPC[10163148] ether1394_data_handler+0xdd0/0=
-x1060 [eth1394]
-> >=20
-> > The second one triggers on every packet received, the first only trigge=
-rs once in a while.
-> >=20
-> > If you want more gdb info or a disassembly just ask.
->=20
-> Hmmm, can you do me a favor?  Build ieee1394 and eth1394 statically
-> into your kernel, reproduce, and post the kernel log messages
-> and the vmlinux image somewhere where I can fetch them.
->=20
-> I should be able to fix this once I have that.
->=20
-> Thanks a lot.
+Adrian Bunk wrote:
+> This email lists some known regressions in 2.6.19-rc1 compared to 2.6.18
+> that are not yet fixed Linus' tree.
+> 
+> If you find your name in the Cc header, you are either submitter of one
+> of the bugs, maintainer of an affectected subsystem or driver, a patch
+> of you was declared guilty for a breakage or I'm considering you in any
+> other way possibly involved with one or more of these issues.
+> 
+> Due to the huge amount of recipients, please trim the Cc when answering.
+> 
+> 
 
-This will be difficult as the machine in question isn't one I want to
-reboot too often. The running kernel and modules are compiled with debug
-info, though; if I send you the relevant .o files will that help?
+> 
+> Subject    : ueagle-atm Oops
+> References : http://lkml.org/lkml/2006/10/6/390
+> Submitter  : Ernst Herzberg <list-lkml@net4u.de>
+> Handled-By : Matthieu Castet <castet.matthieu@free.fr>
+> Status     : unknown
+> 
+> 
+Guilty     :
+http://www.kernel.org/git/gitweb.cgi?p=linux/kernel/git/torvalds/linux-2.6.git;a=commitdiff;h=e7ccdfec087f02930c5cdc81143d4a045ae8d361
 
---76DTJ5CE0DCVQemd
-Content-Type: application/pgp-signature
-Content-Disposition: inline
+Patch available at 
+https://mail.gna.org/public/ueagleatm-dev/2006-10/msg00022.html , but 
+some cleaning is need (I wasn't aware of "USB: fix __must_check warnings 
+in drivers/usb/atm/" patch).
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.5 (GNU/Linux)
-
-iD8DBQFFLlMmLYBaX8VDLLURAuNAAKCATrgdjdySNlWjaZ02vhUfBI1r3gCgi+Uz
-k4DFen7DOnHjJjBkeBo2ORw=
-=tvSH
------END PGP SIGNATURE-----
-
---76DTJ5CE0DCVQemd--
+Matthieu
 
 
 
