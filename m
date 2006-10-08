@@ -1,51 +1,72 @@
-Date: Tue, 10 Oct 2006 21:11:43 +0200 (CEST)
+Date: Sun, 8 Oct 2006 13:10:27 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.19-rc1 1/3] ieee1394: lock smaller region by
-	host_num_alloc mutex
-In-Reply-To: <452B979C.9030001@garzik.org>
-Message-ID: <tkrat.f3f45c410340f9b2@s5r6.in-berlin.de>
-References: <20061010064805.GA21310@havoc.gtf.org>
-	<452B5BEE.4050407@s5r6.in-berlin.de> <452B979C.9030001@garzik.org>
+Subject: [GIT PULL] ieee1394 update (was 2.6.19-rc1: known regressions (v2))
+In-Reply-To: <20061007214620.GB8810@stusta.de>
+Message-ID: <tkrat.6f789c8fb76aa7c3@s5r6.in-berlin.de>
+References: <Pine.LNX.4.64.0610042017340.3952@g5.osdl.org>
+	<20061007214620.GB8810@stusta.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, Jeff Garzik <jeff@garzik.org>
+To: Linus Torvalds <torvalds@osdl.org>
+Cc: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Alistair John Strachan <s0348365@sms.ed.ac.uk>, Adrian Bunk <bunk@stusta.de>
 
-We need the mutex only around the iteration over existing hosts.
+Adrian Bunk wrote:
+> This email lists some known regressions in 2.6.19-rc1 compared to 2.6.18
+> that are not yet fixed Linus' tree.
+[...]
+> Subject    : strange ieee1394 messages
+> References : http://lkml.org/lkml/2006/10/5/154
+> Submitter  : "Alistair John Strachan" <s0348365@sms.ed.ac.uk>
+> Guilty     : Stefan Richter <stefanr@s5r6.in-berlin.de>
+>              commit d2f119fe319528da8c76a1107459d6f478cbf28c
+> Handled-By : Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Patch      : http://lkml.org/lkml/2006/10/6/235
+> Status     : harmless, patch available
+
+
+Linus, please pull from the upstream-linus branch at
+
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git upstream-linus
+
+to receive the following patch...
+
+Stefan Richter:
+      ieee1394: nodemgr: fix startup of knodemgrd
+
+ drivers/ieee1394/nodemgr.c |    2 +-
+ 1 files changed, 1 insertions(+), 1 deletions(-)
+
+...or just apply it from this mail.
+
+
+Date: Fri, 6 Oct 2006 19:49:52 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: ieee1394: nodemgr: fix startup of knodemgrd
+
+Revert a thinko in commit d2f119fe319528da8c76a1107459d6f478cbf28c:
+When knodemgrd starts, it needs to sleep until host->generation was
+incremented above its initial value of 0.  My wrong logic caused it to
+start sending requests when the bus wasn't completely ready.  Seen as
+"AT dma reset ctx=0, aborting transmission" messages in 2.6.19-rc1.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-This prepares hosts.c for the following patch which adds checks of
-driver core errors.
-
-Index: linux-2.6.19-rc1/drivers/ieee1394/hosts.c
+Index: linux/drivers/ieee1394/nodemgr.c
 ===================================================================
---- linux-2.6.19-rc1.orig/drivers/ieee1394/hosts.c	2006-10-10 19:06:06.000000000 +0200
-+++ linux-2.6.19-rc1/drivers/ieee1394/hosts.c	2006-10-10 19:07:36.000000000 +0200
-@@ -156,10 +156,9 @@ struct hpsb_host *hpsb_alloc_host(struct
- 	h->speed_map = (u8 *)(h->csr.speed_map + 2);
+--- linux.orig/drivers/ieee1394/nodemgr.c	2006-10-06 19:20:00.000000000 +0200
++++ linux/drivers/ieee1394/nodemgr.c	2006-10-06 19:26:28.000000000 +0200
+@@ -1614,7 +1614,7 @@ static int nodemgr_host_thread(void *__h
+ {
+ 	struct host_info *hi = (struct host_info *)__hi;
+ 	struct hpsb_host *host = hi->host;
+-	unsigned int g, generation = get_hpsb_generation(host) - 1;
++	unsigned int g, generation = 0;
+ 	int i, reset_cycles = 0;
  
- 	mutex_lock(&host_num_alloc);
--
- 	while (nodemgr_for_each_host(&hostnum, alloc_hostnum_cb))
- 		hostnum++;
--
-+	mutex_unlock(&host_num_alloc);
- 	h->id = hostnum;
- 
- 	memcpy(&h->device, &nodemgr_dev_template_host, sizeof(h->device));
-@@ -174,8 +173,6 @@ struct hpsb_host *hpsb_alloc_host(struct
- 	class_device_register(&h->class_dev);
- 	get_device(&h->device);
- 
--	mutex_unlock(&host_num_alloc);
--
- 	return h;
- }
- 
+ 	/* Setup our device-model entries */
 
 
 
