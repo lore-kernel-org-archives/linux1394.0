@@ -1,39 +1,26 @@
-Message-ID: <452CE492.2080607@s5r6.in-berlin.de>
-Date: Wed, 11 Oct 2006 14:33:22 +0200
+Message-ID: <452CD7E1.7090301@s5r6.in-berlin.de>
+Date: Wed, 11 Oct 2006 13:39:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [sparc64] 2.6.18 unaligned accesses in eth1394
-References: <20061005211543.GA18539@ele.uri.edu>	<20061009.183607.63736982.davem@davemloft.net>	<20061010132943.GB18539@ele.uri.edu>
-	<20061010.151751.90998930.davem@davemloft.net>
-In-Reply-To: <20061010.151751.90998930.davem@davemloft.net>
+Subject: Re: RFC: raw1394 security sandbox patch
+References: <200609241701.23365.dan@dennedy.org>
+	<4518E697.5050503@s5r6.in-berlin.de>
+	<200609270026.30176.dan@dennedy.org>
+	<451AAF5A.50303@s5r6.in-berlin.de>
+	<452CCF5C.2000306@s5r6.in-berlin.de>
+	<452CD289.50002@s5r6.in-berlin.de>
+In-Reply-To: <452CD289.50002@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Miller <davem@davemloft.net>
-Cc: sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, simoneau@ele.uri.edu
+To: Dan Dennedy <dan@dennedy.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On 10/11/2006 12:17 AM, David Miller wrote:
-> From: Will Simoneau <simoneau@ele.uri.edu>
-> Date: Tue, 10 Oct 2006 09:29:43 -0400
-> 
->> I still get:
->> 
->> Kernel unaligned access at TPC[10162164] ether1394_reset_priv+0x2c/0xe0 [eth1394]
->> Kernel unaligned access at TPC[10163148] ether1394_data_handler+0xdd0/0x1060 [eth1394]
->> 
->> The second one triggers on every packet received, the first only triggers once in a while.
->> 
->> If you want more gdb info or a disassembly just ask.
-> 
-> Hmmm, can you do me a favor?  Build ieee1394 and eth1394 statically
-> into your kernel, reproduce, and post the kernel log messages
-> and the vmlinux image somewhere where I can fetch them.
-> 
-> I should be able to fix this once I have that.
-> 
-> Thanks a lot.
+I wrote:
+>    - a remove callback which clears flags in bm1 and bm2
 
-Please keep linux1394-devel informed too. (Now added to Cc list.)
+Multi-unit nodes which switch individual units on and off separately
+would need special attention...
 -- 
 Stefan Richter
 -=====-=-==- =-=- -=-==
