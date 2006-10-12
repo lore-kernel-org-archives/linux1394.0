@@ -1,29 +1,40 @@
-Date: Fri, 13 Oct 2006 11:31:54 +0200
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-Message-ID: <20061013093154.229250@gmx.net>
-MIME-Version: 1.0
-Subject: HOWTO implement 800mb iso support ?
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: 8bit
+Date: Thu, 12 Oct 2006 14:34:42 -0700 (PDT)
+Message-Id: <20061012.143442.105431995.davem@davemloft.net>
+Subject: Re: [sparc64] 2.6.18 unaligned accesses in eth1394
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <20061012143726.GD21243@ele.uri.edu>
+References: <20061010132943.GB18539@ele.uri.edu>
+	<20061010.151751.90998930.davem@davemloft.net>
+	<20061012143726.GD21243@ele.uri.edu>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: simoneau@ele.uri.edu
+Cc: sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+From: Will Simoneau <simoneau@ele.uri.edu>
+Date: Thu, 12 Oct 2006 10:37:26 -0400
 
-is 800mbit currently supported for isochronous receiving/sending ?
-(AFAIK it isn't, please correct me if I'm wrong).
-At 800 mbit the packets can be bigger than 4KB. I remember vaguely that the 4 Kb correspond to the page size.
+> This will be difficult as the machine in question isn't one I want to
+> reboot too often. The running kernel and modules are compiled with debug
+> info, though; if I send you the relevant .o files will that help?
 
-I might have some time in the next weeks to work on this.
-So, can somebody give me some pointers what needs to be done to implement 800mbit iso support in the drivers ?
-For instance which files are affected, which problems are to expect etc.
+The reason I asked for it in the image is because I want to tell gdb
+"x/10i 0xZZZZZ" using the exact program counters in the dumps and get
+exactly the instruction that is faulting.
 
-Thanks for any pointers 
-Alex
+That is very difficult with modules since they can get loaded at any
+address, and the gdb listings you provided with those symbol-relative
+addresses were non-sensible, and that's why I can't match the true
+cause up right now.
 
--- 
-GMX DSL-Flatrate 0,- Euro* - Überall, wo DSL verfügbar ist!
-NEU: Jetzt bis zu 16.000 kBit/s! http://www.gmx.net/de/go/dsl
+So whilst I can try with a module image, you'd have to do things like
+tell me exactly what is the base address of the loaded kernel module
+at the time of the message trigger and other non-trivial stuff like
+that to get me the debugging info I want to fix this.
+
+Thanks.
 
 
 
