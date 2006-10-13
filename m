@@ -1,84 +1,48 @@
-Message-ID: <45354696.9080203@s5r6.in-berlin.de>
-Date: Tue, 17 Oct 2006 23:09:42 +0200
+Message-ID: <452FFF41.3000702@s5r6.in-berlin.de>
+Date: Fri, 13 Oct 2006 23:04:01 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: RFC: raw1394 security sandbox patch
-References: <200609241701.23365.dan@dennedy.org>
-	<4518E697.5050503@s5r6.in-berlin.de>
-	<200609270026.30176.dan@dennedy.org>
-	<451AAF5A.50303@s5r6.in-berlin.de>
-In-Reply-To: <451AAF5A.50303@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: HOWTO implement 800mb iso support ?
+References: <20061013093154.229250@gmx.net>
+In-Reply-To: <20061013093154.229250@gmx.net>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote on 2006-09-27:
-[deny asynchronous (write) access to SBP-2 target CSRs]
-> So it all comes with costs. Therefore a security-wise weaker but simpler
-> to code static check shouldn't be ruled out yet. I will probably need a
-> few days until I can check the SBP-2 target agents' address spaces
-> around here.
+Alexander Neundorf wrote:
+> is 800mbit currently supported for isochronous receiving/sending ?
+> (AFAIK it isn't, please correct me if I'm wrong).
 
-Here we go.
+I think the speed itself is supported, but I may be wrong either.
 
-SBP-2 reserves 8 bytes for the management agent register and 32 bytes
-for the fetch agent registers (command block registers) per logical
-unit. SBP-3 reserves 64 bytes for the fetch agent registers plus space
-for the fast_start register, again per logical unit. I read that some
-Oxford SBP-2 bridges implement SBP-3's fast_start register but I didn't
-find it on my devices.
+> At 800 mbit the packets can be bigger than 4KB. I remember vaguely
+> that the 4 Kb correspond to the page size.
 
-Although I am referring to chip types, the actual locations of CSRs
-depend of course on firmware.
+Ohci1394 currently requires packet size including headers <= PAGE_SIZE.
+IIRC this is already an issue with maximum-sized isochronous packets at
+S400 on architectures with PAGE_SIZE == 4096. It is also an issue with
+asynchronous packets at S800, except for the physical request unit which
+does not involve ohci1394's receive DMAs or transmit DMAs. Eth1394 and
+sbp2 both have workarounds for this limitation, i.e. they avoid packets
+that are too large for ohci1394's buffers.
 
-INIC-2430F:
-	management agent register:  fffff0010020
-	fetch agent registers:      fffff0010000
+> I might have some time in the next weeks to work on this.
+> So, can somebody give me some pointers what needs to be done to
+> implement 800mbit iso support in the drivers ?
+> For instance which files are affected, which problems are to expect
+> etc.
 
-INIC-2430L, two LUs:
-	management agent register:  fffff0010020
-	fetch agent registers:      fffff0010000
-	management agent register:  fffff0010020
-	fetch agent registers:      fffff0010040
+I think it is solely a problem in ohci1394. But there may be issues
+lurking in higher levels which turn up only after ohci1394 is extended
+to support larger packets.
 
-OXFW911:
-	management agent register:  fffff0030000
-	fetch agent registers:      fffff0100000
-
-OXFW912:
-	management agent register:  fffff0030000
-	fetch agent registers:      fffff0100000
-
-OXUF922:
-	management agent register:  fffff0030000
-	fetch agent registers:      fffff0100000
-
-PL-3507:
-	management agent register:  fffff0010000
-	fetch agent registers:      fffff0010020
-
-Symbios/LSI(?) bridge in an older CD-RW:
-	management agent register:  fffff0030000
-	fetch agent registers:      fffff0010000
-
-Symbios(?) bridge in another older CD-RW:
-	management agent register:  fffff0030000
-	fetch agent registers:      fffff0010000
-
-TSB42AA9:
-	management agent register:  fffff0010000
-	fetch agent registers:      fffff0010020
-
-TSB42AA9A:
-	management agent register:  fffff0010000
-	fetch agent registers:      fffff0010020
-
-Quite a mixed bag.
+Alas I can't give further advice on ohci1394's limitations. Have a look
+at how it accesses its buffers.
 -- 
 Stefan Richter
--=====-=-==- =-=- =---=
+-=====-=-==- =-=- -==-=
 http://arcgraph.de/sr/
 
 
