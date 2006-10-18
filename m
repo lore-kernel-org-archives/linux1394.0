@@ -1,10 +1,10 @@
 Subject: Re: [Freebob-devel] [ANN] FreeBoB 1.0 released - Firewire Audio
 	for Linux
-From: "Leonard \"paniq\" Ritter" <paniq@gmx.net>
+From: "Leonard \"paniq\" Ritter" <paniq@panic.org>
 In-Reply-To: <45363352.5050705@joow.be>
 References: <45363352.5050705@joow.be>
-Date: Wed, 18 Oct 2006 16:30:36 +0200
-Message-Id: <1161181836.5475.5.camel@localhost>
+Date: Wed, 18 Oct 2006 16:29:41 +0200
+Message-Id: <1161181781.5475.3.camel@localhost>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
