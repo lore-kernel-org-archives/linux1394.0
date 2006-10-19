@@ -1,116 +1,37 @@
+Subject: Re: Unnecessary BKL contention in video1394
 From: Daniel Drake <ddrake@brontes3d.com>
-Subject: [PATCH] video1394: remove BKL contention
-Message-Id: <20061020135601.49CAA7B40A0@zog.reactivated.net>
-Date: Fri, 20 Oct 2006 14:56:01 +0100 (BST)
+In-Reply-To: <45378D59.4060200@s5r6.in-berlin.de>
+References: <1161203487.28713.8.camel@systems03.lan.brontes3d.com>
+	<45369E69.30007@s5r6.in-berlin.de>
+	<1161263978.2845.6.camel@systems03.lan.brontes3d.com>
+	<200610191527.42802.ak@suse.de>  <45378D59.4060200@s5r6.in-berlin.de>
+Date: Thu, 19 Oct 2006 11:31:01 -0400
+Message-Id: <1161271861.2845.12.camel@systems03.lan.brontes3d.com>
+Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Andi Kleen <ak@suse.de>, linux-kernel@vger.kernel.org
 
-video1394 does not need to take the BKL. The data structures shared between
-file_operations and interrupts are already protected through context-specific
-spinlocks.
+On Thu, 2006-10-19 at 16:36 +0200, Stefan Richter wrote:
+> Thanks for the info. Daniel, do you want to resend a signed-off patch?
+> And __video1394_ioctl and its wrapper video1394_ioctl can certainly be
+> merged then.
 
-The only other danger is video1394_release() being called during another
-operation, however this cannot happen because release is only ever invoked
-when the last thread has closed the fd.
+Yep, I had already made that change locally. I will run it overnight on
+several cameras just to be sure, and will send a patch tomorrow.
 
-Signed-off-by: Daniel Drake <ddrake@brontes3d.com>
+I also did some more investigation and straightened out my knowledge of
+file_operations: release() can never be called while inside a read() or
+ioctl(): This would imply that separate threads are in use, and the
+driver's release() function is not called until *all* threads have
+closed the fd.  In other words I'm now much more confident that this
+patch is not removing any necessary locking.
 
-Index: linux/drivers/ieee1394/video1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/video1394.c
-+++ linux/drivers/ieee1394/video1394.c
-@@ -714,8 +714,8 @@ static inline unsigned video1394_buffer_
- 	return ret;
- }
- 
--static int __video1394_ioctl(struct file *file,
--			     unsigned int cmd, unsigned long arg)
-+static long video1394_ioctl(struct file *file,
-+			   unsigned int cmd, unsigned long arg)
- {
- 	struct file_ctx *ctx = (struct file_ctx *)file->private_data;
- 	struct ti_ohci *ohci = ctx->ohci;
-@@ -1158,15 +1158,6 @@ static int __video1394_ioctl(struct file
- 	}
- }
- 
--static long video1394_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
--{
--	int err;
--	lock_kernel();
--	err = __video1394_ioctl(file, cmd, arg);
--	unlock_kernel();
--	return err;
--}
--
- /*
-  *	This maps the vmalloced and reserved buffer to user space.
-  *
-@@ -1179,17 +1170,14 @@ static long video1394_ioctl(struct file 
- static int video1394_mmap(struct file *file, struct vm_area_struct *vma)
- {
- 	struct file_ctx *ctx = (struct file_ctx *)file->private_data;
--	int res = -EINVAL;
- 
--	lock_kernel();
- 	if (ctx->current_ctx == NULL) {
- 		PRINT(KERN_ERR, ctx->ohci->host->id,
- 				"Current iso context not set");
--	} else
--		res = dma_region_mmap(&ctx->current_ctx->dma, file, vma);
--	unlock_kernel();
-+		return -EINVAL;
-+	}
- 
--	return res;
-+	return dma_region_mmap(&ctx->current_ctx->dma, file, vma);
- }
- 
- static unsigned int video1394_poll(struct file *file, poll_table *pt)
-@@ -1200,14 +1188,12 @@ static unsigned int video1394_poll(struc
- 	struct dma_iso_ctx *d;
- 	int i;
- 
--	lock_kernel();
- 	ctx = file->private_data;
- 	d = ctx->current_ctx;
- 	if (d == NULL) {
- 		PRINT(KERN_ERR, ctx->ohci->host->id,
- 				"Current iso context not set");
--		mask = POLLERR;
--		goto done;
-+		return POLLERR;
- 	}
- 
- 	poll_wait(file, &d->waitq, pt);
-@@ -1220,8 +1206,6 @@ static unsigned int video1394_poll(struc
- 		}
- 	}
- 	spin_unlock_irqrestore(&d->lock, flags);
--done:
--	unlock_kernel();
- 
- 	return mask;
- }
-@@ -1257,7 +1241,6 @@ static int video1394_release(struct inod
- 	struct list_head *lh, *next;
- 	u64 mask;
- 
--	lock_kernel();
- 	list_for_each_safe(lh, next, &ctx->context_list) {
- 		struct dma_iso_ctx *d;
- 		d = list_entry(lh, struct dma_iso_ctx, link);
-@@ -1278,7 +1261,6 @@ static int video1394_release(struct inod
- 	kfree(ctx);
- 	file->private_data = NULL;
- 
--	unlock_kernel();
- 	return 0;
- }
- 
+Daniel
+
+
 
 
 
