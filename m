@@ -1,37 +1,62 @@
-Date: Sat, 21 Oct 2006 01:22:36 +0200 (CEST)
+Date: Fri, 20 Oct 2006 21:01:58 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/2] ieee1394: nodemgr: small fix after sysfs errors patch
-In-Reply-To: <tkrat.e44d79b8aa1375e5@s5r6.in-berlin.de>
-Message-ID: <tkrat.ba1b3dce91ef3fc9@s5r6.in-berlin.de>
-References: <20061010064805.GA21310@havoc.gtf.org>
-	<452B5BEE.4050407@s5r6.in-berlin.de> <452B979C.9030001@garzik.org>
-	<tkrat.f3f45c410340f9b2@s5r6.in-berlin.de>
-	<tkrat.1904a2df7d282ffa@s5r6.in-berlin.de>
-	<tkrat.e44d79b8aa1375e5@s5r6.in-berlin.de>
+Subject: [PATCH] dv1394: remove BKL contention
+Message-ID: <tkrat.8f1902e45fb313b4@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-One hunk in "ieee1394: handle sysfs errors" was wrong.
+Purges the one remaining call to lock_kernel() from the 1394 subsystem.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Index: linux/drivers/ieee1394/nodemgr.c
+Index: linux/drivers/ieee1394/dv1394.c
 ===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c	2006-10-21 00:50:11.000000000 +0200
-+++ linux/drivers/ieee1394/nodemgr.c	2006-10-21 00:56:06.000000000 +0200
-@@ -1232,7 +1232,7 @@ int hpsb_register_protocol(struct hpsb_p
- 	if (!ret)
- 		nodemgr_create_drv_files(driver);
+--- linux.orig/drivers/ieee1394/dv1394.c	2006-10-20 20:54:33.000000000 +0200
++++ linux/drivers/ieee1394/dv1394.c	2006-10-20 20:55:03.000000000 +0200
+@@ -1536,27 +1536,20 @@ static ssize_t dv1394_read(struct file *
  
--	return 0;
-+	return ret;
+ static long dv1394_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ {
+-	struct video_card *video;
++	struct video_card *video = file_to_video_card(file);
+ 	unsigned long flags;
+ 	int ret = -EINVAL;
+ 	void __user *argp = (void __user *)arg;
+ 
+ 	DECLARE_WAITQUEUE(wait, current);
+ 
+-	lock_kernel();
+-	video = file_to_video_card(file);
+-
+ 	/* serialize this to prevent multi-threaded mayhem */
+ 	if (file->f_flags & O_NONBLOCK) {
+-		if (!mutex_trylock(&video->mtx)) {
+-			unlock_kernel();
++		if (!mutex_trylock(&video->mtx))
+ 			return -EAGAIN;
+-		}
+ 	} else {
+-		if (mutex_lock_interruptible(&video->mtx)) {
+-			unlock_kernel();
++		if (mutex_lock_interruptible(&video->mtx))
+ 			return -ERESTARTSYS;
+-		}
+ 	}
+ 
+ 	switch(cmd)
+@@ -1780,7 +1773,6 @@ static long dv1394_ioctl(struct file *fi
+ 
+  out:
+ 	mutex_unlock(&video->mtx);
+-	unlock_kernel();
+ 	return ret;
  }
  
- void hpsb_unregister_protocol(struct hpsb_protocol_driver *driver)
 
 
 
