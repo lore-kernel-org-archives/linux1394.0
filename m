@@ -1,146 +1,365 @@
-Date: Sun, 22 Oct 2006 17:45:33 +0200 (CEST)
+Date: Sun, 22 Oct 2006 16:16:27 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [rfc patch] ieee1394: nodemgr: revise semaphore protection of
-	driver core data
-In-Reply-To: <tkrat.2407a13c0fa37837@s5r6.in-berlin.de>
-Message-ID: <tkrat.dc92ad51062d41bb@s5r6.in-berlin.de>
-References: <tkrat.2407a13c0fa37837@s5r6.in-berlin.de>
+Subject: [rfc patch] ieee1394: nodemgr: revise semaphore protection of driver
+	core data
+Message-ID: <tkrat.2407a13c0fa37837@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Dave Jones <davej@redhat.com>, Ben Collins <bcollins@ubuntu.com>, Greg KH <gregkh@suse.de>, linux-kernel@vger.kernel.org
+To: Ben Collins <bcollins@ubuntu.com>, Greg KH <gregkh@suse.de>
+Cc: Dave Jones <davej@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote:
-...
->  - nodemgr_remove_uds() iterated over nodemgr_ud_class.children without
->    proper protection.  This was never observed as a bug since the code
->    is usually only accessed by knodemgrd.  All knodemgrds are currently
->    globally serialized.  But userspace can trigger this code too by
->    writing to /sys/bus/ieee1394/destroy_node.
-...
->  static void nodemgr_remove_uds(struct node_entry *ne)
->  {
-> -	struct class_device *cdev, *next;
-> -	struct unit_directory *ud;
-> +	struct class_device *cdev;
-> +	struct unit_directory *ud, **unreg;
-> +	size_t i, count;
->  
-> -	list_for_each_entry_safe(cdev, next, &nodemgr_ud_class.children, node) {
-> -		ud = container_of(cdev, struct unit_directory, class_dev);
-> +	/*
-> +	 * This is awkward:
-> +	 * Iteration over nodemgr_ud_class.children has to be protected by
-> +	 * nodemgr_ud_class.sem, but class_device_unregister() will eventually
-> +	 * take nodemgr_ud_class.sem too. Therefore store all uds to be
-> +	 * unregistered in a temporary array, release the semaphore, and then
-> +	 * unregister the uds.
-> +	 *
-> +	 * Since nodemgr_remove_uds can also run in other contexts than the
-> +	 * knodemgrds (which are currently globally serialized), protect the
-> +	 * gap after release of the semaphore by nodemgr_serialize_remove_uds.
-> +	 */
-...
+ - The list "struct class.children" is supposed to be protected by
+   class.sem, not by class.subsys.rwsem.
 
-Hmm. This worked with a few devices. I now tried one with a problematic
-firmware and it didn't work so well. (I don't know if this is actually
-related to the firmware. Or maybe it doesn't even have anything to do
-with this patch.)
+ - nodemgr_remove_uds() iterated over nodemgr_ud_class.children without
+   proper protection.  This was never observed as a bug since the code
+   is usually only accessed by knodemgrd.  All knodemgrds are currently
+   globally serialized.  But userspace can trigger this code too by
+   writing to /sys/bus/ieee1394/destroy_node.
 
-# modprobe -r ohci1394
-Segmentation fault
+ - Clean up access to the FireWire bus type's subsys.rwsem:  Access it
+   uniformly via ieee1394_bus_type.  Shrink rwsem protected regions
+   where possible.  Expand them where necessary.  The latter wasn't a
+   problem so far because knodemgr is globally serialized.
 
-Oct 22 17:24:08 shuttle kernel: ieee1394: Node removed: ID:BUS[1-01:1023]  GUID[00301bac00002ba4]
-Oct 22 17:24:08 shuttle kernel: ieee1394: Node removed: ID:BUS[1-00:1023]  GUID[0030e005003b00c8]
-Oct 22 17:24:08 shuttle kernel: BUG: unable to handle kernel NULL pointer dereference at virtual address 0000002c
-Oct 22 17:24:08 shuttle kernel:  printing eip:
-Oct 22 17:24:08 shuttle kernel: c02d72a4
-Oct 22 17:24:08 shuttle kernel: *pde = 00000000
-Oct 22 17:24:08 shuttle kernel: Oops: 0000 [#1]
-Oct 22 17:24:08 shuttle kernel: PREEMPT SMP 
-Oct 22 17:24:08 shuttle kernel: Modules linked in: ohci1394 ieee1394 ext3 jbd sd_mod scsi_mod nvidia(P) nfsd exportfs lockd sunrpc snd_via82xx snd_ac97_codec snd_ac97_bus snd_pcm snd_timer snd_page_alloc snd_mpu401_uart snd_rawmidi snd lp af_packet 8139too mii loop via_agp agpgart uhci_hcd
-Oct 22 17:24:08 shuttle kernel: CPU:    0
-Oct 22 17:24:08 shuttle kernel: EIP:    0060:[klist_del+20/80]    Tainted: P      VLI
-Oct 22 17:24:08 shuttle kernel: EIP:    0060:[<c02d72a4>]    Tainted: P      VLI
-Oct 22 17:24:08 shuttle kernel: EFLAGS: 00210286   (2.6.19-rc2 #4)
-Oct 22 17:24:08 shuttle kernel: EIP is at klist_del+0x14/0x50
-Oct 22 17:24:08 shuttle kernel: eax: f3e88e40   ebx: 00000000   ecx: 00000000   edx: 00000000
-Oct 22 17:24:08 shuttle kernel: esi: f3e88d98   edi: f3e88e40   ebp: ed6e5d54   esp: ed6e5d44
-Oct 22 17:24:08 shuttle kernel: ds: 007b   es: 007b   ss: 0068
-Oct 22 17:24:08 shuttle kernel: Process modprobe (pid: 8585, ti=ed6e4000 task=c3e5d570 task.ti=ed6e4000)
-Oct 22 17:24:08 shuttle kernel: Stack: ed6e5d54 f3e88e80 f3e88d98 f3e88e80 ed6e5d6c c023262b f3e88e40 f3e88d98 
-Oct 22 17:24:08 shuttle kernel:        f3e88d98 f3e88d98 ed6e5d8c c0230e65 f3e88d98 f3e88ef4 f433b4d4 f3e88d98 
-Oct 22 17:24:08 shuttle kernel:        00000001 f433b498 ed6e5d9c c0230ff2 f3e88d98 00000001 ed6e5dbc f9053b77 
-Oct 22 17:24:08 shuttle kernel: Call Trace:
-Oct 22 17:24:08 shuttle kernel:  [show_trace_log_lvl+47/80] show_trace_log_lvl+0x2f/0x50
-Oct 22 17:24:08 shuttle kernel:  [<c010400f>] show_trace_log_lvl+0x2f/0x50
-Oct 22 17:24:08 shuttle kernel:  [show_stack_log_lvl+151/192] show_stack_log_lvl+0x97/0xc0
-Oct 22 17:24:08 shuttle kernel:  [<c01040f7>] show_stack_log_lvl+0x97/0xc0
-Oct 22 17:24:08 shuttle kernel:  [show_registers+450/624] show_registers+0x1c2/0x270
-Oct 22 17:24:08 shuttle kernel:  [<c0104352>] show_registers+0x1c2/0x270
-Oct 22 17:24:08 shuttle kernel:  [die+297/544] die+0x129/0x220
-Oct 22 17:24:08 shuttle kernel:  [<c01045f9>] die+0x129/0x220
-Oct 22 17:24:08 shuttle kernel:  [do_page_fault+970/1616] do_page_fault+0x3ca/0x650
-Oct 22 17:24:08 shuttle kernel:  [<c011495a>] do_page_fault+0x3ca/0x650
-Oct 22 17:24:08 shuttle kernel:  [error_code+57/64] error_code+0x39/0x40
-Oct 22 17:24:08 shuttle kernel:  [<c02da9d1>] error_code+0x39/0x40
-Oct 22 17:24:08 shuttle kernel:  [bus_remove_device+139/176] bus_remove_device+0x8b/0xb0
-Oct 22 17:24:08 shuttle kernel:  [<c023262b>] bus_remove_device+0x8b/0xb0
-Oct 22 17:24:08 shuttle kernel:  [device_del+117/496] device_del+0x75/0x1f0
-Oct 22 17:24:08 shuttle kernel:  [<c0230e65>] device_del+0x75/0x1f0
-Oct 22 17:24:08 shuttle kernel:  [device_unregister+18/32] device_unregister+0x12/0x20
-Oct 22 17:24:08 shuttle kernel:  [<c0230ff2>] device_unregister+0x12/0x20
-Oct 22 17:24:08 shuttle kernel:  [pg0+950553463/1067643904] nodemgr_remove_uds+0x147/0x180 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9053b77>] nodemgr_remove_uds+0x147/0x180 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950553614/1067643904] nodemgr_remove_ne+0x5e/0x90 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9053c0e>] nodemgr_remove_ne+0x5e/0x90 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950553684/1067643904] __nodemgr_remove_host_dev+0x14/0x20 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9053c54>] __nodemgr_remove_host_dev+0x14/0x20 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [device_for_each_child+50/96] device_for_each_child+0x32/0x60
-Oct 22 17:24:08 shuttle kernel:  [<c0231052>] device_for_each_child+0x32/0x60
-Oct 22 17:24:08 shuttle kernel:  [pg0+950553730/1067643904] nodemgr_remove_host_dev+0x22/0x90 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9053c82>] nodemgr_remove_host_dev+0x22/0x90 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950561495/1067643904] nodemgr_remove_host+0x37/0x40 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9055ad7>] nodemgr_remove_host+0x37/0x40 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950538732/1067643904] __unregister_host+0x8c/0xd0 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f90501ec>] __unregister_host+0x8c/0xd0 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950541126/1067643904] highlevel_remove_host+0x36/0x60 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f9050b46>] highlevel_remove_host+0x36/0x60 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+950537299/1067643904] hpsb_remove_host+0x43/0x70 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [<f904fc53>] hpsb_remove_host+0x43/0x70 [ieee1394]
-Oct 22 17:24:08 shuttle kernel:  [pg0+946126376/1067643904] ohci1394_pci_remove+0x68/0x240 [ohci1394]
-Oct 22 17:24:08 shuttle kernel:  [<f8c1ae28>] ohci1394_pci_remove+0x68/0x240 [ohci1394]
-Oct 22 17:24:08 shuttle kernel:  [pci_device_remove+56/64] pci_device_remove+0x38/0x40
-Oct 22 17:24:08 shuttle kernel:  [<c01fe168>] pci_device_remove+0x38/0x40
-Oct 22 17:24:08 shuttle kernel:  [__device_release_driver+163/192] __device_release_driver+0xa3/0xc0
-Oct 22 17:24:08 shuttle kernel:  [<c0233353>] __device_release_driver+0xa3/0xc0
-Oct 22 17:24:08 shuttle kernel:  [driver_detach+280/288] driver_detach+0x118/0x120
-Oct 22 17:24:08 shuttle kernel:  [<c02334e8>] driver_detach+0x118/0x120
-Oct 22 17:24:08 shuttle kernel:  [bus_remove_driver+68/112] bus_remove_driver+0x44/0x70
-Oct 22 17:24:08 shuttle kernel:  [<c0232964>] bus_remove_driver+0x44/0x70
-Oct 22 17:24:08 shuttle kernel:  [driver_unregister+18/32] driver_unregister+0x12/0x20
-Oct 22 17:24:08 shuttle kernel:  [<c02337b2>] driver_unregister+0x12/0x20
-Oct 22 17:24:08 shuttle kernel:  [pci_unregister_driver+21/48] pci_unregister_driver+0x15/0x30
-Oct 22 17:24:08 shuttle kernel:  [<c01fe4c5>] pci_unregister_driver+0x15/0x30
-Oct 22 17:24:08 shuttle kernel:  [pg0+946128034/1067643904] ohci1394_cleanup+0x12/0x14 [ohci1394]
-Oct 22 17:24:08 shuttle kernel:  [<f8c1b4a2>] ohci1394_cleanup+0x12/0x14 [ohci1394]
-Oct 22 17:24:08 shuttle kernel:  [sys_delete_module+342/384] sys_delete_module+0x156/0x180
-Oct 22 17:24:08 shuttle kernel:  [<c0141256>] sys_delete_module+0x156/0x180
-Oct 22 17:24:08 shuttle kernel:  [sysenter_past_esp+86/121] sysenter_past_esp+0x56/0x79
-Oct 22 17:24:08 shuttle kernel:  [<c010324d>] sysenter_past_esp+0x56/0x79
-Oct 22 17:24:08 shuttle kernel:  =======================
-Oct 22 17:24:08 shuttle kernel: Code: c7 44 24 04 30 72 2d c0 83 c0 0c 89 04 24 e8 a4 b8 f1 ff c9 c3 89 f6 55 89 e5 83 ec 10 89 7d fc 8b 7d 08 89 5d f4 89 75 f8 8b 1f <8b> 73 2c 89 d8 e8 c2 2f 00 00 89 3c 24 e8 ba ff ff ff 85 c0 b8 
-Oct 22 17:24:08 shuttle kernel: EIP: [klist_del+20/80] klist_del+0x14/0x50 SS:ESP 0068:ed6e5d44
-Oct 22 17:24:08 shuttle kernel: EIP: [<c02d72a4>] klist_del+0x14/0x50 SS:ESP 0068:ed6e5d44
+This should harden the interaction of ieee1394 with sysfs and lay ground
+for deserialized operation of multiple knodemgrds and for implementation
+of subthreads for parallelized scanning and probing.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+
+This may or may not be related to
+https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=188140
+(System freezes while hald is accessing FireWire sysfs data.)
+
+I wonder if some of nodemgr's fw_show_/ fw_get_/ fw_set_/ functions to
+read and write sysfs attributes need protection by the subsys.rwsem too.
+At least fw_set_destroy_node() did but should be properly protected now.
+But that one is of course never accessed by hald.
 
 
--- 
-Stefan Richter
--=====-=-==- =-=- =-==-
-http://arcgraph.de/sr/
+ drivers/ieee1394/nodemgr.c |  142 +++++++++++++++++++++++--------------
+ 1 files changed, 92 insertions(+), 50 deletions(-)
+
+Patch is on top of latest 1394 stuff plus two unrelated nodemgr patches
+from yesterday.  Dave, do you want me to rebase this on 2.6.18 for
+testby the bug reporter?  This will require some of
+http://me.in-berlin.de/~s5r6/linux1394/updates/2.6.18/patches/
+
+Index: linux-2.6.19-rc2-extra/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux-2.6.19-rc2-extra.orig/drivers/ieee1394/nodemgr.c	2006-10-22 10:44:59.000000000 +0200
++++ linux-2.6.19-rc2-extra/drivers/ieee1394/nodemgr.c	2006-10-22 12:38:23.000000000 +0200
+@@ -373,11 +373,11 @@ static ssize_t fw_set_ignore_driver(stru
+ 	int state = simple_strtoul(buf, NULL, 10);
+ 
+ 	if (state == 1) {
+-		down_write(&dev->bus->subsys.rwsem);
+-		device_release_driver(dev);
+ 		ud->ignore_driver = 1;
+-		up_write(&dev->bus->subsys.rwsem);
+-	} else if (!state)
++		down_write(&ieee1394_bus_type.subsys.rwsem);
++		device_release_driver(dev);
++		up_write(&ieee1394_bus_type.subsys.rwsem);
++	} else if (state == 0)
+ 		ud->ignore_driver = 0;
+ 
+ 	return count;
+@@ -435,7 +435,7 @@ static ssize_t fw_set_ignore_drivers(str
+ 
+ 	if (state == 1)
+ 		ignore_drivers = 1;
+-	else if (!state)
++	else if (state == 0)
+ 		ignore_drivers = 0;
+ 
+ 	return count;
+@@ -733,20 +733,65 @@ static int nodemgr_bus_match(struct devi
+ }
+ 
+ 
++static DEFINE_MUTEX(nodemgr_serialize_remove_uds);
++
+ static void nodemgr_remove_uds(struct node_entry *ne)
+ {
+-	struct class_device *cdev, *next;
+-	struct unit_directory *ud;
++	struct class_device *cdev;
++	struct unit_directory *ud, **unreg;
++	size_t i, count;
+ 
+-	list_for_each_entry_safe(cdev, next, &nodemgr_ud_class.children, node) {
+-		ud = container_of(cdev, struct unit_directory, class_dev);
++	/*
++	 * This is awkward:
++	 * Iteration over nodemgr_ud_class.children has to be protected by
++	 * nodemgr_ud_class.sem, but class_device_unregister() will eventually
++	 * take nodemgr_ud_class.sem too. Therefore store all uds to be
++	 * unregistered in a temporary array, release the semaphore, and then
++	 * unregister the uds.
++	 *
++	 * Since nodemgr_remove_uds can also run in other contexts than the
++	 * knodemgrds (which are currently globally serialized), protect the
++	 * gap after release of the semaphore by nodemgr_serialize_remove_uds.
++	 */
+ 
+-		if (ud->ne != ne)
+-			continue;
++	mutex_lock(&nodemgr_serialize_remove_uds);
++
++	down(&nodemgr_ud_class.sem);
++	count = 0;
++	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
++		ud = container_of(cdev, struct unit_directory, class_dev);
++		if (ud->ne == ne)
++			count++;
++	}
++	if (!count) {
++		up(&nodemgr_ud_class.sem);
++		mutex_unlock(&nodemgr_serialize_remove_uds);
++		return;
++	}
++	unreg = kcalloc(count, sizeof(*unreg), GFP_KERNEL);
++	if (!unreg) {
++		HPSB_ERR("NodeMgr: out of memory in nodemgr_remove_uds");
++		up(&nodemgr_ud_class.sem);
++		mutex_unlock(&nodemgr_serialize_remove_uds);
++		return;
++	}
++	i = 0;
++	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
++		ud = container_of(cdev, struct unit_directory, class_dev);
++		if (ud->ne == ne) {
++			BUG_ON(i >= count);
++			unreg[i++] = ud;
++		}
++	}
++	up(&nodemgr_ud_class.sem);
+ 
+-		class_device_unregister(&ud->class_dev);
+-		device_unregister(&ud->device);
++	for (i = 0; i < count; i++) {
++		class_device_unregister(&unreg[i]->class_dev);
++		device_unregister(&unreg[i]->device);
+ 	}
++	kfree(unreg);
++
++	mutex_unlock(&nodemgr_serialize_remove_uds);
+ }
+ 
+ 
+@@ -879,12 +924,11 @@ fail_alloc:
+ 
+ static struct node_entry *find_entry_by_guid(u64 guid)
+ {
+-	struct class *class = &nodemgr_ne_class;
+ 	struct class_device *cdev;
+ 	struct node_entry *ne, *ret_ne = NULL;
+ 
+-	down_read(&class->subsys.rwsem);
+-	list_for_each_entry(cdev, &class->children, node) {
++	down(&nodemgr_ne_class.sem);
++	list_for_each_entry(cdev, &nodemgr_ne_class.children, node) {
+ 		ne = container_of(cdev, struct node_entry, class_dev);
+ 
+ 		if (ne->guid == guid) {
+@@ -892,20 +936,20 @@ static struct node_entry *find_entry_by_
+ 			break;
+ 		}
+ 	}
+-	up_read(&class->subsys.rwsem);
++	up(&nodemgr_ne_class.sem);
+ 
+         return ret_ne;
+ }
+ 
+ 
+-static struct node_entry *find_entry_by_nodeid(struct hpsb_host *host, nodeid_t nodeid)
++static struct node_entry *find_entry_by_nodeid(struct hpsb_host *host,
++					       nodeid_t nodeid)
+ {
+-	struct class *class = &nodemgr_ne_class;
+ 	struct class_device *cdev;
+ 	struct node_entry *ne, *ret_ne = NULL;
+ 
+-	down_read(&class->subsys.rwsem);
+-	list_for_each_entry(cdev, &class->children, node) {
++	down(&nodemgr_ne_class.sem);
++	list_for_each_entry(cdev, &nodemgr_ne_class.children, node) {
+ 		ne = container_of(cdev, struct node_entry, class_dev);
+ 
+ 		if (ne->host == host && ne->nodeid == nodeid) {
+@@ -913,7 +957,7 @@ static struct node_entry *find_entry_by_
+ 			break;
+ 		}
+ 	}
+-	up_read(&class->subsys.rwsem);
++	up(&nodemgr_ne_class.sem);
+ 
+ 	return ret_ne;
+ }
+@@ -1376,7 +1420,6 @@ static void nodemgr_node_scan(struct hos
+ }
+ 
+ 
+-/* Caller needs to hold nodemgr_ud_class.subsys.rwsem as reader. */
+ static void nodemgr_suspend_ne(struct node_entry *ne)
+ {
+ 	struct class_device *cdev;
+@@ -1388,19 +1431,20 @@ static void nodemgr_suspend_ne(struct no
+ 	ne->in_limbo = 1;
+ 	WARN_ON(device_create_file(&ne->device, &dev_attr_ne_in_limbo));
+ 
+-	down_write(&ne->device.bus->subsys.rwsem);
++	down(&nodemgr_ud_class.sem);
+ 	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
+ 		ud = container_of(cdev, struct unit_directory, class_dev);
+-
+ 		if (ud->ne != ne)
+ 			continue;
+ 
++		down_write(&ieee1394_bus_type.subsys.rwsem);
+ 		if (ud->device.driver &&
+ 		    (!ud->device.driver->suspend ||
+ 		      ud->device.driver->suspend(&ud->device, PMSG_SUSPEND)))
+ 			device_release_driver(&ud->device);
++		up_write(&ieee1394_bus_type.subsys.rwsem);
+ 	}
+-	up_write(&ne->device.bus->subsys.rwsem);
++	up(&nodemgr_ud_class.sem);
+ }
+ 
+ 
+@@ -1412,45 +1456,47 @@ static void nodemgr_resume_ne(struct nod
+ 	ne->in_limbo = 0;
+ 	device_remove_file(&ne->device, &dev_attr_ne_in_limbo);
+ 
+-	down_read(&nodemgr_ud_class.subsys.rwsem);
+-	down_read(&ne->device.bus->subsys.rwsem);
++	down(&nodemgr_ud_class.sem);
+ 	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
+ 		ud = container_of(cdev, struct unit_directory, class_dev);
+-
+ 		if (ud->ne != ne)
+ 			continue;
+ 
++		down_read(&ieee1394_bus_type.subsys.rwsem);
+ 		if (ud->device.driver && ud->device.driver->resume)
+ 			ud->device.driver->resume(&ud->device);
++		up_read(&ieee1394_bus_type.subsys.rwsem);
+ 	}
+-	up_read(&ne->device.bus->subsys.rwsem);
+-	up_read(&nodemgr_ud_class.subsys.rwsem);
++	up(&nodemgr_ud_class.sem);
+ 
+ 	HPSB_DEBUG("Node resumed: ID:BUS[" NODE_BUS_FMT "]  GUID[%016Lx]",
+ 		   NODE_BUS_ARGS(ne->host, ne->nodeid), (unsigned long long)ne->guid);
+ }
+ 
+ 
+-/* Caller needs to hold nodemgr_ud_class.subsys.rwsem as reader. */
+ static void nodemgr_update_pdrv(struct node_entry *ne)
+ {
+ 	struct unit_directory *ud;
+ 	struct hpsb_protocol_driver *pdrv;
+ 	struct class_device *cdev;
+ 
++	down(&nodemgr_ud_class.sem);
+ 	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
+ 		ud = container_of(cdev, struct unit_directory, class_dev);
+-		if (ud->ne != ne || !ud->device.driver)
++		if (ud->ne != ne)
+ 			continue;
+ 
+-		pdrv = container_of(ud->device.driver, struct hpsb_protocol_driver, driver);
+-
+-		if (pdrv->update && pdrv->update(ud)) {
+-			down_write(&ud->device.bus->subsys.rwsem);
+-			device_release_driver(&ud->device);
+-			up_write(&ud->device.bus->subsys.rwsem);
++		down_write(&ieee1394_bus_type.subsys.rwsem);
++		if (ud->device.driver) {
++			pdrv = container_of(ud->device.driver,
++					    struct hpsb_protocol_driver,
++					    driver);
++			if (pdrv->update && pdrv->update(ud))
++				device_release_driver(&ud->device);
+ 		}
++		up_write(&ieee1394_bus_type.subsys.rwsem);
+ 	}
++	up(&nodemgr_ud_class.sem);
+ }
+ 
+ 
+@@ -1481,8 +1527,6 @@ static void nodemgr_irm_write_bc(struct 
+ }
+ 
+ 
+-/* Caller needs to hold nodemgr_ud_class.subsys.rwsem as reader because the
+- * calls to nodemgr_update_pdrv() and nodemgr_suspend_ne() here require it. */
+ static void nodemgr_probe_ne(struct host_info *hi, struct node_entry *ne, int generation)
+ {
+ 	struct device *dev;
+@@ -1515,7 +1559,6 @@ static void nodemgr_probe_ne(struct host
+ static void nodemgr_node_probe(struct host_info *hi, int generation)
+ {
+ 	struct hpsb_host *host = hi->host;
+-	struct class *class = &nodemgr_ne_class;
+ 	struct class_device *cdev;
+ 	struct node_entry *ne;
+ 
+@@ -1528,18 +1571,18 @@ static void nodemgr_node_probe(struct ho
+ 	 * while probes are time-consuming. (Well, those probes need some
+ 	 * improvement...) */
+ 
+-	down_read(&class->subsys.rwsem);
+-	list_for_each_entry(cdev, &class->children, node) {
++	down(&nodemgr_ne_class.sem);
++	list_for_each_entry(cdev, &nodemgr_ne_class.children, node) {
+ 		ne = container_of(cdev, struct node_entry, class_dev);
+ 		if (!ne->needs_probe)
+ 			nodemgr_probe_ne(hi, ne, generation);
+ 	}
+-	list_for_each_entry(cdev, &class->children, node) {
++	list_for_each_entry(cdev, &nodemgr_ne_class.children, node) {
+ 		ne = container_of(cdev, struct node_entry, class_dev);
+ 		if (ne->needs_probe)
+ 			nodemgr_probe_ne(hi, ne, generation);
+ 	}
+-        up_read(&class->subsys.rwsem);
++        up(&nodemgr_ne_class.sem);
+ 
+ 
+ 	/* If we had a bus reset while we were scanning the bus, it is
+@@ -1751,19 +1794,18 @@ exit:
+ 
+ int nodemgr_for_each_host(void *__data, int (*cb)(struct hpsb_host *, void *))
+ {
+-	struct class *class = &hpsb_host_class;
+ 	struct class_device *cdev;
+ 	struct hpsb_host *host;
+ 	int error = 0;
+ 
+-	down_read(&class->subsys.rwsem);
+-	list_for_each_entry(cdev, &class->children, node) {
++	down(&hpsb_host_class.sem);
++	list_for_each_entry(cdev, &hpsb_host_class.children, node) {
+ 		host = container_of(cdev, struct hpsb_host, class_dev);
+ 
+ 		if ((error = cb(host, __data)))
+ 			break;
+ 	}
+-	up_read(&class->subsys.rwsem);
++	up(&hpsb_host_class.sem);
+ 
+ 	return error;
+ }
+
 
 
 
