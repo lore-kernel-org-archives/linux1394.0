@@ -1,52 +1,39 @@
-Subject: pci_set_power_state() failure and breaking suspend
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-Date: Tue, 24 Oct 2006 16:54:58 +1000
-Message-Id: <1161672898.10524.596.camel@localhost.localdomain>
+Date: Mon, 23 Oct 2006 21:44:36 -0700
+From: Randy Dunlap <randy.dunlap@oracle.com>
+Subject: [PATCH] ieee1394: fix printk format warning
+Message-Id: <20061023214436.880d382e.randy.dunlap@oracle.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linuxppc-dev list <linuxppc-dev@ozlabs.org>, Linux Kernel list <linux-kernel@vger.kernel.org>, Greg KH <greg@kroah.com>
+Cc: akpm <akpm@osdl.org>, stefanr@s5r6.in-berlin.de
 
-So I noticed a small regression that I think might uncover a deeper
-issue...
+From: Randy Dunlap <randy.dunlap@oracle.com>
 
-Recently, ohci1394 grew some "proper" error handling in its suspend
-function, something that looks like:
+Fix printk format warning:
+drivers/ieee1394/nodemgr.c:364: warning: long long unsigned int format, u64 arg (arg 3)
 
-        err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
-        if (err)
-                goto out;
+Signed-off-by: Randy Dunlap <randy.dunlap@oracle.com>
+---
 
-First, it breaks some old PowerBooks where the internal OHCI had PM
-feature exposed on PCI (the pmac specific code that follows those lines
-is enough on those machines).
+ drivers/ieee1394/nodemgr.c |    2 +-
+ 1 files changed, 1 insertion(+), 1 deletion(-)
 
-That can easily be fixed by removing the if (err) goto out; statement
-and having the pmac code set err to 0 in certain conditions, and I'll be
-happy to submit a patch for this.
-
-However, this raises the question of do we actually want to prevent
-machines to suspend when they have a PCI device that don't have the PCI
-PM capability ? I'm asking that because I can easily imagine that sort
-of construct growing into more drivers (sounds logical if you don't
-think) and I can even imagine somebody thinking it's a good idea to slap
-a __must_check on pci_set_power_state() ... 
-
-I think the answer is not simple. For a lot of devices, it will be
-harmless, they will be either unaffected by the sleep transition or
-powered down and back up, and the driver will cope just fine. I suppose
-there can be issues for devices that do not support it, though none
-obvious comes to mind.
-
-It's one of those policies that are hard to define. But I think the best
-approach for now is to not fail the suspend when pci_set_power_state()
-returns an error.
-
-Ben.
+--- linux-2619-rc3-pv.orig/drivers/ieee1394/nodemgr.c
++++ linux-2619-rc3-pv/drivers/ieee1394/nodemgr.c
+@@ -361,7 +361,7 @@ static ssize_t fw_show_ne_tlabels_mask(s
+ #endif
+ 	spin_unlock_irqrestore(&hpsb_tlabel_lock, flags);
+ 
+-	return sprintf(buf, "0x%016llx\n", tm);
++	return sprintf(buf, "0x%016llx\n", (unsigned long long)tm);
+ }
+ static DEVICE_ATTR(tlabels_mask, S_IRUGO, fw_show_ne_tlabels_mask, NULL);
+ #endif /* HPSB_DEBUG_TLABELS */
 
 
+---
 
 
 
