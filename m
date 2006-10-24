@@ -1,41 +1,42 @@
-Date: Tue, 24 Oct 2006 11:19:11 -0700
-From: Randy Dunlap <randy.dunlap@oracle.com>
-Subject: [PATCH] ieee1394: only build OUI database files if config enabled
-Message-Id: <20061024111911.78309dbc.randy.dunlap@oracle.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <453E3AAC.9040403@freescale.com>
+Date: Tue, 24 Oct 2006 11:09:16 -0500
+From: Scott Wood <scottwood@freescale.com>
+MIME-Version: 1.0
+Subject: Re: pci_set_power_state() failure and breaking suspend
+References: <1161672898.10524.596.camel@localhost.localdomain>
+	<200610241400.06047.rjw@sisk.pl>
+In-Reply-To: <200610241400.06047.rjw@sisk.pl>
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: akpm <akpm@osdl.org>, stefanr@s5r6.in-berlin.de
+To: "Rafael J. Wysocki" <rjw@sisk.pl>
+Cc: Benjamin Herrenschmidt <benh@kernel.crashing.org>, Linux Kernel list <linux-kernel@vger.kernel.org>, linuxppc-dev list <linuxppc-dev@ozlabs.org>, Pavel Machek <pavel@ucw.cz>, Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net
 
-From: Randy Dunlap <randy.dunlap@oracle.com>
+Rafael J. Wysocki wrote:
+> On Tuesday, 24 October 2006 08:54, Benjamin Herrenschmidt wrote:
+>>However, this raises the question of do we actually want to prevent
+>>machines to suspend when they have a PCI device that don't have the PCI
+>>PM capability ? I'm asking that because I can easily imagine that sort
+>>of construct growing into more drivers (sounds logical if you don't
+>>think) and I can even imagine somebody thinking it's a good idea to slap
+>>a __must_check on pci_set_power_state() ... 
+> 
+> 
+> As far as the suspend to RAM is concerned, I don't know.
+> 
+> For the suspend to disk we can ignore the error if we know that the device
+> in question won't do anything like a DMA transfer into memory while we're
+> creating the suspend image.
 
-Only build IEEE1394 OUI database files if the config option is enabled.
+I think it should be ignored for suspend-to-RAM as well; even if a 
+device or two is consuming unnecessary power, it's better than not being 
+able to suspend at all, causing more things to consume unnecessary power.
 
-Signed-off-by: Randy Dunlap <randy.dunlap@oracle.com>
----
- drivers/ieee1394/Makefile |    5 ++++-
- 1 files changed, 4 insertions(+), 1 deletion(-)
+At most, a warning should be issued so the user knows what's going on, 
+and can choose whether to suspend to disk instead (or choose to complain 
+to the device manufacturer).
 
---- linux-2619-rc3-pv.orig/drivers/ieee1394/Makefile
-+++ linux-2619-rc3-pv/drivers/ieee1394/Makefile
-@@ -3,8 +3,11 @@
- #
- 
- ieee1394-objs := ieee1394_core.o ieee1394_transactions.o hosts.o \
--		 highlevel.o csr.o nodemgr.o oui.o dma.o iso.o \
-+		 highlevel.o csr.o nodemgr.o dma.o iso.o \
- 		 csr1212.o config_roms.o
-+ifdef CONFIG_IEEE1394_OUI_DB
-+ieee1394-objs += oui.o
-+endif
- 
- obj-$(CONFIG_IEEE1394) += ieee1394.o
- obj-$(CONFIG_IEEE1394_PCILYNX) += pcilynx.o
-
-
----
+-Scott
 
 
 
