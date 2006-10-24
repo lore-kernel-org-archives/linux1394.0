@@ -1,39 +1,25 @@
-Subject: Re: pci_set_power_state() failure and breaking suspend
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <1161672898.10524.596.camel@localhost.localdomain>
-References: <1161672898.10524.596.camel@localhost.localdomain>
-Date: Tue, 24 Oct 2006 17:40:11 +1000
-Message-Id: <1161675611.10524.598.camel@localhost.localdomain>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <453DB9DA.3040702@s5r6.in-berlin.de>
+Date: Tue, 24 Oct 2006 08:59:38 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] ieee1394: fix printk format warning
+References: <20061023214436.880d382e.randy.dunlap@oracle.com>
+In-Reply-To: <20061023214436.880d382e.randy.dunlap@oracle.com>
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linuxppc-dev list <linuxppc-dev@ozlabs.org>, Linux Kernel list <linux-kernel@vger.kernel.org>, Greg KH <greg@kroah.com>
+To: Randy Dunlap <randy.dunlap@oracle.com>
+Cc: akpm <akpm@osdl.org>, linux1394-devel@lists.sourceforge.net
 
-On Tue, 2006-10-24 at 16:54 +1000, Benjamin Herrenschmidt wrote:
-> So I noticed a small regression that I think might uncover a deeper
-> issue...
-> 
-> Recently, ohci1394 grew some "proper" error handling in its suspend
-> function, something that looks like:
-> 
->         err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
->         if (err)
->                 goto out;
-> 
-> First, it breaks some old PowerBooks where the internal OHCI had PM
-> feature exposed on PCI (the pmac specific code that follows those lines
-> is enough on those machines).
-
-If I could type, the above would have read...
-
-First, it breaks some old PowerBooks where the internal OHCI has no PM
-feature exposed on PCI....
-
-Ben.
-
-
+Randy Dunlap wrote:
+> Fix printk format warning:
+> drivers/ieee1394/nodemgr.c:364: warning: long long unsigned int format, u64 arg (arg 3)
+...
+Committed to linux1394-2.6.git.
+-- 
+Stefan Richter
+-=====-=-==- =-=- ==---
+http://arcgraph.de/sr/
 
 
 
