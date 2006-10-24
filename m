@@ -1,41 +1,56 @@
-Message-ID: <453DFBFF.8040001@s5r6.in-berlin.de>
-Date: Tue, 24 Oct 2006 13:41:51 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: pci_set_power_state() failure and breaking suspend
-References: <1161672898.10524.596.camel@localhost.localdomain>	
-	<1161675611.10524.598.camel@localhost.localdomain>	
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <453DCB17.6050304@s5r6.in-berlin.de>
+References: <1161672898.10524.596.camel@localhost.localdomain>
+	<1161675611.10524.598.camel@localhost.localdomain>
 	<453DCB17.6050304@s5r6.in-berlin.de>
-	<1161678557.10524.602.camel@localhost.localdomain>
-In-Reply-To: <1161678557.10524.602.camel@localhost.localdomain>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Tue, 24 Oct 2006 18:29:17 +1000
+Message-Id: <1161678557.10524.602.camel@localhost.localdomain>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linuxppc-dev list <linuxppc-dev@ozlabs.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel list <linux-kernel@vger.kernel.org>, Greg KH <greg@kroah.com>
 
-Benjamin Herrenschmidt wrote:
-> Well, the question is wether we want to make the whole machine suspend
-> fail because there is a 1394 chip that doesn't do PCI PM in or not...
+
+> Just out of curiosity: Are these HCs actual PCI hardware or are they
+> glued onto an extra PCI interface? Does the startup message of ohci1394
+> log OHCI 1.1 or 1.0 compliance for them? Probably the latter; OHCI 1.1
+> was released in January 2000.
+
+I don't have one at hand right now but I suspect it's 1.1. I'll ask
+paulus tomorrow. They are cells inside an Apple ASIC but on a PCI bus
+(on-chip PCI bus).
+
+> OHCI 1.1 says "PCI based 1394 Open Host Controllers /should/ implement
+> PCI Power Management, and implementations that support PCI Power
+> Management /shall/ exhibit behavior consistent with this Annex."
+> (Emphasis mine.) I.e. a compliant HC does either not support power
+> management at all or supports it including the pci_set_power_state()
+> triggered state transitions.
+
+Well, the old Apple ones support power management but not the PCI PM
+states. However, there are separate magic bits in the Apple ASIC that
+can be used to toggle the clocks on/off (which is that the ppc specific
+bits do basically, along as turning off power on the bus).
+
+> OHCI 1.00 does not have a power management specification. It points to
+> the PCI Local Bus Specification Revision 2.1 though (which I don't have).
 > 
-> I can send patches "fixing" it both ways (just ignoring the result from
-> pci_set_power_state in general, or just ignoring that result on Apple
-> cells).
+> We are still working on full power management support by ohci1394 and
+> upper IEEE 1394 layers, so I am glad to get feedback and patches.
 
-Yes, what would be the correct way to do this? And if it the latter
-option, should that be implemented in ohci1394 or in pci_set_power_state?
+Well, the question is wether we want to make the whole machine suspend
+fail because there is a 1394 chip that doesn't do PCI PM in or not...
 
-grep says that almost nobody checks the return code of
-pci_set_power_state. But e.g. usb/core/hcd-pci.c does...
+I can send patches "fixing" it both ways (just ignoring the result from
+pci_set_power_state in general, or just ignoring that result on Apple
+cells).
 
-(Side note: The sole function that ohci1394's suspend and resume hooks
-fulfill right now in mainline is to change power consumption of the
-chip. The IEEE 1394 stack as a whole does not survive suspend + resume
-yet. A still incomplete solution is in linux1394-2.6.git.)
--- 
-Stefan Richter
--=====-=-==- =-=- ==---
-http://arcgraph.de/sr/
+Ben.
+
+
 
 
 
