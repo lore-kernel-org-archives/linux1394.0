@@ -1,28 +1,96 @@
-Subject: Re: [linux-audio-dev] Re: [ANN] FreeBoB 1.0 released - Firewire
-	Audio for Linux
-From: Anthony Green <green@redhat.com>
-In-Reply-To: <ehlula$ijr$1@sea.gmane.org>
-References: <45363352.5050705@joow.be>  <ehlula$ijr$1@sea.gmane.org>
-Date: Thu, 26 Oct 2006 08:24:01 -0700
-Message-Id: <1161876241.2889.11.camel@localhost.localdomain>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed, 25 Oct 2006 09:46:55 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [rfc patch linux1394-2.6.git 2/2] ieee1394: ohci1394: proper log
+	messages in suspend and resume
+In-Reply-To: <tkrat.08bb7d87c85b2fe5@s5r6.in-berlin.de>
+Message-ID: <tkrat.bd2773f6d2e1ec66@s5r6.in-berlin.de>
+References: <1161672898.10524.596.camel@localhost.localdomain>
+	<1161675611.10524.598.camel@localhost.localdomain>
+	<tkrat.1b479115136413cf@s5r6.in-berlin.de>
+	<453F08A0.9040506@s5r6.in-berlin.de>
+	<453F095E.4060106@s5r6.in-berlin.de>
+	<tkrat.08bb7d87c85b2fe5@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: The Linux Audio Developers' Mailing List <linux-audio-dev@music.columbia.edu>
-Cc: linux-audio-user@music.columbia.edu, linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Benjamin Herrenschmidt <benh@kernel.crashing.org>, linux-kernel@vger.kernel.org
 
-On Tue, 2006-10-24 at 20:56 +0000, Carlo Capocasa wrote:
-> Congratulations, Pieter. I had an opportunity to test it and it has far 
-> surpassed my expectations. Meaning, it compiles, and it works! Kudos!
+ - correct thinko in one of my last commits: cannot use PRINT macro with
+   ohci == NULL
+ - add log messages on ohci == NULL and on pci_enable_device != 0
+ - update log macros from patch "revert fail on error in suspend" to use
+   PRINT and DBGMSG where possible
 
-Agreed!  I've been using it with my presonus firebox. 
-
-We've also packaged it up in Fedora Extras repository.  Fedora Core 6
-users can just "yum install libfreebob", or let it come automatically as
-a dependency of the jack-audio-connection-kit package.
-
-AG
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/ohci1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ohci1394.c	2006-10-25 09:25:36.000000000 +0200
++++ linux/drivers/ieee1394/ohci1394.c	2006-10-25 09:33:42.000000000 +0200
+@@ -3537,9 +3537,12 @@ static int ohci1394_pci_suspend(struct p
+ 	printk(KERN_INFO "%s does not fully support suspend yet\n",
+ 	       OHCI1394_DRIVER_NAME);
+ 
+-	PRINT(KERN_DEBUG, "suspend called");
+-	if (!ohci)
++	if (!ohci) {
++		printk(KERN_ERR "%s: tried to suspend nonexisting host\n",
++		       OHCI1394_DRIVER_NAME);
+ 		return -ENXIO;
++	}
++	DBGMSG("suspend called");
+ 
+ 	/* Clear the async DMA contexts and stop using the controller */
+ 	hpsb_bus_reset(ohci->host);
+@@ -3562,16 +3565,12 @@ static int ohci1394_pci_suspend(struct p
+ 
+ 	err = pci_save_state(pdev);
+ 	if (err) {
+-		printk(KERN_ERR "%s: pci_save_state failed with %d\n",
+-		       OHCI1394_DRIVER_NAME, err);
++		PRINT(KERN_ERR, "pci_save_state failed with %d", err);
+ 		return err;
+ 	}
+ 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
+-#ifdef OHCI1394_DEBUG
+ 	if (err)
+-		printk(KERN_DEBUG "%s: pci_set_power_state failed with %d\n",
+-		       OHCI1394_DRIVER_NAME, err);
+-#endif /* OHCI1394_DEBUG */
++		DBGMSG("pci_set_power_state failed with %d", err);
+ 
+ /* PowerMac suspend code comes last */
+ #ifdef CONFIG_PPC_PMAC
+@@ -3593,9 +3592,12 @@ static int ohci1394_pci_resume(struct pc
+ 	int err;
+ 	struct ti_ohci *ohci = pci_get_drvdata(pdev);
+ 
+-	PRINT(KERN_DEBUG, "resume called");
+-	if (!ohci)
++	if (!ohci) {
++		printk(KERN_ERR "%s: tried to resume nonexisting host\n",
++		       OHCI1394_DRIVER_NAME);
+ 		return -ENXIO;
++	}
++	DBGMSG("resume called");
+ 
+ /* PowerMac resume code comes first */
+ #ifdef CONFIG_PPC_PMAC
+@@ -3612,8 +3614,10 @@ static int ohci1394_pci_resume(struct pc
+ 	pci_set_power_state(pdev, PCI_D0);
+ 	pci_restore_state(pdev);
+ 	err = pci_enable_device(pdev);
+-	if (err)
++	if (err) {
++		PRINT(KERN_ERR, "pci_enable_device failed with %d", err);
+ 		return err;
++	}
+ 
+ 	/* See ohci1394_pci_probe() for comments on this sequence */
+ 	ohci_soft_reset(ohci);
 
 
 
