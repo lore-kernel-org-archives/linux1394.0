@@ -1,110 +1,98 @@
-Date: Fri, 27 Oct 2006 17:12:10 -0700 (PDT)
-Message-Id: <20061027.171210.41635662.davem@davemloft.net>
-Subject: Re: [sparc64] 2.6.18 unaligned accesses in eth1394
-From: David Miller <davem@davemloft.net>
-In-Reply-To: <452CE492.2080607@s5r6.in-berlin.de>
-References: <20061010132943.GB18539@ele.uri.edu>
-	<20061010.151751.90998930.davem@davemloft.net>
-	<452CE492.2080607@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Date: Fri, 27 Oct 2006 00:45:41 +0200
+From: Adrian Bunk <bunk@stusta.de>
+Subject: 2.6.19-rc3: known unfixed regressions (v2)
+Message-ID: <20061026224541.GQ27968@stusta.de>
+References: <Pine.LNX.4.64.0610231618510.3962@g5.osdl.org>
+MIME-Version: 1.0
+In-Reply-To: <Pine.LNX.4.64.0610231618510.3962@g5.osdl.org>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, simoneau@ele.uri.edu
+To: Linus Torvalds <torvalds@osdl.org>, Andrew Morton <akpm@osdl.org>
+Cc: Philipp Zabel <philipp.zabel@gmail.com>, Thierry Vignaud <tvignaud@mandriva.com>, Greg KH <greg@kroah.com>, linux-ide@vger.kernel.org, Pavel Machek <pavel@ucw.cz>, Jens Axboe <jens.axboe@oracle.com>, linux1394-devel@lists.sourceforge.net, Komuro <komurojun-mbn@nifty.com>, Christian <christiand59@web.de>, linux-acpi@vger.kernel.org, Benjamin Herrenschmidt <benh@kernel.crashing.org>, "Michael S. Tsirkin" <mst@mellanox.co.il>, linux-pci@atrey.karlin.mff.cuni.cz, jgarzik@pobox.com, Martin Lorenz <martin@lorenz.eu.org>, Stephen Hemminger <shemminger@osdl.org>, len.brown@intel.com, davej@codemonkey.org.uk, cpufreq@lists.linux.org.uk, Alex Romosan <romosan@sycorax.lbl.gov>, Thomas Gleixner <tglx@linutronix.de>, linux-pm@osdl.org, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Mark Langsdorf <mark.langsdorf@amd.com>, rmk@arm.linux.org.uk
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Wed, 11 Oct 2006 14:33:22 +0200
+This email lists some known regressions in 2.6.19-rc3 compared to 2.6.18
+that are not yet fixed Linus' tree.
 
-> Please keep linux1394-devel informed too. (Now added to Cc list.)
+If you find your name in the Cc header, you are either submitter of one
+of the bugs, maintainer of an affectected subsystem or driver, a patch
+of you caused a breakage or I'm considering you in any other way possibly
+involved with one or more of these issues.
 
-No problem.
+Due to the huge amount of recipients, please trim the Cc when answering.
 
-Here is the current patch I have Will testing.  It should fix
-all the unaligned u64 pointer dereferences.
 
-Do you guys mind if I push this into my next batch of 2.6.19-rcX
-networking bug fixes, assuming that testing goes alright for
-Will?
+Subject    : swsusp initialized after SATA (CONFIG_PCI_MULTITHREAD_PROBE)
+References : http://lkml.org/lkml/2006/10/14/31
+Submitter  : Pavel Machek <pavel@ucw.cz>
+Status     : unknown
 
-Thanks.
 
-diff --git a/drivers/ieee1394/eth1394.c b/drivers/ieee1394/eth1394.c
-index 8a7b8fa..31e5cc4 100644
---- a/drivers/ieee1394/eth1394.c
-+++ b/drivers/ieee1394/eth1394.c
-@@ -64,6 +64,7 @@ #include <linux/bitops.h>
- #include <linux/ethtool.h>
- #include <asm/uaccess.h>
- #include <asm/delay.h>
-+#include <asm/unaligned.h>
- #include <net/arp.h>
- 
- #include "config_roms.h"
-@@ -491,7 +492,7 @@ static void ether1394_reset_priv (struct
- 	int i;
- 	struct eth1394_priv *priv = netdev_priv(dev);
- 	struct hpsb_host *host = priv->host;
--	u64 guid = *((u64*)&(host->csr.rom->bus_info_data[3]));
-+	u64 guid = get_unaligned((u64*)&(host->csr.rom->bus_info_data[3]));
- 	u16 maxpayload = 1 << (host->csr.max_rec + 1);
- 	int max_speed = IEEE1394_SPEED_MAX;
- 
-@@ -514,8 +515,8 @@ static void ether1394_reset_priv (struct
- 				      ETHER1394_GASP_OVERHEAD)));
- 
- 		/* Set our hardware address while we're at it */
--		*(u64*)dev->dev_addr = guid;
--		*(u64*)dev->broadcast = ~0x0ULL;
-+		memcpy(dev->dev_addr, &guid, sizeof(u64));
-+		memset(dev->broadcast, 0xff, sizeof(u64));
- 	}
- 
- 	spin_unlock_irqrestore (&priv->lock, flags);
-@@ -894,6 +895,7 @@ static inline u16 ether1394_parse_encap(
- 		u16 maxpayload;
- 		struct eth1394_node_ref *node;
- 		struct eth1394_node_info *node_info;
-+		__be64 guid;
- 
- 		/* Sanity check. MacOSX seems to be sending us 131 in this
- 		 * field (atleast on my Panther G5). Not sure why. */
-@@ -902,8 +904,9 @@ static inline u16 ether1394_parse_encap(
- 
- 		maxpayload = min(eth1394_speedto_maxpayload[sspd], (u16)(1 << (max_rec + 1)));
- 
-+		guid = get_unaligned(&arp1394->s_uniq_id);
- 		node = eth1394_find_node_guid(&priv->ip_node_list,
--					      be64_to_cpu(arp1394->s_uniq_id));
-+					      be64_to_cpu(guid));
- 		if (!node) {
- 			return 0;
- 		}
-@@ -931,10 +934,9 @@ static inline u16 ether1394_parse_encap(
- 		arp_ptr += arp->ar_pln;		/* skip over sender IP addr */
- 
- 		if (arp->ar_op == htons(ARPOP_REQUEST))
--			/* just set ARP req target unique ID to 0 */
--			*((u64*)arp_ptr) = 0;
-+			memset(arp_ptr, 0, sizeof(u64));
- 		else
--			*((u64*)arp_ptr) = *((u64*)dev->dev_addr);
-+			memcpy(arp_ptr, dev->dev_addr, sizeof(u64));
- 	}
- 
- 	/* Now add the ethernet header. */
-@@ -1675,8 +1677,10 @@ #endif
- 		if (max_payload < dg_size + hdr_type_len[ETH1394_HDR_LF_UF])
- 			priv->bc_dgl++;
- 	} else {
-+		__be64 guid = get_unaligned((u64 *)eth->h_dest);
-+
- 		node = eth1394_find_node_guid(&priv->ip_node_list,
--					      be64_to_cpu(*(u64*)eth->h_dest));
-+					      be64_to_cpu(guid));
- 		if (!node) {
- 			ret = -EAGAIN;
- 			goto fail;
+Subject    : MSI errors during boot (CONFIG_PCI_MULTITHREAD_PROBE)
+References : http://lkml.org/lkml/2006/10/16/291
+Submitter  : Stephen Hemminger <shemminger@osdl.org>
+Handled-By : Greg KH <greg@kroah.com>
+Status     : Greg is working on a fix
+
+
+Subject    : arm: Oops in __wake_up_common during htc magician resume
+References : http://lkml.org/lkml/2006/10/25/73
+Submitter  : Philipp Zabel <philipp.zabel@gmail.com>
+Status     : unknown
+
+
+Subject    : X60s: BUG()s, lose ACPI events after suspend/resume
+References : http://lkml.org/lkml/2006/10/10/39
+Submitter  : Martin Lorenz <martin@lorenz.eu.org>
+Status     : unknown
+
+
+Subject    : T60 stops triggering any ACPI events
+References : http://lkml.org/lkml/2006/10/4/425
+             http://lkml.org/lkml/2006/10/16/262
+             http://bugzilla.kernel.org/show_bug.cgi?id=7408
+Submitter  : "Michael S. Tsirkin" <mst@mellanox.co.il>
+Status     : unknown
+
+
+Subject    : sata-via doesn't detect anymore disks attached to VIA vt6421
+References : http://bugzilla.kernel.org/show_bug.cgi?id=7255
+Submitter  : Thierry Vignaud <tvignaud@mandriva.com>
+Status     : unknown
+
+
+Subject    : unable to rip cd
+References : http://lkml.org/lkml/2006/10/13/100
+Submitter  : Alex Romosan <romosan@sycorax.lbl.gov>
+Status     : unknown
+
+
+Subject    : SMP kernel can not generate ISA irq properly
+References : http://lkml.org/lkml/2006/10/22/15
+Submitter  : Komuro <komurojun-mbn@nifty.com>
+Handled-By : Thomas Gleixner <tglx@linutronix.de>
+Status     : Thomas will investigate
+
+
+Subject    : ohci1394 on PPC_PMAC:
+             pci_set_power_state() failure and breaking suspend
+References : http://lkml.org/lkml/2006/10/24/13
+Submitter  : Benjamin Herrenschmidt <benh@kernel.crashing.org>
+Caused-By  : Stefan Richter <stefanr@s5r6.in-berlin.de>
+             commit ea6104c22468239083857fa07425c312b1ecb424
+Handled-By : Stefan Richter <stefanr@s5r6.in-berlin.de>
+Status     : Stefan Richter: looking for an answer when to ignore
+             the return code of pci_set_power_state
+
+
+Subject    : cpufreq not working on AMD K8
+References : http://lkml.org/lkml/2006/10/10/114
+Submitter  : Christian <christiand59@web.de>
+Handled-By : Mark Langsdorf <mark.langsdorf@amd.com>
+Status     : Mark is investigating
+
+
 
 
 
