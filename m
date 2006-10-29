@@ -1,37 +1,37 @@
-Date: Sun, 29 Oct 2006 23:09:11 +0100 (CET)
+Message-ID: <4545256A.40802@s5r6.in-berlin.de>
+Date: Sun, 29 Oct 2006 23:04:26 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH -git] ieee1394: nodemgr: take it easy if bus_rescan_devices
-	fails
-Message-ID: <tkrat.7e78547c289bd06b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] drivers/ieee1394/*: use kmemdup()
+References: <20061029201340.GE4900@martell.zuzino.mipt.ru>
+In-Reply-To: <20061029201340.GE4900@martell.zuzino.mipt.ru>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alexey Dobriyan <adobriyan@gmail.com>
+Cc: Andrew Morton <akpm@osdl.org>, Eric Sesterhenn <snakebyte@gmx.de>, linux1394-devel@lists.sourceforge.net
 
-This happens.  No need to log a BUG trace.
+Alexey Dobriyan wrote:
+> From: Eric Sesterhenn <snakebyte@gmx.de>
+...
+> -					ud_child = kmalloc(sizeof(*ud_child), GFP_KERNEL);
+> +					ud_child = kmemdup(ud, sizeof(*ud_child), GFP_KERNEL);
+>  					if (!ud_child)
+>  						goto unit_directory_error;
+> -					memcpy(ud_child, ud, sizeof(*ud_child));
+...
+> -		i2c_ad = kmalloc(sizeof(*i2c_ad), SLAB_KERNEL);
+> +		i2c_ad = kmemdup(&bit_ops, sizeof(*i2c_ad), SLAB_KERNEL);
+>          	if (!i2c_ad) FAIL("failed to allocate I2C adapter memory");
+>  
+> -		memcpy(i2c_ad, &bit_ops, sizeof(struct i2c_adapter));
+...
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux-2.6.19-rc3/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux-2.6.19-rc3.orig/drivers/ieee1394/nodemgr.c	2006-10-29 22:40:10.000000000 +0100
-+++ linux-2.6.19-rc3/drivers/ieee1394/nodemgr.c	2006-10-29 22:56:57.000000000 +0100
-@@ -1599,9 +1599,8 @@ static void nodemgr_node_probe(struct ho
- 	 * just removed.  */
- 
- 	if (generation == get_hpsb_generation(host))
--		WARN_ON(bus_rescan_devices(&ieee1394_bus_type));
--
--	return;
-+		if (bus_rescan_devices(&ieee1394_bus_type))
-+			HPSB_DEBUG("bus_rescan_devices had an error");
- }
- 
- static int nodemgr_send_resume_packet(struct hpsb_host *host)
-
-
+Committed to linux1394-2.6.git.
+-- 
+Stefan Richter
+-=====-=-==- =-=- ===-=
+http://arcgraph.de/sr/
 
 
 
