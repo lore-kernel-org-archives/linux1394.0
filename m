@@ -1,29 +1,42 @@
-Date: Sun, 29 Oct 2006 12:19:16 -0800 (PST)
-From: Linus Torvalds <torvalds@osdl.org>
-Subject: Re: [GIT PULL] ieee1394 update
-In-Reply-To: <tkrat.d9b5fcaacce06b28@s5r6.in-berlin.de>
-Message-ID: <Pine.LNX.4.64.0610291218480.25218@g5.osdl.org>
-References: <tkrat.d9b5fcaacce06b28@s5r6.in-berlin.de>
+Message-ID: <45450CA1.3000008@s5r6.in-berlin.de>
+Date: Sun, 29 Oct 2006 21:18:41 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Subject: Re: [rfc patch] ieee1394: nodemgr: revise semaphore protection of
+	driver core data
+References: <tkrat.2407a13c0fa37837@s5r6.in-berlin.de>
+	<tkrat.dc92ad51062d41bb@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.dc92ad51062d41bb@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Dave Jones <davej@redhat.com>, Ben Collins <bcollins@ubuntu.com>, Greg KH <gregkh@suse.de>, linux-kernel@vger.kernel.org
 
+I wrote on 2006-10-22:
+[I wrote on 2006-10-22:
+|| This may or may not be related to
+|| https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=188140
+|| (System freezes while hald is accessing FireWire sysfs data.)
+]
+No, it's certainly unrelated. In the meantime the problem was also
+encountered if the same device was connected via USB.
 
+> # modprobe -r ohci1394
+> Segmentation fault
+...
+> Oct 22 17:24:08 shuttle kernel: BUG: unable to handle kernel NULL pointer dereference at virtual address 0000002c
+...
+> Oct 22 17:24:08 shuttle kernel: EIP is at klist_del+0x14/0x50
+...
 
-On Sun, 29 Oct 2006, Stefan Richter wrote:
->
-> Linus, please pull from the for-linus branch at
-> 
->     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
-
-	"Already up-to-date."
-
-Did you forget to push?
-
-		Linus
+Since then the oops did never happen under 2.6.18.1 plus this patch and
+other ieee1394 updates. I.e. that one was certainly a problem in
+2.6.19-rc2. I will continue testing on 2.6.19-rcX.
+-- 
+Stefan Richter
+-=====-=-==- =-=- ===-=
+http://arcgraph.de/sr/
 
 
 
