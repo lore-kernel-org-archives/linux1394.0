@@ -1,49 +1,58 @@
-Date: Mon, 30 Oct 2006 15:51:52 +0300
-From: Alexey Dobriyan <adobriyan@gmail.com>
-Subject: [PATCH] ohci1394: shortcut irq printing
-Message-ID: <20061030125152.GA4902@martell.zuzino.mipt.ru>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Message-ID: <76366b180610291549p1d4aecf1p2e0480b3c841b66c@mail.gmail.com>
+Date: Sun, 29 Oct 2006 18:49:41 -0500
+From: "Andrew Paprocki" <andrew@ishiboo.com>
+Sender: andrew.m.paprocki@gmail.com
+Subject: Re: 2.6 git kernel reporting bug in knodemgrd_0 during boot
+In-Reply-To: <454538AA.9000104@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <76366b180610291341y7342a968ycd244753ce9bbbb7@mail.gmail.com>
+	<20061029223822.GH27968@stusta.de>
+	<4545349C.1070009@s5r6.in-berlin.de>
+	<454538AA.9000104@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Adrian Bunk <bunk@stusta.de>
 
-To print irq number no need to transform to string using %d, then print
-using %s. Just use %d.
+> > Andrew, what was the last kernel which didn't log this?
 
-Signed-off-by: Alexey Dobriyan <adobriyan@gmail.com>
----
+I was previously using a stock Debian snapshot from 2006-10-11 which
+comes with the 2.6.17 kernel standard (vmlinuz-2.6.17-2-486 is what it
+installs).
+I had already rebuilt the 2.6.17 source that comes with that install,
+tweaking the configuration for the VIA motherboard and it did not
+report any problems. Last night I just git'd the latest 2.6 source and
+copied the same .config from the previous kernel over, and answered
+any new questions that popped up during make config for the newer
+source.
 
- drivers/ieee1394/ohci1394.c |    6 ++----
- 1 file changed, 2 insertions(+), 4 deletions(-)
+> And did you change any of the IEEE1394 options in the kernel configuration?
 
---- a/drivers/ieee1394/ohci1394.c
-+++ b/drivers/ieee1394/ohci1394.c
-@@ -468,7 +468,6 @@ static int get_nb_iso_ctx(struct ti_ohci
- /* Global initialization */
- static void ohci_initialize(struct ti_ohci *ohci)
- {
--	char irq_buf[16];
- 	quadlet_t buf;
- 	int num_ports, i;
- 
-@@ -586,11 +585,10 @@ static void ohci_initialize(struct ti_oh
- 	reg_write(ohci, OHCI1394_HCControlSet, OHCI1394_HCControl_linkEnable);
- 
- 	buf = reg_read(ohci, OHCI1394_Version);
--	sprintf (irq_buf, "%d", ohci->dev->irq);
--	PRINT(KERN_INFO, "OHCI-1394 %d.%d (PCI): IRQ=[%s]  "
-+	PRINT(KERN_INFO, "OHCI-1394 %d.%d (PCI): IRQ=[%d]  "
- 	      "MMIO=[%llx-%llx]  Max Packet=[%d]  IR/IT contexts=[%d/%d]",
- 	      ((((buf) >> 16) & 0xf) + (((buf) >> 20) & 0xf) * 10),
--	      ((((buf) >> 4) & 0xf) + ((buf) & 0xf) * 10), irq_buf,
-+	      ((((buf) >> 4) & 0xf) + ((buf) & 0xf) * 10), ohci->dev->irq,
- 	      (unsigned long long)pci_resource_start(ohci->dev, 0),
- 	      (unsigned long long)pci_resource_start(ohci->dev, 0) + OHCI1394_REGISTER_SIZE - 1,
- 	      ohci->max_packet_size,
+I copied the .config from the working kernel over, and I don't believe
+I changed anything from the working 2.6.17 configuration. These are
+the options currently set:
 
+# grep IEEE .config
+# CONFIG_IEEE80211 is not set
+# IEEE 1394 (FireWire) support
+CONFIG_IEEE1394=y
+# CONFIG_IEEE1394_VERBOSEDEBUG is not set
+CONFIG_IEEE1394_OUI_DB=y
+CONFIG_IEEE1394_EXTRA_CONFIG_ROMS=y
+CONFIG_IEEE1394_CONFIG_ROM_IP1394=y
+# CONFIG_IEEE1394_EXPORT_FULL_API is not set
+# CONFIG_IEEE1394_PCILYNX is not set
+CONFIG_IEEE1394_OHCI1394=y
+# CONFIG_IEEE1394_VIDEO1394 is not set
+CONFIG_IEEE1394_SBP2=y
+CONFIG_IEEE1394_SBP2_PHYS_DMA=y
+# CONFIG_IEEE1394_ETH1394 is not set
+# CONFIG_IEEE1394_DV1394 is not set
+# CONFIG_IEEE1394_RAWIO is not set
+
+-Andrew
 
 
 
