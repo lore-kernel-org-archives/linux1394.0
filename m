@@ -1,42 +1,84 @@
-Message-ID: <45450CA1.3000008@s5r6.in-berlin.de>
-Date: Sun, 29 Oct 2006 21:18:41 +0100
+Date: Sun, 29 Oct 2006 21:05:18 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] ieee1394 update
+Message-ID: <tkrat.d9b5fcaacce06b28@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [rfc patch] ieee1394: nodemgr: revise semaphore protection of
-	driver core data
-References: <tkrat.2407a13c0fa37837@s5r6.in-berlin.de>
-	<tkrat.dc92ad51062d41bb@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.dc92ad51062d41bb@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Dave Jones <davej@redhat.com>, Ben Collins <bcollins@ubuntu.com>, Greg KH <gregkh@suse.de>, linux-kernel@vger.kernel.org
+To: Linus Torvalds <torvalds@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2006-10-22:
-[I wrote on 2006-10-22:
-|| This may or may not be related to
-|| https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=188140
-|| (System freezes while hald is accessing FireWire sysfs data.)
-]
-No, it's certainly unrelated. In the meantime the problem was also
-encountered if the same device was connected via USB.
+Linus, please pull from the for-linus branch at
 
-> # modprobe -r ohci1394
-> Segmentation fault
-...
-> Oct 22 17:24:08 shuttle kernel: BUG: unable to handle kernel NULL pointer dereference at virtual address 0000002c
-...
-> Oct 22 17:24:08 shuttle kernel: EIP is at klist_del+0x14/0x50
-...
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Since then the oops did never happen under 2.6.18.1 plus this patch and
-other ieee1394 updates. I.e. that one was certainly a problem in
-2.6.19-rc2. I will continue testing on 2.6.19-rcX.
--- 
-Stefan Richter
--=====-=-==- =-=- ===-=
-http://arcgraph.de/sr/
+to receive the following patch...
+
+Stefan Richter (1):
+      ieee1394: ohci1394: revert fail on error in suspend
+
+ drivers/ieee1394/ohci1394.c |   19 ++++++++++++++-----
+ 1 files changed, 14 insertions(+), 5 deletions(-)
+
+...or just apply it from this mail.  This fixes a regression since -rc1:
+Some machines, esp. PPC_PMAC, cannot suspend if ohci1394 is loaded.
+
+
+
+Date: Sun, 29 Oct 2006 19:52:49 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: ieee1394: ohci1394: revert fail on error in suspend
+
+Some errors during preparation for suspended state can be skipped with a
+warning instead of a failure of the whole suspend transition, notably an
+error in pci_set_power_state.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/ieee1394/ohci1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ohci1394.c
++++ linux/drivers/ieee1394/ohci1394.c
+@@ -3552,12 +3552,21 @@ static int ohci1394_pci_suspend (struct
+ {
+ 	int err;
+ 
++	printk(KERN_INFO "%s does not fully support suspend and resume yet\n",
++	       OHCI1394_DRIVER_NAME);
++
+ 	err = pci_save_state(pdev);
+-	if (err)
+-		goto out;
++	if (err) {
++		printk(KERN_ERR "%s: pci_save_state failed with %d\n",
++		       OHCI1394_DRIVER_NAME, err);
++		return err;
++	}
+ 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
++#ifdef OHCI1394_DEBUG
+ 	if (err)
+-		goto out;
++		printk(KERN_DEBUG "%s: pci_set_power_state failed with %d\n",
++		       OHCI1394_DRIVER_NAME, err);
++#endif /* OHCI1394_DEBUG */
+ 
+ /* PowerMac suspend code comes last */
+ #ifdef CONFIG_PPC_PMAC
+@@ -3570,8 +3579,8 @@ #ifdef CONFIG_PPC_PMAC
+ 			pmac_call_feature(PMAC_FTR_1394_ENABLE, of_node, 0, 0);
+ 	}
+ #endif /* CONFIG_PPC_PMAC */
+-out:
+-	return err;
++
++	return 0;
+ }
+ #endif /* CONFIG_PM */
+ 
+
+
 
 
 
