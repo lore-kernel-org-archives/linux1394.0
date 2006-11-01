@@ -1,61 +1,38 @@
-Message-ID: <45492ECE.9030904@s5r6.in-berlin.de>
-Date: Thu, 02 Nov 2006 00:33:34 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: sbp2 driver status
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Message-ID: <BAY104-F30C71A7480AE5B48518216D5F80@phx.gbl>
+In-Reply-To: <4547E49D.6030103@s5r6.in-berlin.de>
+From: "Vlad Lasky" <vlasky@hotmail.com>
+Subject: Re: Money for iSight audio drivers
+Date: Wed, 01 Nov 2006 00:58:57 +0000
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi list,
+>Vlad Lasky wrote:
+> > There was a previous Sourceforge project to develop this driver, but it
+> > appears to have been abandoned.
+>
+>There is also another project at sf.net which implements a VLC plugin on
+>top of raw1394 or video1394. But I guess this only delivers video but no
+>audio... or does it?
 
-here is what I think needs to be done in sbp2. I once thought I get some
-of this done during the summer, but as always there have been several
-delays and distractions. Nonetheless I am still on to these things and,
-alas, am sometimes discovering more of those in the process.
+Yes - that is probably Andrea Guzzo's dc1394 driver. It's very good, but as 
+you mention, it only supports video at the moment.
 
-TODOs, listed in no particular order:
-  - look into possible improvements of the SCSI error handlers
-  - handle Unit_Charactersitics.mgt_ORB_timeout and .ORB_size (see the
-    SBP-2 specification, clause 7.4.8)
-  - handle Logical_Unit_Number.ordered (see SBP-2 clauses 4.6, 7.4.11,
-    10.2)
-  - handle src == 1 in status blocks (see SBP-2 clause 9.3)
-  - reimplement the DMA mapping in absence of physical DMA so that
-    bus_to_virt is no longer required
-  - debug the handling of absent physical DMA
-  - replace CONFIG_IEEE1394_SBP2_PHYS_DMA by automatic detection
-    (this is easy but depends on the previous two TODO items)
-  - make the parameter serialize_io configurable per device
-  - move all requests to fetch agent registers into non-atomic context
-    and replace all usages of sbp2util_node_write_no_wait by true
-    transactions
-  - convert to generic DMA mapping API to eliminate dependency on PCI
-    (should be easy, except for the separate bus_to_virt problem)
+It would be possible to modify that driver to support iSight audio (which 
+would be cool), but an OSS/ALSA driver would be universal and allow its audo 
+capabilities to be used from most apps, not just VLC.
 
-Perhaps TODO (may not be worth the trouble):
-  - make the parameter max_sectors configurable per device if this is
-    possible without introducing extra Scsi_Host templates
-  - use a single Scsi_Host instance for all SBP-2 devices
-  - represent multi-unit devices under a single scsi_target
-  - keep a unit around for a limited duration while suspended by nodemgr
-    (i.e. sent into limbo), thus react more robustly on temporary loss
-    of connection, e.g. due to bus reset storms or a nervous user
-  - handle transitions of a node from one host to another (depends on
-    the previous perhaps-TODO item)
-  - use SBP-3's FAST_START register which is reportedly implemented by
-    some newer OxSemi SBP-2 bridges
+So would anyone here like to get some money to do this?
 
-SBP-2 related TODOs for nodemgr:
-  - handle the 5s not-ready period (see SBP-2 clause 7.1), requires a
-    multi-threaded implementation of nodemgr, else bus scanning could
-    be slowed down considerably
-  - implement gap count optimization
--- 
-Stefan Richter
--=====-=-==- =-== ---=-
-http://arcgraph.de/sr/
+Regards, Vlad.
+
+_________________________________________________________________
+Thousands of sexy singles online 
+http://a.ninemsn.com.au/b.aspx?URL=http%3A%2F%2Flavalife9%2Eninemsn%2Ecom%2Eau%2Fclickthru%2Fclickthru%2Eact%3Fid%3Dninemsn%26context%3Dan99%26locale%3Den%5FAU%26a%3D23768&_t=754951090&_r=endtext_lavalife_oct_1000&_m=EXT
+
 
 
 
