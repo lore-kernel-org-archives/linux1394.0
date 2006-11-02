@@ -1,8 +1,8 @@
-Date: Thu, 2 Nov 2006 21:20:16 +0100 (CET)
+Date: Thu, 2 Nov 2006 21:19:44 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 04/15] ieee1394: sbp2: remove duplicate code
+Subject: [PATCH 03/15] ieee1394: sbp2: remove dead code
 In-Reply-To: <tkrat.9c1e9f9fae4354ff@s5r6.in-berlin.de>
-Message-ID: <tkrat.a37d1fd53f6af66e@s5r6.in-berlin.de>
+Message-ID: <tkrat.e0de00a2be79410c@s5r6.in-berlin.de>
 References: <tkrat.9c1e9f9fae4354ff@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -11,37 +11,39 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-The same case is handled further below in sbp2scsi_complete_command.
-Note, the second version behaves slightly different but looks
-preferable.  It's an extremely unlikely case by the way.
+This has been within #if 0 for a long time and is wrong anyway.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/sbp2.c |   11 -----------
- 1 files changed, 11 deletions(-)
+ drivers/ieee1394/sbp2.c |   15 ---------------
+ 1 files changed, 15 deletions(-)
 
 Index: linux/drivers/ieee1394/sbp2.c
 ===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c	2006-10-31 19:46:41.000000000 +0100
-+++ linux/drivers/ieee1394/sbp2.c	2006-10-31 19:49:42.000000000 +0100
-@@ -2480,17 +2480,6 @@ static void sbp2scsi_complete_command(st
+--- linux.orig/drivers/ieee1394/sbp2.c	2006-10-31 12:53:39.000000000 +0100
++++ linux/drivers/ieee1394/sbp2.c	2006-10-31 13:01:35.000000000 +0100
+@@ -2542,21 +2542,6 @@ static void sbp2scsi_complete_command(st
  	}
  
  	/*
--	 * If a bus reset is in progress and there was an error, don't
--	 * complete the command, just let it get retried at the end of the
--	 * bus reset.
+-	 * If a unit attention occurs, return busy status so it gets
+-	 * retried... it could have happened because of a 1394 bus reset
+-	 * or hot-plug...
+-	 * XXX  DID_BUS_BUSY is actually a bad idea because it will defy
+-	 * the scsi layer's retry logic.
 -	 */
--	if (!hpsb_node_entry_valid(scsi_id->ne)
--	    && (scsi_status != SBP2_SCSI_STATUS_GOOD)) {
--		SBP2_ERR("Bus reset in progress - retry command later");
--		return;
+-#if 0
+-	if ((scsi_status == SBP2_SCSI_STATUS_CHECK_CONDITION) &&
+-	    (SCpnt->sense_buffer[2] == UNIT_ATTENTION)) {
+-		SBP2_DEBUG("UNIT ATTENTION - return busy");
+-		SCpnt->result = DID_BUS_BUSY << 16;
 -	}
+-#endif
 -
 -	/*
- 	 * Switch on scsi status
+ 	 * Tell scsi stack that we're done with this command
  	 */
- 	switch (scsi_status) {
+ 	done(SCpnt);
 
 
 
