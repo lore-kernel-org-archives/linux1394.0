@@ -1,43 +1,33 @@
-Message-ID: <B24387D33D980A478A2BE113479D3D46C2D284@SERVER-FILE-4>
-From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
-Subject: RE: old-style isochronous interfaces of raw1394 and ohci1394
-Date: Wed, 8 Nov 2006 15:52:22 +0100 
+Message-ID: <4551ECE4.2050003@s5r6.in-berlin.de>
+Date: Wed, 08 Nov 2006 15:42:44 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: old-style isochronous interfaces of raw1394 and ohci1394
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: "'damien@douxchamps.net'" <damien@douxchamps.net>
+Cc: Dan Dennedy <dan@dennedy.org>
 
-Hi Stefan,
+Quote from linux/Documentation/feature-removal-schedule.txt:
+> What:	raw1394: requests of type RAW1394_REQ_ISO_SEND, RAW1394_REQ_ISO_LISTEN
+> When:	November 2006
+> Why:	Deprecated in favour of the new ioctl-based rawiso interface, which is
+> 	more efficient.  You should really be using libraw1394 for raw1394
+> 	access anyway.
+> Who:	Jody McIntyre <scjody@modernduck.com>
 
-> Questions:
-> - Is it necessary to delay this once more?
-> - If yes, until when? And should it be "Who: Dan Dennedy" then?
-I don't think so.
-
-> - Does pcilynx support the rawiso interface?
-IMHO, it does support rawiso for "noisy".
-
-> - How do dv1394 and video1394 deal with ohci1394? Are they using
->   rawiso or am I beyond optimistic? In other words, are there
->   possibilities to yank duplicate functionality out of ohci1394?
-video1394 uses the DMA interface. Actually, the implementation of=20
-libdc1394 still includes both raw1394 iso support and video1394 iso=20
-support. That's why "Damien Douxchamps" must state if it is needed
-anyway.
-In my opinion isochronous transfer just makes sense to provide better
-performance through usage of OHCI-DMA capabilities. In other words
-the raw1394-copy-isochronous transfer seems to me a bit odd.
-
-regards
-Matthias
-_________________________________=20
-
-Matthias H=E4nel
-Softwareentwickler / software engineer
-Baumer Optronic GmbH, Badstrasse 30
-Internet: www.baumeroptronic.de=20
+Questions:
+ - Is it necessary to delay this once more?
+ - If yes, until when? And should it be "Who: Dan Dennedy" then?
+ - Does pcilynx support the rawiso interface?
+ - How do dv1394 and video1394 deal with ohci1394? Are they using
+   rawiso or am I beyond optimistic? In other words, are there
+   possibilities to yank duplicate functionality out of ohci1394?
+-- 
+Stefan Richter
+-=====-=-==- =-== -=---
+http://arcgraph.de/sr/
 
 
 
