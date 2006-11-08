@@ -1,43 +1,43 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200611090141.kA91f1ni020715@turbo.physics.adelaide.edu.au>
-Subject: Re: old-style isochronous interfaces of raw1394 and ohci1394
-Date: Thu, 9 Nov 2006 12:11:01 +1030 (CST)
-In-Reply-To: <mailman.49.1163016230.29207.linux1394-devel@lists.sourceforge.net>
-	from "linux1394-devel-request@lists.sourceforge.net" at Nov 08,
-	2006 12:03:50 PM
+Message-ID: <B24387D33D980A478A2BE113479D3D46C2D284@SERVER-FILE-4>
+From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumeroptronic.de>
+Subject: RE: old-style isochronous interfaces of raw1394 and ohci1394
+Date: Wed, 8 Nov 2006 15:52:22 +0100 
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: stefanr@s5r6.in-berlin.de, damien@douxchamps.net, Jonathan Woithe <jwoithe@localhost>
+Cc: "'damien@douxchamps.net'" <damien@douxchamps.net>
 
-> Quote from linux/Documentation/feature-removal-schedule.txt:
-> > What:	raw1394: requests of type RAW1394_REQ_ISO_SEND, RAW1394_REQ_ISO_LISTEN
-> > When:	November 2006
-> > Why:	Deprecated in favour of the new ioctl-based rawiso interface, which is
-> > 	more efficient.  You should really be using libraw1394 for raw1394
-> > 	access anyway.
-> > Who:	Jody McIntyre <scjody@modernduck.com>
-> 
+Hi Stefan,
+
 > Questions:
-> :
->  - Does pcilynx support the rawiso interface?
+> - Is it necessary to delay this once more?
+> - If yes, until when? And should it be "Who: Dan Dennedy" then?
+I don't think so.
 
-Last time I checked (which was a few months ago) it did not.
+> - Does pcilynx support the rawiso interface?
+IMHO, it does support rawiso for "noisy".
 
-> > - Does pcilynx support the rawiso interface?
-> IMHO, it does support rawiso for "noisy".
+> - How do dv1394 and video1394 deal with ohci1394? Are they using
+>   rawiso or am I beyond optimistic? In other words, are there
+>   possibilities to yank duplicate functionality out of ohci1394?
+video1394 uses the DMA interface. Actually, the implementation of=20
+libdc1394 still includes both raw1394 iso support and video1394 iso=20
+support. That's why "Damien Douxchamps" must state if it is needed
+anyway.
+In my opinion isochronous transfer just makes sense to provide better
+performance through usage of OHCI-DMA capabilities. In other words
+the raw1394-copy-isochronous transfer seems to me a bit odd.
 
-If by "noisy" you mean "nosy" I can confirm that it does not use the
-kernel's raw1394 interface.  The nosy application actually comes with its
-own kernel module for pcilynx-based cards which allows arbitary packet
-sniffing and interfaces only to the nosy userspace application.  The pcilynx
-driver which comes with the kernel does not AFAIK include support for
-raw1394 unless it's been added rather recently.
+regards
+Matthias
+_________________________________=20
 
-Regards
-  jonathan
+Matthias H=E4nel
+Softwareentwickler / software engineer
+Baumer Optronic GmbH, Badstrasse 30
+Internet: www.baumeroptronic.de=20
 
 
 
