@@ -1,30 +1,50 @@
-Message-ID: <4555EE20.9070101@s5r6.in-berlin.de>
-Date: Sat, 11 Nov 2006 16:37:04 +0100
+Date: Sat, 11 Nov 2006 00:26:24 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update 3/3] ieee1394: ohci1394: call PMac code in shutdown
+	only for proper machines
+In-Reply-To: <tkrat.210c1fb372b68f41@s5r6.in-berlin.de>
+Message-ID: <tkrat.9fa7eb5af4b571c3@s5r6.in-berlin.de>
+References: <454DBFE7.3090800@s5r6.in-berlin.de> 
+	<1162724083.28571.235.camel@localhost.localdomain> 
+	<454DC985.2020203@s5r6.in-berlin.de> <20061106165752.GA25595@aepfle.de>
+	<1162851570.28571.361.camel@localhost.localdomain> 
+	<20061107070839.GA31460@aepfle.de> 
+	<1162883865.28571.439.camel@localhost.localdomain> 
+	<tkrat.bedb19657ae90fd7@s5r6.in-berlin.de> 
+	<tkrat.fa66c98c1012e645@s5r6.in-berlin.de>
+	<1163200208.4982.193.camel@localhost.localdomain>
+	<tkrat.8573138b9ed5f558@s5r6.in-berlin.de>
+	<tkrat.210c1fb372b68f41@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: PWLib: AVC video input module (Linux) uses deprecated functions
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: openh323@openh323.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linuxppc-dev@ozlabs.org, Gioele Barabucci <dev@gioelebarabucci.com>, Olaf Hering <olaf@aepfle.de>, Benjamin Herrenschmidt <benh@kernel.crashing.org>
 
-Hi list,
+There has been an if(...) missing, for ages.
 
-here is just a quick note that PWLib's AV/C module for Linux (for
-FireWire camcorders) uses some calls to libraw1394 which have been
-deprecated for a long time. The respective requests are planned to be
-removed from Linux' raw1394 kernel driver sometime early next year.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/ohci1394.c |    2 +-
+ 1 files changed, 1 insertion(+), 1 deletion(-)
 
-The DC video input module (for IIDC a.k.a. DCAM cameras, that is,
-FireWire webcams and industrial cameras) is not affected, at least not
-if the user specifies video1394 as input device. I am not entirely sure
-what happens if raw1394 is used to capture the video stream. This
-obviously depends on how libdc1394 interacts with raw1394.
--- 
-Stefan Richter
--=====-=-==- =-== -=-==
-http://arcgraph.de/sr/
+Index: linux/drivers/ieee1394/ohci1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ohci1394.c	2006-11-11 00:13:45.000000000 +0100
++++ linux/drivers/ieee1394/ohci1394.c	2006-11-11 00:16:37.000000000 +0100
+@@ -3517,7 +3517,7 @@ static void ohci1394_pci_remove(struct p
+ #ifdef CONFIG_PPC_PMAC
+ 	/* On UniNorth, power down the cable and turn off the chip clock
+ 	 * to save power on laptops */
+-	{
++	if (machine_is(powermac)) {
+ 		struct device_node* ofn = pci_device_to_OF_node(ohci->dev);
+ 
+ 		if (ofn) {
+
+
 
 
 
