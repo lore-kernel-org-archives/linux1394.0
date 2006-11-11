@@ -1,12 +1,12 @@
-Date: Sat, 11 Nov 2006 19:32:33 +0100 (CET)
+Date: Sat, 11 Nov 2006 19:30:24 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH] ieee1394: dv1394: schedule for feature removal
-In-Reply-To: <tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
-Message-ID: <tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
+Subject: [RFC PATCH] ieee1394: raw1394: defer feature removal of old isoch
+	interface
+In-Reply-To: <200611092127.25974.dan@dennedy.org>
+Message-ID: <tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
 References: <4551ECE4.2050003@s5r6.in-berlin.de>
 	<1163048592.7847.16.camel@pisces.mit.edu>
 	<200611092127.25974.dan@dennedy.org>
-	<tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -15,76 +15,85 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: David Moore <dcm@mit.edu>, libdc1394-devel@lists.sourceforge.net, Damien Douxchamps <damien@douxchamps.net>, Dan Dennedy <dan@dennedy.org>
 
+Known to be affected:
+ - libdc1394: prefers video1394, old-style raw1394 support is
+   anticipated to be dropped soon
+ - OpenH323 PWLib, AVC video input module: uses libraw1394's old API
+
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- Documentation/feature-removal-schedule.txt |   11 +++++++++++
- drivers/ieee1394/Kconfig                   |   13 ++++---------
- drivers/ieee1394/dv1394.c                  |    4 ++++
- 3 files changed, 19 insertions(+), 9 deletions(-)
+
+Dan and Damien, is this correct and OK?
+
+
+ Documentation/feature-removal-schedule.txt |   11 ++++++-----
+ drivers/ieee1394/raw1394.c                 |   17 +++++++++++++++++
+ 2 files changed, 23 insertions(+), 5 deletions(-)
 
 Index: linux/Documentation/feature-removal-schedule.txt
 ===================================================================
---- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 17:00:35.000000000 +0100
-+++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:08.000000000 +0100
-@@ -39,6 +39,17 @@ Who:	Dan Dennedy <dan@dennedy.org>, Stef
+--- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 12:42:21.000000000 +0100
++++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 15:49:42.000000000 +0100
+@@ -30,11 +30,12 @@ Who:	Adrian Bunk <bunk@stusta.de>
+ ---------------------------
+ 
+ What:	raw1394: requests of type RAW1394_REQ_ISO_SEND, RAW1394_REQ_ISO_LISTEN
+-When:	November 2006
+-Why:	Deprecated in favour of the new ioctl-based rawiso interface, which is
+-	more efficient.  You should really be using libraw1394 for raw1394
+-	access anyway.
+-Who:	Jody McIntyre <scjody@modernduck.com>
++When:	March 2007
++Why:	Deprecated in favour of the more efficient and robust rawiso interface.
++	Affected are applications which use the deprecated part of libraw1394
++	(raw1394_iso_write, raw1394_start_iso_write, raw1394_start_iso_rcv,
++	raw1394_stop_iso_rcv) or bypass	libraw1394.
++Who:	Dan Dennedy <dan@dennedy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
  
  ---------------------------
  
-+What:	dv1394 driver (CONFIG_IEEE1394_DV1394)
-+When:	March 2007
-+Why:	Replaced by raw1394 + userspace libraries, notably libiec61883.
-+	This shift of application support has been indicated on
-+	www.linux1394.org and developers' mailinglists for quite some time.
-+	Migration of major and	minor application software has made good
-+	progress now.
-+Who:	Dan Dennedy <dan@dennedy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
-+
-+---------------------------
-+
- What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
- When:	December 2006
- Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
-Index: linux/drivers/ieee1394/Kconfig
+Index: linux/drivers/ieee1394/raw1394.c
 ===================================================================
---- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 16:58:34.000000000 +0100
-+++ linux/drivers/ieee1394/Kconfig	2006-11-11 18:39:22.000000000 +0100
-@@ -161,17 +161,12 @@ config IEEE1394_ETH1394
- 	  MCAP, therefore multicast support is significantly limited.
+--- linux.orig/drivers/ieee1394/raw1394.c	2006-11-11 12:42:21.000000000 +0100
++++ linux/drivers/ieee1394/raw1394.c	2006-11-11 14:59:50.000000000 +0100
+@@ -99,6 +99,21 @@ static struct hpsb_address_ops arm_ops =
  
- config IEEE1394_DV1394
--	tristate "OHCI-DV I/O support"
-+	tristate "OHCI-DV I/O support (deprecated)"
- 	depends on IEEE1394 && IEEE1394_OHCI1394
- 	help
--	  This driver allows you to transmit and receive DV (digital video)
--	  streams on an OHCI-1394 card using a simple frame-oriented
--	  interface.
--
--	  The user-space API for dv1394 is documented in dv1394.h.
--
--	  To compile this driver as a module, say M here: the
--	  module will be called dv1394.
-+	  The dv1394 driver will be removed from Linux in a future release.
-+	  Its functionality is now provided by raw1394 together with libraries
-+	  such as libiec61883.
+ static void queue_complete_cb(struct pending_request *req);
  
- config IEEE1394_RAWIO
- 	tristate "Raw IEEE1394 I/O support"
-Index: linux/drivers/ieee1394/dv1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/dv1394.c	2006-11-11 16:58:34.000000000 +0100
-+++ linux/drivers/ieee1394/dv1394.c	2006-11-11 17:00:35.000000000 +0100
-@@ -2579,6 +2579,10 @@ static int __init dv1394_init_module(voi
++#include <asm/current.h>
++static void print_old_iso_deprecation(void)
++{
++	static pid_t p;
++
++	if (p == current->pid)
++		return;
++	p = current->pid;
++	printk(KERN_WARNING "raw1394: WARNING - Program \"%s\" uses unsupported"
++	       " isochronous request types which will be removed in a next"
++	       " kernel release\n", current->comm);
++	printk(KERN_WARNING "raw1394: Update your software to use libraw1394's"
++	       " newer interface or video1394\n");
++}
++
+ static struct pending_request *__alloc_pending_request(gfp_t flags)
  {
- 	int ret;
+ 	struct pending_request *req;
+@@ -2292,6 +2307,7 @@ static int state_connected(struct file_i
+ 		return sizeof(struct raw1394_request);
  
-+	printk(KERN_WARNING
-+	       "WARNING: The dv1394 driver is unsupported and will be removed "
-+	       "from Linux soon. Use raw1394 instead.\n");
-+
- 	cdev_init(&dv1394_cdev, &dv1394_fops);
- 	dv1394_cdev.owner = THIS_MODULE;
- 	kobject_set_name(&dv1394_cdev.kobj, "dv1394");
+ 	case RAW1394_REQ_ISO_SEND:
++		print_old_iso_deprecation();
+ 		return handle_iso_send(fi, req, node);
+ 
+ 	case RAW1394_REQ_ARM_REGISTER:
+@@ -2310,6 +2326,7 @@ static int state_connected(struct file_i
+ 		return reset_notification(fi, req);
+ 
+ 	case RAW1394_REQ_ISO_LISTEN:
++		print_old_iso_deprecation();
+ 		handle_iso_listen(fi, req);
+ 		return sizeof(struct raw1394_request);
+ 
 
 
 
