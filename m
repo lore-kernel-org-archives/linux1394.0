@@ -1,34 +1,51 @@
-Message-ID: <45563E5D.7030707@s5r6.in-berlin.de>
-Date: Sat, 11 Nov 2006 22:19:25 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Sat, 11 Nov 2006 14:15:33 -0500
+From: Bill Fink <billfink@mindspring.com>
 Subject: Re: [RFC PATCH] ieee1394: dv1394: schedule for feature removal
-References: <4551ECE4.2050003@s5r6.in-berlin.de>	<1163048592.7847.16.camel@pisces.mit.edu>	<200611092127.25974.dan@dennedy.org>	<tkrat.fe6766440b4428cf@s5r6.in-berlin.de>	<tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
-	<20061111141533.78f0bf5a.billfink@mindspring.com>
-In-Reply-To: <20061111141533.78f0bf5a.billfink@mindspring.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-Id: <20061111141533.78f0bf5a.billfink@mindspring.com>
+In-Reply-To: <tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
+References: <4551ECE4.2050003@s5r6.in-berlin.de>
+	<1163048592.7847.16.camel@pisces.mit.edu>
+	<200611092127.25974.dan@dennedy.org>
+	<tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
+	<tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Damien Douxchamps <damien@douxchamps.net>, libdc1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Bill Fink wrote:
-> What about xine (and presumably other video apps) that use dv1394
-> to view live DV streams?  I use this capability to watch TV on my
-> system using a Sony S-Video/DV media converter.
+On Sat, 11 Nov 2006, Stefan Richter wrote:
 
-Does xine have an integrated adapter to dv1394 or are you just using
-/dev/dv1394/n as stdin? In the latter case, you could do basically the
-same using a pipe of dvgrab to xine. Or that's what I read. The latest
-version is dvgrab2 from April 2005 which uses libiec61883 and raw1394. I
-don't have own experience with that, so please comment on how practical
-that is.
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+>  Documentation/feature-removal-schedule.txt |   11 +++++++++++
+>  drivers/ieee1394/Kconfig                   |   13 ++++---------
+>  drivers/ieee1394/dv1394.c                  |    4 ++++
+>  3 files changed, 19 insertions(+), 9 deletions(-)
+> 
+> Index: linux/Documentation/feature-removal-schedule.txt
+> ===================================================================
+> --- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 17:00:35.000000000 +0100
+> +++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:08.000000000 +0100
+> @@ -39,6 +39,17 @@ Who:	Dan Dennedy <dan@dennedy.org>, Stef
+>  
+>  ---------------------------
+>  
+> +What:	dv1394 driver (CONFIG_IEEE1394_DV1394)
+> +When:	March 2007
+> +Why:	Replaced by raw1394 + userspace libraries, notably libiec61883.
+> +	This shift of application support has been indicated on
+> +	www.linux1394.org and developers' mailinglists for quite some time.
+> +	Migration of major and	minor application software has made good
+> +	progress now.
+> +Who:	Dan Dennedy <dan@dennedy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de
 
-(We are certainly offtopic on libdc1394-devel now, sorry.)
--- 
-Stefan Richter
--=====-=-==- =-== -=-==
-http://arcgraph.de/sr/
+What about xine (and presumably other video apps) that use dv1394
+to view live DV streams?  I use this capability to watch TV on my
+system using a Sony S-Video/DV media converter.
+
+						-Bill
 
 
 
