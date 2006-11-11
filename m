@@ -1,7 +1,7 @@
-Date: Sat, 11 Nov 2006 19:36:54 +0100 (CET)
+Date: Sat, 11 Nov 2006 19:34:25 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH] ieee1394: schedule *_oui sysfs attributes for removal
-Message-ID: <tkrat.01b3c443bdddf361@s5r6.in-berlin.de>
+Subject: [RFC PATCH] ieee1394: schedule unused symbol exports for removal
+Message-ID: <tkrat.745be5f137339262@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -9,31 +9,26 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-There is no manpower available to reform oui.db into a library for use
-in more kernel subsystems.  The low ratio of usefulness to size and the
-occasional need to update oui.db from IEEE's official list suggest to
-drop oui.db.  I plan to make a userspace script available which
-translates the remaining numeric sysfs attributes to names of
-organizations.
+This also means that former parts of ieee1394's API will be subject to
+change or removal.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- Documentation/feature-removal-schedule.txt |    8 ++++++++
- drivers/ieee1394/Kconfig                   |    2 +-
- 2 files changed, 9 insertions(+), 1 deletion(-)
+ Documentation/feature-removal-schedule.txt |    7 +++++++
+ drivers/ieee1394/Kconfig                   |    9 ++-------
+ 2 files changed, 9 insertions(+), 7 deletions(-)
 
 Index: linux/Documentation/feature-removal-schedule.txt
 ===================================================================
---- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 19:19:37.000000000 +0100
-+++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 19:22:37.000000000 +0100
-@@ -57,6 +57,14 @@ Who:	Stefan Richter <stefanr@s5r6.in-ber
+--- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:08.000000000 +0100
++++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:21.000000000 +0100
+@@ -50,6 +50,13 @@ Who:	Dan Dennedy <dan@dennedy.org>, Stef
  
  ---------------------------
  
-+What:	ieee1394's *_oui sysfs attributes (CONFIG_IEEE1394_OUI_DB)
++What:	ieee1394 core's unused exports (CONFIG_IEEE1394_EXPORT_FULL_API)
 +When:	March 2007
-+Files:	drivers/ieee1394/: oui.db, oui2c.sh
-+Why:	big size, little value
++Why:	There are no projects known to use these exported symbols.
 +Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
 +
 +---------------------------
@@ -43,17 +38,27 @@ Index: linux/Documentation/feature-removal-schedule.txt
  Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
 Index: linux/drivers/ieee1394/Kconfig
 ===================================================================
---- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 19:19:37.000000000 +0100
-+++ linux/drivers/ieee1394/Kconfig	2006-11-11 19:19:59.000000000 +0100
-@@ -36,7 +36,7 @@ config IEEE1394_VERBOSEDEBUG
- 	  else says N.
+--- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 18:39:22.000000000 +0100
++++ linux/drivers/ieee1394/Kconfig	2006-11-11 18:47:40.000000000 +0100
+@@ -67,16 +67,11 @@ config IEEE1394_CONFIG_ROM_IP1394
+ 	  eth1394 option below.
  
- config IEEE1394_OUI_DB
--	bool "OUI Database built-in"
-+	bool "OUI Database built-in (deprecated)"
+ config IEEE1394_EXPORT_FULL_API
+-	bool "Export all symbols of ieee1394's API"
++	bool "Export all symbols of ieee1394's API (deprecated)"
  	depends on IEEE1394
+ 	default n
  	help
- 	  If you say Y here, then an OUI list (vendor unique ID's) will be
+-	  Export all symbols of ieee1394's driver programming interface, even
+-	  those that are not currently used by the standard IEEE 1394 drivers.
+-
+-	  This option does not affect the interface to userspace applications.
+-	  Say Y here if you want to compile externally developed drivers that
+-	  make extended use of ieee1394's API. It is otherwise safe to say N.
++	  This option will be removed soon.  Don't worry, say N.
+ 
+ comment "Device Drivers"
+ 	depends on IEEE1394
 
 
 
