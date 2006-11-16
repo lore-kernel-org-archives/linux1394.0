@@ -1,38 +1,54 @@
-Subject: Re: old-style isochronous interfaces of raw1394 and ohci1394
-From: Damien Douxchamps <damien@douxchamps.net>
-In-Reply-To: <1163048592.7847.16.camel@pisces.mit.edu>
-References: <4551ECE4.2050003@s5r6.in-berlin.de>
-	<1163048592.7847.16.camel@pisces.mit.edu>
-Date: Fri, 17 Nov 2006 15:50:30 +0900
-Message-Id: <1163746230.3624.79.camel@localhost>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <455CEB48.5000906@s5r6.in-berlin.de>
+Date: Thu, 16 Nov 2006 23:50:48 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: 2.6.19-rc5-mm2
+References: <20061114014125.dd315fff.akpm@osdl.org>
+	<20061116171715.GA3645@inferi.kami.home>
+	<455CAE0F.1080502@s5r6.in-berlin.de>
+	<20061116203926.GA3314@inferi.kami.home>
+In-Reply-To: <20061116203926.GA3314@inferi.kami.home>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: Mattia Dongili <malattia@linux.it>, Andrew Morton <akpm@osdl.org>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
 
-On Thu, 2006-11-09 at 00:03 -0500, David Moore wrote:
-> I'm bringing in the libdc1394-devel mailing list into this discussion...
+Mattia Dongili wrote:
+> On Thu, Nov 16, 2006 at 07:29:35PM +0100, Stefan Richter wrote:
+>> Could you also test one or even better both of:
+>>  - 2.6.19-rc5 plus
+>> http://me.in-berlin.de/~s5r6/linux1394/updates/2.6.19-rc5/2.6.19-rc5_ieee1394_v204_experimental.patch.bz2
+>> (these are the same FireWire drivers as in -rc5-mm2)
 > 
-> Yes, libdc1394 currently uses the deprecated ISO functions of raw1394.
-> It also uses video1394 which is the preferred capture method.  libdc1394
-> will be released as a new version soon (2.0.0) and this would be an
-> excellent time for it to stop using the deprecated ISO API.  So I think
-> it's safe to say that RAW1394_REQ_ISO_SEND and RAW1394_REQ_ISO_LISTEN
-> can be removed.  I'll let Damien officially confirm that.
+> the oops disappear
+> 
+>> and/ or
+>>  - 2.6.19-rc5-mm2 minus
+>> http://www.it.kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.19-rc5/2.6.19-rc5-mm2/broken-out/git-ieee1394.patch
+> 
+> the oops is there again.
+> I suppose git-ieee1394 is the one then...
 
-What do you mean by "stop using"? Do you mean "drop non-dma capture in
-libdc" or "update libdc to the new API"? I would prefer to keep the old
-raw capture if possible but this is not essential. Upgrading the libdc
-code to the new API is OK for me, as long as I don't have to code it ;)
+On the contrary, it's very likely _not_ git-ieee1394.
 
+> dmesg:
+> http://oioio.altervista.org/linux/2.6.19-rc5-test1-ok
+> http://oioio.altervista.org/linux/2.6.19-rc5-mm2-1-ko
+
+I will look at it tomorrow.
+
+> next step (smells like bisection) if for tomorrow :)
+
+Unless you are eager to get results faster, let me think about where
+this superfluous node_entry could come from. Perhaps a run-time test of
+-mm by myself is in order; I am currently on 2.6.19-rc4 plus that patch
+at me.in-berlin.de. Could spare you a lot of time if I find out more. :-)
+
+Thanks for the help,
 -- 
-  _    Damien 'Takahara' Douxchamps, PhD
- ('-   Post-doctoral investigator
- //\   Image Processing Group, NAIST
- V_/_  http://damien.douxchamps.net/
-
-
+Stefan Richter
+-=====-=-==- =-== =----
+http://arcgraph.de/sr/
 
 
 
