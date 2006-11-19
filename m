@@ -1,53 +1,85 @@
-Date: Sun, 19 Nov 2006 09:56:28 +0100
-From: Mattia Dongili <malattia@linux.it>
-Subject: Re: 2.6.19-rc5-mm2 (Oops in class_device_remove_attrs during
-	nodemgr_remove_host)
-Message-ID: <20061119085628.GA3484@inferi.kami.home>
-References: <455CAE0F.1080502@s5r6.in-berlin.de>
-	<20061116203926.GA3314@inferi.kami.home>
-	<455CEB48.5000906@s5r6.in-berlin.de>
-	<20061117071650.GA4974@inferi.kami.home>
-	<455DCEF7.3060906@s5r6.in-berlin.de>
-	<455DD42B.1020004@s5r6.in-berlin.de>
-	<20061118094706.GA17879@kroah.com>
-	<455EEE17.4020605@s5r6.in-berlin.de>
-	<455F3DED.3070603@s5r6.in-berlin.de>
-	<455F7EDD.6060007@s5r6.in-berlin.de>
+Message-ID: <455FA159.2080303@s5r6.in-berlin.de>
+Date: Sun, 19 Nov 2006 01:12:09 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <455F7EDD.6060007@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: deadlock in "modprobe -r ohci1394" shortly after "modprobe ohci1394"
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@osdl.org>, Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Greg Kroah-Hartman <gregkh@suse.de>, Alan Stern <stern@rowland.harvard.edu>, linux-kernel@vger.kernel.org
 
-On Sat, Nov 18, 2006 at 10:45:01PM +0100, Stefan Richter wrote:
+I just rediscovered a deadlock in drivers/ieee1394/nodemgr.c which I
+thought didn't exist anymore. It's still there, it's just a matter of
+timing to trigger this. Quoting myself from
+http://bugzilla.kernel.org/show_bug.cgi?id=6706 :
+
+------------------------------------------------------------------------
+# modprobe ohci1394 && modprobe -r ohci1394
+works.
+
+# modprobe ohci1394 && sleep 1 && modprobe -r ohci1394
+gets stuck in uninterruptible sleep on kthread_stop(). This is trying to
+stop the knodemgrd which uninterruptibly sleeps on
+bus_rescan_devices_helper() meanwhile.
+
+
+Call trace of the modprobe -r context:
+    kthread_stop		in kernel/kthread.c
+    nodemgr_remove_host		in drivers/ieee1394/nodemgr.c
+    __unregister_host		in drivers/ieee1394/highlevel.c
+    highlevel_remove_host	in drivers/ieee1394/highlevel.c
+    hpsb_remove_host		in drivers/ieee1394/hosts.c
+    ohci1394_pci_remove		in drivers/ieee1394/ohci1394.c
+    pci_device_remove		in pci/pci-driver.c
+    __device_release_driver	in drivers/base/dd.c
+    driver_detach		in drivers/base/dd.c
+
+Call trace of the knodemgrd context:
+    bus_rescan_devices_helper	in drivers/base/bus.c
+    bus_rescan_devices		in drivers/base/bus.c
+    nodemgr_node_probe		in drivers/ieee1394/nodemgr.c
+    nodemgr_host_thread		in drivers/ieee1394/nodemgr.c
+
+
+It seems the following is the culprit:
+
+Since Linux 2.6.16, bus_rescan_devices_helper takes
+down(&dev->parent->sem) if a parent device exists. This is true for all
+devices that are managed by nodemgr. (FireWire ud's have ud's or ne's as
+parent, and FireWire ne's have hosts as parent.) And yes, the call in
+driver_detach to __device_release_driver is enclosed in down(&dev->sem).
+------------------------------------------------------------------------
+
+
+The relevant change to bus_rescan_devices_helper in 2.6.16 is
+http://kernel.org/git/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commitdiff;h=bf74ad5bc41727d5f2f1c6bedb2c1fac394de731
+
+> commit bf74ad5bc41727d5f2f1c6bedb2c1fac394de731
+> Author: Alan Stern <stern@rowland.harvard.edu>
+> Date:   Thu Nov 17 16:54:12 2005 -0500
+> 
+>     [PATCH] Hold the device's parent's lock during probe and remove
+> 
+>     This patch (as604) makes the driver core hold a device's parent's lock
+>     as well as the device's lock during calls to the probe and remove
+>     methods in a driver.  This facility is needed by USB device drivers,
+>     owing to the peculiar way USB devices work:
 [...]
-> It seems like one of the patches in -mm overwrites a device's list of
-> children with junk.
-> 
-> Mattia, *if* your machine is able to compile and reboot into new
-> kernels  really quickly, it would be nice if you could biject between
-> the -mm patches. I suppose the following ones are those to concentrate
-> on first:
-> 
-> broken-out/gregkh-driver-config_sysfs_deprecated-bus.patch
-> broken-out/gregkh-driver-config_sysfs_deprecated-class.patch
-> broken-out/gregkh-driver-config_sysfs_deprecated-device.patch
-> broken-out/gregkh-driver-config_sysfs_deprecated-PHYSDEV.patch
-> broken-out/gregkh-driver-driver-link-sysfs-timing.patch
-> broken-out/gregkh-driver-sysfs-crash-debugging.patch
-> broken-out/gregkh-driver-udev-compatible-hack.patch
-> 
-> But hold on, I will do one other thing after I sent this message; I'll
-> test -mm with CONFIG_SYSFS_DEPRECATED=y.
+>     I have not tested this patch for conflicts with other subsystems.  As
+>     far as I can see, the only possibility of conflict would lie in the
+>     bus_rescan_devices pathway, and it seems pretty remote.  Nevertheless,
+>     it would be good for this to get a lot of testing in -mm.
 
-Ok, will go through these patches first and let you know
+Yes, it's pretty remote but there is indeed one if I'm not entirely
+mistaken.
 
+Right now I don't see a sane fix but I will have a few nights sleep over
+it...
 -- 
-mattia
-:wq!
+Stefan Richter
+-=====-=-==- =-== =--==
+http://arcgraph.de/sr/
 
 
 
