@@ -1,99 +1,67 @@
-Date: Mon, 20 Nov 2006 00:05:05 +0100 (CET)
+Date: Sun, 19 Nov 2006 23:04:31 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] ieee1394: raw1394: defer feature removal of old isoch
-	interface
-In-Reply-To: <tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
-Message-ID: <tkrat.472e9b1a2f9c4bd1@s5r6.in-berlin.de>
-References: <4551ECE4.2050003@s5r6.in-berlin.de>
-	<1163048592.7847.16.camel@pisces.mit.edu>
-	<200611092127.25974.dan@dennedy.org>
-	<tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
+Subject: [PATCH update] ieee1394: schedule *_oui sysfs attributes for removal
+In-Reply-To: <tkrat.01b3c443bdddf361@s5r6.in-berlin.de>
+Message-ID: <tkrat.9b4205f469bc085d@s5r6.in-berlin.de>
+References: <tkrat.01b3c443bdddf361@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: David Moore <dcm@mit.edu>, libdc1394-devel@lists.sourceforge.net, Damien Douxchamps <damien@douxchamps.net>, Dan Dennedy <dan@dennedy.org>
 
-Known to be affected:
- - libdc1394: prefers video1394 for now, old-style raw1394 support might
-   be dropped eventually
- - OpenH323 PWLib, AVC video input module: uses libraw1394's old API
+There is no manpower available to reform oui.db into a library for use
+in more kernel subsystems.  The low ratio of usefulness to size and the
+occasional need to update oui.db from IEEE's official list suggest to
+drop oui.db.  I plan to make a userspace script available which
+translates the remaining numeric sysfs attributes to names of
+organizations.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
-Update:  defer to June 2007, don't advertise video1394 as alternative
+Patch update:  Schedule for January instead of March.  The other bits
+that are currently discussed for removal (old iso API and dv1394) take
+longer, so schedule it independently.
 
- Documentation/feature-removal-schedule.txt |   11 ++++++-----
- drivers/ieee1394/raw1394.c                 |   17 +++++++++++++++++
- 2 files changed, 23 insertions(+), 5 deletions(-)
+
+ Documentation/feature-removal-schedule.txt |    8 ++++++++
+ drivers/ieee1394/Kconfig                   |    2 +-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
 
 Index: linux/Documentation/feature-removal-schedule.txt
 ===================================================================
---- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 12:42:21.000000000 +0100
-+++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 15:49:42.000000000 +0100
-@@ -30,11 +30,12 @@ Who:	Adrian Bunk <bunk@stusta.de>
- ---------------------------
- 
- What:	raw1394: requests of type RAW1394_REQ_ISO_SEND, RAW1394_REQ_ISO_LISTEN
--When:	November 2006
--Why:	Deprecated in favour of the new ioctl-based rawiso interface, which is
--	more efficient.  You should really be using libraw1394 for raw1394
--	access anyway.
--Who:	Jody McIntyre <scjody@modernduck.com>
-+When:	June 2007
-+Why:	Deprecated in favour of the more efficient and robust rawiso interface.
-+	Affected are applications which use the deprecated part of libraw1394
-+	(raw1394_iso_write, raw1394_start_iso_write, raw1394_start_iso_rcv,
-+	raw1394_stop_iso_rcv) or bypass	libraw1394.
-+Who:	Dan Dennedy <dan@dennedy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+--- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 19:19:37.000000000 +0100
++++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 19:22:37.000000000 +0100
+@@ -57,6 +57,14 @@
  
  ---------------------------
  
-Index: linux/drivers/ieee1394/raw1394.c
++What:	ieee1394's *_oui sysfs attributes (CONFIG_IEEE1394_OUI_DB)
++When:	January 2007
++Files:	drivers/ieee1394/: oui.db, oui2c.sh
++Why:	big size, little value
++Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
++
++---------------------------
++
+ What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
+ When:	December 2006
+ Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
+Index: linux/drivers/ieee1394/Kconfig
 ===================================================================
---- linux.orig/drivers/ieee1394/raw1394.c	2006-11-11 12:42:21.000000000 +0100
-+++ linux/drivers/ieee1394/raw1394.c	2006-11-11 14:59:50.000000000 +0100
-@@ -99,6 +99,21 @@ static struct hpsb_address_ops arm_ops =
+--- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 19:19:37.000000000 +0100
++++ linux/drivers/ieee1394/Kconfig	2006-11-11 19:19:59.000000000 +0100
+@@ -36,7 +36,7 @@ config IEEE1394_VERBOSEDEBUG
+ 	  else says N.
  
- static void queue_complete_cb(struct pending_request *req);
- 
-+#include <asm/current.h>
-+static void print_old_iso_deprecation(void)
-+{
-+	static pid_t p;
-+
-+	if (p == current->pid)
-+		return;
-+	p = current->pid;
-+	printk(KERN_WARNING "raw1394: WARNING - Program \"%s\" uses unsupported"
-+	       " isochronous request types which will be removed in a next"
-+	       " kernel release\n", current->comm);
-+	printk(KERN_WARNING "raw1394: Update your software to use libraw1394's"
-+	       " newer interface\n");
-+}
-+
- static struct pending_request *__alloc_pending_request(gfp_t flags)
- {
- 	struct pending_request *req;
-@@ -2292,6 +2307,7 @@ static int state_connected(struct file_i
- 		return sizeof(struct raw1394_request);
- 
- 	case RAW1394_REQ_ISO_SEND:
-+		print_old_iso_deprecation();
- 		return handle_iso_send(fi, req, node);
- 
- 	case RAW1394_REQ_ARM_REGISTER:
-@@ -2310,6 +2326,7 @@ static int state_connected(struct file_i
- 		return reset_notification(fi, req);
- 
- 	case RAW1394_REQ_ISO_LISTEN:
-+		print_old_iso_deprecation();
- 		handle_iso_listen(fi, req);
- 		return sizeof(struct raw1394_request);
- 
+ config IEEE1394_OUI_DB
+-	bool "OUI Database built-in"
++	bool "OUI Database built-in (deprecated)"
+ 	depends on IEEE1394
+ 	help
+ 	  If you say Y here, then an OUI list (vendor unique ID's) will be
 
 
 
