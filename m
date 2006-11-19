@@ -1,74 +1,110 @@
-Date: Sun, 19 Nov 2006 23:03:09 +0100 (CET)
+Message-ID: <4560D2CA.9050000@s5r6.in-berlin.de>
+Date: Sun, 19 Nov 2006 22:55:22 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] ieee1394: schedule unused symbol exports for removal
-In-Reply-To: <tkrat.745be5f137339262@s5r6.in-berlin.de>
-Message-ID: <tkrat.cb4ec71ac43b453e@s5r6.in-berlin.de>
-References: <tkrat.745be5f137339262@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: deadlock in "modprobe -r ohci1394" shortly after "modprobe
+	ohci1394"
+References: <Pine.LNX.4.44L0.0611191431120.15059-100000@netrider.rowland.org>
+In-Reply-To: <Pine.LNX.4.44L0.0611191431120.15059-100000@netrider.rowland.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Alan Stern <stern@rowland.harvard.edu>
+Cc: linux1394-devel@lists.sourceforge.net, Greg Kroah-Hartman <gregkh@suse.de>, linux-kernel@vger.kernel.org
 
-This also means that former parts of ieee1394's API will be subject to
-change or removal.
+Alan Stern wrote:
+> On Sun, 19 Nov 2006, Stefan Richter wrote:
+>> @@ -1873,8 +1873,19 @@ static void nodemgr_remove_host(struct h
+...
+>>  	if (hi) {
+>> +		/* up(&host->device.sem);	--- apparently not required */
+>> +		if (host->device.parent)
+>> +			up(&host->device.parent->sem);
+>>  		kthread_stop(hi->thread);
+>> +		if (host->device.parent)
+>> +			down(&host->device.parent->sem);
+>> +		/* down(&host->device.sem);	--- apparently not required */
+>>  		nodemgr_remove_host_dev(&host->device);
+>>  	}
+>>  }
+> 
+> Obviously this patch isn't pretty.  It's also incorrect, because it 
+> reacquires the parent's semaphore while holding the child's -- that's 
+> another recipe for deadlock.
+> 
+> Knowing nothing at all about ieee1394, I get the feeling that the culprit
+> here is a strange subsystem design.  In fact, I don't understand exactly
+> what's going wrong.  Evidently the rmmod thread owns the locks for both
+> the host being removed and its parent, and it wants to stop knodemgrd,
+> which is waiting to acquire the host's parent's lock because it is
+> attempting to rescan the parent.  Is that right?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+That's right.
 
-Patch update:  Schedule for January instead of March.  The other bits
-that are currently discussed for removal (old iso API and dv1394) take
-longer, so schedule it independently.
+> It doesn't make sense.  If knodemgrd is rescanning the parent then the 
+> parent must not have a driver.  If it doesn't have a driver, how can it 
+> have children?
 
+Well, I don't fully understand the reasoning behind it. (But even less
+do I grasp the driver core.) Short story: It may indeed be possible to
+get rid of the parent relationship to the host device and of the
+rescanning of the host device. Long story:
 
- Documentation/feature-removal-schedule.txt |    7 +++++++
- drivers/ieee1394/Kconfig                   |    9 ++-------
- 2 files changed, 9 insertions(+), 7 deletions(-)
+ieee1394 has:
+ - struct hpsb_host (contains a struct device and a struct class_device)
+ieee1394's nodemgr in addition has:
+ - struct node_entry (ditto)
+ - struct unit_directory (ditto)
 
-Index: linux/Documentation/feature-removal-schedule.txt
-===================================================================
---- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:08.000000000 +0100
-+++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:21.000000000 +0100
-@@ -50,6 +50,13 @@
- 
- ---------------------------
- 
-+What:	ieee1394 core's unused exports (CONFIG_IEEE1394_EXPORT_FULL_API)
-+When:	January 2007
-+Why:	There are no projects known to use these exported symbols.
-+Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
-+
-+---------------------------
-+
- What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
- When:	December 2006
- Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
-Index: linux/drivers/ieee1394/Kconfig
-===================================================================
---- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 18:39:22.000000000 +0100
-+++ linux/drivers/ieee1394/Kconfig	2006-11-11 18:47:40.000000000 +0100
-@@ -67,16 +67,11 @@ config IEEE1394_CONFIG_ROM_IP1394
- 	  eth1394 option below.
- 
- config IEEE1394_EXPORT_FULL_API
--	bool "Export all symbols of ieee1394's API"
-+	bool "Export all symbols of ieee1394's API (deprecated)"
- 	depends on IEEE1394
- 	default n
- 	help
--	  Export all symbols of ieee1394's driver programming interface, even
--	  those that are not currently used by the standard IEEE 1394 drivers.
--
--	  This option does not affect the interface to userspace applications.
--	  Say Y here if you want to compile externally developed drivers that
--	  make extended use of ieee1394's API. It is otherwise safe to say N.
-+	  This option will be removed soon.  Don't worry, say N.
- 
- comment "Device Drivers"
- 	depends on IEEE1394
+nodemgr also provides different .release callbacks for each of these
+devices and class_devices, an .uevent callback for unit_directory
+class_devices and the struct bus_type for the three kinds of device.
 
+All of the existing protocol drivers bind only to unit_directories, so
+these are the most important ones as far as driver matching is
+concerned. (There is only a little out-of-tree driver, mem1394 for
+forensics, which binds differently because it doesn't require any actual
+protocol on a remote node.)
 
+A hpsb_host is merely access to controllers; each one controls a bus. On
+a bus live a few node_entries, as many as there are nodes with an active
+link layer controller. This includes the local host, therefore there is
+always at least one node_entry per bus. A node may implement 0, 1 or
+more units and presents them in a hierarchical manner. A unit talks a
+protocol; and our protocol drivers access such a unit and, if the
+protocol has this necessity, the unit's node. (While doing so, it also
+accesses the hpsb_host in front of the node.)
+
+If support for eth1394 is configured in, our drivers add a unit to each
+of the local nodes which indicate IP over 1394 capability to external
+nodes. This unit_directory also matches the eth1394 when the driver core
+scans the ieee1394_bus_type.
+
+So in short, I think we could actually live with a minimum sysfs
+implementation which exposes only unit directories. (But I may be
+missing something --- I'm not quite familiar with the sysfs interfacing
+tools, that is udev and hald.) At least device file naming of SBP-2
+units wouldn't suffer because udev takes the unique name of SBP-2 units
+from a sysfs attribute of the SCSI device, not from the unit_directory's
+device.
+
+The /sys/class/net/eth?/device links of eth1394 class devices currently
+point to the hpsb_host devices i.e. fw-host devices; maybe they could as
+well point to respective unit directories.
+
+So maybe a simple, flat sysfs representation without node_entry devices,
+perhaps also without fw-host devices --- or at least a representation
+(1) without parent relationship to the fw-host devices and (2) without
+ieee1394_bus_type in fw-host devices --- is possible without breaking
+userspace. It probably would eliminate the problem which we are
+discussing here. This would mean that we loose the ability to bind
+protocol drivers to a hpsb_host (and depending on how far the
+respresentation is cut down, also the ability to bind protocol drivers
+to a node_entry). But as I said I see no actual need for this ability.
+-- 
+Stefan Richter
+-=====-=-==- =-== =--==
+http://arcgraph.de/sr/
 
 
 
