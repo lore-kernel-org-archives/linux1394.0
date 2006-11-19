@@ -1,106 +1,45 @@
-Message-ID: <4560D2CA.9050000@s5r6.in-berlin.de>
-Date: Sun, 19 Nov 2006 22:55:22 +0100
+Message-ID: <4560C612.7040406@s5r6.in-berlin.de>
+Date: Sun, 19 Nov 2006 22:01:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: deadlock in "modprobe -r ohci1394" shortly after "modprobe
-	ohci1394"
-References: <Pine.LNX.4.44L0.0611191431120.15059-100000@netrider.rowland.org>
-In-Reply-To: <Pine.LNX.4.44L0.0611191431120.15059-100000@netrider.rowland.org>
+Subject: Re: ohci1394 oops bisected [was Re: 2.6.19-rc5-mm2 (Oops
+	in	class_device_remove_attrs during nodemgr_remove_host)]
+References: <455CAE0F.1080502@s5r6.in-berlin.de>	<20061116203926.GA3314@inferi.kami.home>	<455CEB48.5000906@s5r6.in-berlin.de>	<20061117071650.GA4974@inferi.kami.home>	<455DCEF7.3060906@s5r6.in-berlin.de>	<455DD42B.1020004@s5r6.in-berlin.de>	<20061118094706.GA17879@kroah.com>	<455EEE17.4020605@s5r6.in-berlin.de>	<455F3DED.3070603@s5r6.in-berlin.de>	<455F7EDD.6060007@s5r6.in-berlin.de>	<20061119162220.GA2536@inferi.kami.home>	<456090C9.1040900@s5r6.in-berlin.de>
+	<20061119123348.4c961515.akpm@osdl.org>
+In-Reply-To: <20061119123348.4c961515.akpm@osdl.org>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alan Stern <stern@rowland.harvard.edu>
-Cc: linux1394-devel@lists.sourceforge.net, Greg Kroah-Hartman <gregkh@suse.de>, linux-kernel@vger.kernel.org
+To: Andrew Morton <akpm@osdl.org>
+Cc: Mattia Dongili <malattia@linux.it>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org, Greg KH <greg@kroah.com>
 
-Alan Stern wrote:
-> On Sun, 19 Nov 2006, Stefan Richter wrote:
->> @@ -1873,8 +1873,19 @@ static void nodemgr_remove_host(struct h
-...
->>  	if (hi) {
->> +		/* up(&host->device.sem);	--- apparently not required */
->> +		if (host->device.parent)
->> +			up(&host->device.parent->sem);
->>  		kthread_stop(hi->thread);
->> +		if (host->device.parent)
->> +			down(&host->device.parent->sem);
->> +		/* down(&host->device.sem);	--- apparently not required */
->>  		nodemgr_remove_host_dev(&host->device);
->>  	}
->>  }
+Andrew Morton wrote:
+> On Sun, 19 Nov 2006 18:13:45 +0100
+> Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> Looks very much like eth1394's sysfs interface is getting
+>> in the way. And since it is entirely handled by the ieee1394 core, it
+>> means ieee1394 needs the class_dev to dev treatment. I think it's OK if
+>> we just wait for Greg to finish his preliminary patch. Until then,
+>> CONFIG_IEEE1394_ETH1394=n should avoid the oops. (Or Andrew marks
+>> eth1394 broken or removes gregkh-driver-network-device.patch...)
 > 
-> Obviously this patch isn't pretty.  It's also incorrect, because it 
-> reacquires the parent's semaphore while holding the child's -- that's 
-> another recipe for deadlock.
-> 
-> Knowing nothing at all about ieee1394, I get the feeling that the culprit
-> here is a strange subsystem design.  In fact, I don't understand exactly
-> what's going wrong.  Evidently the rmmod thread owns the locks for both
-> the host being removed and its parent, and it wants to stop knodemgrd,
-> which is waiting to acquire the host's parent's lock because it is
-> attempting to rescan the parent.  Is that right?
+> Do we know what's actually wrong, and what needs to be done about it?
 
-That's right.
+I for one don't know what's needed precisely. But at the moment I
+actually don't want to spend any more time on this because:
+ - It happens only if ohci1394 is unloaded while eth1394 is loaded.
+   (That's not an unusual condition though.)
+ - It happens only in -mm, and only because -mm contains the work-in-
+   progress patches for class_device -> device transition.
+I expect it to go away automatically once Greg is done with the
+transition. It seems Greg is the one to do it :-), at least I'm not
+available right now to lend a hand. There are older ieee1394 bugs in
+mainline with bigger practical impact for me to work on. If there are
+still issues once ieee1394 was converted away from class_device, I'm OK
+with revisiting it.
 
-> It doesn't make sense.  If knodemgrd is rescanning the parent then the 
-> parent must not have a driver.  If it doesn't have a driver, how can it 
-> have children?
-
-Well, I don't fully understand the reasoning behind it. (But even less
-do I grasp the driver core.) Short story: It may indeed be possible to
-get rid of the parent relationship to the host device and of the
-rescanning of the host device. Long story:
-
-ieee1394 has:
- - struct hpsb_host (contains a struct device and a struct class_device)
-ieee1394's nodemgr in addition has:
- - struct node_entry (ditto)
- - struct unit_directory (ditto)
-
-nodemgr also provides different .release callbacks for each of these
-devices and class_devices, an .uevent callback for unit_directory
-class_devices and the struct bus_type for the three kinds of device.
-
-All of the existing protocol drivers bind only to unit_directories, so
-these are the most important ones as far as driver matching is
-concerned. (There is only a little out-of-tree driver, mem1394 for
-forensics, which binds differently because it doesn't require any actual
-protocol on a remote node.)
-
-A hpsb_host is merely access to controllers; each one controls a bus. On
-a bus live a few node_entries, as many as there are nodes with an active
-link layer controller. This includes the local host, therefore there is
-always at least one node_entry per bus. A node may implement 0, 1 or
-more units and presents them in a hierarchical manner. A unit talks a
-protocol; and our protocol drivers access such a unit and, if the
-protocol has this necessity, the unit's node. (While doing so, it also
-accesses the hpsb_host in front of the node.)
-
-If support for eth1394 is configured in, our drivers add a unit to each
-of the local nodes which indicate IP over 1394 capability to external
-nodes. This unit_directory also matches the eth1394 when the driver core
-scans the ieee1394_bus_type.
-
-So in short, I think we could actually live with a minimum sysfs
-implementation which exposes only unit directories. (But I may be
-missing something --- I'm not quite familiar with the sysfs interfacing
-tools, that is udev and hald.) At least device file naming of SBP-2
-units wouldn't suffer because udev takes the unique name of SBP-2 units
-from a sysfs attribute of the SCSI device, not from the unit_directory's
-device.
-
-The /sys/class/net/eth?/device links of eth1394 class devices currently
-point to the hpsb_host devices i.e. fw-host devices; maybe they could as
-well point to respective unit directories.
-
-So maybe a simple, flat sysfs representation without node_entry devices,
-perhaps also without fw-host devices --- or at least a representation
-(1) without parent relationship to the fw-host devices and (2) without
-ieee1394_bus_type in fw-host devices --- is possible without breaking
-userspace. It probably would eliminate the problem which we are
-discussing here. This would mean that we loose the ability to bind
-protocol drivers to a hpsb_host (and depending on how far the
-respresentation is cut down, also the ability to bind protocol drivers
-to a node_entry). But as I said I see no actual need for this ability.
+(Besides, if anybody wants to become eth1394 maintainer, please step up.
+MAINTAINERS currently lists eth1394 as in "Odd fixes" mode.)
 -- 
 Stefan Richter
 -=====-=-==- =-== =--==
