@@ -1,42 +1,91 @@
-Message-ID: <456090C9.1040900@s5r6.in-berlin.de>
-Date: Sun, 19 Nov 2006 18:13:45 +0100
+Date: Sun, 19 Nov 2006 15:23:03 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: deadlock in "modprobe -r ohci1394" shortly after "modprobe
+	ohci1394"
+In-Reply-To: <455FA159.2080303@s5r6.in-berlin.de>
+Message-ID: <tkrat.8ead93641e26cf48@s5r6.in-berlin.de>
+References: <455FA159.2080303@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ohci1394 oops bisected [was Re: 2.6.19-rc5-mm2 (Oops in
-	class_device_remove_attrs during nodemgr_remove_host)]
-References: <455CAE0F.1080502@s5r6.in-berlin.de>
-	<20061116203926.GA3314@inferi.kami.home>
-	<455CEB48.5000906@s5r6.in-berlin.de>
-	<20061117071650.GA4974@inferi.kami.home>
-	<455DCEF7.3060906@s5r6.in-berlin.de>
-	<455DD42B.1020004@s5r6.in-berlin.de>
-	<20061118094706.GA17879@kroah.com>
-	<455EEE17.4020605@s5r6.in-berlin.de>
-	<455F3DED.3070603@s5r6.in-berlin.de>
-	<455F7EDD.6060007@s5r6.in-berlin.de>
-	<20061119162220.GA2536@inferi.kami.home>
-In-Reply-To: <20061119162220.GA2536@inferi.kami.home>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mattia Dongili <malattia@linux.it>
-Cc: Andrew Morton <akpm@osdl.org>, Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Greg Kroah-Hartman <gregkh@suse.de>, Alan Stern <stern@rowland.harvard.edu>, linux-kernel@vger.kernel.org
 
-Mattia Dongili wrote:
-> the winner is... gregkh-driver-network-device.patch
+I wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=6706 :
+...
+> Right now I don't see a sane fix but I will have a few nights sleep over
+> it...
 
-Interesting. Looks very much like eth1394's sysfs interface is getting
-in the way. And since it is entirely handled by the ieee1394 core, it
-means ieee1394 needs the class_dev to dev treatment. I think it's OK if
-we just wait for Greg to finish his preliminary patch. Until then,
-CONFIG_IEEE1394_ETH1394=n should avoid the oops. (Or Andrew marks
-eth1394 broken or removes gregkh-driver-network-device.patch...)
+A couple of reboots and a slightly charred pizza later I found out the
+following:
 
-Mattia, thanks for the many tests.
+1. If Alan's 2.6.16 patch is reverted, the deadlock is gone as expected.
+   See bugzilla for the reverting patch.
+
+2. The following patch works too, without the need to revert Alan's
+   driver core changes.
+
+3. Now that I have an at least unsane (sic) fix for the deadlock, a new
+   bug in eth1394's remove code was revealed. This is a separate issue
+   and logged as http://bugzilla.kernel.org/show_bug.cgi?id=7550 .
+
+Please comment on the patch below.
+
+
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: ieee1394: nodemgr: fix deadlock in shutdown
+
+If "modprobe ohci1394" was quickly followed by "modprobe -r ohci1394",
+say with 1 second pause in between, the modprobe -r got stuck in
+uninterruptible sleep in kthread_stop.  At the same time the knodemgrd
+slept uninterruptibly in bus_rescan_devices_helper.
+
+This was a regression since Linux 2.6.16,
+	commit bf74ad5bc41727d5f2f1c6bedb2c1fac394de731
+	"Hold the device's parent's lock during probe and remove"
+
+The fix lets ieee1394's nodemgr temporarily counteract the driver core's
+downed parent->sem.  Thus bus_rescan_devices_helper can proceed and
+knodemgrd terminates properly.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/nodemgr.c |   11 +++++++++++
+ 1 files changed, 11 insertions(+)
+
+Index: linux-2.6.19-rc4/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux-2.6.19-rc4.orig/drivers/ieee1394/nodemgr.c	2006-11-18 23:31:35.000000000 +0100
++++ linux-2.6.19-rc4/drivers/ieee1394/nodemgr.c	2006-11-19 15:14:50.000000000 +0100
+@@ -1873,8 +1873,19 @@ static void nodemgr_remove_host(struct h
+ {
+ 	struct host_info *hi = hpsb_get_hostinfo(&nodemgr_highlevel, host);
+ 
++	/* Here comes a potential deadlock. A "modprobe -r ohci1394" calls
++	 * nodemgr_remove_host from driver_detach which takes the parent->sem.
++	 * Meanwhile, knodemgrd may be running into bus_rescan_devices_helper
++	 * which would block on the same semaphore. Therefore lift the
++	 * semaphore until knodemgrd exited. */
+ 	if (hi) {
++		/* up(&host->device.sem);	--- apparently not required */
++		if (host->device.parent)
++			up(&host->device.parent->sem);
+ 		kthread_stop(hi->thread);
++		if (host->device.parent)
++			down(&host->device.parent->sem);
++		/* down(&host->device.sem);	--- apparently not required */
+ 		nodemgr_remove_host_dev(&host->device);
+ 	}
+ }
+
 -- 
 Stefan Richter
 -=====-=-==- =-== =--==
 http://arcgraph.de/sr/
+
 
 
 
