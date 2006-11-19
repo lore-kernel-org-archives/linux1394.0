@@ -1,40 +1,96 @@
-Message-ID: <4560E71C.20003@s5r6.in-berlin.de>
-Date: Mon, 20 Nov 2006 00:22:04 +0100
+Date: Mon, 20 Nov 2006 00:07:26 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update] ieee1394: dv1394: schedule for feature removal
+In-Reply-To: <tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
+Message-ID: <tkrat.a5272c3038ab4dff@s5r6.in-berlin.de>
+References: <4551ECE4.2050003@s5r6.in-berlin.de>
+	<1163048592.7847.16.camel@pisces.mit.edu>
+	<200611092127.25974.dan@dennedy.org>
+	<tkrat.fe6766440b4428cf@s5r6.in-berlin.de>
+	<tkrat.9b55ae301e031dec@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: old-style isochronous interfaces of raw1394 and ohci1394
-References: <4551ECE4.2050003@s5r6.in-berlin.de>	<1163048592.7847.16.camel@pisces.mit.edu>
-	<1163746230.3624.79.camel@localhost>
-In-Reply-To: <1163746230.3624.79.camel@localhost>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Damien Douxchamps <damien@douxchamps.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: David Moore <dcm@mit.edu>, libdc1394-devel@lists.sourceforge.net, Damien Douxchamps <damien@douxchamps.net>, Dan Dennedy <dan@dennedy.org>
 
-Damien Douxchamps wrote:
-> On Thu, 2006-11-09 at 00:03 -0500, David Moore wrote:
->> Yes, libdc1394 currently uses the deprecated ISO functions of raw1394.
->> It also uses video1394 which is the preferred capture method.  libdc1394
->> will be released as a new version soon (2.0.0) and this would be an
->> excellent time for it to stop using the deprecated ISO API.
-...
-> What do you mean by "stop using"? Do you mean "drop non-dma capture in
-> libdc" or "update libdc to the new API"? I would prefer to keep the old
-> raw capture if possible but this is not essential. Upgrading the libdc
-> code to the new API is OK for me, as long as I don't have to code it ;)
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-If you don't mind I'll add the deprecation log messages to the raw1394
-driver. Perhaps this generates feedback about the actual usage of the
-old method. Also consider the date I suggested as tentative. IIRC we
-already had November 2005 as date of feature removal but deferred it for
-another year. This doesn't mean that I expect it to be deferred now
-again and again for half a year, 1/4 year, 1/8, 1/16... :-) Anyway,
-maybe somebody implements a rawiso interface for libdc1394 until then...
--- 
-Stefan Richter
--=====-=-==- =-== =-=--
-http://arcgraph.de/sr/
+Update:  defer to June 2007, mention ffmpeg, xine, dvgrab2
+
+ Documentation/feature-removal-schedule.txt |   11 +++++++++++
+ drivers/ieee1394/Kconfig                   |   13 ++++---------
+ drivers/ieee1394/dv1394.c                  |    4 ++++
+ 3 files changed, 19 insertions(+), 9 deletions(-)
+
+Index: linux/Documentation/feature-removal-schedule.txt
+===================================================================
+--- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-11 17:00:35.000000000 +0100
++++ linux/Documentation/feature-removal-schedule.txt	2006-11-11 18:40:08.000000000 +0100
+@@ -39,6 +39,17 @@ Who:	Dan Dennedy <dan@dennedy.org>, Stef
+ 
+ ---------------------------
+ 
++What:	dv1394 driver (CONFIG_IEEE1394_DV1394)
++When:	June 2007
++Why:	Replaced by raw1394 + userspace libraries, notably libiec61883.  This
++	shift of application support has been indicated on www.linux1394.org
++	and developers' mailinglists for quite some time.  Major applications
++	have been converted, with the exception of ffmpeg and hence xine.
++	Piped output of dvgrab2 is a partial equivalent to dv1394.
++Who:	Dan Dennedy <dan@dennedy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
++
++---------------------------
++
+ What:	Video4Linux API 1 ioctls and video_decoder.h from Video devices.
+ When:	December 2006
+ Why:	V4L1 AP1 was replaced by V4L2 API. during migration from 2.4 to 2.6
+Index: linux/drivers/ieee1394/Kconfig
+===================================================================
+--- linux.orig/drivers/ieee1394/Kconfig	2006-11-11 16:58:34.000000000 +0100
++++ linux/drivers/ieee1394/Kconfig	2006-11-11 18:39:22.000000000 +0100
+@@ -161,17 +161,12 @@ config IEEE1394_ETH1394
+ 	  MCAP, therefore multicast support is significantly limited.
+ 
+ config IEEE1394_DV1394
+-	tristate "OHCI-DV I/O support"
++	tristate "OHCI-DV I/O support (deprecated)"
+ 	depends on IEEE1394 && IEEE1394_OHCI1394
+ 	help
+-	  This driver allows you to transmit and receive DV (digital video)
+-	  streams on an OHCI-1394 card using a simple frame-oriented
+-	  interface.
+-
+-	  The user-space API for dv1394 is documented in dv1394.h.
+-
+-	  To compile this driver as a module, say M here: the
+-	  module will be called dv1394.
++	  The dv1394 driver will be removed from Linux in a future release.
++	  Its functionality is now provided by raw1394 together with libraries
++	  such as libiec61883.
+ 
+ config IEEE1394_RAWIO
+ 	tristate "Raw IEEE1394 I/O support"
+Index: linux/drivers/ieee1394/dv1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/dv1394.c	2006-11-11 16:58:34.000000000 +0100
++++ linux/drivers/ieee1394/dv1394.c	2006-11-11 17:00:35.000000000 +0100
+@@ -2579,6 +2579,10 @@ static int __init dv1394_init_module(voi
+ {
+ 	int ret;
+ 
++	printk(KERN_WARNING
++	       "WARNING: The dv1394 driver is unsupported and will be removed "
++	       "from Linux soon. Use raw1394 instead.\n");
++
+ 	cdev_init(&dv1394_cdev, &dv1394_fops);
+ 	dv1394_cdev.owner = THIS_MODULE;
+ 	kobject_set_name(&dv1394_cdev.kobj, "dv1394");
+
+
 
 
 
