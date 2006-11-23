@@ -1,62 +1,24 @@
-Date: Fri, 24 Nov 2006 00:41:14 -0800
-From: Greg KH <greg@kroah.com>
-Subject: Re: ohci1394 oops bisected [was Re: 2.6.19-rc5-mm2 (Oops
-	in	class_device_remove_attrs during nodemgr_remove_host)]
-Message-ID: <20061124084114.GE14340@kroah.com>
-References: <455DCEF7.3060906@s5r6.in-berlin.de>
-	<455DD42B.1020004@s5r6.in-berlin.de>
-	<20061118094706.GA17879@kroah.com>
-	<455EEE17.4020605@s5r6.in-berlin.de>
-	<455F3DED.3070603@s5r6.in-berlin.de>
-	<455F7EDD.6060007@s5r6.in-berlin.de>
-	<20061119162220.GA2536@inferi.kami.home>
-	<456090C9.1040900@s5r6.in-berlin.de>
-	<20061119123348.4c961515.akpm@osdl.org>
-	<4560C612.7040406@s5r6.in-berlin.de>
-MIME-Version: 1.0
-In-Reply-To: <4560C612.7040406@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [ieee1394] Consolidate driver registering
+From: Ben Collins <ben.collins@ubuntu.com>
+In-Reply-To: <45660B88.50403@s5r6.in-berlin.de>
+References: <1164308388.5331.83.camel@gullible>
+	<45660B88.50403@s5r6.in-berlin.de>
+Date: Thu, 23 Nov 2006 16:11:03 -0500
+Message-Id: <1164316263.5331.96.camel@gullible>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@osdl.org>, Mattia Dongili <malattia@linux.it>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, Nov 19, 2006 at 10:01:06PM +0100, Stefan Richter wrote:
-> Andrew Morton wrote:
-> > On Sun, 19 Nov 2006 18:13:45 +0100
-> > Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> >> Looks very much like eth1394's sysfs interface is getting
-> >> in the way. And since it is entirely handled by the ieee1394 core, it
-> >> means ieee1394 needs the class_dev to dev treatment. I think it's OK if
-> >> we just wait for Greg to finish his preliminary patch. Until then,
-> >> CONFIG_IEEE1394_ETH1394=n should avoid the oops. (Or Andrew marks
-> >> eth1394 broken or removes gregkh-driver-network-device.patch...)
-> > 
-> > Do we know what's actually wrong, and what needs to be done about it?
+On Thu, 2006-11-23 at 21:58 +0100, Stefan Richter wrote:
+> Ben Collins wrote:
+> > This patch consolidates some bookkeeping for driver registering.
 > 
-> I for one don't know what's needed precisely. But at the moment I
-> actually don't want to spend any more time on this because:
->  - It happens only if ohci1394 is unloaded while eth1394 is loaded.
->    (That's not an unusual condition though.)
+> Committed to linux1394-2.6.git.
 
-Yes, I can trigger this quite easily here now.
-
->  - It happens only in -mm, and only because -mm contains the work-in-
->    progress patches for class_device -> device transition.
-> I expect it to go away automatically once Greg is done with the
-> transition. It seems Greg is the one to do it :-), at least I'm not
-> available right now to lend a hand. There are older ieee1394 bugs in
-> mainline with bigger practical impact for me to work on. If there are
-> still issues once ieee1394 was converted away from class_device, I'm OK
-> with revisiting it.
-
-I'll hold off on submitting the network change to mainline until I fix
-this problem, so it might be a while...
-
-thanks for narrowing it down for me.
-
-greg k-h
+Thanks
 
 
 
