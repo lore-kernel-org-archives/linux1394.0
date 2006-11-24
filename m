@@ -1,69 +1,48 @@
-Date: Fri, 24 Nov 2006 20:19:09 +0100 (CET)
+Message-ID: <4567282B.5080700@s5r6.in-berlin.de>
+Date: Fri, 24 Nov 2006 18:13:15 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: conditionally export ieee1394_bus_type
-In-Reply-To: <4565FF57.6010600@s5r6.in-berlin.de>
-Message-ID: <tkrat.e5de77ccf513956d@s5r6.in-berlin.de>
-References: <1164308388.5331.83.camel@gullible> 
-	<4565FA2E.3000802@s5r6.in-berlin.de>
-	<1164311918.5331.92.camel@gullible>
-	<4565FF57.6010600@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: ohci1394 oops bisected [was Re: 2.6.19-rc5-mm2 (Oops
+	in	class_device_remove_attrs during nodemgr_remove_host)]
+References: <455DCEF7.3060906@s5r6.in-berlin.de>
+	<455DD42B.1020004@s5r6.in-berlin.de>
+	<20061118094706.GA17879@kroah.com>
+	<455EEE17.4020605@s5r6.in-berlin.de>
+	<455F3DED.3070603@s5r6.in-berlin.de>
+	<455F7EDD.6060007@s5r6.in-berlin.de>
+	<20061119162220.GA2536@inferi.kami.home>
+	<456090C9.1040900@s5r6.in-berlin.de>
+	<20061119123348.4c961515.akpm@osdl.org>
+	<4560C612.7040406@s5r6.in-berlin.de>
+	<20061124084114.GE14340@kroah.com>
+In-Reply-To: <20061124084114.GE14340@kroah.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Arne Caspari <arne@unicap-imaging.org>, Ben Collins <ben.collins@ubuntu.com>
+To: Greg KH <greg@kroah.com>
+Cc: Andrew Morton <akpm@osdl.org>, Mattia Dongili <malattia@linux.it>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org
 
-Follow-up to patch "Consolidate driver registering":
-Since I plan the lifetime of Linux 2.6.20 to be the deprecation phase
-of CONFIG_IEEE1394_EXPORT_FULL_API, it seems fair to keep all previously
-exported symbols available with this option until this phase is over.
+Greg KH wrote:
+> On Sun, Nov 19, 2006 at 10:01:06PM +0100, Stefan Richter wrote:
+...
+>> at the moment I actually don't want to spend any more time on this
+...
+>> There are older ieee1394 bugs in
+>> mainline with bigger practical impact for me to work on. If there are
+>> still issues once ieee1394 was converted away from class_device, I'm OK
+>> with revisiting it.
+> 
+> I'll hold off on submitting the network change to mainline until I fix
+> this problem, so it might be a while...
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- Documentation/feature-removal-schedule.txt |    3 ++-
- drivers/ieee1394/ieee1394_core.c           |    1 +
- 2 files changed, 3 insertions(+), 1 deletion(-)
-
-Index: linux/drivers/ieee1394/ieee1394_core.c
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c	2006-11-24 19:14:58.000000000 +0100
-+++ linux/drivers/ieee1394/ieee1394_core.c	2006-11-24 19:15:01.000000000 +0100
-@@ -1240,6 +1240,7 @@ EXPORT_SYMBOL(hpsb_node_write);
- EXPORT_SYMBOL(__hpsb_register_protocol);
- EXPORT_SYMBOL(hpsb_unregister_protocol);
- #ifdef CONFIG_IEEE1394_EXPORT_FULL_API
-+EXPORT_SYMBOL(ieee1394_bus_type);
- EXPORT_SYMBOL(nodemgr_for_each_host);
- #endif
- 
-Index: linux/Documentation/feature-removal-schedule.txt
-===================================================================
---- linux.orig/Documentation/feature-removal-schedule.txt	2006-11-24 19:14:58.000000000 +0100
-+++ linux/Documentation/feature-removal-schedule.txt	2006-11-24 20:16:30.000000000 +0100
-@@ -52,7 +52,8 @@
- 
- What:	ieee1394 core's unused exports (CONFIG_IEEE1394_EXPORT_FULL_API)
- When:	January 2007
--Why:	There are no projects known to use these exported symbols.
-+Why:	There are no projects known to use these exported symbols, except
-+	dfg1394 (uses one symbol whose functionality is core-internal now).
- Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
- 
- ---------------------------
-
-
-
-References:
-http://thread.gmane.org/gmane.linux.kernel.firewire.devel/8223/focus=8225
-http://thread.gmane.org/gmane.linux.kernel.firewire.devel/8075/focus=8157
-http://thread.gmane.org/gmane.linux.kernel.firewire.devel/4686/focus=4691
+In case you find the ieee1394 stack doing weird things to the driver
+core, point it out. I'm not good at analyzing and (re)designing such
+things but I might be able to contribute once I'm given clear
+directions. ;-)
 -- 
 Stefan Richter
 -=====-=-==- =-== ==---
 http://arcgraph.de/sr/
-
 
 
 
