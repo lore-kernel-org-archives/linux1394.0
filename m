@@ -1,49 +1,42 @@
-Message-ID: <4570045D.40100@s5r6.in-berlin.de>
-Date: Fri, 01 Dec 2006 11:30:53 +0100
+Message-ID: <456F6CDD.4000908@s5r6.in-berlin.de>
+Date: Fri, 01 Dec 2006 00:44:29 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: isochronous receives?
-References: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
-In-Reply-To: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
+Subject: Re: IEEE1394 error on 2.6.19-rt1 kernel
+References: <1164920083.3923.83.camel@zordi>
+In-Reply-To: <1164920083.3923.83.camel@zordi>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Keith Curtis <Keith.Curtis@digeo.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
+To: joel silvestre <j.silvestre@wanadoo.fr>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Keith Curtis wrote:
-> I never resolved the problem. I turned on the excessive debugging output, but it 
-> didn't print out info about receiving packets or interrupts. My test 
-> app claimed there were no packets received although the bus analyzer 
-> showed lots of packets going by.  
-> 
-> If I can help out, let me know, but I'm not sure where to start at this point.
+joel silvestre wrote:
 ...
-> -----Original Message-----
-> From: Robert Crocombe [mailto:rcrocomb@gmail.com]
-> Sent: Tuesday, November 28, 2006 4:59 PM
-...
-> Did you ultimately have any success getting this going?  Funnily
-> enough, when I tested isochronous stuff in July, I just did iso
-> transmit since I figured receives *must* be working since everyone has
-> camcorders and whatnot.  My currently my iso xmit stuff does appear to
-> be working, but iso receives are not.
-> 
-> I have a Firespy and no reason not to trust it, so I can see the junk
-> I'm spewing out.  I've tried transmitting on channels 4 and 63 (per
-> your advice), but neither works for me.  I suppose it could my
-> stuff... nah.
+> ieee1394: Error parsing configrom for node 0-00:1023
 
-I don't know much about the mechanisms, but I suppose there could be one
-of the following causes:
- - The IR DMA context was never set up for the respective channel in the
-   first place.
- - The context was set up but the interrupt event masks weren't switched
-   on, i.e. IntMask as per OHCI clause 6.2 and isoRecvIntMask as per
-   clause 6.3.2.
- - The context and masks were set up, but then one or both of the masks
-   were switched off again, similar to the bus reset bug which Robert
-   reported: http://bugzilla.kernel.org/show_bug.cgi?id=7569
+May happen, is certainly not an error.
+
+> ieee1394: Node changed: 0-00:1023 -> 0-01:1023
+> doh, someone wants to mess with state set
+
+No problem. Looks like the remote node wanted to change a value of a
+local register, but this shouldn't be required for a remote audio device
+to function.
+
+> ieee1394: Node added: ID:BUS[0-00:1023]  GUID[000f1b1000000042]
+
+This indicates that the above error was recovered from.
+
+> ieee1394: raw1394: /dev/raw1394 device initialized
+> audit(1164919351.920:3): avc:  denied  { getattr } for  pid=3078
+> comm="pam_console_app" name="raw1394" dev=tmpfs ino=12699
+> scontext=system_u:system_r:pam_console_t:s0-s0:c0.c1023
+> tcontext=system_u:object_r:device_t:s0 tclass=chr_file
+...
+
+Seems your program has insufficient permission to access /dev/raw1394.
+This is configured differently from distribution to distribution.
 -- 
 Stefan Richter
 -=====-=-==- ==-- ----=
