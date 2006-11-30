@@ -1,37 +1,62 @@
-Subject: IEEE1394 error on 2.6.19-rt1 kernel
-From: joel silvestre <j.silvestre@wanadoo.fr>
-Date: Thu, 30 Nov 2006 21:54:43 +0100
-Message-Id: <1164920083.3923.83.camel@zordi>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
+Content-class: urn:content-classes:message
+MIME-Version: 1.0
+Subject: RE: isochronous receives?
+Date: Wed, 29 Nov 2006 17:57:07 -0800
+Message-ID: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
+From: "Keith Curtis" <Keith.Curtis@digeo.com>
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Robert Crocombe <rcrocomb@gmail.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
 
-Hi,
+Hi Robert,
 
-This happens when plugin or power on a Firewire audio interface. Kernel
-is 2.6.19-1-rt1 :
-http://people.redhat.com/mingo/realtime-preempt/yum/i686/kernel-rt-2.6.19-1=
-.rt1.0001.i686.rpm
-runnig on Fedora6
+I never resolved the problem. I turned on the excessive debugging output, b=
+ut it=20
+didn't print out info about receiving packets or interrupts. My test=20
+app claimed there were no packets received although the bus analyzer=20
+showed lots of packets going by.=20=20
 
-ieee1394: Error parsing configrom for node 0-00:1023
-ieee1394: Node changed: 0-00:1023 -> 0-01:1023
-doh, someone wants to mess with state set
-ieee1394: Node added: ID:BUS[0-00:1023]  GUID[000f1b1000000042]
-ieee1394: raw1394: /dev/raw1394 device initialized
-audit(1164919351.920:3): avc:  denied  { getattr } for  pid=3D3078
-comm=3D"pam_console_app" name=3D"raw1394" dev=3Dtmpfs ino=3D12699
-scontext=3Dsystem_u:system_r:pam_console_t:s0-s0:c0.c1023
-tcontext=3Dsystem_u:object_r:device_t:s0 tclass=3Dchr_file
-audit(1164919351.920:4): avc:  denied  { setattr } for  pid=3D3078
-comm=3D"pam_console_app" name=3D"raw1394" dev=3Dtmpfs ino=3D12699
-scontext=3Dsystem_u:system_r:pam_console_t:s0-s0:c0.c1023
-tcontext=3Dsystem_u:object_r:device_t:s0 tclass=3Dchr_file
+If I can help out, let me know, but I'm not sure where to start at this poi=
+nt.
+
+Keith
 
 
-jo=EBl
+-----Original Message-----
+From: Robert Crocombe [mailto:rcrocomb@gmail.com]
+Sent: Tuesday, November 28, 2006 4:59 PM
+To: Keith Curtis; linux1394-devel; linux-kernel
+Subject: isochronous receives?
+
+
+Keith, et. al,
+
+I am having problems with isochronous receives, and remembered just as
+I was getting ready to dig into the source that there was a message
+about this stuff.  Lo and behold your message to linux1394-user from
+September 7:
+
+> I'm trying to receive isochronous streams (using libraw1394 1.2.0), and
+> I've noticed that if data is transmitted on channel 63, then my app tends
+> to work fine. If the stream is on a different channel, then I don't see
+> any isochronous packets at all.  I'm using 2.4.29, I've also tried 2.6.15
+> with similar results, can't seem to receive channels < 63.
+
+Did you ultimately have any success getting this going?  Funnily
+enough, when I tested isochronous stuff in July, I just did iso
+transmit since I figured receives *must* be working since everyone has
+camcorders and whatnot.  My currently my iso xmit stuff does appear to
+be working, but iso receives are not.
+
+I have a Firespy and no reason not to trust it, so I can see the junk
+I'm spewing out.  I've tried transmitting on channels 4 and 63 (per
+your advice), but neither works for me.  I suppose it could my
+stuff... nah.
+
+--=20
+Robert Crocombe
+rcrocomb@gmail.com
 
 
 
