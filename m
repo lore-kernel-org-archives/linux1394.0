@@ -1,49 +1,53 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: Bug#279094: kino: Doesn't use its own settings
-Date: Sat, 2 Dec 2006 10:09:36 -0800
+Message-ID: <4570045D.40100@s5r6.in-berlin.de>
+Date: Fri, 01 Dec 2006 11:30:53 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200612021009.36226.dan@dennedy.org>
-Content-Type: text/plain;
-  charset="us-ascii"
+Subject: Re: isochronous receives?
+References: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
+In-Reply-To: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 282967@bugs.debian.org
-Cc: libraw1394-dev@packages.debian.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Keith Curtis <Keith.Curtis@digeo.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
 
-<http://bugs.debian.org/cgi-bin/bugreport.cgi?bug=282967>
+Keith Curtis wrote:
+> I never resolved the problem. I turned on the excessive debugging output, but it 
+> didn't print out info about receiving packets or interrupts. My test 
+> app claimed there were no packets received although the bus analyzer 
+> showed lots of packets going by.  
+> 
+> If I can help out, let me know, but I'm not sure where to start at this point.
+...
+> -----Original Message-----
+> From: Robert Crocombe [mailto:rcrocomb@gmail.com]
+> Sent: Tuesday, November 28, 2006 4:59 PM
+...
+> Did you ultimately have any success getting this going?  Funnily
+> enough, when I tested isochronous stuff in July, I just did iso
+> transmit since I figured receives *must* be working since everyone has
+> camcorders and whatnot.  My currently my iso xmit stuff does appear to
+> be working, but iso receives are not.
+> 
+> I have a Firespy and no reason not to trust it, so I can see the junk
+> I'm spewing out.  I've tried transmitting on channels 4 and 63 (per
+> your advice), but neither works for me.  I suppose it could my
+> stuff... nah.
 
-I can confirm that Kino's Preferences/IEEE 1394/dv1394 Device entry widget is 
-*only* for dv1394 and not raw1394 by design because, of course, libraw1394 
-has /dev/raw1394 hardcoded.
-
-I think it is very reasonable to offer an environment variable to override 
-this hardcoded default. Thank you for the suggestion. Just for giggles, I am 
-going to show you a short-sighted response I had prepared before reading 
-Daniel's suggestion. Remember, I no longer feel this way, and I just include 
-it for our enjoyment :-) ...
-
-I do not believe in offering this flexibility because it creates support 
-headaches. Believe it or not, most users--even our geeky Linux brethren--have 
-great difficulty understanding that something does not work because what is 
-in an app's configuration does not match the filesystem. Quite often, to 
-respond to a problem report, I have to make just a couple of exchanges to 
-ensure a proper configuration.
-
-I have been supporting Linux 1394 for almost 6 years, and this is the first 
-request I can recall for this change. So, do you think I am going to make an 
-interface change to a heavily dependent library for one requester and add to 
-mine and others' support headaches? Hell fucking no! And if I keep the 
-interface by simply adding a new variant of raw1394_new_handle(), do you 
-think I am going to change Kino to require a new version of libraw1394 that 
-no distro has and to offer a way for users to configure thereby increasing  
-their likelihood of breaking it? No. The only reason I have to do this for 
-dv1394 today is because of a design fault of dv1394 and the lack of 
-consistency in device file naming.
-
-If you are advanced enough to not use /dev/raw1394, then you are advanced 
-enough to make the status quo work on your particular system. And I see you 
-have, by using a simple symlink.
+I don't know much about the mechanisms, but I suppose there could be one
+of the following causes:
+ - The IR DMA context was never set up for the respective channel in the
+   first place.
+ - The context was set up but the interrupt event masks weren't switched
+   on, i.e. IntMask as per OHCI clause 6.2 and isoRecvIntMask as per
+   clause 6.3.2.
+ - The context and masks were set up, but then one or both of the masks
+   were switched off again, similar to the bus reset bug which Robert
+   reported: http://bugzilla.kernel.org/show_bug.cgi?id=7569
+-- 
+Stefan Richter
+-=====-=-==- ==-- ----=
+http://arcgraph.de/sr/
 
 
 
