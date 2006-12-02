@@ -1,111 +1,49 @@
-Date: Sat, 2 Dec 2006 22:23:34 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: nodemgr: remove a kcalloc
-Message-ID: <tkrat.ab51623e4cd9cba0@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: Re: Bug#279094: kino: Doesn't use its own settings
+Date: Sat, 2 Dec 2006 10:09:36 -0800
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Message-Id: <200612021009.36226.dan@dennedy.org>
+Content-Type: text/plain;
+  charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: 282967@bugs.debian.org
+Cc: libraw1394-dev@packages.debian.org, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Was I sleepwalking when I wrote this?
+<http://bugs.debian.org/cgi-bin/bugreport.cgi?bug=282967>
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/nodemgr.c |   66 +++++++++++--------------------------
- 1 files changed, 20 insertions(+), 46 deletions(-)
+I can confirm that Kino's Preferences/IEEE 1394/dv1394 Device entry widget is 
+*only* for dv1394 and not raw1394 by design because, of course, libraw1394 
+has /dev/raw1394 hardcoded.
 
-Index: linux/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c	2006-12-02 11:08:17.000000000 +0100
-+++ linux/drivers/ieee1394/nodemgr.c	2006-12-02 22:13:29.000000000 +0100
-@@ -753,59 +753,33 @@ static DEFINE_MUTEX(nodemgr_serialize_re
- static void nodemgr_remove_uds(struct node_entry *ne)
- {
- 	struct class_device *cdev;
--	struct unit_directory *ud, **unreg;
--	size_t i, count;
-+	struct unit_directory *tmp, *ud;
- 
--	/*
--	 * This is awkward:
--	 * Iteration over nodemgr_ud_class.children has to be protected by
-+	/* Iteration over nodemgr_ud_class.children has to be protected by
- 	 * nodemgr_ud_class.sem, but class_device_unregister() will eventually
--	 * take nodemgr_ud_class.sem too. Therefore store all uds to be
--	 * unregistered in a temporary array, release the semaphore, and then
--	 * unregister the uds.
--	 *
--	 * Since nodemgr_remove_uds can also run in other contexts than the
--	 * knodemgrds (which are currently globally serialized), protect the
-+	 * take nodemgr_ud_class.sem too. Therefore pick out one ud at a time,
-+	 * release the semaphore, and then unregister the ud. Since this code
-+	 * may be called from other contexts besides the knodemgrds, protect the
- 	 * gap after release of the semaphore by nodemgr_serialize_remove_uds.
- 	 */
--
- 	mutex_lock(&nodemgr_serialize_remove_uds);
--
--	down(&nodemgr_ud_class.sem);
--	count = 0;
--	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
--		ud = container_of(cdev, struct unit_directory, class_dev);
--		if (ud->ne == ne)
--			count++;
--	}
--	if (!count) {
--		up(&nodemgr_ud_class.sem);
--		mutex_unlock(&nodemgr_serialize_remove_uds);
--		return;
--	}
--	unreg = kcalloc(count, sizeof(*unreg), GFP_KERNEL);
--	if (!unreg) {
--		HPSB_ERR("NodeMgr: out of memory in nodemgr_remove_uds");
--		up(&nodemgr_ud_class.sem);
--		mutex_unlock(&nodemgr_serialize_remove_uds);
--		return;
--	}
--	i = 0;
--	list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
--		ud = container_of(cdev, struct unit_directory, class_dev);
--		if (ud->ne == ne) {
--			BUG_ON(i >= count);
--			unreg[i++] = ud;
-+	for (;;) {
-+		ud = NULL;
-+		down(&nodemgr_ud_class.sem);
-+		list_for_each_entry(cdev, &nodemgr_ud_class.children, node) {
-+			tmp = container_of(cdev, struct unit_directory,
-+					   class_dev);
-+			if (tmp->ne == ne) {
-+				ud = tmp;
-+				break;
-+			}
- 		}
-+		up(&nodemgr_ud_class.sem);
-+		if (ud == NULL)
-+			break;
-+		class_device_unregister(&ud->class_dev);
-+		device_unregister(&ud->device);
- 	}
--	up(&nodemgr_ud_class.sem);
--
--	for (i = 0; i < count; i++) {
--		class_device_unregister(&unreg[i]->class_dev);
--		device_unregister(&unreg[i]->device);
--	}
--	kfree(unreg);
--
- 	mutex_unlock(&nodemgr_serialize_remove_uds);
- }
- 
+I think it is very reasonable to offer an environment variable to override 
+this hardcoded default. Thank you for the suggestion. Just for giggles, I am 
+going to show you a short-sighted response I had prepared before reading 
+Daniel's suggestion. Remember, I no longer feel this way, and I just include 
+it for our enjoyment :-) ...
 
--- 
-Stefan Richter
--=====-=-==- ==-- ---=-
-http://arcgraph.de/sr/
+I do not believe in offering this flexibility because it creates support 
+headaches. Believe it or not, most users--even our geeky Linux brethren--have 
+great difficulty understanding that something does not work because what is 
+in an app's configuration does not match the filesystem. Quite often, to 
+respond to a problem report, I have to make just a couple of exchanges to 
+ensure a proper configuration.
 
+I have been supporting Linux 1394 for almost 6 years, and this is the first 
+request I can recall for this change. So, do you think I am going to make an 
+interface change to a heavily dependent library for one requester and add to 
+mine and others' support headaches? Hell fucking no! And if I keep the 
+interface by simply adding a new variant of raw1394_new_handle(), do you 
+think I am going to change Kino to require a new version of libraw1394 that 
+no distro has and to offer a way for users to configure thereby increasing  
+their likelihood of breaking it? No. The only reason I have to do this for 
+dv1394 today is because of a design fault of dv1394 and the lack of 
+consistency in device file naming.
+
+If you are advanced enough to not use /dev/raw1394, then you are advanced 
+enough to make the status quo work on your particular system. And I see you 
+have, by using a simple symlink.
 
 
 
