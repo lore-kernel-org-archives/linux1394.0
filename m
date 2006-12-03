@@ -1,11 +1,10 @@
-Date: Sun, 3 Dec 2006 18:04:46 +0100 (CET)
+Date: Sun, 3 Dec 2006 18:00:36 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 4/4] ieee1394: raw1394: some code reformatting
-In-Reply-To: <tkrat.6487940bc9163523@s5r6.in-berlin.de>
-Message-ID: <tkrat.89f4498670395743@s5r6.in-berlin.de>
+Subject: [PATCH 3/4] ieee1394: raw1394: reduce brace nesting depth, part 2
+In-Reply-To: <tkrat.7471b430897aceb2@s5r6.in-berlin.de>
+Message-ID: <tkrat.6487940bc9163523@s5r6.in-berlin.de>
 References: <tkrat.a8814bff54aadd4b@s5r6.in-berlin.de>
 	<tkrat.7471b430897aceb2@s5r6.in-berlin.de>
-	<tkrat.6487940bc9163523@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -13,552 +12,1231 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Remove a few redundant braces and parentheses.
-Change some line wraps and other whitespace.
+Return early where possible, to reduce nested { } blocks.
+Also remove a few redundant braces, parentheses, and initializations.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/raw1394.c |  207 ++++++++++++++++---------------------
- 1 files changed, 94 insertions(+), 113 deletions(-)
+ drivers/ieee1394/raw1394.c | 1062 +++++++++++++++++--------------------
+ 1 files changed, 513 insertions(+), 549 deletions(-)
 
 Index: linux/drivers/ieee1394/raw1394.c
 ===================================================================
 --- linux.orig/drivers/ieee1394/raw1394.c	2006-12-03 17:42:30.000000000 +0100
-+++ linux/drivers/ieee1394/raw1394.c	2006-12-03 17:43:39.000000000 +0100
-@@ -1697,50 +1697,46 @@ static int arm_register(struct file_info
- 	       req->req.length, ((req->req.misc >> 8) & 0xFF),
- 	       (req->req.misc & 0xFF), ((req->req.misc >> 16) & 0xFFFF));
- 	/* check addressrange */
--	if ((((req->req.address) & ~(0xFFFFFFFFFFFFULL)) != 0) ||
--	    (((req->req.address + req->req.length) & ~(0xFFFFFFFFFFFFULL)) !=
--	     0)) {
-+	if (req->req.address > 0xFFFFFFFFFFFFULL ||
-+	    req->req.address + req->req.length > 0xFFFFFFFFFFFFULL) {
- 		req->req.length = 0;
--		return (-EINVAL);
-+		return -EINVAL;
- 	}
- 	/* addr-list-entry for fileinfo */
- 	addr = kmalloc(sizeof(*addr), SLAB_KERNEL);
- 	if (!addr) {
- 		req->req.length = 0;
--		return (-ENOMEM);
-+		return -ENOMEM;
- 	}
- 	/* allocation of addr_space_buffer */
- 	addr->addr_space_buffer = vmalloc(req->req.length);
--	if (!(addr->addr_space_buffer)) {
-+	if (!addr->addr_space_buffer) {
- 		kfree(addr);
- 		req->req.length = 0;
--		return (-ENOMEM);
-+		return -ENOMEM;
- 	}
- 	/* initialization of addr_space_buffer */
--	if ((req->req.sendb) == (unsigned long)NULL) {
--		/* init: set 0 */
-+	if (req->req.sendb == 0)
- 		memset(addr->addr_space_buffer, 0, req->req.length);
--	} else {
--		/* init: user -> kernel */
--		if (copy_from_user
--		    (addr->addr_space_buffer, int2ptr(req->req.sendb),
--		     req->req.length)) {
-+	else
-+		if (copy_from_user(addr->addr_space_buffer,
-+				   int2ptr(req->req.sendb), req->req.length)) {
- 			vfree(addr->addr_space_buffer);
- 			kfree(addr);
--			return (-EFAULT);
-+			return -EFAULT;
- 		}
--	}
-+
- 	INIT_LIST_HEAD(&addr->addr_list);
- 	addr->arm_tag = req->req.tag;
- 	addr->start = req->req.address;
- 	addr->end = req->req.address + req->req.length;
--	addr->access_rights = (u8) (req->req.misc & 0x0F);
--	addr->notification_options = (u8) ((req->req.misc >> 4) & 0x0F);
--	addr->client_transactions = (u8) ((req->req.misc >> 8) & 0x0F);
-+	addr->access_rights = (u8)(req->req.misc & 0x0F);
-+	addr->notification_options = (u8)((req->req.misc >> 4) & 0x0F);
-+	addr->client_transactions = (u8)((req->req.misc >> 8) & 0x0F);
- 	addr->access_rights |= addr->client_transactions;
- 	addr->notification_options |= addr->client_transactions;
- 	addr->recvb = req->req.recvb;
--	addr->rec_length = (u16) ((req->req.misc >> 16) & 0xFFFF);
-+	addr->rec_length = (u16)((req->req.misc >> 16) & 0xFFFF);
- 
- 	spin_lock_irq(&host_info_lock);
- 	hi = find_host_info(fi->host);
-@@ -1749,11 +1745,11 @@ static int arm_register(struct file_info
- 	/* same host with address-entry containing same addressrange ? */
- 	list_for_each_entry(fi_hlp, &hi->file_info_list, list) {
- 		entry = fi_hlp->addr_list.next;
--		while (entry != &(fi_hlp->addr_list)) {
-+		while (entry != &fi_hlp->addr_list) {
- 			arm_addr =
- 			    list_entry(entry, struct arm_addr, addr_list);
--			if ((arm_addr->start == addr->start)
--			    && (arm_addr->end == addr->end)) {
-+			if (arm_addr->start == addr->start &&
-+			    arm_addr->end == addr->end) {
- 				DBGMSG("same host ownes same "
- 				       "addressrange -> EALREADY");
- 				same_host = 1;
-@@ -1761,39 +1757,36 @@ static int arm_register(struct file_info
- 			}
- 			entry = entry->next;
- 		}
--		if (same_host) {
-+		if (same_host)
- 			break;
--		}
- 	}
- 	if (same_host) {
- 		/* addressrange occupied by same host */
- 		spin_unlock_irq(&host_info_lock);
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
--		return (-EALREADY);
-+		return -EALREADY;
- 	}
- 	/* another host with valid address-entry containing same addressrange */
- 	list_for_each_entry(hi, &host_info_list, list) {
- 		if (hi->host != fi->host) {
- 			list_for_each_entry(fi_hlp, &hi->file_info_list, list) {
- 				entry = fi_hlp->addr_list.next;
--				while (entry != &(fi_hlp->addr_list)) {
-+				while (entry != &fi_hlp->addr_list) {
- 					arm_addr =
- 					    list_entry(entry, struct arm_addr,
- 						       addr_list);
--					if ((arm_addr->start == addr->start)
--					    && (arm_addr->end == addr->end)) {
--						DBGMSG
--						    ("another host ownes same "
--						     "addressrange");
-+					if (arm_addr->start == addr->start &&
-+					    arm_addr->end == addr->end) {
-+						DBGMSG("another host ownes "
-+						       "same addressrange");
- 						another_host = 1;
- 						break;
- 					}
- 					entry = entry->next;
- 				}
--				if (another_host) {
-+				if (another_host)
- 					break;
--				}
- 			}
- 		}
- 	}
-@@ -1807,7 +1800,7 @@ static int arm_register(struct file_info
- 			       " address-range-entry is invalid -> EFAULT !!!\n");
- 			vfree(addr->addr_space_buffer);
- 			kfree(addr);
--			return (-EFAULT);
-+			return -EFAULT;
- 		}
- 		free_pending_request(req);	/* immediate success or fail */
- 		/* INSERT ENTRY */
-@@ -1816,10 +1809,9 @@ static int arm_register(struct file_info
- 		spin_unlock_irq(&host_info_lock);
- 		return sizeof(struct raw1394_request);
- 	}
--	retval =
--	    hpsb_register_addrspace(&raw1394_highlevel, fi->host, &arm_ops,
--				    req->req.address,
--				    req->req.address + req->req.length);
-+	retval = hpsb_register_addrspace(&raw1394_highlevel, fi->host, &arm_ops,
-+					 req->req.address,
-+					 req->req.address + req->req.length);
- 	if (retval) {
- 		/* INSERT ENTRY */
- 		spin_lock_irq(&host_info_lock);
-@@ -1829,7 +1821,7 @@ static int arm_register(struct file_info
- 		DBGMSG("arm_register failed errno: %d \n", retval);
- 		vfree(addr->addr_space_buffer);
- 		kfree(addr);
--		return (-EALREADY);
-+		return -EALREADY;
- 	}
- 	free_pending_request(req);	/* immediate success or fail */
- 	return sizeof(struct raw1394_request);
-@@ -1853,7 +1845,7 @@ static int arm_unregister(struct file_in
- 	spin_lock_irq(&host_info_lock);
- 	/* get addr */
- 	entry = fi->addr_list.next;
--	while (entry != &(fi->addr_list)) {
-+	while (entry != &fi->addr_list) {
- 		addr = list_entry(entry, struct arm_addr, addr_list);
- 		if (addr->start == req->req.address) {
- 			found = 1;
-@@ -1864,7 +1856,7 @@ static int arm_unregister(struct file_in
- 	if (!found) {
- 		DBGMSG("arm_Unregister addr not found");
- 		spin_unlock_irq(&host_info_lock);
--		return (-EINVAL);
-+		return -EINVAL;
- 	}
- 	DBGMSG("arm_Unregister addr found");
- 	another_host = 0;
-@@ -1874,7 +1866,7 @@ static int arm_unregister(struct file_in
- 		if (hi->host != fi->host) {
- 			list_for_each_entry(fi_hlp, &hi->file_info_list, list) {
- 				entry = fi_hlp->addr_list.next;
--				while (entry != &(fi_hlp->addr_list)) {
-+				while (entry != &fi_hlp->addr_list) {
- 					arm_addr = list_entry(entry,
- 							      struct arm_addr,
- 							      addr_list);
-@@ -1886,9 +1878,8 @@ static int arm_unregister(struct file_in
- 					}
- 					entry = entry->next;
- 				}
--				if (another_host) {
-+				if (another_host)
- 					break;
--				}
- 			}
- 		}
- 	}
-@@ -1901,13 +1892,12 @@ static int arm_unregister(struct file_in
- 		free_pending_request(req);	/* immediate success or fail */
- 		return sizeof(struct raw1394_request);
- 	}
--	retval =
--	    hpsb_unregister_addrspace(&raw1394_highlevel, fi->host,
--				      addr->start);
-+	retval = hpsb_unregister_addrspace(&raw1394_highlevel, fi->host,
-+					   addr->start);
- 	if (!retval) {
- 		printk(KERN_ERR "raw1394: arm_Unregister failed -> EINVAL\n");
- 		spin_unlock_irq(&host_info_lock);
--		return (-EINVAL);
-+		return -EINVAL;
- 	}
- 	DBGMSG("delete entry from list -> success");
- 	list_del(&addr->addr_list);
-@@ -1923,7 +1913,6 @@ static int arm_get_buf(struct file_info 
- {
++++ linux/drivers/ieee1394/raw1394.c	2006-12-03 17:42:30.000000000 +0100
+@@ -990,43 +990,45 @@ static int arm_read(struct hpsb_host *ho
  	struct arm_addr *arm_addr = NULL;
- 	unsigned long offset;
--
- 	struct list_head *entry;
+ 	struct arm_request *arm_req = NULL;
+ 	struct arm_response *arm_resp = NULL;
+-	int found = 0, size = 0, rcode = -1;
+-	struct arm_request_response *arm_req_resp = NULL;
++	int found, size, rcode;
++	struct arm_request_response *arm_req_resp;
  
- 	DBGMSG("arm_get_buf "
-@@ -1933,10 +1922,10 @@ static int arm_get_buf(struct file_info 
- 
- 	spin_lock_irq(&host_info_lock);
- 	entry = fi->addr_list.next;
--	while (entry != &(fi->addr_list)) {
-+	while (entry != &fi->addr_list) {
- 		arm_addr = list_entry(entry, struct arm_addr, addr_list);
--		if ((arm_addr->start <= req->req.address) &&
--		    (arm_addr->end > req->req.address)) {
-+		if (arm_addr->start <= req->req.address &&
-+		    arm_addr->end > req->req.address) {
- 			if (req->req.address + req->req.length <= arm_addr->end) {
- 				offset = req->req.address - arm_addr->start;
- 				spin_unlock_irq(&host_info_lock);
-@@ -1950,7 +1939,7 @@ static int arm_get_buf(struct file_info 
- 				    (int2ptr(req->req.recvb),
- 				     arm_addr->addr_space_buffer + offset,
- 				     req->req.length))
--					return (-EFAULT);
-+					return -EFAULT;
- 
- 				/* We have to free the request, because we
- 				 * queue no response, and therefore nobody
-@@ -1960,13 +1949,13 @@ static int arm_get_buf(struct file_info 
- 			} else {
- 				DBGMSG("arm_get_buf request exceeded mapping");
- 				spin_unlock_irq(&host_info_lock);
--				return (-EINVAL);
-+				return -EINVAL;
- 			}
- 		}
- 		entry = entry->next;
- 	}
- 	spin_unlock_irq(&host_info_lock);
--	return (-EINVAL);
-+	return -EINVAL;
- }
- 
- /* Copy data from user buffer to ARM buffer(s). */
-@@ -1974,7 +1963,6 @@ static int arm_set_buf(struct file_info 
- {
- 	struct arm_addr *arm_addr = NULL;
- 	unsigned long offset;
--
- 	struct list_head *entry;
- 
- 	DBGMSG("arm_set_buf "
-@@ -1984,10 +1972,10 @@ static int arm_set_buf(struct file_info 
- 
- 	spin_lock_irq(&host_info_lock);
- 	entry = fi->addr_list.next;
--	while (entry != &(fi->addr_list)) {
-+	while (entry != &fi->addr_list) {
- 		arm_addr = list_entry(entry, struct arm_addr, addr_list);
--		if ((arm_addr->start <= req->req.address) &&
--		    (arm_addr->end > req->req.address)) {
-+		if (arm_addr->start <= req->req.address &&
-+		    arm_addr->end > req->req.address) {
- 			if (req->req.address + req->req.length <= arm_addr->end) {
- 				offset = req->req.address - arm_addr->start;
- 				spin_unlock_irq(&host_info_lock);
-@@ -2001,7 +1989,7 @@ static int arm_set_buf(struct file_info 
- 				    (arm_addr->addr_space_buffer + offset,
- 				     int2ptr(req->req.sendb),
- 				     req->req.length))
--					return (-EFAULT);
-+					return -EFAULT;
- 
- 				/* We have to free the request, because we
- 				 * queue no response, and therefore nobody
-@@ -2011,33 +1999,32 @@ static int arm_set_buf(struct file_info 
- 			} else {
- 				DBGMSG("arm_set_buf request exceeded mapping");
- 				spin_unlock_irq(&host_info_lock);
--				return (-EINVAL);
-+				return -EINVAL;
- 			}
- 		}
- 		entry = entry->next;
- 	}
- 	spin_unlock_irq(&host_info_lock);
--	return (-EINVAL);
-+	return -EINVAL;
- }
- 
- static int reset_notification(struct file_info *fi, struct pending_request *req)
- {
- 	DBGMSG("reset_notification called - switch %s ",
--	       (req->req.misc == RAW1394_NOTIFY_OFF) ? "OFF" : "ON");
--	if ((req->req.misc == RAW1394_NOTIFY_OFF) ||
--	    (req->req.misc == RAW1394_NOTIFY_ON)) {
-+	       req->req.misc == RAW1394_NOTIFY_OFF ? "OFF" : "ON");
-+	if (req->req.misc == RAW1394_NOTIFY_OFF ||
-+	    req->req.misc == RAW1394_NOTIFY_ON) {
- 		fi->notification = (u8) req->req.misc;
- 		free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
- 		return sizeof(struct raw1394_request);
- 	}
--	/* error EINVAL (22) invalid argument */
--	return (-EINVAL);
-+	return -EINVAL;
- }
- 
- static int write_phypacket(struct file_info *fi, struct pending_request *req)
- {
--	struct hpsb_packet *packet = NULL;
--	int retval = 0;
-+	struct hpsb_packet *packet;
-+	int retval;
- 	quadlet_t data;
- 
- 	data = be32_to_cpu((u32) req->req.sendb);
-@@ -2077,9 +2064,9 @@ static int get_config_rom(struct file_in
- 			 data, req->req.length);
- 	if (copy_to_user(int2ptr(req->req.recvb), data, req->req.length))
- 		ret = -EFAULT;
--	if (copy_to_user
--	    (int2ptr(req->req.tag), &fi->host->csr.rom->cache_head->len,
--	     sizeof(fi->host->csr.rom->cache_head->len)))
-+	if (copy_to_user(int2ptr(req->req.tag),
-+			 &fi->host->csr.rom->cache_head->len,
-+			 sizeof(fi->host->csr.rom->cache_head->len)))
- 		ret = -EFAULT;
- 	if (copy_to_user(int2ptr(req->req.address), &fi->host->csr.generation,
- 			 sizeof(fi->host->csr.generation)))
-@@ -2087,32 +2074,37 @@ static int get_config_rom(struct file_in
- 	if (copy_to_user(int2ptr(req->req.sendb), &status, sizeof(status)))
- 		ret = -EFAULT;
- 	kfree(data);
--	if (ret >= 0) {
--		free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
--	}
-+
-+	/* We have to free the request because we queue no response
-+	 * and therefore nobody will free it. */
-+	if (ret >= 0)
-+		free_pending_request(req);
-+
- 	return ret;
- }
- 
- static int update_config_rom(struct file_info *fi, struct pending_request *req)
- {
--	int ret = sizeof(struct raw1394_request);
-+	int status, ret = sizeof(struct raw1394_request);
- 	quadlet_t *data = kmalloc(req->req.length, SLAB_KERNEL);
-+
- 	if (!data)
- 		return -ENOMEM;
--	if (copy_from_user(data, int2ptr(req->req.sendb), req->req.length)) {
-+	if (copy_from_user(data, int2ptr(req->req.sendb), req->req.length))
- 		ret = -EFAULT;
--	} else {
--		int status = hpsb_update_config_rom(fi->host,
--						    data, req->req.length,
--						    (unsigned char)req->req.
--						    misc);
--		if (copy_to_user
--		    (int2ptr(req->req.recvb), &status, sizeof(status)))
-+	else {
-+		status = hpsb_update_config_rom(fi->host, data, req->req.length,
-+						(unsigned char)req->req.misc);
-+		if (copy_to_user(int2ptr(req->req.recvb), &status,
-+				 sizeof(status)))
- 			ret = -ENOMEM;
- 	}
- 	kfree(data);
-+
-+	/* We have to free the request because we queue no response
-+	 * and therefore nobody will free it. */
- 	if (ret >= 0) {
--		free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
-+		free_pending_request(req);
- 		fi->cfgrom_upd = 1;
- 	}
- 	return ret;
-@@ -2295,8 +2287,7 @@ static int state_connected(struct file_i
- 			free_pending_request(req);	/* we have to free the request, because we queue no response, and therefore nobody will free it */
- 			return sizeof(struct raw1394_request);
- 		}
--		/* error EINVAL (22) invalid argument */
--		return (-EINVAL);
-+		return -EINVAL;
- 	case RAW1394_REQ_GET_ROM:
- 		return get_config_rom(fi, req);
- 
-@@ -2347,14 +2338,13 @@ static ssize_t raw1394_write(struct file
- 			return PTR_ERR(buffer);
- 	} else
- #endif
--	if (count != sizeof(struct raw1394_request)) {
-+	if (count != sizeof(struct raw1394_request))
- 		return -EINVAL;
--	}
- 
- 	req = alloc_pending_request();
--	if (req == NULL) {
-+	if (req == NULL)
- 		return -ENOMEM;
--	}
-+
- 	req->file_info = fi;
- 
- 	if (copy_from_user(&req->req, buffer, sizeof(struct raw1394_request))) {
-@@ -2376,9 +2366,8 @@ static ssize_t raw1394_write(struct file
- 		break;
- 	}
- 
--	if (retval < 0) {
-+	if (retval < 0)
- 		free_pending_request(req);
--	}
- 
- 	return retval;
- }
-@@ -2417,9 +2406,8 @@ static void queue_rawiso_event(struct fi
- 			__queue_complete_req(req);
- 		} else {
- 			/* on allocation failure, signal an overflow */
--			if (fi->iso_handle) {
-+			if (fi->iso_handle)
- 				atomic_inc(&fi->iso_handle->overflows);
--			}
- 		}
- 	}
- 	spin_unlock_irqrestore(&fi->reqlists_lock, flags);
-@@ -2434,12 +2422,10 @@ static void rawiso_activity_cb(struct hp
- 	spin_lock_irqsave(&host_info_lock, flags);
- 	hi = find_host_info(iso->host);
- 
+ 	DBGMSG("arm_read  called by node: %X"
+ 	       "addr: %4.4x %8.8x length: %Zu", nodeid,
+ 	       (u16) ((addr >> 32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
+ 	       length);
+ 	spin_lock_irqsave(&host_info_lock, irqflags);
+-	hi = find_host_info(host);	/* search address-entry */
 -	if (hi != NULL) {
 -		list_for_each_entry(fi, &hi->file_info_list, list) {
-+	if (hi != NULL)
-+		list_for_each_entry(fi, &hi->file_info_list, list)
- 			if (fi->iso_handle == iso)
- 				queue_rawiso_event(fi);
--		}
--	}
- 
- 	spin_unlock_irqrestore(&host_info_lock, flags);
- }
-@@ -2779,11 +2765,9 @@ static int raw1394_release(struct inode 
- 	if (fi->iso_state != RAW1394_ISO_INACTIVE)
- 		raw1394_iso_shutdown(fi);
- 
--	for (i = 0; i < 64; i++) {
--		if (fi->listen_channels & (1ULL << i)) {
-+	for (i = 0; i < 64; i++)
-+		if (fi->listen_channels & (1ULL << i))
- 			hpsb_unlisten_channel(&raw1394_highlevel, fi->host, i);
--		}
--	}
- 
- 	spin_lock_irq(&host_info_lock);
- 	fi->listen_channels = 0;
-@@ -2802,7 +2786,7 @@ static int raw1394_release(struct inode 
- 				list_for_each_entry(fi_hlp, &hi->file_info_list,
- 						    list) {
- 					entry = fi_hlp->addr_list.next;
--					while (entry != &(fi_hlp->addr_list)) {
-+					while (entry != &fi_hlp->addr_list) {
- 						arm_addr = list_entry(entry, struct
- 								      arm_addr,
- 								      addr_list);
-@@ -2817,9 +2801,8 @@ static int raw1394_release(struct inode 
- 						}
- 						entry = entry->next;
- 					}
--					if (another_host) {
-+					if (another_host)
- 						break;
--					}
- 				}
+-			entry = fi->addr_list.next;
+-			while (entry != &(fi->addr_list)) {
+-				arm_addr =
+-				    list_entry(entry, struct arm_addr,
+-					       addr_list);
+-				if (((arm_addr->start) <= (addr))
+-				    && ((arm_addr->end) >= (addr + length))) {
+-					found = 1;
+-					break;
+-				}
+-				entry = entry->next;
+-			}
+-			if (found) {
++	hi = find_host_info(host);
++	if (!hi) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_ADDRESS_ERROR;
++	}
++
++	found = 0;
++	list_for_each_entry(fi, &hi->file_info_list, list) {
++		entry = fi->addr_list.next;
++		while (entry != &fi->addr_list) {
++			arm_addr =
++			    list_entry(entry, struct arm_addr, addr_list);
++			if (arm_addr->start <= addr &&
++			    arm_addr->end >= addr + length) {
++				found = 1;
+ 				break;
  			}
++			entry = entry->next;
  		}
-@@ -2840,10 +2823,9 @@ static int raw1394_release(struct inode 
- 		kfree(addr);
- 	}			/* while */
- 	spin_unlock_irq(&host_info_lock);
--	if (fail > 0) {
-+	if (fail > 0)
- 		printk(KERN_ERR "raw1394: during addr_list-release "
- 		       "error(s) occurred \n");
--	}
- 
- 	for (;;) {
- 		/* This locked section guarantees that neither
-@@ -2876,18 +2858,17 @@ static int raw1394_release(struct inode 
- 			continue;
- 		for (dentry =
- 		     fi->csr1212_dirs[i]->value.directory.dentries_head; dentry;
--		     dentry = dentry->next) {
-+		     dentry = dentry->next)
- 			csr1212_detach_keyval_from_directory(fi->host->csr.rom->
- 							     root_kv,
- 							     dentry->kv);
--		}
- 		csr1212_release_keyval(fi->csr1212_dirs[i]);
- 		fi->csr1212_dirs[i] = NULL;
- 		csr_mod = 1;
++		if (found)
++			break;
  	}
+-	rcode = -1;
+ 	if (!found) {
+ 		printk(KERN_ERR "raw1394: arm_read FAILED addr_entry not found"
+ 		       " -> rcode_address_error\n");
+ 		spin_unlock_irqrestore(&host_info_lock, irqflags);
+-		return (RCODE_ADDRESS_ERROR);
+-	} else {
++		return RCODE_ADDRESS_ERROR;
++	} else
+ 		DBGMSG("arm_read addr_entry FOUND");
+-	}
++
++	rcode = -1;
+ 	if (arm_addr->rec_length < length) {
+ 		DBGMSG("arm_read blocklength too big -> rcode_data_error");
+ 		rcode = RCODE_DATA_ERROR;	/* hardware error, data is unavailable */
+@@ -1034,10 +1036,8 @@ static int arm_read(struct hpsb_host *ho
+ 	if (rcode == -1) {
+ 		if (arm_addr->access_rights & ARM_READ) {
+ 			if (!(arm_addr->client_transactions & ARM_READ)) {
+-				memcpy(buffer,
+-				       (arm_addr->addr_space_buffer) + (addr -
+-									(arm_addr->
+-									 start)),
++				memcpy(buffer, arm_addr->addr_space_buffer +
++							addr - arm_addr->start,
+ 				       length);
+ 				DBGMSG("arm_read -> (rcode_complete)");
+ 				rcode = RCODE_COMPLETE;
+@@ -1047,90 +1047,79 @@ static int arm_read(struct hpsb_host *ho
+ 			DBGMSG("arm_read -> rcode_type_error (access denied)");
+ 		}
+ 	}
+-	if (arm_addr->notification_options & ARM_READ) {
+-		DBGMSG("arm_read -> entering notification-section");
+-		req = __alloc_pending_request(SLAB_ATOMIC);
+-		if (!req) {
+-			DBGMSG("arm_read -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		if (rcode == RCODE_COMPLETE) {
+-			size =
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response) +
+-			    length * sizeof(byte_t) +
+-			    sizeof(struct arm_request_response);
+-		} else {
+-			size =
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response) +
+-			    sizeof(struct arm_request_response);
+-		}
+-		req->data = kmalloc(size, SLAB_ATOMIC);
+-		if (!(req->data)) {
+-			free_pending_request(req);
+-			DBGMSG("arm_read -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		req->free_data = 1;
+-		req->file_info = fi;
+-		req->req.type = RAW1394_REQ_ARM;
+-		req->req.generation = get_hpsb_generation(host);
+-		req->req.misc =
+-		    (((length << 16) & (0xFFFF0000)) | (ARM_READ & 0xFF));
+-		req->req.tag = arm_addr->arm_tag;
+-		req->req.recvb = arm_addr->recvb;
+-		req->req.length = size;
+-		arm_req_resp = (struct arm_request_response *)(req->data);
+-		arm_req = (struct arm_request *)((byte_t *) (req->data) +
+-						 (sizeof
+-						  (struct
+-						   arm_request_response)));
+-		arm_resp =
+-		    (struct arm_response *)((byte_t *) (arm_req) +
+-					    (sizeof(struct arm_request)));
+-		arm_req->buffer = NULL;
+-		arm_resp->buffer = NULL;
+-		if (rcode == RCODE_COMPLETE) {
+-			byte_t *buf =
+-			    (byte_t *) arm_resp + sizeof(struct arm_response);
+-			memcpy(buf,
+-			       (arm_addr->addr_space_buffer) + (addr -
+-								(arm_addr->
+-								 start)),
+-			       length);
+-			arm_resp->buffer =
+-			    int2ptr((arm_addr->recvb) +
+-				    sizeof(struct arm_request_response) +
+-				    sizeof(struct arm_request) +
+-				    sizeof(struct arm_response));
+-		}
+-		arm_resp->buffer_length =
+-		    (rcode == RCODE_COMPLETE) ? length : 0;
+-		arm_resp->response_code = rcode;
+-		arm_req->buffer_length = 0;
+-		arm_req->generation = req->req.generation;
+-		arm_req->extended_transaction_code = 0;
+-		arm_req->destination_offset = addr;
+-		arm_req->source_nodeid = nodeid;
+-		arm_req->destination_nodeid = host->node_id;
+-		arm_req->tlabel = (flags >> 10) & 0x3f;
+-		arm_req->tcode = (flags >> 4) & 0x0f;
+-		arm_req_resp->request = int2ptr((arm_addr->recvb) +
+-						sizeof(struct
+-						       arm_request_response));
+-		arm_req_resp->response =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request));
+-		queue_complete_req(req);
++
++	if (!(arm_addr->notification_options & ARM_READ)) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return rcode;
+ 	}
++
++	DBGMSG("arm_read -> entering notification-section");
++
++	req = __alloc_pending_request(SLAB_ATOMIC);
++	if (!req) {
++		DBGMSG("arm_read -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	size = sizeof(struct arm_request) +
++	       sizeof(struct arm_response) +
++	       sizeof(struct arm_request_response);
++	if (rcode == RCODE_COMPLETE)
++		size += length * sizeof(byte_t);
++
++	req->data = kmalloc(size, SLAB_ATOMIC);
++	if (!req->data) {
++		free_pending_request(req);
++		DBGMSG("arm_read -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	req->free_data = 1;
++	req->file_info = fi;
++	req->req.type = RAW1394_REQ_ARM;
++	req->req.generation = get_hpsb_generation(host);
++	req->req.misc = (((length << 16) & (0xFFFF0000)) | (ARM_READ & 0xFF));
++	req->req.tag = arm_addr->arm_tag;
++	req->req.recvb = arm_addr->recvb;
++	req->req.length = size;
++	arm_req_resp = (struct arm_request_response *)(req->data);
++	arm_req = (struct arm_request *)((byte_t *)(req->data) +
++					 sizeof(struct arm_request_response));
++	arm_resp = (struct arm_response *)((byte_t *)arm_req +
++					   sizeof(struct arm_request));
++	arm_req->buffer = NULL;
++	arm_resp->buffer = NULL;
++	if (rcode == RCODE_COMPLETE) {
++		byte_t *buf = (byte_t *)arm_resp + sizeof(struct arm_response);
++		memcpy(buf,
++		       arm_addr->addr_space_buffer + addr - arm_addr->start,
++		       length);
++		arm_resp->buffer = int2ptr(arm_addr->recvb +
++					   sizeof(struct arm_request_response) +
++					   sizeof(struct arm_request) +
++					   sizeof(struct arm_response));
++	}
++	arm_resp->buffer_length = rcode == RCODE_COMPLETE ? length : 0;
++	arm_resp->response_code = rcode;
++	arm_req->buffer_length = 0;
++	arm_req->generation = req->req.generation;
++	arm_req->extended_transaction_code = 0;
++	arm_req->destination_offset = addr;
++	arm_req->source_nodeid = nodeid;
++	arm_req->destination_nodeid = host->node_id;
++	arm_req->tlabel = (flags >> 10) & 0x3f;
++	arm_req->tcode = (flags >> 4) & 0x0f;
++	arm_req_resp->request = int2ptr(arm_addr->recvb +
++					sizeof(struct arm_request_response));
++	arm_req_resp->response = int2ptr(arm_addr->recvb +
++					 sizeof(struct arm_request_response) +
++					 sizeof(struct arm_request));
++	queue_complete_req(req);
++
+ 	spin_unlock_irqrestore(&host_info_lock, irqflags);
+-	return (rcode);
++	return rcode;
+ }
  
--	if ((csr_mod || fi->cfgrom_upd)
--	    && hpsb_update_config_rom_image(fi->host) < 0)
-+	if ((csr_mod || fi->cfgrom_upd) &&
-+	    hpsb_update_config_rom_image(fi->host) < 0)
- 		HPSB_ERR
- 		    ("Failed to generate Configuration ROM image for host %d",
- 		     fi->host->id);
+ static int arm_write(struct hpsb_host *host, int nodeid, int destid,
+@@ -1144,43 +1133,46 @@ static int arm_write(struct hpsb_host *h
+ 	struct arm_addr *arm_addr = NULL;
+ 	struct arm_request *arm_req = NULL;
+ 	struct arm_response *arm_resp = NULL;
+-	int found = 0, size = 0, rcode = -1, length_conflict = 0;
+-	struct arm_request_response *arm_req_resp = NULL;
++	int found, size, rcode, length_conflict;
++	struct arm_request_response *arm_req_resp;
+ 
+ 	DBGMSG("arm_write called by node: %X"
+ 	       "addr: %4.4x %8.8x length: %Zu", nodeid,
+ 	       (u16) ((addr >> 32) & 0xFFFF), (u32) (addr & 0xFFFFFFFF),
+ 	       length);
+ 	spin_lock_irqsave(&host_info_lock, irqflags);
+-	hi = find_host_info(host);	/* search address-entry */
+-	if (hi != NULL) {
+-		list_for_each_entry(fi, &hi->file_info_list, list) {
+-			entry = fi->addr_list.next;
+-			while (entry != &(fi->addr_list)) {
+-				arm_addr =
+-				    list_entry(entry, struct arm_addr,
+-					       addr_list);
+-				if (((arm_addr->start) <= (addr))
+-				    && ((arm_addr->end) >= (addr + length))) {
+-					found = 1;
+-					break;
+-				}
+-				entry = entry->next;
+-			}
+-			if (found) {
++	hi = find_host_info(host);
++	if (!hi) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_ADDRESS_ERROR;
++	}
++
++	found = 0;
++	list_for_each_entry(fi, &hi->file_info_list, list) {
++		entry = fi->addr_list.next;
++		while (entry != &fi->addr_list) {
++			arm_addr =
++			    list_entry(entry, struct arm_addr, addr_list);
++			if (arm_addr->start <= addr &&
++			    arm_addr->end >= addr + length) {
++				found = 1;
+ 				break;
+ 			}
++			entry = entry->next;
+ 		}
++		if (found)
++			break;
+ 	}
+-	rcode = -1;
+ 	if (!found) {
+ 		printk(KERN_ERR "raw1394: arm_write FAILED addr_entry not found"
+ 		       " -> rcode_address_error\n");
+ 		spin_unlock_irqrestore(&host_info_lock, irqflags);
+-		return (RCODE_ADDRESS_ERROR);
+-	} else {
++		return RCODE_ADDRESS_ERROR;
++	} else
+ 		DBGMSG("arm_write addr_entry FOUND");
+-	}
++
++	length_conflict = 0;
++	rcode = -1;
+ 	if (arm_addr->rec_length < length) {
+ 		DBGMSG("arm_write blocklength too big -> rcode_data_error");
+ 		length_conflict = 1;
+@@ -1189,9 +1181,8 @@ static int arm_write(struct hpsb_host *h
+ 	if (rcode == -1) {
+ 		if (arm_addr->access_rights & ARM_WRITE) {
+ 			if (!(arm_addr->client_transactions & ARM_WRITE)) {
+-				memcpy((arm_addr->addr_space_buffer) +
+-				       (addr - (arm_addr->start)), data,
+-				       length);
++				memcpy(arm_addr->addr_space_buffer +
++				       addr - arm_addr->start, data, length);
+ 				DBGMSG("arm_write -> (rcode_complete)");
+ 				rcode = RCODE_COMPLETE;
+ 			}
+@@ -1200,72 +1191,69 @@ static int arm_write(struct hpsb_host *h
+ 			DBGMSG("arm_write -> rcode_type_error (access denied)");
+ 		}
+ 	}
+-	if (arm_addr->notification_options & ARM_WRITE) {
+-		DBGMSG("arm_write -> entering notification-section");
+-		req = __alloc_pending_request(SLAB_ATOMIC);
+-		if (!req) {
+-			DBGMSG("arm_write -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request my be retried */
+-		}
+-		size =
+-		    sizeof(struct arm_request) + sizeof(struct arm_response) +
+-		    (length) * sizeof(byte_t) +
+-		    sizeof(struct arm_request_response);
+-		req->data = kmalloc(size, SLAB_ATOMIC);
+-		if (!(req->data)) {
+-			free_pending_request(req);
+-			DBGMSG("arm_write -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		req->free_data = 1;
+-		req->file_info = fi;
+-		req->req.type = RAW1394_REQ_ARM;
+-		req->req.generation = get_hpsb_generation(host);
+-		req->req.misc =
+-		    (((length << 16) & (0xFFFF0000)) | (ARM_WRITE & 0xFF));
+-		req->req.tag = arm_addr->arm_tag;
+-		req->req.recvb = arm_addr->recvb;
+-		req->req.length = size;
+-		arm_req_resp = (struct arm_request_response *)(req->data);
+-		arm_req = (struct arm_request *)((byte_t *) (req->data) +
+-						 (sizeof
+-						  (struct
+-						   arm_request_response)));
+-		arm_resp =
+-		    (struct arm_response *)((byte_t *) (arm_req) +
+-					    (sizeof(struct arm_request)));
+-		arm_resp->buffer = NULL;
+-		memcpy((byte_t *) arm_resp + sizeof(struct arm_response),
+-		       data, length);
+-		arm_req->buffer = int2ptr((arm_addr->recvb) +
+-					  sizeof(struct arm_request_response) +
+-					  sizeof(struct arm_request) +
+-					  sizeof(struct arm_response));
+-		arm_req->buffer_length = length;
+-		arm_req->generation = req->req.generation;
+-		arm_req->extended_transaction_code = 0;
+-		arm_req->destination_offset = addr;
+-		arm_req->source_nodeid = nodeid;
+-		arm_req->destination_nodeid = destid;
+-		arm_req->tlabel = (flags >> 10) & 0x3f;
+-		arm_req->tcode = (flags >> 4) & 0x0f;
+-		arm_resp->buffer_length = 0;
+-		arm_resp->response_code = rcode;
+-		arm_req_resp->request = int2ptr((arm_addr->recvb) +
+-						sizeof(struct
+-						       arm_request_response));
+-		arm_req_resp->response =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request));
+-		queue_complete_req(req);
++	if (!(arm_addr->notification_options & ARM_WRITE)) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return rcode;
++	}
++
++	DBGMSG("arm_write -> entering notification-section");
++	req = __alloc_pending_request(SLAB_ATOMIC);
++	if (!req) {
++		DBGMSG("arm_write -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request my be retried */
+ 	}
++	size = sizeof(struct arm_request) +
++	       sizeof(struct arm_response) +
++	       length * sizeof(byte_t) +
++	       sizeof(struct arm_request_response);
++	req->data = kmalloc(size, SLAB_ATOMIC);
++	if (!req->data) {
++		free_pending_request(req);
++		DBGMSG("arm_write -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	req->free_data = 1;
++	req->file_info = fi;
++	req->req.type = RAW1394_REQ_ARM;
++	req->req.generation = get_hpsb_generation(host);
++	req->req.misc = (((length << 16) & (0xFFFF0000)) | (ARM_WRITE & 0xFF));
++	req->req.tag = arm_addr->arm_tag;
++	req->req.recvb = arm_addr->recvb;
++	req->req.length = size;
++	arm_req_resp = (struct arm_request_response *)(req->data);
++	arm_req = (struct arm_request *)((byte_t *)(req->data) +
++					 sizeof(struct arm_request_response));
++	arm_resp = (struct arm_response *)((byte_t *)arm_req +
++					   sizeof(struct arm_request));
++	arm_resp->buffer = NULL;
++	memcpy((byte_t *)arm_resp + sizeof(struct arm_response), data, length);
++	arm_req->buffer = int2ptr(arm_addr->recvb +
++				  sizeof(struct arm_request_response) +
++				  sizeof(struct arm_request) +
++				  sizeof(struct arm_response));
++	arm_req->buffer_length = length;
++	arm_req->generation = req->req.generation;
++	arm_req->extended_transaction_code = 0;
++	arm_req->destination_offset = addr;
++	arm_req->source_nodeid = nodeid;
++	arm_req->destination_nodeid = destid;
++	arm_req->tlabel = (flags >> 10) & 0x3f;
++	arm_req->tcode = (flags >> 4) & 0x0f;
++	arm_resp->buffer_length = 0;
++	arm_resp->response_code = rcode;
++	arm_req_resp->request = int2ptr(arm_addr->recvb +
++					sizeof(struct arm_request_response));
++	arm_req_resp->response = int2ptr(arm_addr->recvb +
++					 sizeof(struct arm_request_response) +
++					 sizeof(struct arm_request));
++	queue_complete_req(req);
++
+ 	spin_unlock_irqrestore(&host_info_lock, irqflags);
+-	return (rcode);
++	return rcode;
+ }
+ 
+ static int arm_lock(struct hpsb_host *host, int nodeid, quadlet_t * store,
+@@ -1280,210 +1268,199 @@ static int arm_lock(struct hpsb_host *ho
+ 	struct arm_addr *arm_addr = NULL;
+ 	struct arm_request *arm_req = NULL;
+ 	struct arm_response *arm_resp = NULL;
+-	int found = 0, size = 0, rcode = -1;
++	int found, size, rcode;
+ 	quadlet_t old, new;
+-	struct arm_request_response *arm_req_resp = NULL;
++	struct arm_request_response *arm_req_resp;
++	byte_t *buf1, *buf2;
+ 
+-	if (((ext_tcode & 0xFF) == EXTCODE_FETCH_ADD) ||
+-	    ((ext_tcode & 0xFF) == EXTCODE_LITTLE_ADD)) {
++	if ((ext_tcode & 0xFF) == EXTCODE_FETCH_ADD ||
++	    (ext_tcode & 0xFF) == EXTCODE_LITTLE_ADD)
+ 		DBGMSG("arm_lock  called by node: %X "
+ 		       "addr: %4.4x %8.8x extcode: %2.2X data: %8.8X",
+ 		       nodeid, (u16) ((addr >> 32) & 0xFFFF),
+ 		       (u32) (addr & 0xFFFFFFFF), ext_tcode & 0xFF,
+ 		       be32_to_cpu(data));
+-	} else {
++	else
+ 		DBGMSG("arm_lock  called by node: %X "
+ 		       "addr: %4.4x %8.8x extcode: %2.2X data: %8.8X arg: %8.8X",
+ 		       nodeid, (u16) ((addr >> 32) & 0xFFFF),
+ 		       (u32) (addr & 0xFFFFFFFF), ext_tcode & 0xFF,
+ 		       be32_to_cpu(data), be32_to_cpu(arg));
+-	}
++
+ 	spin_lock_irqsave(&host_info_lock, irqflags);
+-	hi = find_host_info(host);	/* search address-entry */
+-	if (hi != NULL) {
+-		list_for_each_entry(fi, &hi->file_info_list, list) {
+-			entry = fi->addr_list.next;
+-			while (entry != &(fi->addr_list)) {
+-				arm_addr =
+-				    list_entry(entry, struct arm_addr,
+-					       addr_list);
+-				if (((arm_addr->start) <= (addr))
+-				    && ((arm_addr->end) >=
+-					(addr + sizeof(*store)))) {
+-					found = 1;
+-					break;
+-				}
+-				entry = entry->next;
+-			}
+-			if (found) {
++	hi = find_host_info(host);
++	if (!hi) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_ADDRESS_ERROR;
++	}
++
++	found = 0;
++	list_for_each_entry(fi, &hi->file_info_list, list) {
++		entry = fi->addr_list.next;
++		while (entry != &fi->addr_list) {
++			arm_addr =
++			    list_entry(entry, struct arm_addr, addr_list);
++			if (arm_addr->start <= addr &&
++			    arm_addr->end >= addr + sizeof(*store)) {
++				found = 1;
+ 				break;
+ 			}
++			entry = entry->next;
+ 		}
++		if (found)
++			break;
+ 	}
+-	rcode = -1;
+ 	if (!found) {
+ 		printk(KERN_ERR "raw1394: arm_lock FAILED addr_entry not found"
+ 		       " -> rcode_address_error\n");
+ 		spin_unlock_irqrestore(&host_info_lock, irqflags);
+ 		return (RCODE_ADDRESS_ERROR);
+-	} else {
++	} else
+ 		DBGMSG("arm_lock addr_entry FOUND");
+-	}
+-	if (rcode == -1) {
+-		if (arm_addr->access_rights & ARM_LOCK) {
+-			if (!(arm_addr->client_transactions & ARM_LOCK)) {
+-				memcpy(&old,
+-				       (arm_addr->addr_space_buffer) + (addr -
+-									(arm_addr->
+-									 start)),
+-				       sizeof(old));
+-				switch (ext_tcode) {
+-				case (EXTCODE_MASK_SWAP):
+-					new = data | (old & ~arg);
+-					break;
+-				case (EXTCODE_COMPARE_SWAP):
+-					if (old == arg) {
+-						new = data;
+-					} else {
+-						new = old;
+-					}
+-					break;
+-				case (EXTCODE_FETCH_ADD):
+-					new =
+-					    cpu_to_be32(be32_to_cpu(data) +
+-							be32_to_cpu(old));
+-					break;
+-				case (EXTCODE_LITTLE_ADD):
+-					new =
+-					    cpu_to_le32(le32_to_cpu(data) +
+-							le32_to_cpu(old));
+-					break;
+-				case (EXTCODE_BOUNDED_ADD):
+-					if (old != arg) {
+-						new =
+-						    cpu_to_be32(be32_to_cpu
+-								(data) +
+-								be32_to_cpu
+-								(old));
+-					} else {
+-						new = old;
+-					}
+-					break;
+-				case (EXTCODE_WRAP_ADD):
+-					if (old != arg) {
+-						new =
+-						    cpu_to_be32(be32_to_cpu
+-								(data) +
+-								be32_to_cpu
+-								(old));
+-					} else {
+-						new = data;
+-					}
+-					break;
+-				default:
+-					rcode = RCODE_TYPE_ERROR;	/* function not allowed */
+-					printk(KERN_ERR
+-					       "raw1394: arm_lock FAILED "
+-					       "ext_tcode not allowed -> rcode_type_error\n");
+-					break;
+-				}	/*switch */
+-				if (rcode == -1) {
+-					DBGMSG("arm_lock -> (rcode_complete)");
+-					rcode = RCODE_COMPLETE;
+-					memcpy(store, &old, sizeof(*store));
+-					memcpy((arm_addr->addr_space_buffer) +
+-					       (addr - (arm_addr->start)),
+-					       &new, sizeof(*store));
+-				}
++
++	rcode = -1;
++	if (arm_addr->access_rights & ARM_LOCK) {
++		if (!(arm_addr->client_transactions & ARM_LOCK)) {
++			memcpy(&old, arm_addr->addr_space_buffer + addr -
++				     arm_addr->start,
++			       sizeof(old));
++			switch (ext_tcode) {
++			case (EXTCODE_MASK_SWAP):
++				new = data | (old & ~arg);
++				break;
++			case (EXTCODE_COMPARE_SWAP):
++				if (old == arg)
++					new = data;
++				else
++					new = old;
++				break;
++			case (EXTCODE_FETCH_ADD):
++				new = cpu_to_be32(be32_to_cpu(data) +
++						  be32_to_cpu(old));
++				break;
++			case (EXTCODE_LITTLE_ADD):
++				new = cpu_to_le32(le32_to_cpu(data) +
++						  le32_to_cpu(old));
++				break;
++			case (EXTCODE_BOUNDED_ADD):
++				if (old != arg)
++					new = cpu_to_be32(be32_to_cpu(data) +
++							  be32_to_cpu(old));
++				else
++					new = old;
++				break;
++			case (EXTCODE_WRAP_ADD):
++				if (old != arg)
++					new = cpu_to_be32(be32_to_cpu(data) +
++							  be32_to_cpu(old));
++				else
++					new = data;
++				break;
++			default:
++				rcode = RCODE_TYPE_ERROR;	/* function not allowed */
++				printk(KERN_ERR "raw1394: arm_lock FAILED "
++				       "ext_tcode not allowed -> rcode_type_error\n");
++				break;
++			} /*switch */
++
++			if (rcode == -1) {
++				DBGMSG("arm_lock -> (rcode_complete)");
++				rcode = RCODE_COMPLETE;
++				memcpy(store, &old, sizeof(*store));
++				memcpy(arm_addr->addr_space_buffer + addr -
++				       arm_addr->start,
++				       &new, sizeof(*store));
+ 			}
+-		} else {
+-			rcode = RCODE_TYPE_ERROR;	/* function not allowed */
+-			DBGMSG("arm_lock -> rcode_type_error (access denied)");
+ 		}
++	} else {
++		rcode = RCODE_TYPE_ERROR;	/* function not allowed */
++		DBGMSG("arm_lock -> rcode_type_error (access denied)");
+ 	}
+-	if (arm_addr->notification_options & ARM_LOCK) {
+-		byte_t *buf1, *buf2;
+-		DBGMSG("arm_lock -> entering notification-section");
+-		req = __alloc_pending_request(SLAB_ATOMIC);
+-		if (!req) {
+-			DBGMSG("arm_lock -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		size = sizeof(struct arm_request) + sizeof(struct arm_response) + 3 * sizeof(*store) + sizeof(struct arm_request_response);	/* maximum */
+-		req->data = kmalloc(size, SLAB_ATOMIC);
+-		if (!(req->data)) {
+-			free_pending_request(req);
+-			DBGMSG("arm_lock -> rcode_conflict_error");
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		req->free_data = 1;
+-		arm_req_resp = (struct arm_request_response *)(req->data);
+-		arm_req = (struct arm_request *)((byte_t *) (req->data) +
+-						 (sizeof
+-						  (struct
+-						   arm_request_response)));
+-		arm_resp =
+-		    (struct arm_response *)((byte_t *) (arm_req) +
+-					    (sizeof(struct arm_request)));
+-		buf1 = (byte_t *) arm_resp + sizeof(struct arm_response);
+-		buf2 = buf1 + 2 * sizeof(*store);
+-		if ((ext_tcode == EXTCODE_FETCH_ADD) ||
+-		    (ext_tcode == EXTCODE_LITTLE_ADD)) {
+-			arm_req->buffer_length = sizeof(*store);
+-			memcpy(buf1, &data, sizeof(*store));
+ 
+-		} else {
+-			arm_req->buffer_length = 2 * sizeof(*store);
+-			memcpy(buf1, &arg, sizeof(*store));
+-			memcpy(buf1 + sizeof(*store), &data, sizeof(*store));
+-		}
+-		if (rcode == RCODE_COMPLETE) {
+-			arm_resp->buffer_length = sizeof(*store);
+-			memcpy(buf2, &old, sizeof(*store));
+-		} else {
+-			arm_resp->buffer_length = 0;
+-		}
+-		req->file_info = fi;
+-		req->req.type = RAW1394_REQ_ARM;
+-		req->req.generation = get_hpsb_generation(host);
+-		req->req.misc = ((((sizeof(*store)) << 16) & (0xFFFF0000)) |
+-				 (ARM_LOCK & 0xFF));
+-		req->req.tag = arm_addr->arm_tag;
+-		req->req.recvb = arm_addr->recvb;
+-		req->req.length = size;
+-		arm_req->generation = req->req.generation;
+-		arm_req->extended_transaction_code = ext_tcode;
+-		arm_req->destination_offset = addr;
+-		arm_req->source_nodeid = nodeid;
+-		arm_req->destination_nodeid = host->node_id;
+-		arm_req->tlabel = (flags >> 10) & 0x3f;
+-		arm_req->tcode = (flags >> 4) & 0x0f;
+-		arm_resp->response_code = rcode;
+-		arm_req_resp->request = int2ptr((arm_addr->recvb) +
+-						sizeof(struct
+-						       arm_request_response));
+-		arm_req_resp->response =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request));
+-		arm_req->buffer =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response));
+-		arm_resp->buffer =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response) + 2 * sizeof(*store));
+-		queue_complete_req(req);
++	if (!(arm_addr->notification_options & ARM_LOCK)) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return rcode;
++	}
++
++	DBGMSG("arm_lock -> entering notification-section");
++
++	req = __alloc_pending_request(SLAB_ATOMIC);
++	if (!req) {
++		DBGMSG("arm_lock -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
+ 	}
++	size = sizeof(struct arm_request) +
++	       sizeof(struct arm_response) +
++	       3 * sizeof(*store) +
++	       sizeof(struct arm_request_response);	/* maximum */
++
++	req->data = kmalloc(size, SLAB_ATOMIC);
++	if (!req->data) {
++		free_pending_request(req);
++		DBGMSG("arm_lock -> rcode_conflict_error");
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	req->free_data = 1;
++	arm_req_resp = (struct arm_request_response *)(req->data);
++	arm_req = (struct arm_request *)((byte_t *)(req->data) +
++					 sizeof(struct arm_request_response));
++	arm_resp = (struct arm_response *)((byte_t *)arm_req +
++					   sizeof(struct arm_request));
++	buf1 = (byte_t *)arm_resp + sizeof(struct arm_response);
++	buf2 = buf1 + 2 * sizeof(*store);
++	if (ext_tcode == EXTCODE_FETCH_ADD ||
++	    ext_tcode == EXTCODE_LITTLE_ADD) {
++		arm_req->buffer_length = sizeof(*store);
++		memcpy(buf1, &data, sizeof(*store));
++	} else {
++		arm_req->buffer_length = 2 * sizeof(*store);
++		memcpy(buf1, &arg, sizeof(*store));
++		memcpy(buf1 + sizeof(*store), &data, sizeof(*store));
++	}
++	if (rcode == RCODE_COMPLETE) {
++		arm_resp->buffer_length = sizeof(*store);
++		memcpy(buf2, &old, sizeof(*store));
++	} else
++		arm_resp->buffer_length = 0;
++
++	req->file_info = fi;
++	req->req.type = RAW1394_REQ_ARM;
++	req->req.generation = get_hpsb_generation(host);
++	req->req.misc = ((((sizeof(*store)) << 16) & (0xFFFF0000)) |
++			 (ARM_LOCK & 0xFF));
++	req->req.tag = arm_addr->arm_tag;
++	req->req.recvb = arm_addr->recvb;
++	req->req.length = size;
++	arm_req->generation = req->req.generation;
++	arm_req->extended_transaction_code = ext_tcode;
++	arm_req->destination_offset = addr;
++	arm_req->source_nodeid = nodeid;
++	arm_req->destination_nodeid = host->node_id;
++	arm_req->tlabel = (flags >> 10) & 0x3f;
++	arm_req->tcode = (flags >> 4) & 0x0f;
++	arm_resp->response_code = rcode;
++	arm_req_resp->request = int2ptr(arm_addr->recvb +
++					sizeof(struct arm_request_response));
++	arm_req_resp->response = int2ptr(arm_addr->recvb +
++					 sizeof(struct arm_request_response) +
++					 sizeof(struct arm_request));
++	arm_req->buffer = int2ptr(arm_addr->recvb +
++				  sizeof(struct arm_request_response) +
++				  sizeof(struct arm_request) +
++				  sizeof(struct arm_response));
++	arm_resp->buffer = int2ptr(arm_addr->recvb +
++				   sizeof(struct arm_request_response) +
++				   sizeof(struct arm_request) +
++				   sizeof(struct arm_response) +
++				   2 * sizeof(*store));
++	queue_complete_req(req);
++
+ 	spin_unlock_irqrestore(&host_info_lock, irqflags);
+-	return (rcode);
++	return rcode;
+ }
+ 
+ static int arm_lock64(struct hpsb_host *host, int nodeid, octlet_t * store,
+@@ -1500,10 +1477,11 @@ static int arm_lock64(struct hpsb_host *
+ 	struct arm_response *arm_resp = NULL;
+ 	int found = 0, size = 0, rcode = -1;
+ 	octlet_t old, new;
+-	struct arm_request_response *arm_req_resp = NULL;
++	struct arm_request_response *arm_req_resp;
++	byte_t *buf1, *buf2;
+ 
+-	if (((ext_tcode & 0xFF) == EXTCODE_FETCH_ADD) ||
+-	    ((ext_tcode & 0xFF) == EXTCODE_LITTLE_ADD)) {
++	if ((ext_tcode & 0xFF) == EXTCODE_FETCH_ADD ||
++	    (ext_tcode & 0xFF) == EXTCODE_LITTLE_ADD)
+ 		DBGMSG("arm_lock64 called by node: %X "
+ 		       "addr: %4.4x %8.8x extcode: %2.2X data: %8.8X %8.8X ",
+ 		       nodeid, (u16) ((addr >> 32) & 0xFFFF),
+@@ -1511,7 +1489,7 @@ static int arm_lock64(struct hpsb_host *
+ 		       ext_tcode & 0xFF,
+ 		       (u32) ((be64_to_cpu(data) >> 32) & 0xFFFFFFFF),
+ 		       (u32) (be64_to_cpu(data) & 0xFFFFFFFF));
+-	} else {
++	else
+ 		DBGMSG("arm_lock64 called by node: %X "
+ 		       "addr: %4.4x %8.8x extcode: %2.2X data: %8.8X %8.8X arg: "
+ 		       "%8.8X %8.8X ",
+@@ -1522,196 +1500,182 @@ static int arm_lock64(struct hpsb_host *
+ 		       (u32) (be64_to_cpu(data) & 0xFFFFFFFF),
+ 		       (u32) ((be64_to_cpu(arg) >> 32) & 0xFFFFFFFF),
+ 		       (u32) (be64_to_cpu(arg) & 0xFFFFFFFF));
+-	}
++
+ 	spin_lock_irqsave(&host_info_lock, irqflags);
+-	hi = find_host_info(host);	/* search addressentry in file_info's for host */
+-	if (hi != NULL) {
+-		list_for_each_entry(fi, &hi->file_info_list, list) {
+-			entry = fi->addr_list.next;
+-			while (entry != &(fi->addr_list)) {
+-				arm_addr =
+-				    list_entry(entry, struct arm_addr,
+-					       addr_list);
+-				if (((arm_addr->start) <= (addr))
+-				    && ((arm_addr->end) >=
+-					(addr + sizeof(*store)))) {
+-					found = 1;
+-					break;
+-				}
+-				entry = entry->next;
+-			}
+-			if (found) {
++	hi = find_host_info(host);
++	if (!hi) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return RCODE_ADDRESS_ERROR;
++	}
++
++	found = 0;
++	list_for_each_entry(fi, &hi->file_info_list, list) {
++		entry = fi->addr_list.next;
++		while (entry != &fi->addr_list) {
++			arm_addr =
++			    list_entry(entry, struct arm_addr, addr_list);
++			if (arm_addr->start <= addr &&
++			    arm_addr->end >= addr + sizeof(*store)) {
++				found = 1;
+ 				break;
+ 			}
++			entry = entry->next;
+ 		}
++		if (found)
++			break;
+ 	}
+-	rcode = -1;
+ 	if (!found) {
+ 		printk(KERN_ERR
+ 		       "raw1394: arm_lock64 FAILED addr_entry not found"
+ 		       " -> rcode_address_error\n");
+ 		spin_unlock_irqrestore(&host_info_lock, irqflags);
+-		return (RCODE_ADDRESS_ERROR);
+-	} else {
++		return RCODE_ADDRESS_ERROR;
++	} else
+ 		DBGMSG("arm_lock64 addr_entry FOUND");
+-	}
+-	if (rcode == -1) {
+-		if (arm_addr->access_rights & ARM_LOCK) {
+-			if (!(arm_addr->client_transactions & ARM_LOCK)) {
+-				memcpy(&old,
+-				       (arm_addr->addr_space_buffer) + (addr -
+-									(arm_addr->
+-									 start)),
+-				       sizeof(old));
+-				switch (ext_tcode) {
+-				case (EXTCODE_MASK_SWAP):
+-					new = data | (old & ~arg);
+-					break;
+-				case (EXTCODE_COMPARE_SWAP):
+-					if (old == arg) {
+-						new = data;
+-					} else {
+-						new = old;
+-					}
+-					break;
+-				case (EXTCODE_FETCH_ADD):
+-					new =
+-					    cpu_to_be64(be64_to_cpu(data) +
+-							be64_to_cpu(old));
+-					break;
+-				case (EXTCODE_LITTLE_ADD):
+-					new =
+-					    cpu_to_le64(le64_to_cpu(data) +
+-							le64_to_cpu(old));
+-					break;
+-				case (EXTCODE_BOUNDED_ADD):
+-					if (old != arg) {
+-						new =
+-						    cpu_to_be64(be64_to_cpu
+-								(data) +
+-								be64_to_cpu
+-								(old));
+-					} else {
+-						new = old;
+-					}
+-					break;
+-				case (EXTCODE_WRAP_ADD):
+-					if (old != arg) {
+-						new =
+-						    cpu_to_be64(be64_to_cpu
+-								(data) +
+-								be64_to_cpu
+-								(old));
+-					} else {
+-						new = data;
+-					}
+-					break;
+-				default:
+-					printk(KERN_ERR
+-					       "raw1394: arm_lock64 FAILED "
+-					       "ext_tcode not allowed -> rcode_type_error\n");
+-					rcode = RCODE_TYPE_ERROR;	/* function not allowed */
+-					break;
+-				}	/*switch */
+-				if (rcode == -1) {
+-					DBGMSG
+-					    ("arm_lock64 -> (rcode_complete)");
+-					rcode = RCODE_COMPLETE;
+-					memcpy(store, &old, sizeof(*store));
+-					memcpy((arm_addr->addr_space_buffer) +
+-					       (addr - (arm_addr->start)),
+-					       &new, sizeof(*store));
+-				}
++
++	rcode = -1;
++	if (arm_addr->access_rights & ARM_LOCK) {
++		if (!(arm_addr->client_transactions & ARM_LOCK)) {
++			memcpy(&old, arm_addr->addr_space_buffer + addr -
++				     arm_addr->start,
++			       sizeof(old));
++			switch (ext_tcode) {
++			case (EXTCODE_MASK_SWAP):
++				new = data | (old & ~arg);
++				break;
++			case (EXTCODE_COMPARE_SWAP):
++				if (old == arg)
++					new = data;
++				else
++					new = old;
++				break;
++			case (EXTCODE_FETCH_ADD):
++				new = cpu_to_be64(be64_to_cpu(data) +
++						  be64_to_cpu(old));
++				break;
++			case (EXTCODE_LITTLE_ADD):
++				new = cpu_to_le64(le64_to_cpu(data) +
++						  le64_to_cpu(old));
++				break;
++			case (EXTCODE_BOUNDED_ADD):
++				if (old != arg)
++					new = cpu_to_be64(be64_to_cpu(data) +
++							  be64_to_cpu(old));
++				else
++					new = old;
++				break;
++			case (EXTCODE_WRAP_ADD):
++				if (old != arg)
++					new = cpu_to_be64(be64_to_cpu(data) +
++							  be64_to_cpu(old));
++				else
++					new = data;
++				break;
++			default:
++				printk(KERN_ERR "raw1394: arm_lock64 FAILED "
++				       "ext_tcode not allowed -> rcode_type_error\n");
++				rcode = RCODE_TYPE_ERROR;	/* function not allowed */
++				break;
++			} /*switch */
++
++			if (rcode == -1) {
++				DBGMSG("arm_lock64 -> (rcode_complete)");
++				rcode = RCODE_COMPLETE;
++				memcpy(store, &old, sizeof(*store));
++				memcpy(arm_addr->addr_space_buffer + addr -
++				       arm_addr->start,
++				       &new, sizeof(*store));
+ 			}
+-		} else {
+-			rcode = RCODE_TYPE_ERROR;	/* function not allowed */
+-			DBGMSG
+-			    ("arm_lock64 -> rcode_type_error (access denied)");
+ 		}
++	} else {
++		rcode = RCODE_TYPE_ERROR;	/* function not allowed */
++		DBGMSG("arm_lock64 -> rcode_type_error (access denied)");
+ 	}
+-	if (arm_addr->notification_options & ARM_LOCK) {
+-		byte_t *buf1, *buf2;
+-		DBGMSG("arm_lock64 -> entering notification-section");
+-		req = __alloc_pending_request(SLAB_ATOMIC);
+-		if (!req) {
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			DBGMSG("arm_lock64 -> rcode_conflict_error");
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		size = sizeof(struct arm_request) + sizeof(struct arm_response) + 3 * sizeof(*store) + sizeof(struct arm_request_response);	/* maximum */
+-		req->data = kmalloc(size, SLAB_ATOMIC);
+-		if (!(req->data)) {
+-			free_pending_request(req);
+-			spin_unlock_irqrestore(&host_info_lock, irqflags);
+-			DBGMSG("arm_lock64 -> rcode_conflict_error");
+-			return (RCODE_CONFLICT_ERROR);	/* A resource conflict was detected.
+-							   The request may be retried */
+-		}
+-		req->free_data = 1;
+-		arm_req_resp = (struct arm_request_response *)(req->data);
+-		arm_req = (struct arm_request *)((byte_t *) (req->data) +
+-						 (sizeof
+-						  (struct
+-						   arm_request_response)));
+-		arm_resp =
+-		    (struct arm_response *)((byte_t *) (arm_req) +
+-					    (sizeof(struct arm_request)));
+-		buf1 = (byte_t *) arm_resp + sizeof(struct arm_response);
+-		buf2 = buf1 + 2 * sizeof(*store);
+-		if ((ext_tcode == EXTCODE_FETCH_ADD) ||
+-		    (ext_tcode == EXTCODE_LITTLE_ADD)) {
+-			arm_req->buffer_length = sizeof(*store);
+-			memcpy(buf1, &data, sizeof(*store));
+ 
+-		} else {
+-			arm_req->buffer_length = 2 * sizeof(*store);
+-			memcpy(buf1, &arg, sizeof(*store));
+-			memcpy(buf1 + sizeof(*store), &data, sizeof(*store));
+-		}
+-		if (rcode == RCODE_COMPLETE) {
+-			arm_resp->buffer_length = sizeof(*store);
+-			memcpy(buf2, &old, sizeof(*store));
+-		} else {
+-			arm_resp->buffer_length = 0;
+-		}
+-		req->file_info = fi;
+-		req->req.type = RAW1394_REQ_ARM;
+-		req->req.generation = get_hpsb_generation(host);
+-		req->req.misc = ((((sizeof(*store)) << 16) & (0xFFFF0000)) |
+-				 (ARM_LOCK & 0xFF));
+-		req->req.tag = arm_addr->arm_tag;
+-		req->req.recvb = arm_addr->recvb;
+-		req->req.length = size;
+-		arm_req->generation = req->req.generation;
+-		arm_req->extended_transaction_code = ext_tcode;
+-		arm_req->destination_offset = addr;
+-		arm_req->source_nodeid = nodeid;
+-		arm_req->destination_nodeid = host->node_id;
+-		arm_req->tlabel = (flags >> 10) & 0x3f;
+-		arm_req->tcode = (flags >> 4) & 0x0f;
+-		arm_resp->response_code = rcode;
+-		arm_req_resp->request = int2ptr((arm_addr->recvb) +
+-						sizeof(struct
+-						       arm_request_response));
+-		arm_req_resp->response =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request));
+-		arm_req->buffer =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response));
+-		arm_resp->buffer =
+-		    int2ptr((arm_addr->recvb) +
+-			    sizeof(struct arm_request_response) +
+-			    sizeof(struct arm_request) +
+-			    sizeof(struct arm_response) + 2 * sizeof(*store));
+-		queue_complete_req(req);
++	if (!(arm_addr->notification_options & ARM_LOCK)) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		return rcode;
+ 	}
++
++	DBGMSG("arm_lock64 -> entering notification-section");
++
++	req = __alloc_pending_request(SLAB_ATOMIC);
++	if (!req) {
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		DBGMSG("arm_lock64 -> rcode_conflict_error");
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	size = sizeof(struct arm_request) +
++	       sizeof(struct arm_response) +
++	       3 * sizeof(*store) +
++	       sizeof(struct arm_request_response);	/* maximum */
++
++	req->data = kmalloc(size, SLAB_ATOMIC);
++	if (!req->data) {
++		free_pending_request(req);
++		spin_unlock_irqrestore(&host_info_lock, irqflags);
++		DBGMSG("arm_lock64 -> rcode_conflict_error");
++		return RCODE_CONFLICT_ERROR;	/* A resource conflict was detected.
++						   The request may be retried */
++	}
++	req->free_data = 1;
++	arm_req_resp = (struct arm_request_response *)(req->data);
++	arm_req = (struct arm_request *)((byte_t *)(req->data) +
++					 sizeof(struct arm_request_response));
++	arm_resp = (struct arm_response *)((byte_t *)arm_req +
++					   sizeof(struct arm_request));
++	buf1 = (byte_t *)arm_resp + sizeof(struct arm_response);
++	buf2 = buf1 + 2 * sizeof(*store);
++	if (ext_tcode == EXTCODE_FETCH_ADD ||
++	    ext_tcode == EXTCODE_LITTLE_ADD) {
++		arm_req->buffer_length = sizeof(*store);
++		memcpy(buf1, &data, sizeof(*store));
++	} else {
++		arm_req->buffer_length = 2 * sizeof(*store);
++		memcpy(buf1, &arg, sizeof(*store));
++		memcpy(buf1 + sizeof(*store), &data, sizeof(*store));
++	}
++	if (rcode == RCODE_COMPLETE) {
++		arm_resp->buffer_length = sizeof(*store);
++		memcpy(buf2, &old, sizeof(*store));
++	} else
++		arm_resp->buffer_length = 0;
++
++	req->file_info = fi;
++	req->req.type = RAW1394_REQ_ARM;
++	req->req.generation = get_hpsb_generation(host);
++	req->req.misc = ((((sizeof(*store)) << 16) & (0xFFFF0000)) |
++			 (ARM_LOCK & 0xFF));
++	req->req.tag = arm_addr->arm_tag;
++	req->req.recvb = arm_addr->recvb;
++	req->req.length = size;
++	arm_req->generation = req->req.generation;
++	arm_req->extended_transaction_code = ext_tcode;
++	arm_req->destination_offset = addr;
++	arm_req->source_nodeid = nodeid;
++	arm_req->destination_nodeid = host->node_id;
++	arm_req->tlabel = (flags >> 10) & 0x3f;
++	arm_req->tcode = (flags >> 4) & 0x0f;
++	arm_resp->response_code = rcode;
++	arm_req_resp->request = int2ptr(arm_addr->recvb +
++					sizeof(struct arm_request_response));
++	arm_req_resp->response = int2ptr(arm_addr->recvb +
++					 sizeof(struct arm_request_response) +
++					 sizeof(struct arm_request));
++	arm_req->buffer = int2ptr(arm_addr->recvb +
++				  sizeof(struct arm_request_response) +
++				  sizeof(struct arm_request) +
++				  sizeof(struct arm_response));
++	arm_resp->buffer = int2ptr(arm_addr->recvb +
++				   sizeof(struct arm_request_response) +
++				   sizeof(struct arm_request) +
++				   sizeof(struct arm_response) +
++				   2 * sizeof(*store));
++	queue_complete_req(req);
++
+ 	spin_unlock_irqrestore(&host_info_lock, irqflags);
+-	return (rcode);
++	return rcode;
+ }
+ 
+ static int arm_register(struct file_info *fi, struct pending_request *req)
 
 
 -- 
