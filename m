@@ -1,47 +1,53 @@
+Message-ID: <4575CE1F.4030508@s5r6.in-berlin.de>
+Date: Tue, 05 Dec 2006 20:53:03 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH 0/3] New firewire stack
-From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-In-Reply-To: <4575BF51.1070109@s5r6.in-berlin.de>
 References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
-	<1165297363.29784.54.camel@localhost.localdomain>
-	<20061204.230502.35014139.davem@davemloft.net>
-	<4575A170.2030805@redhat.com>  <4575BF51.1070109@s5r6.in-berlin.de>
-Date: Wed, 06 Dec 2006 08:41:49 +1100
-Message-Id: <1165354909.5469.11.camel@localhost.localdomain>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+	<20061205184921.GA5029@martell.zuzino.mipt.ru>
+In-Reply-To: <20061205184921.GA5029@martell.zuzino.mipt.ru>
+Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>, linux-kernel@vger.kernel.org
+To: Alexey Dobriyan <adobriyan@gmail.com>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Tue, 2006-12-05 at 19:49 +0100, Stefan Richter wrote:
-> Kristian H=C3=B8gsberg wrote:
-> > David Miller wrote:
-> >> From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
-> >>>  DO NOT USE BITFIELDS FOR DATA ON THE WIRE !!!
+Alexey Dobriyan wrote:
+> On Tue, Dec 05, 2006 at 12:22:29AM -0500, Kristian H=F8gsberg wrote:
+>> I'm announcing an alternative firewire stack that I've been working on
+>> the last few weeks.
 >=20
-> Actually we do so in some places of the existing FireWire drivers.
-> Didn't go wrong so far. :-)
+> Is mainline firewire so hopeless, that you've decided to rewrite it?
+> Could you show some ugly places in it?
 
-Yeah, because you used=20
+Although that's for Kristian to answer (and much of the answer can
+already be found in his posting), here are some ugly things.
+http://bugzilla.kernel.org/buglist.cgi?product=3DDrivers&component=3DIEEE13=
+94&bug_status=3DNEW&bug_status=3DASSIGNED&bug_status=3DNEEDINFO
+Or look here first: http://bugzilla.kernel.org/show_bug.cgi?id=3D6070
 
-#if defined __BIG_ENDIAN_BITFIELD
+There have been severe issues with the FireWire drivers during a certain
+period, due to lack of care. That's partly a thing of the past, and I
+definitely don't consider the mainline drivers hopeless. (Otherwise I
+hadn't stepped in as maintainer.) But we still lack manpower for
+bugfixing. Also, the bugs which are left now are the ones that are the
+hardest to find and fix. Therefore I am glad that Kristian is back again
+and is contributing some real work. (For those who don't know him, he
+has worked on the drivers in the past, long before I did.)
 
-and
+> We can end up with two not quite working sets of firewire drivers your
+> way.
 
-#if defined __LITTLE_ENDIAN_BITFIELD
-
-which relies on the fact that it -seems- that by luck, gcc only has two
-representations around and they match little/big endian archs (though
-have we verified that is always correct, especially between 32 and 64
-bits archs ?)
-
-It's still wrong to do.
-
-Cheers,
-Ben.
-
-
+As long as I will be interested in maintenance of the FireWire drivers,
+I intend to help that either a successful switch to the new stack is put
+into practice, or that Kristian's designs and implementation are copied
+where they benefit the old stack. I'm not sure which way it will go; it
+depends on (1) who contributes what and (2) the shape in which
+mainline's FireWire stack will be in in 2007. Right now it lacks modularity.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- --=3D-=3D
+http://arcgraph.de/sr/
 
 
 
