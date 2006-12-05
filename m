@@ -1,31 +1,27 @@
+Message-ID: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
+Date: Tue, 5 Dec 2006 10:46:08 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: [ANNOUNCE] New firewire stack
 MIME-Version: 1.0
-Subject: RE: [ANNOUNCE] New firewire stack
-Date: Tue, 5 Dec 2006 17:23:14 +0100
-Message-ID: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>
-From: =?utf-8?B?SMOkbmVsIE1hdHRoaWFz?= <mhaenel@baumeroptronic.de>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: base64
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?utf-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+To: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-SGkgS3Jpc3RpYW4sDQoNCj4gSSBtZWFudCB0byBDYyBsaW51eDEzOTQtZGV2ZWwgYW5kIGxpbnV4
-MTM5NC11c2VyIG9uIHRoaXMgYW5ub3VuY2VtZW50LA0KPiBidXQgaXQgc2xpcHBlZCBteSBtaW5k
-Og0KPg0KPiAgIGh0dHA6Ly9sa21sLm9yZy9sa21sLzIwMDYvMTIvNS83DQo+DQo+IEl0J3MgYSBu
-ZXcsIHNtYWxsIGZpcmV3aXJlIHN0YWNrLCB3cml0dGVuIHdpdGggZm9jdXMgb24gc2ltcGxpY2l0
-eSBhbmQNCj4gY29ycmVjdG5lc3MuDQoNCnRoYW5rIHlvdSBmb3Igc3VibWl0dGluZyB5b3VyIG5l
-dyBzdGFjay4gRnJvbSBteSBwb2ludCBvZiB2aWV3IGl0IGxvb2tzIA0KcHJldHR5IG5lYXQgYW5k
-IGNsZWFuLiBJdCdsbCB0YWtlIHNvbWUgdGltZSB0byBpbnZlc3RpZ2F0ZSBhbGwgZmVhdHVyZXMN
-CmFuZCBtYWtlIHN1cmUgd2UgZG9uJ3QgZm9yZ2V0IGFueXRoaW5nLg0KVGhlIGZpcnN0IHRoaW5n
-IGNhbiBzZWUgaXMgdGhhdCBzd2l0Y2hpbmcgZnJvbSBwZXItT0hDSSBib2FyZCB0byBwZXIgTm9k
-ZQ0KIlJhdy1saWtlIiBkcml2ZXIgaXQgaXMgY29tcGxpY2F0ZWQgdG8gcG9ydCBsaWJyYXcxMzk0
-LiBJIHRoaW5rIHRoaXMgbXVzdCANCmJlZW4gZG9uZSB3aGVuIHRoZXJlIGlzIGEgc3dpdGNoIHRv
-IGxpYnJhdzEzOTQgdjIuMC4wIG9yIHNvbWV0aGluZyBsaWtlIA0KdGhhdC4gT3RoZXJ3aXNlIHlv
-dSB3aWxsIGJyYWtlIGV2ZXJ5IG9mIHRvZGF5cyB1c2Vyc3BhY2UgYXBwbGljYXRpb24gbGlrZSAN
-CmZyZWVib2Igb3IgbmV2ZXJ0aGVsZXNzIG15IGFwcGxpY2F0aW9ucyBhcyB3ZWxsIDspDQoNCkkg
-d2lsbCBkbyBzb21lIG1vcmUgcmVhZGluZyBpbiB0aGUgbmV4dCB3ZWVrcy4NCg0Kd2l0aCBiZXN0
-IHJlZ2FyZHMNCk1hdHRoaWFzDQpfX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX18gDQoN
-Ck1hdHRoaWFzIEhhZW5lbA0KU29mdHdhcmVlbnR3aWNrbGVyIC8gc29mdHdhcmUgZW5naW5lZXIN
-CkludGVybmV0OiB3d3cuYmF1bWVyb3B0cm9uaWMuZGUgDQoNCg==
+Hi,
+
+I meant to Cc linux1394-devel and linux1394-user on this announcement,
+but it slipped my mind:
+
+  http://lkml.org/lkml/2006/12/5/7
+
+It's a new, small firewire stack, written with focus on simplicity and
+correctness.
+
+cheers,
+Kristian
+
 
 
