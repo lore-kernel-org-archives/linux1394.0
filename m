@@ -1,56 +1,78 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200612062330.kB6NUKFX016575@turbo.physics.adelaide.edu.au>
+Message-ID: <59ad55d30612061524x7328a391y980848d683871adb@mail.gmail.com>
+Date: Wed, 6 Dec 2006 18:24:06 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [ANNOUNCE] New firewire stack
-Date: Thu, 7 Dec 2006 10:00:20 +1030 (CST)
-In-Reply-To: <59ad55d30612061524x7328a391y980848d683871adb@mail.gmail.com>
-	from "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" at Dec 06,
-	2006 06:24:06 PM
+In-Reply-To: <200612062316.kB6NG4rT016021@turbo.physics.adelaide.edu.au>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+References: <59ad55d30612061503w64f613e0y4ecce07cb64f7d1d@mail.gmail.com>
+	<200612062316.kB6NG4rT016021@turbo.physics.adelaide.edu.au>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: Jonathan Woithe <jwoithe@localhost>, linux1394-devel@lists.sourceforge.net
 
-> [Oops, I dropped the list by accident, re-adding]
-
-:-)  I wondered, but only after I sent the reply - I didn't notice it
-until then.
-
-> On 12/6/06, Jonathan Woithe <jwoithe@localhost> wrote:
-> > > > libraw1394 currently provides a callback interface for iso transport.  This
-> > > > fits very well with the structure of many applications including freebob
-> > > > (which itself is heavily influenced by the requirements of JACK).  What's
-> > > > not clear from the brief look I had at the example code is whether the new
-> > > > stack would support the callback model easily.  Presumedly you will support
-> > > > poll()/select() on the descriptor which would allow a userspace library
-> > > > (libraw1394's effective replacement) to implement callbacks.
-> > >
-> > > Exactly.  The simple example code just does a read on the fd, but poll
-> > > is actually supported for more advanced uses, and a callback based
-> > > mainloop can be based on top of this.
-> >
-> > Do you envisage application would talk to the kernel API directly or do you
-> > intend that a userspace interface library (like libraw1394) be used instead?
-> > Given the common need for things like callback interfaces I would expect
-> > the library would be the way to go - even if it turns out to be a rather
-> > thin wrapper in most cases.
-> 
-> I think the best way to do this is to make it a library as you say.
-> This is how libraw1394 was done, and that's why it's feasible talking
-> about replacing the entire stack - it's an abstraction layer between
-> the kernel and userspace.  And it's easier to work with than raw
-> ioctls.  Right now I'm looking into porting over libraw1394 to the new
-> stack, and it's looking good.  I think the new iso features could
-> easily be added as extra API, while keeping the exiting features
-> working.
-
-This sounds workable - so essentially libraw1394 will continue to be the
-kernel-userspace library, with the enhanced capabilities of the new stack
-showing up as additional API functions?  Sounds good to me.
-
-Regards
-  jonathan
-
+W09vcHMsIEkgZHJvcHBlZCB0aGUgbGlzdCBieSBhY2NpZGVudCwgcmUtYWRkaW5nXQoKT24gMTIv
+Ni8wNiwgSm9uYXRoYW4gV29pdGhlIDxqd29pdGhlQGxvY2FsaG9zdD4gd3JvdGU6Cj4gPiA+ID4g
+WWVzLCBhZ3JlZWQuICBJbiBteSBtYWlsIHRvIEjDpG5lbCBhYm92ZSBJIG91dGxpbmVkIG15IHBs
+YW5zIGZvciBhCj4gPiA+ID4gbGlicmF3MTM5NCBjb21wYXRpYmlsaXR5IEFQSS4gIEF0IHRoZSBz
+YW1lIHRpbWUsIHRob3VnaCwgSSBiZWxpZXZlIEkKPiA+ID4gPiBjYW4gcHJvdmlkZSBhIG1vcmUg
+dXNlcnNwYWNlIGZyaWVuZGx5IEFQSSB0aGF0IGZyZWVzIHlvdSBmcm9tIGhhdmluZwo+ID4gPiA+
+IHRvIHdvcnJ5IGFib3V0IGJ1cyByZXNldHMgYW5kIGRldmljZSByZXNjYW5zLgo+ID4gPgo+ID4g
+PiBUaGF0IGNvdWxkIGJlIGhlbHBmdWwgYW5kIHBlcmhhcHMgcmVtb3ZlIGEgbG90IG9mIGJvaWxl
+cnBsYXRlIGNvZGUgZnJvbQo+ID4gPiB1c2Vyc3BhY2UgYXBwbGljYXRpb25zLgo+ID4KPiA+IEkg
+dGhpbmsgaXQncyBtb3JlIHRoYW4gdGhhdCwgSSB0aGluayBpdCdzIHRoZSBvbmx5IHVzZWZ1bCBp
+bnRlcmZhY2UgLi4uCj4gPiBJdCdzIHVuZm9ydHVuYXRlIHRoYXQgbGlicmF3MTM5NCBoYXMgYWx3
+YXlzIG9ubHkgb2ZmZXJlZCBzdWNoIGEgbG93LWxldmVsCj4gPiBpbnRlcmZhY2UsIHNpbmNlIGEg
+bG90IG9mIGVmZm9ydCBoYXMgZ29uZSBpbnRvIHJlLWltcGxlbWVudGluZyB0aGlzIHN0dWZmCj4g
+PiBpbiB1c2VyIHNwYWNlLgo+Cj4gVHJ1ZSBlbm91Z2guCj4KPiA+ID4gPiBPbmUgdGhpbmcgdGhh
+dCBteSByYXcxMzk0LWNvbXBhdGliaWxpdHkgbGlicmFyeSB3b250IHN1cHBvcnQgaXMgdGhlCj4g
+PiA+ID4gbGVnYWN5IGlzbyBJTyBzdXBvcnQsIGFuZCBhc3luY2hyb25vdXMgc3RyZWFtaW5nIGlz
+bid0IGhpZ2ggb24gbXkgbGlzdAo+ID4gPiA+IGVpdGhlci4gIEFzIGZvciB0aGUgcmF3IGlzbyBz
+dHJlYW1pbmcsIHRoYXQgc2hvdWxkIGJlIHBvc3NpYmxlIHRvIGdldAo+ID4gPiA+IHdvcmtpbmcs
+IGJ1dCBJIGV4cGVjdCBhIGNvdXBsZSBvZiBBUEkgYWRkaXRpb25zIGluIHRoaXMgYXJlYS4KPiA+
+ID4KPiA+ID4gSSBkb24ndCB0aGluayBhbnl0aGluZyBpbiBmcmVlYm9iIHVzZXMgdGhlIGlzbyBJ
+TyBzdHVmZiAtIHdlIGVpdGhlciB1c2UKPiA+ID4gYXN5bmMgcmVhZC93cml0ZSBmb3IgcmVnaXN0
+ZXIgbW9kaWZpY2F0aW9ucyBvciBpc28gc3RyZWFtaW5nIGZvciB0aGUgYWN0dWFsCj4gPiA+IGF1
+ZGlvIGRhdGEuICBQaWV0ZXIgYW5kIERhbmllbCB3b3VsZCBiZSBpbiBhIGJldHRlciBwb3NpdGlv
+biB0byBjb21tZW50IG9uCj4gPiA+IHRoaXMgdGhvdWdoIHNpbmNlIHRoZXkgYXJlIHRoZSBvbmVz
+IHdobyB3cm90ZSB0aGUgbG93LWxldmVsIG1hbmFnZW1lbnQgY29kZQo+ID4gPiBpbiBmcmVlYm9i
+Lgo+ID4KPiA+IFllYWgsIEkga25vdyB0aGlzIGNvZGUgdmVyeSB3ZWxsLCBJIHdyb3RlIHRoZSB0
+aW1lc3RhbXBpbmcgY29kZSBmb3IKPiA+IGlzb2Nocm9ub3VzIGF1ZGl1IHN0cmVhbWluZyB0aGF0
+IGZyZWVib2IgdXNlcyA6KQo+Cj4gQWggcmlnaHQuIDopCj4KPiA+IEkgaGF2ZSBhIG0tYXVkaW8g
+c29sbyBhbmQgYSBncmlmZmluIGZpcmV3YXZlIHN1cnJvdW5kIHNvdW5kIChiYXNlZCBvbiB0aGUK
+PiA+IG94Zm9yZCBjaGlwKSBoZXJlLCBhbmQgSSdtIG5vdCBnb2luZyB0byBwcm9wb3NlIGFuIGlz
+b2Nocm9ub3VzIEFQSSB0aGF0Cj4gPiBkb2Vzbid0IHdvcmsgd2l0aCBhdWRpby4KPgo+IFRoYXQn
+cyByZWFzc3VyaW5nLiAgQmVpbmcgZmFtaWxpYXIgd2l0aCB0aGUgbmVlZHMgb2YgYXVkaW8gKGFu
+ZCBmcmVlYm9iCj4gaW4gcGFydGljdWxhcikgc2hvdWxkIG1ha2UgdGhpcyBhaW0gZWFzaWVyIHRv
+IGFjaGlldmUuCj4KPiA+ID4gbGlicmF3MTM5NCBjdXJyZW50bHkgcHJvdmlkZXMgYSBjYWxsYmFj
+ayBpbnRlcmZhY2UgZm9yIGlzbyB0cmFuc3BvcnQuICBUaGlzCj4gPiA+IGZpdHMgdmVyeSB3ZWxs
+IHdpdGggdGhlIHN0cnVjdHVyZSBvZiBtYW55IGFwcGxpY2F0aW9ucyBpbmNsdWRpbmcgZnJlZWJv
+Ygo+ID4gPiAod2hpY2ggaXRzZWxmIGlzIGhlYXZpbHkgaW5mbHVlbmNlZCBieSB0aGUgcmVxdWly
+ZW1lbnRzIG9mIEpBQ0spLiAgV2hhdCdzCj4gPiA+IG5vdCBjbGVhciBmcm9tIHRoZSBicmllZiBs
+b29rIEkgaGFkIGF0IHRoZSBleGFtcGxlIGNvZGUgaXMgd2hldGhlciB0aGUgbmV3Cj4gPiA+IHN0
+YWNrIHdvdWxkIHN1cHBvcnQgdGhlIGNhbGxiYWNrIG1vZGVsIGVhc2lseS4gIFByZXN1bWVkbHkg
+eW91IHdpbGwgc3VwcG9ydAo+ID4gPiBwb2xsKCkvc2VsZWN0KCkgb24gdGhlIGRlc2NyaXB0b3Ig
+d2hpY2ggd291bGQgYWxsb3cgYSB1c2Vyc3BhY2UgbGlicmFyeQo+ID4gPiAobGlicmF3MTM5NCdz
+IGVmZmVjdGl2ZSByZXBsYWNlbWVudCkgdG8gaW1wbGVtZW50IGNhbGxiYWNrcy4KPiA+Cj4gPiBF
+eGFjdGx5LiAgVGhlIHNpbXBsZSBleGFtcGxlIGNvZGUganVzdCBkb2VzIGEgcmVhZCBvbiB0aGUg
+ZmQsIGJ1dCBwb2xsCj4gPiBpcyBhY3R1YWxseSBzdXBwb3J0ZWQgZm9yIG1vcmUgYWR2YW5jZWQg
+dXNlcywgYW5kIGEgY2FsbGJhY2sgYmFzZWQKPiA+IG1haW5sb29wIGNhbiBiZSBiYXNlZCBvbiB0
+b3Agb2YgdGhpcy4KPgo+IERvIHlvdSBlbnZpc2FnZSBhcHBsaWNhdGlvbiB3b3VsZCB0YWxrIHRv
+IHRoZSBrZXJuZWwgQVBJIGRpcmVjdGx5IG9yIGRvIHlvdQo+IGludGVuZCB0aGF0IGEgdXNlcnNw
+YWNlIGludGVyZmFjZSBsaWJyYXJ5IChsaWtlIGxpYnJhdzEzOTQpIGJlIHVzZWQgaW5zdGVhZD8K
+PiBHaXZlbiB0aGUgY29tbW9uIG5lZWQgZm9yIHRoaW5ncyBsaWtlIGNhbGxiYWNrIGludGVyZmFj
+ZXMgSSB3b3VsZCBleHBlY3QKPiB0aGUgbGlicmFyeSB3b3VsZCBiZSB0aGUgd2F5IHRvIGdvIC0g
+ZXZlbiBpZiBpdCB0dXJucyBvdXQgdG8gYmUgYSByYXRoZXIKPiB0aGluIHdyYXBwZXIgaW4gbW9z
+dCBjYXNlcy4KCkkgdGhpbmsgdGhlIGJlc3Qgd2F5IHRvIGRvIHRoaXMgaXMgdG8gbWFrZSBpdCBh
+IGxpYnJhcnkgYXMgeW91IHNheS4KVGhpcyBpcyBob3cgbGlicmF3MTM5NCB3YXMgZG9uZSwgYW5k
+IHRoYXQncyB3aHkgaXQncyBmZWFzaWJsZSB0YWxraW5nCmFib3V0IHJlcGxhY2luZyB0aGUgZW50
+aXJlIHN0YWNrIC0gaXQncyBhbiBhYnN0cmFjdGlvbiBsYXllciBiZXR3ZWVuCnRoZSBrZXJuZWwg
+YW5kIHVzZXJzcGFjZS4gIEFuZCBpdCdzIGVhc2llciB0byB3b3JrIHdpdGggdGhhbiByYXcKaW9j
+dGxzLiAgUmlnaHQgbm93IEknbSBsb29raW5nIGludG8gcG9ydGluZyBvdmVyIGxpYnJhdzEzOTQg
+dG8gdGhlIG5ldwpzdGFjaywgYW5kIGl0J3MgbG9va2luZyBnb29kLiAgSSB0aGluayB0aGUgbmV3
+IGlzbyBmZWF0dXJlcyBjb3VsZAplYXNpbHkgYmUgYWRkZWQgYXMgZXh0cmEgQVBJLCB3aGlsZSBr
+ZWVwaW5nIHRoZSBleGl0aW5nIGZlYXR1cmVzCndvcmtpbmcuCgpLcmlzdGlhbgo=
 
 
