@@ -1,77 +1,58 @@
-Message-ID: <59ad55d30612061056t692284c8k4496d223048a69a8@mail.gmail.com>
-Date: Wed, 6 Dec 2006 13:56:49 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [ANNOUNCE] New firewire stack
-In-Reply-To: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>
-MIME-Version: 1.0
-References: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: [PATCH 0/3] New firewire stack
+From: Ben Collins <ben.collins@ubuntu.com>
+In-Reply-To: <457685D1.1080501@s5r6.in-berlin.de>
+References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
+	<20061205184921.GA5029@martell.zuzino.mipt.ru>
+	<4575FF08.2030100@redhat.com> <1165383349.7443.78.camel@gullible>
+	<457685D1.1080501@s5r6.in-berlin.de>
+Date: Wed, 06 Dec 2006 09:49:06 -0500
+Message-Id: <1165416546.7443.111.camel@gullible>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?H=C3=A4nel_Matthias?= <mhaenel@baumeroptronic.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, Alexey Dobriyan <adobriyan@gmail.com>, linux-kernel@vger.kernel.org
 
-T24gMTIvNS8wNiwgSMOkbmVsIE1hdHRoaWFzIDxtaGFlbmVsQGJhdW1lcm9wdHJvbmljLmRlPiB3
-cm90ZToKPiBIaSBLcmlzdGlhbiwKPgo+ID4gSSBtZWFudCB0byBDYyBsaW51eDEzOTQtZGV2ZWwg
-YW5kIGxpbnV4MTM5NC11c2VyIG9uIHRoaXMgYW5ub3VuY2VtZW50LAo+ID4gYnV0IGl0IHNsaXBw
-ZWQgbXkgbWluZDoKPiA+Cj4gPiAgIGh0dHA6Ly9sa21sLm9yZy9sa21sLzIwMDYvMTIvNS83Cj4g
-Pgo+ID4gSXQncyBhIG5ldywgc21hbGwgZmlyZXdpcmUgc3RhY2ssIHdyaXR0ZW4gd2l0aCBmb2N1
-cyBvbiBzaW1wbGljaXR5IGFuZAo+ID4gY29ycmVjdG5lc3MuCj4KPiB0aGFuayB5b3UgZm9yIHN1
-Ym1pdHRpbmcgeW91ciBuZXcgc3RhY2suIEZyb20gbXkgcG9pbnQgb2YgdmlldyBpdCBsb29rcwo+
-IHByZXR0eSBuZWF0IGFuZCBjbGVhbi4gSXQnbGwgdGFrZSBzb21lIHRpbWUgdG8gaW52ZXN0aWdh
-dGUgYWxsIGZlYXR1cmVzCj4gYW5kIG1ha2Ugc3VyZSB3ZSBkb24ndCBmb3JnZXQgYW55dGhpbmcu
-CgpTb3VuZHMgZ3JlYXQuICBMZXQgbWUga25vdyB3aGF0IHlvdSB0aGluay4gIEtlZXAgaW4gbWlu
-ZCB0aGF0IGl0J3MKc3RpbGwgd29yayBpbiBwcm9ncmVzcywgc3BlY2lmaWNhbGx5LCBpc28gcmVj
-ZXB0aW9uIGFuZCBlbmRpYW4vNjQtYml0CmNsZWFubGluZXNzIGlzbid0IGRvbmUgeWV0LgoKPiBU
-aGUgZmlyc3QgdGhpbmcgY2FuIHNlZSBpcyB0aGF0IHN3aXRjaGluZyBmcm9tIHBlci1PSENJIGJv
-YXJkIHRvIHBlciBOb2RlCj4gIlJhdy1saWtlIiBkcml2ZXIgaXQgaXMgY29tcGxpY2F0ZWQgdG8g
-cG9ydCBsaWJyYXcxMzk0LiBJIHRoaW5rIHRoaXMgbXVzdAo+IGJlZW4gZG9uZSB3aGVuIHRoZXJl
-IGlzIGEgc3dpdGNoIHRvIGxpYnJhdzEzOTQgdjIuMC4wIG9yIHNvbWV0aGluZyBsaWtlCj4gdGhh
-dC4gT3RoZXJ3aXNlIHlvdSB3aWxsIGJyYWtlIGV2ZXJ5IG9mIHRvZGF5cyB1c2Vyc3BhY2UgYXBw
-bGljYXRpb24gbGlrZQo+IGZyZWVib2Igb3IgbmV2ZXJ0aGVsZXNzIG15IGFwcGxpY2F0aW9ucyBh
-cyB3ZWxsIDspCgpZZXMsIGdvb2QgY2F0Y2guICBUaGUgZGVmYXVsdCB1c2Vyc3BhY2UgaW50ZXJm
-YWNlIGZvciByYXcgSU8gaXMKcGVyLW5vZGUgYmFzZWQuICBJdCB3b3JrcyB3aXRoIHVkZXYgdG8g
-Y3JlYXRlIGFuZCByZW1vdmUgZGV2aWNlIG5vZGVzCmFzIGRldmljZXMgYXJlIHBsdWdnZWQgYW5k
-IHVucGx1Z2dlZC4gIE9uY2UgeW91IG9wZW4gdGhlIGRldmljZSwKdGhlcmUncyBhbiBpb2N0bCB0
-aGF0IHdpbGwgZ2l2ZSB5b3UgdGhlIHJhdyBjb25maWcgcm9tIGNvbnRlbnRzIGZvcgp5b3UgdG8g
-aW5zcGVjdC4gIEJ1cyByZXNldHMgd2lsbCBnZW5lcmF0ZSBhbiBldmVudCwgYnV0IGluIGdlbmVy
-YWwsCnlvdSB3b24ndCBoYXZlIHRvIGRvIGJ1cyByZXNjYW5zIG9yIHVwZGF0ZSB5b3VyIG5vZGUg
-SURzIC0gdGhlIGtlcm5lbAp0cmFja3MgdGhpcyBmb3IgeW91IGFuZCBwcm92aWRlcyB0aGUgZGV2
-aWNlIGZpbGUgYXMgYSBub24tY2hhbmdpbmcKcmVmZXJlbmNlIHRvIHRoZSBkZXZpY2UuICBUaGlz
-IHNob3VsZCBiZSBhIGJpZyB3aW4gZm9yIGFueSBhcHBsaWNhdGlvbgpvdXQgdGhlcmUgdGhhdCB0
-cmllcyB0byBrZWVwIHRyYWNrIG9mIGEgZGV2aWNlIG9uIHRoZSBidXMgYWNyb3NzIGJ1cwpyZXNl
-dHMgYW5kIHdoYXQgbm90LgoKQW5vdGhlciBiaWcgcGx1cyBpcyB0aGF0IG15IHN0YWNrIGRvZXNu
-J3QgZG8gSU8gYWZ0ZXIgYnVzIHJlc2V0cyB0bwpyZWRpc2NvdmVyIGRldmljZXMuICBJbnN0ZWFk
-LCBpdCByZWxpZXMgb24gdGhlIHRvcG9sb2d5IGluZm9ybWF0aW9uIGluCnRoZSBzZWxmIElEIHBh
-Y2tldHMgdG8gYW5hbHl6ZSB0aGUgYnVzIHN0cnVjdHVyZSBiZWZvcmUgYW5kIGFmdGVyIHRoZQpy
-ZXNldCB0byBmaW5kIG91dCB3aGF0IGdvdCBwbHVnZ2VkIGFuZCB3aGF0IGdvdCB1bnBsdWdnZWQu
-ICBTaW5jZQp1c2Vyc3BhY2UgYXBwbGljYXRpb25zIGNhbiB0YWtlIGFkdmFudGFnZSBvZiB0aGlz
-IGJ5IHVzaW5nIHRoZQpwZXItbm9kZSBkZXZpY2UgZmlsZSwgYXBwbGljYXRpb25zIGRvZXNuJ3Qg
-aGF2ZSB0byBkbyBJTyBhZnRlciBidXMKcmVzZXQgZWl0aGVyLiAgVGhpcyBjb21wbGV0ZWx5IGVs
-aW1pbmF0ZXMgdGhlIHRyYWZmaWMgYnVyc3QgYWZ0ZXIgYnVzCnJlc2V0LCBhbmQgbGVhdmUgdGhl
-IGJ1cyBiYW5kd2lkdGggYXZhaWxhYmxlIGZvciBwcm90b2NvbHMgdGhhdAphY3R1YWxseSBuZWVk
-IHRvIGRvIHRyYWZmaWMgYWZ0ZXIgcmVzZXQgKHN1Y2ggYXMgaWVjNjE4ODMgcGx1Z3MgYW5kCnNi
-cDIgcmVjb25uZWN0aW9uKS4KCkhvd2V2ZXIgY29vbCB0aGlzIGlzLCBJIHJlYWxpemUgdGhhdCBh
-cHBzIGFuZCBsaWJyYXJpZXMgY2FuJ3QganVzdApzd2l0Y2ggZnJvbSBvbmUgZGF5IHRvIHRoZSBv
-dGhlci4gSXQgc2hvdWxkIGJlIHBvc3NpYmxlLCB0aG91Z2gsIHRvCnByb3ZpZGUgYSBsaWJyYXcx
-Mzk0IEFQSSAoYW5kIHByb2JhYmx5IEFCSSkgY29tcGF0aWJsZSBsaWJyYXJ5IHRoYXQKdXNlIHRo
-aXMgaW50ZXJmYWNlLiAgVGhlIHBlci1ub2RlIGRldmljZSBmaWxlIGludGVyZmFjZSBieSBkZWZh
-dWx0CnNlbmRzIHRvIHRoZSBub2RlIGFzc29jaWF0ZWQgd2l0aCB0aGUgZGV2aWNlIGZpbGUsIGJ1
-dCBJIHRoaW5rIGl0Cm1ha2VzIHNlbnNlIHRvIGFsdGVybmF0aXZlbHkgbGV0IGFwcGxpY2F0aW9u
-cyBvdmVycmlkZSB0aGlzIGFuZApwcm92aWRlIGEgZ2VuZXJhdGlvbiBhbmQgbm9kZSBJRCBhcyB0
-aGUgZGVzdGluYXRpb24uICBTb21lIHByb3RvY29scwpyZXF1aXJlIHlvdSB0byBwdXQgbm9kZSBJ
-RHMgaW4gdGhlIHBhY2tldCwgaW4gd2hpY2ggY2FzZSB5b3Ugd2FudCB0bwplbnN1cmUgdGhhdCB0
-aGUgc3RhY2sgd2lsbCBvbmx5IHNlbmQgdGhlIHBhY2tldCBpbiB0aGUgZ2VuZXJhdGlvbiBmb3IK
-d2hpY2ggdGhvc2Ugbm9kZSBJRHMgYXJlIHZhbGlkLgoKVXNpbmcgdGhpcyBub2RlIElEICsgZ2Vu
-ZXJhdGlvbiBpbnRlcmZhY2UgcGx1cyB0aGUgZGV2aWNlIGZpbGUKY29ycmVzcG9uZGluZyB0byB0
-aGUgbG9jYWwgbm9kZSwgSSB0aGluayBpdCBzaG91bGQgYmUgcG9zc2libGUgdG8KYnVpbGQgYSBs
-aWJyYXcxMzk0IGNvbXBhdGlibGUgbGlicmFyeS4gIFRoYXQgd2F5IHdlIGNhbiBtb3ZlCmFwcGxp
-Y2F0aW9ucyB0byB0aGUgbmV3IHN0YWNrIGltbWVkaWF0ZWx5LCBhbmQgdGhleSBjYW4gdGhlbiB0
-YWtlCmFkdmFudGFnZSBvZiB0aGUgcGVyLW5vZGUgZGV2aWNlIGZpbGUgaW50ZXJmYWNlIHdoZW4g
-KGFuZCBpZikgZG93biB0aGUKcm9hZC4KCj4gSSB3aWxsIGRvIHNvbWUgbW9yZSByZWFkaW5nIGlu
-IHRoZSBuZXh0IHdlZWtzLgoKU291bmRzIGdvb2QsIHRoYW5rcyBmb3IgbG9va2luZyBpbnRvIHRo
-aXMsCktyaXN0aWFuCg==
+On Wed, 2006-12-06 at 09:56 +0100, Stefan Richter wrote:
+> (Adding Cc: linux1394-devel)
+>=20
+> Ben Collins wrote at linux-kernel:
+> > On Tue, 2006-12-05 at 18:21 -0500, Kristian H=F8gsberg wrote:
+> >> Alexey Dobriyan wrote:
+> >>> On Tue, Dec 05, 2006 at 12:22:29AM -0500, Kristian H=F8gsberg wrote:
+> >>>> I'm announcing an alternative firewire stack that I've been working =
+on=20
+> >>>> the last few weeks.
+> >>> Is mainline firewire so hopeless, that you've decided to rewrite it? =
+Could
+> >>> you show some ugly places in it?
+> >> Yes.  I'm not doing this lightheartedly.  It's a lot of work and it wi=
+ll
+> >> introduce regressions and instability for a little while.
+> >>
+> >> My main point about ohci1394 (the old stacks PCI driver) is, that if y=
+ou
+> >> really want to fix the issues with this driver, you have to shuffle th=
+e code
+> >> around so much that you'll introduce as many regressions as a clean re=
+write.
+> >> The big problems in the ohci1394 drivers is the irq_handler, bus reset
+> >> handling and config rom handling.  These are some of the strong points=
+ of
+> >> fw-ohci.c:
+> >=20
+> > My main concern is that when I picked up ieee1394 maint myself, it was
+> > because it was not big-endian or 64-bit friendly.
+>=20
+> I would like to see new development efforts take cleanliness WRT host
+> byte order and 64bit architectures into account from the ground up. (I
+> understand though why Kristian made the announcement in this early
+> phase, and I agree with him that this kind of development has to go into
+> the open early.)
+
+And yet endianness is not the focus from the ground up in Kristian's
+work. That was my point.
+
 
 
