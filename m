@@ -1,42 +1,56 @@
-Message-ID: <45775861.9060507@s5r6.in-berlin.de>
-Date: Thu, 07 Dec 2006 00:55:13 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200612062330.kB6NUKFX016575@turbo.physics.adelaide.edu.au>
+Subject: Re: [ANNOUNCE] New firewire stack
+Date: Thu, 7 Dec 2006 10:00:20 +1030 (CST)
+In-Reply-To: <59ad55d30612061524x7328a391y980848d683871adb@mail.gmail.com>
+	from "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" at Dec 06,
+	2006 06:24:06 PM
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/3] New firewire stack
-References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
-	<20061205184921.GA5029@martell.zuzino.mipt.ru>
-	<4575FF08.2030100@redhat.com> <45768116.8040804@s5r6.in-berlin.de>
-	<457743E5.4010109@redhat.com>
-In-Reply-To: <457743E5.4010109@redhat.com>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Alexey Dobriyan <adobriyan@gmail.com>, linux-kernel@vger.kernel.org
+To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Kristian H=F8gsberg wrote:
-> Stefan Richter wrote:
->> You have to look at the matter not only from the POV of API design but
->> also of deployment and support.
->=20
-> My POV here *is* about deployment and support, but from the kernel side
-> of things.  If you commit yourself to long time support for the firewire
-> stack, would you prefer 4 slightly different streaming drivers with
-> different user space interfaces, or just one userspace driver with one
-> userspace interface, that enables the 4 different types of streaming to
-> be done in userspace?
+> [Oops, I dropped the list by accident, re-adding]
 
-My own preference certainly came across during in the recent thread on
-linux1394-devel about deprecation dates... :-)
+:-)  I wondered, but only after I sent the reply - I didn't notice it
+until then.
 
-> The design of the streaming interfaces have been
-> focused on enabling all these ad-hoc, in-kernel drivers to move to
-> userspace, to make it feasible to actually support the stack.
+> On 12/6/06, Jonathan Woithe <jwoithe@localhost> wrote:
+> > > > libraw1394 currently provides a callback interface for iso transport.  This
+> > > > fits very well with the structure of many applications including freebob
+> > > > (which itself is heavily influenced by the requirements of JACK).  What's
+> > > > not clear from the brief look I had at the example code is whether the new
+> > > > stack would support the callback model easily.  Presumedly you will support
+> > > > poll()/select() on the descriptor which would allow a userspace library
+> > > > (libraw1394's effective replacement) to implement callbacks.
+> > >
+> > > Exactly.  The simple example code just does a read on the fd, but poll
+> > > is actually supported for more advanced uses, and a callback based
+> > > mainloop can be based on top of this.
+> >
+> > Do you envisage application would talk to the kernel API directly or do you
+> > intend that a userspace interface library (like libraw1394) be used instead?
+> > Given the common need for things like callback interfaces I would expect
+> > the library would be the way to go - even if it turns out to be a rather
+> > thin wrapper in most cases.
+> 
+> I think the best way to do this is to make it a library as you say.
+> This is how libraw1394 was done, and that's why it's feasible talking
+> about replacing the entire stack - it's an abstraction layer between
+> the kernel and userspace.  And it's easier to work with than raw
+> ioctls.  Right now I'm looking into porting over libraw1394 to the new
+> stack, and it's looking good.  I think the new iso features could
+> easily be added as extra API, while keeping the exiting features
+> working.
 
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- --=3D=3D=3D
-http://arcgraph.de/sr/
+This sounds workable - so essentially libraw1394 will continue to be the
+kernel-userspace library, with the enhanced capabilities of the new stack
+showing up as additional API functions?  Sounds good to me.
+
+Regards
+  jonathan
 
 
 
