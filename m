@@ -1,78 +1,100 @@
-Message-ID: <59ad55d30612061524x7328a391y980848d683871adb@mail.gmail.com>
-Date: Wed, 6 Dec 2006 18:24:06 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200612062248.kB6Mm6YH014957@turbo.physics.adelaide.edu.au>
 Subject: Re: [ANNOUNCE] New firewire stack
-In-Reply-To: <200612062316.kB6NG4rT016021@turbo.physics.adelaide.edu.au>
+Date: Thu, 7 Dec 2006 09:18:06 +1030 (CST)
+In-Reply-To: <59ad55d30612061228m2d0c85a7y9fd95338dfeaf525@mail.gmail.com>
+	from "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" at Dec 06,
+	2006 03:28:27 PM
 MIME-Version: 1.0
-References: <59ad55d30612061503w64f613e0y4ecce07cb64f7d1d@mail.gmail.com>
-	<200612062316.kB6NG4rT016021@turbo.physics.adelaide.edu.au>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>, linux1394-devel@lists.sourceforge.net
+To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
+Cc: mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, Jonathan Woithe <jwoithe@localhost>
 
-W09vcHMsIEkgZHJvcHBlZCB0aGUgbGlzdCBieSBhY2NpZGVudCwgcmUtYWRkaW5nXQoKT24gMTIv
-Ni8wNiwgSm9uYXRoYW4gV29pdGhlIDxqd29pdGhlQGxvY2FsaG9zdD4gd3JvdGU6Cj4gPiA+ID4g
-WWVzLCBhZ3JlZWQuICBJbiBteSBtYWlsIHRvIEjDpG5lbCBhYm92ZSBJIG91dGxpbmVkIG15IHBs
-YW5zIGZvciBhCj4gPiA+ID4gbGlicmF3MTM5NCBjb21wYXRpYmlsaXR5IEFQSS4gIEF0IHRoZSBz
-YW1lIHRpbWUsIHRob3VnaCwgSSBiZWxpZXZlIEkKPiA+ID4gPiBjYW4gcHJvdmlkZSBhIG1vcmUg
-dXNlcnNwYWNlIGZyaWVuZGx5IEFQSSB0aGF0IGZyZWVzIHlvdSBmcm9tIGhhdmluZwo+ID4gPiA+
-IHRvIHdvcnJ5IGFib3V0IGJ1cyByZXNldHMgYW5kIGRldmljZSByZXNjYW5zLgo+ID4gPgo+ID4g
-PiBUaGF0IGNvdWxkIGJlIGhlbHBmdWwgYW5kIHBlcmhhcHMgcmVtb3ZlIGEgbG90IG9mIGJvaWxl
-cnBsYXRlIGNvZGUgZnJvbQo+ID4gPiB1c2Vyc3BhY2UgYXBwbGljYXRpb25zLgo+ID4KPiA+IEkg
-dGhpbmsgaXQncyBtb3JlIHRoYW4gdGhhdCwgSSB0aGluayBpdCdzIHRoZSBvbmx5IHVzZWZ1bCBp
-bnRlcmZhY2UgLi4uCj4gPiBJdCdzIHVuZm9ydHVuYXRlIHRoYXQgbGlicmF3MTM5NCBoYXMgYWx3
-YXlzIG9ubHkgb2ZmZXJlZCBzdWNoIGEgbG93LWxldmVsCj4gPiBpbnRlcmZhY2UsIHNpbmNlIGEg
-bG90IG9mIGVmZm9ydCBoYXMgZ29uZSBpbnRvIHJlLWltcGxlbWVudGluZyB0aGlzIHN0dWZmCj4g
-PiBpbiB1c2VyIHNwYWNlLgo+Cj4gVHJ1ZSBlbm91Z2guCj4KPiA+ID4gPiBPbmUgdGhpbmcgdGhh
-dCBteSByYXcxMzk0LWNvbXBhdGliaWxpdHkgbGlicmFyeSB3b250IHN1cHBvcnQgaXMgdGhlCj4g
-PiA+ID4gbGVnYWN5IGlzbyBJTyBzdXBvcnQsIGFuZCBhc3luY2hyb25vdXMgc3RyZWFtaW5nIGlz
-bid0IGhpZ2ggb24gbXkgbGlzdAo+ID4gPiA+IGVpdGhlci4gIEFzIGZvciB0aGUgcmF3IGlzbyBz
-dHJlYW1pbmcsIHRoYXQgc2hvdWxkIGJlIHBvc3NpYmxlIHRvIGdldAo+ID4gPiA+IHdvcmtpbmcs
-IGJ1dCBJIGV4cGVjdCBhIGNvdXBsZSBvZiBBUEkgYWRkaXRpb25zIGluIHRoaXMgYXJlYS4KPiA+
-ID4KPiA+ID4gSSBkb24ndCB0aGluayBhbnl0aGluZyBpbiBmcmVlYm9iIHVzZXMgdGhlIGlzbyBJ
-TyBzdHVmZiAtIHdlIGVpdGhlciB1c2UKPiA+ID4gYXN5bmMgcmVhZC93cml0ZSBmb3IgcmVnaXN0
-ZXIgbW9kaWZpY2F0aW9ucyBvciBpc28gc3RyZWFtaW5nIGZvciB0aGUgYWN0dWFsCj4gPiA+IGF1
-ZGlvIGRhdGEuICBQaWV0ZXIgYW5kIERhbmllbCB3b3VsZCBiZSBpbiBhIGJldHRlciBwb3NpdGlv
-biB0byBjb21tZW50IG9uCj4gPiA+IHRoaXMgdGhvdWdoIHNpbmNlIHRoZXkgYXJlIHRoZSBvbmVz
-IHdobyB3cm90ZSB0aGUgbG93LWxldmVsIG1hbmFnZW1lbnQgY29kZQo+ID4gPiBpbiBmcmVlYm9i
-Lgo+ID4KPiA+IFllYWgsIEkga25vdyB0aGlzIGNvZGUgdmVyeSB3ZWxsLCBJIHdyb3RlIHRoZSB0
-aW1lc3RhbXBpbmcgY29kZSBmb3IKPiA+IGlzb2Nocm9ub3VzIGF1ZGl1IHN0cmVhbWluZyB0aGF0
-IGZyZWVib2IgdXNlcyA6KQo+Cj4gQWggcmlnaHQuIDopCj4KPiA+IEkgaGF2ZSBhIG0tYXVkaW8g
-c29sbyBhbmQgYSBncmlmZmluIGZpcmV3YXZlIHN1cnJvdW5kIHNvdW5kIChiYXNlZCBvbiB0aGUK
-PiA+IG94Zm9yZCBjaGlwKSBoZXJlLCBhbmQgSSdtIG5vdCBnb2luZyB0byBwcm9wb3NlIGFuIGlz
-b2Nocm9ub3VzIEFQSSB0aGF0Cj4gPiBkb2Vzbid0IHdvcmsgd2l0aCBhdWRpby4KPgo+IFRoYXQn
-cyByZWFzc3VyaW5nLiAgQmVpbmcgZmFtaWxpYXIgd2l0aCB0aGUgbmVlZHMgb2YgYXVkaW8gKGFu
-ZCBmcmVlYm9iCj4gaW4gcGFydGljdWxhcikgc2hvdWxkIG1ha2UgdGhpcyBhaW0gZWFzaWVyIHRv
-IGFjaGlldmUuCj4KPiA+ID4gbGlicmF3MTM5NCBjdXJyZW50bHkgcHJvdmlkZXMgYSBjYWxsYmFj
-ayBpbnRlcmZhY2UgZm9yIGlzbyB0cmFuc3BvcnQuICBUaGlzCj4gPiA+IGZpdHMgdmVyeSB3ZWxs
-IHdpdGggdGhlIHN0cnVjdHVyZSBvZiBtYW55IGFwcGxpY2F0aW9ucyBpbmNsdWRpbmcgZnJlZWJv
-Ygo+ID4gPiAod2hpY2ggaXRzZWxmIGlzIGhlYXZpbHkgaW5mbHVlbmNlZCBieSB0aGUgcmVxdWly
-ZW1lbnRzIG9mIEpBQ0spLiAgV2hhdCdzCj4gPiA+IG5vdCBjbGVhciBmcm9tIHRoZSBicmllZiBs
-b29rIEkgaGFkIGF0IHRoZSBleGFtcGxlIGNvZGUgaXMgd2hldGhlciB0aGUgbmV3Cj4gPiA+IHN0
-YWNrIHdvdWxkIHN1cHBvcnQgdGhlIGNhbGxiYWNrIG1vZGVsIGVhc2lseS4gIFByZXN1bWVkbHkg
-eW91IHdpbGwgc3VwcG9ydAo+ID4gPiBwb2xsKCkvc2VsZWN0KCkgb24gdGhlIGRlc2NyaXB0b3Ig
-d2hpY2ggd291bGQgYWxsb3cgYSB1c2Vyc3BhY2UgbGlicmFyeQo+ID4gPiAobGlicmF3MTM5NCdz
-IGVmZmVjdGl2ZSByZXBsYWNlbWVudCkgdG8gaW1wbGVtZW50IGNhbGxiYWNrcy4KPiA+Cj4gPiBF
-eGFjdGx5LiAgVGhlIHNpbXBsZSBleGFtcGxlIGNvZGUganVzdCBkb2VzIGEgcmVhZCBvbiB0aGUg
-ZmQsIGJ1dCBwb2xsCj4gPiBpcyBhY3R1YWxseSBzdXBwb3J0ZWQgZm9yIG1vcmUgYWR2YW5jZWQg
-dXNlcywgYW5kIGEgY2FsbGJhY2sgYmFzZWQKPiA+IG1haW5sb29wIGNhbiBiZSBiYXNlZCBvbiB0
-b3Agb2YgdGhpcy4KPgo+IERvIHlvdSBlbnZpc2FnZSBhcHBsaWNhdGlvbiB3b3VsZCB0YWxrIHRv
-IHRoZSBrZXJuZWwgQVBJIGRpcmVjdGx5IG9yIGRvIHlvdQo+IGludGVuZCB0aGF0IGEgdXNlcnNw
-YWNlIGludGVyZmFjZSBsaWJyYXJ5IChsaWtlIGxpYnJhdzEzOTQpIGJlIHVzZWQgaW5zdGVhZD8K
-PiBHaXZlbiB0aGUgY29tbW9uIG5lZWQgZm9yIHRoaW5ncyBsaWtlIGNhbGxiYWNrIGludGVyZmFj
-ZXMgSSB3b3VsZCBleHBlY3QKPiB0aGUgbGlicmFyeSB3b3VsZCBiZSB0aGUgd2F5IHRvIGdvIC0g
-ZXZlbiBpZiBpdCB0dXJucyBvdXQgdG8gYmUgYSByYXRoZXIKPiB0aGluIHdyYXBwZXIgaW4gbW9z
-dCBjYXNlcy4KCkkgdGhpbmsgdGhlIGJlc3Qgd2F5IHRvIGRvIHRoaXMgaXMgdG8gbWFrZSBpdCBh
-IGxpYnJhcnkgYXMgeW91IHNheS4KVGhpcyBpcyBob3cgbGlicmF3MTM5NCB3YXMgZG9uZSwgYW5k
-IHRoYXQncyB3aHkgaXQncyBmZWFzaWJsZSB0YWxraW5nCmFib3V0IHJlcGxhY2luZyB0aGUgZW50
-aXJlIHN0YWNrIC0gaXQncyBhbiBhYnN0cmFjdGlvbiBsYXllciBiZXR3ZWVuCnRoZSBrZXJuZWwg
-YW5kIHVzZXJzcGFjZS4gIEFuZCBpdCdzIGVhc2llciB0byB3b3JrIHdpdGggdGhhbiByYXcKaW9j
-dGxzLiAgUmlnaHQgbm93IEknbSBsb29raW5nIGludG8gcG9ydGluZyBvdmVyIGxpYnJhdzEzOTQg
-dG8gdGhlIG5ldwpzdGFjaywgYW5kIGl0J3MgbG9va2luZyBnb29kLiAgSSB0aGluayB0aGUgbmV3
-IGlzbyBmZWF0dXJlcyBjb3VsZAplYXNpbHkgYmUgYWRkZWQgYXMgZXh0cmEgQVBJLCB3aGlsZSBr
-ZWVwaW5nIHRoZSBleGl0aW5nIGZlYXR1cmVzCndvcmtpbmcuCgpLcmlzdGlhbgo=
+> > I haven't had a chance to look over the new stack.  However, as a freeb=
+ob
+> > developer I would like to add my voice to those emphasising that it is =
+IMHO
+> > important that libraw1394 be ported to the new stack early OR that a "n=
+early
+> > compatible" library takes its place.  There are now quite a large numbe=
+r of
+> > applications which use libraw1394 (dvgrab, kino, cinelerra, freebob bei=
+ng
+> > the major ones which spring to mind).
+>=20
+> Yes, agreed.  In my mail to H=C3=A4nel above I outlined my plans for a
+> libraw1394 compatibility API.  At the same time, though, I believe I
+> can provide a more userspace friendly API that frees you from having
+> to worry about bus resets and device rescans.
+
+That could be helpful and perhaps remove a lot of boilerplate code from
+userspace applications.
+
+> > I'm not necessarily pushing for binary compatibility between a "traditi=
+onal
+> > libraw1394" and one which talks to the new stack; although that would be
+> > ideal there may be very good technical reasons why this couldn't or
+> > shouldn't be done.  For me the important thing is that any source-level
+> > changes be straightforward and not require the rewriting of vast amount=
+s of
+> > code, especially in the iso streaming area (which is of course yet to be
+> > implemented in the new stack).
+>=20
+> One thing that my raw1394-compatibility library wont support is the
+> legacy iso IO suport, and asynchronous streaming isn't high on my list
+> either.  As for the raw iso streaming, that should be possible to get
+> working, but I expect a couple of API additions in this area.
+
+I don't think anything in freebob uses the iso IO stuff - we either use
+async read/write for register modifications or iso streaming for the actual
+audio data.  Pieter and Daniel would be in a better position to comment on
+this though since they are the ones who wrote the low-level management code
+in freebob.
+
+For freebob the iso streaming provided by libraw1394 is probably the most
+critical part - it is the method by which audio data is transmitted between
+the PC and the interface.  IMHO the API used for sending async
+quadlets/blocks is less critical since we only use those for command/setup
+and I would expect any change to more or less amount to the replacement of
+one function call with another.  However, the structure of freebob's iso
+handling functions is (obviously) based around the current iso API provided
+by libraw1394, and this impacts details like how audio clock synchronisation
+is dealt with.  Getting sync and timing right has apparently been quite a
+challenge (ask Pieter for the details).  If a future iso stream API operated
+on a completely different paradigm it would be a lot of work to rewrite
+freebob to support this - and we're all fairly busy as it is.  If on the
+other hand the necessary changes were minor then that could certainly be
+accommodated.
+
+> Which brings us back to the libraw1394 iso API additions I mentioned
+> above.  The iso transmit feature of the new stack allows you to submit
+> a few quadlets of payload header along with a pointer to a payload in
+> an mmap()'ed buffer.  This part is actually done now, you can take a
+> look at a small userspace example here:
+>=20
+> http://gitweb.freedesktop.org/?p=3Dusers/krh/juju.git;a=3Dblob;h=3D66d8e4=
+8198b5c696e2a19530f880e193a23ca36d;hb=3D45109ecc09126bec101e02b6be8433701a2=
+2e682;f=3Dtest/test-cdev.c
+>=20
+> check out the send_iso() function.  Bear in mind that this code uses
+> the iotctl interface directly and thus looks somewhat complex.
+
+libraw1394 currently provides a callback interface for iso transport.  This
+fits very well with the structure of many applications including freebob
+(which itself is heavily influenced by the requirements of JACK).  What's
+not clear from the brief look I had at the example code is whether the new
+stack would support the callback model easily.  Presumedly you will support
+poll()/select() on the descriptor which would allow a userspace library
+(libraw1394's effective replacement) to implement callbacks.
+
+> thanks for the feedback,
+
+No problem.
+
+Regards
+  jonathan
+
 
 
