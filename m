@@ -1,100 +1,63 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200612062248.kB6Mm6YH014957@turbo.physics.adelaide.edu.au>
-Subject: Re: [ANNOUNCE] New firewire stack
-Date: Thu, 7 Dec 2006 09:18:06 +1030 (CST)
-In-Reply-To: <59ad55d30612061228m2d0c85a7y9fd95338dfeaf525@mail.gmail.com>
-	from "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" at Dec 06,
-	2006 03:28:27 PM
+Message-ID: <457743E5.4010109@redhat.com>
+Date: Wed, 06 Dec 2006 17:27:49 -0500
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: [PATCH 0/3] New firewire stack
+References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
+	<20061205184921.GA5029@martell.zuzino.mipt.ru>
+	<4575FF08.2030100@redhat.com> <45768116.8040804@s5r6.in-berlin.de>
+In-Reply-To: <45768116.8040804@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
-Cc: mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, Jonathan Woithe <jwoithe@localhost>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Alexey Dobriyan <adobriyan@gmail.com>, linux-kernel@vger.kernel.org
 
-> > I haven't had a chance to look over the new stack.  However, as a freeb=
-ob
-> > developer I would like to add my voice to those emphasising that it is =
-IMHO
-> > important that libraw1394 be ported to the new stack early OR that a "n=
-early
-> > compatible" library takes its place.  There are now quite a large numbe=
-r of
-> > applications which use libraw1394 (dvgrab, kino, cinelerra, freebob bei=
-ng
-> > the major ones which spring to mind).
->=20
-> Yes, agreed.  In my mail to H=C3=A4nel above I outlined my plans for a
-> libraw1394 compatibility API.  At the same time, though, I believe I
-> can provide a more userspace friendly API that frees you from having
-> to worry about bus resets and device rescans.
+Stefan Richter wrote:
+...
+>> Another point is the various streaming drivers.  There used to be 5 different
+>> userspace streaming APIs in the linux1394: raw1394, video1394, amdtp, dv1394
+>> and rawiso.  Recently, amdtp (audio streaming) has been removed, since with
+>> the rawiso interface, this can be done in userspace.  However the remaining 4
+>> interfaces have slightly disjoint feature sets and can't really be phased out.
+> 
+> The old iso API of (lib)raw1394 has been marked deprecated and
+> undocumented in libraw1394's documentation for some time, and will go
+> away in 2007.
+> 
+> Dv1394 might go away in 2007 too if there is enough effort to move
+> high-profile users over to rawiso a.k.a. the current iso API of
+> (lib)raw1394.
+> 
+> I suppose video1394 might get a viable migration path with your new
+> driver, if you and interested developers put effort into development
+> (and help with deployment) of a proper replacement.
 
-That could be helpful and perhaps remove a lot of boilerplate code from
-userspace applications.
+As discussed on linux1394-devel, it may be possible to do a thin video1394 
+compatibility driver for this one, but since the biggest user of this 
+interface is libdc1394, it is probably better to just write a new iso 
+streaming backend for this library. libdc1394 already supports different 
+streaming backends.  For non-libdc1394 users of video1394, the interface I'm 
+providing is very close to the video1394 ioctl interface, so porting should be 
+easy enough.
 
-> > I'm not necessarily pushing for binary compatibility between a "traditi=
-onal
-> > libraw1394" and one which talks to the new stack; although that would be
-> > ideal there may be very good technical reasons why this couldn't or
-> > shouldn't be done.  For me the important thing is that any source-level
-> > changes be straightforward and not require the rewriting of vast amount=
-s of
-> > code, especially in the iso streaming area (which is of course yet to be
-> > implemented in the new stack).
->=20
-> One thing that my raw1394-compatibility library wont support is the
-> legacy iso IO suport, and asynchronous streaming isn't high on my list
-> either.  As for the raw iso streaming, that should be possible to get
-> working, but I expect a couple of API additions in this area.
+>>  In the long run, supporting 4 different interfaces that does almost the same
+>> thing isn't feasible.  The streaming interface in my new stack (only
+>> transmission implemented at this point) can replace all of these interfaces.
+> 
+> You have to look at the matter not only from the POV of API design but
+> also of deployment and support.
 
-I don't think anything in freebob uses the iso IO stuff - we either use
-async read/write for register modifications or iso streaming for the actual
-audio data.  Pieter and Daniel would be in a better position to comment on
-this though since they are the ones who wrote the low-level management code
-in freebob.
+My POV here *is* about deployment and support, but from the kernel side of 
+things.  If you commit yourself to long time support for the firewire stack, 
+would you prefer 4 slightly different streaming drivers with different user 
+space interfaces, or just one userspace driver with one userspace interface, 
+that enables the 4 different types of streaming to be done in userspace?  The 
+design of the streaming interfaces have been focused on enabling all these 
+ad-hoc, in-kernel drivers to move to userspace, to make it feasible to 
+actually support the stack.
 
-For freebob the iso streaming provided by libraw1394 is probably the most
-critical part - it is the method by which audio data is transmitted between
-the PC and the interface.  IMHO the API used for sending async
-quadlets/blocks is less critical since we only use those for command/setup
-and I would expect any change to more or less amount to the replacement of
-one function call with another.  However, the structure of freebob's iso
-handling functions is (obviously) based around the current iso API provided
-by libraw1394, and this impacts details like how audio clock synchronisation
-is dealt with.  Getting sync and timing right has apparently been quite a
-challenge (ask Pieter for the details).  If a future iso stream API operated
-on a completely different paradigm it would be a lot of work to rewrite
-freebob to support this - and we're all fairly busy as it is.  If on the
-other hand the necessary changes were minor then that could certainly be
-accommodated.
-
-> Which brings us back to the libraw1394 iso API additions I mentioned
-> above.  The iso transmit feature of the new stack allows you to submit
-> a few quadlets of payload header along with a pointer to a payload in
-> an mmap()'ed buffer.  This part is actually done now, you can take a
-> look at a small userspace example here:
->=20
-> http://gitweb.freedesktop.org/?p=3Dusers/krh/juju.git;a=3Dblob;h=3D66d8e4=
-8198b5c696e2a19530f880e193a23ca36d;hb=3D45109ecc09126bec101e02b6be8433701a2=
-2e682;f=3Dtest/test-cdev.c
->=20
-> check out the send_iso() function.  Bear in mind that this code uses
-> the iotctl interface directly and thus looks somewhat complex.
-
-libraw1394 currently provides a callback interface for iso transport.  This
-fits very well with the structure of many applications including freebob
-(which itself is heavily influenced by the requirements of JACK).  What's
-not clear from the brief look I had at the example code is whether the new
-stack would support the callback model easily.  Presumedly you will support
-poll()/select() on the descriptor which would allow a userspace library
-(libraw1394's effective replacement) to implement callbacks.
-
-> thanks for the feedback,
-
-No problem.
-
-Regards
-  jonathan
+Kristian
 
 
 
