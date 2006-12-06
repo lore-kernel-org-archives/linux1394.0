@@ -1,58 +1,61 @@
+Message-ID: <4576B9CC.5060700@s5r6.in-berlin.de>
+Date: Wed, 06 Dec 2006 13:38:36 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH 0/3] New firewire stack
-From: Ben Collins <ben.collins@ubuntu.com>
-In-Reply-To: <457685D1.1080501@s5r6.in-berlin.de>
-References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
-	<20061205184921.GA5029@martell.zuzino.mipt.ru>
-	<4575FF08.2030100@redhat.com> <1165383349.7443.78.camel@gullible>
+References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>		<20061205184921.GA5029@martell.zuzino.mipt.ru>		<4575FF08.2030100@redhat.com>
+	<1165383349.7443.78.camel@gullible>
 	<457685D1.1080501@s5r6.in-berlin.de>
-Date: Wed, 06 Dec 2006 09:49:06 -0500
-Message-Id: <1165416546.7443.111.camel@gullible>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+	<20061206114036.130470@gmx.net>
+In-Reply-To: <20061206114036.130470@gmx.net>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, Alexey Dobriyan <adobriyan@gmail.com>, linux-kernel@vger.kernel.org
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: adobriyan@gmail.com, krh@redhat.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, ben.collins@ubuntu.com
 
-On Wed, 2006-12-06 at 09:56 +0100, Stefan Richter wrote:
-> (Adding Cc: linux1394-devel)
->=20
-> Ben Collins wrote at linux-kernel:
-> > On Tue, 2006-12-05 at 18:21 -0500, Kristian H=F8gsberg wrote:
-> >> Alexey Dobriyan wrote:
-> >>> On Tue, Dec 05, 2006 at 12:22:29AM -0500, Kristian H=F8gsberg wrote:
-> >>>> I'm announcing an alternative firewire stack that I've been working =
-on=20
-> >>>> the last few weeks.
-> >>> Is mainline firewire so hopeless, that you've decided to rewrite it? =
-Could
-> >>> you show some ugly places in it?
-> >> Yes.  I'm not doing this lightheartedly.  It's a lot of work and it wi=
-ll
-> >> introduce regressions and instability for a little while.
-> >>
-> >> My main point about ohci1394 (the old stacks PCI driver) is, that if y=
-ou
-> >> really want to fix the issues with this driver, you have to shuffle th=
-e code
-> >> around so much that you'll introduce as many regressions as a clean re=
-write.
-> >> The big problems in the ohci1394 drivers is the irq_handler, bus reset
-> >> handling and config rom handling.  These are some of the strong points=
- of
-> >> fw-ohci.c:
-> >=20
-> > My main concern is that when I picked up ieee1394 maint myself, it was
-> > because it was not big-endian or 64-bit friendly.
->=20
-> I would like to see new development efforts take cleanliness WRT host
-> byte order and 64bit architectures into account from the ground up. (I
-> understand though why Kristian made the announcement in this early
-> phase, and I agree with him that this kind of development has to go into
-> the open early.)
+Alexander Neundorf wrote:
+> Von: Stefan Richter <stefanr@s5r6.in-berlin.de>
+>> Mainline's FireWire stack lost a lot of trust
+...
+> For us it's working well, with no major problems (there was a problem with
+> SMP kernels and the arm mapping, but my kernel is not recent and I didn't
+> find the time yet to update to current versions, so I could not report the
+> bug). We have customers and it works for them.
 
-And yet endianness is not the focus from the ground up in Kristian's
-work. That was my point.
+Perhaps the fix which was released in 2.6.19 is relevant. As always, you
+can get it as part of my patchkits too which are currently available for
+2.6.16.x and 2.6.18(.x). I had also patchkits for 2.6.1[457].x which I
+could revive on request. If need be, I would also try to assist
+distributors to identify and backport specific fixes. I am currently
+wondering if I should take the time to pick out a collection of fixes
+for Adrian's 2.6.16.x series.
+
+> OTOH I heard from some people who wanted to use the 1394 stack for embedded
+> devices without PCI and they didn't succeed to add support for their selected
+> chipset. 
+
+The ieee1394 core currently dependends on the PCI subsystem for no
+obvious reason. The fix probably consists mostly of a rather trivial
+conversion from the PCI DMA mapping API to generic DMA mapping. I
+actually intend to do this conversion RSN.
+
+Another question is whether the stack-internal APIs are really fit for
+non-OHCI chips. There is an unfinished low-level driver for GP2Lynx
+which worked to some degree at some point, but other than that I don't
+remember positive or negative reports in this department. Maybe proper
+documentation of the stack-internal APIs would already help embedded
+developers a lot. Furthermore, there may be question marks WRT
+interaction of the FireWire stack with architecture specific kernel code.
+
+But back to the subject matter: Clearly, Kristian concentrates on
+PCI/OHCI-1394 hardware at the moment. If embedded developers have
+specific requirements on the FireWire stack's design, they should IMO
+contribute with a list of requirements or maybe even with patches.
+-- 
+Stefan Richter
+-=====-=-==- ==-- --==-
+http://arcgraph.de/sr/
 
 
 
