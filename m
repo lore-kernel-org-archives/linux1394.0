@@ -1,62 +1,32 @@
-Message-ID: <4577344B.4020404@redhat.com>
-Date: Wed, 06 Dec 2006 16:21:15 -0500
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Message-ID: <4577314D.1060004@s5r6.in-berlin.de>
+Date: Wed, 06 Dec 2006 22:08:29 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/3] New firewire stack
-References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>		<20061205184921.GA5029@martell.zuzino.mipt.ru>		<4575FF08.2030100@redhat.com>
-	<1165383349.7443.78.camel@gullible>
-	<457685D1.1080501@s5r6.in-berlin.de>
-	<20061206114036.130470@gmx.net>
-	<4576B9CC.5060700@s5r6.in-berlin.de>
-In-Reply-To: <4576B9CC.5060700@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Subject: Re: [ANNOUNCE] New firewire stack
+References: <200612060034.kB60YnPE000349@turbo.physics.adelaide.edu.au>	<457678F8.5080503@s5r6.in-berlin.de>
+	<59ad55d30612061243x6bd2d226r486e857ecbe0231e@mail.gmail.com>
+In-Reply-To: <59ad55d30612061243x6bd2d226r486e857ecbe0231e@mail.gmail.com>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: adobriyan@gmail.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Alexander Neundorf <a.neundorf-work@gmx.net>, ben.collins@ubuntu.com
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Stefan Richter wrote:
-...
-> Another question is whether the stack-internal APIs are really fit for
-> non-OHCI chips. There is an unfinished low-level driver for GP2Lynx
-> which worked to some degree at some point, but other than that I don't
-> remember positive or negative reports in this department. Maybe proper
-> documentation of the stack-internal APIs would already help embedded
-> developers a lot. Furthermore, there may be question marks WRT
-> interaction of the FireWire stack with architecture specific kernel code.
+Kristian H=F8gsberg wrote:
+> If pressed, I think I could do a thin video1394 compatibility driver.
+> The iso api I'm providing is close to the video1394 ioctl API, and it
+> should be possible to translate the ioctls to work with the in-kernel
+> streaming infrastructure.  However, libdc1394 (the biggets video1394
+> user) has an ieee1394 abstraction layer (since they run on Mac OS X
+> too, now) so adding support for the new stack is probably better done
+> as a new libdc1394 iso backend.
 
-I think some of the problems with the current stack come from the fact that it 
-was originally written (by Andreas Bombe) for the PCILynx chipset, in other 
-words, *not* for the OHCI chipset.  The PCILynx chipset is a much lower level 
-chipset, it offloads much more to software.  For example, each self ID is 
-received as an individual packet, where the OHCI chipset receives these into a 
-special buffer and notifies software when it has received a consistent set of 
-packets.  The current stack has a callback for the host controller driver to 
-call once the bus reset phase starts, a callback for each received self ID and 
-a callback to indicate the end of the bus reset phase.
-
-In the new stack, the controller/core interface is more suited for the OHCI 
-controller.  The stack doens't go into a bus reset state, and all self IDs are 
-reported as an atomic event.  This makes the upper layers much simpler, suits 
-the OHCI controller better, and should only require a few lines extra code in 
-a PCILynx driver to buffer up the self IDs.  And it's arguably better to have 
-the PCILynx driver do this than have the OHCI controller split up and 
-otherwise atomic event.
-
-> But back to the subject matter: Clearly, Kristian concentrates on
-> PCI/OHCI-1394 hardware at the moment. If embedded developers have
-> specific requirements on the FireWire stack's design, they should IMO
-> contribute with a list of requirements or maybe even with patches.
-
-It's true that I'm developing for PCI+OHCI, but I've kept the controller/core 
-stack split that the old stack has, nothing outside the OHCI driver depends on 
-PCI (I'm using the generic DMA API).  I've shifted the abstraction level up a 
-bit for the controller interface, which makes sense in general, but also since 
-this is what every desktop or laptop out there has.  That said, I don't think 
-anything in the stack design will break for embedded/non-OHCI chipsets.
-
-cheers,
-Kristian
+Are there direct users of video1394? I've got the impression that people
+go through libdc1394 nowadays...
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- --=3D-=3D
+http://arcgraph.de/sr/
 
 
 
