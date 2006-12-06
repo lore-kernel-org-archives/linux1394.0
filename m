@@ -1,63 +1,34 @@
-Message-ID: <457743E5.4010109@redhat.com>
-Date: Wed, 06 Dec 2006 17:27:49 -0500
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Message-ID: <45773DCA.9050300@ai.sri.com>
+Date: Wed, 06 Dec 2006 14:01:46 -0800
+From: Kurt Konolige <konolige@AI.SRI.COM>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/3] New firewire stack
-References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
-	<20061205184921.GA5029@martell.zuzino.mipt.ru>
-	<4575FF08.2030100@redhat.com> <45768116.8040804@s5r6.in-berlin.de>
-In-Reply-To: <45768116.8040804@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Subject: Re: [ANNOUNCE] New firewire stack
+References: <200612060034.kB60YnPE000349@turbo.physics.adelaide.edu.au>	<457678F8.5080503@s5r6.in-berlin.de>	<59ad55d30612061243x6bd2d226r486e857ecbe0231e@mail.gmail.com>
+	<4577314D.1060004@s5r6.in-berlin.de>
+In-Reply-To: <4577314D.1060004@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Alexey Dobriyan <adobriyan@gmail.com>, linux-kernel@vger.kernel.org
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+
+Yes, we use video1394 for access to FW cameras.  Anything that's=20
+non-DCAM compliant would go directly through video1394.
+
+Cheers --Kurt
 
 Stefan Richter wrote:
-...
->> Another point is the various streaming drivers.  There used to be 5 different
->> userspace streaming APIs in the linux1394: raw1394, video1394, amdtp, dv1394
->> and rawiso.  Recently, amdtp (audio streaming) has been removed, since with
->> the rawiso interface, this can be done in userspace.  However the remaining 4
->> interfaces have slightly disjoint feature sets and can't really be phased out.
-> 
-> The old iso API of (lib)raw1394 has been marked deprecated and
-> undocumented in libraw1394's documentation for some time, and will go
-> away in 2007.
-> 
-> Dv1394 might go away in 2007 too if there is enough effort to move
-> high-profile users over to rawiso a.k.a. the current iso API of
-> (lib)raw1394.
-> 
-> I suppose video1394 might get a viable migration path with your new
-> driver, if you and interested developers put effort into development
-> (and help with deployment) of a proper replacement.
-
-As discussed on linux1394-devel, it may be possible to do a thin video1394 
-compatibility driver for this one, but since the biggest user of this 
-interface is libdc1394, it is probably better to just write a new iso 
-streaming backend for this library. libdc1394 already supports different 
-streaming backends.  For non-libdc1394 users of video1394, the interface I'm 
-providing is very close to the video1394 ioctl interface, so porting should be 
-easy enough.
-
->>  In the long run, supporting 4 different interfaces that does almost the same
->> thing isn't feasible.  The streaming interface in my new stack (only
->> transmission implemented at this point) can replace all of these interfaces.
-> 
-> You have to look at the matter not only from the POV of API design but
-> also of deployment and support.
-
-My POV here *is* about deployment and support, but from the kernel side of 
-things.  If you commit yourself to long time support for the firewire stack, 
-would you prefer 4 slightly different streaming drivers with different user 
-space interfaces, or just one userspace driver with one userspace interface, 
-that enables the 4 different types of streaming to be done in userspace?  The 
-design of the streaming interfaces have been focused on enabling all these 
-ad-hoc, in-kernel drivers to move to userspace, to make it feasible to 
-actually support the stack.
-
-Kristian
+> Kristian H=F8gsberg wrote:
+>> If pressed, I think I could do a thin video1394 compatibility driver.
+>> The iso api I'm providing is close to the video1394 ioctl API, and it
+>> should be possible to translate the ioctls to work with the in-kernel
+>> streaming infrastructure.  However, libdc1394 (the biggets video1394
+>> user) has an ieee1394 abstraction layer (since they run on Mac OS X
+>> too, now) so adding support for the new stack is probably better done
+>> as a new libdc1394 iso backend.
+>=20
+> Are there direct users of video1394? I've got the impression that people
+> go through libdc1394 nowadays...
 
 
 
