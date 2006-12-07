@@ -1,44 +1,38 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200612072235.kB7MZDX2032563@turbo.physics.adelaide.edu.au>
-Subject: Re: [ANNOUNCE] New firewire stack
-Date: Fri, 8 Dec 2006 09:05:12 +1030 (CST)
-In-Reply-To: <457858F5.9000805@monom.org> from "Daniel Wagner" at Dec 07,
-	2006 07:09:57 PM
+Message-ID: <45786F07.80400@s5r6.in-berlin.de>
+Date: Thu, 07 Dec 2006 20:44:07 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: iSight audio driver + csr1212.c patch
+References: <mailman.0.1165452724.10472.linux1394-devel@lists.sourceforge.net>
+	<8C871747-EAF5-4619-99C5-DFCD5C84257B@dyne.org>
+In-Reply-To: <8C871747-EAF5-4619-99C5-DFCD5C84257B@dyne.org>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daniel Wagner <wagi@monom.org>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, Jonathan Woithe <jwoithe@localhost>
+To: xant <xant@dyne.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-> > I don't think anything in freebob uses the iso IO stuff - we either use
-> > async read/write for register modifications or iso streaming for the actual
-> > audio data.  Pieter and Daniel would be in a better position to comment on
-> > this though since they are the ones who wrote the low-level management code
-> > in freebob.
+xant wrote:
+> During the last weeks I have worked on a linux driver to support the
+> audio unit included in the apple iSight firewire camera.
+> I've released code and some info regarding how to compile and use it at
+> the url: http://lisight.sourceforge.net .
 > 
-> The device discovering code from freebob uses raw1394_read, 
-> read1394_write from libraw1394 and avc1394_transaction_block2 from 
-> libavc1394 only. I don't see any problems to move to another interface. 
-> It's fairly simple.
-> 
-> The difficult part is the ISO streaming. Pieter has done most stuff 
-> there and knows therefore best.
+> I made it in kernel space, instead of using the raw1394 userspace
+> interface, because I needed an ALSA device to be created to let me access
+> the isight microphone from different applications.
+[...]
 
-The way things seem to be panning out it looks like libraw1394 will continue
-to be the kernel-userspace interface glue, so hopefully user-space
-applications like freebob won't need significant work to utilise the new
-stack.  Of course if they wish to use some of the new features (like the
-per-node API) some changes will be needed, but since these will possibly be
-extensions to the libraw1394 API even this shouldn't pose too great a
-problem.
+I just scrolled through your code. What are your and other people's
+opinion on submitting this driver for mainline Linux? It's less than 900
+lines of code, the TODO file is 4 lines. :-)
 
-> BTW, the per node thing is definitely a neat idea!
-
-Agreed.
-
-Regards
-  jonathan
+Needless to say, out-of-tree drivers are problematic to maintain and
+install.
+-- 
+Stefan Richter
+-=====-=-==- ==-- --===
+http://arcgraph.de/sr/
 
 
 
