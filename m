@@ -1,37 +1,32 @@
-Message-ID: <457858F5.9000805@monom.org>
-Date: Thu, 07 Dec 2006 19:09:57 +0100
-From: Daniel Wagner <wagi@monom.org>
+Message-ID: <45781F9A.6020903@s5r6.in-berlin.de>
+Date: Thu, 07 Dec 2006 15:05:14 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [ANNOUNCE] New firewire stack
-References: <200612062248.kB6Mm6YH014957@turbo.physics.adelaide.edu.au>
-In-Reply-To: <200612062248.kB6Mm6YH014957@turbo.physics.adelaide.edu.au>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>	<1165474007.20144.23.camel@pisces.mit.edu>
+	<4577F7C3.2070301@joow.be>
+In-Reply-To: <4577F7C3.2070301@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
+To: Pieter Palmers <pieterp@joow.be>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-> I don't think anything in freebob uses the iso IO stuff - we either use
-> async read/write for register modifications or iso streaming for the actual
-> audio data.  Pieter and Daniel would be in a better position to comment on
-> this though since they are the ones who wrote the low-level management code
-> in freebob.
+Pieter Palmers wrote:
+> David Moore wrote:
+>>For a new iso API, I suggest this:  In user space, there should be an
+>>abstract API for constructing an OHCI DMA program.  This API would
+>>generate a data structure that would then be provided to the kernel,
+>>where the actual DMA program is installed and run.
+...
+> vote++
 
-The device discovering code from freebob uses raw1394_read, 
-read1394_write from libraw1394 and avc1394_transaction_block2 from 
-libavc1394 only. I don't see any problems to move to another interface. 
-It's fairly simple.
-
-The difficult part is the ISO streaming. Pieter has done most stuff 
-there and knows therefore best.
-One of my point on wish list is though to get the best possible 
-performance :) I have the impression that the current stack uses too 
-many cpu cycles for streaming.
-
-BTW, the per node thing is definitely a neat idea!
-
-cheers,
-daniel
+I'm looking forward to the polls next year, when Kristian's stack is
+ready and we ask for when to pull the plug on dv1394 and video1394. ;-)
+-- 
+Stefan Richter
+-=====-=-==- ==-- --===
+http://arcgraph.de/sr/
 
 
 
