@@ -1,80 +1,55 @@
-Message-ID: <59ad55d30612090848nda83389t77262f858bfc7000@mail.gmail.com>
-Date: Sat, 9 Dec 2006 11:48:52 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [ANNOUNCE] New firewire stack
-In-Reply-To: <1165474007.20144.23.camel@pisces.mit.edu>
+Message-ID: <45798022.2090104@s5r6.in-berlin.de>
+Date: Fri, 08 Dec 2006 16:09:22 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
-	<1165474007.20144.23.camel@pisces.mit.edu>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: [PATCH 0/3] New firewire stack
+References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
+	<1165308400.2756.2.camel@localhost> <45758CB3.80701@redhat.com>
+	<20061205160530.GB6043@harddisk-recovery.com>
+	<20060712145650.GA4403@ucw.cz>
+In-Reply-To: <20060712145650.GA4403@ucw.cz>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Kristian H?gsberg <krh@redhat.com>, Erik Mouw <erik@harddisk-recovery.com>, Marcel Holtmann <marcel@holtmann.org>, Pavel Machek <pavel@ucw.cz>, linux-kernel@vger.kernel.org
 
-T24gMTIvNy8wNiwgRGF2aWQgTW9vcmUgPGRjbUBtaXQuZWR1PiB3cm90ZToKPiBPbiBUdWUsIDIw
-MDYtMTItMDUgYXQgMTA6NDYgLTA1MDAsIEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEkg
-bWVhbnQgdG8gQ2MgbGludXgxMzk0LWRldmVsIGFuZCBsaW51eDEzOTQtdXNlciBvbiB0aGlzIGFu
-bm91bmNlbWVudCwKPiA+IGJ1dCBpdCBzbGlwcGVkIG15IG1pbmQ6Cj4gPgo+ID4gICBodHRwOi8v
-bGttbC5vcmcvbGttbC8yMDA2LzEyLzUvNwo+ID4KPiA+IEl0J3MgYSBuZXcsIHNtYWxsIGZpcmV3
-aXJlIHN0YWNrLCB3cml0dGVuIHdpdGggZm9jdXMgb24gc2ltcGxpY2l0eSBhbmQKPiA+IGNvcnJl
-Y3RuZXNzLgo+Cj4gS3Jpc3RpYW4sCj4KPiBJJ20gb25lIG9mIHRoZSBkZXZlbG9wZXJzIG9mIGxp
-YmRjMTM5NCwgYW5kIEkgdGhpbmsgdGhhdCBhIGZyZXNoIHJld3JpdGUKPiBMaW51eCBmaXJld2ly
-ZSBkcml2ZXJzIGlzIG5vdCBhIGJhZCB0aGluZy4gIEkgaGF2ZSBzb21lIHRob3VnaHRzIGFib3V0
-Cj4gaXNvY2hyb25vdXMgdHJhbnNmZXJzIHRoYXQgSSB3YW50ZWQgdG8gc2hhcmUgd2l0aCB5b3U6
-CgpIaSBEYXZpZCwgZ29vZCB0byBoZWFyLiAgVGhlIHJlcXVpcmVtZW50cyBvZiBsaWJkYzEzOTQg
-YW5kIElJREMKY2FtZXJhcyBhcyB3ZWxsIGFzIGllYzYxODgzIHByb3RvY29scyBoYXZlIHByb3Zp
-ZGVkIGlucHV0IHRvIHRoZQpzdHJlYW1pbmcgQVBJIEknbSBidWlsZGluZyBpbiBteSBuZXcgc3Rh
-Y2suCgo+IFlvdSdyZSByaWdodCB0aGF0IHRoZXJlIGFyZSBhIGxvdCBvZiBkaWZmZXJlbnQgaW1w
-bGVtZW50YXRpb25zIG9mCj4gaXNvY2hyb25vdXMgdHJhbnNmZXIgY29kZSBzaXR0aW5nIGluIHRo
-ZSBrZXJuZWwgcmlnaHQgbm93LiAgVGhlIG1haW4KPiBjYXVzZSBvZiB0aGlzIChJTUhPKSBpcyB0
-aGF0IHRoZSBsaWJyYXcxMzk0IEFQSSBpcyBpbmFkZXF1YXRlIGZvciBtYW55Cj4gdHlwZXMgb2Yg
-aXNvIHRyYW5zZmVycy4gIFRoYXQgQVBJIGJhc2ljYWxseSByZXF1aXJlcyBvbmUgdG8gZG8gYSBj
-b3B5Cj4gZm9yIGV2ZXJ5IHJlY2VpdmVkIHBhY2tldCAtLSBkZWZlYXRpbmcgdGhlIHB1cnBvc2Ug
-b2YgT0hDSSdzCj4gc29waGlzdGljYXRlZCBETUEgZW5naW5lLgoKVGhhdCdzIGV4YWN0bHkgd2hh
-dCBJIGhhdmUgbm93LiAgSSd2ZSBvbmx5IGltbHBlbWVudGVkIHRoZQp0cmFuc21pc3Npb24gc2lk
-ZSBvZiB0aGluZ3MgZm9yIG5vdywgYnV0IEknbGwgZ2V0IHRvIHRoZSByZWNlcHRpb24Kc29vbi4g
-IEFzIEkgbWVudGlvbmVkIG9uIGEgbGlzdC1yZXBseSwgaGVyZSdzIGFuIGV4YW1wbGUgb2YgaG93
-IHRvIHVzZQp0aGUgdHJhbnNtaXNzaW9uIGZlYXR1cmU6CgpodHRwOi8vZ2l0d2ViLmZyZWVkZXNr
-dG9wLm9yZy8/cD11c2Vycy9rcmgvanVqdS5naXQ7YT1ibG9iO2g9NjZkOGU0ODE5OGI1YzY5NmUy
-YTE5NTMwZjg4MGUxOTNhMjNjYTM2ZDtoYj00NTEwOWVjYzA5MTI2YmVjMTAxZTAyYjZiZTg0MzM3
-MDFhMjJlNjgyO2Y9dGVzdC90ZXN0LWNkZXYuYwoKPiBGb3IgYSBuZXcgaXNvIEFQSSwgSSBzdWdn
-ZXN0IHRoaXM6ICBJbiB1c2VyIHNwYWNlLCB0aGVyZSBzaG91bGQgYmUgYW4KPiBhYnN0cmFjdCBB
-UEkgZm9yIGNvbnN0cnVjdGluZyBhbiBPSENJIERNQSBwcm9ncmFtLiAgVGhpcyBBUEkgd291bGQK
-PiBnZW5lcmF0ZSBhIGRhdGEgc3RydWN0dXJlIHRoYXQgd291bGQgdGhlbiBiZSBwcm92aWRlZCB0
-byB0aGUga2VybmVsLAo+IHdoZXJlIHRoZSBhY3R1YWwgRE1BIHByb2dyYW0gaXMgaW5zdGFsbGVk
-IGFuZCBydW4uICBNYWMgT1MgWCBpbXBsZW1lbnRzCj4gYW4gQVBJIGxpa2UgdGhpcyBmb3IgaXRz
-IGlzbyBzdXBwb3J0LCBhbmQgaXQgd29ya3MgZGVjZW50bHk6Cj4KPiBodHRwOi8vZGV2ZWxvcGVy
-LmFwcGxlLmNvbS9kb2N1bWVudGF0aW9uL0Rhcndpbi9SZWZlcmVuY2UvSU9LaXQvSU9GaXJlV2ly
-ZUxpYklzb2NoL0NsYXNzZXMvSU9GaXJlV2lyZU51RENMUG9vbEludGVyZmFjZS9pbmRleC5odG1s
-CgpZZWFoLCBzYXcgdGhhdCB5b3UgZ3V5cyBhZGRlZCBzdXBwb3J0IGZvciBNYWMgT1MgWCwgZ29v
-ZCB3b3JrLiAgSSdtCmhhcHB5IHRvIHNlZSB0aGlzLCBiZWNhdXNlIGl0IHNob3VsZCBtYWtlIGl0
-IGVhc2llciB0byBhZGQgYW5vdGhlcgpzdHJlYW1pbmcgYmFja2VuZCB0byBsaWJkYzEzOTQsIG5h
-bWVseSwgdGhlIG9uZSBJJ20gZGVzaWduaW5nIDopCgo+IElmIHRoaXMgYXBwcm9hY2ggd2FzIHRh
-a2VuLCBhIGxvdCBvZiB0aGUga2VybmVsIGNydWZ0IHN1Y2ggYXMgdmlkZW8xMzk0LAo+IGR2MTM5
-NCwgZXRjLiBjb3VsZCBhbGwgYmUgbW92ZWQgaW50byB1c2VyIHNwYWNlIHdoZXJlIHRoZXkgYmVs
-b25nLiAgSXQKPiBsb29rcyBsaWtlIHlvdSBhcmUgcGxhbm5pbmcgdG8gZ28gaW4gdGhpcyBkaXJl
-Y3Rpb24sIGFuZCBJIGp1c3Qgd2FudGVkCj4gdG8gdm9pY2UgbXkgc3VwcG9ydC4KCkV4YWN0bHks
-IHRoYXQncyBteSBnb2FsLiAgUHJvdmlkZSBhIGlzbyBzdHJlYW1pbmcgQVBJIHRoYXQgaGFzIGVu
-b3VnaApmZWF0dXJlcyB0aGF0IHdlIGNhbiBnZXQgcmlkIG9mIGFsbCB0aGUgYWQtaG9jIGluLWtl
-cm5lbCBkcml2ZXJzLgoKPiBBIHNlY29uZCBtYWpvciBzaG9ydGNvbWluZyBvZiB0aGUgY3VycmVu
-dCBBUEkgaGFzIHRvIGRvIHdpdGggSVJNCj4gYWxsb2NhdGlvbi4gIFJpZ2h0IG5vdywgaWYgYSBw
-cm9ncmFtIGFsbG9jYXRlcyBhbiBJU08gY2hhbm5lbCBhbmQKPiBiYW5kd2lkdGgsIGFuZCB0aGUg
-cHJvZ3JhbSBzaHV0cyBkb3duIHVuY2xlYW5seSwgdGhvc2UgcmVzb3VyY2VzIHdpbGwKPiByZW1h
-aW4gYWxsb2NhdGVkIHVubGVzcyBmb3JjaWJseSByZW1vdmVkIGxhdGVyLiAgSSdkIGxpa2UgdGhl
-IGtlcm5lbCB0bwo+IHByb3ZpZGUgdGhlc2UgSVJNIGFsbG9jYXRpb24gZnVuY3Rpb25zIHRvIGFw
-cGxpY2F0aW9ucywgc28gdGhhdCBpZiB0aGUKPiBhcHBsaWNhdGlvbiBkaWVzLCB0aGUga2VybmVs
-IHdpbGwgbWFrZSBzdXJlIHRoYXQgdGhlIHJlc291cmNlcyBhcmUgZnJlZWQKPiBvbiB0aGUgYXBw
-bGljYXRpb24ncyBiZWhhbGYuCgpJJ3ZlIGJlZW4gdGhpbmtpbmcgYWJvdXQgdGhpcyB0b28sIGFu
-ZCBJIGFsc28gdGhpbmsgdGhpcyBpcyBzb21ldGhpbmcKd2UgbWF5IG5lZWQgdG8gaGFuZGxlIGlu
-IHRoZSBrZXJuZWwuICBPbiB0aGUgb3RoZXIgaGFuZCwgaWYgdGhlIGtlcm5lbApqdXN0IGlzc3Vl
-ZCBhIGJ1cyByZXNldCB3aGVuIGFuIGFwcGxpY2F0aW9uIHJlbGVhc2VkIHRoZSBkZXZpY2UKaGFu
-ZGxlLCB0aG9zZSByZXNvdXJjZXMgd291bGQgYmUgZnJlZWQgYXV0b21hdGljYWxseS4KCj4gVGhh
-bmtzIGFnYWluIGZvciB5b3VyIGVmZm9ydHMgYW5kIEkgaG9wZSBzb21lIG9mIHRoZXNlIGltcHJv
-dmVtZW50cyBjYW4KPiBiZSBpbXBsZW1lbnRlZCBpbiB5b3VyIG5ldyBkcml2ZXIuCgpHb29kIHRv
-IGhlYXIgZnJvbSB5b3UsIGFuZCBhcyB5b3UgY2FuIHNlZSwgSSBoYXZlIG1vc3Qgb2YgdGhlc2Ug
-aWRlYXMKb24gdGhlIHJvYWRtYXAgYWxyZWFkeSA6KQoKdGhhbmtzLApLcmlzdGlhbgo=
+Pavel Machek wrote at linux-kernel:
+> On Tue 05-12-06 17:05:30, Erik Mouw wrote:
+>> On Tue, Dec 05, 2006 at 10:13:55AM -0500, Kristian H?gsberg wrote:
+>> > Marcel Holtmann wrote:
+>> > >can you please use drivers/firewire/ if you want to start clean or
+>> > >aiming at replacing drivers/ieee1394/. Using "fw" as an abbreviation in
+>> > >the directory path is not really helpful.
+>> > 
+>> > Yes, that's probably a better idea.  Do you see a problem with using fw_* 
+>> > as a prefix in the code though?  I don't see anybody using that prefix, but 
+>> > Stefan pointed out to me that it's often used to abbreviate firmware too.
+>> 
+>> So what about fiwi_*? If that's too close to wifi_*, try frwr_.
+> 
+> Ugly, but fwire could be acceptable.
+
+How about this:
+Let's let Kristian continue to work with his chosen fw_ prefix until his
+drivers are ready to be pulled in (into the linux1394 repo and -mm),
+then make a decision about prefixes. It's mostly a matter of running sed
+over the files.
+
+One thing is for sure, the fw_ prefix is not too well suited to stay
+if/when Kristian's code is pushed to mainline. During a switch period,
+we could e.g. replace the old stack's prefixes by hpsb1_ (as the 1st
+generation of FireWire kernel APIs) or whatever and replace Kristian's
+prefixes by hpsb_. I would actually like fw_ most (if it wasn't so
+overloaded and already used in other contexts) and the author's decision
+should be honored too.
+
+Regarding the directory name, I favor to stick everything into
+drivers/ieee1394 even if it could get crowded during a transition period.
+-- 
+Stefan Richter
+-=====-=-==- ==-- -=---
+http://arcgraph.de/sr/
+
 
 
