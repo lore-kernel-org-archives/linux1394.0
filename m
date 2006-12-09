@@ -1,55 +1,82 @@
-Message-ID: <59ad55d30612091144s8356d7dw7c68530238ac79e7@mail.gmail.com>
-Date: Sat, 9 Dec 2006 14:44:49 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 0/3] New firewire stack
-In-Reply-To: <45798022.2090104@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>
-	<1165308400.2756.2.camel@localhost> <45758CB3.80701@redhat.com>
-	<20061205160530.GB6043@harddisk-recovery.com>
-	<20060712145650.GA4403@ucw.cz> <45798022.2090104@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: [ANNOUNCE] New firewire stack
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <59ad55d30612090945j6ce88f50pd7fd3625eb198f77@mail.gmail.com>
+References: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>
+	<59ad55d30612061056t692284c8k4496d223048a69a8@mail.gmail.com>
+	<4577F66D.3080509@joow.be>
+	<59ad55d30612090945j6ce88f50pd7fd3625eb198f77@mail.gmail.com>
+Date: Sat, 09 Dec 2006 14:14:39 -0500
+Message-Id: <1165691679.12718.13.camel@virgo.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian H?gsberg <krh@redhat.com>, Marcel Holtmann <marcel@holtmann.org>, linux-kernel@vger.kernel.org, Pavel Machek <pavel@ucw.cz>, Erik Mouw <erik@harddisk-recovery.com>, linux1394-devel@lists.sourceforge.net
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-On 12/8/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Pavel Machek wrote at linux-kernel:
-> > On Tue 05-12-06 17:05:30, Erik Mouw wrote:
-> >> On Tue, Dec 05, 2006 at 10:13:55AM -0500, Kristian H?gsberg wrote:
-> >> > Marcel Holtmann wrote:
-> >> > >can you please use drivers/firewire/ if you want to start clean or
-> >> > >aiming at replacing drivers/ieee1394/. Using "fw" as an abbreviation in
-> >> > >the directory path is not really helpful.
-> >> >
-> >> > Yes, that's probably a better idea.  Do you see a problem with using fw_*
-> >> > as a prefix in the code though?  I don't see anybody using that prefix, but
-> >> > Stefan pointed out to me that it's often used to abbreviate firmware too.
-> >>
-> >> So what about fiwi_*? If that's too close to wifi_*, try frwr_.
-> >
-> > Ugly, but fwire could be acceptable.
->
-> How about this:
-> Let's let Kristian continue to work with his chosen fw_ prefix until his
-> drivers are ready to be pulled in (into the linux1394 repo and -mm),
-> then make a decision about prefixes. It's mostly a matter of running sed
-> over the files.
+On Sat, 2006-12-09 at 12:45 -0500, Kristian H=C3=B8gsberg wrote:
+> > Some things I can easily recall:
+> > - OHCI supports a receive mode where you can receive a fixed leading
+> > part of the packets into one buffer, and the remaining part into another
+> > one. This would be great to have available, because that allows to
+> > receive the iec61883 headers separate from the payload. Freebob
+> > currently performs this operation in software.
+>=20
+> Yep, this is the DUALBUFFER mode.  I plan to use this for all iso
+> receive operations, including the "just-strip-the-ieee1394-header"
+> mode that video1394 uses.  What I'm thinking here is that userspace
+> configures iso receive by specifying how many header quadlets it wants
+> the DMA to split off.  Then, by reading from the fd, userspace will
+> get the stripped headers, cycle receive time and pointer into the
+> mmap()'ed payload buffer for each packet that was receive since last
+> read.
 
-Yeah, I'm not changing it just yet, but I'm not too attached to fw_
-and I think that ieee1394_ will work better.  The modutil tools
-already use ieee1394 for device_id tables.
+That sounds great to me.  Just make sure userspace can instruct when
+interrupts should be fired.  Some applications may want interrupts fired
+at the beginning of a "chunk" and some may want interrupts fired at the
+end, or anywhere in between.  Firing an interrupt for every ISO packet
+is undesirable of course.
 
-> Regarding the directory name, I favor to stick everything into
-> drivers/ieee1394 even if it could get crowded during a transition period.
+> > - For synchronisation purposes it would be nice to have more accurate
+> > information on the exact time of arrival of a packet.
+>=20
+> Do you just want the cycle time?  I thought the raw iso api provided that=
+...
+>=20
 
-Yeah, if we're going with the ieee1394 prefix, it'd make the most
-sense if the files live in drivers/ieee1394.
+Two things:
 
-Kristian
+If I'm not mistaken, I think libraw1394 at present requires an async
+write and read to get the cycle time.  It would be nice if it was read
+directly from the kernel.
+
+Secondly, there is currently no function that reads the cycle time and
+system time simultaneously so that they are synchronized.  It would be
+great if such a function existed so we could discover the exact receive
+time of an ISO packet and express it as a system time with microsecond
+accuracy.
+
+> > - The current rawiso interface makes it very difficult to control the
+> > number of packets that are received before userspace is notified. It
+> > requires very carefull setting of the buffer sizes and maxpacket sizes.
+>=20
+> Do you have a good suggestion of how such an interface might look?
+> I've been thinking about an interface where you write a small packet
+> info structure per packet you expect to receive.  This struct would
+> include info about wether or not you want an interrupt, maybe the
+> number of header quadlets to strip (as a per-packet property) and
+> where to put the payload.  But I think that's too awkward to work
+> with...
+
+That's exactly what Mac OS does, and it works well, although admittedly
+it can be cumbersome to instantiate several thousand of said info
+structures.  A good simplification would be to optimize the common case
+of N packets in a row with the same info structure being put into a
+buffer sequentially.  That N-run would only require a single info
+structure.
+
+-David
+
 
 
 
