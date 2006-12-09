@@ -1,82 +1,50 @@
+Message-ID: <59ad55d30612091115p164e48c4rc5de303e2ad9a0f3@mail.gmail.com>
+Date: Sat, 9 Dec 2006 14:15:31 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [ANNOUNCE] New firewire stack
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30612090945j6ce88f50pd7fd3625eb198f77@mail.gmail.com>
-References: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>
-	<59ad55d30612061056t692284c8k4496d223048a69a8@mail.gmail.com>
-	<4577F66D.3080509@joow.be>
-	<59ad55d30612090945j6ce88f50pd7fd3625eb198f77@mail.gmail.com>
-Date: Sat, 09 Dec 2006 14:14:39 -0500
-Message-Id: <1165691679.12718.13.camel@virgo.csail.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <457858F5.9000805@monom.org>
+MIME-Version: 1.0
+References: <200612062248.kB6Mm6YH014957@turbo.physics.adelaide.edu.au>
+	<457858F5.9000805@monom.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Daniel Wagner <wagi@monom.org>
+Cc: mhaenel@baumeroptronic.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de, Jonathan Woithe <jwoithe@localhost>
 
-On Sat, 2006-12-09 at 12:45 -0500, Kristian H=C3=B8gsberg wrote:
-> > Some things I can easily recall:
-> > - OHCI supports a receive mode where you can receive a fixed leading
-> > part of the packets into one buffer, and the remaining part into another
-> > one. This would be great to have available, because that allows to
-> > receive the iec61883 headers separate from the payload. Freebob
-> > currently performs this operation in software.
->=20
-> Yep, this is the DUALBUFFER mode.  I plan to use this for all iso
-> receive operations, including the "just-strip-the-ieee1394-header"
-> mode that video1394 uses.  What I'm thinking here is that userspace
-> configures iso receive by specifying how many header quadlets it wants
-> the DMA to split off.  Then, by reading from the fd, userspace will
-> get the stripped headers, cycle receive time and pointer into the
-> mmap()'ed payload buffer for each packet that was receive since last
-> read.
-
-That sounds great to me.  Just make sure userspace can instruct when
-interrupts should be fired.  Some applications may want interrupts fired
-at the beginning of a "chunk" and some may want interrupts fired at the
-end, or anywhere in between.  Firing an interrupt for every ISO packet
-is undesirable of course.
-
-> > - For synchronisation purposes it would be nice to have more accurate
-> > information on the exact time of arrival of a packet.
->=20
-> Do you just want the cycle time?  I thought the raw iso api provided that=
+On 12/7/06, Daniel Wagner <wagi@monom.org> wrote:
 ...
->=20
+> The device discovering code from freebob uses raw1394_read,
+> read1394_write from libraw1394 and avc1394_transaction_block2 from
+> libavc1394 only. I don't see any problems to move to another interface.
+> It's fairly simple.
 
-Two things:
+Yeah, I looked that part of freebob, it's mostly contained in a couple
+of files.  A straight port would just use a readdir on /dev and
+possibly inotify to discover new nodes.  Or maybe HAL.  Instead of
+reading the config rom using raw1394_read, use the ioctl that returns
+the kernels cached version of the devices config rom.  From there on,
+the rest of freebob should basically just work, including the rom
+parsing code.
 
-If I'm not mistaken, I think libraw1394 at present requires an async
-write and read to get the cycle time.  It would be nice if it was read
-directly from the kernel.
+> The difficult part is the ISO streaming. Pieter has done most stuff
+> there and knows therefore best.
+> One of my point on wish list is though to get the best possible
+> performance :) I have the impression that the current stack uses too
+> many cpu cycles for streaming.
 
-Secondly, there is currently no function that reads the cycle time and
-system time simultaneously so that they are synchronized.  It would be
-great if such a function existed so we could discover the exact receive
-time of an ISO packet and express it as a system time with microsecond
-accuracy.
+Well, with audio you have to touch every sample to prepend the
+per-sample header bits, but the streaming driver should definitely
+ease the load by prepending/stripping the cip headers.
 
-> > - The current rawiso interface makes it very difficult to control the
-> > number of packets that are received before userspace is notified. It
-> > requires very carefull setting of the buffer sizes and maxpacket sizes.
->=20
-> Do you have a good suggestion of how such an interface might look?
-> I've been thinking about an interface where you write a small packet
-> info structure per packet you expect to receive.  This struct would
-> include info about wether or not you want an interrupt, maybe the
-> number of header quadlets to strip (as a per-packet property) and
-> where to put the payload.  But I think that's too awkward to work
-> with...
+> BTW, the per node thing is definitely a neat idea!
 
-That's exactly what Mac OS does, and it works well, although admittedly
-it can be cumbersome to instantiate several thousand of said info
-structures.  A good simplification would be to optimize the common case
-of N packets in a row with the same info structure being put into a
-buffer sequentially.  That N-run would only require a single info
-structure.
+Great, yeah, I think it should be really useful.
 
--David
-
+cheers,
+Kristian
 
 
 
