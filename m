@@ -1,48 +1,31 @@
-Message-ID: <457B5B26.9000403@ai.sri.com>
-Date: Sat, 09 Dec 2006 16:56:06 -0800
-From: Kurt Konolige <konolige@AI.SRI.COM>
+Message-ID: <457B3E01.4040807@s5r6.in-berlin.de>
+Date: Sat, 09 Dec 2006 23:51:45 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [ANNOUNCE] New firewire stack
-References: <200612060034.kB60YnPE000349@turbo.physics.adelaide.edu.au>	<457678F8.5080503@s5r6.in-berlin.de>	<59ad55d30612061243x6bd2d226r486e857ecbe0231e@mail.gmail.com>	<4577314D.1060004@s5r6.in-berlin.de>
-	<45773DCA.9050300@ai.sri.com>
-	<59ad55d30612091024k70dc3341qcdce79a7786034@mail.gmail.com>
-In-Reply-To: <59ad55d30612091024k70dc3341qcdce79a7786034@mail.gmail.com>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: [PATCH 0/3] New firewire stack
+References: <20061205052229.7213.38194.stgit@dinky.boston.redhat.com>	
+	<1165308400.2756.2.camel@localhost> <45758CB3.80701@redhat.com>	
+	<20061205160530.GB6043@harddisk-recovery.com>	
+	<20060712145650.GA4403@ucw.cz> <45798022.2090104@s5r6.in-berlin.de>
+	<1165701104.1103.159.camel@localhost.localdomain>
+In-Reply-To: <1165701104.1103.159.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: mhaenel@baumeroptronic.de, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+Cc: Kristian H?gsberg <krh@redhat.com>, Marcel Holtmann <marcel@holtmann.org>, linux-kernel@vger.kernel.org, Pavel Machek <pavel@ucw.cz>, Erik Mouw <erik@harddisk-recovery.com>, linux1394-devel@lists.sourceforge.net
 
-They're stereo video devices (www.videredesign.com).  I'm just not very=20
-familiar with libdc, although I know some people use it to access our=20
-devices.  My understanding is that it uses video1394 for DMA access to=20
-video receive, which is fine, as long as it exposes all of the=20
-functionality of video1394.
+Benjamin Herrenschmidt wrote:
+> One of the problems with hpsb_ is that it's a total pain to type
+> and doesn't mean anything at first sight :-)
 
-Cheers --Kurt
-
-Kristian H=F8gsberg wrote:
-> On 12/6/06, Kurt Konolige <konolige@ai.sri.com> wrote:
->> Yes, we use video1394 for access to FW cameras.  Anything that's
->> non-DCAM compliant would go directly through video1394.
->=20
-> What kind of devices are these and what applications are using
-> video1394 directly?
->=20
-> thanks,
-> Kristian
->=20
-> -------------------------------------------------------------------------
-> Take Surveys. Earn Cash. Influence the Future of IT
-> Join SourceForge.net's Techsay panel and you'll get the chance to share y=
-our
-> opinions on IT & business topics through brief surveys - and earn cash
-> http://www.techsay.com/default.php?page=3Djoin.php&p=3Dsourceforge&CID=3D=
-DEVDEV
-> _______________________________________________
-> mailing list linux1394-devel@lists.sourceforge.net
-> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
->=20
+Both prevent that other people snatch this prefix from us. Also, only
+people who can recite the meaning of that acronym when asleep are
+permitted to call hpsb_ functions in their code. :-)
+-- 
+Stefan Richter
+-=====-=-==- ==-- -=--=
+http://arcgraph.de/sr/
 
 
 
