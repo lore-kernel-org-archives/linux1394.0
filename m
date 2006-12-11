@@ -1,83 +1,100 @@
-Message-ID: <e6babb600612130630y341aaadehb0436ade65ea6f7d@mail.gmail.com>
-Date: Wed, 13 Dec 2006 07:30:12 -0700
-From: "Robert Crocombe" <rcrocomb@gmail.com>
-Subject: Re: isochronous receives?
-In-Reply-To: <DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
+Message-ID: <457D999C.50904@s5r6.in-berlin.de>
+Date: Mon, 11 Dec 2006 18:47:08 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <AccTUZEOi7v6J84+R+eLGKj8lA2txQAz+0pA>
-	<DD2010E58E069B40886650EE617FCC0CBA8EC9@digeo-mail1.digeo.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [ANNOUNCE] New firewire stack
+References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
+	<20061211124826.GB555@ingate.macqel.be>
+In-Reply-To: <20061211124826.GB555@ingate.macqel.be>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Keith Curtis <Keith.Curtis@digeo.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
+To: Philippe De Muyter <phdm@localhost>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-On 11/29/06, Keith Curtis <Keith.Curtis@digeo.com> wrote:
-> I never resolved the problem. I turned on the excessive debugging output, but it
-> didn't print out info about receiving packets or interrupts. My test
-> app claimed there were no packets received although the bus analyzer
-> showed lots of packets going by.
+Philippe De Muyter wrote:
+> Subject: valgrind and raw1394
+> To: linux1394-devel@lists.sourceforge.net
+> Date: Thu, 26 Jan 2006 09:22:48 +0100 (CET)
+[...]
+> First, here is what valgrind said :
+> 
+> ==6205== Conditional jump or move depends on uninitialised value(s)
+> ==6205==    at 0x1C214262: GetConfigROMTaggedRegister (dc1394_control.c:740)
+> ==6205==    by 0x1C214D63: dc1394_get_camera_info (dc1394_control.c:1234)
+> ==6205==    by 0x1C2143D1: dc1394_get_camera_nodes (dc1394_control.c:803)
+> 
+> Actually, the "uninitialised" value, was a value obtained by `raw1394_read'.
+> 
+> When one looks at the source of `raw1394_read', one sees that libraw1394
+> effectively does not read into the `buffer' parameter and does not assign
+> any value to the `buffer' parameter of raw_read.
 
-Well, I figured it out, finally.  Thankfully (in a way...), it was my
-code: I was setting the tag to -1 in a certain spot (which indicates
-that you want to see all packets, regardless of their tag), but
-unhelpfully changing it to 0 before calling raw1394_iso_recv_start...
+Of course it does not. AFAIR (I am too lazy to check the details in the
+raw1394 driver code), the raw1394 kernel driver copies the contents of a
+kernel-internal DMA buffer to the userspace buffer --- after the
+transaction and DMA finished.
 
-...dangit, though.  Looking at the data stream, the tag *is* zero.
+> So valgrind is right.
 
-Stefan, isn't the line:
+Not entirely, see below.
 
-        /* match on specified tags */
-        contextMatch = tag_mask << 28;
+> Actually. the `buffer' is filled INDIRECTLY by a `read' system-call !!!!!
+> I explain : the system call
+> 
+> 	if (read(handle->fd, &req, sizeof(req)) < 0)
+> 
+> at libraw1394-1.2.0/src/eventloop.c:40
+> 
+> does not only fill `req', but fills also an unrelated buffer whose address
+> was given in a previous `write' system-call !!!
 
-in ohci_iso_recv_start() wrong?  The register looks to work like this.
- The tag field is two bits.
+The write system call tells the kernel to initiate the transaction, and
+how to carry it out. The read system call blocks until the local
+hardware got the response from the remote hardware and the kernel copied
+that response into the userspace buffer.
 
-if you want to match on 11b, then set bit tag3 (bit 31)
-if you want to match on 10b, then set bit tag2 (bit 30)
-if you want to match on 01b, then set bit tag1 (bit 29)
-if you want to match on 00b, then set bit tag0 (bit 28)
+In a way, neither the write system call nor the read system call fill in
+the buffer. (OK, I'm not sure if the copy-to-user operation is perhaps
+done in the context of the process which does the read system call; but
+it's not really important.) There is a desired side-effect happening
+alongside the write()/read() pair.
 
-Which makes the shift obviously wrong.  Passing in '3' to match on tag
-11b will have you instead set bits 29 and 28, and you will match on
-01b and 00b.  Passing in '0' will completely bone you: no bits will be
-turned on.  Passing in '-1' to match all bits does work, though.
-You'd have to know to pass in 0x8 to match for tag 11b, which is a
-skosh counterintuitive and probably not what was intended.
+I can't tell whether this violates any established semantics of the
+read() system call. Is it forbidden for read() to have a side-effect?
+You have to deal with DMA somehow.
 
-Here's my crap patch.  It appears to Work For Me(tm).
+...
+> Below is a temporary hack to calm valgrind.
+...
+> +++ libraw1394-1.2.0/src/readwrite.c	2006-01-26 09:00:17.000000000 +0100
+> @@ -47,6 +47,17 @@
+...
+> +	memset(buffer, 0, length);
 
---- ohci1394.c  2006-12-04 16:52:10.916044780 -0700
-+++ modified_ohci1394.c 2006-12-13 07:22:07.613917511 -0700
-@@ -1491,7 +1491,18 @@
-        reg_write(recv->ohci, recv->ContextControlSet, command);
+Initialization is unnecessary and ineffective, apart from blinding
+valgrind. You shut valgrind up but you don't fix what valgrind is trying
+to point out in a misleading wording. (Because as it is, valgrind can't
+know better to choose a correct wording.) The fix is that an application
+program has to treat the contents of the buffer as external input, i.e.
+check the validity of the buffer. The checks have to happen if and when
+raw1394_read finished successfully, and the kind of checks are specific
+to the protocol and application. Valgrind should rather be made aware
+that the buffer is "volatile" memory.
 
-        /* match on specified tags */
--       contextMatch = tag_mask << 28;
-+        switch (tag_mask)
-+        {
-+       case -1: contextMatch = tag_mask << 28; break;
-+       case 0: contextMatch = (1 << 28); break;
-+       case 1: contextMatch = (1 << 29); break;
-+       case 2: contextMatch = (1 << 30); break;
-+       case 3: contextMatch = (1 << 31); break;
-+       default:
-+               DBGMSG("Invalid tag_mask %0x, matching all tags",tag_mask);
-+               contextMatch = tag_mask << 28;
-+               break;
-+       }
+I suppose I am telling you nothing new.
 
-        if (iso->channel == -1) {
-                /* enable multichannel reception */
-
-
-So nevermind.  I'm totally vindicated and my code is, as always,
-flawless.  Cough.
-
+Nevertheless, I too am curious if/how Kristian wants to take a different
+approach. AFAIR of his announcements, he wants to use memory mapped
+buffers, i.e. get rid of a memory copy. But this will not change the
+situation regarding the volatility of the buffer per se --- only the
+copy-to-user gets out of the picture. If so, then valgrind might be
+doubly confused since instead of the CPU, the host controller device
+writes to the buffer.
 -- 
-Robert Crocombe
-rcrocomb@gmail.com
+Stefan Richter
+-=====-=-==- ==-- -=-==
+http://arcgraph.de/sr/
 
 
 
