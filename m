@@ -1,43 +1,48 @@
-Message-ID: <457D2FA3.3060608@s5r6.in-berlin.de>
-Date: Mon, 11 Dec 2006 11:14:59 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Mon, 11 Dec 2006 08:50:07 +0100
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+In-Reply-To: <457B3AAE.60203@s5r6.in-berlin.de>
+Message-ID: <20061211075007.45560@gmx.net>
 MIME-Version: 1.0
-Subject: Re: iso resource allocation (was Re: [ANNOUNCE] New firewire stack)
-References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>	<1165474007.20144.23.camel@pisces.mit.edu>	<59ad55d30612090848nda83389t77262f858bfc7000@mail.gmail.com>
-	<457B3AAE.60203@s5r6.in-berlin.de> <20061211075007.45560@gmx.net>
-In-Reply-To: <20061211075007.45560@gmx.net>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
+	<1165474007.20144.23.camel@pisces.mit.edu>
+	<59ad55d30612090848nda83389t77262f858bfc7000@mail.gmail.com> 
+	<457B3AAE.60203@s5r6.in-berlin.de>
+Subject: Re:  iso resource allocation (was Re: [ANNOUNCE] New firewire stack)
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alexander Neundorf <a.neundorf-work@gmx.net>
-Cc: krh@bitplanet.net, dcm@mit.edu, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, krh@bitplanet.net
+Cc: dcm@mit.edu, linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Alexander Neundorf wrote:
-> Von: Stefan Richter <stefanr@s5r6.in-berlin.de>
-...
->> IMO bus resets should only be issued
->>  - if the local ROM was changed,
->>  - if the local node is bus manager or IRM and has to issue the bus
->>    reset in this role as mandated by the spec.
-...
-> AFAIK e.g. on OS X a bus reset is issued whenever an application which
-> uses firewire exits. So they seem to handle it this way.
 
-There is no reason to copy such a disruptive and uncooperative behavior.
-We don't want to limit our stack to desktop/ home user applications
-where a bus reset now and then perhaps magically "fixes" issues with
-application shutdown. If people run buggy programs which do not
-deallocate iso resources or do not properly shutdown whatever protocol
-they run, or if they have buggy consumer devices which are brought to
-reason by such crude measures as a bus reset, then they can always plug
-the cable out and in. But please don't introduce such wrong behavior
-into our drivers or low-level libraries as a "standard" --- after all
-those years we gradually made the stack more and more spec-compliant and
-cooperative.
+Von: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+> Kristian Høgsberg wrote:
+> > On 12/7/06, David Moore <dcm@mit.edu> wrote:
+...
+> > I've been thinking about this too, and I also think this is something
+> > we may need to handle in the kernel.  On the other hand, if the kernel
+> > just issued a bus reset when an application released the device
+> > handle, those resources would be freed automatically.
+> 
+> IMO bus resets should only be issued
+>  - if the local ROM was changed,
+>  - if the local node is bus manager or IRM and has to issue the bus
+>    reset in this role as mandated by the spec.
+> 
+> *If* you are going to centralize _resource allocation_, then centralize
+> also _resource re-allocation_ and _de-allocation_. But don't misuse
+> bus resets as a shortcut iso resource deallocation. That would be very
+> uncooperative.
+
+AFAIK e.g. on OS X a bus reset is issued whenever an application which uses firewire exits. So they seem to handle it this way.
+
+Bye
+Alex
+
 -- 
-Stefan Richter
--=====-=-==- ==-- -=-==
-http://arcgraph.de/sr/
+"Ein Herz für Kinder" - Ihre Spende hilft! Aktion: www.deutschlandsegelt.de
+Unser Dankeschön: Ihr Name auf dem Segel der 1. deutschen America's Cup-Yacht!
 
 
 
