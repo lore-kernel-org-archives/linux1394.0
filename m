@@ -1,63 +1,61 @@
-Message-ID: <4585E967.6000706@s5r6.in-berlin.de>
-Date: Mon, 18 Dec 2006 02:05:43 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Sun, 17 Dec 2006 18:34:59 -0500
+From: Gene Heskett <gene.heskett@verizon.net>
 Subject: Re: ieee1394 in 2.6.20-rc1 (was Re: Linux 2.6.20-rc1)
+In-reply-to: <4585A6C3.6010107@s5r6.in-berlin.de>
+Message-id: <200612171834.59624.gene.heskett@verizon.net>
+MIME-version: 1.0
 References: <Pine.LNX.4.64.0612131744290.5718@woody.osdl.org>
 	<200612171404.56278.gene.heskett@verizon.net>
 	<4585A6C3.6010107@s5r6.in-berlin.de>
-	<200612171834.59624.gene.heskett@verizon.net>
-In-Reply-To: <200612171834.59624.gene.heskett@verizon.net>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-type: text/plain; charset=us-ascii
+Content-transfer-encoding: 7bit
+Content-disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Gene Heskett <gene.heskett@verizon.net>
-Cc: Linus Torvalds <torvalds@osdl.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux-kernel@vger.kernel.org
+Cc: Linus Torvalds <torvalds@osdl.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Gene Heskett wrote:
-> The camera has been turned back off, but yes, it works absolutely normally 
-> now.  With no dv1394 in memory!
-> 
-> Then with the camera on and kino controlling it:
-> [root@coyote ~]# lsmod|grep 1394
-> raw1394                32264  4
-> ohci1394               39088  0
-> ieee1394              305624  2 raw1394,ohci1394
-> 
-> So we still don't appear to have any use of/for ohci1394.  What the heck 
-> is it supposed to be doing?
+On Sunday 17 December 2006 15:21, Stefan Richter wrote:
+[...]
+>What if you prevent dv1394 from ever being loaded, or don't build it in
+>the first place? CONFIG_IEEE1394_DV1394=n
 
-What's missing in our implementation is that the use count of ohci1394
-goes up too once a "high-level driver" uses resources of a host driven
-by ohci1394.
+How about '# CONFIG_IEEE1394_DV1394 is not set'?
 
-The FireWire stack has three layers: Low level (ohci1394 and pcilynx;
-control the host bus adapter), mid level (the ieee1394 core) and high
-level (protocol drivers: dv1394, eth1394, sbp2, video1394; and the
-multi-purpose bridge to userspace: raw1394). The mid level is supposed
-to isolate high-level drivers from hardware-specific drivers.
+Hand edited the .config and fired off my makeit script, which does it all 
+& rebooted.
 
-However dv1394 and video1394 break this architecture. Parts of them
-access ohci1394 directly. And in practice, sbp2 indirectly breaks this
-architecture too because it never got decent DMA mapping implemented,
-and what it got in this department bitrotted to a degree that it is
-currently not really usable with pcilynx. (AFAIK, I don't have a PCILynx
-controller.)
+[root@coyote ~]# lsmod|grep 1394
+raw1394                32264  0
+ohci1394               39088  0
+ieee1394              305624  2 raw1394,ohci1394
 
-BTW, sbp2 had the same problem with missing use count of ohci1394 too
-until Linux < 2.6.17. But it's a little bit harder to get right in raw1394.
+The camera has been turned back off, but yes, it works absolutely normally 
+now.  With no dv1394 in memory!
 
-> Now, do I need dv1394 to do the export if I were to want to re-write the 
-> edited video back to the tape in the camera?
+Then with the camera on and kino controlling it:
+[root@coyote ~]# lsmod|grep 1394
+raw1394                32264  4
+ohci1394               39088  0
+ieee1394              305624  2 raw1394,ohci1394
 
-I suppose Kino is exporting DV via raw1394 nowadays too. Raw1394
-definitely has the means for it.
+So we still don't appear to have any use of/for ohci1394.  What the heck 
+is it supposed to be doing?
 
-Anyway, I'm glad it sort of works for you now.
+Now, do I need dv1394 to do the export if I were to want to re-write the 
+edited video back to the tape in the camera?  This is something I believe 
+I'm supposed to be able to do, but never have yet as I consider the tape 
+a capture only medium due to incompatibilities with the vcr Joe Sixpack 
+has.  Just about everyone has a dvd player these days, so that is what I 
+export to.
+
 -- 
-Stefan Richter
--=====-=-==- ==-- =--=-
-http://arcgraph.de/sr/
+Cheers, Gene
+"There are four boxes to be used in defense of liberty:
+ soap, ballot, jury, and ammo. Please use in that order."
+-Ed Howdershelt (Author)
+Yahoo.com and AOL/TW attorneys please note, additions to the above
+message by Gene Heskett are:
+Copyright 2006 by Maurice Eugene Heskett, all rights reserved.
 
 
 
