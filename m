@@ -1,50 +1,53 @@
-Message-ID: <4589B9DE.5070406@s5r6.in-berlin.de>
-Date: Wed, 20 Dec 2006 23:31:58 +0100
+Message-ID: <4589B09E.40503@s5r6.in-berlin.de>
+Date: Wed, 20 Dec 2006 22:52:30 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/4] Add device probing and sysfs integration.
-References: <20061220005831.GD11746@devserv.devel.redhat.com>
-In-Reply-To: <20061220005831.GD11746@devserv.devel.redhat.com>
+Subject: Re: [PATCH 0/4] New firewire stack - updated patches
+References: <20061220005822.GB11746@devserv.devel.redhat.com>
+	<458913AC.7080300@s5r6.in-berlin.de> <45897478.6070308@redhat.com>
+	<45898785.4000209@s5r6.in-berlin.de> <458997B5.3040607@redhat.com>
+In-Reply-To: <458997B5.3040607@redhat.com>
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
-
-(cutting off lkml)
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Kristian H=F8gsberg wrote:
-> +	/* FIXME: This simple bus management unconditionally picks a
-> +	 * cycle master if the current root can't do it.  We need to
-> +	 * not do this if there is a bus manager already.  Also, some
-> +	 * hubs set the contender bit, which is bogus, so we should
-> +	 * probably do a little sanity check on the IRM (like, read
-> +	 * the bandwidth register) if it's not us. */
+> And as for gap count optimization, I just added that to my git repo.
 
-We have to check whether the IRM is 1394a compliant, like the mainline
-stack does.
+What can I say.
 
-What the mainline stack does not do [yet, because all the other bugs and
-mindnumbing maintenance duties got in my way] either is to properly
-check for presence of a BM and then retreat from BM-like IRM duties. In
-this case my opinion is that this little BM check already raises the bar
-to a level which is so near to BM contention that we could just do the
-little extra step and make the local node a BM contender.
+...
+> and the optimization is definitely noticable.  This is  a setup
+> where the box and the disk are both connected to a hub so the max hops
+> is 2, so we're using gap count 4:
+...
+> Though I see that Mac OS X uses a more conservative setting for a
+> similiar topology, so maybe we need to add a bit or "margin" to the
+> numbers from the table from 1394.
 
-> +	else if (root->config_rom[2] & bib_cmc)
-> +		/* FIXME: I suppose we should set the cmstr bit in the
-> +		 * STATE_CLEAR register of this node, as described in
-> +		 * 1394-1995, 8.4.2.6.  Also, send out a force root
-> +		 * packet for this node. */
-> +		new_irm_id =3D -1;
+The table in IEEE 1394-1995 is not entirely safe. Use the one from IEEE
+1394a-2000:
 
-The spec is thoroughly confused about that. Of course the IRM or BM has
-to write to STATE_SET --- not to STATE_CLEAR --- to switch bits in
-STATE_{CLEAR,SET} on. However the 1394a-2000 amendment to clause
-8.3.2.2.1 has a wording which sounds like a node which has CMC=3D1 in the
-bus info block has to switch its cmstr bit in STATE_{CLEAR,SET} on by
-itself when appropriate. But it is not entirely clear whether it's
-really expected from the node or rather from the IRM/BM.
+Hops  GC     Hops  GC     Hops  GC     Hops  GC     Hops  GC
+   1   5        6  16       11  29       16  43       21  57
+   2   7        7  18       12  32       17  46       22  59
+   3   8        8  21       13  35       18  48       23  62
+   4  10        9  24       14  37       19  51
+   5  13       10  26       15  40       20  54
+
+(It's certainly not necessary to optimize for more than ~8 hops.)
+
+But note, this does not work anymore as soon as there is an 1394b node
+in the mix --- at least with one or more 1394b repeater node, I'm not
+sure about 1394b leaf nodes. Because of the potentially much larger
+repeater delays of 1394b PHYs, the only suitable method to determine a
+working least gap count of such setups is round-trip delay measurement
+with ping packets. But a good compromise would be to run table-based gap
+count optimization for 1394a environments and no optimization for 1394b
+or mixed environments. (Even though the latter would also clearly
+benefit from it.)
 --=20
 Stefan Richter
 -=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D-=3D--
