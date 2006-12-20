@@ -1,57 +1,26 @@
-Message-ID: <4589BF62.4050105@s5r6.in-berlin.de>
-Date: Wed, 20 Dec 2006 23:55:30 +0100
+Message-ID: <4589BD7E.8040400@s5r6.in-berlin.de>
+Date: Wed, 20 Dec 2006 23:47:26 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/4] Add core firewire stack.
-References: <20061220005827.GC11746@devserv.devel.redhat.com>
-In-Reply-To: <20061220005827.GC11746@devserv.devel.redhat.com>
+Subject: Re: [PATCH 4/4] Add SBP-2 protocol driver for storage devices.
+References: <20061220005840.GF11746@devserv.devel.redhat.com>
+In-Reply-To: <20061220005840.GF11746@devserv.devel.redhat.com>
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Andrew Morton <akpm@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
+
+(cutting off lkml)
 
 Kristian H=F8gsberg wrote:
-> Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
-> ---
->  drivers/Kconfig                   |    2=20
->  drivers/Makefile                  |    1=20
->  drivers/firewire/Kconfig          |   23 +
->  drivers/firewire/Makefile         |    7=20
->  drivers/firewire/fw-card.c        |  384 +++++++++++++++++++
->  drivers/firewire/fw-iso.c         |  136 +++++++
->  drivers/firewire/fw-topology.c    |  446 +++++++++++++++++++++++
->  drivers/firewire/fw-topology.h    |   84 ++++
->  drivers/firewire/fw-transaction.c |  730 +++++++++++++++++++++++++++++++=
-++++++
->  drivers/firewire/fw-transaction.h |  422 +++++++++++++++++++++
->  10 files changed, 2235 insertions(+), 0 deletions(-)
->=20
-> diff --git a/drivers/Kconfig b/drivers/Kconfig
-> index e7da9fa..c651556 100644
-> --- a/drivers/Kconfig
-> +++ b/drivers/Kconfig
-> @@ -30,6 +30,8 @@ source "drivers/md/Kconfig"
->=20=20
->  source "drivers/message/fusion/Kconfig"
->=20=20
-> +source "drivers/firewire/Kconfig"
-> +
->  source "drivers/ieee1394/Kconfig"
->=20=20
->  source "drivers/message/i2o/Kconfig"
-[...]
+> +	/* FIXME: Yeah, ok this isn't elegant, we hardwire exclusive
+> +	 * login and 1 second reconnect time.  The reconnect setting
+> +	 * is probably fine, but the exclusive login should be an
+> +	 * option. */
 
-Would anybody mind if I pick this up for linux1394-2.6.git's master
-branch? --- This would mean it appears in the next -mm.
-
-
-(Personally, I would prefer it being stuffed into drivers/ieee1394, thus
-preparing for a _potential_ point in time when the kernel config option
-of old stack vs. new stack vs. both stacks condenses to a radio button
-in a single IEEE 1394 config menu, and for a potential brief period
-during which both stacks live in mainline together that way. But if
-nobody else complains, I'll include it as drivers/firewire.)
+Yes, non-exclusive login is a major selling point of Linux' SBP-2
+initiator. :-)
 --=20
 Stefan Richter
 -=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D-=3D--
