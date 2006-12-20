@@ -1,50 +1,32 @@
-Message-ID: <59ad55d30612201505g3e177131k693b73a657647c02@mail.gmail.com>
-Date: Wed, 20 Dec 2006 18:05:38 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 0/4] New firewire stack - updated patches
-In-Reply-To: <4589B09E.40503@s5r6.in-berlin.de>
+Message-ID: <4589C0E4.1060500@s5r6.in-berlin.de>
+Date: Thu, 21 Dec 2006 00:01:56 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH 0/4] New firewire stack - updated patches
 References: <20061220005822.GB11746@devserv.devel.redhat.com>
 	<458913AC.7080300@s5r6.in-berlin.de> <45897478.6070308@redhat.com>
 	<45898785.4000209@s5r6.in-berlin.de> <458997B5.3040607@redhat.com>
 	<4589B09E.40503@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <4589B09E.40503@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-T24gMTIvMjAvMDYsIFN0ZWZhbiBSaWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3
-cm90ZToKPiBLcmlzdGlhbiBIw7hnc2Jlcmcgd3JvdGU6Ci4uLgo+ID4gVGhvdWdoIEkgc2VlIHRo
-YXQgTWFjIE9TIFggdXNlcyBhIG1vcmUgY29uc2VydmF0aXZlIHNldHRpbmcgZm9yIGEKPiA+IHNp
-bWlsaWFyIHRvcG9sb2d5LCBzbyBtYXliZSB3ZSBuZWVkIHRvIGFkZCBhIGJpdCBvciAibWFyZ2lu
-IiB0byB0aGUKPiA+IG51bWJlcnMgZnJvbSB0aGUgdGFibGUgZnJvbSAxMzk0Lgo+Cj4gVGhlIHRh
-YmxlIGluIElFRUUgMTM5NC0xOTk1IGlzIG5vdCBlbnRpcmVseSBzYWZlLiBVc2UgdGhlIG9uZSBm
-cm9tIElFRUUKPiAxMzk0YS0yMDAwOgoKT2ggZG9oLi4uIEkgZGlkIHJlYWQgdGhhdCBzZWN0aW9u
-IGluIDEzOTRhLTIwMDAsIGJ1dCBJIHJlYWQgaXQgYXMKc2F5aW5nICJkb24ndCB1c2UgdGhlIHRh
-YmxlIGluIHNlY3Rpb24gOC40LjYuMiBmcm9tIDEzOTQtMTk5NSwgdXNlIHRoZQp0YWJsZSBpbiBF
-LjEgZnJvbSAxMzk0LTE5OTUuIiAgSSd2ZSB1cGRhdGVkIHRoZSBjb2RlIHRvIHVzZSB0aGUgdGFi
-bGUKZnJvbSAxMzk0YS0yMDAwIHNlY3Rpb24gRS4xLgouLi4KCj4gQnV0IG5vdGUsIHRoaXMgZG9l
-cyBub3Qgd29yayBhbnltb3JlIGFzIHNvb24gYXMgdGhlcmUgaXMgYW4gMTM5NGIgbm9kZQo+IGlu
-IHRoZSBtaXggLS0tIGF0IGxlYXN0IHdpdGggb25lIG9yIG1vcmUgMTM5NGIgcmVwZWF0ZXIgbm9k
-ZSwgSSdtIG5vdAo+IHN1cmUgYWJvdXQgMTM5NGIgbGVhZiBub2Rlcy4gQmVjYXVzZSBvZiB0aGUg
-cG90ZW50aWFsbHkgbXVjaCBsYXJnZXIKPiByZXBlYXRlciBkZWxheXMgb2YgMTM5NGIgUEhZcywg
-dGhlIG9ubHkgc3VpdGFibGUgbWV0aG9kIHRvIGRldGVybWluZSBhCj4gd29ya2luZyBsZWFzdCBn
-YXAgY291bnQgb2Ygc3VjaCBzZXR1cHMgaXMgcm91bmQtdHJpcCBkZWxheSBtZWFzdXJlbWVudAo+
-IHdpdGggcGluZyBwYWNrZXRzLiBCdXQgYSBnb29kIGNvbXByb21pc2Ugd291bGQgYmUgdG8gcnVu
-IHRhYmxlLWJhc2VkIGdhcAo+IGNvdW50IG9wdGltaXphdGlvbiBmb3IgMTM5NGEgZW52aXJvbm1l
-bnRzIGFuZCBubyBvcHRpbWl6YXRpb24gZm9yIDEzOTRiCj4gb3IgbWl4ZWQgZW52aXJvbm1lbnRz
-LiAoRXZlbiB0aG91Z2ggdGhlIGxhdHRlciB3b3VsZCBhbHNvIGNsZWFybHkKPiBiZW5lZml0IGZy
-b20gaXQuKQoKWWVhaCwgdGhlIElSTSB0YXNrIG5lZWQgYSBiaXQgbW9yZSB3b3JrLiAgSSB3YXMg
-Z29pbmcgdG8gZ28gZm9yIHRoZQpzYW1lIGNvbXByb21pc2Ugd3J0IG1peGVkIG5ldHdvcmtzLCB0
-aGF0IGlzLCBkb24ndCBkbyBnYXAgY291bnQKb3B0aW1pemF0aW9uIGF0IGFsbC4gIElmIHlvdSB3
-YW50IHBlcmZvcm1hbmNlIGZyb20geW91ciAxMzk0YiBkaXNrcywKZG9uJ3QgdXNlIHRoZW0gd2l0
-aCAxMzk0YSBub2Rlcy4gIEZvciBwdXJlIDEzOTRiIG5ldHdvcmtzLCBubyBnYXAKY291bnQgb3B0
-aW1pemF0aW9uIGlzIG5lZWRlZCwgb2YgY291cnNlLiAgQW5kIEkgbmVlZCB0byBpbXBsZW1lbnQg
-dGhlCmZ1bGwgYnVzIG1hbmFnZW1lbnQgcHJvdG9jb2wgKGFsbCB0aGF0J3MgbWlzc2luZyBhdCB0
-aGlzIHBvaW50IGlzIHRoZQpjb21wYXJlLXN3YXAgb3BlcmF0aW9uIG9uIHRoZSBCTSByZWdpc3Rl
-ciksIGFzIHlvdSBtZW50aW9uIGluIGFub3RoZXIKbWFpbC4KCktyaXN0aWFuCg==
+I wrote:
+> Because of the potentially much larger
+> repeater delays of 1394b PHYs, the only suitable method to determine a
+> working least gap count of such setups is round-trip delay measurement
+> with ping packets. But a good compromise would be to run table-based gap
+> count optimization for 1394a environments and no optimization for 1394b
+> or mixed environments. (Even though the latter would also clearly
+> benefit from it.)
+               ^^  "it" == "a reduced gap count"
+-- 
+Stefan Richter
+-=====-=-==- ==-- =-=--
+http://arcgraph.de/sr/
+
 
 
