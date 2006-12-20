@@ -1,38 +1,46 @@
-Message-ID: <4588EFE9.1010102@s5r6.in-berlin.de>
-Date: Wed, 20 Dec 2006 09:10:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Tue, 19 Dec 2006 22:20:30 -0600
+From: Robert Hancock <hancockr@shaw.ca>
 Subject: Re: [PATCH 3/4] Add driver for OHCI firewire host controllers.
+In-reply-to: <fa.4xX+iXSBwItlW4ONHWvAYR6m5+c@ifi.uio.no>
+Message-id: <4588BA0E.1080801@shaw.ca>
+MIME-version: 1.0
 References: <fa.4xX+iXSBwItlW4ONHWvAYR6m5+c@ifi.uio.no>
-	<4588BA0E.1080801@shaw.ca>
-In-Reply-To: <4588BA0E.1080801@shaw.ca>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-type: text/plain; charset="UTF-8"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Hancock <hancockr@shaw.ca>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Robert Hancock wrote:
-> How about suspend/resume support? Lots of laptops have OHCI 1394 and
-> full suspend/resume support is something that the current ohci1394
-> driver lacks.
+Kristian H=C3=B8gsberg wrote:
+> Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+> ---
+>  drivers/firewire/Kconfig   |   11=20
+>  drivers/firewire/Makefile  |    1=20
+>  drivers/firewire/fw-ohci.c | 1394 ++++++++++++++++++++++++++++++++++++++=
+++++++
+>  drivers/firewire/fw-ohci.h |  152 +++++
+>  4 files changed, 1558 insertions(+), 0 deletions(-)
+>=20
 
-To be precise, ohci1394 itself does suspend/resume now thanks to
-Bernhard Kaindl's patch from September.  (Merged in 2.6.20-rc1.)  But
-the mid layer and perhaps some of the high-level drivers need additional
-support.  According to a report, ieee1394 does not restore the local
-config ROM yet.  I will join working on this problem RSN.  I think these
-issues are not particularly difficult to solve --- it is merely that the
-few people who know the driver stack well enough didn't use suspend/
-resume support on their own machines yet.
+..
 
-As for Kristian's stack, suspend/resume support can probably be added
-quite easily, especially after I got the missing bits working in the
-mainline stack.
--- 
-Stefan Richter
--=====-=-==- ==-- =-=--
-http://arcgraph.de/sr/
+> +static struct pci_driver fw_ohci_pci_driver =3D {
+> +	.name		=3D ohci_driver_name,
+> +	.id_table	=3D pci_table,
+> +	.probe		=3D pci_probe,
+> +	.remove		=3D pci_remove,
+> +};
+
+How about suspend/resume support? Lots of laptops have OHCI 1394 and=20
+full suspend/resume support is something that the current ohci1394=20
+driver lacks.
+
+--=20
+Robert Hancock      Saskatoon, SK, Canada
+To email, remove "nospam" from hancockr@nospamshaw.ca
+Home Page: http://www.roberthancock.com/
+
+
 
 
 
