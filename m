@@ -1,41 +1,32 @@
-Message-ID: <458B1DA7.6090203@s5r6.in-berlin.de>
-Date: Fri, 22 Dec 2006 00:49:59 +0100
+Message-ID: <458B12A4.5000402@s5r6.in-berlin.de>
+Date: Fri, 22 Dec 2006 00:03:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH 0/4] New firewire stack - updated patches
 References: <20061220005822.GB11746@devserv.devel.redhat.com>
-	<458B12A4.5000402@s5r6.in-berlin.de>
-In-Reply-To: <458B12A4.5000402@s5r6.in-berlin.de>
+In-Reply-To: <20061220005822.GB11746@devserv.devel.redhat.com>
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-> Kristian H=F8gsberg wrote:
->> Here's a new set of patches for the new firewire stack.
-> ...
->> It is still work in progress, but at least now it should work across
->> all architectures and endianesses.
->=20
-> Committed to linux1394-2.6.git.
+Kristian H=F8gsberg wrote:
+> Here's a new set of patches for the new firewire stack.
+...
+> It is still work in progress, but at least now it should work across
+> all architectures and endianesses.
 
-PS:
-As always, I will be committing patches to linux1394-2.6.git only after
-they went over linux1394-devel or lkml.
+Committed to linux1394-2.6.git.
 
-In addition, I will apply patches to Kristian's stack submitted by other
-people including myself only if Kristian sent an ACK or signed them off,
-except if there is something very urgent. In effect, Kristian is
-maintainer of drivers/firewire; he just doesn't commit to
-linux1394-2.6.git himself. Kristian and everybody else can of course
-also Cc akpm and Ben on updates if I'd be offline or otherwise
-distracted for longer than comfortable.
-
-Have fun hacking on the new drivers,
+BTW, I prepended "ieee1394:" to the titles of most of the commits to
+this tree. From now on I will always do this on commits affecting
+mainline's FireWire stack, and prepend "firewire:" to the titles of
+commits affecting the JUJU stack. It's redundant but IMO helpful when
+reading changelogs.
 --=20
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D-=3D=3D-
+-=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D-=3D-=3D
 http://arcgraph.de/sr/
 
 
