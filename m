@@ -1,61 +1,155 @@
-Message-ID: <4593F6D1.5050205@joow.be>
-Date: Thu, 28 Dec 2006 13:54:41 -0300
-From: Pieter Palmers <pieterp@joow.be>
+Date: Thu, 28 Dec 2006 13:37:23 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 1/4..4/4] firewire: build fixes
+Message-ID: <tkrat.32733885f8e4d3cc@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [ANNOUNCE] New firewire stack
-References: <BBAE756DD108364190F99D76BF1B410107821A@srv-com-1-bode.bode.local>	<59ad55d30612061056t692284c8k4496d223048a69a8@mail.gmail.com>	<4577F66D.3080509@joow.be>	<59ad55d30612090945j6ce88f50pd7fd3625eb198f77@mail.gmail.com>
-	<1165691679.12718.13.camel@virgo.csail.mit.edu>
-In-Reply-To: <1165691679.12718.13.camel@virgo.csail.mit.edu>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 
-David Moore wrote:
+Just FYI, the following patches were pushed to linux1394-2.6.git:
 
-> 
->>> - For synchronisation purposes it would be nice to have more accurate
->>> information on the exact time of arrival of a packet.
->> Do you just want the cycle time?  I thought the raw iso api provided that...
->>
-> 
-> Two things:
-> 
-> If I'm not mistaken, I think libraw1394 at present requires an async
-> write and read to get the cycle time.  It would be nice if it was read
-> directly from the kernel.
-> 
-> Secondly, there is currently no function that reads the cycle time and
-> system time simultaneously so that they are synchronized.  It would be
-> great if such a function existed so we could discover the exact receive
-> time of an ISO packet and express it as a system time with microsecond
-> accuracy.
 
-I'd like to second this last remark again, as I'm currently bumping into 
-  a lot of problems when trying to synchronize the firewire cycle timer 
-with the system clock.
+From: Andrew Morton <akpm@osdl.org>
+Date: Wed, 27 Dec 2006 13:51:57 -0800
+Subject: [PATCH] firewire: printk warning fix
 
-The problem I have to solve is pretty simple: I need to read the cycle 
-timer value from within a realtime priority thread. However I can't use 
-the normal async read feature because that's not realtime safe (can 
-block for a long time). The solution I have is to periodically (e.g. 
-once every millisecond) update a cached version, along with the system 
-time this cache was updated. Feed that into a delay locked loop and you 
-get a system that can predict the cycle timer based upon the system 
-time. Reading the system time is (should be) realtime safe.
+drivers/firewire/fw-ohci.c: In function 'ar_context_init':
+drivers/firewire/fw-ohci.c:288: warning: format '%08x' expects type 'unsigned int', but argument 2 has type 'dma_addr_t'
 
-The main issue is that the time difference between reading the cycle 
-timer and reading the system clock is not constant (at all), making it 
-very difficult to get a good prediction.
+Signed-off-by: Andrew Morton <akpm@osdl.org>
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |    4 ++--
+ 1 files changed, 2 insertions(+), 2 deletions(-)
 
-So once again a vote for a way to obtain the cycle time and the system 
-time when the cycle time is read, such that the difference between the 
-actual read and the returned system time is constant.
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 5392a2b..b046b07 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -285,8 +285,8 @@ ar_context_init(struct ar_context *ctx, 
+ 		return -ENOMEM;
+ 
+ 	if (ctx->descriptor_bus & 0xf)
+-		fw_notify("descriptor not 16-byte aligned: 0x%08x\n",
+-			  ctx->descriptor_bus);
++		fw_notify("descriptor not 16-byte aligned: 0x%08lx\n",
++			  (unsigned long)ctx->descriptor_bus);
+ 
+ 	ctx->buffer_bus =
+ 		dma_map_single(ohci->card.device, ctx->buffer,
+-- 
 
-Thanks,
 
-Pieter
+From: Andrew Morton <akpm@osdl.org>
+Date: Wed, 27 Dec 2006 14:36:37 -0800
+Subject: [PATCH] firewire: build fix
+
+alpha:
+
+drivers/firewire/fw-ohci.c: In function 'ar_context_tasklet':
+drivers/firewire/fw-ohci.c:266: warning: implicit declaration of function 'dma_sync_single_for_device'
+drivers/firewire/fw-ohci.c:267: error: 'DMA_TO_DEVICE' undeclared (first use in this function)
+drivers/firewire/fw-ohci.c:267: error: (Each undeclared identifier is reported only once
+drivers/firewire/fw-ohci.c:267: error: for each function it appears in.)
+drivers/firewire/fw-ohci.c: In function 'ar_context_init':
+drivers/firewire/fw-ohci.c:282: warning: implicit declaration of function 'dma_map_single'
+drivers/firewire/fw-ohci.c:283: error: 'DMA_TO_DEVICE' undeclared (first use in this function)
+drivers/firewire/fw-ohci.c:293: error: 'DMA_FROM_DEVICE' undeclared (first use in this function)
+etc.
+
+Signed-off-by: Andrew Morton <akpm@osdl.org>
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |    2 ++
+ 1 files changed, 2 insertions(+), 0 deletions(-)
+
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index b046b07..5d42d18 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -25,6 +25,8 @@ #include <linux/interrupt.h>
+ #include <linux/pci.h>
+ #include <linux/delay.h>
+ #include <linux/poll.h>
++#include <linux/dma-mapping.h>
++
+ #include <asm/uaccess.h>
+ #include <asm/semaphore.h>
+ 
+-- 
+
+
+From: Andrew Morton <akpm@osdl.org>
+Date: Wed, 27 Dec 2006 14:49:23 -0800
+Subject: [PATCH] firewire: build fix 2
+
+ia64:
+
+drivers/firewire/fw-sbp2.c: In function `sbp2_command_orb_map_scatterlist':
+drivers/firewire/fw-sbp2.c:826: warning: implicit declaration of function `sg_dma_len'
+drivers/firewire/fw-sbp2.c:828: warning: implicit declaration of function `sg_dma_address'
+drivers/firewire/fw-sbp2.c:837: error: invalid use of undefined type `struct scatterlist'
+drivers/firewire/fw-sbp2.c:838: error: invalid use of undefined type `struct scatterlist'
+
+Signed-off-by: Andrew Morton <akpm@osdl.org>
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-sbp2.c |    1 +
+ 1 files changed, 1 insertions(+), 0 deletions(-)
+
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 2756e0c..1ac7253 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -21,6 +21,7 @@
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+ #include <linux/device.h>
++#include <linux/scatterlist.h>
+ #include <linux/dma-mapping.h>
+ 
+ #include <scsi/scsi.h>
+-- 
+
+
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Thu, 28 Dec 2006 12:46:54 +0100
+Subject: [PATCH] firewire: build fix 3
+
+drivers/firewire/fw-sbp2.c: At top level:
+drivers/firewire/fw-sbp2.c:1060: error: storage size of '__mod_ieee1394_device_table' isn't known
+(error pointed out by akpm)
+
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-sbp2.c |    1 +
+ 1 files changed, 1 insertions(+), 0 deletions(-)
+
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 1ac7253..ce9c41f 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -20,6 +20,7 @@
+ 
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/mod_devicetable.h>
+ #include <linux/device.h>
+ #include <linux/scatterlist.h>
+ #include <linux/dma-mapping.h>
+-- 
+Stefan Richter
+-=====-=-==- ==-- ===--
+http://arcgraph.de/sr/
+
 
 
 
