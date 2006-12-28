@@ -1,9 +1,7 @@
-Date: Thu, 28 Dec 2006 16:35:38 +0100 (CET)
+Date: Thu, 28 Dec 2006 16:34:41 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/3, trivial] firewire: typo in Kconfig
-In-Reply-To: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
-Message-ID: <tkrat.8152958199151299@s5r6.in-berlin.de>
-References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
+Subject: [PATCH 1/3, trivial] firewire: mark fw-core as experimental
+Message-ID: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,7 +10,7 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 
-Correct a typo.  Also spell FireWire consistently.
+The new stack is not yet stable WRT functionality and APIs.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
@@ -20,35 +18,20 @@ Index: linux/drivers/firewire/Kconfig
 ===================================================================
 --- linux.orig/drivers/firewire/Kconfig
 +++ linux/drivers/firewire/Kconfig
-@@ -19,7 +19,7 @@ config FW
- 	  your IEEE 1394 adapter.
+@@ -2,8 +2,12 @@
  
- 	  This is the "JUJU" firewire stack, an alternative
--	  implementation designed for roboustness and simplicity.
-+	  implementation designed for robustness and simplicity.
+ menu "IEEE 1394 (FireWire) support (JUJU alternative stack)"
  
- 	  To compile this driver as a module, say M here: the
- 	  module will be called fw-core.
-@@ -28,7 +28,7 @@ config FW_OHCI
- 	tristate "Support for OHCI firewire host controllers"
- 	depends on PCI && FW
++comment "This is an EXPERIMENTAL set of alternative FireWire drivers."
++	depends on EXPERIMENTAL=n
++
+ config FW
+-	tristate "IEEE 1394 (FireWire) support (JUJU alternative stack)"
++	tristate "IEEE 1394 (FireWire) support (JUJU alternative stack, experimental)"
++	depends on EXPERIMENTAL
  	help
--	  Enable this driver if you have an firewire controller based
-+	  Enable this driver if you have an FireWire controller based
- 	  on the OHCI specification.  For all practical purposes, this
- 	  is the only chipset in use, so say Y here.
- 
-@@ -39,8 +39,8 @@ config FW_SBP2
- 	tristate "Support for storage devices (SBP-2 protocol driver)"
- 	depends on FW && SCSI
- 	help
--	  This option enables you to use SBP-2 devices connected to an
--	  firewire bus.  SBP-2 devices include storage devices like
-+	  This option enables you to use SBP-2 devices connected to a
-+	  FireWire bus.  SBP-2 devices include storage devices like
- 	  harddisks and DVD drives, also some other FireWire devices
- 	  like scanners.
- 
+ 	  IEEE 1394 describes a high performance serial bus, which is also
+ 	  known as FireWire(tm) or i.Link(tm) and is used for connecting all
 
 -- 
 Stefan Richter
