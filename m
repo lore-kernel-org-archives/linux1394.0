@@ -1,89 +1,87 @@
-Message-ID: <45940802.5000908@s5r6.in-berlin.de>
-Date: Thu, 28 Dec 2006 19:08:02 +0100
+Date: Thu, 28 Dec 2006 16:36:46 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 3/3, trivial] firewire: consistent ifndef blocks in header
+	files
+In-Reply-To: <tkrat.8152958199151299@s5r6.in-berlin.de>
+Message-ID: <tkrat.a0a4fad341efb1bc@s5r6.in-berlin.de>
+References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
+	<tkrat.8152958199151299@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [ANNOUNCE] New firewire stack
-References: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
-In-Reply-To: <59ad55d30612050746x82dd35du30f169e7529829c0@mail.gmail.com>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-user@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 
-Kristian H=F8gsberg wrote on 2006-12-05:
-> I meant to Cc linux1394-devel and linux1394-user on this announcement,
-> but it slipped my mind:
->=20
->   http://lkml.org/lkml/2006/12/5/7
->=20
-> It's a new, small firewire stack, written with focus on simplicity and
-> correctness.
+Replace __fw_core_h by __fw_transaction_h to match the file name.
+Add comments to the final #endif in header files.
 
-Those who want to build Kristian's drivers in a standalone source
-directory or want to get Kristian's very latest sources can get them
-from his repository at
-  - http://gitweb.freedesktop.org/?p=3Dusers/krh/juju.git
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-device-cdev.h |    2 +-
+ drivers/firewire/fw-device.h      |    2 +-
+ drivers/firewire/fw-topology.h    |    2 +-
+ drivers/firewire/fw-transaction.h |    6 +++---
+ 4 files changed, 6 insertions(+), 6 deletions(-)
 
-The drivers can also be obtained as in-tree sources from
-  - http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/
-    (2.6.20-rc2-mm1 or later)
-  - http://kernel.org/git/?p=3Dlinux/kernel/git/ieee1394/linux1394-2.6.git
-    (only in the master branch, currently based on 2.6.20-rc1)
-  - http://me.in-berlin.de/~s5r6/linux1394/updates/
-    (as plain patch or as quilt trees against 2.6.18.6 or later, 2.6.19
-    or later, or 2.6.20-rc2 or later)
+Index: linux/drivers/firewire/fw-device-cdev.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-device-cdev.h
++++ linux/drivers/firewire/fw-device-cdev.h
+@@ -143,4 +143,4 @@ struct fw_cdev_send_iso {
+ 	__s32 cycle;
+ };
+ 
+-#endif
++#endif /* __fw_cdev_h */
+Index: linux/drivers/firewire/fw-device.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.h
++++ linux/drivers/firewire/fw-device.h
+@@ -124,4 +124,4 @@ fw_driver(struct device_driver *drv)
+ 
+ extern struct file_operations fw_device_ops;
+ 
+-#endif
++#endif /* __fw_device_h */
+Index: linux/drivers/firewire/fw-topology.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-topology.h
++++ linux/drivers/firewire/fw-topology.h
+@@ -81,4 +81,4 @@ fw_node_put(struct fw_node *node)
+ void
+ fw_destroy_nodes(struct fw_card *card);
+ 
+-#endif
++#endif /* __fw_topology_h */
+Index: linux/drivers/firewire/fw-transaction.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-transaction.h
++++ linux/drivers/firewire/fw-transaction.h
+@@ -19,8 +19,8 @@
+  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
+ 
+-#ifndef __fw_core_h
+-#define __fw_core_h
++#ifndef __fw_transaction_h
++#define __fw_transaction_h
+ 
+ #include <linux/device.h>
+ #include <linux/timer.h>
+@@ -423,4 +423,4 @@ fw_core_handle_response(struct fw_card *
+                         u32 length, u32 *payload);
+ 
+ 
+-#endif /* __fw_core_h */
++#endif /* __fw_transaction_h */
 
-Note, my patchkits for 2.6.18.y and 2.6.19 are minimally different from
-Kristian's canonical sources due to small kernel-internal API changes.
-So far I did only a quick run-time test on Linux 2.6.19. The other
-patchkits on my site and linux1394-2.6.git are only compile-tested.
-
-If you have a recent version of modprobe installed, you can build the
-mainline ieee1394 drivers and Kristian's new firewire drivers together
-and blacklist either his or the old drivers in /etc/modprobe.conf or
-/etc/modprobe.d/${file-name-of-your-choice} as shown in
-http://gitweb.freedesktop.org/?p=3Dusers/krh/juju.git;a=3Dblob_plain;f=3Dbl=
-acklist-linux1394
-
-
-For users of git or git-based SCMs:
-
-How to clone Kristian's repo:
-$ git clone git://people.freedesktop.org/~krh/juju.git juju
-
-How to clone the Linux1394 repo:
-$ git clone
-git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
-linux1394
-
-You shouldn't use the Linux1394 repo directly though. Instead, clone
-Linus' tree or any Linus based tree and pull deltas from
-linux1394-2.6.git against Linus' latest pre-release into a working
-branch. For example:
-$ git clone
-git://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux-2.6.git
-linux-2.6
-$ cd linux-2.6/
-$ git branch linux1394
-$ git fetch
-git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
-+master:linux1394
-$ git branch test master
-$ git checkout test
-$ git pull . linux1394
-The branch "test" then contains the latest from Linus' master branch and
-from linux1394-2.6.git's master branch. The refspec of the latter is
-prepended with a + in the fetch command to account for occasional
-rebasing of the linux1394 repo. (I try to avoid rebasing this repo but
-it may happen.)
-
-
-Users of quilt read http://me.in-berlin.de/~s5r6/linux1394/updates/.
---=20
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D=3D=3D--
+-=====-=-==- ==-- ===--
 http://arcgraph.de/sr/
+
 
 
 
