@@ -1,43 +1,88 @@
-Message-ID: <45942759.8080804@torque.net>
-Date: Thu, 28 Dec 2006 15:21:45 -0500
-From: Douglas Gilbert <dougg@torque.net>
+Date: Thu, 28 Dec 2006 20:26:51 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: sbp2: use a better wildcard for blacklist
+Message-ID: <tkrat.ee19f08bfb2260cb@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ieee1394: sbp2: pass REQUEST_SENSE through to the target
-References: <tkrat.9e24970727f8c664@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.9e24970727f8c664@s5r6.in-berlin.de>
-Reply-To: dougg@torque.net
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Delete some incorrect code, left over from the initial driver submission
-> in March 2001.
-> 
-> SBP-2 targets should provide sense data via the SBP-2 status block
-> (autosense).  We have to pass the REQUEST_SENSE command through to
-> targets which don't implement autosense, if there are any.
+0x000000 could be a valid value to match against, but anything bigger
+than 0xffffff cannot.
 
-Umm, REQUEST SENSE has several other useful capabilities.
-It can convey information about low power conditions,
-a progress indicator (e.g. during FORMAT with IMMED=1)
-and informational exception warnings. It is also
-defined to work any time INQUIRY works (e.g. on lun=0
-when there is no lu there but there is a lun>0).
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-smartmontools sets MRIE to 6 in the control mode page so
-it can periodically poll a disk with REQUEST SENSE to see
-if it has tripped a threshold . It could use other techniques
-but they would most likely interfere with normal error
-processing on the host OS (and linux is one of about 8).
+Idea stolen from Kristian H=F8gsbergs fw-sbp2.
 
-So, this patch is a step in the right direction.
-Hopefully not too many other LLDs are playing
-games with REQUEST SENSE.
+ drivers/ieee1394/sbp2.c |   20 ++++++++------------
+ 1 file changed, 8 insertions(+), 12 deletions(-)
 
-Doug Gilbert
+Index: linux/drivers/ieee1394/sbp2.c
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/ieee1394/sbp2.c
++++ linux/drivers/ieee1394/sbp2.c
+@@ -308,6 +308,8 @@ static struct scsi_host_template sbp2_sh
+ 	.sdev_attrs		 =3D sbp2_sysfs_sdev_attrs,
+ };
+=20
++/* for match-all entries in sbp2_workarounds_table */
++#define SBP2_KV_WILDCARD 0x1000000
+=20
+ /*
+  * List of devices with known bugs.
+@@ -329,22 +331,14 @@ static const struct {
+ 	},
+ 	/* Initio bridges, actually only needed for some older ones */ {
+ 		.firmware_revision	=3D 0x000200,
++		.model_id		=3D SBP2_KV_WILDCARD,
+ 		.workarounds		=3D SBP2_WORKAROUND_INQUIRY_36,
+ 	},
+ 	/* Symbios bridge */ {
+ 		.firmware_revision	=3D 0xa0b800,
++		.model_id		=3D SBP2_KV_WILDCARD,
+ 		.workarounds		=3D SBP2_WORKAROUND_128K_MAX_TRANS,
+ 	},
+-	/*
+-	 * Note about the following Apple iPod blacklist entries:
+-	 *
+-	 * There are iPods (2nd gen, 3rd gen) with model_id=3D=3D0.  Since our
+-	 * matching logic treats 0 as a wildcard, we cannot match this ID
+-	 * without rewriting the matching routine.  Fortunately these iPods
+-	 * do not feature the read_capacity bug according to one report.
+-	 * Read_capacity behaviour as well as model_id could change due to
+-	 * Apple-supplied firmware updates though.
+-	 */
+ 	/* iPod 4th generation */ {
+ 		.firmware_revision	=3D 0x0a2700,
+ 		.model_id		=3D 0x000021,
+@@ -1303,11 +1297,13 @@ static void sbp2_parse_unit_directory(st
+=20
+ 	if (!(workarounds & SBP2_WORKAROUND_OVERRIDE))
+ 		for (i =3D 0; i < ARRAY_SIZE(sbp2_workarounds_table); i++) {
+-			if (sbp2_workarounds_table[i].firmware_revision &&
++			if (sbp2_workarounds_table[i].firmware_revision !=3D
++			    SBP2_KV_WILDCARD &&
+ 			    sbp2_workarounds_table[i].firmware_revision !=3D
+ 			    (firmware_revision & 0xffff00))
+ 				continue;
+-			if (sbp2_workarounds_table[i].model_id &&
++			if (sbp2_workarounds_table[i].model_id !=3D
++			    SBP2_KV_WILDCARD &&
+ 			    sbp2_workarounds_table[i].model_id !=3D ud->model_id)
+ 				continue;
+ 			workarounds |=3D sbp2_workarounds_table[i].workarounds;
+
+
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D- =3D=3D-- =3D=3D=3D--
+http://arcgraph.de/sr/
+
 
 
 
