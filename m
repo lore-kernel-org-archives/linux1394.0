@@ -1,46 +1,66 @@
-Date: Sat, 30 Dec 2006 18:06:25 +0100
-From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
-In-Reply-To: <4592ACB8.5070707@s5r6.in-berlin.de>
-Message-ID: <20061230170625.211820@gmx.net>
+Date: Sat, 30 Dec 2006 14:53:53 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] ieee1394 fixes
+Message-ID: <tkrat.2268a38bd4a73f53@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <45789E8E.3000909@ict.tuwien.ac.at>
-	<458054C2.8060007@s5r6.in-berlin.de>	<4581D333.9040105@ict.tuwien.ac.at>
-	<200612151413.51497.dan@dennedy.org>	<459004F6.9070603@ict.tuwien.ac.at>
-	<4592ACB8.5070707@s5r6.in-berlin.de>
-Subject: Re: New home for 1394commander, amdtpplay, mpeg2ts1394dec
-Content-Type: text/plain; charset="iso-8859-1"
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@osdl.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+
+Linus, please pull from the for-linus branch at
+
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+
+to receive two IEEE 1394 subsystem fixes for 2.6.20-rc2.
+One addresses a grossly incorrect patch of mine after 2.6.19.
+(Andreas Schwab 2006-12-29, "2.6.20-rc2: kernel BUG at
+include/asm/dma-mapping.h:110!")
+
+The other fixes an old minor bug which was discovered recently.
+(Jeff Garzik 2006-12-05, "Re: [PATCH 3/3] Import fw-sbp2 driver.")
 
 
-Von: Stefan Richter <stefanr@s5r6.in-berlin.de>
+ drivers/ieee1394/sbp2.c |   83 +++++++++++++++++++++++------------------------
+ 1 files changed, 40 insertions(+), 43 deletions(-)
 
-> Manfred Weihs wrote on 25-12-2006:
-> > Dan Dennedy schrieb:
-> >> Even though SourceForge has had some troubles, I still think they are
-> great 
-> >> considering their volume.
-> ...
-> >> The only reason I left libiec61883 on 
-> >> linux1394.org SVN was to make it appear more as an "offical" library.
-> > 
-> > OK. So the conclusion for me is that linux1394.org should only host
-> > "core" IEEE 1394 stuff like libraw1394 and you would prefer not having
-> > the mentioned utilities there.
-> 
-> I don't speak for anybody else but IMO your utilities would very well
-> fit onto {svn,www}.linux1394.org. It's just that it would be less
 
-That's my (very unimportant) opinion too.
-You will also probably gain more attention if it's also in linux1394.org and it's more convenient for the users since it's not more centralized.
+commit 97d552e35d9404df3254e1157df3340e4e2eaedc
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Fri Dec 29 23:47:04 2006 +0100
 
-Bye
-Alex
+    ieee1394: sbp2: fix bogus dma mapping
+    
+    Need to use a PCI device, not a FireWire host device.  Problem found by
+    Andreas Schwab, mistake pointed out by Benjamin Herrenschmidt.
+    http://ozlabs.org/pipermail/linuxppc-dev/2006-December/029595.html
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Tested-by: Andreas Schwab <schwab@suse.de>
+
+commit b2bb550c4a10c44e99fe469cfaee81e2e3109994
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Thu Dec 28 19:57:49 2006 +0100
+
+    ieee1394: sbp2: pass REQUEST_SENSE through to the target
+    
+    Delete some incorrect code, left over from the initial driver submission
+    in March 2001.
+    
+    SBP-2 targets should provide sense data via the SBP-2 status block
+    (autosense).  We have to pass the REQUEST_SENSE command through to
+    targets which don't implement autosense, if there are any, and to
+    accomodate application clients which use this command.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 -- 
-Der GMX SmartSurfer hilft bis zu 70% Ihrer Onlinekosten zu sparen! 
-Ideal für Modem und ISDN: http://www.gmx.net/de/go/smartsurfer
+Stefan Richter
+-=====-=-==- ==-- ====-
+http://arcgraph.de/sr/
+
 
 
 
