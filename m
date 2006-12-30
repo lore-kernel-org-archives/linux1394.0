@@ -1,71 +1,46 @@
-Date: Sun, 31 Dec 2006 17:16:35 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/3 update] firewire: typo in Kconfig
-In-Reply-To: <tkrat.8152958199151299@s5r6.in-berlin.de>
-Message-ID: <tkrat.29bc7041e05c4df1@s5r6.in-berlin.de>
-References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
-	<tkrat.8152958199151299@s5r6.in-berlin.de>
+Date: Sat, 30 Dec 2006 18:06:25 +0100
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+In-Reply-To: <4592ACB8.5070707@s5r6.in-berlin.de>
+Message-ID: <20061230170625.211820@gmx.net>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+References: <45789E8E.3000909@ict.tuwien.ac.at>
+	<458054C2.8060007@s5r6.in-berlin.de>	<4581D333.9040105@ict.tuwien.ac.at>
+	<200612151413.51497.dan@dennedy.org>	<459004F6.9070603@ict.tuwien.ac.at>
+	<4592ACB8.5070707@s5r6.in-berlin.de>
+Subject: Re: New home for 1394commander, amdtpplay, mpeg2ts1394dec
+Content-Type: text/plain; charset="iso-8859-1"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-
-Correct a typo.  Also spell FireWire consistently.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Update: one more firewire -> FireWire
-
- drivers/firewire/Kconfig |   10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
 
 
-Index: linux/drivers/firewire/Kconfig
-===================================================================
---- linux.orig/drivers/firewire/Kconfig
-+++ linux/drivers/firewire/Kconfig
-@@ -18,8 +18,8 @@ config FW
- 	  is the core support only, you will also need to select a driver for
- 	  your IEEE 1394 adapter.
- 
--	  This is the "JUJU" firewire stack, an alternative
--	  implementation designed for roboustness and simplicity.
-+	  This is the "JUJU" FireWire stack, an alternative
-+	  implementation designed for robustness and simplicity.
- 
- 	  To compile this driver as a module, say M here: the
- 	  module will be called fw-core.
-@@ -28,7 +28,7 @@ config FW_OHCI
- 	tristate "Support for OHCI firewire host controllers"
- 	depends on PCI && FW
- 	help
--	  Enable this driver if you have an firewire controller based
-+	  Enable this driver if you have an FireWire controller based
- 	  on the OHCI specification.  For all practical purposes, this
- 	  is the only chipset in use, so say Y here.
- 
-@@ -39,8 +39,8 @@ config FW_SBP2
- 	tristate "Support for storage devices (SBP-2 protocol driver)"
- 	depends on FW && SCSI
- 	help
--	  This option enables you to use SBP-2 devices connected to an
--	  firewire bus.  SBP-2 devices include storage devices like
-+	  This option enables you to use SBP-2 devices connected to a
-+	  FireWire bus.  SBP-2 devices include storage devices like
- 	  harddisks and DVD drives, also some other FireWire devices
- 	  like scanners.
- 
+Von: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
+> Manfred Weihs wrote on 25-12-2006:
+> > Dan Dennedy schrieb:
+> >> Even though SourceForge has had some troubles, I still think they are
+> great 
+> >> considering their volume.
+> ...
+> >> The only reason I left libiec61883 on 
+> >> linux1394.org SVN was to make it appear more as an "offical" library.
+> > 
+> > OK. So the conclusion for me is that linux1394.org should only host
+> > "core" IEEE 1394 stuff like libraw1394 and you would prefer not having
+> > the mentioned utilities there.
+> 
+> I don't speak for anybody else but IMO your utilities would very well
+> fit onto {svn,www}.linux1394.org. It's just that it would be less
+
+That's my (very unimportant) opinion too.
+You will also probably gain more attention if it's also in linux1394.org and it's more convenient for the users since it's not more centralized.
+
+Bye
+Alex
 
 -- 
-Stefan Richter
--=====-=-==- ==-- =====
-http://arcgraph.de/sr/
-
+Der GMX SmartSurfer hilft bis zu 70% Ihrer Onlinekosten zu sparen! 
+Ideal für Modem und ISDN: http://www.gmx.net/de/go/smartsurfer
 
 
 
