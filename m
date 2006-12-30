@@ -1,66 +1,34 @@
-Date: Sat, 30 Dec 2006 14:53:53 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] ieee1394 fixes
-Message-ID: <tkrat.2268a38bd4a73f53@s5r6.in-berlin.de>
+From: Andreas Schwab <schwab@suse.de>
+Subject: Re: 2.6.20-rc2: kernel BUG at include/asm/dma-mapping.h:110!
+References: <je7iwa1l8a.fsf@sykes.suse.de>
+	<1167429171.23340.125.camel@localhost.localdomain>
+	<tkrat.f159c58fec599d72@s5r6.in-berlin.de>
+Date: Sat, 30 Dec 2006 13:41:16 +0100
+In-Reply-To: <tkrat.f159c58fec599d72@s5r6.in-berlin.de> (Stefan Richter's
+	message of "Fri, 29 Dec 2006 23:47:04 +0100 (CET)")
+Message-ID: <jehcvdo8sz.fsf@sykes.suse.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@osdl.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Benjamin Herrenschmidt <benh@kernel.crashing.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel list <linux-kernel@vger.kernel.org>, linuxppc-dev@ozlabs.org
 
-Linus, please pull from the for-linus branch at
+Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+> The parent device of my bogus fw-host device should do the trick. Alas I
+> can't test on ppc64 or with anything else than ohci1394 driven
+> controllers...
 
-to receive two IEEE 1394 subsystem fixes for 2.6.20-rc2.
-One addresses a grossly incorrect patch of mine after 2.6.19.
-(Andreas Schwab 2006-12-29, "2.6.20-rc2: kernel BUG at
-include/asm/dma-mapping.h:110!")
+Successfully tested on ppc64.
 
-The other fixes an old minor bug which was discovered recently.
-(Jeff Garzik 2006-12-05, "Re: [PATCH 3/3] Import fw-sbp2 driver.")
+Thanks, Andreas.
 
-
- drivers/ieee1394/sbp2.c |   83 +++++++++++++++++++++++------------------------
- 1 files changed, 40 insertions(+), 43 deletions(-)
-
-
-commit 97d552e35d9404df3254e1157df3340e4e2eaedc
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Fri Dec 29 23:47:04 2006 +0100
-
-    ieee1394: sbp2: fix bogus dma mapping
-    
-    Need to use a PCI device, not a FireWire host device.  Problem found by
-    Andreas Schwab, mistake pointed out by Benjamin Herrenschmidt.
-    http://ozlabs.org/pipermail/linuxppc-dev/2006-December/029595.html
-    
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-    Tested-by: Andreas Schwab <schwab@suse.de>
-
-commit b2bb550c4a10c44e99fe469cfaee81e2e3109994
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Thu Dec 28 19:57:49 2006 +0100
-
-    ieee1394: sbp2: pass REQUEST_SENSE through to the target
-    
-    Delete some incorrect code, left over from the initial driver submission
-    in March 2001.
-    
-    SBP-2 targets should provide sense data via the SBP-2 status block
-    (autosense).  We have to pass the REQUEST_SENSE command through to
-    targets which don't implement autosense, if there are any, and to
-    accomodate application clients which use this command.
-    
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
--- 
-Stefan Richter
--=====-=-==- ==-- ====-
-http://arcgraph.de/sr/
-
+--=20
+Andreas Schwab, SuSE Labs, schwab@suse.de
+SuSE Linux Products GmbH, Maxfeldstra=DFe 5, 90409 N=FCrnberg, Germany
+PGP key fingerprint =3D 58CA 54C7 6D53 942B 1756  01D3 44D5 214B 8276 4ED5
+"And now for something completely different."
 
 
 
