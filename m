@@ -1,61 +1,74 @@
-Message-ID: <59ad55d30612310933t7cd45073ib2c2beded7a1afac@mail.gmail.com>
-Date: Sun, 31 Dec 2006 18:33:15 +0100
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] firewire: firewire: additional help in Kconfig
-In-Reply-To: <tkrat.931f109d0b0bbf76@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Sun, 31 Dec 2006 17:41:14 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2/3 update2] firewire: typo in Kconfig
+In-Reply-To: <tkrat.29bc7041e05c4df1@s5r6.in-berlin.de>
+Message-ID: <tkrat.ad6b891ae27fcfc7@s5r6.in-berlin.de>
 References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
 	<tkrat.8152958199151299@s5r6.in-berlin.de>
 	<tkrat.29bc7041e05c4df1@s5r6.in-berlin.de>
-	<tkrat.b7fadab12b84dbaa@s5r6.in-berlin.de>
-	<tkrat.931f109d0b0bbf76@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 
-On 12/31/06, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->
-> Applies after patch "firewire: typo in Kconfig".
->
->  drivers/firewire/Kconfig |   12 ++++++++----
->  1 files changed, 8 insertions(+), 4 deletions(-)
->
->
-> Index: linux/drivers/firewire/Kconfig
-> ===================================================================
-> --- linux.orig/drivers/firewire/Kconfig 2006-12-31 17:10:05.000000000 +0100
-> +++ linux/drivers/firewire/Kconfig      2006-12-31 17:11:45.000000000 +0100
-> @@ -16,11 +16,15 @@ config FW
->           is the core support only, you will also need to select a driver for
->           your IEEE 1394 adapter.
->
-> -         This is the "JUJU" FireWire stack, an alternative
-> -         implementation designed for robustness and simplicity.
-> +         To compile this driver as a module, say M here: the module will be
-> +         called fw-core.
->
-> -         To compile this driver as a module, say M here: the
-> -         module will be called fw-core.
-> +         This is the "JUJU" FireWire stack, an alternative implementation
-> +         designed for robustness and simplicity.  You can build either this
-> +         stack, or the classic stack (the ieee1394 driver, ohci1394 etc.)
-> +         or both stacks together.  If you build both, you should blacklist
-> +         one of ohci1394 or fw-ohci or ensure otherwise that only the
-> +         desired driver stack is loaded.
+Correct a typo.  Also spell FireWire consistently.
 
-Actually, sbp2 or fw-sbp2 should be blacklisted too, since they use
-the same matching structs.  fw-core will try to load sbp2 if it hasn't
-been black listed or ieee1394 could try to load fw-sbp2.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-Other than that, it looks good to me
+Update 2:  Yet another firewire -> FireWire.  %-|
 
-Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+ drivers/firewire/Kconfig |   12 ++++++------
+ 1 files changed, 6 insertions(+), 6 deletions(-)
+
+
+Index: linux/drivers/firewire/Kconfig
+===================================================================
+--- linux.orig/drivers/firewire/Kconfig	2006-12-31 17:08:47.000000000 +0100
++++ linux/drivers/firewire/Kconfig	2006-12-31 17:37:06.000000000 +0100
+@@ -18,17 +18,17 @@ config FW
+ 	  is the core support only, you will also need to select a driver for
+ 	  your IEEE 1394 adapter.
+ 
+-	  This is the "JUJU" firewire stack, an alternative
+-	  implementation designed for roboustness and simplicity.
++	  This is the "JUJU" FireWire stack, an alternative
++	  implementation designed for robustness and simplicity.
+ 
+ 	  To compile this driver as a module, say M here: the
+ 	  module will be called fw-core.
+ 
+ config FW_OHCI
+-	tristate "Support for OHCI firewire host controllers"
++	tristate "Support for OHCI FireWire host controllers"
+ 	depends on PCI && FW
+ 	help
+-	  Enable this driver if you have an firewire controller based
++	  Enable this driver if you have an FireWire controller based
+ 	  on the OHCI specification.  For all practical purposes, this
+ 	  is the only chipset in use, so say Y here.
+ 
+@@ -39,8 +39,8 @@ config FW_SBP2
+ 	tristate "Support for storage devices (SBP-2 protocol driver)"
+ 	depends on FW && SCSI
+ 	help
+-	  This option enables you to use SBP-2 devices connected to an
+-	  firewire bus.  SBP-2 devices include storage devices like
++	  This option enables you to use SBP-2 devices connected to a
++	  FireWire bus.  SBP-2 devices include storage devices like
+ 	  harddisks and DVD drives, also some other FireWire devices
+ 	  like scanners.
+ 
+
+
+-- 
+Stefan Richter
+-=====-=-==- ==-- =====
+http://arcgraph.de/sr/
+
 
 
 
