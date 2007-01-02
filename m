@@ -1,102 +1,30 @@
-Date: Tue, 2 Jan 2007 22:56:57 +0100
-From: Adrian Bunk <bunk@stusta.de>
-Subject: [2.6 patch] the scheduled IEEE1394_EXPORT_FULL_API removal
-Message-ID: <20070102215657.GB20714@stusta.de>
+Message-ID: <459ABCFB.10103@ict.tuwien.ac.at>
+Date: Tue, 02 Jan 2007 21:13:47 +0100
+From: Manfred Weihs <weihs@ict.tuwien.ac.at>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: New home for 1394commander, amdtpplay, mpeg2ts1394dec
+References: <45789E8E.3000909@ict.tuwien.ac.at>	<458054C2.8060007@s5r6.in-berlin.de>	<4581D333.9040105@ict.tuwien.ac.at>	<200612151413.51497.dan@dennedy.org>	<459004F6.9070603@ict.tuwien.ac.at>	<4592ACB8.5070707@s5r6.in-berlin.de>
+	<20061230170625.211820@gmx.net>
+In-Reply-To: <20061230170625.211820@gmx.net>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Alexander Neundorf <a.neundorf-work@gmx.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This patch contains the scheduled IEEE1394_EXPORT_FULL_API removal.
+Alexander Neundorf wrote:
+> That's my (very unimportant) opinion too. You will also probably gain
+> more attention if it's also in linux1394.org and it's more convenient
+> for the users since it's not more centralized.
 
-Signed-off-by: Adrian Bunk <bunk@stusta.de>
+This was exactly the reason why I proposed hosting them on
+linux1394.org. But since the discussion showed that not everybody agrees
+on putting such tools on linux1394.org, I created projects on
+sourceforge and got them approved today. So I will upload the files
+during the next days or weeks.
+I will tell you the new location once the move has been finished.
 
----
-
- Documentation/feature-removal-schedule.txt |    8 -------
- drivers/ieee1394/Kconfig                   |    7 ------
- drivers/ieee1394/ieee1394_core.c           |   22 ---------------------
- 3 files changed, 37 deletions(-)
-
---- linux-2.6.20-rc2-mm1/Documentation/feature-removal-schedule.txt.old	2007-01-02 21:09:52.000000000 +0100
-+++ linux-2.6.20-rc2-mm1/Documentation/feature-removal-schedule.txt	2007-01-02 21:10:00.000000000 +0100
-@@ -61,8 +60,0 @@
--What:	ieee1394's *_oui sysfs attributes (CONFIG_IEEE1394_OUI_DB)
--When:	January 2007
--Files:	drivers/ieee1394/: oui.db, oui2c.sh
--Why:	big size, little value
--Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
--
-----------------------------
--
---- linux-2.6.20-rc2-mm1/drivers/ieee1394/Kconfig.old	2007-01-02 21:19:15.000000000 +0100
-+++ linux-2.6.20-rc2-mm1/drivers/ieee1394/Kconfig	2007-01-02 21:19:29.000000000 +0100
-@@ -52,13 +52,6 @@
- 	  with MacOSX and WinXP IP-over-1394), enable this option and the
- 	  eth1394 option below.
- 
--config IEEE1394_EXPORT_FULL_API
--	bool "Export all symbols of ieee1394's API (deprecated)"
--	depends on IEEE1394
--	default n
--	help
--	  This option will be removed soon.  Don't worry, say N.
--
- comment "Device Drivers"
- 	depends on IEEE1394
- 
---- linux-2.6.20-rc2-mm1/drivers/ieee1394/ieee1394_core.c.old	2007-01-02 21:18:39.000000000 +0100
-+++ linux-2.6.20-rc2-mm1/drivers/ieee1394/ieee1394_core.c	2007-01-02 21:22:01.000000000 +0100
-@@ -1195,10 +1195,6 @@
- EXPORT_SYMBOL(hpsb_packet_sent);
- EXPORT_SYMBOL(hpsb_packet_received);
- EXPORT_SYMBOL_GPL(hpsb_disable_irm);
--#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
--EXPORT_SYMBOL(hpsb_send_phy_config);
--EXPORT_SYMBOL(hpsb_send_packet_and_wait);
--#endif
- 
- /** ieee1394_transactions.c **/
- EXPORT_SYMBOL(hpsb_get_tlabel);
-@@ -1229,20 +1225,12 @@
- EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
- EXPORT_SYMBOL(hpsb_set_hostinfo);
- EXPORT_SYMBOL(highlevel_host_reset);
--#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
--EXPORT_SYMBOL(highlevel_add_host);
--EXPORT_SYMBOL(highlevel_remove_host);
--#endif
- 
- /** nodemgr.c **/
- EXPORT_SYMBOL(hpsb_node_fill_packet);
- EXPORT_SYMBOL(hpsb_node_write);
- EXPORT_SYMBOL(__hpsb_register_protocol);
- EXPORT_SYMBOL(hpsb_unregister_protocol);
--#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
--EXPORT_SYMBOL(ieee1394_bus_type);
--EXPORT_SYMBOL(nodemgr_for_each_host);
--#endif
- 
- /** csr.c **/
- EXPORT_SYMBOL(hpsb_update_config_rom);
-@@ -1287,13 +1275,3 @@
- EXPORT_SYMBOL(csr1212_parse_keyval);
- EXPORT_SYMBOL(_csr1212_read_keyval);
- EXPORT_SYMBOL(_csr1212_destroy_keyval);
--#ifdef CONFIG_IEEE1394_EXPORT_FULL_API
--EXPORT_SYMBOL(csr1212_create_csr);
--EXPORT_SYMBOL(csr1212_init_local_csr);
--EXPORT_SYMBOL(csr1212_new_immediate);
--EXPORT_SYMBOL(csr1212_associate_keyval);
--EXPORT_SYMBOL(csr1212_new_string_descriptor_leaf);
--EXPORT_SYMBOL(csr1212_destroy_csr);
--EXPORT_SYMBOL(csr1212_generate_csr_image);
--EXPORT_SYMBOL(csr1212_parse_csr);
--#endif
-
+Manfred
 
 
 
