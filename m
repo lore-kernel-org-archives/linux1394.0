@@ -1,79 +1,88 @@
-Date: Thu, 4 Jan 2007 18:35:00 +0100 (CET)
+Date: Wed, 3 Jan 2007 21:31:04 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/3 update3] firewire: typo in Kconfig
-In-Reply-To: <tkrat.ad6b891ae27fcfc7@s5r6.in-berlin.de>
-Message-ID: <tkrat.a2731646b0db0b4a@s5r6.in-berlin.de>
-References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de>
-	<tkrat.8152958199151299@s5r6.in-berlin.de>
-	<tkrat.29bc7041e05c4df1@s5r6.in-berlin.de>
-	<tkrat.ad6b891ae27fcfc7@s5r6.in-berlin.de>
+Subject: Re: [2.6 patch] the scheduled IEEE1394_OUI_DB removal
+In-Reply-To: <20070102215653.GA20714@stusta.de>
+Message-ID: <tkrat.7c6a81ad8d62429e@s5r6.in-berlin.de>
+References: <20070102215653.GA20714@stusta.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Adrian Bunk <bunk@stusta.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Correct a typo.  Also spell FireWire consistently.
+On  2 Jan, Adrian Bunk wrote:
+> This patch contains the scheduled IEEE1394_OUI_DB removal.
+> 
+> Signed-off-by: Adrian Bunk <bunk@stusta.de>
+> 
+> ---
+> 
+>  Documentation/feature-removal-schedule.txt |    8 
+>  drivers/ieee1394/Kconfig                   |   14 
+>  drivers/ieee1394/Makefile                  |   10 
+>  drivers/ieee1394/nodemgr.c                 |   39 
+>  drivers/ieee1394/oui.db                    | 7048 ---------------------
+>  drivers/ieee1394/oui2c.sh                  |   22 
+>  6 files changed, 7141 deletions(-)
+...
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Update 2:  Yet another firewire -> FireWire.  %-|
-Update 3:  an -> a
-
- drivers/firewire/Kconfig |   12 ++++++------
- 1 files changed, 6 insertions(+), 6 deletions(-)
+Committed to linux1394-2.6.git with the following additional hunks:
 
 
-Kristian, are you continuing development based on sources that can be
-compiled outside a linux source tree?  If so, patches to Kconfig will
-obviously only be relevant to our -mm feed.
-
-
-Index: linux/drivers/firewire/Kconfig
+Index: linux/drivers/ieee1394/.gitignore
 ===================================================================
---- linux.orig/drivers/firewire/Kconfig	2006-12-31 17:08:47.000000000 +0100
-+++ linux/drivers/firewire/Kconfig	2007-01-04 18:33:57.000000000 +0100
-@@ -18,17 +18,17 @@ config FW
- 	  is the core support only, you will also need to select a driver for
- 	  your IEEE 1394 adapter.
+--- linux.orig/drivers/ieee1394/.gitignore
++++ /dev/null
+@@ -1 +0,0 @@
+-oui.c
+Index: linux/drivers/ieee1394/nodemgr.h
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.h
++++ linux/drivers/ieee1394/nodemgr.h
+@@ -70,7 +70,6 @@ struct unit_directory {
  
--	  This is the "JUJU" firewire stack, an alternative
--	  implementation designed for roboustness and simplicity.
-+	  This is the "JUJU" FireWire stack, an alternative
-+	  implementation designed for robustness and simplicity.
+ 	quadlet_t vendor_id;
+ 	struct csr1212_keyval *vendor_name_kv;
+-	const char *vendor_oui;
  
- 	  To compile this driver as a module, say M here: the
- 	  module will be called fw-core.
+ 	quadlet_t model_id;
+ 	struct csr1212_keyval *model_name_kv;
+@@ -93,7 +92,6 @@ struct unit_directory {
+ struct node_entry {
+ 	u64 guid;			/* GUID of this node */
+ 	u32 guid_vendor_id;		/* Top 24bits of guid */
+-	const char *guid_vendor_oui;	/* OUI name of guid vendor id */
  
- config FW_OHCI
--	tristate "Support for OHCI firewire host controllers"
-+	tristate "Support for OHCI FireWire host controllers"
- 	depends on PCI && FW
- 	help
--	  Enable this driver if you have an firewire controller based
-+	  Enable this driver if you have a FireWire controller based
- 	  on the OHCI specification.  For all practical purposes, this
- 	  is the only chipset in use, so say Y here.
+ 	struct hpsb_host *host;		/* Host this node is attached to */
+ 	nodeid_t nodeid;		/* NodeID */
+@@ -104,7 +102,6 @@ struct node_entry {
+ 	/* The following is read from the config rom */
+ 	u32 vendor_id;
+ 	struct csr1212_keyval *vendor_name_kv;
+-	const char *vendor_oui;
  
-@@ -39,8 +39,8 @@ config FW_SBP2
- 	tristate "Support for storage devices (SBP-2 protocol driver)"
- 	depends on FW && SCSI
- 	help
--	  This option enables you to use SBP-2 devices connected to an
--	  firewire bus.  SBP-2 devices include storage devices like
-+	  This option enables you to use SBP-2 devices connected to a
-+	  FireWire bus.  SBP-2 devices include storage devices like
- 	  harddisks and DVD drives, also some other FireWire devices
- 	  like scanners.
+ 	u32 capabilities;
  
 
+Resulting diffstat according to git:
 
+ Documentation/feature-removal-schedule.txt |    8
+ drivers/ieee1394/.gitignore                |    1
+ drivers/ieee1394/Kconfig                   |   14
+ drivers/ieee1394/Makefile                  |   10
+ drivers/ieee1394/nodemgr.c                 |   39
+ drivers/ieee1394/nodemgr.h                 |    3
+ drivers/ieee1394/oui.db                    | 7048 ----------------------------
+ drivers/ieee1394/oui2c.sh                  |   22
+ 8 files changed, 0 insertions(+), 7145 deletions(-)
+ delete mode 100644 drivers/ieee1394/.gitignore
+ delete mode 100644 drivers/ieee1394/oui.db
+ delete mode 100644 drivers/ieee1394/oui2c.sh
 -- 
 Stefan Richter
--=====-=-=== ---= --=--
+-=====-=-=== ---= ---==
 http://arcgraph.de/sr/
 
 
