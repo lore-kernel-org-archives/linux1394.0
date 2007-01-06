@@ -1,60 +1,56 @@
-Date: Sat, 6 Jan 2007 15:07:05 +0100 (CET)
+Message-ID: <459F943B.4080902@s5r6.in-berlin.de>
+Date: Sat, 06 Jan 2007 13:21:15 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [rfc PATCH 2.6] ieee1394: ohci1394: drop pcmcia-cs compatibility code
-Message-ID: <tkrat.8dd8e7989e4ad9da@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Freebob-devel] Presonus Firepod dies every once in a while...
+References: <e2d049c50701052124m243fa7fcl4c719e4050c75050@mail.gmail.com>
+	<459F6EBB.3050207@monom.org>
+In-Reply-To: <459F6EBB.3050207@monom.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Arthur Moore <arthur.moore@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Daniel Wagner <wagi@monom.org>, freebob-devel@lists.sourceforge.net
 
-#ifdef PCMCIA is only true if compiled inside pcmcia-cs, isn't it?
+Daniel Wagner wrote:
+> Arthur Moore wrote:
+>> Trying to figure this out. I've been running the presonus firepod with
+>> freebob and it dies unexpectantly with this error in dmesg:
+>>
+>> ohci1394: fw-host0: Unrecoverable error!
+>> ohci1394: fw-host0: Iso Xmit 0 Context died: ctrl[60649806] cmdptr[f000e2c3]
+> 
+> The DMA for the iso context does not work anymore. We have seen that 
+> kind of error with the Ricoh chipset [1][2]. IRC, it is not resolved 
+> yet. I have promised to look into but haven't found the time for it.
+> 
+> 
+> [1] http://article.gmane.org/gmane.linux.kernel.firewire.devel/7349
+> [2] http://article.gmane.org/gmane.linux.kernel.firewire.user/2174
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/ohci1394.c |    9 ++-------
- 1 file changed, 2 insertions(+), 7 deletions(-)
+Arthur, what model + make of FireWire card and chip do you have?
 
-Index: linux/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c
-+++ linux/drivers/ieee1394/ohci1394.c
-@@ -3281,14 +3281,11 @@ static int __devinit ohci1394_pci_probe(
- 		PRINT(KERN_WARNING, "PCI resource length of 0x%llx too small!",
- 		      (unsigned long long)pci_resource_len(dev, 0));
- 
--	/* Seems PCMCIA handles this internally. Not sure why. Seems
--	 * pretty bogus to force a driver to special case this.  */
--#ifndef PCMCIA
--	if (!request_mem_region (ohci_base, OHCI1394_REGISTER_SIZE, OHCI1394_DRIVER_NAME))
-+	if (!request_mem_region(ohci_base, OHCI1394_REGISTER_SIZE,
-+				OHCI1394_DRIVER_NAME))
- 		FAIL(-ENOMEM, "MMIO resource (0x%llx - 0x%llx) unavailable",
- 			(unsigned long long)ohci_base,
- 			(unsigned long long)ohci_base + OHCI1394_REGISTER_SIZE);
--#endif
- 	ohci->init_state = OHCI_INIT_HAVE_MEM_REGION;
- 
- 	ohci->registers = ioremap(ohci_base, OHCI1394_REGISTER_SIZE);
-@@ -3509,10 +3506,8 @@ static void ohci1394_pci_remove(struct p
- 		iounmap(ohci->registers);
- 
- 	case OHCI_INIT_HAVE_MEM_REGION:
--#ifndef PCMCIA
- 		release_mem_region(pci_resource_start(ohci->dev, 0),
- 				   OHCI1394_REGISTER_SIZE);
--#endif
- 
- #ifdef CONFIG_PPC_PMAC
- 	/* On UniNorth, power down the cable and turn off the chip clock
+According to the freebob-devel archive, you have an RT kernel. How are
+the priorities set?
 
+And I suppose this posting from 2006-12-28 is yours too:
+http://marc.theaimsgroup.com/?l=freebob-devel&m=116733929028999
+| Being using my Firepod very successfully for about three months with
+| Freebob (using the debian packages from the website). For some reason
+| Jack now hates me. It will start up with the firepod, and then after a
+| few seconds I get the "Aborted" message. No explanation.
+...
+Did you update the kernel or libraries or something else recently before
+the issue appeared?
+
+If you know how to configure + build + install a kernel from source,
+could you apply the "debug-warn-if-we-sleep-in-an-irq-for-a-long-time"
+patch mentioned in http://bugzilla.kernel.org/show_bug.cgi?id=6070 and
+see if you get those warnings?
 -- 
 Stefan Richter
 -=====-=-=== ---= --==-
 http://arcgraph.de/sr/
-
 
 
 
