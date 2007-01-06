@@ -1,49 +1,60 @@
-Message-ID: <e2d049c50701061030l4d2529aekfd0b04649b5887bb@mail.gmail.com>
-Date: Sat, 6 Jan 2007 11:30:52 -0700
-From: "Arthur Moore" <arthur.moore@gmail.com>
-Subject: Re: [Freebob-devel] Presonus Firepod dies every once in a while...
-In-Reply-To: <459F6EBB.3050207@monom.org>
+Date: Sat, 6 Jan 2007 15:07:05 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [rfc PATCH 2.6] ieee1394: ohci1394: drop pcmcia-cs compatibility code
+Message-ID: <tkrat.8dd8e7989e4ad9da@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <e2d049c50701052124m243fa7fcl4c719e4050c75050@mail.gmail.com>
-	<459F6EBB.3050207@monom.org>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Daniel Wagner <wagi@monom.org>
-Cc: linux1394-devel@lists.sourceforge.net, freebob-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-yep that's what I have.
+#ifdef PCMCIA is only true if compiled inside pcmcia-cs, isn't it?
 
->>>From lspci:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/ohci1394.c |    9 ++-------
+ 1 file changed, 2 insertions(+), 7 deletions(-)
 
-03:01.0 FireWire (IEEE 1394): Ricoh Co Ltd Unknown device 0832
+Index: linux/drivers/ieee1394/ohci1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ohci1394.c
++++ linux/drivers/ieee1394/ohci1394.c
+@@ -3281,14 +3281,11 @@ static int __devinit ohci1394_pci_probe(
+ 		PRINT(KERN_WARNING, "PCI resource length of 0x%llx too small!",
+ 		      (unsigned long long)pci_resource_len(dev, 0));
+ 
+-	/* Seems PCMCIA handles this internally. Not sure why. Seems
+-	 * pretty bogus to force a driver to special case this.  */
+-#ifndef PCMCIA
+-	if (!request_mem_region (ohci_base, OHCI1394_REGISTER_SIZE, OHCI1394_DRIVER_NAME))
++	if (!request_mem_region(ohci_base, OHCI1394_REGISTER_SIZE,
++				OHCI1394_DRIVER_NAME))
+ 		FAIL(-ENOMEM, "MMIO resource (0x%llx - 0x%llx) unavailable",
+ 			(unsigned long long)ohci_base,
+ 			(unsigned long long)ohci_base + OHCI1394_REGISTER_SIZE);
+-#endif
+ 	ohci->init_state = OHCI_INIT_HAVE_MEM_REGION;
+ 
+ 	ohci->registers = ioremap(ohci_base, OHCI1394_REGISTER_SIZE);
+@@ -3509,10 +3506,8 @@ static void ohci1394_pci_remove(struct p
+ 		iounmap(ohci->registers);
+ 
+ 	case OHCI_INIT_HAVE_MEM_REGION:
+-#ifndef PCMCIA
+ 		release_mem_region(pci_resource_start(ohci->dev, 0),
+ 				   OHCI1394_REGISTER_SIZE);
+-#endif
+ 
+ #ifdef CONFIG_PPC_PMAC
+ 	/* On UniNorth, power down the cable and turn off the chip clock
 
-I guess I'll just have to suffer through it until it gets fixed. It
-only cuts out every once in a while, not constantly or consistently.
+-- 
+Stefan Richter
+-=====-=-=== ---= --==-
+http://arcgraph.de/sr/
 
-Art
-
-
-On 1/6/07, Daniel Wagner <wagi@monom.org> wrote:
-> Arthur Moore wrote:
-> > Trying to figure this out. I've been running the presonus firepod with
-> > freebob and it dies unexpectantly with this error in dmesg:
-> >
-> > ohci1394: fw-host0: Unrecoverable error!
-> > ohci1394: fw-host0: Iso Xmit 0 Context died: ctrl[60649806]
-> cmdptr[f000e2c3]
->
-> The DMA for the iso context does not work anymore. We have seen that
-> kind of error with the Ricoh chipset [1][2]. IRC, it is not resolved
-> yet. I have promised to look into but haven't found the time for it.
->
->
-> [1] http://article.gmane.org/gmane.linux.kernel.firewire.devel/7349
-> [2] http://article.gmane.org/gmane.linux.kernel.firewire.user/2174
->
-> daniel
->
 
 
 
