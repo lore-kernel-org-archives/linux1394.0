@@ -1,130 +1,90 @@
-From: Peter Antoniac <theSeinfeld@users.sourceforge.net>
-Subject: allocation failed: out of vmalloc space error treating and
-	VIDEO1394_IOC_LISTEN_CHANNEL =?iso-8859-1?q?ioctl=A0failed?= problem
-Date: Wed, 10 Jan 2007 00:23:39 +0900
-References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
-In-Reply-To: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
+Date: Sun, 7 Jan 2007 22:33:59 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update] firewire: additional help in Kconfig
+In-Reply-To: <45980168.1010003@s5r6.in-berlin.de>
+Message-ID: <tkrat.03e9d6609c03cb19@s5r6.in-berlin.de>
+References: <tkrat.1d394ddee492d535@s5r6.in-berlin.de> 
+	<tkrat.8152958199151299@s5r6.in-berlin.de> 
+	<tkrat.29bc7041e05c4df1@s5r6.in-berlin.de> 
+	<tkrat.b7fadab12b84dbaa@s5r6.in-berlin.de> 
+	<tkrat.931f109d0b0bbf76@s5r6.in-berlin.de>
+	<59ad55d30612310933t7cd45073ib2c2beded7a1afac@mail.gmail.com>
+	<45980168.1010003@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200701100023.39964.theSeinfeld@users.sourceforge.net>
-Reply-To: theSeinfeld@users.sourceforge.net
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: libdc1394-devel@lists.sourceforge.net
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-I've been trying to get a resolution to the problem with vmalloc error (the=
-=20
-<<allocation failed: out of vmalloc space - use vmalloc=3D<size> to increas=
-e=20
-size.>> kernel error message thing). The plan how to resolve the issue is=20
-simple; get the buffer size that we try to allocate (vmmap.nb_buffers *=20
-vmmap.buf_size) and compare it to the VMALLOC_RESERVED. If too big, error=20
-with explanation how to fix it. If small, other error (usual out of mem).=20
-Problem is: how to get the VMALLOC_RESERVED value for the kernel that is=20
-running? I couldn't find any standard way to do that (something to apply to=
-=20
-GNU Linux and the like). All the things I could get were the default value=
-=20
-being 128MiB :) and that is it. Now, I could just put 128, but what if=20
-somebody changes that, or in some new distro suddenly decides to make it=20
-different? Even worse, what if it is an old kernel with 64 setting?
+Update:  Additional help for fw-ohci and fw-sbp2
 
-Currently, in the SVN version, Damien was kind to change so that a message=
-=20
-gets printed with a full explanation of how to treat it. Still, this is a=20
-compromise solution and not the elegant one that I was looking for. I belie=
-ve=20
-and hope that maybe somebody had this issue before and could help with some=
-=20
-suggestions...
+ drivers/firewire/Kconfig |   25 +++++++++++++++++++------
+ 1 file changed, 19 insertions(+), 6 deletions(-)
 
-So, my question is: anybody knows the way to get to the kernel value like=20
-VMALLOC_RESERVED or something around this area (a function like getpagesize=
-=20
-or sysconf)? It will do a great deal to solve the problematic error treatme=
-nt=20
-in the library...
 
-Thank you.
+Index: linux-2.6.20-rc3/drivers/firewire/Kconfig
+===================================================================
+--- linux-2.6.20-rc3.orig/drivers/firewire/Kconfig
++++ linux-2.6.20-rc3/drivers/firewire/Kconfig
+@@ -16,11 +16,13 @@ config FW
+ 	  is the core support only, you will also need to select a driver for
+ 	  your IEEE 1394 adapter.
+ 
+-	  This is the "JUJU" FireWire stack, an alternative
+-	  implementation designed for robustness and simplicity.
++	  To compile this driver as a module, say M here: the module will be
++	  called fw-core.
+ 
+-	  To compile this driver as a module, say M here: the
+-	  module will be called fw-core.
++	  This is the "JUJU" FireWire stack, an alternative implementation
++	  designed for robustness and simplicity.  You can build either this
++	  stack, or the classic stack (the ieee1394 driver, ohci1394 etc.)
++	  or both.
+ 
+ config FW_OHCI
+ 	tristate "Support for OHCI FireWire host controllers"
+@@ -30,8 +32,12 @@ config FW_OHCI
+ 	  on the OHCI specification.  For all practical purposes, this
+ 	  is the only chipset in use, so say Y here.
+ 
+-	  To compile this driver as a module, say M here: the
+-	  module will be called fw-ohci.
++	  To compile this driver as a module, say M here:  The module will be
++	  called fw-ohci.
++
++	  If you also build ohci1394 of the classic IEEE 1394 driver stack,
++	  blacklist either ohci1394 or fw-ohci to let hotplug load the desired
++	  driver.
+ 
+ config FW_SBP2
+ 	tristate "Support for storage devices (SBP-2 protocol driver)"
+@@ -42,6 +48,13 @@ config FW_SBP2
+ 	  harddisks and DVD drives, also some other FireWire devices
+ 	  like scanners.
+ 
++	  To compile this driver as a module, say M here:  The module will be
++	  called fw-sbp2.
++
+ 	  You should also enable support for disks, CD-ROMs, etc. in the SCSI
+ 	  configuration section.
+ 
++	  If you also build sbp2 of the classic IEEE 1394 driver stack,
++	  blacklist either sbp2 or fw-sbp2 to let hotplug load the desired
++	  driver.
++
 
-For your reference, this is in response to this line of thinking or the=20
-libdc1394-devel thread:
-[...]
-> > When I set NUM_BUFFERS (number of DMA buffers) to a value greater than 5
-> > the program dies like this:
-> >
-> > (dc1394_capture.c) VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed!
-> > Libdc1394 error (dc1394_capture.c:dc1394_capture_setup_dma:382): Capture
-> > is not set : Could not setup DMA capture
-[...]
-> > [17723533.496000] video1394_0: Iso receive DMA: 8 buffers of size
-> > 6627328 allocated for a frame size 6624000, each with 1619 prgs
-> > [17723533.516000] video1394_0: iso context 0 listen on channel 1
-> > [17723533.712000] ieee1394: Node [1-01:1023] wants to release broadcast
-> > channel 31. =A0Ignoring.
-> > [17723534.448000] video1394_1: mask: 0000000000000004 usage:
-> > 0000000000000000
-> > [17723534.448000]
-> > [17723534.508000] video1394_1: Iso receive DMA: 8 buffers of size
-> > 6627328 allocated for a frame size 6624000, each with 1619 prgs
-> > [17723534.532000] video1394_1: iso context 0 listen on channel 2
-> > [17723534.728000] ieee1394: Node [2-01:1023] wants to release broadcast
-> > channel 31. =A0Ignoring.
-> > [17723535.464000] video1394_2: mask: 0000000000000008 usage:
-> > 0000000000000000
-> > [17723535.464000]
-> > [17723535.464000] printk: 11 messages suppressed.
-> > [17723535.464000] allocation failed: out of vmalloc space - use
-> > vmalloc=3D<size> to increase size.
-> > [17723535.464000] dma_region_alloc: vmalloc_32() failed
-> > [17723535.464000] video1394_2: Failed to allocate dma buffer
-> > [17723535.464000] video1394_2: Couldn't allocate ir context
-> > [17723535.668000] video1394_0: On release: Iso receive context 0 stop
-> > listening on channel 1
-> > [17723535.676000] video1394_1: On release: Iso receive context 0 stop
-> > listening on channel 2
-[...]
-> ------------------------------
->
-> Message: 2
-> Date: Fri, 05 Jan 2007 17:30:39 +0100
-> From: Martin Peris <xxxxxxxxxxxxxxxxxxx>
-> Subject: Re: [libdc1394-devel] [SPAM RBL] Re:
-> =A0=A0=A0=A0=A0=A0=A0=A0VIDEO1394_IOC_LISTEN_CHANNEL=A0=A0=A0=A0ioctl fai=
-led! and Bad images
-> To: Damien Douxchamps <xxxxxxxxxxxxxxxxxxxxx>
-> Cc: libdc1394-devel <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-[...]
-> I think I have some answers...
->
-> I've been investigating a bit, and the =A0problem with the limit in the
-> size of the allocated DMA buffer =A0is not so obscure.
->
-> vmalloc_32() allocate virtually contiguous memory (32bit addressable),
-> the default maximum amount of memory reserved for this depends on each
-> kernel compilation, and in my case it was set to 128Mbytes that's why I
-> had an error if tried to allocate too many buffers.
->
-> =A0but at boot time you can specify how much virtually contiguous memory
-> you want with the parameter vmalloc, so if you want about 512Mbytes of
-> memory for vmalloc you should add the parameter vmalloc=3D536870912 to the
-> line that defines the kernel parameters. (If you use grub there should
-> be a line like this on /boot/grub/menu.lst)
->
-> kernel =A0 =A0 =A0 =A0 =A0/boot/vmlinuz-2.6.15-27-686 root=3D/dev/sda2
-> vmalloc=3D536870912 ro quiet splash
->
->
-> That killed my problem with:
->
-> dc1394_capture.c) VIDEO1394_IOC_LISTEN_CHANNEL ioctl failed!
-> Libdc1394 error (dc1394_capture.c:dc1394_capture_setup_dma:382): Capture
-> is not set : Could not setup DMA capture
-[...]
+
+-- 
+Stefan Richter
+-=====-=-=== ---= --===
+http://arcgraph.de/sr/
+
 
 
 
