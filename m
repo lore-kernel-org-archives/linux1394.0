@@ -1,44 +1,28 @@
-Subject: Re: allocation failed: out of vmalloc space error treating and
-	VIDEO1394 IOC LISTEN CHANNEL =?ISO-8859-1?Q?ioctl=A0failed?= problem
-From: Arjan van de Ven <arjan@infradead.org>
-In-Reply-To: <tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
-References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
-	<200701100023.39964.theSeinfeld@users.sourceforge.net>
-	<tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
-Date: Sun, 14 Jan 2007 11:28:53 -0800
-Message-Id: <1168802934.3123.1062.camel@laptopd505.fenrus.org>
+Subject: Re: [PATCH] ieee1394: sbp2: lower block queue alignment requirement
+From: James Bottomley <James.Bottomley@SteelEye.com>
+In-Reply-To: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
+References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
+Date: Sun, 14 Jan 2007 13:19:47 -0600
+Message-Id: <1168802387.2780.1.camel@mulgrave.il.steeleye.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: theSeinfeld@users.sourceforge.net, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, libdc1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On Sun, 2007-01-14 at 20:19 +0100, Stefan Richter wrote:
-> On 10 Jan, Peter Antoniac wrote:
-> [...]
-> > Problem is: how to get the VMALLOC_RESERVED value for the kernel that is 
-> > running? I couldn't find any standard way to do that (something to apply to 
-> > GNU Linux and the like). All the things I could get were the default value 
-> > being 128MiB :) and that is it. Now, I could just put 128, but what if 
-> > somebody changes that, or in some new distro suddenly decides to make it 
-> > different? Even worse, what if it is an old kernel with 64 setting?
-> [...]
-> 
-> Maybe somebody at LKML has answers?
+On Sun, 2007-01-14 at 19:45 +0100, Stefan Richter wrote:
+> I wonder, do we need this call to blk_queue_dma_alignment() at all?
+> Does the block layer perhaps provide sufficient alignment guarantees?
 
-vmalloc space is limited; you really can't assume you can get any more
-than 64Mb or so (and even then it's thight on some systems already); it
-really sounds like vmalloc space isn't the right solution for your
-problem whatever it is (context is lost in the quoted mail)...
-can you restate the problem to see if there's a better solution
-possible?
+The block layer currently provides sector (512) byte alignment
+guarantees.  However, there has been talk in SCSI of reducing that to
+word (4) since that's what most intelligent PCI controllers can cope
+with.  If you have any alignment constraints, they should be expressed
+in the slave configure.
 
-Greetings,
-   Arjan van de Ven
--- 
-if you want to mail me at work (you don't), use arjan (at) linux.intel.com
-Test the interaction between Linux and your BIOS via http://www.linuxfirmwarekit.org
+James
+
 
 
 
