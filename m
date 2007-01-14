@@ -1,30 +1,41 @@
-Date: Sun, 14 Jan 2007 20:19:18 +0100 (CET)
+Date: Sun, 14 Jan 2007 19:45:30 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: allocation failed: out of vmalloc space error treating and
-	=?iso-8859-1?Q?VIDEO1394_IOC_LISTEN_CHANNEL_ioctl=A0failed_problem?=
-In-Reply-To: <200701100023.39964.theSeinfeld@users.sourceforge.net>
-Message-ID: <tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
-References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
-	<200701100023.39964.theSeinfeld@users.sourceforge.net>
+Subject: [PATCH] ieee1394: sbp2: lower block queue alignment requirement
+Message-ID: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: theSeinfeld@users.sourceforge.net, linux-kernel@vger.kernel.org
-Cc: libdc1394-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-scsi@vger.kernel.org
 
-On 10 Jan, Peter Antoniac wrote:
-[...]
-> Problem is: how to get the VMALLOC_RESERVED value for the kernel that is 
-> running? I couldn't find any standard way to do that (something to apply to 
-> GNU Linux and the like). All the things I could get were the default value 
-> being 128MiB :) and that is it. Now, I could just put 128, but what if 
-> somebody changes that, or in some new distro suddenly decides to make it 
-> different? Even worse, what if it is an old kernel with 64 setting?
-[...]
+The old setting seems to be copy & paste from usb-storage.
 
-Maybe somebody at LKML has answers?
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+
+I wonder, do we need this call to blk_queue_dma_alignment() at all?
+Does the block layer perhaps provide sufficient alignment guarantees?
+
+
+Index: linux/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux.orig/drivers/ieee1394/sbp2.c	2007-01-14 18:40:08.000000000 +0100
++++ linux/drivers/ieee1394/sbp2.c	2007-01-14 19:30:42.000000000 +0100
+@@ -2012,7 +2012,10 @@ static int sbp2scsi_slave_configure(stru
+ {
+ 	struct sbp2_lu *lu = (struct sbp2_lu *)sdev->host->hostdata[0];
+ 
+-	blk_queue_dma_alignment(sdev->request_queue, (512 - 1));
++	/* Page table elements shall be octlet-aligned.
++	 * Everything else can be quadlet-aligned. */
++	blk_queue_dma_alignment(sdev->request_queue, 7);
++
+ 	sdev->use_10_for_rw = 1;
+ 
+ 	if (sdev->type == TYPE_ROM)
+
 -- 
 Stefan Richter
 -=====-=-=== ---= -===-
