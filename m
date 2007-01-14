@@ -1,28 +1,34 @@
-Subject: Re: [PATCH] ieee1394: sbp2: lower block queue alignment requirement
-From: James Bottomley <James.Bottomley@SteelEye.com>
-In-Reply-To: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
-References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
-Date: Sun, 14 Jan 2007 13:19:47 -0600
-Message-Id: <1168802387.2780.1.camel@mulgrave.il.steeleye.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun, 14 Jan 2007 20:19:18 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: allocation failed: out of vmalloc space error treating and
+	=?iso-8859-1?Q?VIDEO1394_IOC_LISTEN_CHANNEL_ioctl=A0failed_problem?=
+In-Reply-To: <200701100023.39964.theSeinfeld@users.sourceforge.net>
+Message-ID: <tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
+References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
+	<200701100023.39964.theSeinfeld@users.sourceforge.net>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: theSeinfeld@users.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: libdc1394-devel@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net
 
-On Sun, 2007-01-14 at 19:45 +0100, Stefan Richter wrote:
-> I wonder, do we need this call to blk_queue_dma_alignment() at all?
-> Does the block layer perhaps provide sufficient alignment guarantees?
+On 10 Jan, Peter Antoniac wrote:
+[...]
+> Problem is: how to get the VMALLOC_RESERVED value for the kernel that is 
+> running? I couldn't find any standard way to do that (something to apply to 
+> GNU Linux and the like). All the things I could get were the default value 
+> being 128MiB :) and that is it. Now, I could just put 128, but what if 
+> somebody changes that, or in some new distro suddenly decides to make it 
+> different? Even worse, what if it is an old kernel with 64 setting?
+[...]
 
-The block layer currently provides sector (512) byte alignment
-guarantees.  However, there has been talk in SCSI of reducing that to
-word (4) since that's what most intelligent PCI controllers can cope
-with.  If you have any alignment constraints, they should be expressed
-in the slave configure.
-
-James
-
+Maybe somebody at LKML has answers?
+-- 
+Stefan Richter
+-=====-=-=== ---= -===-
+http://arcgraph.de/sr/
 
 
 
