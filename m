@@ -1,8 +1,8 @@
-Date: Sun, 14 Jan 2007 15:29:07 +0100 (CET)
+Date: Sun, 14 Jan 2007 15:31:05 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/3] firewire: mark some structs const
+Subject: [PATCH 3/3] firewire: comma after last enum item or initializer
 In-Reply-To: <tkrat.1c88d26f26d6a7ac@s5r6.in-berlin.de>
-Message-ID: <tkrat.50671c2097cae2f6@s5r6.in-berlin.de>
+Message-ID: <tkrat.8f764fd2f19021da@s5r6.in-berlin.de>
 References: <tkrat.1c88d26f26d6a7ac@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,207 +12,160 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Instances of struct file_operations and struct fw_card_driver can be
-qualified as "const".  Ditto with struct fw_descriptor.data, struct
-fw_device_id, and predefined instances of struct fw_address_region,
-at least in the current implementation.
-
-Data qualified as const is placed into the .rodata section which won't
-be mixed with dirty data.
-
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
  drivers/firewire/fw-card.c        |    2 +-
  drivers/firewire/fw-device-cdev.c |    2 +-
- drivers/firewire/fw-device.c      |    2 +-
- drivers/firewire/fw-device.h      |    4 ++--
+ drivers/firewire/fw-device.c      |    6 +++---
+ drivers/firewire/fw-device.h      |    2 +-
  drivers/firewire/fw-ohci.c        |    2 +-
  drivers/firewire/fw-sbp2.c        |    2 +-
- drivers/firewire/fw-transaction.c |   14 +++++++-------
- drivers/firewire/fw-transaction.h |   18 +++++++++---------
- 8 files changed, 23 insertions(+), 23 deletions(-)
+ drivers/firewire/fw-topology.h    |    2 +-
+ drivers/firewire/fw-transaction.c |   12 ++++++------
+ 8 files changed, 15 insertions(+), 15 deletions(-)
 
 Index: linux-2.6.20-rc5/drivers/firewire/fw-card.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-card.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-card.c
-@@ -257,7 +257,7 @@ flush_timer_callback(unsigned long data)
- }
+@@ -381,7 +381,7 @@ static struct fw_card_driver dummy_drive
+ 	.set_config_rom  = dummy_set_config_rom,
+ 	.send_request    = dummy_send_request,
+ 	.send_response   = dummy_send_response,
+-	.enable_phys_dma = dummy_enable_phys_dma
++	.enable_phys_dma = dummy_enable_phys_dma,
+ };
  
  void
--fw_card_initialize(struct fw_card *card, struct fw_card_driver *driver,
-+fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
- 		   struct device *device)
- {
- 	static int index;
 Index: linux-2.6.20-rc5/drivers/firewire/fw-device-cdev.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-device-cdev.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-device-cdev.c
-@@ -602,7 +602,7 @@ static unsigned int fw_device_op_poll(st
- 		return 0;
- }
+@@ -612,6 +612,6 @@ const struct file_operations fw_device_o
+ 	.mmap		= fw_device_op_mmap,
  
--struct file_operations fw_device_ops = {
-+const struct file_operations fw_device_ops = {
- 	.owner		= THIS_MODULE,
- 	.open		= fw_device_op_open,
- 	.read		= fw_device_op_read,
-Index: linux-2.6.20-rc5/drivers/firewire/fw-transaction.h
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-transaction.h
-+++ linux-2.6.20-rc5/drivers/firewire/fw-transaction.h
-@@ -133,7 +133,7 @@ struct fw_descriptor {
- 	struct list_head link;
- 	size_t length;
- 	u32 key;
--	u32 *data;
-+	const u32 *data;
+ #ifdef CONFIG_COMPAT
+-	.compat_ioctl	= fw_device_op_compat_ioctl
++	.compat_ioctl	= fw_device_op_compat_ioctl,
+ #endif
  };
- 
- int fw_core_add_descriptor (struct fw_descriptor *desc);
-@@ -218,14 +218,14 @@ struct fw_address_region {
- 	u64 end;
- };
- 
--extern struct fw_address_region fw_low_memory_region;
--extern struct fw_address_region fw_high_memory_region;
--extern struct fw_address_region fw_private_region;
--extern struct fw_address_region fw_csr_region;
--extern struct fw_address_region fw_unit_space_region;
-+extern const struct fw_address_region fw_low_memory_region;
-+extern const struct fw_address_region fw_high_memory_region;
-+extern const struct fw_address_region fw_private_region;
-+extern const struct fw_address_region fw_csr_region;
-+extern const struct fw_address_region fw_unit_space_region;
- 
- int fw_core_add_address_handler(struct fw_address_handler *handler,
--				struct fw_address_region *region);
-+				const struct fw_address_region *region);
- void fw_core_remove_address_handler(struct fw_address_handler *handler);
- void fw_send_response(struct fw_card *card,
- 		      struct fw_request *request, int rcode);
-@@ -233,7 +233,7 @@ void fw_send_response(struct fw_card *ca
- extern struct bus_type fw_bus_type;
- 
- struct fw_card {
--        struct fw_card_driver *driver;
-+	const struct fw_card_driver *driver;
- 	struct device *device;
- 
-         int node_id;
-@@ -399,7 +399,7 @@ fw_node_event(struct fw_card *card, stru
- /* Do we need phy speed here also?  If we add more args, maybe we
-    should go back to struct fw_card_info. */
- void
--fw_card_initialize(struct fw_card *card, struct fw_card_driver *driver,
-+fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
- 		   struct device *device);
- int
- fw_card_add(struct fw_card *card,
-Index: linux-2.6.20-rc5/drivers/firewire/fw-device.h
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.h
-+++ linux-2.6.20-rc5/drivers/firewire/fw-device.h
-@@ -113,7 +113,7 @@ struct fw_driver {
- 	struct device_driver driver;
- 	/* Called when the parent device sits through a bus reset. */
- 	void (*update) (struct fw_unit *unit);
--	struct fw_device_id *id_table;
-+	const struct fw_device_id *id_table;
- };
- 
- static inline struct fw_driver *
-@@ -122,6 +122,6 @@ fw_driver(struct device_driver *drv)
-         return container_of(drv, struct fw_driver, driver);
- }
- 
--extern struct file_operations fw_device_ops;
-+extern const struct file_operations fw_device_ops;
- 
- #endif /* __fw_device_h */
-Index: linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-ohci.c
-+++ linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
-@@ -1146,7 +1146,7 @@ ohci_queue_iso(struct fw_iso_context *ba
- 	return 0;
- }
- 
--static struct fw_card_driver ohci_driver = {
-+static const struct fw_card_driver ohci_driver = {
- 	.name			= ohci_driver_name,
- 	.enable			= ohci_enable,
- 	.update_phy_reg		= ohci_update_phy_reg,
-Index: linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-transaction.c
-+++ linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
-@@ -331,15 +331,15 @@ lookup_enclosing_address_handler(struct 
- static DEFINE_SPINLOCK(address_handler_lock);
- static LIST_HEAD(address_handler_list);
- 
--struct fw_address_region fw_low_memory_region =
-+const struct fw_address_region fw_low_memory_region =
- 	{ 0x000000000000ull, 0x000100000000ull };
--struct fw_address_region fw_high_memory_region =
-+const struct fw_address_region fw_high_memory_region =
- 	{ 0x000100000000ull, 0xffffe0000000ull };
--struct fw_address_region fw_private_region =
-+const struct fw_address_region fw_private_region =
- 	{ 0xffffe0000000ull, 0xfffff0000000ull };
--struct fw_address_region fw_csr_region =
-+const struct fw_address_region fw_csr_region =
- 	{ 0xfffff0000000ULL, 0xfffff0000800ull };
--struct fw_address_region fw_unit_space_region =
-+const struct fw_address_region fw_unit_space_region =
- 	{ 0xfffff0000900ull, 0x1000000000000ull };
- 
- EXPORT_SYMBOL(fw_low_memory_region);
-@@ -358,7 +358,7 @@ EXPORT_SYMBOL(fw_unit_space_region);
- 
- int
- fw_core_add_address_handler(struct fw_address_handler *handler,
--			    struct fw_address_region *region)
-+			    const struct fw_address_region *region)
- {
- 	struct fw_address_handler *other;
- 	unsigned long flags;
-@@ -684,7 +684,7 @@ MODULE_AUTHOR("Kristian Hoegsberg <krh@b
- MODULE_DESCRIPTION("Core IEEE1394 transaction logic");
- MODULE_LICENSE("GPL");
- 
--static u32 vendor_textual_descriptor_data[] = {
-+static const u32 vendor_textual_descriptor_data[] = {
- 	/* textual descriptor leaf () */
- 	0x00080000,
- 	0x00000000,
 Index: linux-2.6.20-rc5/drivers/firewire/fw-device.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-device.c
-@@ -47,7 +47,7 @@ EXPORT_SYMBOL(fw_csr_iterator_next);
+@@ -154,7 +154,7 @@ fw_unit_uevent(struct device *dev, char 
+ struct bus_type fw_bus_type = {
+ 	.name = "fw",
+ 	.match = fw_unit_match,
+-	.uevent = fw_unit_uevent
++	.uevent = fw_unit_uevent,
+ };
+ EXPORT_SYMBOL(fw_bus_type);
  
- static int is_fw_unit(struct device *dev);
+@@ -209,7 +209,7 @@ show_modalias_attribute(struct device *d
+ }
  
--static int match_unit_directory(u32 * directory, struct fw_device_id *id)
-+static int match_unit_directory(u32 * directory, const struct fw_device_id *id)
- {
- 	struct fw_csr_iterator ci;
- 	int key, value, match;
+ static struct device_attribute modalias_attribute = {
+-	.attr = {.name = "modalias",.mode = S_IRUGO},
++	.attr = {.name = "modalias", .mode = S_IRUGO,},
+ 	.show = show_modalias_attribute
+ };
+ 
+@@ -225,7 +225,7 @@ show_config_rom_attribute(struct device 
+ }
+ 
+ static struct device_attribute config_rom_attribute = {
+-	.attr = {.name = "config_rom",.mode = S_IRUGO},
++	.attr = {.name = "config_rom", .mode = S_IRUGO,},
+ 	.show = show_config_rom_attribute,
+ };
+ 
+Index: linux-2.6.20-rc5/drivers/firewire/fw-device.h
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.h
++++ linux-2.6.20-rc5/drivers/firewire/fw-device.h
+@@ -28,7 +28,7 @@
+ enum fw_device_state {
+ 	FW_DEVICE_INITIALIZING,
+ 	FW_DEVICE_RUNNING,
+-	FW_DEVICE_SHUTDOWN
++	FW_DEVICE_SHUTDOWN,
+ };
+ 
+ struct fw_device {
+Index: linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-ohci.c
++++ linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
+@@ -1157,7 +1157,7 @@ static const struct fw_card_driver ohci_
+ 	.allocate_iso_context	= ohci_allocate_iso_context,
+ 	.free_iso_context	= ohci_free_iso_context,
+ 	.queue_iso		= ohci_queue_iso,
+-	.send_iso		= ohci_send_iso
++	.send_iso		= ohci_send_iso,
+ };
+ 
+ static int software_reset(struct fw_ohci *ohci)
 Index: linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-sbp2.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
-@@ -681,7 +681,7 @@ static void sbp2_update(struct fw_unit *
- #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
- #define SBP2_SW_VERSION_ENTRY	0x00010483
- 
--static struct fw_device_id sbp2_id_table[] = {
-+static const struct fw_device_id sbp2_id_table[] = {
+@@ -685,7 +685,7 @@ static const struct fw_device_id sbp2_id
  	{
  		.match_flags  = FW_MATCH_SPECIFIER_ID | FW_MATCH_VERSION,
  		.specifier_id = SBP2_UNIT_SPEC_ID_ENTRY,
+-		.version      = SBP2_SW_VERSION_ENTRY
++		.version      = SBP2_SW_VERSION_ENTRY,
+ 	},
+ 	{ }
+ };
+Index: linux-2.6.20-rc5/drivers/firewire/fw-topology.h
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-topology.h
++++ linux-2.6.20-rc5/drivers/firewire/fw-topology.h
+@@ -27,7 +27,7 @@ enum {
+ 	FW_NODE_UPDATED =   0x01,
+ 	FW_NODE_DESTROYED = 0x02,
+ 	FW_NODE_LINK_ON =   0x03,
+-	FW_NODE_LINK_OFF =  0x04
++	FW_NODE_LINK_OFF =  0x04,
+ };
+ 
+ struct fw_port {
+Index: linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-transaction.c
++++ linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
+@@ -332,15 +332,15 @@ static DEFINE_SPINLOCK(address_handler_l
+ static LIST_HEAD(address_handler_list);
+ 
+ const struct fw_address_region fw_low_memory_region =
+-	{ 0x000000000000ull, 0x000100000000ull };
++	{ .start = 0x000000000000ULL, .end = 0x000100000000ULL,};
+ const struct fw_address_region fw_high_memory_region =
+-	{ 0x000100000000ull, 0xffffe0000000ull };
++	{ .start = 0x000100000000ULL, .end = 0xffffe0000000ULL,};
+ const struct fw_address_region fw_private_region =
+-	{ 0xffffe0000000ull, 0xfffff0000000ull };
++	{ .start = 0xffffe0000000ULL, .end = 0xfffff0000000ULL,};
+ const struct fw_address_region fw_csr_region =
+-	{ 0xfffff0000000ULL, 0xfffff0000800ull };
++	{ .start = 0xfffff0000000ULL, .end = 0xfffff0000800ULL,};
+ const struct fw_address_region fw_unit_space_region =
+-	{ 0xfffff0000900ull, 0x1000000000000ull };
++	{ .start = 0xfffff0000900ULL, .end = 0x1000000000000ULL,};
+ EXPORT_SYMBOL(fw_low_memory_region);
+ EXPORT_SYMBOL(fw_high_memory_region);
+ EXPORT_SYMBOL(fw_private_region);
+@@ -692,7 +692,7 @@ static const u32 vendor_textual_descript
+ static struct fw_descriptor vendor_textual_descriptor = {
+ 	.length = ARRAY_SIZE(vendor_textual_descriptor_data),
+ 	.key = 0x81000000,
+-	.data = vendor_textual_descriptor_data
++	.data = vendor_textual_descriptor_data,
+ };
+ 
+ static int __init fw_core_init(void)
 
 
 -- 
