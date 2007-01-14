@@ -1,7 +1,9 @@
-Date: Sun, 14 Jan 2007 17:19:08 +0100 (CET)
+Date: Sun, 14 Jan 2007 15:29:07 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: consistent usage of node_id
-Message-ID: <tkrat.b6a8c504a55bf75a@s5r6.in-berlin.de>
+Subject: [PATCH 1/3] firewire: mark some structs const
+In-Reply-To: <tkrat.1c88d26f26d6a7ac@s5r6.in-berlin.de>
+Message-ID: <tkrat.50671c2097cae2f6@s5r6.in-berlin.de>
+References: <tkrat.1c88d26f26d6a7ac@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -10,211 +12,208 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Definitions as per IEEE 1212 and IEEE 1394:
+Instances of struct file_operations and struct fw_card_driver can be
+qualified as "const".  Ditto with struct fw_descriptor.data, struct
+fw_device_id, and predefined instances of struct fw_address_region,
+at least in the current implementation.
 
-     Node ID: Concatenation of bus ID and local ID. 16 bits long.
-      Bus ID: Identifies a particular bus within a group of buses
-              interconnected by bus bridges.
-    Local ID: Identifies a particular node on a bus.
-      PHY ID: Local ID of IEEE 1394 nodes. 6 bits long.
-
-Never ever use a variable called node_id for anything else than a node ID.
-
-This contains also a fix of a lock-up in the failure path of
-ohci_enable_phys_dma().
+Data qualified as const is placed into the .rodata section which won't
+be mixed with dirty data.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-
- *Beware!* This was only compile-tested.
-
-
  drivers/firewire/fw-card.c        |    2 +-
  drivers/firewire/fw-device-cdev.c |    2 +-
- drivers/firewire/fw-device.c      |    4 ++--
- drivers/firewire/fw-ohci.c        |   24 +++++++++++++-----------
- drivers/firewire/fw-sbp2.c        |    8 ++++----
- drivers/firewire/fw-topology.c    |    2 +-
- drivers/firewire/fw-transaction.c |    6 +++---
- 7 files changed, 25 insertions(+), 23 deletions(-)
+ drivers/firewire/fw-device.c      |    2 +-
+ drivers/firewire/fw-device.h      |    4 ++--
+ drivers/firewire/fw-ohci.c        |    2 +-
+ drivers/firewire/fw-sbp2.c        |    2 +-
+ drivers/firewire/fw-transaction.c |   14 +++++++-------
+ drivers/firewire/fw-transaction.h |   18 +++++++++---------
+ 8 files changed, 23 insertions(+), 23 deletions(-)
 
 Index: linux-2.6.20-rc5/drivers/firewire/fw-card.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-card.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-card.c
-@@ -232,7 +232,7 @@ fw_card_irm_work(struct work_struct *wor
+@@ -257,7 +257,7 @@ flush_timer_callback(unsigned long data)
+ }
  
- 	spin_unlock_irqrestore(&card->lock, flags);
- 
--	if (new_irm_id > 0) {
-+	if (new_irm_id > (0 | LOCAL_BUS)) {
- 		fw_notify("Trying to become root (card %d)\n", card->index);
- 		fw_send_force_root(card, new_irm_id, generation);
- 		fw_core_initiate_bus_reset(card, 1);
+ void
+-fw_card_initialize(struct fw_card *card, struct fw_card_driver *driver,
++fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
+ 		   struct device *device)
+ {
+ 	static int index;
 Index: linux-2.6.20-rc5/drivers/firewire/fw-device-cdev.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-device-cdev.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-device-cdev.c
-@@ -238,7 +238,7 @@ static ssize_t ioctl_send_request(struct
+@@ -602,7 +602,7 @@ static unsigned int fw_device_op_poll(st
+ 		return 0;
+ }
  
- 	fw_send_request(device->card, &response->transaction,
- 			request.tcode,
--			device->node->node_id | LOCAL_BUS,
-+			device->node->node_id,
- 			device->card->generation,
- 			device->node->max_speed,
- 			request.offset,
-Index: linux-2.6.20-rc5/drivers/firewire/fw-device.c
+-struct file_operations fw_device_ops = {
++const struct file_operations fw_device_ops = {
+ 	.owner		= THIS_MODULE,
+ 	.open		= fw_device_op_open,
+ 	.read		= fw_device_op_read,
+Index: linux-2.6.20-rc5/drivers/firewire/fw-transaction.h
 ===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.c
-+++ linux-2.6.20-rc5/drivers/firewire/fw-device.c
-@@ -257,7 +257,7 @@ static int read_rom(struct fw_device *de
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-transaction.h
++++ linux-2.6.20-rc5/drivers/firewire/fw-transaction.h
+@@ -133,7 +133,7 @@ struct fw_descriptor {
+ 	struct list_head link;
+ 	size_t length;
+ 	u32 key;
+-	u32 *data;
++	const u32 *data;
+ };
  
- 	offset = 0xfffff0000400ULL + index * 4;
- 	fw_send_request(device->card, &t, TCODE_READ_QUADLET_REQUEST,
--			device->node_id | LOCAL_BUS,
-+			device->node_id,
- 			device->generation, SCODE_100,
- 			offset, NULL, 4, complete_transaction, &callback_data);
+ int fw_core_add_descriptor (struct fw_descriptor *desc);
+@@ -218,14 +218,14 @@ struct fw_address_region {
+ 	u64 end;
+ };
  
-@@ -447,7 +447,7 @@ static void fw_device_init(struct work_s
- 			device->config_rom_retries++;
- 			schedule_delayed_work(&device->work, RETRY_DELAY);
- 		} else {
--			fw_notify("giving up on config rom for node id %d\n",
-+			fw_notify("giving up on config rom for node id %x\n",
- 				  device->node_id);
- 			fw_device_release(&device->device);
- 		}
+-extern struct fw_address_region fw_low_memory_region;
+-extern struct fw_address_region fw_high_memory_region;
+-extern struct fw_address_region fw_private_region;
+-extern struct fw_address_region fw_csr_region;
+-extern struct fw_address_region fw_unit_space_region;
++extern const struct fw_address_region fw_low_memory_region;
++extern const struct fw_address_region fw_high_memory_region;
++extern const struct fw_address_region fw_private_region;
++extern const struct fw_address_region fw_csr_region;
++extern const struct fw_address_region fw_unit_space_region;
+ 
+ int fw_core_add_address_handler(struct fw_address_handler *handler,
+-				struct fw_address_region *region);
++				const struct fw_address_region *region);
+ void fw_core_remove_address_handler(struct fw_address_handler *handler);
+ void fw_send_response(struct fw_card *card,
+ 		      struct fw_request *request, int rcode);
+@@ -233,7 +233,7 @@ void fw_send_response(struct fw_card *ca
+ extern struct bus_type fw_bus_type;
+ 
+ struct fw_card {
+-        struct fw_card_driver *driver;
++	const struct fw_card_driver *driver;
+ 	struct device *device;
+ 
+         int node_id;
+@@ -399,7 +399,7 @@ fw_node_event(struct fw_card *card, stru
+ /* Do we need phy speed here also?  If we add more args, maybe we
+    should go back to struct fw_card_info. */
+ void
+-fw_card_initialize(struct fw_card *card, struct fw_card_driver *driver,
++fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
+ 		   struct device *device);
+ int
+ fw_card_add(struct fw_card *card,
+Index: linux-2.6.20-rc5/drivers/firewire/fw-device.h
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.h
++++ linux-2.6.20-rc5/drivers/firewire/fw-device.h
+@@ -113,7 +113,7 @@ struct fw_driver {
+ 	struct device_driver driver;
+ 	/* Called when the parent device sits through a bus reset. */
+ 	void (*update) (struct fw_unit *unit);
+-	struct fw_device_id *id_table;
++	const struct fw_device_id *id_table;
+ };
+ 
+ static inline struct fw_driver *
+@@ -122,6 +122,6 @@ fw_driver(struct device_driver *drv)
+         return container_of(drv, struct fw_driver, driver);
+ }
+ 
+-extern struct file_operations fw_device_ops;
++extern const struct file_operations fw_device_ops;
+ 
+ #endif /* __fw_device_h */
 Index: linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-ohci.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-ohci.c
-@@ -832,9 +832,13 @@ ohci_enable_phys_dma(struct fw_card *car
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	unsigned long flags;
- 	int retval = 0;
-+	int id;
- 
--	/* FIXME: make sure this bitmask is cleared when we clear the
--	 * busReset interrupt bit. */
-+	/* FIXME:
-+	 *  - Make sure this bitmask is cleared when we clear the busReset
-+	 *    interrupt bit.
-+	 *  - Clear physReqResourceAllBuses on bus reset.
-+	 */
- 
- 	spin_lock_irqsave(&ohci->lock, flags);
- 
-@@ -843,17 +847,15 @@ ohci_enable_phys_dma(struct fw_card *car
- 		goto out;
- 	}
- 
--	if (node_id < 32) {
--		reg_write(ohci, OHCI1394_PhyReqFilterLoSet, 1 << node_id);
--	} else {
--		reg_write(ohci, OHCI1394_PhyReqFilterHiSet,
--			  1 << (node_id - 32));
--	}
--	flush_writes(ohci);
--
--	spin_unlock_irqrestore(&ohci->lock, flags);
-+	id = (node_id & 0xffc0) == LOCAL_BUS ? node_id & 0x3f : 63;
-+	if (id < 32)
-+		reg_write(ohci, OHCI1394_PhyReqFilterLoSet, 1 << id);
-+	else
-+		reg_write(ohci, OHCI1394_PhyReqFilterHiSet, 1 << (id - 32));
- 
-+	flush_writes(ohci);
-  out:
-+	spin_unlock_irqrestore(&ohci->lock, flags);
- 	return retval;
+@@ -1146,7 +1146,7 @@ ohci_queue_iso(struct fw_iso_context *ba
+ 	return 0;
  }
  
-Index: linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-sbp2.c
-+++ linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
-@@ -329,7 +329,7 @@ sbp2_send_orb(struct sbp2_orb *orb, stru
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
--			node_id | LOCAL_BUS, generation,
-+			node_id, generation,
- 			device->node->max_speed, offset,
- 			&orb->pointer, sizeof orb->pointer,
- 			complete_transaction, orb);
-@@ -486,7 +486,7 @@ static int sbp2_agent_reset(struct fw_un
- 		return -ENOMEM;
- 
- 	fw_send_request(device->card, t, TCODE_WRITE_QUADLET_REQUEST,
--			sd->node_id | LOCAL_BUS, sd->generation, SCODE_400,
-+			sd->node_id, sd->generation, SCODE_400,
- 			sd->command_block_agent_address + SBP2_AGENT_RESET,
- 			&zero, sizeof zero, complete_agent_reset_write, t);
- 
-@@ -587,7 +587,7 @@ static int sbp2_probe(struct device *dev
- 
- 	sd->generation   = generation;
- 	sd->node_id      = node_id;
--	sd->address_high = (LOCAL_BUS | local_node_id) << 16;
-+	sd->address_high = local_node_id << 16;
- 
- 	/* Get command block agent offset and login id. */
- 	sd->command_block_agent_address =
-@@ -664,7 +664,7 @@ static void sbp2_reconnect(struct work_s
- 
- 	sd->generation   = generation;
- 	sd->node_id      = node_id;
--	sd->address_high = (LOCAL_BUS | local_node_id) << 16;
-+	sd->address_high = local_node_id << 16;
- }
- 
- static void sbp2_update(struct fw_unit *unit)
-Index: linux-2.6.20-rc5/drivers/firewire/fw-topology.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/firewire/fw-topology.c
-+++ linux-2.6.20-rc5/drivers/firewire/fw-topology.c
-@@ -102,7 +102,7 @@ struct fw_node *fw_node_create(u32 sid, 
- 		return NULL;
- 
- 	node->color = color;
--	node->node_id = self_id_phy_id(sid);
-+	node->node_id = LOCAL_BUS | self_id_phy_id(sid);
- 	node->link_on = self_id_link_on(sid);
- 	node->phy_speed = self_id_phy_speed(sid);
- 	node->port_count = port_count;
+-static struct fw_card_driver ohci_driver = {
++static const struct fw_card_driver ohci_driver = {
+ 	.name			= ohci_driver_name,
+ 	.enable			= ohci_enable,
+ 	.update_phy_reg		= ohci_update_phy_reg,
 Index: linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
 ===================================================================
 --- linux-2.6.20-rc5.orig/drivers/firewire/fw-transaction.c
 +++ linux-2.6.20-rc5/drivers/firewire/fw-transaction.c
-@@ -56,7 +56,7 @@
- #define header_get_extended_tcode(q)	(((q) >> 0) & 0xffff)
+@@ -331,15 +331,15 @@ lookup_enclosing_address_handler(struct 
+ static DEFINE_SPINLOCK(address_handler_lock);
+ static LIST_HEAD(address_handler_list);
  
- #define phy_config_gap_count(gap_count)	(((gap_count) << 16) | (1 << 22))
--#define phy_config_root_id(node_id)	(((node_id) << 24) | (1 << 23))
-+#define phy_config_root_id(node_id)	((((node_id) & 0x3f) << 24) | (1 << 23))
- #define phy_identifier(id)		((id) << 30)
+-struct fw_address_region fw_low_memory_region =
++const struct fw_address_region fw_low_memory_region =
+ 	{ 0x000000000000ull, 0x000100000000ull };
+-struct fw_address_region fw_high_memory_region =
++const struct fw_address_region fw_high_memory_region =
+ 	{ 0x000100000000ull, 0xffffe0000000ull };
+-struct fw_address_region fw_private_region =
++const struct fw_address_region fw_private_region =
+ 	{ 0xffffe0000000ull, 0xfffff0000000ull };
+-struct fw_address_region fw_csr_region =
++const struct fw_address_region fw_csr_region =
+ 	{ 0xfffff0000000ULL, 0xfffff0000800ull };
+-struct fw_address_region fw_unit_space_region =
++const struct fw_address_region fw_unit_space_region =
+ 	{ 0xfffff0000900ull, 0x1000000000000ull };
  
- static void
-@@ -123,7 +123,7 @@ fw_fill_packet(struct fw_packet *packet,
- 		header_retry(RETRY_X) |
- 		header_tlabel(tlabel) |
- 		header_tcode(tcode) |
--		header_destination(node_id | LOCAL_BUS);
-+		header_destination(node_id);
- 	packet->header[1] =
- 		header_offset_high(offset >> 32) | header_source(0);
- 	packet->header[2] =
-@@ -190,7 +190,7 @@ fw_fill_packet(struct fw_packet *packet,
-  * @param tcode the tcode for this transaction.  Do not use
-  *   TCODE_LOCK_REQUEST directly, insted use TCODE_LOCK_MASK_SWAP
-  *   etc. to specify tcode and ext_tcode.
-- * @param node_id the node_id of the destination node
-+ * @param node_id the destination node ID (bus ID and PHY ID concatenated)
-  * @param generation the generation for which node_id is valid
-  * @param speed the speed to use for sending the request
-  * @param offset the 48 bit offset on the destination node
+ EXPORT_SYMBOL(fw_low_memory_region);
+@@ -358,7 +358,7 @@ EXPORT_SYMBOL(fw_unit_space_region);
+ 
+ int
+ fw_core_add_address_handler(struct fw_address_handler *handler,
+-			    struct fw_address_region *region)
++			    const struct fw_address_region *region)
+ {
+ 	struct fw_address_handler *other;
+ 	unsigned long flags;
+@@ -684,7 +684,7 @@ MODULE_AUTHOR("Kristian Hoegsberg <krh@b
+ MODULE_DESCRIPTION("Core IEEE1394 transaction logic");
+ MODULE_LICENSE("GPL");
+ 
+-static u32 vendor_textual_descriptor_data[] = {
++static const u32 vendor_textual_descriptor_data[] = {
+ 	/* textual descriptor leaf () */
+ 	0x00080000,
+ 	0x00000000,
+Index: linux-2.6.20-rc5/drivers/firewire/fw-device.c
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-device.c
++++ linux-2.6.20-rc5/drivers/firewire/fw-device.c
+@@ -47,7 +47,7 @@ EXPORT_SYMBOL(fw_csr_iterator_next);
+ 
+ static int is_fw_unit(struct device *dev);
+ 
+-static int match_unit_directory(u32 * directory, struct fw_device_id *id)
++static int match_unit_directory(u32 * directory, const struct fw_device_id *id)
+ {
+ 	struct fw_csr_iterator ci;
+ 	int key, value, match;
+Index: linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/firewire/fw-sbp2.c
++++ linux-2.6.20-rc5/drivers/firewire/fw-sbp2.c
+@@ -681,7 +681,7 @@ static void sbp2_update(struct fw_unit *
+ #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
+ #define SBP2_SW_VERSION_ENTRY	0x00010483
+ 
+-static struct fw_device_id sbp2_id_table[] = {
++static const struct fw_device_id sbp2_id_table[] = {
+ 	{
+ 		.match_flags  = FW_MATCH_SPECIFIER_ID | FW_MATCH_VERSION,
+ 		.specifier_id = SBP2_UNIT_SPEC_ID_ENTRY,
+
 
 -- 
 Stefan Richter
