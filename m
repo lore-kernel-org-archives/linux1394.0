@@ -1,47 +1,27 @@
-Message-ID: <45ABC1A2.90109@tmr.com>
-Date: Mon, 15 Jan 2007 13:02:10 -0500
-From: Bill Davidsen <davidsen@tmr.com>
-MIME-Version: 1.0
-Subject: Re: allocation failed: out of vmalloc space error treating and  
-	VIDEO1394 IOC LISTEN CHANNEL ioctl failed problem
-References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>	<200701100023.39964.theSeinfeld@users.sourceforge.net>	<tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
-	<1168802934.3123.1062.camel@laptopd505.fenrus.org>
-In-Reply-To: <1168802934.3123.1062.camel@laptopd505.fenrus.org>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: ieee1394 feature needed: overwrite SPLIT_TIMEOUT from userspace
+From: Philipp Beyer <philipp.beyer@alliedvisiontec.com>
+In-Reply-To: <45AB8A5E.7040006@s5r6.in-berlin.de>
+References: <1168602157.5074.4.camel@ahr-pbe-lx.avtnet.local>
+	<tkrat.0ae1f576575bc02e@s5r6.in-berlin.de>
+	<1168867271.5190.9.camel@ahr-pbe-lx.avtnet.local>
+	<45AB8A5E.7040006@s5r6.in-berlin.de>
+Date: Mon, 15 Jan 2007 15:54:30 +0100
+Message-Id: <1168872870.5190.18.camel@ahr-pbe-lx.avtnet.local>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Arjan van de Ven <arjan@infradead.org>
-Cc: theSeinfeld@users.sourceforge.net, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, libdc1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Arjan van de Ven wrote:
-> On Sun, 2007-01-14 at 20:19 +0100, Stefan Richter wrote:
->> On 10 Jan, Peter Antoniac wrote:
->> [...]
->>> Problem is: how to get the VMALLOC_RESERVED value for the kernel that is 
->>> running? I couldn't find any standard way to do that (something to apply to 
->>> GNU Linux and the like). All the things I could get were the default value 
->>> being 128MiB :) and that is it. Now, I could just put 128, but what if 
->>> somebody changes that, or in some new distro suddenly decides to make it 
->>> different? Even worse, what if it is an old kernel with 64 setting?
->> [...]
->>
->> Maybe somebody at LKML has answers?
-> 
-> vmalloc space is limited; you really can't assume you can get any more
-> than 64Mb or so (and even then it's thight on some systems already); it
-> really sounds like vmalloc space isn't the right solution for your
-> problem whatever it is (context is lost in the quoted mail)...
-> can you restate the problem to see if there's a better solution
-> possible?
-> 
-I've used vmalloc in the past, and not had a problem, but it is a fair 
-question, how do you find out how much space is available? Other than a 
-binary vmalloc/release loop.
 
--- 
-bill davidsen <davidsen@tmr.com>
-   CTO TMR Associates, Inc
-   Doing interesting things with small computers since 1979
+> > I will now try to work around this problem in userspace basically by
+> > ignoring the timeout error.
+> 
+> I.e. something similar but less sophisticated than the protocol 01...09?
+> 
+
+In fact steps 01-09 describe what I had in mind pretty well :-) 
 
 
 
