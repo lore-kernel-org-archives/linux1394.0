@@ -1,27 +1,48 @@
-Message-ID: <59ad55d30701151141n72e3e99ey509d859c272b8bda@mail.gmail.com>
-Date: Mon, 15 Jan 2007 14:41:15 -0500
+Message-ID: <59ad55d30701151139w6176e785g53404d7b3a42ce6e@mail.gmail.com>
+Date: Mon, 15 Jan 2007 14:39:10 -0500
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] ieee1394: sbp2: remove bogus "emulated" host flag
-In-Reply-To: <tkrat.cd304ed480ae458e@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ieee1394: sbp2: lower block queue alignment requirement
+In-Reply-To: <tkrat.cad61efa52eb6e56@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <tkrat.cd304ed480ae458e@s5r6.in-berlin.de>
+References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
+	<1168802387.2780.1.camel@mulgrave.il.steeleye.com>
+	<tkrat.cad61efa52eb6e56@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+Cc: James Bottomley <James.Bottomley@steeleye.com>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
 On 1/14/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> There is no emulation going on here.
-...
+> On 14 Jan, James Bottomley wrote:
+> > The block layer currently provides sector (512) byte alignment
+> > guarantees.  However, there has been talk in SCSI of reducing that to
+> > word (4) since that's what most intelligent PCI controllers can cope
+> > with.  If you have any alignment constraints, they should be expressed
+> > in the slave configure.
+>
+> OK, thanks. I will keep the explicit setting of the mask then.
+> I actually think that everything should work just fine with 4 bytes
+> alignment, but the SBP-2 spec mentiones 8 bytes alignment for the S/G
+> tables.  So maybe device firmwares will expect it that way even though
+> IEEE 1394 doesn't impose such a restriction even on transfers with a
+> payload of a multiple of 8 bytes.
 
-> -       .emulated                = 1,
+Do you have a reference to this 8 byte alignment requirement?  I
+couldn't find it browsing through the standard.  Also, since the SBP-2
+driver has to  convert the scatterlist to an SBP-2 page table, it can
+just allocate the page table on a 8-byte boundary if that is required.
+ The entries in the scatter table have no alignment restrictions from
+the SBP-2 side.
 
-Not sure what this flag does, but I copied it over to fw-sbp2.c.  If
-it's bogus, I guess we should drop it from fw-sbp2.c too.
+By the way, is there a way to ask the SCSI stack to limit the size of
+the entries in the scatterlist to 64k?  This would greatly simplify
+the conversion to SBP-2 page tables, since this is the maximum size
+these can hold.
 
+cheers,
 Kristian
 
 
