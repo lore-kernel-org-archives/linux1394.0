@@ -1,94 +1,49 @@
-Message-ID: <59ad55d30701151306q492e07aep9c640afd7b6c442f@mail.gmail.com>
-Date: Mon, 15 Jan 2007 16:06:00 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: allocation failed: out of vmalloc space error treating and
-	VIDEO1394 IOC LISTEN CHANNEL ioctl failed problem
-In-Reply-To: <1168890881.10136.29.camel@pisces.mit.edu>
+Date: Mon, 15 Jan 2007 21:49:51 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ieee1394: sbp2: remove bogus "emulated" host flag
+In-Reply-To: <59ad55d30701151141n72e3e99ey509d859c272b8bda@mail.gmail.com>
+Message-ID: <tkrat.28a9be3ceb85c642@s5r6.in-berlin.de>
+References: <tkrat.cd304ed480ae458e@s5r6.in-berlin.de>
+	<59ad55d30701151141n72e3e99ey509d859c272b8bda@mail.gmail.com>
 MIME-Version: 1.0
-References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
-	<200701100023.39964.theSeinfeld@users.sourceforge.net>
-	<tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
-	<1168802934.3123.1062.camel@laptopd505.fenrus.org>
-	<45ABC1A2.90109@tmr.com>
-	<1168885223.3122.304.camel@laptopd505.fenrus.org>
-	<1168890881.10136.29.camel@pisces.mit.edu>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: theSeinfeld@users.sourceforge.net, libdc1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Bill Davidsen <davidsen@tmr.com>, Arjan van de Ven <arjan@infradead.org>
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On 1/15/07, David Moore <dcm@mit.edu> wrote:
-> On Mon, 2007-01-15 at 10:20 -0800, Arjan van de Ven wrote:
-> > if you need that much you probably should redesign your algorithms to
-> > not need vmalloc in the first place....
->
-> I think you've convinced me that vmalloc is not a good choice when a
-> driver needs a large buffer (many megabytes) for DMA.
->
-> In this case, we need a large ring buffer for reception of isochronous
-> packets from a firewire device.  If I understand you correctly, you are
-> suggesting that this buffer be obtained as followed:
->
-> 1. Application performs malloc() in user-space and mmap()s it.
-> 2. Driver uses vmalloc_to_page() on every page of the malloc'ed memory
-> and constructs a scatter-gather list.
-> 3. Map the sg list with pci_map_sg().
-> 4. Commence DMA.
->
-> Is that correct?  In particular, does it do the right thing in terms of
-> pinning the memory and dealing with high memory?
->
-> I notice that the block I/O API has some convenience functions for this,
-> but this is not a block device.  Are there some other convenience
-> functions that can be used?
->
-> Forgive me if these are obvious questions -- I'm not the developer of
-> video1394, but I'd still like get it right for the new firewire stack
-> that's being developed.
+On 15 Jan, Kristian H=F8gsberg wrote:
+> On 1/14/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> There is no emulation going on here.
+> ...
+>=20
+>> -       .emulated                =3D 1,
+>=20
+> Not sure what this flag does, but I copied it over to fw-sbp2.c.
 
-David, thanks for bringing this up.  Indeed if vmalloc is not the
-right way for allocating big buffers, we need to figure something else
-out.  My impression was that the vmalloc group of functions could be
-used for big allocations since they don't require the underlying
-memory to be physically contiguous.
+There is a single use: Userspace application clients can look up the
+value of this flag via the sg driver and can then come to whatever
+conclusions.
 
-What I'm doing currently in the new firewire stack is to vmalloc the
-memory to be used for isochronous payload and then use
-remap_vmalloc_range() to map the memory to the user.  I never access
-the contents from the kernel side, I just use vmalloc so I can pass
-the pointer to remap_vmalloc_range().  Maybe this is overkill and a
-better way to do this is to call get_page() a number of times and
-manually add these pages to the process address space without ever
-setting up a kernel side mapping for these.
+> If it's bogus,
 
-However, what I'd really like to do is to leave it to user space to
-allocate the memory as David describes.  In the transmit case, user
-space allocates memory (malloc or mmap) and loads the payload into
-that buffer.  Then is does an ioctl() on the firewire control device
-to indicate the location of this buffer, describe how that payload is
-to be split into packets, and optionally a header per packet to
-prepend.  The kernel side driver then converts the user space
-addresses to pages, pins the pages in question, and sets up dma
-programs to transmit the packets.
+The flag was "half true" back in the times when sbp2 mangled a lot of
+commands and responses to account for command sets behind the back of
+the SCSI stack. That's not the case any more.
 
-Likewise for reception, user space allocates buffers for receiving the
-data and then instructs the kernel the receive a certain amount of
-data into this buffer.  The kernel pins the pages backing the user
-space buffer and sets up dma to received into those pages.  Once a
-page it full, it's unpinned and userspace is notified.
+> I guess we should drop it from fw-sbp2.c too.
 
-It's not too difficult from what I'm doing now, I'd just like to give
-user space more control over the buffers it uses for streaming (i.e.
-letting user space allocate them).  What I'm missing here is: how do I
-actually pin a page in memory?  I'm sure it's not too difficult, but I
-haven't yet figured it out and I'm sure somebody knows it off the top
-of his head.
+Yes. I merely didn't ready a patch because I currently want to
+concentrate my SBP-2 related work on sbp2 and push relevant bits over to
+fw-sbp2 some time later in one go, as far as you didn't do so already.
+(I'll send a parallel fw-sbp2 patch too if something earthshaking comes
+along.)
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D -=3D=3D=3D=3D
+http://arcgraph.de/sr/
 
-cheers,
-Kristian
 
 
 
