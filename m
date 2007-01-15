@@ -1,46 +1,54 @@
-Message-ID: <59ad55d30701151139w6176e785g53404d7b3a42ce6e@mail.gmail.com>
-Date: Mon, 15 Jan 2007 14:39:10 -0500
+Message-ID: <59ad55d30701151054j48831ca1v96f2700dccd4d512@mail.gmail.com>
+Date: Mon, 15 Jan 2007 13:54:52 -0500
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] ieee1394: sbp2: lower block queue alignment requirement
-In-Reply-To: <tkrat.cad61efa52eb6e56@s5r6.in-berlin.de>
+Subject: Re: ieee1394 feature needed: overwrite SPLIT_TIMEOUT from userspace
+In-Reply-To: <1168867271.5190.9.camel@ahr-pbe-lx.avtnet.local>
 MIME-Version: 1.0
-References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
-	<1168802387.2780.1.camel@mulgrave.il.steeleye.com>
-	<tkrat.cad61efa52eb6e56@s5r6.in-berlin.de>
+References: <1168602157.5074.4.camel@ahr-pbe-lx.avtnet.local>
+	<tkrat.0ae1f576575bc02e@s5r6.in-berlin.de>
+	<1168867271.5190.9.camel@ahr-pbe-lx.avtnet.local>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: James Bottomley <James.Bottomley@steeleye.com>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: Philipp Beyer <philipp.beyer@alliedvisiontec.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On 1/14/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> On 14 Jan, James Bottomley wrote:
-> > The block layer currently provides sector (512) byte alignment
-> > guarantees.  However, there has been talk in SCSI of reducing that to
-> > word (4) since that's what most intelligent PCI controllers can cope
-> > with.  If you have any alignment constraints, they should be expressed
-> > in the slave configure.
+On 1/15/07, Philipp Beyer <philipp.beyer@alliedvisiontec.com> wrote:
 >
-> OK, thanks. I will keep the explicit setting of the mask then.
-> I actually think that everything should work just fine with 4 bytes
-> alignment, but the SBP-2 spec mentiones 8 bytes alignment for the S/G
-> tables.  So maybe device firmwares will expect it that way even though
-> IEEE 1394 doesn't impose such a restriction even on transfers with a
-> payload of a multiple of 8 bytes.
+> Thanks for your input. My post was based on the (wrong) idea that
+> the kernel already uses different timeout values per node.
+>
+> Therefore, having read your answer, I have a different opinion about
+> how to solve this now.
+>
+> About your suggestions:
+> Unfortunately sending an early response and using a secondary register
+> as indication for completed flash writes doesnt work. In short, the
+> device isn't able to process packets while writing to flash and an early
+> answer followed by a period of non-responsiveness might lead to problems
+> on the windows side.
+>
+> Also I dont like the idea of having such a big timeout for every bus
+> transaction. In case of 'normal' operation the device runs fine with
+> a standard timeout value.
 
-Do you have a reference to this 8 byte alignment requirement?  I
-couldn't find it browsing through the standard.  Also, since the SBP-2
-driver has to  convert the scatterlist to an SBP-2 page table, it can
-just allocate the page table on a 8-byte boundary if that is required.
- The entries in the scatter table have no alignment restrictions from
-the SBP-2 side.
+I read the thread briefly, so I may be off here, but another solution
+is to implement an FCP-style protocol.  That is, instead of trying to
+cram a long operation into the SPLIT_TIMEOUT window, just use two
+write transactions to device specific address areas: one for the
+request from the PC and one for the response from the device.  Or you
+could even use a vendor specific FCP frame.
 
-By the way, is there a way to ask the SCSI stack to limit the size of
-the entries in the scatterlist to 64k?  This would greatly simplify
-the conversion to SBP-2 page tables, since this is the maximum size
-these can hold.
+If you use unified transactions (i.e. your devices sends ACK_COMPLETE
+when it receives the write) it doesn't even generate more traffic on
+the bus.  And since the device will send the response write request
+once it has completed programming the flash, it doesn't need to
+respond to packets while it is programming.  But even if the write
+transactions themselves are split transactions, it is still a low
+overheads solution to your problem that avoids messing with
+SPLIT_TIMEOUT.
 
 cheers,
 Kristian
