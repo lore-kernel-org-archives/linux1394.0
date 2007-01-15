@@ -1,27 +1,94 @@
+Message-ID: <45AB8A5E.7040006@s5r6.in-berlin.de>
+Date: Mon, 15 Jan 2007 15:06:22 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: ieee1394 feature needed: overwrite SPLIT_TIMEOUT from userspace
-From: Philipp Beyer <philipp.beyer@alliedvisiontec.com>
-In-Reply-To: <45AB8A5E.7040006@s5r6.in-berlin.de>
-References: <1168602157.5074.4.camel@ahr-pbe-lx.avtnet.local>
+References: <1168602157.5074.4.camel@ahr-pbe-lx.avtnet.local>	
 	<tkrat.0ae1f576575bc02e@s5r6.in-berlin.de>
 	<1168867271.5190.9.camel@ahr-pbe-lx.avtnet.local>
-	<45AB8A5E.7040006@s5r6.in-berlin.de>
-Date: Mon, 15 Jan 2007 15:54:30 +0100
-Message-Id: <1168872870.5190.18.camel@ahr-pbe-lx.avtnet.local>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <1168867271.5190.9.camel@ahr-pbe-lx.avtnet.local>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Philipp Beyer <philipp.beyer@alliedvisiontec.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-
-> > I will now try to work around this problem in userspace basically by
-> > ignoring the timeout error.
+Philipp Beyer wrote:
+> Thanks for your input. My post was based on the (wrong) idea that
+> the kernel already uses different timeout values per node.
 > 
-> I.e. something similar but less sophisticated than the protocol 01...09?
+> Therefore, having read your answer, I have a different opinion about
+> how to solve this now.
 > 
+> About your suggestions:
+> Unfortunately sending an early response and using a secondary register
+> as indication for completed flash writes doesnt work. In short, the
+> device isn't able to process packets while writing to flash and an early
+> answer followed by a period of non-responsiveness might lead to problems
+> on the windows side.
 
-In fact steps 01-09 describe what I had in mind pretty well :-) 
+You don't need the early response if you would have the extra register.
+(The config ROM instead of a register might work too.)
+
+01) PC: sends write request (or whatever)
+02) Dev: starts to process request, doesn't send response
+03) PC: transaction times out
+04) PC: now knows that either the request failed or the Dev is now busy
+05) PC: sends read request to special register or to config ROM
+<if Dev ready goto 08>
+06) Dev: doesn't respond or even ack
+07) PC: transaction times out
+<goto 05>
+08) Dev: responds to read request
+09) PC: now assumes or knows that the request 01 was actually successful
+
+If you used a special register, you can show by the contents of the read
+response whether the action started in 02 was successful or failed.
+
+> Also I dont like the idea of having such a big timeout for every bus
+> transaction.
+
+Me neither.
+
+> In case of 'normal' operation the device runs fine with
+> a standard timeout value.
+
+If you don't want or can implement something like the above protocol, we
+could patch the ieee1394 driver for non-standard time-outs. Then a
+possible protocol could look like this:
+
+0a) PC: reads current SPLIT_TIMEOUT on local node
+0b) PC: writes large SPLIT_TIMEOUT to local node
+0c) PC: sends write request (or whatever) to Dev
+0d) Dev: starts to process request
+<aeons pass>
+0e) Dev: sends response
+0f) PC: restores previous SPLIT_TIMEOUT on local node
+
+As mentioned in the other post, a bus manager could interfere with the
+manipulation of the SPLIT_TIMEOUT value. A bus manager is meant to
+ensure that all nodes have the same SPLIT_TIMEOUT. I don't remember if
+the spec also says when and how a bus manager is supposed to do this.
+But this is irrelevant if there is only your device and the Linux PC.
+
+> I will now try to work around this problem in userspace basically by
+> ignoring the timeout error.
+
+I.e. something similar but less sophisticated than the protocol 01...09?
+
+> The correct transmission of the write 
+> request will already be confirmed by the acknowledge packet, after all.
+
+In case of a split transaction, the ack indeed confirms proper reception
+of the request. In case of a unified transaction, it is even possible to
+encapsulate a write response in the ack, i.e. to complete the
+transaction with the ack to the request. Needless to say, unified
+transactions require special support by the link layer hardware on the
+responder's side.
+-- 
+Stefan Richter
+-=====-=-=== ---= -====
+http://arcgraph.de/sr/
 
 
 
