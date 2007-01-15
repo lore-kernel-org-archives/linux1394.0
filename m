@@ -1,61 +1,77 @@
-Date: Mon, 15 Jan 2007 23:12:37 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 0/3] firewire: three trivial patches
-In-Reply-To: <59ad55d30701151330v1cb3c23bh6d81490da6518015@mail.gmail.com>
-Message-ID: <tkrat.b748f5d0a9ddeaf5@s5r6.in-berlin.de>
-References: <tkrat.1c88d26f26d6a7ac@s5r6.in-berlin.de>
-	<59ad55d30701151330v1cb3c23bh6d81490da6518015@mail.gmail.com>
+Message-ID: <59ad55d30701151343r6f964475tae799185f05aa579@mail.gmail.com>
+Date: Mon, 15 Jan 2007 16:43:03 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: allocation failed: out of vmalloc space error treating and
+	VIDEO1394 IOC LISTEN CHANNEL ioctl failed problem
+In-Reply-To: <1168896257.3122.577.camel@laptopd505.fenrus.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+References: <mailman.59.1168027378.1221.libdc1394-devel@lists.sourceforge.net>
+	<200701100023.39964.theSeinfeld@users.sourceforge.net>
+	<tkrat.c0a43c7c901c438c@s5r6.in-berlin.de>
+	<1168802934.3123.1062.camel@laptopd505.fenrus.org>
+	<45ABC1A2.90109@tmr.com>
+	<1168885223.3122.304.camel@laptopd505.fenrus.org>
+	<1168890881.10136.29.camel@pisces.mit.edu>
+	<59ad55d30701151306q492e07aep9c640afd7b6c442f@mail.gmail.com>
+	<1168896257.3122.577.camel@laptopd505.fenrus.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Arjan van de Ven <arjan@infradead.org>
+Cc: theSeinfeld@users.sourceforge.net, libdc1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Bill Davidsen <davidsen@tmr.com>
 
-On 15 Jan, Kristian H=F8gsberg wrote:
->> 3/3 firewire: comma after last enum item or initializer
->=20
-> Oh ok, is that kernel convention?
+On 1/15/07, Arjan van de Ven <arjan@infradead.org> wrote:
+>
+> > However, what I'd really like to do is to leave it to user space to
+> > allocate the memory as David describes.  In the transmit case, user
+> > space allocates memory (malloc or mmap) and loads the payload into
+> > that buffer.
+>
+> there is a lot of pain involved with doing things this way, it is a TON
+> better if YOU provide the memory via a custom mmap handler for a device
+> driver.
+> (there are a lot of security nightmares involved with the opposite
+> model, like the user can put any kind of memory there, even pci mmio
+> space)
 
-It's not a convention; both styles can be found throughout the kernel
-sources. I just find the comma-after-last-item slightly better: Less
-surface for syntax errors. Here for example:
+OK, point taken.  I don't have a strong preference for the opposite
+model, it just seems elegant that you can let user space handle
+allocation and pin and map the pages as needed.  But you're right, it
+certainly is easier to give safe memory to user space in the first
+place rather than try to make sure user space isn't trying to trick
+us.
 
-+++ linux-2.6.20-rc5/drivers/firewire/fw-device-cdev.c
-@@ -612,6 +612,6 @@ const struct file_operations fw_device_o
- 	.mmap		=3D fw_device_op_mmap,
-=20
- #ifdef CONFIG_COMPAT
--	.compat_ioctl	=3D fw_device_op_compat_ioctl
-+	.compat_ioctl	=3D fw_device_op_compat_ioctl,
- #endif
- };
+> >   Then is does an ioctl() on the firewire control device
+>
+> ioctls are evil ;) esp an "mmap me" ioctl
 
-It's easy to insert something after the #endif and forget to add a comma
-within the #ifed/#endif. Of course the people who compile -mm with all
-sorts of options for every platform on earth on a regular basis would
-catch such errors immediately...
+Ah, I'm not mmap'ing it from the ioctl, I do implement the mma file
+operation for this.  However, you have to do an ioctl before mapping
+the device to configure the dma context.
 
-I think one or two struct initializations in Juju had this style already
-anyway. But if you prefer the old style that'd be perfectly OK too.
+Other than that what is the problem with ioctls, and more interesting,
+what is the alternative?  I don't expect (or want) a bunch of syscalls
+to be added for this, so I don't really see what other mechanism I
+should use for this.
 
-> Fine with me, though I did notice
-> there was a sysfs attribute initializer that didn't have any space
-> inside the braces - since we're nitpicking, we should fix that too.
+> > It's not too difficult from what I'm doing now, I'd just like to give
+> > user space more control over the buffers it uses for streaming (i.e.
+> > letting user space allocate them).  What I'm missing here is: how do I
+> > actually pin a page in memory?  I'm sure it's not too difficult, but I
+> > haven't yet figured it out and I'm sure somebody knows it off the top
+> > of his head.
+>
+> again the best way is for you to provide an mmap method... you can then
+> fill in the pages and keep that in some sort of array; this is for
+> example also what the DRI/DRM layer does for textures etc...
 
-Will do.
+That sounds a lot like what I have now (mmap method, array of pages)
+so I'll just stick with that.
 
-> You can just apply these to your ieee1394 tree, I'll
-> pull from that and send my bus management work once I get it merged.
-
-OK. Then I'll throw the "- .emulated =3D 1," for fw-sbp2 into the commit
-series too. (Will post patch updates here before I commit them.)
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D -=3D=3D=3D=3D
-http://arcgraph.de/sr/
-
+thanks,
+Kristian
 
 
 
