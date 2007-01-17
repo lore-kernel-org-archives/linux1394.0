@@ -1,32 +1,47 @@
-Message-ID: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>
-Date: Thu, 18 Jan 2007 14:35:35 +1000
-From: "leon zadorin" <leonleon77@gmail.com>
-Subject: Bug report for libiec61883 (MacPro)
+Message-ID: <45AE64AE.3030503@s5r6.in-berlin.de>
+Date: Wed, 17 Jan 2007 19:02:22 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: [PATCH] firewire: consistent usage of node_id
+References: <tkrat.b6a8c504a55bf75a@s5r6.in-berlin.de>
+	<59ad55d30701170911q62fd72b8qe506841284374155@mail.gmail.com>
+In-Reply-To: <59ad55d30701170911q62fd72b8qe506841284374155@mail.gmail.com>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+Kristian H=F8gsberg wrote:
+> it's one of those fixes where it's easy to miss a spot or
+> mis-read the code, because it's implicit what the code expects.
 
-just a prelim. "heads up" on a bug with libiec61883, linux and MacPro
-(I don't have access to the machine in question at the moment so no
-"lspci" and other such logs [will follow up with such if needed], but
-i expect the problem to be exceptionally easy to reproduce)...
+I made it so that wherever a variable "node_id" is read, a node ID is
+expected. And wherever a variable "node_id" is stored, a node ID it is.
+(Or at least I hope I did so. It's not overly complicated; just look at
+every single occurrence of node_id...)
 
-On MacPro, kernel 2.6.18 (replicated also on kernel 2.6.19.2) and
-libiec61883 (latest dowload from
-http://www.linux1394.org/dl/libiec61883-1.1.0.tar.gz):
-running "test-dv" and or "test-mpeg2" (from examples subdir) freezes
-the whole machine. Anyone else with MacPro able to reproduce the prob?
+> I was considering introducing a __bitwise typedef for fw_node_id_t
+> and fw_phy_id_t, but it feels a bit to pedantic and would be a lot
+> more useful if gcc proper could catch it instead of sparse.
 
-Preliminary system info:
-MacPro (2.6GHZ), Texas Instruments TSB82AA2 firewire chipset,
-IEEE-1394b Link Layer Controller revision 1.
+I don't think that's necessary. Correct variable names should suffice,
+at least for readers who know the terms. The good thing is, most of the
+functions do/ can/ should work with node IDs, not with physical IDs or
+bus IDs, so node IDs can be the only one of these three that is ever
+passed around between functions.
 
-leon.
+>> This contains also a fix of a lock-up in the failure path of
+>> ohci_enable_phys_dma().
+>=20
+> Oh, oops, that's really stupid.  This probably deserves it's own patch
+> though.
+
+Yes, I should have split this up. I'll probably resend on Friday.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D---=3D
+http://arcgraph.de/sr/
 
 
 
