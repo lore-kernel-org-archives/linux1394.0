@@ -1,32 +1,32 @@
-Message-ID: <45AF3D3B.6070208@s5r6.in-berlin.de>
-Date: Thu, 18 Jan 2007 10:26:19 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>
+Date: Thu, 18 Jan 2007 14:35:35 +1000
+From: "leon zadorin" <leonleon77@gmail.com>
+Subject: Bug report for libiec61883 (MacPro)
 MIME-Version: 1.0
-Subject: Re: Bug report for libiec61883 (MacPro)
-References: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>
-In-Reply-To: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: leon zadorin <leonleon77@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org
+To: bcollins@debian.org, linux1394-devel@lists.sourceforge.net
 
-leon zadorin wrote:
-> On MacPro, kernel 2.6.18 (replicated also on kernel 2.6.19.2) and
-> libiec61883 (latest dowload from
-> http://www.linux1394.org/dl/libiec61883-1.1.0.tar.gz):
-> running "test-dv" and or "test-mpeg2" (from examples subdir) freezes
-> the whole machine.
+Hi all,
 
-We need a log of the kernel panic. Switch away from X11 to a text
-console and start the test cases. With a bit of luck, enough kernel
-messages make it to the console. Write them down or take a photograph.
-(Don't send photos to the list; you can create a bug entry at
-bugzilla.kernel.org and attach the photo there.)
--- 
-Stefan Richter
--=====-=-=== ---= =--=-
-http://arcgraph.de/sr/
+just a prelim. "heads up" on a bug with libiec61883, linux and MacPro
+(I don't have access to the machine in question at the moment so no
+"lspci" and other such logs [will follow up with such if needed], but
+i expect the problem to be exceptionally easy to reproduce)...
+
+On MacPro, kernel 2.6.18 (replicated also on kernel 2.6.19.2) and
+libiec61883 (latest dowload from
+http://www.linux1394.org/dl/libiec61883-1.1.0.tar.gz):
+running "test-dv" and or "test-mpeg2" (from examples subdir) freezes
+the whole machine. Anyone else with MacPro able to reproduce the prob?
+
+Preliminary system info:
+MacPro (2.6GHZ), Texas Instruments TSB82AA2 firewire chipset,
+IEEE-1394b Link Layer Controller revision 1.
+
+leon.
 
 
 
