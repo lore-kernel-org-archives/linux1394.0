@@ -1,11 +1,12 @@
-Message-ID: <45B542C3.3030108@s5r6.in-berlin.de>
-Date: Tue, 23 Jan 2007 00:03:31 +0100
+Message-ID: <45B53D7F.8040709@s5r6.in-berlin.de>
+Date: Mon, 22 Jan 2007 23:41:03 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/7] firewire: amended patch series
-References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>
-	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>
-In-Reply-To: <59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>
+Subject: Re: [PATCH 7/7] firewire: fw-ohci: remove unnecessary macro
+References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>	
+	<tkrat.b7cedd2eb491b678@s5r6.in-berlin.de>
+	<59ad55d30701221319o5981a3e2y33193086e2068e4f@mail.gmail.com>
+In-Reply-To: <59ad55d30701221319o5981a3e2y33193086e2068e4f@mail.gmail.com>
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,27 +15,17 @@ Cc: linux1394-devel@lists.sourceforge.net
 
 Kristian H=F8gsberg wrote:
 > On 1/21/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> Can't run-time test because I merely get "fw_core: Unsolicited response"
->> when I plug in an SBP-2 device on 2.6.20-rc3 with firewire patches up to
->> the build fixes from December (i.e. without the new patches here).
->> Hadn't time to investigate yet.
+>> @@ -23,6 +23,7 @@
+>>  #include <linux/init.h>
+>>  #include <linux/interrupt.h>
+>>  #include <linux/pci.h>
+>> +#include <linux/pci_ids.h>
 >=20
-> Yeah, I just saw that on a VIA chipset here.  Is that what you're
-> using, or did you see it on onther controllers?  It should be easy
-> enough to track down, I'll take a look.
+> This is pulled in by linux/pci.h, though.
 
-Just popped in a NEC based card. It gets to successfully read the cache
-type of the HDD, then throws a few
-  fw_sbp2: agent died, issuing agent reset
-  fw_sbp2: agent reset write rcode=3D0
-and can't read the partition table. Then, "rmmod fw_sbp2" gets stuck in
-a SCSI core error recovery loop for a while. I'm always amazed how
-tirelessly the SCSI core takes already offlined devices offline.
-
-Alas I don't remember when it was that it worked for me perfectly. With
-an older kernel? With a TI card which I can't test right now?
-
-BTW, the fw-sbp2 vs. fw_sbp2 naming thing makes me wonder.
+Hmm. Shouldn't a .c or .h file which uses some definition or declaration
+include the necessary header file directly and not care for which file
+its includes do include?
 --=20
 Stefan Richter
 -=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D-=3D=3D-
