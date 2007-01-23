@@ -1,44 +1,29 @@
-Message-ID: <59ad55d30701231844l1eb6ef6bw5549c12f26b546b5@mail.gmail.com>
-Date: Tue, 23 Jan 2007 21:44:11 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
+Date: Tue, 23 Jan 2007 21:50:36 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH 0/7] firewire: amended patch series
-In-Reply-To: <45B542C3.3030108@s5r6.in-berlin.de>
-MIME-Version: 1.0
+In-Reply-To: <59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>
+Message-ID: <tkrat.505706730e0fd004@s5r6.in-berlin.de>
 References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>
 	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>
-	<45B542C3.3030108@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-T24gMS8yMi8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IE9uIDEvMjEvMDcsIFN0ZWZhbiBS
-aWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3cm90ZToKPiA+PiBDYW4ndCBydW4t
-dGltZSB0ZXN0IGJlY2F1c2UgSSBtZXJlbHkgZ2V0ICJmd19jb3JlOiBVbnNvbGljaXRlZCByZXNw
-b25zZSIKPiA+PiB3aGVuIEkgcGx1ZyBpbiBhbiBTQlAtMiBkZXZpY2Ugb24gMi42LjIwLXJjMyB3
-aXRoIGZpcmV3aXJlIHBhdGNoZXMgdXAgdG8KPiA+PiB0aGUgYnVpbGQgZml4ZXMgZnJvbSBEZWNl
-bWJlciAoaS5lLiB3aXRob3V0IHRoZSBuZXcgcGF0Y2hlcyBoZXJlKS4KPiA+PiBIYWRuJ3QgdGlt
-ZSB0byBpbnZlc3RpZ2F0ZSB5ZXQuCj4gPgo+ID4gWWVhaCwgSSBqdXN0IHNhdyB0aGF0IG9uIGEg
-VklBIGNoaXBzZXQgaGVyZS4gIElzIHRoYXQgd2hhdCB5b3UncmUKPiA+IHVzaW5nLCBvciBkaWQg
-eW91IHNlZSBpdCBvbiBvbnRoZXIgY29udHJvbGxlcnM/ICBJdCBzaG91bGQgYmUgZWFzeQo+ID4g
-ZW5vdWdoIHRvIHRyYWNrIGRvd24sIEknbGwgdGFrZSBhIGxvb2suCj4KPiBKdXN0IHBvcHBlZCBp
-biBhIE5FQyBiYXNlZCBjYXJkLiBJdCBnZXRzIHRvIHN1Y2Nlc3NmdWxseSByZWFkIHRoZSBjYWNo
-ZQoKSSB0cmFja2VkIHRoaXMgZG93biBhbmQgaXQgdHVybnMgb3V0IHRoYXQgdGhlIFZJQSBjaGlw
-c2V0cyBoYXZlCnNsaWdodGx5IGRpZmZlcmVudCB0aW1pbmdzLiAgV2hhdCBoYXBwZW5lZCB3YXMg
-dGhhdCBJJ2QgZGlzYWJsZSBBUgpETUEsIGFuZCB0aGVuIHJlcHJvZ3JhbSBpdCBhbmQgcmVlbmFi
-bGUgaXQsIGJ1dCBWSUEgY2FyZHMgbmVlZCBhCmxpdHRsZSBtb3JlIHRpbWUgdG8gc2V0dGxlIGRv
-d24gYmVmb3JlIHRoZXkgY2xlYXIgdGhlIEFDVElWRSBiaXQuClVudGlsIHRoZXkgZG8sIHlvdSBj
-YW4ndCByZXByb2dyYW0gdGhlIERNQS4KClRoZSBmaXggSSBhZGRlZCBpcyB0byBzdG9wIHRoZSBE
-TUEgZWFybHkgaW4gdGhlIHRhc2tsZXQgc28gdGhhdCB0aGUKY29udHJvbGxlciBnZXRzIGEgbGl0
-dGxlIG1vcmUgdGltZSB0byBzdG9wIHRoZSBETUEgYW5kIHRoZW4gbG9vcCB0bwptYWtlIHN1cmUg
-aXQncyBpbmFjdGl2ZSBiZWZvcmUgcmVwcm9ncmFtbWluZy4KClRoaXMgaXNuJ3QgYSBncmVhdCBz
-b2x1dGlvbiwgb2YgY291cnNlLCB3aGF0IEkgcmVhbGx5IHdhbnQgaXMgdG8gbm90CmhhdmUgdG8g
-c3RvcCB0aGUgRE1BIGF0IGFsbCwgYnV0IGp1c3QgbG9vcCBpdCBiZXR3ZWVuIHR3byBkZXNjcmlw
-dG9ycy4KIEl0J3MgYSBiZXR0ZXIgc29sdXRpb24gYW5kIGl0J3Mgb25lIG9mIHRoZSB0aGluZ3Mg
-dGhlIG9sZCBzdGFjawphY3R1YWxseSBnZXRzIHJpZ2h0LgoKS3Jpc3RpYW4K
+Kristian H=F8gsberg wrote:
+> They're all good, I replied with comments to a couple of them, but
+> feel free to commit and add a Signed-off from me.
+
+Committed with the changes in 4/7 (node_id) and 7/7 (pci_ids.h).
+Takes a while to mirror out.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D-=3D=3D=3D
+http://arcgraph.de/sr/
+
+
 
 
