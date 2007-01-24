@@ -1,69 +1,41 @@
-Message-ID: <59ad55d30701241630o6995d115je8e37a1d1eb6252f@mail.gmail.com>
-Date: Wed, 24 Jan 2007 19:30:37 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: In-tree version of new FireWire drivers available
-In-Reply-To: <45B7CD78.8010907@mit.edu>
+Message-ID: <45B7CD78.8010907@mit.edu>
+Date: Wed, 24 Jan 2007 16:19:52 -0500
+From: David Moore <dcm@MIT.EDU>
 MIME-Version: 1.0
-References: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>
-	<45B75FDB.1000004@joow.be>
+Subject: Re: In-tree version of new FireWire drivers available
+References: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>	<45B75FDB.1000004@joow.be>
 	<59ad55d30701241245l7671af23w3e19a83621c6fb51@mail.gmail.com>
-	<45B7CD78.8010907@mit.edu>
+In-Reply-To: <59ad55d30701241245l7671af23w3e19a83621c6fb51@mail.gmail.com>
 Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, Pieter Palmers <pieterp@joow.be>, linux-kernel@vger.kernel.org
 
-T24gMS8yNC8wNywgRGF2aWQgTW9vcmUgPGRjbUBtaXQuZWR1PiB3cm90ZToKPiBLcmlzdGlhbiBI
-w7hnc2Jlcmcgd3JvdGU6Cj4KPiA+ICAtIEFsd2F5cyBhbGxvY2F0ZSBhIHBhZ2UgZm9yIGhlYWRl
-cnMgYW5kIGEgcGFnZSBmb3IgdGhlIHBheWxvYWQuCj4KPiBUaGlzIG1ldGhvZCB3b3VsZCBub3Qg
-cmVhbGx5IGJlIGFjY2VwdGFibGUgYXMgYSByZXBsYWNlbWVudCBmb3IKPiB2aWRlbzEzOTQsIHNp
-bmNlIHZpZGVvIGJ1ZmZlcnMgY2FuIG9mdGVuIGJlIG1hbnkgdGVucyBvZiBtZWdhYnl0ZXMuCj4g
-RG91YmxpbmcgdGhlIHNwYWNlIHJlcXVpcmVtZW50IHdvdWxkIGJlIGEgYmlnIGRlYWwgYW5kIG1h
-eSBjYXVzZSB0aGUKPiBhbGxvY2F0aW9uIHRvIGZhaWwuCgpUcnVlLCBmYWlyIGVub3VnaCwgdGhh
-dCdzIG91dCB0aGVuLgoKPiBIb3cgYWJvdXQgdGhpcyBzb2x1dGlvbjoKPgo+IEdpdmUgdXNlcnNw
-YWNlIHRoZSBvcHRpb24gb2Ygc3BlY2lmeWluZyB0aGUgZXhhY3Qgc2l6ZSBvZiB0aGUgcmVjZWl2
-ZWQKPiBJU08gcGFja2V0cy4gIElmIHVzZXJzcGFjZSBwcm92aWRlcyB0aGlzLCB5b3UgY2FuIGFs
-bG9jYXRlIHRoZSBkdWFsCj4gYnVmZmVyIGRlc2NyaXB0b3JzIGFwcHJvcHJpYXRlbHkuCj4KPiBJ
-ZiB1c2Vyc3BhY2UgZG9lcyBub3Qga25vdyB0aGUgZXhhY3Qgc2l6ZSBvZiB0aGUgcmVjZWl2ZWQg
-SVNPIHBhY2tldHMgb3IKPiBkb2VzIG5vdCBzcGVjaWZ5IGl0LCB0aGVuIHVzZSBkdWFsIGJ1ZmZl
-ciBkZXNjcmlwdG9ycyBmb3Igb25seSB0aGUgZmlyc3QKPiBwYWNrZXQsIGFuZCB1c2UgcmVndWxh
-ciBidWZmZXIgZmlsbCBmb3IgdGhlIHJlbWFpbmluZyBwYWNrZXRzLgoKVGhlIHByb2JsZW0gaXNu
-J3QgcGFja2V0cyB0aGF0IGFyZSB0b28gYmlnLCB0aGUgcHJvYmxlbSBpcyB3ZSBjYW4gZ2V0CnVu
-ZXhwZWN0ZWQgLyB0b28gbWFueSBlbXB0eSBwYWNrZXRzLCB3aGljaCB3aWxsIHRoZW4gY2F1c2Ug
-dGhlIERNQQplbmdpbmUgdG8gbW92ZSBvbiB0byB0aGUgbmV4dCBkZXNjcmlwdG9yIGJlZm9yZSB0
-aGUgcGF5bG9hZCBidWZmZXIgaGFzCmJlZW4gY29tcGxldGVseSBmaWxsZWQuICBZb3VyIHN1Z2dl
-c3Rpb24gYWxsb3dzIHBheWxvYWQgZnJvbSBvbmUKcGFja2V0IHRvIHNwaWxsIG92ZXIgaW50byBh
-IHNlcmllcyBvZiByZWd1bGFyIGJ1ZmZlciBmaWxsIGRlc2NyaXB0b3JzLApidXQgZHVhbCBidWZm
-ZXIgZGVzY3JpcHRvcnMgYWxyZWFkeSBoYXMgdGhpcyBiZWhhdmlvdXIuCgpJZGVhbGx5IHRoZSBE
-TUEgZW5naW5lIHdvdWxkIHByb2dyZXNzIHRocm91Z2ggdGhlIGRlc2NyaXB0b3IgY2hhaW5zCmZv
-ciBoZWFkZXJzIGFuZCBwYXlsb2FkcyBpbmRlcGVuZGVudGx5LiAgU2luY2UgdGhhdCdzIG5vdCBw
-b3NzaWJsZSwKd2hhdCBJJ20gdHJ5aW5nIHRvIGRvIG5vdyBpcyB0byBmaWd1cmUgb3V0IGEgaGV1
-cmlzdGljIHNvIHRoYXQgdGhlcmUKd2lsbCBhbHdheXMgYmUgZW5vdWdoIHNwYWNlIGZvciBoZWFk
-ZXJzIGZvciB0aGUgdHlwaWNhbHkgY2FzZXMuICBXaGF0CkknbSB0aGlua2luZyBpcyB0aGF0IHdl
-IGNhbiBqdXN0IGFsbG9jYXRlIHR3aWNlIHRoZSBhbW91bnQgb2YgaGVhZGVycy4KIFJlbWVtYmVy
-IGZvciBJSURDIHN0cmVhbWluZyB0aGUgaGVhZGVyIGlzIGp1c3Qgb25lIHF1YWRsZXQgcGVyIHBh
-Y2tldAphbmQgZm9yIGllYzYxODgzIGJhc2VkIHN0cmVhbWluZyBpdCdzIDMgcXVhZGxldHMgcGVy
-IHBhY2tldC4gIEEKbmVnbGlnaWJsZSBvdmVyaGVhZC4KCkFsc28sIGlmIHlvdSBhbHdheXMga25v
-dyB1cCBmcm9udCBob3cgYmlnIGEgcGFja2V0IHlvdSdsbCByZWNlaXZlLAp0aGVyZSBpcyBubyBu
-ZWVkIGZvciB0aGUgZHVhbGJ1ZmZlciBkZXNjcmlwdG9yLiAgWW91IGNhbiBqdXN0IHNldHVwCnR3
-byBkZXNjcmlwdG9ycyBwZXIgcGFja2V0LCBvbmUgdG8gcmVjZWl2ZSB0aGUgZml4ZWQgaGVhZGVy
-IGFuZCBvbmUgdG8KcmVjZWl2ZSB0aGUgcGF5bG9hZC4gIFNpbmNlIHlvdSBrbm93IGhvdyBiaWcg
-dGhlIHByZXZpb3VzIHBhY2tldHMgaGF2ZQpiZWVuLCB5b3Uga25vdyBleGFjdGx5IHdoZXJlIHRo
-ZSBwYXlsb2FkIGlzIGdvaW5nIHRvIGxhbmQuCgo+IEkgc3VnZ2VzdCB0aGlzIHN0cmF0ZWd5IGJl
-Y2F1c2UgSSBjYW4ndCB0aGluayBvZiBhbiBhcHBsaWNhdGlvbiB0aGF0Cj4gbmVlZHMgYWxsIHRo
-ZSBwYWNrZXQgaGVhZGVycywgeWV0IGRvZXNuJ3Qga25vdyB0aGUgZXhhY3Qgc2l6ZSBvZiB0aGUK
-PiBwYWNrZXQuICBJcyB0aGVyZSBzdWNoIGFuIGFwcGxpY2F0aW9uPwoKQXVkaW8gc3RyZWFtaW5n
-IHdpbGwgc2VuZCBhIHN0cmVhbSBvZiBwYWNrZXRzIGluIHZhcnlpbmcgc2l6ZXMKZGVwZW5kaW5n
-IG9uIHRoZSByZW1vdGUgZGV2aWNlLiAgVGhlIHBhY2tldHMgY29uc2lzdCBvZiB0aGUgc3RhbmRh
-cmQKaWVlZTEzOTQgaXNvIGhlYWRlciBhbmQgdGhlbiB0d28gcXVhZGxldHMgb2YgaGVhZGVyIGFz
-IGRlZmluZWQgYnkgdGhlCmllYzYxODgzIHN0YW5kYXJkLiAgVGhlIGNvbnRlbnRzIG9mIHRoZSBp
-ZWM2MTg4MyBoZWFkZXIgY29udGFpbnMKdGltaW5nIGluZm9ybWF0aW9uIHRoYXQgaXMgZXNzZW50
-aWFsIGZvciBrZWVwaW5nIHRoZSByZWNlaXZpbmcgc2lkZQpQTEwgaW4gc3luYyB3aXRoIHRoZSBz
-b3VyY2UgZGV2aWNlIGNsb2NrLiAgQW5kIGlmIHlvdSdyZSBzdHJlYW1pbmcKNi1jaGFubmVsIDQ4
-a0h6IHN1cnJvdW5kIHNvdW5kIGl0J3MgYSA4TWJpdCBzdHJlYW0sIHNvIGFueSBoZWxwIHRoZQpE
-TUEgZW5naW5lIGNhbiBwcm92aWRlIGlzIHVzZWZ1bC4KCktyaXN0aWFuCg==
+Kristian H=C3=B8gsberg wrote:
+
+>  - Always allocate a page for headers and a page for the payload.
+
+This method would not really be acceptable as a replacement for=20
+video1394, since video buffers can often be many tens of megabytes.=20
+Doubling the space requirement would be a big deal and may cause the=20
+allocation to fail.
+
+How about this solution:
+
+Give userspace the option of specifying the exact size of the received=20
+ISO packets.  If userspace provides this, you can allocate the dual=20
+buffer descriptors appropriately.
+
+If userspace does not know the exact size of the received ISO packets or=20
+does not specify it, then use dual buffer descriptors for only the first=20
+packet, and use regular buffer fill for the remaining packets.
+
+I suggest this strategy because I can't think of an application that=20
+needs all the packet headers, yet doesn't know the exact size of the=20
+packet.  Is there such an application?
+
+-David
+
 
 
