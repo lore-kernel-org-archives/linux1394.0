@@ -1,47 +1,44 @@
-Message-ID: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>
-Date: Tue, 23 Jan 2007 22:48:15 -0500
+Message-ID: <59ad55d30701231844l1eb6ef6bw5549c12f26b546b5@mail.gmail.com>
+Date: Tue, 23 Jan 2007 21:44:11 -0500
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: In-tree version of new FireWire drivers available
+Subject: Re: [PATCH 0/7] firewire: amended patch series
+In-Reply-To: <45B542C3.3030108@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>
+	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>
+	<45B542C3.3030108@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
 Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
-
-I've moved the new FireWire stack to an in-tree git repository and
-moved over the missing patches from my out-of-tree version.  The tree
-is available over here:
-
-  git://people.freedesktop.org/~krh/linux-2.6
-
-with gitweb avialable here:
-
-  http://gitweb.freedesktop.org/?p=users/krh/linux-2.6.git;a=summary
-
-There's only one branch there which is branched of off Stefan Richters
-master from the linux1394 repo, and has the most recent work from my
-out-of -tree repo.  Hosting this on freedesktop.org should be fine,
-though kernel.org may be more appropriate :)
-
-Changes since the merge into the linux1394 tree include:
-
- - gap count optimization
- - full bus management
- - loopback for async requests to the local node
- - a bug fix for a problem exposed by VIA 6306 controllers
- - a typo fix from the bitfield -> mask+shift conversion.
-
-Plus I've merged Stefans recent fixes and resolved the few conflicts
-from that.  Stefan, I'm still not sure what the work flow should be
-here, do you want to just pull these changes or should I send the 13
-patches to linux1394-devel?
-
-cheers,
-Kristian
-
+T24gMS8yMi8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IE9uIDEvMjEvMDcsIFN0ZWZhbiBS
+aWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3cm90ZToKPiA+PiBDYW4ndCBydW4t
+dGltZSB0ZXN0IGJlY2F1c2UgSSBtZXJlbHkgZ2V0ICJmd19jb3JlOiBVbnNvbGljaXRlZCByZXNw
+b25zZSIKPiA+PiB3aGVuIEkgcGx1ZyBpbiBhbiBTQlAtMiBkZXZpY2Ugb24gMi42LjIwLXJjMyB3
+aXRoIGZpcmV3aXJlIHBhdGNoZXMgdXAgdG8KPiA+PiB0aGUgYnVpbGQgZml4ZXMgZnJvbSBEZWNl
+bWJlciAoaS5lLiB3aXRob3V0IHRoZSBuZXcgcGF0Y2hlcyBoZXJlKS4KPiA+PiBIYWRuJ3QgdGlt
+ZSB0byBpbnZlc3RpZ2F0ZSB5ZXQuCj4gPgo+ID4gWWVhaCwgSSBqdXN0IHNhdyB0aGF0IG9uIGEg
+VklBIGNoaXBzZXQgaGVyZS4gIElzIHRoYXQgd2hhdCB5b3UncmUKPiA+IHVzaW5nLCBvciBkaWQg
+eW91IHNlZSBpdCBvbiBvbnRoZXIgY29udHJvbGxlcnM/ICBJdCBzaG91bGQgYmUgZWFzeQo+ID4g
+ZW5vdWdoIHRvIHRyYWNrIGRvd24sIEknbGwgdGFrZSBhIGxvb2suCj4KPiBKdXN0IHBvcHBlZCBp
+biBhIE5FQyBiYXNlZCBjYXJkLiBJdCBnZXRzIHRvIHN1Y2Nlc3NmdWxseSByZWFkIHRoZSBjYWNo
+ZQoKSSB0cmFja2VkIHRoaXMgZG93biBhbmQgaXQgdHVybnMgb3V0IHRoYXQgdGhlIFZJQSBjaGlw
+c2V0cyBoYXZlCnNsaWdodGx5IGRpZmZlcmVudCB0aW1pbmdzLiAgV2hhdCBoYXBwZW5lZCB3YXMg
+dGhhdCBJJ2QgZGlzYWJsZSBBUgpETUEsIGFuZCB0aGVuIHJlcHJvZ3JhbSBpdCBhbmQgcmVlbmFi
+bGUgaXQsIGJ1dCBWSUEgY2FyZHMgbmVlZCBhCmxpdHRsZSBtb3JlIHRpbWUgdG8gc2V0dGxlIGRv
+d24gYmVmb3JlIHRoZXkgY2xlYXIgdGhlIEFDVElWRSBiaXQuClVudGlsIHRoZXkgZG8sIHlvdSBj
+YW4ndCByZXByb2dyYW0gdGhlIERNQS4KClRoZSBmaXggSSBhZGRlZCBpcyB0byBzdG9wIHRoZSBE
+TUEgZWFybHkgaW4gdGhlIHRhc2tsZXQgc28gdGhhdCB0aGUKY29udHJvbGxlciBnZXRzIGEgbGl0
+dGxlIG1vcmUgdGltZSB0byBzdG9wIHRoZSBETUEgYW5kIHRoZW4gbG9vcCB0bwptYWtlIHN1cmUg
+aXQncyBpbmFjdGl2ZSBiZWZvcmUgcmVwcm9ncmFtbWluZy4KClRoaXMgaXNuJ3QgYSBncmVhdCBz
+b2x1dGlvbiwgb2YgY291cnNlLCB3aGF0IEkgcmVhbGx5IHdhbnQgaXMgdG8gbm90CmhhdmUgdG8g
+c3RvcCB0aGUgRE1BIGF0IGFsbCwgYnV0IGp1c3QgbG9vcCBpdCBiZXR3ZWVuIHR3byBkZXNjcmlw
+dG9ycy4KIEl0J3MgYSBiZXR0ZXIgc29sdXRpb24gYW5kIGl0J3Mgb25lIG9mIHRoZSB0aGluZ3Mg
+dGhlIG9sZCBzdGFjawphY3R1YWxseSBnZXRzIHJpZ2h0LgoKS3Jpc3RpYW4K
 
 
