@@ -1,40 +1,40 @@
-Message-ID: <59ad55d30701240839sd4f55dajf1da049b6d1756bc@mail.gmail.com>
-Date: Wed, 24 Jan 2007 11:39:07 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: In-tree version of new FireWire drivers available
-In-Reply-To: <45B777AC.9050709@s5r6.in-berlin.de>
+Message-ID: <45B777AC.9050709@s5r6.in-berlin.de>
+Date: Wed, 24 Jan 2007 16:13:48 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: In-tree version of new FireWire drivers available
 References: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>
-	<45B777AC.9050709@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-T24gMS8yNC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEhvc3RpbmcgdGhpcyBvbiBmcmVl
-ZGVza3RvcC5vcmcgc2hvdWxkIGJlIGZpbmUsCj4gPiB0aG91Z2gga2VybmVsLm9yZyBtYXkgYmUg
-bW9yZSBhcHByb3ByaWF0ZSA6KQo+Cj4gQXQgdGhlIG1vbWVudCwgYSBob3N0IG91dHNpZGUgb2Yg
-a2VybmVsLm9yZyBpcyBhY3R1YWxseSBiZXR0ZXIgZm9yCj4gZ2l0d2ViIGx1cmtlcnMuIChCdXQg
-SSB0cnVzdCB0aGF0IGtlcm5lbC5vcmcgd2lsbCBnZXQgdXAgdG8gc3BlZWQgYWdhaW4KPiBzb29u
-LikKClllYSwga2VybmVsLm9yZyBzZWVtcyB2ZXJ5IHNsb3cgYW5kIHRoZXJlIGlzIG5vIHByb2Js
-ZW0gaG9zdGluZyBpdCBvbgpmcmVlZGVza3RvcC5vcmcuICBJdCdzIGp1c3QgdGhhdCBob3N0aW5n
-IGEgbGludXggZmlyZXdpcmUgc3RhY2sgb24gYQpjcm9zcyBwbGF0Zm9ybSBkZXNrdG9wIHNpdGUg
-aXMgYSBsaXR0bGUgb2RkIDopCgo+ID4gU3RlZmFuLCBJJ20gc3RpbGwgbm90IHN1cmUgd2hhdCB0
-aGUgd29yayBmbG93IHNob3VsZCBiZQo+ID4gaGVyZSwgZG8geW91IHdhbnQgdG8ganVzdCBwdWxs
-IHRoZXNlIGNoYW5nZXMgb3Igc2hvdWxkIEkgc2VuZCB0aGUgMTMKPiA+IHBhdGNoZXMgdG8gbGlu
-dXgxMzk0LWRldmVsPwo+Cj4gSU1POiBQb3N0aW5nIHBhdGNoZXMgdG8gbGludXgxMzk0LWRldmVs
-IGlzIGEgbXVzdCBmb3IgYW55dGhpbmcgdGhhdCBpcwo+IG1lYW50IHRvIGdvIHRvIC1tbSBvciB1
-bHRpbWF0ZWx5IHRvIG1haW5saW5lLiBJbiBzb21lIGNhc2VzLCBwYXRjaGVzCj4gc2hvdWxkIGFs
-c28gYmUgQ2MnZCB0byBsaW51eC1rZXJuZWwgb3Igc3BlY2lhbGl6ZWQgbGlzdHMgbGlrZSBsaW51
-eC1zY3NpCj4gb3IgbGludXhwcGMtZGV2IGV0Yy4gZGVwZW5kaW5nIG9uIHRoZSBpc3N1ZS4gSSB0
-aGluayBsaW51eDEzOTQtZGV2ZWwgY2FuCj4gYmVhciB0aGUgYWRkaXRpb25hbCB0cmFmZmljIGZy
-b20gdGhpcyBuZXcgZGV2ZWxvcG1lbnQuCgpPSywgSSdsbCBzZW5kIG91dCBwYXRjaGVzIGluIG15
-IHRyZWUgdG8gbGludXgxMzk0LWRldmVsIGFuZCB3ZSBjYW4KZGlzY3VzcyB0aGVtIHRoZXJlLiAg
-T25jZSB3ZSd2ZSByZXZpZXdlZCB0aGVtIHlvdSBjYW4ganVzdCBwdWxsIGZyb20KbXkgdHJlZS4K
-CktyaXN0aWFuCg==
+Kristian H=C3=B8gsberg wrote:
+> Hosting this on freedesktop.org should be fine,
+> though kernel.org may be more appropriate :)
+
+At the moment, a host outside of kernel.org is actually better for
+gitweb lurkers. (But I trust that kernel.org will get up to speed again
+soon.)
+
+> Stefan, I'm still not sure what the work flow should be
+> here, do you want to just pull these changes or should I send the 13
+> patches to linux1394-devel?
+
+IMO: Posting patches to linux1394-devel is a must for anything that is
+meant to go to -mm or ultimately to mainline. In some cases, patches
+should also be Cc'd to linux-kernel or specialized lists like linux-scsi
+or linuxppc-dev etc. depending on the issue. I think linux1394-devel can
+bear the additional traffic from this new development.
+
+The question is whether you will post what you wrote, or if I will post
+what I pulled from you...
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D=3D---
+http://arcgraph.de/sr/
+
 
 
