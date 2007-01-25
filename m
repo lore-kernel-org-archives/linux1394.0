@@ -1,60 +1,75 @@
-Message-ID: <45B92D7B.5070607@s5r6.in-berlin.de>
-Date: Thu, 25 Jan 2007 23:21:47 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30701251417u14c0848ax799cbc35b49d9b37@mail.gmail.com>
+Date: Thu, 25 Jan 2007 17:17:23 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH 13/13] Fix off-by-one typo in fw_send_phy_config().
+In-Reply-To: <45B912B4.6090901@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Window XP crashes when connecting with my Linux 1394 device with
-	sbp2 process running
-References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>	<tkrat.505706730e0fd004@s5r6.in-berlin.de>
-	<45B848CC.80808@ampex.com>
-In-Reply-To: <45B848CC.80808@ampex.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+References: <20070125065217.GM2840@dinky.bitplanet.net>
+	<45B912B4.6090901@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Li Juen Hwang <lwen@ampex.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Li Juen Hwang wrote:
-...
->     We also compiled an application on Linux which (as a target) sends
->     SCSI response to Window on SBP2 and1394 stacks. But note that
->     our SBP2 is user space library, not the one in Linux kernel.
-
-Did you have a look at Oracle's SBP-2 target called "Endpoint"? I only
-tested it briefly last year and it seemed to work with a Win XP initiator.
-
-...
->     However, sometimes it works but not always. Window sometimes
->     crashes with the following message read from Event Viewer.
-> 
->     .....   Source: System Error
->     .....   Event ID: 1003
->     Error code 1000007e, parameter1 c0000005, parameter2 ed67338f,
->     parameter3 f24aac70, parameter4 f24aa96c
-
-Hmm, I don't know what it means but it makes the impression of a
-corruption in Window's kernel space by a driver.
-
-...
->     We've used a 1394 bus analyzer to watch all 1394 packets but could
->     not find any illegal packets on the wire.Window SBP2 driver seems
->     exchanged SCSI commands with us without much problem, but
->     then Window suddenly die.
-
-Are you sure it's your target and not something else? Of course it could
-be your target, since SBP-2 targets read and write to system memory of
-the initiator and it is not clear to which extent the initiator blocks
-out-of-bound read and write requests. (The Linux initiator for example,
-i.e. the sbp2 kernel driver together with the rest of the ieee1394
-drivers, almost doesn't check anything at all.)
-
-BTW, Linux 2.6.20(-rc) has a generic SCSI target framework which should
-eliminate a lot of work if somebody wanted to write an in-kernel SBP-2
-target. The framework also supports target device servers in userspace.
-But I haven't looked into details of the framework yet.
--- 
-Stefan Richter
--=====-=-=== ---= ==--=
-http://arcgraph.de/sr/
-
+T24gMS8yNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IC0tLSBhL2RyaXZlcnMvZmlyZXdp
+cmUvZnctdHJhbnNhY3Rpb24uYwo+ID4gKysrIGIvZHJpdmVycy9maXJld2lyZS9mdy10cmFuc2Fj
+dGlvbi5jCj4gPiBAQCAtMjc1LDE0ICsyNzUsMTQgQEAgc3RhdGljIHZvaWQgc2VuZF9waHlfcGFj
+a2V0KHN0cnVjdCBmd19jYXJkICpjYXJkLCB1MzIgZGF0YSwgaW50IGdlbmVyYXRpb24pCj4gPiAg
+fQo+ID4KPiA+ICB2b2lkIGZ3X3NlbmRfcGh5X2NvbmZpZyhzdHJ1Y3QgZndfY2FyZCAqY2FyZCwK
+PiA+IC0gICAgICAgICAgICAgICAgICAgICBpbnQgbm9kZV9pZCwgaW50IGdlbmVyYXRpb24sIGlu
+dCBnYXBfY291bnQpCj4gPiArICAgICAgICAgICAgICAgICAgICAgaW50IHBoeV9pZCwgaW50IGdl
+bmVyYXRpb24sIGludCBnYXBfY291bnQpCj4KPiBBbmQgeWV0IHRoZSAob25seT8pIGNhbGxlciBv
+ZiBmd19zZW5kX3BoeV9jb25maWcgLS0tIGZ3X2NhcmRfYm1fd29yayBhcwo+IHNlZW4gaW4gcGF0
+Y2ggMTIvMTMgLS0tIHdvcmtzIHdpdGggbm9kZSBJRHMgaWYgSSdtIG5vdCBtaXN0YWtlbi4gRm9y
+Cj4gZXhhbXBsZToKPiAgICAgICAgIHJvb3Rfbm9kZV9pZCA9IGNhcmQtPnJvb3Rfbm9kZS0+bm9k
+ZV9pZDsKPgo+IFdoZW4gSSB3cm90ZSBwYXRjaCAiZmlyZXdpcmU6IGNvbnNpc3RlbnQgdXNhZ2Ug
+b2Ygbm9kZV9pZCIsIEkgbWFkZSBpdCBzbwo+IHRoYXQgZndfc2VuZF9waHlfY29uZmlnICh0aGVu
+IGNhbGxlZCBmd19zZW5kX2ZvcmNlX3Jvb3QpIGluZGVlZCB0b29rIGEKPiBub2RlIElELiBJdCBl
+eHRyYWN0ZWQgdGhlIHBoeSBJRCB3aGljaCBpdCBhY3R1YWxseSB3YW50ZWQgdmlhIHRoZQo+IHBo
+eV9jb25maWdfcm9vdF9pZCBtYWNyby4gVGhhdCdzIGJlY2F1c2UgSSBjaGFuZ2VkIHBoeV9jb25m
+aWdfcm9vdF9pZCB0bwo+IGFjY2VwdCBhIG5vZGUgSUQgdG9vLCBsaWtlIHBoeV9jb25maWdfcm9v
+dF9pZCdzIGFyZ3VtZW50IG5hbWUgc2F5cy4KPiBBZnRlciB0aGF0IHBhdGNoLCB0aGVyZSB3ZXJl
+ICpvbmx5KiBub2RlIElEcyBwYXNzZWQgYXJvdW5kIGFzIGZ1bmN0aW9uCj4gcGFyYW1ldGVycyBv
+ciBpbiBzaGFyZWQgc3RydWN0cyBldmVyeXdoZXJlIGluIEp1anUuIChVbmxlc3MgSSBtaXNzZWQK
+PiBzb21ldGhpbmcuKQoKQXJnaCwgeWVhaCwgSSBzY3Jld2VkIHRoYXQgdXAuCgo+ID4gIHsKPiA+
+ICAgICAgIHUzMiBxOwo+ID4KPiA+ICAgICAgIHEgPSBwaHlfaWRlbnRpZmllcihQSFlfUEFDS0VU
+X0NPTkZJRyk7Cj4gPiAtICAgICBpZiAobm9kZV9pZCA+IDApCj4gPiAtICAgICAgICAgICAgIHEg
+fD0gcGh5X2NvbmZpZ19yb290X2lkKG5vZGVfaWQpOwo+Cj4gVGhhdCB3b3VsZCBoYXZlIGJlZW4g
+T0sgYmVjYXVzZSB0aGUgbWluaW11bSB2YWxpZCB2YWx1ZSBvZiBub2RlX2lkIHdvdWxkCj4gaGF2
+ZSBiZWVuIGZmYzAuCj4KPiA+IC0gICAgIGlmIChnYXBfY291bnQgPiAwKQo+Cj4gZ2FwX2NvdW50
+ID4gMCBpcyBPSyB0b28gYmVjYXVzZSB5b3UgbmV2ZXIgd2FudCB0byBzZXQgYSB6ZXJvIGdhcCBj
+b3VudC4KPgo+ID4gKyAgICAgaWYgKHBoeV9pZCA+PSAwKQo+ID4gKyAgICAgICAgICAgICBxIHw9
+IHBoeV9jb25maWdfcm9vdF9pZChwaHlfaWQpOwo+ID4gKyAgICAgaWYgKGdhcF9jb3VudCA+PSAw
+KQo+ID4gICAgICAgICAgICAgICBxIHw9IHBoeV9jb25maWdfZ2FwX2NvdW50KGdhcF9jb3VudCk7
+Cj4KPiBCZXNpZGVzLCBpdCBjb3VsZCBiZSB3cml0dGVuIG1vcmUgZXhwbGljaXRseToKPgo+ICAg
+ICAgICAgaWYgKHtwaHksbm9kZSx3aGF0ZXZlcn1faWQgIT0gLTEpCj4gICAgICAgICAgICAgICAg
+IGZpbGwgaW4gcm9vdF9JRCBhbmQgUjsKPiAgICAgICAgIGlmIChnYXBfY291bnQgIT0gLTEpCj4g
+ICAgICAgICAgICAgICAgIGZpbGwgaW4gVCBhbmQgZ2FwX2NudDsKClllYWgsIEknbGwgZ28gd2l0
+aCB0aGlzIHZlcnNpb24uCgo+IE9yIHRoZXJlIGNvdWxkIGJlIGFjdHVhbCBib3VuZHMgY2hlY2tz
+IGZvciB7cGh5LG5vZGUsd2hhdGV2ZXJ9X2lkIGFuZAo+IGdhcF9jb3VudC4gQnV0IHRoYXQgd291
+bGQgYmUgb3ZlcmtpbGwgZ2l2ZW4gdGhhdCBmd19zZW5kX3BoeV9jb25maWcgaXMKPiBub3QgbGlr
+ZWx5IHRvIGJlY29tZSBhbiBleHBvcnRlZCBBUEkuCj4KPiA+ICAgICAgIHNlbmRfcGh5X3BhY2tl
+dChjYXJkLCBxLCBnZW5lcmF0aW9uKTsKPiA+IGRpZmYgLS1naXQgYS9kcml2ZXJzL2ZpcmV3aXJl
+L2Z3LXRyYW5zYWN0aW9uLmggYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LXRyYW5zYWN0aW9uLmgKPiA+
+IGluZGV4IDkwMWZmNTMuLjRjYzBkOTggMTAwNjQ0Cj4gPiAtLS0gYS9kcml2ZXJzL2ZpcmV3aXJl
+L2Z3LXRyYW5zYWN0aW9uLmgKPiA+ICsrKyBiL2RyaXZlcnMvZmlyZXdpcmUvZnctdHJhbnNhY3Rp
+b24uaAo+ID4gQEAgLTQyMyw3ICs0MjMsNyBAQCBmd19zZW5kX3JlcXVlc3Qoc3RydWN0IGZ3X2Nh
+cmQgKmNhcmQsIHN0cnVjdCBmd190cmFuc2FjdGlvbiAqdCwKPiA+ICB2b2lkIGZ3X2ZsdXNoX3Ry
+YW5zYWN0aW9ucyhzdHJ1Y3QgZndfY2FyZCAqY2FyZCk7Cj4gPgo+ID4gIHZvaWQgZndfc2VuZF9w
+aHlfY29uZmlnKHN0cnVjdCBmd19jYXJkICpjYXJkLAo+ID4gLSAgICAgICAgICAgICAgICAgICAg
+IGludCBub2RlX2lkLCBpbnQgZ2VuZXJhdGlvbiwgaW50IGdhcF9jb3VudCk7Cj4gPiArICAgICAg
+ICAgICAgICAgICAgICAgaW50IHBoeV9pZCwgaW50IGdlbmVyYXRpb24sIGludCBnYXBfY291bnQp
+Owo+ID4KPiA+ICAvKiBDYWxsZWQgYnkgdGhlIHRvcG9sb2d5IGNvZGUgdG8gaW5mb3JtIHRoZSBk
+ZXZpY2UgY29kZSBvZiBub2RlCj4gPiAgICogYWN0aXZpdHk7IGZvdW5kLCBsb3N0LCBvciB1cGRh
+dGVkIG5vZGVzICovCj4KPiBDb3VsZCB5b3UgZWl0aGVyIGRyb3AgdGhpcyB3aG9sZSBwYXRjaCBv
+ciBzZW5kIGEgZm9sbG93LXVwIHBhdGNoIHdoaWNoCj4gbWFrZXMgZndfY2FyZF9ibV93b3JrICsg
+Zndfc2VuZF9waHlfY29uZmlnICsgcGh5X2NvbmZpZ19yb290X2lkIGNvbnNpc3RlbnQ/CgpJJ2xs
+IGRvIHRoZSBwYXRjaCBzZXJpZXMgYWdhaW4sIGFuZCB0aWR5IGl0IHVwIGEgYml0IGJ5IGZvbGRp
+bmcgc29tZQpvZiB0aGUgZ2FwIGNvdW50IGZpeGVzIGludG8gdGhlICJJbXBsZW1lbnQgZ2FwIGNv
+dW50IG9wdGltaXphdGlvbiIKcGF0Y2guCgpLcmlzdGlhbgo=
 
 
