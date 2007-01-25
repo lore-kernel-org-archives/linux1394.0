@@ -1,75 +1,35 @@
-Message-ID: <59ad55d30701251417u14c0848ax799cbc35b49d9b37@mail.gmail.com>
-Date: Thu, 25 Jan 2007 17:17:23 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 13/13] Fix off-by-one typo in fw_send_phy_config().
-In-Reply-To: <45B912B4.6090901@s5r6.in-berlin.de>
+Message-ID: <45B9260B.2010907@s5r6.in-berlin.de>
+Date: Thu, 25 Jan 2007 22:50:03 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <20070125065217.GM2840@dinky.bitplanet.net>
-	<45B912B4.6090901@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: [PATCH 1/13] Implement gap count optimization.
+References: <20070125065102.GA2840@dinky.bitplanet.net>
+In-Reply-To: <20070125065102.GA2840@dinky.bitplanet.net>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMS8yNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IC0tLSBhL2RyaXZlcnMvZmlyZXdp
-cmUvZnctdHJhbnNhY3Rpb24uYwo+ID4gKysrIGIvZHJpdmVycy9maXJld2lyZS9mdy10cmFuc2Fj
-dGlvbi5jCj4gPiBAQCAtMjc1LDE0ICsyNzUsMTQgQEAgc3RhdGljIHZvaWQgc2VuZF9waHlfcGFj
-a2V0KHN0cnVjdCBmd19jYXJkICpjYXJkLCB1MzIgZGF0YSwgaW50IGdlbmVyYXRpb24pCj4gPiAg
-fQo+ID4KPiA+ICB2b2lkIGZ3X3NlbmRfcGh5X2NvbmZpZyhzdHJ1Y3QgZndfY2FyZCAqY2FyZCwK
-PiA+IC0gICAgICAgICAgICAgICAgICAgICBpbnQgbm9kZV9pZCwgaW50IGdlbmVyYXRpb24sIGlu
-dCBnYXBfY291bnQpCj4gPiArICAgICAgICAgICAgICAgICAgICAgaW50IHBoeV9pZCwgaW50IGdl
-bmVyYXRpb24sIGludCBnYXBfY291bnQpCj4KPiBBbmQgeWV0IHRoZSAob25seT8pIGNhbGxlciBv
-ZiBmd19zZW5kX3BoeV9jb25maWcgLS0tIGZ3X2NhcmRfYm1fd29yayBhcwo+IHNlZW4gaW4gcGF0
-Y2ggMTIvMTMgLS0tIHdvcmtzIHdpdGggbm9kZSBJRHMgaWYgSSdtIG5vdCBtaXN0YWtlbi4gRm9y
-Cj4gZXhhbXBsZToKPiAgICAgICAgIHJvb3Rfbm9kZV9pZCA9IGNhcmQtPnJvb3Rfbm9kZS0+bm9k
-ZV9pZDsKPgo+IFdoZW4gSSB3cm90ZSBwYXRjaCAiZmlyZXdpcmU6IGNvbnNpc3RlbnQgdXNhZ2Ug
-b2Ygbm9kZV9pZCIsIEkgbWFkZSBpdCBzbwo+IHRoYXQgZndfc2VuZF9waHlfY29uZmlnICh0aGVu
-IGNhbGxlZCBmd19zZW5kX2ZvcmNlX3Jvb3QpIGluZGVlZCB0b29rIGEKPiBub2RlIElELiBJdCBl
-eHRyYWN0ZWQgdGhlIHBoeSBJRCB3aGljaCBpdCBhY3R1YWxseSB3YW50ZWQgdmlhIHRoZQo+IHBo
-eV9jb25maWdfcm9vdF9pZCBtYWNyby4gVGhhdCdzIGJlY2F1c2UgSSBjaGFuZ2VkIHBoeV9jb25m
-aWdfcm9vdF9pZCB0bwo+IGFjY2VwdCBhIG5vZGUgSUQgdG9vLCBsaWtlIHBoeV9jb25maWdfcm9v
-dF9pZCdzIGFyZ3VtZW50IG5hbWUgc2F5cy4KPiBBZnRlciB0aGF0IHBhdGNoLCB0aGVyZSB3ZXJl
-ICpvbmx5KiBub2RlIElEcyBwYXNzZWQgYXJvdW5kIGFzIGZ1bmN0aW9uCj4gcGFyYW1ldGVycyBv
-ciBpbiBzaGFyZWQgc3RydWN0cyBldmVyeXdoZXJlIGluIEp1anUuIChVbmxlc3MgSSBtaXNzZWQK
-PiBzb21ldGhpbmcuKQoKQXJnaCwgeWVhaCwgSSBzY3Jld2VkIHRoYXQgdXAuCgo+ID4gIHsKPiA+
-ICAgICAgIHUzMiBxOwo+ID4KPiA+ICAgICAgIHEgPSBwaHlfaWRlbnRpZmllcihQSFlfUEFDS0VU
-X0NPTkZJRyk7Cj4gPiAtICAgICBpZiAobm9kZV9pZCA+IDApCj4gPiAtICAgICAgICAgICAgIHEg
-fD0gcGh5X2NvbmZpZ19yb290X2lkKG5vZGVfaWQpOwo+Cj4gVGhhdCB3b3VsZCBoYXZlIGJlZW4g
-T0sgYmVjYXVzZSB0aGUgbWluaW11bSB2YWxpZCB2YWx1ZSBvZiBub2RlX2lkIHdvdWxkCj4gaGF2
-ZSBiZWVuIGZmYzAuCj4KPiA+IC0gICAgIGlmIChnYXBfY291bnQgPiAwKQo+Cj4gZ2FwX2NvdW50
-ID4gMCBpcyBPSyB0b28gYmVjYXVzZSB5b3UgbmV2ZXIgd2FudCB0byBzZXQgYSB6ZXJvIGdhcCBj
-b3VudC4KPgo+ID4gKyAgICAgaWYgKHBoeV9pZCA+PSAwKQo+ID4gKyAgICAgICAgICAgICBxIHw9
-IHBoeV9jb25maWdfcm9vdF9pZChwaHlfaWQpOwo+ID4gKyAgICAgaWYgKGdhcF9jb3VudCA+PSAw
-KQo+ID4gICAgICAgICAgICAgICBxIHw9IHBoeV9jb25maWdfZ2FwX2NvdW50KGdhcF9jb3VudCk7
-Cj4KPiBCZXNpZGVzLCBpdCBjb3VsZCBiZSB3cml0dGVuIG1vcmUgZXhwbGljaXRseToKPgo+ICAg
-ICAgICAgaWYgKHtwaHksbm9kZSx3aGF0ZXZlcn1faWQgIT0gLTEpCj4gICAgICAgICAgICAgICAg
-IGZpbGwgaW4gcm9vdF9JRCBhbmQgUjsKPiAgICAgICAgIGlmIChnYXBfY291bnQgIT0gLTEpCj4g
-ICAgICAgICAgICAgICAgIGZpbGwgaW4gVCBhbmQgZ2FwX2NudDsKClllYWgsIEknbGwgZ28gd2l0
-aCB0aGlzIHZlcnNpb24uCgo+IE9yIHRoZXJlIGNvdWxkIGJlIGFjdHVhbCBib3VuZHMgY2hlY2tz
-IGZvciB7cGh5LG5vZGUsd2hhdGV2ZXJ9X2lkIGFuZAo+IGdhcF9jb3VudC4gQnV0IHRoYXQgd291
-bGQgYmUgb3ZlcmtpbGwgZ2l2ZW4gdGhhdCBmd19zZW5kX3BoeV9jb25maWcgaXMKPiBub3QgbGlr
-ZWx5IHRvIGJlY29tZSBhbiBleHBvcnRlZCBBUEkuCj4KPiA+ICAgICAgIHNlbmRfcGh5X3BhY2tl
-dChjYXJkLCBxLCBnZW5lcmF0aW9uKTsKPiA+IGRpZmYgLS1naXQgYS9kcml2ZXJzL2ZpcmV3aXJl
-L2Z3LXRyYW5zYWN0aW9uLmggYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LXRyYW5zYWN0aW9uLmgKPiA+
-IGluZGV4IDkwMWZmNTMuLjRjYzBkOTggMTAwNjQ0Cj4gPiAtLS0gYS9kcml2ZXJzL2ZpcmV3aXJl
-L2Z3LXRyYW5zYWN0aW9uLmgKPiA+ICsrKyBiL2RyaXZlcnMvZmlyZXdpcmUvZnctdHJhbnNhY3Rp
-b24uaAo+ID4gQEAgLTQyMyw3ICs0MjMsNyBAQCBmd19zZW5kX3JlcXVlc3Qoc3RydWN0IGZ3X2Nh
-cmQgKmNhcmQsIHN0cnVjdCBmd190cmFuc2FjdGlvbiAqdCwKPiA+ICB2b2lkIGZ3X2ZsdXNoX3Ry
-YW5zYWN0aW9ucyhzdHJ1Y3QgZndfY2FyZCAqY2FyZCk7Cj4gPgo+ID4gIHZvaWQgZndfc2VuZF9w
-aHlfY29uZmlnKHN0cnVjdCBmd19jYXJkICpjYXJkLAo+ID4gLSAgICAgICAgICAgICAgICAgICAg
-IGludCBub2RlX2lkLCBpbnQgZ2VuZXJhdGlvbiwgaW50IGdhcF9jb3VudCk7Cj4gPiArICAgICAg
-ICAgICAgICAgICAgICAgaW50IHBoeV9pZCwgaW50IGdlbmVyYXRpb24sIGludCBnYXBfY291bnQp
-Owo+ID4KPiA+ICAvKiBDYWxsZWQgYnkgdGhlIHRvcG9sb2d5IGNvZGUgdG8gaW5mb3JtIHRoZSBk
-ZXZpY2UgY29kZSBvZiBub2RlCj4gPiAgICogYWN0aXZpdHk7IGZvdW5kLCBsb3N0LCBvciB1cGRh
-dGVkIG5vZGVzICovCj4KPiBDb3VsZCB5b3UgZWl0aGVyIGRyb3AgdGhpcyB3aG9sZSBwYXRjaCBv
-ciBzZW5kIGEgZm9sbG93LXVwIHBhdGNoIHdoaWNoCj4gbWFrZXMgZndfY2FyZF9ibV93b3JrICsg
-Zndfc2VuZF9waHlfY29uZmlnICsgcGh5X2NvbmZpZ19yb290X2lkIGNvbnNpc3RlbnQ/CgpJJ2xs
-IGRvIHRoZSBwYXRjaCBzZXJpZXMgYWdhaW4sIGFuZCB0aWR5IGl0IHVwIGEgYml0IGJ5IGZvbGRp
-bmcgc29tZQpvZiB0aGUgZ2FwIGNvdW50IGZpeGVzIGludG8gdGhlICJJbXBsZW1lbnQgZ2FwIGNv
-dW50IG9wdGltaXphdGlvbiIKcGF0Y2guCgpLcmlzdGlhbgo=
+Kristian H=F8gsberg wrote:
+> +	/* Now figure out what gap count to set. */
+> +	if (card->root_node->max_hops > 16)
+> +		gap_count =3D 63;
+> +	else
+> +		gap_count =3D gap_count_table[card->root_node->max_hops];
+> +	if (card->gap_count =3D=3D gap_count)
+> +		gap_count =3D -1;
+
+You have to use gap_count =3D 63 also if 1394b PHYs are present. At least
+if they are repeater nodes; I'm not sure about 1394b leaf nodes. 1394b
+PHYs can and actually do have considerably higher repeater latencies
+than 1394(a) PHYs.
+
+Or did I miss in your code that you actually check for 1394b PHYs?
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D=3D--=3D
+http://arcgraph.de/sr/
+
 
 
