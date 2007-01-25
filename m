@@ -1,8 +1,8 @@
-Date: Thu, 25 Jan 2007 01:51:54 -0500
+Date: Thu, 25 Jan 2007 01:51:49 -0500
 From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@redhat.com>
-Subject: [PATCH 12/13] Make sure we always set the root hold-off but when we
-	issue a bus reset.
-Message-ID: <20070125065154.GL2840@dinky.bitplanet.net>
+Subject: [PATCH 11/13] Make sure we wait for DMA to stop before we reprogram
+	it.
+Message-ID: <20070125065149.GK2840@dinky.bitplanet.net>
 Mime-Version: 1.0
 Sender: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@dinky.bitplanet.net>
 Content-Type: text/plain; charset=utf-8
@@ -14,53 +14,56 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian Høgsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-card.c |    9 +++++----
- 1 files changed, 5 insertions(+), 4 deletions(-)
+ drivers/firewire/fw-ohci.c |   21 ++++++++++++++++-----
+ 1 files changed, 16 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index e41d0fc..f9c36ab 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -220,7 +220,7 @@ fw_card_bm_work(struct work_struct *work)
- 	struct fw_device *root;
- 	struct bm_data bmd;
- 	unsigned long flags;
--	int new_root_id, irm_id, gap_count, generation, grace;
-+	int root_node_id, new_root_id, irm_id, gap_count, generation, grace;
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 61d6639..7f4570a 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -170,6 +170,8 @@ extern inline struct fw_ohci *fw_ohci(struct fw_card *card)
+ #define OHCI1394_PCI_HCI_Control	0x40
+ #define SELF_ID_BUF_SIZE		0x800
  
- 	spin_lock_irqsave(&card->lock, flags);
++#define MAX_STOP_CONTEXT_LOOPS		1000
++
+ /* FIXME: Move this to linux/pci_ids.h */
+ #define PCI_CLASS_SERIAL_FIREWIRE_OHCI	0x0c0010
  
-@@ -295,6 +295,7 @@ fw_card_bm_work(struct work_struct *work)
- 	 * optimization. */
- 	card->bm_generation = generation;
- 	root = card->root_node->data;
-+	root_node_id = card->root_node->node_id;
+@@ -227,6 +229,13 @@ static void ar_context_tasklet(unsigned long data)
+ 	struct fw_ohci *ohci = ctx->ohci;
+ 	struct fw_packet p;
+ 	u32 status, length, tcode;
++	int i;
++
++	/* FIXME: We stop and restart the ar context here, what if we
++	 * stop while a receive is in progress? Maybe we could just
++	 * loop the context back to itself and use it in buffer fill
++	 * mode as intended... */
++	reg_write(ctx->ohci, ctx->control_clear, CONTEXT_RUN);
  
- 	if (root == NULL)
- 		/* Either link_on is false, or we failed to read the
-@@ -311,7 +312,7 @@ fw_card_bm_work(struct work_struct *work)
- 		 * STATE_CLEAR register of this node, as described in
- 		 * 1394-1995, 8.4.2.6.  Also, send out a force root
- 		 * packet for this node. */
--		new_root_id = -1;
-+		new_root_id = root_node_id;
- 	else
- 		/* Current root has an active link layer and we
- 		 * successfully read the config rom, but it's not
-@@ -328,11 +329,11 @@ fw_card_bm_work(struct work_struct *work)
- 		gap_count = -1;
+ 	/* FIXME: What to do about evt_* errors? */
+ 	length    = le16_to_cpu(ctx->descriptor.req_count) -
+@@ -290,12 +299,14 @@ static void ar_context_tasklet(unsigned long data)
+ 	dma_sync_single_for_device(ohci->card.device, ctx->descriptor_bus,
+ 				   sizeof ctx->descriptor_bus, DMA_TO_DEVICE);
  
- 	if (card->bm_retries++ > 5)
--		new_root_id = -1;
-+		new_root_id = root_node_id;
+-	/* FIXME: We stop and restart the ar context here, what if we
+-	 * stop while a receive is in progress? Maybe we could just
+-	 * loop the context back to itself and use it in buffer fill
+-	 * mode as intended... */
++	/* Make sure the active bit is 0 before we reprogram the DMA. */
++	for (i = 0; i < MAX_STOP_CONTEXT_LOOPS; i++)
++		if (!(reg_read(ctx->ohci,
++			       ctx->control_clear) & CONTEXT_ACTIVE))
++			break;
++	if (i == MAX_STOP_CONTEXT_LOOPS)
++		fw_error("Failed to stop ar context\n");
  
- 	spin_unlock_irqrestore(&card->lock, flags);
+-	reg_write(ctx->ohci, ctx->control_clear, CONTEXT_RUN);
+ 	ar_context_run(ctx);
+ }
  
--	if (new_root_id > 0 || gap_count > 0) {
-+	if (new_root_id != root_node_id || gap_count > 0) {
- 		fw_notify("phy config: card %d, new root=%d, gap_count=%d\n",
- 			  card->index, new_root_id, gap_count);
- 		fw_send_phy_config(card, new_root_id, generation, gap_count);
 -- 
 1.4.4.2
 
