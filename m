@@ -1,7 +1,8 @@
-Date: Thu, 25 Jan 2007 01:52:17 -0500
+Date: Thu, 25 Jan 2007 01:51:54 -0500
 From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@redhat.com>
-Subject: [PATCH 13/13] Fix off-by-one typo in fw_send_phy_config().
-Message-ID: <20070125065217.GM2840@dinky.bitplanet.net>
+Subject: [PATCH 12/13] Make sure we always set the root hold-off but when we
+	issue a bus reset.
+Message-ID: <20070125065154.GL2840@dinky.bitplanet.net>
 Mime-Version: 1.0
 Sender: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@dinky.bitplanet.net>
 Content-Type: text/plain; charset=utf-8
@@ -13,48 +14,56 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian Høgsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-transaction.c |    8 ++++----
- drivers/firewire/fw-transaction.h |    2 +-
- 2 files changed, 5 insertions(+), 5 deletions(-)
+ drivers/firewire/fw-card.c |    9 +++++----
+ 1 files changed, 5 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index f630486..1ebb3e7 100644
---- a/drivers/firewire/fw-transaction.c
-+++ b/drivers/firewire/fw-transaction.c
-@@ -275,14 +275,14 @@ static void send_phy_packet(struct fw_card *card, u32 data, int generation)
- }
+diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
+index e41d0fc..f9c36ab 100644
+--- a/drivers/firewire/fw-card.c
++++ b/drivers/firewire/fw-card.c
+@@ -220,7 +220,7 @@ fw_card_bm_work(struct work_struct *work)
+ 	struct fw_device *root;
+ 	struct bm_data bmd;
+ 	unsigned long flags;
+-	int new_root_id, irm_id, gap_count, generation, grace;
++	int root_node_id, new_root_id, irm_id, gap_count, generation, grace;
  
- void fw_send_phy_config(struct fw_card *card,
--			int node_id, int generation, int gap_count)
-+			int phy_id, int generation, int gap_count)
- {
- 	u32 q;
+ 	spin_lock_irqsave(&card->lock, flags);
  
- 	q = phy_identifier(PHY_PACKET_CONFIG);
--	if (node_id > 0)
--		q |= phy_config_root_id(node_id);
--	if (gap_count > 0)
-+	if (phy_id >= 0)
-+		q |= phy_config_root_id(phy_id);
-+	if (gap_count >= 0)
- 		q |= phy_config_gap_count(gap_count);
+@@ -295,6 +295,7 @@ fw_card_bm_work(struct work_struct *work)
+ 	 * optimization. */
+ 	card->bm_generation = generation;
+ 	root = card->root_node->data;
++	root_node_id = card->root_node->node_id;
  
- 	send_phy_packet(card, q, generation);
-diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index 901ff53..4cc0d98 100644
---- a/drivers/firewire/fw-transaction.h
-+++ b/drivers/firewire/fw-transaction.h
-@@ -423,7 +423,7 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
- void fw_flush_transactions(struct fw_card *card);
+ 	if (root == NULL)
+ 		/* Either link_on is false, or we failed to read the
+@@ -311,7 +312,7 @@ fw_card_bm_work(struct work_struct *work)
+ 		 * STATE_CLEAR register of this node, as described in
+ 		 * 1394-1995, 8.4.2.6.  Also, send out a force root
+ 		 * packet for this node. */
+-		new_root_id = -1;
++		new_root_id = root_node_id;
+ 	else
+ 		/* Current root has an active link layer and we
+ 		 * successfully read the config rom, but it's not
+@@ -328,11 +329,11 @@ fw_card_bm_work(struct work_struct *work)
+ 		gap_count = -1;
  
- void fw_send_phy_config(struct fw_card *card,
--			int node_id, int generation, int gap_count);
-+			int phy_id, int generation, int gap_count);
+ 	if (card->bm_retries++ > 5)
+-		new_root_id = -1;
++		new_root_id = root_node_id;
  
- /* Called by the topology code to inform the device code of node
-  * activity; found, lost, or updated nodes */
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
+-	if (new_root_id > 0 || gap_count > 0) {
++	if (new_root_id != root_node_id || gap_count > 0) {
+ 		fw_notify("phy config: card %d, new root=%d, gap_count=%d\n",
+ 			  card->index, new_root_id, gap_count);
+ 		fw_send_phy_config(card, new_root_id, generation, gap_count);
 -- 
 1.4.4.2
+
 
 
 
