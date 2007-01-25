@@ -1,30 +1,59 @@
-Message-ID: <45B935F9.8070402@s5r6.in-berlin.de>
-Date: Thu, 25 Jan 2007 23:58:01 +0100
+Message-ID: <45B92D7B.5070607@s5r6.in-berlin.de>
+Date: Thu, 25 Jan 2007 23:21:47 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/13] Implement gap count optimization.
-References: <20070125065102.GA2840@dinky.bitplanet.net>
-In-Reply-To: <20070125065102.GA2840@dinky.bitplanet.net>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: Window XP crashes when connecting with my Linux 1394 device with
+	sbp2 process running
+References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>	<tkrat.505706730e0fd004@s5r6.in-berlin.de>
+	<45B848CC.80808@ampex.com>
+In-Reply-To: <45B848CC.80808@ampex.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Li Juen Hwang <lwen@ampex.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Kristian H=F8gsberg wrote:
-> @@ -227,14 +230,23 @@ fw_card_irm_work(struct work_struct *work)
+Li Juen Hwang wrote:
 ...
-> +	if (new_irm_id > 0 || gap_count > 0) {
-> +		fw_notify("phy config: new root=3D%d, gap_count=3D%d\n",
-> +			  card->index, new_irm_id, gap_count);
+>     We also compiled an application on Linux which (as a target) sends
+>     SCSI response to Window on SBP2 and1394 stacks. But note that
+>     our SBP2 is user space library, not the one in Linux kernel.
 
-drivers/firewire/fw-card.c:247: warning: too many arguments for format
+Did you have a look at Oracle's SBP-2 target called "Endpoint"? I only
+tested it briefly last year and it seemed to work with a Win XP initiator.
 
-But you fixed it later in 10/13 "Implement compliant bus management."
-and we can leave it at that... :-)
---=20
+...
+>     However, sometimes it works but not always. Window sometimes
+>     crashes with the following message read from Event Viewer.
+> 
+>     .....   Source: System Error
+>     .....   Event ID: 1003
+>     Error code 1000007e, parameter1 c0000005, parameter2 ed67338f,
+>     parameter3 f24aac70, parameter4 f24aa96c
+
+Hmm, I don't know what it means but it makes the impression of a
+corruption in Window's kernel space by a driver.
+
+...
+>     We've used a 1394 bus analyzer to watch all 1394 packets but could
+>     not find any illegal packets on the wire.Window SBP2 driver seems
+>     exchanged SCSI commands with us without much problem, but
+>     then Window suddenly die.
+
+Are you sure it's your target and not something else? Of course it could
+be your target, since SBP-2 targets read and write to system memory of
+the initiator and it is not clear to which extent the initiator blocks
+out-of-bound read and write requests. (The Linux initiator for example,
+i.e. the sbp2 kernel driver together with the rest of the ieee1394
+drivers, almost doesn't check anything at all.)
+
+BTW, Linux 2.6.20(-rc) has a generic SCSI target framework which should
+eliminate a lot of work if somebody wanted to write an in-kernel SBP-2
+target. The framework also supports target device servers in userspace.
+But I haven't looked into details of the framework yet.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D=3D--=3D
+-=====-=-=== ---= ==--=
 http://arcgraph.de/sr/
 
 
