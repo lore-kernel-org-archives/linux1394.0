@@ -1,49 +1,48 @@
-Message-ID: <59ad55d30701251100o2f39c20bo8aa82159341a7146@mail.gmail.com>
-Date: Thu, 25 Jan 2007 14:00:55 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
+Message-ID: <45B8FC0E.9060203@s5r6.in-berlin.de>
+Date: Thu, 25 Jan 2007 19:50:54 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [PATCH 11/13] Make sure we wait for DMA to stop before we
 	reprogram it.
-In-Reply-To: <45B8FC0E.9060203@s5r6.in-berlin.de>
-MIME-Version: 1.0
 References: <20070125065149.GK2840@dinky.bitplanet.net>
-	<45B8FC0E.9060203@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <20070125065149.GK2840@dinky.bitplanet.net>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMS8yNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IC0tLSBhL2RyaXZlcnMvZmlyZXdp
-cmUvZnctb2hjaS5jCj4gPiArKysgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+ID4gQEAg
-LTE3MCw2ICsxNzAsOCBAQCBleHRlcm4gaW5saW5lIHN0cnVjdCBmd19vaGNpICpmd19vaGNpKHN0
-cnVjdCBmd19jYXJkICpjYXJkKQo+ID4gICNkZWZpbmUgT0hDSTEzOTRfUENJX0hDSV9Db250cm9s
-ICAgICAweDQwCj4gPiAgI2RlZmluZSBTRUxGX0lEX0JVRl9TSVpFICAgICAgICAgICAgIDB4ODAw
-Cj4gPgo+ID4gKyNkZWZpbmUgTUFYX1NUT1BfQ09OVEVYVF9MT09QUyAgICAgICAgICAgICAgIDEw
-MDAKPiA+ICsKPiAuLi4KPiA+IEBAIC0yOTAsMTIgKzI5OSwxNCBAQCBzdGF0aWMgdm9pZCBhcl9j
-b250ZXh0X3Rhc2tsZXQodW5zaWduZWQgbG9uZyBkYXRhKQo+IC4uLgo+ID4gKyAgICAgLyogTWFr
-ZSBzdXJlIHRoZSBhY3RpdmUgYml0IGlzIDAgYmVmb3JlIHdlIHJlcHJvZ3JhbSB0aGUgRE1BLiAq
-Lwo+ID4gKyAgICAgZm9yIChpID0gMDsgaSA8IE1BWF9TVE9QX0NPTlRFWFRfTE9PUFM7IGkrKykK
-PiA+ICsgICAgICAgICAgICAgaWYgKCEocmVnX3JlYWQoY3R4LT5vaGNpLAo+ID4gKyAgICAgICAg
-ICAgICAgICAgICAgICAgICAgICBjdHgtPmNvbnRyb2xfY2xlYXIpICYgQ09OVEVYVF9BQ1RJVkUp
-KQo+ID4gKyAgICAgICAgICAgICAgICAgICAgIGJyZWFrOwo+ID4gKyAgICAgaWYgKGkgPT0gTUFY
-X1NUT1BfQ09OVEVYVF9MT09QUykKPiA+ICsgICAgICAgICAgICAgZndfZXJyb3IoIkZhaWxlZCB0
-byBzdG9wIGFyIGNvbnRleHRcbiIpOwo+ID4KPiA+IC0gICAgIHJlZ193cml0ZShjdHgtPm9oY2ks
-IGN0eC0+Y29udHJvbF9jbGVhciwgQ09OVEVYVF9SVU4pOwo+ID4gICAgICAgYXJfY29udGV4dF9y
-dW4oY3R4KTsKPiA+ICB9Cj4KPiBIbS4gQ2FuJ3QgdGhlIHRhc2tsZXQgYmUgcmUtc2NoZWR1bGVk
-IG9yIHNvbWV0aGluZyBpbnN0ZWFkIG9mIGJ1cm5pbmcKPiBidXMgY3ljbGVzIGluIGEgc3Rvcm0g
-b2YgTU1JTyByZWFkcz8KCldoZW4gSSBoYWQgdGhlIHdyaXRlIHRvIGRpc2FibGUganVzdCBiZWZv
-cmUgdGhlIGxvb3AgaXQgd291bGQgdGFrZSBhdAptb3N0IDIwMCBpdGVyYXRpb25zIG9mIHRoZSBs
-b29wIGJlZm9yZSB0aGUgY29udHJvbGxlciBjbGVhcmVkIHRoZSBiaXQuCiBJIG1vdmVkIHRoZSBk
-aXNhYmxpbmcgdXAgdG8gdGhlIHRvcCBvZiB0aGUgdGFza2xldCBzbyB0aGF0IHdlIGRvIHRoZQpk
-ZW1hcnNoYWxsaW5nIGFuZCBjYWxsIGludG8gdGhlIGNvcmUgbGF5ZXIgaW4gdGhlIG1lYW50aW1l
-LiAgT25jZSB3ZQpoaXQgdGhlIGxvb3AsIHRoZSBzaG91bGQgYWx3YXlzIGJlIGNsZWFyZWQsIGFu
-ZCBJIG1vc3RseSBwdXQgaXQgaW4KdGhlcmUgYXMgYSBjYXRjaC1hbGwgbWVjaGFuaW1zLgoKSWYg
-d2Ugd2FudCB0byBmaXggdGhpcyBmb3IgcmVhbCwgd2UgbmVlZCB0byBqdXN0IG5vdCByZWx5IG9u
-IHN0b3BwaW5nCkRNQSwgYnV0IGtlZXAgaXQgcnVubmluZyBpbiBhIGNpcmN1bGFyIGJ1ZmZlciBm
-YXNoaW9uLiAgVGhhdCdzIHRoZQpyaWdodCBmaXgsIGJ1dCBhcyBhIHN0b3AgZ2FwIHNvbHV0aW9u
-LCBJIHRoaW5rIHRoZSBhYm92ZSBpcwphY2NlcHRhYmxlLgoKY2hlZXJzLApLcmlzdGlhbgo=
+Kristian H=C3=B8gsberg wrote:
+> --- a/drivers/firewire/fw-ohci.c
+> +++ b/drivers/firewire/fw-ohci.c
+> @@ -170,6 +170,8 @@ extern inline struct fw_ohci *fw_ohci(struct fw_card =
+*card)
+>  #define OHCI1394_PCI_HCI_Control	0x40
+>  #define SELF_ID_BUF_SIZE		0x800
+>=20=20
+> +#define MAX_STOP_CONTEXT_LOOPS		1000
+> +
+...
+> @@ -290,12 +299,14 @@ static void ar_context_tasklet(unsigned long data)
+...
+> +	/* Make sure the active bit is 0 before we reprogram the DMA. */
+> +	for (i =3D 0; i < MAX_STOP_CONTEXT_LOOPS; i++)
+> +		if (!(reg_read(ctx->ohci,
+> +			       ctx->control_clear) & CONTEXT_ACTIVE))
+> +			break;
+> +	if (i =3D=3D MAX_STOP_CONTEXT_LOOPS)
+> +		fw_error("Failed to stop ar context\n");
+>=20=20
+> -	reg_write(ctx->ohci, ctx->control_clear, CONTEXT_RUN);
+>  	ar_context_run(ctx);
+>  }
+
+Hm. Can't the tasklet be re-scheduled or something instead of burning
+bus cycles in a storm of MMIO reads?
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D ---=3D =3D=3D--=3D
+http://arcgraph.de/sr/
+
 
 
