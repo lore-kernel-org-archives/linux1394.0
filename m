@@ -1,7 +1,7 @@
-Date: Fri, 26 Jan 2007 10:30:03 -0500
-From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@redhat.com>
-Subject: [PATCH 7/10] Sanitize send error codes.
-Message-ID: <20070126153003.GH2677@dinky.bitplanet.net>
+Date: Fri, 26 Jan 2007 10:29:48 -0500
+From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@localhost.localdomain>
+Subject: [PATCH 4/10] Clean up response handling.
+Message-ID: <20070126152948.GE2677@dinky.bitplanet.net>
 Mime-Version: 1.0
 Sender: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@dinky.bitplanet.net>
 Content-Type: text/plain; charset=utf-8
@@ -11,112 +11,141 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Drop the negative errnos and use RCODEs for all error codes
-in the complete transaction callback.
-
 Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-ohci.c        |   20 ++++++++++----------
- drivers/firewire/fw-transaction.c |   12 ++++++------
- drivers/firewire/fw-transaction.h |    2 ++
- 3 files changed, 18 insertions(+), 16 deletions(-)
+ drivers/firewire/fw-transaction.c |   54 ++++++++++++++++++------------------
+ 1 files changed, 27 insertions(+), 27 deletions(-)
 
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index ac6c018..58bc85d 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -376,7 +376,7 @@ at_context_setup_packet(struct at_context *ctx, struct list_head *list)
- 						     packet->payload_length,
- 						     DMA_TO_DEVICE);
- 		if (packet->payload_bus == 0) {
--			complete_transmission(packet, -ENOMEM, list);
-+			complete_transmission(packet, RCODE_SEND_ERROR, list);
- 			return;
- 		}
- 
-@@ -438,7 +438,7 @@ at_context_setup_packet(struct at_context *ctx, struct list_head *list)
- 		/* We dont return error codes from this function; all
- 		 * transmission errors are reported through the
- 		 * callback. */
--		complete_transmission(packet, -ESTALE, list);
-+		complete_transmission(packet, RCODE_GENERATION, list);
- 	}
- }
- 
-@@ -484,26 +484,26 @@ static void at_context_tasklet(unsigned long data)
- 		switch (evt) {
- 		case OHCI1394_evt_timeout:
- 			/* Async response transmit timed out. */
--			complete_transmission(packet, -ETIMEDOUT, &list);
-+			complete_transmission(packet, RCODE_CANCELLED, &list);
- 			break;
- 
- 		case OHCI1394_evt_flushed:
- 			/* The packet was flushed should give same
- 			 * error as when we try to use a stale
- 			 * generation count. */
--			complete_transmission(packet, -ESTALE, &list);
-+			complete_transmission(packet,
-+					      RCODE_GENERATION, &list);
- 			break;
- 
- 		case OHCI1394_evt_missing_ack:
--			/* This would be a higher level software
--			 * error, it is using a valid (current)
--			 * generation count, but the node is not on
--			 * the bus. */
--			complete_transmission(packet, -ENODEV, &list);
-+			/* Using a valid (current) generation count,
-+			 * but the node is not on the bus or not
-+			 * sending acks. */
-+			complete_transmission(packet, RCODE_NO_ACK, &list);
- 			break;
- 
- 		default:
--			complete_transmission(packet, -EIO, &list);
-+			complete_transmission(packet, RCODE_SEND_ERROR, &list);
- 			break;
- 		}
- 	} else
 diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index 780ed2b..8387c8e 100644
+index 4ca39f0..a116ffa 100644
 --- a/drivers/firewire/fw-transaction.c
 +++ b/drivers/firewire/fw-transaction.c
-@@ -93,15 +93,15 @@ transmit_complete_callback(struct fw_packet *packet,
- 		close_transaction(t, card, RCODE_BUSY, NULL, 0);
- 		break;
- 	case ACK_DATA_ERROR:
-+		close_transaction(t, card, RCODE_DATA_ERROR, NULL, 0);
-+		break;
- 	case ACK_TYPE_ERROR:
--		close_transaction(t, card, RCODE_SEND_ERROR, NULL, 0);
-+		close_transaction(t, card, RCODE_TYPE_ERROR, NULL, 0);
- 		break;
- 	default:
--		/* FIXME: In this case, status is a negative errno,
--		 * corresponding to an OHCI specific transmit error
--		 * code.  We should map that to an RCODE instead of
--		 * just the generic RCODE_SEND_ERROR. */
--		close_transaction(t, card, RCODE_SEND_ERROR, NULL, 0);
-+		/* In this case the ack is really a juju specific
-+		 * rcode, so just forward that to the callback. */
-+		close_transaction(t, card, status, NULL, 0);
- 		break;
- 	}
+@@ -107,9 +107,9 @@ transmit_complete_callback(struct fw_packet *packet,
  }
-diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index fb46ef7..ad7ba32 100644
---- a/drivers/firewire/fw-transaction.h
-+++ b/drivers/firewire/fw-transaction.h
-@@ -87,6 +87,8 @@
- #define RCODE_SEND_ERROR	0x10
- #define RCODE_CANCELLED		0x11
- #define RCODE_BUSY		0x12
-+#define RCODE_GENERATION	0x13
-+#define RCODE_NO_ACK		0x14
  
- #define RETRY_1	0x00
- #define RETRY_X	0x01
+ static void
+-fw_fill_packet(struct fw_packet *packet, int tcode, int tlabel,
+-	       int node_id, int generation, int speed,
+-	       unsigned long long offset, void *payload, size_t length)
++fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
++		int node_id, int generation, int speed,
++		unsigned long long offset, void *payload, size_t length)
+ {
+ 	int ext_tcode;
+ 
+@@ -240,8 +240,8 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
+ 	t->callback = callback;
+ 	t->callback_data = callback_data;
+ 
+-	fw_fill_packet(&t->packet, tcode, t->tlabel,
+-		       node_id, generation, speed, offset, payload, length);
++	fw_fill_request(&t->packet, tcode, t->tlabel,
++			node_id, generation, speed, offset, payload, length);
+ 	t->packet.callback = transmit_complete_callback;
+ 
+ 	card->driver->send_request(card, &t->packet);
+@@ -409,6 +409,7 @@ EXPORT_SYMBOL(fw_core_remove_address_handler);
+ 
+ struct fw_request {
+ 	struct fw_packet response;
++	u32 request_header[4];
+ 	int ack;
+ 	u32 length;
+ 	u32 data[0];
+@@ -425,22 +426,24 @@ free_response_callback(struct fw_packet *packet,
+ }
+ 
+ static void
+-fw_fill_response(struct fw_packet *response,
+-		 struct fw_packet *request, void *data)
++fw_fill_response(struct fw_packet *response, u32 *request_header,
++		 int rcode, void *payload, size_t length)
+ {
+ 	int tcode, tlabel, extended_tcode, source, destination;
+ 
+-	tcode          = header_get_tcode(request->header[0]);
+-	tlabel         = header_get_tlabel(request->header[0]);
+-	source         = header_get_destination(request->header[0]);
+-	destination    = header_get_source(request->header[1]);
+-	extended_tcode = header_get_extended_tcode(request->header[3]);
++	tcode          = header_get_tcode(request_header[0]);
++	tlabel         = header_get_tlabel(request_header[0]);
++	source         = header_get_destination(request_header[0]);
++	destination    = header_get_source(request_header[1]);
++	extended_tcode = header_get_extended_tcode(request_header[3]);
+ 
+ 	response->header[0] =
+ 		header_retry(RETRY_1) |
+ 		header_tlabel(tlabel) |
+ 		header_destination(destination);
+-	response->header[1] = header_source(source);
++	response->header[1] =
++		header_source(source) |
++		header_rcode(rcode);
+ 	response->header[2] = 0;
+ 
+ 	switch (tcode) {
+@@ -454,7 +457,7 @@ fw_fill_response(struct fw_packet *response,
+ 	case TCODE_READ_QUADLET_REQUEST:
+ 		response->header[0] |=
+ 			header_tcode(TCODE_READ_QUADLET_RESPONSE);
+-		response->header[3] = 0;
++		response->header[3] = *(u32 *)payload;
+ 		response->header_length = 16;
+ 		response->payload_length = 0;
+ 		break;
+@@ -463,11 +466,11 @@ fw_fill_response(struct fw_packet *response,
+ 	case TCODE_LOCK_REQUEST:
+ 		response->header[0] |= header_tcode(tcode + 2);
+ 		response->header[3] =
+-			header_data_length(request->payload_length) |
++			header_data_length(length) |
+ 			header_extended_tcode(extended_tcode);
+ 		response->header_length = 16;
+-		response->payload = data;
+-		response->payload_length = request->payload_length;
++		response->payload = payload;
++		response->payload_length = length;
+ 		break;
+ 
+ 	default:
+@@ -530,7 +533,7 @@ allocate_request(struct fw_packet *p)
+ 	if (data)
+ 		memcpy(request->data, p->payload, p->payload_length);
+ 
+-	fw_fill_response(&request->response, p, request->data);
++	memcpy(request->request_header, p->header, sizeof p->header);
+ 
+ 	return request;
+ }
+@@ -538,21 +541,18 @@ allocate_request(struct fw_packet *p)
+ void
+ fw_send_response(struct fw_card *card, struct fw_request *request, int rcode)
+ {
+-	int response_tcode;
+-
+ 	/* Broadcast packets are reported as ACK_COMPLETE, so this
+ 	 * check is sufficient to ensure we don't send response to
+ 	 * broadcast packets or posted writes. */
+ 	if (request->ack != ACK_PENDING)
+ 		return;
+ 
+-	request->response.header[1] |= header_rcode(rcode);
+-	response_tcode = header_get_tcode(request->response.header[0]);
+-	if (rcode != RCODE_COMPLETE)
+-		/* Clear the data_length field. */
+-		request->response.header[3] &= 0xffff;
+-	else if (response_tcode == TCODE_READ_QUADLET_RESPONSE)
+-		request->response.header[3] = request->data[0];
++	if (rcode == RCODE_COMPLETE)
++		fw_fill_response(&request->response, request->request_header,
++				 rcode, request->data, request->length);
++	else
++		fw_fill_response(&request->response, request->request_header,
++				 rcode, NULL, 0);
+ 
+ 	card->driver->send_response(card, &request->response);
+ }
 -- 
 1.4.4.2
 
