@@ -1,102 +1,253 @@
-Message-ID: <45BA743B.2080401@joow.be>
-Date: Fri, 26 Jan 2007 22:35:55 +0100
+Message-ID: <45BA5CFD.6070900@joow.be>
+Date: Fri, 26 Jan 2007 20:56:45 +0100
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: 2.6.20-rc6-rt2: kernel oops when ejecting cardbus firewire card
+Subject: [RFC] cycle timer read extension for raw1394/libraw1394
+Content-Type: multipart/mixed; boundary="------------050500070302070708020905"
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+
+This is a multi-part message in MIME format.
+--------------050500070302070708020905
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel <linux-kernel@vger.kernel.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I get the following Oops when ejecting a firewire cardbus controller.
-The kernel is a 2.6.20-rc6 (git pull from a few hours ago), patched with 
-Ingo's -rt2 patch.
+Attached are two patches containing an extension to libraw1394 and the 
+kernel stack, implementing the simultaneous read of the isochronous 
+cycle timer and the system clock (in usecs). This implements what has 
+been requested before on the list.
 
-cc'ing linux1394-devel because it seems to be a problem in the ieee1394 
-stack.
+There is one issue left, namely that I didn't disable preemption when 
+doing the timer reads. In order to have a reliable simultaneous read of 
+both values, I think IRQ's and preemption should be disabled while 
+reading them.
 
-Pieter
+Kernel patch applies against 2.6.20-rc6.
+libraw1394 patch applies against SVN.
 
-Jan 26 22:29:37 localhost kernel: pccard: card ejected from slot 0
-Jan 26 22:29:37 localhost kernel: BUG: unable to handle kernel NULL 
-pointer dereference at virtual address 00000000
-Jan 26 22:29:37 localhost kernel:  printing eip:
-Jan 26 22:29:37 localhost kernel: f91c8a6d
-Jan 26 22:29:37 localhost kernel: *pde = 05c64067
-Jan 26 22:29:37 localhost kernel: stopped custom tracer.
-Jan 26 22:29:37 localhost kernel: Oops: 0000 [#1]
-Jan 26 22:29:37 localhost kernel: PREEMPT
-Jan 26 22:29:37 localhost kernel: Modules linked in: raw1394 dv1394 
-ohci1394 ieee1394 nfsd exportfs lockd nfs_acl autofs4 hidp rfcomm l2cap 
-bluetooth sunrp
-c vfat fat radeon drm nvram snd_intel8x0m snd_intel8x0 snd_ac97_codec 
-ac97_bus snd_seq_dummy snd_seq_oss snd_seq_midi_event snd_seq 
-snd_seq_device snd_pcm_
-oss snd_mixer_oss snd_pcm joydev snd_timer snd uhci_hcd i2c_i801 
-soundcore ipw2200 ieee80211 ieee80211_crypt 8139too mii i2c_core pcspkr 
-snd_page_alloc rng
-_core ext3 jbd
-Jan 26 22:29:37 localhost kernel: CPU:    0
-Jan 26 22:29:37 localhost kernel: EIP:    0060:[<f91c8a6d>]    Not 
-tainted VLI
-Jan 26 22:29:37 localhost kernel: EFLAGS: 00010286   (2.6.20-rc6-rt2 #9)
-Jan 26 22:29:37 localhost kernel: EIP is at dv1394_remove_host+0x17/0xc0 
-[dv1394]
-Jan 26 22:29:37 localhost kernel: eax: f88fd140   ebx: 00000001   ecx: 
-00000000   edx: f91c8a56
-Jan 26 22:29:37 localhost kernel: esi: 00000000   edi: f91c9910   ebp: 
-00000000   esp: f7e49ebc
-Jan 26 22:29:37 localhost kernel: ds: 007b   es: 007b   ss: 0068 
-preempt: 00000001
-Jan 26 22:29:37 localhost kernel: Process pccardd (pid: 284, ti=f7e48000 
-task=f7f68ab0 task.ti=f7e48000)
-Jan 26 22:29:37 localhost kernel: Stack: f91cb540 ee588000 f91cb540 
-f88ea50f d4142180 ee588000 00000000 f91cb540
-Jan 26 22:29:37 localhost kernel:        ee588000 00000000 ee589a84 
-f88ea759 ee588000 f8950e94 f88ea18a f7e71400
-Jan 26 22:29:37 localhost kernel:        f894a213 f8950f14 ee5880bc 
-f7e71400 f8950e94 00000000 f7eae048 c01c0caf
-Jan 26 22:29:37 localhost kernel: Call Trace:
-Jan 26 22:29:37 localhost kernel:  [<f88ea50f>] 
-__unregister_host+0x18/0x8f [ieee1394]
-Jan 26 22:29:38 localhost kernel:  [<f88ea759>] 
-highlevel_remove_host+0x21/0x42 [ieee1394]
-Jan 26 22:29:38 localhost kernel:  [<f88ea18a>] 
-hpsb_remove_host+0x37/0x55 [ieee1394]
-Jan 26 22:29:38 localhost kernel:  [<f894a213>] 
-ohci1394_pci_remove+0x47/0x1e4 [ohci1394]
-Jan 26 22:29:38 localhost kernel:  [<c01c0caf>] pci_device_remove+0x16/0x35
-Jan 26 22:29:38 localhost kernel:  [<c020fadc>] 
-__device_release_driver+0x71/0x87
-Jan 26 22:29:38 localhost kernel:  [<c020fba2>] 
-device_release_driver+0x18/0x21
-Jan 26 22:29:38 localhost kernel:  [<c020f6af>] bus_remove_device+0x70/0x80
-Jan 26 22:29:38 localhost kernel:  [<c020e0a9>] device_del+0x13a/0x197
-Jan 26 22:29:38 localhost kernel:  [<c020e10e>] device_unregister+0x8/0x10
-Jan 26 22:29:38 localhost kernel:  [<c01be718>] pci_stop_dev+0x20/0x4e
-Jan 26 22:29:38 localhost kernel:  [<c01be803>] 
-pci_remove_bus_device+0x28/0x8c
-Jan 26 22:29:38 localhost kernel:  [<c01be881>] 
-pci_remove_behind_bridge+0x1a/0x2d
-Jan 26 22:29:38 localhost kernel:  [<c022895a>] socket_shutdown+0x6d/0xb3
-Jan 26 22:29:38 localhost kernel:  [<c02289bc>] socket_remove+0x1c/0x26
-Jan 26 22:29:38 localhost kernel:  [<c0228f97>] pccardd+0x129/0x1ea
-Jan 26 22:29:38 localhost kernel:  [<c010e56c>] 
-default_wake_function+0x0/0x16
-Jan 26 22:29:38 localhost kernel:  [<c0228e6e>] pccardd+0x0/0x1ea
-Jan 26 22:29:38 localhost kernel:  [<c01216ce>] kthread+0xa0/0xca
-Jan 26 22:29:38 localhost kernel:  [<c012162e>] kthread+0x0/0xca
-Jan 26 22:29:38 localhost kernel:  [<c0102fe7>] 
-kernel_thread_helper+0x7/0x10
-Jan 26 22:29:38 localhost kernel:  =======================
-Jan 26 22:29:38 localhost kernel: Code: 1c f9 e8 7f 6c 0e c7 89 da 89 9e 
-a8 00 00 00 eb d9 5b 5e c3 57 bf 10 99 1c f9 56 53 8b 98 b0 00 00 00 8b 
-80 b4 00 0
-0 00 8b 70 04 <ac> ae 75 08 84 c0 75 f8 31 c0 eb 04 19 c0 0c 01 85 c0 0f 
-85 8d
-Jan 26 22:29:38 localhost kernel: EIP: [<f91c8a6d>] 
-dv1394_remove_host+0x17/0xc0 [dv1394] SS:ESP 0068:f7e49ebc
+Please comment.
+
+Greets,
+
+Pieter Palmers
+
+--------------050500070302070708020905
+Content-Type: text/x-patch;
+ name="kernel-2.6.20-cycle_timer_read.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="kernel-2.6.20-cycle_timer_read.patch"
+
+diff -u ../linux-2.6/drivers/ieee1394/ieee1394_core.c ieee1394-2.6.20/ieee1394_core.c
+--- ../linux-2.6/drivers/ieee1394/ieee1394_core.c	2007-01-26 18:29:07.000000000 +0100
++++ ieee1394-2.6.20/ieee1394_core.c	2007-01-26 18:37:16.000000000 +0100
+@@ -34,6 +34,8 @@
+ #include <linux/suspend.h>
+ #include <linux/kthread.h>
+ 
++#include <linux/time.h>
++
+ #include <asm/byteorder.h>
+ 
+ #include "ieee1394_types.h"
+@@ -940,6 +942,13 @@
+ 	}
+ }
+ 
++void hpsb_read_cycle_timer(struct hpsb_host *host, u32 *ctr, u64 *local_time)
++{
++	struct timeval tv;
++	*ctr = host->driver->devctl(host, GET_CYCLE_COUNTER, 0);
++	do_gettimeofday(&tv);
++	*local_time=tv.tv_sec*1000000+tv.tv_usec;
++}
+ 
+ static void abort_requests(struct hpsb_host *host)
+ {
+@@ -1209,6 +1218,7 @@
+ EXPORT_SYMBOL(hpsb_read);
+ EXPORT_SYMBOL(hpsb_write);
+ EXPORT_SYMBOL(hpsb_packet_success);
++EXPORT_SYMBOL(hpsb_read_cycle_timer);
+ 
+ /** highlevel.c **/
+ EXPORT_SYMBOL(hpsb_register_highlevel);
+diff -u ../linux-2.6/drivers/ieee1394/ieee1394_core.h ieee1394-2.6.20/ieee1394_core.h
+--- ../linux-2.6/drivers/ieee1394/ieee1394_core.h	2007-01-26 18:11:17.000000000 +0100
++++ ieee1394-2.6.20/ieee1394_core.h	2007-01-26 18:37:16.000000000 +0100
+@@ -227,4 +227,8 @@
+ extern struct class hpsb_host_class;
+ extern struct class *hpsb_protocol_class;
+ 
++/* Reads the cycle timer, and the local time at which it was read.
++ */
++void hpsb_read_cycle_timer(struct hpsb_host *host, u32 *ctr, u64 *local_time);
++
+ #endif /* _IEEE1394_CORE_H */
+diff -u ../linux-2.6/drivers/ieee1394/ieee1394-ioctl.h ieee1394-2.6.20/ieee1394-ioctl.h
+--- ../linux-2.6/drivers/ieee1394/ieee1394-ioctl.h	2007-01-26 18:11:17.000000000 +0100
++++ ieee1394-2.6.20/ieee1394-ioctl.h	2007-01-26 18:40:04.000000000 +0100
+@@ -100,5 +100,6 @@
+ 	_IO  ('#', 0x28)
+ #define RAW1394_IOC_ISO_RECV_FLUSH		\
+ 	_IO  ('#', 0x29)
+-
++#define RAW1394_IOC_GET_CYCLE_TIMER		\
++	_IOR ('#', 0x30, struct _raw1394_cycle_timer)
+ #endif /* __IEEE1394_IOCTL_H */
+diff -u ../linux-2.6/drivers/ieee1394/raw1394.c ieee1394-2.6.20/raw1394.c
+--- ../linux-2.6/drivers/ieee1394/raw1394.c	2007-01-26 18:11:17.000000000 +0100
++++ ieee1394-2.6.20/raw1394.c	2007-01-26 18:37:16.000000000 +0100
+@@ -2675,7 +2675,22 @@
+ 	return dma_region_mmap(&fi->iso_handle->data_buf, file, vma);
+ }
+ 
+-/* ioctl is only used for rawiso operations */
++/* read the Isochronous Cycle Counter along with the cpu time */
++static int raw1394_read_cycle_timer(struct file_info *fi, void __user * uaddr)
++{
++	struct _raw1394_cycle_timer ctr;
++	struct hpsb_host *host = fi->host;
++
++	hpsb_read_cycle_timer(host, &ctr.cycle_timer, &ctr.local_time);
++	if (copy_to_user(uaddr, &ctr, sizeof(ctr)))
++		return -EFAULT;
++
++	return 0;
++}
++
++/* ioctl is only used for rawiso operations,
++ * and to read the cycle timer
++ */
+ static int raw1394_ioctl(struct inode *inode, struct file *file,
+ 			 unsigned int cmd, unsigned long arg)
+ {
+@@ -2772,6 +2787,13 @@
+ 		break;
+ 	}
+ 
++	switch(cmd) {
++		case RAW1394_IOC_GET_CYCLE_TIMER:
++			return raw1394_read_cycle_timer(fi, argp);
++		default:
++		break;
++	}
++
+ 	return -EINVAL;
+ }
+ 
+diff -u ../linux-2.6/drivers/ieee1394/raw1394.h ieee1394-2.6.20/raw1394.h
+--- ../linux-2.6/drivers/ieee1394/raw1394.h	2007-01-26 13:15:58.000000000 +0100
++++ ieee1394-2.6.20/raw1394.h	2007-01-26 18:37:16.000000000 +0100
+@@ -178,4 +178,11 @@
+ 	__s16 xmit_cycle;
+ };
+ 
++/* Simultanous Isochronous Cycle Timer read and local clock read */
++struct _raw1394_cycle_timer {
++	__u32 cycle_timer;
++
++	/* local time in microseconds */
++	__u64 local_time;
++};
+ #endif /* IEEE1394_RAW1394_H */
+
+--------------050500070302070708020905
+Content-Type: text/x-patch;
+ name="libraw1394_cycle_timer_read.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="libraw1394_cycle_timer_read.patch"
+
+Index: src/ieee1394-ioctl.h
+===================================================================
+--- src/ieee1394-ioctl.h	(revision 168)
++++ src/ieee1394-ioctl.h	(working copy)
+@@ -106,6 +106,6 @@
+ 	_IO  ('#', 0x28)
+ #define RAW1394_IOC_ISO_RECV_FLUSH              \
+ 	_IO  ('#', 0x29)
+-
+-
++#define RAW1394_IOC_GET_CYCLE_TIMER		\
++	_IOR ('#', 0x30, struct _raw1394_cycle_timer)
+ #endif /* __IEEE1394_IOCTL_H */
+Index: src/raw1394.h
+===================================================================
+--- src/raw1394.h	(revision 168)
++++ src/raw1394.h	(working copy)
+@@ -118,7 +118,14 @@
+ 	RAW1394_MODIFY_FREE
+ };
+ 
++/* Simultanous Isochronous Cycle Timer read and local clock read */
++struct raw1394_cycle_timer {
++	u_int32_t cycle_timer;
+ 
++	/* local time in microseconds */
++	u_int64_t local_time;
++};
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -328,6 +335,18 @@
+  **/
+ void raw1394_iso_shutdown(raw1394handle_t handle);
+ 
++/**
++ * raw1394_get_cycle_timer - get the current value of the cycle timer
++ * @handle: libraw1394 handle
++ * @ctr: pointer to the target raw1394_cycle_timer struct
++ *
++ * Reads the cycle timer register, together with the system clock. It returns
++ * a reasonable estimate of the system time the cycle timer was read.
++ *
++ * Returns: the error code of the ioctl, or 0 if successful.
++ **/
++int raw1394_read_cycle_timer(raw1394handle_t handle, struct raw1394_cycle_timer *ctr);
++
+ typedef int raw1394_errcode_t;
+ #define raw1394_make_errcode(ack, rcode) (((ack) << 16) | rcode)
+ #define raw1394_internal_err(errcode) ((errcode) < 0)
+Index: src/main.c
+===================================================================
+--- src/main.c	(revision 168)
++++ src/main.c	(working copy)
+@@ -478,3 +478,15 @@
+         return 0;
+ }
+ 
++int raw1394_read_cycle_timer(raw1394handle_t handle, struct raw1394_cycle_timer *ctr) 
++{
++	int err;
++
++	err = ioctl(handle->fd, RAW1394_IOC_GET_CYCLE_TIMER, ctr);
++	if(err != 0) {
++		return err;
++	}
++
++    return 0;
++}
++
+Index: src/kernel-raw1394.h
+===================================================================
+--- src/kernel-raw1394.h	(revision 168)
++++ src/kernel-raw1394.h	(working copy)
+@@ -177,4 +177,11 @@
+ 	__s16 xmit_cycle;
+ };
+ 
++/* Simultanous Isochronous Cycle Timer read and local clock read */
++struct _raw1394_cycle_timer {
++	__u32 cycle_timer;
++
++	/* local time in microseconds */
++	__u64 local_time;
++};
+ #endif /* IEEE1394_RAW1394_H */
+
+--------------050500070302070708020905--
 
 
 
