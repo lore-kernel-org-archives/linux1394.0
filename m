@@ -1,57 +1,64 @@
-Message-ID: <e6babb600701260507m51674894r5884f9a7fafa4f84@mail.gmail.com>
-Date: Fri, 26 Jan 2007 06:07:29 -0700
-From: "Robert Crocombe" <rcrocomb@gmail.com>
-Subject: Re: In-tree version of new FireWire drivers available
-In-Reply-To: <45B88088.4020505@joow.be>
+Message-ID: <45B9B830.9020402@s5r6.in-berlin.de>
+Date: Fri, 26 Jan 2007 09:13:36 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <59ad55d30701231948u5f1e02d8x3d06553cb373e5be@mail.gmail.com>
-	<45B75FDB.1000004@joow.be>
-	<59ad55d30701241245l7671af23w3e19a83621c6fb51@mail.gmail.com>
-	<45B88088.4020505@joow.be>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: Window XP crashes when connecting with my Linux 1394 device with
+	sbp2 process running
+References: <tkrat.f8892943ba94d712@s5r6.in-berlin.de>	<59ad55d30701221408v75c5d851xb7ba33f42877ca14@mail.gmail.com>	<tkrat.505706730e0fd004@s5r6.in-berlin.de>
+	<45B848CC.80808@ampex.com> <45B92D7B.5070607@s5r6.in-berlin.de>
+	<45B98102.8030300@ampex.com>
+In-Reply-To: <45B98102.8030300@ampex.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux-kernel <linux-kernel@vger.kernel.org>
+To: Li Juen Hwang <lwen@ampex.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 1/25/07, Pieter Palmers <pieterp@joow.be> wrote:
-> I'd like to make one note here:
-> We should have a way to use smaller DMA buffers than one page size. If I
-> remember correctly, the page size on my system is 4096 bytes, being 1024
-> quadlets. If we assume a 4 channel audio stream, this corresponds to 256
-> audio samples. This means that the controller generates an interrupt
-> every 256 samples, making that we can achieve a latency of 512 samples
-> at best. This is unacceptable in a pro-audio environment.
->
-> The current stack exhibits this problem, and I solve it by recalculating
-> the max packet size, based upon the stream composition (i.e. expected
-> packet size) and the requested audio buffer size, such that the
-> interrupts are generated at a high enough frequency.
->
-> I'm not a kernel hacker, but when looking through the code I had the
-> impression that smaller DMA buffers were possible (aren't smaller
-> buffers used in packet-per-buffer mode?).
+Li Juen Hwang wrote:
+...
+> "endpoint" is the application we use to respond to Window. It has it's
+> own libsbp2, librbc and libjconfig. I linked it with libraw1394 and 
+> glib-2.12.0.
 
-I am using isochronous receive in RAW1394_DMA_PACKET_PER_BUFFER mode
-because I am closing a simulation loop around the data that is
-received/transmitted.  Just for giggles I cranked up a test
-isochronous stream from a bus analyzer at 1kB per packet at 8kHz at
-the S400 rate (i.e., one packet on each cycle start: 8MBps ), set the
-machine up to listen, and was able to maintain 8kHz interrupts at ~12%
-CPU utilization on a 2.8GHz Opteron.
+I see. As mentioned, I tested it only briefly when I wanted to check
+which SCSI command variants Windows and Mac OS X send to SBP-2 targets
+during device probing. So I can't say how Endpoint works under real
+heavy I/O. Oracle themselves do or did use Endpoint for some clustered
+applications, presumably with heavy I/O scenarios...
 
-   1744719 interrupts int 218.112 seconds is 7999.193 ints/sec
+>>Are you sure it's your target and not something else? Of course it could
+>>be your target, since SBP-2 targets read and write to system memory of
+>>the initiator
 
-I wasn't doing anything with the data for this test, but I have had
-the aforementioned sim running steady at a somewhat lower rate.  This
-test ran under 2.6.20-rc5-rt10, but the more "productiony" system is
-on 2.6.16-rt29.
+(Of course all of the layers of the software stack are potential sources
+of errors. But it seems to me, the most likely source to generate
+requests to wrong FireWire bus addresses --- if that was the cause ---
+is the top layer, i.e. Endpoint.)
 
-So hopefully you can get markedly lower latencies.  Myself, I'm
-tickled pink by the performance that can be achieved.
+>> and it is not clear to which extent the initiator blocks
+>>out-of-bound read and write requests. (The Linux initiator for example,
+>>i.e. the sbp2 kernel driver together with the rest of the ieee1394
+>>drivers, almost doesn't check anything at all.)
+>>
+> but sometimes it works. i mean sometimes Window recognize our system as 
+> a SBP2 device and we can send data to it.
 
+Does it work more stable if you only _write_ to the disk but avoid SCSI
+read operations as far as possible?
+
+If an initiator issues a SCSI write operation, the target issues a lot
+of FireWire read transactions to the initiator's memory. If the
+initiator issues a SCSI read operation, the target issues a lot of
+FireWire write transactions to the initiator's memory. If Windows
+handles it like Linux, the target could write somewhere where it
+shouldn't do it.
+
+That said, the Windows crash message could have an entirely different
+reason too.
 -- 
-Robert Crocombe
+Stefan Richter
+-=====-=-=== ---= ==-=-
+http://arcgraph.de/sr/
 
 
 
