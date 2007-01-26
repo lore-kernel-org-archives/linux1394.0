@@ -1,187 +1,71 @@
-Date: Fri, 26 Jan 2007 19:00:29 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFT PATCH] ieee1394: ohci1394: serialize reset requests and irq
-	handler
-Message-ID: <tkrat.5ef766da36a4a03a@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Date: Fri, 26 Jan 2007 10:30:24 -0500
+From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@localhost.localdomain>
+Subject: [PATCH 10/10] Make sure we wait for DMA to stop before we reprogram
+	it.
+Message-ID: <20070126153024.GK2677@dinky.bitplanet.net>
+Mime-Version: 1.0
+Sender: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@dinky.bitplanet.net>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Robert Crocombe <rcrocomb@ieee.org>, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-ohci1394 has basically no protection against concurrent access to
-registers.  I suspect this as a reason for bug "Host disappears on 1394
-bus reset". http://bugzilla.kernel.org/show_bug.cgi?id=7569
-
-The following changes are done here:
-  - Use the ohci->event_lock to serialize the trigger for software-
-    enforced bus resets against a large portion of the IRQ handler.
-  - To accomplish this, cover much more regions of ohci_irq_handler
-    by event_lock.  Needless to say, this has to be tested for a lot
-    of scenarios.
-  - Use spin_lock instead of spin_lock_irqsave in ohci_irq_handler.
-
-It is somehow disturbing to see how the event_lock was originally taken
-and released without discernable reason.
-
-Todo:
-  - Test.
-  - Audit *all* of ohci1394's register accesses for the need of
-    serialization by spinlocks + mmiowb.
-  - Look into unifying ohci1394's internal locking to a single lock
-    per host.
-  - Audit the selfID complete event handling, including what happens
-    higher up in ieee1394 core, for the possibility to move workload
-    into tasklets or workqueue jobs.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
 ---
+ drivers/firewire/fw-ohci.c |   21 ++++++++++++++++-----
+ 1 files changed, 16 insertions(+), 5 deletions(-)
 
-Robert, does this do anything for your setup?  So far I only did a quick
-test with a UP PC (kernel configured for SMP PREEMPT) and a FireWire HDD
-and at least it didn't lock up...
-
-
- drivers/ieee1394/ohci1394.c |   51 ++++++++++++++++--------------------
- 1 file changed, 23 insertions(+), 28 deletions(-)
-
-
-Index: linux-2.6.20-rc6/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux-2.6.20-rc6.orig/drivers/ieee1394/ohci1394.c	2007-01-26 16:59:45.000000000 +0100
-+++ linux-2.6.20-rc6/drivers/ieee1394/ohci1394.c	2007-01-26 18:21:01.000000000 +0100
-@@ -943,6 +943,7 @@ static int ohci_devctl(struct hpsb_host 
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 58bc85d..29285f2 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -170,6 +170,8 @@ static inline struct fw_ohci *fw_ohci(struct fw_card *card)
+ #define OHCI1394_PCI_HCI_Control	0x40
+ #define SELF_ID_BUF_SIZE		0x800
  
- 	switch (cmd) {
- 	case RESET_BUS:
-+		spin_lock_irqsave(&ohci->event_lock, flags);
- 		switch (arg) {
- 		case SHORT_RESET:
- 			phy_reg = get_phy_reg(ohci, 5);
-@@ -990,6 +991,8 @@ static int ohci_devctl(struct hpsb_host 
- 		default:
- 			retval = -1;
- 		}
-+		mmiowb();
-+		spin_unlock_irqrestore(&ohci->event_lock, flags);
- 		break;
++#define MAX_STOP_CONTEXT_LOOPS		1000
++
+ static char ohci_driver_name[] = KBUILD_MODNAME;
  
- 	case GET_CYCLE_COUNTER:
-@@ -2304,27 +2307,21 @@ static irqreturn_t ohci_irq_handler(int 
- 	quadlet_t event, node_id;
- 	struct ti_ohci *ohci = (struct ti_ohci *)dev_id;
- 	struct hpsb_host *host = ohci->host;
--	int phyid = -1, isroot = 0;
--	unsigned long flags;
-+	int phyid = -1, isroot = 0, call_selfid_complete = 0;
+ static inline void reg_write(const struct fw_ohci *ohci, int offset, u32 data)
+@@ -224,6 +226,13 @@ static void ar_context_tasklet(unsigned long data)
+ 	struct fw_ohci *ohci = ctx->ohci;
+ 	struct fw_packet p;
+ 	u32 status, length, tcode;
++	int i;
++
++	/* FIXME: We stop and restart the ar context here, what if we
++	 * stop while a receive is in progress? Maybe we could just
++	 * loop the context back to itself and use it in buffer fill
++	 * mode as intended... */
++	reg_write(ctx->ohci, ctx->control_clear, CONTEXT_RUN);
  
--	/* Read and clear the interrupt event register.  Don't clear
--	 * the busReset event, though. This is done when we get the
--	 * selfIDComplete interrupt. */
--	spin_lock_irqsave(&ohci->event_lock, flags);
--	event = reg_read(ohci, OHCI1394_IntEventClear);
--	reg_write(ohci, OHCI1394_IntEventClear, event & ~OHCI1394_busReset);
--	spin_unlock_irqrestore(&ohci->event_lock, flags);
--
--	if (!event)
--		return IRQ_NONE;
-+	spin_lock(&ohci->event_lock);
+ 	/* FIXME: What to do about evt_* errors? */
+ 	length    = le16_to_cpu(ctx->descriptor.req_count) -
+@@ -287,12 +296,14 @@ static void ar_context_tasklet(unsigned long data)
+ 	dma_sync_single_for_device(ohci->card.device, ctx->descriptor_bus,
+ 				   sizeof ctx->descriptor_bus, DMA_TO_DEVICE);
  
--	/* If event is ~(u32)0 cardbus card was ejected.  In this case
--	 * we just return, and clean up in the ohci1394_pci_remove
--	 * function. */
--	if (event == ~(u32) 0) {
--		DBGMSG("Device removed.");
-+	/* Read and clear the interrupt event register.  Don't clear the
-+	 * busReset event though.  This is done when we get the selfIDComplete
-+	 * interrupt.
-+	 * If event is ~0, the CardBus card was ejected.  In this case we just
-+	 * return and clean up in ohci1394_pci_remove. */
-+	event = reg_read(ohci, OHCI1394_IntEventClear);
-+	if (!event || !~event) {
-+		spin_unlock(&ohci->event_lock);
- 		return IRQ_NONE;
- 	}
-+	reg_write(ohci, OHCI1394_IntEventClear, event & ~OHCI1394_busReset);
+-	/* FIXME: We stop and restart the ar context here, what if we
+-	 * stop while a receive is in progress? Maybe we could just
+-	 * loop the context back to itself and use it in buffer fill
+-	 * mode as intended... */
++	/* Make sure the active bit is 0 before we reprogram the DMA. */
++	for (i = 0; i < MAX_STOP_CONTEXT_LOOPS; i++)
++		if (!(reg_read(ctx->ohci,
++			       ctx->control_clear) & CONTEXT_ACTIVE))
++			break;
++	if (i == MAX_STOP_CONTEXT_LOOPS)
++		fw_error("Failed to stop ar context\n");
  
- 	DBGMSG("IntEvent: %08x", event);
- 
-@@ -2399,20 +2396,17 @@ static irqreturn_t ohci_irq_handler(int 
- 		/* The busReset event bit can't be cleared during the
- 		 * selfID phase, so we disable busReset interrupts, to
- 		 * avoid burying the cpu in interrupt requests. */
--		spin_lock_irqsave(&ohci->event_lock, flags);
- 		reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_busReset);
- 
- 		if (ohci->check_busreset) {
- 			int loop_count = 0;
- 
-+			/* Remember kids: Don't do this at home. */
-+			spin_unlock(&ohci->event_lock);
- 			udelay(10);
--
- 			while (reg_read(ohci, OHCI1394_IntEventSet) & OHCI1394_busReset) {
- 				reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
--
--				spin_unlock_irqrestore(&ohci->event_lock, flags);
- 				udelay(10);
--				spin_lock_irqsave(&ohci->event_lock, flags);
- 
- 				/* The loop counter check is to prevent the driver
- 				 * from remaining in this state forever. For the
-@@ -2428,8 +2422,8 @@ static irqreturn_t ohci_irq_handler(int 
- 
- 				loop_count++;
- 			}
-+			spin_lock(&ohci->event_lock);
- 		}
--		spin_unlock_irqrestore(&ohci->event_lock, flags);
- 		if (!host->in_bus_reset) {
- 			DBGMSG("irq_handler: Bus reset requested");
- 
-@@ -2520,10 +2514,8 @@ static irqreturn_t ohci_irq_handler(int 
- 
- 			/* Clear the bus reset event and re-enable the
- 			 * busReset interrupt.  */
--			spin_lock_irqsave(&ohci->event_lock, flags);
- 			reg_write(ohci, OHCI1394_IntEventClear, OHCI1394_busReset);
- 			reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
--			spin_unlock_irqrestore(&ohci->event_lock, flags);
- 
- 			/* Turn on phys dma reception.
- 			 *
-@@ -2540,7 +2532,7 @@ static irqreturn_t ohci_irq_handler(int 
- 			       reg_read(ohci, OHCI1394_PhyReqFilterHiSet),
- 			       reg_read(ohci, OHCI1394_PhyReqFilterLoSet));
- 
--			hpsb_selfid_complete(host, phyid, isroot);
-+			call_selfid_complete = 1;
- 		} else
- 			PRINT(KERN_ERR,
- 			      "SelfID received outside of bus reset sequence");
-@@ -2552,9 +2544,12 @@ selfid_not_valid:
- 	/* Make sure we handle everything, just in case we accidentally
- 	 * enabled an interrupt that we didn't write a handler for.  */
- 	if (event)
--		PRINT(KERN_ERR, "Unhandled interrupt(s) 0x%08x",
--		      event);
-+		PRINT(KERN_ERR, "Unhandled interrupt(s) 0x%08x", event);
- 
-+	mmiowb();
-+	spin_unlock(&ohci->event_lock);
-+	if (call_selfid_complete)
-+		hpsb_selfid_complete(host, phyid, isroot);
- 	return IRQ_HANDLED;
+-	reg_write(ctx->ohci, ctx->control_clear, CONTEXT_RUN);
+ 	ar_context_run(ctx);
  }
  
-
 -- 
-Stefan Richter
--=====-=-=== ---= ==-=-
-http://arcgraph.de/sr/
-
+1.4.4.2
 
 
 
