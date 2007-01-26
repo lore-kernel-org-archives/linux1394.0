@@ -1,7 +1,7 @@
-Date: Fri, 26 Jan 2007 00:38:45 -0500
+Date: Fri, 26 Jan 2007 10:29:16 -0500
 From: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@localhost.localdomain>
-Subject: [PATCH 9/10] Implement compliant bus management.
-Message-ID: <20070126053845.GJ3651@dinky.bitplanet.net>
+Subject: [PATCH 1/10] Implement gap count optimization.
+Message-ID: <20070126152916.GB2677@dinky.bitplanet.net>
 Mime-Version: 1.0
 Sender: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@dinky.bitplanet.net>
 Content-Type: text/plain; charset=utf-8
@@ -13,274 +13,360 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-card.c        |  127 +++++++++++++++++++++++++++++++------
- drivers/firewire/fw-device.c      |    2 +
- drivers/firewire/fw-topology.c    |    7 +-
- drivers/firewire/fw-transaction.h |    6 +-
- 4 files changed, 117 insertions(+), 25 deletions(-)
+ drivers/firewire/fw-card.c        |   46 +++++++++++++++-------
+ drivers/firewire/fw-topology.c    |   76 ++++++++++++++++++++++++++++++++----
+ drivers/firewire/fw-topology.h    |   15 +++++--
+ drivers/firewire/fw-transaction.c |    8 +++-
+ drivers/firewire/fw-transaction.h |    6 ++-
+ 5 files changed, 120 insertions(+), 31 deletions(-)
 
 diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index 307c8b8..f94874c 100644
+index c8b7d69..307c8b8 100644
 --- a/drivers/firewire/fw-card.c
 +++ b/drivers/firewire/fw-card.c
-@@ -92,7 +92,7 @@ generate_config_rom (struct fw_card *card, size_t *config_rom_length)
- 		bib_generation(card->config_rom_generation++ % 14 + 2) |
- 		bib_max_rom(2) |
- 		bib_max_receive(card->max_receive) |
--		bib_isc | bib_cmc | bib_imc;
-+		bib_bmc | bib_isc | bib_cmc | bib_imc;
- 	config_rom[3] = card->guid >> 32;
- 	config_rom[4] = card->guid;
+@@ -186,14 +186,17 @@ fw_core_remove_descriptor (struct fw_descriptor *desc)
+ }
+ EXPORT_SYMBOL(fw_core_remove_descriptor);
  
-@@ -190,48 +190,137 @@ static const char gap_count_table[] = {
- 	63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
- };
- 
-+struct bm_data {
-+	struct fw_transaction t;
-+	struct {
-+		__be32 arg;
-+		__be32 data;
-+	} lock;
-+	u32 old;
-+	int rcode;
-+	struct completion done;
++static const char gap_count_table[] = {
++	63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
 +};
 +
  static void
--fw_card_irm_work(struct work_struct *work)
-+complete_bm_lock(struct fw_card *card, int rcode,
-+		 void *payload, size_t length, void *data)
-+{
-+	struct bm_data *bmd = data;
-+
-+	if (rcode == RCODE_COMPLETE)
-+		bmd->old = be32_to_cpu(*(__be32 *) payload);
-+	bmd->rcode = rcode;
-+	complete(&bmd->done);
-+}
-+
-+static void
-+fw_card_bm_work(struct work_struct *work)
+ fw_card_irm_work(struct work_struct *work)
  {
- 	struct fw_card *card = container_of(work, struct fw_card, work.work);
+-	struct fw_card *card =
+-		container_of(work, struct fw_card, work.work);
++	struct fw_card *card = container_of(work, struct fw_card, work.work);
  	struct fw_device *root;
-+	struct bm_data bmd;
  	unsigned long flags;
--	int root_id, new_irm_id, gap_count, generation, do_reset = 0;
--
--	/* FIXME: This simple bus management unconditionally picks a
--	 * cycle master if the current root can't do it.  We need to
--	 * not do this if there is a bus manager already.  Also, some
--	 * hubs set the contender bit, which is bogus, so we should
--	 * probably do a little sanity check on the IRM (like, read
--	 * the bandwidth register) if it's not us. */
-+	int root_id, new_root_id, irm_id, gap_count, generation, grace;
-+	int do_reset = 0;
+-	int new_irm_id, generation;
++	int root_id, new_irm_id, gap_count, generation, do_reset = 0;
  
- 	spin_lock_irqsave(&card->lock, flags);
+ 	/* FIXME: This simple bus management unconditionally picks a
+ 	 * cycle master if the current root can't do it.  We need to
+@@ -206,35 +209,50 @@ fw_card_irm_work(struct work_struct *work)
  
  	generation = card->generation;
  	root = card->root_node->data;
- 	root_id = card->root_node->node_id;
-+	grace = time_after(jiffies, card->reset_jiffies + DIV_ROUND_UP(HZ, 10));
-+
-+	if (card->bm_generation + 1 == generation ||
-+	    (card->bm_generation != generation && grace)) {
-+		/* This first step is to figure out who is IRM and
-+		 * then try to become bus manager.  If the IRM is not
-+		 * well defined (e.g. does not have an active link
-+		 * layer or does not responds to our lock request, we
-+		 * will have to do a little vigilante bus management.
-+		 * In that case, we do a goto into the gap count logic
-+		 * so that when we do the reset, we still optimize the
-+		 * gap count.  That could well save a reset in the
-+		 * next generation. */
-+
-+		irm_id = card->irm_node->node_id;
-+		if (!card->irm_node->link_on) {
-+			new_root_id = card->local_node->node_id;
-+			fw_notify("IRM has link off, making local node (%02x) root.\n",
-+				  new_root_id);
-+			goto pick_me;
-+		}
-+
-+		bmd.lock.arg = cpu_to_be32(0x3f);
-+		bmd.lock.data = cpu_to_be32(card->local_node->node_id);
-+
-+		spin_unlock_irqrestore(&card->lock, flags);
-+
-+		init_completion(&bmd.done);
-+		fw_send_request(card, &bmd.t, TCODE_LOCK_COMPARE_SWAP,
-+				irm_id, generation,
-+				SCODE_100, CSR_REGISTER_BASE + CSR_BUS_MANAGER_ID,
-+				&bmd.lock, sizeof bmd.lock,
-+				complete_bm_lock, &bmd);
-+		wait_for_completion(&bmd.done);
-+
-+		if (bmd.rcode == RCODE_GENERATION) {
-+			/* Another bus reset happened. Just return,
-+			 * the BM work has been rescheduled. */
-+			return;
-+		}
-+
-+		if (bmd.rcode == RCODE_COMPLETE && bmd.old != 0x3f)
-+			/* Somebody else is BM, let them do the work. */
-+			return;
-+
-+		spin_lock_irqsave(&card->lock, flags);
-+		if (bmd.rcode != RCODE_COMPLETE) {
-+			/* The lock request failed, maybe the IRM
-+			 * isn't really IRM capable after all. Let's
-+			 * do a bus reset and pick the local node as
-+			 * root, and thus, IRM. */
-+			new_root_id = card->local_node->node_id;
-+			fw_notify("BM lock failed, making local node (%02x) root.\n",
-+				  new_root_id);
-+			goto pick_me;
-+		}
-+	} else if (card->bm_generation != generation) {
-+		/* OK, we weren't BM in the last generation, and it's
-+		 * less than 100ms since last bus reset. Reschedule
-+		 * this task 100ms from now. */
-+		spin_unlock_irqrestore(&card->lock, flags);
-+		schedule_delayed_work(&card->work, DIV_ROUND_UP(HZ, 10));
-+		return;
-+	}
-+
-+	/* We're bus manager for this generation, so next step is to
-+	 * make sure we have an active cycle master and do gap count
-+	 * optimization. */
-+	card->bm_generation = generation;
++	root_id = card->root_node->node_id;
  
- 	if (root == NULL) {
+-	if (root == NULL)
++	if (root == NULL) {
  		/* Either link_on is false, or we failed to read the
  		 * config rom.  In either case, pick another root. */
--		new_irm_id = card->local_node->node_id;
-+		new_root_id = card->local_node->node_id;
- 	} else if (root->state != FW_DEVICE_RUNNING) {
+ 		new_irm_id = card->local_node->node_id;
+-	else if (root->state != FW_DEVICE_RUNNING)
++	} else if (root->state != FW_DEVICE_RUNNING) {
  		/* If we haven't probed this device yet, bail out now
  		 * and let's try again once that's done. */
--		new_irm_id = root_id;
-+		spin_unlock_irqrestore(&card->lock, flags);
-+		return;
- 	} else if (root->config_rom[2] & bib_cmc) {
+-		new_irm_id = -1;
+-	else if (root->config_rom[2] & bib_cmc)
++		new_irm_id = root_id;
++	} else if (root->config_rom[2] & bib_cmc) {
  		/* FIXME: I suppose we should set the cmstr bit in the
  		 * STATE_CLEAR register of this node, as described in
  		 * 1394-1995, 8.4.2.6.  Also, send out a force root
  		 * packet for this node. */
--		new_irm_id = root_id;
-+		new_root_id = root_id;
- 	} else {
+-		new_irm_id = -1;
+-	else
++		new_irm_id = root_id;
++	} else {
  		/* Current root has an active link layer and we
  		 * successfully read the config rom, but it's not
  		 * cycle master capable. */
--		new_irm_id = card->local_node->node_id;
-+		new_root_id = card->local_node->node_id;
- 	}
+ 		new_irm_id = card->local_node->node_id;
++	}
++
++	/* Now figure out what gap count to set. */
++	if (card->topology_type == FW_TOPOLOGY_A &&
++	    card->root_node->max_hops < ARRAY_SIZE(gap_count_table))
++		gap_count = gap_count_table[card->root_node->max_hops];
++	else
++		gap_count = 63;
++
++	/* Finally, figure out if we should do a reset or not.  If we've
++	 * done less that 5 resets with the same physical topology and we
++	 * have either a new root or a new gap count setting, let's do it. */
  
-+ pick_me:
- 	/* Now figure out what gap count to set. */
- 	if (card->topology_type == FW_TOPOLOGY_A &&
- 	    card->root_node->max_hops < ARRAY_SIZE(gap_count_table))
-@@ -243,16 +332,16 @@ fw_card_irm_work(struct work_struct *work)
- 	 * done less that 5 resets with the same physical topology and we
- 	 * have either a new root or a new gap count setting, let's do it. */
- 
--	if (card->irm_retries++ < 5 &&
--	    (card->gap_count != gap_count || new_irm_id != root_id))
-+	if (card->bm_retries++ < 5 &&
-+	    (card->gap_count != gap_count || new_root_id != root_id))
- 		do_reset = 1;
+-	if (card->irm_retries++ > 5)
+-		new_irm_id = -1;
++	if (card->irm_retries++ < 5 &&
++	    (card->gap_count != gap_count || new_irm_id != root_id))
++		do_reset = 1;
  
  	spin_unlock_irqrestore(&card->lock, flags);
  
- 	if (do_reset) {
- 		fw_notify("phy config: card %d, new root=%x, gap_count=%d\n",
--			  card->index, new_irm_id, gap_count);
--		fw_send_phy_config(card, new_irm_id, generation, gap_count);
-+			  card->index, new_root_id, gap_count);
-+		fw_send_phy_config(card, new_root_id, generation, gap_count);
+-	if (new_irm_id > 0) {
+-		fw_notify("Trying to become root (card %d)\n", card->index);
+-		fw_send_force_root(card, new_irm_id, generation);
++	if (do_reset) {
++		fw_notify("phy config: card %d, new root=%x, gap_count=%d\n",
++			  card->index, new_irm_id, gap_count);
++		fw_send_phy_config(card, new_irm_id, generation, gap_count);
  		fw_core_initiate_bus_reset(card, 1);
  	}
  }
-@@ -294,7 +383,7 @@ fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
- 
- 	card->local_node = NULL;
- 
--	INIT_DELAYED_WORK(&card->work, fw_card_irm_work);
-+	INIT_DELAYED_WORK(&card->work, fw_card_bm_work);
- 
- 	card->card_device.bus     = &fw_bus_type;
- 	card->card_device.release = release_card;
-diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
-index d71824b..4ea8d4d 100644
---- a/drivers/firewire/fw-device.c
-+++ b/drivers/firewire/fw-device.c
-@@ -449,6 +449,8 @@ static void fw_device_init(struct work_struct *work)
- 		} else {
- 			fw_notify("giving up on config rom for node id %x\n",
- 				  device->node_id);
-+			if (device->node == device->card->root_node)
-+				schedule_delayed_work(&device->card->work, 0);
- 			fw_device_release(&device->device);
- 		}
- 		return;
 diff --git a/drivers/firewire/fw-topology.c b/drivers/firewire/fw-topology.c
-index d3131e7..e923c93 100644
+index 684d87d..d3131e7 100644
 --- a/drivers/firewire/fw-topology.c
 +++ b/drivers/firewire/fw-topology.c
-@@ -475,12 +475,13 @@ fw_core_handle_bus_reset(struct fw_card *card,
- 	 * changed, either nodes were added or removed. In that case we
- 	 * reset the IRM reset counter. */
- 	if (card->self_id_count != self_id_count)
--		card->irm_retries = 0;
-+		card->bm_retries = 0;
+@@ -113,6 +113,44 @@ static struct fw_node *fw_node_create(u32 sid, int port_count, int color)
+ 	return node;
+ }
  
++/* Compute the maximum hop count for this node and it's children.  The
++ * maximum hop count is the maximum number of connections between any
++ * two nodes in the subtree rooted at this node.  We need this for
++ * setting the gap count.  As we build the tree bottom up in
++ * build_tree() below, this is fairly easy to do: for each node we
++ * maintain the max hop count and the max depth, ie the number of hops
++ * to the furthest leaf.  Computing the max hop count breaks down into
++ * two cases: either the path goes through this node, in which case
++ * the hop count is the sum of the two biggest child depths plus 2.
++ * Or it could be the case that the max hop path is entirely
++ * containted in a child tree, in which case the max hop count is just
++ * the max hop count of this child.
++ */
++static void update_hop_count(struct fw_node *node)
++{
++	int depths[2] = { -1, -1 };
++	int max_child_hops = 0;
++	int i;
++
++	for (i = 0; i < node->port_count; i++) {
++		if (node->ports[i].node == NULL)
++			continue;
++
++		if (node->ports[i].node->max_hops > max_child_hops)
++			max_child_hops = node->ports[i].node->max_hops;
++
++		if (node->ports[i].node->max_depth > depths[0]) {
++			depths[1] = depths[0];
++			depths[0] = node->ports[i].node->max_depth;
++		} else if (node->ports[i].node->max_depth > depths[1])
++			depths[1] = node->ports[i].node->max_depth;
++	}
++
++	node->max_depth = depths[0] + 1;
++	node->max_hops = max(max_child_hops, depths[0] + depths[1] + 2);
++}
++
++
+ /**
+  * build_tree - Build the tree representation of the topology
+  * @self_ids: array of self IDs to create the tree from
+@@ -131,6 +169,7 @@ static struct fw_node *build_tree(struct fw_card *card)
+ 	struct list_head stack, *h;
+ 	u32 *sid, *next_sid, *end, q;
+ 	int i, port_count, child_port_count, phy_id, parent_count, stack_depth;
++	int gap_count, topology_type;
+ 
+ 	local_node = NULL;
+ 	node = NULL;
+@@ -140,6 +179,8 @@ static struct fw_node *build_tree(struct fw_card *card)
+ 	end = sid + card->self_id_count;
+ 	phy_id = 0;
+ 	card->irm_node = NULL;
++	gap_count = self_id_gap_count(*sid);
++	topology_type = 0;
+ 
+ 	while (sid < end) {
+ 		next_sid = count_ports(sid, &port_count, &child_port_count);
+@@ -179,6 +220,11 @@ static struct fw_node *build_tree(struct fw_card *card)
+ 		if (self_id_contender(q))
+ 			card->irm_node = node;
+ 
++		if (node->phy_speed == SCODE_BETA)
++			topology_type |= FW_TOPOLOGY_B;
++		else
++			topology_type |= FW_TOPOLOGY_A;
++
+ 		parent_count = 0;
+ 
+ 		for (i = 0; i < port_count; i++) {
+@@ -223,11 +269,21 @@ static struct fw_node *build_tree(struct fw_card *card)
+ 		list_add_tail(&node->link, &stack);
+ 		stack_depth += 1 - child_port_count;
+ 
++		/* If all PHYs does not report the same gap count
++		 * setting, we fall back to 63 which will force a gap
++		 * count reconfiguration and a reset. */
++		if (self_id_gap_count(q) != gap_count)
++			gap_count = 63;
++
++		update_hop_count(node);
++
+ 		sid = next_sid;
+ 		phy_id++;
+ 	}
+ 
+ 	card->root_node = node;
++	card->gap_count = gap_count;
++	card->topology_type = topology_type;
+ 
+ 	return local_node;
+ }
+@@ -286,7 +342,8 @@ report_found_node(struct fw_card *card,
+ 	int b_path = (node->phy_speed == SCODE_BETA);
+ 
+ 	if (parent != NULL) {
+-		node->max_speed = min(parent->max_speed, node->phy_speed);
++		node->max_speed = min((u8)parent->max_speed,
++				      (u8)node->phy_speed);
+ 		node->b_path = parent->b_path && b_path;
+ 	} else {
+ 		node->max_speed = node->phy_speed;
+@@ -329,7 +386,7 @@ static void move_tree(struct fw_node *node0, struct fw_node *node1, int port)
+  * as we go.
+  */
+ static void
+-update_tree(struct fw_card *card, struct fw_node *root, int *changed)
++update_tree(struct fw_card *card, struct fw_node *root)
+ {
+ 	struct list_head list0, list1;
+ 	struct fw_node *node0, *node1;
+@@ -342,7 +399,6 @@ update_tree(struct fw_card *card, struct fw_node *root, int *changed)
+ 
+ 	node0 = fw_node(list0.next);
+ 	node1 = fw_node(list1.next);
+-	*changed = 0;
+ 
+ 	while (&node0->link != &list0) {
+ 
+@@ -358,6 +414,7 @@ update_tree(struct fw_card *card, struct fw_node *root, int *changed)
+ 		node0->color = card->color;
+ 		node0->link_on = node1->link_on;
+ 		node0->initiated_reset = node1->initiated_reset;
++		node0->max_hops = node1->max_hops;
+ 		node1->color = card->color;
+ 		fw_node_event(card, node0, event);
+ 
+@@ -386,7 +443,6 @@ update_tree(struct fw_card *card, struct fw_node *root, int *changed)
+ 				for_each_fw_node(card, node0->ports[i].node,
+ 						 report_lost_node);
+ 				node0->ports[i].node = NULL;
+-				*changed = 1;
+ 			} else if (node1->ports[i].node) {
+ 				/* One or more node were connected to
+ 				 * this port. Move the new nodes into
+@@ -395,7 +451,6 @@ update_tree(struct fw_card *card, struct fw_node *root, int *changed)
+ 				move_tree(node0, node1, i);
+ 				for_each_fw_node(card, node0->ports[i].node,
+ 						 report_found_node);
+-				*changed = 1;
+ 			}
+ 		}
+ 
+@@ -411,12 +466,17 @@ fw_core_handle_bus_reset(struct fw_card *card,
+ {
+ 	struct fw_node *local_node;
+ 	unsigned long flags;
+-	int changed;
+ 
+ 	fw_flush_transactions(card);
+ 
+ 	spin_lock_irqsave(&card->lock, flags);
+ 
++	/* If the new topology has a different self_id_count the topology
++	 * changed, either nodes were added or removed. In that case we
++	 * reset the IRM reset counter. */
++	if (card->self_id_count != self_id_count)
++		card->irm_retries = 0;
++
  	card->node_id = node_id;
  	card->self_id_count = self_id_count;
  	card->generation = generation;
- 	memcpy(card->self_ids, self_ids, self_id_count * 4);
-+	card->reset_jiffies = jiffies;
- 
- 	local_node = build_tree(card);
- 
-@@ -496,9 +497,7 @@ fw_core_handle_bus_reset(struct fw_card *card,
- 		update_tree(card, local_node);
+@@ -433,9 +493,7 @@ fw_core_handle_bus_reset(struct fw_card *card,
+ 		card->local_node = local_node;
+ 		for_each_fw_node(card, local_node, report_found_node);
+ 	} else {
+-		update_tree(card, local_node, &changed);
+-		if (changed)
+-			card->irm_retries = 0;
++		update_tree(card, local_node);
  	}
  
--	/* If we're not the root node, we may have to do some IRM work. */
--	if (card->local_node != card->root_node)
--		schedule_delayed_work(&card->work, 0);
-+	schedule_delayed_work(&card->work, 0);
+ 	/* If we're not the root node, we may have to do some IRM work. */
+diff --git a/drivers/firewire/fw-topology.h b/drivers/firewire/fw-topology.h
+index ab03059..f2a575e 100644
+--- a/drivers/firewire/fw-topology.h
++++ b/drivers/firewire/fw-topology.h
+@@ -23,6 +23,12 @@
+ #define __fw_topology_h
  
- 	spin_unlock_irqrestore(&card->lock, flags);
+ enum {
++	FW_TOPOLOGY_A =		0x01,
++	FW_TOPOLOGY_B =		0x02,
++	FW_TOPOLOGY_MIXED =	0x03,
++};
++
++enum {
+ 	FW_NODE_CREATED =   0x00,
+ 	FW_NODE_UPDATED =   0x01,
+ 	FW_NODE_DESTROYED = 0x02,
+@@ -42,10 +48,11 @@ struct fw_node {
+ 	unsigned link_on : 1;
+ 	unsigned initiated_reset : 1;
+ 	unsigned b_path : 1;
+-	u8 phy_speed; /* As in the self ID packet. */
+-	u8 max_speed; /* Minimum of all phy-speeds and port speeds on
+-		       * the path from the local node to this node. */
+-
++	u8 phy_speed : 3; /* As in the self ID packet. */
++	u8 max_speed : 5; /* Minimum of all phy-speeds and port speeds on
++			   * the path from the local node to this node. */
++	u8 max_depth : 4; /* Maximum depth to any leaf node */
++	u8 max_hops : 4;  /* Max hops in this sub tree */
+ 	atomic_t ref_count;
+ 
+ 	/* For serializing node topology into a list. */
+diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
+index 439a3e3..57ecf95 100644
+--- a/drivers/firewire/fw-transaction.c
++++ b/drivers/firewire/fw-transaction.c
+@@ -274,11 +274,15 @@ static void send_phy_packet(struct fw_card *card, u32 data, int generation)
+ 	card->driver->send_request(card, packet);
  }
+ 
+-void fw_send_force_root(struct fw_card *card, int node_id, int generation)
++void fw_send_phy_config(struct fw_card *card,
++			int node_id, int generation, int gap_count)
+ {
+ 	u32 q;
+ 
+-	q = phy_identifier(PHY_PACKET_CONFIG) | phy_config_root_id(node_id);
++	q = phy_identifier(PHY_PACKET_CONFIG) |
++		phy_config_root_id(node_id) |
++		phy_config_gap_count(gap_count);
++
+ 	send_phy_packet(card, q, generation);
+ }
+ 
 diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index ad7ba32..50ec2c6 100644
+index 22d2871..df65245 100644
 --- a/drivers/firewire/fw-transaction.h
 +++ b/drivers/firewire/fw-transaction.h
-@@ -276,6 +276,7 @@ struct fw_card {
- 	int current_tlabel, tlabel_mask;
- 	struct list_head transaction_list;
- 	struct timer_list flush_timer;
-+	unsigned long reset_jiffies;
+@@ -259,6 +259,8 @@ struct fw_card {
+ 	struct fw_node *root_node;
+ 	struct fw_node *irm_node;
+ 	int color;
++	int gap_count;
++	int topology_type;
  
- 	unsigned long long guid;
- 	int max_receive;
-@@ -301,9 +302,10 @@ struct fw_card {
+ 	int index;
  
- 	struct list_head link;
+@@ -386,8 +388,8 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
  
--	/* Work struct for IRM duties. */
-+	/* Work struct for BM duties. */
- 	struct delayed_work work;
--	int irm_retries;
-+	int bm_retries;
-+	int bm_generation;
- };
+ void fw_flush_transactions(struct fw_card *card);
  
- struct fw_card *fw_card_get(struct fw_card *card);
+-void
+-fw_send_force_root(struct fw_card *card, int node_id, int generation);
++void fw_send_phy_config(struct fw_card *card,
++			int node_id, int generation, int gap_count);
+ 
+ /* Called by the topology code to inform the device code of node
+  * activity; found, lost, or updated nodes */
 -- 
 1.4.4.2
 
