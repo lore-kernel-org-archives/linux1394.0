@@ -1,42 +1,72 @@
-Date: Sat, 27 Jan 2007 05:06:47 -0800
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: Hardware: building a Flash memory sbp2 slave
-Message-ID: <A0A45A7B60B181B375F2E596@[10.170.7.6]>
+Date: Sat, 27 Jan 2007 13:52:52 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 1/2] ieee1394: dv1394: fix CardBus card ejection
+In-Reply-To: <45BB1F42.4000404@s5r6.in-berlin.de>
+Message-ID: <tkrat.dbcf96797342e52f@s5r6.in-berlin.de>
+References: <45BA743B.2080401@joow.be> <45BA85A1.1030707@s5r6.in-berlin.de>
+	<45BB106E.706@joow.be> <45BB14A7.6040400@s5r6.in-berlin.de>
+	<45BB18DE.1090802@joow.be> <45BB1F42.4000404@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I'm hoping the members of this list can point me to a source of information 
-for my task:
+Fix NULL pointer dereference on hot ejection of a FireWire card while
+dv1394 was loaded.  http://bugzilla.kernel.org/show_bug.cgi?id=7121
+I did not test card ejection with open /dev/dv1394 files yet.
 
-I have a space-constrained hardware system that connects several UTP5-based 
-Firewire devices on a backplane. (The devices are available with a header 
-connector instead of RJ45's so I can just plug them into matching 
-receptacles on my backplane that tie the equivalent transmit and receive 
-pairs together between devices, and provides an RJ45 at the end of the 
-chain.) My host talks to the system with a FHWN-PCI01 card (the only one 
-I've found with UTP5 support, which I need for electrical isolation).
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/dv1394.c |   12 +++++-------
+ 1 files changed, 5 insertions(+), 7 deletions(-)
 
-I want to add a Flash memory module to the system (to store information 
-about the hardware), and I'd like to put it on the backplane. My current 
-plan is to use one of the new Firewire thumbdrives from Kanguru together 
-with a conventional UTP5 "repeater", but this is fairly bulky. I'd rather 
-just put all the chips on my backplane.
+Index: linux-2.6.20-rc6/drivers/ieee1394/dv1394.c
+===================================================================
+--- linux-2.6.20-rc6.orig/drivers/ieee1394/dv1394.c	2007-01-27 13:28:39.000000000 +0100
++++ linux-2.6.20-rc6/drivers/ieee1394/dv1394.c	2007-01-27 13:30:05.000000000 +0100
+@@ -2267,11 +2267,7 @@ static void dv1394_remove_host (struct h
+ {
+ 	struct video_card *video;
+ 	unsigned long flags;
+-	int id = host->id;
+-
+-	/* We only work with the OHCI-1394 driver */
+-	if (strcmp(host->driver->name, OHCI1394_DRIVER_NAME))
+-		return;
++	int id = host->id, found_ohci_card = 0;
+ 
+ 	/* find the corresponding video_cards */
+ 	do {
+@@ -2284,6 +2280,7 @@ static void dv1394_remove_host (struct h
+ 			if ((tmp_vid->id >> 2) == id) {
+ 				list_del(&tmp_vid->list);
+ 				video = tmp_vid;
++				found_ohci_card = 1;
+ 				break;
+ 			}
+ 		}
+@@ -2293,8 +2290,9 @@ static void dv1394_remove_host (struct h
+ 			dv1394_un_init(video);
+ 	} while (video != NULL);
+ 
+-	class_device_destroy(hpsb_protocol_class,
+-		MKDEV(IEEE1394_MAJOR, IEEE1394_MINOR_BLOCK_DV1394 * 16 + (id<<2)));
++	if (found_ohci_card)
++		class_device_destroy(hpsb_protocol_class, MKDEV(IEEE1394_MAJOR,
++			   IEEE1394_MINOR_BLOCK_DV1394 * 16 + (host->id << 2)));
+ }
+ 
+ static void dv1394_add_host (struct hpsb_host *host)
 
-I'm wondering what kind of development effort I'm looking at to accomplish 
-this. Am I looking at firmware development? Or is it enough to string the 
-right set of chips together? For example, is there a chip vendor that 
-provides a reference design on which the Kanguru is based, such that I just 
-need to add the TI chips for the repeater?
 
-When I first started thinking about this, it struck me that it might be 
-possible to use a tiny Linux chip running sbp2 as a slave, and a suitable 
-Firewire chipset. But I suspect that Linux would be overkill and a simpler 
-solution is available. But this option might be better if I want to use 
-other compact memory package styles, like CF or SD.
+-- 
+Stefan Richter
+-=====-=-=== ---= ==-==
+http://arcgraph.de/sr/
+
 
 
 
