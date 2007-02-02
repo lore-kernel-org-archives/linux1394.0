@@ -1,58 +1,38 @@
-From: "Nicolas Turro" <Nicolas.Turro@inrialpes.fr>
-Subject: RE: raw1394 recv minimal example ?
-Date: Fri, 2 Feb 2007 17:36:29 +0100
-Message-ID: <20070202173629937.00000003564@rodal>
-In-Reply-To: <77A8C181-E7C6-42A7-A560-B02E351F21AD@cmediacorp.com>
+Message-ID: <45C363C3.3060007@joow.be>
+Date: Fri, 02 Feb 2007 17:16:03 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: raw1394 recv minimal example ?
+References: <20070202170006812.00000003564@rodal>
+In-Reply-To: <20070202170006812.00000003564@rodal>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Hailey <robert@cmediacorp.com>
+To: Nicolas Turro <Nicolas.Turro@inrialpes.fr>
 Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
+Nicolas Turro wrote:
+> Hi, i am trying to use raw1394 to recv packets from a camera, but cannot get anything. Is there a minimal example somewhere ?
+Try the file attached to this message:
+http://marc2.theaimsgroup.com/?l=linux1394-devel&m=112259294631095&w=2
 
-Thanks for your answer.
-Unfortunately, i get the same result with channel 63.
+this attachment being:
+http://marc2.theaimsgroup.com/?l=linux1394-devel&m=112259294631095&q=p3
 
-I used channel 0 because when i start Corriander, it says on the camera tab=
- that the camera is on node/port 0/0, isochannel 0 and transmitting.
-
-Nicolas
------Message d'origine-----
-De=A0: Robert Hailey [mailto:robert@cmediacorp.com]=20
-Envoy=E9=A0: vendredi 2 f=E9vrier 2007 17:09
-=C0=A0: Nicolas Turro
-Cc=A0: linux1394-devel@lists.sourceforge.net; linux1394-user@lists.sourcefo=
-rge.net
-Objet=A0: Re: raw1394 recv minimal example ?
-
-
-On Feb 2, 2007, at 10:00 AM, Nicolas Turro wrote:
-
-> Hi, i am trying to use raw1394 to recv packets from a camera, but
-> cannot get anything. Is there a minimal example somewhere ?
->
+> 
 > Here is my attempt :
-> [...]
->   status =3D raw1394_iso_recv_init (raw1394_h,isoHandler ,10, 4096,
-> 0,RAW1394_DMA_BUFFERFILL, -1);
-> [...]
-> isoHandler is never called... :(
->
-> Any ideas ?
->
-> Nicolas
+> 
+[...]
+> 
+>   status = raw1394_iso_recv_init (raw1394_h,isoHandler ,10, 4096, 0,RAW1394_DMA_BUFFERFILL, -1);
 
-In my experience, unless a CMP connection is made on a different
-channel, firewire devices broadcast there video on channel 63, it
-appears that you are listening on channel 0.
+You have to specify more than 300 buffers for ISO receive to work. I 
+don't know why that is, but it is the case. This doesn't really matter 
+though, as the packets are delivered as soon as possible. Try 400 buffers.
 
---
-Robert Hailey
+Greets,
 
-
-
-
+Pieter
 
 
 
