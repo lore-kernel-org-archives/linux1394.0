@@ -2,68 +2,91 @@ Subject: RE: raw1394 recv minimal example ?
 From: David Moore <dcm@MIT.EDU>
 In-Reply-To: <20070202183848640.00000003564@rodal>
 References: <20070202183848640.00000003564@rodal>
-Date: Sat, 03 Feb 2007 03:09:09 -0500
-Message-Id: <1170490150.19711.3.camel@PISCES.MIT.EDU>
+Date: Fri, 02 Feb 2007 13:03:43 -0500
+Message-Id: <1170439423.27754.16.camel@PISCES.MIT.EDU>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Nicolas Turro <Nicolas.Turro@inrialpes.fr>
 Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-Nicolas,
+I am using libdc1394 successfully with DMA on 64-bits, so in theory it
+works.  However, as you point out, there could be bugs.  If so, I'd very
+much like to squash them with your help.
 
-I found some bugs in video1394 that may be the cause of your black
-screen problems with libdc1394.  Could you try the attached kernel
-patch?  I generated the patch against 2.6.19 but it should apply cleanly
-to any recent kernel since video1394 does not get changed much anymore.
+May I ask how much memory you have?  It's possible there is a bug that
+only crops up if physical addresses above 4GB are used for DMA.  Such a
+thing is possible even if you have less than 4GB of RAM due to PCI space
+mapping, etc.
 
-If this patch solves the problem for you, I would love to hear about it.
+As a simple litmus test, would you mind restricting your 64-bit machine
+to 2GB of RAM, and seeing if the black frame problem goes away?  If so,
+that will be a strong clue for where I need to start bug hunting.
 
-Thanks,
+You are correct that libraw1394 uses DMA for ISO receive.  However, you
+will still have to assemble your video frame using a series of copies as
+each callback comes in.  So in some sense, that partially nullifies the
+advantage of DMA.  libdc1394 will assemble the entire frame in DMA,
+which has a slight speed advantage.
 
-David
+libraw1394 also has the disadvantage of producing a much larger quantity
+of interrupts for this particular application.  video1394 will produce
+only one interrupt per frame.
+
+-David
+
 
 On Fri, 2007-02-02 at 18:38 +0100, Nicolas Turro wrote:
-> In fact we have a bunch of software based on top of dc1394. Unfortunately, we recently upgraded to 64 bits Xeons, and a 64 bit distro, and since then, our software doesn't work anymore (giving us black images). Coriander2 gives the same results, and the examples in libdc1394 also give black images.
-> On the same setup, coriander-1 with raw1394 instead video1394 for capture works perfectly. 
-> So i was wondering if the dma implementation in dc1394 may be buggy on 64bits.. i looked a bit at the code, found some suspicious lines, but nothing that would resolve my problem.
-> I also read that libraw1394 was also able to do the board-> memory transfer via DMA, which was the reason we used dc1394 at first, so i decided to give it a try, and here we go.
-> 
+> In fact we have a bunch of software based on top of dc1394. Unfortunately=
+, we recently upgraded to 64 bits Xeons, and a 64 bit distro, and since the=
+n, our software doesn't work anymore (giving us black images). Coriander2 g=
+ives the same results, and the examples in libdc1394 also give black images.
+> On the same setup, coriander-1 with raw1394 instead video1394 for capture=
+ works perfectly.=20
+> So i was wondering if the dma implementation in dc1394 may be buggy on 64=
+bits.. i looked a bit at the code, found some suspicious lines, but nothing=
+ that would resolve my problem.
+> I also read that libraw1394 was also able to do the board-> memory transf=
+er via DMA, which was the reason we used dc1394 at first, so i decided to g=
+ive it a try, and here we go.
+>=20
 > Nicolas
-
-
---- linux-2.6.19.x86_64/drivers/ieee1394/video1394.c.orig	2007-02-03 01:38:09.000000000 -0500
-+++ linux-2.6.19.x86_64/drivers/ieee1394/video1394.c	2007-02-03 02:43:35.000000000 -0500
-@@ -489,6 +489,8 @@
- 			reset_ir_status(d, i);
- 			d->buffer_status[d->buffer_prg_assignment[i]] = VIDEO1394_BUFFER_READY;
- 			do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
-+			dma_region_sync_for_cpu (&d->dma,
-+				d->buffer_prg_assignment[i] * d->buf_size, d->buf_size);
- 		}
- 	}
- 
-@@ -1094,6 +1096,8 @@
- 			DBGMSG(ohci->host->id, "Starting iso transmit DMA ctx=%d",
- 			       d->ctx);
- 			put_timestamp(ohci, d, d->last_buffer);
-+			dma_region_sync_for_device (&d->dma, v.buffer * d->buf_size,
-+				d->buf_size);
- 
- 			/* Tell the controller where the first program is */
- 			reg_write(ohci, d->cmdPtr,
-@@ -1109,6 +1113,9 @@
- 				      "Waking up iso transmit dma ctx=%d",
- 				      d->ctx);
- 				put_timestamp(ohci, d, d->last_buffer);
-+				dma_region_sync_for_device (&d->dma, v.buffer * d->buf_size,
-+					d->buf_size);
-+
- 				reg_write(ohci, d->ctrlSet, 0x1000);
- 			}
- 		}
-
+>=20
+> -----Message d'origine-----
+> De : David Moore [mailto:dcm@MIT.EDU]=20
+> Envoy=C3=A9 : vendredi 2 f=C3=A9vrier 2007 18:18
+> =C3=80 : Nicolas Turro
+> Cc : Robert Hailey; linux1394-devel@lists.sourceforge.net; linux1394-user=
+@lists.sourceforge.net
+> Objet : RE: raw1394 recv minimal example ?
+>=20
+> Any reason you are not using libdc1394?
+>=20
+> -David
+>=20
+> On Fri, 2007-02-02 at 17:36 +0100, Nicolas Turro wrote:
+> > Thanks for your answer.
+> > Unfortunately, i get the same result with channel 63.
+> >
+> > I used channel 0 because when i start Corriander, it says on the camera=
+ tab that the camera is on node/port 0/0, isochannel 0 and transmitting.
+> >
+>=20
+>=20
+>=20
+>=20
+>=20
+> -------------------------------------------------------------------------
+> Using Tomcat but need to do more? Need to support web services, security?
+> Get stuff done quickly with pre-integrated technology to make your job ea=
+sier.
+> Download IBM WebSphere Application Server v.1.0.1 based on Apache Geronimo
+> http://sel.as-us.falkag.net/sel?cmd=3Dlnk&kid=3D120709&bid=3D263057&dat=
+=3D121642
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
