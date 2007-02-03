@@ -1,46 +1,40 @@
-Message-ID: <45C49A88.4050809@joow.be>
-Date: Sat, 03 Feb 2007 15:22:00 +0100
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <45C49137.2060103@s5r6.in-berlin.de>
+Date: Sat, 03 Feb 2007 14:42:15 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH update] ieee1394: cycle timer read extension
-	for	raw1394/libraw1394
-References: <45BA5CFD.6070900@joow.be>
-	<45BB27AF.7030007@s5r6.in-berlin.de>	<45BB2D67.7030608@joow.be>
-	<45BB4A33.4070206@s5r6.in-berlin.de>
+Subject: which header for local_irq_save? (was Re: [PATCH update] ieee1394:
+	cycle timer read extension for raw1394/libraw1394)
+References: <45BA5CFD.6070900@joow.be> <45BB27AF.7030007@s5r6.in-berlin.de>
+	<45BB2D67.7030608@joow.be> <45BB4A33.4070206@s5r6.in-berlin.de>
 	<tkrat.e06f68103e99e517@s5r6.in-berlin.de>
 In-Reply-To: <tkrat.e06f68103e99e517@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, linux-kernel@vger.kernel.org
+To: linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, Pieter Palmers <pieterp@joow.be>
 
-Stefan Richter wrote:
-> From: Pieter Palmers <pieterp@joow.be>
-> 
-> This implements the simultaneous read of the isochronous cycle timer and
-> the system clock (in usecs).  This allows to express the exact receive
-> time of an ISO packet as a system time with microsecond accuracy.
-> http://bugzilla.kernel.org/show_bug.cgi?id=7773
-> 
-> The counterpart patch for libraw1394 can be found at
-> http://thread.gmane.org/gmane.linux.kernel.firewire.devel/8934
-> 
-> Patch update (Stefan R.):
->   - Disable preemption and local interrupts.
->   - Fix integer overflow.
-I had to use 1000000ULL instead of USEC_PER_SEC to avoid weird behavior.
+I wrote:
+> --- linux.orig/drivers/ieee1394/ieee1394_core.c	2007-01-27 14:07:00.000000000 +0100
+> +++ linux/drivers/ieee1394/ieee1394_core.c	2007-02-03 13:47:33.000000000 +0100
+> @@ -33,6 +33,9 @@
+>  #include <linux/skbuff.h>
+>  #include <linux/suspend.h>
+>  #include <linux/kthread.h>
+> +#include <linux/irqflags.h>
+> +#include <linux/preempt.h>
+> +#include <linux/time.h>
+>  
+>  #include <asm/byteorder.h>
+>  
 
->   - Add paranoid error checks and kerneldoc to hpsb_read_cycle_timer.
->     Move it to other ieee1394_core high-level API functions.
->   - Rename userspace-exported struct _raw1394_cycle_timer to
->     raw1394_cycle_timer.  Change comments in raw1394.
->   - Adjust whitespace.
-Thanks for the cleanups!
-
-I can't test it right now, but I'll report later.
-
-Pieter
+Is <linux/irqflags.h> the correct header for local_irq_save/
+local_irq_restore? It seems to be <asm/system.h> under Linux 2.6.16 but
+I'm not sure about later kernels.
+-- 
+Stefan Richter
+-=====-=-=== --=- ---==
+http://arcgraph.de/sr/
 
 
 
