@@ -1,78 +1,67 @@
-Message-ID: <45C5A934.70706@s5r6.in-berlin.de>
-Date: Sun, 04 Feb 2007 10:36:52 +0100
+Message-ID: <45C5A5C2.3000703@s5r6.in-berlin.de>
+Date: Sun, 04 Feb 2007 10:22:10 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Bug report for libiec61883 (MacPro)
-References: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>	
-	<45AF3D3B.6070208@s5r6.in-berlin.de>
-	<26d2cb010701281650t2d5f69b4m54d2a3dba1e583f5@mail.gmail.com>
-In-Reply-To: <26d2cb010701281650t2d5f69b4m54d2a3dba1e583f5@mail.gmail.com>
+Subject: Re: raw1394 recv minimal example ?
+References: <20070202183848640.00000003564@rodal>	<1170490150.19711.3.camel@PISCES.MIT.EDU>
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>
+In-Reply-To: <1170573008.26464.11.camel@PISCES.MIT.EDU>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: leon zadorin <leonleon77@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, bcollins@debian.org, David Moore <dcm@MIT.EDU>
+To: David Moore <dcm@MIT.EDU>
+Cc: Nicolas Turro <Nicolas.Turro@inrialpes.fr>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-leon zadorin wrote on 2007-01-29:
-> first oops:
+David Moore wrote:
+> Okay Nicolas, here is another patch to try.  I've tested this patch
+> pretty extensively and it solves the blank capture problem for me.  It
+> turns out there were two bugs I had to fix simultaneously before
+> anything worked.  One of them wasn't even in the firewire stack.  Please
+> let me know if it works for you.
 > 
-> ble to handle kernel paging request at ffff80ff0b725e90 RIP:
-> [<ffffffff80349253>] sync_single+0x24/0xad
-> PGD 0
-> Oops: 0000 [1] SMP
-> last sysfs file: /class/ieee1394_protocol/dv1394-0/dev
-> CPU 0
-> Modules linked in: dv1394 raw1394 netconsole autofs4 hidp l2cap
-> bluetooth sunrpc ipv6 loop dm_multipath video sbs i2c_ec button
-> battery asus_acpi ac snd_hda_intel snd_hda_codec snd_seq_dummy
-> snd_seq_oss snd_seq_midi_event snd_seq sg snd_seq_device nvidia(P)(U)
-> snd_pcm_oss ohci1394 snd_mixer_oss ieee1394 ide_cd snd_pcm e1000
-> snd_timer snd i2c_i801 pcspkr soundcore snd_page_alloc shpchp cdrom
-> i2c_core dm_snapshot dm_zero dm_mirror dm_mod ata_piix libata sd_mod
-> scsi_mod ext3 jbd ehci_hcd ohci_hcd uhci_hcd
-> Pid: 0, comm: swapper Tainted: P      2.6.19-1.2895.fc6 #1
-> RIP: 0010:[<ffffffff80349253>]  [<ffffffff80349253>] sync_single+0x24/0xad
-> RSP: 0018:ffffffff80703e60  EFLAGS: 00010246
-> RAX: ffffffffe00047d2 RBX: ffffc2000338d000 RCX: 0000000000000002
-> RDX: ffff81000b702000 RSI: 0000000009acb000 RDI: ffff81017fe6e070
-> RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000001000
-> R10: 0000000009acb000 R11: ffffffff8034a1b8 R12: 0000000000000002
-> R13: 0000000000000001 R14: ffff81017fe6e070 R15: ffff81017fb25cd8
-> FS:  0000000000000000(0000) GS:ffffffff8064d000(0000)
-> knlGS:0000000000000000
-> CS:  0010 DS: 0018 ES: 0018 CR0: 000000008005003b
-> CR2: ffff80ff0b725e90 CR3: 000000016018b000 CR4: 00000000000006e0
-> Process swapper (pid: 0, threadinfo ffffffff806a6000, task
-> ffffffff80569640)
-> Stack:  ffffffff8823fbc2 ffffffff8034a286 ffff8101763bf2c0 00000000000001f0
-> ffff81015bf80000 ffff81007db20000 0000000000000001 ffffffff881efe83
-> 0000000000000001 0000000000000010 0000000000000000 0000000000000000
-> Call Trace:
-> [<ffffffff8034a286>] swiotlb_sync_sg_for_cpu+0xce/0xe6
-> [<ffffffff881efe83>] :ohci1394:ohci_iso_recv_task+0x377/0x424
-> [<ffffffff8028f111>] tasklet_action+0x5a/0xa4
-> [<ffffffff80211ee5>] __do_softirq+0x55/0xc4
-> [<ffffffff8025d24c>] call_softirq+0x1c/0x30
-> [<ffffffff8026aa2f>] do_softirq+0x2c/0x97
-> [<ffffffff8026abca>] do_IRQ+0x130/0x151
-> [<ffffffff8025c641>] ret_from_intr+0x0/0xa
-> [<ffffffff802690f2>] mwait_idle_with_hints+0x44/0x45
-> [<ffffffff8025554d>] mwait_idle+0xc/0x20
-> [<ffffffff802476bd>] cpu_idle+0x8b/0xae
-> [<ffffffff806b0733>] start_kernel+0x22a/0x22f
-> [<ffffffff806b015a>] _sinittext+0x15a/0x15e
+> By the way, during my testing prior to the fix, I observed a kernel
+> panic once during raw1394's iso receive functions.  This patch should
+> fix that too.  In short, someone who meets both of these criteria might
+> need this patch:
 > 
-> 
-> Code: 48 8b 04 c2 74 07 41 ff c8 75 72 eb 37 83 f9 02 74 04 85 c9
-> RIP  [<ffffffff80349253>] sync_single+0x24/0xad
-> RSP <ffffffff80703e60>
-> CR2: ffff80ff0b725e90
+> 1. Uses x86_64 on an Intel processor
+> and
+> 2. Has more than about 3GB of RAM
+
+David, thanks for doing something about this. There appear to be a few
+recent reports of this kind. I suspect though that it is not a priori an
+x86_64 thing but about typical x86_64 board hardware.
+
 [...]
+> --- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-03 21:20:34.000000000 -0500
+> +++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-03 21:21:34.000000000 -0500
+> @@ -750,7 +750,7 @@
+>  
+>  	for (i = 0; i < nelems; i++, sg++)
+>  		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
+> -			sync_single(hwdev, (void *) sg->dma_address,
+> +			sync_single(hwdev, phys_to_virt (sg->dma_address),
+>  				    sg->dma_length, dir, target);
+>  }
 
-This looks a lot like the bug which David discovered. Could you try his
-patch?
-http://thread.gmane.org/gmane.linux.kernel.firewire.user/2337/focus=2349
-http://me.in-berlin.de/~s5r6/linux1394/work-in-progress/raw1394-recv-minimal-example---video1394-dma-fix.patch
+Looks good to me. The authors of swiotlb.c apparently tricked themselves
+by using variables called "dma_addr" for virtual addresses (and dev_addr
+for bus addresses) while struct scatterlist's member dma_address is a
+bus address.
+
+I'm not familiar enough with video1394 but this part seems OK too. The
+current video1394 sources appear to never sync DMA areas anywhere. Could
+there be more of the same issue in there?
+
+If Nicolas can confirm this patch, could you split the patch into two
+(the swiotlb part and the video1394 part), add short descriptions and
+your Signed-off-by: and repost? The swiotlb part should certainly go to
+linux-kernel@vger.kernel.org, discuss@x86-64.org, Andrew Morton
+<akpm@linux-foundation.org>. (Also Cc: linux1394-devel to keep us up to
+date.)
+
+Note, please use the whitespace convention in Linux kernel sources:
+phys_to_virt(sg->dma_address) and so on.
 -- 
 Stefan Richter
 -=====-=-=== --=- --=--
