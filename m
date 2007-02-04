@@ -1,61 +1,47 @@
-Date: Sun, 4 Feb 2007 20:25:43 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] ieee1394: sbp2: enforce 32bit DMA mapping
-In-Reply-To: <1170605197.26464.16.camel@PISCES.MIT.EDU>
-Message-ID: <tkrat.90c5934ce8c089ca@s5r6.in-berlin.de>
-References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de> 
-	<1168802387.2780.1.camel@mulgrave.il.steeleye.com> 
-	<tkrat.581ea0f6f3fe6292@s5r6.in-berlin.de> 
-	<tkrat.e82713a8340840b3@s5r6.in-berlin.de> 
-	<tkrat.61995f33104845d9@s5r6.in-berlin.de>
-	<1170605197.26464.16.camel@PISCES.MIT.EDU>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: [PATCH] Missing critical phys_to_virt in lib/swiotlb.c
+From: David Moore <dcm@MIT.EDU>
+Date: Sun, 04 Feb 2007 13:39:40 -0500
+Message-Id: <1170614380.26464.52.camel@PISCES.MIT.EDU>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: David Moore <dcm@MIT.EDU>, linux-scsi@vger.kernel.org
+To: linux-kernel <linux-kernel@vger.kernel.org>, discuss@x86-64.org, akpm@linux-foundation.org
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Jan Beulich <jbeulich@novell.com>
 
-David Moore wrote:
-> Yes, I think you should use GFP_DMA32 instead of GFP_DMA.  GFP_DMA
-> refers to just the first 16MB of memory.
+From: David Moore <dcm@acm.org>
 
-Yes, I forgot that GFP_DMA is for ISA DMA. However since GFP_DMA32 is
-nowhere enforced except in allocations for coherent PCI DMA and in some
-AGP code I think now I'll just drop that hunk.
+Adds missing call to phys_to_virt() in the
+lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
+panic will always occur whenever a SWIOTLB bounce buffer from a
+scatter-gather list gets synced.
 
-
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: ieee1394: sbp2: enforce 32bit DMA mapping
-
-In order to use OHCI-1394 physical DMA, all s/g elements, s/g tables,
-ORBs, and response buffers have to reside within the first 4 GB of the
-FireWire controller's physical address space.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: David Moore <dcm@acm.org>
 ---
-Index: linux-2.6.20-rc5/drivers/ieee1394/sbp2.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/ieee1394/sbp2.c
-+++ linux-2.6.20-rc5/drivers/ieee1394/sbp2.c
-@@ -757,6 +757,11 @@ static struct sbp2_lu *sbp2_alloc_device
- 			SBP2_ERR("failed to register lower 4GB address range");
- 			goto failed_alloc;
- 		}
-+#else
-+		if (dma_set_mask(hi->host->device.parent, DMA_32BIT_MASK)) {
-+			SBP2_ERR("failed to set 4GB DMA mask");
-+			goto failed_alloc;
-+		}
- #endif
- 	}
+
+This change was originally part of a larger patch by Jan Beulich, which
+was more extensive and doesn't look destined to make it into 2.6.20:
+http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.20-rc6/2.6.20-rc6-mm3/broken-out/ia64-swiotlb-bug-fixes.patch
+
+However, considering the severity of this one-liner bug, I would like to
+request that this simplified patch make it into 2.6.20, despite how
+close we are to the final cut.  It fixes real crashes:
+http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
+http://qa.mandriva.com/show_bug.cgi?id=28224
+http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
+
+--- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
++++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
+@@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
+ 
+ 	for (i = 0; i < nelems; i++, sg++)
+ 		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
+-			sync_single(hwdev, (void *) sg->dma_address,
++			sync_single(hwdev, phys_to_virt(sg->dma_address),
+ 				    sg->dma_length, dir, target);
+ }
  
 
--- 
-Stefan Richter
--=====-=-=== --=- --=--
-http://arcgraph.de/sr/
 
 
 
