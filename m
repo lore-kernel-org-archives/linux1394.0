@@ -1,79 +1,69 @@
-Date: Sun, 4 Feb 2007 13:04:32 +0100 (CET)
+Message-ID: <45C5AB92.4080103@s5r6.in-berlin.de>
+Date: Sun, 04 Feb 2007 10:46:58 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: sbp2: remove unnecessary alignments of struct
-	members
-In-Reply-To: <tkrat.581ea0f6f3fe6292@s5r6.in-berlin.de>
-Message-ID: <tkrat.e82713a8340840b3@s5r6.in-berlin.de>
-References: <tkrat.37326df2d568d12d@s5r6.in-berlin.de>
-	<1168802387.2780.1.camel@mulgrave.il.steeleye.com>
-	<tkrat.581ea0f6f3fe6292@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: video1394 module, libdc1394 and bad images
+References: <1169198453.7201.29.camel@obus>
+In-Reply-To: <1169198453.7201.29.camel@obus>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org
+To: marpemar@iti.upv.es
+Cc: linux1394-devel@lists.sourceforge.net
 
-The members "dma_addr_t command_orb_dma" and "dma_addr_t sge_dma" of
-sbp2.h::sbp2_command_info do not have to be aligned themselves --- only
-the memory which they point to has to be.
+Martin Peris wrote on 2007-01-19:
+> I have a problem, I am using libdc1394 in order to transfer images from
+> 3 identical cameras of 6.6Mpixels at the same time.
 
-The member "struct sbp2_command_orb command_orb" has to be aligned on
-4 bytes boundary which is guaranteed because it contains u32 members.
+What are the versions of libraries and kernel, and what hardware do you
+use? (FireWire controller, mainboard, CPU)
 
-The member "struct sbp2_unrestricted_page_table scatter_gather_element",
-i.e. the SBP-2 s/g table, has to be aligned on 8 bytes boundary
-according to the SBP-2 spec.  This is not a requirement for FireWire
-controllers but could be expected by SBP-2 targets.
+> If any one of you are familiar with libdc1394 would know that there is 2
+> kind of capture calls: dc1394_capture and dc1394_capture_dma. The
+> difference I think is obvious.
+> 
+> The problem is that when I retrieve the images with the call to
+> dc1394_capture_dma some times I get wrong images (you can get an example
+> of this by downloading this file:  http://www.megaupload.com/?d=69X8TE36
+> 
+> But when I use dc1394_capture the images are right but it is a lot
+> slower than dc1394_capture_dma and more over if I try to get images from
+> the 3 cameras at a time the call to dc1394_capture hangs.
+> 
+> Investigating a bit I arrived to the conclusion that the firewire loses
+> some packages.
+> 
+> When the camera starts to send a frame the first packet of the frame has
+> a control bit on the header set to 1 that allows us to identify that the
+> frame starts there. With the dc1394_capture call all the packets are
+> sent to the libdc1394 function _dc1394_video_iso_handler. This function
+> when receives the first packet of a frame sets a buffer_offset counter
+> to 0 and when this counter arrives to the size of the image then sets a
+> variable indicating that a frame is available, but if for any reason
+> some packets are lost and a packet with the control bit set arrives
+> before the frame is complete just restarts de buffer_offset counter to 0
+> so I allways get a good image.
+> 
+> But this behavior can not be acheived with the dc1394_capture_dma call
+> because it calls to the functions in video1394 module. Tracking back the
+> calls I found out that the function ohci1394_init_iso_tasklet is called
+> from the function alloc_dma_is_ctx in video1394 module, since
+> ohci1394_init_iso_tasklet just registers a kernel tasklet_struct that
+> wakes up a function when the dma transfer is complete I can not have
+> access to the data packets received. Because those packets are handled
+> directly from the hardware, I mean, the hardware sends each packet
+> stright forward to the dma allocated memory and send a signal when the
+> size of dma buffer is reached.
+> 
+> Can any one confirm that the last paragrah is true?
 
-I see no need to align the members command_orb and
-scatter_gather_element on CPU cacheline boundaries.  It could have
-performance benefits, but on the other hand sbp2 has a somewhat wasteful
-allocation scheme which should be optimized first before further tweaks
-like cacheline alignments.  (E.g. don't always allocate SG_ALL s/g table
-elements.)
-
-Note, before as well as after the patch, the code relies on the
-assumption that memory alignment in the virtual address space is
-preserved in the physical address space after DMA mapping.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/sbp2.h |    8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
-
-Index: linux-2.6.20-rc5/drivers/ieee1394/sbp2.h
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/ieee1394/sbp2.h
-+++ linux-2.6.20-rc5/drivers/ieee1394/sbp2.h
-@@ -250,15 +250,15 @@ enum sbp2_dma_types {
- /* Per SCSI command */
- struct sbp2_command_info {
- 	struct list_head list;
--	struct sbp2_command_orb command_orb ____cacheline_aligned;
--	dma_addr_t command_orb_dma ____cacheline_aligned;
-+	struct sbp2_command_orb command_orb;
-+	dma_addr_t command_orb_dma;
- 	struct scsi_cmnd *Current_SCpnt;
- 	void (*Current_done)(struct scsi_cmnd *);
- 
- 	/* Also need s/g structure for each sbp2 command */
- 	struct sbp2_unrestricted_page_table
--			scatter_gather_element[SG_ALL] ____cacheline_aligned;
--	dma_addr_t sge_dma ____cacheline_aligned;
-+		scatter_gather_element[SG_ALL] __attribute__((aligned(8)));
-+	dma_addr_t sge_dma;
- 	void *sge_buffer;
- 	dma_addr_t cmd_dma;
- 	enum sbp2_dma_types dma_type;
-
-
+There are different ways how OHCI controllers fill the buffers but I
+didn't memorize which one video1394 uses. You could have look into the
+OHCI 1.1 specification which is linked from www.linux1394.org.
 -- 
 Stefan Richter
 -=====-=-=== --=- --=--
 http://arcgraph.de/sr/
-
 
 
 
