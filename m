@@ -1,47 +1,38 @@
-Subject: [PATCH] Missing critical phys_to_virt in lib/swiotlb.c
+Subject: Re: raw1394 recv minimal example ?
 From: David Moore <dcm@MIT.EDU>
-Date: Sun, 04 Feb 2007 13:39:40 -0500
-Message-Id: <1170614380.26464.52.camel@PISCES.MIT.EDU>
+In-Reply-To: <45C619F9.2030309@s5r6.in-berlin.de>
+References: <20070202183848640.00000003564@rodal>
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>
+	<45C5A5C2.3000703@s5r6.in-berlin.de>
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>
+	<45C619F9.2030309@s5r6.in-berlin.de>
+Date: Sun, 04 Feb 2007 12:49:10 -0500
+Message-Id: <1170611350.26464.32.camel@PISCES.MIT.EDU>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel <linux-kernel@vger.kernel.org>, discuss@x86-64.org, akpm@linux-foundation.org
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Jan Beulich <jbeulich@novell.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Nicolas Turro <Nicolas.Turro@inrialpes.fr>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-From: David Moore <dcm@acm.org>
+On Sun, 2007-02-04 at 18:38 +0100, Stefan Richter wrote:
+> > I'm also debating whether I should write a patch to get rid of vmalloc()
+> > in dma.c and submit it together.  Doing so would make sure swiotlb is
+> > never actually used by ieee1394 code.
+> 
+> Of course it's One Step At a Time when dealing with existing code. Are
+> there more issues with vmalloc'ed ieee1394/dma buffers besides use of
+> the "software IOMMU" on IOMMU-less 64bit machines?
 
-Adds missing call to phys_to_virt() in the
-lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
-panic will always occur whenever a SWIOTLB bounce buffer from a
-scatter-gather list gets synced.
+One other thing has come up before:  vmalloc() has an artificial limit
+on the space available to it and has been observed to run out from time
+when large buffers are allocated with it:
+http://www.mail-archive.com/linux-kernel@vger.kernel.org/msg111654.html
 
-Signed-off-by: David Moore <dcm@acm.org>
----
+But your point is taken -- that ought to be a separate patch.
 
-This change was originally part of a larger patch by Jan Beulich, which
-was more extensive and doesn't look destined to make it into 2.6.20:
-http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.20-rc6/2.6.20-rc6-mm3/broken-out/ia64-swiotlb-bug-fixes.patch
-
-However, considering the severity of this one-liner bug, I would like to
-request that this simplified patch make it into 2.6.20, despite how
-close we are to the final cut.  It fixes real crashes:
-http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
-http://qa.mandriva.com/show_bug.cgi?id=28224
-http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
-
---- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
-+++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
-@@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
- 
- 	for (i = 0; i < nelems; i++, sg++)
- 		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
--			sync_single(hwdev, (void *) sg->dma_address,
-+			sync_single(hwdev, phys_to_virt(sg->dma_address),
- 				    sg->dma_length, dir, target);
- }
- 
-
+-David
 
 
 
