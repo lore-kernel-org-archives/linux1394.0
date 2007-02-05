@@ -1,33 +1,26 @@
-Message-ID: <26d2cb010702051532n77e9ee53k106047674a5e4522@mail.gmail.com>
-Date: Tue, 6 Feb 2007 09:32:34 +1000
-From: "leon zadorin" <leonleon77@gmail.com>
-Subject: Re: Bug report for libiec61883 (MacPro)
-In-Reply-To: <45C5A934.70706@s5r6.in-berlin.de>
+Message-ID: <e6babb600702051521l4a08eb2dw2a7f423fd0d7edd7@mail.gmail.com>
+Date: Mon, 5 Feb 2007 16:21:22 -0700
+From: "Robert Crocombe" <rcrocomb@gmail.com>
+Subject: ohci1394 broke 2.6.19 -> 2.6.20-rc1
 MIME-Version: 1.0
-References: <26d2cb010701172035p170475bdube47f54c12268f75@mail.gmail.com>
-	<45AF3D3B.6070208@s5r6.in-berlin.de>
-	<26d2cb010701281650t2d5f69b4m54d2a3dba1e583f5@mail.gmail.com>
-	<45C5A934.70706@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
 
-On 2/4/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> This looks a lot like the bug which David discovered. Could you try his
-> patch?
-> http://thread.gmane.org/gmane.linux.kernel.firewire.user/2337/focus=2349
-> http://me.in-berlin.de/~s5r6/linux1394/work-in-progress/raw1394-recv-minimal-example---video1394-dma-fix.patch
+Prior to testing a patch for bugzilla bug 7569 (hosts lost on bus
+reset), I wanted to reproduce the behavior.  I can under the noted
+2.6.16-blah kernels, but moving to anything more recent than 2.6.19
+means ohci1394 is non-functional (no 1394 hosts are detected) and the
+module cannot be removed.
 
-Hi - great!!! At the moment all works fine, I shall test it in more
-depth later on, but the early results are great (i.e. the machine is
-not freezing and I am able to capture and stream DV and HDV from the
-camera).
+I have narrowed it down to 2.6.19 works, 2.6.20-rc1 doesn't.  Lots of detail at:
 
-Kind regards
-Leon.
+http://bugzilla.kernel.org/show_bug.cgi?id=7942
+
+-- 
+Robert Crocombe
 
 
 
