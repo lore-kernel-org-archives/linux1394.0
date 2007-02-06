@@ -1,74 +1,95 @@
-From: Andi Kleen <ak@suse.de>
-Subject: Re: [PATCH] Missing critical phys_to_virt in lib/swiotlb.c
-Date: Tue, 6 Feb 2007 08:56:45 +0100
-References: <1170614380.26464.52.camel@PISCES.MIT.EDU>
-	<20070205133556.9b290d0a.akpm@linux-foundation.org>
-In-Reply-To: <20070205133556.9b290d0a.akpm@linux-foundation.org>
+Date: Tue, 6 Feb 2007 02:20:06 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update] ieee1394: fix host device registering when nodemgr
+	disabled
+In-Reply-To: <tkrat.064c609db01a3918@s5r6.in-berlin.de>
+Message-ID: <tkrat.e12859f4e3703b6b@s5r6.in-berlin.de>
+References: <e6babb600702051521l4a08eb2dw2a7f423fd0d7edd7@mail.gmail.com>
+	<tkrat.c39467d7194502c4@s5r6.in-berlin.de>
+	<tkrat.f2510ec744e6b5c8@s5r6.in-berlin.de>
+	<tkrat.064c609db01a3918@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200702060856.45473.ak@suse.de>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@linux-foundation.org>
-Cc: discuss@x86-64.org, David Moore <dcm@mit.edu>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>, Jan Beulich <jbeulich@novell.com>
+To: Robert Crocombe <rcrocomb@gmail.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
 
-On Monday 05 February 2007 22:35, Andrew Morton wrote:
-> On Sun, 04 Feb 2007 13:39:40 -0500
-> David Moore <dcm@MIT.EDU> wrote:
-> 
-> > From: David Moore <dcm@acm.org>
-> > 
-> > Adds missing call to phys_to_virt() in the
-> > lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
-> > panic will always occur whenever a SWIOTLB bounce buffer from a
-> > scatter-gather list gets synced.
-> > 
-> > Signed-off-by: David Moore <dcm@acm.org>
-> > ---
-> > 
-> > This change was originally part of a larger patch by Jan Beulich, which
-> > was more extensive and doesn't look destined to make it into 2.6.20:
-> > http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.20-rc6/2.6.20-rc6-mm3/broken-out/ia64-swiotlb-bug-fixes.patch
-> > 
-> > However, considering the severity of this one-liner bug, I would like to
-> > request that this simplified patch make it into 2.6.20, despite how
-> > close we are to the final cut.  It fixes real crashes:
-> > http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
-> > http://qa.mandriva.com/show_bug.cgi?id=28224
-> > http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
-> > 
-> > --- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
-> > +++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
-> > @@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
-> >  
-> >  	for (i = 0; i < nelems; i++, sg++)
-> >  		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
-> > -			sync_single(hwdev, (void *) sg->dma_address,
-> > +			sync_single(hwdev, phys_to_virt(sg->dma_address),
-> >  				    sg->dma_length, dir, target);
-> >  }
-> >  
-> 
-> argh.  I didn't know that Jan's patches fixed crashes.  I thought they were
-> ia64-only things.
+Since my commit 8252bbb1363b7fe963a3eb6f8a36da619a6f5a65 in 2.6.20-rc1,
+host devices have a dummy driver attached.  Alas the driver was not
+registered before use if ieee1394 was loaded with disable_nodemgr=1.
 
-Sounds weird. If this really didn't work much more should be broken
-(e.g. no cdroms/sound on Intel x86-64 boxes with >4GB) 
-I'm a little sceptical. Perhaps the TV driver is doing something bogus
-here? 
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-Also I haven't heard of this problem before at all and I'm sure I would
-have if sounds/cdroms were broken.
+Update:  - work without extern variables,
+         - better error checks,
+	 - add missing driver_unregister.
 
-Shouldn't be applied without further analysis.
+ drivers/ieee1394/nodemgr.c |   26 ++++++++++++++++++--------
+ 1 file changed, 18 insertions(+), 8 deletions(-)
 
-> Who maintains the swiotlb code?
+Index: linux-2.6.20-rc5/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux-2.6.20-rc5.orig/drivers/ieee1394/nodemgr.c
++++ linux-2.6.20-rc5/drivers/ieee1394/nodemgr.c
+@@ -258,7 +258,6 @@ static struct device_driver nodemgr_mid_
+ struct device nodemgr_dev_template_host = {
+ 	.bus		= &ieee1394_bus_type,
+ 	.release	= nodemgr_release_host,
+-	.driver		= &nodemgr_mid_layer_driver,
+ };
+ 
+ 
+@@ -1850,22 +1849,33 @@ int init_ieee1394_nodemgr(void)
+ 
+ 	error = class_register(&nodemgr_ne_class);
+ 	if (error)
+-		return error;
+-
++		goto fail_ne;
+ 	error = class_register(&nodemgr_ud_class);
+-	if (error) {
+-		class_unregister(&nodemgr_ne_class);
+-		return error;
+-	}
++	if (error)
++		goto fail_ud;
++
++	/* don't show this driver if nodemgr is off (disable_nodmgr=1) */
++	nodemgr_dev_template_host.driver = &nodemgr_mid_layer_driver;
++
+ 	error = driver_register(&nodemgr_mid_layer_driver);
++	if (error)
++		goto fail_ml;
++
+ 	hpsb_register_highlevel(&nodemgr_highlevel);
+ 	return 0;
++
++fail_ml:
++	class_unregister(&nodemgr_ud_class);
++fail_ud:
++	class_unregister(&nodemgr_ne_class);
++fail_ne:
++	return error;
+ }
+ 
+ void cleanup_ieee1394_nodemgr(void)
+ {
+ 	hpsb_unregister_highlevel(&nodemgr_highlevel);
+-
++	driver_unregister(&nodemgr_mid_layer_driver);
+ 	class_unregister(&nodemgr_ud_class);
+ 	class_unregister(&nodemgr_ne_class);
+ }
 
-Nobody. But I hacked last on it.
 
--Andi
+-- 
+Stefan Richter
+-=====-=-=== --=- --==-
+http://arcgraph.de/sr/
+
 
 
 
