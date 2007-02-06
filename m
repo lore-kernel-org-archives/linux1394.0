@@ -1,87 +1,85 @@
-Date: Wed, 7 Feb 2007 00:23:38 +0100 (CET)
+Message-ID: <45C8FBCE.3010404@s5r6.in-berlin.de>
+Date: Tue, 06 Feb 2007 23:06:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 9/11] Use atomic_t's for serial numbers.
-In-Reply-To: <59ad55d30702061354t4902093mbedaaa2a756d2bf2@mail.gmail.com>
-Message-ID: <tkrat.aabb02e4889dceef@s5r6.in-berlin.de>
-References: <1170791380180-git-send-email-krh@redhat.com>
-	<11707913851258-git-send-email-krh@redhat.com>
-	<11707913862039-git-send-email-krh@redhat.com>
-	<11707913862619-git-send-email-krh@redhat.com>
-	<1170791386371-git-send-email-krh@redhat.com>
-	<1170791386670-git-send-email-krh@redhat.com>
-	<1170791386847-git-send-email-krh@redhat.com>
-	<11707913871565-git-send-email-krh@redhat.com>
-	<1170791387717-git-send-email-krh@redhat.com>
-	<45C8F3D4.2050902@s5r6.in-berlin.de>
-	<59ad55d30702061354t4902093mbedaaa2a756d2bf2@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Subject: Re: [PATCH update] ieee1394: video1394: DMA fix
+References: <20070202183848640.00000003564@rodal>	
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>	
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>	
+	<45C5A5C2.3000703@s5r6.in-berlin.de>	
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>	
+	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>
+	<1170724466.4212.6.camel@PISCES.MIT.EDU>
+In-Reply-To: <1170724466.4212.6.camel@PISCES.MIT.EDU>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: David Moore <dcm@MIT.EDU>
+Cc: Nicolas Turro <Nicolas.Turro@inrialpes.fr>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-From: =3D?utf-8?q?Kristian_H=3DC3=3DB8gsberg?=3D <krh@redhat.com>
-Subject: [PATCH 9/11] Use atomic_t's for serial numbers.
-Date: Tue,  6 Feb 2007 14:49:38 -0500
+David Moore wrote:
+> On Mon, 2007-02-05 at 18:57 +0100, Stefan Richter wrote:
+>> BTW, I noticed a major drawback with dma_region_sync_for_cpu()/
+>> _device():  While the actual work done by pci_dma_sync_sg_for_cpu()/
+>> _device() is a no-op on several architectures, especially popular 32bit
+>> ones, they still call dma_region_find() twice each.
+>>
+>> So this bugfix for > 3GB RAM adds wasted CPU overhead for machines whose
+>> entire RAM is PCI-DMA-able. Any ideas? --- Ideally, the isochronous 1394
+>> drivers should be made to work with standard DMA mapping functions
+>> instead of ieee1394's dma part.
+>>
+> 
+> Yes, you're right.  I agree that getting rid of the dma.c middle layer
+> is probably the right way to solve the performance issue.
 
-Signed-off-by: Kristian H=C3=B8gsberg <krh@redhat.com>
+As a quick and dirty hack, these and similar functions could be
+redefined to empty macros in dma.h for architectures which don't need
+them. I.e. in dma.h:
 
-Use atomic_inc_return.
+/* FIXME properly optimize the ieee1394-dma layer */
+#define IEEE1394_DMA_PERFORMANCE_HACK \
+        (defined(CONFIG_X86_32) || defined(CONFIG_PPC_32) || ......)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux-2.6.20/drivers/firewire/fw-card.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- linux-2.6.20.orig/drivers/firewire/fw-card.c
-+++ linux-2.6.20/drivers/firewire/fw-card.c
-@@ -367,9 +367,9 @@ void
- fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driv=
-er,
- 		   struct device *device)
- {
--	static int index;
-+	static atomic_t index =3D ATOMIC_INIT(-1);
-=20
--	card->index =3D index++;
-+	card->index =3D atomic_inc_return(&index);
- 	card->driver =3D driver;
- 	card->device =3D device;
- 	card->current_tlabel =3D 0;
-Index: linux-2.6.20/drivers/firewire/fw-device.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- linux-2.6.20.orig/drivers/firewire/fw-device.c
-+++ linux-2.6.20/drivers/firewire/fw-device.c
-@@ -434,7 +434,7 @@ static void fw_device_shutdown(struct wo
-=20
- static void fw_device_init(struct work_struct *work)
- {
--	static int serial;
-+	static atomic_t serial =3D ATOMIC_INIT(-1);
- 	struct fw_device *device =3D
- 		container_of(work, struct fw_device, work.work);
-=20
-@@ -460,7 +460,7 @@ static void fw_device_init(struct work_s
- 	device->device.release =3D fw_device_release;
- 	device->device.parent =3D device->card->device;
- 	snprintf(device->device.bus_id, sizeof device->device.bus_id,
--		 "fw%d", serial++);
-+		 "fw%d", atomic_inc_return(&serial));
-=20
- 	if (alloc_chrdev_region(&device->device.devt, 0, 1, "fw")) {
- 		fw_error("Failed to register char device region.\n");
+#if IEEE1394_DMA_PERFORMANCE_HACK
+#define dma_region_sync_for_cpu(d,o,l) ((void)0)
+.....
+#else
+void dma_region_sync_for_cpu(struct dma_region *dma, unsigned long
+                             offset, unsigned long len);
+.....
+#endif
+
+In dma.c:
+
+#if !IEEE1394_DMA_PERFORMANCE_HACK
+void dma_region_sync_for_cpu(struct dma_region *dma, unsigned long
+                             offset, unsigned long len)
+{
+.....
+#endif
+
+In ieee1394_core.c:
+
+#if !IEEE1394_DMA_PERFORMANCE_HACK
+EXPORT_SYMBOL(dma_region_sync_for_cpu);
+.....
+#endif
+
+This is gross but lazy. However /I/ won't write this or something else
+because I don't have the means (yet) to test if such a hack is viable at
+all, performance wise.
 
 
---=20
+> Perhaps Kristian's new stack already does that.
+
+His drivers don't have an own DMA housekeeping library in the first
+place. Of course he is still adding features but his approach is to keep
+things lean.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D=3D --=3D- --=3D=3D=3D
+-=====-=-=== --=- --==-
 http://arcgraph.de/sr/
-
 
 
 
