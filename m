@@ -1,10 +1,8 @@
-Message-ID: <59ad55d30702061354t4902093mbedaaa2a756d2bf2@mail.gmail.com>
-Date: Tue, 6 Feb 2007 16:54:21 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 9/11] Use atomic_t's for serial numbers.
-In-Reply-To: <45C8F3D4.2050902@s5r6.in-berlin.de>
+Message-ID: <45C8F3D4.2050902@s5r6.in-berlin.de>
+Date: Tue, 06 Feb 2007 22:32:04 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH 9/11] Use atomic_t's for serial numbers.
 References: <1170791380180-git-send-email-krh@redhat.com>
 	<11707913851258-git-send-email-krh@redhat.com>
 	<11707913862039-git-send-email-krh@redhat.com>
@@ -14,31 +12,68 @@ References: <1170791380180-git-send-email-krh@redhat.com>
 	<1170791386847-git-send-email-krh@redhat.com>
 	<11707913871565-git-send-email-krh@redhat.com>
 	<1170791387717-git-send-email-krh@redhat.com>
-	<45C8F3D4.2050902@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <1170791387717-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMi82LzA3LCBTdGVmYW4gUmljaHRlciA8c3RlZmFuckBzNXI2LmluLWJlcmxpbi5kZT4gd3Jv
-dGU6Cj4gS3Jpc3RpYW4gSMO4Z3NiZXJnIHdyb3RlOgo+ID4gIGZ3X2NhcmRfaW5pdGlhbGl6ZShz
-dHJ1Y3QgZndfY2FyZCAqY2FyZCwgY29uc3Qgc3RydWN0IGZ3X2NhcmRfZHJpdmVyICpkcml2ZXIs
-Cj4gPiAgICAgICAgICAgICAgICAgIHN0cnVjdCBkZXZpY2UgKmRldmljZSkKPiA+ICB7Cj4gPiAt
-ICAgICBzdGF0aWMgaW50IGluZGV4Owo+ID4gKyAgICAgc3RhdGljIGF0b21pY190IGluZGV4ID0g
-QVRPTUlDX0lOSVQoMCk7Cj4gPgo+ID4gLSAgICAgY2FyZC0+aW5kZXggPSBpbmRleCsrOwo+ID4g
-KyAgICAgY2FyZC0+aW5kZXggPSBhdG9taWNfcmVhZCgmaW5kZXgpOwo+ID4gKyAgICAgYXRvbWlj
-X2luYygmaW5kZXgpOwo+ID4gICAgICAgY2FyZC0+ZHJpdmVyID0gZHJpdmVyOwo+ID4gICAgICAg
-Y2FyZC0+ZGV2aWNlID0gZGV2aWNlOwo+ID4gICAgICAgY2FyZC0+Y3VycmVudF90bGFiZWwgPSAw
-Owo+Cj4gSWYgY2FyZC0+aW5kZXggaXMgbWVhbnQgdG8gYmUgdW5pcXVlICYmIGZ3X2NhcmRfaW5p
-dGlhbGl6ZSBjb3VsZCBiZSBydW4KPiBjb25jdXJyZW50bHksIHlvdSBoYWQgdG8gYXRvbWljYWxs
-eSByZWFkLWFuZC1pbmNyZW1lbnQuCj4KPiAgICAgICAgIHN0YXRpYyBhdG9taWNfdCBpbmRleCA9
-IEFUT01JQ19JTklUKC0xKTsKPgo+ICAgICAgICAgY2FyZC0+aW5kZXggPSBhdG9taWNfaW5jX3Jl
-dHVybigmaW5kZXgpOwoKRG9oLCB0aGF0J3MgZW1iYXJyYXNzaW5nLiAgSXQncyBzdXBwb3NlZCB0
-byBiZSB1bmlxdWUsIHNvIGl0IHNob3VsZCBiZQphdG9taWNfaW5jX3JldHVybi4gIEl0J3MgYSB2
-ZXJ5IHRoZW9yZXRpY2FsIHJhY2UsIG9mIGNvdXJzZSwgYnV0IHdpdGgKZGV2aWNlIHByb2Jpbmcg
-cG9zc2libHkgZ29pbmcgbXVsdGktdGhyZWFkZWQsIHRoaXMgY29kZSBjb3VsZCBiZQpyYWNpbmcg
-d2l0aCBpdHNlbGYgb24gYW4gU01QIGJveC4KCnRoYW5rcywKS3Jpc3RpYW4K
+Kristian H=F8gsberg wrote:
+>  fw_card_initialize(struct fw_card *card, const struct fw_card_driver *dr=
+iver,
+>  		   struct device *device)
+>  {
+> -	static int index;
+> +	static atomic_t index =3D ATOMIC_INIT(0);
+>=20=20
+> -	card->index =3D index++;
+> +	card->index =3D atomic_read(&index);
+> +	atomic_inc(&index);
+>  	card->driver =3D driver;
+>  	card->device =3D device;
+>  	card->current_tlabel =3D 0;
+
+If card->index is meant to be unique && fw_card_initialize could be run
+concurrently, you had to atomically read-and-increment.
+
+	static atomic_t index =3D ATOMIC_INIT(-1);
+
+	card->index =3D atomic_inc_return(&index);
+
+[But if card->index doesn't have to be unique || fw_card_initialize
+can't be run concurrently, you don't need an atomic type...]
+
+> diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+> index db7556c..cbac670 100644
+> --- a/drivers/firewire/fw-device.c
+> +++ b/drivers/firewire/fw-device.c
+> @@ -434,7 +434,7 @@ static void fw_device_shutdown(struct work_struct *wo=
+rk)
+>=20=20
+>  static void fw_device_init(struct work_struct *work)
+>  {
+> -	static int serial;
+> +	static atomic_t serial =3D ATOMIC_INIT(0);
+>  	struct fw_device *device =3D
+>  		container_of(work, struct fw_device, work.work);
+>=20=20
+> @@ -460,7 +460,8 @@ static void fw_device_init(struct work_struct *work)
+>  	device->device.release =3D fw_device_release;
+>  	device->device.parent =3D device->card->device;
+>  	snprintf(device->device.bus_id, sizeof device->device.bus_id,
+> -		 "fw%d", serial++);
+> +		 "fw%d", atomic_read(&serial));
+> +	atomic_inc(&serial);
+>=20=20
+>  	if (alloc_chrdev_region(&device->device.devt, 0, 1, "fw")) {
+>  		fw_error("Failed to register char device region.\n");
+
+Ditto.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D --=3D- --=3D=3D-
+http://arcgraph.de/sr/
+
 
 
