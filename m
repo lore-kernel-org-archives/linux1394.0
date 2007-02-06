@@ -1,9 +1,8 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 10/11] Credit the old sbp2.c driver for being a good starting
-	point.
-Date: Tue,  6 Feb 2007 14:49:39 -0500
-Message-Id: <1170791387888-git-send-email-krh@redhat.com>
-In-Reply-To: <1170791387717-git-send-email-krh@redhat.com>
+Subject: [PATCH 9/11] Use atomic_t's for serial numbers.
+Date: Tue,  6 Feb 2007 14:49:38 -0500
+Message-Id: <1170791387717-git-send-email-krh@redhat.com>
+In-Reply-To: <11707913871565-git-send-email-krh@redhat.com>
 References: <1170791380180-git-send-email-krh@redhat.com>
 	<11707913851258-git-send-email-krh@redhat.com>
 	<11707913862039-git-send-email-krh@redhat.com>
@@ -12,7 +11,6 @@ References: <1170791380180-git-send-email-krh@redhat.com>
 	<1170791386670-git-send-email-krh@redhat.com>
 	<1170791386847-git-send-email-krh@redhat.com>
 	<11707913871565-git-send-email-krh@redhat.com>
-	<1170791387717-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -22,38 +20,50 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-sbp2.c |   11 ++++++++++-
- 1 files changed, 10 insertions(+), 1 deletions(-)
+ drivers/firewire/fw-card.c   |    5 +++--
+ drivers/firewire/fw-device.c |    5 +++--
+ 2 files changed, 6 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index bd64e18..fa59e59 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -1,7 +1,7 @@
- /*						-*- c-basic-offset: 8 -*-
-  * fw-sbp2.c -- SBP2 driver (SCSI over IEEE1394)
-  *
-- * Copyright (C) 2005-2006  Kristian Hoegsberg <krh@bitplanet.net>
-+ * Copyright (C) 2005-2007  Kristian Hoegsberg <krh@bitplanet.net>
-  *
-  * This program is free software; you can redistribute it and/or modify
-  * it under the terms of the GNU General Public License as published by
-@@ -18,6 +18,15 @@
-  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-  */
+diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
+index f785b10..543d77f 100644
+--- a/drivers/firewire/fw-card.c
++++ b/drivers/firewire/fw-card.c
+@@ -367,9 +367,10 @@ void
+ fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
+ 		   struct device *device)
+ {
+-	static int index;
++	static atomic_t index = ATOMIC_INIT(0);
  
-+/* The basic structure of this driver is based the old storage driver,
-+ * drivers/ieee1394/sbp2.c, originally written by
-+ *     James Goodwin <jamesg@filanet.com>
-+ * with later contributions and ongoing maintenance from
-+ *     Ben Collins <bcollins@debian.org>,
-+ *     Stefan Richter <stefanr@s5r6.in-berlin.de>
-+ * and many others.
-+ */
-+
- #include <linux/kernel.h>
- #include <linux/module.h>
- #include <linux/mod_devicetable.h>
+-	card->index = index++;
++	card->index = atomic_read(&index);
++	atomic_inc(&index);
+ 	card->driver = driver;
+ 	card->device = device;
+ 	card->current_tlabel = 0;
+diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+index db7556c..cbac670 100644
+--- a/drivers/firewire/fw-device.c
++++ b/drivers/firewire/fw-device.c
+@@ -434,7 +434,7 @@ static void fw_device_shutdown(struct work_struct *work)
+ 
+ static void fw_device_init(struct work_struct *work)
+ {
+-	static int serial;
++	static atomic_t serial = ATOMIC_INIT(0);
+ 	struct fw_device *device =
+ 		container_of(work, struct fw_device, work.work);
+ 
+@@ -460,7 +460,8 @@ static void fw_device_init(struct work_struct *work)
+ 	device->device.release = fw_device_release;
+ 	device->device.parent = device->card->device;
+ 	snprintf(device->device.bus_id, sizeof device->device.bus_id,
+-		 "fw%d", serial++);
++		 "fw%d", atomic_read(&serial));
++	atomic_inc(&serial);
+ 
+ 	if (alloc_chrdev_region(&device->device.devt, 0, 1, "fw")) {
+ 		fw_error("Failed to register char device region.\n");
 -- 
 1.4.4.2
 
