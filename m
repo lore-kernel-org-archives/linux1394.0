@@ -1,94 +1,47 @@
-Date: Tue, 6 Feb 2007 02:20:06 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] ieee1394: fix host device registering when nodemgr
-	disabled
-In-Reply-To: <tkrat.064c609db01a3918@s5r6.in-berlin.de>
-Message-ID: <tkrat.e12859f4e3703b6b@s5r6.in-berlin.de>
-References: <e6babb600702051521l4a08eb2dw2a7f423fd0d7edd7@mail.gmail.com>
-	<tkrat.c39467d7194502c4@s5r6.in-berlin.de>
-	<tkrat.f2510ec744e6b5c8@s5r6.in-berlin.de>
-	<tkrat.064c609db01a3918@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH update] ieee1394: video1394: DMA fix
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>
+References: <20070202183848640.00000003564@rodal>
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>
+	<45C5A5C2.3000703@s5r6.in-berlin.de>
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>
+	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>
+Date: Mon, 05 Feb 2007 20:14:26 -0500
+Message-Id: <1170724466.4212.6.camel@PISCES.MIT.EDU>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Crocombe <rcrocomb@gmail.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Nicolas Turro <Nicolas.Turro@inrialpes.fr>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-Since my commit 8252bbb1363b7fe963a3eb6f8a36da619a6f5a65 in 2.6.20-rc1,
-host devices have a dummy driver attached.  Alas the driver was not
-registered before use if ieee1394 was loaded with disable_nodemgr=1.
+On Mon, 2007-02-05 at 18:57 +0100, Stefan Richter wrote:
+> Update: description, whitespace
+> David, is this OK for submission? Would you sign off on it?
+> 
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+Yes, looks good to me.
 
-Update:  - work without extern variables,
-         - better error checks,
-	 - add missing driver_unregister.
+Signed-off-by: David Moore <dcm@acm.org>
 
- drivers/ieee1394/nodemgr.c |   26 ++++++++++++++++++--------
- 1 file changed, 18 insertions(+), 8 deletions(-)
+> 
+> BTW, I noticed a major drawback with dma_region_sync_for_cpu()/
+> _device():  While the actual work done by pci_dma_sync_sg_for_cpu()/
+> _device() is a no-op on several architectures, especially popular 32bit
+> ones, they still call dma_region_find() twice each.
+> 
+> So this bugfix for > 3GB RAM adds wasted CPU overhead for machines whose
+> entire RAM is PCI-DMA-able. Any ideas? --- Ideally, the isochronous 1394
+> drivers should be made to work with standard DMA mapping functions
+> instead of ieee1394's dma part.
+> 
 
-Index: linux-2.6.20-rc5/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux-2.6.20-rc5.orig/drivers/ieee1394/nodemgr.c
-+++ linux-2.6.20-rc5/drivers/ieee1394/nodemgr.c
-@@ -258,7 +258,6 @@ static struct device_driver nodemgr_mid_
- struct device nodemgr_dev_template_host = {
- 	.bus		= &ieee1394_bus_type,
- 	.release	= nodemgr_release_host,
--	.driver		= &nodemgr_mid_layer_driver,
- };
- 
- 
-@@ -1850,22 +1849,33 @@ int init_ieee1394_nodemgr(void)
- 
- 	error = class_register(&nodemgr_ne_class);
- 	if (error)
--		return error;
--
-+		goto fail_ne;
- 	error = class_register(&nodemgr_ud_class);
--	if (error) {
--		class_unregister(&nodemgr_ne_class);
--		return error;
--	}
-+	if (error)
-+		goto fail_ud;
-+
-+	/* don't show this driver if nodemgr is off (disable_nodmgr=1) */
-+	nodemgr_dev_template_host.driver = &nodemgr_mid_layer_driver;
-+
- 	error = driver_register(&nodemgr_mid_layer_driver);
-+	if (error)
-+		goto fail_ml;
-+
- 	hpsb_register_highlevel(&nodemgr_highlevel);
- 	return 0;
-+
-+fail_ml:
-+	class_unregister(&nodemgr_ud_class);
-+fail_ud:
-+	class_unregister(&nodemgr_ne_class);
-+fail_ne:
-+	return error;
- }
- 
- void cleanup_ieee1394_nodemgr(void)
- {
- 	hpsb_unregister_highlevel(&nodemgr_highlevel);
--
-+	driver_unregister(&nodemgr_mid_layer_driver);
- 	class_unregister(&nodemgr_ud_class);
- 	class_unregister(&nodemgr_ne_class);
- }
+Yes, you're right.  I agree that getting rid of the dma.c middle layer
+is probably the right way to solve the performance issue.  Perhaps
+Kristian's new stack already does that.
 
-
--- 
-Stefan Richter
--=====-=-=== --=- --==-
-http://arcgraph.de/sr/
+-David
 
 
 
