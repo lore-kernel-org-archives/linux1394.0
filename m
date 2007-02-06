@@ -1,71 +1,111 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 9/11] Use atomic_t's for serial numbers.
-Date: Tue,  6 Feb 2007 14:49:38 -0500
-Message-Id: <1170791387717-git-send-email-krh@redhat.com>
-In-Reply-To: <11707913871565-git-send-email-krh@redhat.com>
-References: <1170791380180-git-send-email-krh@redhat.com>
-	<11707913851258-git-send-email-krh@redhat.com>
-	<11707913862039-git-send-email-krh@redhat.com>
-	<11707913862619-git-send-email-krh@redhat.com>
-	<1170791386371-git-send-email-krh@redhat.com>
-	<1170791386670-git-send-email-krh@redhat.com>
-	<1170791386847-git-send-email-krh@redhat.com>
-	<11707913871565-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+From: "Nicolas Turro" <Nicolas.Turro@inrialpes.fr>
+Subject: RE: raw1394 recv minimal example ?
+Date: Tue, 6 Feb 2007 17:38:32 +0100
+Message-ID: <20070206173832254.00000003272@rodal>
+In-Reply-To: <1170573008.26464.11.camel@PISCES.MIT.EDU>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: David Moore <dcm@MIT.EDU>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
+
+Hi David,
+
+I performed more extensive tests today (with longer acquisition sessions, r=
+eboots, rmod/modprobes, 2 different boards and 2 different cameras on the s=
+ame PC), and sofar, my bug has not reappeared !!!
+I re-packaged a fedora kernel rpm to include your patches, and i keep it pr=
+eciously :-)
+
+Nicolas
+
+-----Message d'origine-----
+De=A0: David Moore [mailto:dcm@MIT.EDU]=20
+Envoy=E9=A0: dimanche 4 f=E9vrier 2007 08:10
+=C0=A0: Nicolas Turro
+Cc=A0: linux1394-devel@lists.sourceforge.net; Robert Hailey; linux1394-user=
+@lists.sourceforge.net
+Objet=A0: RE: raw1394 recv minimal example ?
+
+Okay Nicolas, here is another patch to try.  I've tested this patch
+pretty extensively and it solves the blank capture problem for me.  It
+turns out there were two bugs I had to fix simultaneously before
+anything worked.  One of them wasn't even in the firewire stack.  Please
+let me know if it works for you.
+
+By the way, during my testing prior to the fix, I observed a kernel
+panic once during raw1394's iso receive functions.  This patch should
+fix that too.  In short, someone who meets both of these criteria might
+need this patch:
+
+1. Uses x86_64 on an Intel processor
+and
+2. Has more than about 3GB of RAM
+
+Thanks,
+
+David
+
+On Sat, 2007-02-03 at 03:09 -0500, David Moore wrote:
+> Nicolas,
+>
+> I found some bugs in video1394 that may be the cause of your black
+> screen problems with libdc1394.  Could you try the attached kernel
+> patch?  I generated the patch against 2.6.19 but it should apply cleanly
+> to any recent kernel since video1394 does not get changed much anymore.
+>
+> If this patch solves the problem for you, I would love to hear about it.
 
 
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
----
- drivers/firewire/fw-card.c   |    5 +++--
- drivers/firewire/fw-device.c |    5 +++--
- 2 files changed, 6 insertions(+), 4 deletions(-)
+--- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-03 21:20:34.000000000 -0=
+500
++++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-03 21:21:34.000000000 -0500
+@@ -750,7 +750,7 @@
+=20
+ 	for (i =3D 0; i < nelems; i++, sg++)
+ 		if (sg->dma_address !=3D SG_ENT_PHYS_ADDRESS(sg))
+-			sync_single(hwdev, (void *) sg->dma_address,
++			sync_single(hwdev, phys_to_virt (sg->dma_address),
+ 				    sg->dma_length, dir, target);
+ }
+=20
+--- linux-2.6.19.x86_64/drivers/ieee1394/video1394.c.orig	2007-02-03 01:38:=
+09.000000000 -0500
++++ linux-2.6.19.x86_64/drivers/ieee1394/video1394.c	2007-02-03 02:43:35.00=
+0000000 -0500
+@@ -489,6 +489,8 @@
+ 			reset_ir_status(d, i);
+ 			d->buffer_status[d->buffer_prg_assignment[i]] =3D VIDEO1394_BUFFER_READ=
+Y;
+ 			do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
++			dma_region_sync_for_cpu (&d->dma,
++				d->buffer_prg_assignment[i] * d->buf_size, d->buf_size);
+ 		}
+ 	}
+=20
+@@ -1094,6 +1096,8 @@
+ 			DBGMSG(ohci->host->id, "Starting iso transmit DMA ctx=3D%d",
+ 			       d->ctx);
+ 			put_timestamp(ohci, d, d->last_buffer);
++			dma_region_sync_for_device (&d->dma, v.buffer * d->buf_size,
++				d->buf_size);
+=20
+ 			/* Tell the controller where the first program is */
+ 			reg_write(ohci, d->cmdPtr,
+@@ -1109,6 +1113,9 @@
+ 				      "Waking up iso transmit dma ctx=3D%d",
+ 				      d->ctx);
+ 				put_timestamp(ohci, d, d->last_buffer);
++				dma_region_sync_for_device (&d->dma, v.buffer * d->buf_size,
++					d->buf_size);
++
+ 				reg_write(ohci, d->ctrlSet, 0x1000);
+ 			}
+ 		}
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index f785b10..543d77f 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -367,9 +367,10 @@ void
- fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
- 		   struct device *device)
- {
--	static int index;
-+	static atomic_t index = ATOMIC_INIT(0);
- 
--	card->index = index++;
-+	card->index = atomic_read(&index);
-+	atomic_inc(&index);
- 	card->driver = driver;
- 	card->device = device;
- 	card->current_tlabel = 0;
-diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
-index db7556c..cbac670 100644
---- a/drivers/firewire/fw-device.c
-+++ b/drivers/firewire/fw-device.c
-@@ -434,7 +434,7 @@ static void fw_device_shutdown(struct work_struct *work)
- 
- static void fw_device_init(struct work_struct *work)
- {
--	static int serial;
-+	static atomic_t serial = ATOMIC_INIT(0);
- 	struct fw_device *device =
- 		container_of(work, struct fw_device, work.work);
- 
-@@ -460,7 +460,8 @@ static void fw_device_init(struct work_struct *work)
- 	device->device.release = fw_device_release;
- 	device->device.parent = device->card->device;
- 	snprintf(device->device.bus_id, sizeof device->device.bus_id,
--		 "fw%d", serial++);
-+		 "fw%d", atomic_read(&serial));
-+	atomic_inc(&serial);
- 
- 	if (alloc_chrdev_region(&device->device.devt, 0, 1, "fw")) {
- 		fw_error("Failed to register char device region.\n");
--- 
-1.4.4.2
+
+
 
 
 
