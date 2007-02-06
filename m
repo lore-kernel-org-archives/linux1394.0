@@ -1,68 +1,74 @@
-Message-ID: <45C84399.70407@s5r6.in-berlin.de>
-Date: Tue, 06 Feb 2007 10:00:09 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Andi Kleen <ak@suse.de>
 Subject: Re: [PATCH] Missing critical phys_to_virt in lib/swiotlb.c
+Date: Tue, 6 Feb 2007 08:56:45 +0100
 References: <1170614380.26464.52.camel@PISCES.MIT.EDU>
 	<20070205133556.9b290d0a.akpm@linux-foundation.org>
-	<200702060856.45473.ak@suse.de>
-In-Reply-To: <200702060856.45473.ak@suse.de>
-Content-Type: text/plain; charset=ISO-8859-1
+In-Reply-To: <20070205133556.9b290d0a.akpm@linux-foundation.org>
+MIME-Version: 1.0
+Message-Id: <200702060856.45473.ak@suse.de>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andi Kleen <ak@suse.de>
-Cc: discuss@x86-64.org, linux-kernel <linux-kernel@vger.kernel.org>, Jan Beulich <jbeulich@novell.com>, David Moore <dcm@mit.edu>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Andrew Morton <akpm@linux-foundation.org>
+Cc: discuss@x86-64.org, David Moore <dcm@mit.edu>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>, Jan Beulich <jbeulich@novell.com>
 
-On 2/6/2007 8:56 AM, Andi Kleen wrote:
->> > From: David Moore <dcm@acm.org>
-...
->> > It fixes real crashes:
->> > http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
->> > http://qa.mandriva.com/show_bug.cgi?id=28224
->> > http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
->> > 
->> > --- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
->> > +++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
->> > @@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
->> >  
->> >  	for (i = 0; i < nelems; i++, sg++)
->> >  		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
->> > -			sync_single(hwdev, (void *) sg->dma_address,
->> > +			sync_single(hwdev, phys_to_virt(sg->dma_address),
->> >  				    sg->dma_length, dir, target);
->> >  }
-...
-> Sounds weird. If this really didn't work much more should be broken
-> (e.g. no cdroms/sound on Intel x86-64 boxes with >4GB)
-
-Yes, it's weird; e.g. it seems that reports of that on linux1394-user
-and -devel came in only recently. But I may have missed something.
-(OTOH, this bug was partially hidden for FireWire users because one of
-the relevant FireWire drivers was lacking respective _sync_sg calls.)
-
-> I'm a little sceptical. Perhaps the TV driver is doing something bogus
-> here? 
-
-sync_single() definitely wants a virtual address there. sg->dma_address
-is a physical address. The bug and the fix are obvious.
-
-Unfortunately an author of lib/swiotlb.c chose to call many variables
-holding *virtual* addresses "dma_addr". Note how that file at the same
-time contains variables like "dma_addr_t dma_handle". A recipe for disaster.
-
-> Also I haven't heard of this problem before at all and I'm sure I would
-> have if sounds/cdroms were broken.
+On Monday 05 February 2007 22:35, Andrew Morton wrote:
+> On Sun, 04 Feb 2007 13:39:40 -0500
+> David Moore <dcm@MIT.EDU> wrote:
 > 
-> Shouldn't be applied without further analysis.
+> > From: David Moore <dcm@acm.org>
+> > 
+> > Adds missing call to phys_to_virt() in the
+> > lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
+> > panic will always occur whenever a SWIOTLB bounce buffer from a
+> > scatter-gather list gets synced.
+> > 
+> > Signed-off-by: David Moore <dcm@acm.org>
+> > ---
+> > 
+> > This change was originally part of a larger patch by Jan Beulich, which
+> > was more extensive and doesn't look destined to make it into 2.6.20:
+> > http://kernel.org/pub/linux/kernel/people/akpm/patches/2.6/2.6.20-rc6/2.6.20-rc6-mm3/broken-out/ia64-swiotlb-bug-fixes.patch
+> > 
+> > However, considering the severity of this one-liner bug, I would like to
+> > request that this simplified patch make it into 2.6.20, despite how
+> > close we are to the final cut.  It fixes real crashes:
+> > http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
+> > http://qa.mandriva.com/show_bug.cgi?id=28224
+> > http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
+> > 
+> > --- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
+> > +++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
+> > @@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
+> >  
+> >  	for (i = 0; i < nelems; i++, sg++)
+> >  		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
+> > -			sync_single(hwdev, (void *) sg->dma_address,
+> > +			sync_single(hwdev, phys_to_virt(sg->dma_address),
+> >  				    sg->dma_length, dir, target);
+> >  }
+> >  
+> 
+> argh.  I didn't know that Jan's patches fixed crashes.  I thought they were
+> ia64-only things.
 
-Maybe some recent changes elsewhere cause more frequent use of
-swiotlb-driven bounce buffers? That should be verified.
+Sounds weird. If this really didn't work much more should be broken
+(e.g. no cdroms/sound on Intel x86-64 boxes with >4GB) 
+I'm a little sceptical. Perhaps the TV driver is doing something bogus
+here? 
 
-Or maybe people are deploying affected hardware more often now?
--- 
-Stefan Richter
--=====-=-=== --=- --==-
-http://arcgraph.de/sr/
+Also I haven't heard of this problem before at all and I'm sure I would
+have if sounds/cdroms were broken.
+
+Shouldn't be applied without further analysis.
+
+> Who maintains the swiotlb code?
+
+Nobody. But I hacked last on it.
+
+-Andi
 
 
 
