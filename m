@@ -1,137 +1,267 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 4/11] fw-sbp2: Do ORB timeout right.
-Date: Tue,  6 Feb 2007 14:49:33 -0500
-Message-Id: <11707913862619-git-send-email-krh@redhat.com>
-In-Reply-To: <11707913862039-git-send-email-krh@redhat.com>
+Subject: [PATCH 3/11] Implement proper transaction cancelation.
+Date: Tue,  6 Feb 2007 14:49:32 -0500
+Message-Id: <11707913862039-git-send-email-krh@redhat.com>
+In-Reply-To: <11707913851258-git-send-email-krh@redhat.com>
 References: <1170791380180-git-send-email-krh@redhat.com>
 	<11707913851258-git-send-email-krh@redhat.com>
-	<11707913862039-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-When a management ORB times out, either because the fw_transaction
-times out or when we don't get the status write, we need to properly
-cancel the entire operation.
+Drivers such as fw-sbp2 had no way to properly cancel in-progress
+transactions, which could leave a pending transaction or an unset
+packet in the low-level queues after kfree'ing the containing
+structure. fw_cancel_transaction() lets drivers cancel a submitted
+transaction.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-sbp2.c |   24 +++++++++++++++++++++---
- 1 files changed, 21 insertions(+), 3 deletions(-)
+ drivers/firewire/fw-card.c        |    7 +++++
+ drivers/firewire/fw-ohci.c        |   33 ++++++++++++++++++++++
+ drivers/firewire/fw-sbp2.c        |    3 ++
+ drivers/firewire/fw-transaction.c |   54 ++++++++++++++++++++++++++++++++-----
+ drivers/firewire/fw-transaction.h |    5 +++
+ 5 files changed, 95 insertions(+), 7 deletions(-)
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index bb13339..c196333 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -24,6 +24,7 @@
- #include <linux/device.h>
- #include <linux/scatterlist.h>
- #include <linux/dma-mapping.h>
-+#include <linux/timer.h>
- 
- #include <scsi/scsi.h>
- #include <scsi/scsi_cmnd.h>
-@@ -58,12 +59,16 @@ struct sbp2_device {
- 	int address_high;
- 	int generation;
- 
-+	/* Timer for flushing ORBs. */
-+	struct timer_list orb_timer;
-+
- 	struct work_struct work;
- 	struct Scsi_Host *scsi_host;
- };
- 
- #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
- #define SBP2_MAX_SECTORS		255	/* Max sectors supported */
-+#define SBP2_ORB_TIMEOUT		2000	/* Timeout in ms */
- 
- #define SBP2_ORB_NULL			0x80000000
- 
-@@ -327,6 +332,9 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
- 	list_add_tail(&orb->link, &sd->orb_list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
-+	mod_timer(&sd->orb_timer,
-+		  jiffies + DIV_ROUND_UP(SBP2_ORB_TIMEOUT * HZ, 1000));
-+
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
- 			node_id, generation,
- 			device->node->max_speed, offset,
-@@ -356,6 +364,13 @@ static void sbp2_cancel_orbs(struct fw_unit *unit)
- 	}
+diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
+index 7f5dc43..f785b10 100644
+--- a/drivers/firewire/fw-card.c
++++ b/drivers/firewire/fw-card.c
+@@ -475,6 +475,12 @@ dummy_send_response(struct fw_card *card, struct fw_packet *packet)
  }
  
-+static void orb_timer_callback(unsigned long data)
+ static int
++dummy_cancel_packet(struct fw_card *card, struct fw_packet *packet)
 +{
-+	struct sbp2_device *sd = (struct sbp2_device *)data;
-+
-+	sbp2_cancel_orbs(sd->unit);
++	return -ENOENT;
 +}
 +
- static void
- complete_management_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
++static int
+ dummy_enable_phys_dma(struct fw_card *card,
+ 		      int node_id, int generation)
  {
-@@ -374,7 +389,6 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 	struct fw_device *device = fw_device(unit->device.parent);
- 	struct sbp2_device *sd = unit->device.driver_data;
- 	struct sbp2_management_orb *orb;
--	unsigned long timeout;
- 	int retval = -ENOMEM;
+@@ -487,6 +493,7 @@ static struct fw_card_driver dummy_driver = {
+ 	.update_phy_reg  = dummy_update_phy_reg,
+ 	.set_config_rom  = dummy_set_config_rom,
+ 	.send_request    = dummy_send_request,
++	.cancel_packet   = dummy_cancel_packet,
+ 	.send_response   = dummy_send_response,
+ 	.enable_phys_dma = dummy_enable_phys_dma,
+ };
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 017d3d5..37291e6 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -79,6 +79,7 @@ struct at_context {
+ 	struct fw_ohci *ohci;
+ 	dma_addr_t descriptor_bus;
+ 	dma_addr_t buffer_bus;
++	struct fw_packet *current_packet;
  
- 	orb = kzalloc(sizeof *orb, GFP_ATOMIC);
-@@ -426,7 +440,7 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 	sbp2_send_orb(&orb->base, unit,
- 		      node_id, generation, sd->management_agent_address);
+ 	struct list_head list;
  
--	timeout = wait_for_completion_timeout(&orb->done, 10 * HZ);
-+	wait_for_completion(&orb->done);
+@@ -489,6 +490,7 @@ at_context_setup_packet(struct at_context *ctx, struct list_head *list)
+ 			  ctx->descriptor_bus | z);
+ 		reg_write(ctx->ohci, control_set(ctx->regs),
+ 			  CONTEXT_RUN | CONTEXT_WAKE);
++		ctx->current_packet = packet;
+ 	} else {
+ 		/* We dont return error codes from this function; all
+ 		 * transmission errors are reported through the
+@@ -524,6 +526,12 @@ static void at_context_tasklet(unsigned long data)
  
- 	/* FIXME: Handle bus reset race here. */
+ 	at_context_stop(ctx);
  
-@@ -437,7 +451,7 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 		goto out;
++	/* If the head of the list isn't the packet that just got
++	 * transmitted, the packet got cancelled before we finished
++	 * transmitting it. */
++	if (ctx->current_packet != packet)
++		goto skip_to_next;
++
+ 	if (packet->payload_length > 0) {
+ 		dma_unmap_single(ohci->card.device, packet->payload_bus,
+ 				 packet->payload_length, DMA_TO_DEVICE);
+@@ -564,6 +572,7 @@ static void at_context_tasklet(unsigned long data)
+ 	} else
+ 		complete_transmission(packet, evt - 16, &list);
+ 
++ skip_to_next:
+ 	/* If more packets are queued, set up the next one. */
+ 	if (!list_empty(&ctx->list))
+ 		at_context_setup_packet(ctx, &list);
+@@ -1012,6 +1021,29 @@ static void ohci_send_response(struct fw_card *card, struct fw_packet *packet)
+ 	at_context_transmit(&ohci->at_response_ctx, packet);
+ }
+ 
++static int ohci_cancel_packet(struct fw_card *card, struct fw_packet *packet)
++{
++	struct fw_ohci *ohci = fw_ohci(card);
++	LIST_HEAD(list);
++	unsigned long flags;
++
++	spin_lock_irqsave(&ohci->lock, flags);
++
++	if (packet->ack == 0) {
++		fw_notify("cancelling packet %p (header[0]=%08x)\n",
++			  packet, packet->header[0]);
++		
++		complete_transmission(packet, RCODE_CANCELLED, &list);
++	}
++
++	spin_unlock_irqrestore(&ohci->lock, flags);
++
++	do_packet_callbacks(ohci, &list);
++
++	/* Return success if we actually cancelled something. */
++	return list_empty(&list) ? -ENOENT : 0;
++}
++
+ static int
+ ohci_enable_phys_dma(struct fw_card *card, int node_id, int generation)
+ {
+@@ -1339,6 +1371,7 @@ static const struct fw_card_driver ohci_driver = {
+ 	.set_config_rom		= ohci_set_config_rom,
+ 	.send_request		= ohci_send_request,
+ 	.send_response		= ohci_send_response,
++	.cancel_packet		= ohci_cancel_packet,
+ 	.enable_phys_dma	= ohci_enable_phys_dma,
+ 
+ 	.allocate_iso_context	= ohci_allocate_iso_context,
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 54cad3a..bb13339 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -348,6 +348,9 @@ static void sbp2_cancel_orbs(struct fw_unit *unit)
+ 	spin_unlock_irqrestore(&device->card->lock, flags);
+ 
+ 	list_for_each_entry_safe(orb, next, &list, link) {
++		if (fw_cancel_transaction(device->card, &orb->t) == 0)
++			continue;
++
+ 		orb->rcode = RCODE_CANCELLED;
+ 		orb->callback(orb, NULL);
  	}
+diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
+index fb3b77e..5394569 100644
+--- a/drivers/firewire/fw-transaction.c
++++ b/drivers/firewire/fw-transaction.c
+@@ -59,20 +59,52 @@
+ #define phy_config_root_id(node_id)	((((node_id) & 0x3f) << 24) | (1 << 23))
+ #define phy_identifier(id)		((id) << 30)
  
--	if (timeout == 0) {
-+	if (orb->base.rcode == RCODE_CANCELLED) {
- 		fw_error("orb reply timed out, rcode=0x%02x\n",
- 			 orb->base.rcode);
- 		goto out;
-@@ -516,6 +530,7 @@ static int sbp2_probe(struct device *dev)
- 	unit->device.driver_data = sd;
- 	sd->unit = unit;
- 	INIT_LIST_HEAD(&sd->orb_list);
-+	setup_timer(&sd->orb_timer, orb_timer_callback, (unsigned long)sd);
+-static void
+-close_transaction(struct fw_transaction *t, struct fw_card *card, int rcode,
+-		  u32 * payload, size_t length)
++static int
++close_transaction(struct fw_transaction *transaction,
++		  struct fw_card *card, int rcode,
++		  u32 *payload, size_t length)
+ {
++	struct fw_transaction *t;
+ 	unsigned long flags;
  
- 	sd->address_handler.length = 0x100;
- 	sd->address_handler.address_callback = sbp2_status_write;
-@@ -583,6 +598,7 @@ static int sbp2_probe(struct device *dev)
- 	if (sbp2_send_management_orb(unit, node_id, generation,
- 				     SBP2_LOGIN_REQUEST, lun, &response) < 0) {
- 		fw_core_remove_address_handler(&sd->address_handler);
-+		del_timer_sync(&sd->orb_timer);
- 		kfree(sd);
- 		return -EBUSY;
- 	}
-@@ -618,6 +634,7 @@ static int sbp2_probe(struct device *dev)
- 					 SBP2_LOGOUT_REQUEST, sd->login_id,
- 					 NULL);
- 		fw_core_remove_address_handler(&sd->address_handler);
-+		del_timer_sync(&sd->orb_timer);
- 		kfree(sd);
- 		return retval;
- 	}
-@@ -634,6 +651,7 @@ static int sbp2_remove(struct device *dev)
- 				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
+ 	spin_lock_irqsave(&card->lock, flags);
+-	card->tlabel_mask &= ~(1 << t->tlabel);
+-	list_del(&t->link);
++	list_for_each_entry(t, &card->transaction_list, link) {
++		if (t == transaction) {
++			list_del(&t->link);
++			card->tlabel_mask &= ~(1 << t->tlabel);
++			break;
++		}
++	}
+ 	spin_unlock_irqrestore(&card->lock, flags);
  
- 	remove_scsi_devices(unit);
-+	del_timer_sync(&sd->orb_timer);
+-	t->callback(card, rcode, payload, length, t->callback_data);
++	if (&t->link != &card->transaction_list) {
++		t->callback(card, rcode, payload, length, t->callback_data);
++		return 0;
++	}
++
++	return -ENOENT;
+ }
  
- 	fw_core_remove_address_handler(&sd->address_handler);
- 	kfree(sd);
++/* Only valid for transactions that are potentially pending (ie have
++ * been sent). */
++int
++fw_cancel_transaction(struct fw_card *card,
++		      struct fw_transaction *transaction)
++{
++	/* Cancel the packet transmission if it's still queued.  That
++	 * will call the packet transmission callback which cancels
++	 * the transaction. */
++
++	if (card->driver->cancel_packet(card, &transaction->packet) == 0)
++		return 0;
++
++	/* If the request packet has already been sent, we need to see
++	 * if the transaction is still pending and remove it in that case. */
++
++	return close_transaction(transaction, card, RCODE_CANCELLED, NULL, 0);
++}
++EXPORT_SYMBOL(fw_cancel_transaction);
++
+ static void
+ transmit_complete_callback(struct fw_packet *packet,
+ 			   struct fw_card *card, int status)
+@@ -162,6 +194,7 @@ fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
+ 
+ 	packet->speed = speed;
+ 	packet->generation = generation;
++	packet->ack = 0;
+ }
+ 
+ /**
+@@ -298,8 +331,14 @@ void fw_flush_transactions(struct fw_card *card)
+ 	card->tlabel_mask = 0;
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
+-	list_for_each_entry_safe(t, next, &list, link)
++	list_for_each_entry_safe(t, next, &list, link) {
++		card->driver->cancel_packet(card, &t->packet);
++
++		/* At this point cancel_packet will never call the
++		 * transaction callback, since we just took all the
++		 * transactions out of the list.  So do it here.*/
+ 		t->callback(card, RCODE_CANCELLED, NULL, 0, t->callback_data);
++	}
+ }
+ 
+ static struct fw_address_handler *
+@@ -531,6 +570,7 @@ allocate_request(struct fw_packet *p)
+ 	request->response.speed = p->speed;
+ 	request->response.timestamp = t;
+ 	request->response.generation = p->generation;
++	request->response.ack = 0;
+ 	request->response.callback = free_response_callback;
+ 	request->ack = p->ack;
+ 	request->length = length;
+diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
+index 50ec2c6..8f0283c 100644
+--- a/drivers/firewire/fw-transaction.h
++++ b/drivers/firewire/fw-transaction.h
+@@ -391,6 +391,8 @@ struct fw_card_driver {
+ 
+ 	void (*send_request) (struct fw_card *card, struct fw_packet *packet);
+ 	void (*send_response) (struct fw_card *card, struct fw_packet *packet);
++	/* Calling cancel is valid once a packet has been submitted. */
++	int (*cancel_packet) (struct fw_card *card, struct fw_packet *packet);
+ 
+ 	/* Allow the specified node ID to do direct DMA out and in of
+ 	 * host memory.  The card will disable this for all node when
+@@ -421,6 +423,9 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
+ 		void *data, size_t length,
+ 		fw_transaction_callback_t callback, void *callback_data);
+ 
++int fw_cancel_transaction(struct fw_card *card,
++			  struct fw_transaction *transaction);
++
+ void fw_flush_transactions(struct fw_card *card);
+ 
+ void fw_send_phy_config(struct fw_card *card,
 -- 
 1.4.4.2
 
