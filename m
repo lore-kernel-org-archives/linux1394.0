@@ -1,26 +1,37 @@
-Message-ID: <e6babb600702051704s31cf24a5x425c9595b2266fdf@mail.gmail.com>
-Date: Mon, 5 Feb 2007 18:04:08 -0700
-From: "Robert Crocombe" <rcrocomb@gmail.com>
+Date: Tue, 6 Feb 2007 01:48:25 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: ohci1394 broke 2.6.19 -> 2.6.20-rc1
 In-Reply-To: <tkrat.f2510ec744e6b5c8@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <tkrat.064c609db01a3918@s5r6.in-berlin.de>
 References: <e6babb600702051521l4a08eb2dw2a7f423fd0d7edd7@mail.gmail.com>
 	<tkrat.c39467d7194502c4@s5r6.in-berlin.de>
 	<tkrat.f2510ec744e6b5c8@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Robert Crocombe <rcrocomb@gmail.com>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
 
-On 2/5/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> It's my oversight, see patch.
+I wrote:
+> @@ -1132,6 +1132,7 @@ static int __init ieee1394_init(void)
+>  		}
+>  	}
+>  
+> +	ret = driver_register(&nodemgr_mid_layer_driver);
+>  	ret = class_register(&hpsb_host_class);
+>  	if (ret < 0)
+>  		goto release_all_bus;
 
-Yes, this fixes things.  Thanks!
-
+I think I make that a
+	WARN_ON(driver_register(&nodemgr_mid_layer_driver));
 -- 
-Robert Crocombe
+Stefan Richter
+-=====-=-=== --=- --==-
+http://arcgraph.de/sr/
+
+
 
 
 
