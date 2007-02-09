@@ -1,54 +1,35 @@
-Date: Sat, 10 Feb 2007 00:40:17 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [stable patch 2.6.20 1/3] Missing critical phys_to_virt in
-	lib/swiotlb.c
-Message-ID: <tkrat.3758c666718465a8@s5r6.in-berlin.de>
+Message-ID: <59ad55d30702090856o2a3d93e4y552b4bcb42f55e26@mail.gmail.com>
+Date: Fri, 9 Feb 2007 11:56:10 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH update] ieee1394: video1394: DMA fix
+In-Reply-To: <1171039959.3692.4.camel@PISCES.MIT.EDU>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+References: <20070202183848640.00000003564@rodal>
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>
+	<45C5A5C2.3000703@s5r6.in-berlin.de>
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>
+	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>
+	<1170724466.4212.6.camel@PISCES.MIT.EDU>
+	<45C8FBCE.3010404@s5r6.in-berlin.de>
+	<59ad55d30702090830r25561867i5403f5cc44a2f85b@mail.gmail.com>
+	<1171039959.3692.4.camel@PISCES.MIT.EDU>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stable@kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: David Moore <dcm@mit.edu>
+Cc: Nicolas Turro <Nicolas.Turro@inrialpes.fr>, Stefan Richter <stefanr@s5r6.in-berlin.de>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Robert Hailey <robert@cmediacorp.com>, "linux1394-user@lists.sourceforge.net" <linux1394-user@lists.sourceforge.net>
 
-Date: Sun, 04 Feb 2007 13:39:40 -0500
-From: David Moore <dcm@acm.org>
+On 2/9/07, David Moore <dcm@mit.edu> wrote:
+> Sounds perfect Kristian.  If you haven't already, don't forget to use
+> GFP_DMA32 in your call to alloc_page() so that we avoid bounce buffers
+> on x86_64.
 
-Adds missing call to phys_to_virt() in the
-lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
-panic will always occur whenever a SWIOTLB bounce buffer from a
-scatter-gather list gets synced.
+Yup, got that.
 
-Signed-off-by: David Moore <dcm@acm.org>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-This is a fraction of patch "[IA64] swiotlb bug fixes" in 2.6.20-git#,
-commit cde14bbfb3aa79b479db35bd29e6c083513d8614.  Unlike its heading
-suggests, it is also important for EM64T.
-
-Example crashes caused by swiotlb_sync_sg:
-http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
-http://qa.mandriva.com/show_bug.cgi?id=28224
-http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
-
---- linux-2.6.20.orig/lib/swiotlb.c	2007-02-04 13:18:41.000000000 -0500
-+++ linux-2.6.20/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
-@@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
- 
- 	for (i = 0; i < nelems; i++, sg++)
- 		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
--			sync_single(hwdev, (void *) sg->dma_address,
-+			sync_single(hwdev, phys_to_virt(sg->dma_address),
- 				    sg->dma_length, dir, target);
- }
- 
-
--- 
-Stefan Richter
--=====-=-=== --=- -=-=-
-http://arcgraph.de/sr/
-
+Kristian
 
 
 
