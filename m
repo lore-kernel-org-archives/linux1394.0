@@ -1,9 +1,8 @@
-Date: Sat, 10 Feb 2007 00:41:28 +0100 (CET)
+Date: Sat, 10 Feb 2007 00:40:17 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [stable patch 2.6.20 2/3] ieee1394: video1394: DMA fix
-In-Reply-To: <tkrat.3758c666718465a8@s5r6.in-berlin.de>
-Message-ID: <tkrat.c5f99af899e152d1@s5r6.in-berlin.de>
-References: <tkrat.3758c666718465a8@s5r6.in-berlin.de>
+Subject: [stable patch 2.6.20 1/3] Missing critical phys_to_virt in
+	lib/swiotlb.c
+Message-ID: <tkrat.3758c666718465a8@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,56 +11,38 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stable@kernel.org
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Date: Sat, 03 Feb 2007 03:09:09 -0500
+Date: Sun, 04 Feb 2007 13:39:40 -0500
 From: David Moore <dcm@acm.org>
 
-This together with the phys_to_virt fix in lib/swiotlb.c::swiotlb_sync_sg
-fixes video1394 DMA on machines with DMA bounce buffers, especially Intel
-x86-64 machines with > 3GB RAM.
+Adds missing call to phys_to_virt() in the
+lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
+panic will always occur whenever a SWIOTLB bounce buffer from a
+scatter-gather list gets synced.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Signed-off-by: David Moore <dcm@acm.org>
-Tested-by: Nicolas Turro <Nicolas.Turro@inrialpes.fr>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/video1394.c |    8 ++++++++
- 1 file changed, 8 insertions(+)
 
-same as commit a5782010b4e75cba571357efaa27df22a89427c2 in linux-2.6.20-git#
+This is a fraction of patch "[IA64] swiotlb bug fixes" in 2.6.20-git#,
+commit cde14bbfb3aa79b479db35bd29e6c083513d8614.  Unlike its heading
+suggests, it is also important for EM64T.
 
-Index: linux-2.6.20/drivers/ieee1394/video1394.c
-===================================================================
---- linux-2.6.20.orig/drivers/ieee1394/video1394.c
-+++ linux-2.6.20/drivers/ieee1394/video1394.c
-@@ -489,6 +489,9 @@ static void wakeup_dma_ir_ctx(unsigned l
- 			reset_ir_status(d, i);
- 			d->buffer_status[d->buffer_prg_assignment[i]] = VIDEO1394_BUFFER_READY;
- 			do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
-+			dma_region_sync_for_cpu(&d->dma,
-+				d->buffer_prg_assignment[i] * d->buf_size,
-+				d->buf_size);
- 		}
- 	}
+Example crashes caused by swiotlb_sync_sg:
+http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
+http://qa.mandriva.com/show_bug.cgi?id=28224
+http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
+
+--- linux-2.6.20.orig/lib/swiotlb.c	2007-02-04 13:18:41.000000000 -0500
++++ linux-2.6.20/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
+@@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
  
-@@ -1096,6 +1099,8 @@ static long video1394_ioctl(struct file 
- 			DBGMSG(ohci->host->id, "Starting iso transmit DMA ctx=%d",
- 			       d->ctx);
- 			put_timestamp(ohci, d, d->last_buffer);
-+			dma_region_sync_for_device(&d->dma,
-+				v.buffer * d->buf_size, d->buf_size);
+ 	for (i = 0; i < nelems; i++, sg++)
+ 		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
+-			sync_single(hwdev, (void *) sg->dma_address,
++			sync_single(hwdev, phys_to_virt(sg->dma_address),
+ 				    sg->dma_length, dir, target);
+ }
  
- 			/* Tell the controller where the first program is */
- 			reg_write(ohci, d->cmdPtr,
-@@ -1111,6 +1116,9 @@ static long video1394_ioctl(struct file 
- 				      "Waking up iso transmit dma ctx=%d",
- 				      d->ctx);
- 				put_timestamp(ohci, d, d->last_buffer);
-+				dma_region_sync_for_device(&d->dma,
-+					v.buffer * d->buf_size, d->buf_size);
-+
- 				reg_write(ohci, d->ctrlSet, 0x1000);
- 			}
- 		}
-
 
 -- 
 Stefan Richter
