@@ -1,51 +1,67 @@
-Message-ID: <45CE19F3.2070603@s5r6.in-berlin.de>
-Date: Sat, 10 Feb 2007 20:16:03 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Arnd Bergmann <arnd@arndb.de>
+Subject: Re: compat_ioctl (was [PATCH update] ieee1394: cycle timer read
+	extension for raw1394/libraw1394)
+Date: Sat, 10 Feb 2007 16:47:56 +0100
+References: <45BA5CFD.6070900@joow.be>
+	<tkrat.e06f68103e99e517@s5r6.in-berlin.de>
+	<45CDD490.2020004@s5r6.in-berlin.de>
+In-Reply-To: <45CDD490.2020004@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: remote debugging via FireWire
-References: <200702101242.48467.ak@suse.de>
-	<200702101502.59431.ak@suse.de>	<45CDE14C.4040203@s5r6.in-berlin.de>
-	<200702101641.36239.ak@suse.de>
-In-Reply-To: <200702101641.36239.ak@suse.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Message-Id: <200702101647.59339.arnd@arndb.de>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andi Kleen <ak@suse.de>
-Cc: Bernhard Kaindl <bk@suse.de>, discuss@x86-64.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Pieter Palmers <pieterp@joow.be>, Dan Dennedy <dan@dennedy.org>
 
-[ohci1394_early]
+On Saturday 10 February 2007 15:20, Stefan Richter wrote:
+>=20
+> I wrote on 2007-02-03:
+> > +#define RAW1394_IOC_GET_CYCLE_TIMER=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0\
+> > +=A0=A0=A0=A0=A0_IOR ('#', 0x30, struct raw1394_cycle_timer)
+> ...
+> > +/* argument to RAW1394_IOC_GET_CYCLE_TIMER ioctl */
+> > +struct raw1394_cycle_timer {
+> > +=A0=A0=A0=A0=A0/* contents of Isochronous Cycle Timer register,
+> > +=A0=A0=A0=A0=A0 =A0 as in OHCI 1.1 clause 5.13 (also with non-OHCI hos=
+ts) */
+> > +=A0=A0=A0=A0=A0__u32 cycle_timer;
+> > +
+> > +=A0=A0=A0=A0=A0/* local time in microseconds since Epoch,
+> > +=A0=A0=A0=A0=A0 =A0 simultaneously read with cycle timer */
+> > +=A0=A0=A0=A0=A0__u64 local_time;
+> > +};
+> > =A0#endif /* IEEE1394_RAW1394_H */
+>=20
+> Hmm, is this struct padded on 64bit platforms?
+> If so, would
+> =A0=A0=A0=A0=A0=A0=A0=A0struct raw1394_cycle_timer {
+> =A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0__u64 local_time;
+> =A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0__u32 cycle_timer;
+> =A0=A0=A0=A0=A0=A0=A0=A0};
+> be padded too?
 
-Some remarks to the September 2006 version at
-http://www.suse.de/~bk/firewire/ :
+If one of these two is padded on a given CPU, the other one is as well,
+because the structure alignment is defined as the maximum alignment
+of one of its members (this is needed so that arrays work).
 
-  - Seems its .remove won't work properly if more than one OHCI-1394
-    controller is installed.  And it's .probe isn't reentrant, but that
-    might be less of a problem.
-  - Its functionality will be lost if there is a FireWire bus reset,
-    e.g. when something is plugged in or out.  To keep physical DMA
-    alive, an interrupt handler had to be installed which writes ~0
-    to OHCI1394_PhyReqFilter{Hi,Lo}Set.  Can interrupt handlers be
-    registered in an early setup stage?
-  - There might be some register accesses in the setup which could be
-    omitted; I'd have to look this up.
-  - Could be optimized to not use ohci1394.h::struct ti_ohci.
-  - PCI_CLASS_FIREWIRE_OHCI can be replaced by
-    include/linux/pci_ids.h::PCI_CLASS_SERIAL_FIREWIRE_OHCI which
-    was newly added in 2.6.20-git#.
-  - I suppose .probe should check for PCI_CLASS_SERIAL_FIREWIRE_OHCI
-    instead of PCI_CLASS_SERIAL_FIREWIRE.
-  - How about dropping support for configuring this as module, to
-    simplify the code?  Unless this would interfere with ohci1394; and
-    it probably would if there was an interrupt handler...
-  - "depends on X86_64" is missing in Kconfig.
-  - Maybe put it into arch/x86_64/drivers/ instead of drivers/ieee1394?
-  - Plus what I mentioned earlier in the thread.
+Both are padded on all 64 bit architectures that Linux runs on, but
+on x86, you get the extra twist that the 32 bit version does not
+have padding. To express the right structure for compat mode, you=20
+need something like
 
-I could send code to address some of this at next weekend or later.
--- 
-Stefan Richter
--=====-=-=== --=- -=-=-
-http://arcgraph.de/sr/
+#ifdef __x86_64__
+typedef u64 compat_u64 __attribute__((packed, aligned(4)));
+#else
+typedef u64 compat_u64;
+#endif
+struct raw1394_cycle_timer {
+        compat_u64 local_time;
+        u32 cycle_timer;
+};
+
+	Arnd <><
 
 
 
