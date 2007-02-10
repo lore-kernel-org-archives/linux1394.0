@@ -1,46 +1,52 @@
-Message-ID: <45CDD490.2020004@s5r6.in-berlin.de>
-Date: Sat, 10 Feb 2007 15:20:00 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Andi Kleen <ak@suse.de>
+Subject: Re: remote debugging via FireWire (was What will be in the x86-64/x86
+	2.6.21 merge)
+Date: Sat, 10 Feb 2007 15:02:59 +0100
+References: <200702101242.48467.ak@suse.de>
+	<45CDCDCD.5000609@s5r6.in-berlin.de>
+In-Reply-To: <45CDCDCD.5000609@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: compat_ioctl (was [PATCH update] ieee1394: cycle timer read extension
-	for raw1394/libraw1394)
-References: <45BA5CFD.6070900@joow.be> <45BB27AF.7030007@s5r6.in-berlin.de>
-	<45BB2D67.7030608@joow.be> <45BB4A33.4070206@s5r6.in-berlin.de>
-	<tkrat.e06f68103e99e517@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.e06f68103e99e517@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-Id: <200702101502.59431.ak@suse.de>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Bernhard Kaindl <bk@suse.de>, discuss@x86-64.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2007-02-03:
-> +#define RAW1394_IOC_GET_CYCLE_TIMER		\
-> +	_IOR ('#', 0x30, struct raw1394_cycle_timer)
-...
-> +/* argument to RAW1394_IOC_GET_CYCLE_TIMER ioctl */
-> +struct raw1394_cycle_timer {
-> +	/* contents of Isochronous Cycle Timer register,
-> +	   as in OHCI 1.1 clause 5.13 (also with non-OHCI hosts) */
-> +	__u32 cycle_timer;
-> +
-> +	/* local time in microseconds since Epoch,
-> +	   simultaneously read with cycle timer */
-> +	__u64 local_time;
-> +};
->  #endif /* IEEE1394_RAW1394_H */
+On Saturday 10 February 2007 14:51, Stefan Richter wrote:
+> Andi Kleen wrote at LKML:
+> ...
+> > Not likely to make .21:
+> ...
+> > - Early firewire support for firescope at early boot
+> ...
+> 
+> Was it seen in canonical patch format on a mailinglist before?
 
-Hmm, is this struct padded on 64bit platforms?
-If so, would
-	struct raw1394_cycle_timer {
-		__u64 local_time;
-		__u32 cycle_timer;
-	};
-be padded too?
--- 
-Stefan Richter
--=====-=-=== --=- -=-=-
-http://arcgraph.de/sr/
+Don't know.
+
+> Is it Bernhard Kaindl's ohci1394_early?
+> http://www.suse.de/~bk/firewire/
+
+Yes.
+> 
+> Would be good to put this on the usual patch-submission road in order to
+> prep it for 2.6.22. Could be handled via linux1394-2.6.git, although a
+> different channel where the actual users of this facility watch would
+> IMO be more appropriate.
+
+It's more related to arch code than firewire, so I thought i would
+handle it. But you can too if you want. It definitely needs much
+more review anyways.
+
+> A mostly unrelated note: A simple to set up remote-dmesg utility would
+> be nice to have on the terminal side.
+
+ftp://ftp.firstfloor.org/pub/ak/firescope/
+
+-Andi
 
 
 
