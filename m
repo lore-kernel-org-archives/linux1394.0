@@ -1,40 +1,39 @@
-Date: Sat, 10 Feb 2007 22:06:18 +0100 (CET)
+Message-ID: <45CE2AE5.2070601@s5r6.in-berlin.de>
+Date: Sat, 10 Feb 2007 21:28:21 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/2] ieee1394: fix another deadlock in nodemgr
-Message-ID: <tkrat.0585a7d0f7907f9f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Subject: Re: fw_iso_buffer (was Re: [PATCH update] ieee1394: video1394: DMA
+	fix)
+References: <20070202183848640.00000003564@rodal>	
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>	
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>	
+	<45C5A5C2.3000703@s5r6.in-berlin.de>	
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>	
+	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>	
+	<1170724466.4212.6.camel@PISCES.MIT.EDU>	
+	<45C8FBCE.3010404@s5r6.in-berlin.de>	
+	<59ad55d30702090830r25561867i5403f5cc44a2f85b@mail.gmail.com>	
+	<45CDBA1B.1090107@s5r6.in-berlin.de>
+	<59ad55d30702101152k44bde0t46ab4f261d0d8a18@mail.gmail.com>
+In-Reply-To: <59ad55d30702101152k44bde0t46ab4f261d0d8a18@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-A "modprobe ohci1394; sleep 1.5; modprobe -r ohci1394" could get stuck
-in uninterruptible state, especially if an external node was connected.
-http://bugzilla.kernel.org/show_bug.cgi?id=7792
+Kristian Høgsberg wrote:
+> Another thing was that I don't want to have
+> to to dma_sync_sg_for_cpu for a megabyte sized fw_iso_buffer when I've
+> only received a page or two of data, but I guess I can just pass the
+> sg elements in question to that function.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c	2007-02-06 21:55:36.000000000 +0100
-+++ linux/drivers/ieee1394/nodemgr.c	2007-02-10 21:17:43.000000000 +0100
-@@ -1681,7 +1681,8 @@ static int nodemgr_host_thread(void *__h
- 	for (;;) {
- 		/* Sleep until next bus reset */
- 		set_current_state(TASK_INTERRUPTIBLE);
--		if (get_hpsb_generation(host) == generation)
-+		if (get_hpsb_generation(host) == generation &&
-+		    !kthread_should_stop())
- 			schedule();
- 		__set_current_state(TASK_RUNNING);
- 
-
+It's probably one of those things that has to be coded in order to see
+if it's worth it.
 -- 
 Stefan Richter
 -=====-=-=== --=- -=-=-
 http://arcgraph.de/sr/
-
 
 
 
