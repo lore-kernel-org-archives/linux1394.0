@@ -1,39 +1,69 @@
-Message-ID: <45CE2AE5.2070601@s5r6.in-berlin.de>
-Date: Sat, 10 Feb 2007 21:28:21 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30702101152k44bde0t46ab4f261d0d8a18@mail.gmail.com>
+Date: Sat, 10 Feb 2007 14:52:01 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: fw_iso_buffer (was Re: [PATCH update] ieee1394: video1394: DMA
 	fix)
-References: <20070202183848640.00000003564@rodal>	
-	<1170490150.19711.3.camel@PISCES.MIT.EDU>	
-	<1170573008.26464.11.camel@PISCES.MIT.EDU>	
-	<45C5A5C2.3000703@s5r6.in-berlin.de>	
-	<1170606585.26464.24.camel@PISCES.MIT.EDU>	
-	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>	
-	<1170724466.4212.6.camel@PISCES.MIT.EDU>	
-	<45C8FBCE.3010404@s5r6.in-berlin.de>	
-	<59ad55d30702090830r25561867i5403f5cc44a2f85b@mail.gmail.com>	
+In-Reply-To: <45CDBA1B.1090107@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <20070202183848640.00000003564@rodal>
+	<1170490150.19711.3.camel@PISCES.MIT.EDU>
+	<1170573008.26464.11.camel@PISCES.MIT.EDU>
+	<45C5A5C2.3000703@s5r6.in-berlin.de>
+	<1170606585.26464.24.camel@PISCES.MIT.EDU>
+	<tkrat.4018fc502b0b05aa@s5r6.in-berlin.de>
+	<1170724466.4212.6.camel@PISCES.MIT.EDU>
+	<45C8FBCE.3010404@s5r6.in-berlin.de>
+	<59ad55d30702090830r25561867i5403f5cc44a2f85b@mail.gmail.com>
 	<45CDBA1B.1090107@s5r6.in-berlin.de>
-	<59ad55d30702101152k44bde0t46ab4f261d0d8a18@mail.gmail.com>
-In-Reply-To: <59ad55d30702101152k44bde0t46ab4f261d0d8a18@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Kristian Høgsberg wrote:
-> Another thing was that I don't want to have
-> to to dma_sync_sg_for_cpu for a megabyte sized fw_iso_buffer when I've
-> only received a page or two of data, but I guess I can just pass the
-> sg elements in question to that function.
-
-It's probably one of those things that has to be coded in order to see
-if it's worth it.
--- 
-Stefan Richter
--=====-=-=== --=- -=-=-
-http://arcgraph.de/sr/
-
+T24gMi8xMC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IChkcm9wcGVkIGEgbG90IG9mIENjJ3MsIGhvcGUgaXQncyBPSykKPgo+IEtyaXN0aWFu
+IEjDuGdzYmVyZyB3cm90ZToKPiAuLi4KPiA+IEF0IHRoZSBjb3JlIG9mIHRoZSBpc28gY29kZSBp
+cyBzdHJ1Y3QgZndfaXNvX2J1ZmZlcjoKPiA+Cj4gPiAgc3RydWN0IGZ3X2lzb19idWZmZXIgewo+
+ID4gICAgICAgICAgZW51bSBkbWFfZGF0YV9kaXJlY3Rpb24gZGlyZWN0aW9uOwo+ID4gICAgICAg
+ICAgc3RydWN0IHBhZ2UgKipwYWdlczsKPiA+ICAgICAgICAgIGludCBwYWdlX2NvdW50Owo+ID4g
+IH07Cj4gPgo+ID4gVGhpcyBpcyBiYXNpY2FsbHkganVzdCBhbiBhcnJheSBvZiBwYWdlcywgbWFw
+cGVkIGZvciBETUEgaW4gdGhlCj4gPiBkaXJlY3Rpb24gaW5kaWNhdGVkLiAgSW5zaWRlIHRoZSBr
+ZXJuZWwsIHdoZW4geW91IHF1ZXVlIHVwIGlzbwo+ID4gcGFja2V0cywgdGhlIHBhY2tldHMgY2Fu
+IHNwZWNpZnkgdGhhdCBwYXJ0IG9yIGFsbCBvZiB0aGUgcGF5bG9hZCBjb21lcwo+ID4gZnJvbSBh
+biBmd19pc29fYnVmZmVyLgo+IC4uLgo+ID4gQXMgZm9yIERNQSBzeW5jaW5nLCBJIGV4cGVjdCB0
+byBvbmx5IHN5bmMgdGhlIHBhZ2VzIHRoYXQgSSBhY3R1YWxseQo+ID4gbmVlZCB0byB0b3VjaC4g
+IEZvciBleGFtcGxlLCBpbiB0aGUgY2FsbGJhY2sgdG8gaGFuZGxlIHJlY2VpdmUKPiA+IHBhY2tl
+dHMsIEkgc3luYyB0aGUgYXJlYSB0aGF0IGhvbGQgbmV3IGRhdGEganVzdCBiZWZvcmUgbm90aWZ5
+aW5nIHVzZXIKPiA+IHNwYWNlLgo+IC4uLgo+Cj4gSXQgbWlnaHQgYmUgcHJlbWF0dXJlIHRvIGRp
+c2N1c3MgdGhpcyBiZWZvcmUgeW91IGFyZSByZWFkeSB0byBwb3N0IGNvZGUsCj4gYnV0Li4uIEFG
+QUlVIGEgc3RydWN0IGZ3X2lzb19idWZmZXIgZm9vIGxvb2tzIGxpa2UgYQoKTm8sIHRoYXQncyBm
+aW5lLCBtYXliZSB0aGF0J2xsIHN0b3AgbWUgZnJvbSBnb2luZyBkb3duIGEgZGVhZCBlbmQuICBJ
+CnB1c2hlZCBhIHdvcmstaW4tcHJvZ3Jlc3MgdG8gdGhlIGJyYW5jaCAnaXNvLWJyYW5jaCcgb24g
+bXkgZnJlZWRlc2t0b3AKcmVwbzoKCmh0dHA6Ly9naXR3ZWIuZnJlZWRlc2t0b3Aub3JnLz9wPXVz
+ZXJzL2tyaC9saW51eC0yLjYuZ2l0O2E9c2hvcnRsb2c7aD1pc28tcmVjZWl2ZQoKSSBtaWdodCB1
+bmRvIHRob3NlIGNvbW1pdCBvciBzb21ldGhpbmcsIHNvIHRoZSBicmFuY2ggbWF5IG5vdApmYXN0
+LWZvcndhcmQgaWYgeW91IHB1bGwgZnJvbSBpdC4gIEFuZCB0aGUgdGlwIG9mIHRoZSBpc28tcmVj
+ZWl2ZQpicmFuY2ggaXMgc3RpbGwganVzdCB3b3JrIGluIHByb2dyZXNzLgoKPiAgICAgICAgIHN0
+cnVjdCB7Cj4gICAgICAgICAgICAgICAgIGVudW0gZG1hX2RhdGFfZGlyZWN0aW9uIGRpcmVjdGlv
+bjsKPiAgICAgICAgICAgICAgICAgc3RydWN0IHNjYXR0ZXJsaXN0ICplbGVtZW50Owo+ICAgICAg
+ICAgICAgICAgICBpbnQgZWxlbWVudF9jb3VudDsKPiAgICAgICAgIH0gYmFyOwo+IHdpdGgKPiAg
+IGJhci5kaXJlY3Rpb24gPT0gZm9vLmRpcmVjdGlvbgo+ICAgYmFyLmVsZW1lbnRfY291bnQgPT0g
+Zm9vLnBhZ2VfY291bnQKPiAgIGJhci5lbGVtZW50W2ldLm9mZnNldCA9PSAwCj4gICBiYXIuZWxl
+bWVudFtpXS5sZW5ndGggPT0gUEFHRV9TSVpFCj4gICBiYXIuZWxlbWVudFtpXS5kbWFfYWRkcmVz
+cyA9PSB1bmtub3duCj4gZm9yIGFsbCBpID0gMC4ucGFnZV9jb3VudC4KPgo+IERpZCB5b3UgY29u
+c2lkZXIgdXNpbmcgc2NhdHRlcmxpc3RzIGluc3RlYWQgb2YgcGxhaW4gbGlzdHMgb2YgcGFnZXM/
+CgpJIGRpZCwgYnV0IGRlY2lkZWQgYWdhaW5zdCBpdCBvbiB0aGUgYmFzaXMgdGhhdCBqdXN0IGEg
+bGlzdCBvZiBwYWdlcwppcyBhIG1vcmUgY29tcGFjdCByZXByZXNlbnRhdGlvbjsgSSBoYXZlIG5v
+IHVzZSBmb3IgdGhlIGxlbmd0aCBhbmQKb2Zmc2V0IGZpZWxkcy4gIEJ1dCB0YWtpbmcgYSBzZWNv
+bmQgbG9vayBhdCBzdHJ1Y3Qgc2NhdHRlcmxpc3QsIEknbQp0aGlua2luZyB0aGF0IGl0J3Mgbm90
+IHNvIGJhZCBhZnRlciBhbGwsIGFuZCBpdCdzIGEgZ29vZCBwaWVjZSBvZgppbmZyYXN0cnVjdHVy
+ZSB0byByZXVzZS4gIEFub3RoZXIgdGhpbmcgd2FzIHRoYXQgSSBkb24ndCB3YW50IHRvIGhhdmUK
+dG8gdG8gZG1hX3N5bmNfc2dfZm9yX2NwdSBmb3IgYSBtZWdhYnl0ZSBzaXplZCBmd19pc29fYnVm
+ZmVyIHdoZW4gSSd2ZQpvbmx5IHJlY2VpdmVkIGEgcGFnZSBvciB0d28gb2YgZGF0YSwgYnV0IEkg
+Z3Vlc3MgSSBjYW4ganVzdCBwYXNzIHRoZQpzZyBlbGVtZW50cyBpbiBxdWVzdGlvbiB0byB0aGF0
+IGZ1bmN0aW9uLgoKS3Jpc3RpYW4K
 
 
