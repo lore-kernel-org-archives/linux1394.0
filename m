@@ -1,13 +1,13 @@
 From: Dan Dennedy <dan@dennedy.org>
 Subject: Re: [libraw1394 PATCH update] cycle timer read extension for
 	libraw1394
-Date: Tue, 13 Feb 2007 21:54:42 -0800
+Date: Mon, 12 Feb 2007 22:44:36 -0800
 References: <45BA5CFD.6070900@joow.be>
 	<tkrat.3d8a1eb382fd87d0@s5r6.in-berlin.de>
 	<45CF28B2.1040300@joow.be>
 In-Reply-To: <45CF28B2.1040300@joow.be>
 MIME-Version: 1.0
-Message-Id: <200702132154.43180.dan@dennedy.org>
+Message-Id: <200702122244.36981.dan@dennedy.org>
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
@@ -34,9 +34,10 @@ On Sunday 11 February 2007 06:31, Pieter Palmers wrote:
 >
 > > The patches were also uploaded to
 > > http://bugzilla.kernel.org/show_bug.cgi?id=7773
+> >
 
-The libraw1394 patch has been applied to subversion. I did not increment the 
-kernel raw1394 protocol version. I did appropriately set libtool versions.
+Did you guys receive my comments in the bug? I am not sure if it is mailing 
+when comments are added.
 
 
 
