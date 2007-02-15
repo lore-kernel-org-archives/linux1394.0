@@ -1,48 +1,57 @@
-Message-ID: <45D4885C.2070501@s5r6.in-berlin.de>
-Date: Thu, 15 Feb 2007 17:20:44 +0100
+Message-ID: <45D485B8.7000704@s5r6.in-berlin.de>
+Date: Thu, 15 Feb 2007 17:09:28 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [libraw1394 PATCH update] cycle timer read extension for
-	libraw1394
-References: <45BA5CFD.6070900@joow.be> <45D3A8D0.2090308@s5r6.in-berlin.de>
-	<45D3ABCA.50500@s5r6.in-berlin.de>
-	<200702142000.37227.dan@dennedy.org>
-In-Reply-To: <200702142000.37227.dan@dennedy.org>
+Subject: Re: ohci1394: Howto getting isochronous receive to work with 1394b
+	(fw800)?
+References: <45D46B1D.6020003@jenoptik.com>
+In-Reply-To: <45D46B1D.6020003@jenoptik.com>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Christian Steineck <christian.steineck@jenoptik.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> We can come up with scenarios for future versions of libraw1394, but the issue 
-> I raise is about backwards compatibility. If there is a meaningful failure on 
-> affected individual functions (EINVAL on missing ioctl), then does it make 
-> sense to require a newer kernel version? And if we decide this kernel raw1394  
-> change does not require a new lib version, then why change anything at all  
-> in this area?
+> Can someone help me with this issue. Why is there a 
+> maximum packet size of PAGE_SIZE (4KB) and what must be done to break 
+> this limitation.
 
-I definitely did not intend to raise the bar concerning kernel--library
-compatibility. I merely didn't realize what it takes to do an API
-version bump.
+Would you enter this as a bug at bugzilla.kernel.org? Thanks.
 
-*If* we raised the API version to 5 for this one new ioctl, then
-libraw1394 on version 3, 4, or 5 should be able to work with kernels on
-any of the API versions 3, 4, or 5. Just as it is true today for 3 or 4
-on one side and any of 3 or 4 on the other side.
+BTW, the bug not even limited to 1394b. 1394a already allows a payload
+of 4 kB, which together with iso packet headers exceeds ohci1394's
+buffer size limitation if PAGE_SIZE is 4 kB.
 
-What I missed is not only what I wrote in the grandparent post (extend
-raw1394.c::state_opened to accept all of version 3, 4, 5) but also that
-a version 5 libraw1394 had to retry with version 4 if 5 fails, and of
-course as before with version 3 if 4 fails.
+The reason is AFAIU "merely" due to simplified buffer handling in
+ohci1394. Maybe video1394, dv1394, and/or raw1394 rely on this
+assumption too but I haven't checked.
 
-Now I see that this is quite a bit of changes---although all are
-trivial---while the sole benefit of a version bump to 5 is merely a
-nicer return value if a libraw1394 version 5 application client tries
-the new ioctl on a version 4 or 3 kernel. In light of that, let's leave
-the API version at 4.
+Possible temporary workaround: Split a stream on one channel into two
+streams, of course on different channels. Split payloads on the sender
+side, reassemble them on the receiver side. < /me ducks and runs.>
 
-Right? OK?
+What has to be done: I don't know exactly. Rework ohci1394's iso buffer
+management and maybe setup of IR/IT DMA programs; check if the upper
+layer drivers are affected.
+
+Who and when: Jody (McIntyre) wanted to look into the issue but didn't
+get time to do so before he left 1394 driver maintenance. I always
+ignored all the isochronous parts of the drivers, therefore I won't be
+able to fix it soon. Juju's iso part isn't complete yet. I'm certain
+Kristian is aware of ohci1394's limitation and I hope he avoids this
+problem in Juju right from the start. However I would welcome if this
+could be fixed in mainline's 1394 drivers too.
+
+In fact, my current plan is that I will work on all currently open
+bugzilla bugs concerning mainline's 1394 drivers regardless how fast or
+slow Juju is progressing towards being considered for inclusion into
+mainline (whatever the criterias for that might be). In parallel I will
+check what Kristian is doing as far as I comprehend what he is doing and
+as far as I have hardware and time to do runtime checks. To get things
+done quicker, everybody is welcome to contribute with bug reports,
+testing of fixes, writing fixes for mainline's drivers, or testing Juju
+or even actively develop for Juju. (Of course it's for Kristian to
+decide on acceptance of code contributions to Juju.)
 
 - Stefan Richter
 
