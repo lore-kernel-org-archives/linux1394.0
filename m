@@ -1,5 +1,5 @@
-Message-ID: <45D6CAE9.6000900@joow.be>
-Date: Sat, 17 Feb 2007 10:29:13 +0100
+Message-ID: <45D637C0.3080909@joow.be>
+Date: Sat, 17 Feb 2007 00:01:20 +0100
 From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
 Subject: Re: Juju isochronous receive
@@ -12,12 +12,24 @@ To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
 Kristian Høgsberg wrote:
-
+> Hello,
 > 
-> I'm attaching two examples, recv-iso and send-iso, which are somewhat
-> hacky examples of using the ioctl interface.
+ > [...]
+ >
+> All in all it's pretty flexible and efficient.  Applications control
+> how much they want to pre-buffer and how often and when they want
+> interrupts.  Data is DMA'ed directly into or out from the mmapped
+> buffer without the CPU touching the data.  For reception, we can strip
+> off a user define number of quadlets allowing applications to assemble
+> IIDC and DV frames and audio stream in memory without CPU
+> intervention.
+> 
 
-I can't seem to find these...
+ From what I can tell at first review, this looks great. I can't wait to 
+start using this, as I expect it to boost performance quite a lot in our 
+application.
+
+Thanks,
 
 Pieter
 
