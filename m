@@ -1,164 +1,176 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Rename 'send_iso' to 'start_iso'.
-Date: Fri, 16 Feb 2007 17:34:41 -0500
-Message-Id: <11716653021856-git-send-email-krh@redhat.com>
-In-Reply-To: <1171665302947-git-send-email-krh@redhat.com>
+Subject: [PATCH] Configure channel and speed at context creation time.
+Date: Fri, 16 Feb 2007 17:34:50 -0500
+Message-Id: <11716653083098-git-send-email-krh@redhat.com>
+In-Reply-To: <11716653083889-git-send-email-krh@redhat.com>
 References: <11716652912477-git-send-email-krh@redhat.com>
 	<11716652973868-git-send-email-krh@redhat.com>
 	<11716652983965-git-send-email-krh@redhat.com>
 	<1171665299175-git-send-email-krh@redhat.com>
 	<1171665301293-git-send-email-krh@redhat.com>
 	<1171665302947-git-send-email-krh@redhat.com>
+	<11716653021856-git-send-email-krh@redhat.com>
+	<11716653033321-git-send-email-krh@redhat.com>
+	<11716653041254-git-send-email-krh@redhat.com>
+	<11716653053061-git-send-email-krh@redhat.com>
+	<1171665305707-git-send-email-krh@redhat.com>
+	<11716653063825-git-send-email-krh@redhat.com>
+	<11716653063948-git-send-email-krh@redhat.com>
+	<11716653073921-git-send-email-krh@redhat.com>
+	<11716653083889-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
+We need the channel number as we queue up iso packets for transmission
+so we can fill out the header correctly.
 ---
- drivers/firewire/fw-device-cdev.c |   12 ++++++------
- drivers/firewire/fw-device-cdev.h |    4 ++--
- drivers/firewire/fw-iso.c         |    8 ++++----
+ drivers/firewire/fw-device-cdev.c |   11 +++++++++--
+ drivers/firewire/fw-device-cdev.h |    5 ++---
+ drivers/firewire/fw-iso.c         |   11 +++++------
  drivers/firewire/fw-ohci.c        |    4 ++--
- drivers/firewire/fw-transaction.h |    8 ++------
- 5 files changed, 16 insertions(+), 20 deletions(-)
+ drivers/firewire/fw-transaction.h |    6 +++---
+ 5 files changed, 21 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
-index 1101ccd..b738c99 100644
+index 6545fb8..5c87618 100644
 --- a/drivers/firewire/fw-device-cdev.c
 +++ b/drivers/firewire/fw-device-cdev.c
-@@ -503,15 +503,15 @@ static int ioctl_queue_iso(struct client *client, void __user *arg)
- 	return count;
- }
+@@ -413,8 +413,16 @@ static int ioctl_create_iso_context(struct client *client, void __user *arg)
+ 	if (request.type > FW_ISO_CONTEXT_RECEIVE)
+ 		return -EINVAL;
  
--static int ioctl_send_iso(struct client *client, void __user *arg)
-+static int ioctl_start_iso(struct client *client, void __user *arg)
- {
--	struct fw_cdev_send_iso request;
-+	struct fw_cdev_start_iso request;
- 
++	if (request.channel > 63)
++		return -EINVAL;
++
++	if (request.speed > SCODE_3200)
++		return -EINVAL;
++
+ 	client->iso_context = fw_iso_context_create(client->device->card,
+ 						    request.type,
++						    request.channel,
++						    request.speed,
+ 						    request.header_size,
+ 						    iso_callback, client);
+ 	if (IS_ERR(client->iso_context))
+@@ -519,8 +527,7 @@ static int ioctl_start_iso(struct client *client, void __user *arg)
  	if (copy_from_user(&request, arg, sizeof request))
  		return -EFAULT;
  
--	return fw_iso_context_send(client->iso_context, request.channel,
--				   request.speed, request.cycle);
-+	return fw_iso_context_start(client->iso_context, request.channel,
-+				    request.speed, request.cycle);
+-	return fw_iso_context_start(client->iso_context, request.channel,
+-				    request.speed, request.cycle);
++	return fw_iso_context_start(client->iso_context, request.cycle);
  }
  
- static int
-@@ -530,8 +530,8 @@ dispatch_ioctl(struct client *client, unsigned int cmd, void __user *arg)
- 		return ioctl_create_iso_context(client, arg);
- 	case FW_CDEV_IOC_QUEUE_ISO:
- 		return ioctl_queue_iso(client, arg);
--	case FW_CDEV_IOC_SEND_ISO:
--		return ioctl_send_iso(client, arg);
-+	case FW_CDEV_IOC_START_ISO:
-+		return ioctl_start_iso(client, arg);
- 	default:
- 		return -EINVAL;
- 	}
+ static int ioctl_stop_iso(struct client *client, void __user *arg)
 diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
-index 4e766ec..ac91ce5 100644
+index e32b39d..99e6aa6 100644
 --- a/drivers/firewire/fw-device-cdev.h
 +++ b/drivers/firewire/fw-device-cdev.h
-@@ -97,7 +97,7 @@ struct fw_cdev_event_iso_interrupt {
- #define FW_CDEV_IOC_SEND_RESPONSE	_IO('#', 0x03)
- #define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IO('#', 0x04)
- #define FW_CDEV_IOC_QUEUE_ISO		_IO('#', 0x05)
--#define FW_CDEV_IOC_SEND_ISO		_IO('#', 0x06)
-+#define FW_CDEV_IOC_START_ISO		_IO('#', 0x06)
- 
- struct fw_cdev_get_config_rom {
- 	__u32 length;
-@@ -150,7 +150,7 @@ struct fw_cdev_queue_iso {
- 	__u64 data;
+@@ -134,7 +134,8 @@ struct fw_cdev_allocate {
+ struct fw_cdev_create_iso_context {
+ 	__u32 type;
+ 	__u32 header_size;
+-	__u32 handle;
++	__u32 channel;
++	__u32 speed;
  };
  
--struct fw_cdev_send_iso {
-+struct fw_cdev_start_iso {
- 	__u32 channel;
- 	__u32 speed;
+ struct fw_cdev_iso_packet {
+@@ -154,8 +155,6 @@ struct fw_cdev_queue_iso {
+ };
+ 
+ struct fw_cdev_start_iso {
+-	__u32 channel;
+-	__u32 speed;
  	__s32 cycle;
+ };
+ 
 diff --git a/drivers/firewire/fw-iso.c b/drivers/firewire/fw-iso.c
-index 4c6dc99..d84792f 100644
+index deff692..dc5a7e3 100644
 --- a/drivers/firewire/fw-iso.c
 +++ b/drivers/firewire/fw-iso.c
-@@ -134,15 +134,15 @@ void fw_iso_context_destroy(struct fw_iso_context *ctx)
+@@ -106,7 +106,8 @@ void fw_iso_buffer_destroy(struct fw_iso_buffer *buffer,
+ }
+ 
+ struct fw_iso_context *
+-fw_iso_context_create(struct fw_card *card, int type, size_t header_size,
++fw_iso_context_create(struct fw_card *card, int type,
++		      int channel, int speed, size_t header_size,
+ 		      fw_iso_callback_t callback, void *callback_data)
+ {
+ 	struct fw_iso_context *ctx;
+@@ -117,6 +118,8 @@ fw_iso_context_create(struct fw_card *card, int type, size_t header_size,
+ 
+ 	ctx->card = card;
+ 	ctx->type = type;
++	ctx->channel = channel;
++	ctx->speed = speed;
+ 	ctx->header_size = header_size;
+ 	ctx->callback = callback;
+ 	ctx->callback_data = callback_data;
+@@ -134,12 +137,8 @@ void fw_iso_context_destroy(struct fw_iso_context *ctx)
  EXPORT_SYMBOL(fw_iso_context_destroy);
  
  int
--fw_iso_context_send(struct fw_iso_context *ctx,
--		    int channel, int speed, int cycle)
-+fw_iso_context_start(struct fw_iso_context *ctx,
-+		     int channel, int speed, int cycle)
+-fw_iso_context_start(struct fw_iso_context *ctx,
+-		     int channel, int speed, int cycle)
++fw_iso_context_start(struct fw_iso_context *ctx, int cycle)
  {
- 	ctx->channel = channel;
- 	ctx->speed = speed;
- 
--	return ctx->card->driver->send_iso(ctx, cycle);
-+	return ctx->card->driver->start_iso(ctx, cycle);
+-	ctx->channel = channel;
+-	ctx->speed = speed;
+-
+ 	return ctx->card->driver->start_iso(ctx, cycle);
  }
--EXPORT_SYMBOL(fw_iso_context_send);
-+EXPORT_SYMBOL(fw_iso_context_start);
- 
- int
- fw_iso_context_queue(struct fw_iso_context *ctx,
+ EXPORT_SYMBOL(fw_iso_context_start);
 diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 90db5a4..faa3844 100644
+index 12f109d..0088acd 100644
 --- a/drivers/firewire/fw-ohci.c
 +++ b/drivers/firewire/fw-ohci.c
-@@ -1350,7 +1350,7 @@ ohci_allocate_iso_context(struct fw_card *card, int type)
- 	return &ctx->base;
+@@ -1413,7 +1413,7 @@ static int ohci_start_iso(struct fw_iso_context *base, s32 cycle)
+ 		if (cycle > 0)
+ 			cycle_match = IT_CONTEXT_CYCLE_MATCH_ENABLE |
+ 				(cycle & 0x7fff) << 16;
+-		
++
+ 		reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 1 << index);
+ 		reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1 << index);
+ 		context_run(&ctx->context, cycle_match);
+@@ -1638,7 +1638,7 @@ ohci_queue_iso_receive_dualbuffer(struct fw_iso_context *base,
+ 
+ 	return 0;
  }
- 
--static int ohci_send_iso(struct fw_iso_context *base, s32 cycle)
-+static int ohci_start_iso(struct fw_iso_context *base, s32 cycle)
- {
-  	struct iso_context *ctx = container_of(base, struct iso_context, base);
- 	struct fw_ohci *ohci = ctx->context.ohci;
-@@ -1594,7 +1594,7 @@ static const struct fw_card_driver ohci_driver = {
- 	.allocate_iso_context	= ohci_allocate_iso_context,
- 	.free_iso_context	= ohci_free_iso_context,
- 	.queue_iso		= ohci_queue_iso,
--	.send_iso		= ohci_send_iso,
-+	.start_iso		= ohci_start_iso,
- };
- 
- static int software_reset(struct fw_ohci *ohci)
+- 
++
+ static int
+ ohci_queue_iso_receive_bufferfill(struct fw_iso_context *base,
+ 				  struct fw_iso_packet *packet,
 diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index 9e92eda..9ccbed8 100644
+index 1bbcbb3..22e45cc 100644
 --- a/drivers/firewire/fw-transaction.h
 +++ b/drivers/firewire/fw-transaction.h
-@@ -376,10 +376,6 @@ fw_iso_context_create(struct fw_card *card, int type, size_t header_size,
- void
- fw_iso_context_destroy(struct fw_iso_context *ctx);
+@@ -373,7 +373,8 @@ void
+ fw_iso_buffer_destroy(struct fw_iso_buffer *buffer, struct fw_card *card);
  
--void
--fw_iso_context_start(struct fw_iso_context *ctx,
--		     int channel, int speed, int cycle);
--
- int
- fw_iso_context_queue(struct fw_iso_context *ctx,
- 		     struct fw_iso_packet *packet,
-@@ -387,7 +383,7 @@ fw_iso_context_queue(struct fw_iso_context *ctx,
+ struct fw_iso_context *
+-fw_iso_context_create(struct fw_card *card, int type, size_t header_size,
++fw_iso_context_create(struct fw_card *card, int type,
++		      int channel, int speed, size_t header_size,
+ 		      fw_iso_callback_t callback, void *callback_data);
+ 
+ void
+@@ -386,8 +387,7 @@ fw_iso_context_queue(struct fw_iso_context *ctx,
  		     unsigned long payload);
  
  int
--fw_iso_context_send(struct fw_iso_context *ctx,
-+fw_iso_context_start(struct fw_iso_context *ctx,
- 		    int channel, int speed, int cycle);
+-fw_iso_context_start(struct fw_iso_context *ctx,
+-		    int channel, int speed, int cycle);
++fw_iso_context_start(struct fw_iso_context *ctx, int cycle);
  
- struct fw_card_driver {
-@@ -426,7 +422,7 @@ struct fw_card_driver {
- 	(*allocate_iso_context)(struct fw_card *card, int type);
- 	void (*free_iso_context)(struct fw_iso_context *ctx);
- 
--	int (*send_iso)(struct fw_iso_context *ctx, s32 cycle);
-+	int (*start_iso)(struct fw_iso_context *ctx, s32 cycle);
- 
- 	int (*queue_iso)(struct fw_iso_context *ctx,
- 			 struct fw_iso_packet *packet,
+ int
+ fw_iso_context_stop(struct fw_iso_context *ctx);
 -- 
 1.4.4.2
 
