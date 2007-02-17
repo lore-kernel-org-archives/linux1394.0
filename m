@@ -1,31 +1,42 @@
-Message-ID: <45D6EA80.2080809@s5r6.in-berlin.de>
-Date: Sat, 17 Feb 2007 12:44:00 +0100
+Message-ID: <45D6DA9E.1040101@s5r6.in-berlin.de>
+Date: Sat, 17 Feb 2007 11:36:14 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [libraw1394 PATCH update] cycle timer read extension for
-	libraw1394
-References: <45BA5CFD.6070900@joow.be>
-	<tkrat.3d8a1eb382fd87d0@s5r6.in-berlin.de>
-	<45CF28B2.1040300@joow.be> <200702122244.36981.dan@dennedy.org>
-In-Reply-To: <200702122244.36981.dan@dennedy.org>
+Subject: Re: ohci1394: Howto getting isochronous receive to work with 1394b
+	(fw800)?
+References: <45D46B1D.6020003@jenoptik.com>	<45D485B8.7000704@s5r6.in-berlin.de>
+	<45D5D050.3000901@jenoptik.com>
+In-Reply-To: <45D5D050.3000901@jenoptik.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Christian Steineck <christian.steineck@jenoptik.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> Did you guys receive my comments in the bug? I am not sure if it is mailing 
-> when comments are added.
+Christian Steineck wrote:
+>> The reason is AFAIU "merely" due to simplified buffer handling in
+>> ohci1394. Maybe video1394, dv1394, and/or raw1394 rely on this
+>> assumption too but I haven't checked.
+>>   
+> raw1394 relies on this definitly
 
-Mails go out to assignee and Cc and to those who watch the assignee* or
-somebody on the Cc list, unless receivers turn some mail options
-explicitly off in their user preferences.
+The question is whether raw1394 has own buffer handling which is tuned
+to packets never crossing page boundaries. It certainly doesn't prevent
+software or senders to generate bigger packets, but that doesn't mean
+that a fix has to touch more than ohci1394.
 
-*) I'm watching drivers_ieee1394@kernel-bugs which is the default
-assignee of the 1394 subsystem, thus I get notified of new unassigned
-bugs. That reminds me; I shall forward new bugs to linux1394-devel if
-they weren't already reported there. Doesn't happen often though.
+eth1394 and sbp2 for example were affected by that bug too but only
+because they allowed the application layer to use bigger packets. At the
+moment they have limiters for the packet size to work around this bug.
+But we don't need to fix any buffer handling in eth1394 and sbp2.
+
+...
+> It would also be helpful to get some links or anything regarding dma
+> programming in kernelspace (i've already found something here and
+> there but nothing which describes these "dma programs").
+
+First read the OHCI specification. It is gratis available from Intel and
+Microsoft websites. There is a link at www.linux1394.org.
 -- 
 Stefan Richter
 -=====-=-=== --=- =---=
