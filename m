@@ -1,46 +1,35 @@
-Date: Sat, 17 Feb 2007 14:55:27 +0100 (CET)
+Message-ID: <45D6EA80.2080809@s5r6.in-berlin.de>
+Date: Sat, 17 Feb 2007 12:44:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] ieee1394 updates post 2.6.20, another round
-In-Reply-To: <tkrat.792fbaf365daed11@s5r6.in-berlin.de>
-Message-ID: <tkrat.b2b116c1f23637be@s5r6.in-berlin.de>
-References: <tkrat.792fbaf365daed11@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [libraw1394 PATCH update] cycle timer read extension for
+	libraw1394
+References: <45BA5CFD.6070900@joow.be>
+	<tkrat.3d8a1eb382fd87d0@s5r6.in-berlin.de>
+	<45CF28B2.1040300@joow.be> <200702122244.36981.dan@dennedy.org>
+In-Reply-To: <200702122244.36981.dan@dennedy.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Linus, please pull from the for-linus branch at
+Dan Dennedy wrote:
+> Did you guys receive my comments in the bug? I am not sure if it is mailing 
+> when comments are added.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
-or
-    git://master.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+Mails go out to assignee and Cc and to those who watch the assignee* or
+somebody on the Cc list, unless receivers turn some mail options
+explicitly off in their user preferences.
 
-to receive IEEE 1394 subsystem updates as listed further below. It's a
-small userspace API addition submitted two weeks ago and an unintrusive
-one week old bugfix. (The fixed code was and will be untangled further
-in linux1394-2.6.git's master branch and in -mm.)
-
- drivers/ieee1394/ieee1394-ioctl.h |    2 +
- drivers/ieee1394/ieee1394_core.c  |   43 +++++++++++++++++++++++++++++++++++++
- drivers/ieee1394/ieee1394_core.h  |    3 ++
- drivers/ieee1394/nodemgr.c        |    3 +-
- drivers/ieee1394/raw1394.c        |   20 +++++++++++++++++
- drivers/ieee1394/raw1394.h        |   10 ++++++++
- 6 files changed, 80 insertions(+), 1 deletions(-)
-
-Pieter Palmers (1):
-      ieee1394: cycle timer read extension for raw1394
-
-Stefan Richter (1):
-      ieee1394: fix another deadlock in nodemgr
+*) I'm watching drivers_ieee1394@kernel-bugs which is the default
+assignee of the 1394 subsystem, thus I get notified of new unassigned
+bugs. That reminds me; I shall forward new bugs to linux1394-devel if
+they weren't already reported there. Doesn't happen often though.
 -- 
 Stefan Richter
 -=====-=-=== --=- =---=
 http://arcgraph.de/sr/
-
 
 
 
