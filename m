@@ -1,28 +1,37 @@
-Message-ID: <45D76DBB.6060403@s5r6.in-berlin.de>
-Date: Sat, 17 Feb 2007 22:03:55 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30702171227k287cce38h29193490c07a3515@mail.gmail.com>
+Date: Sat, 17 Feb 2007 15:27:54 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: Juju isochronous receive
-References: <59ad55d30702161432p2f0f0829g707880a4f3104946@mail.gmail.com>	
+In-Reply-To: <45D76291.5080205@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <59ad55d30702161432p2f0f0829g707880a4f3104946@mail.gmail.com>
 	<45D76291.5080205@s5r6.in-berlin.de>
-	<59ad55d30702171227k287cce38h29193490c07a3515@mail.gmail.com>
-In-Reply-To: <59ad55d30702171227k287cce38h29193490c07a3515@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> none of the current streaming drivers use the dual buffer
-> descriptors.
-
-I assumed raw1394 offered it. But no, according to the libraw1394
-sources it doesn't.
--- 
-Stefan Richter
--=====-=-=== --=- =---=
-http://arcgraph.de/sr/
-
+T24gMi8xNy8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEkgaGFkIHNvbWUgcHJvYmxlbXMg
+d2l0aCB0aGUgZHVhbCBidWZmZXIgcmVjZWl2ZQo+ID4gZmVhdHVyZSwgYW5kIGl0IHR1cm5zIG91
+dCB0aGF0IG9ubHkgT0hDSSAxLjEgYW5kIGxhdGVyIHN1cHBvcnRzIHRoaXMsCj4KPiBOb3cgdGhh
+dCB5b3Ugc2F5IGl0OiBUaGUgT0hDSSAxLjAgc3BlYyBkb2VzIGluZGVlZCBub3QgbWVudGlvbgo+
+IGR1YWwtYnVmZmVyIGlzb2Nocm9ub3VzIHJlY2VwdGlvbi4gSW5jaWRlbnRhbGx5LCB0aGUgUEMg
+d2hlcmUgSSBkaWQgYQo+IHF1aWNrIGNvbXBpbGUgdGVzdCBvZiB5b3VyIG5ldyBwYXRjaGVzIGhh
+cyBjdXJyZW50bHkgdHdvIE9IQ0kgMS4wCj4gY29udHJvbGxlcnMgKGEgTkVDIG9uZSBhbmQgYSBw
+b3B1bGFyIFZJQSBvbmUpLiBJIHdvbmRlciB3aHkgdGhpcyBpc3N1ZQo+IGRpZG4ndCBjb21lIGFj
+cm9zcyB0aGUgbGlzdCBiZWZvcmUuIERvZXNuJ3QgYW55Ym9keSB1c2UgZHVhbC1idWZmZXIKPiBy
+ZWNlcHRpb24/IE9yIG1heWJlIHRoZXJlIHdlcmUgcmVwb3J0cyBhbmQgSSBmb3Jnb3QgdGhlbS4K
+Ck5vLCBub25lIG9mIHRoZSBjdXJyZW50IHN0cmVhbWluZyBkcml2ZXJzIHVzZSB0aGUgZHVhbCBi
+dWZmZXIKZGVzY3JpcHRvcnMuICB2aWRlbzEzOTQgdXNlcyB0aGUgaXNvY2hIZWFkZXIgYml0IHRv
+IHN0cmlwIG9mZiB0aGUKaWVlZTEzOTQgaXNvIGhlYWRlciwgYnV0IG90aGVyIHRoYW4gdGhhdCwg
+bm9uZSBvZiB0aGUgb2xkIGRyaXZlcnMKc3VwcG9ydCBzcGxpdHRpbmcgaGVhZGVyIGFuZCBwYXls
+b2FkLiAgSSdtIHBsYW5uaW5nIHRvIGRvIGEgZmFsbGJhY2sKbW9kZSBmb3IgT0hDSSAxLjAgY2Fy
+ZHMgdGhhdCBzdXBwb3J0cyB0aGUgc2FtZSB1c2Vyc3BhY2UgaW50ZXJmYWNlLApidXQgd2lsbCBj
+b3B5IHRoZSBoZWFkZXJzIG91dCBhbmQgY29tcGFjdCB0aGUgcGF5bG9hZCBpbiBzb2Z0d2FyZS4K
+CktyaXN0aWFuCg==
 
 
