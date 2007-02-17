@@ -1,26 +1,19 @@
-Message-ID: <45D76291.5080205@s5r6.in-berlin.de>
-Date: Sat, 17 Feb 2007 21:16:17 +0100
+Message-ID: <45D72D67.2090506@s5r6.in-berlin.de>
+Date: Sat, 17 Feb 2007 17:29:27 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Juju isochronous receive
-References: <59ad55d30702161432p2f0f0829g707880a4f3104946@mail.gmail.com>
-In-Reply-To: <59ad55d30702161432p2f0f0829g707880a4f3104946@mail.gmail.com>
+Subject: ISO/IEC 13213-1994?
 Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-Kristian Høgsberg wrote:
-> I had some problems with the dual buffer receive
-> feature, and it turns out that only OHCI 1.1 and later supports this,
+Does anybody have a copy of ISO 13213? The SCSI specs (SAM...SAM-4 in
+particular) mention the term "Discovery ID" from this spec but IEEE
+1212-2001 doesn't contain that term anymore. This may have to do with
+the different concept of instance directories introduced by IEEE 1212-2001.
 
-Now that you say it: The OHCI 1.0 spec does indeed not mention
-dual-buffer isochronous reception. Incidentally, the PC where I did a
-quick compile test of your new patches has currently two OHCI 1.0
-controllers (a NEC one and a popular VIA one). I wonder why this issue
-didn't come across the list before. Doesn't anybody use dual-buffer
-reception? Or maybe there were reports and I forgot them.
+Could anybody tell what the "Discovery ID" is?
 -- 
 Stefan Richter
 -=====-=-=== --=- =---=
