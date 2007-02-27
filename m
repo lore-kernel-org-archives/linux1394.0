@@ -1,35 +1,54 @@
-Message-ID: <26d2cb010702282346n7df41f80mec2d4d5379acae8f@mail.gmail.com>
-Date: Thu, 1 Mar 2007 17:46:14 +1000
-From: "leon zadorin" <leonleon77@gmail.com>
-Subject: find out iso channel(s) used by a given node/(device-in-the-node) via
-	libraw1394
+Message-ID: <45E4869A.3030406@s5r6.in-berlin.de>
+Date: Tue, 27 Feb 2007 20:29:30 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: ISO/IEC 13213-1994?
+References: <BB29C48515F7A84FA1892C01BA31392701781801@muttley.corp.oxsemi.com>
+In-Reply-To: <BB29C48515F7A84FA1892C01BA31392701781801@muttley.corp.oxsemi.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Duncan Beadnell <duncan.beadnell@oxsemi.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-sorry if this is not the right place to ask...
+Duncan Beadnell wrote:
+> Directory_ID entry is section 7.7.19 of IEEE1212-2001.
+> 
+> Optional config rom entry - key 0x20.
+> 
+> It uniquely identifies a unit directory that can change location in the
+> config rom.
 
-my understanding of the isochronous channels is:
-the node (e.g. firewire camera) which sends isochronous data will be
-dynamically given a channel number (if possible) to send data on...
+That would make a lot of sense as a part of SCSI/SBP target identifiers.
+The mismatch of Directory ID vs. Discovery ID and 1212-2001 vs.
+1212-1994 is still strange though. Maybe the editors of SAM had a lot of
+fun playing Chinese wispers back in these old days.
 
-in terms of libraw1394 API, then:
-if I have 2 cameras attached to the same bus - i presume it is then
-possible that each camera will have its own channel to send data (e.g.
-DV) on...
+> It goes on to define how implicit Directory_IDs for a unit
+> directory that doesn't contain a 0x20 key are determined and that
+> implicit and explicit IDs are 24 bits long and shall be unique.
+> 
+> Implicit ID is the bottom 24 bits of the offset of the start of the
+> directory from address 0x000000000000 rather than a count of unit
+> directories in the config rom. 
+> 
+> 
+> So I guess it can be used as a tag for specific functionality and so
+> seems to make sense in the context of UD_ID in
+> "${EUI_64}:${UD_ID}:${LUN}".
 
-So, if I want to receive iso data from node A  - how would I find out
-the isochronous channel that this node (e.g. camera) is using? I don't
-want to use broadcast ch (63)... is there some kind of api call to
-obtain (if any) iso channels used by a given node. Ideally, one would
-like to have GUID (e.g. for the camera) and be able to say "ah, this
-camera is streaming on ch XXX" ... or may be I am not understanding
-the whole iso ch thing correctly...
-
-Kind regards Leon.
+Fortunately, coming and going of unit directories on nodes with several
+unit directories is not a really relevant problem in practice.
+Nevertheless it wouldn't hurt to /a/ let sbp2 export the Directory_ID
+instead of nodemgr's ud ID (as an option, so that we don't break
+people's existing device mappings) and /b/ implement something in
+nodemgr to try to track unit directories after ROM generation changes.
+Nodemgr currently destroys all units ( = disconnects them from drivers)
+and creates new ones if a node updated its ROM generation.
+-- 
+Stefan Richter
+-=====-=-=== --=- ==-==
+http://arcgraph.de/sr/
 
 
 
