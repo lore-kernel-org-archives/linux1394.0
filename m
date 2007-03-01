@@ -1,64 +1,35 @@
-Date: Sun, 4 Mar 2007 14:45:18 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Juju isochronous receive
-In-Reply-To: <tkrat.50be73fbcb0c7347@s5r6.in-berlin.de>
-Message-ID: <tkrat.48fc2d0b3f529564@s5r6.in-berlin.de>
-References: <59ad55d30702161432p2f0f0829g707880a4f3104946@mail.gmail.com>
-	<tkrat.50be73fbcb0c7347@s5r6.in-berlin.de>
+Message-ID: <26d2cb010702282346n7df41f80mec2d4d5379acae8f@mail.gmail.com>
+Date: Thu, 1 Mar 2007 17:46:14 +1000
+From: "leon zadorin" <leonleon77@gmail.com>
+Subject: find out iso channel(s) used by a given node/(device-in-the-node) via
+	libraw1394
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On 21 Feb, I wrote:
-> I also pushed out the following trivial patch:
-> 
-> 
-> Date: Wed Feb 21 13:05:10 CET 2007
-> From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> Subject: firewire: adjust whitespace
-> 
-> Remove space before tab and trailing whitespace.
-> Unify indentation of goto target labels.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->  drivers/firewire/fw-device.c |    6 ++--
->  drivers/firewire/fw-ohci.c   |   46 ++++++++++++++++-------------------
->  2 files changed, 25 insertions(+), 27 deletions(-)
+sorry if this is not the right place to ask...
 
+my understanding of the isochronous channels is:
+the node (e.g. firewire camera) which sends isochronous data will be
+dynamically given a channel number (if possible) to send data on...
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: adjust whitespace
+in terms of libraw1394 API, then:
+if I have 2 cameras attached to the same bus - i presume it is then
+possible that each camera will have its own channel to send data (e.g.
+DV) on...
 
-I missed one line in the previous cleanup.
+So, if I want to receive iso data from node A  - how would I find out
+the isochronous channel that this node (e.g. camera) is using? I don't
+want to use broadcast ch (63)... is there some kind of api call to
+obtain (if any) iso channels used by a given node. Ideally, one would
+like to have GUID (e.g. for the camera) and be able to say "ah, this
+camera is streaming on ch XXX" ... or may be I am not understanding
+the whole iso ch thing correctly...
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Index: linux-2.6.21-rc2/drivers/firewire/fw-iso.c
-===================================================================
---- linux-2.6.21-rc2.orig/drivers/firewire/fw-iso.c
-+++ linux-2.6.21-rc2/drivers/firewire/fw-iso.c
-@@ -47,7 +47,7 @@ fw_iso_buffer_init(struct fw_iso_buffer 
- 		buffer->pages[i] = alloc_page(GFP_KERNEL | GFP_DMA32 | __GFP_ZERO);
- 		if (buffer->pages[i] == NULL)
- 			goto out_pages;
--		
-+
- 		address = dma_map_page(card->device, buffer->pages[i],
- 				       0, PAGE_SIZE, direction);
- 		if (dma_mapping_error(address)) {
-
-
-
--- 
-Stefan Richter
--=====-=-=== --== --=--
-http://arcgraph.de/sr/
-
+Kind regards Leon.
 
 
 
