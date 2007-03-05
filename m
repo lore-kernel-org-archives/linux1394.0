@@ -1,83 +1,100 @@
-Date: Mon, 5 Mar 2007 03:05:32 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/3] ieee1394: remove declarations of nonexisting functions
-Message-ID: <tkrat.1a07ae03b1b748c8@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: find out iso channel(s) used by a given
+	node/(device-in-the-node) via libraw1394
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <200703050007.l2507ZM1030770@turbo.physics.adelaide.edu.au>
+References: <200703050007.l2507ZM1030770@turbo.physics.adelaide.edu.au>
+Date: Sun, 04 Mar 2007 19:14:36 -0500
+Message-Id: <1173053676.30699.7.camel@PISCES.MIT.EDU>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jonathan Woithe <jwoithe@localhost>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+For IIDC cameras at least, the host which is doing the capturing is
+responsible for contacting the IRM and allocating a channel and
+bandwidth.  After doing so, the host then informs the camera of the
+selected ISO channel and then starts streaming.
 
- drivers/ieee1394/highlevel.h |    9 ---------
- drivers/ieee1394/nodemgr.c   |    2 +-
- drivers/ieee1394/nodemgr.h   |    4 ----
- 3 files changed, 1 insertion(+), 14 deletions(-)
+Other types of devices probably have different strategies.
 
+-David
 
-Index: linux/drivers/ieee1394/nodemgr.h
-===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.h
-+++ linux/drivers/ieee1394/nodemgr.h
-@@ -167,12 +167,8 @@ static inline int hpsb_node_entry_valid(
-  */
- void hpsb_node_fill_packet(struct node_entry *ne, struct hpsb_packet *pkt);
- 
--int hpsb_node_read(struct node_entry *ne, u64 addr,
--		   quadlet_t *buffer, size_t length);
- int hpsb_node_write(struct node_entry *ne, u64 addr,
- 		    quadlet_t *buffer, size_t length);
--int hpsb_node_lock(struct node_entry *ne, u64 addr,
--		   int extcode, quadlet_t *data, quadlet_t arg);
- 
- /* Iterate the hosts, calling a given function with supplied data for each
-  * host. */
-Index: linux/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c
-+++ linux/drivers/ieee1394/nodemgr.c
-@@ -1749,7 +1749,7 @@ int nodemgr_for_each_host(void *__data, 
- 	return error;
- }
- 
--/* The following four convenience functions use a struct node_entry
-+/* The following two convenience functions use a struct node_entry
-  * for addressing a node on the bus.  They are intended for use by any
-  * process context, not just the nodemgr thread, so we need to be a
-  * little careful when reading out the node ID and generation.  The
-Index: linux/drivers/ieee1394/highlevel.h
-===================================================================
---- linux.orig/drivers/ieee1394/highlevel.h
-+++ linux/drivers/ieee1394/highlevel.h
-@@ -176,11 +176,6 @@ void hpsb_destroy_hostinfo(struct hpsb_h
- void hpsb_set_hostinfo_key(struct hpsb_highlevel *hl, struct hpsb_host *host,
- 			   unsigned long key);
- 
--/* Retrieve the alternate lookup key for the hostinfo bound to this
-- * driver/host */
--unsigned long hpsb_get_hostinfo_key(struct hpsb_highlevel *hl,
--				    struct hpsb_host *host);
--
- /* Retrieve a hostinfo pointer bound to this driver using its alternate key */
- void *hpsb_get_hostinfo_bykey(struct hpsb_highlevel *hl, unsigned long key);
- 
-@@ -189,8 +184,4 @@ void *hpsb_get_hostinfo_bykey(struct hps
- int hpsb_set_hostinfo(struct hpsb_highlevel *hl, struct hpsb_host *host,
- 		      void *data);
- 
--/* Retrieve hpsb_host using a highlevel handle and a key */
--struct hpsb_host *hpsb_get_host_bykey(struct hpsb_highlevel *hl,
--				      unsigned long key);
--
- #endif /* IEEE1394_HIGHLEVEL_H */
-
--- 
-Stefan Richter
--=====-=-=== --== --=-=
-http://arcgraph.de/sr/
+On Mon, 2007-03-05 at 10:37 +1030, Jonathan Woithe wrote:
+> Hi Leon
+> 
+> > my understanding of the isochronous channels is:
+> > the node (e.g. firewire camera) which sends isochronous data will be
+> > dynamically given a channel number (if possible) to send data on...
+> 
+> Not exactly.  If a device (be it a video camera, audio interface or
+> whatever) wants to send data it contacts the so-called Isochronous Resource
+> Manager (IRM) to see if its desired channel is free.  If it is it is
+> assigned that channel making the channel unavailable to other devices on the
+> bus. If not it can test different channels until it finds one it can use.
+> When the device is finished with the channel it should inform the IRM of
+> this so the channel becomes free for others to use.
+> 
+> Note that the above is a simplified picture of what happens.  A similar
+> management scheme is used for bus bandwidth.
+> 
+> Bus-wide channel re-negotiation is triggered whenever a device is added to
+> or removed from the device.  All devices are signalled that their channel
+> allocations are void and the above process is carried out by each device.
+> This means (among other things) that when a device is pulled from the bus
+> its channels are automatically made available for others.
+> 
+> Note that all this doesn't of course prevent a badly behaved host from
+> deciding to use a channel anyway but in practice this isn't an issue - such
+> a device would never work reliably.
+> 
+> It is important to note that the IRM does not keep track of *who* has
+> requested the use of a channel - only that the channel has been acquired by
+> some host on the bus.
+> 
+> > in terms of libraw1394 API, then:
+> > if I have 2 cameras attached to the same bus - i presume it is then
+> > possible that each camera will have its own channel to send data (e.g.
+> > DV) on...
+> 
+> One would assume so, as long as the cameras had the ability to negotiate
+> channels as described above.
+> 
+> > So, if I want to receive iso data from node A  - how would I find out
+> > the isochronous channel that this node (e.g. camera) is using? I don't
+> > want to use broadcast ch (63)... is there some kind of api call to
+> > obtain (if any) iso channels used by a given node. Ideally, one would
+> > like to have GUID (e.g. for the camera) and be able to say "ah, this
+> > camera is streaming on ch XXX" ... or may be I am not understanding
+> > the whole iso ch thing correctly...
+> 
+> AFAIK there's nothing at the bus level which you can poll to find out which
+> iso channel has been grabbed by which device.  I think the only thing you
+> can do is grab iso packets and infer from those which is which.  For
+> example, each iso packet will include the source node ID so you could
+> cross-reference this with the GUIDs obtained when scanning the nodes earlier
+> to deduce which camera was which iso channel.
+> 
+> Having said that, I *think* that video cameras all tend to use channel 63
+> for streaming their data.  Therefore, unless the cameras detect when others
+> are present and then opt for a different iso channel in this case, you will
+> be receiving all camera streams in one iso channel (63).  However, each iso
+> packet will still include a source node ID so it should be possible to
+> de-interleave the packets based on this node ID to produce two streams in
+> software - one per camera.
+> 
+> Regards
+>   jonathan
+> 
+> -------------------------------------------------------------------------
+> Take Surveys. Earn Cash. Influence the Future of IT
+> Join SourceForge.net's Techsay panel and you'll get the chance to share your
+> opinions on IT & business topics through brief surveys-and earn cash
+> http://www.techsay.com/default.php?page=join.php&p=sourceforge&CID=DEVDEV
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
