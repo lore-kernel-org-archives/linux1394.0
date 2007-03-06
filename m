@@ -1,80 +1,69 @@
-Subject: patch missing-critical-phys_to_virt-in-lib-swiotlb.c.patch queued to
-	-stable tree
-From: <gregkh@suse.de>
-Date: Tue, 06 Mar 2007 16:30:02 -0800
-In-Reply-To: <45C643BF.80204@s5r6.in-berlin.de>
-Message-Id: <20070307003136.07348C6BECC@imap.suse.de>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <45ED7E81.5060002@redhat.com>
+Date: Tue, 06 Mar 2007 09:45:21 -0500
+From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
+MIME-Version: 1.0
+Subject: Re: [PATCH] Scheduled removal of SA_xxx interrupt flags fixups 3
+References: <tkrat.fe9aa77da3ab3b81@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.fe9aa77da3ab3b81@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de, dcm@MIT.EDU, gregkh@suse.de, jbeulich@novell.com, linux1394-devel@lists.sourceforge.net
-Cc: stable@kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
+Stefan Richter wrote:
+> The below patch came via -mm.  I'll pick it up for linux1394-2.6.git.
+>=20
+> A pro pos, I think I will finally construct a Juju topic branch in
+> linux1394-2.6.git.  This branch which will get infrequent merges from
+> Linus' releases (only when there are relevant API changes) but will be
+> frequently merged to the master branch.  That way I can have a fixed
+> history of Juju but can rebuild the master branch whenever suitable, as
+> master mostly serves as -mm outlet.
 
-This is a note to let you know that we have just queued up the patch titled
+OK, yeah, that sounds like a better arrangement.  I have a series of patche=
+s=20
+and a first attempt at a libraw1394 emulation library in the queue here, I'=
+ll=20
+try to send it out as soon as possible.
 
-     Subject: Missing critical phys_to_virt in lib/swiotlb.c
+> From: Thomas Gleixner <tglx@linutronix.de>
+> Subject: Scheduled removal of SA_xxx interrupt flags fixups 3
+>=20
+> The obsolete SA_xxx interrupt flags have been used despite the scheduled
+> removal.  Fixup the remaining users in -mm.
+>=20
+> Signed-off-by: Thomas Gleixner <tglx@linutronix.de>
+> Acked-by: Ingo Molnar <mingo@elte.hu>
+> Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Signed-off-by: Andrew Morton <akpm@linux-foundation.org>
+> ---
+>=20
+>  drivers/firewire/fw-ohci.c |    2 +-
+>  1 files changed, 1 insertion(+), 1 deletion(-)
+>=20
+> diff -puN drivers/firewire/fw-ohci.c~scheduled-removal-of-sa_xxx-interrup=
+t-flags-fixups-5 drivers/firewire/fw-ohci.c
+> --- a/drivers/firewire/fw-ohci.c~scheduled-removal-of-sa_xxx-interrupt-fl=
+ags-fixups-5
+> +++ a/drivers/firewire/fw-ohci.c
+> @@ -1101,7 +1101,7 @@ static int ohci_enable(struct fw_card *c
+>  	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
+>=20=20
+>  	if (request_irq(dev->irq, irq_handler,
+> -			SA_SHIRQ, ohci_driver_name, ohci)) {
+> +			IRQF_SHARED, ohci_driver_name, ohci)) {
+>  		fw_error("Failed to allocate shared interrupt %d.\n",
+>  			 dev->irq);
+>  		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+> _
 
-to the 2.6.20-stable tree.  Its filename is
+Looks good to me.
 
-     missing-critical-phys_to_virt-in-lib-swiotlb.c.patch
+Signed-off-by: Kristian H=C3=B8gsberg <krh@redhat.com>
 
-A git repo of this tree can be found at 
-    http://www.kernel.org/git/?p=linux/kernel/git/stable/stable-queue.git;a=summary
-
-
->>>From stable-bounces@linux.kernel.org Sun Feb  4 12:37:49 2007
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Sun, 04 Feb 2007 21:36:15 +0100
-Subject: Missing critical phys_to_virt in lib/swiotlb.c
-To: stable@kernel.org
-Cc: discuss@x86-64.org, Jan Beulich <jbeulich@novell.com>, David Moore <dcm@MIT.EDU>, akpm@linux-foundation.org, linux1394-devel <linux1394-devel@lists.sourceforge.net>
-Message-ID: <45C643BF.80204@s5r6.in-berlin.de>
-
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-David Moore wrote:
-[...]
-> considering the severity of this one-liner bug, I would like to
-> request that this simplified patch make it into 2.6.20, despite how
-> close we are to the final cut.
-
-So we were too close. Maybe the -stable team likes to have it in 2.6.20.1.
-
-> It fixes real crashes:
-> http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
-> http://qa.mandriva.com/show_bug.cgi?id=28224
-> http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
-
-and FireWire crashes too.
-
-
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
-
---- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
-+++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
-@@ -750,7 +750,7 @@ swiotlb_sync_sg(struct device *hwdev, st
- 
- 	for (i = 0; i < nelems; i++, sg++)
- 		if (sg->dma_address != SG_ENT_PHYS_ADDRESS(sg))
--			sync_single(hwdev, (void *) sg->dma_address,
-+			sync_single(hwdev, phys_to_virt(sg->dma_address),
- 				    sg->dma_length, dir, target);
- }
- 
--- 
-Stefan Richter
--=====-=-=== --=- --=--
-http://arcgraph.de/sr/
-
-_______________________________________________
-stable mailing list
-stable@linux.kernel.org
-http://linux.kernel.org/mailman/listinfo/stable
-
-
-Patches currently in stable-queue which might be from stefanr@s5r6.in-berlin.de are
+thanks,
+Kristian
 
 
 
