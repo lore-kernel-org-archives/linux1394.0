@@ -1,38 +1,50 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 3/21] Clear all interrupt bits before shutting down.
-Date: Wed,  7 Mar 2007 12:12:38 -0500
-Message-Id: <117328758213-git-send-email-krh@redhat.com>
-In-Reply-To: <1173287581548-git-send-email-krh@redhat.com>
+Subject: [PATCH 16/21] Fix order of arguments for iso context creation.
+Date: Wed,  7 Mar 2007 12:12:51 -0500
+Message-Id: <11732875893599-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875882254-git-send-email-krh@redhat.com>
 References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287581548-git-send-email-krh@redhat.com>
+	<117328758213-git-send-email-krh@redhat.com>
+	<1173287583255-git-send-email-krh@redhat.com>
+	<1173287583305-git-send-email-krh@redhat.com>
+	<11732875841818-git-send-email-krh@redhat.com>
+	<11732875843767-git-send-email-krh@redhat.com>
+	<11732875851701-git-send-email-krh@redhat.com>
+	<11732875851991-git-send-email-krh@redhat.com>
+	<11732875863740-git-send-email-krh@redhat.com>
+	<11732875863605-git-send-email-krh@redhat.com>
+	<11732875872752-git-send-email-krh@redhat.com>
+	<11732875872979-git-send-email-krh@redhat.com>
+	<11732875883094-git-send-email-krh@redhat.com>
+	<11732875882254-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Some flaky controllers doesn't honor the masterIntEnable bits
-and can generate bus reset events even if that bit is cleared.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-ohci.c |    3 ++-
- 1 files changed, 2 insertions(+), 1 deletions(-)
+ drivers/firewire/fw-device-cdev.c |    2 +-
+ 1 files changed, 1 insertions(+), 1 deletions(-)
 
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 57eba70..e628773 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1943,7 +1943,8 @@ static void pci_remove(struct pci_dev *dev)
- 	struct fw_ohci *ohci;
- 
- 	ohci = pci_get_drvdata(dev);
--	reg_write(ohci, OHCI1394_IntMaskClear, OHCI1394_masterIntEnable);
-+	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
-+	flush_writes(ohci);
- 	fw_core_remove_card(&ohci->card);
- 
- 	/* FIXME: Fail all pending packets here, now that the upper
+diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
+index 2946464..5437ad2 100644
+--- a/drivers/firewire/fw-device-cdev.c
++++ b/drivers/firewire/fw-device-cdev.c
+@@ -558,9 +558,9 @@ static int ioctl_create_iso_context(struct client *client, void __user *arg)
+ 						    request.type,
+ 						    request.channel,
+ 						    request.speed,
+-						    request.header_size,
+ 						    request.sync,
+ 						    request.tags,
++						    request.header_size,
+ 						    iso_callback, client);
+ 	if (IS_ERR(client->iso_context))
+ 		return PTR_ERR(client->iso_context);
 -- 
 1.4.4.2
 
