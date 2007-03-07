@@ -1,54 +1,40 @@
-Date: Wed, 07 Mar 2007 12:11:40 -0500
-Message-Id: <m3zm6pnflf.fsf@redhat.com>
-From: "Kristian =?utf-8?Q?H=C3=B8gsberg?=" <krh@redhat.com>
-Subject: [PATCH 0/21] Another juju patch series
-Content-Type: text/plain; charset="utf-8"
+Date: Wed, 7 Mar 2007 06:28:39 -0800
+From: Greg KH <gregkh@suse.de>
+Subject: Re: patch missing-critical-phys_to_virt-in-lib-swiotlb.c.patch queued
+	to -stable tree
+Message-ID: <20070307142839.GA9458@suse.de>
+References: <45C643BF.80204@s5r6.in-berlin.de>
+	<20070307003136.07348C6BECC@imap.suse.de>
+	<tkrat.d7c20505573eccb7@s5r6.in-berlin.de>
+MIME-Version: 1.0
+In-Reply-To: <tkrat.d7c20505573eccb7@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: dcm@MIT.EDU, linux1394-devel@lists.sourceforge.net, stable@kernel.org, jbeulich@novell.com
 
-Hi,
+On Wed, Mar 07, 2007 at 08:57:49AM +0100, Stefan Richter wrote:
+> gregkh@suse.de wrote:
+> > This is a note to let you know that we have just queued up the patch titled
+> > 
+> >      Subject: Missing critical phys_to_virt in lib/swiotlb.c
+> > 
+> > to the 2.6.20-stable tree.
+> [...]
+> > Message-ID: <45C643BF.80204@s5r6.in-berlin.de>
+> > 
+> > From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> [...]
+> 
+> Note, David Moore <dcm@acm.org> is the actual author, and maybe you'd also
+> like a better patch description. Here is the one from 2.6.19.6, plus a
+> sentence about most affected machines.
 
-I'm sending out a series of 21 patches here, but as I'm getting into
-the tail end of the development, this is mostly small stuff and bug
-fixes.  The few new features in the patch series is generally extra
-ioctls to complete the user space interface and allow the raw1394
-emulation layer to run.
+Thanks, I've updated the patch information.
 
-There's a critical clean-up of the asynchronous transmit DMA code
-in there (14/21).  The old DMA code stopped and re-started DMA for
-each packet and this doesn't work well and is prone to timing
-problems.  The patch moves this part of the driver over to use the
-general descriptor handling framework, and fixes flakyness/stalls
-under high throughput, while being a nice cleanup.
-
-Diffstat for all the patches says
-
-[krh@localhost linux-2.6]$ diffstat juju-march-6/*
- b/drivers/firewire/fw-card.c        |    7 
- b/drivers/firewire/fw-device-cdev.c |   56 +++++
- b/drivers/firewire/fw-device-cdev.h |   17 +
- b/drivers/firewire/fw-device.c      |   18 +
- b/drivers/firewire/fw-device.h      |    4 
- b/drivers/firewire/fw-ohci.c        |    4 
- b/drivers/firewire/fw-sbp2.c        |    9 
- b/drivers/firewire/fw-topology.c    |   28 +-
- b/drivers/firewire/fw-topology.h    |    3 
- b/drivers/firewire/fw-transaction.c |   34 ++-
- b/drivers/firewire/fw-transaction.h |    2 
- drivers/firewire/fw-card.c          |   42 +--
- drivers/firewire/fw-device-cdev.c   |  196 ++++++++++++-----
- drivers/firewire/fw-device-cdev.h   |   62 ++++-
- drivers/firewire/fw-device.c        |   81 +++++--
- drivers/firewire/fw-device.h        |   13 -
- drivers/firewire/fw-ohci.c          |  397 ++++++++++++++++--------------------
- drivers/firewire/fw-sbp2.c          |   59 +----
- drivers/firewire/fw-transaction.c   |  121 ++++++++++
- drivers/firewire/fw-transaction.h   |   17 -
- 20 files changed, 746 insertions(+), 424 deletions(-)
-
-cheers,
-Kristian
+greg k-h
 
 
 
