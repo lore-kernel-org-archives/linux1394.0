@@ -1,50 +1,56 @@
-Date: Wed, 7 Mar 2007 08:57:49 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: patch missing-critical-phys_to_virt-in-lib-swiotlb.c.patch queued
-	to -stable tree
-In-Reply-To: <20070307003136.07348C6BECC@imap.suse.de>
-Message-ID: <tkrat.d7c20505573eccb7@s5r6.in-berlin.de>
-References: <45C643BF.80204@s5r6.in-berlin.de>
-	<20070307003136.07348C6BECC@imap.suse.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Subject: patch missing-critical-phys_to_virt-in-lib-swiotlb.c.patch queued to
+	-stable tree
+From: <gregkh@suse.de>
+Date: Tue, 06 Mar 2007 16:30:02 -0800
+In-Reply-To: <45C643BF.80204@s5r6.in-berlin.de>
+Message-Id: <20070307003136.07348C6BECC@imap.suse.de>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: gregkh@suse.de
-Cc: dcm@MIT.EDU, linux1394-devel@lists.sourceforge.net, stable@kernel.org, jbeulich@novell.com
+To: stefanr@s5r6.in-berlin.de, dcm@MIT.EDU, gregkh@suse.de, jbeulich@novell.com, linux1394-devel@lists.sourceforge.net
+Cc: stable@kernel.org
 
-gregkh@suse.de wrote:
-> This is a note to let you know that we have just queued up the patch titled
-> 
->      Subject: Missing critical phys_to_virt in lib/swiotlb.c
-> 
-> to the 2.6.20-stable tree.
+
+This is a note to let you know that we have just queued up the patch titled
+
+     Subject: Missing critical phys_to_virt in lib/swiotlb.c
+
+to the 2.6.20-stable tree.  Its filename is
+
+     missing-critical-phys_to_virt-in-lib-swiotlb.c.patch
+
+A git repo of this tree can be found at 
+    http://www.kernel.org/git/?p=linux/kernel/git/stable/stable-queue.git;a=summary
+
+
+>>>From stable-bounces@linux.kernel.org Sun Feb  4 12:37:49 2007
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 04 Feb 2007 21:36:15 +0100
+Subject: Missing critical phys_to_virt in lib/swiotlb.c
+To: stable@kernel.org
+Cc: discuss@x86-64.org, Jan Beulich <jbeulich@novell.com>, David Moore <dcm@MIT.EDU>, akpm@linux-foundation.org, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Message-ID: <45C643BF.80204@s5r6.in-berlin.de>
+
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+David Moore wrote:
 [...]
-> Message-ID: <45C643BF.80204@s5r6.in-berlin.de>
-> 
-> From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-[...]
+> considering the severity of this one-liner bug, I would like to
+> request that this simplified patch make it into 2.6.20, despite how
+> close we are to the final cut.
 
-Note, David Moore <dcm@acm.org> is the actual author, and maybe you'd also
-like a better patch description. Here is the one from 2.6.19.6, plus a
-sentence about most affected machines.
+So we were too close. Maybe the -stable team likes to have it in 2.6.20.1.
+
+> It fixes real crashes:
+> http://lists.opensuse.org/opensuse-bugs/2006-12/msg02943.html
+> http://qa.mandriva.com/show_bug.cgi?id=28224
+> http://www.pchdtv.com/forum/viewtopic.php?t=2063&sid=a959a14a4c2db0eebaab7b0df56103ce
+
+and FireWire crashes too.
 
 
-Subject: [PATCH] Missing critical phys_to_virt in lib/swiotlb.c
-Date: Sun, 04 Feb 2007 13:39:40 -0500
-From: David Moore <dcm@acm.org>
-
-Missing critical phys_to_virt in lib/swiotlb.c
-    
-Adds missing call to phys_to_virt() in the
-lib/swiotlb.c:swiotlb_sync_sg() function.  Without this change, a kernel
-panic will always occur whenever a SWIOTLB bounce buffer from a
-scatter-gather list gets synced.  Affected are especially Intel x86_64
-machines with more than about 3 GB RAM.
-    
-Signed-off-by: David Moore <dcm@acm.org>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
 
 --- linux-2.6.19.x86_64/lib/swiotlb.c.orig	2007-02-04 13:18:41.000000000 -0500
 +++ linux-2.6.19.x86_64/lib/swiotlb.c	2007-02-04 13:19:43.000000000 -0500
@@ -57,11 +63,18 @@ Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
  				    sg->dma_length, dir, target);
  }
  
-
 -- 
 Stefan Richter
--=====-=-=== --== --===
+-=====-=-=== --=- --=--
 http://arcgraph.de/sr/
+
+_______________________________________________
+stable mailing list
+stable@linux.kernel.org
+http://linux.kernel.org/mailman/listinfo/stable
+
+
+Patches currently in stable-queue which might be from stefanr@s5r6.in-berlin.de are
 
 
 
