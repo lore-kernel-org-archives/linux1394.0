@@ -1,132 +1,146 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 1/21] Let an fw_descriptor specify a leading immediate
-	key/value pair.
-Date: Wed,  7 Mar 2007 12:12:36 -0500
-Message-Id: <11732875761237-git-send-email-krh@redhat.com>
+Subject: [PATCH 2/21] Drop the unused fw_card device.
+Date: Wed,  7 Mar 2007 12:12:37 -0500
+Message-Id: <1173287581548-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875761237-git-send-email-krh@redhat.com>
+References: <11732875761237-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-This lets us break out "Juju" as the model name in the config rom.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-card.c        |    7 ++++++-
- drivers/firewire/fw-transaction.c |   34 +++++++++++++++++++++++++---------
- drivers/firewire/fw-transaction.h |    1 +
- 3 files changed, 32 insertions(+), 10 deletions(-)
+ drivers/firewire/fw-card.c        |   40 +++++++++++-------------------------
+ drivers/firewire/fw-transaction.h |    3 +-
+ 2 files changed, 13 insertions(+), 30 deletions(-)
 
 diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index 3f8661a..8d7c121 100644
+index 8d7c121..b1deb52 100644
 --- a/drivers/firewire/fw-card.c
 +++ b/drivers/firewire/fw-card.c
-@@ -100,11 +100,12 @@ generate_config_rom (struct fw_card *card, size_t *config_rom_length)
- 	i = 5;
- 	config_rom[i++] = 0;
- 	config_rom[i++] = 0x0c0083c0; /* node capabilities */
--	config_rom[i++] = 0x03d00d1e; /* vendor id */
- 	j = i + descriptor_count;
+@@ -352,15 +352,6 @@ fw_card_bm_work(struct work_struct *work)
+ }
  
- 	/* Generate root directory entries for descriptors. */
- 	list_for_each_entry (desc, &descriptor_list, link) {
-+		if (desc->immediate > 0)
-+			config_rom[i++] = desc->immediate;
- 		config_rom[i] = desc->key | (j - i);
- 		i++;
- 		j += desc->length;
-@@ -165,6 +166,8 @@ fw_core_add_descriptor (struct fw_descriptor *desc)
+ static void
+-release_card(struct device *device)
+-{
+-	struct fw_card *card =
+-		container_of(device, struct fw_card, card_device);
+-
+-	kfree(card);
+-}
+-
+-static void
+ flush_timer_callback(unsigned long data)
+ {
+ 	struct fw_card *card = (struct fw_card *)data;
+@@ -374,6 +365,7 @@ fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
+ {
+ 	static atomic_t index = ATOMIC_INIT(-1);
  
- 	list_add_tail (&desc->link, &descriptor_list);
- 	descriptor_count++;
-+	if (desc->immediate > 0)
-+		descriptor_count++;
- 	update_config_roms();
++	kref_init(&card->kref);
+ 	card->index = atomic_inc_return(&index);
+ 	card->driver = driver;
+ 	card->device = device;
+@@ -389,14 +381,6 @@ fw_card_initialize(struct fw_card *card, const struct fw_card_driver *driver,
+ 	card->local_node = NULL;
  
- 	up_write(&fw_bus_type.subsys.rwsem);
-@@ -180,6 +183,8 @@ fw_core_remove_descriptor (struct fw_descriptor *desc)
+ 	INIT_DELAYED_WORK(&card->work, fw_card_bm_work);
+-
+-	card->card_device.bus     = &fw_bus_type;
+-	card->card_device.release = release_card;
+-	card->card_device.parent  = card->device;
+-	snprintf(card->card_device.bus_id, sizeof card->card_device.bus_id,
+-		 "fwcard%d", card->index);
+-
+-	device_initialize(&card->card_device);
+ }
+ EXPORT_SYMBOL(fw_card_initialize);
  
- 	list_del(&desc->link);
- 	descriptor_count--;
-+	if (desc->immediate > 0)
-+		descriptor_count--;
- 	update_config_roms();
+@@ -404,7 +388,6 @@ int
+ fw_card_add(struct fw_card *card,
+ 	    u32 max_receive, u32 link_speed, u64 guid)
+ {
+-	int retval;
+ 	u32 *config_rom;
+ 	size_t length;
  
- 	up_write(&fw_bus_type.subsys.rwsem);
-diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index abc37fa..8e2b945 100644
---- a/drivers/firewire/fw-transaction.c
-+++ b/drivers/firewire/fw-transaction.c
-@@ -720,23 +720,37 @@ MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
- MODULE_DESCRIPTION("Core IEEE1394 transaction logic");
- MODULE_LICENSE("GPL");
+@@ -417,12 +400,6 @@ fw_card_add(struct fw_card *card,
+ 	if (card->driver->update_phy_reg(card, 4, 0, 0x80 | 0x40) < 0)
+ 		return -EIO;
  
--static const u32 vendor_textual_descriptor_data[] = {
-+static const u32 vendor_textual_descriptor[] = {
- 	/* textual descriptor leaf () */
--	0x00080000,
-+	0x00060000,
- 	0x00000000,
- 	0x00000000,
- 	0x4c696e75,		/* L i n u */
- 	0x78204669,		/* x   F i */
- 	0x72657769,		/* r e w i */
--	0x72652028,		/* r e   ( */
--	0x4a554a55,		/* J U J U */
--	0x29000000,		/* )       */
-+	0x72650000,		/* r e     */
- };
+-	retval = device_add(&card->card_device);
+-	if (retval < 0) {
+-		fw_error("Failed to register card device.");
+-		return retval;
+-	}
+-
+ 	/* The subsystem grabs a reference when the card is added and
+ 	 * drops it when the driver calls fw_core_remove_card. */
+ 	fw_card_get(card);
+@@ -520,27 +497,34 @@ fw_core_remove_card(struct fw_card *card)
  
--static struct fw_descriptor vendor_textual_descriptor = {
--	.length = ARRAY_SIZE(vendor_textual_descriptor_data),
-+static const u32 model_textual_descriptor[] = {
-+	/* model descriptor leaf () */
-+	0x00030000,
-+	0x00000000,
-+	0x00000000,
-+	0x4a756a75,		/* J u j u */
-+};
+ 	fw_destroy_nodes(card);
+ 
+-	/* This also drops the subsystem reference. */
+-	device_unregister(&card->card_device);
++	fw_card_put(card);
+ }
+ EXPORT_SYMBOL(fw_core_remove_card);
+ 
+ struct fw_card *
+ fw_card_get(struct fw_card *card)
+ {
+-	get_device(&card->card_device);
++	kref_get(&card->kref);
+ 
+ 	return card;
+ }
+ EXPORT_SYMBOL(fw_card_get);
+ 
++static void
++release_card(struct kref *kref)
++{
++	struct fw_card *card = container_of(kref, struct fw_card, kref);
 +
-+static struct fw_descriptor vendor_id_descriptor = {
-+	.length = ARRAY_SIZE(vendor_textual_descriptor),
-+	.immediate = 0x03d00d1e,
- 	.key = 0x81000000,
--	.data = vendor_textual_descriptor_data,
-+	.data = vendor_textual_descriptor,
-+};
++	kfree(card);
++}
 +
-+static struct fw_descriptor model_id_descriptor = {
-+	.length = ARRAY_SIZE(model_textual_descriptor),
-+	.immediate = 0x17000001,
-+	.key = 0x81000000,
-+	.data = model_textual_descriptor,
- };
+ /* An assumption for fw_card_put() is that the card driver allocates
+  * the fw_card struct with kalloc and that it has been shut down
+  * before the last ref is dropped. */
+ void
+ fw_card_put(struct fw_card *card)
+ {
+-	put_device(&card->card_device);
++	kref_put(&card->kref, release_card);
+ }
+ EXPORT_SYMBOL(fw_card_put);
  
- static int __init fw_core_init(void)
-@@ -748,7 +762,9 @@ static int __init fw_core_init(void)
- 		return retval;
- 
- 	/* Add the vendor textual descriptor. */
--	retval = fw_core_add_descriptor(&vendor_textual_descriptor);
-+	retval = fw_core_add_descriptor(&vendor_id_descriptor);
-+	BUG_ON(retval < 0);
-+	retval = fw_core_add_descriptor(&model_id_descriptor);
- 	BUG_ON(retval < 0);
- 
- 	return 0;
 diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index cbea845..552e9af 100644
+index 552e9af..b0d0575 100644
 --- a/drivers/firewire/fw-transaction.h
 +++ b/drivers/firewire/fw-transaction.h
-@@ -164,6 +164,7 @@ struct fw_request;
- struct fw_descriptor {
+@@ -270,6 +270,7 @@ extern struct bus_type fw_bus_type;
+ struct fw_card {
+ 	const struct fw_card_driver *driver;
+ 	struct device *device;
++	struct kref kref;
+ 
+ 	int node_id;
+ 	int generation;
+@@ -300,8 +301,6 @@ struct fw_card {
+ 
+ 	int index;
+ 
+-	struct device card_device;
+-
  	struct list_head link;
- 	size_t length;
-+	u32 immediate;
- 	u32 key;
- 	const u32 *data;
- };
+ 
+ 	/* Work struct for BM duties. */
 -- 
 1.4.4.2
 
