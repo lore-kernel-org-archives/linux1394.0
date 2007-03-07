@@ -1,9 +1,9 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 20/21] Implement topology map and fix a couple of loopback
-	bugs.
-Date: Wed,  7 Mar 2007 12:12:55 -0500
-Message-Id: <1173287591863-git-send-email-krh@redhat.com>
-In-Reply-To: <11732875912563-git-send-email-krh@redhat.com>
+Subject: [PATCH 15/21] Track pending transactions and cancel them on cdev
+	release.
+Date: Wed,  7 Mar 2007 12:12:50 -0500
+Message-Id: <11732875882254-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875883094-git-send-email-krh@redhat.com>
 References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287581548-git-send-email-krh@redhat.com>
 	<117328758213-git-send-email-krh@redhat.com>
@@ -18,271 +18,110 @@ References: <11732875761237-git-send-email-krh@redhat.com>
 	<11732875872752-git-send-email-krh@redhat.com>
 	<11732875872979-git-send-email-krh@redhat.com>
 	<11732875883094-git-send-email-krh@redhat.com>
-	<11732875882254-git-send-email-krh@redhat.com>
-	<11732875893599-git-send-email-krh@redhat.com>
-	<11732875901425-git-send-email-krh@redhat.com>
-	<11732875901701-git-send-email-krh@redhat.com>
-	<11732875912563-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
+Without this, pending transactions will dereference freed memory
+if they complete after the device file has been closed.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-card.c        |    2 +-
- drivers/firewire/fw-ohci.c        |   11 ++++++-
- drivers/firewire/fw-topology.c    |   28 +++++++++++++++-----
- drivers/firewire/fw-topology.h    |    3 ++
- drivers/firewire/fw-transaction.c |   52 ++++++++++++++++++++++++++++++++++---
- drivers/firewire/fw-transaction.h |    5 ++-
- 6 files changed, 85 insertions(+), 16 deletions(-)
+ drivers/firewire/fw-device-cdev.c |   23 ++++++++++++++++++++---
+ 1 files changed, 20 insertions(+), 3 deletions(-)
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index b1deb52..d929eb6 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -30,7 +30,7 @@
-  * polynomial, but we need the ITU-T (or CCITT) polynomial (0x1021).
-  * The implementation below works on an array of host-endian u32
-  * words, assuming they'll be transmited msb first. */
--static u16
-+u16
- crc16_itu_t(const u32 *buffer, size_t length)
+diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
+index 2d84284..2946464 100644
+--- a/drivers/firewire/fw-device-cdev.c
++++ b/drivers/firewire/fw-device-cdev.c
+@@ -60,6 +60,7 @@ struct response {
+ 	struct event event;
+ 	struct fw_transaction transaction;
+ 	struct client *client;
++	struct list_head link;
+ 	struct fw_cdev_event_response response;
+ };
+ 
+@@ -74,6 +75,7 @@ struct client {
+ 	spinlock_t lock;
+ 	struct list_head handler_list;
+ 	struct list_head request_list;
++	struct list_head transaction_list;
+ 	u32 request_serial;
+ 	struct list_head event_list;
+ 	wait_queue_head_t wait;
+@@ -115,6 +117,7 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
+ 	INIT_LIST_HEAD(&client->event_list);
+ 	INIT_LIST_HEAD(&client->handler_list);
+ 	INIT_LIST_HEAD(&client->request_list);
++	INIT_LIST_HEAD(&client->transaction_list);
+ 	spin_lock_init(&client->lock);
+ 	init_waitqueue_head(&client->wait);
+ 
+@@ -299,6 +302,7 @@ complete_transaction(struct fw_card *card, int rcode,
  {
- 	int shift, i;
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index feddf92..1e3ca5c 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -813,8 +813,10 @@ handle_local_request(struct context *ctx, struct fw_packet *packet)
- 	u64 offset;
- 	u32 csr;
+ 	struct response *response = data;
+ 	struct client *client = response->client;
++	unsigned long flags;
  
--	packet->ack = ACK_PENDING;
--	packet->callback(packet, &ctx->ohci->card, packet->ack);
-+	if (ctx == &ctx->ohci->at_request_ctx) {
-+		packet->ack = ACK_PENDING;
-+		packet->callback(packet, &ctx->ohci->card, packet->ack);
-+	}
+ 	if (length < response->response.length)
+ 		response->response.length = length;
+@@ -306,6 +310,10 @@ complete_transaction(struct fw_card *card, int rcode,
+ 		memcpy(response->response.data, payload,
+ 		       response->response.length);
  
- 	offset =
- 		((unsigned long long)
-@@ -839,6 +841,11 @@ handle_local_request(struct context *ctx, struct fw_packet *packet)
- 			fw_core_handle_response(&ctx->ohci->card, packet);
- 		break;
++	spin_lock_irqsave(&client->lock, flags);
++	list_del(&response->link);
++	spin_unlock_irqrestore(&client->lock, flags);
++
+ 	response->response.type   = FW_CDEV_EVENT_RESPONSE;
+ 	response->response.rcode  = rcode;
+ 	queue_event(client, &response->event,
+@@ -318,6 +326,7 @@ static ssize_t ioctl_send_request(struct client *client, void __user *arg)
+ 	struct fw_device *device = client->device;
+ 	struct fw_cdev_send_request request;
+ 	struct response *response;
++	unsigned long flags;
+ 
+ 	if (copy_from_user(&request, arg, sizeof request))
+ 		return -EFAULT;
+@@ -341,6 +350,10 @@ static ssize_t ioctl_send_request(struct client *client, void __user *arg)
+ 		return -EFAULT;
  	}
+ 
++	spin_lock_irqsave(&client->lock, flags);
++	list_add_tail(&response->link, &client->transaction_list);
++	spin_unlock_irqrestore(&client->lock, flags);
 +
-+	if (ctx == &ctx->ohci->at_response_ctx) {
-+		packet->ack = ACK_COMPLETE;
-+		packet->callback(packet, &ctx->ohci->card, packet->ack);
-+	}
- }
- 
- static void
-diff --git a/drivers/firewire/fw-topology.c b/drivers/firewire/fw-topology.c
-index 36c9be7..7923463 100644
---- a/drivers/firewire/fw-topology.c
-+++ b/drivers/firewire/fw-topology.c
-@@ -163,11 +163,12 @@ static void update_hop_count(struct fw_node *node)
-  * internally consistent.  On succcess this funtions returns the
-  * fw_node corresponding to the local card otherwise NULL.
-  */
--static struct fw_node *build_tree(struct fw_card *card)
-+static struct fw_node *build_tree(struct fw_card *card,
-+				  u32 *sid, int self_id_count)
- {
- 	struct fw_node *node, *child, *local_node;
- 	struct list_head stack, *h;
--	u32 *sid, *next_sid, *end, q;
-+	u32 *next_sid, *end, q;
- 	int i, port_count, child_port_count, phy_id, parent_count, stack_depth;
- 	int gap_count, topology_type;
- 
-@@ -175,8 +176,7 @@ static struct fw_node *build_tree(struct fw_card *card)
- 	node = NULL;
- 	INIT_LIST_HEAD(&stack);
- 	stack_depth = 0;
--	sid = card->self_ids;
--	end = sid + card->self_id_count;
-+	end = sid + self_id_count;
- 	phy_id = 0;
- 	card->irm_node = NULL;
- 	gap_count = self_id_gap_count(*sid);
-@@ -460,6 +460,20 @@ update_tree(struct fw_card *card, struct fw_node *root)
- 	}
- }
- 
-+static void
-+update_topology_map(struct fw_card *card, u32 *self_ids, int self_id_count)
-+{
-+	int node_count;
-+	u32 crc;
-+
-+	card->topology_map[1]++;
-+	node_count = (card->root_node->node_id & 0x3f) + 1;
-+	card->topology_map[2] = (node_count << 16) | self_id_count;
-+	crc = crc16_itu_t(card->topology_map + 1, self_id_count + 2);
-+	card->topology_map[0] = ((self_id_count + 2) << 16) | crc;
-+	memcpy(&card->topology_map[3], self_ids, self_id_count * 4);
-+}
-+
- void
- fw_core_handle_bus_reset(struct fw_card *card,
- 			 int node_id, int generation,
-@@ -479,13 +493,13 @@ fw_core_handle_bus_reset(struct fw_card *card,
- 		card->bm_retries = 0;
- 
- 	card->node_id = node_id;
--	card->self_id_count = self_id_count;
- 	card->generation = generation;
--	memcpy(card->self_ids, self_ids, self_id_count * 4);
- 	card->reset_jiffies = jiffies;
- 	schedule_delayed_work(&card->work, 0);
- 
--	local_node = build_tree(card);
-+	local_node = build_tree(card, self_ids, self_id_count);
-+
-+	update_topology_map(card, self_ids, self_id_count);
- 
- 	card->color++;
- 
-diff --git a/drivers/firewire/fw-topology.h b/drivers/firewire/fw-topology.h
-index f2a575e..913bfe1 100644
---- a/drivers/firewire/fw-topology.h
-+++ b/drivers/firewire/fw-topology.h
-@@ -88,4 +88,7 @@ fw_node_put(struct fw_node *node)
- void
- fw_destroy_nodes(struct fw_card *card);
- 
-+u16
-+crc16_itu_t(const u32 *buffer, size_t length);
-+
- #endif /* __fw_topology_h */
-diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index 3052698..38b286e 100644
---- a/drivers/firewire/fw-transaction.c
-+++ b/drivers/firewire/fw-transaction.c
-@@ -140,7 +140,7 @@ transmit_complete_callback(struct fw_packet *packet,
- 
- static void
- fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
--		int node_id, int generation, int speed,
-+		int node_id, int source_id, int generation, int speed,
- 		unsigned long long offset, void *payload, size_t length)
- {
- 	int ext_tcode;
-@@ -157,7 +157,7 @@ fw_fill_request(struct fw_packet *packet, int tcode, int tlabel,
- 		header_tcode(tcode) |
- 		header_destination(node_id);
- 	packet->header[1] =
--		header_offset_high(offset >> 32) | header_source(0);
-+		header_offset_high(offset >> 32) | header_source(source_id);
- 	packet->header[2] =
- 		offset;
- 
-@@ -241,7 +241,7 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
- 		fw_transaction_callback_t callback, void *callback_data)
- {
+ 	fw_send_request(device->card, &response->transaction,
+ 			request.tcode & 0x1f,
+ 			device->node->node_id,
+@@ -752,6 +765,7 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+ 	struct address_handler *h, *next_h;
+ 	struct request *r, *next_r;
+ 	struct event *e, *next_e;
++	struct response *t, *next_t;
  	unsigned long flags;
--	int tlabel;
-+	int tlabel, source;
  
- 	/* Bump the flush timer up 100ms first of all so we
- 	 * don't race with a flush timer callback. */
-@@ -253,6 +253,7 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
- 
- 	spin_lock_irqsave(&card->lock, flags);
- 
-+	source = card->node_id;
- 	tlabel = card->current_tlabel;
- 	if (card->tlabel_mask & (1 << tlabel)) {
- 		spin_unlock_irqrestore(&card->lock, flags);
-@@ -274,7 +275,8 @@ fw_send_request(struct fw_card *card, struct fw_transaction *t,
- 	t->callback_data = callback_data;
- 
- 	fw_fill_request(&t->packet, tcode, t->tlabel,
--			node_id, generation, speed, offset, payload, length);
-+			node_id, source, generation,
-+			speed, offset, payload, length);
- 	t->packet.callback = transmit_complete_callback;
- 
- 	card->driver->send_request(card, &t->packet);
-@@ -716,6 +718,44 @@ fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- }
- EXPORT_SYMBOL(fw_core_handle_response);
- 
-+const struct fw_address_region topology_map_region =
-+	{ .start = 0xfffff0001000ull, .end = 0xfffff0001400ull, };
-+
-+static void
-+handle_topology_map(struct fw_card *card, struct fw_request *request,
-+		    int tcode, int destination, int source,
-+		    int generation, int speed,
-+		    unsigned long long offset,
-+		    void *payload, size_t length, void *callback_data)
-+{
-+	int i, start, end;
-+	u32 *map;
-+
-+	if (!TCODE_IS_READ_REQUEST(tcode)) {
-+		fw_send_response(card, request, RCODE_TYPE_ERROR);
-+		return;
-+	}
-+
-+	if ((offset & 3) > 0 || (length & 3) > 0) {
-+		fw_send_response(card, request, RCODE_ADDRESS_ERROR);
-+		return;
-+	}
-+
-+	start = (offset - topology_map_region.start) / 4;
-+	end = start + length / 4;
-+	map = payload;
-+
-+	for (i = 0; i < length / 4; i++)
-+		map[i] = cpu_to_be32(card->topology_map[start + i]);
-+
-+	fw_send_response(card, request, RCODE_COMPLETE);
-+}
-+
-+static struct fw_address_handler topology_map = {
-+	.length			= 0x400,
-+	.address_callback	= handle_topology_map,
-+};
-+
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
- MODULE_DESCRIPTION("Core IEEE1394 transaction logic");
- MODULE_LICENSE("GPL");
-@@ -767,6 +807,10 @@ static int __init fw_core_init(void)
- 		return fw_cdev_major;
+ 	if (client->buffer.pages)
+@@ -771,9 +785,12 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+ 		kfree(r);
  	}
  
-+	retval = fw_core_add_address_handler(&topology_map,
-+					     &topology_map_region);
-+	BUG_ON(retval < 0);
+-	/* TODO: wait for all transactions to finish so
+-	 * complete_transaction doesn't try to queue up responses
+-	 * after we free client. */
++	list_for_each_entry_safe(t, next_t, &client->transaction_list, link)
++		fw_cancel_transaction(client->device->card, &t->transaction);
 +
- 	/* Add the vendor textual descriptor. */
- 	retval = fw_core_add_descriptor(&vendor_id_descriptor);
- 	BUG_ON(retval < 0);
-diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
-index e7301b8..a661afb 100644
---- a/drivers/firewire/fw-transaction.h
-+++ b/drivers/firewire/fw-transaction.h
-@@ -285,9 +285,10 @@ struct fw_card {
- 	int link_speed;
- 	int config_rom_generation;
++	/* FIXME: We should wait for the async tasklets to stop
++	 * running before freeing the memory. */
++
+ 	list_for_each_entry_safe(e, next_e, &client->event_list, link)
+ 		kfree(e);
  
--	/* We need to store up to 4 self ID for a maximum of 63 devices. */
-+	/* We need to store up to 4 self ID for a maximum of 63
-+	 * devices plus 3 words for the topology map header. */
- 	int self_id_count;
--	u32 self_ids[252];
-+	u32 topology_map[252 + 3];
- 
- 	spinlock_t lock; /* Take this lock when handling the lists in
- 			  * this struct. */
 -- 
 1.4.4.2
 
