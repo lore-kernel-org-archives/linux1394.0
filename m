@@ -1,32 +1,27 @@
-Message-ID: <45EF0C70.704@s5r6.in-berlin.de>
-Date: Wed, 07 Mar 2007 20:03:12 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: How to do firewire asynchronous communication based on libraw1394
-References: <BAY133-F18F3C3ED444F537510E327B67A0@phx.gbl>
-In-Reply-To: <BAY133-F18F3C3ED444F537510E327B67A0@phx.gbl>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Message-ID: <BAY133-F18F3C3ED444F537510E327B67A0@phx.gbl>
+From: "Jack Zhang" <jckzhng@hotmail.com>
+Subject: How to do firewire asynchronous communication based on libraw1394
+Date: Wed, 07 Mar 2007 13:45:05 -0500
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jack Zhang <jckzhng@hotmail.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jack Zhang wrote:
-> But how do I make them communicate through asynchronous mode?
-> I tried raw1394_read and raw1394_wirte. They don't seem work.
+Hi, I am trying firewire 1394 to connect two comupters.
+I already got the two computers talk to each other throuch isochronous.
+But how do I make them communicate through asynchronous mode?
+I tried raw1394_read and raw1394_wirte. They don't seem work.
+Could someone tell me what's patten for asynchronous communication?
+Thanks in advance!
 
-At least one of the two peers has to set up an address range mapping.
-That is, it has to define a CSR address range and back it up with
-response handlers. In addition to response handlers, or partly as a
-replacement of them, it may associate a memory buffer with the CSR
-address range.
+Regards
+Jack.
 
-The other of the two peers can then write to or/and read from or/and do
-lock operations on the address range at the former peer.
--- 
-Stefan Richter
--=====-=-=== --== --===
-http://arcgraph.de/sr/
+_________________________________________________________________
+Free Alerts�: Be smart - let your information find you�! 
+http://alerts.live.com/Alerts/Default.aspx
+
 
 
 
