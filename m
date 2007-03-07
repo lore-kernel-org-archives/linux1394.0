@@ -1,8 +1,9 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 8/21] Generalize get_config_rom to get_info.
-Date: Wed,  7 Mar 2007 12:12:43 -0500
-Message-Id: <11732875851701-git-send-email-krh@redhat.com>
-In-Reply-To: <11732875843767-git-send-email-krh@redhat.com>
+Subject: [PATCH 12/21] Don't time out command orbs,
+	leave that to the scsi stack.
+Date: Wed,  7 Mar 2007 12:12:47 -0500
+Message-Id: <11732875872752-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875863605-git-send-email-krh@redhat.com>
 References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287581548-git-send-email-krh@redhat.com>
 	<117328758213-git-send-email-krh@redhat.com>
@@ -10,188 +11,132 @@ References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287583305-git-send-email-krh@redhat.com>
 	<11732875841818-git-send-email-krh@redhat.com>
 	<11732875843767-git-send-email-krh@redhat.com>
+	<11732875851701-git-send-email-krh@redhat.com>
+	<11732875851991-git-send-email-krh@redhat.com>
+	<11732875863740-git-send-email-krh@redhat.com>
+	<11732875863605-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Repurpose the get_config_rom ioctl to a general get_info ioctl.
-This ioctl is now used for version negotiation, and optionally
-returns the config rom, and the current bus info.
+The mod_timer based timing out of orb was a little to agressive and
+would time out legit, but long-lived scsi cmds.  Besides, the scsi
+stack keeps track of this already.  Since we're only timing out
+management orbs, go back to wait_for_completion_timeout.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-device-cdev.c |   65 +++++++++++++++++++++++++++----------
- drivers/firewire/fw-device-cdev.h |   31 +++++++++++++++--
- 2 files changed, 75 insertions(+), 21 deletions(-)
+ drivers/firewire/fw-sbp2.c |   31 +++++++++++--------------------
+ 1 files changed, 11 insertions(+), 20 deletions(-)
 
-diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
-index 79e095e..d9f3bb2 100644
---- a/drivers/firewire/fw-device-cdev.c
-+++ b/drivers/firewire/fw-device-cdev.c
-@@ -68,6 +68,7 @@ struct iso_interrupt {
- };
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 07e410b..2e5479b 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -68,9 +68,6 @@ struct sbp2_device {
+ 	int address_high;
+ 	int generation;
  
- struct client {
-+	u32 version;
- 	struct fw_device *device;
- 	spinlock_t lock;
- 	struct list_head handler_list;
-@@ -190,11 +191,25 @@ fw_device_op_read(struct file *file,
+-	/* Timer for flushing ORBs. */
+-	struct timer_list orb_timer;
+-
+ 	int retries;
+ 	struct delayed_work work;
+ 	struct Scsi_Host *scsi_host;
+@@ -342,9 +339,6 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
+ 	list_add_tail(&orb->link, &sd->orb_list);
+ 	spin_unlock_irqrestore(&device->card->lock, flags);
+ 
+-	mod_timer(&sd->orb_timer,
+-		  jiffies + DIV_ROUND_UP(SBP2_ORB_TIMEOUT * HZ, 1000));
+-
+ 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
+ 			node_id, generation,
+ 			device->node->max_speed, offset,
+@@ -352,13 +346,14 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
+ 			complete_transaction, orb);
+ }
+ 
+-static void sbp2_cancel_orbs(struct fw_unit *unit)
++static int sbp2_cancel_orbs(struct fw_unit *unit)
+ {
+ 	struct fw_device *device = fw_device(unit->device.parent);
+ 	struct sbp2_device *sd = unit->device.driver_data;
+ 	struct sbp2_orb *orb, *next;
+ 	struct list_head list;
+ 	unsigned long flags;
++	int retval = -ENOENT;
+ 
+ 	INIT_LIST_HEAD(&list);
+ 	spin_lock_irqsave(&device->card->lock, flags);
+@@ -366,19 +361,15 @@ static void sbp2_cancel_orbs(struct fw_unit *unit)
+ 	spin_unlock_irqrestore(&device->card->lock, flags);
+ 
+ 	list_for_each_entry_safe(orb, next, &list, link) {
++		retval = 0;
+ 		if (fw_cancel_transaction(device->card, &orb->t) == 0)
+ 			continue;
+ 
+ 		orb->rcode = RCODE_CANCELLED;
+ 		orb->callback(orb, NULL);
+ 	}
+-}
+ 
+-static void orb_timer_callback(unsigned long data)
+-{
+-	struct sbp2_device *sd = (struct sbp2_device *)data;
+-
+-	sbp2_cancel_orbs(sd->unit);
++	return retval;
  }
  
  static void
-+fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
-+		     struct fw_device *device)
-+{
-+	struct fw_card *card = device->card;
-+
-+	event->type          = FW_CDEV_EVENT_BUS_RESET;
-+	event->node_id       = device->node_id;
-+	event->local_node_id = card->local_node->node_id;
-+	event->bm_node_id    = 0; /* FIXME: We don't track the BM. */
-+	event->irm_node_id   = card->irm_node->node_id;
-+	event->root_node_id  = card->root_node->node_id;
-+	event->generation    = card->generation;
-+}
-+
-+static void
- queue_bus_reset_event(struct client *client)
- {
- 	struct bus_reset *bus_reset;
- 	struct fw_device *device = client->device;
--	struct fw_card *card = device->card;
+@@ -447,20 +438,22 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
  
- 	bus_reset = kzalloc(sizeof *bus_reset, GFP_ATOMIC);
- 	if (bus_reset == NULL) {
-@@ -202,13 +217,7 @@ queue_bus_reset_event(struct client *client)
- 		return;
+ 	init_completion(&orb->done);
+ 	orb->base.callback = complete_management_orb;
++
+ 	sbp2_send_orb(&orb->base, unit,
+ 		      node_id, generation, sd->management_agent_address);
+ 
+-	wait_for_completion(&orb->done);
++	wait_for_completion_timeout(&orb->done,
++				    msecs_to_jiffies(SBP2_ORB_TIMEOUT));
+ 
+ 	retval = -EIO;
+-	if (orb->base.rcode != RCODE_COMPLETE) {
+-		fw_error("management write failed, rcode 0x%02x\n",
++	if (sbp2_cancel_orbs(unit) == 0) {
++		fw_error("orb reply timed out, rcode=0x%02x\n",
+ 			 orb->base.rcode);
+ 		goto out;
  	}
  
--	bus_reset->reset.type          = FW_CDEV_EVENT_BUS_RESET;
--	bus_reset->reset.node_id       = device->node_id;
--	bus_reset->reset.local_node_id = card->local_node->node_id;
--	bus_reset->reset.bm_node_id    = 0; /* FIXME: We don't track the BM. */
--	bus_reset->reset.irm_node_id   = card->irm_node->node_id;
--	bus_reset->reset.root_node_id  = card->root_node->node_id;
--	bus_reset->reset.generation    = card->generation;
-+	fill_bus_reset_event(&bus_reset->reset, device);
- 
- 	queue_event(client, &bus_reset->event,
- 		    &bus_reset->reset, sizeof bus_reset->reset, NULL, 0);
-@@ -228,14 +237,36 @@ void fw_device_cdev_update(struct fw_device *device)
- 	spin_unlock_irqrestore(&card->lock, flags);
- }
- 
--static int ioctl_config_rom(struct client *client, void __user *arg)
-+static int ioctl_get_info(struct client *client, void __user *arg)
- {
--	struct fw_cdev_get_config_rom rom;
-+	struct fw_cdev_get_info get_info;
-+	struct fw_cdev_event_bus_reset bus_reset;
-+
-+	if (copy_from_user(&get_info, arg, sizeof get_info))
-+		return -EFAULT;
-+
-+	client->version = get_info.version;
-+	get_info.version = FW_CDEV_VERSION;
-+
-+	if (get_info.rom != 0) {
-+		void __user *uptr = u64_to_uptr(get_info.rom);
-+		size_t length = min(get_info.rom_length,
-+				    client->device->config_rom_length * 4);
-+
-+		if (copy_to_user(uptr, client->device->config_rom, length))
-+			return -EFAULT;
-+	}
-+	get_info.rom_length = client->device->config_rom_length * 4;
-+
-+	if (get_info.bus_reset != 0) {
-+		void __user *uptr = u64_to_uptr(get_info.bus_reset);
-+
-+		fill_bus_reset_event(&bus_reset, client->device);
-+		if (copy_to_user(uptr, &bus_reset, sizeof bus_reset))
-+			return -EFAULT;
-+	}
- 
--	rom.length = client->device->config_rom_length;
--	memcpy(rom.data, client->device->config_rom, rom.length * 4);
--	if (copy_to_user(arg, &rom,
--			 (char *)&rom.data[rom.length] - (char *)&rom))
-+	if (copy_to_user(arg, &get_info, sizeof get_info))
- 		return -EFAULT;
- 
- 	return 0;
-@@ -290,7 +321,7 @@ static ssize_t ioctl_send_request(struct client *client, void __user *arg)
+-	if (orb->base.rcode == RCODE_CANCELLED) {
+-		fw_error("orb reply timed out, rcode=0x%02x\n",
++	if (orb->base.rcode != RCODE_COMPLETE) {
++		fw_error("management write failed, rcode 0x%02x\n",
+ 			 orb->base.rcode);
+ 		goto out;
  	}
+@@ -602,7 +595,6 @@ static int sbp2_probe(struct device *dev)
+ 	unit->device.driver_data = sd;
+ 	sd->unit = unit;
+ 	INIT_LIST_HEAD(&sd->orb_list);
+-	setup_timer(&sd->orb_timer, orb_timer_callback, (unsigned long)sd);
  
- 	fw_send_request(device->card, &response->transaction,
--			request.tcode,
-+			request.tcode & 0x1f,
- 			device->node->node_id,
- 			device->card->generation,
- 			device->node->max_speed,
-@@ -611,8 +642,8 @@ static int
- dispatch_ioctl(struct client *client, unsigned int cmd, void __user *arg)
- {
- 	switch (cmd) {
--	case FW_CDEV_IOC_GET_CONFIG_ROM:
--		return ioctl_config_rom(client, arg);
-+	case FW_CDEV_IOC_GET_INFO:
-+		return ioctl_get_info(client, arg);
- 	case FW_CDEV_IOC_SEND_REQUEST:
- 		return ioctl_send_request(client, arg);
- 	case FW_CDEV_IOC_ALLOCATE:
-diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
-index 8a8b390..c6ea6f3 100644
---- a/drivers/firewire/fw-device-cdev.h
-+++ b/drivers/firewire/fw-device-cdev.h
-@@ -104,7 +104,7 @@ struct fw_cdev_event_iso_interrupt {
- 	__u32 header[0];
- };
+ 	sd->address_handler.length = 0x100;
+ 	sd->address_handler.address_callback = sbp2_status_write;
+@@ -675,7 +667,6 @@ static int sbp2_remove(struct device *dev)
+ 				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
  
--#define FW_CDEV_IOC_GET_CONFIG_ROM	_IOR('#', 0x00, struct fw_cdev_get_config_rom)
-+#define FW_CDEV_IOC_GET_INFO		_IO('#', 0x00)
- #define FW_CDEV_IOC_SEND_REQUEST	_IO('#', 0x01)
- #define FW_CDEV_IOC_ALLOCATE		_IO('#', 0x02)
- #define FW_CDEV_IOC_SEND_RESPONSE	_IO('#', 0x03)
-@@ -114,9 +114,32 @@ struct fw_cdev_event_iso_interrupt {
- #define FW_CDEV_IOC_START_ISO		_IO('#', 0x07)
- #define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x08)
+ 	remove_scsi_devices(unit);
+-	del_timer_sync(&sd->orb_timer);
  
--struct fw_cdev_get_config_rom {
--	__u32 length;
--	__u32 data[256];
-+/* FW_CDEV_VERSION History
-+ *
-+ * 1	Feb 18, 2007:  Initial version.
-+ */
-+#define FW_CDEV_VERSION		1
-+
-+struct fw_cdev_get_info {
-+	/* The version field is just a running serial number.  We
-+	 * never break backwards compatibility.  Userspace passes in
-+	 * the version it expects and the kernel passes back the
-+	 * highest version it can provide.  Even if the structs in
-+	 * this interface are extended in a later version, the kernel
-+	 * will not copy back more data than what was present in the
-+	 * interface version userspace expects. */
-+	__u32 version;
-+
-+	/* If non-zero, at most rom_length bytes of config rom will be
-+	 * copied into that user space address.  In either case,
-+	 * rom_length is updated with the actual length of the config
-+	 * rom. */
-+	__u32 rom_length;
-+	__u64 rom;
-+
-+	/* If non-zero, a fw_cdev_event_bus_reset struct will be
-+	 * copied here with the current state of the bus. */
-+	__u64 bus_reset;
- };
- 
- struct fw_cdev_send_request {
+ 	fw_core_remove_address_handler(&sd->address_handler);
+ 	kfree(sd);
 -- 
 1.4.4.2
 
