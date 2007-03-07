@@ -1,9 +1,9 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 12/21] Don't time out command orbs,
-	leave that to the scsi stack.
-Date: Wed,  7 Mar 2007 12:12:47 -0500
-Message-Id: <11732875872752-git-send-email-krh@redhat.com>
-In-Reply-To: <11732875863605-git-send-email-krh@redhat.com>
+Subject: [PATCH 9/21] Switch cdev code over to use register_chrdev and keep a
+	list of devices.
+Date: Wed,  7 Mar 2007 12:12:44 -0500
+Message-Id: <11732875851991-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875851701-git-send-email-krh@redhat.com>
 References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287581548-git-send-email-krh@redhat.com>
 	<117328758213-git-send-email-krh@redhat.com>
@@ -12,131 +12,205 @@ References: <11732875761237-git-send-email-krh@redhat.com>
 	<11732875841818-git-send-email-krh@redhat.com>
 	<11732875843767-git-send-email-krh@redhat.com>
 	<11732875851701-git-send-email-krh@redhat.com>
-	<11732875851991-git-send-email-krh@redhat.com>
-	<11732875863740-git-send-email-krh@redhat.com>
-	<11732875863605-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-The mod_timer based timing out of orb was a little to agressive and
-would time out legit, but long-lived scsi cmds.  Besides, the scsi
-stack keeps track of this already.  Since we're only timing out
-management orbs, go back to wait_for_completion_timeout.
+The old mechanism kept a struct cdev for each fw device, but fops->release
+would reference this struct after the device got freed in some cases.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-sbp2.c |   31 +++++++++++--------------------
- 1 files changed, 11 insertions(+), 20 deletions(-)
+ drivers/firewire/fw-device-cdev.c |    5 ++-
+ drivers/firewire/fw-device.c      |   56 +++++++++++++++++++++++-------------
+ drivers/firewire/fw-device.h      |    5 ++-
+ drivers/firewire/fw-transaction.c |    7 ++++
+ 4 files changed, 51 insertions(+), 22 deletions(-)
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 07e410b..2e5479b 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -68,9 +68,6 @@ struct sbp2_device {
- 	int address_high;
- 	int generation;
- 
--	/* Timer for flushing ORBs. */
--	struct timer_list orb_timer;
--
- 	int retries;
- 	struct delayed_work work;
- 	struct Scsi_Host *scsi_host;
-@@ -342,9 +339,6 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
- 	list_add_tail(&orb->link, &sd->orb_list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
--	mod_timer(&sd->orb_timer,
--		  jiffies + DIV_ROUND_UP(SBP2_ORB_TIMEOUT * HZ, 1000));
--
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
- 			node_id, generation,
- 			device->node->max_speed, offset,
-@@ -352,13 +346,14 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
- 			complete_transaction, orb);
- }
- 
--static void sbp2_cancel_orbs(struct fw_unit *unit)
-+static int sbp2_cancel_orbs(struct fw_unit *unit)
- {
- 	struct fw_device *device = fw_device(unit->device.parent);
- 	struct sbp2_device *sd = unit->device.driver_data;
- 	struct sbp2_orb *orb, *next;
- 	struct list_head list;
+diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
+index d9f3bb2..54ef27b 100644
+--- a/drivers/firewire/fw-device-cdev.c
++++ b/drivers/firewire/fw-device-cdev.c
+@@ -28,6 +28,7 @@
+ #include <linux/poll.h>
+ #include <linux/delay.h>
+ #include <linux/mm.h>
++#include <linux/idr.h>
+ #include <linux/compat.h>
+ #include <asm/uaccess.h>
+ #include "fw-transaction.h"
+@@ -103,7 +104,9 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
+ 	struct client *client;
  	unsigned long flags;
-+	int retval = -ENOENT;
  
- 	INIT_LIST_HEAD(&list);
- 	spin_lock_irqsave(&device->card->lock, flags);
-@@ -366,19 +361,15 @@ static void sbp2_cancel_orbs(struct fw_unit *unit)
- 	spin_unlock_irqrestore(&device->card->lock, flags);
+-	device = container_of(inode->i_cdev, struct fw_device, cdev);
++	device = fw_device_from_devt(inode->i_rdev);
++	if (device == NULL)
++		return -ENODEV;
  
- 	list_for_each_entry_safe(orb, next, &list, link) {
-+		retval = 0;
- 		if (fw_cancel_transaction(device->card, &orb->t) == 0)
- 			continue;
- 
- 		orb->rcode = RCODE_CANCELLED;
- 		orb->callback(orb, NULL);
- 	}
--}
- 
--static void orb_timer_callback(unsigned long data)
--{
--	struct sbp2_device *sd = (struct sbp2_device *)data;
--
--	sbp2_cancel_orbs(sd->unit);
-+	return retval;
+ 	client = kzalloc(sizeof *client, GFP_KERNEL);
+ 	if (client == NULL)
+diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+index ccc05e5..b24090a 100644
+--- a/drivers/firewire/fw-device.c
++++ b/drivers/firewire/fw-device.c
+@@ -25,6 +25,7 @@
+ #include <linux/kthread.h>
+ #include <linux/device.h>
+ #include <linux/delay.h>
++#include <linux/idr.h>
+ #include "fw-transaction.h"
+ #include "fw-topology.h"
+ #include "fw-device.h"
+@@ -407,14 +408,31 @@ static int shutdown_unit(struct device *device, void *data)
+ 	return 0;
  }
  
- static void
-@@ -447,20 +438,22 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 
- 	init_completion(&orb->done);
- 	orb->base.callback = complete_management_orb;
++static DEFINE_IDR(fw_device_idr);
++int fw_cdev_major;
 +
- 	sbp2_send_orb(&orb->base, unit,
- 		      node_id, generation, sd->management_agent_address);
++struct fw_device *fw_device_from_devt(dev_t devt)
++{
++	struct fw_device *device;
++
++	down_read(&fw_bus_type.subsys.rwsem);
++	device = idr_find(&fw_device_idr, MINOR(devt));
++	up_read(&fw_bus_type.subsys.rwsem);
++
++	return device;
++}
++
+ static void fw_device_shutdown(struct work_struct *work)
+ {
+ 	struct fw_device *device =
+ 		container_of(work, struct fw_device, work.work);
++	int minor = MINOR(device->device.devt);
++
++	down_write(&fw_bus_type.subsys.rwsem);
++	idr_remove(&fw_device_idr, minor);
++	up_write(&fw_bus_type.subsys.rwsem);
  
--	wait_for_completion(&orb->done);
-+	wait_for_completion_timeout(&orb->done,
-+				    msecs_to_jiffies(SBP2_ORB_TIMEOUT));
+ 	device_remove_file(&device->device, &config_rom_attribute);
+-	cdev_del(&device->cdev);
+-	unregister_chrdev_region(device->device.devt, 1);
+ 	device_for_each_child(&device->device, NULL, shutdown_unit);
+ 	device_unregister(&device->device);
+ }
+@@ -434,9 +452,9 @@ static void fw_device_shutdown(struct work_struct *work)
  
- 	retval = -EIO;
--	if (orb->base.rcode != RCODE_COMPLETE) {
--		fw_error("management write failed, rcode 0x%02x\n",
-+	if (sbp2_cancel_orbs(unit) == 0) {
-+		fw_error("orb reply timed out, rcode=0x%02x\n",
- 			 orb->base.rcode);
- 		goto out;
+ static void fw_device_init(struct work_struct *work)
+ {
+-	static atomic_t serial = ATOMIC_INIT(-1);
+ 	struct fw_device *device =
+ 		container_of(work, struct fw_device, work.work);
++	int minor, err;
+ 
+ 	/* All failure paths here set node->data to NULL, so that we
+ 	 * don't try to do device_for_each_child() on a kfree()'d
+@@ -456,28 +474,24 @@ static void fw_device_init(struct work_struct *work)
+ 		return;
  	}
  
--	if (orb->base.rcode == RCODE_CANCELLED) {
--		fw_error("orb reply timed out, rcode=0x%02x\n",
-+	if (orb->base.rcode != RCODE_COMPLETE) {
-+		fw_error("management write failed, rcode 0x%02x\n",
- 			 orb->base.rcode);
- 		goto out;
++	err = -ENOMEM;
++	down_write(&fw_bus_type.subsys.rwsem);
++	if (idr_pre_get(&fw_device_idr, GFP_KERNEL))
++		err = idr_get_new(&fw_device_idr, device, &minor);
++	up_write(&fw_bus_type.subsys.rwsem);
++	if (err < 0)
++		goto error;
++
+ 	device->device.bus = &fw_bus_type;
+ 	device->device.release = fw_device_release;
+ 	device->device.parent = device->card->device;
++	device->device.devt = MKDEV(fw_cdev_major, minor);
+ 	snprintf(device->device.bus_id, sizeof device->device.bus_id,
+-		 "fw%d", atomic_inc_return(&serial));
+-
+-	if (alloc_chrdev_region(&device->device.devt, 0, 1, "fw")) {
+-		fw_error("Failed to register char device region.\n");
+-		goto error;
+-	}
+-
+-	cdev_init(&device->cdev, &fw_device_ops);
+-	device->cdev.owner = THIS_MODULE;
+-	kobject_set_name(&device->cdev.kobj, device->device.bus_id);
+-	if (cdev_add(&device->cdev, device->device.devt, 1)) {
+-		fw_error("Failed to register char device.\n");
+-		goto error;
+-	}
++		 "fw%d", minor);
+ 
+ 	if (device_add(&device->device)) {
+ 		fw_error("Failed to add device.\n");
+-		goto error;
++		goto error_with_cdev;
  	}
-@@ -602,7 +595,6 @@ static int sbp2_probe(struct device *dev)
- 	unit->device.driver_data = sd;
- 	sd->unit = unit;
- 	INIT_LIST_HEAD(&sd->orb_list);
--	setup_timer(&sd->orb_timer, orb_timer_callback, (unsigned long)sd);
  
- 	sd->address_handler.length = 0x100;
- 	sd->address_handler.address_callback = sbp2_status_write;
-@@ -675,7 +667,6 @@ static int sbp2_remove(struct device *dev)
- 				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
+ 	if (device_create_file(&device->device, &config_rom_attribute) < 0) {
+@@ -513,9 +527,11 @@ static void fw_device_init(struct work_struct *work)
  
- 	remove_scsi_devices(unit);
--	del_timer_sync(&sd->orb_timer);
+  error_with_device:
+ 	device_del(&device->device);
++ error_with_cdev:
++	down_write(&fw_bus_type.subsys.rwsem);
++	idr_remove(&fw_device_idr, minor);
++	up_write(&fw_bus_type.subsys.rwsem);
+  error:
+-	cdev_del(&device->cdev);
+-	unregister_chrdev_region(device->device.devt, 1);
+ 	put_device(&device->device);
+ }
  
- 	fw_core_remove_address_handler(&sd->address_handler);
- 	kfree(sd);
+diff --git a/drivers/firewire/fw-device.h b/drivers/firewire/fw-device.h
+index 4f731c2..1a3655b 100644
+--- a/drivers/firewire/fw-device.h
++++ b/drivers/firewire/fw-device.h
+@@ -39,7 +39,7 @@ struct fw_device {
+ 	int generation;
+ 	struct fw_card *card;
+ 	struct device device;
+-	struct cdev cdev;
++	struct list_head link;
+ 	struct list_head client_list;
+ 	__be32 *config_rom;
+ 	size_t config_rom_length;
+@@ -59,6 +59,9 @@ int fw_device_enable_phys_dma(struct fw_device *device);
+ 
+ void fw_device_cdev_update(struct fw_device *device);
+ 
++struct fw_device *fw_device_from_devt(dev_t devt);
++extern int fw_cdev_major;
++
+ struct fw_unit {
+ 	struct device device;
+ 	u32 *directory;
+diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
+index 8e2b945..3052698 100644
+--- a/drivers/firewire/fw-transaction.c
++++ b/drivers/firewire/fw-transaction.c
+@@ -761,6 +761,12 @@ static int __init fw_core_init(void)
+ 	if (retval < 0)
+ 		return retval;
+ 
++	fw_cdev_major = register_chrdev(0, "firewire", &fw_device_ops);
++	if (fw_cdev_major < 0) {
++		bus_unregister(&fw_bus_type);
++		return fw_cdev_major;
++	}
++
+ 	/* Add the vendor textual descriptor. */
+ 	retval = fw_core_add_descriptor(&vendor_id_descriptor);
+ 	BUG_ON(retval < 0);
+@@ -772,6 +778,7 @@ static int __init fw_core_init(void)
+ 
+ static void __exit fw_core_cleanup(void)
+ {
++	unregister_chrdev(fw_cdev_major, "firewire");
+ 	bus_unregister(&fw_bus_type);
+ }
+ 
 -- 
 1.4.4.2
 
