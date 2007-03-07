@@ -1,8 +1,8 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 18/21] Add generation field to send_request ioctl struct.
-Date: Wed,  7 Mar 2007 12:12:53 -0500
-Message-Id: <11732875901701-git-send-email-krh@redhat.com>
-In-Reply-To: <11732875901425-git-send-email-krh@redhat.com>
+Subject: [PATCH 11/21] Add rom_index attribute for unit sysfs directories.
+Date: Wed,  7 Mar 2007 12:12:46 -0500
+Message-Id: <11732875863605-git-send-email-krh@redhat.com>
+In-Reply-To: <11732875863740-git-send-email-krh@redhat.com>
 References: <11732875761237-git-send-email-krh@redhat.com>
 	<1173287581548-git-send-email-krh@redhat.com>
 	<117328758213-git-send-email-krh@redhat.com>
@@ -13,13 +13,6 @@ References: <11732875761237-git-send-email-krh@redhat.com>
 	<11732875851701-git-send-email-krh@redhat.com>
 	<11732875851991-git-send-email-krh@redhat.com>
 	<11732875863740-git-send-email-krh@redhat.com>
-	<11732875863605-git-send-email-krh@redhat.com>
-	<11732875872752-git-send-email-krh@redhat.com>
-	<11732875872979-git-send-email-krh@redhat.com>
-	<11732875883094-git-send-email-krh@redhat.com>
-	<11732875882254-git-send-email-krh@redhat.com>
-	<11732875893599-git-send-email-krh@redhat.com>
-	<11732875901425-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -29,35 +22,48 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-device-cdev.c |    2 +-
- drivers/firewire/fw-device-cdev.h |    1 +
- 2 files changed, 2 insertions(+), 1 deletions(-)
+ drivers/firewire/fw-device.c |   21 +++++++++++++++++++++
+ 1 files changed, 21 insertions(+), 0 deletions(-)
 
-diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
-index 68428d0..7b0efcc 100644
---- a/drivers/firewire/fw-device-cdev.c
-+++ b/drivers/firewire/fw-device-cdev.c
-@@ -359,7 +359,7 @@ static ssize_t ioctl_send_request(struct client *client, void __user *arg)
- 	fw_send_request(device->card, &response->transaction,
- 			request.tcode & 0x1f,
- 			device->node->node_id,
--			device->card->generation,
-+			request.generation,
- 			device->node->max_speed,
- 			request.offset,
- 			response->response.data, request.length,
-diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
-index 0cc4b08..f1c4b74 100644
---- a/drivers/firewire/fw-device-cdev.h
-+++ b/drivers/firewire/fw-device-cdev.h
-@@ -151,6 +151,7 @@ struct fw_cdev_send_request {
- 	__u64 offset;
- 	__u64 closure;
- 	__u64 data;
-+	__u32 generation;
+diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+index b24090a..4ade867 100644
+--- a/drivers/firewire/fw-device.c
++++ b/drivers/firewire/fw-device.c
+@@ -230,6 +230,22 @@ static struct device_attribute config_rom_attribute = {
+ 	.show = show_config_rom_attribute,
  };
  
- struct fw_cdev_send_response {
++static ssize_t
++show_rom_index_attribute(struct device *dev,
++			 struct device_attribute *attr, char *buf)
++{
++	struct fw_device *device = fw_device(dev->parent);
++	struct fw_unit *unit = fw_unit(dev);
++
++	return snprintf(buf, PAGE_SIZE, "%d\n",
++			unit->directory - device->config_rom);
++}
++
++static struct device_attribute rom_index_attribute = {
++	.attr = { .name = "rom_index", .mode = S_IRUGO, },
++	.show = show_rom_index_attribute,
++};
++
+ struct read_quadlet_callback_data {
+ 	struct completion done;
+ 	int rcode;
+@@ -393,6 +409,11 @@ static void create_units(struct fw_device *device)
+ 			device_unregister(&unit->device);
+ 			kfree(unit);
+ 		}
++
++		if (device_create_file(&unit->device, &rom_index_attribute) < 0) {
++			device_unregister(&unit->device);
++			kfree(unit);
++		}
+ 	}
+ }
+ 
 -- 
 1.4.4.2
 
