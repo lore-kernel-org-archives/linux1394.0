@@ -1,68 +1,71 @@
-Message-ID: <59ad55d30703081146p666a7a56md059d37c414aa4cb@mail.gmail.com>
-Date: Thu, 8 Mar 2007 14:46:36 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: raw1394 on juju
-In-Reply-To: <45EF4DDF.20708@s5r6.in-berlin.de>
+Message-ID: <45EFC750.70908@s5r6.in-berlin.de>
+Date: Thu, 08 Mar 2007 09:20:32 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <m3vehc6b2b.fsf@dinky.bitplanet.net>
-	<45EF47C8.3070006@s5r6.in-berlin.de>
-	<45EF4DDF.20708@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: find out iso channel(s) used by a given node/(device-in-the-node)
+	via libraw1394
+References: <200703050007.l2507ZM1030770@turbo.physics.adelaide.edu.au>	<1173053676.30699.7.camel@PISCES.MIT.EDU>
+	<26d2cb010703071624j1feb1b44gd488dac020fb9545@mail.gmail.com>
+In-Reply-To: <26d2cb010703071624j1feb1b44gd488dac020fb9545@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
+To: leon zadorin <leonleon77@gmail.com>
+Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-T24gMy83LzA3LCBTdGVmYW4gUmljaHRlciA8c3RlZmFuckBzNXI2LmluLWJlcmxpbi5kZT4gd3Jv
-dGU6Cj4gPiBLcmlzdGlhbiBIw7hnc2Jlcmcgd3JvdGU6Cj4gPj4+ICAtIElzIHRoZXJlIGEgc2Vj
-dXJpdHkgY29uY2VwdD8gKERpc3RyaWJ1dG9ycyB3YW50IG9uZS4pCj4gPj4gVGhlcmUgaXMgaW5k
-ZWVkLCBtb3JlIHNvIHRoYW4gd2hhdCB0aGUgb2xkIHN0YWNrIHByb3ZpZGVzLiAgV2hlbgo+ID4+
-IGFjY2VzcyB0byBlYWNoIGRldmljZSBpcyBzcGxpdCBvdXQgdG8gaW5kaXZpZHVhbCBkZXZpY2Ug
-ZmlsZXMsIHdlIGNhbgo+ID4+IGNvbnRyb2wgYWNjZXNzIG9uIGEgcGVyLWRldmljZSBiYXNpcy4g
-IHVkZXYgb3IgaGFsIGNhbiBhc3NpZ24KPiA+PiBwZXJtaXNzaW9ucyB0byBkZXZpY2VzIGFjY29y
-ZGluZyB0byB0aGUgcG9saWN5IGRpc3RyaWJ1dG9ycyBkZWNpZGUgdG8KPiA+PiBpbXBsZW1lbnQu
-ICBBY2Nlc3MgdG8gc3RvcmFnZSBkZXZpY2VzIGNhbiBiZSBsb2NrZWQgZG93biBjb21wbGV0ZWx5
-LAo+ID4+IHdoaWxlIGNhbWVyYXMgYXV0b21hdGljYWxseSBhcmUgY2hvd24nZWQgdG8gdGhlIHNl
-c3Npb24gdXNlci4gIFRoZSB3YXkKPiA+PiB0aGlzIHdvcmtzIHdpdGggdGhlIGxpYnJhdzEzOTQg
-ZW11bGF0aW9uIGlzIHRoYXQgc3RvcmFnZSBkZXZpY2VzIGp1c3QKPiA+PiBhcHBlYXIgYXMgZGVh
-ZCBub2RlcyBhbmQgSU8gdG8gdGhlbSBmYWlscyB3aXRoIG5vIGFjay4KPgo+IE9uZSBtb3JlIHBy
-b2JsZW06IEF1dGhvcnMgYW5kIG1haW50YWluZXJzIG9mIHRoZXNlIHBvbGljeSBzY3JpcHRzIGhh
-dmUKPiB0byBoYXZlIGEgcmVhc29uYWJsZSBrbm93bGVkZ2Ugb2YgYSB2YXJpZXR5IG9mIEZpcmVX
-aXJlIGJhc2VkIHByb3RvY29scy4KClRydWUsIGl0IG1vdmVzIHBvbGljeSBvdXQgb2YgdGhlIGtl
-cm5lbCwgYW5kIHRvIG1ha2UgdGhvc2UgZGVjaXNpb25zCmluIHVzZXJzcGFjZSwgdGhlcmUgaGFz
-IHRvIGJlIHNvbWV0aGluZyBvdXQgdGhlcmUgdGhhdCBrbm93cyBhYm91dCB0aGUKcHJvdG9jb2xz
-LiAgSXQncyBub3QgYSBsb3Qgb2YgY29kZSB0aG91Z2gsIGFuZCBpdCBjZXJ0YWlubHkgc29tZXRo
-aW5nCmRpc3Ryb3Mgd2lsbCB3YW50IHRvIHR3ZWFrLiAgSGVyZSdzIHRoZSAzMDAgbGluZXMgb2Yg
-Y29kZSB0byBtYWtlIEhBTApwYXJzZSB0aGUgY29uZmlnIHJvbXMgYW5kIGFzc2lnbiBjYXBhYmls
-aXRpZXMgYmFzZWQgb24gdGhlIHByb3RvY29scyBhCmRldmljZSBzdXBwb3J0czoKCmh0dHA6Ly9n
-aXR3ZWIuZnJlZWRlc2t0b3Aub3JnLz9wPWhhbC5naXQ7YT1jb21taXQ7aD03YjhmM2E0NjBkMmE4
-OThiMzIyMzY5ZjhlNTc4YjRhNDViM2Q3YTEyCgpXZSBsYXRlciBhZGRlZCBhIDQwMCBsaW5lIGhl
-bHBlciBhcHAgdG8gSEFMIHRvIG1ha2UgaXQgcHJvYmUgdGhlIEFWL0MgdW5pdCB0eXBlOgoKaHR0
-cDovL2dpdHdlYi5mcmVlZGVza3RvcC5vcmcvP3A9aGFsLmdpdDthPWNvbW1pdDtoPWEzZjc5NTIx
-YThlMDI5Njg3MTFlOTMwYjdhOGRlYWJkYTFlOGU5YmQKCkRhdmlkIFpldXRoZW4gaXMgd29ya2lu
-ZyBvbiBtYWtpbmcgSEFMIGFzc2lnbiBBQ0xzIHRvIGRldmljZSBmaWxlcwpiYXNlZCBvbiBkZXZp
-Y2VzIHR5cGVzLCBhbmQgdGhpcyBjb21taXQgbWFrZXMgSEFMIGdyYW50IGFjY2VzcyB0byBJSURD
-CmNhbWVyYXMgYW5kIEFWL0MgZGV2aWNlczoKCmh0dHA6Ly9naXR3ZWIuZnJlZWRlc2t0b3Aub3Jn
-Lz9wPWhhbC5naXQ7YT1jb21taXQ7aD1lYjIxYzA3YzMwMjIyYWEwNWZkMDA2ZWNjNGYyNDJmMmEw
-NTk4MzAzCgpBbmQgb2YgY291cnNlLCBnZXR0aW5nIGJhY2sgdG8gdGhlIGZyZWUtZm9yLWFsbCBi
-ZWhhdmlvdXIgb2YgcmF3MTM5NAppcyBhIG1hdHRlciBvZiBhZGRpbmc6CgogIEtFUk5FTD09ImZ3
-KiIsIE1PREU9IjA2NjYiCgp0byAvZXRjL3VkZXYvcnVsZXMuZC82MC1qdWp1LnJ1bGVzIG9yIHNp
-bWlsYXIuICBJIGNvdWxkIHdyaXRlIGEgc21hbGwKdG9vbCB0aGF0IHBhcnNlcyB0aGUgY29uZmln
-IHJvbSBmcm9tIHN5c2ZzIGFuZCBhbnN3ZXJzIHF1ZXN0aW9ucyBhYm91dAp0aGUgc3VwcG9ydGVk
-IHByb3RvY29scy4gIFRoZW4geW91IGNvdWxkIHVzZSB0aGlzIGZyb20gdWRldiBydWxlcyB0bwpk
-ZXRlcm1pbmUgdGhlIHR5cGUgb2YgZGV2aWNlIGFuZCBzZXQgcGVybWlzc2lvbiBvciBzeW1saW5r
-cwphY2NvcmRpbmdseS4KCj4gRGFuJ3MgcHJvcG9zZWQgYnV0IG5vdCB5ZXQgZmluYWxseSBpbXBs
-ZW1lbnRlZCBzb2x1dGlvbiBmb3IgdGhlIG1haW5saW5lCj4gc3RhY2ssIGJhc2VkIG9uIExpbnV4
-IENhcGFiaWxpdGllcywgd291bGQga2VlcCBzZWN1cml0eSBwb2xpY3kgdG8gYQo+IGxhcmdlIHBh
-cnQgaW4gdGhlIGtlcm5lbCBhbmQgdGh1cyBsZXNzZW4gdGhlIGJ1cmRlbiBvbiBkaXN0cmlidXRv
-cnMgdG8KPiBnZXQgaXQgcmlnaHQuCgpJIGRvbid0IHRoaW5rIGl0J3MgbXVjaCBvZiBhIGJ1cmRl
-biwgdGhvdWdoLiAgWW91J3JlIHJpZ2h0LCBpdCdzIG1vcmUKd29yayB0aGFuIGlmIHRoZSBrZXJu
-ZWwganVzdCBkaWQgaXQgcmlnaHQsIGJ1dCB3aGF0J3MgInJpZ2h0IiBpcwpkaWZmZXJlbnQgZnJv
-bSBkaXN0cm8gdG8gZGlzdHJvLiAgQW5kIGlmIHVwc3RyZWFtIHByb2plY3RzIHN1Y2ggYXMgSEFM
-CmRvZXMgdGhlIHJpZ2h0IHRoaW5nIG91dCBvZiB0aGUgYm94LCBpdCBiYXNpY2FsbHkgImp1c3Qg
-d29ya3MiIGFueXdheSwKYW5kIGRpc3Ryb3MgdGhhdCB3YW50IHRvIGRvIHRoaW5ncyBkaWZmZXJl
-bnRseSBwcm9iYWJseSBrbm93cyB3aGF0CnRoZXkncmUgZG9pbmcuCgpLcmlzdGlhbgo=
+leon zadorin wrote:
+> "would it not make more sense for the camera to do the channel
+> allocation?"
+
+If the camera doesn't have to do it, its hardware and firmware can be
+simpler and cheaper.
+
+> 1) wouldn't the camera know better as to how much bandwidth it needs
+> in order to transmit its stream and therefore be more capable of
+> negotiating the channel and bandwidth resources with IRM and
+
+A software/firmware which controls the data format of the stream knows
+how much bandwidth is required.
+
+Channel allocation is a bit different from bandwidth allocation: The
+allocating software doesn't know beforehand which channel to use. Other
+nodes/ other softwares might have already allocated some channels for
+whatever protocols. E.g. IP over 1394 uses isochronous channels for
+asynchronous streams to multicast groups (not yet in Linux'
+implementation of IP over 1394). IOW the channel to use is not governed
+by the type of stream but by the current global utilization of the bus.
+
+> 2) what happens if there are multiple "receivers"/"capturing" nodes
+> which are interested in the stream generated by a given camera...
+
+That's of concern of the respective high-level protocol definition; CMP
+or IIDC or whatever. If the high-level protocol does not offer a
+facility for this, you are mostly out of luck. If the streamer's
+firmware or the controlling software is yours, you could extend it with
+a proprietary protocol to publish the proper channel.
+
+> would it not make more sense not to allocate two channels (by each of
+> the receivers),
+
+Of course it would be big waste to send a stream --- which of course is
+already a *broadcast* transmission --- to more than one channel.
+
+Streaming from one camera to two channels at once may be impossible
+anyway. The total available bandwidth may be insufficient, or the camera
+may be unable to generate more than one stream.
+
+> but rather for both of the receivers to read a single
+> "channel of transmission" (as established by camera and IRM "chat")?
+
+Always remember: It depends on the protocol which node is responsible
+for isochronous resource allocation. It can be the talker, it can be one
+of the listeners, it can be a 3rd party, or the setup could be
+uncooperative and skip resource allocation. (In particular, developers
+hesitate to do bandwidth allocation.)
+-- 
+Stefan Richter
+-=====-=-=== --== --===
+http://arcgraph.de/sr/
+
 
 
