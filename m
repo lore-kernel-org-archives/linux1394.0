@@ -1,29 +1,47 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200703090001.l2901eRa008615@turbo.physics.adelaide.edu.au>
-Subject: Re: find out iso channel(s) used by a given node/(device-in-the-node)
-Date: Fri, 9 Mar 2007 10:31:40 +1030 (CST)
-In-Reply-To: <45EFBEE4.2080603@s5r6.in-berlin.de> from "Stefan Richter" at Mar
-	08, 2007 08:44:36 AM
+Date: Thu, 08 Mar 2007 23:43:23 +0100
+From: "Alexander Neundorf" <a.neundorf-work@gmx.net>
+In-Reply-To: <f5449760703071320n69656cacv3e49b477be218b03@mail.gmail.com>
+Message-ID: <20070308224323.129120@gmx.net>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+References: <f5449760703071320n69656cacv3e49b477be218b03@mail.gmail.com>
+Subject: Re: Packet-per-buffer mode (was Re: raw1394 on juju)
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+To: linux1394-devel@lists.sourceforge.net
 
-> Jonathan Woithe wrote:
-> > Firewire video cameras are an AV/C device as defined by IEC 61883-1 and the
-> > "AV/C Connection and Compatibility Management Specification" from the
-> > IEEE1394 Trade Association.
+Hi Kristian,
+
+Von: "Randy Coulman" <rcoulman@gmail.com>
+
+> On 3/7/07, Kristian Høgsberg <krh@redhat.com> wrote:
+> >
+> > - packet-per-buffer iso receive mode; maybe I'm missing something,
+> >    but is this mode useful for anything?
+> >
+> >
+> We use this mode.  We have an application where a number of devices emit
+> 1394 packets on a frequent, but somewhat irregular basis.  These packets
+> are received on a PC and processed there.  Our system is more
+> soft-real-time than hard-real-time, but we only have a certain amount of
+> time to get the data from upstream, process it, and send some additional
+> data downstream.
 > 
-> Except if they are IIDC cameras (industrial cameras and some webcams) or
-> entirely proprietary.
+> It's been a while, so I don't remember all of the details, but when we
+> used buffer-fill mode, we had latency issues during times of low traffic
+> because the buffer wouldn't fill fast enough, and by the time our
+> application saw the data, it was too late to do what it needed to do. 
+> Switching to packet-per-buffer mode solved this problem for us.
 
-Yes, of course.  I should have said something like "normal consumer firewire
-video cameras tend to be an AV/C device ... " but I had a brain fade.
+We are using it too for our cameras. This was implemented in 2003 so I don't remember the exact details right now which problems we had with the bufferfill mode. We don't generate interrupts on every packet, but maybe all 20 packets. This works good for us. It would be nice if this would keep working.
 
-Regards
-  jonathan
+Greetings
+Alex
+
+
+-- 
+"Feel free" - 10 GB Mailbox, 100 FreeSMS/Monat ...
+Jetzt GMX TopMail testen: www.gmx.net/de/go/mailfooter/topmail-out
 
 
 
