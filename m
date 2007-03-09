@@ -1,57 +1,67 @@
-Message-ID: <45F32260.7010803@s5r6.in-berlin.de>
-Date: Sat, 10 Mar 2007 22:25:52 +0100
+Message-ID: <45F1E41B.1060301@s5r6.in-berlin.de>
+Date: Fri, 09 Mar 2007 23:47:55 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ISO/IEC 13213-1994?
-References: <45D72D67.2090506@s5r6.in-berlin.de>	
-	<45DAE6FF.3020003@raytheon.com>
-	<45E01747.4090706@s5r6.in-berlin.de>
-	<e6babb600702270721x6bde028bl2dcab509115b9d5f@mail.gmail.com>
-In-Reply-To: <e6babb600702270721x6bde028bl2dcab509115b9d5f@mail.gmail.com>
+Subject: Re: fixed-history juju branch at git.kernel.org
+References: <tkrat.fe9aa77da3ab3b81@s5r6.in-berlin.de>	<45ED7E81.5060002@redhat.com>
+	<45EF30E8.1090903@s5r6.in-berlin.de>
+	<59ad55d30703071350o7fa1dd11j115d3d0a989c9679@mail.gmail.com>
+	<45EF3A2A.6070609@s5r6.in-berlin.de>
+In-Reply-To: <45EF3A2A.6070609@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Robert Crocombe <rcrocomb@gmail.com>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Robert Crocombe wrote on 2007-02-27:
-> On 2/24/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> What could that 3 bytes long identifier be?
-...
-> Do the SBP specs declare any key IDs in the
-> range 38-3F which might be interpreted as "this is the Discovery ID"?
-> Like with the IIDC (video) spec, the unit directory has the 1394 Trade
-> Association as the specifier ID (0x00A02D), so that key IDs in the
-> unit dependent directory in the range 38-3F mean whatever they say
-> they do.  For IIDC it's:
-> 
-> 38 "unit_sub_sw_version"
-> 39-3B reserved
-> 3C vendor_unique_info_0
-> 3D vendor_unique_info_1
-> 3E vendor_unique_info_2
-> 3F vendor_unique_info_3
-> 
-> not very imaginative.
+I finally built a v2.6.21-rc3 based "juju" branch in linux1394-2.6.git.
+ From now on I aim to keep this branch a linearly appended history from
+which people can reliably pull from.  (In contrast, I rebuild the
+"master" branch sometimes.)  I also took the liberty to prepend
+"firewire: " to all Juju-related commit headings.  It is redundant but
+customary to use such subsystem prefixes.
 
-Just to wrap this up: The SBP-2|3 specs have some of such key IDs but
-not a Discovery ID either.
+Whether this branch will be directly used if it comes to a submission to
+Linus at some point remains to be seen.  But it should be possible to
+use it for that.
 
-Specifier ID is 0x00609e (Accredited Standards Committee X3/ INCITS),
-immediate entries with keys between 38-3f are
-38) command_set_spec_id
-39) command_set
-3a) unit_characteristics (mgt_orb_timeout, orb_size)
-3b) command_set_revision
-3c) firmware_revision
-3d) reconnect_timeout
-3e) fast_start (in SBP-3 only)
-
-That pretty much leaves the Directory ID, which Duncan spotted in IEEE
-1212, as a candidate for what the SAM editors had in mind.
+$ git diff --stat=72 --summary v2.6.21-rc3..juju
+ drivers/Makefile                  |    1 +
+ drivers/firewire/Kconfig          |   60 +
+ drivers/firewire/Makefile         |   10 +
+ drivers/firewire/fw-card.c        |  536 ++++++++
+ drivers/firewire/fw-device-cdev.c |  836 ++++++++++++
+ drivers/firewire/fw-device-cdev.h |  221 ++++
+ drivers/firewire/fw-device.c      |  657 ++++++++++
+ drivers/firewire/fw-device.h      |  141 +++
+ drivers/firewire/fw-iso.c         |  167 +++
+ drivers/firewire/fw-ohci.c        | 1954 +++++++++++++++++++++++++++++
+ drivers/firewire/fw-ohci.h        |  153 +++
+ drivers/firewire/fw-sbp2.c        | 1145 +++++++++++++++++
+ drivers/firewire/fw-topology.c    |  518 ++++++++
+ drivers/firewire/fw-topology.h    |   94 ++
+ drivers/firewire/fw-transaction.c |  889 +++++++++++++
+ drivers/firewire/fw-transaction.h |  500 ++++++++
+ drivers/ieee1394/Kconfig          |    2 +
+ 17 files changed, 7884 insertions(+), 0 deletions(-)
+ create mode 100644 drivers/firewire/Kconfig
+ create mode 100644 drivers/firewire/Makefile
+ create mode 100644 drivers/firewire/fw-card.c
+ create mode 100644 drivers/firewire/fw-device-cdev.c
+ create mode 100644 drivers/firewire/fw-device-cdev.h
+ create mode 100644 drivers/firewire/fw-device.c
+ create mode 100644 drivers/firewire/fw-device.h
+ create mode 100644 drivers/firewire/fw-iso.c
+ create mode 100644 drivers/firewire/fw-ohci.c
+ create mode 100644 drivers/firewire/fw-ohci.h
+ create mode 100644 drivers/firewire/fw-sbp2.c
+ create mode 100644 drivers/firewire/fw-topology.c
+ create mode 100644 drivers/firewire/fw-topology.h
+ create mode 100644 drivers/firewire/fw-transaction.c
+ create mode 100644 drivers/firewire/fw-transaction.h
 -- 
 Stefan Richter
--=====-=-=== --== -=-=-
+-=====-=-=== --== -=--=
 http://arcgraph.de/sr/
 
 
