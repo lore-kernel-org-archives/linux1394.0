@@ -1,37 +1,29 @@
-Message-ID: <45F0C46F.6040001@s5r6.in-berlin.de>
-Date: Fri, 09 Mar 2007 03:20:31 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200703090001.l2901eRa008615@turbo.physics.adelaide.edu.au>
+Subject: Re: find out iso channel(s) used by a given node/(device-in-the-node)
+Date: Fri, 9 Mar 2007 10:31:40 +1030 (CST)
+In-Reply-To: <45EFBEE4.2080603@s5r6.in-berlin.de> from "Stefan Richter" at Mar
+	08, 2007 08:44:36 AM
 MIME-Version: 1.0
-Subject: Re: raw1394 on juju
-References: <m3vehc6b2b.fsf@dinky.bitplanet.net>	
-	<45EF47C8.3070006@s5r6.in-berlin.de>	
-	<45EF4DDF.20708@s5r6.in-berlin.de>
-	<59ad55d30703081146p666a7a56md059d37c414aa4cb@mail.gmail.com>
-In-Reply-To: <59ad55d30703081146p666a7a56md059d37c414aa4cb@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Kristian Høgsberg wrote:
-> Here's the 300 lines of code to make HAL
-> parse the config roms and assign capabilities based on the protocols a
-> device supports:
-[...]
-> if upstream projects such as HAL
-> does the right thing out of the box, it basically "just works" anyway,
+> Jonathan Woithe wrote:
+> > Firewire video cameras are an AV/C device as defined by IEC 61883-1 and the
+> > "AV/C Connection and Compatibility Management Specification" from the
+> > IEEE1394 Trade Association.
+> 
+> Except if they are IIDC cameras (industrial cameras and some webcams) or
+> entirely proprietary.
 
-Good, then that's already covered.
+Yes, of course.  I should have said something like "normal consumer firewire
+video cameras tend to be an AV/C device ... " but I had a brain fade.
 
-(Assuming that HAL can be made to work. My personal experience: So far I
-only tested a version from a few months ago and it always began to
-prevent device symlink creation after a few usb-storage hotplugs. I have
-to try again some time.)
--- 
-Stefan Richter
--=====-=-=== --== -=--=
-http://arcgraph.de/sr/
+Regards
+  jonathan
 
 
 
