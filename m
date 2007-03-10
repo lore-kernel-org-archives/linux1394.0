@@ -1,58 +1,57 @@
-Message-ID: <45F3F5F9.9060402@s5r6.in-berlin.de>
-Date: Sun, 11 Mar 2007 13:28:41 +0100
+Message-ID: <45F32260.7010803@s5r6.in-berlin.de>
+Date: Sat, 10 Mar 2007 22:25:52 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Submit liSight driver for mainline? (iSight audio ALSA driver)
+Subject: Re: ISO/IEC 13213-1994?
+References: <45D72D67.2090506@s5r6.in-berlin.de>	
+	<45DAE6FF.3020003@raytheon.com>
+	<45E01747.4090706@s5r6.in-berlin.de>
+	<e6babb600702270721x6bde028bl2dcab509115b9d5f@mail.gmail.com>
+In-Reply-To: <e6babb600702270721x6bde028bl2dcab509115b9d5f@mail.gmail.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrea Guzzo <xant@xant.net>
+To: Robert Crocombe <rcrocomb@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Andrea,
+Robert Crocombe wrote on 2007-02-27:
+> On 2/24/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> What could that 3 bytes long identifier be?
+...
+> Do the SBP specs declare any key IDs in the
+> range 38-3F which might be interpreted as "this is the Discovery ID"?
+> Like with the IIDC (video) spec, the unit directory has the 1394 Trade
+> Association as the specifier ID (0x00A02D), so that key IDs in the
+> unit dependent directory in the range 38-3F mean whatever they say
+> they do.  For IIDC it's:
+> 
+> 38 "unit_sub_sw_version"
+> 39-3B reserved
+> 3C vendor_unique_info_0
+> 3D vendor_unique_info_1
+> 3E vendor_unique_info_2
+> 3F vendor_unique_info_3
+> 
+> not very imaginative.
 
-would you agree if I prepare + propose liSight [1] for submission to
-mainline?
+Just to wrap this up: The SBP-2|3 specs have some of such key IDs but
+not a Discovery ID either.
 
-There may be some drastic changes to Linux' IEEE 1394 subsystem this
-year as Kristian's drivers might perhaps replace mainline's drivers.
-And if this won't happen, ieee1394 core and ohci1394 are bound to
-receive a lot of cleanups and some fixes which quite certainly will
-affect ieee1394's and ohci1394's APIs.  There will also be general
-kernel API changes which will affect liSight in a not too distant
-future.  In particular, struct class_device will be removed or replaced.
+Specifier ID is 0x00609e (Accredited Standards Committee X3/ INCITS),
+immediate entries with keys between 38-3f are
+38) command_set_spec_id
+39) command_set
+3a) unit_characteristics (mgt_orb_timeout, orb_size)
+3b) command_set_revision
+3c) firmware_revision
+3d) reconnect_timeout
+3e) fast_start (in SBP-3 only)
 
-You and your driver's users will have an easier time with those changes
-if liSight is in Linus' tree.  Also, a submission would increase the
-chance that hackers lend a hand in addressing liSight's unfinished
-items.  (Quoting your TODO file:
-- handle node suspend and resume
-- handle bus resets
-- handle host suspend and resume
-- mixer component to let user control volume and gain)
-
-BTW, how dependent on ohci1394 is your driver?  At a quick glance, it
-appears it does not use ohci1394's APIs.
-
-Also, do you know to what extent iSight's audio subunit is different
-from AV/C audio units?
-
-If you agree to a submission, please say if your contact should appear
-in the MAINTAINERS file in the root directory of Linux' sources.
-
-Speaking of a potential replacement of mainline's IEEE 1394 subsystem by
-Kristian's Juju stack --- I wouldn't make such a replacement directly
-dependent on a previous port of liSight to Juju, even if liSight made it
-into Linus' tree before Kristian's drivers.  This is unlike eth1394
-which I'd like to port/ to have ported before such a switch.  But as I
-said, a submission of liSight will increase its chance to get ported
-sooner than later.  (Note, I will not be the one to make any of such
-decisions, but my vote will probably weigh something in these matters.)
-
-[1] http://lisight.sourceforge.net/
+That pretty much leaves the Directory ID, which Duncan spotted in IEEE
+1212, as a candidate for what the SAM editors had in mind.
 -- 
 Stefan Richter
--=====-=-=== --== -=-==
+-=====-=-=== --== -=-=-
 http://arcgraph.de/sr/
 
 
