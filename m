@@ -1,8 +1,8 @@
-Date: Sun, 11 Mar 2007 22:50:45 +0100 (CET)
+Date: Sun, 11 Mar 2007 22:50:13 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 10/11] ieee1394: de-inline some functions
+Subject: [PATCH 09/11] ieee1394: stricter error checks in csr1212
 In-Reply-To: <tkrat.a0e98029eed77020@s5r6.in-berlin.de>
-Message-ID: <tkrat.02f1f37946afb546@s5r6.in-berlin.de>
+Message-ID: <tkrat.18a28aa2cd14d82e@s5r6.in-berlin.de>
 References: <tkrat.a0e98029eed77020@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -11,140 +11,199 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This small reorganization of public csr1212 functions saves one
-exported symbol and a few bytes in the driver modules.
+return -EINVAL becomes BUG_ON in checks of function call parameters.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
- drivers/ieee1394/csr1212.c       |   21 ++++++++++++++++++++-
- drivers/ieee1394/csr1212.h       |   28 +++++-----------------------
- drivers/ieee1394/ieee1394_core.c |    9 ++++-----
- 3 files changed, 29 insertions(+), 29 deletions(-)
+ drivers/ieee1394/config_roms.c |   14 +++---
+ drivers/ieee1394/csr1212.c     |   67 +++++++++++----------------------
+ drivers/ieee1394/csr1212.h     |    4 -
+ 3 files changed, 34 insertions(+), 51 deletions(-)
 
 
 Index: linux/drivers/ieee1394/csr1212.c
 ===================================================================
 --- linux.orig/drivers/ieee1394/csr1212.c
 +++ linux/drivers/ieee1394/csr1212.c
-@@ -517,7 +517,7 @@ void csr1212_detach_keyval_from_director
-  * will be destroyed as well if their respective refcnts are 0.  By means of
-  * list manipulation, this routine will descend a directory structure in a
-  * non-recursive manner. */
--void _csr1212_destroy_keyval(struct csr1212_keyval *kv)
-+static void csr1212_destroy_keyval(struct csr1212_keyval *kv)
- {
- 	struct csr1212_keyval *k, *a;
- 	struct csr1212_dentry dentry;
-@@ -565,6 +565,14 @@ void _csr1212_destroy_keyval(struct csr1
- 	}
+@@ -34,6 +34,7 @@
+  */
+ 
+ #include <linux/errno.h>
++#include <asm/bug.h>
+ #include <asm/byteorder.h>
+ 
+ #include "csr1212.h"
+@@ -304,43 +305,29 @@ struct csr1212_keyval *csr1212_new_direc
+ 	return kv;
  }
  
-+void csr1212_release_keyval(struct csr1212_keyval *kv)
-+{
-+	if (kv->refcnt > 1)
-+		kv->refcnt--;
-+	else
-+		csr1212_destroy_keyval(kv);
-+}
-+
- void csr1212_destroy_csr(struct csr1212_csr *csr)
+-int csr1212_associate_keyval(struct csr1212_keyval *kv,
+-			     struct csr1212_keyval *associate)
++void csr1212_associate_keyval(struct csr1212_keyval *kv,
++			      struct csr1212_keyval *associate)
  {
- 	struct csr1212_csr_rom_cache *c, *oc;
-@@ -1411,6 +1419,17 @@ int _csr1212_read_keyval(struct csr1212_
- 	return csr1212_parse_keyval(kv, cache);
+-	if (!kv || !associate)
+-		return -EINVAL;
+-
+-	if (kv->key.id == CSR1212_KV_ID_DESCRIPTOR ||
+-	   (associate->key.id != CSR1212_KV_ID_DESCRIPTOR &&
+-	    associate->key.id != CSR1212_KV_ID_DEPENDENT_INFO &&
+-	    associate->key.id != CSR1212_KV_ID_EXTENDED_KEY &&
+-	    associate->key.id != CSR1212_KV_ID_EXTENDED_DATA &&
+-	    associate->key.id < 0x30))
+-		return -EINVAL;
+-
+-	if (kv->key.id == CSR1212_KV_ID_EXTENDED_KEY_SPECIFIER_ID &&
+-	   associate->key.id != CSR1212_KV_ID_EXTENDED_KEY)
+-		return -EINVAL;
+-
+-	if (kv->key.id == CSR1212_KV_ID_EXTENDED_KEY &&
+-	   associate->key.id != CSR1212_KV_ID_EXTENDED_DATA)
+-		return -EINVAL;
+-
+-	if (associate->key.id == CSR1212_KV_ID_EXTENDED_KEY &&
+-	   kv->key.id != CSR1212_KV_ID_EXTENDED_KEY_SPECIFIER_ID)
+-		return -EINVAL;
+-
+-	if (associate->key.id == CSR1212_KV_ID_EXTENDED_DATA &&
+-	   kv->key.id != CSR1212_KV_ID_EXTENDED_KEY)
+-		return -EINVAL;
++	BUG_ON(!kv || !associate || kv->key.id == CSR1212_KV_ID_DESCRIPTOR ||
++	       (associate->key.id != CSR1212_KV_ID_DESCRIPTOR &&
++		associate->key.id != CSR1212_KV_ID_DEPENDENT_INFO &&
++		associate->key.id != CSR1212_KV_ID_EXTENDED_KEY &&
++		associate->key.id != CSR1212_KV_ID_EXTENDED_DATA &&
++		associate->key.id < 0x30) ||
++	       (kv->key.id == CSR1212_KV_ID_EXTENDED_KEY_SPECIFIER_ID &&
++	        associate->key.id != CSR1212_KV_ID_EXTENDED_KEY) ||
++	       (kv->key.id == CSR1212_KV_ID_EXTENDED_KEY &&
++		associate->key.id != CSR1212_KV_ID_EXTENDED_DATA) ||
++	       (associate->key.id == CSR1212_KV_ID_EXTENDED_KEY &&
++		kv->key.id != CSR1212_KV_ID_EXTENDED_KEY_SPECIFIER_ID) ||
++	       (associate->key.id == CSR1212_KV_ID_EXTENDED_DATA &&
++		kv->key.id != CSR1212_KV_ID_EXTENDED_KEY));
+ 
+ 	if (kv->associate)
+ 		csr1212_release_keyval(kv->associate);
+ 
+ 	associate->refcnt++;
+ 	kv->associate = associate;
+-
+-	return CSR1212_SUCCESS;
  }
  
-+struct csr1212_keyval *
-+csr1212_get_keyval(struct csr1212_csr *csr, struct csr1212_keyval *kv)
-+{
-+	if (!kv)
-+		return NULL;
-+	if (!kv->valid)
-+		if (_csr1212_read_keyval(csr, kv) != CSR1212_SUCCESS)
-+			return NULL;
-+	return kv;
-+}
-+
- int csr1212_parse_csr(struct csr1212_csr *csr)
+ int csr1212_attach_keyval_to_directory(struct csr1212_keyval *dir,
+@@ -348,8 +335,7 @@ int csr1212_attach_keyval_to_directory(s
  {
- 	static const int mr_map[] = { 4, 64, 1024, 0 };
+ 	struct csr1212_dentry *dentry;
+ 
+-	if (!kv || !dir || dir->key.type != CSR1212_KV_TYPE_DIRECTORY)
+-		return -EINVAL;
++	BUG_ON(!kv || !dir || dir->key.type != CSR1212_KV_TYPE_DIRECTORY);
+ 
+ 	dentry = CSR1212_MALLOC(sizeof(*dentry));
+ 	if (!dentry)
+@@ -610,9 +596,8 @@ static int csr1212_append_new_cache(stru
+ 	struct csr1212_csr_rom_cache *cache;
+ 	u64 csr_addr;
+ 
+-	if (!csr || !csr->ops || !csr->ops->allocate_addr_range ||
+-	    !csr->ops->release_addr || csr->max_rom < 1)
+-		return -EINVAL;
++	BUG_ON(!csr || !csr->ops || !csr->ops->allocate_addr_range ||
++	       !csr->ops->release_addr || csr->max_rom < 1);
+ 
+ 	/* ROM size must be a multiple of csr->max_rom */
+ 	romsize = (romsize + (csr->max_rom - 1)) & ~(csr->max_rom - 1);
+@@ -949,8 +934,7 @@ int csr1212_generate_csr_image(struct cs
+ 	int ret;
+ 	int init_offset;
+ 
+-	if (!csr)
+-		return -EINVAL;
++	BUG_ON(!csr);
+ 
+ 	cache = csr->cache_head;
+ 
+@@ -1010,8 +994,7 @@ int csr1212_generate_csr_image(struct cs
+ 
+ 			/* Make sure the Extended ROM leaf is a multiple of
+ 			 * max_rom in size. */
+-			if (csr->max_rom < 1)
+-				return -EINVAL;
++			BUG_ON(csr->max_rom < 1);
+ 			leaf_size = (cache->len + (csr->max_rom - 1)) &
+ 				~(csr->max_rom - 1);
+ 
+@@ -1277,8 +1260,7 @@ int _csr1212_read_keyval(struct csr1212_
+ 	u32 *cache_ptr;
+ 	u16 kv_len = 0;
+ 
+-	if (!csr || !kv || csr->max_rom < 1)
+-		return -EINVAL;
++	BUG_ON(!csr || !kv || csr->max_rom < 1);
+ 
+ 	/* First find which cache the data should be in (or go in if not read
+ 	 * yet). */
+@@ -1435,8 +1417,7 @@ int csr1212_parse_csr(struct csr1212_csr
+ 	struct csr1212_dentry *dentry;
+ 	int ret;
+ 
+-	if (!csr || !csr->ops || !csr->ops->bus_read)
+-		return -EINVAL;
++	BUG_ON(!csr || !csr->ops || !csr->ops->bus_read);
+ 
+ 	ret = csr1212_parse_bus_info_block(csr);
+ 	if (ret != CSR1212_SUCCESS)
 Index: linux/drivers/ieee1394/csr1212.h
 ===================================================================
 --- linux.orig/drivers/ieee1394/csr1212.h
 +++ linux/drivers/ieee1394/csr1212.h
-@@ -313,15 +313,11 @@ extern int csr1212_parse_keyval(struct c
- 				struct csr1212_csr_rom_cache *cache);
- extern int csr1212_parse_csr(struct csr1212_csr *csr);
- 
--/* These are internal functions referenced by inline functions below. */
--extern int _csr1212_read_keyval(struct csr1212_csr *csr, struct csr1212_keyval *kv);
--extern void _csr1212_destroy_keyval(struct csr1212_keyval *kv);
--
- 
- /* This function allocates a new cache which may be used for either parsing or
-  * generating sub-sets of Configuration ROM images. */
--static inline struct csr1212_csr_rom_cache *csr1212_rom_cache_malloc(u32 offset,
--								     size_t size)
-+static inline struct csr1212_csr_rom_cache *
-+csr1212_rom_cache_malloc(u32 offset, size_t size)
- {
- 	struct csr1212_csr_rom_cache *cache;
- 
-@@ -345,16 +341,8 @@ static inline struct csr1212_csr_rom_cac
- 
- /* This function ensures that a keyval contains data when referencing a keyval
-  * created by parsing a Configuration ROM. */
--static inline struct csr1212_keyval *csr1212_get_keyval(struct csr1212_csr *csr,
--							struct csr1212_keyval *kv)
--{
--	if (!kv)
--		return NULL;
--	if (!kv->valid)
--		if (_csr1212_read_keyval(csr, kv) != CSR1212_SUCCESS)
--			return NULL;
--	return kv;
--}
-+extern struct csr1212_keyval *
-+csr1212_get_keyval(struct csr1212_csr *csr, struct csr1212_keyval *kv);
+@@ -283,8 +283,8 @@ extern struct csr1212_keyval *csr1212_ne
+  * Take care with subsequent ROM modifications:  There is no function to remove
+  * previously specified associations.
+  */
+-extern int csr1212_associate_keyval(struct csr1212_keyval *kv,
+-				    struct csr1212_keyval *associate);
++extern void csr1212_associate_keyval(struct csr1212_keyval *kv,
++				     struct csr1212_keyval *associate);
  
  
- /* This function increments the reference count for a keyval should there be a
-@@ -369,13 +357,7 @@ static inline void csr1212_keep_keyval(s
-  * keyval when there are no more users of the keyval.  This should be called by
-  * any code that calls csr1212_keep_keyval() or any of the keyval creation
-  * routines csr1212_new_*(). */
--static inline void csr1212_release_keyval(struct csr1212_keyval *kv)
--{
--	if (kv->refcnt > 1)
--		kv->refcnt--;
--	else
--		_csr1212_destroy_keyval(kv);
--}
-+extern void csr1212_release_keyval(struct csr1212_keyval *kv);
- 
- 
- /*
-Index: linux/drivers/ieee1394/ieee1394_core.c
+ /* The following functions manage the association of a keyval and directories.
+Index: linux/drivers/ieee1394/config_roms.c
 ===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.c
-+++ linux/drivers/ieee1394/ieee1394_core.c
-@@ -1372,11 +1372,10 @@ EXPORT_SYMBOL(hpsb_iso_wake);
- EXPORT_SYMBOL(hpsb_iso_recv_flush);
+--- linux.orig/drivers/ieee1394/config_roms.c
++++ linux/drivers/ieee1394/config_roms.c
+@@ -63,9 +63,9 @@ int hpsb_default_host_entry(struct hpsb_
+ 		return -ENOMEM;
+ 	}
  
- /** csr1212.c **/
--EXPORT_SYMBOL(csr1212_new_directory);
- EXPORT_SYMBOL(csr1212_attach_keyval_to_directory);
- EXPORT_SYMBOL(csr1212_detach_keyval_from_directory);
--EXPORT_SYMBOL(csr1212_release_keyval);
--EXPORT_SYMBOL(csr1212_read);
-+EXPORT_SYMBOL(csr1212_get_keyval);
-+EXPORT_SYMBOL(csr1212_new_directory);
- EXPORT_SYMBOL(csr1212_parse_keyval);
--EXPORT_SYMBOL(_csr1212_read_keyval);
--EXPORT_SYMBOL(_csr1212_destroy_keyval);
-+EXPORT_SYMBOL(csr1212_read);
-+EXPORT_SYMBOL(csr1212_release_keyval);
+-	ret = csr1212_associate_keyval(vend_id, text);
++	csr1212_associate_keyval(vend_id, text);
+ 	csr1212_release_keyval(text);
+-	ret |= csr1212_attach_keyval_to_directory(root, vend_id);
++	ret = csr1212_attach_keyval_to_directory(root, vend_id);
+ 	csr1212_release_keyval(vend_id);
+ 	if (ret != CSR1212_SUCCESS) {
+ 		csr1212_destroy_csr(host->csr.rom);
+@@ -103,10 +103,12 @@ static int config_rom_ip1394_init(void)
+ 	if (!ip1394_ud || !spec_id || !spec_desc || !ver || !ver_desc)
+ 		goto ip1394_fail;
+ 
+-	if (csr1212_associate_keyval(spec_id, spec_desc) == CSR1212_SUCCESS &&
+-	    csr1212_associate_keyval(ver, ver_desc) == CSR1212_SUCCESS &&
+-	    csr1212_attach_keyval_to_directory(ip1394_ud, spec_id) == CSR1212_SUCCESS &&
+-	    csr1212_attach_keyval_to_directory(ip1394_ud, ver) == CSR1212_SUCCESS)
++	csr1212_associate_keyval(spec_id, spec_desc);
++	csr1212_associate_keyval(ver, ver_desc);
++	if (csr1212_attach_keyval_to_directory(ip1394_ud, spec_id)
++			== CSR1212_SUCCESS &&
++	    csr1212_attach_keyval_to_directory(ip1394_ud, ver)
++			== CSR1212_SUCCESS)
+ 		ret = 0;
+ 
+ ip1394_fail:
 
 
 -- 
