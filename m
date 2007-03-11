@@ -1,53 +1,59 @@
-Message-ID: <59ad55d30703111027i6ffafd5fw5d7f0038338395f1@mail.gmail.com>
-Date: Sun, 11 Mar 2007 12:27:12 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: Submit liSight driver for mainline? (iSight audio ALSA driver)
-In-Reply-To: <45F3F5F9.9060402@s5r6.in-berlin.de>
+Message-ID: <45F3F5F9.9060402@s5r6.in-berlin.de>
+Date: Sun, 11 Mar 2007 13:28:41 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <45F3F5F9.9060402@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
+Subject: Submit liSight driver for mainline? (iSight audio ALSA driver)
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrea Guzzo <xant@xant.net>, linux1394-devel@lists.sourceforge.net
+To: Andrea Guzzo <xant@xant.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 3/11/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-...
-> Also, do you know to what extent iSight's audio subunit is different
-> from AV/C audio units?
+Hi Andrea,
 
-It's its own thing.  It has a little register bank for controlling
-gain and similar, and the streaming format is proprietary too.  It's
-all documented on apples developer pages:
+would you agree if I prepare + propose liSight [1] for submission to
+mainline?
 
-http://developer.apple.com/documentation/Hardware/Conceptual/iSightProgGuide/index.html
+There may be some drastic changes to Linux' IEEE 1394 subsystem this
+year as Kristian's drivers might perhaps replace mainline's drivers.
+And if this won't happen, ieee1394 core and ohci1394 are bound to
+receive a lot of cleanups and some fixes which quite certainly will
+affect ieee1394's and ohci1394's APIs.  There will also be general
+kernel API changes which will affect liSight in a not too distant
+future.  In particular, struct class_device will be removed or replaced.
 
-AV/C audio units use the IEC61883 streaming and synchronization
-protocol and use AV/C commands and IEC61883 plugs to set up the
-streaming.
+You and your driver's users will have an easier time with those changes
+if liSight is in Linus' tree.  Also, a submission would increase the
+chance that hackers lend a hand in addressing liSight's unfinished
+items.  (Quoting your TODO file:
+- handle node suspend and resume
+- handle bus resets
+- handle host suspend and resume
+- mixer component to let user control volume and gain)
 
-> If you agree to a submission, please say if your contact should appear
-> in the MAINTAINERS file in the root directory of Linux' sources.
->
-> Speaking of a potential replacement of mainline's IEEE 1394 subsystem by
-> Kristian's Juju stack --- I wouldn't make such a replacement directly
-> dependent on a previous port of liSight to Juju, even if liSight made it
-> into Linus' tree before Kristian's drivers.  This is unlike eth1394
-> which I'd like to port/ to have ported before such a switch.  But as I
-> said, a submission of liSight will increase its chance to get ported
-> sooner than later.  (Note, I will not be the one to make any of such
-> decisions, but my vote will probably weigh something in these matters.)
+BTW, how dependent on ohci1394 is your driver?  At a quick glance, it
+appears it does not use ohci1394's APIs.
 
-My take on this is that I'd rather see the iSight audio driver all in
-user space, just as the libdc1394 and libiec61883 libraries handle
-streaming entirely in userspace.  Either as a plugin to something like
-pulseaudio or using an alsa loopback device (like the v4l loopback
-device coriander uses).
+Also, do you know to what extent iSight's audio subunit is different
+from AV/C audio units?
 
-cheers,
-Kristian
+If you agree to a submission, please say if your contact should appear
+in the MAINTAINERS file in the root directory of Linux' sources.
+
+Speaking of a potential replacement of mainline's IEEE 1394 subsystem by
+Kristian's Juju stack --- I wouldn't make such a replacement directly
+dependent on a previous port of liSight to Juju, even if liSight made it
+into Linus' tree before Kristian's drivers.  This is unlike eth1394
+which I'd like to port/ to have ported before such a switch.  But as I
+said, a submission of liSight will increase its chance to get ported
+sooner than later.  (Note, I will not be the one to make any of such
+decisions, but my vote will probably weigh something in these matters.)
+
+[1] http://lisight.sourceforge.net/
+-- 
+Stefan Richter
+-=====-=-=== --== -=-==
+http://arcgraph.de/sr/
 
 
 
