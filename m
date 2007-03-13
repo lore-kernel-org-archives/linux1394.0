@@ -1,8 +1,8 @@
-Date: Wed, 14 Mar 2007 00:28:36 +0100 (CET)
+Date: Wed, 14 Mar 2007 00:27:46 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 4/5] ieee1394: csr1212: more sensible names for jump targets
+Subject: [PATCH 3/5] ieee1394: csr1212: warn on unreachable code
 In-Reply-To: <tkrat.657deb536f191e39@s5r6.in-berlin.de>
-Message-ID: <tkrat.b4ffe89f98ae7952@s5r6.in-berlin.de>
+Message-ID: <tkrat.f1d805b576036086@s5r6.in-berlin.de>
 References: <tkrat.657deb536f191e39@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -11,94 +11,47 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Code beneath two labels called "fail" is actually also reached in case
-of success.
+We want bugs to show themselves.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
- drivers/ieee1394/csr1212.c |   18 ++++++++----------
- 1 file changed, 8 insertions(+), 10 deletions(-)
+ drivers/ieee1394/csr1212.c |    7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
 
 
 Index: linux/drivers/ieee1394/csr1212.c
 ===================================================================
 --- linux.orig/drivers/ieee1394/csr1212.c
 +++ linux/drivers/ieee1394/csr1212.c
-@@ -1137,7 +1137,7 @@ csr1212_parse_dir_entry(struct csr1212_k
- 					  CSR1212_KV_VAL(ki));
- 		if (!k) {
- 			ret = -ENOMEM;
--			goto fail;
-+			goto out;
+@@ -771,6 +771,7 @@ csr1212_generate_positions(struct csr121
+ 
+ 		default:
+ 			/* Should never get here */
++			WARN_ON(1);
+ 			break;
  		}
  
- 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
-@@ -1148,7 +1148,7 @@ csr1212_parse_dir_entry(struct csr1212_k
- 					   CSR1212_KV_VAL(ki));
- 		if (!k) {
- 			ret = -ENOMEM;
--			goto fail;
-+			goto out;
- 		}
- 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
- 		break;
-@@ -1161,7 +1161,7 @@ csr1212_parse_dir_entry(struct csr1212_k
- 			 * or Directories.  The Config ROM image is most likely
- 			 * messed up, so we'll just abort here. */
- 			ret = -EIO;
--			goto fail;
-+			goto out;
- 		}
- 
- 		k = csr1212_find_keyval_offset(dir, offset);
-@@ -1176,7 +1176,7 @@ csr1212_parse_dir_entry(struct csr1212_k
- 
- 		if (!k) {
- 			ret = -ENOMEM;
--			goto fail;
-+			goto out;
- 		}
- 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
- 		k->valid = 0;	/* Contents not read yet so it's not valid. */
-@@ -1188,8 +1188,7 @@ csr1212_parse_dir_entry(struct csr1212_k
- 		dir->next = k;
- 	}
- 	ret = csr1212_attach_keyval_to_directory(dir, k);
--
--fail:
-+out:
- 	if (ret != CSR1212_SUCCESS && k != NULL)
- 		free_keyval(k);
- 	return ret;
-@@ -1213,7 +1212,7 @@ int csr1212_parse_keyval(struct csr1212_
- 	if ((csr1212_crc16(kvi->data, kvi_len) != kvi->crc) &&
- 	    (csr1212_msft_crc16(kvi->data, kvi_len) != kvi->crc)) {
- 		ret = -EINVAL;
--		goto fail;
-+		goto out;
- 	}
- #endif
- 
-@@ -1240,7 +1239,7 @@ int csr1212_parse_keyval(struct csr1212_
- 			kv->value.leaf.data = CSR1212_MALLOC(size);
- 			if (!kv->value.leaf.data) {
- 				ret = -ENOMEM;
--				goto fail;
-+				goto out;
+@@ -851,7 +852,8 @@ csr1212_generate_tree_subdir(struct csr1
+ 				break;
+ 			default:
+ 				/* Should never get here */
+-				break; /* GDB breakpoint */
++				WARN_ON(1);
++				break;
  			}
  
- 			kv->value.leaf.len = kvi_len;
-@@ -1250,8 +1249,7 @@ int csr1212_parse_keyval(struct csr1212_
- 	}
+ 			value |= (a->key.id & CSR1212_KV_KEY_ID_MASK) <<
+@@ -888,7 +890,8 @@ static void csr1212_fill_cache(struct cs
+ 		case CSR1212_KV_TYPE_IMMEDIATE:
+ 		case CSR1212_KV_TYPE_CSR_OFFSET:
+ 			/* Should never get here */
+-			break; /* GDB breakpoint */
++			WARN_ON(1);
++			break;
  
- 	kv->valid = 1;
--
--fail:
-+out:
- 	return ret;
- }
- 
+ 		case CSR1212_KV_TYPE_LEAF:
+ 			/* Don't copy over Extended ROM areas, they are
 
 
 -- 
