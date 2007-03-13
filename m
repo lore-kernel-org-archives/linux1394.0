@@ -1,9 +1,8 @@
-Date: Wed, 14 Mar 2007 00:29:20 +0100 (CET)
+Date: Wed, 14 Mar 2007 00:28:36 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 5/5] ieee1394: csr1212: log if devices have CRC errors in
-	their ROM
+Subject: [PATCH 4/5] ieee1394: csr1212: more sensible names for jump targets
 In-Reply-To: <tkrat.657deb536f191e39@s5r6.in-berlin.de>
-Message-ID: <tkrat.c7f76f58d71362fa@s5r6.in-berlin.de>
+Message-ID: <tkrat.b4ffe89f98ae7952@s5r6.in-berlin.de>
 References: <tkrat.657deb536f191e39@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,87 +11,94 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-This will point out firmware bugs.
-
-I tested with 11 SBP-2 devices and one OS X PC and got these errors from
-two old CD-RWs only.
+Code beneath two labels called "fail" is actually also reached in case
+of success.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
- drivers/ieee1394/csr1212.c |   27 +++++++++------------------
- 1 file changed, 9 insertions(+), 18 deletions(-)
+ drivers/ieee1394/csr1212.c |   18 ++++++++----------
+ 1 file changed, 8 insertions(+), 10 deletions(-)
 
 
 Index: linux/drivers/ieee1394/csr1212.c
 ===================================================================
 --- linux.orig/drivers/ieee1394/csr1212.c
 +++ linux/drivers/ieee1394/csr1212.c
-@@ -34,6 +34,7 @@
-  */
+@@ -1137,7 +1137,7 @@ csr1212_parse_dir_entry(struct csr1212_k
+ 					  CSR1212_KV_VAL(ki));
+ 		if (!k) {
+ 			ret = -ENOMEM;
+-			goto fail;
++			goto out;
+ 		}
  
- #include <linux/errno.h>
-+#include <linux/kernel.h>
- #include <asm/bug.h>
- #include <asm/byteorder.h>
+ 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
+@@ -1148,7 +1148,7 @@ csr1212_parse_dir_entry(struct csr1212_k
+ 					   CSR1212_KV_VAL(ki));
+ 		if (!k) {
+ 			ret = -ENOMEM;
+-			goto fail;
++			goto out;
+ 		}
+ 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
+ 		break;
+@@ -1161,7 +1161,7 @@ csr1212_parse_dir_entry(struct csr1212_k
+ 			 * or Directories.  The Config ROM image is most likely
+ 			 * messed up, so we'll just abort here. */
+ 			ret = -EIO;
+-			goto fail;
++			goto out;
+ 		}
  
-@@ -112,10 +113,7 @@ static u16 csr1212_crc16(const u32 *buff
- 	return cpu_to_be16(crc);
- }
+ 		k = csr1212_find_keyval_offset(dir, offset);
+@@ -1176,7 +1176,7 @@ csr1212_parse_dir_entry(struct csr1212_k
  
--#if 0
--/* Microsoft computes the CRC with the bytes in reverse order.  Therefore we
-- * have a special version of the CRC algorithm to account for their buggy
-- * software. */
-+/* Microsoft computes the CRC with the bytes in reverse order. */
- static u16 csr1212_msft_crc16(const u32 *buffer, size_t length)
- {
- 	int shift;
-@@ -134,7 +132,6 @@ static u16 csr1212_msft_crc16(const u32 
+ 		if (!k) {
+ 			ret = -ENOMEM;
+-			goto fail;
++			goto out;
+ 		}
+ 		k->refcnt = 0;	/* Don't keep local reference when parsing. */
+ 		k->valid = 0;	/* Contents not read yet so it's not valid. */
+@@ -1188,8 +1188,7 @@ csr1212_parse_dir_entry(struct csr1212_k
+ 		dir->next = k;
+ 	}
+ 	ret = csr1212_attach_keyval_to_directory(dir, k);
+-
+-fail:
++out:
+ 	if (ret != CSR1212_SUCCESS && k != NULL)
+ 		free_keyval(k);
+ 	return ret;
+@@ -1213,7 +1212,7 @@ int csr1212_parse_keyval(struct csr1212_
+ 	if ((csr1212_crc16(kvi->data, kvi_len) != kvi->crc) &&
+ 	    (csr1212_msft_crc16(kvi->data, kvi_len) != kvi->crc)) {
+ 		ret = -EINVAL;
+-		goto fail;
++		goto out;
+ 	}
+ #endif
  
- 	return cpu_to_be16(crc);
- }
--#endif
+@@ -1240,7 +1239,7 @@ int csr1212_parse_keyval(struct csr1212_
+ 			kv->value.leaf.data = CSR1212_MALLOC(size);
+ 			if (!kv->value.leaf.data) {
+ 				ret = -ENOMEM;
+-				goto fail;
++				goto out;
+ 			}
  
- static struct csr1212_dentry *
- csr1212_find_keyval(struct csr1212_keyval *dir, struct csr1212_keyval *kv)
-@@ -1095,13 +1092,11 @@ static int csr1212_parse_bus_info_block(
- 			return ret;
+ 			kv->value.leaf.len = kvi_len;
+@@ -1250,8 +1249,7 @@ int csr1212_parse_keyval(struct csr1212_
  	}
  
--#if 0
--	/* Apparently there are too many differnt wrong implementations of the
--	 * CRC algorithm that verifying them is moot. */
-+	/* Apparently there are many different wrong implementations of the CRC
-+	 * algorithm.  We don't fail, we just warn. */
- 	if ((csr1212_crc16(bi->data, bi->crc_length) != bi->crc) &&
- 	    (csr1212_msft_crc16(bi->data, bi->crc_length) != bi->crc))
--		return -EINVAL;
--#endif
-+		printk(KERN_DEBUG "IEEE 1394 device has ROM CRC error\n");
+ 	kv->valid = 1;
+-
+-fail:
++out:
+ 	return ret;
+ }
  
- 	cr = CSR1212_MALLOC(sizeof(*cr));
- 	if (!cr)
-@@ -1206,15 +1201,11 @@ int csr1212_parse_keyval(struct csr1212_
- 		&cache->data[bytes_to_quads(kv->offset - cache->offset)];
- 	kvi_len = be16_to_cpu(kvi->length);
- 
--#if 0
--	/* Apparently there are too many differnt wrong implementations of the
--	 * CRC algorithm that verifying them is moot. */
-+	/* Apparently there are many different wrong implementations of the CRC
-+	 * algorithm.  We don't fail, we just warn. */
- 	if ((csr1212_crc16(kvi->data, kvi_len) != kvi->crc) &&
--	    (csr1212_msft_crc16(kvi->data, kvi_len) != kvi->crc)) {
--		ret = -EINVAL;
--		goto out;
--	}
--#endif
-+	    (csr1212_msft_crc16(kvi->data, kvi_len) != kvi->crc))
-+		printk(KERN_DEBUG "IEEE 1394 device has ROM CRC error\n");
- 
- 	switch (kv->key.type) {
- 	case CSR1212_KV_TYPE_DIRECTORY:
 
 
 -- 
