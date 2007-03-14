@@ -1,51 +1,41 @@
-From: Ismail =?iso-8859-1?q?D=F6nmez?= <ismail@pardus.org.tr>
-Subject: Re: oops in __nodemgr_remove_host_dev (was Re: Ooops with suspend to
-	RAM)
-Date: Thu, 15 Mar 2007 00:51:29 +0200
-References: <200703140642.28390.ismail@pardus.org.tr>
-	<200703141858.39531.ismail@pardus.org.tr>
-	<45F83E14.3060003@s5r6.in-berlin.de>
-In-Reply-To: <45F83E14.3060003@s5r6.in-berlin.de>
+Message-ID: <45F877FB.8090705@s5r6.in-berlin.de>
+Date: Wed, 14 Mar 2007 23:32:27 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200703150051.29945.ismail@pardus.org.tr>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Subject: Re: [PATCH 5/6] Free pending transactions on cdev release.
+References: <11739080981462-git-send-email-krh@redhat.com>
+	<1173908104316-git-send-email-krh@redhat.com>
+	<11739081041564-git-send-email-krh@redhat.com>
+	<11739081051218-git-send-email-krh@redhat.com>
+	<11739081052510-git-send-email-krh@redhat.com>
+In-Reply-To: <11739081052510-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Wednesday 14 March 2007 20:25:24 Stefan Richter wrote:
-> Ismail D=F6nmez wrote:
-> > On Wednesday 14 March 2007 13:14:42 Stefan Richter wrote:
-> >> Do you have a script or config which marks the
-> >> ohci1394 module to be unloaded before suspend?
-> >
-> > I used kpowersave to suspend, I failed to find anything related to
-> > ohci1394 in its config but rmmod ohci1394 gives exact oops so it must be
-> > rmmoding it.
->
-> [...]
->
-> > Are you able to rmmod it?
->
-> Yes, but on 2.6.20 and earlier kernels, most of the time with
-> development versions of the 1394 drivers. I still haven't tried
-> 2.6.21-rc, will hopefully get to it tonight.
+Kristian Høgsberg wrote:
+> @@ -827,8 +827,10 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
+>  		kfree(r);
+>  	}
+>  
+> -	list_for_each_entry_safe(t, next_t, &client->transaction_list, link)
+> +	list_for_each_entry_safe(t, next_t, &client->transaction_list, link) {
+>  		fw_cancel_transaction(client->device->card, &t->transaction);
+> +		kfree(t);
+> +	}
 
-Ok then that explains a bit, without suspend if I rmmod ohci1394 module I g=
-ot=20
-the exact oops.
+Maybe turn transactions into refcounted objects and get and put them?
 
-Regards.
+>  	/* FIXME: We should wait for the async tasklets to stop
+>  	 * running before freeing the memory. */
 
---=20
-Happiness in intelligent people is the rarest thing I know. (Ernest Hemingw=
-ay)
-
-Ismail Donmez ismail (at) pardus.org.tr
-GPG Fingerprint: 7ACD 5836 7827 5598 D721 DF0D 1A9D 257A 5B88 F54C
-Pardus Linux / KDE developer
+And the events too?
+-- 
+Stefan Richter
+-=====-=-=== --== -===-
+http://arcgraph.de/sr/
 
 
 
