@@ -1,67 +1,64 @@
-Message-ID: <45F88E8B.90403@s5r6.in-berlin.de>
-Date: Thu, 15 Mar 2007 01:08:43 +0100
+Message-ID: <45F87D08.6030400@s5r6.in-berlin.de>
+Date: Wed, 14 Mar 2007 23:54:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: oops in __nodemgr_remove_host_dev (was Re: Ooops with suspend
-	to RAM)
-References: <200703140642.28390.ismail@pardus.org.tr>
-	<200703141858.39531.ismail@pardus.org.tr>
-	<45F83E14.3060003@s5r6.in-berlin.de>
-	<200703150051.29945.ismail@pardus.org.tr>
-In-Reply-To: <200703150051.29945.ismail@pardus.org.tr>
+Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
+	we have work scheduled.
+References: <11739080981462-git-send-email-krh@redhat.com>
+	<1173908104316-git-send-email-krh@redhat.com>
+	<11739081041564-git-send-email-krh@redhat.com>
+	<11739081051218-git-send-email-krh@redhat.com>
+	<11739081052510-git-send-email-krh@redhat.com>
+	<117390810625-git-send-email-krh@redhat.com>
+In-Reply-To: <117390810625-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Bunk <bunk@stusta.de>
-Cc: Greg KH <greg@kroah.com>, linux1394-devel@lists.sourceforge.net, =?ISO-8859-1?Q?Ismail_D=F6nmez?= <ismail@pardus.org.tr>, linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Ismail Dönmez wrote:
-> On Wednesday 14 March 2007 20:25:24 Stefan Richter wrote:
->> Ismail Dönmez wrote:
->> > Are you able to rmmod it?
->>
->> Yes, but on 2.6.20 and earlier kernels, most of the time with
->> development versions of the 1394 drivers. I still haven't tried
->> 2.6.21-rc, will hopefully get to it tonight.
-> 
-> Ok then that explains a bit, without suspend if I rmmod ohci1394 module I got 
-> the exact oops.
+Kristian Høgsberg wrote:
+> @@ -650,10 +670,14 @@ static int sbp2_probe(struct device *dev)
+>  			  unit->device.bus_id,
+>  			  sd->workarounds, firmware_revision, model);
+>  
+> +	get_device(&unit->device);
+> +
+>  	/* We schedule work to do the login so we can easily
+> -	 * reschedule retries. */
+> +	 * reschedule retries. Always get the ref before scheduling
+> +	 * work.*/
+>  	INIT_DELAYED_WORK(&sd->work, sbp2_login);
+> -	schedule_delayed_work(&sd->work, 0);
+> +	if (schedule_delayed_work(&sd->work, 0))
+> +		kref_get(&sd->kref);
+>  
+>  	return 0;
+>  }
 
-Elsewhere, Adrian Bunk wrote:
-| Is this an old problem, or what was the last kernel that worked
-| for you?
+Better do it like the comment says.
 
-Adrian,
+	kref_get(&sd->kref);
+	if (!schedule_delayed_work(&sd->work, 0))
+		kref_put(&sd->kref, release_sbp2_device);
 
-according to a quick test I made right now it is a regression post 2.6.20.
-# modprobe ohci1394   # wait a bit, eth1394 is auto-loaded
-# modprobe -r eth1394
-# modprobe -r ohci1394
-works.
-# modprobe ohci1394   # wait a bit, eth1394 is auto-loaded
-# modprobe -r ohci1394
-oopses with the same trace as Ismael posted. And indeed, looking at his
-trace once more I now also spot eth1394 among his linked-in modules.
+I can send a follow-up patch if you agree on this.
 
-Ismail, if you have the opportunity, the next thing you could test would
-be to unload eth1394 explicitly before ohci1394 on 2.6.21-rc3. This
-would _not_ oops according to my observation.
+> @@ -719,7 +736,8 @@ static void sbp2_update(struct fw_unit *unit)
+>  
+>  	sd->retries = 0;
+>  	fw_device_enable_phys_dma(device);
+> -	schedule_delayed_work(&sd->work, 0);
+> +	if (schedule_delayed_work(&sd->work, 0))
+> +		kref_get(&sd->kref);
+>  }
+>  
+>  #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
 
-Thanks to Ismail's link to the similar report on 2.6.19-rc5-mm2 we
-already have a hot candidate to be the trigger (not necessarily to be
-the actual bug):
-http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=43cb76d91ee85f579a69d42bc8efc08bac560278
-"Network: convert network devices to use struct device instead of
-class_device"
-
-Alas I didn't remember that older 2.6.19-rc5-mm2 discussion when I saw
-Greg's pull request with this conversion patch (February 7) and didn't
-react and test Linus' newest.
-
-Advice would be appreciated...
+Here too.
 -- 
 Stefan Richter
--=====-=-=== --== -====
+-=====-=-=== --== -===-
 http://arcgraph.de/sr/
 
 
