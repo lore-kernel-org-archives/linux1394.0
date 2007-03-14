@@ -1,14 +1,10 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while we
-	have work scheduled.
-Date: Wed, 14 Mar 2007 17:34:58 -0400
-Message-Id: <117390810625-git-send-email-krh@redhat.com>
-In-Reply-To: <11739081052510-git-send-email-krh@redhat.com>
+Subject: [PATCH 3/6] Implement deallocation of address ranges.
+Date: Wed, 14 Mar 2007 17:34:55 -0400
+Message-Id: <11739081041564-git-send-email-krh@redhat.com>
+In-Reply-To: <1173908104316-git-send-email-krh@redhat.com>
 References: <11739080981462-git-send-email-krh@redhat.com>
 	<1173908104316-git-send-email-krh@redhat.com>
-	<11739081041564-git-send-email-krh@redhat.com>
-	<11739081051218-git-send-email-krh@redhat.com>
-	<11739081052510-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -18,120 +14,91 @@ Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-sbp2.c |   42 ++++++++++++++++++++++++++++++------------
- 1 files changed, 30 insertions(+), 12 deletions(-)
+ drivers/firewire/fw-device-cdev.c |   28 ++++++++++++++++++++++++++++
+ drivers/firewire/fw-device-cdev.h |   17 +++++++++++------
+ 2 files changed, 39 insertions(+), 6 deletions(-)
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 0c87724..d7940db 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -51,6 +51,7 @@ typedef void (*scsi_done_fn_t) (struct scsi_cmnd *);
- static const char sbp2_driver_name[] = "sbp2";
+diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
+index afffd80..d38aaf7 100644
+--- a/drivers/firewire/fw-device-cdev.c
++++ b/drivers/firewire/fw-device-cdev.c
+@@ -467,6 +467,32 @@ static int ioctl_allocate(struct client *client, void __user *arg)
+ 	return 0;
+ }
  
- struct sbp2_device {
-+	struct kref kref;
- 	struct fw_unit *unit;
- 	struct fw_address_handler address_handler;
- 	struct list_head orb_list;
-@@ -513,6 +514,22 @@ static int add_scsi_devices(struct fw_unit *unit);
- static void remove_scsi_devices(struct fw_unit *unit);
- static void sbp2_reconnect(struct work_struct *work);
- 
-+static void
-+release_sbp2_device(struct kref *kref)
++static int ioctl_deallocate(struct client *client, void __user *arg)
 +{
-+	struct sbp2_device *sd = container_of(kref, struct sbp2_device, kref);
++	struct fw_cdev_deallocate request;
++	struct address_handler *handler;
++	unsigned long flags;
 +
-+	sbp2_send_management_orb(sd->unit, sd->node_id, sd->generation,
-+				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
++	if (copy_from_user(&request, arg, sizeof request))
++		return -EFAULT;
 +
-+	remove_scsi_devices(sd->unit);
++	spin_lock_irqsave(&client->lock, flags);
++	list_for_each_entry(handler, &client->handler_list, link) {
++		if (handler->handler.offset == request.offset) {
++			list_del(&handler->link);
++			break;
++		}
++	}
++	spin_unlock_irqrestore(&client->lock, flags);
 +
-+	fw_core_remove_address_handler(&sd->address_handler);
-+	fw_notify("removed sbp2 unit %s\n", sd->unit->device.bus_id);
-+	put_device(&sd->unit->device);
-+	kfree(sd);
++	if (&handler->link == &client->handler_list)
++		return -EINVAL;
++
++	fw_core_remove_address_handler(&handler->handler);
++
++	return 0;
 +}
 +
- static void sbp2_login(struct work_struct *work)
+ static int ioctl_send_response(struct client *client, void __user *arg)
  {
- 	struct sbp2_device *sd =
-@@ -537,6 +554,7 @@ static void sbp2_login(struct work_struct *work)
- 			fw_error("failed to login to %s\n",
- 				 unit->device.bus_id);
- 			remove_scsi_devices(unit);
-+			kref_put(&sd->kref, release_sbp2_device);
- 		}
- 		return;
- 	}
-@@ -577,6 +595,7 @@ static void sbp2_login(struct work_struct *work)
- 		 * retry login on bus reset. */
- 		PREPARE_DELAYED_WORK(&sd->work, sbp2_login);
- 	}
-+	kref_put(&sd->kref, release_sbp2_device);
- }
+ 	struct fw_cdev_send_response request;
+@@ -696,6 +722,8 @@ dispatch_ioctl(struct client *client, unsigned int cmd, void __user *arg)
+ 		return ioctl_send_request(client, arg);
+ 	case FW_CDEV_IOC_ALLOCATE:
+ 		return ioctl_allocate(client, arg);
++	case FW_CDEV_IOC_DEALLOCATE:
++		return ioctl_deallocate(client, arg);
+ 	case FW_CDEV_IOC_SEND_RESPONSE:
+ 		return ioctl_send_response(client, arg);
+ 	case FW_CDEV_IOC_INITIATE_BUS_RESET:
+diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
+index 3437a36..10b8322 100644
+--- a/drivers/firewire/fw-device-cdev.h
++++ b/drivers/firewire/fw-device-cdev.h
+@@ -113,12 +113,13 @@ struct fw_cdev_event_iso_interrupt {
+ #define FW_CDEV_IOC_GET_INFO		_IO('#', 0x00)
+ #define FW_CDEV_IOC_SEND_REQUEST	_IO('#', 0x01)
+ #define FW_CDEV_IOC_ALLOCATE		_IO('#', 0x02)
+-#define FW_CDEV_IOC_SEND_RESPONSE	_IO('#', 0x03)
+-#define FW_CDEV_IOC_INITIATE_BUS_RESET	_IO('#', 0x04)
+-#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IO('#', 0x05)
+-#define FW_CDEV_IOC_QUEUE_ISO		_IO('#', 0x06)
+-#define FW_CDEV_IOC_START_ISO		_IO('#', 0x07)
+-#define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x08)
++#define FW_CDEV_IOC_DEALLOCATE		_IO('#', 0x03)
++#define FW_CDEV_IOC_SEND_RESPONSE	_IO('#', 0x04)
++#define FW_CDEV_IOC_INITIATE_BUS_RESET	_IO('#', 0x05)
++#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IO('#', 0x06)
++#define FW_CDEV_IOC_QUEUE_ISO		_IO('#', 0x07)
++#define FW_CDEV_IOC_START_ISO		_IO('#', 0x08)
++#define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x09)
  
- static int sbp2_probe(struct device *dev)
-@@ -595,6 +614,7 @@ static int sbp2_probe(struct device *dev)
- 	unit->device.driver_data = sd;
- 	sd->unit = unit;
- 	INIT_LIST_HEAD(&sd->orb_list);
-+	kref_init(&sd->kref);
+ /* FW_CDEV_VERSION History
+  *
+@@ -173,6 +174,10 @@ struct fw_cdev_allocate {
+ 	__u32 length;
+ };
  
- 	sd->address_handler.length = 0x100;
- 	sd->address_handler.address_callback = sbp2_status_write;
-@@ -650,10 +670,14 @@ static int sbp2_probe(struct device *dev)
- 			  unit->device.bus_id,
- 			  sd->workarounds, firmware_revision, model);
- 
-+	get_device(&unit->device);
++struct fw_cdev_deallocate {
++	__u64 offset;
++};
 +
- 	/* We schedule work to do the login so we can easily
--	 * reschedule retries. */
-+	 * reschedule retries. Always get the ref before scheduling
-+	 * work.*/
- 	INIT_DELAYED_WORK(&sd->work, sbp2_login);
--	schedule_delayed_work(&sd->work, 0);
-+	if (schedule_delayed_work(&sd->work, 0))
-+		kref_get(&sd->kref);
+ #define FW_CDEV_LONG_RESET	0
+ #define FW_CDEV_SHORT_RESET	1
  
- 	return 0;
- }
-@@ -663,15 +687,7 @@ static int sbp2_remove(struct device *dev)
- 	struct fw_unit *unit = fw_unit(dev);
- 	struct sbp2_device *sd = unit->device.driver_data;
- 
--	sbp2_send_management_orb(unit, sd->node_id, sd->generation,
--				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
--
--	remove_scsi_devices(unit);
--
--	fw_core_remove_address_handler(&sd->address_handler);
--	kfree(sd);
--
--	fw_notify("removed sbp2 unit %s\n", dev->bus_id);
-+	kref_put(&sd->kref, release_sbp2_device);
- 
- 	return 0;
- }
-@@ -710,6 +726,7 @@ static void sbp2_reconnect(struct work_struct *work)
- 		  unit->device.bus_id, sd->retries);
- 	sbp2_agent_reset(unit);
- 	sbp2_cancel_orbs(unit);
-+	kref_put(&sd->kref, release_sbp2_device);
- }
- 
- static void sbp2_update(struct fw_unit *unit)
-@@ -719,7 +736,8 @@ static void sbp2_update(struct fw_unit *unit)
- 
- 	sd->retries = 0;
- 	fw_device_enable_phys_dma(device);
--	schedule_delayed_work(&sd->work, 0);
-+	if (schedule_delayed_work(&sd->work, 0))
-+		kref_get(&sd->kref);
- }
- 
- #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
 -- 
 1.4.4.2
 
