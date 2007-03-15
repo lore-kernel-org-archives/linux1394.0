@@ -1,55 +1,54 @@
-Message-ID: <45FA56FC.60102@s5r6.in-berlin.de>
-Date: Fri, 16 Mar 2007 09:36:12 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30703151658m77144e88ud5f56c4052b1823b@mail.gmail.com>
+Date: Thu, 15 Mar 2007 19:58:57 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
 	we have work scheduled.
-References: <11739080981462-git-send-email-krh@redhat.com>	
-	<11739081041564-git-send-email-krh@redhat.com>	
-	<11739081051218-git-send-email-krh@redhat.com>	
-	<11739081052510-git-send-email-krh@redhat.com>	
-	<117390810625-git-send-email-krh@redhat.com>	
-	<45F87D08.6030400@s5r6.in-berlin.de>	
-	<59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>	
-	<45F9780E.4000509@s5r6.in-berlin.de>	
-	<59ad55d30703151200n3dc54697h23ae295339ac76a1@mail.gmail.com>	
+In-Reply-To: <45F9C597.8080302@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <11739080981462-git-send-email-krh@redhat.com>
+	<11739081041564-git-send-email-krh@redhat.com>
+	<11739081051218-git-send-email-krh@redhat.com>
+	<11739081052510-git-send-email-krh@redhat.com>
+	<117390810625-git-send-email-krh@redhat.com>
+	<45F87D08.6030400@s5r6.in-berlin.de>
+	<59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>
+	<45F9780E.4000509@s5r6.in-berlin.de>
+	<59ad55d30703151200n3dc54697h23ae295339ac76a1@mail.gmail.com>
 	<45F9C597.8080302@s5r6.in-berlin.de>
-	<59ad55d30703151658m77144e88ud5f56c4052b1823b@mail.gmail.com>
-In-Reply-To: <59ad55d30703151658m77144e88ud5f56c4052b1823b@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> On 3/15/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> Kristian Høgsberg wrote:
->> > Reading drivers/base/dd.c it looks like I should
->> > take dev->sem when I do the device->update callouts to prevent this.
->>
->> My impression is that dev->sem is not for drivers to mess with.
-[...]
-> I don't see dev->sem used much outside the driver core, but
-> pci_walk_bus does take it (drivers/pci/bus.c), and the usb_lock_device
-> macro wraps down() on it, for example (include/linux/usb.h).  So there
-> is precedence for accessing it in bus-level code, which is exactly
-> what the update callback is.
-
-OK, I had the wrong expression.  I didn't look too hard and wasn't aware
-of these uses of the sem.  Alas the documentation of these important
-interfaces is not one of the finer examples of kernel API docs.
-
-As a high-level remark, IMO a number of quality problems with the IEEE
-1394 subsystem had or have directly to do with sbp2 maintenance not
-actively enough working with the SCSI stack (in the past) and ieee1394
-core maintenance (me, right now) lacking insight into the LDM core.  I'm
-just saying that because I believe it is something to learn from and
-improve upon.
--- 
-Stefan Richter
--=====-=-=== --== =----
-http://arcgraph.de/sr/
-
+T24gMy8xNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IFRoZSByYWNlIEknbSB0aGlua2lu
+ZyBhYm91dCBpcywgd2hhdCBpZiBzYnAyX3JlbW92ZSBydW5zIHNpbXVsdGFub3VzbHkKPiA+IHdp
+dGggc2JwMl91cGRhdGU/ICBUaGUgY29yZSBzY2hlZHVsZXMgdGhlbSBpbiBvcmRlciwgYnV0IG9u
+IGFuIFNNUAo+ID4gc3lzdGVtIHlvdSBjb3VsZCBoYXZlIG9uZSBjcHUgZXhlY3V0aW5nIHRoZSB1
+cGRhdGUgdGFzayBhbmQgdGhlbgo+ID4gYW5vdGhlciBjcHUgZXhlY3V0aW5nIHRoZSByZW1vdmUg
+dGFzaywgaWYgdGhlIHR3byBldmVudHMgaGFwcGVuCj4gPiBzdWZmaWNpZW50bHkgY2xvc2UuCj4K
+PiAuLi5hbmQgaWYgdGhlIGNhcmQncyBpbnRlcnJ1cHQgaGFuZGxlciBpcyBtaWdyYXRpbmcgZnJv
+bSBvbmUgQ1BVIHRvCj4gYW5vdGhlciByaWdodCBhdCB0aGF0IHRpbWUsIGlmIHRoZSBpbmZvcm1h
+dGlvbiBpbiBMREQzIGFib3V0IHRhc2tsZXRzCj4gYW5kIHdvcmtxdWV1ZXMgc3RpbGwgYXBwbGll
+cy4KPgo+ID4gUmVhZGluZyBkcml2ZXJzL2Jhc2UvZGQuYyBpdCBsb29rcyBsaWtlIEkgc2hvdWxk
+Cj4gPiB0YWtlIGRldi0+c2VtIHdoZW4gSSBkbyB0aGUgZGV2aWNlLT51cGRhdGUgY2FsbG91dHMg
+dG8gcHJldmVudCB0aGlzLgo+Cj4gTXkgaW1wcmVzc2lvbiBpcyB0aGF0IGRldi0+c2VtIGlzIG5v
+dCBmb3IgZHJpdmVycyB0byBtZXNzIHdpdGguIEEgbW9yZQo+IGNvbnNlcXVlbnQgYXBwcm9hY2gg
+d291bGQgYmUgdG8gYWRkIHRoZSBjb25jZXB0IG9mICIudXBkYXRlIiB0byBMaW51eCcKPiBkcml2
+ZXIgY29yZS4KCkkgZG9uJ3Qga25vdyBhYm91dCB0aGF0Li4uIC51cGRhdGUgaXMgYSBmaXJld2ly
+ZSBzcGVjaWZpYyBleHRlbnNpb24gdG8KdGhlIGRyaXZlciBtb2RlbC4gIE90aGVyIGJ1c2VzIG1h
+eSBoYXZlIGRpZmZlcmVudCBuZWVkcyBhbmQgZXh0ZW5kIHRoZQpkcml2ZXIgbW9kZWwgd2l0aCBv
+dGhlciBidXMtc3BlY2lmaWMgY2FsbGJhY2tzLCBhbmQgdGhhdCBzaG91bGQgYmUKcG9zc2libGUu
+ICBJbiBzdWNoIGNhc2VzIHlvdSB3YW50IHRvIGJlIGFibGUgdG8gc2VyaWFsaXplIHRoYXQKY2Fs
+bGJhY2sgd2l0aCB0aGUgZXhpc3RpbmcgZHJpdmVyIGNhbGxiYWNrcy4KCkkgZG9uJ3Qgc2VlIGRl
+di0+c2VtIHVzZWQgbXVjaCBvdXRzaWRlIHRoZSBkcml2ZXIgY29yZSwgYnV0CnBjaV93YWxrX2J1
+cyBkb2VzIHRha2UgaXQgKGRyaXZlcnMvcGNpL2J1cy5jKSwgYW5kIHRoZSB1c2JfbG9ja19kZXZp
+Y2UKbWFjcm8gd3JhcHMgZG93bigpIG9uIGl0LCBmb3IgZXhhbXBsZSAoaW5jbHVkZS9saW51eC91
+c2IuaCkuICBTbyB0aGVyZQppcyBwcmVjZWRlbmNlIGZvciBhY2Nlc3NpbmcgaXQgaW4gYnVzLWxl
+dmVsIGNvZGUsIHdoaWNoIGlzIGV4YWN0bHkKd2hhdCB0aGUgdXBkYXRlIGNhbGxiYWNrIGlzLgoK
+S3Jpc3RpYW4K
 
 
