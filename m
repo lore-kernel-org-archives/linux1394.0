@@ -1,57 +1,35 @@
-Message-ID: <59ad55d30703151142g3dbcd5fax4a0a5384d1154a07@mail.gmail.com>
-Date: Thu, 15 Mar 2007 14:42:03 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 5/6] Free pending transactions on cdev release.
-In-Reply-To: <45F877FB.8090705@s5r6.in-berlin.de>
+Message-ID: <45F9831C.1080103@s5r6.in-berlin.de>
+Date: Thu, 15 Mar 2007 18:32:12 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH 2/6] Move sync and tag parameters to start_iso ioctl.
 References: <11739080981462-git-send-email-krh@redhat.com>
 	<1173908104316-git-send-email-krh@redhat.com>
-	<11739081041564-git-send-email-krh@redhat.com>
-	<11739081051218-git-send-email-krh@redhat.com>
-	<11739081052510-git-send-email-krh@redhat.com>
-	<45F877FB.8090705@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <1173908104316-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-T24gMy8xNC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC04MjcsOCArODI3LDEwIEBA
-IHN0YXRpYyBpbnQgZndfZGV2aWNlX29wX3JlbGVhc2Uoc3RydWN0IGlub2RlICppbm9kZSwgc3Ry
-dWN0IGZpbGUgKmZpbGUpCj4gPiAgICAgICAgICAgICAgIGtmcmVlKHIpOwo+ID4gICAgICAgfQo+
-ID4KPiA+IC0gICAgIGxpc3RfZm9yX2VhY2hfZW50cnlfc2FmZSh0LCBuZXh0X3QsICZjbGllbnQt
-PnRyYW5zYWN0aW9uX2xpc3QsIGxpbmspCj4gPiArICAgICBsaXN0X2Zvcl9lYWNoX2VudHJ5X3Nh
-ZmUodCwgbmV4dF90LCAmY2xpZW50LT50cmFuc2FjdGlvbl9saXN0LCBsaW5rKSB7Cj4gPiAgICAg
-ICAgICAgICAgIGZ3X2NhbmNlbF90cmFuc2FjdGlvbihjbGllbnQtPmRldmljZS0+Y2FyZCwgJnQt
-PnRyYW5zYWN0aW9uKTsKPiA+ICsgICAgICAgICAgICAga2ZyZWUodCk7Cj4gPiArICAgICB9Cj4K
-PiBNYXliZSB0dXJuIHRyYW5zYWN0aW9ucyBpbnRvIHJlZmNvdW50ZWQgb2JqZWN0cyBhbmQgZ2V0
-IGFuZCBwdXQgdGhlbT8KClBvc3NpYmx5Li4uIGl0J3Mgbm90IGEgYmFkIGlkZWEsIGFuZCBJIGNv
-dWxkIG1vdmUgdGhlIHRyYW5zYWN0aW9uCnN0cnVjdCBkZWZpbml0aW9uIGludG8gZnctdHJhbnNh
-Y3Rpb24uYyBhbmQgbWFrZSBpdCBvcGFxdWUuICBJdCdzIGp1c3QKYSBiaWcgY2hhbmdlIGF0IHRo
-aXMgcG9pbnQgYW5kIHRoZSBjdXJyZW50IHNjaGVtZSB3b3JrcyB3ZWxsIGVub3VnaAphbmQgYWxs
-b3dzIGZvciBlbWJlZGRpbmcgc3RydWN0IGZ3X3RyYW5zYWN0aW9uIGluIG90aGVyIHN0cnVjdHMu
-ICBBbmQKdGhlcmUgaXMgbm8gcHJvYmxlbXMgaW4gdGhlIGNhc2UgYWJvdmUsIHRoZSBwYXRjaCBq
-dXN0IHBsdWdzIGEgbWVtb3J5CmxlYWsuCgo+ID4gICAgICAgLyogRklYTUU6IFdlIHNob3VsZCB3
-YWl0IGZvciB0aGUgYXN5bmMgdGFza2xldHMgdG8gc3RvcAo+ID4gICAgICAgICogcnVubmluZyBi
-ZWZvcmUgZnJlZWluZyB0aGUgbWVtb3J5LiAqLwo+Cj4gQW5kIHRoZSBldmVudHMgdG9vPwoKVGhl
-IHByb2JsZW0gaGVyZSBpcyB0aGF0IGV2ZW4gdGhvdWdoIGNhbmNlbGxpbmcgcGVuZGluZyB0cmFu
-c2FjdGlvbnMKYW5kIHJlbW92aW5nIHRoZSBhZGRyZXNzIGhhbmRsZXJzIHdpbGwgcHJldmVudCBm
-dXR1cmUgYXN5bmMgdGFza2xldHMKZnJvbSBhY2Nlc3NpbmcgdGhlIGV2ZW50cyB3ZSBmcmVlIHVw
-LCB3ZSBjb3VsZCBiZSByYWNpbmcgd2l0aCBhbiBhc3luYwooZWl0aGVyIHJlc3BvbnNlIG9yIHJl
-cXVlc3QgcmVjZWl2ZSkgdGFza2xldCBvbiBhbm90aGVyIGNwdS4gIEZvcgpwZW5kaW5nIHRyYW5z
-YWN0aW9ucyB0aGlzIGRvZXNuJ3QgaGFwcGVuLCBzaW5jZSBjYW5jZWxsaW5nIGEgcGFja2V0CnJ1
-bnMgZXhjbHVzaXZlIHdpdGggdGhlIGFzeW5jIHRhc2tsZXQuICBGb3IgaW5jb21pbmcgcmVxdWVz
-dHMgdG8gYW4KYWRkcmVzcyByZWdpb24sIHRoZXJlIGlzIG5vIHN1Y2ggc3luY2hyb25pemF0aW9u
-LCBhbmQgYSB0YXNrbGV0IGNvdWxkCnN1Y2NlZWQgaW4gbG9va2luZyB1cCB0aGUgY2RldiBhZGRy
-ZXNzIHJlZ2lvbiBqdXN0IGJlZm9yZSB3ZQp1bnJlZ2lzdGVyIGl0LCBpbiB3aGljaCBjYXNlIGl0
-IG1pZ2h0IHJ1biBhcyB3ZSBmcmVlIHRoZSBjb3JyZXNwb25kaW5nCmV2ZW50LgoKSSBndWVzcyB3
-ZSBjYW4gcnVuIHRoZSBhZGRyZXNzIHJlZ2lvbiBjYWxsYmFjayB1bmRlcgphZGRyZXNzX2hhbmRs
-ZXJfbG9jayAoaWUgbW92ZSB0aGUgc3Bpbl9sb2NrX2lycXJlc3RvcmUgaW4KZndfY29yZV9oYW5k
-bGVfcmVxdWVzdCkgdG8gdGhlIGVuZCBvZiB0aGUgZnVuY3Rpb24pIHdoaWNoIHdpbGwgZW5zdXJl
-CnRoYXQgbm8gdGFza2xldHMgYXJlIHJ1bm5pbmcgYWZ0ZXIgZGVyZWdpc3RlcmluZy4KCktyaXN0
-aWFuCg==
+Kristian Høgsberg wrote:
+> @@ -678,7 +669,16 @@ static int ioctl_start_iso(struct client *client, void __user *arg)
+>  	if (copy_from_user(&request, arg, sizeof request))
+>  		return -EFAULT;
+>  
+> -	return fw_iso_context_start(client->iso_context, request.cycle);
+> +	if (client->iso_context->type == FW_ISO_CONTEXT_RECEIVE) {
+> +		if (request.tags == 0 || request.tags > 15)
+> +			return -EINVAL;
+> +		
+   ^^^^^^^^^^^^^
+I stripped the trailing tabs, then committed to git. Committed all other
+of the 6 patches too but like to hear your conclusion on the sd
+refcounting thing. :-)
+-- 
+Stefan Richter
+-=====-=-=== --== -====
+http://arcgraph.de/sr/
+
 
 
