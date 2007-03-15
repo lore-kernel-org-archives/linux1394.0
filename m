@@ -1,39 +1,53 @@
-Message-ID: <45F97381.2070508@s5r6.in-berlin.de>
-Date: Thu, 15 Mar 2007 17:25:37 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>
+Date: Thu, 15 Mar 2007 12:06:22 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
+	we have work scheduled.
+In-Reply-To: <45F87D08.6030400@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: video1394 timestamp problem
-References: <20070315101452.GA13594@ingate.macqel.be>
-	<45F926BB.5030109@joow.be>
-	<20070315115932.GA16955@ingate.macqel.be>
-	<45F94A3D.7000304@s5r6.in-berlin.de>
-	<20070315144712.GA22130@ingate.macqel.be>
-In-Reply-To: <20070315144712.GA22130@ingate.macqel.be>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+References: <11739080981462-git-send-email-krh@redhat.com>
+	<1173908104316-git-send-email-krh@redhat.com>
+	<11739081041564-git-send-email-krh@redhat.com>
+	<11739081051218-git-send-email-krh@redhat.com>
+	<11739081052510-git-send-email-krh@redhat.com>
+	<117390810625-git-send-email-krh@redhat.com>
+	<45F87D08.6030400@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe De Muyter <phdm@localhost>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Philippe De Muyter wrote:
->> > The timestamp of my frame is often BEFORE the time displayed.
-> I think the real question is now : when does do_gettimeofday in video1394
-> run ? or Do we really get the good buffer_time for the frame ?
-
-I have no idea how video1394 works. The discrepancy would be explained
-*if* packets are received and written to the buffer _after_ buffer_time
-was written to the iso context structure (and your application obtained
-buffer_time from there).
-
-If you let video1394 keep packet headers and trailers, you could take
-the actual time of reception by the link layer (in terms of FireWire bus
-time = cycle time). This can be converted into the corresponding local
-time by means of Pieter's raw1394_read_cycle_timer() which was recently
-added to SVN libraw1394, and to the kernel's raw1394 post 2.6.20.
--- 
-Stefan Richter
--=====-=-=== --== -====
-http://arcgraph.de/sr/
-
+T24gMy8xNC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC02NTAsMTAgKzY3MCwxNCBA
+QCBzdGF0aWMgaW50IHNicDJfcHJvYmUoc3RydWN0IGRldmljZSAqZGV2KQo+ID4gICAgICAgICAg
+ICAgICAgICAgICAgICAgdW5pdC0+ZGV2aWNlLmJ1c19pZCwKPiA+ICAgICAgICAgICAgICAgICAg
+ICAgICAgIHNkLT53b3JrYXJvdW5kcywgZmlybXdhcmVfcmV2aXNpb24sIG1vZGVsKTsKPiA+Cj4g
+PiArICAgICBnZXRfZGV2aWNlKCZ1bml0LT5kZXZpY2UpOwo+ID4gKwo+ID4gICAgICAgLyogV2Ug
+c2NoZWR1bGUgd29yayB0byBkbyB0aGUgbG9naW4gc28gd2UgY2FuIGVhc2lseQo+ID4gLSAgICAg
+ICogcmVzY2hlZHVsZSByZXRyaWVzLiAqLwo+ID4gKyAgICAgICogcmVzY2hlZHVsZSByZXRyaWVz
+LiBBbHdheXMgZ2V0IHRoZSByZWYgYmVmb3JlIHNjaGVkdWxpbmcKPiA+ICsgICAgICAqIHdvcmsu
+Ki8KPiA+ICAgICAgIElOSVRfREVMQVlFRF9XT1JLKCZzZC0+d29yaywgc2JwMl9sb2dpbik7Cj4g
+PiAtICAgICBzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKTsKPiA+ICsgICAgIGlm
+IChzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKSkKPiA+ICsgICAgICAgICAgICAg
+a3JlZl9nZXQoJnNkLT5rcmVmKTsKPiA+Cj4gPiAgICAgICByZXR1cm4gMDsKPiA+ICB9Cj4KPiBC
+ZXR0ZXIgZG8gaXQgbGlrZSB0aGUgY29tbWVudCBzYXlzLgo+Cj4gICAgICAgICBrcmVmX2dldCgm
+c2QtPmtyZWYpOwo+ICAgICAgICAgaWYgKCFzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3Jr
+LCAwKSkKPiAgICAgICAgICAgICAgICAga3JlZl9wdXQoJnNkLT5rcmVmLCByZWxlYXNlX3NicDJf
+ZGV2aWNlKTsKPgo+IEkgY2FuIHNlbmQgYSBmb2xsb3ctdXAgcGF0Y2ggaWYgeW91IGFncmVlIG9u
+IHRoaXMuCgpBdCBmaXJzdCBJIGhhZCB0aGlzCgogICAgICAgICBrcmVmX2dldCgmc2QtPmtyZWYp
+OwogICAgICAgICBzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKTsKCndoaWNoIHdh
+cyB3aGVuIEkgd3JvdGUgdGhlIGNvbW1lbnQsIGJ1dCBvZiBjb3Vyc2UgdGhpcyBsZWFrcyBhCnJl
+ZmVyZW5jZSB3aGVuIHRoZSB3b3JrIGlzIGFscmVhZHkgc2NoZWR1bGVkLiAgV2V0aGVyIEkgZ2V0
+IHRoZSByZWYKYmVmb3JlIG9yIGFmdGVyIHNjaGVkdWxpbmcgZG9lc24ndCBhY3R1YWxseSBtYXR0
+ZXIsIHNpbmNlIEkgaG9sZCBhCnJlZmVyZW5jZSB0aHJvdWdob3V0IHRoZSBkdXJhdGlvbiBvZiB0
+aGUgY2FsbGJhY2suICBQdXQgYW5vdGhlciB3YXksCmlmIGl0IHdhcyB1bnNhZmUgdG8gZ2V0IHRo
+ZSByZWYgYWZ0ZXIgc2NoZWR1bGluZyBpdCdzIGFsc28gdW5zYWZlIHRvCmdldCBpdCBiZWZvcmUu
+ICBJJ2QganVzdCBjaGFuZ2UgdGhlIGNvbW1lbnQgdG8gc29tZXRoaW5nIGxpa2U6CgogICJVbmxl
+c3MgdGhlIHdvcmsgaXMgYWxyZWFkeSBzY2hlZHVsZWQsIHdlIHRha2UgYSByZWZlcmVuY2VzIHRv
+IHRoZQpzYnAyX2RldmljZSwgd2hpY2ggd2lsbCBiZSBwdXQgb25jZSB0aGUgd29yayBmaW5pc2hl
+cy4iCgpjaGVlcnMsCktyaXN0aWFuCg==
 
 
