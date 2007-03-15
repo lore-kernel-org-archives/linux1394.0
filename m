@@ -1,53 +1,61 @@
-Message-ID: <59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>
-Date: Thu, 15 Mar 2007 12:06:22 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
-	we have work scheduled.
-In-Reply-To: <45F87D08.6030400@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <11739080981462-git-send-email-krh@redhat.com>
-	<1173908104316-git-send-email-krh@redhat.com>
-	<11739081041564-git-send-email-krh@redhat.com>
-	<11739081051218-git-send-email-krh@redhat.com>
-	<11739081052510-git-send-email-krh@redhat.com>
-	<117390810625-git-send-email-krh@redhat.com>
-	<45F87D08.6030400@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
+Date: Thu, 15 Mar 2007 15:47:12 +0100
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: video1394 timestamp problem
+Message-ID: <20070315144712.GA22130@ingate.macqel.be>
+References: <20070315101452.GA13594@ingate.macqel.be>
+	<45F926BB.5030109@joow.be>
+	<20070315115932.GA16955@ingate.macqel.be>
+	<45F94A3D.7000304@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <45F94A3D.7000304@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
-Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-T24gMy8xNC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC02NTAsMTAgKzY3MCwxNCBA
-QCBzdGF0aWMgaW50IHNicDJfcHJvYmUoc3RydWN0IGRldmljZSAqZGV2KQo+ID4gICAgICAgICAg
-ICAgICAgICAgICAgICAgdW5pdC0+ZGV2aWNlLmJ1c19pZCwKPiA+ICAgICAgICAgICAgICAgICAg
-ICAgICAgIHNkLT53b3JrYXJvdW5kcywgZmlybXdhcmVfcmV2aXNpb24sIG1vZGVsKTsKPiA+Cj4g
-PiArICAgICBnZXRfZGV2aWNlKCZ1bml0LT5kZXZpY2UpOwo+ID4gKwo+ID4gICAgICAgLyogV2Ug
-c2NoZWR1bGUgd29yayB0byBkbyB0aGUgbG9naW4gc28gd2UgY2FuIGVhc2lseQo+ID4gLSAgICAg
-ICogcmVzY2hlZHVsZSByZXRyaWVzLiAqLwo+ID4gKyAgICAgICogcmVzY2hlZHVsZSByZXRyaWVz
-LiBBbHdheXMgZ2V0IHRoZSByZWYgYmVmb3JlIHNjaGVkdWxpbmcKPiA+ICsgICAgICAqIHdvcmsu
-Ki8KPiA+ICAgICAgIElOSVRfREVMQVlFRF9XT1JLKCZzZC0+d29yaywgc2JwMl9sb2dpbik7Cj4g
-PiAtICAgICBzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKTsKPiA+ICsgICAgIGlm
-IChzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKSkKPiA+ICsgICAgICAgICAgICAg
-a3JlZl9nZXQoJnNkLT5rcmVmKTsKPiA+Cj4gPiAgICAgICByZXR1cm4gMDsKPiA+ICB9Cj4KPiBC
-ZXR0ZXIgZG8gaXQgbGlrZSB0aGUgY29tbWVudCBzYXlzLgo+Cj4gICAgICAgICBrcmVmX2dldCgm
-c2QtPmtyZWYpOwo+ICAgICAgICAgaWYgKCFzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3Jr
-LCAwKSkKPiAgICAgICAgICAgICAgICAga3JlZl9wdXQoJnNkLT5rcmVmLCByZWxlYXNlX3NicDJf
-ZGV2aWNlKTsKPgo+IEkgY2FuIHNlbmQgYSBmb2xsb3ctdXAgcGF0Y2ggaWYgeW91IGFncmVlIG9u
-IHRoaXMuCgpBdCBmaXJzdCBJIGhhZCB0aGlzCgogICAgICAgICBrcmVmX2dldCgmc2QtPmtyZWYp
-OwogICAgICAgICBzY2hlZHVsZV9kZWxheWVkX3dvcmsoJnNkLT53b3JrLCAwKTsKCndoaWNoIHdh
-cyB3aGVuIEkgd3JvdGUgdGhlIGNvbW1lbnQsIGJ1dCBvZiBjb3Vyc2UgdGhpcyBsZWFrcyBhCnJl
-ZmVyZW5jZSB3aGVuIHRoZSB3b3JrIGlzIGFscmVhZHkgc2NoZWR1bGVkLiAgV2V0aGVyIEkgZ2V0
-IHRoZSByZWYKYmVmb3JlIG9yIGFmdGVyIHNjaGVkdWxpbmcgZG9lc24ndCBhY3R1YWxseSBtYXR0
-ZXIsIHNpbmNlIEkgaG9sZCBhCnJlZmVyZW5jZSB0aHJvdWdob3V0IHRoZSBkdXJhdGlvbiBvZiB0
-aGUgY2FsbGJhY2suICBQdXQgYW5vdGhlciB3YXksCmlmIGl0IHdhcyB1bnNhZmUgdG8gZ2V0IHRo
-ZSByZWYgYWZ0ZXIgc2NoZWR1bGluZyBpdCdzIGFsc28gdW5zYWZlIHRvCmdldCBpdCBiZWZvcmUu
-ICBJJ2QganVzdCBjaGFuZ2UgdGhlIGNvbW1lbnQgdG8gc29tZXRoaW5nIGxpa2U6CgogICJVbmxl
-c3MgdGhlIHdvcmsgaXMgYWxyZWFkeSBzY2hlZHVsZWQsIHdlIHRha2UgYSByZWZlcmVuY2VzIHRv
-IHRoZQpzYnAyX2RldmljZSwgd2hpY2ggd2lsbCBiZSBwdXQgb25jZSB0aGUgd29yayBmaW5pc2hl
-cy4iCgpjaGVlcnMsCktyaXN0aWFuCg==
+On Thu, Mar 15, 2007 at 02:29:33PM +0100, Stefan Richter wrote:
+> Philippe De Muyter wrote:
+> > I agree with you, so the timestamp of my frame should be greater than the
+> > time displayed in the frame.  Actually it is not always so.  The timestamp
+> > of my frame is often BEFORE the time displayed.
+> 
+> Are video1394 and the display program obtaining time from different clocks?
+
+I don't think so.  I see in drivers/ieee1394/video1394.c :
+
+                /* set time of buffer */
+                v.filltime = d->buffer_time[v.buffer];
+
+and
+
+                do_gettimeofday(&d->buffer_time[d->buffer_prg_assignment[i]]);
+
+and my program is :
+
+#include <sys/time.h>
+#include <stdio.h>
+
+main()
+        {
+        struct timeval tv;
+
+        while (1)
+                {
+                gettimeofday(&tv, 0);
+                printf("%06u\r", tv.tv_usec);
+                }
+        }
+
+IIRC, gettimeofday is a system call, that is implemented in the kernel by
+sys_gettimeofday, that in turn calls do_gettimeofday.  So it is the same clock
+for both programs.
+
+I think the real question is now : when does do_gettimeofday in video1394
+run ? or Do we really get the good buffer_time for the frame ?
+
+Philippe
+
 
 
