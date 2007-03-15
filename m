@@ -1,48 +1,35 @@
-Message-ID: <59ad55d30703151211t31c6e54ew2e648aeca9901c19@mail.gmail.com>
-Date: Thu, 15 Mar 2007 15:11:06 -0400
+Message-ID: <59ad55d30703151203o5cab092dx33ba8f308c2d4a88@mail.gmail.com>
+Date: Thu, 15 Mar 2007 15:03:02 -0400
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: video1394 timestamp problem
-In-Reply-To: <1173978952.15642.18.camel@aries.csail.mit.edu>
+Subject: Re: [PATCH 2/6] Move sync and tag parameters to start_iso ioctl.
+In-Reply-To: <45F9831C.1080103@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <20070315101452.GA13594@ingate.macqel.be>
-	<45F926BB.5030109@joow.be> <20070315115932.GA16955@ingate.macqel.be>
-	<45F94A3D.7000304@s5r6.in-berlin.de>
-	<20070315144712.GA22130@ingate.macqel.be>
-	<45F97381.2070508@s5r6.in-berlin.de>
-	<1173977299.15642.6.camel@aries.csail.mit.edu>
-	<45F97D0E.3030305@s5r6.in-berlin.de>
-	<1173978952.15642.18.camel@aries.csail.mit.edu>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+References: <11739080981462-git-send-email-krh@redhat.com>
+	<1173908104316-git-send-email-krh@redhat.com>
+	<45F9831C.1080103@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
 Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
 
-On 3/15/07, David Moore <dcm@mit.edu> wrote:
-> On Thu, 2007-03-15 at 18:06 +0100, Stefan Richter wrote:
-> > David Moore wrote:
-> > > At the moment video1394 discards the cycle time,
-> >
-> > Even if the VIDEO1394_INCLUDE_ISO_HEADERS flag is set? This enables the
-> > isochHeader bit in the IR DMA ContextControl if I'm not mistaken.
->
-> Yes, you're right.  In that case they are included, but we don't expose
-> that feature in libdc1394 since if you enable it, you get all the ISO
-> headers interleaved with the frame and it's no longer "zero-copy" to get
-> the whole frame.  At that point, you might as well be using raw1394 for
-> the ISO streaming.
-
-Ah, that's my cue :)  The new stack supports giving you a timestamp
-*and* stripping the headers.  I always enable the isochHeader bit, but
-use the dual buffer receive mode to strip the ieee1394 header and the
-ohci packet trailer (which has the cycle time) to another buffer.  The
-iso interrupt event relayed to user space have the cycle time of the
-first packet in the batch, and all the payload will be placed
-un-interleaved in the mmap'ed buffer.
-
-Kristian
-
+T24gMy8xNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC02NzgsNyArNjY5LDE2IEBA
+IHN0YXRpYyBpbnQgaW9jdGxfc3RhcnRfaXNvKHN0cnVjdCBjbGllbnQgKmNsaWVudCwgdm9pZCBf
+X3VzZXIgKmFyZykKPiA+ICAgICAgIGlmIChjb3B5X2Zyb21fdXNlcigmcmVxdWVzdCwgYXJnLCBz
+aXplb2YgcmVxdWVzdCkpCj4gPiAgICAgICAgICAgICAgIHJldHVybiAtRUZBVUxUOwo+ID4KPiA+
+IC0gICAgIHJldHVybiBmd19pc29fY29udGV4dF9zdGFydChjbGllbnQtPmlzb19jb250ZXh0LCBy
+ZXF1ZXN0LmN5Y2xlKTsKPiA+ICsgICAgIGlmIChjbGllbnQtPmlzb19jb250ZXh0LT50eXBlID09
+IEZXX0lTT19DT05URVhUX1JFQ0VJVkUpIHsKPiA+ICsgICAgICAgICAgICAgaWYgKHJlcXVlc3Qu
+dGFncyA9PSAwIHx8IHJlcXVlc3QudGFncyA+IDE1KQo+ID4gKyAgICAgICAgICAgICAgICAgICAg
+IHJldHVybiAtRUlOVkFMOwo+ID4gKwo+ICAgIF5eXl5eXl5eXl5eXl4KPiBJIHN0cmlwcGVkIHRo
+ZSB0cmFpbGluZyB0YWJzLCB0aGVuIGNvbW1pdHRlZCB0byBnaXQuIENvbW1pdHRlZCBhbGwgb3Ro
+ZXIKPiBvZiB0aGUgNiBwYXRjaGVzIHRvbyBidXQgbGlrZSB0byBoZWFyIHlvdXIgY29uY2x1c2lv
+biBvbiB0aGUgc2QKPiByZWZjb3VudGluZyB0aGluZy4gOi0pCgpBcmdoLCBJJ20gc3RpbGwgdHJ5
+aW5nIHRvIGZpbmQgYSBnb29kIHdoaXRlc3BhY2UgbW9kZSBmb3IgZW1hY3MuLi4KVGhhbmtzIC0g
+SSBqdXN0IHNlbnQgb3V0IGEgcmVwbHkgdG8gdGhlIHNkIHJlZmNvdW50IHBhdGNoLgoKS3Jpc3Rp
+YW4K
 
 
