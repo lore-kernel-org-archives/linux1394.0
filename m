@@ -1,47 +1,48 @@
-Message-ID: <45F9C597.8080302@s5r6.in-berlin.de>
-Date: Thu, 15 Mar 2007 23:15:51 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30703151211t31c6e54ew2e648aeca9901c19@mail.gmail.com>
+Date: Thu, 15 Mar 2007 15:11:06 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: video1394 timestamp problem
+In-Reply-To: <1173978952.15642.18.camel@aries.csail.mit.edu>
 MIME-Version: 1.0
-Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
-	we have work scheduled.
-References: <11739080981462-git-send-email-krh@redhat.com>	
-	<1173908104316-git-send-email-krh@redhat.com>	
-	<11739081041564-git-send-email-krh@redhat.com>	
-	<11739081051218-git-send-email-krh@redhat.com>	
-	<11739081052510-git-send-email-krh@redhat.com>	
-	<117390810625-git-send-email-krh@redhat.com>	
-	<45F87D08.6030400@s5r6.in-berlin.de>	
-	<59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>	
-	<45F9780E.4000509@s5r6.in-berlin.de>
-	<59ad55d30703151200n3dc54697h23ae295339ac76a1@mail.gmail.com>
-In-Reply-To: <59ad55d30703151200n3dc54697h23ae295339ac76a1@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+References: <20070315101452.GA13594@ingate.macqel.be>
+	<45F926BB.5030109@joow.be> <20070315115932.GA16955@ingate.macqel.be>
+	<45F94A3D.7000304@s5r6.in-berlin.de>
+	<20070315144712.GA22130@ingate.macqel.be>
+	<45F97381.2070508@s5r6.in-berlin.de>
+	<1173977299.15642.6.camel@aries.csail.mit.edu>
+	<45F97D0E.3030305@s5r6.in-berlin.de>
+	<1173978952.15642.18.camel@aries.csail.mit.edu>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: David Moore <dcm@mit.edu>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>, Pieter Palmers <pieterp@joow.be>
 
-Kristian Høgsberg wrote:
-> The race I'm thinking about is, what if sbp2_remove runs simultanously
-> with sbp2_update?  The core schedules them in order, but on an SMP
-> system you could have one cpu executing the update task and then
-> another cpu executing the remove task, if the two events happen
-> sufficiently close.
+On 3/15/07, David Moore <dcm@mit.edu> wrote:
+> On Thu, 2007-03-15 at 18:06 +0100, Stefan Richter wrote:
+> > David Moore wrote:
+> > > At the moment video1394 discards the cycle time,
+> >
+> > Even if the VIDEO1394_INCLUDE_ISO_HEADERS flag is set? This enables the
+> > isochHeader bit in the IR DMA ContextControl if I'm not mistaken.
+>
+> Yes, you're right.  In that case they are included, but we don't expose
+> that feature in libdc1394 since if you enable it, you get all the ISO
+> headers interleaved with the frame and it's no longer "zero-copy" to get
+> the whole frame.  At that point, you might as well be using raw1394 for
+> the ISO streaming.
 
-...and if the card's interrupt handler is migrating from one CPU to
-another right at that time, if the information in LDD3 about tasklets
-and workqueues still applies.
+Ah, that's my cue :)  The new stack supports giving you a timestamp
+*and* stripping the headers.  I always enable the isochHeader bit, but
+use the dual buffer receive mode to strip the ieee1394 header and the
+ohci packet trailer (which has the cycle time) to another buffer.  The
+iso interrupt event relayed to user space have the cycle time of the
+first packet in the batch, and all the payload will be placed
+un-interleaved in the mmap'ed buffer.
 
-> Reading drivers/base/dd.c it looks like I should
-> take dev->sem when I do the device->update callouts to prevent this.
-
-My impression is that dev->sem is not for drivers to mess with. A more
-consequent approach would be to add the concept of ".update" to Linux'
-driver core.
--- 
-Stefan Richter
--=====-=-=== --== -====
-http://arcgraph.de/sr/
+Kristian
 
 
 
