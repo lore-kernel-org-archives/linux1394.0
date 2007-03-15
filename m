@@ -1,67 +1,35 @@
-Message-ID: <45F9780E.4000509@s5r6.in-berlin.de>
-Date: Thu, 15 Mar 2007 17:45:02 +0100
+Message-ID: <45F97381.2070508@s5r6.in-berlin.de>
+Date: Thu, 15 Mar 2007 17:25:37 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 6/6] Add ref-counting for sbp2_device and hold a ref while
-	we have work scheduled.
-References: <11739080981462-git-send-email-krh@redhat.com>	
-	<1173908104316-git-send-email-krh@redhat.com>	
-	<11739081041564-git-send-email-krh@redhat.com>	
-	<11739081051218-git-send-email-krh@redhat.com>	
-	<11739081052510-git-send-email-krh@redhat.com>	
-	<117390810625-git-send-email-krh@redhat.com>	
-	<45F87D08.6030400@s5r6.in-berlin.de>
-	<59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>
-In-Reply-To: <59ad55d30703150906v9cc7795oe44f00b7fa5b177c@mail.gmail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Subject: Re: video1394 timestamp problem
+References: <20070315101452.GA13594@ingate.macqel.be>
+	<45F926BB.5030109@joow.be>
+	<20070315115932.GA16955@ingate.macqel.be>
+	<45F94A3D.7000304@s5r6.in-berlin.de>
+	<20070315144712.GA22130@ingate.macqel.be>
+In-Reply-To: <20070315144712.GA22130@ingate.macqel.be>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Philippe De Muyter <phdm@localhost>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Kristian Høgsberg wrote:
->> > @@ -650,10 +670,14 @@ static int sbp2_probe(struct device *dev)
->> >                         unit->device.bus_id,
->> >                         sd->workarounds, firmware_revision, model);
->> >
->> > +     get_device(&unit->device);
->> > +
->> >       /* We schedule work to do the login so we can easily
->> > -      * reschedule retries. */
->> > +      * reschedule retries. Always get the ref before scheduling
->> > +      * work.*/
->> >       INIT_DELAYED_WORK(&sd->work, sbp2_login);
->> > -     schedule_delayed_work(&sd->work, 0);
->> > +     if (schedule_delayed_work(&sd->work, 0))
->> > +             kref_get(&sd->kref);
->> >
->> >       return 0;
->> >  }
-[...]
-> Wether I get the ref
-> before or after scheduling doesn't actually matter, since I hold a
-> reference throughout the duration of the callback.  Put another way,
-> if it was unsafe to get the ref after scheduling it's also unsafe to
-> get it before.  I'd just change the comment to something like:
-> 
->   "Unless the work is already scheduled, we take a references to the
-> sbp2_device, which will be put once the work finishes."
+Philippe De Muyter wrote:
+>> > The timestamp of my frame is often BEFORE the time displayed.
+> I think the real question is now : when does do_gettimeofday in video1394
+> run ? or Do we really get the good buffer_time for the frame ?
 
-  - sbp2_probe or sbp2_update schedules the work but didn't _get the
-    sd yet.
-  - sbp2_probe or sbp2_update is preempted.
-  - The work does its part, then _puts the sd.
-  - sd's use count drops to zero. (If that was impossible for some
-    reason, the _gets and _puts you added were not necessary in the
-    first place.)
-  - sd is discarded.
-  - sbp2_probe or sbp2_update comes back and likes to _get the sd.
+I have no idea how video1394 works. The discrepancy would be explained
+*if* packets are received and written to the buffer _after_ buffer_time
+was written to the iso context structure (and your application obtained
+buffer_time from there).
 
-Extremely unlikely but not guaranteedly impossible, or is it?
-
-I mean, /if/ we have the laudable idea to reference-count shared data,
-we do it in a way so that race conditions are impossible rather than
-just extremely unlikely.
+If you let video1394 keep packet headers and trailers, you could take
+the actual time of reception by the link layer (in terms of FireWire bus
+time = cycle time). This can be converted into the corresponding local
+time by means of Pieter's raw1394_read_cycle_timer() which was recently
+added to SVN libraw1394, and to the kernel's raw1394 post 2.6.20.
 -- 
 Stefan Richter
 -=====-=-=== --== -====
