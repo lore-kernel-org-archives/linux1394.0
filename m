@@ -1,34 +1,33 @@
-Date: Thu, 15 Mar 2007 11:14:52 +0100
-From: Philippe De Muyter <phdm@localhost>
-Subject: video1394 timestamp problem
-Message-ID: <20070315101452.GA13594@ingate.macqel.be>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <45F8F4EA.9050709@s5r6.in-berlin.de>
+Date: Thu, 15 Mar 2007 08:25:30 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [Bugme-new] [Bug 8198] New: udevd triggers oops when walking
+	through /sys
+References: <200703150049.l2F0nwDN021600@fire-2.osdl.org>
+	<20070314184922.b9252598.akpm@linux-foundation.org>
+In-Reply-To: <20070314184922.b9252598.akpm@linux-foundation.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, bugme-daemon@bugzilla.kernel.org
 
-Hi all,
+I wrote:
+> module/eth139
 
-For my application I need to have precise timestamping of the video1394 frames.
-I currently use libdc1394 `timestamp' which is just a copy of video1394
-`filltime'.
+module/eth1394 of course
 
-I have set up a simple test installation where a very simple C program does
-an endless loop displaying the current msec and I have pointed my iidc
-camera to my screen.  The iidc camera is connected to the same computer.
-I record some frames and compare the time displayed in the image and
-the timestamp given by libdc1394/video1394.
+Also, it is not unlikely that Ubuntu added that symlink earlier than
+mainline.
 
-I have observed time differences ranging from -150 msec to +150 msec.
-
-I expected of course to have a more-or-less constant time difference, not
-such a variable difference.
-
-Any idea to fix that ?
-
-Philippe
+Fedora, which is what the reporter uses, has another bug report of a
+hard-to-trigger sysfs bug; this one caused by haldeamon:
+https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=188140
+-- 
+Stefan Richter
+-=====-=-=== --== -====
+http://arcgraph.de/sr/
 
 
 
