@@ -1,50 +1,74 @@
-Date: Fri, 16 Mar 2007 14:21:25 +0100 (CET)
+Message-ID: <45FA67F2.608@s5r6.in-berlin.de>
+Date: Fri, 16 Mar 2007 10:48:34 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: raw1394: prevent buffer overflow on
-	RAW1394_REQ_ASYNC_SEND
-Message-ID: <tkrat.454a60d72145e799@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Bug 8216] New: packet->header_size is not consistent with
+	packet->header?
+References: <200703160652.l2G6qrJo009551@fire-2.osdl.org>
+In-Reply-To: <200703160652.l2G6qrJo009551@fire-2.osdl.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Dan Dennedy <dan@dennedy.org>
 
-A userspace program could overwrite kernel memory if a too large header
-argument was fed into an ASYNC_SEND request.
+(Forwarded for the list. I will respond only at bugzilla.)
 
-The fix rejects requests which exceed the buffer limit (minus the CRC
-tail of the buffer).  In addition it forbids header sizes which are not
-a multiple of a quadlet.
+On 3/16/2007 7:52 AM, bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=8216
+> 
+>            Summary: packet->header_size is not consistent with packet-
+>                     >header?
+>     Kernel Version: 2.6.20
+>             Status: NEW
+>           Severity: high
+>              Owner: drivers_ieee1394@kernel-bugs.osdl.org
+>          Submitter: loveminix@yahoo.com.cn
+> 
+> 
+> Distribution: kernel
+> 
+> Problem Description:
+> 
+> When I'm inspecting ieee1394 source code, I found that in struct hpsb_packet, 
+> field header is the header of the packet, and header_size is the size of the 
+> header. They should always keep consistent. However, I found one place where 
+> they are not updated consistently:
+> 
+> drivers/ieee1394/ieee1394_core.c:149
+> struct hpsb_packet *hpsb_alloc_packet(size_t data_size)
+> {
+>     struct hpsb_packet *packet = NULL;
+> 
+>     skb = alloc_skb(data_size + sizeof(*packet), GFP_ATOMIC);
+> 
+>     memset(skb->data, 0, data_size + sizeof(*packet));
+> 
+>     packet = (struct hpsb_packet *)skb->data;
+>     packet->skb = skb;
+> 
+>     packet->header = packet->embedded_header;
+>     packet->state = hpsb_unused;
+>     packet->generation = -1;
+> 
+> }
+> 
+> in the piece of code, skb->data is first memset to zero, and then packet points 
+> to it, so now all the fields in packet are zero. Then packet->header got a 
+> valid value, but packet->header_size isn't updated together. This might cause 
+> serious consistency problems.
+> 
+> Steps to reproduce:
+> 
+> I found this suspicious spot with the help of a code-checking tool.
+> 
+> ------- You are receiving this mail because: -------
+> You are the assignee for the bug, or are watching the assignee.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Dan, please check if this is correct. IMO this should go to mainline and
--stable sooner than later. Affected are libraw1394 clients which call
-raw1394_async_send or raw1394_start_async_send.
-
-Index: linux/drivers/ieee1394/raw1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/raw1394.c
-+++ linux/drivers/ieee1394/raw1394.c
-@@ -938,7 +938,8 @@ static int handle_async_send(struct file
- 	int header_length = req->req.misc & 0xffff;
- 	int expect_response = req->req.misc >> 16;
- 
--	if ((header_length > req->req.length) || (header_length < 12)) {
-+	if ((header_length != 12 && header_length != 16) ||
-+	    header_length > req->req.length) {
- 		req->req.error = RAW1394_ERROR_INVALID_ARG;
- 		req->req.length = 0;
- 		queue_complete_req(req);
 
 -- 
 Stefan Richter
 -=====-=-=== --== =----
 http://arcgraph.de/sr/
-
 
 
 
