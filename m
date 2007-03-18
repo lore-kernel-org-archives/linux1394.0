@@ -1,62 +1,97 @@
-Mime-Version: 1.0 (Apple Message framework v752.3)
-Message-Id: <3BC073ED-BC5A-48AB-A3D0-21F3A23B4DDB@xant.net>
-From: Andrea Guzzo <xant@xant.net>
-Subject: alsa userspace interface
-Date: Sun, 18 Mar 2007 03:10:23 +0100
-Content-Type: text/plain; charset=US-ASCII; delsp=yes; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Sun, 18 Mar 2007 01:39:28 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: rename CONFIG_FW to CONFIG_FIREWIRE
+Message-ID: <tkrat.e21d5d5eb202877e@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: alsa-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+to avoid confusion with CONFIG_FW_LOADER.
 
-some months ago I wrote an alsa driver for the Apple iSight audio unit.
-I released it with the name "lisight' and it's available here:  
-"http://lisight.sourceforge.net".
-It's both an ieee1394 driver and an alsa one. It uses ieee1394  
-framework to communicate
-with the device and it registers an alsa device to make isight  
-microphone available to the system.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-Recently I was talking on the linux1394 mailing list about its  
-submission to the mainline
-kernel but  we are wondering if it's possible to register an alsa  
-device from userspace.
-Actually it would be a better approach to make an userspace driver  
-when dealing with
-removable devices like firewire or usb ones.
-When I started writing the lisight kernel module , I tried to figure  
-out if there were a way
-to register an audio device from userspace...
-I had the possibility to interact with the ieee1394 framework through  
-libraw1394
-(that uses raw1394 kernel module to access the firewire bus from  
-userspace)
-but I didn't found any documentation (nor references inside kernel  
-sources) regarding an
-alsa userspace interface to implement device drivers.
-Is there any working or experimental one? ... If not, are you  
-planning to export such an
-interface to let developers make userspace drivers to deal with  
-removable audio devices
-without requiring applications to support jack or similar frameworks?
+ drivers/Makefile          |    2 +-
+ drivers/firewire/Kconfig  |   10 +++++-----
+ drivers/firewire/Makefile |    6 +++---
+ 3 files changed, 9 insertions(+), 9 deletions(-)
 
-Thanks
 
-Andrea Guzzo
+Index: linux/drivers/Makefile
+===================================================================
+--- linux.orig/drivers/Makefile
++++ linux/drivers/Makefile
+@@ -36,7 +36,7 @@ obj-$(CONFIG_FC4)		+= fc4/
+ obj-$(CONFIG_SCSI)		+= scsi/
+ obj-$(CONFIG_ATA)		+= ata/
+ obj-$(CONFIG_FUSION)		+= message/
+-obj-$(CONFIG_FW)		+= firewire/
++obj-$(CONFIG_FIREWIRE)		+= firewire/
+ obj-$(CONFIG_IEEE1394)		+= ieee1394/
+ obj-y				+= cdrom/
+ obj-$(CONFIG_MTD)		+= mtd/
+Index: linux/drivers/firewire/Kconfig
+===================================================================
+--- linux.orig/drivers/firewire/Kconfig
++++ linux/drivers/firewire/Kconfig
+@@ -3,7 +3,7 @@
+ comment "An alternative FireWire stack is available with EXPERIMENTAL=y"
+ 	depends on EXPERIMENTAL=n
+ 
+-config FW
++config FIREWIRE
+ 	tristate "IEEE 1394 (FireWire) support (JUJU alternative stack, experimental)"
+ 	depends on EXPERIMENTAL
+ 	help
+@@ -24,9 +24,9 @@ config FW
+ 	  stack, or the classic stack (the ieee1394 driver, ohci1394 etc.)
+ 	  or both.
+ 
+-config FW_OHCI
++config FIREWIRE_OHCI
+ 	tristate "Support for OHCI FireWire host controllers"
+-	depends on PCI && FW
++	depends on PCI && FIREWIRE
+ 	help
+ 	  Enable this driver if you have a FireWire controller based
+ 	  on the OHCI specification.  For all practical purposes, this
+@@ -39,9 +39,9 @@ config FW_OHCI
+ 	  blacklist either ohci1394 or fw-ohci to let hotplug load the desired
+ 	  driver.
+ 
+-config FW_SBP2
++config FIREWIRE_SBP2
+ 	tristate "Support for storage devices (SBP-2 protocol driver)"
+-	depends on FW && SCSI
++	depends on FIREWIRE && SCSI
+ 	help
+ 	  This option enables you to use SBP-2 devices connected to a
+ 	  FireWire bus.  SBP-2 devices include storage devices like
+Index: linux/drivers/firewire/Makefile
+===================================================================
+--- linux.orig/drivers/firewire/Makefile
++++ linux/drivers/firewire/Makefile
+@@ -5,6 +5,6 @@
+ fw-core-objs := fw-card.o fw-topology.o fw-transaction.o fw-iso.o \
+ 	fw-device.o fw-device-cdev.o
+ 
+-obj-$(CONFIG_FW) += fw-core.o
+-obj-$(CONFIG_FW_OHCI) += fw-ohci.o
+-obj-$(CONFIG_FW_SBP2) += fw-sbp2.o
+\ No newline at end of file
++obj-$(CONFIG_FIREWIRE) += fw-core.o
++obj-$(CONFIG_FIREWIRE_OHCI) += fw-ohci.o
++obj-$(CONFIG_FIREWIRE_SBP2) += fw-sbp2.o
 
-ps.
-Another interesting use of an hypothetical  alsa userspace interface  
-for device drivers implementation would be
-the possibility to implement virtual audio devices ....for example  
-you could implement a
-transparent sound server that doesn't require applications to support  
-it explicitly and to link specific
-libraries, but it would be simply accessed like any other alsa device  
-and , with the use of substreams, it would allow
-multiple applications to access audio facilities.... but this is  
-another story :P 
+-- 
+Stefan Richter
+-=====-=-=== --== =--=-
+http://arcgraph.de/sr/
+
 
 
 
