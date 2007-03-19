@@ -1,46 +1,37 @@
-Message-Id: <1174298934.28822.1180148355@webmail.messagingengine.com>
-From: "Clemens Ladisch" <cladisch@fastmail.net>
+Message-ID: <45FE28B6.7040200@s5r6.in-berlin.de>
+Date: Mon, 19 Mar 2007 07:07:50 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <3BC073ED-BC5A-48AB-A3D0-21F3A23B4DDB@xant.net>
-Subject: Re: [Alsa-devel] alsa userspace interface
-In-Reply-To: <3BC073ED-BC5A-48AB-A3D0-21F3A23B4DDB@xant.net>
-Date: Mon, 19 Mar 2007 11:08:54 +0100
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: [PATCH] ieee1394: remove usage of skb_queue as packet queue
+References: <tkrat.be8814c580bba408@s5r6.in-berlin.de>
+	<59ad55d30703181934o1442ab44rcc11fbeac62ca7c0@mail.gmail.com>
+In-Reply-To: <59ad55d30703181934o1442ab44rcc11fbeac62ca7c0@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrea Guzzo <xant@xant.net>, alsa-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Andrea Guzzo wrote:
-> we are wondering if it's possible to register an alsa device from
-> userspace.
+Kristian Høgsberg wrote:
+> But the question is, is it worth it?  One of the primary reasons for
+> me to write an alternative stack was to be able to leave linux1394
+> in maintenence mode.
 
-It is not possible to register a kernel device from userspace, but it is
-possible to write a plugin that is used by the alsa library like a
-kernel device.
+I have been asking this myself on nearly every one of my patches since
+you announced the new stack. :-)
 
-Have a look into the alsa-plugins package.
-
-> Is there any working or experimental one?
-
-The FreeBoB project is writing an ALSA plugin for some IEEE1394 devices.
-
-> Another interesting use of an hypothetical alsa userspace interface  
-> for device drivers implementation would be the possibility to
-> implement virtual audio devices ....for example you could implement a
-> transparent sound server that doesn't require applications to support  
-> it explicitly and to link specific libraries, but it would be simply
-> accessed like any other alsa device and, with the use of substreams,
-> it would allow multiple applications to access audio facilities....
-> but this is another story :P
-
-This story is called dmix.  This plugin has been part of alsa-lib for
-years, and it doesn't need a server.  :-)
-
-
-Regards,
-Clemens
+The skb change here, which I wanted to do for some time, was prompted by
+/a/ trouble with skb lock annotations when lockdep went mainline and /b/
+a very recent bug report http://bugzilla.kernel.org/show_bug.cgi?id=8216
+which first read like -ENOBUG but then motivated me to clean up
+hpsb_packet a bit and also pointed me to a raw1394 bug.  (Besides, most
+of the cleanup patches which I came up with were meant to pave the way
+for actual bug fixes.  I'm just extremely slow with following up with
+the latter.)
+-- 
+Stefan Richter
+-=====-=-=== --== =--==
+http://arcgraph.de/sr/
 
 
 
