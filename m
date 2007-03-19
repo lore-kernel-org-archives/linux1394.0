@@ -1,38 +1,26 @@
-Message-ID: <45FECE37.9030302@s5r6.in-berlin.de>
-Date: Mon, 19 Mar 2007 18:53:59 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Mon, 19 Mar 2007 10:38:12 -0700
+From: Kenneth Porter <shiva@sewingwitch.com>
+Subject: Hardware: Small  platform for embedded Linux with 1394
+Message-ID: <FEB7F8A5204AF3DAB2002D10@[10.170.7.6]>
 MIME-Version: 1.0
-Subject: Re: Hardware: Small  platform for embedded Linux with 1394
-References: <FEB7F8A5204AF3DAB2002D10@[10.170.7.6]>
-In-Reply-To: <FEB7F8A5204AF3DAB2002D10@[10.170.7.6]>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: text/plain; charset=us-ascii; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kenneth Porter <shiva@sewingwitch.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kenneth Porter wrote:
-> I'm looking for a small system that can receive commands over Ethernet and 
-> send to Firewire devices over UTP. Ideally smaller than a paperback, with 
-> CPU performance comparable to a desktop PC (but no video needed).
-[...]
-> In particular, are there any small systems that include a UTP Firewire 
-> interface (with RJ45 connector)?
+I'm looking for a small system that can receive commands over Ethernet and 
+send to Firewire devices over UTP. Ideally smaller than a paperback, with 
+CPU performance comparable to a desktop PC (but no video needed). I'd 
+expect to use a very stripped-down distro so the small footprint would 
+allow it to boot from a Flash card, maybe SD. A USB host interface would be 
+nice for any additional oddball hardware I want to attach. It need not be 
+x86 if there's a Linux distro available for it.
 
-This may be difficult since the 1394b link + phy already take a lot of
-footprint (AFAIK there are no integrated 1394b link/phys available, in
-contrast to 1394a integrated link/phys) and since hardware with UTP
-ports is generally hard to find.
+Any suggestions?
 
-Someone mentioned this 1394b PC/104 expansion board recently:
-http://www.eurotech.it/main/product.asp?4M=COM-1461
-In addition to that you would need a CPU board and a 1394b repeater with
-UTP port. But then you could also use a cheaper and smaller 1394a
-link+phy if you are forced to add such an extra 1394b repeater.
--- 
-Stefan Richter
--=====-=-=== --== =--==
-http://arcgraph.de/sr/
+In particular, are there any small systems that include a UTP Firewire 
+interface (with RJ45 connector)?
 
 
 
