@@ -1,69 +1,56 @@
-Message-ID: <59ad55d30703200930r3c8d28fei806825bf83401a7a@mail.gmail.com>
-Date: Tue, 20 Mar 2007 12:30:44 -0400
+Message-ID: <59ad55d30703200730m128769f6q139a505db40a3681@mail.gmail.com>
+Date: Tue, 20 Mar 2007 10:30:11 -0400
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: 1394 nasties on x86_64
-In-Reply-To: <tkrat.1758514c0ec0d4fd@s5r6.in-berlin.de>
+Subject: Re: more endianess annotations? (was Re: 1394 nasties on x86_64)
+In-Reply-To: <45FF8DE2.5080601@s5r6.in-berlin.de>
 MIME-Version: 1.0
 References: <20070319164509.0effdc8f.akpm@linux-foundation.org>
-	<tkrat.1758514c0ec0d4fd@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
+	<45FF8DE2.5080601@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
-Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-T24gMy8yMC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEFuZHJldyBNb3J0b24gd3JvdGU6Cj4gPiBkcml2ZXJzL2ZpcmV3aXJlL2Z3LWRldmlj
-ZS5jOiBJbiBmdW5jdGlvbiAnc2hvd19yb21faW5kZXhfYXR0cmlidXRlJzoKPiA+IGRyaXZlcnMv
-ZmlyZXdpcmUvZnctZGV2aWNlLmM6MjQxOiB3YXJuaW5nOiBmb3JtYXQgJyVkJyBleHBlY3RzIHR5
-cGUgJ2ludCcsIGJ1dCBhcmd1bWVudCA0IGhhcyB0eXBlICdsb25nIGludCcKPiA+IGRyaXZlcnMv
-ZmlyZXdpcmUvZnctZGV2aWNlLmM6MjQxOiB3YXJuaW5nOiBmb3JtYXQgJyVkJyBleHBlY3RzIHR5
-cGUgJ2ludCcsIGJ1dCBhcmd1bWVudCA0IGhhcyB0eXBlICdsb25nIGludCcKPiA+IHNvdW5kL2Nv
-cmUvY29udHJvbF9jb21wYXQuYzogSW4gZnVuY3Rpb24gJ2NvcHlfY3RsX3ZhbHVlX2Zyb21fdXNl
-cic6Cj4gPiBzb3VuZC9jb3JlL2NvbnRyb2xfY29tcGF0LmM6MjIyOiB3YXJuaW5nOiAnY291bnQn
-IG1heSBiZSB1c2VkIHVuaW5pdGlhbGl6ZWQgaW4gdGhpcyBmdW5jdGlvbgo+ID4gZHJpdmVycy9m
-aXJld2lyZS9mdy1kZXZpY2UtY2Rldi5jOiBJbiBmdW5jdGlvbiAnaW9jdGxfZ2V0X2luZm8nOgo+
-ID4gZHJpdmVycy9maXJld2lyZS9mdy1kZXZpY2UtY2Rldi5jOjI3Nzogd2FybmluZzogY29tcGFy
-aXNvbiBvZiBkaXN0aW5jdCBwb2ludGVyIHR5cGVzIGxhY2tzIGEgY2FzdAo+Cj4gQWxhcyBJIGRv
-bid0IGhhdmUgYSA2NGJpdCBib3ggcnVubmluZyB5ZXQgYnV0IHRoaXMgd2lsbCBjaGFuZ2UgUlNO
-Lgo+Cj4gS3Jpc3RpYW4sIGRvZXMgdGhlIGJlbG93IHBhdGNoIG1ha2Ugc2Vuc2U/Cj4KPgo+IEZy
-b206IFN0ZWZhbiBSaWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPgo+IFN1YmplY3Q6
-IGZpcmV3aXJlOiBmaXggY29tcGlsZXIgd2FybmluZ3Mgb24gNjRiaXQKPgo+IFNpZ25lZC1vZmYt
-Ynk6IFN0ZWZhbiBSaWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPgo+IC0tLQo+IElu
-ZGV4OiBsaW51eC9kcml2ZXJzL2ZpcmV3aXJlL2Z3LWRldmljZS5jCj4gPT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQo+IC0t
-LSBsaW51eC5vcmlnL2RyaXZlcnMvZmlyZXdpcmUvZnctZGV2aWNlLmMKPiArKysgbGludXgvZHJp
-dmVycy9maXJld2lyZS9mdy1kZXZpY2UuYwo+IEBAIC0yMzksOCArMjM5LDggQEAgc2hvd19yb21f
-aW5kZXhfYXR0cmlidXRlKHN0cnVjdCBkZXZpY2UgKgo+ICAgICAgICAgc3RydWN0IGZ3X2Rldmlj
-ZSAqZGV2aWNlID0gZndfZGV2aWNlKGRldi0+cGFyZW50KTsKPiAgICAgICAgIHN0cnVjdCBmd191
-bml0ICp1bml0ID0gZndfdW5pdChkZXYpOwo+Cj4gLSAgICAgICByZXR1cm4gc25wcmludGYoYnVm
-LCBQQUdFX1NJWkUsICIlZFxuIiwKPiAtICAgICAgICAgICAgICAgICAgICAgICB1bml0LT5kaXJl
-Y3RvcnkgLSBkZXZpY2UtPmNvbmZpZ19yb20pOwo+ICsgICAgICAgcmV0dXJuIHNucHJpbnRmKGJ1
-ZiwgUEFHRV9TSVpFLCAiJWxkXG4iLAo+ICsgICAgICAgICAgICAgICAgICAgICAgIChsb25nIGlu
-dCkodW5pdC0+ZGlyZWN0b3J5IC0gZGV2aWNlLT5jb25maWdfcm9tKSk7Cj4gIH0KClRoYXQncyBm
-aW5lLCBvciB3ZSBjb3VsZCBqdXN0IGNhc3QgdGhlIGRpZmZlcmVuY2UgdG8gaW50IGFuZCBsZWF2
-ZSBpdAphcyAlZC4gIEl0J3MgbmV2ZXIgZ29pbmcgdG8gYmUgYmlnZ2VyIHRoYW4gMjU2LgoKPiAg
-c3RhdGljIHN0cnVjdCBkZXZpY2VfYXR0cmlidXRlIHJvbV9pbmRleF9hdHRyaWJ1dGUgPSB7Cj4g
-SW5kZXg6IGxpbnV4L2RyaXZlcnMvZmlyZXdpcmUvZnctZGV2aWNlLWNkZXYuYwo+ID09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
-PT0KPiAtLS0gbGludXgub3JpZy9kcml2ZXJzL2ZpcmV3aXJlL2Z3LWRldmljZS1jZGV2LmMKPiAr
-KysgbGludXgvZHJpdmVycy9maXJld2lyZS9mdy1kZXZpY2UtY2Rldi5jCj4gQEAgLTI3NCwxMCAr
-Mjc0LDExIEBAIHN0YXRpYyBpbnQgaW9jdGxfZ2V0X2luZm8oc3RydWN0IGNsaWVudAo+Cj4gICAg
-ICAgICBpZiAoZ2V0X2luZm8ucm9tICE9IDApIHsKPiAgICAgICAgICAgICAgICAgdm9pZCBfX3Vz
-ZXIgKnVwdHIgPSB1NjRfdG9fdXB0cihnZXRfaW5mby5yb20pOwo+IC0gICAgICAgICAgICAgICBz
-aXplX3QgbGVuZ3RoID0gbWluKGdldF9pbmZvLnJvbV9sZW5ndGgsCj4gLSAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgICAgICAgY2xpZW50LT5kZXZpY2UtPmNvbmZpZ19yb21fbGVuZ3RoICog
-NCk7Cj4gKyAgICAgICAgICAgICAgIHNpemVfdCB3YW50ID0gZ2V0X2luZm8ucm9tX2xlbmd0aDsK
-PiArICAgICAgICAgICAgICAgc2l6ZV90IGhhdmUgPSBjbGllbnQtPmRldmljZS0+Y29uZmlnX3Jv
-bV9sZW5ndGggKiA0Owo+Cj4gLSAgICAgICAgICAgICAgIGlmIChjb3B5X3RvX3VzZXIodXB0ciwg
-Y2xpZW50LT5kZXZpY2UtPmNvbmZpZ19yb20sIGxlbmd0aCkpCj4gKyAgICAgICAgICAgICAgIGlm
-IChjb3B5X3RvX3VzZXIodXB0ciwgY2xpZW50LT5kZXZpY2UtPmNvbmZpZ19yb20sCj4gKyAgICAg
-ICAgICAgICAgICAgICAgICAgICAgICAgICAgbWluKHdhbnQsIGhhdmUpKSkKPiAgICAgICAgICAg
-ICAgICAgICAgICAgICByZXR1cm4gLUVGQVVMVDsKPiAgICAgICAgIH0KPiAgICAgICAgIGdldF9p
-bmZvLnJvbV9sZW5ndGggPSBjbGllbnQtPmRldmljZS0+Y29uZmlnX3JvbV9sZW5ndGggKiA0OwoK
-WWVhaCwgdGhhdCBsb29rcyBnb29kLgoKU2lnbmVkLW9mZi1ieTogS3Jpc3RpYW4gSMO4Z3NiZXJn
-IDxrcmhAcmVkaGF0LmNvbT4KCnRoYW5rcywKS3Jpc3RpYW4K
+On 3/20/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> Andrew Morton wrote:
+> > drivers/firewire/fw-device.c: In function 'show_rom_index_attribute':
+> > drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
+> > drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
+> ...
+> > drivers/firewire/fw-device-cdev.c: In function 'ioctl_get_info':
+> > drivers/firewire/fw-device-cdev.c:277: warning: comparison of distinct pointer types lacks a cast
+>
+> Kristian,
+>
+> while looking at this I wondered about the endianess of these:
+>
+> struct fw_unit {
+>         struct device device;
+>         u32 *directory;
+> };
+>
+> struct fw_csr_iterator {
+>         u32 *p;
+>         u32 *end;
+> };
+>
+> Aren't they pointing to storage hanging off fw_device.config_rom?
+>
+> struct fw_device {
+> ...
+>         __be32 *config_rom;
+> ...
+> };
+
+Yup.  The __be32 type in struct fw_device is wrong as we byteswap the
+quadlets as they come in in fw-device:complete_transaction.  It should
+just be u32.
+
+thanks,
+Kristian
+
 
 
