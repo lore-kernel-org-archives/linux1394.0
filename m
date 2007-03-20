@@ -1,36 +1,50 @@
-Date: Tue, 20 Mar 2007 13:21:43 -0700
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: Re: Hardware: Small platform for embedded Linux with 1394
-Message-ID: <76C57C8389D4884FD95EC03C@[10.169.6.226]>
-In-Reply-To: <45FECE37.9030302@s5r6.in-berlin.de>
-References: <FEB7F8A5204AF3DAB2002D10@[10.170.7.6]>
-	<45FECE37.9030302@s5r6.in-berlin.de>
+Date: Tue, 20 Mar 2007 19:44:26 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: more endianess annotations? (was Re: 1394 nasties on x86_64)
+In-Reply-To: <59ad55d30703200730m128769f6q139a505db40a3681@mail.gmail.com>
+Message-ID: <tkrat.f143f3e40b7d9790@s5r6.in-berlin.de>
+References: <20070319164509.0effdc8f.akpm@linux-foundation.org> 
+	<45FF8DE2.5080601@s5r6.in-berlin.de>
+	<59ad55d30703200730m128769f6q139a505db40a3681@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Monday, March 19, 2007 6:53 PM +0100 Stefan Richter 
-<stefanr@s5r6.in-berlin.de> wrote:
+Kristian H=F8gsberg wrote:
+> we byteswap the quadlets as they come in in fw-device:complete_transactio=
+n.
 
-> This may be difficult since the 1394b link + phy already take a lot of
-> footprint (AFAIK there are no integrated 1394b link/phys available, in
-> contrast to 1394a integrated link/phys) and since hardware with UTP
-> ports is generally hard to find.
 
-I'm currently using this repeater:
+Subject: firewire: ROM cache is CPU-endian
 
-<http://fwdepot.com/thestore/product_info.php/name/FW2UTP5-02B_FireWire_-_UTP5_Repeater_(T-Type)/products_id/681>
+Puts a stray endian annotation down.
 
-It has Texas Instrument's TSB41BA3 and two TSB17BA1's, providing two 
-isolated UTP5 connections and one conventional connection.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/firewire/fw-device.h
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/firewire/fw-device.h
++++ linux/drivers/firewire/fw-device.h
+@@ -41,7 +41,7 @@ struct fw_device {
+ 	struct device device;
+ 	struct list_head link;
+ 	struct list_head client_list;
+-	__be32 *config_rom;
++	u32 *config_rom;
+ 	size_t config_rom_length;
+ 	int config_rom_retries;
+ 	struct delayed_work work;
 
-I've managed to find decent data sheets for these with example schematics 
-so I may build my own adapter board to hang on an existing small embedded 
-PC.
-
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D --=3D=3D =3D-=3D--
+http://arcgraph.de/sr/
 
 
 
