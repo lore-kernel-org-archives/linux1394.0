@@ -1,39 +1,79 @@
-Date: Tue, 20 Mar 2007 13:10:05 +0100
-From: Philippe De Muyter <phdm@localhost>
-Subject: Re: video1394 timestamp problem
-Message-ID: <20070320121005.GA3105@ingate.macqel.be>
-References: <20070315101452.GA13594@ingate.macqel.be>
-	<45F926BB.5030109@joow.be>
-	<20070315115932.GA16955@ingate.macqel.be>
-	<45F94A3D.7000304@s5r6.in-berlin.de>
-	<20070315144712.GA22130@ingate.macqel.be>
-Mime-Version: 1.0
-In-Reply-To: <20070315144712.GA22130@ingate.macqel.be>
-Content-Type: text/plain; charset=us-ascii
+Date: Tue, 20 Mar 2007 08:48:15 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: 1394 nasties on x86_64
+In-Reply-To: <20070319164509.0effdc8f.akpm@linux-foundation.org>
+Message-ID: <tkrat.1758514c0ec0d4fd@s5r6.in-berlin.de>
+References: <20070319164509.0effdc8f.akpm@linux-foundation.org>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 15, 2007 at 03:47:12PM +0100, Philippe De Muyter wrote:
-> On Thu, Mar 15, 2007 at 02:29:33PM +0100, Stefan Richter wrote:
-> > I wrote:
-[...]
-> 
-> I think the real question is now : when does do_gettimeofday in video1394
-> run ? or Do we really get the good buffer_time for the frame ?
+Andrew Morton wrote:
+> drivers/firewire/fw-device.c: In function 'show_rom_index_attribute':
+> drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
+> drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
+> sound/core/control_compat.c: In function 'copy_ctl_value_from_user':
+> sound/core/control_compat.c:222: warning: 'count' may be used uninitialized in this function
+> drivers/firewire/fw-device-cdev.c: In function 'ioctl_get_info':
+> drivers/firewire/fw-device-cdev.c:277: warning: comparison of distinct pointer types lacks a cast
 
-Sorry for the false alert.  It turned out to be a nasty bug in my
-application program (but someone else's code :)).
+Alas I don't have a 64bit box running yet but this will change RSN.
 
-I now get a more-or-less constant delay between the time displayed and
-the timestamp of the video1394 frame, about 100 msec, but I surmise this
-would vary with framesize, firewire bus speed, and CPU speed.
+Kristian, does the below patch make sense?
 
-Thanks again for the replies
 
-Philippe
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: firewire: fix compiler warnings on 64bit
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Index: linux/drivers/firewire/fw-device.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.c
++++ linux/drivers/firewire/fw-device.c
+@@ -239,8 +239,8 @@ show_rom_index_attribute(struct device *
+ 	struct fw_device *device = fw_device(dev->parent);
+ 	struct fw_unit *unit = fw_unit(dev);
+ 
+-	return snprintf(buf, PAGE_SIZE, "%d\n",
+-			unit->directory - device->config_rom);
++	return snprintf(buf, PAGE_SIZE, "%ld\n",
++			(long int)(unit->directory - device->config_rom));
+ }
+ 
+ static struct device_attribute rom_index_attribute = {
+Index: linux/drivers/firewire/fw-device-cdev.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-device-cdev.c
++++ linux/drivers/firewire/fw-device-cdev.c
+@@ -274,10 +274,11 @@ static int ioctl_get_info(struct client 
+ 
+ 	if (get_info.rom != 0) {
+ 		void __user *uptr = u64_to_uptr(get_info.rom);
+-		size_t length = min(get_info.rom_length,
+-				    client->device->config_rom_length * 4);
++		size_t want = get_info.rom_length;
++		size_t have = client->device->config_rom_length * 4;
+ 
+-		if (copy_to_user(uptr, client->device->config_rom, length))
++		if (copy_to_user(uptr, client->device->config_rom,
++				 min(want, have)))
+ 			return -EFAULT;
+ 	}
+ 	get_info.rom_length = client->device->config_rom_length * 4;
+
+
+
+
+-- 
+Stefan Richter
+-=====-=-=== --== =-=--
+http://arcgraph.de/sr/
+
 
 
 
