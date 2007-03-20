@@ -1,56 +1,39 @@
-Message-ID: <59ad55d30703200730m128769f6q139a505db40a3681@mail.gmail.com>
-Date: Tue, 20 Mar 2007 10:30:11 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: more endianess annotations? (was Re: 1394 nasties on x86_64)
-In-Reply-To: <45FF8DE2.5080601@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <20070319164509.0effdc8f.akpm@linux-foundation.org>
-	<45FF8DE2.5080601@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Tue, 20 Mar 2007 13:10:05 +0100
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: video1394 timestamp problem
+Message-ID: <20070320121005.GA3105@ingate.macqel.be>
+References: <20070315101452.GA13594@ingate.macqel.be>
+	<45F926BB.5030109@joow.be>
+	<20070315115932.GA16955@ingate.macqel.be>
+	<45F94A3D.7000304@s5r6.in-berlin.de>
+	<20070315144712.GA22130@ingate.macqel.be>
+Mime-Version: 1.0
+In-Reply-To: <20070315144712.GA22130@ingate.macqel.be>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-On 3/20/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Andrew Morton wrote:
-> > drivers/firewire/fw-device.c: In function 'show_rom_index_attribute':
-> > drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
-> > drivers/firewire/fw-device.c:241: warning: format '%d' expects type 'int', but argument 4 has type 'long int'
-> ...
-> > drivers/firewire/fw-device-cdev.c: In function 'ioctl_get_info':
-> > drivers/firewire/fw-device-cdev.c:277: warning: comparison of distinct pointer types lacks a cast
->
-> Kristian,
->
-> while looking at this I wondered about the endianess of these:
->
-> struct fw_unit {
->         struct device device;
->         u32 *directory;
-> };
->
-> struct fw_csr_iterator {
->         u32 *p;
->         u32 *end;
-> };
->
-> Aren't they pointing to storage hanging off fw_device.config_rom?
->
-> struct fw_device {
-> ...
->         __be32 *config_rom;
-> ...
-> };
+On Thu, Mar 15, 2007 at 03:47:12PM +0100, Philippe De Muyter wrote:
+> On Thu, Mar 15, 2007 at 02:29:33PM +0100, Stefan Richter wrote:
+> > I wrote:
+[...]
+> 
+> I think the real question is now : when does do_gettimeofday in video1394
+> run ? or Do we really get the good buffer_time for the frame ?
 
-Yup.  The __be32 type in struct fw_device is wrong as we byteswap the
-quadlets as they come in in fw-device:complete_transaction.  It should
-just be u32.
+Sorry for the false alert.  It turned out to be a nasty bug in my
+application program (but someone else's code :)).
 
-thanks,
-Kristian
+I now get a more-or-less constant delay between the time displayed and
+the timestamp of the video1394 frame, about 100 msec, but I surmise this
+would vary with framesize, firewire bus speed, and CPU speed.
+
+Thanks again for the replies
+
+Philippe
 
 
 
