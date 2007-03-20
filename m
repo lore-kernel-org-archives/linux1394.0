@@ -1,57 +1,82 @@
-Date: Tue, 20 Mar 2007 22:43:22 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.21-rc4] ieee1394: fix oops on "modprobe -r ohci1394" after
-	network class_device conversion
-In-Reply-To: <200703150249.04169.ismail@pardus.org.tr>
-Message-ID: <tkrat.5965dca5154c0fa2@s5r6.in-berlin.de>
-References: <200703140642.28390.ismail@pardus.org.tr>
-	<200703150051.29945.ismail@pardus.org.tr>
-	<45F88E8B.90403@s5r6.in-berlin.de>
-	<200703150249.04169.ismail@pardus.org.tr>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Patch: fw-device.h juju stack.
+From: Marc Butler <marcbutler@fastmail.com.au>
+Content-Type: multipart/mixed; boundary="=-jD253kSP5MrH3/BFlefV"
+Date: Tue, 20 Mar 2007 14:23:35 -0600
+Message-Id: <1174422215.7147.7.camel@wombat>
+Mime-Version: 1.0
+Reply-To: marcbutler@fastmail.com.au
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
-Cc: Greg KH <greg@kroah.com>, Tobias Diedrich <ranma@tdiedrich.de>, =?iso-8859-1?Q?Ismail_D=F6nmez?= <ismail@pardus.org.tr>, Thomas Meyer <thomas@m3y3r.de>, Adrian Bunk <bunk@stusta.de>
+To: linux1394-devel@lists.sourceforge.net
 
-The networking subsystem has been converted from class_device to device
-but ieee1394 hasn't.  This results in a 100% reproducible NULL pointer
-dereference if the ohci1394 driver module is unloaded while the eth1394
-module is still loaded.
-http://lkml.org/lkml/2006/11/16/147
-http://lkml.org/lkml/2007/3/14/4
+--=-jD253kSP5MrH3/BFlefV
+Content-Type: text/plain
+Content-Transfer-Encoding: 7bit
 
-This is a regression in 2.6.21-rc1.
+Hi Kristian + list,
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+Adds constants for phy registers. (FIXME: fw-card.c:398)
+I have tried to be careful: but it is of course prudent to double-check
+the constants.
 
-Works for me.  I still can connect to an OS X box via eth1394 after that
-and modprobe -r ohci1394 before modprobe -r eth1394 works again.
+I thought fw-device.h looked like the most appropriate home.
 
-Index: linux-2.6.21-rc4/drivers/ieee1394/eth1394.c
-===================================================================
---- linux-2.6.21-rc4.orig/drivers/ieee1394/eth1394.c	2007-03-16 19:24:44.000000000 +0100
-+++ linux-2.6.21-rc4/drivers/ieee1394/eth1394.c	2007-03-20 22:28:49.000000000 +0100
-@@ -586,7 +586,10 @@ static void ether1394_add_host (struct h
-         }
+Marc
+
+--=-jD253kSP5MrH3/BFlefV
+Content-Disposition: attachment; filename=fw-device.h.diff
+Content-Type: text/x-patch; name=fw-device.h.diff; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+diff --git a/drivers/firewire/fw-device.h b/drivers/firewire/fw-device.h
+index ba0e246..1bc84e4 100644
+--- a/drivers/firewire/fw-device.h
++++ b/drivers/firewire/fw-device.h
+@@ -95,6 +95,43 @@ #define CSR_DEPENDENT_INFO	0x14
+ #define CSR_MODEL		0x17
+ #define CSR_INSTANCE		0x18
  
- 	SET_MODULE_OWNER(dev);
-+#if 0
-+	/* FIXME - Is this the correct parent device anyway? */
- 	SET_NETDEV_DEV(dev, &host->device);
-+#endif
- 
- 	priv = netdev_priv(dev);
- 
++/* Bit fields _within_ the PHY registers. */
++#define PHY_PHYSICAL_ID		0xFC
++#define PHY_ROOT		0x02
++#define PHY_POWER_STATUS	0x01
++#define PHY_ROOT_HOLD_OFF	0x80
++#define PHY_BUS_RESET		0x40
++#define PHY_GAP_COUNT		0x3F
++#define PHY_EXTENDED		0xE0
++#define PHY_TOTAL_PORTS		0x0F
++#define PHY_MAX_SPEED		0xE0
++#define PHY_REPEATER_DELAY	0x0F
++#define PHY_LINK_ACTIVE		0x80
++#define PHY_CONTENDER		0x40
++#define PHY_REPEATER_JITTER	0x38
++#define PHY_POWER_CLASS		0x07
++#define PHY_RESUME_INTR		0x80
++#define PHY_SHORT_BUS_RESET	0x40
++#define PHY_LOOP_DETECTED	0x20
++#define PHY_POWER_FAILURE	0x10
++#define PHY_TIME_OUT		0x08
++#define PHY_PORT_EVENT		0x04
++#define PHY_ENABLE_ACCEL	0x02
++#define PHY_ENABLE_MULTI	0x01
++#define PHY_PAGE_SELECT		0xE0
++#define PHY_PORT_SELECT		0x0F
++
++/* Bit fields _within_ the PHY port status page. */
++#define PHY_PORT_ASTAT		0xC0
++#define PHY_PORT_BSTAT		0x30
++#define PHY_PORT_CHILD		0x08
++#define PHY_PORT_CONNECTED	0x04
++#define PHY_PORT_BIAS		0x02
++#define PHY_PORT_DISABLED	0x01
++#define PHY_PORT_SPEED		0xE0
++#define PHY_PORT_INTR_ENABLE	0x10
++#define PHY_PORT_FAULT		0x08
++
+ #define SBP2_COMMAND_SET_SPECIFIER	0x38
+ #define SBP2_COMMAND_SET		0x39
+ #define SBP2_COMMAND_SET_REVISION	0x3b
 
-
--- 
-Stefan Richter
--=====-=-=== --== =-=--
-http://arcgraph.de/sr/
+--=-jD253kSP5MrH3/BFlefV--
 
 
 
