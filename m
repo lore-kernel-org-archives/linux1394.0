@@ -1,62 +1,52 @@
-Message-ID: <59ad55d30703210848g2ef59812t7722647b2a5eb81c@mail.gmail.com>
-Date: Wed, 21 Mar 2007 11:48:45 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 1/3] Make use of struct device_type.
-In-Reply-To: <46014D9D.8060107@s5r6.in-berlin.de>
+Message-ID: <46014D9D.8060107@s5r6.in-berlin.de>
+Date: Wed, 21 Mar 2007 16:22:05 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <11744387151719-git-send-email-krh@redhat.com>
+Subject: Re: [PATCH 1/3] Make use of struct device_type.
+References: <11744387151719-git-send-email-krh@redhat.com>	
 	<4600FBC4.3060404@s5r6.in-berlin.de>
 	<59ad55d30703210739s3c283eb4ob0159d20d1291312@mail.gmail.com>
-	<46014D9D.8060107@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <59ad55d30703210739s3c283eb4ob0159d20d1291312@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMy8yMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IE9uIDMvMjEvMDcsIFN0ZWZhbiBS
-aWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3cm90ZToKPiA+PiAgICAgICAgICAg
-ICAgICAga2V5ID0gc3RhY2tbLS1zcF07Cj4gPj4gICAgICAgICAgICAgICAgIGkgPSBrZXkgJiAw
-eGZmZmZmZjsKPiA+PiAgICAgICAgICAgICAgICAgaWYgKGkgPj0gQVJSQVlfU0laRShyb20pKQo+
-ID4+ICAgICAgICAgICAgICAgICAgICAgICAgIC8qIFRoZSByZWZlcmVuY2UgcG9pbnRzIG91dHNp
-ZGUgdGhlIHN0YW5kYXJkCj4gPj4gICAgICAgICAgICAgICAgICAgICAgICAgICogY29uZmlnIHJv
-bSBhcmVhLCBzb21ldGhpbmcncyBmaXNoeS4gKi8KPiA+PiAgICAgICAgICAgICAgICAgICAgICAg
-ICByZXR1cm4gLTE7Cj4gPj4gLi4uCj4gPj4KPiA+PiBXaGF0IGFib3V0IEV4dGVuZGVkX1JPTSBl
-bnRyaWVzPwo+IC4uLgo+ID4+IFdoYXQncyB0aGUgYmV0dGVyIHN0cmF0ZWd5IGhlcmUgKHNob3J0
-IG9mIGZ1bGwgRXh0ZW5kZWRfUk9NIHN1cHBvcnQpIC0tLQo+ID4+IGZhaWxpbmcgdG8gcmVhZCB0
-aGUgUk9NIGVudGlyZWx5IG9yIGp1c3Qgc2tpcHBpbmcgRXh0ZW5kZWRfUk9NIGVudHJpZXM/Cj4g
-Pgo+ID4gSSB0aGluayB0aGUgY3VycmVudCAiYXBwcm9hY2giIChpbiBxdW90ZXMgYmVjYXVzZSBJ
-IGRpZG4ndCByZWFsbHkKPiA+IGNvbnNpZGVyIHRoaXMgaXNzdWUpIG9mIGp1c3QgaWdub3Jpbmcg
-dGhvc2UgZW50cmllcyBpcyBmaW5lLgo+Cj4gQnV0IHRoZXJlIGhhZCB0byBiZSBhCj4KPiAgICAg
-ICAgICAgICAgICAgLyogaWdub3JlIEV4dGVuZGVkX1JPTSBlbnRyaWVzICovCj4gICAgICAgICAg
-ICAgICAgIGlmICgoa2V5ICYgMHhmZjAwMDAwMCkgPT0gMHg5YjAwMDAwMCkKPiAgICAgICAgICAg
-ICAgICAgICAgICAgICBjb250aW51ZV9zb21laG93Owo+Cj4gaWYgeW91IHdhbnQgdG8gaG9ub3Ig
-dGhlIGJhc2ljIHBhcnQgb2YgdGhlIFJPTS4KCk9oIHJpZ2h0LCBJIGdldCBpdC4gIFNvbWV0aGlu
-ZyBsaWtlIHRoaXMgdGhlbiwgZXhjZXB0IHRoZSAicmVhZCB0aGUKYmxvY2siIGxvb3AgaXMgYWxy
-ZWFkeSBjcnlwdGljIGVub3VnaCBhcyBpdCBpcy4uLgoKZGlmZiAtLWdpdCBhL2RyaXZlcnMvZmly
-ZXdpcmUvZnctZGV2aWNlLmMgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LWRldmljZS5jCmluZGV4IDA1
-YThjNjIuLmU4YjA0ZDEgMTAwNjQ0Ci0tLSBhL2RyaXZlcnMvZmlyZXdpcmUvZnctZGV2aWNlLmMK
-KysrIGIvZHJpdmVycy9maXJld2lyZS9mdy1kZXZpY2UuYwpAQCAtMzMzLDYgKzMzMyw3IEBAIHN0
-YXRpYyBpbnQgcmVhZF9idXNfaW5mb19ibG9jayhzdHJ1Y3QgZndfZGV2aWNlICpkZXZpY2UpCiAg
-ICAgICAgICAgICAgICAgICAgICAgIGlmIChyZWFkX3JvbShkZXZpY2UsIGksICZyb21baV0pICE9
-IFJDT0RFX0NPTVBMRVRFKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiAt
-MTsKICAgICAgICAgICAgICAgICAgICAgICAgaWYgKChrZXkgPj4gMzApID09IDMgJiYgKHJvbVtp
-XSA+PiAzMCkgPiAxICYmCisgICAgICAgICAgICAgICAgICAgICAgICAgICAocm9tW2ldID4+IDI0
-KSAhPSAoQ1NSX0xFQUYgfCBDU1JfRVhURU5ERURfUk9NKSAmJgogICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgc3AgPCBBUlJBWV9TSVpFKHN0YWNrKSkKICAgICAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICBzdGFja1tzcCsrXSA9IGkgKyByb21baV07CiAgICAgICAgICAgICAgICAgICAgICAg
-IGkrKzsKZGlmZiAtLWdpdCBhL2RyaXZlcnMvZmlyZXdpcmUvZnctZGV2aWNlLmggYi9kcml2ZXJz
-L2ZpcmV3aXJlL2Z3LWRldmljZS5oCmluZGV4IGJhMGUyNDYuLmQ5ZjY2NjQgMTAwNjQ0Ci0tLSBh
-L2RyaXZlcnMvZmlyZXdpcmUvZnctZGV2aWNlLmgKKysrIGIvZHJpdmVycy9maXJld2lyZS9mdy1k
-ZXZpY2UuaApAQCAtOTQsNiArOTQsNyBAQCBmd191bml0KHN0cnVjdCBkZXZpY2UgKmRldikKICNk
-ZWZpbmUgQ1NSX0RFUEVOREVOVF9JTkZPICAgICAweDE0CiAjZGVmaW5lIENTUl9NT0RFTCAgICAg
-ICAgICAgICAgMHgxNwogI2RlZmluZSBDU1JfSU5TVEFOQ0UgICAgICAgICAgIDB4MTgKKyNkZWZp
-bmUgQ1NSX0VYVEVOREVEX1JPTSAgICAgICAweDFiCgogI2RlZmluZSBTQlAyX0NPTU1BTkRfU0VU
-X1NQRUNJRklFUiAgICAgMHgzOAogI2RlZmluZSBTQlAyX0NPTU1BTkRfU0VUICAgICAgICAgICAg
-ICAgMHgzOQoKKG1pZ2h0IGhhdmUgd2hpdGVzcGFjZSBkYW1hZ2UsIGp1c3QgcGFzdGVkIGl0IGlu
-dG8gZ21haWwuLi4pCgpLcmlzdGlhbgo=
+Kristian Høgsberg wrote:
+> On 3/21/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>>                 key = stack[--sp];
+>>                 i = key & 0xffffff;
+>>                 if (i >= ARRAY_SIZE(rom))
+>>                         /* The reference points outside the standard
+>>                          * config rom area, something's fishy. */
+>>                         return -1;
+>> ...
+>>
+>> What about Extended_ROM entries?
+...
+>> What's the better strategy here (short of full Extended_ROM support) ---
+>> failing to read the ROM entirely or just skipping Extended_ROM entries?
+> 
+> I think the current "approach" (in quotes because I didn't really
+> consider this issue) of just ignoring those entries is fine.
+
+But there had to be a
+
+		/* ignore Extended_ROM entries */
+		if ((key & 0xff000000) == 0x9b000000)
+			continue_somehow;
+
+if you want to honor the basic part of the ROM.
+
+> I've never seen a device with Extended_ROM entries, but if one such devices
+> shows up, we can add the support.
+
+I think so too.
+-- 
+Stefan Richter
+-=====-=-=== --== =-=-=
+http://arcgraph.de/sr/
+
 
 
