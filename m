@@ -1,56 +1,59 @@
-Message-ID: <4600FBC4.3060404@s5r6.in-berlin.de>
-Date: Wed, 21 Mar 2007 10:32:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 1/3] Make use of struct device_type.
+From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Subject: [PATCH 3/3] Export GUID as sysfs attribute.
+Date: Tue, 20 Mar 2007 20:58:35 -0400
+Message-Id: <1174438721549-git-send-email-krh@redhat.com>
+In-Reply-To: <11744387203833-git-send-email-krh@redhat.com>
 References: <11744387151719-git-send-email-krh@redhat.com>
-In-Reply-To: <11744387151719-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
+	<11744387203833-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian H�gsberg wrote:
-...
-> -show_config_rom_attribute(struct device *dev,
-> -			  struct device_attribute *attr, char *buf)
-...
-> -	memcpy(buf, device->config_rom, device->config_rom_length * 4);
-...
-> +config_rom_show(struct device *dev,
-> +		struct device_attribute *attr, char *buf)
-...
-> +	memcpy(buf, device->config_rom, device->config_rom_length * 4);
-...
 
-A loosely related note:
+Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
+---
+ drivers/firewire/fw-device.c |   15 +++++++++++++--
+ 1 files changed, 13 insertions(+), 2 deletions(-)
 
-You are obviously protecting against buffer overflow here and perhaps
-against other mishaps elsewhere by guaranteeing config_rom_length <=
-256.  This pointed me to the ROM reading loop in read_bus_info_block()
-[wrong name for what it does, isn't it?]:
-
-...
-		key = stack[--sp];
-		i = key & 0xffffff;
-		if (i >= ARRAY_SIZE(rom))
-			/* The reference points outside the standard
-			 * config rom area, something's fishy. */
-			return -1;
-...
-
-What about Extended_ROM entries?  It's type 0x2 (leaf) and key_ID 0x1b =
-key 0x9b, see IEEE 1212 clause 7.7.18.  Their leaf offset points outside
-of the configuration ROM area.
-
-What's the better strategy here (short of full Extended_ROM support) ---
-failing to read the ROM entirely or just skipping Extended_ROM entries?
+diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+index 4b8b6f7..fb38366 100644
+--- a/drivers/firewire/fw-device.c
++++ b/drivers/firewire/fw-device.c
+@@ -348,8 +348,7 @@ static struct device_attribute fw_unit_attributes[] = {
+ };
+ 
+ static ssize_t
+-config_rom_show(struct device *dev,
+-		struct device_attribute *attr, char *buf)
++config_rom_show(struct device *dev, struct device_attribute *attr, char *buf)
+ {
+ 	struct fw_device *device = fw_device(dev);
+ 
+@@ -358,8 +357,20 @@ config_rom_show(struct device *dev,
+ 	return device->config_rom_length * 4;
+ }
+ 
++static ssize_t
++guid_show(struct device *dev, struct device_attribute *attr, char *buf)
++{
++	struct fw_device *device = fw_device(dev);
++	u64 guid;
++
++	guid = ((u64)device->config_rom[3] << 32) | device->config_rom[4];
++
++	return snprintf(buf, PAGE_SIZE, "0x%016llx\n", guid);
++}
++
+ static struct device_attribute fw_device_attributes[] = {
+ 	__ATTR_RO(config_rom),
++	__ATTR_RO(guid),
+ 	__ATTR_NULL,
+ };
+ 
 -- 
-Stefan Richter
--=====-=-=== --== =-=-=
-http://arcgraph.de/sr/
-
+1.4.4.2
 
 
 
