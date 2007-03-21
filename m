@@ -1,52 +1,57 @@
-Message-ID: <59ad55d30703210739s3c283eb4ob0159d20d1291312@mail.gmail.com>
-Date: Wed, 21 Mar 2007 10:39:28 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 1/3] Make use of struct device_type.
-In-Reply-To: <4600FBC4.3060404@s5r6.in-berlin.de>
+Message-ID: <4600FBC4.3060404@s5r6.in-berlin.de>
+Date: Wed, 21 Mar 2007 10:32:52 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH 1/3] Make use of struct device_type.
 References: <11744387151719-git-send-email-krh@redhat.com>
-	<4600FBC4.3060404@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <11744387151719-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMy8yMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiAuLi4KPiA+IC1zaG93X2NvbmZpZ19y
-b21fYXR0cmlidXRlKHN0cnVjdCBkZXZpY2UgKmRldiwKPiA+IC0gICAgICAgICAgICAgICAgICAg
-ICAgIHN0cnVjdCBkZXZpY2VfYXR0cmlidXRlICphdHRyLCBjaGFyICpidWYpCj4gLi4uCj4gPiAt
-ICAgICBtZW1jcHkoYnVmLCBkZXZpY2UtPmNvbmZpZ19yb20sIGRldmljZS0+Y29uZmlnX3JvbV9s
-ZW5ndGggKiA0KTsKPiAuLi4KPiA+ICtjb25maWdfcm9tX3Nob3coc3RydWN0IGRldmljZSAqZGV2
-LAo+ID4gKyAgICAgICAgICAgICBzdHJ1Y3QgZGV2aWNlX2F0dHJpYnV0ZSAqYXR0ciwgY2hhciAq
-YnVmKQo+IC4uLgo+ID4gKyAgICAgbWVtY3B5KGJ1ZiwgZGV2aWNlLT5jb25maWdfcm9tLCBkZXZp
-Y2UtPmNvbmZpZ19yb21fbGVuZ3RoICogNCk7Cj4gLi4uCj4KPiBBIGxvb3NlbHkgcmVsYXRlZCBu
-b3RlOgo+Cj4gWW91IGFyZSBvYnZpb3VzbHkgcHJvdGVjdGluZyBhZ2FpbnN0IGJ1ZmZlciBvdmVy
-ZmxvdyBoZXJlIGFuZCBwZXJoYXBzCj4gYWdhaW5zdCBvdGhlciBtaXNoYXBzIGVsc2V3aGVyZSBi
-eSBndWFyYW50ZWVpbmcgY29uZmlnX3JvbV9sZW5ndGggPD0KPiAyNTYuCgpZZXMuCgo+IFRoaXMg
-cG9pbnRlZCBtZSB0byB0aGUgUk9NIHJlYWRpbmcgbG9vcCBpbiByZWFkX2J1c19pbmZvX2Jsb2Nr
-KCkKPiBbd3JvbmcgbmFtZSBmb3Igd2hhdCBpdCBkb2VzLCBpc24ndCBpdD9dOgoKWWVhaCwgaXQg
-c3RhcnRlZCBvdXQgYXMganVzdCByZWFkaW5nIHRoZSBidXMgaW5mbyBibG9jayBidXQgbm93IGl0
-J3MKb2J2aW91c2x5IHJlYWRpbmcgdGhlIGVudGlyZSBjb25maWcgcm9tLiAgcmVhZF9jb25maWdf
-cm9tKCkgd291bGQgYmUgYQpiZXR0ZXIgbmFtZS4gIE9uIGEgcmVsYXRlZCBub3RlLCBJJ20gbG9v
-a2luZyB0byByZW5hbWUKZnctZGV2aWNlLWNkZXYuaCB0byBqdXN0IGZ3LWNkZXYuaC4KCj4gLi4u
-Cj4gICAgICAgICAgICAgICAgIGtleSA9IHN0YWNrWy0tc3BdOwo+ICAgICAgICAgICAgICAgICBp
-ID0ga2V5ICYgMHhmZmZmZmY7Cj4gICAgICAgICAgICAgICAgIGlmIChpID49IEFSUkFZX1NJWkUo
-cm9tKSkKPiAgICAgICAgICAgICAgICAgICAgICAgICAvKiBUaGUgcmVmZXJlbmNlIHBvaW50cyBv
-dXRzaWRlIHRoZSBzdGFuZGFyZAo+ICAgICAgICAgICAgICAgICAgICAgICAgICAqIGNvbmZpZyBy
-b20gYXJlYSwgc29tZXRoaW5nJ3MgZmlzaHkuICovCj4gICAgICAgICAgICAgICAgICAgICAgICAg
-cmV0dXJuIC0xOwo+IC4uLgo+Cj4gV2hhdCBhYm91dCBFeHRlbmRlZF9ST00gZW50cmllcz8gIEl0
-J3MgdHlwZSAweDIgKGxlYWYpIGFuZCBrZXlfSUQgMHgxYiA9Cj4ga2V5IDB4OWIsIHNlZSBJRUVF
-IDEyMTIgY2xhdXNlIDcuNy4xOC4gIFRoZWlyIGxlYWYgb2Zmc2V0IHBvaW50cyBvdXRzaWRlCj4g
-b2YgdGhlIGNvbmZpZ3VyYXRpb24gUk9NIGFyZWEuCj4KPiBXaGF0J3MgdGhlIGJldHRlciBzdHJh
-dGVneSBoZXJlIChzaG9ydCBvZiBmdWxsIEV4dGVuZGVkX1JPTSBzdXBwb3J0KSAtLS0KPiBmYWls
-aW5nIHRvIHJlYWQgdGhlIFJPTSBlbnRpcmVseSBvciBqdXN0IHNraXBwaW5nIEV4dGVuZGVkX1JP
-TSBlbnRyaWVzPwoKSSB0aGluayB0aGUgY3VycmVudCAiYXBwcm9hY2giIChpbiBxdW90ZXMgYmVj
-YXVzZSBJIGRpZG4ndCByZWFsbHkKY29uc2lkZXIgdGhpcyBpc3N1ZSkgb2YganVzdCBpZ25vcmlu
-ZyB0aG9zZSBlbnRyaWVzIGlzIGZpbmUuICBJJ3ZlCm5ldmVyIHNlZW4gYSBkZXZpY2Ugd2l0aCBF
-eHRlbmRlZF9ST00gZW50cmllcywgYnV0IGlmIG9uZSBzdWNoIGRldmljZXMKc2hvd3MgdXAsIHdl
-IGNhbiBhZGQgdGhlIHN1cHBvcnQuCgpLcmlzdGlhbgo=
+Kristian Høgsberg wrote:
+...
+> -show_config_rom_attribute(struct device *dev,
+> -			  struct device_attribute *attr, char *buf)
+...
+> -	memcpy(buf, device->config_rom, device->config_rom_length * 4);
+...
+> +config_rom_show(struct device *dev,
+> +		struct device_attribute *attr, char *buf)
+...
+> +	memcpy(buf, device->config_rom, device->config_rom_length * 4);
+...
+
+A loosely related note:
+
+You are obviously protecting against buffer overflow here and perhaps
+against other mishaps elsewhere by guaranteeing config_rom_length <=
+256.  This pointed me to the ROM reading loop in read_bus_info_block()
+[wrong name for what it does, isn't it?]:
+
+...
+		key = stack[--sp];
+		i = key & 0xffffff;
+		if (i >= ARRAY_SIZE(rom))
+			/* The reference points outside the standard
+			 * config rom area, something's fishy. */
+			return -1;
+...
+
+What about Extended_ROM entries?  It's type 0x2 (leaf) and key_ID 0x1b =
+key 0x9b, see IEEE 1212 clause 7.7.18.  Their leaf offset points outside
+of the configuration ROM area.
+
+What's the better strategy here (short of full Extended_ROM support) ---
+failing to read the ROM entirely or just skipping Extended_ROM entries?
+-- 
+Stefan Richter
+-=====-=-=== --== =-=-=
+http://arcgraph.de/sr/
+
+
+
 
 
