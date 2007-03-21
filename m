@@ -1,31 +1,30 @@
-Message-ID: <46017557.1070405@s5r6.in-berlin.de>
-Date: Wed, 21 Mar 2007 19:11:35 +0100
+Message-ID: <46015B69.3010208@s5r6.in-berlin.de>
+Date: Wed, 21 Mar 2007 17:20:57 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2.6.21-rc4] ieee1394: fix oops on "modprobe -r ohci1394"
-	after network class_device conversion
-References: <200703140642.28390.ismail@pardus.org.tr>
-	<200703150249.04169.ismail@pardus.org.tr>
-	<tkrat.5965dca5154c0fa2@s5r6.in-berlin.de>
-	<200703210026.22825.ismail@pardus.org.tr>
-In-Reply-To: <200703210026.22825.ismail@pardus.org.tr>
+Subject: Re: [PATCH 1/3] Make use of struct device_type.
+References: <11744387151719-git-send-email-krh@redhat.com>	
+	<4600FBC4.3060404@s5r6.in-berlin.de>	
+	<59ad55d30703210739s3c283eb4ob0159d20d1291312@mail.gmail.com>	
+	<46014D9D.8060107@s5r6.in-berlin.de>
+	<59ad55d30703210848g2ef59812t7722647b2a5eb81c@mail.gmail.com>
+In-Reply-To: <59ad55d30703210848g2ef59812t7722647b2a5eb81c@mail.gmail.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Ismail_D=F6nmez?= <ismail@pardus.org.tr>
-Cc: Tobias Diedrich <ranma@tdiedrich.de>, Greg KH <greg@kroah.com>, linux-kernel@vger.kernel.org, Adrian Bunk <bunk@stusta.de>, linux1394-devel@lists.sourceforge.net, Thomas Meyer <thomas@m3y3r.de>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Ismail Dönmez wrote:
-> On Tuesday 20 March 2007 23:43:22 Stefan Richter wrote:
-...
->> +#if 0
->> +	/* FIXME - Is this the correct parent device anyway? */
->>  	SET_NETDEV_DEV(dev, &host->device);
->> +#endif
-...
-> This also fixes the issue for me,
+Kristian Høgsberg wrote:
+> Something like this then, except the "read the
+> block" loop is already cryptic enough as it is...
 
-Thanks for confirming this. I will sent the fix to Linus soon.
+Maybe this is a good opportunity to let someone else* have a good look
+at the loop, interpret it, propose a more obvious format, then add this
+0x1b thing.
+
+*) E.g. me who looked at the patches as they came in but admittedly
+rarely on the resulting bigger picture.
 -- 
 Stefan Richter
 -=====-=-=== --== =-=-=
