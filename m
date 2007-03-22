@@ -1,76 +1,77 @@
-Message-ID: <4602E19E.1000303@s5r6.in-berlin.de>
-Date: Thu, 22 Mar 2007 21:05:50 +0100
+Message-ID: <4602B490.10505@s5r6.in-berlin.de>
+Date: Thu, 22 Mar 2007 17:53:36 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Patches and contributing.
-References: <1174513718.5519.7.camel@wombat>	
-	<59ad55d30703220706p34896537ye2c38aeb69a3a4b5@mail.gmail.com>	
-	<4602B99F.3080702@s5r6.in-berlin.de>
-	<1174588412.6121.8.camel@wombat>
-In-Reply-To: <1174588412.6121.8.camel@wombat>
-Content-Type: text/plain; charset=UTF-8
+Subject: Re: Patch: fw-device.h juju stack.
+References: <1174422215.7147.7.camel@wombat>
+In-Reply-To: <1174422215.7147.7.camel@wombat>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: marc@vidiom.com
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: marcbutler@fastmail.com.au
+Cc: linux1394-devel@lists.sourceforge.net
 
-Marc Butler wrote in p-mail:
-> If you have hints on tracking your git repositories and building
-> testable kernels it would be much appreciated.
+Marc Butler wrote:
+> Adds constants for phy registers. (FIXME: fw-card.c:398)
+> I have tried to be careful: but it is of course prudent to double-check
+> the constants.
+> 
+> I thought fw-device.h looked like the most appropriate home.
 
-If you pull from kernel.org's linux1394-2.6.git, then you could take the
-juju branch or the master branch. The former is based on 2.6.21-rc3, so
-you need a local git repo containing something at least as new as
-2.6.21-rc3. If possible, I will update the juju branch in a linear
-fashion, i.e. I will avoid to 'reset' or 'rebase' it. If a kernel API
-change will make it necessary, I will pull from Linus to the juju branch.
+Marc, a few remarks to the formalities for patches for the Linux kernel.
+Juju isn't part of Linus' kernel (yet), but it is already part of Andrew
+Morton's -mm patchset, so these rules apply.
 
-The master branch OTOH is frequently rebased; usually when Linux
-released an -rc1, sometimes also in between. This is because this branch
-is primarily meant as an outlet to Andrew Morton who generates the
-ieee1394.git patch for -mm from that branch. IOW the history of that
-branch is sometimes rewritten. (There is also the for-linus branch which
-is entirely useles for anybody else than Linus. I rebuild that branch
-from scratch each time before I send a pull request to Linus.)
+  - A patch for the Linux kernel has to be signed off by submitters.
+The sign-off has a specific meaning, see
+http://lxr.linux.no/source/Documentation/SubmittingPatches#L282 .
+Usually the author signs off (and whoever reviews and forwards the
+patch).  In very simple cases in terms of the origin of a patch, like
+this addition of a few constants obtained from open specifications, it
+is sufficient if a maintainer signs off.
 
-With the proper switches to git or in .git/remotes/... it is possible to
-repeatedly pull also from repos which are sometimes rebuilt or rebased
-or reset. However, if somebody would like me to set up branches (besides
-the juju branch) which are only linearly updated or/and are based on a
-kernel version other than recent -rc versions, please say so and I will
-see what I can do.
+  - The e-mail subject is the first line and title of the the commentary
+on a patch. Except for a [__] prefix it will go into the git source
+repositories of the Linux kernel project and into changelogs.  The
+e-mail body up until and excluding a line containing only '---' or
+certain other delimiters will be the rest of the commentary as later
+seen in the repositories and in detailed changelogs.
 
-There are also my quilt-generated and quilt-manageable patchkits for a
-few different base kernels available here:
-http://me.in-berlin.de/~s5r6/linux1394/updates/
-As you can see, I recently even added a distro-specific patchkit on
-request. These kits are quite simple for me to generate, except that
-  - all but one version are only compile-tested, not runtime-tested,
-  - from time to time I discontinue a patchkit to limit the number of
-    maintained patchkits,
-  - some of the newest features of the Juju stack are not being back-
-    ported to kernels earlier than 2.6.21-rcX. In fact I consider to
-    discontinue the Juju part of my patchkits in the 2.6.{18,19,20}
-    backports sooner than later.
+This text should be brief but of the necessary precision. It is about
+/what/ a patch does and maybe /why/.  Only in very complicated cases it
+is also about /how/ the patch does what it does.
 
-People who want to contribute to Juju's development should of course try
-to stay very current, since Kristian is usually proceeding quite quickly.
+The description should _not_ include information on how the patch should
+be handled (e.g. to which Linux version or development tree it applies
+or what has to be done before the patch is applicable...).  Such other
+information can be prepended to the subject, enclosed in brackets, e.g.
+[PATCH 2.6.20] title of patch
+[RFC PATCH scsi-misc 05/12] title of patch
+or it can be written out in the e-mail body after the '---' line.
 
-People who want to submit patches for the mainline drivers can base
-their patches on a reasonably recent Linux release. Merging such patches
-into the most current ieee1394 sources is part of my "job".
+  - The patch title, i.e. subject, should indicate the subsystem which a
+patch modifies. However, everything which is forwarded by me via
+linux1394-2.6.git gets a "ieee1394: " prefix (old stack) or "firewire: "
+prefix (new stack) tacked on by me anyway, regardless if people like it
+or not. :-)
 
-As far as building kernels with FireWire driver updates goes, I hesitate
-to give instructions. As mentioned, using Linus' latest -rc is at the
-moment the most reasonable approach in order to work with Juju. Maybe
-once 2.6.21 is out, this can be used as a base for a longer period.
+  - The information which files a patch modifies is often not necessary
+in the title and description of a patch.  Bigger patches or patches
+which touch some rather important or unexpected files should be posted
+with a diffstat after the '---' line.
 
-The sources from linux1394-2.6.git should not be used directly to build
-a kernel. It's better to pull from linux1394-2.6.git into a local
-branch, then merge that branch into a local (master) branch based on a
-known state. As I said, linux1394-2.6.git has so far not been set up
-with this usage in mind but I can try to make it more suitable for such
-usage if people tell me what they need.
+
+So, there are quite a few formalities to observe if a kernel patch is
+meant to go upstream. But in the end these rules make life easier for
+both submitters and maintainers.
+
+Of course these rules do not apply if a patch was posted merely as a
+basis of discussion or for being tested outside of the mainline sources.
+Also, like I mentioned WRT signing a patch off, I can very well bring a
+patch into the required format myself when I commit it, as long as the
+necessary changes are non-essential and don't become too much work.
+
+Therefore I hope this reply doesn't put you off. :-)
 -- 
 Stefan Richter
 -=====-=-=== --== =-==-
