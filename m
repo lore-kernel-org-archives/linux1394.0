@@ -1,77 +1,54 @@
-Message-ID: <4602B490.10505@s5r6.in-berlin.de>
-Date: Thu, 22 Mar 2007 17:53:36 +0100
+Message-ID: <4602A771.5020000@s5r6.in-berlin.de>
+Date: Thu, 22 Mar 2007 16:57:37 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: Patch: fw-device.h juju stack.
 References: <1174422215.7147.7.camel@wombat>
-In-Reply-To: <1174422215.7147.7.camel@wombat>
+	<59ad55d30703220716i26d57d59t10d1495bfea58e95@mail.gmail.com>
+In-Reply-To: <59ad55d30703220716i26d57d59t10d1495bfea58e95@mail.gmail.com>
 Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: marcbutler@fastmail.com.au
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: marcbutler@fastmail.com.au, linux1394-devel@lists.sourceforge.net
 
-Marc Butler wrote:
-> Adds constants for phy registers. (FIXME: fw-card.c:398)
-> I have tried to be careful: but it is of course prudent to double-check
-> the constants.
+Kristian Høgsberg wrote:
+> On 3/20/07, Marc Butler <marcbutler@fastmail.com.au> wrote:
+>> Adds constants for phy registers. (FIXME: fw-card.c:398)
+>> I have tried to be careful: but it is of course prudent to double-check
+>> the constants.
 > 
-> I thought fw-device.h looked like the most appropriate home.
+> Great, thanks for looking into this.  What I had in mind when I wrote
+> the FIXME comments was 1) introduce constants for all the PHY
+> registers (which you patch adds) and 2) chase down all the places we
+> use integer constants when accessing PHY registers and replace them
+> with the new constants.  If you could take a look at 2) too, that'd be
+> great.
 
-Marc, a few remarks to the formalities for patches for the Linux kernel.
-Juju isn't part of Linus' kernel (yet), but it is already part of Andrew
-Morton's -mm patchset, so these rules apply.
+I concur that the patch which adds #defines should be followed by (or
+already include) a patch which actually uses the definitions.
 
-  - A patch for the Linux kernel has to be signed off by submitters.
-The sign-off has a specific meaning, see
-http://lxr.linux.no/source/Documentation/SubmittingPatches#L282 .
-Usually the author signs off (and whoever reviews and forwards the
-patch).  In very simple cases in terms of the origin of a patch, like
-this addition of a few constants obtained from open specifications, it
-is sufficient if a maintainer signs off.
+After working a bit more with the existing code in the role of a
+maintainer and bug hunter, I came to the viewpoint that no unused
+definitions should exist.
 
-  - The e-mail subject is the first line and title of the the commentary
-on a patch. Except for a [__] prefix it will go into the git source
-repositories of the Linux kernel project and into changelogs.  The
-e-mail body up until and excluding a line containing only '---' or
-certain other delimiters will be the rest of the commentary as later
-seen in the repositories and in detailed changelogs.
+>> I thought fw-device.h looked like the most appropriate home.
+> 
+> Yeah... maybe fw-transaction.h is better, it's the catch-all header
+> file at the moment.  I've been pondering just combining fw-device.h,
+> fw-topology,h and fw-transaction.h into fw-core.h, which then becomes
+> the one-stop header for the in-kernel firewire API.
 
-This text should be brief but of the necessary precision. It is about
-/what/ a patch does and maybe /why/.  Only in very complicated cases it
-is also about /how/ the patch does what it does.
+As an unrelated question: Kristian, do you see a distinction of a
+high-level and a low-level API?
 
-The description should _not_ include information on how the patch should
-be handled (e.g. to which Linux version or development tree it applies
-or what has to be done before the patch is applicable...).  Such other
-information can be prepended to the subject, enclosed in brackets, e.g.
-[PATCH 2.6.20] title of patch
-[RFC PATCH scsi-misc 05/12] title of patch
-or it can be written out in the e-mail body after the '---' line.
-
-  - The patch title, i.e. subject, should indicate the subsystem which a
-patch modifies. However, everything which is forwarded by me via
-linux1394-2.6.git gets a "ieee1394: " prefix (old stack) or "firewire: "
-prefix (new stack) tacked on by me anyway, regardless if people like it
-or not. :-)
-
-  - The information which files a patch modifies is often not necessary
-in the title and description of a patch.  Bigger patches or patches
-which touch some rather important or unexpected files should be posted
-with a diffstat after the '---' line.
-
-
-So, there are quite a few formalities to observe if a kernel patch is
-meant to go upstream. But in the end these rules make life easier for
-both submitters and maintainers.
-
-Of course these rules do not apply if a patch was posted merely as a
-basis of discussion or for being tested outside of the mainline sources.
-Also, like I mentioned WRT signing a patch off, I can very well bring a
-patch into the required format myself when I commit it, as long as the
-necessary changes are non-essential and don't become too much work.
-
-Therefore I hope this reply doesn't put you off. :-)
+We have the distinction in the old stack, although not consequently.
+First, there are video1394 and dv1394 which directly hook into ohci1394.
+Second, there are some API elements like struct hpsb_host which contain
+parts for either API. Generally, the existing stack is a good example to
+show both sides of the medal --- the benefits of a layered architecture,
+and OTOH the drawbacks (bloat, indirections) of abstractions that were
+overdone or have become obsolete.
 -- 
 Stefan Richter
 -=====-=-=== --== =-==-
