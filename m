@@ -1,78 +1,82 @@
-Message-ID: <4603FF22.7090603@adaptivecode.com>
-Date: Fri, 23 Mar 2007 10:24:02 -0600
-From: Marc Butler <marc@adaptivecode.com>
+Date: Fri, 23 Mar 2007 11:14:34 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] ieee1394 fix
+In-Reply-To: <tkrat.b2b116c1f23637be@s5r6.in-berlin.de>
+Message-ID: <tkrat.c0b0fd71777944c3@s5r6.in-berlin.de>
+References: <tkrat.792fbaf365daed11@s5r6.in-berlin.de>
+	<tkrat.b2b116c1f23637be@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: Add phy register defines.
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Linux 1394 <linux1394-devel@lists.sourceforge.net>
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Subject: Signed-off-by: Marc Butler <marc@adaptivecode.com>
+Linus, please pull from the for-linus branch at
+
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.gi=
+t for-linus
+
+to receive the appended fix for 2.6.21-rc4. Or apply from this mail.
+Thanks.
+
+(The eth1394 issue will be revised as soon as ieee1394 core got rid of
+class_Device.)
+
+ drivers/ieee1394/eth1394.c |    3 +++
+ 1 files changed, 3 insertions(+), 0 deletions(-)
+
+Stefan Richter (1):
+      ieee1394: fix oops on "modprobe -r ohci1394" after network class_devi=
+ce conversion
+
+
+
+>>>From 7a9eeb2fa1b3a3a83670b9ba08dd396beedb88f8 Mon Sep 17 00:00:00 2001
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Tue, 20 Mar 2007 22:43:22 +0100
+Subject: [PATCH] ieee1394: fix oops on "modprobe -r ohci1394" after network=
+ class_device conversion
+Content-Type: text/plain; charset=3DUTF-8
+Content-Transfer-Encoding: 8bit
+
+The networking subsystem has been converted from class_device to device
+but ieee1394 hasn't.  This results in a 100% reproducible NULL pointer
+dereference if the ohci1394 driver module is unloaded while the eth1394
+module is still loaded.
+http://lkml.org/lkml/2006/11/16/147
+http://lkml.org/lkml/2007/3/14/4
+
+This is a regression in 2.6.21-rc1.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Tested-by: Ismail D=C3=B6nmez <ismail@pardus.org.tr>
 ---
-  drivers/firewire/fw-card.c        |   13 +++++++++----
-  drivers/firewire/fw-transaction.h |    6 ++++++
-  2 files changed, 15 insertions(+), 4 deletions(-)
+ drivers/ieee1394/eth1394.c |    3 +++
+ 1 files changed, 3 insertions(+), 0 deletions(-)
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index d929eb6..89ebca2 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -395,9 +395,9 @@ fw_card_add(struct fw_card *card,
-  	card->link_speed = link_speed;
-  	card->guid = guid;
+diff --git a/drivers/ieee1394/eth1394.c b/drivers/ieee1394/eth1394.c
+index a953135..03e44b3 100644
+--- a/drivers/ieee1394/eth1394.c
++++ b/drivers/ieee1394/eth1394.c
+@@ -584,7 +584,10 @@ static void ether1394_add_host (struct hpsb_host *host)
+         }
+=20
+ 	SET_MODULE_OWNER(dev);
++#if 0
++	/* FIXME - Is this the correct parent device anyway? */
+ 	SET_NETDEV_DEV(dev, &host->device);
++#endif
+=20
+ 	priv =3D netdev_priv(dev);
+=20
+--=20
+1.4.4.4
 
--	/* FIXME: add #define's for phy registers. */
-  	/* Activate link_on bit and contender bit in our self ID packets.*/
--	if (card->driver->update_phy_reg(card, 4, 0, 0x80 | 0x40) < 0)
-+	if (card->driver->update_phy_reg(card, 4, 0,
-+					 PHY_LINK_ACTIVE | PHY_CONTENDER) < 0)
-  		return -EIO;
 
-  	/* The subsystem grabs a reference when the card is added and
-@@ -483,7 +483,8 @@ static struct fw_card_driver dummy_drive
-  void
-  fw_core_remove_card(struct fw_card *card)
-  {
--	card->driver->update_phy_reg(card, 4, 0x80 | 0x40, 0);
-+	card->driver->update_phy_reg(card, 4,
-+				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
-  	fw_core_initiate_bus_reset(card, 1);
 
-  	down_write(&fw_bus_type.subsys.rwsem);
-@@ -531,6 +532,10 @@ EXPORT_SYMBOL(fw_card_put);
-  int
-  fw_core_initiate_bus_reset(struct fw_card *card, int short_reset)
-  {
--	return card->driver->update_phy_reg(card, short_reset ? 5 : 1, 0, 0x40);
-+	int reg = short_reset ? 5 : 1;
-+	/* The following values happen to be the same bit. However be
-+	 * explicit for clarity. */
-+	int bit = short_reset ? PHY_BUS_SHORT_RESET : PHY_BUS_RESET;
-+	return card->driver->update_phy_reg(card, reg, 0, bit);
-  }
-  EXPORT_SYMBOL(fw_core_initiate_bus_reset);
-diff --git a/drivers/firewire/fw-transaction.h 
-b/drivers/firewire/fw-transaction.h
-index 6621497..6352734 100644
---- a/drivers/firewire/fw-transaction.h
-+++ b/drivers/firewire/fw-transaction.h
-@@ -107,6 +107,12 @@ #define PHY_PACKET_CONFIG	0x0
-  #define PHY_PACKET_LINK_ON	0x1
-  #define PHY_PACKET_SELF_ID	0x2
 
-+/* Bit fields _within_ the PHY registers. */
-+#define PHY_LINK_ACTIVE		0x80
-+#define PHY_CONTENDER		0x40
-+#define PHY_BUS_RESET		0x40
-+#define PHY_BUS_SHORT_RESET	0x40
-+
-  #define CSR_REGISTER_BASE		0xfffff0000000ULL
-
-  /* register offsets relative to CSR_REGISTER_BASE */
--- 
-1.4.1
 
 
 
