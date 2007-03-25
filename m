@@ -1,75 +1,28 @@
-Date: Sun, 25 Mar 2007 23:12:49 +0200 (CEST)
+Message-ID: <4606DB62.5010303@s5r6.in-berlin.de>
+Date: Sun, 25 Mar 2007 22:28:18 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH] ieee1394: document status of userspace ABIs
-In-Reply-To: <tkrat.07f08a9148969fd3@s5r6.in-berlin.de>
-Message-ID: <tkrat.0e35c67c65ab5464@s5r6.in-berlin.de>
-References: <45FD1E68.7020203@gmail.com> <45FD35F6.6070206@s5r6.in-berlin.de>
-	<45FD3FA2.9080601@gmail.com> <45FDB754.80307@s5r6.in-berlin.de>
-	<20070318205643.786fc2bd.billfink@mindspring.com>
-	<45FEF557.70509@s5r6.in-berlin.de>
-	<20070320015121.d821ec16.billfink@mindspring.com>
-	<tkrat.20a5b9adc39f0220@s5r6.in-berlin.de>
-	<tkrat.07f08a9148969fd3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH update] ieee1394: remove usage of skb_queue as packet queue
+References: <tkrat.be8814c580bba408@s5r6.in-berlin.de>
+	<tkrat.52f77dab7b393a68@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.52f77dab7b393a68@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: libdc1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-[resent because of typo in address at first attempt to post, grr...]
+I wrote:
+>   - Add check for header size in raw1394.  The old code relied on
+>     payload memory being appended directly after header memory.  This
+>     assumption could break in the future.
 
-See linux/Documentation/ABI/README for levels of ABI stability.
-http://lxr.linux.no/source/Documentation/ABI/
-
-raw1394 does not have to be in ABI/stable because we maintain stability
-via libraw1394.  Alas video1394 has always been exposed for direct usage
-by application developers but there is at least libdc1394 as low-level
-abstraction for IIDC applications.
-
-Please comment and correct me where I'm wrong.
-
-
- Documentation/ABI/testing/raw1394   |    7 +++++++
- Documentation/ABI/testing/video1394 |    9 +++++++++
- 2 files changed, 16 insertions(+)
-
-Index: linux/Documentation/ABI/testing/raw1394
-===================================================================
---- /dev/null
-+++ linux/Documentation/ABI/testing/raw1394
-@@ -0,0 +1,7 @@
-+What:		raw1394 (a.k.a. "Raw IEEE1394 I/O support" for FireWire)
-+Contact:	<linux1394-devel@lists.sourceforge.net>
-+
-+Description:	Never access raw1394 directly from application programs.
-+		Use libraw1394 or/and higher-level libraries.
-+
-+Users:		libraw1394 <linux1394-devel@lists.sourceforge.net>
-Index: linux/Documentation/ABI/testing/video1394
-===================================================================
---- /dev/null
-+++ linux/Documentation/ABI/testing/video1394
-@@ -0,0 +1,9 @@
-+What:		video1394 (a.k.a. "OHCI-1394 Video support" for FireWire)
-+Contact:	<linux1394-devel@lists.sourceforge.net>
-+
-+Description:	Direct access to video1394 is discouraged.
-+		Use libdc1394 or/and higher-level libraries.
-+
-+Users:		libdc1394 <libdc1394-devel@lists.sourceforge.net>
-+		dvconnect (can be replaced by dvgrab which does not use video1394)
-+		potentially lots of unknown in-house applications
-
-
+This supersedes the patch "ieee1394: raw1394: prevent buffer overflow on
+RAW1394_REQ_ASYNC_SEND". There was no buffer overflow, only a dependence
+on details of hpsb_alloc_packet.
 -- 
 Stefan Richter
 -=====-=-=== --== ==--=
 http://arcgraph.de/sr/
-
 
 
 
