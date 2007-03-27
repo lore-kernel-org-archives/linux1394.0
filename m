@@ -1,98 +1,82 @@
-Message-ID: <59ad55d30703270736k66d31bf7tc4385ad9dd9d511d@mail.gmail.com>
-Date: Tue, 27 Mar 2007 09:36:27 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
-	field.
-In-Reply-To: <1174985898.5023.23.camel@lov.localdomain>
+Message-ID: <46092476.3020305@jenoptik.com>
+Date: Tue, 27 Mar 2007 16:04:38 +0200
+From: Christian Steineck <christian.steineck@jenoptik.com>
 MIME-Version: 1.0
-References: <11749505221030-git-send-email-krh@redhat.com>
-	<1174985898.5023.23.camel@lov.localdomain>
+Subject: Re: raw1394 on juju
+References: <m3vehc6b2b.fsf@dinky.bitplanet.net>	
+	<45F11BD7.5010406@jenoptik.com>
+	<59ad55d30703090946g135ec790td9316faf2c4b1fc9@mail.gmail.com>
+In-Reply-To: <59ad55d30703090946g135ec790td9316faf2c4b1fc9@mail.gmail.com>
 Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kay Sievers <kay.sievers@vrfy.org>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-KEFkZGVkIERtaXRyeSB0byB0aGUgQ2MpCgpPbiAzLzI3LzA3LCBLYXkgU2lldmVycyA8a2F5LnNp
-ZXZlcnNAdnJmeS5vcmc+IHdyb3RlOgo+IE9uIE1vbiwgMjAwNy0wMy0yNiBhdCAxOTowOCAtMDQw
-MCwgS3Jpc3RpYW4gSMO4Z3NiZXJnIHdyb3RlOgo+Cj4gPiBHYWgsIGFycmF5cyBvZiBncm91cHMg
-b2YgYXJyYXlzIG9mIHBvaW50ZXJzIHRvIGF0dHJpYnV0ZXMuICBUaGF0J3MganVzdCB0b28KPiA+
-IGF3a3dhcmQsIGFuZCBiZXNpZGVzLCB3aGF0IEkgcmVhbGx5IHdvdWxkIGxpa2UgdG8gc2VlIGlu
-IHRoZSBkZXZpY2UgbW9kZWwKPiA+IGlzIHNvbWUgd2F5IHRvIGNvbmRpdGlvbmFsbHkgYWRkIGF0
-dHJpYnV0ZXMuICBJbiB0aGUgZmlyZXdpcmUgY2FzZSwgYQo+ID4gZmlyZXdpcmUgdW5pdCAocm91
-Z2hseSB0aGUgc2FtZSBhcyBhIFVTQiBpbnRlcmZhY2UpLCBleHBvc2VzIGEgc3Vic2V0IG9mCj4g
-PiBhdHRyaWJ1dGVzIGZyb20gYSBmaXhlZCBsaXN0LiAgVGhlIHN1YnNldCBpcyBkaWZmZXJlbnQg
-ZnJvbSBkZXZpY2UgdG8KPiA+IGRldmljZSBkZXBlbmRpbmcgb24gaG93IHRoZSB2ZW5kb3IgaW1w
-bGVtZW50ZWQgaXQuCj4KPiBDYW4ndCB5b3UgZ3JvdXAgeW91ciB1bml0LXNwZWNpZmljIGF0dHJp
-YnV0ZXMgdG8gYSBmZXcgZ3JvdXBzLCBhbmQgYWRkCj4gdGhlIGdyb3VwcyBkZXBlbmRpbmcgb24g
-dGhlIHR5cGUgb2YgZGV2aWNlPwoKVGhlcmVzIGlzIG9ubHkgdHdvIHR5cGVzIG9mIGRldmljZXMs
-IGZ3X2RldmljZSBhbmQgZndfdW5pdCAodGhpbmsKdXNiX2RldmljZSBhbmQgdXNiX2ludGVyZmFj
-ZSkuICBBcyBTdGVmYW4gbWVudGlvbnMsIHRoZSB2YWx1ZXMgd2UKZXhwb3NlIGluIHN5c2ZzIGFy
-ZSBkZWZpbmVkIGluIElFRUUgMTIxMiBhcyBhIGxpc3Qgb2Yga2V5IHZhbHVlIHBhaXJzLApidXQg
-dmVyeSBmZXcgb2YgdGhlc2Uga2V5cyBhcmUgbWFuZGF0b3J5LiAgVGh1cywgaXQncyB1cCB0byB0
-aGUKbWFudWZhY3R1cmVyIHRvIGRlY2lkZSB3aGljaCBrZXlzIHRvIHVzZSwgYW5kIHdlbGwsIHRo
-ZXkgZG9uJ3QgYWxsCm1ha2UgdGhlIHNhbWUgY2hvaWNlcy4KCj4gUmlnaHQsIGltcGxlbWVudGlu
-ZyB0aGlzIG9wZW4tY29kZWQgb2JqZWN0LW1vZGVsIGlzIHByZXR0eSB1Z2x5Cj4gc29tZXRpbWVz
-LCBidXQgSSB3b3VsZG4ndCBjYWxsIGl0IGF3a3dhcmQuIEl0IHNlZW1zIHRvIG1ha2Ugc2Vuc2Ug
-Zm9yCj4gb3RoZXIgc3Vic3lzdGVtcyB0byBoYXZlIHRoZSBzdHJ1Y3R1cmUgbGlrZSB0aGF0LiAi
-aW5wdXQiIHdhbnRzIHRvIGFkZAo+IGdyb3VwcyBvZiBhdHRyaWJ1dGVzIHRvIHRoZSBkZXZpY2Ug
-ZGVwZW5kaW5nIG9uIHRoZSBkZXZpY2UgY2FwYWJpbGl0aWVzLgoKT2ggbm8sIEkgdGhpbmsgaXQg
-d29ya3Mgd2VsbCBpdCBhIGxvdCBvZiBjYXNlcywgYnV0IHdpdGggdGhpcyBJIGp1c3QKZmluZCBp
-dCB0b28gYXdrd2FyZCB0byBiZSB1c2VmdWwuICBUaGVyZSBpcyBqdXN0IHRvbyBtdWNoIGJvaWxl
-cnBsYXRlCmNvZGUgd2hlbiBhZGRpbmcgYSBsaXN0IG9mIGdyb3VwcyB3aXRoIGxpc3RzIG9mIGF0
-dHJpYnV0ZXMuICBHb2luZwpmcm9tIGEgbGlzdCBvZiBhdHRyaWJ1dGUgc3RydWN0cyB0byBhIGxp
-c3Qgb2YgYXR0cmlidXRlIHN0cnVjdApwb2ludGVycyBpcyB0aGUgcmlnaHQgdGhpbmcgdG8gZG8g
-dGhvdWdoLCBvdGhlcndpc2UgdGhlcmUgaXMgbm8gd2F5IHRvCmFkZCB1c2VyIGRhdGEgcGVyIGF0
-dHJpYnV0ZS4gIEknbSB3cmFwcGluZyBzdHJ1Y3QgZGV2aWNlX2F0dHJpYnV0ZSBzbwpJIGNhbiBh
-ZGQgZXh0cmEgZGF0YSBwZXIgYXR0cmlidXRlIGFuZCB1c2UgdGhlIHNhbWUgc2hvdyBmdW5jdGlv
-biBmb3IKZGlmZmVyZW50IGF0dHJpYnV0ZXMuCgo+IFlvdSBjb2xsZWN0IGFsbCBwb3NzaWJsZSBh
-dHRyaWJ1dGVzIGluIGdyb3VwcywgYW5kIGFkZCB0aGUgbWF0Y2hpbmcgb25lcwo+IHRvIHRoZSBh
-cnJheSwgdG8gYmUgY3JlYXRlZCBhdCBkZXZpY2UgcmVnaXN0cmF0aW9uOgo+ICAgZm9vZCB7Cj4g
-ICAgIC5uYW1lID0gTlVMTCwKPiAgICAgcHJpY2UsCj4gICAgIHdlaWdodCwKPiAgIH0KPgo+ICAg
-YnV0dGVyIHsKPiAgICAgLm5hbWUgPSBOVUxMCj4gICAgIGZhdCwKPiAgICAgc2FsdGVkLAo+ICAg
-fQo+Cj4gICBhcHBsZSB7Cj4gICAgIC5uYW1lID0gTlVMTAo+ICAgICBjb2xvciwKPiAgICAgcGFj
-a2FnaW5nLAo+ICAgfQo+Cj4gICBwcm9kdWN0aW9uIHsKPiAgICAgLm5hbWUgPSAicHJvZHVjdGlv
-biIKPiAgICAgb3JpZ2luLAo+ICAgICBiZXN0YmVmb3JlLAo+ICAgfQo+Cj4gRm9yIHRoZSAiYXBw
-bGUiLCB5b3Ugd291bGQgYWRkICJmb29kIiBhbmQgImFwcGxlIiwgYW5kIGlmIHlvdSBhZGQKPiAi
-cHJvZHVjdGlvbiIsIGl0IHdpbGwgY3JlYXRlIGEgc3ViZGlyIGZvciB5b3Ugd2l0aCB0aGUgYXR0
-cmlidXRlcyBpbgo+IHRoZXJlLgoKWXVwLCBJIGdldCB0aGF0LCBidXQgaWYgeW91IHdhbnQgdG8g
-bGVhdmUgb3V0IHRoZSBhcHBsZSBncm91cCBmb3Igb25lCmRldmljZSBiZWNhdXNlIHRoZSBtYW51
-ZmFjdHVyZXIgZGlkbid0IHB1dCB0aGUgYXBwbGUgZ3JvdXAgaW4gdGhlCmRldmljZSBjb25maWcg
-cm9tLCB5b3UgaGF2ZSB0byBkeW5hbWljYWxseSBhbGxvY2F0ZSBhbmQgaW5pdGlhbGl6ZSB0aGUK
-bGlzdCBvZiBncm91cHMgZm9yIGVhY2ggZGV2aWNlLiAgQXQgdGhhdCBwb2ludCBpdCdzIGVhc2ll
-ciB0byBqdXN0IGFkZAp0aGUgYXR0cmlidXRlcyBkaXJlY3RseSBieSBoYW5kLgoKPiBJIGRvbid0
-IHJlYWxseSBzZWUgaG93IHRoZSBkcml2ZXIgY29yZSBjYW4gaGVscCB5b3UgYWRkaW5nCj4gZGV2
-aWNlLXNwZWNpZmljIGF0dHJpYnV0ZXMsIG9ubHkgdGhlIGRyaXZlciBpdHNlbGYga25vd3Mgd2hh
-dCB0byBkbwo+IGhlcmUuIFRoZSBjb3JlIHdpbGwgZG8gdGhlIGF1dG9tYXRpYyBjbGVhbnVwIGFu
-ZCB0aGUgZXJyb3IgaGFuZGxpbmcgZm9yCj4geW91Lgo+IElmIHlvdSB0aGluaywgdGhhdCBjYW4g
-YmUgZG9uZSBpbiBhIGJldHRlciB3YXksIHBsZWFzZSBsZXQgdXMgIGFuZAo+IGVzcGVjaWFsbHkg
-dGhlIGlucHV0IG1haW50YWluZXIga25vdywgYXMgd2UgY2FuIGNoYW5nZSB0aGF0IGVhc2lseQo+
-IGJlZm9yZSBpdCBnZXRzIGludG8gMi42LjIxLgoKSGVyZSdzIHdoYXQgSSdtIHVzaW5nIGluIHRo
-ZSBmaXJld2lyZSBzdWJzeXN0ZW0uICBJIGNhbGwgdGhlIC5zaG93CmF0dHJpYnV0ZSBiZWZvcmUg
-YWRkaW5nIHRoZSBhdHRyaWJ1dGUgYW5kIG9ubHkgaWYgaXQgcmV0dXJucyA+PSAwIGRvIEkKYWRk
-IHRoZSBhdHRyaWJ1dGUuICBDYWxsaW5nIHNob3cgaGFzIHRvIGJlIHdlbGwgZGVmaW5lZCBhdCB0
-aGlzIHBvaW50LApvZiBjb3Vyc2UsIGFuZCBJJ20gdXNpbmcgYSB0aHJvdy1hd2F5IHBhZ2UgdG8g
-bGV0IHRoZSAuc2hvdyBjYWxsYmFjawpzY3JpYmJsZSBpbiwgV2hlbiBJJ20gcmVtb3ZpbmcgdGhl
-IGF0dHJpYnV0ZXMsIEkganVzdCBjYWxsCmRldmljZV9yZW1vdmVfYXR0cmlidXRlIHVuY29uZGl0
-aW9uYWxseSwgc2luY2UgcmVtb3ZpbmcgYSBub24tZXhpc3RpbmcKYXR0cmlidXRlIGlzIGhhcm1s
-ZXNzLgoKSSBkb24ndCBrbm93IGlmIGl0J3MgZ2VuZXJhbGx5IHVzZWZ1bCwgYnV0IGl0IHdvcmtz
-IHdlbGwgZm9yIG1lIGFuZApwcmV2ZW50cyBteSBzeXNmcyBjb2RlIGZyb20gYmxvd2luZyB1cCBp
-biBhIGhlYXAgb2Ygbml0dHktZ3JpdHR5CmlmLXN0YXRlbWVudHMgYW5kIHByZXByb2Nlc3NlciBo
-YWNrcy4KCitzdGF0aWMgaW50CithZGRfY29uZmlnX3JvbV9hdHRyaWJ1dGVzKHN0cnVjdCBkZXZp
-Y2UgKmRldikKK3sKKyAgICAgICBzdHJ1Y3QgZGV2aWNlX2F0dHJpYnV0ZSAqYXR0cjsKKyAgICAg
-ICBpbnQgaSwgZXJyID0gMDsKKyAgICAgICB2b2lkICpidWZmZXI7CisKKyAgICAgICBidWZmZXIg
-PSAodm9pZCAqKSBfX2dldF9mcmVlX3BhZ2UoR0ZQX0tFUk5FTCk7CisgICAgICAgaWYgKGJ1ZmZl
-ciA9PSBOVUxMKQorICAgICAgICAgICAgICAgcmV0dXJuIC1FTk9NRU07CisKKyAgICAgICBmb3Ig
-KGkgPSAwOyBpIDwgQVJSQVlfU0laRShjb25maWdfcm9tX2F0dHJpYnV0ZXMpOyBpKyspIHsKKyAg
-ICAgICAgICAgICAgIGF0dHIgPSAmY29uZmlnX3JvbV9hdHRyaWJ1dGVzW2ldLmF0dHI7CisgICAg
-ICAgICAgICAgICBpZiAoYXR0ci0+c2hvdyhkZXYsIGF0dHIsIGJ1ZmZlcikgPCAwKQorICAgICAg
-ICAgICAgICAgICAgICAgICBjb250aW51ZTsKKyAgICAgICAgICAgICAgIGVyciA9IGRldmljZV9j
-cmVhdGVfZmlsZShkZXYsIGF0dHIpOworICAgICAgICAgICAgICAgaWYgKGVyciA8IDApIHsKKyAg
-ICAgICAgICAgICAgICAgICAgICAgcmVtb3ZlX2NvbmZpZ19yb21fYXR0cmlidXRlcyhkZXYpOwor
-ICAgICAgICAgICAgICAgICAgICAgICBicmVhazsKKyAgICAgICAgICAgICAgIH0KKyAgICAgICB9
-CisKKyAgICAgICBmcmVlX3BhZ2UoKHVuc2lnbmVkIGxvbmcpYnVmZmVyKTsKKworICAgICAgIHJl
-dHVybiBlcnI7Cit9CgpjaGVlcnMsCktyaXN0aWFuCg==
+Hi Kristian,
+
+i have got a test system now for trying your libraw1394 compatibility=20
+layer. First here are the system specifications:
+
+- Linux Kernel 2.6.20.1 with 1394 patchset from=20
+http://me.in-berlin.de/~s5r6/linux1394/updates/2.6.20.y/
+- libraw 1.2.1 with patch which was attached to the list by you (had to=20
+comment out "create.tags=3DFW_CDEV_ISO_CONTEXT_MATCH_ALL_TAGS" in function=
+=20
+" raw1394_iso_recv_init" to compile it against the current juju headers)
+-glibc 2.4 (yes this one has inotify support *wohoo*)
+
+I compiled everything including kernel, modules, libraw (juju version)=20
+and my application which wants to use the new juju drivers without=20
+changing any sourcecode.
+
+Unfortunately the libraw quits with an segfault when trying to write 1=20
+asynchron packet to our camera board. I've tracked down the segfault to=20
+the following line in raw1394.c:handle_arm_request around line 814:
+
+memcpy(rrb->request.buffer, request->data, in_length);
+
+This memcpy seems to be faulty.
+
+This is the last printout of libraw: "got write request,=20
+offset=3D0x100000000000, length=3D132"
+
+After a couple of test runnings dmesg has two entries which could be=20
+fully unrelated, but anyways:
+
+"fw_core: Unsolicited response (source ffc0, tlabel 2)"
+"fw_core: Unsolicited response (source ffc0, tlabel 8)"
+
+Whe where able to connect to our camera (so node detection, read guid=20
+out of configrom did work out of the box).
+
+What kind of testhardware do you have. As a statement of my project=20
+manager maybe we could provide you a camera board for finishing the=20
+development of juju and libraw emulation. I could write a test=20
+application which does something meaningful with the board over=20
+firewire. The communication with the camera is asynchron. The transfer=20
+of image data is isochron. So we need both of this to work.
+
+well thats it for now.
+
+Thanks for the great development so far
+
+Christian
+
+Kristian H=C3=B8gsberg schrieb:
+> On 3/9/07, Christian Steineck <christian.steineck@jenoptik.com> wrote:
+>> Hi,
+>>
+>> i wanted to test the new juju patches, but udev doesn't create device
+>> files (/dev/fw*). Kernel prints something like:
+>>
+>> fw_core: created new fw device fw0 (0 config rom retries)
+>> fw_core: created new fw device fw1 (0 config rom retries)
+>>
+>> which looks good to me.
+>
+> Yeah, that's good news, that means the stack was able to discover one
+> other device (fw0 is the host controller) and parse its config rom.
+
+
 
 
