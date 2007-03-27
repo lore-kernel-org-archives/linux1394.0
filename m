@@ -1,52 +1,76 @@
-Message-ID: <46091B6B.8080602@s5r6.in-berlin.de>
-Date: Tue, 27 Mar 2007 15:26:03 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
 	field.
+From: Kay Sievers <kay.sievers@vrfy.org>
+In-Reply-To: <11749505221030-git-send-email-krh@redhat.com>
 References: <11749505221030-git-send-email-krh@redhat.com>
-	<1174985898.5023.23.camel@lov.localdomain>
-In-Reply-To: <1174985898.5023.23.camel@lov.localdomain>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Date: Tue, 27 Mar 2007 10:58:18 +0200
+Message-Id: <1174985898.5023.23.camel@lov.localdomain>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kay Sievers <kay.sievers@vrfy.org>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
+Cc: Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kay Sievers wrote:
-> On Mon, 2007-03-26 at 19:08 -0400, Kristian Høgsberg wrote:
->> what I really would like to see in the device model
->> is some way to conditionally add attributes.  In the firewire case, a
->> firewire unit (roughly the same as a USB interface), exposes a subset of
->> attributes from a fixed list.  The subset is different from device to
->> device depending on how the vendor implemented it.
-> 
-> Can't you group your unit-specific attributes to a few groups, and add
-> the groups depending on the type of device?
-[...]
-> You collect all possible attributes in groups, and add the matching ones
-> to the array, to be created at device registration:
-[...]
+On Mon, 2007-03-26 at 19:08 -0400, Kristian H=C3=B8gsberg wrote:
 
-FireWire Configuration ROM contents (which is what some of these
-attributes are going to reflect) are defined by
-    IEEE 1212,
-        IEEE 1394,
-            trade associations and industry committees,
-                vendors.
-This leaves us with a certain variety of unit types which are
-differently well defined. Also, some attributes are merely optional but
-still "nice to have" in sysfs when implemented by a device.
+> Gah, arrays of groups of arrays of pointers to attributes.  That's just t=
+oo
+> awkward, and besides, what I really would like to see in the device model
+> is some way to conditionally add attributes.  In the firewire case, a
+> firewire unit (roughly the same as a USB interface), exposes a subset of
+> attributes from a fixed list.  The subset is different from device to
+> device depending on how the vendor implemented it.
 
-It is therefore difficult and tiresome to define such attribute groups a
-priory. But perhaps an 80/20 rule can be applied and a small number of
-relevant attribute groups can be identified. Relevant to primary sysfs
-users like HAL, that is. (And therefore out of my area of expertise.)
-Question is whether the necessary research will be rewarded by the results.
--- 
-Stefan Richter
--=====-=-=== --== ==-==
-http://arcgraph.de/sr/
+Can't you group your unit-specific attributes to a few groups, and add
+the groups depending on the type of device?
+
+Right, implementing this open-coded object-model is pretty ugly
+sometimes, but I wouldn't call it awkward. It seems to make sense for
+other subsystems to have the structure like that. "input" wants to add
+groups of attributes to the device depending on the device capabilities.
+
+You collect all possible attributes in groups, and add the matching ones
+to the array, to be created at device registration:
+  food {
+    .name =3D NULL,
+    price,
+    weight,
+  }
+
+  butter {
+    .name =3D NULL
+    fat,
+    salted,
+  }=20=20=20=20
+
+  apple {
+    .name =3D NULL
+    color,
+    packaging,
+  }
+
+  production {
+    .name =3D "production"
+    origin,
+    bestbefore,
+  }
+
+For the "apple", you would add "food" and "apple", and if you add
+"production", it will create a subdir for you with the attributes in
+there.
+
+I don't really see how the driver core can help you adding
+device-specific attributes, only the driver itself knows what to do
+here. The core will do the automatic cleanup and the error handling for
+you.
+If you think, that can be done in a better way, please let us and
+especially the input maintainer know, as we can change that easily
+before it gets into 2.6.21.
+
+Thanks,
+Kay
+
 
 
 
