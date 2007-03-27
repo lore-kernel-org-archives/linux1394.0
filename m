@@ -1,218 +1,168 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Add ioctls to add and remove config rom descriptors.
-Date: Tue, 27 Mar 2007 01:43:40 -0400
-Message-Id: <11749742284140-git-send-email-krh@redhat.com>
-In-Reply-To: <11749742231824-git-send-email-krh@redhat.com>
-References: <11749742231824-git-send-email-krh@redhat.com>
+Subject: [PATCH] Streamline userspace interface structs.
+Date: Tue, 27 Mar 2007 01:43:39 -0400
+Message-Id: <11749742231824-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
----
- drivers/firewire/fw-card.c        |    2 +-
- drivers/firewire/fw-device-cdev.c |   94 +++++++++++++++++++++++++++++++++++++
- drivers/firewire/fw-device-cdev.h |   23 +++++++--
- 3 files changed, 114 insertions(+), 5 deletions(-)
+Make event struct layout common part include the closure and add a
+union for all event types; provide a mechanism for setting the
+bus reset event closure.
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index d929eb6..80c1fe3 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -160,7 +160,7 @@ fw_core_add_descriptor (struct fw_descriptor *desc)
- 		i += (desc->data[i] >> 16) + 1;
- 
- 	if (i != desc->length)
--		return -1;
-+		return -EINVAL;
- 
- 	down_write(&fw_bus_type.subsys.rwsem);
- 
+Shuffle struct fw_cdev_queue_iso fields around to be 64-bit safe.
+---
+ drivers/firewire/fw-device-cdev.c |   14 ++++++++------
+ drivers/firewire/fw-device-cdev.h |   28 +++++++++++++++++++++++-----
+ 2 files changed, 31 insertions(+), 11 deletions(-)
+
 diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
-index 1247144..75c910c 100644
+index f9f2688..1247144 100644
 --- a/drivers/firewire/fw-device-cdev.c
 +++ b/drivers/firewire/fw-device-cdev.c
-@@ -73,9 +73,11 @@ struct client {
- 	u32 version;
- 	struct fw_device *device;
- 	spinlock_t lock;
-+	u32 resource_handle;
- 	struct list_head handler_list;
- 	struct list_head request_list;
- 	struct list_head transaction_list;
-+	struct list_head descriptor_list;
+@@ -79,6 +79,7 @@ struct client {
  	u32 request_serial;
  	struct list_head event_list;
  	wait_queue_head_t wait;
-@@ -119,6 +121,7 @@ static int fw_device_op_open(struct inode *inode, struct file *file)
- 	INIT_LIST_HEAD(&client->handler_list);
- 	INIT_LIST_HEAD(&client->request_list);
- 	INIT_LIST_HEAD(&client->transaction_list);
-+	INIT_LIST_HEAD(&client->descriptor_list);
- 	spin_lock_init(&client->lock);
- 	init_waitqueue_head(&client->wait);
++	u64 bus_reset_closure;
  
-@@ -542,6 +545,87 @@ static int ioctl_initiate_bus_reset(struct client *client, void __user *arg)
- 	return fw_core_initiate_bus_reset(client->device->card, short_reset);
- }
+ 	struct fw_iso_context *iso_context;
+ 	struct fw_iso_buffer buffer;
+@@ -199,12 +200,13 @@ fw_device_op_read(struct file *file,
  
-+struct descriptor {
-+	struct fw_descriptor d;
-+	struct list_head link;
-+	u32 handle;
-+	u32 data[0];
-+};
-+
-+static int ioctl_add_descriptor(struct client *client, void __user *arg)
-+{
-+	struct fw_cdev_add_descriptor request;
-+	struct descriptor *descriptor;
-+	unsigned long flags;
-+	int retval;
-+
-+	if (copy_from_user(&request, arg, sizeof request))
-+		return -EFAULT;
-+
-+	if (request.length > 256)
-+		return -EINVAL;
-+
-+	descriptor =
-+		kmalloc(sizeof *descriptor + request.length * 4, GFP_KERNEL);
-+	if (descriptor == NULL)
-+		return -ENOMEM;
-+	
-+	if (copy_from_user(descriptor->data,
-+			   u64_to_uptr(request.data), request.length * 4)) {
-+		kfree(descriptor);
-+		return -EFAULT;
-+	}
-+
-+	descriptor->d.length = request.length;
-+	descriptor->d.immediate = request.immediate;
-+	descriptor->d.key = request.key;
-+	descriptor->d.data = descriptor->data;
-+	
-+	retval = fw_core_add_descriptor (&descriptor->d);
-+	if (retval < 0) {
-+		kfree(descriptor);
-+		return retval;
-+	}
-+
-+	spin_lock_irqsave(&client->lock, flags);
-+	list_add_tail(&descriptor->link, &client->descriptor_list);
-+	descriptor->handle = client->resource_handle++;
-+	spin_unlock_irqrestore(&client->lock, flags);
-+
-+	request.handle = descriptor->handle;
-+	if (copy_to_user(arg, &request, sizeof request))
-+		return -EFAULT;
-+
-+	return 0;
-+}
-+
-+static int ioctl_remove_descriptor(struct client *client, void __user *arg)
-+{
-+	struct fw_cdev_remove_descriptor request;
-+	struct descriptor *d;
-+	unsigned long flags;
-+
-+	if (copy_from_user(&request, arg, sizeof request))
-+		return -EFAULT;
-+
-+	spin_lock_irqsave(&client->lock, flags);
-+	list_for_each_entry(d, &client->descriptor_list, link) {
-+		if (d->handle == request.handle) {
-+			list_del(&d->link);
-+			break;
-+		}
-+	}
-+	spin_unlock_irqrestore(&client->lock, flags);
-+
-+	if (&d->link == &client->descriptor_list)
-+		return -EINVAL;
-+
-+	fw_core_remove_descriptor(&d->d);
-+	kfree(d);
-+
-+	return 0;
-+}
-+
  static void
- iso_callback(struct fw_iso_context *context, u32 cycle,
- 	     size_t header_length, void *header, void *data)
-@@ -731,6 +815,10 @@ dispatch_ioctl(struct client *client, unsigned int cmd, void __user *arg)
- 		return ioctl_send_response(client, arg);
- 	case FW_CDEV_IOC_INITIATE_BUS_RESET:
- 		return ioctl_initiate_bus_reset(client, arg);
-+	case FW_CDEV_IOC_ADD_DESCRIPTOR:
-+		return ioctl_add_descriptor(client, arg);
-+	case FW_CDEV_IOC_REMOVE_DESCRIPTOR:
-+		return ioctl_remove_descriptor(client, arg);
- 	case FW_CDEV_IOC_CREATE_ISO_CONTEXT:
- 		return ioctl_create_iso_context(client, arg);
- 	case FW_CDEV_IOC_QUEUE_ISO:
-@@ -811,6 +899,7 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 	struct request *r, *next_r;
- 	struct event *e, *next_e;
- 	struct response *t, *next_t;
-+	struct descriptor *d, *next_d;
- 	unsigned long flags;
+ fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
+-		     struct fw_device *device)
++		     struct client *client)
+ {
+-	struct fw_card *card = device->card;
++	struct fw_card *card = client->device->card;
  
- 	if (client->buffer.pages)
-@@ -835,6 +924,11 @@ static int fw_device_op_release(struct inode *inode, struct file *file)
- 		kfree(t);
++	event->closure	     = client->bus_reset_closure;
+ 	event->type          = FW_CDEV_EVENT_BUS_RESET;
+-	event->node_id       = device->node_id;
++	event->node_id       = client->device->node_id;
+ 	event->local_node_id = card->local_node->node_id;
+ 	event->bm_node_id    = 0; /* FIXME: We don't track the BM. */
+ 	event->irm_node_id   = card->irm_node->node_id;
+@@ -232,7 +234,6 @@ static void
+ queue_bus_reset_event(struct client *client)
+ {
+ 	struct bus_reset *bus_reset;
+-	struct fw_device *device = client->device;
+ 
+ 	bus_reset = kzalloc(sizeof *bus_reset, GFP_ATOMIC);
+ 	if (bus_reset == NULL) {
+@@ -240,7 +241,7 @@ queue_bus_reset_event(struct client *client)
+ 		return;
  	}
  
-+	list_for_each_entry_safe(d, next_d, &client->descriptor_list, link) {
-+		fw_core_remove_descriptor(&d->d);
-+		kfree(d);
-+	}
-+
- 	/* FIXME: We should wait for the async tasklets to stop
- 	 * running before freeing the memory. */
+-	fill_bus_reset_event(&bus_reset->reset, device);
++	fill_bus_reset_event(&bus_reset->reset, client);
  
+ 	queue_event(client, &bus_reset->event,
+ 		    &bus_reset->reset, sizeof bus_reset->reset, NULL, 0);
+@@ -283,10 +284,11 @@ static int ioctl_get_info(struct client *client, void __user *arg)
+ 	}
+ 	get_info.rom_length = client->device->config_rom_length * 4;
+ 
++	client->bus_reset_closure = get_info.bus_reset_closure;
+ 	if (get_info.bus_reset != 0) {
+ 		void __user *uptr = u64_to_uptr(get_info.bus_reset);
+ 
+-		fill_bus_reset_event(&bus_reset, client->device);
++		fill_bus_reset_event(&bus_reset, client);
+ 		if (copy_to_user(uptr, &bus_reset, sizeof bus_reset))
+ 			return -EFAULT;
+ 	}
 diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
-index 72befda..62f5f66 100644
+index 10b8322..72befda 100644
 --- a/drivers/firewire/fw-device-cdev.h
 +++ b/drivers/firewire/fw-device-cdev.h
-@@ -130,10 +130,13 @@ union fw_cdev_event {
- #define FW_CDEV_IOC_DEALLOCATE		_IO('#', 0x03)
- #define FW_CDEV_IOC_SEND_RESPONSE	_IO('#', 0x04)
- #define FW_CDEV_IOC_INITIATE_BUS_RESET	_IO('#', 0x05)
--#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IO('#', 0x06)
--#define FW_CDEV_IOC_QUEUE_ISO		_IO('#', 0x07)
--#define FW_CDEV_IOC_START_ISO		_IO('#', 0x08)
--#define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x09)
-+#define FW_CDEV_IOC_ADD_DESCRIPTOR	_IO('#', 0x06)
-+#define FW_CDEV_IOC_REMOVE_DESCRIPTOR	_IO('#', 0x07)
-+
-+#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IO('#', 0x08)
-+#define FW_CDEV_IOC_QUEUE_ISO		_IO('#', 0x09)
-+#define FW_CDEV_IOC_START_ISO		_IO('#', 0x0a)
-+#define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x0b)
+@@ -74,7 +74,13 @@
+  * event.  It's a 64-bit type so that it's a fixed size type big
+  * enough to hold a pointer on all platforms. */
  
- /* FW_CDEV_VERSION History
-  *
-@@ -203,6 +206,18 @@ struct fw_cdev_initiate_bus_reset {
++struct fw_cdev_event_common {
++	__u64 closure;
++	__u32 type;
++};
++
+ struct fw_cdev_event_bus_reset {
++	__u64 closure;
  	__u32 type;
+ 	__u32 node_id;
+ 	__u32 local_node_id;
+@@ -85,31 +91,39 @@ struct fw_cdev_event_bus_reset {
  };
  
-+struct fw_cdev_add_descriptor {
-+	__u32 immediate;
-+	__u32 key;
-+	__u64 data;
-+	__u32 length;
-+	__u32 handle;
-+};
-+
-+struct fw_cdev_remove_descriptor {
-+	__u32 handle;
-+};
-+
- #define FW_CDEV_ISO_CONTEXT_TRANSMIT	0
- #define FW_CDEV_ISO_CONTEXT_RECEIVE	1
+ struct fw_cdev_event_response {
++	__u64 closure;
+ 	__u32 type;
+ 	__u32 rcode;
+-	__u64 closure;
+ 	__u32 length;
+ 	__u32 data[0];
+ };
  
+ struct fw_cdev_event_request {
++	__u64 closure;
+ 	__u32 type;
+ 	__u32 tcode;
+ 	__u64 offset;
+-	__u64 closure;
+ 	__u32 serial;
+ 	__u32 length;
+ 	__u32 data[0];
+ };
+ 
+ struct fw_cdev_event_iso_interrupt {
++	__u64 closure;
+ 	__u32 type;
+ 	__u32 cycle;
+-	__u64 closure;
+ 	__u32 header_length;	/* Length in bytes of following headers. */
+ 	__u32 header[0];
+ };
+ 
++union fw_cdev_event {
++	struct fw_cdev_event_common common;
++	struct fw_cdev_event_bus_reset bus_reset;
++	struct fw_cdev_event_response response;
++	struct fw_cdev_event_request request;
++	struct fw_cdev_event_iso_interrupt iso_interrupt;
++};
++
+ #define FW_CDEV_IOC_GET_INFO		_IO('#', 0x00)
+ #define FW_CDEV_IOC_SEND_REQUEST	_IO('#', 0x01)
+ #define FW_CDEV_IOC_ALLOCATE		_IO('#', 0x02)
+@@ -145,8 +159,12 @@ struct fw_cdev_get_info {
+ 	__u64 rom;
+ 
+ 	/* If non-zero, a fw_cdev_event_bus_reset struct will be
+-	 * copied here with the current state of the bus. */
++	 * copied here with the current state of the bus.  This does
++	 * not cause a bus reset to happen.  The value of closure in
++	 * this and sub-sequent bus reset events is set to
++	 * bus_reset_closure. */
+ 	__u64 bus_reset;
++	__u64 bus_reset_closure;
+ 
+ 	/* The index of the card this devices belongs to. */
+ 	__u32 card;
+@@ -212,9 +230,9 @@ struct fw_cdev_iso_packet {
+ };
+ 
+ struct fw_cdev_queue_iso {
+-	__u32 size;
+ 	__u64 packets;
+ 	__u64 data;
++	__u32 size;
+ };
+ 
+ struct fw_cdev_start_iso {
 -- 
 1.5.0.5
 
