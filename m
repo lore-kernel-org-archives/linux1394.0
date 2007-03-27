@@ -1,41 +1,43 @@
-Message-ID: <46094186.4010306@s5r6.in-berlin.de>
-Date: Tue, 27 Mar 2007 18:08:38 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <d120d5000703270831sc523766s9f6cc97b8df1c122@mail.gmail.com>
+Date: Tue, 27 Mar 2007 11:31:55 -0400
+From: "Dmitry Torokhov" <dmitry.torokhov@gmail.com>
+Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
+	field.
+In-Reply-To: <1175008414.5023.86.camel@lov.localdomain>
 MIME-Version: 1.0
-Subject: Re: raw1394 on juju
-References: <m3vehc6b2b.fsf@dinky.bitplanet.net>		<45F11BD7.5010406@jenoptik.com>	<59ad55d30703090946g135ec790td9316faf2c4b1fc9@mail.gmail.com>
-	<46092476.3020305@jenoptik.com>
-In-Reply-To: <46092476.3020305@jenoptik.com>
-Content-Type: text/plain; charset=UTF-8
+References: <11749505221030-git-send-email-krh@redhat.com>
+	<1174985898.5023.23.camel@lov.localdomain>
+	<d120d5000703270752l4e42fc74k98f92083281e594a@mail.gmail.com>
+	<1175008414.5023.86.camel@lov.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christian Steineck <christian.steineck@jenoptik.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Kay Sievers <kay.sievers@vrfy.org>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Christian Steineck wrote:
-> i have got a test system now for trying your libraw1394 compatibility 
-> layer. First here are the system specifications:
-> 
-> - Linux Kernel 2.6.20.1 with 1394 patchset from 
-> http://me.in-berlin.de/~s5r6/linux1394/updates/2.6.20.y/
-> - libraw 1.2.1 with patch which was attached to the list by you (had to 
-> comment out "create.tags=FW_CDEV_ISO_CONTEXT_MATCH_ALL_TAGS" in function 
-> " raw1394_iso_recv_init" to compile it against the current juju headers)
+On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
+> On Tue, 2007-03-27 at 10:52 -0400, Dmitry Torokhov wrote:
+> > On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
+>
+> > > Right, implementing this open-coded object-model is pretty ugly
+> > > sometimes, but I wouldn't call it awkward. It seems to make sense for
+> > > other subsystems to have the structure like that. "input" wants to add
+> > > groups of attributes to the device depending on the device capabilities.
+>
+> > No, there is no dependance. The list of attributes in core input
+> > devices in static, it is just historically it is split in several
+> > groups (id, capabilities, etc).
+>
+> So, does this mean we should get rid of the array of attribute groups
+> and you join all your attributes?
+>
 
-Perhaps one thing to note would be the version number of the patchkit,
-so that I could give Kristian an idea what kind of software you run
-there. :-)  Or better yet, do a "bzcat your_copy_of_the_patch.bz2 | grep
-'firewire:' | head".  If you used the quilt variant, then it's "grep
-'firewire:' patches/series | tail".
+No, why? The attributes are grouped natually, why would you want to
+mix them all together?
 
-I hope Kristian and I can find some kind of release management for
-kernel patches /and/ library patches (or library tarballs).  And maybe I
-really should stop to provide backports.  At least for dedicated test
-boxes, current 2.6.21-rc is already OK.
 -- 
-Stefan Richter
--=====-=-=== --== ==-==
-http://arcgraph.de/sr/
+Dmitry
 
 
 
