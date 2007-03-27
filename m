@@ -1,43 +1,64 @@
-Message-ID: <59ad55d30703270928l2cd9a0b5ib09ea94b95e7741d@mail.gmail.com>
-Date: Tue, 27 Mar 2007 12:28:29 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
+Message-ID: <d120d5000703270924v622684b9g6fccacaac05fab5d@mail.gmail.com>
+Date: Tue, 27 Mar 2007 12:24:42 -0400
+From: "Dmitry Torokhov" <dmitry.torokhov@gmail.com>
 Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
 	field.
-In-Reply-To: <1175007813.5023.76.camel@lov.localdomain>
+In-Reply-To: <59ad55d30703270911k72cf4d20ic08fb8b019c428b1@mail.gmail.com>
 MIME-Version: 1.0
 References: <11749505221030-git-send-email-krh@redhat.com>
 	<1174985898.5023.23.camel@lov.localdomain>
-	<59ad55d30703270736k66d31bf7tc4385ad9dd9d511d@mail.gmail.com>
-	<1175007813.5023.76.camel@lov.localdomain>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
+	<d120d5000703270752l4e42fc74k98f92083281e594a@mail.gmail.com>
+	<1175008414.5023.86.camel@lov.localdomain>
+	<d120d5000703270831sc523766s9f6cc97b8df1c122@mail.gmail.com>
+	<59ad55d30703270911k72cf4d20ic08fb8b019c428b1@mail.gmail.com>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: inline
-Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kay Sievers <kay.sievers@vrfy.org>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Kay Sievers <kay.sievers@vrfy.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMy8yNy8wNywgS2F5IFNpZXZlcnMgPGtheS5zaWV2ZXJzQHZyZnkub3JnPiB3cm90ZToKPiBP
-biBUdWUsIDIwMDctMDMtMjcgYXQgMDk6MzYgLTA1MDAsIEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90
-ZToKPgo+ID4gSGVyZSdzIHdoYXQgSSdtIHVzaW5nIGluIHRoZSBmaXJld2lyZSBzdWJzeXN0ZW0u
-ICBJIGNhbGwgdGhlIC5zaG93Cj4gPiBhdHRyaWJ1dGUgYmVmb3JlIGFkZGluZyB0aGUgYXR0cmli
-dXRlIGFuZCBvbmx5IGlmIGl0IHJldHVybnMgPj0gMCBkbyBJCj4gPiBhZGQgdGhlIGF0dHJpYnV0
-ZS4gIENhbGxpbmcgc2hvdyBoYXMgdG8gYmUgd2VsbCBkZWZpbmVkIGF0IHRoaXMgcG9pbnQsCj4g
-PiBvZiBjb3Vyc2UsIGFuZCBJJ20gdXNpbmcgYSB0aHJvdy1hd2F5IHBhZ2UgdG8gbGV0IHRoZSAu
-c2hvdyBjYWxsYmFjawo+ID4gc2NyaWJibGUgaW4sIFdoZW4gSSdtIHJlbW92aW5nIHRoZSBhdHRy
-aWJ1dGVzLCBJIGp1c3QgY2FsbAo+ID4gZGV2aWNlX3JlbW92ZV9hdHRyaWJ1dGUgdW5jb25kaXRp
-b25hbGx5LCBzaW5jZSByZW1vdmluZyBhIG5vbi1leGlzdGluZwo+ID4gYXR0cmlidXRlIGlzIGhh
-cm1sZXNzLgo+ID4KPiA+IEkgZG9uJ3Qga25vdyBpZiBpdCdzIGdlbmVyYWxseSB1c2VmdWwsIGJ1
-dCBpdCB3b3JrcyB3ZWxsIGZvciBtZSBhbmQKPiA+IHByZXZlbnRzIG15IHN5c2ZzIGNvZGUgZnJv
-bSBibG93aW5nIHVwIGluIGEgaGVhcCBvZiBuaXR0eS1ncml0dHkKPiA+IGlmLXN0YXRlbWVudHMg
-YW5kIHByZXByb2Nlc3NlciBoYWNrcy4KPgo+IFRoaXMgY3JlYXRlcyB0aGUgYXR0cmlidXRlcyBh
-ZnRlciB0aGUgZGV2aWNlLXJlZ2lzdHJhdGlvbiwgcmlnaHQ/IFNvCj4gdXNlcnNwYWNlIHdpbGwg
-bm90IHNlZSB0aGVzZSBhdHRyaWJ1dGVzIGF0IGV2ZW50IHRpbWUsIHVubGVzcyBpdCBzcGlucwo+
-IHVudGlsIHRoZXkgX21heV8gc2hvdyB1cD8KClllcywgSSBjYW4ndCBzZWUgYW55IG90aGVyIHdh
-eSB0byBkbyBpdC4gIElmIEkgYWRkIHRoZW0gYmV0d2VlbgpkZXZpY2VfaW5pdGlhbGl6ZSgpIGFu
-ZCBkZXZpY2VfYWRkKCkgSSBjcmFzaC4gIEkgY291bGQgZHluYW1pY2FsbHkKY3JlYXRlIGFuZCBz
-ZXQgZGV2aWNlLT5ncm91cHMgYmFzZWQgb24gd2hhdCBrZXkgYXJlIGF2YWlsYWJsZSBmcm9tIHRo
-ZQpkZXZpY2UgaW4gcXVlc3Rpb24uICBJIGd1ZXNzIHRoYXQgY291bGQgd29yayB3ZWxsIGVub3Vn
-aC4KCmNoZWVycywKS3Jpc3RpYW4K
+On 3/27/07, Kristian H=F8gsberg <krh@bitplanet.net> wrote:
+> On 3/27/07, Dmitry Torokhov <dmitry.torokhov@gmail.com> wrote:
+> > On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
+> > > On Tue, 2007-03-27 at 10:52 -0400, Dmitry Torokhov wrote:
+> > > > On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
+> > >
+> > > > > Right, implementing this open-coded object-model is pretty ugly
+> > > > > sometimes, but I wouldn't call it awkward. It seems to make sense=
+ for
+> > > > > other subsystems to have the structure like that. "input" wants t=
+o add
+> > > > > groups of attributes to the device depending on the device capabi=
+lities.
+> > >
+> > > > No, there is no dependance. The list of attributes in core input
+> > > > devices in static, it is just historically it is split in several
+> > > > groups (id, capabilities, etc).
+> > >
+> > > So, does this mean we should get rid of the array of attribute groups
+> > > and you join all your attributes?
+> > >
+> >
+> > No, why? The attributes are grouped natually, why would you want to
+> > mix them all together?
+>
+> I guess that was my objection.  The list of groups just seem like an
+> extra level of indirection, and if you always add all attributes from
+> all groups anyway it's not necessary.
+>
+
+Please examine contents of /sys/class/input/input0 on your box and see
+use of attribute groups to group related attributes and not clutter
+directory too much. Input devices have 2 named gourps (id and
+capabilities) and one unnamed that consists of name, phys and uniq and
+I want to continue to have the same stucture with struct device_type.
+Given the fact that flat list of attributes may be expressed via
+anonymous attribute group have list of groups in stead of list of
+attributes in device_type is more flexible.
+
+--=20
+Dmitry
+
 
 
