@@ -1,75 +1,45 @@
-Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
-	field.
-From: Kay Sievers <kay.sievers@vrfy.org>
-In-Reply-To: <11749505221030-git-send-email-krh@redhat.com>
-References: <11749505221030-git-send-email-krh@redhat.com>
-Date: Tue, 27 Mar 2007 10:58:18 +0200
-Message-Id: <1174985898.5023.23.camel@lov.localdomain>
-Mime-Version: 1.0
+From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Subject: [PATCH] Increase the number of config rom retries and the retry delay.
+Date: Tue, 27 Mar 2007 01:43:43 -0400
+Message-Id: <11749742293309-git-send-email-krh@redhat.com>
+In-Reply-To: <1174974229298-git-send-email-krh@redhat.com>
+References: <11749742231824-git-send-email-krh@redhat.com>
+	<11749742284140-git-send-email-krh@redhat.com>
+	<11749742282224-git-send-email-krh@redhat.com>
+	<1174974229298-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
-Cc: Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Mon, 2007-03-26 at 19:08 -0400, Kristian H=C3=B8gsberg wrote:
+Some devices have a really long power-on cycle, and we fail to
+successfully probe these if they're plugged in and then turned on.
 
-> Gah, arrays of groups of arrays of pointers to attributes.  That's just t=
-oo
-> awkward, and besides, what I really would like to see in the device model
-> is some way to conditionally add attributes.  In the firewire case, a
-> firewire unit (roughly the same as a USB interface), exposes a subset of
-> attributes from a fixed list.  The subset is different from device to
-> device depending on how the vendor implemented it.
+There's really no down-side to bumping the number of retries and the
+retry delay, and most devices will get picked up within the first couple
+of retries anyway.
+---
+ drivers/firewire/fw-device.c |    4 ++--
+ 1 files changed, 2 insertions(+), 2 deletions(-)
 
-Can't you group your unit-specific attributes to a few groups, and add
-the groups depending on the type of device?
-
-Right, implementing this open-coded object-model is pretty ugly
-sometimes, but I wouldn't call it awkward. It seems to make sense for
-other subsystems to have the structure like that. "input" wants to add
-groups of attributes to the device depending on the device capabilities.
-
-You collect all possible attributes in groups, and add the matching ones
-to the array, to be created at device registration:
-  food {
-    .name =3D NULL,
-    price,
-    weight,
-  }
-
-  butter {
-    .name =3D NULL
-    fat,
-    salted,
-  }=20=20=20=20
-
-  apple {
-    .name =3D NULL
-    color,
-    packaging,
-  }
-
-  production {
-    .name =3D "production"
-    origin,
-    bestbefore,
-  }
-
-For the "apple", you would add "food" and "apple", and if you add
-"production", it will create a subdir for you with the attributes in
-there.
-
-I don't really see how the driver core can help you adding
-device-specific attributes, only the driver itself knows what to do
-here. The core will do the automatic cleanup and the error handling for
-you.
-If you think, that can be done in a better way, please let us and
-especially the input maintainer know, as we can change that easily
-before it gets into 2.6.21.
-
-Thanks,
-Kay
+diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+index 2bf86aa..b786fce 100644
+--- a/drivers/firewire/fw-device.c
++++ b/drivers/firewire/fw-device.c
+@@ -604,8 +604,8 @@ static struct device_type fw_device_type = {
+  * aggressive than that, since it scales pretty well; if 10 devices
+  * are plugged in, they're all getting read within one second. */
+ 
+-#define MAX_RETRIES	5
+-#define RETRY_DELAY	(2 * HZ)
++#define MAX_RETRIES	10
++#define RETRY_DELAY	(3 * HZ)
+ #define INITIAL_DELAY	(HZ / 2)
+ 
+ static void fw_device_init(struct work_struct *work)
+-- 
+1.5.0.5
 
 
 
