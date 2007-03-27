@@ -1,5 +1,5 @@
-Message-ID: <d120d5000703270831sc523766s9f6cc97b8df1c122@mail.gmail.com>
-Date: Tue, 27 Mar 2007 11:31:55 -0400
+Message-ID: <d120d5000703270830i4859ad47te8130e05bb8fc1af@mail.gmail.com>
+Date: Tue, 27 Mar 2007 11:30:32 -0400
 From: "Dmitry Torokhov" <dmitry.torokhov@gmail.com>
 Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
 	field.
@@ -32,9 +32,53 @@ On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
 > So, does this mean we should get rid of the array of attribute groups
 > and you join all your attributes?
 >
+> > Unfortunatley I have to use
+> > device_type because it was decided that it is better to mix
+> > heterogeneous objects into a single class instead of having deep class
+> > trees.
+>
+> I don't remember such a decision. I think we decided, that we don't go
+> for stacking of class-devices in the /sys/class tree, as userspace was
+> not prepared for that.
 
-No, why? The attributes are grouped natually, why would you want to
-mix them all together?
+And so we mix everything in one class. Block devices and partitions,
+core input devices, mice and joysticks.
+
+>
+> If I remember correctly, we only decided not to fake the SUBSYSTEM of an
+> additional "input_device" class to "input", right?
+>
+
+Right now SUBSYSTEM == CLASS. If you have nested classes then upmost
+class would define a subsystem and inner classes woudl be just classes
+of that subsystem. There is no faking.
+
+> But the input_device-devices could have been in it's own class, if we
+> would have accepted, that the users needed to add a udev-rule or a
+> hotplug-symlink, for such a change, right?
+>
+
+What I was saying is that best way to describe the logical hierarchy
+is the following:
+
+sys/class/input/
+                       devices/
+                                  input0
+                                  input1
+                       interfaces/
+                                  mouse0
+                                  mouse1...
+
+sys/class/block/
+                       devices/
+                       partitions/
+
+
+This would ensure that all objects in an class are similar and they
+have the same interfaces and same set of core attributes. The above
+woudl definitely require changes to udev/HAL but what we have now also
+required changes to udev/HAL so userspace incompatibilities should not
+have been an argument against my proposal.
 
 -- 
 Dmitry
