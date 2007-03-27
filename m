@@ -1,85 +1,43 @@
-Message-ID: <59ad55d30703271233s781b8e64u22e2145047edf190@mail.gmail.com>
-Date: Tue, 27 Mar 2007 15:33:03 -0400
+Message-ID: <59ad55d30703270928l2cd9a0b5ib09ea94b95e7741d@mail.gmail.com>
+Date: Tue, 27 Mar 2007 12:28:29 -0400
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: raw1394 on juju
-In-Reply-To: <46092476.3020305@jenoptik.com>
+Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
+	field.
+In-Reply-To: <1175007813.5023.76.camel@lov.localdomain>
 MIME-Version: 1.0
-References: <m3vehc6b2b.fsf@dinky.bitplanet.net>
-	<45F11BD7.5010406@jenoptik.com>
-	<59ad55d30703090946g135ec790td9316faf2c4b1fc9@mail.gmail.com>
-	<46092476.3020305@jenoptik.com>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+References: <11749505221030-git-send-email-krh@redhat.com>
+	<1174985898.5023.23.camel@lov.localdomain>
+	<59ad55d30703270736k66d31bf7tc4385ad9dd9d511d@mail.gmail.com>
+	<1175007813.5023.76.camel@lov.localdomain>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
 Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Christian Steineck <christian.steineck@jenoptik.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Kay Sievers <kay.sievers@vrfy.org>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On 3/27/07, Christian Steineck <christian.steineck@jenoptik.com> wrote:
-> Hi Kristian,
-
-Hi Christian,
-
-Thanks for testing this, however, it's still lacking in the rawiso
-department and the arm stuff needs some debugging.
-
-> i have got a test system now for trying your libraw1394 compatibility
-> layer. First here are the system specifications:
->
-> - Linux Kernel 2.6.20.1 with 1394 patchset from
-> http://me.in-berlin.de/~s5r6/linux1394/updates/2.6.20.y/
-> - libraw 1.2.1 with patch which was attached to the list by you (had to
-> comment out "create.tags=FW_CDEV_ISO_CONTEXT_MATCH_ALL_TAGS" in function
-> " raw1394_iso_recv_init" to compile it against the current juju headers)
-> -glibc 2.4 (yes this one has inotify support *wohoo*)
->
-> I compiled everything including kernel, modules, libraw (juju version)
-> and my application which wants to use the new juju drivers without
-> changing any sourcecode.
->
-> Unfortunately the libraw quits with an segfault when trying to write 1
-> asynchron packet to our camera board. I've tracked down the segfault to
-> the following line in raw1394.c:handle_arm_request around line 814:
-
-It's a good idea to run tools/testlibraw from libraw1394 to see how
-well things are working.
-
-> memcpy(rrb->request.buffer, request->data, in_length);
->
-> This memcpy seems to be faulty.
->
-> This is the last printout of libraw: "got write request,
-> offset=0x100000000000, length=132"
->
-> After a couple of test runnings dmesg has two entries which could be
-> fully unrelated, but anyways:
->
-> "fw_core: Unsolicited response (source ffc0, tlabel 2)"
-> "fw_core: Unsolicited response (source ffc0, tlabel 8)"
->
-> Whe where able to connect to our camera (so node detection, read guid
-> out of configrom did work out of the box).
->
-> What kind of testhardware do you have. As a statement of my project
-> manager maybe we could provide you a camera board for finishing the
-> development of juju and libraw emulation. I could write a test
-> application which does something meaningful with the board over
-> firewire. The communication with the camera is asynchron. The transfer
-> of image data is isochron. So we need both of this to work.
-
-That may work, but there's still work to be done to get the juju
-version of raw1394 fully functional, specifically the ARM feature and
-rawiso API are likely not functional.  I have an iSight here and a
-camcorder, a bunch of controllers and more harddisks than I care to
-count.  My plan is to test the rawiso streaming with tools/sendiso and
-tools/dumpiso, and libiec61883, and expand the testlibraw testcase
-with a couple of ARM test cases.  Once this stuff lands juju
-libraw1394 should be much more useful, and your test should be more
-succesful :)
-
-thanks,
-Kristian
-
+T24gMy8yNy8wNywgS2F5IFNpZXZlcnMgPGtheS5zaWV2ZXJzQHZyZnkub3JnPiB3cm90ZToKPiBP
+biBUdWUsIDIwMDctMDMtMjcgYXQgMDk6MzYgLTA1MDAsIEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90
+ZToKPgo+ID4gSGVyZSdzIHdoYXQgSSdtIHVzaW5nIGluIHRoZSBmaXJld2lyZSBzdWJzeXN0ZW0u
+ICBJIGNhbGwgdGhlIC5zaG93Cj4gPiBhdHRyaWJ1dGUgYmVmb3JlIGFkZGluZyB0aGUgYXR0cmli
+dXRlIGFuZCBvbmx5IGlmIGl0IHJldHVybnMgPj0gMCBkbyBJCj4gPiBhZGQgdGhlIGF0dHJpYnV0
+ZS4gIENhbGxpbmcgc2hvdyBoYXMgdG8gYmUgd2VsbCBkZWZpbmVkIGF0IHRoaXMgcG9pbnQsCj4g
+PiBvZiBjb3Vyc2UsIGFuZCBJJ20gdXNpbmcgYSB0aHJvdy1hd2F5IHBhZ2UgdG8gbGV0IHRoZSAu
+c2hvdyBjYWxsYmFjawo+ID4gc2NyaWJibGUgaW4sIFdoZW4gSSdtIHJlbW92aW5nIHRoZSBhdHRy
+aWJ1dGVzLCBJIGp1c3QgY2FsbAo+ID4gZGV2aWNlX3JlbW92ZV9hdHRyaWJ1dGUgdW5jb25kaXRp
+b25hbGx5LCBzaW5jZSByZW1vdmluZyBhIG5vbi1leGlzdGluZwo+ID4gYXR0cmlidXRlIGlzIGhh
+cm1sZXNzLgo+ID4KPiA+IEkgZG9uJ3Qga25vdyBpZiBpdCdzIGdlbmVyYWxseSB1c2VmdWwsIGJ1
+dCBpdCB3b3JrcyB3ZWxsIGZvciBtZSBhbmQKPiA+IHByZXZlbnRzIG15IHN5c2ZzIGNvZGUgZnJv
+bSBibG93aW5nIHVwIGluIGEgaGVhcCBvZiBuaXR0eS1ncml0dHkKPiA+IGlmLXN0YXRlbWVudHMg
+YW5kIHByZXByb2Nlc3NlciBoYWNrcy4KPgo+IFRoaXMgY3JlYXRlcyB0aGUgYXR0cmlidXRlcyBh
+ZnRlciB0aGUgZGV2aWNlLXJlZ2lzdHJhdGlvbiwgcmlnaHQ/IFNvCj4gdXNlcnNwYWNlIHdpbGwg
+bm90IHNlZSB0aGVzZSBhdHRyaWJ1dGVzIGF0IGV2ZW50IHRpbWUsIHVubGVzcyBpdCBzcGlucwo+
+IHVudGlsIHRoZXkgX21heV8gc2hvdyB1cD8KClllcywgSSBjYW4ndCBzZWUgYW55IG90aGVyIHdh
+eSB0byBkbyBpdC4gIElmIEkgYWRkIHRoZW0gYmV0d2VlbgpkZXZpY2VfaW5pdGlhbGl6ZSgpIGFu
+ZCBkZXZpY2VfYWRkKCkgSSBjcmFzaC4gIEkgY291bGQgZHluYW1pY2FsbHkKY3JlYXRlIGFuZCBz
+ZXQgZGV2aWNlLT5ncm91cHMgYmFzZWQgb24gd2hhdCBrZXkgYXJlIGF2YWlsYWJsZSBmcm9tIHRo
+ZQpkZXZpY2UgaW4gcXVlc3Rpb24uICBJIGd1ZXNzIHRoYXQgY291bGQgd29yayB3ZWxsIGVub3Vn
+aC4KCmNoZWVycywKS3Jpc3RpYW4K
 
 
