@@ -1,49 +1,56 @@
-Message-ID: <d120d5000703270752l4e42fc74k98f92083281e594a@mail.gmail.com>
-Date: Tue, 27 Mar 2007 10:52:59 -0400
-From: "Dmitry Torokhov" <dmitry.torokhov@gmail.com>
-Subject: Re: [PATCH] firewire: Don't use device_type 'attrs' attribute list
-	field.
-In-Reply-To: <1174985898.5023.23.camel@lov.localdomain>
+Message-ID: <59ad55d30703270742q4a46dabfr3f8d5271b6116c28@mail.gmail.com>
+Date: Tue, 27 Mar 2007 09:42:39 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] Don't set card->irm_node before we have a new valid
+	topology.
+In-Reply-To: <1174974229298-git-send-email-krh@redhat.com>
 MIME-Version: 1.0
-References: <11749505221030-git-send-email-krh@redhat.com>
-	<1174985898.5023.23.camel@lov.localdomain>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+References: <11749742231824-git-send-email-krh@redhat.com>
+	<11749742284140-git-send-email-krh@redhat.com>
+	<11749742282224-git-send-email-krh@redhat.com>
+	<1174974229298-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
 Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kay Sievers <kay.sievers@vrfy.org>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Greg KH <greg@kroah.com>, Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On 3/27/07, Kay Sievers <kay.sievers@vrfy.org> wrote:
-> On Mon, 2007-03-26 at 19:08 -0400, Kristian H=F8gsberg wrote:
->
-> > Gah, arrays of groups of arrays of pointers to attributes.  That's just=
- too
-> > awkward, and besides, what I really would like to see in the device mod=
-el
-> > is some way to conditionally add attributes.  In the firewire case, a
-> > firewire unit (roughly the same as a USB interface), exposes a subset of
-> > attributes from a fixed list.  The subset is different from device to
-> > device depending on how the vendor implemented it.
->
-> Can't you group your unit-specific attributes to a few groups, and add
-> the groups depending on the type of device?
->
-> Right, implementing this open-coded object-model is pretty ugly
-> sometimes, but I wouldn't call it awkward. It seems to make sense for
-> other subsystems to have the structure like that. "input" wants to add
-> groups of attributes to the device depending on the device capabilities.
->
-
-No, there is no dependance. The list of attributes in core input
-devices in static, it is just historically it is split in several
-groups (id, capabilities, etc). Unfortunatley I have to use
-device_type because it was decided that it is better to mix
-heterogeneous objects into a single class instead of having deep class
-trees.
-
---=20
-Dmitry
-
+T24gMy8yNy8wNywgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4gd3JvdGU6Cj4g
+SW4gY2FzZSB0aGUgdG9wb2xvZ3kgYnVpbGQgZmFpbHMsIHdlIHdhbnQgdG8gcmV0YWluIHRoZSBv
+bGQgdG9wb2xvZ3kKPiBpbmZvIHVudGlsIGFub3RoZXIgcmVzZXQgZmluaXNoZXMgYW5kIHJlc3Vs
+dHMgaW4gYSB2YWxpZCBuZXcgdHJlZS4gIElmCj4gd2UgY2xlYXIgY2FyZC0+aXJtX25vZGUgdG8g
+TlVMTCBhbmQgdGhlIHRvcG9sb2d5IGJ1aWxkIGZhaWxzLCB3ZSBlbmQgdXAKPiBkZXJlZmVyZW5j
+aW5nIGEgTlVMTCBwb2ludGVyIGluIGEgZmV3IHBsYWNlcy4KPiAtLS0KPiAgZHJpdmVycy9maXJl
+d2lyZS9mdy10b3BvbG9neS5jIHwgICAgNyArKysrLS0tCj4gIDEgZmlsZXMgY2hhbmdlZCwgNCBp
+bnNlcnRpb25zKCspLCAzIGRlbGV0aW9ucygtKQo+Cj4gZGlmZiAtLWdpdCBhL2RyaXZlcnMvZmly
+ZXdpcmUvZnctdG9wb2xvZ3kuYyBiL2RyaXZlcnMvZmlyZXdpcmUvZnctdG9wb2xvZ3kuYwo+IGlu
+ZGV4IDc5MjM0NjMuLmQzZTdhYWMgMTAwNjQ0Cj4gLS0tIGEvZHJpdmVycy9maXJld2lyZS9mdy10
+b3BvbG9neS5jCj4gKysrIGIvZHJpdmVycy9maXJld2lyZS9mdy10b3BvbG9neS5jCj4gQEAgLTE2
+Niw3ICsxNjYsNyBAQCBzdGF0aWMgdm9pZCB1cGRhdGVfaG9wX2NvdW50KHN0cnVjdCBmd19ub2Rl
+ICpub2RlKQo+ICBzdGF0aWMgc3RydWN0IGZ3X25vZGUgKmJ1aWxkX3RyZWUoc3RydWN0IGZ3X2Nh
+cmQgKmNhcmQsCj4gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHUzMiAqc2lkLCBp
+bnQgc2VsZl9pZF9jb3VudCkKPiAgewo+IC0gICAgICAgc3RydWN0IGZ3X25vZGUgKm5vZGUsICpj
+aGlsZCwgKmxvY2FsX25vZGU7Cj4gKyAgICAgICBzdHJ1Y3QgZndfbm9kZSAqbm9kZSwgKmNoaWxk
+LCAqbG9jYWxfbm9kZSwgKmlybV9ub2RlOwo+ICAgICAgICAgc3RydWN0IGxpc3RfaGVhZCBzdGFj
+aywgKmg7Cj4gICAgICAgICB1MzIgKm5leHRfc2lkLCAqZW5kLCBxOwo+ICAgICAgICAgaW50IGks
+IHBvcnRfY291bnQsIGNoaWxkX3BvcnRfY291bnQsIHBoeV9pZCwgcGFyZW50X2NvdW50LCBzdGFj
+a19kZXB0aDsKPiBAQCAtMTc4LDcgKzE3OCw3IEBAIHN0YXRpYyBzdHJ1Y3QgZndfbm9kZSAqYnVp
+bGRfdHJlZShzdHJ1Y3QgZndfY2FyZCAqY2FyZCwKPiAgICAgICAgIHN0YWNrX2RlcHRoID0gMDsK
+PiAgICAgICAgIGVuZCA9IHNpZCArIHNlbGZfaWRfY291bnQ7Cj4gICAgICAgICBwaHlfaWQgPSAw
+Owo+IC0gICAgICAgY2FyZC0+aXJtX25vZGUgPSBOVUxMOwo+ICsgICAgICAgaXJtX25vZGUgPSBO
+VUxMOwo+ICAgICAgICAgZ2FwX2NvdW50ID0gc2VsZl9pZF9nYXBfY291bnQoKnNpZCk7Cj4gICAg
+ICAgICB0b3BvbG9neV90eXBlID0gMDsKPgo+IEBAIC0yMTgsNyArMjE4LDcgQEAgc3RhdGljIHN0
+cnVjdCBmd19ub2RlICpidWlsZF90cmVlKHN0cnVjdCBmd19jYXJkICpjYXJkLAo+ICAgICAgICAg
+ICAgICAgICAgICAgICAgIGxvY2FsX25vZGUgPSBub2RlOwo+Cj4gICAgICAgICAgICAgICAgIGlm
+IChzZWxmX2lkX2NvbnRlbmRlcihxKSkKPiAtICAgICAgICAgICAgICAgICAgICAgICBjYXJkLT5p
+cm1fbm9kZSA9IG5vZGU7Cj4gKyAgICAgICAgICAgICAgICAgICAgICAgaXJtX25vZGUgPSBub2Rl
+Owo+Cj4gICAgICAgICAgICAgICAgIGlmIChub2RlLT5waHlfc3BlZWQgPT0gU0NPREVfQkVUQSkK
+PiAgICAgICAgICAgICAgICAgICAgICAgICB0b3BvbG9neV90eXBlIHw9IEZXX1RPUE9MT0dZX0I7
+Cj4gQEAgLTI4Miw2ICsyODIsNyBAQCBzdGF0aWMgc3RydWN0IGZ3X25vZGUgKmJ1aWxkX3RyZWUo
+c3RydWN0IGZ3X2NhcmQgKmNhcmQsCj4gICAgICAgICB9Cj4KPiAgICAgICAgIGNhcmQtPnJvb3Rf
+bm9kZSA9IG5vZGU7Cj4gKyAgICAgICBjYXJkLT5pcm1fbm9kZSA9IG5vZGU7CgpBcmdoLCBjYXJk
+LT5pcm1fbm9kZSA9IGlybV9ub2RlIGhlcmUsIG9mIGNvdXJzZSEKCktyaXN0aWFuCg==
 
 
