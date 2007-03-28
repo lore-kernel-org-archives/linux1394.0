@@ -1,40 +1,38 @@
-Message-ID: <59ad55d30703281119q51c383a1i3a5afc78d1653d83@mail.gmail.com>
-Date: Wed, 28 Mar 2007 14:19:32 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] Fix the range check for the queue_iso payload pointer.
-In-Reply-To: <460AAB69.8080608@s5r6.in-berlin.de>
+Message-ID: <460AAB69.8080608@s5r6.in-berlin.de>
+Date: Wed, 28 Mar 2007 19:52:41 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH] Fix the range check for the queue_iso payload pointer.
 References: <1175045741643-git-send-email-krh@redhat.com>
-	<460AAB69.8080608@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+In-Reply-To: <1175045741643-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gMy8yOC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC02MjYsNyArNjI2LDcgQEAg
-c3RhdGljIGludCBpb2N0bF9xdWV1ZV9pc28oc3RydWN0IGNsaWVudCAqY2xpZW50LCB2b2lkIF9f
-dXNlciAqYXJnKQo+ID4gICAgICAgICogYW5kIHRoZSByZXF1ZXN0LmRhdGEgcG9pbnRlciBpcyBp
-Z25vcmVkLiovCj4gPgo+ID4gICAgICAgcGF5bG9hZCA9ICh1bnNpZ25lZCBsb25nKXJlcXVlc3Qu
-ZGF0YSAtIGNsaWVudC0+dm1fc3RhcnQ7Cj4gPiAtICAgICBwYXlsb2FkX2VuZCA9IHBheWxvYWQg
-KyAoY2xpZW50LT5idWZmZXIucGFnZV9jb3VudCA8PCBQQUdFX1NISUZUKTsKPiA+ICsgICAgIHBh
-eWxvYWRfZW5kID0gY2xpZW50LT5idWZmZXIucGFnZV9jb3VudCA8PCBQQUdFX1NISUZUOwo+ID4g
-ICAgICAgaWYgKHJlcXVlc3QuZGF0YSA9PSAwIHx8IGNsaWVudC0+YnVmZmVyLnBhZ2VzID09IE5V
-TEwgfHwKPiA+ICAgICAgICAgICBwYXlsb2FkID49IHBheWxvYWRfZW5kKSB7Cj4gPiAgICAgICAg
-ICAgICAgIHBheWxvYWQgPSAwOwo+Cj4gSXMgdGhlIGNoZWNrCj4gICAgICAgICAgICAgICAgIGlm
-IChwYXlsb2FkICsgdS5wYWNrZXQucGF5bG9hZF9sZW5ndGggPiBwYXlsb2FkX2VuZCkKPiAgICAg
-ICAgICAgICAgICAgICAgICAgICByZXR1cm4gLUVJTlZBTDsKPiBmdXJ0aGVyIGRvd24gc3RpbGwg
-Y29ycmVjdD8KClllcywgdGhhdCdzIHRoZSBjaGVjayB0aGF0IGRpZG4ndCBjYXRjaCBvdXQgb2Yg
-Ym91bmRzIHBheWxvYWQKYWRkcmVzc2VzIGJlZm9yZSwgc2luY2UgJ3BheWxvYWRfZW5kJyBrZXB0
-IG1vdmluZyB1cCBhcyAncGF5bG9hZCcKaW5jcmVhc2VkLgoKPiBBbmQgaXNuJ3QgdGhlcmUgYSBi
-ZXR0ZXIgbmFtZSB0aGFuIHBheWxvYWRfZW5kPwo+IHBheWxvYWRfbGltaXQgb3IgYnVmZmVyX2xp
-bWl0IG9yIHdoYXRldmVyLi4uCgpPaCwgeWVhaCwgSSBndWVzcyBpdCBkb2VzIHN1Z2dlc3QgdGhh
-dCBpdCdzIHRoZSBlbmQgb2YgdGhlIHBheWxvYWQgYnV0Cml0J3MgcmVhbGx5IHRoZSBlbmQgb2Yg
-dGhlIG1tYXAnZWQgYnVmZmVyLiAgV2hhdCBhYm91dCAnYnVmZmVyX2VuZCc/CkknbSB0eXBpY2Fs
-bHkgdXNpbmcgJ2VuZCcgb3IgJypfZW5kJyBpbnN0ZWFkIG9mICcqX2xpbWl0Jy4KCktyaXN0aWFu
-Cg==
+Kristian Høgsberg wrote:
+> @@ -626,7 +626,7 @@ static int ioctl_queue_iso(struct client *client, void __user *arg)
+>  	 * and the request.data pointer is ignored.*/
+>  
+>  	payload = (unsigned long)request.data - client->vm_start;
+> -	payload_end = payload + (client->buffer.page_count << PAGE_SHIFT);
+> +	payload_end = client->buffer.page_count << PAGE_SHIFT;
+>  	if (request.data == 0 || client->buffer.pages == NULL ||
+>  	    payload >= payload_end) {
+>  		payload = 0;
+
+Is the check
+		if (payload + u.packet.payload_length > payload_end)
+			return -EINVAL;
+further down still correct?
+
+And isn't there a better name than payload_end?
+payload_limit or buffer_limit or whatever...
+-- 
+Stefan Richter
+-=====-=-=== --== ===--
+http://arcgraph.de/sr/
+
 
 
