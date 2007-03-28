@@ -1,68 +1,40 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Fix start on cycle 0 for IT, implement start on cycle for IR.
-Date: Wed, 28 Mar 2007 14:26:10 -0400
-Message-Id: <11751063701023-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <59ad55d30703281119q51c383a1i3a5afc78d1653d83@mail.gmail.com>
+Date: Wed, 28 Mar 2007 14:19:32 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] Fix the range check for the queue_iso payload pointer.
+In-Reply-To: <460AAB69.8080608@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <1175045741643-git-send-email-krh@redhat.com>
+	<460AAB69.8080608@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
----
- drivers/firewire/fw-ohci.c |   22 +++++++++++++---------
- 1 files changed, 13 insertions(+), 9 deletions(-)
-
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index abb9dc1..179f84f 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1361,28 +1361,32 @@ static int ohci_start_iso(struct fw_iso_context *base,
- {
- 	struct iso_context *ctx = container_of(base, struct iso_context, base);
- 	struct fw_ohci *ohci = ctx->context.ohci;
--	u32 cycle_match = 0;
-+	u32 control, match;
- 	int index;
- 
- 	if (ctx->base.type == FW_ISO_CONTEXT_TRANSMIT) {
- 		index = ctx - ohci->it_context_list;
--		if (cycle > 0)
--			cycle_match = IT_CONTEXT_CYCLE_MATCH_ENABLE |
-+		match = 0;
-+		if (cycle >= 0)
-+			match = IT_CONTEXT_CYCLE_MATCH_ENABLE |
- 				(cycle & 0x7fff) << 16;
- 
- 		reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 1 << index);
- 		reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1 << index);
--		context_run(&ctx->context, cycle_match);
-+		context_run(&ctx->context, match);
- 	} else {
- 		index = ctx - ohci->ir_context_list;
-+		control = IR_CONTEXT_DUAL_BUFFER_MODE | IR_CONTEXT_ISOCH_HEADER;
-+		match = (tags << 28) | (sync << 8) | ctx->base.channel;
-+		if (cycle >= 0) {
-+			match |= (cycle & 0x07fff) << 12;
-+			control |= IR_CONTEXT_CYCLE_MATCH_ENABLE;
-+		}
- 
- 		reg_write(ohci, OHCI1394_IsoRecvIntEventClear, 1 << index);
- 		reg_write(ohci, OHCI1394_IsoRecvIntMaskSet, 1 << index);
--		reg_write(ohci, context_match(ctx->context.regs),
--			  (tags << 28) | (sync << 8) | ctx->base.channel);
--		context_run(&ctx->context,
--			    IR_CONTEXT_DUAL_BUFFER_MODE |
--			    IR_CONTEXT_ISOCH_HEADER);
-+		reg_write(ohci, context_match(ctx->context.regs), match);
-+		context_run(&ctx->context, control);
- 	}
- 
- 	return 0;
--- 
-1.5.0.5
-
-
+T24gMy8yOC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEBAIC02MjYsNyArNjI2LDcgQEAg
+c3RhdGljIGludCBpb2N0bF9xdWV1ZV9pc28oc3RydWN0IGNsaWVudCAqY2xpZW50LCB2b2lkIF9f
+dXNlciAqYXJnKQo+ID4gICAgICAgICogYW5kIHRoZSByZXF1ZXN0LmRhdGEgcG9pbnRlciBpcyBp
+Z25vcmVkLiovCj4gPgo+ID4gICAgICAgcGF5bG9hZCA9ICh1bnNpZ25lZCBsb25nKXJlcXVlc3Qu
+ZGF0YSAtIGNsaWVudC0+dm1fc3RhcnQ7Cj4gPiAtICAgICBwYXlsb2FkX2VuZCA9IHBheWxvYWQg
+KyAoY2xpZW50LT5idWZmZXIucGFnZV9jb3VudCA8PCBQQUdFX1NISUZUKTsKPiA+ICsgICAgIHBh
+eWxvYWRfZW5kID0gY2xpZW50LT5idWZmZXIucGFnZV9jb3VudCA8PCBQQUdFX1NISUZUOwo+ID4g
+ICAgICAgaWYgKHJlcXVlc3QuZGF0YSA9PSAwIHx8IGNsaWVudC0+YnVmZmVyLnBhZ2VzID09IE5V
+TEwgfHwKPiA+ICAgICAgICAgICBwYXlsb2FkID49IHBheWxvYWRfZW5kKSB7Cj4gPiAgICAgICAg
+ICAgICAgIHBheWxvYWQgPSAwOwo+Cj4gSXMgdGhlIGNoZWNrCj4gICAgICAgICAgICAgICAgIGlm
+IChwYXlsb2FkICsgdS5wYWNrZXQucGF5bG9hZF9sZW5ndGggPiBwYXlsb2FkX2VuZCkKPiAgICAg
+ICAgICAgICAgICAgICAgICAgICByZXR1cm4gLUVJTlZBTDsKPiBmdXJ0aGVyIGRvd24gc3RpbGwg
+Y29ycmVjdD8KClllcywgdGhhdCdzIHRoZSBjaGVjayB0aGF0IGRpZG4ndCBjYXRjaCBvdXQgb2Yg
+Ym91bmRzIHBheWxvYWQKYWRkcmVzc2VzIGJlZm9yZSwgc2luY2UgJ3BheWxvYWRfZW5kJyBrZXB0
+IG1vdmluZyB1cCBhcyAncGF5bG9hZCcKaW5jcmVhc2VkLgoKPiBBbmQgaXNuJ3QgdGhlcmUgYSBi
+ZXR0ZXIgbmFtZSB0aGFuIHBheWxvYWRfZW5kPwo+IHBheWxvYWRfbGltaXQgb3IgYnVmZmVyX2xp
+bWl0IG9yIHdoYXRldmVyLi4uCgpPaCwgeWVhaCwgSSBndWVzcyBpdCBkb2VzIHN1Z2dlc3QgdGhh
+dCBpdCdzIHRoZSBlbmQgb2YgdGhlIHBheWxvYWQgYnV0Cml0J3MgcmVhbGx5IHRoZSBlbmQgb2Yg
+dGhlIG1tYXAnZWQgYnVmZmVyLiAgV2hhdCBhYm91dCAnYnVmZmVyX2VuZCc/CkknbSB0eXBpY2Fs
+bHkgdXNpbmcgJ2VuZCcgb3IgJypfZW5kJyBpbnN0ZWFkIG9mICcqX2xpbWl0Jy4KCktyaXN0aWFu
+Cg==
 
 
