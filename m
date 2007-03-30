@@ -1,123 +1,83 @@
-Date: Sun, 1 Apr 2007 10:06:33 +0200
-From: Jean Delvare <khali@linux-fr.org>
-Subject: [PATCH] eth1394: Move common recv_init code to helper function
-Message-Id: <20070401100633.306ad506.khali@linux-fr.org>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Fri, 30 Mar 2007 19:21:05 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2/2] ieee1394: nodemgr: unify some error messages
+In-Reply-To: <tkrat.a6925d2b160c01df@s5r6.in-berlin.de>
+Message-ID: <tkrat.1289f92c3131a59e@s5r6.in-berlin.de>
+References: <tkrat.c24f659c0675d7d5@s5r6.in-berlin.de>
+	<tkrat.ca2f973ffbe0b00c@s5r6.in-berlin.de>
+	<tkrat.a6925d2b160c01df@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
+To: linux1394-devel@lists.sourceforge.net
 
-There is some common code between ether1394_open and ether1394_add_host
-which can be moved to a separate helper function for a slightly smaller
-eth1394 driver (-160 bytes on i386.)
+Shrinks object file size a little bit.
 
-Signed-off-by: Jean Delvare <khali@linux-fr.org>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/eth1394.c |   71 +++++++++++++++++++-------------------------
- 1 file changed, 31 insertions(+), 40 deletions(-)
+ drivers/ieee1394/nodemgr.c |   13 +++++--------
+ 1 file changed, 5 insertions(+), 8 deletions(-)
 
---- linux-2.6.21-rc5.orig/drivers/ieee1394/eth1394.c	2007-04-01 09:52:42.000000000 +0200
-+++ linux-2.6.21-rc5/drivers/ieee1394/eth1394.c	2007-04-01 10:03:51.000000000 +0200
-@@ -208,38 +208,46 @@ static struct hpsb_highlevel eth1394_hig
- };
- 
- 
-+/* Helper function for ether1394_open and ether1394_add_host */
-+static int ether1394_recv_init(struct net_device *dev)
-+{
-+	struct eth1394_priv *priv = netdev_priv(dev);
-+
-+	priv->iso = hpsb_iso_recv_init(priv->host,
-+				       ETHER1394_ISO_BUF_SIZE,
-+				       ETHER1394_GASP_BUFFERS,
-+				       priv->broadcast_channel,
-+				       HPSB_ISO_DMA_PACKET_PER_BUFFER,
-+				       1, ether1394_iso);
-+	if (priv->iso == NULL) {
-+		ETH1394_PRINT(KERN_ERR, dev->name,
-+			      "Could not allocate isochronous receive "
-+			      "context for the broadcast channel\n");
-+		priv->bc_state = ETHER1394_BC_ERROR;
-+		return -EAGAIN;
-+	}
-+
-+	if (hpsb_iso_recv_start(priv->iso, -1, (1 << 3), -1) < 0)
-+		priv->bc_state = ETHER1394_BC_STOPPED;
-+	else
-+		priv->bc_state = ETHER1394_BC_RUNNING;
-+	return 0;
-+}
-+
- /* This is called after an "ifup" */
- static int ether1394_open (struct net_device *dev)
- {
- 	struct eth1394_priv *priv = netdev_priv(dev);
--	int ret = 0;
-+	int ret;
- 
- 	/* Something bad happened, don't even try */
- 	if (priv->bc_state == ETHER1394_BC_ERROR) {
- 		/* we'll try again */
--		priv->iso = hpsb_iso_recv_init(priv->host,
--					       ETHER1394_ISO_BUF_SIZE,
--					       ETHER1394_GASP_BUFFERS,
--					       priv->broadcast_channel,
--					       HPSB_ISO_DMA_PACKET_PER_BUFFER,
--					       1, ether1394_iso);
--		if (priv->iso == NULL) {
--			ETH1394_PRINT(KERN_ERR, dev->name,
--				      "Could not allocate isochronous receive "
--				      "context for the broadcast channel\n");
--			priv->bc_state = ETHER1394_BC_ERROR;
--			ret = -EAGAIN;
--		} else {
--			if (hpsb_iso_recv_start(priv->iso, -1, (1 << 3), -1) < 0)
--				priv->bc_state = ETHER1394_BC_STOPPED;
--			else
--				priv->bc_state = ETHER1394_BC_RUNNING;
--		}
-+		ret = ether1394_recv_init(dev);
-+		if (ret)
-+			return ret;
- 	}
- 
--	if (ret)
--		return ret;
--
- 	netif_start_queue (dev);
- 	return 0;
- }
-@@ -622,24 +630,7 @@ static void ether1394_add_host (struct h
- 	/* Ignore validity in hopes that it will be set in the future.  It'll
- 	 * be checked when the eth device is opened. */
- 	priv->broadcast_channel = host->csr.broadcast_channel & 0x3f;
--
--	priv->iso = hpsb_iso_recv_init(host,
--				       ETHER1394_ISO_BUF_SIZE,
--				       ETHER1394_GASP_BUFFERS,
--				       priv->broadcast_channel,
--				       HPSB_ISO_DMA_PACKET_PER_BUFFER,
--				       1, ether1394_iso);
--	if (priv->iso == NULL) {
--		ETH1394_PRINT(KERN_ERR, dev->name,
--			      "Could not allocate isochronous receive context "
--			      "for the broadcast channel\n");
--		priv->bc_state = ETHER1394_BC_ERROR;
--	} else {
--		if (hpsb_iso_recv_start(priv->iso, -1, (1 << 3), -1) < 0)
--			priv->bc_state = ETHER1394_BC_STOPPED;
--		else
--			priv->bc_state = ETHER1394_BC_RUNNING;
--	}
-+	ether1394_recv_init(dev);
- 
+Index: linux/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.c
++++ linux/drivers/ieee1394/nodemgr.c
+@@ -580,7 +580,7 @@ static void nodemgr_create_drv_files(str
+ 			goto fail;
  	return;
+ fail:
+-	HPSB_ERR("Failed to add sysfs attribute for driver %s", driver->name);
++	HPSB_ERR("Failed to add sysfs attribute");
+ }
+ 
+ 
+@@ -604,8 +604,7 @@ static void nodemgr_create_ne_dev_files(
+ 			goto fail;
+ 	return;
+ fail:
+-	HPSB_ERR("Failed to add sysfs attribute for node %016Lx",
+-		 (unsigned long long)ne->guid);
++	HPSB_ERR("Failed to add sysfs attribute");
+ }
+ 
+ 
+@@ -619,7 +618,7 @@ static void nodemgr_create_host_dev_file
+ 			goto fail;
+ 	return;
+ fail:
+-	HPSB_ERR("Failed to add sysfs attribute for host %d", host->id);
++	HPSB_ERR("Failed to add sysfs attribute");
+ }
+ 
+ 
+@@ -679,8 +678,7 @@ static void nodemgr_create_ud_dev_files(
+ 	}
+ 	return;
+ fail:
+-	HPSB_ERR("Failed to add sysfs attributes for unit %s",
+-		 ud->device.bus_id);
++	HPSB_ERR("Failed to add sysfs attribute");
+ }
+ 
+ 
+@@ -1149,8 +1147,7 @@ static void nodemgr_process_root_directo
+ 					       &dev_attr_ne_vendor_name_kv);
+ 
+ 		if (error && error != -EEXIST)
+-			HPSB_ERR("Failed to add sysfs attribute for node "
+-				 "%016Lx", (unsigned long long)ne->guid);
++			HPSB_ERR("Failed to add sysfs attribute");
+ 	}
+ }
  
 
 -- 
-Jean Delvare
+Stefan Richter
+-=====-=-=== --== ====-
+http://arcgraph.de/sr/
+
 
 
 
