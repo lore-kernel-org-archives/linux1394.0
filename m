@@ -1,35 +1,42 @@
-Date: Tue, 3 Apr 2007 13:00:47 -0700
-From: Randy Dunlap <randy.dunlap@oracle.com>
-Subject: [PATCH 2.6.21-rc5-mm4] ieee1394_core printk format
-Message-Id: <20070403130047.5d6f9170.randy.dunlap@oracle.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Mon, 2 Apr 2007 02:25:04 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH linux1394-2.6.git 15/15] ieee1394: eth1394: check for
+	kmem_cache_create failure
+In-Reply-To: <tkrat.7cdc7f6a1e6d9f28@s5r6.in-berlin.de>
+Message-ID: <tkrat.8edd63b3cd27fc01@s5r6.in-berlin.de>
+References: <tkrat.7cdc7f6a1e6d9f28@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: akpm <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: netdev@vger.kernel.org
 
-From: Randy Dunlap <randy.dunlap@oracle.com>
-
-Fix printk format string:
-drivers/ieee1394/ieee1394_core.c:702: warning: format '%d' expects type 'int', but argument 2 has type 'size_t'
-
-Signed-off-by: Randy Dunlap <randy.dunlap@oracle.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/ieee1394_core.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ drivers/ieee1394/eth1394.c |    2 ++
+ 1 file changed, 2 insertions(+)
 
---- linux-2.6.21-rc5-mm4.orig/drivers/ieee1394/ieee1394_core.c
-+++ linux-2.6.21-rc5-mm4/drivers/ieee1394/ieee1394_core.c
-@@ -699,7 +699,7 @@ static size_t packet_size_to_data_size(s
- 		ret = buffer_size;
+Index: linux/drivers/ieee1394/eth1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/eth1394.c
++++ linux/drivers/ieee1394/eth1394.c
+@@ -1676,6 +1676,8 @@ static int __init ether1394_init_module 
+ 	packet_task_cache = kmem_cache_create("packet_task",
+ 					      sizeof(struct packet_task),
+ 					      0, 0, NULL, NULL);
++	if (!packet_task_cache)
++		return -ENOMEM;
  
- 	if (unlikely(ret + header_size != packet_size))
--		HPSB_ERR("unexpected packet size %d (tcode %d), bug?",
-+		HPSB_ERR("unexpected packet size %zd (tcode %d), bug?",
- 			 packet_size, tcode);
- 	return ret;
- }
+ 	hpsb_register_highlevel(&eth1394_highlevel);
+ 	return hpsb_register_protocol(&eth1394_proto_driver);
+
+-- 
+Stefan Richter
+-=====-=-=== -=-- ---=-
+http://arcgraph.de/sr/
+
 
 
 
