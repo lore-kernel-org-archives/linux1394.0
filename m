@@ -1,35 +1,102 @@
-Message-ID: <461AD7DB.9030407@s5r6.in-berlin.de>
-Date: Tue, 10 Apr 2007 02:18:35 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: patch ieee1394-rwsem-removal.patch added to gregkh-2.6 tree
-References: <20070409230425.22546D27A75@imap.suse.de>
-In-Reply-To: <20070409230425.22546D27A75@imap.suse.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Subject: patch ieee1394-rwsem-removal.patch added to gregkh-2.6 tree
+From: <gregkh@suse.de>
+Date: Mon, 09 Apr 2007 16:03:40 -0700
+Message-Id: <20070409230425.22546D27A75@imap.suse.de>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: gregkh@suse.de
-Cc: greg@kroah.com, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
+To: greg@kroah.com, bcollins@debian.org, gregkh@suse.de, linux1394-devel@lists.sourceforge.net, stefanr@s5r6.in-berlin.de
 
-gregkh@suse.de wrote:
-> The subsystem rwsem is not used by the driver core at all, so the use of
-> it in the ieee1394 code doesn't make any sense.  They might possibly
-> want to use a local lock, but as most of these operations are already
-> protected by a local lock, it really doesn't look like it would be
-> needed.
 
-This will clash with "ieee1394: deserialize nodemgr between several
-hosts", currently in -mm.
-http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=commitdiff;h=d7b358d78721c9759fda399e36f5b8fd076ad28d
-I will revert that.
+This is a note to let you know that I've just added the patch titled
 
-(When) do you plan to send ieee1394-rwsem-removal.patch upstream?  Or
-would you prefer me to prepare something for the next merge window which
-replaces both of these patches?
--- 
-Stefan Richter
--=====-=-=== -=-- -=-=-
-http://arcgraph.de/sr/
+     Subject: IEEE1394: remove rwsem use from ieee1394 core
+
+to my gregkh-2.6 tree.  Its filename is
+
+     ieee1394-rwsem-removal.patch
+
+This tree can be found at 
+    http://www.kernel.org/pub/linux/kernel/people/gregkh/gregkh-2.6/patches/
+
+
+>>>From foo@baz Tue Apr  9 12:12:43 2002
+Date: Mon, 9 Apr 2007 11:52:31 -0400 (EDT)
+To: Greg KH <greg@kroah.com>
+From: Greg Kroah-Hartman <gregkh@suse.de>
+Subject: IEEE1394: remove rwsem use from ieee1394 core
+
+The subsystem rwsem is not used by the driver core at all, so the use of
+it in the ieee1394 code doesn't make any sense.  They might possibly
+want to use a local lock, but as most of these operations are already
+protected by a local lock, it really doesn't look like it would be
+needed.
+
+Cc: Ben Collins <bcollins@debian.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
+
+---
+ drivers/ieee1394/nodemgr.c |    8 --------
+ 1 file changed, 8 deletions(-)
+
+--- a/drivers/ieee1394/nodemgr.c
++++ b/drivers/ieee1394/nodemgr.c
+@@ -370,9 +370,7 @@ static ssize_t fw_set_ignore_driver(stru
+ 
+ 	if (state == 1) {
+ 		ud->ignore_driver = 1;
+-		down_write(&ieee1394_bus_type.subsys.rwsem);
+ 		device_release_driver(dev);
+-		up_write(&ieee1394_bus_type.subsys.rwsem);
+ 	} else if (state == 0)
+ 		ud->ignore_driver = 0;
+ 
+@@ -1393,12 +1391,10 @@ static void nodemgr_suspend_ne(struct no
+ 		if (ud->ne != ne)
+ 			continue;
+ 
+-		down_write(&ieee1394_bus_type.subsys.rwsem);
+ 		if (ud->device.driver &&
+ 		    (!ud->device.driver->suspend ||
+ 		      ud->device.driver->suspend(&ud->device, PMSG_SUSPEND)))
+ 			device_release_driver(&ud->device);
+-		up_write(&ieee1394_bus_type.subsys.rwsem);
+ 	}
+ 	up(&nodemgr_ud_class.sem);
+ }
+@@ -1418,10 +1414,8 @@ static void nodemgr_resume_ne(struct nod
+ 		if (ud->ne != ne)
+ 			continue;
+ 
+-		down_read(&ieee1394_bus_type.subsys.rwsem);
+ 		if (ud->device.driver && ud->device.driver->resume)
+ 			ud->device.driver->resume(&ud->device);
+-		up_read(&ieee1394_bus_type.subsys.rwsem);
+ 	}
+ 	up(&nodemgr_ud_class.sem);
+ 
+@@ -1442,7 +1436,6 @@ static void nodemgr_update_pdrv(struct n
+ 		if (ud->ne != ne)
+ 			continue;
+ 
+-		down_write(&ieee1394_bus_type.subsys.rwsem);
+ 		if (ud->device.driver) {
+ 			pdrv = container_of(ud->device.driver,
+ 					    struct hpsb_protocol_driver,
+@@ -1450,7 +1443,6 @@ static void nodemgr_update_pdrv(struct n
+ 			if (pdrv->update && pdrv->update(ud))
+ 				device_release_driver(&ud->device);
+ 		}
+-		up_write(&ieee1394_bus_type.subsys.rwsem);
+ 	}
+ 	up(&nodemgr_ud_class.sem);
+ }
+
+
+Patches currently in gregkh-2.6 which might be from greg@kroah.com are
+
 
 
 
