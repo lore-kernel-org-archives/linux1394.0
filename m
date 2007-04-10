@@ -1,63 +1,47 @@
-Message-ID: <461B86A9.9080204@joow.be>
-Date: Tue, 10 Apr 2007 14:44:25 +0200
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <461B2BC3.2000603@s5r6.in-berlin.de>
+Date: Tue, 10 Apr 2007 08:16:35 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [LAU] Thinkpad R60 for Audio Update - Firewire Conflicts with
-	Audio
-References: <fb4bf8a70704092030l59aea1c5xe8fea9e42ed69913@mail.gmail.com>
-In-Reply-To: <fb4bf8a70704092030l59aea1c5xe8fea9e42ed69913@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: patch ieee1394-rwsem-removal.patch added to gregkh-2.6 tree
+References: <20070409230425.22546D27A75@imap.suse.de>	<461AD7DB.9030407@s5r6.in-berlin.de>
+	<20070410002529.GA29275@suse.de>
+In-Reply-To: <20070410002529.GA29275@suse.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Greg KH <gregkh@suse.de>
+Cc: greg@kroah.com, linux1394-devel@lists.sourceforge.net, bcollins@debian.org
 
-CC: Linux-Audio-Developers
-CC: linux1394-devel
-
-Spencer Russell wrote:
-> Hey List,
-> So my initial concerns that the HDA Intel audio card shares the IRQ
-> with ohci1394 seem to have manifested themselves. Using the kernel
-> option pci=noacpi initially put most of my devices on IRQ11, but then
-> I was able to move them around using the BIOS. Unfortunately, whenever
-> I change the IRQs around, HDA Intel, ohci1394, and uhci_hcd:usb2 all
-> seem to move together, which to me indicates that there's some
-> lower-level hardware connection between the three of them.
+Greg KH wrote:
+> On Tue, Apr 10, 2007 at 02:18:35AM +0200, Stefan Richter wrote:
+>> This will clash with "ieee1394: deserialize nodemgr between several
+>> hosts", currently in -mm.
+>> http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=commitdiff;h=d7b358d78721c9759fda399e36f5b8fd076ad28d
 > 
-> This means that I get loads of xruns if I try to run jackd with a
-> firewire hard drive plugged in, which is a pain because I bought this
-> enclosure specifically so that I would have access to the hard drive
-> that has all my session files on it.
+> How will it clash?  I don't see any thing that would conflict, what am I
+> missing?
 
-The current interrupt handler for ohci1394 is rather heavyweight. This
-could cause these problems. However, ohci1394 is open source, so we can
-solve that if we want to :).
+I could be wrong, but AFAIR races could be possible if I remove the
+global mutex and the subsys.rwsem isn't there anymore.
 
-You should try the new juju stack, and see if you experience the same
-issues there.
+...
+>> > (When) do you plan to send ieee1394-rwsem-removal.patch upstream?
+> 
+> Once 2.6.21 is out.  I want to just drop that semaphore as people are
+> using it incorrectly (i.e. it shouldn't be used at all).
+> 
+>> > Or would you prefer me to prepare something for the next merge window
+>> > which replaces both of these patches?
+> 
+> Sure, that's fine with me, whatever is easier for you to do.
 
-I'm also wondering why/whether threaded IRQ's can't be software-demuxed
-in the kernel. A very basic interrupt handler like this:
-
-handle_irq() {
-   switch(irq_source) {
-     case HDA:
-       set_my_prio(high);
-       hda_handle_irq();
-     case 1394:
-       set_my_prio(low);
-       1394_handle_irq();
-   }
-}
-
-Ingo's threaded IRQ stuff does something like this, but I don't quite
-know the details of it. I'm under the impression that it allows setting
-the priority of the 'handle_irq()' but not of the dispatched IRQ handlers.
-
-Greets,
-
-Pieter
-
+Looking at my calendar, I may not be able to get something sane &
+working & tested together in time.  I'd say plan A is that you send off
+your patch after .21 is out.
+-- 
+Stefan Richter
+-=====-=-=== -=-- -=-=-
+http://arcgraph.de/sr/
 
 
 
