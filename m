@@ -1,125 +1,162 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 3/5] Forward SAM status codes to the scsi stack.
-Date: Tue, 10 Apr 2007 18:11:18 -0400
-Message-Id: <11762430863671-git-send-email-krh@redhat.com>
-In-Reply-To: <11762430853030-git-send-email-krh@redhat.com>
-References: <1176243080579-git-send-email-krh@redhat.com>
-	<11762430853030-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Tue, 10 Apr 2007 23:17:15 +0200 (MEST)
+From: Jan Engelhardt <jengelh@localhost>
+Subject: [PATCH 13/30] Use menuconfig objects - IEEE1394
+In-Reply-To: <Pine.LNX.4.61.0704102046520.32056@yvahk01.tjqt.qr>
+Message-ID: <Pine.LNX.4.61.0704102316160.32056@yvahk01.tjqt.qr>
+References: <Pine.LNX.4.61.0704102046520.32056@yvahk01.tjqt.qr>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Ben Collins <bcollins@debian.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Or the SAM status codes from the device sense data into the
-command error code.
 
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
----
- drivers/firewire/fw-sbp2.c |   39 ++++++++++++++++++---------------------
- 1 files changed, 18 insertions(+), 21 deletions(-)
+Use menuconfigs instead of menus, so the whole menu can be disabled at        
+once instead of going through all options.
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index d7940db..a752523 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -764,8 +764,11 @@ static struct fw_driver sbp2_driver = {
- 	.id_table = sbp2_id_table,
- };
+Signed-off-by: Jan Engelhardt <jengelh@gmx.de>
+
+Index: linux-2.6.21-rc5/drivers/ieee1394/Kconfig
+===================================================================
+--- linux-2.6.21-rc5.orig/drivers/ieee1394/Kconfig
++++ linux-2.6.21-rc5/drivers/ieee1394/Kconfig
+@@ -1,8 +1,6 @@
+ # -*- shell-script -*-
  
--static unsigned int sbp2_status_to_sense_data(u8 * sbp2_status, u8 * sense_data)
-+static unsigned int
-+sbp2_status_to_sense_data(u8 *sbp2_status, u8 *sense_data)
- {
-+	int sam_status;
+-menu "IEEE 1394 (FireWire) support"
+-
+-config IEEE1394
++menuconfig IEEE1394
+ 	tristate "IEEE 1394 (FireWire) support"
+ 	depends on PCI || BROKEN
+ 	select NET
+@@ -19,12 +17,12 @@ config IEEE1394
+ 	  To compile this driver as a module, say M here: the
+ 	  module will be called ieee1394.
+ 
++if IEEE1394
 +
- 	sense_data[0] = 0x70;
- 	sense_data[1] = 0x0;
- 	sense_data[2] = sbp2_status[1];
-@@ -783,22 +786,19 @@ static unsigned int sbp2_status_to_sense_data(u8 * sbp2_status, u8 * sense_data)
- 	sense_data[14] = sbp2_status[12];
- 	sense_data[15] = sbp2_status[13];
+ comment "Subsystem Options"
+-	depends on IEEE1394
  
--	switch (sbp2_status[0] & 0x3f) {
--	case SAM_STAT_GOOD:
--		return DID_OK;
-+	sam_status = sbp2_status[0] & 0x3f;
+ config IEEE1394_VERBOSEDEBUG
+ 	bool "Excessive debugging output"
+-	depends on IEEE1394
+ 	help
+ 	  If you say Y here, you will get very verbose debugging logs from
+ 	  the subsystem which includes a dump of the header of every sent
+@@ -37,7 +35,6 @@ config IEEE1394_VERBOSEDEBUG
  
-+	switch (sam_status) {
-+	case SAM_STAT_GOOD:
- 	case SAM_STAT_CHECK_CONDITION:
--		/* return CHECK_CONDITION << 1 | DID_OK << 16; */
--		return DID_OK;
--
--	case SAM_STAT_BUSY:
--		return DID_BUS_BUSY;
--
- 	case SAM_STAT_CONDITION_MET:
-+	case SAM_STAT_BUSY:
- 	case SAM_STAT_RESERVATION_CONFLICT:
- 	case SAM_STAT_COMMAND_TERMINATED:
-+		return DID_OK << 16 | sam_status;
-+
- 	default:
--		return DID_ERROR;
-+		return DID_ERROR << 16;
- 	}
- }
+ config IEEE1394_EXTRA_CONFIG_ROMS
+ 	bool "Build in extra config rom entries for certain functionality"
+-	depends on IEEE1394
+ 	help
+ 	  Some IEEE1394 functionality depends on extra config rom entries
+ 	  being available in the host adapters CSR. These options will
+@@ -45,7 +42,7 @@ config IEEE1394_EXTRA_CONFIG_ROMS
  
-@@ -812,33 +812,31 @@ complete_command_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
- 	int result;
+ config IEEE1394_CONFIG_ROM_IP1394
+ 	bool "IP-1394 Entry"
+-	depends on IEEE1394_EXTRA_CONFIG_ROMS && IEEE1394
++	depends on IEEE1394_EXTRA_CONFIG_ROMS
+ 	help
+ 	  Adds an entry for using IP-over-1394. If you want to use your
+ 	  IEEE1394 bus as a network for IP systems (including interacting
+@@ -53,14 +50,13 @@ config IEEE1394_CONFIG_ROM_IP1394
+ 	  eth1394 option below.
  
- 	if (status != NULL) {
--		if (status_get_dead(*status)) {
--			fw_notify("agent died, issuing agent reset\n");
-+		if (status_get_dead(*status))
- 			sbp2_agent_reset(unit);
--		}
+ comment "Device Drivers"
+-	depends on IEEE1394
  
- 		switch (status_get_response(*status)) {
- 		case SBP2_STATUS_REQUEST_COMPLETE:
--			result = DID_OK;
-+			result = DID_OK << 16;
- 			break;
- 		case SBP2_STATUS_TRANSPORT_FAILURE:
--			result = DID_BUS_BUSY;
-+			result = DID_BUS_BUSY << 16;
- 			break;
- 		case SBP2_STATUS_ILLEGAL_REQUEST:
- 		case SBP2_STATUS_VENDOR_DEPENDENT:
- 		default:
--			result = DID_ERROR;
-+			result = DID_ERROR << 16;
- 			break;
- 		}
+ comment "Texas Instruments PCILynx requires I2C"
+-	depends on IEEE1394 && I2C=n
++	depends on I2C=n
  
--		if (result == DID_OK && status_get_len(*status) > 1)
-+		if (result == DID_OK << 16 && status_get_len(*status) > 1)
- 			result = sbp2_status_to_sense_data(status_get_data(*status),
- 							   orb->cmd->sense_buffer);
- 	} else {
- 		/* If the orb completes with status == NULL, something
- 		 * went wrong, typically a bus reset happened mid-orb
- 		 * or when sending the write (less likely). */
--		result = DID_BUS_BUSY;
-+		result = DID_BUS_BUSY << 16;
- 	}
+ config IEEE1394_PCILYNX
+ 	tristate "Texas Instruments PCILynx support"
+-	depends on PCI && IEEE1394 && I2C
++	depends on PCI && I2C
+ 	select I2C_ALGOBIT
+ 	help
+ 	  Say Y here if you have an IEEE-1394 controller with the Texas
+@@ -72,7 +68,7 @@ config IEEE1394_PCILYNX
  
- 	dma_unmap_single(device->card->device, orb->base.request_bus,
-@@ -859,9 +857,8 @@ complete_command_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
- 				 sizeof orb->request_buffer_bus,
- 				 DMA_FROM_DEVICE);
+ config IEEE1394_OHCI1394
+ 	tristate "OHCI-1394 support"
+-	depends on PCI && IEEE1394
++	depends on PCI
+ 	help
+ 	  Enable this driver if you have an IEEE 1394 controller based on the
+ 	  OHCI-1394 specification. The current driver is only tested with OHCI
+@@ -84,22 +80,21 @@ config IEEE1394_OHCI1394
+ 	  module will be called ohci1394.
  
--	orb->cmd->result = result << 16;
-+	orb->cmd->result = result;
- 	orb->done(orb->cmd);
--
- 	kfree(orb);
- }
+ comment "Protocol Drivers"
+-	depends on IEEE1394
  
--- 
-1.5.0.5
-
+ config IEEE1394_VIDEO1394
+ 	tristate "OHCI-1394 Video support"
+-	depends on IEEE1394 && IEEE1394_OHCI1394
++	depends on IEEE1394_OHCI1394
+ 	help
+ 	  This option enables video device usage for OHCI-1394 cards.  Enable
+ 	  this option only if you have an IEEE 1394 video device connected to
+ 	  an OHCI-1394 card.
+ 
+ comment "SBP-2 support (for storage devices) requires SCSI"
+-	depends on IEEE1394 && SCSI=n
++	depends on SCSI=n
+ 
+ config IEEE1394_SBP2
+ 	tristate "SBP-2 support (Harddisks etc.)"
+-	depends on IEEE1394 && SCSI
++	depends on SCSI
+ 	help
+ 	  This option enables you to use SBP-2 devices connected to an IEEE
+ 	  1394 bus.  SBP-2 devices include storage devices like harddisks and
+@@ -110,7 +105,7 @@ config IEEE1394_SBP2
+ 
+ config IEEE1394_SBP2_PHYS_DMA
+ 	bool "Enable replacement for physical DMA in SBP2"
+-	depends on IEEE1394 && IEEE1394_SBP2 && EXPERIMENTAL && (X86_32 || PPC_32)
++	depends on IEEE1394_SBP2 && EXPERIMENTAL && (X86_32 || PPC_32)
+ 	help
+ 	  This builds sbp2 for use with non-OHCI host adapters which do not
+ 	  support physical DMA or for when ohci1394 is run with phys_dma=0.
+@@ -123,7 +118,7 @@ config IEEE1394_SBP2_PHYS_DMA
+ 
+ config IEEE1394_ETH1394
+ 	tristate "Ethernet over 1394"
+-	depends on IEEE1394 && EXPERIMENTAL && INET
++	depends on EXPERIMENTAL && INET
+ 	select IEEE1394_CONFIG_ROM_IP1394
+ 	select IEEE1394_EXTRA_CONFIG_ROMS
+ 	help
+@@ -136,7 +131,7 @@ config IEEE1394_ETH1394
+ 
+ config IEEE1394_DV1394
+ 	tristate "OHCI-DV I/O support (deprecated)"
+-	depends on IEEE1394 && IEEE1394_OHCI1394
++	depends on IEEE1394_OHCI1394
+ 	help
+ 	  The dv1394 driver will be removed from Linux in a future release.
+ 	  Its functionality is now provided by raw1394 together with libraries
+@@ -144,7 +139,6 @@ config IEEE1394_DV1394
+ 
+ config IEEE1394_RAWIO
+ 	tristate "Raw IEEE1394 I/O support"
+-	depends on IEEE1394
+ 	help
+ 	  Say Y here if you want support for the raw device. This is generally
+ 	  a good idea, so you should say Y here. The raw device enables
+@@ -154,4 +148,4 @@ config IEEE1394_RAWIO
+ 	  To compile this driver as a module, say M here: the
+ 	  module will be called raw1394.
+ 
+-endmenu
++endif # IEEE1394
+#<EOF>
 
 
 
