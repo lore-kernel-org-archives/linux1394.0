@@ -1,38 +1,54 @@
 From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 1/5] Byteswap iso header so all headers are presented as be32.
-Date: Tue, 10 Apr 2007 18:11:16 -0400
-Message-Id: <1176243080579-git-send-email-krh@redhat.com>
+Subject: [PATCH 5/5] Only free ORBs that completed the initial transaction.
+Date: Tue, 10 Apr 2007 18:11:20 -0400
+Message-Id: <1176243087339-git-send-email-krh@redhat.com>
+In-Reply-To: <11762430863077-git-send-email-krh@redhat.com>
+References: <1176243080579-git-send-email-krh@redhat.com>
+	<11762430853030-git-send-email-krh@redhat.com>
+	<11762430863671-git-send-email-krh@redhat.com>
+	<11762430863077-git-send-email-krh@redhat.com>
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
+In some situations we can receive the ORB status write before we
+have received the ORB pointer write response.  When this happens,
+we assume that the fw_transaction is finished and free the ORB
+struct containing the fw_transaction.
+
+This fix make the status write logic only accept status writes
+for ORBs where the initial ORB pointer write transaction finished.
 
 Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
 ---
- drivers/firewire/fw-ohci.c |    8 +++++++-
- 1 files changed, 7 insertions(+), 1 deletions(-)
+ drivers/firewire/fw-sbp2.c |    5 ++++-
+ 1 files changed, 4 insertions(+), 1 deletions(-)
 
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index b941239..2229ea0 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1257,7 +1257,13 @@ static int handle_ir_dualbuffer_packet(struct context *context,
- 	p = db + 1;
- 	end = p + header_length;
- 	while (p < end && i + ctx->base.header_size <= PAGE_SIZE) {
--		memcpy(ctx->header + i, p + 4, ctx->base.header_size);
-+		/* The iso header is byteswapped to little endian by
-+		 * the controller, but the remaining header quadlets
-+		 * are big endian.  We want to present all the headers
-+		 * as big endian, so we have to swap the first
-+		 * quadlet. */
-+		*(u32 *) (ctx->header + i) = __swab32(*(u32 *) (p + 4));
-+		memcpy(ctx->header + i + 4, p + 8, ctx->base.header_size - 4);
- 		i += ctx->base.header_size;
- 		p += ctx->base.header_size + 4;
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index c768834..bec15af 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -293,7 +293,8 @@ sbp2_status_write(struct fw_card *card, struct fw_request *request,
+ 	spin_lock_irqsave(&card->lock, flags);
+ 	list_for_each_entry(orb, &sd->orb_list, link) {
+ 		if (status_get_orb_high(status) == 0 &&
+-		    status_get_orb_low(status) == orb->request_bus) {
++		    status_get_orb_low(status) == orb->request_bus &&
++		    orb->rcode == RCODE_COMPLETE) {
+ 			list_del(&orb->link);
+ 			break;
+ 		}
+@@ -968,6 +969,8 @@ static int sbp2_scsi_queuecommand(struct scsi_cmnd *cmd, scsi_done_fn_t done)
+ 		goto fail_alloc;
  	}
+ 
++	/* Initialize rcode to something not RCODE_COMPLETE. */
++	orb->base.rcode = -1;
+ 	orb->base.request_bus =
+ 		dma_map_single(device->card->device, &orb->request,
+ 			       sizeof orb->request, DMA_TO_DEVICE);
 -- 
 1.5.0.5
 
