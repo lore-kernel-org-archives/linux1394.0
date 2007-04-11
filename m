@@ -1,50 +1,49 @@
-Message-ID: <461D54A1.7070903@s5r6.in-berlin.de>
-Date: Wed, 11 Apr 2007 23:35:29 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30704111417p106e5f54w47c599375fd151cd@mail.gmail.com>
+Date: Wed, 11 Apr 2007 17:17:39 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH 1/5] Byteswap iso header so all headers are presented as
+	be32.
+In-Reply-To: <59ad55d30704111409o5424db4el6e7dc8ab5aeb7bcd@mail.gmail.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/5] Byteswap iso header so all headers are presented
-	as be32.
-References: <1176243080579-git-send-email-krh@redhat.com>	
-	<461D4C2C.3090307@s5r6.in-berlin.de>	
+References: <1176243080579-git-send-email-krh@redhat.com>
+	<461D4C2C.3090307@s5r6.in-berlin.de>
 	<59ad55d30704111409o5424db4el6e7dc8ab5aeb7bcd@mail.gmail.com>
-	<59ad55d30704111417p106e5f54w47c599375fd151cd@mail.gmail.com>
-In-Reply-To: <59ad55d30704111417p106e5f54w47c599375fd151cd@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> On 4/11/07, Kristian Høgsberg <krh@bitplanet.net> wrote:
->> On 4/11/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> > Kristian Høgsberg wrote:
->> > > +             *(u32 *) (ctx->header + i) = __swab32(*(u32 *) (p + 4));
->> >
->> > ctx->header and thus ctx->header + i is just a void *, therefore per se
->> > unaligned.  Wouldn't *(u32 *)address require a 4-byte aligned address on
->> > some architectures?  [At least *(u64 *) requires 8-byte alignment on
->> > some architectures.]  If so, do you guarantee that the memory hanging
->> > off ctx->header is always 4-byte aligned?
->>
->> You're right, ctx->base.header_size is supposed to always be a
->> multiple of four bytes, but I don't actually check for that anywhere.
->> There should be a check like this in fw-device-cdev.c:
->>
->>   if (request.header_size & 3)
->>     return -EINVAL;
-> 
-> Oops, I was looking at an older tree; this check is already there,
-> line 682 in fw-device-cdev.c.
-
-OK; therefore i is always a multiple of 4.  And ctx->header itself is
-obviously a multiple of 4 too, as it starts out as
-	ctx->header = (void *) __get_free_page(GFP_KERNEL);
-in ohci_allocate_iso_context.  What a relief.  :-)
--- 
-Stefan Richter
--=====-=-=== -=-- -=-==
-http://arcgraph.de/sr/
-
+T24gNC8xMS8wNywgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAYml0cGxhbmV0Lm5ldD4gd3JvdGU6
+Cj4gT24gNC8xMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+
+IHdyb3RlOgo+ID4gS3Jpc3RpYW4gSMO4Z3NiZXJnIHdyb3RlOgo+ID4gPiAtLS0gYS9kcml2ZXJz
+L2ZpcmV3aXJlL2Z3LW9oY2kuYwo+ID4gPiArKysgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2ku
+Ywo+ID4gPiBAQCAtMTI1Nyw3ICsxMjU3LDEzIEBAIHN0YXRpYyBpbnQgaGFuZGxlX2lyX2R1YWxi
+dWZmZXJfcGFja2V0KHN0cnVjdCBjb250ZXh0ICpjb250ZXh0LAo+ID4gPiAgICAgICBwID0gZGIg
+KyAxOwo+ID4gPiAgICAgICBlbmQgPSBwICsgaGVhZGVyX2xlbmd0aDsKPiA+ID4gICAgICAgd2hp
+bGUgKHAgPCBlbmQgJiYgaSArIGN0eC0+YmFzZS5oZWFkZXJfc2l6ZSA8PSBQQUdFX1NJWkUpIHsK
+PiA+ID4gLSAgICAgICAgICAgICBtZW1jcHkoY3R4LT5oZWFkZXIgKyBpLCBwICsgNCwgY3R4LT5i
+YXNlLmhlYWRlcl9zaXplKTsKPiA+ID4gKyAgICAgICAgICAgICAvKiBUaGUgaXNvIGhlYWRlciBp
+cyBieXRlc3dhcHBlZCB0byBsaXR0bGUgZW5kaWFuIGJ5Cj4gPiA+ICsgICAgICAgICAgICAgICog
+dGhlIGNvbnRyb2xsZXIsIGJ1dCB0aGUgcmVtYWluaW5nIGhlYWRlciBxdWFkbGV0cwo+ID4gPiAr
+ICAgICAgICAgICAgICAqIGFyZSBiaWcgZW5kaWFuLiAgV2Ugd2FudCB0byBwcmVzZW50IGFsbCB0
+aGUgaGVhZGVycwo+ID4gPiArICAgICAgICAgICAgICAqIGFzIGJpZyBlbmRpYW4sIHNvIHdlIGhh
+dmUgdG8gc3dhcCB0aGUgZmlyc3QKPiA+ID4gKyAgICAgICAgICAgICAgKiBxdWFkbGV0LiAqLwo+
+ID4gPiArICAgICAgICAgICAgICoodTMyICopIChjdHgtPmhlYWRlciArIGkpID0gX19zd2FiMzIo
+Kih1MzIgKikgKHAgKyA0KSk7Cj4gPgo+ID4gY3R4LT5oZWFkZXIgYW5kIHRodXMgY3R4LT5oZWFk
+ZXIgKyBpIGlzIGp1c3QgYSB2b2lkICosIHRoZXJlZm9yZSBwZXIgc2UKPiA+IHVuYWxpZ25lZC4g
+IFdvdWxkbid0ICoodTMyICopYWRkcmVzcyByZXF1aXJlIGEgNC1ieXRlIGFsaWduZWQgYWRkcmVz
+cyBvbgo+ID4gc29tZSBhcmNoaXRlY3R1cmVzPyAgW0F0IGxlYXN0ICoodTY0ICopIHJlcXVpcmVz
+IDgtYnl0ZSBhbGlnbm1lbnQgb24KPiA+IHNvbWUgYXJjaGl0ZWN0dXJlcy5dICBJZiBzbywgZG8g
+eW91IGd1YXJhbnRlZSB0aGF0IHRoZSBtZW1vcnkgaGFuZ2luZwo+ID4gb2ZmIGN0eC0+aGVhZGVy
+IGlzIGFsd2F5cyA0LWJ5dGUgYWxpZ25lZD8KPgo+IFlvdSdyZSByaWdodCwgY3R4LT5iYXNlLmhl
+YWRlcl9zaXplIGlzIHN1cHBvc2VkIHRvIGFsd2F5cyBiZSBhCj4gbXVsdGlwbGUgb2YgZm91ciBi
+eXRlcywgYnV0IEkgZG9uJ3QgYWN0dWFsbHkgY2hlY2sgZm9yIHRoYXQgYW55d2hlcmUuCj4gVGhl
+cmUgc2hvdWxkIGJlIGEgY2hlY2sgbGlrZSB0aGlzIGluIGZ3LWRldmljZS1jZGV2LmM6Cj4KPiAg
+IGlmIChyZXF1ZXN0LmhlYWRlcl9zaXplICYgMykKPiAgICAgcmV0dXJuIC1FSU5WQUw7CgpPb3Bz
+LCBJIHdhcyBsb29raW5nIGF0IGFuIG9sZGVyIHRyZWU7IHRoaXMgY2hlY2sgaXMgYWxyZWFkeSB0
+aGVyZSwKbGluZSA2ODIgaW4gZnctZGV2aWNlLWNkZXYuYy4KCktyaXN0aWFuCg==
 
 
