@@ -1,38 +1,71 @@
-Date: Wed, 11 Apr 2007 23:24:34 +0530
-From: Milind Arun Choudhary <milindchoudhary@gmail.com>
-Subject: [KJ][PATCH]SPIN_LOCK_UNLOCKED cleanup in
-Message-ID: <20070411175434.GA9110@arun.site>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Message-ID: <59ad55d30704110949x7bd26dder9e6f999b10354de7@mail.gmail.com>
+Date: Wed, 11 Apr 2007 12:49:39 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH 4/5] Do an agent reset on error recovery.
+In-Reply-To: <461C1D11.7070003@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <1176243080579-git-send-email-krh@redhat.com>
+	<11762430853030-git-send-email-krh@redhat.com>
+	<11762430863671-git-send-email-krh@redhat.com>
+	<11762430863077-git-send-email-krh@redhat.com>
+	<461C1D11.7070003@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
 Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: kernel-janitors@lists.osdl.org
-Cc: stefanr@s5r6.in-berlin.de, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, bcollins@debian.org, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-scsi@vger.kernel.org
 
-SPIN_LOCK_UNLOCKED cleanup,use DEFINE_SPINLOCK instead 
-
-Signed-off-by: Milind Arun Choudhary <milindchoudhary@gmail.com>
----
-
- ieee1394_transactions.c |    2 +-
- 1 files changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/drivers/ieee1394/ieee1394_transactions.c b/drivers/ieee1394/ieee1394_transactions.c
-index 0833fc9..8563077 100644
---- a/drivers/ieee1394/ieee1394_transactions.c
-+++ b/drivers/ieee1394/ieee1394_transactions.c
-@@ -32,7 +32,7 @@
- #ifndef HPSB_DEBUG_TLABELS
- static
- #endif
--spinlock_t hpsb_tlabel_lock = SPIN_LOCK_UNLOCKED;
-+DEFINE_SPINLOCK(hpsb_tlabel_lock);
- 
- static DECLARE_WAIT_QUEUE_HEAD(tlabel_wq);
- 
--- 
-Milind Arun Choudhary
-
+T24gNC8xMC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IChhZGRlZCBDYzogTFNNTCkKPgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+
+IEFsc28sIGltcGxlbWVudCB0aGUgLmVoX2hvc3RfcmVzZXRfaGFuZGxlciBjYWxsYmFjayBpbnN0
+ZWFkIG9mCj4gPiAuZWhfYWJvcnRfaGFuZGxlciBzaW5jZSB0aGF0J3Mgd2hhdCB3ZSdyZSBhY3R1
+YWxseSBkb2luZy4KPgo+IFlvdSByZXNldCB0aGUgdGFyZ2V0IHBvcnQgKG9yIHNwZWNpZmljYWxs
+eSwgdGhlIGZldGNoIGFnZW50IGFjdGluZyBvbgo+IHRoYXQgdGFyZ2V0IHBvcnQpLiAgQnV0IHRo
+ZSAuZWhfaG9zdF9yZXNldF9oYW5kbGVyIGlzIHRvICJhc2sgW3RoZV0gaG9zdAo+IGFkYXB0ZXIg
+dG8gcmVzZXQgaXRzZWxmIi4gT3IgaW4gdGhlIHdvcmRzIG9mIHNjc2lfbWlkX2xvd19hcGkudHh0
+Ogo+ICAgIGVoX2Fib3J0X2hhbmRsZXIgLSBhYm9ydCBnaXZlbiBjb21tYW5kCj4gICAgZWhfYnVz
+X3Jlc2V0X2hhbmRsZXIgLSBpc3N1ZSBTQ1NJIGJ1cyByZXNldAo+ICAgIGVoX2RldmljZV9yZXNl
+dF9oYW5kbGVyIC0gaXNzdWUgU0NTSSBkZXZpY2UgcmVzZXQKPiAgICBlaF9ob3N0X3Jlc2V0X2hh
+bmRsZXIgLSByZXNldCBob3N0IChob3N0IGJ1cyBhZGFwdGVyKQoKWWVhaCwgYW5kIGFzIEkgdW5k
+ZXJzdGFuZCBpdCwgaWRlYWxseSB5b3UgaW1wbGVtZW50IHRoZSBtb3N0IHNwZWNpZmljCmNhbmNl
+bGxhdGlvbiBjYWxsYmFjaywgaS5lLiBpZiB5b3VyIGNvbnRyb2xsZXIgY2FuIGNhbmNlbCBhIHNw
+ZWNpZmljCmNvbW1hbmQgdGhlIFNDU0kgc3RhY2sgd2lsbCB1c2UgdGhhdCwgYnV0IGZhbGwgYmFj
+ayB0byBtb3JlIGFuZCBtb3JlCmJyb2FkIGNhbmNlbCBmdW5jdGlvbnMuCgpUaGUgcmVhc29uIEkg
+bWFkZSB0aGlzIGNoYW5nZSB3YXMgdGhhdCBJIHdhcyBsb29raW5nIGF0IHNicDIuYywgYXQgdGhl
+CndheSBpdCBoYW5kbGVzIGNhbmNlbGxhdGlvbiBsb29rcyB3cm9uZyB0byBtZS4gIEl0IGltcGxl
+bWVudHMgYm90aAphYm9ydF9oYW5kbGVyIGFuZCBkZXZpY2VfcmVzZXQsIGJ1dCB0aGUgb25seSBj
+b21tYW5kIGl0IHNlbmRzIHRvIHRoZQpkZXZpY2UgaW4gZWl0aGVyIGNhc2UgaXQgYW4gYWdlbnQg
+cmVzZXQuICBBcyBJIHVuZGVyc3RhbmQgdGhlIFNDU0kKZXJyb3IgaGFuZGxpbmcsIHRoZSBkZXZp
+Y2VfcmVzZXQgaXMgb25seSBjYWxsZWQgaWYgYWJvcnRfaGFuZGxlciBmYWlscwp0byBhYm9ydCB0
+aGUgY29tbWFuZC4gIFdoYXQncyBhbiBleHRyYSBhZ2VudCByZXNldCBnb2luZyB0byBkbyB0aGVu
+PwpBbmQgdGhlIHNicDIuYyBhYm9ydF9oYW5kbGVyIGFsd2F5cyByZXR1cm5zIFNVQ0NFU1MsIGJ0
+dy4KClNvIHVubGVzcyB3ZSB3YW50IHRvIGltcGxlbWVudCAiYWJvcnQgdGFzayIgKGZpbmVyIGdy
+YWluZWQpIG9yIHRhcmdldApyZXNldC93cml0ZSBSRVNFVF9TVEFSVCB0byBTVEFURV9TRVQgKGNv
+YXJzZXIgZ3JhaW5lZCkgaXQgZG9lc24ndCBtYWtlCnNlbnNlIHRvIGhhdmUgbW9yZSB0aGFuIG9u
+ZSBlcnJvciBoYW5kbGVyIGNhbGxiYWNrLiAgIEFuZCBzaW5jZSB3ZQpoYXZlIG9uZSBTQ1NJIGhv
+c3QgcGVyIGZldGNoIGFnZW50LCBpdCBkb2Vzbid0IG1ha2UgbXVjaCBvZiBhCmRpZmZlcmVuY2Ug
+d2hpY2ggZXJyb3IgaGFuZGxlciB3ZSBpbXBsZW1lbnQuCgo+IFRoZSBjbG9zZXN0IGNvbmNlcHQg
+dG8gImhvc3QgYnVzIGFkcGF0ZXJzIiBpbiBTQlAtMiBhcmUgaW5pdGlhdG9yIHBvcnRzLAo+IGFu
+ZCB0aGVyZSBpcyBubyBub3Rpb24gb2YgcmVzZXR0aW5nIGFuIFNCUC0yIGluaXRpYXRvciBwb3J0
+LgoKQ291bGQgYSBmZXRjaCBhZ2VudCBub3QgYmUgdmlld2VkIGFzIGEgaG9zdCBidXMgYWRhcHRl
+cj8gIFRoZSB3YXkgSQpzZWUgaXQgaXMgdGhhdCBpdCBoYXMgYSBzZXQgb2YgcmVnaXN0ZXJzIHRo
+YXQgYXJlIGF2YWlsYWJsZSB0byB0aGUgQ1BVCnRocm91Z2ggc29tZSBidXMuICBJbiB0aGlzIGNh
+c2UgdGhlIGJ1cyBpcyBJRUVFMTM5NCBidXQgaXQgY291bGQgYmUKdGhlIFBDSSBidXMuCgo+IEJ1
+dCB0aGVvcmV0aWMgc2VtYW50aWNzIGFzaWRlOiAgQ2hlY2sgZHJpdmVycy9zY3NpL3Njc2lfZXJy
+b3IuYyBmb3Igd2hhdAo+IGNvbWVzIGFmdGVyIG9uZSBvciBhbm90aGVyIGhvc3R0LT5laF8gaGFu
+ZGxlciB3YXMgY2FsbGVkLiAgRG8geW91IHdhbnQKPiB0aGUgc3Vic2VxdWVudCBjYWxsIHRvIHNj
+c2lfcmVwb3J0X2J1c19yZXNldCgpPyAgUHJvYmFibHkgbm90LiAgQnV0Cj4gcGVyaGFwcyB5b3Ug
+d2FudCB3aGF0IGNvbWVzIGFmdGVyIGhvc3R0LT5laF9kZXZpY2VfcmVzZXRfaGFuZGxlciB3YXMg
+Y2FsbGVkLgoKVGhpcyBpcyB0aGUgY2FsbCBjaGFpbjoKCiAgICAgICAgaWYgKF9fc2NzaV90cnlf
+dG9fYWJvcnRfY21kKHNjbWQpICE9IFNVQ0NFU1MpCiAgICAgICAgICAgICAgICBpZiAoc2NzaV90
+cnlfYnVzX2RldmljZV9yZXNldChzY21kKSAhPSBTVUNDRVNTKQogICAgICAgICAgICAgICAgICAg
+ICAgICBpZiAoc2NzaV90cnlfYnVzX3Jlc2V0KHNjbWQpICE9IFNVQ0NFU1MpCiAgICAgICAgICAg
+ICAgICAgICAgICAgICAgICAgICBzY3NpX3RyeV9ob3N0X3Jlc2V0KHNjbWQpOwoKV2UgZG9uJ3Qg
+c3VwcG9ydCBhYm9ydGluZyBpbmRpdmlkdWFsIGNvbW1hbmRzIG9yIGluZGl2aWR1YWwgTFVOcywg
+YW5kCndlJ3JlIG5vdCBkb2luZyBhIFNDU0kgYnVzIHJlc2V0Li4uIEkgZHVubm8sIEkgdGhpbmsg
+dGhlIGhvc3QgcmVzZXQKc2VlbXMgYXBwcm9wcmlhdGUsIGJ1dCBJIGRvbid0IHJlYWxseSBrbm93
+IG11Y2ggYWJvdXQgU0NTSSA6KQoKY2hlZXJzLApLcmlzdGlhbgo=
 
 
