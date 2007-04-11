@@ -1,45 +1,36 @@
-Message-ID: <59ad55d30704111409o5424db4el6e7dc8ab5aeb7bcd@mail.gmail.com>
-Date: Wed, 11 Apr 2007 17:09:34 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 1/5] Byteswap iso header so all headers are presented as
-	be32.
-In-Reply-To: <461D4C2C.3090307@s5r6.in-berlin.de>
+Message-ID: <461D4D9B.3020704@s5r6.in-berlin.de>
+Date: Wed, 11 Apr 2007 23:05:31 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
+Subject: Re: [PATCH 5/5] Only free ORBs that completed the initial transaction.
 References: <1176243080579-git-send-email-krh@redhat.com>
-	<461D4C2C.3090307@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+	<11762430853030-git-send-email-krh@redhat.com>
+	<11762430863671-git-send-email-krh@redhat.com>
+	<11762430863077-git-send-email-krh@redhat.com>
+	<1176243087339-git-send-email-krh@redhat.com>
+In-Reply-To: <1176243087339-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-T24gNC8xMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IC0tLSBhL2RyaXZlcnMvZmlyZXdp
-cmUvZnctb2hjaS5jCj4gPiArKysgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+ID4gQEAg
-LTEyNTcsNyArMTI1NywxMyBAQCBzdGF0aWMgaW50IGhhbmRsZV9pcl9kdWFsYnVmZmVyX3BhY2tl
-dChzdHJ1Y3QgY29udGV4dCAqY29udGV4dCwKPiA+ICAgICAgIHAgPSBkYiArIDE7Cj4gPiAgICAg
-ICBlbmQgPSBwICsgaGVhZGVyX2xlbmd0aDsKPiA+ICAgICAgIHdoaWxlIChwIDwgZW5kICYmIGkg
-KyBjdHgtPmJhc2UuaGVhZGVyX3NpemUgPD0gUEFHRV9TSVpFKSB7Cj4gPiAtICAgICAgICAgICAg
-IG1lbWNweShjdHgtPmhlYWRlciArIGksIHAgKyA0LCBjdHgtPmJhc2UuaGVhZGVyX3NpemUpOwo+
-ID4gKyAgICAgICAgICAgICAvKiBUaGUgaXNvIGhlYWRlciBpcyBieXRlc3dhcHBlZCB0byBsaXR0
-bGUgZW5kaWFuIGJ5Cj4gPiArICAgICAgICAgICAgICAqIHRoZSBjb250cm9sbGVyLCBidXQgdGhl
-IHJlbWFpbmluZyBoZWFkZXIgcXVhZGxldHMKPiA+ICsgICAgICAgICAgICAgICogYXJlIGJpZyBl
-bmRpYW4uICBXZSB3YW50IHRvIHByZXNlbnQgYWxsIHRoZSBoZWFkZXJzCj4gPiArICAgICAgICAg
-ICAgICAqIGFzIGJpZyBlbmRpYW4sIHNvIHdlIGhhdmUgdG8gc3dhcCB0aGUgZmlyc3QKPiA+ICsg
-ICAgICAgICAgICAgICogcXVhZGxldC4gKi8KPiA+ICsgICAgICAgICAgICAgKih1MzIgKikgKGN0
-eC0+aGVhZGVyICsgaSkgPSBfX3N3YWIzMigqKHUzMiAqKSAocCArIDQpKTsKPgo+IGN0eC0+aGVh
-ZGVyIGFuZCB0aHVzIGN0eC0+aGVhZGVyICsgaSBpcyBqdXN0IGEgdm9pZCAqLCB0aGVyZWZvcmUg
-cGVyIHNlCj4gdW5hbGlnbmVkLiAgV291bGRuJ3QgKih1MzIgKilhZGRyZXNzIHJlcXVpcmUgYSA0
-LWJ5dGUgYWxpZ25lZCBhZGRyZXNzIG9uCj4gc29tZSBhcmNoaXRlY3R1cmVzPyAgW0F0IGxlYXN0
-ICoodTY0ICopIHJlcXVpcmVzIDgtYnl0ZSBhbGlnbm1lbnQgb24KPiBzb21lIGFyY2hpdGVjdHVy
-ZXMuXSAgSWYgc28sIGRvIHlvdSBndWFyYW50ZWUgdGhhdCB0aGUgbWVtb3J5IGhhbmdpbmcKPiBv
-ZmYgY3R4LT5oZWFkZXIgaXMgYWx3YXlzIDQtYnl0ZSBhbGlnbmVkPwoKWW91J3JlIHJpZ2h0LCBj
-dHgtPmJhc2UuaGVhZGVyX3NpemUgaXMgc3VwcG9zZWQgdG8gYWx3YXlzIGJlIGEKbXVsdGlwbGUg
-b2YgZm91ciBieXRlcywgYnV0IEkgZG9uJ3QgYWN0dWFsbHkgY2hlY2sgZm9yIHRoYXQgYW55d2hl
-cmUuClRoZXJlIHNob3VsZCBiZSBhIGNoZWNrIGxpa2UgdGhpcyBpbiBmdy1kZXZpY2UtY2Rldi5j
-OgoKICBpZiAocmVxdWVzdC5oZWFkZXJfc2l6ZSAmIDMpCiAgICByZXR1cm4gLUVJTlZBTDsKCnRo
-YW5rcywKS3Jpc3RpYW4K
+Kristian Høgsberg wrote:
+> In some situations we can receive the ORB status write before we
+> have received the ORB pointer write response.  When this happens,
+> we assume that the fw_transaction is finished and free the ORB
+> struct containing the fw_transaction.
+> 
+> This fix make the status write logic only accept status writes
+> for ORBs where the initial ORB pointer write transaction finished.
+
+Do you mean a target could send status before the ORB pointer write
+response?  Or do you mean that the driver could get them in a different
+order than they went in in hardware?
+-- 
+Stefan Richter
+-=====-=-=== -=-- -=-==
+http://arcgraph.de/sr/
+
 
 
