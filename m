@@ -1,130 +1,95 @@
-Message-ID: <461D45B6.60807@s5r6.in-berlin.de>
-Date: Wed, 11 Apr 2007 22:31:50 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30704111145p472282ew612646dcb6927c13@mail.gmail.com>
+Date: Wed, 11 Apr 2007 14:45:30 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH 4/5] Do an agent reset on error recovery.
-References: <1176243080579-git-send-email-krh@redhat.com>	
-	<11762430853030-git-send-email-krh@redhat.com>	
-	<11762430863671-git-send-email-krh@redhat.com>	
-	<11762430863077-git-send-email-krh@redhat.com>	
-	<461C1D11.7070003@s5r6.in-berlin.de>	
-	<59ad55d30704110949x7bd26dder9e6f999b10354de7@mail.gmail.com>	
+In-Reply-To: <461D2491.1010806@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <1176243080579-git-send-email-krh@redhat.com>
+	<11762430853030-git-send-email-krh@redhat.com>
+	<11762430863671-git-send-email-krh@redhat.com>
+	<11762430863077-git-send-email-krh@redhat.com>
+	<461C1D11.7070003@s5r6.in-berlin.de>
+	<59ad55d30704110949x7bd26dder9e6f999b10354de7@mail.gmail.com>
 	<461D2491.1010806@s5r6.in-berlin.de>
-	<59ad55d30704111145p472282ew612646dcb6927c13@mail.gmail.com>
-In-Reply-To: <59ad55d30704111145p472282ew612646dcb6927c13@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-scsi@vger.kernel.org
 
-Kristian Høgsberg wrote:
-> On 4/11/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Forget the "host bus adapters" which are mentioned in Linux SCSI core.
->> What are meant there are cards which connect SCSI Parallel Interconnect
->> with a local bus.
-> 
-> Or maybe more generally bridge chipsets that connect SCSI Parallel
-> interconnect with a non-SCSI, but not necessarily local, bus (PCI or
-> IEEE1394)?
-
-No. Those "host bus adapters" are "initiator-internal bus to SPI adapter
-cards".  They have little to nothing to do with the various non-SPI
-incarnations of the SCSI Architecture Model.
-
->> The target's fetch agents are _not_ elements between the SCSI
->> interconnect and a local bus, like "host bus adapters" are.
-> 
-> Why not though?  I mean, IEEE1394 isn't a local bus, but other than
-> that the architechture looks a lot like the PCI adaptor case.
-
-The SBP-2 fetch agent is an target-side element at the transport level.
- It is neither part of the initiator, nor does it implement
-functionality at the interconnect level.
-
->> One scsi_device maps to one SBP-2 Logical Unit (LU).  SBP-2 always
->> deals only with individual LUs, except that a target's configuration ROM
->> is first examined as a whole to discover LUs.
-> 
-> Yeah, and that's broken.  sbp2.c adds two scsi_hosts for each lun
-> found but they both try to access the same fetch agent registers.
-> There's no way that can work.
-
-I don't follow you.
-  - It's correct to instantiate one scsi_device for each SCSI Logical
-    Unit.
-  - sbp2 instantiates one Scsi_Host for each scsi_device.  That's
-    awkward but not incorrect.  (The target dosn't know, initiator-side
-    side command set layer doesn't care, and initiator-side application
-    clients have to put up with it.  For the latter, it would be nice if
-    Scsi_Host had a well-defined meaning for all transports, e.g. the
-    meaning of a SCSI Initiator Port.  But it doesn't.)
-  - sbp2 logs in to each SCSI Logical Unit separately, and talks to the
-    command block agent CSRs it is pointed to by the respective login
-    responses.  (By necessity, each LU has a separate area of command
-    block agent registers.)
-What's wrong with that?
-
-I have a dual LU SBP-2 to IDE bridge which is fully supported by sbp2. I
-haven't checked though if it poses as a node with one SCSI target with
-two LUs, or as a node with two SCSI targets with one LU each.  It does
-contain only a single 1394 link and IDE controller though.
-
-(BTW, I'm saying LU all the time because LUN means Logical Unit Number
-and is merely something used to identify a LU.)
-
-> In fw-sbp2.c I just don't support that
-> yet (I have no devices that have that configuration), but I want to
-> add both LUNs to the same scsi_host, because that's the only thing
-> that can work.
-
-No, it's doesn't make a difference if LUs of the same target hang on
-different instances of Scsi_Host, except that application clients can't
-figure out in a transport-agnostic way that the LUs belong to the same
-target.  But to correct that, (1.) all LUs of the same target have to be
-added to the same scsi_target or whatever Linux SCSI core artifact is
-meant to represent a target, or/and (2.) SAM compliant target
-identifiers etc. had to be supported by the Linux SCSI core.
-
-> SBP-2 (the protocol) has a task management request for resetting a LUN
-> which could be used for device_reset in this situation.
-
-Yes; we should look into whether that's useful together with more than
-one implemented level of .eh callbacks.  What we have so far only issues
-ABORT TASK SET; what we could add is LOGICAL UNIT RESET (but SBP-2
-targets are not required to support that) and TARGET RESET (which would
-be the bigger hammer onto all LUs of a target).  The Linux SCSI core
-however doesn't support the notion of task management functions; it's up
-to implementers of transport layer drivers to figure out which TMF to do
-when.
-
-LOGICAL UNIT RESET does not look appropriate for
-scsi_try_bus_device_reset though, because LOGICAL UNIT RESET will not
-cause a unit attention condition for the initiator who requested the reset.
-
-...
->> _device_reset comes close to a fetch agent reset;
-
-Or rather not, because expecting_cc_ua should apparently be left off
-after a fetch agent reset.
-
->> but as I said I'm not
->> sure about the rest which happens in scsi_try_bus_device_reset if
->> hostt->eh_device_reset_handler(scmd) == SUCCESS.
-
-(I meant I'm not sure about what scsi_error.c does, and I still am not
-sure. :-)
-
-> Well, fetch agent resets all the LUNs controlled by the fetch agents,
-> and thus has a broader scope than just device_reset.
-
-That would be true for a TARGET RESET, but not for any of the other
-TMFs.  Particularly, fetch agent reset affects the state of only one LU;
-the one to which the command block agent registers belong to.
--- 
-Stefan Richter
--=====-=-=== -=-- -=-==
-http://arcgraph.de/sr/
-
+T24gNC8xMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKLi4uCj4gPj4gVGhlIGNsb3Nlc3QgY29u
+Y2VwdCB0byAiaG9zdCBidXMgYWRwYXRlcnMiIGluIFNCUC0yIGFyZSBpbml0aWF0b3IgcG9ydHMs
+Cj4gPj4gYW5kIHRoZXJlIGlzIG5vIG5vdGlvbiBvZiByZXNldHRpbmcgYW4gU0JQLTIgaW5pdGlh
+dG9yIHBvcnQuCj4gPgo+ID4gQ291bGQgYSBmZXRjaCBhZ2VudCBub3QgYmUgdmlld2VkIGFzIGEg
+aG9zdCBidXMgYWRhcHRlcj8gIFRoZSB3YXkgSQo+ID4gc2VlIGl0IGlzIHRoYXQgaXQgaGFzIGEg
+c2V0IG9mIHJlZ2lzdGVycyB0aGF0IGFyZSBhdmFpbGFibGUgdG8gdGhlIENQVQo+ID4gdGhyb3Vn
+aCBzb21lIGJ1cy4gIEluIHRoaXMgY2FzZSB0aGUgYnVzIGlzIElFRUUxMzk0IGJ1dCBpdCBjb3Vs
+ZCBiZQo+ID4gdGhlIFBDSSBidXMuCj4KPiBGb3JnZXQgdGhlICJob3N0IGJ1cyBhZGFwdGVycyIg
+d2hpY2ggYXJlIG1lbnRpb25lZCBpbiBMaW51eCBTQ1NJIGNvcmUuCj4gV2hhdCBhcmUgbWVhbnQg
+dGhlcmUgYXJlIGNhcmRzIHdoaWNoIGNvbm5lY3QgU0NTSSBQYXJhbGxlbCBJbnRlcmNvbm5lY3QK
+PiB3aXRoIGEgbG9jYWwgYnVzLgoKT3IgbWF5YmUgbW9yZSBnZW5lcmFsbHkgYnJpZGdlIGNoaXBz
+ZXRzIHRoYXQgY29ubmVjdCBTQ1NJIFBhcmFsbGVsCmludGVyY29ubmVjdCB3aXRoIGEgbm9uLVND
+U0ksIGJ1dCBub3QgbmVjZXNzYXJpbHkgbG9jYWwsIGJ1cyAoUENJIG9yCklFRUUxMzk0KT8KCj4g
+VGhlIHN0dWZmIHRoYXQgTGludXggU0NTSSBjb3JlIGRvZXMgd2l0aCBpdHMgImhvc3QKPiBidXMg
+YWRhcHRlcnMiIGlzIHN0dWZmIGZvciBTUEkgZHJpdmVycy4gIEl0J3MgaW4gdGhlIExpbnV4IFND
+U0kgY29yZSBub3QKPiBiZWNhdXNlIGl0IGJlbG9uZ3MgdGhlcmUgYnV0IGJlY2F1c2Ugbm9ib2R5
+IHRvb2sgaXQgb3V0IG9mIHRoZXJlLiAgVGhlCj4gb3RoZXIgdHJhbnNwb3J0IGRyaXZlcnMgYmVz
+aWRlcyBTUEkgZHJpdmVycyB0YWtlIHdoYXQgTGludXggU0NTSSBjb3JlJ3MKPiBsb3ctbGV2ZWwg
+QVBJIG9mZmVycyB0aGVtIGFuZCBkZWFsIHdpdGggaXQgb25lIHdheSBvciBhbm90aGVyLgo+Cj4g
+VGhlIFNCUC0yIGZldGNoIGFnZW50IGlzIHBhcnQgb2YgdGhlIHRhcmdldC4gIFRhbGtpbmcgdG8g
+aXQgYnkgbWVhbnMgb2YKPiBpdHMgcmVnaXN0ZXJzIGFuZCB0aGUgaW5pdGlhdG9yJ3Mgc3RhdHVz
+IEZJRk8gaXMgcGFydCBvZiBhbiB0cmFuc3BvcnQKPiBkcml2ZXIgb24gaW5pdGlhdG9yIHNpZGUu
+ICBXZSB0YWxrIHRvIHRoZSBmZXRjaCBhZ2VudCB2aWEgdGhlIFNDU0kKPiBpbnRlcmNvbm5lY3Qs
+IHdoaWNoIGlzIHRoZSBJRUVFIDEzOTQgU2VyaWFsIEJ1cy4KPgo+IFRoZSB0YXJnZXQncyBmZXRj
+aCBhZ2VudHMgYXJlIF9ub3RfIGVsZW1lbnRzIGJldHdlZW4gdGhlIFNDU0kKPiBpbnRlcmNvbm5l
+Y3QgYW5kIGEgbG9jYWwgYnVzLCBsaWtlICJob3N0IGJ1cyBhZGFwdGVycyIgYXJlLgoKV2h5IG5v
+dCB0aG91Z2g/ICBJIG1lYW4sIElFRUUxMzk0IGlzbid0IGEgbG9jYWwgYnVzLCBidXQgb3RoZXIg
+dGhhbgp0aGF0IHRoZSBhcmNoaXRlY2h0dXJlIGxvb2tzIGEgbG90IGxpa2UgdGhlIFBDSSBhZGFw
+dG9yIGNhc2UuCgo+ID4+IEJ1dCB0aGVvcmV0aWMgc2VtYW50aWNzIGFzaWRlOiAgQ2hlY2sgZHJp
+dmVycy9zY3NpL3Njc2lfZXJyb3IuYyBmb3Igd2hhdAo+ID4+IGNvbWVzIGFmdGVyIG9uZSBvciBh
+bm90aGVyIGhvc3R0LT5laF8gaGFuZGxlciB3YXMgY2FsbGVkLiAgRG8geW91IHdhbnQKPiA+PiB0
+aGUgc3Vic2VxdWVudCBjYWxsIHRvIHNjc2lfcmVwb3J0X2J1c19yZXNldCgpPyAgUHJvYmFibHkg
+bm90LiAgQnV0Cj4gPj4gcGVyaGFwcyB5b3Ugd2FudCB3aGF0IGNvbWVzIGFmdGVyIGhvc3R0LT5l
+aF9kZXZpY2VfcmVzZXRfaGFuZGxlciB3YXMgY2FsbGVkLgo+ID4KPiA+IFRoaXMgaXMgdGhlIGNh
+bGwgY2hhaW46Cj4gPgo+ID4gICAgICAgICBpZiAoX19zY3NpX3RyeV90b19hYm9ydF9jbWQoc2Nt
+ZCkgIT0gU1VDQ0VTUykKPiA+ICAgICAgICAgICAgICAgICBpZiAoc2NzaV90cnlfYnVzX2Rldmlj
+ZV9yZXNldChzY21kKSAhPSBTVUNDRVNTKQo+ID4gICAgICAgICAgICAgICAgICAgICAgICAgaWYg
+KHNjc2lfdHJ5X2J1c19yZXNldChzY21kKSAhPSBTVUNDRVNTKQo+ID4gICAgICAgICAgICAgICAg
+ICAgICAgICAgICAgICAgIHNjc2lfdHJ5X2hvc3RfcmVzZXQoc2NtZCk7Cj4KPiBZZXMsIGFuZCB0
+aGVzZSBzdGFnZXMgZG8gZGlmZmVyZW50IHRoaW5ncy4KCk9oIHJpZ2h0Li4uIHllYWgsIHRoZXJl
+IGFyZSBzdWJ0bGUgZGlmZmVyZW5jZXMgaW4gcmVjb3ZlcnkgZGVwZW5kaW5nCm9uIHdoaWNoIG9m
+IHRoZSBlcnJvciBoYW5kbGVycyBzdWNjZWVkLgoKPiA+IFdlIGRvbid0IHN1cHBvcnQgYWJvcnRp
+bmcgaW5kaXZpZHVhbCBjb21tYW5kcwo+Cj4gQ29ycmVjdC4KPgo+ID4gb3IgaW5kaXZpZHVhbCBM
+VU5zLAo+Cj4gTm8uIE9uZSBzY3NpX2RldmljZSBtYXBzIHRvIG9uZSBTQlAtMiBMb2dpY2FsIFVu
+aXQgKExVKS4gIFNCUC0yIGFsd2F5cwo+IGRlYWxzIG9ubHkgd2l0aCBpbmRpdmlkdWFsIExVcywg
+ZXhjZXB0IHRoYXQgYSB0YXJnZXQncyBjb25maWd1cmF0aW9uIFJPTQo+IGlzIGZpcnN0IGV4YW1p
+bmVkIGFzIGEgd2hvbGUgdG8gZGlzY292ZXIgTFVzLgoKWWVhaCwgYW5kIHRoYXQncyBicm9rZW4u
+ICBzYnAyLmMgYWRkcyB0d28gc2NzaV9ob3N0cyBmb3IgZWFjaCBsdW4KZm91bmQgYnV0IHRoZXkg
+Ym90aCB0cnkgdG8gYWNjZXNzIHRoZSBzYW1lIGZldGNoIGFnZW50IHJlZ2lzdGVycy4KVGhlcmUn
+cyBubyB3YXkgdGhhdCBjYW4gd29yay4gIEluIGZ3LXNicDIuYyBJIGp1c3QgZG9uJ3Qgc3VwcG9y
+dCB0aGF0CnlldCAoSSBoYXZlIG5vIGRldmljZXMgdGhhdCBoYXZlIHRoYXQgY29uZmlndXJhdGlv
+biksIGJ1dCBJIHdhbnQgdG8KYWRkIGJvdGggTFVOcyB0byB0aGUgc2FtZSBzY3NpX2hvc3QsIGJl
+Y2F1c2UgdGhhdCdzIHRoZSBvbmx5IHRoaW5nCnRoYXQgY2FuIHdvcmsuCgpTQlAtMiAodGhlIHBy
+b3RvY29sKSBoYXMgYSB0YXNrIG1hbmFnZW1lbnQgcmVxdWVzdCBmb3IgcmVzZXR0aW5nIGEgTFVO
+CndoaWNoIGNvdWxkIGJlIHVzZWQgZm9yIGRldmljZV9yZXNldCBpbiB0aGlzIHNpdHVhdGlvbi4K
+Cj4gPiBhbmQgd2UncmUgbm90IGRvaW5nIGEgU0NTSSBidXMgcmVzZXQuLi4KPgo+IENvcnJlY3Qs
+IGJlY2F1c2UgYSAiU0NTSSBidXMgcmVzZXQiIGlzIHNvbWV0aGluZyBzcGVjaWZpYyB0byBTQ1NJ
+Cj4gUGFyYWxsZWwgSW50ZXJjb25uZWN0LiAgVGhlIHRlcm0gIlNDU0kgYnVzIHJlc2V0IiBpbXBs
+aWVzICJTQ1NJIGJ1cyIgPT0KPiBTQ1NJIFBhcmFsbGVsIEludGVyY29ubmVjdC4KPgo+IFNvbWUg
+b3RoZXIgaW50ZXJjb25uZWN0cywgZm9yIGV4YW1wbGUgdGhlIFNlcmlhbCBCdXMsIGRlZmluZSBi
+dXMgcmVzZXRzCj4gdG9vLiAgSG93ZXZlciwgc3VjaCBidXMgcmVzZXRzIHBsYXkgZW50aXJlbHkg
+ZGlmZmVyZW50IHJvbGVzIGZvciB0aGUKPiBkaWZmZXJlbnQgdHJhbnNwb3J0IHByb3RvY29scy4K
+Cll1cCwgZGlmZmVyZW50IGJ1c2VzLCBkaWZmZXJlbnQgdHlwZXMgb2YgcmVzZXRzLgoKPiA+IEkg
+ZHVubm8sIEkgdGhpbmsgdGhlIGhvc3QgcmVzZXQgc2VlbXMgYXBwcm9wcmlhdGUsIGJ1dCBJIGRv
+bid0IHJlYWxseQo+ID4ga25vdyBtdWNoIGFib3V0IFNDU0kgOikKPgo+IF9kZXZpY2VfcmVzZXQg
+Y29tZXMgY2xvc2UgdG8gYSBmZXRjaCBhZ2VudCByZXNldDsgYnV0IGFzIEkgc2FpZCBJJ20gbm90
+Cj4gc3VyZSBhYm91dCB0aGUgcmVzdCB3aGljaCBoYXBwZW5zIGluIHNjc2lfdHJ5X2J1c19kZXZp
+Y2VfcmVzZXQgaWYKPiBob3N0dC0+ZWhfZGV2aWNlX3Jlc2V0X2hhbmRsZXIoc2NtZCkgPT0gU1VD
+Q0VTUy4KCldlbGwsIGZldGNoIGFnZW50IHJlc2V0cyBhbGwgdGhlIExVTnMgY29udHJvbGxlZCBi
+eSB0aGUgZmV0Y2ggYWdlbnRzLAphbmQgdGh1cyBoYXMgYSBicm9hZGVyIHNjb3BlIHRoYW4ganVz
+dCBkZXZpY2VfcmVzZXQuCgpjaGVlcnMsCktyaXN0aWFuCg==
 
 
