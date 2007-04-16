@@ -1,165 +1,47 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Don't use subsystem rwsem, it's going away.
-Date: Tue, 17 Apr 2007 11:51:57 -0400
-Message-Id: <1176825117593-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <4623C47C.7060108@s5r6.in-berlin.de>
+Date: Mon, 16 Apr 2007 20:46:20 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: 2.6.20.7/sbp2 Cannot suspend to disk
+References: <3aa654a40704151734pc941680m74a29700ed9fb88b@mail.gmail.com>
+In-Reply-To: <3aa654a40704151734pc941680m74a29700ed9fb88b@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Avuton Olrich <avuton@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <bcollins@debian.org>
 
+Avuton Olrich wrote:
+> Just for information, I got the following when trying to suspend after
+> hooking up my drive.
 
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
----
- drivers/firewire/fw-card.c   |   18 ++++++++++--------
- drivers/firewire/fw-device.c |   17 +++++++++--------
- 2 files changed, 19 insertions(+), 16 deletions(-)
+That's a pity.  I hoped to have the 1394 subsystem's suspend/resume
+issues fixed in Linux 2.6.21-rc1, but I tested the respective updates
+only with APM-driven suspend to RAM, not with any other suspend method,
+and only briefly on top of Linux 2.6.19, and not with any other upper
+layer driver than sbp2.  The old test machine is back to its usual duty
+as dust catcher but I plan to set up a newer machine for this kind of
+tests RSN.
 
-diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
-index 3eb0655..a2de680 100644
---- a/drivers/firewire/fw-card.c
-+++ b/drivers/firewire/fw-card.c
-@@ -22,6 +22,7 @@
- #include <linux/module.h>
- #include <linux/errno.h>
- #include <linux/device.h>
-+#include <linux/rwsem.h>
- #include "fw-transaction.h"
- #include "fw-topology.h"
- #include "fw-device.h"
-@@ -49,6 +50,7 @@ crc16_itu_t(const u32 *buffer, size_t length)
- 	return crc;
- }
- 
-+static DECLARE_RWSEM(card_rwsem);
- static LIST_HEAD(card_list);
- 
- static LIST_HEAD(descriptor_list);
-@@ -162,7 +164,7 @@ fw_core_add_descriptor (struct fw_descriptor *desc)
- 	if (i != desc->length)
- 		return -EINVAL;
- 
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&card_rwsem);
- 
- 	list_add_tail (&desc->link, &descriptor_list);
- 	descriptor_count++;
-@@ -170,7 +172,7 @@ fw_core_add_descriptor (struct fw_descriptor *desc)
- 		descriptor_count++;
- 	update_config_roms();
- 
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&card_rwsem);
- 
- 	return 0;
- }
-@@ -179,7 +181,7 @@ EXPORT_SYMBOL(fw_core_add_descriptor);
- void
- fw_core_remove_descriptor (struct fw_descriptor *desc)
- {
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&card_rwsem);
- 
- 	list_del(&desc->link);
- 	descriptor_count--;
-@@ -187,7 +189,7 @@ fw_core_remove_descriptor (struct fw_descriptor *desc)
- 		descriptor_count--;
- 	update_config_roms();
- 
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&card_rwsem);
- }
- EXPORT_SYMBOL(fw_core_remove_descriptor);
- 
-@@ -404,10 +406,10 @@ fw_card_add(struct fw_card *card,
- 	 * drops it when the driver calls fw_core_remove_card. */
- 	fw_card_get(card);
- 
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&card_rwsem);
- 	config_rom = generate_config_rom (card, &length);
- 	list_add_tail(&card->link, &card_list);
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&card_rwsem);
- 
- 	return card->driver->enable(card, config_rom, length);
- }
-@@ -487,9 +489,9 @@ fw_core_remove_card(struct fw_card *card)
- 				     PHY_LINK_ACTIVE | PHY_CONTENDER, 0);
- 	fw_core_initiate_bus_reset(card, 1);
- 
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&card_rwsem);
- 	list_del(&card->link);
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&card_rwsem);
- 
- 	/* Set up the dummy driver. */
- 	card->driver = &dummy_driver;
-diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
-index 7197657..7503b8d 100644
---- a/drivers/firewire/fw-device.c
-+++ b/drivers/firewire/fw-device.c
-@@ -550,6 +550,7 @@ static int shutdown_unit(struct device *device, void *data)
- 	return 0;
- }
- 
-+static DECLARE_RWSEM(idr_rwsem);
- static DEFINE_IDR(fw_device_idr);
- int fw_cdev_major;
- 
-@@ -557,9 +558,9 @@ struct fw_device *fw_device_from_devt(dev_t devt)
- {
- 	struct fw_device *device;
- 
--	down_read(&fw_bus_type.subsys.rwsem);
-+	down_read(&idr_rwsem);
- 	device = idr_find(&fw_device_idr, MINOR(devt));
--	up_read(&fw_bus_type.subsys.rwsem);
-+	up_read(&idr_rwsem);
- 
- 	return device;
- }
-@@ -570,9 +571,9 @@ static void fw_device_shutdown(struct work_struct *work)
- 		container_of(work, struct fw_device, work.work);
- 	int minor = MINOR(device->device.devt);
- 
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&idr_rwsem);
- 	idr_remove(&fw_device_idr, minor);
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&idr_rwsem);
- 
- 	fw_device_cdev_remove(device);
- 	device_for_each_child(&device->device, NULL, shutdown_unit);
-@@ -621,10 +622,10 @@ static void fw_device_init(struct work_struct *work)
- 	}
- 
- 	err = -ENOMEM;
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&idr_rwsem);
- 	if (idr_pre_get(&fw_device_idr, GFP_KERNEL))
- 		err = idr_get_new(&fw_device_idr, device, &minor);
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&idr_rwsem);
- 	if (err < 0)
- 		goto error;
- 
-@@ -670,9 +671,9 @@ static void fw_device_init(struct work_struct *work)
- 	return;
- 
-  error_with_cdev:
--	down_write(&fw_bus_type.subsys.rwsem);
-+	down_write(&idr_rwsem);
- 	idr_remove(&fw_device_idr, minor);
--	up_write(&fw_bus_type.subsys.rwsem);
-+	up_write(&idr_rwsem);
-  error:
- 	put_device(&device->device);
- }
+> From here on, I'll rmmod it prior to suspending.
+
+Under 2.6.20.y and older you have to unload ohci1394 before suspend
+anyway (and in many situations, any upper 1394 drivers like sbp2 before
+ohci1394) because they don't resume properly.
+
+BTW, in case if you wonder if you should try 2.6.21-rcX:  I believe it
+won't help; the small changes in 2.6.21-rcX vs. 2.6.20 address only
+resume issues, not the suspend phase.
+
+> If anything is needed, please let me know; but as I said, it's just
+> for information, it's not critical for me.
+
+I saved a copy of your report, including .config and lspci output, for
+when I am able to attempt to reproduce this.  Thanks.
 -- 
-1.5.0.5
-
+Stefan Richter
+-=====-=-=== -=-- =----
+http://arcgraph.de/sr/
 
 
 
