@@ -1,58 +1,33 @@
-Date: Sat, 21 Apr 2007 18:36:26 +0900
-From: Akinobu Mita <akinobu.mita@gmail.com>
-Subject: [PATCH] eth1394: fix error path in module_init
-Message-ID: <20070421093626.GA11391@APFDCB5C>
+Subject: Re: [PATCH] ieee1394: update MAINTAINERS database
+From: Ben Collins <ben.collins@ubuntu.com>
+In-Reply-To: <tkrat.04564966d265736f@s5r6.in-berlin.de>
+References: <tkrat.04564966d265736f@s5r6.in-berlin.de>
+Date: Fri, 20 Apr 2007 17:34:27 -0400
+Message-Id: <1177104867.6230.274.camel@cunning>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Jody McIntyre <scjody@modernduck.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-This patch fixes some error handlings in eth1394:
+On Fri, 2007-04-20 at 23:21 +0200, Stefan Richter wrote:
+> - update Ben's address
+>   - replace Ben's contact by mine as raw1394's 2nd contact
+>   - eth1394's and pcilynx's maintenance doesn't really differ from that
+>     of other parts of the stack like video1394
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+> 
+> Ben, is this correct?
 
-- check return value of kmem_cache_create()
-- cleanup resources if hpsb_register_protocol() fails
+Looks good to me.
 
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Akinobu Mita <akinobu.mita@gmail.com>
+-- 
+Ubuntu:    http://www.ubuntu.com/
+Linux1394: http://www.linux1394.org/
 
----
- drivers/ieee1394/eth1394.c |   15 +++++++++++++--
- 1 file changed, 13 insertions(+), 2 deletions(-)
-
-Index: 2.6-mm/drivers/ieee1394/eth1394.c
-===================================================================
---- 2.6-mm.orig/drivers/ieee1394/eth1394.c
-+++ 2.6-mm/drivers/ieee1394/eth1394.c
-@@ -1755,13 +1755,24 @@ static struct ethtool_ops ethtool_ops = 
- 
- static int __init ether1394_init_module (void)
- {
--	packet_task_cache = kmem_cache_create("packet_task", sizeof(struct packet_task),
-+	int err;
-+
-+	packet_task_cache = kmem_cache_create("packet_task",
-+					      sizeof(struct packet_task),
- 					      0, 0, NULL, NULL);
-+	if (!packet_task_cache)
-+		return -ENOMEM;
- 
- 	/* Register ourselves as a highlevel driver */
- 	hpsb_register_highlevel(&eth1394_highlevel);
- 
--	return hpsb_register_protocol(&eth1394_proto_driver);
-+	err = hpsb_register_protocol(&eth1394_proto_driver);
-+	if (err) {
-+		hpsb_unregister_highlevel(&eth1394_highlevel);
-+		kmem_cache_destroy(packet_task_cache);
-+	}
-+
-+	return err;
- }
- 
- static void __exit ether1394_exit_module (void)
 
 
 
