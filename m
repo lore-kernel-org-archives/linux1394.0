@@ -1,7 +1,9 @@
-Date: Mon, 23 Apr 2007 21:27:13 +0200 (CEST)
+Date: Sat, 21 Apr 2007 21:02:52 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: send async streams at S100
-Message-ID: <tkrat.800c4201c10ab3e7@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: remove garbage from Kconfig
+In-Reply-To: <tkrat.35ad9ef1322ef863@s5r6.in-berlin.de>
+Message-ID: <tkrat.26a72b5c223fe103@s5r6.in-berlin.de>
+References: <tkrat.35ad9ef1322ef863@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -9,36 +11,25 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-The comment says it all.  This affects only asynchronous streams sent
-via raw1394; the eth1394 driver has own code and needs an own fix.
-
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/ieee1394_transactions.c |    7 +++++++
- 1 file changed, 7 insertions(+)
+ drivers/ieee1394/Kconfig |    2 --
+ 1 file changed, 2 deletions(-)
 
-Index: linux/drivers/ieee1394/ieee1394_transactions.c
+Index: linux/drivers/ieee1394/Kconfig
 ===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_transactions.c
-+++ linux/drivers/ieee1394/ieee1394_transactions.c
-@@ -378,6 +378,13 @@ struct hpsb_packet *hpsb_make_streampack
- 	}
- 	packet->host = host;
+--- linux.orig/drivers/ieee1394/Kconfig
++++ linux/drivers/ieee1394/Kconfig
+@@ -1,5 +1,3 @@
+-# -*- shell-script -*-
+-
+ menu "IEEE 1394 (FireWire) support"
  
-+	/* Because it is too difficult to determine all PHY speeds and link
-+	 * speeds here, we use S100... */
-+	packet->speed_code = IEEE1394_SPEED_100;
-+
-+	/* ...and prevent hpsb_send_packet() from overriding it. */
-+	packet->node_id = LOCAL_BUS | ALL_NODES;
-+
- 	if (hpsb_get_tlabel(packet)) {
- 		hpsb_free_packet(packet);
- 		return NULL;
+ source "drivers/firewire/Kconfig"
 
 -- 
 Stefan Richter
--=====-=-=== -=-- =-===
+-=====-=-=== -=-- =-=-=
 http://arcgraph.de/sr/
 
 
