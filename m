@@ -1,45 +1,100 @@
-Date: Wed, 25 Apr 2007 22:43:16 -0700
-From: Randy Dunlap <randy.dunlap@oracle.com>
-Subject: [PATCH -mm] FW: don't use extern on public symbols
-Message-Id: <20070425224316.b22ed0cd.randy.dunlap@oracle.com>
+Subject: RE: valgrind and libraw1394
+From: Jon Schewe <jon.schewe@honeywell.com>
+In-Reply-To: <1177512710.23048.165.camel@mn65-eggplant.htc.honeywell.com>
+References: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>
+	<1177512710.23048.165.camel@mn65-eggplant.htc.honeywell.com>
+Date: Wed, 25 Apr 2007 12:12:41 -0500
+Message-Id: <1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: akpm <akpm@linux-foundation.org>, stefanr@s5r6.in-berlin.de
 
-From: Randy Dunlap <randy.dunlap@oracle.com>
+Below are the diffs against version 1.2.1 for the changes that I made to
+keep valgrind happy.  Let me know what you think, they're pretty simple
+changes.  You will need to include valgrind/memcheck.h and
+valgrind/valgrind.h in your distribution or have autoconf check for
+these at compile time.  Compiling the macros in and then distributing to
+a system without valgrind will work just fine.
 
-Make firewire entry points not 'extern':
-
-drivers/firewire/fw-device.c:160:25: warning: function 'fw_device_get' with external linkage has definition
-drivers/firewire/fw-device.c:167:13: warning: function 'fw_device_put' with external linkage has definition
-
-Signed-off-by: Randy Dunlap <randy.dunlap@oracle.com>
----
- drivers/firewire/fw-device.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
---- linux-2.6.21-rc7-mm1.orig/drivers/firewire/fw-device.c
-+++ linux-2.6.21-rc7-mm1/drivers/firewire/fw-device.c
-@@ -157,14 +157,14 @@ struct bus_type fw_bus_type = {
- };
- EXPORT_SYMBOL(fw_bus_type);
+--- ./src/readwrite.c.orig	2004-11-10 17:39:00.000000000 -0600
++++ ./src/readwrite.c	2007-04-25 11:36:07.184791000 -0500
+@@ -30,6 +30,7 @@
+ #include "kernel-raw1394.h"
+ #include "raw1394_private.h"
  
--extern struct fw_device *fw_device_get(struct fw_device *device)
-+struct fw_device *fw_device_get(struct fw_device *device)
- {
- 	get_device(&device->device);
++#include <valgrind/memcheck.h>
  
- 	return device;
+ int raw1394_start_read(struct raw1394_handle *handle, nodeid_t node,
+                        nodeaddr_t addr, size_t length, quadlet_t
+*buffer,
+@@ -218,13 +219,16 @@
+                                         &sd };
+\
+         int err = 0
+ 
+-#define SYNCFUNC_BODY                                 \
++#define SYNCFUNC_BODY_WO_RETURN                       \
+         while (!sd.done) {                            \
+                 if (err < 0) return err;              \
+                 err = raw1394_loop_iterate(handle);   \
+         }                                             \
+         handle->err = sd.errcode;                     \
+-        errno = raw1394_errcode_to_errno(sd.errcode); \
++        errno = raw1394_errcode_to_errno(sd.errcode);
++
++#define SYNCFUNC_BODY                                 \
++        SYNCFUNC_BODY_WO_RETURN                       \
+         return (errno ? -1 : 0)
+ 
+ int raw1394_read(struct raw1394_handle *handle, nodeid_t node,
+nodeaddr_t addr,
+@@ -235,7 +239,13 @@
+         err = raw1394_start_read(handle, node, addr, length, buffer, 
+                                  (unsigned long)&rh);
+ 
+-        SYNCFUNC_BODY;
++        SYNCFUNC_BODY_WO_RETURN;
++        // let valgrind know what's going on
++        if(!errno) {
++          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
++        }
++           
++        return (errno ? -1 : 0);
  }
  
--extern void fw_device_put(struct fw_device *device)
-+void fw_device_put(struct fw_device *device)
- {
- 	put_device(&device->device);
+ int raw1394_write(struct raw1394_handle *handle, nodeid_t node,
+nodeaddr_t addr,
+@@ -258,7 +268,13 @@
+         err = raw1394_start_lock(handle, node, addr, extcode, data,
+arg, result,
+                                  (unsigned long)&rh);
+ 
+-        SYNCFUNC_BODY;
++        SYNCFUNC_BODY_WO_RETURN;
++        // let valgrind know what's going on
++        if(!errno) {
++          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(result,
+sizeof(quadlet_t));
++        }
++           
++        return (errno ? -1 : 0);
  }
+ 
+ int raw1394_lock64(struct raw1394_handle *handle, nodeid_t node,
+nodeaddr_t addr,
+
+
+
+
+________________________________________________________________________
+
+http://lug.htc.honeywell.com/people/jschewe [Honeywell Intranet Only]
+Help Jen and I fight cancer by donating to the Leukemia & Lymphomia
+Society
+Here's our website: http://www.active.com/donate/tntmn/tntmnJSchewe
+*My views may not represent those of my empoyers
 
 
 
