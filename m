@@ -1,71 +1,105 @@
-MIME-Version: 1.0
-Subject: RE: valgrind and libraw1394
-Date: Wed, 25 Apr 2007 16:46:54 +0200
-Message-ID: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>
-From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumergroup.com>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Wed, 25 Apr 2007 16:19:28 +0200
+From: Philippe De Muyter <phdm@localhost>
+Subject: agere chip and repeater (Re: regression in repeater support)
+Message-ID: <20070425141928.GA28493@ingate.macqel.be>
+References: <20070424140906.GA23134@ingate.macqel.be>
+	<20070425084130.GA18188@ingate.macqel.be>
+	<20070425110911.GA23294@ingate.macqel.be>
+Mime-Version: 1.0
+In-Reply-To: <20070425110911.GA23294@ingate.macqel.be>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Hello Jon,
+Hi all,
 
-I did valgrind debugging and memory leak tracking approx. a year ago.=20
-I found some minor problems and they are fixed now in libraw1394. In
-your case these macros will disable the vagrind detector I doubt they
-are real bugs. Providing patches is always a good idea from my point=20
-of view. But as far as I can see you would propose a partly workaround=20
-just for the decting engine. I am not quite sure if it's good to have=20
-these macros in production code.
+My problem is not fixed, but the cause is not the driver's version, but the
+chip on the ieee1394 board :)
 
-regards
-Matthias
+My 10.2 machine was equipped with a Belkin baord with an Agere chip :
+	Agere Systems FW323 (rev 61)
+this board does not work with my repeater.
 
------Original Message-----
-From: linux1394-devel-bounces@lists.sourceforge.net
-[mailto:linux1394-devel-bounces@lists.sourceforge.net]On Behalf Of Jon
-Schewe
-Sent: Wednesday, April 25, 2007 1:03 PM
-To: linux1394-devel@lists.sourceforge.net
-Subject: valgrind and libraw1394
+With other boards, e.g.
+	VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46),
+	Texas Instruments TSB12LV26 IEEE-1394 Controller (Link),
+	and another baord with a NEC chip
+everything is fine.
 
+The following is still abnormal : with the Belkin chip with a repeater,
+the processes trying to work with ieee1394 devices are blocked and unkillable.
 
-I'm writing an application that uses libdc1394 and thus libraw1394 and
-I'm trying to track down all of my memory errors using valgrind.
-However I've found that valgrind doesn't like the way that the DMA mode
-of libraw1394 sending pointers to the kernel and the kernel writing to
-the memory.
+Philippe
 
-I've done some research on valgrind and how it checks memory and it
-turns out that one can make calls to the macros
-VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE() and
-VALGRIND_CHECK_MEM_IS_DEFINED() macros from valgrind/memcheck.h to solve
-this issue.
+On Wed, Apr 25, 2007 at 01:09:11PM +0200, Philippe De Muyter wrote:
+> Hi all,
+> 
+> I must add that it is already broken with OpenSuse 10.2 (linux-2.6.18.2-34),
+> but worked with Suse 9.0 (linux-2.4.21, the old 2.4 kernel I mentioned below)
+> 
+> Philippe
+> 
+> On Wed, Apr 25, 2007 at 10:41:30AM +0200, Philippe De Muyter wrote:
+> > I must add that I now also tested with an old 2.4 kernel, and coriander
+> > works with that.  So this is really a regression, hence the new subject.
+> > 
+> > Any suggestion ?
+> > 
+> > Philippe
+> > 
+> > I wrote:
+> > > Hi all,
+> > > 
+> > > I try to use a `Glass Optical Fiber Repeater 800' from Unibrain between
+> > > my ptgrey camera and my linux computer.  Without the repeater, everything
+> > > works fine, but with it the programs don't ever start !
+> > > 
+> > > I try e.g. coriander, or dc1394_reset_bus, but they both get blocked, and
+> > > are not killable.  They die however if I unplug the firewire cable from the
+> > > computer port.
+> > > 
+> > > When they are blocked, `ps' shows `raw1394_read' as WCHAN.
+> > > 
+> > > This is with the latest (svn/cvs) versions of the ieee1394 drivers,
+> > > libraw1394, libdc1394 and coriander.
+> > > 
+> > > The hardware works, as a colleague of mine has shown with ptgrey's flycap
+> > > running on ms-windows :(
+> > > 
+> > > Any suggestion ?
+> > > 
+> > > Philippe
+> > -- 
+> > Philippe De Muyter  phdm at macqel dot be  Tel +32 27029044
+> > Macq Electronique SA  rue de l'Aeronef 2  B-1140 Bruxelles  Fax +32 27029077
+> > 
+> > -------------------------------------------------------------------------
+> > This SF.net email is sponsored by DB2 Express
+> > Download DB2 Express C - the FREE version of DB2 express and take
+> > control of your XML. No limits. Just data. Click to get it now.
+> > http://sourceforge.net/powerbar/db2/
+> > _______________________________________________
+> > mailing list linux1394-devel@lists.sourceforge.net
+> > https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+> 
+> -- 
+> Philippe De Muyter  phdm at macqel dot be  Tel +32 27029044
+> Macq Electronique SA  rue de l'Aeronef 2  B-1140 Bruxelles  Fax +32 27029077
+> 
+> -------------------------------------------------------------------------
+> This SF.net email is sponsored by DB2 Express
+> Download DB2 Express C - the FREE version of DB2 express and take
+> control of your XML. No limits. Just data. Click to get it now.
+> http://sourceforge.net/powerbar/db2/
+> _______________________________________________
+> mailing list linux1394-devel@lists.sourceforge.net
+> https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
-Has anyone else thought of doing this before and is the community open
-to patches of this sort?  It would most likely involve including
-valgrind.h and memcheck.h in the libraw1394 distribution for building on
-systems that don't have valgrind installed.  These two headers are
-licensed under the BSD license to allow them to be included in any
-project.
-
-
-________________________________________________________________________
-
-http://lug.htc.honeywell.com/people/jschewe [Honeywell Intranet Only]
-Help Jen and I fight cancer by donating to the Leukemia & Lymphomia
-Society
-Here's our website: http://www.active.com/donate/tntmn/tntmnJSchewe
-*My views may not represent those of my employers
-
--------------------------------------------------------------------------
-This SF.net email is sponsored by DB2 Express
-Download DB2 Express C - the FREE version of DB2 express and take
-control of your XML. No limits. Just data. Click to get it now.
-http://sourceforge.net/powerbar/db2/
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+-- 
+Philippe De Muyter  phdm at macqel dot be  Tel +32 27029044
+Macq Electronique SA  rue de l'Aeronef 2  B-1140 Bruxelles  Fax +32 27029077
 
 
 
