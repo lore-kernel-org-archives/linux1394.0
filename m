@@ -1,44 +1,107 @@
-MIME-Version: 1.0
-Subject: RE: agere chip and repeater (Re: regression in repeater support)
-Date: Thu, 26 Apr 2007 15:39:01 +0200
-Message-ID: <BBAE756DD108364190F99D76BF1B410139CD9D@srv-com-1-bode.bode.local>
-From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumergroup.com>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: valgrind and libraw1394
+From: Jon Schewe <jon.schewe@honeywell.com>
+In-Reply-To: <46309C02.6030404@s5r6.in-berlin.de>
+References: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>
+	<1177512710.23048.165.camel@mn65-eggplant.htc.honeywell.com>
+	<1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
+	<46309C02.6030404@s5r6.in-berlin.de>
+Date: Thu, 26 Apr 2007 08:25:58 -0500
+Message-Id: <1177593958.23048.215.camel@mn65-eggplant.htc.honeywell.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>, Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Hello Stefan,
+On Thu, 2007-04-26 at 14:33 +0200, Stefan Richter wrote:
+> Jon Schewe wrote:
+> > You will need to include valgrind/memcheck.h and
+> > valgrind/valgrind.h in your distribution or have autoconf check for
+> > these at compile time.  Compiling the macros in and then distributing to
+> > a system without valgrind will work just fine.
+> 
+> Would you be willing to implement a have-valgrind check for libraw1394's
+> autoconf facility?  And perhaps a command line option for ./configure too.
+> 
+I can try, although I've never written anything with autoconf.
 
->> we used Agere chips heavily and they have pretty good silicon.
->> I doubt the agere - repeater problem can be reproduced only with=20
->> your on board agere type card.
->
-> The FW323 is apparently an integrated PHY and link.  So there is a
-> chance that boards with the same revision of the FW323 behave the same
-> down to the physical layer.=20=20
+> Besides that, I cannot comment on the technical side but I have some
+> style-related comments:
+> 
+> > --- ./src/readwrite.c.orig	2004-11-10 17:39:00.000000000 -0600
+> > +++ ./src/readwrite.c	2007-04-25 11:36:07.184791000 -0500
+> > @@ -30,6 +30,7 @@
+> >  #include "kernel-raw1394.h"
+> >  #include "raw1394_private.h"
+> >  
+> > +#include <valgrind/memcheck.h>
+> >  
+> >  int raw1394_start_read(struct raw1394_handle *handle, nodeid_t node,
+> >                         nodeaddr_t addr, size_t length, quadlet_t
+> > *buffer,
+> 
+> #ifdef HAVE_VALGRIND
+> # include <valgrind/memcheck.h>
+> #else
+> # define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n)    do {} while (0)
+> #endif
 
-Sure, actually I doubt it's a problem of agere's ohci controllers.=20
-Hopefully, they all have the same behaviour, but IHMO it's an effect of=20
-the repeater or of S800 boss arbitration in combination with legacy mode.
+Instead of this I would just put the #ifdef HAVE_VALGRIND around all of
+the calls, or would you prefer to the the macro calls in there and
+define the macro to do nothing?
 
-> Did you use it together with 1394b hardware
-> on occasion?  (I did so without problem, but the host PC ran OS X.)
+> This is not your fault, but the SYNCFUNC_BODY macro is a fine example
+> how *not* to use the C preprocessor.  This should be a function, or
+> the code should just be written out everywhere.  IMO.
+> 
+Agreed, I was just trying to keep the changes as minimal as possible.
 
-Well, we used it only with 1394a hardware/repeater.=20
+> > @@ -235,7 +239,13 @@
+> >          err = raw1394_start_read(handle, node, addr, length, buffer, 
+> >                                   (unsigned long)&rh);
+> >  
+> > -        SYNCFUNC_BODY;
+> > +        SYNCFUNC_BODY_WO_RETURN;
+> > +        // let valgrind know what's going on
+> > +        if(!errno) {
+> > +          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+> > +        }
+> > +           
+> > +        return (errno ? -1 : 0);
+> >  }
+> >  
+> >  int raw1394_write(struct raw1394_handle *handle, nodeid_t node,
+> > nodeaddr_t addr,
+> 
+> The comment is superfluous.
+Ok, point taken.
 
-If the same hardware does work correctly on MacoSX this indicates a problem
-in ohci1394 selfid parsing mechanism.
+> Also, I don't know what the prevalent style in libraw1394 is, but I
+> think the if block should rather look like
+> 
+> 	if (!errno)
+> 		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+> or
+> 	if (!errno) {
+> 		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+> 	}
 
-Best Regards
+Personally I prefer the later as it helps to avoid errors when adding or
+commenting out code.
 
-Matthias
-Software Engineer
+> Your mailer added some lines wraps.
 
-Baumer Optronic GmbH
-www.baumeroptronic.com
+That could be.  Next time I'll just attach the patch to avoid this.
 
+
+________________________________________________________________________
+
+http://lug.htc.honeywell.com/people/jschewe [Honeywell Intranet Only]
+Help Jen and I fight cancer by donating to the Leukemia & Lymphomia
+Society
+Here's our website: http://www.active.com/donate/tntmn/tntmnJSchewe
+*My views may not represent those of my empoyers
 
 
 
