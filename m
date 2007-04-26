@@ -1,39 +1,51 @@
-Message-ID: <4630A34D.5070301@s5r6.in-berlin.de>
-Date: Thu, 26 Apr 2007 15:04:13 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Thu, 26 Apr 2007 15:00:20 +0200
+From: Philippe De Muyter <phdm@localhost>
 Subject: Re: agere chip and repeater (Re: regression in repeater support)
-References: <BBAE756DD108364190F99D76BF1B410139CD9C@srv-com-1-bode.bode.local>
-In-Reply-To: <BBAE756DD108364190F99D76BF1B410139CD9C@srv-com-1-bode.bode.local>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-ID: <20070426130020.GA25094@ingate.macqel.be>
+References: <20070424140906.GA23134@ingate.macqel.be>
+	<20070425084130.GA18188@ingate.macqel.be>
+	<20070425110911.GA23294@ingate.macqel.be>
+	<20070425141928.GA28493@ingate.macqel.be>
+	<463086B5.7090302@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <463086B5.7090302@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumergroup.com>
-Cc: linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>, Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Matthias Hänel wrote:
-> we used Agere chips heavily and they have pretty good silicon.
-> I doubt the agere - repeater problem can be reproduced only with 
-> your on board agere type card.
+On Thu, Apr 26, 2007 at 01:02:13PM +0200, Stefan Richter wrote:
+> Philippe De Muyter wrote:
+[...]
+> > My 10.2 machine was equipped with a Belkin baord with an Agere chip :
+> > 	Agere Systems FW323 (rev 61)
+> > this board does not work with my repeater.
+> > 
+> > With other boards, e.g.
+> > 	VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46),
+> > 	Texas Instruments TSB12LV26 IEEE-1394 Controller (Link),
+> > 	and another baord with a NEC chip
+> > everything is fine.
+> 
+[...]
+> 
+> Did you test Linux 2.4 with the Agere chip + repeaters?  And it failed
+> now too?
 
-The FW323 is apparently an integrated PHY and link.  So there is a
-chance that boards with the same revision of the FW323 behave the same
-down to the physical layer.  Did you use it together with 1394b hardware
-on occasion?  (I did so without problem, but the host PC ran OS X.)
+I had tested linux 2.4 + Texas Instruments + repeaters and it works.
 
-> Is there any information about the repeater? Which phy is used?
-> The only thing that I could imagine is that the 800 MB-fiberoptic
-> repeater doesn't support legacy arbitration. In this case S100 
-> packets will probably work and everything else won't.
+I have now tested linux 2.4 + Agere + repeaters and it works also.
+(lspci says "Lucent Microelectronics FW323 (rev 61)")
 
-http://www.unibrain.com/Products/p1394/GOF.htm says it's a TSB81BA3D,
-and http://focus.ti.com/docs/prod/folders/print/tsb81ba3d.html says it's
-fully compliant to 1394a.  There is also an errata document there but it
-doesn't mention anything related to 1394a signaling or arbitration.
--- 
-Stefan Richter
--=====-=-=== -=-- ==-=-
-http://arcgraph.de/sr/
+repeaters test summary (? = untested)
+
+linux	chip	Texas	NEC	VIA	Agere
+2.4.21		OK	?	?	OK
+2.6-current	?	OK	OK	KO
+
+Philippe
 
 
 
