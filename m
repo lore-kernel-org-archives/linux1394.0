@@ -1,138 +1,100 @@
-Message-ID: <46309C02.6030404@s5r6.in-berlin.de>
-Date: Thu, 26 Apr 2007 14:33:06 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: valgrind and libraw1394
-References: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>	<1177512710.23048.165.camel@mn65-eggplant.htc.honeywell.com>
-	<1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
-In-Reply-To: <1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Subject: RE: agere chip and repeater (Re: regression in repeater support)
+Date: Thu, 26 Apr 2007 14:07:16 +0200
+Message-ID: <BBAE756DD108364190F99D76BF1B410139CD9C@srv-com-1-bode.bode.local>
+From: =?iso-8859-1?Q?H=E4nel_Matthias?= <mhaenel@baumergroup.com>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jon Schewe <jon.schewe@honeywell.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Philippe De Muyter <phdm@localhost>
 Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-Jon Schewe wrote:
-> Below are the diffs against version 1.2.1 for the changes that I made to
-> keep valgrind happy.
+Hello Stefan,
 
-"Cc: Dan" won't hurt for everything raw1394-/ libraw1394-related.
+we used Agere chips heavily and they have pretty good silicon.
+I doubt the agere - repeater problem can be reproduced only with=20
+your on board agere type card.
+Is there any information about the repeater? Which phy is used?
+The only thing that I could imagine is that the 800 MB-fiberoptic
+repeater doesn't support legacy arbitration. In this case S100=20
+packets will probably work and everything else won't.
 
-> Let me know what you think, they're pretty simple changes.
+Best Regards
 
-We had at least one request before to do something about these valgrind
-reports, so it seems people would appreciate something like that.
+Matthias=20
+Software Engineer
 
-> You will need to include valgrind/memcheck.h and
-> valgrind/valgrind.h in your distribution or have autoconf check for
-> these at compile time.  Compiling the macros in and then distributing to
-> a system without valgrind will work just fine.
+Baumer Optronic GmbH
+www.baumeroptronic.com
 
-Would you be willing to implement a have-valgrind check for libraw1394's
-autoconf facility?  And perhaps a command line option for ./configure too.
 
-Besides that, I cannot comment on the technical side but I have some
-style-related comments:
-
-> --- ./src/readwrite.c.orig	2004-11-10 17:39:00.000000000 -0600
-> +++ ./src/readwrite.c	2007-04-25 11:36:07.184791000 -0500
-> @@ -30,6 +30,7 @@
->  #include "kernel-raw1394.h"
->  #include "raw1394_private.h"
->  
-> +#include <valgrind/memcheck.h>
->  
->  int raw1394_start_read(struct raw1394_handle *handle, nodeid_t node,
->                         nodeaddr_t addr, size_t length, quadlet_t
-> *buffer,
-
-#ifdef HAVE_VALGRIND
-# include <valgrind/memcheck.h>
-#else
-# define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n)    do {} while (0)
-#endif
-
-> @@ -218,13 +219,16 @@
->                                          &sd };
-> \
->          int err = 0
->  
-> -#define SYNCFUNC_BODY                                 \
-> +#define SYNCFUNC_BODY_WO_RETURN                       \
->          while (!sd.done) {                            \
->                  if (err < 0) return err;              \
->                  err = raw1394_loop_iterate(handle);   \
->          }                                             \
->          handle->err = sd.errcode;                     \
-> -        errno = raw1394_errcode_to_errno(sd.errcode); \
-> +        errno = raw1394_errcode_to_errno(sd.errcode);
-> +
-> +#define SYNCFUNC_BODY                                 \
-> +        SYNCFUNC_BODY_WO_RETURN                       \
->          return (errno ? -1 : 0)
->  
->  int raw1394_read(struct raw1394_handle *handle, nodeid_t node,
-> nodeaddr_t addr,
-
-This is not your fault, but the SYNCFUNC_BODY macro is a fine example
-how *not* to use the C preprocessor.  This should be a function, or
-the code should just be written out everywhere.  IMO.
-
-> @@ -235,7 +239,13 @@
->          err = raw1394_start_read(handle, node, addr, length, buffer, 
->                                   (unsigned long)&rh);
->  
-> -        SYNCFUNC_BODY;
-> +        SYNCFUNC_BODY_WO_RETURN;
-> +        // let valgrind know what's going on
-> +        if(!errno) {
-> +          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
-> +        }
-> +           
-> +        return (errno ? -1 : 0);
->  }
->  
->  int raw1394_write(struct raw1394_handle *handle, nodeid_t node,
-> nodeaddr_t addr,
-
-The comment is superfluous.
-
-Also, I don't know what the prevalent style in libraw1394 is, but I
-think the if block should rather look like
-
-	if (!errno)
-		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
-or
-	if (!errno) {
-		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
-	}
-
-> @@ -258,7 +268,13 @@
->          err = raw1394_start_lock(handle, node, addr, extcode, data,
-> arg, result,
->                                   (unsigned long)&rh);
->  
-> -        SYNCFUNC_BODY;
-> +        SYNCFUNC_BODY_WO_RETURN;
-> +        // let valgrind know what's going on
-> +        if(!errno) {
-> +          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(result,
-> sizeof(quadlet_t));
-> +        }
-> +           
-> +        return (errno ? -1 : 0);
->  }
->  
->  int raw1394_lock64(struct raw1394_handle *handle, nodeid_t node,
-> nodeaddr_t addr,
-
-Same comments apply.
-
-Your mailer added some lines wraps.
--- 
+-----Original Message-----
+From: linux1394-devel-bounces@lists.sourceforge.net
+[mailto:linux1394-devel-bounces@lists.sourceforge.net]On Behalf Of
 Stefan Richter
--=====-=-=== -=-- ==-=-
+Sent: Thursday, April 26, 2007 1:02 PM
+To: Philippe De Muyter
+Cc: linux1394-devel@lists.sourceforge.net; Dan Dennedy
+Subject: Re: agere chip and repeater (Re: regression in repeater
+support)
+
+
+Philippe De Muyter wrote:
+> My problem is not fixed, but the cause is not the driver's version, but t=
+he
+> chip on the ieee1394 board :)
+
+(I should have read the whole thread before sending that other reply...)
+
+> My 10.2 machine was equipped with a Belkin baord with an Agere chip :
+> 	Agere Systems FW323 (rev 61)
+> this board does not work with my repeater.
+>=20
+> With other boards, e.g.
+> 	VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46),
+> 	Texas Instruments TSB12LV26 IEEE-1394 Controller (Link),
+> 	and another baord with a NEC chip
+> everything is fine.
+
+I have a PC here with Agere onboard chip but it doesn't have Linux
+installed yet.  As soon as I did the installation (of Gentoo Linux,
+therefore it will take long ;-) I could try to replicate this.
+
+Still, if you saw something unusual in dmesg when using the Agere
+controller, please post it.
+
+> The following is still abnormal : with the Belkin chip with a repeater,
+> the processes trying to work with ieee1394 devices are blocked and unkill=
+able.
+>=20
+> Philippe
+>=20
+> On Wed, Apr 25, 2007 at 01:09:11PM +0200, Philippe De Muyter wrote:
+>> Hi all,
+>>=20
+>> I must add that it is already broken with OpenSuse 10.2 (linux-2.6.18.2-=
+34),
+>> but worked with Suse 9.0 (linux-2.4.21, the old 2.4 kernel I mentioned b=
+elow)
+>>=20
+>> Philippe
+
+Did you test Linux 2.4 with the Agere chip + repeaters?  And it failed
+now too?
+--=20
+
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D -=3D-- =3D=3D-=3D-
 http://arcgraph.de/sr/
+
+-------------------------------------------------------------------------
+This SF.net email is sponsored by DB2 Express
+Download DB2 Express C - the FREE version of DB2 express and take
+control of your XML. No limits. Just data. Click to get it now.
+http://sourceforge.net/powerbar/db2/
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
 
 
 
