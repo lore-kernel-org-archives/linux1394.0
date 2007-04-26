@@ -1,51 +1,138 @@
-Date: Thu, 26 Apr 2007 15:00:20 +0200
-From: Philippe De Muyter <phdm@localhost>
-Subject: Re: agere chip and repeater (Re: regression in repeater support)
-Message-ID: <20070426130020.GA25094@ingate.macqel.be>
-References: <20070424140906.GA23134@ingate.macqel.be>
-	<20070425084130.GA18188@ingate.macqel.be>
-	<20070425110911.GA23294@ingate.macqel.be>
-	<20070425141928.GA28493@ingate.macqel.be>
-	<463086B5.7090302@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <463086B5.7090302@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <46309C02.6030404@s5r6.in-berlin.de>
+Date: Thu, 26 Apr 2007 14:33:06 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: valgrind and libraw1394
+References: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>	<1177512710.23048.165.camel@mn65-eggplant.htc.honeywell.com>
+	<1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
+In-Reply-To: <1177521161.23048.179.camel@mn65-eggplant.htc.honeywell.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Jon Schewe <jon.schewe@honeywell.com>
 Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-On Thu, Apr 26, 2007 at 01:02:13PM +0200, Stefan Richter wrote:
-> Philippe De Muyter wrote:
-[...]
-> > My 10.2 machine was equipped with a Belkin baord with an Agere chip :
-> > 	Agere Systems FW323 (rev 61)
-> > this board does not work with my repeater.
-> > 
-> > With other boards, e.g.
-> > 	VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46),
-> > 	Texas Instruments TSB12LV26 IEEE-1394 Controller (Link),
-> > 	and another baord with a NEC chip
-> > everything is fine.
-> 
-[...]
-> 
-> Did you test Linux 2.4 with the Agere chip + repeaters?  And it failed
-> now too?
+Jon Schewe wrote:
+> Below are the diffs against version 1.2.1 for the changes that I made to
+> keep valgrind happy.
 
-I had tested linux 2.4 + Texas Instruments + repeaters and it works.
+"Cc: Dan" won't hurt for everything raw1394-/ libraw1394-related.
 
-I have now tested linux 2.4 + Agere + repeaters and it works also.
-(lspci says "Lucent Microelectronics FW323 (rev 61)")
+> Let me know what you think, they're pretty simple changes.
 
-repeaters test summary (? = untested)
+We had at least one request before to do something about these valgrind
+reports, so it seems people would appreciate something like that.
 
-linux	chip	Texas	NEC	VIA	Agere
-2.4.21		OK	?	?	OK
-2.6-current	?	OK	OK	KO
+> You will need to include valgrind/memcheck.h and
+> valgrind/valgrind.h in your distribution or have autoconf check for
+> these at compile time.  Compiling the macros in and then distributing to
+> a system without valgrind will work just fine.
 
-Philippe
+Would you be willing to implement a have-valgrind check for libraw1394's
+autoconf facility?  And perhaps a command line option for ./configure too.
+
+Besides that, I cannot comment on the technical side but I have some
+style-related comments:
+
+> --- ./src/readwrite.c.orig	2004-11-10 17:39:00.000000000 -0600
+> +++ ./src/readwrite.c	2007-04-25 11:36:07.184791000 -0500
+> @@ -30,6 +30,7 @@
+>  #include "kernel-raw1394.h"
+>  #include "raw1394_private.h"
+>  
+> +#include <valgrind/memcheck.h>
+>  
+>  int raw1394_start_read(struct raw1394_handle *handle, nodeid_t node,
+>                         nodeaddr_t addr, size_t length, quadlet_t
+> *buffer,
+
+#ifdef HAVE_VALGRIND
+# include <valgrind/memcheck.h>
+#else
+# define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n)    do {} while (0)
+#endif
+
+> @@ -218,13 +219,16 @@
+>                                          &sd };
+> \
+>          int err = 0
+>  
+> -#define SYNCFUNC_BODY                                 \
+> +#define SYNCFUNC_BODY_WO_RETURN                       \
+>          while (!sd.done) {                            \
+>                  if (err < 0) return err;              \
+>                  err = raw1394_loop_iterate(handle);   \
+>          }                                             \
+>          handle->err = sd.errcode;                     \
+> -        errno = raw1394_errcode_to_errno(sd.errcode); \
+> +        errno = raw1394_errcode_to_errno(sd.errcode);
+> +
+> +#define SYNCFUNC_BODY                                 \
+> +        SYNCFUNC_BODY_WO_RETURN                       \
+>          return (errno ? -1 : 0)
+>  
+>  int raw1394_read(struct raw1394_handle *handle, nodeid_t node,
+> nodeaddr_t addr,
+
+This is not your fault, but the SYNCFUNC_BODY macro is a fine example
+how *not* to use the C preprocessor.  This should be a function, or
+the code should just be written out everywhere.  IMO.
+
+> @@ -235,7 +239,13 @@
+>          err = raw1394_start_read(handle, node, addr, length, buffer, 
+>                                   (unsigned long)&rh);
+>  
+> -        SYNCFUNC_BODY;
+> +        SYNCFUNC_BODY_WO_RETURN;
+> +        // let valgrind know what's going on
+> +        if(!errno) {
+> +          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+> +        }
+> +           
+> +        return (errno ? -1 : 0);
+>  }
+>  
+>  int raw1394_write(struct raw1394_handle *handle, nodeid_t node,
+> nodeaddr_t addr,
+
+The comment is superfluous.
+
+Also, I don't know what the prevalent style in libraw1394 is, but I
+think the if block should rather look like
+
+	if (!errno)
+		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+or
+	if (!errno) {
+		VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(buffer, length);
+	}
+
+> @@ -258,7 +268,13 @@
+>          err = raw1394_start_lock(handle, node, addr, extcode, data,
+> arg, result,
+>                                   (unsigned long)&rh);
+>  
+> -        SYNCFUNC_BODY;
+> +        SYNCFUNC_BODY_WO_RETURN;
+> +        // let valgrind know what's going on
+> +        if(!errno) {
+> +          VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(result,
+> sizeof(quadlet_t));
+> +        }
+> +           
+> +        return (errno ? -1 : 0);
+>  }
+>  
+>  int raw1394_lock64(struct raw1394_handle *handle, nodeid_t node,
+> nodeaddr_t addr,
+
+Same comments apply.
+
+Your mailer added some lines wraps.
+-- 
+Stefan Richter
+-=====-=-=== -=-- ==-=-
+http://arcgraph.de/sr/
 
 
 
