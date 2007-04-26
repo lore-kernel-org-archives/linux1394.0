@@ -1,26 +1,43 @@
-Message-ID: <463140D1.8060002@s5r6.in-berlin.de>
-Date: Fri, 27 Apr 2007 02:16:17 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [-mm patch] unexport highlevel_host_reset
+Date: Fri, 27 Apr 2007 01:47:32 +0200
+From: Adrian Bunk <bunk@stusta.de>
+Subject: [-mm patch] unexport highlevel_host_reset
+Message-ID: <20070426234732.GE3468@stusta.de>
 References: <20070425225716.8e9b28ca.akpm@linux-foundation.org>
-	<20070426234732.GE3468@stusta.de>
-In-Reply-To: <20070426234732.GE3468@stusta.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+In-Reply-To: <20070425225716.8e9b28ca.akpm@linux-foundation.org>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Bunk <bunk@stusta.de>
-Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, ben.collins@ubuntu.com
+To: Andrew Morton <akpm@linux-foundation.org>, ben.collins@ubuntu.com, stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Adrian Bunk wrote:
-> highlevel_host_reset no longer has any modular users.
+On Wed, Apr 25, 2007 at 10:57:16PM -0700, Andrew Morton wrote:
+>...
+> Changes since 2.6.21-rc7-mm1:
+>...
+>  git-ieee1394.patch
+>...
+>  git trees
+>...
 
-Thanks, I missed this when I removed the last usage outside the 1394
-core.  Committed to linux1394-2.6.git.
--- 
-Stefan Richter
--=====-=-=== -=-- ==-==
-http://arcgraph.de/sr/
+
+highlevel_host_reset no longer has any modular users.
+
+Signed-off-by: Adrian Bunk <bunk@stusta.de>
+
+---
+--- linux-2.6.21-rc7-mm2/drivers/ieee1394/ieee1394_core.c.old	2007-04-27 00:48:12.000000000 +0200
++++ linux-2.6.21-rc7-mm2/drivers/ieee1394/ieee1394_core.c	2007-04-27 00:48:19.000000000 +0200
+@@ -1338,7 +1338,6 @@
+ EXPORT_SYMBOL(hpsb_set_hostinfo_key);
+ EXPORT_SYMBOL(hpsb_get_hostinfo_bykey);
+ EXPORT_SYMBOL(hpsb_set_hostinfo);
+-EXPORT_SYMBOL(highlevel_host_reset);
+ 
+ /** nodemgr.c **/
+ EXPORT_SYMBOL(hpsb_node_fill_packet);
+
 
 
 
