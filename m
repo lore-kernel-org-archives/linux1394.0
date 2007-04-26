@@ -1,11 +1,11 @@
-Message-ID: <463086B5.7090302@s5r6.in-berlin.de>
-Date: Thu, 26 Apr 2007 13:02:13 +0200
+Message-ID: <463071BE.1020408@s5r6.in-berlin.de>
+Date: Thu, 26 Apr 2007 11:32:46 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: agere chip and repeater (Re: regression in repeater support)
-References: <20070424140906.GA23134@ingate.macqel.be>	<20070425084130.GA18188@ingate.macqel.be>	<20070425110911.GA23294@ingate.macqel.be>
-	<20070425141928.GA28493@ingate.macqel.be>
-In-Reply-To: <20070425141928.GA28493@ingate.macqel.be>
+Subject: Re: regression in repeater support
+References: <20070424140906.GA23134@ingate.macqel.be>
+	<20070425084130.GA18188@ingate.macqel.be>
+In-Reply-To: <20070425084130.GA18188@ingate.macqel.be>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -13,43 +13,53 @@ To: Philippe De Muyter <phdm@localhost>
 Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
 Philippe De Muyter wrote:
-> My problem is not fixed, but the cause is not the driver's version, but the
-> chip on the ieee1394 board :)
-
-(I should have read the whole thread before sending that other reply...)
-
-> My 10.2 machine was equipped with a Belkin baord with an Agere chip :
-> 	Agere Systems FW323 (rev 61)
-> this board does not work with my repeater.
+> I must add that I now also tested with an old 2.4 kernel, and coriander
+> works with that.  So this is really a regression, hence the new subject.
 > 
-> With other boards, e.g.
-> 	VIA Technologies, Inc. IEEE 1394 Host Controller (rev 46),
-> 	Texas Instruments TSB12LV26 IEEE-1394 Controller (Link),
-> 	and another baord with a NEC chip
-> everything is fine.
-
-I have a PC here with Agere onboard chip but it doesn't have Linux
-installed yet.  As soon as I did the installation (of Gentoo Linux,
-therefore it will take long ;-) I could try to replicate this.
-
-Still, if you saw something unusual in dmesg when using the Agere
-controller, please post it.
-
-> The following is still abnormal : with the Belkin chip with a repeater,
-> the processes trying to work with ieee1394 devices are blocked and unkillable.
+> Any suggestion ?
 > 
 > Philippe
 > 
-> On Wed, Apr 25, 2007 at 01:09:11PM +0200, Philippe De Muyter wrote:
+> I wrote:
 >> Hi all,
 >> 
->> I must add that it is already broken with OpenSuse 10.2 (linux-2.6.18.2-34),
->> but worked with Suse 9.0 (linux-2.4.21, the old 2.4 kernel I mentioned below)
+>> I try to use a `Glass Optical Fiber Repeater 800' from Unibrain between
+>> my ptgrey camera and my linux computer.  Without the repeater, everything
+>> works fine, but with it the programs don't ever start !
+
+Are there substantial differences in log messages from the1394 drivers
+in dmesg without vs. with repeater (but both times with the same kernel)?
+
+>> I try e.g. coriander, or dc1394_reset_bus, but they both get blocked, and
+>> are not killable.  They die however if I unplug the firewire cable from the
+>> computer port.
+>> 
+>> When they are blocked, `ps' shows `raw1394_read' as WCHAN.
+
+Hmm.  The waiting function in raw1394_read is an interruptible one.
+Strange that the program cannot be killed.
+
+>> This is with the latest (svn/cvs) versions of the ieee1394 drivers,
+>> libraw1394, libdc1394 and coriander.
+
+There is no latest svn version of the ieee1394 drivers.  What kernel do
+you use, and where did you get the drivers from?
+
+Dan, could you rewrite http://www.linux1394.org/svn.php ?
+svn.linux1394.org contains only a historic archive of the sources.
+Therefore this page should only provide pointers to the git repo, to the
+libraw1394 repo, and perhaps the commandline to checkout libraw1394.
+
+>> The hardware works, as a colleague of mine has shown with ptgrey's flycap
+>> running on ms-windows :(
+>> 
+>> Any suggestion ?
 >> 
 >> Philippe
 
-Did you test Linux 2.4 with the Agere chip + repeaters?  And it failed
-now too?
+>>>From Linux 2.6.19 onwards, raw1394_read waits on a kernel object called
+wait queue.  In Linux 2.6.18 and before and in Linux 2.4, it waits on a
+kernel semaphore.  What if you try Linux 2.6.18?
 -- 
 Stefan Richter
 -=====-=-=== -=-- ==-=-
