@@ -1,142 +1,47 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH 2/3] Future proof the iso ioctls by adding a handle for the
-	iso context.
-Date: Mon, 30 Apr 2007 15:03:14 -0400
-Message-Id: <11779598012381-git-send-email-krh@redhat.com>
-In-Reply-To: <11779597951221-git-send-email-krh@redhat.com>
-References: <11779597951221-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Mon, 30 Apr 2007 13:29:32 +0200 (MEST)
+From: Jan Engelhardt <jengelh@localhost>
+Subject: [PATCH 09/36] Use menuconfig objects II - IEEE1394
+In-Reply-To: <Pine.LNX.4.61.0704301225060.29151@yvahk01.tjqt.qr>
+Message-ID: <Pine.LNX.4.61.0704301328340.29151@yvahk01.tjqt.qr>
+References: <Pine.LNX.4.61.0704301225060.29151@yvahk01.tjqt.qr>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; charset=US-ASCII
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Currently create context always returns 0 and the other iso
-ioctls will expect user space to pass that in for subsequent ioctls.
 
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
+Make a "menuconfig" out of the Kconfig objects "menu, ..., endmenu",
+so that the user can disable all the options in that menu at once
+instead of having to disable each option separately.
+
+Follows Stefan's suggestion as per http://lkml.org/lkml/2007/4/28/108
+
+Signed-off-by: Jan Engelhardt <jengelh@gmx.de>
+
 ---
- drivers/firewire/fw-device-cdev.c |   16 ++++++++++++++--
- drivers/firewire/fw-device-cdev.h |   12 ++++++++++--
- 2 files changed, 24 insertions(+), 4 deletions(-)
+ drivers/ieee1394/Kconfig |    8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
 
-diff --git a/drivers/firewire/fw-device-cdev.c b/drivers/firewire/fw-device-cdev.c
-index d2b867f..2910db6 100644
---- a/drivers/firewire/fw-device-cdev.c
-+++ b/drivers/firewire/fw-device-cdev.c
-@@ -80,6 +80,7 @@ struct client {
- 	u64 bus_reset_closure;
- 
- 	struct fw_iso_context *iso_context;
-+	u64 iso_closure;
- 	struct fw_iso_buffer buffer;
- 	unsigned long vm_start;
- 
-@@ -626,7 +627,7 @@ iso_callback(struct fw_iso_context *context, u32 cycle,
- 		return;
- 
- 	interrupt->interrupt.type      = FW_CDEV_EVENT_ISO_INTERRUPT;
--	interrupt->interrupt.closure   = 0;
-+	interrupt->interrupt.closure   = client->iso_closure;
- 	interrupt->interrupt.cycle     = cycle;
- 	interrupt->interrupt.header_length = header_length;
- 	memcpy(interrupt->interrupt.header, header, header_length);
-@@ -659,6 +660,7 @@ static int ioctl_create_iso_context(struct client *client, void *buffer)
- 		return -EINVAL;
- 	}
- 
-+	client->iso_closure = request->closure;
- 	client->iso_context = fw_iso_context_create(client->device->card,
- 						    request->type,
- 						    request->channel,
-@@ -668,6 +670,9 @@ static int ioctl_create_iso_context(struct client *client, void *buffer)
- 	if (IS_ERR(client->iso_context))
- 		return PTR_ERR(client->iso_context);
- 
-+	/* We only support one context at this time. */
-+	request->handle = 0;
+--- linux-2.6.21-mm_20070428.orig/drivers/ieee1394/Kconfig
++++ linux-2.6.21-mm_20070428/drivers/ieee1394/Kconfig
+@@ -1,4 +1,8 @@
+-menu "IEEE 1394 (FireWire) support"
++menuconfig IEEE1394_SUPPORT
++	bool "IEEE 1394 (FireWire) support"
++	default y
 +
- 	return 0;
- }
++if IEEE1394_SUPPORT
  
-@@ -683,7 +688,7 @@ static int ioctl_queue_iso(struct client *client, void *buffer)
- 		u8 header[256];
- 	} u;
+ source "drivers/firewire/Kconfig"
  
--	if (ctx == NULL)
-+	if (ctx == NULL || request->handle != 0)
- 		return -EINVAL;
+@@ -146,4 +150,4 @@ config IEEE1394_RAWIO
+ 	  To compile this driver as a module, say M here: the module will be
+ 	  called raw1394.
  
- 	/* If the user passes a non-NULL data pointer, has mmap()'ed
-@@ -759,6 +764,8 @@ static int ioctl_start_iso(struct client *client, void *buffer)
- {
- 	struct fw_cdev_start_iso *request = buffer;
- 
-+	if (request->handle != 0)
-+		return -EINVAL;
- 	if (client->iso_context->type == FW_ISO_CONTEXT_RECEIVE) {
- 		if (request->tags == 0 || request->tags > 15)
- 			return -EINVAL;
-@@ -773,6 +780,11 @@ static int ioctl_start_iso(struct client *client, void *buffer)
- 
- static int ioctl_stop_iso(struct client *client, void *buffer)
- {
-+	struct fw_cdev_stop_iso *request = buffer;
-+
-+	if (request->handle != 0)
-+		return -EINVAL;
-+
- 	return fw_iso_context_stop(client->iso_context);
- }
- 
-diff --git a/drivers/firewire/fw-device-cdev.h b/drivers/firewire/fw-device-cdev.h
-index f2355e0..026c768 100644
---- a/drivers/firewire/fw-device-cdev.h
-+++ b/drivers/firewire/fw-device-cdev.h
-@@ -133,10 +133,10 @@ union fw_cdev_event {
- #define FW_CDEV_IOC_ADD_DESCRIPTOR	_IOWR('#', 0x06, struct fw_cdev_add_descriptor)
- #define FW_CDEV_IOC_REMOVE_DESCRIPTOR	_IOW('#', 0x07, struct fw_cdev_remove_descriptor)
- 
--#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IOW('#', 0x08, struct fw_cdev_create_iso_context)
-+#define FW_CDEV_IOC_CREATE_ISO_CONTEXT	_IOWR('#', 0x08, struct fw_cdev_create_iso_context)
- #define FW_CDEV_IOC_QUEUE_ISO		_IOWR('#', 0x09, struct fw_cdev_queue_iso)
- #define FW_CDEV_IOC_START_ISO		_IOW('#', 0x0a, struct fw_cdev_start_iso)
--#define FW_CDEV_IOC_STOP_ISO		_IO('#', 0x0b)
-+#define FW_CDEV_IOC_STOP_ISO		_IOW('#', 0x0b, struct fw_cdev_stop_iso)
- 
- /* FW_CDEV_VERSION History
-  *
-@@ -233,6 +233,8 @@ struct fw_cdev_create_iso_context {
- 	__u32 header_size;
- 	__u32 channel;
- 	__u32 speed;
-+	__u64 closure;
-+	__u32 handle;
- };
- 
- struct fw_cdev_iso_packet {
-@@ -249,12 +251,18 @@ struct fw_cdev_queue_iso {
- 	__u64 packets;
- 	__u64 data;
- 	__u32 size;
-+	__u32 handle;
- };
- 
- struct fw_cdev_start_iso {
- 	__s32 cycle;
- 	__u32 sync;
- 	__u32 tags;
-+	__u32 handle;
-+};
-+
-+struct fw_cdev_stop_iso {
-+	__u32 handle;
- };
- 
- #endif /* __fw_cdev_h */
--- 
-1.5.0.5
-
+-endmenu
++endif # IEEE1394_SUPPORT
 
 
 
