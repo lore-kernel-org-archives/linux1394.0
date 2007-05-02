@@ -1,47 +1,29 @@
-Message-ID: <4638EC24.2020703@redhat.com>
-Date: Wed, 02 May 2007 15:53:08 -0400
-From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
-MIME-Version: 1.0
-Subject: Re: [git pull] New firewire stack
-References: <4637A29F.6070302@redhat.com> <20070502122147.GA31215@suse.de>
-In-Reply-To: <20070502122147.GA31215@suse.de>
-Content-Type: text/plain; charset="utf-8"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Date: Wed, 2 May 2007 20:44:42 +0100
+From: Christoph Hellwig <hch@infradead.org>
+Subject: Re: [PATCH 6/6] firewire: add it all to kbuild
+Message-ID: <20070502194442.GE1248@infradead.org>
+References: <4637A29F.6070302@redhat.com>
+	<20070502090007.GA28174@infradead.org>
+	<tkrat.087ee29add656926@s5r6.in-berlin.de>
+	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
+	<tkrat.65aea95f1451c211@s5r6.in-berlin.de>
+	<tkrat.2aa3f3ac11a3d60d@s5r6.in-berlin.de>
+	<tkrat.a41f7f10d21d3cc4@s5r6.in-berlin.de>
+	<tkrat.c82a1d775d989371@s5r6.in-berlin.de>
+	<tkrat.abd13e310a4516c7@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <tkrat.abd13e310a4516c7@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: Andrew Morton <akpm@linux-foundation.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Linus Torvalds <torvalds@linux-foundation.org>, LKML <linux-kernel@vger.kernel.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian H??gsberg <krh@redhat.com>, linux-kernel@vger.kernel.org, Christoph Hellwig <hch@infradead.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Linus Torvalds <torvalds@linux-foundation.org>
 
-Olaf Hering wrote:
-> On Tue, May 01, Kristian H=C3=B8gsberg wrote:
->=20
->>   drivers/firewire/Kconfig          |   60 ++
->=20
-> NACK.
-> Upgrade the current drivers/ieee1394/ with the new code, and keep all
-> existing module names.
+> +fw-core-objs := fw-card.o fw-topology.o fw-transaction.o fw-iso.o \
+> +	fw-device.o fw-cdev.o
 
-What's your reasoning here?  Having different module names allows people to=
-=20
-compile both stacks and switch between them as they wish.
-
-Another point in favour of different module names is that the new stack=20
-doesn't actually provide the same user space interfaces as the old stack.=20
-Basically, no applications use the raw kernel interfaces and the new stack =
-is=20
-only compatible at the library level.  In the light of this, I think it's f=
-air=20
-to change the module names.
-
-As for putting the new stack in drivers/ieee1394 - I don't know, I think it=
-=20
-makes sense to keep the new stack in it's own directory.  If it's a deal=20
-breaker for inclusion, let's talk about moving it, but it would be nice if =
-you=20
-could elaborate just a little bit beyond "NACK".
-
-thanks,
-Kristian
-
+fw-core-y += ..
 
 
 
