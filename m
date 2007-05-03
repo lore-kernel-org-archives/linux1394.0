@@ -1,56 +1,82 @@
-Date: Fri, 4 May 2007 01:54:43 -0400
-From: Bill Fink <billfink@mindspring.com>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200705032307.l43N7NOv032566@turbo.physics.adelaide.edu.au>
 Subject: Re: [git pull] New firewire stack
-Message-Id: <20070504015443.43fd4544.billfink@mindspring.com>
-In-Reply-To: <463A1CD3.2060200@redhat.com>
-References: <200705030004.l4304l8h012587@turbo.physics.adelaide.edu.au>
-	<46399BDE.4040605@s5r6.in-berlin.de>
-	<20070503114854.GA12731@suse.de>
-	<4639E3FC.8060107@s5r6.in-berlin.de>
-	<20070503163442.GK3531@stusta.de> <463A1CD3.2060200@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Date: Fri, 4 May 2007 08:37:23 +0930 (CST)
+In-Reply-To: <46399BDE.4040605@s5r6.in-berlin.de> from "Stefan Richter" at May
+	03, 2007 10:22:54 AM
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Woithe <jwoithe@localhost>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Olaf Hering <olh@suse.de>, akpm@linux-foundation.org, Jonathan, torvalds@linux-foundation.org, Adrian Bunk <bunk@stusta.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: krh@redhat.com, linux-kernel@vger.kernel.org, Jonathan Woithe <jwoithe@localhost>, olh@suse.de, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org
 
-On Thu, 03 May 2007, Kristian H=F8gsberg wrote:
+> Jonathan Woithe wrote:
+> >> Olaf Hering wrote:
+> >>> NACK.
+> >>> Upgrade the current drivers/ieee1394/ with the new code, and keep all
+> >>> existing module names.
+> [...]
+> > However, as a compromise how about renaming the existing stack's modules and
+> > then reusing the existing names for the new stack?  Messy I know, but this
+> > way both stacks would still be available without recompilation for those who
+> > needed them and the sbp2-as-root dilemma raised by Olaf would also be
+> > covered.
+> 
+> I.e. new modules:
+> 	ieee1394 (was fw-core)
+> 	ohci1394 (was fw-ohci)
+>       :
 
-> Adrian Bunk wrote:
-> >> | An advantage of changing the names is that they are now prefixed.
-> >>
-> >> Is the opportunity to clean up module names compelling enough, vs. (the
-> >> wish for) minimized trouble with scripts which refer to module names?
-> >> ...
-> >=20
-> > How big is the trouble actually?
->=20
-> Exactly.  In Fedora we've just added a fw-sbp2 case to mkinitrd, it's onl=
-y a=20
-> couple of lines of extra shell code:
->=20
->      elif [ "$modName" =3D "fw-sbp2" ]; then
->          findmodule fw-core
->          findmodule fw-ohci
->          modName=3D"fw-sbp2"
->=20
-> and that's the extent of the changes.  The sbp2 case for the old drivers =
-is=20
-> still in there and in the end mkinitrd works with either stack.
->=20
-> Kristian
+> old modules, for example:
+> 	ieee1394-old
+> 	ohci1394-old
+>       :
+> 
+> Looks... weird.
+> 
+> On the other hand, a 1394 module compilation cycle in order to do the
+> fallback is not such a huge issue, except that it requires the person to
+> be able to compile modules.  That's probably the main issue.
 
-I also think both stacks should be provided in the mainline kernel,
-preferably in their own separate directories.  I still need the old
-stack for dv1394, which isn't available in the new stack.  But if
-the new stack is also there, I might be motivated for example to try
-out the new sbp2 module, to see how well it works and how it compares
-in performance to the old sbp2 module.  If it's not there, I'm probably
-not going to go out of my way to download it from the net, since my
-existing setup is working just fine for me.
+True on all counts.  I guess it's a question of whether the lack of an easy
+fallback path will significantly reduce the number of testers.  I don't have
+enough of a feel to answer that.
 
-						-Bill
+> 	eth1394  (to be done) --- but that's a bad name anyway, it
+>                                   implements IP over 1394, not Ethernet
+
+So, when eth1394 is ported the name should be something like fw-ip, at least
+if we are to remain consistent with the other 3 module names.
+
+> > Oh yes, it would be nice to have working PCILynx support again (although I
+> > acknowledge it's unlikely to happen).  Some of us do have these cards
+> > installed for sniffing purposes (using nosy) but it would be nice to be able
+> > to use them with libraw1394 as well.  It would for example save me having to
+> > swap cards depending on what I needed to do (I have insufficient PCI slots
+> > to have both the PCILynx and OHCI cards installed simultaneously).
+> 
+> But then, what is the actual utility of pcilynx?  (I mean the current
+> driver, not the card or a future driver.)  Last time I checked, sbp2 was
+> broken without OHCI's physical DMA, and AFAIK raw1394's newer iso API
+> and video1394 and dv1394 don't work with pcilynx either.
+
+It certainly doesn't support the raw1394 API so its current usefulness is
+extremely limited.
+
+> Porting pcilynx to the new low-level API would be quite resource
+> demanding --- seen in relation to which resources we have, what the
+> existing pcilynx driver's state of affairs is, and how rare the hardware
+> is.  (For those who have the hardware, the stand-alone Nosy is
+> undoubtedly the killer application, not pcilynx.)
+
+Precisely.  As I said, I've probably got a corner case and it's certainly
+not worth the effort just for that.  It would be nice though.  You're right
+about nosy; so long as nosy (which is independent of the firewire stack)
+keeps working I'll be happy. :)
+
+Regards
+  jonathan
 
 
 
