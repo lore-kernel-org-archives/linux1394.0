@@ -1,27 +1,45 @@
-Date: Thu, 3 May 2007 13:48:54 +0200
-From: Olaf Hering <olh@suse.de>
-Subject: Re: [git pull] New firewire stack
-Message-ID: <20070503114854.GA12731@suse.de>
-References: <200705030004.l4304l8h012587@turbo.physics.adelaide.edu.au>
-	<46399BDE.4040605@s5r6.in-berlin.de>
+Message-ID: <4639A34A.5030904@s5r6.in-berlin.de>
+Date: Thu, 03 May 2007 10:54:34 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <46399BDE.4040605@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=utf-8
+Subject: Re: [PATCH 2/6] firewire: isochronous and asynchronous I/O
+References: <4637A29F.6070302@redhat.com>
+	<20070502090007.GA28174@infradead.org>
+	<tkrat.087ee29add656926@s5r6.in-berlin.de>
+	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
+	<tkrat.65aea95f1451c211@s5r6.in-berlin.de>
+	<20070502192904.GB1248@infradead.org> <46392800.4090408@redhat.com>
+In-Reply-To: <46392800.4090408@redhat.com>
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: krh@redhat.com, linux-kernel@vger.kernel.org, Jonathan Woithe <jwoithe@localhost>, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
+Cc: Christoph Hellwig <hch@infradead.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
-On Thu, May 03, Stefan Richter wrote:
+Kristian Høgsberg wrote:
+> Christoph Hellwig wrote:
+[...]
+>>> +	retval = fw_core_add_descriptor(&model_id_descriptor);
+>>> +	BUG_ON(retval < 0);
+>> 
+>> These kinds of bug checks look wrong.  Either the operations
+>> can't fail in which case they should not return an error value
+>> or you should handle them properly.
+> 
+> The fw_core_add_descriptor() checks that the descriptor block it's passed is 
+> internally consistent and is used for blocks passed in from userspace too.  In 
+> these two cases, the blocks are static const arrays in the driver and if 
+> fw_core_add_descriptor returns < 0 it's a bug in the driver.
 
-> 	ieee1394-old
+When you submitted it, I too wondered whether these BUG_ONs are correct
+(they are) and whether they are worth having (not so sure).
 
-Noone will seriously ship two firewire stacks, so that cant be the
-issue (for distributors). 
-
-Once there is a way to easily switch between kernel releases, I'm ok
-with whatever module names you pick. 
+A plus of a smaller stack is that we need less assertions to guard its
+integrity. :-)
+-- 
+Stefan Richter
+-=====-=-=== -=-= ---==
+http://arcgraph.de/sr/
 
 
 
