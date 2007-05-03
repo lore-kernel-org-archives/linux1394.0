@@ -1,7 +1,7 @@
-Date: Thu, 3 May 2007 09:10:11 +0100
-From: Christoph Hellwig <hch@infradead.org>
+Date: Thu, 3 May 2007 06:15:43 +0200
+From: Sam Ravnborg <sam@ravnborg.org>
 Subject: Re: [PATCH 6/6] firewire: add it all to kbuild
-Message-ID: <20070503081011.GD23000@infradead.org>
+Message-ID: <20070503041543.GA12644@uranus.ravnborg.org>
 References: <20070502090007.GA28174@infradead.org>
 	<tkrat.087ee29add656926@s5r6.in-berlin.de>
 	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
@@ -30,9 +30,11 @@ On Thu, May 03, 2007 at 01:01:08AM +0200, Stefan Richter wrote:
 > > 
 > 
 > Like such?
+Yes - the latter is much more readable.
 
-Exactly.
+	Sam
 
+> 
 > --- linux.orig/drivers/usb/core/Makefile
 > +++ linux/drivers/usb/core/Makefile
 > @@ -2,17 +2,12 @@
@@ -55,6 +57,17 @@ Exactly.
 > +usbcore-$(CONFIG_USB_DEVICEFS)	+= inode.o devices.o
 > 
 >  obj-$(CONFIG_USB)	+= usbcore.o
+> 
+> 
+> -- 
+> Stefan Richter
+> -=====-=-=== -=-= ---==
+> http://arcgraph.de/sr/
+> -
+> To unsubscribe from this list: send the line "unsubscribe linux-kernel" in
+> the body of a message to majordomo@vger.kernel.org
+> More majordomo info at  http://vger.kernel.org/majordomo-info.html
+> Please read the FAQ at  http://www.tux.org/lkml/
 
 
 
