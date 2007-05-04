@@ -1,84 +1,56 @@
-Message-ID: <463B0056.7080306@s5r6.in-berlin.de>
-Date: Fri, 04 May 2007 11:43:50 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: driver stack To-Do items
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 7bit
+Date: Fri, 4 May 2007 01:54:43 -0400
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: [git pull] New firewire stack
+Message-Id: <20070504015443.43fd4544.billfink@mindspring.com>
+In-Reply-To: <463A1CD3.2060200@redhat.com>
+References: <200705030004.l4304l8h012587@turbo.physics.adelaide.edu.au>
+	<46399BDE.4040605@s5r6.in-berlin.de>
+	<20070503114854.GA12731@suse.de>
+	<4639E3FC.8060107@s5r6.in-berlin.de>
+	<20070503163442.GK3531@stusta.de> <463A1CD3.2060200@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, linux1394-user@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Woithe <jwoithe@localhost>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Olaf Hering <olh@suse.de>, akpm@linux-foundation.org, Jonathan, torvalds@linux-foundation.org, Adrian Bunk <bunk@stusta.de>
 
-I wanted to call this post "Juju To-Do items" at first, but this list is
-rather about what has to be done to pull the mainline stack out of
-production, not exactly about how to put Juju (the new alternative
-stack) into production.
+On Thu, 03 May 2007, Kristian H=F8gsberg wrote:
 
-In no particular order:
+> Adrian Bunk wrote:
+> >> | An advantage of changing the names is that they are now prefixed.
+> >>
+> >> Is the opportunity to clean up module names compelling enough, vs. (the
+> >> wish for) minimized trouble with scripts which refer to module names?
+> >> ...
+> >=20
+> > How big is the trouble actually?
+>=20
+> Exactly.  In Fedora we've just added a fw-sbp2 case to mkinitrd, it's onl=
+y a=20
+> couple of lines of extra shell code:
+>=20
+>      elif [ "$modName" =3D "fw-sbp2" ]; then
+>          findmodule fw-core
+>          findmodule fw-ohci
+>          modName=3D"fw-sbp2"
+>=20
+> and that's the extent of the changes.  The sbp2 case for the old drivers =
+is=20
+> still in there and in the end mkinitrd works with either stack.
+>=20
+> Kristian
 
+I also think both stacks should be provided in the mainline kernel,
+preferably in their own separate directories.  I still need the old
+stack for dv1394, which isn't available in the new stack.  But if
+the new stack is also there, I might be motivated for example to try
+out the new sbp2 module, to see how well it works and how it compares
+in performance to the old sbp2 module.  If it's not there, I'm probably
+not going to go out of my way to download it from the net, since my
+existing setup is working just fine for me.
 
-1) libraw1394 compatibility with Juju
-mostly done (by Kristian)
-
-One of the missing features is manipulation of the configuration ROM but
-that part of the API should be replaced by a saner one.
-I believe the only missing feature with a potentially bigger user base
-is the new cycle timer feature from Pieter Palmers.  The rest, including
-config ROM manipulation, are more esoteric features.
-
-We need to find ways to get jujufied libraw1394s into users' hands.
-
-As a side note, support of libraw1394's old iso API is scheduled to be
-dropped from Linux 2.6.23 onwards unless something earthshaking happens;
-regardless of the existence of Juju.
-
-
-2) accommodate video1394 users
-
-Kristian did a libdc1394 port and it has been picked up by Damien.
-
-What else is needed by video1394 users?  I believe direct access of
-video1394 is only done in unpublished in-house applications which can
-either stick with the old stack based on long-term supported distributor
-kernels or Adrian Bunk's kernel, or could port to Juju if they like
-Juju's new features.
-
-
-3) accommodate dv1394 users
-
-3.a) implement and submit an input module for ffmpeg, either for rawiso
-via libraw1394 or directly for Juju
-(out of my league for the time being)
-
-3.b) offer something which comes close in ease of installation and use
-to "cat /dev/dv1394/0 > homevideo.dv"
-(ditto)
-
-The latter isn't necessary if dvgrab2's library dependencies can be
-tolerated and if dvgrab2 works similarly reliable as cat /dev/dv1394/0.
-(I have no own experience in these matters.)
-
-
-4) implement fw-ip, an eth1394 counterpart
-
-I'll try to do that but I don't know how long it will take.  I'm a
-newbie to networking low-level business.
-
-
-5) accomodate sbp2 users
-
-Add multi LU support (shouldn't be that hard) and nonexclusive logins
-(even easier).
-
-
-BTW, if Juju didn't exist, this "driver stack To-Do items" list would
-look very different and would contain some really hard nuts to crack.
-(Have a look at bugzilla.kernel.org for an impression of some symptoms
-of the problems.)  Therefore thanks to Kristian.
--- 
-Stefan Richter
--=====-=-=== -=-= --=--
-http://arcgraph.de/sr/
+						-Bill
 
 
 
