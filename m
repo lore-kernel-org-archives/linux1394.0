@@ -1,96 +1,120 @@
-Message-ID: <46392800.4090408@redhat.com>
-Date: Wed, 02 May 2007 20:08:32 -0400
+Message-ID: <463FB957.40707@redhat.com>
+Date: Mon, 07 May 2007 19:42:15 -0400
 From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/6] firewire: isochronous and asynchronous I/O
+Subject: Re: [PATCH 1/6] firewire: handling of cards, buses, nodes
 References: <4637A29F.6070302@redhat.com>
 	<20070502090007.GA28174@infradead.org>
 	<tkrat.087ee29add656926@s5r6.in-berlin.de>
 	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
-	<tkrat.65aea95f1451c211@s5r6.in-berlin.de>
-	<20070502192904.GB1248@infradead.org>
-In-Reply-To: <20070502192904.GB1248@infradead.org>
+	<20070502192214.GA1248@infradead.org>
+In-Reply-To: <20070502192214.GA1248@infradead.org>
 Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Christoph Hellwig <hch@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Christoph Hellwig wrote:
->> +	for (i = 0; i < buffer->page_count; i++) {
->> +		buffer->pages[i] = alloc_page(GFP_KERNEL | GFP_DMA32 | __GFP_ZERO);
->> +		if (buffer->pages[i] == NULL)
->> +			goto out_pages;
->> +
->> +		address = dma_map_page(card->device, buffer->pages[i],
->> +				       0, PAGE_SIZE, direction);
->> +		if (dma_mapping_error(address)) {
->> +			__free_page(buffer->pages[i]);
->> +			goto out_pages;
->> +		}
+> On Wed, May 02, 2007 at 02:15:42PM +0200, Stefan Richter wrote:
+>> +/*						-*- c-basic-offset: 8 -*-
 > 
-> Are you sure using streaming dma mapping is safe here?  I don't see
-> actual user in this patch, but doing the proper ownership protocol
-> for them is quite difficult if you reuse them, and allocating them
-> in kernelspace usually means you want to keep reusing them.
+> Please don't pollute the code with annotation for some editors.
 
-What other options are there?  The only user in the stack is the userspace 
-interface, which lets you mmap the pages in the iso_buffer from an 
-application.  The pages need to stay around and stay mapped as long as that 
-buffer is mmapped by userspace.  The buffer can be several megabytes and I 
-don't want to set up a kernel side virtual mapping for it.  The pages are only 
-used for either outgoing or incoming data, never both, so device/driver 
-ownership isn't too difficult to handle.
+OK.
 
->> +#include <linux/kthread.h>
+>> + * fw-card.c - card level functions
 > 
-> You don't actually seem to use this one ..
+> Please don't put the filename into a comment inside the filename.
+> It's not actually useful and it gets out of date very easily.
+
+Yeah, true.
+
+>> +static DECLARE_RWSEM(card_rwsem);
 > 
->> +#include <asm/uaccess.h>
+> this one is only ever used with down_read/up_read so a normal
+> mutex would probably better suited.
+
+down_write/up_write, but yes, I'll change that to a mutex.  The card_rwsem was 
+previously subsystem.rwsem, but that went away.
+
+>> +static LIST_HEAD(card_list);
 > 
-> .. or this one ..
 > 
->> +#include <asm/semaphore.h>
 > 
-> .. or this one.
-
-Ah, right, I'll get rid of those.
-
->> +	retval = fw_core_add_address_handler(&topology_map,
->> +					     &topology_map_region);
->> +	BUG_ON(retval < 0);
->> +
->> +	retval = fw_core_add_address_handler(&registers,
->> +					     &registers_region);
->> +	BUG_ON(retval < 0);
->> +
->> +	/* Add the vendor textual descriptor. */
->> +	retval = fw_core_add_descriptor(&vendor_id_descriptor);
->> +	BUG_ON(retval < 0);
->> +	retval = fw_core_add_descriptor(&model_id_descriptor);
->> +	BUG_ON(retval < 0);
+>> +#define bib_pmc			((1) << 27)
+>> +#define bib_bmc			((1) << 28)
+>> +#define bib_isc			((1) << 29)
+>> +#define bib_cmc			((1) << 30)
+>> +#define bib_imc			((1) << 31)
 > 
-> These kinds of bug checks look wrong.  Either the operations
-> can't fail in which case they should not return an error value
-> or you should handle them properly.
+> These are rather odd names for constants.  They should at least
+> start with an uppercase letter if not be all uppercase.  Also
+> an enum might be right here.
 
-The fw_core_add_descriptor() checks that the descriptor block it's passed is 
-internally consistent and is used for blocks passed in from userspace too.  In 
-these two cases, the blocks are static const arrays in the driver and if 
-fw_core_add_descriptor returns < 0 it's a bug in the driver.
+Sure, I'll do that... all those uppercase letters hurt my eyes, though.
 
-> Both the previous and this patch contain quite a lot of GFP_ATOMIC
-> allocation which are a sign of not having a very good layering.
+>> +static u32 *
+>> +generate_config_rom (struct fw_card *card, size_t *config_rom_length)
+> 
+> Please don't put white spaces after the function identifier.
 
-Looking through the GFP_ATOMIC allocations, I see a couple that could be 
-rolled back to GFP_KERNEL.  But I don't know that it means bad layering, I'm 
-just typically using a GFP_ATOMIC kmalloc than, preallocating some fixed 
-number of, say, packets or nodes or whatever.  For example, the old SBP-2 
-(storage) driver uses a free-list of packets and grabs one from that list when 
-the SCSI stacks asks it to send a request.  If that list is empty, it fails 
-and lets the SCSI stack retry the command.  I'm using a GFP_ATOMIC kmalloc 
-instead in that case, and I believe it's a better approach than implementing 
-ad-hoc allocation data structures.
+Ugh, yeah, I don't know why I keep doing that...
 
-Thanks for the reviews, I'll look through your other emails.
+>> +	/* Initialize contents of config rom buffer.  On the OHCI
+>> +	 * controller, block reads to the config rom accesses the host
+>> +	 * memory, but quadlet read access the hardware bus info block
+>> +	 * registers.  That's just crack, but it means we should make
+>> +	 * sure the contents of bus info block in host memory mathces
+>> +	 * the version stored in the OHCI registers. */
+> 
+> Normal style for block comments is:
+> 
+> 	/*
+> 	 * Initialize contents of config rom buffer.  On the OHCI
+> 	 * controller, block reads to the config rom accesses the host
+> 	 * memory, but quadlet read access the hardware bus info block
+> 	 * registers.  That's just crack, but it means we should make
+> 	 * sure the contents of bus info block in host memory mathces
+> 	 * the version stored in the OHCI registers.
+> 	 */
+
+Oh, ok, I can clean that up.
+
+>> +struct fw_node {
+>> +	u16 node_id;
+>> +	u8 color;
+>> +	u8 port_count;
+>> +	unsigned link_on : 1;
+>> +	unsigned initiated_reset : 1;
+>> +	unsigned b_path : 1;
+>> +	u8 phy_speed : 3; /* As in the self ID packet. */
+>> +	u8 max_speed : 5; /* Minimum of all phy-speeds and port speeds on
+>> +			   * the path from the local node to this node. */
+>> +	u8 max_depth : 4; /* Maximum depth to any leaf node */
+>> +	u8 max_hops : 4;  /* Max hops in this sub tree */
+> 
+> I don't think we need to save the few bits here and can just use
+> u8 instead of bitfields.
+
+These bitfields aren't used on the wire or anywhere outside the driver... what 
+the problem? Perfomance?
+
+>> +		/* Pop the child nodes off the stack and push the new node. */
+>> +		__list_del(h->prev, &stack);
+> 
+> Please don't ever use __list_del directly, it's an interna implementation
+> detail.
+
+Do you have an alternative suggestion here?  I need to take a sub-list of the 
+list, which is exactly what __list_del does.  I could loop through the 
+sublist, but it's pretty pointless since I have both ends of the sublist.
+
+> I also notices that close to none of the export functions have kerneldoc
+> comment blocks.  I think we really should have them on something that
+> is a driver API.
+
+Yeah... I'll sit down and try to document it better.
+
+thanks
 Kristian
 
