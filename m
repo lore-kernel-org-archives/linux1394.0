@@ -1,38 +1,39 @@
-Message-ID: <463FC42B.7040503@redhat.com>
-Date: Mon, 07 May 2007 20:28:27 -0400
+Message-ID: <463FC1F7.7090806@redhat.com>
+Date: Mon, 07 May 2007 20:19:03 -0400
 From: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [git pull] New firewire stack
-References: <200705030004.l4304l8h012587@turbo.physics.adelaide.edu.au>
-	<46399BDE.4040605@s5r6.in-berlin.de>
-	<20070503114854.GA12731@suse.de> <20070505211713.GA4016@suse.de>
-In-Reply-To: <20070505211713.GA4016@suse.de>
-Content-Type: text/plain; charset=utf-8; format=flowed
+Subject: Re: [PATCH 3/6] firewire: char device interface
+References: <4637A29F.6070302@redhat.com>
+	<20070502090007.GA28174@infradead.org>
+	<tkrat.087ee29add656926@s5r6.in-berlin.de>
+	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
+	<tkrat.65aea95f1451c211@s5r6.in-berlin.de>
+	<tkrat.2aa3f3ac11a3d60d@s5r6.in-berlin.de>
+	<17976.44988.734513.121919@smtp.charter.net>
+	<4638FE91.6050001@redhat.com>
+	<20070504094817.GA31811@infradead.org>
+In-Reply-To: <20070504094817.GA31811@infradead.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: linux-kernel@vger.kernel.org, Jonathan Woithe <jwoithe@localhost>, Stefan Richter <stefanr@s5r6.in-berlin.de>, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org
+To: Christoph Hellwig <hch@infradead.org>, Kristian H??gsberg <krh@redhat.com>, John Stoffel <john@stoffel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org, Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Olaf Hering wrote:
-> On Thu, May 03, Olaf Hering wrote:
+Christoph Hellwig wrote:
+> On Wed, May 02, 2007 at 05:11:45PM -0400, Kristian H??gsberg wrote:
+>> The firewire-cdev.h file is meant to be a self-contained userspace header 
+>> file and shouldn't include other kernel header files.  All duplicated 
+>> values are standardized ieee1394 values and won't ever change.  I should 
+>> put a #ifndef __FW_COMMON_DEFINES protection around the duplicate values, I 
+>> guess, but I'm just wondering why I never saw a "symbol redefined" 
+>> warning...
 > 
->> On Thu, May 03, Stefan Richter wrote:
->>
->>> 	ieee1394-old
->> Noone will seriously ship two firewire stacks, so that cant be the
->> issue (for distributors). 
->>
->> Once there is a way to easily switch between kernel releases, I'm ok
->> with whatever module names you pick. 
-> 
-> This patch loads fw-sbp2 if sbp2 is still in the config file. So one can
-> go back and forth between releases without worry about the root
-> filesystem drivers.
+> No, defining things in two places is not okay.  Just add a new header
+> that defines these protocol constants, which needs to be included by
+> userspace that wants to use them.
 
-That's a good solution, that should work.  I've committed it locally, will 
-push out changes soon.
+Ok, I split out the shared constants into linux/firewire-constants.h which 
+gets included by linux/firewire-cdev.h.
 
-thanks,
 Kristian
 
 
