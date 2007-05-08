@@ -1,75 +1,43 @@
-Message-ID: <46416F38.7000002@s5r6.in-berlin.de>
-Date: Wed, 09 May 2007 08:50:32 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4640B83C.4020808@redhat.com>
+Date: Tue, 08 May 2007 13:49:48 -0400
+From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [Bug 8457] New: Iso xmit stops upon bus reset
-References: <200705090019.l490JRwW025565@fire-2.osdl.org>
-In-Reply-To: <200705090019.l490JRwW025565@fire-2.osdl.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Subject: Re: [PATCH 03/10] Clean up comment style.
+References: <11785844193341-git-send-email-krh@redhat.com>
+	<11785844243307-git-send-email-krh@redhat.com>
+	<11785844252147-git-send-email-krh@redhat.com>
+	<464069A4.9000406@s5r6.in-berlin.de>
+In-Reply-To: <464069A4.9000406@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: bugme-daemon@bugzilla.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=8457
-> 
->            Summary: Iso xmit stops upon bus reset
->     Kernel Version: 2.6.21 but main 2.6.20-rt8
->             Status: NEW
->           Severity: normal
->              Owner: drivers_ieee1394@kernel-bugs.osdl.org
->          Submitter: rcrocomb@ieee.org
-> 
-> 
-> Most recent kernel where this bug did *NOT* occur: None.
-> Distribution: Fedora Core 5
-> Hardware Environment: 4-way Opteron: IWill H8502-based
-> Software Environment:
-> Problem Description:
-> 
-> During some testing, we were encountering bus resets which caused programs doing
-> isochronous transmits to hang.  Investigation with a bus analyzer showed that
-> isochronous traffic from the machine stopped when the bus reset occurred.  It
-> seems likely that the programs were blocking at the read() in
-> raw1394_loop_iterate().
-> 
-> Further investigation using a small test program seemed to indicate that whether
-> transmission stops is directly dependent upon the frequency of the transmission:
-> higher frequency transmissions (1kHz) are more likely to stop than low frequency
-> (10Hz).  Cycle starts are continuing through the reset (as much as they can),
-> and other sources of isochronous traffic do continue to transmit.
-> 
-> Sticking calls to raw1394_iso_stop() and then raw1394_iso_xmit_start() inside
-> the bus reset handler make it more likely that the transmission will survive a
-> bus reset, but are not 100% effective.
-> 
-> The behavior was first noticed with Unibrain Fireboard 800s, but appears
-> repeatable and the test program was run on a PCI-Express card from AvLab that
-> uses TI's 1394 chipset.
-> 
-> There's a graph of reset behavior vs frequency at:
-> 
-> http://rcrocomb.googlepages.com/isoxmitbehavioruponreset
-> 
-> Most of this work was done under 2.6.20-rt8, but I can confirm that it does
-> occur under 2.6.21, though less frequently.  I will run the numbers and report back.
-> 
-> 
-> Steps to reproduce:
-> 
-> Run test program which accepts, via '-f' a transmission frequency.  Bus resets
-> will start after a few seconds and the program will terminate once transmission
-> seems to have stalled.
-> 
-> ------- You are receiving this mail because: -------
-> You are the assignee for the bug, or are watching the assignee.
+Stefan Richter wrote:
+> Kristian H=F8gsberg wrote:
+>> --- a/drivers/firewire/fw-sbp2.c
+>> +++ b/drivers/firewire/fw-sbp2.c
+> ...
+>> -/* The basic structure of this driver is based the old storage driver,
+>> +/*
+>> + * The basic structure of this driver is based the old storage driver,
+>                                                 ^^^
+>>   * drivers/ieee1394/sbp2.c, originally written by
+>>   *     James Goodwin <jamesg@filanet.com>
+>=20
+> I will use this opportunity to insert an "on" there.
+>=20
+> BTW, I considered to send patches for the more trivial issues from the
+> review in, but then I figured we would just step on each other's toes.
 
+Yeah, most of this is small stuff anyway, I hope to fix the remaining issue=
+s=20
+today.
 
--- 
-Stefan Richter
--=====-=-=== -=-= -=--=
-http://arcgraph.de/sr/
+thanks,
+Kristian
+
 
 
 
