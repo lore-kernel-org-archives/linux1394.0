@@ -1,33 +1,28 @@
-Message-ID: <464069A4.9000406@s5r6.in-berlin.de>
-Date: Tue, 08 May 2007 14:14:28 +0200
+Message-ID: <46406351.8050704@s5r6.in-berlin.de>
+Date: Tue, 08 May 2007 13:47:29 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 03/10] Clean up comment style.
+Subject: Re: [PATCH 01/10] Add CRC ITU-T v.41 algorithm.
 References: <11785844193341-git-send-email-krh@redhat.com>
-	<11785844243307-git-send-email-krh@redhat.com>
-	<11785844252147-git-send-email-krh@redhat.com>
-In-Reply-To: <11785844252147-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
+	<200705081022.18966.IvDoorn@gmail.com>
+In-Reply-To: <200705081022.18966.IvDoorn@gmail.com>
+Content-Type: text/plain; charset=ISO-8859-15
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Ivo van Doorn <ivdoorn@gmail.com>
+Cc: =?ISO-8859-15?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> --- a/drivers/firewire/fw-sbp2.c
-> +++ b/drivers/firewire/fw-sbp2.c
+Ivo van Doorn wrote:
+> On Tuesday 08 May 2007 02:33, Kristian Høgsberg wrote:
 ...
-> -/* The basic structure of this driver is based the old storage driver,
-> +/*
-> + * The basic structure of this driver is based the old storage driver,
-                                                ^^^
->   * drivers/ieee1394/sbp2.c, originally written by
->   *     James Goodwin <jamesg@filanet.com>
+>>  lib/Kconfig     |    8 ++++++
+>>  lib/Makefile    |    1 +
+>>  lib/crc-itu-t.c |   69 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+> 
+> This patch is missing the include/linux/crc-itu-t.h file,
+> that file would be useful when you want to use the crc-itu-t library. ;)
 
-I will use this opportunity to insert an "on" there.
-
-BTW, I considered to send patches for the more trivial issues from the
-review in, but then I figured we would just step on each other's toes.
+I will pick it up from your posting, http://lkml.org/lkml/2006/6/12/137
 -- 
 Stefan Richter
 -=====-=-=== -=-= -=---
