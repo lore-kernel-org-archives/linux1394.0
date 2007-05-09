@@ -1,5 +1,5 @@
-Message-ID: <464243C8.8090503@s5r6.in-berlin.de>
-Date: Wed, 09 May 2007 23:57:28 +0200
+Message-ID: <46424198.1090808@s5r6.in-berlin.de>
+Date: Wed, 09 May 2007 23:48:08 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH 5/6] firewire: SBP-2 highlevel driver
@@ -20,43 +20,13 @@ To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 Cc: Christoph Hellwig <hch@infradead.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
 Kristian Høgsberg wrote:
-> Christoph Hellwig wrote:
->>> +static int add_scsi_devices(struct fw_unit *unit)
->>> +{
->>> +    struct sbp2_device *sd = unit->device.driver_data;
->>> +    int retval, lun;
->>> +
->>> +    if (sd->scsi_host != NULL)
->>> +        return 0;
->>> +
->>> +    sd->scsi_host = scsi_host_alloc(&scsi_driver_template,
->>> +                    sizeof(unsigned long));
->>> +    if (sd->scsi_host == NULL) {
->>> +        fw_error("failed to register scsi host\n");
->>> +        return -1;
->>> +    }
->>> +
->>> +    sd->scsi_host->hostdata[0] = (unsigned long)unit;
->>
->> Please take a look ar ther other scsi drivers how this is supposed
->> to be used.
-> 
-> I was trying to be clever and only allocate the host once the device had
-> been discovered and initialized.  I have now changed the code to just
-> allocate the host up front and use the hostdata mechanism for the
-> sbp2_device struct, which also addresses the host life cycle comments
-> below.
+> Isn't max_sectors the overall size limit of the request, though?
 
-I have doubts.  IMO the previous code is 100% correct as long as 1 SBP-2
-target LU maps to 1 Scsi_Host.
-
-The lifetime of the Scsi_Host would only be longer than that of the LU
-if all LUs (or all LUs at the same initiator port) would be added beneath
-the same instance of Scsi_Host.  Then the lifetime of the Scsi_Host would
-be that of the fw-sbp2 driver, or that of fw-sbp2's representation of a
-FireWire bus.
-
-However, I'll see how it turns out in your update patch.
+BTW, mainline sbp2 sets max_sectors=512 per default because one 1st
+generation bridge needed it.  fw-sbp2 lets the SCSI stack chose the
+default max_sectors, which is SCSI_DEFAULT_MAX_SECTORS i.e. 1024.
+I think that should be fine with practically all SBP-2 bridges in
+use today, but max_sectors > 512 was never widely tested.
 -- 
 Stefan Richter
 -=====-=-=== -=-= -=--=
