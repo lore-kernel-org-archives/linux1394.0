@@ -1,42 +1,70 @@
-Message-ID: <464229CC.4040101@s5r6.in-berlin.de>
-Date: Wed, 09 May 2007 22:06:36 +0200
+Message-ID: <46416F38.7000002@s5r6.in-berlin.de>
+Date: Wed, 09 May 2007 08:50:32 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 02/10] Use lib/ implementation of CRC ITU-T.
-References: <11785844193341-git-send-email-krh@redhat.com>
-	<11785844243307-git-send-email-krh@redhat.com>
-In-Reply-To: <11785844243307-git-send-email-krh@redhat.com>
+Subject: Re: [Bug 8457] New: Iso xmit stops upon bus reset
+References: <200705090019.l490JRwW025565@fire-2.osdl.org>
+In-Reply-To: <200705090019.l490JRwW025565@fire-2.osdl.org>
 Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: bugme-daemon@bugzilla.kernel.org
 
-Kristian Høgsberg wrote:
-> With the CRC ITU-T implementation available in lib/ we can use that instead.
+bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=8457
 > 
-> This also fixes a bug in the topology map crc computation.
+>            Summary: Iso xmit stops upon bus reset
+>     Kernel Version: 2.6.21 but main 2.6.20-rt8
+>             Status: NEW
+>           Severity: normal
+>              Owner: drivers_ieee1394@kernel-bugs.osdl.org
+>          Submitter: rcrocomb@ieee.org
 > 
-> Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
-> ---
->  drivers/firewire/fw-card.c     |   35 ++++++++++++-----------------------
->  drivers/firewire/fw-topology.c |    5 ++---
->  drivers/firewire/fw-topology.h |    5 +++--
->  3 files changed, 17 insertions(+), 28 deletions(-)
-[...]
+> 
+> Most recent kernel where this bug did *NOT* occur: None.
+> Distribution: Fedora Core 5
+> Hardware Environment: 4-way Opteron: IWill H8502-based
+> Software Environment:
+> Problem Description:
+> 
+> During some testing, we were encountering bus resets which caused programs doing
+> isochronous transmits to hang.  Investigation with a bus analyzer showed that
+> isochronous traffic from the machine stopped when the bus reset occurred.  It
+> seems likely that the programs were blocking at the read() in
+> raw1394_loop_iterate().
+> 
+> Further investigation using a small test program seemed to indicate that whether
+> transmission stops is directly dependent upon the frequency of the transmission:
+> higher frequency transmissions (1kHz) are more likely to stop than low frequency
+> (10Hz).  Cycle starts are continuing through the reset (as much as they can),
+> and other sources of isochronous traffic do continue to transmit.
+> 
+> Sticking calls to raw1394_iso_stop() and then raw1394_iso_xmit_start() inside
+> the bus reset handler make it more likely that the transmission will survive a
+> bus reset, but are not 100% effective.
+> 
+> The behavior was first noticed with Unibrain Fireboard 800s, but appears
+> repeatable and the test program was run on a PCI-Express card from AvLab that
+> uses TI's 1394 chipset.
+> 
+> There's a graph of reset behavior vs frequency at:
+> 
+> http://rcrocomb.googlepages.com/isoxmitbehavioruponreset
+> 
+> Most of this work was done under 2.6.20-rt8, but I can confirm that it does
+> occur under 2.6.21, though less frequently.  I will run the numbers and report back.
+> 
+> 
+> Steps to reproduce:
+> 
+> Run test program which accepts, via '-f' a transmission frequency.  Bus resets
+> will start after a few seconds and the program will terminate once transmission
+> seems to have stalled.
+> 
+> ------- You are receiving this mail because: -------
+> You are the assignee for the bug, or are watching the assignee.
 
-I will add this hunk:
-
---- linux.orig/drivers/firewire/Kconfig
-+++ linux/drivers/firewire/Kconfig
-@@ -6,6 +6,7 @@ comment "An alternative FireWire stack i
- config FIREWIRE
- 	tristate "IEEE 1394 (FireWire) support (JUJU alternative stack, experimental)"
- 	depends on EXPERIMENTAL
-+	select CRC_ITU_T
- 	help
- 	  IEEE 1394 describes a high performance serial bus, which is also
- 	  known as FireWire(tm) or i.Link(tm) and is used for connecting all
 
 -- 
 Stefan Richter
