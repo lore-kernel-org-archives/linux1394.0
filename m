@@ -1,6 +1,6 @@
-Message-ID: <46423AEC.6040009@redhat.com>
-Date: Wed, 09 May 2007 17:19:40 -0400
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Message-ID: <46423862.5060103@s5r6.in-berlin.de>
+Date: Wed, 09 May 2007 23:08:50 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH 10/10] Provide module aliase for backwards compatibility.
 References: <11785844193341-git-send-email-krh@redhat.com>
@@ -15,35 +15,40 @@ References: <11785844193341-git-send-email-krh@redhat.com>
 	<11785844291987-git-send-email-krh@redhat.com>
 	<46422CF3.9070101@s5r6.in-berlin.de>
 In-Reply-To: <46422CF3.9070101@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Olaf Hering <olh@suse.de>
 
-Stefan Richter wrote:
-> Kristian H=F8gsberg wrote:
+I wrote:
+> Kristian Høgsberg wrote:
 >> This lets existing mkinitrd scripts pick up the new storage and ohci
 >> drivers without any changes.
->=20
+> 
 > Are you sure?
+> 
+> As a test, I modified Gentoo's mkinitrd
+...
+> findmodule sbp2 fails with
+> No module ieee1394 found for kernel 2.6.21.1, aborting.
+> findmodule ohci1394 fails with
+> No module ohci1394 found for kernel 2.6.21.1, aborting.
+...
+> Adding an ieee1394 alias to fw-core does not help.
+> (Maybe that mkinitrd is buggy.)
 
-> # modinfo fw-core fw-ohci fw-sbp2
->=20
-> filename:       /lib/modules/2.6.21.1/kernel/drivers/firewire/fw-core.ko
-> author:         Kristian Hoegsberg <krh@bitplanet.net>
-> description:    Core IEEE1394 transaction logic
-> license:        GPL
-> vermagic:       2.6.21.1 SMP preempt mod_unload CORE2 4KSTACKS
-> depends:        crc-itu-t
+"findmodule" sbp2 calls a hardcoded "findmodule ieee1394" and "findmodule
+ohci1394".
 
-The module alias statements are dependent on the old stack not being enable=
-d -=20
-did you enable both stacks?
+Perhaps this mkinitrd doesn't honor aliases.
 
-Kristian
-
-
+However, "modprobe sbp2" doesn't work for me either...
+Am I doing something wrong?  Userspace is so cold and unvorgiving.
+-- 
+Stefan Richter
+-=====-=-=== -=-= -=--=
+http://arcgraph.de/sr/
 
 
 
