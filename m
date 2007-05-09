@@ -1,51 +1,44 @@
-Message-ID: <46425611.6040206@s5r6.in-berlin.de>
-Date: Thu, 10 May 2007 01:15:29 +0200
+Message-ID: <46425195.9030501@s5r6.in-berlin.de>
+Date: Thu, 10 May 2007 00:56:21 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 10/10] Provide module aliase for backwards compatibility.
-References: <11785844193341-git-send-email-krh@redhat.com>
-	<11785844243307-git-send-email-krh@redhat.com>
-	<11785844252147-git-send-email-krh@redhat.com>
-	<11785844253359-git-send-email-krh@redhat.com>
-	<1178584426258-git-send-email-krh@redhat.com>
-	<11785844273627-git-send-email-krh@redhat.com>
-	<1178584427321-git-send-email-krh@redhat.com>
-	<11785844281912-git-send-email-krh@redhat.com>
-	<11785844292389-git-send-email-krh@redhat.com>
-	<11785844291987-git-send-email-krh@redhat.com>
-	<46422CF3.9070101@s5r6.in-berlin.de>
-	<46423862.5060103@s5r6.in-berlin.de>
-In-Reply-To: <46423862.5060103@s5r6.in-berlin.de>
+Subject: Re: [PATCH 5/6] firewire: SBP-2 highlevel driver
+References: <4637A29F.6070302@redhat.com>
+	<20070502090007.GA28174@infradead.org>
+	<tkrat.087ee29add656926@s5r6.in-berlin.de>
+	<tkrat.350cb4dfe522266e@s5r6.in-berlin.de>
+	<tkrat.65aea95f1451c211@s5r6.in-berlin.de>
+	<tkrat.2aa3f3ac11a3d60d@s5r6.in-berlin.de>
+	<tkrat.a41f7f10d21d3cc4@s5r6.in-berlin.de>
+	<tkrat.c82a1d775d989371@s5r6.in-berlin.de>
+	<20070502194408.GD1248@infradead.org> <464237A9.6060301@redhat.com>
+	<464243C8.8090503@s5r6.in-berlin.de> <4642477A.3000801@redhat.com>
+In-Reply-To: <4642477A.3000801@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Olaf Hering <olh@suse.de>
+Cc: Christoph Hellwig <hch@infradead.org>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
-I wrote:
-> I wrote:
->> As a test, I modified Gentoo's mkinitrd
-> ...
->> findmodule sbp2 fails with
->> No module ieee1394 found for kernel 2.6.21.1, aborting.
->> findmodule ohci1394 fails with
->> No module ohci1394 found for kernel 2.6.21.1, aborting.
-> ...
->> Adding an ieee1394 alias to fw-core does not help.
->> (Maybe that mkinitrd is buggy.)
-> 
-> "findmodule" sbp2 calls a hardcoded "findmodule ieee1394" and "findmodule
-> ohci1394".
-> 
-> Perhaps this mkinitrd doesn't honor aliases.
+Kristian Høgsberg wrote:
+> This mean we have to add all the LUs from the unit directory
+> corresponding to the sbp2_device struct to that host.  Is that
+> a problem?
 
-Indeed, Gentoo's mkinitrd doesn't care for aliases.
+Most certainly not for now.
 
-> However, "modprobe sbp2" doesn't work for me either...
+> I think we had this discussion before,
 
-This was false alarm.  modprobe works perfectly with these aliases.
-I only had some blacklist entries left in modprobe.conf at the first
-attempt.  Sorry.  #-|
+I believe that was on a different aspect of multi-LU targets.
+
+> but I still don't understand why this approach isn't feasible. 
+
+I didn't say it was infeasible.  On the contrary, I too wanted (am
+wanting) to rework sbp2 so that it instantiates only a single
+Scsi_Host globally or per FireWire initiator port.  It's just one
+of the things that I always pushed back, and where the devil is in
+the detail.  (Notably if multiple targets, not just multiple LUs
+of one target, live beneath one Scsi_Host.)
 -- 
 Stefan Richter
 -=====-=-=== -=-= -=-=-
