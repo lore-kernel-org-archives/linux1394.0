@@ -1,43 +1,40 @@
-Message-ID: <464318B4.3090401@redhat.com>
-Date: Thu, 10 May 2007 09:05:56 -0400
-From: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Message-ID: <464319A3.3070905@s5r6.in-berlin.de>
+Date: Thu, 10 May 2007 15:09:55 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 4/9] Add a comment to describe why we split the sg list.
+Subject: Re: use_sg != 0 assumption (was Re: [PATCH 5/9] Drop single buffer
+	request support.)
 References: <11787529952207-git-send-email-krh@redhat.com>
 	<11787530023454-git-send-email-krh@redhat.com>
 	<11787530031570-git-send-email-krh@redhat.com>
 	<11787530031450-git-send-email-krh@redhat.com>
-	<4642DD0B.2060802@s5r6.in-berlin.de>
-In-Reply-To: <4642DD0B.2060802@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
-Content-Transfer-Encoding: quoted-printable
+	<11787530043878-git-send-email-krh@redhat.com>
+	<4642F627.5040400@s5r6.in-berlin.de>
+	<20070510114411.GA17971@infradead.org>
+In-Reply-To: <20070510114411.GA17971@infradead.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Christoph Hellwig <hch@infradead.org>
+Cc: Kristian H?gsberg <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-scsi@vger.kernel.org
 
-Stefan Richter wrote:
-> Kristian H=F8gsberg wrote:
->>  	 * Convert the scatterlist to an sbp2 page table.  If any
->> -	 * scatterlist entries are too big for sbp2 we split the as we go.
->> +	 * scatterlist entries are too big for sbp2 we split the as we
->                                                              ^^^^
->                                                              them
+Christoph Hellwig wrote:
+> On Thu, May 10, 2007 at 12:38:31PM +0200, Stefan Richter wrote:
+>> Would a BUG_ON(cmd->use_sg == 0); be in order?
+> 
+> I don't think we should put this into every driver.  If you want to
+> be sure this doesn't happen anymore put it just in front of the queuecommand
+> call.
 
-Ugh, I often forget 'n' in then and 'm' in them... wonder why...
-
->> +	 * go.  Even if we ask the SCSI layer to not give us sg
->> +	 * elements larger than 65535 bytes, dma_map_sg() can join
->> +	 * some entries to optimize the mapping.
->=20
-> How about "[...] Even when we ask the block I/O layer to not give us sg
-> elements larger than 65535 bytes, some IOMMUs may merge sg elements
-> during DMA mapping, and Linux currently doesn't prevent this."
-
-That's fine.
-
-thanks,
-Kristian
-
+Thanks for the pointer.  I'm just noticing that Jens Axboe has a patch
+which puts BUG_ON(!cmd->use_sg); into scsi_lib.c's sg table allocation
+path.  (The "Chaining sg lists for bio IO commands v3" patchset from a
+few hours ago, part 11/13 "SCSI: support for allocating large
+scatterlists".)
+-- 
+Stefan Richter
+-=====-=-=== -=-= -=-=-
+http://arcgraph.de/sr/
 
 
 
