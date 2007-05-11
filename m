@@ -1,52 +1,81 @@
-Date: Fri, 11 May 2007 23:04:08 +0200 (CEST)
+Message-ID: <4644CD1B.4000408@s5r6.in-berlin.de>
+Date: Fri, 11 May 2007 22:07:55 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: remove unused struct member
-Message-ID: <tkrat.7e7b4f4f1486b53f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [patch 3/3] Use menuconfig objects II - IEEE1394
+References: <200705110543.l4B5hclt007510@shell0.pdx.osdl.net>
+	<4644CC20.5080001@s5r6.in-berlin.de>
+In-Reply-To: <4644CC20.5080001@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Jan Engelhardt <jengelh@gmx.de>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
 
-cleanup after support of single-buffer requests was dropped
+I wrote:
+> Maybe something like this:
+...
+> choice
+> 	prompt "IEEE 1394 driver stack"
+> 
+> config IEEE1394_JUJU
+> 	bool "The new one"
+> 	depends on EXPERIMENTAL
+> 	help
+> 	  It's all new.
+> 
+> config IEEE1394_LINUX1394
+> 	bool "The old one"
+> 	depends on PCI || BROKEN
+> 	help
+> 	  What you know and love.  (Don't you?)
+> 
+> config BOTH
+         ^^^^IEEE1394_BOTH
+> 	bool "Both"
+> 	depends on EXPERIMENTAL && (PCI || BROKEN)
+> 	help
+> 	  Can't decide?
+> 	  Then you can have both.  Don't trick yourself though.
+> 
+> endchoice
+> 
+> if IEEE1394_JUJU
+                   || IEEE1394_BOTH
+> 
+> # to be included from drivers/firewire
+> config FIREWIRE
+> 	tristate
+> 	default IEEE1394_SUPPORT
+> 
+> comment "Options for the new stack"
+> 	depends on IEEE1394_LINUX1394
+                   ^^^^^^^^^^^^^^^^^^IEEE1394_BOTH
+> # fw-ohci and fw-sbp2 follow
+> 
+> endif # IEEE1394_JUJU
+> 
+> if IEEE1394_LINUX1394
+                        || IEEE1394_BOTH
+> config IEEE1394
+> 	tristate
+> 	default IEEE1394_SUPPORT
+> 
+> comment "Options for the old stack"
+> 	depends on IEEE1394_JUJU
+                   ^^^^^^^^^^^^^IEEE1394_BOTH
+> # debug option, pcilynx, ohci1394, sbp2, etc. follow
+> 
+> endif # IEEE1394_LINUX1394
+> 
+> endif # IEEE1394_SUPPORT
+> 
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    6 ------
- 1 file changed, 6 deletions(-)
-
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -207,7 +207,6 @@ struct sbp2_command_orb {
- 
- 	struct sbp2_pointer page_table[SG_ALL];
- 	dma_addr_t page_table_bus;
--	dma_addr_t request_buffer_bus;
- };
- 
- /*
-@@ -882,11 +881,6 @@ complete_command_orb(struct sbp2_orb *ba
- 		dma_unmap_single(device->card->device, orb->page_table_bus,
- 				 sizeof(orb->page_table_bus), DMA_TO_DEVICE);
- 
--	if (orb->request_buffer_bus != 0)
--		dma_unmap_single(device->card->device, orb->request_buffer_bus,
--				 sizeof(orb->request_buffer_bus),
--				 DMA_FROM_DEVICE);
--
- 	orb->cmd->result = result;
- 	orb->done(orb->cmd);
- 	kfree(orb);
-
+(You knew what I meant.)
 -- 
 Stefan Richter
 -=====-=-=== -=-= -=-==
 http://arcgraph.de/sr/
-
 
 
 
