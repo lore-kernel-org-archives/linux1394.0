@@ -1,79 +1,32 @@
-Date: Sat, 19 May 2007 12:29:37 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Fix/add raw1394 CONFIG_COMPAT code
-In-Reply-To: <4647F044.8000909@vandrovec.name>
-Message-ID: <tkrat.a2763dcfc72c9ee2@s5r6.in-berlin.de>
-References: <20070507021447.GA22197@vana.vc.cvut.cz>
-	<200705102258.46443.dan@dennedy.org> <4647F044.8000909@vandrovec.name>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Fri, 18 May 2007 08:28:21 -0700
+From: Andrew Morton <akpm@linux-foundation.org>
+Subject: Re: fw-ohci breaks suspend-to-RAM
+Message-Id: <20070518082821.230dd4c5.akpm@linux-foundation.org>
+In-Reply-To: <200705181207.45868.marcus@better.se>
+References: <200705181207.45868.marcus@better.se>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Petr Vandrovec <petr@vandrovec.name>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Marcus Better <marcus@better.se>
+Cc: Kristian =?ISO-8859-1?B?SPhnc2Jlcmc=?= <krh@redhat.com>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net
 
-On 13 May, Petr Vandrovec wrote:
->    while playing with libiec61883 I've noticed that async_send is broken 
-> because it was doing copy_from_user(...., packet->data_size) before 
-> packet->data_size was set to any useful value.  It got broken when 
-> packet->allocated_data_size got introduced, as hpsb_alloc_packet does 
-> not set packet->data_size anymore.  Patch attached.
+On Fri, 18 May 2007 12:07:40 +0200 Marcus Better <marcus@better.se> wrote:
 
-Thanks. Committed to linux1394-2.6.git.  Will submit to upstream ASAP.
+> Hi,
+> 
+> the fw-ohci driver breaks suspend to RAM on my Thinkpad R60, Intel Core 2 Duo, 
+> kernel 2.6.22-rc1 (x86_64, SMP). It does suspend but hangs on resume if the 
+> fw-ohci module is loaded. (See also the original report [1]).
+> 
+> Best regards,
+> 
+> Marcus
+> 
+> [1] http://permalink.gmane.org/gmane.linux.power-management.general/5819
+> 
 
-An in order to not trick myself again, I'll add this here for the next
-merge round:
-
-
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: ieee1394: add comments in struct hpsb_packet
-
-to clarify who is supposed to set what
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/ieee1394_core.h |   10 +++++++---
- 1 file changed, 7 insertions(+), 3 deletions(-)
-
-Index: linux/drivers/ieee1394/ieee1394_core.h
-===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_core.h
-+++ linux/drivers/ieee1394/ieee1394_core.h
-@@ -37,7 +37,7 @@ struct hpsb_packet {
- 		hpsb_unused, hpsb_queued, hpsb_pending, hpsb_complete
- 	} __attribute__((packed)) state;
- 
--	/* These are core internal. */
-+	/* These are core-internal. */
- 	signed char tlabel;
- 	signed char ack_code;
- 	unsigned char tcode;
-@@ -62,11 +62,15 @@ struct hpsb_packet {
- 	/* Store jiffies for implementing bus timeouts. */
- 	unsigned long sendtime;
- 
--	/* Sizes are in bytes. *data can be DMA-mapped. */
-+	/* Core-internal.  */
- 	size_t allocated_data_size;	/* as allocated */
-+
-+	/* Sizes are in bytes. To be set by caller of hpsb_alloc_packet. */
- 	size_t data_size;		/* as filled in */
- 	size_t header_size;		/* as filled in, not counting the CRC */
--	quadlet_t *data;
-+
-+	/* Buffers */
-+	quadlet_t *data;		/* can be DMA-mapped */
- 	quadlet_t header[5];
- 	quadlet_t embedded_data[0];	/* keep as last member */
- };
-
-
--- 
-Stefan Richter
--=====-=-=== -=-= =--==
-http://arcgraph.de/sr/
-
+(added linux1394-devel to cc)
 
 
 
