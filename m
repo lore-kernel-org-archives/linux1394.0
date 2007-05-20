@@ -1,113 +1,63 @@
-Date: Sun, 20 May 2007 15:50:49 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: fw-ohci breaks suspend-to-RAM
-In-Reply-To: <464DDB85.7080203@s5r6.in-berlin.de>
-Message-ID: <tkrat.a98b66b055229e9d@s5r6.in-berlin.de>
-References: <200705181207.45868.marcus@better.se>
-	<20070518082821.230dd4c5.akpm@linux-foundation.org>
-	<464DDB85.7080203@s5r6.in-berlin.de>
+Date: Sun, 20 May 2007 13:29:04 +0200
+From: Elimar Riesebieter <riesebie@lxtec.de>
+Subject: 2.6.22-rc2 built on ppc
+Message-ID: <20070520112904.GM3253@aragorn.home.lxtec.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="bPrm2PuLP7ysUh6c"
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Marcus Better <marcus@better.se>
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
+To: ben.collins@ubuntu.com, stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net
 
->> On Fri, 18 May 2007 12:07:40 +0200 Marcus Better <marcus@better.se> wrote:
->>> the fw-ohci driver breaks suspend to RAM on my Thinkpad R60, Intel Core 2 Duo, 
->>> kernel 2.6.22-rc1 (x86_64, SMP). It does suspend but hangs on resume if the 
->>> fw-ohci module is loaded.
+--bPrm2PuLP7ysUh6c
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-Could you test the following patch?  I don't have a machine to test it
-myself at the moment but may have one tonight or tomorrow.
+Hi,
 
+FYI, building the kernel modules with
+gcc (GCC) 4.1.3 20070514 (prerelease) (Debian 4.1.2-7)
+on my powerbook (PPC) gives:
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: simple support for suspend/resume
+...
+drivers/firewire/fw-ohci.c: In function 'ar_context_tasklet':
+drivers/firewire/fw-ohci.c:357: warning: unused variable 'ohci'
+drivers/firewire/fw-ohci.c: In function 'context_release':
+drivers/firewire/fw-ohci.c:502: warning: unused variable 'card'
+drivers/firewire/fw-sbp2.c: In function 'complete_command_orb':
+drivers/firewire/fw-sbp2.c:838: warning: unused variable 'device'
+drivers/ieee1394/sbp2.c: In function 'sbp2util_remove_command_orb_pool':
+drivers/ieee1394/sbp2.c:497: warning: unused variable 'host'
+drivers/ieee1394/sbp2.c: In function 'sbp2util_mark_command_completed':
+drivers/ieee1394/sbp2.c:588: warning: unused variable 'host'
+...
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |   37 +++++++++++++++++++++++++++++++++++--
- 1 file changed, 35 insertions(+), 2 deletions(-)
+If more info is needed, please contact me via PM, as I am not
+subscribed.
 
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1716,8 +1716,11 @@ static int software_reset(struct fw_ohci
- 	return -EBUSY;
- }
- 
--static int __devinit
--pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
-+static int
-+#ifndef CONFIG_PM
-+__devinit
-+#endif
-+pci_probe_or_resume(struct pci_dev *dev)
- {
- 	struct fw_ohci *ohci;
- 	u32 bus_options, max_receive, link_speed;
-@@ -1879,6 +1882,12 @@ pci_probe(struct pci_dev *dev, const str
- 	return err;
- }
- 
-+static int __devinit
-+pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
-+{
-+	return pci_probe_or_resume(dev);
-+}
-+
- static void pci_remove(struct pci_dev *dev)
- {
- 	struct fw_ohci *ohci;
-@@ -1907,6 +1916,26 @@ static void pci_remove(struct pci_dev *d
- 	fw_notify("Removed fw-ohci device.\n");
- }
- 
-+#ifdef CONFIG_PM
-+/*
-+ * FIXME: Implement it as transparent to upper layers as possible.  To those
-+ * drivers without special requirements, a suspend--resume cycle should merely
-+ * look like a prolonged bus reset phase.  For example, fw-sbp2 should just
-+ * re-login after resume.
-+ */
-+static int pci_suspend(struct pci_dev *dev, pm_message_t state)
-+{
-+	pci_remove(dev);
-+	return 0;
-+}
-+
-+static int pci_resume(struct pci_dev *dev)
-+{
-+	pci_probe_or_resume(dev);
-+	return 0;
-+}
-+#endif /* CONFIG_PM */
-+
- static struct pci_device_id pci_table[] = {
- 	{ PCI_DEVICE_CLASS(PCI_CLASS_SERIAL_FIREWIRE_OHCI, ~0) },
- 	{ }
-@@ -1919,6 +1948,10 @@ static struct pci_driver fw_ohci_pci_dri
- 	.id_table	= pci_table,
- 	.probe		= pci_probe,
- 	.remove		= pci_remove,
-+#ifdef CONFIG_PM
-+	.suspend	= pci_suspend,
-+	.resume		= pci_resume,
-+#endif
- };
- 
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
+Thanks for your patience
+Elimar
 
+--=20
+  Never make anything simple and efficient when a way=20
+  can be found to make it complex and wonderful ;-)
 
+--bPrm2PuLP7ysUh6c
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
 
--- 
-Stefan Richter
--=====-=-=== -=-= =-=--
-http://arcgraph.de/sr/
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.6 (GNU/Linux)
 
+iD8DBQFGUDEA3Ig8bsVPf7ARAspBAKC0CAYaKneLgVAkq5XIsHKwLWJJ6gCgiVgO
+LqlQa89Csmi6jz3US5VqWTc=
+=6NCA
+-----END PGP SIGNATURE-----
+
+--bPrm2PuLP7ysUh6c--
 
 
 
