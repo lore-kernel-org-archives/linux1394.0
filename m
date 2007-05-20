@@ -1,50 +1,43 @@
-Date: Sun, 20 May 2007 18:22:29 +0200 (CEST)
+Message-ID: <465070EC.6030403@s5r6.in-berlin.de>
+Date: Sun, 20 May 2007 18:01:48 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: add to MAINTAINERS
-Message-ID: <tkrat.7cbebe0456a0a18a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: 2.6.22-rc2 built on ppc
+References: <20070520112904.GM3253@aragorn.home.lxtec.de>
+	<46506EE0.9000405@s5r6.in-berlin.de>
+In-Reply-To: <46506EE0.9000405@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Elimar Riesebieter <riesebie@lxtec.de>
+Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, ben.collins@ubuntu.com
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+I wrote:
+> The allegedly unused variables are used in calls to dma_unmap_single(),
+> but only for these calls.
 
-Kristian, do you want to have your contact in there (if so, bitplanet or
-redhat?), or does linux1394-devel suffice for you?
+and a call to dma_unmap_sg().
 
+> On PPC32, you get
+> 
+> 	/* We do nothing. */
+> 	#define dma_unmap_single(dev, addr, size, dir)  ((void)0)
+> 
+> in dma-mapping.h.  This is also the case for Linux 2.6.20.
+> But in Linux 2.6.19 and older, it was
+> 
+> 	/* We do nothing. */
+> 	#define dma_unmap_single(dev, addr, size, dir)	do { } while (0)
+...
+> I don't know what's to blame for the warnings --- new gcc versions or
+> the change from do { } while (0) to ((void)0)?
+...
 
- MAINTAINERS |    8 ++++++++
- 1 file changed, 8 insertions(+)
-
-Index: linux/MAINTAINERS
-===================================================================
---- linux.orig/MAINTAINERS
-+++ linux/MAINTAINERS
-@@ -1474,6 +1474,14 @@ P:	Alexander Viro
- M:	viro@zeniv.linux.org.uk
- S:	Maintained
- 
-+FIREWIRE SUBSYSTEM
-+P:	Stefan Richter
-+M:	stefanr@s5r6.in-berlin.de
-+L:	linux1394-devel@lists.sourceforge.net
-+W:	http://www.linux1394.org/
-+T:	git kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
-+S:	Maintained
-+
- FIRMWARE LOADER (request_firmware)
- L:	linux-kernel@vger.kernel.org
- S:	Orphan
-
+Ditto for dma_unmap_sg().
 -- 
 Stefan Richter
 -=====-=-=== -=-= =-=--
 http://arcgraph.de/sr/
-
 
 
 
