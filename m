@@ -1,33 +1,50 @@
-From: Arnd Bergmann <arnd@arndb.de>
-Subject: Re: 2.6.22-rc2 built on ppc
-Date: Sun, 20 May 2007 18:49:28 +0200
-References: <20070520112904.GM3253@aragorn.home.lxtec.de>
-	<46506EE0.9000405@s5r6.in-berlin.de>
-In-Reply-To: <46506EE0.9000405@s5r6.in-berlin.de>
+Date: Sun, 20 May 2007 18:22:29 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: add to MAINTAINERS
+Message-ID: <tkrat.7cbebe0456a0a18a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200705201849.29805.arnd@arndb.de>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linuxppc-dev@ozlabs.org
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Elimar Riesebieter <riesebie@lxtec.de>, ben.collins@ubuntu.com
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sunday 20 May 2007, Stefan Richter wrote:
-> I don't know what's to blame for the warnings --- new gcc versions or
-> the change from do { } while (0) to ((void)0)? =A0Either way, the compiler
-> should comprehend that the arguments stuffed into the dma_unmap_single
-> macro are _not_ unused by accident; it should stay quiet and optimize
-> the unused variables away if run with -Osomething.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-There is not much that the compiler can do by itself, since the macro
-expansion happens in the preprocessor.
+Kristian, do you want to have your contact in there (if so, bitplanet or
+redhat?), or does linux1394-devel suffice for you?
 
-I think the best solution would be to replace the macros with
-inline functions, so that the compiler can see them. This will
-also give gcc the chance to do type checking on the arguments.
 
-	Arnd <><
+ MAINTAINERS |    8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+Index: linux/MAINTAINERS
+===================================================================
+--- linux.orig/MAINTAINERS
++++ linux/MAINTAINERS
+@@ -1474,6 +1474,14 @@ P:	Alexander Viro
+ M:	viro@zeniv.linux.org.uk
+ S:	Maintained
+ 
++FIREWIRE SUBSYSTEM
++P:	Stefan Richter
++M:	stefanr@s5r6.in-berlin.de
++L:	linux1394-devel@lists.sourceforge.net
++W:	http://www.linux1394.org/
++T:	git kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
++S:	Maintained
++
+ FIRMWARE LOADER (request_firmware)
+ L:	linux-kernel@vger.kernel.org
+ S:	Orphan
+
+-- 
+Stefan Richter
+-=====-=-=== -=-= =-=--
+http://arcgraph.de/sr/
+
 
 
 
