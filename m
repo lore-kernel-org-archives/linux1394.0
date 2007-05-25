@@ -1,84 +1,39 @@
-From: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
-Subject: fix to ether1394_tx in ether1394.c
-Date: Mon, 4 Jun 2007 11:49:19 -0400
-Message-ID: <000d01c7a6bf$ea15f3a0$be41dae0$@E.Ugarte.1@gsfc.nasa.gov>
-MIME-Version: 1.0
-Content-Language: en-us
-Content-Type: text/plain;
-	charset="US-ASCII"
+Date: Fri, 25 May 2007 13:36:53 -0700 (PDT)
+Message-Id: <20070525.133653.57156321.davem@davemloft.net>
+Subject: Re: [2/3] 2.6.22-rc2: known regressions v2
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <46572507.6010800@netunix.com>
+References: <4656CE39.8050800@netunix.com>
+	<alpine.LFD.0.98.0705250937550.26602@woody.linux-foundation.org>
+	<46572507.6010800@netunix.com>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: crn@netunix.com
+Cc: cherwin@gmail.com, krh@bitplanet.net, mikpe@it.uu.se, pavel@ucw.cz, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb-devel@lists.sourceforge.net, alan@redhat.com, linux-pm@lists.linux-foundation.org, clameter@sgi.com, robert.de.rooy@gmail.com, htejun@gmail.com, michal.k.k.piotrowski@gmail.com, linux-pcmcia@lists.infradead.org, marcus@better.se, rjw@sisk.pl, mingo@elte.hu, gregkh@suse.de, linux-kernel@vger.kernel.org, stefanr@s5r6.in-berlin.de, akpm@linux-foundation.org, arvidjaar@mail.ru, torvalds@linux-foundation.org
 
-Greetings,
+From: Chris Newport <crn@netunix.com>
+Date: Fri, 25 May 2007 19:03:51 +0100
 
-This patch fixes a problem that occurs when packets cannot be sent across
-the ieee1394 bus and we return NETDEV_TX_BUSY in the net driver "hard start
-xmit" routine ether1394_tx. When we return NETDEV_TX_BUSY the stack will
-call ether1394_tx again with the same skb. So we need to restore the header
-to look like it did before we munged it for xmit over ieee1394.
+> Not really a Solaris feature. This is a feature of the  Openboot  PROM
+> which is also used by several other vendors.
+> The Openboot PROM knows how to write to disk. The same should
+> apply on Apple hardware and others which use the openboot
+> convention.
 
-Thanks,
+This is totally unusable even if it weren't stupid, and as
+someone who loves OpenBoot I think it's very stupid.
 
-Carlos Ugarte
-NASA Goddard Spaceflight Center
-Greenbelt, MD
+The reason it's unusable is that PowerPC already and sparc64 soon (in
+order to support LDOMs) totally drops the OBP firmware very soon after
+early kernel boot.  We pull in the device tree and then say "see ya"
+to openboot.
 
-
-
-
-
-
---- linux-2.6.18.8RedHawk4.2/drivers/ieee1394/eth1394.c.orig	2007-06-04
-10:37:53.000000000 -0400
-+++ linux-2.6.18.8RedHawk4.2/drivers/ieee1394/eth1394.c	2007-06-04
-10:56:45.000000000 -0400
-@@ -1660,6 +1660,7 @@ static int ether1394_tx (struct sk_buff 
- {
- 	gfp_t kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
- 	struct eth1394hdr *eth;
-+	struct eth1394hdr eth1394_hdr_buf;
- 	struct eth1394_priv *priv = netdev_priv(dev);
- 	__be16 proto;
- 	unsigned long flags;
-@@ -1695,8 +1696,9 @@ static int ether1394_tx (struct sk_buff 
- 		goto fail;
- 	}
- 
--	/* Get rid of the fake eth1394 header, but save a pointer */
--	eth = (struct eth1394hdr*)skb->data;
-+	/* Get rid of the fake eth1394 header, first make a copy*/
-+	/* Note: we might need to rebuild the header on tx failure*/
-+	eth = (struct eth1394hdr*) memcpy((void*) &eth1394_hdr_buf,(void*)
-skb->data,sizeof(eth1394_hdr_buf));
- 	skb_pull(skb, ETH1394_HLEN);
- 
- 	proto = eth->h_proto;
-@@ -1774,6 +1776,15 @@ static int ether1394_tx (struct sk_buff 
- 		if (dest_node == (LOCAL_BUS | ALL_NODES))
- 			goto fail;
- 
-+		/* At this point we want to restore the packet.
-*/
-+		/* When we return here with NETDEV_TX_BUSY we will get
-another */
-+		/* entrance in this routine with the same skb and we need it
-*/
-+		/* to look the same. So we pull 4 more bytes then build the
-*/
-+		/* header again.
-*/
-+
-+		skb_pull(skb, 4);  
-+		ether1394_header(skb,dev,ntohs(eth->h_proto),eth->h_dest,
-0,0);
-+
- 		/* Most failures of ether1394_send_packet are recoverable.
-*/
- 		netif_stop_queue(dev);
- 		priv->wake_node = dest_node;
-
-
+PowerPC does it because sharing the address space with openboot is
+next to impossible on that cpu, sparc64 will need to do it because
+dynamic-reconfiguration of cpus in an LDOM is too hard to do with
+openboot there.
 
 
 
