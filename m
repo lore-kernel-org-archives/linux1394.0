@@ -1,64 +1,75 @@
-Date: Fri, 25 May 2007 10:19:52 -0700 (PDT)
+Date: Fri, 25 May 2007 09:45:28 -0700 (PDT)
 From: Linus Torvalds <torvalds@linux-foundation.org>
 Subject: Re: [2/3] 2.6.22-rc2: known regressions v2
-In-Reply-To: <20070525180304.2cc4dae0@the-village.bc.nu>
-Message-ID: <alpine.LFD.0.98.0705251012200.26602@woody.linux-foundation.org>
+In-Reply-To: <4656CE39.8050800@netunix.com>
+Message-ID: <alpine.LFD.0.98.0705250937550.26602@woody.linux-foundation.org>
 References: <46558708.2040803@googlemail.com> <46559B54.80106@googlemail.com>
 	<Pine.LNX.4.64.0705241001040.28086@schroedinger.engr.sgi.com>
 	<alpine.LFD.0.98.0705241007290.26602@woody.linux-foundation.org>
 	<20070524193740.GA6787@elte.hu>
 	<alpine.LFD.0.98.0705241247540.26602@woody.linux-foundation.org>
 	<20070525101105.GA9268@elte.hu> <4656CE39.8050800@netunix.com>
-	<alpine.LFD.0.98.0705250937550.26602@woody.linux-foundation.org>
-	<20070525180304.2cc4dae0@the-village.bc.nu>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alan Cox <alan@localhost>
-Cc: "Cherwin R. Nooitmeer" <cherwin@gmail.com>, Kristian H?gsberg <krh@bitplanet.net>, Mikael Pettersson <mikpe@it.uu.se>, Pavel Machek <pavel@ucw.cz>, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb-devel@lists.sourceforge.net, Alan Cox <alan@redhat.com>, linux-pm@lists.linux-foundation.org, Christoph Lameter <clameter@sgi.com>, Robert de Rooy <robert.de.rooy@gmail.com>, Tejun Heo <htejun@gmail.com>, Michal Piotrowski <michal.k.k.piotrowski@gmail.com>, linux-pcmcia@lists.infradead.org, Marcus Better <marcus@better.se>, "Rafael J. Wysocki" <rjw@sisk.pl>, Ingo Molnar <mingo@elte.hu>, Greg Kroah-Hartman <gregkh@suse.de>, LKML <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Chris Newport <crn@netunix.com>, Andrew Morton <akpm@linux-foundation.org>, Andrey Borzenkov <arvidjaar@mail.ru>, David Miller <davem@davemloft.net>
+To: Chris Newport <crn@netunix.com>
+Cc: "Cherwin R. Nooitmeer" <cherwin@gmail.com>, Kristian H?gsberg <krh@bitplanet.net>, Mikael Pettersson <mikpe@it.uu.se>, Pavel Machek <pavel@ucw.cz>, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-usb-devel@lists.sourceforge.net, Alan Cox <alan@redhat.com>, linux-pm@lists.linux-foundation.org, Christoph Lameter <clameter@sgi.com>, Robert de Rooy <robert.de.rooy@gmail.com>, Tejun Heo <htejun@gmail.com>, Michal Piotrowski <michal.k.k.piotrowski@gmail.com>, linux-pcmcia@lists.infradead.org, Marcus Better <marcus@better.se>, "Rafael J. Wysocki" <rjw@sisk.pl>, Ingo Molnar <mingo@elte.hu>, Greg Kroah-Hartman <gregkh@suse.de>, LKML <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Andrew Morton <akpm@linux-foundation.org>, Andrey Borzenkov <arvidjaar@mail.ru>, David Miller <davem@davemloft.net>
 
 
 
-On Fri, 25 May 2007, Alan Cox wrote:
-> 
-> There is an additional factor - dumps contain data which variously is -
-> copyright third parties, protected by privacy laws, just personally
-> private, security sensitive (eg browser history) and so on.
+On Fri, 25 May 2007, Chris Newport wrote:
+>
+> Maybe we should take a hint from Solaris.
 
-Yes. 
+No. Solaris is shit. They make their decisions based on "we control the 
+hardware" kind of setup.
 
-I'm sure we've had one or two crashdumps over the years that have actually 
-clarified a bug.
+> If the kernel crashes Solaris dumps core to swap and sets a flag.
+> At the next boot this image is copied to /var/adm/crashdump where
+> it is preserved for future debugging. Obviously swap needs to be
+> larger than core, but this is usually the case.
 
-But I seriously doubt it is more than a handful. 
+(a) it's not necessarily the case at all on many systems
 
-> Diskdump (and even more so netdump) are useful in the hands of a
-> developer crashing their own box just like kgdb, but not in the the
-> normal and rational end user response of  "its broken, hit reset"
+(b) _most_ crashes that are real BUG()'s (rather than WARN_ON()'s) leave 
+    the system in such a fragile state that trying to write to disk is the 
+    _last_ thing you should do.
 
-Amen, brother.
+    Linux does the right thing: it tries to not make bugs fatal. 
+    Generally, you should see an oops, and things continue. Or a 
+    WARN_ON(), and things continue. But you should avoid the "the machine 
+    is now dead" cases.
 
-Even for developers, I suspect a _lot_ of people end up doing "ok, let's 
-bisect this" or some other method to narrow it down to a specific case, 
-and then staring at the source code once they get to that point.
+(c) have you looked at the size of drivers lately? I'd argue that *most* 
+    bugs by far happen in something driver-related, and most of our source 
+    code is likely drivers.
 
-At least I hope so. Even in user space, you should generally use gdb to 
-get a traceback and perhaps variable information, and then go look at the 
-source code.
+    Writing to disk when the biggest problem is a driver to begin with 
+    is INSANE.
 
-Yes, dumps can (in theory) be useful for one-off issues, but I doubt many 
-people have ever been able to get anything much more out of them than from 
-a kernel "oops" message. 
+So the fact is, Solaris is crap, and to a large degree Solaris is crap 
+exactly _because_ it assumes that it runs in a "controlled environment".
 
-For developers, I can heartily recommend the firewire-based remote debug 
-facilities that the PowerPC people use. I've used it once or twice, and it 
-is fairly simple and much better than a full dump (adn it works even when 
-the CPU is totally locked up, which is the best reason for using it).
+Yes, in a controlled environment, dumping the whole memory image to disk 
+may be the right thing to do. BUT: in a controlled environment, you'll 
+never get the kind of usage that Linux gets. Why do you think Linux (and 
+Windows, for that matter) took away a lot of the market from traditional 
+UNIX? 
 
-But 99% of the time, the problem doesn't happen on a developer machine, 
-and even if it does, 90% of the time you really just want the traceback 
-and register info that you get out of an oops.
+Answer: the traditional UNIX hardware/control model doesn't _work_. People 
+want more flexibility, both on a hardware side and on a usage side. And 
+once you have the flexibility, the "dump everything to disk" is simply not 
+an option any more.
+
+Disk dumps etc are options at things like wall street. But look at the bug 
+reports, and ask yourself how many of them happen at Wall Street, and how 
+many of them would even be _relevant_ to somebody there? 
+
+So forget about it. The whole model is totally broken. We need to make 
+bug-reports short and sweet, enough so that random people can 
+copy-and-paste them into an email or take a digital photo. Anything else 
+IS TOTALLY INSANE AND USELESS!
 
 			Linus
 
