@@ -1,81 +1,56 @@
-Date: Sat, 26 May 2007 14:14:00 +0200 (CEST)
+Date: Sat, 26 May 2007 12:08:35 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: fw-ohci breaks suspend-to-RAM
-In-Reply-To: <200705210725.55299.marcus@better.se>
-Message-ID: <tkrat.522e284271bb5d02@s5r6.in-berlin.de>
-References: <200705181207.45868.marcus@better.se>
-	<464DDB85.7080203@s5r6.in-berlin.de>
-	<tkrat.a98b66b055229e9d@s5r6.in-berlin.de>
-	<200705210725.55299.marcus@better.se>
+Subject: [PATCH] ieee1394: eth1394: bring back a parent device
+Message-ID: <tkrat.9bca5c4cc2183f71@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Marcus Better <marcus@better.se>
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Greg KH <greg@kroah.com>, linux-kernel@vger.kernel.org
 
-Marcus Better wrote:
-> Now it hangs on the second suspend to RAM (at suspend, not resume).
+I will submit this for 2.6.22-rc and 2.6.21.y if nobody objects.
 
-Unless Kristian implements something better before release, we might go
-with the following patch.  Does it abort s2ram as I intend?
-
-(It does not abort APM suspend, but on the APM notebook I tested with
-2.6.20 and the new firewire drivers, I could unload and reload fw-ohci
-after APM resume without problem.  I still have no machine which
-supports s2ram, and the APM machine is too slow to do driver development
-on it.  I might try to install suspend2 for hibernate-to-swapfile on a
-reasonable machine, but not earlier than in two weeks.  Therefore don't
-expect anything better than the below from me anytime soon.)
-
- 
+Date: Mon, 21 May 2007 01:05:41 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: suspend/resume is unimplemented
+Subject: ieee1394: eth1394: bring back a parent device
 
-2.6.22-rc1 reportedly hangs in resume if fw-ohci is loaded.
+This adds a real parent device to eth1394's ethX device like in Linux
+2.6.20 and older.  However, due to unfinished conversion of the ieee1394
+away from class_device, we now refer to the FireWire controller's PCI
+device as the parent, not to the ieee1394 driver's fw-host device.
+
+Having a real parent device instead of a virtual one allows udev scripts
+to distinguish eth1394 interfaces from networking bridges, bondings and
+the likes.
+
+Fixes a regression since 2.6.21:
+https://bugs.gentoo.org/show_bug.cgi?id=177199
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-ohci.c |   17 +++++++++++++++++
- 1 file changed, 17 insertions(+)
+ drivers/ieee1394/eth1394.c |    7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
 
-Index: linux/drivers/firewire/fw-ohci.c
+Index: linux-2.6.22-rc2/drivers/ieee1394/eth1394.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1908,6 +1908,19 @@ static void pci_remove(struct pci_dev *d
- 	fw_notify("Removed fw-ohci device.\n");
- }
+--- linux-2.6.22-rc2.orig/drivers/ieee1394/eth1394.c
++++ linux-2.6.22-rc2/drivers/ieee1394/eth1394.c
+@@ -599,10 +599,9 @@ static void ether1394_add_host(struct hp
+ 	}
  
-+#ifdef CONFIG_PM
-+static int pci_suspend(struct pci_dev *dev, pm_message_t state)
-+{
-+	fw_notify("ERROR: Unload this driver before hibernate or suspend\n");
-+	return -ENOSYS;
-+}
+ 	SET_MODULE_OWNER(dev);
+-#if 0
+-	/* FIXME - Is this the correct parent device anyway? */
+-	SET_NETDEV_DEV(dev, &host->device);
+-#endif
 +
-+static int pci_resume(struct pci_dev *dev)
-+{
-+	return -ENOSYS;
-+}
-+#endif /* CONFIG_PM */
-+
- static struct pci_device_id pci_table[] = {
- 	{ PCI_DEVICE_CLASS(PCI_CLASS_SERIAL_FIREWIRE_OHCI, ~0) },
- 	{ }
-@@ -1920,6 +1933,10 @@ static struct pci_driver fw_ohci_pci_dri
- 	.id_table	= pci_table,
- 	.probe		= pci_probe,
- 	.remove		= pci_remove,
-+#ifdef CONFIG_PM
-+	.suspend	= pci_suspend,
-+	.resume		= pci_resume,
-+#endif
- };
++	/* This used to be &host->device in Linux 2.6.20 and before. */
++	SET_NETDEV_DEV(dev, host->device.parent);
  
- MODULE_AUTHOR("Kristian Hoegsberg <krh@bitplanet.net>");
-
+ 	priv = netdev_priv(dev);
+ 	INIT_LIST_HEAD(&priv->ip_node_list);
 
 -- 
 Stefan Richter
