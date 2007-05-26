@@ -1,23 +1,37 @@
-Date: Sat, 26 May 2007 23:33:23 -0700
-From: Greg KH <greg@kroah.com>
-Subject: Re: [PATCH] ieee1394: eth1394: bring back a parent device
-Message-ID: <20070527063323.GA21622@kroah.com>
-References: <tkrat.9bca5c4cc2183f71@s5r6.in-berlin.de>
+From: "Rafael J. Wysocki" <rjw@sisk.pl>
+Subject: Re: [linux-pm] Re: fw-ohci breaks suspend-to-RAM
+Date: Sat, 26 May 2007 23:42:31 +0200
+References: <200705181207.45868.marcus@better.se>
+	<200705262210.43365.rjw@sisk.pl>
+	<4658A59E.2080106@s5r6.in-berlin.de>
+In-Reply-To: <4658A59E.2080106@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <tkrat.9bca5c4cc2183f71@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Message-Id: <200705262342.32060.rjw@sisk.pl>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>, Marcus Better <marcus@better.se>
 
-On Sat, May 26, 2007 at 12:08:35PM +0200, Stefan Richter wrote:
-> I will submit this for 2.6.22-rc and 2.6.21.y if nobody objects.
+On Saturday, 26 May 2007 23:24, Stefan Richter wrote:
+> Rafael J. Wysocki wrote:
+> > On Saturday, 26 May 2007 14:14, Stefan Richter wrote:
+> >> I might try to install suspend2 for hibernate-to-swapfile
+> 
+> > Actually you can try swsusp too (the built-in stuff).
+> 
+> I don't have a swap partition.
 
-No objection from me, thanks for fixing this.
+Please see Documentation/power/swsusp-and-swap-files.txt
 
-greg k-h
+In the suspend package containing s2ram there is the program swap-offset
+that you can use to obtain the resume_offset value for your swap file
+(NOTE: this doesn't work with swap files on LVM).
+
+Greetings,
+Rafael
 
 
 
