@@ -1,41 +1,23 @@
-Date: Sun, 27 May 2007 13:11:47 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: fix calculation of sysfs attribute "address"
-Message-ID: <tkrat.f82f4e70656e790e@s5r6.in-berlin.de>
+Date: Sat, 26 May 2007 23:33:23 -0700
+From: Greg KH <greg@kroah.com>
+Subject: Re: [PATCH] ieee1394: eth1394: bring back a parent device
+Message-ID: <20070527063323.GA21622@kroah.com>
+References: <tkrat.9bca5c4cc2183f71@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <tkrat.9bca5c4cc2183f71@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-struct csr1212_keyval.offset is relative to 0xffff f000 0000 rather than
-0xffff f000 0400.
+On Sat, May 26, 2007 at 12:08:35PM +0200, Stefan Richter wrote:
+> I will submit this for 2.6.22-rc and 2.6.21.y if nobody objects.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/nodemgr.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+No objection from me, thanks for fixing this.
 
-Index: linux/drivers/ieee1394/nodemgr.c
-===================================================================
---- linux.orig/drivers/ieee1394/nodemgr.c
-+++ linux/drivers/ieee1394/nodemgr.c
-@@ -976,7 +976,7 @@ static struct unit_directory *nodemgr_pr
- 
- 	ud->ne = ne;
- 	ud->ignore_driver = ignore_drivers;
--	ud->address = ud_kv->offset + CSR1212_CONFIG_ROM_SPACE_BASE;
-+	ud->address = ud_kv->offset + CSR1212_REGISTER_SPACE_BASE;
- 	ud->ud_kv = ud_kv;
- 	ud->id = (*id)++;
- 
-
--- 
-Stefan Richter
--=====-=-=== -=-= ==-==
-http://arcgraph.de/sr/
-
+greg k-h
 
 
 
