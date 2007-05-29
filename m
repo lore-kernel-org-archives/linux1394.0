@@ -1,54 +1,69 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: valgrind and libraw1394
-Date: Tue, 29 May 2007 22:37:23 -0700
-References: <BBAE756DD108364190F99D76BF1B41010783F9@srv-com-1-bode.bode.local>
-	<4630E75F.2050807@s5r6.in-berlin.de>
-	<1177683877.23048.279.camel@mn65-eggplant.htc.honeywell.com>
-In-Reply-To: <1177683877.23048.279.camel@mn65-eggplant.htc.honeywell.com>
+Message-ID: <465C222A.8060003@googlemail.com>
+Date: Tue, 29 May 2007 14:52:58 +0200
 MIME-Version: 1.0
-Message-Id: <200705292237.24131.dan@dennedy.org>
-Content-Type: text/plain;
-  charset="iso-8859-6"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: [3/4] 2.6.22-rc3: known regressions
+References: <465C188F.9000900@googlemail.com>
+In-Reply-To: <465C188F.9000900@googlemail.com>
+From: Michal Piotrowski <michal.k.k.piotrowski@gmail.com>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jon Schewe <jon.schewe@honeywell.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>, LKML <linux-kernel@vger.kernel.org>, linux-pm@lists.linux-foundation.org, "Rafael J. Wysocki" <rjw@sisk.pl>, Pavel Machek <pavel@ucw.cz>, Marcus Better <marcus@better.se>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, Thomas Gleixner <tglx@linutronix.de>, David Miller <davem@davemloft.net>, Alan Cox <alan@localhost>, Pekka Enberg <penberg@cs.helsinki.fi>, Tero Roponen <teanropo@jyu.fi>, linux-usb-devel@lists.sourceforge.net, "art@usfltd.com" <art@usfltd.com>, Greg Kroah-Hartman <gregkh@suse.de>
 
-On Friday 27 April 2007 07:24, Jon Schewe wrote:
-> On Thu, 2007-04-26 at 19:54 +0200, Stefan Richter wrote:
-> > > I suppose I could do something like this:
-> > > #if HAVE_VALGRIND_VALGRIND_H
-> > > # include <valgrind/memcheck.h>
-> > > # ifndef VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE
-> > > #  define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
-> > > # endif
-> > > #else
-> > > # define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n) do {} while(0)
-> > > #endif
->
-> This should work ok for all cases.  According to the valgrind mailing
-> list the macros have changed a bit in the past year, so checking for the
-> presence of the header and then checking to see if the macro is defined
-> should take care of all cases.
->
-> > >> BTW, in case that somebody removes your { } after if in the future, he
-> > >> would produce incorrect code.  That's why I suggested
-> > >> # define VALGRIND_MAKE_MEM_DEFINED_IF_ADDRESSABLE(m, n)  do {} while
-> > >> (0)
-> > >
-> > > Got it, wouldn't you want while(0) {}?  Or doesn't it matter?
-> >
-> > Doesn't matter AFAICS.  Compilers should handle either form optimally.
-> > I just posted the do-while form because I'm used to it, as it is also
-> > useful for some non-empty macros.
-> >
-> > BTW, what /I/ want doesn't matter; what Dan wants does. :-)
->
-> So what does Dan want?
+Hi all,
 
-The patch is now applied to SVN with the above macro changes and the addition 
-of a --with-valgrind configure option.
+Here is a list of some known regressions in 2.6.22-rc3.
+
+Feel free to add new regressions/remove fixed etc.
+http://kernelnewbies.org/known_regressions
+
+
+
+Suspend
+
+Subject    : 2.6.22-rc1 suspend to RAM problem
+References : http://permalink.gmane.org/gmane.linux.power-management.general/5819
+Submitter  : Marcus Better <marcus@better.se>
+Handled-By : Stefan Richter <stefanr@s5r6.in-berlin.de>
+             Kristian Høgsberg <krh@bitplanet.net>
+Status     : caused by fw-ohci module
+
+
+
+Timers
+
+Subject    : hrtimer overflow bug on 64-bit systems
+References : http://lkml.org/lkml/2007/5/24/391
+Submitter  : David Miller <davem@davemloft.net>
+Status     : problem is being debugged
+
+
+
+TTY
+
+Subject    : tty-related oops in latest kernel(s)
+References : http://lkml.org/lkml/2007/5/27/104
+Submitter  : Tero Roponen <teanropo@jyu.fi>
+Status     : problem is being debugged
+
+
+
+USB
+
+Subject    : usb hotplug/udev cannot correctly register usb/scanners
+References : http://lkml.org/lkml/2007/5/15/205
+Submitter  : art@usfltd.com <art@usfltd.com>
+Status     : Unknown
+
+
+
+Regards,
+Michal
+
+--
+"Najbardziej brakowało mi twojego milczenia."
+-- Andrzej Sapkowski "Coś więcej"
+
 
 
 
