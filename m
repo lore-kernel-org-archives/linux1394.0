@@ -1,35 +1,51 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200706010004.l5104aw4010048@turbo.physics.adelaide.edu.au>
-Subject: Re: Disabing cycle master on OHCI adapters
-Date: Fri, 1 Jun 2007 09:34:36 +0930 (CST)
-In-Reply-To: <mailman.344543.1180625801.32383.linux1394-devel@lists.sourceforge.net>
-	from "linux1394-devel-request@lists.sourceforge.net" at May 31,
-	2007 08:36:41 AM
+Message-ID: <59ad55d30705311439v3337c433sdde494bce568221@mail.gmail.com>
+Date: Thu, 31 May 2007 17:39:13 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] Implement suspend/resume PCI driver hooks.
+In-Reply-To: <465F195F.4010400@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+References: <11805663954198-git-send-email-krh@redhat.com>
+	<465F195F.4010400@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: krh@bitplanet.net, pieterp@joow.be, Jonathan Woithe <jwoithe@localhost>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian wrote:
-> The algorithm for picking the root now right now is pretty simple: if a CM
-> capable device is already root, then don't change that. Otherwise, make
-> the local Linux node root. ... If it turns out that the cycle clock
-> accuracy is not useful, we could fall back to just preferring a CM capable
-> AV/C device over the local node if such a device is present on the bus.
-
-A slight complication here is that some audio interfaces don't actually make
-use of the AV/C specifications (the MOTUs for example) and therefore won't
-be recognisable as an AV/C device without special attention (which seems
-messy).  In other words, it might end up being rather difficult for the
-kernel to decide that a given device really is an audio interface - and
-hense deserves to be master capable - without putting some knowledge of
-these devices into the kernel (which is probably the wrong place for that
-sort of information).
-
-Regards
-  jonathan
-
+T24gNS8zMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IEl0J3MgYSBsb3ctaW1wYWN0IGRl
+c2lnbiwgdGhhdCBqdXN0IG1ha2VzIHN1c3BlbmQvcmVzdW1lIGxvb2sgbGlrZQo+ID4gYSBidXMg
+cmVzZXQgdG8gdGhlIHVwcGVyIGxldmVsIGRyaXZlcnMsIGJ1dCBpdCBzaG91bGQgYmUgc3VmZmlj
+aWVudC4KPgo+IEkganVzdCB0ZXN0ZWQgaXQgb24gbXkgb2xkIEFQTSBsYXB0b3Agd2l0aCBGaXJl
+V2lyZSBDYXJkQnVzIGFkYXB0ZXIuCj4gVGhlIHN0YWNrIGNvbWVzIGJhY2sgYWZ0ZXIgcmVzdW1l
+LCBidXQgdGhlcmUgYXJlIGxvdHMgb2YgbG93LWxldmVsCj4gZXJyb3JzIHdoZW4gY29tbXVuaWNh
+dGluZyB3aXRoIGFuIFNCUC0yIGRpc2sgYWZ0ZXIgdGhhdC4KClllcywgSSBzaG91bGQgc2F5IHRo
+YXQgSSBoYXZlbid0IGJlZW4gYWJsZSB0byBhY3R1YWxseSB0ZXN0IGl0LCBzaW5jZQpJIGRvbid0
+IGhhdmUgYW55IG1hY2hpbmVzIGhlcmUgd2hlcmUgc3VzcGVuZCB3b3JrcywgZnctb2hjaSBvciBu
+bwpmdy1vaGNpLgoKPiBPbmUgc2lkZQo+IGVmZmVjdCBvZiB0aGVzZSBlcnJvcnMgaXMgdGhhdCBm
+dy1zYnAyIChvciB3aGF0ZXZlcikgc29tZXRpbWVzIG1ha2VzIHRoZQo+IGNvbnNvbGUgdW5yZXNw
+b25zaXZlIGZvciBhIHdoaWxlLiAgTWF5YmUgZnctc2JwMiBzbGVlcHMgaW4gdGhlIGNvbnRleHQK
+PiBvZiB0aGUgc2hhcmVkIHdvcmtxdWV1ZSB3aGVuIHRyeWluZyB0byBsb2cgaW47IEkgaGF2ZSB0
+byBsb29rIGludG8gdGhpcwo+IHNvbWV0aW1lLgoKSXQgZG9lcywgd2hlbiB3YWl0aW5nIGZvciB0
+aGUgbWFuYWdlbWVudCBvcmIgdG8gZmluaXNoLCBpdCBqdXN0IGJsb2NrcwppbiBhIHdhaXRfZm9y
+X2NvbXBsZXRpb24uICBTaW5jZSBpbnB1dCBldmVudHMgYWxzbyBnb2VzIHRocm91Z2ggdGhlCmtl
+dmVudGQsIHRoYXQnbGwgYmxvY2sgdGhvc2UgZm9yIGEgd2hpbGUuICBXZSBzaG91bGQgcHJvYmFi
+bHkgZml4CnRoYXQuCgo+IE5laXRoZXIgbGVhdmluZyB0aGUgZGlzayBjb25uZWN0ZWQgZHVyaW5n
+IHRoZSBzdXNwZW5kL3Jlc3VtZQo+IGN5Y2xlIG5vciBwbHVnZ2luZyBpdCBpbiBhZnRlciB0aGUg
+dGhlIGN5Y2xlIHdvcmtzIHRvbyB3ZWxsLiAgVW5sb2FkaW5nCj4gKyByZWxvYWRpbmcgZnctb2hj
+aSBjdXJlcyBpdC4KCk9uZSB0aGluZyBJIGhhZCB0byBjaGFuZ2Ugd2FzIHNwbGl0dGluZyB0aGUg
+aW5pdGlhbGl6YXRpb24gYW5kIHRoZQpzdGFydGluZyBvciB0aGUgYXN5bmMgcmVjZWl2ZSBjb250
+ZXh0cy4gIFdlIGluaXRpYWxpemUgaW4gcGNpX3Byb2JlKCksCmJ1dCBzdGFydCBpbiBvaGNpX2Vu
+YWJsZSgpLCB3aGljaCBpcyBzaGFyZWQgYmV0d2VlbiBpbml0aWFsaXphdGlvbiBhbmQKcmVzdW1l
+LiAgRnJvbSB5b3VyIGRlc2NyaXB0aW9uLCBpdCBzb3VuZHMgbGlrZSB0aGUgYXN5bmMgcmVjZWl2
+ZQpjb250ZXh0IGlzbid0IHN0YXJ0ZWQgY29ycmVjdGx5LCBidXQgaXQgY291bGQgYmUgYSBudW1i
+ZXIgb2Ygb3RoZXIKdGhpbmdzLgoKPiBIb3dldmVyLCBzaW5jZSBpdCBwcmV2ZW50cyB0aGUgaGFu
+Z3Mgd2l0aCBzMnJhbSBhY2NvcmRpbmcgdG8gdGhlIHJlcG9ydAo+IGZyb20gTWFyY3VzIEJldHRl
+ciwgSSBhbSBnb2luZyB0byBsZXQgTGludXMgcHVsbCB0aGlzIHRvZ2V0aGVyIHdpdGgKPiBvdGhl
+ciB1cGRhdGVzIHRvbW9ycm93IG9yIHNvLgoKR3JlYXQsIGZpeGluZyB0aGUgcmVncmVzc2lvbiB3
+YXMgbXkgZmlyc3QgcHJpb3JpdHksIHdlJ2xsIGZpeCB0aGUKb3RoZXIgYnVncyBhcyB3ZSBnby4K
+CmNoZWVycywKS3Jpc3RpYW4K
 
 
