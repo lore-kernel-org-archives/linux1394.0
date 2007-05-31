@@ -1,42 +1,37 @@
-Message-ID: <465EEC10.9030001@monom.org>
-Date: Thu, 31 May 2007 17:38:56 +0200
-From: Daniel Wagner <wagi@monom.org>
-MIME-Version: 1.0
-Subject: Re: Disabing cycle master on OHCI adapters
-References: <465E7407.8010009@joow.be>
-	<59ad55d30705310651l200263a5o755c538be60a0bb1@mail.gmail.com>
-In-Reply-To: <59ad55d30705310651l200263a5o755c538be60a0bb1@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Subject: [PATCH] Install firewire-constants.h and firewire-cdev.h for
+	userspace.
+Date: Thu, 31 May 2007 11:36:23 -0400
+Message-Id: <11806257832011-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-> if you can get this for the devices you have, that would be
-> interesting (it's the first 5 quadlets in the config rom).  I have a
-> FireWire Solo here and a couple of OXFW970 based devices, I'll take a
-> look at their bus info blocks.
+This just adds them to include/linux/Kbuild using header-y.
 
-I'm pretty sure that all BeBoB devices (such as the FireWire Solo) will 
-report a cycle clock accuracy of 100. For example the Edirol FA66 reports:
+Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
+---
+ include/linux/Kbuild |    2 ++
+ 1 files changed, 2 insertions(+), 0 deletions(-)
 
-wagi@newton:~/src/libffado/src$ ./bridgeco-downloader 1 display
-Config ROM
-         Current Node Id:        1
-         GUID:                   0x0040ab0000c30509
-         Vendor Name:            EDIROL
-         Model Name:             EDIROL FA-66
-         Node Vendor ID:         0x0040ab
-         Model Id:               0x00010049
-         Unit Specifier ID:      0x00a02d
-         Unit version:           0x00010001
-         ISO resource manager:   1
-         Cycle master capable:   1
-         Bus manager capable:    1
-         Cycle clock accuracy:   100
-         Max rec:                7 (max asy payload: 256 bytes)
+diff --git a/include/linux/Kbuild b/include/linux/Kbuild
+index e101315..f317c27 100644
+--- a/include/linux/Kbuild
++++ b/include/linux/Kbuild
+@@ -62,6 +62,8 @@ header-y += fadvise.h
+ header-y += fd.h
+ header-y += fdreg.h
+ header-y += fib_rules.h
++header-y += firewire-cdev.h
++header-y += firewire-constants.h
+ header-y += fuse.h
+ header-y += genetlink.h
+ header-y += gen_stats.h
+-- 
+1.5.0.6
 
-daniel
 
 
 
