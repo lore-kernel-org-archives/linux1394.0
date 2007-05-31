@@ -1,51 +1,49 @@
-From: Marcus Better <marcus@better.se>
-Subject: Re: fw-ohci breaks suspend-to-RAM
-Date: Thu, 31 May 2007 12:38:21 +0200
-References: <200705181207.45868.marcus@better.se>
-	<200705210725.55299.marcus@better.se>
-	<tkrat.e22d2cc8f9fe7f8a@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.e22d2cc8f9fe7f8a@s5r6.in-berlin.de>
+Message-ID: <465E89EE.5050909@s5r6.in-berlin.de>
+Date: Thu, 31 May 2007 10:40:14 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart4119394.Brk1zaVbvA";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Subject: Re: Disabing cycle master on OHCI adapters
+References: <465E7407.8010009@joow.be>
+In-Reply-To: <465E7407.8010009@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Message-Id: <200705311238.25399.marcus@better.se>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net
 
---nextPart4119394.Brk1zaVbvA
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Pieter Palmers wrote:
+[...]
+> it would be nice to have some userspace control 
+> over this. In the case of FireWire audio devices you usually want the 
+> device to be the cycle master, as that eases sync a lot. The problem is 
+> that there is no definite way to force a certain node into 
+> cycle-masterness AFAIK.
 
-Stefan Richter wrote:
-> Marcus, please test:
+The old stack's IRM code (and I guess the new stack's BM code too) just
+force the local node to become root node and thus cycle master if the
+current root node lacks cycle master capability.  The old stack allows
+to switch IRM functionality off when ieee1394 is loaded, but always
+enables cycle master capability --- and cycle master activity too, if
+the local node is root node.  (A cycle master capable node starts to act
+as cycle master only under certain conditions, as per the bus management
+rules in IEEE 1394a.)
 
-> From: =3D?utf-8?q?Kristian_H=3DC3=3DB8gsberg?=3D <krh@redhat.com>
+> So being able to turn of the capability of the host could be a solution.
 
-I have trouble applying this patch, perhaps due to the encoding. Can you=20
-resend it without quoted-printable? (Or am I doing something wrong?)
+There are some ways to let userspace change this behavior.  First, what
+is it that userspace should control: cycle master capability, or cycle
+master activity?  When do we want to change behavior: when the drivers
+are loaded, or arbitrarily at run time?  How to control it: by a sysfs
+attribute, by a module load parameter (which would also be visible as
+sysfs attribute if the drivers were built modular), or via the character
+device file?
 
-$ patch -p1 --dry-run < /home/marcus/fw.diff
-patching file drivers/firewire/fw-card.c
-patch: **** malformed patch at line 11: --- 408,407 ----
-
-Marcus
-
---nextPart4119394.Brk1zaVbvA
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.6 (GNU/Linux)
-
-iD8DBQBGXqWhXjXn6TzcAQkRAshGAKDGWquFsVsIx6r3vJJnZS9jQGkQEgCeNpjQ
-ccADXfmoKS2L8AyXcbAaH94=
-=twLj
------END PGP SIGNATURE-----
-
---nextPart4119394.Brk1zaVbvA--
+However, maybe its not really the cycle master functionality that you
+want to control but rather the IRM/BM behavior...?
+-- 
+Stefan Richter
+-=====-=-=== -=-= =====
+http://arcgraph.de/sr/
 
 
 
