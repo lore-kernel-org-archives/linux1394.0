@@ -1,49 +1,86 @@
-From: Marcus Better <marcus@better.se>
-Subject: Re: fw-ohci breaks suspend-to-RAM
-Date: Thu, 31 May 2007 14:41:07 +0200
-References: <200705181207.45868.marcus@better.se>
-	<tkrat.5b4ba1068f8b64ee@s5r6.in-berlin.de>
-	<tkrat.07833adfb2306655@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.07833adfb2306655@s5r6.in-berlin.de>
+Message-ID: <465EB087.8010605@joow.be>
+Date: Thu, 31 May 2007 13:24:55 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart3428986.7kMoPCyAeX";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Subject: Re: Disabing cycle master on OHCI adapters
+References: <465E7407.8010009@joow.be> <465E89EE.5050909@s5r6.in-berlin.de>
+In-Reply-To: <465E89EE.5050909@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Message-Id: <200705311441.14021.marcus@better.se>
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
---nextPart3428986.7kMoPCyAeX
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Stefan Richter wrote:
+> Pieter Palmers wrote:
+> [...]
+>> it would be nice to have some userspace control 
+>> over this. In the case of FireWire audio devices you usually want the 
+>> device to be the cycle master, as that eases sync a lot. The problem is 
+>> that there is no definite way to force a certain node into 
+>> cycle-masterness AFAIK.
+> 
+> The old stack's IRM code (and I guess the new stack's BM code too) just
+> force the local node to become root node and thus cycle master if the
+> current root node lacks cycle master capability.  The old stack allows
+> to switch IRM functionality off when ieee1394 is loaded, but always
+> enables cycle master capability --- and cycle master activity too, if
+> the local node is root node.  (A cycle master capable node starts to act
+> as cycle master only under certain conditions, as per the bus management
+> rules in IEEE 1394a.)
+OK, this explains some issues...
 
-Stefan Richter wrote
+The audio devices all try to become root too, such that THEY define the 
+cycle clock. I was already wondering why this didn't succeed on Linux 
+(as opposed to the other os'es).
 
-> From: Kristian Hoegsberg <krh@redhat.com>
-> Subject: [PATCH] Implement suspend/resume PCI driver hooks.
+Is there a certain rationale behind forcing the OHCI card to become 
+root? I don't see any advantage.
 
-Yes, it seems to work.
+Note: I have had issues with this on other equipment that tries to 
+become root too. This caused some sort of ping-pong busreset behavior 
+and a completely unusable system. This was on the old stack, so 
+disable_irm solved that.
 
-Thanks,
+> 
+>> So being able to turn of the capability of the host could be a solution.
+> 
+> There are some ways to let userspace change this behavior.  First, what
+> is it that userspace should control: cycle master capability, or cycle
+> master activity?  When do we want to change behavior: when the drivers
+> are loaded, or arbitrarily at run time?  How to control it: by a sysfs
+> attribute, by a module load parameter (which would also be visible as
+> sysfs attribute if the drivers were built modular), or via the character
+> device file?
+> 
+> However, maybe its not really the cycle master functionality that you
+> want to control but rather the IRM/BM behavior...?
 
-Marcus
+I would like to be able to specify when the program starts that it 
+prefers for the OCHI card NOT to be the root node. (Maybe some apps want 
+it the other way around.)
 
---nextPart3428986.7kMoPCyAeX
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
+I would expect that this isn't that difficult, since it seems to be 
+changing the card's config and then issuing a bus reset. Probably 
+preceded by a check whether there are other nodes that can provide the 
+functionality that is being given up.
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.6 (GNU/Linux)
+maybe something like:
+raw1394_set_node_config(RAW1394_IRM_FORCE | RAW1394_ROOT_FORCE_NOT | 
+RAW1394_BM_DONTCARE)
+that can fail if either the bus would enter an invalid state (i.e. no 
+root node) or another program has a conflicting config.
 
-iD8DBQBGXsJpXjXn6TzcAQkRAnx1AKDU+WzRN7Imyg3uBs01hugbEV5yFgCg6sXp
-w4CiQ6sjFGwNXbSL0d83HlI=
-=2sKR
------END PGP SIGNATURE-----
+It could also be enough to just give up the fight for root.
 
---nextPart3428986.7kMoPCyAeX--
+Pieter
+
+PS:
+Something else slightly related to think about is how we're going to 
+handle the IEC61883 plug stuff. This introduces the need for multiple 
+programs to be able to access the same 1394 address space. In theory 
+each plug could have it's own handler program, but that is not possible 
+with the current stack (AFAIK).
 
 
 
