@@ -1,34 +1,33 @@
-Message-ID: <46602BFB.9040706@s5r6.in-berlin.de>
-Date: Fri, 01 Jun 2007 16:23:55 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30706010645t50e7b5b4w3d4213f05b6a01ea@mail.gmail.com>
+Date: Fri, 1 Jun 2007 09:45:37 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: Disabing cycle master on OHCI adapters
+In-Reply-To: <465EEC10.9030001@monom.org>
 MIME-Version: 1.0
-Subject: Re: [3/3] 2.6.22-rc3: known regressions v2  (suspend, fw-ohci)
-References: <465FED20.3090206@googlemail.com> <46600F34.8010404@googlemail.com>
-In-Reply-To: <46600F34.8010404@googlemail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+References: <465E7407.8010009@joow.be>
+	<59ad55d30705310651l200263a5o755c538be60a0bb1@mail.gmail.com>
+	<465EEC10.9030001@monom.org>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Michal Piotrowski <michal.k.k.piotrowski@gmail.com>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, linux-usb-devel@lists.sourceforge.net, LKML <linux-kernel@vger.kernel.org>, Marcus Better <marcus@better.se>, "Rafael J. Wysocki" <rjw@sisk.pl>, Pavel Machek <pavel@ucw.cz>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linus Torvalds <torvalds@linux-foundation.org>, linux-pm@lists.linux-foundation.org
+To: Daniel Wagner <wagi@monom.org>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Michal Piotrowski wrote:
-> Suspend
-> 
-> Subject    : 2.6.22-rc1 suspend to RAM problem
-> References : http://permalink.gmane.org/gmane.linux.power-management.general/5819
-> Submitter  : Marcus Better <marcus@better.se>
-> Handled-By : Stefan Richter <stefanr@s5r6.in-berlin.de>
->              Kristian Høgsberg <krh@bitplanet.net>
-> Status     : caused by fw-ohci module
+On 5/31/07, Daniel Wagner <wagi@monom.org> wrote:
+> > if you can get this for the devices you have, that would be
+> > interesting (it's the first 5 quadlets in the config rom).  I have a
+> > FireWire Solo here and a couple of OXFW970 based devices, I'll take a
+> > look at their bus info blocks.
+>
+> I'm pretty sure that all BeBoB devices (such as the FireWire Solo) will
+> report a cycle clock accuracy of 100. For example the Edirol FA66 reports:
 
-A patch is now available and was tested by Marcus yesterday:
-http://marc.info/?l=linux1394-devel&m=118060953728808
+Hm, ok, as far as I understand, that means "worst possible".  My
+OXFW970 devices turn out to not be CM capable at all.
 
-The patch is part of today's linux1394-2.6.git pull request.
--- 
-Stefan Richter
--=====-=-=== -==- ----=
-http://arcgraph.de/sr/
+Kristian
 
 
 
