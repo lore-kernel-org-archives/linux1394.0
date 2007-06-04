@@ -1,94 +1,83 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Fix pci resume to not pass in a __be32 config rom.
-Date: Tue,  5 Jun 2007 19:27:05 -0400
-Message-Id: <11810860252987-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+From: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
+Subject: fix to ether1394_tx in ether1394.c
+Date: Mon, 4 Jun 2007 11:49:19 -0400
+Message-ID: <000d01c7a6bf$ea15f3a0$be41dae0$@E.Ugarte.1@gsfc.nasa.gov>
+MIME-Version: 1.0
+Content-Language: en-us
+Content-Type: text/plain;
+	charset="US-ASCII"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-The ohci_enable() function shared between pci_probe and pci_resume
-takes a host endian config rom, but ohci->config_rom is __be32.  This
-sets up the config rom in the wrong endian on little endian machine,
-specifically, BusOptions will be initialized to a 0 max receive size.
+Greetings,
 
-This patch changes the way we reuse the config rom so that we avoid
-this problem.
+This patch fixes a problem that occurs when packets cannot be sent across
+the ieee1394 bus and we return NETDEV_TX_BUSY in the net driver "hard start
+xmit" routine ether1394_tx. When we return NETDEV_TX_BUSY the stack will
+call ether1394_tx again with the same skb. So we need to restore the header
+to look like it did before we munged it for xmit over ieee1394.
 
-Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
----
- drivers/firewire/fw-ohci.c |   37 +++++++++++++++++++++++++------------
- 1 files changed, 25 insertions(+), 12 deletions(-)
+Thanks,
 
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 0d08bf9..7e77828 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -969,8 +969,10 @@ static void bus_reset_tasklet(unsigned long data)
- 	 */
- 
- 	if (ohci->next_config_rom != NULL) {
--		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				  ohci->config_rom, ohci->config_rom_bus);
-+		if (ohci->next_config_rom != ohci->config_rom)
-+			dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+					  ohci->config_rom,
-+					  ohci->config_rom_bus);
- 		ohci->config_rom      = ohci->next_config_rom;
- 		ohci->config_rom_bus  = ohci->next_config_rom_bus;
- 		ohci->next_config_rom = NULL;
-@@ -1139,19 +1141,30 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t length)
- 	 * the right values in the bus reset tasklet.
- 	 */
- 
--	ohci->next_config_rom =
--		dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
--				   &ohci->next_config_rom_bus, GFP_KERNEL);
--	if (ohci->next_config_rom == NULL)
--		return -ENOMEM;
-+	if (config_rom) {
-+		ohci->next_config_rom =
-+			dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
-+					   &ohci->next_config_rom_bus,
-+					   GFP_KERNEL);
-+		if (ohci->next_config_rom == NULL)
-+			return -ENOMEM;
- 
--	memset(ohci->next_config_rom, 0, CONFIG_ROM_SIZE);
--	fw_memcpy_to_be32(ohci->next_config_rom, config_rom, length * 4);
-+		memset(ohci->next_config_rom, 0, CONFIG_ROM_SIZE);
-+		fw_memcpy_to_be32(ohci->next_config_rom, config_rom, length * 4);
-+	} else {
-+		/* 
-+		 * In the suspend case, config_rom is NULL, which
-+		 * means that we just reuse the old config rom.
-+		 */
-+		ohci->next_config_rom = ohci->config_rom;
-+		ohci->next_config_rom_bus = ohci->config_rom_bus;
-+	}
- 
--	ohci->next_header = config_rom[0];
-+	ohci->next_header = be32_to_cpu(ohci->next_config_rom[0]);
- 	ohci->next_config_rom[0] = 0;
- 	reg_write(ohci, OHCI1394_ConfigROMhdr, 0);
--	reg_write(ohci, OHCI1394_BusOptions, config_rom[2]);
-+	reg_write(ohci, OHCI1394_BusOptions,
-+		  be32_to_cpu(ohci->next_config_rom[2]));
- 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->next_config_rom_bus);
- 
- 	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
-@@ -1959,7 +1972,7 @@ static int pci_resume(struct pci_dev *pdev)
- 		return err;
+Carlos Ugarte
+NASA Goddard Spaceflight Center
+Greenbelt, MD
+
+
+
+
+
+
+--- linux-2.6.18.8RedHawk4.2/drivers/ieee1394/eth1394.c.orig	2007-06-04
+10:37:53.000000000 -0400
++++ linux-2.6.18.8RedHawk4.2/drivers/ieee1394/eth1394.c	2007-06-04
+10:56:45.000000000 -0400
+@@ -1660,6 +1660,7 @@ static int ether1394_tx (struct sk_buff 
+ {
+ 	gfp_t kmflags = in_interrupt() ? GFP_ATOMIC : GFP_KERNEL;
+ 	struct eth1394hdr *eth;
++	struct eth1394hdr eth1394_hdr_buf;
+ 	struct eth1394_priv *priv = netdev_priv(dev);
+ 	__be16 proto;
+ 	unsigned long flags;
+@@ -1695,8 +1696,9 @@ static int ether1394_tx (struct sk_buff 
+ 		goto fail;
  	}
  
--	return ohci_enable(&ohci->card, ohci->config_rom, CONFIG_ROM_SIZE);
-+	return ohci_enable(&ohci->card, NULL, 0);
- }
- #endif
+-	/* Get rid of the fake eth1394 header, but save a pointer */
+-	eth = (struct eth1394hdr*)skb->data;
++	/* Get rid of the fake eth1394 header, first make a copy*/
++	/* Note: we might need to rebuild the header on tx failure*/
++	eth = (struct eth1394hdr*) memcpy((void*) &eth1394_hdr_buf,(void*)
+skb->data,sizeof(eth1394_hdr_buf));
+ 	skb_pull(skb, ETH1394_HLEN);
  
--- 
-1.5.0.6
+ 	proto = eth->h_proto;
+@@ -1774,6 +1776,15 @@ static int ether1394_tx (struct sk_buff 
+ 		if (dest_node == (LOCAL_BUS | ALL_NODES))
+ 			goto fail;
+ 
++		/* At this point we want to restore the packet.
+*/
++		/* When we return here with NETDEV_TX_BUSY we will get
+another */
++		/* entrance in this routine with the same skb and we need it
+*/
++		/* to look the same. So we pull 4 more bytes then build the
+*/
++		/* header again.
+*/
++
++		skb_pull(skb, 4);  
++		ether1394_header(skb,dev,ntohs(eth->h_proto),eth->h_dest,
+0,0);
++
+ 		/* Most failures of ether1394_send_packet are recoverable.
+*/
+ 		netif_stop_queue(dev);
+ 		priv->wake_node = dest_node;
+
 
 
 
