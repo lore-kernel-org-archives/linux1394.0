@@ -1,33 +1,95 @@
-Message-ID: <59ad55d30706061314s45c86e7eja587244a6ed37812@mail.gmail.com>
-Date: Wed, 6 Jun 2007 16:14:52 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: fw-ohci breaks suspend-to-RAM
-In-Reply-To: <465EDA0E.8060400@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <200705181207.45868.marcus@better.se>
-	<tkrat.5b4ba1068f8b64ee@s5r6.in-berlin.de>
-	<tkrat.07833adfb2306655@s5r6.in-berlin.de>
-	<200705311441.14021.marcus@better.se>
-	<465EDA0E.8060400@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Subject: [PATCH] Fix pci resume to not pass in a __be32 config rom.
+Date: Tue,  5 Jun 2007 19:27:05 -0400
+Message-Id: <11810860252987-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>, Marcus Better <marcus@better.se>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On 5/31/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> Marcus, thanks for the fast feedback.
+The ohci_enable() function shared between pci_probe and pci_resume
+takes a host endian config rom, but ohci->config_rom is __be32.  This
+sets up the config rom in the wrong endian on little endian machine,
+specifically, BusOptions will be initialized to a 0 max receive size.
 
-I've posted an updated version of the patch here that fixes a
-byteswapping problem, and should make the stack actually work after
-resuming:
+This patch changes the way we reuse the config rom so that we avoid
+this problem.
 
-http://marc.info/?l=linux1394-devel&m=118108604226326&w=2
+Signed-off-by: Kristian Hoegsberg <krh@redhat.com>
+---
+ drivers/firewire/fw-ohci.c |   37 +++++++++++++++++++++++++------------
+ 1 files changed, 25 insertions(+), 12 deletions(-)
 
-cheers,
-Kristian
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 0d08bf9..7e77828 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -969,8 +969,10 @@ static void bus_reset_tasklet(unsigned long data)
+ 	 */
+ 
+ 	if (ohci->next_config_rom != NULL) {
+-		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+-				  ohci->config_rom, ohci->config_rom_bus);
++		if (ohci->next_config_rom != ohci->config_rom)
++			dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
++					  ohci->config_rom,
++					  ohci->config_rom_bus);
+ 		ohci->config_rom      = ohci->next_config_rom;
+ 		ohci->config_rom_bus  = ohci->next_config_rom_bus;
+ 		ohci->next_config_rom = NULL;
+@@ -1139,19 +1141,30 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t length)
+ 	 * the right values in the bus reset tasklet.
+ 	 */
+ 
+-	ohci->next_config_rom =
+-		dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+-				   &ohci->next_config_rom_bus, GFP_KERNEL);
+-	if (ohci->next_config_rom == NULL)
+-		return -ENOMEM;
++	if (config_rom) {
++		ohci->next_config_rom =
++			dma_alloc_coherent(ohci->card.device, CONFIG_ROM_SIZE,
++					   &ohci->next_config_rom_bus,
++					   GFP_KERNEL);
++		if (ohci->next_config_rom == NULL)
++			return -ENOMEM;
+ 
+-	memset(ohci->next_config_rom, 0, CONFIG_ROM_SIZE);
+-	fw_memcpy_to_be32(ohci->next_config_rom, config_rom, length * 4);
++		memset(ohci->next_config_rom, 0, CONFIG_ROM_SIZE);
++		fw_memcpy_to_be32(ohci->next_config_rom, config_rom, length * 4);
++	} else {
++		/* 
++		 * In the suspend case, config_rom is NULL, which
++		 * means that we just reuse the old config rom.
++		 */
++		ohci->next_config_rom = ohci->config_rom;
++		ohci->next_config_rom_bus = ohci->config_rom_bus;
++	}
+ 
+-	ohci->next_header = config_rom[0];
++	ohci->next_header = be32_to_cpu(ohci->next_config_rom[0]);
+ 	ohci->next_config_rom[0] = 0;
+ 	reg_write(ohci, OHCI1394_ConfigROMhdr, 0);
+-	reg_write(ohci, OHCI1394_BusOptions, config_rom[2]);
++	reg_write(ohci, OHCI1394_BusOptions,
++		  be32_to_cpu(ohci->next_config_rom[2]));
+ 	reg_write(ohci, OHCI1394_ConfigROMmap, ohci->next_config_rom_bus);
+ 
+ 	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
+@@ -1959,7 +1972,7 @@ static int pci_resume(struct pci_dev *pdev)
+ 		return err;
+ 	}
+ 
+-	return ohci_enable(&ohci->card, ohci->config_rom, CONFIG_ROM_SIZE);
++	return ohci_enable(&ohci->card, NULL, 0);
+ }
+ #endif
+ 
+-- 
+1.5.0.6
+
 
 
 
