@@ -1,46 +1,59 @@
-From: Marcus Better <marcus@better.se>
+Message-ID: <59ad55d30706061558w2787e9fby47426670374ce73d@mail.gmail.com>
+Date: Wed, 6 Jun 2007 18:58:22 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: fw-ohci breaks suspend-to-RAM
-Date: Thu, 7 Jun 2007 13:26:57 +0200
-References: <200705181207.45868.marcus@better.se>
-	<59ad55d30706061314s45c86e7eja587244a6ed37812@mail.gmail.com>
-	<466723C7.3090305@s5r6.in-berlin.de>
 In-Reply-To: <466723C7.3090305@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart7529643.Us1zySveoa";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
-Content-Transfer-Encoding: 7bit
-Message-Id: <200706071327.00327.marcus@better.se>
+References: <200705181207.45868.marcus@better.se>
+	<tkrat.5b4ba1068f8b64ee@s5r6.in-berlin.de>
+	<tkrat.07833adfb2306655@s5r6.in-berlin.de>
+	<200705311441.14021.marcus@better.se>
+	<465EDA0E.8060400@s5r6.in-berlin.de>
+	<59ad55d30706061314s45c86e7eja587244a6ed37812@mail.gmail.com>
+	<466723C7.3090305@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>, Marcus Better <marcus@better.se>
 
---nextPart7529643.Us1zySveoa
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-
-Stefan Richter wrote:
-> Marcus could take the time to check whether his machine keeps happily
-> resuming with the new patch applied, that would be good.
-
-Yes it works, but I didn't check firewire functionality after resume.
-
-Marcus
-
---nextPart7529643.Us1zySveoa
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.6 (GNU/Linux)
-
-iD8DBQBGZ+uEXjXn6TzcAQkRAoTsAKCXh6UScPbA06P5i7cUxLR7jC5+qACgmLQm
-wHvY38GOYtnab5a3sSNsm6g=
-=CU4/
------END PGP SIGNATURE-----
-
---nextPart7529643.Us1zySveoa--
-
+T24gNi82LzA3LCBTdGVmYW4gUmljaHRlciA8c3RlZmFuckBzNXI2LmluLWJlcmxpbi5kZT4gd3Jv
+dGU6Cj4gS3Jpc3RpYW4gSMO4Z3NiZXJnIHdyb3RlOgo+ID4gSSd2ZSBwb3N0ZWQgYW4gdXBkYXRl
+ZCB2ZXJzaW9uIG9mIHRoZSBwYXRjaCBoZXJlCj4gICAgICAgICAgICAgICAgICBeIF4gXiBeIF4g
+XiBeIF4gXiBeIF4KPiBZb3UgbWVhbiAiYWRkaXRpb24gdG8gdGhlIHByZXZpb3VzIiBwYXRjaC4g
+Oi0pCgpZZXMsIHNvcnJ5IGFib3V0IHRoYXQuCgo+ID4gdGhhdCBmaXhlcyBhIGJ5dGVzd2FwcGlu
+ZyBwcm9ibGVtLCBhbmQgc2hvdWxkIG1ha2UgdGhlIHN0YWNrCj4gPiBhY3R1YWxseSB3b3JrIGFm
+dGVyIHJlc3VtaW5nOgo+ID4KPiA+IGh0dHA6Ly9tYXJjLmluZm8vP2w9bGludXgxMzk0LWRldmVs
+Jm09MTE4MTA4NjA0MjI2MzI2Jnc9Mgo+Cj4gVGhhdCBpcywgcHJvdG9jb2xzIHdoaWNoIGRvIG5v
+dCBpbnZvbHZlIHNob3dpbmcgdGhlIGxvY2FsIFJPTSB0byByZW1vdGUKPiBub2RlcyBhcmUgdW5h
+ZmZlY3RlZD8gIEluIHRoYXQgY2FzZSBJIHdvdWxkIHByZWZlciB0byBkZWZlciB0aGlzIG5ldwo+
+IHBhdGNoIHVudGlsIHRoZSBuZXh0IG1lcmdlIHdpbmRvdyBpZiB5b3UgZG9uJ3QgbWluZC4gIE5l
+dmVydGhlbGVzcywgaWYKPiBNYXJjdXMgY291bGQgdGFrZSB0aGUgdGltZSB0byBjaGVjayB3aGV0
+aGVyIGhpcyBtYWNoaW5lIGtlZXBzIGhhcHBpbHkKPiByZXN1bWluZyB3aXRoIHRoZSBuZXcgcGF0
+Y2ggYXBwbGllZCwgdGhhdCB3b3VsZCBiZSBnb29kLiAgSSB3aWxsIHRlc3QgaXQKPiB3aXRoIEFQ
+TSBzdXNwZW5kIGFuZCBTQlAtMiBjaXJjYSB0b21vcnJvdy4KCk5vIHRoZXJlJ3MgbW9yZSB0byBp
+dCB0aGFuIHRoYXQuICBXaGVuIHRoZSBvaGNpIGNvbnRyb2xsZXIgcHJvY2Vzc2VzCnRoZSBidXMg
+cmVzZXQsIGl0IGxvYWRzIGJhY2sgdmFsdWVzIGZyb20gdGhlIGNvbmZpZyByb20gaW50byBhIGNv
+dXBsZQpvZiBvaGNpIHJlZ2lzdGVycywgc3BlY2lmaWNhbGx5IEJ1c09wdGlvbnNbMV0uICBJZiB3
+ZSBwcm92aWRlIHRoZQp3cm9uZyB2YWx1ZSBpbiBjb25maWdfcm9tWzJdLCB0aGUgY29udHJvbGxl
+ciB3aWxsIGxvYWQgdGhhdCB2YWx1ZQphZnRlciByZXNldCBhbmQgd2UnbGwgdHlwaWNhbGx5IGVu
+ZCB1cCB3aXRoIGEgMCBpbiB0aGUgbWF4X3JlYyBmaWVsZCwKd2hpY2ggd2lsbCBwcmV2ZW50IGFz
+eW5jIHJlY2VpdmUgZnJvbSB3b3JraW5nLiAgU28gYnl0ZXN3YXBwaW5nIHRoaXMKY29ycmVjdGx5
+IHdpbGwgdmVyeSBsaWtlbHkgZml4IHRoZSBwcm9ibGVtIHlvdSBzYXcsIHdoZXJlIHlvdXIgYm94
+CmNhbWUgYmFjayBmcm9tIHN1c3BlbmQsIGJ1dCB0aGUgZmlyZXdpcmUgc3RhY2sgd2FzIGJ1c3Rl
+ZC4KCmNoZWVycywKS3Jpc3RpYW4KClsxXSBJZiB5b3UgbG9vayBhdCB0aGUgYnVzIHJlc2V0IHRh
+c2tsZXQsIHlvdSdsbCBzZWUgdGhhdCB0aGVyZSdzIG1vcmUKdG8gaXQuICBJIHR1cm5zIG91dCB0
+aGF0IG5vdCBhbGwgY29udHJvbGxlcnMgYWdyZWUgb24gd2hldGhlciBvciBub3QKdG8gYnl0ZXN3
+YXAgdGhlIGJlMzIgdmFsdWUgcmVhZCBmcm9tIHRoZSBjb25maWdfcm9tIG1hcC4KU3BlY2lmaWNh
+bGx5LCB0aGUgcmljb2ggY2hpcHNldCBpbiBteSBsYXB0b3AgZ2V0cyBpdCByaWdodCBhbmQgc3dh
+cHMKaXQgZnJvbSBiZTMyIHRvIGxlMzIgYmVmb3JlIHdyaXRpbmcgdG8gdGhlIG9oY2kgcmVnaXN0
+ZXIsIGJ1dCBhbGwgVEkKY2hpcHNldHMganVzdCB3cml0ZXMgdGhlIHZhbHVlIGFzIGlzLCBlZmZl
+Y3RpdmVseSBtYWtpbmcgdGhlIG90aGVyd2lzZQp3ZWxsIGRlc2lnbmVkIGF0b21pYyBjb25maWcg
+cm9tIHVwZGF0ZSBtZWNoYW5pc20gdXNlbGVzcy4gIFNvIGluIHRoZQplbmQgSSBtYW51YWxseSB3
+cml0ZSB0aGUgQnVzT3B0aW9ucyByZWdpc3RlciBpbiB0aGUgYnVzIHJlc2V0IHRhc2tsZXQsCmJ1
+dCBJIGFsc28gbG9hZCBpdCBmcm9tIHRoZSBvaGNpLT5jb25maWdfcm9tIG1hcCwgc28gdGhpcyBo
+YXMgdG8gYmUKdGhlIHJpZ2h0IGJ5dGUgb3JkZXIuCg==
 
 
