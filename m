@@ -1,63 +1,46 @@
-Message-ID: <a5536fa20706071009i5ceacf3bsd8202b72bdbfb619@mail.gmail.com>
-Date: Thu, 7 Jun 2007 10:09:17 -0700
-From: "Russel Hill" <russh347@gmail.com>
-Subject: PHY reg timeout
+From: Marcus Better <marcus@better.se>
+Subject: Re: fw-ohci breaks suspend-to-RAM
+Date: Thu, 7 Jun 2007 13:26:57 +0200
+References: <200705181207.45868.marcus@better.se>
+	<59ad55d30706061314s45c86e7eja587244a6ed37812@mail.gmail.com>
+	<466723C7.3090305@s5r6.in-berlin.de>
+In-Reply-To: <466723C7.3090305@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_9489_22185294.1181236157302"
+Content-Type: multipart/signed; boundary="nextPart7529643.Us1zySveoa";
+	protocol="application/pgp-signature"; micalg=pgp-sha1
+Content-Transfer-Encoding: 7bit
+Message-Id: <200706071327.00327.marcus@better.se>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@bitplanet.net>, linux-pm@lists.linux-foundation.org, linux1394-devel@lists.sourceforge.net, Andrew Morton <akpm@linux-foundation.org>
 
-------=_Part_9489_22185294.1181236157302
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+--nextPart7529643.Us1zySveoa
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 
-This is very odd. We have a machine which has been around a while. It has a
-9 firewire devices. Two of them are more-or-less generic Linux boxes. The
-remaining 7 are custom hardware. When we power the system down cold (all
-devices) and power back up, one of the Linux boxes reports lots of PHY reg
-timeouts when we try to initialize the receive contexts (I don't know
-exactly . If we reset (or power cycle) just that Linux box, all is well. If
-we cold boot with the firewire cables unplugged from this Linux box, then
-plug them in, all is well. rmmod hung when I tried it.
+Stefan Richter wrote:
+> Marcus could take the time to check whether his machine keeps happily
+> resuming with the new patch applied, that would be good.
 
-Recently we upgraded from 2.6.12 to 2.6.17.3, in that process we upgraded
-libraw1394 to svn version 172. There were no significant changes to the
-hardware.  Prior to the upgrade, this problem did not occur.
+Yes it works, but I didn't check firewire functionality after resume.
 
-We've built many of these systems. Only 3 of them are experiencing this
-problem. Of course, none of them are in a convenient situation for debug.
-They run 24/7. Arranging downtime to diagnose this is troublesome. Getting
-to them also requires a certain amount of travel.
+Marcus
 
-I have a couple of experiments I'd like to run: can I clear it with a bus
-reset from another device, can I track down a specific device or branch of
-the topology that seems to correlate with the problem.
+--nextPart7529643.Us1zySveoa
+Content-Type: application/pgp-signature; name=signature.asc 
+Content-Description: This is a digitally signed message part.
 
-I would appreciate any thoughts others might have. In the meantime, I'll
-keep trying to reproduce this in the lab.
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.6 (GNU/Linux)
 
-Thanks,
-Russel Hill
+iD8DBQBGZ+uEXjXn6TzcAQkRAoTsAKCXh6UScPbA06P5i7cUxLR7jC5+qACgmLQm
+wHvY38GOYtnab5a3sSNsm6g=
+=CU4/
+-----END PGP SIGNATURE-----
 
-------=_Part_9489_22185294.1181236157302
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-
-This is very odd. We have a machine which has been around a while. It has a 9 firewire devices. Two of them are more-or-less generic Linux boxes. The remaining 7 are custom hardware. When we power the system down cold (all devices) and power back up, one
-of the Linux boxes reports lots of PHY reg timeouts when we try to
-initialize the receive contexts (I don&#39;t know exactly . If we reset (or power cycle) just that
-Linux box, all is well. If we cold boot with the firewire cables
-unplugged from this Linux box, then plug them in, all is well. rmmod
-hung when I tried it.<br><br>Recently we upgraded from 2.6.12 to <a href="http://2.6.17.3">2.6.17.3</a>, in that process we upgraded libraw1394 to svn version 172. There were no significant changes to the hardware.&nbsp; Prior to the upgrade, this problem did not occur.
-<br><br>We&#39;ve built many of these systems. Only 3 of them are experiencing this problem. Of course, none of them are in a convenient situation for debug. They run 24/7. Arranging downtime to diagnose this is troublesome. Getting to them also requires a certain amount of travel.
-<br><br>I have a couple of experiments I&#39;d like to run: can I clear it with a bus reset from another device, can I track down a specific device or branch of the topology that seems to correlate with the problem.<br><br>
-I would appreciate any thoughts others might have. In the meantime, I&#39;ll keep trying to reproduce this in the lab.<br><br>Thanks,<br>Russel Hill<br>
-
-------=_Part_9489_22185294.1181236157302--
+--nextPart7529643.Us1zySveoa--
 
 
 
