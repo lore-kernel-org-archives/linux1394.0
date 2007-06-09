@@ -1,291 +1,119 @@
-Message-ID: <466B1FE6.6000905@s5r6.in-berlin.de>
-Date: Sat, 09 Jun 2007 23:47:18 +0200
+Message-ID: <466B1DE8.3010904@s5r6.in-berlin.de>
+Date: Sat, 09 Jun 2007 23:38:48 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Which controllers has Juju been tested with yet? (was Re: [PATCH]
-	Fix pci resume to not pass in a __be32 config rom.)
-References: <11810860252987-git-send-email-krh@redhat.com>	<466A8A6E.2060007@s5r6.in-berlin.de>
-	<59ad55d30706091341j607ff47aq54090b983088ee1@mail.gmail.com>
-In-Reply-To: <59ad55d30706091341j607ff47aq54090b983088ee1@mail.gmail.com>
-Content-Type: multipart/mixed; boundary="------------000406030206010004070005"
+Subject: Re: [PATCH] Fix pci resume to not pass in a __be32 config rom.
+References: <11810860252987-git-send-email-krh@redhat.com>	
+	<466AD80C.6060802@s5r6.in-berlin.de>
+	<59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
+In-Reply-To: <59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-This is a multi-part message in MIME format.
---------------000406030206010004070005
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
-
 Kristian Høgsberg wrote:
-> Has the NEC card worked for you before with the new stack?
+> On 6/9/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> I also can suspend and resume with a 1394a SBP-2 disk connected during
+>> suspend (Momobay FX-3A with TI StorageLynx bridge), and the disk is
+>> accessible after resume.  There was no new "Attached scsi disk..."
+>> message after resume, i.e. the SCSI stack didn't notice that fw-sbp2 had
+>> to log in again after resume.
+> 
+> Great.
+> 
+>> It's also no problem to have a linkless 1394a hub connected during a
+>> suspend/resume cycle.
+>>
+>> If I replug the disk from the card into the hub while the notebook is
+>> asleep, the fw-core will destroy the old firewire unit on resume and
+>> create a new one into which fw-sbp2 logs in; i.e. the old SCSI device is
+>> destryed and a new SCSI device is created.
+> 
+> That's expected, though, and acceptable, I think.
 
-I'm not sure.  Could be that all the time I never did a test with
-fw-sbp2 over this card.  Attached is a typical log with the NEC card and
-a 1394b/OXFW912 and 1394a/StorageLynx disc, respectively.  This time I
-had the card in a newer SMP PC with PCI-to-CardBus adapter card, not in
-the old UP notebook.  Doesn't make a difference in the symptoms.
+Yes; although nodemgr in the old stack would hide such a topology change
+from protocol drivers.
+
+However, if devices are powered down during suspend and need their time
+to come up again on resume, the device representation will most
+certainly be destroyed and a new one created anyway.  Perhaps fw-sbp2
+could be tweaked to survive one or three or so seconds absence of a
+device.  Although that sounds like overkill for the suspend/resume case,
+it would also be beneficial in the following situation:  Disk A is
+connected and in use, a bunch of additional devices is plugged in, a
+burst of resets happens and the drivers have difficulties to re-discover
+disk A.
+
+>> During one of the tests, pci_set_power_state failed with -EINVAL.  IIRC
+>> the controller was not brought back again at resume because of the
+>> non-zero return of pci_suspend.  Alas I didn't take not if reloading
+>> fw-ohci fixed it or if I also had to eject and insert the card again.
+> 
+> Hmm, what would causee that to fail?
+
+I have no idea.
+
+>> However, there is one bigger problem:
+>>
+>> With a 1394b SBP-2 disk connected at suspend (MacPower Icecube+ with
+>> OXUF 922 bridge), the kernel will lock up
+>>   - right after resume if fw-sbp2 was loaded before suspend
+>>   - or immediately when fw-sbp2 is modprobed after resume.
+>> I couldn't get a panic message.  It seems to lock up instantaneously
+
+(Just caps-lock and scroll-lock were blinking.)
+
+>> when fw-sbp2 gets to work.  But it might actually have happend after
+>> there was already SCSI access to the disk, because the bridge did at
+>> least spin up the HDD in one test which I did after the bridge had the
+>> HDD spun down.  (The panic also occurs if the HDD was already spinning.
+>> It also occurs if the disk sits behind a hub.)
+>>
+>> There is no problem if I use the 1394b disk with fw-sbp2, unplug it,
+>> suspend, resume, plug it back in again, and start using it again with
+>> fw-sbp2.
+> 
+> Good.
+> 
+>> There is also no problem if I have the 1394b disk plugged in the hub,
+>> use it with fw-sbp2, suspend, replug it into the card, and resume.
+>> (That's obviously because due to the topology change, the old SCSI
+>> device will be destroyed right after resume and a new SCSI device will
+>> be created.)
+> 
+> Ok, that's a good observation. It may be that the life cycle rules of
+> the scsi devices isn't working right under susped/resume.  Whenever
+> the fw-sbp2 driver logs in to a device it creates and adds a new
+> device to the scsi host.  This means that if  fw-sbp2 has to fall back
+> to retrying login (which will be the case if the drive prunes the
+> login after fw-sbp2 doesn't login after the suspend bus reset), it
+> will leave an orphaned scsi device on the host.
+
+Hmm, no, if SBP-2 reconnect fails, you call scsi_add_device with the
+same *shost:c:t:l tuple.  The SCSI core finds both the existing target
+and the existing LU and returns early from scsi_add_device, AFAICS.
+That's also what the logs of the tests with the 1394a disk indicated.
+
+> Maybe all we need is to test if a device already exists for the unit
+> directory in question, and if it does, reuse that.
+
+But it works OK with the 1394a disk.
+
+I will check tomorrow if the gap count optimization which is enabled for
+the pure 1394a setup somehow covers up a bug here.
+
+(You can do table-based gap count optimization too if all present 1394b
+nodes are only leaf nodes, not repeaters.  So I will enable this and see
+if your busmanager code magically prevents the crash after resume.)
+
+BTW, I'd like to fix this kernel hang before we forward the ROM restore
+fix to Linus.
 -- 
 Stefan Richter
 -=====-=-=== -==- -=--=
 http://arcgraph.de/sr/
-
---------------000406030206010004070005
-Content-Type: text/plain;
- name="nec.txt"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline;
- filename="nec.txt"
-
-# inserting the NEC CardBus card
-
-Jun  9 22:59:06 stein pccard: CardBus card inserted into slot 0
-
-# firewire-ohci gets loaded (there are also two other cards)
-
-Jun  9 22:59:06 stein ACPI: PCI Interrupt 0000:02:02.0[A] -> GSI 18 (level, low) -> IRQ 17
-Jun  9 22:59:06 stein firewire_ohci: Added fw-ohci device 0000:02:02.0, OHCI version 1.10
-Jun  9 22:59:06 stein ACPI: PCI Interrupt 0000:05:04.0[A] -> GSI 20 (level, low) -> IRQ 21
-Jun  9 22:59:06 stein firewire_ohci: Added fw-ohci device 0000:05:04.0, OHCI version 1.10
-Jun  9 22:59:06 stein PCI: Enabling device 0000:06:00.0 (0000 -> 0002)
-Jun  9 22:59:06 stein ACPI: PCI Interrupt 0000:06:00.0[A] -> GSI 17 (level, low) -> IRQ 18
-Jun  9 22:59:06 stein PCI: Setting latency timer of device 0000:06:00.0 to 64
-Jun  9 22:59:06 stein firewire_ohci: Added fw-ohci device 0000:06:00.0, OHCI version 1.0
-Jun  9 22:59:06 stein firewire_core: created new fw device fw0 (0 config rom retries)
-Jun  9 22:59:06 stein firewire_core: created new fw device fw1 (0 config rom retries)
-Jun  9 22:59:07 stein firewire_core: created new fw device fw2 (0 config rom retries)
-
-# plugging in a hub which wrongly has the link-on bit set in its self-id
-
-Jun  9 23:00:30 stein firewire_core: giving up on config rom for node id ffc1
-
-# plugging in a 1394b disk
-
-Jun  9 23:00:43 stein firewire_core: phy config: card 2, new root=ffc0, gap_count=63
-Jun  9 23:00:55 stein firewire_core: created new fw device fw3 (4 config rom retries)
-Jun  9 23:00:56 stein scsi7 : SBP-2 IEEE-1394
-Jun  9 23:00:56 stein firewire_sbp2: logged in to sbp2 unit fw3.0 (0 retries)
-Jun  9 23:00:56 stein firewire_sbp2:  - management_agent_address:    0xfffff0030000
-Jun  9 23:00:56 stein firewire_sbp2:  - command_block_agent_address: 0xfffff0100000
-Jun  9 23:00:56 stein firewire_sbp2:  - status write address:        0x000100000000
-Jun  9 23:00:56 stein scsi 7:0:0:0: Direct-Access-RBC ST340083 2A               3.01 PQ: 0 ANSI: 4
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] 1562845360 512-byte hardware sectors (800177 MB)
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Write Protect is off
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Mode Sense: 11 00 00 00
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] 1562845360 512-byte hardware sectors (800177 MB)
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Write Protect is off
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Mode Sense: 11 00 00 00
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
-Jun  9 23:00:56 stein sdd:<6>sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:00:56 stein ldm_validate_partition_table(): Disk read failed.
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:00:56 stein unable to read partition table
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Attached SCSI disk
-Jun  9 23:00:56 stein sd 7:0:0:0: Attached scsi generic sg3 type 14
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845184
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 195355648
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845184
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 195355648
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 195355669
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 195355669
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein Buffer I/O error on device sdd, logical block 195355669
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845296
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845344
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:56 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:56 stein end_request: I/O error, dev sdd, sector 1562845352
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:57 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:57 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 32
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:58 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:58 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:00:59 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:00:59 stein end_request: I/O error, dev sdd, sector 0
-
-# plugging out the 1394b disk
-
-Jun  9 23:39:47 stein firewire_core: phy config: card 2, new root=ffc1, gap_count=5
-Jun  9 23:39:47 stein firewire_sbp2: management write failed, rcode 0x13
-Jun  9 23:39:47 stein sd 7:0:0:0: [sdd] Synchronizing SCSI cache
-Jun  9 23:39:47 stein sd 7:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:39:47 stein firewire_sbp2: removed sbp2 unit fw3.0
-Jun  9 23:39:47 stein udevd-event[22835]: run_program: exec of program '/lib/udev/hal_unmount' failed
-
-# plugging in a 1394a disk
-
-Jun  9 23:40:06 stein firewire_core: phy config: card 2, new root=ffc2, gap_count=7
-Jun  9 23:40:06 stein scsi8 : SBP-2 IEEE-1394
-Jun  9 23:40:06 stein firewire_sbp2: Workarounds for node fw3.0: 0x6 (firmware_revision 0x002800, model_id 0x001010)
-Jun  9 23:40:06 stein firewire_core: created new fw device fw3 (0 config rom retries)
-Jun  9 23:40:06 stein firewire_sbp2: logged in to sbp2 unit fw3.0 (0 retries)
-Jun  9 23:40:06 stein firewire_sbp2:  - management_agent_address:    0xfffff0010000
-Jun  9 23:40:06 stein firewire_sbp2:  - command_block_agent_address: 0xfffff0010020
-Jun  9 23:40:06 stein firewire_sbp2:  - status write address:        0x000100000000
-Jun  9 23:40:08 stein scsi 8:0:0:0: Direct-Access     "DViCO"  MOMOBAY CX-1     REV2 PQ: 0 ANSI: 0
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] 156301488 512-byte hardware sectors (80026 MB)
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Write Protect is off
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Mode Sense: 10 00 00 00
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Assuming drive cache: write through
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] 156301488 512-byte hardware sectors (80026 MB)
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Write Protect is off
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Mode Sense: 10 00 00 00
-Jun  9 23:40:08 stein sd 8:0:0:0: [sdd] Assuming drive cache: write through
-Jun  9 23:40:11 stein udevd-event[22869]: wait_for_sysfs: waiting for '/sys/devices/pci0000:00/0000:00:1e.0/0000:05:01.0/0000:06:00.0/fw3/fw3.0/host8/target8:0:0/8:0:0:0/ioerr_cnt' failed
-Jun  9 23:40:38 stein sdd:<5>firewire_sbp2: sbp2_scsi_abort
-Jun  9 23:40:48 stein firewire_sbp2: sbp2_scsi_abort
-Jun  9 23:40:48 stein sd 8:0:0:0: scsi: Device offlined - not ready after error recovery
-Jun  9 23:40:48 stein sd 8:0:0:0: [sdd] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-Jun  9 23:40:48 stein end_request: I/O error, dev sdd, sector 0
-Jun  9 23:40:48 stein printk: 66 messages suppressed.
-Jun  9 23:40:48 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:40:48 stein sd 8:0:0:0: rejecting I/O to offline device
-Jun  9 23:40:48 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:40:48 stein sd 8:0:0:0: rejecting I/O to offline device
-Jun  9 23:40:48 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:40:48 stein ldm_validate_partition_table(): Disk read failed.
-Jun  9 23:40:48 stein sd 8:0:0:0: rejecting I/O to offline device
-Jun  9 23:40:48 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:40:48 stein sd 8:0:0:0: rejecting I/O to offline device
-Jun  9 23:40:48 stein Buffer I/O error on device sdd, logical block 0
-Jun  9 23:40:48 stein unable to read partition table
-Jun  9 23:40:48 stein sd 8:0:0:0: [sdd] Attached SCSI disk
-Jun  9 23:40:48 stein sd 8:0:0:0: Attached scsi generic sg3 type 0
-
---------------000406030206010004070005--
 
 
 
