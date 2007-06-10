@@ -1,36 +1,24 @@
-Message-ID: <466C5198.8040207@s5r6.in-berlin.de>
-Date: Sun, 10 Jun 2007 21:31:36 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30706101213l627db055nb2f8a3405ffb3b4b@mail.gmail.com>
+Date: Sun, 10 Jun 2007 15:13:55 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] firewire: optimize gap count with 1394b leaf nodes
+In-Reply-To: <tkrat.fbf885acd0c22f81@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: support S100B...S400B and link slower than PHY
-References: <466BE813.6040207@s5r6.in-berlin.de>	
-	<tkrat.e9356d82428ee40f@s5r6.in-berlin.de>
-	<59ad55d30706101206u57bc414dx466252a2d732c244@mail.gmail.com>
-In-Reply-To: <59ad55d30706101206u57bc414dx466252a2d732c244@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+References: <tkrat.fbf885acd0c22f81@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-PS:
-
-+		if (device->max_speed == SCODE_BETA &&
-+		    device->card->link_speed > SCODE_800)
-+			device->max_speed = SCODE_3200;
-
-can be optimized to
-
-+		/* for S1600 and S3200 */
-+		if (device->max_speed == SCODE_BETA)
-+			device->max_speed = device->card->link_speed;
-
-Of course it's just fluff as long as 1394b implementations don't exceed
-S800.
--- 
-Stefan Richter
--=====-=-=== -==- -=-=-
-http://arcgraph.de/sr/
-
+T24gNi8xMC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IFRhYmxlLWJhc2VkIGdhcCBjb3VudCBvcHRpbWl6YXRpb24gY2Fubm90IGJlIHVzZWQg
+aWYgMTM5NGIgcmVwZWF0ZXIgUEhZcwo+IGFyZSBwcmVzZW50LiAgQnV0IGl0IGRvZXMgd29yayB3
+aXRoIDEzOTRiIGxlYWYgbm9kZXMuCj4KPiBTaWduZWQtb2ZmLWJ5OiBTdGVmYW4gUmljaHRlciA8
+c3RlZmFuckBzNXI2LmluLWJlcmxpbi5kZT4KCkhtbSwgdGhhdCB0dXJuZWQgb3V0IHRvIGJlIHBy
+ZXR0eSBlYXN5LCBnb29kIHdvcmsuCgpTaWduZWQtb2ZmLWJ5OiBLcmlzdGlhbiBIw7hnc2Jlcmcg
+PGtyaEByZWRoYXQuY29tPgo=
 
 
