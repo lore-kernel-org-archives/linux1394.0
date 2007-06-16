@@ -1,50 +1,39 @@
-Date: Sat, 16 Jun 2007 13:03:34 +0200 (CEST)
+Date: Sat, 16 Jun 2007 12:31:57 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] ieee1394 fixes
-Message-ID: <tkrat.e86449c95726ba81@s5r6.in-berlin.de>
+Subject: [PATCH update] ieee1394: fix to ether1394_tx in ether1394.c
+In-Reply-To: <466C7B9A.1070005@s5r6.in-berlin.de>
+Message-ID: <tkrat.9af3bb35ac151fa0@s5r6.in-berlin.de>
+References: <000d01c7a6bf$ea15f3a0$be41dae0$@E.Ugarte.1@gsfc.nasa.gov>
+	<466C7B9A.1070005@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
 
-Linus, please pull from the for-linus branch at
+Date: Mon, 4 Jun 2007 11:49:19 -0400
+From: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+This patch fixes a problem that occurs when packets cannot be sent across
+the ieee1394 bus and we return NETDEV_TX_BUSY in the net driver "hard start
+xmit" routine ether1394_tx. When we return NETDEV_TX_BUSY the stack will
+call ether1394_tx again with the same skb. So we need to restore the header
+to look like it did before we munged it for xmit over ieee1394.
 
-to receive the following updates to the old and the new IEEE 1394 subsystem:
+[Stefan Richter: changed whitespace, deleted a local variable]
 
- drivers/firewire/fw-ohci.c |    2 +-
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
  drivers/ieee1394/eth1394.c |   21 +++++++++++++++------
- 2 files changed, 16 insertions(+), 7 deletions(-)
+ 1 file changed, 15 insertions(+), 6 deletions(-)
 
-Carlos E. Ugarte (1):
-      ieee1394: fix to ether1394_tx in ether1394.c
-
-Stefan Richter (1):
-      firewire: fix hang after card ejection
-
-
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 0d08bf9..b72a5c1 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1001,7 +1001,7 @@ static irqreturn_t irq_handler(int irq, void *data)
- 
- 	event = reg_read(ohci, OHCI1394_IntEventClear);
- 
--	if (!event)
-+	if (!event || !~event)
- 		return IRQ_NONE;
- 
- 	reg_write(ohci, OHCI1394_IntEventClear, event);
-diff --git a/drivers/ieee1394/eth1394.c b/drivers/ieee1394/eth1394.c
-index 5f026b5..7c13fb3 100644
---- a/drivers/ieee1394/eth1394.c
-+++ b/drivers/ieee1394/eth1394.c
-@@ -1565,7 +1565,7 @@ static void ether1394_complete_cb(void *__ptask)
+Index: linux/drivers/ieee1394/eth1394.c
+===================================================================
+--- linux.orig/drivers/ieee1394/eth1394.c
++++ linux/drivers/ieee1394/eth1394.c
+@@ -1563,7 +1563,7 @@ static void ether1394_complete_cb(void *
  /* Transmit a packet (called by kernel) */
  static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
  {
@@ -53,7 +42,7 @@ index 5f026b5..7c13fb3 100644
  	struct eth1394_priv *priv = netdev_priv(dev);
  	__be16 proto;
  	unsigned long flags;
-@@ -1595,16 +1595,17 @@ static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
+@@ -1593,16 +1593,17 @@ static int ether1394_tx(struct sk_buff *
  	if (!skb)
  		goto fail;
  
@@ -75,7 +64,7 @@ index 5f026b5..7c13fb3 100644
  	    proto == htons(ETH_P_ARP) ||
  	    (proto == htons(ETH_P_IP) &&
  	     IN_MULTICAST(ntohl(ip_hdr(skb)->daddr)))) {
-@@ -1616,7 +1617,7 @@ static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
+@@ -1614,7 +1615,7 @@ static int ether1394_tx(struct sk_buff *
  		if (max_payload < dg_size + hdr_type_len[ETH1394_HDR_LF_UF])
  			priv->bc_dgl++;
  	} else {
@@ -84,7 +73,7 @@ index 5f026b5..7c13fb3 100644
  
  		node = eth1394_find_node_guid(&priv->ip_node_list,
  					      be64_to_cpu(guid));
-@@ -1673,6 +1674,14 @@ static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
+@@ -1671,6 +1672,14 @@ static int ether1394_tx(struct sk_buff *
  		if (dest_node == (LOCAL_BUS | ALL_NODES))
  			goto fail;
  
@@ -99,7 +88,6 @@ index 5f026b5..7c13fb3 100644
  		/* Most failures of ether1394_send_packet are recoverable. */
  		netif_stop_queue(dev);
  		priv->wake_node = dest_node;
-
 -- 
 Stefan Richter
 -=====-=-=== -==- =----
