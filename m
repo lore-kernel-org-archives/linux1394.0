@@ -1,97 +1,115 @@
-Date: Sat, 16 Jun 2007 12:31:57 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] ieee1394: fix to ether1394_tx in ether1394.c
-In-Reply-To: <466C7B9A.1070005@s5r6.in-berlin.de>
-Message-ID: <tkrat.9af3bb35ac151fa0@s5r6.in-berlin.de>
-References: <000d01c7a6bf$ea15f3a0$be41dae0$@E.Ugarte.1@gsfc.nasa.gov>
-	<466C7B9A.1070005@s5r6.in-berlin.de>
+Message-ID: <46734866.2050706@houston.rr.com>
+Date: Sat, 16 Jun 2007 05:18:14 +0300
+From: Frederik Q. Perkins <qgf@houston.rr.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: khaki cloakroom
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
 
-Date: Mon, 4 Jun 2007 11:49:19 -0400
-From: "Carlos E. Ugarte" <Carlos.E.Ugarte.1@gsfc.nasa.gov>
+SREA Gets In On $75 Million Project. Investors Respond!
 
-This patch fixes a problem that occurs when packets cannot be sent across
-the ieee1394 bus and we return NETDEV_TX_BUSY in the net driver "hard start
-xmit" routine ether1394_tx. When we return NETDEV_TX_BUSY the stack will
-call ether1394_tx again with the same skb. So we need to restore the header
-to look like it did before we munged it for xmit over ieee1394.
+Score One Inc.
+SREA
+$0.20 UP 33%
 
-[Stefan Richter: changed whitespace, deleted a local variable]
+Investors are hyped about this new project. It will not only bring
+increased revenues to Score but increased exposure on an international
+project like this. Read the news and get on SREA firs thing Monday!
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/eth1394.c |   21 +++++++++++++++------
- 1 file changed, 15 insertions(+), 6 deletions(-)
+leadership, coming from the trade-union bureaucracy. The major
+difference is, while the processes that occur in nature are all unique,
+IBM has been able to direct the self-assembly process to form trillions
+of holes that are all similar. The need for accelerated development in
+Africa is a matter of life and death for millions of Africans.
 
-Index: linux/drivers/ieee1394/eth1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/eth1394.c
-+++ linux/drivers/ieee1394/eth1394.c
-@@ -1563,7 +1563,7 @@ static void ether1394_complete_cb(void *
- /* Transmit a packet (called by kernel) */
- static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
- {
--	struct eth1394hdr *eth;
-+	struct eth1394hdr hdr_buf;
- 	struct eth1394_priv *priv = netdev_priv(dev);
- 	__be16 proto;
- 	unsigned long flags;
-@@ -1593,16 +1593,17 @@ static int ether1394_tx(struct sk_buff *
- 	if (!skb)
- 		goto fail;
- 
--	/* Get rid of the fake eth1394 header, but save a pointer */
--	eth = (struct eth1394hdr *)skb->data;
-+	/* Get rid of the fake eth1394 header, but first make a copy.
-+	 * We might need to rebuild the header on tx failure. */
-+	memcpy(&hdr_buf, skb->data, sizeof(hdr_buf));
- 	skb_pull(skb, ETH1394_HLEN);
- 
--	proto = eth->h_proto;
-+	proto = hdr_buf.h_proto;
- 	dg_size = skb->len;
- 
- 	/* Set the transmission type for the packet.  ARP packets and IP
- 	 * broadcast packets are sent via GASP. */
--	if (memcmp(eth->h_dest, dev->broadcast, ETH1394_ALEN) == 0 ||
-+	if (memcmp(hdr_buf.h_dest, dev->broadcast, ETH1394_ALEN) == 0 ||
- 	    proto == htons(ETH_P_ARP) ||
- 	    (proto == htons(ETH_P_IP) &&
- 	     IN_MULTICAST(ntohl(ip_hdr(skb)->daddr)))) {
-@@ -1614,7 +1615,7 @@ static int ether1394_tx(struct sk_buff *
- 		if (max_payload < dg_size + hdr_type_len[ETH1394_HDR_LF_UF])
- 			priv->bc_dgl++;
- 	} else {
--		__be64 guid = get_unaligned((u64 *)eth->h_dest);
-+		__be64 guid = get_unaligned((u64 *)hdr_buf.h_dest);
- 
- 		node = eth1394_find_node_guid(&priv->ip_node_list,
- 					      be64_to_cpu(guid));
-@@ -1671,6 +1672,14 @@ static int ether1394_tx(struct sk_buff *
- 		if (dest_node == (LOCAL_BUS | ALL_NODES))
- 			goto fail;
- 
-+		/* At this point we want to restore the packet.  When we return
-+		 * here with NETDEV_TX_BUSY we will get another entrance in this
-+		 * routine with the same skb and we need it to look the same.
-+		 * So we pull 4 more bytes, then build the header again. */
-+		skb_pull(skb, 4);
-+		ether1394_header(skb, dev, ntohs(hdr_buf.h_proto),
-+				 hdr_buf.h_dest, NULL, 0);
-+
- 		/* Most failures of ether1394_send_packet are recoverable. */
- 		netif_stop_queue(dev);
- 		priv->wake_node = dest_node;
--- 
-Stefan Richter
--=====-=-=== -==- =----
-http://arcgraph.de/sr/
+Heartburn FAQ - Can GERD cause inflammat.
+
+This approach is not over and has always been centered on the rule of
+law, yet as Human Rights Watch's latest World Report points out, Europe
+is nowadays punching well below its weight. These menu charts are
+arranged Sunday through Saturday in a color format. In future, the
+centre will provide technology services, consulting services and managed
+business services to banking groups in addition to BCV. And in the case
+of these sorts of crimes, all the immunities normally employed by
+sovereign state bodies are void.
+Debate has usually concerned secondary aspects. Such remarks were
+perceived as electioneering-style meddling and were rebuffed by the
+European Central Bank. Already NATO has deployed more troops in the
+area, in order to secure positions in a future conflict.
+
+These include both prescription and over-the-counter remedies. " Their
+leadership will mark a departure from the old-style haggling, horse
+trading and bargaining that characterized their predecessors' stance
+toward the EU. The Gleneagles conference was a breakthrough in
+development assistance to Africa.
+Eight years after the NATO bombing campaign against the former
+Yugoslavia, Kosovo's future is in limbo and predictions about a
+potential outcome are hard to assess.
+" instead of "what can I get from it?
+
+On the basis of these data, we are encouraged to further study the
+relationship between GERD and diseases such as asthma and IBS, and
+ultimately evaluate best courses for diagnosis and treatment. A number
+of large shipyards have closed, including Bremen Vulkan and AG Weser.
+And in the case of these sorts of crimes, all the immunities normally
+employed by sovereign state bodies are void. In future, the centre will
+provide technology services, consulting services and managed business
+services to banking groups in addition to BCV.
+But a precedent set from Kosovo's independence could be used in the case
+of Iraq, enabling the states to cut loose the Gordian knot in the
+region.
+
+In future, the centre will provide technology services, consulting
+services and managed business services to banking groups in addition to
+BCV.
+This new technology can be incorporated into any standard CMOS
+manufacturing line, without disruption or new tooling.
+
+Moscow is interested in securing a multitude of paths for oil export in
+order to check monopolies that could endanger its export basis.
+
+Such remarks were perceived as electioneering-style meddling and were
+rebuffed by the European Central Bank.
+
+For some people, it only occurs shortly after eating.
+
+It was concluded that patients with asthma have an increased risk of
+developing GERD.
+
+According to various sources, the American companies Exxon Mobil and
+Chevron are interested in gaining stakes as well, presumably by
+acquiring the percentages of the Bulgarian and Greek companies. Germany:
+Left Party Makes Breakthrough in the West - Worldpress.
+
+In recent years, many observers have focused on "if" and "how" it might
+be possible to judge high-placed officials of the states involved,
+regarding alleged war crimes and crimes against humanity.
+government to back a "Kosovo blueprint" that paves the way to
+independence.
+
+government, sometimes even before they had sprung up spontaneously.
+Veuillez consulter votre agence IBM locale ou votre Partenaire
+Commercial IBM pour tout renseignement concernant les produits, les
+programmes et les services disponibles chez vous. These include both
+prescription and over-the-counter remedies.
+As a result of the anti-worker, neoliberal "free market" policies
+embraced by the S. A clear example is to be found in the reports of the
+"Special working group on the crime of aggression," whose duty it is to
+draft an amendment to the Statute of Rome on this matter. This is the
+right approach as the nations have yet to redeem their pledges of
+substantial increases in development assistance to Africa. Medication
+Chart - Over-the-counter Reme. Cholesterol QuizLow Cholesterol
+DietCholesterol Podcast What's HotSample Weekly Menu Charts for the Acid
+R. It was concluded that patients with asthma have an increased risk of
+developing GERD. Already NATO has deployed more troops in the area, in
+order to secure positions in a future conflict. Heartburn can occur at
+any time.
+You can try them all in the order given, rearrange them, or choose the
+ones that appeal to your palate.
+
+Medication Chart - Over-the-counter Reme.
 
 
 
