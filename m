@@ -1,55 +1,153 @@
-Message-ID: <59ad55d30706181046o5f089f3at1923748dec2d4b1a@mail.gmail.com>
-Date: Mon, 18 Jun 2007 13:46:25 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 2/5 v2] firewire: fw-sbp2: let SCSI shutdown commands
-	through before logout
-In-Reply-To: <tkrat.301a907417598815@s5r6.in-berlin.de>
+Date: Mon, 18 Jun 2007 19:44:12 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH v3] firewire: optimize gap count with 1394b leaf nodes
+In-Reply-To: <59ad55d30706180918k4e2a04e4va8c6555938e5c742@mail.gmail.com>
+Message-ID: <tkrat.4005606b2fa823cd@s5r6.in-berlin.de>
+References: <tkrat.fbf885acd0c22f81@s5r6.in-berlin.de> 
+	<20070611184822.GA25812@redhat.com>
+	<466DAB7E.6030504@s5r6.in-berlin.de> 
+	<tkrat.d5a6632ddd0e44ee@s5r6.in-berlin.de>
+	<59ad55d30706180918k4e2a04e4va8c6555938e5c742@mail.gmail.com>
 MIME-Version: 1.0
-References: <tkrat.b43f5b2b920f45c6@s5r6.in-berlin.de>
-	<tkrat.86a8cf28dc784b39@s5r6.in-berlin.de>
-	<1182180417.7928.13.camel@hinata.boston.redhat.com>
-	<4676B3FD.9010604@s5r6.in-berlin.de>
-	<tkrat.301a907417598815@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
+To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-T24gNi8xOC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IFRoaXMgYWZmZWN0cyBvZiBjb3Vyc2Ugb25seSB0aGUgInNvZnQgc2h1dGRvd24iIGNh
-c2UsIGUuZy4gIm1vZHByb2JlIC1yCj4gZmlyZXdpcmUtc2JwMiIsIHdoaWxlIGl0IGRvZXNuJ3Qg
-bWF0dGVyIGZvciBob3QgdW5wbHVnLgo+Cj4gU2lnbmVkLW9mZi1ieTogU3RlZmFuIFJpY2h0ZXIg
-PHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+Cj4gLS0tCj4KPiBVcGRhdGU6Cj4gICAtIERvIGl0
-IG11Y2ggc2ltcGxlciB3aXRob3V0IHNjc2lfcmVtb3ZlX2RldmljZS4KPiAgIC0gT21pdCB0aGUg
-dW5yZWxhdGVkIHNicDJfc3lzZnNfaWVlZTEzOTRfaWRfc2hvdyBodW5rcy4KPiAgICAgVGhleSB3
-aWxsIGNvbWUgYmFjayBsYXRlciB3aGVuIG11bHRpLUxVIHN1cHBvcnQgaXMgaW1wbGVtZW50ZWQu
-Cj4KPiAgZHJpdmVycy9maXJld2lyZS9mdy1zYnAyLmMgfCAgICA2ICsrLS0tLQo+ICAxIGZpbGUg
-Y2hhbmdlZCwgMiBpbnNlcnRpb25zKCspLCA0IGRlbGV0aW9ucygtKQo+Cj4gSW5kZXg6IGxpbnV4
-L2RyaXZlcnMvZmlyZXdpcmUvZnctc2JwMi5jCj4gPT09PT09PT09PT09PT09PT09PT09PT09PT09
-PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQo+IC0tLSBsaW51eC5vcmln
-L2RyaXZlcnMvZmlyZXdpcmUvZnctc2JwMi5jCj4gKysrIGxpbnV4L2RyaXZlcnMvZmlyZXdpcmUv
-Znctc2JwMi5jCj4gQEAgLTUyMCwxNyArNTIwLDE1IEBAIHN0YXRpYyBpbnQgc2JwMl9hZ2VudF9y
-ZXNldChzdHJ1Y3QgZndfdW4KPiAgc3RhdGljIHZvaWQgc2JwMl9yZWNvbm5lY3Qoc3RydWN0IHdv
-cmtfc3RydWN0ICp3b3JrKTsKPiAgc3RhdGljIHN0cnVjdCBzY3NpX2hvc3RfdGVtcGxhdGUgc2Nz
-aV9kcml2ZXJfdGVtcGxhdGU7Cj4KPiAtc3RhdGljIHZvaWQKPiAtcmVsZWFzZV9zYnAyX2Rldmlj
-ZShzdHJ1Y3Qga3JlZiAqa3JlZikKPiArc3RhdGljIHZvaWQgcmVsZWFzZV9zYnAyX2RldmljZShz
-dHJ1Y3Qga3JlZiAqa3JlZikKPiAgewo+ICAgICAgICAgc3RydWN0IHNicDJfZGV2aWNlICpzZCA9
-IGNvbnRhaW5lcl9vZihrcmVmLCBzdHJ1Y3Qgc2JwMl9kZXZpY2UsIGtyZWYpOwo+ICAgICAgICAg
-c3RydWN0IFNjc2lfSG9zdCAqaG9zdCA9Cj4gICAgICAgICAgICAgICAgIGNvbnRhaW5lcl9vZigo
-dm9pZCAqKXNkLCBzdHJ1Y3QgU2NzaV9Ib3N0LCBob3N0ZGF0YVswXSk7Cj4KPiArICAgICAgIHNj
-c2lfcmVtb3ZlX2hvc3QoaG9zdCk7Cj4gICAgICAgICBzYnAyX3NlbmRfbWFuYWdlbWVudF9vcmIo
-c2QtPnVuaXQsIHNkLT5ub2RlX2lkLCBzZC0+Z2VuZXJhdGlvbiwKPiAgICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgICBTQlAyX0xPR09VVF9SRVFVRVNULCBzZC0+bG9naW5faWQsIE5VTEwp
-Owo+IC0KPiAtICAgICAgIHNjc2lfcmVtb3ZlX2hvc3QoaG9zdCk7Cj4gICAgICAgICBmd19jb3Jl
-X3JlbW92ZV9hZGRyZXNzX2hhbmRsZXIoJnNkLT5hZGRyZXNzX2hhbmRsZXIpOwo+ICAgICAgICAg
-Zndfbm90aWZ5KCJyZW1vdmVkIHNicDIgdW5pdCAlc1xuIiwgc2QtPnVuaXQtPmRldmljZS5idXNf
-aWQpOwo+ICAgICAgICAgcHV0X2RldmljZSgmc2QtPnVuaXQtPmRldmljZSk7CgpUaGlzIGNoYW5n
-ZSBsb29rcyByaWdodCwgYnV0IEkganVzdCBzZWVtIHRvIHJlbWVtYmVyIEkgY2hhbmdlZCB0aG9z
-ZQpsaW5lcyBhcm91bmQgYmVmb3JlLi4uIEJ1dCBJIGNhbid0IHRoaW5rIG9mIHdoeSB5b3VyIGNo
-YW5nZSBzaG91bGRuJ3QKYmUgY29ycmVjdCwgc28gbGV0J3MganVzdCBkbyB0aGF0LgoKU2lnbmVk
-LW9mZi1ieTogS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4K
+Table-based gap count optimization cannot be used if 1394b repeater PHYs
+are present.  But it does work with 1394b leaf nodes.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Kristian H=C3=B8gsberg <krh@redhat.com>
+
+Updates:  Use plain int and bool instead of a bitfield, add a comment.
+          Use local temp variable for topology type in build_tree().
+---
+ drivers/firewire/fw-card.c        |    7 +++++--
+ drivers/firewire/fw-topology.c    |   16 ++++++++--------
+ drivers/firewire/fw-topology.h    |    6 ------
+ drivers/firewire/fw-transaction.h |    2 +-
+ 4 files changed, 14 insertions(+), 17 deletions(-)
+
+Index: linux/drivers/firewire/fw-card.c
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/firewire/fw-card.c
++++ linux/drivers/firewire/fw-card.c
+@@ -336,8 +336,11 @@ fw_card_bm_work(struct work_struct *work
+ 	}
+=20
+  pick_me:
+-	/* Now figure out what gap count to set. */
+-	if (card->topology_type =3D=3D FW_TOPOLOGY_A &&
++	/*
++	 * Pick a gap count from 1394a table E-1.  The table doesn't cover
++	 * the typically much larger 1394b beta repeater delays though.
++	 */
++	if (!card->beta_repeaters_present &&
+ 	    card->root_node->max_hops < ARRAY_SIZE(gap_count_table))
+ 		gap_count =3D gap_count_table[card->root_node->max_hops];
+ 	else
+Index: linux/drivers/firewire/fw-topology.c
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/firewire/fw-topology.c
++++ linux/drivers/firewire/fw-topology.c
+@@ -172,7 +172,8 @@ static struct fw_node *build_tree(struct
+ 	struct list_head stack, *h;
+ 	u32 *next_sid, *end, q;
+ 	int i, port_count, child_port_count, phy_id, parent_count, stack_depth;
+-	int gap_count, topology_type;
++	int gap_count;
++	bool beta_repeaters_present;
+=20
+ 	local_node =3D NULL;
+ 	node =3D NULL;
+@@ -182,7 +183,7 @@ static struct fw_node *build_tree(struct
+ 	phy_id =3D 0;
+ 	irm_node =3D NULL;
+ 	gap_count =3D SELF_ID_GAP_COUNT(*sid);
+-	topology_type =3D 0;
++	beta_repeaters_present =3D false;
+=20
+ 	while (sid < end) {
+ 		next_sid =3D count_ports(sid, &port_count, &child_port_count);
+@@ -224,11 +225,6 @@ static struct fw_node *build_tree(struct
+ 		if (SELF_ID_CONTENDER(q))
+ 			irm_node =3D node;
+=20
+-		if (node->phy_speed =3D=3D SCODE_BETA)
+-			topology_type |=3D FW_TOPOLOGY_B;
+-		else
+-			topology_type |=3D FW_TOPOLOGY_A;
+-
+ 		parent_count =3D 0;
+=20
+ 		for (i =3D 0; i < port_count; i++) {
+@@ -278,6 +274,10 @@ static struct fw_node *build_tree(struct
+ 		list_add_tail(&node->link, &stack);
+ 		stack_depth +=3D 1 - child_port_count;
+=20
++		if (node->phy_speed =3D=3D SCODE_BETA &&
++		    parent_count + child_port_count > 1)
++			beta_repeaters_present =3D true;
++
+ 		/*
+ 		 * If all PHYs does not report the same gap count
+ 		 * setting, we fall back to 63 which will force a gap
+@@ -295,7 +295,7 @@ static struct fw_node *build_tree(struct
+ 	card->root_node =3D node;
+ 	card->irm_node =3D irm_node;
+ 	card->gap_count =3D gap_count;
+-	card->topology_type =3D topology_type;
++	card->beta_repeaters_present =3D beta_repeaters_present;
+=20
+ 	return local_node;
+ }
+Index: linux/drivers/firewire/fw-topology.h
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/firewire/fw-topology.h
++++ linux/drivers/firewire/fw-topology.h
+@@ -20,12 +20,6 @@
+ #define __fw_topology_h
+=20
+ enum {
+-	FW_TOPOLOGY_A =3D		0x01,
+-	FW_TOPOLOGY_B =3D		0x02,
+-	FW_TOPOLOGY_MIXED =3D	0x03,
+-};
+-
+-enum {
+ 	FW_NODE_CREATED =3D   0x00,
+ 	FW_NODE_UPDATED =3D   0x01,
+ 	FW_NODE_DESTROYED =3D 0x02,
+Index: linux/drivers/firewire/fw-transaction.h
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+--- linux.orig/drivers/firewire/fw-transaction.h
++++ linux/drivers/firewire/fw-transaction.h
+@@ -245,7 +245,7 @@ struct fw_card {
+ 	struct fw_node *irm_node;
+ 	int color;
+ 	int gap_count;
+-	int topology_type;
++	bool beta_repeaters_present;
+=20
+ 	int index;
+=20
+
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D -=3D=3D- =3D--=3D-
+http://arcgraph.de/sr/
+
+
 
 
