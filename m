@@ -1,64 +1,30 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Only set client->iso_context if allocation was successful.
-Date: Wed, 20 Jun 2007 17:48:07 -0400
-Message-Id: <1182376087695-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <59ad55d30706201428j1a66bc4cif6b55ba47738066e@mail.gmail.com>
+Date: Wed, 20 Jun 2007 17:28:19 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] Document userspace ioctl interface.
+In-Reply-To: <11823040211710-git-send-email-krh@redhat.com>
+MIME-Version: 1.0
+References: <11823040211710-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?utf-8?q?Kristian=20H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-From: =?utf-8?q?Kristian=20H=C3=B8gsberg?= <krh@redhat.com>
-
-This patch fixes an OOPS on cdev release for an fd where iso context
-creation failed.
-
-Signed-off-by: Kristian HÃ¸gsberg <krh@redhat.com>
----
- drivers/firewire/fw-cdev.c |   19 +++++++++++--------
- 1 files changed, 11 insertions(+), 8 deletions(-)
-
-diff --git a/drivers/firewire/fw-cdev.c b/drivers/firewire/fw-cdev.c
-index 5d402d6..dbb7642 100644
---- a/drivers/firewire/fw-cdev.c
-+++ b/drivers/firewire/fw-cdev.c
-@@ -640,6 +640,7 @@ iso_callback(struct fw_iso_context *context, u32 cycle,
- static int ioctl_create_iso_context(struct client *client, void *buffer)
- {
- 	struct fw_cdev_create_iso_context *request = buffer;
-+	struct fw_iso_context *context;
- 
- 	if (request->channel > 63)
- 		return -EINVAL;
-@@ -661,15 +662,17 @@ static int ioctl_create_iso_context(struct client *client, void *buffer)
- 		return -EINVAL;
- 	}
- 
-+	context =  fw_iso_context_create(client->device->card,
-+					 request->type,
-+					 request->channel,
-+					 request->speed,
-+					 request->header_size,
-+					 iso_callback, client);
-+	if (IS_ERR(context))
-+		return PTR_ERR(context);
-+
- 	client->iso_closure = request->closure;
--	client->iso_context = fw_iso_context_create(client->device->card,
--						    request->type,
--						    request->channel,
--						    request->speed,
--						    request->header_size,
--						    iso_callback, client);
--	if (IS_ERR(client->iso_context))
--		return PTR_ERR(client->iso_context);
-+	client->iso_context = context;
- 
- 	/* We only support one context at this time. */
- 	request->handle = 0;
--- 
-1.5.2.2.238.g7cbf2f2
-
-
+T24gNi8xOS8wNywgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4gd3JvdGU6Cj4g
+VGhlIGlzb2Nocm9ub3VzIHBhY2tldCBmb3JtYXQgaXMgc3RpbGwgbm90IGRvY3VtZW50ZWQsIGJ1
+dCB0aGlzCj4gaXMgYSBnb29kIGZpcnN0IHN0ZXAuCj4KPiBTaWduZWQtb2ZmLWJ5OiBLcmlzdGlh
+biBIw7hnc2JlcmcgPGtyaEByZWRoYXQuY29tPgoKT2ssIHNpbmNlIHRoaXMgd2FzIGp1c3QgY29t
+bWVudHMsIEkgZGlkbid0IGNvbXBpbGUgdGVzdCBpdCwgYnV0IEkKbWFuYWdlZCB0byBpbnRyb2R1
+Y2UgYSB0eXBvOgoKLi4uCj4gIHN0cnVjdCBmd19jZGV2X3NlbmRfcmVxdWVzdCB7Cj4gLSAgICAg
+ICBfX3UzMiB0Y29kZTsKPiAtICAgICAgIF9fdTMyIGxlbmd0aDsKPiAtICAgICAgIF9fdTY0IG9m
+ZnNldDsKPiAtICAgICAgIF9fdTY0IGNsb3N1cmU7Cj4gLSAgICAgICBfX3U2NCBkYXRhOwo+IC0g
+ICAgICAgX191MzIgZ2VuZXJhdGlvbjsKPiArICAgICAgIF9fdTMyIHRjb2RlOyAgICAgICAgICAg
+IC8qIFRoZSB0Y29kZSBvZiB0aGUgcmVxdWVzdCAqLwo+ICsgICAgICAgX19VMzIgbGVuZ3RoOyAg
+ICAgICAgICAgLyogTGVuZ3RoIG9mIG91dGdvaW5nIGRhdGEgKi8KCi4uLiBoZXJlLCBub3RpY2Us
+IHVwcGVyY2FzZSBfX1UzMi4gIERvaC4gIFN0ZWZhbiwgaWYgeW91IGFwcGx5IHRoaXMsCmNhbiB5
+b3UgbG93ZXJjYXNlIGl0PwoKdGhhbmtzLApLcmlzdGlhbgo=
 
 
