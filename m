@@ -1,88 +1,31 @@
-Content-class: urn:content-classes:message
+Message-ID: <4678C664.3060308@joow.be>
+Date: Wed, 20 Jun 2007 08:17:08 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: multipart/alternative;
-	boundary="----_=_NextPart_001_01C7B311.64EF8CF4"
-Subject: Cmp library removal from the kernel and its functionalities.
-Date: Wed, 20 Jun 2007 10:02:49 +0200
-Message-ID: <CD298C1118B2474D82316D2DA7D2D41BA60889@korreo.ikerlan.es>
-From: "Bilbao Josu" <JBilbao@ikerlan.es>
+Subject: Re: [FFADO-devel] edirol fa-101 on debian (own kernel)
+References: <20070515001823.0a2ab3e4.nova@viator.si>
+	<46496E7E.40901@joow.be>	<46499295.8010009@s5r6.in-berlin.de>	<1182116889.4624.40.camel@wonko>	<4675B46F.5010102@s5r6.in-berlin.de>
+	<467626F9.50409@joow.be>	<46767515.5080203@s5r6.in-berlin.de>
+	<46767DBB.4010606@joow.be> <20070620031912.05b9f099.nova@viator.si>
+In-Reply-To: <20070620031912.05b9f099.nova@viator.si>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?UTF-8?B?THVrYSBQcmluxI1pxI0gLyBOb3ZhIFZpYXRvcg==?= <nova@viator.si>
+Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
 
-This is a multi-part message in MIME format.
+Luka Prinčič / Nova Viator wrote:
 
-------_=_NextPart_001_01C7B311.64EF8CF4
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+> i will now try to put it to work on my thinkpad with a
+> pccard-firewire interface, which seem to be somewhat of a problem.
+> any suggestions? it seems to be a VIA chip. 16:00.0 FireWire (IEEE
+> 1394): VIA Technologies, Inc. IEEE 1394 Host Controller (rev 80)
 
+My first suggestion would be to be a little more precise about your 
+problem :). And maybe the -dhw:1 option might help ( jackd ... -d 
+freebob -d hw:1 ... )
 
-Dear all,
-I have read (in comments from www.linux1394.org) that "cmp" driver has
-been removed from the kernel 2.6.16 release and above, and it seems that
-their functionality is provided by libiec61883.
-
-Nevertheless, there is a cmp functionality that I haven't found in this
-library, the one that maps the address range from 900 ...(and above)
-(related with the oPCR and oMPR registers) and that gives support for
-the asynchronous access for these addresses.
-
-As far as I know libiec61883 library uses only libraw1394 (please,
-correct me if I'm wrong) and I don't know how could I map these
-registers. How could I get access to them?=20
-(As a first approach I have recompiled the cmp library for the new
-kernel, but I wonder if this functionality is already available in any
-library).
-
-Best regards,=20
-Josu=20
-
-------_=_NextPart_001_01C7B311.64EF8CF4
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="us-ascii"
-
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
-<HTML>
-<HEAD>
-<META HTTP-EQUIV=3D"Content-Type" CONTENT=3D"text/html; charset=3Dus-ascii">
-<META NAME=3D"Generator" CONTENT=3D"MS Exchange Server version 6.0.6603.0">
-<TITLE>Cmp library removal from the kernel and its functionalities.</TITLE>
-</HEAD>
-<BODY>
-<!-- Converted from text/rtf format -->
-<BR>
-
-<P><FONT SIZE=3D2 FACE=3D"Arial">Dear all,</FONT>
-
-<BR><FONT SIZE=3D2 FACE=3D"Arial">I have read (in comments from </FONT><A H=
-REF=3D"file://www.linux1394.org"><U><FONT COLOR=3D"#0000FF" SIZE=3D2 FACE=
-=3D"Arial">www.linux1394.org</FONT></U></A><FONT SIZE=3D2 FACE=3D"Arial">) =
-that &quot;cmp&quot; driver has been removed from the kernel 2.6.16 release=
- and above, and it seems that their functionality is provided by libiec6188=
-3.</FONT></P>
-
-<P><FONT SIZE=3D2 FACE=3D"Arial">Nevertheless, there is a cmp functionality=
- that I haven't found in this library, the one that maps the address range =
-from 900 ...(and above) (related with the oPCR and oMPR registers) and that=
- gives support for the asynchronous access for these addresses.</FONT></P>
-
-<P><FONT SIZE=3D2 FACE=3D"Arial">As far as I know libiec61883 library uses =
-only libraw1394 (please, correct me if I'm wrong) and I don't know how coul=
-d I map these registers. How could I get access to them? </FONT></P>
-
-<P><FONT SIZE=3D2 FACE=3D"Arial">(As a first approach I have recompiled the=
- cmp library for the new kernel, but I wonder if this functionality is alre=
-ady available in any library).</FONT></P>
-
-<P><FONT SIZE=3D2 FACE=3D"Arial">Best regards, </FONT>
-
-<BR><FONT SIZE=3D2 FACE=3D"Arial">Josu </FONT>
-</P>
-
-</BODY>
-</HTML>=
-
-------_=_NextPart_001_01C7B311.64EF8CF4--
+Pieter
 
 
 
