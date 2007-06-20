@@ -1,30 +1,66 @@
-Message-ID: <59ad55d30706201428j1a66bc4cif6b55ba47738066e@mail.gmail.com>
-Date: Wed, 20 Jun 2007 17:28:19 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] Document userspace ioctl interface.
-In-Reply-To: <11823040211710-git-send-email-krh@redhat.com>
+Message-ID: <46792CEC.3070407@s5r6.in-berlin.de>
+Date: Wed, 20 Jun 2007 15:34:36 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <11823040211710-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset="UTF-8"; format=flowed
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: PHY reg timeout
+References: <a5536fa20706071009i5ceacf3bsd8202b72bdbfb619@mail.gmail.com>
+In-Reply-To: <a5536fa20706071009i5ceacf3bsd8202b72bdbfb619@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Russel Hill <russh347@gmail.com>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-T24gNi8xOS8wNywgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4gd3JvdGU6Cj4g
-VGhlIGlzb2Nocm9ub3VzIHBhY2tldCBmb3JtYXQgaXMgc3RpbGwgbm90IGRvY3VtZW50ZWQsIGJ1
-dCB0aGlzCj4gaXMgYSBnb29kIGZpcnN0IHN0ZXAuCj4KPiBTaWduZWQtb2ZmLWJ5OiBLcmlzdGlh
-biBIw7hnc2JlcmcgPGtyaEByZWRoYXQuY29tPgoKT2ssIHNpbmNlIHRoaXMgd2FzIGp1c3QgY29t
-bWVudHMsIEkgZGlkbid0IGNvbXBpbGUgdGVzdCBpdCwgYnV0IEkKbWFuYWdlZCB0byBpbnRyb2R1
-Y2UgYSB0eXBvOgoKLi4uCj4gIHN0cnVjdCBmd19jZGV2X3NlbmRfcmVxdWVzdCB7Cj4gLSAgICAg
-ICBfX3UzMiB0Y29kZTsKPiAtICAgICAgIF9fdTMyIGxlbmd0aDsKPiAtICAgICAgIF9fdTY0IG9m
-ZnNldDsKPiAtICAgICAgIF9fdTY0IGNsb3N1cmU7Cj4gLSAgICAgICBfX3U2NCBkYXRhOwo+IC0g
-ICAgICAgX191MzIgZ2VuZXJhdGlvbjsKPiArICAgICAgIF9fdTMyIHRjb2RlOyAgICAgICAgICAg
-IC8qIFRoZSB0Y29kZSBvZiB0aGUgcmVxdWVzdCAqLwo+ICsgICAgICAgX19VMzIgbGVuZ3RoOyAg
-ICAgICAgICAgLyogTGVuZ3RoIG9mIG91dGdvaW5nIGRhdGEgKi8KCi4uLiBoZXJlLCBub3RpY2Us
-IHVwcGVyY2FzZSBfX1UzMi4gIERvaC4gIFN0ZWZhbiwgaWYgeW91IGFwcGx5IHRoaXMsCmNhbiB5
-b3UgbG93ZXJjYXNlIGl0PwoKdGhhbmtzLApLcmlzdGlhbgo=
+Russel Hill wrote on 2007-06-07 (full quote because of the time lag
+since it was posted):
+> This is very odd. We have a machine which has been around a while. It has a
+> 9 firewire devices. Two of them are more-or-less generic Linux boxes. The
+> remaining 7 are custom hardware. When we power the system down cold (all
+> devices) and power back up, one of the Linux boxes reports lots of PHY reg
+> timeouts when we try to initialize the receive contexts (I don't know
+> exactly . If we reset (or power cycle) just that Linux box, all is well. If
+> we cold boot with the firewire cables unplugged from this Linux box, then
+> plug them in, all is well. rmmod hung when I tried it.
+> 
+> Recently we upgraded from 2.6.12 to 2.6.17.3, in that process we upgraded
+> libraw1394 to svn version 172. There were no significant changes to the
+> hardware.  Prior to the upgrade, this problem did not occur.
+> 
+> We've built many of these systems. Only 3 of them are experiencing this
+> problem. Of course, none of them are in a convenient situation for debug.
+> They run 24/7. Arranging downtime to diagnose this is troublesome. Getting
+> to them also requires a certain amount of travel.
+> 
+> I have a couple of experiments I'd like to run: can I clear it with a bus
+> reset from another device, can I track down a specific device or branch of
+> the topology that seems to correlate with the problem.
+> 
+> I would appreciate any thoughts others might have. In the meantime, I'll
+> keep trying to reproduce this in the lab.
+
+Our bus management code in the ieee1394 driver (actually only an Iso
+Resource Manager implementation, by far not a complete Bus Manager
+implementation) is not the ultimate in sophistication.  On buses with
+several devices and more than one Linux IRM, the IRMs trigger a lot of
+superfluous bus resets.  If that's the case for your setup, then you
+will see it in respective messages in dmesg.  The current workaround is
+to load ieee1394 on all but one machine with the module parameter
+disable_irm=1.
+
+Of course, superfluous bus resets are per se merely a nuisance; the
+actual problems that you got (failing initialization of the ohci1394
+driver, hanging rmmod) are additional bugs.  But I don't think they are
+among the known + unfixed bugs that we have listed in bugzilla...
+http://bugzilla.kernel.org/buglist.cgi?product=Drivers&component=IEEE1394&bug_status=NEW&bug_status=ASSIGNED&bug_status=DEFERRED&bug_status=NEEDINFO
+...nor in the closed or rejected bugs:
+http://bugzilla.kernel.org/buglist.cgi?product=Drivers&component=IEEE1394&bug_status=CLOSED&bug_status=REJECTED
+
+Or wait, hang in rmmod could perhaps be this one:
+http://bugzilla.kernel.org/show_bug.cgi?id=7792
+-- 
+Stefan Richter
+-=====-=-=== -==- =-=--
+http://arcgraph.de/sr/
+
 
 
