@@ -1,94 +1,109 @@
-Message-ID: <467B9BE6.1000302@s5r6.in-berlin.de>
-Date: Fri, 22 Jun 2007 11:52:38 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: firewire BUG on libiec61883/test-mpeg2
+Date: Thu, 21 Jun 2007 22:34:08 -0700
 MIME-Version: 1.0
-Subject: Re: firewire BUG on libiec61883/test-mpeg2
-References: <200706212234.08746.dan@dennedy.org>
-In-Reply-To: <200706212234.08746.dan@dennedy.org>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-Id: <200706212234.08746.dan@dennedy.org>
+Content-Type: text/plain;
+  charset="us-ascii"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Dan Dennedy wrote:
-> To continue my juju testing tonight I pulled linux1394-2.6 git master and 
-> libraw1394 git juju.
+To continue my juju testing tonight I pulled linux1394-2.6 git master and 
+libraw1394 git juju. My DV device still has trouble just being recognized: no 
+device file, no sys info, bad results in async reads (e.g. EUID), unable to 
+interact with it. Is it because S100?
 
-I'm sorry to say that the code movement in the repo is currently quite
-unpredictable...  I stuffed the important fix that Kristian sent this
-week only into the for-linus branch (Linus already pulled from it, so
-the fix is also in upstream git) but was too lazy to also copy it into
-master or rebase master onto for-linus.  I will do so later today.
+Therefore, I moved onto mpeg-2 (sbp2 is working fine for the casual activity i 
+have used it thus far). libraw1394/testlibraw, libavc1394/romtest, 
+libiec61883/plugreport, and libiec61883/plugctl all worked fine (async 
+stuff). However, libiec61883/test-mpeg2 segfaults with following dmesg 
+(nothing new really).
 
-The fix ("Only set client->iso_context if allocation was successful.")
-hopefully gets rid of the oops in fw_iso_context_destroy.
-http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commitdiff_plain;h=24315c5e6f508edd84e996d67daef3d1bcc72f8b
+BUG: unable to handle kernel paging request at virtual address ffffffea
+ printing eip:
+f8992190
+*pde = 00004067
+*pte = 00000000
+Oops: 0000 [#1]
+PREEMPT SMP
+[...]
+CPU:    0
+EIP:    0060:[<f8992190>]    Not tainted VLI
+EFLAGS: 00210282   (2.6.22-rc4-ARCH-g1d4ec5f5 #4)
+EIP is at fw_iso_context_destroy+0x0/0x10 [firewire_core]
+eax: ffffffea   ebx: 00000008   ecx: f8993710   edx: f47a49e0
+esi: f6a6d5e0   edi: 00000000   ebp: f7dd1668   esp: f67a9f5c
+ds: 007b   es: 007b   fs: 00d8  gs: 0033  ss: 0068
+Process lt-test-mpeg2 (pid: 3650, ti=f67a8000 task=f7c0ba90 task.ti=f67a8000)
+Stack: f899373a 00000008 f47a49e0 f7e3a7f8 c0177287 00000000 00000000 dff63ba0
+       f47a49e0 f7d77240 00000000 f47a49e0 c01745c9 f47a49e0 f7d77240 f7d772c0
+       0000000b c01759f0 0000000b 0804b008 00000001 f67a8000 c01041a2 0000000b
+Call Trace:
+ [<f899373a>] fw_device_op_release+0x2a/0xe0 [firewire_core]
+ [<c0177287>] __fput+0x97/0x170
+ [<c01745c9>] filp_close+0x49/0x80
+ [<c01759f0>] sys_close+0x70/0xd0
+ [<c01041a2>] sysenter_past_esp+0x5f/0x85
 
-I am not sure how I can reduce the trouble with linux1394-2.6.git for
-easier public consumption.  It has to be possible anytime to generate a
-git diff from Linus' latest to master that can be applied to Linus'
-latest without rejects, compile-time issues, or run-time issues.  That's
-because master's primary purpose is to feed akpm's -mm.
+-------
 
-When 2.6.22 is released, I could for example add a branch which
-basically duplicates master but (a) is based on final 2.6.22 rather than
-some -rcX or -rcX-gitY and (b) is always only linearly appended, never
-rebased or reset or so.
+test-mpeg2 strace tail:
 
-Also, I could try to keep master's base stuck on the last -rc1 and also
-append to master only linearly (no rebase, no reset).  But I'm not sure
-if this will work for -mm all the time.  In theory it may work because
-no bigger changes, especially infrastructure changes, should occur in
-Linus' tree between -rc1 and final release.
+mmap2(NULL, 4096, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 
+0xb7d9a000
+set_thread_area({entry_number:-1 -> 6, base_addr:0xb7d9a6c0, limit:1048575, 
+seg_32bit:1, contents:0, read_exec_only:0, limit_in_pages:1, 
+seg_not_present:0, useable:1}) = 0
+mprotect(0xb7ebf000, 4096, PROT_READ)   = 0
+mprotect(0xb7f19000, 4096, PROT_READ)   = 0
+munmap(0xb7ec5000, 155585)              = 0
+brk(0)                                  = 0x804b000
+brk(0x8070000)                          = 0x8070000
+epoll_create(16)                        = 3
+pipe([4, 5])                            = 0
+SYS_291(0xb7ef09c4, 0xffffffff, 0xb7ef09c4, 0x1, 0) = 6
+SYS_292(0x6, 0xb7eef83d, 0x100, 0x1, 0xb7eef83d) = 1
+epoll_ctl(3, EPOLL_CTL_ADD, 4, {EPOLLIN, {u32=134525704, 
+u64=13253778770713948936}}) = 0
+epoll_ctl(3, EPOLL_CTL_ADD, 6, {EPOLLIN, {u32=134525708, 
+u64=13253778770713948940}}) = 0
+open("/dev", O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_DIRECTORY) = 7
+fstat64(7, {st_mode=S_IFDIR|0755, st_size=0, ...}) = 0
+fcntl64(7, F_SETFD, FD_CLOEXEC)         = 0
+getdents64(7, /* 138 entries */, 4096)  = 4096
+open("/dev/fw1", O_RDWR)                = 8
+ioctl(8, 0xc0242300, 0xbfc9469c)        = 0
+close(8)                                = 0
+open("/dev/fw0", O_RDWR)                = 8
+ioctl(8, 0xc0242300, 0xbfc9469c)        = 0
+close(8)                                = 0
+getdents64(7, /* 25 entries */, 4096)   = 736
+getdents64(7, /* 0 entries */, 4096)    = 0
+close(7)                                = 0
+open("/dev", O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_DIRECTORY) = 7
+fstat64(7, {st_mode=S_IFDIR|0755, st_size=0, ...}) = 0
+fcntl64(7, F_SETFD, FD_CLOEXEC)         = 0
+getdents64(7, /* 138 entries */, 4096)  = 4096
+open("/dev/fw1", O_RDWR)                = 8
+ioctl(8, 0xc0242300, 0xbfc9469c)        = 0
+epoll_ctl(3, EPOLL_CTL_ADD, 8, {EPOLLIN, {u32=134525712, 
+u64=577780200751018768}}) = 0
+open("/dev/fw0", O_RDWR)                = 9
+ioctl(9, 0xc0242300, 0xbfc9469c)        = 0
+epoll_ctl(3, EPOLL_CTL_ADD, 9, {EPOLLIN, {u32=134525744, 
+u64=577780200751018800}}) = 0
+getdents64(7, /* 25 entries */, 4096)   = 736
+getdents64(7, /* 0 entries */, 4096)    = 0
+open("/dev/fw0", O_RDWR)                = 10
+epoll_ctl(3, EPOLL_CTL_ADD, 10, {EPOLLIN, {u32=134528036, 
+u64=577881974296067108}}) = 0
+ioctl(10, 0xc01c2308, 0xbfc945e4)       = -1 EINVAL (Invalid argument)
+close(10 <unfinished ...>
++++ killed by SIGSEGV +++
+Process 5795 detached
 
-Are there other ideas, wishes...?
-
-> My DV device still has trouble just being recognized: no 
-> device file, no sys info, bad results in async reads (e.g. EUID), unable to 
-> interact with it. Is it because S100?
-
-S100 shouldn't be a problem.  Well, I don't have an S100 device, but...
-Juju fetches the bus info block always at S100.  In Linus' tree it also
-fetches the rest of the ROM at S100 and uses higher speeds according to
-the selfID based topology information (with code 3 interpreted as S800).
- In git master there is a conditional speed probe inserted between
-fetching of the bus info block and reading the rest of the ROM, in order
-to get the correct speed of 1394b Beta-mode connections and of nodes
-with link slower than PHY.  (The speed probe is not performed if the bus
-info block's link speed is the same or bigger than the selfID based
-speed and we are sure that no Beta connection is in the way.)  Then, the
-rest of the ROM is fetched at what was determined as best speed, like
-with any other subsequent asynchronous requests.
-
-I'm not 100% sure in which exact order the old and the new stack fetch
-ROMs.  At least Juju fetches recursively, but I think there is also
-recursion in the old stack.  A very buggy firmware might perhaps have
-trouble with unexpected order of ROM access.
-
-Also, some (old?) firmwares get into trouble if unexpected CSRs are
-accessed.  This was a problem in the old stack before 2.6.15 with write
-access to CSR_BROADCAST_CHANNEL.  But the new stack doesn't do such
-things in the first place, unless I'm missing something.
-
-One thing that only the old stack does and that we should add to Juju is
-to send a resume packet once to each bus, to wake up any auto-suspended
-PHYs.  However this is apparently not what you need, because the node
-would be invisible at the PHY level if it had its PHY suspended.  I.e.
-it wouldn't even send a selfID.  The resume packet feature was added to
-the old stack in 2.6.15, notably for Motorola cable receivers.
-
-Of course one big difference of Juju is the bus management code.  Hence
-it generates bus resets on different occasions than the old stack.
-
-Maybe the async transactions (already in ROM reading?) trip over bus
-resets.  The fw-sbp2 driver probe, i.e. SBP-2 login and SCSI inquiry,
-definitely has trouble in this department.  The old sbp2 has problems
-there too but IME less than fw-sbp2.
--- 
-Stefan Richter
--=====-=-=== -==- =-==-
-http://arcgraph.de/sr/
 
 
 
