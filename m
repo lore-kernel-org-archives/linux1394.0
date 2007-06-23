@@ -1,66 +1,50 @@
-Date: Sat, 23 Jun 2007 20:28:17 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFT PATCH] firewire: descriptor.data_address is little endian
-In-Reply-To: <20070623174746.GA18829@suse.de>
-Message-ID: <tkrat.3b45d6be963f1c94@s5r6.in-berlin.de>
+Date: Sat, 23 Jun 2007 19:47:46 +0200
+From: Olaf Hering <olh@suse.de>
+Subject: Re: [PATCH] Implement suspend/resume PCI driver hooks.
+Message-ID: <20070623174746.GA18829@suse.de>
 References: <11805663954198-git-send-email-krh@redhat.com>
-	<20070623174746.GA18829@suse.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <11805663954198-git-send-email-krh@redhat.com>
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Olaf Hering <olh@suse.de>
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?utf-8?B?SMO4Z3NiZXJn?= <krh@redhat.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On 23 Jun, Olaf Hering wrote:
-> With 2aef469a35a273609beaa7094d5a07c1f6d75285 reverted, the sbp2 disks
-> are discovered again on my PowerMac G5 Dual Core.
-...
-> With plain Linus tree, I run into
-> giving up on config rom for node id %x
+On Wed, May 30, Kristian Høgsberg wrote:
 
-How about the following?  It's poking in the dark, but...
+> It's a low-impact design, that just makes suspend/resume look like
+> a bus reset to the upper level drivers, but it should be sufficient.
+
+With 2aef469a35a273609beaa7094d5a07c1f6d75285 reverted, the sbp2 disks
+are discovered again on my PowerMac G5 Dual Core.
+
+PCI: Enabling device: (0001:03:0e.0), cmd 2
+firewire_ohci: Added fw-ohci device 0001:03:0e.0, OHCI version 1.0
+firewire_core: created new fw device fw0 (0 config rom retries)
+scsi4 : SBP-2 IEEE-1394
+firewire_core: created new fw device fw1 (0 config rom retries)
+firewire_sbp2: logged in to sbp2 unit fw1.0 (0 retries)
+firewire_sbp2:  - management_agent_address:    0xfffff0030000
+firewire_sbp2:  - command_block_agent_address: 0xfffff0100000
+firewire_sbp2:  - status write address:        0x000100000000
+scsi 4:0:0:0: Direct-Access-RBC Maxtor 9 0648D3                PQ: 0 ANSI: 4
+sd 4:0:0:0: [sdc] 12656448 512-byte hardware sectors (6480 MB)
+sd 4:0:0:0: [sdc] Write Protect is off
+sd 4:0:0:0: [sdc] Mode Sense: 11 00 00 00
+sd 4:0:0:0: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+sd 4:0:0:0: [sdc] 12656448 512-byte hardware sectors (6480 MB)
+sd 4:0:0:0: [sdc] Write Protect is off
+sd 4:0:0:0: [sdc] Mode Sense: 11 00 00 00
+sd 4:0:0:0: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+ sdc: [mac] sdc1 sdc2 sdc3 sdc4 sdc5 sdc6 sdc7 sdc8 sdc9 sdc10
+sd 4:0:0:0: [sdc] Attached SCSI disk
+sd 4:0:0:0: Attached scsi generic sg2 type 14
 
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: descriptor.data_address is little endian
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |    6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
-
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -373,8 +373,8 @@ static void ar_context_tasklet(unsigned 
- 
- 		offset = offsetof(struct ar_buffer, data);
- 		dma_unmap_single(ohci->card.device,
--				 ab->descriptor.data_address - offset,
--				 PAGE_SIZE, DMA_BIDIRECTIONAL);
-+			le32_to_cpu(ab->descriptor.data_address) - offset,
-+			PAGE_SIZE, DMA_BIDIRECTIONAL);
- 
- 		buffer = ab;
- 		ab = ab->next;
-@@ -427,7 +427,7 @@ static void ar_context_run(struct ar_con
- 	size_t offset;
- 
- 	offset = offsetof(struct ar_buffer, data);
--	ab_bus = ab->descriptor.data_address - offset;
-+	ab_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
- 
- 	reg_write(ctx->ohci, COMMAND_PTR(ctx->regs), ab_bus | 1);
- 	reg_write(ctx->ohci, CONTROL_SET(ctx->regs), CONTEXT_RUN);
-
--- 
-Stefan Richter
--=====-=-=== -==- =-===
-http://arcgraph.de/sr/
-
+With plain Linus tree, I run into
+giving up on config rom for node id %x
 
 
 
