@@ -1,133 +1,52 @@
-Date: Mon, 25 Jun 2007 22:18:40 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC patch] firewire: add Kconfig help on building both stacks
-Message-ID: <tkrat.78aa27c59575fdc3@s5r6.in-berlin.de>
+Message-ID: <59ad55d30706242022o58f172a0m8ca1137af05ce300@mail.gmail.com>
+Date: Sun, 24 Jun 2007 23:22:46 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH v3] firewire: Document userspace ioctl interface.
+In-Reply-To: <tkrat.ae0f567efe19610e@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+References: <11823040211710-git-send-email-krh@redhat.com>
+	<467AF8C2.80709@s5r6.in-berlin.de>
+	<tkrat.753829480866f674@s5r6.in-berlin.de>
+	<467B0A36.5010106@s5r6.in-berlin.de>
+	<tkrat.ae0f567efe19610e@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"; format=flowed
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, Randy Dunlap <rdunlap@xenotime.net>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Alas that won't work so good, because nobody reads help texts.
-
-I thought about adding some crude multiple choice selection (build the
-old stack, build the new stack, build both stacks).  It's possible, but
-it would introduce awkward dummy config variables.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/Kconfig |   66 ++++++++++++++++++++++++++-------------
- 1 file changed, 44 insertions(+), 22 deletions(-)
-
-Index: linux/drivers/firewire/Kconfig
-===================================================================
---- linux.orig/drivers/firewire/Kconfig
-+++ linux/drivers/firewire/Kconfig
-@@ -4,27 +4,45 @@ comment "An alternative FireWire stack i
- 	depends on EXPERIMENTAL=n
- 
- config FIREWIRE
--	tristate "IEEE 1394 (FireWire) support (JUJU alternative stack, experimental)"
-+	tristate "IEEE 1394 (FireWire) support (alternative stack, EXPERIMENTAL)"
- 	depends on EXPERIMENTAL
- 	select CRC_ITU_T
- 	help
--	  IEEE 1394 describes a high performance serial bus, which is also
--	  known as FireWire(tm) or i.Link(tm) and is used for connecting all
--	  sorts of devices (most notably digital video cameras) to your
--	  computer.
--
--	  If you have FireWire hardware and want to use it, say Y here.  This
--	  is the core support only, you will also need to select a driver for
--	  your IEEE 1394 adapter.
--
--	  To compile this driver as a module, say M here: the module will be
--	  called firewire-core.
--
--	  This is the "JUJU" FireWire stack, an alternative implementation
-+	  This is the "Juju" FireWire stack, a new alternative implementation
- 	  designed for robustness and simplicity.  You can build either this
- 	  stack, or the classic stack (the ieee1394 driver, ohci1394 etc.)
- 	  or both.
- 
-+	  To compile this driver as a module, say M here: the module will be
-+	  called firewire-core.  It functionally replaces ieee1394, raw1394,
-+	  and video1394.
-+
-+          ---- NOTE: ----
-+
-+	  You should only build ONE of the stacks, unless you REALLY know what
-+	  you are doing.  If you install both, you should configure them only as
-+	  modules rather than link them statically, and you should at least
-+	  blacklist one of the concurrent low-level drivers in
-+	  /etc/modprobe.conf.  Add either
-+
-+	      blacklist firewire-ohci
-+	  or
-+	      blacklist ohci1394
-+
-+	  there depending on which driver you DON'T want to have auto-loaded.
-+	  You can optionally do the same with the other IEEE 1394/ FireWire
-+	  drivers.
-+
-+	  If you have an old modprobe which doesn't implement the blacklist
-+	  directive, use either
-+
-+	       install firewire-ohci /bin/true
-+	  or
-+	       install ohci1394 /bin/true
-+
-+	  and so on, depending on which modules you DON't want to have
-+	  auto-loaded.
-+
- config FIREWIRE_OHCI
- 	tristate "Support for OHCI FireWire host controllers"
- 	depends on PCI && FIREWIRE
-@@ -34,11 +52,13 @@ config FIREWIRE_OHCI
- 	  is the only chipset in use, so say Y here.
- 
- 	  To compile this driver as a module, say M here:  The module will be
--	  called firewire-ohci.
-+	  called firewire-ohci.  It replaces ohci1394 of the classic IEEE 1394
-+	  stack.
- 
--	  If you also build ohci1394 of the classic IEEE 1394 driver stack,
--	  blacklist either ohci1394 or firewire-ohci to let hotplug load the
--	  desired driver.
-+          ---- NOTE: ----
-+
-+	  If you also build ohci1394 of the classic stack, blacklist either
-+	  ohci1394 or firewire-ohci to let hotplug load the desired driver.
- 
- config FIREWIRE_SBP2
- 	tristate "Support for storage devices (SBP-2 protocol driver)"
-@@ -50,12 +70,14 @@ config FIREWIRE_SBP2
- 	  like scanners.
- 
- 	  To compile this driver as a module, say M here:  The module will be
--	  called firewire-sbp2.
-+	  called firewire-sbp2.  It replaces sbp2 of the classic IEEE 1394
-+	  stack.
- 
- 	  You should also enable support for disks, CD-ROMs, etc. in the SCSI
- 	  configuration section.
- 
--	  If you also build sbp2 of the classic IEEE 1394 driver stack,
--	  blacklist either sbp2 or firewire-sbp2 to let hotplug load the
--	  desired driver.
-+          ---- NOTE: ----
-+
-+	  If you also build sbp2 of the classic stack, blacklist either sbp2
-+	  or firewire-sbp2 to let hotplug load the desired driver.
- 
-
--- 
-Stefan Richter
--=====-=-=== -==- ==--=
-http://arcgraph.de/sr/
-
-
+T24gNi8yNC8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IERhdGU6IEZyaSwgMjIgSnVuIDIwMDcgMDA6MjA6MzQgKzAyMDAgKENFU1QpCj4gRnJv
+bTogS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4KPiBTdWJqZWN0OiBmaXJld2ly
+ZTogRG9jdW1lbnQgdXNlcnNwYWNlIGlvY3RsIGludGVyZmFjZS4KPgo+IFRoZSBpc29jaHJvbm91
+cyBwYWNrZXQgZm9ybWF0IGlzIHN0aWxsIG5vdCBkb2N1bWVudGVkLCBidXQgdGhpcwo+IGlzIGEg
+Z29vZCBmaXJzdCBzdGVwLgo+Cj4gU2lnbmVkLW9mZi1ieTogS3Jpc3RpYW4gSMO4Z3NiZXJnIDxr
+cmhAcmVkaGF0LmNvbT4KPgo+IFNodWZmbGVkIGludG8ga2VybmVsZG9jIGZvcm1hdCBhbmQgZXh0
+ZW5kZWQgc29tZSBjb21tZW50cy4KPgo+IFNpZ25lZC1vZmYtYnk6IFN0ZWZhbiBSaWNodGVyIDxz
+dGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPgo+IC0tLQo+Cj4gVXBkYXRlIDI6Cj4gICAtIG1pbmlt
+YWwgY2hhbmdlcyB0byB3b3JkaW5ncwo+ICAgLSBjaGFuZ2VkIGFsaWdubWVudCBhbmQgbGluZSB3
+cmFwcyBmb3IgbmljZXIoPykgbGF5b3V0IGluIHRoZSBzb3VyY2UgZmlsZQo+ICAgLSBjb3JyZWN0
+ZWQgYSBmZXcgJyYnIHZlcnN1cyAnQCcgbWlzdGFrZXMKPiAgIC0gdGVzdGVkIHdpdGggc2NyaXB0
+cy9rZXJuZWwtZG9jIC10ZXh0LCAtbWFuLCAtaHRtbAoKTG9va3MgZ3JlYXQsIHRoYW5rcyBmb3Ig
+c2h1ZmZsaW5nIGl0IGluIHBsYWNlLiAgUmVnYXJkaW5nLi4uCgo+ICsvKioKPiArICogc3RydWN0
+IGZ3X2NkZXZfYWRkX2Rlc2NyaXB0b3IgLSBBZGQgY29udGVudHMgdG8gdGhlIGxvY2FsIG5vZGUn
+cyBjb25maWcgUk9NCj4gKyAqIEBpbW1lZGlhdGU6IElmIG5vbi16ZXJvLCBpbW1lZGlhdGUga2V5
+IHRvIGluc2VydCBiZWZvcmUgcG9pbnRlcgo+ICsgKiBAa2V5OiAgICAgICBVcHBlciA4IGJpdHMg
+b2Ygcm9vdCBkaXJlY3RvcnkgcG9pbnRlcjsgbWF5IGJlIDAuLi4yNTUKPiArICogQGRhdGE6ICAg
+ICAgVXNlcnNwYWNlIHBvaW50ZXIgdG8gY29udGVudHMgb2YgZGVzY3JpcHRvciBibG9jawo+ICsg
+KiBAbGVuZ3RoOiAgICBMZW5ndGggb2YgZGVzY3JpcHRvciBibG9jayBkYXRhLCBpbiBieXRlcwo+
+ICsgKiBAaGFuZGxlOiAgICBIYW5kbGUgdG8gdGhlIGRlc2NyaXB0b3IsIHdyaXR0ZW4gYnkgdGhl
+IGtlcm5lbAo+ICsgKgo+ICsgKiBBZGQgYSBkZXNjcmlwdG9yIGJsb2NrIGFuZCBvcHRpb25hbGx5
+IGEgcHJlY2VkaW5nIGltbWVkaWF0ZSBrZXkgdG8gdGhlIGxvY2FsCj4gKyAqIG5vZGUncyBjb25m
+aWd1cmF0aW9uIFJPTS4KPiArICoKPiArICogVGhlIEBrZXkgZmllbGQgc3BlY2lmaWVzIHRoZSB1
+cHBlciA4IGJpdHMgb2YgdGhlIGRlc2NyaXB0b3Igcm9vdCBkaXJlY3RvcnkKPiArICogcG9pbnRl
+ciBhbmQgdGhlIEBkYXRhIGFuZCBAbGVuZ3RoIGZpZWxkcyBzcGVjaWZ5IHRoZSBjb250ZW50cy4g
+VGhlIG9mZnNldAo+ICsgKiBwYXJ0IG9mIHRoZSByb290IGRpcmVjdG9yeSBlbnRyeSB3aWxsIGJl
+IGZpbGxlZCBpbiBieSB0aGUga2VybmVsLgoKVGhlIGtleSBmaWVsZCBpcyBqdXN0IGJpdHdpc2Ug
+b3InZWQgd2l0aCB0aGUgb2Zmc2V0IHZhbHVlIGNvbXB1dGVkCndoZW4gbGF5aW5nIG91dCB0aGUg
+YmxvY2tzLCBhbmQgIHNob3VsZCBiZSBvbiB0aGUgZm9ybSAweFhYMDAwMDAwLgoKU2lnbmVkLW9m
+Zi1ieTogS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhAcmVkaGF0LmNvbT4K
 
 
