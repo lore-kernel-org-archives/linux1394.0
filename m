@@ -1,43 +1,44 @@
-Date: Wed, 27 Jun 2007 16:04:33 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: trivial fixes to fw-sbp2.c
-Message-ID: <20070627200433.GA20043@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <46816092.10404@m1stereo.tv>
+Date: Tue, 26 Jun 2007 21:53:06 +0300
+From: Maksym Veremeyenko <verem@m1stereo.tv>
+MIME-Version: 1.0
+Subject: libiec61883 dv.c question
+Content-Type: text/plain; charset=KOI8-U; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-On my 2.6.18-based system, I can't compile fw-sbp2.c for ia-64 unless it
-explicitly includes linux/pci.h.  I don't know if later 2.6 kernels
-still have that requirement, but it doesn't seem to hurt.
+Dear Developers!
 
-The second fix is replacing a cast with a container_of().  As long as
-nobody reorders the structure elements, they do the same thing, but
-container_of() is more readable.
+Are parenthesis is forgotten is dv.c? Am i wrong?
 
-			-- JF
 
---- fw-sbp2.c.old	2007-06-22 15:14:50.000000000 -0400
-+++ fw-sbp2.c	2007-06-27 14:47:16.000000000 -0400
-@@ -37,6 +37,7 @@
- #include <linux/dma-mapping.h>
- #include <linux/blkdev.h>
- #include <linux/timer.h>
-+#include <linux/pci.h>
- 
- #include <scsi/scsi.h>
- #include <scsi/scsi_cmnd.h>
-@@ -398,7 +399,7 @@
- complete_management_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
- {
- 	struct sbp2_management_orb *orb =
--	    (struct sbp2_management_orb *)base_orb;
-+	    container_of(base_orb, struct sbp2_management_orb, base);
- 
- 	if (status)
- 		memcpy(&orb->status, status, sizeof(*status));
+Index: dv.c
+===================================================================
+--- dv.c        (revision 77)
++++ dv.c        (working copy)
+@@ -189,11 +189,11 @@
+                 channel,
+                 dv->speed,
+                 dv->irq_interval)) == 0)
+-
++        {
+                 dv->total_dropped = 0;
+                 dv->channel = channel;
+                 result = raw1394_iso_xmit_start (dv->handle, -1, 
+dv->prebuffer_packets);
+-
++        };
+         return result;
+  }
+
+
+
+
+-- 
+________________________________________
+Maksym Veremeyenko
+
 
 
 
