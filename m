@@ -1,39 +1,43 @@
-Message-ID: <4682CF0B.2020706@s5r6.in-berlin.de>
-Date: Wed, 27 Jun 2007 22:56:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: trivial fixes to fw-sbp2.c
-References: <20070627200433.GA20043@redhat.com>
-In-Reply-To: <20070627200433.GA20043@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Wed, 27 Jun 2007 16:04:33 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: trivial fixes to fw-sbp2.c
+Message-ID: <20070627200433.GA20043@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> On my 2.6.18-based system, I can't compile fw-sbp2.c for ia-64 unless it
-> explicitly includes linux/pci.h.  I don't know if later 2.6 kernels
-> still have that requirement, but it doesn't seem to hurt.
+On my 2.6.18-based system, I can't compile fw-sbp2.c for ia-64 unless it
+explicitly includes linux/pci.h.  I don't know if later 2.6 kernels
+still have that requirement, but it doesn't seem to hurt.
 
-This is most certainly a problem with ia64's header files.  fw-sbp2 is
-supposed to not use any PCI API elements.
+The second fix is replacing a cast with a container_of().  As long as
+nobody reorders the structure elements, they do the same thing, but
+container_of() is more readable.
 
-Could you please compile-test a 2.6.22-rc for ia64 without the include?
-If there are errors with .22, we should have a closer look at the header
-files.  If not, I ask you to retain the include as part of your .18
-backport.
+			-- JF
 
-> The second fix is replacing a cast with a container_of().  As long as
-> nobody reorders the structure elements, they do the same thing, but
-> container_of() is more readable.
-
-That's the right thing to do, thanks for fixing it.  I'll do this also
-in complete_command_orb().
--- 
-Stefan Richter
--=====-=-=== -==- ==-==
-http://arcgraph.de/sr/
+--- fw-sbp2.c.old	2007-06-22 15:14:50.000000000 -0400
++++ fw-sbp2.c	2007-06-27 14:47:16.000000000 -0400
+@@ -37,6 +37,7 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/blkdev.h>
+ #include <linux/timer.h>
++#include <linux/pci.h>
+ 
+ #include <scsi/scsi.h>
+ #include <scsi/scsi_cmnd.h>
+@@ -398,7 +399,7 @@
+ complete_management_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
+ {
+ 	struct sbp2_management_orb *orb =
+-	    (struct sbp2_management_orb *)base_orb;
++	    container_of(base_orb, struct sbp2_management_orb, base);
+ 
+ 	if (status)
+ 		memcpy(&orb->status, status, sizeof(*status));
 
 
 
