@@ -1,38 +1,34 @@
-Message-ID: <468619F9.60100@s5r6.in-berlin.de>
-Date: Sat, 30 Jun 2007 10:53:13 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH v3] firewire: Document userspace ioctl interface.
-References: <11823040211710-git-send-email-krh@redhat.com>	
-	<467AF8C2.80709@s5r6.in-berlin.de>	
-	<tkrat.753829480866f674@s5r6.in-berlin.de>	
-	<467B0A36.5010106@s5r6.in-berlin.de>	
-	<tkrat.ae0f567efe19610e@s5r6.in-berlin.de>
-	<59ad55d30706242022o58f172a0m8ca1137af05ce300@mail.gmail.com>
-In-Reply-To: <59ad55d30706242022o58f172a0m8ca1137af05ce300@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Subject: Re: call request_irq before or after hardware initialization?
+From: Arjan van de Ven <arjan@infradead.org>
+In-Reply-To: <46855F19.5080900@ampex.com>
+References: <tkrat.78aa27c59575fdc3@s5r6.in-berlin.de>
+	<46855F19.5080900@ampex.com>
+Date: Fri, 29 Jun 2007 13:23:07 -0700
+Message-Id: <1183148587.2642.5.camel@laptopd505.fenrus.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: Randy Dunlap <rdunlap@xenotime.net>, linux1394-devel@lists.sourceforge.net
+To: Li Juen Hwang <lwen@ampex.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Kristian Høgsberg wrote:
-[fw_cdev_add_descriptor]
-> The key field is just bitwise or'ed with the offset value computed
-> when laying out the blocks, and  should be on the form 0xXX000000.
+On Fri, 2007-06-29 at 12:35 -0700, Li Juen Hwang wrote:
+> 
+> Hi,
+> 
+>     Most 1394 drivers on Linux, ohci1394 for instance, calls 
+> request_irq() before
+>     initializing/enabling hardware chip. I'd like to reverse the order 
+> so that driver
+>     can exit the kernel without calling free_irq() if hardware failed. 
+> Is that ok?
+>     will it cause side effect? Thanks.
 
-OK, I'll commit with
+well you have to be able to handle interrupts the moment the hardware
+will generate them... so the request_irq has to happen before that
+point.
 
-@key:	Upper 8 bits of root directory pointer
-...
-The @key field specifies the upper 8 bits of the descriptor root
-directory pointer and the @data and @length fields specify the contents.
-The @key should be of the form 0xXX000000. The offset part of the root
-directory entry will be filled in by the kernel.
--- 
-Stefan Richter
--=====-=-=== -==- ====-
-http://arcgraph.de/sr/
+
 
 
 
