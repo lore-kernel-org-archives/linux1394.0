@@ -1,9 +1,10 @@
-Message-ID: <4689565A.60301@s5r6.in-berlin.de>
-Date: Mon, 02 Jul 2007 21:47:38 +0200
+Message-ID: <46895400.2000507@s5r6.in-berlin.de>
+Date: Mon, 02 Jul 2007 21:37:36 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/3] firewire: fw-sbp2: fix DMA mapping of command ORBs
+Subject: Re: [PATCH 1/3] firewire: fw-sbp2: fix DMA mapping of S/G tables
 References: <tkrat.11d404574f2001db@s5r6.in-berlin.de>	
+	<tkrat.87247da8690c22ca@s5r6.in-berlin.de>	
 	<tkrat.51eb2a48e3ce9160@s5r6.in-berlin.de>	
 	<tkrat.7a0fa2c90cfa2e24@s5r6.in-berlin.de>	
 	<tkrat.76d1f7df2f7be3a5@s5r6.in-berlin.de>	
@@ -11,10 +12,9 @@ References: <tkrat.11d404574f2001db@s5r6.in-berlin.de>
 	<59ad55d30707020940p14f6c7f9mcff6ce6440951a6f@mail.gmail.com>	
 	<46893D66.1090001@s5r6.in-berlin.de>	
 	<tkrat.baf05b9df4958a6a@s5r6.in-berlin.de>	
-	<tkrat.ce43b4ad05ad16b7@s5r6.in-berlin.de>	
-	<tkrat.5c38ec97e70c4011@s5r6.in-berlin.de>
-	<59ad55d30707021233q3492566eg5ace8bba0d7b9069@mail.gmail.com>
-In-Reply-To: <59ad55d30707021233q3492566eg5ace8bba0d7b9069@mail.gmail.com>
+	<tkrat.ce43b4ad05ad16b7@s5r6.in-berlin.de>
+	<59ad55d30707021229k7fa94185j25adb7adbcb22fe0@mail.gmail.com>
+In-Reply-To: <59ad55d30707021229k7fa94185j25adb7adbcb22fe0@mail.gmail.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -22,16 +22,13 @@ To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Kristian Høgsberg wrote:
-> I want to do a debug mode for DMA mapping that always
-> creates bounce buffers and does a memcpy back and forth on sync.
+> ... we should just byteswap on the fly as we fill out the page table
+> (and the other parts of the orbs) instead of this after-the-fact
+> swapping.  That will allow us to annotate the page table and orb
+> fields as __be32 too.
 
-Do it generically for i386 and I'm sure there will be some discoveries
-all over linux/drivers/. :-)
-
-As you surely noticed, some currently used EM64T machines are
-comparatively low-cost machines which already require DMA bounce buffers
-when moderately equipped with RAM, and this prompted some fixes in the
-old 1394 drivers not long ago.
+Yes, I too remembered that when I wrote the other patches on Saturday
+but I didn't get to it yet. :-)
 -- 
 Stefan Richter
 -=====-=-=== -=== ---=-
