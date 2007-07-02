@@ -1,8 +1,8 @@
-Date: Mon, 2 Jul 2007 21:04:08 +0200 (CEST)
+Date: Mon, 2 Jul 2007 21:03:30 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/3] firewire: fw-sbp2: fix DMA mapping of command ORBs
-In-Reply-To: <tkrat.ce43b4ad05ad16b7@s5r6.in-berlin.de>
-Message-ID: <tkrat.5c38ec97e70c4011@s5r6.in-berlin.de>
+Subject: [PATCH 1/3] firewire: fw-sbp2: fix DMA mapping of S/G tables
+In-Reply-To: <tkrat.baf05b9df4958a6a@s5r6.in-berlin.de>
+Message-ID: <tkrat.ce43b4ad05ad16b7@s5r6.in-berlin.de>
 References: <tkrat.11d404574f2001db@s5r6.in-berlin.de> 
 	<tkrat.d38eecdf453c8f84@s5r6.in-berlin.de> 
 	<tkrat.87247da8690c22ca@s5r6.in-berlin.de> 
@@ -13,7 +13,6 @@ References: <tkrat.11d404574f2001db@s5r6.in-berlin.de>
 	<59ad55d30707020940p14f6c7f9mcff6ce6440951a6f@mail.gmail.com>
 	<46893D66.1090001@s5r6.in-berlin.de>
 	<tkrat.baf05b9df4958a6a@s5r6.in-berlin.de>
-	<tkrat.ce43b4ad05ad16b7@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -22,59 +21,87 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-The CPU must not touch the buffer after it was DMA-mapped.
+  - The CPU must not touch the buffer after it was DMA-mapped.
+  - The size argument of dma_unmap_single(...page_table...) was bogus.
+  - Move a comment closer to the code to which it refers to.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-sbp2.c |   15 ++++++---------
- 1 file changed, 6 insertions(+), 9 deletions(-)
+
+Instead of storing the size of the mapped part of the table,
+should we simply map and unmap the whole sizeof(orb->page_table)?
+
+
+ drivers/firewire/fw-sbp2.c |   22 ++++++++++------------
+ 1 file changed, 10 insertions(+), 12 deletions(-)
 
 Index: linux/drivers/firewire/fw-sbp2.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-sbp2.c
 +++ linux/drivers/firewire/fw-sbp2.c
-@@ -1010,11 +1010,6 @@ static int sbp2_scsi_queuecommand(struct
+@@ -222,6 +222,7 @@ struct sbp2_command_orb {
  
- 	/* Initialize rcode to something not RCODE_COMPLETE. */
- 	orb->base.rcode = -1;
--	orb->base.request_bus =
--		dma_map_single(device->card->device, &orb->request,
--			       sizeof(orb->request), DMA_TO_DEVICE);
--	if (dma_mapping_error(orb->base.request_bus))
--		goto fail_mapping;
+ 	struct sbp2_pointer page_table[SG_ALL] __attribute__((aligned(8)));
+ 	dma_addr_t page_table_bus;
++	size_t page_table_size;
+ };
  
- 	orb->unit = unit;
- 	orb->done = done;
-@@ -1041,7 +1036,7 @@ static int sbp2_scsi_queuecommand(struct
- 			COMMAND_ORB_DIRECTION(SBP2_DIRECTION_TO_MEDIA);
+ /*
+@@ -887,7 +888,7 @@ complete_command_orb(struct sbp2_orb *ba
  
- 	if (cmd->use_sg && sbp2_command_orb_map_scatterlist(orb) < 0)
--		goto fail_map_payload;
-+		goto fail_mapping;
+ 	if (orb->page_table_bus != 0)
+ 		dma_unmap_single(device->card->device, orb->page_table_bus,
+-				 sizeof(orb->page_table_bus), DMA_TO_DEVICE);
++				 orb->page_table_size, DMA_TO_DEVICE);
  
- 	fw_memcpy_to_be32(&orb->request, &orb->request, sizeof(orb->request));
+ 	orb->cmd->result = result;
+ 	orb->done(orb->cmd);
+@@ -902,7 +903,6 @@ static int sbp2_command_orb_map_scatterl
+ 	struct fw_device *device = fw_device(unit->device.parent);
+ 	struct scatterlist *sg;
+ 	int sg_len, l, i, j, count;
+-	size_t size;
+ 	dma_addr_t sg_addr;
  
-@@ -1050,15 +1045,17 @@ static int sbp2_scsi_queuecommand(struct
- 	memcpy(orb->request.command_block, cmd->cmnd, COMMAND_SIZE(*cmd->cmnd));
+ 	sg = (struct scatterlist *)orb->cmd->request_buffer;
+@@ -950,8 +950,14 @@ static int sbp2_command_orb_map_scatterl
+ 			j++;
+ 		}
+ 	}
+-
+-	size = sizeof(orb->page_table[0]) * j;
++	orb->page_table_size = sizeof(orb->page_table[0]) * j;
++	fw_memcpy_to_be32(orb->page_table, orb->page_table,
++			  orb->page_table_size);
++	orb->page_table_bus =
++		dma_map_single(device->card->device, orb->page_table,
++			       orb->page_table_size, DMA_TO_DEVICE);
++	if (dma_mapping_error(orb->page_table_bus))
++		goto fail_page_table;
  
- 	orb->base.callback = complete_command_orb;
-+	orb->base.request_bus =
-+		dma_map_single(device->card->device, &orb->request,
-+			       sizeof(orb->request), DMA_TO_DEVICE);
-+	if (dma_mapping_error(orb->base.request_bus))
-+		goto fail_mapping;
+ 	/*
+ 	 * The data_descriptor pointer is the one case where we need
+@@ -960,20 +966,12 @@ static int sbp2_command_orb_map_scatterl
+ 	 * initiator (i.e. us), but data_descriptor can refer to data
+ 	 * on other nodes so we need to put our ID in descriptor.high.
+ 	 */
+-
+-	orb->page_table_bus =
+-		dma_map_single(device->card->device, orb->page_table,
+-			       size, DMA_TO_DEVICE);
+-	if (dma_mapping_error(orb->page_table_bus))
+-		goto fail_page_table;
+ 	orb->request.data_descriptor.high = sd->address_high;
+ 	orb->request.data_descriptor.low  = orb->page_table_bus;
+ 	orb->request.misc |=
+ 		COMMAND_ORB_PAGE_TABLE_PRESENT |
+ 		COMMAND_ORB_DATA_SIZE(j);
  
- 	sbp2_send_orb(&orb->base, unit, sd->node_id, sd->generation,
- 		      sd->command_block_agent_address + SBP2_ORB_POINTER);
- 
+-	fw_memcpy_to_be32(orb->page_table, orb->page_table, size);
+-
  	return 0;
  
-- fail_map_payload:
--	dma_unmap_single(device->card->device, orb->base.request_bus,
--			 sizeof(orb->request), DMA_TO_DEVICE);
-  fail_mapping:
- 	kfree(orb);
-  fail_alloc:
+  fail_page_table:
 
 -- 
 Stefan Richter
