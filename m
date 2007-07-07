@@ -1,45 +1,26 @@
-Date: Sun, 8 Jul 2007 13:34:21 +0200 (CEST)
+Message-ID: <468FD347.2010807@s5r6.in-berlin.de>
+Date: Sat, 07 Jul 2007 19:54:15 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: first minimal NUMA awareness
-Message-ID: <tkrat.a9c71958a0779a73@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: How to build libraw1394 from source
+References: <468F389D.2010406@ai.sri.com> <468F6352.7080908@s5r6.in-berlin.de>
+	<468F71C0.8040200@s5r6.in-berlin.de>
+	<200707071036.56641.dan@dennedy.org>
+In-Reply-To: <200707071036.56641.dan@dennedy.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: netdev@vger.kernel.org
+To: Dan Dennedy <dan@dennedy.org>
+Cc: =?ISO-8859-1?Q?berg?= <krh@bitplanet.net>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Kurt Konolige <konolige@ai.sri.com>
 
-Association of a host device with a node on NUMA machines optimizes
-allocations of skbs given from the networking stack to eth1394.
+Dan Dennedy wrote:
+> do 'autoreconf -fi' instead of all of the above.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Note, in Linux 2.6.20 and earlier and 2.6.23 and later, eth1394 calls
-or will call SET_NETDEV_DEV(eth1394_netdev, &h->device).
-
- drivers/ieee1394/hosts.c |    1 +
- 1 file changed, 1 insertion(+)
-
-Index: linux-2.6.22-rc7/drivers/ieee1394/hosts.c
-===================================================================
---- linux-2.6.22-rc7.orig/drivers/ieee1394/hosts.c
-+++ linux-2.6.22-rc7/drivers/ieee1394/hosts.c
-@@ -154,6 +154,7 @@ struct hpsb_host *hpsb_alloc_host(struct
- 
- 	memcpy(&h->device, &nodemgr_dev_template_host, sizeof(h->device));
- 	h->device.parent = dev;
-+	set_dev_node(&h->device, dev_to_node(dev));
- 	snprintf(h->device.bus_id, BUS_ID_SIZE, "fw-host%d", h->id);
- 
- 	h->host_dev.parent = &h->device;
-
+Thanks, works perfectly.
 -- 
 Stefan Richter
--=====-=-=== -=== -=---
+-=====-=-=== -=== --===
 http://arcgraph.de/sr/
-
 
 
 
