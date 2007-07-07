@@ -1,117 +1,78 @@
-Message-ID: <468F71C0.8040200@s5r6.in-berlin.de>
-Date: Sat, 07 Jul 2007 12:58:08 +0200
+Message-ID: <468F6352.7080908@s5r6.in-berlin.de>
+Date: Sat, 07 Jul 2007 11:56:34 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: How to build libraw1394 from source (was Re: new stack)
-References: <468F389D.2010406@ai.sri.com> <468F6352.7080908@s5r6.in-berlin.de>
-In-Reply-To: <468F6352.7080908@s5r6.in-berlin.de>
+Subject: Re: new stack
+References: <468F389D.2010406@ai.sri.com>
+In-Reply-To: <468F389D.2010406@ai.sri.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kurt Konolige <konolige@AI.SRI.COM>, Dan Dennedy <dan@dennedy.org>, =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+To: Kurt Konolige <konolige@AI.SRI.COM>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote:
-> ^1) git clone git://people.freedesktop.org/~krh/libraw1394
->     cd libraw1394/
->     git merge origin/juju
+Kurt Konolige wrote:
+> Ok, I have someone using one of my devices on Fedora Core 7, which seems 
+> to use the new FW stack (fw_core, fw_ohci).  raw1394 access seems to 
+> work fine, but the video1394 ioctl's don't work against /dev/fw1.  Is 
+> video1394 gone from the new stack?  Is the replacement to run through 
+> libdc1394?
 
-I believe one proceeds with
-$ aclocal
-$ autoconf
-$ automake --add-missing
+None of the ABIs of the old stack (raw1394 read/write, raw1394 ioctl,
+video1394, dv1394) have been implemented in the new stack.  There is
+only one new ioctl-based ABI.  But Kristian extended libraw1394 (most of
+it) and the as yet unreleased libdc1394 v2 to also access his new
+ABI.^1^2  That's why Fedora's libraw1394 continues to work with fw-core.
 
-This gives me
-configure.ac:11: installing `./config.sub'
-configure.ac:8: installing `./missing'
-configure.ac:8: installing `./install-sh'
-configure.ac:11: installing `./config.guess'
-juju/Makefile.am: installing `./depcomp'
-configure.ac:5: required file `config.h.in' not found
-configure.ac:11: required file `./ltmain.sh' not found
+I may be stating the obvious now, but there are no plans to implement
+the video1394 and dv1394 ABIs in the new stack.  It would go against one
+major point behind the new driver stack:  Keep it lean for lower support
+burden in the long run, regarding kernel side and userspace side.
 
-When I then run ./configure for the first time on Gentoo, I get
-checking for a BSD-compatible install... /usr/bin/install -c
-[...]
-checking for strip... strip
-checking for correct ltmain.sh version... sed: can't read ./ltmain.sh:
-No such file or directory
-no
-configure: error:
+So what options do direct users of video1394 have?
 
-*** [Gentoo] sanity check failed! ***
-*** libtool.m4 and ltmain.sh have a version mismatch! ***
-*** (libtool.m4 = 1.5.22, ltmain.sh = ) ***
+  - Use a kernel other than Fedora 7's default, with video1394 enabled.
+    There is a snag:  We want to remove video1394 (together with all of
+    the old driver stack) from the mainline kernel in a yet to be
+    determined future release.  (Unless the new driver stack turns out
+    to be a failure of catastrophic proportions during the next months,
+    which I don't expect.)
 
-Please run:
+  - Port to libdc1394's v2 API and/or libraw1394's API.
 
-  libtoolize --copy --force
+  - Port to fw-core's ABI.^3
 
-if appropriate, please contact the maintainer of this
-package (or your distribution) for help.
+  - Wait for (or help with) implementation of a libjuju or libraw1394
+    extension which exposes the new fw-core ABI features which go beyond
+    the scope of the present libraw1394 API.
 
+  - Implement a video1394 compatibility driver for the new stack.  But
+    whether such a new driver would be acceptable for inclusion into
+    mainline Linux is very questionable.  If it could be done without an
+    in-kernel API mess like the current ohci1394 APIs and without
+    excessive amounts of code, one might think about reintroducing this
+    legacy ABI.
 
-So I run libtoolize and can proceed with ./configure.
-
-$ ./configure --help
-$ ./configure --with-juju-dir=/usr/src/linux/include
-
-This gives me
-checking for a BSD-compatible install... /usr/bin/install -c
-[...]
-checking for an ANSI C-conforming const... yes
-checking whether byte ordering is bigendian... no
-configure: creating ./config.status
-config.status: error: cannot find input file: Makefile.in
+Change or removal of kernel--userspace ABIs is something which is very
+rarely done.  But in my opinion, replacing 3 or 4 more or less
+specialized ABIs by a single universal ABI is something worth doing in
+the long run.  Of course it's easy for me to say; I don't have own
+investments in the old ABIs.
 
 
-Dan or Kristian, how do I build libraw1394 again?  I used to be able to
-build Dan's tarballs or svn.linux1394.org checkouts on Mandrake 10.1.
-Is it a toolchain problem?  On Gentoo I have:
+^1) git clone git://people.freedesktop.org/~krh/libraw1394
+    cd libraw1394/
+    git merge origin/juju
 
-aclocal       aclocal-1.4   aclocal-1.6   aclocal-1.8
-aclocal-1.10  aclocal-1.5   aclocal-1.7   aclocal-1.9
+^2) svn co https://libdc1394.svn.sourceforge.net/svnroot/libdc1394
+    cd libdc1394/trunk/libdc1394/
 
-(aclocal == aclocal-1.10)
-
-autoconf       autoconf-2.13  autoconf-2.61
-
-(autoconf == 2.61)
-
-automake       automake-1.4   automake-1.6   automake-1.8
-automake-1.10  automake-1.5   automake-1.7   automake-1.9
-
-(automake == automake-1.10)
-
-
-I did one test with
-$ aclocal-1.9
-$ autoconf
-$ automake-1.9 --add-missing
-$ ./configure
-
-which ended in
-
-[...]
-checking for an ANSI C-conforming const... yes
-checking whether byte ordering is bigendian... no
-configure: creating ./config.status
-config.status: creating Makefile
-config.status: creating libraw1394.pc
-config.status: creating libraw1394.spec
-config.status: creating src/Makefile
-config.status: creating juju/Makefile
-config.status: creating tools/Makefile
-config.status: creating doc/Makefile
-config.status: creating doc/testlibraw.1
-config.status: creating doc/sendiso.1
-config.status: creating doc/dumpiso.1
-config.status: creating doc/isodump.5
-config.status: creating debian/Makefile
-config.status: error: cannot find input file: config.h.in
-
-
--1.8, -1.7, -1.6, -1.5, -1.4 don't succeed either.
+^3) Some documentation is available in the kernel header file
+http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=blob;f=include/linux/firewire-cdev.h
+    and of course there are Kristian's extensions to libraw1394 and
+    libdc1394 to look at.  There are also some bits of sample code at
+    http://gitweb.freedesktop.org/?p=users/krh/juju.git;a=tree;f=test
+    but these are not up to date.
 -- 
 Stefan Richter
 -=====-=-=== -=== --===
