@@ -1,36 +1,45 @@
-Message-ID: <469139E9.70402@s5r6.in-berlin.de>
-Date: Sun, 08 Jul 2007 21:24:25 +0200
+Date: Sun, 8 Jul 2007 13:34:21 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: first minimal NUMA awareness
+Message-ID: <tkrat.a9c71958a0779a73@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 3/5 v2] firewire: fw-sbp2: use sdev->hostdata
-References: <tkrat.b43f5b2b920f45c6@s5r6.in-berlin.de>	
-	<tkrat.86a8cf28dc784b39@s5r6.in-berlin.de>	
-	<1182180417.7928.13.camel@hinata.boston.redhat.com>	
-	<4676B3FD.9010604@s5r6.in-berlin.de>	
-	<tkrat.301a907417598815@s5r6.in-berlin.de>	
-	<tkrat.a1e99d6be46bde93@s5r6.in-berlin.de>	
-	<tkrat.c78a7eb1483e40b6@s5r6.in-berlin.de>
-	<59ad55d30706181042q64de5cd1u2d95e32fb36307e@mail.gmail.com>
-	<4676D0D8.4040201@s5r6.in-berlin.de>
-In-Reply-To: <4676D0D8.4040201@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: netdev@vger.kernel.org
 
-I wrote on 2007-06-18:
-> Kristian Høgsberg wrote:
->> You're doing the multi-LU work?
-> 
-> I expect to do it at next weekend.
+Association of a host device with a node on NUMA machines optimizes
+allocations of skbs given from the networking stack to eth1394.
 
-Not quite.  A project came in which may make me unavailable for any
-substantial Linux work during July and perhaps August.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+
+Note, in Linux 2.6.20 and earlier and 2.6.23 and later, eth1394 calls
+or will call SET_NETDEV_DEV(eth1394_netdev, &h->device).
+
+ drivers/ieee1394/hosts.c |    1 +
+ 1 file changed, 1 insertion(+)
+
+Index: linux-2.6.22-rc7/drivers/ieee1394/hosts.c
+===================================================================
+--- linux-2.6.22-rc7.orig/drivers/ieee1394/hosts.c
++++ linux-2.6.22-rc7/drivers/ieee1394/hosts.c
+@@ -154,6 +154,7 @@ struct hpsb_host *hpsb_alloc_host(struct
+ 
+ 	memcpy(&h->device, &nodemgr_dev_template_host, sizeof(h->device));
+ 	h->device.parent = dev;
++	set_dev_node(&h->device, dev_to_node(dev));
+ 	snprintf(h->device.bus_id, BUS_ID_SIZE, "fw-host%d", h->id);
+ 
+ 	h->host_dev.parent = &h->device;
+
 -- 
 Stefan Richter
 -=====-=-=== -=== -=---
 http://arcgraph.de/sr/
+
 
 
 
