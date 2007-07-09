@@ -1,55 +1,118 @@
-Message-ID: <4692BCB1.5030808@s5r6.in-berlin.de>
-Date: Tue, 10 Jul 2007 00:54:41 +0200
+Date: Tue, 10 Jul 2007 00:41:12 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] FireWire updates
+Message-ID: <tkrat.7fe06ab3e2c7f0c3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] Fix pci resume to not pass in a __be32 config rom.
-References: <11810860252987-git-send-email-krh@redhat.com>	
-	<466AD80C.6060802@s5r6.in-berlin.de>
-	<59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
-	<466B1DE8.3010904@s5r6.in-berlin.de>
-	<466C3BA6.9040602@s5r6.in-berlin.de>
-In-Reply-To: <466C3BA6.9040602@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2007-06-10:
->>>> I also can suspend and resume with a 1394a SBP-2 disk connected during
->>>> suspend (Momobay FX-3A with TI StorageLynx bridge), and the disk is
->>>> accessible after resume.
-> ...
->>>> With a 1394b SBP-2 disk connected at suspend (MacPower Icecube+ with
->>>> OXUF 922 bridge), the kernel will lock up
->>>>   - right after resume if fw-sbp2 was loaded before suspend
->>>>   - or immediately when fw-sbp2 is modprobed after resume.
-> 
-> The lock-up happens with
->   - Apple Intel Mac mini in target disk mode (1394a)
->   - Formac CD-RW (probably LSI/Symbios bridge, 1394-1995 or 1394a)
->   - MacPower Icecube (OXFW911, 1394a)
->   - MacPower Icecube+ (OXUF922, 1394b)
->   - MacPower Igloo (OXFW912 bridge, 1394b)
->   - VulcanTech DualDrive 2nd gen. (OXFW912 bridge, 1394b)
-> 
-> Does *not* happen with
->   - AVLab 2.5" kit (INIC-2430F, 1394b)
->   - DViCO Momobay CX-1 (StorageLynx, 1394a)
->   - DViCO Momobay FX-3A (StorageLynx rev A, 1394a)
->   - IOI FWB-IDE01AB (INIC-2430L, 1394b)
->   - MacPower Prefect II (PL3507, 1394a)
-> 
-> I did repeated tests only with a few of the affected and unaffected
-> devices.  Where I did repeated tests, the result was always the same.
+Linus, please pull from the for-linus branch at
 
-Kristian, because of these lockups I haven't included your config ROM
-fix in today's pull request to Linus.  I hope to find time to debug
-these lockups during the -rc phase to get it upstream before 2.6.23.
--- 
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.gi=
+t for-linus
+
+to receive the following updates.  They have been in -mm for a while,
+except for one or another smaller patch and the legacy ABI removal.
+
+What's in there:
+  - smaller fixes in the new firewire drivers
+  - raw1394 now almost entirely fit for 32bit userland on 64bit kernel
+  - removal of ABI parts of raw1394 that have been obsolete for years
+  - ieee1394 converted away from class_device
+  - a cleanup of ieee1394's nodemgr locks which was held back a little by
+    driver core related changes in the last rounds
+  - small cleanups
+
+Diffstat and shortlog:
+
+ .../ABI/removed/raw1394_legacy_isochronous         |   16 +
+ Documentation/feature-removal-schedule.txt         |   10 -
+ drivers/firewire/fw-card.c                         |    7 +-
+ drivers/firewire/fw-cdev.c                         |    2 +-
+ drivers/firewire/fw-device.c                       |   38 ++-
+ drivers/firewire/fw-device.h                       |    1 +
+ drivers/firewire/fw-ohci.c                         |    6 +-
+ drivers/firewire/fw-sbp2.c                         |  117 ++--
+ drivers/firewire/fw-topology.c                     |   66 +--
+ drivers/firewire/fw-topology.h                     |   25 +-
+ drivers/firewire/fw-transaction.h                  |    3 +-
+ drivers/ieee1394/dv1394.c                          |    8 +-
+ drivers/ieee1394/eth1394.c                         |    4 +-
+ drivers/ieee1394/highlevel.c                       |   45 --
+ drivers/ieee1394/highlevel.h                       |   16 +-
+ drivers/ieee1394/hosts.c                           |   11 +-
+ drivers/ieee1394/hosts.h                           |   10 +-
+ drivers/ieee1394/ieee1394_core.c                   |    8 -
+ drivers/ieee1394/ieee1394_core.h                   |   15 +-
+ drivers/ieee1394/ieee1394_transactions.c           |   30 -
+ drivers/ieee1394/ieee1394_transactions.h           |    2 -
+ drivers/ieee1394/nodemgr.c                         |  185 ++++---
+ drivers/ieee1394/nodemgr.h                         |    4 +-
+ drivers/ieee1394/ohci1394.c                        |  272 +--------
+ drivers/ieee1394/ohci1394.h                        |   14 -
+ drivers/ieee1394/pcilynx.c                         |   16 +-
+ drivers/ieee1394/raw1394-private.h                 |    5 -
+ drivers/ieee1394/raw1394.c                         |  364 +++++-------
+ drivers/ieee1394/raw1394.h                         |    4 +-
+ drivers/ieee1394/sbp2.c                            |   15 +-
+ drivers/ieee1394/sbp2.h                            |    2 +-
+ drivers/ieee1394/video1394.c                       |   10 +-
+ include/linux/firewire-cdev.h                      |  297 ++++++++-
+ 33 files changed, 745 insertions(+), 883 deletions(-)
+ create mode 100644 Documentation/ABI/removed/raw1394_legacy_isochronous
+
+
+Jay Fenlason (1):
+      firewire: fw-sbp2: correctly dereference by container_of
+
+Kay Sievers (1):
+      ieee1394: convert ieee1394 from "struct class_device" to "struct devi=
+ce"
+
+Kristian H=F8gsberg (1):
+      firewire: Document userspace ioctl interface.
+
+Petr Vandrovec (3):
+      ieee1394: raw1394: Fix read() for 32bit userland on 64bit kernel
+      ieee1394: raw1394: Fix write() for 32bit userland on 64bit kernel
+      ieee1394: raw1394: Add ioctl() for 32bit userland on 64bit kernel
+
+Stefan Richter (25):
+      ieee1394: ohci1394: remove dead CONFIG variable
+      ieee1394: add comments in struct hpsb_packet
+      ieee1394: raw1394: Add ioctl() for 32bit userland on 64bit kernel, am=
+endment
+      ieee1394: raw1394: fix a 32/64-bits compat fix
+      ieee1394: nodemgr: parallelize between several hosts
+      ieee1394: eth1394: revert parent device to that in 2.6.20
+      ieee1394: first minimal NUMA awareness
+      ieee1394: sbp2: change some module parameters from int to bool
+      ieee1394: remove old isochronous ABI
+      firewire: fw-sbp2: remove unused struct member
+      firewire: missing newline in printk
+      firewire: remove unused macro
+      firewire: optimize gap count with 1394b leaf nodes
+      firewire: support S100B...S400B and link slower than PHY
+      firewire: simplify a struct type
+      firewire: fw-sbp2: implement max sectors limit for some old bridges
+      firewire: fw-sbp2: let SCSI shutdown commands through before logout
+      firewire: fw-sbp2: implement nonexclusive login
+      firewire: fw-sbp2: use correct speed in sbp2_agent_reset
+      firewire: fw-sbp2: memset wants string.h
+      firewire: fw-sbp2: correctly align page tables
+      firewire: fw-sbp2: add a boundary check
+      firewire: fw-sbp2: fix DMA mapping of S/G tables
+      firewire: fw-sbp2: fix DMA mapping of command ORBs
+      firewire: fw-sbp2: fix DMA mapping of management ORBs
+--=20
 Stefan Richter
--=====-=-=== -=== -=-=-
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D -=3D=3D=3D -=3D-=3D-
 http://arcgraph.de/sr/
+
 
 
 
