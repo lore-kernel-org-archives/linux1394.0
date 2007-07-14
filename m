@@ -1,87 +1,92 @@
-Date: Mon, 16 Jul 2007 21:05:41 +0200 (CEST)
+Message-ID: <46995790.6060306@s5r6.in-berlin.de>
+Date: Sun, 15 Jul 2007 01:09:04 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: convert to new SCSI data buffer accessors
-Message-ID: <tkrat.23ca54e2497904fd@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: "sbp2: aborting sbp2 command" with Prolific PL3507 and
+	linux-2.6.21.5
+References: <Pine.LNX.4.64.0707150002460.13310@rhama.deepcore.ngn>
+In-Reply-To: <Pine.LNX.4.64.0707150002460.13310@rhama.deepcore.ngn>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>, =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux-scsi@vger.kernel.org
+To: "Theodoros V. Kalamatianos" <thkala@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Depends on "[SCSI] scsi_lib: add scatter/gather data buffer accessors",
-http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commitdiff;h=824d7b570b4dec49e868c251d670941b02a1e489
+Theodoros V. Kalamatianos wrote:
+> I recently bought a USB2/IEEE1394 IDE enclosure with the Prolific PL3507 
+> chipset (as reported by gscanbus). The problem is that several times it 
+> has stopped working. The kernel reports (no debugging enabled, sorry):
+> 
+> kernel: ieee1394: sbp2: aborting sbp2 command
+> kernel: sd 0:0:0:0:
+> kernel:         command: Write(10): 2a 00 00 c8 40 41 00 00 04 00
+> kernel: ieee1394: sbp2: aborting sbp2 command
+> kernel: sd 0:0:0:0:
+> kernel:         command: Test Unit Ready: 00 00 00 00 00 00
+> kernel: ieee1394: sbp2: reset requested
+> kernel: ieee1394: sbp2: generating sbp2 fetch agent reset
+> kernel: ieee1394: sbp2: aborting sbp2 command
+> kernel: sd 0:0:0:0:
+> kernel:         command: Test Unit Ready: 00 00 00 00 00 00
+> kernel: sd 0:0:0:0: scsi: Device offlined - not ready after error recovery
+> kernel: sd 0:0:0:0: SCSI error: return code = 0x00050000
+> kernel: end_request: I/O error, dev sda, sector 13123649
+> kernel: Buffer I/O error on device sda1, logical block 6561793
+> kernel: lost page write due to I/O error on sda1
+> 
+> within an interval of 20 seconds and the activity LED on the enclosure 
+> blinks about twice per second. A ieee1394 bus reset, either from gscanbus 
+> or by unplugging and re-plugging the cable does not help and the enclosure 
+> has to be power-cycled to be usable again.
 
-Only compile-tested at the moment.
+One thing we could try is to do something similar to a power reset in
+the sbp2 routine from which the "reset requested" message came from.
 
- drivers/firewire/fw-sbp2.c |   16 +++++++---------
- 1 file changed, 7 insertions(+), 9 deletions(-)
+I will notify you once I got the time to implement this.  I probably
+won't have time during the coming week.
 
-Index: x/drivers/firewire/fw-sbp2.c
-===================================================================
---- x.orig/drivers/firewire/fw-sbp2.c
-+++ x/drivers/firewire/fw-sbp2.c
-@@ -840,7 +840,6 @@ complete_command_orb(struct sbp2_orb *ba
- 		container_of(base_orb, struct sbp2_command_orb, base);
- 	struct fw_unit *unit = orb->unit;
- 	struct fw_device *device = fw_device(unit->device.parent);
--	struct scatterlist *sg;
- 	int result;
- 
- 	if (status != NULL) {
-@@ -876,11 +875,10 @@ complete_command_orb(struct sbp2_orb *ba
- 	dma_unmap_single(device->card->device, orb->base.request_bus,
- 			 sizeof(orb->request), DMA_TO_DEVICE);
- 
--	if (orb->cmd->use_sg > 0) {
--		sg = (struct scatterlist *)orb->cmd->request_buffer;
--		dma_unmap_sg(device->card->device, sg, orb->cmd->use_sg,
-+	if (scsi_sg_count(orb->cmd) > 0)
-+		dma_unmap_sg(device->card->device, scsi_sglist(orb->cmd),
-+			     scsi_sg_count(orb->cmd),
- 			     orb->cmd->sc_data_direction);
--	}
- 
- 	if (orb->page_table_bus != 0)
- 		dma_unmap_single(device->card->device, orb->page_table_bus,
-@@ -901,8 +899,8 @@ static int sbp2_command_orb_map_scatterl
- 	int sg_len, l, i, j, count;
- 	dma_addr_t sg_addr;
- 
--	sg = (struct scatterlist *)orb->cmd->request_buffer;
--	count = dma_map_sg(device->card->device, sg, orb->cmd->use_sg,
-+	sg = scsi_sglist(orb->cmd);
-+	count = dma_map_sg(device->card->device, sg, scsi_sg_count(orb->cmd),
- 			   orb->cmd->sc_data_direction);
- 	if (count == 0)
- 		goto fail;
-@@ -971,7 +969,7 @@ static int sbp2_command_orb_map_scatterl
- 	return 0;
- 
-  fail_page_table:
--	dma_unmap_sg(device->card->device, sg, orb->cmd->use_sg,
-+	dma_unmap_sg(device->card->device, sg, scsi_sg_count(orb->cmd),
- 		     orb->cmd->sc_data_direction);
-  fail:
- 	return -ENOMEM;
-@@ -1031,7 +1029,7 @@ static int sbp2_scsi_queuecommand(struct
- 		orb->request.misc |=
- 			COMMAND_ORB_DIRECTION(SBP2_DIRECTION_TO_MEDIA);
- 
--	if (cmd->use_sg && sbp2_command_orb_map_scatterlist(orb) < 0)
-+	if (scsi_sg_count(cmd) && sbp2_command_orb_map_scatterlist(orb) < 0)
- 		goto fail_mapping;
- 
- 	fw_memcpy_to_be32(&orb->request, &orb->request, sizeof(orb->request));
+> I read a similar thread about two weeks ago ('PL3507 in daisy-chain - 
+> timeouts with disk spinup and "slow" disks'), but my disk breaks during 
+> normal operation, rather than after spin-down, although it is usually 
+> after several hours/days of operation.
 
+Perhaps a heat problem?
+
+> The system is a Dell D800 laptop (TI 7x10 PCI IEEE1394 controller). The 
+> kernel is a vanilla 2.6.21.5 and the only option for sbp2 is 
+> serialize_io=1 (isn't that the default, anyway?).
+
+That's the default.  serialize_io=0 would make matters worse.  There are
+some more options (see "modinfo sbp2" and
+http://lxr.free-electrons.com/source/drivers/ieee1394/sbp2.c?v=2.6.21#100)
+but I'm sure they won't help you.
+
+> The same hard disk (Western Digital 2500JB) was used with another chipset 
+> (Oxford chipset) with no problems at all. Is there a known workaround for 
+> this problem?
+> 
+> 
+> Regards,
+> 
+> Theodoros Kalamatianos
+> 
+> 
+> PS: Has anyone ever attempted to contact Prolific for this - perhaps to 
+> request a firmware update? Should I try it, or will I receive a standard 
+> "Linux not supported" answer?
+> 
+> PS2: How do other OSes deal with this, anyway ?
+
+The FireWire part of the PL3507 behaves badly on other OSs too if it has
+older firmwares on it.
+
+If you have a Windows PC, check the firmware version with Prolific's
+ROMWriter and if necessary and possible, upload the latest firmware.
+http://wiki.linux1394.org/FirmwareDownload
 -- 
 Stefan Richter
--=====-=-=== -=== =----
+-=====-=-=== -=== -====
 http://arcgraph.de/sr/
-
 
 
 
