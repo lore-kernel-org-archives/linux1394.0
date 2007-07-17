@@ -1,47 +1,61 @@
-Message-ID: <469C163F.8080107@s5r6.in-berlin.de>
-Date: Tue, 17 Jul 2007 03:07:11 +0200
+Date: Tue, 17 Jul 2007 02:15:36 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fix memory leak of fw_request instances
+Message-ID: <tkrat.32fbb3d3c7e7bfd6@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] ieee1394: forgotten dereference...
-References: <E1IAAFz-00053t-Tt@ZenIV.linux.org.uk>
-In-Reply-To: <E1IAAFz-00053t-Tt@ZenIV.linux.org.uk>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-For the list to see:  A fix which already went into mainline.
+Found and debugged by Jay Fenlason <fenlason@redhat.com>.
+The bug was especially noticeable with direct I/O over fw-sbp2.
 
-The sysfs attributes vendor_name_kv and model_name_kv will now be
-terminated with \n\0 as intended.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-transaction.c |    4 +++-
+ drivers/firewire/fw-transaction.h |    4 ++++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
 
-Al Viro wrote at LKML:
-> Going through the string and waiting for _pointer_ to become '\0'
-> is not what the authors meant...
-> 
-> Signed-off-by: Al Viro <viro@zeniv.linux.org.uk>
-> ---
->  drivers/ieee1394/nodemgr.c |    2 +-
->  1 files changed, 1 insertions(+), 1 deletions(-)
-> 
-> diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-> index c4d3d41..51a1206 100644
-> --- a/drivers/ieee1394/nodemgr.c
-> +++ b/drivers/ieee1394/nodemgr.c
-> @@ -283,7 +283,7 @@ static ssize_t fw_show_##class##_##td_kv (struct device *dev, struct device_attr
->  	memcpy(buf,							\
->  	       CSR1212_TEXTUAL_DESCRIPTOR_LEAF_DATA(class->td_kv),	\
->  	       len);							\
-> -	while ((buf + len - 1) == '\0')					\
-> +	while (buf[len - 1] == '\0')					\
->  		len--;							\
->  	buf[len++] = '\n';						\
->  	buf[len] = '\0';						\
+Index: linux/drivers/firewire/fw-transaction.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-transaction.c
++++ linux/drivers/firewire/fw-transaction.c
+@@ -611,8 +611,10 @@ fw_send_response(struct fw_card *card, s
+ 	 * check is sufficient to ensure we don't send response to
+ 	 * broadcast packets or posted writes.
+ 	 */
+-	if (request->ack != ACK_PENDING)
++	if (request->ack != ACK_PENDING) {
++		kfree(request);
+ 		return;
++	}
+ 
+ 	if (rcode == RCODE_COMPLETE)
+ 		fw_fill_response(&request->response, request->request_header,
+Index: linux/drivers/firewire/fw-transaction.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-transaction.h
++++ linux/drivers/firewire/fw-transaction.h
+@@ -123,6 +123,10 @@ typedef void (*fw_transaction_callback_t
+ 					  size_t length,
+ 					  void *callback_data);
+ 
++/*
++ * Important note:  The callback must guarantee that either fw_send_response()
++ * or kfree() is called on the @request.
++ */
+ typedef void (*fw_address_callback_t)(struct fw_card *card,
+ 				      struct fw_request *request,
+ 				      int tcode, int destination, int source,
 
 -- 
 Stefan Richter
 -=====-=-=== -=== =---=
 http://arcgraph.de/sr/
+
 
 
 
