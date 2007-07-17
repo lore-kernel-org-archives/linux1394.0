@@ -1,53 +1,47 @@
-Subject: Re: [PATCH] firewire: fix memory leak of fw_request instances
-From: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
-In-Reply-To: <tkrat.32fbb3d3c7e7bfd6@s5r6.in-berlin.de>
-References: <tkrat.32fbb3d3c7e7bfd6@s5r6.in-berlin.de>
-Date: Wed, 18 Jul 2007 09:43:05 -0400
-Message-Id: <1184766185.4542.7.camel@hinata.boston.redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Message-ID: <469C163F.8080107@s5r6.in-berlin.de>
+Date: Tue, 17 Jul 2007 03:07:11 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] ieee1394: forgotten dereference...
+References: <E1IAAFz-00053t-Tt@ZenIV.linux.org.uk>
+In-Reply-To: <E1IAAFz-00053t-Tt@ZenIV.linux.org.uk>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2007-07-17 at 02:15 +0200, Stefan Richter wrote:
-> Found and debugged by Jay Fenlason <fenlason@redhat.com>.
-> The bug was especially noticeable with direct I/O over fw-sbp2.
+For the list to see:  A fix which already went into mainline.
+
+The sysfs attributes vendor_name_kv and model_name_kv will now be
+terminated with \n\0 as intended.
+
+Al Viro wrote at LKML:
+> Going through the string and waiting for _pointer_ to become '\0'
+> is not what the authors meant...
 > 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Signed-off-by: Al Viro <viro@zeniv.linux.org.uk>
 > ---
->  drivers/firewire/fw-transaction.c |    4 +++-
->  drivers/firewire/fw-transaction.h |    4 ++++
->  2 files changed, 7 insertions(+), 1 deletion(-)
+>  drivers/ieee1394/nodemgr.c |    2 +-
+>  1 files changed, 1 insertions(+), 1 deletions(-)
 > 
-> Index: linux/drivers/firewire/fw-transaction.c
-> ===================================================================
-> --- linux.orig/drivers/firewire/fw-transaction.c
-> +++ linux/drivers/firewire/fw-transaction.c
-> @@ -611,8 +611,10 @@ fw_send_response(struct fw_card *card, s
->  	 * check is sufficient to ensure we don't send response to
->  	 * broadcast packets or posted writes.
->  	 */
-> -	if (request->ack != ACK_PENDING)
-> +	if (request->ack != ACK_PENDING) {
-> +		kfree(request);
->  		return;
-> +	}
+> diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
+> index c4d3d41..51a1206 100644
+> --- a/drivers/ieee1394/nodemgr.c
+> +++ b/drivers/ieee1394/nodemgr.c
+> @@ -283,7 +283,7 @@ static ssize_t fw_show_##class##_##td_kv (struct device *dev, struct device_attr
+>  	memcpy(buf,							\
+>  	       CSR1212_TEXTUAL_DESCRIPTOR_LEAF_DATA(class->td_kv),	\
+>  	       len);							\
+> -	while ((buf + len - 1) == '\0')					\
+> +	while (buf[len - 1] == '\0')					\
+>  		len--;							\
+>  	buf[len++] = '\n';						\
+>  	buf[len] = '\0';						\
 
-Yes, that looks right, good catch.
-
-On a related note, I just remembered that we don't handle the posted
-write error interrupt.  I'm still seeing reports of problems where
-fw-sbp2 stalls, and I'm wondering if that could be the problem.  It's
-pretty hard to handle this error case correctly, but just acknowledging
-the interrupt might help, since I think it could stall all physical I/O
-until the event bit is cleared.  The SCSI stack will retry
-automatically, we just need to get the data flowing again.  Hmm...
-
-Signed-off-by: Kristian Høgsberg <krh@redhat.com>
-
-
+-- 
+Stefan Richter
+-=====-=-=== -=== =---=
+http://arcgraph.de/sr/
 
 
 
