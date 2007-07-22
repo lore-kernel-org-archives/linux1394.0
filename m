@@ -1,11 +1,9 @@
-Date: Sun, 22 Jul 2007 03:21:36 +0200 (CEST)
+Date: Sun, 22 Jul 2007 03:16:15 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/2] firewire: fw-sbp2: split logical unit data from target
-	data
-In-Reply-To: <tkrat.cacab9b6c27472d2@s5r6.in-berlin.de>
-Message-ID: <tkrat.bed5112012c3426a@s5r6.in-berlin.de>
+Subject: [PATCH 1/2] firewire: fw-sbp2: use one Scsi_Host for all targets
+In-Reply-To: <tkrat.0067ce07fadea8ae@s5r6.in-berlin.de>
+Message-ID: <tkrat.cacab9b6c27472d2@s5r6.in-berlin.de>
 References: <tkrat.0067ce07fadea8ae@s5r6.in-berlin.de>
-	<tkrat.cacab9b6c27472d2@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -14,759 +12,288 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-struct sbp2_device is replaced by struct sbp2_target and struct
-sbp2_logical_unit.  This prepares support of multiple logical units per
-target.
+This rework prepares support of multiple logical units per target.
+Instead of one instance of struct Scsi_Host per target, only one
+Scsi_Host global to fw-sbp2 is now used.  We could also use one
+Scsi_Host per FireWire host, but that would add more overhead for no
+real benefit.
+
+The following user-visible changes result:
+
+  - The generic device of the Scsi_Host is registered as a platform
+    device.  Hence it and the target devices and logical unit devices
+    will be sitting below /sys/devices/platform/host*/ rather than
+    within the PCI devices tree.
+
+  - In the SCSI stack's H:C:T:L tuple, the H is now constant for all
+    fw-sbp2 devices but the T is unique.  We currently allocate T as
+    stupidly as the H was allocated before:  It is simply increased
+    whenever a target is added.
+
+Neither of these changes should affect userspace, because none of the
+mentioned device properties have been of any interest to userspace
+before.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-
-I duplicated a little bit of code from scsi_scan.c here.  The respective
-SCSI core function has been exported in latest git though.  I will
-refresh the patches against 2.6.23-rcX eventually and use that export
-then.
-
- drivers/firewire/fw-sbp2.c |  358 +++++++++++++++++++------------------
- 1 file changed, 187 insertions(+), 171 deletions(-)
+ drivers/firewire/fw-sbp2.c |  107 ++++++++++++++++++++++---------------
+ 1 file changed, 64 insertions(+), 43 deletions(-)
 
 Index: linux/drivers/firewire/fw-sbp2.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-sbp2.c
 +++ linux/drivers/firewire/fw-sbp2.c
-@@ -69,32 +69,36 @@ typedef void (*scsi_done_fn_t)(struct sc
+@@ -28,6 +28,7 @@
+  * and many others.
+  */
  
- static const char sbp2_driver_name[] = "sbp2";
++#include <linux/err.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+ #include <linux/moduleparam.h>
+@@ -39,6 +40,8 @@
+ #include <linux/string.h>
+ #include <linux/timer.h>
  
--struct sbp2_device {
--	struct kref kref;
--	struct fw_unit *unit;
-+struct sbp2_logical_unit {
-+	struct sbp2_target *tgt;
-+	struct scsi_device *sdev;
++#include <asm/atomic.h>
++
+ #include <scsi/scsi.h>
+ #include <scsi/scsi_cmnd.h>
+ #include <scsi/scsi_dbg.h>
+@@ -71,6 +74,7 @@ struct sbp2_device {
+ 	struct fw_unit *unit;
  	struct fw_address_handler address_handler;
  	struct list_head orb_list;
--	struct scsi_device *sdev;
--	u64 management_agent_address;
++	struct scsi_device *sdev;
+ 	u64 management_agent_address;
  	u64 command_block_agent_address;
--	u32 workarounds;
-+	u16 lun;
- 	int login_id;
--
- 	/*
--	 * We cache these addresses and only update them once we've
--	 * logged in or reconnected to the sbp2 device.  That way, any
--	 * IO to the device will automatically fail and get retried if
--	 * it happens in a window where the device is not ready to
--	 * handle it (e.g. after a bus reset but before we reconnect).
-+	 * The generation is updated once we've logged in or reconnected to the
-+	 * logical unit.  Thus, I/O to the device will automatically fail and
-+	 * get retried if it happens in a window where the device is not ready,
-+	 * e.g. after a bus reset but before we reconnect.
- 	 */
--	int node_id;
--	int address_high;
- 	int generation;
--
- 	int retries;
- 	struct delayed_work work;
- };
- 
-+struct sbp2_target {
-+	struct kref kref;
-+	struct fw_unit *unit;
-+	u64 management_agent_address;
-+	u32 workarounds;
-+	int node_id;
-+	int address_high;
-+	int starget_id;
-+	struct sbp2_logical_unit lu[0];	/* must be last */
-+};
-+
- #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
- #define SBP2_MAX_SECTORS		255	/* Max sectors supported */
- #define SBP2_ORB_TIMEOUT		2000	/* Timeout in ms */
-@@ -222,7 +226,7 @@ struct sbp2_command_orb {
- 	} request;
- 	struct scsi_cmnd *cmd;
- 	scsi_done_fn_t done;
--	struct fw_unit *unit;
-+	struct sbp2_logical_unit *lu;
- 
- 	struct sbp2_pointer page_table[SG_ALL] __attribute__((aligned(8)));
- 	dma_addr_t page_table_bus;
-@@ -290,7 +294,7 @@ sbp2_status_write(struct fw_card *card, 
- 		  unsigned long long offset,
- 		  void *payload, size_t length, void *callback_data)
- {
--	struct sbp2_device *sd = callback_data;
-+	struct sbp2_logical_unit *lu = callback_data;
- 	struct sbp2_orb *orb;
- 	struct sbp2_status status;
- 	size_t header_size;
-@@ -314,7 +318,7 @@ sbp2_status_write(struct fw_card *card, 
- 
- 	/* Lookup the orb corresponding to this status write. */
- 	spin_lock_irqsave(&card->lock, flags);
--	list_for_each_entry(orb, &sd->orb_list, link) {
-+	list_for_each_entry(orb, &lu->orb_list, link) {
- 		if (STATUS_GET_ORB_HIGH(status) == 0 &&
- 		    STATUS_GET_ORB_LOW(status) == orb->request_bus &&
- 		    orb->rcode == RCODE_COMPLETE) {
-@@ -324,7 +328,7 @@ sbp2_status_write(struct fw_card *card, 
- 	}
- 	spin_unlock_irqrestore(&card->lock, flags);
- 
--	if (&orb->link != &sd->orb_list)
-+	if (&orb->link != &lu->orb_list)
- 		orb->callback(orb, &status);
- 	else
- 		fw_error("status write for unknown orb\n");
-@@ -349,11 +353,10 @@ complete_transaction(struct fw_card *car
- }
- 
- static void
--sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
-+sbp2_send_orb(struct sbp2_orb *orb, struct sbp2_logical_unit *lu,
- 	      int node_id, int generation, u64 offset)
- {
--	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	unsigned long flags;
- 
- 	orb->pointer.high = 0;
-@@ -361,7 +364,7 @@ sbp2_send_orb(struct sbp2_orb *orb, stru
- 	fw_memcpy_to_be32(&orb->pointer, &orb->pointer, sizeof(orb->pointer));
- 
- 	spin_lock_irqsave(&device->card->lock, flags);
--	list_add_tail(&orb->link, &sd->orb_list);
-+	list_add_tail(&orb->link, &lu->orb_list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
-@@ -370,10 +373,9 @@ sbp2_send_orb(struct sbp2_orb *orb, stru
- 			complete_transaction, orb);
- }
- 
--static int sbp2_cancel_orbs(struct fw_unit *unit)
-+static int sbp2_cancel_orbs(struct sbp2_logical_unit *lu)
- {
--	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	struct sbp2_orb *orb, *next;
- 	struct list_head list;
- 	unsigned long flags;
-@@ -381,7 +383,7 @@ static int sbp2_cancel_orbs(struct fw_un
- 
- 	INIT_LIST_HEAD(&list);
- 	spin_lock_irqsave(&device->card->lock, flags);
--	list_splice_init(&sd->orb_list, &list);
-+	list_splice_init(&lu->orb_list, &list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
- 	list_for_each_entry_safe(orb, next, &list, link) {
-@@ -408,11 +410,11 @@ complete_management_orb(struct sbp2_orb 
- }
- 
- static int
--sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
--			 int function, int lun, void *response)
-+sbp2_send_management_orb(struct sbp2_logical_unit *lu, int node_id,
-+			 int generation, int function, int lun_or_login_id,
-+			 void *response)
- {
--	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	struct sbp2_management_orb *orb;
- 	int retval = -ENOMEM;
- 
-@@ -432,12 +434,12 @@ sbp2_send_management_orb(struct fw_unit 
- 	orb->request.misc =
- 		MANAGEMENT_ORB_NOTIFY |
- 		MANAGEMENT_ORB_FUNCTION(function) |
--		MANAGEMENT_ORB_LUN(lun);
-+		MANAGEMENT_ORB_LUN(lun_or_login_id);
- 	orb->request.length =
- 		MANAGEMENT_ORB_RESPONSE_LENGTH(sizeof(orb->response));
- 
--	orb->request.status_fifo.high = sd->address_handler.offset >> 32;
--	orb->request.status_fifo.low  = sd->address_handler.offset;
-+	orb->request.status_fifo.high = lu->address_handler.offset >> 32;
-+	orb->request.status_fifo.low  = lu->address_handler.offset;
- 
- 	if (function == SBP2_LOGIN_REQUEST) {
- 		orb->request.misc |=
-@@ -456,14 +458,14 @@ sbp2_send_management_orb(struct fw_unit 
- 	if (dma_mapping_error(orb->base.request_bus))
- 		goto fail_mapping_request;
- 
--	sbp2_send_orb(&orb->base, unit,
--		      node_id, generation, sd->management_agent_address);
-+	sbp2_send_orb(&orb->base, lu, node_id, generation,
-+		      lu->tgt->management_agent_address);
- 
- 	wait_for_completion_timeout(&orb->done,
- 				    msecs_to_jiffies(SBP2_ORB_TIMEOUT));
- 
- 	retval = -EIO;
--	if (sbp2_cancel_orbs(unit) == 0) {
-+	if (sbp2_cancel_orbs(lu) == 0) {
- 		fw_error("orb reply timed out, rcode=0x%02x\n",
- 			 orb->base.rcode);
- 		goto out;
-@@ -508,10 +510,9 @@ complete_agent_reset_write(struct fw_car
- 	kfree(t);
- }
- 
--static int sbp2_agent_reset(struct fw_unit *unit)
-+static int sbp2_agent_reset(struct sbp2_logical_unit *lu)
- {
--	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	struct fw_transaction *t;
- 	static u32 zero;
- 
-@@ -520,131 +521,154 @@ static int sbp2_agent_reset(struct fw_un
- 		return -ENOMEM;
- 
- 	fw_send_request(device->card, t, TCODE_WRITE_QUADLET_REQUEST,
--			sd->node_id, sd->generation, device->max_speed,
--			sd->command_block_agent_address + SBP2_AGENT_RESET,
-+			lu->tgt->node_id, lu->generation, device->max_speed,
-+			lu->command_block_agent_address + SBP2_AGENT_RESET,
- 			&zero, sizeof(zero), complete_agent_reset_write, t);
- 
+ 	u32 workarounds;
+@@ -523,34 +527,34 @@ static int sbp2_agent_reset(struct fw_un
  	return 0;
  }
  
-+/*  FIXME: Loop over logical units */
+-static void sbp2_reconnect(struct work_struct *work);
+-static struct scsi_host_template scsi_driver_template;
+-
  static void release_sbp2_device(struct kref *kref)
  {
--	struct sbp2_device *sd = container_of(kref, struct sbp2_device, kref);
-+	struct sbp2_target *tgt = container_of(kref, struct sbp2_target, kref);
-+	struct sbp2_logical_unit *lu = &tgt->lu[0];
+ 	struct sbp2_device *sd = container_of(kref, struct sbp2_device, kref);
+-	struct Scsi_Host *host =
+-		container_of((void *)sd, struct Scsi_Host, hostdata[0]);
  
--	if (sd->sdev)
--		scsi_remove_device(sd->sdev);
-+	if (lu->sdev)
-+		scsi_remove_device(lu->sdev);
- 
--	sbp2_send_management_orb(sd->unit, sd->node_id, sd->generation,
--				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
--	fw_core_remove_address_handler(&sd->address_handler);
--	fw_notify("removed sbp2 unit %s\n", sd->unit->device.bus_id);
--	put_device(&sd->unit->device);
-+	sbp2_send_management_orb(lu, tgt->node_id, lu->generation,
-+				 SBP2_LOGOUT_REQUEST, lu->login_id, NULL);
-+	fw_core_remove_address_handler(&lu->address_handler);
-+	fw_notify("removed sbp2 unit %s\n", tgt->unit->device.bus_id);
-+	put_device(&tgt->unit->device);
+-	scsi_remove_host(host);
++	if (sd->sdev)
++		scsi_remove_device(sd->sdev);
++
+ 	sbp2_send_management_orb(sd->unit, sd->node_id, sd->generation,
+ 				 SBP2_LOGOUT_REQUEST, sd->login_id, NULL);
+ 	fw_core_remove_address_handler(&sd->address_handler);
+ 	fw_notify("removed sbp2 unit %s\n", sd->unit->device.bus_id);
+ 	put_device(&sd->unit->device);
+-	scsi_host_put(host);
  }
  
- static void sbp2_reconnect(struct work_struct *work);
- 
- static struct Scsi_Host *sbp2_shost;
--static atomic_t sbp2_starget_id = ATOMIC_INIT(-1);
++static void sbp2_reconnect(struct work_struct *work);
 +
-+/* FIXME: Use scsi_scan.c::scsilun_to_int() instead */
-+static int __scsilun_to_int(struct scsi_lun *scsilun)
-+{
-+	int i;
-+	unsigned int lun;
-+
-+	lun = 0;
-+	for (i = 0; i < sizeof(lun); i += 2)
-+		lun = lun | (((scsilun->scsi_lun[i] << 8) |
-+			      scsilun->scsi_lun[i + 1]) << (i * 8));
-+	return lun;
-+}
- 
- static void sbp2_login(struct work_struct *work)
- {
--	struct sbp2_device *sd =
--		container_of(work, struct sbp2_device, work.work);
-+	struct sbp2_logical_unit *lu =
-+		container_of(work, struct sbp2_logical_unit, work.work);
- 	struct scsi_device *sdev;
--	struct fw_unit *unit = sd->unit;
-+	struct fw_unit *unit = lu->tgt->unit;
- 	struct fw_device *device = fw_device(unit->device.parent);
- 	struct sbp2_login_response response;
--	int generation, node_id, local_node_id, lun;
--
--	/* FIXME: Make this work for multi-lun devices. */
--	lun = 0;
-+	int generation, node_id, local_node_id;
-+	struct scsi_lun sam_lun;
- 
- 	generation    = device->card->generation;
- 	node_id       = device->node->node_id;
- 	local_node_id = device->card->local_node->node_id;
- 
--	if (sbp2_send_management_orb(unit, node_id, generation,
--				     SBP2_LOGIN_REQUEST, lun, &response) < 0) {
--		if (sd->retries++ < 5) {
--			schedule_delayed_work(&sd->work, DIV_ROUND_UP(HZ, 5));
-+	if (sbp2_send_management_orb(lu, node_id, generation,
-+				SBP2_LOGIN_REQUEST, lu->lun, &response) < 0) {
-+		if (lu->retries++ < 5) {
-+			schedule_delayed_work(&lu->work, DIV_ROUND_UP(HZ, 5));
- 		} else {
--			fw_error("failed to login to %s\n",
--				 unit->device.bus_id);
--			kref_put(&sd->kref, release_sbp2_device);
-+			fw_error("failed to login to %s LUN %04x\n",
-+				 unit->device.bus_id, lu->lun);
-+			kref_put(&lu->tgt->kref, release_sbp2_device);
- 		}
- 		return;
- 	}
- 
--	sd->generation   = generation;
--	sd->node_id      = node_id;
--	sd->address_high = local_node_id << 16;
-+	lu->generation        = generation;
-+	lu->tgt->node_id      = node_id;
-+	lu->tgt->address_high = local_node_id << 16;
- 
- 	/* Get command block agent offset and login id. */
--	sd->command_block_agent_address =
-+	lu->command_block_agent_address =
- 		((u64) (response.command_block_agent.high & 0xffff) << 32) |
- 		response.command_block_agent.low;
--	sd->login_id = LOGIN_RESPONSE_GET_LOGIN_ID(response);
-+	lu->login_id = LOGIN_RESPONSE_GET_LOGIN_ID(response);
- 
--	fw_notify("logged in to sbp2 unit %s (%d retries)\n",
--		  unit->device.bus_id, sd->retries);
-+	fw_notify("logged in to sbp2 unit %s LUN %04x (%d retries)\n",
-+		  unit->device.bus_id, lu->lun, lu->retries);
- 	fw_notify(" - management_agent_address:    0x%012llx\n",
--		  (unsigned long long) sd->management_agent_address);
-+		  (unsigned long long) lu->tgt->management_agent_address);
- 	fw_notify(" - command_block_agent_address: 0x%012llx\n",
--		  (unsigned long long) sd->command_block_agent_address);
-+		  (unsigned long long) lu->command_block_agent_address);
- 	fw_notify(" - status write address:        0x%012llx\n",
--		  (unsigned long long) sd->address_handler.offset);
-+		  (unsigned long long) lu->address_handler.offset);
- 
- #if 0
- 	/* FIXME: The linux1394 sbp2 does this last step. */
- 	sbp2_set_busy_timeout(scsi_id);
- #endif
- 
--	PREPARE_DELAYED_WORK(&sd->work, sbp2_reconnect);
--	sbp2_agent_reset(unit);
-+	PREPARE_DELAYED_WORK(&lu->work, sbp2_reconnect);
-+	sbp2_agent_reset(lu);
- 
--	sdev = __scsi_add_device(sbp2_shost, 0,
--				 atomic_inc_return(&sbp2_starget_id), lun, sd);
-+	memset(&sam_lun, 0, sizeof(sam_lun));
-+	sam_lun.scsi_lun[0] = (lu->lun >> 8) & 0xff;
-+	sam_lun.scsi_lun[1] = lu->lun & 0xff;
-+
-+	sdev = __scsi_add_device(sbp2_shost, 0, lu->tgt->starget_id,
-+				 __scsilun_to_int(&sam_lun), lu);
- 	if (IS_ERR(sdev)) {
--		sbp2_send_management_orb(unit, sd->node_id, sd->generation,
--					 SBP2_LOGOUT_REQUEST, sd->login_id,
-+		sbp2_send_management_orb(lu, lu->tgt->node_id, lu->generation,
-+					 SBP2_LOGOUT_REQUEST, lu->login_id,
- 					 NULL);
- 		/*
- 		 * Set this back to sbp2_login so we fall back and
- 		 * retry login on bus reset.
- 		 */
--		PREPARE_DELAYED_WORK(&sd->work, sbp2_login);
-+		PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
- 	} else {
--		sd->sdev = sdev;
-+		lu->sdev = sdev;
- 		scsi_device_put(sdev);
- 	}
--	kref_put(&sd->kref, release_sbp2_device);
-+	kref_put(&lu->tgt->kref, release_sbp2_device);
- }
- 
++static struct Scsi_Host *sbp2_shost;
 +static atomic_t sbp2_starget_id = ATOMIC_INIT(-1);
 +
- /* FIXME: Loop over luns here. */
+ static void sbp2_login(struct work_struct *work)
+ {
+ 	struct sbp2_device *sd =
+ 		container_of(work, struct sbp2_device, work.work);
+-	struct Scsi_Host *host =
+-		container_of((void *)sd, struct Scsi_Host, hostdata[0]);
++	struct scsi_device *sdev;
+ 	struct fw_unit *unit = sd->unit;
+ 	struct fw_device *device = fw_device(unit->device.parent);
+ 	struct sbp2_login_response response;
+-	int generation, node_id, local_node_id, lun, retval;
++	int generation, node_id, local_node_id, lun;
+ 
+ 	/* FIXME: Make this work for multi-lun devices. */
+ 	lun = 0;
+@@ -598,10 +602,9 @@ static void sbp2_login(struct work_struc
+ 	PREPARE_DELAYED_WORK(&sd->work, sbp2_reconnect);
+ 	sbp2_agent_reset(unit);
+ 
+-	/* FIXME: Loop over luns here. */
+-	lun = 0;
+-	retval = scsi_add_device(host, 0, 0, lun);
+-	if (retval < 0) {
++	sdev = __scsi_add_device(sbp2_shost, 0,
++				 atomic_inc_return(&sbp2_starget_id), lun, sd);
++	if (IS_ERR(sdev)) {
+ 		sbp2_send_management_orb(unit, sd->node_id, sd->generation,
+ 					 SBP2_LOGOUT_REQUEST, sd->login_id,
+ 					 NULL);
+@@ -610,26 +613,28 @@ static void sbp2_login(struct work_struc
+ 		 * retry login on bus reset.
+ 		 */
+ 		PREPARE_DELAYED_WORK(&sd->work, sbp2_login);
++	} else {
++		sd->sdev = sdev;
++		scsi_device_put(sdev);
+ 	}
+ 	kref_put(&sd->kref, release_sbp2_device);
+ }
+ 
++/* FIXME: Loop over luns here. */
  static int sbp2_probe(struct device *dev)
  {
  	struct fw_unit *unit = fw_unit(dev);
  	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd;
-+	struct sbp2_target *tgt;
-+	struct sbp2_logical_unit *lu;
+ 	struct sbp2_device *sd;
  	struct fw_csr_iterator ci;
- 	int i, key, value, error;
+-	struct Scsi_Host *host;
+-	int i, key, value, err;
++	int i, key, value, error;
  	u32 model, firmware_revision;
  
- 	error = -ENOMEM;
--	sd = kzalloc(sizeof(*sd), GFP_KERNEL);
--	if (!sd)
-+	tgt = kzalloc(sizeof(*tgt) + sizeof(*lu), GFP_KERNEL);
-+	if (!tgt)
+-	err = -ENOMEM;
+-	host = scsi_host_alloc(&scsi_driver_template, sizeof(*sd));
+-	if (host == NULL)
++	error = -ENOMEM;
++	sd = kzalloc(sizeof(*sd), GFP_KERNEL);
++	if (!sd)
  		goto fail;
  
--	unit->device.driver_data = sd;
--	sd->unit = unit;
--	INIT_LIST_HEAD(&sd->orb_list);
--	kref_init(&sd->kref);
+-	sd = (struct sbp2_device *) host->hostdata;
+ 	unit->device.driver_data = sd;
+ 	sd->unit = unit;
+ 	INIT_LIST_HEAD(&sd->orb_list);
+@@ -639,17 +644,13 @@ static int sbp2_probe(struct device *dev
+ 	sd->address_handler.address_callback = sbp2_status_write;
+ 	sd->address_handler.callback_data = sd;
+ 
+-	err = fw_core_add_address_handler(&sd->address_handler,
+-					  &fw_high_memory_region);
+-	if (err < 0)
+-		goto fail_host;
 -
--	sd->address_handler.length = 0x100;
--	sd->address_handler.address_callback = sbp2_status_write;
--	sd->address_handler.callback_data = sd;
-+	unit->device.driver_data = tgt;
-+	tgt->unit = unit;
-+	kref_init(&tgt->kref);
-+	tgt->starget_id = atomic_inc_return(&sbp2_starget_id);
-+
-+	lu = &tgt->lu[0];
-+	lu->tgt = tgt;
-+	lu->lun = 0;
-+	INIT_LIST_HEAD(&lu->orb_list);
-+	lu->address_handler.length = 0x100;
-+	lu->address_handler.address_callback = sbp2_status_write;
-+	lu->address_handler.callback_data = lu;
+-	err = fw_device_enable_phys_dma(device);
+-	if (err < 0)
+-		goto fail_address_handler;
++	error = fw_core_add_address_handler(&sd->address_handler,
++					    &fw_high_memory_region);
++	if (error < 0)
++		goto fail_alloc;
  
--	error = fw_core_add_address_handler(&sd->address_handler,
-+	error = fw_core_add_address_handler(&lu->address_handler,
- 					    &fw_high_memory_region);
- 	if (error < 0)
- 		goto fail_alloc;
-@@ -664,7 +688,7 @@ static int sbp2_probe(struct device *dev
- 	while (fw_csr_iterator_next(&ci, &key, &value)) {
- 		switch (key) {
- 		case CSR_DEPENDENT_INFO | CSR_OFFSET:
--			sd->management_agent_address =
-+			tgt->management_agent_address =
- 				0xfffff0000000ULL + 4 * value;
- 			break;
- 		case SBP2_FIRMWARE_REVISION:
-@@ -683,33 +707,32 @@ static int sbp2_probe(struct device *dev
- 		if (sbp2_workarounds_table[i].model != model &&
- 		    sbp2_workarounds_table[i].model != ~0)
- 			continue;
--		sd->workarounds |= sbp2_workarounds_table[i].workarounds;
-+		tgt->workarounds |= sbp2_workarounds_table[i].workarounds;
- 		break;
- 	}
- 
--	if (sd->workarounds)
-+	if (tgt->workarounds)
- 		fw_notify("Workarounds for node %s: 0x%x "
- 			  "(firmware_revision 0x%06x, model_id 0x%06x)\n",
- 			  unit->device.bus_id,
--			  sd->workarounds, firmware_revision, model);
-+			  tgt->workarounds, firmware_revision, model);
- 
- 	get_device(&unit->device);
+-	err = scsi_add_host(host, &unit->device);
+-	if (err < 0)
++	error = fw_device_enable_phys_dma(device);
++	if (error < 0)
+ 		goto fail_address_handler;
  
  	/*
--	 * We schedule work to do the login so we can easily
--	 * reschedule retries. Always get the ref before scheduling
--	 * work.
-+	 * We schedule work to do the login so we can easily reschedule retries.
-+	 * Always get the ref when scheduling work.
- 	 */
--	INIT_DELAYED_WORK(&sd->work, sbp2_login);
--	if (schedule_delayed_work(&sd->work, 0))
--		kref_get(&sd->kref);
-+	INIT_DELAYED_WORK(&lu->work, sbp2_login);
-+	if (schedule_delayed_work(&lu->work, 0))
-+		kref_get(&tgt->kref);
- 
- 	return 0;
+@@ -707,10 +708,10 @@ static int sbp2_probe(struct device *dev
  
   fail_address_handler:
--	fw_core_remove_address_handler(&sd->address_handler);
-+	fw_core_remove_address_handler(&lu->address_handler);
-  fail_alloc:
--	kfree(sd);
-+	kfree(tgt);
+ 	fw_core_remove_address_handler(&sd->address_handler);
+- fail_host:
+-	scsi_host_put(host);
++ fail_alloc:
++	kfree(sd);
   fail:
- 	return error;
+-	return err;
++	return error;
  }
-@@ -717,18 +740,18 @@ static int sbp2_probe(struct device *dev
+ 
  static int sbp2_remove(struct device *dev)
- {
- 	struct fw_unit *unit = fw_unit(dev);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct sbp2_target *tgt = unit->device.driver_data;
+@@ -893,8 +894,7 @@ complete_command_orb(struct sbp2_orb *ba
  
--	kref_put(&sd->kref, release_sbp2_device);
-+	kref_put(&tgt->kref, release_sbp2_device);
- 
- 	return 0;
- }
- 
- static void sbp2_reconnect(struct work_struct *work)
+ static int sbp2_command_orb_map_scatterlist(struct sbp2_command_orb *orb)
  {
 -	struct sbp2_device *sd =
--		container_of(work, struct sbp2_device, work.work);
--	struct fw_unit *unit = sd->unit;
-+	struct sbp2_logical_unit *lu =
-+		container_of(work, struct sbp2_logical_unit, work.work);
-+	struct fw_unit *unit = lu->tgt->unit;
+-		(struct sbp2_device *)orb->cmd->device->host->hostdata;
++	struct sbp2_device *sd = orb->cmd->device->hostdata;
+ 	struct fw_unit *unit = sd->unit;
  	struct fw_device *device = fw_device(unit->device.parent);
- 	int generation, node_id, local_node_id;
- 
-@@ -736,40 +759,42 @@ static void sbp2_reconnect(struct work_s
- 	node_id       = device->node->node_id;
- 	local_node_id = device->card->local_node->node_id;
- 
--	if (sbp2_send_management_orb(unit, node_id, generation,
-+	if (sbp2_send_management_orb(lu, node_id, generation,
- 				     SBP2_RECONNECT_REQUEST,
--				     sd->login_id, NULL) < 0) {
--		if (sd->retries++ >= 5) {
-+				     lu->login_id, NULL) < 0) {
-+		if (lu->retries++ >= 5) {
- 			fw_error("failed to reconnect to %s\n",
- 				 unit->device.bus_id);
- 			/* Fall back and try to log in again. */
--			sd->retries = 0;
--			PREPARE_DELAYED_WORK(&sd->work, sbp2_login);
-+			lu->retries = 0;
-+			PREPARE_DELAYED_WORK(&lu->work, sbp2_login);
- 		}
--		schedule_delayed_work(&sd->work, DIV_ROUND_UP(HZ, 5));
-+		schedule_delayed_work(&lu->work, DIV_ROUND_UP(HZ, 5));
- 		return;
- 	}
- 
--	sd->generation   = generation;
--	sd->node_id      = node_id;
--	sd->address_high = local_node_id << 16;
--
--	fw_notify("reconnected to unit %s (%d retries)\n",
--		  unit->device.bus_id, sd->retries);
--	sbp2_agent_reset(unit);
--	sbp2_cancel_orbs(unit);
--	kref_put(&sd->kref, release_sbp2_device);
-+	lu->generation        = generation;
-+	lu->tgt->node_id      = node_id;
-+	lu->tgt->address_high = local_node_id << 16;
-+
-+	fw_notify("reconnected to unit %s LUN %04x (%d retries)\n",
-+		  unit->device.bus_id, lu->lun, lu->retries);
-+	sbp2_agent_reset(lu);
-+	sbp2_cancel_orbs(lu);
-+	kref_put(&lu->tgt->kref, release_sbp2_device);
- }
- 
-+/*  FIXME: Loop over logical units */
- static void sbp2_update(struct fw_unit *unit)
- {
- 	struct fw_device *device = fw_device(unit->device.parent);
--	struct sbp2_device *sd = unit->device.driver_data;
-+	struct sbp2_target *tgt = unit->device.driver_data;
-+	struct sbp2_logical_unit *lu = &tgt->lu[0];
- 
--	sd->retries = 0;
-+	lu->retries = 0;
- 	fw_device_enable_phys_dma(device);
--	if (schedule_delayed_work(&sd->work, 0))
--		kref_get(&sd->kref);
-+	if (schedule_delayed_work(&lu->work, 0))
-+		kref_get(&tgt->kref);
- }
- 
- #define SBP2_UNIT_SPEC_ID_ENTRY	0x0000609e
-@@ -839,14 +864,13 @@ complete_command_orb(struct sbp2_orb *ba
- {
- 	struct sbp2_command_orb *orb =
- 		container_of(base_orb, struct sbp2_command_orb, base);
--	struct fw_unit *unit = orb->unit;
--	struct fw_device *device = fw_device(unit->device.parent);
-+	struct fw_device *device = fw_device(orb->lu->tgt->unit->device.parent);
  	struct scatterlist *sg;
- 	int result;
- 
- 	if (status != NULL) {
- 		if (STATUS_GET_DEAD(*status))
--			sbp2_agent_reset(unit);
-+			sbp2_agent_reset(orb->lu);
- 
- 		switch (STATUS_GET_RESPONSE(*status)) {
- 		case SBP2_STATUS_REQUEST_COMPLETE:
-@@ -892,11 +916,10 @@ complete_command_orb(struct sbp2_orb *ba
- 	kfree(orb);
- }
- 
--static int sbp2_command_orb_map_scatterlist(struct sbp2_command_orb *orb)
-+static int
-+sbp2_map_scatterlist(struct sbp2_command_orb *orb, struct fw_device *device,
-+		     struct sbp2_logical_unit *lu)
- {
--	struct sbp2_device *sd = orb->cmd->device->hostdata;
--	struct fw_unit *unit = sd->unit;
--	struct fw_device *device = fw_device(unit->device.parent);
- 	struct scatterlist *sg;
- 	int sg_len, l, i, j, count;
- 	dma_addr_t sg_addr;
-@@ -915,10 +938,9 @@ static int sbp2_command_orb_map_scatterl
- 	 * tables.
- 	 */
- 	if (count == 1 && sg_dma_len(sg) < SBP2_MAX_SG_ELEMENT_LENGTH) {
--		orb->request.data_descriptor.high = sd->address_high;
-+		orb->request.data_descriptor.high = lu->tgt->address_high;
- 		orb->request.data_descriptor.low  = sg_dma_address(sg);
--		orb->request.misc |=
--			COMMAND_ORB_DATA_SIZE(sg_dma_len(sg));
-+		orb->request.misc |= COMMAND_ORB_DATA_SIZE(sg_dma_len(sg));
- 		return 0;
- 	}
- 
-@@ -962,7 +984,7 @@ static int sbp2_command_orb_map_scatterl
- 	 * initiator (i.e. us), but data_descriptor can refer to data
- 	 * on other nodes so we need to put our ID in descriptor.high.
- 	 */
--	orb->request.data_descriptor.high = sd->address_high;
-+	orb->request.data_descriptor.high = lu->tgt->address_high;
- 	orb->request.data_descriptor.low  = orb->page_table_bus;
- 	orb->request.misc |=
- 		COMMAND_ORB_PAGE_TABLE_PRESENT |
-@@ -981,9 +1003,8 @@ static int sbp2_command_orb_map_scatterl
+@@ -981,8 +981,7 @@ static int sbp2_command_orb_map_scatterl
  
  static int sbp2_scsi_queuecommand(struct scsi_cmnd *cmd, scsi_done_fn_t done)
  {
--	struct sbp2_device *sd = cmd->device->hostdata;
--	struct fw_unit *unit = sd->unit;
--	struct fw_device *device = fw_device(unit->device.parent);
-+	struct sbp2_logical_unit *lu = cmd->device->hostdata;
-+	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
+-	struct sbp2_device *sd =
+-		(struct sbp2_device *)cmd->device->host->hostdata;
++	struct sbp2_device *sd = cmd->device->hostdata;
+ 	struct fw_unit *unit = sd->unit;
+ 	struct fw_device *device = fw_device(unit->device.parent);
  	struct sbp2_command_orb *orb;
- 	unsigned max_payload;
- 
-@@ -1007,7 +1028,7 @@ static int sbp2_scsi_queuecommand(struct
- 	/* Initialize rcode to something not RCODE_COMPLETE. */
- 	orb->base.rcode = -1;
- 
--	orb->unit = unit;
-+	orb->lu   = lu;
- 	orb->done = done;
- 	orb->cmd  = cmd;
- 
-@@ -1033,7 +1054,7 @@ static int sbp2_scsi_queuecommand(struct
- 		orb->request.misc |=
- 			COMMAND_ORB_DIRECTION(SBP2_DIRECTION_TO_MEDIA);
- 
--	if (cmd->use_sg && sbp2_command_orb_map_scatterlist(orb) < 0)
-+	if (cmd->use_sg && sbp2_map_scatterlist(orb, device, lu) < 0)
- 		goto fail_mapping;
- 
- 	fw_memcpy_to_be32(&orb->request, &orb->request, sizeof(orb->request));
-@@ -1049,8 +1070,8 @@ static int sbp2_scsi_queuecommand(struct
- 	if (dma_mapping_error(orb->base.request_bus))
- 		goto fail_mapping;
- 
--	sbp2_send_orb(&orb->base, unit, sd->node_id, sd->generation,
--		      sd->command_block_agent_address + SBP2_ORB_POINTER);
-+	sbp2_send_orb(&orb->base, lu, lu->tgt->node_id, lu->generation,
-+		      lu->command_block_agent_address + SBP2_ORB_POINTER);
- 
- 	return 0;
- 
-@@ -1062,32 +1083,31 @@ static int sbp2_scsi_queuecommand(struct
+@@ -1063,7 +1062,7 @@ static int sbp2_scsi_queuecommand(struct
  
  static int sbp2_scsi_slave_alloc(struct scsi_device *sdev)
  {
--	struct sbp2_device *sd = sdev->hostdata;
-+	u32 workarounds =
-+		((struct sbp2_logical_unit *)sdev->hostdata)->tgt->workarounds;
+-	struct sbp2_device *sd = (struct sbp2_device *)sdev->host->hostdata;
++	struct sbp2_device *sd = sdev->hostdata;
  
  	sdev->allow_restart = 1;
  
--	if (sd->workarounds & SBP2_WORKAROUND_INQUIRY_36)
-+	if (workarounds & SBP2_WORKAROUND_INQUIRY_36)
- 		sdev->inquiry_len = 36;
- 	return 0;
- }
+@@ -1074,7 +1073,7 @@ static int sbp2_scsi_slave_alloc(struct 
  
  static int sbp2_scsi_slave_configure(struct scsi_device *sdev)
  {
--	struct sbp2_device *sd = sdev->hostdata;
--	struct fw_unit *unit = sd->unit;
-+	u32 workarounds =
-+		((struct sbp2_logical_unit *)sdev->hostdata)->tgt->workarounds;
+-	struct sbp2_device *sd = (struct sbp2_device *)sdev->host->hostdata;
++	struct sbp2_device *sd = sdev->hostdata;
+ 	struct fw_unit *unit = sd->unit;
  
  	sdev->use_10_for_rw = 1;
- 
- 	if (sdev->type == TYPE_ROM)
- 		sdev->use_10_for_ms = 1;
- 	if (sdev->type == TYPE_DISK &&
--	    sd->workarounds & SBP2_WORKAROUND_MODE_SENSE_8)
-+	    workarounds & SBP2_WORKAROUND_MODE_SENSE_8)
- 		sdev->skip_ms_page_8 = 1;
--	if (sd->workarounds & SBP2_WORKAROUND_FIX_CAPACITY) {
--		fw_notify("setting fix_capacity for %s\n", unit->device.bus_id);
-+	if (workarounds & SBP2_WORKAROUND_FIX_CAPACITY)
- 		sdev->fix_capacity = 1;
--	}
--	if (sd->workarounds & SBP2_WORKAROUND_128K_MAX_TRANS)
-+	if (workarounds & SBP2_WORKAROUND_128K_MAX_TRANS)
- 		blk_queue_max_sectors(sdev->request_queue, 128 * 1024 / 512);
- 	return 0;
- }
-@@ -1098,12 +1118,11 @@ static int sbp2_scsi_slave_configure(str
+@@ -1099,8 +1098,7 @@ static int sbp2_scsi_slave_configure(str
   */
  static int sbp2_scsi_abort(struct scsi_cmnd *cmd)
  {
--	struct sbp2_device *sd = cmd->device->hostdata;
--	struct fw_unit *unit = sd->unit;
-+	struct sbp2_logical_unit *lu = cmd->device->hostdata;
+-	struct sbp2_device *sd =
+-		(struct sbp2_device *)cmd->device->host->hostdata;
++	struct sbp2_device *sd = cmd->device->hostdata;
+ 	struct fw_unit *unit = sd->unit;
  
  	fw_notify("sbp2_scsi_abort\n");
--	sbp2_agent_reset(unit);
--	sbp2_cancel_orbs(unit);
-+	sbp2_agent_reset(lu);
-+	sbp2_cancel_orbs(lu);
- 
- 	return SUCCESS;
- }
-@@ -1120,17 +1139,17 @@ sbp2_sysfs_ieee1394_id_show(struct devic
- 			    char *buf)
- {
- 	struct scsi_device *sdev = to_scsi_device(dev);
--	struct sbp2_device *sd;
-+	struct sbp2_logical_unit *lu;
- 	struct fw_unit *unit;
- 	struct fw_device *device;
- 	u32 directory_id;
- 	struct fw_csr_iterator ci;
--	int key, value, lun;
-+	int key, value;
+@@ -1131,7 +1129,7 @@ sbp2_sysfs_ieee1394_id_show(struct devic
  
  	if (!sdev)
  		return 0;
--	sd = sdev->hostdata;
--	unit = sd->unit;
-+	lu = sdev->hostdata;
-+	unit = lu->tgt->unit;
+-	sd = (struct sbp2_device *)sdev->host->hostdata;
++	sd = sdev->hostdata;
+ 	unit = sd->unit;
  	device = fw_device(unit->device.parent);
  
- 	/* implicit directory ID */
-@@ -1145,12 +1164,9 @@ sbp2_sysfs_ieee1394_id_show(struct devic
- 			break;
- 		}
+@@ -1190,12 +1188,35 @@ MODULE_ALIAS("sbp2");
  
--	/* FIXME: Make this work for multi-lun devices. */
--	lun = 0;
--
- 	return sprintf(buf, "%08x%08x:%06x:%04x\n",
- 			device->config_rom[3], device->config_rom[4],
--			directory_id, lun);
-+			directory_id, lu->lun);
+ static int __init sbp2_init(void)
+ {
+-	return driver_register(&sbp2_driver.driver);
++	int error = -ENOMEM;
++
++	sbp2_shost = scsi_host_alloc(&scsi_driver_template, 0);
++	if (!sbp2_shost)
++		goto fail;
++
++	error = scsi_add_host(sbp2_shost, NULL);
++	if (error)
++		goto fail_shost_allocated;
++
++	error = driver_register(&sbp2_driver.driver);
++	if (error)
++		goto fail_shost_added;
++
++	return 0;
++
++ fail_shost_added:
++	scsi_remove_host(sbp2_shost);
++ fail_shost_allocated:
++	scsi_host_put(sbp2_shost);
++ fail:
++	return error;
  }
  
- static DEVICE_ATTR(ieee1394_id, S_IRUGO, sbp2_sysfs_ieee1394_id_show, NULL);
+ static void __exit sbp2_cleanup(void)
+ {
+ 	driver_unregister(&sbp2_driver.driver);
++	scsi_remove_host(sbp2_shost);
++	scsi_host_put(sbp2_shost);
+ }
+ 
+ module_init(sbp2_init);
 
 -- 
 Stefan Richter
