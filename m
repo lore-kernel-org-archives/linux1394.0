@@ -1,39 +1,52 @@
-Date: Mon, 23 Jul 2007 10:45:06 +0200
-From: Manuel Lauss <mano@roarinelk.homelinux.net>
+From: Andreas Messer <andreas.messer@stud-mail.uni-wuerzburg.de>
 Subject: Re: [BUG] firewire: mass-storage i/o-problems
-Message-ID: <20070723084505.GB349@roarinelk.homelinux.net>
+Date: Mon, 23 Jul 2007 10:07:49 +0200
 References: <200707222332.12270.andreas.messer@stud-mail.uni-wuerzburg.de>
 	<46A3E973.6090701@s5r6.in-berlin.de>
-	<20070723063741.GA32240@roarinelk.homelinux.net>
-	<46A45B65.9000704@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <46A45B65.9000704@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+In-Reply-To: <46A3E973.6090701@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200707231007.50565.andreas.messer@stud-mail.uni-wuerzburg.de>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Andreas Messer <andreas.messer@stud-mail.uni-wuerzburg.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Manuel Lauss <mano@roarinelk.homelinux.net>, linux-kernel@vger.kernel.org
 
-Hi,
+On Monday, 23. Juli 2007 01:34 Stefan Richter wrote:
+> (quoting in full for linux1394-devel, Cc added)
+>
+> Andreas Messer wrote at LKML:
+> > Hello,
+> >
+> > I tried the new firewire stack with a external harddisc and a external
+> > dvd writer and get massive i/o problems. Here is the kernel output for
+> > the harddisc. Please cc me for further questions. I hope its not too much
+> > output for lkml email.
 
-On Mon, Jul 23, 2007 at 09:40:21AM +0200, Stefan Richter wrote:
-> Manuel Lauss wrote:
-> > I too experience these bugs with the new fw stack; this time with a TI
-> > OHCI-1394a combo chip in 2 different laptops and a Via 1394 pci addon card.
-> > The target is a an external hd enclosure with an Oxford Semi chip.
-> 
-> Thanks for the info.  Then there is definitely a driver problem.  It is
-> essential that I (and Kristian) find a way to reproduce it.
+< bugreport snipped>
+>
+> Are you sure the FireWire controller is from VIA?  Check with lscpi.
+> The NVidia nForce2 chipset has an own FireWire controller, and that one
+> is only "supported" by a gross hack in ohci1394 and at the moment
+> unsupported in firewire-ohci.  There is even a bug report in Red Hat's
+> bugzilla where fw-ohci hung up when trying to initialize an nForce2 chip.
 
-I noticed the failures start when there are 2 concurrent disk accesses
-(copy something from fw disk on shell 1 and it runs fine; start to
-copy something TO the fw disk on shell 2 and a "management write failed"
-error appears after 1-2 sec. with the orb timeout after a looong time)
-I didn't investigate it further and switched back to the old stack.
+The first System, where harddisc don't work at all with the new stack: 
+Nvidia NForce2 Ultra Chipset; 1GB RAM; XP-M 2600; FW-Controller is
+PCI addon card; lspci says Via
+Vanilla Kernel 2.6.22, apic, Preempt, Dynamic Tics. hmm something else 
+interesting?
 
-Thanks,
-	Manuel Lauss
+> > On another PC same problem, but replugging one or two times get the thing
+> > working.
+>
+> Which controller does this other PC have?
+
+Second System, here replugging helped, testet with harddisc and external
+dvd-rw drive:
+Nvidia Nforce2 (no Ultra!) Chipset; 1GB Ram XP-M 2500@2600; Same FW Controller
+Kernel almost the same (maybe different device drivers)
 
 
 
