@@ -1,42 +1,39 @@
-From: Andreas Micklei <andreas.micklei@ivistar.de>
+Date: Mon, 23 Jul 2007 10:45:06 +0200
+From: Manuel Lauss <mano@roarinelk.homelinux.net>
 Subject: Re: [BUG] firewire: mass-storage i/o-problems
-Date: Mon, 23 Jul 2007 11:58:09 +0200
+Message-ID: <20070723084505.GB349@roarinelk.homelinux.net>
 References: <200707222332.12270.andreas.messer@stud-mail.uni-wuerzburg.de>
 	<46A3E973.6090701@s5r6.in-berlin.de>
-	<200707231007.50565.andreas.messer@stud-mail.uni-wuerzburg.de>
-In-Reply-To: <200707231007.50565.andreas.messer@stud-mail.uni-wuerzburg.de>
-MIME-Version: 1.0
-Message-Id: <200707231158.10585.andreas.micklei@ivistar.de>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+	<20070723063741.GA32240@roarinelk.homelinux.net>
+	<46A45B65.9000704@s5r6.in-berlin.de>
+Mime-Version: 1.0
+In-Reply-To: <46A45B65.9000704@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Andreas Messer <andreas.messer@stud-mail.uni-wuerzburg.de>, Manuel Lauss <mano@roarinelk.homelinux.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Andreas Messer <andreas.messer@stud-mail.uni-wuerzburg.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Am Montag, 23. Juli 2007 schrieb Andreas Messer:
-> The first System, where harddisc don't work at all with the new stack:
-> Nvidia NForce2 Ultra Chipset; 1GB RAM; XP-M 2600; FW-Controller is
-> PCI addon card; lspci says Via
+Hi,
 
-Additional note: On the machine where my iPod 3G corruption occure I have a 
-VIA K8T800 chipset, but I have also an Athlon (Athlon64 3200+) and a VIA 
-IEEE1394 host controller.
+On Mon, Jul 23, 2007 at 09:40:21AM +0200, Stefan Richter wrote:
+> Manuel Lauss wrote:
+> > I too experience these bugs with the new fw stack; this time with a TI
+> > OHCI-1394a combo chip in 2 different laptops and a Via 1394 pci addon card.
+> > The target is a an external hd enclosure with an Oxford Semi chip.
+> 
+> Thanks for the info.  Then there is definitely a driver problem.  It is
+> essential that I (and Kristian) find a way to reproduce it.
 
-regards,
-Andreas Micklei
+I noticed the failures start when there are 2 concurrent disk accesses
+(copy something from fw disk on shell 1 and it runs fine; start to
+copy something TO the fw disk on shell 2 and a "management write failed"
+error appears after 1-2 sec. with the orb timeout after a looong time)
+I didn't investigate it further and switched back to the old stack.
 
--- 
-Andreas Micklei
-IVISTAR Kommunikationssysteme AG
-Ehrenbergstr. 19 / 10245 Berlin, Germany
-http://www.ivistar.de
-
-Handelsregister: Berlin Charlottenburg HRB 75173
-Umsatzsteuer-ID: DE207795030
-Vorstand: Dr.-Ing. Dirk Elias
-Aufsichtsratsvorsitz: Dipl.-Betriebsw. Frank Bindel
+Thanks,
+	Manuel Lauss
 
 
 
