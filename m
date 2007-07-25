@@ -1,63 +1,99 @@
-From: Dan Dennedy <dan@dennedy.org>
-Subject: Re: dvgrab doesn't work on Debian since Linux 2.6.22
-Date: Wed, 25 Jul 2007 14:55:29 -0700
-References: <200707252320.36169.schanzi_@gmx.de>
-In-Reply-To: <200707252320.36169.schanzi_@gmx.de>
+Date: Wed, 25 Jul 2007 19:18:08 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-ohci: dma_free_coherent needs IRQs enabled
+In-Reply-To: <46A729FC.50407@s5r6.in-berlin.de>
+Message-ID: <tkrat.200213f9c462cc8e@s5r6.in-berlin.de>
+References: <200707241429.05615.david-b@pacbell.net>
+	<46A729FC.50407@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200707251455.29457.dan@dennedy.org>
-Content-Type: text/plain;
-  charset="utf-8"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Erik Schanze <eriks@debian.org>
-Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, 432614@bugs.debian.org, 432614-forwarded@bugs.debian.org, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, David Brownell <david-b@pacbell.net>, Linux Kernel list <linux-kernel@vger.kernel.org>, Russell King <rmk@arm.linux.org.uk>, David Miller <davem@davemloft.net>
 
-On Wednesday 25 July 2007 2:20:35 pm Erik Schanze wrote:
-> Hi Dan,
->
-> [Please keep 432614-forwarded@bugs.debian.org in CC.]
->
-> I'm the Debain Maintainer for dvgrab.
-> I have received a bugreport for it. Running dvgrab on
-> kernel 2.6.21 works with this warning in syslog:
-> " kernel: raw1394: WARNING - Program "dvgrab" uses unsupported
->      isochronous request types which will be removed in a next kernel
->      release
->   kernel: raw1394: Update your software to use libraw1394's newer
->      interface"
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |   24 +++++++++++++++---------
+ 1 file changed, 15 insertions(+), 9 deletions(-)
 
-Well, then that's a really old version of dvgrab. v2.0 has been out for over 
-two years and has stopped using that API. Tell the user to upgrade and stop 
-offering a version of dvgrab in your repo that also offers kernel 2.6.21.
-
-BTW, a 3.0 will be out soon.
-
-> Now kernel 2.6.22 is in Debian and the kernel team has disabled
-> CONFIG_IEEE1394, thus rendering dvgrab utterly useless with that
-> kernel. It will give:
-> "raw1394 - failed to get handle: No such file or directory.".
-
-I recommend that users stop using distributions that exclusively include a 
-replacement subsystem that is known to break or be incomplete on the majority 
-of the applications for the majority of the users of that subsystem!!
-
-Please open a bug with the Debian kernel team. The firewire subsystem, while 
-nice progress so far, is too imature; there is nothing dvgrab can do to 
-rectify that.
-
-> What could I do to get dvgrab working again? There is a new
-> module /lib/modules/2.6.22-1-686/kernel/drivers/firewire/firewire-ohci.ko.
-> But I have no idea how it works with dvgrab.
->
-> Could you please enlighten me?
-
-I have read some messages from people that says it works, but on my system, 
-the isochronous functions of the firewire subsystem do not work at all. I am 
-sorry I am not able to help you. 
+Index: linux/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -907,6 +907,8 @@ static void bus_reset_tasklet(unsigned l
+ 	int self_id_count, i, j, reg;
+ 	int generation, new_generation;
+ 	unsigned long flags;
++	void *free_rom = NULL;
++	dma_addr_t free_rom_bus = 0;
+ 
+ 	reg = reg_read(ohci, OHCI1394_NodeID);
+ 	if (!(reg & OHCI1394_NodeID_idValid)) {
+@@ -970,10 +972,10 @@ static void bus_reset_tasklet(unsigned l
+ 	 */
+ 
+ 	if (ohci->next_config_rom != NULL) {
+-		if (ohci->next_config_rom != ohci->config_rom)
+-			dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+-					  ohci->config_rom,
+-					  ohci->config_rom_bus);
++		if (ohci->next_config_rom != ohci->config_rom) {
++			free_rom      = ohci->config_rom;
++			free_rom_bus  = ohci->config_rom_bus;
++		}
+ 		ohci->config_rom      = ohci->next_config_rom;
+ 		ohci->config_rom_bus  = ohci->next_config_rom_bus;
+ 		ohci->next_config_rom = NULL;
+@@ -992,6 +994,10 @@ static void bus_reset_tasklet(unsigned l
+ 
+ 	spin_unlock_irqrestore(&ohci->lock, flags);
+ 
++	if (free_rom)
++		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
++				  free_rom, free_rom_bus);
++
+ 	fw_core_handle_bus_reset(&ohci->card, ohci->node_id, generation,
+ 				 self_id_count, ohci->self_id_buffer);
+ }
+@@ -1199,7 +1205,7 @@ ohci_set_config_rom(struct fw_card *card
+ {
+ 	struct fw_ohci *ohci;
+ 	unsigned long flags;
+-	int retval = 0;
++	int retval = -EBUSY;
+ 	__be32 *next_config_rom;
+ 	dma_addr_t next_config_rom_bus;
+ 
+@@ -1253,10 +1259,7 @@ ohci_set_config_rom(struct fw_card *card
+ 
+ 		reg_write(ohci, OHCI1394_ConfigROMmap,
+ 			  ohci->next_config_rom_bus);
+-	} else {
+-		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+-				  next_config_rom, next_config_rom_bus);
+-		retval = -EBUSY;
++		retval = 0;
+ 	}
+ 
+ 	spin_unlock_irqrestore(&ohci->lock, flags);
+@@ -1270,6 +1273,9 @@ ohci_set_config_rom(struct fw_card *card
+ 	 */
+ 	if (retval == 0)
+ 		fw_core_initiate_bus_reset(&ohci->card, 1);
++	else
++		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
++				  next_config_rom, next_config_rom_bus);
+ 
+ 	return retval;
+ }
 
 -- 
-+-DRD-+
+Stefan Richter
+-=====-=-=== -=== ==--=
+http://arcgraph.de/sr/
+
 
 
 
