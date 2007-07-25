@@ -1,55 +1,63 @@
-Date: Thu, 26 Jul 2007 01:37:04 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH 0/6] fw-sbp2: multi LU support and related changes
-Message-ID: <tkrat.5b5d4afd766f775e@s5r6.in-berlin.de>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: Re: dvgrab doesn't work on Debian since Linux 2.6.22
+Date: Wed, 25 Jul 2007 14:55:29 -0700
+References: <200707252320.36169.schanzi_@gmx.de>
+In-Reply-To: <200707252320.36169.schanzi_@gmx.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Message-Id: <200707251455.29457.dan@dennedy.org>
+Content-Type: text/plain;
+  charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+To: Erik Schanze <eriks@debian.org>
+Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, 432614@bugs.debian.org, 432614-forwarded@bugs.debian.org, linux1394-user@lists.sourceforge.net
 
-The following set of patches adds support for SBP-2 bridges with
-multiple logical units, such as multi HDD devices (except hardware
-RAID0/1 setups which expose only one logical unit, hence were already
-supported) or CD-ROM changers (with a logical unit for the reader and
-another for the changer robotics).
+On Wednesday 25 July 2007 2:20:35 pm Erik Schanze wrote:
+> Hi Dan,
+>
+> [Please keep 432614-forwarded@bugs.debian.org in CC.]
+>
+> I'm the Debain Maintainer for dvgrab.
+> I have received a bugreport for it. Running dvgrab on
+> kernel 2.6.21 works with this warning in syslog:
+> " kernel: raw1394: WARNING - Program "dvgrab" uses unsupported
+>      isochronous request types which will be removed in a next kernel
+>      release
+>   kernel: raw1394: Update your software to use libraw1394's newer
+>      interface"
 
-1/6 firewire: fw-sbp2: sanitize list handling
-2/6 firewire: remove unused macros
-3/6 firewire: fw-sbp2: use one Scsi_Host for all targets
-4/6 firewire: fw-sbp2: split logical unit data from target data
-5/6 firewire: fw-sbp2: add support for multiple logical units per target
-6/6 firewire: fw-sbp2: remove some log messages
+Well, then that's a really old version of dvgrab. v2.0 has been out for over 
+two years and has stopped using that API. Tell the user to upgrade and stop 
+offering a version of dvgrab in your repo that also offers kernel 2.6.21.
 
- drivers/firewire/fw-device.h |    5
- drivers/firewire/fw-sbp2.c   |  583 +++++++++++++++++++++--------------
- 2 files changed, 351 insertions(+), 237 deletions(-)
+BTW, a 3.0 will be out soon.
 
-Patches 1/6, 2/6, and 6/6 are functionally rather unrelated, but the
-order of application of the patches is important, that's why I am
-including them in this series.
+> Now kernel 2.6.22 is in Debian and the kernel team has disabled
+> CONFIG_IEEE1394, thus rendering dvgrab utterly useless with that
+> kernel. It will give:
+> "raw1394 - failed to get handle: No such file or directory.".
 
-I'm not sure if the data model in 4/6 and 5/6 is ideal; perhaps I try
-another approach and see how it works out.  See comments in 5/6.
+I recommend that users stop using distributions that exclusively include a 
+replacement subsystem that is known to break or be incomplete on the majority 
+of the applications for the majority of the users of that subsystem!!
 
-I successfully tested it with a dual LU bridge from IOI whose ROM layout
-is a little bit unexpected:  It shows itself as a dual target bridge
-with 1 LU per target.  This could have worked even without this patchset
-if it weren't for the previously hardwiring of the LUN to 0000. Although
-I am confident that this patch set works with most kinds of multi LU
-devices, more testing with a variety of devices is certainly desirable.
+Please open a bug with the Debian kernel team. The firewire subsystem, while 
+nice progress so far, is too imature; there is nothing dvgrab can do to 
+rectify that.
 
-A potential weakness of Juju is that extended ROM parts according to
-IEEE 1212 clause 7.7.18 and instance directuries according to clause
-7.7.15 are not supported.  My guess is though that no SBP-2 devices
-actually use them.
+> What could I do to get dvgrab working again? There is a new
+> module /lib/modules/2.6.22-1-686/kernel/drivers/firewire/firewire-ohci.ko.
+> But I have no idea how it works with dvgrab.
+>
+> Could you please enlighten me?
+
+I have read some messages from people that says it works, but on my system, 
+the isochronous functions of the firewire subsystem do not work at all. I am 
+sorry I am not able to help you. 
+
 -- 
-Stefan Richter
--=====-=-=== -=== ==-=-
-http://arcgraph.de/sr/
-
++-DRD-+
 
 
 
