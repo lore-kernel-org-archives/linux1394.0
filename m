@@ -1,10 +1,9 @@
-Date: Thu, 26 Jul 2007 01:38:39 +0200 (CEST)
+Date: Thu, 26 Jul 2007 01:37:57 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [RFC PATCH 2/6] firewire: remove unused macros
-In-Reply-To: <tkrat.794e8bbb5708ce25@s5r6.in-berlin.de>
-Message-ID: <tkrat.e500fa98795b04c4@s5r6.in-berlin.de>
+Subject: [RFC PATCH 1/6] firewire: fw-sbp2: sanitize list handling
+In-Reply-To: <tkrat.5b5d4afd766f775e@s5r6.in-berlin.de>
+Message-ID: <tkrat.794e8bbb5708ce25@s5r6.in-berlin.de>
 References: <tkrat.5b5d4afd766f775e@s5r6.in-berlin.de>
-	<tkrat.794e8bbb5708ce25@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -13,42 +12,41 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
+This relied on implementation details of list_for_each_entry and was
+unreadable.
+
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-device.h |    5 -----
- drivers/firewire/fw-sbp2.c   |    3 ---
- 2 files changed, 8 deletions(-)
+ drivers/firewire/fw-sbp2.c |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
-Index: linux/drivers/firewire/fw-device.h
-===================================================================
---- linux.orig/drivers/firewire/fw-device.h
-+++ linux/drivers/firewire/fw-device.h
-@@ -102,11 +102,6 @@ fw_unit(struct device *dev)
- #define CSR_INSTANCE		0x18
- #define CSR_DIRECTORY_ID	0x20
- 
--#define SBP2_COMMAND_SET_SPECIFIER	0x38
--#define SBP2_COMMAND_SET		0x39
--#define SBP2_COMMAND_SET_REVISION	0x3b
--#define SBP2_FIRMWARE_REVISION		0x3c
--
- struct fw_csr_iterator {
- 	u32 *p;
- 	u32 *end;
 Index: linux/drivers/firewire/fw-sbp2.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-sbp2.c
 +++ linux/drivers/firewire/fw-sbp2.c
-@@ -101,9 +101,6 @@ struct sbp2_device {
- #define SBP2_DIRECTION_FROM_MEDIA	0x1
+@@ -291,6 +291,7 @@ sbp2_status_write(struct fw_card *card, 
+ 	struct sbp2_status status;
+ 	size_t header_size;
+ 	unsigned long flags;
++	bool found = false;
  
- /* Unit directory keys */
--#define SBP2_COMMAND_SET_SPECIFIER	0x38
--#define SBP2_COMMAND_SET		0x39
--#define SBP2_COMMAND_SET_REVISION	0x3b
- #define SBP2_FIRMWARE_REVISION		0x3c
+ 	if (tcode != TCODE_WRITE_BLOCK_REQUEST ||
+ 	    length == 0 || length > sizeof(status)) {
+@@ -315,12 +316,13 @@ sbp2_status_write(struct fw_card *card, 
+ 		    STATUS_GET_ORB_LOW(status) == orb->request_bus &&
+ 		    orb->rcode == RCODE_COMPLETE) {
+ 			list_del(&orb->link);
++			found = true;
+ 			break;
+ 		}
+ 	}
+ 	spin_unlock_irqrestore(&card->lock, flags);
  
- /* Flags for detected oddities and brokeness */
+-	if (&orb->link != &sd->orb_list)
++	if (found)
+ 		orb->callback(orb, &status);
+ 	else
+ 		fw_error("status write for unknown orb\n");
 
 -- 
 Stefan Richter
