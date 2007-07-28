@@ -1,7 +1,7 @@
-Date: Sun, 29 Jul 2007 00:01:35 +0200 (CEST)
+Date: Sat, 28 Jul 2007 23:45:03 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: pcilynx: superfluous local variables
-Message-ID: <tkrat.9cb4d9f287cdd616@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: eth1394: fix lock imbalance
+Message-ID: <tkrat.41aa2744a44819bb@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -9,36 +9,50 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
+bad_proto can be reached from points which did not take priv->lock.
+
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/pcilynx.c |    3 ---
- 1 file changed, 3 deletions(-)
+ drivers/ieee1394/eth1394.c |   14 +++++---------
+ 1 file changed, 5 insertions(+), 9 deletions(-)
 
-Index: linux/drivers/ieee1394/pcilynx.c
+Index: linux/drivers/ieee1394/eth1394.c
 ===================================================================
---- linux.orig/drivers/ieee1394/pcilynx.c
-+++ linux/drivers/ieee1394/pcilynx.c
-@@ -765,7 +765,6 @@ static int lynx_devctl(struct hpsb_host 
-                 } else {
-                         struct ti_pcl pcl;
-                         u32 ack;
--                        struct hpsb_packet *packet;
- 
-                         PRINT(KERN_INFO, lynx->id, "cancelling async packet, that was already in PCL");
- 
-@@ -1470,8 +1469,6 @@ static int __devinit add_card(struct pci
-                         if (i2c_transfer(i2c_ad, msg, 2) < 0) {
-                                 PRINT(KERN_ERR, lynx->id, "unable to read bus info block from i2c");
-                         } else {
--                                int i;
+--- linux.orig/drivers/ieee1394/eth1394.c
++++ linux/drivers/ieee1394/eth1394.c
+@@ -1215,23 +1215,19 @@ static int ether1394_data_handler(struct
+ 		priv->stats.rx_errors++;
+ 		priv->stats.rx_dropped++;
+ 		dev_kfree_skb_any(skb);
+-		goto bad_proto;
+-	}
 -
-                                 PRINT(KERN_INFO, lynx->id, "got bus info block from serial eeprom");
- 				/* FIXME: probably we shoud rewrite the max_rec, max_ROM(1394a),
- 				 * generation(1394a) and link_spd(1394a) field and recalculate
+-	if (netif_rx(skb) == NET_RX_DROP) {
++	} else if (netif_rx(skb) == NET_RX_DROP) {
+ 		priv->stats.rx_errors++;
+ 		priv->stats.rx_dropped++;
+-		goto bad_proto;
++	} else {
++		priv->stats.rx_packets++;
++		priv->stats.rx_bytes += skb->len;
+ 	}
+ 
+-	/* Statistics */
+-	priv->stats.rx_packets++;
+-	priv->stats.rx_bytes += skb->len;
++	spin_unlock_irqrestore(&priv->lock, flags);
+ 
+ bad_proto:
+ 	if (netif_queue_stopped(dev))
+ 		netif_wake_queue(dev);
+-	spin_unlock_irqrestore(&priv->lock, flags);
+ 
+ 	dev->last_rx = jiffies;
+ 
 
 -- 
 Stefan Richter
--=====-=-=== -=== ===-=
+-=====-=-=== -=== ===--
 http://arcgraph.de/sr/
 
 
