@@ -1,12 +1,11 @@
-Date: Sun, 29 Jul 2007 19:40:07 +0200 (CEST)
+Date: Sun, 29 Jul 2007 03:05:24 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH one more update] firewire: fw-sbp2: add support for multiple
+Subject: [PATCH update 3/3] firewire: fw-sbp2: add support for multiple
 	logical units per target
-In-Reply-To: <tkrat.79f0390686f53591@s5r6.in-berlin.de>
-Message-ID: <tkrat.d56f9f36e0ddbdd3@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.1c43b4e95fa76945@s5r6.in-berlin.de>
+Message-ID: <tkrat.79f0390686f53591@s5r6.in-berlin.de>
 References: <tkrat.b8bfd55a441e870f@s5r6.in-berlin.de>
 	<tkrat.1c43b4e95fa76945@s5r6.in-berlin.de>
-	<tkrat.79f0390686f53591@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -20,11 +19,12 @@ fw-sbp2.  Successfully tested with the IOI FWB-IDE01AB dual LU bridge.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-update 2:
-   - rectify and refactor sbp2_probe
+update:
+   - dynamically append logical units in a list
+   - simplify config ROM parsing
 
- drivers/firewire/fw-sbp2.c |  207 ++++++++++++++++++++++++-------------
- 1 file changed, 135 insertions(+), 72 deletions(-)
+ drivers/firewire/fw-sbp2.c |  195 ++++++++++++++++++++++++-------------
+ 1 file changed, 130 insertions(+), 65 deletions(-)
 
 Index: linux/drivers/firewire/fw-sbp2.c
 ===================================================================
@@ -87,7 +87,7 @@ Index: linux/drivers/firewire/fw-sbp2.c
  	fw_notify("removed sbp2 unit %s\n", tgt->unit->device.bus_id);
  	put_device(&tgt->unit->device);
  	kfree(tgt);
-@@ -623,70 +629,97 @@ static void sbp2_login(struct work_struc
+@@ -623,70 +629,122 @@ static void sbp2_login(struct work_struc
  	kref_put(&lu->tgt->kref, release_sbp2_device);
  }
  
@@ -120,16 +120,16 @@ Index: linux/drivers/firewire/fw-sbp2.c
 +	lu->address_handler.length           = 0x100;
 +	lu->address_handler.address_callback = sbp2_status_write;
 +	lu->address_handler.callback_data    = lu;
- 
--	lu = tgt->lu;
--	lu->tgt = tgt;
--	lu->lun = 0;
++
 +	if (fw_core_add_address_handler(&lu->address_handler,
 +					&fw_high_memory_region) < 0) {
 +		kfree(lu);
 +		return -ENOMEM;
 +	}
-+
+ 
+-	lu = tgt->lu;
+-	lu->tgt = tgt;
+-	lu->lun = 0;
 +	lu->tgt  = tgt;
 +	lu->sdev = NULL;
 +	lu->lun  = lun_entry & 0xffff;
@@ -148,14 +148,29 @@ Index: linux/drivers/firewire/fw-sbp2.c
 -					    &fw_high_memory_region);
 -	if (error < 0)
 -		goto out_free;
--
--	error = fw_device_enable_phys_dma(device);
--	if (error < 0)
--		goto out_remove_address_handler;
 +static int sbp2_scan_logical_unit_dir(struct sbp2_target *tgt, u32 *directory)
 +{
 +	struct fw_csr_iterator ci;
 +	int key, value;
++
++	fw_csr_iterator_init(&ci, directory);
++	while (fw_csr_iterator_next(&ci, &key, &value))
++		if (key == SBP2_CSR_LOGICAL_UNIT_NUMBER &&
++		    sbp2_add_logical_unit(tgt, value) < 0)
++			return -ENOMEM;
++	return 0;
++}
+ 
+-	error = fw_device_enable_phys_dma(device);
+-	if (error < 0)
+-		goto out_remove_address_handler;
++static int sbp2_scan_unit_dir(struct sbp2_target *tgt, u32 *directory,
++			      u32 *model, u32 *firmware_revision)
++{
++	struct fw_device *dev = fw_device(tgt->unit->device.parent);
++	struct fw_csr_iterator ci;
++	int key, value;
++	u32 *subdir;
  
 -	/*
 -	 * Scan unit directory to get management agent address,
@@ -165,22 +180,6 @@ Index: linux/drivers/firewire/fw-sbp2.c
 -	firmware_revision = 0xff000000;
 -	model = 0xff000000;
 -	fw_csr_iterator_init(&ci, unit->directory);
-+	fw_csr_iterator_init(&ci, directory);
-+	while (fw_csr_iterator_next(&ci, &key, &value))
-+		if (key == SBP2_CSR_LOGICAL_UNIT_NUMBER &&
-+		    sbp2_add_logical_unit(tgt, value) < 0)
-+			return -ENOMEM;
-+	return 0;
-+}
-+
-+static int sbp2_scan_unit_dir(struct sbp2_target *tgt, u32 *directory,
-+			      u32 *model, u32 *firmware_revision)
-+{
-+	struct fw_device *dev = fw_device(tgt->unit->device.parent);
-+	struct fw_csr_iterator ci;
-+	int key, value;
-+	u32 *subdir;
-+
 +	fw_csr_iterator_init(&ci, directory);
  	while (fw_csr_iterator_next(&ci, &key, &value)) {
  		switch (key) {
@@ -222,36 +221,20 @@ Index: linux/drivers/firewire/fw-sbp2.c
 +	return 0;
 +}
 +
-+static void sbp2_init_workarounds(struct sbp2_target *tgt, u32 model,
-+				  u32 firmware_revision)
-+{
-+	int i;
- 
-+	tgt->workarounds = 0;
- 	for (i = 0; i < ARRAY_SIZE(sbp2_workarounds_table); i++) {
- 		if (sbp2_workarounds_table[i].firmware_revision !=
- 		    (firmware_revision & 0xffffff00))
-@@ -701,8 +734,40 @@ static int sbp2_probe(struct device *dev
- 	if (tgt->workarounds)
- 		fw_notify("Workarounds for node %s: 0x%x "
- 			  "(firmware_revision 0x%06x, model_id 0x%06x)\n",
--			  unit->device.bus_id,
-+			  tgt->unit->device.bus_id,
- 			  tgt->workarounds, firmware_revision, model);
-+}
-+
 +static atomic_t sbp2_starget_id = ATOMIC_INIT(-1);
 +
 +static int sbp2_probe(struct device *dev)
 +{
 +	struct fw_unit *unit = fw_unit(dev);
++	struct fw_device *device = fw_device(unit->device.parent);
 +	struct sbp2_target *tgt;
-+	struct sbp2_logical_unit *lu;
++	struct sbp2_logical_unit *lu, *next;
++	int i;
 +	u32 model, firmware_revision;
 +
 +	tgt = kmalloc(sizeof(*tgt), GFP_KERNEL);
 +	if (!tgt)
-+		return -ENOMEM;
++		goto out_error;
 +
 +	unit->device.driver_data = tgt;
 +	tgt->unit = unit;
@@ -259,21 +242,27 @@ Index: linux/drivers/firewire/fw-sbp2.c
 +	INIT_LIST_HEAD(&tgt->lu_list);
 +
 +	/* Initialize to values that won't match anything in our table. */
-+	model = 0xff000000;
-+	firmware_revision = 0xff000000;
++	model = ~0;
++	firmware_revision = ~0;
 +	if (sbp2_scan_unit_dir(tgt, unit->directory, &model,
 +			       &firmware_revision) < 0)
-+		goto out;
++		goto out_free;
 +
-+	if (fw_device_enable_phys_dma(fw_device(unit->device.parent)) < 0)
-+		goto out;
-+
-+	sbp2_init_workarounds(tgt, model, firmware_revision);
-+	tgt->starget_id = atomic_inc_return(&sbp2_starget_id);
++	if (fw_device_enable_phys_dma(device) < 0)
++		goto out_free;
  
++	tgt->workarounds = 0;
+ 	for (i = 0; i < ARRAY_SIZE(sbp2_workarounds_table); i++) {
+ 		if (sbp2_workarounds_table[i].firmware_revision !=
+ 		    (firmware_revision & 0xffffff00))
+@@ -704,24 +762,29 @@ static int sbp2_probe(struct device *dev
+ 			  unit->device.bus_id,
+ 			  tgt->workarounds, firmware_revision, model);
+ 
++	tgt->starget_id = atomic_inc_return(&sbp2_starget_id);
  	get_device(&unit->device);
  
-@@ -710,18 +775,15 @@ static int sbp2_probe(struct device *dev
+ 	/*
  	 * We schedule work to do the login so we can easily reschedule retries.
  	 * Always get the ref when scheduling work.
  	 */
@@ -285,36 +274,39 @@ Index: linux/drivers/firewire/fw-sbp2.c
 +			kref_get(&tgt->kref);
  
  	return 0;
-+ out:
-+	kref_put(&tgt->kref, release_sbp2_device);
  
 - out_remove_address_handler:
 -	fw_core_remove_address_handler(&lu->address_handler);
-- out_free:
--	kfree(tgt);
-- out_error:
+  out_free:
++	list_for_each_entry_safe(lu, next, &tgt->lu_list, tgt_list) {
++		fw_core_remove_address_handler(&lu->address_handler);
++		list_del(&lu->tgt_list);
++		kfree(lu);
++	}
+ 	kfree(tgt);
++
+  out_error:
 -	return error;
 +	return -ENOMEM;
  }
  
  static int sbp2_remove(struct device *dev)
-@@ -771,17 +833,18 @@ static void sbp2_reconnect(struct work_s
+@@ -771,17 +834,19 @@ static void sbp2_reconnect(struct work_s
  	kref_put(&lu->tgt->kref, release_sbp2_device);
  }
  
 -/*  FIXME: Loop over logical units */
  static void sbp2_update(struct fw_unit *unit)
  {
--	struct fw_device *device = fw_device(unit->device.parent);
+ 	struct fw_device *device = fw_device(unit->device.parent);
  	struct sbp2_target *tgt = unit->device.driver_data;
 -	struct sbp2_logical_unit *lu = tgt->lu;
 +	struct sbp2_logical_unit *lu;
  
 -	lu->retries = 0;
--	fw_device_enable_phys_dma(device);
+ 	fw_device_enable_phys_dma(device);
 -	if (schedule_delayed_work(&lu->work, 0))
 -		kref_get(&tgt->kref);
-+	fw_device_enable_phys_dma(fw_device(unit->device.parent));
 +
 +	list_for_each_entry(lu, &tgt->lu_list, tgt_list) {
 +		lu->retries = 0;
