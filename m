@@ -1,84 +1,48 @@
-Date: Tue, 31 Jul 2007 21:02:56 +0200 (CEST)
+Message-ID: <46AF815C.8050102@s5r6.in-berlin.de>
+Date: Tue, 31 Jul 2007 20:37:16 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: fw-core: shrink the init function
-In-Reply-To: <59ad55d30707311027s6c0b6acaoc96d93aee17d463d@mail.gmail.com>
-Message-ID: <tkrat.77d622bd3156e3d7@s5r6.in-berlin.de>
-References: <tkrat.547ee89000c481c3@s5r6.in-berlin.de>
-	<59ad55d30707311027s6c0b6acaoc96d93aee17d463d@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Subject: Re: [PATCH update 3/3] firewire: fw-sbp2: add support for multiple
+	logical units per target
+References: <tkrat.b8bfd55a441e870f@s5r6.in-berlin.de>	
+	<tkrat.1c43b4e95fa76945@s5r6.in-berlin.de>	
+	<tkrat.79f0390686f53591@s5r6.in-berlin.de>
+	<59ad55d30707311045y3978a956wd4c090e9b579ae50@mail.gmail.com>
+In-Reply-To: <59ad55d30707311045y3978a956wd4c090e9b579ae50@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On 31 Jul, Kristian H=F8gsberg wrote:
+Kristian Høgsberg wrote:
 > On 7/28/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-...
->> -       retval =3D fw_core_add_descriptor(&vendor_id_descriptor);
->> -       BUG_ON(retval < 0);
->> -       retval =3D fw_core_add_descriptor(&model_id_descriptor);
->> -       BUG_ON(retval < 0);
->> +       BUG_ON(fw_core_add_address_handler(&topology_map, &topology_map_=
-region)
->> +           || fw_core_add_address_handler(&registers, &registers_region)
->> +           || fw_core_add_descriptor(&vendor_id_descriptor)
->> +           || fw_core_add_descriptor(&model_id_descriptor));
->>
->>         return 0;
->>  }
->=20
-> Ugh, I think readability takes a hit here... maybe we could do something =
-like:
->=20
->     retval =3D a();
->     retval +=3D b();
->     retval +=3D c();
->     BUG_ON(retval < 0);
->=20
-> Kristian
+>>  struct sbp2_logical_unit {
+>>         struct sbp2_target *tgt;
+>> +       struct list_head tgt_list;
+> 
+> I would call this link. I've consistently named all instances of
+> struct list_head that are used as a list link either 'link'
+> 'something_link'.  I find that it's a helpful convention for figuring
+> out/remembering whether the field is a list head or the link part of
+> an element in a list.
 
-What about this?
+Yes, it's a good convention.  I somehow missed the pattern.
 
---- linux-2.6.22-rc5.orig/drivers/firewire/fw-transaction.c
-+++ linux-2.6.22-rc5/drivers/firewire/fw-transaction.c
-@@ -886,19 +886,12 @@ static int __init fw_core_init(void)
- 		return fw_cdev_major;
- 	}
-=20
--	retval =3D fw_core_add_address_handler(&topology_map,
--					     &topology_map_region);
--	BUG_ON(retval < 0);
--
--	retval =3D fw_core_add_address_handler(&registers,
--					     &registers_region);
--	BUG_ON(retval < 0);
--
--	/* Add the vendor textual descriptor. */
--	retval =3D fw_core_add_descriptor(&vendor_id_descriptor);
--	BUG_ON(retval < 0);
--	retval =3D fw_core_add_descriptor(&model_id_descriptor);
--	BUG_ON(retval < 0);
-+	BUG_ON(
-+	    fw_core_add_address_handler(&topology_map,
-+					&topology_map_region) < 0 ||
-+	    fw_core_add_address_handler(&registers, &registers_region) < 0 ||
-+	    fw_core_add_descriptor(&vendor_id_descriptor) < 0 ||
-+	    fw_core_add_descriptor(&model_id_descriptor) < 0);
-=20
- 	return 0;
- }
+>> +               case SBP2_CSR_LOGICAL_UNIT_DIRECTORY:
+>> +                       subdir = ci.p + value;
+>> +                       if (subdir <= dev->config_rom + 5 ||
+>> +                           subdir >= dev->config_rom + dev->config_rom_length)
+>> +                               fw_error("logical unit dir out of bounds\n");
+> 
+> This check isn't necessary, read_bus_info_block ensures that all
+> blocks read are within the config rom area.
 
-
-Of course it's marked __init, thus thrown away right after the module
-was loaded AFAIK.  I.e. looks count more than object size here.  Maybe
-the original code is it then.
---=20
+Right, fw_device_init fetched the directory for us, so we have it. #-)
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D=3D -=3D=3D=3D =3D=3D=3D=3D=3D
+-=====-=-=== -=== =====
 http://arcgraph.de/sr/
-
 
 
 
