@@ -1,55 +1,46 @@
-Message-ID: <46AF7B47.1040200@s5r6.in-berlin.de>
-Date: Tue, 31 Jul 2007 20:11:19 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30707311100v5951ffe9i28b2ca75fa432a4e@mail.gmail.com>
+Date: Tue, 31 Jul 2007 14:00:12 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH update] firewire: fw-sbp2: sanitize list handling
+In-Reply-To: <46AF7716.4030805@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [RFC PATCH 3/6] firewire: fw-sbp2: use one Scsi_Host for all
-	targets
-References: <tkrat.5b5d4afd766f775e@s5r6.in-berlin.de>	
-	<tkrat.794e8bbb5708ce25@s5r6.in-berlin.de>	
-	<tkrat.e500fa98795b04c4@s5r6.in-berlin.de>	
-	<tkrat.82323335e79ef020@s5r6.in-berlin.de>
-	<59ad55d30707310851m12bb771dj36e22f49fb92c2f7@mail.gmail.com>
-In-Reply-To: <59ad55d30707310851m12bb771dj36e22f49fb92c2f7@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+References: <tkrat.5b5d4afd766f775e@s5r6.in-berlin.de>
+	<tkrat.794e8bbb5708ce25@s5r6.in-berlin.de>
+	<tkrat.24409029c8b9f9e7@s5r6.in-berlin.de>
+	<59ad55d30707310804r61f8f68bk282e9b9943106e83@mail.gmail.com>
+	<46AF7716.4030805@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
 
-Kristian Høgsberg wrote:
-> Putting the host in the platform tree breaks
-> the device tree and the optimization is negligible.
-
-One side effect is that then there is one scsi_eh_* thread per driver
-rather than one per target.  Well, the old case is actually the optimum
-for a large userbase which has only one or zero target attached most of
-the time...
-
-> Udev rules match
-> on the path through the device tree to the device (fx to make disk on
-> one firewire controller have a different name or so). Making the scsi
-> host a platform device breaks this.
-
-Right, the initiator port now can't be found anymore through the parent
-device relationship.  (It still could be found through a more costly
-search through the firewire devices and evaluation of their attributes.)
-
-I didn't expect any udev rule to ever need to know about the initiator
-port though.  It's not that the parent device relationship would be
-something for userspace to rely on anyway; that's one of the unstable
-aspects of sysfs as userspace ABI.
-
-> Is there something in th multi-LU work that requires this?
-
-Not really.  Maybe what really drove me to do this was that I wanted to
-bring the SBP-2 driver's targets and LUs closer to the SCSI stack's
-targets and LUs.
-
-We can continue to instantiate one Scsi_Host per target.
--- 
-Stefan Richter
--=====-=-=== -=== =====
-http://arcgraph.de/sr/
-
+T24gNy8zMS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IE9uIDcvMjgvMDcsIFN0ZWZhbiBS
+aWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3cm90ZToKLi4uCj4gPiBJIGRvbid0
+IGtub3cgYWJvdXQgdW5yZWFkYWJsZS4gIElmIHRoaXMgd2FzIGFuIGludGVnZXIgbG9vcCBydW5u
+aW5nCj4gPiBmcm9tIDAgdG8sIHNheSwgbnVtX29yYnMsIGNoZWNraW5nIGkgPT0gbnVtX29yYnMg
+dG8gc2VlIHdoZXRoZXIgd2UKPiA+IGl0ZXJhdGVkIHRocm91Z2ggdGhlIGxvb3Agd2l0aG91dCBm
+aW5kaW5nIGFueXRoaW5nIHdvdWxkIGJlIGNsZWFyLgo+ID4gVGhlIGNoZWNrIGhlcmUgaXMgZXF1
+aXZhbGVudC4gVG8gbWUsIHVzaW5nIHRoZSAnZm91bmQnICB2YXJpYWJsZSBpcwo+ID4gZXh0cmEg
+d29yaywgZHVwbGljYXRpbmcgc3RhdGUgaW5mb3JtYXRpb24gd2UgYWxyZWFkeSBoYXZlLiAgQW55
+d2F5Li4uCj4gPiBhIGxvdCBvZiBsb29wcyBpbiB0aGUga2VybmVsIGRvIHRoaXMsIHNvIEkgZ3Vl
+c3MgdGhpcyBvbmUgaXMgbWUKPiA+IGFnYWluc3QgdGhlIHdvcmxkLi4uCj4KPiBGb3IgbWUsIGxp
+c3RfZm9yX2VhY2hfZW50cnkgaXMgb3BhcXVlLiAgT2YgY291cnNlIEkga25vdyB3aGVyZSB0byBm
+aW5kCj4gdGhlIGltcGxlbWVudGF0aW9uLCBhbmQgaXQgaXMgdW5saWtlbHkgdG8gY2hhbmdlLgo+
+Cj4gV2hldGhlciB5b3VyIHdheSBpcyB0aGUgYmV0dGVyIG9uZSB0byBjaGVjayB0aGUgYWZ0ZXIt
+bG9vcCBzdGF0ZSwgZnJvbQo+IHRoZSBjb21waWxlcidzIGFuZCBtYWNoaW5lJ3MgcG9pbnQgb2Yg
+dmlldyByYXRoZXIgdGhhbiBtaW5lLCBpcyBhbm90aGVyCj4gcXVlc3Rpb24uICBPbiBpNTg2LCBn
+Y2MgNC4xLjIsIGZ3LXNicDIubyBpcyBleGFjdGx5IHRoZSBzYW1lIHNpemUgd2l0aAo+IHlvdXJz
+IGFuZCBtaW5lIGNoZWNrLCBidXQgSSBkb24ndCBrbm93IGFib3V0IHRoZSBhc3NlbWJsZXIgb3V0
+cHV0Lgo+Cj4gQW55d2F5LCBpdCdzIG5vIGJpZyBkZWFsLiAgWW91IGFyZSBhdXRob3IgYW5kIG1h
+aW50YWluZXIgY29tYmluZWQsIGhlbmNlCj4geW91IG92ZXJydWxlIG1lLiAgVGhpcyB0aW1lLiAg
+Oy0pCgpBaCwgSSBhY3R1YWxseSBtZWFudCB0byBzYXkgdGhhdCB5b3VyIGZsYWcgYXBwcm9hY2gg
+aXMgZmluZSwgYW5kCmJyb3dzaW5nIHJhbmRvbSBrZXJuZWwgY29kZSwgaXQgc2VlbXMgdG8gYmUg
+dGhlIHdheSB0aGF0IGtpbmQgb2YgdGhpbmcKaXMgY29kZWQuICBJIGp1c3Qgd2FudGVkIHRvIG5v
+dGUgdGhhdCBJIHRoaW5rIHdoYXQgSSBoYWQgYmVmb3JlIHdhcwptb3JlIG1pbmltYWxpc3RpYywg
+YnV0IGdjYyBhcHBhcmVudGx5IGRpc2FncmVlcyB3aXRoIG1lIDopCgpLcmlzdGlhbgo=
 
 
