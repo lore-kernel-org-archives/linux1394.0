@@ -1,55 +1,29 @@
-Message-ID: <46C011FB.9080109@s5r6.in-berlin.de>
-Date: Mon, 13 Aug 2007 10:10:35 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 12 Aug 2007 23:29:28 -0700
+From: joe@perches.com
+Subject: [PATCH] [244/2many] MAINTAINERS - IEEE 1394 SUBSYSTEM
+Message-ID: <46bffa48.AcyjF9YPK9VTFwNb%joe@perches.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH] [198/2many] MAINTAINERS - FIREWIRE SUBSYSTEM
-References: <46bff9ed.Ya9JdXR0dvc3Ionf%joe@perches.com>
-In-Reply-To: <46bff9ed.Ya9JdXR0dvc3Ionf%joe@perches.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: joe@perches.com
-Cc: krh@redhat.com, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org, linux-kernel@vger.kernel.org
+To: torvalds@linux-foundation.org, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, ben.collins@ubuntu.com, akpm@linux-foundation.org
 
-joe@perches.com wrote:
-> Add file pattern to MAINTAINER entry
-> 
-> Signed-off-by: Joe Perches <joe@perches.com>
-> 
-> diff --git a/MAINTAINERS b/MAINTAINERS
-> index 9aa822a..18dfe29 100644
-> --- a/MAINTAINERS
-> +++ b/MAINTAINERS
-> @@ -1895,12 +1895,15 @@ S:	Maintained
->  F:	fs/*
->  
->  FIREWIRE SUBSYSTEM
-> -P:	Kristian Hoegsberg, Stefan Richter
-> -M:	krh@redhat.com, stefanr@s5r6.in-berlin.de
-> +P:	Kristian Hoegsberg
-> +M:	krh@redhat.com
-> +P:	Stefan Richter
-> +M:	stefanr@s5r6.in-berlin.de
->  L:	linux1394-devel@lists.sourceforge.net
->  W:	http://www.linux1394.org/
->  T:	git kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
->  S:	Maintained
-> +F:	drivers/ieee/1394/
+Add file pattern to MAINTAINER entry
 
-Wrong path.
+Signed-off-by: Joe Perches <joe@perches.com>
 
->  
->  FIRMWARE LOADER (request_firmware)
->  L:	linux-kernel@vger.kernel.org
-
-
-+F:	drivers/firewire/
-+F:	include/linux/firewire-*.h
-
--- 
-Stefan Richter
--=====-=-=== =--- -==-=
-http://arcgraph.de/sr/
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 2063c0f..26c460a 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -2312,6 +2312,7 @@ L:	linux1394-devel@lists.sourceforge.net
+ W:	http://www.linux1394.org/
+ T:	git kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
+ S:	Maintained
++F:	drivers/ieee/1394/
+ 
+ IEEE 1394 RAW I/O DRIVER (raw1394)
+ P:	Dan Dennedy
 
 
 
