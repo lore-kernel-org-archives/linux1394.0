@@ -1,39 +1,72 @@
-Subject: Re: Corrupted filesystem with new Firewire stack
-From: "Martin K. Petersen" <mkp@mkp.net>
-References: <9d2cd630708151447u7e415712u17e974859fbd5481@mail.gmail.com>
-	<46C3EE1F.40309@s5r6.in-berlin.de>
-Date: Fri, 17 Aug 2007 08:36:33 -0400
-In-Reply-To: <46C3EE1F.40309@s5r6.in-berlin.de> (Stefan Richter's message of
-	"Thu, 16 Aug 2007 08:26:39 +0200")
-Message-ID: <yq1ps1m5odq.fsf@sermon.lab.mkp.net>
+Message-ID: <46C3EE1F.40309@s5r6.in-berlin.de>
+Date: Thu, 16 Aug 2007 08:26:39 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Subject: Re: Corrupted filesystem with new Firewire stack
+References: <9d2cd630708151447u7e415712u17e974859fbd5481@mail.gmail.com>
+In-Reply-To: <9d2cd630708151447u7e415712u17e974859fbd5481@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Gregor Jasny <gjasny@googlemail.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
+To: Gregor Jasny <gjasny@googlemail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
->>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
+(full quote for linux1394-devel)
 
-Stefan> There were some similar reports involving that "status write
-Stefan> for unknown orb".  I haven't found a way to reproduce it; I
-Stefan> noticed it only once in the logs here so far.
+Gregor Jasny wrote at lkml:
+> today I got the "status write for unknown orb" during early boot
+> sequence. This corrupted somehow my root filesystem which is
+> completely located at the external disk.
+> 
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2: logged in to sbp2 unit fw1.0 (0 retries)
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2:  - management_agent_address:    0xfffff0030000
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2:  - command_block_agent_address: 0xfffff0100000
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2:  - status write address:        0x000100000000
+> ...
+> Aug 15 23:06:02 Mini kernel: Freeing unused kernel memory: 252k freed
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2: status write for unknown orb
+> Aug 15 23:06:02 Mini kernel: firewire_sbp2: sbp2_scsi_abort
+> 
+> After this error with timeout the kernel complained about missing
+> symbols in the intel agp module and udev behave strange.
 
-I get those all the time.  Just do heavy ext3 I/O to the drive.
+There were some similar reports involving that "status write for unknown
+orb".  I haven't found a way to reproduce it; I noticed it only once in
+the logs here so far.
 
-Happens here on both a G4 and an intel Mini.  Both running FC7.
+> After the next reboot I found the following lines in the kernel logfile:
+> 
+> Aug 15 23:09:52 Mini kernel: firewire_core: created new fw device fw1 (0 config rom retries)
+> Aug 15 23:09:52 Mini kernel: firewire_core: phy config: card 0, new root=ffc1, gap_count=5
+> Aug 15 23:09:52 Mini kernel: firewire_ohci: context_stop: still active (0x00000411)
+> Aug 15 23:09:52 Mini kernel: firewire_sbp2: management write failed, rcode 0x11
+> 
+> Sometimes rcode is 0x12:
+> Aug 13 22:24:13 Mini kernel: firewire_core: phy config: card 0, new root=ffc0, gap_count=5
+> Aug 13 22:24:13 Mini kernel: firewire_sbp2: management write failed, rcode 0x12
+> Aug 13 22:24:13 Mini kernel: firewire_sbp2: reconnected to unit fw1.0 (1 retries)
 
-Aug 17 08:24:08 mini kernel: firewire_sbp2: status write for unknown orb
-Aug 17 08:25:08 mini kernel: firewire_sbp2: sbp2_scsi_abort
-Aug 17 08:26:36 mini kernel: firewire_sbp2: status write for unknown orb
-Aug 17 08:27:36 mini kernel: firewire_sbp2: sbp2_scsi_abort
-Aug 17 08:33:51 mini kernel: firewire_sbp2: status write for unknown orb
-Aug 17 08:34:51 mini kernel: firewire_sbp2: sbp2_scsi_abort
+As long as it ends in "reconnected to...", failure messages like this
+can typically be ignored.  It cannot be predicted which failures are
+transient and which aren't, hence all are logged.
 
-Lacie drive in both cases.
+> The system is an early Mac Mini with C2D CPU. The external disk is a
+> Formax Oxygen 250 with Oxford OXFW_911 chipset. The Kernel was a
+> vanilla 2.6.22.2 with the mactel patches applied.
 
+Among else I too have an Intel Mac mini (running x86-64 Linux though)
+and a OXFW911 enclosure with a NTFS formatted disk in it; I'll swap the
+disk and try stress tests with a native filesystem.
+
+> Is there anything I can do to help debugging this problem?
+
+Alas this kind of bug is harder to debug remotely, and the root FS isn't
+exactly ideal for respective tests...  I'll try to remember to Cc you on
+potentially related patches though.
 -- 
-Martin K. Petersen      http://mkp.net/
+Stefan Richter
+-=====-=-=== =--- =----
+http://arcgraph.de/sr/
 
 
 
