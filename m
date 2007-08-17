@@ -1,35 +1,39 @@
-Message-ID: <46C6F109.50501@s5r6.in-berlin.de>
-Date: Sat, 18 Aug 2007 15:15:53 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Corrupted filesystem with new Firewire stack
+From: "Martin K. Petersen" <mkp@mkp.net>
+References: <9d2cd630708151447u7e415712u17e974859fbd5481@mail.gmail.com>
+	<46C3EE1F.40309@s5r6.in-berlin.de>
+Date: Fri, 17 Aug 2007 08:36:33 -0400
+In-Reply-To: <46C3EE1F.40309@s5r6.in-berlin.de> (Stefan Richter's message of
+	"Thu, 16 Aug 2007 08:26:39 +0200")
+Message-ID: <yq1ps1m5odq.fsf@sermon.lab.mkp.net>
 MIME-Version: 1.0
-Subject: fw-ohci: failure paths in bus_reset_tasklet
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Gregor Jasny <gjasny@googlemail.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Kristian,
+>>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
 
-if a problem is encountered while handling a bus reset (or rather, a
-selfID complete event), the tasklet returns after part of its work done:
+Stefan> There were some similar reports involving that "status write
+Stefan> for unknown orb".  I haven't found a way to reproduce it; I
+Stefan> noticed it only once in the logs here so far.
 
-  - If the node ID is invalid, the tasklet returns and everything is
-    left in the old state.  Doesn't the stack operate with a stale bus
-    generation now?
+I get those all the time.  Just do heavy ext3 I/O to the drive.
 
-  - If a selfID packet is invalid (2nd quadlet is not the inverse of the
-    first quadlet), /no/ error handling is done --- bus_reset_tasklet
-    proceeds happily.  Shouldn't we reject wrong selfIDs?
+Happens here on both a G4 and an intel Mini.  Both running FC7.
 
-  - If the selfID generation has changed while reading the selfID
-    buffer, ohci->node_id (and ohci->self_id_buffer) was already
-    updated, but the tasklet returns.  Ditto, doesn't the stack operate
-    with a stale bus generation now?
+Aug 17 08:24:08 mini kernel: firewire_sbp2: status write for unknown orb
+Aug 17 08:25:08 mini kernel: firewire_sbp2: sbp2_scsi_abort
+Aug 17 08:26:36 mini kernel: firewire_sbp2: status write for unknown orb
+Aug 17 08:27:36 mini kernel: firewire_sbp2: sbp2_scsi_abort
+Aug 17 08:33:51 mini kernel: firewire_sbp2: status write for unknown orb
+Aug 17 08:34:51 mini kernel: firewire_sbp2: sbp2_scsi_abort
+
+Lacie drive in both cases.
+
 -- 
-Stefan Richter
--=====-=-=== =--- =--=-
-http://arcgraph.de/sr/
+Martin K. Petersen      http://mkp.net/
 
 
 
