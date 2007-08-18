@@ -1,36 +1,66 @@
-Message-ID: <bfc363a00708190201q363377c7xbd6bac416ce37c0b@mail.gmail.com>
-Date: Sun, 19 Aug 2007 05:01:30 -0400
-From: "Joel Snyder" <joelio.snyder@gmail.com>
-Subject: Possible Copyright Infringement.
+Date: Sat, 18 Aug 2007 15:48:44 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [rfc patch] firewire: fw-ohci: enforce read order for selfID
+	generation
+Message-ID: <tkrat.fcb43d301f23f4f1@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux-kernel@vger.kernel.org
 
-Hello!  Recently I was crawling the web for digital musical
-instruments to buy for my GNU/Linux computers.  As a dedicated hacker
-to free software, I was looking for unsupported, yet interesting
-technologies of instruments to add drivers for Linux.  One very cool
-thing I found was this Hacken Audio Continuum Fingerboard -->
-http://www.hakenaudio.com/Continuum/html/overview/Intro.html  .
-Interestingly enough, I realized how much processing power was needed
-for that instrument, and wanted to learn about the internals.  The
-manufacturer provides firmware, which can be downloaded at
-http://www.hakenaudio.com/Continuum/Firmware/Continuum196pc.zip .
-After unzipping, locating the .bin firmware file (which is actually
-gzipped), and then sending through objdump, one can see what seems (to
-me at least) to be strings quite clearly from the Linux IEEE1394 SBP2
-driver... (that was one of the most prominent strings I noticed
-quickly).  Of course, one can probably deduce it's running the Linux
-kernel, and so other copyright issues may arise as well.  To verify if
-this is correct, please run objdump on the firmware using the machine
-settings for a PowerPC 405GP chipset (which I gathered from reading
-the strings as well).  I would love to see the sources available to
-the amazing device, and hope that the company making these very neat
-devices is doing so in a legal way.  Thank you for reading -- best of
-luck on hacking, Joel Snyder : )
+It seems unlikely, but access to self_id_cpu[0] could at least in theory
+be deferred until after the loop over self_id_cpu[1..n] or even after
+the subsequent reg_read.  Enforce the desired order by a read barrier.
+
+Also prevent the reg_read from being reordered relative to the for loop.
+This isn't necessary if the loop's conditional printk counts as an
+implicit barrier, but better make it explicit.
+
+(self_id_cpu[] is a coherent DMA buffer.)
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+Index: linux/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -30,6 +30,7 @@
+ 
+ #include <asm/uaccess.h>
+ #include <asm/semaphore.h>
++#include <asm/system.h>
+ 
+ #include "fw-transaction.h"
+ #include "fw-ohci.h"
+@@ -926,6 +927,7 @@ static void bus_reset_tasklet(unsigned l
+ 
+ 	self_id_count = (reg_read(ohci, OHCI1394_SelfIDCount) >> 3) & 0x3ff;
+ 	generation = (le32_to_cpu(ohci->self_id_cpu[0]) >> 16) & 0xff;
++	rmb();
+ 
+ 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+ 		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1])
+@@ -946,7 +948,7 @@ static void bus_reset_tasklet(unsigned l
+ 	 * the two generations match we know we have a consistent set
+ 	 * of self IDs.
+ 	 */
+-
++	barrier();
+ 	new_generation = (reg_read(ohci, OHCI1394_SelfIDCount) >> 16) & 0xff;
+ 	if (new_generation != generation) {
+ 		fw_notify("recursive bus reset detected, "
+
+-- 
+Stefan Richter
+-=====-=-=== =--- =--=-
+http://arcgraph.de/sr/
+
 
 
 
