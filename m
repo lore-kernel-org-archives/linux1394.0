@@ -1,7 +1,10 @@
-Date: Tue, 21 Aug 2007 01:05:14 +0200 (CEST)
+Date: Mon, 20 Aug 2007 21:58:30 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fix unloading of fw-ohci while devices are attached
-Message-ID: <tkrat.13bf52a761a8e152@s5r6.in-berlin.de>
+Subject: [PATCH 3/2 update] firewire: fw-ohci: log posted write errors
+In-Reply-To: <tkrat.1e7fc415b23eb9f9@s5r6.in-berlin.de>
+Message-ID: <tkrat.8127849fc69b3ee4@s5r6.in-berlin.de>
+References: <tkrat.be47ea55b67c503d@s5r6.in-berlin.de>
+	<tkrat.1e7fc415b23eb9f9@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -10,45 +13,48 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-Fix panic in run_timer_softirq right after "modprobe -r firewire-ohci"
-if a FireWire disk was attached and firewire-sbp2 loaded.
-
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
+ drivers/firewire/fw-ohci.c |    8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
 
-Fixes http://bugzilla.kernel.org/show_bug.cgi?id=8646, although only for
-the new FireWire stack.  The old stack has a bug with same symptoms too.
-
-There is still a bug in run_workqueue which can be reproduced by
-"modprobe firewire-ohci; sleep .1; modprobe -r firewire-ohci" without
-any devices attached.  http://bugzilla.kernel.org/show_bug.cgi?id=8906
-
-
- drivers/firewire/fw-card.c |    6 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
-
-Index: linux/drivers/firewire/fw-card.c
+Index: linux/drivers/firewire/fw-ohci.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-card.c
-+++ linux/drivers/firewire/fw-card.c
-@@ -510,9 +510,11 @@ fw_core_remove_card(struct fw_card *card
- 	/* Set up the dummy driver. */
- 	card->driver = &dummy_driver;
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -18,6 +18,7 @@
+  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
  
--	fw_flush_transactions(card);
--
- 	fw_destroy_nodes(card);
-+	flush_scheduled_work();
++#include <linux/compiler.h>
+ #include <linux/delay.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/gfp.h>
+@@ -1050,6 +1051,9 @@ static irqreturn_t irq_handler(int irq, 
+ 		iso_event &= ~(1 << i);
+ 	}
+ 
++	if (unlikely(event & OHCI1394_postedWriteErr))
++		fw_error("PCI posted write error\n");
 +
-+	fw_flush_transactions(card);
-+	del_timer_sync(&card->flush_timer);
+ 	if (event & OHCI1394_cycle64Seconds) {
+ 		cycle_time = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+ 		if ((cycle_time & 0x80000000) == 0)
+@@ -1123,8 +1127,8 @@ static int ohci_enable(struct fw_card *c
+ 		  OHCI1394_RQPkt | OHCI1394_RSPkt |
+ 		  OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
+ 		  OHCI1394_isochRx | OHCI1394_isochTx |
+-		  OHCI1394_masterIntEnable |
+-		  OHCI1394_cycle64Seconds);
++		  OHCI1394_postedWriteErr | OHCI1394_cycle64Seconds |
++		  OHCI1394_masterIntEnable);
  
- 	fw_card_put(card);
- }
+ 	/* Activate link_on bit and contender bit in our self ID packets.*/
+ 	if (ohci_update_phy_reg(card, 4, 0,
 
 -- 
 Stefan Richter
--=====-=-=== =--- =-=-=
+-=====-=-=== =--- =-=--
 http://arcgraph.de/sr/
 
 
