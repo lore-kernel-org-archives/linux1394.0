@@ -1,67 +1,42 @@
-Date: Thu, 23 Aug 2007 09:06:24 -0700
-From: Andrew Burgess <aab@cichlid.com>
-Message-Id: <200708231606.l7NG6OPX017001@cichlid.com>
-Subject: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <46CC656C.5060801@s5r6.in-berlin.de>
+Date: Wed, 22 Aug 2007 18:33:48 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: raw1394_update_config_rom (was: first post...)
+References: <46CC56E9.6000406@poncenby.plus.com>
+In-Reply-To: <46CC56E9.6000406@poncenby.plus.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: poncenby <smythe@poncenby.plus.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I can pull video via firewire from a set top box using
-test_mpeg2 for hours (97GB is my current record) if using a
-UP kernel. The machine locks hard after about 500MB using an
-SMP kernel. No messages, no altsysreq keys.  It seems to
-lock faster if I make the machine busy (disk and cpu). One
-time it locked up running firewire_tester and once when I
-switched cables between cable tv set top boxes (I think
-while test_mpeg2 was running)
+poncenby wrote:
+...
+> [ 4264.792000] ieee1394: hpsb_update_config_rom() is deprecated
+> [ 4264.792000] ieee1394: Failed to generate Configuration ROM image for 
+> host 0
+> 
+> Is anyone able to shed any light on this output and if this means the 
+> CSR is not actually getting updated?
 
-kernel 2.6.22.3 x86_64. I enabled all the mutex debug stuff
-that I could find and turned on the NMI softlock detection
-stuff. Nada. I tried the driver debug stuff but that seems
-more for development (tracing).
+The ROM is being updated, however the whole API is the wrong approach.
+There is an in-kernel API to add and remove only single ROM entries, but
+it is not yet used and exposed in raw1394/libraw1394 yet.  It's simply
+something that nobody cared to work on yet.
 
-I did not try a serial console to catch any messages that
-cannot make it through syslog.
+raw1394_update_config_rom does work though, more or less well.  At least
+it did when I last tested the program Endpoint a while ago which uses
+this API.
 
-The hardware is ASUS A8V Deluxe:
-
-  00:07.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host Controller (rev 80)
-
-Google shows this to be common although there are two other
-chip versions out there.
-
-The PC is about two years old, runs alot of stuff (server,
-compiles, etc) and runs fine SMP until I touch firewire.
-
-I have ordered a PCI firewire card to eliminate that part of
-the hardware. Its also a VIA chipset.
-
-If that doesn't help, does that make it seem like a driver
-issue? (The UP vs SMP seems an odd symptom for hardware) If
-so, what's the best way to proceed? Debug old drivers or
-switch to new ones?  I have decades of C experience but know
-nothing of 1394.
-
-I want to use firewire with mythtv. Libs used by myth:
-
-  athlon:aab > ldd /usr/bin/myth*|grep 1394|sort|uniq
-  libavc1394.so.0 => /usr/lib64/libavc1394.so.0 (0x0000003141200000)
-  libraw1394.so.8 => /usr/lib64/libraw1394.so.8 (0x000000313f600000)
-  librom1394.so.0 => /usr/lib64/librom1394.so.0 (0x0000003140600000)
-
-How close are these libraries to working with a set top box
-with the new drivers?
-
-Any quick hacks come to mind? Wrap the existing drivers in
-the big kernel lock just to see if that gets things to work?
-(that probably makes it obvious that I'm a kernel newbie :-)
-
-I'll cc lkml for any general debug hints.
-
-Thanks for any help
-Andrew
+BTW, the new alternative firewire-core driver, added in Linux 2.6.22,
+only exposes an API to add and remove ROM entries, IOW doesn't allow to
+change the whole ROM.  Of course this API is also not yet exposed by
+libraw1394.
+-- 
+Stefan Richter
+-=====-=-=== =--- =-==-
+http://arcgraph.de/sr/
 
 
 
