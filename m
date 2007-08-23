@@ -1,87 +1,67 @@
-Message-ID: <46CDFE63.2040100@s5r6.in-berlin.de>
-Date: Thu, 23 Aug 2007 23:38:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Thu, 23 Aug 2007 13:40:30 -0700
+From: Andrew Burgess <aab@cichlid.com>
+Message-Id: <200708232040.l7NKeUJV013985@cichlid.com>
 Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-References: <200708232040.l7NKeUJV013985@cichlid.com>
-In-Reply-To: <200708232040.l7NKeUJV013985@cichlid.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Burgess <aab@cichlid.com>
+To: stefanr@s5r6.in-berlin.de
 Cc: linux1394-devel@lists.sourceforge.net
 
-Andrew Burgess wrote:
->> The buffer size related patch was about asynchronous reception into ARM
->> buffers.  Isn't Andrew's trouble with isochronous reception?
-> 
-> I don't even know. Its test-mpeg2.
+>[Matthias H�nel wrote:]
+>>>that sounds to me like our very old SMP lockup problem for asynchronous
+>>>transfer. Some time ago I found a good solution for my need as described here:
+>>>http://marc.info/?l=linux1394-devel&m=112323572730905&w=3
+>>>and here:
+>>>http://marc.info/?l=linux1394-devel&m=111686572002047&w=3
 
-I can only tell from glancing over the sources; I don't know the
-protocols involved.  Test-mpeg2 does a little bit of asynchronous
-transmission to set everything up.  I'm not sure whether this also
-involves setting up CSRs (ARM = address range mappings) on the local
-node, and hence asynchronous reception.
+>The buffer size related patch was about asynchronous reception into ARM
+>buffers.  Isn't Andrew's trouble with isochronous reception?
 
-The rest, i.e. all of the actual data, is transferred isochronously.
-The kernel driver infrastructure used for this is called rawiso interface.
+I don't even know. Its test-mpeg2.
 
-...
->> the patch
->> tried to fix lockups by removing locks around critical sections which
->> need lock protection.
-> 
-> Yeah, I knew it was a hack but I've been changing hardware and writing
-> test programs for a week now and was getting desperate for a work
-> around. I thought I had a chance since I only had one process using
-> firewire.
+>The locking related patch was, at least according to its description,
+>about any asynchronous I/O.  It's hard to tell from the diff whether it
+>touched more.  I don't want to belittle Matthias' work, but the patch
+>tried to fix lockups by removing locks around critical sections which
+>need lock protection.
 
-There is still concurrency in the kernel:  Interrupt handlers and
-so-called tasklets in particular, furthermore (but with less importance
-for the problem at hand) kernel threads.
+Yeah, I knew it was a hack but I've been changing hardware and writing
+test programs for a week now and was getting desperate for a work
+around. I thought I had a chance since I only had one process using
+firewire.
 
->>> Compiling now...
->>> What do you think my chances are?
-> 
->> The way to fix deadlocks is to find them and get the algorithms right,
->> not replace lockups by data corruption.
-> 
-> Yes. Didn't work anyway. Locked up after 92MB...
+>> Compiling now...
+>> What do you think my chances are?
 
-Locked up with all spin_lock_irqsave/spin_lock_irqrestore made a no-op
-in raw1394.c?
+>The way to fix deadlocks is to find them and get the algorithms right,
+>not replace lockups by data corruption.
 
-Perhaps it is a panic in atomic context rather than a deadlock.
+Yes. Didn't work anyway. Locked up after 92MB...
 
-...
-> I do have all the mutex debug stuff turned on as well as the nmi soft
-> lockup detection turned on. Wouldn't that catch deadlocks?
+Do you think its worth my work to get the other part of the patch
+into a new kernel or is video from a set top box asynchronous reception?
 
-I don't know if soft lockup detection catches everything, IOW, if it
-guarantees that you will see the stack trace.  But you do have a text
-console in front during testing, not X11, right?
+>When I did the 2.6.19 bugfix, I believe I also looked through the lock
+>usage in the whole raw1394.c.  The outcome of this was
+>http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commitdiff;h=f9edc4f5c1dd9fab5ceedd69e77d20e508e41e8d
+>However I did not do a full auditing regarding deadlocks with ieee1394's
+>and ohci1394's locks.  Andy Wingo mentions in his 2.6.14 bugfix
+>description that he found and fixed such kind of deadlock between
+>raw1394 and ohci1394.  That's the kind of traps that we have to go after.
 
->> I don't believe it's something as easy as sleeping in atomic context.
-> 
-> Plus I have enough debug options turned on to get a warning for those.
-> 
-> Do you have any suggestions where my time would be best spent?
+I do have all the mutex debug stuff turned on as well as the nmi soft
+lockup detection turned on. Wouldn't that catch deadlocks?
 
-Alas not yet.
+>I don't believe it's something as easy as sleeping in atomic context.
 
-If you don't want to set up a serial console but you do have another PC,
-maybe read up on how to set up a netconsole.
-linux/Documentation/networking/netconsole.txt
+Plus I have enough debug options turned on to get a warning for those.
 
-Something similar can even be done via FireWire with the tool Firescope,
-utilizing the feature of OHCI-1394 controllers that they can read and
-write memory independently of the CPU's interrupt handler.
-ftp://ftp.firstfloor.org/pub/ak/firescope/
-Minimal documentation is in the tarball.
--- 
-Stefan Richter
--=====-=-=== =--- =-===
-http://arcgraph.de/sr/
+Do you have any suggestions where my time would be best spent?
+
+Thanks for your response
+Andrew
+
 
 
 
