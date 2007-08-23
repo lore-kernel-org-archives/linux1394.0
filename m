@@ -1,30 +1,63 @@
-Message-ID: <46CE11E3.9010809@poncenby.plus.com>
-Date: Fri, 24 Aug 2007 00:01:55 +0100
-From: poncenby <smythe@poncenby.plus.com>
-MIME-Version: 1.0
-Subject: raw1394_read questions
-References: <46CC56E9.6000406@poncenby.plus.com>
-In-Reply-To: <46CC56E9.6000406@poncenby.plus.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Thu, 23 Aug 2007 14:52:27 -0700
+From: Andrew Burgess <aab@cichlid.com>
+Message-Id: <200708232152.l7NLqRBc028423@cichlid.com>
+Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: stefanr@s5r6.in-berlin.de
 
-List,
+>I can only tell from glancing over the sources; I don't know the
+>protocols involved.  Test-mpeg2 does a little bit of asynchronous
+>transmission to set everything up.  I'm not sure whether this also
+>involves setting up CSRs (ARM = address range mappings) on the local
+>node, and hence asynchronous reception.
 
-I'm using raw1394_read and can successfully read memory but only up to 
-2116 bytes, after this, even using 2117 bytes, an error code of -1102 
-(timeout) returns. and now once this timeout has occurred once I can no 
-longer perform any reads, I need to disconnect and reconnect the cable 
-to successfully perform reads of up to 2116 bytes.
+>The rest, i.e. all of the actual data, is transferred isochronously.
+>The kernel driver infrastructure used for this is called rawiso interface.
 
-would anyone have any ideas why this might be and how to avoid timeouts?
+I just came to the same conclusion (though with less confidence), 
+it starts things off with raw1394_set_userdata() with one of the fields
+RAW1394_ISO_SPEED_200
 
-also, is this the right list to post to with questions like this?
+>> Didn't work anyway. Locked up after 92MB...
+>Locked up with all spin_lock_irqsave/spin_lock_irqrestore made a no-op
+>in raw1394.c?
 
-many thanks
+Yes
 
-mgb
+>Perhaps it is a panic in atomic context rather than a deadlock.
+
+>> I do have all the mutex debug stuff turned on as well as the nmi soft
+>> lockup detection turned on. Wouldn't that catch deadlocks?
+>I don't know if soft lockup detection catches everything, IOW, if it
+>guarantees that you will see the stack trace.  But you do have a text
+>console in front during testing, not X11, right?
+
+I've tried both. The last time with no locks I was in X so I'll
+try that again in the console. I think I have a laptop with
+a serial port so I can try that if the console shows nothing.
+
+>If you don't want to set up a serial console but you do have another PC,
+>maybe read up on how to set up a netconsole.
+>linux/Documentation/networking/netconsole.txt
+
+The only handy net is wireless so serial is probably my best bet.
+
+>Something similar can even be done via FireWire with the tool Firescope,
+>utilizing the feature of OHCI-1394 controllers that they can read and
+>write memory independently of the CPU's interrupt handler.
+>ftp://ftp.firstfloor.org/pub/ak/firescope/
+>Minimal documentation is in the tarball.
+
+I'll make that plan C...
+
+I'll send this mail and then try the console and then the serial console
+if that shows nothing.
+
+Thanks again
+Andrew
 
 
 
