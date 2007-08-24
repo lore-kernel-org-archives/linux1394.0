@@ -1,166 +1,67 @@
-From: =?utf-8?q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>
-Subject: [PATCH] Add ref-counting for sbp2 orbs.
-Date: Fri, 24 Aug 2007 18:59:58 -0400
-Message-Id: <1187996398981-git-send-email-krh@redhat.com>
+Message-ID: <46CF384E.6020008@s5r6.in-berlin.de>
+Date: Fri, 24 Aug 2007 21:58:06 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Subject: Re: raw1394_read questions
+References: <46CC56E9.6000406@poncenby.plus.com>
+	<46CE11E3.9010809@poncenby.plus.com>
+In-Reply-To: <46CE11E3.9010809@poncenby.plus.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?utf-8?q?Kristian=20H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: poncenby <smythe@poncenby.plus.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: =?utf-8?q?Kristian=20H=C3=B8gsberg?= <krh@redhat.com>
+poncenby wrote:
+> I'm using raw1394_read and can successfully read memory but only up to 
+> 2116 bytes, after this, even using 2117 bytes, an error code of -1102 
+> (timeout) returns. and now once this timeout has occurred once I can no 
+> longer perform any reads, I need to disconnect and reconnect the cable 
+> to successfully perform reads of up to 2116 bytes.
+> 
+> would anyone have any ideas why this might be and how to avoid timeouts?
 
-This handles the case where we get the status write before getting the
-complete_transaction callback ("status write for unknown orb").  In
-this case, we just assume that the initial orb pointer transaction
-succeeded and finish the orb.  To prevent the transaction callback
-from touching freed memory, we ref-count the orb structures.
+raw1394_read and similar functions initiate only a single transaction.
+There are several limits to what a transaction can carry:
 
-Signed-off-by: Kristian Høgsberg <krh@redhat.com>
----
- drivers/firewire/fw-sbp2.c |   49 +++++++++++++++++++++++++++++++++++--------
- 1 files changed, 40 insertions(+), 9 deletions(-)
+First of all, there is the maximum data payload for asynchronous primary
+packets as per IEEE 1394a 6.2.2.3 and 1394b 16.3.1.1.  At a data rate of
+S400, the maximum async payload is 2048 bytes.  Some implementations
+support more than that, against the spec.
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index ba816ef..238730f 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -159,6 +159,7 @@ struct sbp2_pointer {
- 
- struct sbp2_orb {
- 	struct fw_transaction t;
-+	struct kref kref;
- 	dma_addr_t request_bus;
- 	int rcode;
- 	struct sbp2_pointer pointer;
-@@ -280,6 +281,14 @@ static const struct {
- };
- 
- static void
-+free_orb(struct kref *kref)
-+{
-+	struct sbp2_orb *orb = container_of(kref, struct sbp2_orb, kref);
-+
-+	kfree(orb);
-+}
-+
-+static void
- sbp2_status_write(struct fw_card *card, struct fw_request *request,
- 		  int tcode, int destination, int source,
- 		  int generation, int speed,
-@@ -312,8 +321,8 @@ sbp2_status_write(struct fw_card *card, struct fw_request *request,
- 	spin_lock_irqsave(&card->lock, flags);
- 	list_for_each_entry(orb, &sd->orb_list, link) {
- 		if (STATUS_GET_ORB_HIGH(status) == 0 &&
--		    STATUS_GET_ORB_LOW(status) == orb->request_bus &&
--		    orb->rcode == RCODE_COMPLETE) {
-+		    STATUS_GET_ORB_LOW(status) == orb->request_bus) {
-+			orb->rcode = RCODE_COMPLETE;
- 			list_del(&orb->link);
- 			break;
- 		}
-@@ -325,6 +334,8 @@ sbp2_status_write(struct fw_card *card, struct fw_request *request,
- 	else
- 		fw_error("status write for unknown orb\n");
- 
-+	kref_put(&orb->kref, free_orb);
-+
- 	fw_send_response(card, request, RCODE_COMPLETE);
- }
- 
-@@ -335,13 +346,27 @@ complete_transaction(struct fw_card *card, int rcode,
- 	struct sbp2_orb *orb = data;
- 	unsigned long flags;
- 
--	orb->rcode = rcode;
--	if (rcode != RCODE_COMPLETE) {
--		spin_lock_irqsave(&card->lock, flags);
-+	/*
-+	 * This is a little tricky.  We can get the status write for
-+	 * the orb before we get this callback.  The status write
-+	 * handler above will assume the orb pointer transaction was
-+	 * successful and set the rcode to RCODE_COMPLETE for the orb.
-+	 * So this callback only sets the rcode if it hasn't already
-+	 * been set and only does the cleanup if the transaction
-+	 * failed and we didn't already get a status write.
-+	 */
-+	spin_lock_irqsave(&card->lock, flags);
-+
-+	if (orb->rcode == -1)
-+		orb->rcode = rcode;
-+	if (orb->rcode != RCODE_COMPLETE) {
- 		list_del(&orb->link);
--		spin_unlock_irqrestore(&card->lock, flags);
- 		orb->callback(orb, NULL);
- 	}
-+
-+	spin_unlock_irqrestore(&card->lock, flags);
-+
-+	kref_put(&orb->kref, free_orb);
- }
- 
- static void
-@@ -360,6 +385,10 @@ sbp2_send_orb(struct sbp2_orb *orb, struct fw_unit *unit,
- 	list_add_tail(&orb->link, &sd->orb_list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
-+	/* Take a ref for the orb list and for the transaction callback. */
-+	kref_get(&orb->kref);
-+	kref_get(&orb->kref);
-+
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
- 			node_id, generation, device->max_speed, offset,
- 			&orb->pointer, sizeof(orb->pointer),
-@@ -416,6 +445,7 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 	if (orb == NULL)
- 		return -ENOMEM;
- 
-+	kref_init(&orb->base.kref);
- 	orb->response_bus =
- 		dma_map_single(device->card->device, &orb->response,
- 			       sizeof(orb->response), DMA_FROM_DEVICE);
-@@ -490,7 +520,7 @@ sbp2_send_management_orb(struct fw_unit *unit, int node_id, int generation,
- 	if (response)
- 		fw_memcpy_from_be32(response,
- 				    orb->response, sizeof(orb->response));
--	kfree(orb);
-+	kref_put(&orb->base.kref, free_orb);
- 
- 	return retval;
- }
-@@ -886,7 +916,6 @@ complete_command_orb(struct sbp2_orb *base_orb, struct sbp2_status *status)
- 
- 	orb->cmd->result = result;
- 	orb->done(orb->cmd);
--	kfree(orb);
- }
- 
- static int sbp2_command_orb_map_scatterlist(struct sbp2_command_orb *orb)
-@@ -1005,6 +1034,7 @@ static int sbp2_scsi_queuecommand(struct scsi_cmnd *cmd, scsi_done_fn_t done)
- 
- 	/* Initialize rcode to something not RCODE_COMPLETE. */
- 	orb->base.rcode = -1;
-+	kref_init(&orb->base.kref);
- 
- 	orb->unit = unit;
- 	orb->done = done;
-@@ -1051,10 +1081,11 @@ static int sbp2_scsi_queuecommand(struct scsi_cmnd *cmd, scsi_done_fn_t done)
- 	sbp2_send_orb(&orb->base, unit, sd->node_id, sd->generation,
- 		      sd->command_block_agent_address + SBP2_ORB_POINTER);
- 
-+	kref_put(&orb->base.kref, free_orb);
- 	return 0;
- 
-  fail_mapping:
--	kfree(orb);
-+	kref_put(&orb->base.kref, free_orb);
-  fail_alloc:
- 	return SCSI_MLQUEUE_HOST_BUSY;
- }
+Then some implementations may only support less than these limits.  A
+very common example are OHCI-1394 CardBus cards which to my knowledge
+are all limited to 1024 bytes payload.  Such a node-specific limit
+should be indicated in the bus_info_block's max_rec field as per 1394a
+8.3.2.5.4.
+
+Then there is an implementation problem in ohci1394 which limits the
+total size of packets including headers and CRCs to the linux kernel's
+constant PAGE_SIZE, which is 4096 on most popular architectures.
+
+Furthermore it depends on where you read.  Limitations to the payload of
+read requests to other parts of the ROM can be indicated by the
+bus_info_block's max_rom field, also defined in 1394a 8.3.2.5.4.  As a
+curiosity aside, OHCI 1.1 warns that read responses for the first 5
+quadlets of the configuration ROM are only guaranteed to be accurate if
+quadlet reads are used.  That's because if block read requests are used,
+the results will come from the ROM image generated by host software but
+if quadlet reads are used they come from hardware registers.
+
+Limitations to accesses to CSRs, FIFOs and buffers are application layer
+protocol dependent.  For example, SBP-2 operation request blocks which
+point to data buffers contain also the information with which maximum
+payload the buffers can be accessed; and SBP-2 defines a number of
+registers which are to be accessed by 8-byte block requests only.
+
+> also, is this the right list to post to with questions like this?
+
+Yes.  (Sometimes people post FireWire userspace programming questions to
+linux1394-user which is certainly OK too.)
 -- 
-1.5.2.4
-
+Stefan Richter
+-=====-=-=== =--- ==---
+http://arcgraph.de/sr/
 
 
 
