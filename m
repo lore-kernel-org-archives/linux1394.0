@@ -1,51 +1,35 @@
-Message-ID: <59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
-Date: Sun, 26 Aug 2007 19:02:25 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] Add ref-counting for sbp2 orbs.
-In-Reply-To: <46CFE778.8070307@s5r6.in-berlin.de>
+Message-ID: <46D05C42.4010606@s5r6.in-berlin.de>
+Date: Sat, 25 Aug 2007 18:43:46 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <1187996398981-git-send-email-krh@redhat.com>
-	<46CFE778.8070307@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: Corrupted filesystem with new Firewire stack
+References: <9d2cd630708151447u7e415712u17e974859fbd5481@mail.gmail.com>	<46C3EE1F.40309@s5r6.in-berlin.de>
+	<yq1ps1m5odq.fsf@sermon.lab.mkp.net>
+	<46C6F3C7.3070002@s5r6.in-berlin.de>
+In-Reply-To: <46C6F3C7.3070002@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: "Martin K. Petersen" <mkp@mkp.net>
+Cc: linux1394-devel@lists.sourceforge.net, Gregor Jasny <gjasny@googlemail.com>, linux-kernel@vger.kernel.org
 
-T24gOC8yNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IFRoaXMgaGFuZGxlcyB0aGUgY2Fz
-ZSB3aGVyZSB3ZSBnZXQgdGhlIHN0YXR1cyB3cml0ZSBiZWZvcmUgZ2V0dGluZyB0aGUKPiA+IGNv
-bXBsZXRlX3RyYW5zYWN0aW9uIGNhbGxiYWNrICgic3RhdHVzIHdyaXRlIGZvciB1bmtub3duIG9y
-YiIpLgo+Cj4gQWhhLCBzbyB0aGF0IHdhcyB0aGUgY2F1c2UuCgpZZXMsIGZvciB0aGUgInVua25v
-d24gb3JiIiB3YXJuaW5nLiAgSSBmZWFyIHRoYXQgdGhlcmUgaXMgc3RpbGwKYW5vdGhlciBwcm9i
-bGVtIGhpZGluZyBpbiB0aGUgZHJpdmVyLCB3aGljaCBjYXVzZXMgbG9uZyBzdGFsbHMgYW5kCmV2
-ZW50dWFsbHkgc29tZSBibG9jayBsZXZlbCBlcnJvciAoZG9uJ3QgcmVtZW1iZXIgd2hpY2ggb25l
-IGV4YWN0bHksCnNvbWV0aGluZyAiZW5kX3JlcXVlc3Q6IEkvTyBlcnJvciIpLgoKPiBJIGNvdWxk
-IHJlcHJvZHVjZSB0aGUgaXNzdWUgb24gaTM4NiBTTVAgd2hpY2ggZG9lcyBJUlEgYmFsYW5jaW5n
-LCBidXQKPiBub3Qgb24geDg2LTY0IFNNUCB3aGljaCBzZXJ2ZXMgYWxsIElSUXMgb24gdGhlIHNh
-bWUgQ1BVIGNvcmUuICBXaGVuIHRoZQo+IGNhcmQncyBJUlEgaGFuZGxlciBpcyBoYW5kZWQgb3Zl
-ciB0byB0aGUgb3RoZXIgY29yZSwgdGhlIGJvdHRvbSBoYWx2ZXMKPiB3aGljaCBjb21wbGV0ZSBP
-UkJfUE9JTlRFUiB3cml0ZSBhbmQgaGFuZGxlIHN0YXR1cyB3cml0ZSBtYXkgYmUgY2FsbGVkCj4g
-b3V0IG9mIG9yZGVyLiAgSSBkb24ndCB0aGluayBTQlAtMiB0YXJnZXRzIHdpbGwgZGVsYXkgdGhl
-IE9SQl9QT0lOVEVSCj4gdHJhbnNhY3Rpb24gcmVzcG9uc2UgdW50aWwgYWZ0ZXIgcGVyZm9ybWlu
-ZyB0aGUgU0NTSSBjb21tYW5kIGFuZAo+IHJldHVybmluZyBjb21tYW5kIHN0YXR1cy4KCkkgY291
-bGQgcmVwcm9kdWNlIGl0IHVzaW5nIGRmIHdpdGggYSBWRkFUIGZvcm1hdHRlZCBzYnAyIGRyaXZl
-IG9uIG15CnNpbmdsZSBwcm9jZXNzb3IgbGFwdG9wLiAgTG9va2luZyBhdCB0aGUgaXJxX2hhbmRs
-ZXIsIHdlIHNjaGVkdWxlIHRoZQpBUiByZXF1ZXN0IHRhc2tsZXQgYmVmb3JlIHRoZSBBUiByZXNw
-b25zZSB0YXNrbGV0LCB3aGljaCBtYXkgYmUgdGhlCnJlYWwgcmVhc29uIHRoaXMgaXMgaGFwcGVu
-aW5nLiAgQXMgZmFyIGFzIEkgdW5kZXJzdGFuZCB0aGUgdGFza2xldApzZW1hbnRpY3MsIGEgdGFz
-a2xldCBpcyBhbHdheXMgZXhlY3V0ZWQgb24gdGhlIENQVSB0aGF0IHNjaGVkdWxlcyBpdCwKc28g
-d2UgY291bGQgcHJvYmFibHkgc3dhcCB0aGUgc2NoZWR1bGluZyBpbiB0aGUgaXJxIGhhbmRsZXIu
-ICBFdmVuIHNvCml0IG1ha2UgZ29vZCBzZW5zZSB0byBrZWVwIHRoZSBvcmIgcmVmLWNvdW50aW5n
-LCBzaW5jZSB3ZSB0aGVuIGRvbid0CnJlbHkgb24gdGhpcyBzdWJ0bGUgdGFza2xldCBmZWF0dXJl
-IGFuZCB0aGUgb3JiIGhhbmRsaW5nIGlzIGp1c3QKZ2VuZXJhbHkgbW9yZSByb2J1c3QuCgo+IChJ
-IGRpZG4ndCBydW4gdGhlIHNhbWUgdGVzdCByZWdpbWUgb24geDg2LTY0IGxpa2Ugb24gaTM4NiB0
-aG91Z2gsCj4gYmVjYXVzZSBvZiBkaXNrIHNwYWNlIGNvbnN0cmFpbnRzLikKPgo+IEknbSB0ZXN0
-aW5nIGkzODYgd2l0aCB5b3VyIHBhdGNoIHJpZ2h0IG5vdy4gIFNvIGZhciBzbyBnb29kLiAgTG9v
-a3MgbGlrZQo+IEkgd2lsbCBhcHBlbmQgImZpeCBjb21tYW5kIGFib3J0aW9uIiB0byB5b3VyIHBh
-dGNoIHRpdGxlIHdoZW4gY29tbWl0dGluZy4KClNvdW5kcyBmaW5lLCBhbmQgdGhlIHNwaW4gbG9j
-ayBvcHRpbWl6YXRpb24geW91IGFkZGVkIGxvb2tzIGdvb2QgdG9vLgoKS3Jpc3RpYW4K
+> Martin K. Petersen wrote:
+>> Happens here on both a G4 and an intel Mini.  Both running FC7.
+>>
+>> Aug 17 08:24:08 mini kernel: firewire_sbp2: status write for unknown orb
+>> Aug 17 08:25:08 mini kernel: firewire_sbp2: sbp2_scsi_abort
+>> Aug 17 08:26:36 mini kernel: firewire_sbp2: status write for unknown orb
+>> Aug 17 08:27:36 mini kernel: firewire_sbp2: sbp2_scsi_abort
+>> Aug 17 08:33:51 mini kernel: firewire_sbp2: status write for unknown orb
+>> Aug 17 08:34:51 mini kernel: firewire_sbp2: sbp2_scsi_abort
+
+The infrequent occurrences of this on my test setup vanished after
+Kristian's patch.  The patch is now in linux1394-2.6.git and in
+http://me.in-berlin.de/~s5r6/linux1394/updates/.
+-- 
+Stefan Richter
+-=====-=-=== =--- ==--=
+http://arcgraph.de/sr/
+
 
 
