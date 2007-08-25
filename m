@@ -1,39 +1,69 @@
-Message-ID: <46CFE778.8070307@s5r6.in-berlin.de>
-Date: Sat, 25 Aug 2007 10:25:28 +0200
+Date: Sat, 25 Aug 2007 14:08:19 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update] firewire: fw-ohci: enforce read order for selfID
+	generation
+Message-ID: <tkrat.3a80b5ca9986bfa7@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] Add ref-counting for sbp2 orbs.
-References: <1187996398981-git-send-email-krh@redhat.com>
-In-Reply-To: <1187996398981-git-send-email-krh@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-Kristian Høgsberg wrote:
-> This handles the case where we get the status write before getting the
-> complete_transaction callback ("status write for unknown orb").
+It seems unlikely, but access to self_id_cpu[0] could at least in theory
+be deferred until after the loop over self_id_cpu[1..n] or even after
+the subsequent reg_read.  Enforce the desired order by a read barrier.
 
-Aha, so that was the cause.
+Also prevent the reg_read from being reordered relative to the for loop.
+This isn't necessary if the loop's conditional printk counts as an
+implicit barrier, but better make it explicit.
 
-I could reproduce the issue on i386 SMP which does IRQ balancing, but
-not on x86-64 SMP which serves all IRQs on the same CPU core.  When the
-card's IRQ handler is handed over to the other core, the bottom halves
-which complete ORB_POINTER write and handle status write may be called
-out of order.  I don't think SBP-2 targets will delay the ORB_POINTER
-transaction response until after performing the SCSI command and
-returning command status.
+(self_id_cpu[] is a coherent DMA buffer.)
 
-(I didn't run the same test regime on x86-64 like on i386 though,
-because of disk space constraints.)
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-I'm testing i386 with your patch right now.  So far so good.  Looks like
-I will append "fix command abortion" to your patch title when committing.
+Update:  Also use rmb() instead of barrier() for the second barrier.
+
+FIXME:  Shouldn't inconsistent selfIDs be rejected?
+
+ drivers/firewire/fw-ohci.c |    3 +++
+ 1 file changed, 3 insertions(+)
+
+Index: linux/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -30,6 +30,7 @@
+ 
+ #include <asm/uaccess.h>
+ #include <asm/semaphore.h>
++#include <asm/system.h>
+ 
+ #include "fw-transaction.h"
+ #include "fw-ohci.h"
+@@ -926,12 +927,14 @@ static void bus_reset_tasklet(unsigned l
+ 
+ 	self_id_count = (reg_read(ohci, OHCI1394_SelfIDCount) >> 3) & 0x3ff;
+ 	generation = (le32_to_cpu(ohci->self_id_cpu[0]) >> 16) & 0xff;
++	rmb();
+ 
+ 	for (i = 1, j = 0; j < self_id_count; i += 2, j++) {
+ 		if (ohci->self_id_cpu[i] != ~ohci->self_id_cpu[i + 1])
+ 			fw_error("inconsistent self IDs\n");
+ 		ohci->self_id_buffer[j] = le32_to_cpu(ohci->self_id_cpu[i]);
+ 	}
++	rmb();
+ 
+ 	/*
+ 	 * Check the consistency of the self IDs we just read.  The
+
 -- 
 Stefan Richter
 -=====-=-=== =--- ==--=
 http://arcgraph.de/sr/
+
 
 
 
