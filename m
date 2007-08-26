@@ -1,87 +1,51 @@
-Message-ID: <46D2FA8F.1010800@s5r6.in-berlin.de>
-Date: Mon, 27 Aug 2007 18:23:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
+Date: Sun, 26 Aug 2007 19:02:25 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH] Add ref-counting for sbp2 orbs.
-References: <1187996398981-git-send-email-krh@redhat.com>	
+In-Reply-To: <46CFE778.8070307@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <1187996398981-git-send-email-krh@redhat.com>
 	<46CFE778.8070307@s5r6.in-berlin.de>
-	<59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
-In-Reply-To: <59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> On 8/25/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> Kristian Høgsberg wrote:
->> > This handles the case where we get the status write before getting the
->> > complete_transaction callback ("status write for unknown orb").
->>
->> Aha, so that was the cause.
-> 
-> Yes, for the "unknown orb" warning.  I fear that there is still
-> another problem hiding in the driver, which causes long stalls and
-> eventually some block level error (don't remember which one exactly,
-> something "end_request: I/O error").
-
-Like this?  https://bugzilla.redhat.com/show_bug.cgi?id=250696
-
->> I could reproduce the issue on i386 SMP which does IRQ balancing, but
->> not on x86-64 SMP which serves all IRQs on the same CPU core.  When the
->> card's IRQ handler is handed over to the other core, the bottom halves
->> which complete ORB_POINTER write and handle status write may be called
->> out of order.  I don't think SBP-2 targets will delay the ORB_POINTER
->> transaction response until after performing the SCSI command and
->> returning command status.
-> 
-> I could reproduce it using df with a VFAT formatted sbp2 drive on my
-> single processor laptop.  Looking at the irq_handler, we schedule the
-> AR request tasklet before the AR response tasklet, which may be the
-> real reason this is happening.
-
-event_1 = "ORB_POINTER write transaction completed"
-event_2 = "status write request received"
-
-Right, if the CPU's interrupt handling latency exceeds the SBP-2
-target's response time from event_1 to event_2 (note, this response time
-includes command fetching via OHCI physical DMA, command execution, end
-perhaps return data transmission via OHCI physical DMA), then fw-ohci's
-irq_handler will see both events together and schedule event_2's tasklet
-before event_1's tasklet.
-
-So the busier the CPU is with other interrupt handlers and with code
-sections which disable interrupts, the more likely that happens.  The
-interrupt handling latency required to trigger this seems to be quite
-high, but surely not impossibly high.  I might have been able to
-reproduce the problem earlier if I would have had the ingenious idea to
-test on a single processor PC with lesser CPU/memory/IO bandwidths which
-is catching dust in a corner here.
-
-Though the hypothetical scenario which I described for an SMP system
-with IRQ balancing (possible out-of-order execution of the tasklets if
-event_1 is served by CPU A and event_2 is served by CPU B) is not only
-influenced by IRQ handling latency but also (and more so) by soft IRQ
-handling latency.
-
-> As far as I understand the tasklet
-> semantics, a tasklet is always executed on the CPU that schedules it,
-> so we could probably swap the scheduling in the irq handler.  Even so
-> it make good sense to keep the orb ref-counting, since we then don't
-> rely on this subtle tasklet feature and the orb handling is just
-> generaly more robust.
-
-And we can't exploit this tasklet feature on architectures which perform
-IRQ balancing, I suppose.  I don't know which criteria and rules the IRQ
-balancing code follows, but I find it unlikely that the code takes note
-whether an IRQ handler scheduled a tasklet and, if so, pins that IRQ
-line to its current CPU until this tasklet was executed and didn't
-reschedule itself...
--- 
-Stefan Richter
--=====-=-=== =--- ==-==
-http://arcgraph.de/sr/
-
+T24gOC8yNS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IFRoaXMgaGFuZGxlcyB0aGUgY2Fz
+ZSB3aGVyZSB3ZSBnZXQgdGhlIHN0YXR1cyB3cml0ZSBiZWZvcmUgZ2V0dGluZyB0aGUKPiA+IGNv
+bXBsZXRlX3RyYW5zYWN0aW9uIGNhbGxiYWNrICgic3RhdHVzIHdyaXRlIGZvciB1bmtub3duIG9y
+YiIpLgo+Cj4gQWhhLCBzbyB0aGF0IHdhcyB0aGUgY2F1c2UuCgpZZXMsIGZvciB0aGUgInVua25v
+d24gb3JiIiB3YXJuaW5nLiAgSSBmZWFyIHRoYXQgdGhlcmUgaXMgc3RpbGwKYW5vdGhlciBwcm9i
+bGVtIGhpZGluZyBpbiB0aGUgZHJpdmVyLCB3aGljaCBjYXVzZXMgbG9uZyBzdGFsbHMgYW5kCmV2
+ZW50dWFsbHkgc29tZSBibG9jayBsZXZlbCBlcnJvciAoZG9uJ3QgcmVtZW1iZXIgd2hpY2ggb25l
+IGV4YWN0bHksCnNvbWV0aGluZyAiZW5kX3JlcXVlc3Q6IEkvTyBlcnJvciIpLgoKPiBJIGNvdWxk
+IHJlcHJvZHVjZSB0aGUgaXNzdWUgb24gaTM4NiBTTVAgd2hpY2ggZG9lcyBJUlEgYmFsYW5jaW5n
+LCBidXQKPiBub3Qgb24geDg2LTY0IFNNUCB3aGljaCBzZXJ2ZXMgYWxsIElSUXMgb24gdGhlIHNh
+bWUgQ1BVIGNvcmUuICBXaGVuIHRoZQo+IGNhcmQncyBJUlEgaGFuZGxlciBpcyBoYW5kZWQgb3Zl
+ciB0byB0aGUgb3RoZXIgY29yZSwgdGhlIGJvdHRvbSBoYWx2ZXMKPiB3aGljaCBjb21wbGV0ZSBP
+UkJfUE9JTlRFUiB3cml0ZSBhbmQgaGFuZGxlIHN0YXR1cyB3cml0ZSBtYXkgYmUgY2FsbGVkCj4g
+b3V0IG9mIG9yZGVyLiAgSSBkb24ndCB0aGluayBTQlAtMiB0YXJnZXRzIHdpbGwgZGVsYXkgdGhl
+IE9SQl9QT0lOVEVSCj4gdHJhbnNhY3Rpb24gcmVzcG9uc2UgdW50aWwgYWZ0ZXIgcGVyZm9ybWlu
+ZyB0aGUgU0NTSSBjb21tYW5kIGFuZAo+IHJldHVybmluZyBjb21tYW5kIHN0YXR1cy4KCkkgY291
+bGQgcmVwcm9kdWNlIGl0IHVzaW5nIGRmIHdpdGggYSBWRkFUIGZvcm1hdHRlZCBzYnAyIGRyaXZl
+IG9uIG15CnNpbmdsZSBwcm9jZXNzb3IgbGFwdG9wLiAgTG9va2luZyBhdCB0aGUgaXJxX2hhbmRs
+ZXIsIHdlIHNjaGVkdWxlIHRoZQpBUiByZXF1ZXN0IHRhc2tsZXQgYmVmb3JlIHRoZSBBUiByZXNw
+b25zZSB0YXNrbGV0LCB3aGljaCBtYXkgYmUgdGhlCnJlYWwgcmVhc29uIHRoaXMgaXMgaGFwcGVu
+aW5nLiAgQXMgZmFyIGFzIEkgdW5kZXJzdGFuZCB0aGUgdGFza2xldApzZW1hbnRpY3MsIGEgdGFz
+a2xldCBpcyBhbHdheXMgZXhlY3V0ZWQgb24gdGhlIENQVSB0aGF0IHNjaGVkdWxlcyBpdCwKc28g
+d2UgY291bGQgcHJvYmFibHkgc3dhcCB0aGUgc2NoZWR1bGluZyBpbiB0aGUgaXJxIGhhbmRsZXIu
+ICBFdmVuIHNvCml0IG1ha2UgZ29vZCBzZW5zZSB0byBrZWVwIHRoZSBvcmIgcmVmLWNvdW50aW5n
+LCBzaW5jZSB3ZSB0aGVuIGRvbid0CnJlbHkgb24gdGhpcyBzdWJ0bGUgdGFza2xldCBmZWF0dXJl
+IGFuZCB0aGUgb3JiIGhhbmRsaW5nIGlzIGp1c3QKZ2VuZXJhbHkgbW9yZSByb2J1c3QuCgo+IChJ
+IGRpZG4ndCBydW4gdGhlIHNhbWUgdGVzdCByZWdpbWUgb24geDg2LTY0IGxpa2Ugb24gaTM4NiB0
+aG91Z2gsCj4gYmVjYXVzZSBvZiBkaXNrIHNwYWNlIGNvbnN0cmFpbnRzLikKPgo+IEknbSB0ZXN0
+aW5nIGkzODYgd2l0aCB5b3VyIHBhdGNoIHJpZ2h0IG5vdy4gIFNvIGZhciBzbyBnb29kLiAgTG9v
+a3MgbGlrZQo+IEkgd2lsbCBhcHBlbmQgImZpeCBjb21tYW5kIGFib3J0aW9uIiB0byB5b3VyIHBh
+dGNoIHRpdGxlIHdoZW4gY29tbWl0dGluZy4KClNvdW5kcyBmaW5lLCBhbmQgdGhlIHNwaW4gbG9j
+ayBvcHRpbWl6YXRpb24geW91IGFkZGVkIGxvb2tzIGdvb2QgdG9vLgoKS3Jpc3RpYW4K
 
 
