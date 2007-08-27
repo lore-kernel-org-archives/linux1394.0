@@ -1,56 +1,45 @@
-Message-ID: <46D315ED.10507@s5r6.in-berlin.de>
-Date: Mon, 27 Aug 2007 20:20:29 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30708271102u4d2d6629ra13fd8daeeb1d0a1@mail.gmail.com>
+Date: Mon, 27 Aug 2007 14:02:03 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-References: <200708261939.l7QJdpqb000314@cichlid.com>	<46D1E6C2.3040207@s5r6.in-berlin.de>	<op.txottqqv9zd2pf@mail.cichlid.com>	<46D26A5C.4090201@s5r6.in-berlin.de>	<59ad55d30708271004y6fbfa1a0j11d02d74d24d16c@mail.gmail.com>	<op.txqa8ntc9zd2pf@mail.cichlid.com>
-	<59ad55d30708271102u4d2d6629ra13fd8daeeb1d0a1@mail.gmail.com>
-In-Reply-To: <59ad55d30708271102u4d2d6629ra13fd8daeeb1d0a1@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+In-Reply-To: <op.txqa8ntc9zd2pf@mail.cichlid.com>
+MIME-Version: 1.0
+References: <200708261939.l7QJdpqb000314@cichlid.com>
+	<46D1E6C2.3040207@s5r6.in-berlin.de>
+	<op.txottqqv9zd2pf@mail.cichlid.com>
+	<46D26A5C.4090201@s5r6.in-berlin.de>
+	<59ad55d30708271004y6fbfa1a0j11d02d74d24d16c@mail.gmail.com>
+	<op.txqa8ntc9zd2pf@mail.cichlid.com>
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Burgess <aab@cichlid.com>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: Andrew Burgess <aab@cichlid.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Kristian Høgsberg wrote:
-> On 8/27/07, Andrew Burgess <aab@cichlid.com> wrote:
->> On Mon, 27 Aug 2007 10:04:52 -0700, Kristian Høgsberg <krh@bitplanet.net>
->> wrote:
->>> As for the streaming problem, you may hit a limitation in the new
->>> stack with your VIA chipsetl; at this point, iso reception requires an
->>> OHCI 1.1 chipset and the VIA 6303 is only 1.0 compliant.  I have a
->>> TODO-item left to implement a software fallback for OHCI 1.0 cards, I
->>> hope I can get some time to actually do that soon.
->> Do you happen to know of a brand of addin card that uses a 1.1 chipset?
->> Sadly, the one I just bought is also a 6303
-> 
-> I have a LaCie card that uses a TI chipset, but I don't have much more
-> data than that.  I suspect different vendors switch chipsets as they
-> see fit.
-> 
->> Also, for new motherboards, are there onboard chipsets to seek or avoid
->> for 1394?
-> 
-> Not really.  Again, the VIA 6303 is the one "modern" OHCI chipset I
-> know of that's not 1.1 compliant, so if you're going to do DV/MPEG2
-> reception, I would avoid that.
-
-Andrew, relax.  I've got a "FireWire (IEEE 1394): VIA Technologies, Inc.
-IEEE 1394 Host Controller (rev 80)" like you reported in your initial
-post.  This revision says it is OHCI 1.10.  But I haven't actually tried
-dual buffer mode on it yet, which AFAIU is the OHCI 1.10 feature that
-the new stack currently wants.
-
-I've also got three "FireWire (IEEE 1394): VIA Technologies, Inc. IEEE
-1394 Host Controller (rev 46)".  They all are OHCI 1.0.  And an older
-card with NEC chip here is OHCI 1.0 too.
-
-A somewhat costly way to ensure that a card is OHCI 1.1 compliant or
-(and) has a TI link layer controller is to get a 1394b card.  ;-)
--- 
-Stefan Richter
--=====-=-=== =--- ==-==
-http://arcgraph.de/sr/
-
+T24gOC8yNy8wNywgQW5kcmV3IEJ1cmdlc3MgPGFhYkBjaWNobGlkLmNvbT4gd3JvdGU6Cj4gT24g
+TW9uLCAyNyBBdWcgMjAwNyAxMDowNDo1MiAtMDcwMCwgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhA
+Yml0cGxhbmV0Lm5ldD4KPiB3cm90ZToKPgo+ID4gU2lnaCwgZnJlZWRlc2t0b3Aub3JnIGlzIGJy
+b2tlbiByaWdodCBub3csIHRoZXkgdXBkYXRlZCBwYXJ0IG9mIHRoZQo+ID4gbGRhcCBzZXR1cCBh
+bmQgbG9zdCBhIGJ1bmNoIG9mIGFjY291bnRzIGluIHRoZSBwcm9jZXNzLiAgSW4gdGhlIG1lYW4K
+PiA+IHRpbWUsIEkndmUgcHVzaGVkIG15IGxvY2FsIHJlcG8gdG8gaGVyZToKPgo+ID4gICBodHRw
+Oi8vcGVvcGxlLnJlZGhhdC5jb20va3JoL2xpYnJhdzEzOTQuZ2l0Cj4KPiBUaGFua3MhCj4KPiA+
+IEFzIGZvciB0aGUgc3RyZWFtaW5nIHByb2JsZW0sIHlvdSBtYXkgaGl0IGEgbGltaXRhdGlvbiBp
+biB0aGUgbmV3Cj4gPiBzdGFjayB3aXRoIHlvdXIgVklBIGNoaXBzZXRsOyBhdCB0aGlzIHBvaW50
+LCBpc28gcmVjZXB0aW9uIHJlcXVpcmVzIGFuCj4gPiBPSENJIDEuMSBjaGlwc2V0IGFuZCB0aGUg
+VklBIDYzMDMgaXMgb25seSAxLjAgY29tcGxpYW50LiAgSSBoYXZlIGEKPiA+IFRPRE8taXRlbSBs
+ZWZ0IHRvIGltcGxlbWVudCBhIHNvZnR3YXJlIGZhbGxiYWNrIGZvciBPSENJIDEuMCBjYXJkcywg
+SQo+ID4gaG9wZSBJIGNhbiBnZXQgc29tZSB0aW1lIHRvIGFjdHVhbGx5IGRvIHRoYXQgc29vbi4K
+Pgo+IERvIHlvdSBoYXBwZW4gdG8ga25vdyBvZiBhIGJyYW5kIG9mIGFkZGluIGNhcmQgdGhhdCB1
+c2VzIGEgMS4xIGNoaXBzZXQ/Cj4gU2FkbHksIHRoZSBvbmUgSSBqdXN0IGJvdWdodCBpcyBhbHNv
+IGEgNjMwMwoKSSBoYXZlIGEgTGFDaWUgY2FyZCB0aGF0IHVzZXMgYSBUSSBjaGlwc2V0LCBidXQg
+SSBkb24ndCBoYXZlIG11Y2ggbW9yZQpkYXRhIHRoYW4gdGhhdC4gIEkgc3VzcGVjdCBkaWZmZXJl
+bnQgdmVuZG9ycyBzd2l0Y2ggY2hpcHNldHMgYXMgdGhleQpzZWUgZml0LgoKPiBBbHNvLCBmb3Ig
+bmV3IG1vdGhlcmJvYXJkcywgYXJlIHRoZXJlIG9uYm9hcmQgY2hpcHNldHMgdG8gc2VlayBvciBh
+dm9pZAo+IGZvciAxMzk0PwoKTm90IHJlYWxseS4gIEFnYWluLCB0aGUgVklBIDYzMDMgaXMgdGhl
+IG9uZSAibW9kZXJuIiBPSENJIGNoaXBzZXQgSQprbm93IG9mIHRoYXQncyBub3QgMS4xIGNvbXBs
+aWFudCwgc28gaWYgeW91J3JlIGdvaW5nIHRvIGRvIERWL01QRUcyCnJlY2VwdGlvbiwgSSB3b3Vs
+ZCBhdm9pZCB0aGF0LgoKPgo+IChwZXJoYXBzIGl0J3Mgd29ydGggY2MtaW5nIHRoZSBtYWlsaW5n
+IGxpc3Qgd2l0aCB0aGF0IGluZm8pCgpEb25lIDopCgpLcmlzdGlhbgo=
 
 
