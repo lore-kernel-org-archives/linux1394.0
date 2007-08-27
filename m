@@ -1,45 +1,87 @@
-Message-ID: <59ad55d30708271102u4d2d6629ra13fd8daeeb1d0a1@mail.gmail.com>
-Date: Mon, 27 Aug 2007 14:02:03 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-In-Reply-To: <op.txqa8ntc9zd2pf@mail.cichlid.com>
+Message-ID: <46D2FA8F.1010800@s5r6.in-berlin.de>
+Date: Mon, 27 Aug 2007 18:23:43 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <200708261939.l7QJdpqb000314@cichlid.com>
-	<46D1E6C2.3040207@s5r6.in-berlin.de>
-	<op.txottqqv9zd2pf@mail.cichlid.com>
-	<46D26A5C.4090201@s5r6.in-berlin.de>
-	<59ad55d30708271004y6fbfa1a0j11d02d74d24d16c@mail.gmail.com>
-	<op.txqa8ntc9zd2pf@mail.cichlid.com>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: [PATCH] Add ref-counting for sbp2 orbs.
+References: <1187996398981-git-send-email-krh@redhat.com>	
+	<46CFE778.8070307@s5r6.in-berlin.de>
+	<59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
+In-Reply-To: <59ad55d30708261602y3a92c1dx8f816c4d93f45def@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Burgess <aab@cichlid.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-T24gOC8yNy8wNywgQW5kcmV3IEJ1cmdlc3MgPGFhYkBjaWNobGlkLmNvbT4gd3JvdGU6Cj4gT24g
-TW9uLCAyNyBBdWcgMjAwNyAxMDowNDo1MiAtMDcwMCwgS3Jpc3RpYW4gSMO4Z3NiZXJnIDxrcmhA
-Yml0cGxhbmV0Lm5ldD4KPiB3cm90ZToKPgo+ID4gU2lnaCwgZnJlZWRlc2t0b3Aub3JnIGlzIGJy
-b2tlbiByaWdodCBub3csIHRoZXkgdXBkYXRlZCBwYXJ0IG9mIHRoZQo+ID4gbGRhcCBzZXR1cCBh
-bmQgbG9zdCBhIGJ1bmNoIG9mIGFjY291bnRzIGluIHRoZSBwcm9jZXNzLiAgSW4gdGhlIG1lYW4K
-PiA+IHRpbWUsIEkndmUgcHVzaGVkIG15IGxvY2FsIHJlcG8gdG8gaGVyZToKPgo+ID4gICBodHRw
-Oi8vcGVvcGxlLnJlZGhhdC5jb20va3JoL2xpYnJhdzEzOTQuZ2l0Cj4KPiBUaGFua3MhCj4KPiA+
-IEFzIGZvciB0aGUgc3RyZWFtaW5nIHByb2JsZW0sIHlvdSBtYXkgaGl0IGEgbGltaXRhdGlvbiBp
-biB0aGUgbmV3Cj4gPiBzdGFjayB3aXRoIHlvdXIgVklBIGNoaXBzZXRsOyBhdCB0aGlzIHBvaW50
-LCBpc28gcmVjZXB0aW9uIHJlcXVpcmVzIGFuCj4gPiBPSENJIDEuMSBjaGlwc2V0IGFuZCB0aGUg
-VklBIDYzMDMgaXMgb25seSAxLjAgY29tcGxpYW50LiAgSSBoYXZlIGEKPiA+IFRPRE8taXRlbSBs
-ZWZ0IHRvIGltcGxlbWVudCBhIHNvZnR3YXJlIGZhbGxiYWNrIGZvciBPSENJIDEuMCBjYXJkcywg
-SQo+ID4gaG9wZSBJIGNhbiBnZXQgc29tZSB0aW1lIHRvIGFjdHVhbGx5IGRvIHRoYXQgc29vbi4K
-Pgo+IERvIHlvdSBoYXBwZW4gdG8ga25vdyBvZiBhIGJyYW5kIG9mIGFkZGluIGNhcmQgdGhhdCB1
-c2VzIGEgMS4xIGNoaXBzZXQ/Cj4gU2FkbHksIHRoZSBvbmUgSSBqdXN0IGJvdWdodCBpcyBhbHNv
-IGEgNjMwMwoKSSBoYXZlIGEgTGFDaWUgY2FyZCB0aGF0IHVzZXMgYSBUSSBjaGlwc2V0LCBidXQg
-SSBkb24ndCBoYXZlIG11Y2ggbW9yZQpkYXRhIHRoYW4gdGhhdC4gIEkgc3VzcGVjdCBkaWZmZXJl
-bnQgdmVuZG9ycyBzd2l0Y2ggY2hpcHNldHMgYXMgdGhleQpzZWUgZml0LgoKPiBBbHNvLCBmb3Ig
-bmV3IG1vdGhlcmJvYXJkcywgYXJlIHRoZXJlIG9uYm9hcmQgY2hpcHNldHMgdG8gc2VlayBvciBh
-dm9pZAo+IGZvciAxMzk0PwoKTm90IHJlYWxseS4gIEFnYWluLCB0aGUgVklBIDYzMDMgaXMgdGhl
-IG9uZSAibW9kZXJuIiBPSENJIGNoaXBzZXQgSQprbm93IG9mIHRoYXQncyBub3QgMS4xIGNvbXBs
-aWFudCwgc28gaWYgeW91J3JlIGdvaW5nIHRvIGRvIERWL01QRUcyCnJlY2VwdGlvbiwgSSB3b3Vs
-ZCBhdm9pZCB0aGF0LgoKPgo+IChwZXJoYXBzIGl0J3Mgd29ydGggY2MtaW5nIHRoZSBtYWlsaW5n
-IGxpc3Qgd2l0aCB0aGF0IGluZm8pCgpEb25lIDopCgpLcmlzdGlhbgo=
+Kristian Høgsberg wrote:
+> On 8/25/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> Kristian Høgsberg wrote:
+>> > This handles the case where we get the status write before getting the
+>> > complete_transaction callback ("status write for unknown orb").
+>>
+>> Aha, so that was the cause.
+> 
+> Yes, for the "unknown orb" warning.  I fear that there is still
+> another problem hiding in the driver, which causes long stalls and
+> eventually some block level error (don't remember which one exactly,
+> something "end_request: I/O error").
+
+Like this?  https://bugzilla.redhat.com/show_bug.cgi?id=250696
+
+>> I could reproduce the issue on i386 SMP which does IRQ balancing, but
+>> not on x86-64 SMP which serves all IRQs on the same CPU core.  When the
+>> card's IRQ handler is handed over to the other core, the bottom halves
+>> which complete ORB_POINTER write and handle status write may be called
+>> out of order.  I don't think SBP-2 targets will delay the ORB_POINTER
+>> transaction response until after performing the SCSI command and
+>> returning command status.
+> 
+> I could reproduce it using df with a VFAT formatted sbp2 drive on my
+> single processor laptop.  Looking at the irq_handler, we schedule the
+> AR request tasklet before the AR response tasklet, which may be the
+> real reason this is happening.
+
+event_1 = "ORB_POINTER write transaction completed"
+event_2 = "status write request received"
+
+Right, if the CPU's interrupt handling latency exceeds the SBP-2
+target's response time from event_1 to event_2 (note, this response time
+includes command fetching via OHCI physical DMA, command execution, end
+perhaps return data transmission via OHCI physical DMA), then fw-ohci's
+irq_handler will see both events together and schedule event_2's tasklet
+before event_1's tasklet.
+
+So the busier the CPU is with other interrupt handlers and with code
+sections which disable interrupts, the more likely that happens.  The
+interrupt handling latency required to trigger this seems to be quite
+high, but surely not impossibly high.  I might have been able to
+reproduce the problem earlier if I would have had the ingenious idea to
+test on a single processor PC with lesser CPU/memory/IO bandwidths which
+is catching dust in a corner here.
+
+Though the hypothetical scenario which I described for an SMP system
+with IRQ balancing (possible out-of-order execution of the tasklets if
+event_1 is served by CPU A and event_2 is served by CPU B) is not only
+influenced by IRQ handling latency but also (and more so) by soft IRQ
+handling latency.
+
+> As far as I understand the tasklet
+> semantics, a tasklet is always executed on the CPU that schedules it,
+> so we could probably swap the scheduling in the irq handler.  Even so
+> it make good sense to keep the orb ref-counting, since we then don't
+> rely on this subtle tasklet feature and the orb handling is just
+> generaly more robust.
+
+And we can't exploit this tasklet feature on architectures which perform
+IRQ balancing, I suppose.  I don't know which criteria and rules the IRQ
+balancing code follows, but I find it unlikely that the code takes note
+whether an IRQ handler scheduled a tasklet and, if so, pins that IRQ
+line to its current CPU until this tasklet was executed and didn't
+reschedule itself...
+-- 
+Stefan Richter
+-=====-=-=== =--- ==-==
+http://arcgraph.de/sr/
+
 
 
