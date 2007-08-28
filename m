@@ -1,86 +1,82 @@
-Date: Tue, 28 Aug 2007 19:26:28 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Tue, 28 Aug 2007 09:48:12 -0700
+From: Andrew Burgess <aab@cichlid.com>
+Message-Id: <200708281648.l7SGmCaL018619@cichlid.com>
 Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-In-Reply-To: <200708281615.l7SGFhLw027414@cichlid.com>
-Message-ID: <tkrat.64c99fc432d97e4f@s5r6.in-berlin.de>
-References: <200708281615.l7SGFhLw027414@cichlid.com>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Burgess <aab@cichlid.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Andrew Burgess wrote:
->>Andrew Burgess wrote:
->>> I got my flashlight and looked and mine is a 6307 that reports
->>> as rev 80 yet the juju driver misidentifies it as OHCI 1.0
+>>   Aug 27 19:39:21 cichlid kernel: firewire_core: phy config: card 0, new root=ffc1, gap_count=5
+>>   Aug 27 19:39:21 cichlid kernel: ieee1394: raw1394: /dev/raw1394 device initialized
 
-The driver takes this from a register from the chip.
+>In a dual stack setup, take care which low-level driver is currently
+>active --- firewire-ohci or ohci1394 --- and whether your application
+>accesses the patched or stock libraw1394.
 
->>05:04.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host
->>Controller (rev 80)
-> 
->>Aug 27 20:03:56 stein firewire_ohci: Added fw-ohci device 0000:05:04.0,
->>OHCI version 1.10
-> 
-> Well that's odd. What drivers? I'm using 2.6.22.5
+Gahh. You're right. Even though I rmmod the old and modprobe
+the new I still got some old dragged in...
 
-At the moment 2.6.23-rc2 plus patches to match linux1394-2.6.git master.
-But they should give exactly the same results in this matter like those
-in 2.6.22.5.  BTW, according to the datasheet which Matthias dug out,
-the "0603CD" printed in the 2nd line on my chip means YYWWVV = year/
-week/ chip version:  Year 2006, week 03, version CD.
+I didn't blacklist enough modules in modprobe.conf
+What's needed to stop any automatic loading is:
 
-http://www.via.com.tw/en/products/peripherals/1394/vt6307ls/ + VT6307's
-+ VT6306's datasheets mention "Dual Buffer mode enhancements".
-http://www.via.com.tw/en/products/peripherals/1394/vt6306l/ has no such
-wording, and VT6306's + VT6307's datasheets do not contain reference to
-the IR DMA ContextControl.dualBufferMode flag.
+  # new drivers
+  blacklist firewire-ohci
+  blacklist firewire_core
+  blacklist firewire_sbp2
+  # old naming scheme?
+  blacklist fw-ohci
+  # old drivers
+  blacklist raw1394
+  blacklist ieee1394
+  blacklist ohci1394
 
-Both datasheets have the following to say about the Version register:
-  Version - OHCI 1.0 Mode ..............reads 0001 0000
-  Version - OHCI 1.1 Mode ..............reads 0001 0010
-Who knows.  Perhaps there is a random number generator built in which
-toggles Version's 2^1 bit.
+Now I get:
 
+  Aug 28 09:25:39 cichlid kernel: firewire_ohci: Added fw-ohci device 0000:00:07.0, OHCI version 1.0
+  Aug 28 09:25:40 cichlid kernel: firewire_core: created new fw device fw0 (0 config rom retries)
+  Aug 28 09:25:40 cichlid kernel: firewire_core: created new fw device fw1 (0 config rom retries)
+  Aug 28 09:25:40 cichlid kernel: firewire_core: phy config: card 0, new root=ffc1, gap_count=5
 
-What happens if you apply the following (wrong and dangerous) change?
+>The libraw1394 firewire-core interface should be changed to coexist with
+>the raw1394 interface rather than disabling it, to eliminate the latter
+>issue.
 
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1461,11 +1461,6 @@ ohci_allocate_iso_context(struct fw_card
- 		callback = handle_ir_dualbuffer_packet;
- 	}
- 
--	/* FIXME: We need a fallback for pre 1.1 OHCI. */
--	if (callback == handle_ir_dualbuffer_packet &&
--	    ohci->version < OHCI_VERSION_1_1)
--		return ERR_PTR(-EINVAL);
--
- 	spin_lock_irqsave(&ohci->lock, flags);
- 	index = ffs(*mask) - 1;
- 	if (index >= 0)
-@@ -1778,12 +1773,9 @@ ohci_queue_iso(struct fw_iso_context *ba
- 
- 	if (base->type == FW_ISO_CONTEXT_TRANSMIT)
- 		return ohci_queue_iso_transmit(base, packet, buffer, payload);
--	else if (ctx->context.ohci->version >= OHCI_VERSION_1_1)
-+	else
- 		return ohci_queue_iso_receive_dualbuffer(base, packet,
- 							 buffer, payload);
--	else
--		/* FIXME: Implement fallback for OHCI 1.0 controllers. */
--		return -EINVAL;
- }
- 
- static const struct fw_card_driver ohci_driver = {
+I'm using LD_PRELOAD for that and it seems to be working.
+With the new drivers, running
 
--- 
-Stefan Richter
--=====-=-=== =--- ===--
-http://arcgraph.de/sr/
+  LD_PRELOAD=/src/firewire/libraw1394/libraw1394/juju/.libs/libraw1394.so.8.2.0 plugreport
+
+prints nothing. But just running plugreport, which would then be getting the old library, gives:
+
+  raw1394 - couldn't get handle: No such file or directory
+  This error usually means that the raw1394 driver is not loaded or that /dev/raw1394 does not exist.
+
+Which I presume is expected behavior.
+
+Is it worth my looking into why plugreport doesn't work or is that expected?
+Otherwise I'll get 6200ch to work.
+
+Thanks once again!
+Andrew
+
+PS
+
+For anyone else going down this path, here is a little LD_PRELOAD tutorial:
+
+athlon:tools > ldd $(which plugreport)
+	libiec61883.so.0 => /usr/lib64/libiec61883.so.0 (0x0000003141a00000)
+	libraw1394.so.8 => /usr/lib64/libraw1394.so.8 (0x000000313f600000)
+	libc.so.6 => /lib64/libc.so.6 (0x0000003c95400000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000003c95000000)
+
+athlon:tools > export LD_PRELOAD=/src/firewire/libraw1394/libraw1394/juju/.libs/libraw1394.so.8.2.0 
+athlon:tools > ldd $(which plugreport)
+        /src/firewire/libraw1394/libraw1394/juju/.libs/libraw1394.so.8.2.0 (0x00002aaaaaaad000)
+        libiec61883.so.0 => /usr/lib64/libiec61883.so.0 (0x0000003141a00000)
+        libc.so.6 => /lib64/libc.so.6 (0x0000003c95400000)
+        /lib64/ld-linux-x86-64.so.2 (0x0000003c95000000)
+
 
 
 
