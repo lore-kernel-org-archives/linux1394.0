@@ -1,36 +1,63 @@
-Date: Tue, 28 Aug 2007 11:40:05 -0700
-From: Andrew Burgess <aab@cichlid.com>
-Message-Id: <200708281840.l7SIe5o4028781@cichlid.com>
+Date: Tue, 28 Aug 2007 19:38:10 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
-Content-Type: text/plain; charset="utf-8"
+In-Reply-To: <200708281648.l7SGmCaL018619@cichlid.com>
+Message-ID: <tkrat.33c70ca82d314b2c@s5r6.in-berlin.de>
+References: <200708281648.l7SGmCaL018619@cichlid.com>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Andrew Burgess <aab@cichlid.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
->Both datasheets have the following to say about the Version register:
->  Version - OHCI 1.0 Mode ..............reads 0001 0000
->  Version - OHCI 1.1 Mode ..............reads 0001 0010
->Who knows.  Perhaps there is a random number generator built in which
->toggles Version's 2^1 bit.
+Andrew Burgess wrote:
+> I'm using LD_PRELOAD for that and it seems to be working.
+> With the new drivers, running
+> 
+>   LD_PRELOAD=/src/firewire/libraw1394/libraw1394/juju/.libs/libraw1394.so.8.2.0 plugreport
+> 
+> prints nothing. But just running plugreport, which would then be getting the old library, gives:
+> 
+>   raw1394 - couldn't get handle: No such file or directory
+>   This error usually means that the raw1394 driver is not loaded or that /dev/raw1394 does not exist.
+> 
+> Which I presume is expected behavior.
 
-It seems to be i2c programmable, perhaps my BIOS hasn't enabled something.
-I have a PCI card using this chip but it's 1.0 too:
+Yes.
 
-  Aug 23 17:05:39 cichlid kernel: ohci1394: fw-host0: OHCI-1394 1.0 (PCI): IRQ=[11]  MMIO=[f8200000-f82007ff] Max Packet=[2048]  IR/IT contexts=[4/8]
-  Aug 23 17:05:39 cichlid kernel: ohci1394: fw-host1: OHCI-1394 1.0 (PCI): IRQ=[11]  MMIO=[f8600000-f86007ff] Max Packet=[2048]  IR/IT contexts=[4/8]
+> Is it worth my looking into why plugreport doesn't work or is that expected?
 
-The date code on the card is 2005 week 41, only a few weeks newer
-than the motherboard. Pffft, only got it a week ago.
+If plugreport remains totally silent, then it got 0 returned from
+raw1394_get_port_info() which is a little disappointing.
 
->What happens if you apply the following (wrong and dangerous) change?
+I have 1394commander installed which too calls raw1394_get_port_info().
+    # 1394commander
+    1394commander 0.1.1
+    Copyright (C) 2002-2004 by Manfred Weihs <weihs@ict.tuwien.ac.at>
+    This software comes with absolutely no warranty.
+    
+    No adapter specified!
+    successfully got handle
+    current generation number (driver): 0
+    3 card(s) found
+      nodes on bus:  1, card name: /dev/fw2
+      nodes on bus:  1, card name: /dev/fw1
+      nodes on bus:  2, card name: /dev/fw0
+    using adapter 0
+    found: 1 nodes on bus, local ID is 0, IRM is 0
+    current generation number (adapter): 1
+    
+    entering command mode
+    Type 'help' for more information!
+    Command:               
 
-Haven't tried that yet
-
-test-mpeg2 and firewire_tester both crash with double-free glib malloc errors
-while inside libiec61883, possibly an error from libraw1394 is being ignored.
-
-So I'll look at that and await the driver workaround from Kristian
-or maybe it's finally time for a new mb...
+I have to agree with 1394commander.
+-- 
+Stefan Richter
+-=====-=-=== =--- ===--
+http://arcgraph.de/sr/
 
 
 
