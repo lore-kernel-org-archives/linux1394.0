@@ -1,38 +1,45 @@
-Message-ID: <46D5E386.8030904@s5r6.in-berlin.de>
-Date: Wed, 29 Aug 2007 23:22:14 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <59ad55d30708291049u6a880700n5e8e2771249d2244@mail.gmail.com>
+Date: Wed, 29 Aug 2007 13:49:03 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] firewire: fw-ohci: missing dma_unmap_single
+In-Reply-To: <tkrat.8568131d7e35e0ca@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: fw-ohci: failure paths in bus_reset_tasklet
-References: <46C6F109.50501@s5r6.in-berlin.de>	<59ad55d30708290844x6b6e1c3ak43bdf0b22b9110c9@mail.gmail.com>	<46D5A0F0.6040902@s5r6.in-berlin.de>
-	<59ad55d30708291047h54caa243o95e4981e8e6aa154@mail.gmail.com>
-In-Reply-To: <59ad55d30708291047h54caa243o95e4981e8e6aa154@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+References: <tkrat.8568131d7e35e0ca@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net
 
-Kristian Høgsberg wrote:
-> The way ohci->generation is updated is tightly integrated with the bus
-> reset tasklet and the async queues.  The OHCI controller will prevent
-> outgoing packets as long as the busReset interrupt bit is set, which
-> happens at the start of a bus reset.  The bit can only be cleared once
-> the bus reset sequence, including the self ID phase, is over.  Notice
-> how the bit is only cleared once we've received a complete, error free
-> list of self IDs.  At that time, under the ohci->lock spinlock, we
-> update ohci->generation and reset the async transmit queues, flushing
-> any stale packets that may have queued up.  So hardware and software
-> works together to ensure the following invariant: either
-> ohci->generation corresponds to the current bus generation *or*
-> transmission will fail.
-
-Aha, thanks.  I didn't realize the connection to IntEvent.busReset.
-The /* FIXME: Document how the locking works. */ is about to be fixed
-now.  :-)
--- 
-Stefan Richter
--=====-=-=== =--- ===-=
-http://arcgraph.de/sr/
-
+T24gOC8yOS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IGF0X2NvbnRleHRfcXVldWVfcGFja2V0KCkgZGlkbid0IGNsZWFuIHVwIGluIGFuIGVh
+cmx5IGV4aXQgcGF0aC4KCkFoLCB5ZXMsIHRoYW5rcy4KClNpZ25lZC1vZmYtYnk6IEtyaXN0aWFu
+IEjDuGdzYmVyZyA8a3JoQHJlZGhhdC5jb20+Cgo+IFNpZ25lZC1vZmYtYnk6IFN0ZWZhbiBSaWNo
+dGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPgo+IC0tLQo+ICBkcml2ZXJzL2ZpcmV3aXJl
+L2Z3LW9oY2kuYyB8ICAgIDMgKysrCj4gIDEgZmlsZSBjaGFuZ2VkLCAzIGluc2VydGlvbnMoKykK
+Pgo+IEluZGV4OiBsaW51eC9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+ID09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0K
+PiAtLS0gbGludXgub3JpZy9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+ICsrKyBsaW51eC9k
+cml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+IEBAIC02ODAsNiArNjgwLDkgQEAgYXRfY29udGV4
+dF9xdWV1ZV9wYWNrZXQoc3RydWN0IGNvbnRleHQgKgo+Cj4gICAgICAgICAvKiBGSVhNRTogRG9j
+dW1lbnQgaG93IHRoZSBsb2NraW5nIHdvcmtzLiAqLwo+ICAgICAgICAgaWYgKG9oY2ktPmdlbmVy
+YXRpb24gIT0gcGFja2V0LT5nZW5lcmF0aW9uKSB7Cj4gKyAgICAgICAgICAgICAgIGlmIChwYWNr
+ZXQtPnBheWxvYWRfbGVuZ3RoID4gMCkKPiArICAgICAgICAgICAgICAgICAgICAgICBkbWFfdW5t
+YXBfc2luZ2xlKG9oY2ktPmNhcmQuZGV2aWNlLCBwYXlsb2FkX2J1cywKPiArICAgICAgICAgICAg
+ICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBhY2tldC0+cGF5bG9hZF9sZW5ndGgsIERNQV9U
+T19ERVZJQ0UpOwo+ICAgICAgICAgICAgICAgICBwYWNrZXQtPmFjayA9IFJDT0RFX0dFTkVSQVRJ
+T047Cj4gICAgICAgICAgICAgICAgIHJldHVybiAtMTsKPiAgICAgICAgIH0KPgo+IC0tCj4gU3Rl
+ZmFuIFJpY2h0ZXIKPiAtPT09PT0tPS09PT0gPS0tLSA9PT0tPQo+IGh0dHA6Ly9hcmNncmFwaC5k
+ZS9zci8KPgo+Cj4gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
+LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQo+IFRoaXMgU0YubmV0IGVtYWlsIGlzIHNwb25z
+b3JlZCBieTogU3BsdW5rIEluYy4KPiBTdGlsbCBncmVwcGluZyB0aHJvdWdoIGxvZyBmaWxlcyB0
+byBmaW5kIHByb2JsZW1zPyAgU3RvcC4KPiBOb3cgU2VhcmNoIGxvZyBldmVudHMgYW5kIGNvbmZp
+Z3VyYXRpb24gZmlsZXMgdXNpbmcgQUpBWCBhbmQgYSBicm93c2VyLgo+IERvd25sb2FkIHlvdXIg
+RlJFRSBjb3B5IG9mIFNwbHVuayBub3cgPj4gIGh0dHA6Ly9nZXQuc3BsdW5rLmNvbS8KPiBfX19f
+X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fXwo+IG1haWxpbmcgbGlz
+dCBsaW51eDEzOTQtZGV2ZWxAbGlzdHMuc291cmNlZm9yZ2UubmV0Cj4gaHR0cHM6Ly9saXN0cy5z
+b3VyY2Vmb3JnZS5uZXQvbGlzdHMvbGlzdGluZm8vbGludXgxMzk0LWRldmVsCj4K
 
 
