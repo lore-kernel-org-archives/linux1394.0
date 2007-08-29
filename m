@@ -1,75 +1,42 @@
-Message-ID: <59ad55d30708291047h54caa243o95e4981e8e6aa154@mail.gmail.com>
-Date: Wed, 29 Aug 2007 13:47:34 -0400
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: fw-ohci: failure paths in bus_reset_tasklet
-In-Reply-To: <46D5A0F0.6040902@s5r6.in-berlin.de>
+Date: Wed, 29 Aug 2007 19:40:28 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-ohci: missing dma_unmap_single
+Message-ID: <tkrat.8568131d7e35e0ca@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <46C6F109.50501@s5r6.in-berlin.de>
-	<59ad55d30708290844x6b6e1c3ak43bdf0b22b9110c9@mail.gmail.com>
-	<46D5A0F0.6040902@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-T24gOC8yOS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
-b3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiA+IE9uIDgvMTgvMDcsIFN0ZWZhbiBS
-aWNodGVyIDxzdGVmYW5yQHM1cjYuaW4tYmVybGluLmRlPiB3cm90ZToKPiAuLi4KPiA+PiAgIC0g
-SWYgdGhlIHNlbGZJRCBnZW5lcmF0aW9uIGhhcyBjaGFuZ2VkIHdoaWxlIHJlYWRpbmcgdGhlIHNl
-bGZJRAo+ID4+ICAgICBidWZmZXIsIG9oY2ktPm5vZGVfaWQgKGFuZCBvaGNpLT5zZWxmX2lkX2J1
-ZmZlcikgd2FzIGFscmVhZHkKPiA+PiAgICAgdXBkYXRlZCwgYnV0IHRoZSB0YXNrbGV0IHJldHVy
-bnMuICBEaXR0bywgZG9lc24ndCB0aGUgc3RhY2sgb3BlcmF0ZQo+ID4+ICAgICB3aXRoIGEgc3Rh
-bGUgYnVzIGdlbmVyYXRpb24gbm93Pwo+ID4KPiA+IFllcywgYW5kIHRoYXQncyBieSBkZXNpZ24u
-ICBBZ2FpbiwgaWYgdGhlIHNlbGZJRCBnZW5lcmF0aW9uIGNoYW5nZXMKPiA+IHdoaWxlIHJlYWRp
-bmcgb3V0IHRoZSBzZWxmIElEcyBpdCdzIGJlY2F1c2UgYSBuZXcgcmVzZXQgaXMgaW4KPiA+IHBy
-b2dyZXNzLiAgU28gdGhlIHRhc2tsZXQganVzdCByZXR1cm5zIGFuZCBleHBlY3RzIHRvIGJlIHJl
-c2NoZWR1bGVkLgo+ID4gVGhlIHN0YWNrIGlzIGludGVudGlvbmFsbHkgbGVmdCB3aXRoIGEgc3Rh
-bGUgZ2VuZXJhdGlvbiB0byBwcmV2ZW50Cj4gPiBwYWNrZXRzIGZyb20gYmVpbmcgc2VudCBpbiB0
-aGlzIHN0YXRlLgo+Cj4gTm90IG9ubHkgY2FyZC0+Z2VuZXJhdGlvbiBhbmQgdGhlIHZhcmlvdXMg
-ZGV2aWNlLT5nZW5lcmF0aW9uIGFyZSBzdGFsZQo+IGxpa2UgZGVzaXJlZC4gIG9oY2ktPmdlbmVy
-YXRpb24gaGFzIHRoZSBzYW1lIG9sZCB2YWx1ZSB0b28uCj4KPiBvaGNpLT5nZW5lcmF0aW9uIGFu
-ZCBjYXJkLT5nZW5lcmF0aW9uIGFyZSB1cGRhdGVkIGFsbW9zdCBzaW11bHRhbmVvdXNseQo+IChh
-ZnRlciB0aGUgc2VsZklEIHBoYXNlIHdhcyBoYW5kbGVkIHN1Y2Nlc3NmdWxseSBhbmQgYmVmb3Jl
-IHRoZSB0b3BvbG9neQo+IGlzIHJlZXZhbHVhdGVkKS4KPgo+IE1heWJlIHNldCBvaGNpLT5nZW5l
-cmF0aW9uIGFscmVhZHkgaW4gdGhlIElSUSBoYW5kbGVyPyAgT3IgcmVtb3ZlCj4gb2hjaS0+Z2Vu
-ZXJhdGlvbiBhbmQgdXNlIGNhcmQtPmdlbmVyYXRpb24gaW4gaXRzIHBsYWNlPwoKTm8uIEJlIHZl
-cnkgY2FyZWZ1bCBoZXJlLiAgVGhlcmUgaXMgYSBsb3Qgb2Ygc3VidGxldHkgaW4gdGhhdCBjb2Rl
-LgpUaGUgd2F5IG9oY2ktPmdlbmVyYXRpb24gaXMgdXBkYXRlZCBpcyB0aWdodGx5IGludGVncmF0
-ZWQgd2l0aCB0aGUgYnVzCnJlc2V0IHRhc2tsZXQgYW5kIHRoZSBhc3luYyBxdWV1ZXMuICBUaGUg
-T0hDSSBjb250cm9sbGVyIHdpbGwgcHJldmVudApvdXRnb2luZyBwYWNrZXRzIGFzIGxvbmcgYXMg
-dGhlIGJ1c1Jlc2V0IGludGVycnVwdCBiaXQgaXMgc2V0LCB3aGljaApoYXBwZW5zIGF0IHRoZSBz
-dGFydCBvZiBhIGJ1cyByZXNldC4gIFRoZSBiaXQgY2FuIG9ubHkgYmUgY2xlYXJlZCBvbmNlCnRo
-ZSBidXMgcmVzZXQgc2VxdWVuY2UsIGluY2x1ZGluZyB0aGUgc2VsZiBJRCBwaGFzZSwgaXMgb3Zl
-ci4gIE5vdGljZQpob3cgdGhlIGJpdCBpcyBvbmx5IGNsZWFyZWQgb25jZSB3ZSd2ZSByZWNlaXZl
-ZCBhIGNvbXBsZXRlLCBlcnJvciBmcmVlCmxpc3Qgb2Ygc2VsZiBJRHMuICBBdCB0aGF0IHRpbWUs
-IHVuZGVyIHRoZSBvaGNpLT5sb2NrIHNwaW5sb2NrLCB3ZQp1cGRhdGUgb2hjaS0+Z2VuZXJhdGlv
-biBhbmQgcmVzZXQgdGhlIGFzeW5jIHRyYW5zbWl0IHF1ZXVlcywgZmx1c2hpbmcKYW55IHN0YWxl
-IHBhY2tldHMgdGhhdCBtYXkgaGF2ZSBxdWV1ZWQgdXAuICBTbyBoYXJkd2FyZSBhbmQgc29mdHdh
-cmUKd29ya3MgdG9nZXRoZXIgdG8gZW5zdXJlIHRoZSBmb2xsb3dpbmcgaW52YXJpYW50OiBlaXRo
-ZXIKb2hjaS0+Z2VuZXJhdGlvbiBjb3JyZXNwb25kcyB0byB0aGUgY3VycmVudCBidXMgZ2VuZXJh
-dGlvbiAqb3IqCnRyYW5zbWlzc2lvbiB3aWxsIGZhaWwuCgo+IEEgcHJvIHBvczoKPgo+ICAgLSBz
-YnAyX2xvZ2luIGFuZCBzYnAyX3JlY29ubmVjdCBzZW5kIHRoZSBtYW5hZ2VtZW50IE9SQnMgd2l0
-aAo+ICAgICBjYXJkLT5nZW5lcmF0aW9uLiAgU2hvdWxkbid0IHRoZXkgdXNlIGRldmljZS0+Z2Vu
-ZXJhdGlvbj8KClllcywgSSB0aGluayB0aGF0J3MgYmV0dGVyLgoKPiAgIC0gZGV2aWNlLT5nZW5l
-cmF0aW9uLCBkZXZpY2UtPm5vZGVfaWQsIGFuZCBkZXZpY2UtPnN0YXRlIGFyZSBhY2Nlc3NlZAo+
-ICAgICB3aXRob3V0IGxvY2sgcHJvdGVjdGlvbi4gIFdlIG1heSB3YW50IHRvIGNoZWNrIGFsbCB0
-aGVpciBhY2Nlc3Nlcwo+ICAgICBmb3IgbmVlZCBvZiBjb21waWxlciBiYXJyaWVycyBvciBldmVu
-IG1lbW9yeSBiYXJyaWVycy4KClllcywgdGhhdCB3b3VsZCBiZSB3b3J0aHdoaWxlLiAgVGhlIHRy
-aWNrIHRvIGRvIHRoaXMgY29ycmVjdGx5IHdpdGhvdXQKbG9ja3MgaXMgdG8gYWx3YXlzIHJlYWQg
-dGhlIGdlbmVyYXRpb24gZmlyc3QsIHRoZW4gdGhlIG5vZGUgSUQsIGFuZAptYWtlIHN1cmUgdGhl
-IGNvbXBpbGUgZG9lc24ndCByZW9yZGVyIHRoYXQuICBJZiBhIGJ1cyByZXNldCBoYXBwZW5zCmlu
-LWJldHdlZW4sIHdlIGVuZCB1cCB3aXRoIGFuIHVwLXRvLWRhdGUgbm9kZSBJRCBidXQgYSBzdGFs
-ZQpnZW5lcmF0aW9uLCB3aGljaCB3aWxsIHByZXZlbnQgcGFja2FnZXMgZ29pbmcgb3V0IHRvIHRo
-ZSB3cm9uZyBub2RlczsKdGhlIGRlc2lyZWQgYmVoYXZpb3VyLiAgUmVhZGluZyBpdCBvdXQgaW4g
-dGhlIG90aGVyIG9yZGVyIHdpbGwgZ2l2ZQp5b3UgYSBzdGFsZSBub2RlIElEIGJ1dCBhbiB1cHRv
-ZGF0ZSBnZW5lcmF0aW9uIGFuZCB5b3UnbGwgYmUgc2VuZGluZwpwYWNrZXRzIHRvIHRoZSB3cm9u
-ZyBub2Rlcy4gIENvbnZlcnNlbHksIHdoZW4gd3JpdGluZywgd3JpdGUgdGhlIG5vZGUKSUQgZmly
-c3QsIHRoZW4gdGhlIGdlbmVyYXRpb24uCgpBbm90aGVyIHRoaW5nIHRoYXQgSSd2ZSBiZWVuIHBv
-bmRlcmluZzogd2Ugc2hvdWxkIHJlbW92ZSB0aGUKZGV2aWNlLT5ub2RlIHBvaW50ZXIsIHRvIGVu
-Zm9yY2UgdGhlIGFic3RyYWN0aW9uIGJhcnJpZXIgdGhlcmUsIGFuZApzaHJpbmsgZndfZGV2aWNl
-IHNpemUgYSBiaXQuCgpLcmlzdGlhbgo=
+at_context_queue_packet() didn't clean up in an early exit path.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |    3 +++
+ 1 file changed, 3 insertions(+)
+
+Index: linux/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -680,6 +680,9 @@ at_context_queue_packet(struct context *
+ 
+ 	/* FIXME: Document how the locking works. */
+ 	if (ohci->generation != packet->generation) {
++		if (packet->payload_length > 0)
++			dma_unmap_single(ohci->card.device, payload_bus,
++					 packet->payload_length, DMA_TO_DEVICE);
+ 		packet->ack = RCODE_GENERATION;
+ 		return -1;
+ 	}
+
+-- 
+Stefan Richter
+-=====-=-=== =--- ===-=
+http://arcgraph.de/sr/
+
+
 
 
