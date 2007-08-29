@@ -1,71 +1,38 @@
-Date: Thu, 30 Aug 2007 00:11:40 +0200 (CEST)
+Message-ID: <46D5E386.8030904@s5r6.in-berlin.de>
+Date: Wed, 29 Aug 2007 23:22:14 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: check for misconfigured bus (phyID == 63)
-Message-ID: <tkrat.cd59b5fe8e4142ba@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Subject: Re: fw-ohci: failure paths in bus_reset_tasklet
+References: <46C6F109.50501@s5r6.in-berlin.de>	<59ad55d30708290844x6b6e1c3ak43bdf0b22b9110c9@mail.gmail.com>	<46D5A0F0.6040902@s5r6.in-berlin.de>
+	<59ad55d30708291047h54caa243o95e4981e8e6aa154@mail.gmail.com>
+In-Reply-To: <59ad55d30708291047h54caa243o95e4981e8e6aa154@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Check NodeID.nodeNumber as per OHCI 1.1 clause 7.2.3.2.  See also IEEE
-1394a table 5B-1.
+Kristian Høgsberg wrote:
+> The way ohci->generation is updated is tightly integrated with the bus
+> reset tasklet and the async queues.  The OHCI controller will prevent
+> outgoing packets as long as the busReset interrupt bit is set, which
+> happens at the start of a bus reset.  The bit can only be cleared once
+> the bus reset sequence, including the self ID phase, is over.  Notice
+> how the bit is only cleared once we've received a complete, error free
+> list of self IDs.  At that time, under the ohci->lock spinlock, we
+> update ohci->generation and reset the async transmit queues, flushing
+> any stale packets that may have queued up.  So hardware and software
+> works together to ensure the following invariant: either
+> ohci->generation corresponds to the current bus generation *or*
+> transmission will fail.
 
-Also, demote the "node ID not valid" message from error to notification
-as it is not an error condition.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Hmm, maybe the additional preprocessor constants are overkill.
-
- drivers/firewire/fw-ohci.c |    9 +++++++--
- drivers/firewire/fw-ohci.h |    2 ++
- 2 files changed, 9 insertions(+), 2 deletions(-)
-
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -917,10 +917,15 @@ static void bus_reset_tasklet(unsigned l
- 
- 	reg = reg_read(ohci, OHCI1394_NodeID);
- 	if (!(reg & OHCI1394_NodeID_idValid)) {
--		fw_error("node ID not valid, new bus reset in progress\n");
-+		fw_notify("node ID not valid, new bus reset in progress\n");
- 		return;
- 	}
--	ohci->node_id = reg & 0xffff;
-+	if ((reg & OHCI1394_NodeID_nodeNumber) == 63) {
-+		fw_notify("malconfigured bus\n");
-+		return;
-+	}
-+	ohci->node_id = reg & (OHCI1394_NodeID_busNumber |
-+			       OHCI1394_NodeID_nodeNumber);
- 
- 	/*
- 	 * The count in the SelfIDCount register is the number of
-Index: linux/drivers/firewire/fw-ohci.h
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.h
-+++ linux/drivers/firewire/fw-ohci.h
-@@ -59,6 +59,8 @@
- #define   OHCI1394_LinkControl_cycleSource	(1 << 22)
- #define OHCI1394_NodeID                       0x0E8
- #define   OHCI1394_NodeID_idValid             0x80000000
-+#define   OHCI1394_NodeID_nodeNumber          0x0000003f
-+#define   OHCI1394_NodeID_busNumber           0x0000ffc0
- #define OHCI1394_PhyControl                   0x0EC
- #define   OHCI1394_PhyControl_Read(addr)	(((addr) << 8) | 0x00008000)
- #define   OHCI1394_PhyControl_ReadDone		0x80000000
-
+Aha, thanks.  I didn't realize the connection to IntEvent.busReset.
+The /* FIXME: Document how the locking works. */ is about to be fixed
+now.  :-)
 -- 
 Stefan Richter
--=====-=-=== =--- ====-
+-=====-=-=== =--- ===-=
 http://arcgraph.de/sr/
-
 
 
 
