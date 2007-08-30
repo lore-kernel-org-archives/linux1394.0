@@ -1,69 +1,83 @@
-Message-ID: <46D6624B.3060108@s5r6.in-berlin.de>
-Date: Thu, 30 Aug 2007 08:23:07 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: fw-sbp2 login troubles
-References: <46ACE527.1060408@s5r6.in-berlin.de>
-	<20070729202532.GA8001@EIS>	<46AD06A0.9050906@s5r6.in-berlin.de>	<20070729215158.GA9479@EIS>
-	<20070805101536.GA7893@EIS>	<46BD6D2C.8000509@s5r6.in-berlin.de>
-	<20070829234839.GA8184@EIS>
-In-Reply-To: <20070829234839.GA8184@EIS>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <59ad55d30708271004y6fbfa1a0j11d02d74d24d16c@mail.gmail.com>
+References: <200708261939.l7QJdpqb000314@cichlid.com>
+	<46D1E6C2.3040207@s5r6.in-berlin.de>
+	<op.txottqqv9zd2pf@mail.cichlid.com>
+	<46D26A5C.4090201@s5r6.in-berlin.de>
+	<59ad55d30708271004y6fbfa1a0j11d02d74d24d16c@mail.gmail.com>
+Mime-Version: 1.0 (Apple Message framework v752.3)
+Message-Id: <9A93F3DF-03B9-4AD8-8D4B-EE26AF397089@dennedy.org>
+From: Dan Dennedy <dan@dennedy.org>
+Subject: Re: Firewire lockup on 2.6.22.3 in SMP but not UP, old drivers
+Date: Wed, 29 Aug 2007 19:28:49 -0700
+Content-Type: text/plain; charset="ISO-8859-1"; delsp=yes; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andreas Klauer <Andreas.Klauer@metamorpher.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-Andreas Klauer wrote:
-> I tested again with the 2.6.22_ieee1394_v557.patch.bz2.
-> Turned it on and off again twice; dmesg output below.
-> 
-> The unresponsiveness is gone during the 'orb reply timed out' part, 
-> however when turning the device off, the system hangs until the 
-> 'released fw2.1' message appears, so maybe there is still a big lock 
-> in place?
 
-What has changed is that fw-sbp2 uses an own thread for logins and
-reconnects.  But sbp2_remove [sbp2_release_target,
-sbp2_send_management_orb(logout ORB), wait_for_completion_timeout] still
-runs in the context of the kernel-wide shared events thread.  That
-thread has other important duties like input event handling and should
-never get time-consuming jobs to do like waiting for SBP-2 timeouts.
+On Aug 27, 2007, at 10:04 AM, Kristian H=F8gsberg wrote:
 
-My main PC has a dual core CPU and starts two events threads, therefore
-I don't notice such blockage.
+> On 8/27/07, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> Andrew Burgess wrote:
+>>> On Sun, 26 Aug 2007 13:46:58 -0700, Stefan Richter
+>>> <stefanr@s5r6.in-berlin.de> wrote:
+>>>
+>>>> Sure, testing of the new drivers would be welcome.  Here is a=20=20
+>>>> minimal
+>>>> description how to patch libraw1394 for firewire-core's interface:
+>>>> http://wiki.linux1394.org/JujuMigration#libraries
+>>>
+>>> athlon:firewire > git clone git://people.freedesktop.org/~krh/=20
+>>> libraw1394
+>>> Initialized empty Git repository in /src/firewire/libraw1394/.git/
+>>> fatal: The remote end hung up unexpectedly
+>>> fetch-pack from 'git://people.freedesktop.org/~krh/libraw1394'=20=20
+>>> failed.
+>>>
+>>> googling seems to imply the url is wrong?
+>>
+>> http://gitweb.freedesktop.org/?p=3Dusers/krh/libraw1394.git says it's
+>> correct, and it was correct when I tried it in early July.  I get the
+>> error now too.
+>>
+>> Kristian also made a tarball available somewhere but I don't remember
+>> when he announced it on the list, hence haven't found it in my=20=20
+>> mbox yet.
+>
+> Sigh, freedesktop.org is broken right now, they updated part of the
+> ldap setup and lost a bunch of accounts in the process.  In the mean
+> time, I've pushed my local repo to here:
+>
+>   http://people.redhat.com/krh/libraw1394.git
+>
+> which is uptodate with the freedesktop.org copy.  git to the rescue.
+>
+> As for the streaming problem, you may hit a limitation in the new
+> stack with your VIA chipsetl; at this point, iso reception requires an
+> OHCI 1.1 chipset and the VIA 6303 is only 1.0 compliant.  I have a
+> TODO-item left to implement a software fallback for OHCI 1.0 cards, I
+> hope I can get some time to actually do that soon.
+>
+> As for libraw1394 repo location: maybe we should put it on
+> linux1394.org, and I guess we should make a release at some point?
+> What about moving to git permanently for libraw1394? Dan?
+>
+I am for moving the git repo to linux1394.org, but I am not sure=20=20
+what's involved. I am interested in greater personal usage of git, so=20=20
+I will look into this. I am also curious about how we could make this=20=20
+a dual-compatible lib. I know ArchLinux latest kernels has both=20=20
+ieee1394 and firewire sets of modules, leading to some=20=20
+unpredictability, with only the ieee1394 compatible version of=20=20
+libraw1394. With more and more distros picking up firewire, I need to=20=20
+make the libraw1394 situation more official.
 
-I don't know what the best course of action is:
-  - use a considerably shorter timeout for logout from sbp2_remove,
-  - don't wait for status write in sbp2_remove at all,
-  - let sbp2_remove schedule sbp2_release_target in its private
-    workqueue.
-The former have the drawback that they don't address SCSI command
-timeouts in the shutdown path.  The latter may involve object lifetime
-issues.
+Also, as an update, I have OHCI 1.1 hardware now in my main dev=20=20
+system, and I did get juju to stream, but with intermittent success.
 
-> The hang upon turning the device off also occurs when using the 
-> Creative Audigy Controller (which detects the devices fine though).
-> There are also timeouts for this controller when turning the device 
-> off but this could be normal (since the device is turned off after all).
+I will set a goal of Sept 16 to try to setup or arrange setup of git=20=20
+on linux1394.org and to look into a dual mode libraw1394.
 
-I may be able to do find out more about it.  (I just don't have time at
-the moment.)  When I switch off the PSU of my dual LU device (IOI
-FWB-IDE01AB with INIC-2430L chip), the drives and probably the link are
-powered off but the PHY is still active, using bus power.  AFAIR the
-ieee1394 stack never had a problem with this, but the firewire stack
-considers the FWB-IDE01AB and its drives still powered on, therefore the
-drivers continue to send commands.  Perhaps the same problem happens
-when pushing the "soft power off" button of WD enclosures:
-https://bugzilla.redhat.com/bugzilla/show_bug.cgi?id=243210
-
-> It would be nice if ALi detected the devices too... ;-)
-
-Indeed.
--- 
-Stefan Richter
--=====-=-=== =--- ====-
-http://arcgraph.de/sr/
 
 
 
