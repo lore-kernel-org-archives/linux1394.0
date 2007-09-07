@@ -1,66 +1,75 @@
-Message-ID: <46E18AA0.9050104@s5r6.in-berlin.de>
-Date: Fri, 07 Sep 2007 19:30:08 +0200
+Date: Fri, 7 Sep 2007 19:04:02 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] FireWire fix
+Message-ID: <tkrat.9f3ebd038aa685a2@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: a problem with power pc
-References: <7379BF44461444D690DDDB027C4D1A23.MAI@mail.livedns.co.il>
-In-Reply-To: <7379BF44461444D690DDDB027C4D1A23.MAI@mail.livedns.co.il>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yuval Dafni <yuval.d@slyde-tech.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linuxppc-dev@ozlabs.org, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Yuval Dafni wrote:
-> When the card is on the Intel desktop, the identification works fine, when
-> it's on the Power Pc - it fails.
-> 
-> When I look at the sniffer outputs - they look different. However, the rom
-> on the card looks identical in both cases.(I set it via
-> raw1394_update_config_rom( ) )
+Linus, please pull from the for-linus branch at
 
-AFAIK the ROM image must be provided as big endian binary.  If you look
-at the image without endianess conversion and it looks the same to the
-i386 as to the PPC, then that's wrong.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Also, ohci1394 updates the ROM image in a way which lets external
-devices see bogus wrong contents while the update is performed.  This
-has been implemented properly in the alternative firewire-ohci driver
-(new in Linux 2.6.22) but won't be fixed in ohci1394 anymore unless some
-kind soul implements the fix for us.
+to receive a fix of the laptop-refuses-to-suspend kind. Or simply apply
+the patch from this mail.
 
-> I also get:
-> 
-> "ieee1394: hpsb_update_config_rom() is deprecate"
 
-Yes, it is deprecated in the kernel.  Alas nobody wrote a libraw1394
-counterpart to raw1394's RAW1394_REQ_MODIFY_ROM yet, which is preferable
-to RAW1394_REQ_UPDATE_ROM (but as yet totally untested).
+There is still an old underlying oddness though which I ask the PPC
+folks to investigate and possibly fix post 2.6.23:  On iBook G3 and
+older PowerBooks, the onboard FireWire controller's pci_dev
+current_state remains PCI_UNKNOWN long after initialization. Sounds like
+a bug in platform code to me.
 
-Since libraw1394 doesn't support RAW1394_REQ_MODIFY_ROM yet,
-RAW1394_REQ_UPDATE_ROM alias raw1394_update_config_rom() is not yet
-deprecated in libraw1394.  %-|
 
-> And:
-> 
-> "ieee1394: Failed to generate Configuration ROM image for host 0"
+Stat, log, diff:
 
-Strange.  Here is the code which prints the error:
+ drivers/firewire/fw-ohci.c |    6 ++----
+ 1 files changed, 2 insertions(+), 4 deletions(-)
 
-drivers/ieee1394/highlevel.c::highlevel_add_host()
+commit 5511142870046a7bed947d51ec9b320856ee120a
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Thu Sep 6 09:50:30 2007 +0200
 
-  if (host->update_config_rom && hpsb_update_config_rom_image(host) < 0)
-      HPSB_ERR("Failed to generate Configuration ROM image for host "
-               "%s-%d", hl->name, host->id);
+    firewire: fw-ohci: ignore failure of pci_set_power_state (fix suspend regression)
+    
+    Fixes (papers over) "Sleep problems with kernels >= 2.6.21 on powerpc",
+    http://lkml.org/lkml/2007/8/25/155.  The issue is that the FireWire
+    controller's pci_dev.current_state of iBook G3 and presumably older
+    PowerBooks is still in PCI_UNKNOWN instead of PCI_D0 when the firewire
+    driver's .suspend method is called.
+    
+    Like it was suggested earlier in http://lkml.org/lkml/2006/10/24/13, we
+    do not fail .suspend anymore if pci_set_power_state failed.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-But the only occasion on which hpsb_update_config_rom_image(host)
-returns non-zero is if host->update_config_rom == 0.  It could be a race
-condition with drivers/ieee1394/hosts.c::delayed_reset_bus() which
-clears update_config_rom, but I find that quite unlikely.
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 7e427b4..e14c1ca 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -1945,10 +1945,8 @@ static int pci_suspend(struct pci_dev *pdev, pm_message_t state)
+ 		return err;
+ 	}
+ 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
+-	if (err) {
+-		fw_error("pci_set_power_state failed\n");
+-		return err;
+-	}
++	if (err)
++		fw_error("pci_set_power_state failed with %d\n", err);
+ 
+ 	return 0;
+ }
+
 -- 
 Stefan Richter
 -=====-=-=== =--= --===
 http://arcgraph.de/sr/
+
 
 
 
