@@ -1,75 +1,30 @@
-Date: Tue, 11 Sep 2007 14:59:17 +0200 (CEST)
+Message-ID: <46E3B34B.6000401@s5r6.in-berlin.de>
+Date: Sun, 09 Sep 2007 10:48:11 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.22.y] firewire: fw-ohci: ignore failure of
-	pci_set_power_state (fix suspend regression)
-Message-ID: <tkrat.27649d5116b81d43@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Linux' IEEE 1394/ FireWire subsystem TODO list
+References: <tkrat.3dc235e8330be9c6@s5r6.in-berlin.de>
+	<32209efe0709081549t6df0a7d8m31389af92d84d60d@mail.gmail.com>
+In-Reply-To: <32209efe0709081549t6df0a7d8m31389af92d84d60d@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stable@kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Natalie Protasevich <protasnb@gmail.com>
+Cc: Rik van Riel <riel@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Minor regression since 2.6.22-rc1:  If the experimental firewire-ohci
-driver instead of ohci1394 was loaded, iBook G3 and older PowerBooks
-refused to suspend.
+Natalie Protasevich wrote:
+> I've seen individual todo lists on some preject pages, wish I was
+> recording such information, so we could gather all the pointers on the
+> common page. There is page maintained by Rick An Riel
+> http://kernelnewbies.org/KernelProjects which is just perfect for
+> adding all the links to kernel projects' roadmaps and todo items.
 
-Same as commit 5511142870046a7bed947d51ec9b320856ee120a plus format
-string touch-ups from 8a8cea2734808522f02941ea16125810ee42c9c7,
-"firewire: missing newline in printk".  Original patch description:
-
-Fixes (papers over) "Sleep problems with kernels >= 2.6.21 on powerpc",
-http://lkml.org/lkml/2007/8/25/155.  The issue is that the FireWire
-controller's pci_dev.current_state of iBook G3 and presumably older
-PowerBooks is still in PCI_UNKNOWN instead of PCI_D0 when the firewire
-driver's .suspend method is called.
-
-Like it was suggested earlier in http://lkml.org/lkml/2006/10/24/13, we
-do not fail .suspend anymore if pci_set_power_state failed.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |   10 ++++------
- 1 file changed, 4 insertions(+), 6 deletions(-)
-
-Index: linux-2.6.22.6/drivers/firewire/fw-ohci.c
-===================================================================
---- linux-2.6.22.6.orig/drivers/firewire/fw-ohci.c
-+++ linux-2.6.22.6/drivers/firewire/fw-ohci.c
-@@ -1934,14 +1934,12 @@ static int pci_suspend(struct pci_dev *p
- 	free_irq(pdev->irq, ohci);
- 	err = pci_save_state(pdev);
- 	if (err) {
--		fw_error("pci_save_state failed with %d", err);
-+		fw_error("pci_save_state failed with %d\n", err);
- 		return err;
- 	}
- 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
--	if (err) {
--		fw_error("pci_set_power_state failed with %d", err);
--		return err;
--	}
-+	if (err)
-+		fw_error("pci_set_power_state failed with %d\n", err);
- 
- 	return 0;
- }
-@@ -1955,7 +1953,7 @@ static int pci_resume(struct pci_dev *pd
- 	pci_restore_state(pdev);
- 	err = pci_enable_device(pdev);
- 	if (err) {
--		fw_error("pci_enable_device failed with %d", err);
-+		fw_error("pci_enable_device failed with %d\n", err);
- 		return err;
- 	}
- 
-
+Thanks for the pointer.  I grabbed a sunny spot at this page for the
+linux1394 project now.
 -- 
 Stefan Richter
--=====-=-=== =--= -=-==
+-=====-=-=== =--= -=--=
 http://arcgraph.de/sr/
-
 
 
 
