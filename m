@@ -1,40 +1,40 @@
-Message-ID: <46E6ECAA.30601@s5r6.in-berlin.de>
-Date: Tue, 11 Sep 2007 21:29:46 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: regression: fireware causes oops during system
+From: Ben Collins <ben.collins@ubuntu.com>
+In-Reply-To: <20070911190043.GA1577@elf.ucw.cz>
 References: <20070911190043.GA1577@elf.ucw.cz>
-	<1189537716.7620.192.camel@cunning>
-In-Reply-To: <1189537716.7620.192.camel@cunning>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Tue, 11 Sep 2007 15:08:36 -0400
+Message-Id: <1189537716.7620.192.camel@cunning>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <ben.collins@ubuntu.com>
-Cc: linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Pavel Machek <pavel@ucw.cz>
+To: Pavel Machek <pavel@ucw.cz>
+Cc: stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>
 
-Ben Collins wrote:
-> On Tue, 2007-09-11 at 21:00 +0200, Pavel Machek wrote:
->> I noticed empty suspend stopped working around 2.6.23-rc4, and it is
->> still present in 2.6.23-rc6. To reproduce
->> 
->> swapoff -a 
->> echo disk > /sys/power/state
->> echo disk > /sys/power/state
->> 
->> Unsetting
->> 
->> CONFIG_IEEE1394=y
->> 
->> solves the problem.
+
+On Tue, 2007-09-11 at 21:00 +0200, Pavel Machek wrote:
+> Hi!
 > 
-> Since this is easy to reproduce, can you bisect it down?
+> I noticed empty suspend stopped working around 2.6.23-rc4, and it is
+> still present in 2.6.23-rc6. To reproduce
+> 
+> swapoff -a 
+> echo disk > /sys/power/state
+> echo disk > /sys/power/state
+> 
+> Unsetting
+> 
+> CONFIG_IEEE1394=y
+> 
+> solves the problem.
 
-I will check in a minute what I pushed out after 2.6.23-rc1, may save
-Pavel some time.
+Since this is easy to reproduce, can you bisect it down?
+
 -- 
-Stefan Richter
--=====-=-=== =--= -=-==
-http://arcgraph.de/sr/
+Ubuntu   : http://www.ubuntu.com/
+Linux1394: http://wiki.linux1394.org/
+SwissDisk: http://www.swissdisk.com/
+
 
 
 
