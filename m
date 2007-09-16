@@ -1,65 +1,55 @@
-From: "Rafael J. Wysocki" <rjw@sisk.pl>
-Subject: Re: regression: fireware causes oops during system
-Date: Sun, 16 Sep 2007 22:16:01 +0200
-References: <20070911190043.GA1577@elf.ucw.cz> <200709162152.24793.rjw@sisk.pl>
-	<46ED8AD0.2040004@s5r6.in-berlin.de>
-In-Reply-To: <46ED8AD0.2040004@s5r6.in-berlin.de>
+Message-ID: <46ED8AD0.2040004@s5r6.in-berlin.de>
+Date: Sun, 16 Sep 2007 21:58:08 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200709162216.02448.rjw@sisk.pl>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: regression: fireware causes oops during system
+References: <20070911190043.GA1577@elf.ucw.cz>
+	<20070916175424.GB11983@elf.ucw.cz>
+	<46ED78DF.2020609@s5r6.in-berlin.de>
+	<200709162152.24793.rjw@sisk.pl>
+In-Reply-To: <200709162152.24793.rjw@sisk.pl>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Pavel Machek <pavel@ucw.cz>
-Cc: Ingo Molnar <mingo@elte.hu>, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Ben Collins <ben.collins@ubuntu.com>
+To: "Rafael J. Wysocki" <rjw@sisk.pl>
+Cc: Ingo Molnar <mingo@elte.hu>, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Pavel Machek <pavel@ucw.cz>, Ben Collins <ben.collins@ubuntu.com>
 
-On Sunday, 16 September 2007 21:58, Stefan Richter wrote:
-> Rafael J. Wysocki wrote:
-> >> Pavel Machek wrote:
-> >>> commit 831441862956fffa17b9801db37e6ea1650b0f69
-> >>> tree b0334921341f8f1734bdd3243de76d676329d21c
-> >>> parent 787d2214c19bcc9b6ac48af0ce098277a801eded
-> >>> author Rafael J. Wysocki <rjw@sisk.pl> Tue, 17 Jul 2007 04:03:35 -0700
-> >>> committer Linus Torvalds <torvalds@woody.linux-foundation.org> Tue, 17
-> >>> Jul 2007 10:23:02 -0700
-> >>>
-> >>>     Freezer: make kernel threads nonfreezable by default
-> > 
-> > Well, I don't think so.
-> > 
-> > nodemgr_host_thread() calls set_freezable() as it should.
+Rafael J. Wysocki wrote:
+>> Pavel Machek wrote:
+>>> commit 831441862956fffa17b9801db37e6ea1650b0f69
+>>> tree b0334921341f8f1734bdd3243de76d676329d21c
+>>> parent 787d2214c19bcc9b6ac48af0ce098277a801eded
+>>> author Rafael J. Wysocki <rjw@sisk.pl> Tue, 17 Jul 2007 04:03:35 -0700
+>>> committer Linus Torvalds <torvalds@woody.linux-foundation.org> Tue, 17
+>>> Jul 2007 10:23:02 -0700
+>>>
+>>>     Freezer: make kernel threads nonfreezable by default
 > 
-> This commit is certainly OK, as it should merely preserve status quo.
-> Also note that Pavel wrote in his initial post that the problem became
-> apparent way after -rc1.  Full quote:
+> Well, I don't think so.
 > 
-> | I noticed empty suspend stopped working around 2.6.23-rc4, and it is
-> | still present in 2.6.23-rc6. To reproduce
-> |
-> | swapoff -a
-> | echo disk > /sys/power/state
-> | echo disk > /sys/power/state
-> |
-> | Unsetting
-> |
-> | CONFIG_IEEE1394=y
-> |
-> | solves the problem.
+> nodemgr_host_thread() calls set_freezable() as it should.
 
-Yes.
+This commit is certainly OK, as it should merely preserve status quo.
+Also note that Pavel wrote in his initial post that the problem became
+apparent way after -rc1.  Full quote:
 
-I thought that there might be a later change that exposed a bug in it.
+| I noticed empty suspend stopped working around 2.6.23-rc4, and it is
+| still present in 2.6.23-rc6. To reproduce
+|
+| swapoff -a
+| echo disk > /sys/power/state
+| echo disk > /sys/power/state
+|
+| Unsetting
+|
+| CONFIG_IEEE1394=y
+|
+| solves the problem.
 
-Hm.  Pavel, can you do
-
-# echo test > /sys/power/disk
-# echo disk > /sys/power/state
-
-and see what happens?
-
-Greetings,
-Rafael
+-- 
+Stefan Richter
+-=====-=-=== =--= =----
+http://arcgraph.de/sr/
 
 
 
