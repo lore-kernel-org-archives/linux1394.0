@@ -1,53 +1,65 @@
-Subject: Receiving 2 packets per iso cycle from a single device
-From: Damien Douxchamps <ddouxcha@is.naist.jp>
-Date: Tue, 18 Sep 2007 11:42:10 +0900
-Message-Id: <1190083330.5202.37.camel@spiff>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+From: "Rafael J. Wysocki" <rjw@sisk.pl>
+Subject: Re: regression: fireware causes oops during system
+Date: Sun, 16 Sep 2007 22:16:01 +0200
+References: <20070911190043.GA1577@elf.ucw.cz> <200709162152.24793.rjw@sisk.pl>
+	<46ED8AD0.2040004@s5r6.in-berlin.de>
+In-Reply-To: <46ED8AD0.2040004@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200709162216.02448.rjw@sisk.pl>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
-Cc: libdc1394 development list <libdc1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Pavel Machek <pavel@ucw.cz>
+Cc: Ingo Molnar <mingo@elte.hu>, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Ben Collins <ben.collins@ubuntu.com>
 
-Dear all,
+On Sunday, 16 September 2007 21:58, Stefan Richter wrote:
+> Rafael J. Wysocki wrote:
+> >> Pavel Machek wrote:
+> >>> commit 831441862956fffa17b9801db37e6ea1650b0f69
+> >>> tree b0334921341f8f1734bdd3243de76d676329d21c
+> >>> parent 787d2214c19bcc9b6ac48af0ce098277a801eded
+> >>> author Rafael J. Wysocki <rjw@sisk.pl> Tue, 17 Jul 2007 04:03:35 -0700
+> >>> committer Linus Torvalds <torvalds@woody.linux-foundation.org> Tue, 17
+> >>> Jul 2007 10:23:02 -0700
+> >>>
+> >>>     Freezer: make kernel threads nonfreezable by default
+> > 
+> > Well, I don't think so.
+> > 
+> > nodemgr_host_thread() calls set_freezable() as it should.
+> 
+> This commit is certainly OK, as it should merely preserve status quo.
+> Also note that Pavel wrote in his initial post that the problem became
+> apparent way after -rc1.  Full quote:
+> 
+> | I noticed empty suspend stopped working around 2.6.23-rc4, and it is
+> | still present in 2.6.23-rc6. To reproduce
+> |
+> | swapoff -a
+> | echo disk > /sys/power/state
+> | echo disk > /sys/power/state
+> |
+> | Unsetting
+> |
+> | CONFIG_IEEE1394=y
+> |
+> | solves the problem.
 
-I am testing an IIDC camera (Grasshopper from Point Grey) that can send
-2 packets per cycle in isochronous mode. The reason for this strange
-behaviour is that the bandwidth is not fully used when a single packet
-of the maximum size is sent. Example in S800:
+Yes.
 
-Max. packet size allowed is 8192
-Max. isochronous bandwidth is 100MB/s * 80% = 80MB/sec
-8192 * 8000 cycles/sec = 64MB/sec
+I thought that there might be a later change that exposed a bug in it.
 
-Thus, 80-64=16MB/sec are lost when a single device is using the maximum
-allowed. This prompted the engineers to send two packets per cycle to
-fully use the bandwidth.
+Hm.  Pavel, can you do
 
-I have tried to use this camera with the latest libdc1394 (SVN 432) and
-kernel 2.6.20 (legacy stack, not juju) but I can only get one packet per
-cycle. I presume it's the first one and that the second one is lost.
+# echo test > /sys/power/disk
+# echo disk > /sys/power/state
 
-Another thing that may pose problem is how the requested packet size is
-split between the first and the second packet: we know their total size,
-but there's no formal rule on how to split it. Example: for a total
-requested size of 9000 (over the 8192 limit), the camera may send two
-packets of size 4500, or 8192 + 808 or...
+and see what happens?
 
-Is there a way to have this two-packets-per-cycle thing supported? I'm
-willing to spend some time on this but I'm not that familiar with kernel
-hacking so I will definitely need some pointers ;)
-
-Cheers,
-
-Damien
-
--- 
-  _    Damien 高原 Douxchamps
- ('-   Assistant Professor
- //\   Image Processing Laboratory, NAIST
- V_/_  http://damien.douxchamps.net/
-
+Greetings,
+Rafael
 
 
 
