@@ -1,76 +1,38 @@
-Date: Mon, 24 Sep 2007 09:21:18 -0700
-From: Greg KH <gregkh@suse.de>
-Subject: [24/50] firewire: fw-ohci: ignore failure of pci_set_power_state
-	(fix suspend regression)
-Message-ID: <20070924162118.GY13510@kroah.com>
-References: <20070924161246.983665021@mini.kroah.org>
-MIME-Version: 1.0
-In-Reply-To: <20070924161733.GA13510@kroah.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline;
-	filename="firewire-fw-ohci-ignore-failure-of-pci_set_power_state.patch"
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, stable@kernel.org
-Cc: Theodore Ts'o <tytso@mit.edu>, Zwane Mwaikambo <zwane@arm.linux.org.uk>, Justin Forbes <jmforbes@linuxtx.org>, Domenico Andreoli <cavokz@gmail.com>, Chris Wedgwood <reviews@ml.cw.f00f.org>, Randy Dunlap <rdunlap@xenotime.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Michael Krufky <mkrufky@linuxtv.org>, Chuck Ebbert <cebbert@redhat.com>, Dave Jones <davej@redhat.com>, Chuck Wolber <chuckw@quantumlinux.com>, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org, alan@localhost
-
+Message-ID: <46F40077.8050206@s5r6.in-berlin.de>
+Date: Fri, 21 Sep 2007 19:33:43 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Fixed problems running the OHCI 1394 code on Toshiba notebook
+References: <46EFED66.8000802@freenet.de> <1190127660.6712.106.camel@cunning>
+In-Reply-To: <1190127660.6712.106.camel@cunning>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: Frank <fgn123@freenet.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>, Ben Collins <ben.collins@ubuntu.com>
 
-Minor regression since 2.6.22-rc1:  If the experimental firewire-ohci
-driver instead of ohci1394 was loaded, iBook G3 and older PowerBooks
-refused to suspend.
+> On Tue, 2007-09-18 at 15:23 +0000, Frank wrote:
+>>  I found two error messages in my kernel-log:
+>>  a) PCI: Device 0000:02:07.0 not available because of resource collisions
+>>  b) ohci1394: Failed to enable OHCI hardware.
+>>
+>> ( 0000:02:07.0 is the TI 1394-Controller )
+>>
+>> I figured out that the OHCI-driver's init-function ohci1394_init() in ohci1394.c is 
+>> the problem because the driver is called BEFORE the pci-system has allocated the
+>> IOMEM-resources for the 1394-controller. Changing fs_initcall(ohci1394_init)
+>> to fs_initcall_sync(ohci1394_init) fixed the problem.
 
-Same as commit 5511142870046a7bed947d51ec9b320856ee120a plus format
-string touch-ups from 8a8cea2734808522f02941ea16125810ee42c9c7,
-"firewire: missing newline in printk".  Original patch description:
+Frank,
 
-Fixes (papers over) "Sleep problems with kernels >= 2.6.21 on powerpc",
-http://lkml.org/lkml/2007/8/25/155.  The issue is that the FireWire
-controller's pci_dev.current_state of iBook G3 and presumably older
-PowerBooks is still in PCI_UNKNOWN instead of PCI_D0 when the firewire
-driver's .suspend method is called.
-
-Like it was suggested earlier in http://lkml.org/lkml/2006/10/24/13, we
-do not fail .suspend anymore if pci_set_power_state failed.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
-
----
- drivers/firewire/fw-ohci.c |   10 ++++------
- 1 file changed, 4 insertions(+), 6 deletions(-)
-
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1934,14 +1934,12 @@ static int pci_suspend(struct pci_dev *p
- 	free_irq(pdev->irq, ohci);
- 	err = pci_save_state(pdev);
- 	if (err) {
--		fw_error("pci_save_state failed with %d", err);
-+		fw_error("pci_save_state failed with %d\n", err);
- 		return err;
- 	}
- 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
--	if (err) {
--		fw_error("pci_set_power_state failed with %d", err);
--		return err;
--	}
-+	if (err)
-+		fw_error("pci_set_power_state failed with %d\n", err);
- 
- 	return 0;
- }
-@@ -1955,7 +1953,7 @@ static int pci_resume(struct pci_dev *pd
- 	pci_restore_state(pdev);
- 	err = pci_enable_device(pdev);
- 	if (err) {
--		fw_error("pci_enable_device failed with %d", err);
-+		fw_error("pci_enable_device failed with %d\n", err);
- 		return err;
- 	}
- 
-
+thanks once more debugging this.  As proposed I changed the fix to use
+module_init(ohci1394_init), which in a static build is like
+device_initcall, and the fix will be released in Linux 2.6.23.  I also
+submitted it for the next 2.6.22.y and 2.6.20.y.
 -- 
+Stefan Richter
+-=====-=-=== =--= =-=-=
+http://arcgraph.de/sr/
 
 
 
