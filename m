@@ -1,62 +1,76 @@
-Date: Wed, 26 Sep 2007 21:42:30 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: What's in linux1394-2.6.git
-Message-ID: <tkrat.37c4d4be47f119fa@s5r6.in-berlin.de>
+Date: Mon, 24 Sep 2007 09:21:18 -0700
+From: Greg KH <gregkh@suse.de>
+Subject: [24/50] firewire: fw-ohci: ignore failure of pci_set_power_state
+	(fix suspend regression)
+Message-ID: <20070924162118.GY13510@kroah.com>
+References: <20070924161246.983665021@mini.kroah.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+In-Reply-To: <20070924161733.GA13510@kroah.com>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline;
+	filename="firewire-fw-ohci-ignore-failure-of-pci_set_power_state.patch"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org, stable@kernel.org
+Cc: Theodore Ts'o <tytso@mit.edu>, Zwane Mwaikambo <zwane@arm.linux.org.uk>, Justin Forbes <jmforbes@linuxtx.org>, Domenico Andreoli <cavokz@gmail.com>, Chris Wedgwood <reviews@ml.cw.f00f.org>, Randy Dunlap <rdunlap@xenotime.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Michael Krufky <mkrufky@linuxtv.org>, Chuck Ebbert <cebbert@redhat.com>, Dave Jones <davej@redhat.com>, Chuck Wolber <chuckw@quantumlinux.com>, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org, alan@localhost
 
-I heard that project tree maintainers are encouraged to post merge plans
-in time, so I'm going to do so now too.  Although this time there isn't
-much in store for drivers/{ieee1394,firewire} for the merge window
-because we all got sidetracked lately...  It's basically bugfixes which
-I felt were too late for 2.6.23.
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
+Minor regression since 2.6.22-rc1:  If the experimental firewire-ohci
+driver instead of ohci1394 was loaded, iBook G3 and older PowerBooks
+refused to suspend.
 
-To be merged:
+Same as commit 5511142870046a7bed947d51ec9b320856ee120a plus format
+string touch-ups from 8a8cea2734808522f02941ea16125810ee42c9c7,
+"firewire: missing newline in printk".  Original patch description:
 
-Jean Delvare (1):
-      ieee1394: pcilynx: I2C cleanups
+Fixes (papers over) "Sleep problems with kernels >= 2.6.21 on powerpc",
+http://lkml.org/lkml/2007/8/25/155.  The issue is that the FireWire
+controller's pci_dev.current_state of iBook G3 and presumably older
+PowerBooks is still in PCI_UNKNOWN instead of PCI_D0 when the firewire
+driver's .suspend method is called.
 
-Satyam Sharma (1):
-      ieee1394: Fix kthread stopping in nodemgr_host_thread
+Like it was suggested earlier in http://lkml.org/lkml/2006/10/24/13, we
+do not fail .suspend anymore if pci_set_power_state failed.
 
-Stefan Richter (18):
-      ieee1394: eth1394: superfluous local variable
-      ieee1394: eth1394: fix lock imbalance
-      ieee1394: pcilynx: superfluous local variables
-      ieee1394: sbp2: fix unsafe iteration over list of devices
-      firewire: optimize fw_core_add_address_handler
-      firewire: fw-core: local variable shadows a global one
-      firewire: fw-sbp2: always enable IRQs before calling command ORB call=
-back
-      firewire: fw-sbp2: add support for multiple logical units per target
-      firewire: fw-sbp2: expose module parameter for workarounds
-      firewire: fw-sbp2: use an own workqueue (fix system responsiveness)
-      firewire: fw-ohci: enforce read order for selfID generation
-      firewire: fw-ohci: fix includes
-      firewire: fw-ohci: reorder includes
-      firewire: fw-ohci: log posted write errors
-      firewire: fw-ohci: missing dma_unmap_single
-      firewire: fw-ohci: check for misconfigured bus (phyID =3D=3D 63)
-      ieee1394: nodemgr: fix leak of struct csr1212_keyval
-      ieee1394: csr1212: proper refcounting
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
 
+---
+ drivers/firewire/fw-ohci.c |   10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
 
-On hold for debugging:
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -1934,14 +1934,12 @@ static int pci_suspend(struct pci_dev *p
+ 	free_irq(pdev->irq, ohci);
+ 	err = pci_save_state(pdev);
+ 	if (err) {
+-		fw_error("pci_save_state failed with %d", err);
++		fw_error("pci_save_state failed with %d\n", err);
+ 		return err;
+ 	}
+ 	err = pci_set_power_state(pdev, pci_choose_state(pdev, state));
+-	if (err) {
+-		fw_error("pci_set_power_state failed with %d", err);
+-		return err;
+-	}
++	if (err)
++		fw_error("pci_set_power_state failed with %d\n", err);
+ 
+ 	return 0;
+ }
+@@ -1955,7 +1953,7 @@ static int pci_resume(struct pci_dev *pd
+ 	pci_restore_state(pdev);
+ 	err = pci_enable_device(pdev);
+ 	if (err) {
+-		fw_error("pci_enable_device failed with %d", err);
++		fw_error("pci_enable_device failed with %d\n", err);
+ 		return err;
+ 	}
+ 
 
-Kristian H=F8gsberg (1):
-      firewire: Fix pci resume to not pass in a __be32 config rom.
-
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D-=3D=3D=3D =3D--=3D =3D=3D-=3D-
-http://arcgraph.de/sr/
-
+-- 
 
 
 
