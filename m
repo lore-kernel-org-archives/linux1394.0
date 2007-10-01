@@ -1,35 +1,25 @@
-Message-ID: <4701E902.3070104@monom.org>
-Date: Tue, 02 Oct 2007 08:45:22 +0200
-From: Daniel Wagner <wagi@monom.org>
-MIME-Version: 1.0
+Message-ID: <59ad55d30710010905x2e74db59u54754e19a97ef8ee@mail.gmail.com>
+Date: Mon, 1 Oct 2007 12:05:42 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH] firewire: adopt read cycle timer ABI from raw1394
-References: <tkrat.9b780b2f580f1733@s5r6.in-berlin.de>	<tkrat.4aa1f1b5ce7df936@s5r6.in-berlin.de>
-	<4700BE87.2040107@joow.be>
-	<59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
-In-Reply-To: <59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <tkrat.9b780b2f580f1733@s5r6.in-berlin.de>
+MIME-Version: 1.0
+References: <tkrat.9b780b2f580f1733@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Pieter Palmers <pieterp@joow.be>
 
->>> Pieter, do applications like yours need the cycle counter only for a few
->>> predetermined packets or for each and every packet?
->> We need it for every packet for two reasons:
->> 1) it's the only way to determine how many packets were dropped when
->> packet drops are flagged in the callback
-> 
-> Your application should know what the timestamp should be for each iso
-> receive callback and if you see a larger value than expected you can
-> use that to calculate how many cycles were lost.
-
-That might not work if the device is synchronized to SPDIF for example. 
-In this case it is possible (and very likely) that the two clock domains 
-(SPDIF and the firewire bus) drift. The time difference between two 
-timestamps do not have to be the same all the time. So it can be hard 
-(possible?) to predict the next timestamp correctly.
-
-daniel
-
+T24gOS8yOS8wNywgU3RlZmFuIFJpY2h0ZXIgPHN0ZWZhbnJAczVyNi5pbi1iZXJsaW4uZGU+IHdy
+b3RlOgo+IFRoaXMgZHVwbGljYXRlcyB0aGUgcmVhZCBjeWNsZSB0aW1lciBmZWF0dXJlIG9mIHJh
+dzEzOTQgKGFkZGVkIGluIExpbnV4Cj4gMi42LjIxKSBpbiBmaXJld2lyZS1jb3JlJ3MgdXNlcnNw
+YWNlIEFCSS4gIFRoZSBhcmd1bWVudCB0byB0aGUgaW9jdGwgaXMKPiByZW9yZGVyZWQgdGhvdWdo
+IHRvIGVuc3VyZSAzMi82NCBiaXQgY29tcGF0aWJpbGl0eS4KCkxvb2tzIGdvb2QsIGFuZCB3aWxs
+IGJlIHVzZWZ1bCByZWdhcmRsZXNzIG9mIGN5Y2xlIGNvdW50IHF1ZXN0aW9uIHlvdQpyYWlzZWQg
+aW4geW91ciBvdGhlciBtYWlsLgoKU2lnbmVkLW9mZi1ieTogS3Jpc3RpYW4gSMO4Z3NiZXJnIDxr
+cmhAcmVkaGF0LmNvbT4K
 
 
