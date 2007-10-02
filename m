@@ -1,60 +1,35 @@
-Date: Fri, 5 Oct 2007 09:08:17 +0200
-From: Pavel Machek <pavel@ucw.cz>
-Subject: Re: regression: fireware causes oops during system
-Message-ID: <20071005070817.GA8821@elf.ucw.cz>
-References: <20070911190043.GA1577@elf.ucw.cz> <200709162152.24793.rjw@sisk.pl>
-	<46ED8AD0.2040004@s5r6.in-berlin.de>
-	<200709162216.02448.rjw@sisk.pl>
+Message-ID: <4701E902.3070104@monom.org>
+Date: Tue, 02 Oct 2007 08:45:22 +0200
+From: Daniel Wagner <wagi@monom.org>
 MIME-Version: 1.0
-In-Reply-To: <200709162216.02448.rjw@sisk.pl>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH] firewire: adopt read cycle timer ABI from raw1394
+References: <tkrat.9b780b2f580f1733@s5r6.in-berlin.de>	<tkrat.4aa1f1b5ce7df936@s5r6.in-berlin.de>
+	<4700BE87.2040107@joow.be>
+	<59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
+In-Reply-To: <59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Rafael J. Wysocki" <rjw@sisk.pl>
-Cc: Ingo Molnar <mingo@elte.hu>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Ben Collins <ben.collins@ubuntu.com>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Pieter Palmers <pieterp@joow.be>
 
-Hi!
+>>> Pieter, do applications like yours need the cycle counter only for a few
+>>> predetermined packets or for each and every packet?
+>> We need it for every packet for two reasons:
+>> 1) it's the only way to determine how many packets were dropped when
+>> packet drops are flagged in the callback
+> 
+> Your application should know what the timestamp should be for each iso
+> receive callback and if you see a larger value than expected you can
+> use that to calculate how many cycles were lost.
 
-> > This commit is certainly OK, as it should merely preserve status quo.
-> > Also note that Pavel wrote in his initial post that the problem became
-> > apparent way after -rc1.  Full quote:
-> > 
-> > | I noticed empty suspend stopped working around 2.6.23-rc4, and it is
-> > | still present in 2.6.23-rc6. To reproduce
-> > |
-> > | swapoff -a
-> > | echo disk > /sys/power/state
-> > | echo disk > /sys/power/state
-> > |
-> > | Unsetting
-> > |
-> > | CONFIG_IEEE1394=y
-> > |
-> > | solves the problem.
-> 
-> Yes.
-> 
-> I thought that there might be a later change that exposed a bug in it.
-> 
-> Hm.  Pavel, can you do
-> 
-> # echo test > /sys/power/disk
-> # echo disk > /sys/power/state
-> 
-> and see what happens?
+That might not work if the device is synchronized to SPDIF for example. 
+In this case it is possible (and very likely) that the two clock domains 
+(SPDIF and the firewire bus) drift. The time difference between two 
+timestamps do not have to be the same all the time. So it can be hard 
+(possible?) to predict the next timestamp correctly.
 
-root@amd:~# echo test  > /sys/power/disk
-root@amd:~# echo disk > /sys/power/state
-root@amd:~# echo disk > /sys/power/state
-
-Produces nothing interesting... I also did few hibernation/resume
-cycles, and everything seems to work ok. But when I do swapoff then
-try to hibernate, it fails on second try. Weird.
-								Pavel
--- 
-(english) http://www.livejournal.com/~pavelmachek
-(cesky, pictures) http://atrey.karlin.mff.cuni.cz/~pavel/picture/horses/blog.html
+daniel
 
 
 
