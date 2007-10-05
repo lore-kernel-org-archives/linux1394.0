@@ -1,68 +1,100 @@
-From: "Rafael J. Wysocki" <rjw@sisk.pl>
-Subject: Re: regression: fireware causes oops during system
-Date: Fri, 5 Oct 2007 23:28:13 +0200
-References: <20070911190043.GA1577@elf.ucw.cz> <200709162216.02448.rjw@sisk.pl>
-	<20071005070817.GA8821@elf.ucw.cz>
-In-Reply-To: <20071005070817.GA8821@elf.ucw.cz>
+Message-ID: <4705F658.1050106@joow.be>
+Date: Fri, 05 Oct 2007 10:31:20 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Message-Id: <200710052328.14423.rjw@sisk.pl>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: [PATCH] firewire: adopt read cycle timer ABI from raw1394
+References: <tkrat.9b780b2f580f1733@s5r6.in-berlin.de>	
+	<tkrat.4aa1f1b5ce7df936@s5r6.in-berlin.de>
+	<4700BE87.2040107@joow.be>
+	<59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
+In-Reply-To: <59ad55d30710010903y76330624ka45747c0b5983cfd@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pavel Machek <pavel@ucw.cz>
-Cc: Ingo Molnar <mingo@elte.hu>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, kernel list <linux-kernel@vger.kernel.org>, Ben Collins <ben.collins@ubuntu.com>
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@redhat.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Friday, 5 October 2007 09:08, Pavel Machek wrote:
-> Hi!
+Kristian Høgsberg wrote:
+> On 10/1/07, Pieter Palmers <pieterp@joow.be> wrote:
+>> Stefan Richter wrote:
+>>>> This duplicates the read cycle timer feature of raw1394 (added in Linux
+>>>> 2.6.21) in firewire-core's userspace ABI.
+>>> Kristian and Pieter, does this simple duplication of the ioctl make
+>>> sense on its own?  AFAIU rawiso's iso packet buffers look different from
+>>> fw-cdevs's. It seems to me as if rawiso always put the cycle into a user
+>>> buffer for each iso packet received...
+>>>
+>>> raw1394.h::struct raw1394_iso_packet_info {
+>>>       __u32 offset;
+>>>       __u16 len;
+>>>       __u16 cycle;   /* recv only */
+>>>       __u8  channel; /* recv only */
+>>>       __u8  tag;
+>>>       __u8  sy;
+>>> };
+>>>
+>>> raw1394.c::raw1394_iso_recv_packets()
+>>>
+>>>       /* copy the packet_infos out */
+>>>       for (i = 0; i < upackets.n_packets; i++) {
+>>>               if (__copy_to_user(&upackets.infos[i],
+>>>                                  &fi->iso_handle->infos[packet],
+>>>                                  sizeof(struct raw1394_iso_packet_info)))
+>>>                       return -EFAULT;
+>>>
+>>>               packet = (packet + 1) % fi->iso_handle->buf_packets;
+>>>       }
+>>>
+>>> ...while the Juju ABI returns the cycle only for those packets whose
+>>> fw_cdev_iso_packet.control had the FW_CDEV_ISO_INTERRUPT flag set.
+>>> The cycle is then written out in the fw_cdev_event_iso_interrupt event
+>>> which happens when this particular packet was received.  Right?
+>>>
+>>> Pieter, do applications like yours need the cycle counter only for a few
+>>> predetermined packets or for each and every packet?
+>> We need it for every packet for two reasons:
+>> 1) it's the only way to determine how many packets were dropped when
+>> packet drops are flagged in the callback
 > 
-> > > This commit is certainly OK, as it should merely preserve status quo.
-> > > Also note that Pavel wrote in his initial post that the problem became
-> > > apparent way after -rc1.  Full quote:
-> > > 
-> > > | I noticed empty suspend stopped working around 2.6.23-rc4, and it is
-> > > | still present in 2.6.23-rc6. To reproduce
-> > > |
-> > > | swapoff -a
-> > > | echo disk > /sys/power/state
-> > > | echo disk > /sys/power/state
-> > > |
-> > > | Unsetting
-> > > |
-> > > | CONFIG_IEEE1394=y
-> > > |
-> > > | solves the problem.
-> > 
-> > Yes.
-> > 
-> > I thought that there might be a later change that exposed a bug in it.
-> > 
-> > Hm.  Pavel, can you do
-> > 
-> > # echo test > /sys/power/disk
-> > # echo disk > /sys/power/state
-> > 
-> > and see what happens?
+> Your application should know what the timestamp should be for each iso
+> receive callback and if you see a larger value than expected you can
+> use that to calculate how many cycles were lost.
+I'm not convinced here. It's rather easy to come up with a scenario 
+where more than 16 packets are lost, hence the timestamp wraps around 
+and you have the impression that no packets are lost. Losing 16 packets 
+is a serious issue in streaming audio, so we definitely have to be able 
+to detect this.
+
+The point is that currently we use the cycle value for every callback 
+since that's how the libraw API is defined. So if our current code is 
+supposed to work with the new kernel modules through the adapted libraw 
+it obviously has to provide the cycle parameter for every callback. 
+Therefore I suppose the discussion is about a new API that is being 
+designed.
+
 > 
-> root@amd:~# echo test  > /sys/power/disk
-> root@amd:~# echo disk > /sys/power/state
-> root@amd:~# echo disk > /sys/power/state
+>> 2) we convert the 16-bit SYT timestamp of a packet to a full 32-bit
+>> cycle counter value. This because the range of the 16-bit SYT is too
+>> small (only 16 packets) for systems that have large buffering.
 > 
-> Produces nothing interesting... I also did few hibernation/resume
-> cycles, and everything seems to work ok. But when I do swapoff then
-> try to hibernate, it fails on second try. Weird.
+> If you get the timestamp for the first packet in a receive batch, you
+> can still do this, right?
 
-Weird indeed, but it means that there's some history that causes things to
-break on the second attempt.
+If we can calculate the cycle a packet is received on one way or 
+another, we are ok. So whether this is done by receiving a cycle value 
+for each packet, or having the cycle for the first packet in a batch and 
+then using offset calculations it is ok. The only precondition for this 
+is that a batch should be continuous, i.e. there should not be any 
+missing packets in a batch. Only between batches.
 
-To summarize, after running swapoff the suspending of devices during the second
-attempt to hibernate fails (100% of the time) unless CONFIG_IEEE1394 is unset?
+We will probably only be able to comment on this thoroughly once we 
+start implementing the juju based streaming system. I don't see this 
+happening in the next 6 months though.
 
-What happens for CONFIG_IEEE1394=m?
+Greets,
 
-Greetings,
-Rafael
+Pieter
+
 
 
 
