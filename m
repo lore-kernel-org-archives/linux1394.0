@@ -1,7 +1,7 @@
 From: Yann Dirson <ydirson@altern.org>
-Subject: [PATCH 1/7] firewire: hack to prevent attempts to use a NULL irm_node.
-Date: Sat, 06 Oct 2007 22:23:26 +0200
-Message-ID: <20071006202325.29219.47690.stgit@gandelf.nowhere.earth>
+Subject: [PATCH 2/7] firewire: in-code doc updates.
+Date: Sat, 06 Oct 2007 22:23:31 +0200
+Message-ID: <20071006202331.29219.30250.stgit@gandelf.nowhere.earth>
 In-Reply-To: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
 References: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
 MIME-Version: 1.0
@@ -10,33 +10,35 @@ Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
 To: linux1394-devel@lists.sf.net
 
-In the end we should probably allow a bus not to have any
-isochronous support, but this kludge is still better than
-dereferencing a NULL pointer on every occasion.
-
 Signed-off-by: Yann Dirson <ydirson@altern.org>
 ---
 
- drivers/firewire/fw-topology.c |    7 ++++++-
- 1 files changed, 6 insertions(+), 1 deletions(-)
+ drivers/firewire/fw-topology.c |    6 ++++--
+ 1 files changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/firewire/fw-topology.c b/drivers/firewire/fw-topology.c
-index 39e5cd1..72565c5 100644
+index 72565c5..a348aa5 100644
 --- a/drivers/firewire/fw-topology.c
 +++ b/drivers/firewire/fw-topology.c
-@@ -293,7 +293,12 @@ static struct fw_node *build_tree(struct fw_card *card,
- 	}
+@@ -162,7 +162,7 @@ static void update_hop_count(struct fw_node *node)
+  * This function builds the tree representation of the topology given
+  * by the self IDs from the latest bus reset.  During the construction
+  * of the tree, the function checks that the self IDs are valid and
+- * internally consistent.  On succcess this funtions returns the
++ * internally consistent.  On succcess this function returns the
+  * fw_node corresponding to the local card otherwise NULL.
+  */
+ static struct fw_node *build_tree(struct fw_card *card,
+@@ -211,7 +211,9 @@ static struct fw_node *build_tree(struct fw_card *card,
+ 		 */
+ 		for (i = 0, h = &stack; i < child_port_count; i++)
+ 			h = h->prev;
+-		child = fw_node(h);
++		child = fw_node(h);	/* Meaningless when stack is empty,
++					 * but not a problem since there can
++					 * be no child in that case. */
  
- 	card->root_node = node;
--	card->irm_node = irm_node;
-+	if (irm_node)
-+		card->irm_node = irm_node;
-+	else {
-+		fw_error ("no IRM - faking irm_node to root (0x%04x).\n", node->node_id);
-+		card->irm_node = node;
-+	}
- 	card->gap_count = gap_count;
- 	card->beta_repeaters_present = beta_repeaters_present;
- 
+ 		node = fw_node_create(q, port_count, card->color);
+ 		if (node == NULL) {
 
 
