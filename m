@@ -1,11 +1,11 @@
-Message-ID: <47080FF4.5010901@s5r6.in-berlin.de>
-Date: Sun, 07 Oct 2007 00:45:08 +0200
+Message-ID: <4708164A.9090607@s5r6.in-berlin.de>
+Date: Sun, 07 Oct 2007 01:12:10 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/7] firewire: in-code doc updates.
+Subject: Re: [PATCH 7/7] firewire: add a basic VHCI driver.
 References: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
-	<20071006202331.29219.30250.stgit@gandelf.nowhere.earth>
-In-Reply-To: <20071006202331.29219.30250.stgit@gandelf.nowhere.earth>
+	<20071006202357.29219.96001.stgit@gandelf.nowhere.earth>
+In-Reply-To: <20071006202357.29219.96001.stgit@gandelf.nowhere.earth>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
@@ -13,35 +13,38 @@ To: Yann Dirson <ydirson@altern.org>
 Cc: linux1394-devel@lists.sf.net
 
 Yann Dirson wrote:
-> --- a/drivers/firewire/fw-topology.c
-> +++ b/drivers/firewire/fw-topology.c
-> @@ -162,7 +162,7 @@ static void update_hop_count(struct fw_node *node)
->   * This function builds the tree representation of the topology given
->   * by the self IDs from the latest bus reset.  During the construction
->   * of the tree, the function checks that the self IDs are valid and
-> - * internally consistent.  On succcess this funtions returns the
-> + * internally consistent.  On succcess this function returns the
->   * fw_node corresponding to the local card otherwise NULL.
->   */
->  static struct fw_node *build_tree(struct fw_card *card,
+> +// FIXME: find meaningful values
+> +#define VHCI_LINK_SPEED 7			  /* max of 3bit ? */
 
-OK.
+Should be a 1394a/b compliant speed code, i.e. one of the SCODE_*s from
+<linux/firewire-constants.h>.
 
-> @@ -211,7 +211,9 @@ static struct fw_node *build_tree(struct fw_card *card,
->  		 */
->  		for (i = 0, h = &stack; i < child_port_count; i++)
->  			h = h->prev;
-> -		child = fw_node(h);
-> +		child = fw_node(h);	/* Meaningless when stack is empty,
-> +					 * but not a problem since there can
-> +					 * be no child in that case. */
->  
->  		node = fw_node_create(q, port_count, card->color);
->  		if (node == NULL) {
+> +#define VHCI_GUID 0x0DA0BEEF0150DEADll
 
-This comment goes against fw-topology.c's == CodingStyle's comment
-style.  But more importantly, it doesn't make anything clearer (to me at
-least).
+Alas the OUI part of the GUID will always be a problem, unless you get
+yourself one from the IEEE registration authority.  It's cheap. ;-)
+http://standards.ieee.org/regauth/faqs.html#q14 and q15
+
+...
+> +static int
+> +vhci_set_config_rom(struct fw_card *card, u32 *config_rom, size_t length)
+> +{
+...
+> +	spin_lock_irqsave(&vhci->lock, flags);
+...
+> +	vhci->config_rom = kmalloc (vhci->config_rom_size, GFP_KERNEL);
+> +	if (vhci->config_rom == NULL)
+> +		return -ENOMEM;
+> +	fw_memcpy_to_be32(vhci->config_rom, config_rom,
+> +			  vhci->config_rom_size);
+> +
+> +	spin_unlock_irqrestore(&vhci->lock, flags);
+
+Use GFP_ATOMIC in the allocation, or move the allocation into nonatomic
+context.  Also, the spinlock would still be held on return in case of
+allocation failure here.
+
+I haven't looked closer on the rest of this patch.
 -- 
 Stefan Richter
 -=====-=-=== =-=- --===
