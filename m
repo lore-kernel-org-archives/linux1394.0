@@ -1,10 +1,11 @@
-Message-ID: <47081C11.4040808@s5r6.in-berlin.de>
-Date: Sun, 07 Oct 2007 01:36:49 +0200
+Message-ID: <47081ED3.80106@s5r6.in-berlin.de>
+Date: Sun, 07 Oct 2007 01:48:35 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/7] First version of a VHCI driver for juju stack.
+Subject: Re: [PATCH 4/7] firewire: tune dependencies for firewire support.
 References: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
-In-Reply-To: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
+	<20071006202341.29219.71024.stgit@gandelf.nowhere.earth>
+In-Reply-To: <20071006202341.29219.71024.stgit@gandelf.nowhere.earth>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
@@ -12,39 +13,23 @@ To: Yann Dirson <ydirson@altern.org>
 Cc: linux1394-devel@lists.sf.net
 
 Yann Dirson wrote:
-> This patch series is mostly here to tell about this project and seeking feedback.
+> --- a/drivers/ieee1394/Kconfig
+> +++ b/drivers/ieee1394/Kconfig
+> @@ -1,5 +1,4 @@
+>  menu "IEEE 1394 (FireWire) support"
+> -	depends on PCI || BROKEN
+>  
+>  source "drivers/firewire/Kconfig"
+>  
 
-Nice project, also as a validation of the driver stack.
+Just so you know, the S390 guys added this dependency.  The dependency
+is incorrect because we have of course stuff in the menu which doesn't
+depend on PCI (fw-core that is; and the old ieee1394 could be trivially
+converted to not depend on PCI).  But since none of the mainline
+FireWire/ IEEE 1394 drivers is currently useful on PCI-less
+architectures, I didn't veto against this dependency.
 
-> I am still not at ease with all parts of the juju stack, and I may be abusing it in some
-> places.  I'd be especially interested in opinions on:
-> 
-> - the setting of the generation number in response packets: I would have expected the core
-> to take care of it, but I noticed that fw-ohci plays not-so-intuitively with them, and I had
-> to set them manually when building the packets.  Is that correct ?
-
-I haven't looked in detail at this code of yours yet.  Whatever you do,
-ensure that you don't send responses to requests from an outdated bus
-generation.
-
-fw-ohci has a few /* FIXME: Document how the locking works. */ which
-relate to generation handling.  I wanted to address these FIXMEs based
-on some recent posts from Kristian here but then got distracted.
-
-> - when creating the device for a card, the core seems to create user-visible devices for all
-> nodes on the bus, which results in this case in n^2 devices being created (really 16 devices
-> in the case of the currently-hardcoded 4 simulated cards).  I don't think it is normal, but
-> I have never used the juju stack on a real bus, so I can't compare with the real behaviour.
-> I am currently investigating this, but if anyone had a diagnostic already, I'd be grateful :)
-
-Juju creates one character device (or more precisely, signals an uevent
-to userspace to create a device) for each FireWire node with active link
-layer controller and config ROM in general ROM format.
-
-If there are multiple buses and you connect them, then those devices are
-created for each of these nodes on each of the bus.  E.g. two cards
-connected to each other but no other node present gives four character
-device files.  And hald segfaults, at least here on Gentoo Linux.
+http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=eeca7a36a86db8bfc1945dd7f6f0c22a6b66b31d
 -- 
 Stefan Richter
 -=====-=-=== =-=- --===
