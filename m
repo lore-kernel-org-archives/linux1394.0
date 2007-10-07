@@ -1,37 +1,57 @@
-Message-ID: <47081ED3.80106@s5r6.in-berlin.de>
-Date: Sun, 07 Oct 2007 01:48:35 +0200
+Date: Sun, 7 Oct 2007 02:21:29 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 4/7] firewire: tune dependencies for firewire support.
+Subject: [PATCH update] firewire: in-code doc updates.
+In-Reply-To: <47081856.3000307@s5r6.in-berlin.de>
+Message-ID: <tkrat.6966b0e0fb02b4d3@s5r6.in-berlin.de>
 References: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
-	<20071006202341.29219.71024.stgit@gandelf.nowhere.earth>
-In-Reply-To: <20071006202341.29219.71024.stgit@gandelf.nowhere.earth>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+	<20071006202331.29219.30250.stgit@gandelf.nowhere.earth>
+	<47080FF4.5010901@s5r6.in-berlin.de>
+	<20071006230249.GU26436@nan92-1-81-57-214-146.fbx.proxad.net>
+	<47081856.3000307@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sf.net>
 To: Yann Dirson <ydirson@altern.org>
 Cc: linux1394-devel@lists.sf.net
 
-Yann Dirson wrote:
-> --- a/drivers/ieee1394/Kconfig
-> +++ b/drivers/ieee1394/Kconfig
-> @@ -1,5 +1,4 @@
->  menu "IEEE 1394 (FireWire) support"
-> -	depends on PCI || BROKEN
->  
->  source "drivers/firewire/Kconfig"
->  
+From: Yann Dirson <ydirson@altern.org>
 
-Just so you know, the S390 guys added this dependency.  The dependency
-is incorrect because we have of course stuff in the menu which doesn't
-depend on PCI (fw-core that is; and the old ieee1394 could be trivially
-converted to not depend on PCI).  But since none of the mainline
-FireWire/ IEEE 1394 drivers is currently useful on PCI-less
-architectures, I didn't veto against this dependency.
+Signed-off-by: Yann Dirson <ydirson@altern.org>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (update)
+---
+ drivers/firewire/fw-topology.c |    6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
 
-http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=eeca7a36a86db8bfc1945dd7f6f0c22a6b66b31d
+Index: linux/drivers/firewire/fw-topology.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-topology.c
++++ linux/drivers/firewire/fw-topology.c
+@@ -166,7 +166,7 @@ static inline struct fw_node *fw_node(st
+  * This function builds the tree representation of the topology given
+  * by the self IDs from the latest bus reset.  During the construction
+  * of the tree, the function checks that the self IDs are valid and
+- * internally consistent.  On succcess this funtions returns the
++ * internally consistent.  On succcess this function returns the
+  * fw_node corresponding to the local card otherwise NULL.
+  */
+ static struct fw_node *build_tree(struct fw_card *card,
+@@ -215,6 +215,10 @@ static struct fw_node *build_tree(struct
+ 		 */
+ 		for (i = 0, h = &stack; i < child_port_count; i++)
+ 			h = h->prev;
++		/*
++		 * When the stack is empty, this yields an invalid value,
++		 * but that pointer will never be dereferenced.
++		 */
+ 		child = fw_node(h);
+ 
+ 		node = fw_node_create(q, port_count, card->color);
+
 -- 
 Stefan Richter
 -=====-=-=== =-=- --===
 http://arcgraph.de/sr/
+
 
