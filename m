@@ -1,14 +1,14 @@
-Message-ID: <4708DF65.20800@s5r6.in-berlin.de>
-Date: Sun, 07 Oct 2007 15:30:13 +0200
+Message-ID: <470C05D3.7000804@s5r6.in-berlin.de>
+Date: Wed, 10 Oct 2007 00:50:59 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/7] First version of a VHCI driver for juju stack.
+Subject: Re: [PATCH 1/7] firewire: hack to prevent attempts to use a NULL
+	irm_node.
 References: <20071006194144.29219.90068.stgit@gandelf.nowhere.earth>
-	<47081C11.4040808@s5r6.in-berlin.de>
-	<20071007102101.GV26436@nan92-1-81-57-214-146.fbx.proxad.net>
-	<4708C569.4000303@s5r6.in-berlin.de>
-	<20071007124700.GX26436@nan92-1-81-57-214-146.fbx.proxad.net>
-In-Reply-To: <20071007124700.GX26436@nan92-1-81-57-214-146.fbx.proxad.net>
+	<20071006202325.29219.47690.stgit@gandelf.nowhere.earth>
+	<4708052F.7050504@s5r6.in-berlin.de>
+	<20071009212050.GB8543@nan92-1-81-57-214-146.fbx.proxad.net>
+In-Reply-To: <20071009212050.GB8543@nan92-1-81-57-214-146.fbx.proxad.net>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sf.net>
@@ -16,35 +16,57 @@ To: Yann Dirson <ydirson@altern.org>
 Cc: linux1394-devel@lists.sf.net
 
 Yann Dirson wrote:
-> On Sun, Oct 07, 2007 at 01:39:21PM +0200, Stefan Richter wrote:
->> Yann Dirson wrote:
->>>>> - when creating the device for a card, the core seems to create user-visible devices for all
->>>>> nodes on the bus,
->> ...
->>> But what are those devices useful for ?  At
->>> least the juju-patched raw1394_get_port_info only reports those
->>> devices corresponding to local nodes.
->> It's one of the basic differences of the new ABI.  You have got a
->> camcorder attached?  You get a device file for it.  Userspace can now
->> access the camcorder through this device.
+> On Sat, Oct 06, 2007 at 11:59:11PM +0200, Stefan Richter wrote:
+>> bus management code.  As a bonus, this will prevent NULL pointer
+>> dereferences due to card->irm_node == NULL in fw-card.c.
 > 
-> Oh, I see.  Quite interesting - I don't recall seeing this difference
-> mentionned before, though.
+> Switching off BM code would just be not running fw_card_bm_work(), right ?
 
-I think it was discussed sometime during Kristian's announcement of the
-new drivers here on the list.  It also was briefly mentioned in
-Kristian's merge request to Linus [1] (Per-device device files, letting
-userspace set up more finegrained access control) and in the 2.6.22
-release notes [2] (Firewire-core can be accessed by userspace
-applications via character device files which are created on the fly,
-one file for each FireWire device).  But I admit it is somewhat obscure.
- We still have a few "grey areas" in
-http://wiki.linux1394.org/Introduction to cover.
+And make sure that the node capabilities are correctly set in the bus
+info block and self IDs.  Compare what the old stack does if ieee1394 is
+loaded with disable_irm=1.
 
-[1] http://marc.info/?l=linux1394-devel&m=117805131613730
-[2] http://marc.info/?l=linux1394-user&m=118401466928264
+> That brings me to another point: nodes vying for IRM, BM, or other
+> roles should only be those with the right capability: since we only
+> elect as IRM a node with contender bit set, that one is necessarily OK.
+> 
+> But for the BM, what currently happens is that all nodes try to get
+> the role, even those which are not IRM-capable.  That is, only running
+> fw_card_bm_work() for cards with contender bit set would be more
+> accurate than checking for card->irm_node.
+
+AFAIR the IRM capabilities which are required in OHCI compliant silicon
+are also fully sufficient to run bus manager software on it.
+
+...
+> But then, shouldn't the HCI driver be able to tell the core what bits
+> to set here ?
+
+This is not necessary with OHCI and even TI PCILynx chips because they
+always support full bus management (with some of the IRM functions
+directly supported by hardware, and the rest of IRM and BM functions to
+be provided by the OS).
+
+In case of VHCIs, it's your decision whether the low level tells the
+core what a VHCI instance supports, or the core tells the VHCI instance
+whether IRM and BM are meant to run on the virtual card or not.  Either
+way, if you want to disable BM and IRM, you apparently have to extend
+the low-level API accordingly.  On the other hand, leaving IRM and BM
+capability always enabled on all virtual cards can't hurt either, can it?
+
+...
+> My handbook is Mindshare's
+> "Firewire system architecture", and although most parts of it are very
+> useful, the chapter on Config ROM looks like an unfinished draft
+
+Some details of the IEEE 1394a related information in the book are
+wrong, because it was released before IEEE 1394a went final.  Due to its
+age the book also does not cover IEEE 1212-2001 which contains a variety
+of changes from its predecessor, IEEE 1212-1994 alias ISO/IEC
+13213-1994.  But despite this, the book can still be highly recommended
+to every 1394 low-level programmer.
 -- 
 Stefan Richter
--=====-=-=== =-=- --===
+-=====-=-=== =-=- -=-=-
 http://arcgraph.de/sr/
 
