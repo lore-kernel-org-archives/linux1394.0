@@ -1,28 +1,38 @@
-Message-ID: <4711FE58.6050501@s5r6.in-berlin.de>
-Date: Sun, 14 Oct 2007 13:32:40 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Additions to linux1394 wiki
-References: <46E2CFBE.7020901@s5r6.in-berlin.de>
-	<200710131955.26756.dan@dennedy.org>
-In-Reply-To: <200710131955.26756.dan@dennedy.org>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sun, 14 Oct 2007 02:18:50 -0400
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: Bonding support for eth1394?
+Message-Id: <20071014021850.9bd7c9ad.billfink@mindspring.com>
+In-Reply-To: <4711087E.1050005@s5r6.in-berlin.de>
+References: <FFB081ED-646B-489D-8836-FBA619A57E3E@gmail.com>
+	<47106EDE.1090601@s5r6.in-berlin.de> <adair5bm3jf.fsf@cisco.com>
+	<4711087E.1050005@s5r6.in-berlin.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: netdev@vger.kernel.org, Roland Dreier <rdreier@cisco.com>, linux1394-devel@lists.sourceforge.net
 
-Dan Dennedy wrote:
-> I updated the site today with the libraw1394 1.3.0 release. While doing so, I 
-> made a bunch of stuff link over to your new wiki pages.
+On Sat, 13 Oct 2007, Stefan Richter wrote:
 
-Thanks for both.  I also put a message on the wiki's front page to
-clarify that everyone is welcome to edit the wiki.  The editor column on
-the RecentChanges page is too monotonous.  :-)
--- 
-Stefan Richter
--=====-=-=== =-=- -===-
-http://arcgraph.de/sr/
+> Roland Dreier wrote:
+> > There are a few changes to the bonding driver pending that will add
+> > support for bonding IP-over-InfiniBand interfaces.  IPoIB also cannot
+> > change its HW address, so the patches address that issue.
+> > 
+> > Once those patches land, bonding eth1394 interfaces may "just work".
+> 
+> Sounds promising.  I will keep an eye on it.
+
+While that might allow multiple eth1394 interfaces to be bonded,
+I believe the user wanted to bond an eth1394 interface with a normal
+Ethernet interface, and I don't think that will work even with the
+IPoIB bonding changes, since bonding of different fundamental types
+of network interfaces still won't be supported, and I'm pretty sure
+eth1394 is not considered a standard Ethernet interface (different
+MAC address format for one thing).
+
+						-Bill
 
 
 
