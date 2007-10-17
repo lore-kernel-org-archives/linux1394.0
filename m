@@ -1,64 +1,36 @@
-Date: Sun, 21 Oct 2007 10:43:11 +0200 (CEST)
+Message-ID: <47165431.3070202@s5r6.in-berlin.de>
+Date: Wed, 17 Oct 2007 20:28:01 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: log a note about unsupported features
-Message-ID: <tkrat.1dcf589cd9600ca0@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Agere Card and Repeaters (point grey)
+References: <3837A13D3DF08A4DB16A6B40F5607679895F60@spacemail.space.nrl.navy.mil>
+	<47164E63.2030301@s5r6.in-berlin.de>
+	<47164F48.2090101@s5r6.in-berlin.de>
+	<47165065.7010103@s5r6.in-berlin.de>
+In-Reply-To: <47165065.7010103@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "Billy Wagner (Contractor)" <billy.wagner@nrl.navy.mil>
+Cc: linux1394-devel@lists.sourceforge.net
 
-because there seems to be more time needed to implement this.
-Also, change related error return values to more appropriate ones.
+[http://marc.info/?l=linux1394-devel&m=117760544114990]
+> sorry, I missed that the problem did not occur with VIA VT6306
+> r46, TI TSB12LV26, or a NEC chip according to the previous report you
+> linked to.  (Also important:  2.4.21 worked also with the Agere chip,
+> 2.6.18 did not.)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |   11 ++++++++---
- 1 file changed, 8 insertions(+), 3 deletions(-)
-
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1472,7 +1472,7 @@ ohci_allocate_iso_context(struct fw_card
- 	/* FIXME: We need a fallback for pre 1.1 OHCI. */
- 	if (callback == handle_ir_dualbuffer_packet &&
- 	    ohci->version < OHCI_VERSION_1_1)
--		return ERR_PTR(-EINVAL);
-+		return ERR_PTR(-ENOSYS);
- 
- 	spin_lock_irqsave(&ohci->lock, flags);
- 	index = ffs(*mask) - 1;
-@@ -1791,7 +1791,7 @@ ohci_queue_iso(struct fw_iso_context *ba
- 							 buffer, payload);
- 	else
- 		/* FIXME: Implement fallback for OHCI 1.0 controllers. */
--		return -EINVAL;
-+		return -ENOSYS;
- }
- 
- static const struct fw_card_driver ohci_driver = {
-@@ -1911,7 +1911,12 @@ pci_probe(struct pci_dev *dev, const str
- 	ohci->version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
- 	fw_notify("Added fw-ohci device %s, OHCI version %x.%x\n",
- 		  dev->dev.bus_id, ohci->version >> 16, ohci->version & 0xff);
--
-+	if (ohci->version < OHCI_VERSION_1_1) {
-+		fw_notify("    Isochronous I/O is not yet implemented for "
-+			  "OHCI 1.0 chips.\n");
-+		fw_notify("    Cameras, audio devices etc. won't work on "
-+			  "this controller with this driver version.\n");
-+	}
- 	return 0;
- 
-  fail_self_id:
-
+FWIW, gscanbus and testlibraw run perfectly on a Mac mini with its
+onboard "Agere Systems FW323 (rev 61)" and the buggy repeater and the
+pseudo-repeater in the CD-RW which I mentioned.  This is with Linux
+2.6.23 x86_64 (was a Core Duo mini, got a Core 2 Duo after the fact),
+libraw1394 1.2.1.  I don't remember which was the first kernel that I
+tested with gscanbus or testlibraw on that machine.  I got the mini less
+than a year ago.
 -- 
 Stefan Richter
--=====-=-=== =-=- =-=-=
+-=====-=-=== =-=- =---=
 http://arcgraph.de/sr/
-
 
 
 
