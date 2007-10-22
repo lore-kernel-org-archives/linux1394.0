@@ -1,101 +1,116 @@
-Message-ID: <47235AD4.7030705@s5r6.in-berlin.de>
-Date: Sat, 27 Oct 2007 17:35:48 +0200
+Date: Mon, 22 Oct 2007 20:25:28 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] FireWire updates
+Message-ID: <tkrat.5e8200bc7b94eef7@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] Fix pci resume to not pass in a __be32 config rom.
-References: <11810860252987-git-send-email-krh@redhat.com>	
-	<466AD80C.6060802@s5r6.in-berlin.de>
-	<59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
-	<466B1DE8.3010904@s5r6.in-berlin.de>
-	<466C3BA6.9040602@s5r6.in-berlin.de>
-	<46AB2C93.1090804@s5r6.in-berlin.de>
-In-Reply-To: <46AB2C93.1090804@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2007-07-28:
-> I wrote:
->>>>> With a 1394b SBP-2 disk connected at suspend (MacPower Icecube+ with
->>>>> OXUF 922 bridge), the kernel will lock up
->>>>>   - right after resume if fw-sbp2 was loaded before suspend
->>>>>   - or immediately when fw-sbp2 is modprobed after resume.
-> 
-> (This is with APM suspend-to-RAM.)
-> 
->> The lock-up happens with
->>   - Apple Intel Mac mini in target disk mode (1394a)
->>   - Formac CD-RW (probably LSI/Symbios bridge, 1394-1995 or 1394a)
->>   - MacPower Icecube (OXFW911, 1394a)
->>   - MacPower Icecube+ (OXUF922, 1394b)
->>   - MacPower Igloo (OXFW912 bridge, 1394b)
->>   - VulcanTech DualDrive 2nd gen. (OXFW912 bridge, 1394b)
->>
->> Does *not* happen with
->>   - AVLab 2.5" kit (INIC-2430F, 1394b)
->>   - DViCO Momobay CX-1 (StorageLynx, 1394a)
->>   - DViCO Momobay FX-3A (StorageLynx rev A, 1394a)
->>   - IOI FWB-IDE01AB (INIC-2430L, 1394b)
->>   - MacPower Prefect II (PL3507, 1394a)
-> 
-> Retested after I updated this notebook to 2.6.22 + all my recent patches
-> + gcc 4.2.1:
-> 
->   - If suspended & resumed with fw-sbp2 loaded and the Icecube+
->     attached, locks up right after resume.  Still no panic message on
->     the console, only the CapsLock and ScrollLock LEDs are blinking.
-> 
->   - Locks up when I load fw-sbp2 some time after resume, with Icecube+
->     attached, provided I had loaded and unloaded fw-sbp2 before suspend,
->     with Icecube attached.  It doesn't seem to matter how long I wait
->     between resume and reloading of fw-sbp2.  The lock-up appears to
->     happen instantaneously on module insertion.
-> 
->   - Does not lock up if I modprobe fw-sbp2 some time after resume but
->     for the first time after boot (i.e. did *not* load fw-sbp2 before
->     suspend).  Nor does it happen if fw-sbp2 was loaded (or loaded and
->     unloaded) before but the Icecube+ was not connected.  It also does
->     not happen if I unload the firewire drivers before suspend and
->     reload them after resume.
+Linus, please pull from the for-linus branch at
 
-Retested on a different machine:  Mac mini, 2.6.23 + all current
-firewire patches, x86-64 SMP, suspend to RAM.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Like in the tests in July with the APM laptop, the mini suspends and
-resumes with the AVLab, CX-1, or PrefectII connected just fine and is
-able to access the HDD (or CD/DVD, respectively) after resume.  Though
-after a suspend/resume cycle, problems to successfully log in and
-inquire newly plugged-in devices seem to be much more frequent than usual.
+to receive the following FireWire subsystem updates.
+They have not been in -mm but they are trivial.
 
-Testing with the OXFW911 based Icecube turns out different than on the
-APM laptop.  The mini resumes fine with the Icecube attached and can
-access the disk after resume.  But when I turn the Icecube off some time
-after that, the Scsi_Host, scsi_device and the sd block device don't
-vanish.  Firewire-sbp2 does not log any of the usual messages from when
-devices are plugged out or switched off.  The fw_device and fw_unit are
-destroyed though, according to what is shown in sysfs.  It is possible
-to unload the firewire-sbp2 module but the SCSI device will still be
-there after that.  Subsequent accesses to the orphan SCSI device (e.g.
-another suspend attempt which tries to power-manage the disk) will be
-unsuccessful or, if firewire-sbp2 was unloaded, end in trouble like
-system hang.
+ drivers/firewire/fw-ohci.c |   13 +++++++++----
+ 1 files changed, 9 insertions(+), 4 deletions(-)
 
-The Formac CD-RW, which crashed the APM laptop too, works fine like the
-three other devices mentioned above.
+Stefan Richter (2):
+      firewire: fw-ohci: log a note about unsupported features
+      firewire: fw-ohci: shut up a superfluous compiler warning
 
-A difference between the Icecube and all the other devices is that
-fw-sbp2 can reconnect to these devices during resume, while reconnect
-fails and re-login has to be performed when resuming with the Icecube.
-I did only a few tests but it seems to happen all the time.
 
-Anyway, looks like I will submit the config ROM restore fix to mainline
-soon.
+Full log and diff:
+
+commit 4b6d51ec62d9c57432430528d6293605794a9f1b
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sun Oct 21 11:20:07 2007 +0200
+
+    firewire: fw-ohci: shut up a superfluous compiler warning
+    
+    New warning since commit ab88ca488b8af66c3defa165874e81e695319a19,
+    "firewire: fw-ohci: missing dma_unmap_single":
+    drivers/firewire/fw-ohci.c: In function 'at_context_transmit':
+    drivers/firewire/fw-ohci.c:609: warning: 'payload_bus' may be used
+     uninitialized in this function
+    
+    Access to payload_bus is conditional on packet->payload_length > 0,
+    and that won't change while in at_context_queue_packet.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index e4b9a7d..6758832 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -606,7 +606,7 @@ static int
+ at_context_queue_packet(struct context *ctx, struct fw_packet *packet)
+ {
+ 	struct fw_ohci *ohci = ctx->ohci;
+-	dma_addr_t d_bus, payload_bus;
++	dma_addr_t d_bus, uninitialized_var(payload_bus);
+ 	struct driver_data *driver_data;
+ 	struct descriptor *d, *last;
+ 	__le32 *header;
+
+commit c74e92c209cf30ae6003e042e7c017eb6c370b64
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sun Oct 21 10:43:11 2007 +0200
+
+    firewire: fw-ohci: log a note about unsupported features
+    
+    because there seems to be more time needed to implement this.
+    Also, change related error return values to more appropriate ones.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 2f307c4..e4b9a7d 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -1459,7 +1459,7 @@ ohci_allocate_iso_context(struct fw_card *card, int type, size_t header_size)
+ 	/* FIXME: We need a fallback for pre 1.1 OHCI. */
+ 	if (callback == handle_ir_dualbuffer_packet &&
+ 	    ohci->version < OHCI_VERSION_1_1)
+-		return ERR_PTR(-EINVAL);
++		return ERR_PTR(-ENOSYS);
+ 
+ 	spin_lock_irqsave(&ohci->lock, flags);
+ 	index = ffs(*mask) - 1;
+@@ -1778,7 +1778,7 @@ ohci_queue_iso(struct fw_iso_context *base,
+ 							 buffer, payload);
+ 	else
+ 		/* FIXME: Implement fallback for OHCI 1.0 controllers. */
+-		return -EINVAL;
++		return -ENOSYS;
+ }
+ 
+ static const struct fw_card_driver ohci_driver = {
+@@ -1898,7 +1898,12 @@ pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
+ 	ohci->version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	fw_notify("Added fw-ohci device %s, OHCI version %x.%x\n",
+ 		  dev->dev.bus_id, ohci->version >> 16, ohci->version & 0xff);
+-
++	if (ohci->version < OHCI_VERSION_1_1) {
++		fw_notify("    Isochronous I/O is not yet implemented for "
++			  "OHCI 1.0 chips.\n");
++		fw_notify("    Cameras, audio devices etc. won't work on "
++			  "this controller with this driver version.\n");
++	}
+ 	return 0;
+ 
+  fail_self_id:
+
 -- 
 Stefan Richter
--=====-=-=== =-=- ==-==
+-=====-=-=== =-=- =-==-
 http://arcgraph.de/sr/
+
 
 
 
