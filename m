@@ -1,139 +1,48 @@
-Date: Sun, 28 Oct 2007 16:51:32 +0100
-From: Adrian Bunk <bunk@kernel.org>
-Subject: [2.6 patch] ieee1394_transactions.c: remove dead code
-Message-ID: <20071028155132.GA7227@stusta.de>
+Message-ID: <472397BC.3030308@s5r6.in-berlin.de>
+Date: Sat, 27 Oct 2007 21:55:40 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH] Fix pci resume to not pass in a __be32 config rom.
+References: <11810860252987-git-send-email-krh@redhat.com>	
+	<466AD80C.6060802@s5r6.in-berlin.de>
+	<59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
+	<466B1DE8.3010904@s5r6.in-berlin.de>
+	<466C3BA6.9040602@s5r6.in-berlin.de>
+	<46AB2C93.1090804@s5r6.in-berlin.de>
+	<47235AD4.7030705@s5r6.in-berlin.de>
+In-Reply-To: <47235AD4.7030705@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: krh@redhat.com, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-This patch removes dead code spotted by the Intel C Compiler.
+I wrote:
+>>>>>> With a 1394b SBP-2 disk connected at suspend (MacPower Icecube+ with
+>>>>>> OXUF 922 bridge), the kernel will lock up
+>>>>>>   - right after resume if fw-sbp2 was loaded before suspend
+>>>>>>   - or immediately when fw-sbp2 is modprobed after resume.
+>> (This is with APM suspend-to-RAM.)
+...
+> Retested on a different machine:  Mac mini, 2.6.23 + all current
+> firewire patches, x86-64 SMP, suspend to RAM.
+...
+> when I turn the Icecube off some time
+> after that, the Scsi_Host, scsi_device and the sd block device don't
+> vanish.  Firewire-sbp2 does not log any of the usual messages from when
+> devices are plugged out or switched off.  The fw_device and fw_unit are
+> destroyed though, according to what is shown in sysfs.
 
-Signed-off-by: Adrian Bunk <bunk@kernel.org>
+I checked the old APM notebook again, now with 2.6.23 + all current
+firewire patches.  The panic is gone.  I love it when unwatched bugs fix
+themselves.
 
----
-
- drivers/ieee1394/ieee1394_transactions.c |    2 --
- 1 file changed, 2 deletions(-)
-
-0df395c3e17cd6ac7176707a33580a1836db8bdf 
-diff --git a/drivers/ieee1394/ieee1394_transactions.c b/drivers/ieee1394/ieee1394_transactions.c
-index c39c70a..6779893 100644
---- a/drivers/ieee1394/ieee1394_transactions.c
-+++ b/drivers/ieee1394/ieee1394_transactions.c
-@@ -208,108 +208,106 @@ void hpsb_free_tlabel(struct hpsb_packet *packet)
- /**
-  * hpsb_packet_success - Make sense of the ack and reply codes
-  *
-  * Make sense of the ack and reply codes and return more convenient error codes:
-  * 0 = success.  -%EBUSY = node is busy, try again.  -%EAGAIN = error which can
-  * probably resolved by retry.  -%EREMOTEIO = node suffers from an internal
-  * error.  -%EACCES = this transaction is not allowed on requested address.
-  * -%EINVAL = invalid address at node.
-  */
- int hpsb_packet_success(struct hpsb_packet *packet)
- {
- 	switch (packet->ack_code) {
- 	case ACK_PENDING:
- 		switch ((packet->header[1] >> 12) & 0xf) {
- 		case RCODE_COMPLETE:
- 			return 0;
- 		case RCODE_CONFLICT_ERROR:
- 			return -EAGAIN;
- 		case RCODE_DATA_ERROR:
- 			return -EREMOTEIO;
- 		case RCODE_TYPE_ERROR:
- 			return -EACCES;
- 		case RCODE_ADDRESS_ERROR:
- 			return -EINVAL;
- 		default:
- 			HPSB_ERR("received reserved rcode %d from node %d",
- 				 (packet->header[1] >> 12) & 0xf,
- 				 packet->node_id);
- 			return -EAGAIN;
- 		}
--		BUG();
- 
- 	case ACK_BUSY_X:
- 	case ACK_BUSY_A:
- 	case ACK_BUSY_B:
- 		return -EBUSY;
- 
- 	case ACK_TYPE_ERROR:
- 		return -EACCES;
- 
- 	case ACK_COMPLETE:
- 		if (packet->tcode == TCODE_WRITEQ
- 		    || packet->tcode == TCODE_WRITEB) {
- 			return 0;
- 		} else {
- 			HPSB_ERR("impossible ack_complete from node %d "
- 				 "(tcode %d)", packet->node_id, packet->tcode);
- 			return -EAGAIN;
- 		}
- 
- 	case ACK_DATA_ERROR:
- 		if (packet->tcode == TCODE_WRITEB
- 		    || packet->tcode == TCODE_LOCK_REQUEST) {
- 			return -EAGAIN;
- 		} else {
- 			HPSB_ERR("impossible ack_data_error from node %d "
- 				 "(tcode %d)", packet->node_id, packet->tcode);
- 			return -EAGAIN;
- 		}
- 
- 	case ACK_ADDRESS_ERROR:
- 		return -EINVAL;
- 
- 	case ACK_TARDY:
- 	case ACK_CONFLICT_ERROR:
- 	case ACKX_NONE:
- 	case ACKX_SEND_ERROR:
- 	case ACKX_ABORTED:
- 	case ACKX_TIMEOUT:
- 		/* error while sending */
- 		return -EAGAIN;
- 
- 	default:
- 		HPSB_ERR("got invalid ack %d from node %d (tcode %d)",
- 			 packet->ack_code, packet->node_id, packet->tcode);
- 		return -EAGAIN;
- 	}
--	BUG();
- }
- 
- struct hpsb_packet *hpsb_make_readpacket(struct hpsb_host *host, nodeid_t node,
- 					 u64 addr, size_t length)
- {
- 	struct hpsb_packet *packet;
- 
- 	if (length == 0)
- 		return NULL;
- 
- 	packet = hpsb_alloc_packet(length);
- 	if (!packet)
- 		return NULL;
- 
- 	packet->host = host;
- 	packet->node_id = node;
- 
- 	if (hpsb_get_tlabel(packet)) {
- 		hpsb_free_packet(packet);
- 		return NULL;
- 	}
- 
- 	if (length == 4)
- 		fill_async_readquad(packet, addr);
- 	else
- 		fill_async_readblock(packet, addr, length);
- 
- 	return packet;
- }
- 
-
+The unplug bug as seen on the mini doesn't happen on the APM notebook
+with the Icecube for some reason, but it did happen with the Icecube+.
+-- 
+Stefan Richter
+-=====-=-=== =-=- ==-==
+http://arcgraph.de/sr/
 
 
 
