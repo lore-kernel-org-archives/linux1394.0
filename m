@@ -1,71 +1,46 @@
-From: Nick Piggin <nickpiggin@59.167.57.211>
-Subject: Re: [PATCH] firewire: fw-core: enforce write order when updating
-	fw_device.generation
-Date: Thu, 1 Nov 2007 14:53:35 +1100
-References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
+Date: Thu, 1 Nov 2007 02:58:50 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] Fix pci resume to not pass in a __be32 config rom.
+In-Reply-To: <472397BC.3030308@s5r6.in-berlin.de>
+Message-ID: <tkrat.3f9b26b28897e271@s5r6.in-berlin.de>
+References: <11810860252987-git-send-email-krh@redhat.com> 
+	<466AD80C.6060802@s5r6.in-berlin.de>
+	<59ad55d30706091352v92b825ch79924ba43a9d6cc8@mail.gmail.com>
+	<466B1DE8.3010904@s5r6.in-berlin.de>
+	<466C3BA6.9040602@s5r6.in-berlin.de>
+	<46AB2C93.1090804@s5r6.in-berlin.de>
+	<47235AD4.7030705@s5r6.in-berlin.de>
+	<472397BC.3030308@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200711011453.35268.nickpiggin@59.167.57.211>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>
 
-On Thursday 01 November 2007 12:49, Stefan Richter wrote:
-> fw_device.node_id and fw_device.generation are accessed without mutexes.
-> We have to ensure that all readers will get to see node_id updates
-> before generation updates.
->
+On 27 Oct, Stefan Richter wrote:
+>> when I turn the Icecube off some time
+>> after that, the Scsi_Host, scsi_device and the sd block device don't
+>> vanish.  Firewire-sbp2 does not log any of the usual messages from when
+>> devices are plugged out or switched off.  The fw_device and fw_unit are
+>> destroyed though, according to what is shown in sysfs.
+...
+> The unplug bug as seen on the mini doesn't happen on the APM notebook
+> with the Icecube for some reason, but it did happen with the Icecube+.
 
-Hi, a few points:
+Also happened twice today on my main PC which I don't suspend and resume
+while I tested the login and reconnect behavior with multiple devices
+together on the same bus.
 
-- can change it to use spinlocks instead? This would be most
-  preferable.
+There is properly a concurrency issue between the rearming workqueue
+jobs and sbp2_update, regarding reference counting (getting us one more
+reference than desired under unlucky circumstances).
+-- 
+Stefan Richter
+-=====-=-=== =-== ----=
+http://arcgraph.de/sr/
 
-- if not, you need comments.
-
-- you also seem to be missing rmb()s now. I see a couple in the
-  firewire directory, but nothing that seems to be ordering loads
-  of these particular fields.
-
-- use smp_*mb() if you are just ordering regular cacheable RAM
-  accesses.
-
-Also, diffstat is a bit wrong... maybe you posted the wrong version?
-
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->  drivers/firewire/fw-device.c   |    6 ++++++
->  drivers/firewire/fw-topology.c |    1 +
->  2 files changed, 7 insertions(+)
->
-> Index: linux/drivers/firewire/fw-device.c
-> ===================================================================
-> --- linux.orig/drivers/firewire/fw-device.c
-> +++ linux/drivers/firewire/fw-device.c
-> @@ -808,6 +813,7 @@ void fw_node_event(struct fw_card *card,
->
->  		device = node->data;
->  		device->node_id = node->node_id;
-> +		wmb();
->  		device->generation = card->generation;
->  		if (atomic_read(&device->state) == FW_DEVICE_RUNNING) {
->  			PREPARE_DELAYED_WORK(&device->work, fw_device_update);
-> Index: linux/drivers/firewire/fw-topology.c
-> ===================================================================
-> --- linux.orig/drivers/firewire/fw-topology.c
-> +++ linux/drivers/firewire/fw-topology.c
-> @@ -518,6 +518,7 @@ fw_core_handle_bus_reset(struct fw_card
->  		card->bm_retries = 0;
->
->  	card->node_id = node_id;
-> +	wmb();
->  	card->generation = generation;
->  	card->reset_jiffies = jiffies;
->  	schedule_delayed_work(&card->work, 0);
 
 
 
