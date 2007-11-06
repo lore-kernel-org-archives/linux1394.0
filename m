@@ -1,48 +1,51 @@
-Message-ID: <4730E685.4010208@s5r6.in-berlin.de>
-Date: Tue, 06 Nov 2007 23:11:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [patch] add parameter to quiet error on device removal
-References: <20071106210818.GB30452@redhat.com>
-In-Reply-To: <20071106210818.GB30452@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Tue, 6 Nov 2007 16:08:19 -0500
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [patch] add parameter to quiet error on device removal
+Message-ID: <20071106210818.GB30452@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> This patch adds a suppress_logout_warning parameter, which can be used
-> to prevent fw-sbp2 from logging an error when a logout command fails
-> (usually because the device was just powered off).
+This patch adds a suppress_logout_warning parameter, which can be used
+to prevent fw-sbp2 from logging an error when a logout command fails
+(usually because the device was just powered off).
 
-We could actually suppress this error always if it was an
-SBP2_LOGOUT_REQUEST.  I see no need to add a module parameter for this.
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+ fw-sbp2.c |   13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
 
-Furthermore, at least on my test systems I already get the message
-before the one you are deactivating, i.e. "orb reply timed out,
-rcode=0x11".  Could it be that you tested with a disk which has a "soft
-power-off" function?
-
-...
-> --- fw-sbp2.c.orig	2007-11-06 16:01:20.000000000 -0500
-> +++ fw-sbp2.c	2007-11-06 16:05:28.000000000 -0500
-> @@ -102,6 +102,13 @@
-
-Nitpick:  It's customary to create the diff with paths like
-a/drivers/firewire/fw-sbp2.c.  This way the patch can be applied from
-the root directory of the kernel source tree with the -p1 option, like
-it's usual for kernel patches.  Of course this doesn't matter if only
-files in a single subdirectory are patched and this directory is known.
-(Except that I have to add the paths manually when I "quilt import" or
-"git am" a patch.)
-
-Also, it's always nice to generate the patch with diff's option -p.
-This makes patches easier to review.
--- 
-Stefan Richter
--=====-=-=== =-== ---=-
-http://arcgraph.de/sr/
+--- fw-sbp2.c.orig	2007-11-06 16:01:20.000000000 -0500
++++ fw-sbp2.c	2007-11-06 16:05:28.000000000 -0500
+@@ -102,6 +102,13 @@
+ 	", override internal blacklist = " __stringify(SBP2_WORKAROUND_OVERRIDE)
+ 	", or a combination)");
+ 
++static int sbp2_param_suppress_logout_warning = 0;
++module_param_named(suppress_logout_warning, sbp2_param_suppress_logout_warning, bool, 0644);
++MODULE_PARM_DESC(suppress_logout_warning,
++		 "Suppress warnings when a logout request to a device fails "
++		 "(usually because the device is offline) "
++		 "(default = N, use Y to quiet the log)");
++
+ /* I don't know why the SCSI stack doesn't define something like this... */
+ typedef void (*scsi_done_fn_t)(struct scsi_cmnd *);
+ 
+@@ -546,8 +553,10 @@
+ 	}
+ 
+ 	if (orb->base.rcode != RCODE_COMPLETE) {
+-		fw_error("management write failed, rcode 0x%02x\n",
+-			 orb->base.rcode);
++		if (   function != SBP2_LOGOUT_REQUEST
++		    || 0 == sbp2_param_suppress_logout_warning )
++			fw_error("management write failed, rcode 0x%02x\n",
++				 orb->base.rcode);
+ 		goto out;
+ 	}
+ 
 
 
 
