@@ -1,100 +1,193 @@
-Date: Sun, 11 Nov 2007 20:00:31 -0500
-From: Alec Berryman <alec@thened.net>
-Subject: External firewire drive dies with "rejecting I/O to offline device"
-Message-ID: <20071112010031.GA28878@thened.net>
+Date: Sat, 10 Nov 2007 20:00:48 -0800 (PST)
+From: =?utf-8?B?Tmd1eeG7hW4gTMawxqFuZyBIb8Ogbmc=?= <hoang8483@yahoo.com>
+Subject: GASP protocol and Async Stream Packets
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: multipart/alternative; boundary="0-1270372409-1194753648=:52459"
+Message-ID: <567482.52459.qm@web33214.mail.mud.yahoo.com>
+Reply-To: =?utf-8?B?Tmd1eeG7hW4gTMawxqFuZyBIb8Ogbmc=?= <hoang8483@yahoo.com>
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I got a Fantom 500GB USB/Firewire external hard drive the other day and
-am having problems with the device dying and rejecting I/O, especially
-under heavy activity.
+--0-1270372409-1194753648=:52459
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-I don't have these problems under Windows or FreeBSD doing similar
-tasks, so I don't think it's the firewire card or drive.  I can't tell
-if the drive has a fan, but I see the same behavior when it's cold or
-warm to the touch.  Additionally, if I let the drive spin down, then
-start heavy I/O, I don't see any change in behavior.
+hi all,=20
+I am very interestd in isochronous reception. Because i had a problem about=
+ receiving asynchronous
+stream packets. eth1394 could send asynchronous stream packets but couldn't=
+ receive these. When i debug with CONFIG_IEEE1394_VERBOSEDEBUG, i only see =
+that :=20
+    ieee1394: send packet at S400: 0034dfa0
+    ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, tc=
+ode=3D0xa, speed=3D2
+    ohci1394: fw-host0: IntEvent: 00000001
+    ohci1394: fw-host0: Got reqTxComplete interrupt status=3D0x00008400
+    ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D=
+0x11 spd=3D0 dataLength=3D52 ctx=3D0
+    ohci1394: fw-host0: IntEvent: 00000001
+    ohci1394: fw-host0: Got
+ reqTxComplete interrupt status=3D0x00008011
+    ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D=
+0x11 spd=3D0 dataLength=3D52 ctx=3D0
+    ohci1394: fw-host0: IntEvent: 00000080
+    ohci_irq_handler : event&OHCI1394_isochRx
+And after that :=20
+    ieee1394: send packet at S400: 003cdfa0
+    ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, tc=
+ode=3D0xa, speed=3D2
+    ohci1394: fw-host0: Waking transmit DMA ctx=3D0
+    ohci1394: fw-host0: IntEvent: 00000001
+    ohci1394: fw-host0: Got reqTxComplete interrupt status=3D0x00008011
+    ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D=
+0x11 spd=3D0 dataLength=3D60 ctx=3D0
 
-Using either Ubuntu 7.04/feisty's 2.6.20-15 kernel (amd64) and Debian
-testing's 2.6.21 kernel (amd64), which use the old ieee1394/sbp2 combo,
-the device dies and there are messages about "rejecting I/O to dead
-device".  When I `modprobe sbp2 serialize_io=1`, the problem goes away
-and everything works fine.
+    ieee1394: send
+ packet at S400: 003cdfa0
+    ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, tc=
+ode=3D0xa, speed=3D2
+    ohci1394: fw-host0: Waking transmit DMA ctx=3D0
+    ohci1394: fw-host0: IntEvent: 00000001
+    ohci1394: fw-host0: Got reqTxComplete interrupt status=3D0x00008011
+    ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D=
+0x11 spd=3D0 dataLength=3D60 ctx=3D0
 
-Using Debian testing's 2.6.22-2 kernel (amd64), which uses the new
-firewire_sbp2 module, I see the same die/"rejecting I/O to dead device"
-message that I do under 2.6.20.  Unfortunately, it doesn't have the new
-workarounds option exposed.
+    ieee1394: send packet at S400: 003cdfa0
+    ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, tc=
+ode=3D0xa, speed=3D2
+    ohci1394: fw-host0: Waking transmit DMA ctx=3D0
+    ohci1394: fw-host0: IntEvent: 00000001
+    ohci1394: fw-host0: Got reqTxComplete interrupt status=3D0x00008011
+    ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D=
+0x11 spd=3D0
+ dataLength=3D60 ctx=3D0
+No information for receiving asynchronous stream packets. So, i want to kno=
+w where the problem is. When a lot of packet is transmitted  via GASP,  is =
+ isochronous reception affected ?
 
-Using a copy of Linus' git tree from yesterday morning (post-2.6.24-rc2)
-with the new firewire_sbp2 module, either with or without workounds=1, I
-get the same sort of errors.  With workarounds=1 it takes more I/O to
-get the drive to die, but it does so repeatably.
+=20
+best regards
+Nguyen Luong Hoang
 
-I haven't had any problems so far using ieee1394/sbp2 with
-serialize_io=1 on the git kernel.  I've had some problems without
-serialize_io, but they've been hangs, and I'm not sure if it's the
-firewire drivers or some other random breakage.
+----- Th=C6=B0 G=E1=BB=91c ----
+T=E1=BB=AB Stefan Richter <stefanr@s5r6.in-berlin.de>
+=C4=90=E1=BA=BFn: Nguye^~n Lu+o+ng Ho=C3=A0ng <hoang8483@yahoo.com>
+=C4=90=C4=83 g=E1=BB=ADi: Th=C6=B0 N=C4=83m, 8 Th=C3=A1ng M.M=E1=BB=99t, 20=
+07 4:45:03 AM
+Ch=E1=BB=A7 =C4=91=E1=BB=81: Re: GASP protocol
 
-The FAQ suggested using the CFQ I/O scheduler; all the kernels I tested
-were using it.
+> Hi Stefan Richter, thank you for your information. Would you like
+> to show more details in source code which implements these?
 
-Logs from the git kernel using firewire_sbp2 with workarounds=1:
+The reception path is like isochronous reception.
 
-lspci -v for firewire card (PCI, several years old):
-00:09.0 FireWire (IEEE 1394): Texas Instruments TSB12LV26 IEEE-1394 Controller (Link) (prog-if 10 [OHCI])
-        Subsystem: Procomp Informatics Ltd Unknown device 8010
-        Flags: bus master, medium devsel, latency 64, IRQ 16
-        Memory at f9800000 (32-bit, non-prefetchable) [size=2K]
-        Memory at f9700000 (32-bit, non-prefetchable) [size=16K]
-        Capabilities: <access denied>
+The send path is similar to asynchronous requests, with differences
+ in
+how the packet headers are set up.  You can start looking at eth1394.c
+or raw1394.c.  These are the two drivers which generate asynchronous
+stream packets.  They use functions in ieee1394 to create and submit
+ the
+packets, and ieee1394 passes them on to ohci1394 or pcilynx.
 
-relevant dmesg output with workarounds=1:
-[   41.058195] firewire_ohci: Added fw-ohci device 0000:00:09.0, OHCI version 1.0
-[   41.080180] firewire_ohci:     Isochronous I/O is not yet implemented for OHCI 1.0 chips.
-[   41.091957] firewire_ohci:     Cameras, audio devices etc. won't work on this controller with this driver version.
-...
-[   41.553529] firewire_core: created new fw device fw0 (0 config rom retries, S400)
-...
-[  269.560696] firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-[  269.587595] scsi2 : SBP-2 IEEE-1394
-[  269.587627] firewire_sbp2: Please notify linux1394-devel@lists.sourceforge.net if you need the workarounds parameter for fw1.0
-[  269.587631] firewire_sbp2: Workarounds for fw1.0: 0x3 (firmware_revision 0x000243, model_id 0x000540)
-[  269.587637] firewire_core: created new fw device fw1 (5 config rom retries, S400)
-[  269.589749] firewire_sbp2: logged in to fw1.0 LUN 0000 (0 retries)
-[  269.592273] scsi 2:0:0:0: Direct-Access     DMI      0KLAT80          2.43 PQ: 0 ANSI: 0
-[  269.593053] sd 2:0:0:0: [sdc] 976773168 512-byte hardware sectors (500108 MB)
-[  269.593655] sd 2:0:0:0: [sdc] Write Protect is off
-[  269.593659] sd 2:0:0:0: [sdc] Mode Sense: 10 00 00 00
-[  269.594894] sd 2:0:0:0: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
-[  269.595577] sd 2:0:0:0: [sdc] 976773168 512-byte hardware sectors (500108 MB)
-[  269.596047] sd 2:0:0:0: [sdc] Write Protect is off
-[  269.596051] sd 2:0:0:0: [sdc] Mode Sense: 10 00 00 00
-[  269.597198] sd 2:0:0:0: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
-[  269.597202]  sdc: sdc1
-[  269.609495] sd 2:0:0:0: [sdc] Attached SCSI disk
-[  476.382495] kjournald starting.  Commit interval 5 seconds
-[  476.388669] EXT3 FS on dm-11, internal journal
-[  476.388672] EXT3-fs: recovery complete.
-[  476.396597] EXT3-fs: mounted filesystem with ordered data mode.
-[  555.977493] firewire_core: Unsolicited response (source ffc0, tlabel e)
-[  555.978312] firewire_core: Unsolicited response (source ffc0, tlabel e)
-[  555.978334] firewire_core: Unsolicited response (source ffc0, tlabel e)
-[  932.631975] firewire_sbp2: sbp2_scsi_abort
-[  942.624609] firewire_sbp2: sbp2_scsi_abort
-[  942.624643] sd 2:0:0:0: Device offlined - not ready after error recovery
-[  942.624661] sd 2:0:0:0: [sdc] Result: hostbyte=DID_BUS_BUSY driverbyte=DRIVER_OK,SUGGEST_OK
-[  942.624665] end_request: I/O error, dev sdc, sector 237465735
-[  942.624674] Buffer I/O error on device dm-11, logical block 29683032
-[  942.624676] lost page write due to I/O error on dm-11
-...
-[  942.624833] sd 2:0:0:0: rejecting I/O to offline device
-[  942.624847] sd 2:0:0:0: rejecting I/O to offline device
-...
+I found the kscope program or websites like http://lxr.linux.no/source/
+useful to track such things in the sources.
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D =3D-=3D=3D ---=3D-
+http://arcgraph.de/sr/
+
+
+
+
+
+
+
+      ________________________________________________________=20
+=C4=90=C6=A1n gi=E1=BA=A3n m=E1=BB=99t m=C3=A0u =C4=91en. =C4=90=C3=A3 qu=
+=C3=A1 sang tr=E1=BB=8Dng hay kh=C3=B4ng c=C3=B3 g=C3=AC n=E1=BB=95i b=E1=
+=BA=ADt? Kh=C3=A1m ph=C3=A1 t=E1=BA=A1i Yahoo! H=E1=BB=8Fi & =C4=90=C3=A1p
+http://vn.answers.yahoo.com=
+
+--0-1270372409-1194753648=:52459
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+<html><head><style type=3D"text/css"><!-- DIV {margin:0px;} --></style></he=
+ad><body><div style=3D"font-family:times new roman, new york, times, serif;=
+font-size:12pt"><div style=3D"font-family: times new roman,new york,times,s=
+erif; font-size: 12pt;">hi all, <br>I am very interestd in isochronous rece=
+ption. Because i had a problem about receiving asynchronous<br>stream packe=
+ts. eth1394 could send asynchronous stream packets but couldn't receive the=
+se. When i debug with CONFIG_IEEE1394_VERBOSEDEBUG, i only see that : <br>&=
+nbsp;&nbsp;&nbsp; ieee1394: send packet at S400: 0034dfa0<br>&nbsp;&nbsp;&n=
+bsp; ohci1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, t=
+code=3D0xa, speed=3D2<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: IntEvent: 0=
+0000001<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Got reqTxComplete interru=
+pt status=3D0x00008400<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Stream pac=
+ket sent to channel 31 tcode=3D0xA ack=3D0x11 spd=3D0 dataLength=3D52
+ ctx=3D0<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: IntEvent: 00000001<br>&n=
+bsp;&nbsp;&nbsp; ohci1394: fw-host0: Got
+ reqTxComplete interrupt status=3D0x00008011<br>&nbsp;&nbsp;&nbsp; ohci1394=
+: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ack=3D0x11 spd=3D0=
+ dataLength=3D52 ctx=3D0<br>&nbsp;&nbsp;&nbsp; <span style=3D"font-weight: =
+bold;">ohci1394: fw-host0: IntEvent: 00000080</span><br style=3D"font-weigh=
+t: bold;"><span style=3D"font-weight: bold;">&nbsp;&nbsp;&nbsp; ohci_irq_ha=
+ndler : event&amp;OHCI1394_isochRx</span><br>And after that : <br>&nbsp;&nb=
+sp;&nbsp; ieee1394: send packet at S400: 003cdfa0<br>&nbsp;&nbsp;&nbsp; ohc=
+i1394: fw-host0: Inserting packet for node 0-63:1023, tlabel=3D0, tcode=3D0=
+xa, speed=3D2<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Waking transmit DMA=
+ ctx=3D0<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: IntEvent: 00000001<br>&n=
+bsp;&nbsp;&nbsp; ohci1394: fw-host0: Got reqTxComplete interrupt status=3D0=
+x00008011<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Stream packet sent to c=
+hannel 31 tcode=3D0xA ack=3D0x11 spd=3D0 dataLength=3D60 ctx=3D0<br><br>&nb=
+sp;&nbsp;&nbsp; ieee1394: send
+ packet at S400: 003cdfa0<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Inserti=
+ng packet for node 0-63:1023, tlabel=3D0, tcode=3D0xa, speed=3D2<br>&nbsp;&=
+nbsp;&nbsp; ohci1394: fw-host0: Waking transmit DMA ctx=3D0<br>&nbsp;&nbsp;=
+&nbsp; ohci1394: fw-host0: IntEvent: 00000001<br>&nbsp;&nbsp;&nbsp; ohci139=
+4: fw-host0: Got reqTxComplete interrupt status=3D0x00008011<br>&nbsp;&nbsp=
+;&nbsp; ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D0xA ac=
+k=3D0x11 spd=3D0 dataLength=3D60 ctx=3D0<br><br>&nbsp;&nbsp;&nbsp; ieee1394=
+: send packet at S400: 003cdfa0<br>&nbsp;&nbsp;&nbsp; ohci1394: fw-host0: I=
+nserting packet for node 0-63:1023, tlabel=3D0, tcode=3D0xa, speed=3D2<br>&=
+nbsp;&nbsp;&nbsp; ohci1394: fw-host0: Waking transmit DMA ctx=3D0<br>&nbsp;=
+&nbsp;&nbsp; ohci1394: fw-host0: IntEvent: 00000001<br>&nbsp;&nbsp;&nbsp; o=
+hci1394: fw-host0: Got reqTxComplete interrupt status=3D0x00008011<br>&nbsp=
+;&nbsp;&nbsp; ohci1394: fw-host0: Stream packet sent to channel 31 tcode=3D=
+0xA ack=3D0x11 spd=3D0
+ dataLength=3D60 ctx=3D0<br>No information for receiving asynchronous strea=
+m packets. So, i want to know where the problem is. When a lot of packet is=
+ transmitted&nbsp; via GASP,&nbsp; is&nbsp; isochronous reception affected =
+?<br><br><div>&nbsp;</div>best regards<br>Nguyen Luong Hoang<div style=3D"f=
+ont-family: times new roman,new york,times,serif; font-size: 12pt;"><br><br=
+><div style=3D"font-family: times new roman,new york,times,serif; font-size=
+: 12pt;">----- Th=C6=B0 G=E1=BB=91c ----<br>T=E1=BB=AB Stefan Richter &lt;s=
+tefanr@s5r6.in-berlin.de&gt;<br>=C4=90=E1=BA=BFn: Nguye^~n Lu+o+ng Ho=C3=A0ng &lt;=
+hoang8483@yahoo.com&gt;<br>=C4=90=C4=83 g=E1=BB=ADi: Th=C6=B0 N=C4=83m, 8 Th=
+=C3=A1ng M.M=E1=BB=99t, 2007 4:45:03 AM<br>Ch=E1=BB=A7 =C4=91=E1=BB=81: Re:=
+ GASP protocol<br><br>&gt; Hi Stefan Richter, thank you for your informatio=
+n. Would you like<br>&gt; to show more details in source code which impleme=
+nts these?<br><br>The reception path is like isochronous reception.<br><br>=
+The send path is similar to asynchronous requests, with differences
+ in<br>how the packet headers are set up.&nbsp; You can start looking at et=
+h1394.c<br>or raw1394.c.&nbsp; These are the two drivers which generate asy=
+nchronous<br>stream packets.&nbsp; They use functions in ieee1394 to create=
+ and submit
+ the<br>packets, and ieee1394 passes them on to ohci1394 or pcilynx.<br><br=
+>I found the kscope program or websites like <a rel=3D"nofollow" target=3D"=
+_blank" href=3D"http://lxr.linux.no/source/">http://lxr.linux.no/source/</a=
+><br>useful to track such things in the sources.<br>-- <br>Stefan Richter<b=
+r>-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D =3D-=3D=3D ---=3D-<br><a rel=3D"nofollow" =
+target=3D"_blank" href=3D"http://arcgraph.de/sr/">http://arcgraph.de/sr/</a=
+><br></div><br></div></div></div><br>
+      <hr size=3D"1"><FONT face=3DArial size=3D-1>Bond hay Bourne. Ai th=E1=
+=BA=ADt s=E1=BB=B1 l=C3=A0 ch=C3=A0ng =C4=91=C3=A0o hoa? <A href=3D"http://=
+sg.rd.yahoo.com/mail/vn/footer/def/*http://vn.answers.yahoo.com/">Kh=C3=A1m=
+ ph=C3=A1 t=E1=BA=A1i Yahoo! H=E1=BB=8Fi & =C4=90=C3=A1p</A></FONT></body><=
+/html>=
+
+--0-1270372409-1194753648=:52459--
 
 
 
