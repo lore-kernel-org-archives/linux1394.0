@@ -1,53 +1,60 @@
+Message-ID: <47447333.1010802@joow.be>
+Date: Wed, 21 Nov 2007 19:04:35 +0100
+From: Pieter Palmers <pieterp@joow.be>
+MIME-Version: 1.0
 Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
-From: Damien Douxchamps <ddouxcha@is.naist.jp>
-In-Reply-To: <47446A8E.40706@s5r6.in-berlin.de>
 References: <473B8193.4020503@redhat.com>
-	<4743400D.2060508@s5r6.in-berlin.de> <47434DDD.3050807@redhat.com>
+	<4743400D.2060508@s5r6.in-berlin.de>	<47434DDD.3050807@redhat.com>
 	<4743D47A.5030603@s5r6.in-berlin.de>
 	<59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>
-	<47446A8E.40706@s5r6.in-berlin.de>
-Date: Thu, 22 Nov 2007 11:27:32 +0900
-Message-Id: <1195698452.6452.6.camel@spiff>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
+In-Reply-To: <59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Hi Stephan, Kristian,
-
-On Wed, 2007-11-21 at 18:27 +0100, Stefan Richter wrote:
-> Kristian Høgsberg wrote:
-> > We can do this in two ways: either add a new iso_receive ioctl that
-> > takes the payload size and returns the iso cycle timestamps, or we can
-> > just change the existing ioctl.  I think it makes more sense to just
-> > add a new ioctl, even though it's probably just fedora that uses the
-> > new stack at this point.
+Kristian H�gsberg wrote:
+> On Nov 21, 2007 1:47 AM, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> Jarod Wilson wrote:
+>>> I'd have to try some captures with the ieee1394 stack while watching top
+>>> to tell if the CPU load was considerably higher or not. My xeon box is
+>>> somewhere in low single-digit cpu % usage and my EPIA M10k (1GHz via c3)
+>>> is less than 30% utilized during capture, which seems reasonable enough
+>>> at first glance.
+>> Yes, looks OK, although I too have no comparison with the old stack
+>> (yet).  Then the packet drops and artifacts remain as target for
+>> optimizations (or if necessary ABI extensions or changes).
 > 
-> Besides, given that iso in Linux 2.6.22...2.6.24's Juju doesn't work for
-> quite a lot of users (all those with VT6306, FW323, R5Cxxx, uPD728xx,
-> ...IOW, OHCI 1.0 controllers) _and_ that the Juju backend hasn't been
-> integrated in upstream libraw1394 yet, it would not hurt too much to
-> redefine the existing ioctl in a way that isn't backwards compatible.
-> However, the libdc1394 v2 release is imminent, isn't it?
+> We've been discussing two changes to the ioctl interface: 1) have
+> userspace specify the max packet size to expect and 2) return cycle
+> time for each packet.  The first change is to allow a better software
+> fallback implementation and it turns out to be a complicated affair
+> due to the way dual-buffer descriptors work.  But in short, the juju
+> API lets userspace specify a number of bytes for receiving headers and
+> a number of bytes for receiving payload.  If we have to break this
+> down into a number of packet-per-buffer descriptors, we need to know
+> how much payload to allocate per descriptor.  The second change is to
+> better support the audio use case that we discussed a while back, and
+> I think it's pretty straight forward.
+> 
+> We can do this in two ways: either add a new iso_receive ioctl that
+> takes the payload size and returns the iso cycle timestamps, or we can
+> just change the existing ioctl.  I think it makes more sense to just
+> add a new ioctl, even though it's probably just fedora that uses the
+> new stack at this point.
 
-Yes, we plan to (finally!) release the library on 1/1/2008. But it
-doesn't really matter if juju changes in the meantime because the API of
-libdc1394 will not change if juju changes (at least I hope). Besides,
-it's experimental code anyway. So if something has to be changed in juju
-go ahead; just post some message on the libdc list beforehand to be sure
-there's no big issue.
+I haven't looked at the juju API yet, but I guess it's now I have to ask...
 
-Damien
+Does Juju have an API that allows me to specify a set of buffers to copy 
+the packets in? i.e. one buffer into which all headers are put, and one 
+where the payload is put as one big uninterrupted 'stream'?
 
+That's what would be optimal for my application.
 
--- 
-Damien 高原 Douxchamps
-Assistant Professor, Image Processing Laboratory, NAIST
-http://damien.douxchamps.net/
+Greets,
 
-
+Pieter
 
 
 
