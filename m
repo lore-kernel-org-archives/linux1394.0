@@ -1,28 +1,42 @@
-Message-ID: <4745EA90.6020401@s5r6.in-berlin.de>
-Date: Thu, 22 Nov 2007 21:46:08 +0100
+Message-ID: <4745D71A.4080407@s5r6.in-berlin.de>
+Date: Thu, 22 Nov 2007 20:23:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
-References: <473B8193.4020503@redhat.com> <4743400D.2060508@s5r6.in-berlin.de>	
-	<47434DDD.3050807@redhat.com> <4743D47A.5030603@s5r6.in-berlin.de>
-	<59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>
-	<47446A8E.40706@s5r6.in-berlin.de>
-In-Reply-To: <47446A8E.40706@s5r6.in-berlin.de>
+Subject: Re: [PATCH 18/59] drivers/ieee1394: Add missing "space"
+References: 1234567 <1195523331-15303-2-git-send-email-joe@perches.com>
+	<1195523331-15303-3-git-send-email-joe@perches.com>
+	<1195523331-15303-4-git-send-email-joe@perches.com>
+	<1195523331-15303-5-git-send-email-joe@perches.com>
+	<1195523331-15303-6-git-send-email-joe@perches.com>
+	<1195523331-15303-7-git-send-email-joe@perches.com>
+	<1195523331-15303-8-git-send-email-joe@perches.com>
+	<1195523331-15303-9-git-send-email-joe@perches.com>
+	<1195523331-15303-10-git-send-email-joe@perches.com>
+	<1195523331-15303-11-git-send-email-joe@perches.com>
+	<1195523331-15303-12-git-send-email-joe@perches.com>
+	<1195523331-15303-13-git-send-email-joe@perches.com>
+	<1195523331-15303-14-git-send-email-joe@perches.com>
+	<1195523331-15303-15-git-send-email-joe@perches.com>
+	<1195523331-15303-16-git-send-email-joe@perches.com>
+	<1195523331-15303-17-git-send-email-joe@perches.com>
+	<1195523331-15303-18-git-send-email-joe@perches.com>
+	<1195523331-15303-19-git-send-email-joe@perches.com>
+In-Reply-To: <1195523331-15303-19-git-send-email-joe@perches.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Joe Perches <joe@perches.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Dan Dennedy <dan@dennedy.org>, Ben Collins <ben.collins@ubuntu.com>
 
-I wrote:
-> given that iso in Linux 2.6.22...2.6.24's Juju doesn't work for
-> quite a lot of users (all those with VT6306, FW323, R5Cxxx, uPD728xx,
+Joe Perches wrote:
+>  drivers/ieee1394/raw1394.c |    4 ++--
+>  1 files changed, 2 insertions(+), 2 deletions(-)
+...
+> -	DBGMSG("arm_read  called by node: %X"
+> +	DBGMSG("arm_read  called by node: %X "
+...
 
-...and TSB12LV26 too.
-
-TSB82AA2 and VT6307/6308/6312 look like about the only available OHCI
-1.1 chips.  (Don't know about Uninorth and M5253.  nForce2 is known to
-not work at all under Juju.)
+Committed to linux1394-2.6.git.  Thanks,
 -- 
 Stefan Richter
 -=====-=-=== =-== =-==-
