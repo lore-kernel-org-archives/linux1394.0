@@ -1,40 +1,46 @@
 Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
 From: Damien Douxchamps <ddouxcha@is.naist.jp>
-In-Reply-To: <1195591135.23387.26.camel@aries.csail.mit.edu>
-References: <473B8193.4020503@redhat.com> <4743400D.2060508@s5r6.in-berlin.de>
-	<1195591135.23387.26.camel@aries.csail.mit.edu>
-Date: Thu, 22 Nov 2007 11:41:18 +0900
-Message-Id: <1195699278.6452.20.camel@spiff>
+In-Reply-To: <47446A8E.40706@s5r6.in-berlin.de>
+References: <473B8193.4020503@redhat.com>
+	<4743400D.2060508@s5r6.in-berlin.de> <47434DDD.3050807@redhat.com>
+	<4743D47A.5030603@s5r6.in-berlin.de>
+	<59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>
+	<47446A8E.40706@s5r6.in-berlin.de>
+Date: Thu, 22 Nov 2007 11:27:32 +0900
+Message-Id: <1195698452.6452.6.camel@spiff>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-Hello David, all,
+Hi Stephan, Kristian,
 
-On Tue, 2007-11-20 at 15:38 -0500, David Moore wrote:
-> I'm not sure what the bottleneck is, but if it was the kmalloc, it could
-> be alleviated by using a buffer pool rather than using kmalloc for every
-> buffer.  The memcpy might not be a serious performance issue.
+On Wed, 2007-11-21 at 18:27 +0100, Stefan Richter wrote:
+> Kristian Høgsberg wrote:
+> > We can do this in two ways: either add a new iso_receive ioctl that
+> > takes the payload size and returns the iso cycle timestamps, or we can
+> > just change the existing ioctl.  I think it makes more sense to just
+> > add a new ioctl, even though it's probably just fedora that uses the
+> > new stack at this point.
 > 
-> Either way, I suppose the true question is:  Is it possible to achieve a
-> zero-copy iso implementation on juju with the current userspace API?
-> 
-> If the answer is no, I presume the choices are: 1) change the API or 2)
-> accept slightly lower performance with OHCI 1.0 under Juju than with the
-> old stack.
+> Besides, given that iso in Linux 2.6.22...2.6.24's Juju doesn't work for
+> quite a lot of users (all those with VT6306, FW323, R5Cxxx, uPD728xx,
+> ...IOW, OHCI 1.0 controllers) _and_ that the Juju backend hasn't been
+> integrated in upstream libraw1394 yet, it would not hurt too much to
+> redefine the existing ioctl in a way that isn't backwards compatible.
+> However, the libdc1394 v2 release is imminent, isn't it?
 
-Having a DMA capture that's not zero-copy is a serious drawback. Larger
-PCs may not be in big trouble, but embedded systems (e.g. robots) using
-firewire cameras will probably not like this. If the 30% CPU usage that
-Jarod observed refers to capture only (no conversion, IOW not coriander)
-then juju is not suitable for IIDC cameras, at least not yet ;)
+Yes, we plan to (finally!) release the library on 1/1/2008. But it
+doesn't really matter if juju changes in the meantime because the API of
+libdc1394 will not change if juju changes (at least I hope). Besides,
+it's experimental code anyway. So if something has to be changed in juju
+go ahead; just post some message on the libdc list beforehand to be sure
+there's no big issue.
 
-I'm not familiar at all with the kernel-space code of 1394 so I can't
-help much there. But I can do some benchmarking with a number of
-different cameras, hubs, etc... if it may help.
+Damien
+
 
 -- 
 Damien 高原 Douxchamps
