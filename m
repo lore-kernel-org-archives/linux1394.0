@@ -1,98 +1,41 @@
-Message-ID: <474827CB.6090908@s5r6.in-berlin.de>
-Date: Sat, 24 Nov 2007 14:31:55 +0100
+Message-ID: <4746CFBD.5060801@s5r6.in-berlin.de>
+Date: Fri, 23 Nov 2007 14:03:57 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
-References: <473B8193.4020503@redhat.com> <4743400D.2060508@s5r6.in-berlin.de>
-In-Reply-To: <4743400D.2060508@s5r6.in-berlin.de>
+References: <473B8193.4020503@redhat.com>
+	<4743400D.2060508@s5r6.in-berlin.de>		<47434DDD.3050807@redhat.com>
+	<4743D47A.5030603@s5r6.in-berlin.de>	<59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>	<47446A8E.40706@s5r6.in-berlin.de>
+	<4745EA90.6020401@s5r6.in-berlin.de> <47460910.1080605@joow.be>
+In-Reply-To: <47460910.1080605@joow.be>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Pieter Palmers <pieterp@joow.be>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> I will also look for some DV and IIDC hardware to start testing
-> isochronous protocols.
+Pieter Palmers wrote:
+> Stefan Richter wrote:
+[OHCI 1.0 chips]
+>>> VT6306, FW323, R5Cxxx, uPD728xx,
+>> ...and TSB12LV26 too.
+>>
+>> TSB82AA2 and VT6307/6308/6312 look like about the only available OHCI
+>> 1.1 chips.  (Don't know about Uninorth and M5253.  nForce2 is known to
+>> not work at all under Juju.)
+> 
+> The O2Micro controller I have in my dell laptop is OHCI 1.1 too:
+...
+> I also have a NEC controller that claims to be OHCI 1.1:
 
-I started testing on a i586 PC with two OHCI 1.1 cards (and temporarily
-an additional OHCI 1.0 CardBus card), kernel 2.6.23 without the patch.
-libraw1394 is the one from Kristian's git repo.  Test was with Gentoo's
-Kino 1.1.1 and libiec61883 1.1.0.  When switching to Kino's capture window:
-
-------------------------------------------------------------------------
->> Left Editor
->> Starting Capture
->> AV/C Enabled
->>> Using iec61883 capture
->>> iec61883Reader::StartThread on port 0
-
-Kino experienced a segmentation fault.
-Dumping stack from the offending thread
-
-Obtained 10 stack frames.
-kino [0x8079682]
-[0xffffe420]
-/usr/local/lib/libraw1394.so.8 [0xb6cd3faf]
-/usr/local/lib/libraw1394.so.8(raw1394_iso_recv_start+0x27) [0xb6cd3ff7]
-/usr/lib/libiec61883.so.0(iec61883_dv_recv_start+0x8c) [0xb7f963e9]
-/usr/lib/libiec61883.so.0(iec61883_dv_fb_start+0x2a) [0xb7f96444]
-kino(_ZN14iec61883Reader12StartReceiveEv+0x20) [0x80af4e4]
-kino(_ZN14iec61883Reader11StartThreadEi+0x8c) [0x80ae40c]
-kino(_ZN11PageCapture12CheckDevicesEv+0xfb) [0x80c2c3b]
-kino [0x80c2dc7]
-
-Done dumping - exiting.
-------------------------------------------------------------------------
-
-This happens regardless whether a camera is connected or not.
-
-I had once success with kino capturing some video after I switched
-"Preview on External Monitor" in Kino's Display preferences off.  But I
-was unable to reproduce this; now it crashes again like shown above all
-the time.
-
-The IEEE 1394 pane in Kino's preferences window correctly lists the
-camcorder.
-
-Kino runs well on a second PC where I have unmodified Gentoo userland
-(x86-64 in that case) together with the old ieee1394 drivers.
-
-I also did a quick test with dvgrab-3.0 (connect camera and let it
-record, run dvgrab without any parameters, press ^C).  This produced a
-valid AVI file.  There was 3...4% CPU usage by dvgrab (OHCI 1.1, 2GHz
-dual core).  There was a segfault on exit though:
-
-------------------------------------------------------------------------
-Found AV/C device with GUID 0x008088030960484b
-Capture Started
-
-"dvgrab-001.avi": buffer underrun near: timecode
--1319103920:-1208748464:134519970.575116475 date 2007.11.24 12:47:30
-This error means that the frames could not be written fast enough.
-"dvgrab-001.avi":    37.41 MB 263 frames timecode
--1078031100:-1078031336:-1210456903.163320544 date 2007.11.24 12:47:40
-Capture Stopped
-Warning: 1 dropped frames.
-Segmentation fault
-------------------------------------------------------------------------
-
-Suspecting that the segfault was the one which was fixed in
-https://bugzilla.redhat.com/show_bug.cgi?id=328011, I applied the patch
-to libraw1394 but the segfault remains.  It also happens at the end of
-the capture if I use dvgrab's -duration option or/and the -nostop option
-(disable sending AV/C VTR stop command).  The kernel logs
-"firewire_ohci: context_stop: still active (0x48000411)" right before
-the segfault (which merely means that it succeeded to stop the context
-with one 1 us delay).
-
-dvgrab immediately segfaults when called with the -showstatus option.
-No segfault on the other machine with the old drivers.
-
-Will test with the patch and with an OHCI 1.0 card later today or tomorrow.
+OK, then only one or another older types of the NEC series are OHCI 1.0.
+Mine is, but it is wrapped into a CardBus card so I can't have a look at
+the chip number.  lspci says "NEC Corporation IEEE 1394 [OrangeLink]
+Host Controller (rev 03) (prog-if 10 [OHCI]) Subsystem: Orange Micro
+Unknown device 8010".
 -- 
 Stefan Richter
--=====-=-=== =-== ==---
+-=====-=-=== =-== =-===
 http://arcgraph.de/sr/
 
 
