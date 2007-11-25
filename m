@@ -1,5 +1,5 @@
-Message-ID: <474991BC.2040105@s5r6.in-berlin.de>
-Date: Sun, 25 Nov 2007 16:16:12 +0100
+Message-ID: <4749825E.6070402@s5r6.in-berlin.de>
+Date: Sun, 25 Nov 2007 15:10:38 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
@@ -12,30 +12,86 @@ To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Jarod Wilson wrote:
-> Of course, I wouldn't yet call it perfect, as my captures (via dvgrab
-> and kino) tend to have a touch more artifacts in them than with a 1.1
-> controller in the same system and I see the occasional packet dropped,
-> but its still a lot better than nothing, eh?
+...
+> +struct ppb_context {
+> +	/* the userspace buffer */
+> +	u64 buffer;
+> +	/* ofset into userspace buffer to put data, 0 to append */
+> +	u32 data_start;
+> +};
+...
+> +static int handle_ir_packet_per_buffer(struct context *context,
+> +				       struct descriptor *d,
+> +				       struct descriptor *last)
+> +{
+> +	struct iso_context *ctx =
+> +		container_of(context, struct iso_context, context);
+> +	struct page **pages = ctx->iso_buffer->pages;
+> +	struct device *dev = context->ohci->card.device;
+> +	struct ppb_context *ppbc;
+> +	void *p;
+> +	u32 length, rest, offset;
+> +	int i, page, timestamp;
+> +
+> +	if (d->res_count == d->req_count)
+> +		/* This descriptor isn't done yet, stop iteration. */
+> +		return 0;
+> +
+> +	dma_unmap_single(dev, le32_to_cpu(d->data_address),
+> +			 le16_to_cpu(d->req_count), DMA_FROM_DEVICE);
+> +
+> +	ppbc = (struct ppb_context *) (d + 1);
+> +	p    = (void *) ppbc->buffer;
 
-I tested it now on a Mac mini with its OHCI 1.0 FW323 controller, under
-2.6.24-rc3/x86-64.  Kino still crashes when entering the capture tab as
-reported earlier.  Dvgrab behaves like you describe:  A few buffer
-underruns, many artifacts.  I am not familiar with the DV format, but
-there doesn't seem to be a correlation between underruns and artifacts.
+This gives the following warning:
+drivers/firewire/fw-ohci.c: In function 'handle_ir_packet_per_buffer':
+drivers/firewire/fw-ohci.c:1464: warning: cast to pointer from integer
+of different size
 
-CPU utilization is very low (most of the time just 1% according to top;
-this is a 2.33 GHz Core 2 Duo).  On this machine, dvgrab does not
-segfault on exit.
+> +	timestamp = le32_to_cpu(* (__le32 *) p) & 0xffff;
 
-I had no artifacts in the tests with Juju on the other PC with OHCI 1.1
-cards.  Also no artifacts when I tested on this Mac mini with the old
-drivers.
+This...
 
-FWIW I compiled the kernel with CONFIG_NO_HZ=y, CONFIG_HZ=250,
-CONFIG_PREEMPT=y, CONFIG_PREEMPT_BKL=y, and a few debug options.  And I
-ran the kernel with ondemand CPU frequency scaling.  Will try without
-the debug options and with CONFIG_NO_HZ=n, CONFIG_HZ=1000, and
-performance CPU ferquency governor in a minute.
+> +	i    = ctx->header_length;
+> +
+> +	/* Put properly formatted headers where they belong */
+> +	*(u32 *) (ctx->header + i) = __swab32(*(u32 *) (p + 4));
+
+...and this is creepy.  Who is supposed to understand what's going on
+here?  You are casting back and forth between various kinds of integers
+and pointers, and you are byteswapping without having endianess
+annotation at the source data types.
+
+What governs the datatypes in struct ppb_context anyway?  Is it
+something which is fed directly to the OHCI controller?  Or/and is it
+visible in the userspace ABI?
+
+...
+>  static int
+> +ohci_queue_iso_receive_packet_per_buffer(struct fw_iso_context *base,
+> +					 struct fw_iso_packet *packet,
+> +					 struct fw_iso_buffer *buffer,
+> +					 unsigned long payload)
+> +{
+> +	struct iso_context *ctx = container_of(base, struct iso_context, base);
+> +	struct descriptor *d = NULL;
+> +	struct fw_iso_packet *p;
+> +	void *tmpbuf;
+> +	dma_addr_t d_bus, tmpbuf_bus;
+> +	u32 z, length;
+> +	int i, packet_count, header_size;
+> +
+> +	struct context *context = &ctx->context;
+> +	struct device *dev = context->ohci->card.device;
+> +	struct ppb_context *ppbc;
+
+<nitpicking>No empty line here please.</nitpicking>
+
+...
+> +			ppbc->data_start = payload;
+
+Hmm, does this work on 64bit systems?  Also,
+ohci_queue_iso_receive_dualbuffer uses this quite differently.
 -- 
 Stefan Richter
 -=====-=-=== =-== ==--=
