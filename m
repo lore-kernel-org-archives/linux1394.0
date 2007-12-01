@@ -1,55 +1,44 @@
-Message-ID: <4751D4DD.8060205@s5r6.in-berlin.de>
-Date: Sat, 01 Dec 2007 22:40:45 +0100
+Message-ID: <4751B283.4000004@s5r6.in-berlin.de>
+Date: Sat, 01 Dec 2007 20:14:11 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack), version
-	2
-References: <47506052.6030400@redhat.com>
-In-Reply-To: <47506052.6030400@redhat.com>
+Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack)
+References: <473B8193.4020503@redhat.com>
+	<4743400D.2060508@s5r6.in-berlin.de>		<47434DDD.3050807@redhat.com>
+	<4743D47A.5030603@s5r6.in-berlin.de>	<59ad55d30711210849o255b1306y58afa2a27f86de0e@mail.gmail.com>	<47446A8E.40706@s5r6.in-berlin.de>
+	<4745EA90.6020401@s5r6.in-berlin.de> <47460910.1080605@joow.be>
+	<4746CFBD.5060801@s5r6.in-berlin.de>
+In-Reply-To: <4746CFBD.5060801@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, Pieter Palmers <pieterp@joow.be>
 
-Jarod Wilson wrote:
-> Here's a fairly massively overhauled ohci 1.0 IR patch for the juju
-> stack, which implements a zero-copy method for delivering the iso packet
-> data to userspace.
+Stefan Richter wrote:
+> Pieter Palmers wrote:
+>> Stefan Richter wrote:
+> [OHCI 1.0 chips]
+>>>> VT6306, FW323, R5Cxxx, uPD728xx,
+>>> ...and TSB12LV26 too.
+>>>
+>>> TSB82AA2 and VT6307/6308/6312 look like about the only available OHCI
+>>> 1.1 chips.  (Don't know about Uninorth and M5253.  nForce2 is known to
+>>> not work at all under Juju.)
+>> The O2Micro controller I have in my dell laptop is OHCI 1.1 too:
+> ...
+>> I also have a NEC controller that claims to be OHCI 1.1:
+> 
+> OK, then only one or another older types of the NEC series are OHCI 1.0.
 
-Tested with dvgrab 3.0, kernel 2.6.24-rc3(-linux1394-2.6.git),
-libraw1394 at patchlevel 8085c633bce9fed1a74dd2037d7f3a95f839a4e2, "Set
-handle->iso.packets to NULL after freeing to avoid double-frees."
+I just noticed that all Agere/ LSI controllers --- the 1394a chips
+FW321, FW322, FW323, perhaps also the 1394b chips FW420 and FW430, and
+definitely also the PCIe chips FW533 (1394a) and FW643 (1394b) --- can
+be configured to run either in OHCI 1.0 or OHCI 1.1 mode.  LSI's product
+briefs mention either configurability via EEPROM or via "PCI bus commands".
 
-On x86-64 with FW323 (OHCI 1.0), all is well.  I can't test an OHCI 1.1
-card on the x86-64 box.
-
-On i386, this patch lets dvgrab give up shortly after start when
-attempting to grab via OHCI 1.1 cards (TSB82AA2 or VT6307).
-| # dvgrab
-| Found AV/C device with GUID 0x008088030960484b
-| ""     0.00 MB 0 frames
-| Capture Stopped
-| Segmentation fault
-Note that the "Capture Started" message is missing.  The segfault is
-probably unrelated to the issue that capture doesn't start.
-
-Also on i386, dvgrab successfully grabs via a NEC based OHCI 1.0 CardBus
-card.  Except that it segfaults on exit.  This is the same problem as
-mentioned before for i386 and OHCI 1.1 cards without the patch.  It also
-segfaults when it reaches the point where the first file is closed and a
-new file created; i.e. the file-size autosplit which is per default at
-1000 MB.  This problem is perhaps the same as the segfault-on-exit
-problem, and I noticed now that it also happens when using the OHCI 1.1
-cards without the patch.
-
-Lastly, dvgrab behaves with my VT6306(?) CardBus card similarly as you
-described for OHCI 1.0 VT6307:  It starts to capture and the output file
-grows 146 kB big, but then it sits there and doesn't do anything
-anymore.  lspci:
-06:00.0 FireWire (IEEE 1394): VIA Technologies, Inc. IEEE 1394 Host
-Controller (rev 46)
-
+Very strange that Apple configure their onboard FW323s to run in OHCI
+1.0 mode.
 -- 
 Stefan Richter
 -=====-=-=== ==-- ----=
