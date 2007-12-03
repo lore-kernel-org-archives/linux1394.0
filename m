@@ -1,47 +1,34 @@
-Message-ID: <4754741F.50505@s5r6.in-berlin.de>
-Date: Mon, 03 Dec 2007 22:24:47 +0100
+Message-ID: <47546A40.3000500@s5r6.in-berlin.de>
+Date: Mon, 03 Dec 2007 21:42:40 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] OHCI 1.0 Iso Receive support (juju), v3
-References: <47544E40.6060004@redhat.com>
-In-Reply-To: <47544E40.6060004@redhat.com>
+Subject: Re: [PATCH] OHCI 1.0 Isochronous Receive support (juju stack), version
+	2
+References: <47506052.6030400@redhat.com> <4751D4DD.8060205@s5r6.in-berlin.de>
+	<47539820.7020606@redhat.com> <47544C46.4090402@redhat.com>
+	<47546646.2020504@s5r6.in-berlin.de>
+In-Reply-To: <47546646.2020504@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> Third rendition of FireWire OHCI 1.0 Isochronous Receive support,
-...
-> Successfully tested in OHCI 1.1 mode on the following chipsets:
-> 
-> - NEC uPD72847 (rev 01), OHCI 1.1 (PCI)
-> - Ti XIO2200(A) (rev 01), OHCI 1.1 (PCIe)
-> - Ti TSB41AB2 (rev 01), OHCI 1.1 (PCI on SB Audigy)
-> - Apple UniNorth 2 (rev 81), OHCI 1.1 (PowerBook G4 onboard)
+Stefan Richter wrote:
+>>>> Also on i386, dvgrab successfully grabs via a NEC based OHCI 1.0 CardBus
+>>>> card.  Except that it segfaults on exit.
 
-  - TI TSB82AA2, OHCI 1.1 (behind XIO2000 PCIe bridge)
-  - VIA VT6307, OHCI 1.1 (PCI, MSI motherboard)
+> I just fetched dvgrab from CVS and, according to cvs log, there is
+> "bugfix segfault on StopThread() on reported by Jarod Wilson" in it.
+> Built dvgrab and it still segfaults.  Note, this is only on i386 SMP,
+> not on x86-64 SMP.  Haven't tried i386 UP yet.  (This test done with
+> your OHCI 1.0 v3 patch.)
 
-> Successfully tested in OHCI 1.0 mode on the following chipsets:
-> 
-> - Agere FW323 (rev 06), OHCI 1.0 (Mac Mini onboard)
-> - Agere FW323 (rev 06), OHCI 1.0 (PCI)
-> - Via VT6306 (rev 46), OHCI 1.0 (PCI)
-> - NEC OrangeLink (rev 01), OHCI 1.0 (PCI)
-> - NEC uPD72847 (rev 01), OHCI 1.1 (PCI)
-> - Ti XIO2200(A) (rev 01), OHCI 1.1 (PCIe)
-
-  - NEC OrangeLink, OHCI 1.0 (CardBus)
-
-Dvgrab still stops capturing after 1 frame with my VIA VT6306(?) rev.46
-based CardBus card in all tests, but I did only a few tests with that card.
-
-Patch has been committed to linux1394-2.6.git.  Will probably forward it
-to Linus by the end of the week.
-
-Thanks a lot.
+Correction:  Only segfaults on ^C and when exiting after a duration
+specified with -d.  Does not segfault anymore when switching to a new
+output file after the -s size is reached.  I.e. it's totally harmless
+now since creating as many files as the total duration requires does
+work now.  Thanks for the pointer, Jarod (and for the fix, Dan).
 -- 
 Stefan Richter
 -=====-=-=== ==-- ---==
