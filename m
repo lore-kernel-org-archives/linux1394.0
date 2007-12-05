@@ -1,42 +1,40 @@
-Subject: Re: [PATCH] OHCI 1.0 Iso Receive support (juju), v3
-From: Damien Douxchamps <ddouxcha@is.naist.jp>
-In-Reply-To: <4755C9F7.6090700@s5r6.in-berlin.de>
-References: <47544E40.6060004@redhat.com> <4754741F.50505@s5r6.in-berlin.de>
-	<4755C9F7.6090700@s5r6.in-berlin.de>
-Date: Thu, 06 Dec 2007 10:31:01 +0900
-Message-Id: <1196904661.7108.4.camel@spiff>
+Date: Thu, 6 Dec 2007 00:52:56 +0100
+From: Nick Piggin <npiggin@suse.de>
+Subject: Re: [patch 06/18] ieee1394: nopage
+Message-ID: <20071205235256.GE5617@wotan.suse.de>
+References: <20071205071547.701344000@nick.local0.net>
+	<20071205071627.360419000@nick.local0.net>
+	<4756A31C.5060405@s5r6.in-berlin.de>
+	<4756A477.1020903@s5r6.in-berlin.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
+In-Reply-To: <4756A477.1020903@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: krh@redhat.com, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-
-On Tue, 2007-12-04 at 22:43 +0100, Stefan Richter wrote:
-> Now I also tested coriander from CVS with libdc1394 from SVN.  The
-> camera, an Unibrain Fire-i, is detected and can be controlled on all
-> hosts, according to the status LED of the camera.  But
->   - x86-64 + FW323 (OHCI 1.0),
->   - i586 + VT6307 (OHCI 1.1),
->   - i586 + VT6306 (OHCI 1.0),
->   - i586 + NEC (OHCI 1.0)
-> don't receive any frames.  No error messages from coriander.
+On Wed, Dec 05, 2007 at 02:15:35PM +0100, Stefan Richter wrote:
+> > npiggin@suse.de wrote:
+> >> @@ -275,7 +270,7 @@ int dma_region_mmap(struct dma_region *d
+> >>  	if (!dma->kvirt)
+> >>  		return -EINVAL;
+> >>  
+> >> -	/* must be page-aligned */
+> >> +	/* must be page-aligned (XXX: comment is wrong, we could allow pgoff) */
+> >>  	if (vma->vm_pgoff != 0)
+> >>  		return -EINVAL;
+> >>  
+> > 
+> > Are you sure that the comment is wrong?  Could it be that there are
+> > assumptions elsewhere which require page alignment?  (I should be able
+> > to answer that, but I'm not.)
 > 
-> Only i586 + TSB82AA2 (OHCI 1.1) works.  The display window comes up, and
-> I can change sharpness and so on in the live video display.  A minor
-> quirk though is that coriander displays a framerate of 0.000 all the time.
+> PS:  Assumed the comment is wrong, is the code wrong then too?
 
-The juju code in libdc1394 sets the frame timestamps to zero, hence no
-timing information is received when the new stack is used. If juju can
-provide timestamps (like video1394 does) then we have to patch
-libdc1394.
-
--- 
-Damien 高原 Douxchamps
-Assistant Professor, Image Processing Laboratory, NAIST
-http://damien.douxchamps.net/
-
-
+The mmap / fault code _seems_ OK. The check here is only wrong in that it
+doesn't prevent non-page-aligned mappings (the core VM code already does).
 
 
 
