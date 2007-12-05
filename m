@@ -1,96 +1,50 @@
-Message-Id: <20071205071627.360419000@nick.local0.net>
-References: <20071205071547.701344000@nick.local0.net>
-Date: Wed, 05 Dec 2007 18:15:53 +1100
-From: npiggin@suse.de
-Subject: [patch 06/18] ieee1394: nopage
+Subject: Re: [PATCH] OHCI 1.0 Iso Receive support (juju), v3
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <47560512.3030203@redhat.com>
+References: <47544E40.6060004@redhat.com> <4754741F.50505@s5r6.in-berlin.de>
+	<4755C9F7.6090700@s5r6.in-berlin.de>  <47560512.3030203@redhat.com>
+Date: Tue, 04 Dec 2007 21:21:30 -0500
+Message-Id: <1196821290.16766.5.camel@pisces.mit.edu>
+Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename=ieee1394-nopage.patch
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: akpm@linux-foundation.org
-Cc: krh@redhat.com, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Convert ieee1394 from nopage to fault.
-Remove redundant vma range checks (correct resource range check is retained).
+On Tue, 2007-12-04 at 20:55 -0500, Jarod Wilson wrote:
+> Yuk. Getting libdc1394 and coriander onto a test box was on my todo list 
+> for today. I did that much, but haven't had much of any success actually 
+> using them -- you got further than I did. With libdc1394 2.0.0-rc7 and 
+> coriander 2.0.0-rc5, coriander at least recognizes my camera (Apple 
+> iSight) and can talk to it enough to start up iso transmission, but as 
+> soon as I hit receive, coriander silently exits. The latest cvs 
+> coriander and svn libdc1394 result in an immediate segfault when I start 
+> up coriander. :\
+> 
 
-Signed-off-by: Nick Piggin <npiggin@suse.de>
-Cc: krh@redhat.com
-Cc: stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
----
- drivers/ieee1394/dma.c |   39 +++++++++++++++++----------------------
- 1 file changed, 17 insertions(+), 22 deletions(-)
+Both coriander and libdc1394 have been undergoing heavy development over
+the last few weeks.  Based on both of your tests, clearly there is work
+to be done to bring them back to stability.
 
-Index: linux-2.6/drivers/ieee1394/dma.c
-===================================================================
---- linux-2.6.orig/drivers/ieee1394/dma.c
-+++ linux-2.6/drivers/ieee1394/dma.c
-@@ -231,37 +231,32 @@ void dma_region_sync_for_device(struct d
- 
- #ifdef CONFIG_MMU
- 
--/* nopage() handler for mmap access */
-+/* fault() handler for mmap access */
- 
--static struct page *dma_region_pagefault(struct vm_area_struct *area,
--					 unsigned long address, int *type)
-+static int dma_region_pagefault(struct vm_area_struct *vma,
-+					struct vm_fault *vmf)
- {
--	unsigned long offset;
- 	unsigned long kernel_virt_addr;
--	struct page *ret = NOPAGE_SIGBUS;
- 
--	struct dma_region *dma = (struct dma_region *)area->vm_private_data;
-+	struct dma_region *dma = (struct dma_region *)vma->vm_private_data;
- 
- 	if (!dma->kvirt)
--		goto out;
-+		goto error;
- 
--	if ((address < (unsigned long)area->vm_start) ||
--	    (address >
--	     (unsigned long)area->vm_start + (dma->n_pages << PAGE_SHIFT)))
--		goto out;
--
--	if (type)
--		*type = VM_FAULT_MINOR;
--	offset = address - area->vm_start;
--	kernel_virt_addr = (unsigned long)dma->kvirt + offset;
--	ret = vmalloc_to_page((void *)kernel_virt_addr);
--	get_page(ret);
--      out:
--	return ret;
-+	if (vmf->pgoff >= dma->n_pages)
-+		goto error;
-+
-+	kernel_virt_addr = (unsigned long)dma->kvirt + (vmf->pgoff << PAGE_SHIFT);
-+	vmf->page = vmalloc_to_page((void *)kernel_virt_addr);
-+	get_page(vmf->page);
-+	return 0;
-+
-+      error:
-+	return VM_FAULT_SIGBUS;
- }
- 
- static struct vm_operations_struct dma_region_vm_ops = {
--	.nopage = dma_region_pagefault,
-+	.fault = dma_region_pagefault,
- };
- 
- /**
-@@ -275,7 +270,7 @@ int dma_region_mmap(struct dma_region *d
- 	if (!dma->kvirt)
- 		return -EINVAL;
- 
--	/* must be page-aligned */
-+	/* must be page-aligned (XXX: comment is wrong, we could allow pgoff) */
- 	if (vma->vm_pgoff != 0)
- 		return -EINVAL;
- 
+If you are getting segfaults, backtraces would be greatly appreciated.
 
--- 
+Also, you may not know this, but libdc1394 will always compile in "old
+stack" mode by default.  It does not detect the right stack at runtime.
+If you run it compiled for the old stack, but running with juju, it may
+look okay at first (because it's using raw1394), but that is not a
+supported configuration, and bad things will happen if you try to
+actually capture.
+
+If you want to use juju with libdc1394, you should compile with:
+./configure --with-juju-dir=/usr/include
+
+You may need to replace /usr/include with a different path if your juju
+headers are not in /usr/include/linux
+
+Thanks,
+
+David
 
 
 
