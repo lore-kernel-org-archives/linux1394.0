@@ -1,33 +1,38 @@
-Date: Thu, 6 Dec 2007 12:28:20 +0100
-From: Philippe De Muyter <phdm@localhost>
-Subject: bandwidth (de-)allocation in driver ?
-Message-ID: <20071206112820.GA15057@ingate.macqel>
+Subject: Re: [PATCH] OHCI 1.0 Iso Receive support (juju), v3
+From: Damien Douxchamps <ddouxcha@is.naist.jp>
+In-Reply-To: <4756DCB1.8010908@redhat.com>
+References: <47544E40.6060004@redhat.com> <4754741F.50505@s5r6.in-berlin.de>
+	<4755C9F7.6090700@s5r6.in-berlin.de> <47560512.3030203@redhat.com>
+	<1196821290.16766.5.camel@pisces.mit.edu> <4756DCB1.8010908@redhat.com>
+Date: Thu, 06 Dec 2007 10:35:49 +0900
+Message-Id: <1196904949.7108.10.camel@spiff>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-Hi all,
+On Wed, 2007-12-05 at 12:15 -0500, Jarod Wilson wrote:
+>
+> Interesting development model... Heavy development after several release
+> candidates? :)
 
-I loosely follow the list, and I am really interested by the new "Juju" driver.
+I'm pleading guilty for this one...
 
-I would like to know if the Juju driver is aware of the bandwidth allocation
-for e.g. dc1394 cameras, so that for processes that for any reason would not
-release the bandwidth they allocated, the driver could do that himself,
-juste like Linux does for everything else : memory, sockets, file
-descriptors etc. are freed when a process dies.
+> > If you are getting segfaults, backtraces would be greatly appreciated.
+> 
+> I'll get one together sometime today. Guess its time I join up w/the
+> libdc1394 and coriander mailing lists...
 
-If not, would that be doable or is there any reason preventing that ?
-
-Philippe
-
-PS: What does "juju" means ?
+Please do. ;) It's a very good time to debug since we'll have the code
+freeze of libdc1394 next Monday.
 
 -- 
-Philippe De Muyter  phdm at macqel dot be  Tel +32 27029044
-Macq Electronique SA  rue de l'Aeronef 2  B-1140 Bruxelles  Fax +32 27029077
+Damien 高原 Douxchamps
+Assistant Professor, Image Processing Laboratory, NAIST
+http://damien.douxchamps.net/
+
+
 
 
 
