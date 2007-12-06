@@ -1,79 +1,46 @@
-Message-ID: <47585A4D.8060307@s5r6.in-berlin.de>
-Date: Thu, 06 Dec 2007 21:23:41 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] Early boot debugging via FireWire (ohci1394_dma=early)
-References: <200702101242.48467.ak@suse.de>
-	<45CDCDCD.5000609@s5r6.in-berlin.de>
-	<alpine.DEB.0.9999.0712040426100.3769@vic.ffii.org>
-	<4755D186.20204@s5r6.in-berlin.de>
-	<4755D612.1090103@s5r6.in-berlin.de>
-	<4755D757.7060002@s5r6.in-berlin.de>
-	<alpine.LNX.0.9999-openSUSE-1.0712061732280.21849@jbgna.fhfr.qr>
-	<alpine.LNX.0.9999-openSUSE-1.0712061936370.21849@jbgna.fhfr.qr>
-In-Reply-To: <alpine.LNX.0.9999-openSUSE-1.0712061936370.21849@jbgna.fhfr.qr>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: bandwidth (de-)allocation in driver ?
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <47585204.2040002@s5r6.in-berlin.de>
+References: <20071206112820.GA15057@ingate.macqel>
+	<1196960109.28500.18.camel@pisces.mit.edu>
+	<475841BB.3040201@s5r6.in-berlin.de>
+	<1196968331.18606.23.camel@aries.csail.mit.edu>
+	<47585204.2040002@s5r6.in-berlin.de>
+Date: Thu, 06 Dec 2007 15:19:25 -0500
+Message-Id: <1196972365.19630.2.camel@aries.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bernhard Kaindl <bk@suse.de>
-Cc: Bernhard Kaindl <bkaindl@ffii.org>, Benjamin Herrenschmidt <benh@kernel.crashing.org>, Andi Kleen <ak@suse.de>, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Thomas Renninger <trenn@suse.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>
 
-Bernhard Kaindl wrote:
->    after summing up the discussion on previous patches, I'm now submitting the
-> patch below for formal review and adoption on branches for mainline inclusion.
+On Thu, 2007-12-06 at 20:48 +0100, Stefan Richter wrote:
+> David Moore wrote:
+> > On Thu, 2007-12-06 at 19:38 +0100, Stefan Richter wrote:
+> >> There is nowhere a rule that the same
+> >> process which allocated an isochronous resource is also the one which
+> >> will/ has to de-allocate it.  But it is of course by far the most common
+> >> case and could therefore be supported by a dedicated API.
+> > 
+> > Yes, I should have been more clear:  We should allow both cases with the
+> > API.  We can just provide a flag for the app to indicate whether
+> > automatic de-allocation should be attempted for this particular
+> > allocation.
+> 
+> If the app really doesn't want the automatic deallocation, it could do
+> it the plain way by accessing the IRM registers on its own.
+> 
 
-I will look a bit more into the details later; for now I have just a
-quick comment on the documentation.
+Accessing the IRM directly is currently difficult in Juju because of
+permissions.  For example, the IRM might be /dev/fw0 which may be
+writable only by root.  An IIDC camera might be /dev/fw1 and the user
+might have permissions to it (I think Fedora does it this way now).  We
+want to allow IRM allocation by the user on behalf of /dev/fw1 even
+if /dev/fw0 can only be opened by root.
 
-> --- linux-2.6.24-rc4/Documentation/debugging-via-ohci1394.txt
-> +++ linux-2.6.24-rc4/Documentation/debugging-via-ohci1394.txt
-> @@ -0,0 +1,179 @@
-> +
-> +  Using physical DMA provided by OHCI-1394 FireWire controllers for debugging
-> +  ---------------------------------------------------------------------------
-> +
-> +Introduction
-> +------------
+-David
 
-There are some really long sentences in it.
-Try to use the "." character more often.  :-)
-
-> +Basically all FireWire controllers which are in use today are compliant
-> +to the OHCI-1394 specification which defines the controller to be a PCI
-> +bus master which uses DMA to offload data transfers from the CPU and has
-> +a "Physical Response Unit" which executes specific requests by employing
-> +PCI-Bus master DMA after applying filters defined by the OHCI-1394 driver.
-> +
-> +Once properly configured, remote machines can send these requests to
-> +ask the OHCI-1394 controller to perform read and write requests on
-> +physical system memory and, for read requests, send the result of
-> +the physical memory read back to the requester.
-
-In other words, the FireWire controller can be configured to work as a
-bus bridge between FireWire bus and local bus (PCI or PCIe).
-
-And yes, there are security implications.
-
-[...]
-> +The OHCI-1394 drivers in drivers/firewire and drivers/ieee1394 initialize
-> +the OHCI-1394 controllers to a working state and can be used to enable
-> +physical DMA. By default you only have to load the driver, and physical
-> +DMA access will be granted to all remote nodes, but it can be turned off
-> +when using the ohci1394 driver.
-
-This is correct for ohci1394, and it's a bug.
-http://bugzilla.kernel.org/show_bug.cgi?id=7794
-
-firewire-ohci however implements filtered physical DMA.  The only user
-of that is the firewire-sbp2 driver which grants SBP-2 targets access
-through the physical response unit.  firewire-ohci has at the moment no
-option for either unfiltered physical DMA (as needed by firescope at al,
-tracked at http://wiki.linux1394.org/ToDo) nor to completely disable
-physical DMA.
--- 
-Stefan Richter
--=====-=-=== ==-- --==-
-http://arcgraph.de/sr/
 
 
 
