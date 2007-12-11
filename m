@@ -1,31 +1,34 @@
-Message-ID: <475ECB94.3040007@s5r6.in-berlin.de>
-Date: Tue, 11 Dec 2007 18:40:36 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Message-ID: <59ad55d30712110818u2717b329j80778ec7cc290988@mail.gmail.com>
+Date: Tue, 11 Dec 2007 11:18:25 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [GIT PULL] FireWire update
+In-Reply-To: <tkrat.6f0ad7fef062de08@s5r6.in-berlin.de>
+MIME-Version: 1.0
 References: <tkrat.6f0ad7fef062de08@s5r6.in-berlin.de>
-	<59ad55d30712110818u2717b329j80778ec7cc290988@mail.gmail.com>
-In-Reply-To: <59ad55d30712110818u2717b329j80778ec7cc290988@mail.gmail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
-Kristian Høgsberg wrote:
-> On Dec 10, 2007 4:25 PM, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
->> This considerably enhances compatibility of the new firewire-ohci driver
-...
-> And I worked with Jarod on this so I'll add a
-> 
-> Signed-off-by: Kristian Høgsberg <krh@redhat.com>
-
-The commit already went public; nevertheless I much appreciate the
-sign-off and your work on the OHCI 1.0 issue.  Thanks.
--- 
-Stefan Richter
--=====-=-=== ==-- -=-==
-http://arcgraph.de/sr/
-
+T24gRGVjIDEwLCAyMDA3IDQ6MjUgUE0sIFN0ZWZhbiBSaWNodGVyIDxzdGVmYW5yQHM1cjYuaW4t
+YmVybGluLmRlPiB3cm90ZToKPiBMaW51cywgcGxlYXNlIHB1bGwgZnJvbSB0aGUgZm9yLWxpbnVz
+IGJyYW5jaCBhdAo+Cj4gICAgIGdpdDovL2dpdC5rZXJuZWwub3JnL3B1Yi9zY20vbGludXgva2Vy
+bmVsL2dpdC9pZWVlMTM5NC9saW51eDEzOTQtMi42LmdpdCBmb3ItbGludXMKPgo+IHRvIHJlY2Vp
+dmUgdGhlIGZvbGxvd2luZyBGaXJlV2lyZSBzdWJzeXN0ZW0gdXBkYXRlLgo+Cj4gVGhpcyBjb25z
+aWRlcmFibHkgZW5oYW5jZXMgY29tcGF0aWJpbGl0eSBvZiB0aGUgbmV3IGZpcmV3aXJlLW9oY2kg
+ZHJpdmVyCj4gd2l0aCBhIG51bWJlciBvZiBjb250cm9sbGVycy4gIEl0IHNocmlua3MgdGhlIGxp
+c3Qgb2YgY2hpcHMgd2l0aCB0cm91YmxlCj4gd2l0aCBpc29jaHJvbm91cyByZWNlcHRpb24gdG8g
+VklBIFZUNjMwNiBhbmQgc29tZSB2YXJpYW50cyBvZiBWVDYzMDcuCj4KPiBUaGUgcGF0Y2ggaXMg
+c29tZXdoYXQgYmlnIGZvciB0aGlzIGxhdGUgLXJjIHBoYXNlLCBhbmQgaXQgaGFzIHNvIGZhciBv
+bmx5Cj4gc3VyZmFjZWQgaW4gMi42LjI0LXJjNC1tbTEgYW5kIGluIHJlY2VudCBGZWRvcmEgdGVz
+dCBrZXJuZWxzLiAgQnV0IHRoZQo+IGF1dGhvciBhbmQgSSBkaWQgYSBsb3Qgb2YgdGVzdHMgd2l0
+aCBhcyBtdWNoIHByZXZpb3VzbHkgd29ya2luZyBjaGlwcyBhcwo+IHdlIGNvdWxkIGdldCBvdXIg
+aGFuZHMgb24gKHNvbWUgbW9yZSB0aGFuIGxpc3RlZCBiZWxvdykgdG8gbWFrZSBzdXJlIHRoYXQK
+PiB0aGVyZSBpcyBubyByZWdyZXNzaW9uLgoKQW5kIEkgd29ya2VkIHdpdGggSmFyb2Qgb24gdGhp
+cyBzbyBJJ2xsIGFkZCBhCgpTaWduZWQtb2ZmLWJ5OiBLcmlzdGlhbiBIw7hnc2JlcmcgPGtyaEBy
+ZWRoYXQuY29tPgo=
 
 
