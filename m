@@ -1,55 +1,31 @@
-Message-ID: <6d5911bf0712130148q4e160ad3pb38bc82204c8bca6@mail.gmail.com>
-Date: Thu, 13 Dec 2007 10:48:46 +0100
-From: "Ben Backx" <ben.backx@gmail.com>
-Subject: what to do with hpsb_lock
+Message-ID: <475ECB94.3040007@s5r6.in-berlin.de>
+Date: Tue, 11 Dec 2007 18:40:36 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_14982_24561816.1197539326415"
-Reply-To: ben@bbackx.com
+Subject: Re: [GIT PULL] FireWire update
+References: <tkrat.6f0ad7fef062de08@s5r6.in-berlin.de>
+	<59ad55d30712110818u2717b329j80778ec7cc290988@mail.gmail.com>
+In-Reply-To: <59ad55d30712110818u2717b329j80778ec7cc290988@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
-------=_Part_14982_24561816.1197539326415
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Kristian Høgsberg wrote:
+> On Dec 10, 2007 4:25 PM, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+>> This considerably enhances compatibility of the new firewire-ohci driver
+...
+> And I worked with Jarod on this so I'll add a
+> 
+> Signed-off-by: Kristian Høgsberg <krh@redhat.com>
 
-Hi guys,
-
-I'm updating some old source code and I came across a function call to
-hpsb_lock. This function is no longer in the header files, but still in
-ieee1394_transactions.c, although none of the kernel functions is using it.
-Now I'm wondering: can I still safely use this function? I think not, since
-it's no longer in the header file (ieee1394_transactions.h), but then comes
-the next question: was this function replaced by another one? Or is there
-some other way to use a similar function?
-
-Hopefully someone can help me out...
-
-
-Greetings,
-Ben
-
-------=_Part_14982_24561816.1197539326415
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
-MIME-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-
-<div>Hi guys,</div>
-<div>&nbsp;</div>
-<div>I&#39;m updating some old source code and I came across a function call to hpsb_lock. This function is no longer in the header files, but still in ieee1394_transactions.c, although none of the kernel functions is using it.
-</div>
-<div>Now I&#39;m wondering: can I still safely use this function? I think not, since it&#39;s no longer in the header file (ieee1394_transactions.h), but then comes the next question: was this function replaced by another one? Or is there some other way to use a similar function?
-</div>
-<div>&nbsp;</div>
-<div>Hopefully someone can help me out...</div>
-<div>&nbsp;</div>
-<div>&nbsp;</div>
-<div>Greetings,</div>
-<div>Ben</div>
-
-------=_Part_14982_24561816.1197539326415--
+The commit already went public; nevertheless I much appreciate the
+sign-off and your work on the OHCI 1.0 issue.  Thanks.
+-- 
+Stefan Richter
+-=====-=-=== ==-- -=-==
+http://arcgraph.de/sr/
 
 
 
