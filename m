@@ -1,82 +1,113 @@
-Message-ID: <47643227.2030103@joow.be>
-Date: Sat, 15 Dec 2007 20:59:35 +0100
-From: Pieter Palmers <pieterp@joow.be>
+Date: Sat, 15 Dec 2007 14:11:41 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: remove unused code
+In-Reply-To: <47612BE2.2070801@s5r6.in-berlin.de>
+Message-ID: <tkrat.063e3601547a3d21@s5r6.in-berlin.de>
+References: <6d5911bf0712130148q4e160ad3pb38bc82204c8bca6@mail.gmail.com>
+	<47612BE2.2070801@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: dropped cycles not reported by libraw1394
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: ben@bbackx.com
 
-Hi all,
+The code has been in "#if 0 - #endif" since Linux 2.6.12.
 
-I'm experiencing some weird behavior on libraw1394. It looks as if there 
-are cycles skipped without libraw1394 setting the dropped parameter of 
-the callback to a nonzero value.
-system is unbuntu gutsy,
-Linux ox-D820 2.6.22-14-rt #1 SMP PREEMPT RT Mon Oct 15 01:05:51 GMT 
-2007 i686 GNU/Linux
-old stack
-libraw1394 1.3.0
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-
-These are some log messages that worry me:
-
-2787828923: Warning (StreamProcessor.cpp)[ 242] putPacket: (0x8084f58) 
-dropped 1 packets on cycle 7111, 'dropped'=0, cycle=7111, m_last_cycle=7109
-2787828936: Warning (StreamProcessor.cpp)[ 346] putPacket: (0x8084f58) 
-Correcting timestamp for dropped cycles, discarding packet...
-2787828965: Warning (StreamProcessor.cpp)[ 238] putPacket: (0x8084f58) 
-dropped < 1 (-2), cycle: 7110, last_cycle: 7111, dropped: 0
-2787828970: Warning (StreamProcessor.cpp)[ 242] putPacket: (0x8084f58) 
-dropped 2 packets on cycle 7113, 'dropped'=0, cycle=7113, m_last_cycle=7110
-2787828982: Warning (StreamProcessor.cpp)[ 238] putPacket: (0x8084f58) 
-dropped < 1 (-4), cycle: 7112, last_cycle: 7115, dropped: 0
-2787828991: Warning (StreamProcessor.cpp)[ 346] putPacket: (0x8084f58) 
-Correcting timestamp for dropped cycles, discarding packet...
-2787832232: Warning (StreamProcessor.cpp)[ 242] putPacket: (0x8084f58) 
-dropped 3 packets on cycle 7116, 'dropped'=0, cycle=7116, m_last_cycle=7112
-2787832248: Warning (StreamProcessor.cpp)[ 346] putPacket: (0x8084f58) 
-Correcting timestamp for dropped cycles, discarding packet...
-
-The code leading up to that is:
-
-enum raw1394_iso_disposition
-StreamProcessor::putPacket(unsigned char *data, unsigned int length,
-                           unsigned char channel, unsigned char tag, 
-unsigned char sy,
-                           unsigned int cycle, unsigned int dropped) {
-
-    int dropped_cycles = 0;
-    if (m_last_cycle != (int)cycle && m_last_cycle != -1) {
-        // substract cycles but take care of wraparound at 8000
-        dropped_cycles = diffCycles(cycle, m_last_cycle) - 1;
-        if (dropped_cycles < 0) {
-            debugWarning("(%p) dropped < 1 (%d), cycle: %d, last_cycle: 
-%d, dropped: %d\n",
-                         this, dropped_cycles, cycle, m_last_cycle, 
-dropped);
-        }
-        if (dropped_cycles > 0) {
-            debugWarning("(%p) dropped %d packets on cycle %u, 
-'dropped'=%u, cycle=%d, m_last_cycle=%d\n",
-                this, dropped_cycles, cycle, dropped, cycle, m_last_cycle);
-            m_dropped += dropped_cycles;
-            m_in_xrun = true;
-        }
-    }
-    m_last_cycle = cycle;
-
- <...>
-
-}
+There is more of #if 0 stuff in drivers/ieee1394/ but I left it as
+documentation.  In case of pcilynx, a complete cleanup would mean to
+remove all of the now dead isochronous functionality.
 
 
-Does anyone have an idea on this?
+ drivers/ieee1394/ieee1394_transactions.c |   68 -----------------------
+ 1 file changed, 68 deletions(-)
 
-Greets,
+Index: linux/drivers/ieee1394/ieee1394_transactions.c
+===================================================================
+--- linux.orig/drivers/ieee1394/ieee1394_transactions.c
++++ linux/drivers/ieee1394/ieee1394_transactions.c
+@@ -570,71 +570,3 @@ int hpsb_write(struct hpsb_host *host, n
+ 
+ 	return retval;
+ }
+-
+-#if 0
+-
+-int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
+-	      u64 addr, int extcode, quadlet_t * data, quadlet_t arg)
+-{
+-	struct hpsb_packet *packet;
+-	int retval = 0;
+-
+-	BUG_ON(in_interrupt());	// We can't be called in an interrupt, yet
+-
+-	packet = hpsb_make_lockpacket(host, node, addr, extcode, data, arg);
+-	if (!packet)
+-		return -ENOMEM;
+-
+-	packet->generation = generation;
+-	retval = hpsb_send_packet_and_wait(packet);
+-	if (retval < 0)
+-		goto hpsb_lock_fail;
+-
+-	retval = hpsb_packet_success(packet);
+-
+-	if (retval == 0) {
+-		*data = packet->data[0];
+-	}
+-
+-      hpsb_lock_fail:
+-	hpsb_free_tlabel(packet);
+-	hpsb_free_packet(packet);
+-
+-	return retval;
+-}
+-
+-int hpsb_send_gasp(struct hpsb_host *host, int channel, unsigned int generation,
+-		   quadlet_t * buffer, size_t length, u32 specifier_id,
+-		   unsigned int version)
+-{
+-	struct hpsb_packet *packet;
+-	int retval = 0;
+-	u16 specifier_id_hi = (specifier_id & 0x00ffff00) >> 8;
+-	u8 specifier_id_lo = specifier_id & 0xff;
+-
+-	HPSB_VERBOSE("Send GASP: channel = %d, length = %Zd", channel, length);
+-
+-	length += 8;
+-
+-	packet = hpsb_make_streampacket(host, NULL, length, channel, 3, 0);
+-	if (!packet)
+-		return -ENOMEM;
+-
+-	packet->data[0] = cpu_to_be32((host->node_id << 16) | specifier_id_hi);
+-	packet->data[1] =
+-	    cpu_to_be32((specifier_id_lo << 24) | (version & 0x00ffffff));
+-
+-	memcpy(&(packet->data[2]), buffer, length - 8);
+-
+-	packet->generation = generation;
+-
+-	packet->no_waiter = 1;
+-
+-	retval = hpsb_send_packet(packet);
+-	if (retval < 0)
+-		hpsb_free_packet(packet);
+-
+-	return retval;
+-}
+-
+-#endif				/*  0  */
 
-Pieter
+-- 
+Stefan Richter
+-=====-=-=== ==-- -====
+http://arcgraph.de/sr/
+
 
 
 
