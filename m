@@ -1,107 +1,88 @@
-Date: Sat, 15 Dec 2007 14:11:41 +0100 (CET)
+Date: Sat, 15 Dec 2007 14:04:42 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: remove unused code
-In-Reply-To: <47612BE2.2070801@s5r6.in-berlin.de>
-Message-ID: <tkrat.063e3601547a3d21@s5r6.in-berlin.de>
-References: <6d5911bf0712130148q4e160ad3pb38bc82204c8bca6@mail.gmail.com>
-	<47612BE2.2070801@s5r6.in-berlin.de>
+Subject: Re: [patch 06/18] ieee1394: nopage
+In-Reply-To: <20071205235149.GD5617@wotan.suse.de>
+Message-ID: <tkrat.5bb86dc963ffef29@s5r6.in-berlin.de>
+References: <20071205071547.701344000@nick.local0.net>
+	<20071205071627.360419000@nick.local0.net>
+	<4756A31C.5060405@s5r6.in-berlin.de>
+	<20071205235149.GD5617@wotan.suse.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: ben@bbackx.com
+To: Nick Piggin <npiggin@suse.de>
+Cc: akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-The code has been in "#if 0 - #endif" since Linux 2.6.12.
+On  6 Dec, Nick Piggin wrote:
+> On Wed, Dec 05, 2007 at 02:09:48PM +0100, Stefan Richter wrote:
+>> npiggin@suse.de wrote:
+>> > +	if (vmf->pgoff >= dma->n_pages)
+>> > +		goto error;
+>> > +
+>> > +	kernel_virt_addr = (unsigned long)dma->kvirt + (vmf->pgoff << PAGE_SHIFT);
+>> > +	vmf->page = vmalloc_to_page((void *)kernel_virt_addr);
+>> > +	get_page(vmf->page);
+>> > +	return 0;
+>> > +
+>> > +      error:
+>> > +	return VM_FAULT_SIGBUS;
+>> >  }
+>> 
+>> Why not replacing the two 'goto error' by 'return VM_FAULT_SIGBUS'?  If
+>> there is no cleanup after that error jump, I find it sensible to return
+>> early.
+> 
+> Fair enough, I just didn't want to gamut of reactions from maintainers
+> to my cleanups ;)
+
+
+Subject: ieee1394: small cleanup after "nopage"
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
+ drivers/ieee1394/dma.c |   16 ++++------------
+ 1 file changed, 4 insertions(+), 12 deletions(-)
 
-There is more of #if 0 stuff in drivers/ieee1394/ but I left it as
-documentation.  In case of pcilynx, a complete cleanup would mean to
-remove all of the now dead isochronous functionality.
-
-
- drivers/ieee1394/ieee1394_transactions.c |   68 -----------------------
- 1 file changed, 68 deletions(-)
-
-Index: linux/drivers/ieee1394/ieee1394_transactions.c
+Index: linux/drivers/ieee1394/dma.c
 ===================================================================
---- linux.orig/drivers/ieee1394/ieee1394_transactions.c
-+++ linux/drivers/ieee1394/ieee1394_transactions.c
-@@ -570,71 +570,3 @@ int hpsb_write(struct hpsb_host *host, n
+--- linux.orig/drivers/ieee1394/dma.c
++++ linux/drivers/ieee1394/dma.c
+@@ -231,28 +231,20 @@ void dma_region_sync_for_device(struct d
  
- 	return retval;
+ #ifdef CONFIG_MMU
+ 
+-/* fault() handler for mmap access */
+-
+ static int dma_region_pagefault(struct vm_area_struct *vma,
+-					struct vm_fault *vmf)
++				struct vm_fault *vmf)
+ {
+-	unsigned long kernel_virt_addr;
+-
+ 	struct dma_region *dma = (struct dma_region *)vma->vm_private_data;
+ 
+ 	if (!dma->kvirt)
+-		goto error;
++		return VM_FAULT_SIGBUS;
+ 
+ 	if (vmf->pgoff >= dma->n_pages)
+-		goto error;
++		return VM_FAULT_SIGBUS;
+ 
+-	kernel_virt_addr = (unsigned long)dma->kvirt + (vmf->pgoff << PAGE_SHIFT);
+-	vmf->page = vmalloc_to_page((void *)kernel_virt_addr);
++	vmf->page = vmalloc_to_page(dma->kvirt + (vmf->pgoff << PAGE_SHIFT));
+ 	get_page(vmf->page);
+ 	return 0;
+-
+-      error:
+-	return VM_FAULT_SIGBUS;
  }
--
--#if 0
--
--int hpsb_lock(struct hpsb_host *host, nodeid_t node, unsigned int generation,
--	      u64 addr, int extcode, quadlet_t * data, quadlet_t arg)
--{
--	struct hpsb_packet *packet;
--	int retval = 0;
--
--	BUG_ON(in_interrupt());	// We can't be called in an interrupt, yet
--
--	packet = hpsb_make_lockpacket(host, node, addr, extcode, data, arg);
--	if (!packet)
--		return -ENOMEM;
--
--	packet->generation = generation;
--	retval = hpsb_send_packet_and_wait(packet);
--	if (retval < 0)
--		goto hpsb_lock_fail;
--
--	retval = hpsb_packet_success(packet);
--
--	if (retval == 0) {
--		*data = packet->data[0];
--	}
--
--      hpsb_lock_fail:
--	hpsb_free_tlabel(packet);
--	hpsb_free_packet(packet);
--
--	return retval;
--}
--
--int hpsb_send_gasp(struct hpsb_host *host, int channel, unsigned int generation,
--		   quadlet_t * buffer, size_t length, u32 specifier_id,
--		   unsigned int version)
--{
--	struct hpsb_packet *packet;
--	int retval = 0;
--	u16 specifier_id_hi = (specifier_id & 0x00ffff00) >> 8;
--	u8 specifier_id_lo = specifier_id & 0xff;
--
--	HPSB_VERBOSE("Send GASP: channel = %d, length = %Zd", channel, length);
--
--	length += 8;
--
--	packet = hpsb_make_streampacket(host, NULL, length, channel, 3, 0);
--	if (!packet)
--		return -ENOMEM;
--
--	packet->data[0] = cpu_to_be32((host->node_id << 16) | specifier_id_hi);
--	packet->data[1] =
--	    cpu_to_be32((specifier_id_lo << 24) | (version & 0x00ffffff));
--
--	memcpy(&(packet->data[2]), buffer, length - 8);
--
--	packet->generation = generation;
--
--	packet->no_waiter = 1;
--
--	retval = hpsb_send_packet(packet);
--	if (retval < 0)
--		hpsb_free_packet(packet);
--
--	return retval;
--}
--
--#endif				/*  0  */
+ 
+ static struct vm_operations_struct dma_region_vm_ops = {
+
 
 -- 
 Stefan Richter
