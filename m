@@ -1,44 +1,55 @@
-Date: Sun, 16 Dec 2007 17:32:11 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: remove unused misleading macro
-In-Reply-To: <tkrat.0751d80793eb2892@s5r6.in-berlin.de>
-Message-ID: <tkrat.78ccb90c38742177@s5r6.in-berlin.de>
-References: <tkrat.0751d80793eb2892@s5r6.in-berlin.de>
+Message-ID: <4765351A.7070402@joow.be>
+Date: Sun, 16 Dec 2007 15:24:26 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: dropped cycles not reported by libraw1394
+References: <47643227.2030103@joow.be>
+	<1197754259.27414.34.camel@pisces.mit.edu>
+In-Reply-To: <1197754259.27414.34.camel@pisces.mit.edu>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: David Moore <dcm@MIT.EDU>
+Cc: linux1394-devel@lists.sourceforge.net
 
-SBP2_MAX_SECTORS is nowhere used in fw-sbp2.
-It merely got copied over from sbp2 where it played a role in the past.
+David Moore wrote:
+> On Sat, 2007-12-15 at 20:59 +0100, Pieter Palmers wrote:
+>> Hi all,
+>>
+>> I'm experiencing some weird behavior on libraw1394. It looks as if there 
+>> are cycles skipped without libraw1394 setting the dropped parameter of 
+>> the callback to a nonzero value.
+>> system is unbuntu gutsy,
+>> Linux ox-D820 2.6.22-14-rt #1 SMP PREEMPT RT Mon Oct 15 01:05:51 GMT 
+>> 2007 i686 GNU/Linux
+>> old stack
+>> libraw1394 1.3.0
+>>
+> 
+> Yes, I recall having this problem several months ago in some code I was
+> working on.  After digging down into the kernel code, I think I came to
+> the conclusion that the "dropped" argument is not actually used to store
+> the number of dropped packets.  If I remember correctly, it actually
+> only tells you if the DMA program has stopped and restarted again due to
+> a user-induced buffer overrun.
+> 
+> I don't think there is a general purpose way of discovering dropped
+> packets.  You need to rely on your higher-level protocol.
+> 
+> Someone please correct me if I'm wrong though.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    2 --
- 1 file changed, 2 deletions(-)
+If we assume that the device is sending a packet on every cycle (which 
+it is), and the DMA hasn't restarted, there is no reason for libraw not 
+to present the packet to my program.
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -151,9 +151,7 @@ struct sbp2_target {
- };
- 
- #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
--#define SBP2_MAX_SECTORS		255	/* Max sectors supported */
- #define SBP2_ORB_TIMEOUT		2000	/* Timeout in ms */
--
- #define SBP2_ORB_NULL			0x80000000
- 
- #define SBP2_DIRECTION_TO_MEDIA		0x0
+Unless it wasn't received correctly or the host controller has some 
+issues. Or a bug in libraw.
 
--- 
-Stefan Richter
--=====-=-=== ==-- =----
-http://arcgraph.de/sr/
+I'm going to try another cable and another host controller.
 
+Greets,
+
+Pieter
 
 
 
