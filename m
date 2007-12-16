@@ -1,60 +1,43 @@
-Date: Sun, 16 Dec 2007 20:53:13 +0100 (CET)
+Message-ID: <47657C55.9090601@s5r6.in-berlin.de>
+Date: Sun, 16 Dec 2007 20:28:21 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: ohci1394: don't schedule IT tasklets on IR events
-In-Reply-To: <47657C55.9090601@s5r6.in-berlin.de>
-Message-ID: <tkrat.2e2263829373f760@s5r6.in-berlin.de>
-References: <476576FB.70108@joow.be> <47657C55.9090601@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: ohci_schedule_iso_tasklets weirdness
+References: <476576FB.70108@joow.be>
+In-Reply-To: <476576FB.70108@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Pieter Palmers <pieterp@joow.be>
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Bug noted by Pieter Palmers:  Isochronous transmit tasklets were
-scheduled on isochronous receive events, in addition to the proper
-isochronous receive tasklets.
+Pieter Palmers wrote:
+> In ohci1394.c, shouldn't the following:
+> 
+> -----------------------------------------------------------
+> static void ohci_schedule_iso_tasklets(struct ti_ohci *ohci,
+>                       quadlet_t rx_event,
+>                       quadlet_t tx_event)
+> {
+...
+>        if (t->type == OHCI_ISO_TRANSMIT && tx_event & mask)
+>            tasklet_schedule(&t->tasklet);
+>        else if (rx_event & mask)
+>            tasklet_schedule(&t->tasklet);
+...
+> be:
+...
+>        if (t->type == OHCI_ISO_TRANSMIT && tx_event & mask)
+>            tasklet_schedule(&t->tasklet);
+>        else if (t->type == OHCI_ISO_RECEIVE && rx_event & mask)
+>            tasklet_schedule(&t->tasklet);
 
-http://marc.info/?l=linux1394-devel&m=119783196222802
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-Only briefly tested with isochronous reception.
-
- drivers/ieee1394/ohci1394.c |   12 ++++++++----
- 1 file changed, 8 insertions(+), 4 deletions(-)
-
-Index: linux/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c
-+++ linux/drivers/ieee1394/ohci1394.c
-@@ -2126,10 +2126,14 @@ static void ohci_schedule_iso_tasklets(s
- 	list_for_each_entry(t, &ohci->iso_tasklet_list, link) {
- 		mask = 1 << t->context;
- 
--		if (t->type == OHCI_ISO_TRANSMIT && tx_event & mask)
--			tasklet_schedule(&t->tasklet);
--		else if (rx_event & mask)
--			tasklet_schedule(&t->tasklet);
-+		if (t->type == OHCI_ISO_TRANSMIT) {
-+			if (tx_event & mask)
-+				tasklet_schedule(&t->tasklet);
-+		} else {
-+			/* OHCI_ISO_RECEIVE or OHCI_ISO_MULTICHANNEL_RECEIVE */
-+			if (rx_event & mask)
-+				tasklet_schedule(&t->tasklet);
-+		}
- 	}
- 
- 	spin_unlock_irqrestore(&ohci->iso_tasklet_list_lock, flags);
-
+>>>From the looks of it, I think you are right.  Strange though, this code
+has been this way for years.
 -- 
 Stefan Richter
 -=====-=-=== ==-- =----
 http://arcgraph.de/sr/
-
 
 
 
