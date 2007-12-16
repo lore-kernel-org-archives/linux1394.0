@@ -1,5 +1,5 @@
-Message-ID: <47656CAA.4020804@s5r6.in-berlin.de>
-Date: Sun, 16 Dec 2007 19:21:30 +0100
+Message-ID: <4765690D.50308@s5r6.in-berlin.de>
+Date: Sun, 16 Dec 2007 19:06:05 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers	for	DMA
@@ -14,19 +14,25 @@ To: David Moore <dcm@MIT.EDU>
 Cc: linux1394-devel@lists.sourceforge.net
 
 David Moore wrote:
-> On Sun, 2007-12-16 at 14:07 +0100, Stefan Richter wrote:
->> And in case anyone wonders:  Of the 5 controllers which I currently have
->> in active duty (3 different OHCI 1.0 ones, 1 TI OHCI 1.1, 1 VIA OHCI
->> 1.1), there is still only the TI controller working with coriander.
-> 
-> I think I know what the problems are here.  For your non-working OHCI
-> 1.1 controller, could you comment out this line near line 69 of
-> dc1394/juju/capture.c and see if it makes it work:
-> 
->     f->packets[0].control |= FW_CDEV_ISO_SKIP;
+> For the OHCI 1.0 controllers, the problem is that Kristian originally
+> assumed dual-buffer would be available when he wrote the juju patch for
+> libdc1394.
 
-Yes, this makes coriander work with VT6307/OHCI-1.1 and, according to a
-quick test, doesn't affect the already working TSB82AA2.
+It's sad that there are still so many OHCI 1.0 cards sold, and moreover,
+that all these cards (except VT6306 based ones) are actually OHCI 1.1
+implementations, programmed by EEPROM to dumb themselves down to OHCI
+1.0 mode.  Even Apple manages to program the FW323s they use as OHCI 1.0
+chips.  (Picture me throwing myself down and damning humanity like
+Charlton Heston's character did after catching sight of the half-sunken
+Statue of Liberty.)
+
+> Once this is done, we can actually remove the dual-buffer support from
+> juju and use packet-per-buffer for everything.
+
+There have been concerns raised whether this can be done with a
+comparably low overhead as dual-buffer, which might be relevant in
+embedded applications or to people who want to capture many simultaneous
+streams on a single box.
 -- 
 Stefan Richter
 -=====-=-=== ==-- =----
