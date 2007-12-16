@@ -1,55 +1,37 @@
-Message-ID: <4765351A.7070402@joow.be>
-Date: Sun, 16 Dec 2007 15:24:26 +0100
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <47652316.1090905@s5r6.in-berlin.de>
+Date: Sun, 16 Dec 2007 14:07:34 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: dropped cycles not reported by libraw1394
-References: <47643227.2030103@joow.be>
-	<1197754259.27414.34.camel@pisces.mit.edu>
-In-Reply-To: <1197754259.27414.34.camel@pisces.mit.edu>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for	DMA
+	descriptors
+References: <1197665906.27951.26.camel@aries.csail.mit.edu>	
+	<476463F9.2050902@s5r6.in-berlin.de>
+	<1197778578.27414.63.camel@pisces.mit.edu>
+In-Reply-To: <1197778578.27414.63.camel@pisces.mit.edu>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: David Moore <dcm@MIT.EDU>
 Cc: linux1394-devel@lists.sourceforge.net
 
 David Moore wrote:
-> On Sat, 2007-12-15 at 20:59 +0100, Pieter Palmers wrote:
->> Hi all,
->>
->> I'm experiencing some weird behavior on libraw1394. It looks as if there 
->> are cycles skipped without libraw1394 setting the dropped parameter of 
->> the callback to a nonzero value.
->> system is unbuntu gutsy,
->> Linux ox-D820 2.6.22-14-rt #1 SMP PREEMPT RT Mon Oct 15 01:05:51 GMT 
->> 2007 i686 GNU/Linux
->> old stack
->> libraw1394 1.3.0
->>
-> 
-> Yes, I recall having this problem several months ago in some code I was
-> working on.  After digging down into the kernel code, I think I came to
-> the conclusion that the "dropped" argument is not actually used to store
-> the number of dropped packets.  If I remember correctly, it actually
-> only tells you if the DMA program has stopped and restarted again due to
-> a user-induced buffer overrun.
-> 
-> I don't think there is a general purpose way of discovering dropped
-> packets.  You need to rely on your higher-level protocol.
-> 
-> Someone please correct me if I'm wrong though.
+> You can force a large DMA program in coriander by increasing the value
+> of "DMA ring buffer size" to something on the order of 30-40.  It should
+> work with my patch, but the capture will probably get stuck after a few
+> frames with the old code.
 
-If we assume that the device is sending a packet on every cycle (which 
-it is), and the DMA hasn't restarted, there is no reason for libraw not 
-to present the packet to my program.
+Yes, confirmed.
 
-Unless it wasn't received correctly or the host controller has some 
-issues. Or a bug in libraw.
+FWIW, the issue which your patch fixes is more sensitive to resolution
+than to buffer size in my observation.  My lab rat is the Unibrain Fire-i.
 
-I'm going to try another cable and another host controller.
-
-Greets,
-
-Pieter
+And in case anyone wonders:  Of the 5 controllers which I currently have
+in active duty (3 different OHCI 1.0 ones, 1 TI OHCI 1.1, 1 VIA OHCI
+1.1), there is still only the TI controller working with coriander.
+-- 
+Stefan Richter
+-=====-=-=== ==-- =----
+http://arcgraph.de/sr/
 
 
 
