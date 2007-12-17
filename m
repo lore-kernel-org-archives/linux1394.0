@@ -1,75 +1,64 @@
-Subject: Re: juju OHCI 1.0 support
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30712171204q7c2161b9w2db5bdb5b131018e@mail.gmail.com>
-References: <1197588031.3420.16.camel@pisces.mit.edu>
-	<59ad55d30712171204q7c2161b9w2db5bdb5b131018e@mail.gmail.com>
-Date: Mon, 17 Dec 2007 15:19:12 -0500
-Message-Id: <1197922752.27127.8.camel@aries.csail.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Message-ID: <59ad55d30712171217k642f0ce3o99d20cf030d822ae@mail.gmail.com>
+Date: Mon, 17 Dec 2007 15:17:12 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for DMA
+	descriptors
+In-Reply-To: <1197834949.27414.92.camel@pisces.mit.edu>
+MIME-Version: 1.0
+References: <1197665906.27951.26.camel@aries.csail.mit.edu>
+	<476463F9.2050902@s5r6.in-berlin.de>
+	<1197778578.27414.63.camel@pisces.mit.edu>
+	<47652316.1090905@s5r6.in-berlin.de>
+	<1197825693.27414.71.camel@pisces.mit.edu>
+	<4765690D.50308@s5r6.in-berlin.de>
+	<1197834949.27414.92.camel@pisces.mit.edu>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: David Moore <dcm@mit.edu>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On Mon, 2007-12-17 at 15:04 -0500, Kristian Høgsberg wrote:
-> Right, one of the ioctl interface changes we need to make to make the
-> fallback work right is require userspace to provide the max packet
-> size when it queues up iso receive descriptors.
-> 
+On Dec 16, 2007 2:55 PM, David Moore <dcm@mit.edu> wrote:
+> On Sun, 2007-12-16 at 19:06 +0100, Stefan Richter wrote:
+> > > Once this is done, we can actually remove the dual-buffer support from
+> > > juju and use packet-per-buffer for everything.
+> >
+> > There have been concerns raised whether this can be done with a
+> > comparably low overhead as dual-buffer, which might be relevant in
+> > embedded applications or to people who want to capture many simultaneous
+> > streams on a single box.
+>
+> Well, if dual-buffer truly provides a performance advantage, you're
+> right, we should keep it.
+>
+> Looking at the code, however, I think the current packet-per-buffer
+> support should be just as fast as the dual buffer support.  Both are
+> zero-copy.  Is the larger number of descriptors required for the
+> packet-per-buffer program the concern?
 
-After looking at firewire-cdev.h, I decided that we don't actually have
-to change the API -- we can just enforce the semantics that most people
-were assuming already:
+All the world is not IIDC.  All the IEC61883 based protocols (DV,
+Audio, MPEG2) use variable payload size streaming to throttle the
+rate.  There is no way for  the recieving end to predict how big the
+payload of the next packet will be.  IIDC cameras (AFAICT) are always
+synced to the bus clock and deliver a preditable stream of bytes.
+However, a CD player streaming on firewire (don't laugh, they exist :)
+ will often be clocked by an internal crystal and the clock skew alone
+make the payload size unpredicable.  Also, you can't know the exact
+algorithm by which it throttles the payload rate - it could be
+throttling between 0 or 8 samples per packet or between 5 and 6 for
+example.
 
-Each struct fw_cdev_iso_packet corresponds to exactly one iso packet.
+So to sum that up, you can only do zero-copy packet-per-buffer DMA
+when you know exactly how big the payloads will be, and only IIDC has
+that property.  With the current interface, dv capture, FFADO and
+mpeg2 capture has a chance of hitting the dual buffer zero copy path,
+and as I outline in my other email, we can make it work even for OHCI
+1.0 sw fallback.
 
-That way, the payload length determined by FW_CDEV_ISO_PAYLOAD_LENGTH
-determines the packet size.
-
-See my patch to the documentation for suggested improvements that would
-nail this down.
-
-> > Since dvgrab works, I imagine that the juju code relies on
-> > the assumption that userspace supplies exactly one descriptor per
-> > packet, and it deduces the packet size from this.  However, with
-> > libdc1394 this is not the case, and thus it fails.
-> 
-> Huh, when I wrote the libdc1394 juju backend, the backend was just
-> required to setup DMA for a fixed list of packets all of the same
-> size.  Which works for dualbuffer and for sw fallback.  Has this
-> changed?
-> 
-
-The way you set it up was such that there are 8 packets per struct
-fw_cdev_iso_packet.  That doesn't work with the new packet-per-buffer
-support.
-
-> No, we can make it work.  Just to recap: the way iso receive work
-> today is that userspace provides the size of the fixed header (at iso
-> context creation time), and at receive queue time provides the size of
-> the headers to receive (must be a multiple of the header size) the
-> size of the payload to receive and an index into the payload buffer.
-> Given this, we can't really fall back intelligently, but if we add the
-> maximum payload size (at context creation time), we can calculate how
-> may packet-per-buffer descriptors we will need at most (sizeof payload
-> / max payload size, rounded up), which allows us to set up descriptors
-> just fine for software fallback.
-
-That's mostly true, except there is a bad case:
-
-If a received packet has size smaller from the specified max packet
-size, dual-buffer will behave differently from packet-per-buffer.
-Specifically, dual-buffer will cause future packets to follow
-immediately after the last byte of the "short" packet.
-packet-per-buffer will cause the "short" packet to be padded with extra
-bytes to bring it up to the max packet size.
-
-I think this difference in behavior is not really acceptable, so thus we
-should fall back to the packet-per-buffer behavior.
-
--David
-
+cheers,
+Kristian
 
 
 
