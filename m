@@ -1,48 +1,47 @@
-Message-ID: <59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>
-Date: Mon, 17 Dec 2007 18:29:53 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
 	DMA descriptors
-In-Reply-To: <1197933084.27127.49.camel@aries.csail.mit.edu>
-MIME-Version: 1.0
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
 References: <1197868123.4549.16.camel@pisces.mit.edu>
 	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
-	<1197933084.27127.49.camel@aries.csail.mit.edu>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Date: Mon, 17 Dec 2007 18:11:24 -0500
+Message-Id: <1197933084.27127.49.camel@aries.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-T24gRGVjIDE3LCAyMDA3IDY6MTEgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
-Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDE3OjQxIC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
-d3JvdGU6Cj4gPiBPbiBEZWMgMTcsIDIwMDcgMTI6MDggQU0sIERhdmlkIE1vb3JlIDxkY21AbWl0
-LmVkdT4gd3JvdGU6Cj4gPiA+IFRoaXMgaXMgdGhlIHNlY29uZCB2ZXJzaW9uIG9mIG15IHBhdGNo
-IHRoYXQgcmVwbGFjZXMgYSBmaXhlZC1sZW5ndGgKPiA+ID4gYnVmZmVyIGZvciBETUEgZGVzY3Jp
-cHRvcnMgd2l0aCBhIGR5bmFtaWNhbGx5IGFsbG9jYXRlZCBsaW5rZWQtbGlzdCBvZgo+ID4gPiBi
-dWZmZXJzLgo+ID4KPiA+IFRoYW5rcyBmb3IgbG9va2luZyBpbnRvIHRoaXMgRGF2aWQuICBPbmUg
-aXNzdWUgdGhhdCB0aGlzIGRvZXNuJ3QKPiA+IGFkZHJlc3MgaXMgaG93IGRvIHlvdSBsaW1pdCB0
-aGUgYW1vdW50IG9mIHNwYWNlIHVzZXIgc3BhY2UgY2FuCj4gPiBhbGxvY2F0ZT8gIFdpdGggdGhp
-cywgeW91IGNhbiBlYXNpbHkgRG9TIHRoZSBzeXN0ZW0gYnkganVzdCBxdWV1ZWluZwo+ID4gdXAg
-YW4gdW5saW1pdGVkIG51bWJlciBvZiBwYWNrZXRzLgo+Cj4gWWVzLCB0aGF0J3MgYSB2YWxpZCBj
-b25jZXJuLiAgU2hhbGwgd2UganVzdCBwaWNrIGEgbGFyZ2UgbnVtYmVyIG9mIE1CCj4gKDE2Pykg
-YW5kIG5vdCBsZXQgdGhlIGJ1ZmZlciBnZXQgbGFyZ2VyIHRoYW4gdGhhdD8KPgo+ID4gT25lIG9m
-IHRoZSB0aGluZ3MgdGhhdCBnb3Qgb3V0IG9mIGhhbmQgd2l0aCB0aGUgb2xkIHN0YWNrIHdhcyB0
-aGUKPiA+IGxvY2tpbmcuICBJbnRyb2R1Y2luZyBtb3JlIGxvY2tzIGlzIGdvaW5nIGRvd24gdGhh
-dCByb2FkIGFuZCBJIHJlYWxseQo+ID4gd2FudCB0byBrZWVwIHRoaW5ncyBzaW1wbGUgaW4ganVq
-dS4gIEp1c3QgdXNlIHRhc2tsZXRfZGlzYWJsZSgpIHdoZW4KPiA+IHlvdSBidWlsZCB0aGUgcHJv
-Z3JhbXMgdG8gbG9jayBvdXQgdGhlIHRhc2tsZXQsIGFuZCBkb24ndCBkbyBhbnl0aGluZwo+ID4g
-aW4gdGhlIHRhc2tsZXQuCj4KPiBUaGUgdHJvdWJsZSB3aXRoIHRoYXQgYXBwcm9hY2ggaXMgdGhh
-dCBhdF9jb250ZXh0X3F1ZXVlX3BhY2tldCgpIGlzCj4gb2Z0ZW4gY2FsbGVkIGZyb20gaW5zaWRl
-IGEgdGFza2xldC4gIGF0X2NvbnRleHRfcXVldWVfcGFja2V0IGV2ZW50dWFsbHkKPiBjYWxscyBj
-b250ZXh0X2dldF9kZXNjcmlwdG9ycygpLiAgQW55IG90aGVyIGlkZWFzPwoKWW91IGNhbiBkaXNh
-YmxlIGEgdGFza2xldCBmcm9tIHdpdGhpbiB0aGUgdGFza2xldC4gIEFsbCBkaXNhYmxpbmcgZG9l
-cwppcyBwcmV2ZW50IGl0IGZyb20gYmVpbmcgcnVuIGlmIGl0J3Mgc2NoZWR1bGVkLiAgU2luY2Ug
-YSB0YXNrbGV0IG5ldmVyCnJ1bnMgbW9yZSB0aGFuIG9uZSBhdCBhIHRpbWUgKGkuZS4gb25seSBl
-dmVyIG9uIG9uZSBjcHUpLCBpdCBkb2Vzbid0CmhhdmUgYW55IGVmZmVjdCwgYXMgbG9uZyBhcyB0
-aGUgdGFza2xldCBpcyByZWVuYWJsZWQgYmVmb3JlIGxlYXZpbmcKaXQuCgpLcmlzdGlhbgpLcmlz
-dGlhbgo=
+On Mon, 2007-12-17 at 17:41 -0500, Kristian Høgsberg wrote:
+> On Dec 17, 2007 12:08 AM, David Moore <dcm@mit.edu> wrote:
+> > This is the second version of my patch that replaces a fixed-length
+> > buffer for DMA descriptors with a dynamically allocated linked-list of
+> > buffers.
+> 
+> Thanks for looking into this David.  One issue that this doesn't
+> address is how do you limit the amount of space user space can
+> allocate?  With this, you can easily DoS the system by just queueing
+> up an unlimited number of packets.
+
+Yes, that's a valid concern.  Shall we just pick a large number of MB
+(16?) and not let the buffer get larger than that?
+
+> One of the things that got out of hand with the old stack was the
+> locking.  Introducing more locks is going down that road and I really
+> want to keep things simple in juju.  Just use tasklet_disable() when
+> you build the programs to lock out the tasklet, and don't do anything
+> in the tasklet.
+
+The trouble with that approach is that at_context_queue_packet() is
+often called from inside a tasklet.  at_context_queue_packet eventually
+calls context_get_descriptors().  Any other ideas?
+
+The rest of your comments below are good suggestions.  I will include
+them in the next version.
+
+-David
+
+
 
 
