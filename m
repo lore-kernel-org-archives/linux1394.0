@@ -1,91 +1,50 @@
-Message-ID: <59ad55d30712171246y5bb109edoeed87a4b7d51a1f1@mail.gmail.com>
-Date: Mon, 17 Dec 2007 15:46:06 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: juju OHCI 1.0 support
-In-Reply-To: <1197922752.27127.8.camel@aries.csail.mit.edu>
-MIME-Version: 1.0
-References: <1197588031.3420.16.camel@pisces.mit.edu>
-	<59ad55d30712171204q7c2161b9w2db5bdb5b131018e@mail.gmail.com>
-	<1197922752.27127.8.camel@aries.csail.mit.edu>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for
+	DMA descriptors
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <59ad55d30712171231j174a1635q7647ab832a87ce38@mail.gmail.com>
+References: <1197665906.27951.26.camel@aries.csail.mit.edu>
+	<476463F9.2050902@s5r6.in-berlin.de>
+	<1197778578.27414.63.camel@pisces.mit.edu>
+	<47652316.1090905@s5r6.in-berlin.de>
+	<1197825693.27414.71.camel@pisces.mit.edu>
+	<47656CAA.4020804@s5r6.in-berlin.de>
+	<1197835464.27414.100.camel@pisces.mit.edu>
+	<59ad55d30712171231j174a1635q7647ab832a87ce38@mail.gmail.com>
+Date: Mon, 17 Dec 2007 15:44:00 -0500
+Message-Id: <1197924240.27127.22.camel@aries.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-T24gRGVjIDE3LCAyMDA3IDM6MTkgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
-Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDE1OjA0IC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
-d3JvdGU6Cj4gPiBSaWdodCwgb25lIG9mIHRoZSBpb2N0bCBpbnRlcmZhY2UgY2hhbmdlcyB3ZSBu
-ZWVkIHRvIG1ha2UgdG8gbWFrZSB0aGUKPiA+IGZhbGxiYWNrIHdvcmsgcmlnaHQgaXMgcmVxdWly
-ZSB1c2Vyc3BhY2UgdG8gcHJvdmlkZSB0aGUgbWF4IHBhY2tldAo+ID4gc2l6ZSB3aGVuIGl0IHF1
-ZXVlcyB1cCBpc28gcmVjZWl2ZSBkZXNjcmlwdG9ycy4KPiA+Cj4KPiBBZnRlciBsb29raW5nIGF0
-IGZpcmV3aXJlLWNkZXYuaCwgSSBkZWNpZGVkIHRoYXQgd2UgZG9uJ3QgYWN0dWFsbHkgaGF2ZQo+
-IHRvIGNoYW5nZSB0aGUgQVBJIC0tIHdlIGNhbiBqdXN0IGVuZm9yY2UgdGhlIHNlbWFudGljcyB0
-aGF0IG1vc3QgcGVvcGxlCj4gd2VyZSBhc3N1bWluZyBhbHJlYWR5Ogo+Cj4gRWFjaCBzdHJ1Y3Qg
-ZndfY2Rldl9pc29fcGFja2V0IGNvcnJlc3BvbmRzIHRvIGV4YWN0bHkgb25lIGlzbyBwYWNrZXQu
-Cj4KPiBUaGF0IHdheSwgdGhlIHBheWxvYWQgbGVuZ3RoIGRldGVybWluZWQgYnkgRldfQ0RFVl9J
-U09fUEFZTE9BRF9MRU5HVEgKPiBkZXRlcm1pbmVzIHRoZSBwYWNrZXQgc2l6ZS4KPgo+IFNlZSBt
-eSBwYXRjaCB0byB0aGUgZG9jdW1lbnRhdGlvbiBmb3Igc3VnZ2VzdGVkIGltcHJvdmVtZW50cyB0
-aGF0IHdvdWxkCj4gbmFpbCB0aGlzIGRvd24uCgpSaWdodCwgYnV0IHRoYXQgd291bGQgZWZmZWN0
-aXZlbHkgbWFrZSBpdCBwYWNrZXQtcGVyLWJ1ZmZlciBhbmQKcHJldmVudCBJRUM2MTg4MyBiYXNl
-ZCBzdHJlYW1pbmcgZnJvbSBldmVyIGJlaW5nIHplcm8tY29weS4KCj4gPiA+IFNpbmNlIGR2Z3Jh
-YiB3b3JrcywgSSBpbWFnaW5lIHRoYXQgdGhlIGp1anUgY29kZSByZWxpZXMgb24KPiA+ID4gdGhl
-IGFzc3VtcHRpb24gdGhhdCB1c2Vyc3BhY2Ugc3VwcGxpZXMgZXhhY3RseSBvbmUgZGVzY3JpcHRv
-ciBwZXIKPiA+ID4gcGFja2V0LCBhbmQgaXQgZGVkdWNlcyB0aGUgcGFja2V0IHNpemUgZnJvbSB0
-aGlzLiAgSG93ZXZlciwgd2l0aAo+ID4gPiBsaWJkYzEzOTQgdGhpcyBpcyBub3QgdGhlIGNhc2Us
-IGFuZCB0aHVzIGl0IGZhaWxzLgo+ID4KPiA+IEh1aCwgd2hlbiBJIHdyb3RlIHRoZSBsaWJkYzEz
-OTQganVqdSBiYWNrZW5kLCB0aGUgYmFja2VuZCB3YXMganVzdAo+ID4gcmVxdWlyZWQgdG8gc2V0
-dXAgRE1BIGZvciBhIGZpeGVkIGxpc3Qgb2YgcGFja2V0cyBhbGwgb2YgdGhlIHNhbWUKPiA+IHNp
-emUuICBXaGljaCB3b3JrcyBmb3IgZHVhbGJ1ZmZlciBhbmQgZm9yIHN3IGZhbGxiYWNrLiAgSGFz
-IHRoaXMKPiA+IGNoYW5nZWQ/Cj4gPgo+Cj4gVGhlIHdheSB5b3Ugc2V0IGl0IHVwIHdhcyBzdWNo
-IHRoYXQgdGhlcmUgYXJlIDggcGFja2V0cyBwZXIgc3RydWN0Cj4gZndfY2Rldl9pc29fcGFja2V0
-LiAgVGhhdCBkb2Vzbid0IHdvcmsgd2l0aCB0aGUgbmV3IHBhY2tldC1wZXItYnVmZmVyCj4gc3Vw
-cG9ydC4KClRydWUsIGJ1dCBpdCBjYW4gYmUgbWFkZSB0byB3b3JrLiAgbGliZGMxMzk0IGRvZXNu
-J3QgbmVlZCB0byB1c2UgOApwYWNrZXRzIHBlciBzdHJ1Y3QsIGZlZWwgZnJlZSB0byBjaGFuZ2Ug
-dGhhdC4KClRoZSBwYXRjaCBmb3IgT0hDSSAxLjAgc3VwcG9ydCB3YXMgdGFyZ2V0ZWQgbWFpbmx5
-IHRvd2FyZHMgbGlicmF3MTM5NAppc28gY29tcGF0aWJpbGl0eSwgd2l0aCBhIGNvdXBsZSBvZiBl
-bmhhbmNlbWVudHMgcGxhbm5lZC4gIFdlIHNob3VsZApoYXZlIG91dGxpbmVkIHRob3NlIGluIHRo
-ZSBwYXRjaCBiZXR0ZXIsIHNvcnJ5LiAgV2hhdCBJIHdhbnQgdG8gZG8gaXMKdG8gMSkga2VlcCB0
-aGUgaXNvIGhlYWRlcnMgYXJvdW5kIGFuZCBwYXNzIHRoZW0gdG8gdXNlcnNwYWNlIHRvbwoocmln
-aHQgbm93IHdlIGRpc2NhcmQgdGhlbSwgbm90IGdvb2QgZW5vdWdoIGZvciBmZmRhbyksIGFuZCAy
-KSByZXF1aXJlCnVzZXJzcGFjZSB0byBwcm92aWRlIHRoZSBtYXggcGF5bG9hZCBzaXplLCB3aGlj
-aCB3aWxsIGFsbG93IHRoZSBrZXJuZWwKdG8gc2V0IHVwIG11bHRpcGxlIHBhY2tldC1wZXItYnVm
-ZmVyIGRlc2NyaXB0b3JzIGZvciBhIHNpbmdsZQpmd19jZGV2X2lzb19wYWNrZXQuICBXaXRoIHRo
-YXQgaW4gcGxhY2UsIHRoZSBrZXJuZWwgY2FuIGVtdWxhdGUgdGhlCmR1YWwgYnVmZmVyIHNlbWF0
-aWNzIGVmZmljaWVudGx5OiAxKSBmaWd1cmUgb3V0IGhvdyBtYW55CnBhY2tldC1wZXItYnVmZmVy
-IGRlc2NyaXB0b3JzIHRvIHNldCB1cCAoaGVhZGVyIGJ1ZmZlciBzaXplIC8gZml4ZWQKaGVhZGVy
-IHNpemUpLCBhbGxvY2F0ZSB0aGF0IG1hbnkgZGVzY3JpcHRvcnMgYW5kIGFsbG9jYXRlIGV4dHJh
-CnBheWxvYWQgc3BhY2UgdG8gaG9sZCB3aGF0ZXZlciBwYWRkaW5nIHRoZSBwYWNrZXQtcGVyLWJ1
-ZmZlcgpkZXNjcmlwdG9ycyBtYXkgcmVxdWlyZSwgMykgYWZ0ZXIgdGhlIGRlc2NyaXB0b3JzIGNv
-bXBsZXRlLCBjb21wYWN0CnRoZSBwYXlsb2FkcyBhbmQgeW91J3JlIGRvbmUuCgo+ID4gTm8sIHdl
-IGNhbiBtYWtlIGl0IHdvcmsuICBKdXN0IHRvIHJlY2FwOiB0aGUgd2F5IGlzbyByZWNlaXZlIHdv
-cmsKPiA+IHRvZGF5IGlzIHRoYXQgdXNlcnNwYWNlIHByb3ZpZGVzIHRoZSBzaXplIG9mIHRoZSBm
-aXhlZCBoZWFkZXIgKGF0IGlzbwo+ID4gY29udGV4dCBjcmVhdGlvbiB0aW1lKSwgYW5kIGF0IHJl
-Y2VpdmUgcXVldWUgdGltZSBwcm92aWRlcyB0aGUgc2l6ZSBvZgo+ID4gdGhlIGhlYWRlcnMgdG8g
-cmVjZWl2ZSAobXVzdCBiZSBhIG11bHRpcGxlIG9mIHRoZSBoZWFkZXIgc2l6ZSkgdGhlCj4gPiBz
-aXplIG9mIHRoZSBwYXlsb2FkIHRvIHJlY2VpdmUgYW5kIGFuIGluZGV4IGludG8gdGhlIHBheWxv
-YWQgYnVmZmVyLgo+ID4gR2l2ZW4gdGhpcywgd2UgY2FuJ3QgcmVhbGx5IGZhbGwgYmFjayBpbnRl
-bGxpZ2VudGx5LCBidXQgaWYgd2UgYWRkIHRoZQo+ID4gbWF4aW11bSBwYXlsb2FkIHNpemUgKGF0
-IGNvbnRleHQgY3JlYXRpb24gdGltZSksIHdlIGNhbiBjYWxjdWxhdGUgaG93Cj4gPiBtYXkgcGFj
-a2V0LXBlci1idWZmZXIgZGVzY3JpcHRvcnMgd2Ugd2lsbCBuZWVkIGF0IG1vc3QgKHNpemVvZiBw
-YXlsb2FkCj4gPiAvIG1heCBwYXlsb2FkIHNpemUsIHJvdW5kZWQgdXApLCB3aGljaCBhbGxvd3Mg
-dXMgdG8gc2V0IHVwIGRlc2NyaXB0b3JzCj4gPiBqdXN0IGZpbmUgZm9yIHNvZnR3YXJlIGZhbGxi
-YWNrLgo+Cj4gVGhhdCdzIG1vc3RseSB0cnVlLCBleGNlcHQgdGhlcmUgaXMgYSBiYWQgY2FzZToK
-Pgo+IElmIGEgcmVjZWl2ZWQgcGFja2V0IGhhcyBzaXplIHNtYWxsZXIgZnJvbSB0aGUgc3BlY2lm
-aWVkIG1heCBwYWNrZXQKPiBzaXplLCBkdWFsLWJ1ZmZlciB3aWxsIGJlaGF2ZSBkaWZmZXJlbnRs
-eSBmcm9tIHBhY2tldC1wZXItYnVmZmVyLgo+IFNwZWNpZmljYWxseSwgZHVhbC1idWZmZXIgd2ls
-bCBjYXVzZSBmdXR1cmUgcGFja2V0cyB0byBmb2xsb3cKPiBpbW1lZGlhdGVseSBhZnRlciB0aGUg
-bGFzdCBieXRlIG9mIHRoZSAic2hvcnQiIHBhY2tldC4KPiBwYWNrZXQtcGVyLWJ1ZmZlciB3aWxs
-IGNhdXNlIHRoZSAic2hvcnQiIHBhY2tldCB0byBiZSBwYWRkZWQgd2l0aCBleHRyYQo+IGJ5dGVz
-IHRvIGJyaW5nIGl0IHVwIHRvIHRoZSBtYXggcGFja2V0IHNpemUuCgpObywgYSBkdWFsIGJ1ZmZl
-ciBkZXNjcmlwdG9yIGlzIGZpbmlzaGVkIHdoZW4gZWl0aGVyIDEpIHRoZSBwYXlsb2FkCmJ1ZmZl
-ciBpcyBmdWxsIG9yIDIpIHdoZW4gdGhlIGhlYWRlciBidWZmZXIgaXMgZnVsbC4gIFRodXMsIGlm
-IHlvdQpvbmx5IHByb3ZpZGUgYSBoZWFkZXIgYnVmZmVyIGJpZyBlbm91Z2ggdG8gaG9sZCBvbmUg
-aGVhZGVyLCBkdWFsCmJ1ZmZlciB3aWxsIHdvcmsgZXhhY3RseSBhcyBwYWNrZXQtcGVyLWJ1ZmZl
-cjogYWZ0ZXIgcmVjZWl2aW5nIG9uZQpwYWNrZXQsIHRoZSBkZXNjcmlwdG9yIGlzIGNvbXBsZXRl
-IGFuZCB0aGUgZG1hIGVuZ2luZSBtb3ZlcyBvbiB0aGUgdGhlCm5leHQgZGVzY3JpcHRvci4KCmNo
-ZWVycywKS3Jpc3RpYW4K
+On Mon, 2007-12-17 at 15:31 -0500, Kristian Høgsberg wrote:
+> > I do have a patch for this -- however, it's not pretty.  It requires us
+> > to parse the headers of every packet that goes by to get its length, and
+> > then predict where these "middle" descriptors are and selectively ignore
+> > the value of firstResCount and secondResCount there.
+> 
+> I have to agree that when I worked wrote the code and was knee deep in
+> the implementation, the dual buffer mode did seem somewhat
+> underspecified.  I hit the problem with spanning three buffers too,
+> but I think that we can work around it in a simpler way (I'd still
+> like to see your patch though).  What I'm thinking is that we can just
+> always set up iso descriptors of a fixed payload size, power of two,
+> less than a page size and aligned to that size.  That way, a buffer
+> will never cross a page boundary, and we can have at most 2
+> dualbuffers involved in one packet.  Unless of course the payload size
+> if bigger than a page, in which case we could fallback to
+> packet-per-buffer I guess.
+> 
+
+I suppose that would work, but since the user provides the payload
+buffer, what should we do if they don't provide a buffer that is already
+page-aligned?  If the start of the user's buffer is near the end of a
+page, we might be forced to use three descriptors for that first packet.
+
+-David
+
+
 
 
