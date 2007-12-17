@@ -1,7 +1,11 @@
-Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for
-	DMA descriptors
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30712171257ja85d962lf95ba7619ca9cdb5@mail.gmail.com>
+Message-ID: <59ad55d30712171257ja85d962lf95ba7619ca9cdb5@mail.gmail.com>
+Date: Mon, 17 Dec 2007 15:57:20 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for DMA
+	descriptors
+In-Reply-To: <1197923385.27127.17.camel@aries.csail.mit.edu>
+MIME-Version: 1.0
 References: <1197665906.27951.26.camel@aries.csail.mit.edu>
 	<476463F9.2050902@s5r6.in-berlin.de>
 	<1197778578.27414.63.camel@pisces.mit.edu>
@@ -11,61 +15,55 @@ References: <1197665906.27951.26.camel@aries.csail.mit.edu>
 	<1197834949.27414.92.camel@pisces.mit.edu>
 	<59ad55d30712171217k642f0ce3o99d20cf030d822ae@mail.gmail.com>
 	<1197923385.27127.17.camel@aries.csail.mit.edu>
-	<59ad55d30712171257ja85d962lf95ba7619ca9cdb5@mail.gmail.com>
-Date: Mon, 17 Dec 2007 16:50:05 -0500
-Message-Id: <1197928205.27127.38.camel@aries.csail.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+To: David Moore <dcm@mit.edu>
 Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-On Mon, 2007-12-17 at 15:57 -0500, Kristian Høgsberg wrote:
-> With dualbuffer we can eliminate the gaps entirely.  You can receive a
-> full mpeg2 frame without pading and all software needs to do is to
-> point the decoder at the dma buffer.  With packet-per-buffer, you have
-> to memcpy the payload chunks around to eliminate the gaps before you
-> have a valid mpeg2 frame.  You're right that with OHCI 1.0 we can't
-> achieve this, but a strong feature of the kernel ioctl api is that it
-> provides this feature regardless of whether or not the hardware
-> supports it.  So userspace can use it and it will work, and userspace
-> doesn't have to worry about multiple types of dma programs.  And when
-> we're running on OHCI1.0 hardware, we'll have to take a memcpy hit for
-> those cases, that would have to happen somewhere in the stack anyway.
-> Putting the fallback in the kernel makes the zero-copy api universally
-> available so that when you have the hardware to support it, it will
-> just work.
-> 
-
-Okay, I agree that it can all work assuming we allow this memcpy().  I
-was under the impression that we were avoiding memcpy at all costs.  Now
-that it's back on the table, I can understand doing it the way you
-suggest.
-
-That said, it won't _entirely_ eliminate the gaps because you will still
-have a payload gap between each call to FW_CDEV_IOC_QUEUE_ISO since the
-compaction will leave some padding left at the end of the buffer.
-
-I'm still a bit hesitant about the whole dual-buffer thing.  It could
-backfire for some users.  For example, if the application is just
-grabbing an mpeg2 stream and then writing it to disk immediately, the
-memcpy compaction will be wasted CPU, and may lead to dropped packets.
-Whereas if we promised no compaction, that same application would run
-faster.  Of course, in the case when the application was feeding the
-stream directly to a decoder, the trade-off would be opposite.  So
-there's no easy answer here.
-
-> That's the theory anyway, of course, the fallback case is just
-> starting to happen.  If we change libdc1394 to use only one
-> fw_cdev_iso_packet per iso packet, and there should be no significant
-> performance loss in doing so,
-
-Yes, I will make that fix to libdc1394 regardless of where we go from
-here.
-
--David
-
-
+T24gRGVjIDE3LCAyMDA3IDM6MjkgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
+Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDE1OjE3IC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
+d3JvdGU6Cj4gPiBTbyB0byBzdW0gdGhhdCB1cCwgeW91IGNhbiBvbmx5IGRvIHplcm8tY29weSBw
+YWNrZXQtcGVyLWJ1ZmZlciBETUEKPiA+IHdoZW4geW91IGtub3cgZXhhY3RseSBob3cgYmlnIHRo
+ZSBwYXlsb2FkcyB3aWxsIGJlLCBhbmQgb25seSBJSURDIGhhcwo+ID4gdGhhdCBwcm9wZXJ0eS4g
+IFdpdGggdGhlIGN1cnJlbnQgaW50ZXJmYWNlLCBkdiBjYXB0dXJlLCBGRkFETyBhbmQKPiA+IG1w
+ZWcyIGNhcHR1cmUgaGFzIGEgY2hhbmNlIG9mIGhpdHRpbmcgdGhlIGR1YWwgYnVmZmVyIHplcm8g
+Y29weSBwYXRoLAo+ID4gYW5kIGFzIEkgb3V0bGluZSBpbiBteSBvdGhlciBlbWFpbCwgd2UgY2Fu
+IG1ha2UgaXQgd29yayBldmVuIGZvciBPSENJCj4gPiAxLjAgc3cgZmFsbGJhY2suCj4gPgo+Cj4g
+SSB1bmRlcnN0YW5kIHRoYXQgdmFyaWFibGUtbGVuZ3RoIHBhY2tldHMgYXJlIGEgY29uY2Vybiwg
+YnV0Cj4gcGFja2V0LXBlci1idWZmZXIgc3RpbGwgaGFuZGxlcyB0aGVtIGluIGEgemVyby1jb3B5
+IGZhc2hpb24uCj4KPiBUaGUgYmVuZWZpdCBvZiBkdWFsLWJ1ZmZlciBmb3IgdGhlc2Ugc3RyZWFt
+cyBpcyB0aGF0IGl0IHdpbGwgcmVkdWNlIHRoZQo+IG51bWJlciBvZiBwYWRkaW5nIGdhcHMgYmV0
+d2VlbiBwYWNrZXRzLiAgSG93ZXZlciwgYW4gYXBwbGljYXRpb24gaGFzIHRvCj4gZXhwZWN0IHRo
+ZXNlIGdhcHMgYW55d2F5LCBzaW5jZSBvbmx5IGEgT0hDSSAxLjAgY29udHJvbGxlciBtYXkgYmUK
+PiBhdmFpbGFibGUuICBTbyB3aGF0IGFkdmFudGFnZSBkb2VzIGR1YWwtYnVmZmVyIHJlYWxseSBw
+cm92aWRlIGluIHRoaXMKPiBjYXNlPyAgQW5kIGhvdyBkbyB3ZSBwcm9wZXJseSBpbmZvcm0gdGhl
+IGFwcGxpY2F0aW9uIHdoZXRoZXIgdGhlc2UgZ2Fwcwo+IGV4aXN0IG9yIG5vdCBmb3IgYSBwYXJ0
+aWN1bGFyIHN0cmVhbSwgaW4gc3VjaCBhIHdheSB0aGF0IGRvZXNuJ3QgbWFrZQo+IHRoZSBpbnRl
+cmZhY2UgdG9vIGNvbmZ1c2luZyB0byB1c2U/CgpXaXRoIGR1YWxidWZmZXIgd2UgY2FuIGVsaW1p
+bmF0ZSB0aGUgZ2FwcyBlbnRpcmVseS4gIFlvdSBjYW4gcmVjZWl2ZSBhCmZ1bGwgbXBlZzIgZnJh
+bWUgd2l0aG91dCBwYWRpbmcgYW5kIGFsbCBzb2Z0d2FyZSBuZWVkcyB0byBkbyBpcyB0bwpwb2lu
+dCB0aGUgZGVjb2RlciBhdCB0aGUgZG1hIGJ1ZmZlci4gIFdpdGggcGFja2V0LXBlci1idWZmZXIs
+IHlvdSBoYXZlCnRvIG1lbWNweSB0aGUgcGF5bG9hZCBjaHVua3MgYXJvdW5kIHRvIGVsaW1pbmF0
+ZSB0aGUgZ2FwcyBiZWZvcmUgeW91CmhhdmUgYSB2YWxpZCBtcGVnMiBmcmFtZS4gIFlvdSdyZSBy
+aWdodCB0aGF0IHdpdGggT0hDSSAxLjAgd2UgY2FuJ3QKYWNoaWV2ZSB0aGlzLCBidXQgYSBzdHJv
+bmcgZmVhdHVyZSBvZiB0aGUga2VybmVsIGlvY3RsIGFwaSBpcyB0aGF0IGl0CnByb3ZpZGVzIHRo
+aXMgZmVhdHVyZSByZWdhcmRsZXNzIG9mIHdoZXRoZXIgb3Igbm90IHRoZSBoYXJkd2FyZQpzdXBw
+b3J0cyBpdC4gIFNvIHVzZXJzcGFjZSBjYW4gdXNlIGl0IGFuZCBpdCB3aWxsIHdvcmssIGFuZCB1
+c2Vyc3BhY2UKZG9lc24ndCBoYXZlIHRvIHdvcnJ5IGFib3V0IG11bHRpcGxlIHR5cGVzIG9mIGRt
+YSBwcm9ncmFtcy4gIEFuZCB3aGVuCndlJ3JlIHJ1bm5pbmcgb24gT0hDSTEuMCBoYXJkd2FyZSwg
+d2UnbGwgaGF2ZSB0byB0YWtlIGEgbWVtY3B5IGhpdCBmb3IKdGhvc2UgY2FzZXMsIHRoYXQgd291
+bGQgaGF2ZSB0byBoYXBwZW4gc29tZXdoZXJlIGluIHRoZSBzdGFjayBhbnl3YXkuClB1dHRpbmcg
+dGhlIGZhbGxiYWNrIGluIHRoZSBrZXJuZWwgbWFrZXMgdGhlIHplcm8tY29weSBhcGkgdW5pdmVy
+c2FsbHkKYXZhaWxhYmxlIHNvIHRoYXQgd2hlbiB5b3UgaGF2ZSB0aGUgaGFyZHdhcmUgdG8gc3Vw
+cG9ydCBpdCwgaXQgd2lsbApqdXN0IHdvcmsuCgpUaGF0J3MgdGhlIHRoZW9yeSBhbnl3YXksIG9m
+IGNvdXJzZSwgdGhlIGZhbGxiYWNrIGNhc2UgaXMganVzdApzdGFydGluZyB0byBoYXBwZW4uICBJ
+ZiB3ZSBjaGFuZ2UgbGliZGMxMzk0IHRvIHVzZSBvbmx5IG9uZQpmd19jZGV2X2lzb19wYWNrZXQg
+cGVyIGlzbyBwYWNrZXQsIGFuZCB0aGVyZSBzaG91bGQgYmUgbm8gc2lnbmlmaWNhbnQKcGVyZm9y
+bWFuY2UgbG9zcyBpbiBkb2luZyBzbywgdGhhdCBmYWxsYmFjayB3aWxsIHdvcmsgZm9yIGxpYmRj
+MTM5NApyaWdodCBub3csIGFuZCB3ZSBjYW4gY29udGludWUgZmxlc2hpbmcgb3V0IHRoZSBwYWNr
+ZXQtcGVyLWJ1ZmZlcgpmYWxsYmFjayB0byB3b3JrIGZvciB0aGUgbXVsdGlwbGUgcGFja2V0cyBw
+ZXIgZndfY2Rldl9pc29fcGFja2V0CnN0cnVjdCBjYXNlIHRvby4KCmNoZWVycywKS3Jpc3RpYW4K
 
 
