@@ -1,69 +1,32 @@
-Message-ID: <59ad55d30712172008j57ca21aat214dfbbf074c1425@mail.gmail.com>
-Date: Mon, 17 Dec 2007 23:08:23 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
-	DMA descriptors
-In-Reply-To: <1197945668.26107.12.camel@pisces.mit.edu>
-MIME-Version: 1.0
-References: <1197868123.4549.16.camel@pisces.mit.edu>
-	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
-	<1197933084.27127.49.camel@aries.csail.mit.edu>
-	<59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>
-	<1197941428.26107.6.camel@pisces.mit.edu>
-	<59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
-	<1197945668.26107.12.camel@pisces.mit.edu>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Date: Mon, 17 Dec 2007 19:03:54 -0800 (PST)
+Message-Id: <20071217.190354.200414687.davem@davemloft.net>
+Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <Pine.LNX.4.60.0712180255450.10484@mailgate.netunix.com>
+References: <47112797.7060003@s5r6.in-berlin.de>
+	<47670BDF.80409@s5r6.in-berlin.de>
+	<Pine.LNX.4.60.0712180255450.10484@mailgate.netunix.com>
+Mime-Version: 1.0
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: linux1394-devel@lists.sourceforge.net
+To: crn@netunix.com
+Cc: krh@bitplanet.net, gregkh@suse.de, linux-kernel@vger.kernel.org, stefanr@s5r6.in-berlin.de, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-T24gRGVjIDE3LCAyMDA3IDk6NDEgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
-Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDIxOjI3IC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
-d3JvdGU6Cj4gPiA+IEkgZ3Vlc3MgdGhhdCdzIGZpbmUgaWYgeW91IGNhbiBndWFyYW50ZWUgdGhh
-dCBhdF9jb250ZXh0X3F1ZXVlX3BhY2tldCgpCj4gPiA+IGlzIG5vdCBjYWxsZWQgZnJvbSBhIF9k
-aWZmZXJlbnRfIHRhc2tsZXQsIHN1Y2ggYXMgdGhlCj4gPiA+IGFyX2NvbnRleHRfdGFza2xldCwg
-c2luY2UgdHdvIGRpZmZlcmVudCB0YXNrbGV0cyBtaWdodCBiZSBydW5uaW5nCj4gPiA+IGNvbmN1
-cnJlbnRseSBvbiBkaWZmZXJlbnQgQ1BVcy4KPiA+ID4KPiA+ID4gSXMgdGhhdCBhIHNhZmUgYXNz
-dW1wdGlvbj8KPiA+Cj4gPiBJIGRvbid0IHRoaW5rIGl0IGhhcHBlbnMgaW4gdGhlIHN0YWNrIHRv
-ZGF5LCBidXQgSSB3b3VsZG4ndCBjYWxsIGl0IGEKPiA+IHNhZmUgYXNzdW1wdGlvbi4gIEhvd2V2
-ZXIsIGl0J3MgYWxzbyBub3QgYSBwcm9ibGVtLiBPbmUgdGFza2xldCBjYW4KPiA+IGRpc2FibGUg
-YW5vdGhlciwgdGhlcmUgaXMgbm8gImRlYWRseSBlbWJyYWNlIiB0eXBlIG9mIGRlYWQgbG9jayB3
-aGVyZQo+ID4gYm90aCB0YXNrbGV0cyB3YWl0IGZvciB0aGUgcmVzb3VyY2UgdGhlIG90aGVyIGhh
-cyBsb2NrZWQuICBPciBpcyB0aGVyZQo+ID4gYSBwcm9ibGVtIEknbSBub3Qgc2VlaW5nPwo+Cj4g
-SWYgYm90aCB0YXNrbGV0cyBhcmUgYWxyZWFkeSBpbiBwcm9ncmVzcyBhdCB0aGUgc2FtZSB0aW1l
-IG9uIGRpZmZlcmVudAo+IENQVXMgYW5kIHRoZW4gYm90aCB0YXNrbGV0cyBjYWxsIHRhc2tsZXRf
-ZGlzYWJsZSgpIC0tIGl0IHdvbid0IHN0b3AKPiBlaXRoZXIgdGFza2xldCBmcm9tIHByb2NlZWRp
-bmcgc2luY2UgdGhleSBhcmUgYWxyZWFkeSBydW5uaW5nLiAgVGhlbiwKPiB0aGUgbGlzdCBvcGVy
-YXRpb25zIG1pZ2h0IHRha2UgcGxhY2UgY29uY3VycmVudGx5IGFuZCBjb3JydXB0IGVhY2gKPiBv
-dGhlci4KCldlbGwsIHRhc2tsZXRfZGlzYWJsZSgpIHdhaXRzIGZvciB0aGUgdGFza2xldCB0byBm
-aW5pc2gsIGJ1dCB0aGF0CmRvZXNuJ3Qgc29sdmUgdGhlIHByb2JsZW0sIHRoYXQganVzdCBtZWFu
-cyB0aGF0IHRoZSB0YXNrbGV0cyAqY2FuKiBlbmQKdXAgYmxvY2tpbmcgb24gZWFjaCBvdGhlci4K
-Ck9LLCB0aGVuIEkgZ3Vlc3Mgd2Ugc2hvdWxkIGp1c3QgcmVxdWlyZSBjb250ZXh0X2dldF9kZXNj
-cmlwdG9ycygpIHRvCmFsd2F5cyBiZSBjYWxsZWQgdW5kZXIgdGhlIG9oY2ktPmxvY2sgc3BpbiBs
-b2NrLCBvciBhcyBpcyBjb21tb24sIG1ha2UKYSBfX2NvbnRleHRfZ2V0X2Rlc2NyaXB0b3JzKCkg
-dGhhdCByZXF1aXJlcyB0aGUgbG9jayB0byBiZSBoZWxkIGFuZAptYWtlIGNvbnRleHRfZ2V0X2Rl
-c2NyaXB0b3JzKCkgdGFrZSB0aGUgbG9jayBhbmQgY2FsbApfX2NvbnRleHRfZ2V0X2Rlc2NyaXB0
-b3JzKCkuIFRoaXMgZ2V0cyBhIGxpdHRsZSB0cmlja3kgc2luY2UKY29udGV4dF90YXNrbGV0KCkg
-bmVlZHMgdG8gaG9sZCB0aGUgbG9jaywgYnV0IG11c3QgcmVsZWFzZSBpdCBiZWZvcmUKY2FsbGlu
-ZyBvdXQgb2YgZnctb2hjaS5jIChlZyBwYWNrZXQtPmNhbGxiYWNrKCkgaW4gaGFuZGxlX2F0X3Bh
-Y2tldCkuCgpBbHRlcm5hdGl2ZWx5LCBpZiB3ZSB0aGluayBhYm91dCB0aGUgYmlnZ2VyIHBpY3R1
-cmUsIEkgZ3Vlc3MgdGhlcmUgaXMKYSBwYXR0ZXJuIGluIGhvdyB0aGUgZGlmZmVyZW50IGNvbnRl
-eHRzIGludGVyYWN0LiAgRWFjaCBvZiB0aGUgQVIsIElUCmFuZCBJUiBjb250ZXh0cyBpcyB0aGUg
-b25seSBvbmUgbWFuaXB1bGF0aW5nIGl0cyBxdWV1ZSBmcm9tIHRoZQp0YXNrbGV0LCBzbyB0aGVy
-ZSBpcyBuZXZlciBnb2luZyB0byBiZSBhIGRlYWQgbG9jayBpbnZvbHZpbmcgb25lIG9mCnRob3Nl
-LiBTbyB0aGUgb25seSBwcm9ibGVtIGNhc2UgaXMgaWYgd2UgcXVldWUgcGFja2V0cyBpbiB0aGUg
-QVQKcmVxdWVzdCBxdWV1ZSBmcm9tIHRoZSBBVCByZXNwb25zZSB0YXNrbGV0IG9yIHZpY2UgdmVy
-c2EuICBJIGRvbid0IHNlZQphIHZhbGlkIHVzZSBmb3IgdGhpcyB0aG91Z2gsIGV4Y2VwdCByZXNl
-bmRpbmcgYSBwYWNrZXQgaW4gY2FzZSBvZgp0cmFuc21pc3Npb24gZXJyb3IsIHdoaWNoIHlvdSBy
-ZWFsbHkgc2hvdWxkbid0IGRvIGZyb20gdGhlIHRhc2tsZXQuCllvdSB0eXBpY2FsbHkgb25seSBk
-byBhc3luYyB0cmFuc21pdCBpbiByZXNwb25zZSB0byBhbiBpbmNvbWluZyBwYWNrZXQKKEFSKSBv
-ciBhIGhpZ2hlciBsZXZlbCByZXF1ZXN0IGNvbWluZyBkb3duIChTQ1NJLCB1c2VyIHNwYWNlIG9y
-IHRoZQpsaWtlKS4KClNvIGp1c3QgdXNpbmcgdGFza2xldCBkaXNhYmxpbmcgc2hvdWxkIGJlIHNh
-ZmUgSSBndWVzcywgYnV0IG1heWJlIHdlCnNob3VsZCBhZGQgYSBjb3VwbGUgb2YgQlVHX09OKCkg
-aW4gdGhlIGNvZGUgdG8gbWFrZSBzdXJlIHRoZXNlCmFzc3VtcHRpb25zIGFyZW4ndCB2aW9sYXRl
-ZC4KCktyaXN0aWFuCg==
+From: Chris Newport <crn@netunix.com>
+Date: Tue, 18 Dec 2007 02:58:29 +0000 (GMT)
+
+> On Tue, 18 Dec 2007, Stefan Richter wrote:
+> 
+> > It's a 100% reproducible oops on Sparc (with FireWire controller) for
+> > 2.6.23 and 2.6.24 kernels, but not 2.6.22.  The reporter confirmed that
+> > the bug also happens
+> 
+> How do you achieve a sparc system with firewire ?
+> AFAIK there is no SBUS firewire card.
+
+He means sparc64, which have PCI firewire onboard many
+systems.
+
 
 
