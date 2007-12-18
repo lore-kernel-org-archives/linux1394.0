@@ -1,64 +1,69 @@
-Message-ID: <47678E34.9010502@joow.be>
-Date: Tue, 18 Dec 2007 10:09:08 +0100
-From: Pieter Palmers <pieterp@joow.be>
+Message-ID: <59ad55d30712172008j57ca21aat214dfbbf074c1425@mail.gmail.com>
+Date: Mon, 17 Dec 2007 23:08:23 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
+Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
+	DMA descriptors
+In-Reply-To: <1197945668.26107.12.camel@pisces.mit.edu>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-ohci: Dynamically allocate buffers for	DMA
-	descriptors
-References: <1197665906.27951.26.camel@aries.csail.mit.edu>	<476463F9.2050902@s5r6.in-berlin.de>	<1197778578.27414.63.camel@pisces.mit.edu>	<47652316.1090905@s5r6.in-berlin.de>	<1197825693.27414.71.camel@pisces.mit.edu>	<4765690D.50308@s5r6.in-berlin.de>	<1197834949.27414.92.camel@pisces.mit.edu>	<59ad55d30712171217k642f0ce3o99d20cf030d822ae@mail.gmail.com>	<1197923385.27127.17.camel@aries.csail.mit.edu>	<59ad55d30712171257ja85d962lf95ba7619ca9cdb5@mail.gmail.com>
-	<1197928205.27127.38.camel@aries.csail.mit.edu>
-In-Reply-To: <1197928205.27127.38.camel@aries.csail.mit.edu>
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 8bit
+References: <1197868123.4549.16.camel@pisces.mit.edu>
+	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
+	<1197933084.27127.49.camel@aries.csail.mit.edu>
+	<59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>
+	<1197941428.26107.6.camel@pisces.mit.edu>
+	<59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
+	<1197945668.26107.12.camel@pisces.mit.edu>
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: David Moore <dcm@mit.edu>
+Cc: linux1394-devel@lists.sourceforge.net
 
-David Moore wrote:
-> On Mon, 2007-12-17 at 15:57 -0500, Kristian Høgsberg wrote:
->> With dualbuffer we can eliminate the gaps entirely.  You can receive a
->> full mpeg2 frame without pading and all software needs to do is to
->> point the decoder at the dma buffer.  With packet-per-buffer, you have
->> to memcpy the payload chunks around to eliminate the gaps before you
->> have a valid mpeg2 frame.  You're right that with OHCI 1.0 we can't
->> achieve this, but a strong feature of the kernel ioctl api is that it
->> provides this feature regardless of whether or not the hardware
->> supports it.  So userspace can use it and it will work, and userspace
->> doesn't have to worry about multiple types of dma programs.  And when
->> we're running on OHCI1.0 hardware, we'll have to take a memcpy hit for
->> those cases, that would have to happen somewhere in the stack anyway.
->> Putting the fallback in the kernel makes the zero-copy api universally
->> available so that when you have the hardware to support it, it will
->> just work.
->>
-> 
-> Okay, I agree that it can all work assuming we allow this memcpy().  I
-> was under the impression that we were avoiding memcpy at all costs.  Now
-> that it's back on the table, I can understand doing it the way you
-> suggest.
-> 
-> That said, it won't _entirely_ eliminate the gaps because you will still
-> have a payload gap between each call to FW_CDEV_IOC_QUEUE_ISO since the
-> compaction will leave some padding left at the end of the buffer.
-> 
-> I'm still a bit hesitant about the whole dual-buffer thing.  It could
-> backfire for some users.  For example, if the application is just
-> grabbing an mpeg2 stream and then writing it to disk immediately, the
-> memcpy compaction will be wasted CPU, and may lead to dropped packets.
-> Whereas if we promised no compaction, that same application would run
-> faster.  Of course, in the case when the application was feeding the
-> stream directly to a decoder, the trade-off would be opposite.  So
-> there's no easy answer here.
-
-For AM824 (audio/midi) data, the existence of gaps doesn't have to be an 
-issue since we can skip them relatively easy. However, it's way more 
-efficient if they don't exists, since that allows for e.g. SSE based 
-demuxing/decoding. We have seen a significant performance improvement 
-with our SSE based routines.
-
-
-Greets,
-
-Pieter
-
+T24gRGVjIDE3LCAyMDA3IDk6NDEgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
+Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDIxOjI3IC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
+d3JvdGU6Cj4gPiA+IEkgZ3Vlc3MgdGhhdCdzIGZpbmUgaWYgeW91IGNhbiBndWFyYW50ZWUgdGhh
+dCBhdF9jb250ZXh0X3F1ZXVlX3BhY2tldCgpCj4gPiA+IGlzIG5vdCBjYWxsZWQgZnJvbSBhIF9k
+aWZmZXJlbnRfIHRhc2tsZXQsIHN1Y2ggYXMgdGhlCj4gPiA+IGFyX2NvbnRleHRfdGFza2xldCwg
+c2luY2UgdHdvIGRpZmZlcmVudCB0YXNrbGV0cyBtaWdodCBiZSBydW5uaW5nCj4gPiA+IGNvbmN1
+cnJlbnRseSBvbiBkaWZmZXJlbnQgQ1BVcy4KPiA+ID4KPiA+ID4gSXMgdGhhdCBhIHNhZmUgYXNz
+dW1wdGlvbj8KPiA+Cj4gPiBJIGRvbid0IHRoaW5rIGl0IGhhcHBlbnMgaW4gdGhlIHN0YWNrIHRv
+ZGF5LCBidXQgSSB3b3VsZG4ndCBjYWxsIGl0IGEKPiA+IHNhZmUgYXNzdW1wdGlvbi4gIEhvd2V2
+ZXIsIGl0J3MgYWxzbyBub3QgYSBwcm9ibGVtLiBPbmUgdGFza2xldCBjYW4KPiA+IGRpc2FibGUg
+YW5vdGhlciwgdGhlcmUgaXMgbm8gImRlYWRseSBlbWJyYWNlIiB0eXBlIG9mIGRlYWQgbG9jayB3
+aGVyZQo+ID4gYm90aCB0YXNrbGV0cyB3YWl0IGZvciB0aGUgcmVzb3VyY2UgdGhlIG90aGVyIGhh
+cyBsb2NrZWQuICBPciBpcyB0aGVyZQo+ID4gYSBwcm9ibGVtIEknbSBub3Qgc2VlaW5nPwo+Cj4g
+SWYgYm90aCB0YXNrbGV0cyBhcmUgYWxyZWFkeSBpbiBwcm9ncmVzcyBhdCB0aGUgc2FtZSB0aW1l
+IG9uIGRpZmZlcmVudAo+IENQVXMgYW5kIHRoZW4gYm90aCB0YXNrbGV0cyBjYWxsIHRhc2tsZXRf
+ZGlzYWJsZSgpIC0tIGl0IHdvbid0IHN0b3AKPiBlaXRoZXIgdGFza2xldCBmcm9tIHByb2NlZWRp
+bmcgc2luY2UgdGhleSBhcmUgYWxyZWFkeSBydW5uaW5nLiAgVGhlbiwKPiB0aGUgbGlzdCBvcGVy
+YXRpb25zIG1pZ2h0IHRha2UgcGxhY2UgY29uY3VycmVudGx5IGFuZCBjb3JydXB0IGVhY2gKPiBv
+dGhlci4KCldlbGwsIHRhc2tsZXRfZGlzYWJsZSgpIHdhaXRzIGZvciB0aGUgdGFza2xldCB0byBm
+aW5pc2gsIGJ1dCB0aGF0CmRvZXNuJ3Qgc29sdmUgdGhlIHByb2JsZW0sIHRoYXQganVzdCBtZWFu
+cyB0aGF0IHRoZSB0YXNrbGV0cyAqY2FuKiBlbmQKdXAgYmxvY2tpbmcgb24gZWFjaCBvdGhlci4K
+Ck9LLCB0aGVuIEkgZ3Vlc3Mgd2Ugc2hvdWxkIGp1c3QgcmVxdWlyZSBjb250ZXh0X2dldF9kZXNj
+cmlwdG9ycygpIHRvCmFsd2F5cyBiZSBjYWxsZWQgdW5kZXIgdGhlIG9oY2ktPmxvY2sgc3BpbiBs
+b2NrLCBvciBhcyBpcyBjb21tb24sIG1ha2UKYSBfX2NvbnRleHRfZ2V0X2Rlc2NyaXB0b3JzKCkg
+dGhhdCByZXF1aXJlcyB0aGUgbG9jayB0byBiZSBoZWxkIGFuZAptYWtlIGNvbnRleHRfZ2V0X2Rl
+c2NyaXB0b3JzKCkgdGFrZSB0aGUgbG9jayBhbmQgY2FsbApfX2NvbnRleHRfZ2V0X2Rlc2NyaXB0
+b3JzKCkuIFRoaXMgZ2V0cyBhIGxpdHRsZSB0cmlja3kgc2luY2UKY29udGV4dF90YXNrbGV0KCkg
+bmVlZHMgdG8gaG9sZCB0aGUgbG9jaywgYnV0IG11c3QgcmVsZWFzZSBpdCBiZWZvcmUKY2FsbGlu
+ZyBvdXQgb2YgZnctb2hjaS5jIChlZyBwYWNrZXQtPmNhbGxiYWNrKCkgaW4gaGFuZGxlX2F0X3Bh
+Y2tldCkuCgpBbHRlcm5hdGl2ZWx5LCBpZiB3ZSB0aGluayBhYm91dCB0aGUgYmlnZ2VyIHBpY3R1
+cmUsIEkgZ3Vlc3MgdGhlcmUgaXMKYSBwYXR0ZXJuIGluIGhvdyB0aGUgZGlmZmVyZW50IGNvbnRl
+eHRzIGludGVyYWN0LiAgRWFjaCBvZiB0aGUgQVIsIElUCmFuZCBJUiBjb250ZXh0cyBpcyB0aGUg
+b25seSBvbmUgbWFuaXB1bGF0aW5nIGl0cyBxdWV1ZSBmcm9tIHRoZQp0YXNrbGV0LCBzbyB0aGVy
+ZSBpcyBuZXZlciBnb2luZyB0byBiZSBhIGRlYWQgbG9jayBpbnZvbHZpbmcgb25lIG9mCnRob3Nl
+LiBTbyB0aGUgb25seSBwcm9ibGVtIGNhc2UgaXMgaWYgd2UgcXVldWUgcGFja2V0cyBpbiB0aGUg
+QVQKcmVxdWVzdCBxdWV1ZSBmcm9tIHRoZSBBVCByZXNwb25zZSB0YXNrbGV0IG9yIHZpY2UgdmVy
+c2EuICBJIGRvbid0IHNlZQphIHZhbGlkIHVzZSBmb3IgdGhpcyB0aG91Z2gsIGV4Y2VwdCByZXNl
+bmRpbmcgYSBwYWNrZXQgaW4gY2FzZSBvZgp0cmFuc21pc3Npb24gZXJyb3IsIHdoaWNoIHlvdSBy
+ZWFsbHkgc2hvdWxkbid0IGRvIGZyb20gdGhlIHRhc2tsZXQuCllvdSB0eXBpY2FsbHkgb25seSBk
+byBhc3luYyB0cmFuc21pdCBpbiByZXNwb25zZSB0byBhbiBpbmNvbWluZyBwYWNrZXQKKEFSKSBv
+ciBhIGhpZ2hlciBsZXZlbCByZXF1ZXN0IGNvbWluZyBkb3duIChTQ1NJLCB1c2VyIHNwYWNlIG9y
+IHRoZQpsaWtlKS4KClNvIGp1c3QgdXNpbmcgdGFza2xldCBkaXNhYmxpbmcgc2hvdWxkIGJlIHNh
+ZmUgSSBndWVzcywgYnV0IG1heWJlIHdlCnNob3VsZCBhZGQgYSBjb3VwbGUgb2YgQlVHX09OKCkg
+aW4gdGhlIGNvZGUgdG8gbWFrZSBzdXJlIHRoZXNlCmFzc3VtcHRpb25zIGFyZW4ndCB2aW9sYXRl
+ZC4KCktyaXN0aWFuCg==
 
 
