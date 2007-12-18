@@ -1,28 +1,43 @@
-Date: Tue, 18 Dec 2007 02:58:29 +0000 (GMT)
-From: Chris Newport <crn@netunix.com>
-Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
-In-Reply-To: <47670BDF.80409@s5r6.in-berlin.de>
-Message-ID: <Pine.LNX.4.60.0712180255450.10484@mailgate.netunix.com>
-References: <bug-9160-4803@http.bugzilla.kernel.org/>
-	<47112797.7060003@s5r6.in-berlin.de>
-	<47670BDF.80409@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII; format=flowed
+Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
+	DMA descriptors
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
+References: <1197868123.4549.16.camel@pisces.mit.edu>
+	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
+	<1197933084.27127.49.camel@aries.csail.mit.edu>
+	<59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>
+	<1197941428.26107.6.camel@pisces.mit.edu>
+	<59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
+Date: Mon, 17 Dec 2007 21:41:08 -0500
+Message-Id: <1197945668.26107.12.camel@pisces.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, Greg Kroah-Hartman <gregkh@suse.de>, linux-kernel@vger.kernel.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, "David S. Miller" <davem@davemloft.net>
+To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 18 Dec 2007, Stefan Richter wrote:
+On Mon, 2007-12-17 at 21:27 -0500, Kristian Høgsberg wrote:
+> > I guess that's fine if you can guarantee that at_context_queue_packet()
+> > is not called from a _different_ tasklet, such as the
+> > ar_context_tasklet, since two different tasklets might be running
+> > concurrently on different CPUs.
+> >
+> > Is that a safe assumption?
+> 
+> I don't think it happens in the stack today, but I wouldn't call it a
+> safe assumption.  However, it's also not a problem. One tasklet can
+> disable another, there is no "deadly embrace" type of dead lock where
+> both tasklets wait for the resource the other has locked.  Or is there
+> a problem I'm not seeing?
 
-> It's a 100% reproducible oops on Sparc (with FireWire controller) for
-> 2.6.23 and 2.6.24 kernels, but not 2.6.22.  The reporter confirmed that
-> the bug also happens
+If both tasklets are already in progress at the same time on different
+CPUs and then both tasklets call tasklet_disable() -- it won't stop
+either tasklet from proceeding since they are already running.  Then,
+the list operations might take place concurrently and corrupt each
+other.
 
-How do you achieve a sparc system with firewire ?
-AFAIK there is no SBUS firewire card.
-
-Only sparc64 and some rare javastations have PCI slots.
+-David
 
 
 
