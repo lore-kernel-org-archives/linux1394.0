@@ -1,5 +1,5 @@
-Date: Tue, 18 Dec 2007 14:30:26 -0800 (PST)
-Message-Id: <20071218.143026.78772130.davem@davemloft.net>
+Date: Tue, 18 Dec 2007 14:29:56 -0800 (PST)
+Message-Id: <20071218.142956.26529678.davem@davemloft.net>
 Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
 From: David Miller <davem@davemloft.net>
 In-Reply-To: <4767A323.7090205@s5r6.in-berlin.de>
@@ -16,12 +16,12 @@ Cc: sparclinux@vger.kernel.org, krh@bitplanet.net, gregkh@suse.de, linux1394-dev
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Date: Tue, 18 Dec 2007 11:38:27 +0100
 
->   - There has been no other report of this kind for any other
->     architecture yet.  I would expect e.g. the PPC64 folks to report
->     bugs in our dma mappings eventually.
+> Also note:
+>   - The very same code did not oops at this point in 2.6.22.  It only
+>     started doing so in 2.6.23.
 
-Irrelevant fact, powerpc handles it's dev_archdata differently
-from sparc64.
+2.6.23 is when the sparc64 IOMMU code started relying upon
+the dev_archdata bits being correct.
 
 
 
