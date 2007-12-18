@@ -1,44 +1,52 @@
+Message-ID: <59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
+Date: Mon, 17 Dec 2007 21:27:32 -0500
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
 	DMA descriptors
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
+In-Reply-To: <1197941428.26107.6.camel@pisces.mit.edu>
+MIME-Version: 1.0
 References: <1197868123.4549.16.camel@pisces.mit.edu>
 	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>
 	<1197933084.27127.49.camel@aries.csail.mit.edu>
 	<59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>
 	<1197941428.26107.6.camel@pisces.mit.edu>
-	<59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>
-Date: Mon, 17 Dec 2007 21:41:08 -0500
-Message-Id: <1197945668.26107.12.camel@pisces.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
+To: David Moore <dcm@mit.edu>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, 2007-12-17 at 21:27 -0500, Kristian Høgsberg wrote:
-> > I guess that's fine if you can guarantee that at_context_queue_packet()
-> > is not called from a _different_ tasklet, such as the
-> > ar_context_tasklet, since two different tasklets might be running
-> > concurrently on different CPUs.
-> >
-> > Is that a safe assumption?
-> 
-> I don't think it happens in the stack today, but I wouldn't call it a
-> safe assumption.  However, it's also not a problem. One tasklet can
-> disable another, there is no "deadly embrace" type of dead lock where
-> both tasklets wait for the resource the other has locked.  Or is there
-> a problem I'm not seeing?
-
-If both tasklets are already in progress at the same time on different
-CPUs and then both tasklets call tasklet_disable() -- it won't stop
-either tasklet from proceeding since they are already running.  Then,
-the list operations might take place concurrently and corrupt each
-other.
-
--David
-
-
+T24gRGVjIDE3LCAyMDA3IDg6MzAgUE0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
+Cj4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDE4OjI5IC0wNTAwLCBLcmlzdGlhbiBIw7hnc2Jlcmcg
+d3JvdGU6Cj4gPiBPbiBEZWMgMTcsIDIwMDcgNjoxMSBQTSwgRGF2aWQgTW9vcmUgPGRjbUBtaXQu
+ZWR1PiB3cm90ZToKPiA+ID4gT24gTW9uLCAyMDA3LTEyLTE3IGF0IDE3OjQxIC0wNTAwLCBLcmlz
+dGlhbiBIw7hnc2Jlcmcgd3JvdGU6Cj4gPiA+ID4gT25lIG9mIHRoZSB0aGluZ3MgdGhhdCBnb3Qg
+b3V0IG9mIGhhbmQgd2l0aCB0aGUgb2xkIHN0YWNrIHdhcyB0aGUKPiA+ID4gPiBsb2NraW5nLiAg
+SW50cm9kdWNpbmcgbW9yZSBsb2NrcyBpcyBnb2luZyBkb3duIHRoYXQgcm9hZCBhbmQgSSByZWFs
+bHkKPiA+ID4gPiB3YW50IHRvIGtlZXAgdGhpbmdzIHNpbXBsZSBpbiBqdWp1LiAgSnVzdCB1c2Ug
+dGFza2xldF9kaXNhYmxlKCkgd2hlbgo+ID4gPiA+IHlvdSBidWlsZCB0aGUgcHJvZ3JhbXMgdG8g
+bG9jayBvdXQgdGhlIHRhc2tsZXQsIGFuZCBkb24ndCBkbyBhbnl0aGluZwo+ID4gPiA+IGluIHRo
+ZSB0YXNrbGV0Lgo+ID4gPgo+ID4gPiBUaGUgdHJvdWJsZSB3aXRoIHRoYXQgYXBwcm9hY2ggaXMg
+dGhhdCBhdF9jb250ZXh0X3F1ZXVlX3BhY2tldCgpIGlzCj4gPiA+IG9mdGVuIGNhbGxlZCBmcm9t
+IGluc2lkZSBhIHRhc2tsZXQuICBhdF9jb250ZXh0X3F1ZXVlX3BhY2tldCBldmVudHVhbGx5Cj4g
+PiA+IGNhbGxzIGNvbnRleHRfZ2V0X2Rlc2NyaXB0b3JzKCkuICBBbnkgb3RoZXIgaWRlYXM/Cj4g
+Pgo+ID4gWW91IGNhbiBkaXNhYmxlIGEgdGFza2xldCBmcm9tIHdpdGhpbiB0aGUgdGFza2xldC4g
+IEFsbCBkaXNhYmxpbmcgZG9lcwo+ID4gaXMgcHJldmVudCBpdCBmcm9tIGJlaW5nIHJ1biBpZiBp
+dCdzIHNjaGVkdWxlZC4gIFNpbmNlIGEgdGFza2xldCBuZXZlcgo+ID4gcnVucyBtb3JlIHRoYW4g
+b25lIGF0IGEgdGltZSAoaS5lLiBvbmx5IGV2ZXIgb24gb25lIGNwdSksIGl0IGRvZXNuJ3QKPiA+
+IGhhdmUgYW55IGVmZmVjdCwgYXMgbG9uZyBhcyB0aGUgdGFza2xldCBpcyByZWVuYWJsZWQgYmVm
+b3JlIGxlYXZpbmcKPiA+IGl0Lgo+Cj4gSSBndWVzcyB0aGF0J3MgZmluZSBpZiB5b3UgY2FuIGd1
+YXJhbnRlZSB0aGF0IGF0X2NvbnRleHRfcXVldWVfcGFja2V0KCkKPiBpcyBub3QgY2FsbGVkIGZy
+b20gYSBfZGlmZmVyZW50XyB0YXNrbGV0LCBzdWNoIGFzIHRoZQo+IGFyX2NvbnRleHRfdGFza2xl
+dCwgc2luY2UgdHdvIGRpZmZlcmVudCB0YXNrbGV0cyBtaWdodCBiZSBydW5uaW5nCj4gY29uY3Vy
+cmVudGx5IG9uIGRpZmZlcmVudCBDUFVzLgo+Cj4gSXMgdGhhdCBhIHNhZmUgYXNzdW1wdGlvbj8K
+CkkgZG9uJ3QgdGhpbmsgaXQgaGFwcGVucyBpbiB0aGUgc3RhY2sgdG9kYXksIGJ1dCBJIHdvdWxk
+bid0IGNhbGwgaXQgYQpzYWZlIGFzc3VtcHRpb24uICBIb3dldmVyLCBpdCdzIGFsc28gbm90IGEg
+cHJvYmxlbS4gT25lIHRhc2tsZXQgY2FuCmRpc2FibGUgYW5vdGhlciwgdGhlcmUgaXMgbm8gImRl
+YWRseSBlbWJyYWNlIiB0eXBlIG9mIGRlYWQgbG9jayB3aGVyZQpib3RoIHRhc2tsZXRzIHdhaXQg
+Zm9yIHRoZSByZXNvdXJjZSB0aGUgb3RoZXIgaGFzIGxvY2tlZC4gIE9yIGlzIHRoZXJlCmEgcHJv
+YmxlbSBJJ20gbm90IHNlZWluZz8KCmNoZWVycywKS3Jpc3RpYW4K
 
 
