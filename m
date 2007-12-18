@@ -1,82 +1,93 @@
-Message-ID: <4767C2CE.1060301@s5r6.in-berlin.de>
-Date: Tue, 18 Dec 2007 13:53:34 +0100
+Message-ID: <4767A323.7090205@s5r6.in-berlin.de>
+Date: Tue, 18 Dec 2007 11:38:27 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-ohci: v2 Dynamically allocate buffers for
-	DMA descriptors
-References: <1197868123.4549.16.camel@pisces.mit.edu>	<59ad55d30712171441ndcc0d40gcb391f1d98b1962d@mail.gmail.com>	<1197933084.27127.49.camel@aries.csail.mit.edu>	<59ad55d30712171529h1b12e56fp1846b9940bea230a@mail.gmail.com>	<1197941428.26107.6.camel@pisces.mit.edu>	<59ad55d30712171827t1534643dn13faf678f4399378@mail.gmail.com>	<1197945668.26107.12.camel@pisces.mit.edu>
-	<59ad55d30712172008j57ca21aat214dfbbf074c1425@mail.gmail.com>
-In-Reply-To: <59ad55d30712172008j57ca21aat214dfbbf074c1425@mail.gmail.com>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
+References: <bug-9160-4803@http.bugzilla.kernel.org/>	<47112797.7060003@s5r6.in-berlin.de>	<47670BDF.80409@s5r6.in-berlin.de>
+	<20071217.165032.41424988.davem@davemloft.net>
+In-Reply-To: <20071217.165032.41424988.davem@davemloft.net>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
-Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net
+To: David Miller <davem@davemloft.net>
+Cc: sparclinux@vger.kernel.org, krh@bitplanet.net, gregkh@suse.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Kristian Høgsberg wrote:
-> On Dec 17, 2007 9:41 PM, David Moore <dcm@mit.edu> wrote:
->> On Mon, 2007-12-17 at 21:27 -0500, Kristian Høgsberg wrote:
->> > > I guess that's fine if you can guarantee that at_context_queue_packet()
->> > > is not called from a _different_ tasklet, such as the
->> > > ar_context_tasklet, since two different tasklets might be running
->> > > concurrently on different CPUs.
->> > >
->> > > Is that a safe assumption?
->> >
->> > I don't think it happens in the stack today, but I wouldn't call it a
->> > safe assumption.
+[As pointed out elsewhere in the thread, this is indeed about sparc64,
+not sparc per se.]
 
-There are a few different OHCI interrupt event types per context, aren't
-there?  We would have to take care that all handlers which need to touch
-the buffer of a particular context are consolidated within one single
-tasklet.
-
->> > However, it's also not a problem. One tasklet can
->> > disable another, there is no "deadly embrace" type of dead lock where
->> > both tasklets wait for the resource the other has locked.  Or is there
->> > a problem I'm not seeing?
->>
->> If both tasklets are already in progress at the same time on different
->> CPUs and then both tasklets call tasklet_disable() -- it won't stop
->> either tasklet from proceeding since they are already running.  Then,
->> the list operations might take place concurrently and corrupt each
->> other.
+David Miller wrote:
+> From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Date: Tue, 18 Dec 2007 00:53:03 +0100
 > 
-> Well, tasklet_disable() waits for the tasklet to finish, but that
-> doesn't solve the problem, that just means that the tasklets *can* end
-> up blocking on each other.
+>> The fault happens due to dma_sync_single_for_device() which
+>> drivers/firewire/fw-ohci.c calls in ar_context_add_page() when still
+>> being in its pci_probe method.  I suspect that --- at least on Sparc and
+>> after 2.6.22 --- it is not possible anymore to use dma_sync_* before the
+>> pci_device's or device's probe was finished.
+>> 
+>> Would that be a bug in the Sparc platform code?  Or a bug in driver core
+>> code or in PCI code?  Or am I expected to refrain from dma_sync_* calls
+>> until after the probe returned?
 > 
-> OK, then I guess we should just require context_get_descriptors() to
-> always be called under the ohci->lock spin lock, or as is common, make
-> a __context_get_descriptors() that requires the lock to be held and
-> make context_get_descriptors() take the lock and call
-> __context_get_descriptors(). This gets a little tricky since
-> context_tasklet() needs to hold the lock, but must release it before
-> calling out of fw-ohci.c (eg packet->callback() in handle_at_packet).
+> The problem is likely what device struct you are passing to
+> dma_sync_single_for_device(), it has to be a real pci_dev or similar
+> that has it's dev_archdata properly initialized.
+> 
+> I bet dev_archdata in whatever "struct device" is being passed in has
+> a NULL iommu pointer or something like that.
+> 
+> Oh yeah, I see what you're doing, that won't work, please pass in
+> the correct device struct pointer.  Please pass in the &pci_dev->dev
+> not this ohci->card.device thing.
 
-IMO the per-context spinlock instance solution would be easier and safer
-than this.  These locks are highly specialized and would enclose only
-very small and simple critical sections, so the danger of deadlocks due
-to interaction with other locks is close to zero.
+No, the dev argument is alright.  We use it a few lines above in the
+same function in a call to dma_map_single().  The dev argument is IMO
+correctly obtained here:
 
-> Alternatively, if we think about the bigger picture, I guess there is
-> a pattern in how the different contexts interact.  Each of the AR, IT
-> and IR contexts is the only one manipulating its queue from the
-> tasklet, so there is never going to be a dead lock involving one of
-> those.
-...
+static int
+pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
+{
+	...
+	fw_card_initialize(&ohci->card, &ohci_driver, &dev->dev);
+	...
+}
 
-I agree, the contexts don't interfere with each other.
+void
+fw_card_initialize(struct fw_card *card, const struct fw_card_driver
+*driver, struct device *device)
+{
+	...
+	card->device = device;
+	...
+}
 
-But there is one other thing:
-  - A tasklet (hopefully just one tasklet) accesses the per-context
-    buffer,
-  - processes access them too, via ioctls.
+So, ohci->card.device is in fact &pci_dev->dev.
 
-We need to have mutual exclusion of the processes as well, wherever
-those could happen.  (Multiple threads playing with the same file
-descriptor -- bad idea but not impossible.)  Or does the kernel already
-take care of mutual exclusion of file_operations per file?
+Also note:
+  - The very same code did not oops at this point in 2.6.22.  It only
+    started doing so in 2.6.23.
+  - There has been no other report of this kind for any other
+    architecture yet.  I would expect e.g. the PPC64 folks to report
+    bugs in our dma mappings eventually.
+
+-----
+Two footnotes:
+
+  - Although the 2.6.22 firewire subsystem does not oops during the
+pci_probe like it does in 2.6.23 and 2.6.24, it does lock up sometime
+later during actual use.  However this is not surprising, as I found and
+fixed some portential DMA mapping issues in the fw-sbp2 highlevel driver
+sometime after 2.6.22.  But due to the pci_probe problem, the firewire
+subsystem doesn't get as far on sparc64 on 2.6.23 and 2.6.24.
+
+  - One thing which we do slightly wrong in ar_context_add_page() is that we
+1.) dma-map the buffer,
+2.) continue to write into the buffer from the CPU,
+3.) then sync it for the device.
+I let the reporter try a patch which inserted a
+dma_sync_single_for_cpu() right after the dma_map_single() in order to
+be clearly entitled to access the buffer by the CPU, but that didn't fix it.
+
 -- 
 Stefan Richter
 -=====-=-=== ==-- =--=-
