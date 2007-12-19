@@ -1,284 +1,222 @@
-Message-ID: <59ad55d30712191300l59e05f60w4ca1c69ce4033e12@mail.gmail.com>
-Date: Wed, 19 Dec 2007 16:00:24 -0500
-From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
-Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH] firewire: fw-ohci: v3 Dynamically allocate buffers for
-	DMA descriptors
-In-Reply-To: <1198048358.2797.10.camel@pisces.mit.edu>
-MIME-Version: 1.0
-References: <1198048358.2797.10.camel@pisces.mit.edu>
-Content-Type: text/plain; charset="UTF-8"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: [PATCH] firewire: fw-ohci: Bug fixes for packet-per-buffer support
+From: David Moore <dcm@MIT.EDU>
+Date: Wed, 19 Dec 2007 15:26:38 -0500
+Message-Id: <1198095998.2797.40.camel@pisces.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@mit.edu>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-T24gRGVjIDE5LCAyMDA3IDI6MTIgQU0sIERhdmlkIE1vb3JlIDxkY21AbWl0LmVkdT4gd3JvdGU6
-Cj4gVGhpcyBpcyB0aGUgdGhpcmQgdmVyc2lvbiBvZiBteSBwYXRjaCB0aGF0IHJlcGxhY2VzIGEg
-Zml4ZWQtbGVuZ3RoCj4gYnVmZmVyIGZvciBETUEgZGVzY3JpcHRvcnMgd2l0aCBhIGR5bmFtaWNh
-bGx5IGFsbG9jYXRlZCBsaW5rZWQtbGlzdCBvZgo+IGJ1ZmZlcnMuCj4KPiBUaGUgbG9ja2luZyBz
-dHJhdGVneSBoYXMgYmVlbiBjaGFuZ2VkIGFzIHN1Z2dlc3RlZCBieSBLcmlzdGlhbi4gIEluc3Rl
-YWQKPiBvZiB1c2luZyBhIHNwaW5fbG9ja19iaCgpLCBpdCBub3cgdXNlcyB0YXNrbGV0X2Rpc2Fi
-bGUoKSBkdXJpbmcgdGhlIERNQQo+IGRlc2NyaXB0b3IgZ2VuZXJhdGlvbiB0byBlbnN1cmUgdGhh
-dCBpdCBpcyBub3QgY29uY3VycmVudCB3aXRoIHRoZQo+IGNvbnRleHQncyB0YXNrbGV0LiAgVGhl
-cmUgaXMgYSBXQVJOX09OKCkgdG8gaW5mb3JtIHVzIGlmIHRoZSBETUEKPiBkZXNjcmlwdG9yIGdl
-bmVyYXRpb24gZnVuY3Rpb25zIGFyZSBldmVyIGNhbGxlZCBmcm9tIGEgdGFza2xldCwgd2hpY2gg
-aXMKPiBmb3JiaWRkZW4uICBBcyBTdGVmYW4gcmVtaW5kZWQgdXMsIHRoaXMgd29uJ3QgcHJldmVu
-dCB0d28gdXNlci1zcGFjZQo+IHRocmVhZHMgZnJvbSBjYXVzaW5nIGEgc2ltdWx0YW5lb3VzIGFj
-Y2Vzcy4gIEhvd2V2ZXIsIGZpeGluZyB0aGF0IGlzIGEKPiBsYXJnZXIgcHJvYmxlbSB0aGFuIGp1
-c3QgdGhpcyBwYXRjaCBiZWNhdXNlIG90aGVyIHBhcnRzIG9mIHRoZSBjb2RlCj4gYXNzdW1lIHVz
-ZXItc3BhY2Ugd29uJ3QgYmUgY29uY3VycmVudGx5IGFjY2Vzc2luZyB0aGUgc2FtZSBjb250ZXh0
-Cj4gcHJvZ3JhbS4KClZlcnkgbmljZS4gIE9uZSBsYXN0IHRoaW5nOiBub3cgdGhhdCB3ZSBkb24n
-dCBhbGxvdyBxdWV1ZWluZyBwYWNrZXRzCmZyb20gaW50ZXJydXB0IGNvbnRleHQsIHdlIGRvbid0
-IGhhdmUgdG8gYWxsb2NhdGUgdGhlIGRlc2NyaXB0b3IgcGFnZXMKR0ZQX0FUT01JQy4KClNpZ25l
-ZC1vZmYtYnk6IEtyaXN0aWFuIEjDuGdzYmVyZyA8a3JoQHJlZGhhdC5jb20+Cgo+IEFsc28sIHRo
-ZXJlIGFyZSBzb21lIG90aGVyIG1pbm9yIGltcHJvdmVtZW50cyBzdWdnZXN0ZWQgYnkgS3Jpc3Rp
-YW46Cj4gKiBBIGNoZWNrIHRvIG1ha2Ugc3VyZSBtZW1vcnkgYWxsb2NhdGlvbiBkb2Vzbid0IGdl
-dCBvdmVybHkgbGFyZ2UuCj4gKiBTdG9yZSB0aGUgc3RydWN0IGRlc2NyaXB0b3JfYnVmZmVyIGlu
-IHRoZSB0b3Agb2YgdGhlIERNQSBwYWdlLgo+Cj4gU2lnbmVkLW9mZi1ieTogRGF2aWQgTW9vcmUg
-PGRjbUBhY20ub3JnPgo+IC0tLQo+ICBkcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYyB8ICAyMTMg
-KysrKysrKysrKysrKysrKysrKysrKysrKysrKy0tLS0tLS0tLS0tLS0tLS0KPiAgMSBmaWxlcyBj
-aGFuZ2VkLCAxMzUgaW5zZXJ0aW9ucygrKSwgNzggZGVsZXRpb25zKC0pCj4KPiBkaWZmIC0tZ2l0
-IGEvZHJpdmVycy9maXJld2lyZS9mdy1vaGNpLmMgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2ku
-Ywo+IGluZGV4IDJkNDk4OTcuLjM3OGIxY2EgMTAwNjQ0Cj4gLS0tIGEvZHJpdmVycy9maXJld2ly
-ZS9mdy1vaGNpLmMKPiArKysgYi9kcml2ZXJzL2ZpcmV3aXJlL2Z3LW9oY2kuYwo+IEBAIC05OCwx
-NyArOTgsMzggQEAgc3RydWN0IGNvbnRleHQ7Cj4gIHR5cGVkZWYgaW50ICgqZGVzY3JpcHRvcl9j
-YWxsYmFja190KShzdHJ1Y3QgY29udGV4dCAqY3R4LAo+ICAgICAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICBzdHJ1Y3QgZGVzY3JpcHRvciAqZCwKPiAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgICAgc3RydWN0IGRlc2NyaXB0b3IgKmxhc3QpOwo+ICsKPiArLyogQSBi
-dWZmZXIgdGhhdCBjb250YWlucyBhIGJsb2NrIG9mIERNQS1hYmxlIGNvaGVyZW50IG1lbW9yeSB1
-c2VkIGZvcgo+ICsgKiBzdG9yaW5nIGEgcG9ydGlvbiBvZiBhIERNQSBkZXNjcmlwdG9yIHByb2dy
-YW0uICovCj4gK3N0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciB7Cj4gKyAgICAgICBzdHJ1Y3QgbGlz
-dF9oZWFkIGxpc3Q7Cj4gKyAgICAgICBkbWFfYWRkcl90IGJ1ZmZlcl9idXM7Cj4gKyAgICAgICBz
-aXplX3QgYnVmZmVyX3NpemU7Cj4gKyAgICAgICBzaXplX3QgdXNlZDsKPiArICAgICAgIHN0cnVj
-dCBkZXNjcmlwdG9yIGJ1ZmZlclswXSBfX2F0dHJpYnV0ZV9fKChhbGlnbmVkKDE2KSkpOwo+ICt9
-Owo+ICsKPiAgc3RydWN0IGNvbnRleHQgewo+ICAgICAgICAgc3RydWN0IGZ3X29oY2kgKm9oY2k7
-Cj4gICAgICAgICB1MzIgcmVnczsKPiArICAgICAgIGludCB0b3RhbF9hbGxvY2F0aW9uOwo+Cj4g
-LSAgICAgICBzdHJ1Y3QgZGVzY3JpcHRvciAqYnVmZmVyOwo+IC0gICAgICAgZG1hX2FkZHJfdCBi
-dWZmZXJfYnVzOwo+IC0gICAgICAgc2l6ZV90IGJ1ZmZlcl9zaXplOwo+IC0gICAgICAgc3RydWN0
-IGRlc2NyaXB0b3IgKmhlYWRfZGVzY3JpcHRvcjsKPiAtICAgICAgIHN0cnVjdCBkZXNjcmlwdG9y
-ICp0YWlsX2Rlc2NyaXB0b3I7Cj4gLSAgICAgICBzdHJ1Y3QgZGVzY3JpcHRvciAqdGFpbF9kZXNj
-cmlwdG9yX2xhc3Q7Cj4gLSAgICAgICBzdHJ1Y3QgZGVzY3JpcHRvciAqcHJldl9kZXNjcmlwdG9y
-Owo+ICsgICAgICAgLyogTGlzdCBvZiBwYWdlLXNpemVkIGJ1ZmZlcnMgZm9yIHN0b3JpbmcgRE1B
-IGRlc2NyaXB0b3JzLiAgSGVhZCBvZgo+ICsgICAgICAgICogbGlzdCBjb250YWlucyBidWZmZXJz
-IGluIHVzZSBhbmQgdGFpbCBvZiBsaXN0IGNvbnRhaW5zIGZyZWUKPiArICAgICAgICAqIGJ1ZmZl
-cnMuICovCj4gKyAgICAgICBzdHJ1Y3QgbGlzdF9oZWFkIGJ1ZmZlcl9saXN0Owo+ICsKPiArICAg
-ICAgIC8qIFBvaW50ZXIgdG8gYSBidWZmZXIgaW5zaWRlIGJ1ZmZlcl9saXN0IHRoYXQgY29udGFp
-bnMgdGhlIHRhaWwKPiArICAgICAgICAqIGVuZCBvZiB0aGUgY3VycmVudCBETUEgcHJvZ3JhbS4g
-Ki8KPiArICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciAqYnVmZmVyX3RhaWw7Cj4gKwo+
-ICsgICAgICAgLyogVGhlIGRlc2NyaXB0b3IgY29udGFpbmluZyB0aGUgYnJhbmNoIGFkZHJlc3Mg
-b2YgdGhlIGZpcnN0Cj4gKyAgICAgICAgKiBkZXNjcmlwdG9yIHRoYXQgaGFzIG5vdCB5ZXQgYmVl
-biBmaWxsZWQgYnkgdGhlIGRldmljZS4gKi8KPiArICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yICps
-YXN0Owo+ICsKPiArICAgICAgIC8qIFRoZSBsYXN0IGRlc2NyaXB0b3IgaW4gdGhlIERNQSBwcm9n
-cmFtLiAgSXQgY29udGFpbnMgdGhlIGJyYW5jaAo+ICsgICAgICAgICogYWRkcmVzcyB0aGF0IG11
-c3QgYmUgdXBkYXRlZCB1cG9uIGFwcGVuZGluZyBhIG5ldyBkZXNjcmlwdG9yLiAqLwo+ICsgICAg
-ICAgc3RydWN0IGRlc2NyaXB0b3IgKnByZXY7Cj4KPiAgICAgICAgIGRlc2NyaXB0b3JfY2FsbGJh
-Y2tfdCBjYWxsYmFjazsKPgo+IEBAIC0xOTcsOCArMjE4LDYgQEAgc3RhdGljIGlubGluZSBzdHJ1
-Y3QgZndfb2hjaSAqZndfb2hjaShzdHJ1Y3QgZndfY2FyZCAqY2FyZCkKPiAgI2RlZmluZSBTRUxG
-X0lEX0JVRl9TSVpFICAgICAgICAgICAgICAgMHg4MDAKPiAgI2RlZmluZSBPSENJX1RDT0RFX1BI
-WV9QQUNLRVQgICAgICAgICAgMHgwZQo+ICAjZGVmaW5lIE9IQ0lfVkVSU0lPTl8xXzEgICAgICAg
-ICAgICAgICAweDAxMDAxMAo+IC0jZGVmaW5lIElTT19CVUZGRVJfU0laRSAgICAgICAgICAgICAg
-ICAgICAgICAgICg2NCAqIDEwMjQpCj4gLSNkZWZpbmUgQVRfQlVGRkVSX1NJWkUgICAgICAgICAg
-ICAgICAgIDQwOTYKPgo+ICBzdGF0aWMgY2hhciBvaGNpX2RyaXZlcl9uYW1lW10gPSBLQlVJTERf
-TU9ETkFNRTsKPgo+IEBAIC00NTUsNzEgKzQ3NCwxMDAgQEAgZmluZF9icmFuY2hfZGVzY3JpcHRv
-cihzdHJ1Y3QgZGVzY3JpcHRvciAqZCwgaW50IHopCj4gIHN0YXRpYyB2b2lkIGNvbnRleHRfdGFz
-a2xldCh1bnNpZ25lZCBsb25nIGRhdGEpCj4gIHsKPiAgICAgICAgIHN0cnVjdCBjb250ZXh0ICpj
-dHggPSAoc3RydWN0IGNvbnRleHQgKikgZGF0YTsKPiAtICAgICAgIHN0cnVjdCBmd19vaGNpICpv
-aGNpID0gY3R4LT5vaGNpOwo+ICAgICAgICAgc3RydWN0IGRlc2NyaXB0b3IgKmQsICpsYXN0Owo+
-ICAgICAgICAgdTMyIGFkZHJlc3M7Cj4gICAgICAgICBpbnQgejsKPiArICAgICAgIHN0cnVjdCBk
-ZXNjcmlwdG9yX2J1ZmZlciAqZGVzYzsKPgo+IC0gICAgICAgZG1hX3N5bmNfc2luZ2xlX2Zvcl9j
-cHUob2hjaS0+Y2FyZC5kZXZpY2UsIGN0eC0+YnVmZmVyX2J1cywKPiAtICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgIGN0eC0+YnVmZmVyX3NpemUsIERNQV9UT19ERVZJQ0UpOwo+IC0KPiAt
-ICAgICAgIGQgICAgPSBjdHgtPnRhaWxfZGVzY3JpcHRvcjsKPiAtICAgICAgIGxhc3QgPSBjdHgt
-PnRhaWxfZGVzY3JpcHRvcl9sYXN0Owo+IC0KPiArICAgICAgIGRlc2MgPSBsaXN0X2VudHJ5KGN0
-eC0+YnVmZmVyX2xpc3QubmV4dCwKPiArICAgICAgICAgICAgICAgICAgICAgICBzdHJ1Y3QgZGVz
-Y3JpcHRvcl9idWZmZXIsIGxpc3QpOwo+ICsgICAgICAgbGFzdCA9IGN0eC0+bGFzdDsKPiAgICAg
-ICAgIHdoaWxlIChsYXN0LT5icmFuY2hfYWRkcmVzcyAhPSAwKSB7Cj4gKyAgICAgICAgICAgICAg
-IHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciAqb2xkX2Rlc2MgPSBkZXNjOwo+ICAgICAgICAgICAg
-ICAgICBhZGRyZXNzID0gbGUzMl90b19jcHUobGFzdC0+YnJhbmNoX2FkZHJlc3MpOwo+ICAgICAg
-ICAgICAgICAgICB6ID0gYWRkcmVzcyAmIDB4ZjsKPiAtICAgICAgICAgICAgICAgZCA9IGN0eC0+
-YnVmZmVyICsgKGFkZHJlc3MgLSBjdHgtPmJ1ZmZlcl9idXMpIC8gc2l6ZW9mKCpkKTsKPiArICAg
-ICAgICAgICAgICAgYWRkcmVzcyAmPSB+MHhmOwo+ICsKPiArICAgICAgICAgICAgICAgLyogSWYg
-dGhlIGJyYW5jaCBhZGRyZXNzIHBvaW50cyB0byBhIGJ1ZmZlciBvdXRzaWRlIG9mIHRoZQo+ICsg
-ICAgICAgICAgICAgICAgKiBjdXJyZW50IGJ1ZmZlciwgYWR2YW5jZSB0byB0aGUgbmV4dCBidWZm
-ZXIuICovCj4gKyAgICAgICAgICAgICAgIGlmIChhZGRyZXNzIDwgZGVzYy0+YnVmZmVyX2J1cyB8
-fAo+ICsgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYWRkcmVzcyA+PSBkZXNjLT5idWZm
-ZXJfYnVzICsgZGVzYy0+dXNlZCkKPiArICAgICAgICAgICAgICAgICAgICAgICBkZXNjID0gbGlz
-dF9lbnRyeShkZXNjLT5saXN0Lm5leHQsCj4gKyAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciwgbGlzdCk7Cj4gKyAgICAgICAgICAg
-ICAgIGQgPSBkZXNjLT5idWZmZXIgKyAoYWRkcmVzcyAtIGRlc2MtPmJ1ZmZlcl9idXMpIC8gc2l6
-ZW9mKCpkKTsKPiAgICAgICAgICAgICAgICAgbGFzdCA9IGZpbmRfYnJhbmNoX2Rlc2NyaXB0b3Io
-ZCwgeik7Cj4KPiAgICAgICAgICAgICAgICAgaWYgKCFjdHgtPmNhbGxiYWNrKGN0eCwgZCwgbGFz
-dCkpCj4gICAgICAgICAgICAgICAgICAgICAgICAgYnJlYWs7Cj4KPiAtICAgICAgICAgICAgICAg
-Y3R4LT50YWlsX2Rlc2NyaXB0b3IgICAgICA9IGQ7Cj4gLSAgICAgICAgICAgICAgIGN0eC0+dGFp
-bF9kZXNjcmlwdG9yX2xhc3QgPSBsYXN0Owo+ICsgICAgICAgICAgICAgICBpZiAob2xkX2Rlc2Mg
-IT0gZGVzYykgewo+ICsgICAgICAgICAgICAgICAgICAgICAgIC8qIElmIHdlJ3ZlIGFkdmFuY2Vk
-IHRvIHRoZSBuZXh0IGJ1ZmZlciwgbW92ZSB0aGUKPiArICAgICAgICAgICAgICAgICAgICAgICAg
-KiBwcmV2aW91cyBidWZmZXIgdG8gdGhlIGZyZWUgbGlzdC4gKi8KPiArICAgICAgICAgICAgICAg
-ICAgICAgICBvbGRfZGVzYy0+dXNlZCA9IDA7Cj4gKyAgICAgICAgICAgICAgICAgICAgICAgbGlz
-dF9tb3ZlX3RhaWwoJm9sZF9kZXNjLT5saXN0LCAmY3R4LT5idWZmZXJfbGlzdCk7Cj4gKyAgICAg
-ICAgICAgICAgIH0KPiArICAgICAgICAgICAgICAgY3R4LT5sYXN0ID0gbGFzdDsKPiAgICAgICAg
-IH0KPiAgfQo+Cj4gKy8qIEFsbG9jYXRlIGEgbmV3IGJ1ZmZlciBhbmQgYWRkIGl0IHRvIHRoZSBs
-aXN0IG9mIGZyZWUgYnVmZmVycyBmb3IgdGhpcwo+ICsgKiBjb250ZXh0LiAgTXVzdCBiZSBjYWxs
-ZWQgd2l0aCB0aGlzIGNvbnRleHQncyB0YXNrbGV0IGRpc2FibGVkLiAqLwo+ICtzdGF0aWMgaW50
-Cj4gK2NvbnRleHRfYWRkX2J1ZmZlcihzdHJ1Y3QgY29udGV4dCAqY3R4KQo+ICt7Cj4gKyAgICAg
-ICBzdHJ1Y3QgZGVzY3JpcHRvcl9idWZmZXIgKmRlc2M7Cj4gKyAgICAgICBkbWFfYWRkcl90IGJ1
-c19hZGRyOwo+ICsgICAgICAgaW50IG9mZnNldDsKPiArCj4gKyAgICAgICAvKiAxNk1CIG9mIGRl
-c2NyaXB0b3JzIHNob3VsZCBiZSBmYXIgbW9yZSB0aGFuIGVub3VnaCBmb3IgYW55IERNQQo+ICsg
-ICAgICAgICogcHJvZ3JhbS4gIFRoaXMgd2lsbCBjYXRjaCBydW4tYXdheSB1c2Vyc3BhY2Ugb3Ig
-RG9TIGF0dGFja3MuICovCj4gKyAgICAgICBpZiAoY3R4LT50b3RhbF9hbGxvY2F0aW9uID49IDE2
-KjEwMjQqMTAyNCkKPiArICAgICAgICAgICAgICAgcmV0dXJuIC1FTk9NRU07Cj4gKwo+ICsgICAg
-ICAgZGVzYyA9IGRtYV9hbGxvY19jb2hlcmVudChjdHgtPm9oY2ktPmNhcmQuZGV2aWNlLCBQQUdF
-X1NJWkUsCj4gKyAgICAgICAgICAgICAgICAgICAgICAgJmJ1c19hZGRyLCBHRlBfQVRPTUlDKTsK
-PiArICAgICAgIGlmICghZGVzYykKPiArICAgICAgICAgICAgICAgcmV0dXJuIC1FTk9NRU07Cj4g
-Kwo+ICsgICAgICAgb2Zmc2V0ID0gKHZvaWQgKikmZGVzYy0+YnVmZmVyIC0gKHZvaWQgKilkZXNj
-Owo+ICsgICAgICAgZGVzYy0+YnVmZmVyX3NpemUgPSBQQUdFX1NJWkUgLSBvZmZzZXQ7Cj4gKyAg
-ICAgICBkZXNjLT5idWZmZXJfYnVzID0gYnVzX2FkZHIgKyBvZmZzZXQ7Cj4gKyAgICAgICBkZXNj
-LT51c2VkID0gMDsKPiArCj4gKyAgICAgICBsaXN0X2FkZF90YWlsKCZkZXNjLT5saXN0LCAmY3R4
-LT5idWZmZXJfbGlzdCk7Cj4gKyAgICAgICBjdHgtPnRvdGFsX2FsbG9jYXRpb24gKz0gUEFHRV9T
-SVpFOwo+ICsgICAgICAgcmV0dXJuIDA7Cj4gK30KPiArCj4gIHN0YXRpYyBpbnQKPiAgY29udGV4
-dF9pbml0KHN0cnVjdCBjb250ZXh0ICpjdHgsIHN0cnVjdCBmd19vaGNpICpvaGNpLAo+IC0gICAg
-ICAgICAgICBzaXplX3QgYnVmZmVyX3NpemUsIHUzMiByZWdzLAo+IC0gICAgICAgICAgICBkZXNj
-cmlwdG9yX2NhbGxiYWNrX3QgY2FsbGJhY2spCj4gKyAgICAgICAgICAgIHUzMiByZWdzLCBkZXNj
-cmlwdG9yX2NhbGxiYWNrX3QgY2FsbGJhY2spCj4gIHsKPiAgICAgICAgIGN0eC0+b2hjaSA9IG9o
-Y2k7Cj4gICAgICAgICBjdHgtPnJlZ3MgPSByZWdzOwo+IC0gICAgICAgY3R4LT5idWZmZXJfc2l6
-ZSA9IGJ1ZmZlcl9zaXplOwo+IC0gICAgICAgY3R4LT5idWZmZXIgPSBrbWFsbG9jKGJ1ZmZlcl9z
-aXplLCBHRlBfS0VSTkVMKTsKPiAtICAgICAgIGlmIChjdHgtPmJ1ZmZlciA9PSBOVUxMKQo+ICsg
-ICAgICAgY3R4LT50b3RhbF9hbGxvY2F0aW9uID0gMDsKPiArCj4gKyAgICAgICBJTklUX0xJU1Rf
-SEVBRCgmY3R4LT5idWZmZXJfbGlzdCk7Cj4gKyAgICAgICBpZiAoY29udGV4dF9hZGRfYnVmZmVy
-KGN0eCkgPCAwKQo+ICAgICAgICAgICAgICAgICByZXR1cm4gLUVOT01FTTsKPgo+ICsgICAgICAg
-Y3R4LT5idWZmZXJfdGFpbCA9IGxpc3RfZW50cnkoY3R4LT5idWZmZXJfbGlzdC5uZXh0LAo+ICsg
-ICAgICAgICAgICAgICAgICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciwgbGlzdCk7Cj4g
-Kwo+ICAgICAgICAgdGFza2xldF9pbml0KCZjdHgtPnRhc2tsZXQsIGNvbnRleHRfdGFza2xldCwg
-KHVuc2lnbmVkIGxvbmcpY3R4KTsKPiAgICAgICAgIGN0eC0+Y2FsbGJhY2sgPSBjYWxsYmFjazsK
-Pgo+IC0gICAgICAgY3R4LT5idWZmZXJfYnVzID0KPiAtICAgICAgICAgICAgICAgZG1hX21hcF9z
-aW5nbGUob2hjaS0+Y2FyZC5kZXZpY2UsIGN0eC0+YnVmZmVyLAo+IC0gICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgICBidWZmZXJfc2l6ZSwgRE1BX1RPX0RFVklDRSk7Cj4gLSAgICAgICBpZiAo
-ZG1hX21hcHBpbmdfZXJyb3IoY3R4LT5idWZmZXJfYnVzKSkgewo+IC0gICAgICAgICAgICAgICBr
-ZnJlZShjdHgtPmJ1ZmZlcik7Cj4gLSAgICAgICAgICAgICAgIHJldHVybiAtRU5PTUVNOwo+IC0g
-ICAgICAgfQo+IC0KPiAtICAgICAgIGN0eC0+aGVhZF9kZXNjcmlwdG9yICAgICAgPSBjdHgtPmJ1
-ZmZlcjsKPiAtICAgICAgIGN0eC0+cHJldl9kZXNjcmlwdG9yICAgICAgPSBjdHgtPmJ1ZmZlcjsK
-PiAtICAgICAgIGN0eC0+dGFpbF9kZXNjcmlwdG9yICAgICAgPSBjdHgtPmJ1ZmZlcjsKPiAtICAg
-ICAgIGN0eC0+dGFpbF9kZXNjcmlwdG9yX2xhc3QgPSBjdHgtPmJ1ZmZlcjsKPiAtCj4gICAgICAg
-ICAvKgo+ICAgICAgICAgICogV2UgcHV0IGEgZHVtbXkgZGVzY3JpcHRvciBpbiB0aGUgYnVmZmVy
-IHRoYXQgaGFzIGEgTlVMTAo+ICAgICAgICAgICogYnJhbmNoIGFkZHJlc3MgYW5kIGxvb2tzIGxp
-a2UgaXQncyBiZWVuIHNlbnQuICBUaGF0IHdheSB3ZQo+IC0gICAgICAgICogaGF2ZSBhIGRlc2Ny
-aXB0b3IgdG8gYXBwZW5kIERNQSBwcm9ncmFtcyB0by4gIEFsc28sIHRoZQo+IC0gICAgICAgICog
-cmluZyBidWZmZXIgaW52YXJpYW50IGlzIHRoYXQgaXQgYWx3YXlzIGhhcyBhdCBsZWFzdCBvbmUK
-PiAtICAgICAgICAqIGVsZW1lbnQgc28gdGhhdCBoZWFkID09IHRhaWwgbWVhbnMgYnVmZmVyIGZ1
-bGwuCj4gKyAgICAgICAgKiBoYXZlIGEgZGVzY3JpcHRvciB0byBhcHBlbmQgRE1BIHByb2dyYW1z
-IHRvLgo+ICAgICAgICAgICovCj4gLQo+IC0gICAgICAgbWVtc2V0KGN0eC0+aGVhZF9kZXNjcmlw
-dG9yLCAwLCBzaXplb2YoKmN0eC0+aGVhZF9kZXNjcmlwdG9yKSk7Cj4gLSAgICAgICBjdHgtPmhl
-YWRfZGVzY3JpcHRvci0+Y29udHJvbCA9IGNwdV90b19sZTE2KERFU0NSSVBUT1JfT1VUUFVUX0xB
-U1QpOwo+IC0gICAgICAgY3R4LT5oZWFkX2Rlc2NyaXB0b3ItPnRyYW5zZmVyX3N0YXR1cyA9IGNw
-dV90b19sZTE2KDB4ODAxMSk7Cj4gLSAgICAgICBjdHgtPmhlYWRfZGVzY3JpcHRvcisrOwo+ICsg
-ICAgICAgbWVtc2V0KGN0eC0+YnVmZmVyX3RhaWwtPmJ1ZmZlciwgMCwgc2l6ZW9mKCpjdHgtPmJ1
-ZmZlcl90YWlsLT5idWZmZXIpKTsKPiArICAgICAgIGN0eC0+YnVmZmVyX3RhaWwtPmJ1ZmZlci0+
-Y29udHJvbCA9IGNwdV90b19sZTE2KERFU0NSSVBUT1JfT1VUUFVUX0xBU1QpOwo+ICsgICAgICAg
-Y3R4LT5idWZmZXJfdGFpbC0+YnVmZmVyLT50cmFuc2Zlcl9zdGF0dXMgPSBjcHVfdG9fbGUxNigw
-eDgwMTEpOwo+ICsgICAgICAgY3R4LT5idWZmZXJfdGFpbC0+dXNlZCArPSBzaXplb2YoKmN0eC0+
-YnVmZmVyX3RhaWwtPmJ1ZmZlcik7Cj4gKyAgICAgICBjdHgtPmxhc3QgPSBjdHgtPmJ1ZmZlcl90
-YWlsLT5idWZmZXI7Cj4gKyAgICAgICBjdHgtPnByZXYgPSBjdHgtPmJ1ZmZlcl90YWlsLT5idWZm
-ZXI7Cj4KPiAgICAgICAgIHJldHVybiAwOwo+ICB9Cj4gQEAgLTUyOCwzNiArNTc2LDQ4IEBAIHN0
-YXRpYyB2b2lkCj4gIGNvbnRleHRfcmVsZWFzZShzdHJ1Y3QgY29udGV4dCAqY3R4KQo+ICB7Cj4g
-ICAgICAgICBzdHJ1Y3QgZndfY2FyZCAqY2FyZCA9ICZjdHgtPm9oY2ktPmNhcmQ7Cj4gKyAgICAg
-ICBzdHJ1Y3QgZGVzY3JpcHRvcl9idWZmZXIgKmRlc2MsICp0bXA7Cj4KPiAtICAgICAgIGRtYV91
-bm1hcF9zaW5nbGUoY2FyZC0+ZGV2aWNlLCBjdHgtPmJ1ZmZlcl9idXMsCj4gLSAgICAgICAgICAg
-ICAgICAgICAgICAgIGN0eC0+YnVmZmVyX3NpemUsIERNQV9UT19ERVZJQ0UpOwo+IC0gICAgICAg
-a2ZyZWUoY3R4LT5idWZmZXIpOwo+ICsgICAgICAgbGlzdF9mb3JfZWFjaF9lbnRyeV9zYWZlKGRl
-c2MsIHRtcCwgJmN0eC0+YnVmZmVyX2xpc3QsIGxpc3QpCj4gKyAgICAgICAgICAgICAgIGRtYV9m
-cmVlX2NvaGVyZW50KGNhcmQtPmRldmljZSwgUEFHRV9TSVpFLCBkZXNjLAo+ICsgICAgICAgICAg
-ICAgICAgICAgICAgIGRlc2MtPmJ1ZmZlcl9idXMgLQo+ICsgICAgICAgICAgICAgICAgICAgICAg
-ICgodm9pZCAqKSZkZXNjLT5idWZmZXIgLSAodm9pZCAqKWRlc2MpKTsKPiAgfQo+Cj4gIHN0YXRp
-YyBzdHJ1Y3QgZGVzY3JpcHRvciAqCj4gIGNvbnRleHRfZ2V0X2Rlc2NyaXB0b3JzKHN0cnVjdCBj
-b250ZXh0ICpjdHgsIGludCB6LCBkbWFfYWRkcl90ICpkX2J1cykKPiAgewo+IC0gICAgICAgc3Ry
-dWN0IGRlc2NyaXB0b3IgKmQsICp0YWlsLCAqZW5kOwo+IC0KPiAtICAgICAgIGQgPSBjdHgtPmhl
-YWRfZGVzY3JpcHRvcjsKPiAtICAgICAgIHRhaWwgPSBjdHgtPnRhaWxfZGVzY3JpcHRvcjsKPiAt
-ICAgICAgIGVuZCA9IGN0eC0+YnVmZmVyICsgY3R4LT5idWZmZXJfc2l6ZSAvIHNpemVvZigqZCk7
-Cj4gLQo+IC0gICAgICAgaWYgKGQgKyB6IDw9IHRhaWwpIHsKPiAtICAgICAgICAgICAgICAgZ290
-byBoYXNfc3BhY2U7Cj4gLSAgICAgICB9IGVsc2UgaWYgKGQgPiB0YWlsICYmIGQgKyB6IDw9IGVu
-ZCkgewo+IC0gICAgICAgICAgICAgICBnb3RvIGhhc19zcGFjZTsKPiAtICAgICAgIH0gZWxzZSBp
-ZiAoZCA+IHRhaWwgJiYgY3R4LT5idWZmZXIgKyB6IDw9IHRhaWwpIHsKPiAtICAgICAgICAgICAg
-ICAgZCA9IGN0eC0+YnVmZmVyOwo+IC0gICAgICAgICAgICAgICBnb3RvIGhhc19zcGFjZTsKPiAt
-ICAgICAgIH0KPiArICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yICpkID0gTlVMTDsKPiArICAgICAg
-IHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZlciAqZGVzYyA9IGN0eC0+YnVmZmVyX3RhaWw7Cj4KPiAt
-ICAgICAgIHJldHVybiBOVUxMOwo+ICsgICAgICAgLyogRGVzY3JpcHRvcnMgY2Fubm90IGJlIHF1
-ZXVlZCB1cCBmcm9tIGFuIGludGVycnVwdCBjb250ZXh0Cj4gKyAgICAgICAgKiBiZWNhdXNlIG9m
-IGNvbmN1cnJlbmN5IGlzc3Vlcy4gKi8KPiArICAgICAgIFdBUk5fT04oaW5faW50ZXJydXB0KCkp
-Owo+Cj4gLSBoYXNfc3BhY2U6Cj4gLSAgICAgICBtZW1zZXQoZCwgMCwgeiAqIHNpemVvZigqZCkp
-Owo+IC0gICAgICAgKmRfYnVzID0gY3R4LT5idWZmZXJfYnVzICsgKGQgLSBjdHgtPmJ1ZmZlcikg
-KiBzaXplb2YoKmQpOwo+ICsgICAgICAgaWYgKHogKiBzaXplb2YoKmQpID4gZGVzYy0+YnVmZmVy
-X3NpemUpCj4gKyAgICAgICAgICAgICAgIHJldHVybiBOVUxMOwo+ICsKPiArICAgICAgIHRhc2ts
-ZXRfZGlzYWJsZSgmY3R4LT50YXNrbGV0KTsKPiArICAgICAgIGlmICh6ICogc2l6ZW9mKCpkKSA+
-IGRlc2MtPmJ1ZmZlcl9zaXplIC0gZGVzYy0+dXNlZCkgewo+ICsgICAgICAgICAgICAgICAvKiBO
-byByb29tIGZvciB0aGUgZGVzY3JpcHRvciBpbiB0aGlzIGJ1ZmZlciwgc28gYWR2YW5jZSB0byB0
-aGUKPiArICAgICAgICAgICAgICAgICogbmV4dCBvbmUuICovCj4gKwo+ICsgICAgICAgICAgICAg
-ICBpZiAoZGVzYy0+bGlzdC5uZXh0ID09ICZjdHgtPmJ1ZmZlcl9saXN0KSB7Cj4gKyAgICAgICAg
-ICAgICAgICAgICAgICAgLyogSWYgdGhlcmUgaXMgbm8gZnJlZSBidWZmZXIgbmV4dCBpbiB0aGUg
-bGlzdCwKPiArICAgICAgICAgICAgICAgICAgICAgICAgKiBhbGxvY2F0ZSBvbmUuICovCj4gKyAg
-ICAgICAgICAgICAgICAgICAgICAgaWYgKGNvbnRleHRfYWRkX2J1ZmZlcihjdHgpIDwgMCkKPiAr
-ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGdvdG8gb3V0Owo+ICsgICAgICAgICAgICAg
-ICB9Cj4gKyAgICAgICAgICAgICAgIGRlc2MgPSBsaXN0X2VudHJ5KGRlc2MtPmxpc3QubmV4dCwK
-PiArICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHN0cnVjdCBkZXNjcmlwdG9yX2J1ZmZl
-ciwgbGlzdCk7Cj4gKyAgICAgICAgICAgICAgIGN0eC0+YnVmZmVyX3RhaWwgPSBkZXNjOwo+ICsg
-ICAgICAgfQo+Cj4gKyAgICAgICBkID0gZGVzYy0+YnVmZmVyICsgZGVzYy0+dXNlZCAvIHNpemVv
-ZigqZCk7Cj4gKyAgICAgICBtZW1zZXQoZCwgMCwgeiAqIHNpemVvZigqZCkpOwo+ICsgICAgICAg
-KmRfYnVzID0gZGVzYy0+YnVmZmVyX2J1cyArIGRlc2MtPnVzZWQ7Cj4gK291dDoKPiArICAgICAg
-IHRhc2tsZXRfZW5hYmxlKCZjdHgtPnRhc2tsZXQpOwo+ICAgICAgICAgcmV0dXJuIGQ7Cj4gIH0K
-Pgo+IEBAIC01NjYsNyArNjI2LDcgQEAgc3RhdGljIHZvaWQgY29udGV4dF9ydW4oc3RydWN0IGNv
-bnRleHQgKmN0eCwgdTMyIGV4dHJhKQo+ICAgICAgICAgc3RydWN0IGZ3X29oY2kgKm9oY2kgPSBj
-dHgtPm9oY2k7Cj4KPiAgICAgICAgIHJlZ193cml0ZShvaGNpLCBDT01NQU5EX1BUUihjdHgtPnJl
-Z3MpLAo+IC0gICAgICAgICAgICAgICAgIGxlMzJfdG9fY3B1KGN0eC0+dGFpbF9kZXNjcmlwdG9y
-X2xhc3QtPmJyYW5jaF9hZGRyZXNzKSk7Cj4gKyAgICAgICAgICAgICAgICAgbGUzMl90b19jcHUo
-Y3R4LT5sYXN0LT5icmFuY2hfYWRkcmVzcykpOwo+ICAgICAgICAgcmVnX3dyaXRlKG9oY2ksIENP
-TlRST0xfQ0xFQVIoY3R4LT5yZWdzKSwgfjApOwo+ICAgICAgICAgcmVnX3dyaXRlKG9oY2ksIENP
-TlRST0xfU0VUKGN0eC0+cmVncyksIENPTlRFWFRfUlVOIHwgZXh0cmEpOwo+ICAgICAgICAgZmx1
-c2hfd3JpdGVzKG9oY2kpOwo+IEBAIC01NzYsMTUgKzYzNiwxMyBAQCBzdGF0aWMgdm9pZCBjb250
-ZXh0X2FwcGVuZChzdHJ1Y3QgY29udGV4dCAqY3R4LAo+ICAgICAgICAgICAgICAgICAgICAgICAg
-ICAgIHN0cnVjdCBkZXNjcmlwdG9yICpkLCBpbnQgeiwgaW50IGV4dHJhKQo+ICB7Cj4gICAgICAg
-ICBkbWFfYWRkcl90IGRfYnVzOwo+ICsgICAgICAgc3RydWN0IGRlc2NyaXB0b3JfYnVmZmVyICpk
-ZXNjID0gY3R4LT5idWZmZXJfdGFpbDsKPgo+IC0gICAgICAgZF9idXMgPSBjdHgtPmJ1ZmZlcl9i
-dXMgKyAoZCAtIGN0eC0+YnVmZmVyKSAqIHNpemVvZigqZCk7Cj4gLQo+IC0gICAgICAgY3R4LT5o
-ZWFkX2Rlc2NyaXB0b3IgPSBkICsgeiArIGV4dHJhOwo+IC0gICAgICAgY3R4LT5wcmV2X2Rlc2Ny
-aXB0b3ItPmJyYW5jaF9hZGRyZXNzID0gY3B1X3RvX2xlMzIoZF9idXMgfCB6KTsKPiAtICAgICAg
-IGN0eC0+cHJldl9kZXNjcmlwdG9yID0gZmluZF9icmFuY2hfZGVzY3JpcHRvcihkLCB6KTsKPiAr
-ICAgICAgIGRfYnVzID0gZGVzYy0+YnVmZmVyX2J1cyArIChkIC0gZGVzYy0+YnVmZmVyKSAqIHNp
-emVvZigqZCk7Cj4KPiAtICAgICAgIGRtYV9zeW5jX3NpbmdsZV9mb3JfZGV2aWNlKGN0eC0+b2hj
-aS0+Y2FyZC5kZXZpY2UsIGN0eC0+YnVmZmVyX2J1cywKPiAtICAgICAgICAgICAgICAgICAgICAg
-ICAgICAgICAgICAgIGN0eC0+YnVmZmVyX3NpemUsIERNQV9UT19ERVZJQ0UpOwo+ICsgICAgICAg
-ZGVzYy0+dXNlZCArPSAoeiArIGV4dHJhKSAqIHNpemVvZigqZCk7Cj4gKyAgICAgICBjdHgtPnBy
-ZXYtPmJyYW5jaF9hZGRyZXNzID0gY3B1X3RvX2xlMzIoZF9idXMgfCB6KTsKPiArICAgICAgIGN0
-eC0+cHJldiA9IGZpbmRfYnJhbmNoX2Rlc2NyaXB0b3IoZCwgeik7Cj4KPiAgICAgICAgIHJlZ193
-cml0ZShjdHgtPm9oY2ksIENPTlRST0xfU0VUKGN0eC0+cmVncyksIENPTlRFWFRfV0FLRSk7Cj4g
-ICAgICAgICBmbHVzaF93cml0ZXMoY3R4LT5vaGNpKTsKPiBAQCAtMTU2NSw4ICsxNjIzLDcgQEAg
-b2hjaV9hbGxvY2F0ZV9pc29fY29udGV4dChzdHJ1Y3QgZndfY2FyZCAqY2FyZCwgaW50IHR5cGUs
-IHNpemVfdCBoZWFkZXJfc2l6ZSkKPiAgICAgICAgIGlmIChjdHgtPmhlYWRlciA9PSBOVUxMKQo+
-ICAgICAgICAgICAgICAgICBnb3RvIG91dDsKPgo+IC0gICAgICAgcmV0dmFsID0gY29udGV4dF9p
-bml0KCZjdHgtPmNvbnRleHQsIG9oY2ksIElTT19CVUZGRVJfU0laRSwKPiAtICAgICAgICAgICAg
-ICAgICAgICAgICAgICAgICByZWdzLCBjYWxsYmFjayk7Cj4gKyAgICAgICByZXR2YWwgPSBjb250
-ZXh0X2luaXQoJmN0eC0+Y29udGV4dCwgb2hjaSwgcmVncywgY2FsbGJhY2spOwo+ICAgICAgICAg
-aWYgKHJldHZhbCA8IDApCj4gICAgICAgICAgICAgICAgIGdvdG8gb3V0X3dpdGhfaGVhZGVyOwo+
-Cj4gQEAgLTIwMTAsMTAgKzIwNjcsMTAgQEAgcGNpX3Byb2JlKHN0cnVjdCBwY2lfZGV2ICpkZXYs
-IGNvbnN0IHN0cnVjdCBwY2lfZGV2aWNlX2lkICplbnQpCj4gICAgICAgICBhcl9jb250ZXh0X2lu
-aXQoJm9oY2ktPmFyX3Jlc3BvbnNlX2N0eCwgb2hjaSwKPiAgICAgICAgICAgICAgICAgICAgICAg
-ICBPSENJMTM5NF9Bc1JzcFJjdkNvbnRleHRDb250cm9sU2V0KTsKPgo+IC0gICAgICAgY29udGV4
-dF9pbml0KCZvaGNpLT5hdF9yZXF1ZXN0X2N0eCwgb2hjaSwgQVRfQlVGRkVSX1NJWkUsCj4gKyAg
-ICAgICBjb250ZXh0X2luaXQoJm9oY2ktPmF0X3JlcXVlc3RfY3R4LCBvaGNpLAo+ICAgICAgICAg
-ICAgICAgICAgICAgIE9IQ0kxMzk0X0FzUmVxVHJDb250ZXh0Q29udHJvbFNldCwgaGFuZGxlX2F0
-X3BhY2tldCk7Cj4KPiAtICAgICAgIGNvbnRleHRfaW5pdCgmb2hjaS0+YXRfcmVzcG9uc2VfY3R4
-LCBvaGNpLCBBVF9CVUZGRVJfU0laRSwKPiArICAgICAgIGNvbnRleHRfaW5pdCgmb2hjaS0+YXRf
-cmVzcG9uc2VfY3R4LCBvaGNpLAo+ICAgICAgICAgICAgICAgICAgICAgIE9IQ0kxMzk0X0FzUnNw
-VHJDb250ZXh0Q29udHJvbFNldCwgaGFuZGxlX2F0X3BhY2tldCk7Cj4KPiAgICAgICAgIHJlZ193
-cml0ZShvaGNpLCBPSENJMTM5NF9Jc29SZWN2SW50TWFza1NldCwgfjApOwo+IC0tCj4gMS41LjMu
-Mwo+Cj4KPgo+Cj4gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
-LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQo+IFNGLk5ldCBlbWFpbCBpcyBzcG9uc29yZWQg
-Ynk6Cj4gQ2hlY2sgb3V0IHRoZSBuZXcgU291cmNlRm9yZ2UubmV0IE1hcmtldHBsYWNlLgo+IEl0
-J3MgdGhlIGJlc3QgcGxhY2UgdG8gYnV5IG9yIHNlbGwgc2VydmljZXMKPiBmb3IganVzdCBhYm91
-dCBhbnl0aGluZyBPcGVuIFNvdXJjZS4KPiBodHRwOi8vYWQuZG91YmxlY2xpY2submV0L2Nsazsx
-NjQyMTYyMzk7MTM1MDMwMzg7dz9odHRwOi8vc2YubmV0L21hcmtldHBsYWNlCj4gX19fX19fX19f
-X19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX18KPiBtYWlsaW5nIGxpc3QgbGlu
-dXgxMzk0LWRldmVsQGxpc3RzLnNvdXJjZWZvcmdlLm5ldAo+IGh0dHBzOi8vbGlzdHMuc291cmNl
-Zm9yZ2UubmV0L2xpc3RzL2xpc3RpbmZvL2xpbnV4MTM5NC1kZXZlbAo+Cg==
+This patch corrects a number of bugs in the current OHCI 1.0
+packet-per-buffer support:
+
+1. Correctly deal with payloads that cross a page boundary.  The
+previous version would not split the descriptor at such a boundary,
+potentially corrupting unrelated memory.
+
+2. Allow user-space to specify multiple packets per struct
+fw_cdev_iso_packet in the same way that dual-buffer allows.  This is
+signaled by header_length being a multiple of header_size.  This
+multiple determines the number of packets.  The payload size allocated
+per packet is determined by dividing the total payload size by the
+number of packets.
+
+3. Make sync support work properly for packet-per-buffer.
+
+I have tested this patch with libdc1394 by forcing my OHCI 1.1
+controller to use the packet-per-buffer support instead of dual-buffer.
+
+I would greatly appreciate testing by those who have a DV devices and
+other types of iso streamers to make sure I didn't cause any
+regressions.
+
+Stefan, with this patch, I'm hoping that libdc1394 will work with all
+your OHCI 1.0 controllers now.
+
+The one bit of future work that remains for packet-per-buffer support is
+the automatic compaction of short payloads that I discussed with
+Kristian.
+
+Signed-off-by: David Moore <dcm@acm.org>
+---
+ drivers/firewire/fw-ohci.c |   99 ++++++++++++++++++++++----------------------
+ 1 files changed, 49 insertions(+), 50 deletions(-)
+
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index de604f3..7fceb0b 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -1525,24 +1525,24 @@ static int handle_ir_packet_per_buffer(struct context *context,
+ {
+ 	struct iso_context *ctx =
+ 		container_of(context, struct iso_context, context);
+-	struct descriptor *pd = d + 1;
++	struct descriptor *pd;
+ 	__le32 *ir_header;
+-	size_t header_length;
+-	void *p, *end;
+-	int i, z;
++	void *p;
++	int i;
+ 
+-	if (pd->res_count == pd->req_count)
++	for (pd = d; pd <= last; pd++) {
++		if (pd->transfer_status)
++			break;
++	}
++	if (pd > last)
+ 		/* Descriptor(s) not done yet, stop iteration */
+ 		return 0;
+ 
+-	header_length = le16_to_cpu(d->req_count);
+-
+ 	i   = ctx->header_length;
+-	z   = le32_to_cpu(pd->branch_address) & 0xf;
+-	p   = d + z;
+-	end = p + header_length;
++	p   = last + 1;
+ 
+-	while (p < end && i + ctx->base.header_size <= PAGE_SIZE) {
++	if (ctx->base.header_size > 0 &&
++			i + ctx->base.header_size <= PAGE_SIZE) {
+ 		/*
+ 		 * The iso header is byteswapped to little endian by
+ 		 * the controller, but the remaining header quadlets
+@@ -1551,14 +1551,11 @@ static int handle_ir_packet_per_buffer(struct context *context,
+ 		 */
+ 		*(u32 *) (ctx->header + i) = __swab32(*(u32 *) (p + 4));
+ 		memcpy(ctx->header + i + 4, p + 8, ctx->base.header_size - 4);
+-		i += ctx->base.header_size;
+-		p += ctx->base.header_size + 4;
++		ctx->header_length += ctx->base.header_size;
+ 	}
+ 
+-	ctx->header_length = i;
+-
+-	if (le16_to_cpu(pd->control) & DESCRIPTOR_IRQ_ALWAYS) {
+-		ir_header = (__le32 *) (d + z);
++	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS) {
++		ir_header = (__le32 *) p;
+ 		ctx->base.callback(&ctx->base,
+ 				   le32_to_cpu(ir_header[0]) & 0xffff,
+ 				   ctx->header_length, ctx->header,
+@@ -1566,7 +1563,6 @@ static int handle_ir_packet_per_buffer(struct context *context,
+ 		ctx->header_length = 0;
+ 	}
+ 
+-
+ 	return 1;
+ }
+ 
+@@ -1916,67 +1912,70 @@ ohci_queue_iso_receive_packet_per_buffer(struct fw_iso_context *base,
+ {
+ 	struct iso_context *ctx = container_of(base, struct iso_context, base);
+ 	struct descriptor *d = NULL, *pd = NULL;
+-	struct fw_iso_packet *p;
++	struct fw_iso_packet *p = packet;
+ 	dma_addr_t d_bus, page_bus;
+ 	u32 z, header_z, rest;
+-	int i, page, offset, packet_count, header_size;
+-
+-	if (packet->skip) {
+-		d = context_get_descriptors(&ctx->context, 1, &d_bus);
+-		if (d == NULL)
+-			return -ENOMEM;
+-
+-		d->control = cpu_to_le16(DESCRIPTOR_STATUS |
+-					 DESCRIPTOR_INPUT_LAST |
+-					 DESCRIPTOR_BRANCH_ALWAYS |
+-					 DESCRIPTOR_WAIT);
+-		context_append(&ctx->context, d, 1, 0);
+-	}
+-
+-	/* one descriptor for header, one for payload */
+-	/* FIXME: handle cases where we need multiple desc. for payload */
+-	z = 2;
+-	p = packet;
++	int i, j, length;
++	int page, offset, packet_count, header_size, payload_per_buffer;
+ 
+ 	/*
+ 	 * The OHCI controller puts the status word in the
+ 	 * buffer too, so we need 4 extra bytes per packet.
+ 	 */
+ 	packet_count = p->header_length / ctx->base.header_size;
+-	header_size  = packet_count * (ctx->base.header_size + 4);
++	header_size  = ctx->base.header_size + 4;
+ 
+ 	/* Get header size in number of descriptors. */
+ 	header_z = DIV_ROUND_UP(header_size, sizeof(*d));
+ 	page     = payload >> PAGE_SHIFT;
+ 	offset   = payload & ~PAGE_MASK;
+-	rest     = p->payload_length;
++	payload_per_buffer = p->payload_length / packet_count;
+ 
+ 	for (i = 0; i < packet_count; i++) {
+ 		/* d points to the header descriptor */
++		z = DIV_ROUND_UP(payload_per_buffer + offset, PAGE_SIZE) + 1;
+ 		d = context_get_descriptors(&ctx->context,
+-					    z + header_z, &d_bus);
++				z + header_z, &d_bus);
+ 		if (d == NULL)
+ 			return -ENOMEM;
+ 
+-		d->control      = cpu_to_le16(DESCRIPTOR_INPUT_MORE);
++		d->control      = cpu_to_le16(DESCRIPTOR_STATUS |
++					      DESCRIPTOR_INPUT_MORE);
++		if (p->skip && i == 0)
++			d->control |= cpu_to_le16(DESCRIPTOR_WAIT);
+ 		d->req_count    = cpu_to_le16(header_size);
+ 		d->res_count    = d->req_count;
++		d->transfer_status = 0;
+ 		d->data_address = cpu_to_le32(d_bus + (z * sizeof(*d)));
+ 
+-		/* pd points to the payload descriptor */
+-		pd = d + 1;
++		rest = payload_per_buffer;
++		for (j = 1; j < z; j++) {
++			pd = d + j;
++			pd->control = cpu_to_le16(DESCRIPTOR_STATUS |
++						  DESCRIPTOR_INPUT_MORE);
++
++			if (offset + rest < PAGE_SIZE)
++				length = rest;
++			else
++				length = PAGE_SIZE - offset;
++			pd->req_count = cpu_to_le16(length);
++			pd->res_count = pd->req_count;
++			pd->transfer_status = 0;
++
++			page_bus = page_private(buffer->pages[page]);
++			pd->data_address = cpu_to_le32(page_bus + offset);
++
++			offset = (offset + length) & ~PAGE_MASK;
++			rest -= length;
++			if (offset == 0)
++				page++;
++		}
+ 		pd->control = cpu_to_le16(DESCRIPTOR_STATUS |
+ 					  DESCRIPTOR_INPUT_LAST |
+ 					  DESCRIPTOR_BRANCH_ALWAYS);
+-		if (p->interrupt)
++		if (p->interrupt && i == packet_count - 1)
+ 			pd->control |= cpu_to_le16(DESCRIPTOR_IRQ_ALWAYS);
+ 
+-		pd->req_count = cpu_to_le16(rest);
+-		pd->res_count = pd->req_count;
+-
+-		page_bus = page_private(buffer->pages[page]);
+-		pd->data_address = cpu_to_le32(page_bus + offset);
+-
+ 		context_append(&ctx->context, d, z, header_z);
+ 	}
+ 
+-- 
+1.5.3.3
+
+
+
+
 
 
