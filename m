@@ -1,29 +1,37 @@
-Date: Wed, 19 Dec 2007 15:06:22 -0800 (PST)
-Message-Id: <20071219.150622.158580703.davem@davemloft.net>
 Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
-From: David Miller <davem@davemloft.net>
-In-Reply-To: <476947C1.2010405@s5r6.in-berlin.de>
-References: <4767A323.7090205@s5r6.in-berlin.de>
-	<20071218.142956.26529678.davem@davemloft.net>
-	<476947C1.2010405@s5r6.in-berlin.de>
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <4767A323.7090205@s5r6.in-berlin.de>
+References: <bug-9160-4803@http.bugzilla.kernel.org/>
+	<47112797.7060003@s5r6.in-berlin.de>	<47670BDF.80409@s5r6.in-berlin.de>
+	<20071217.165032.41424988.davem@davemloft.net>
+	<4767A323.7090205@s5r6.in-berlin.de>
+Date: Thu, 20 Dec 2007 08:08:13 +1100
+Message-Id: <1198098493.31714.2.camel@pasglop>
 Mime-Version: 1.0
-Content-Type: Text/Plain; charset=us-ascii
+Reply-To: benh@kernel.crashing.org
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
-Cc: sparclinux@vger.kernel.org, krh@bitplanet.net, gregkh@suse.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: krh@bitplanet.net, gregkh@suse.de, linux-kernel@vger.kernel.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, David Miller <davem@davemloft.net>
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date: Wed, 19 Dec 2007 17:33:05 +0100
 
-> drivers/firewire/fw_ohci.c needs them for dma_map_single() +
-> dma_sync_single_for_device() in the pci_driver.probe(), sometime after
-> it called pci_enable_device(), before finishing the probe.
+On Tue, 2007-12-18 at 11:38 +0100, Stefan Richter wrote:
+> So, ohci->card.device is in fact &pci_dev->dev.
+> 
+> Also note:
+>   - The very same code did not oops at this point in 2.6.22.  It only
+>     started doing so in 2.6.23.
+>   - There has been no other report of this kind for any other
+>     architecture yet.  I would expect e.g. the PPC64 folks to report
+>     bugs in our dma mappings eventually.
 
-I'll take a look at this and try to figure out exactly
-what might be going wrong.
+Ignore my previous message... if you are indeed passing &pci_dev->dev,
+it should work.
 
-The dev_archdata should be fully setup at this time.
+Ben.
+
+
 
 
 
