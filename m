@@ -1,31 +1,29 @@
-Subject: Re: [PATCH] firewire: fw-ohci: v3 Dynamically allocate buffers for
-	DMA descriptors
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30712191300l59e05f60w4ca1c69ce4033e12@mail.gmail.com>
-References: <1198048358.2797.10.camel@pisces.mit.edu>
-	<59ad55d30712191300l59e05f60w4ca1c69ce4033e12@mail.gmail.com>
-Date: Wed, 19 Dec 2007 16:08:48 -0500
-Message-Id: <1198098528.14423.2.camel@aries.csail.mit.edu>
+Date: Wed, 19 Dec 2007 15:06:22 -0800 (PST)
+Message-Id: <20071219.150622.158580703.davem@davemloft.net>
+Subject: Re: No dma_sync_* during pci_probe? (Sparc, post 2.6.22 regression)
+From: David Miller <davem@davemloft.net>
+In-Reply-To: <476947C1.2010405@s5r6.in-berlin.de>
+References: <4767A323.7090205@s5r6.in-berlin.de>
+	<20071218.142956.26529678.davem@davemloft.net>
+	<476947C1.2010405@s5r6.in-berlin.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: 8bit
+Content-Type: Text/Plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: stefanr@s5r6.in-berlin.de
+Cc: sparclinux@vger.kernel.org, krh@bitplanet.net, gregkh@suse.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Wed, 2007-12-19 at 16:00 -0500, Kristian Høgsberg wrote:
-> 
-> Very nice.  One last thing: now that we don't allow queueing packets
-> from interrupt context, we don't have to allocate the descriptor pages
-> GFP_ATOMIC.
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Wed, 19 Dec 2007 17:33:05 +0100
 
-Yeah, I was thinking that too, but unfortunately it's not possible:
-ohci->lock might be held during the call, which disables interrupts and
-means that GFP_ATOMIC is required.
+> drivers/firewire/fw_ohci.c needs them for dma_map_single() +
+> dma_sync_single_for_device() in the pci_driver.probe(), sometime after
+> it called pci_enable_device(), before finishing the probe.
 
--David
+I'll take a look at this and try to figure out exactly
+what might be going wrong.
 
-
+The dev_archdata should be fully setup at this time.
 
 
 
