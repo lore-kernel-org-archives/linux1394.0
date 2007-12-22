@@ -1,69 +1,63 @@
-Date: Sat, 22 Dec 2007 22:14:52 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: fw-ohci: CycleTooLong interrupt management
-In-Reply-To: <476D2040.1050607@s5r6.in-berlin.de>
-Message-ID: <tkrat.76b2cab16a6e7d4e@s5r6.in-berlin.de>
-References: <tkrat.6092d1692a9edba9@s5r6.in-berlin.de>
-	<476D2040.1050607@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: vandalism at wiki.linux1394.org
+From: Ben Collins <ben.collins@ubuntu.com>
+In-Reply-To: <476CFDDE.1000504@s5r6.in-berlin.de>
+References: <4743FFD7.3090200@s5r6.in-berlin.de>
+	<476CFDDE.1000504@s5r6.in-berlin.de>
+Date: Sat, 22 Dec 2007 09:57:46 -0500
+Message-Id: <1198335466.6062.152.camel@cunning>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The firewire-ohci driver so far lacked the ability to resume cycle
-master duty after that condition happened, as added to ohci1394 in Linux
-2.6.18 by commit 57fdb58fa5a140bdd52cf4c4ffc30df73676f0a5.  This ports
-this commit to fw-ohci.
+Thanks Stefan. Busy on the holidays, but I'll probably get some time
+this evening or tomorrow to look over the information you sent.
 
-The "cycle too long" condition has been seen in practice
-  - with IIDC cameras if a mode with packets too large for a speed is
-    chosen,
-  - sporadically when capturing DV on a VIA VT6306 card with ohci1394/
-    ieee1394/ raw1394/ dvgrab 2.
-    https://bugzilla.redhat.com/show_bug.cgi?id=415841#c7
-(This does not fix Fedora bug 415841.)
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |   11 +++++++++--
- 1 file changed, 9 insertions(+), 2 deletions(-)
-
-Index: linux-2.6.24-rc6/drivers/firewire/fw-ohci.c
-===================================================================
---- linux-2.6.24-rc6.orig/drivers/firewire/fw-ohci.c
-+++ linux-2.6.24-rc6/drivers/firewire/fw-ohci.c
-@@ -1079,6 +1079,13 @@ static irqreturn_t irq_handler(int irq, 
- 	if (unlikely(event & OHCI1394_postedWriteErr))
- 		fw_error("PCI posted write error\n");
- 
-+	if (unlikely(event & OHCI1394_cycleTooLong)) {
-+		if (printk_ratelimit())
-+			fw_notify("isochronous cycle too long\n");
-+		reg_write(ohci, OHCI1394_LinkControlSet,
-+			  OHCI1394_LinkControl_cycleMaster);
-+	}
-+
- 	if (event & OHCI1394_cycle64Seconds) {
- 		cycle_time = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
- 		if ((cycle_time & 0x80000000) == 0)
-@@ -1152,8 +1159,8 @@ static int ohci_enable(struct fw_card *c
- 		  OHCI1394_RQPkt | OHCI1394_RSPkt |
- 		  OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
- 		  OHCI1394_isochRx | OHCI1394_isochTx |
--		  OHCI1394_postedWriteErr | OHCI1394_cycle64Seconds |
--		  OHCI1394_masterIntEnable);
-+		  OHCI1394_postedWriteErr | OHCI1394_cycleTooLong |
-+		  OHCI1394_cycle64Seconds | OHCI1394_masterIntEnable);
- 
- 	/* Activate link_on bit and contender bit in our self ID packets.*/
- 	if (ohci_update_phy_reg(card, 4, 0,
-
+On Sat, 2007-12-22 at 13:06 +0100, Stefan Richter wrote:
+> Hi Ben,
+> 
+> we need tighter antispam measures at wiki.linux1394.org.
+> 
+> The first and foremost problem is that pages with link spam are added on
+> an almost hourly basis.  Have a look at
+> http://wiki.linux1394.org/RecentChanges for what's going on there.  Most
+> of this could probably be prevented if the server would filter by
+> expressions stored in the BadContent and LocalBadContent pages.  There
+> should be a configuration item somewhere which lets the server reject
+> any page edits (and page additions) which match a line in these pages.
+> Currently the wiki ignores these pages.
+> 
+> Furthermore, BadContents should be automatically updated from the master
+> moinmoin wiki.  Compare http://wiki.linux1394.org/BadContent?action=info
+> with e.g. http://linux-mm.org/BadContent?action=info .
+> 
+> A secondary problem is that few pages (basically one page) are
+> frequently overwritten by a spambot:
+> http://wiki.linux1394.org/Links/Specifications?action=info
+> This could perhaps be prevented if there was an ACL (user group) to
+> which we could add known bad usernames.
+> 
+> It would also be desirable to generally block usernames which consist
+> only of numbers, as is the case with the bot which overwrites
+> Links/Specifications.  But I don't know if moinmoin has any options to
+> enforce or deny patterns of user names.
+> 
+> However, before trying any username blacklisting, we should try how well
+> the BadContent and LocalBadContent filetring works out.  This might also
+> solve the issue on Links/Specifications.
+> 
+> BTW, there are some additional antispam features planned for moinmoin
+> v1.6 (see http://moinmo.in/TextCha) which would be good to have at
+> wiki.linux1394.org.  They recently released what they consider their
+> last release candidate, so v1.6 should be out soon.
+> 
+> Thanks,
 -- 
-Stefan Richter
--=====-=-=== ==-- =-==-
-http://arcgraph.de/sr/
+Ubuntu   : http://www.ubuntu.com/
+Linux1394: http://wiki.linux1394.org/
+SwissDisk: http://www.swissdisk.com/
 
 
 
