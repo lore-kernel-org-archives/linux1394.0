@@ -1,54 +1,30 @@
-Message-ID: <476CFDDE.1000504@s5r6.in-berlin.de>
-Date: Sat, 22 Dec 2007 13:06:54 +0100
+Message-ID: <476CDA2A.8050106@s5r6.in-berlin.de>
+Date: Sat, 22 Dec 2007 10:34:34 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: vandalism at wiki.linux1394.org
-References: <4743FFD7.3090200@s5r6.in-berlin.de>
-In-Reply-To: <4743FFD7.3090200@s5r6.in-berlin.de>
+Subject: Re: [PATCH] Fix extraction of source node id
+References: <20071221173215.GA17495@ubuntu>
+In-Reply-To: <20071221173215.GA17495@ubuntu>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <ben.collins@ubuntu.com>
+To: Rabin Vincent <rabin@rab.in>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Ben,
+Rabin Vincent wrote:
+> Fix extraction of the source node id from the packet header.
+...
+> @@ -650,7 +650,7 @@ fw_core_handle_request(struct fw_card *card, struct fw_packet *p)
+>  		 HEADER_GET_OFFSET_HIGH(p->header[1]) << 32) | p->header[2];
+>  	tcode       = HEADER_GET_TCODE(p->header[0]);
+>  	destination = HEADER_GET_DESTINATION(p->header[0]);
+> -	source      = HEADER_GET_SOURCE(p->header[0]);
+> +	source      = HEADER_GET_SOURCE(p->header[1]);
 
-we need tighter antispam measures at wiki.linux1394.org.
-
-The first and foremost problem is that pages with link spam are added on
-an almost hourly basis.  Have a look at
-http://wiki.linux1394.org/RecentChanges for what's going on there.  Most
-of this could probably be prevented if the server would filter by
-expressions stored in the BadContent and LocalBadContent pages.  There
-should be a configuration item somewhere which lets the server reject
-any page edits (and page additions) which match a line in these pages.
-Currently the wiki ignores these pages.
-
-Furthermore, BadContents should be automatically updated from the master
-moinmoin wiki.  Compare http://wiki.linux1394.org/BadContent?action=info
-with e.g. http://linux-mm.org/BadContent?action=info .
-
-A secondary problem is that few pages (basically one page) are
-frequently overwritten by a spambot:
-http://wiki.linux1394.org/Links/Specifications?action=info
-This could perhaps be prevented if there was an ACL (user group) to
-which we could add known bad usernames.
-
-It would also be desirable to generally block usernames which consist
-only of numbers, as is the case with the bot which overwrites
-Links/Specifications.  But I don't know if moinmoin has any options to
-enforce or deny patterns of user names.
-
-However, before trying any username blacklisting, we should try how well
-the BadContent and LocalBadContent filetring works out.  This might also
-solve the issue on Links/Specifications.
-
-BTW, there are some additional antispam features planned for moinmoin
-v1.6 (see http://moinmo.in/TextCha) which would be good to have at
-wiki.linux1394.org.  They recently released what they consider their
-last release candidate, so v1.6 should be out soon.
-
-Thanks,
+Thanks, I will commit this to linux1394-2.6.git later today.  I wondered
+why this bug didn't create lots of easily noticeable trouble yet,
+particular when fw-sbp2 receives status write requests.  Well, fw-sbp2
+never looks at the source_ID, unlike the sbp2 driver.  Food for thought.
 -- 
 Stefan Richter
 -=====-=-=== ==-- =-==-
