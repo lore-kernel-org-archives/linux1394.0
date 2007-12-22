@@ -1,30 +1,29 @@
-Message-ID: <476D20CD.1030807@s5r6.in-berlin.de>
-Date: Sat, 22 Dec 2007 15:35:57 +0100
+Message-ID: <476D2040.1050607@s5r6.in-berlin.de>
+Date: Sat, 22 Dec 2007 15:33:36 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-ohci: Bug fixes for packet-per-buffer support
-References: <1198095998.2797.40.camel@pisces.mit.edu>
-In-Reply-To: <1198095998.2797.40.camel@pisces.mit.edu>
+Subject: Re: [PATCH] firewire: fw-ohci: CycleTooLong interrupt management
+References: <tkrat.6092d1692a9edba9@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.6092d1692a9edba9@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-David Moore wrote:
-> I would greatly appreciate testing by those who have a DV devices and
-> other types of iso streamers to make sure I didn't cause any
-> regressions.
+Stefan Richter wrote on 2007-12-09:
+> @@ -1078,6 +1078,12 @@ static irqreturn_t irq_handler(int irq, 
+>  	if (unlikely(event & OHCI1394_postedWriteErr))
+>  		fw_error("PCI posted write error\n");
+>  
+> +	if (unlikely(event & OHCI1394_cycleTooLong)) {
+> +		fw_notify("isochronous cycle too long\n");
+> +		reg_write(ohci, OHCI1394_LinkControlSet,
+> +			  OHCI1394_LinkControl_cycleMaster);
+> +	}
 
-As mentioned in the "v3 Dynamically allocate..." thread, I tested it
-with dvgrab on FW323 in OHCI 1.0 flavor and only got the minor (?)
-regression due to that other patch.
-
-> Stefan, with this patch, I'm hoping that libdc1394 will work with all
-> your OHCI 1.0 controllers now.
-
-Seems to work fine with coriander on the FW323.  Have yet to try this on
-the PC with the four or so other cards.
+I need to rate-limit this.  The Fire-i IIDC camera for example will
+gladly send too large packets all the time if told to do so.  This will
+fill up the syslog with "cycle too long" messages quickly.
 -- 
 Stefan Richter
 -=====-=-=== ==-- =-==-
