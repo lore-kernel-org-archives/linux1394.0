@@ -1,45 +1,37 @@
-Date: Sat, 29 Dec 2007 09:06:02 +0800
-From: Dave Young <hidave.darkstar@gmail.com>
-Subject: [PATCH 03/12] firewire : Use mutex instead of semaphore in driver core
-Message-ID: <20071229010602.GD2883@darkstar.te-china.tietoenator.com>
+Message-ID: <476D9026.5090704@s5r6.in-berlin.de>
+Date: Sat, 22 Dec 2007 23:31:02 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH] firewire: fw-ohci: Bug fixes for packet-per-buffer support
+References: <1198095998.2797.40.camel@pisces.mit.edu>
+	<476D20CD.1030807@s5r6.in-berlin.de>
+In-Reply-To: <476D20CD.1030807@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: krh@redhat.com, stefanr@s5r6.in-berlin.de
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: David Moore <dcm@MIT.EDU>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Signed-off-by: Dave Young <hidave.darkstar@gmail.com> 
+Stefan Richter wrote:
+> David Moore wrote:
+>> Stefan, with this patch, I'm hoping that libdc1394 will work with all
+>> your OHCI 1.0 controllers now.
+> 
+> Seems to work fine with coriander on the FW323.
 
----
-drivers/firewire/fw-device.c |    6 +++---
-1 file changed, 3 insertions(+), 3 deletions(-)
+Also works with my OHCI 1.0 OrangeLink card (with some NEC controller)
+with dvgrab and with coriander.  Coriander takes few moments to find the
+start of the frames, i.e. the image comes up wrapped at first, then it
+scrolls up until it sits right.
 
-diff -upr linux/drivers/firewire/fw-device.c linux.new/drivers/firewire/fw-device.c
---- linux/drivers/firewire/fw-device.c	2007-12-28 10:02:38.000000000 +0800
-+++ linux.new/drivers/firewire/fw-device.c	2007-12-28 10:05:00.000000000 +0800
-@@ -26,7 +26,7 @@
- #include <linux/delay.h>
- #include <linux/idr.h>
- #include <linux/rwsem.h>
--#include <asm/semaphore.h>
-+#include <linux/mutex.h>
- #include <linux/ctype.h>
- #include "fw-transaction.h"
- #include "fw-topology.h"
-@@ -731,9 +731,9 @@ static int update_unit(struct device *de
- 	struct fw_driver *driver = (struct fw_driver *)dev->driver;
- 
- 	if (is_fw_unit(dev) && driver != NULL && driver->update != NULL) {
--		down(&dev->sem);
-+		mutex_lock(&dev->mutex);
- 		driver->update(unit);
--		up(&dev->sem);
-+		mutex_unlock(&dev->mutex);
- 	}
- 
- 	return 0;
+The VT6306 card still stops capturing after a few frames with dvgrab as
+well with coriander.
+
+Will commit to linux1394-2.6.git shortly.  Thanks.
+-- 
+Stefan Richter
+-=====-=-=== ==-- =-==-
+http://arcgraph.de/sr/
 
 
 
