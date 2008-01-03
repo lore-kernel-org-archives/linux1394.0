@@ -1,57 +1,15 @@
-From: "Ben Backx" <ben@bbackx.com>
-References: <005901c84e54$20382930$60a87b90$@com>
-	<477D690B.8040509@s5r6.in-berlin.de>
-In-Reply-To: <477D690B.8040509@s5r6.in-berlin.de>
-Subject: RE: How to implement ieee1394_bus_type
-Date: Fri, 4 Jan 2008 14:19:25 +0100
-Message-ID: <004801c84ed4$6dbec030$493c4090$@com>
+Message-ID: <477D690B.8040509@s5r6.in-berlin.de>
+Date: Fri, 04 Jan 2008 00:00:27 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Language: en-gb
-Content-Type: text/plain;
-	charset="us-ascii"
+Subject: Re: How to implement ieee1394_bus_type
+References: <005901c84e54$20382930$60a87b90$@com>
+In-Reply-To: <005901c84e54$20382930$60a87b90$@com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-Thanks for the answer, it made a lot more clear.
-Now I'm only stuck because when I load my driver, everything seems to go
-fine, but there doesn't appear a device in /dev
-When I have a look at the logs, I also see that the function device_probe
-isn't called and I think that's my problem.
-
-I changed prot_driver to:
-static struct hpsb_protocol_driver prot_driver = {
-	.name		= "devicename",
-	.id_table	= device_id_table,
-	.update	= device_update,
-	.driver	= {
-		.name   = "devicename",
-		.probe  = device_probe,
-		.remove = device_remove,
-	},
-};
-
-I removed the bus-reference because Linux does this for me, if I understood
-it right.
-On initialisation of the module, the following functions are called for
-registration:
-hpsb_register_highlevel(&device_highlevel); (to register functions as
-add_host, remove_host, etc...)
-hpsb_register_protocol(&prot_driver);
-
-But apparently, for some reason, device_probe is never called (but I think
-it's necessary for registration).
-
-
-
------Original Message-----
-From: linux1394-devel-bounces@lists.sourceforge.net
-[mailto:linux1394-devel-bounces@lists.sourceforge.net] On Behalf Of Stefan
-Richter
-Sent: 04 January 2008 00:00
-To: Ben Backx
+To: Ben Backx <ben@bbackx.com>
 Cc: linux1394-devel@lists.sourceforge.net
-Subject: Re: How to implement ieee1394_bus_type
 
 Ben Backx wrote:
 > I'm using hpsb_register_protocol, so therefore I need a
@@ -100,8 +58,7 @@ Regarding ieee1394_bus_type.name:  As mentioned, you _don't_ supply an
 own instance of struct bus_type, because you point to the ieee1394
 module's instance of it.
 
-> -          Is the .match obligatory? If so, what's the use of this
-function?
+> -          Is the .match obligatory? If so, what's the use of this function?
 > I guess I'll have to implement it myself,
 
 Not necessary; only ieee1394's instance of struct bus_type is used.
@@ -114,15 +71,6 @@ whether a driver is to be attached to a new device.
 Stefan Richter
 -=====-==--- ---= ---==
 http://arcgraph.de/sr/
-
--------------------------------------------------------------------------
-This SF.net email is sponsored by: Microsoft
-Defy all challenges. Microsoft(R) Visual Studio 2005.
-http://clk.atdmt.com/MRT/go/vse0120000070mrt/direct/01/
-_______________________________________________
-mailing list linux1394-devel@lists.sourceforge.net
-https://lists.sourceforge.net/lists/listinfo/linux1394-devel
-
 
 
 
