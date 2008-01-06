@@ -1,48 +1,56 @@
-Message-ID: <4796526F.409@redhat.com>
-Date: Tue, 22 Jan 2008 15:30:39 -0500
-From: Jarod Wilson <jwilson@redhat.com>
+Message-ID: <478120D9.5090404@s5r6.in-berlin.de>
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: giving up on config rom issues
-References: <tkrat.1252198906dd70f1@s5r6.in-berlin.de>	<4792DF1E.1030305@redhat.com>
-	<47932E89.1010804@s5r6.in-berlin.de> <47938A35.2060905@redhat.com>
-In-Reply-To: <47938A35.2060905@redhat.com>
+Subject: Re: [PATCH 0/7] convert semaphore to mutex in struct class
+References: <20080103055019.GA4885@darkstar.te-china.tietoenator.com>
+In-Reply-To: <20080103055019.GA4885@darkstar.te-china.tietoenator.com>
+Date: Sun, 06 Jan 2008 18:42:37 -0000
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dave Young <hidave.darkstar@gmail.com>
+Cc: James.Bottomley@HansenPartnership.com, dbrownell@users.sourceforge.net, rtc-linux@googlegroups.com, linux-scsi@vger.kernel.org, a.zummo@towertech.it, peterz@infradead.org, gregkh@suse.de, linux-kernel@vger.kernel.org, david-b@pacbell.net, krh@redhat.com, stern@rowland.harvard.edu, cbou@mail.ru, khali@linux-fr.org, spi-devel-general@lists.sourceforge.net, linux1394-devel@lists.sourceforge.net, dwmw2@infradead.org, davem@davemloft.net, jarkao2@gmail.com, i2c@lm-sensors.org
 
-Jarod Wilson wrote:
-> Stefan Richter wrote:
->> Jarod Wilson wrote:
-> [...]
->>> Makes me wonder if the "giving up on config rom" problem might actually turn
->>> out to be another case where we just need to wait longer (still haven't got
->>> around to looking at that code just yet).
->> So far the timings and retry strategy looked fine to me, but it's better
->> to have more eyes looking at that.  Maybe there are also issues with bus
->> reset while reading the ROM.  However, go look at it with an open mind.
->> And a little bit of debug logging should clue us in.
-> 
-> Definitely going in with an open mind, since pretty much all the code is still
-> new to me. :)
-> 
-> So far, I've traced the failure down to the first read_rom call for index 0 in
-> read_bus_info_block (in fw-device.c). Tracing further isn't as simple, still
-> need to figure what all is going on in fw_send_request() and
-> fw_fill_request(), but probably won't get to that until tomorrow (family
-> duties beckon :).
+Dave Young wrote:
+> Convert semaphore to mutex in struct class.
+> All the patches in this series should be applyed simultaneously
 
-Okay, I'm on to something... I still need to clean up all the debug crap I've
-added and isolate exactly what it is that made things work, but I've got
-multiple drives all working with my laptop controller, which previously did
-nothing but give up on config roms for every drive I'd tried. Will hopefully
-have a viable patch shortly... :)
+Therefore you eventually need to repost it as a single patch.  It can't
+go into one of the maintainer trees otherwise, because they only take
+fully bijectable patches.  (Kernel must build and run at any point in
+between any patch series.)
 
+> toc:
+> ---
+> 1-driver-core-struct-class-convert-semaphore-to-mutex.patch
+> 2-i2c-struct-class-convert-semaphore-to-mutex.patch
+> 3-ieee1394-struct-class-convert-semaphore-to-mutex.patch
+> 4-power-struct-class-convert-semaphore-to-mutex.patch
+> 5-rtc-struct-class-convert-semaphore-to-mutex.patch
+> 6-scsi-struct-class-convert-semaphore-to-mutex.patch
+> 7-spi-struct-class-convert-semaphore-to-mutex.patch
+
+I was going to test it at runtime on top of 2.6.24-rc6, but the first
+and second patch depend on stuff in -mm.  So, my laziness wins for now,
+as -mm is not my cup of tea.
+
+About your changelog:
+
+	"xyz: convert semaphore to mutex in struct class
+
+	Use mutex instead of semaphore in struct class.
+
+	Signed-off-by: Dave Young <hidave.darkstar@gmail.com>"
+
+You don't need the second line because it says the same as the first
+line.  Either kill it, or replace it by an explanation _why_ the
+semaphore is to be replaced by mutex.  (I guess you do it because they
+are lighter-weight, both in semantics and in implementation, and because
+there are better facilities to debug mutexes...)
 -- 
-Jarod Wilson
-jwilson@redhat.com
-
+Stefan Richter
+-=====-==--- ---= --==-
+http://arcgraph.de/sr/
 
 
 
