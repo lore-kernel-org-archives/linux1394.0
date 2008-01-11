@@ -1,89 +1,60 @@
-Message-ID: <4787C0F9.9060207@redhat.com>
-Date: Fri, 11 Jan 2008 14:18:17 -0500
-From: Jarod Wilson <jwilson@redhat.com>
+Message-ID: <4787C0E8.1030602@s5r6.in-berlin.de>
+Date: Fri, 11 Jan 2008 20:18:00 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: fw-ohci: v4 Dynamically allocate buffers for
 	DMA descriptors
-References: <1199658102.30959.10.camel@pisces.mit.edu>	<59ad55d30801100725k44014236m2469e94d5aae3cf7@mail.gmail.com>
-	<478791A1.2050001@redhat.com> <47879BCC.9090109@s5r6.in-berlin.de>
-In-Reply-To: <47879BCC.9090109@s5r6.in-berlin.de>
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature";
-	boundary="------------enigCDBFE5845F991C7393F32FED"
+References: <1199658102.30959.10.camel@pisces.mit.edu>
+	<59ad55d30801100725k44014236m2469e94d5aae3cf7@mail.gmail.com>
+In-Reply-To: <59ad55d30801100725k44014236m2469e94d5aae3cf7@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: David Moore <dcm@mit.edu>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-This is an OpenPGP/MIME signed message (RFC 2440 and 3156)
---------------enigCDBFE5845F991C7393F32FED
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Kristian Høgsberg wrote:
+> On Jan 6, 2008 5:21 PM, David Moore <dcm@mit.edu> wrote:
+>> This is the fourth version of my patch that replaces a fixed-length
+>> buffer for DMA descriptors with a dynamically allocated linked-list of
+>> buffers.
+...
+> Very nice - the only thing I can think of is a stupid
+> stylistic nit: I typically have a blank line before the final return
+> statement in a function :)
+> 
+> Thanks again, David.
+> 
+> Signed-off-by: Kristian Høgsberg <krh@redhat.com>
+> 
+>> Signed-off-by: David Moore <dcm@acm.org>
 
-Stefan Richter wrote:
-> Jarod Wilson wrote:
->> I like it too. Only complaint I have at the moment is that it triggers l=
-ockdep
->> spew with lockdep validation turned on. Dunno if its a valid complaint, =
-or if
->> there's simply some lockdep annotation required...
->>
->>
->> =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
->> [ INFO: possible recursive locking detected ]
->> 2.6.24-0.147.rc7.git2.fc9.fw #1
->> ---------------------------------------------
->> swapper/0 is trying to acquire lock:
->>  (&q->lock){++..}, at: [<ffffffff8102e710>] __wake_up+0x22/0x4f
->>
->> but task is already holding lock:
->>  (&q->lock){++..}, at: [<ffffffff8102e710>] __wake_up+0x22/0x4f
-> [...]
->=20
-> Looks just as invalid to me as this older lockdep trace:
-> https://bugzilla.redhat.com/show_bug.cgi?id=3D323411
-> (October 2007, 2.6.23-0.222.rc9.git4.fc8, 2.6.23-1.fc8)
->=20
-> __wake_up will never ever run recursively.
-> I once (or twice?) inquired at LKML but didn't get an echo.
+Tested it now on another machine with lockdep enabled.  I get basically
+the same traceback which Jarod reported.  But so far I have no reason to
+suspect the fault in the patched fw-ohci.  As mentioned, the traceback
+has also been reported against an earlier incarnation of fw-ohci,
+although I don't know which exact code it was built from.
 
-Seems perhaps somehow it can, there's a bit of recent discussion about it o=
-n lkml:
+David, are you OK with me committing this with the following changes:
+  - Add part of the original patch description of your v1 posting,
+  - insert a blink line the return lines like Kristian would do,
+  - and...
 
-http://groups.google.com/group/fa.linux.kernel/browse_thread/thread/536c547=
-f11b2fbfd/2d9f8844428cda6c?lnk=3Draot
+>> +struct descriptor_buffer {
+>> +       struct list_head list;
+>> +       dma_addr_t buffer_bus;
+>> +       size_t buffer_size;
+>> +       size_t used;
+>> +       struct descriptor buffer[0] __attribute__((aligned(16)));
+>> +};
 
-However, despite the lockdep spew, I think I wanna give the thumbs up to th=
-is
-patch anyway, because I think it definitely does a lot more good than harm,
-given that my ohci 1.0 controllers (and yours) can now do iidc streaming
-w/this patch.
-
-So please feel free to add:
-
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
---=20
-Jarod Wilson
-jwilson@redhat.com
-
-
-
---------------enigCDBFE5845F991C7393F32FED
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: OpenPGP digital signature
-Content-Disposition: attachment; filename="signature.asc"
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.7 (GNU/Linux)
-Comment: Using GnuPG with Fedora - http://enigmail.mozdev.org
-
-iD8DBQFHh8D5tO+bni+75QMRAmmPAJ4gbkRCP1fF5GwC7z8vgBetTfPqyACZAcnQ
-A9u9Try9KFRbujcPkEFHfJU=
-=dOVy
------END PGP SIGNATURE-----
-
---------------enigCDBFE5845F991C7393F32FED--
+...remove the __attribute__ here because struct descriptor is already
+defined to be aligned that way.  (I will reply in a minute with the
+modified patch for your confirmation.)
+-- 
+Stefan Richter
+-=====-==--- ---= -=-==
+http://arcgraph.de/sr/
 
 
 
