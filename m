@@ -1,67 +1,100 @@
-Message-ID: <478BA3DC.4000707@s5r6.in-berlin.de>
-Date: Mon, 14 Jan 2008 19:03:08 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <a8e1da0801131757s7b4c46e3vc72b03e6a809917d@mail.gmail.com>
+Date: Mon, 14 Jan 2008 09:57:33 +0800
+From: "Dave Young" <hidave.darkstar@gmail.com>
+Subject: Re: [PATCH 2/7] ieee1394 : use class iteration api
+In-Reply-To: <4788A039.4090802@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ieee1394-driver, kernel-version 2.4.31
-References: <1E153352C77D7E459574AF0FAABEC1F604A3C7@HBMNTX3.hbm.com>
-In-Reply-To: <1E153352C77D7E459574AF0FAABEC1F604A3C7@HBMNTX3.hbm.com>
+References: <20080112095008.GB2893@darkstar.te-china.tietoenator.com>
+	<4788A039.4090802@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Moder, Ralf" <Ralf.Moder@hbm.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: gregkh@suse.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Ralf Moder wrote:
-> All Node-Ids are recognized and printed. But in the function
-> "nodemgr_update_node(..)"
-[...]
-> the function ud->driver->update(ud) is not called for every
-> recognized node.
->  
-> Why?
+On Jan 12, 2008 7:10 PM, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> Dave Young wrote:
+> > +++ linux.new/drivers/ieee1394/nodemgr.c      2008-01-12 15:20:27.000000000 +0800
+> ...
+>
+> >  static void nodemgr_remove_uds(struct node_entry *ne)
+> >  {
+> >       struct device *dev;
+> > -     struct unit_directory *tmp, *ud;
+> > +     struct unit_directory *ud;
+> >
+> > -     /* Iteration over nodemgr_ud_class.devices has to be protected by
+> > -      * nodemgr_ud_class.sem, but device_unregister() will eventually
+> > -      * take nodemgr_ud_class.sem too. Therefore pick out one ud at a time,
+> > -      * release the semaphore, and then unregister the ud. Since this code
+> > -      * may be called from other contexts besides the knodemgrds, protect the
+> > -      * gap after release of the semaphore by nodemgr_serialize_remove_uds.
+> > +     /* Use class_find device to iterate the devices. Since this code
+> > +      * may be called from other contexts besides the knodemgrds,
+> > +      * protect it by nodemgr_serialize_remove_uds.
+> >        */
+> >       mutex_lock(&nodemgr_serialize_remove_uds);
+> > -     for (;;) {
+> > -             ud = NULL;
+> > -             down(&nodemgr_ud_class.sem);
+> > -             list_for_each_entry(dev, &nodemgr_ud_class.devices, node) {
+> > -                     tmp = container_of(dev, struct unit_directory,
+> > -                                        unit_dev);
+> > -                     if (tmp->ne == ne) {
+> > -                             ud = tmp;
+> > -                             break;
+> > -                     }
+> > -             }
+> > -             up(&nodemgr_ud_class.sem);
+> > -             if (ud == NULL)
+> > -                     break;
+> > -             device_unregister(&ud->unit_dev);
+> > -             device_unregister(&ud->device);
+> > +     dev = class_find_device(&nodemgr_ud_class, ne, __match_ne);
+> > +     if (!dev) {
+> > +             mutex_unlock(&nodemgr_serialize_remove_uds);
+> > +             return;
+> >       }
+> > +     ud = container_of(dev, struct unit_directory, unit_dev);
+> > +     device_unregister(&ud->unit_dev);
+> > +     device_unregister(&ud->device);
+> >       mutex_unlock(&nodemgr_serialize_remove_uds);
+> >  }
+>
+> A quick response on this change, without having checked the rest yet:
+>
+> This doesn't work.  Each "ne" may have zero or more "ud".  The purpose
+> of nodemgr_remove_uds is to kill all of the uds of one ne.  After your
+> change, only the first ud of a ne would be gone.
+>
+> You need to keep the loop which takes care that all of the uds of the ne
+> are removed
 
-I am not familiar anymore with the Linux 2.4 nodemgr code (or never
-familiarized myself with it), but here is how it is supposed to work in
-principle:
+My wrong, will fix.
 
-We deal with nodes as per the bus topology which we got from the self ID
-buffer of the controller.  If the self ID stage of the bus
-selfconfiguration succeeded, we see all self IDs, hence all PHYs.
+>
+> Furthermore, I usually try to use "goto" or "break" constructs with
+> single unlock + return path instead of multiple unlock + return paths.
+> However, if these unlock + return paths are as visually close together
+> as they are here, it doesn't really matter (to me) which of the styles
+> is used.
 
-For each PHY whose self ID signals that it has an active link layer
-attached, nodemgr tries to fetch and parse the configuration ROM.  If
-nodemgr succeeded, it creates a "node entry" == an instance of struct
-node entry.
+I will update as your style in this patch, thanks for review.
 
-Then, for each unit directory contained in the config ROM's root
-directory, nodemgr creates a "unit directory" == an instance of struct
-unit_directory.
+>
+> BTW, you don't need to CC <krh@redhat.com> on drivers/ieee1394/ patches
+> (CONFIG_IEEE1394).  He only looks after drivers/firewire/
+> (CONFIG_FIREWIRE).  I know, these are details, and everybody confuses
+> them.  :-)  I should try to clarify this in MAINTAINERS.
 
-Linux1394 high-level drivers are bound to instances of struct
-unit_directory if there are matches between the high-level driver's
-id_table and respective entries in the unit directory.  As first step of
-the binding, the driver's .probe() method is called with this unit
-directory as argument.  If the .probe() fails, the driver is AFAIK
-unbound again right away.
+Ok.
 
-If the .probe() succeeded, the .update() method will later be called,
-with this unit directory as argument, whenever
-  - the bus on which the respective node sits had a reset,
-  - nodemgr succeeded to re-read the config ROM of the respective
-    node,
-  - nodemgr determined that the unit directory is still there.
-
-So, a lot of different things can happen to prevent .update() calls from
-happening.
-
-The ieee1394 driver in Linux 2.4 has a minimal procfs interface in
-/proc/bus/ieee1394.  This should give you a little bit information about
-what the nodemgr was able to gather from the bus, in addition to what is
-logged in the kernel log.
--- 
-Stefan Richter
--=====-==--- ---= -===-
-http://arcgraph.de/sr/
+> --
+> Stefan Richter
+> -=====-==--- ---= -==--
+> http://arcgraph.de/sr/
+>
 
 
 
