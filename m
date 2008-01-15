@@ -1,52 +1,25 @@
-Date: Tue, 15 Jan 2008 21:10:50 +0100 (CET)
+Message-ID: <478CF710.10701@s5r6.in-berlin.de>
+Date: Tue, 15 Jan 2008 19:10:24 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: prepare for s/g chaining
-In-Reply-To: <1200419579.9273.39.camel@localhost.localdomain>
-Message-ID: <tkrat.dd08f05252acff9a@s5r6.in-berlin.de>
-References: <1200419579.9273.39.camel@localhost.localdomain>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH 2/7] ieee1394 : use class iteration api
+References: <20080112095008.GB2893@darkstar.te-china.tietoenator.com>
+	<a8e1da0801150038p242c8717k9db373b1beb2404d@mail.gmail.com>
+In-Reply-To: <a8e1da0801150038p242c8717k9db373b1beb2404d@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, linux-scsi <linux-scsi@vger.kernel.org>
+To: Dave Young <hidave.darkstar@gmail.com>
+Cc: gregkh@suse.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+Dave Young wrote:
+> Is it right for me to put_device after class_find_device at following point?
 
-Replacement of patch "firewire: fw-sbp2: enable s/g chaining".
-
-It's the same, minus '+ .use_sg_chaining = ENABLE_SG_CHAINING,' hunk
-to prevent conflicts when James is going to remove .use_sg_chaining.
-
-
- drivers/firewire/fw-sbp2.c |    7 ++++---
- 1 file changed, 4 insertions(+), 3 deletions(-)
-
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -1107,9 +1107,9 @@ sbp2_map_scatterlist(struct sbp2_command
- 	 * elements larger than 65535 bytes, some IOMMUs may merge sg elements
- 	 * during DMA mapping, and Linux currently doesn't prevent this.
- 	 */
--	for (i = 0, j = 0; i < count; i++) {
--		sg_len = sg_dma_len(sg + i);
--		sg_addr = sg_dma_address(sg + i);
-+	for (i = 0, j = 0; i < count; i++, sg = sg_next(sg)) {
-+		sg_len = sg_dma_len(sg);
-+		sg_addr = sg_dma_address(sg);
- 		while (sg_len) {
- 			/* FIXME: This won't get us out of the pinch. */
- 			if (unlikely(j >= ARRAY_SIZE(orb->page_table))) {
-
+Yes, that's right.
 -- 
 Stefan Richter
 -=====-==--- ---= -====
 http://arcgraph.de/sr/
-
 
 
 
