@@ -1,47 +1,41 @@
-Message-ID: <47911218.2000404@redhat.com>
-Date: Fri, 18 Jan 2008 15:54:48 -0500
+Message-ID: <479111D0.8020700@redhat.com>
+Date: Fri, 18 Jan 2008 15:53:36 -0500
 From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH] increase management orb reply timeout value
-References: <479110E1.3090406@redhat.com>
-In-Reply-To: <479110E1.3090406@redhat.com>
+Subject: Re: current fw-sbp2 stability
+References: <478D49F6.6000201@s5r6.in-berlin.de> <4791083D.2080203@redhat.com>
+	<47911061.1020705@s5r6.in-berlin.de>
+	<479110E6.9040707@s5r6.in-berlin.de>
+In-Reply-To: <479110E6.9040707@s5r6.in-berlin.de>
 Content-Type: multipart/signed; micalg=pgp-sha1;
 	protocol="application/pgp-signature";
-	boundary="------------enig6473B59CB2E00C747375E8E9"
+	boundary="------------enigB7EA9EA6668080793AA5BBCF"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
 This is an OpenPGP/MIME signed message (RFC 2440 and 3156)
---------------enig6473B59CB2E00C747375E8E9
+--------------enigB7EA9EA6668080793AA5BBCF
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 
-Jarod Wilson wrote:
-> The old ieee1394 stack had a management orb reply timeout value of 20s. T=
-he
-> new stack has a value of 2s. The short timeout doesn't leave time for a f=
-air
-> number of devices to reply to login requests, particularly when plugged in
-> before they're powered up. Simply increasing the limit in the new firewire
-> stack gets a fair number of devices working much more reliably.
+Stefan Richter wrote:
+> Stefan Richter wrote:
+>> Jarod Wilson wrote:
+>>> for a short-term fw-sbp2 fix, we could simply
+>>> slap an extra zero onto SPB2_ORB_TIMEOUT to give it the same value as t=
+he old
+>>> stack.
+>> Or multiply it by ten if it is for a login ORB.
+>>
+>> 2s should be fine for reconnect; sbp2 uses 1s there.
+>> logout should also have at most 2s timeout, better 1s.
 >=20
-> Note that per the spb2 spec, section 7.4.8, its possible for a device's c=
-onfig
->  rom to specify a timeout value, but upon inspection, most devices don't,=
- so
-> we won't really buy much by spending the cycles to look for it and valida=
-te it
-> versus having a reasonable timeout we specify ourselves. If anyone comes =
-up
-> with a device that takes longer than 20 seconds for login, and it says to
-> expect that in its config rom, we should definitely revisit, but until th=
-en,
-> probably not worth the effort.
+> Otherwise, logout will needlessly clog the sbp2 workqueue thread.
 
-Self-NAK. As Stefan pointed out, we'll needlessly spend 20s waiting to deli=
-ver
-logout orbs to devices that might not be present anymore. Gotta split things
-up and only do the 20s timeout for logins.
+Oh, gah. Ignore the patch I just sent up, definitely need to split up the
+timeout values a bit.
+
 
 --=20
 Jarod Wilson
@@ -49,7 +43,7 @@ jwilson@redhat.com
 
 
 
---------------enig6473B59CB2E00C747375E8E9
+--------------enigB7EA9EA6668080793AA5BBCF
 Content-Type: application/pgp-signature; name="signature.asc"
 Content-Description: OpenPGP digital signature
 Content-Disposition: attachment; filename="signature.asc"
@@ -58,12 +52,12 @@ Content-Disposition: attachment; filename="signature.asc"
 Version: GnuPG v1.4.7 (GNU/Linux)
 Comment: Using GnuPG with Fedora - http://enigmail.mozdev.org
 
-iD8DBQFHkRIYtO+bni+75QMRAs+2AJ4nTpmQjdk70buDN7RSWbS/rg2qIQCeK0eh
-peGJfsbE3/mDVs0QI3aU8h8=
-=N9u0
+iD8DBQFHkRHQtO+bni+75QMRAnGgAKCNEm8ZmVJ+L0TWa+zHoBOfY52w2ACfWUgO
+tQmK61HZ+V/0u7GaTZOoC+g=
+=wfKz
 -----END PGP SIGNATURE-----
 
---------------enig6473B59CB2E00C747375E8E9--
+--------------enigB7EA9EA6668080793AA5BBCF--
 
 
 
