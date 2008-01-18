@@ -1,114 +1,72 @@
-Message-ID: <479110E1.3090406@redhat.com>
-Date: Fri, 18 Jan 2008 15:49:37 -0500
-From: Jarod Wilson <jwilson@redhat.com>
+Message-ID: <47911061.1020705@s5r6.in-berlin.de>
+Date: Fri, 18 Jan 2008 21:47:29 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: [PATCH] increase management orb reply timeout value
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature";
-	boundary="------------enig3B5F4CA0293082717817F8E4"
+Subject: Re: current fw-sbp2 stability
+References: <478D49F6.6000201@s5r6.in-berlin.de> <4791083D.2080203@redhat.com>
+In-Reply-To: <4791083D.2080203@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This is an OpenPGP/MIME signed message (RFC 2440 and 3156)
---------------enig3B5F4CA0293082717817F8E4
-Content-Type: multipart/mixed; boundary="------------010900070505000205020005"
+Jarod Wilson wrote:
+> Stefan Richter wrote:
+>>   - fw-sbp2 can't login to a very old CD-R/W of mine (when I tested
+>>     last time).
+> 
+> So it sounds like we've traced the root cause of this to a very low management
+> orb timeout value in the fw-sbp2 code -- its only 2 seconds, vs. 20 seconds in
+> the sbp2 code. Some discussion on it today in the RH bugzilla:
+> 
+> https://bugzilla.redhat.com/show_bug.cgi?id=238606
+> 
+> Both stacks should ultimately handle the mgt_ORB_timeout value (if present) in
+> each device's config rom, but for a short-term fw-sbp2 fix, we could simply
+> slap an extra zero onto SPB2_ORB_TIMEOUT to give it the same value as the old
+> stack.
 
-This is a multi-part message in MIME format.
---------------010900070505000205020005
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Or multiply it by ten if it is for a login ORB.
 
-The old ieee1394 stack had a management orb reply timeout value of 20s. The
-new stack has a value of 2s. The short timeout doesn't leave time for a fair
-number of devices to reply to login requests, particularly when plugged in
-before they're powered up. Simply increasing the limit in the new firewire
-stack gets a fair number of devices working much more reliably.
+2s should be fine for reconnect; sbp2 uses 1s there.
+logout should also have at most 2s timeout, better 1s.
 
-Note that per the spb2 spec, section 7.4.8, its possible for a device's con=
-fig
- rom to specify a timeout value, but upon inspection, most devices don't, so
-we won't really buy much by spending the cycles to look for it and validate=
- it
-versus having a reasonable timeout we specify ourselves. If anyone comes up
-with a device that takes longer than 20 seconds for login, and it says to
-expect that in its config rom, we should definitely revisit, but until then,
-probably not worth the effort.
+...
+> I think its about time I get a bugzilla.kernel.org account set up and add
+> myself to the cc on some of these...
 
---=20
-Jarod Wilson
-jwilson@redhat.com
+When you got an account there, you can also take
+drivers_ieee1394@kernel-bugs.osdl.org onto your watch list if you like
+to get spammed when component IEEE1394 gets a new bug.
 
+>>   - When an Apple PC boots from a FireWire disk, the OpenFirmware is
+>>     already logged in but does apparently not log out after it loaded
+>>     the kernel image.  When then the fw-sbp2 logs in, the target may
+>>     deny access.  Has been observed with Momobay CX-1; other firmwares
+>>     are more forgiving.
+...
+> Want to file a bug somewhere for this one too?
 
---------------010900070505000205020005
-Content-Type: text/x-patch;
- name="firewire-increase-orb-timeout.patch"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline;
- filename="firewire-increase-orb-timeout.patch"
+It's on the ToDo list at wiki.linux1394.org, this should suffice.
+To solve this, one needs an affected device for hands-on experiments.
+(I've got the CX-1.)
 
-Increase (and rename) the management orb reply timeout value
-to 20s to match that of the old firewire stack. 2s simply didn't
-give many devices enough time to spin up and reply.
+...
+>>   - not directly SBP-2 related:  fw-core unable to read the config
+>>     ROM: https://bugzilla.redhat.com/show_bug.cgi?id=238606 (see later
+>>     comments from Will Woods).  I got a similar report about a FireWire
+>>     scanner.
+> 
+> I've seen this one a few times, I think its next on my own list of things to
+> focus on.
 
-Also add note re: the lack of mgt_ORB_timeout handling, as some
-devices *can* specify a timeout in their config rom, but most
-don't, so bothering to check really doesn't buy us much.
-
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
- drivers/firewire/fw-sbp2.c |   12 +++++++++---
- 1 files changed, 9 insertions(+), 3 deletions(-)
-
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 9040417..24d8044 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -150,9 +150,15 @@ struct sbp2_target {
- 	struct list_head lu_list;
- };
-=20
--#define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
--#define SBP2_ORB_TIMEOUT		2000	/* Timeout in ms */
-+/*
-+ * Per section 7.4.8 of the SBP-2 spec, an mgt_ORB_timeout value
-+ * can be provided in some config roms, but usually isn't, so we
-+ * just use 20s rather than hassling with it, since we won't buy
-+ * anything except on devices with disgustingly long timeouts.
-+ */
-+#define SBP2_MGT_ORB_TIMEOUT		20000	/* Timeout in ms */
- #define SBP2_ORB_NULL			0x80000000
-+#define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
-=20
- #define SBP2_DIRECTION_TO_MEDIA		0x0
- #define SBP2_DIRECTION_FROM_MEDIA	0x1
-@@ -534,7 +540,7 @@ sbp2_send_management_orb(struct sbp2_logical_unit *lu=
-, int node_id,
- 		      lu->tgt->management_agent_address);
-=20
- 	wait_for_completion_timeout(&orb->done,
--				    msecs_to_jiffies(SBP2_ORB_TIMEOUT));
-+				    msecs_to_jiffies(SBP2_MGT_ORB_TIMEOUT));
-=20
- 	retval =3D -EIO;
- 	if (sbp2_cancel_orbs(lu) =3D=3D 0) {
-
---------------010900070505000205020005--
-
---------------enig3B5F4CA0293082717817F8E4
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: OpenPGP digital signature
-Content-Disposition: attachment; filename="signature.asc"
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.7 (GNU/Linux)
-Comment: Using GnuPG with Fedora - http://enigmail.mozdev.org
-
-iD8DBQFHkRDhtO+bni+75QMRAleMAJ9BKuUKCxYbO1XKJC/iqKL1a5N3JwCeMB6y
-RVt7jMg4V7XDiwV4uuncSwU=
-=YfcV
------END PGP SIGNATURE-----
-
---------------enig3B5F4CA0293082717817F8E4--
+Simple step to start with:  Add printk()s to show for what reason the
+read request failed, and dump everything what was read up until the failure.
+-- 
+Stefan Richter
+-=====-==--- ---= =--=-
+http://arcgraph.de/sr/
 
 
 
