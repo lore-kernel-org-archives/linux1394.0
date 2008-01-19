@@ -1,57 +1,54 @@
-Date: Sun, 20 Jan 2008 01:24:26 +0100 (CET)
+Message-ID: <4792886E.9090201@s5r6.in-berlin.de>
+Date: Sun, 20 Jan 2008 00:31:58 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: skip unnecessary logout
-Message-ID: <tkrat.ac5a36b212d922e4@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] increase login orb reply timeout
+References: <47916B89.2060900@redhat.com>
+	<tkrat.53606c8d2165e248@s5r6.in-berlin.de>
+	<4792823F.4070504@redhat.com>
+In-Reply-To: <4792823F.4070504@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-Don't attempt to send a logout ORB if the target was already unplugged
-or had its link switched off.  If two targets are attached, this
-enhances the chance to quickly reconnect to the remaining target when
-one target is plugged out.
+Jarod Wilson wrote:
+> Stefan Richter wrote:
+>> 	if {
+>> 		expression;
+>> 		expression;
+>> 	} else
+>> 		expression;
+>> vs.		
+>> 	if {
+>> 		expression;
+>> 		expression;
+>> 	} else {
+>> 		expression;
+>> 	}
+>>
+>> linux/Documentation/CodingStyle recommends (mandates?) the latter, and
+>> fw-sbp2.c already follows the latter.
+> 
+> Huh, I could have sworn that checkpatch.pl complained if one did the latter.
+> Could be checkpatch that needs fixing though. :)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+The one in 2.6.24-rc[68] accepts both forms without complaint.
 
-This obsoletes patch "fw-sbp2: quiet logout errors on device removal".
+Anyway, I see checkpatch merely as a helpful tool which became necessary
+because CodingStyle became too voluminous to memorize.  :-/
 
- drivers/firewire/fw-sbp2.c |    8 ++++++--
- 1 file changed, 6 insertions(+), 2 deletions(-)
+...
+>> Increase (and rename) the management orb reply timeout value
+> 
+> s/management/login/ was the only thing I'd change.
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -616,13 +616,17 @@ static void sbp2_release_target(struct k
- 	struct sbp2_logical_unit *lu, *next;
- 	struct Scsi_Host *shost =
- 		container_of((void *)tgt, struct Scsi_Host, hostdata[0]);
-+	struct fw_device *device = fw_device(tgt->unit->device.parent);
- 
- 	list_for_each_entry_safe(lu, next, &tgt->lu_list, link) {
- 		if (lu->sdev)
- 			scsi_remove_device(lu->sdev);
- 
--		sbp2_send_management_orb(lu, tgt->node_id, lu->generation,
--				SBP2_LOGOUT_REQUEST, lu->login_id, NULL);
-+		if (!fw_device_is_shutdown(device))
-+			sbp2_send_management_orb(lu, tgt->node_id,
-+					lu->generation, SBP2_LOGOUT_REQUEST,
-+					lu->login_id, NULL);
-+
- 		fw_core_remove_address_handler(&lu->address_handler);
- 		list_del(&lu->link);
- 		kfree(lu);
-
+OK.
 -- 
 Stefan Richter
 -=====-==--- ---= =-=--
 http://arcgraph.de/sr/
-
 
 
 
