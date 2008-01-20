@@ -1,58 +1,52 @@
-Message-ID: <4792DF1E.1030305@redhat.com>
-Date: Sun, 20 Jan 2008 00:41:50 -0500
+Message-ID: <4792D23A.9040408@redhat.com>
+Date: Sat, 19 Jan 2008 23:46:50 -0500
 From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-sbp2: try to increase reconnect_hold (speed
-	up	reconnection)
-References: <tkrat.1252198906dd70f1@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.1252198906dd70f1@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Subject: Re: [PATCH] increase login orb reply timeout
+References: <47916B89.2060900@redhat.com>	
+	<tkrat.53606c8d2165e248@s5r6.in-berlin.de>	
+	<4792823F.4070504@redhat.com>
+	<59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>
+In-Reply-To: <59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?UTF-8?B?S3Jpc3RpYW4gSMO4Z3NiZXJn?= <krh@bitplanet.net>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Ask the target to grant 4 seconds instead of the standard and minimum of
-> 1 second window after bus reset for reconnection.  This accelerates
-> reconnection if there are more than one targets on the bus:  If a login
-> and inquiry to one target blocks the fw-sbp2 workqueue for more than 1s
-> after bus reset, we now still can reconnect to the other target.
+Kristian Høgsberg wrote:
+> On Jan 19, 2008 6:05 PM, Jarod Wilson <jwilson@redhat.com> wrote:
+>> Stefan Richter wrote:
+>>> *All* my SBP-2 devices provide Unit_Characteristics.
+>> Hrm. Kristian, are we sure csr-dump[*] is reading the mgt_ORB_timeout
+>> correctly?... :)
+>>
+>> [*] http://cgit.freedesktop.org/~krh/juju/tree/test/csr-dump.c
 > 
-> Before that, fw-sbp2's reconnect attempts would be rejected with "error
-> status: 0:9" (function rejected), and fw-sbp2 would finally re-login.
-> All those futile reconnect attemps cost extra time until the target
-> which needs re-login is ready for I/O again.
-> 
-> The reconnect timeout field in the login ORB doesn't have to be honored
-> by the target though.  I found that we could get up to
->   - allegedly 32768s from an old OXFW911 firmware
->   - 256s from LSI bridges
->   - 4s from OXUF922 and OXFW912 bridges,
->   - 2s from TI bridges,
->   - only the standard 1s from Initio and Prolific bridges and from
->     Apple OpenFirmware in target mode.
-> 
-> We just try to get 4 seconds which already covers the case of a few
-> HDDs on the same bus quite nicely.
-> 
-> A minor drawback occurs in the following (rare and impractical) border
-> case:
->   - two initiators are there, initiator 1 holds an exclusive login to
->     a target,
->   - initiator 1 goes off the bus,
->   - target refuses login attempts from initiator 2 until reconnect_hold
->     seconds after bus reset.
+> Gah, ok, that's embarrassing... so maybe the unit characteristic entry
+> is pretty common and in any case, as Stefans logging patch shows, it's
+> easy enough to extract the max timeout.  So maybe we should just store
+> that value and use MAX(max_timeout, 20s) as the login timeout.
 
-Looks good to me, similar thing as we were seeing with login -- devices simply
-don't respond as quickly as we'd like, so we wait a touch longer and more
-things Just Work.
+csr-dump in my local tree now reports back mgt_ORB_timeouts, and yeah, almost
+everything I've looked at so far does provide one:
 
-Acked-by: Jarod Wilson <jwilson@redhat.com>
+$ for rom in *.rom; do echo $rom; ./csr-dump $rom | grep time; done
+isight.rom
+lacie-d2.rom
+  sb2 mgt_ORB_timeout:          0x00003c (30s)
+macbook-target-disk-mode.rom
+  sb2 mgt_ORB_timeout:          0x00001e (15s)
+  sb2 mgt_ORB_timeout:          0x00001e (15s)
+mac-mini-osx-10.3.9.rom
+m-audio-fw-solo.rom
+wd-1tb-mybook-config.rom
+  sb2 mgt_ORB_timeout:          0x00003c (30s)
+  sb2 mgt_ORB_timeout:          0x00003c (30s)
+wd-2500jb.rom
+  sb2 mgt_ORB_timeout:          0x00000a (5s)
 
-Makes me wonder if the "giving up on config rom" problem might actually turn
-out to be another case where we just need to wait longer (still haven't got
-around to looking at that code just yet).
+Looks like all the drives do, the ones that don't are A/V devices.
 
 -- 
 Jarod Wilson
