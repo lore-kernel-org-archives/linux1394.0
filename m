@@ -1,52 +1,41 @@
-Message-ID: <479764E3.5090108@redhat.com>
-Date: Wed, 23 Jan 2008 11:01:39 -0500
-From: Jarod Wilson <jwilson@redhat.com>
+Message-ID: <47976479.3030708@s5r6.in-berlin.de>
+Date: Wed, 23 Jan 2008 16:59:53 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] increase login orb reply timeout
-References: <47916B89.2060900@redhat.com>	
-	<tkrat.53606c8d2165e248@s5r6.in-berlin.de>	
-	<4792823F.4070504@redhat.com>
-	<59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>
-	<479332D9.4010509@s5r6.in-berlin.de>
-In-Reply-To: <479332D9.4010509@s5r6.in-berlin.de>
+Subject: Re: giving up on config rom issues
+References: <tkrat.1252198906dd70f1@s5r6.in-berlin.de>	<4792DF1E.1030305@redhat.com>	<47932E89.1010804@s5r6.in-berlin.de>	<47938A35.2060905@redhat.com>
+	<4796526F.409@redhat.com> <4796D305.4000405@redhat.com>
+	<4796EDEA.8050109@s5r6.in-berlin.de> <479757D2.8040702@redhat.com>
+In-Reply-To: <479757D2.8040702@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Kristian Høgsberg wrote:
->> so maybe the unit characteristic entry
->> is pretty common and in any case, as Stefans logging patch shows, it's
->> easy enough to extract the max timeout.
+Jarod Wilson wrote:
+> Stefan Richter wrote:
+>> Maybe I should finish this stuff now according to the comment I got on
+>> LKML and repost for you to try?  Or maybe you got more ideas to try yet...
 > 
-> Yes, fw-core's interface for this is quite effective. :-)
-> 
->> So maybe we should just store
->> that value and use MAX(max_timeout, 20s) as the login timeout.
-> 
-> Well, that could be up to 127.5 seconds, so maybe cap it:
-> MIN(sane_maximum, MAX(rom_value, sane_minimum)).
-> 
-> But let's use the fixed timeout for now.  We can revisit this once we
-> adressed the other issues with fw-sbp2's scheduling of login/ inquiry/
-> reconnect/ logout work.  Solutions to those issues might also allow us
-> to use huge timeouts, even for other management ORBs.
+> Oooooh. Those patches seem to be *very* relevant to what I'm seeing. I was
+> going to tinker around with a few different locking ideas this morning in some
+> of the exact same areas, but before I do, I'll put your patches into my tree
+> (with smp_*mb() variants swapped in) and test, because I have a suspicion
+> they'll do the trick.
 
-Hrm. I think I'm ready to revisit this now. :)
+OK, let's see if it does something good.
 
-It seems I actually *do* exceed 20s on occasion with drives hooked to my
-laptop's firewire controller, once I get past the 'giving up on config rom'
-issue. Seems to me this is just a really crappy, slow controller, but does
-seem to behave reliably when config rom reads are successful and I obey the
-full orb timeout specified in the config rom.
-
-
+In any case, I will probably redo the series as such:
+  - the fw-sbp2 patch minus the read barriers
+  - the fw-core patch about the write barrier, with fw-sbp2's read
+    barriers included, smp_ variants used, and commented
+  - the ROM reading patch
+The 3rd patch might become obsolete by whatever you will find though.
 -- 
-Jarod Wilson
-jwilson@redhat.com
-
+Stefan Richter
+-=====-==--- ---= =-===
+http://arcgraph.de/sr/
 
 
 
