@@ -1,45 +1,63 @@
-Date: Thu, 24 Jan 2008 01:52:25 +0100 (CET)
+Message-ID: <4797C03D.80409@s5r6.in-berlin.de>
+Date: Wed, 23 Jan 2008 23:31:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] firewire: order of memory accesses (bus generation vs.
-	node ID)
-In-Reply-To: <4729A1BF.8010800@s5r6.in-berlin.de>
-Message-ID: <tkrat.288da3bd61ecfb20@s5r6.in-berlin.de>
-References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
-	<200711011453.35268.nickpiggin@59.167.57.211>
-	<4729A1BF.8010800@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: replace rmb() with smp_rmb() in
+	bus_reset_tasklet()
+References: <4797AA5D.5000106@redhat.com>
+In-Reply-To: <4797AA5D.5000106@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux-kernel@vger.kernel.org, Nick Piggin <nickpiggin@59.167.57.211>
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I now updated some patches from November according to comments I
-received from Nick back then.  As Jarod found out now while testing the
-November versions, parts of these patches actually fix multiply reported
-bugs.
+Jarod Wilson wrote:
+> Not sure if its actually necessary, but for consistency's sake with the
+> forthcoming patches for the 'giving up on config rom' issue, I'm thinking we
+> should replace the rmb() calls in fw-ohci.c's bus_reset_tasklet() with
+> smp_rmb() calls.
 
-While updating this stuff, I also found two more read sites where the
-read order was not properly enforced.
+rmb() -> smp_rmb() is not right this time.  At this place the barriers
+ensure ordering in accesses to memory which is
+  - written by the PCI device and
+  - read by a CPU.
 
-Incoming:
-1/4 firewire: fw-sbp2: use device generation, not card generation
-2/4 firewire: fw-cdev: use device generation, not card generation
-3/4 firewire: enforce access order between generation and node ID
-4/4 firewire: fw-core: react on bus resets while the config ROM is being fetched
+The fw_device.generation and fw_device.node_id however are
+  - written by a CPU and
+  - read by a CPU.
 
- drivers/firewire/fw-cdev.c     |    3 ++-
- drivers/firewire/fw-device.c   |   33 ++++++++++++++++++++++++---------
- drivers/firewire/fw-device.h   |   12 ++++++++++++
- drivers/firewire/fw-sbp2.c     |   14 ++++++++------
- drivers/firewire/fw-topology.c |    5 +++++
- 5 files changed, 51 insertions(+), 16 deletions(-)
+So, in the former case we have full "hardware parallelism".  In the
+latter case, we have "hardware parallelism" on SMP systems (with
+different consequences depending on CPU architecture) and concurrency
+due to one context possibly preempting the other.
+
+I don't claim I fully understand those matters (evidence: the rmb()
+versus smp_rmb() issue with the other patches), so someone correct me if
+I'm wrong, or if the special circumstances in the self ID buffer reading
+code in bus_reset_tasklet make these explicit barriers unnecessary.  The
+fw_error() call for example has implicit barrier characteristics.  But
+these characteristics aren't too well defined; also, somebody might
+rewrite the self ID check in the future and miss that the fw_error() was
+a required barrier of some kind, hence I rather leave the explicit
+barriers there.
+
+One thing we could do though is to fold the second comment block into
+the first comment block and redact it a bit.  The goal should be to make
+it as obvious as possible why these barriers are there.
+
+> Hopefully, this patch comes through in a quoteable format w/my gpg crap turned
+> off... :)
+
+Seamonkey and TkRat still don't include the patch in the quote.
+
+PS:
+Because I am not sure of myself in such matters, I usually cross-post
+patches of this kind to LKML to get some more eyes on it early.
 -- 
 Stefan Richter
--=====-==--- ---= ==---
+-=====-==--- ---= =-===
 http://arcgraph.de/sr/
-
 
 
 
