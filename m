@@ -1,52 +1,39 @@
-From: Nick Piggin <nickpiggin@59.167.57.211>
-Subject: Re: [PATCH 3/4] firewire: enforce access order between generation and
-	node ID
-Date: Thu, 24 Jan 2008 15:55:30 +1100
-References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
-	<tkrat.288da3bd61ecfb20@s5r6.in-berlin.de>
-	<tkrat.f1b275fda9e67a3c@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.f1b275fda9e67a3c@s5r6.in-berlin.de>
+Message-ID: <47980289.4000904@redhat.com>
+Date: Wed, 23 Jan 2008 22:14:17 -0500
+From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Message-Id: <200801241555.30659.nickpiggin@59.167.57.211>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [PATCH] increase login orb reply timeout
+References: <47916B89.2060900@redhat.com>		<tkrat.53606c8d2165e248@s5r6.in-berlin.de>		<4792823F.4070504@redhat.com>	<59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>	<479332D9.4010509@s5r6.in-berlin.de>
+	<479764E3.5090108@redhat.com> <4797E613.8030001@s5r6.in-berlin.de>
+In-Reply-To: <4797E613.8030001@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-On Thursday 24 January 2008 11:54, Stefan Richter wrote:
-> fw_device.node_id and fw_device.generation are accessed without mutexes.
-> We have to ensure that all readers will get to see node_id updates
-> before generation updates.
->
-> An earlier incarnation of this patch fixes an inability to recognize
-> devices after "giving up on config rom",
-> https://bugzilla.redhat.com/show_bug.cgi?id=429950
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->
-> Rework of patches
->     firewire: fw-core: enforce write order when updating
-> fw_device.generation and parts of
->     firewire: fw-core: react on bus resets while the config ROM is being
-> fetched firewire: fw-sbp2: enforce read order of device generation and node
-> ID from November 1 2007.
->
-> Update:
->   - write site and read sites folded into one patch
->   - added fix to fw_device_enable_phys_dma() and fill_bus_reset_event()
->   - smp_ barriers are sufficient
->   - comments, changelog
+Stefan Richter wrote:
+> Jarod Wilson wrote:
+>> It seems I actually *do* exceed 20s on occasion with drives hooked to my
+>> laptop's firewire controller, once I get past the 'giving up on config rom'
+>> issue. Seems to me this is just a really crappy, slow controller, but does
+>> seem to behave reliably when config rom reads are successful and I obey the
+>> full orb timeout specified in the config rom.
+> 
+> Could you test whether my updated generation<->node_id patch series
+> still fixes 'giving up on config rom', then post an update for this
+> remaining ORB timeout issue?  Thanks,
 
-I don't know the firewire subsystem at all, but the barriers seem
-right (in that they match your description of the problem), and
-comments for them are really good.
+Absolutely. I'm giving the new patches a run-through right now, will get some
+more feedback later tonight or first thing in the morning. Only complaint so
+far is a typo in a comment block. ;)
 
-Thanks,
-Nick
+(s/togeher/together/ in fw-topology.c)
+
+-- 
+Jarod Wilson
+jwilson@redhat.com
+
 
 
 
