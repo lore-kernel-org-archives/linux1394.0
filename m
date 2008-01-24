@@ -1,15 +1,15 @@
-Message-ID: <4798B8BA.9090203@redhat.com>
-Date: Thu, 24 Jan 2008 11:11:38 -0500
+Message-ID: <4798B793.8080909@redhat.com>
+Date: Thu, 24 Jan 2008 11:06:43 -0500
 From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 4/4] firewire: fw-core: react on bus resets while the
-	config ROM is being fetched
+Subject: Re: [PATCH 3/4] firewire: enforce access order between generation
+	and node ID
 References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
 	<200711011453.35268.nickpiggin@59.167.57.211>
 	<4729A1BF.8010800@s5r6.in-berlin.de>
 	<tkrat.288da3bd61ecfb20@s5r6.in-berlin.de>
-	<tkrat.9c7056f105b7d6a9@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.9c7056f105b7d6a9@s5r6.in-berlin.de>
+	<tkrat.f1b275fda9e67a3c@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.f1b275fda9e67a3c@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -17,32 +17,23 @@ To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Nick Piggin <nickpiggin@59.167.57.211>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Stefan Richter wrote:
-> read_rom() obtained a fresh new fw_device.generation for each read
-> transaction.  Hence it was able to continue reading in the middle of the
-> ROM even if a bus reset happened.  However the device may have modified
-> the ROM during the reset.  We would end up with a corrupt fetched ROM
-> image then.
+> fw_device.node_id and fw_device.generation are accessed without mutexes.
+> We have to ensure that all readers will get to see node_id updates
+> before generation updates.
 > 
-> Although all of this is quite unlikely, it is not impossible.
-> Therefore we now restart reading the ROM if the bus generation changed.
-> 
-> Side note:  The barrier in read_rom(), inserted by patch "firewire:
-> enforce access order between generation and node ID" is not necessary
-> anymore because the sequence of calls
-> 	fw_device_init() ->
-> 		read_bus_info_block() ->
-> 			read_rom()
-> 			read_rom()
-> 			read_rom()
-> 			...
-> will take care that generation is read before node_id, won't it?
+> An earlier incarnation of this patch fixes an inability to recognize
+> devices after "giving up on config rom",
+> https://bugzilla.redhat.com/show_bug.cgi?id=429950
 > 
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Based on a quick read through the code path, coupled with empirical evidence,
-yes, it appears safe to remove the barrier in read_rom().
+Verified in concert with parts 1 and 2 as well as with 1, 2 and 4, to fix
+'giving up on config rom' issues on multiple system and drive combinations
+that were previously affected.
 
 Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+
+
 
 -- 
 Jarod Wilson
