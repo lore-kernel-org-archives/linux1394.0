@@ -1,39 +1,34 @@
-Message-ID: <4798B724.8050208@redhat.com>
-Date: Thu, 24 Jan 2008 11:04:52 -0500
+Message-ID: <4798AFDA.7030304@redhat.com>
+Date: Thu, 24 Jan 2008 10:33:46 -0500
 From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/4] firewire: fw-sbp2: use device generation, not card
-	generation
-References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>
-	<200711011453.35268.nickpiggin@59.167.57.211>
-	<4729A1BF.8010800@s5r6.in-berlin.de>
-	<tkrat.288da3bd61ecfb20@s5r6.in-berlin.de>
-	<tkrat.a4385a83e8dc9e8d@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.a4385a83e8dc9e8d@s5r6.in-berlin.de>
+Subject: Re: [PATCH] increase login orb reply timeout
+References: <47916B89.2060900@redhat.com>		<tkrat.53606c8d2165e248@s5r6.in-berlin.de>		<4792823F.4070504@redhat.com>	<59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>	<479332D9.4010509@s5r6.in-berlin.de>
+	<479764E3.5090108@redhat.com> <4797E613.8030001@s5r6.in-berlin.de>
+In-Reply-To: <4797E613.8030001@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Nick Piggin <nickpiggin@59.167.57.211>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
 Stefan Richter wrote:
-> There was a small window where a login or reconnect job could use an
-> already updated card generation with an outdated node ID.  We have to
-> use the fw_device.generation here, not the fw_card.generation, because
-> the generation must never be newer than the node ID when we emit a
-> transaction.  This cannot be guaranteed with fw_card.generation.
+> Jarod Wilson wrote:
+>> It seems I actually *do* exceed 20s on occasion with drives hooked to my
+>> laptop's firewire controller, once I get past the 'giving up on config rom'
+>> issue. Seems to me this is just a really crappy, slow controller, but does
+>> seem to behave reliably when config rom reads are successful and I obey the
+>> full orb timeout specified in the config rom.
 > 
-> Furthermore, the target's and initiator's node IDs can be obtained from
-> fw_device and fw_card.  Dereferencing their underlying topology objects
-> is not necessary.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Could you test whether my updated generation<->node_id patch series
+> still fixes 'giving up on config rom', then post an update for this
+> remaining ORB timeout issue?  Thanks,
 
-Verified in concert with parts 2 and 3 as well as with 2, 3 and 4, to fix
-'giving up on config rom' issues on multiple system and drive combinations
-that were previously affected.
-
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+Okay, I've done some testing with the updated patch set. Seems to work equally
+well with both combinations of patches 1-3 and all four. In both cases, I do
+still see some of my 30s-mgt-timeout-specified drives take > 20s for login, so
+yeah, I say we go ahead and read the value off the rom and use it (with sanity
+ checks, of course). I can probably put something together shortly.
 
 -- 
 Jarod Wilson
