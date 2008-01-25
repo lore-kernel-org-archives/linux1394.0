@@ -1,36 +1,29 @@
-Message-ID: <479A1CBC.8000500@s5r6.in-berlin.de>
-Date: Fri, 25 Jan 2008 18:30:36 +0100
+Message-ID: <479A1AB1.9010408@s5r6.in-berlin.de>
+Date: Fri, 25 Jan 2008 18:21:53 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] increase login orb reply timeout
-References: <47916B89.2060900@redhat.com>		<tkrat.53606c8d2165e248@s5r6.in-berlin.de>		<4792823F.4070504@redhat.com>	<59ad55d30801192032h14774897q5f4a08019803df39@mail.gmail.com>	<479332D9.4010509@s5r6.in-berlin.de>
-	<479764E3.5090108@redhat.com>
-In-Reply-To: <479764E3.5090108@redhat.com>
+Subject: Re: [PATCH 4/4 update] firewire: fw-core: react on bus resets while
+	the config ROM is being fetched
+References: <tkrat.66a8b3070e07d80f@s5r6.in-berlin.de>	<4798E664.2040405@redhat.com>	<tkrat.34be174a07a7f85e@s5r6.in-berlin.de>
+	<200801251216.35291.jwilson@redhat.com>
+In-Reply-To: <200801251216.35291.jwilson@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, Nick Piggin <nickpiggin@59.167.57.211>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Jarod Wilson wrote:
-> Stefan Richter wrote:
->> But let's use the fixed timeout for now.  We can revisit this once we
->> adressed the other issues with fw-sbp2's scheduling of login/ inquiry/
->> reconnect/ logout work.  Solutions to those issues might also allow us
->> to use huge timeouts, even for other management ORBs.
+> On Friday 25 January 2008 11:53:49 am Stefan Richter wrote:
+>> Update:  Barrier stays.
 > 
-> Hrm. I think I'm ready to revisit this now. :)
+> This is essentially what I've been beating on locally, and I've yet to hit 
+> another config rom read failure with it.
 > 
-> It seems I actually *do* exceed 20s on occasion with drives hooked to my
-> laptop's firewire controller, once I get past the 'giving up on config rom'
-> issue. Seems to me this is just a really crappy, slow controller, but does
-> seem to behave reliably when config rom reads are successful and I obey the
-> full orb timeout specified in the config rom.
+> Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-Just to avoid confusion:  Just now I reordered the patch queue at
-linux1394-2.6.git while rebasing it to v2.6.24.  If you have a patch
-which makes use of Unit_Characteristics, based on whatever tree you work
-on, just send it and I'll refresh it for upstream.
+Thanks.  I already pushed to linux1394-2.6.git but I will add your
+sign-off before I ask Linus to pull.
 -- 
 Stefan Richter
 -=====-==--- ---= ==--=
