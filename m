@@ -1,97 +1,47 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: [RFC PATCH] Use device-provided orb timeout for login attempts
-Date: Fri, 25 Jan 2008 13:19:50 -0500
+Subject: Re: [PATCH] increase login orb reply timeout
+Date: Fri, 25 Jan 2008 13:02:30 -0500
+References: <47916B89.2060900@redhat.com> <479764E3.5090108@redhat.com>
+	<479A1CBC.8000500@s5r6.in-berlin.de>
+In-Reply-To: <479A1CBC.8000500@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200801251319.50596.jwilson@redhat.com>
+Message-Id: <200801251302.30924.jwilson@redhat.com>
 Content-Type: text/plain;
-  charset="us-ascii"
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-Here's a first cut at using the management orb timeout value provided by a
-given device's config rom, imposing upper and lower bounds checks as
-previously discussed. A few things for further discussion:
+On Friday 25 January 2008 12:30:36 pm Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > Stefan Richter wrote:
+> >> But let's use the fixed timeout for now.  We can revisit this once we
+> >> adressed the other issues with fw-sbp2's scheduling of login/ inquiry/
+> >> reconnect/ logout work.  Solutions to those issues might also allow us
+> >> to use huge timeouts, even for other management ORBs.
+> >
+> > Hrm. I think I'm ready to revisit this now. :)
+> >
+> > It seems I actually *do* exceed 20s on occasion with drives hooked to my
+> > laptop's firewire controller, once I get past the 'giving up on config
+> > rom' issue. Seems to me this is just a really crappy, slow controller,
+> > but does seem to behave reliably when config rom reads are successful and
+> > I obey the full orb timeout specified in the config rom.
+>
+> Just to avoid confusion:  Just now I reordered the patch queue at
+> linux1394-2.6.git while rebasing it to v2.6.24.  If you have a patch
+> which makes use of Unit_Characteristics, based on whatever tree you work
+> on, just send it and I'll refresh it for upstream.
 
-- What are sane upper and lower bounds for the login timeout, so that
-  we can handle broken or insane rom values. I've used 40s and 5s for
-  upper and lower bounds initially.
+No worries, it applies cleanly to the rebased linux1394 tree as well. I'm 
+going to send it up in just a sec for comments and review -- not sure what we 
+want for timeouts, if we want to warn when we override, etc...
 
-- Is there a header file somewhere I'm not seeing that provides MIN()
-  and MAX() that we should be including, rather defining macros
-  in fw-sbp2.c?
-
-- Should we bother with the notification if we override the timeout
-  value provided by the device config rom?
-
-
-Ah, and this time, using kmail's 'insert file' function to get the patch
-inlined in the desired format (hopefully) ... :)
-
----
-
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 6a5f0bb..64dd060 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -148,15 +148,20 @@ struct sbp2_target {
- 
- 	unsigned workarounds;
- 	struct list_head lu_list;
-+
-+	unsigned int mgt_orb_timeout;
-+	unsigned int orb_size;
- };
- 
- /*
-  * Per section 7.4.8 of the SBP-2 spec, a mgt_ORB_timeout value can be
-- * provided in the config rom.  A high timeout value really only matters
-- * on initial login, where we'll just use 20s rather than hassling with
-- * reading the config rom, since it really wouldn't buy us much.
-+ * provided in the config rom. Most devices do provide a value, which
-+ * we'll use for login management orbs, but with some sane limits.
-  */
--#define SBP2_LOGIN_ORB_TIMEOUT		20000	/* Timeout in ms */
-+#define SBP2_MIN_LOGIN_ORB_TIMEOUT	5000	/* Timeout in ms */
-+#define SBP2_MAX_LOGIN_ORB_TIMEOUT	40000	/* Timeout in ms */
-+#define MIN(x, y)			((x) < (y) ? (x) : (y))
-+#define MAX(x, y)			((x) > (y) ? (x) : (y))
- #define SBP2_ORB_TIMEOUT		2000	/* Timeout in ms */
- #define SBP2_ORB_NULL			0x80000000
- #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
-@@ -165,6 +170,7 @@ struct sbp2_target {
- #define SBP2_DIRECTION_FROM_MEDIA	0x1
- 
- /* Unit directory keys */
-+#define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
- #define SBP2_CSR_FIRMWARE_REVISION	0x3c
- #define SBP2_CSR_LOGICAL_UNIT_NUMBER	0x14
- #define SBP2_CSR_LOGICAL_UNIT_DIRECTORY	0xd4
-@@ -494,7 +500,7 @@ sbp2_send_management_orb(struct sbp2_logical_unit *lu, int node_id,
- {
- 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	struct sbp2_management_orb *orb;
--	unsigned int timeout;
-+	unsigned int rom_timeout, timeout;
- 	int retval = -ENOMEM;
- 
- 	orb = kzalloc(sizeof(*orb), GFP_ATOMIC);
-@@ -526,7 +532,13 @@ sbp2_send_management_orb(struct sbp2_logical_unit *lu, int node_id,
- 		orb->request.misc |=
- 			MANAGEMENT_ORB_RECONNECT(2) |
- 			MANAGEMENT_ORB_EXCLUSIVE(sbp2_param_exclusive_login);
--		timeout = SBP2_LOGIN_ORB_TIMEOUT;
-+		rom_timeout = lu->tgt->mgt_orb_timeout * 500; /* in ms */
-+		timeout = MIN(SBP2_MAX_LOGIN_ORB_TIMEOUT,
-+			      MAX(rom_timeout, SBP2_MIN_LOGIN_ORB_TIMEOUT));
-+		if (rom_timeout != timeout)
-+			fw_notify("Device config rom gave us a %ds management "
-+				  "ORB timeout, overriding to %ds\n",
-+				  rom_timeout / 1000, timeout / 1000);
- 	} else {
- 		timeout = SBP2_ORB_TIMEOUT;
- 	}
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
