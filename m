@@ -1,30 +1,69 @@
-Date: Sat, 26 Jan 2008 17:40:31 +0100 (CET)
+Date: Sat, 26 Jan 2008 12:05:58 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/3] some more firewire-sbp2 work
-Message-ID: <tkrat.1198d1dd6ae8d623@s5r6.in-berlin.de>
+Subject: Re: [PATCH] Use sbp2 device-provided mgt orb timeout for logins
+In-Reply-To: <200801252331.12118.jwilson@redhat.com>
+Message-ID: <tkrat.ba56e17a377f6d5a@s5r6.in-berlin.de>
+References: <200801252331.12118.jwilson@redhat.com>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux-kernel@vger.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Here come one triviality and two fixes, or at least attempts to do so.
-I tried but couldn't recreate the conditions to put patch 2/3 into
-effect.  But I did so with patch 3/3; that's easier due to a larger
-window where this problem can happen.
+Jarod Wilson wrote:
+> To be more compliant with section 7.4.8 of the SBP-2 specification,
+> use the mgt_ORB_timeout specified in the SBP-2 device's config rom
+> for login ORB attempts (though with some sanity checks). A happy
+> side-effect is that certain device and controller combinations that
+> sometimes take more than 20 seconds to get synced up (like my laptop
+> with just about any SBP-2 device) now function more reliably.
 
-1/3 firewire: fw-sbp2: unsigned int vs. unsigned
-2/3 firewire: fw-sbp2: fix logout before login retry
-3/3 firewire: fw-sbp2: retry login if scsi_device was offlined early
+I once again found something to complain about.  Is it time for me to
+seek professional help?  ;-)
 
- drivers/firewire/fw-sbp2.c |   52 +++++++++++++++++++++++++++----------
- 1 file changed, 39 insertions(+), 13 deletions(-)
+> @@ -798,6 +802,19 @@ static int sbp2_scan_unit_dir(struct sbp2_target *tgt, u32 *directory,
+>  			*firmware_revision = value;
+>  			break;
+>  
+> +		case SBP2_CSR_UNIT_CHARACTERISTICS:
+> +			/* the timeout value is stored in 500ms units */
+> +			timeout = ((unsigned int) value >> 8 & 0xff) * 500;
+> +			tgt->mgt_orb_timeout = min(SBP2_MAX_LOGIN_ORB_TIMEOUT,
+> +				max(timeout, SBP2_MIN_LOGIN_ORB_TIMEOUT));
+
+It is correct, but triggers a warning from sparse (make C=1 modules):
+
+drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_x' shadows an earlier one
+drivers/firewire/fw-sbp2.c:809:27: originally declared here
+drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_x' shadows an earlier one
+drivers/firewire/fw-sbp2.c:809:27: originally declared here
+drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_y' shadows an earlier one
+drivers/firewire/fw-sbp2.c:809:27: originally declared here
+
+I will silence sparse this way:
+
+			timeout = ((unsigned int) value >> 8 & 0xff) * 500;
+			timeout = max(timeout, SBP2_MIN_LOGIN_ORB_TIMEOUT);
+			tgt->mgt_orb_timeout =
+				  min(timeout, SBP2_MAX_LOGIN_ORB_TIMEOUT);
+
+Or does it look too weird?
+
+> +			if (timeout > tgt->mgt_orb_timeout)
+> +				fw_notify("***** %s: config rom contains %ds "
+> +					  "management ORB timeout, limiting "
+> +					  "to %ds\n", tgt->unit->device.bus_id,
+> +					  timeout / 1000,
+> +					  tgt->mgt_orb_timeout / 1000);
+
+And I will remove the asterisks from the log message.
 -- 
 Stefan Richter
 -=====-==--- ---= ==-=-
 http://arcgraph.de/sr/
+
 
 
 
