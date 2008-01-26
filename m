@@ -1,70 +1,55 @@
-Date: Sat, 26 Jan 2008 12:05:58 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Use sbp2 device-provided mgt orb timeout for logins
-In-Reply-To: <200801252331.12118.jwilson@redhat.com>
-Message-ID: <tkrat.ba56e17a377f6d5a@s5r6.in-berlin.de>
-References: <200801252331.12118.jwilson@redhat.com>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [RFC PATCH] Use device-provided orb timeout for login attempts
+Date: Fri, 25 Jan 2008 23:44:48 -0500
+References: <200801251319.50596.jwilson@redhat.com>
+	<200801251340.29581.jwilson@redhat.com>
+	<479A6111.6020907@s5r6.in-berlin.de>
+In-Reply-To: <479A6111.6020907@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Message-Id: <200801252344.49138.jwilson@redhat.com>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> To be more compliant with section 7.4.8 of the SBP-2 specification,
-> use the mgt_ORB_timeout specified in the SBP-2 device's config rom
-> for login ORB attempts (though with some sanity checks). A happy
-> side-effect is that certain device and controller combinations that
-> sometimes take more than 20 seconds to get synced up (like my laptop
-> with just about any SBP-2 device) now function more reliably.
+On Friday 25 January 2008 05:22:09 pm Stefan Richter wrote:
+> If you don't use orb_size, omit it.
 
-I once again found something to complain about.  Is it time for me to
-seek professional help?  ;-)
+Done.
 
-> @@ -798,6 +802,19 @@ static int sbp2_scan_unit_dir(struct sbp2_target *tgt, u32 *directory,
->  			*firmware_revision = value;
->  			break;
->  
-> +		case SBP2_CSR_UNIT_CHARACTERISTICS:
-> +			/* the timeout value is stored in 500ms units */
-> +			timeout = ((unsigned int) value >> 8 & 0xff) * 500;
-> +			tgt->mgt_orb_timeout = min(SBP2_MAX_LOGIN_ORB_TIMEOUT,
-> +				max(timeout, SBP2_MIN_LOGIN_ORB_TIMEOUT));
+> Maybe we should standardize on "unsigned int" all over fw-sbp2.c.  With
+> a separate patch though.
 
-It is correct, but triggers a warning from sparse (make C=1 modules):
-
-drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_x' shadows an earlier one
-drivers/firewire/fw-sbp2.c:809:27: originally declared here
-drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_x' shadows an earlier one
-drivers/firewire/fw-sbp2.c:809:27: originally declared here
-drivers/firewire/fw-sbp2.c:809:27: warning: symbol '_y' shadows an earlier one
-drivers/firewire/fw-sbp2.c:809:27: originally declared here
-
-I will silence sparse this way:
-
-			timeout = ((unsigned int) value >> 8 & 0xff) * 500;
-			timeout = max(timeout, SBP2_MIN_LOGIN_ORB_TIMEOUT);
-			tgt->mgt_orb_timeout =
-				  min(timeout, SBP2_MAX_LOGIN_ORB_TIMEOUT);
-
-Or does it look too weird?
-
-> +			if (timeout > tgt->mgt_orb_timeout)
-> +				fw_notify("***** %s: config rom contains %ds "
-> +					  "management ORB timeout, limiting "
-> +					  "to %ds\n", tgt->unit->device.bus_id,
-> +					  timeout / 1000,
-> +					  tgt->mgt_orb_timeout / 1000);
-
-And I will remove the asterisks from the log message.
--- 
-Stefan Richter
--=====-==--- ---= ==-=-
-http://arcgraph.de/sr/
+Sounds like a plan.
 
 
+> Why not move the bounds checking and limiting into sbp2_scan_unit_dir()?
+
+Done.
+
+> Maybe we don't need to print the original and chosen value though. =A0If
+> we are really interested in it, we could ask a reporter for the
+> config_rom file from sysfs.
+>
+> On the other hand, mentioning fw_device.bus_id in the message might be
+> handy.
+[...]
+> Perhaps only if the ROM's value was bigger than what we chose though.
+> If the target says 3s and we choose 5s, then that's not so interesting.
+
+I went with only printing anything if we're lowering the value and added th=
+e=20
+fw_device.bus_id, but kept both the values in. Not much overhead to leaving=
+=20
+it in there, and then we'll have the value right off the bat, no need to ha=
+ve=20
+people poke around to find the config rom.
+
+--=20
+Jarod Wilson
+jwilson@redhat.com
 
 
 
