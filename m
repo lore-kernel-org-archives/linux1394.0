@@ -1,50 +1,38 @@
-Date: Sun, 27 Jan 2008 22:31:27 +0100 (CET)
+Message-ID: <479CE8D3.5050708@s5r6.in-berlin.de>
+Date: Sun, 27 Jan 2008 21:25:55 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2.6.24-git3] firewire: fw-sbp2: relax SCSI DMA alignment
-In-Reply-To: <1201373642.4387.0.camel@localhost.localdomain>
-Message-ID: <tkrat.6b01fb9bb536c584@s5r6.in-berlin.de>
-References: <479B80A3.5070207@s5r6.in-berlin.de>
-	<1201373642.4387.0.camel@localhost.localdomain>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] Old libc's don't support inotify.
+References: <20080117141850.GE9371@fitfioullt278>
+	<20080118065452.GG9371@fitfioullt278>
+In-Reply-To: <20080118065452.GG9371@fitfioullt278>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+Cc: Mikko Rapeli <mikko.rapeli@teleca.com>
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+Mikko Rapeli wrote on 2008-01-18:
+> Sorry, not subscribed. Please cc me in.
 
-Not run-time tested yet.
+Sorry, I didn't notice that my MUA dropped your address.  (It is
+actually etiquette on most Linux kernel related mailinglists to keep
+everyone in a thread Cc'ed.)
 
- drivers/firewire/fw-sbp2.c |    7 ++-----
- 1 file changed, 2 insertions(+), 5 deletions(-)
+> In Debian case it's just the libc that's old and there is an inotify-tools
+> package which provides <inotifytools/inotify.h> too. I thought it would
+> be more portable to just embed inotify-nosys.h like is done in
+> avahi-daemon.
+> 
+> But the patches are just for those who'd like to test the juju stuff on 
+> older and stable setups.
 
-Index: linux-2.6.24-git3/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux-2.6.24-git3.orig/drivers/firewire/fw-sbp2.c
-+++ linux-2.6.24-git3/drivers/firewire/fw-sbp2.c
-@@ -1309,11 +1309,8 @@ static int sbp2_scsi_slave_alloc(struct 
- 
- 	sdev->allow_restart = 1;
- 
--	/*
--	 * Update the dma alignment (minimum alignment requirements for
--	 * start and end of DMA transfers) to be a sector
--	 */
--	blk_queue_update_dma_alignment(sdev->request_queue, 511);
-+	/* SBP-2 requires quadlet alignment of the data buffers. */
-+	blk_queue_update_dma_alignment(sdev->request_queue, 4 - 1);
- 
- 	if (lu->tgt->workarounds & SBP2_WORKAROUND_INQUIRY_36)
- 		sdev->inquiry_len = 36;
-
+OK.  I updated the library related section at wiki.linux1394.org now and
+added links to your patches there.
 -- 
 Stefan Richter
 -=====-==--- ---= ==-==
 http://arcgraph.de/sr/
-
 
 
 
