@@ -1,9 +1,7 @@
-Date: Sun, 27 Jan 2008 18:20:40 +0100 (CET)
+Date: Sun, 27 Jan 2008 01:05:39 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: fix "kobject_add failed for fw* with -EEXIST"
-In-Reply-To: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
-Message-ID: <tkrat.a4603d89e4c2fde1@s5r6.in-berlin.de>
-References: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fix "kobject_add failed for fw* with -EEXIST"
+Message-ID: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -19,39 +17,30 @@ device.  http://bugzilla.kernel.org/show_bug.cgi?id=9828
 Impact of the bug:  Happens rarely, forces the user to unplug and replug
 the new device to get it working.
 
-The fix moves deregistration of the minor number and device_unregister()
-into a common rw_sem protected section.
-
-We also move the ref count increment from fw_device_op_open into an
-rw_sem protected section with the lookup of the device, so that the
-device pointer can't become invalid between lookup and usage.
+The fix is to defer the deregistration of the minor number until after
+device_unregister().  This requires an adjustment of the device lookup
+function though to prevent the character device from being newly opened
+during shutdown.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-cdev.c   |    6 ++++--
  drivers/firewire/fw-device.c |   10 ++++++----
- 2 files changed, 10 insertions(+), 6 deletions(-)
+ 1 file changed, 6 insertions(+), 4 deletions(-)
 
 Index: linux/drivers/firewire/fw-device.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-device.c
 +++ linux/drivers/firewire/fw-device.c
-@@ -614,10 +614,12 @@ struct fw_device *fw_device_from_devt(de
- {
- 	struct fw_device *device;
+@@ -616,6 +616,8 @@ struct fw_device *fw_device_from_devt(de
  
  	down_read(&idr_rwsem);
  	device = idr_find(&fw_device_idr, MINOR(devt));
-+	if (device)
-+		fw_device_get(device);
++	if (fw_device_is_shutdown(device))
++		device = NULL;
  	up_read(&idr_rwsem);
  
  	return device;
- }
- 
-@@ -625,17 +627,17 @@ static void fw_device_shutdown(struct wo
- {
- 	struct fw_device *device =
+@@ -627,13 +629,13 @@ static void fw_device_shutdown(struct wo
  		container_of(work, struct fw_device, work.work);
  	int minor = MINOR(device->device.devt);
  
@@ -69,31 +58,6 @@ Index: linux/drivers/firewire/fw-device.c
  }
  
  static struct device_type fw_device_type = {
- 	.release	= fw_device_release,
- };
-Index: linux/drivers/firewire/fw-cdev.c
-===================================================================
---- linux.orig/drivers/firewire/fw-cdev.c
-+++ linux/drivers/firewire/fw-cdev.c
-@@ -112,14 +112,16 @@ static int fw_device_op_open(struct inod
- 	device = fw_device_from_devt(inode->i_rdev);
- 	if (device == NULL)
- 		return -ENODEV;
- 
- 	client = kzalloc(sizeof(*client), GFP_KERNEL);
--	if (client == NULL)
-+	if (client == NULL) {
-+		fw_device_put(device);
- 		return -ENOMEM;
-+	}
- 
--	client->device = fw_device_get(device);
-+	client->device = device;
- 	INIT_LIST_HEAD(&client->event_list);
- 	INIT_LIST_HEAD(&client->resource_list);
- 	spin_lock_init(&client->lock);
- 	init_waitqueue_head(&client->wait);
- 
 
 -- 
 Stefan Richter
