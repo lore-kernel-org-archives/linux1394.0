@@ -1,13 +1,12 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: fail open() quickly if the node doesn't exist
-	anymore
-Date: Mon, 28 Jan 2008 17:32:03 -0500
+Subject: Re: [PATCH update] firewire: fix "kobject_add failed for fw* with
+	-EEXIST"
+Date: Mon, 28 Jan 2008 17:30:47 -0500
 References: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
 	<tkrat.a4603d89e4c2fde1@s5r6.in-berlin.de>
-	<tkrat.340b4530dff1f75a@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.340b4530dff1f75a@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.a4603d89e4c2fde1@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200801281732.03912.jwilson@redhat.com>
+Message-Id: <200801281730.47575.jwilson@redhat.com>
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
@@ -16,16 +15,26 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Kristian =?iso-8859-1?q?H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Sunday 27 January 2008 12:21:56 pm Stefan Richter wrote:
-> Scenario:  Process A keeps the character device file of node N open.
-> N is being unplugged.  File /dev/fwN won't be destroyed as long as A
-> doesn't close it.  Now, process B opens /dev/fwN as well.  Previously
-> it would succeed but be unable to do any IO on it of course.  With this
-> patch, process B's open() will fail immediately with -ENODEV.
+On Sunday 27 January 2008 12:20:40 pm Stefan Richter wrote:
+> There is a race between shutdown and creation of devices:  fw-core may
+> attempt to add a device with the same name of an already existing
+> device.  http://bugzilla.kernel.org/show_bug.cgi?id=9828
+>
+> Impact of the bug:  Happens rarely, forces the user to unplug and replug
+> the new device to get it working.
+>
+> The fix moves deregistration of the minor number and device_unregister()
+> into a common rw_sem protected section.
+>
+> We also move the ref count increment from fw_device_op_open into an
+> rw_sem protected section with the lookup of the device, so that the
+> device pointer can't become invalid between lookup and usage.
 >
 > Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Makes perfect sense to me, no problems with it in cursory testing.
+While I've got remaining issues with firewire mdraid, this does appear fix the 
+problem of devices racing the grab the same fw* device node, and it seems 
+obvious that should indeed be the case from the code changes.
 
 Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
