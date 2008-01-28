@@ -1,49 +1,40 @@
-Message-ID: <47A0B4EF.3030903@macrosystem.de>
-Date: Wed, 30 Jan 2008 18:33:35 +0100
-From: Kai Hofmann <khofmann@macrosystem.de>
+Message-ID: <479E6A3D.3090201@s5r6.in-berlin.de>
+Date: Tue, 29 Jan 2008 00:50:21 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Bug in libiec61883_1.1.0, tsbuffer.c
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [PATCH] firewire: fail open() quickly if the node doesn't exist
+	anymore
+References: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
+	<tkrat.a4603d89e4c2fde1@s5r6.in-berlin.de>
+	<tkrat.340b4530dff1f75a@s5r6.in-berlin.de>
+	<200801281732.03912.jwilson@redhat.com>
+In-Reply-To: <200801281732.03912.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+Jarod Wilson wrote:
+> On Sunday 27 January 2008 12:21:56 pm Stefan Richter wrote:
+>> Scenario:  Process A keeps the character device file of node N open.
+>> N is being unplugged.  File /dev/fwN won't be destroyed as long as A
+>> doesn't close it.  Now, process B opens /dev/fwN as well.  Previously
+>> it would succeed but be unable to do any IO on it of course.  With this
+>> patch, process B's open() will fail immediately with -ENODEV.
 
-while trying to transmit a ts/mpeg stream recorded from a Sony HDV Camcorder 
-HDR-FX1E, using iec61883_mpeg2_xmit_start() with pid=0x134 for the PCR pid, I 
-think I found a bug in tsbuffer.c:
+> Makes perfect sense to me, no problems with it in cursory testing.
 
-static u8
-ts_get_pid( struct mpeg2_ts *ts )
-{
-	return ( ( ts->ts_header[ 1 ] << 8 ) + ts->ts_header[ 2 ] ) & 0x1fff;
-}
-
-calculates the pid of a ts packet from two bytes in the ts header, but returns 
-only an u8 value, therefore discarding the data from the upper byte of the pid 
-and limiting the returned value to 0xff [that means to: (real_pid & 0xff) ].
-
-Using "int" as return value instead of "u8" works and is consistent to the usage 
-of ts_get_pid() e.g. in ts_has_pcr(): comparing "int pid" with the return value 
-of ts_get_pid().
-
-
---- libiec61883-1.1.0.orig/src/tsbuffer.c	2004-12-20 03:30:44.000000000 +0000
-+++ libiec61883-1.1.0/src/tsbuffer.c	2008-01-30 16:12:16.000000000 +0000
-@@ -120,7 +120,7 @@
-  	u8 data[ 176 ];
-  };
-
--static u8
-+static int
-  ts_get_pid( struct mpeg2_ts *ts )
-  {
-  	return ( ( ts->ts_header[ 1 ] << 8 ) + ts->ts_header[ 2 ] ) & 0x1fff;
-
-
+Actually I have 2nd thoughts about it.  Clients should have a general
+way to know that a device went away.  (I.e. distinguish I/O errors from
+mere stale generation from I/O errors due to the node being gone for
+good.)  I will check tomorrow if the ABI does this distinction already.
+If yes, we don't need the patch.  (But might still need improvements in
+libraw1394 or/and clients to fail fast when appropriate.)
 -- 
-Kai Hofmann
+Stefan Richter
+-=====-==--- ---= ===-=
+http://arcgraph.de/sr/
 
 
 
