@@ -1,70 +1,159 @@
-Message-ID: <47A52284.1080907@s5r6.in-berlin.de>
-Date: Sun, 03 Feb 2008 03:10:12 +0100
+Date: Sat, 2 Feb 2008 15:01:09 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH update 2] firewire: fix "kobject_add failed for fw* with
+	-EEXIST"
+In-Reply-To: <479E65E5.4060307@s5r6.in-berlin.de>
+Message-ID: <tkrat.8cbc5b27d5869b96@s5r6.in-berlin.de>
+References: <tkrat.e1db90404aee1115@s5r6.in-berlin.de>
+	<tkrat.a4603d89e4c2fde1@s5r6.in-berlin.de>
+	<200801281148.54017.jwilson@redhat.com>
+	<479E29F2.7020307@s5r6.in-berlin.de>
+	<479E65E5.4060307@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 9734] New: I/O error when inserting a second firewire	sata
-	disk
-References: <bug-9734-11613@http.bugzilla.kernel.org/>
-	<1200186705.3656.83.camel@localhost.localdomain>
-	<4789D498.5070103@s5r6.in-berlin.de>
-In-Reply-To: <4789D498.5070103@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, Kristian Hoegsberg <krh@bitplanet.net>, linux-scsi@vger.kernel.org, bugme-daemon@bugzilla.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2008-01-13:
-> James Bottomley wrote:
->> Firewire list cc'd
->>> Jan 12 16:50:49 x3400 kernel: firewire_sbp2: orb reply timed out, rcode=0x11
->>> Jan 12 16:50:49 x3400 kernel: sd 11:0:0:0: [sdc] Result: hostbyte=DID_BUS_BUSY
->>> driverbyte=DRIVER_OK,SUGGEST_OK
->> Best I can tell, this is the source of the problem.  The sbp2 driver is
->> replying DID_BUS_BUSY until that gets sorted out, which seems to be
->> never.
-> 
-> When something was plugged in or out at the same bus, fw-sbp2 has to
-> reconnect == renew the login to each logical unit.  The syslog in the
-> report is inconclusive whether that happened or failed.
+There is a race between shutdown and creation of devices:  fw-core may
+attempt to add a device with the same name of an already existing
+device.  http://bugzilla.kernel.org/show_bug.cgi?id=9828
 
-In any case, there are frequently commands retried or newly enqueued
-while fw-sbp2 waits to get the login renewed.  (And fw-sbp2 continues to
-complete them with DID_BUS_BUSY until the reconnection didn't succeed.
+Impact of the bug:  Happens rarely (when shutdown of a device coincides
+with creation of another), forces the user to unplug and replug the new
+device to get it working.
 
-Whoever caused that I/O, e.g. dd like in the reporter's and my own
-tests, will quickly fail.
+The fix is obvious:  Free the minor number *after* instead of *before*
+device_unregister().  This requires to take an additional reference of
+the fw_device as long as the IDR tree points to it.
 
-> As a side note, the old sbp2 driver does not quit commands with
-> DID_BUS_BUSY between bus reset and reconnect.  Instead it blocks the
-> Scsi_Host in order to not receive commands during that time at all.
+And while we are at it, we fix an additional race condition:
+fw_device_op_open() took its reference of the fw_device a little bit too
+late, hence was in danger to access an already invalid fw_device.
 
-I experimented with this yesterday.  First I tried
-scsi_internal_device_block() because we
-  - want to block logical units individually if possible,
-  - need to block from within atomic context (softirq context).
-However, this failed miserably with all sorts of lock inversion bug
-backtraces (alleged ones or real ones, I don't know) and with occasional
-kernel lock-ups (so it were probably real lock inversions).  These
-locking issues cannot be solved easily because block layer and scsi_lib
-play nauseating games with their locks.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-cdev.c   |    8 +++++---
+ drivers/firewire/fw-device.c |   20 ++++++++++++++------
+ drivers/firewire/fw-device.h |    2 +-
+ 3 files changed, 20 insertions(+), 10 deletions(-)
 
-So, I switched over to scsi_block_requests(), i.e. blocking the whole
-host like the old sbp2 driver does.  This doesn't seem to have
-scsi_internal_device_block()'s locking issues.  However, the sbp2 driver
-has one Scsi_Host for each logical unit while the new fw-sbp2 driver
-however has one Scsi_Host for each target.  Hence there are difficulties
-with targets with multiple logical units, but I probably got them sorted
-out now.
+Index: linux/drivers/firewire/fw-device.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.c
++++ linux/drivers/firewire/fw-device.c
+@@ -610,12 +610,14 @@ static DECLARE_RWSEM(idr_rwsem);
+ static DEFINE_IDR(fw_device_idr);
+ int fw_cdev_major;
+ 
+-struct fw_device *fw_device_from_devt(dev_t devt)
++struct fw_device *fw_device_get_by_devt(dev_t devt)
+ {
+ 	struct fw_device *device;
+ 
+ 	down_read(&idr_rwsem);
+ 	device = idr_find(&fw_device_idr, MINOR(devt));
++	if (device)
++		fw_device_get(device);
+ 	up_read(&idr_rwsem);
+ 
+ 	return device;
+@@ -627,13 +629,14 @@ static void fw_device_shutdown(struct wo
+ 		container_of(work, struct fw_device, work.work);
+ 	int minor = MINOR(device->device.devt);
+ 
+-	down_write(&idr_rwsem);
+-	idr_remove(&fw_device_idr, minor);
+-	up_write(&idr_rwsem);
+-
+ 	fw_device_cdev_remove(device);
+ 	device_for_each_child(&device->device, NULL, shutdown_unit);
+ 	device_unregister(&device->device);
++
++	down_write(&idr_rwsem);
++	idr_remove(&fw_device_idr, minor);
++	up_write(&idr_rwsem);
++	fw_device_put(device);
+ }
+ 
+ static struct device_type fw_device_type = {
+@@ -682,10 +685,13 @@ static void fw_device_init(struct work_s
+ 	}
+ 
+ 	err = -ENOMEM;
++
++	fw_device_get(device);
+ 	down_write(&idr_rwsem);
+ 	if (idr_pre_get(&fw_device_idr, GFP_KERNEL))
+ 		err = idr_get_new(&fw_device_idr, device, &minor);
+ 	up_write(&idr_rwsem);
++
+ 	if (err < 0)
+ 		goto error;
+ 
+@@ -741,7 +747,9 @@ static void fw_device_init(struct work_s
+ 	idr_remove(&fw_device_idr, minor);
+ 	up_write(&idr_rwsem);
+  error:
+-	put_device(&device->device);
++	fw_device_put(device);		/* fw_device_idr's reference */
++
++	put_device(&device->device);	/* our reference */
+ }
+ 
+ static int update_unit(struct device *dev, void *data)
+Index: linux/drivers/firewire/fw-cdev.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-cdev.c
++++ linux/drivers/firewire/fw-cdev.c
+@@ -109,15 +109,17 @@ static int fw_device_op_open(struct inod
+ 	struct client *client;
+ 	unsigned long flags;
+ 
+-	device = fw_device_from_devt(inode->i_rdev);
++	device = fw_device_get_by_devt(inode->i_rdev);
+ 	if (device == NULL)
+ 		return -ENODEV;
+ 
+ 	client = kzalloc(sizeof(*client), GFP_KERNEL);
+-	if (client == NULL)
++	if (client == NULL) {
++		fw_device_put(device);
+ 		return -ENOMEM;
++	}
+ 
+-	client->device = fw_device_get(device);
++	client->device = device;
+ 	INIT_LIST_HEAD(&client->event_list);
+ 	INIT_LIST_HEAD(&client->resource_list);
+ 	spin_lock_init(&client->lock);
+Index: linux/drivers/firewire/fw-device.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.h
++++ linux/drivers/firewire/fw-device.h
+@@ -77,13 +77,13 @@ fw_device_is_shutdown(struct fw_device *
+ }
+ 
+ struct fw_device *fw_device_get(struct fw_device *device);
++struct fw_device *fw_device_get_by_devt(dev_t devt);
+ void fw_device_put(struct fw_device *device);
+ int fw_device_enable_phys_dma(struct fw_device *device);
+ 
+ void fw_device_cdev_update(struct fw_device *device);
+ void fw_device_cdev_remove(struct fw_device *device);
+ 
+-struct fw_device *fw_device_from_devt(dev_t devt);
+ extern int fw_cdev_major;
+ 
+ struct fw_unit {
 
-There remain frequent problems with reconnection + re-login failures
-though.  These failures don't happen with exactly the same bus topology
-if I don't run I/O during the bus resets.  I have an idea though what to
-try next...
 -- 
 Stefan Richter
--=====-==--- --=- ---==
+-=====-==--- --=- ---=-
 http://arcgraph.de/sr/
+
 
 
 
