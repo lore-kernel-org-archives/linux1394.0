@@ -1,67 +1,70 @@
-Date: Sun, 3 Feb 2008 23:00:54 +0100 (CET)
+Message-ID: <47A52284.1080907@s5r6.in-berlin.de>
+Date: Sun, 03 Feb 2008 03:10:12 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/9] firewire-sbp2: misc hotplug related patches
-Message-ID: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Bug 9734] New: I/O error when inserting a second firewire	sata
+	disk
+References: <bug-9734-11613@http.bugzilla.kernel.org/>
+	<1200186705.3656.83.camel@localhost.localdomain>
+	<4789D498.5070103@s5r6.in-berlin.de>
+In-Reply-To: <4789D498.5070103@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, Kristian Hoegsberg <krh@bitplanet.net>, linux-scsi@vger.kernel.org, bugme-daemon@bugzilla.kernel.org
 
-Here is various stuff to hopefully improve fw-sbp2's behavior during bus
-resets.  The main piece is patch 9/9 which considerably raises the
-chance that ongoing I/O survives plugging and unplugging of other
-devices on the same bus as the device which services the I/O.
+I wrote on 2008-01-13:
+> James Bottomley wrote:
+>> Firewire list cc'd
+>>> Jan 12 16:50:49 x3400 kernel: firewire_sbp2: orb reply timed out, rcode=0x11
+>>> Jan 12 16:50:49 x3400 kernel: sd 11:0:0:0: [sdc] Result: hostbyte=DID_BUS_BUSY
+>>> driverbyte=DRIVER_OK,SUGGEST_OK
+>> Best I can tell, this is the source of the problem.  The sbp2 driver is
+>> replying DID_BUS_BUSY until that gets sorted out, which seems to be
+>> never.
+> 
+> When something was plugged in or out at the same bus, fw-sbp2 has to
+> reconnect == renew the login to each logical unit.  The syslog in the
+> report is inconclusive whether that happened or failed.
 
-The other patches are basically side products of patch 9/9 but contain
-quite useful fixes as well.
+In any case, there are frequently commands retried or newly enqueued
+while fw-sbp2 waits to get the login renewed.  (And fw-sbp2 continues to
+complete them with DID_BUS_BUSY until the reconnection didn't succeed.
 
-I got quite good results with several OxSemi based SBP-2 devices, also
-with an Initio based dual-LU device and LSI based devices.  A Prolific
-PL-3505 based device with known buggy firmware didn't work too well; I
-don't know if (but doubt that) the ieee1394 stack would do better.  My
-two TI StorageLynx based devices, both with somewhat quirky firmware as
-well, still almost never survive bus resets if there is also I/O.  These
-devices don't show such problems with the old stack.
+Whoever caused that I/O, e.g. dd like in the reporter's and my own
+tests, will quickly fail.
 
-I simply tested HDDs with dd (read only), and CD/DVD-ROM/R/W with
-cdparanoia.  The latter sometimes produced audible gaps in the ripped
-audio file due to sometimes long blocked I/O when the bus was recovering
-from addition or removal of devices.  I think the ability to recover
-from such gaps also depends on the optical drive attached to the SBP-2
-bridge.  However, dd apparently never had issues with arbitrarily long
-I/O pauses.
+> As a side note, the old sbp2 driver does not quit commands with
+> DID_BUS_BUSY between bus reset and reconnect.  Instead it blocks the
+> Scsi_Host in order to not receive commands during that time at all.
 
-It has to be noted that I still encountered various weird things while
-abusing the hardware, i.e. all of this needs time for testing.  Also, I
-don't have a device with multiple logical units beneath the same target
-for testing.  The mentioned dual-LU device exposes the LUs in separate
-unit directories, i.e. as separate targets.
+I experimented with this yesterday.  First I tried
+scsi_internal_device_block() because we
+  - want to block logical units individually if possible,
+  - need to block from within atomic context (softirq context).
+However, this failed miserably with all sorts of lock inversion bug
+backtraces (alleged ones or real ones, I don't know) and with occasional
+kernel lock-ups (so it were probably real lock inversions).  These
+locking issues cannot be solved easily because block layer and scsi_lib
+play nauseating games with their locks.
 
-Combined diffstat and shortlog:
+So, I switched over to scsi_block_requests(), i.e. blocking the whole
+host like the old sbp2 driver does.  This doesn't seem to have
+scsi_internal_device_block()'s locking issues.  However, the sbp2 driver
+has one Scsi_Host for each logical unit while the new fw-sbp2 driver
+however has one Scsi_Host for each target.  Hence there are difficulties
+with targets with multiple logical units, but I probably got them sorted
+out now.
 
- drivers/firewire/fw-device.c |   28 ++--
- drivers/firewire/fw-sbp2.c   |  224 ++++++++++++++++++++++++++---------
- drivers/ieee1394/sbp2.c      |   12 +
- drivers/ieee1394/sbp2.h      |    2
- 4 files changed, 202 insertions(+), 64 deletions(-)
-
-1/9 firewire: log GUID of new devices
-2/9 firewire: fw-sbp2: add INQUIRY delay workaround
-3/9 ieee1394: sbp2: add INQUIRY delay workaround
-4/9 firewire: fw-sbp2: wait for completion of fetch agent reset
-5/9 firewire: fw-sbp2: log bus_id at management request failures
-6/9 firewire: fw-sbp2: don't add scsi_device twice
-7/9 firewire: fw-sbp2: logout and login after failed reconnect
-8/9 firewire: fw-sbp2: sort includes
-9/9 firewire: fw-sbp2: fix I/O errors during reconnect
+There remain frequent problems with reconnection + re-login failures
+though.  These failures don't happen with exactly the same bus topology
+if I don't run I/O during the bus resets.  I have an idea though what to
+try next...
 -- 
 Stefan Richter
 -=====-==--- --=- ---==
 http://arcgraph.de/sr/
-
 
 
 
