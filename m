@@ -1,44 +1,44 @@
-Message-ID: <47A875C1.5040905@macrosystem.de>
-Date: Tue, 05 Feb 2008 15:42:09 +0100
-From: Kai Hofmann <khofmann@macrosystem.de>
 MIME-Version: 1.0
-Subject: libiec61883: bug in test-mpeg2 example program
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-ID: <18343.24213.850757.370094@stoffel.org>
+Date: Mon, 4 Feb 2008 13:51:01 -0500
+From: "John Stoffel" <john@stoffel.org>
+Subject: Re: [PATCH 0/9] firewire-sbp2: misc hotplug related patches
+In-Reply-To: <47A74FDC.8020201@s5r6.in-berlin.de>
+References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
+	<18343.13598.546459.760900@stoffel.org>
+	<47A74FDC.8020201@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-
-I tried to transmit a ts/mpeg2 stream using the example program test-mpeg2. The 
-code contains a bug regarding the evaluation of the pid command line option ("-p 
-pid"):
-
-When option "-p" has been recognized in the corresponding if-clause, variable 
-<pid> will be binary-ored with the value from the next argument converted to 
-<int> using atoi(), but <pid> has prior been initialized to -1. Therefore, all 
-values given for option "-p" will be ignored in the end, because binary-oring 
-something to -1 will always be -1.
-
-The following patch will fix that by setting pid to the value of atoi() instead 
-of binary-oring it.
-
---- libiec61883-1.1.0.orig/examples/test-mpeg2.c	2005-09-19 05:35:32.000000000 +0000
-+++ libiec61883-1.1.0/examples/test-mpeg2.c	2008-02-05 14:25:28.000000000 +0000
-@@ -146,7 +146,7 @@
-  			is_transmit = 0;
-  			node_specified = 1;
-  		} else if (strncmp (argv[i], "-p", 2) == 0) {
--			pid |= atoi (argv[++i]);
-+			pid = atoi (argv[++i]);
-  			is_transmit = 1;
-  		} else if (strcmp (argv[i], "-") != 0) {
-  			if (node_specified && !is_transmit)
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, John Stoffel <john@stoffel.org>, linux-kernel@vger.kernel.org
 
 
+Stefan> John Stoffel wrote:
+>> I've completely given up on my Firewire/USB external enclosure with a
+>> PL-3xxx chipset.
 
+Stefan> Is it a variant whose firmware cannot be updated?
 
--- 
-Kai Hofmann
+No, it can be updated, and I have done that once before.  It became a
+little more stable, but not much.  I forget the details, but either
+under USB or FireWire it would lockup or corrupt transfers.  
 
+I seem to remember using the serialize_io=1 parameter too, but it
+didn't help either.
+
+>> Do you want it for further testing purposes?  I'd be
+>> happy to ship it to you if you like.  
+
+Stefan> The offer is appreciated, but as mentioned in PM, the shipping
+Stefan> costs would be out of proportion.
+
+Sure, I'd be happy to ship it to the developer you think could make
+the most use of this thing.    I'll have to dig out the specs when I
+get home.  Maybe look back in the archives, because I know I wrote
+about this before, probably back in 2005 sometime.
+
+John
 
 
 
