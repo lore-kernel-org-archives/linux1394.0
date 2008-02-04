@@ -1,30 +1,29 @@
-Message-ID: <47A61A7F.5070601@s5r6.in-berlin.de>
-Date: Sun, 03 Feb 2008 20:48:15 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: firewire-core: bugs in the topology code and in device parsing
-Content-Type: text/plain; charset=ISO-8859-1
+Message-ID: <18343.13598.546459.760900@stoffel.org>
+Date: Mon, 4 Feb 2008 10:54:06 -0500
+From: "John Stoffel" <john@stoffel.org>
+Subject: Re: [PATCH 0/9] firewire-sbp2: misc hotplug related patches
+In-Reply-To: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
+References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Here is a bug which I observed a few times now (very rarely though):
+>>>>> "Stefan" == Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
 
-  - Something is plugged in, but the topology code tells the device
-    management code to remove an existing node rather than to add a
-    new node.  I haven't looked into the details yet.
+Stefan> I got quite good results with several OxSemi based SBP-2
+Stefan> devices, also with an Initio based dual-LU device and LSI
+Stefan> based devices.  A Prolific PL-3505 based device with known
+Stefan> buggy firmware didn't work too well; I don't know if (but
+Stefan> doubt that) the ieee1394 stack would do better. 
 
-Long known bug or missing feature:
+I've completely given up on my Firewire/USB external enclosure with a
+PL-3xxx chipset.  Do you want it for further testing purposes?  I'd be
+happy to ship it to you if you like.  
 
-  - Topology code + device management don't bother to rescan a node's
-    ROM if that device issued a bus reset.
-    https://bugzilla.redhat.com/show_bug.cgi?id=243210#c25
-    So far I believe I have a hardware which is affected, hence should
-    be able to fix this.
--- 
-Stefan Richter
--=====-==--- --=- ---==
-http://arcgraph.de/sr/
+John
 
 
 
