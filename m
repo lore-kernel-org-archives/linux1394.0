@@ -1,60 +1,105 @@
-Message-ID: <47AAB80C.1080506@s5r6.in-berlin.de>
-Date: Thu, 07 Feb 2008 08:49:32 +0100
+Date: Wed, 6 Feb 2008 22:09:47 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 11/9] firewire: fw-sbp2: enforce a retry of __scsi_add_device
+	if bus generation changed
+In-Reply-To: <47A9FBFD.50100@s5r6.in-berlin.de>
+Message-ID: <tkrat.b66856ee2df66cd4@s5r6.in-berlin.de>
+References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
+	<200802060017.06958.jwilson@redhat.com>
+	<47A9FBFD.50100@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: firewire-core: bugs in the topology code and in device parsing
-References: <47A61A7F.5070601@s5r6.in-berlin.de>
-In-Reply-To: <47A61A7F.5070601@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote:
-> Here is a bug which I observed a few times now (very rarely though):
-> 
->   - Something is plugged in, but the topology code tells the device
->     management code to remove an existing node rather than to add a
->     new node.  I haven't looked into the details yet.
+fw-sbp2 is unable to reconnect while performing __scsi_add_device
+because there is only a single workqueue thread context available for
+both at the moment.  This should be fixed eventually.
 
-I also observed once when I had 3 nodes (plus local node) on the bus and
-plugged 1 out, that the other 2 nodes where removed, then added again.
+Until then, take care that __scsi_add_device does not return success
+even though the SCSI high-level driver probing failed (sd READ_CAPACITY
+and friends) due to bus reset.  The trick to do so is to use a different
+error indicator in the command completion as long as __scsi_add_device
+did not return.
 
-Seems the topology scanning is correct, but the bug is that fw-core
-doesn't debounce bus parsing after bus reset.  The ieee1394 nodemgr
-always waits a little bit before doing anything after self ID complete
-event, in order to catch another quickly succeeding self ID complete event.
+An actual failure of __scsi_add_device is easy to handle, but an
+incomplete execution of __scsi_add_device with an sdev returned would
+remain undetected and leave the SBP-2 target unusable.
 
-IEEE 1394a's PHY layer specification has some precautions against bus
-reset bursts when connectors are plugged in and out, but there is
-apparently still a possibility for several bus reset events and even
-several self ID complete events to happen.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-Right now I see two ways to fix this:
+Jarod, does this work like I assume and fixes your setup of two OXFW911
+based disks?
 
-  - Reform quick series of "node removed"..."node added" events into a
-    "node updated" event.
+ drivers/firewire/fw-sbp2.c |   29 ++++++++++++++---------------
+ 1 file changed, 14 insertions(+), 15 deletions(-)
 
-  - Add a new temporary fw_device state, "connection lost".  A "node
-    removed" event will transition the fw_device into connection lost.
-    After a timeout, another transition into shutdown follows, unless
-    a node with same GUID was added in the meantime.  Then that "node
-    added event" transitions the existing fw_device back into active
-    state and calls its driver update callback.
-    (We also might want to split driver update callbacks into
-    update_early and update_late.  The former informs the driver about
-    bus generation change and could perhaps even run in tasklet context.
-    The latter tells the driver that fw_device generation is current
-    again.)
+Index: linux/drivers/firewire/fw-sbp2.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-sbp2.c
++++ linux/drivers/firewire/fw-sbp2.c
+@@ -825,28 +825,17 @@ static void sbp2_login(struct work_struc
+ 	sdev = __scsi_add_device(shost, 0, 0,
+ 				 scsilun_to_int(&eight_bytes_lun), lu);
+ 	if (IS_ERR(sdev)) {
+-		/*
+-		 * The most frequent cause for __scsi_add_device() to fail
+-		 * is a bus reset while sending the SCSI INQUIRY.  Try again.
+-		 */
++		/* Probably a bus reset happened.  Try again. */
+ 		goto out_logout_login;
+ 
+ 	} else if (sdev->sdev_state == SDEV_OFFLINE) {
+-		/*
+-		 * FIXME:  We are unable to perform reconnects while in
+-		 * sbp2_login().  Therefore __scsi_add_device() will get
+-		 * into trouble if a bus reset happens in parallel.
+-		 * It will either fail (that's OK, see above) or take sdev
+-		 * offline.  Here is a crude workaround for the latter.
+-		 */
++		/* Something else happened which left the device unusable. */
+ 		scsi_device_put(sdev);
+ 		scsi_remove_device(sdev);
+ 		goto out_logout_login;
+ 
+ 	} else {
+-		/*
+-		 * Can you believe it?  Everything went well.
+-		 */
++		/* Can you believe it?  Everything went well. */
+ 		lu->sdev = sdev;
+ 		smp_wmb();  /* We need lu->sdev when we want to block lu. */
+ 		atomic_dec(&lu->tgt->dont_block);
+@@ -1237,8 +1226,18 @@ complete_command_orb(struct sbp2_orb *ba
+ 		 * If the orb completes with status == NULL, something
+ 		 * went wrong, typically a bus reset happened mid-orb
+ 		 * or when sending the write (less likely).
++		 *
++		 * Normally, tell the SCSI core we are busy so that the
++		 * command is retried.  But if the sdev is still being
++		 * set up, pretend that the device went away so that
++		 * __scsi_add_device will fail. sbp2_login will retry it.
++		 *
++		 * FIXME:  There is potentially a small window after
++		 * __scsi_add_device returned but before lu->sdev is
++		 * set during which we rather want to say DID_BUS_BUSY.
+ 		 */
+-		result = DID_BUS_BUSY << 16;
++		result = orb->lu->sdev != NULL ? DID_BUS_BUSY << 16 :
++						 DID_NO_CONNECT << 16;
+ 		sbp2_conditionally_block(orb->lu);
+ 	}
+ 
 
-The latter way seems more attractive to me because I have a clearer
-picture how to implement it and because it adds additional value:  For
-example, if you have a daisy chain of devices A--B--C, you could remove
-B and quickly plug C into A and not loose C's fw_device.
 -- 
 Stefan Richter
--=====-==--- --=- --===
+-=====-==--- --=- --==-
 http://arcgraph.de/sr/
+
 
 
 
