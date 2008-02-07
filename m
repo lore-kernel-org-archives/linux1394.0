@@ -1,51 +1,39 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH 11/9] firewire: fw-sbp2: enforce a retry of
-	__scsi_add_device if bus generation changed
-Date: Fri, 8 Feb 2008 13:54:23 -0500
-References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
-	<47A9FBFD.50100@s5r6.in-berlin.de>
-	<tkrat.b66856ee2df66cd4@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.b66856ee2df66cd4@s5r6.in-berlin.de>
+Message-ID: <47AABA49.4040508@s5r6.in-berlin.de>
+Date: Thu, 07 Feb 2008 08:59:05 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200802081354.23299.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: firewire-core: bugs in the topology code and in device parsing
+References: <47A61A7F.5070601@s5r6.in-berlin.de>
+	<47AAB80C.1080506@s5r6.in-berlin.de>
+In-Reply-To: <47AAB80C.1080506@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Wednesday 06 February 2008 04:09:47 pm Stefan Richter wrote:
-> fw-sbp2 is unable to reconnect while performing __scsi_add_device
-> because there is only a single workqueue thread context available for
-> both at the moment.  This should be fixed eventually.
->
-> Until then, take care that __scsi_add_device does not return success
-> even though the SCSI high-level driver probing failed (sd READ_CAPACITY
-> and friends) due to bus reset.  The trick to do so is to use a different
-> error indicator in the command completion as long as __scsi_add_device
-> did not return.
->
-> An actual failure of __scsi_add_device is easy to handle, but an
-> incomplete execution of __scsi_add_device with an sdev returned would
-> remain undetected and leave the SBP-2 target unusable.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->
-> Jarod, does this work like I assume and fixes your setup of two OXFW911
-> based disks?
+I wrote:
+> Right now I see two ways to fix this:
+> 
+>   - Reform quick series of "node removed"..."node added" events into a
+>     "node updated" event.
+> 
+>   - Add a new temporary fw_device state, "connection lost".
+[...]
+> The latter way seems more attractive to me because I have a clearer
+> picture how to implement it and because it adds additional value:  For
+> example, if you have a daisy chain of devices A--B--C, you could remove
+> B and quickly plug C into A and not loose C's fw_device.
 
-Well, it results in the dmesg spew saying "sd 6:0:0:0: [sdc] Result: 
-hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK,SUGGEST_OK" -- i.e., 
-DID_NO_CONNECT instead of DID_BUS_BUSY, but other than that, no change in 
-behavior, sdc remains unusable just as before.
-
-
+The latter and maybe even the former way would change the semantics of
+the update() though.  After such a change, the device could have been
+gone through a power reset before the update(), either due to
+temporarily loosing bus power, or due to self power being cycled.
+Firewire-sbp2 can handle this easily.  But would userspace clients need
+to differentiate between mere bus reset and a device power reset?
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --=- --===
+http://arcgraph.de/sr/
 
 
 
