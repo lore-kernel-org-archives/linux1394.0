@@ -1,114 +1,73 @@
-Date: Fri, 8 Feb 2008 22:33:29 +0100 (CET)
+Message-ID: <47ACB449.3060200@s5r6.in-berlin.de>
+Date: Fri, 08 Feb 2008 20:58:01 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 11/9 update] firewire: fw-sbp2: enforce a retry of
+MIME-Version: 1.0
+Subject: Re: [PATCH 11/9] firewire: fw-sbp2: enforce a retry of
 	__scsi_add_device if bus generation changed
-In-Reply-To: <47ACB449.3060200@s5r6.in-berlin.de>
-Message-ID: <tkrat.e02d667ba3320993@s5r6.in-berlin.de>
 References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
 	<47A9FBFD.50100@s5r6.in-berlin.de>
 	<tkrat.b66856ee2df66cd4@s5r6.in-berlin.de>
 	<200802081354.23299.jwilson@redhat.com>
-	<47ACB449.3060200@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+In-Reply-To: <200802081354.23299.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
 
-Date: 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: fw-sbp2: enforce a retry of __scsi_add_device if bus generation changed
+(Adding Cc: LSML)
 
-fw-sbp2 is unable to reconnect while performing __scsi_add_device
-because there is only a single workqueue thread context available for
-both at the moment.  This should be fixed eventually.
+Jarod Wilson wrote:
+> On Wednesday 06 February 2008 04:09:47 pm Stefan Richter wrote:
+>> take care that __scsi_add_device does not return success
+>> even though the SCSI high-level driver probing failed (sd READ_CAPACITY
+>> and friends) due to bus reset.  The trick to do so is to use a different
+>> error indicator in the command completion as long as __scsi_add_device
+>> did not return.
 
-An actual failure of __scsi_add_device is easy to handle, but an
-incomplete execution of __scsi_add_device with an sdev returned would
-remain undetected and leave the SBP-2 target unusable.
+Or so did I guess, and...
 
-Therefore we use a workaround:  If there was a bus reset during
-__scsi_add_device (i.e. during the SCSI probe), we remove the new sdev
-immediately, log out, and attempt login and SCSI probe again.
+>> An actual failure of __scsi_add_device is easy to handle, but an
+>> incomplete execution of __scsi_add_device with an sdev returned would
+>> remain undetected and leave the SBP-2 target unusable.
+>>
+>> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+>> ---
+>>
+>> Jarod, does this work like I assume and fixes your setup of two OXFW911
+>> based disks?
+> 
+> Well, it results in the dmesg spew saying "sd 6:0:0:0: [sdc] Result: 
+> hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK,SUGGEST_OK" -- i.e., 
+> DID_NO_CONNECT instead of DID_BUS_BUSY, but other than that, no change in 
+> behavior, sdc remains unusable just as before.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+...my guess was wrong then.
 
-The previous patch "firewire: fw-sbp2: retry login if scsi_device was
-offlined early" should be folded into this one before upstream
-submission.
+Either I misunderstood the semantics of the various hostbyte codes in
+the command completion return (and then these semantics are
+insufficient) --- or SCSI mid layer or high-level implements them wrong.
 
- drivers/firewire/fw-sbp2.c |   43 ++++++++++++++++---------------------
- 1 file changed, 19 insertions(+), 24 deletions(-)
+But before we dive into the SCSI stack or implement parellelism of SBP-2
+reconnect and SCSI probing in fw-sbp2, there is another simple and in
+hindsight obvious trick we can try.  Stay tuned.
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -824,36 +824,31 @@ static void sbp2_login(struct work_struc
- 
- 	sdev = __scsi_add_device(shost, 0, 0,
- 				 scsilun_to_int(&eight_bytes_lun), lu);
--	if (IS_ERR(sdev)) {
--		/*
--		 * The most frequent cause for __scsi_add_device() to fail
--		 * is a bus reset while sending the SCSI INQUIRY.  Try again.
--		 */
-+	/*
-+	 * FIXME:  We are unable to perform reconnects while in sbp2_login().
-+	 * Therefore __scsi_add_device() will get into trouble if a bus reset
-+	 * happens in parallel.  It will either fail or leave us with an
-+	 * unusable sdev.  As a workaround we check for this and retry the
-+	 * whole login and SCSI probing.
-+	 */
-+
-+	if (IS_ERR(sdev))
- 		goto out_logout_login;
- 
--	} else if (sdev->sdev_state == SDEV_OFFLINE) {
--		/*
--		 * FIXME:  We are unable to perform reconnects while in
--		 * sbp2_login().  Therefore __scsi_add_device() will get
--		 * into trouble if a bus reset happens in parallel.
--		 * It will either fail (that's OK, see above) or take sdev
--		 * offline.  Here is a crude workaround for the latter.
--		 */
--		scsi_device_put(sdev);
-+	scsi_device_put(sdev);
-+
-+	smp_rmb(); /* get current card generation */
-+	if (generation != device->card->generation) {
- 		scsi_remove_device(sdev);
- 		goto out_logout_login;
--
--	} else {
--		/*
--		 * Can you believe it?  Everything went well.
--		 */
--		lu->sdev = sdev;
--		smp_wmb();  /* We need lu->sdev when we want to block lu. */
--		atomic_dec(&lu->tgt->dont_block);
--		scsi_device_put(sdev);
--		goto out;
- 	}
- 
-+	/* Everything went well. */
-+	lu->sdev = sdev;
-+	smp_wmb();  /* We need lu->sdev when we want to block lu. */
-+	atomic_dec(&lu->tgt->dont_block);
-+	goto out;
-+
-  out_logout_login:
- 	smp_rmb(); /* generation may have changed */
- 	generation = device->generation;
+Background for LSML:
 
+In case of unrecoverable transport failures during the execution of
+__scsi_add_device, I would like to send appropriate error indicators
+from the LLD up to SCSI midlayer so that __scsi_add_device ends in
+failure (i.e. returns an error pointer rather than a scsi_device pointer).
+
+Sometimes SCSI core decides to let __scsi_add_device fail, sometimes it
+takes the scsi_device offline, sometimes it doesn't do either but
+pretends to the LLD that __scsi_add_device was an utter success.  Except
+that userspace can't do anything with the scsi_device because e.g. READ
+CAPACITY couldn't be executed.
 -- 
 Stefan Richter
 -=====-==--- --=- -=---
 http://arcgraph.de/sr/
-
 
 
 
