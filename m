@@ -1,12 +1,12 @@
-Message-ID: <47B0AE54.8090602@s5r6.in-berlin.de>
-Date: Mon, 11 Feb 2008 21:21:40 +0100
+Message-ID: <47B0A50D.6060807@s5r6.in-berlin.de>
+Date: Mon, 11 Feb 2008 20:42:05 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 9/9] firewire: fw-sbp2: fix I/O errors during reconnect
+Subject: Re: [PATCH 6/9] firewire: fw-sbp2: don't add scsi_device twice
 References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
-	<tkrat.8110272bacc3f714@s5r6.in-berlin.de>
-	<47B08F6B.2020502@redhat.com>
-In-Reply-To: <47B08F6B.2020502@redhat.com>
+	<tkrat.2ef253adcedcb9ea@s5r6.in-berlin.de>
+	<47B083A0.4090900@redhat.com>
+In-Reply-To: <47B083A0.4090900@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -15,49 +15,34 @@ Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Jarod Wilson wrote:
 > Stefan Richter wrote:
->> +static void sbp2_conditionally_block(struct sbp2_logical_unit *lu)
->> +{
->> +    struct fw_card *card =
->> fw_device(lu->tgt->unit->device.parent)->card;
->> +
->> +    if (!atomic_read(&lu->tgt->dont_block) &&
->> +        lu->generation != card->generation &&
->> +        atomic_cmpxchg(&lu->blocked, 0, 1) == 0) {
+>> When a reconnect failed but re-login succeeded, __scsi_add_device was
+>> called again.
+>>
+>> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > 
-> Just to be absolutely sure, we don't need any barriers here to ensure we
-> get the right generations, do we?
+> Was the spurious __scsi_add_device simply failing, or was it causing
+> other problems as well? I can't remember if I've hit that or not. In
+> either case, not calling it when we know we don't need to makes sense.
 
-I didn't think so.  But I will carefully look at it again later this
-week.  The function definitely must not block the device when the
-generation is current.  We look at two data fields here which makes this
-even more problematic.  Could be that we need locks after all.
+SCSI core looks up whether the scsi_target and the scsi_device already
+exist.  If so, __scsi_add_device succeeds (there should also be a log
+message "scsi scan: device exists on %s\n") and returns the pointer to
+the existing scsi_device.
 
-> Also, this isn't expected to let I/O survive a disk being unplugged
-> briefly, then plugged back in, is it?
+The code in fw-sbp2 before this patch series would then continue
+appropriately ... except that it misses to call sbp2_cancel_orbs.  Right
+now I am not quite sure which consequences that has; probably no serious
+ones right now.  SCSI core would call fw-sbp2's eh_abort_handler
+eventually which would reset the fetch agent once more and cancel the
+timed out ORBs.  So, besides the needless lookups and temporary
+allocations in SCSI core, we avoid the additional stall and timeout
+until eh_abort_handler hits.
 
-No, this only tells the SCSI core to not bother fw-sbp2's
-.queuecommand() with new commands before reconnect.  This will
-mysteriously convince the SCSI core to not put the device offline too
-quickly and will stabilize application client behavior thanks to
-considerably fewer command retries.
+I shall add this to the changelog.
 
-To survive real or perceived temporary unplugs ("perceived" unplugs can
-happen if a third node is slowly plugged in or out), we need to do
-something in fw-device.c.  We have to keep the fw_device around after
-node removal event until a timeout, to check newly added devices whether
-they are in fact one of the undead devices, and to revive that one
-rather than creating a new one.
-
-> (I recall that being discussed, but I think it was as a 'would be
-> nice to do in the future' thing).
-
-I realized now that it is a 'need it sooner than later' thing because of
-these "perceived" unplugs.  We need this feature at least with a minimal
-timeout, otherwise people will sometimes lose connection to their
-devices (the scsi_device will be destroyed and a new one created) when
-they plug a 3rd or 4th or nth node.  As mentioned in another post, this
-is an actual regression for those who migrated from ieee1394 to fw-core.
-But fear not, it looks like I will have a prolonged weekend.  :-)
+BTW, since the addition of the blocking and unblocking between bus reset
+and reconnect/re-login we also need the unblocking call in the re-login
+case but not (necessarily) in the first login case.
 -- 
 Stefan Richter
 -=====-==--- --=- -=-==
