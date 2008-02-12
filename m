@@ -1,29 +1,37 @@
-Message-ID: <47B15F1F.3060704@s5r6.in-berlin.de>
-Date: Tue, 12 Feb 2008 09:55:59 +0100
+Message-ID: <47B15257.80200@s5r6.in-berlin.de>
+Date: Tue, 12 Feb 2008 09:01:27 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 6/9] firewire: fw-sbp2: don't add scsi_device twice
+Subject: Re: [PATCH 9/9] firewire: fw-sbp2: fix I/O errors during reconnect
 References: <tkrat.f34e34fd91a0695f@s5r6.in-berlin.de>
-	<tkrat.2ef253adcedcb9ea@s5r6.in-berlin.de>
-	<47B083A0.4090900@redhat.com> <47B0A50D.6060807@s5r6.in-berlin.de>
-In-Reply-To: <47B0A50D.6060807@s5r6.in-berlin.de>
+	<tkrat.8110272bacc3f714@s5r6.in-berlin.de>
+	<47B08F6B.2020502@redhat.com> <47B0AE54.8090602@s5r6.in-berlin.de>
+	<47B1298D.2000600@redhat.com>
+In-Reply-To: <47B1298D.2000600@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> Jarod Wilson wrote:
->> Was the spurious __scsi_add_device simply failing, or was it causing
->> other problems as well?
+Jarod Wilson wrote:
+> Stefan Richter wrote:
+>> "perceived" unplugs can happen if a third node is slowly plugged in or out
+[...]
+> I wonder if there's any sort of
+> guidance on this sort of thing in the firewire specs...
 
-> SCSI core looks up whether the scsi_target and the scsi_device already
-> exist.  If so, __scsi_add_device succeeds (there should also be a log
-> message "scsi scan: device exists on %s\n") and returns the pointer to
-> the existing scsi_device.
+I am not aware of any.
 
-PS:  This behavior is undocumented and we shouldn't rely on it.
+The hardware related parts of the 1394a PHY layer spec have AFAIR
+enhancements over 1394-1995 to avoid bursts of bus reset events when
+connectors scrape into or out of the ports.  But what I saw on a few
+occasions now were proper self ID complete events, not merely bus reset
+events.  (The firewire stack only cares for self ID complete, therefore
+multiple bus reset events before one self ID complete event aren't a
+problem in the first place.  I don't know though whether these bursts of
+bus resets which 1394a addressed had self ID complete events in them or
+not.)
 -- 
 Stefan Richter
 -=====-==--- --=- -==--
