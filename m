@@ -1,44 +1,35 @@
-Date: Sun, 17 Feb 2008 14:56:19 +0100 (CET)
+Message-ID: <47B7530E.5090100@s5r6.in-berlin.de>
+Date: Sat, 16 Feb 2008 22:18:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: fix NULL pointer deref in slave_alloc
-Message-ID: <tkrat.e8f3d31fb5f9fe01@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: SBP-2 Protocol Testing
+References: <1203189787.8658.4.camel@home-desk>	<47B73EFD.5070508@s5r6.in-berlin.de>	<1203192425.8658.9.camel@home-desk>	<47B74937.3030906@s5r6.in-berlin.de>
+	<1203195531.8658.18.camel@home-desk>
+In-Reply-To: <1203195531.8658.18.camel@home-desk>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+To: Sean Bruno <sean.bruno@dsl-only.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Fix a kernel bug when running rescan-scsi-bus while a FireWire disk is
-connected:  http://bugzilla.kernel.org/show_bug.cgi?id=10008
+Sean Bruno wrote:
+> Do you think an IOCTL interface would be too primitive for this
+> purpose or should I stick with sysfs?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    4 ++++
- 1 file changed, 4 insertions(+)
+sysfs has its limits but is straight-forward for low requirements.
+An ioctl interface would obviously be more powerful but probably also
+have bigger overhead WRT lines of code.  Then there are also netlink,
+configfs, and who knows what other interfaces.
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -1473,6 +1473,10 @@ static int sbp2_scsi_slave_alloc(struct 
- {
- 	struct sbp2_logical_unit *lu = sdev->hostdata;
- 
-+	/* (Re-)Adding logical units via the SCSI stack is not supported. */
-+	if (!lu)
-+		return -ENOSYS;
-+
- 	sdev->allow_restart = 1;
- 
- 	/*
-
+BTW, in case you come across this:  One SBP-2 feature you will have a
+hard time to test with the Linux initiators right now is dynamically
+appended ORB lists.  fw-sbp2 doesn't implement them for now, and sbp2's
+implementation of them is buggy in several ways (hence disabled per
+default -> SCSI queue depth = 1).
 -- 
 Stefan Richter
--=====-==--- --=- =---=
+-=====-==--- --=- =----
 http://arcgraph.de/sr/
-
 
 
 
