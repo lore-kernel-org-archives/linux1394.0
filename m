@@ -1,30 +1,45 @@
-Date: Sat, 16 Feb 2008 16:24:43 +0100 (CET)
+Date: Sat, 16 Feb 2008 16:13:40 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: New branch in linux1394-2.6.git for -mm
-Message-ID: <tkrat.0de17d6cc3ff38b3@s5r6.in-berlin.de>
+Subject: Re: linux-next: first tree
+In-Reply-To: <20080215003537.8911ce35.sfr@canb.auug.org.au>
+Message-ID: <tkrat.2485199a86a3fbb3@s5r6.in-berlin.de>
+References: <20080215003537.8911ce35.sfr@canb.auug.org.au>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stephen Rothwell <sfr@canb.auug.org.au>
+Cc: linux-next@vger.kernel.org, linux1394-devel@lists.sourceforge.net, LKML <linux-kernel@vger.kernel.org>
 
-Andrew,
+On 15 Feb, Stephen Rothwell wrote at LKML:
+> I have created the first cut of the linux-next tree at
+> git://git.kernel.org/pub/scm/linux/kernel/git/sfr/linux-next.git.
+> 
+> Things to know about this tree:
+> 
+> It has two branches - master and stable.  Stable is currently just Linus'
+> tree and will never rebase.  Master will rebase on an almost daily basis
+> (maybe slower at the start).
+> 
+> The tree consists of subsystem git and quilt trees.
 
-please switch your scripts from linux1394-2.6.git:master to
-linux1394-2.6.git:for-mm for firewire and ieee1394 updates from now on.
-I.e. the URL to pull from becomes
+Stephen, please add the for-next branch of linux1394-2.6.git to your
+tree to receive updates for drivers/firewire/ and drivers/ieee1394/.
+The URL is
 
-    master.kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-mm
-or
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-mm
+    master.kernel.org:/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-next
 
-This will allow me to differentiate between master for other firewire
-developers, for-next for Stephen's new linux-next tree, and for-mm for
-the weird stuff. ;-)
+or via git protocol:
 
-Thanks,
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-next
+
+Contact addresses are:
+
+    Stefan Richter <stefanr@s5r6.in-berlin.de>
+    <linux1394-devel@lists.sourceforge.net>
+
+Thanks.
 -- 
 Stefan Richter
 -=====-==--- --=- =----
