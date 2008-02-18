@@ -1,46 +1,62 @@
-Message-ID: <47B96D7B.20106@s5r6.in-berlin.de>
-Date: Mon, 18 Feb 2008 12:35:23 +0100
+Message-ID: <47B968D3.7090002@s5r6.in-berlin.de>
+Date: Mon, 18 Feb 2008 12:15:31 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: iso transmit reliability
-References: <47B8AC27.7000600@joow.be> <47B8B4D3.7020901@s5r6.in-berlin.de>
-	<47B94261.3060202@joow.be> <47B95482.80108@s5r6.in-berlin.de>
-	<47B96428.8080503@joow.be>
-In-Reply-To: <47B96428.8080503@joow.be>
+Subject: Re: Device not recognized
+References: <005901c84e54$20382930$60a87b90$@com>	<477D690B.8040509@s5r6.in-berlin.de>	<004801c84ed4$6dbec030$493c4090$@com>	<477E4F2F.4020804@s5r6.in-berlin.de>	<009601c84f1a$386b9de0$a942d9a0$@com>	<477EB3C5.4030004@s5r6.in-berlin.de>	<006501c8529e$3ce721f0$b6b565d0$@com>	<47852FF0.1070609@s5r6.in-berlin.de>	<002201c86f26$b4e6e3d0$1eb4ab70$@com>	<47B57A6A.8020902@s5r6.in-berlin.de>
+	<000f01c8720f$18430360$48c90a20$@com>
+In-Reply-To: <000f01c8720f$18430360$48c90a20$@com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
+To: Ben Backx <ben@bbackx.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Pieter Palmers wrote:
-> The cardbus/pci-express cards are not shown since I don't have them 
-> available here. If I recall correctly, the pci-express card adds a 
-> PCIe-PCI bridge and after that the 1394 controller.
+Ben Backx wrote:
+> Changed to hpsb_register_protocol
+> 
+> Probably a beginners-question, but what exactly is a unit directory?
+> Is it simply a directory 'belonging' to the device, containing all the info
+> (like vendor_id etc...)?
 
-Yes, the 1394 part of the XIO2200 is a PCI device behind the PCIe-to-PCI
-bridge of the XIO2200.
+There is first the root directory which contains
+  - some generic information about the whole device,
+  - 0 or more unit directories (often just 1 unit directory).
+The unit directories OTOH contain specific information about certain
+high-level functions of the device or of functional parts of the device.
 
-> The NEC cardbus card 
-> shows up as a child of the "01.0  O2 Micro, Inc. Cardbus bridge".
+The /format/ of root directory and unit directories is specified in IEEE
+1212.  The minimum /contents/ of the root directory are AFAIR specified
+by IEEE 1394 (maybe partially by IEEE 1212 too).  The minimum contents
+of unit directories are specified in higher-level protocol
+specifications.  Such protocols can be standard ones (such as those of
+the IEC 61883 family) or vendor-defined.
 
-In theory, the NEC card should be affected by all of the problems that
-the O2 Micro 1394 controller is facing then.  OTOH different controllers
-may react differently on whatever unexpected conditions.
+The book FireWire System Architecture by Don Anderson (which I
+recommended to all FireWire programmers simply because the specs are too
+many to read them all and are not structured in a way to quickly learn
+the fundamentals) only covers the generic aspects of the configuration
+ROM with its root directory and unit directories, AFAIR.
 
-> I also tried to reproduce this on the juju stack, but I couldn't get my 
-> test program running... maybe someone with a working juju stack can try it?
+> In /sys/bus/ieee1394/devices, I have 2 directories corresponding to my
+> device:
+> 0012870034000b93 and 0012870034000b93-0
+> 
+> The first one (0012870034000b93) only contains vendor_id and nodeid (and
+> also guid_vendor_id, which is the same as the vendor_id)
+> The second (0012870034000b93-0) contains model_id and specifier_id.
+> 
+> If I understood it right, this might be a problem: the unit directory
+> contains other id's then the root directory...
 
-You mean someone with a time machine? ;-)
+This means that your driver can only match against the model_id and/or
+specifier_id of the unit directory.  Unless you extend nodemgr's bus
+match function to also look at some identifiers of the node_entry.
 
-I shall try your test program eventually with both stacks.  My current
-main PC is very similar to yours (a PCIe mainboard with PCI 1394a
-onboard controller behind PCIe-to-PCI bridge, PCIe 1394b card with PCI
-controller behind TI XIO2000 PCIe-to-PCI bridge, and a PCI CardBus
-adapter which necessarily also sits behind the mainboard's PCIe-to-PCI
-bridge).  Controllers are from NEC, TI, VIA, and on another PC from
-Agere.  I can also try it on one or two older PCs with single PCI local
-bus based mainboards.
+BTW, you should most certainly include the specifier_id of the unit
+directory into your match, because it identifies the specifier of the
+contents of the unit directory, hence narrows down from which parameter
+space the values of the other keys in the unit directory come from.
 -- 
 Stefan Richter
 -=====-==--- --=- =--=-
