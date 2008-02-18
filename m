@@ -1,69 +1,57 @@
-From: "Ben Backx" <ben@bbackx.com>
-References: <005901c84e54$20382930$60a87b90$@com>	<477D690B.8040509@s5r6.in-berlin.de>	<004801c84ed4$6dbec030$493c4090$@com>	<477E4F2F.4020804@s5r6.in-berlin.de>	<009601c84f1a$386b9de0$a942d9a0$@com>	<477EB3C5.4030004@s5r6.in-berlin.de>	<006501c8529e$3ce721f0$b6b565d0$@com>	<47852FF0.1070609@s5r6.in-berlin.de>	<002201c86f26$b4e6e3d0$1eb4ab70$@com>	<47B57A6A.8020902@s5r6.in-berlin.de>
-	<000f01c8720f$18430360$48c90a20$@com>
-	<47B968D3.7090002@s5r6.in-berlin.de>
-In-Reply-To: <47B968D3.7090002@s5r6.in-berlin.de>
-Subject: RE: Device not recognized
-Date: Mon, 18 Feb 2008 16:03:56 +0100
-Message-ID: <003d01c8723f$7bff63a0$73fe2ae0$@com>
+Message-ID: <47B982DF.6020506@joow.be>
+Date: Mon, 18 Feb 2008 14:06:39 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Language: en-gb
-Content-Type: text/plain;
-	charset="us-ascii"
+Subject: Re: iso transmit reliability
+References: <47B8AC27.7000600@joow.be> <47B8B4D3.7020901@s5r6.in-berlin.de>
+	<47B94261.3060202@joow.be> <47B95482.80108@s5r6.in-berlin.de>
+	<47B96428.8080503@joow.be> <47B96D7B.20106@s5r6.in-berlin.de>
+In-Reply-To: <47B96D7B.20106@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: 'Stefan Richter' <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-
+Stefan Richter wrote:
+> Pieter Palmers wrote:
+>> The cardbus/pci-express cards are not shown since I don't have them 
+>> available here. If I recall correctly, the pci-express card adds a 
+>> PCIe-PCI bridge and after that the 1394 controller.
+> 
+> Yes, the 1394 part of the XIO2200 is a PCI device behind the PCIe-to-PCI
+> bridge of the XIO2200.
+> 
+>> The NEC cardbus card 
+>> shows up as a child of the "01.0  O2 Micro, Inc. Cardbus bridge".
+> 
+> In theory, the NEC card should be affected by all of the problems that
+> the O2 Micro 1394 controller is facing then.  OTOH different controllers
+> may react differently on whatever unexpected conditions.
+> 
+>> I also tried to reproduce this on the juju stack, but I couldn't get my 
+>> test program running... maybe someone with a working juju stack can try it?
+> 
+> You mean someone with a time machine? ;-)
+whatever the name of the 'new' stack might be atm.
 
 > 
-> The book FireWire System Architecture by Don Anderson (which I
-> recommended to all FireWire programmers simply because the specs are
-> too
-> many to read them all and are not structured in a way to quickly learn
-> the fundamentals) only covers the generic aspects of the configuration
-> ROM with its root directory and unit directories, AFAIR.
-> 
+> I shall try your test program eventually with both stacks.  My current
+> main PC is very similar to yours (a PCIe mainboard with PCI 1394a
+> onboard controller behind PCIe-to-PCI bridge, PCIe 1394b card with PCI
+> controller behind TI XIO2000 PCIe-to-PCI bridge, and a PCI CardBus
+> adapter which necessarily also sits behind the mainboard's PCIe-to-PCI
+> bridge).  Controllers are from NEC, TI, VIA, and on another PC from
+> Agere.  I can also try it on one or two older PCs with single PCI local
+> bus based mainboards.
 
-I'll see if I can get this book somewhere, thanks for the explanation.
+That would be good. I start seeing problems starting from approx 50 
+buffers of approx 1200 bytes/packet. If you use 100 buffers of 2000 
+bytes/packet, it should fail almost instantly.
 
-> 
-> This means that your driver can only match against the model_id and/or
-> specifier_id of the unit directory.  Unless you extend nodemgr's bus
-> match function to also look at some identifiers of the node_entry.
-> 
+Greets,
 
-So the following id_table should work, right?
-
-device_id_table[] = {
-	{
-		.match_flags	= IEEE1394_MATCH_MODEL_ID |
-IEEE1394_MATCH_SPECIFIER_ID,
-		.model_id		= 0x000034,
-		.specifier_id	= 0x00a02d
-	},
-	{}
-}
-
-(model_id and specifier_id are the ones I found in the unit directory)
-
-But it doesn't, or I'm perhaps expecting the wrong actions?
-First, we register the highlevel functions (add_host, remove_host, ...).
-These functions are ok (I think, add_host is called at least once (when the
-module is loaded), haven't checked the rest yet). Then, the driver is
-registered. I'm guessing that once this is done, device_probe is called when
-the correct device is detected (according to the id_table), but perhaps this
-is a wrong assumption? In the probe-function, the necessary things are done
-to register my device as a dvb-device, but the function isn't called at all.
-
-I believe there are 3 possible problems:
-- the id_table
-- the hpsb_register_protocol function-call (although no errors occur, so not
-likely)
-- nodemgr_bus_match()
-Or am I missing something?
-
+Pieter
 
 
 
