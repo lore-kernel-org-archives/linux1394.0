@@ -1,78 +1,55 @@
-Message-ID: <47B9C141.1070108@s5r6.in-berlin.de>
-Date: Mon, 18 Feb 2008 18:32:49 +0100
+Message-ID: <47B9BFA7.8020706@s5r6.in-berlin.de>
+Date: Mon, 18 Feb 2008 18:25:59 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Device not recognized
-References: <005901c84e54$20382930$60a87b90$@com>	<477D690B.8040509@s5r6.in-berlin.de>	<004801c84ed4$6dbec030$493c4090$@com>	<477E4F2F.4020804@s5r6.in-berlin.de>	<009601c84f1a$386b9de0$a942d9a0$@com>	<477EB3C5.4030004@s5r6.in-berlin.de>	<006501c8529e$3ce721f0$b6b565d0$@com>	<47852FF0.1070609@s5r6.in-berlin.de>	<002201c86f26$b4e6e3d0$1eb4ab70$@com>	<47B57A6A.8020902@s5r6.in-berlin.de>
-	<000f01c8720f$18430360$48c90a20$@com>
-	<47B968D3.7090002@s5r6.in-berlin.de>
-	<003d01c8723f$7bff63a0$73fe2ae0$@com>
-In-Reply-To: <003d01c8723f$7bff63a0$73fe2ae0$@com>
+Subject: Re: [PATCH] firewire: fw-sbp2: add blacklist and whitelist support
+References: <20080213223508.GA16521@redhat.com>
+	<47B6201B.10208@s5r6.in-berlin.de>
+In-Reply-To: <47B6201B.10208@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Backx <ben@bbackx.com>
+To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Ben Backx wrote:
-> So the following id_table should work, right?
-> 
-> device_id_table[] = {
-> 	{
-> 		.match_flags	= IEEE1394_MATCH_MODEL_ID |
-> IEEE1394_MATCH_SPECIFIER_ID,
-> 		.model_id		= 0x000034,
-> 		.specifier_id	= 0x00a02d
-> 	},
-> 	{}
-> }
-> 
-> (model_id and specifier_id are the ones I found in the unit directory)
+> Jay Fenlason wrote:
+>> I have several systems connected to the same firewire hub, which also
+>> has my iSight, hard disks, scanner, etc plugged into it.  When I load
+>> the firewire-sbp2 module on multiple systems (or, more often, it gets
+>> autoloaded when I'm not paying attention), the systems fight over
+>> which one should be logged in to the scanner and disks.  Currently
+>> there's no way to tell the sbp2 module to not touch certain devices
+>> because they are being used by other systems on the same FireWire bus.
 
-Should be fine.  00a02d is by the way the OUI of the 1394 Trade
-Association, hence it could be that this device actually implements a
-standard protocol.
+Actually it is already possible to do this.
 
-Which means that perhaps already one of the other ieee1394 highlevel
-drivers is being bound to the device before the bus match function looks
-at your driver.
+There are the "drivers_autoprobe" and "drivers_probe" attributes in
+/sys/bus/${bus_type_name}/.  By writing 0 into the former you disable
+automatic binding of devices.  By writing ${bus_id} into drivers_probe
+you trigger driver matching and probing for a single device.
 
-Anyway, I recommend that you stick a couple of printk()s into
-nodemgr_bus_match() to watch what it is doing, and if it is doing
-anything at all in the first place.
+The latter is for example:
+# echo -n fw1.0 > /sys/bus/firewire/drivers_probe
+Or
+# printf fw1.0 > /sys/bus/firewire/drivers_probe
 
-> But it doesn't, or I'm perhaps expecting the wrong actions?
-> First, we register the highlevel functions (add_host, remove_host, ...).
-> These functions are ok (I think, add_host is called at least once (when the
-> module is loaded), haven't checked the rest yet). Then, the driver is
-> registered. I'm guessing that once this is done, device_probe is called when
-> the correct device is detected (according to the id_table), but perhaps this
-> is a wrong assumption? In the probe-function, the necessary things are done
-> to register my device as a dvb-device, but the function isn't called at all.
+That is surely less comfortable than your blacklist and whitelist, but
+you could make it almost as comfortable by writing a userspace helper
+which accomplishes that.  The loss of comfort would be that
+  - your helper needs to be run whenever a new firewire device is
+    called (should be easily possible as an udev script),
+  - you can disable and enable drivers_autoprobe only globally for all
+    drivers of a bus type.  I.e. if there was someday an IP over 1394
+    driver for firewire, you had to extend your helper to trigger the
+    probe for all IP over 1394 capable nodes.
 
-So the struct hpsb_highlevel related stuff should be fine.
+Still, I am tempted to recommend you to implement it via this mechanism
+rather than as a feature in fw-sbp2.
 
-The struct hpsb_protocol_driver related stuff is easy as well if you
-just do it like other drivers, e.g. sbp2.
-
-  - Define an instance of struct ieee1394_device_id.
-  - Export it with MODULE_DEVICE_TABLE to get module autoloading
-    working.
-  - Define an instance of struct hpsb_protocol_driver and refer to
-    the ieee1394_device_id in it.  And fill in the other relevant
-    fields of course.
-  - Call hpsb_register_protocol with it (after having called
-    hpsb_register_highlevel with the hpsb_highlevel instance).
-
-But you probably found that out by yourself already, so there must be
-another problem, e.g. a different driver being bound to it before yours.
-
-If you got the hpsb_protocol_driver parts right and loaded the module
-into the kernel, you should see your driver in
-/sys/bus/ieee1394/drivers/.  You will also see all other loaded ieee1394
-protocol drivers there.  And when a device is plugged in and a driver
-was bound to it, the driver's directory will have a symlink to the
-device in it.
+BTW, there are also
+/sys/bus/${bus_type_name}/drivers/${driver_name}/{bind,unbind} which you
+can write a bus_id into in order to establish and pull down the bond
+between a driver and a device.
 -- 
 Stefan Richter
 -=====-==--- --=- =--=-
