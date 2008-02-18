@@ -1,66 +1,55 @@
-Message-ID: <47B9D474.3080001@joow.be>
-Date: Mon, 18 Feb 2008 19:54:44 +0100
-From: Pieter Palmers <pieterp@joow.be>
+Date: Mon, 18 Feb 2008 19:40:09 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] Documentation: correction to debugging-via-ohci1394
+Message-ID: <tkrat.c3c4e46842ad7e84@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: iso transmit reliability
-References: <47B8AC27.7000600@joow.be>
-	<47B8B4D3.7020901@s5r6.in-berlin.de>	<47B94261.3060202@joow.be>
-	<47B95482.80108@s5r6.in-berlin.de>	<47B96428.8080503@joow.be>
-	<47B96D7B.20106@s5r6.in-berlin.de> <47B982DF.6020506@joow.be>
-In-Reply-To: <47B982DF.6020506@joow.be>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: Bernhard Kaindl <bk@suse.de>, Ingo Molnar <mingo@elte.hu>, linux1394-devel@lists.sourceforge.net
 
-Pieter Palmers wrote:
-> Stefan Richter wrote:
->> Pieter Palmers wrote:
->>> The cardbus/pci-express cards are not shown since I don't have them 
->>> available here. If I recall correctly, the pci-express card adds a 
->>> PCIe-PCI bridge and after that the 1394 controller.
->> Yes, the 1394 part of the XIO2200 is a PCI device behind the PCIe-to-PCI
->> bridge of the XIO2200.
+Rectify a factoid about firewire-ohci.
 
-For completeness, lspci -vt with the extra controllers inserted:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Ingo, I can get this to Linus via linux1394-2.6.git.
 
--[0000:00]-+-00.0  Intel Corporation Mobile 945GM/PM/GMS, 943/940GML and 
-945GT Express Memory Controller Hub
-            +-01.0-[0000:01]----00.0  nVidia Corporation G72M [Quadro 
-NVS 110M/GeForce Go 7300]
-            +-1b.0  Intel Corporation 82801G (ICH7 Family) High 
-Definition Audio Controller
-            +-1c.0-[0000:0b]--
-            +-1c.1-[0000:0c]----00.0  Intel Corporation PRO/Wireless 
-3945ABG Network Connection
-            +-1c.2-[0000:09]----00.0  Broadcom Corporation NetXtreme 
-BCM5752 Gigabit Ethernet PCI Express
-            +-1c.3-[0000:0d-0e]----00.0-[0000:0e]----00.0  Texas 
-Instruments XIO2200(A) IEEE-1394a-2000 Controller (PHY/Link)
-            +-1d.0  Intel Corporation 82801G (ICH7 Family) USB UHCI 
-Controller #1
-            +-1d.1  Intel Corporation 82801G (ICH7 Family) USB UHCI 
-Controller #2
-            +-1d.2  Intel Corporation 82801G (ICH7 Family) USB UHCI 
-Controller #3
-            +-1d.3  Intel Corporation 82801G (ICH7 Family) USB UHCI 
-Controller #4
-            +-1d.7  Intel Corporation 82801G (ICH7 Family) USB2 EHCI 
-Controller
-            +-1e.0-[0000:03-07]--+-[0000:04]---00.0  NEC Corporation 
-uPD72874 IEEE1394 OHCI 1.1 3-port PHY-Link Ctrlr
-            |                    \-[0000:03]-+-01.0  O2 Micro, Inc. 
-Cardbus bridge
-            |                                \-01.4  O2 Micro, Inc. 
-Firewire (IEEE 1394)
-            +-1f.0  Intel Corporation 82801GBM (ICH7-M) LPC Interface Bridge
-            +-1f.2  Intel Corporation 82801GBM/GHM (ICH7 Family) SATA 
-IDE Controller
-            \-1f.3  Intel Corporation 82801G (ICH7 Family) SMBus Controller
+ Documentation/debugging-via-ohci1394.txt |   13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
 
+Index: linux-2.6.25-rc2/Documentation/debugging-via-ohci1394.txt
+===================================================================
+--- linux-2.6.25-rc2.orig/Documentation/debugging-via-ohci1394.txt
++++ linux-2.6.25-rc2/Documentation/debugging-via-ohci1394.txt
+@@ -36,13 +36,14 @@ available (notebooks) or too slow for ex
+ Drivers
+ -------
+ 
+-The OHCI-1394 drivers in drivers/firewire and drivers/ieee1394 initialize
+-the OHCI-1394 controllers to a working state and can be used to enable
+-physical DMA. By default you only have to load the driver, and physical
+-DMA access will be granted to all remote nodes, but it can be turned off
+-when using the ohci1394 driver.
++The ohci1394 driver in drivers/ieee1394 initializes the OHCI-1394 controllers
++to a working state and enables physical DMA by default for all remote nodes.
++This can be turned off by ohci1394's module parameter phys_dma=0.
+ 
+-Because these drivers depend on the PCI enumeration to be completed, an
++The alternative firewire-ohci driver in drivers/firewire uses filtered physical
++DMA, hence is not yet suitable for remote debugging.
++
++Because ohci1394 depends on the PCI enumeration to be completed, an
+ initialization routine which can runs pretty early (long before console_init(),
+ which makes the printk buffer appear on the console can be called) was written.
+ 
 
-Pieter
+-- 
+Stefan Richter
+-=====-==--- --=- =--=-
+http://arcgraph.de/sr/
+
 
 
 
