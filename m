@@ -1,55 +1,35 @@
-Date: Mon, 18 Feb 2008 19:40:09 +0100 (CET)
+Message-ID: <47B9C6E3.5010306@s5r6.in-berlin.de>
+Date: Mon, 18 Feb 2008 18:56:51 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] Documentation: correction to debugging-via-ohci1394
-Message-ID: <tkrat.c3c4e46842ad7e84@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: SBP-2 Protocol Testing
+References: <1203189787.8658.4.camel@home-desk>	
+	<47B73EFD.5070508@s5r6.in-berlin.de>
+	<1203192425.8658.9.camel@home-desk>	
+	<47B74937.3030906@s5r6.in-berlin.de>
+	<1203356054.8658.43.camel@home-desk>
+In-Reply-To: <1203356054.8658.43.camel@home-desk>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: Bernhard Kaindl <bk@suse.de>, Ingo Molnar <mingo@elte.hu>, linux1394-devel@lists.sourceforge.net
+To: Sean Bruno <sean.bruno@dsl-only.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Rectify a factoid about firewire-ohci.
+Sean Bruno wrote:
+> So, I'd like to go out and purchase a fairly stable Firewire external
+> drive/enclosure that support all or most of SBP-2 for my initial
+> testing.  
+> 
+> Any recommendations?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-Ingo, I can get this to Linus via linux1394-2.6.git.
-
- Documentation/debugging-via-ohci1394.txt |   13 +++++++------
- 1 file changed, 7 insertions(+), 6 deletions(-)
-
-Index: linux-2.6.25-rc2/Documentation/debugging-via-ohci1394.txt
-===================================================================
---- linux-2.6.25-rc2.orig/Documentation/debugging-via-ohci1394.txt
-+++ linux-2.6.25-rc2/Documentation/debugging-via-ohci1394.txt
-@@ -36,13 +36,14 @@ available (notebooks) or too slow for ex
- Drivers
- -------
- 
--The OHCI-1394 drivers in drivers/firewire and drivers/ieee1394 initialize
--the OHCI-1394 controllers to a working state and can be used to enable
--physical DMA. By default you only have to load the driver, and physical
--DMA access will be granted to all remote nodes, but it can be turned off
--when using the ohci1394 driver.
-+The ohci1394 driver in drivers/ieee1394 initializes the OHCI-1394 controllers
-+to a working state and enables physical DMA by default for all remote nodes.
-+This can be turned off by ohci1394's module parameter phys_dma=0.
- 
--Because these drivers depend on the PCI enumeration to be completed, an
-+The alternative firewire-ohci driver in drivers/firewire uses filtered physical
-+DMA, hence is not yet suitable for remote debugging.
-+
-+Because ohci1394 depends on the PCI enumeration to be completed, an
- initialization routine which can runs pretty early (long before console_init(),
- which makes the printk buffer appear on the console can be called) was written.
- 
-
+I have no idea to which extent the various optional parts of SBP-2 are
+implemented by SBP-2 bridges and their firmwares.  But at least one
+indicator is that OxSemi are to my knowledge the only ones who implement
+concurrent logins from 2 or up to 4 initiators.
 -- 
 Stefan Richter
 -=====-==--- --=- =--=-
 http://arcgraph.de/sr/
-
 
 
 
