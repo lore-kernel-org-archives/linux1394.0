@@ -1,61 +1,82 @@
-Subject: Re: SBP-2 Protocol Testing
-From: Sean Bruno <sean.bruno@dsl-only.net>
-In-Reply-To: <47B74937.3030906@s5r6.in-berlin.de>
-References: <1203189787.8658.4.camel@home-desk>
-	<47B73EFD.5070508@s5r6.in-berlin.de>
-	<1203192425.8658.9.camel@home-desk>
-	<47B74937.3030906@s5r6.in-berlin.de>
-Date: Mon, 18 Feb 2008 09:34:14 -0800
-Message-Id: <1203356054.8658.43.camel@home-desk>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <47B9C141.1070108@s5r6.in-berlin.de>
+Date: Mon, 18 Feb 2008 18:32:49 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Device not recognized
+References: <005901c84e54$20382930$60a87b90$@com>	<477D690B.8040509@s5r6.in-berlin.de>	<004801c84ed4$6dbec030$493c4090$@com>	<477E4F2F.4020804@s5r6.in-berlin.de>	<009601c84f1a$386b9de0$a942d9a0$@com>	<477EB3C5.4030004@s5r6.in-berlin.de>	<006501c8529e$3ce721f0$b6b565d0$@com>	<47852FF0.1070609@s5r6.in-berlin.de>	<002201c86f26$b4e6e3d0$1eb4ab70$@com>	<47B57A6A.8020902@s5r6.in-berlin.de>
+	<000f01c8720f$18430360$48c90a20$@com>
+	<47B968D3.7090002@s5r6.in-berlin.de>
+	<003d01c8723f$7bff63a0$73fe2ae0$@com>
+In-Reply-To: <003d01c8723f$7bff63a0$73fe2ae0$@com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Ben Backx <ben@bbackx.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-
-On Sat, 2008-02-16 at 21:36 +0100, Stefan Richter wrote:
-> Sean Bruno wrote:
-> > Hmm...Ok then, it sounds like kernel-space it is.  Maybe a "#define
-> > SBP-2-analyzer" in the sbp-2 initiator?  
+Ben Backx wrote:
+> So the following id_table should work, right?
 > 
-> Sure, why not.  Or, if you are more comfortable with that, a copy of one
-> of the two drivers which you then modify.  The two drivers don't have
-> interactive user interfaces for you to e.g. inject management requests
-> though, but maybe you can borrow code from somewhere else which uses
-> writable sysfs attributes or more sophisticated interfaces.  I suggest
-> you have a look at which of sbp2 and fw-sbp2 look less messy to you and
-> start hacking on that.  If you get stuck while figuring out how to do
-> something in the kernel, just post your code for brainstorming.
-> Cross-posting to LKML might be a good idea then.  (No need to subscribe
-> there, you will be CCed in replies.)
+> device_id_table[] = {
+> 	{
+> 		.match_flags	= IEEE1394_MATCH_MODEL_ID |
+> IEEE1394_MATCH_SPECIFIER_ID,
+> 		.model_id		= 0x000034,
+> 		.specifier_id	= 0x00a02d
+> 	},
+> 	{}
+> }
 > 
-> On top of that kernel part, add a SCSI test environment in userspace
-> built upon the the sg_utils for example.  Lots of firmware bugs are
-> actually located at levels above the transport protocol.  Send a
-> sequence of commands that Windows normally doesn't send and certain
-> targets go belly-up.  Ask for mode pages and look if you get valid data.
-> And so on.
-> 
-> > FreeBSD uses CAM for all of it's SCSI-ish stuff.  So, most of the SCSI
-> > messaging is abstracted away from the targets and initiator code.
-> > 
-> > The SCSI targets are required to do the appropriate SAM-2/3 responses
-> > and actions, but the actual send/recieve of most messaging is just
-> > handled.  Kind of nice actually.
-> 
-> Sounds similar to Linux since stgt is available, minus the SCSI Parallel
-> Interconnect leftover cruft in Linux' SCSI core perhaps...
+> (model_id and specifier_id are the ones I found in the unit directory)
 
-So, I'd like to go out and purchase a fairly stable Firewire external
-drive/enclosure that support all or most of SBP-2 for my initial
-testing.  
+Should be fine.  00a02d is by the way the OUI of the 1394 Trade
+Association, hence it could be that this device actually implements a
+standard protocol.
 
-Any recommendations?
+Which means that perhaps already one of the other ieee1394 highlevel
+drivers is being bound to the device before the bus match function looks
+at your driver.
 
-Sean
+Anyway, I recommend that you stick a couple of printk()s into
+nodemgr_bus_match() to watch what it is doing, and if it is doing
+anything at all in the first place.
 
+> But it doesn't, or I'm perhaps expecting the wrong actions?
+> First, we register the highlevel functions (add_host, remove_host, ...).
+> These functions are ok (I think, add_host is called at least once (when the
+> module is loaded), haven't checked the rest yet). Then, the driver is
+> registered. I'm guessing that once this is done, device_probe is called when
+> the correct device is detected (according to the id_table), but perhaps this
+> is a wrong assumption? In the probe-function, the necessary things are done
+> to register my device as a dvb-device, but the function isn't called at all.
+
+So the struct hpsb_highlevel related stuff should be fine.
+
+The struct hpsb_protocol_driver related stuff is easy as well if you
+just do it like other drivers, e.g. sbp2.
+
+  - Define an instance of struct ieee1394_device_id.
+  - Export it with MODULE_DEVICE_TABLE to get module autoloading
+    working.
+  - Define an instance of struct hpsb_protocol_driver and refer to
+    the ieee1394_device_id in it.  And fill in the other relevant
+    fields of course.
+  - Call hpsb_register_protocol with it (after having called
+    hpsb_register_highlevel with the hpsb_highlevel instance).
+
+But you probably found that out by yourself already, so there must be
+another problem, e.g. a different driver being bound to it before yours.
+
+If you got the hpsb_protocol_driver parts right and loaded the module
+into the kernel, you should see your driver in
+/sys/bus/ieee1394/drivers/.  You will also see all other loaded ieee1394
+protocol drivers there.  And when a device is plugged in and a driver
+was bound to it, the driver's directory will have a symlink to the
+device in it.
+-- 
+Stefan Richter
+-=====-==--- --=- =--=-
+http://arcgraph.de/sr/
 
 
 
