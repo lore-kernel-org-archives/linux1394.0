@@ -1,37 +1,42 @@
-Message-ID: <47BB4F74.9060202@s5r6.in-berlin.de>
-Date: Tue, 19 Feb 2008 22:51:48 +0100
+Message-ID: <47BB49DB.3060204@s5r6.in-berlin.de>
+Date: Tue, 19 Feb 2008 22:27:55 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Image interleave with juju stack and 2 cameras
-References: <47BB0F99.3080101@control.lth.se>
-	<1203446333.28871.8.camel@aries.csail.mit.edu>
-In-Reply-To: <1203446333.28871.8.camel@aries.csail.mit.edu>
+Subject: Re: Bonding support for eth1394?
+References: <FFB081ED-646B-489D-8836-FBA619A57E3E@gmail.com>	<47106EDE.1090601@s5r6.in-berlin.de>	<adair5bm3jf.fsf@cisco.com>	<4711087E.1050005@s5r6.in-berlin.de>	<20071014021850.9bd7c9ad.billfink@mindspring.com>	<471201D7.8090001@s5r6.in-berlin.de>
+	<47139D28.9010303@hp.com>
+In-Reply-To: <47139D28.9010303@hp.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Karl Svec <karlsvec@gmail.com>
+Cc: netdev@vger.kernel.org, Bill Fink <billfink@mindspring.com>, Rick Jones <rick.jones2@hp.com>, linux1394-devel@lists.sourceforge.net, Roland Dreier <rdreier@cisco.com>
 
-David Moore wrote:
-> The main problem is that juju currently only supports a single iso
-> stream at a time.  I think the way it's implemented now, if you request
-> a second stream, it just hands you back the context for the first
-> stream.  I'm actually surprised it didn't cause your application to
-> crash when doing this.
-...
-> If you want to help add the feature, take a look at line 681 of
-> drivers/firewire/fw-cdev.h in the function ioctl_create_iso_context().
-> I think it's just some book keeping that needs to be added.  The low
-> level OHCI support already can handle multiple streams.
+Roland Dreier wrote on 2007-10-13:
+>  > The bonding sources have a few occurrences of EOPNOTSUPP.  Unless I
+>  > missed something, they are all related to setting the hardware address
+>  > of the interface.  AFAICS this is impossible with IP over FireWire.  If
+>  > it is crucial to bonding to be able to change the slaves' hardware
+>  > addresses, then you are out of luck.
+> 
+> There are a few changes to the bonding driver pending that will add
+> support for bonding IP-over-InfiniBand interfaces.  IPoIB also cannot
+> change its HW address, so the patches address that issue.
+> 
+> Once those patches land, bonding eth1394 interfaces may "just work".
 
-I quickly browsed the code and am wondering:  Isn't the code actually 
-limited to one stream per file handle?  I.e. shouldn't it be possible to 
-allocate multiple streams by opening multiple character device files, or 
-even by opening the same character device file multiple times?
+Bill Fink wrote on 2007-10-14:
+> While that might allow multiple eth1394 interfaces to be bonded,
+> I believe the user wanted to bond an eth1394 interface with a normal
+> Ethernet interface, and I don't think that will work even with the
+> IPoIB bonding changes, since bonding of different fundamental types
+> of network interfaces still won't be supported, and I'm pretty sure
+> eth1394 is not considered a standard Ethernet interface (different
+> MAC address format for one thing).
 
-(The two cameras have of course different character device files, and 
-thus it should be possible to have separate streams --- unless I 
-overlooked something.)
+
+Karl, you could try kernel 2.6.24(.2) which AFAIU features the mentioned 
+changes.
 -- 
 Stefan Richter
 -=====-==--- --=- =--==
