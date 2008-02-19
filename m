@@ -1,46 +1,52 @@
-Message-ID: <47BB49DB.3060204@s5r6.in-berlin.de>
-Date: Tue, 19 Feb 2008 22:27:55 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Bonding support for eth1394?
-References: <FFB081ED-646B-489D-8836-FBA619A57E3E@gmail.com>	<47106EDE.1090601@s5r6.in-berlin.de>	<adair5bm3jf.fsf@cisco.com>	<4711087E.1050005@s5r6.in-berlin.de>	<20071014021850.9bd7c9ad.billfink@mindspring.com>	<471201D7.8090001@s5r6.in-berlin.de>
-	<47139D28.9010303@hp.com>
-In-Reply-To: <47139D28.9010303@hp.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: Image interleave with juju stack and 2 cameras
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <47BB0F99.3080101@control.lth.se>
+References: <47BB0F99.3080101@control.lth.se>
+Date: Tue, 19 Feb 2008 13:38:53 -0500
+Message-Id: <1203446333.28871.8.camel@aries.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Karl Svec <karlsvec@gmail.com>
-Cc: netdev@vger.kernel.org, Bill Fink <billfink@mindspring.com>, Rick Jones <rick.jones2@hp.com>, linux1394-devel@lists.sourceforge.net, Roland Dreier <rdreier@cisco.com>
+To: Anders Blomdell <anders.blomdell@control.lth.se>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Roland Dreier wrote on 2007-10-13:
->  > The bonding sources have a few occurrences of EOPNOTSUPP.  Unless I
->  > missed something, they are all related to setting the hardware address
->  > of the interface.  AFAICS this is impossible with IP over FireWire.  If
->  > it is crucial to bonding to be able to change the slaves' hardware
->  > addresses, then you are out of luck.
+On Tue, 2008-02-19 at 18:19 +0100, Anders Blomdell wrote:
+> Resend of (almost identical) message sent to linux1394-user, please bear with me.
 > 
-> There are a few changes to the bonding driver pending that will add
-> support for bonding IP-over-InfiniBand interfaces.  IPoIB also cannot
-> change its HW address, so the patches address that issue.
-> 
-> Once those patches land, bonding eth1394 interfaces may "just work".
+> Anders Blomdell wrote:
+> > When using the juju stack, linux-2.6.25-rc2 libdc1394-2.0.1, libraw1394-1.3.0
+> > and 2 identical basler cameras, a program that essentially runs the loop below
+> > (error handling and initializations omitted for clarity), data from the two
+> > cameras gets mixed in the returned images, when running the old firewire stack
+> > (same versions of libdc and libraw, but not configured --with-juju-dir), images
+> > from the two cameras are separated. Does anybody have an idea of where to start
+> > to fix this problem?
 
-Bill Fink wrote on 2007-10-14:
-> While that might allow multiple eth1394 interfaces to be bonded,
-> I believe the user wanted to bond an eth1394 interface with a normal
-> Ethernet interface, and I don't think that will work even with the
-> IPoIB bonding changes, since bonding of different fundamental types
-> of network interfaces still won't be supported, and I'm pretty sure
-> eth1394 is not considered a standard Ethernet interface (different
-> MAC address format for one thing).
+The main problem is that juju currently only supports a single iso
+stream at a time.  I think the way it's implemented now, if you request
+a second stream, it just hands you back the context for the first
+stream.  I'm actually surprised it didn't cause your application to
+crash when doing this.
 
+The second problem is that iso channel allocation in libdc1394 for juju
+is not implemented (all cameras currently get channel 0).  You can solve
+this manually, by specifying channel 0 for your first camera and channel
+1 for the second camera using dc1394_video_set_iso_channel().  But that
+still won't solve the first problem.
 
-Karl, you could try kernel 2.6.24(.2) which AFAIU features the mentioned 
-changes.
--- 
-Stefan Richter
--=====-==--- --=- =--==
-http://arcgraph.de/sr/
+The short answer is that if you want to use multiple cameras at once,
+you should use the old stack.
+
+If you want to help add the feature, take a look at line 681 of
+drivers/firewire/fw-cdev.h in the function ioctl_create_iso_context().
+I think it's just some book keeping that needs to be added.  The low
+level OHCI support already can handle multiple streams.
+
+Regards,
+
+David
+
 
 
 
