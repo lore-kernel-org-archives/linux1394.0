@@ -1,60 +1,50 @@
-Message-ID: <47C03F52.3090307@s5r6.in-berlin.de>
-Date: Sat, 23 Feb 2008 16:44:18 +0100
+Message-ID: <47C00DB0.20605@s5r6.in-berlin.de>
+Date: Sat, 23 Feb 2008 13:12:32 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: issue with a repeater (was Re: [PATCH] ieee1394: nodemgr: fix leak
-	of struct csr1212_keyval)
-References: <tkrat.37945da3d080e083@s5r6.in-berlin.de>
-	<47BFDBEC.9060104@ampex.com>
-In-Reply-To: <47BFDBEC.9060104@ampex.com>
+Subject: Re: [PATCH 1/2] firewire: endianess fix
+References: <20080220220326.GA22328@uranus.ravnborg.org>
+	<1203545913.25307.47.camel@brick>
+	<tkrat.e2bfb30f2c0ae70a@s5r6.in-berlin.de>
+	<tkrat.9e19fa31951506af@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.9e19fa31951506af@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Li Juen Hwang <lwen@ampex.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
 
-Li Juen Hwang wrote:
-> Our customer added a Firewire 400 repeater (made by Gefen)
+I wrote:
+> This needs to be tested on different big endian PCs, if possible with
+> the Apple Uninorth FireWire controller and other types of controllers.
+> One test which involves ohci->request_generation is simply with an SBP-2
+> device (harddisk, CD-ROM...).  Does SBP-2 login etc. work?
 
- From the looks of the enclosure, this is a rebranded IOI repeater.
-FWIW, I have an IOI FireWire 800 repeater and that works perfectly.
+Hmm, no, tests with SBP-2 devices won't trigger that problem at all.
+All of the requests from the device will be:
+   - read requests to the host's config ROM, handled by the controller's
+     physical response unit instead of the driver stack's response
+     handlers,
+   - read requests to ORBs and read and write requests to SCSI data
+     buffers which are DMA-mapped at bus addresses below 4G, hence be
+     handled by the physical response unit as well,
+   - write requests to firewire-sbp2's status FIFO which is mapped into
+     a FireWire address range for which PCI write posting is enabled,
+     hence no response subaction will be generated (unified transaction)
+     and therefore ohci->request_generation remain unused.
 
-Anyway; all FireWire repeaters use off-the-shelf PHYs, so any brand and 
-model should be fine.
-
-> between the responder (our product, behaved like a disk) and the
-> requester (a dual-core laptop) to increase the cable length. Then on
-> responder side, we started to see 'receive buffer(GRF) empty' errors.
-> (i.e. the responder got receive interrupt from 1394 link chip
-> (TSB12V32 made by TI) but no packet is available in the receive buffer)
-> When there are a bunch of 'GRF empty's on responder side, the requester 
-> side start to see data lost via DMA.
-> 
-> There are 3 opening connectors on this repeater, 2 were used by 
-> requester and responder. When we connected the 3rd one to a bus analyzer
-> to diagnose the problem, we saw just a few 'GRF empty' (1 to 4) and the
-> request side did not lose any data.
-> 
-> Here are my questions:
-> 1. What is a normal way to increase cable lenght?
-
-Create an additional cable hop by inserting an additional node of any 
-type (repeater/hub, disk, PC...; any node with two or more ports).
-
-> 2. Is repeater ususally used to increase the cable length? If not, what 
-> is the condition to use repeater?
-
-Just make sure that
-   - individual cable lengths don't exceed 4.5m (this length applies to
-     cable assemblies according to the IEEE 1394/ 1394a reference
-     design),
-   - all nodes are sufficiently powered, especially if you use bus power.
-
-> 3. Based on the information provided, is it possible for some one to 
-> figure out why the 'GRF empty' were greatly reduced when bus analyzer
-> was connected to the repeater?
-
-I have no idea.
+Alas I have no idea how to create a simple test setup which really 
+triggers the questionable code.  Or wait, it should be triggered by 
+replacing
+	&fw_high_memory_region
+by
+	&fw_private_region
+in drivers/firewire/fw-sbp2.c and testing with any SBP-2 device which is 
+_not_ based on the PL3507 bridge chip.  This moves the status FIFO into 
+an area outside of PCI write posting and forces the driver stack to 
+generate response packets.  (Some PL-3507 only accept unified 
+transactions, hence this test needs to be performed with other bridge 
+chips.)
 -- 
 Stefan Richter
 -=====-==--- --=- =-===
