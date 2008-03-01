@@ -1,38 +1,45 @@
-Message-ID: <47C9B1D3.3020402@redhat.com>
-Date: Sat, 01 Mar 2008 14:43:15 -0500
-From: Jarod Wilson <jwilson@redhat.com>
+Date: Sat, 1 Mar 2008 13:36:05 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/2] firewire: endianess fix
+In-Reply-To: <47C00DB0.20605@s5r6.in-berlin.de>
+Message-ID: <tkrat.8be5d3017a57e1f0@s5r6.in-berlin.de>
+References: <20080220220326.GA22328@uranus.ravnborg.org>
+	<1203545913.25307.47.camel@brick>
+	<tkrat.e2bfb30f2c0ae70a@s5r6.in-berlin.de>
+	<tkrat.9e19fa31951506af@s5r6.in-berlin.de>
+	<47C00DB0.20605@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/3] firewire: fw-ohci: PPC PMac platform code
-References: <tkrat.ac97915a5b51e35b@s5r6.in-berlin.de>
-	<tkrat.7e8e04e66a38dcd6@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.7e8e04e66a38dcd6@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
 
-Stefan Richter wrote:
-> Copied from ohci1394.c.  This code is necessary to prevent machine check
-> exceptions when reloading or resuming the driver.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On 23 Feb, I wrote:
+>> This needs to be tested on different big endian PCs, if possible with
+>> the Apple Uninorth FireWire controller and other types of controllers.
 
-I was able to reproduce the system exception on resume with a 3rd-gen 
-Titanium PowerBook G4 667, and this patch does let the system resume 
-successfully now.
+I tested it myself now with VT6306 on PPC32.
 
-Not quite clear if there was possibly an updated version coming using 
-pci_enable_device() instead of the pair of pmac_call_feature() calls, 
-but either way, this is a definite must-have, at least for older ppc 
-macs -- my Aluminum PowerBook G4/1.67 suspends and resumes without this 
-patch just fine.
+> it should be triggered by replacing
+> 	&fw_high_memory_region
+> by
+> 	&fw_private_region
+> in drivers/firewire/fw-sbp2.c and testing with any SBP-2 device
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+This indeed demonstrates the fix.  Any IO to SBP-2 devices fails with
+timeouts.  Just removing the posted write enable bit in fw-ohci wasn't
+sufficient to catch it though.  Maybe the controller has write posting
+enabled by default.
 
+However, this endianess bug was low-profile because there are currently
+no kernelspace or userspace drivers for the firewire stack which need to
+respond in split transactions.
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== ----=
+http://arcgraph.de/sr/
 
 
 
