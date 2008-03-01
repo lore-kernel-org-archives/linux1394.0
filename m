@@ -1,124 +1,61 @@
-Message-ID: <47C90E81.7050603@s5r6.in-berlin.de>
-Date: Sat, 01 Mar 2008 09:06:25 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH 0/2] firewire: endinaness warnings (was Re: sparse - make
+	__CHECK_ENDIAN__ default enabled?)
+Date: Sat, 1 Mar 2008 00:23:24 -0500
+References: <20080220220326.GA22328@uranus.ravnborg.org>
+	<1203545913.25307.47.camel@brick>
+	<tkrat.e2bfb30f2c0ae70a@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.e2bfb30f2c0ae70a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/3] firewire: fw-ohci: PPC PMac platform code
-References: <tkrat.ac97915a5b51e35b@s5r6.in-berlin.de>	<tkrat.7e8e04e66a38dcd6@s5r6.in-berlin.de>
-	<1204340392.15052.455.camel@pasglop>
-In-Reply-To: <1204340392.15052.455.camel@pasglop>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200803010023.25086.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: benh@kernel.crashing.org
-Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
 
-Benjamin Herrenschmidt wrote:
->> +#ifdef CONFIG_PPC_PMAC
->> +	/* Necessary on some machines if fw-ohci was loaded/ unloaded before */
->> +	if (machine_is(powermac)) {
->> +		struct device_node *ofn = pci_device_to_OF_node(dev);
->> +
->> +		if (ofn) {
->> +			pmac_call_feature(PMAC_FTR_1394_CABLE_POWER, ofn, 0, 1);
->> +			pmac_call_feature(PMAC_FTR_1394_ENABLE, ofn, 0, 1);
->> +		}
->> +	}
->> +#endif /* CONFIG_PPC_PMAC */
-> 
-> I -think- that the hunk above can be removed if you just call
-> pci_enable_device(). I have a hook in the arch pcibios_enable_device()
-> that detects the internal firewire and does the calls. Can you verify it
-> works ?
+On Saturday 23 February 2008 06:23:30 am Stefan Richter wrote:
+> On 20 Feb, Harvey Harrison wrote on LKML:
+> > On Wed, 2008-02-20 at 23:03 +0100, Sam Ravnborg wrote:
+> >> Hi Harvey.
+> >>
+> >> Can I ask you to look into the worst offenders so we
+> >> can make -D__CHECK_ENDIAN__ enabled per default
+> >> in the kernel.
+> >> Or maybe we should do it anyway?
+> >
+> > Well, I've got the worst of fs and drivers/ata done so far, still
+> > weeping over the 5500 warnings in drivers. (X86_32 allyesconfig).
+> > People ignore the existing warnings anyway, why not toss a few more
+> > on the pile?
+> >
+> > I'll look them over tonight and see how bad it would be.
+>
+> I looked into drivers/firewire and drivers/ieee1394.  As expected, there
+> are quite a lot endianess related warnings in the latter because this is
+> code from way before sparse was regularly used.
+>
+> There are also a few warnings in the former, even though sparse checks
+> were run before submission of the whole drivers/firewire stack.  I will
+> follow up with two patches:
+> 	1/2 firewire: endianess fix
+> 	2/2 firewire: endianess annotations
+> Whether the "fix" is really a fix remains to be seen; I don't have a big
+> endian Linux box myself.
 
-The first test I did was
-# modprobe ohci1394    # this has the same four feature call blocks
-# modprobe -r ohci1394
-# modprobe firewire-ohci
-<boom>
+Doesn't hurt anything on my end, spb2 devices work, they survive bus resets 
+and so on. The funky uninorth controller definitely doesn't work, but it 
+didn't before the patch either, and the fix is being chased in another patch 
+series.
 
-Tried the same now again (actually modprobe -r firewire-ohci (patched); 
-modprobe firewire-ohci (unpatched)):
-
-Machine check in kernel mode.
-Caused by (from SRR1=49030): Transfer error ack signal
-Oops: Machine check, sig: 7 [#1]
-PowerMac
-Modules linked in: firewire_ohci(+) firewire_core crc_itu_t af_packet 
-apm_emu apm_emulation usbhid sungem sungem_phy yenta_socket 
-rsrc_nonstatic ohci_hcd pcmcia_core usbcore ide_cd_mod cdrom evdev [last 
-unloaded: crc_itu_t]
-NIP: e18ee3dc LR: e18ee32c CTR: c0065178
-REGS: d7c01c40 TRAP: 0200   Not tainted  (2.6.25-rc3)
-MSR: 00049030 <EE,ME,IR,DR>  CR: 84004428  XER: 00000000
-TASK = dedae6d0[5376] 'modprobe' THREAD: d7c00000
-GPR00: e18e61c0 d7c01cf0 dedae6d0 defcf000 00000000 00000385 c06c09f8 
-00001000
-GPR08: ffffec0f 00000000 e18e6000 dfafd000 24004428 1001e354 00000000 
-00000000
-GPR16: 0000007a 0000007a 00000000 e18e9bf4 00000124 00000000 e18e6000 
-c0050280
-GPR24: 00000019 e18e9cc4 c0290630 dfb61420 df85b800 dfafdcf8 00000000 
-dfafdcf8
-NIP [e18ee3dc] ar_context_add_page+0xd0/0xf4 [firewire_ohci]
-LR [e18ee32c] ar_context_add_page+0x20/0xf4 [firewire_ohci]
-Call Trace:
-[d7c01cf0] [e18ee32c] ar_context_add_page+0x20/0xf4 [firewire_ohci] 
-(unreliable)
-[d7c01d00] [e18ee440] ar_context_init+0x40/0x70 [firewire_ohci]
-[d7c01d50] [e18f0004] pci_probe+0x118/0x70c [firewire_ohci]
-[d7c01d70] [c010e0ac] pci_device_probe+0x80/0xa0
-[d7c01d90] [c0146230] driver_probe_device+0xb8/0x1cc
-[d7c01db0] [c0146528] __driver_attach+0xd4/0x104
-[d7c01dd0] [c0144d78] bus_for_each_dev+0x58/0x94
-[d7c01e00] [c0145f60] driver_attach+0x24/0x34
-[d7c01e10] [c0145d48] bus_add_driver+0xb0/0x250
-[d7c01e30] [c0146a18] driver_register+0x48/0x130
-[d7c01e50] [c010dcb0] __pci_register_driver+0x48/0x94
-[d7c01e70] [e101e028] fw_ohci_init+0x28/0x48 [firewire_ohci]
-[d7c01e80] [c00516e8] sys_init_module+0xd4/0x1754
-[d7c01f40] [c0013d98] ret_from_syscall+0x0/0x38
---- Exception: c01 at 0xff7325c
-     LR = 0x10003b50
-Instruction dump:
-90690010 817f0000 907f0008 814b04b4 813f0010 7c0a4a14 7c0004ac 7ce0052c
-817f0000 812b04b4 7c0004ac 7d204c2c <0c090000> 4c00012c 38000000 7c030378
----[ end trace a3cf91a5f7d45355 ]---
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
 
-BTW, ohci1394 had traditionally only 3 of the blocks; I added the block 
-by commit 48cfae44b4d6c7ca843d611a93ed2f94b59bcb38 in November 2006. 
-This fixed http://bugzilla.kernel.org/show_bug.cgi?id=7431 .
-
-[...]
->> @@ -2211,6 +2241,16 @@ static int pci_suspend(struct pci_dev *p
->>  	if (err)
->>  		fw_error("pci_set_power_state failed with %d\n", err);
->>  
->> +/* PowerMac suspend code comes last */
->> +#ifdef CONFIG_PPC_PMAC
->> +	if (machine_is(powermac)) {
->> +		struct device_node *ofn = pci_device_to_OF_node(pdev);
->> +
->> +		if (ofn)
->> +			pmac_call_feature(PMAC_FTR_1394_ENABLE, ofn, 0, 0);
->> +	}
->> +#endif /* CONFIG_PPC_PMAC */
-> 
-> I wonder why we don't do the cable power thingy here...
-
-I don't know.
-
-I tested with a bus powered device now.  Actually, suspend to RAM 
-switches off cable power nevertheless, but resume does not switch it on 
-anymore...
-
-Of course the same is true with ohci1394.  Why did nobody ever complain? 
-I suppose the last two users of FireWire + Linux + UniNorth rev01 don't 
-use cable power or don't suspend and resume.
 -- 
-Stefan Richter
--=====-==--- --== ----=
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
