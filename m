@@ -1,54 +1,75 @@
-Date: Sat, 1 Mar 2008 14:17:41 +1100
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: Re: [PATCH 3/3] firewire: fw-ohci: shut up false compiler warning
-	on PPC32
-Message-Id: <20080301141741.172013ba.sfr@canb.auug.org.au>
-In-Reply-To: <tkrat.ee238048a5a50184@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/3] firewire: fw-ohci: PPC PMac platform code
+From: Benjamin Herrenschmidt <benh@kernel.crashing.org>
+In-Reply-To: <tkrat.7e8e04e66a38dcd6@s5r6.in-berlin.de>
 References: <tkrat.ac97915a5b51e35b@s5r6.in-berlin.de>
-	<tkrat.ee238048a5a50184@s5r6.in-berlin.de>
+	<tkrat.7e8e04e66a38dcd6@s5r6.in-berlin.de>
+Date: Sat, 01 Mar 2008 13:59:52 +1100
+Message-Id: <1204340392.15052.455.camel@pasglop>
 Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
-	micalg="PGP-SHA1";
-	boundary="Signature=_Sat__1_Mar_2008_14_17_41_+1100_o/GMhk9mU8xKS2eN"
+Reply-To: benh@kernel.crashing.org
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linuxppc-dev@ozlabs.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---Signature=_Sat__1_Mar_2008_14_17_41_+1100_o/GMhk9mU8xKS2eN
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
 
-On Sat, 1 Mar 2008 02:50:44 +0100 (CET) Stefan Richter <stefanr@s5r6.in-berlin.de>=
- wrote:
->
-> Shut up two "may be used uninitialised in this function" warnings due to
-> PPC32's implementation of dma_alloc_coherent().
->=20
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->=20
-> Wasn't there a macro somewhere for this?
+> +#ifdef CONFIG_PPC_PMAC
+> +	/* Necessary on some machines if fw-ohci was loaded/ unloaded before */
+> +	if (machine_is(powermac)) {
+> +		struct device_node *ofn = pci_device_to_OF_node(dev);
+> +
+> +		if (ofn) {
+> +			pmac_call_feature(PMAC_FTR_1394_CABLE_POWER, ofn, 0, 1);
+> +			pmac_call_feature(PMAC_FTR_1394_ENABLE, ofn, 0, 1);
+> +		}
+> +	}
+> +#endif /* CONFIG_PPC_PMAC */
 
-Yes, uninitialized_var() in linux/compiler*.h
+I -think- that the hunk above can be removed if you just call
+pci_enable_device(). I have a hook in the arch pcibios_enable_device()
+that detects the internal firewire and does the calls. Can you verify it
+works ?
 
---=20
+> +#ifdef CONFIG_PPC_PMAC
+> +	/* On UniNorth, power down the cable and turn off the chip clock
+> +	 * to save power on laptops */
+> +	if (machine_is(powermac)) {
+> +		struct device_node* ofn = pci_device_to_OF_node(dev);
+> +
+> +		if (ofn) {
+> +			pmac_call_feature(PMAC_FTR_1394_ENABLE, ofn, 0, 0);
+> +			pmac_call_feature(PMAC_FTR_1394_CABLE_POWER, ofn, 0, 0);
+> +		}
+> +	}
+> +#endif /* CONFIG_PPC_PMAC */
+
+Unfortunately, I don't have the pending hook here for disable so you
+need to keep that one for now.
+
+>  	kfree(&ohci->card);
+>  
+>  	fw_notify("Removed fw-ohci device.\n");
+> @@ -2211,6 +2241,16 @@ static int pci_suspend(struct pci_dev *p
+>  	if (err)
+>  		fw_error("pci_set_power_state failed with %d\n", err);
+>  
+> +/* PowerMac suspend code comes last */
+> +#ifdef CONFIG_PPC_PMAC
+> +	if (machine_is(powermac)) {
+> +		struct device_node *ofn = pci_device_to_OF_node(pdev);
+> +
+> +		if (ofn)
+> +			pmac_call_feature(PMAC_FTR_1394_ENABLE, ofn, 0, 0);
+> +	}
+> +#endif /* CONFIG_PPC_PMAC */
+
+I wonder why we don't do the cable power thingy here...
+
 Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
+Ben.
 
---Signature=_Sat__1_Mar_2008_14_17_41_+1100_o/GMhk9mU8xKS2eN
-Content-Type: application/pgp-signature
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.6 (GNU/Linux)
-
-iD8DBQFHyMrYTgG2atn1QN8RAuGnAJoCyrWtO5Jhedr4l88lJ17mjeGoCwCfV41U
-PoDIU5XhAEeKWD9B/bRMCao=
-=ZoQs
------END PGP SIGNATURE-----
-
---Signature=_Sat__1_Mar_2008_14_17_41_+1100_o/GMhk9mU8xKS2eN--
 
 
 
