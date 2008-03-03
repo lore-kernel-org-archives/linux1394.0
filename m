@@ -1,49 +1,37 @@
-Message-ID: <59ad55d30803030937h7e8b6487s134aec2d87e00c62@mail.gmail.com>
-Date: Mon, 3 Mar 2008 12:37:29 -0500
+Message-ID: <59ad55d30803030928t47ab84ebs1f37434d6558b72e@mail.gmail.com>
+Date: Mon, 3 Mar 2008 12:28:38 -0500
 From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
 Sender: hoegsberg@gmail.com
-Subject: Re: [PATCH 2/5] firewire: fix crash in automatic module unloading
-In-Reply-To: <47CC326D.3070604@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: reread config ROM when device reset the bus
+In-Reply-To: <47CC2C95.1050205@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <tkrat.5dc141579386d159@s5r6.in-berlin.de>
-	<tkrat.ce9862ad477be41e@s5r6.in-berlin.de>
-	<59ad55d30803030845n419ac813kaa99e5ee7657dc52@mail.gmail.com>
-	<47CC326D.3070604@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
+References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>
+	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
+	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>
+	<47CC2C95.1050205@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
-Content-Transfer-Encoding: base64
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-T24gTW9uLCBNYXIgMywgMjAwOCBhdCAxMjoxNiBQTSwgU3RlZmFuIFJpY2h0ZXIKPHN0ZWZhbnJA
-czVyNi5pbi1iZXJsaW4uZGU+IHdyb3RlOgo+IEtyaXN0aWFuIEjDuGdzYmVyZyB3cm90ZToKPiAg
-PiBJIHdvdWxkIHdhbnQgdG8gdXNlIGEga3JlZiBhbmQgYSBjb21wbGV0aW9uIGZvciB0cmFja2lu
-ZyB0aGlzIHRob3VnaAo+ICA+IGluc3RlYWQgb2YgdGhlIGF0b21pYy4gIEp1c3QgdXNlIGtyZWZf
-Z2V0KCkgaW5zdGVhZCBvZiBpbmNyZW1lbnRpbmcKPiAgPiB0aGUgYXRvbWljIGFuZCB1c2Uga3Jl
-Zl9wdXQoKSBpbnN0ZWFkIG9mIGRlY3JlbWVudGluZyBpdC4gIFRoZSByZWxlYXNlCj4gID4gZnVu
-Y3Rpb24gZm9yIGtyZWZfcHV0KCkgc2hvdWxkIGNvbXBsZXRlIHRoZSBjb21wbGV0aW9uIHN0cnVj
-dCBhbmQKPiAgPiBpbnN0ZWFkIG9mIHRoZSBidXN5IGxvb3AgaW4gZndfY29yZV9yZW1vdmVfY2Fy
-ZCgpIHdlIGp1c3Qgd2FpdCBmb3IgdGhlCj4gID4gY29tcGxldGlvbi4KPgo+ICBTb3VuZHMgbGlr
-ZSB0aGUgd2F5IHRvIGdvLiAgU2luY2UgSSBhbHJlYWR5IHBhc3NlZCB0aGF0IHBhdGNoIHVwd2Fy
-ZHMsIEkKPiAgd2lsbCBkbyBhbiBpbmNyZW1lbnRhbCByZXdvcmsuICAoQnV0IHBlcmhhcHMgbm90
-IGJlZm9yZSBzcGVuZGluZyBzb21lCj4gIHRpbWUgb24gdGlja2V0IG51bWJlciA5NjE3IGF0IGJ1
-Z3ppbGxhLmtlcm5lbC5vcmcncy4uLikKPgo+Cj4gID4gQW5kIEknbSBub3Qgc3VyZSBJIGFncmVl
-IHRoYXQgaXQncyBhIGRldmljZV9jb3VudCwgaXQKPiAgPiByZWFsbHkganVzdCBpcyBhIHJlZi1j
-b3VudC4gIFRoZSBjb3JlIHNob3VsZCBhbHNvIGhvbGQgYSByZWZlcmVuY2UgdG8KPiAgPiB0aGUg
-Y2FyZCBhbmQgcmVsZWFzZSBpdCBpbiBmd19jb3JlX3JlbW92ZV9jYXJkKCksIGp1c3QgYmVmb3Jl
-IHdhaXRpbmcKPiAgPiBvbiB0aGUgY29tcGxldGlvbi4KPgo+ICBSaWdodDsgd2UganVzdCBzaG91
-bGRuJ3QgbWl4IGZ3LW9oY2kncyByZWZjb3VudGluZyAod2hpY2ggaXNuJ3QgcmVhbGx5Cj4gIG5l
-ZWRlZCBzaW5jZSB0aGUgbGlmZXRpbWUgcnVsZXMgZm9yIHRoZSBjYXJkIGFyZSBhcyBzaW1wbGUg
-YXMgdGhleSBjYW4KPiAgZ2V0IGZvciBmdy1vaGNpKSBhbmQgZnctY29yZSdzIHJlZmNvdW50aW5n
-LgoKWXVwLCB3ZSBzaG91bGQga2VlcCB0aGUgZnctb2hjaSBzaWRlIG9mIHRoaW5ncyBzaW1wbGUu
-ICBBbmQgdGhleSBzdGlsbAphcmU6IGl0IGNhbGxzIGFkZF9jYXJkKCkgdG8gYWRkIGEgbmV3IGNh
-cmQgYXQgd2hpY2ggcG9pbnQgdGhlIGNvcmUKc3RhcnRzIHVzaW5nIHRoZSBjYXJkLiAgT24gcmVt
-b3ZhbCwgaXQgY2FsbHMgcmVtb3ZlX2NhcmQoKSBhbmQgd2hlbgp0aGF0IHJldHVybnMgdGhlIGNv
-cmUgbm8ga25vd3Mgb3IgY2FyZXMgYWJvdXQgdGhlIGNhcmQgYW5kIGZ3LW9oY2kuYwppcyBmcmVl
-IHRvIHRlYXIgaXQgZG93biBob3dldmVyIGl0IHdhbnRzLiAgV2hlbiBJIG1lbnRpb24gdGhhdCB0
-aGUKY29yZSBzaG91bGQgaG9sZCBhIHJlZi1jb3VudCwgaXQncyByZWFsbHkganVzdCB0aGF0IHNv
-bWVib2R5IG5lZWRzIHRvCm93biB0aGUgaW5pdGlhbCByZWYtY291bnQgYW5kIG1ha2Ugc3VyZSBp
-dCdzIGRyb3BwZWQgb24gdGhlIHJlbW92ZQpwYXRoLgoKS3Jpc3RpYW4K
+On Mon, Mar 3, 2008 at 11:51 AM, Stefan Richter
+<stefanr@s5r6.in-berlin.de> wrote:
+...
+>  Maybe I should rather use fw-device.c::idr_rwsem instead of device.sem,
+>  to have better control over who takes the mutex when.  Could also be a
+>  new dedicated mutex but we don't want to end up with too many of them...
+>  Do you have an opinion?
+
+Using the struct device mutex is fine, and it parallelizes better than
+the global idr_mutex (FWIW).  The only concern I have there is that
+the device core structs seem to change now and then, and it's not
+clear what is implementation details and what is exported for drivers
+to use (eg the subsystem sem).
+
+cheers,
+Kristian
+
 
 
