@@ -1,56 +1,50 @@
-Date: Mon, 3 Mar 2008 21:54:48 -0800
-From: Greg KH <gregkh@suse.de>
+From: Jarod Wilson <jwilson@redhat.com>
 Subject: Re: [PATCH] firewire: reread config ROM when device reset the bus
-Message-ID: <20080304055448.GB15566@suse.de>
+Date: Mon, 3 Mar 2008 15:28:05 -0500
 References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>
 	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
-	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>
-	<47CC2C95.1050205@s5r6.in-berlin.de>
-	<59ad55d30803030928t47ab84ebs1f37434d6558b72e@mail.gmail.com>
-	<47CC3C48.1020306@s5r6.in-berlin.de>
-	<47CC44DB.1060203@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <47CC44DB.1060203@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Message-Id: <200803031528.05135.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian H?gsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-On Mon, Mar 03, 2008 at 07:35:07PM +0100, Stefan Richter wrote:
-> I wrote:
->>> On Mon, Mar 3, 2008 at 11:51 AM, Stefan Richter
->>> <stefanr@s5r6.in-berlin.de> wrote:
-> [...rewriting data of a device with children devices whose driver probe 
-> accesses these data...]
->>>>  Maybe I should rather use fw-device.c::idr_rwsem instead of device.sem,
->>>>  to have better control over who takes the mutex when.  Could also be a
->>>>  new dedicated mutex but we don't want to end up with too many of  
->>>> them...
-> [...]
->> Ah, wait, there is a 3rd reader: sbp2_probe's sbp2_scan_unit_dir.  So, 
->> using dev->sem is actually the nicest way for now.
+On Sunday 02 March 2008 07:48:30 pm Stefan Richter wrote:
+> When a device changes its configuration ROM, it announces this with a
+> bus reset.  firewire-core has to check which node initiated a bus reset
+> and whether any unit directories went away or were added on this node.
 >
-> Or not.  The necessary protection for this and other driver->probe()s would 
-> be the device->parent.sem, not the device->sem itself.  There seem to be 
-> several ways how a driver probe may be entered (adding a device when the 
-> driver is already there; attaching a driver when the device is already 
-> there...) and I am not sure whether all these paths take the 
-> device->parent.sem around the probe.  It doesn't seem to be always the 
-> case.
+> Tested with an IOI FWB-IDE01AB which has its link-on bit set if bus
+> power is available but does not respond to ROM read requests if self
+> power is off.  This implements
+>   - recognition of the units if self power is switched on after fw-core
+>     gave up the initial attempt to read the config ROM,
+>   - shutdown of the units when self power is switched off.
 >
-> Greg, can you comment on this?
+> Also tested with a second PC running Linux/ieee1394.  When the eth1394
+> driver is inserted and removed on that node, fw-core now notices the
+> addition and removal of the IPv4 unit on the ieee1394 node.
+>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+>
+> Applies after "firewire: replace static ROM cache by allocated cache".
 
-Hm, comment on what?  Ah, semaphore fun in the device.  If at all
-possible, use your own, not the driver core as the locking there is a
-bit "odd" as you have seen.  I think Alan Stern has some patches pending
-to mess with it all to try to make it sane during the suspend/resume
-path.
+I've also tested and verified proper disk suspend (and resume) functionality 
+with a FW800 Western Digital My Book Pro and a FW400 Western Digital My Book, 
+both of which were previously unable to power down their disks.
 
-thanks,
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-greg k-h
+
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
