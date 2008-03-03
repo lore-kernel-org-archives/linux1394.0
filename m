@@ -1,50 +1,46 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: reread config ROM when device reset the bus
-Date: Mon, 3 Mar 2008 15:28:05 -0500
-References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>
-	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
+Message-ID: <47CC44DB.1060203@s5r6.in-berlin.de>
+Date: Mon, 03 Mar 2008 19:35:07 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803031528.05135.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [PATCH] firewire: reread config ROM when device reset the bus
+References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>	
+	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>	
+	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>	
+	<47CC2C95.1050205@s5r6.in-berlin.de>
+	<59ad55d30803030928t47ab84ebs1f37434d6558b72e@mail.gmail.com>
+	<47CC3C48.1020306@s5r6.in-berlin.de>
+In-Reply-To: <47CC3C48.1020306@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
+To: Greg Kroah-Hartman <gregkh@suse.de>, =?ISO-8859-1?Q?Kristian_H=F8gs?= =?ISO-8859-1?Q?berg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Sunday 02 March 2008 07:48:30 pm Stefan Richter wrote:
-> When a device changes its configuration ROM, it announces this with a
-> bus reset.  firewire-core has to check which node initiated a bus reset
-> and whether any unit directories went away or were added on this node.
->
-> Tested with an IOI FWB-IDE01AB which has its link-on bit set if bus
-> power is available but does not respond to ROM read requests if self
-> power is off.  This implements
->   - recognition of the units if self power is switched on after fw-core
->     gave up the initial attempt to read the config ROM,
->   - shutdown of the units when self power is switched off.
->
-> Also tested with a second PC running Linux/ieee1394.  When the eth1394
-> driver is inserted and removed on that node, fw-core now notices the
-> addition and removal of the IPv4 unit on the ieee1394 node.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-> ---
->
-> Applies after "firewire: replace static ROM cache by allocated cache".
+I wrote:
+>> On Mon, Mar 3, 2008 at 11:51 AM, Stefan Richter
+>> <stefanr@s5r6.in-berlin.de> wrote:
+[...rewriting data of a device with children devices whose driver probe 
+accesses these data...]
+>>>  Maybe I should rather use fw-device.c::idr_rwsem instead of device.sem,
+>>>  to have better control over who takes the mutex when.  Could also be a
+>>>  new dedicated mutex but we don't want to end up with too many of 
+>>>  them...
+[...]
+> Ah, wait, there is a 3rd reader: sbp2_probe's sbp2_scan_unit_dir.  So, 
+> using dev->sem is actually the nicest way for now.
 
-I've also tested and verified proper disk suspend (and resume) functionality 
-with a FW800 Western Digital My Book Pro and a FW400 Western Digital My Book, 
-both of which were previously unable to power down their disks.
+Or not.  The necessary protection for this and other driver->probe()s 
+would be the device->parent.sem, not the device->sem itself.  There seem 
+to be several ways how a driver probe may be entered (adding a device 
+when the driver is already there; attaching a driver when the device is 
+already there...) and I am not sure whether all these paths take the 
+device->parent.sem around the probe.  It doesn't seem to be always the case.
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
-
+Greg, can you comment on this?
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== ---==
+http://arcgraph.de/sr/
 
 
 
