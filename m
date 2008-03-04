@@ -1,96 +1,30 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: [PATCH] firewire: fw-sbp2 should use device's Reconnect_Timeout
-Date: Tue, 4 Mar 2008 14:22:59 -0500
+Message-ID: <47CD0AD7.9080700@s5r6.in-berlin.de>
+Date: Tue, 04 Mar 2008 09:39:51 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803041422.59490.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="us-ascii"
+Subject: Re: [PATCH] firewire: reread config ROM when device reset the bus
+References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>	<47CC2C95.1050205@s5r6.in-berlin.de>	<59ad55d30803030928t47ab84ebs1f37434d6558b72e@mail.gmail.com>	<47CC3C48.1020306@s5r6.in-berlin.de>	<47CC44DB.1060203@s5r6.in-berlin.de>
+	<20080304055448.GB15566@suse.de>
+In-Reply-To: <20080304055448.GB15566@suse.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Greg KH <gregkh@suse.de>
+Cc: Kristian H?gsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Many SBP-2 targets provide a reconnect timeout entry in their
-config rom, and per section 8.3 of the SBP-2 specification, we
-should wait max_reconnect_hold + 1 seconds for reply to a reconnect
-management operation request block. The most common value I've seen
-specified is 3 seconds, which means a 4 second timeout, vs. the
-current 2 second timeout for all non-login orbs. This change should
-increase the frequency with which reconnect attempts succeed, meaning
-we don't have to do the whole logout/login process as often when
-re-establishing connection to a device after a bus reset.
+Greg KH wrote:
+> Ah, semaphore fun in the device.  If at all
+> possible, use your own, not the driver core as the locking there is a
+> bit "odd" as you have seen.  I think Alan Stern has some patches pending
+> to mess with it all to try to make it sane during the suspend/resume
+> path.
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
----
-
- drivers/firewire/fw-sbp2.c |   21 +++++++++++++++++++--
- 1 files changed, 19 insertions(+), 2 deletions(-)
-
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index d6d62c6..6ae6998 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -158,6 +158,7 @@ struct sbp2_target {
- 	int address_high;
- 	unsigned int workarounds;
- 	unsigned int mgt_orb_timeout;
-+	unsigned int max_reconnect_hold;
- 
- 	int dont_block;	/* counter for each logical unit */
- 	int blocked;	/* ditto */
-@@ -177,6 +178,7 @@ struct sbp2_target {
- /* Unit directory keys */
- #define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
- #define SBP2_CSR_FIRMWARE_REVISION	0x3c
-+#define SBP2_CSR_RECONNECT_TIMEOUT	0x3d
- #define SBP2_CSR_LOGICAL_UNIT_NUMBER	0x14
- #define SBP2_CSR_LOGICAL_UNIT_DIRECTORY	0xd4
- 
-@@ -538,14 +540,24 @@ sbp2_send_management_orb(struct sbp2_logical_unit *lu, 
-int node_id,
- 	orb->request.status_fifo.low  =
- 		cpu_to_be32(lu->address_handler.offset);
- 
--	if (function == SBP2_LOGIN_REQUEST) {
-+	switch (function) {
-+
-+	case SBP2_LOGIN_REQUEST:
- 		/* Ask for 2^2 == 4 seconds reconnect grace period */
- 		orb->request.misc |= cpu_to_be32(
- 			MANAGEMENT_ORB_RECONNECT(2) |
- 			MANAGEMENT_ORB_EXCLUSIVE(sbp2_param_exclusive_login));
- 		timeout = lu->tgt->mgt_orb_timeout;
--	} else {
-+		break;
-+
-+	case SBP2_RECONNECT_REQUEST:
-+		/* Per section 8.3 of the SBP-2 spec. Convert to msecs. */
-+		timeout = (lu->tgt->max_reconnect_hold + 1) * 1000U;
-+		break;
-+
-+	default:
- 		timeout = SBP2_ORB_TIMEOUT;
-+		break;
- 	}
- 
- 	init_completion(&orb->done);
-@@ -1000,6 +1012,11 @@ static int sbp2_scan_unit_dir(struct sbp2_target *tgt, 
-u32 *directory,
- 					  tgt->mgt_orb_timeout / 1000);
- 			break;
- 
-+		case SBP2_CSR_RECONNECT_TIMEOUT:
-+			/* SBP-2 spec, section 7.4.9, value in 1s units */
-+			tgt->max_reconnect_hold = (unsigned int) value;
-+			break;
-+
- 		case SBP2_CSR_LOGICAL_UNIT_NUMBER:
- 			if (sbp2_add_logical_unit(tgt, value) < 0)
- 				return -ENOMEM;
-
+OK, I will redo it so that I don't have to assume anything about 
+driver-core internal locking.  Thanks,
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== --=--
+http://arcgraph.de/sr/
 
 
 
