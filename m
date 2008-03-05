@@ -1,100 +1,36 @@
-From: Gabriel Paubert <paubert@localhost>
-Date: Wed, 5 Mar 2008 23:59:02 +0100
-Subject: Re: [PATCH 1/2] firewire: endianess fix
-Message-ID: <20080305225902.GA27985@localhost>
-References: <20080220220326.GA22328@uranus.ravnborg.org>
-	<200802272221.38985.jwilson@redhat.com>
-	<1204179959.15052.372.camel@pasglop>
-	<200802281342.06493.jwilson@redhat.com>
-	<1204241162.15052.393.camel@pasglop>
-	<47C79CB1.6050104@redhat.com> <20080303091927.GA27105@localhost>
-	<47CC0C95.1030709@s5r6.in-berlin.de>
+Date: Wed, 5 Mar 2008 01:48:45 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH update] firewire: reread config ROM when device reset the
+	bus
+In-Reply-To: <tkrat.5eee3ebd5076fd4a@s5r6.in-berlin.de>
+Message-ID: <tkrat.55f8e340ac08be4c@s5r6.in-berlin.de>
+References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de> 
+	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
+	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>
+	<tkrat.5eee3ebd5076fd4a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <47CC0C95.1030709@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, benh@kernel.crashing.org, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: =?iso-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, Mar 03, 2008 at 03:35:01PM +0100, Stefan Richter wrote:
-> Gabriel Paubert wrote:
-> > I have a Pismo which I use on a virtually
-> > daily basis (and about to remove the last remnants of MacOS on it). 
-> > However I have disabled Firewire because it would not sleep and wake 
-> > up properly. 
-> > 
-> > I can test it on Wednesday with a 5GB fireflly disk from 2001.
-> > 
-> > Please tell me which configuration options I need to set for
-> > Firewire (which stack, etc...).
-> 
-> Config options of the new stack:
-> FIREWIRE=m
-> FIREWIRE_OHCI=m
-> FIREWIRE_SBP2=m
-> 
-> Config options of the old stack:
-> IEEE1394=m
-> IEEE1394_OHCI1394=m
-> IEEE1394_SBP2=m
-> and if desired also the other drivers for raw userspace access,
-> isochronous I/O (alias video1394 even though it can also be used for
-> other purposes), DV I/O, and IPv4 over 1394.
-> 
-> The two SBP2 drivers also need SCSI and BLK_DEV_SD a.k.a. SCSI disk
-> support or/and BLK_DEV_SR a.k.a. SCSI CDROM support.
-> 
-> You can also set the options to Y but I find loadable and hence
-> unloadable modules more practical... 'cause I unload and reload them all
-> the time.  :-)
+I wrote:
+>   - moved from dev->dem to idr_rwsem
+>   - extended note about semaphore protection of .config_rom and
+>     .config_rom_length
+>   - secure a few more places which access the config_rom...
+>     should have covered all of them now
 
-Indeed, although this machine typically had non-modular kernels, I
-compiled one for these tests.
+Hmm.  When I power the PC down there are lots of messages scrolling by
+which look somewhat like lockdep spew.  I can't reproduce this merely by
+module unloading though.  So don't put this patch into production yet.
+-- 
+Stefan Richter
+-=====-==--- --== --=-=
+http://arcgraph.de/sr/
 
-For now I have only tested the new stack with a 6 year old 1.8" disk
-and everything works, including suspend to RAM. The kernel is 2.6.25-rc4
-plus additional pull from linux1394-2.6.git: 2.6.25-rc4-00032-g8d36ba4.
-
-Thanks a lot.
-
-	Regards,
-	Gabriel
-
-P.S: it seems that something broke in the APM emulation around rc2
-on this machine, battery level reads at -1% from /proc/apm.
-> Caveats:
->   - You could build and install both stacks but should then blacklist
->     at least one of ohci1394 or firewire-ohci.  Better keep it simple
->     and install only one of the stacks at a time.
->   - We still have a serious use-after-free bug in the new stack.  This
->     may lead to kernel panic if the kernel was build with (slab? or
->     page allocation?) debugging enabled.
-> Users of IP over 1394 and pro/semipro audio still need the old stack.
-> Users of video should stick with the stack which their distribution has
-> enabled because our support in the lowlevel libraries libraw1394 and
-> libdc1394 to switch between the stacks is not quite comfortable yet.
-> 
-> Suspend (to RAM) and resume worked for me [TM] when I last tested them
-> with each stack.  I tested i586/APM, x86-64/ACPI, and last weekend ppc32
-> on 1st generation PowerBook G4.  I haven't tested hibernate (to disk)
-> and restore yet.
-
-I have never used suspend to disk on this machine. Suspend to RAM
-failed when ieee1394 was loaded (or built-in) since 2.6.22 or so. 
-
-For now I have only tested the new stack with a 6 year old 1.8" disk
-and everything works, including suspend to RAM. The kernel is 2.6.25-rc4
-plus additional pull from linux1394-2.6.git: 2.6.25-rc4-00032-g8d36ba4.
-
-Thanks a lot.
-
-	Regards,
-	Gabriel
-
-P.S: it seems that something broke in the APM emulation around rc2
-on this machine, battery level reads at -1% from /proc/apm.
 
 
 
