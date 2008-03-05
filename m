@@ -1,54 +1,37 @@
-Message-ID: <47CF3290.10404@s5r6.in-berlin.de>
-Date: Thu, 06 Mar 2008 00:53:52 +0100
+Message-ID: <47CF2C08.5000609@s5r6.in-berlin.de>
+Date: Thu, 06 Mar 2008 00:26:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH update] firewire: reread config ROM when device reset
-	the bus
-References: <tkrat.c6610a8633fe0e41@s5r6.in-berlin.de>
-	<tkrat.da30e6f15a74e036@s5r6.in-berlin.de>
-	<59ad55d30803030817l6fce6716x2a97cc809b15b234@mail.gmail.com>
-	<tkrat.5eee3ebd5076fd4a@s5r6.in-berlin.de>
-	<tkrat.55f8e340ac08be4c@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.55f8e340ac08be4c@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/2] firewire: endianess fix
+References: <20080220220326.GA22328@uranus.ravnborg.org>
+	<200802272221.38985.jwilson@redhat.com>
+	<1204179959.15052.372.camel@pasglop>
+	<200802281342.06493.jwilson@redhat.com>
+	<1204241162.15052.393.camel@pasglop>
+	<47C79CB1.6050104@redhat.com> <20080303091927.GA27105@localhost>
+	<47CC0C95.1030709@s5r6.in-berlin.de>
+	<20080305225902.GA27985@localhost>
+In-Reply-To: <20080305225902.GA27985@localhost>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Gabriel Paubert <paubert@localhost>
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, benh@kernel.crashing.org, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
 
-I wrote:
-> I wrote:
->>   - moved from dev->dem to idr_rwsem
->>   - extended note about semaphore protection of .config_rom and
->>     .config_rom_length
->>   - secure a few more places which access the config_rom...
->>     should have covered all of them now
-> 
-> Hmm.  When I power the PC down there are lots of messages scrolling by
-> which look somewhat like lockdep spew.  I can't reproduce this merely by
-> module unloading though.  So don't put this patch into production yet.
+Gabriel Paubert wrote:
+>>> I have a Pismo which I use on a virtually
+>>> daily basis (and about to remove the last remnants of MacOS on it). 
+>>> However I have disabled Firewire because it would not sleep and wake 
+>>> up properly. 
+...
+> For now I have only tested the new stack with a 6 year old 1.8" disk
+> and everything works, including suspend to RAM. The kernel is 2.6.25-rc4
+> plus additional pull from linux1394-2.6.git: 2.6.25-rc4-00032-g8d36ba4.
 
-/...a few hundreds reboots later.../
-
-No, it is not this patch.  It is something else.  And whatever it is, it 
-is already present in 2.6.25-rc3.
-
-To reproduce it, I need to plug an SBP-2 device in and out, then shut 
-the machine down (e.g. shutdown -h now, whereas shutdown -r now does not 
-seem to trigger the bug).
-
-Since it happens after all filesystems were unmounted or r/o-mounted, I 
-can't capture the log output easily (perhaps with a netconsole or so) 
-but it also can't do any damage at that point anymore.
-
-It does not happen with ohci1394 + sbp2, so it is obviously located in 
-the firewire stack.
-
-I am now gradually removing debug options from the kernel to see which 
-debug facility is making the fuzz...
+That's great.  Thanks for testing.
 -- 
 Stefan Richter
--=====-==--- --== --=-=
+-=====-==--- --== --==-
 http://arcgraph.de/sr/
 
 
