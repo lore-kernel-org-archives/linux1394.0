@@ -1,48 +1,31 @@
-From: Gabriel Paubert <paubert@localhost>
-Date: Thu, 6 Mar 2008 21:23:11 +0100
-Subject: Re: [PATCH 1/2] firewire: endianess fix
-Message-ID: <20080306202311.GA18925@localhost>
-References: <20080220220326.GA22328@uranus.ravnborg.org>
-	<200802272221.38985.jwilson@redhat.com>
-	<1204179959.15052.372.camel@pasglop>
-	<200802281342.06493.jwilson@redhat.com>
-	<1204241162.15052.393.camel@pasglop>
-	<47C79CB1.6050104@redhat.com> <20080303091927.GA27105@localhost>
-	<47CC0C95.1030709@s5r6.in-berlin.de>
-	<20080305225902.GA27985@localhost>
-	<47CF2C08.5000609@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH 1/2] firewire: fw-sbp2: set single-phase retry_limit
+Date: Thu, 6 Mar 2008 09:40:51 -0500
+References: <200803060015.40357.jwilson@redhat.com>
+	<200803060017.28424.jwilson@redhat.com>
+In-Reply-To: <200803060017.28424.jwilson@redhat.com>
 MIME-Version: 1.0
-In-Reply-To: <47CF2C08.5000609@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
+Message-Id: <200803060940.51935.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, benh@kernel.crashing.org, linux-kernel@vger.kernel.org, linuxppc-dev@ozlabs.org, sparclinux@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Sam Ravnborg <sam@ravnborg.org>, Harvey Harrison <harvey.harrison@gmail.com>
+To: linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 06, 2008 at 12:26:00AM +0100, Stefan Richter wrote:
-> Gabriel Paubert wrote:
-> >>>I have a Pismo which I use on a virtually
-> >>>daily basis (and about to remove the last remnants of MacOS on it). 
-> >>>However I have disabled Firewire because it would not sleep and wake 
-> >>>up properly. 
-> ...
-> >For now I have only tested the new stack with a 6 year old 1.8" disk
-> >and everything works, including suspend to RAM. The kernel is 2.6.25-rc4
-> >plus additional pull from linux1394-2.6.git: 2.6.25-rc4-00032-g8d36ba4.
-> 
-> That's great.  Thanks for testing.
+On Thursday 06 March 2008 12:17:28 am Jarod Wilson wrote:
+> +/* Offset to transaction layer BUSY_TIMEOUT register (SBP-2 spec, seciton
+> 6.2 */ +#define SBP2_BUSY_TIMEOUT		0x210
 
-The old stack also works. I forgot to mention that with the new
-stack (not with the old) there is a message when going to sleep:
+While tossing and turning in bed last night, it occurred to me that while this 
+register is mandatory for SBP-2, its also possible it exists on other 
+firewire devices, and thus should probably be CSR_BUSY_TIMEOUT. And hey, look 
+at that! Its already defined as such in fw-transaction.h... Refreshed patches 
+coming soon...
 
-firewire_ohci: pci_set_power_state failed with -5
-
-but it is harmless, and if I understand correctly due to the 
-fact that the power management on this chip is not implemented 
-through capability fields in the PCI configuration space.
-
-	Gabriel
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
