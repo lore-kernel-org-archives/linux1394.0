@@ -1,36 +1,53 @@
-Message-ID: <47D186C9.5070209@s5r6.in-berlin.de>
-Date: Fri, 07 Mar 2008 19:17:45 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 0/2] firewire: fw-sbp2: set sane transaction retry limits
-	for	all sbp2 targets
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH 1/2 update 2] firewire: fw-sbp2: set
+	=?iso-8859-1?q?single-phase=09retry=5Flimit?=
+Date: Fri, 7 Mar 2008 11:09:06 -0500
 References: <200803060015.40357.jwilson@redhat.com>
-In-Reply-To: <200803060015.40357.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+	<200803070143.01889.jwilson@redhat.com>
+	<47D119B1.2010506@s5r6.in-berlin.de>
+In-Reply-To: <47D119B1.2010506@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Message-Id: <200803071109.06549.jwilson@redhat.com>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> At the moment, the firewire stack doesn't try to set either a retry_limit or 
-> cycle_limit in the BUSY_TIMEOUT register for the single-phase or dual-phase 
-> retry protocols, respectively. This is fine with many newer devices that have 
-> started to implement SBP-3 compliance, because the SBP-3 spec breaks 
-> compliance with the 1394-1995 spec, which SBP-2-only devices (should) be 
-> adhering to, which says to set their single-phase protocol retry limit to 
-> zero and dual-phase cycle_limit to either 0 (not supported) or 200.
+On Friday 07 March 2008 05:32:17 am you wrote:
+> Jarod saw the following happen with his PL3507 device:
+> =A0 - The PC's controller replied with an ack_busy_X in the middle of a
+> =A0 =A0 series of transactions with data payload.
+> =A0 - PL3507 ceased all activity.
+> =A0 - After SCSI request timeout, fw-sbp2 writes the fetch agent reset.
+> =A0 - PL3507 is still stuck despite the fetch agent reset.
+>
+> So, there are two things which... impact the user experience: =A0PL3507
+> does not not do outbound transaction retries per default, and PL3507 is
+> not reacting on fetch agent reset under some conditions.
+[...]
+> We should attempt to eventually also solve the second issue. =A0I have one
+> PL3507 device too and could try to recreate a situation where the driver
+> needs to reset the fetch agent but the PL3507 doesn't react on it,
+> sometime.
 
-BTW, here is what my devices show as start value in busy_timeout:
+Should be easy enough to reproduce, even after this patch, by simply=20
+overwriting 0xfffff0000210 with 0x0 again after initialization and copying =
+a=20
+bunch of data off the device behind the bridge. I'll have to double-check=20
+that I can still reproduce this with an optical drive swapped into this cas=
+e=20
+(which I did last night for fun)...
 
-OXUF922, OXFW912, OXUF924DSB:		00 00 00 0F
-OXFW911 (with 128 GB limit):		00 00 00 02
-INIC2430, PL3507, SYMFW*, TSB42AA9(A):	00 00 00 00
-Apple Mac mini in target mode:		0F 00 00 00
--- 
-Stefan Richter
--=====-==--- --== --===
-http://arcgraph.de/sr/
+FWIW, when the bridge stalled out and the fetch agent reset came in, the=20
+activity light on this case went solid orange. Its normally green when idle=
+,=20
+flashes orange when I/O is going on.
+
+--=20
+Jarod Wilson
+jwilson@redhat.com
 
 
 
