@@ -1,57 +1,91 @@
-Message-ID: <47D119B1.2010506@s5r6.in-berlin.de>
-Date: Fri, 07 Mar 2008 11:32:17 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH 2/2 update 3] firewire: fw-sbp2: set dual-phase cycle_limit
+Date: Fri, 7 Mar 2008 01:43:31 -0500
+References: <200803060015.40357.jwilson@redhat.com>
+	<200803060030.22754.jwilson@redhat.com>
+	<200803070136.28170.jwilson@redhat.com>
+In-Reply-To: <200803070136.28170.jwilson@redhat.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/2 update 2] firewire: fw-sbp2: set
-	single-phase	retry_limit
-References: <200803060015.40357.jwilson@redhat.com>	<200803060940.51935.jwilson@redhat.com>	<200803070135.46386.jwilson@redhat.com>
-	<200803070143.01889.jwilson@redhat.com>
-In-Reply-To: <200803070143.01889.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-Id: <200803070143.31896.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> Prior to this change, a hard disk behind an SBP-2 Prolific PL-3507 bridge chip
-> would routinely encounter buffer I/O errors and wind up offlined by the SCSI
-> layer. With this change, I've encountered zero I/O failures moving tens of GB
-> of data around.
+Try to write dual-phase retry protocol limits to BUSY_TIMEOUT register.
+- The dual-phase retry protocol is optional to implement, and if not 
+  supported, writes to the dual-phase portion of the register will be
+  ignored. We try to write the original 1394-1995 default here.
+- In the case of devices that are also SBP-3-compliant, all writes are 
+  ignored, as the register is read-only, but contains single-phase retry of
+  15, which is what we're trying to set for all SBP-2 device anyway, so this
+  write attempt is safe and yields more consistent behavior for all devices.
 
-Thanks for the fix.  For the list to know:
+See section 8.3.2.3.5 of the 1394-1995 spec, section 6.2 of the SBP-2 spec,
+and section 6.4 of the SBP-3 spec for further details.
 
-Jarod saw the following happen with his PL3507 device:
-  - The PC's controller replied with an ack_busy_X in the middle of a
-    series of transactions with data payload.
-  - PL3507 ceased all activity.
-  - After SCSI request timeout, fw-sbp2 writes the fetch agent reset.
-  - PL3507 is still stuck despite the fetch agent reset.
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+---
 
-So, there are two things which... impact the user experience:  PL3507
-does not not do outbound transaction retries per default, and PL3507 is
-not reacting on fetch agent reset under some conditions.  Jarod's patch
-fixes the former.
+Update: refresh for updated patch 1/2 using CSR_BUSY_TIMEOUT
 
-It has to be noted though that PL3507 behaves fully spec conforming WRT
-the first of the two issues.  IEEE 1394-1995 says that the default
-retry_limit is zero, i.e. single phase retry is per default disabled,
-which is even allowed if dual phase retry is disabled as well AFAICS.
-None of the successor specs changed that, except for SBP-3 as described
-in Jarod's post.
+ drivers/firewire/fw-sbp2.c |   22 +++++++++++++++++++---
+ 1 files changed, 19 insertions(+), 3 deletions(-)
 
-We should attempt to eventually also solve the second issue.  I have one
-PL3507 device too and could try to recreate a situation where the driver
-needs to reset the fetch agent but the PL3507 doesn't react on it, sometime.
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index fbf5b7a..763f653 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -173,7 +173,8 @@ struct sbp2_target {
+ #define SBP2_ORB_TIMEOUT		2000U	/* Timeout in ms */
+ #define SBP2_ORB_NULL			0x80000000
+ #define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
+-#define SBP2_RETRY_LIMIT		0xf	/* 15 retries */
++#define SBP2_RETRY_LIMIT		0xf		/* 15 retries */
++#define SBP2_CYCLE_LIMIT		(0xc8 << 12)	/* 200 125us cycles */
+ 
+ /* Unit directory keys */
+ #define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
+@@ -808,6 +809,22 @@ complete_set_busy_timeout(struct fw_card *card, int rcode,
+ 	complete(done);
+ }
+ 
++/*
++ * Write retransmit retry values into the BUSY_TIMEOUT register.
++ * - The single-phase retry protocol is supported by all SBP-2 devices, but the
++ *   default retry_limit value is 0 (i.e. never retry transmission). We write a
++ *   saner value after logging into the device.
++ * - The dual-phase retry protocol is optional to implement, and if not
++ *   supported, writes to the dual-phase portion of the register will be
++ *   ignored. We try to write the original 1394-1995 default here.
++ * - In the case of devices that are also SBP-3-compliant, all writes are
++ *   ignored, as the register is read-only, but contains single-phase retry of
++ *   15, which is what we're trying to set for all SBP-2 device anyway, so this
++ *   write attempt is safe and yields more consistent behavior for all devices.
++ *
++ * See section 8.3.2.3.5 of the 1394-1995 spec, section 6.2 of the SBP-2 spec,
++ * and section 6.4 of the SBP-3 spec for further details.
++ */
+ static void sbp2_set_busy_timeout(struct sbp2_logical_unit *lu)
+ {
+ 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
+@@ -815,8 +832,7 @@ static void sbp2_set_busy_timeout(struct sbp2_logical_unit *lu)
+ 	struct fw_transaction t;
+ 	static u32 busy_timeout;
+ 
+-	/* FIXME: we should try to set dual-phase cycle_limit too */
+-	busy_timeout = cpu_to_be32(SBP2_RETRY_LIMIT);
++	busy_timeout = cpu_to_be32(SBP2_CYCLE_LIMIT | SBP2_RETRY_LIMIT);
+ 
+ 	fw_send_request(device->card, &t, TCODE_WRITE_QUADLET_REQUEST,
+ 			lu->tgt->node_id, lu->generation, device->max_speed,
 
-It should also be noted to those who are not familiar with the driver
-code that the old sbp2 driver already has the first issue fixed (well,
-you can see this from the comment removed by Jarod's patch) but is
-equally affected by the second issue.
+
 -- 
-Stefan Richter
--=====-==--- --== --===
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
