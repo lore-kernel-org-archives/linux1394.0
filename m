@@ -1,48 +1,36 @@
-Message-ID: <47D2A309.1080105@s5r6.in-berlin.de>
-Date: Sat, 08 Mar 2008 15:30:33 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Race between fw_send_request and fw_flush_transactions?
+Date: Sat, 8 Mar 2008 02:39:19 -0500
 MIME-Version: 1.0
-Subject: Re: Race between fw_send_request and fw_flush_transactions?
-References: <200803080239.20048.jwilson@redhat.com>
-In-Reply-To: <200803080239.20048.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200803080239.20048.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="us-ascii"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> I finally found that almost every time read_rom() tried to read rom[0] (via 
-> fw_send_request()), I'd wind up failing with an RCODE_CANCELLED, which is 
-> coming from fw_flush_transactions().
+So... My laptop is behaving quite badly with firewire these days. For whatever 
+reason, this thing seems to be quite prone to a race between 
+fw_send_request() and fw_flush_transactions(). And I believe its not 
+controller-specific, as I'm seeing it with both the on-board Ricoh controller 
+and a PCI-e TI card (my docking station has a PCI-e slot).
 
-Did you check that it isn't any of the other places which set 
-RCODE_CANCELLED?
+Basically, I'm hitting about a 95% failure rate trying to read config roms on 
+freshly plugged in/powered up devices. Littering the code with debug output, 
+I finally found that almost every time read_rom() tried to read rom[0] (via 
+fw_send_request()), I'd wind up failing with an RCODE_CANCELLED, which is 
+coming from fw_flush_transactions(). My investigation, combined with the note 
+near the top of fw_send_request() about why we call mod_timer() lead me to 
+believe we've definitely got a race condition here. Why I can only reproduce 
+it on my laptop is beyond me though.
 
-Also, could you check with a bus analyzer what's going on on the cable?
+Anyone got any ideas offhand? Bed time for me now, will probably poke more 
+tomorrow evening...
 
-Anyway, regardless what is really causing your read_rom failures, the 
-mod_timer call is buggy in several regards.  Neither large timeouts nor 
-small timeouts are handled correctly.
-
-1.)  The fixed expiry of requests of 100ms is wrong.  We need to respect 
-what the SPLIT_TIMEOUT register says, and there only the default 
-transaction timeout is 100ms; it can be set to values up to 8 seconds.
-
-2.)  We should not start the timer at some arbitrary point in time. 
-Rather we need to get as close as possible to the time from when the 
-packet was actually submitted to the bus.  The only appropriate way to 
-do this is to base expiry of a request on the time _after_ it was handed 
-over to the AT DMA context.
-
-Also note:  In order to handle large transaction timeouts without 
-detrimental effect on the rest of the kernel, we must not block on this 
-timeout in the context of the globally shared workqueue, like we 
-currently do.
 -- 
-Stefan Richter
--=====-==--- --== -=---
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
