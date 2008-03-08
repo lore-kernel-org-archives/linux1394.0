@@ -1,75 +1,42 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: [PATCH] firewire: replace more hex values with defined csr constants
-Date: Sat, 8 Mar 2008 12:52:03 -0500
+Subject: Re: Race between fw_send_request and fw_flush_transactions?
+Date: Sat, 8 Mar 2008 12:45:45 -0500
+References: <200803080239.20048.jwilson@redhat.com>
+	<47D2C1C9.3090302@s5r6.in-berlin.de>
+In-Reply-To: <47D2C1C9.3090302@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803081252.03899.jwilson@redhat.com>
+Message-Id: <200803081245.45614.jwilson@redhat.com>
 Content-Type: text/plain;
-  charset="us-ascii"
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Trivial change to replace more meaningless (to the untrained eye) hex
-values with defined CSR constants.
+On Saturday 08 March 2008 11:41:45 am Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > Basically, I'm hitting about a 95% failure rate trying to read config
+> > roms on freshly plugged in/powered up devices.
+>
+> I found a hardware combination here which is "giving up on config rom"
+> all the time when I plug a certain bus powered device into a hub.  The
+> failures happen with RCODE_CANCELLED at different seemingly random ROM
+> indexes.
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+Seems possible this particular race accounts for most of the remaining 'giving 
+up on config rom' cases that still crop up...
 
----
+I occasionally get through a few ROM indexes, and even less occasionally, 
+actually get through all of 'em and login to devices, but the bulk of my 
+failures are on index 0.
 
- drivers/firewire/fw-device.c      |    2 +-
- drivers/firewire/fw-transaction.c |    9 ++++++---
- 2 files changed, 7 insertions(+), 4 deletions(-)
+> These failures do not happen if I plug that device directly into the PC,
+> or if I unload and reload firewire-ohci.
 
-diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
-index 19f2fc4..f559c63 100644
---- a/drivers/firewire/fw-device.c
-+++ b/drivers/firewire/fw-device.c
-@@ -410,7 +410,7 @@ read_rom(struct fw_device *device, int generation, int index, u32 
-*data)
- 
- 	init_completion(&callback_data.done);
- 
--	offset = 0xfffff0000400ULL + index * 4;
-+	offset = (CSR_REGISTER_BASE | CSR_CONFIG_ROM) + index * 4;
- 	fw_send_request(device->card, &t, TCODE_READ_QUADLET_REQUEST,
- 			device->node_id, generation, device->max_speed,
- 			offset, NULL, 4, complete_transaction, &callback_data);
-diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index 99529e5..56f7ee9 100644
---- a/drivers/firewire/fw-transaction.c
-+++ b/drivers/firewire/fw-transaction.c
-@@ -396,7 +396,8 @@ const struct fw_address_region fw_high_memory_region =
- const struct fw_address_region fw_private_region =
- 	{ .start = 0xffffe0000000ULL, .end = 0xfffff0000000ULL,  };
- const struct fw_address_region fw_csr_region =
--	{ .start = 0xfffff0000000ULL, .end = 0xfffff0000800ULL,  };
-+	{ .start = CSR_REGISTER_BASE,
-+	  .end   = CSR_REGISTER_BASE | CSR_CONFIG_ROM_END,  };
- const struct fw_address_region fw_unit_space_region =
- 	{ .start = 0xfffff0000900ULL, .end = 0x1000000000000ULL, };
- EXPORT_SYMBOL(fw_low_memory_region);
-@@ -741,7 +742,8 @@ fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- EXPORT_SYMBOL(fw_core_handle_response);
- 
- static const struct fw_address_region topology_map_region =
--	{ .start = 0xfffff0001000ull, .end = 0xfffff0001400ull, };
-+	{ .start = CSR_REGISTER_BASE | CSR_TOPOLOGY_MAP,
-+	  .end   = CSR_REGISTER_BASE | CSR_TOPOLOGY_MAP_END, };
- 
- static void
- handle_topology_map(struct fw_card *card, struct fw_request *request,
-@@ -779,7 +781,8 @@ static struct fw_address_handler topology_map = {
- };
- 
- static const struct fw_address_region registers_region =
--	{ .start = 0xfffff0000000ull, .end = 0xfffff0000400ull, };
-+	{ .start = CSR_REGISTER_BASE,
-+	  .end   = CSR_REGISTER_BASE | CSR_CONFIG_ROM, };
- 
- static void
- handle_registers(struct fw_card *card, struct fw_request *request,
-
+I've primarily been paying attention with devices plugged directly into my 
+laptop, and I want to say the situation was marginally better if a hub was 
+introduced, but I'll have to double-check that.
 
 -- 
 Jarod Wilson
