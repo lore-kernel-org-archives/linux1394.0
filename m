@@ -1,50 +1,61 @@
-Message-ID: <47D466A5.9000804@s5r6.in-berlin.de>
-Date: Sun, 09 Mar 2008 23:37:25 +0100
+Message-ID: <47D463B4.4090403@s5r6.in-berlin.de>
+Date: Sun, 09 Mar 2008 23:24:52 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: optic fiber repeaters support status
-References: <20080309220225.GA3411@netgate.macqel>	<47D460BB.8050705@php-site.de>
-	<20080309221944.GA3863@netgate.macqel>
-In-Reply-To: <20080309221944.GA3863@netgate.macqel>
+References: <20080309220225.GA3411@netgate.macqel>
+In-Reply-To: <20080309220225.GA3411@netgate.macqel>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Philippe De Muyter <phdm@localhost>
-Cc: =?ISO-8859-1?Q?Matthias_H=E4nel?= <matthias@php-site.de>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
 Philippe De Muyter wrote:
-> On Sun, Mar 09, 2008 at 11:12:11PM +0100, Matthias Hänel wrote:
->> You probably need to adapt the arbitration gap count.
->> It's actually not implemented by libdc or libraw... You will have to write 
->> by raw1394_write some value
->> acording to the IEEE standard.
+> I tried once again to use an optic fiber ieee1394b repeater to connect an
+> ieee1394a iidc camera to linux using now opensuse 10.3 (2.6.22.17-0.1-bigsmp).
 > 
-> When and where ? :)
+> That does not work :( i.e. linux does not even detect there is a camera
+> connected,
 
-The ieee1394 drivers don't change the default (and maximum = safest) gap 
-count of 63, hence there should be no problem.
+If it is S800 GOF, then it should have worked since long ago when S800 
+support was added.  If it is S400B...S100B, then it should work since 
+Linux 2.6.18.
 
-Except if the camera itself implements bus manager and sets the gap 
-count based on a table.  That would be wrong if 1394b repeaters are 
-present, because the 1394a table is not suitable for the large repeater 
-delays of most or all 1394b PHYs.
+> and once I got in that situation, even with a direct ieee1394a
+> cable the camera is not detected anymore. coriander e.g. is blocked
+> endlessly in startup.
+> 
+> Of course, after a reboot, my iidc camera works flawlessly with a direct
+> ieee1394a cable.
 
-Philippe, does the camera act as bus manager?
+I don't understand.  What is the topology of the non-working combination 
+of optic hop and 1394a cable hop?
 
-If yes, try
-# echo p 0x003f0000 | firecontrol
+> Do you know if that repeater support problem is fixed in the current
+> sources
 
-This should set the gap count back to 63.
+There haven't been changes which I would consider relevant to optic 
+repeaters since 2.6.18.
 
-An additional
-# echo br short | firecontrol
-should then motivate the ieee1394 stack to rescan the bus, although that 
-shouldn't be necessary to get coriander going.  Although it's hard to 
-tell what the camera would do _if_ it were a bus manager.  (Which I 
-seriously doubt, but then I am clueless regarding the capabilities of 
-IIDC cameras.)
+> or with the alternative stack or if some specific optic fiber
+> repeater happen to work ?
 
-(firecontrol has formerly been known as 1394commander.)
+The alternative stack has S400B...S100B support since 2.6.23.  Note, it 
+still has some fundamental bugs in a number of areas.  Isochronous 
+reception is one of it; but there were considerable improvements for 
+IIDC submitted for 2.6.25 (-rc1 and later).
+
+> PS : tomorrow I'll be able to provide the kernel messages if someone
+> is interested.
+
+Please do so.  Also, do you have any means to check whether the 
+repeaters and optic cable aren't defective?  E.g. plug other kinds of 
+hardware in.  Even a single Mac would already help to some extent 
+because it should at least list the repeaters in the system profiler.
+
+Also, I take it that you properly supply power to both repeaters and to 
+the camera...
 -- 
 Stefan Richter
 -=====-==--- --== -=--=
