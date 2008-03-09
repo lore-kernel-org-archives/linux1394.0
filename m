@@ -1,65 +1,76 @@
-Message-ID: <47D463B4.4090403@s5r6.in-berlin.de>
-Date: Sun, 09 Mar 2008 23:24:52 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Sun, 9 Mar 2008 23:19:44 +0100
+From: Philippe De Muyter <phdm@localhost>
 Subject: Re: optic fiber repeaters support status
+Message-ID: <20080309221944.GA3863@netgate.macqel>
 References: <20080309220225.GA3411@netgate.macqel>
-In-Reply-To: <20080309220225.GA3411@netgate.macqel>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+	<47D460BB.8050705@php-site.de>
+MIME-Version: 1.0
+In-Reply-To: <47D460BB.8050705@php-site.de>
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe De Muyter <phdm@localhost>
+To: Matthias =?iso-8859-1?Q?H=E4nel?= <matthias@php-site.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Philippe De Muyter wrote:
-> I tried once again to use an optic fiber ieee1394b repeater to connect an
-> ieee1394a iidc camera to linux using now opensuse 10.3 (2.6.22.17-0.1-bigsmp).
-> 
-> That does not work :( i.e. linux does not even detect there is a camera
-> connected,
+Thanks Matthias,
 
-If it is S800 GOF, then it should have worked since long ago when S800 
-support was added.  If it is S400B...S100B, then it should work since 
-Linux 2.6.18.
+On Sun, Mar 09, 2008 at 11:12:11PM +0100, Matthias Hänel wrote:
+> Dear Philippe,
+>
+>
+> Philippe De Muyter schrieb:
+>> Hi ieee1394 linux experts,
+>>
+>> I tried once again to use an optic fiber ieee1394b repeater to connect an
+>> ieee1394a iidc camera to linux using now opensuse 10.3 
+>> (2.6.22.17-0.1-bigsmp).
+>>
+>> That does not work :( i.e. linux does not even detect there is a camera
+>> connected, and once I got in that situation, even with a direct ieee1394a
+>> cable the camera is not detected anymore. coriander e.g. is blocked
+>> endlessly in startup.
+>>
+>> Of course, after a reboot, my iidc camera works flawlessly with a direct
+>> ieee1394a cable.
+>>
+>> Do you know if that repeater support problem is fixed in the current
+>> sources or with the alternative stack or if some specific optic fiber
+>> repeater happen to work ?
+>>
+>> Thanks in advance.
+>>
+>> PS : tomorrow I'll be able to provide the kernel messages if someone
+>> is interested.
+>>
+>>   
+> This actually works pretty good as far as I know.
 
-> and once I got in that situation, even with a direct ieee1394a
-> cable the camera is not detected anymore. coriander e.g. is blocked
-> endlessly in startup.
-> 
-> Of course, after a reboot, my iidc camera works flawlessly with a direct
-> ieee1394a cable.
+Here I work with a 1394a card and camera, but with a 1394b repeater.
+Is your setup similar ?
 
-I don't understand.  What is the topology of the non-working combination 
-of optic hop and 1394a cable hop?
+> You probably need to adapt the arbitration gap count.
+> It's actually not implemented by libdc or libraw... You will have to write 
+> by raw1394_write some value
+> acording to the IEEE standard.
 
-> Do you know if that repeater support problem is fixed in the current
-> sources
+When and where ? :)
 
-There haven't been changes which I would consider relevant to optic 
-repeaters since 2.6.18.
+My test setup is actually very simple :
 
-> or with the alternative stack or if some specific optic fiber
-> repeater happen to work ?
+1) I start my computer with nothing connected, then I connect the repeater
+to the computer and the camera to the other repeater
+or
+1) I start my computer with the repeaters and camera already connected.
 
-The alternative stack has S400B...S100B support since 2.6.23.  Note, it 
-still has some fundamental bugs in a number of areas.  Isochronous 
-reception is one of it; but there were considerable improvements for 
-IIDC submitted for 2.6.25 (-rc1 and later).
+2) I start the coriander program
 
-> PS : tomorrow I'll be able to provide the kernel messages if someone
-> is interested.
+Result : the coriander window does not appear, nothing else appears,  and the
+coriander command is not killable.
 
-Please do so.  Also, do you have any means to check whether the 
-repeaters and optic cable aren't defective?  E.g. plug other kinds of 
-hardware in.  Even a single Mac would already help to some extent 
-because it should at least list the repeaters in the system profiler.
+When and where should I write that special value ?
 
-Also, I take it that you properly supply power to both repeaters and to 
-the camera...
--- 
-Stefan Richter
--=====-==--- --== -=--=
-http://arcgraph.de/sr/
+Philippe
 
 
 
