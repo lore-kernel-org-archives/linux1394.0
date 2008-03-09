@@ -1,51 +1,54 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: busy_timeout register defaults
-Date: Mon, 10 Mar 2008 00:35:23 -0400
-References: <200803060015.40357.jwilson@redhat.com>
-	<47D419DC.6020702@s5r6.in-berlin.de>
-	<200803091409.22638.jwilson@redhat.com>
-In-Reply-To: <200803091409.22638.jwilson@redhat.com>
+Message-ID: <47D466A5.9000804@s5r6.in-berlin.de>
+Date: Sun, 09 Mar 2008 23:37:25 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803100035.24241.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Subject: Re: optic fiber repeaters support status
+References: <20080309220225.GA3411@netgate.macqel>	<47D460BB.8050705@php-site.de>
+	<20080309221944.GA3863@netgate.macqel>
+In-Reply-To: <20080309221944.GA3863@netgate.macqel>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Philippe De Muyter <phdm@localhost>
+Cc: =?ISO-8859-1?Q?Matthias_H=E4nel?= <matthias@php-site.de>, linux1394-devel@lists.sourceforge.net
 
-On Sunday 09 March 2008 02:09:22 pm Jarod Wilson wrote:
-> On Sunday 09 March 2008 01:09:48 pm Stefan Richter wrote:
-> > Jarod Wilson wrote:
-> > > Stefan, I wonder if there might be an Apple firmware update that
-> > > corrects this on your end?
-> >
-> > EFI firmware and SMC firmware are the same as the last ones available
-> > from Apple.  I am not aware of any other updates.
->
-> [...]
->
-> > Shipped in 10/2006, was a Core Duo 1.66, grew a Core 2 Duo in the
-> > meantime.
->
-> Huh. All your dmidecode output matches up exactly with mine, so it seems
-> the only real difference between our hardware is that you've got an
-> upgraded processor, but I dunno how that could be relevant to target disk
-> mode...
+Philippe De Muyter wrote:
+> On Sun, Mar 09, 2008 at 11:12:11PM +0100, Matthias Hänel wrote:
+>> You probably need to adapt the arbitration gap count.
+>> It's actually not implemented by libdc or libraw... You will have to write 
+>> by raw1394_write some value
+>> acording to the IEEE standard.
+> 
+> When and where ? :)
 
-Its not. I'm an idiot. I was using my powerbook to read the config rom off my 
-mini in target disk mode, and the first two attempts resulted in kernel 
-panics in handle_at_packet when connecting to the thing (2.6.25-rc3-something 
-kernel). The third try was with a 2.6.24 kernel. What I neglected to take 
-into account was that the first two attempts had got far enough into the 
-connection process as to overwrite the register. My mini when rebooted into 
-target disk mode just now, and read with a non-crashing kernel, does indeed 
-yield 0f 00 00 00 in its BUSY_TIMEOUT register. Oops.
+The ieee1394 drivers don't change the default (and maximum = safest) gap 
+count of 63, hence there should be no problem.
 
+Except if the camera itself implements bus manager and sets the gap 
+count based on a table.  That would be wrong if 1394b repeaters are 
+present, because the 1394a table is not suitable for the large repeater 
+delays of most or all 1394b PHYs.
+
+Philippe, does the camera act as bus manager?
+
+If yes, try
+# echo p 0x003f0000 | firecontrol
+
+This should set the gap count back to 63.
+
+An additional
+# echo br short | firecontrol
+should then motivate the ieee1394 stack to rescan the bus, although that 
+shouldn't be necessary to get coriander going.  Although it's hard to 
+tell what the camera would do _if_ it were a bus manager.  (Which I 
+seriously doubt, but then I am clueless regarding the capabilities of 
+IIDC cameras.)
+
+(firecontrol has formerly been known as 1394commander.)
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== -=--=
+http://arcgraph.de/sr/
 
 
 
