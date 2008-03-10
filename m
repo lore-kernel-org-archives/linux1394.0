@@ -1,64 +1,44 @@
-Message-ID: <47D4F17D.6050702@php-site.de>
-Date: Mon, 10 Mar 2008 09:29:49 +0100
-From: =?ISO-8859-1?Q?Matthias_H=E4nel?= <matthias@php-site.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH] firewire: debug AT, AR, and selfID-complete events
+Date: Mon, 10 Mar 2008 00:47:05 -0400
+References: <tkrat.f96c4067f6a48f4a@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.f96c4067f6a48f4a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: optic fiber repeaters support status
-References: <20080309220225.GA3411@netgate.macqel>	<47D460BB.8050705@php-site.de>	<20080309221944.GA3863@netgate.macqel>
-	<47D466A5.9000804@s5r6.in-berlin.de>
-In-Reply-To: <47D466A5.9000804@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Message-Id: <200803100047.05387.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-Stefan Richter schrieb:
-> Philippe De Muyter wrote:
->   
->> On Sun, Mar 09, 2008 at 11:12:11PM +0100, Matthias Hänel wrote:
->>     
->>> You probably need to adapt the arbitration gap count.
->>> It's actually not implemented by libdc or libraw... You will have to write 
->>> by raw1394_write some value
->>> acording to the IEEE standard.
->>>       
->> When and where ? :)
->>     
+On Sunday 09 March 2008 04:49:34 pm Stefan Richter wrote:
+> This adds debug printks for asynchronous transmission and reception and
+> for self ID reception.  The debug code is per default deactivated by #if
+> blocks.
 >
-> The ieee1394 drivers don't change the default (and maximum = safest) gap 
-> count of 63, hence there should be no problem.
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
 >
-> Except if the camera itself implements bus manager and sets the gap 
-> count based on a table.  That would be wrong if 1394b repeaters are 
-> present, because the 1394a table is not suitable for the large repeater 
-> delays of most or all 1394b PHYs.
+> I am undecided whether this is OK for mainline, and whether the debug
+> options should become a Kconfig option or runtime options.
 >
-> Philippe, does the camera act as bus manager?
->
-> If yes, try
-> # echo p 0x003f0000 | firecontrol
->
-> This should set the gap count back to 63.
->
->   
-Yes, 63 is the maximum and it should be ok if you don't need high 
-performance on asynchronous transfer.
+> It may be temporarily useful to the few driver developers.  Do we want
+> end users to provide us with debug logs of this kind?  Then it should
+> be one or two runtime options.
 
-@Phillipe: You wrote you are using a 1394b repeater. Actually, the 
-repeater must support 1394a arbitration
-as well otherwise it is not compliant. Do you know the chipset of the 
-repeater? I know tsb43 and tsb81 from TI
-are working properly. When it comes to isochronous transfer there may be 
-another problem in your whole system.
-Many fiberoptic transceivers are not able to run at S400 or even S800. 
-They just run at S100. You should just try
-one run with S100 to make sure this works properly. It's pretty easy to 
-setup with coriander (keep in mind the
-maximum bandwith of 1023 Byte).
 
-regards
-Matthias
+My vote would be to include this sort of thing with a run-time option to 
+enable the extra spew, since its a perfectly accepted standard for other 
+drivers. It ought to be extremely useful in determining whats going wrong 
+with end-user setups, particularly in cases where we can't reproduce the 
+problem (typically for lack of having the specific hardware in-house).
 
+
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
