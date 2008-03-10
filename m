@@ -1,26 +1,36 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: some more giving-up-on-config-rom diagnosis
-Date: Mon, 10 Mar 2008 15:38:24 -0400
-References: <tkrat.a5a0e98a441b28ff@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.a5a0e98a441b28ff@s5r6.in-berlin.de>
+Message-ID: <47D57BD6.9090507@s5r6.in-berlin.de>
+Date: Mon, 10 Mar 2008 19:20:06 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803101538.24711.jwilson@redhat.com>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Disposition: inline
-Content-Transfer-Encoding: base64
+Subject: Re: optic fiber repeaters support status
+References: <20080309220225.GA3411@netgate.macqel>	<47D460BB.8050705@php-site.de>	<20080309221944.GA3863@netgate.macqel>	<47D466A5.9000804@s5r6.in-berlin.de>	<20080310111133.GA8401@netgate.macqel>	<20080310113241.GA9998@netgate.macqel>	<20080310115231.GA10136@netgate.macqel>	<1205156284.6030.63.camel@spiff>
+	<20080310144654.GA11316@netgate.macqel>
+In-Reply-To: <20080310144654.GA11316@netgate.macqel>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Philippe De Muyter <phdm@localhost>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, Damien Douxchamps <ddouxcha@is.naist.jp>
 
-T24gU2F0dXJkYXkgMDggTWFyY2ggMjAwOCAwMToyNTowMyBwbSBTdGVmYW4gUmljaHRlciB3cm90
-ZToKPiAtoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKBmd19ub3RpZnkoImdpdmluZyB1cCBvbiBjb25m
-aWcgcm9tIGZvciBub2RlIGlkICV4XG4iLAo+IC2goKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCg
-oKCgIKBkZXZpY2UtPm5vZGVfaWQpOyAKPiAroKCgoKCgoKCgoKCgoKCgoKCgoKCgoKBmd19ub3Rp
-ZnkoImdpdmluZyB1cCBvbiBjb25maWcgUk9NIGZvciBub2RlIGlkICV4ICIKPiAroKCgoKCgoKCg
-oKCgoKCgoKCgoKCgoKCgoKCgoKCgoCCgIihyZXR1cm5lZCAlZClcbiIsIGRldmljZS0+bm9kZV9p
-ZCwgZXJyKTsKCkknZCBzdWdnZXN0ICIocmV0dXJuZWQgMHgleCkiIGhlcmUgaW5zdGVhZCwgc28g
-b25lIGRvZXNuJ3QgaGF2ZSB0byBkbyBhbnkgYmFzZSAxMAp0byBoZXggY29udmVyc2lvbnMgdG8g
-bGluZSB1cCB0aGUgcmV0dXJuIHZhbHVlcyB3aXRoIHJjb2RlcyBpbiB0aGUgc3BlY3MvZHJpdmVy
-cy4KCi0tIApKYXJvZCBXaWxzb24KandpbHNvbkByZWRoYXQuY29tCg==
+Philippe De Muyter wrote:
+> It seems like the culprit is the FW323 chip. 
+> 
+> Summary : the FW323/GOF repeater 800 combination is not supported anymore
+> at the moment (2.6.22) in linux.  IIRC it used to work with linux 2.4.21.
+
+FWIW, I chained up
+   - Intel Mac mini; lspci: "Agere Systems FW323 (rev 61)",
+   - Unibrain 1394b repeater (3 cable ports),
+   - MacPower IceCube 800+ HDD,
+   - Unibrain Fire-i
+and did a short test with 2.6.25-rc4 and the "old" stack (only whether 
+I/O to the disk works and whether the Fire-i is recognized by the 
+ieee1394 driver's nodemgr) and the new stack (camera control and 
+reception).  Works.
+-- 
+Stefan Richter
+-=====-==--- --== -=-=-
+http://arcgraph.de/sr/
+
 
 
