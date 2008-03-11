@@ -1,45 +1,36 @@
-Date: Tue, 11 Mar 2008 22:10:16 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: endianess annotation
-In-Reply-To: <47D1B761.4070207@s5r6.in-berlin.de>
-Message-ID: <tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
-References: <200803060015.40357.jwilson@redhat.com>
-	<200803060030.22754.jwilson@redhat.com>
-	<200803070136.28170.jwilson@redhat.com>
-	<200803070143.31896.jwilson@redhat.com>
-	<47D1B761.4070207@s5r6.in-berlin.de>
+Date: Tue, 11 Mar 2008 12:55:31 +0100
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: optic fiber repeaters support status
+Message-ID: <20080311115531.GB19189@netgate.macqel>
+References: <47D460BB.8050705@php-site.de>
+	<20080309221944.GA3863@netgate.macqel>
+	<47D466A5.9000804@s5r6.in-berlin.de>
+	<20080310111133.GA8401@netgate.macqel>
+	<20080310113241.GA9998@netgate.macqel>
+	<20080310115231.GA10136@netgate.macqel>
+	<1205156284.6030.63.camel@spiff>
+	<20080310144654.GA11316@netgate.macqel>
+	<47D57BD6.9090507@s5r6.in-berlin.de>
+	<47D64DB4.4020808@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <47D64DB4.4020808@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux 1394 development list <linux1394-devel@lists.sourceforge.net>, Damien Douxchamps <ddouxcha@is.naist.jp>
 
-Should be folded into "firewire: fw-sbp2: set single-phase retry_limit"
-before commit to for-linus.
+Hi Stephan,
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On Tue, Mar 11, 2008 at 10:15:32AM +0100, Stefan Richter wrote:
+[...]
+> PS:  The Set/Get PHY reg timeouts don't happen here.  I shall try something 
+> later today.
 
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 366981b..fa3be7f 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -831,7 +831,7 @@ static void sbp2_set_busy_timeout(struct sbp2_logical_unit *lu)
- 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
- 	DECLARE_COMPLETION_ONSTACK(done);
- 	struct fw_transaction t;
--	static u32 busy_timeout;
-+	static __be32 busy_timeout;
- 
- 	busy_timeout = cpu_to_be32(SBP2_CYCLE_LIMIT | SBP2_RETRY_LIMIT);
- 
+I don't know if that's important, but here I have about 80 meters of GOF.
 
--- 
-Stefan Richter
--=====-==--- --== -=-==
-http://arcgraph.de/sr/
-
+Philippe
 
 
 
