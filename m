@@ -1,40 +1,39 @@
-Date: Tue, 11 Mar 2008 22:32:03 +0100 (CET)
+Date: Tue, 11 Mar 2008 22:10:16 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: fix for SYM13FW500 bridge (Datafab disk)
-Message-ID: <tkrat.cd36eb4efecd7f14@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-sbp2: endianess annotation
+In-Reply-To: <47D1B761.4070207@s5r6.in-berlin.de>
+Message-ID: <tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
+References: <200803060015.40357.jwilson@redhat.com>
+	<200803060030.22754.jwilson@redhat.com>
+	<200803070136.28170.jwilson@redhat.com>
+	<200803070143.31896.jwilson@redhat.com>
+	<47D1B761.4070207@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Fix I/O errors due to SYM13FW500's inability to handle larger request
-sizes.  Reported by Piergiorgio Sartor <piergiorgio.sartor@nexgo.de> in
-https://bugzilla.redhat.com/show_bug.cgi?id=436879
+Should be folded into "firewire: fw-sbp2: set single-phase retry_limit"
+before commit to for-linus.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    5 +++++
- 1 file changed, 5 insertions(+)
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -327,6 +327,11 @@ static const struct {
- 		.model			= ~0,
- 		.workarounds		= SBP2_WORKAROUND_128K_MAX_TRANS,
- 	},
-+	/* Datafab MD2-FW2 with Symbios/LSILogic SYM13FW500 bridge */ {
-+		.firmware_revision	= 0x002600,
-+		.model			= ~0,
-+		.workarounds		= SBP2_WORKAROUND_128K_MAX_TRANS,
-+	},
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 366981b..fa3be7f 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -831,7 +831,7 @@ static void sbp2_set_busy_timeout(struct sbp2_logical_unit *lu)
+ 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
+ 	DECLARE_COMPLETION_ONSTACK(done);
+ 	struct fw_transaction t;
+-	static u32 busy_timeout;
++	static __be32 busy_timeout;
  
- 	/*
- 	 * There are iPods (2nd gen, 3rd gen) with model_id == 0, but
+ 	busy_timeout = cpu_to_be32(SBP2_CYCLE_LIMIT | SBP2_RETRY_LIMIT);
+ 
 
 -- 
 Stefan Richter
