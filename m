@@ -1,64 +1,69 @@
-Message-ID: <47D7DCB9.9050002@s5r6.in-berlin.de>
-Date: Wed, 12 Mar 2008 14:38:01 +0100
+Message-ID: <47D7C35D.3030408@s5r6.in-berlin.de>
+Date: Wed, 12 Mar 2008 12:49:49 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [libdc] EINTR and DC1394_CAPTURE_POLICY_WAIT
-References: <47D58576.403@astraw.com>	<1205177068.12829.15.camel@aries.csail.mit.edu>	<1205286525.5922.10.camel@spiff>	<1205287774.12500.2.camel@pisces.mit.edu>
-	<1205290554.5922.73.camel@spiff>
-In-Reply-To: <1205290554.5922.73.camel@spiff>
-Content-Type: text/plain; charset=UTF-8
+Subject: fw-ohci DMA mapping (was Re: Race between fw_send_request and
+	fw_flush_transactions?)
+References: <200803080239.20048.jwilson@redhat.com>	<200803112311.36172.jwilson@redhat.com>	<1205292781.12500.7.camel@pisces.mit.edu>
+	<200803120038.00488.jwilson@redhat.com>
+In-Reply-To: <200803120038.00488.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: libdc1394-devel@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net
 
-(adding Cc: linux1394-devel)
+Jarod Wilson wrote:
+> On Tuesday 11 March 2008 11:33:01 pm David Moore wrote:
+>> If I'm not mistaken, it looks like ar_context_tasklet() is missing a
+>> call to dma_sync_single_for_cpu().
+...
+>> It might be worth converting that memory to use coherent DMA anyway,
+>> which would eliminate the need for the syncs.  Probably a waste for a
+>> single page.
 
-Damien Douxchamps wrote at libdc1394-devel:
-> On Tue, 2008-03-11 at 22:09 -0400, David Moore wrote:
->> By the way, glibc normally handles these restarts automatically, and
->> ioctl() should rarely return EINTR.  The problem here is that the
->> video1394 driver is returning EINTR directly (bad) when it should be
->> returning ERESTARTSYS (with which glibc does the right thing).  Oh well,
->> that driver will be removed from the kernel at some point anyway.
+The AR DMA's INPUT_MORE descriptor is concurrently read and written by
+the CPU and the PCI device.  The first 3x32 bits are written by the CPU,
+the last 2x16 bits are written by the PCI device.
+
+This could be implemented with dma_map_single() and
+dma_sync_single_for_XXX() but it would be a waste.
+
+> ...punted and went with dma_alloc_coherent(), which worked perfectly the
+> first try.
+
+A coherent allocation is IMO the way to go, at least for the context
+program.  Maybe the AR buffers could be split off and mapped with
+dma_map_single(..., DMA_FROM_DEVICE) but I don't know if this brings any
+benefits.
+
+> Thanks much for the pointer! Been digging around all over the place the
+> past few days trying to figure out why I was having such issues...
+
+Here I have to apologize.  I noticed the very same bug long ago in
+fw-sbp2 (CPU accessing DMA buffers after they were mapped for the PCI
+device/ before they were synced for the CPU) and fixed it there.  Also I
+became aware of this AR DMA bug in fw-ohci when David submitted his
+patch "Dynamically allocate buffers for DMA descriptors" for isochronous
+contexts (which also touched the AT contexts).  I should have attempted
+to fix the AR DMA bug right away, or I should have at least opened a
+bugzilla entry, like I often do for bugs which I suspect won't be fixed
+right away.
+
+So, if I had made a note of this bug and if I had known that your
+non-working laptop is EM64T, I might have been able to save you a lot of
+time.  :-(
+
+Also, since David fixed a similar problem in video1394 more than a year
+ago we knew that we can't afford sloppy programming in this regard
+anymore even on commodity hardware.
+
+> I'll probably submit this as a formal patch tomorrow, if it passes
+> initial muster and testing.
 > 
-> It'd be nice to patch video1394 for two reasons: to "do the right
-> thing" (tm) and also to bump the date of the last update of the driver.
-> You know, just so people think it's maintained ;)
+> Here's the current diff:
 
-The existence of the new drivers (currently "alternative experimental"
-drivers, at some point in the future replacement drivers) only means for
-the maintenance of the "classic" linux1394 drivers:
-
-  - Some of our workforce is diverted towards the new drivers.
-
-  - We should avoid any disruptive changes to the linux1394 drivers.
-    Fixes which require disruptive changes should consist of "do it
-    in the new drivers instead".
-
-We need to avoid regressions in the linux1394 drivers, but we have too
-few resources to do the necessary tests to prevent regressions by
-disruptive changes.
-
-I have a brief collection of bugs in the linux1394 drivers which I won't
-be fixing and which I don't see anyone else going to fix:
-http://bugzilla.kernel.org/show_bug.cgi?id=10046
-The rejected/will_not_fix status of these bugzilla entries
-notwithstanding, if anybody is interested in fixing them and is able to
-submit patches or otherwise support us in getting them fixed --- and if
-they can be fixed with low risk of regressions --- then the fixes should
-go in.
-
-So, if you guys think that
-
- 	if (signal_pending(current))
--		return -EINTR;
-+		return -ERESTARTSYS;
-
-in video1394 is non-intrusive enough, then we should do it.  And if you
-think that this fix is really safe and required, then you/we/I can
-submit it to the few currently maintained "-stable" kernel branches as
-well, so that distributors pick it up soon.
+Thanks for working on this.
 -- 
 Stefan Richter
 -=====-==--- --== -==--
