@@ -1,29 +1,46 @@
-Message-ID: <47D79F3E.60803@s5r6.in-berlin.de>
-Date: Wed, 12 Mar 2008 10:15:42 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH] firewire: fw-sbp2: endianess annotation
+Date: Wed, 12 Mar 2008 00:41:36 -0400
+References: <200803060015.40357.jwilson@redhat.com>
+	<47D1B761.4070207@s5r6.in-berlin.de>
+	<tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH update] firewire: debug AT, AR, and selfID-complete events
-References: <tkrat.f96c4067f6a48f4a@s5r6.in-berlin.de>
-	<200803100047.05387.jwilson@redhat.com>
-	<tkrat.ebca3f78fa768606@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.ebca3f78fa768606@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200803120041.36109.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> +MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
-> +	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
-> +	", AT and AR events = "	__stringify(OHCI_PARAM_DEBUG_AT_AR)
-> +	", or a combination)");
+On Tuesday 11 March 2008 05:10:16 pm Stefan Richter wrote:
+> Should be folded into "firewire: fw-sbp2: set single-phase retry_limit"
+> before commit to for-linus.
+>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+>
+> diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+> index 366981b..fa3be7f 100644
+> --- a/drivers/firewire/fw-sbp2.c
+> +++ b/drivers/firewire/fw-sbp2.c
+> @@ -831,7 +831,7 @@ static void sbp2_set_busy_timeout(struct
+> sbp2_logical_unit *lu) struct fw_device *device =
+> fw_device(lu->tgt->unit->device.parent); DECLARE_COMPLETION_ONSTACK(done);
+>  	struct fw_transaction t;
+> -	static u32 busy_timeout;
+> +	static __be32 busy_timeout;
+>
+>  	busy_timeout = cpu_to_be32(SBP2_CYCLE_LIMIT | SBP2_RETRY_LIMIT);
 
-Interrupt event logging needs to be added as well.
+Whoops, yeah, shoulda done that in the first place.
+
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+
 -- 
-Stefan Richter
--=====-==--- --== -==--
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
