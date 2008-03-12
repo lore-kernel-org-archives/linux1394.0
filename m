@@ -1,42 +1,34 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: some more giving-up-on-config-rom diagnosis
-Date: Wed, 12 Mar 2008 11:01:49 -0400
-References: <tkrat.a5a0e98a441b28ff@s5r6.in-berlin.de>
-	<200803101538.24711.jwilson@redhat.com>
-In-Reply-To: <200803101538.24711.jwilson@redhat.com>
+Subject: Re: [PATCH update] firewire: debug AT, AR, and selfID-complete events
+Date: Wed, 12 Mar 2008 10:34:39 -0400
+References: <tkrat.f96c4067f6a48f4a@s5r6.in-berlin.de>
+	<tkrat.ebca3f78fa768606@s5r6.in-berlin.de>
+	<47D79F3E.60803@s5r6.in-berlin.de>
+In-Reply-To: <47D79F3E.60803@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803121101.49459.jwilson@redhat.com>
-Content-Type: text/plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-Id: <200803121034.39583.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Monday 10 March 2008 03:38:24 pm Jarod Wilson wrote:
-> On Saturday 08 March 2008 01:25:03 pm Stefan Richter wrote:
-> > -=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0f=
-w_notify("giving up on config rom for node id
-> > %x\n", -=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=
-=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0 =A0device->node_id);
-> > +=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0f=
-w_notify("giving up on config ROM for node id %x
-> > " +=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=A0=
-=A0=A0=A0=A0=A0=A0=A0=A0=A0 =A0"(returned %d)\n", device->node_id,
-> > err);
+On Wednesday 12 March 2008 05:15:42 am Stefan Richter wrote:
+> I wrote:
+> > +MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
+> > +	", self-IDs = "		__stringify(OHCI_PARAM_DEBUG_SELFIDS)
+> > +	", AT and AR events = "	__stringify(OHCI_PARAM_DEBUG_AT_AR)
+> > +	", or a combination)");
 >
-> I'd suggest "(returned 0x%x)" here instead, so one doesn't have to do any
-> base 10 to hex conversions to line up the return values with rcodes in the
-> specs/drivers.
+> Interrupt event logging needs to be added as well.
 
-...which would be bad if the return value were negative. Locally, to preven=
-t=20
-myself from making stupid conversion mistakes, I checked for a >=3D 0 retur=
-n=20
-value and printed 0x%x in that case, %d if < 0. A bit messier, but less=20
-error-prone for me.
+Want to do that as a later follow-up patch, or roll it into this one and post 
+another update? (I'm fully prepared to sign off on either way after having 
+extensively used these patches the past several days...)
 
---=20
+-- 
 Jarod Wilson
 jwilson@redhat.com
 
