@@ -1,42 +1,37 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: fw-sbp2: endianess annotation
-Date: Wed, 12 Mar 2008 00:41:36 -0400
-References: <200803060015.40357.jwilson@redhat.com>
-	<47D1B761.4070207@s5r6.in-berlin.de>
-	<tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.34e005b4d5bfe63b@s5r6.in-berlin.de>
+Subject: Re: Race between fw_send_request and fw_flush_transactions?
+Date: Wed, 12 Mar 2008 00:40:10 -0400
+References: <200803080239.20048.jwilson@redhat.com>
+	<200803112311.36172.jwilson@redhat.com>
+In-Reply-To: <200803112311.36172.jwilson@redhat.com>
 MIME-Version: 1.0
-Message-Id: <200803120041.36109.jwilson@redhat.com>
+Message-Id: <200803120040.10557.jwilson@redhat.com>
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Tuesday 11 March 2008 05:10:16 pm Stefan Richter wrote:
-> Should be folded into "firewire: fw-sbp2: set single-phase retry_limit"
-> before commit to for-linus.
+On Tuesday 11 March 2008 11:11:35 pm Jarod Wilson wrote:
+> So as it turns out, its not actually a race between fw_send_request() and
+> fw_flush_transactions(). The latter is doing just the right thing, as my
+> laptop is actually falling down in ar_context_tasklet(), because its been
+> handed a descriptor with a res_count that hasn't been updated at all...
+> Exactly *why* that is happening is still to be determined.
 >
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> For the record, this is a core 2 duo processor, running an x86_64 kernel,
+> with 4GB of RAM, which may or may not be relevant.
 >
-> diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-> index 366981b..fa3be7f 100644
-> --- a/drivers/firewire/fw-sbp2.c
-> +++ b/drivers/firewire/fw-sbp2.c
-> @@ -831,7 +831,7 @@ static void sbp2_set_busy_timeout(struct
-> sbp2_logical_unit *lu) struct fw_device *device =
-> fw_device(lu->tgt->unit->device.parent); DECLARE_COMPLETION_ONSTACK(done);
->  	struct fw_transaction t;
-> -	static u32 busy_timeout;
-> +	static __be32 busy_timeout;
+> Also, it seems if I add GFP_DMA to the __get_free_page() call in
+> ar_context_add_page(), I don't hit the non-updated d->res_count, but I'm
+> not sure what negative implications that might have.
 >
->  	busy_timeout = cpu_to_be32(SBP2_CYCLE_LIMIT | SBP2_RETRY_LIMIT);
+> Testing w/a 32-bit kernel coming shortly...
 
-Whoops, yeah, shoulda done that in the first place.
-
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+...which worked just fine each of a half dozen tries or so. But thanks to some 
+pointers from David, I've got what appears to be a 
+better-than-setting-GFP_DMA fix together...
 
 -- 
 Jarod Wilson
