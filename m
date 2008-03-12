@@ -1,49 +1,70 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: [PATCH] firewire: fw-ohci: sync AT dma buffer before use
-Date: Wed, 12 Mar 2008 17:43:29 -0400
+Subject: Re: fw-ohci DMA mapping (was Re: Race between fw_send_request and
+	fw_flush_transactions?)
+Date: Wed, 12 Mar 2008 12:28:54 -0400
+References: <200803080239.20048.jwilson@redhat.com>
+	<200803120038.00488.jwilson@redhat.com>
+	<47D7C35D.3030408@s5r6.in-berlin.de>
+In-Reply-To: <47D7C35D.3030408@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803121743.29438.jwilson@redhat.com>
+Message-Id: <200803121228.54253.jwilson@redhat.com>
 Content-Type: text/plain;
-  charset="us-ascii"
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net
 
-Per DMA API docs, when using dma_map_single(), DMA_TO_DEVICE synchronization
-must be done after the last modification of the memory region by software
-before it can be handed off to the device and safely read. Such a sync is
-currently missing from firewire_ohci:at_context_queue_packet().
+On Wednesday 12 March 2008 07:49:49 am Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > On Tuesday 11 March 2008 11:33:01 pm David Moore wrote:
+> >> If I'm not mistaken, it looks like ar_context_tasklet() is missing a
+> >> call to dma_sync_single_for_cpu().
+[...]
+> A coherent allocation is IMO the way to go, at least for the context
+> program.  Maybe the AR buffers could be split off and mapped with
+> dma_map_single(..., DMA_FROM_DEVICE) but I don't know if this brings any
+> benefits.
+>
+> > Thanks much for the pointer! Been digging around all over the place the
+> > past few days trying to figure out why I was having such issues...
+>
+> Here I have to apologize.  I noticed the very same bug long ago in
+> fw-sbp2 (CPU accessing DMA buffers after they were mapped for the PCI
+> device/ before they were synced for the CPU) and fixed it there.  Also I
+> became aware of this AR DMA bug in fw-ohci when David submitted his
+> patch "Dynamically allocate buffers for DMA descriptors" for isochronous
+> contexts (which also touched the AT contexts).  I should have attempted
+> to fix the AR DMA bug right away, or I should have at least opened a
+> bugzilla entry, like I often do for bugs which I suspect won't be fixed
+> right away.
+>
+> So, if I had made a note of this bug and if I had known that your
+> non-working laptop is EM64T, I might have been able to save you a lot of
+> time.  :-(
 
-At least on my setup, where I could within seconds reliably reproduce a panic
-in handle_at_packet() by simply dd'ing from two drives on different controllers,
-the panic is gone.
+No worries. I probably lost a bit of hair, but I like a good puzzle. :)
 
-See http://bugzilla.kernel.org/show_bug.cgi?id=9617
+> Also, since David fixed a similar problem in video1394 more than a year
+> ago we knew that we can't afford sloppy programming in this regard
+> anymore even on commodity hardware.
+>
+> > I'll probably submit this as a formal patch tomorrow, if it passes
+> > initial muster and testing.
+> >
+> > Here's the current diff:
+>
+> Thanks for working on this.
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+No problem. New diff that also replaces the corresponding dma_unmap_single() 
+with dma_free_coherent() coming after a bit more testing and some lunch...
 
----
-
- drivers/firewire/fw-ohci.c |    4 ++++
- 1 files changed, 4 insertions(+), 0 deletions(-)
-
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 081a434..fc45868 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -780,6 +780,10 @@ at_context_queue_packet(struct context *ctx, struct fw_packet *packet)
- 
- 	context_append(ctx, d, z, 4 - z);
- 
-+	/* Sync the DMA buffer up for the device to read from */
-+	dma_sync_single_for_device(ohci->card.device, payload_bus,
-+				   packet->payload_length, DMA_TO_DEVICE);
-+
- 	/* If the context isn't already running, start it up. */
- 	reg = reg_read(ctx->ohci, CONTROL_SET(ctx->regs));
- 	if ((reg & CONTEXT_RUN) == 0)
+Also, this investigation led me to look at some other memory allocation bits, 
+and I noticed that at_context_queue_packet() is missing a sync call as well, 
+which *could* account for panics we've seen in handle_at_packet(), so I've 
+got a follow-up patch for that coming too (after I test it out a bit on a box 
+where I was constantly hitting the panic).
 
 -- 
 Jarod Wilson
