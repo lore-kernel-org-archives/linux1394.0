@@ -1,29 +1,19 @@
-Message-ID: <47D8645B.5040305@s5r6.in-berlin.de>
-Date: Thu, 13 Mar 2008 00:16:43 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: fw-ohci: sync AT dma buffer before use
-References: <200803121743.29438.jwilson@redhat.com>
+From: David Moore <dcm@MIT.EDU>
 In-Reply-To: <200803121743.29438.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+References: <200803121743.29438.jwilson@redhat.com>
+Date: Wed, 12 Mar 2008 18:35:49 -0400
+Message-Id: <1205361349.19600.24.camel@aries.csail.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Jarod Wilson wrote:
-> At least on my setup, where I could within seconds reliably reproduce a panic
-> in handle_at_packet() by simply dd'ing from two drives on different controllers,
-> the panic is gone.
-> 
-> See http://bugzilla.kernel.org/show_bug.cgi?id=9617
-
-Alas the panic from comment #10 is still there, i.e. instant crash when 
-plugging in an LSI based CD-RW (shortly after SCSI inquiry) --- but only 
-if CONFIG_DEBUG_PAGEALLOC=y.
-
-Jarod, did your crashes happen with CONFIG_DEBUG_PAGEALLOC=n?
-
+On Wed, 2008-03-12 at 17:43 -0400, Jarod Wilson wrote:
+> diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+> index 081a434..fc45868 100644
 > --- a/drivers/firewire/fw-ohci.c
 > +++ b/drivers/firewire/fw-ohci.c
 > @@ -780,6 +780,10 @@ at_context_queue_packet(struct context *ctx, struct fw_packet *packet)
@@ -39,41 +29,21 @@ Jarod, did your crashes happen with CONFIG_DEBUG_PAGEALLOC=n?
 >  	if ((reg & CONTEXT_RUN) == 0)
 > 
 
-The dma_sync_single_ call should be conditional for 
-packet->payload_length > 0.  You would have noticed that if my patch 
-"firewire: fw-ohci: shut up false compiler warning on PPC32" wouldn't 
-have shadowed the corresponding compiler warning, which would be for 
-real after your patch.  And, as David wrote, the call should come before 
-context_append.
+Two things:
 
-However, we actually don't need it at all.
+1. The dma_sync should probably be done before the context_append
+because the controller could in theory start reading the data as soon as
+context_append is called right?
 
-The dma_map_single(...) already syncs the payload for the device, and we 
-don't access the payload after that anymore.  So this patch shouldn't do 
-anything, except that it inserts a call which happens to have barrier 
-characteristics on some platforms.
+2. As an optimization, we should attempt to allocate the payload in the
+lower 32-bits of physical memory, to prevent extra memcopies on x86_64.
+I think this can be done by adding GFP_DMA32 to kmalloc where the
+payload was allocated in fw-cdev.c.  There might be other places where
+we would benefit from GFP_DMA32 also.  Of course, these optimizations
+are probably better saved for another patch.
 
-What we rather have to check is:
+-David
 
-   - Are we really writing into the context program the order that we
-     need to?  This includes ordering WRT MMIO writes.
-
-   - Are we writing the branch address atomically?  (No, we don't enforce
-     an atomic access at the moment, although it is very likely that the
-     compiler uses an atomic access.)
-
-(We have to expect that the controller reads a descriptor while we write 
-into it.)
-
-   - Is there a use-after-free problem somewhere?
-
-(A pattern in the original report and in a crash that you mentioned 
-looked like use of freed memory: "Faulting instruction address: 
-0x6b6b6b68" in comment #1.)
--- 
-Stefan Richter
--=====-==--- --== -==--
-http://arcgraph.de/sr/
 
 
 
