@@ -1,68 +1,57 @@
-Date: Fri, 14 Mar 2008 00:27:49 +0100 (CET)
+Message-ID: <47D8EA7F.8040703@s5r6.in-berlin.de>
+Date: Thu, 13 Mar 2008 09:49:03 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: fw-ohci: shut up false compiler warning on
-	PPC32
-In-Reply-To: <47D8679A.10303@s5r6.in-berlin.de>
-Message-ID: <tkrat.662a510489fead33@s5r6.in-berlin.de>
-References: <200803121743.27170.jwilson@redhat.com>
-	<47D8679A.10303@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: fw-ohci: sync AT dma buffer before use
+References: <200803121743.29438.jwilson@redhat.com>
+	<47D8645B.5040305@s5r6.in-berlin.de>
+	<200803122111.55754.jwilson@redhat.com>
+In-Reply-To: <200803122111.55754.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Shut up "may be used uninitialised in this function" warnings due to
-PPC32's implementation of dma_alloc_coherent().
+Jarod Wilson wrote:
+> On Wednesday 12 March 2008 07:16:43 pm Stefan Richter wrote:
+>> Jarod Wilson wrote:
+>>> See http://bugzilla.kernel.org/show_bug.cgi?id=9617
+>> Alas the panic from comment #10 is still there, i.e. instant crash when
+>> plugging in an LSI based CD-RW (shortly after SCSI inquiry) --- but only
+>> if CONFIG_DEBUG_PAGEALLOC=y.
+>>
+>> Jarod, did your crashes happen with CONFIG_DEBUG_PAGEALLOC=n?
+> 
+> No, they're with it turned on (and still on w/this change where it doesn't 
+> panic). If I run with CONFIG_DEBUG_PAGEALLOC=n, no panic.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+So then that's like "my" panic.
 
-updated to be enqueued after patch
-"firewire: fw-ohci: use dma_alloc_coherent for ar_buffer"
+The other thing that I see here is that it only happens with my two LSI 
+based devices (both CD-RWs), always quickly after SCSI inquiry.
 
- drivers/firewire/fw-ohci.c |    6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+I shall test with my Prolific based DVD-RW to find out whether it is 
+about some requests that are sent to CD/DVD-RWs or about the split 
+transactions that I get from the LSI bridges.  (See bugzilla.)
 
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -281,7 +281,7 @@ static int ar_context_add_page(struct ar
- {
- 	struct device *dev = ctx->ohci->card.device;
- 	struct ar_buffer *ab;
--	dma_addr_t ab_bus;
-+	dma_addr_t uninitialized_var(ab_bus);
- 	size_t offset;
- 
- 	ab = dma_alloc_coherent(dev, PAGE_SIZE, &ab_bus, GFP_ATOMIC);
-@@ -536,7 +536,7 @@ static int
- context_add_buffer(struct context *ctx)
- {
- 	struct descriptor_buffer *desc;
--	dma_addr_t bus_addr;
-+	dma_addr_t uninitialized_var(bus_addr);
- 	int offset;
- 
- 	/*
-@@ -1321,7 +1321,7 @@ ohci_set_config_rom(struct fw_card *card
- 	unsigned long flags;
- 	int retval = -EBUSY;
- 	__be32 *next_config_rom;
--	dma_addr_t next_config_rom_bus;
-+	dma_addr_t uninitialized_var(next_config_rom_bus);
- 
- 	ohci = fw_ohci(card);
- 
+>> So this patch shouldn't do 
+>> anything, except that it inserts a call which happens to have barrier
+>> characteristics on some platforms.
 
+...and potentially delays execution.
+
+> ...but got lucky in that it actually helps this particular setup (x86_64 
+> kernel, dual quad-core opteron, 8G RAM, 3 FireWire controllers). Hrm.
+
+Unless you or I spot the real solution earlier, you could also try 
+replacing your dma_sync_ with mb() and with mdelay() respectively to see 
+what aspect of the dma_sync_ is fixing your setup.  Also move the mb() 
+to other interesting places of the involved code.
 -- 
 Stefan Richter
--=====-==--- --== -===-
+-=====-==--- --== -==-=
 http://arcgraph.de/sr/
-
 
 
 
