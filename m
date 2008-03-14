@@ -1,75 +1,57 @@
-Date: Fri, 14 Mar 2008 19:07:11 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] FireWire updates
-In-Reply-To: <tkrat.948f418ebe464164@s5r6.in-berlin.de>
-Message-ID: <tkrat.b05a30e97b4f9820@s5r6.in-berlin.de>
-References: <tkrat.459cc31de75e4149@s5r6.in-berlin.de>
-	<tkrat.68585c2b7aee00eb@s5r6.in-berlin.de>
-	<tkrat.14d846ed63cc91c2@s5r6.in-berlin.de>
-	<tkrat.948f418ebe464164@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH] firewire: fw-ohci: sync AT dma buffer before use
+Date: Fri, 14 Mar 2008 14:26:26 -0400
+References: <200803121743.29438.jwilson@redhat.com>
+	<200803122111.55754.jwilson@redhat.com>
+	<47D8EA7F.8040703@s5r6.in-berlin.de>
+In-Reply-To: <47D8EA7F.8040703@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Message-Id: <200803141426.26098.jwilson@redhat.com>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Linus, please pull from the for-linus branch at
+On Thursday 13 March 2008 04:49:03 am Stefan Richter wrote:
+> >> So this patch shouldn't do
+> >> anything, except that it inserts a call which happens to have barrier
+> >> characteristics on some platforms.
+>
+> ...and potentially delays execution.
+>
+> > ...but got lucky in that it actually helps this particular setup (x86_64
+> > kernel, dual quad-core opteron, 8G RAM, 3 FireWire controllers). Hrm.
+>
+> Unless you or I spot the real solution earlier, you could also try
+> replacing your dma_sync_ with mb() and with mdelay() respectively to see
+> what aspect of the dma_sync_ is fixing your setup. =A0Also move the mb()
+> to other interesting places of the involved code.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+So it would seem I screwed up something in my testing, and failed to reprod=
+uce=20
+the panic after adding '[PATCH] firewire: fw-ohci: use dma_alloc_coherent f=
+or=20
+ar_buffer' to the mix. Best as I can tell now, the panic was actually=20
+resolved by that patch, as backing out the sync altogether now works just a=
+s=20
+well as with the sync, with an mb and with an mdelay.
 
-to receive the following updates for the firewire subsystem and one
-regression fix for the ieee1394 subsystem.  They fix
-  - I/O errors with firewire-sbp2 if the PCI bus became slightly busy,
-  - I/O errors with some LSIL (ex Symbios) based targets (2.6.25-rc1
-    regression in case of sbp2),
-  - asynchronous reception on systems with memory outside cache-
-    coherent range,
-  - machine check exception when resuming or reloading firewire-ohci
-    on PowerMacs, PowerBooks, iBooks,
-  - split transactions with big endian CPUs.
-There are also a small documentation update and sparse annotations in
-there.
+This sort of makes some degree of sense, since this is another x86_64 syste=
+m=20
+w/>=3D 4GB of RAM. It would appear possible that at some higher layer, wher=
+e AT=20
+and AR transactions are coordinated with one another, we were getting an AT=
+=20
+packet into a bad state due to its corresponding AR traffic being stuck in =
+a=20
+non-coherent buffer we couldn't read. But this is only semi-informed=20
+speculation...
 
-I consider this batch OK in this late -rc phase because the most
-intrusive change was easy to test on a range of machines, and the other
-changes are very local and were therefore also rather easy to verify and
-test. The PPC PMac parts are already known to work from ohci1394.
-
-I will follow up with a combined full log and diff.  Diffstat and
-shortlog:
-
- drivers/firewire/Kconfig          |   50 +++++--------
- drivers/firewire/fw-ohci.c        |  108 +++++++++++++++++++++-------
- drivers/firewire/fw-sbp2.c        |   36 +++++++++-
- drivers/firewire/fw-topology.c    |    3 +-
- drivers/firewire/fw-transaction.c |    2 +-
- drivers/firewire/fw-transaction.h |    6 +-
- drivers/ieee1394/sbp2.c           |    5 ++
- 7 files changed, 143 insertions(+), 67 deletions(-)
-
-Jarod Wilson (2):
-      firewire: fw-sbp2: set single-phase retry_limit
-      firewire: fw-ohci: use dma_alloc_coherent for ar_buffer
-
-Stefan Richter (9):
-      firewire: endianess fix
-      firewire: endianess annotations
-      firewire: fw-ohci: PPC PMac platform code
-      firewire: fw-ohci: Apple UniNorth 1st generation support
-      firewire: warn on fatal condition in topology code
-      firewire: update Kconfig help text
-      firewire: fw-sbp2: fix for SYM13FW500 bridge (Datafab disk)
-      ieee1394: sbp2: fix for SYM13FW500 bridge (Datafab disk)
-      firewire: fw-ohci: shut up false compiler warning on PPC32
-
-Thanks,
--- 
-Stefan Richter
--=====-==--- --== -===-
-http://arcgraph.de/sr/
-
+--=20
+Jarod Wilson
+jwilson@redhat.com
 
 
 
