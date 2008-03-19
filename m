@@ -1,77 +1,170 @@
-Message-ID: <47E1A0A9.2010002@s5r6.in-berlin.de>
-Date: Thu, 20 Mar 2008 00:24:25 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <47E18163.1080200@joow.be>
+Date: Wed, 19 Mar 2008 22:10:59 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fix panic in handle_at_packet
-References: <tkrat.098225020c179827@s5r6.in-berlin.de>
-	<200803162332.02407.jwilson@redhat.com>
-In-Reply-To: <200803162332.02407.jwilson@redhat.com>
+Subject: iso transmit cycle skip patch
+Content-Type: multipart/mixed; boundary="------------020604040300050200010906"
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+
+This is a multi-part message in MIME format.
+--------------020604040300050200010906
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Jarod Wilson wrote:
-> Panics hooking up to an x86 mac mini in target disk mode are gone on my end 
-> with this patch added, and the fix makes sense -- assuming I've got it right, 
-> in my head, of course. ;)
-> 
-> As I understand it, we'll now simply bail in handle_at_packet when we see 
-> packet == NULL, rather than trying to play with already freed memory, and 
-> cancelling an AT packet here should always be perfectly safe, because we're 
-> already onto the AR side of this transaction, and in most cases, the AT 
-> handler already fired anyway.
+Dear,
 
-To expand on this a little bit:
+I would like to propose the attached patch for review and inclusion. It 
+addresses the isochronous transmit issue I raised a few weeks ago.
 
-An outbound transaction goes like this (possible retries and failures 
-neglected):
-   - fw-core submits a request packet to fw-ohci.
-   - fw-ohci creates the DMA program and hands it over to the controller.
-   - Controller sends the request packet to the remote node.
-   - Remote node sends an ACK.
-   - Controller generates an interrupt.
-   - fw-ohci schedules the AT handler tasklet.
-   - If this was a so-called unified transaction, the transaction is now
-     complete.  The AT handler tasklet will eventually call into fw-core
-     to let it finish the transaction.
-   - If this was a so-called split transaction, the remote node will send
-     a response packet.
-   - Controller ACKs it and generates an interrupt.
-   - fw-ohci schedules the AR handler tasklet.
-   - The previously scheduled AT handler tasklet, *if* it is actually
-     executed for the sent and ACKed request packet *before* the AR
-     handler tasklet for the received response packet, will call into
-     fw-core which simply sets a timestamp for the request packet.  (This
-     timestamp should be used as the basis for split transaction timeout,
-     but fw-core doesn't really look at that timestamp yet.  We discussed
-     this recently.)
-   - The scheduled AR handler calls into fw-core which completes the
-     transaction.
+As it seems, some host controllers have issues that can cause them to 
+skip cycles now and then when using large packets. I suspect that this 
+is due to DMA not succeeding in time. If the transmit fifo can't contain 
+more than one packet (big packets), the DMA should provide a new packet 
+each cycle (125us). I am under the impression that my current PCI 
+express test system can't guarantee this.
 
-We schedule the request AT handler tasklet before the response AR 
-handler tasklet, but under some circumstances the kernel may decide to 
-defer execution of the former tasklet but to immediately execute the 
-latter tasklet.  That's why they can be reordered.
+In any case, the attached patch tries to provide a workaround as follows:
+The DMA program descriptors are modified such that when an error occurs, 
+the DMA engine retries the descriptor the next cycle instead of 
+stalling. This way no data is lost. The side effect of this is that 
+packets are sent with one cycle delay. This however might not be that 
+much of a problem for certain protocols (e.g. AM824). If they use 
+padding packets for e.g. rate matching they can drop one of those to 
+resync the streams.
 
-This reordering is, from fw-core's point of view, an implementation 
-detail of fw-ohci and fw-core shouldn't be bothered with this.  However, 
-fw-ohci is unable to figure out which responses belong to which 
-requests.  (Matching requests and respnses is exclusively fw-core's 
-transaction layer's job.)  Hence fw-ohci needs to be told by the 
-transaction layer about which requests don't need any handling anymore 
-because their transaction was already completed.
+The amount of skips between two userspace wakeups is counted. This 
+number is then propagated to userspace through the upper 16 bits of the 
+'dropped' parameter. This allows unmodified userspace applications due 
+to the following:
+1) libraw simply passes this dropped parameter to the user application
+2) the meaning of the dropped parameter is: if it's nonzero, something 
+bad has happened. The actual value of the parameter at this moment does 
+not have a specific meaning.
 
-And yes, the call to cancel_packet is not only necessary, it is also safe:
-   - We call it only for request packets whose response we already
-     received.
-   - There is nothing useful to be done by the AT handler for these
-     request packets anymore at this point.
--- 
-Stefan Richter
--=====-==--- --== =--==
-http://arcgraph.de/sr/
+A libraw client can then retrieve the number of skipped cycles and 
+account for them if needed.
+
+Comments welcome,
+
+Pieter Palmers
+ffado.org
+
+--------------020604040300050200010906
+Content-Type: text/x-patch;
+ name="iso_xmit_cycle_skip.patch"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline;
+ filename="iso_xmit_cycle_skip.patch"
+
+diff -u ieee1394-2.6.22-14-rt-std/iso.h ieee1394-2.6.22-14-rt-1/iso.h
+--- ieee1394-2.6.22-14-rt-std/iso.h	2008-01-01 21:30:16.000000000 +0100
++++ ieee1394-2.6.22-14-rt-1/iso.h	2008-03-06 10:50:49.000000000 +0100
+@@ -123,6 +123,8 @@
+ 
+ 	/* how many times the buffer has overflowed or underflowed */
+ 	atomic_t overflows;
++	/* how many cycles were skipped for a given context */
++	atomic_t skips;
+ 
+ 	/* Current number of bytes lost in discarded packets */
+ 	int bytes_discarded;
+diff -u ieee1394-2.6.22-14-rt-std/ohci1394.c ieee1394-2.6.22-14-rt-1/ohci1394.c
+--- ieee1394-2.6.22-14-rt-std/ohci1394.c	2008-01-01 21:30:16.000000000 +0100
++++ ieee1394-2.6.22-14-rt-1/ohci1394.c	2008-03-19 21:55:26.000000000 +0100
+@@ -1882,6 +1882,8 @@
+ 	struct dma_prog_region prog;
+ 	struct ohci1394_iso_tasklet task;
+ 	int task_active;
++	int last_cycle;
++	atomic_t skips;
+ 
+ 	u32 ContextControlSet;
+ 	u32 ContextControlClear;
+@@ -1918,6 +1920,8 @@
+ 	iso->hostdata = xmit;
+ 	xmit->ohci = iso->host->hostdata;
+ 	xmit->task_active = 0;
++	xmit->last_cycle = -1;
++	atomic_set(&iso->skips, 0);
+ 
+ 	dma_prog_region_init(&xmit->prog);
+ 
+@@ -2015,6 +2019,27 @@
+ 		/* parse cycle */
+ 		cycle = le32_to_cpu(cmd->output_last.status) & 0x1FFF;
+ 
++		if (xmit->last_cycle > -1) {
++			int cycle_diff = cycle - xmit->last_cycle;
++			int skip;
++			
++			// unwrap
++			if(cycle_diff < 0) {
++				cycle_diff += 8000;
++				if(cycle_diff < 0) {
++					PRINT(KERN_ERR,
++						"bogus cycle diff %d\n", cycle_diff);
++				}
++			}
++			
++			skip = cycle_diff - 1;
++			if(skip > 0) {
++				DBGMSG("skipped %d cycles without packet loss", skip);
++				atomic_add(skip, &iso->skips);
++			}
++		}
++		xmit->last_cycle = cycle;
++
+ 		/* tell the subsystem the packet has gone out */
+ 		hpsb_iso_packet_sent(iso, cycle, event != 0x11);
+ 
+@@ -2102,6 +2127,15 @@
+ 	prev->output_last.branchAddress = cpu_to_le32(
+ 		dma_prog_region_offset_to_bus(&xmit->prog, sizeof(struct iso_xmit_cmd) * next_i) | 3);
+ 
++	/* link the skip address to this descriptor itself
++	   this causes a context to skip a cycle whenever lost cycles
++	   or FIFO overruns occur, without dropping the data at that point
++	   the application should then decide whether this is an error condition
++	   or not. Some protocols can deal with this by dropping some rate-matching
++	   padding packets
++	*/
++	next->output_more_immediate.branchAddress = prev->output_last.branchAddress;
++
+ 	/* disable interrupt, unless required by the IRQ interval */
+ 	if (prev_i % iso->irq_interval) {
+ 		prev->output_last.control &= cpu_to_le32(~(3 << 20)); /* no interrupt */
+diff -u ieee1394-2.6.22-14-rt-std/raw1394.c ieee1394-2.6.22-14-rt-1/raw1394.c
+--- ieee1394-2.6.22-14-rt-std/raw1394.c	2008-01-01 21:30:16.000000000 +0100
++++ ieee1394-2.6.22-14-rt-1/raw1394.c	2008-03-06 11:06:47.000000000 +0100
+@@ -2507,13 +2507,15 @@
+ static void raw1394_iso_fill_status(struct hpsb_iso *iso,
+ 				    struct raw1394_iso_status *stat)
+ {
++	int overflows = atomic_read(&iso->overflows);
++	int skips = atomic_read(&iso->skips);
+ 	stat->config.data_buf_size = iso->buf_size;
+ 	stat->config.buf_packets = iso->buf_packets;
+ 	stat->config.channel = iso->channel;
+ 	stat->config.speed = iso->speed;
+ 	stat->config.irq_interval = iso->irq_interval;
+ 	stat->n_packets = hpsb_iso_n_ready(iso);
+-	stat->overflows = atomic_read(&iso->overflows);
++	stat->overflows = ((skips & 0xFFFF) << 16) | ((overflows & 0xFFFF));
+ 	stat->xmit_cycle = iso->xmit_cycle;
+ }
+ 
+@@ -2588,6 +2590,8 @@
+ 
+ 	/* reset overflow counter */
+ 	atomic_set(&iso->overflows, 0);
++	/* reset skip counter */
++	atomic_set(&iso->skips, 0);
+ 
+ 	return 0;
+ }
+
+--------------020604040300050200010906--
 
 
 
