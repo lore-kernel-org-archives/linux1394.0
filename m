@@ -1,13 +1,11 @@
-Date: Wed, 19 Mar 2008 22:05:02 +0100 (CET)
+Date: Wed, 19 Mar 2008 22:02:40 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: catch self_id_count == 0
-In-Reply-To: <tkrat.8492f68de2af250b@s5r6.in-berlin.de>
-Message-ID: <tkrat.8f4d95b45b232823@s5r6.in-berlin.de>
+Subject: [PATCH 2/2 update] firewire: insist on successive self ID complete
+	events
+In-Reply-To: <tkrat.00038248cbf40b77@s5r6.in-berlin.de>
+Message-ID: <tkrat.f63ec71babd13755@s5r6.in-berlin.de>
 References: <tkrat.b99824b37365e037@s5r6.in-berlin.de>
 	<tkrat.00038248cbf40b77@s5r6.in-berlin.de>
-	<tkrat.a46eb70f34367db6@s5r6.in-berlin.de>
-	<tkrat.463115f5f3763a98@s5r6.in-berlin.de>
-	<tkrat.8492f68de2af250b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -16,38 +14,52 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-fw_core_handle_bus_reset() incorrectly relied on the assumption that
-self_id_count > 0.
+The whole topology code only works if the old and new topologies which
+are compared come from immediately successive self ID complete events.
 
-We check early in fw-ohci and discard the self ID complete event if
-self_id_count == 0 because a valid event always has at least one self ID
-packet in it (the one of the local node).  Hence treat self_id_count ==
-0 like any other kind of invalid self ID buffer.
+If there happened bus resets without self ID complete events in the
+meantime, or self ID complete events with invalid selfIDs, the topology
+comparison could identify nodes wrongly, or more likely just corrupt
+kernel memory or panic right away.
+
+We new discard all nodes of the old topology and treat all current nodes
+as new ones if the current self ID generation is not the previous one
+plus 1.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
 
-Applies after patch "firewire: fw-ohci: add self ID error check".
-Supersedes patch "firewire: catch self_id_count == 0".
+Update:
+  - Doesn't help with http://bugzilla.kernel.org/show_bug.cgi?id=10128.
+  - Suppress spurious "destroying all nodes" if there are none, in
+    particular when loading the driver.
 
- drivers/firewire/fw-ohci.c |    4 ++++
- 1 file changed, 4 insertions(+)
+ drivers/firewire/fw-topology.c |   12 ++++++++++++
+ 1 file changed, 12 insertions(+)
 
-Index: linux/drivers/firewire/fw-ohci.c
+Index: linux/drivers/firewire/fw-topology.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1072,6 +1072,10 @@ static void bus_reset_tasklet(unsigned l
- 	 * bit extra to get the actual number of self IDs.
- 	 */
- 	self_id_count = (reg >> 3) & 0x3ff;
-+	if (self_id_count == 0) {
-+		fw_notify("inconsistent self IDs\n");
-+		return;
-+	}
- 	generation = (cond_le32_to_cpu(ohci->self_id_cpu[0]) >> 16) & 0xff;
- 	rmb();
+--- linux.orig/drivers/firewire/fw-topology.c
++++ linux/drivers/firewire/fw-topology.c
+@@ -513,6 +513,18 @@ fw_core_handle_bus_reset(struct fw_card 
  
+ 	fw_flush_transactions(card);
+ 
++	/*
++	 * If the selfID buffer is not the immediate successor of the
++	 * previously processed one, we cannot reliably compare the
++	 * old and new topologies.
++	 */
++	if ((generation & 0xff) != ((card->generation + 1) & 0xff) &&
++	    card->local_node != NULL) {
++		fw_notify("skipped bus generations, destroying all nodes\n");
++		fw_destroy_nodes(card);
++		card->bm_retries = 0;
++	}
++
+ 	spin_lock_irqsave(&card->lock, flags);
+ 
+ 	/*
 
 -- 
 Stefan Richter
