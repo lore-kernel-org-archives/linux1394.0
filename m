@@ -1,77 +1,77 @@
-Date: Thu, 20 Mar 2008 18:28:56 +0100 (CET)
+Message-ID: <47E1A0A9.2010002@s5r6.in-berlin.de>
+Date: Thu, 20 Mar 2008 00:24:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] FireWire update
-In-Reply-To: <tkrat.b05a30e97b4f9820@s5r6.in-berlin.de>
-Message-ID: <tkrat.2374baeb26921d92@s5r6.in-berlin.de>
-References: <tkrat.459cc31de75e4149@s5r6.in-berlin.de>
-	<tkrat.68585c2b7aee00eb@s5r6.in-berlin.de>
-	<tkrat.14d846ed63cc91c2@s5r6.in-berlin.de>
-	<tkrat.948f418ebe464164@s5r6.in-berlin.de>
-	<tkrat.b05a30e97b4f9820@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: fix panic in handle_at_packet
+References: <tkrat.098225020c179827@s5r6.in-berlin.de>
+	<200803162332.02407.jwilson@redhat.com>
+In-Reply-To: <200803162332.02407.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Linus, please pull from the for-linus branch at
+Jarod Wilson wrote:
+> Panics hooking up to an x86 mac mini in target disk mode are gone on my end 
+> with this patch added, and the fix makes sense -- assuming I've got it right, 
+> in my head, of course. ;)
+> 
+> As I understand it, we'll now simply bail in handle_at_packet when we see 
+> packet == NULL, rather than trying to play with already freed memory, and 
+> cancelling an AT packet here should always be perfectly safe, because we're 
+> already onto the AR side of this transaction, and in most cases, the AT 
+> handler already fired anyway.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+To expand on this a little bit:
 
-to receive the following update for the firewire subsystem.
+An outbound transaction goes like this (possible retries and failures 
+neglected):
+   - fw-core submits a request packet to fw-ohci.
+   - fw-ohci creates the DMA program and hands it over to the controller.
+   - Controller sends the request packet to the remote node.
+   - Remote node sends an ACK.
+   - Controller generates an interrupt.
+   - fw-ohci schedules the AT handler tasklet.
+   - If this was a so-called unified transaction, the transaction is now
+     complete.  The AT handler tasklet will eventually call into fw-core
+     to let it finish the transaction.
+   - If this was a so-called split transaction, the remote node will send
+     a response packet.
+   - Controller ACKs it and generates an interrupt.
+   - fw-ohci schedules the AR handler tasklet.
+   - The previously scheduled AT handler tasklet, *if* it is actually
+     executed for the sent and ACKed request packet *before* the AR
+     handler tasklet for the received response packet, will call into
+     fw-core which simply sets a timestamp for the request packet.  (This
+     timestamp should be used as the basis for split transaction timeout,
+     but fw-core doesn't really look at that timestamp yet.  We discussed
+     this recently.)
+   - The scheduled AR handler calls into fw-core which completes the
+     transaction.
 
- drivers/firewire/fw-transaction.c |    6 ++++++
- 1 files changed, 6 insertions(+), 0 deletions(-)
+We schedule the request AT handler tasklet before the response AR 
+handler tasklet, but under some circumstances the kernel may decide to 
+defer execution of the former tasklet but to immediately execute the 
+latter tasklet.  That's why they can be reordered.
 
-Stefan Richter (1):
-      firewire: fix panic in handle_at_packet
+This reordering is, from fw-core's point of view, an implementation 
+detail of fw-ohci and fw-core shouldn't be bothered with this.  However, 
+fw-ohci is unable to figure out which responses belong to which 
+requests.  (Matching requests and respnses is exclusively fw-core's 
+transaction layer's job.)  Hence fw-ohci needs to be told by the 
+transaction layer about which requests don't need any handling anymore 
+because their transaction was already completed.
 
-
-commit 10a4c735515a5afc317abe4d697a4c95f6d9d764
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Sun Mar 16 00:56:41 2008 +0100
-
-    firewire: fix panic in handle_at_packet
-    
-    This fixes a use-after-free bug in the handling of split transactions.
-    The AT DMA handler of the request was occasionally executed after the
-    AR DMA handler of the response.  The AT DMA handler then accessed an
-    already freed packet.
-    
-    Reported by Johannes Berg.
-    http://bugzilla.kernel.org/show_bug.cgi?id=9617
-    
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-    Tested-by: Johannes Berg <johannes@sipsolutions.net>
-    Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
-diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
-index 99529e5..e6f1bda 100644
---- a/drivers/firewire/fw-transaction.c
-+++ b/drivers/firewire/fw-transaction.c
-@@ -736,6 +736,12 @@ fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
- 		break;
- 	}
- 
-+	/*
-+	 * The response handler may be executed while the request handler
-+	 * is still pending.  Cancel the request handler.
-+	 */
-+	card->driver->cancel_packet(card, &t->packet);
-+
- 	t->callback(card, rcode, data, data_length, t->callback_data);
- }
- EXPORT_SYMBOL(fw_core_handle_response);
-
-
-Thanks,
+And yes, the call to cancel_packet is not only necessary, it is also safe:
+   - We call it only for request packets whose response we already
+     received.
+   - There is nothing useful to be done by the AT handler for these
+     request packets anymore at this point.
 -- 
 Stefan Richter
--=====-==--- --== =-=--
+-=====-==--- --== =--==
 http://arcgraph.de/sr/
-
 
 
 
