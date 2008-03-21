@@ -1,46 +1,69 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: wait until PHY configuration packet was
-	transmitted
-Date: Fri, 21 Mar 2008 23:12:41 -0400
-References: <tkrat.47c2348a94015e02@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.47c2348a94015e02@s5r6.in-berlin.de>
+Message-ID: <47E3E2CF.5070408@s5r6.in-berlin.de>
+Date: Fri, 21 Mar 2008 17:31:11 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803212312.41277.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
+References: <20080321153952.GA26354@deprecation.cyrius.com>
+In-Reply-To: <20080321153952.GA26354@deprecation.cyrius.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Martin Michlmayr <tbm@cyrius.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Thursday 20 March 2008 06:48:23 pm Stefan Richter wrote:
-> We now exit fw_send_phy_config /after/ the PHY config packet has been
-> transmitted, instead of before.  A subsequent fw_core_initiate_bus_reset
-> will therefore not overlap with the transmission.  This is meant to make
-> the send PHY config packet + reset bus routine more deterministic.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Martin Michlmayr wrote:
+> I just got the following in dmesg a few minutes after booting my
+> notebook which was idle at the time this occurred.  This was with
+> 2.6.25-rc6 but I've seen the same with 2.6.22 (see the attached
+> dmesg from 2.6.22).
+> 
+> irq 19: nobody cared (try booting with the "irqpoll" option)
+> Pid: 0, comm: swapper Not tainted 2.6.25-rc6-amd64 #1
+> 
+> Call Trace:
+>  <IRQ>  [<ffffffff80271c0b>] __report_bad_irq+0x38/0x7c
+>  [<ffffffff80271e51>] note_interrupt+0x202/0x249
+>  [<ffffffff8027274e>] handle_fasteoi_irq+0xab/0xd0
+>  [<ffffffff8020f82c>] do_IRQ+0x6e/0xda
+>  [<ffffffff8020c65d>] ret_from_intr+0x0/0x19
+>  <EOI>  [<ffffffff80221831>] ? native_irq_enable+0x6/0x7
+>  [<ffffffff88006330>] ? :processor:acpi_idle_enter_bm+0x2ab/0x325
+>  [<ffffffff803b5ef3>] ? menu_select+0x70/0x99
+>  [<ffffffff803b52e1>] ? cpuidle_idle_call+0x77/0xa6
+>  [<ffffffff803b526a>] ? cpuidle_idle_call+0x0/0xa6
+>  [<ffffffff8020b187>] ? cpu_idle+0xb1/0xdb
+>  [<ffffffff8042ea16>] ? rest_init+0x5a/0x5c
+> 
+> handlers:
+> [<ffffffff8806f0f5>] (irq_handler+0x0/0x207 [firewire_ohci])
+> Disabling IRQ #19
+...
+> 02:06.1 FireWire (IEEE 1394): Ricoh Co Ltd R5C832 IEEE 1394 Controller (rev 04)
+...
 
-Will double-check Monday that this solves never-ending (until panic) bus 
-resets with a jmicron controller in the office, but this does indeed prevent 
-a very similar looking case with a via vt6307 ohci 1.0 controller + iogear 
-hub + unibrain fire-i camera:
+According to your 2.6.22 dmesg, this happens a while after the firewire 
+subsystem seemingly successfully initialized the controller.  Could you 
+please post "dmesg | grep firewire" from 2.6.25-rc6 though?
 
-  http://bugzilla.kernel.org/show_bug.cgi?id=10128
+The __report_bad_irq() and "Disabling IRQ #..." can only have happened 
+because this condition in fw-ohci.c::irq_handler()
 
-Wondering if this will be the ticket for nForce2 controllers as well. Still 
-trying to track one down to poke at myself, although we can probably find 
-someone out there to test. Also wondering how we hold up against a bus reset 
-storm initiated by another host, thinking maybe we can still trigger the 
-list_add corruption in that bug, but stopping the endless bus reset loops is 
-definitely an improvement.
+	event = reg_read(ohci, OHCI1394_IntEventClear);
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+	if (!event || !~event)
+		return IRQ_NONE;
 
+happened a lot of times.  This means either
+   - Some MMIO reads return bogus values (all zero or all ones in a
+     bitfield which should be sparsely populated in a proper interrupt
+     event),
+or
+   - the interrupt was misrouted by the kernel's IRQ infrastructure was
+     unable to detect the misrouting, AFAIU.
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== =-=-=
+http://arcgraph.de/sr/
 
 
 
