@@ -1,11 +1,10 @@
-Message-ID: <47E4EC04.1090206@s5r6.in-berlin.de>
-Date: Sat, 22 Mar 2008 12:22:44 +0100
+Message-ID: <47E4EBFB.1000202@s5r6.in-berlin.de>
+Date: Sat, 22 Mar 2008 12:22:35 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Fwd: [Bug 10307] New: fw-ohci: heavy traffic eventually fails, almost
-	all interrupt event types off
-References: <bug-10307-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-10307-4803@http.bugzilla.kernel.org/>
+Subject: Fwd: [Bug 10306] New: eth1394 stops, keyboard hangs
+References: <bug-10306-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-10306-4803@http.bugzilla.kernel.org/>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,13 +13,12 @@ To: linux1394-devel@lists.sourceforge.net
 For the list to know,
 
 bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=10307
+> http://bugzilla.kernel.org/show_bug.cgi?id=10306
 > 
->            Summary: fw-ohci: heavy traffic eventually fails, almost all
->                     interrupt event types off
+>            Summary: eth1394 stops, keyboard hangs
 >            Product: Drivers
 >            Version: 2.5
->      KernelVersion: 2.6.25-rc5
+>      KernelVersion: 2.6.22 - 2.6.25-rc
 >           Platform: All
 >         OS/Version: Linux
 >               Tree: Mainline
@@ -28,34 +26,45 @@ bugme-daemon@bugzilla.kernel.org wrote:
 >           Severity: normal
 >           Priority: P1
 >          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         AssignedTo: stefan-r-bz@s5r6.in-berlin.de
 >         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
+>         Regression: 1
 > 
 > 
-> Latest working kernel version: ?
-> Earliest failing kernel version: ?
-> Hardware Environment: Sunix 1394b PCIe card with TSB82AA2 + XIO2000
-> http://www.linux1394.org/view_device.php?id=1039
-> Software Environment: 2.6.25-rc5 SMP PREEMPT i686, with several 2.6.26
-> candidate patches
+> Latest working kernel version: 2.6.21 (had other eth1394 bugs)
+> Earliest failing kernel version: 2.6.22
+> Software Environment: uniprocessor PREEMPT_NONE kernel
 > 
->   - Connect 3 1394b disks (based on OXFW912 and OXUF924DSB).
->   - Do IO on all of them in parallel, e.g. diff --recursive ...
->   - After several hundreds of GBytes transferred, IO breaks down,
->     SCSI devices are taken offline.
+>   - tlabel consumer eth1394 (IPv4 over FireWire) grabs lots of tlabels
+>     in soft IRQ context.
+>   - tlabel recycler khpsbpkt (a kthread of ieee1394) sleeps even though
+>     it could start putting tlabels back into the pool.
+>   - eth1394 can't get tlabels anymore, stops the transmit queue,
+>     schedules a workqueue job.
+>   - eth1394's workqueue job (run by the events kthread) tries to acquire
+>     a tlabel.  It does so in non-atomic context and hence sleeps in
+>     hpsb_get_tlabel() until the tlabel pool is nonempty again.  It would
+>     then wake up the eth1394 transmit queue again.
+>   - Normally, khpsbpkt would have been woken up by now and would have
+>     released a lot of now unused tlabels back into the pool again.
+>     However, on UP preempt_none kernels, khpsbpkt continues to sleep.
+>     (The 1394 stack's lower level runing in IRQ context or perhaps
+>     tasklet context wakes up khpsbpkt.)
+>   - Since it doesn't get a tlabel, eth1394's workqueue jobs sleeps
+>     forever as well.
 > 
-> No IO is possible anymore.  No plugging out or in of devices are recognized
-> anymore.  No interrupts except for cycle64Seconds are received anymore,
-> according to debug printks in fw-ohci.c and according to the counter in
-> /proc/interrupts.   When another PC is plugged in and this tries to read the
-> dead card's bus info block (to be handled by the physical response unit of the
-> dead card), these read requests fail with evt_missing_ack.
+> Result is that all other tasks of the shared workqueue can't be serviced,
+> notably the keyboard is stuck, and that the eth1394 connection breaks down.
 > 
-> It is not yet clear whether this is a driver bug or a card erratum.  I need to
-> do the same test with ohci1394 + sbp2 instead of firewire-ohci + firewire-sbp2.
->  Note the similarities to bug 7569 (2.6.18, Host disappears on 1394 bus reset).
+> CONFIG_PREEMPT=y avoids the problem.
 > 
-> I did not observe this bug yet when I accessed only one disk at a time.
+> Reported by andrey.aleksandrovich at googlemail
+> http://thread.gmane.org/gmane.linux.kernel.firewire.user/3144
+> "eth1394, Connection between PC and Laptop disrupts"
+> 
+> Caused by:
+> http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=7a97bc03e089d1a75dc533f0fe69ec8dac672916
+> "ieee1394: eth1394: handle tlabel exhaustion"
 > 
 > 
 
