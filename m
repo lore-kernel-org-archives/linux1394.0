@@ -1,62 +1,43 @@
-Date: Sun, 23 Mar 2008 10:15:28 -0400 (EDT)
-From: "Robert P. J. Day" <rpjday@crashcourse.ca>
-Subject: [PATCH] IEEE1394:  Use shorter list_splice_init() for brevity.
-Message-ID: <alpine.LFD.1.00.0803231013580.11284@localhost.localdomain>
+Message-ID: <47E5D0F5.50101@redhat.com>
+Date: Sat, 22 Mar 2008 23:39:33 -0400
+From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Subject: Re: [PATCH] firewire: fw-ohci: catch self_id_count == 0
+References: <tkrat.b99824b37365e037@s5r6.in-berlin.de>
+	<tkrat.00038248cbf40b77@s5r6.in-berlin.de>
+	<tkrat.a46eb70f34367db6@s5r6.in-berlin.de>
+	<tkrat.463115f5f3763a98@s5r6.in-berlin.de>
+	<tkrat.8492f68de2af250b@s5r6.in-berlin.de>
+	<tkrat.8f4d95b45b232823@s5r6.in-berlin.de>
+	<47E4DD50.9050706@s5r6.in-berlin.de>
+In-Reply-To: <47E4DD50.9050706@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, ben.collins@ubuntu.com
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
+Stefan Richter wrote:
+> Stefan Richter wrote:
+>> fw_core_handle_bus_reset() incorrectly relied on the assumption that
+>> self_id_count > 0.
+> 
+> Even though
+>     firewire: insist on successive self ID complete events
+>     firewire: fw-ohci: add self ID error check
+>     firewire: fw-ohci: catch self_id_count == 0
+> didn't fix any of Jarod's weird setups, I plan on submitting these 
+> patches nevertheless (after 2.6.25) because they IMO fix real 
+> possibilities for panics in the topology code.
 
-Signed-off-by: Robert P. J. Day <rpjday@crashcourse.ca>
+Agreed, they all looked valid and didn't cause any regressions in my own 
+prodding. So go ahead with all three:
 
----
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
- drivers/ieee1394/ohci1394.c |    6 ++----
- drivers/ieee1394/pcilynx.c  |    3 +--
- 2 files changed, 3 insertions(+), 6 deletions(-)
-
-diff --git a/drivers/ieee1394/ohci1394.c b/drivers/ieee1394/ohci1394.c
-index 969de2a..00765e9 100644
---- a/drivers/ieee1394/ohci1394.c
-+++ b/drivers/ieee1394/ohci1394.c
-@@ -2089,10 +2089,8 @@ static void dma_trm_reset(struct dma_trm_ctx *d)
-
- 	spin_lock_irqsave(&d->lock, flags);
-
--	list_splice(&d->fifo_list, &packet_list);
--	list_splice(&d->pending_list, &packet_list);
--	INIT_LIST_HEAD(&d->fifo_list);
--	INIT_LIST_HEAD(&d->pending_list);
-+	list_splice_init(&d->fifo_list, &packet_list);
-+	list_splice_init(&d->pending_list, &packet_list);
-
- 	d->branchAddrPtr = NULL;
- 	d->sent_ind = d->prg_ind;
-diff --git a/drivers/ieee1394/pcilynx.c b/drivers/ieee1394/pcilynx.c
-index 8af01ab..2dd87b7 100644
---- a/drivers/ieee1394/pcilynx.c
-+++ b/drivers/ieee1394/pcilynx.c
-@@ -738,8 +738,7 @@ static int lynx_devctl(struct hpsb_host *host, enum devctl_cmd cmd, int arg)
-                 spin_lock_irqsave(&lynx->async.queue_lock, flags);
-
-                 reg_write(lynx, DMA_CHAN_CTRL(CHANNEL_ASYNC_SEND), 0);
--		list_splice(&lynx->async.queue, &packet_list);
--		INIT_LIST_HEAD(&lynx->async.queue);
-+		list_splice_init(&lynx->async.queue, &packet_list);
-
-                 if (list_empty(&lynx->async.pcl_queue)) {
-                         spin_unlock_irqrestore(&lynx->async.queue_lock, flags);
-
-========================================================================
-Robert P. J. Day
-Linux Consulting, Training and Annoying Kernel Pedantry:
-    Have classroom, will lecture.
-
-http://crashcourse.ca                          Waterloo, Ontario, CANADA
-========================================================================
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
