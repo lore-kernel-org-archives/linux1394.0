@@ -1,11 +1,8 @@
-Date: Mon, 24 Mar 2008 20:53:34 +0100 (CET)
+Date: Mon, 24 Mar 2008 20:55:28 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 3/3] ieee1394: ohci1394: missing PPC PMac feature calls in
-	failure path
-In-Reply-To: <tkrat.525e96701f0759f9@s5r6.in-berlin.de>
-Message-ID: <tkrat.beb16d2e088da506@s5r6.in-berlin.de>
-References: <tkrat.3b27f4ba701fc1ec@s5r6.in-berlin.de>
-	<tkrat.525e96701f0759f9@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-ohci: missing PPC PMac feature calls in failure
+	path
+Message-ID: <tkrat.2821164ab5d906e0@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -14,45 +11,43 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The failure path of ohci1394_pci_probe() reuses ohci1394_pci_remove().
-Doing so it missed to call ohci1394_pmac_off() in a few unlikely early
-error cases.
+Balance ohci_pmac_on and ohci_pmac_off if pci_driver.probe fails.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/ohci1394.c |    6 +++---
- 1 file changed, 3 insertions(+), 3 deletions(-)
+ drivers/firewire/fw-ohci.c |    5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
 
-Index: linux/drivers/ieee1394/ohci1394.c
+Index: linux/drivers/firewire/fw-ohci.c
 ===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c
-+++ linux/drivers/ieee1394/ohci1394.c
-@@ -3242,7 +3242,7 @@ static void ohci1394_pci_remove(struct p
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -2285,8 +2285,6 @@ pci_probe(struct pci_dev *dev, const str
+ 	int err;
+ 	size_t size;
  
- 	ohci = pci_get_drvdata(dev);
- 	if (!ohci)
--		return;
-+		goto out;
- 
- 	device = get_device(&ohci->host->device);
- 
-@@ -3305,14 +3305,14 @@ static void ohci1394_pci_remove(struct p
- 		release_mem_region(pci_resource_start(dev, 0),
- 				   OHCI1394_REGISTER_SIZE);
- 
--		ohci1394_pmac_off(dev);
+-	ohci_pmac_on(dev);
 -
- 	case OHCI_INIT_ALLOC_HOST:
- 		pci_set_drvdata(dev, NULL);
- 	}
+ 	ohci = kzalloc(sizeof(*ohci), GFP_KERNEL);
+ 	if (ohci == NULL) {
+ 		fw_error("Could not malloc fw_ohci data.\n");
+@@ -2295,6 +2293,8 @@ pci_probe(struct pci_dev *dev, const str
  
- 	if (device)
- 		put_device(device);
-+out:
-+	ohci1394_pmac_off(dev);
+ 	fw_card_initialize(&ohci->card, &ohci_driver, &dev->dev);
+ 
++	ohci_pmac_on(dev);
++
+ 	err = pci_enable_device(dev);
+ 	if (err) {
+ 		fw_error("Failed to enable OHCI hardware.\n");
+@@ -2396,6 +2396,7 @@ pci_probe(struct pci_dev *dev, const str
+ 	pci_disable_device(dev);
+  fail_free:
+ 	kfree(&ohci->card);
++	ohci_pmac_off(dev);
+ 
+ 	return err;
  }
- 
- #ifdef CONFIG_PM
 
 -- 
 Stefan Richter
