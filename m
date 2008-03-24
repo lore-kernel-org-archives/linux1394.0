@@ -1,9 +1,7 @@
-Date: Mon, 24 Mar 2008 20:52:42 +0100 (CET)
+Date: Mon, 24 Mar 2008 20:57:12 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/3] ieee1394: ohci1394: refactor some printk format strings
-In-Reply-To: <tkrat.3b27f4ba701fc1ec@s5r6.in-berlin.de>
-Message-ID: <tkrat.525e96701f0759f9@s5r6.in-berlin.de>
-References: <tkrat.3b27f4ba701fc1ec@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fix synchronization of gap counts
+Message-ID: <tkrat.afb5d03352e6f965@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -12,150 +10,72 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-to reduce the size of ohci1394.ko.
+Fix:  The fact that nodes had different gap counts would be overlooked
+if the bus manager code would pick gap count 63 because of beta
+repeaters or because of very large hop counts.  In this case, the bus
+manager code would miss that it actually has to send the PHY config
+packet with gap count 63.
+
+Related trivial changes:  Use bool for an int used as bool, touch up
+some comments.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/ieee1394/ohci1394.c |   30 +++++++++++++++---------------
- 1 file changed, 15 insertions(+), 15 deletions(-)
+ drivers/firewire/fw-card.c     |    8 ++++----
+ drivers/firewire/fw-topology.c |    7 +++----
+ 2 files changed, 7 insertions(+), 8 deletions(-)
 
-Index: linux/drivers/ieee1394/ohci1394.c
+Index: linux/drivers/firewire/fw-card.c
 ===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c
-+++ linux/drivers/ieee1394/ohci1394.c
-@@ -149,7 +149,7 @@ printk(level "%s: fw-host%d: " fmt "\n" 
- /* Module Parameters */
- static int phys_dma = 1;
- module_param(phys_dma, int, 0444);
--MODULE_PARM_DESC(phys_dma, "Enable physical dma (default = 1).");
-+MODULE_PARM_DESC(phys_dma, "Enable physical DMA (default = 1).");
+--- linux.orig/drivers/firewire/fw-card.c
++++ linux/drivers/firewire/fw-card.c
+@@ -220,7 +220,7 @@ fw_card_bm_work(struct work_struct *work
+ 	struct bm_data bmd;
+ 	unsigned long flags;
+ 	int root_id, new_root_id, irm_id, gap_count, generation, grace;
+-	int do_reset = 0;
++	bool do_reset = false;
  
- static void dma_trm_tasklet(unsigned long data);
- static void dma_trm_reset(struct dma_trm_ctx *d);
-@@ -2785,7 +2785,7 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
- 	d->buf_bus = kzalloc(d->num_desc * sizeof(*d->buf_bus), GFP_ATOMIC);
+ 	spin_lock_irqsave(&card->lock, flags);
+ 	local_node = card->local_node;
+@@ -361,14 +361,14 @@ fw_card_bm_work(struct work_struct *work
+ 		gap_count = 63;
  
- 	if (d->buf_cpu == NULL || d->buf_bus == NULL) {
--		PRINT(KERN_ERR, "Failed to allocate dma buffer");
-+		PRINT(KERN_ERR, "Failed to allocate %s", "DMA buffer");
- 		free_dma_rcv_ctx(d);
- 		return -ENOMEM;
- 	}
-@@ -2794,7 +2794,7 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
- 	d->prg_bus = kzalloc(d->num_desc * sizeof(*d->prg_bus), GFP_ATOMIC);
+ 	/*
+-	 * Finally, figure out if we should do a reset or not.  If we've
+-	 * done less that 5 resets with the same physical topology and we
++	 * Finally, figure out if we should do a reset or not.  If we have
++	 * done less than 5 resets with the same physical topology and we
+ 	 * have either a new root or a new gap count setting, let's do it.
+ 	 */
  
- 	if (d->prg_cpu == NULL || d->prg_bus == NULL) {
--		PRINT(KERN_ERR, "Failed to allocate dma prg");
-+		PRINT(KERN_ERR, "Failed to allocate %s", "DMA prg");
- 		free_dma_rcv_ctx(d);
- 		return -ENOMEM;
- 	}
-@@ -2802,7 +2802,7 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
- 	d->spb = kmalloc(d->split_buf_size, GFP_ATOMIC);
+ 	if (card->bm_retries++ < 5 &&
+ 	    (card->gap_count != gap_count || new_root_id != root_id))
+-		do_reset = 1;
++		do_reset = true;
  
- 	if (d->spb == NULL) {
--		PRINT(KERN_ERR, "Failed to allocate split buffer");
-+		PRINT(KERN_ERR, "Failed to allocate %s", "split buffer");
- 		free_dma_rcv_ctx(d);
- 		return -ENOMEM;
- 	}
-@@ -2828,7 +2828,7 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
- 			memset(d->buf_cpu[i], 0, d->buf_size);
- 		} else {
- 			PRINT(KERN_ERR,
--			      "Failed to allocate dma buffer");
-+			      "Failed to allocate %s", "DMA buffer");
- 			free_dma_rcv_ctx(d);
- 			return -ENOMEM;
- 		}
-@@ -2839,7 +2839,7 @@ alloc_dma_rcv_ctx(struct ti_ohci *ohci, 
-                         memset(d->prg_cpu[i], 0, sizeof(struct dma_cmd));
- 		} else {
- 			PRINT(KERN_ERR,
--			      "Failed to allocate dma prg");
-+			      "Failed to allocate %s", "DMA prg");
- 			free_dma_rcv_ctx(d);
- 			return -ENOMEM;
- 		}
-@@ -2900,7 +2900,7 @@ alloc_dma_trm_ctx(struct ti_ohci *ohci, 
- 	d->prg_bus = kzalloc(d->num_desc * sizeof(*d->prg_bus), GFP_KERNEL);
+ 	spin_unlock_irqrestore(&card->lock, flags);
  
- 	if (d->prg_cpu == NULL || d->prg_bus == NULL) {
--		PRINT(KERN_ERR, "Failed to allocate at dma prg");
-+		PRINT(KERN_ERR, "Failed to allocate %s", "AT DMA prg");
- 		free_dma_trm_ctx(d);
- 		return -ENOMEM;
- 	}
-@@ -2923,7 +2923,7 @@ alloc_dma_trm_ctx(struct ti_ohci *ohci, 
-                         memset(d->prg_cpu[i], 0, sizeof(struct at_dma_prg));
- 		} else {
- 			PRINT(KERN_ERR,
--			      "Failed to allocate at dma prg");
-+			      "Failed to allocate %s", "AT DMA prg");
- 			free_dma_trm_ctx(d);
- 			return -ENOMEM;
- 		}
-@@ -3031,7 +3031,7 @@ static int __devinit ohci1394_pci_probe(
+Index: linux/drivers/firewire/fw-topology.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-topology.c
++++ linux/drivers/firewire/fw-topology.c
+@@ -290,12 +290,11 @@ static struct fw_node *build_tree(struct
+ 			beta_repeaters_present = true;
  
- 	host = hpsb_alloc_host(&ohci1394_driver, sizeof(struct ti_ohci), &dev->dev);
- 	if (!host) {
--		PRINT_G(KERN_ERR, "Failed to allocate host structure");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "host structure");
- 		goto err;
- 	}
- 	ohci = host->hostdata;
-@@ -3104,7 +3104,7 @@ static int __devinit ohci1394_pci_probe(
- 		pci_alloc_consistent(ohci->dev, OHCI_CONFIG_ROM_LEN,
- 				     &ohci->csr_config_rom_bus);
- 	if (ohci->csr_config_rom_cpu == NULL) {
--		PRINT_G(KERN_ERR, "Failed to allocate buffer config rom");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "buffer config rom");
- 		goto err;
- 	}
- 	ohci->init_state = OHCI_INIT_HAVE_CONFIG_ROM_BUFFER;
-@@ -3114,7 +3114,7 @@ static int __devinit ohci1394_pci_probe(
- 		pci_alloc_consistent(ohci->dev, OHCI1394_SI_DMA_BUF_SIZE,
-                       &ohci->selfid_buf_bus);
- 	if (ohci->selfid_buf_cpu == NULL) {
--		PRINT_G(KERN_ERR, "Failed to allocate self-ID buffer");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "self-ID buffer");
- 		goto err;
- 	}
- 	ohci->init_state = OHCI_INIT_HAVE_SELFID_BUFFER;
-@@ -3133,7 +3133,7 @@ static int __devinit ohci1394_pci_probe(
- 			      DMA_CTX_ASYNC_REQ, 0, AR_REQ_NUM_DESC,
- 			      AR_REQ_BUF_SIZE, AR_REQ_SPLIT_BUF_SIZE,
- 			      OHCI1394_AsReqRcvContextBase) < 0) {
--		PRINT_G(KERN_ERR, "Failed to allocate AR Req context");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "AR Req context");
- 		goto err;
- 	}
- 	/* AR DMA response context allocation */
-@@ -3141,21 +3141,21 @@ static int __devinit ohci1394_pci_probe(
- 			      DMA_CTX_ASYNC_RESP, 0, AR_RESP_NUM_DESC,
- 			      AR_RESP_BUF_SIZE, AR_RESP_SPLIT_BUF_SIZE,
- 			      OHCI1394_AsRspRcvContextBase) < 0) {
--		PRINT_G(KERN_ERR, "Failed to allocate AR Resp context");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "AR Resp context");
- 		goto err;
- 	}
- 	/* AT DMA request context */
- 	if (alloc_dma_trm_ctx(ohci, &ohci->at_req_context,
- 			      DMA_CTX_ASYNC_REQ, 0, AT_REQ_NUM_DESC,
- 			      OHCI1394_AsReqTrContextBase) < 0) {
--		PRINT_G(KERN_ERR, "Failed to allocate AT Req context");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "AT Req context");
- 		goto err;
- 	}
- 	/* AT DMA response context */
- 	if (alloc_dma_trm_ctx(ohci, &ohci->at_resp_context,
- 			      DMA_CTX_ASYNC_RESP, 1, AT_RESP_NUM_DESC,
- 			      OHCI1394_AsRspTrContextBase) < 0) {
--		PRINT_G(KERN_ERR, "Failed to allocate AT Resp context");
-+		PRINT_G(KERN_ERR, "Failed to allocate %s", "AT Resp context");
- 		goto err;
- 	}
- 	/* Start off with a soft reset, to clear everything to a sane
+ 		/*
+-		 * If all PHYs does not report the same gap count
+-		 * setting, we fall back to 63 which will force a gap
+-		 * count reconfiguration and a reset.
++		 * If PHYs report different gap counts, set an invalid count
++		 * which will force a gap count reconfiguration and a reset.
+ 		 */
+ 		if (SELF_ID_GAP_COUNT(q) != gap_count)
+-			gap_count = 63;
++			gap_count = 0;
+ 
+ 		update_hop_count(node);
+ 
 
 -- 
 Stefan Richter
