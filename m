@@ -1,36 +1,33 @@
-Message-ID: <47E80C86.80300@s5r6.in-berlin.de>
-Date: Mon, 24 Mar 2008 21:18:14 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH] firewire: unnecessary BM delay after generation rollover
+Date: Mon, 24 Mar 2008 16:11:35 -0400
+References: <tkrat.7cb6088b953ca5bd@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.7cb6088b953ca5bd@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Fwd: [Bug 10317] firewire: panic in ohci_cancel_packet
-References: <20080324190754.60DDC11D107@picon.linux-foundation.org>
-In-Reply-To: <20080324190754.60DDC11D107@picon.linux-foundation.org>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200803241611.35825.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
-For the list to know,
+On Monday 24 March 2008 03:56:40 pm Stefan Richter wrote:
+> Noticed by Jarod Wilson:  The bus manager work was unnecessarily delayed
+> each time the bus generation counter rolled over.
+>
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=10317
-...
-> hard to reproduce panic:
->  - plugged in two bus powered hubs into PC
->  - got panic in ohci_cancel_packet,
->    called by fw_flush_transactions,
->    called by fw_core_handle_bus_reset,
->    while or right after handle_ar_packet
+Much nicer than the crappy patch I had in mind (just adding another && 
+0xff). :)
 
-screenshot:
-http://bugzilla.kernel.org/attachment.cgi?id=15416
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-If you want to comment both on the list and in bugzilla, add Cc: 
-bugme-daemon@bugzilla.kernel.org and keep the [Bug ...] in the subject.
+
 -- 
-Stefan Richter
--=====-==--- --== ==---
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
