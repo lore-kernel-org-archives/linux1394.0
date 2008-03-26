@@ -1,53 +1,57 @@
-Message-ID: <47EA8535.3060207@s5r6.in-berlin.de>
-Date: Wed, 26 Mar 2008 18:17:41 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <27dd34e60803261017y20684fa2idf158d29184dc902@mail.gmail.com>
+Date: Wed, 26 Mar 2008 10:17:47 -0700
+From: "Dan Dennedy" <dan@dennedy.org>
+Sender: ddennedy@gmail.com
+Subject: Re: [PATCH] [libraw1394] Check for EINTR in loop_iterate
+In-Reply-To: <47EA5BA2.9020704@southpole.se>
 MIME-Version: 1.0
-Subject: Re: pointgrey dr2-hibw : "Error parsing configrom for node"
-References: <20080325160354.GA15991@frolo.macqel>
-	<47E92F78.4090509@s5r6.in-berlin.de>
-	<20080326110328.GA26775@frolo.macqel>
-In-Reply-To: <20080326110328.GA26775@frolo.macqel>
+References: <47EA5BA2.9020704@southpole.se>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Philippe De Muyter <phdm@localhost>
+To: Jonas Bonn <jonas@southpole.se>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Philippe De Muyter wrote:
-> For the real work however the new combination juju/libdc1394 does not seem
-> ready yet :(, as you can see in my other post.
+hmm
 
-No, it isn't.  That's mostly because problems only become apparent when
-more people start testing it.
+On Wed, Mar 26, 2008 at 7:20 AM, Jonas Bonn <jonas@southpole.se> wrote:
+> The following concerns libraw1394:
+>
+>  The function raw1394_loop_iterate should check for EINTR if the read
+>  primitive returns -1.  Failing to do so can cause things to get out of
+>  sync as the req.tag will be returned on a subsequent call, AFTER the
+>  memory it references has been recycled.
 
-The timestamp problem is already known from Coriander which is unable to
-display a frame rate if running on top of juju.  This is mentioned on
-wiki.linux1394.org/ToDo already.  (BTW, "me too" type of problem reports
-are valuable too because they give a picture of how widespread and maybe
-how urgent a problem is.)
+I am not yet denying it, but I am wondering why that problem has gone
+undetected for literally years. Did something change in kernel to
+allow this to happen? What kernel version(s) are you seeing this on?
 
-This page also has a link to bugzilla.kernel.org with a query of all
-currently logged bugs in the 1394 kernel drivers.  The bug summaries
-typically indicate whether a bug is for the new or the old drivers. This
-bug list is however surprisingly short --- not because we are so good at
-fixing bugs, but because several bugs of the old drivers are currently
-categorized as "won't fix" (see meta bug 10046), and because many of the
-currently open bugs of the new drivers are logged in bugzilla.redhat.com
-(maybe also at one other distributor bugzilla), but often not copied
-into bugzilla.kernel.org for various reasons.
+>  Error sequence example:
+>
+>  raw1394_read:
+>         declares raw1394_reqhandle "rh" locally
+>         raw1394_read_start is called, rh is stored in "tag"
+>  raw1394_loop_iterate:
+>         read is interrupted, e.g. by SIGCHLD
+>         returns
+>  raw1394_read:
+>         returns, thus freeing "rh"
 
-Anyway, as you or anyone else are encountering problems with the drivers
-and which are unlikely to be resolved on a short term, feel free to use
-the wiki or bugzilla to capture it.  The bugzilla is more a tool for bug
-fixers and to some degree for bug reporters, while the purpose of the
-wiki is more to give an overview of the state of affairs to end users
-and application developers and to provide some usage guidance.
-wiki.linux1394.org/JujuMigration also lists some caveats with the new
-drivers.
+Do you have a simple program that can reproduce the problem?
+
+>  On subsequent read, raw1394_loop_iterate will get the previous "rh" in
+>  req.tag; as this reqhandle is no longer valid, bad things may happen (I
+>  was seeing a segfault).
+>
+>  The attached patch rectifies this and works for me.
+
+One thing that worries me about the patch is the potential for a tight
+busy loop on repeated returns of EINTR. Do you agree that it is a
+valid concern?
+
 -- 
-Stefan Richter
--=====-==--- --== ==-=-
-http://arcgraph.de/sr/
++-DRD-+
 
 
 
