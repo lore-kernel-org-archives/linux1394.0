@@ -1,57 +1,46 @@
-Message-ID: <27dd34e60803261017y20684fa2idf158d29184dc902@mail.gmail.com>
-Date: Wed, 26 Mar 2008 10:17:47 -0700
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: [PATCH] [libraw1394] Check for EINTR in loop_iterate
-In-Reply-To: <47EA5BA2.9020704@southpole.se>
-MIME-Version: 1.0
-References: <47EA5BA2.9020704@southpole.se>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: [libdc] juju/capture_dequeue : f->frame.timestamp = 0;
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <20080326103529.GA26030@frolo.macqel>
+References: <20080326103529.GA26030@frolo.macqel>
+Date: Wed, 26 Mar 2008 12:20:20 -0400
+Message-Id: <1206548420.30211.12.camel@pisces.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonas Bonn <jonas@southpole.se>
+To: libdc1394-devel <libdc1394-devel@lists.sourceforge.net>
 Cc: linux1394-devel@lists.sourceforge.net
 
-hmm
+On Wed, 2008-03-26 at 11:35 +0100, Philippe De Muyter wrote:
+> My program relies on timestamps being correctly given for each frame,
+> and fails because libdc1394/dc1394/juju/capture.c:platform_capture_dequeue
+> currently has :
+> 
+> 	f->frame.timestamp = 0;
+> 
+> for each frame.
+> 
+> Will that be fixed or is there a big technical problem to give correct
+> timestamps with the juju stack ?
+> 
 
-On Wed, Mar 26, 2008 at 7:20 AM, Jonas Bonn <jonas@southpole.se> wrote:
-> The following concerns libraw1394:
->
->  The function raw1394_loop_iterate should check for EINTR if the read
->  primitive returns -1.  Failing to do so can cause things to get out of
->  sync as the req.tag will be returned on a subsequent call, AFTER the
->  memory it references has been recycled.
+It will be fixed eventually, but requires changes to both the kernel and
+libdc1394.  I've been meaning to get to this for a while but haven't
+quite got to it yet.
 
-I am not yet denying it, but I am wondering why that problem has gone
-undetected for literally years. Did something change in kernel to
-allow this to happen? What kernel version(s) are you seeing this on?
+It's not quite as simple as you might think since Juju handles
+everything at the packet-level instead of the frame level.  The basic
+idea is that we need to expose the bus timestamp portion of the packet
+headers to userspace.  Currently, we only expose the iso header.  Once
+that's patched in the kernel, we then correlate the bus timestamps with
+the clock timestamps (the same way Mac OS support does it).
 
->  Error sequence example:
->
->  raw1394_read:
->         declares raw1394_reqhandle "rh" locally
->         raw1394_read_start is called, rh is stored in "tag"
->  raw1394_loop_iterate:
->         read is interrupted, e.g. by SIGCHLD
->         returns
->  raw1394_read:
->         returns, thus freeing "rh"
+I'll write a proposal shortly to the linux1394-devel list on the change
+I am suggesting for the kernel.  It doesn't require the juju API to
+change, but requires only the semantics of the API to change.
 
-Do you have a simple program that can reproduce the problem?
+-David
 
->  On subsequent read, raw1394_loop_iterate will get the previous "rh" in
->  req.tag; as this reqhandle is no longer valid, bad things may happen (I
->  was seeing a segfault).
->
->  The attached patch rectifies this and works for me.
-
-One thing that worries me about the patch is the potential for a tight
-busy loop on repeated returns of EINTR. Do you agree that it is a
-valid concern?
-
--- 
-+-DRD-+
 
 
 
