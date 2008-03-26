@@ -1,88 +1,45 @@
-Date: Wed, 26 Mar 2008 17:53:46 -0400 (EDT)
-From: "Robert P. J. Day" <rpjday@crashcourse.ca>
-Subject: Re: [PATCH] IEEE1394: Replace deprecated kobject_set_name() with
-	kobject_rename().
-In-Reply-To: <alpine.LFD.1.00.0803260608260.4390@localhost.localdomain>
-Message-ID: <alpine.LFD.1.00.0803261753240.15088@localhost.localdomain>
-References: <alpine.LFD.1.00.0803260608260.4390@localhost.localdomain>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH] firewire: fw-ohci: plug dma memory leak in AR handler
+Date: Wed, 26 Mar 2008 17:37:30 -0400
+References: <200803251647.16227.jwilson@redhat.com>
+In-Reply-To: <200803251647.16227.jwilson@redhat.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Message-Id: <200803261737.30717.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Wed, 26 Mar 2008, Robert P. J. Day wrote:
+On Tuesday 25 March 2008 04:47:16 pm Jarod Wilson wrote:
+> There's a nasty memory leak in firewire-ohci's ar_context_tasklet(), in
+> that we're not freeing up some of the memory we use for each ar_buffer, due
+> to a moving pointer. The problem has been there for a while, but didn't
+> start to be noticed until we were doing a coherent allocation for the
+> ar_buffer -- meaning we have a smaller pool of memory to work with now, so
+> the problem crops up sooner. The manifestation of this comes after doing a
+> bunch of I/O to a firewire disk, which eventually stalls, and this starts
+> spewing to the console:
+>
+> PCI-DMA: Out of IOMMU space for 53248 bytes at device 0000:04:09.0
+>
+> The device there is one of my FireWire controllers trying to do I/O. The
+> host is a fairly new rev. opteron.
+>
+> Just need to make sure we're freeing the correct memory range is pass
+> through ar_context_tasklet to fix it. Probably something we ought to sneak
+> into 2.6.25 if its still doable...
 
->
-> Signed-off-by: Robert P. J. Day <rpjday@crashcourse.ca>
->
-> ---
->
->   AFAICT, this should be a simple replacement to use the newer
-> kobject_rename().
->
->   compile tested on x86.
->
->
->  drivers/ieee1394/dv1394.c    |    2 +-
->  drivers/ieee1394/raw1394.c   |    2 +-
->  drivers/ieee1394/video1394.c |    2 +-
->  3 files changed, 3 insertions(+), 3 deletions(-)
->
-> diff --git a/drivers/ieee1394/dv1394.c b/drivers/ieee1394/dv1394.c
-> index 6572211..0fdd498 100644
-> --- a/drivers/ieee1394/dv1394.c
-> +++ b/drivers/ieee1394/dv1394.c
-> @@ -2568,7 +2568,7 @@ static int __init dv1394_init_module(void)
->
->  	cdev_init(&dv1394_cdev, &dv1394_fops);
->  	dv1394_cdev.owner = THIS_MODULE;
-> -	kobject_set_name(&dv1394_cdev.kobj, "dv1394");
-> +	kobject_rename(&dv1394_cdev.kobj, "dv1394");
->  	ret = cdev_add(&dv1394_cdev, IEEE1394_DV1394_DEV, 16);
->  	if (ret) {
->  		printk(KERN_ERR "dv1394: unable to register character device\n");
-> diff --git a/drivers/ieee1394/raw1394.c b/drivers/ieee1394/raw1394.c
-> index 37e7e10..787b168 100644
-> --- a/drivers/ieee1394/raw1394.c
-> +++ b/drivers/ieee1394/raw1394.c
-> @@ -3004,7 +3004,7 @@ static int __init init_raw1394(void)
->
->  	cdev_init(&raw1394_cdev, &raw1394_fops);
->  	raw1394_cdev.owner = THIS_MODULE;
-> -	kobject_set_name(&raw1394_cdev.kobj, RAW1394_DEVICE_NAME);
-> +	kobject_rename(&raw1394_cdev.kobj, RAW1394_DEVICE_NAME);
->  	ret = cdev_add(&raw1394_cdev, IEEE1394_RAW1394_DEV, 1);
->  	if (ret) {
->  		HPSB_ERR("raw1394 failed to register minor device block");
-> diff --git a/drivers/ieee1394/video1394.c b/drivers/ieee1394/video1394.c
-> index bd28adf..8116dee 100644
-> --- a/drivers/ieee1394/video1394.c
-> +++ b/drivers/ieee1394/video1394.c
-> @@ -1504,7 +1504,7 @@ static int __init video1394_init_module (void)
->
->  	cdev_init(&video1394_cdev, &video1394_fops);
->  	video1394_cdev.owner = THIS_MODULE;
-> -	kobject_set_name(&video1394_cdev.kobj, VIDEO1394_DRIVER_NAME);
-> +	kobject_rename(&video1394_cdev.kobj, VIDEO1394_DRIVER_NAME);
->  	ret = cdev_add(&video1394_cdev, IEEE1394_VIDEO1394_DEV, 16);
->  	if (ret) {
->  		PRINT_G(KERN_ERR, "video1394: unable to get minor device block");
->
+So as it turns out, while this is indeed a leak that needs to be plugged, it 
+does NOT remedy the 'out of iommu space' issue, it just delays it a while 
+longer. Still working on tracing the root cause of the memory exhaustion.
 
-whoops, that patch might not be correct, best to just toss it for now,
-sorry.
 
-rday
---
-
-========================================================================
-Robert P. J. Day
-Linux Consulting, Training and Annoying Kernel Pedantry:
-    Have classroom, will lecture.
-
-http://crashcourse.ca                          Waterloo, Ontario, CANADA
-========================================================================
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
