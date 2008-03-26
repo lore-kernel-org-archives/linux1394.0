@@ -1,56 +1,49 @@
-Message-ID: <47EA8C4E.8090800@s5r6.in-berlin.de>
-Date: Wed, 26 Mar 2008 18:47:58 +0100
+Message-ID: <47EA8535.3060207@s5r6.in-berlin.de>
+Date: Wed, 26 Mar 2008 18:17:41 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: firecontrol/gscanbus and juju stack
-References: <20080326151015.GA11176@frolo.macqel>
-	<1206547929.30211.5.camel@pisces.mit.edu>
-In-Reply-To: <1206547929.30211.5.camel@pisces.mit.edu>
+Subject: Re: pointgrey dr2-hibw : "Error parsing configrom for node"
+References: <20080325160354.GA15991@frolo.macqel>
+	<47E92F78.4090509@s5r6.in-berlin.de>
+	<20080326110328.GA26775@frolo.macqel>
+In-Reply-To: <20080326110328.GA26775@frolo.macqel>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Philippe De Muyter <phdm@localhost>
-Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-> On Wed, 2008-03-26 at 16:10 +0100, Philippe De Muyter wrote:
->> I have tried to test my fw323-GOF800repeaters-pgrdragonfly2 setup
->> with the new stack.  From the kernel messages, that seems to work,
->> but I would like to have firecontrol and gscanbus working.
->> 
->> I have recompiled ilibraw1394, firecontrol and gscanbus on the computer
->> with the new stack compiled and running, but firecontrol and gscanbus
->> keep saying when started :
->> 
->> 	couldn't get handle: No such file or directory
->> 	This probably means that you don't have raw1394 support in the kernel
->> 	or that you haven't loaded the raw1394 module.
+Philippe De Muyter wrote:
+> For the real work however the new combination juju/libdc1394 does not seem
+> ready yet :(, as you can see in my other post.
 
-I agree with David and Jarod that it looks a lot like a libraw1394
-without juju backend is still in place.  Alas it has to be decided at
-compile time which backend to use, and we urgently need to fix
-libraw1394 to transparently switch to the required backend at runtime.
+No, it isn't.  That's mostly because problems only become apparent when
+more people start testing it.
 
->> Is it possible to have firecontrol and gscanbus working with the new stack
->> and how ?
+The timestamp problem is already known from Coriander which is unable to
+display a frame rate if running on top of juju.  This is mentioned on
+wiki.linux1394.org/ToDo already.  (BTW, "me too" type of problem reports
+are valuable too because they give a picture of how widespread and maybe
+how urgent a problem is.)
 
-Both work for me.  firecontrol a little bit better than gscanbus.
+This page also has a link to bugzilla.kernel.org with a query of all
+currently logged bugs in the 1394 kernel drivers.  The bug summaries
+typically indicate whether a bug is for the new or the old drivers. This
+bug list is however surprisingly short --- not because we are so good at
+fixing bugs, but because several bugs of the old drivers are currently
+categorized as "won't fix" (see meta bug 10046), and because many of the
+currently open bugs of the new drivers are logged in bugzilla.redhat.com
+(maybe also at one other distributor bugzilla), but often not copied
+into bugzilla.kernel.org for various reasons.
 
-A few problems which I experienced with gscanbus:
-  - has a tendency to become unresponsive at random points when trying
-    to do more than reading the config ROM of nodes
-  - shows the topology incorrectly on x86-64  (I still need to check
-    whether that's a bug in gscanbus or in the kernel.)
-  - is quick to crash on a bus reset i.e. topology change
-
-Nevertheless, gscanbus is quite handy despite its age and the troubles
-with the new drivers.
-
-Low-level tools like firecontrol and gscanbus (also firecontrol, as I
-recently noticed) are somewhat handicapped by the fact that the
-firewire-core ABI is higher-level than raw1394's ABI (i.e. focused on
-devices with active link layer, not bus and node oriented like raw1394).
-But the ABI's primary purpose are regular high-level protocol clients;
-low-level tools are 2nd class citizens.
+Anyway, as you or anyone else are encountering problems with the drivers
+and which are unlikely to be resolved on a short term, feel free to use
+the wiki or bugzilla to capture it.  The bugzilla is more a tool for bug
+fixers and to some degree for bug reporters, while the purpose of the
+wiki is more to give an overview of the state of affairs to end users
+and application developers and to provide some usage guidance.
+wiki.linux1394.org/JujuMigration also lists some caveats with the new
+drivers.
 -- 
 Stefan Richter
 -=====-==--- --== ==-=-
