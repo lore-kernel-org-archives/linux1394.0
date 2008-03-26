@@ -1,43 +1,47 @@
-Subject: Re: [libdc] juju/capture_dequeue : f->frame.timestamp = 0;
+Subject: Re: firecontrol/gscanbus and juju stack
 From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <20080326103529.GA26030@frolo.macqel>
-References: <20080326103529.GA26030@frolo.macqel>
-Date: Wed, 26 Mar 2008 12:20:20 -0400
-Message-Id: <1206548420.30211.12.camel@pisces.mit.edu>
+In-Reply-To: <20080326151015.GA11176@frolo.macqel>
+References: <20080326151015.GA11176@frolo.macqel>
+Date: Wed, 26 Mar 2008 12:12:09 -0400
+Message-Id: <1206547929.30211.5.camel@pisces.mit.edu>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: libdc1394-devel <libdc1394-devel@lists.sourceforge.net>
+To: Philippe De Muyter <phdm@localhost>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2008-03-26 at 11:35 +0100, Philippe De Muyter wrote:
-> My program relies on timestamps being correctly given for each frame,
-> and fails because libdc1394/dc1394/juju/capture.c:platform_capture_dequeue
-> currently has :
+On Wed, 2008-03-26 at 16:10 +0100, Philippe De Muyter wrote:
+> Hi everybody,
 > 
-> 	f->frame.timestamp = 0;
+> I have tried to test my fw323-GOF800repeaters-pgrdragonfly2 setup
+> with the new stack.  From the kernel messages, that seems to work,
+> but I would like to have firecontrol and gscanbus working.
 > 
-> for each frame.
+> I have recompiled ilibraw1394, firecontrol and gscanbus on the computer
+> with the new stack compiled and running, but firecontrol and gscanbus
+> keep saying when started :
 > 
-> Will that be fixed or is there a big technical problem to give correct
-> timestamps with the juju stack ?
+> 	couldn't get handle: No such file or directory
+> 	This probably means that you don't have raw1394 support in the kernel
+> 	or that you haven't loaded the raw1394 module.
+> 
+> Is it possible to have firecontrol and gscanbus working with the new stack
+> and how ?
 > 
 
-It will be fixed eventually, but requires changes to both the kernel and
-libdc1394.  I've been meaning to get to this for a while but haven't
-quite got to it yet.
+I assume you are not using Fedora and you are getting your libraw1394
+from the stable tarball.  If that's true, it won't work because
+libraw1394 does not yet ship with Juju support.  Scroll to the bottom of
+this page:
 
-It's not quite as simple as you might think since Juju handles
-everything at the packet-level instead of the frame level.  The basic
-idea is that we need to expose the bus timestamp portion of the packet
-headers to userspace.  Currently, we only expose the iso header.  Once
-that's patched in the kernel, we then correlate the bus timestamps with
-the clock timestamps (the same way Mac OS support does it).
+http://linux1394.org/JujuMigration
 
-I'll write a proposal shortly to the linux1394-devel list on the change
-I am suggesting for the kernel.  It doesn't require the juju API to
-change, but requires only the semantics of the API to change.
+for instructions on how to get the Juju version of libraw1394 from git.
+I assume that's still the recommended method -- the redhat folks on this
+list can comment on that.
+
+Also, Fedora ships with libraw1394 compiled against Juju.
 
 -David
 
