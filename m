@@ -1,64 +1,75 @@
-Date: Thu, 27 Mar 2008 01:24:50 -0400 (EDT)
-From: "Robert P. J. Day" <rpjday@crashcourse.ca>
-Subject: superfluous naming of kobjects?
-Message-ID: <alpine.LFD.1.00.0803270119090.28102@localhost.localdomain>
+Subject: [PATCH update] firewire: fw-ohci: plug dma memory leak in AR handler
+From: Jarod Wilson <jwilson@redhat.com>
+Date: Wed, 26 Mar 2008 23:09:33 -0400
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Message-Id: <200803262309.33705.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
+There's an ugly little memory leak in firewire-ohci's ar_context_tasklet(), where
+we're not freeing up some of the memory we use for each ar_buffer, due to a
+moving pointer. The problem has been there for a while, but didn't get noticed
+until after converting the AR routines over to use coherent DMA and I started
+running into I/O stall-outs with the following message output repeatedly to the
+console:
 
-  as a followup (and correction) to my earlier post, there are three
-source files in the drivers/ieee1394/ directory that invoke the
-routine kobject_set_name():
+PCI-DMA: Out of IOMMU space for 53248 bytes at device 0000:04:09.0
 
-$ grep kobject_set_name *
-dv1394.c:       kobject_set_name(&dv1394_cdev.kobj, "dv1394");
-raw1394.c:      kobject_set_name(&raw1394_cdev.kobj, RAW1394_DEVICE_NAME);
-video1394.c:    kobject_set_name(&video1394_cdev.kobj, VIDEO1394_DRIVER_NAME);
-$
+Plugging this leak is definitely necessary, but unfortunately, isn't the entire
+answer to my problem, it only increases the amount of I/O that I can do before
+hitting the problem. Still working on tracking down the root cause..
 
-  however, as i understand it from a recent email exchange with greg
-kh, there is no value to setting the name of a kobject unless you're
-adding it to the sysfs hierarchy, say with kobject_add().
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-  if we pick, as an example, dv1394.c:
+---
 
-...
-static int __init dv1394_init_module(void)
-{
-        int ret;
+ drivers/firewire/fw-ohci.c |    9 +++++----
+ 1 files changed, 5 insertions(+), 4 deletions(-)
 
-        printk(KERN_WARNING
-               "NOTE: The dv1394 driver is unsupported and may be removed in a "
-               "future Linux release. Use raw1394 instead.\n");
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index 8ff9059..e1d50f7 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -579,7 +579,8 @@ static void ar_context_tasklet(unsigned long data)
+ 
+ 	if (d->res_count == 0) {
+ 		size_t size, rest, offset;
+-		dma_addr_t buffer_bus;
++		dma_addr_t start_bus;
++		void *start;
+ 
+ 		/*
+ 		 * This descriptor is finished and we may have a
+@@ -588,9 +589,9 @@ static void ar_context_tasklet(unsigned long data)
+ 		 */
+ 
+ 		offset = offsetof(struct ar_buffer, data);
+-		buffer_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
++		start = buffer = ab;
++		start_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
+ 
+-		buffer = ab;
+ 		ab = ab->next;
+ 		d = &ab->descriptor;
+ 		size = buffer + PAGE_SIZE - ctx->pointer;
+@@ -605,7 +606,7 @@ static void ar_context_tasklet(unsigned long data)
+ 			buffer = handle_ar_packet(ctx, buffer);
+ 
+ 		dma_free_coherent(ohci->card.device, PAGE_SIZE,
+-				  buffer, buffer_bus);
++				  start, start_bus);
+ 		ar_context_add_page(ctx);
+ 	} else {
+ 		buffer = ctx->pointer;
 
-        cdev_init(&dv1394_cdev, &dv1394_fops);
-        dv1394_cdev.owner = THIS_MODULE;
-        kobject_set_name(&dv1394_cdev.kobj, "dv1394");
-        ret = cdev_add(&dv1394_cdev, IEEE1394_DV1394_DEV, 16);
-        if (ret) {
-                printk(KERN_ERR "dv1394: unable to register character device\n");
-                return ret;
-        }
-...
-
-  so, since this kobject is not being added to the sysfs tree, there
-appears to be no value in giving it a name via kobject_set_name().  is
-there some reason for the naming above (and in the other two source
-files)?
-
-rday
---
-
-========================================================================
-Robert P. J. Day
-Linux Consulting, Training and Annoying Kernel Pedantry:
-    Have classroom, will lecture.
-
-http://crashcourse.ca                          Waterloo, Ontario, CANADA
-========================================================================
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
