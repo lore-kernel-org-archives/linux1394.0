@@ -1,37 +1,64 @@
-Message-ID: <47EB5345.6080506@s5r6.in-berlin.de>
-Date: Thu, 27 Mar 2008 08:56:53 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Thu, 27 Mar 2008 01:24:50 -0400 (EDT)
+From: "Robert P. J. Day" <rpjday@crashcourse.ca>
+Subject: superfluous naming of kobjects?
+Message-ID: <alpine.LFD.1.00.0803270119090.28102@localhost.localdomain>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-ohci: plug dma memory leak in AR handler
-References: <200803251647.16227.jwilson@redhat.com>
-	<47E9F6BB.4010601@s5r6.in-berlin.de>
-	<tkrat.82d28d7bc55f2a9b@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.82d28d7bc55f2a9b@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> I wrote:
->> On the other hand, why do we free a page + allocate a page?
->> Why don't we re-initialize and re-add the old page?
-> 
-> Meanwhile I tried a simple modification to ar_context_add_page and its
-> callers which results in _add_page simply re-adding the old page. I must
-> do something fundamentally wrong though.
 
-Besides, the current code which reassembles packets that reach into the 
-next buffer is broken for packets whose total size approaches PAGE_SIZE. 
-(Remember, async packets can be sized 4kB + 1394 headers + OHCI 
-trailer.)  Reminds me of ohci1394 somehow.  :-(
+  as a followup (and correction) to my earlier post, there are three
+source files in the drivers/ieee1394/ directory that invoke the
+routine kobject_set_name():
 
-I will attempt to fix this for post 2.6.25, unless you aspire to do so.
--- 
-Stefan Richter
--=====-==--- --== ==-==
-http://arcgraph.de/sr/
+$ grep kobject_set_name *
+dv1394.c:       kobject_set_name(&dv1394_cdev.kobj, "dv1394");
+raw1394.c:      kobject_set_name(&raw1394_cdev.kobj, RAW1394_DEVICE_NAME);
+video1394.c:    kobject_set_name(&video1394_cdev.kobj, VIDEO1394_DRIVER_NAME);
+$
+
+  however, as i understand it from a recent email exchange with greg
+kh, there is no value to setting the name of a kobject unless you're
+adding it to the sysfs hierarchy, say with kobject_add().
+
+  if we pick, as an example, dv1394.c:
+
+...
+static int __init dv1394_init_module(void)
+{
+        int ret;
+
+        printk(KERN_WARNING
+               "NOTE: The dv1394 driver is unsupported and may be removed in a "
+               "future Linux release. Use raw1394 instead.\n");
+
+        cdev_init(&dv1394_cdev, &dv1394_fops);
+        dv1394_cdev.owner = THIS_MODULE;
+        kobject_set_name(&dv1394_cdev.kobj, "dv1394");
+        ret = cdev_add(&dv1394_cdev, IEEE1394_DV1394_DEV, 16);
+        if (ret) {
+                printk(KERN_ERR "dv1394: unable to register character device\n");
+                return ret;
+        }
+...
+
+  so, since this kobject is not being added to the sysfs tree, there
+appears to be no value in giving it a name via kobject_set_name().  is
+there some reason for the naming above (and in the other two source
+files)?
+
+rday
+--
+
+========================================================================
+Robert P. J. Day
+Linux Consulting, Training and Annoying Kernel Pedantry:
+    Have classroom, will lecture.
+
+http://crashcourse.ca                          Waterloo, Ontario, CANADA
+========================================================================
 
 
 
