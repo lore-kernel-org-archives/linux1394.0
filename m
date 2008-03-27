@@ -1,100 +1,49 @@
-Date: Thu, 27 Mar 2008 21:37:25 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] FireWire update
-In-Reply-To: <tkrat.2374baeb26921d92@s5r6.in-berlin.de>
-Message-ID: <tkrat.85f36e56e03746e3@s5r6.in-berlin.de>
-References: <tkrat.459cc31de75e4149@s5r6.in-berlin.de>
-	<tkrat.68585c2b7aee00eb@s5r6.in-berlin.de>
-	<tkrat.14d846ed63cc91c2@s5r6.in-berlin.de>
-	<tkrat.948f418ebe464164@s5r6.in-berlin.de>
-	<tkrat.b05a30e97b4f9820@s5r6.in-berlin.de>
-	<tkrat.2374baeb26921d92@s5r6.in-berlin.de>
+Date: Thu, 27 Mar 2008 19:28:55 +0100
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: firecontrol/gscanbus and juju stack
+Message-ID: <20080327182855.GB24284@frolo.macqel>
+References: <20080326151015.GA11176@frolo.macqel>
+	<1206547929.30211.5.camel@pisces.mit.edu>
+	<47EA8C4E.8090800@s5r6.in-berlin.de>
+	<20080327091613.GA31500@frolo.macqel>
+	<47EB842B.1070100@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <47EB842B.1070100@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the for-linus branch at
+Hi Stephan, Jarod and David,
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+On Thu, Mar 27, 2008 at 12:25:31PM +0100, Stefan Richter wrote:
+> Philippe De Muyter wrote:
+> > 	configure.ac:11: error: possibly undefined macro: AC_PROG_LIBTOOL
+> > 	      If this token and others are legitimate, please use m4_pattern_allow.
+> > 	      See the Autoconf documentation.
+> > 	autoreconf: /usr/bin/autoconf failed with exit status: 1
+> > 	configure: error: cannot find install-sh or install.sh in "." "./.." "./../.."
+> > 
+> > Is the autoconf version in opensuse-10.3 (autoconf-2.61-47) already too
+> > old for libraw1394 ?
+> 
+> Others may know something about it.  (I'm clueless about userspace.)
+> Perhaps you need another package.  automake?
 
-to receive the following update for the firewire subsystem.
+Good guess.  Actually the libtool package was missing.  But I discovered
+it only while trying :
+	rpmbuild --rebuild libraw1394-1.3.0-3.fc8.src.rpm
+	...
+	error: Failed build dependencies:
+        libtool is needed by libraw1394-1.3.0-3.i586
 
- drivers/firewire/fw-ohci.c |    9 +++++----
- 1 files changed, 5 insertions(+), 4 deletions(-)
+This message I understand, not like the one above.
 
-Jarod Wilson (1):
-      firewire: fw-ohci: plug dma memory leak in AR handler
+I have not yet tested my new libraw1394.  I will report later.
 
-
-commit 6b84236d37ef602d1e4f52b27162c20394e83359
-Author: Jarod Wilson <jwilson@redhat.com>
-Date:   Tue Mar 25 16:47:16 2008 -0400
-
-    firewire: fw-ohci: plug dma memory leak in AR handler
-    
-    There's an ugly little memory leak in firewire-ohci's
-    ar_context_tasklet(), where we're not freeing up some of the memory we
-    use for each ar_buffer, due to a moving pointer. The problem has been
-    there for a while, but didn't get noticed until after converting the AR
-    routines over to use coherent DMA and I started running into I/O stall-
-    outs with the following message output repeatedly to the console:
-    
-    PCI-DMA: Out of IOMMU space for 53248 bytes at device 0000:04:09.0
-    
-    Plugging this leak is definitely necessary, but unfortunately, isn't the
-    entire answer to my problem, it only increases the amount of I/O that I
-    can do before hitting the problem. Still working on tracking down the
-    root cause..
-    
-    Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 996d61f..ca6d51e 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -401,7 +401,8 @@ static void ar_context_tasklet(unsigned long data)
- 
- 	if (d->res_count == 0) {
- 		size_t size, rest, offset;
--		dma_addr_t buffer_bus;
-+		dma_addr_t start_bus;
-+		void *start;
- 
- 		/*
- 		 * This descriptor is finished and we may have a
-@@ -410,9 +411,9 @@ static void ar_context_tasklet(unsigned long data)
- 		 */
- 
- 		offset = offsetof(struct ar_buffer, data);
--		buffer_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
-+		start = buffer = ab;
-+		start_bus = le32_to_cpu(ab->descriptor.data_address) - offset;
- 
--		buffer = ab;
- 		ab = ab->next;
- 		d = &ab->descriptor;
- 		size = buffer + PAGE_SIZE - ctx->pointer;
-@@ -427,7 +428,7 @@ static void ar_context_tasklet(unsigned long data)
- 			buffer = handle_ar_packet(ctx, buffer);
- 
- 		dma_free_coherent(ohci->card.device, PAGE_SIZE,
--				  buffer, buffer_bus);
-+				  start, start_bus);
- 		ar_context_add_page(ctx);
- 	} else {
- 		buffer = ctx->pointer;
-
-Thanks,
--- 
-Stefan Richter
--=====-==--- --== ==-==
-http://arcgraph.de/sr/
-
+Philippe
 
 
 
