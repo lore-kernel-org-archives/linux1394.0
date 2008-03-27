@@ -1,28 +1,30 @@
-Message-ID: <27dd34e60803271546y13fde49bxd6a290c1f5ca0adf@mail.gmail.com>
-Date: Thu, 27 Mar 2008 15:46:35 -0700
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: [PATCH] [libraw1394] Check for EINTR in loop_iterate
-In-Reply-To: <47EBB57E.6000900@southpole.se>
+Date: Thu, 27 Mar 2008 23:33:45 +0100
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: firecontrol/gscanbus and juju stack
+Message-ID: <20080327223345.GA28363@frolo.macqel>
+References: <20080326151015.GA11176@frolo.macqel>
+	<1206547929.30211.5.camel@pisces.mit.edu>
+	<47EA8C4E.8090800@s5r6.in-berlin.de>
+	<20080327091613.GA31500@frolo.macqel>
+	<47EB842B.1070100@s5r6.in-berlin.de>
+	<20080327182855.GB24284@frolo.macqel>
 MIME-Version: 1.0
-References: <47EA5BA2.9020704@southpole.se>
-	<27dd34e60803261017y20684fa2idf158d29184dc902@mail.gmail.com>
-	<1206559863.11034.6.camel@aries.csail.mit.edu>
-	<47EBB57E.6000900@southpole.se>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <20080327182855.GB24284@frolo.macqel>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonas Bonn <jonas@southpole.se>
-Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 27, 2008 at 7:55 AM, Jonas Bonn <jonas@southpole.se> wrote:
->  Hope this is motivation enough to see why the patch is important.
+On Thu, Mar 27, 2008 at 07:28:55PM +0100, I wrote:
+> I have not yet tested my new libraw1394.  I will report later.
 
-Thanks for the explanation, guys, applied to SVN.
+Ok, now with libtool installed, I have compiled libraw1394 with
+juju support, and the basic functionalities of firecontrol
+and gscanbus work with the new stack.
 
--- 
-+-DRD-+
+Philippe
 
 
 
