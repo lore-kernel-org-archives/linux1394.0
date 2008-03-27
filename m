@@ -1,49 +1,95 @@
-Date: Thu, 27 Mar 2008 19:28:55 +0100
-From: Philippe De Muyter <phdm@localhost>
-Subject: Re: firecontrol/gscanbus and juju stack
-Message-ID: <20080327182855.GB24284@frolo.macqel>
-References: <20080326151015.GA11176@frolo.macqel>
-	<1206547929.30211.5.camel@pisces.mit.edu>
-	<47EA8C4E.8090800@s5r6.in-berlin.de>
-	<20080327091613.GA31500@frolo.macqel>
-	<47EB842B.1070100@s5r6.in-berlin.de>
+Message-ID: <47EBBC21.1010309@s5r6.in-berlin.de>
+Date: Thu, 27 Mar 2008 16:24:17 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <47EB842B.1070100@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: firecontrol/gscanbus and juju stack
+References: <20080326151015.GA11176@frolo.macqel>	<20080327091613.GA31500@frolo.macqel>	<47EB842B.1070100@s5r6.in-berlin.de>
+	<200803271014.26489.jwilson@redhat.com>
+In-Reply-To: <200803271014.26489.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Philippe De Muyter <phdm@localhost>, Dan Dennedy <dan@dennedy.org>
 
-Hi Stephan, Jarod and David,
+(Adding Cc: Dan)
 
-On Thu, Mar 27, 2008 at 12:25:31PM +0100, Stefan Richter wrote:
-> Philippe De Muyter wrote:
-> > 	configure.ac:11: error: possibly undefined macro: AC_PROG_LIBTOOL
-> > 	      If this token and others are legitimate, please use m4_pattern_allow.
-> > 	      See the Autoconf documentation.
-> > 	autoreconf: /usr/bin/autoconf failed with exit status: 1
-> > 	configure: error: cannot find install-sh or install.sh in "." "./.." "./../.."
-> > 
-> > Is the autoconf version in opensuse-10.3 (autoconf-2.61-47) already too
-> > old for libraw1394 ?
+Jarod Wilson wrote:
+> On Thursday 27 March 2008 07:25:31 am Stefan Richter wrote:
+>> (Perhaps I should have stopped working on bugs at some point and worked
+>> on mainline libraw1394 juju support instead, with an eventual official
+>> release...)
 > 
-> Others may know something about it.  (I'm clueless about userspace.)
-> Perhaps you need another package.  automake?
+> I might be able to work on it soonish myself. Any thoughts on how best to 
+> tackle the problem?
 
-Good guess.  Actually the libtool package was missing.  But I discovered
-it only while trying :
-	rpmbuild --rebuild libraw1394-1.3.0-3.fc8.src.rpm
-	...
-	error: Failed build dependencies:
-        libtool is needed by libraw1394-1.3.0-3.i586
+This is my current opinion:
 
-This message I understand, not like the one above.
+  - Putting the current juju backend into libraw1394 and release it this
+    way (similar how the libdc1394 folks did it) would be a possible
+    step.  However, this compile-time decision between the stacks is
+    crap.  It's so crappy that we should rather do it right before
+    wrapping it up as an actual release of that code.
 
-I have not yet tested my new libraw1394.  I will report later.
+  - So, preferably in the first or (if those who do it decide so) in a
+    later release of the juju support code, libraw1394 needs to be able
+    to switch at runtime to the proper ABI.
 
-Philippe
+  - I suggest that the ability to support raw1394 or fw-core or both is
+    not a build option.  Short of patching the sources, the library
+    should only be built to support _both_ stacks.  Users should be
+    able to combine a recent binary package of libraw1394 with any
+    binary package of the kernel, regardless for which stack(s) the
+    latter is configured.
+
+  - It's reasonable to assume that the user does not switch the driver
+    stack during the runtime of his application program.
+
+  - How to detect which stack is active?  If only raw1394 and its lower
+    level companions are running, /dev/raw1394 exists, /dev/fw* don't.
+    If only fw-core and -ohci are running, /dev/fw* exist but
+    /dev/raw1394 doesn't.
+
+  - Do we want to cover the case that modules of both stacks are loaded?
+    This may quickly happen if both stacks are installed and not all
+    modules of one of the stacks are blacklisted.  The case that fw-core
+    is running but fw-ohci is not (or is at least not bound to the
+    controller(s)) is easy to detect:  Then only /dev/raw1394 exists but
+    /dev/fw* don't.
+    The other way around is also not too difficult to detect:  /dev/fw*
+    exist (and /dev/raw1394 exists too but won't present you any host
+    port).
+
+  - Silly border case:  Both stacks are present but no actual host is
+    there (e.g. CardBus controller card was ejected).  Then /dev/fw*
+    don't exist, but /dev/raw1394 does, but doesn't give any host port.
+    Let's ignore this case.
+
+  - Even sillier border case:  A program opened a /dev/fw* and keeps it
+    open long after the respective device went away.  User switches
+    stacks.  The left-over /dev/fw* is stale while /dev/raw1394 becomes
+    functional.  (Well, currently most libraw1394 clients seem to crash
+    if the devices go away...)
+    Let's ignore this case either.
+
+So it looks like raw1394_new_handle() and raw1394_new_handle_on_port()
+should first check if any /dev/fw* exists.  If yes, keep working with
+the juju backend.  If no, proceed to work with the linux1394 backend.
+
+I haven't looked at how the current juju backend deals with /dev/fw*
+coming and going due to hotplugs.  I hear that the inotify facility is
+used.  This hotplug business may or may not influence how the initial
+detection of the used stack is going to be implemented.
+
+To use the proper backend in all other subsequent calls, either do a
+simple if/else everywhere based on a flag in the client context, or set
+up a bundle of function pointers in the client context.  Since nobody
+plans on supporting more backends than those two, the if/else solution
+seems more appropriate.
+-- 
+Stefan Richter
+-=====-==--- --== ==-==
+http://arcgraph.de/sr/
 
 
 
