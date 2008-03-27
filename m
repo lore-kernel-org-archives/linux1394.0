@@ -1,30 +1,86 @@
-Date: Thu, 27 Mar 2008 23:33:45 +0100
-From: Philippe De Muyter <phdm@localhost>
-Subject: Re: firecontrol/gscanbus and juju stack
-Message-ID: <20080327223345.GA28363@frolo.macqel>
-References: <20080326151015.GA11176@frolo.macqel>
-	<1206547929.30211.5.camel@pisces.mit.edu>
-	<47EA8C4E.8090800@s5r6.in-berlin.de>
-	<20080327091613.GA31500@frolo.macqel>
-	<47EB842B.1070100@s5r6.in-berlin.de>
-	<20080327182855.GB24284@frolo.macqel>
+Message-ID: <47EC2007.7060505@s5r6.in-berlin.de>
+Date: Thu, 27 Mar 2008 23:30:31 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <20080327182855.GB24284@frolo.macqel>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH] firewire: fw-ohci: retry setting HCControl registers
+	due to	slow SClk init
+References: <200803271758.54579.jwilson@redhat.com>
+In-Reply-To: <200803271758.54579.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, Mar 27, 2008 at 07:28:55PM +0100, I wrote:
-> I have not yet tested my new libraw1394.  I will report later.
+Jarod Wilson wrote:
+> I've now witnessed multiple occasions where one of my controllers (a very
+> poorly working JMicron PCIe card) fails to get its registers properly set
+> up in ohci_enable(), apparently due to an occasionally very slow to
+> initiate SClk.
+[...]
+> --- a/drivers/firewire/fw-ohci.c
+> +++ b/drivers/firewire/fw-ohci.c
+> @@ -1390,6 +1390,8 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t length)
+>  {
+>  	struct fw_ohci *ohci = fw_ohci(card);
+>  	struct pci_dev *dev = to_pci_dev(card->device);
+> +	u32 reg = 0;
+> +	int attempts = 0;
 
-Ok, now with libtool installed, I have compiled libraw1394 with
-juju support, and the basic functionalities of firecontrol
-and gscanbus work with the new stack.
+for (reg = 0, attempts = 0; ...; attempts++) {
+	...
+}
 
-Philippe
+is a handy language construct for loops of this kind. :-)
+
+>  	if (software_reset(ohci)) {
+>  		fw_error("Failed to reset ohci card.\n");
+> @@ -1401,16 +1403,26 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t 
+> length)
+>  	 * most of the registers.  In fact, on some cards (ALI M5251),
+>  	 * accessing registers in the SClk domain without LPS enabled
+>  	 * will lock up the machine.  Wait 50msec to make sure we have
+> -	 * full link enabled.
+> +	 * full link enabled.  However, with some cards (well, at least
+> +	 * a JMicron PCIe card), we have to try again sometimes.
+>  	 */
+>  	reg_write(ohci, OHCI1394_HCControlSet,
+>  		  OHCI1394_HCControl_LPS |
+>  		  OHCI1394_HCControl_postedWriteEnable);
+>  	flush_writes(ohci);
+> -	msleep(50);
+>  
+> -	reg_write(ohci, OHCI1394_HCControlClear,
+> -		  OHCI1394_HCControl_noByteSwapData);
+> +	while (!reg && attempts < 3) {
+> +		msleep(50);
+> +		reg_write(ohci, OHCI1394_HCControlClear,
+> +			  OHCI1394_HCControl_noByteSwapData);
+> +		reg = reg_read(ohci, OHCI1394_HCControlSet);
+> +		attempts++;
+> +	}
+
+Instead of !reg (or reg == 0), we may rather want to test for !(reg & 
+(OHCI1394_HCControl_LPS | OHCI1394_HCControl_postedWriteEnable)) or just 
+OHCI1394_HCControl_LPS or something like that.  OHCI 1.1. table 5-12 
+says that the hardware reset value of several of the bits can be 1.
+
+Why is noByteSwapData being cleared in the loop rather than after or before?
+
+> +
+> +	if (!reg) {
+> +		fw_error("Failed to set HCControl register!\n");
+> +		return -EIO;
+> +	}
+>  
+>  	reg_write(ohci, OHCI1394_LinkControlSet,
+>  		  OHCI1394_LinkControl_rcvSelfID |
+> 
+
+-- 
+Stefan Richter
+-=====-==--- --== ==-==
+http://arcgraph.de/sr/
 
 
 
