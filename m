@@ -1,84 +1,78 @@
 From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH update 2] firewire: fw-ohci: make sure HCControl register
+Subject: Re: [PATCH update] firewire: fw-ohci: make sure HCControl register
 	LPS bit is set
-Date: Fri, 28 Mar 2008 10:02:50 -0400
+Date: Fri, 28 Mar 2008 09:51:28 -0400
 References: <200803271758.54579.jwilson@redhat.com>
 	<200803272352.28900.jwilson@redhat.com>
-In-Reply-To: <200803272352.28900.jwilson@redhat.com>
+	<47ECB1F4.80306@s5r6.in-berlin.de>
+In-Reply-To: <47ECB1F4.80306@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803281002.50083.jwilson@redhat.com>
+Message-Id: <200803280951.28821.jwilson@redhat.com>
 Content-Type: text/plain;
   charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I've now witnessed multiple occasions where one of my controllers (a very
-poorly working JMicron PCIe card) fails to get its registers properly set
-up in ohci_enable(), apparently due to an occasionally very slow to
-initiate SClk. The easy fix for this problem is to add a tiny while loop
-to try again a time or three after initially enabling LPS before we
-move on (or give up).
+On Friday 28 March 2008 04:53:08 am Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > Of course, the card still isn't fully functional yet, but this gets it at
+> > least one tiny step closer...
+>
+> What kind of problems remain?
 
-Of course, the card still isn't fully functional yet, but this gets it at
-least one tiny step closer...
+Still seeing the card fail to fire the callback for the phy config packet send 
+near the end of fw_card_bm_work(), and the card behaves differently in 3 
+different systems:
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+1) core 2 duo workstation: endless bus resets upon plugging a device in until 
+phy config sending added a wait_for_completion, but still regularly hangs at 
+that stage. This is the box where I've primarily been working with this card, 
+and where I've seen the failed register writes.
 
-Update: clean up logic a bit per discussion w/Stefan Richter
+2) dual-core opteron workstation: no bus reset problems, and plugging in an 
+spb2 device results in its config rom trying to be read, but ultimately fails 
+with either a 17 or 18 return value (can't recall exactly).
 
-Update 2: don't bother with checking postedWriteEnable and rename reg to
-          lps, since that's all we're checking.
-	  Drop extraneous bitwise and in lps status check.
+3) dual xeon workstation: card failed to initialize entirely.
 
----
+I haven't tried the card out in boxes 2 or 3 in a week or so, not sure if this 
+change would have a positive effect on either of those situations...
 
- drivers/firewire/fw-ohci.c |   17 +++++++++++++++--
- 1 files changed, 15 insertions(+), 2 deletions(-)
+[...]
+> s/reg/lps/
 
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index e1d50f7..1570783 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -1390,6 +1390,8 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t length)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	struct pci_dev *dev = to_pci_dev(card->device);
-+	u32 lps;
-+	int i;
- 
- 	if (software_reset(ohci)) {
- 		fw_error("Failed to reset ohci card.\n");
-@@ -1401,13 +1403,24 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t 
-length)
- 	 * most of the registers.  In fact, on some cards (ALI M5251),
- 	 * accessing registers in the SClk domain without LPS enabled
- 	 * will lock up the machine.  Wait 50msec to make sure we have
--	 * full link enabled.
-+	 * full link enabled.  However, with some cards (well, at least
-+	 * a JMicron PCIe card), we have to try again sometimes.
- 	 */
- 	reg_write(ohci, OHCI1394_HCControlSet,
- 		  OHCI1394_HCControl_LPS |
- 		  OHCI1394_HCControl_postedWriteEnable);
- 	flush_writes(ohci);
--	msleep(50);
-+
-+	for (lps = 0, i = 0; !lps && i < 3; i++) {
-+		msleep(50);
-+		lps = reg_read(ohci, OHCI1394_HCControlSet) &
-+			       OHCI1394_HCControl_LPS;
-+	}
-+
-+	if (!lps) {
-+		fw_error("Failed to set Link Power Status\n");
-+		return -EIO;
-+	}
- 
- 	reg_write(ohci, OHCI1394_HCControlClear,
- 		  OHCI1394_HCControl_noByteSwapData);
+Yeah, good call, especially if we don't really need to look at 
+postedWriteEnable. Wasn't sure we did, seemed LPS was definitely the more 
+important one.
 
+> > +		fw_error("Failed to set Link Power Status!\n");
+>
+> Can we do without the exclamation mark?  :-)
+
+Fine by me, I'm not attached to it.
+
+> > +		return -EIO;
+> > +	} else if (!(reg & OHCI1394_HCControl_postedWriteEnable)) {
+> > +		fw_error("Failed to enable posted writes!\n");
+> > +		return -EIO;
+> > +	}
+>
+> I think we don't need the postedWriteEnable test.  IMO it's more of the
+> kind which we should only add if we get to know of a card which actually
+> fails to enable posted writes.
+
+Sounds good to me. Another update coming in a sec.
+
+> (Posted writes are merely an 
+> optimization for usual devices; only PL3507 have been seen to get stuck
+> if sbp2's status FIFO isn't posted writes enabled.  Did you BTW know
+> that the number in PL3507's name denotes the number of methods to crash
+> this chip?)
+
+Hahahahahahahaha! :D
 
 -- 
 Jarod Wilson
