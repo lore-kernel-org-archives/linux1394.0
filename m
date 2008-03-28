@@ -1,35 +1,37 @@
-Message-ID: <47ED4169.4000504@s5r6.in-berlin.de>
-Date: Fri, 28 Mar 2008 20:05:13 +0100
+Message-ID: <47ED3E98.2090809@s5r6.in-berlin.de>
+Date: Fri, 28 Mar 2008 19:53:12 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] firewire: fw-ohci: retry setting HCControl registers
 	due to slow SClk init
 References: <200803271758.54579.jwilson@redhat.com>
+	<200803272314.57945.jwilson@redhat.com>
+	<200803272329.29863.jwilson@redhat.com>
 	<200803272342.02708.jwilson@redhat.com>
 	<47ECB419.6050108@s5r6.in-berlin.de>
-	<200803281015.24557.jwilson@redhat.com>
-In-Reply-To: <200803281015.24557.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <47ECB419.6050108@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> On Friday 28 March 2008 05:02:17 am Stefan Richter wrote:
->> The only thing that's not clear to me is whether IntEvent.regAccessFail
->> can be checked immediately after the respective register access.  I
->> would hope so.
-> 
-> That was my assumption/hope as well. If not, it would seem to be a lot less 
-> useful.
+I wrote:
+> Good that you pointed out the SCLK and regAccessFail issue.  Note that
+> OHCI says that SCLK may even become inactive sometimes after it was
+> initially enabled.  I shall check all accesses of the registers listed
+> in OHCI 1.1 chapter 4 WRT how difficult a regAccessFail check might be
+> to implement for them.
 
-I should worry less and read more carefully.  "When a register access 
-fails, this bit shall be set before the next register access."
+Side note:
+OHCI 1.0 has a different and much easier to handle clause:
 
-(PS, just thinking out loud:  Before we can use it, we need to enable it 
-in IntMask.  We cannot access IntMask nor IntEvent while LPS == 0 
-though, according to OHCI 1.0.)
+"When HCControl.LPS is 0, the only accessible registers are Version, 
+VendorID, HCControl, GUID_ROM, GUIDHi and GUIDLo.  Access to all other 
+registers is undeﬁned until HCControl.LPS is set to 1."
+
+I.e. here it is not the receiving of SCLK but merely LPS == 1 which 
+makes those register accesses possible.  So, if we get it right for OHCI 
+1.1, we should also have OHCI 1.0 covered.
 -- 
 Stefan Richter
 -=====-==--- --== ===--
