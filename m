@@ -1,67 +1,38 @@
-Message-ID: <47EE0F14.2070408@s5r6.in-berlin.de>
-Date: Sat, 29 Mar 2008 10:42:44 +0100
+Message-ID: <47ED4169.4000504@s5r6.in-berlin.de>
+Date: Fri, 28 Mar 2008 20:05:13 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 4172] video camera not recognized in 2.6; works in 2.4
-References: <20080329092448.129AE11D108@picon.linux-foundation.org>
-In-Reply-To: <20080329092448.129AE11D108@picon.linux-foundation.org>
+Subject: Re: [PATCH] firewire: fw-ohci: retry setting HCControl registers
+	due to slow SClk init
+References: <200803271758.54579.jwilson@redhat.com>
+	<200803272342.02708.jwilson@redhat.com>
+	<47ECB419.6050108@s5r6.in-berlin.de>
+	<200803281015.24557.jwilson@redhat.com>
+In-Reply-To: <200803281015.24557.jwilson@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: piergiorgio.sartor@nexgo.de
-Cc: linux1394-devel@lists.sourceforge.net, bugme-daemon@bugzilla.kernel.org
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-(Cc'ing linux1394-devel)
+Jarod Wilson wrote:
+> On Friday 28 March 2008 05:02:17 am Stefan Richter wrote:
+>> The only thing that's not clear to me is whether IntEvent.regAccessFail
+>> can be checked immediately after the respective register access.  I
+>> would hope so.
+> 
+> That was my assumption/hope as well. If not, it would seem to be a lot less 
+> useful.
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=4172
-> 
-> ------- Comment #40 from piergiorgio.sartor@nexgo.de  2008-03-29 02:24 -------
-> (In reply to comment #39)
->> please check with one of the following kernels (whichever is easiest for you to
->> install) whether the "node ID not valid" problem persists:
->>   - http://koji.fedoraproject.org/packages/kernel/2.6.24.4/63.fc8/
-> 
-> I went for this one.
-> We are talking about the OHCI 1.0 machine, I guess.
+I should worry less and read more carefully.  "When a register access 
+fails, this bit shall be set before the next register access."
 
-I.e. TSB12LV23
-
-> For the camera, after removing firewire-ohci and
-> re-inserting it, I see the following:
-> 
-> ACPI: PCI Interrupt 0000:02:09.0[A] -> GSI 21 (level, low) -> IRQ 16
-> firewire_ohci: Added fw-ohci device 0000:02:09.0, OHCI version 1.0
-> firewire_core: created device fw0: GUID 08002856000008da, S400
-> firewire_ohci: node ID not valid, new bus reset in progress
-> firewire_core: phy config: card 1, new root=ffc1, gap_count=5
-> firewire_ohci: node ID not valid, new bus reset in progress
-> firewire_core: giving up on config ROM for node id ffc0 (returned 17)
-> 
-> No file creation in /sys/, that is only fw0 is there.
-> 
-> With the SBP2:
-> 
-> ACPI: PCI Interrupt 0000:02:09.0[A] -> GSI 21 (level, low) -> IRQ 16
-> firewire_ohci: Added fw-ohci device 0000:02:09.0, OHCI version 1.0
-> firewire_core: created device fw0: GUID 08002856000008da, S400
-> firewire_ohci: node ID not valid, new bus reset in progress
-> 
-> and it stays here, without going any further.
-> 
-> No file in /sys/, except fw0.
-> 
-> Hope this helps,
-
-Please also provide kernel messages from the following:
-
-# echo -1 > /sys/module/firewire_ohci/parameters/debug
-
-Then plug in the camera, then the disk (only one at a time).
-Thanks,
+(PS, just thinking out loud:  Before we can use it, we need to enable it 
+in IntMask.  We cannot access IntMask nor IntEvent while LPS == 0 
+though, according to OHCI 1.0.)
 -- 
 Stefan Richter
--=====-==--- --== ===-=
+-=====-==--- --== ===--
 http://arcgraph.de/sr/
 
 
