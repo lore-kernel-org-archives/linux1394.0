@@ -1,82 +1,57 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH update] firewire: fw-ohci: make sure HCControl register
-	LPS bit is set
-Date: Fri, 28 Mar 2008 09:51:28 -0400
-References: <200803271758.54579.jwilson@redhat.com>
-	<200803272352.28900.jwilson@redhat.com>
-	<47ECB1F4.80306@s5r6.in-berlin.de>
-In-Reply-To: <47ECB1F4.80306@s5r6.in-berlin.de>
+Message-ID: <47ECB419.6050108@s5r6.in-berlin.de>
+Date: Fri, 28 Mar 2008 10:02:17 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200803280951.28821.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [PATCH] firewire: fw-ohci: retry setting HCControl registers
+	due to slow SClk init
+References: <200803271758.54579.jwilson@redhat.com>
+	<200803272314.57945.jwilson@redhat.com>
+	<200803272329.29863.jwilson@redhat.com>
+	<200803272342.02708.jwilson@redhat.com>
+In-Reply-To: <200803272342.02708.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Jarod Wilson <jwilson@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Friday 28 March 2008 04:53:08 am Stefan Richter wrote:
-> Jarod Wilson wrote:
-> > Of course, the card still isn't fully functional yet, but this gets it at
-> > least one tiny step closer...
->
-> What kind of problems remain?
+Jarod Wilson wrote:
+> LPS=1 doesn't guarantee SClk has started. 
+> Looks like the best way to see if SClk is up and running is to try read a 
+> register in the SClk domain and check the value of IntEvent.regAccessFail 
+> (assuming I'm reading section 4 of the ohci 1.1 spec correctly), but that's 
+> exactly what causes the ALI chipset to lock up. Oops. So I guess the 50msec 
+> delay has to stay for now.
 
-Still seeing the card fail to fire the callback for the phy config packet send 
-near the end of fw_card_bm_work(), and the card behaves differently in 3 
-different systems:
+Good that you pointed out the SCLK and regAccessFail issue.  Note that
+OHCI says that SCLK may even become inactive sometimes after it was
+initially enabled.  I shall check all accesses of the registers listed
+in OHCI 1.1 chapter 4 WRT how difficult a regAccessFail check might be
+to implement for them.
 
-1) core 2 duo workstation: endless bus resets upon plugging a device in until 
-phy config sending added a wait_for_completion, but still regularly hangs at 
-that stage. This is the box where I've primarily been working with this card, 
-and where I've seen the failed register writes.
+This should be doable for all accesses in nonatomic contexts (i.e.
+occasions where the accessor may sleep).  And in atomic contexts, we may
+want to resort to busy-waiting for a short while if the success of the
+register access is more critical than CPU time.
 
-2) dual-core opteron workstation: no bus reset problems, and plugging in an 
-spb2 device results in its config rom trying to be read, but ultimately fails 
-with either a 17 or 18 return value (can't recall exactly).
+The only thing that's not clear to me is whether IntEvent.regAccessFail
+can be checked immediately after the respective register access.  I
+would hope so.
 
-3) dual xeon workstation: card failed to initialize entirely.
+>>>  	 * most of the registers.  In fact, on some cards (ALI M5251),
+>>>  	 * accessing registers in the SClk domain without LPS enabled
+>>>  	 * will lock up the machine.  Wait 50msec to make sure we have
 
-I haven't tried the card out in boxes 2 or 3 in a week or so, not sure if this 
-change would have a positive effect on either of those situations...
+Now I wonder whether these lock-ups were caused merely by the access of
+those registers, or by the incorrect assumption that these accesses
+always succeed and subsequent kernel bugs in driver code which depends
+on their success.
 
-[...]
-> s/reg/lps/
-
-Yeah, good call, especially if we don't really need to look at 
-postedWriteEnable. Wasn't sure we did, seemed LPS was definitely the more 
-important one.
-
-> > +		fw_error("Failed to set Link Power Status!\n");
->
-> Can we do without the exclamation mark?  :-)
-
-Fine by me, I'm not attached to it.
-
-> > +		return -EIO;
-> > +	} else if (!(reg & OHCI1394_HCControl_postedWriteEnable)) {
-> > +		fw_error("Failed to enable posted writes!\n");
-> > +		return -EIO;
-> > +	}
->
-> I think we don't need the postedWriteEnable test.  IMO it's more of the
-> kind which we should only add if we get to know of a card which actually
-> fails to enable posted writes.
-
-Sounds good to me. Another update coming in a sec.
-
-> (Posted writes are merely an 
-> optimization for usual devices; only PL3507 have been seen to get stuck
-> if sbp2's status FIFO isn't posted writes enabled.  Did you BTW know
-> that the number in PL3507's name denotes the number of methods to crash
-> this chip?)
-
-Hahahahahahahaha! :D
-
+Does anybody know of a sure way to get an ALi M5251 based card?
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- --== ===--
+http://arcgraph.de/sr/
 
 
 
