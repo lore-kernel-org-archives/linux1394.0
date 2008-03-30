@@ -1,74 +1,148 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
-Date: Sun, 30 Mar 2008 21:06:41 -0400
-References: <20080321153952.GA26354@deprecation.cyrius.com>
-	<20080330161339.GC28821@deprecation.cyrius.com>
-	<47EFD09D.3020906@s5r6.in-berlin.de>
-In-Reply-To: <47EFD09D.3020906@s5r6.in-berlin.de>
+Date: Mon, 31 Mar 2008 02:22:11 +0300
+From: Adrian Bunk <bunk@kernel.org>
+Subject: [2.6 patch] drivers/firewire/: cleanups
+Message-ID: <20080330232210.GN28445@cs181133002.pp.htv.fi>
 MIME-Version: 1.0
-Message-Id: <200803302106.42624.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, Martin Michlmayr <tbm@cyrius.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, "H. Peter Anvin" <hpa@zytor.com>, Thomas Gleixner <tglx@linutronix.de>, Ingo Molnar <mingo@redhat.com>
+To: krh@redhat.com, stefanr@s5r6.in-berlin.de
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sunday 30 March 2008 01:40:45 pm Stefan Richter wrote:
-> Martin Michlmayr wrote:
-> > * Stefan Richter <stefanr@s5r6.in-berlin.de> [2008-03-30 13:11]:
-> >> Martin, please check whether the same happens if you disable
-> >> firewire-ohci in the kernel config (or blacklist it in the modprobe
-> >> config) and use the ohci1394 driver instead.
-> >
-> > Yes, I get essentially the same message with the ohci1394 driver:
-> >
-> > [  895.455783] irq 19: nobody cared (try booting with the "irqpoll"
-> > option) [  895.455783] Pid: 0, comm: swapper Not tainted 2.6.25-rc7-amd64
-> > #1 [  895.455783]
-> > [  895.455783] Call Trace:
-> > [  895.455783]  <IRQ>  [<ffffffff88078155>]
-> > :ohci1394:ohci_irq_handler+0x4b/0x76e [  895.455783] 
-> > [<ffffffff8026c883>] __report_bad_irq+0x30/0x72
-> > [  895.455783]  [<ffffffff8026cac2>] note_interrupt+0x1fd/0x23f
-> > [  895.455783]  [<ffffffff8026d34f>] handle_fasteoi_irq+0xa5/0xc8
-> > [  895.455783]  [<ffffffff8020f53c>] do_IRQ+0x6d/0xd9
-> > [  895.455783]  [<ffffffff8020c46d>] ret_from_intr+0x0/0x19
-> > [  895.455783]  <EOI>  [<ffffffff803a25a4>] menu_reflect+0x0/0x75
-> > [  895.455783]  [<ffffffff8800642b>]
-> > :processor:acpi_idle_enter_simple+0x18d/0x1fe [  895.455783] 
-> > [<ffffffff803a1b2b>] cpuidle_idle_call+0x7a/0xb3 [  895.455783] 
-> > [<ffffffff803a1ab1>] cpuidle_idle_call+0x0/0xb3
-> > [  895.455783]  [<ffffffff8020b06c>] cpu_idle+0xa9/0xd3
-> > [  895.455783]
-> > [  895.455783] handlers:
-> > [  895.455783] [<ffffffff8807810a>] (ohci_irq_handler+0x0/0x76e
-> > [ohci1394]) [  895.455783] Disabling IRQ #19
-> >
-> > dmesg is attached.
->
-> Thanks.
->
-> I tend to believe it is a problem to be addressed in the x86 platform
-> support, not a driver problem.
->
-> I Cc'd some random x86 folk...  To rehash the issue:
->
->    - Controller: Ricoh Co Ltd R5C832 IEEE 1394 Controller (rev 04)
->      Board: PM965/GM965/GL960 based
->      The R5C832 is known to work with ohci1394 according to
->      http://hardware4linux.info/component/14348/ and other reports.
+This patch contains the following cleanups:
+- #if 0 the following unused structs:
+  - fw-transaction.c:fw_low_memory_region
+  - fw-transaction.c:fw_private_region
+  - fw-transaction.c:fw_csr_region
+  - fw-transaction.c:fw_unit_space_region
+- remove the following unused EXPORT_SYMBOL's:
+  - fw-card.c:fw_core_add_descriptor
+  - fw-card.c:fw_core_remove_descriptor
+  - fw-iso.c:fw_iso_context_create
+  - fw-iso.c:fw_iso_context_destroy
+  - fw-iso.c:fw_iso_context_start
+  - fw-iso.c:fw_iso_context_queue
+  - fw-iso.c:fw_iso_context_stop
 
-Its also known to work with the juju firewire stack -- that's the controller 
-in my own laptop, as well as a few other folks here in the office, all 
-running the new stack.
+Signed-off-by: Adrian Bunk <bunk@kernel.org>
 
+---
 
+ drivers/firewire/fw-card.c        |    2 --
+ drivers/firewire/fw-iso.c         |    5 -----
+ drivers/firewire/fw-transaction.c |   13 ++++++-------
+ drivers/firewire/fw-transaction.h |    4 ----
+ 4 files changed, 6 insertions(+), 18 deletions(-)
 
--- 
-Jarod Wilson
-jwilson@redhat.com
+eca91bbaec5f84c1845b3a125e8edffff39abedb diff --git a/drivers/firewire/fw-card.c b/drivers/firewire/fw-card.c
+index a034627..927014a 100644
+--- a/drivers/firewire/fw-card.c
++++ b/drivers/firewire/fw-card.c
+@@ -167,7 +167,6 @@ fw_core_add_descriptor(struct fw_descriptor *desc)
+ 
+ 	return 0;
+ }
+-EXPORT_SYMBOL(fw_core_add_descriptor);
+ 
+ void
+ fw_core_remove_descriptor(struct fw_descriptor *desc)
+@@ -182,7 +181,6 @@ fw_core_remove_descriptor(struct fw_descriptor *desc)
+ 
+ 	mutex_unlock(&card_mutex);
+ }
+-EXPORT_SYMBOL(fw_core_remove_descriptor);
+ 
+ static const char gap_count_table[] = {
+ 	63, 5, 7, 8, 10, 13, 16, 18, 21, 24, 26, 29, 32, 35, 37, 40
+diff --git a/drivers/firewire/fw-iso.c b/drivers/firewire/fw-iso.c
+index 2b640e9..bcbe794 100644
+--- a/drivers/firewire/fw-iso.c
++++ b/drivers/firewire/fw-iso.c
+@@ -126,7 +126,6 @@ fw_iso_context_create(struct fw_card *card, int type,
+ 
+ 	return ctx;
+ }
+-EXPORT_SYMBOL(fw_iso_context_create);
+ 
+ void fw_iso_context_destroy(struct fw_iso_context *ctx)
+ {
+@@ -134,14 +133,12 @@ void fw_iso_context_destroy(struct fw_iso_context *ctx)
+ 
+ 	card->driver->free_iso_context(ctx);
+ }
+-EXPORT_SYMBOL(fw_iso_context_destroy);
+ 
+ int
+ fw_iso_context_start(struct fw_iso_context *ctx, int cycle, int sync, int tags)
+ {
+ 	return ctx->card->driver->start_iso(ctx, cycle, sync, tags);
+ }
+-EXPORT_SYMBOL(fw_iso_context_start);
+ 
+ int
+ fw_iso_context_queue(struct fw_iso_context *ctx,
+@@ -153,11 +150,9 @@ fw_iso_context_queue(struct fw_iso_context *ctx,
+ 
+ 	return card->driver->queue_iso(ctx, packet, buffer, payload);
+ }
+-EXPORT_SYMBOL(fw_iso_context_queue);
+ 
+ int
+ fw_iso_context_stop(struct fw_iso_context *ctx)
+ {
+ 	return ctx->card->driver->stop_iso(ctx);
+ }
+-EXPORT_SYMBOL(fw_iso_context_stop);
+diff --git a/drivers/firewire/fw-transaction.c b/drivers/firewire/fw-transaction.c
+index e6f1bda..e94ad43 100644
+--- a/drivers/firewire/fw-transaction.c
++++ b/drivers/firewire/fw-transaction.c
+@@ -389,21 +389,20 @@ lookup_enclosing_address_handler(struct list_head *list,
+ static DEFINE_SPINLOCK(address_handler_lock);
+ static LIST_HEAD(address_handler_list);
+ 
+-const struct fw_address_region fw_low_memory_region =
+-	{ .start = 0x000000000000ULL, .end = 0x000100000000ULL,  };
+ const struct fw_address_region fw_high_memory_region =
+ 	{ .start = 0x000100000000ULL, .end = 0xffffe0000000ULL,  };
++EXPORT_SYMBOL(fw_high_memory_region);
++
++#if 0
++const struct fw_address_region fw_low_memory_region =
++	{ .start = 0x000000000000ULL, .end = 0x000100000000ULL,  };
+ const struct fw_address_region fw_private_region =
+ 	{ .start = 0xffffe0000000ULL, .end = 0xfffff0000000ULL,  };
+ const struct fw_address_region fw_csr_region =
+ 	{ .start = 0xfffff0000000ULL, .end = 0xfffff0000800ULL,  };
+ const struct fw_address_region fw_unit_space_region =
+ 	{ .start = 0xfffff0000900ULL, .end = 0x1000000000000ULL, };
+-EXPORT_SYMBOL(fw_low_memory_region);
+-EXPORT_SYMBOL(fw_high_memory_region);
+-EXPORT_SYMBOL(fw_private_region);
+-EXPORT_SYMBOL(fw_csr_region);
+-EXPORT_SYMBOL(fw_unit_space_region);
++#endif  /*  0  */
+ 
+ /**
+  * Allocate a range of addresses in the node space of the OHCI
+diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
+index a43bb22..1b1dc38 100644
+--- a/drivers/firewire/fw-transaction.h
++++ b/drivers/firewire/fw-transaction.h
+@@ -201,11 +201,7 @@ struct fw_address_region {
+ 	u64 end;
+ };
+ 
+-extern const struct fw_address_region fw_low_memory_region;
+ extern const struct fw_address_region fw_high_memory_region;
+-extern const struct fw_address_region fw_private_region;
+-extern const struct fw_address_region fw_csr_region;
+-extern const struct fw_address_region fw_unit_space_region;
+ 
+ int fw_core_add_address_handler(struct fw_address_handler *handler,
+ 				const struct fw_address_region *region);
+
 
 
 
