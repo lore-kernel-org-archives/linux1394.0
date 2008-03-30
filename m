@@ -1,69 +1,77 @@
-Message-ID: <47EFB02B.4010606@s5r6.in-berlin.de>
-Date: Sun, 30 Mar 2008 17:22:19 +0200
+Message-ID: <47EF757F.9080501@s5r6.in-berlin.de>
+Date: Sun, 30 Mar 2008 13:11:59 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Race between fw_send_request and fw_flush_transactions?
-References: <200803080239.20048.jwilson@redhat.com>	
-	<47D2A309.1080105@s5r6.in-berlin.de>	
-	<1204995621.15471.13.camel@pisces.mit.edu>	
-	<47D2D4B0.60906@s5r6.in-berlin.de>
-	<1205002497.15471.25.camel@pisces.mit.edu>
-In-Reply-To: <1205002497.15471.25.camel@pisces.mit.edu>
+Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
+References: <20080321153952.GA26354@deprecation.cyrius.com>
+	<47E3E2CF.5070408@s5r6.in-berlin.de>
+In-Reply-To: <47E3E2CF.5070408@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Martin Michlmayr <tbm@cyrius.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-David Moore wrote on 2008-03-08:
-> On Sat, 2008-03-08 at 19:02 +0100, Stefan Richter wrote:
->> David Moore wrote:
->>> In addition, it would be very nice to set a different value for the
->>> timer per-transaction, set by user-space.  In some cases, you know you
->>> are going to send a request that will take a long time for a response.
->> I'm under the impression that you have some actual, specific use cases 
->> in mind.  Doesn't writing into the local node's SPLIT_TIMEOUT register 
->> solve these use cases?
+I wrote on 2008-03-21:
+> Martin Michlmayr wrote:
+>> I just got the following in dmesg a few minutes after booting my
+>> notebook which was idle at the time this occurred.  This was with
+>> 2.6.25-rc6 but I've seen the same with 2.6.22 (see the attached
+>> dmesg from 2.6.22).
 >>
-> 
-> The case I'm thinking of are some IIDC cameras where issuing the "reset"
-> command often takes 3-4 seconds before we get the response since the
-> hardware is slow.
-> 
-> Since it's only a single command, it would be really handy if only that
-> transaction had a different timeout.  Playing with SPLIT_TIMEOUT seems
-> like a bad idea since if multiple applications started playing with that
-> on the same host, you would get unexpected results.  And the user might
-> not have permission to modify the local node.
-
-Note to self:
-  1. Finish implementation of the fw-core transaction layer.
-     We shall cancel transactions based on the request transmit timestamp
-     rather than by a randomly firing timer.
-  2. Add an API extension for David's feature request.  Using an extra
-     timeout per transaction will be trivial after step 1.
-
->>> I would also argue that there should be a separate error code other than
->>> RCODE_CANCELLED for a split transaction timeout, just so there is no
->>> ambiguity about what happened.
->> RCODE_CANCELLED only happens when (the fw-core believes that) no 
->> response came in before split transaction timeout, or if an outbound 
->> response packet wasn't sent before timeout (as per OHCI 1.1 clause 
->> 7.1.5.3.3; it seems to me that the stack doesn't use this feature).
+>> irq 19: nobody cared (try booting with the "irqpoll" option)
+>> Pid: 0, comm: swapper Not tainted 2.6.25-rc6-amd64 #1
 >>
+>> Call Trace:
+>>  <IRQ>  [<ffffffff80271c0b>] __report_bad_irq+0x38/0x7c
+>>  [<ffffffff80271e51>] note_interrupt+0x202/0x249
+>>  [<ffffffff8027274e>] handle_fasteoi_irq+0xab/0xd0
+>>  [<ffffffff8020f82c>] do_IRQ+0x6e/0xda
+>>  [<ffffffff8020c65d>] ret_from_intr+0x0/0x19
+>>  <EOI>  [<ffffffff80221831>] ? native_irq_enable+0x6/0x7
+>>  [<ffffffff88006330>] ? :processor:acpi_idle_enter_bm+0x2ab/0x325
+>>  [<ffffffff803b5ef3>] ? menu_select+0x70/0x99
+>>  [<ffffffff803b52e1>] ? cpuidle_idle_call+0x77/0xa6
+>>  [<ffffffff803b526a>] ? cpuidle_idle_call+0x0/0xa6
+>>  [<ffffffff8020b187>] ? cpu_idle+0xb1/0xdb
+>>  [<ffffffff8042ea16>] ? rest_init+0x5a/0x5c
+>>
+>> handlers:
+>> [<ffffffff8806f0f5>] (irq_handler+0x0/0x207 [firewire_ohci])
+>> Disabling IRQ #19
+> ...
+>> 02:06.1 FireWire (IEEE 1394): Ricoh Co Ltd R5C832 IEEE 1394 Controller 
+>> (rev 04)
+> ...
 > 
-> Okay, fair enough.  I had thought there was an ioctl for "cancel
-> transaction" which would result in RCODE_CANCELLED but I guess there's
-> not.  Should there be?
+> According to your 2.6.22 dmesg, this happens a while after the firewire 
+> subsystem seemingly successfully initialized the controller.  Could you 
+> please post "dmesg | grep firewire" from 2.6.25-rc6 though?
 
-I don't think anybody would need this.  The send_request ioctl returns 
-immediately, and you get a response event later.  The application 
-program or library can decide on its own how to deal with responses 
-which arrive late during (but still within) the SPLIT_TIMEOUT window.
+[According to Martin's answer on 2008-03-22, the initialization of 
+firewire-ohci also succeeds without noticeable problem under 2.6.25-rc6.]
 
-(Responses which arrive after timeout won't make it through to the 
-userspace client; the client will instead get the synthesized response 
-event with RCODE_CANCELLED.)
+> The __report_bad_irq() and "Disabling IRQ #..." can only have happened 
+> because this condition in fw-ohci.c::irq_handler()
+> 
+>     event = reg_read(ohci, OHCI1394_IntEventClear);
+> 
+>     if (!event || !~event)
+>         return IRQ_NONE;
+> 
+> happened a lot of times.  This means either
+>   - Some MMIO reads return bogus values (all zero or all ones in a
+>     bitfield which should be sparsely populated in a proper interrupt
+>     event),
+> or
+>   - the interrupt was misrouted by the kernel's IRQ infrastructure was
+>     unable to detect the misrouting, AFAIU.
+
+Martin, please check whether the same happens if you disable 
+firewire-ohci in the kernel config (or blacklist it in the modprobe 
+config) and use the ohci1394 driver instead.
+
+Thanks, and sorry for replying so late,
 -- 
 Stefan Richter
 -=====-==--- --== ====-
