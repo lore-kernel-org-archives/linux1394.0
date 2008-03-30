@@ -1,77 +1,77 @@
-Message-ID: <47EF757F.9080501@s5r6.in-berlin.de>
-Date: Sun, 30 Mar 2008 13:11:59 +0200
+Message-ID: <47EF6C77.6000602@s5r6.in-berlin.de>
+Date: Sun, 30 Mar 2008 12:33:27 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
-References: <20080321153952.GA26354@deprecation.cyrius.com>
-	<47E3E2CF.5070408@s5r6.in-berlin.de>
-In-Reply-To: <47E3E2CF.5070408@s5r6.in-berlin.de>
+Subject: Re: iso transmit cycle skip patch
+References: <47E18163.1080200@joow.be> <47E780CF.9040609@s5r6.in-berlin.de>
+	<47E79878.7060206@joow.be>
+In-Reply-To: <47E79878.7060206@joow.be>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Martin Michlmayr <tbm@cyrius.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-I wrote on 2008-03-21:
-> Martin Michlmayr wrote:
->> I just got the following in dmesg a few minutes after booting my
->> notebook which was idle at the time this occurred.  This was with
->> 2.6.25-rc6 but I've seen the same with 2.6.22 (see the attached
->> dmesg from 2.6.22).
->>
->> irq 19: nobody cared (try booting with the "irqpoll" option)
->> Pid: 0, comm: swapper Not tainted 2.6.25-rc6-amd64 #1
->>
->> Call Trace:
->>  <IRQ>  [<ffffffff80271c0b>] __report_bad_irq+0x38/0x7c
->>  [<ffffffff80271e51>] note_interrupt+0x202/0x249
->>  [<ffffffff8027274e>] handle_fasteoi_irq+0xab/0xd0
->>  [<ffffffff8020f82c>] do_IRQ+0x6e/0xda
->>  [<ffffffff8020c65d>] ret_from_intr+0x0/0x19
->>  <EOI>  [<ffffffff80221831>] ? native_irq_enable+0x6/0x7
->>  [<ffffffff88006330>] ? :processor:acpi_idle_enter_bm+0x2ab/0x325
->>  [<ffffffff803b5ef3>] ? menu_select+0x70/0x99
->>  [<ffffffff803b52e1>] ? cpuidle_idle_call+0x77/0xa6
->>  [<ffffffff803b526a>] ? cpuidle_idle_call+0x0/0xa6
->>  [<ffffffff8020b187>] ? cpu_idle+0xb1/0xdb
->>  [<ffffffff8042ea16>] ? rest_init+0x5a/0x5c
->>
->> handlers:
->> [<ffffffff8806f0f5>] (irq_handler+0x0/0x207 [firewire_ohci])
->> Disabling IRQ #19
-> ...
->> 02:06.1 FireWire (IEEE 1394): Ricoh Co Ltd R5C832 IEEE 1394 Controller 
->> (rev 04)
-> ...
+(Adding Cc: linux1394-user for additional feedback.  See 
+http://thread.gmane.org/gmane.linux.kernel.firewire.devel/11850 for 
+Pieter's original posting.)
+
+Pieter Palmers wrote:
+> Stefan Richter wrote:
+>> Pieter Palmers wrote:
+>>> As it seems, some host controllers have issues that can cause them to 
+>>> skip cycles now and then when using large packets. I suspect that this 
+>>> is due to DMA not succeeding in time. If the transmit fifo can't 
+>>> contain more than one packet (big packets), the DMA should provide a 
+>>> new packet each cycle (125us). I am under the impression that my 
+>>> current PCI express test system can't guarantee this.
+>>>
+>>> In any case, the attached patch tries to provide a workaround as follows:
+>>> The DMA program descriptors are modified such that when an error 
+>>> occurs, the DMA engine retries the descriptor the next cycle instead 
+>>> of stalling. This way no data is lost. The side effect of this is that 
+>>> packets are sent with one cycle delay. This however might not be that 
+>>> much of a problem for certain protocols (e.g. AM824). If they use 
+>>> padding packets for e.g. rate matching they can drop one of those to 
+>>> resync the streams.
+>> 
+>> What about other protocols?  DV export for example?  How would AV/C tape 
+>> decks, TV sets etc. react if they are confronted with such a delay?
 > 
-> According to your 2.6.22 dmesg, this happens a while after the firewire 
-> subsystem seemingly successfully initialized the controller.  Could you 
-> please post "dmesg | grep firewire" from 2.6.25-rc6 though?
-
-[According to Martin's answer on 2008-03-22, the initialization of 
-firewire-ohci also succeeds without noticeable problem under 2.6.25-rc6.]
-
-> The __report_bad_irq() and "Disabling IRQ #..." can only have happened 
-> because this condition in fw-ohci.c::irq_handler()
+> AFAIK all IEC61883 protocols have the notion of data block counter, and 
+> can detect whether a packet has been dropped by checking that counter. 
+> The SYT timestamps that are used in these protocols should also be 
+> unaffected as long as the number of packets skipped is < 15, since the 
+> SYT's are absolute timestamps, not related to the actual cycle number.
 > 
->     event = reg_read(ohci, OHCI1394_IntEventClear);
+>> In general, isochronous protocols are based on the assumption that data 
+>> is either delivered when it is due, or dropped.  I presume that _some_ 
+>> isochronous protocols have a stricter notion of when something is due 
+>> than others.
 > 
->     if (!event || !~event)
->         return IRQ_NONE;
+> I don't really know about that... I can't really tell what the 
+> assumptions are. As I understand the iso protocols they should implement 
+> their quality of service on top of an unreliable transport layer. And as 
+> I stated above, as far as I know the IEC ones do.
 > 
-> happened a lot of times.  This means either
->   - Some MMIO reads return bogus values (all zero or all ones in a
->     bitfield which should be sparsely populated in a proper interrupt
->     event),
-> or
->   - the interrupt was misrouted by the kernel's IRQ infrastructure was
->     unable to detect the misrouting, AFAIU.
+>> I believe we could make this delayed delivery behaviour quite easily an 
+>> option.  At least everything in the kernel could be adjusted to do this 
+>> only optionally.
+[But libraw1394 and all programs which wanted to use this feature would 
+have to be extended.]
 
-Martin, please check whether the same happens if you disable 
-firewire-ohci in the kernel config (or blacklist it in the modprobe 
-config) and use the ohci1394 driver instead.
+So, everyone,
 
-Thanks, and sorry for replying so late,
+since Pieter's patch accommodates the IEC 61883 family of protocols, 
+shall we simply add this as posted by Pieter, i.e. non-optional?
+
+Is anyone of you transmitting other isochronous protocols over raw1394 
+for which this deferred transmission after FIFO underflow would not be 
+desirable?  (Note, this change does not affect video1394 or dv1394, nor 
+reception over raw1394.)
+
+I will take prolonged silence as a "please commit the patch, we all like 
+it a lot".  :-)
 -- 
 Stefan Richter
 -=====-==--- --== ====-
