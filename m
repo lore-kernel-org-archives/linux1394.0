@@ -1,34 +1,43 @@
-Date: Mon, 31 Mar 2008 12:17:40 +0200 (CEST)
-From: Thomas Gleixner <tglx@linutronix.de>
-Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
-In-Reply-To: <20080331095729.GI28821@deprecation.cyrius.com>
-Message-ID: <alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
-References: <20080321153952.GA26354@deprecation.cyrius.com>
-	<47E3E2CF.5070408@s5r6.in-berlin.de>
-	<47EF757F.9080501@s5r6.in-berlin.de>
-	<20080330161339.GC28821@deprecation.cyrius.com>
-	<47EFD09D.3020906@s5r6.in-berlin.de>
-	<alpine.LFD.1.10.0803302201110.3219@apollo.tec.linutronix.de>
-	<20080331095729.GI28821@deprecation.cyrius.com>
+Message-ID: <47F0A4FD.7040502@s5r6.in-berlin.de>
+Date: Mon, 31 Mar 2008 10:46:53 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Subject: Re: [GIT PULL] FireWire update
+References: <tkrat.459cc31de75e4149@s5r6.in-berlin.de>
+	<tkrat.68585c2b7aee00eb@s5r6.in-berlin.de>
+	<tkrat.14d846ed63cc91c2@s5r6.in-berlin.de>
+	<tkrat.948f418ebe464164@s5r6.in-berlin.de>
+	<tkrat.b05a30e97b4f9820@s5r6.in-berlin.de>
+	<tkrat.2374baeb26921d92@s5r6.in-berlin.de>
+	<tkrat.85f36e56e03746e3@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.85f36e56e03746e3@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Martin Michlmayr <tbm@cyrius.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "H. Peter Anvin" <hpa@zytor.com>, Ingo Molnar <mingo@redhat.com>
+To: Linus Torvalds <torvalds@linux-foundation.org>
+Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Mon, 31 Mar 2008, Martin Michlmayr wrote:
-
-> * Thomas Gleixner <tglx@linutronix.de> [2008-03-30 22:10]:
-> > Can we please have a full boot log (dmesg) and the output of /proc/interrupts and "lspci -vvv"
+I wrote:
+> Linus, please pull from the for-linus branch at
 > 
-> I've attached all of that information.
+>     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+> 
+> to receive the following update for the firewire subsystem.
+> 
+>  drivers/firewire/fw-ohci.c |    9 +++++----
+>  1 files changed, 5 insertions(+), 4 deletions(-)
+> 
+> Jarod Wilson (1):
+>       firewire: fw-ohci: plug dma memory leak in AR handler
 
-Do you have CONFIG_NET_POLL_CONTROLLER enabled in your .config ? If
-yes, can you please disable it and check whether the problem persists ?
+Ping.
 
-Thanks,
-	tglx
+This stops firewire-ohci from feeding random arguments to 
+dma_free_coherent().
+-- 
+Stefan Richter
+-=====-==--- --== =====
+http://arcgraph.de/sr/
 
 
 
