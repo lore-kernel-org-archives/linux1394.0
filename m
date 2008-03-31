@@ -1,36 +1,32 @@
-Message-ID: <47F14435.3010801@monom.org>
-Date: Mon, 31 Mar 2008 22:06:13 +0200
-From: Daniel Wagner <wagi@monom.org>
+Message-ID: <47F10D4D.9040101@s5r6.in-berlin.de>
+Date: Mon, 31 Mar 2008 18:11:57 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: iso transmit cycle skip patch
-References: <47E18163.1080200@joow.be>
-	<47E780CF.9040609@s5r6.in-berlin.de>	<47E79878.7060206@joow.be>
-	<47EF6C77.6000602@s5r6.in-berlin.de>
-In-Reply-To: <47EF6C77.6000602@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: Spam at www.linux1394.org and wiki.linux1394.org
+References: <200803311436.m2VEaGxv018550@mail.pdinc.us>
+	<47F10A93.9080307@s5r6.in-berlin.de>
+In-Reply-To: <47F10A93.9080307@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: Jason Pyeron <jpyeron@pdinc.us>
+Cc: linux1394-devel@lists.sourceforge.net, 'Dan Dennedy' <dan@dennedy.org>, 'Ben Collins' <ben.collins@ubuntu.com>
 
-> Is anyone of you transmitting other isochronous protocols over raw1394 
-> for which this deferred transmission after FIFO underflow would not be 
-> desirable?  (Note, this change does not affect video1394 or dv1394, nor 
-> reception over raw1394.)
+I wrote:
+> What would be effective is content filtering and/or moderation.
 
->>>From my experience with the IEC 61883 protocol it isn't a good idea to 
-drop data. Of course, I can only speak for the BeBoB based products.
-They don't have any way to handle a dropped packet. 
+PS:  That is, "effective" in terms of amount of spam blocked.  In terms
+of the time spent by those involved (moderators, contributors, admin),
+moderation would be rather uneconomic.
 
-If a packet is missing you hear silence. I agree with Pieter, this patch just
-changes the behavior in case of an transmit 'error'. So there shouldn't be
-any regressions at least for all BeBoB based products. I suspect the same
-applies to MOTU devices.
-
-daniel
-
-
-
+A very economic alternative are classic non-wiki webpages because there
+is actually not much of community activity going on.  (Take it as a good
+sign:  The drivers and library are so mature that we don't need a lot of
+wiki-type activity...)
+-- 
+Stefan Richter
+-=====-==--- --== =====
+http://arcgraph.de/sr/
 
 
 
