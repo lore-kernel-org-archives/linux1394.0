@@ -1,45 +1,74 @@
-Message-ID: <47F09EB1.7010601@s5r6.in-berlin.de>
-Date: Mon, 31 Mar 2008 10:20:01 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
+Date: Sun, 30 Mar 2008 21:06:41 -0400
+References: <20080321153952.GA26354@deprecation.cyrius.com>
+	<20080330161339.GC28821@deprecation.cyrius.com>
+	<47EFD09D.3020906@s5r6.in-berlin.de>
+In-Reply-To: <47EFD09D.3020906@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Race between fw_send_request and fw_flush_transactions?
-References: <200803080239.20048.jwilson@redhat.com>
-	<47D2C1C9.3090302@s5r6.in-berlin.de>
-	<47D4482F.5020008@s5r6.in-berlin.de>
-In-Reply-To: <47D4482F.5020008@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200803302106.42624.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org, Martin Michlmayr <tbm@cyrius.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, "H. Peter Anvin" <hpa@zytor.com>, Thomas Gleixner <tglx@linutronix.de>, Ingo Molnar <mingo@redhat.com>
 
-I wrote on 2008-03-09:
->> I found a hardware combination here which is "giving up on config rom" 
->> all the time when I plug a certain bus powered device into a hub.  The 
->> failures happen with RCODE_CANCELLED at different seemingly random ROM 
->> indexes.
-...
->   - If I plug the speakers in while the drivers are already loaded,
->     I get
->       - a self ID complete event with gap count = 63 everywhere,
->       - bus manager setting gap count 7 and resetting the bus,
->       - a self ID complete event with gap count = 7 everywhere,
->       - a self ID complete event with gap count = 7 in the speakers
->         but gap count = 63 in all other PHYs
->         (this bus reset was initiated by the speakers' PHY, even
->         though it neither is nor attempted to become root node),
->       - config ROM read attempts which fail.
-> 
-> So the problem with my setup is most likely the difference between gap 
-> counts.
+On Sunday 30 March 2008 01:40:45 pm Stefan Richter wrote:
+> Martin Michlmayr wrote:
+> > * Stefan Richter <stefanr@s5r6.in-berlin.de> [2008-03-30 13:11]:
+> >> Martin, please check whether the same happens if you disable
+> >> firewire-ohci in the kernel config (or blacklist it in the modprobe
+> >> config) and use the ohci1394 driver instead.
+> >
+> > Yes, I get essentially the same message with the ohci1394 driver:
+> >
+> > [  895.455783] irq 19: nobody cared (try booting with the "irqpoll"
+> > option) [  895.455783] Pid: 0, comm: swapper Not tainted 2.6.25-rc7-amd64
+> > #1 [  895.455783]
+> > [  895.455783] Call Trace:
+> > [  895.455783]  <IRQ>  [<ffffffff88078155>]
+> > :ohci1394:ohci_irq_handler+0x4b/0x76e [  895.455783] 
+> > [<ffffffff8026c883>] __report_bad_irq+0x30/0x72
+> > [  895.455783]  [<ffffffff8026cac2>] note_interrupt+0x1fd/0x23f
+> > [  895.455783]  [<ffffffff8026d34f>] handle_fasteoi_irq+0xa5/0xc8
+> > [  895.455783]  [<ffffffff8020f53c>] do_IRQ+0x6d/0xd9
+> > [  895.455783]  [<ffffffff8020c46d>] ret_from_intr+0x0/0x19
+> > [  895.455783]  <EOI>  [<ffffffff803a25a4>] menu_reflect+0x0/0x75
+> > [  895.455783]  [<ffffffff8800642b>]
+> > :processor:acpi_idle_enter_simple+0x18d/0x1fe [  895.455783] 
+> > [<ffffffff803a1b2b>] cpuidle_idle_call+0x7a/0xb3 [  895.455783] 
+> > [<ffffffff803a1ab1>] cpuidle_idle_call+0x0/0xb3
+> > [  895.455783]  [<ffffffff8020b06c>] cpu_idle+0xa9/0xd3
+> > [  895.455783]
+> > [  895.455783] handlers:
+> > [  895.455783] [<ffffffff8807810a>] (ohci_irq_handler+0x0/0x76e
+> > [ohci1394]) [  895.455783] Disabling IRQ #19
+> >
+> > dmesg is attached.
+>
+> Thanks.
+>
+> I tend to believe it is a problem to be addressed in the x86 platform
+> support, not a driver problem.
+>
+> I Cc'd some random x86 folk...  To rehash the issue:
+>
+>    - Controller: Ricoh Co Ltd R5C832 IEEE 1394 Controller (rev 04)
+>      Board: PM965/GM965/GL960 based
+>      The R5C832 is known to work with ohci1394 according to
+>      http://hardware4linux.info/component/14348/ and other reports.
 
-Just to wrap this up:  This was caused by the initial version of my 
-patch 'reread config ROM when device reset the bus' and has been fixed 
-in the last update of that patch, posted on March 24 as 'amendment to 
-"reread config ROM when device reset the bus"'.
+Its also known to work with the juju firewire stack -- that's the controller 
+in my own laptop, as well as a few other folks here in the office, all 
+running the new stack.
+
+
+
 -- 
-Stefan Richter
--=====-==--- --== =====
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
