@@ -1,46 +1,37 @@
-Message-ID: <47F102AB.5050303@fias.uni-frankfurt.de>
-Date: Mon, 31 Mar 2008 17:26:35 +0200
-From: Sohrab Saeb <saeb@fias.uni-frankfurt.de>
+Date: Mon, 31 Mar 2008 16:44:15 +0200
+From: Martin Michlmayr <tbm@cyrius.com>
+Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
+Message-ID: <20080331144415.GA2604@deprecation.cyrius.com>
+References: <20080321153952.GA26354@deprecation.cyrius.com>
+	<47E3E2CF.5070408@s5r6.in-berlin.de>
+	<47EF757F.9080501@s5r6.in-berlin.de>
+	<20080330161339.GC28821@deprecation.cyrius.com>
+	<47EFD09D.3020906@s5r6.in-berlin.de>
+	<alpine.LFD.1.10.0803302201110.3219@apollo.tec.linutronix.de>
+	<20080331095729.GI28821@deprecation.cyrius.com>
+	<alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
 MIME-Version: 1.0
-Subject: problem with installation
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Thomas Gleixner <tglx@linutronix.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "H. Peter Anvin" <hpa@zytor.com>, Ingo Molnar <mingo@redhat.com>
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA1
+* Thomas Gleixner <tglx@linutronix.de> [2008-03-31 12:17]:
+> > I've attached all of that information.
+> 
+> Do you have CONFIG_NET_POLL_CONTROLLER enabled in your .config ? If
+> yes, can you please disable it and check whether the problem persists ?
 
-Dear Dan,
+CONFIG_NET_POLL_CONTROLLER was indeed set.  When I disable it, the
+problem goes away.
 
-I've just downloaded the latest version of libraw1394 and I want to
-install it on my system. I don't have root access to my system but I
-have a home directory on the network where I'm supposed to install the
-library.
-I run these commands:
-./configure
-make
-make install
-
-All commands apparently work, but the "make install" command stops with
-this error message:
-
-/usr/bin/install: cannot create regular file
-`/usr/local/lib/libraw1394.so.8.2.0': Permission denied
-
-I'm new in Linux and I don't know where I should make a change. I would
-really appreciate your help.
-
-Thanks in advance and best regards,
-Sohrab
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.6 (GNU/Linux)
-Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
-
-iD8DBQFH8QKrL+84LhSjAbARAuWsAKCdQT2kko+g9UqWlMRS2fyLbyHiSQCgr4yf
-mwuQsoYLlQM4YJDxeIyzQRU=
-=H19J
------END PGP SIGNATURE-----
+What does that mean?
+-- 
+Martin Michlmayr
+http://www.cyrius.com/
 
 
 
