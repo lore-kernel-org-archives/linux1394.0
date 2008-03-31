@@ -1,53 +1,36 @@
-Date: Tue, 1 Apr 2008 09:20:31 +0200 (CEST)
-From: Thomas Gleixner <tglx@linutronix.de>
-Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
-In-Reply-To: <20080331144415.GA2604@deprecation.cyrius.com>
-Message-ID: <alpine.LFD.1.10.0804010913160.3219@apollo.tec.linutronix.de>
-References: <20080321153952.GA26354@deprecation.cyrius.com>
-	<47E3E2CF.5070408@s5r6.in-berlin.de>
-	<47EF757F.9080501@s5r6.in-berlin.de>
-	<20080330161339.GC28821@deprecation.cyrius.com>
-	<47EFD09D.3020906@s5r6.in-berlin.de>
-	<alpine.LFD.1.10.0803302201110.3219@apollo.tec.linutronix.de>
-	<20080331095729.GI28821@deprecation.cyrius.com>
-	<alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
-	<20080331144415.GA2604@deprecation.cyrius.com>
+Message-ID: <47F14435.3010801@monom.org>
+Date: Mon, 31 Mar 2008 22:06:13 +0200
+From: Daniel Wagner <wagi@monom.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Subject: Re: iso transmit cycle skip patch
+References: <47E18163.1080200@joow.be>
+	<47E780CF.9040609@s5r6.in-berlin.de>	<47E79878.7060206@joow.be>
+	<47EF6C77.6000602@s5r6.in-berlin.de>
+In-Reply-To: <47EF6C77.6000602@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Martin Michlmayr <tbm@cyrius.com>
-Cc: LKML <linux-kernel@vger.kernel.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>, "H. Peter Anvin" <hpa@zytor.com>, Jon Masters <jonathan@jonmasters.org>, linux1394-devel@lists.sourceforge.net, Ingo Molnar <mingo@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-On Mon, 31 Mar 2008, Martin Michlmayr wrote:
-> * Thomas Gleixner <tglx@linutronix.de> [2008-03-31 12:17]:
-> > > I've attached all of that information.
-> > 
-> > Do you have CONFIG_NET_POLL_CONTROLLER enabled in your .config ? If
-> > yes, can you please disable it and check whether the problem persists ?
-> 
-> CONFIG_NET_POLL_CONTROLLER was indeed set.  When I disable it, the
-> problem goes away.
-> 
-> What does that mean?
+> Is anyone of you transmitting other isochronous protocols over raw1394 
+> for which this deferred transmission after FIFO underflow would not be 
+> desirable?  (Note, this change does not affect video1394 or dv1394, nor 
+> reception over raw1394.)
 
-E1000e does in e1000_netpoll():
+>>>From my experience with the IEC 61883 protocol it isn't a good idea to 
+drop data. Of course, I can only speak for the BeBoB based products.
+They don't have any way to handle a dropped packet. 
 
-       disable_irq(adapter->pdev->irq); 
-       ...
-       enable_irq(adapter->pdev->irq); 
+If a packet is missing you hear silence. I agree with Pieter, this patch just
+changes the behavior in case of an transmit 'error'. So there shouldn't be
+any regressions at least for all BeBoB based products. I suspect the same
+applies to MOTU devices.
 
-The network card interrupt is rerouted to a legacy interrupt on
-irq_disable(), in your case irq 19.
+daniel
 
-Sigh, there is not much we can do about that...
 
-@Jon: Any idea ? Can you please gather some more info about that
-oddity. It will come back... :(
 
-Thanks,
-
-	tglx
 
 
 
