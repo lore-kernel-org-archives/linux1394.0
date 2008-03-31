@@ -1,37 +1,68 @@
-Date: Mon, 31 Mar 2008 16:44:15 +0200
-From: Martin Michlmayr <tbm@cyrius.com>
-Subject: Re: nobody cared about IRQ 19 (firewire, on a HP 2510p notebook)
-Message-ID: <20080331144415.GA2604@deprecation.cyrius.com>
-References: <20080321153952.GA26354@deprecation.cyrius.com>
-	<47E3E2CF.5070408@s5r6.in-berlin.de>
-	<47EF757F.9080501@s5r6.in-berlin.de>
-	<20080330161339.GC28821@deprecation.cyrius.com>
-	<47EFD09D.3020906@s5r6.in-berlin.de>
-	<alpine.LFD.1.10.0803302201110.3219@apollo.tec.linutronix.de>
-	<20080331095729.GI28821@deprecation.cyrius.com>
-	<alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
+Message-Id: <200803311436.m2VEaGxv018550@mail.pdinc.us>
+From: "Jason Pyeron" <jpyeron@pdinc.us>
+Subject: RE: Spam at www.linux1394.org and wiki.linux1394.org
+Date: Mon, 31 Mar 2008 10:36:26 -0400
 MIME-Version: 1.0
-In-Reply-To: <alpine.LFD.1.10.0803311213020.3219@apollo.tec.linutronix.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+In-Reply-To: <47EFCFEB.7080008@s5r6.in-berlin.de>
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Thomas Gleixner <tglx@linutronix.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, "H. Peter Anvin" <hpa@zytor.com>, Ingo Molnar <mingo@redhat.com>
+To: 'Stefan Richter' <stefanr@s5r6.in-berlin.de>, 'Dan Dennedy' <dan@dennedy.org>, 'Ben Collins' <ben.collins@ubuntu.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-* Thomas Gleixner <tglx@linutronix.de> [2008-03-31 12:17]:
-> > I've attached all of that information.
+Just a suggestion, switch the wiki to account only posting and moderate the
+accounts (on this mailing list).
+
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+-                                                               -
+- Jason Pyeron                      PD Inc. http://www.pdinc.us -
+- Principal Consultant              10 West 24th Street #100    -
+- +1 (443) 269-1555 x333            Baltimore, Maryland 21218   -
+-                                                               -
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+ 
+This message is for the designated recipient only and may contain
+privileged, proprietary, or otherwise private information. If you
+have received it in error, purge the message from your system and
+notify the sender immediately.  Any other use of the email by you
+is prohibited. 
+ 
+
+-----Original Message-----
+From: linux1394-devel-bounces@lists.sourceforge.net
+[mailto:linux1394-devel-bounces@lists.sourceforge.net] On Behalf Of Stefan
+Richter
+Sent: Sunday, March 30, 2008 1:38 PM
+To: Dan Dennedy; Ben Collins
+Cc: linux1394-devel@lists.sourceforge.net
+Subject: Re: Spam at www.linux1394.org and wiki.linux1394.org
+
+> I just noticed that our hardware compatibility database from 
+> http://www.linux1394.org/view_device.php?id=1107 to id=1118 contain 
+> bogus data, probably bot-generated, and (most if not all) entries from 
+> http://www.linux1394.org/view_device.php?id=1119 to id=2215 (as of 
+> today) contain link spam.
 > 
-> Do you have CONFIG_NET_POLL_CONTROLLER enabled in your .config ? If
-> yes, can you please disable it and check whether the problem persists ?
+> Alas I don't see a convenient way to prevent this.  Any ideas?
 
-CONFIG_NET_POLL_CONTROLLER was indeed set.  When I disable it, the
-problem goes away.
-
-What does that mean?
+PS:  One lazy option would be to switch it to read-only and send people 
+to http://hardware4linux.info/ or the likes.
 -- 
-Martin Michlmayr
-http://www.cyrius.com/
+Stefan Richter
+-=====-==--- --== ====-
+http://arcgraph.de/sr/
+
+-------------------------------------------------------------------------
+Check out the new SourceForge.net Marketplace.
+It's the best place to buy or sell services for
+just about anything Open Source.
+http://ad.doubleclick.net/clk;164216239;13503038;w?http://sf.net/marketplace
+_______________________________________________
+mailing list linux1394-devel@lists.sourceforge.net
+https://lists.sourceforge.net/lists/listinfo/linux1394-devel
+
+
 
 
 
