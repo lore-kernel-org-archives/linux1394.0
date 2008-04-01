@@ -1,29 +1,46 @@
-Message-ID: <47F32E44.6060102@s5r6.in-berlin.de>
-Date: Wed, 02 Apr 2008 08:57:08 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200804012248.m31Mmoef021991@turbo.physics.adelaide.edu.au>
 Subject: Re: iso transmit cycle skip patch
-References: <200804012248.m31Mmoef021991@turbo.physics.adelaide.edu.au>
-In-Reply-To: <200804012248.m31Mmoef021991@turbo.physics.adelaide.edu.au>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Date: Wed, 2 Apr 2008 08:18:50 +0930 (CST)
+In-Reply-To: <mailman.45.1207076637.18684.linux1394-devel@lists.sourceforge.net>
+	from "linux1394-devel-request@lists.sourceforge.net" at Apr 01,
+	2008 12:03:57 PM
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>
-Cc: linux1394-devel@lists.sourceforge.net, wagi@monom.org, pieterp@joow.be
+To: linux1394-devel@lists.sourceforge.net
+Cc: wagi@monom.org, pieterp@joow.be, Jonathan Woithe <jwoithe@localhost>
 
-Jonathan Woithe wrote:
-> I'll see if I can run a few quick
-> tests tonight to discover the impact of missing iso packets.
+> > Is anyone of you transmitting other isochronous protocols over raw1394 
+> > for which this deferred transmission after FIFO underflow would not be 
+> > desirable?  (Note, this change does not affect video1394 or dv1394, nor 
+> > reception over raw1394.)
+> 
+> From my experience with the IEC 61883 protocol it isn't a good idea to 
+> drop data. Of course, I can only speak for the BeBoB based products.
+> They don't have any way to handle a dropped packet. 
+> 
+> If a packet is missing you hear silence. I agree with Pieter, this patch just
+> changes the behavior in case of an transmit 'error'. So there shouldn't be
+> any regressions at least for all BeBoB based products. I suspect the same
+> applies to MOTU devices.
 
-Linus released 2.6.25-rc8 yesterday, I expect 2.6.25 to follow soon. 
-Linus will then open his usual 2 weeks long feature merge window for 
-2.6.26. That is, I and Pieter still have some time to do adjustments 
-(e.g. make it a feature into which the libraw1394 client has to opt in) 
-if you turn up issues with this change in iso transmit policy.
--- 
-Stefan Richter
--=====-==--- -=-- ---=-
-http://arcgraph.de/sr/
+I must admit that I haven't quite managed to follow what the impact of this
+patch would be.  As I understand it, it addresses behaviour during an error
+condition.  Since it's an error condition things probably fall apart for the
+MOTU anyway, so any change in behaviour won't be a regression.
+
+With regard to the MOTU devices, they are very picky with regard to their
+incoming streaming packets.  If the packet timestamps drift too much from
+what is expected the device gives up and you loose sync.  Precisely what
+would happen if an expected packet simply failed to arrive I don't know.  It
+may carry on just fine or it may spit the dummy because the timestamp it
+eventually gets isn't what it expected.  I'll see if I can run a few quick
+tests tonight to discover the impact of missing iso packets.
+
+Regards
+  jonathan
 
 
 
