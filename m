@@ -1,47 +1,36 @@
-Subject: Re: [2.6 patch] drivers/firewire/: cleanups
-From: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
-In-Reply-To: <47F299F1.7000908@s5r6.in-berlin.de>
-References: <20080330232210.GN28445@cs181133002.pp.htv.fi>
-	<47F299F1.7000908@s5r6.in-berlin.de>
-Date: Tue, 01 Apr 2008 17:09:44 -0400
-Message-Id: <1207084184.6913.5.camel@gaara.boston.redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <47F2A12A.80500@s5r6.in-berlin.de>
+Date: Tue, 01 Apr 2008 22:55:06 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH update 2] firewire: fw-ohci: make sure HCControl register
+	LPS bit is set
+References: <200803271758.54579.jwilson@redhat.com>	<200803272352.28900.jwilson@redhat.com>
+	<200803281002.50083.jwilson@redhat.com>
+In-Reply-To: <200803281002.50083.jwilson@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Adrian Bunk <bunk@kernel.org>, linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, 2008-04-01 at 22:24 +0200, Stefan Richter wrote:
-> Adrian Bunk wrote:
-> > This patch contains the following cleanups:
-> > - #if 0 the following unused structs:
-> >   - fw-transaction.c:fw_low_memory_region
-> >   - fw-transaction.c:fw_private_region
-> >   - fw-transaction.c:fw_csr_region
-> >   - fw-transaction.c:fw_unit_space_region
-> > - remove the following unused EXPORT_SYMBOL's:
-> >   - fw-card.c:fw_core_add_descriptor
-> >   - fw-card.c:fw_core_remove_descriptor
-> >   - fw-iso.c:fw_iso_context_create
-> >   - fw-iso.c:fw_iso_context_destroy
-> >   - fw-iso.c:fw_iso_context_start
-> >   - fw-iso.c:fw_iso_context_queue
-> >   - fw-iso.c:fw_iso_context_stop
-> 
-> Committed to linux1394-2.6.git.  Thanks,
+Jarod Wilson wrote:
+> I've now witnessed multiple occasions where one of my controllers (a very
+> poorly working JMicron PCIe card) fails to get its registers properly set
+> up in ohci_enable(), apparently due to an occasionally very slow to
+> initiate SClk. The easy fix for this problem is to add a tiny while loop
+> to try again a time or three after initially enabling LPS before we
+> move on (or give up).
 
-All these symbols were exported deliberately, as part of the in-kernel
-firewire api.  Of course, the only in-kernel user of this API is the
-fw-sbp2 driver, which doesn't use these symbols.  For example, an IP
-over firewire driver will need the add/remove descriptor functions.  But
-I guess we can un-un-export those symbols if/when we write suchs a
-driver.
+Committed to linux1394-2.6.git.  Thanks.
 
-cheers,
-Kristian
+> +		lps = reg_read(ohci, OHCI1394_HCControlSet) &
+> +			       OHCI1394_HCControl_LPS;
 
-
+I decreased the indentation here.
+-- 
+Stefan Richter
+-=====-==--- -=-- ----=
+http://arcgraph.de/sr/
 
 
 
