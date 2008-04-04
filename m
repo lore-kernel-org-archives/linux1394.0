@@ -1,41 +1,113 @@
-Message-ID: <47F8E763.3090805@s5r6.in-berlin.de>
-Date: Sun, 06 Apr 2008 17:08:19 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: [PATCH] firewire: fw-ohci: don't append to AT context when its not
+	active
+Date: Fri, 4 Apr 2008 17:05:16 -0400
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: fw-ohci: don't append to AT context when its
-	not	active
-References: <200804041705.16864.jwilson@redhat.com>
-In-Reply-To: <200804041705.16864.jwilson@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Message-Id: <200804041705.16864.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="us-ascii"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jwilson@redhat.com>
-Cc: Kristian Hoegsberg <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Kristian Hoegsberg <krh@redhat.com>, Jay Fenlason <fenlason@redhat.com>
 
-Jarod Wilson wrote:
-> I finally tracked down the issues with this JMicron PCI-e card
+I finally tracked down the issues with this JMicron PCI-e card in my
+possession to a failure to comply with section 7.2.3.2 of the OHCI 1.1
+specification (thanks to Kristian for the pointer to illustrate that it is
+indeed a flaw in this card, not the driver). The controller should simply
+flush the packets we've appended to its AT queue if a bus reset occurs
+before they've been transmitted and we'll try again, but something goes wrong
+and the controller winds up hung.
 
-Congrats.
+However, we can avoid the problem by simply checking if the IntEvent.busReset
+register had been set before we try appending to the AT context. When
+busReset is set, the AT context is completely halted until busReset is
+cleared, so there's no point in appending AT packets until the register
+is cleared. So at_context_queue_packet() now checks for busReset
+being set, and bails with an RCODE_GENERATION packet ack, which results in
+us trying to append the packet again after recognizing the fact there has
+been a bus reset, and clearing busReset.
 
-...
-> To go along with this change and to make it more obvious when this condition
-> triggers, I've set the busReset bit in the IntMask and enabled logging it, but
-> we still only actually take action and do our full bus reset handling
-> routine triggered off of selfIDComplete.
+To go along with this change and to make it more obvious when this condition
+triggers, I've set the busReset bit in the IntMask and enabled logging it, but
+we still only actually take action and do our full bus reset handling
+routine triggered off of selfIDComplete.
 
-What about
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-static irqreturn_t irq_handler(int irq, void *data)
-{
-...
-	reg_write(ohci, OHCI1394_IntEventClear, event);
+---
 
-which will now prematurely clear OHCI1394_busReset?
-Maybe write only event & ~OHCI1394_busReset here?
+ drivers/firewire/fw-ohci.c |   25 ++++++++++++++++++++++---
+ 1 files changed, 22 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index ad5accd..4bbc0a2 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -257,7 +257,8 @@ static void log_irqs(u32 evt)
+ 	if (likely(!(param_debug & OHCI_PARAM_DEBUG_IRQS)))
+ 		return;
+ 
+-	printk(KERN_DEBUG KBUILD_MODNAME ": IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s\n",
++	printk(KERN_DEBUG KBUILD_MODNAME ": IRQ "
++	       "%08x%s%s%s%s%s%s%s%s%s%s%s%s%s\n",
+ 	       evt,
+ 	       evt & OHCI1394_selfIDComplete	? " selfID"		: "",
+ 	       evt & OHCI1394_RQPkt		? " AR_req"		: "",
+@@ -270,12 +271,13 @@ static void log_irqs(u32 evt)
+ 	       evt & OHCI1394_cycleTooLong	? " cycleTooLong"	: "",
+ 	       evt & OHCI1394_cycle64Seconds	? " cycle64Seconds"	: "",
+ 	       evt & OHCI1394_regAccessFail	? " regAccessFail"	: "",
++	       evt & OHCI1394_busReset		? " busReset"		: "",
+ 	       evt & ~(OHCI1394_selfIDComplete | OHCI1394_RQPkt |
+ 		       OHCI1394_RSPkt | OHCI1394_reqTxComplete |
+ 		       OHCI1394_respTxComplete | OHCI1394_isochRx |
+ 		       OHCI1394_isochTx | OHCI1394_postedWriteErr |
+ 		       OHCI1394_cycleTooLong | OHCI1394_cycle64Seconds |
+-		       OHCI1394_regAccessFail)
++		       OHCI1394_regAccessFail | OHCI1394_busReset)
+ 						? " ?"			: "");
+ }
+ 
+@@ -959,6 +961,23 @@ at_context_queue_packet(struct context *ctx, struct fw_packet *packet)
+ 		return -1;
+ 	}
+ 
++	/*
++	 * If IntEvent.busReset is set, the AT context is halted, so appending
++	 * to the context and trying to run it is futile. Most controllers do
++	 * the right thing and just flush the AT queue (per section 7.2.3.2 of
++	 * the OHCI 1.1 specification), but some controllers (like a JMicron
++	 * PCI-e) misbehave and wind up stalling out.  So we just bail out
++	 * in software and try again later, and everyone is happy.
++	 */
++	reg = reg_read(ohci, OHCI1394_IntEventClear);
++	if (reg & OHCI1394_busReset) {
++		if (packet->payload_length > 0)
++			dma_unmap_single(ohci->card.device, payload_bus,
++					 packet->payload_length, DMA_TO_DEVICE);
++		packet->ack = RCODE_GENERATION;
++		return -1;
++	}
++
+ 	context_append(ctx, d, z, 4 - z);
+ 
+ 	/* If the context isn't already running, start it up. */
+@@ -1455,7 +1474,7 @@ static int ohci_enable(struct fw_card *card, u32 *config_rom, size_t length)
+ 		  OHCI1394_isochRx | OHCI1394_isochTx |
+ 		  OHCI1394_postedWriteErr | OHCI1394_cycleTooLong |
+ 		  OHCI1394_cycle64Seconds | OHCI1394_regAccessFail |
+-		  OHCI1394_masterIntEnable);
++		  OHCI1394_busReset | OHCI1394_masterIntEnable);
+ 
+ 	/* Activate link_on bit and contender bit in our self ID packets.*/
+ 	if (ohci_update_phy_reg(card, 4, 0,
+
+
 -- 
-Stefan Richter
--=====-==--- -=-- --==-
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
