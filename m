@@ -1,9 +1,9 @@
-Date: Mon, 7 Apr 2008 18:50:57 +0200 (CEST)
+Date: Mon, 7 Apr 2008 18:50:06 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH update] firewire: fw-ohci: don't append to AT context when
 	its not active
 In-Reply-To: <200804071228.15292.jwilson@redhat.com>
-Message-ID: <tkrat.55037b6099850609@s5r6.in-berlin.de>
+Message-ID: <tkrat.18969adb4d4aaefb@s5r6.in-berlin.de>
 References: <200804041705.16864.jwilson@redhat.com>
 	<200804062002.58744.jwilson@redhat.com>
 	<200804071228.15292.jwilson@redhat.com>
