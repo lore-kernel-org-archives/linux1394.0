@@ -1,54 +1,34 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH update] firewire: fw-ohci: work around generation bug
-	=?iso-8859-1?q?in=09TI_controllers?= (fix AV/C and more)
-Date: Thu, 17 Apr 2008 22:51:05 -0400
-References: <tkrat.95472d87fa4e6c81@s5r6.in-berlin.de>
-	<200804141330.22131.jwilson@redhat.com>
-	<4807D374.8090608@s5r6.in-berlin.de>
-In-Reply-To: <4807D374.8090608@s5r6.in-berlin.de>
+Date: Fri, 18 Apr 2008 01:11:32 +0200
+From: Philippe De Muyter <phdm@localhost>
+Subject: Re: [PATCH] ieee1394 : limit early node speed to host interface speed
+Message-ID: <20080417231132.GA14553@frolo.macqel>
+References: <20080410190809.GA20113@frolo.macqel>
+	<tkrat.09dc30f97b321e60@s5r6.in-berlin.de>
+	<20080410210902.GA20664@frolo.macqel>
+	<20080411134119.GA27695@frolo.macqel>
+	<20080411142759.GA30293@frolo.macqel>
+	<4801D4FE.5030204@s5r6.in-berlin.de>
+	<20080414153813.GA8148@frolo.macqel>
+	<4805CB39.2030608@s5r6.in-berlin.de>
+	<20080417223326.GA9743@frolo.macqel>
+	<4807D718.7030708@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200804172251.06018.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <4807D718.7030708@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, Damien Douxchamps <ddouxcha@is.naist.jp>
 
-On Thursday 17 April 2008 06:47:16 pm Stefan Richter wrote:
-> Jarod Wilson wrote:
-> > On Saturday 12 April 2008 04:31:25 pm Stefan Richter wrote:
-> >> +	ohci->bus_reset_packet_quirk = dev->vendor == PCI_VENDOR_ID_TI;
-> >> +
-> >
-> > I have a few cards with PCI_VENDOR_ID_CREATIVE with a TI TSB41AB2 chip on
-> > 'em (SoundBlaster Audigy w/FireWire port). I've not had any issues on any
-> > of the cards I've got, but do we want to add them to the work-around list
-> > just to be safe?
->
-> No, we don't need to.  TSB41AB2 is only a PHY, not a link layer
-> controller.  While the PHYs (the combination of PHYs which are present
-> on the bus) influence the conditions under which the bug can happen, the
-> cause for the bug is in the link layer controller alone.
->
-> So unless Creative used a TI design in their link layer controller or
-> otherwise managed to implement this same quirk as TI (Agere, NEC, and
-> VIA didn't according to my tests so far), the presence of TSB41AB2 on a
-> card does not make it necessary to activate the quirk workaround.
+On Fri, Apr 18, 2008 at 01:02:48AM +0200, Stefan Richter wrote:
 
-Ah, I'll have to take a closer look at these cards and see if I can figure out 
-what drives the link layer... But barring the discovery of another TI chip, 
-I'm assuming an attempt to reproduce the generation issue will be fruitless.
+> I just committed your patch to linux1394-2.6.git.  Thanks for looking into 
+> this.
 
-Well, based on the positive results we've seen thus far with TI controllers 
-and this patch in Fedora kernels:
+Thanks
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
--- 
-Jarod Wilson
-jwilson@redhat.com
+Philippe
 
 
 
