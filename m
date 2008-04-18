@@ -1,181 +1,150 @@
-Message-ID: <4808E374.4050007@joow.be>
-Date: Fri, 18 Apr 2008 20:07:48 +0200
-From: Pieter Palmers <pieterp@joow.be>
+Date: Fri, 18 Apr 2008 19:40:50 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [GIT PULL] FireWire updates post 2.6.25
+Message-ID: <tkrat.32e9d211f9a96358@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH upate] iso transmit cycle skip patch
-References: <47E18163.1080200@joow.be>
-	<tkrat.0d0791eae8f1fc6c@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.0d0791eae8f1fc6c@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I've double-checked it, and it seems to be good. Hence:
+Linus, please pull from the for-linus branch at
 
-Signed-off-by: Pieter Palmers <pieterp@joow.be>
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Greets,
+to receive the following IEEE 1394/ FireWire subsystem updates.
 
-Pieter
+In the queue, as reported on April 2:
 
-Stefan Richter wrote:
-> Date: Wed, 19 Mar 2008 22:10:59 +0100
-> From: Pieter Palmers <pieterp@joow.be>
-> Subject: ieee1394: rawiso: requeue packet for transmission after skipped cycle
-> 
-> As it seems, some host controllers have issues that can cause them to 
-> skip cycles now and then when using large packets. I suspect that this 
-> is due to DMA not succeeding in time. If the transmit fifo can't contain 
-> more than one packet (big packets), the DMA should provide a new packet 
-> each cycle (125us). I am under the impression that my current PCI 
-> express test system can't guarantee this.
-> 
-> In any case, the patch tries to provide a workaround as follows:
-> The DMA program descriptors are modified such that when an error occurs, 
-> the DMA engine retries the descriptor the next cycle instead of 
-> stalling. This way no data is lost. The side effect of this is that 
-> packets are sent with one cycle delay. This however might not be that 
-> much of a problem for certain protocols (e.g. AM824). If they use 
-> padding packets for e.g. rate matching they can drop one of those to 
-> resync the streams.
-> 
-> The amount of skips between two userspace wakeups is counted. This 
-> number is then propagated to userspace through the upper 16 bits of the 
-> 'dropped' parameter. This allows unmodified userspace applications due 
-> to the following:
-> 1) libraw simply passes this dropped parameter to the user application
-> 2) the meaning of the dropped parameter is: if it's nonzero, something 
-> bad has happened. The actual value of the parameter at this moment does 
-> not have a specific meaning.
-> 
-> A libraw client can then retrieve the number of skipped cycles and 
-> account for them if needed.
-> ---
-> 
-> Update by Stefan R:  Changed patch title (is it OK?) and whitespace.
-> 
-> Pieter, please reply with a Signed-off-by line if the update is OK for
-> commit.  See linux/Documentation/SubmittingPatches for implications of
-> the sign-off.
-> 
->  drivers/ieee1394/iso.h      |    2 ++
->  drivers/ieee1394/ohci1394.c |   34 ++++++++++++++++++++++++++++++++++
->  drivers/ieee1394/raw1394.c  |    7 ++++++-
->  3 files changed, 42 insertions(+), 1 deletion(-)
-> 
-> Index: linux/drivers/ieee1394/iso.h
-> ===================================================================
-> --- linux.orig/drivers/ieee1394/iso.h
-> +++ linux/drivers/ieee1394/iso.h
-> @@ -123,6 +123,8 @@ struct hpsb_iso {
->  
->  	/* how many times the buffer has overflowed or underflowed */
->  	atomic_t overflows;
-> +	/* how many cycles were skipped for a given context */
-> +	atomic_t skips;
->  
->  	/* Current number of bytes lost in discarded packets */
->  	int bytes_discarded;
-> Index: linux/drivers/ieee1394/ohci1394.c
-> ===================================================================
-> --- linux.orig/drivers/ieee1394/ohci1394.c
-> +++ linux/drivers/ieee1394/ohci1394.c
-> @@ -1723,6 +1723,8 @@ struct ohci_iso_xmit {
->  	struct dma_prog_region prog;
->  	struct ohci1394_iso_tasklet task;
->  	int task_active;
-> +	int last_cycle;
-> +	atomic_t skips;
->  
->  	u32 ContextControlSet;
->  	u32 ContextControlClear;
-> @@ -1759,6 +1761,8 @@ static int ohci_iso_xmit_init(struct hps
->  	iso->hostdata = xmit;
->  	xmit->ohci = iso->host->hostdata;
->  	xmit->task_active = 0;
-> +	xmit->last_cycle = -1;
-> +	atomic_set(&iso->skips, 0);
->  
->  	dma_prog_region_init(&xmit->prog);
->  
-> @@ -1856,6 +1860,26 @@ static void ohci_iso_xmit_task(unsigned 
->  		/* parse cycle */
->  		cycle = le32_to_cpu(cmd->output_last.status) & 0x1FFF;
->  
-> +		if (xmit->last_cycle > -1) {
-> +			int cycle_diff = cycle - xmit->last_cycle;
-> +			int skip;
-> +
-> +			/* unwrap */
-> +			if (cycle_diff < 0) {
-> +				cycle_diff += 8000;
-> +				if (cycle_diff < 0)
-> +					PRINT(KERN_ERR, "bogus cycle diff %d\n",
-> +					      cycle_diff);
-> +			}
-> +
-> +			skip = cycle_diff - 1;
-> +			if (skip > 0) {
-> +				DBGMSG("skipped %d cycles without packet loss", skip);
-> +				atomic_add(skip, &iso->skips);
-> +			}
-> +		}
-> +		xmit->last_cycle = cycle;
-> +
->  		/* tell the subsystem the packet has gone out */
->  		hpsb_iso_packet_sent(iso, cycle, event != 0x11);
->  
-> @@ -1943,6 +1967,16 @@ static int ohci_iso_xmit_queue(struct hp
->  	prev->output_last.branchAddress = cpu_to_le32(
->  		dma_prog_region_offset_to_bus(&xmit->prog, sizeof(struct iso_xmit_cmd) * next_i) | 3);
->  
-> +	/*
-> +	 * Link the skip address to this descriptor itself. This causes a
-> +	 * context to skip a cycle whenever lost cycles or FIFO overruns occur,
-> +	 * without dropping the data at that point the application should then
-> +	 * decide whether this is an error condition or not. Some protocols
-> +	 * can deal with this by dropping some rate-matching padding packets.
-> +	 */
-> +	next->output_more_immediate.branchAddress =
-> +			prev->output_last.branchAddress;
-> +
->  	/* disable interrupt, unless required by the IRQ interval */
->  	if (prev_i % iso->irq_interval) {
->  		prev->output_last.control &= cpu_to_le32(~(3 << 20)); /* no interrupt */
-> Index: linux/drivers/ieee1394/raw1394.c
-> ===================================================================
-> --- linux.orig/drivers/ieee1394/raw1394.c
-> +++ linux/drivers/ieee1394/raw1394.c
-> @@ -2356,13 +2356,16 @@ static void rawiso_activity_cb(struct hp
->  static void raw1394_iso_fill_status(struct hpsb_iso *iso,
->  				    struct raw1394_iso_status *stat)
->  {
-> +	int overflows = atomic_read(&iso->overflows);
-> +	int skips = atomic_read(&iso->skips);
-> +
->  	stat->config.data_buf_size = iso->buf_size;
->  	stat->config.buf_packets = iso->buf_packets;
->  	stat->config.channel = iso->channel;
->  	stat->config.speed = iso->speed;
->  	stat->config.irq_interval = iso->irq_interval;
->  	stat->n_packets = hpsb_iso_n_ready(iso);
-> -	stat->overflows = atomic_read(&iso->overflows);
-> +	stat->overflows = ((skips & 0xFFFF) << 16) | ((overflows & 0xFFFF));
->  	stat->xmit_cycle = iso->xmit_cycle;
->  }
->  
-> @@ -2437,6 +2440,8 @@ static int raw1394_iso_get_status(struct
->  
->  	/* reset overflow counter */
->  	atomic_set(&iso->overflows, 0);
-> +	/* reset skip counter */
-> +	atomic_set(&iso->skips, 0);
->  
->  	return 0;
->  }
-> 
+  - raw1394, video1394, dv1394: [improvement] These drivers are no
+    longer bound to unit directory devices. This has always been
+    unnecessary and got in the way of more specialized out-of-tree
+    drivers.
+  - firewire-core: [fix] Recognize changes in the configuration ROM of
+    devices while they are plugged in.  This is for example necessary to
+    correctly deal with power state changes in storage devices with
+    Initio chipset.
+  - firewire-ohci: [feature] Logging of various events can be enabled
+    at runtime by a module parameter.  This helps debugging the drivers
+    as well as devices.
+  - firewire-ohci: [feature] Unfiltered remote DMA can be enabled at
+    compile time via a new option in the kernel hacking menu.  This
+    enables remote debugging as with ohci1394.
+  - all:  A bunch of bug fixes which seemed to fit into .26 better than
+    into .25.  Small cleanups.
+
+New in the queue:
+
+  - ieee1394: [fix] A wrong transmission speed could be calculated for
+    mixed 1394a/b setups.
+  - firewire-ohci: [fix] Work around chip quirks of Texas Instruments
+    controllers (they were sometimes unable to complete AV/C transactions
+    and the likes), work around quirks of some versions of JMicron
+    controllers (they crashed the drivers or were unable to transmit).
+
+Almost all patches have been seen on LKML (and all on linux1394-devel).
+All but two or three recent small fixes have been exposed to -mm and
+-next, usually since soon after patches were posted.  Everything
+including those recent fixes received a fair amount of testing, notably
+by bug reporters in the Fedora community.
+
+linux1394-2.6.git touches lib/Kconfig.debug but applied fine a minute
+ago.
+
+
+Shortlog and diffstat:
+
+Adrian Bunk (1):
+      firewire: cleanups
+
+Harvey Harrison (1):
+      ieee1394: replace remaining __FUNCTION__ occurrences
+
+Jarod Wilson (6):
+      firewire: fw-sbp2: set dual-phase cycle_limit
+      firewire: fw-ohci: make sure HCControl register LPS bit is set
+      firewire: fw-ohci: log regAccessFail events
+      firewire: fw-ohci: don't append to AT context when it's not active
+      firewire: replace more hex values with defined csr constants
+      firewire: use bitwise and to get reg in handle_registers
+
+Marcin Slusarz (1):
+      ieee1394: be*_add_cpu conversion
+
+Philippe De Muyter (1):
+      ieee1394: limit early node speed to host interface speed
+
+Robert P. J. Day (2):
+      ieee1394: Use shorter list_splice_init() for brevity.
+      ieee1394: Remove superfluous calls to kobject_set_name().
+
+Stefan Richter (31):
+      ieee1394: sbp2: relax SCSI DMA alignment
+      ieee1394: prevent device binding of raw1394, video1394, dv1394
+      ieee1394: ohci1394: switch on bus power after resume on PPC PMac
+      ieee1394: ohci1394: refactor probe, remove, suspend, resume
+      ieee1394: ohci1394: unroll a macro with return
+      ieee1394: ohci1394: refactor some printk format strings
+      ieee1394: ohci1394: missing PPC PMac feature calls in failure path
+      firewire: remove superfluous reference counting
+      firewire: fw-sbp2: fix reference counting
+      firewire: refactor fw_unit reference counting
+      firewire: fw-sbp2: relax SCSI DMA alignment
+      firewire: fw-sbp2: remove usages of fw_memcpy_to_be32
+      firewire: fw-sbp2: simplify some macros
+      firewire: fw-sbp2: remove unnecessary memset
+      firewire: fw-sbp2: reduce log noise
+      firewire: fw-ohci: add option for remote debugging
+      firewire: fw-ohci: switch on bus power after resume on PPC PMac
+      firewire: fw-ohci: refactor probe, remove, suspend, resume
+      firewire: fw-ohci: add self ID error check
+      firewire: fw-ohci: catch self_id_count == 0
+      firewire: debug interrupt events
+      firewire: fw-ohci: untangle a mixed unsigned/signed expression
+      firewire: fw-ohci: missing PPC PMac feature calls in failure path
+      firewire: fw-ohci: conditionally log busReset interrupts
+      firewire: fw-ohci: extend logging of bus generations and node ID
+      firewire: fw-ohci: work around generation bug in TI controllers (fix AV/C and more)
+      firewire: replace static ROM cache by allocated cache
+      firewire: reread config ROM when device reset the bus
+      firewire: remove unused struct member
+      firewire: wait until PHY configuration packet was transmitted (fix bus reset loop)
+      firewire: fix synchronization of gap counts
+
+ Documentation/debugging-via-ohci1394.txt |   16 +-
+ drivers/firewire/Kconfig                 |    5 +
+ drivers/firewire/fw-card.c               |   50 +---
+ drivers/firewire/fw-cdev.c               |   13 +-
+ drivers/firewire/fw-device.c             |  263 ++++++++++++---
+ drivers/firewire/fw-device.h             |   38 ++-
+ drivers/firewire/fw-iso.c                |    5 -
+ drivers/firewire/fw-ohci.c               |  402 ++++++++++++++++++----
+ drivers/firewire/fw-ohci.h               |    2 +
+ drivers/firewire/fw-sbp2.c               |  150 ++++-----
+ drivers/firewire/fw-topology.c           |   10 +-
+ drivers/firewire/fw-topology.h           |   11 +-
+ drivers/firewire/fw-transaction.c        |   75 ++--
+ drivers/firewire/fw-transaction.h        |   10 -
+ drivers/ieee1394/csr.c                   |    6 +-
+ drivers/ieee1394/dv1394.c                |    4 +-
+ drivers/ieee1394/highlevel.c             |    6 +-
+ drivers/ieee1394/ieee1394_core.c         |    4 +-
+ drivers/ieee1394/nodemgr.c               |    6 +-
+ drivers/ieee1394/ohci1394.c              |  229 +++++++------
+ drivers/ieee1394/pcilynx.c               |   15 +-
+ drivers/ieee1394/raw1394.c               |    2 -
+ drivers/ieee1394/sbp2.c                  |   11 +-
+ drivers/ieee1394/video1394.c             |    4 +-
+ lib/Kconfig.debug                        |   13 +-
+ 25 files changed, 877 insertions(+), 473 deletions(-)
+
+Thanks,
+-- 
+Stefan Richter
+-=====-==--- -=-- =--=-
+http://arcgraph.de/sr/
 
 
 
