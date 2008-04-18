@@ -1,94 +1,54 @@
-Message-ID: <4808D03C.3080403@s5r6.in-berlin.de>
-Date: Fri, 18 Apr 2008 18:45:48 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [PATCH update] firewire: fw-ohci: work around generation bug
+	=?iso-8859-1?q?in=09TI_controllers?= (fix AV/C and more)
+Date: Thu, 17 Apr 2008 22:51:05 -0400
+References: <tkrat.95472d87fa4e6c81@s5r6.in-berlin.de>
+	<200804141330.22131.jwilson@redhat.com>
+	<4807D374.8090608@s5r6.in-berlin.de>
+In-Reply-To: <4807D374.8090608@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/2 update] firewire: insist on successive self ID complete
-	events
-References: <tkrat.b99824b37365e037@s5r6.in-berlin.de>
-	<tkrat.00038248cbf40b77@s5r6.in-berlin.de>
-	<tkrat.f63ec71babd13755@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.f63ec71babd13755@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Message-Id: <200804172251.06018.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote on 2008-03-19:
-> The whole topology code only works if the old and new topologies which
-> are compared come from immediately successive self ID complete events.
-> 
-> If there happened bus resets without self ID complete events in the
-> meantime, or self ID complete events with invalid selfIDs, the topology
-> comparison could identify nodes wrongly, or more likely just corrupt
-> kernel memory or panic right away.
-> 
-> We new discard all nodes of the old topology and treat all current nodes
-> as new ones if the current self ID generation is not the previous one
-> plus 1.
-[...]
-> --- linux.orig/drivers/firewire/fw-topology.c
-> +++ linux/drivers/firewire/fw-topology.c
-> @@ -513,6 +513,18 @@ fw_core_handle_bus_reset(struct fw_card 
->  
->  	fw_flush_transactions(card);
->  
-> +	/*
-> +	 * If the selfID buffer is not the immediate successor of the
-> +	 * previously processed one, we cannot reliably compare the
-> +	 * old and new topologies.
-> +	 */
-> +	if ((generation & 0xff) != ((card->generation + 1) & 0xff) &&
-> +	    card->local_node != NULL) {
-> +		fw_notify("skipped bus generations, destroying all nodes\n");
-> +		fw_destroy_nodes(card);
-> +		card->bm_retries = 0;
-> +	}
-> +
->  	spin_lock_irqsave(&card->lock, flags);
->  
->  	/*
-> 
+On Thursday 17 April 2008 06:47:16 pm Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > On Saturday 12 April 2008 04:31:25 pm Stefan Richter wrote:
+> >> +	ohci->bus_reset_packet_quirk = dev->vendor == PCI_VENDOR_ID_TI;
+> >> +
+> >
+> > I have a few cards with PCI_VENDOR_ID_CREATIVE with a TI TSB41AB2 chip on
+> > 'em (SoundBlaster Audigy w/FireWire port). I've not had any issues on any
+> > of the cards I've got, but do we want to add them to the work-around list
+> > just to be safe?
+>
+> No, we don't need to.  TSB41AB2 is only a PHY, not a link layer
+> controller.  While the PHYs (the combination of PHYs which are present
+> on the bus) influence the conditions under which the bug can happen, the
+> cause for the bug is in the link layer controller alone.
+>
+> So unless Creative used a TI design in their link layer controller or
+> otherwise managed to implement this same quirk as TI (Agere, NEC, and
+> VIA didn't according to my tests so far), the presence of TSB41AB2 on a
+> card does not make it necessary to activate the quirk workaround.
 
-Some a-posteriori thoughts:
+Ah, I'll have to take a closer look at these cards and see if I can figure out 
+what drives the link layer... But barring the discovery of another TI chip, 
+I'm assuming an attempt to reproduce the generation issue will be fruitless.
 
-Situations like this happen quite regularly when camcorders are plugged 
-in or out or switched on or off, or when bus-powered hubs are plugged 
-in, and similar situations --- depending on the PHYs on the bus.
+Well, based on the positive results we've seen thus far with TI controllers 
+and this patch in Fedora kernels:
 
-The conclusion that we have to discard the old topology data in this 
-situation still stands.
+Signed-off-by: Jarod Wilson <jwilson@redhat.com>
 
-However, although we have to discard node data, we should not discard 
-_device_ data.  Chances are that some devices remained on the bus.  At 
-least the local node's device will obviously still be there.
-
-Destroying the device representations (and recreating them)
-   - causes unnecessary terminal connection loss for userspace drivers,
-   - causes unnecessary terminal connection loss to SBP-2 devices with
-     the possible result of data loss,
-   - will unnecessarily disturb hypothetical future kernelspace firewire
-     drivers.  (There will be at least one more of those eventually, i.e.
-     IP over 1394.)
-   - is a regression relative to the current firewire-core and relative
-     to ieee1394.
-
-I don't think it will be hard to prevent the premature destruction of 
-device representations.  I will work on it soon and am holding off 
-upstream submission of the above quoted patch until I have the device 
-preserving code implemented an tested.
-
-Until then, firewire-core will keep panicking in rare border cases due 
-to bogus topology comparisons.¹  But it will on the other hand not lose 
-connection in the not quite uncommon situations outlined above.
-
-¹) There is no proof yet that it does, but there are some suspicious 
-reports.  And I don't remember any panics by hotplugging anymore since I 
-am using the above patch myself.
 -- 
-Stefan Richter
--=====-==--- -=-- =--=-
-http://arcgraph.de/sr/
+Jarod Wilson
+jwilson@redhat.com
 
 
 
