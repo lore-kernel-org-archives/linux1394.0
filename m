@@ -1,74 +1,45 @@
-Message-ID: <48149E34.8000608@s5r6.in-berlin.de>
-Date: Sun, 27 Apr 2008 17:39:32 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <48136F4C.4030703@joow.be>
+Date: Sat, 26 Apr 2008 20:07:08 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/2 update] firewire: insist on successive self ID complete
-	events
-References: <tkrat.b99824b37365e037@s5r6.in-berlin.de>
-	<tkrat.00038248cbf40b77@s5r6.in-berlin.de>
-	<tkrat.f63ec71babd13755@s5r6.in-berlin.de>
-	<4808D03C.3080403@s5r6.in-berlin.de>
-In-Reply-To: <4808D03C.3080403@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Subject: Re: problems about RAW1394_DMA_PACKET_PER_BUFFER in iso transmission
+References: <c884160d0804251053x2e2fe5adp5cec5a78e5b11e44@mail.gmail.com>
+In-Reply-To: <c884160d0804251053x2e2fe5adp5cec5a78e5b11e44@mail.gmail.com>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?UTF-8?B?5Lqm6ZOu6ZmI?= <yizheng.chen@gmail.com>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-I wrote on 2008-04-18:
-[selfID events with non-consecutive generations]
-> happen quite regularly when camcorders are plugged in or out 
-> or switched on or off, or when bus-powered hubs are plugged in, 
-> and similar situations --- depending on the PHYs on the bus.
-> 
-> The conclusion that we have to discard the old topology data in this 
-> situation still stands.
-> 
-> However, although we have to discard node data, we should not discard 
-> _device_ data.  Chances are that some devices remained on the bus.  At 
-> least the local node's device will obviously still be there.
-...
-The ieee1394 stack is not affected by this.
+亦铮陈 wrote:
+> Dear all:
+> I encounter a problem in iso transmission:
+> I want to use 1394 for the real-time communication between two PCs use
+> iso transmission. So it's desirable that the receiver should deliver
+> the packet received as soon as possible. In this case, should I use
+> the "RAW1394_DMA_PACKET_PER_BUFFER" instead of
+> "RAW1394_DMA_BUFFERFILL" for raw1394_iso_recv_init? But the PC which
+> is the receiver makes "di, di" sounds while receiving packets, and the
+> contents of the packets displayed  are strange characters when using
+> "RAW1394_DMA_PACKET_PER_BUFFER". I do not have this problem when using
+> RAW1394_DMA_BUFFERFILL.
+> I also try to use "raw1394_iso_recv_flush" each time in the main
+> cycle, and set the number of packets to be buffered to 1 in the
+> raw1394_iso_recv_init when using RAW1394_DMA_BUFFERFILL. But it seems
+> useless: e.g., the sequence number of the packet in the receiver
+> (displayed in the receive handler) always lags 10~100 behind of that
+> in the sender (displayed in the raw1394_iso_xmit_writes).
+> My packet size is less than 100 bytes. I doubt the problem is due to
+> the wrong parameters set in the function? Could anyone please give me
+> some advice? Thanks very much!
 
-Two other problems:
+Have you considered the fact that the transmitted packets are queued a 
+certain number of cycles in advance? If you print the cycle number in 
+the transmit handler, that is at least 10 cycles in advance.
 
-   - A self-powered disk enclosure which is able to work as repeater when
-     only bus-powered switches its repeater off for a brief moment when
-     going from self power to bus power.
+Greets,
 
-     The ieee1394 stack is not affected by this either.  It happens fast
-     enough that ieee1394's nodemgr doesn't notice that nodes behind that
-     enclosure/repeater went briefly away.  Hence connections between
-     sbp2 and these other nodes stay alive.  Not so with firewire-core
-     and firewire-sbp2.
-
-   - There appears to be a bug in certain 1394b PHY chips which result in
-     connection loss to all attached nodes during heavy IO.  Sometimes
-     the PHY recovers immediately, sometimes it only recovers by being
-     reset.  http://bugzilla.kernel.org/show_bug.cgi?id=10307
-
-     The ieee1394 stack and the firewire stack are both affected by this.
-
-Apart from the occasional need to reset the PHY in the last case, all 
-three problems can be solved in a single way:  Destroy device 
-representations only after some time has passed since the last bus reset 
-and if no node with identical config ROM has been discovered in the 
-meantime.
-
-Two questions remain:
-
-Do we implement connection loss recovery for firewire-sbp2's device 
-representations or for firewire-core's device representations?  I think 
-the latter is appropriate, because device file removal and readdition is 
-as disruptive to userspace drivers as removal and readdition is for 
-firewire-sbp2.
-
-Do we address the third problem also in the ieee1394 stack, and how?  We 
-can do so if someone spends the time; e.g. in a way as mentioned in bug 
-10307 comment #6.
--- 
-Stefan Richter
--=====-==--- -=-- ==-==
-http://arcgraph.de/sr/
+Pieter
 
 
 
