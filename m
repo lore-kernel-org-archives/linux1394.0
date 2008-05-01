@@ -1,94 +1,58 @@
-Date: Thu, 1 May 2008 20:06:30 +0200 (CEST)
+Message-ID: <4819DC1F.1050904@s5r6.in-berlin.de>
+Date: Thu, 01 May 2008 17:05:03 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [GIT PULL] ieee1394 update
-Message-ID: <tkrat.482ea841bba43a82@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Subject: Re: 2.6.25-git16 -- BUG: unable to handle kernel NULL pointer
+	dereference
+	at 00000000 -- IP: [<c02dd5d5>] fw_show_drv_device_ids+0xd9/0xee
+References: <a44ae5cd0804301729q77530ecerdbb65b4ed40eeba@mail.gmail.com>	
+	<tkrat.39b6a8e0dced1929@s5r6.in-berlin.de>
+	<a44ae5cd0805010608n6c441082udd00c315e786de40@mail.gmail.com>
+	<4819C941.6030209@s5r6.in-berlin.de>
+	<4819D5A1.6080204@isomerica.net>
+In-Reply-To: <4819D5A1.6080204@isomerica.net>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: dpn@isomerica.net
+Cc: krh@redhat.com, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Linus, please pull from the for-linus branch at
+Dan Noé wrote:
+> I like to be warned about things, even if there isn't anything I can 
+> really do about it (fix my IEEE 1394 ROM CRC? :) But there doesn't seem 
+> to be any point to repeating the message.
+> 
+> Do the repeats come because it prints each time the config ROM is accessed?
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+There are three reasons which cause repetition:
 
-to receive a regression fix for ieee1394 and a trivial bit for firewire.
+   - While we fetch and parse the config ROM, another bus resets happens.
+     We then need to start over reading the config ROM.  This kind of
+     repetition cannot easily be prevented, but hopefully happens less
+     often.
 
-Stefan Richter (2):
-      ieee1394: fix NULL pointer dereference in sysfs access
-      firewire: fw-sbp2: log scsi_target ID at release
+   - A variation of the theme:  Device plugged out, plugged in again.
+     Causes the config ROM to be at least partially fetched and parsed
+     again.
 
- drivers/firewire/fw-sbp2.c |    2 +-
- drivers/ieee1394/nodemgr.c |    5 ++++-
- 2 files changed, 5 insertions(+), 2 deletions(-)
+   - If the firmware author did the CRC algorithm wrong, he got it wrong
+     for the bus information block, the root directory, and each
+     subdirectory or leaf (unit directories, instance directories,
+     textual descriptor leaves, icon descriptors...).  Giving a log
+     notice about each of these CRCs is surely redundant.
 
-Thanks.
+When I added the log notice, I didn't try to suppress at least the 
+latter kind of repetition because I figured that this kind of mistake is 
+rare nowadays.  (If I'm not mistaken, there have for example been 
+clarifications in IEEE 1212-2001.)  Of course it isn't rare to those 
+people who happen to work with affected devices all the time.  So I will 
+try to reduce the log spam.
 
-
-commit f32ddaddf95d8a30be5a41cf681bc8792bc42ec7
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Thu Apr 24 23:17:47 2008 +0200
-
-    firewire: fw-sbp2: log scsi_target ID at release
-    
-    Makes the good-by message more informative.
-    
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-    Signed-off-by: Jarod Wilson <jwilson@redhat.com>
-
-diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-index 2a99937..62e3c91 100644
---- a/drivers/firewire/fw-sbp2.c
-+++ b/drivers/firewire/fw-sbp2.c
-@@ -784,7 +784,7 @@ static void sbp2_release_target(struct kref *kref)
- 		kfree(lu);
- 	}
- 	scsi_remove_host(shost);
--	fw_notify("released %s\n", tgt->bus_id);
-+	fw_notify("released %s, target %d:0:0\n", tgt->bus_id, shost->host_no);
- 
- 	fw_unit_put(tgt->unit);
- 	scsi_host_put(shost);
-
-commit 07c7224cf74c3977c69c7c9a0b0fba264f2df36a
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Thu May 1 10:43:04 2008 +0200
-
-    ieee1394: fix NULL pointer dereference in sysfs access
-    
-    Regression since "ieee1394: prevent device binding of raw1394,
-    video1394, dv1394", commit d2ace29fa44589da51fedc06a67b3f05301f3bfd:
-    $ cat /sys/bus/ieee1394/drivers/raw1394/device_ids
-    triggers a NULL pointer dereference in fw_show_drv_device_ids.
-    Reported by Miles Lane.
-    
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-    Tested-by: Miles Lane <miles.lane@gmail.com>
-
-diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-index 70afa37..c6babe8 100644
---- a/drivers/ieee1394/nodemgr.c
-+++ b/drivers/ieee1394/nodemgr.c
-@@ -520,8 +520,11 @@ static ssize_t fw_show_drv_device_ids(struct device_driver *drv, char *buf)
- 	char *scratch = buf;
- 
- 	driver = container_of(drv, struct hpsb_protocol_driver, driver);
-+	id = driver->id_table;
-+	if (!id)
-+		return 0;
- 
--	for (id = driver->id_table; id->match_flags != 0; id++) {
-+	for (; id->match_flags != 0; id++) {
- 		int need_coma = 0;
- 
- 		if (id->match_flags & IEEE1394_MATCH_VENDOR_ID) {
+BTW, "fix my IEEE 1394 ROM CRC" can sometimes be done by firmware update.
 -- 
 Stefan Richter
 -=====-==--- -=-= ----=
 http://arcgraph.de/sr/
-
 
 
 
