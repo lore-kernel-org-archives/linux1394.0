@@ -1,44 +1,63 @@
-Message-ID: <a44ae5cd0805010608n6c441082udd00c315e786de40@mail.gmail.com>
-Date: Thu, 1 May 2008 09:08:18 -0400
-From: "Miles Lane" <miles.lane@gmail.com>
+Date: Thu, 1 May 2008 10:43:04 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: 2.6.25-git16 -- BUG: unable to handle kernel NULL pointer
 	dereference at 00000000 -- IP: [<c02dd5d5>]
 	fw_show_drv_device_ids+0xd9/0xee
-In-Reply-To: <tkrat.39b6a8e0dced1929@s5r6.in-berlin.de>
-MIME-Version: 1.0
+In-Reply-To: <a44ae5cd0804301729q77530ecerdbb65b4ed40eeba@mail.gmail.com>
+Message-ID: <tkrat.39b6a8e0dced1929@s5r6.in-berlin.de>
 References: <a44ae5cd0804301729q77530ecerdbb65b4ed40eeba@mail.gmail.com>
-	<tkrat.39b6a8e0dced1929@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Miles Lane <miles.lane@gmail.com>
 Cc: Kristian Hoegsberg <krh@redhat.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi Stefan.  Thanks for your patch.  It worked great.  Now I see this
-in the logs:
+On 30 Apr, Miles Lane wrote:
+> BUG: unable to handle kernel NULL pointer dereference at 00000000
+> IP: [<c02dd5d5>] fw_show_drv_device_ids+0xd9/0xee
+[...]
 
-ohci1394: fw-host0: SelfID received outside of bus reset sequence
-IEEE 1394 device has ROM CRC error
-IEEE 1394 device has ROM CRC error
-Program usplash tried to access /dev/mem between 0->8000000.
-ieee1394: Node added: ID:BUS[0-00:1023]  GUID[00d0f54000000173]
-ieee1394: Host added: ID:BUS[0-01:1023]  GUID[00e018000027d06c]
-IEEE 1394 device has ROM CRC error
-IEEE 1394 device has ROM CRC error
-IEEE 1394 device has ROM CRC error
-IEEE 1394 device has ROM CRC error
-IEEE 1394 device has ROM CRC error
+Is everything alright again with this patch?
 
-Also, "cat /sys/bus/ieee1394/drivers/raw1394/device_ids" no longer
-causes an error.
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: ieee1394: fix NULL pointer dereference in sysfs access
 
-Is it necessary for the code to spit out so many CRC errors for the
-OrangeMicro iBot?  Also, are these errors indicating a significant
-problem with the iBot?
+Regression since "ieee1394: prevent device binding of raw1394,
+video1394, dv1394", commit d2ace29fa44589da51fedc06a67b3f05301f3bfd:
+$ cat /sys/bus/ieee1394/drivers/raw1394/device_ids
+triggers a NULL pointer dereference in fw_show_drv_device_ids.
 
-Cheers,
-     Miles
+Reported-by: Miles Lane <miles.lane@gmail.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/nodemgr.c |    5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+Index: linux/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.c
++++ linux/drivers/ieee1394/nodemgr.c
+@@ -520,8 +520,11 @@ static ssize_t fw_show_drv_device_ids(st
+ 	char *scratch = buf;
+ 
+ 	driver = container_of(drv, struct hpsb_protocol_driver, driver);
++	id = driver->id_table;
++	if (!id)
++		return 0;
+ 
+-	for (id = driver->id_table; id->match_flags != 0; id++) {
++	for (; id->match_flags != 0; id++) {
+ 		int need_coma = 0;
+ 
+ 		if (id->match_flags & IEEE1394_MATCH_VENDOR_ID) {
+
+-- 
+Stefan Richter
+-=====-==--- -=-= ----=
+http://arcgraph.de/sr/
+
 
 
 
