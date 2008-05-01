@@ -1,127 +1,92 @@
-Date: Fri, 2 May 2008 00:36:58 +0200 (CEST)
+Date: Thu, 1 May 2008 20:06:30 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: blacklist dualbuffer for TSB43AB22A on
-	ASUS boards
-Message-ID: <tkrat.f5c7b5be9496fcdd@s5r6.in-berlin.de>
+Subject: [GIT PULL] ieee1394 update
+Message-ID: <tkrat.482ea841bba43a82@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-According to https://bugzilla.redhat.com/show_bug.cgi?id=435550 the
-TI TSB43AB22A on an ASUSTeK M2NPV-VM motherboard does not work in
-dual-buffer mode with dvgrab, but does so in packet-per-buffer mode.
+Linus, please pull from the for-linus branch at
 
-Other TSB43AB22 or TSB43AB22A cards do not exhibit this problem.  The
-least-cost "fix" for now is to force TSB43AB22A on ASUS boards into
-packet-per-buffer mode in isochronous reception.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+to receive a regression fix for ieee1394 and a trivial bit for firewire.
 
-(subject to retesting by the reporter)
+Stefan Richter (2):
+      ieee1394: fix NULL pointer dereference in sysfs access
+      firewire: fw-sbp2: log scsi_target ID at release
 
- drivers/firewire/fw-ohci.c |   20 +++++++++++++-------
- include/linux/pci_ids.h    |    1 +
- 2 files changed, 14 insertions(+), 7 deletions(-)
+ drivers/firewire/fw-sbp2.c |    2 +-
+ drivers/ieee1394/nodemgr.c |    5 ++++-
+ 2 files changed, 5 insertions(+), 2 deletions(-)
 
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -171,7 +171,6 @@ struct iso_context {
- struct fw_ohci {
- 	struct fw_card card;
+Thanks.
+
+
+commit f32ddaddf95d8a30be5a41cf681bc8792bc42ec7
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Thu Apr 24 23:17:47 2008 +0200
+
+    firewire: fw-sbp2: log scsi_target ID at release
+    
+    Makes the good-by message more informative.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+
+diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+index 2a99937..62e3c91 100644
+--- a/drivers/firewire/fw-sbp2.c
++++ b/drivers/firewire/fw-sbp2.c
+@@ -784,7 +784,7 @@ static void sbp2_release_target(struct kref *kref)
+ 		kfree(lu);
+ 	}
+ 	scsi_remove_host(shost);
+-	fw_notify("released %s\n", tgt->bus_id);
++	fw_notify("released %s, target %d:0:0\n", tgt->bus_id, shost->host_no);
  
--	u32 version;
- 	__iomem char *registers;
- 	dma_addr_t self_id_bus;
- 	__le32 *self_id_cpu;
-@@ -180,6 +179,8 @@ struct fw_ohci {
- 	int generation;
- 	int request_generation;	/* for timestamping incoming requests */
- 	u32 bus_seconds;
-+
-+	bool use_dualbuffer;
- 	bool old_uninorth;
- 	bool bus_reset_packet_quirk;
- 
-@@ -1883,7 +1884,7 @@ ohci_allocate_iso_context(struct fw_card
- 	} else {
- 		mask = &ohci->ir_context_mask;
- 		list = ohci->ir_context_list;
--		if (ohci->version >= OHCI_VERSION_1_1)
-+		if (ohci->use_dualbuffer)
- 			callback = handle_ir_dualbuffer_packet;
- 		else
- 			callback = handle_ir_packet_per_buffer;
-@@ -1947,7 +1948,7 @@ static int ohci_start_iso(struct fw_iso_
- 	} else {
- 		index = ctx - ohci->ir_context_list;
- 		control = IR_CONTEXT_ISOCH_HEADER;
--		if (ohci->version >= OHCI_VERSION_1_1)
-+		if (ohci->use_dualbuffer)
- 			control |= IR_CONTEXT_DUAL_BUFFER_MODE;
- 		match = (tags << 28) | (sync << 8) | ctx->base.channel;
- 		if (cycle >= 0) {
-@@ -2277,7 +2278,7 @@ ohci_queue_iso(struct fw_iso_context *ba
- 	spin_lock_irqsave(&ctx->context.ohci->lock, flags);
- 	if (base->type == FW_ISO_CONTEXT_TRANSMIT)
- 		retval = ohci_queue_iso_transmit(base, packet, buffer, payload);
--	else if (ctx->context.ohci->version >= OHCI_VERSION_1_1)
-+	else if (ctx->context.ohci->use_dualbuffer)
- 		retval = ohci_queue_iso_receive_dualbuffer(base, packet,
- 							 buffer, payload);
- 	else
-@@ -2340,7 +2341,7 @@ static int __devinit
- pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
- {
- 	struct fw_ohci *ohci;
--	u32 bus_options, max_receive, link_speed;
-+	u32 bus_options, max_receive, link_speed, version;
- 	u64 guid;
- 	int err;
- 	size_t size;
-@@ -2436,13 +2437,18 @@ pci_probe(struct pci_dev *dev, const str
- 	guid = ((u64) reg_read(ohci, OHCI1394_GUIDHi) << 32) |
- 		reg_read(ohci, OHCI1394_GUIDLo);
- 
-+	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
-+	ohci->use_dualbuffer = version >= OHCI_VERSION_1_1 &&
-+			!(dev->vendor == PCI_VENDOR_ID_TI &&
-+			  dev->device == PCI_DEVICE_ID_TI_TSB43AB22 &&
-+			  dev->subsystem_vendor == PCI_VENDOR_ID_ASUSTEK);
-+
- 	err = fw_card_add(&ohci->card, max_receive, link_speed, guid);
- 	if (err < 0)
- 		goto fail_self_id;
- 
--	ohci->version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
- 	fw_notify("Added fw-ohci device %s, OHCI version %x.%x\n",
--		  dev->dev.bus_id, ohci->version >> 16, ohci->version & 0xff);
-+		  dev->dev.bus_id, version >> 16, version & 0xff);
- 	return 0;
- 
-  fail_self_id:
-Index: linux/include/linux/pci_ids.h
-===================================================================
---- linux.orig/include/linux/pci_ids.h
-+++ linux/include/linux/pci_ids.h
-@@ -747,6 +747,7 @@
- #define PCI_VENDOR_ID_TI		0x104c
- #define PCI_DEVICE_ID_TI_TVP4020	0x3d07
- #define PCI_DEVICE_ID_TI_4450		0x8011
-+#define PCI_DEVICE_ID_TI_TSB43AB22	0x8023
- #define PCI_DEVICE_ID_TI_XX21_XX11	0x8031
- #define PCI_DEVICE_ID_TI_XX21_XX11_FM	0x8033
- #define PCI_DEVICE_ID_TI_XX21_XX11_SD	0x8034
+ 	fw_unit_put(tgt->unit);
+ 	scsi_host_put(shost);
 
+commit 07c7224cf74c3977c69c7c9a0b0fba264f2df36a
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Thu May 1 10:43:04 2008 +0200
+
+    ieee1394: fix NULL pointer dereference in sysfs access
+    
+    Regression since "ieee1394: prevent device binding of raw1394,
+    video1394, dv1394", commit d2ace29fa44589da51fedc06a67b3f05301f3bfd:
+    $ cat /sys/bus/ieee1394/drivers/raw1394/device_ids
+    triggers a NULL pointer dereference in fw_show_drv_device_ids.
+    Reported by Miles Lane.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Tested-by: Miles Lane <miles.lane@gmail.com>
+
+diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
+index 70afa37..c6babe8 100644
+--- a/drivers/ieee1394/nodemgr.c
++++ b/drivers/ieee1394/nodemgr.c
+@@ -520,8 +520,11 @@ static ssize_t fw_show_drv_device_ids(struct device_driver *drv, char *buf)
+ 	char *scratch = buf;
+ 
+ 	driver = container_of(drv, struct hpsb_protocol_driver, driver);
++	id = driver->id_table;
++	if (!id)
++		return 0;
+ 
+-	for (id = driver->id_table; id->match_flags != 0; id++) {
++	for (; id->match_flags != 0; id++) {
+ 		int need_coma = 0;
+ 
+ 		if (id->match_flags & IEEE1394_MATCH_VENDOR_ID) {
 -- 
 Stefan Richter
--=====-==--- -=-= ---=-
+-=====-==--- -=-= ----=
 http://arcgraph.de/sr/
 
 
