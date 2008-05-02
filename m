@@ -1,95 +1,147 @@
-Date: Sun, 4 May 2008 14:44:35 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: On patch "Let scsi_cmnd->cmnd use request->cmd buffer"
-In-Reply-To: <481DA8EF.3010405@panasas.com>
-Message-ID: <tkrat.46744b15c43493a1@s5r6.in-berlin.de>
-References: <tkrat.5db1d90bfe8d480e@s5r6.in-berlin.de>
-	<481DA8EF.3010405@panasas.com>
+Message-ID: <c884160d0805021203t96ddfa4h4a133b1f9202536c@mail.gmail.com>
+Date: Sat, 3 May 2008 03:03:21 +0800
+From: "=?GB2312?B?0uDvo7PC?=" <yizheng.chen@gmail.com>
+Subject: Packets buffering problem in iso transmission
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org, Boaz Harrosh <bharrosh@panasas.com>
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: ieee1394: sbp2: use correct size of command descriptor block
+Dear all:
+    I encounter a problem with iso transmission. I set the irq to
+1,but it seems some packets are still buffered before being
+delivered.(some test results are as follows) How can one packet be
+delivered as soon as possible when it is received from the bus?
 
-Boaz Harrosh wrote:
-> cmd->cmd_len is now guarantied to be set properly at all cases.
-> And some commands you want to support will not be set correctly
-> by COMMAND_SIZE().
+BTW, could anyone please tell me how to reply in the same topic in the
+list? I just find [prev in list] [next in list] [prev in thread] [next
+in thread] in the tool bar...Thanks very much!
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/sbp2.c |   18 +++++++-----------
- 1 file changed, 7 insertions(+), 11 deletions(-)
+some test results and send/recv codes:
+The sender sends a packet every 20 ms. From the results below, we can
+see that the first packet received in a batch comes with a very large
+interval, that is, the number of packets buffered multiply the send
+interval 20ms.
 
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c
-+++ linux/drivers/ieee1394/sbp2.c
-@@ -1539,15 +1539,13 @@ static void sbp2_prep_command_orb_sg(str
- 
- static void sbp2_create_command_orb(struct sbp2_lu *lu,
- 				    struct sbp2_command_info *cmd,
--				    unchar *scsi_cmd,
--				    unsigned int scsi_use_sg,
--				    unsigned int scsi_request_bufflen,
--				    struct scatterlist *sg,
--				    enum dma_data_direction dma_dir)
-+				    struct scsi_cmnd *SCpnt)
- {
- 	struct sbp2_fwhost_info *hi = lu->hi;
- 	struct sbp2_command_orb *orb = &cmd->command_orb;
- 	u32 orb_direction;
-+	unsigned int scsi_request_bufflen = scsi_bufflen(SCpnt);
-+	enum dma_data_direction dma_dir = SCpnt->sc_data_direction;
- 
- 	/*
- 	 * Set-up our command ORB.
-@@ -1580,13 +1578,14 @@ static void sbp2_create_command_orb(stru
- 		orb->data_descriptor_lo = 0x0;
- 		orb->misc |= ORB_SET_DIRECTION(1);
- 	} else
--		sbp2_prep_command_orb_sg(orb, hi, cmd, scsi_use_sg, sg,
-+		sbp2_prep_command_orb_sg(orb, hi, cmd, scsi_sg_count(SCpnt),
-+					 scsi_sglist(SCpnt),
- 					 orb_direction, dma_dir);
- 
- 	sbp2util_cpu_to_be32_buffer(orb, sizeof(*orb));
- 
- 	memset(orb->cdb, 0, 12);
--	memcpy(orb->cdb, scsi_cmd, COMMAND_SIZE(*scsi_cmd));
-+	memcpy(orb->cdb, SCpnt->cmnd, SCpnt->cmd_len);
- }
- 
- static void sbp2_link_orb_command(struct sbp2_lu *lu,
-@@ -1669,16 +1668,13 @@ static void sbp2_link_orb_command(struct
- static int sbp2_send_command(struct sbp2_lu *lu, struct scsi_cmnd *SCpnt,
- 			     void (*done)(struct scsi_cmnd *))
- {
--	unchar *scsi_cmd = (unchar *)SCpnt->cmnd;
- 	struct sbp2_command_info *cmd;
- 
- 	cmd = sbp2util_allocate_command_orb(lu, SCpnt, done);
- 	if (!cmd)
- 		return -EIO;
- 
--	sbp2_create_command_orb(lu, cmd, scsi_cmd, scsi_sg_count(SCpnt),
--				scsi_bufflen(SCpnt), scsi_sglist(SCpnt),
--				SCpnt->sc_data_direction);
-+	sbp2_create_command_orb(lu, cmd, SCpnt);
- 	sbp2_link_orb_command(lu, cmd);
- 
- 	return 0;
+The results of a batch of packets received:
+# ComputationThread =3D 1275725.000000 (us)//The first interval is very
+large. I do not know why there are still about 60 packets below are
+buffered before my recv handler is called. 60 packet=D7 20ms is
+approximately this interval 1200ms.(the interval begins from the last
+packets received in the previous  batch)
+# ComputationThread =3D 104.000000 (us)
+# ComputationThread =3D 71.000000 (us)
+# ComputationThread =3D 68.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 66.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 119.000000 (us)
+# ComputationThread =3D 69.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 111.000000 (us)
+# ComputationThread =3D 69.000000 (us)
+# ComputationThread =3D 67.000000 (us)
+# ComputationThread =3D 108.000000 (us)
 
--- 
-Stefan Richter
--=====-==--- -=-= --=--
-http://arcgraph.de/sr/
+My codes are as follows:
+void prepareXmit(raw1394handle_t handle)
+{
+	if(raw1394_iso_xmit_init(handle,
+				NULL,//myISOSender
+				1,
+				sizeof("Hello World 12345678\n"),
+				SCH,//chaneel
+				RAW1394_ISO_SPEED_400,
+				1))
+	{
+		perror("raw1394_iso_xmit_init");
+		exit(1);
+	}
 
+	if(raw1394_iso_xmit_start(handle, -1, -1))
+	{
+		perror("raw1394_iso_xmit_start");
+		exit(1);
+	}
+
+}
+Then I use raw1394_iso_xmit_write to send data.
+
+void prepareRecv(raw1394handle_t handle)
+{
+	if(raw1394_iso_multichannel_recv_init(handle,
+					      myISOGetter,
+					      1024,
+					      MAX_PACKET_SIZE,
+					      1)) {//The irq is 1
+		perror("raw1394_iso_recv_init");
+		exit(1);
+	}
+
+	if(raw1394_iso_recv_start(handle, -1, 0xF, 0)) {
+		perror("raw1394_iso_recv_start");
+		exit(1);
+	}
+
+	u_int64_t mask =3D 0xFFFFFFFF;
+	if(raw1394_iso_recv_set_channel_mask(handle, mask))
+	{
+		perror("raw1394_iso_recv_set_channel_mask");
+		exit(1);
+	}
+}
 
 
 
