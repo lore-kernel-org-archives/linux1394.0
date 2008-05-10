@@ -1,62 +1,77 @@
-Date: Sun, 11 May 2008 00:32:53 +0200 (CEST)
+Date: Sat, 10 May 2008 17:31:53 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/5] SCSI and FireWire: fix/add START STOP UNIT for SBP-2 disks
-In-Reply-To: <tkrat.635f52f7035be2bc@s5r6.in-berlin.de>
-Message-ID: <tkrat.5cf7605228f0006a@s5r6.in-berlin.de>
+Subject: Re: Hack to fix not working spindown over Firewire
+In-Reply-To: <tkrat.327b59f1366f8ea0@s5r6.in-berlin.de>
+Message-ID: <tkrat.635f52f7035be2bc@s5r6.in-berlin.de>
 References: <20080429232606.GA14261@dose.home.local>
 	<481874BD.5010807@s5r6.in-berlin.de>
 	<20080507180042.GA32629@dose.home.local>
 	<tkrat.327b59f1366f8ea0@s5r6.in-berlin.de>
-	<tkrat.635f52f7035be2bc@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, James Bottomley <James.Bottomley@HansenPartnership.com>
+To: linux1394-devel@lists.sourceforge.net
 Cc: Tino Keitel <tino.keitel@gmx.de>, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
 
-This series contains:
+I wrote:
+> 1) FireWire to IDE or to SATA chipset
+> 2) start bit is honored:
+>    "sg_start --stop" stops the motor and "sg_start" restarts it
+> 3) power condition field is honored:
+>    "sg_start --pc=3D3" stops the motor and "sg_start --pc=3D1 restarts it
+> 4) peripheral device type claimed by the firmware
+> 5) vendor and model of the enclosure
+>=20
+>=20
+> 1)           2)     3)     4)    5)
+> bridge       start  pc     PDT   enclosure
+> --------------------------------------------------------------
+> INIC-2430    yes    yes    SBC   AVLAB 2.5" Drive Kit
+> INIC-2430    yes    yes    SBC   IOI FWB-IDE01AB, 1 HDD
+> INIC-2430    yes    yes    SBC   IOI FWB-IDE01AB, 2 HDDs, JBOD
+>=20
+> OXFW911      yes    yes    RBC   MacPower Icecube
+> OXUF922      yes    yes    RBC   MacPower Icecube 800+
+> OXFW912      yes    yes    RBC   MacPower Igloo
+> OXFW912      yes    yes    RBC   VulcanTech DualDrive 2nd gen.
+> OXUF924DSB   yes    yes    SBC   MacPower Taurus, 1 HDD
+> OXUF924DSB   no     no     SBC   MacPower Taurus, 2 HDDs, JBOD
+>=20
+> PL-3507      no     no     RBC   MacPower Prefect II =B9
 
-Patch 1/5...3/5:  Some SBP-2 disks don't work as expected if the power
-condition field in the START STOP UNIT command is not set.  They either
-don't spin down on start=0, or they become unresponsive after it.  These
-patches selectively adds power condition values for known affected
-devices.  We can't do so across the board because certain other SBP-2
-devices have been found to not support power condition (even though it
-is mandatory as per RBC).
+  PL-3507      no     yes    RBC   Mapower MAP-KC21C1 =B2
 
-These three patches should IMO go into mainline during the current -rc
-phase.
+> TSB42AA9     no     yes    SBC   DViCO MomoBay CX-1
+> TSB42AA9A    yes    yes    RBC   DViCO MomoBay FX-3A
 
-Patch 4/5...5/5:  Enable scsi_device.manage_start_stop for all SBP-2
-devices (except if logged in non-exclusively).  This lets FireWire disks
-spin down on suspend, driver unbinding, or system shutdown.
+  EFI firmware no     no     RBC   Apple Mac mini x86 in target mode =B3
 
-These two patches are post 2.6.26 material.
 
-James, how do we handle patch 1/5, assumed that this one is OK?  Do you
-route it through scsi-rc-fixes (or scsi-misc if really necessary), or do
-you make an exception and let it slip through linux1394-2.6.git?  The
-patch applies to plain 2.6.25 as well as to current scsi-misc without
-conflicts.
+=B9) As mentioned, with firmware from MacPower.
 
- drivers/firewire/fw-sbp2.c |   25 +++++++++++++++++++++++--
- drivers/ieee1394/sbp2.c    |   22 ++++++++++++++++++++--
- drivers/ieee1394/sbp2.h    |    1 +
- drivers/scsi/sd.c          |    5 +++++
- include/scsi/scsi_device.h |    1 +
- 5 files changed, 50 insertions(+), 4 deletions(-)
+=B2) Same firmware_revision as with Tino's disk, i.e. apparently firmware
+   from Prolific.  Same findings as Tino's:
+   "sg_start --stop" is accepted but does not stop the motor.
+   "sg_start --pc=3D3" or "=3D2" stop the motor.
+   "sg_start --pc=3D1" or a read command restarts the motor.
+   "sg_start" does not restart the motor.
 
-Stefan Richter (5):
-      scsi: sd: optionally set power condition in START STOP UNIT
-      firewire: fw-sbp2: fix spindown for PL-3507 and TSB42AA9 firmwares
-      ieee1394: sbp2: fix spindown for PL-3507 and TSB42AA9 firmwares
-      firewire: fw-sbp2: spin disks down on suspend and shutdown
-      ieee1394: sbp2: spin disks down on suspend and shutdown
--- 
+=B3) "sg_start --stop" is accepted but does not stop the motor.
+   "sg_start --pc=3D3" or "=3D1" fails with "invalid field in cdb".
+   This is of course against the spec, because RBC includes power
+   condition.
+
+Moreover, when OS X shuts down, it apparently sends START STOP UNIT
+without power condition to FireWire disks.  Therefore we also should
+rather _not_ use power condition per default.
+
+I will send a patch which uses the power condition field only for
+PL-3507 and DViCO CX-1.
+--=20
 Stefan Richter
--=====-==--- -=-= -=-==
+-=3D=3D=3D=3D=3D-=3D=3D--- -=3D-=3D -=3D-=3D-
 http://arcgraph.de/sr/
 
 
