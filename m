@@ -1,67 +1,57 @@
-Date: Thu, 15 May 2008 18:04:57 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [patch] try #1: prevent userspace from accessing shut down devices
-Message-ID: <20080515220457.GA3582@redhat.com>
+Subject: Re: [patch] firewire: Try #1: add support for ISO resource management
+From: Damien Douxchamps <ddsf@douxchamps.net>
+In-Reply-To: <4829DCB0.7060409@s5r6.in-berlin.de>
+References: <20080513152428.GA6427@redhat.com>
+	<7BC6FD9E-B40C-4655-89F6-E8F661FAF809@mit.edu>
+	<20080513171528.GA12727@redhat.com>
+	<BB545CF4-A1AA-4779-A85D-66E68AE620EC@MIT.EDU>
+	<4829DCB0.7060409@s5r6.in-berlin.de>
+Date: Wed, 14 May 2008 22:36:18 +0900
+Message-Id: <1210772179.5505.8.camel@spiff>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-I recently discovered that if userspace ignores the POLLERR bit from
-poll(), and only attempts to read() the device when POLLIN is set, it
-can still make ioctl() calls on a device that has been removed from
-the system.  The node_id and generation returned by GET_INFO will be
-garbage, but INITIATE_BUS_RESET will cause a bus reset, and
-GET_CYCLE_TIMER will return data.  And if you guess the correct
-generation to use, you can send requests to a different device on the
-bus, and get responses back.  Some people might consider that bad.
+Hi Stephan, David, Jay,
 
-Anyway, here's a quick patch against vanilla 2.6.25.  It prevents open
-ioctl, compat_ioctl, and mmap against shutdown devices.
+On Tue, 2008-05-13 at 20:23 +0200, Stefan Richter wrote:
+> David Moore wrote:
+> > One option is:  If an app has allocated anything free-on-close and it  
+> > dies without cleaning up, force a bus reset.  I think(?) that would  
+> > stop the camera from streaming, and it would definitely clean up any  
+> > dangling allocations.
+> 
+> The talker does generally not stop streaming by itself.  As per the spec 
+> (1394-1995 clause 8.4.2.4, not altered by 1394a-2000), the "node who 
+> owned the resource" is responsible to cause the talker to stop streaming 
+> when a bus reset happened and the resource was not re-allocated.
+> 
+> How to stop the talker is not in scope of 1394 and, if I have something 
+> to say in the matter :-), not in scope of the firewire-core API.
+> 
+> > This is the approach that Mac OS takes and it works pretty well.
+> 
+> That's an aspect.  Although it is not clear (to me) whether they want to 
+> achieve by this hack
+>    - merely that the resources are deallocated,
+>    - or also as a bonus that implementations of certain unit
+>      architectures stop streaming when they encountered a bus reset.
+> 
+> Actually, what does IIDC say?  Does the controlling application have to 
+> restart the camera after each bus reset?
 
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+The application has nothing to do. IIDC cameras must resume sending data
+on their own after a bus reset. From the IIDC specs:
 
+(v1.31, §6.1, p65)
+"If a bus reset occurs during camera operation, the camera continues
+sourcing isochronous data immediately after the bus reset"
 
---- linux-2.6.25/drivers/firewire/fw-cdev.c.orig	2008-05-15 17:46:26.000000000 -0400
-+++ linux-2.6.25/drivers/firewire/fw-cdev.c	2008-05-15 17:49:17.000000000 -0400
-@@ -113,6 +113,8 @@ static int fw_device_op_open(struct inod
- 	if (device == NULL)
- 		return -ENODEV;
- 
-+	if (fw_device_is_shutdown(device))
-+		return -ENXIO;
- 	client = kzalloc(sizeof(*client), GFP_KERNEL);
- 	if (client == NULL) {
- 		fw_device_put(device);
-@@ -894,6 +896,8 @@ fw_device_op_ioctl(struct file *file,
- {
- 	struct client *client = file->private_data;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENXIO;
- 	return dispatch_ioctl(client, cmd, (void __user *) arg);
- }
- 
-@@ -904,6 +908,8 @@ fw_device_op_compat_ioctl(struct file *f
- {
- 	struct client *client = file->private_data;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENXIO;
- 	return dispatch_ioctl(client, cmd, compat_ptr(arg));
- }
- #endif
-@@ -915,6 +921,8 @@ static int fw_device_op_mmap(struct file
- 	unsigned long size;
- 	int page_count, retval;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENXIO;
- 	/* FIXME: We could support multiple buffers, but we don't. */
- 	if (client->buffer.pages != NULL)
- 		return -EBUSY;
+-- 
+Damien 高原 Douxchamps    http://damien.douxchamps.net/
+
 
 
 
