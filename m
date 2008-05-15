@@ -1,31 +1,67 @@
-Date: Fri, 16 May 2008 08:23:15 +0200
-From: Tino Keitel <tino.keitel@gmx.de>
-Subject: Re: [PATCH 0/5] SCSI and FireWire: fix/add START STOP UNIT for
-	SBP-2 disks
-Message-ID: <20080516062315.GA4350@dose.home.local>
-References: <20080429232606.GA14261@dose.home.local>
-	<481874BD.5010807@s5r6.in-berlin.de>
-	<20080507180042.GA32629@dose.home.local>
-	<tkrat.327b59f1366f8ea0@s5r6.in-berlin.de>
-	<tkrat.635f52f7035be2bc@s5r6.in-berlin.de>
-	<tkrat.5cf7605228f0006a@s5r6.in-berlin.de>
-MIME-Version: 1.0
-In-Reply-To: <tkrat.5cf7605228f0006a@s5r6.in-berlin.de>
+Date: Thu, 15 May 2008 18:04:57 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [patch] try #1: prevent userspace from accessing shut down devices
+Message-ID: <20080515220457.GA3582@redhat.com>
+Mime-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Hi,
+I recently discovered that if userspace ignores the POLLERR bit from
+poll(), and only attempts to read() the device when POLLIN is set, it
+can still make ioctl() calls on a device that has been removed from
+the system.  The node_id and generation returned by GET_INFO will be
+garbage, but INITIATE_BUS_RESET will cause a bus reset, and
+GET_CYCLE_TIMER will return data.  And if you guess the correct
+generation to use, you can send requests to a different device on the
+bus, and get responses back.  Some people might consider that bad.
 
-I applied all patches, and tried it on my system with a SATA, USB and
-Firewire disk. All disks spun down at suspend, and spun up again at
-resume.
+Anyway, here's a quick patch against vanilla 2.6.25.  It prevents open
+ioctl, compat_ioctl, and mmap against shutdown devices.
 
-Regards,
-Tino
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+
+
+--- linux-2.6.25/drivers/firewire/fw-cdev.c.orig	2008-05-15 17:46:26.000000000 -0400
++++ linux-2.6.25/drivers/firewire/fw-cdev.c	2008-05-15 17:49:17.000000000 -0400
+@@ -113,6 +113,8 @@ static int fw_device_op_open(struct inod
+ 	if (device == NULL)
+ 		return -ENODEV;
+ 
++	if (fw_device_is_shutdown(device))
++		return -ENXIO;
+ 	client = kzalloc(sizeof(*client), GFP_KERNEL);
+ 	if (client == NULL) {
+ 		fw_device_put(device);
+@@ -894,6 +896,8 @@ fw_device_op_ioctl(struct file *file,
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENXIO;
+ 	return dispatch_ioctl(client, cmd, (void __user *) arg);
+ }
+ 
+@@ -904,6 +908,8 @@ fw_device_op_compat_ioctl(struct file *f
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENXIO;
+ 	return dispatch_ioctl(client, cmd, compat_ptr(arg));
+ }
+ #endif
+@@ -915,6 +921,8 @@ static int fw_device_op_mmap(struct file
+ 	unsigned long size;
+ 	int page_count, retval;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENXIO;
+ 	/* FIXME: We could support multiple buffers, but we don't. */
+ 	if (client->buffer.pages != NULL)
+ 		return -EBUSY;
 
 
 
