@@ -1,50 +1,92 @@
-Message-ID: <482DDAA4.1030507@s5r6.in-berlin.de>
-Date: Fri, 16 May 2008 21:04:04 +0200
+Date: Fri, 16 May 2008 20:23:10 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [patch] try #2: prevent userspace from accessing shut down devices
+Subject: [PATCH] firewire: prevent userspace from accessing shut down devices
+In-Reply-To: <482DCF65.6060503@s5r6.in-berlin.de>
+Message-ID: <tkrat.4d3a5a4fed86a318@s5r6.in-berlin.de>
 References: <20080516151523.GA25026@redhat.com>
 	<482DCF65.6060503@s5r6.in-berlin.de>
-	<20080516182318.GA27282@redhat.com>
-In-Reply-To: <20080516182318.GA27282@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Jay Fenlason wrote:
-> Do you want to mention that if the application with the open
-> descriptor can guess the correct generation it can send requests to
-> the wrong device, and get responses from it?  That's the most
-> dangerous aspect of this bug, to my mind.
+I almost forgot that we generally Cc LKML on patches.  So here is an -rc
+fix candidate for LKML to see:
 
-Hmm, right, that's something like a security issue and should be mentioned.
+Date: Fri, 16 May 2008 11:15:23 -0400
+From: Jay Fenlason <fenlason@redhat.com>
 
-It is IMO not really an issue from the POV of correct function of 
-userspace clients though.  To let this happen, the client has to 
-maliciously advance the generation into the future, or it has to be 
-grossly behind by something in the order of 250 generations.
+If userspace ignores the POLLERR bit from poll(), and only attempts to
+read() the device when POLLIN is set, it can still make ioctl() calls on
+a device that has been removed from the system.  The node_id and
+generation returned by GET_INFO will be outdated, but INITIATE_BUS_RESET
+would still cause a bus reset, and GET_CYCLE_TIMER will return data.
 
-Note though that your patch fixes only one of the conditions when this 
-can happen:  When the device in question is in shutdown status.
+We now immediately fail open, ioctl, compat_ioctl, and mmap against
+shutdown devices.
 
-There are still other (though much much narrower) time windows within 
-which the fw_device.generation is less than the bus generation.
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-cdev.c |   14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
 
-To fix this for good, we need to reject requests which come with a 
-future generation.  Now how do we distinguish future generations from 
-past generations? ... Well, we actually can simply fail any generation 
-which is not == fw_device.generation, can't we?  If the client is behind 
-the current generation, the request will be rejected in the lower layer 
-anyway.  fw_device.generation is either the same as the bus generation 
-or slightly behind the bus generation.  (It can only get far behind the 
-bus generation if the device was shut down or if the hardware is doing 
-something really bad.)
+Index: linux/drivers/firewire/fw-cdev.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-cdev.c
++++ linux/drivers/firewire/fw-cdev.c
+@@ -113,6 +113,11 @@ static int fw_device_op_open(struct inod
+ 	if (device == NULL)
+ 		return -ENODEV;
+ 
++	if (fw_device_is_shutdown(device)) {
++		fw_device_put(device);
++		return -ENODEV;
++	}
++
+ 	client = kzalloc(sizeof(*client), GFP_KERNEL);
+ 	if (client == NULL) {
+ 		fw_device_put(device);
+@@ -901,6 +906,9 @@ fw_device_op_ioctl(struct file *file,
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	return dispatch_ioctl(client, cmd, (void __user *) arg);
+ }
+ 
+@@ -911,6 +919,9 @@ fw_device_op_compat_ioctl(struct file *f
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	return dispatch_ioctl(client, cmd, compat_ptr(arg));
+ }
+ #endif
+@@ -922,6 +933,9 @@ static int fw_device_op_mmap(struct file
+ 	unsigned long size;
+ 	int page_count, retval;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	/* FIXME: We could support multiple buffers, but we don't. */
+ 	if (client->buffer.pages != NULL)
+ 		return -EBUSY;
+
+
 -- 
 Stefan Richter
 -=====-==--- -=-= =----
 http://arcgraph.de/sr/
+
 
 
 
