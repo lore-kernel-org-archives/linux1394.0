@@ -1,65 +1,48 @@
-Date: Fri, 16 May 2008 11:15:23 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [patch] try #2: prevent userspace from accessing shut down devices
-Message-ID: <20080516151523.GA25026@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+From: "Ben Backx" <ben@bbackx.com>
+References: <200803041422.59490.jwilson@redhat.com>
+	<47CDAD6C.1060206@s5r6.in-berlin.de>
+In-Reply-To: <47CDAD6C.1060206@s5r6.in-berlin.de>
+Subject: Read Configuration Rom
+Date: Fri, 16 May 2008 16:40:48 +0200
+Message-ID: <001c01c8b762$d5475900$7fd60b00$@com>
+MIME-Version: 1.0
+Content-Language: en-gb
+Content-Type: text/plain;
+	charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Now with -ENODEV, a reference put, and blank lines!
+Hello,
 
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+I'm back, still alive :-)
+First of all: a big thanks to the mailing list, and specially Stefan, for
+all the help. The basic driver is working now, and there are already public
+patches available for everyone to play with
+(http://www.kernel.org/pub/linux/kernel/people/gregkh/gregkh-2.6/patches/ldp
+/dvb-add-firesat-driver.patch).
 
- fw-cdev.c |   14 ++++++++++++++
- 1 file changed, 14 insertions(+)
+But now the next problem: device recognition, again. But this time, a bit
+different.
+The driver knows he has to kick in when he detects a device, but he doesn't
+recognise the right version (there are 4: DVB-S, DVB-C, DVB-T and DVB-S2).
+Apparently, the old code used a not so clean way to recognise the version.
+This now results in DVB-S2-devices being recognised as DVB-S-devices. And
+that's not good.
 
---- linux-2.6.25/drivers/firewire/fw-cdev.c.orig	2008-05-16 11:03:18.000000000 -0400
-+++ linux-2.6.25/drivers/firewire/fw-cdev.c	2008-05-16 11:05:29.000000000 -0400
-@@ -113,6 +113,11 @@ static int fw_device_op_open(struct inod
- 	if (device == NULL)
- 		return -ENODEV;
- 
-+	if (fw_device_is_shutdown(device)) {
-+		fw_device_put(device);
-+		return -ENODEV;
-+	}
-+
- 	client = kzalloc(sizeof(*client), GFP_KERNEL);
- 	if (client == NULL) {
- 		fw_device_put(device);
-@@ -894,6 +899,9 @@ fw_device_op_ioctl(struct file *file,
- {
- 	struct client *client = file->private_data;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENODEV;
-+
- 	return dispatch_ioctl(client, cmd, (void __user *) arg);
- }
- 
-@@ -904,6 +912,9 @@ fw_device_op_compat_ioctl(struct file *f
- {
- 	struct client *client = file->private_data;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENODEV;
-+
- 	return dispatch_ioctl(client, cmd, compat_ptr(arg));
- }
- #endif
-@@ -915,6 +926,9 @@ static int fw_device_op_mmap(struct file
- 	unsigned long size;
- 	int page_count, retval;
- 
-+	if (fw_device_is_shutdown(client->device))
-+		return -ENODEV;
-+
- 	/* FIXME: We could support multiple buffers, but we don't. */
- 	if (client->buffer.pages != NULL)
- 		return -EBUSY;
+The solution is to read the configuration Rom, because it contains an entry
+with the version of the device that doesn't change when new revisions are
+being launched.
+So, now's the question: how can I read the configuration rom from my
+firewire device?
+I've been looking at the code of gscanbus (because it's able to read the
+rom), but it looks quite complex. Perhaps there is no 'easy' way, so be it.
+But if there's one, why not use it ;-)
+
+
+Regards,
+Ben
+
 
 
 
