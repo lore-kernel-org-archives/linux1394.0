@@ -1,46 +1,65 @@
-Message-ID: <482DBEAF.4000106@s5r6.in-berlin.de>
-Date: Fri, 16 May 2008 19:04:47 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Read Configuration Rom
-References: <200803041422.59490.jwilson@redhat.com>	<47CDAD6C.1060206@s5r6.in-berlin.de>
-	<001c01c8b762$d5475900$7fd60b00$@com>
-In-Reply-To: <001c01c8b762$d5475900$7fd60b00$@com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Date: Fri, 16 May 2008 11:15:23 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [patch] try #2: prevent userspace from accessing shut down devices
+Message-ID: <20080516151523.GA25026@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Backx <ben@bbackx.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Ben Backx wrote:
-> how can I read the configuration rom from my firewire device?
+Now with -ENODEV, a reference put, and blank lines!
 
-Since you write a kernel driver which uses the ieee1394 highlevel API, 
-there you have two choices:
-   - perform read transactions,
-   - read the ROM cache which the ieee1394 core already read and
-     pre-parsed.
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
-The latter is the better choice from the architectural POV.  The ROM 
-cache is available through two entry points:  struct node_entry.csr 
-contains the whole cache.  struct unit_directory.ud_kv points into the 
-cache where the unit directory is located.  The data types of these 
-members are defined in csr1212.h.
+ fw-cdev.c |   14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
 
-You find an example for reading the unit directory in 
-sbp2.c::sbp2_parse_unit_directory().  If you need to read outside the 
-unit directory, then you should probably have a look at how nodemgr.c 
-reads the ROM.
-
-A loosely related sidenote:  The new firewire stack also offers a ROM 
-cache two highlevel drivers (and even to userspace drivers); this cache 
-is not pre-parsed but there are very effective convenience macros and 
-functions to parse it in highlevel drivers.  See 
-fw-sbp2.c::sbp2_scan_unit_dir() for an example if you are curious.
--- 
-Stefan Richter
--=====-==--- -=-= =----
-http://arcgraph.de/sr/
+--- linux-2.6.25/drivers/firewire/fw-cdev.c.orig	2008-05-16 11:03:18.000000000 -0400
++++ linux-2.6.25/drivers/firewire/fw-cdev.c	2008-05-16 11:05:29.000000000 -0400
+@@ -113,6 +113,11 @@ static int fw_device_op_open(struct inod
+ 	if (device == NULL)
+ 		return -ENODEV;
+ 
++	if (fw_device_is_shutdown(device)) {
++		fw_device_put(device);
++		return -ENODEV;
++	}
++
+ 	client = kzalloc(sizeof(*client), GFP_KERNEL);
+ 	if (client == NULL) {
+ 		fw_device_put(device);
+@@ -894,6 +899,9 @@ fw_device_op_ioctl(struct file *file,
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	return dispatch_ioctl(client, cmd, (void __user *) arg);
+ }
+ 
+@@ -904,6 +912,9 @@ fw_device_op_compat_ioctl(struct file *f
+ {
+ 	struct client *client = file->private_data;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	return dispatch_ioctl(client, cmd, compat_ptr(arg));
+ }
+ #endif
+@@ -915,6 +926,9 @@ static int fw_device_op_mmap(struct file
+ 	unsigned long size;
+ 	int page_count, retval;
+ 
++	if (fw_device_is_shutdown(client->device))
++		return -ENODEV;
++
+ 	/* FIXME: We could support multiple buffers, but we don't. */
+ 	if (client->buffer.pages != NULL)
+ 		return -EBUSY;
 
 
 
