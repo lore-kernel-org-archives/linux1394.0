@@ -1,40 +1,46 @@
-Date: Fri, 16 May 2008 19:43:43 +0200 (CEST)
+Message-ID: <482DBEAF.4000106@s5r6.in-berlin.de>
+Date: Fri, 16 May 2008 19:04:47 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 0/5] SCSI and FireWire: fix/add START STOP UNIT for SBP-2
-	disks
-In-Reply-To: <20080516062315.GA4350@dose.home.local>
-Message-ID: <tkrat.ad2cb91dd8644559@s5r6.in-berlin.de>
-References: <20080429232606.GA14261@dose.home.local>
-	<481874BD.5010807@s5r6.in-berlin.de>
-	<20080507180042.GA32629@dose.home.local>
-	<tkrat.327b59f1366f8ea0@s5r6.in-berlin.de>
-	<tkrat.635f52f7035be2bc@s5r6.in-berlin.de>
-	<tkrat.5cf7605228f0006a@s5r6.in-berlin.de>
-	<20080516062315.GA4350@dose.home.local>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Read Configuration Rom
+References: <200803041422.59490.jwilson@redhat.com>	<47CDAD6C.1060206@s5r6.in-berlin.de>
+	<001c01c8b762$d5475900$7fd60b00$@com>
+In-Reply-To: <001c01c8b762$d5475900$7fd60b00$@com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tino Keitel <tino.keitel@gmx.de>
-Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+To: Ben Backx <ben@bbackx.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Tino Keitel wrote:
-> I applied all patches, and tried it on my system with a SATA, USB and
-> Firewire disk. All disks spun down at suspend, and spun up again at
-> resume.
+Ben Backx wrote:
+> how can I read the configuration rom from my firewire device?
 
-So can I add "Tested-by: Tino Keitel <tino.keitel@gmx.de>" to the
-changelog of patches 1/5, 2/5, 4/5 (the patches affecting sd and
-fw-sbp2)?
+Since you write a kernel driver which uses the ieee1394 highlevel API, 
+there you have two choices:
+   - perform read transactions,
+   - read the ROM cache which the ieee1394 core already read and
+     pre-parsed.
 
-Thanks for testing, and for finding in the first place that we need the
-power conditions field.
+The latter is the better choice from the architectural POV.  The ROM 
+cache is available through two entry points:  struct node_entry.csr 
+contains the whole cache.  struct unit_directory.ud_kv points into the 
+cache where the unit directory is located.  The data types of these 
+members are defined in csr1212.h.
+
+You find an example for reading the unit directory in 
+sbp2.c::sbp2_parse_unit_directory().  If you need to read outside the 
+unit directory, then you should probably have a look at how nodemgr.c 
+reads the ROM.
+
+A loosely related sidenote:  The new firewire stack also offers a ROM 
+cache two highlevel drivers (and even to userspace drivers); this cache 
+is not pre-parsed but there are very effective convenience macros and 
+functions to parse it in highlevel drivers.  See 
+fw-sbp2.c::sbp2_scan_unit_dir() for an example if you are curious.
 -- 
 Stefan Richter
 -=====-==--- -=-= =----
 http://arcgraph.de/sr/
-
 
 
 
