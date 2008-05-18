@@ -1,9 +1,8 @@
-Message-ID: <4830925B.5010802@s5r6.in-berlin.de>
-Date: Sun, 18 May 2008 22:32:27 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH 0/5] SCSI and FireWire: fix/add START STOP UNIT for	SBP-2
-	disks
+Date: Sun, 18 May 2008 19:35:11 +0200
+From: Tino Keitel <tino.keitel@gmx.de>
+Subject: Re: [PATCH 0/5] SCSI and FireWire: fix/add START STOP UNIT for
+	SBP-2 disks
+Message-ID: <20080518173511.GA14742@dose.home.local>
 References: <20080429232606.GA14261@dose.home.local>
 	<481874BD.5010807@s5r6.in-berlin.de>
 	<20080507180042.GA32629@dose.home.local>
@@ -12,30 +11,34 @@ References: <20080429232606.GA14261@dose.home.local>
 	<tkrat.5cf7605228f0006a@s5r6.in-berlin.de>
 	<20080516062315.GA4350@dose.home.local>
 	<tkrat.ad2cb91dd8644559@s5r6.in-berlin.de>
-	<20080518173511.GA14742@dose.home.local>
-In-Reply-To: <20080518173511.GA14742@dose.home.local>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+In-Reply-To: <tkrat.ad2cb91dd8644559@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org
-Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: James Bottomley <James.Bottomley@HansenPartnership.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
 
-Tino Keitel wrote:
-> Now I need to figure out how to get the Firewire disk to spin down
-> using HAL. It looks like HAL just uses /usr/bin/eject, which just sends
-> a START STOP UNIT command without power conditions set, so the kernel
-> can't do anything here.
+On Fri, May 16, 2008 at 19:43:43 +0200, Stefan Richter wrote:
+> Tino Keitel wrote:
+> > I applied all patches, and tried it on my system with a SATA, USB and
+> > Firewire disk. All disks spun down at suspend, and spun up again at
+> > resume.
+> 
+> So can I add "Tested-by: Tino Keitel <tino.keitel@gmx.de>" to the
+> changelog of patches 1/5, 2/5, 4/5 (the patches affecting sd and
+> fw-sbp2)?
 
-What if you teach hal to unbind sd from the respective scsi_device?
-"echo -n 123:0:0:0 > /sys/bus/scsi/drivers/sd/unbind" is a manual way to 
-do it.  And the "bind" file does the reverse.
+Yes.
 
-Or replace /usr/bin/eject by a shell script of yours which calls 
-sg_start when you need it to...
--- 
-Stefan Richter
--=====-==--- -=-= =--=-
-http://arcgraph.de/sr/
+Now I need to figure out how to get the Firewire disk to spin down
+using HAL. It looks like HAL just uses /usr/bin/eject, which just sends
+a START STOP UNIT command without power conditions set, so the kernel
+can't do anything here.
+
+Regards,
+Tino
 
 
 
