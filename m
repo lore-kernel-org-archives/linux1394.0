@@ -1,41 +1,40 @@
-Message-Id: <616AA619-814C-4627-B28A-D82AA9F6F8BE@mit.edu>
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <59ad55d30805220721t5242a845l8fe129e6f293f47f@mail.gmail.com>
-Mime-Version: 1.0 (Apple Message framework v919.2)
+Message-ID: <59ad55d30805220726o2fcb5d84gddb4fa1a7a25c496@mail.gmail.com>
+Date: Thu, 22 May 2008 10:26:19 -0400
+From: "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" <krh@bitplanet.net>
+Sender: hoegsberg@gmail.com
 Subject: Re: [patch] firewire: Try #1: add support for ISO resource management
-Date: Thu, 22 May 2008 07:26:26 -0700
+In-Reply-To: <4829D62B.5070205@s5r6.in-berlin.de>
+MIME-Version: 1.0
 References: <20080513152428.GA6427@redhat.com>
 	<7BC6FD9E-B40C-4655-89F6-E8F661FAF809@mit.edu>
 	<20080513171528.GA12727@redhat.com>
-	<BB545CF4-A1AA-4779-A85D-66E68AE620EC@MIT.EDU>
-	<4829DCB0.7060409@s5r6.in-berlin.de> <4829E3F0.3040500@joow.be>
-	<482F0F16.30502@s5r6.in-berlin.de>
-	<FCBAD536-5EE4-4EAD-B877-4E097A6E820E@mit.edu>
-	<59ad55d30805220721t5242a845l8fe129e6f293f47f@mail.gmail.com>
-Content-Type: text/plain; charset="ISO-8859-1"; delsp=yes; format=flowed
-Content-Transfer-Encoding: quoted-printable
+	<4829D62B.5070205@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?=22Kristian_H=F8gsberg=22?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, Jay Fenlason <fenlason@redhat.com>, Pieter Palmers <pieterp@joow.be>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, David Moore <dcm@mit.edu>, Jay Fenlason <fenlason@redhat.com>
 
-
-On May 22, 2008, at 7:21 AM, Kristian H=F8gsberg wrote:
+On Tue, May 13, 2008 at 1:55 PM, Stefan Richter
+<stefanr@s5r6.in-berlin.de> wrote:
+> I haven't looked at your API and implementation yet, but here is what I
+> think it should be like:  A portion of allocated bandwidth or a set of
+> allocated channels should be a /resource/ with a unique /handle/.
+> (Unique for the opener of the fw_cdev.)
 >
-> But when would your ever use that feature?  I can't see any
-> application asking the kernel to allocate one of channels 2,7,10 or
-> 23.  Either you don't care what channel you get or you want one
-> specific channel.  Let's not complicate the API and implementation
-> with features we have no use for.  And if an application wants to
-> allocate multiple channels, it can do multiple ioctls.  It's not like
-> channel allocation is a frequent operation.
->
+> After the opener acquired a resource, it can
+>   - be notified when it lost the resource (due to failed
+>     auto-reallocation, or if auto-reallocation was not requested...
+>     is the latter interesting at all?),
+>   - deallocate this resource, i.e. this exact same portion of bandwidth
+>     or set of channels,
+>   - modify his resource?  I think not.  To modify it, it should IMO be
+>     sufficient if the library deallocates the resource and allocates a
+>     new one.
 
-IIDC cameras are only capable of using channels 1-16.  So in that=20=20
-case, it's useful to restrict the channel allocation to those channels.
+I second those suggestions.
+Kristian
 
-Like I said, it's not a big deal to me if there are strong feelings=20=20
-against it though.
-
--David
 
 
