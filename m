@@ -1,28 +1,51 @@
-Message-ID: <4836E516.1090103@s5r6.in-berlin.de>
-Date: Fri, 23 May 2008 17:39:02 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] raw1394: Push the BKL down into the driver ioctls
-References: <20080522223351.22e09d20@core> <48369B0D.7050309@s5r6.in-berlin.de>
-	<20080523115741.5d695706@core>
-In-Reply-To: <20080523115741.5d695706@core>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Message-ID: <411548657.14585@ustc.edu.cn>
+From: "JiSheng Zhang" <jszhang3@mail.ustc.edu.cn>
+Date: Fri, 23 May 2008 21:17:37 +0800
+Subject: Re: [PATCH] firewire: fix some broken hardware NMI interrupt
+Reply-To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alan Cox <alan@localhost>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: stefanr@s5r6.in-berlin.de
+Cc: krh@redhat.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
->> Alan Cox wrote:
->>> Actually in this case wrap the function for now.
+Hi,
+after a lot of test today, the problem appears again. Now it also emit a similar
+message even applied my patch. Tested on 2.6.25-4 and 2.6.26-rc3.
+The via chip is VT6306. How can I dig into this problem more?
 
-I committed it to linux1394-2.6.git#for-next and will send it to Linus 
-the next time I have something to pull for him.  I expect that to be 
-shortly after 2.6.26 was released.  Is this early enough for your 
-file-ops .ioctl removal plan?
--- 
-Stefan Richter
--=====-==--- -=-= =-===
-http://arcgraph.de/sr/
+CU,
+JiSheng
+
+>From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+>Reply-To: 
+>To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
+>Subject: Re: [PATCH] firewire: fix some broken hardware NMI interrupt
+>Date:Thu, 22 May 2008 15:38:30 +0200
+>
+>JiSheng Zhang wrote:
+> >> From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> >> jszhang3@mail.ustc.edu.cn wrote:
+> >>> Some broken pci-1394 card does not clear completely on-chip memory during
+> >>> boot, it
+> >>> may cause pci parity error, then NMI interrupt.
+> >> 
+> >> Which card?
+> > hmm, one card using VIA chip.
+> >> 
+> >> Is the problem still present in linux-2.6.26-rc3?
+> > It seems that the problem disappeared. Thanks
+> 
+> Great, thanks for testing.
+> 
+> I hope this is now permanently fixed.  Should it ever appear again, just
+> tell us.
+> -- 
+> Stefan Richter
+> -=====-==--- -=-= =-==-
+>
+
+
 
 
 
