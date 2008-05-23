@@ -1,45 +1,38 @@
-Message-ID: <4837E7DB.5070208@s5r6.in-berlin.de>
-Date: Sat, 24 May 2008 12:03:07 +0200
+Message-ID: <4836E877.9080501@s5r6.in-berlin.de>
+Date: Fri, 23 May 2008 17:53:27 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [patch] firewire: Try #1: add support for ISO resource management
-References: <20080513152428.GA6427@redhat.com>
-	<4835C6A4.4070801@s5r6.in-berlin.de>
-In-Reply-To: <4835C6A4.4070801@s5r6.in-berlin.de>
+Subject: Making raw1394 write() and ioctl() preemptible
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> Jay Fenlason wrote:
->> --- linux-2.6.25.i686/include/linux/firewire-cdev.h    2008-04-16 
->> 22:49:44.000000000 -0400
->> +++ ../../../firewire/firewire-2008-05-06/firewire-cdev.h    
->> 2008-05-09 13:46:30.000000000 -0400
-> [...]
->> +/*
->> + * If the IRM is OHCI 1.1 capable, the result field of the corresponding
->> + * IRM_RESPONSE event will contain the channel number of the broadcast
->> + * channel.  On all of the host controllers I have to hand it returns 
->> an error.
->> + * The data and flags fields of the request are ignored.
->> + */
->> +#define FW_IRM_GET_BROADCAST_CHANNEL    0x0a
-> 
-> It's not OHCI dependent.  IEEE 1394a mandates that all IRMCapable nodes 
-> implement the register.
-> 
-> It's simply still missing from fw-transaction.c::handle_registers().
+Dan and all,
 
-PS:
-Why would userspace want to read the IRM's broadcast_channel?  It seems 
-to me that only the /local node's/ broadcast_channel could be of 
-importance to certain userspace drivers.
+as the "BKL pushdown" interlude revealed, raw1394 ioctl() and write() 
+are unsafe for concurrent accesses to the same struct file.  It has 
+always been strongly recommended that a libraw1394 handle is only 
+accessed by a single thread in a program, therefore this hasn't been a 
+problem for those who followed that advice.  But I think it is 
+nevertheless worth to fix it because all sorts of corruption (I suspect 
+kernel resource leaks for example) could be caused if the client can 
+race with itself.
+
+What is preferable in your opinion:
+
+   - Block an attempted fi->state change or fi->iso_state change while
+     another state change on the same fi is in progress.
+Or
+   - Fail an attempted fi->state change or fi->iso_state change with
+     EAGAIN or something like that if another state change on the same fi
+     is in progress.
+
+Right now I believe either of these will be straightforward to implement.
 -- 
 Stefan Richter
--=====-==--- -=-= ==---
+-=====-==--- -=-= =-===
 http://arcgraph.de/sr/
 
 
