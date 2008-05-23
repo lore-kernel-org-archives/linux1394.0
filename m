@@ -1,35 +1,24 @@
-Message-ID: <4836E877.9080501@s5r6.in-berlin.de>
-Date: Fri, 23 May 2008 17:53:27 +0200
+Message-ID: <4836E516.1090103@s5r6.in-berlin.de>
+Date: Fri, 23 May 2008 17:39:02 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Making raw1394 write() and ioctl() preemptible
+Subject: Re: [PATCH] raw1394: Push the BKL down into the driver ioctls
+References: <20080522223351.22e09d20@core> <48369B0D.7050309@s5r6.in-berlin.de>
+	<20080523115741.5d695706@core>
+In-Reply-To: <20080523115741.5d695706@core>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Alan Cox <alan@localhost>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Dan and all,
+>> Alan Cox wrote:
+>>> Actually in this case wrap the function for now.
 
-as the "BKL pushdown" interlude revealed, raw1394 ioctl() and write() 
-are unsafe for concurrent accesses to the same struct file.  It has 
-always been strongly recommended that a libraw1394 handle is only 
-accessed by a single thread in a program, therefore this hasn't been a 
-problem for those who followed that advice.  But I think it is 
-nevertheless worth to fix it because all sorts of corruption (I suspect 
-kernel resource leaks for example) could be caused if the client can 
-race with itself.
-
-What is preferable in your opinion:
-
-   - Block an attempted fi->state change or fi->iso_state change while
-     another state change on the same fi is in progress.
-Or
-   - Fail an attempted fi->state change or fi->iso_state change with
-     EAGAIN or something like that if another state change on the same fi
-     is in progress.
-
-Right now I believe either of these will be straightforward to implement.
+I committed it to linux1394-2.6.git#for-next and will send it to Linus 
+the next time I have something to pull for him.  I expect that to be 
+shortly after 2.6.26 was released.  Is this early enough for your 
+file-ops .ioctl removal plan?
 -- 
 Stefan Richter
 -=====-==--- -=-= =-===
