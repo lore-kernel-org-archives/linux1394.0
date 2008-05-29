@@ -1,47 +1,67 @@
-Date: Sat, 31 May 2008 19:01:26 +0200 (CEST)
+Message-ID: <483EFD22.6090704@s5r6.in-berlin.de>
+Date: Thu, 29 May 2008 20:59:46 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: don't panic on invalid AR request buffer
-Message-ID: <tkrat.34bb35c39dcff3ec@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: [rfc] shuffle driver source files around
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-BUG() at this place is wrong.  (Unless if the low level driver would
-already do higher-level input validation of incoming request headers.)
+How about we reorganize the source files to make it clearer what's 
+where?  Small version:
 
-Invalid incoming requests or bugs in the controller which corrupt the
-AR-req buffer needlessly crashed the box because this is run in tasklet
-context.
+   fw-card.c
++ fw-card.h	(move fw-card.c's interfaces from fw-transaction.h)
+   fw-cdev.c
+   fw-device.c
+   fw-device.h
+   fw-iso.c
++ fw-iso.h	(move fw-iso.c's interfaces from fw-transaction.h)
+   fw-ohci.c
+- fw-ohci.h	(fold into fw-ohci.c)
+   fw-sbp2.c
+   fw-topology.c
+   fw-topology.h
+   fw-transaction.c
+   fw-transaction.h
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-transaction.c |    3 ++-
- 1 file changed, 2 insertions(+), 1 deletion(-)
+Big version:  Replace existing files by
 
-Index: linux/drivers/firewire/fw-transaction.c
-===================================================================
---- linux.orig/drivers/firewire/fw-transaction.c
-+++ linux/drivers/firewire/fw-transaction.c
-@@ -575,7 +575,8 @@ allocate_request(struct fw_packet *p)
- 		break;
- 
- 	default:
--		BUG();
-+		fw_error("ERROR - corrupt request received - %08x %08x %08x\n",
-+			 p->header[0], p->header[1], p->header[2]);
- 		return NULL;
- 	}
- 
+   core-card.c
+   core-card.h
+   core-cdev.c
+   core-device.c
+   core-device.h
+   core-iso.c
+   core-iso.h
+   core-topology.c
+   core-topology.h
+   core-transaction.c
+   core-transaction.h
+   ohci.c
+   sbp2.c
 
+The kernel object files would still be called firewire-core.ko, 
+firewire-ohci.ko, firewire-sbp2.ko.
+
+How to do that:  To minimize the impact, I would do that not before 
+Jay's current development went in.  If the big version is preferred, I 
+would do it in two commits or so in order to avoid changes in files 
+which are being renamed.  This makes it easiest for git to follow the 
+history of pieces of code across file renames.  (I hear though that git 
+copes with minimal changes in renamed files too.)  AFAICS it should be 
+easy even for maintainers of backports to follow these changes.  Cost: 
+Near zero if well timed.
+
+Benefits:  It's more predictable where to find definitions.  Newbies 
+will immediately see how to hack the drivers.  And this shuffling will 
+fool the public into thinking that we are super busy developing around 
+here.  ;-)
 -- 
 Stefan Richter
--=====-==--- -=-= =====
+-=====-==--- -=-= ===-=
 http://arcgraph.de/sr/
-
 
 
 
