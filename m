@@ -1,8 +1,7 @@
-Date: Sun, 1 Jun 2008 01:08:22 +0200 (CEST)
+Date: Sat, 31 May 2008 19:36:06 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: clear LinkControl register when enabling
-	the chip
-Message-ID: <tkrat.1dfeb5ce5dd30360@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-ohci: use of uninitialized data in AR handler
+Message-ID: <tkrat.b906081cc9520c69@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -11,35 +10,39 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-We want the rcvPhyPkt bit in LinkControl off before we start using the
-chip.  However, the spec says that the reset value of it is undefined.
-Hence switch it (and all other bits while we are at it) explicitly off.
+header_length and payload_length are filled with random data if an
+unknown tcode was read from the AR buffer (i.e. if the AR buffer
+contained invalid data).
 
-https://bugzilla.redhat.com/show_bug.cgi?id=244576#c48 shows that for
-example the nForce2 integrated FireWire controller seems to have it on
-by default.
+We still need a better strategy to recover from this, but at least
+handle_ar_packet now doesn't return out of bound buffer addresses
+anymore.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-ohci.c |    1 +
- 1 file changed, 1 insertion(+)
+ drivers/firewire/fw-ohci.c |    5 +++++
+ 1 file changed, 5 insertions(+)
 
 Index: linux/drivers/firewire/fw-ohci.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-ohci.c
 +++ linux/drivers/firewire/fw-ohci.c
-@@ -1473,6 +1473,7 @@ static int ohci_enable(struct fw_card *c
- 	reg_write(ohci, OHCI1394_HCControlClear,
- 		  OHCI1394_HCControl_noByteSwapData);
+@@ -548,6 +548,11 @@ static __le32 *handle_ar_packet(struct a
+ 		p.header_length = 12;
+ 		p.payload_length = 0;
+ 		break;
++
++	default:
++		/* FIXME: Stop context, discard everything, and restart? */
++		p.header_length = 0;
++		p.payload_length = 0;
+ 	}
  
-+	reg_write(ohci, OHCI1394_LinkControlClear, ~0);
- 	reg_write(ohci, OHCI1394_LinkControlSet,
- 		  OHCI1394_LinkControl_rcvSelfID |
- 		  OHCI1394_LinkControl_cycleTimerEnable |
+ 	p.payload = (void *) buffer + p.header_length;
 
 -- 
 Stefan Richter
--=====-==--- -==- ----=
+-=====-==--- -=-= =====
 http://arcgraph.de/sr/
 
 
