@@ -1,38 +1,56 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [PATCH] firewire: fw-ohci: disable PHY packet reception into AR
-	context
-Date: Thu, 5 Jun 2008 15:10:13 -0400
+Date: Thu, 5 Jun 2008 20:50:53 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-ohci: write selfIDBufferPtr before
+	LinkControl.rcvSelfID
+In-Reply-To: <tkrat.8c942d590ea22fd3@s5r6.in-berlin.de>
+Message-ID: <tkrat.999def4a37c1ecd9@s5r6.in-berlin.de>
 References: <tkrat.1dfeb5ce5dd30360@s5r6.in-berlin.de>
 	<tkrat.8c942d590ea22fd3@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.8c942d590ea22fd3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200806051510.13657.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org
 
-On Thursday 05 June 2008 02:49:38 pm Stefan Richter wrote:
-> We want the rcvPhyPkt bit in LinkControl off before we start using the
-> chip.  However, the spec says that the reset value of it is undefined.
-> Hence switch it explicitly off.
->
-> https://bugzilla.redhat.com/show_bug.cgi?id=244576#c48 shows that for
-> example the nForce2 integrated FireWire controller seems to have it on
-> by default.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+OHCI 1.1 clause 5.10 requires that selfIDBufferPtr is valid when a 1 is
+written into LinkControl.rcvSelfID.
 
-Good catch.
+This driver bug has so far not been known to cause harm because most
+chips obviously accept a later selfIDBufferPtr write.
 
-Signed-off-by: Jarod Wilson <jwilson@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-ohci.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+Index: linux/drivers/firewire/fw-ohci.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-ohci.c
++++ linux/drivers/firewire/fw-ohci.c
+@@ -1473,6 +1473,7 @@ static int ohci_enable(struct fw_card *c
+ 	reg_write(ohci, OHCI1394_HCControlClear,
+ 		  OHCI1394_HCControl_noByteSwapData);
+ 
++	reg_write(ohci, OHCI1394_SelfIDBuffer, ohci->self_id_bus);
+ 	reg_write(ohci, OHCI1394_LinkControlClear,
+ 		  OHCI1394_LinkControl_rcvPhyPkt);
+ 	reg_write(ohci, OHCI1394_LinkControlSet,
+@@ -1488,7 +1489,6 @@ static int ohci_enable(struct fw_card *c
+ 	ar_context_run(&ohci->ar_request_ctx);
+ 	ar_context_run(&ohci->ar_response_ctx);
+ 
+-	reg_write(ohci, OHCI1394_SelfIDBuffer, ohci->self_id_bus);
+ 	reg_write(ohci, OHCI1394_PhyUpperBound, 0x00010000);
+ 	reg_write(ohci, OHCI1394_IntEventClear, ~0);
+ 	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
 
 -- 
-Jarod Wilson
-jwilson@redhat.com
+Stefan Richter
+-=====-==--- -==- --=-=
+http://arcgraph.de/sr/
+
 
 
 
