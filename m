@@ -1,24 +1,44 @@
-Subject: Firewirew Dev without a copy of the 1394 Specs....grrr
-From: Sean Bruno <sean.bruno@dsl-only.net>
-Date: Thu, 05 Jun 2008 20:25:57 -0700
-Message-Id: <1212722757.3385.3.camel@home-desk>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <48488587.4000304@s5r6.in-berlin.de>
+Date: Fri, 06 Jun 2008 02:32:07 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [patch] firewire: Try #2: add support for ISO resource management
+References: <20080605153131.GA24375@redhat.com>
+	<48487D14.3090709@s5r6.in-berlin.de>
+In-Reply-To: <48487D14.3090709@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, zaitcev@redhat.com
 
-I've been working on the FreeBSD firewire target for a while now and
-have it working with Linux, FreeBSD and OSX initiators.  Yet, Windows
-eludes me to this point.  It seems to be trying to read from the
-Configuration ROM at ffff:f0000400 and all seems to be well until it
-reads past ffff:f0000428 .
+I wrote:
+> Jay Fenlason wrote:
+>> Like the previous patch, this one creates a new spinlock: the
+>> device->client_list_lock, which only protects the client_list in the
+>> device.  This allows client_device_bus_reset() to not deadlock when it
+>> calls fw_send_request(), which needs the card->lock.
+> 
+> I believe you can use a mutex for this lock.  Then you can call 
+> GFP_KERNEL allocations and other potentially sleeping functions inside 
+> client_device_bus_reset.
 
-Can someone who has the 1394 Spec tell me what is supposed to be there
-that could be causing a Windows initiator to fail an SBP target?
+Using a mutex will also allow for example to serialize auto-reallocation 
+of a piece of bandwidth by the kernel against deallocation of that same 
+piece of bandwidth by the client.
 
-Sean
+AFAIU your code contains lots of race conditions due to concurrency 
+among ioctl()s and concurrency between ioctl()s and events.  In 
+particular, most of the accesses to client->XYZ_bandwidth and 
+client->XYZ_channels look to be prone to race conditions to me.
 
+(It is BTW not impossible that I have overlooked things of this sort 
+when Kristian's fw-cdev code went in.  It happened at a time when I knew 
+even less of character device file drivers than I barely do today.)
+-- 
+Stefan Richter
+-=====-==--- -==- --==-
+http://arcgraph.de/sr/
 
 
 
