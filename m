@@ -1,89 +1,74 @@
-Date: Fri, 6 Jun 2008 22:11:30 +0200 (CEST)
+Message-ID: <4849920D.5000505@s5r6.in-berlin.de>
+Date: Fri, 06 Jun 2008 21:37:49 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fill_bus_reset_event needs lock protection
-Message-ID: <tkrat.c85eeaa74264184c@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [patch] firewire: Try #2: add support for ISO resource management
+References: <20080605153131.GA24375@redhat.com>
+	<48487D14.3090709@s5r6.in-berlin.de>
+	<48488587.4000304@s5r6.in-berlin.de>
+	<48497545.90408@s5r6.in-berlin.de>
+In-Reply-To: <48497545.90408@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, zaitcev@redhat.com
 
-Callers of fill_bus_reset_event() have to take card->lock.  Otherwise
-access to node data may oops if node removal is in progress.
+Stefan Richter wrote:
+> Jay Fenlason wrote:
+>> +        fw_send_request(card, &a->transaction, TCODE_LOCK_COMPARE_SWAP,
+>> + card->irm_node->node_id, a->generation, card->irm_node->max_speed,
+>> + CSR_REGISTER_BASE + CSR_CHANNELS_AVAILABLE_HI, &a->lock_data[0], 8,
+>> + broadcast_worker, a);
+>> +        return;
+> 
+> irm_node->max_speed won't work with S100B...S400B or in the unlikely 
+> case that the IRM's link speed is less than its PHY speed.
+> 
+> Speak to the fw_device in irm_node->data.
+> 
+> There are caveats in accessing nodes and their data.  You might need to 
+> take card->lock, then fw_device_get() the fw_device, then drop the lock, 
+> then _put the fw_device when done with it.
 
-A lockless alternative would be
+No, simpler:
 
--	event->local_node_id = card->local_node->node_id;
-+	tmp = fw_node_get(card->local_node);
-+	event->local_node_id = tmp->node_id;
-+	fw_node_put(tmp);
+	struct fw_device *tmp;
 
-and ditto with the other node pointers which fill_bus_reset_event()
-accesses.  But I went the locked route because one of the two callers
-already holds the lock.  As a bonus, we don't need the memory barrier
-anymore because device->generation and device->node_id are written in
-a card->lock protected section.
+	/* protect against changes of card->irm_node */
+	spin_lock_irqsave(&device->card->lock, flags);
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-cdev.c |    9 +++++++--
- 1 file changed, 7 insertions(+), 2 deletions(-)
+	node_id = card->irm_node->node_id;
+	tmp = card->irm_node->data;
+	speed = tmp ? tmp->max_speed : SCODE_100;
 
-Index: linux/drivers/firewire/fw-cdev.c
-===================================================================
---- linux.orig/drivers/firewire/fw-cdev.c
-+++ linux/drivers/firewire/fw-cdev.c
-@@ -205,6 +205,7 @@ fw_device_op_read(struct file *file,
- 	return dequeue_event(client, buffer, count);
- }
- 
-+/* caller must hold card->lock so that node pointers can be dereferenced here */
- static void
- fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
- 		     struct client *client)
-@@ -214,7 +215,6 @@ fill_bus_reset_event(struct fw_cdev_even
- 	event->closure	     = client->bus_reset_closure;
- 	event->type          = FW_CDEV_EVENT_BUS_RESET;
- 	event->generation    = client->device->generation;
--	smp_rmb();           /* node_id must not be older than generation */
- 	event->node_id       = client->device->node_id;
- 	event->local_node_id = card->local_node->node_id;
- 	event->bm_node_id    = 0; /* FIXME: We don't track the BM. */
-@@ -274,6 +274,7 @@ static int ioctl_get_info(struct client 
- {
- 	struct fw_cdev_get_info *get_info = buffer;
- 	struct fw_cdev_event_bus_reset bus_reset;
-+	struct fw_card *card = client->device->card;
- 	unsigned long ret = 0;
- 
- 	client->version = get_info->version;
-@@ -299,13 +300,17 @@ static int ioctl_get_info(struct client 
- 	client->bus_reset_closure = get_info->bus_reset_closure;
- 	if (get_info->bus_reset != 0) {
- 		void __user *uptr = u64_to_uptr(get_info->bus_reset);
-+		unsigned long flags;
- 
-+		spin_lock_irqsave(&card->lock, flags);
- 		fill_bus_reset_event(&bus_reset, client);
-+		spin_unlock_irqrestore(&card->lock, flags);
-+
- 		if (copy_to_user(uptr, &bus_reset, sizeof(bus_reset)))
- 			return -EFAULT;
- 	}
- 
--	get_info->card = client->device->card->index;
-+	get_info->card = card->index;
- 
- 	return 0;
- }
+	/* note, don't use tmp after leaving the locked section */
+	spin_unlock_irqrestore(&device->card->lock, flags);
 
+	fw_send_request(card, &a->transaction, TCODE_LOCK_COMPARE_SWAP,
+			node_id, a->generation, speed,
+			CSR_REGISTER_BASE + CSR_CHANNELS_AVAILABLE_HI,
+			&a->lock_data[0], 8, broadcast_worker, a);
+
+Or simplest:
+
+	struct fw_node *irm_node;
+
+	irm_node = fw_node_get(card->irm_node);
+	fw_send_request(card, &a->transaction, TCODE_LOCK_COMPARE_SWAP,
+			irm_node->node_id, a->generation, SCODE_100,
+			CSR_REGISTER_BASE + CSR_CHANNELS_AVAILABLE_HI,
+			&a->lock_data[0], 8, broadcast_worker, a);
+	fw_node_put(irm_node);
+
+
+A dereference like card->irm_node->node_id is unsafe outside card->lock 
+protected sections.  (Hmm, fill_bus_reset_event is in trouble; one of 
+its callers does not hold card->lock.)
 -- 
 Stefan Richter
 -=====-==--- -==- --==-
 http://arcgraph.de/sr/
-
 
 
 
