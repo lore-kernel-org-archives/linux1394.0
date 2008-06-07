@@ -1,82 +1,188 @@
-Message-ID: <484C3C92.4080505@s5r6.in-berlin.de>
-Date: Sun, 08 Jun 2008 22:09:54 +0200
+Message-ID: <484A45A8.8060607@s5r6.in-berlin.de>
+Date: Sat, 07 Jun 2008 10:24:08 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [patch] firewire: Try #1: add support for ISO resource management
-References: <20080513152428.GA6427@redhat.com>
-	<59ad55d30805221116j42f5ed6fr867072cd4bd0b148@mail.gmail.com>
-	<4835C2DC.8020202@s5r6.in-berlin.de>
-In-Reply-To: <4835C2DC.8020202@s5r6.in-berlin.de>
+Subject: Re: [patch] firewire: Try #2.1: add support for ISO
+	resource	management
+References: <200806061245.21292.jwilson@redhat.com>
+	<200806062124.50695.jwilson@redhat.com>
+In-Reply-To: <200806062124.50695.jwilson@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: Jarod Wilson <jwilson@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, Pete Zaitcev <zaitcev@redhat.com>
 
-Stefan Richter wrote:
-> Kristian Høgsberg wrote:
->> On Tue, May 13, 2008 at 11:24 AM, Jay Fenlason <fenlason@redhat.com> 
->> wrote:
->>> --- linux-2.6.25.i686/include/linux/firewire-cdev.h     2008-04-16 
->>> 22:49:44.000000000 -0400
->>> +++ ../../../firewire/firewire-2008-05-06/firewire-cdev.h       
->>> 2008-05-09 13:46:30.000000000 -0400
->>> @@ -29,6 +29,9 @@
->>>  #define FW_CDEV_EVENT_RESPONSE         0x01
->>>  #define FW_CDEV_EVENT_REQUEST          0x02
->>>  #define FW_CDEV_EVENT_ISO_INTERRUPT    0x03
->>> +#define FW_CDEV_EVENT_IRM_RESPONSE     0x04
->>
->> I'm thinking that it might be better to just make the allocate ioctl
->> blocking and skip this event... but not 100% sure... and if we keep
->> it, I think we should just use the resource_status struct for this and
->> add an FW_CDEV_EVENT_RESOURCE_ALLOCATED event that we send when the
->> first successful allocation happens.
+Jarod Wilson wrote:
+> the code really needs to be broken up into a series of smaller functions
+> with distinct purposes,
+
+Besides, I still believe that "allocate, reallocate, deallocate 
+bandwidth or channels" can be done with fewer code.  (Well, unrelated 
+code was mixed in this posting.)  Using blocking (sleeping) functions 
+should help, and implementing functionality of different level of 
+abstraction, like
+   - perform a lock transaction,
+   - change an IRM register by means of lock transaction,
+   - allocate or deallocate a channel,
+   - change client status data,
+in separate functions might help too.  (BTW, three of these example 
+levels should be implemented in fw-iso.c or so, not in fw-cdev.c which 
+only contains the character device file interface.)
+
+>> +static void
+>> +broadcast_worker(struct fw_card *card, int rcode, void *payload,
+>> +		 size_t length, void *data)
+>> +{
+>> +	struct irm_thingy *a = data;
+>> +	u32 lout;
+>> +
+>> +	switch (a->do_what) {
+>> +
+>> +	case BCAST_ALLOC_CHANNEL:
+>> +		if (rcode != RCODE_COMPLETE || length != 4) {
 > 
-> I'm not a userspace developer but I too think that a blocking ioctl (or 
-> blocking ioctls, if there are more than one necessary or sensible, e.g. 
-> for allcoation vs. deallocation...?) is more convenient for userspace. 
-> Then the only event that needs to go to userspace unsolicited would be 
-> when re-allocation failed for some reason.
+> Would be good to know what is special about length == 4. Offhand, I can guess, but don't know for 
+> sure. The value seems to get used often enough, probably worth making it a #define somewhere with a 
+> descriptive name.
 
-Actually I am beginning to have second thoughts about it.  An allocation 
-(and in case of bandwidth, also a deallocation) has to be deferred until 
-at least 1000ms after the last bus reset.  This could become a delay of 
-more than a second if several bus resets happen in close succession 
-(depending on implementation details of the kernel's retry strategy).
+Looks like the size of the broadcast channel register and the allowed 
+size of accesses to it.  If so, I would leave it as 4 instead of a 
+macro; it's simple enough.  However, I don't know what broadcast_worker 
+does, though I expect it to belong into a separate submission, hence 
+this is moot for now.
 
-Would userspace be OK with the restriction that this ioctl might block 
-for an unknown period in the seconds range?  The application could 
-partially avoid it by doing the bus reset check itself, but since a bus 
-reset might happen anytime, the application could not reliably prevent 
-the blocking.  Also, one aim of the API was that most applications don't 
-need bus reset event handlers.
+[...]
+>> +	}
+>> +	lout = be32_to_cpu(lout);
+> 
+> Byte-swapping a variable mid-function is rather unsettling...
 
-If we make the ioctl non-blocking, then we can probably still work with 
-a single event datatype which is sent when
-   - allocation of an isochronous resource succeeded or failed,
-   - auto-reallocation of an isochronous resource failed,
-   - deallocation of an isochronous resource succeeded or failed.
-The resource is identified by a handle (given out by the kernel at the 
-allocation request, in case of untracked resources also at a 
-deallocation request) and optionally by a closure (given by the client). 
-One or two data fields in the event indicates which of the 5 subtypes of 
-event this is (two data fields if we want to further qualify the reason 
-of failure).
+I didn't actually look for endianess issues yet.  In a later round, the 
+submission will be subject to
+$ make C=1 CHECKFLAGS="-D__CHECK_ENDIAN__" modules
+which would report the line above.
 
-With the non-blocking scheme, the client could be implemented either 
-optimistic (assume that an iso resource allocation succeeds; if not, 
-react later on failure the same way as it should react on 
-auto-reallocation failure) or cautious (delay further setup work until 
-an "allocation succeeded" event arrives).
+>> +	case FW_IRM_FREE_BANDWIDTH:
+>> +		if (lout + a->data > MAXIMUM_BANDWIDTH) {
+>> +			fw_notify("freeing more than max bandwidth\n");
+>> +			ld1 = MAXIMUM_BANDWIDTH;
+> 
+> Can this actually happen? Or are we just expecting userspace to do stupid things, and doing what we 
+> think is the right thing with just a simple notice spit out?
 
-PS:
-We should create another ioctl which reads all 1394a IRM registers, i.e. 
-the iso resource registers, the topology map, broadcast_channel, and 
-whatnot.  But in a separate patch.
+I can't speak for this code, but we have to look out for
+   - a client deallocating more than it ever allocated
+     (which should be allowed),
+   - a client wanting to deallocate more than is currently
+     allocated at the IRM (can happen if other clients
+     deallocate, needs to be handled somehow).
+
+If we treat bandwidth allocations like I had in mind (tracked vs. 
+untracked allocations), then the following can happen:
+   - A client deallocates untracked.  If more is deallocated
+     than is allocated in total at the IRM, we should simply
+     report the failure and the current contents of
+     BANDWIDTH_AVAILABLE to the client.
+   - A tracked bandwidth allocation is deallocated by the client
+     or automatically on close.  If this would deallocate more
+     than is currently allocated at the IRM, we deallocate just
+     the remaining part.
+
+BTW, after a bus reset, deallocations should wait until after the period 
+reserved for reallocations (like allocations should wait).  Otherwise we 
+may deallocate too few bandwidth.
+
+> Actually, I'm also curious as to the origin of the 4915 number defined for MAXIMUM_BANDWIDTH... Is 
+> that in a spec somewhere? Can't recall seeing it, but I've been distracted by other stuff lately...
+
+It's in the spec.  Also in Don Anderson's book page 339 ff.  (The book 
+may miss one or another update from 1394a.)  It is the maximum value 
+that BANDWIDTH_AVAILABLE.bw_remaining may contain.
+
+>> +	if (client->rabr_channels & HIGH_CHANNELS) {
+>> +		a = kzalloc(sizeof(*a), GFP_ATOMIC);
+>> +		if (a == NULL) {
+>> +			fw_notify("Out of memory reallocing high channels\n");
+>> +			send_resource_status(client,
+>> +				FW_CDEV_EVENT_RESOURCE_LOST,
+>> +				client->rabr_bandwidth, client->rabr_channels);
+>> +			client->foc_channels = 0;
+>> +			client->rabr_channels = 0;
+>> +			client->foc_bandwidth = 0;
+>> +			client->rabr_bandwidth = 0;
+>> +			return;
+>> +		}
+> 
+> Would it make sense for this function to be altered to return an int, so we can pass back -ENOMEM 
+> here and let the caller do the status notification and clean-up?
+
+This will come naturally when separating out the lower-level 
+functionality into blocking (sleeping) functions.
+
+[...]
+>>  /**
+>> + * struct fw_cdev_event_resource status - Sent when resources have
+>> attempted + * to be reallocated after a bus reset event.
+>> + * @closure:	See &fw_cdev_event_common;
+>> + *		the same as the bus reset closure set by a previous
+>> + *		%FW_CDEV_GET_INFO ioctl
+>> + * @type:	See &fw_cdev_event_common; either %FW_CDEV_EVENT_RESOURCE_LOST
+>> + *		or FW_CDEV_EVENT_RESOURCE_REALLOCATED
+>> + * @bandwidth:	If nonzero, the amount of bandwidth either reallocated or
+>> lost + * @channels:	If nonzero, a bitmask of the channels that were either
+>> + *		reallocated or lost
+>> + *
+>> + * This event is sent when the device has either successfully reallocated
+>> + * resources after a bus reset event, or when the device has stopped
+>> trying + * to reallocate them.
+>> + */
+>> +struct fw_cdev_event_resource_status {
+>> +	__u64 closure;
+>> +	__u32 type;
+>> +	__u32 bandwidth;
+>> +	__u64 channels;
+>> +};
+> 
+> Most of the other structs in the code use u32/u64, any particular reason for the __ variants?
+
+In headers exported to userspace, __u64 and friends are AFAIK mandatory.
+
+>> @@ -474,4 +508,132 @@ struct fw_cdev_get_cycle_timer {
+>>  	__u32 cycle_timer;
+>>  };
+>>
+>> +/*
+>> + * The following bits may be set on the flags variable of channel and bandwidth
+>> + * allocation requests. 
+>> + *
+>> + * If FW_IRM_REALLOC_AFTER_RESET is set, the kernel
+>> + * will attempt to automatically reallocate the resource after a bus reset,
+>> + * and will send FW_CDEV_EVENT_RESOURCE_{LOST,REALLOCATED} events to show
+>> + * whether it succeeded or failed. 
+>> + * if FW_IRM_KEEP_ALLOCATED is set, the kernel will not attempt to
+>> + * automatically free the resource when the device node is closed.  You
+>> + * should set this flag if the resource is going to be used by an external
+>> + * device (like a camera) that will continue to use the resource even if the
+>> + * application or host computer crashes. 
+>> + */
+>> +#define FW_IRM_REALLOC_AFTER_RESET	0x01
+>> +#define FW_IRM_KEEP_ALLOCATED		0x02
+> 
+> Going to refrain from comment on any of this, userspace API isn't really my cup of tea... My only 
+> thought off the top of my head is that bitmaps are a pain in the ass to work with, and I like a 
+> nice straight-forward bool, but this is probably more efficient w/so many different options...
+
+I doubt that the representation of the bool type is well enough defined 
+to be safe for ABIs.  (Need to get me the language spec...)
+
+One thing we should always consider when ioctl arguments have mode flags 
+(and has been mentioned in this discussion before):  We could split the 
+respective ioctl into separate ones, e.g. have different ioctl numbers 
+for tracked and for untracked allocations and deallocations.
 -- 
 Stefan Richter
--=====-==--- -==- -=---
+-=====-==--- -==- --===
 http://arcgraph.de/sr/
 
 
