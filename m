@@ -1,43 +1,41 @@
-From: Jarod Wilson <jwilson@redhat.com>
-Subject: Re: [patch] firewire: Try #2.1: add support for ISO
-	=?iso-8859-1?q?resource=09management?=
-Date: Sun, 8 Jun 2008 22:28:32 -0400
-References: <200806061245.21292.jwilson@redhat.com>
-	<200806062128.14498.jwilson@redhat.com>
-	<484A395E.7010004@s5r6.in-berlin.de>
-In-Reply-To: <484A395E.7010004@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Message-Id: <200806082228.32601.jwilson@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [patch] firewire: Try #1: add support for ISO resource management
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <484C3C92.4080505@s5r6.in-berlin.de>
+References: <20080513152428.GA6427@redhat.com>
+	<59ad55d30805221116j42f5ed6fr867072cd4bd0b148@mail.gmail.com>
+	<4835C2DC.8020202@s5r6.in-berlin.de>
+	<484C3C92.4080505@s5r6.in-berlin.de>
+Date: Sun, 08 Jun 2008 13:40:50 -0700
+Message-Id: <1212957650.2825.6.camel@aldebaran>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, Pete Zaitcev <zaitcev@redhat.com>
+Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-On Saturday 07 June 2008 03:31:42 am Stefan Richter wrote:
-> Jarod Wilson wrote:
-> > On Friday 06 June 2008 12:45:21 pm Jarod Wilson wrote:
-> >> +               a->lock_data[1] = cpu_to_be32(be32_to_cpu(lout) & ~1);
-> >
-> > I forgot! I especially wanted to point out this line. Its super-neato. :)
-> >
-> > Take lout, flip it to cpu-ending and & it with 0, then flip it to
-> > big-ending and store it in lock_data[1]... Why not just 'a->lock_data[1]
-> > = 0;'? :)
->
-> No, the line results in
-> 	a->lock_data[1] = lout & cpu_to_be32(0xfffffffe);
-> You saw a ~-1. :-)
+On Sun, 2008-06-08 at 22:09 +0200, Stefan Richter wrote:
 
-D'oh, yeah, I'm confuzzled again. Didn't take the fact there are 32 bits 
-there, the first 31 of which would be 0 in that case, so 32-bit ~1 is indeed 
-fffffffe, as Stefan pointed out, not 0. Jay, pardon my stupidity. :)
+> Would userspace be OK with the restriction that this ioctl might block 
+> for an unknown period in the seconds range?  The application could 
+> partially avoid it by doing the bus reset check itself, but since a bus 
+> reset might happen anytime, the application could not reliably prevent 
+> the blocking.  Also, one aim of the API was that most applications don't 
+> need bus reset event handlers.
+> 
 
--- 
-Jarod Wilson
-jwilson@redhat.com
+I'm inclined to think that a non-blocking ioctl would be best.  With
+juju, applications already have to deal with the fact that async reads
+and writes are non-blocking, and that they have to listen for
+acknowledgment of those to finish.  ISO resource management can be the
+same way.
+
+It's easy for userspace to simulate a blocking command if they want it,
+simply by doing the ioctl and then waiting in a busy loop for the
+result.  It's much harder to do the other way around.
+
+-David
+
 
 
 
