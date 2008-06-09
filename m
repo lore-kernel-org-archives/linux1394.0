@@ -1,39 +1,43 @@
-Date: Mon, 9 Jun 2008 10:46:44 -0400 (EDT)
-From: Alan Stern <stern@rowland.harvard.edu>
-Subject: Re: 2,6.26-rc4-git2 - long pause during boot
-In-Reply-To: <200806080619.17531.chris2553@googlemail.com>
-Message-ID: <Pine.LNX.4.44L0.0806091040440.2943-100000@iolanthe.rowland.org>
+From: Jarod Wilson <jwilson@redhat.com>
+Subject: Re: [patch] firewire: Try #2.1: add support for ISO
+	=?iso-8859-1?q?resource=09management?=
+Date: Sun, 8 Jun 2008 22:28:32 -0400
+References: <200806061245.21292.jwilson@redhat.com>
+	<200806062128.14498.jwilson@redhat.com>
+	<484A395E.7010004@s5r6.in-berlin.de>
+In-Reply-To: <484A395E.7010004@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; charset=US-ASCII
-Content-Transfer-Encoding: 8bit
+Message-Id: <200806082228.32601.jwilson@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Chris Clayton <chris2553@googlemail.com>
-Cc: "Rafael J. Wysocki" <rjw@sisk.pl>, SCSI development list <linux-scsi@vger.kernel.org>, USB list <linux-usb@vger.kernel.org>, LKML <linux-kernel@vger.kernel.org>, James Bottomley <James.Bottomley@hansenpartnership.com>, Hannes Reinecke <hare@suse.de>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, Pete Zaitcev <zaitcev@redhat.com>
 
-On Sun, 8 Jun 2008, Chris Clayton wrote:
-
-> > The odd thing is that it occurs in the middle of USB initialisation from
+On Saturday 07 June 2008 03:31:42 am Stefan Richter wrote:
+> Jarod Wilson wrote:
+> > On Friday 06 June 2008 12:45:21 pm Jarod Wilson wrote:
+> >> +               a->lock_data[1] = cpu_to_be32(be32_to_cpu(lout) & ~1);
 > >
-> 
-> Because of this oddity, I've also built 2.6.26-rc5-git2 with verbose USB 
-> debugging on. A boot log from that kernel is attached. You will see lots of 
-> ETIME errors from usb. A log from a similarly verbose 2.6.25.5 kernel does not 
-> show these errors. usb-devel added to cc list.
+> > I forgot! I especially wanted to point out this line. Its super-neato. :)
+> >
+> > Take lout, flip it to cpu-ending and & it with 0, then flip it to
+> > big-ending and store it in lock_data[1]... Why not just 'a->lock_data[1]
+> > = 0;'? :)
+>
+> No, the line results in
+> 	a->lock_data[1] = lout & cpu_to_be32(0xfffffffe);
+> You saw a ~-1. :-)
 
-In fact the log shows that the 30-second delay occurs in the middle of
-ohci1394 (Firewire) initialization, not USB initialization:
+D'oh, yeah, I'm confuzzled again. Didn't take the fact there are 32 bits 
+there, the first 31 of which would be 0 in that case, so 32-bit ~1 is indeed 
+fffffffe, as Stefan pointed out, not 0. Jay, pardon my stupidity. :)
 
-Jun  8 05:26:35 upstairs kernel: ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[22]  MMIO=[fbfff000-fbfff7ff]  Max Packet=[2048]  IR/IT contexts=[4/8] 
-Jun  8 05:26:35 upstairs kernel: ohci_hcd 0000:02:0a.0: urb f71cb680 path 2 ep1in 5e160000 cc 5 --> status -62 
-Jun  8 05:26:35 upstairs kernel: hub 1-2:1.0: transfer --> -62 
-Jun  8 05:27:08 upstairs kernel: driver: '0000:02:0b.0': driver_bound: bound to device 'ohci1394' 
-Jun  8 05:27:08 upstairs kernel: bus: 'pci': really_probe: bound device 0000:02:0b.0 to driver ohci1394 
-
-Those -62 errors from ohci_hcd are red herrings.  To test this, try 
-booting with "nousb".
-
-Alan Stern
-
+-- 
+Jarod Wilson
+jwilson@redhat.com
 
 
 
