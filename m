@@ -1,55 +1,32 @@
-Date: Thu, 12 Jun 2008 22:17:49 +0200 (CEST)
+Message-ID: <484ED821.8020904@s5r6.in-berlin.de>
+Date: Tue, 10 Jun 2008 21:38:09 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: bkl-removal: drivers/firewire and drivers/ieee1394 patches can be
-	reverted/ dropped
-Message-ID: <tkrat.08d683698d08913b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: 2,6.26-rc4-git2 - long pause during boot
+References: <Pine.LNX.4.44L0.0806091040440.2943-100000@iolanthe.rowland.org>
+	<484D8019.3090900@s5r6.in-berlin.de>
+	<200806101900.43572.chris2553@googlemail.com>
+In-Reply-To: <200806101900.43572.chris2553@googlemail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Corbet <corbet@lwn.net>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: chris2553@googlemail.com
+Cc: James Bottomley <James.Bottomley@hansenpartnership.com>, SCSI development list <linux-scsi@vger.kernel.org>, USB list <linux-usb@vger.kernel.org>, LKML <linux-kernel@vger.kernel.org>, "Rafael J. Wysocki" <rjw@sisk.pl>, Alan Stern <stern@rowland.harvard.edu>, Hannes Reinecke <hare@suse.de>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net
 
-Jonathan,
+Chris Clayton wrote:
+> I only 
+> use firewire on the rare occasion that I want to grab some video from my camera 
+> and I use the parallel port even less frequently. So one of the last things 
+> that happens in my rc.local init script is that I unload the related drivers.
 
-please revert commits
-
-"firewire: cdev lock_kernel() pushdown"
-aabbc0e478bf1e82e7f4a9ec61abb8a1a259175b
-http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=aabbc0e478bf1e82e7f4a9ec61abb8a1a259175b
-
-"ieee1394: cdev lock_kernel() pushdown"
-8fff9d8cda2b288231fd100333fed26b9bb2042f
-http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=8fff9d8cda2b288231fd100333fed26b9bb2042f
-
-and drop them before mainline submission.
-
-I looked at the respective drivers last month and came to the conclusion
-that fw_device_op_open(), dv1394_open(), raw1394_open() are safe to be
-called without the BKL held.  I specifically looked for possible races
-with module initialization or with other processes accessing the
-respective character device file interface and found none.
-
-(Well, extremely early openers of dv1394 or raw1394 could find the
-devices not yet operational, i.e. they may look to the opener as if no
-hardware were present.  But this is no real-world problem.  All actual
-application programs which use those device files will in practice
-access them only after module initialization was finished and thus be
-able to get through to hardware.)
-
-I found a race condition of video1394_open() with module initialization
-and fixed it in commit
-"ieee1394: video1394: reorder module init, prepare BKL removal"
-6ee70088d975130142debdf1f6fe07958d3d2f26
-http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=6ee70088d975130142debdf1f6fe07958d3d2f26
-
-Thanks,
+On an unrelated note:  If the driver was automatically loaded in a 
+hotplug-like fashion (based on PCI IDs and module aliases), you could 
+prevent it with "blacklist ohci1394" in one of the modprobe 
+configuration files.
 -- 
 Stefan Richter
--=====-==--- -==- -==--
+-=====-==--- -==- -=-=-
 http://arcgraph.de/sr/
-
 
 
 
