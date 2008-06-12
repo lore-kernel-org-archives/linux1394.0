@@ -1,32 +1,28 @@
-Message-ID: <48519265.4060806@s5r6.in-berlin.de>
-Date: Thu, 12 Jun 2008 23:17:25 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Which ieee specs are the ones I need to look at?
-References: <1213302994.21482.20.camel@home-desk>
-In-Reply-To: <1213302994.21482.20.camel@home-desk>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Which ieee specs are the ones I need to look at?
+From: Sean Bruno <sean.bruno@dsl-only.net>
+Date: Thu, 12 Jun 2008 13:36:34 -0700
+Message-Id: <1213302994.21482.20.camel@home-desk>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Sean Bruno <sean.bruno@dsl-only.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Sean Bruno wrote:
-> it looks like 1212 has been superseded by 13213?
-> 
-> http://ieeexplore.ieee.org/xpl/freeabs_all.jsp?tp=&isnumber=4140848&arnumber=4140849&punumber=4140847
-> 
-> So, should I get a copy of 1212 or 13213 for my purposes?
+Thanks for putting all the relevant specifications on the wiki.  That
+was a great starting point for me.
 
-ISO/IEC 13213 is the same as IEEE 1212-1994.  The latter has been 
-superseded by IEEE 1212-2001.  AFAIK the 2001 edition is a thorough 
-cleanup of the spec and is much more in line with what happened around 
-SBP-2 and on the way to 1394a-2000.  Hence you should rather get IEEE 
-1212-2001.
--- 
-Stefan Richter
--=====-==--- -==- -==--
-http://arcgraph.de/sr/
+I'm now stuck on proper response and handling of various CSR's in the
+wild.  Looking over the IEEE website, it seems that some of the
+standards have been superseded by other standards.  Specifically, it
+looks like 1212 has been superseded by 13213?
+
+http://ieeexplore.ieee.org/xpl/freeabs_all.jsp?tp=&isnumber=4140848&arnumber=4140849&punumber=4140847
+
+
+So, should I get a copy of 1212 or 13213 for my purposes?
+
+Sean
+
 
 
 
