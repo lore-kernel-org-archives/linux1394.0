@@ -1,27 +1,54 @@
-Subject: Which ieee specs are the ones I need to look at?
-From: Sean Bruno <sean.bruno@dsl-only.net>
-Date: Thu, 12 Jun 2008 13:36:34 -0700
-Message-Id: <1213302994.21482.20.camel@home-desk>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Thu, 12 Jun 2008 22:17:49 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: bkl-removal: drivers/firewire and drivers/ieee1394 patches can be
+	reverted/ dropped
+Message-ID: <tkrat.08d683698d08913b@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jonathan Corbet <corbet@lwn.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Thanks for putting all the relevant specifications on the wiki.  That
-was a great starting point for me.
+Jonathan,
 
-I'm now stuck on proper response and handling of various CSR's in the
-wild.  Looking over the IEEE website, it seems that some of the
-standards have been superseded by other standards.  Specifically, it
-looks like 1212 has been superseded by 13213?
+please revert commits
 
-http://ieeexplore.ieee.org/xpl/freeabs_all.jsp?tp=&isnumber=4140848&arnumber=4140849&punumber=4140847
+"firewire: cdev lock_kernel() pushdown"
+aabbc0e478bf1e82e7f4a9ec61abb8a1a259175b
+http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=aabbc0e478bf1e82e7f4a9ec61abb8a1a259175b
 
+"ieee1394: cdev lock_kernel() pushdown"
+8fff9d8cda2b288231fd100333fed26b9bb2042f
+http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=8fff9d8cda2b288231fd100333fed26b9bb2042f
 
-So, should I get a copy of 1212 or 13213 for my purposes?
+and drop them before mainline submission.
 
-Sean
+I looked at the respective drivers last month and came to the conclusion
+that fw_device_op_open(), dv1394_open(), raw1394_open() are safe to be
+called without the BKL held.  I specifically looked for possible races
+with module initialization or with other processes accessing the
+respective character device file interface and found none.
+
+(Well, extremely early openers of dv1394 or raw1394 could find the
+devices not yet operational, i.e. they may look to the opener as if no
+hardware were present.  But this is no real-world problem.  All actual
+application programs which use those device files will in practice
+access them only after module initialization was finished and thus be
+able to get through to hardware.)
+
+I found a race condition of video1394_open() with module initialization
+and fixed it in commit
+"ieee1394: video1394: reorder module init, prepare BKL removal"
+6ee70088d975130142debdf1f6fe07958d3d2f26
+http://git.kernel.org/?p=linux/kernel/git/sfr/linux-next.git;a=commitdiff;h=6ee70088d975130142debdf1f6fe07958d3d2f26
+
+Thanks,
+-- 
+Stefan Richter
+-=====-==--- -==- -==--
+http://arcgraph.de/sr/
 
 
 
