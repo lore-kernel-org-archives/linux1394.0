@@ -1,74 +1,38 @@
-Message-ID: <20080614034848.12335.qmail@stuge.se>
-Date: Sat, 14 Jun 2008 05:48:48 +0200
-From: Peter Stuge <peter@stuge.se>
-Subject: DV mixer
+Subject: Re: [PATCH] firewire: fill_bus_reset_event needs lock protection
+From: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
+In-Reply-To: <tkrat.c85eeaa74264184c@s5r6.in-berlin.de>
+References: <tkrat.c85eeaa74264184c@s5r6.in-berlin.de>
+Date: Fri, 13 Jun 2008 10:21:38 -0400
+Message-Id: <1213366898.25956.0.camel@gaara.bos.redhat.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Content-Type: text/plain; charset=utf8
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+On Fri, 2008-06-06 at 22:11 +0200, Stefan Richter wrote:
+> Callers of fill_bus_reset_event() have to take card->lock.  Otherwise
+> access to node data may oops if node removal is in progress.
+> 
+> A lockless alternative would be
+> 
+> -	event->local_node_id = card->local_node->node_id;
+> +	tmp = fw_node_get(card->local_node);
+> +	event->local_node_id = tmp->node_id;
+> +	fw_node_put(tmp);
+> 
+> and ditto with the other node pointers which fill_bus_reset_event()
+> accesses.  But I went the locked route because one of the two callers
+> already holds the lock.  As a bonus, we don't need the memory barrier
+> anymore because device->generation and device->node_id are written in
+> a card->lock protected section.
 
-I am considering constructing a DV mixer.
+Looks good to me.
 
-I had a nice chat with Stefan on IRC earlier but still want to run
-the idea by this list to maybe get some more input.
-
-
-DV input from some cameras -> mixing stage -> output
-
-Initially I'd like output to be DVI, so I guess Xv or possibly
-framebuffer. Later there is definately a use for 1394 out too,
-I expect that to be a lot simpler than local graphics out.
-
-I'll either have only one CPU and connect all cameras to that
-(longer 1394 cables) or I'll have one small CPU board per camera
-and distribute video to the mixer over ethernet.
-
-I imagine using libiec61883+libraw1394 to read frames from cameras on
-whatever CPU it is connected to.
-
-
-Some questions:
-
-What kind of CPU power do you think is needed to mix two DV sources
-with an alpha effect and then display output on local graphics
-hardware?
-
-How bursty is libiec61883 frame data? Is the max size of one frame
-720x576x4? Stefan mentioned that compression is used.
-
-What format is libiec61883 frame data in, and how is it best
-processed/displayed on local graphics hardware?
-
-For now, SD PAL is fine. But obviously HD is the future, so what
-should I keep in mind to prepare some upwards compatibility?
-
-Might it even be so that input and mixer are automatically upwards
-compatible thanks to libiec61883, and only the output block needs
-special cases for different frame types?
+Signed-off-by: Kristian Høgsberg <krh@redhat.com>
 
 
-I would like to keep delays to a minimum in this application, so
-I want to minimize all processing.
-
-I've understood that juju should work for this, and maybe even be
-the prefered stack, as long as I stay away from VIA HCs.
-
-I am quite comfortable rolling my own packages for everything.
-
-Can anyone provide any hints or tips regarding HC hardware that may
-be relevant?
-
-
-I really appreciate any and all comments you may have! :)
-
-Thanks for watching.
-
-
-//Peter
 
 
 
