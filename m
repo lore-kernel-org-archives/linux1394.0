@@ -1,48 +1,56 @@
-Subject: Re: Which ieee specs are the ones I need to look at?
-From: Sean Bruno <sean.bruno@dsl-only.net>
-In-Reply-To: <4851963D.4020608@s5r6.in-berlin.de>
-References: <1213302994.21482.20.camel@home-desk>
-	<48519265.4060806@s5r6.in-berlin.de>
-	<4851963D.4020608@s5r6.in-berlin.de>
-Date: Sat, 14 Jun 2008 10:39:17 -0700
-Message-Id: <1213465157.21482.24.camel@home-desk>
+Message-ID: <20080614160423.26782.qmail@stuge.se>
+Date: Sat, 14 Jun 2008 18:04:23 +0200
+From: Peter Stuge <peter@stuge.se>
+Subject: Re: [PATCH 2/2] ieee1394: Kconfig menu touch-up
+References: <tkrat.e8d86d7d304b0005@s5r6.in-berlin.de>
+	<tkrat.57b015762839f264@s5r6.in-berlin.de>
+	<20080614150153.6186.qmail@stuge.se>
+	<4853E995.1070200@s5r6.in-berlin.de>
 Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <4853E995.1070200@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-
-On Thu, 2008-06-12 at 23:33 +0200, Stefan Richter wrote:
-> Stefan Richter wrote:
-> > Sean Bruno wrote:
-> >> it looks like 1212 has been superseded by 13213?
-> >>
-> >> http://ieeexplore.ieee.org/xpl/freeabs_all.jsp?tp=&isnumber=4140848&arnumber=4140849&punumber=4140847 
-> >>
-> >>
-> >> So, should I get a copy of 1212 or 13213 for my purposes?
-> > 
-> > ISO/IEC 13213 is the same as IEEE 1212-1994.  The latter has been 
-> > superseded by IEEE 1212-2001.  AFAIK the 2001 edition is a thorough 
-> > cleanup of the spec and is much more in line with what happened around 
-> > SBP-2 and on the way to 1394a-2000.  Hence you should rather get IEEE 
-> > 1212-2001.
+On Sat, Jun 14, 2008 at 05:53:57PM +0200, Stefan Richter wrote:
+> Peter Stuge wrote:
+> > Should there be mention that libraw1394 always works with juju?
 > 
-> Hmm, looks like this may become difficult.  ieeexplore says 1212-2001 
-> was "Administratively Withdrawn 05/12/2006", and the resident standards 
-> dealer here in Germany does not list it anymore in its database.  Does 
-> ieeexplore still sell it?
-> 
-> But the hopelessly outdated ISO 13213:1994 is still available everywhere 
-> because IEEE can hardly retract an ISO IS.
+> Currently there is only this in the help to the "New FireWire stack, 
+> EXPERIMENTAL" prompt:
+>    - the claim that it functionally replaces raw1394,
+>    - the pointer to the migration document at the wiki.
 
-So, $400 later, I have a copy of the specs.  1212-2001 is still
-available for purchase at the ieee store/site.
+Aye, good.
 
-Sean
 
+> A problem is that libraw1394 does _not_ work with juju out of the
+> box, unless the user has a distribution which already supports it,
+> i.e. Fedora, or Gentoo (with the need to set a use flag).  So, the
+> current status of raw1394 vs. firewire-core can hardly be captured
+> in a single sentence.
+
+I should have typed "that new libraw1394" - point being that juju
+doesn't need a specific raw1394 option in kernel config.
+
+I know old 1394 is old and was curious enough to look into the help
+and read all docs I could find because I'm starting something new,
+but maybe other early adopters will dismiss juju because it looks
+like it doesn't yet do raw1394. On the other hand, maybe you don't
+want early adopters just yet. :p
+
+
+> What we will definitely do is document libraw1394 v2 (or however
+> the dual-stack capable release will be called) as a requirement of
+> the new FireWire stack --- as soon as this library update will be
+> available as a released version.
+
+Yep.
+
+
+//Peter
 
 
 
