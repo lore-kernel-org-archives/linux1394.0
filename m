@@ -1,95 +1,211 @@
-Date: Sat, 14 Jun 2008 14:45:59 +0200 (CEST)
+Date: Sat, 14 Jun 2008 14:25:36 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH resend] scsi: sd: optionally set power condition in START STOP
-	UNIT
-Message-ID: <tkrat.e11d1535986dbc62@s5r6.in-berlin.de>
+Subject: [PATCH 2/2] ieee1394: Kconfig menu touch-up
+In-Reply-To: <tkrat.e8d86d7d304b0005@s5r6.in-berlin.de>
+Message-ID: <tkrat.57b015762839f264@s5r6.in-berlin.de>
+References: <tkrat.e8d86d7d304b0005@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: James Bottomley <James.Bottomley@HansenPartnership.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-James,
+Rename and reorder some prompts and modify some help texts.
+The result:
 
-this is a reminder that linux1394-2.6.git currently tramples on SCSI
-territory with the following small patch.  The patch has already been in
-my -next branch for a while, and hence in Stephen's linux-next tree,
-without causing trouble.  I intend to submit it to Linus after 2.6.26
-unless you want to do so yourself. I have four firewire-specific patches
-which depend on this sd patch.
-
-Please pick up the patch or ACK or NAK it at your discretion.
-
-
-Date: Sun, 11 May 2008 00:34:07 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: scsi: sd: optionally set power condition in START STOP UNIT
-
-Adds a new scsi_device flag, start_stop_pwr_cond:  If enabled, the sd
-driver will not send plain START STOP UNIT commands but ones with the
-power condition field set to 3 (standby) or 1 (active) respectively.
-
-Some FireWire disk firmwares do not stop the motor if power condition is
-zero.  Or worse, they become unresponsive after a START STOP UNIT with
-power condition = 0 and start = 0.
-
-http://lkml.org/lkml/2008/4/29/704
-
-This patch only adds the necessary code to sd_mod but doesn't activate
-it.  Follow-up patches to the FireWire drivers will add detection of
-affected devices and enable the code for them.
-
-I did not add power condition values to scsi_error.c::scsi_eh_try_stu()
-for now.  The three firmwares which suffer from above mentioned problems
-do not need START STOP UNIT in the error handler, and they are not
-adversely affected by START STOP UNIT with power condition = 0 and start
-= 1 (like scsi_eh_try_stu() sends it if scsi_device.allow_restart is
-enabled).
+  -------------------- IEEE 1394 (FireWire) support --------------------
+  *** Enable only one of the two stacks, unless you know what you are doing ***
+  New FireWire stack, EXPERIMENTAL
+    OHCI-1394 controllers
+    Storage devices (SBP-2 protocol)
+  Old FireWire stack
+    OHCI-1394 controllers
+    PCILynx controller
+    Storage devices (SBP-2 protocol)
+      Enable replacement for physical DMA in SBP2
+    IP over 1394
+    raw1394 userspace interface
+    video1394 userspace interface
+    dv1394 userspace interface (deprecated)
+    Excessive debugging output
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Tested-by: Tino Keitel <tino.keitel@gmx.de>
 ---
- drivers/scsi/sd.c          |    5 +++++
- include/scsi/scsi_device.h |    1 +
- 2 files changed, 6 insertions(+)
+ drivers/ieee1394/Kconfig |  118 +++++++++++++++++++++------------------
+ 1 file changed, 66 insertions(+), 52 deletions(-)
 
-Index: linux-2.6.26-rc2/drivers/scsi/sd.c
+Index: linux/drivers/ieee1394/Kconfig
 ===================================================================
---- linux-2.6.26-rc2.orig/drivers/scsi/sd.c
-+++ linux-2.6.26-rc2/drivers/scsi/sd.c
-@@ -1124,6 +1124,8 @@ sd_spinup_disk(struct scsi_disk *sdkp)
- 				cmd[1] = 1;	/* Return immediately */
- 				memset((void *) &cmd[2], 0, 8);
- 				cmd[4] = 1;	/* Start spin cycle */
-+				if (sdkp->device->start_stop_pwr_cond)
-+					cmd[4] |= 1 << 4;
- 				scsi_execute_req(sdkp->device, cmd, DMA_NONE,
- 						 NULL, 0, &sshdr,
- 						 SD_TIMEOUT, SD_MAX_RETRIES);
-@@ -1790,6 +1792,9 @@ static int sd_start_stop_device(struct s
- 	if (start)
- 		cmd[4] |= 1;	/* START */
+--- linux.orig/drivers/ieee1394/Kconfig
++++ linux/drivers/ieee1394/Kconfig
+@@ -4,7 +4,7 @@ menu "IEEE 1394 (FireWire) support"
+ source "drivers/firewire/Kconfig"
  
-+	if (sdp->start_stop_pwr_cond)
-+		cmd[4] |= start ? 1 << 4 : 3 << 4;	/* Active or Standby */
+ config IEEE1394
+-	tristate "IEEE 1394 (FireWire) support"
++	tristate "Old FireWire stack"
+ 	depends on PCI || BROKEN
+ 	help
+ 	  IEEE 1394 describes a high performance serial bus, which is also
+@@ -19,30 +19,45 @@ config IEEE1394
+ 	  To compile this driver as a module, say M here: the
+ 	  module will be called ieee1394.
+ 
+-comment "Subsystem Options"
+-	depends on IEEE1394
+-
+-config IEEE1394_VERBOSEDEBUG
+-	bool "Excessive debugging output"
+-	depends on IEEE1394
++config IEEE1394_OHCI1394
++	tristate "OHCI-1394 controllers"
++	depends on PCI && IEEE1394
+ 	help
+-	  If you say Y here, you will get very verbose debugging logs from
+-	  the subsystem which includes a dump of the header of every sent
+-	  and received packet.  This can amount to a high amount of data
+-	  collected in a very short time which is usually also saved to
+-	  disk by the system logging daemons.
++	  Enable this driver if you have an IEEE 1394 controller based on the
++	  OHCI-1394 specification. The current driver is only tested with OHCI
++	  chipsets made by Texas Instruments and NEC. Most third-party vendors
++	  use one of these chipsets.  It should work with any OHCI-1394
++	  compliant card, however.
+ 
+-	  Say Y if you really want or need the debugging output, everyone
+-	  else says N.
++	  To compile this driver as a module, say M here: the
++	  module will be called ohci1394.
+ 
+-comment "Controllers"
+-	depends on IEEE1394
++	  NOTE:
 +
- 	if (!scsi_device_online(sdp))
- 		return -ENODEV;
++	  You should only build either ohci1394 or the new firewire-ohci driver,
++	  but not both.  If you nevertheless want to install both, you should
++	  configure them only as modules and blacklist the driver(s) which you
++	  don't want to have auto-loaded.  Add either
++
++	      blacklist firewire-ohci
++	  or
++	      blacklist ohci1394
++	      blacklist video1394
++	      blacklist dv1394
++
++	  to /etc/modprobe.conf or /etc/modprobe.d/* and update modprobe.conf
++	  depending on your distribution.  The latter two modules should be
++	  blacklisted together with ohci1394 because they depend on ohci1394.
++
++	  If you have an old modprobe which doesn't implement the blacklist
++	  directive, use "install modulename /bin/true" for the modules to be
++	  blacklisted.
  
-Index: linux-2.6.26-rc2/include/scsi/scsi_device.h
-===================================================================
---- linux-2.6.26-rc2.orig/include/scsi/scsi_device.h
-+++ linux-2.6.26-rc2/include/scsi/scsi_device.h
-@@ -134,6 +134,7 @@ struct scsi_device {
- 	unsigned no_start_on_add:1;	/* do not issue start on add */
- 	unsigned allow_restart:1; /* issue START_UNIT in error handler */
- 	unsigned manage_start_stop:1;	/* Let HLD (sd) manage start/stop */
-+	unsigned start_stop_pwr_cond:1;	/* Set power cond. in START_STOP_UNIT */
- 	unsigned no_uld_attach:1; /* disable connecting to upper level drivers */
- 	unsigned select_no_atn:1;
- 	unsigned fix_capacity:1;	/* READ_CAPACITY is too high by 1 */
+-comment "Texas Instruments PCILynx requires I2C"
++comment "PCILynx controller requires I2C"
+ 	depends on IEEE1394 && I2C=n
+ 
+ config IEEE1394_PCILYNX
+-	tristate "Texas Instruments PCILynx support"
++	tristate "PCILynx controller"
+ 	depends on PCI && IEEE1394 && I2C
+ 	select I2C_ALGOBIT
+ 	help
+@@ -57,35 +72,11 @@ config IEEE1394_PCILYNX
+ 	  PowerMacs G3 B&W contain the PCILynx controller.  Therefore
+ 	  almost everybody can say N here.
+ 
+-config IEEE1394_OHCI1394
+-	tristate "OHCI-1394 support"
+-	depends on PCI && IEEE1394
+-	help
+-	  Enable this driver if you have an IEEE 1394 controller based on the
+-	  OHCI-1394 specification. The current driver is only tested with OHCI
+-	  chipsets made by Texas Instruments and NEC. Most third-party vendors
+-	  use one of these chipsets.  It should work with any OHCI-1394
+-	  compliant card, however.
+-
+-	  To compile this driver as a module, say M here: the
+-	  module will be called ohci1394.
+-
+-comment "Protocols"
+-	depends on IEEE1394
+-
+-config IEEE1394_VIDEO1394
+-	tristate "OHCI-1394 Video support"
+-	depends on IEEE1394 && IEEE1394_OHCI1394
+-	help
+-	  This option enables video device usage for OHCI-1394 cards.  Enable
+-	  this option only if you have an IEEE 1394 video device connected to
+-	  an OHCI-1394 card.
+-
+ comment "SBP-2 support (for storage devices) requires SCSI"
+ 	depends on IEEE1394 && SCSI=n
+ 
+ config IEEE1394_SBP2
+-	tristate "SBP-2 support (Harddisks etc.)"
++	tristate "Storage devices (SBP-2 protocol)"
+ 	depends on IEEE1394 && SCSI
+ 	help
+ 	  This option enables you to use SBP-2 devices connected to an IEEE
+@@ -127,24 +118,47 @@ config IEEE1394_ETH1394
+ 
+ 	  The module is called eth1394 although it does not emulate Ethernet.
+ 
++config IEEE1394_RAWIO
++	tristate "raw1394 userspace interface"
++	depends on IEEE1394
++	help
++	  This option adds support for the raw1394 device file which enables
++	  direct communication of user programs with IEEE 1394 devices
++	  (isochronous and asynchronous).  Almost all application programs
++	  which access FireWire require this option.
++
++	  To compile this driver as a module, say M here: the module will be
++	  called raw1394.
++
++config IEEE1394_VIDEO1394
++	tristate "video1394 userspace interface"
++	depends on IEEE1394 && IEEE1394_OHCI1394
++	help
++	  This option adds support for the video1394 device files which enable
++	  isochronous communication of user programs with IEEE 1394 devices,
++	  especially video capture or export.  This interface is used by all
++	  libdc1394 based programs and by several other programs, in addition to
++	  the raw1394 interface.  It is generally not required for DV capture.
++
++	  To compile this driver as a module, say M here: the module will be
++	  called video1394.
++
+ config IEEE1394_DV1394
+-	tristate "OHCI-DV I/O support (deprecated)"
++	tristate "dv1394 userspace interface (deprecated)"
+ 	depends on IEEE1394 && IEEE1394_OHCI1394
+ 	help
+ 	  The dv1394 driver is unsupported and may be removed from Linux in a
+ 	  future release.  Its functionality is now provided by raw1394 together
+ 	  with libraries such as libiec61883.
+ 
+-config IEEE1394_RAWIO
+-	tristate "Raw IEEE1394 I/O support"
++config IEEE1394_VERBOSEDEBUG
++	bool "Excessive debugging output"
+ 	depends on IEEE1394
+ 	help
+-	  This option adds support for the raw1394 device file which enables
+-	  direct communication of user programs with the IEEE 1394 bus and thus
+-	  with the attached peripherals.  Almost all application programs which
+-	  access FireWire require this option.
++	  If you say Y here, you will get very verbose debugging logs from the
++	  ieee1394 drivers, including sent and received packet headers.  This
++	  will quickly result in large amounts of data sent to the system log.
+ 
+-	  To compile this driver as a module, say M here: the module will be
+-	  called raw1394.
++	  Say Y if you really need the debugging output.  Everyone else says N.
+ 
+ endmenu
 
 -- 
 Stefan Richter
