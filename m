@@ -1,65 +1,66 @@
-Message-ID: <48559F10.3090700@s5r6.in-berlin.de>
-Date: Mon, 16 Jun 2008 01:00:32 +0200
+Message-ID: <485584EC.5080906@s5r6.in-berlin.de>
+Date: Sun, 15 Jun 2008 23:09:00 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: first shot at unified libraw1394
-References: <27dd34e60804232356v34f6f708g93b3a959b43be245@mail.gmail.com>
-	<tkrat.1b52f3723bc94593@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.1b52f3723bc94593@s5r6.in-berlin.de>
+Subject: [Bug 10922] New: firewire: kernel locks up after bus generation
+	roll-over
+References: <bug-10922-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-10922-4803@http.bugzilla.kernel.org/>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-> On 23 Apr, Dan Dennedy wrote:
->> I have worked on unifying libraw1394 across legacy ieee1394 and the
->> new firewire (juju). It is mostly working in preliminary tests with
->> testlibraw, dvcont, dvgrab, libiec61883's test-dv, and Kino.
-> ...
->> You can get the work in progress at
->> git://dennedy.org/libraw1394.git
+For the list to know.
 
- From commit 0ea462ae:
+bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=10922
+> 
+>            Summary: firewire: kernel locks up after bus generation roll-over
+>            Product: Drivers
+>            Version: 2.5
+>      KernelVersion: all
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: NEW
+>           Severity: normal
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
+> 
+> 
+> Steps to reproduce:
+> Trigger bus resets with firecontrol or any other way.
+> After the bus generation went from 255 to 0 or from 0 to 1, the machine freezes.
+> This has been observed with different controllers.
+> 
+> 
+> ------- Comment #1 from stefan-r-bz@s5r6.in-berlin.de  2008-06-15 13:51 -------
+> Created an attachment (id=16494)
+>  --> (http://bugzilla.kernel.org/attachment.cgi?id=16494&action=view)
+> screenshot of last kernel messages
+> 
+> 
+> ------- Comment #2 from stefan-r-bz@s5r6.in-berlin.de  2008-06-15 14:05 -------
+> As seen in the screenshot, the bug does not neccesarily happen directly at
+> generation 0.  Here it happened at generation 1.
+> 
+> In generation 255:
+>     1394commander forces a bus reset.
+> Generation counter increments from 255 to 0.
+> Synthesized PHY packet is recorded, selfIDs are logged.
+> In generation 0:
+>     fw-core sends a phy config packet to get the gap count down.
+>     fw-core forces a bus reset.
+> Generation counter increments from 0 to 1.
+> Synthesized PHY packet is recorded, selfIDs are logged.
+> Kernel locks up.
 
---- a/configure.ac
-+++ b/configure.ac
-@@ -1,6 +1,6 @@
-  # process this file with autoconf to get a configure script
-
--AC_INIT(libraw1394, 1.3.0)
-+AC_INIT(libraw1394, 2.0.0)
-  AC_CONFIG_SRCDIR(src/raw1394.h)
-  AM_CONFIG_HEADER(config.h)
-
-@@ -16,9 +16,9 @@ AC_C_CONST
-  AC_C_BIGENDIAN
-
-  # set the libtool so version numbers
--lt_major=10
-+lt_major=11
-  lt_revision=0
--lt_age=2
-+lt_age=3
-
-  AC_SUBST(lt_major)
-  AC_SUBST(lt_revision)
-
-
-I figure the increment of the major version is due to the removal of the 
-first generation isochronous API, isn't it?
-
-Does this version number change create any problem regarding 
-dependencies of libraw1394 client packages?  AFAICS all clients which do 
-not use the old iso API are still binary compatible with the unified 
-libraw1394.
-
-Since I have everything compiled and linked locally here instead of 
-taken from binary packages, the implications of the library version 
-numbers are rather mysterious to me.
 -- 
 Stefan Richter
--=====-==--- -==- =----
+-=====-==--- -==- -====
 http://arcgraph.de/sr/
 
 
