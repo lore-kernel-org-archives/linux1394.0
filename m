@@ -1,48 +1,45 @@
-Message-ID: <27dd34e60806221050i3bd33ab3td8fef219e01ca4a1@mail.gmail.com>
-Date: Sun, 22 Jun 2008 10:50:49 -0700
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: first shot at unified libraw1394
-In-Reply-To: <485D18BF.3060409@s5r6.in-berlin.de>
+Date: Sat, 21 Jun 2008 15:43:41 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [libraw1394 patch]  Fix raw1394_read_cycle_timer after juju
+	integration
+In-Reply-To: <tkrat.bef510e320235a97@s5r6.in-berlin.de>
+Message-ID: <tkrat.2c6cf3bbd0cf6a0f@s5r6.in-berlin.de>
+References: <tkrat.bef510e320235a97@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <27dd34e60804232356v34f6f708g93b3a959b43be245@mail.gmail.com>
-	<tkrat.1b52f3723bc94593@s5r6.in-berlin.de>
-	<48559F10.3090700@s5r6.in-berlin.de>
-	<27dd34e60806151805j2942e4d0i80285b311b1e863d@mail.gmail.com>
-	<485D18BF.3060409@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-On Sat, Jun 21, 2008 at 8:05 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Dan Dennedy wrote:
->> Libtool subtracts age from major to create a symbolic link named
->> libraw1394.so.8 against which applications are typically linked. In
->> this case, most apps will not need to be rebuilt. However, there can
->> be something using the old iso api that will break without rebuild and
->> it will not be obivous why. I have not yet decided if the age should
->> be wound back to 0. What do you think?
->
-> I.e. libraw1394.so.8.2.0 has the old symbols and libraw1394.so.8.3.0 lacks
-> them.  If the symlink is diverted from the former to the latter, binaries
-> linked against libraw1394.so.8 will throw an error like
->
-> $ foo: symbol lookup error: foo: undefined symbol: raw1394_iso_rcv
->
-> to stderr and quit.  I suppose the message may even be localized.  Is this
-> error too obscure?  Of course stderr may be hidden to the user if he runs a
-> GUI application.
+Stefan Richter wrote:
+> --- a/src/dispatch.c
+> +++ b/src/dispatch.c
+> @@ -543,3 +543,14 @@ void raw1394_iso_shutdown(raw1394handle_t handle)
+>  	else
+>  		ieee1394_iso_shutdown(handle->mode.ieee1394);
+>  }
+> +
+> +int raw1394_read_cycle_timer(raw1394handle_t handle,
+> +                             u_int32_t *cycle_timer, u_int64_t *local_time)
+> +{
+> +	if (handle && handle->is_fw)
+> +		return fw_read_cycle_timer(handle->mode.fw,
+> +			cycle_timer, local_time);
+> +	else
+> +		return ieee1394_read_cycle_timer(handle->mode.ieee1394,
+> +			cycle_timer, local_time);
+> +}
 
-I have decided that incrementing the age instead of resetting has been
-convenient for us doing our testing; however, for release, to be
-correct, I should set it to zero.
-
+Hmm, why do we check for handle != NULL at all when it will crash in the
+else branch anyway?  (I blindly copied this from other functions in
+dispatch.c.)
 -- 
-+-DRD-+
+Stefan Richter
+-=====-==--- -==- =-=-=
+http://arcgraph.de/sr/
+
 
 
 
