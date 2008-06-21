@@ -1,84 +1,112 @@
-Message-ID: <485D18BF.3060409@s5r6.in-berlin.de>
-Date: Sat, 21 Jun 2008 17:05:35 +0200
+Date: Sat, 21 Jun 2008 15:38:52 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [libraw1394 patch]  Fix raw1394_read_cycle_timer after juju
+	integration
+Message-ID: <tkrat.bef510e320235a97@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: first shot at unified libraw1394
-References: <27dd34e60804232356v34f6f708g93b3a959b43be245@mail.gmail.com>	
-	<tkrat.1b52f3723bc94593@s5r6.in-berlin.de>	
-	<48559F10.3090700@s5r6.in-berlin.de>
-	<27dd34e60806151805j2942e4d0i80285b311b1e863d@mail.gmail.com>
-In-Reply-To: <27dd34e60806151805j2942e4d0i80285b311b1e863d@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Dan Dennedy wrote:
-> On Sun, Jun 15, 2008 at 4:00 PM, Stefan Richter
-> <stefanr@s5r6.in-berlin.de> wrote:
->> From commit 0ea462ae:
->>
->> --- a/configure.ac
->> +++ b/configure.ac
->> @@ -1,6 +1,6 @@
->>  # process this file with autoconf to get a configure script
->>
->> -AC_INIT(libraw1394, 1.3.0)
->> +AC_INIT(libraw1394, 2.0.0)
->>  AC_CONFIG_SRCDIR(src/raw1394.h)
->>  AM_CONFIG_HEADER(config.h)
->>
->> @@ -16,9 +16,9 @@ AC_C_CONST
->>  AC_C_BIGENDIAN
->>
->>  # set the libtool so version numbers
->> -lt_major=10
->> +lt_major=11
->>  lt_revision=0
->> -lt_age=2
->> +lt_age=3
->>
->>  AC_SUBST(lt_major)
->>  AC_SUBST(lt_revision)
->>
->>
->> I figure the increment of the major version is due to the removal of the
->> first generation isochronous API, isn't it?
-> 
-> Yes
-...
-> Libtool subtracts age from major to create a symbolic link named
-> libraw1394.so.8 against which applications are typically linked. In
-> this case, most apps will not need to be rebuilt. However, there can
-> be something using the old iso api that will break without rebuild and
-> it will not be obivous why. I have not yet decided if the age should
-> be wound back to 0. What do you think?
+The ieee1394 version of raw1394_read_cycle_timer() fell over the cliff
+in "First cut at integrating juju".  This brings it back and adds a juju
+version of it.
 
-I.e. libraw1394.so.8.2.0 has the old symbols and libraw1394.so.8.3.0 
-lacks them.  If the symlink is diverted from the former to the latter, 
-binaries linked against libraw1394.so.8 will throw an error like
+Also correct a typo in the inline documentation: s/get/read/
+---
 
-$ foo: symbol lookup error: foo: undefined symbol: raw1394_iso_rcv
+This is only compile-tested.  I have no idea if the juju version works
+at all.  But at least the ieee1394 part is quite obvious.
 
-to stderr and quit.  I suppose the message may even be localized.  Is 
-this error too obscure?  Of course stderr may be hidden to the user if 
-he runs a GUI application.
+ src/dispatch.c |   11 +++++++++++
+ src/fw-iso.c   |   19 +++++++++++++++++++
+ src/fw.h       |    2 ++
+ src/raw1394.h  |    2 +-
+ 4 files changed, 33 insertions(+), 1 deletions(-)
 
-> Input from distro-maintainers
-> would be nice, but I'm not counting on it until after we've screwed
-> up.
+diff --git a/src/dispatch.c b/src/dispatch.c
+index 4fe805e..aa40071 100644
+--- a/src/dispatch.c
++++ b/src/dispatch.c
+@@ -543,3 +543,14 @@ void raw1394_iso_shutdown(raw1394handle_t handle)
+ 	else
+ 		ieee1394_iso_shutdown(handle->mode.ieee1394);
+ }
++
++int raw1394_read_cycle_timer(raw1394handle_t handle,
++                             u_int32_t *cycle_timer, u_int64_t *local_time)
++{
++	if (handle && handle->is_fw)
++		return fw_read_cycle_timer(handle->mode.fw,
++			cycle_timer, local_time);
++	else
++		return ieee1394_read_cycle_timer(handle->mode.ieee1394,
++			cycle_timer, local_time);
++}
+diff --git a/src/fw-iso.c b/src/fw-iso.c
+index a1794c3..f493444 100644
+--- a/src/fw-iso.c
++++ b/src/fw-iso.c
+@@ -529,3 +529,22 @@ void fw_iso_shutdown(fw_handle_t handle)
+ 	free(handle->iso.packets);
+ 	handle->iso.packets = NULL;
+ }
++
++int fw_read_cycle_timer(fw_handle_t handle,
++			u_int32_t *cycle_timer, u_int64_t *local_time)
++{
++#ifdef FW_CDEV_IOC_GET_CYCLE_TIMER /* added in kernel 2.6.24 */
++	int err;
++	struct fw_cdev_get_cycle_timer ctr = { 0 };
++
++	err = ioctl(handle->iso.fd, FW_CDEV_IOC_GET_CYCLE_TIMER, &ctr);
++	if (!err) {
++		*cycle_timer = ctr.cycle_timer;
++		*local_time  = ctr.local_time;
++	}
++	return err;
++#else
++	errno = ENOSYS;
++	return -1;
++#endif /* defined(FW_CDEV_IOC_GET_CYCLE_TIMER) */
++}
+diff --git a/src/fw.h b/src/fw.h
+index e3196de..4ee9017 100644
+--- a/src/fw.h
++++ b/src/fw.h
+@@ -253,5 +253,7 @@ int fw_iso_recv_unlisten_channel(fw_handle_t handle,
+ int fw_iso_recv_set_channel_mask(fw_handle_t handle, u_int64_t mask);
+ void fw_iso_stop(fw_handle_t handle);
+ void fw_iso_shutdown(fw_handle_t handle);
++int fw_read_cycle_timer(fw_handle_t handle,
++			u_int32_t *cycle_timer, u_int64_t *local_time);
+ 
+ #endif
+diff --git a/src/raw1394.h b/src/raw1394.h
+index 1bcdf19..7cc07e6 100644
+--- a/src/raw1394.h
++++ b/src/raw1394.h
+@@ -329,7 +329,7 @@ void raw1394_iso_stop(raw1394handle_t handle);
+ void raw1394_iso_shutdown(raw1394handle_t handle);
+ 
+ /**
+- * raw1394_get_cycle_timer - get the current value of the cycle timer
++ * raw1394_read_cycle_timer - get the current value of the cycle timer
+  * @handle: libraw1394 handle
+  * @cycle_timer: buffer for Isochronous Cycle Timer
+  * @local_time: buffer for local system time in microseconds since Epoch
+-- 
+1.5.4.5
 
-Distro maintainers may not care as much.  They would get build errors 
-instead of linker errors for packages which they support (when they 
-prepare a new release and rebuild packages which use the removed API). 
-They should be mentally prepared for this to happen when they switch 
-from a 1.x to a 2.x library.  Especially if they read release notes when 
-they rebase onto new upstream versions...
+
 -- 
 Stefan Richter
 -=====-==--- -==- =-=-=
 http://arcgraph.de/sr/
+
 
 
 
