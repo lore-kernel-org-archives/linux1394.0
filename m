@@ -1,65 +1,18 @@
 MIME-Version: 1.0
-Message-ID: <e44f8569-169e-464c-b570-334787abbad2@default>
-Date: Wed, 25 Jun 2008 02:32:01 -0700 (PDT)
-From: BRUCE.CARTER@oracle.com
+Message-ID: <ccc1abed-5056-45fd-b7c6-ff94d3c81506@default>
+Date: Tue, 24 Jun 2008 11:46:56 -0700 (PDT)
+From: BRUCE.CARTER@ORACLE.COM
 Subject: RE: Kernel panic on boot.
 References: <69dbfb0e-e917-43dd-a3f9-26374df62db3@default
 	48612401.2070202@s5r6.in-berlin.de>
 	<c0d47426-0ce3-4e29-a32c-a23cc1c31a23@default
-	48613F4C.2010404@s5r6.in-berlin.de
-	ccc1abed-5056-45fd-b7c6-ff94d3c81506@default>
-In-Reply-To: <ccc1abed-5056-45fd-b7c6-ff94d3c81506@default>
+	48613F4C.2010404@s5r6.in-berlin.de>
+In-Reply-To: <48613F4C.2010404@s5r6.in-berlin.de>
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bruce.carter@oracle.com, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
-
-Hi Firewire enthusiasts :-)
-
-Thank you Stefan
-
-I have applied the fixes from the link using method 1.
-And recompiled the kernel.
-
-This has fixed the problem
-
-I cycled through 10 reboots and 10 shutdown -h now and the pressed the powe=
-r button.=20
-You need to check both because the shutdown will power the drive off so pos=
-sibly different behaviour.
-I seems rock solid.
-The drive is detected very early in the boot (Message Assuming write throug=
-h to /dev/sdc)
-It is always enumerated as /dev/sdc whereas before if it did come up it was=
- likely to /dev/sdw or something like that because I have a stack of iSCSI =
-drives.
-Now as I always start the iSCSI daemon from rc.local to make sure the Firew=
-ire drive was enumerated first you can imaging how long it was re-trying be=
-fore.
-
-I have tried this both single node up and running and also with the other n=
-ode running, hence sharing the drive.
-
-So far it's perfect.
-
-I will try an get this information promulgated on Oracle's public websites =
-(probably OTN)
-
-If there is anything else I can do let me know.
-
-Thank you very much.
-
-Bruce
-
-
-
------Original Message-----
-From: BRUCE.CARTER@ORACLE.COM=20
-Sent: 24 June 2008 19:47
-To: Stefan Richter
-Cc: linux1394-devel@lists.sourceforge.net
-Subject: RE: Kernel panic on boot.
 
 Thanks Stefan
 
@@ -72,7 +25,7 @@ Regards
 Bruce=20
 
 -----Original Message-----
-From: Stefan Richter [mailto:stefanr@s5r6.in-berlin.de]
+From: Stefan Richter [mailto:stefanr@s5r6.in-berlin.de]=20
 Sent: 24 June 2008 19:39
 To: BRUCE.CARTER@ORACLE.COM
 Cc: linux1394-devel@lists.sourceforge.net
