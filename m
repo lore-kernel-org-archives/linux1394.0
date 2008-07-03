@@ -1,41 +1,67 @@
-Date: Thu, 3 Jul 2008 18:52:28 +0200
-From: Philippe De Muyter <phdm@localhost>
-Subject: [PATCH] ieee1394 : dump mmapped video1394 buffers in core files
-Message-ID: <20080703165228.GA29373@frolo.macqel>
-References: <20080701132149.GA32510@frolo.macqel>
-	<517f3f820807011116g6ce1b3e1qf166070f7a4c523f@mail.gmail.com>
-	<20080702105027.GA1111@frolo.macqel>
-	<cfd18e0f0807020358k317575c6ra0187428098f0160@mail.gmail.com>
-	<486C4CC5.2060006@hitachi.com>
-	<20080703093736.GA14369@frolo.macqel>
+Message-ID: <486CEE4A.2080005@redhat.com>
+Date: Thu, 03 Jul 2008 11:20:42 -0400
+From: Jarod Wilson <jwilson@redhat.com>
 MIME-Version: 1.0
-In-Reply-To: <20080703093736.GA14369@frolo.macqel>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: first shot at unified libraw1394
+References: <27dd34e60804232356v34f6f708g93b3a959b43be245@mail.gmail.com>	
+	<200804290056.03952.jwilson@redhat.com>	
+	<200804292120.02173.jwilson@redhat.com>
+	<48571A61.2060108@redhat.com>
+	<27dd34e60807022020s797759aav5e323387ab07d9d@mail.gmail.com>
+In-Reply-To: <27dd34e60807022020s797759aav5e323387ab07d9d@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Currently, core files do not contain the mmapped memory of the video1394
-or dv1394 devices, which contain the actual video input, making it
-impossible to analyse the cause of abnormal program termination for
-image analysis or (de)compression software.  Fix that.
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
 
-Signed-off-by: Philippe De Muyter <phdm@localhost>
----
-diff -r ced66ca0044f drivers/ieee1394/dma.c
---- a/drivers/ieee1394/dma.c	Mon Jun 30 08:58:09 2008 -0700
-+++ b/drivers/ieee1394/dma.c	Thu Jul  3 18:40:24 2008 +0200
-@@ -274,7 +274,7 @@ int dma_region_mmap(struct dma_region *d
- 	vma->vm_ops = &dma_region_vm_ops;
- 	vma->vm_private_data = dma;
- 	vma->vm_file = file;
--	vma->vm_flags |= VM_RESERVED;
-+	vma->vm_flags |= VM_RESERVED | VM_ALWAYSDUMP;
- 
- 	return 0;
- }
+Dan Dennedy wrote:
+| On Mon, Jun 16, 2008 at 6:58 PM, Jarod Wilson <jwilson@redhat.com> wrote:
+|> In related news... Someone opened a bugzilla involving kino crashes,
+which
+|> they say are traced to misc juju libraw1394 ioctls being fired off with
+|> partially uninitialized data. I haven't done much beyond glance at the
+|> patch, but figured it was worth bouncing up here ASAP.
+|>
+|> https://bugzilla.redhat.com/show_bug.cgi?id=451727
+|>
+|> Patch is attached to the bug and to this mail. Its against the Fedora
+|> libraw1394 1.3.0 + juju patches, not against Dan's unified git tree
+though.
+|> Yell at me, and I can probably spit out a git diff tomorrow...
+|
+| I wanted to merge this patch. Do you want to do this through git or is
+| that too much trouble at this time and you want me to merge the patch
+| from the bugzilla report?
+
+I had a rebased git diff around here somewhere that I thought I'd
+posted... Here it is in Fedora's package cvs:
+
+http://cvs.fedoraproject.org/viewcvs/rpms/libraw1394/devel/
+	libraw1394-memset-and-patch-up-leaks-git.patch
+
+The same directory contains Stefan's 'restore raw1394_read_cycle_timer'
+patch too, dunno if that was already merged or not. It was the missing
+piece to get FFADO building against juju (just starting to poke at
+firewire audio a little bit).
+
+(I'd attach proper diffs and all that, but I'm not at my usual
+workstation and supposed to be running out the door in about 10 minutes
+on vacation... :)
+
+- --
+Jarod Wilson
+jwilson@redhat.com
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.1 (Darwin)
+
+iD8DBQFIbO5JtO+bni+75QMRAlmuAKCC2VVm3BkbqWifFGhmiNaFn7weMQCePPR1
+TbKtep83RmG72ZhnJFpe1Vc=
+=sBre
+-----END PGP SIGNATURE-----
 
 
 
