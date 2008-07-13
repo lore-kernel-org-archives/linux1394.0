@@ -1,92 +1,39 @@
-Date: Sun, 13 Jul 2008 15:23:17 +0200 (CEST)
+Message-ID: <4879EBF4.5020707@s5r6.in-berlin.de>
+Date: Sun, 13 Jul 2008 13:50:12 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: conditional list moderation
-Message-ID: <tkrat.6b0f7470cbeebf0f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Iso header timestamp
+References: <1215920480.17963.35.camel@pisces.mit.edu>
+	<4879DCAA.3080707@joow.be>
+In-Reply-To: <4879DCAA.3080707@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: Pieter Palmers <pieterp@joow.be>
+Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-For everybody's information:
+Pieter Palmers wrote:
+> What FFADO (and any other 
+> IEC61883 application AFAIK) use is: the first two quadlets of an ISO 
+> packet (len/tag/channel/tcode/sy and header_CRC), and then the next two 
+> quadlets as the IEC61883 header.
+> 
+> I guess that the first two quadlets are automatically provided by the 
+> 1394 stack, since AFAIK they are processed and stripped from the payload 
+> by the OHCI hardware.
+> 
+> The next two quadlets we need form the "Two-quadlet CIP header", 
+> containing things like the data block size, data block count and SYT 
+> timestamp.
 
-linux1394-devel and -user have generally been unmoderated and open for
-postings from non-subscribers, and they will be kept that way.
-
-But in order to cut down on spam on the list, I added the following
-regular expressions to sf.net's mailman configuration during the past
-few months.  They cause messages with matching headers to be held up
-for moderation:
-
-URIBL_
-RCVD_IN_SORBS_
-RCVD_IN_DSBL
-RCVD_IN_NJABL
-HELO_DYNAMIC_
-MIME_BOUND_NEXTPART
-MIME_HEADER_CTYPE_ONLY
-MIME_BASE64_BLANKS
-MIME_BASE64_TEXT
-FORGED_MUA_
-HTML_MIME_NO_HTML_TAG
-HTML_COMMENT_SAVED_URL
-HTML_FONT_BIG
-HTML_FONT_FACE_CAPS
-HTML_TITLE_EMPTY
-HTML_NONELEMENT
-HTML_IMAGE_RATIO
-PLING_PLING
-INVALID_MSGID
-RATWARE_HASH
-UNDISC_RECIPS
-FORGED_YAHOO_RCVD
-FORGED_HOTMAIL_RCVD
-FORGED_AOL_TAGS
-BODY_ENHANCEMENT
-URG_BIZ
-US_DOLLARS_
-MILLION_USD
-NA_DOLLARS
-DIET_
-RISK_FREE
-PRIORITY_NO_NAME
-FROM_NO_LOWER
-SUBJ_ALL_CAPS
-MISSING_SUBJECT
-DEAR_FRIEND
-DEAR_SOMETHING
-FROM_HAS_ULINE_NUMS
-FROM_HAS_MIXED_NUMS
-YOU_WON
-NIGERIAN_BODY
-TRACKER_ID
-Subject.*GB2312
-Subject.*gb2312
-Subject.*koi8
-BLANK_LINES_
-HTML_MESSAGE
-
-Note that especially HTML_MESSAGE sometimes causes legitimate postings
-to be flagged for moderation.  But I observed occasional spam which had
-no other useful headers to match, hence I kept it for now.
-
-Also, postings with a body size bigger than 100 kB (linux1394-devel) or
-50 kB (-user) are being held up for moderation.
-
-There is currently just one list moderator and administrator, and that's
-me.  I think there should be a second person on stand-by for list
-administration in the long term.  This person would have to be subscribed
-to the lists for years to come, keep the admin passwords somewhere safe,
-and take over administrative tasks (notably start monitoring mails from
-linux1394-devel-owner and -user-owner and moderate) in case that I am
-going to be away for long, announced or unannounced.  Any takers?
+Do you only require the SYT time stamp in the CIP header?  (I.e. the 
+cycle time which matches the "presentation time" of the frame.)  AFAIU 
+David wants to add the OHCI time stamp == cycle time at which the packet 
+was received by the OHCI link layer controller.
 -- 
 Stefan Richter
 -=====-==--- -=== -==-=
 http://arcgraph.de/sr/
-
-
 
 
 
