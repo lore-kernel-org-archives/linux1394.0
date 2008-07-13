@@ -1,61 +1,91 @@
-Subject: Re: Iso header timestamp
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <4879DCAA.3080707@joow.be>
-References: <1215920480.17963.35.camel@pisces.mit.edu>
-	<4879DCAA.3080707@joow.be>
-Date: Sun, 13 Jul 2008 09:24:38 -0700
-Message-Id: <1215966278.17963.45.camel@pisces.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun, 13 Jul 2008 15:23:17 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: conditional list moderation
+Message-ID: <tkrat.6b0f7470cbeebf0f@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-On Sun, 2008-07-13 at 12:44 +0200, Pieter Palmers wrote:
-> David Moore wrote:
-> > To refresh your memory, struct fw_cdev_create_iso_context has a field
-> > "header_size" which contains the number of bytes of header to store for
-> > each iso packet.  If header_size (call it N) is 0, no header is saved.
-> > If N=4, the header for each iso packet is saved.  If N > 4, then N-4
-> > bytes are taken from each payload and stored with the header.  I don't
-> > know of any application that actually uses that third option (please
-> > tell me if there is one).
-> 
-> It depends on what you define as "ISO header". What FFADO (and any other 
-> IEC61883 application AFAIK) use is: the first two quadlets of an ISO 
-> packet (len/tag/channel/tcode/sy and header_CRC), and then the next two 
-> quadlets as the IEC61883 header.
-> 
+For everybody's information:
 
-Sorry, I should have been more clear that I'm using the language from
-the OHCI spec.  So by header I mean "len/tag/channel/tcode/sy".  By
-timestamp I mean the cycle time that OHCI saves when a packet is
-received.
+linux1394-devel and -user have generally been unmoderated and open for
+postings from non-subscribers, and they will be kept that way.
 
-IEC61883 header would be "payload" from my perspective.
+But in order to cut down on spam on the list, I added the following
+regular expressions to sf.net's mailman configuration during the past
+few months.  They cause messages with matching headers to be held up
+for moderation:
 
->  From this I understand that the ISO header you mean is the first 
-> quadlet of the IEC-61883 CIP. I would think that the only sensible use 
-> of header-stripping is to strip both the 'header' AND the timestamp.
-> 
-> For audio/midi applications doing so would result in a continuous buffer 
-> that has the interleaved format as supported by most audio API's.
-> 
-> So to summarize: what we'll be using is the mode where the CIP header 
-> would be stripped from the packets into a separate buffer.
-> 
+URIBL_
+RCVD_IN_SORBS_
+RCVD_IN_DSBL
+RCVD_IN_NJABL
+HELO_DYNAMIC_
+MIME_BOUND_NEXTPART
+MIME_HEADER_CTYPE_ONLY
+MIME_BASE64_BLANKS
+MIME_BASE64_TEXT
+FORGED_MUA_
+HTML_MIME_NO_HTML_TAG
+HTML_COMMENT_SAVED_URL
+HTML_FONT_BIG
+HTML_FONT_FACE_CAPS
+HTML_TITLE_EMPTY
+HTML_NONELEMENT
+HTML_IMAGE_RATIO
+PLING_PLING
+INVALID_MSGID
+RATWARE_HASH
+UNDISC_RECIPS
+FORGED_YAHOO_RCVD
+FORGED_HOTMAIL_RCVD
+FORGED_AOL_TAGS
+BODY_ENHANCEMENT
+URG_BIZ
+US_DOLLARS_
+MILLION_USD
+NA_DOLLARS
+DIET_
+RISK_FREE
+PRIORITY_NO_NAME
+FROM_NO_LOWER
+SUBJ_ALL_CAPS
+MISSING_SUBJECT
+DEAR_FRIEND
+DEAR_SOMETHING
+FROM_HAS_ULINE_NUMS
+FROM_HAS_MIXED_NUMS
+YOU_WON
+NIGERIAN_BODY
+TRACKER_ID
+Subject.*GB2312
+Subject.*gb2312
+Subject.*koi8
+BLANK_LINES_
+HTML_MESSAGE
 
-Okay, if I understand correctly, this would be N=12 for the old
-semantics, and N=16 for the new semantics that I'm suggesting.
+Note that especially HTML_MESSAGE sometimes causes legitimate postings
+to be flagged for moderation.  But I observed occasional spam which had
+no other useful headers to match, hence I kept it for now.
 
-At the moment, I believe FFADO and libiec61883 use libraw1394 entirely
-for getting access to firewire and don't use the juju API directly.  Is
-that correct?  If so, there will be no change from your perspective,
-other than the ability to add new APIs to libraw1394 in the future that
-would allow you to get a more accurate cycle time for received packets.
+Also, postings with a body size bigger than 100 kB (linux1394-devel) or
+50 kB (-user) are being held up for moderation.
 
--David
+There is currently just one list moderator and administrator, and that's
+me.  I think there should be a second person on stand-by for list
+administration in the long term.  This person would have to be subscribed
+to the lists for years to come, keep the admin passwords somewhere safe,
+and take over administrative tasks (notably start monitoring mails from
+linux1394-devel-owner and -user-owner and moderate) in case that I am
+going to be away for long, announced or unannounced.  Any takers?
+-- 
+Stefan Richter
+-=====-==--- -=== -==-=
+http://arcgraph.de/sr/
+
 
 
 
