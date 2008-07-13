@@ -1,79 +1,59 @@
 Subject: Re: Iso header timestamp
 From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <4879E537.5070807@s5r6.in-berlin.de>
+In-Reply-To: <4879DCAA.3080707@joow.be>
 References: <1215920480.17963.35.camel@pisces.mit.edu>
-	<4879E537.5070807@s5r6.in-berlin.de>
-Date: Sun, 13 Jul 2008 09:36:24 -0700
-Message-Id: <1215966984.17963.55.camel@pisces.mit.edu>
+	<4879DCAA.3080707@joow.be>
+Date: Sun, 13 Jul 2008 09:24:38 -0700
+Message-Id: <1215966278.17963.45.camel@pisces.mit.edu>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Pieter Palmers <pieterp@joow.be>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, 2008-07-13 at 13:21 +0200, Stefan Richter wrote:
-> What are the consequences for libraw1394 and its users?  Right now 
-> libraw1394 always sets header_size = 4, i.e. lets the kernel save the 
-> IEEE 1394 isochronous packet header into the secondary buffer --- but 
-> then doesn't look at it --- or does it?  Also, the cycle argument which 
-> libraw1394 feeds into the iso receive handler is obtained once per 
-> interrupt from fw_cdev_event_iso_interrupt.cycle and then simply 
-> incremented for each following packet without interrupt flag (but this 
-> method isn't accurate), right?
+On Sun, 2008-07-13 at 12:44 +0200, Pieter Palmers wrote:
+> David Moore wrote:
+> > To refresh your memory, struct fw_cdev_create_iso_context has a field
+> > "header_size" which contains the number of bytes of header to store for
+> > each iso packet.  If header_size (call it N) is 0, no header is saved.
+> > If N=4, the header for each iso packet is saved.  If N > 4, then N-4
+> > bytes are taken from each payload and stored with the header.  I don't
+> > know of any application that actually uses that third option (please
+> > tell me if there is one).
+> 
+> It depends on what you define as "ISO header". What FFADO (and any other 
+> IEC61883 application AFAIK) use is: the first two quadlets of an ISO 
+> packet (len/tag/channel/tcode/sy and header_CRC), and then the next two 
+> quadlets as the IEC61883 header.
 > 
 
-Right.  libraw1394 uses header_size=4 and parses the header quadlet to
-provide len/tag/channel/sy to the callback.  And as you said it gets
-"cycle" from the interrupt struct and increments it manually.  I hope
-nobody is currently using that value for timing because it will produce
-really inaccurate results.
+Sorry, I should have been more clear that I'm using the language from
+the OHCI spec.  So by header I mean "len/tag/channel/tcode/sy".  By
+timestamp I mean the cycle time that OHCI saves when a packet is
+received.
 
-So the implication for libraw1394 is that we can do header_size=8 once
-this feature is in place, and then provide a very accurate cycle time in
-the callback.
+IEC61883 header would be "payload" from my perspective.
 
-(libdc1394 will use it in much the same way)
-
+>  From this I understand that the ISO header you mean is the first 
+> quadlet of the IEC-61883 CIP. I would think that the only sensible use 
+> of header-stripping is to strip both the 'header' AND the timestamp.
 > 
-> So the format of the secondary buffer with N >= 8 would be
-> 	rrrr tttt	- reserved, timeStamp =
-> 	         	  3 bits cycleSeconds, 13 bits cycleCount
-> 	hhhh hhhh	- IEEE 1394 isochronous packet header
-> 	cccc cccc	- if N > 8, CIP header or whatever
+> For audio/midi applications doing so would result in a continuous buffer 
+> that has the interleaved format as supported by most audio API's.
+> 
+> So to summarize: what we'll be using is the mode where the CIP header 
+> would be stripped from the packets into a separate buffer.
 > 
 
-I was thinking "hhhh hhhh" first followed by "rrrr tttt".  That way, the
-header_size=4 case is identical pre-patch and post-patch.
+Okay, if I understand correctly, this would be N=12 for the old
+semantics, and N=16 for the new semantics that I'm suggesting.
 
-> Basically yes.  If you do it this way, an application client has to 
-> first probe the kernel ABI version with FW_CDEV_IOC_GET_INFO.  If the 
-> returned fw_cdev_get_info.version is too old, then the client has to use 
-> the old semantics of fw_cdev_create_iso_context.header_size or has to 
-> tell the user to upgrade the kernel...
-> 
-
-Right, that's what I was thinking as well.
-
-> What about the (only hypothetical?) case that somebody writes a client 
-> for the old header_size semantics and runs it on a newer kernel?
-> 
-
-Yes, bad things would happen in this case, unless they provided
-version=1 in their GET_INFO ioctl so the kernel knows to fall back -- as
-you said, something we can't rely on.
-
-> Another approach for the timeStamp feature would be to add an ioctl 
-> number.  This would provide the same functionality as 
-> FW_CDEV_IOC_CREATE_ISO_CONTEXT except that also the timeStamp is saved 
-> in the secondary buffer.
-
-Yes, that's another option.  We could also just provide a simple ioctl
-that when called, "turns on" the new semantics of header_size, and by
-default it would stay the old semantics.
-
-I'm willing to implement it using any of the above methods, whichever
-you think is best.
+At the moment, I believe FFADO and libiec61883 use libraw1394 entirely
+for getting access to firewire and don't use the juju API directly.  Is
+that correct?  If so, there will be no change from your perspective,
+other than the ability to add new APIs to libraw1394 in the future that
+would allow you to get a more accurate cycle time for received packets.
 
 -David
 
