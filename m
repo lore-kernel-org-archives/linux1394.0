@@ -1,34 +1,32 @@
-Message-ID: <487B919D.2010008@s5r6.in-berlin.de>
-Date: Mon, 14 Jul 2008 19:49:17 +0200
+Date: Mon, 14 Jul 2008 14:37:10 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: What's in linux1394-2.6.git?
+In-Reply-To: <tkrat.3a4a875d2359a2c0@s5r6.in-berlin.de>
+Message-ID: <tkrat.ba27e53b54a5ff27@s5r6.in-berlin.de>
+References: <tkrat.3a4a875d2359a2c0@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Iso header timestamp
-References: <1215920480.17963.35.camel@pisces.mit.edu>	<4879E537.5070807@s5r6.in-berlin.de>	<1215966984.17963.55.camel@pisces.mit.edu>	<487A50C9.8060907@s5r6.in-berlin.de>
-	<1215984773.7646.3.camel@pisces.mit.edu> <487B20A4.10509@joow.be>
-In-Reply-To: <487B20A4.10509@joow.be>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-Pieter Palmers wrote:
-> On a slightly different topic:
-> 
-> Is the OHCI hardware byte-swap feature used in the new modules?
-> If not: why not?
+On 14 Jul, Stefan Richter wrote:
+> I now rebased all linux1394-2.6.git branches onto v2.6.26.  Here is how
+> it looks like now and what I plan to get merged into mainline:
 
-Do you mean HCControl.noByteSwapData (OHCI 1.1 table 5-12)?
+PS, URLs for checkouts:
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
+    http://www.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git
 
-"Motherboard implementations" (whatever that is) are not required to 
-implement it.  And if it is implemented, it can only be globally enabled 
-or disabled during driver initialization.  It cannot for example be 
-selectively set for a specific isochronous or asynchronous DMA context 
-alone.
+gitweb:
+    http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git
 -- 
 Stefan Richter
 -=====-==--- -=== -===-
 http://arcgraph.de/sr/
+
 
 
 
