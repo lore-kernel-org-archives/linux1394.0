@@ -1,61 +1,62 @@
-Date: Tue, 15 Jul 2008 21:21:27 +0200 (CEST)
+Message-ID: <487CCCAC.6090506@s5r6.in-berlin.de>
+Date: Tue, 15 Jul 2008 18:13:32 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull 1/2] FireWire updates post 2.6.26
-Message-ID: <tkrat.ca57fe6c5cf3640c@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Iso header timestamp
+References: <1215920480.17963.35.camel@pisces.mit.edu>	<4879E537.5070807@s5r6.in-berlin.de>	<1215966984.17963.55.camel@pisces.mit.edu>	<487A50C9.8060907@s5r6.in-berlin.de>	<1215984773.7646.3.camel@pisces.mit.edu>	<487B20A4.10509@joow.be>
+	<487B919D.2010008@s5r6.in-berlin.de> <487C696C.5030909@joow.be>
+In-Reply-To: <487C696C.5030909@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Pieter Palmers <pieterp@joow.be>
+Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the for-linus branch at
+Pieter Palmers wrote:
+> Stefan Richter wrote:
+>> "Motherboard implementations" (whatever that is) are not required to 
+>> implement it.  And if it is implemented, it can only be globally enabled 
+>> or disabled during driver initialization.  It cannot for example be 
+>> selectively set for a specific isochronous or asynchronous DMA context 
+>> alone.
+> 
+> I don't see this as a problem. A potential implementation would check 
+> whether it is available and use it, or not use it when not available.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+Let me expand on the caveats:
 
-to receive the following IEEE 1394/ FireWire subsystem updates.
-We FireWire guys are all slacking off at the beach, so the list is
-short.
+You have to set the flag when you initialize the controller.  If a
+protocol driver (userspace or kernelspace driver, doesn't matter) wants
+to change the flag, then the driver stack needs to ask the OHCI driver
+to shut the chip down and reinitialize it.  I.e. the FireWire bus has to
+be switched off and on again.  Or you implement it as a read-only module
+parameter of firewire-ohci, but then it's not straight-forward for an
+application program to request activation of that feature.  Both ways to
+do it are not impossible, but quite awkward.
 
-A second pull request will follow in a minute because it treads on
-SCSI territory.
+Furthermore, if protocol driver A (userspace or kernelspace) decided
+that the flag should be 1 instead of 0, then all other drivers including
+the core driver have to live with it and adapt their own behavior to it.
+This means we would have conditional code everywhere were payloads are
+touched.  Also not impossible, but... very awkward.  Needless to say,
+whenever the flag is 1, it's a performance killer for SBP-2 and for IP
+over 1394.
 
-Alan Cox (1):
-      ieee1394: raw1394: Push the BKL down into the driver ioctls
+We would also need to conditionally byteswap all data for application
+clients which are unaware of the byteswap flag.  Not impossible to do
+either but a performance drain again.
 
-Philippe De Muyter (1):
-      ieee1394: dump mmapped iso buffers in core files
+> The only thing I propose is that we keep the option open. It has the 
+> potential of saving quite some cycles (esp. in embedded systems).
 
-Stefan Richter (7):
-      ieee1394: reduce log noise about config ROM CRC errors
-      ieee1394: video1394: reorder module init, prepare BKL removal
-      firewire: implement broadcast_channel CSR for 1394a compliance
-      firewire: remove unused struct members
-      firewire: clean up some includes
-      firewire: clean up fw_card reference counting
-      firewire: don't respond to broadcast write requests
-
- drivers/firewire/fw-card.c        |   32 +++++++++++++++++---------
- drivers/firewire/fw-device.c      |    5 +--
- drivers/firewire/fw-device.h      |    1 -
- drivers/firewire/fw-ohci.c        |    1 -
- drivers/firewire/fw-transaction.c |   32 +++++++++++++++++++-------
- drivers/firewire/fw-transaction.h |   34 ++++++++++++++++++++++------
- drivers/ieee1394/csr1212.c        |   32 ++++++++++++++++++--------
- drivers/ieee1394/dma.c            |    2 +-
- drivers/ieee1394/highlevel.c      |    4 +--
- drivers/ieee1394/highlevel.h      |   13 ++++++++++-
- drivers/ieee1394/raw1394.c        |   20 ++++++++++++----
- drivers/ieee1394/video1394.c      |    2 +
- 12 files changed, 125 insertions(+), 53 deletions(-)
-
-Thanks,
+Well, OK, this feature may make a lot of sense in embedded systems which
+run only a single FireWire application-level protocol driver (no SBP-2,
+no IP over 1394, no video grabber which is unaware of the feature or
+can't sensibly use this feature for whatever reason).
 -- 
 Stefan Richter
 -=====-==--- -=== -====
 http://arcgraph.de/sr/
-
 
 
 
