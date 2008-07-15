@@ -1,61 +1,113 @@
-Subject: Packet-per-buffer support
-From: David Moore <dcm@MIT.EDU>
-Date: Tue, 15 Jul 2008 22:41:43 -0700
-Message-Id: <1216186903.5831.18.camel@pisces.mit.edu>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Tue, 15 Jul 2008 21:33:39 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull 2/2] FireWire updates post 2.6.26 (with a few lines of SCSI
+	in it)
+In-Reply-To: <tkrat.ca57fe6c5cf3640c@s5r6.in-berlin.de>
+Message-ID: <tkrat.898af704693a539b@s5r6.in-berlin.de>
+References: <tkrat.ca57fe6c5cf3640c@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>, James Bottomley <James.Bottomley@HansenPartnership.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
 
-The current support in Juju for isochronous receive packet-per-buffer
-mode is still a little weak.
+Linus, please pull from the sbp2-spindown branch at
 
-Right now, packet-per-buffer is used as a fallback when dual-buffer is
-not available on OHCI 1.0 cards.  The original intent was that from a
-user-space perspective, this fallback would be automatic and
-indistinguishable from dual-buffer mode.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git sbp2-spindown
 
-That goal was only partially achieved -- there is one missing piece:
-Dual-buffer will automatically concatenate received packets that vary in
-length into a continuous stream, where packet-per-buffer will keep them
-spaced out at fixed intervals in the receive buffer.  Obviously, certain
-applications benefit from the continuous stream and that was the whole
-purpose of implementing dual-buffer support in the first place.  So to
-finish the OHCI 1.0 fallback support, we need to emulate this packet
-concatenation in software.  The question is, when should this buffer
-concatenation happen?
+to receive the following IEEE 1394/ FireWire subsystem updates.
+James has been polled for ACK or NAK or take-over of the SCSI bit
+three times or so.
 
-There are two reasonable choices that I can think of:
+Stefan Richter (5):
+      scsi: sd: optionally set power condition in START STOP UNIT
+      firewire: fw-sbp2: fix spindown for PL-3507 and TSB42AA9 firmwares
+      ieee1394: sbp2: fix spindown for PL-3507 and TSB42AA9 firmwares
+      firewire: fw-sbp2: spin disks down on suspend and shutdown
+      ieee1394: sbp2: spin disks down on suspend and shutdown
 
-- In the context_tasklet where the DMA descriptors are processed after
-an interrupt occurs.
-
-- In the ioctl() call when userspace reads back the result of the
-interrupt and gets a copy of the headers, etc.
-
-The concatenation is essentially a series of memcopies that walk through
-the packet payloads.  In the best case (all packets are equal size and
-fill the buffers), it does no work.  In the worst case (packets of
-varying size), it has to memcpy every byte in the payload before
-presenting it to the user.  Are both of the above locations acceptable
-to do that much CPU usage?
+ drivers/firewire/fw-sbp2.c |   25 +++++++++++++++++++++++--
+ drivers/ieee1394/sbp2.c    |   22 ++++++++++++++++++++--
+ drivers/ieee1394/sbp2.h    |    1 +
+ drivers/scsi/sd.c          |    5 +++++
+ include/scsi/scsi_device.h |    1 +
+ 5 files changed, 50 insertions(+), 4 deletions(-)
 
 
-Second issue:  It would be nice to allow userspace to enable
-packet-per-buffer mode explicitly, even on a OHCI-1.1 card, when
-userspace _does not want_ the automatic packet concatenation.
+Start of the series, prerequisite for the rest:
 
-I think the easiest way to achieve this is to add a third "type" to
-struct fw_cdev_create_iso_context:
+commit d2886ea368a67704ecc13e69075f18a9d74cb12b
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sun May 11 00:34:07 2008 +0200
 
-FW_CDEV_ISO_CONTEXT_TRANSMIT
-FW_CDEV_ISO_CONTEXT_RECEIVE
-FW_CDEV_ISO_CONTEXT_RECEIVE_PACKET_PER_BUFFER
+    scsi: sd: optionally set power condition in START STOP UNIT
+    
+    Adds a new scsi_device flag, start_stop_pwr_cond:  If enabled, the sd
+    driver will not send plain START STOP UNIT commands but ones with the
+    power condition field set to 3 (standby) or 1 (active) respectively.
+    
+    Some FireWire disk firmwares do not stop the motor if power condition is
+    zero.  Or worse, they become unresponsive after a START STOP UNIT with
+    power condition = 0 and start = 0.
+    
+    http://lkml.org/lkml/2008/4/29/704
+    
+    This patch only adds the necessary code to sd_mod but doesn't activate
+    it.  Follow-up patches to the FireWire drivers will add detection of
+    affected devices and enable the code for them.
+    
+    I did not add power condition values to scsi_error.c::scsi_eh_try_stu()
+    for now.  The three firmwares which suffer from above mentioned problems
+    do not need START STOP UNIT in the error handler, and they are not
+    adversely affected by START STOP UNIT with power condition = 0 and start
+    = 1 (like scsi_eh_try_stu() sends it if scsi_device.allow_restart is
+    enabled).
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+    Tested-by: Tino Keitel <tino.keitel@gmx.de>
 
-Does that seem like a reasonable solution?
+diff --git a/drivers/scsi/sd.c b/drivers/scsi/sd.c
+index 01cefbb..d53312c 100644
+--- a/drivers/scsi/sd.c
++++ b/drivers/scsi/sd.c
+@@ -1124,6 +1124,8 @@ sd_spinup_disk(struct scsi_disk *sdkp)
+ 				cmd[1] = 1;	/* Return immediately */
+ 				memset((void *) &cmd[2], 0, 8);
+ 				cmd[4] = 1;	/* Start spin cycle */
++				if (sdkp->device->start_stop_pwr_cond)
++					cmd[4] |= 1 << 4;
+ 				scsi_execute_req(sdkp->device, cmd, DMA_NONE,
+ 						 NULL, 0, &sshdr,
+ 						 SD_TIMEOUT, SD_MAX_RETRIES);
+@@ -1790,6 +1792,9 @@ static int sd_start_stop_device(struct scsi_disk *sdkp, int start)
+ 	if (start)
+ 		cmd[4] |= 1;	/* START */
+ 
++	if (sdp->start_stop_pwr_cond)
++		cmd[4] |= start ? 1 << 4 : 3 << 4;	/* Active or Standby */
++
+ 	if (!scsi_device_online(sdp))
+ 		return -ENODEV;
+ 
+diff --git a/include/scsi/scsi_device.h b/include/scsi/scsi_device.h
+index f6a9fe0..00b7876 100644
+--- a/include/scsi/scsi_device.h
++++ b/include/scsi/scsi_device.h
+@@ -134,6 +134,7 @@ struct scsi_device {
+ 	unsigned no_start_on_add:1;	/* do not issue start on add */
+ 	unsigned allow_restart:1; /* issue START_UNIT in error handler */
+ 	unsigned manage_start_stop:1;	/* Let HLD (sd) manage start/stop */
++	unsigned start_stop_pwr_cond:1;	/* Set power cond. in START_STOP_UNIT */
+ 	unsigned no_uld_attach:1; /* disable connecting to upper level drivers */
+ 	unsigned select_no_atn:1;
+ 	unsigned fix_capacity:1;	/* READ_CAPACITY is too high by 1 */
 
--David
+-- 
+Stefan Richter
+-=====-==--- -=== -====
+http://arcgraph.de/sr/
 
 
 
