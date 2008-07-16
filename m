@@ -1,25 +1,32 @@
-Message-ID: <20080716180502.3808.qmail@stuge.se>
-Date: Wed, 16 Jul 2008 20:05:02 +0200
-From: Peter Stuge <peter@stuge.se>
 Subject: Re: Packet-per-buffer support
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <487D9306.1070200@s5r6.in-berlin.de>
 References: <1216186903.5831.18.camel@pisces.mit.edu>
+	<487D9306.1070200@s5r6.in-berlin.de>
+Date: Wed, 16 Jul 2008 10:11:51 -0700
+Message-Id: <1216228311.26078.1.camel@dmoore.corp.google.com>
 Mime-Version: 1.0
-In-Reply-To: <1216186903.5831.18.camel@pisces.mit.edu>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jul 15, 2008 at 10:41:43PM -0700, David Moore wrote:
-> Are both of the above locations acceptable to do that much CPU
-> usage?
+On Wed, 2008-07-16 at 08:19 +0200, Stefan Richter wrote:
+> David Moore wrote:
+> > The concatenation is essentially a series of memcopies that walk through
+> > the packet payloads.  In the best case (all packets are equal size and
+> > fill the buffers), it does no work.  In the worst case (packets of
+> > varying size), it has to memcpy every byte in the payload before
+> > presenting it to the user.
+> 
+> Could mmap()'s mapping be manipulated to reduce memcopies/ memmoves?
 
-Without knowing anything about the juju structure I think the ioctl()
-is a good place.
+I presume that could only work on page-sized manipulations, right?  For
+packet compaction, we need memmoves of a few bytes at a time.
 
+-David
 
-//Peter
 
 
 
