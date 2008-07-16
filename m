@@ -1,69 +1,43 @@
-Date: Wed, 16 Jul 2008 18:09:40 +0200 (CEST)
+Message-ID: <487E05F0.6020604@s5r6.in-berlin.de>
+Date: Wed, 16 Jul 2008 16:30:08 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: HCControl.noByteSwapData (was Re: Iso header timestamp)
-In-Reply-To: <487B919D.2010008@s5r6.in-berlin.de>
-Message-ID: <tkrat.525f8a6055d18628@s5r6.in-berlin.de>
-References: <1215920480.17963.35.camel@pisces.mit.edu>
-	<4879E537.5070807@s5r6.in-berlin.de>
-	<1215966984.17963.55.camel@pisces.mit.edu>
-	<487A50C9.8060907@s5r6.in-berlin.de>
-	<1215984773.7646.3.camel@pisces.mit.edu> <487B20A4.10509@joow.be>
-	<487B919D.2010008@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Iso header timestamp
+References: <1215920480.17963.35.camel@pisces.mit.edu>	<4879E537.5070807@s5r6.in-berlin.de>	<1215966984.17963.55.camel@pisces.mit.edu>	<487A50C9.8060907@s5r6.in-berlin.de>	<1215984773.7646.3.camel@pisces.mit.edu>	<487B20A4.10509@joow.be>	<487B919D.2010008@s5r6.in-berlin.de>	<487C696C.5030909@joow.be>
+	<487CCCAC.6090506@s5r6.in-berlin.de> <487DACB8.9040408@joow.be>
+	<487DBB6B.5020201@s5r6.in-berlin.de> <487DE038.8080902@joow.be>
+In-Reply-To: <487DE038.8080902@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Pieter Palmers <pieterp@joow.be>
 Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-On 14 Jul, Stefan Richter wrote:
-> Pieter Palmers wrote:
->> On a slightly different topic:
->> 
->> Is the OHCI hardware byte-swap feature used in the new modules?
->> If not: why not?
-> 
-> Do you mean HCControl.noByteSwapData (OHCI 1.1 table 5-12)?
-> 
-> "Motherboard implementations" (whatever that is) are not required to 
-> implement it.
+Pieter Palmers wrote:
+> Stefan Richter wrote:
+>> In case of SBP-2 and IP over 1394, the payload needs to be passed
+>> through untouched.
 
-I checked whether I can switch the flag on on my cards.  But I didn't
-test yet if it actually works because I let fw-ohci switch it off again
-right away; see below.  According to that,
+(Not actually "untouched" in a strict sense, but in the original byte
+order.)
 
-    Agere FW323 (OHCI 1.0, on a motherboard)
-    ALi M5271
-    NEC something (OHCI 1.0, OrangeLink card)
-    TI TSB43AB22(A?)
-    TI TSB82AA2
-    VIA VT6306
-    VIA VT6307 (OHCI 1.1, on a motherboard)
+> In that case it's not possible indeed, unfortunately.
 
-do all support the flag.
+Well, it is possible; it's just inefficient as the CPU would have to
+reconvert everything.
 
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -1465,6 +1465,13 @@ static int ohci_enable(struct fw_card *c
- 		return -EIO;
- 	}
- 
-+	reg_write(ohci, OHCI1394_HCControlSet,
-+		  OHCI1394_HCControl_noByteSwapData);
-+	fw_notify("device %s %s noByteSwapData\n", dev->dev.bus_id,
-+		  reg_read(ohci, OHCI1394_HCControlSet) &
-+		  OHCI1394_HCControl_noByteSwapData ?
-+			"implements" : "does not support");
-+
- 	reg_write(ohci, OHCI1394_HCControlClear,
- 		  OHCI1394_HCControl_noByteSwapData);
- 
+But let's remember that the noByteSwapData feature makes sense in
+environments where there is a dominating use case which benefits from
+it.  Hence another possibly sufficient way to implement the SBP-2 and
+IP-over-1394 side of it could be that these drivers simply refuse to
+bind to devices on a bus which has noByteSwapData switched on.
+
+Don't get me wrong; I'm not fundamentally opposed to such a feature,
+it's just that there are lots of strings attached.
 -- 
 Stefan Richter
 -=====-==--- -=== =----
 http://arcgraph.de/sr/
-
 
 
 
