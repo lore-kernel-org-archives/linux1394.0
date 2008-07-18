@@ -1,56 +1,30 @@
-Message-ID: <27dd34e60807181058v3a0315aalb1a7cac5347ded87@mail.gmail.com>
-Date: Fri, 18 Jul 2008 10:58:51 -0700
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: libraw1394 2.0.0
-In-Reply-To: <1216389601.31402.43.camel@sxpert.obs.ujf-grenoble.fr>
 MIME-Version: 1.0
-References: <27dd34e60807180227p447d8231y54d1f5274a502659@mail.gmail.com>
-	<48807E46.5070609@s5r6.in-berlin.de>
-	<1216389601.31402.43.camel@sxpert.obs.ujf-grenoble.fr>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Subject: Your message to Marathon-devel awaits moderator approval
+From: marathon-devel-bounces@lists.sourceforge.net
+Message-ID: <mailman.787345.1216399138.5026.marathon-devel@lists.sourceforge.net>
+Date: Fri, 18 Jul 2008 09:38:58 -0700
+Sender: marathon-devel-bounces@lists.sourceforge.net
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Rapha=EBl_Jacquot?= <sxpert@sxpert.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Linux_1394 <linux1394-user@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Fri, Jul 18, 2008 at 7:00 AM, Rapha=EBl Jacquot <sxpert@sxpert.org> wrot=
-e:
-> On Fri, 2008-07-18 at 13:28 +0200, Stefan Richter wrote:
->> Dan Dennedy wrote:
->> > I released the new libraw1394 2.0.0 that supports both ieee1394 and
->> > firewire. The tarball is on the linux1394.org homepage.
->>
->> Dan, thanks a lot for making this happen.
->>
->> Apologies to everybody who got into trouble due to the interface
->> breakage by the new drivers since they went into mainline.  I am to
->> blame for this because I didn't inform myself enough at the time when
->> mainline merge was suggested and didn't become active to push the juju
->> backend for libraw1394 upstream.  I'm very sorry, this went really badly.
->
-> time to get this thing in debian "usable" asap...
-> wanna be able to use my camcorder again ;)
+Your mail to 'Marathon-devel' with the subject
 
-I just noticed this on my Ubuntu 8.04 system:
+    Summer discount on w4tches
 
-(gst-inspect-0.10:8301): GStreamer-WARNING **: Failed to load plugin
-'/usr/lib/gstreamer-0.10/libgstffmpeg.so':
-/usr/lib/libdc1394_control.so.13: undefined symbol:
-raw1394_set_iso_handler
+Is being held until the list moderator can review it for approval.
 
-FFmpeg's dc1394 device support might be based on an older version of
-libdc1394 that still uses the deprecated iso functions that were
-dropped in this release of libraw1394. At first glance, this seems
-like a minor problem... except when it completely breaks the highly
-useful gstreamer-ffmpeg element. (sigh)
+The reason it is being held:
 
-Someone from the libdc1394 camp might want to look into this and send
-a patch to FFmpeg if necessary.
+    Post by non-member to a members-only list
 
---=20
-+-DRD-+
+Either the message will get posted to the list, or you will receive
+notification of the moderator's decision.  If you would like to cancel
+this posting, please visit the following URL:
+
+    https://lists.sourceforge.net/lists/confirm/marathon-devel/04893b52baecbf9907025255eb3c5c8b35306ec2
+
 
 
 
