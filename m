@@ -1,6 +1,6 @@
-Message-ID: <416384276.24780@ustc.edu.cn>
+Message-ID: <416382875.30185@ustc.edu.cn>
 From: "JiSheng Zhang" <jszhang3@mail.ustc.edu.cn>
-Date: Fri, 18 Jul 2008 20:31:16 +0800
+Date: Fri, 18 Jul 2008 20:07:55 +0800
 Subject: Re: PATCH] firewire: add padding to some struct
 Reply-To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
 Content-Type: text/plain; charset="utf-8"
@@ -10,6 +10,7 @@ To: stefanr@s5r6.in-berlin.de
 Cc: krh@redhat.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 Hi,
+
 >From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 >Reply-To: 
 >To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
@@ -40,27 +41,38 @@ four
 > library use "response.data" or "&response + offsetof(typeof(response),
 > data)", they will write and read at the correct location.
 >
-This patch can fix the problem while not changing the struct definition.
+> There would be a problem if one of the two used "&response +
+> sizeof(response)" instead.  Does this happen anywhere?  If so, then
+> these places need to be fixed, not the struct definition.
+yes, complete_transaction in fw-cdev.c, it queues the response and data.
 
+how about adding __attribute__((packed)) to the two struct definition? It will not
+break abi compatibility.
 
 Thanks in advance,
 JiSheng
 
---- old/drivers/firewire/fw-cdev.c	2008-07-14 05:51:29.000000000 +0800
-+++ new/drivers/firewire/fw-cdev.c	2008-07-18 20:20:45.841328585 +0800
-@@ -382,9 +382,9 @@
+
+--- old/include/linux/firewire-cdev.h	2008-07-18 16:34:01.181794046 +0800
++++ new/include/linux/firewire-cdev.h	2008-07-18 19:39:16.389293987 +0800
+@@ -93,7 +93,7 @@ struct fw_cdev_event_response {
+ 	__u32 rcode;
+ 	__u32 length;
+ 	__u32 data[0];
+-};
++} __attribute__((packed));
  
- 	response->response.type   = FW_CDEV_EVENT_RESPONSE;
- 	response->response.rcode  = rcode;
--	queue_event(client, &response->event,
--		    &response->response, sizeof(response->response),
--		    response->response.data, response->response.length);
-+	queue_event(client, &response->event, &response->response, 
-+		    sizeof(response->response) + response->response.length,
-+		    NULL, 0);
- }
+ /**
+  * struct fw_cdev_event_request - Sent on incoming request to an address region
+@@ -144,7 +144,7 @@ struct fw_cdev_event_iso_interrupt {
+ 	__u32 cycle;
+ 	__u32 header_length;
+ 	__u32 header[0];
+-};
++} __attribute__((packed));
  
- static int ioctl_send_request(struct client *client, void *buffer)
+ /**
+  * union fw_cdev_event - Convenience union of fw_cdev_event_ types
 
 
 
