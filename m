@@ -1,15 +1,15 @@
 MIME-Version: 1.0
-Subject: Your message to Loserjabber-devel awaits moderator approval
-From: loserjabber-devel-bounces@lists.sourceforge.net
-Message-ID: <mailman.787325.1216399128.5026.loserjabber-devel@lists.sourceforge.net>
-Date: Fri, 18 Jul 2008 09:38:48 -0700
-Sender: loserjabber-devel-bounces@lists.sourceforge.net
+Subject: Your message to Lsb-build awaits moderator approval
+From: lsb-build-bounces@lists.sourceforge.net
+Message-ID: <mailman.787327.1216399129.5026.lsb-build@lists.sourceforge.net>
+Date: Fri, 18 Jul 2008 09:38:49 -0700
+Sender: lsb-build-bounces@lists.sourceforge.net
 Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Your mail to 'Loserjabber-devel' with the subject
+Your mail to 'Lsb-build' with the subject
 
     Summer discount on w4tches
 
@@ -23,7 +23,7 @@ Either the message will get posted to the list, or you will receive
 notification of the moderator's decision.  If you would like to cancel
 this posting, please visit the following URL:
 
-    https://lists.sourceforge.net/lists/confirm/loserjabber-devel/e3bd669ccd2965b64ec6c44d4c2bf1b6cd3d7cf0
+    https://lists.sourceforge.net/lists/confirm/lsb-build/dcc65fad7eca999067d26a96512921c4d5d970da
 
 
 
