@@ -1,42 +1,44 @@
-Message-ID: <416371533.19965@ustc.edu.cn>
-From: "JiSheng Zhang" <jszhang3@mail.ustc.edu.cn>
-Date: Fri, 18 Jul 2008 16:58:53 +0800
-Subject: PATCH] firewire: add padding to some struct
-Reply-To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 8bit
+Message-ID: <488080B1.8010207@s5r6.in-berlin.de>
+Date: Fri, 18 Jul 2008 13:38:25 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: PATCH] firewire: add padding to some struct
+References: <416379761.08031@ustc.edu.cn>
+In-Reply-To: <416379761.08031@ustc.edu.cn>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: stefanr@s5r6.in-berlin.de
+To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
 Cc: krh@redhat.com, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
->>>From JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
+JiSheng Zhang wrote:
+> If p is a pointer to struct fw_cdev_event_response), p->data will point to the
+> padding data rather than the right place, it will cause problem under some
+> platforms. For example, in the function handle_device_event of libraw1394(ported
+> to juju stack):
+> .....
+> case FW_CDEV_EVENT_RESPONSE:
+>     rc = u64_to_ptr(u->response.closure);
+>     if (rc->data != NULL)
+> 	memcpy(rc->data, u->response.data, rc->length);//here it will lost the last four
+> bytes
+>     errcode = juju_to_raw1394_errcode(u->response.rcode);
+> .....
+> 
+> Although this problem can be solved by add the offset to the pointer, but the
+> member:__u32 data[0] lost its original meaning.
 
-struct fw_cdev_event_response and struct fw_cdev_event_iso_interrupt need padding.
-Otherwise, offset of the zero length array is not equal to the struct size. It may
-cause some strange problems under some platforms such as sparc32. This
-patch(against 2.6.26) should fix it.
+I don't understand what the problem is.  As long as both kernel and
+library use "response.data" or "&response + offsetof(typeof(response),
+data)", they will write and read at the correct location.
 
-
---- old/include/linux/firewire-cdev.h	2008-07-18 16:34:01.181794046 +0800
-+++ new/include/linux/firewire-cdev.h	2008-07-18 16:35:46.649294275 +0800
-@@ -92,6 +92,7 @@
- 	__u32 type;
- 	__u32 rcode;
- 	__u32 length;
-+	__u32 pad;
- 	__u32 data[0];
- };
- 
-@@ -143,6 +144,7 @@
- 	__u32 type;
- 	__u32 cycle;
- 	__u32 header_length;
-+	__u32 pad;
- 	__u32 header[0];
- };
- 
-
-
+There would be a problem if one of the two used "&response +
+sizeof(response)" instead.  Does this happen anywhere?  If so, then
+these places need to be fixed, not the struct definition.
+-- 
+Stefan Richter
+-=====-==--- -=== =--=-
+http://arcgraph.de/sr/
 
 
 
