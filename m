@@ -1,160 +1,101 @@
-Date: Tue, 22 Jul 2008 18:41:10 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-ohci: TSB43AB22/A dualbuffer workaround
-Message-ID: <tkrat.6a555e76ba524e73@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Message-ID: <416625990.17901@ustc.edu.cn>
+Date: Mon, 21 Jul 2008 15:37:57 +0800
+From: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
+Subject: Re: PATCH] firewire: add padding to some struct
+Message-ID: <20080721153757.460c6a48@debian>
+In-Reply-To: <416625421.30590@ustc.edu.cn>
+References: <416384276.24780@ustc.edu.cn> <416443505.10974@ustc.edu.cn>
+	<416453387.04151@ustc.edu.cn>
+	<20080719154115.21334197.jszhang3@mail.ustc.edu.cn>
+	<416625421.30590@ustc.edu.cn>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Mikael Pettersson <mikpe@it.uu.se>
+Cc: krh@bitplanet.net, stefanr@s5r6.in-berlin.de, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Isochronous reception in dualbuffer is reportedly broken with
-TI TSB43AB22A on x86-64.  Descriptor addresses above 2G have been
-determined as the trigger:
-https://bugzilla.redhat.com/show_bug.cgi?id=435550
+On Sat, 19 Jul 2008 12:09:18 +0200
+Mikael Pettersson <mikpe@it.uu.se> wrote:
 
-Two fixes are possible:
-  - pci_set_consistent_dma_mask(pdev, DMA_31BIT_MASK);
-    at least when IR descriptors are allocated, or
-  - simply don't use dualbuffer.
-This fix implements the latter workaround.
-
-But we keep using dualbuffer on x86-32 which won't give us highmen (and
-thus physical addresses outside the 31bit range) in coherent DMA memory
-allocations.  Right now we could for example also whitelist PPC32, but
-DMA mapping implementation details are expected to change there.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-ohci.c |   37 ++++++++++++++++++++++++-------------
- include/linux/pci_ids.h    |    1 +
- 2 files changed, 25 insertions(+), 13 deletions(-)
-
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -171,7 +171,6 @@ struct iso_context {
- struct fw_ohci {
- 	struct fw_card card;
- 
--	u32 version;
- 	__iomem char *registers;
- 	dma_addr_t self_id_bus;
- 	__le32 *self_id_cpu;
-@@ -180,6 +179,8 @@ struct fw_ohci {
- 	int generation;
- 	int request_generation;	/* for timestamping incoming requests */
- 	u32 bus_seconds;
-+
-+	bool use_dualbuffer;
- 	bool old_uninorth;
- 	bool bus_reset_packet_quirk;
- 
-@@ -1885,7 +1886,7 @@ ohci_allocate_iso_context(struct fw_card
- 	} else {
- 		mask = &ohci->ir_context_mask;
- 		list = ohci->ir_context_list;
--		if (ohci->version >= OHCI_VERSION_1_1)
-+		if (ohci->use_dualbuffer)
- 			callback = handle_ir_dualbuffer_packet;
- 		else
- 			callback = handle_ir_packet_per_buffer;
-@@ -1949,7 +1950,7 @@ static int ohci_start_iso(struct fw_iso_
- 	} else {
- 		index = ctx - ohci->ir_context_list;
- 		control = IR_CONTEXT_ISOCH_HEADER;
--		if (ohci->version >= OHCI_VERSION_1_1)
-+		if (ohci->use_dualbuffer)
- 			control |= IR_CONTEXT_DUAL_BUFFER_MODE;
- 		match = (tags << 28) | (sync << 8) | ctx->base.channel;
- 		if (cycle >= 0) {
-@@ -2279,7 +2280,7 @@ ohci_queue_iso(struct fw_iso_context *ba
- 	spin_lock_irqsave(&ctx->context.ohci->lock, flags);
- 	if (base->type == FW_ISO_CONTEXT_TRANSMIT)
- 		retval = ohci_queue_iso_transmit(base, packet, buffer, payload);
--	else if (ctx->context.ohci->version >= OHCI_VERSION_1_1)
-+	else if (ctx->context.ohci->use_dualbuffer)
- 		retval = ohci_queue_iso_receive_dualbuffer(base, packet,
- 							 buffer, payload);
- 	else
-@@ -2341,7 +2342,7 @@ static int __devinit
- pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
- {
- 	struct fw_ohci *ohci;
--	u32 bus_options, max_receive, link_speed;
-+	u32 bus_options, max_receive, link_speed, version;
- 	u64 guid;
- 	int err;
- 	size_t size;
-@@ -2366,12 +2367,6 @@ pci_probe(struct pci_dev *dev, const str
- 	pci_write_config_dword(dev, OHCI1394_PCI_HCI_Control, 0);
- 	pci_set_drvdata(dev, ohci);
- 
--#if defined(CONFIG_PPC_PMAC) && defined(CONFIG_PPC32)
--	ohci->old_uninorth = dev->vendor == PCI_VENDOR_ID_APPLE &&
--			     dev->device == PCI_DEVICE_ID_APPLE_UNI_N_FW;
--#endif
--	ohci->bus_reset_packet_quirk = dev->vendor == PCI_VENDOR_ID_TI;
--
- 	spin_lock_init(&ohci->lock);
- 
- 	tasklet_init(&ohci->bus_reset_tasklet,
-@@ -2390,6 +2385,23 @@ pci_probe(struct pci_dev *dev, const str
- 		goto fail_iomem;
- 	}
- 
-+	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
-+	ohci->use_dualbuffer = version >= OHCI_VERSION_1_1;
-+
-+/* x86-32 currently doesn't use highmem for dma_alloc_coherent */
-+#if !defined(CONFIG_X86_32)
-+	/* dual-buffer mode is broken with descriptor addresses above 2G */
-+	if (dev->vendor == PCI_VENDOR_ID_TI &&
-+	    dev->device == PCI_DEVICE_ID_TI_TSB43AB22)
-+		ohci->use_dualbuffer = false;
-+#endif
-+
-+#if defined(CONFIG_PPC_PMAC) && defined(CONFIG_PPC32)
-+	ohci->old_uninorth = dev->vendor == PCI_VENDOR_ID_APPLE &&
-+			     dev->device == PCI_DEVICE_ID_APPLE_UNI_N_FW;
-+#endif
-+	ohci->bus_reset_packet_quirk = dev->vendor == PCI_VENDOR_ID_TI;
-+
- 	ar_context_init(&ohci->ar_request_ctx, ohci,
- 			OHCI1394_AsReqRcvContextControlSet);
- 
-@@ -2441,9 +2453,8 @@ pci_probe(struct pci_dev *dev, const str
- 	if (err < 0)
- 		goto fail_self_id;
- 
--	ohci->version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
- 	fw_notify("Added fw-ohci device %s, OHCI version %x.%x\n",
--		  dev->dev.bus_id, ohci->version >> 16, ohci->version & 0xff);
-+		  dev->dev.bus_id, version >> 16, version & 0xff);
- 	return 0;
- 
-  fail_self_id:
-Index: linux/include/linux/pci_ids.h
-===================================================================
---- linux.orig/include/linux/pci_ids.h
-+++ linux/include/linux/pci_ids.h
-@@ -748,6 +748,7 @@
- #define PCI_VENDOR_ID_TI		0x104c
- #define PCI_DEVICE_ID_TI_TVP4020	0x3d07
- #define PCI_DEVICE_ID_TI_4450		0x8011
-+#define PCI_DEVICE_ID_TI_TSB43AB22	0x8023
- #define PCI_DEVICE_ID_TI_XX21_XX11	0x8031
- #define PCI_DEVICE_ID_TI_XX21_XX11_FM	0x8033
- #define PCI_DEVICE_ID_TI_XX21_XX11_SD	0x8034
-
--- 
-Stefan Richter
--=====-==--- -=== =-==-
-http://arcgraph.de/sr/
-
+> JiSheng Zhang writes:
+>  > On Fri, 18 Jul 2008 17:27:44 +0200
+>  > Mikael Pettersson <mikpe@it.uu.se> wrote:
+>  > 
+>  > > JiSheng Zhang writes:
+>  > >  > Hi,
+>  > >  > >From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+>  > >  > >Reply-To: 
+>  > >  > >To: JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
+>  > >  > >Subject: Re: PATCH] firewire: add padding to some struct
+>  > >  > >Date:Fri, 18 Jul 2008 13:38:25 +0200
+>  > >  > >
+>  > >  > >JiSheng Zhang wrote:
+>  > >  > > > If p is a pointer to struct fw_cdev_event_response), p->data will point to
+>  > >  > the
+>  > >  > > > padding data rather than the right place, it will cause problem under some
+>  > > 
+>  > > Define "the right place". If p->data[] isn't the place for the data,
+>  > > then something's seriously wrong with either the producer or the
+>  > > consumer of that data -- or the data type definition if either is HW.
+>  > > 
+>  > >  > > > platforms. For example, in the function handle_device_event of
+>  > >  > libraw1394(ported
+>  > >  > > > to juju stack):
+>  > >  > > > .....
+>  > >  > > > case FW_CDEV_EVENT_RESPONSE:
+>  > >  > > >     rc = u64_to_ptr(u->response.closure);
+>  > >  > > >     if (rc->data != NULL)
+>  > >  > > > 	memcpy(rc->data, u->response.data, rc->length);//here it will lost the last
+>  > >  > four
+>  > >  > > > bytes
+>  > >  > > >     errcode = juju_to_raw1394_errcode(u->response.rcode);
+>  > >  > > > .....
+>  > >  > > > 
+>  > >  > > > Although this problem can be solved by add the offset to the pointer, but the
+>  > >  > > > member:__u32 data[0] lost its original meaning.
+>  > >  > > 
+>  > >  > > I don't understand what the problem is.  As long as both kernel and
+>  > >  > > library use "response.data" or "&response + offsetof(typeof(response),
+>  > >  > > data)", they will write and read at the correct location.
+>  > >  > >
+>  > >  > This patch can fix the problem while not changing the struct definition.
+>  > >  > 
+>  > >  > 
+>  > >  > Thanks in advance,
+>  > >  > JiSheng
+>  > >  > 
+>  > >  > --- old/drivers/firewire/fw-cdev.c	2008-07-14 05:51:29.000000000 +0800
+>  > >  > +++ new/drivers/firewire/fw-cdev.c	2008-07-18 20:20:45.841328585 +0800
+>  > >  > @@ -382,9 +382,9 @@
+>  > >  >  
+>  > >  >  	response->response.type   = FW_CDEV_EVENT_RESPONSE;
+>  > >  >  	response->response.rcode  = rcode;
+>  > >  > -	queue_event(client, &response->event,
+>  > >  > -		    &response->response, sizeof(response->response),
+>  > >  > -		    response->response.data, response->response.length);
+>  > >  > +	queue_event(client, &response->event, &response->response, 
+>  > >  > +		    sizeof(response->response) + response->response.length,
+>  > >  > +		    NULL, 0);
+>  > >  >  }
+>  > > 
+>  > > Neither of these look correct.
+>  > > If sizeof(struct ...) != offsetof(struct ..., data) as you claim is possible,
+>  > > then the old code will copy too much to/from ->response but the correct amount
+>  > > to/from ->response.data, and the new code will copy too much to/from ->response.data.
+>  > The old code will copy 4 extra bytes totally on some platforms, the new code
+>  > is correct.
+> The new code is only correct if the variable length payload starts
+> after the struct, i.e. (void*)(&response->response + 1), and not at
+> the data field, i.e. (void*)response->response.data.
+> Which is it? That's why I asked:
+Yes, the payload starts at the data field(including the padding bytes). But
+there is no problem, "As long as both kernel and library use response.data"
+as Stefan said.
+> 
+>  > > Define "the right place". If p->data[] isn't the place for the data,
+>  > > then something's seriously wrong with either the producer or the
+>  > > consumer of that data -- or the data type definition if either is HW.
 
 
 
