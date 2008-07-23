@@ -1,45 +1,27 @@
-Date: Fri, 25 Jul 2008 16:24:19 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: state userland requirements in Kconfig help
-Message-ID: <tkrat.179ae54a7af6ef02@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: Include iso timestamp in headers
+	when	header_size > 4
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <48877DE5.3090402@s5r6.in-berlin.de>
+References: <1216794220.18969.14.camel@pisces.mit.edu>
+	<48877DE5.3090402@s5r6.in-berlin.de>
+Date: Wed, 23 Jul 2008 15:50:19 -0700
+Message-Id: <1216853419.30161.4.camel@dmoore.corp.google.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/Kconfig |    9 +++++++--
- 1 file changed, 7 insertions(+), 2 deletions(-)
+On Wed, 2008-07-23 at 20:52 +0200, Stefan Richter wrote:
 
-Index: linux/drivers/firewire/Kconfig
-===================================================================
---- linux.orig/drivers/firewire/Kconfig
-+++ linux/drivers/firewire/Kconfig
-@@ -16,8 +16,13 @@ config FIREWIRE
- 	  enable the new stack.
- 
- 	  To compile this driver as a module, say M here: the module will be
--	  called firewire-core.  It functionally replaces ieee1394, raw1394,
--	  and video1394.
-+	  called firewire-core.
-+
-+	  This module functionally replaces ieee1394, raw1394, and video1394.
-+	  To access it from application programs, you generally need at least
-+	  libraw1394 version 2.  IIDC/DCAM applications also need libdc1394
-+	  version 2.  No libraries are required to access storage devices
-+	  through the firewire-sbp2 driver.
- 
- config FIREWIRE_OHCI
- 	tristate "OHCI-1394 controllers"
+> So you are going to send a documentation update for 
+> <linux/firewire-cdev.h> too, I presume.
+> 
 
--- 
-Stefan Richter
--=====-==--- -=== ==--=
-http://arcgraph.de/sr/
+Yes, I will send that as another patch.
+
+-David
 
 
 
