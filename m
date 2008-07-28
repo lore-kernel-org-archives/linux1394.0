@@ -1,79 +1,91 @@
-Message-ID: <488DA7DD.7050309@s5r6.in-berlin.de>
-Date: Mon, 28 Jul 2008 13:05:01 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [PATCH] firewire:queue the right number of data
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <48834500.2050507@s5r6.in-berlin.de>
 References: <416453059.30160@ustc.edu.cn> <48834500.2050507@s5r6.in-berlin.de>
-	<1217228630.13961.25.camel@pisces.mit.edu>
-In-Reply-To: <1217228630.13961.25.camel@pisces.mit.edu>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Mon, 28 Jul 2008 00:03:50 -0700
+Message-Id: <1217228630.13961.25.camel@pisces.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Moore <dcm@MIT.EDU>
-Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, JiSheng Zhang <jszhang3@mail.ustc.edu.cn>, Mikael Pettersson <mikpe@it.uu.se>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@bitplanet.net>, linux 1394 development list <linux1394-devel@lists.sourceforge.net>, Mikael Pettersson <mikpe@it.uu.se>, JiSheng Zhang <jszhang3@mail.ustc.edu.cn>
 
-David Moore wrote:
-> Very bad news folks:
+On Sun, 2008-07-20 at 16:00 +0200, Stefan Richter wrote:
+> I tested it now on i686, x86-64, and x86-64 with i686 userland, using 
+> firecontrol and gscanbus.  As discussed, they got corrupted block read 
+> responses on x86-64 and on x86-64 with i686 userland.  The patch fixes this.
 > 
-> libdc1394 has this same bug (using sizeof instead of offsetof), and in
-> fact depended on the kernel having this bug in order to work properly.
-> In short, if you fix the kernel, old versions of libdc1394 will break.
+> I committed it to linux1394-2.6.git#fixes and intend to send it upstream 
+> at the end of the week or so.  Thanks for spotting this bug.
+> 
 
-That's bad.
+Very bad news folks:
 
-On the other hand, there are still important features missing to
-consider the pairing of libdc1394 + juju drivers production quality:
-Time stamps, iso resource management, switching between stacks at
-runtime instead of compile time.  So while the existing releases of the
-libdc1394 v2 series generally already work with the new drivers, there
-are some serious caveats with these versions anyway when used with juju
-instead of video1394 + raw1394.
+libdc1394 has this same bug (using sizeof instead of offsetof), and in
+fact depended on the kernel having this bug in order to work properly.
+In short, if you fix the kernel, old versions of libdc1394 will break.
+If you fix it in libdc1394 also, new versions of libdc1394 will break on
+the old kernel.
 
-> If you fix it in libdc1394 also, new versions of libdc1394 will break on
-> the old kernel.
+Is this worth canceling the push to Linus until we figure out what to
+do?
 
-That's not a big issue because drivers/firewire/ in kernels until and
-including 2.6.27-rc1 (due very soon) is buggy anyway.  (Two or three
-controller types still don't work at all.  fw-core panics after the
-255th bus reset.  No IPv4 driver exists yet.  ...)  Using juju in
-something as "old" as, say, kernel 2.6.25 is something which I for one
-don't really recommend.
+Here's the relevant snippet of code from libdc1394 (notice the improper
+use of u.response.buffer instead of u.response.r.data):
 
-Therefore I also still recommend to distributors of compiled kernels
-(via our wiki; nobody asked me directly yet... ;-) that they stay with
-the old drivers unless they are willing to closely follow upstream
-driver updates and to get them out to their users timely.
+int
+_juju_await_response (platform_camera_t * cam, uint32_t * out, int num_quads)
+{
+    union {
+        struct {
+            struct fw_cdev_event_response r;
+            __u32 buffer[out ? num_quads : 0];
+        } response;
+        struct fw_cdev_event_bus_reset reset;
+    } u;
+    int len, i;
 
-You may have noticed that I currently don't send firewire fixes to the
--stable kernel team, i.e. for inclusion into 2.6.x.y kernels and thus as
-indirect input into feature-frozen distributor kernels; this is also
-because of how I currently regard the maturity of these drivers.
+    len = read (cam->fd, &u, sizeof u);
+    if (len < 0) {
+        dc1394_log_error("failed to read response for %s: %m",cam->filename);
+        return -1;
+    }
 
-> Is this worth canceling the push to Linus until we figure out what to
-> do?
+    switch (u.reset.type) {
+    case FW_CDEV_EVENT_BUS_RESET:
+        cam->generation = u.reset.generation;
+        cam->node_id = u.reset.node_id;
+        break;
 
-It went into Linus' tree yesterday.  But we have plenty of time to do
-whatever is necessary or desirable before 2.6.27-final.
+    case FW_CDEV_EVENT_RESPONSE:
+        if (u.response.r.rcode == 4)
+            return -2; // retry if we get "resp_conflict_error"
+        if (u.response.r.rcode != 0) {
+            dc1394_log_debug ("response error, rcode 0x%x",
+                    u.response.r.rcode);
+            return -1;
+        }
+        for (i = 0; i < u.response.r.length/4 && i < num_quads && out; i++)
+            out[i] = ntohl (u.response.buffer[i]);
+        return 1;
+    }
 
-[...]
-> One way to partially address this problem is to bump the API version of
-> juju concurrent with this fix.  That way, at least new versions of
-> libdc1394 can detect whether the fix is in place and act accordingly.
-> Thus, the new version of libdc1394 would work with _all_ kernels.  Old
-> versions of libdc1394 would still be broken on new kernels, something we
-> could live with.
+    return 0;
+}
 
-As I said:  Old kernels are... problematic... anyway as far as juju is
-concerned.  That's a bit different than with video1394 + raw1394.
 
-BTW, if I understand the code which you quoted correctly, it happens to
-work by chance with 64bit userland on 64bit kernel, but it is broken
-with 32bit userland on 64bit kernel.  That's arguably a 3rd class
-citizen, but nevertheless a configuration to be supported.
--- 
-Stefan Richter
--=====-==--- -=== ===--
-http://arcgraph.de/sr/
+One way to partially address this problem is to bump the API version of
+juju concurrent with this fix.  That way, at least new versions of
+libdc1394 can detect whether the fix is in place and act accordingly.
+Thus, the new version of libdc1394 would work with _all_ kernels.  Old
+versions of libdc1394 would still be broken on new kernels, something we
+could live with.
+
+Thoughts?
+
+-David
+
 
 
 
