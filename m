@@ -1,42 +1,51 @@
-Message-ID: <4894AA36.1090505@s5r6.in-berlin.de>
-Date: Sat, 02 Aug 2008 20:40:54 +0200
+Message-ID: <4894A869.7070800@s5r6.in-berlin.de>
+Date: Sat, 02 Aug 2008 20:33:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: Include iso timestamp in headers
-	when	header_size > 4
-References: <1216794220.18969.14.camel@pisces.mit.edu>
-In-Reply-To: <1216794220.18969.14.camel@pisces.mit.edu>
+Subject: Re: [PATCH] firewire: Preserve response data alignment bug when it
+	is harmless
+References: <1217395274.6092.18.camel@pisces.mit.edu>	
+	<48900C13.8070604@s5r6.in-berlin.de>
+	<1217400385.6092.22.camel@pisces.mit.edu>
+In-Reply-To: <1217400385.6092.22.camel@pisces.mit.edu>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: David Moore <dcm@MIT.EDU>
 Cc: linux1394-devel@lists.sourceforge.net
 
-David Moore wrote on 2008-07-23:
-> Previously, when an iso context had header_size > 4, the iso header
-> (len/tag/channel/tcode/sy) was passed to userspace followed by quadlets
-> stripped from the payload.  This patch changes the behavior:
-> header_size = 8 now passes the header quadlet followed by the timestamp
-> quadlet.  When header_size > 8, quadlets are stripped from the payload.
-> The header_size = 4 case remains identical.
+David Moore wrote:
+> On Wed, 2008-07-30 at 08:37 +0200, Stefan Richter wrote:
 > 
-> Since this alters the semantics of the API, the firewire API version
-> needs to be bumped concurrently with this change.
+>> I'll mangle your patch to conform with
+>> 	/*
+>> 	 * The kernel's canonical
+>> 	 * multiline comment style
+>> 	 */
+>>
 > 
-> This change also refactors the header copying code slightly to be much
-> easier to read.
-> 
-> Signed-off-by: David Moore <dcm@acm.org>
-> ---
->  drivers/firewire/fw-ohci.c |   72 ++++++++++++++++++++-----------------------
->  1 files changed, 34 insertions(+), 38 deletions(-)
+> Oops, sorry -- please mangle.
 
-Committed to linux1394-2.6.git.  It's currently visible in a topic 
-branch called cdev and in the catch-all branch master.  I will expose it 
-to the for-next branch when the documentation update and API version 
-increment arrive.
+I just mentioned it so that nobody wonders about whitespace differences 
+when he looks at the git tree.  I don't mind to receive occasional 
+patches with few deviations from the current coding style.  The style 
+guide has become so voluminous over the years that only fanatic 
+followers of it still know its details.  (I probably don't know them 
+all, even though I suspect myself to be a fanatic...)
 
-Thanks,
+>>> +	if (sizeof(*r) >= offsetof(struct fw_cdev_event_response, data) +
+>>> +			r->length)
+>> I wonder, is there any form in which the condition is easier to grasp?
+>>
+>> 	if (r->length <= sizeof(*r) - offsetof(typeof(*r), data))
+>>
+> 
+> Yes, I agree, that's easier to read.
+> 
+> -David
+> 
+
+It's now in linux1394-2.6.git#fixes, soon to become #for-linus.  Thanks,
 -- 
 Stefan Richter
 -=====-==--- =--- ---=-
