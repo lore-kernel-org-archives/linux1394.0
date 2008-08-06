@@ -1,102 +1,67 @@
-Date: Wed, 6 Aug 2008 20:47:55 +0200 (CEST)
+Message-ID: <4899BD3C.5040100@s5r6.in-berlin.de>
+Date: Wed, 06 Aug 2008 17:03:24 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire regression fix
-Message-ID: <tkrat.92208df5a924adbe@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Agere FW323 ?
+References: <20080806084544.20502.qmail@stuge.se>	<48998493.1030408@s5r6.in-berlin.de>	<48998C55.7010405@s5r6.in-berlin.de>	<20080806084544.20502.qmail@stuge.se>	<48998493.1030408@s5r6.in-berlin.de>
+	<20080806141445.13940.qmail@stuge.se>
+In-Reply-To: <20080806141445.13940.qmail@stuge.se>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the for-linus branch at
+Peter Stuge wrote:
+> On Wed, Aug 06, 2008 at 01:01:39PM +0200, Stefan Richter wrote:
+>> 1.) FW323 can be configured by the card vendor as OHCI 1.1 or OHCI 1.0
+>> compliant chip.  The latter basically means that dual-buffer IR DMA is
+>> disabled, and only packet-per-buffer and buffer-fill remain as options
+>> for IR DMA.  _Why_ anybody would disable this feature is beyond me.
+>> Apple does.  I assume it is an oversight of the board makers.
+> 
+> I see. I'll find this out I guess, I'm going to order a board for
+> testing. Is 1.0 == 1394 and 1.1 == 1394a ? It's marketed as 1394a so
+> hopefully.. :)
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+Hard to say.  OHCI 1.0 has been released in 1997, so before IEEE 
+1394a-2000.  OHCI contains only specifications regarding the link layer 
+(and partially transaction layer and bus management layer), while the 
+IEEE 1394a-2000 amendment affects all layers, including the physical 
+layer.  The FW323 OTOH is an integrated link and phy chip.  I have no 
+idea whether its OHCI 1.0 vs. OHCI 1.1 configurability only affects its 
+link or also its phy.
 
-to receive a FireWire subsystem fix-for-a-fix.
+I actually have a Mac mini with FW323, dumbed down by Apple to OHCI 1.0, 
+but I have no idea how to verify whether it supports all 1394a phy 
+features.  I would be mildly surprised though if it didn't.
 
-David Moore (1):
-      firewire: Preserve response data alignment bug when it is harmless
+Besides, I am not aware of the full extent of the changes in the OHCI 
+specification from 1.0 to 1.1.  Somebody would have to do a page-by-page 
+comparison of the specs to find out.  Unless somebody reads here who was 
+involved in the 1.1 update or knows someone who was.
 
- drivers/firewire/fw-cdev.c |   29 ++++++++++++++++++++---------
- 1 files changed, 20 insertions(+), 9 deletions(-)
+[...jumper cables...]
+>> The question remains how much thought was put into the design of
+>> the board + cable assembly and to what extent it was tested for
+>> compliance.
+> 
+> What testing procedures are there that I could press the vendor for?
+> 
+> I expect Global American to only be a reseller type company. They
+> probably don't even know who the ODM is.
 
-
-
-commit 8401d92ba46a1e859464cbd9c9ee304f6e361da3
-Author: David Moore <dcm@acm.org>
-Date:   Tue Jul 29 23:46:25 2008 -0700
-
-    firewire: Preserve response data alignment bug when it is harmless
-    
-    Recently, a bug having to do with the alignment of transaction response
-    data was fixed.  However, some apps such as libdc1394 relied on the
-    presence of that bug in order to function correctly.  In order to stay
-    compatible with old versions of those apps, this patch preserves the bug
-    in cases where it is harmless to normal operation (such as the single
-    quadlet read) due to a simple duplication of data.  This guarantees
-    maximum compatability for those users who are using the old app with the
-    fixed kernel.
-    
-    Signed-off-by: David Moore <dcm@acm.org>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/fw-cdev.c b/drivers/firewire/fw-cdev.c
-index bc81d6f..2e6d584 100644
---- a/drivers/firewire/fw-cdev.c
-+++ b/drivers/firewire/fw-cdev.c
-@@ -369,22 +369,33 @@ complete_transaction(struct fw_card *card, int rcode,
- 	struct response *response = data;
- 	struct client *client = response->client;
- 	unsigned long flags;
-+	struct fw_cdev_event_response *r = &response->response;
- 
--	if (length < response->response.length)
--		response->response.length = length;
-+	if (length < r->length)
-+		r->length = length;
- 	if (rcode == RCODE_COMPLETE)
--		memcpy(response->response.data, payload,
--		       response->response.length);
-+		memcpy(r->data, payload, r->length);
- 
- 	spin_lock_irqsave(&client->lock, flags);
- 	list_del(&response->resource.link);
- 	spin_unlock_irqrestore(&client->lock, flags);
- 
--	response->response.type   = FW_CDEV_EVENT_RESPONSE;
--	response->response.rcode  = rcode;
--	queue_event(client, &response->event, &response->response,
--		    sizeof(response->response) + response->response.length,
--		    NULL, 0);
-+	r->type   = FW_CDEV_EVENT_RESPONSE;
-+	r->rcode  = rcode;
-+
-+	/*
-+	 * In the case that sizeof(*r) doesn't align with the position of the
-+	 * data, and the read is short, preserve an extra copy of the data
-+	 * to stay compatible with a pre-2.6.27 bug.  Since the bug is harmless
-+	 * for short reads and some apps depended on it, this is both safe
-+	 * and prudent for compatibility.
-+	 */
-+	if (r->length <= sizeof(*r) - offsetof(typeof(*r), data))
-+		queue_event(client, &response->event, r, sizeof(*r),
-+			    r->data, r->length);
-+	else
-+		queue_event(client, &response->event, r, sizeof(*r) + r->length,
-+			    NULL, 0);
- }
- 
- static int ioctl_send_request(struct client *client, void *buffer)
-
-
-Thanks,
+The 1394 Trade Association (1394ta.org) provides several specifications 
+for test procedures (for OHCI controllers, for cables and connectors, 
+and for other types of devices).  They also have a compliance logo 
+program; but it seems not many hardware designers/manufacturers aim for 
+it.  Anyway, you get the board and breakout cables from a single vendor 
+and he claims 1394a conformance, so this is different from cheap PC 
+cases with 1394 jumper cables in them but no claim of 1394 conformance 
+or even a FireWire logo anywhere on the box.
 -- 
 Stefan Richter
 -=====-==--- =--- --==-
 http://arcgraph.de/sr/
-
 
 
 
