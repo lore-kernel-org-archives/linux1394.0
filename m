@@ -1,104 +1,64 @@
-Date: Mon, 11 Aug 2008 19:37:50 +0200 (CEST)
+Date: Sat, 9 Aug 2008 20:22:17 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: fw-sbp2: sbp2_release_target may block events thread for too long
-Message-ID: <tkrat.e8ee656b7b2e89eb@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-sbp2: fix another small generation access bug
+Message-ID: <tkrat.afa750d9dd6f8ee6@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi list, just FYI,
+queuecommand() looked at the remote and local node IDs before it read
+the bus generation.  The corresponding race with sbp2_reconnect updating
+these data was probably impossible to happen though because the current
+code blocks the SCSI layer during reconnection.  However, better safe
+than sorry, especially if someone later improves the code to not block
+the SCSI layer.
 
-I noticed already a while ago that sbp2_release_target() is sometimes
-executed in the context of the events kernel thread (which handles the
-global workqueue, keyboard input and whatnot).  This is bad if a problem
-with the transport or with the target causes huge delays in the
-execution of SCSI requests during shutdown.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-sbp2.c |    7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
 
-As a general rule, SCSI requests shouldn't be executed by the global
-workqueue at all.  Or they should be failed immediately and not be
-retried.
-
-One trigger for this problem is to attach an SBP-2 disk to a CardBus
-card, run something like dd if=/dev/sdX of=/dev/null on it, then eject
-the card.  Surely not a wise thing to do, but the kernel should handle
-it gracefully.
-
-At the moment it causes a blockade of the events thread for a whole
-minute.  Somebody impatient may have reached for the reset button before
-then, although the system recovers after a minute.  So I tried this
-little modification today:
-
- drivers/firewire/fw-ohci.c     |    9 ++++++++-
- drivers/firewire/fw-topology.c |    1 +
- drivers/firewire/fw-topology.h |    2 ++
- 3 files changed, 11 insertions(+), 1 deletion(-)
-
-Index: linux/drivers/firewire/fw-ohci.c
+Index: linux-2.6.27-rc2/drivers/firewire/fw-sbp2.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -39,6 +39,7 @@
- #endif
+--- linux-2.6.27-rc2.orig/drivers/firewire/fw-sbp2.c
++++ linux-2.6.27-rc2/drivers/firewire/fw-sbp2.c
+@@ -1430,7 +1430,7 @@ static int sbp2_scsi_queuecommand(struct
+ 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
+ 	struct sbp2_command_orb *orb;
+ 	unsigned int max_payload;
+-	int retval = SCSI_MLQUEUE_HOST_BUSY;
++	int generation, retval = SCSI_MLQUEUE_HOST_BUSY;
  
- #include "fw-ohci.h"
-+#include "fw-topology.h"
- #include "fw-transaction.h"
+ 	/*
+ 	 * Bidirectional commands are not yet implemented, and unknown
+@@ -1474,6 +1474,9 @@ static int sbp2_scsi_queuecommand(struct
+ 	if (cmd->sc_data_direction == DMA_FROM_DEVICE)
+ 		orb->request.misc |= cpu_to_be32(COMMAND_ORB_DIRECTION);
  
- #define DESCRIPTOR_OUTPUT_MORE		0
-@@ -1351,9 +1352,15 @@ static irqreturn_t irq_handler(int irq, 
- 
- 	event = reg_read(ohci, OHCI1394_IntEventClear);
- 
--	if (!event || !~event)
-+	if (!event)
- 		return IRQ_NONE;
- 
-+	/* card was ejected */
-+	if (!~event) {
-+		fw_destroy_nodes(&ohci->card);
-+		return IRQ_NONE;
-+	}
++	generation = device->generation;
++	smp_rmb();    /* sbp2_map_scatterlist looks at tgt->address_high */
 +
- 	/* busReset must not be cleared yet, see OHCI 1.1 clause 7.2.3.2 */
- 	reg_write(ohci, OHCI1394_IntEventClear, event & ~OHCI1394_busReset);
- 	log_irqs(event);
-Index: linux/drivers/firewire/fw-topology.c
-===================================================================
---- linux.orig/drivers/firewire/fw-topology.c
-+++ linux/drivers/firewire/fw-topology.c
-@@ -387,6 +387,7 @@ void fw_destroy_nodes(struct fw_card *ca
- 	card->local_node = NULL;
- 	spin_unlock_irqrestore(&card->lock, flags);
- }
-+EXPORT_SYMBOL(fw_destroy_nodes);
+ 	if (scsi_sg_count(cmd) && sbp2_map_scatterlist(orb, device, lu) < 0)
+ 		goto out;
  
- static void move_tree(struct fw_node *node0, struct fw_node *node1, int port)
- {
-Index: linux/drivers/firewire/fw-topology.h
-===================================================================
---- linux.orig/drivers/firewire/fw-topology.h
-+++ linux/drivers/firewire/fw-topology.h
-@@ -66,6 +66,8 @@ fw_node_put(struct fw_node *node)
- 		kfree(node);
- }
+@@ -1486,7 +1489,7 @@ static int sbp2_scsi_queuecommand(struct
+ 	if (dma_mapping_error(device->card->device, orb->base.request_bus))
+ 		goto out;
  
-+struct fw_card;
-+
- void
- fw_destroy_nodes(struct fw_card *card);
- 
+-	sbp2_send_orb(&orb->base, lu, lu->tgt->node_id, lu->generation,
++	sbp2_send_orb(&orb->base, lu, lu->tgt->node_id, generation,
+ 		      lu->command_block_agent_address + SBP2_ORB_POINTER);
+ 	retval = 0;
+  out:
 
-This works just fine if the bus is quiet during card ejection (same as
-before the patch).  Alas, with a busy bus like with the dd example, the
-kernel panics when the card is ejected.
 -- 
 Stefan Richter
--=====-==--- =--- -=-==
+-=====-==--- =--- -=--=
 http://arcgraph.de/sr/
-
 
 
 
