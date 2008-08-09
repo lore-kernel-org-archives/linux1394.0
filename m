@@ -1,13 +1,12 @@
-Date: Sat, 9 Aug 2008 20:21:44 +0200 (CEST)
+Date: Sat, 9 Aug 2008 20:20:42 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: enforce s/g segment size limit
-In-Reply-To: <tkrat.8f7aa8cea95d423b@s5r6.in-berlin.de>
-Message-ID: <tkrat.fa7d9c31f0c263fb@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: sbp2: enforce s/g segment size limit
+In-Reply-To: <20080809071744I.fujita.tomonori@lab.ntt.co.jp>
+Message-ID: <tkrat.8f7aa8cea95d423b@s5r6.in-berlin.de>
 References: <489CB8D8.60908@s5r6.in-berlin.de>
 	<20080809063159F.fujita.tomonori@lab.ntt.co.jp>
 	<489CC17F.7000208@s5r6.in-berlin.de>
 	<20080809071744I.fujita.tomonori@lab.ntt.co.jp>
-	<tkrat.8f7aa8cea95d423b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -25,7 +24,7 @@ Cc: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>, Grant Grundler <grundler@go
    remove the size checks and segment splitting in the queuecommand
    path.
 
-   This assumes that no other code in the firewire stack uses
+   This assumes that no other code in the ieee1394 stack uses
    dma_map_sg() with conflicting requirements.  It furthermore assumes
    that the controller device's platform actually allows us to set the
    segment size to our liking.  Assert the latter with a BUG_ON().
@@ -34,139 +33,250 @@ Cc: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>, Grant Grundler <grundler@go
    about it.  It cannot know it because our scsi_add_host() does not
    point to the FireWire controller's device.
 
+We can also uniformly use dma_map_sg() for the single segment case just
+like for the multi segment case, to further simplify the code.
+
+Also clean up how the page table is converted to big endian.
+
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-sbp2.c |   68 +++++++++++++++++--------------------
- 1 file changed, 33 insertions(+), 35 deletions(-)
 
-Index: linux-2.6.27-rc2/drivers/firewire/fw-sbp2.c
+Applicable after
+   [PATCH update] ieee1394: sbp2: stricter dma_sync
+   [PATCH] ieee1394: sbp2: check for DMA mapping failures
+from a few minutes ago.
+
+ drivers/ieee1394/sbp2.c |  106 +++++++++++++---------------------------
+ drivers/ieee1394/sbp2.h |   37 +++++--------
+ 2 files changed, 52 insertions(+), 91 deletions(-)
+
+Index: linux-2.6.27-rc2/drivers/ieee1394/sbp2.h
 ===================================================================
---- linux-2.6.27-rc2.orig/drivers/firewire/fw-sbp2.c
-+++ linux-2.6.27-rc2/drivers/firewire/fw-sbp2.c
-@@ -29,6 +29,7 @@
-  */
+--- linux-2.6.27-rc2.orig/drivers/ieee1394/sbp2.h
++++ linux-2.6.27-rc2/drivers/ieee1394/sbp2.h
+@@ -139,13 +139,10 @@ struct sbp2_logout_orb {
+ 	u32 status_fifo_lo;
+ } __attribute__((packed));
  
- #include <linux/blkdev.h>
-+#include <linux/bug.h>
- #include <linux/delay.h>
- #include <linux/device.h>
- #include <linux/dma-mapping.h>
-@@ -181,10 +182,16 @@ struct sbp2_target {
- #define SBP2_MAX_LOGIN_ORB_TIMEOUT	40000U	/* Timeout in ms */
- #define SBP2_ORB_TIMEOUT		2000U	/* Timeout in ms */
- #define SBP2_ORB_NULL			0x80000000
--#define SBP2_MAX_SG_ELEMENT_LENGTH	0xf000
- #define SBP2_RETRY_LIMIT		0xf		/* 15 retries */
- #define SBP2_CYCLE_LIMIT		(0xc8 << 12)	/* 200 125us cycles */
+-#define PAGE_TABLE_SET_SEGMENT_BASE_HI(v)	((v) & 0xffff)
+-#define PAGE_TABLE_SET_SEGMENT_LENGTH(v)	(((v) & 0xffff) << 16)
+-
+ struct sbp2_unrestricted_page_table {
+-	u32 length_segment_base_hi;
+-	u32 segment_base_lo;
+-} __attribute__((packed));
++	__be32 high;
++	__be32 low;
++};
  
-+/*
+ #define RESP_STATUS_REQUEST_COMPLETE		0x0
+ #define RESP_STATUS_TRANSPORT_FAILURE		0x1
+@@ -216,15 +213,18 @@ struct sbp2_status_block {
+ #define SBP2_UNIT_SPEC_ID_ENTRY			0x0000609e
+ #define SBP2_SW_VERSION_ENTRY			0x00010483
+ 
+-
+ /*
+- * SCSI specific definitions
 + * The default maximum s/g segment size of a FireWire controller is
 + * usually 0x10000, but SBP-2 only allows 0xffff. Since buffers have to
 + * be quadlet-aligned, we set the length limit to 0xffff & ~3.
-+ */
-+#define SBP2_MAX_SEG_SIZE		0xfffc
-+
- /* Unit directory keys */
- #define SBP2_CSR_UNIT_CHARACTERISTICS	0x3a
- #define SBP2_CSR_FIRMWARE_REVISION	0x3c
-@@ -1099,6 +1106,10 @@ static int sbp2_probe(struct device *dev
- 	struct Scsi_Host *shost;
- 	u32 model, firmware_revision;
+  */
++#define SBP2_MAX_SEG_SIZE			0xfffc
  
-+	if (dma_get_max_seg_size(device->card->device) > SBP2_MAX_SEG_SIZE)
-+		BUG_ON(dma_set_max_seg_size(device->card->device,
+-#define SBP2_MAX_SG_ELEMENT_LENGTH		0xf000
+-/* There is no real limitation of the queue depth (i.e. length of the linked
++/*
++ * There is no real limitation of the queue depth (i.e. length of the linked
+  * list of command ORBs) at the target. The chosen depth is merely an
+- * implementation detail of the sbp2 driver. */
++ * implementation detail of the sbp2 driver.
++ */
+ #define SBP2_MAX_CMDS				8
+ 
+ #define SBP2_SCSI_STATUS_GOOD			0x0
+@@ -240,12 +240,6 @@ struct sbp2_status_block {
+  * Representations of commands and devices
+  */
+ 
+-enum sbp2_dma_types {
+-	CMD_DMA_NONE,
+-	CMD_DMA_PAGE,
+-	CMD_DMA_SINGLE
+-};
+-
+ /* Per SCSI command */
+ struct sbp2_command_info {
+ 	struct list_head list;
+@@ -258,11 +252,10 @@ struct sbp2_command_info {
+ 	struct sbp2_unrestricted_page_table
+ 		scatter_gather_element[SG_ALL] __attribute__((aligned(8)));
+ 	dma_addr_t sge_dma;
+-	void *sge_buffer;
+-	dma_addr_t cmd_dma;
+-	enum sbp2_dma_types dma_type;
+-	unsigned long dma_size;
+-	enum dma_data_direction dma_dir;
++
++	struct scatterlist *sg_buffer;
++	int sg_count;
++	enum dma_data_direction sg_dir;
+ };
+ 
+ /* Per FireWire host */
+Index: linux-2.6.27-rc2/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux-2.6.27-rc2.orig/drivers/ieee1394/sbp2.c
++++ linux-2.6.27-rc2/drivers/ieee1394/sbp2.c
+@@ -656,23 +656,10 @@ static struct sbp2_command_info *sbp2uti
+ static void sbp2util_mark_command_completed(struct sbp2_lu *lu,
+ 					    struct sbp2_command_info *cmd)
+ {
+-	struct hpsb_host *host = lu->ud->ne->host;
+-
+-	if (cmd->cmd_dma) {
+-		if (cmd->dma_type == CMD_DMA_SINGLE)
+-			dma_unmap_single(host->device.parent, cmd->cmd_dma,
+-					 cmd->dma_size, cmd->dma_dir);
+-		else if (cmd->dma_type == CMD_DMA_PAGE)
+-			dma_unmap_page(host->device.parent, cmd->cmd_dma,
+-				       cmd->dma_size, cmd->dma_dir);
+-		/* XXX: Check for CMD_DMA_NONE bug */
+-		cmd->dma_type = CMD_DMA_NONE;
+-		cmd->cmd_dma = 0;
+-	}
+-	if (cmd->sge_buffer) {
+-		dma_unmap_sg(host->device.parent, cmd->sge_buffer,
+-			     cmd->dma_size, cmd->dma_dir);
+-		cmd->sge_buffer = NULL;
++	if (cmd->sg_buffer) {
++		dma_unmap_sg(lu->ud->ne->host->device.parent, cmd->sg_buffer,
++			     cmd->sg_count, cmd->sg_dir);
++		cmd->sg_buffer = NULL;
+ 	}
+ 	list_move_tail(&cmd->list, &lu->cmd_orb_completed);
+ }
+@@ -827,6 +814,10 @@ static struct sbp2_lu *sbp2_alloc_device
+ #endif
+ 	}
+ 
++	if (dma_get_max_seg_size(hi->host->device.parent) > SBP2_MAX_SEG_SIZE)
++		BUG_ON(dma_set_max_seg_size(hi->host->device.parent,
 +					    SBP2_MAX_SEG_SIZE));
 +
- 	shost = scsi_host_alloc(&scsi_driver_template, sizeof(*tgt));
- 	if (shost == NULL)
- 		return -ENOMEM;
-@@ -1347,14 +1358,12 @@ static int
- sbp2_map_scatterlist(struct sbp2_command_orb *orb, struct fw_device *device,
- 		     struct sbp2_logical_unit *lu)
+ 	/* Prevent unloading of the 1394 host */
+ 	if (!try_module_get(hi->host->driver->owner)) {
+ 		SBP2_ERR("failed to get a reference on 1394 host driver");
+@@ -1501,76 +1492,51 @@ static int sbp2_agent_reset(struct sbp2_
+ static int sbp2_prep_command_orb_sg(struct sbp2_command_orb *orb,
+ 				    struct sbp2_fwhost_info *hi,
+ 				    struct sbp2_command_info *cmd,
+-				    unsigned int scsi_use_sg,
++				    unsigned int sg_count,
+ 				    struct scatterlist *sg,
+ 				    u32 orb_direction,
+ 				    enum dma_data_direction dma_dir)
  {
--	struct scatterlist *sg;
--	int sg_len, l, i, j, count;
--	dma_addr_t sg_addr;
--
--	sg = scsi_sglist(orb->cmd);
--	count = dma_map_sg(device->card->device, sg, scsi_sg_count(orb->cmd),
--			   orb->cmd->sc_data_direction);
--	if (count == 0)
-+	struct scatterlist *sg = scsi_sglist(orb->cmd);
+ 	struct device *dmadev = hi->host->device.parent;
++	struct sbp2_unrestricted_page_table *pt;
 +	int i, j, len;
 +
-+	i = dma_map_sg(device->card->device, sg, scsi_sg_count(orb->cmd),
-+		       orb->cmd->sc_data_direction);
++	i = dma_map_sg(dmadev, sg, sg_count, dma_dir);
 +	if (i == 0)
- 		goto fail;
++		return -ENOMEM;
++
++	cmd->sg_buffer = sg;
++	cmd->sg_count = sg_count;
++	cmd->sg_dir = dma_dir;
  
- 	/*
-@@ -1364,7 +1373,7 @@ sbp2_map_scatterlist(struct sbp2_command
- 	 * as the second generation iPod which doesn't support page
- 	 * tables.
- 	 */
--	if (count == 1 && sg_dma_len(sg) < SBP2_MAX_SG_ELEMENT_LENGTH) {
-+	if (i == 1) {
- 		orb->request.data_descriptor.high =
- 			cpu_to_be32(lu->tgt->address_high);
- 		orb->request.data_descriptor.low  =
-@@ -1374,29 +1383,15 @@ sbp2_map_scatterlist(struct sbp2_command
- 		return 0;
- 	}
+-	cmd->dma_dir = dma_dir;
+ 	orb->data_descriptor_hi = ORB_SET_NODE_ID(hi->host->node_id);
+ 	orb->misc |= ORB_SET_DIRECTION(orb_direction);
  
--	/*
--	 * Convert the scatterlist to an sbp2 page table.  If any
--	 * scatterlist entries are too big for sbp2, we split them as we
--	 * go.  Even if we ask the block I/O layer to not give us sg
--	 * elements larger than 65535 bytes, some IOMMUs may merge sg elements
--	 * during DMA mapping, and Linux currently doesn't prevent this.
--	 */
--	for (i = 0, j = 0; i < count; i++, sg = sg_next(sg)) {
--		sg_len = sg_dma_len(sg);
--		sg_addr = sg_dma_address(sg);
--		while (sg_len) {
--			/* FIXME: This won't get us out of the pinch. */
--			if (unlikely(j >= ARRAY_SIZE(orb->page_table))) {
--				fw_error("page table overflow\n");
--				goto fail_page_table;
--			}
--			l = min(sg_len, SBP2_MAX_SG_ELEMENT_LENGTH);
--			orb->page_table[j].low = cpu_to_be32(sg_addr);
--			orb->page_table[j].high = cpu_to_be32(l << 16);
--			sg_addr += l;
--			sg_len -= l;
--			j++;
+ 	/* special case if only one element (and less than 64KB in size) */
+-	if (scsi_use_sg == 1 && sg->length <= SBP2_MAX_SG_ELEMENT_LENGTH) {
+-
+-		cmd->dma_size = sg->length;
+-		cmd->dma_type = CMD_DMA_PAGE;
+-		cmd->cmd_dma = dma_map_page(dmadev, sg_page(sg), sg->offset,
+-					    cmd->dma_size, cmd->dma_dir);
+-		if (dma_mapping_error(dmadev, cmd->cmd_dma)) {
+-			cmd->cmd_dma = 0;
+-			return -ENOMEM;
 -		}
-+	j = 0;
-+	for_each_sg(sg, sg, scsi_sg_count(orb->cmd), i) {
-+		len = sg_dma_len(sg);
-+		if (len == 0)
-+			continue;
-+
-+		orb->page_table[j].high = cpu_to_be32(len << 16);
-+		orb->page_table[j].low = cpu_to_be32(sg_dma_address(sg));
-+		j++;
- 	}
+-
+-		orb->data_descriptor_lo = cmd->cmd_dma;
+-		orb->misc |= ORB_SET_DATA_SIZE(cmd->dma_size);
+-
++	if (i == 1) {
++		orb->data_descriptor_lo = sg_dma_address(sg);
++		orb->misc |= ORB_SET_DATA_SIZE(sg_dma_len(sg));
+ 	} else {
+-		struct sbp2_unrestricted_page_table *sg_element =
+-						&cmd->scatter_gather_element[0];
+-		u32 sg_count, sg_len;
+-		dma_addr_t sg_addr;
+-		int i, count = dma_map_sg(dmadev, sg, scsi_use_sg, dma_dir);
+-
+-		cmd->dma_size = scsi_use_sg;
+-		cmd->sge_buffer = sg;
+-
+-		/* use page tables (s/g) */
+-		orb->misc |= ORB_SET_PAGE_TABLE_PRESENT(0x1);
+-		orb->data_descriptor_lo = cmd->sge_dma;
++		pt = &cmd->scatter_gather_element[0];
++		j = 0;
  
- 	orb->page_table_bus =
-@@ -1420,8 +1415,9 @@ sbp2_map_scatterlist(struct sbp2_command
- 	return 0;
+ 		dma_sync_single_for_cpu(dmadev, cmd->sge_dma,
+ 					sizeof(cmd->scatter_gather_element),
+ 					DMA_TO_DEVICE);
  
-  fail_page_table:
--	dma_unmap_sg(device->card->device, sg, scsi_sg_count(orb->cmd),
--		     orb->cmd->sc_data_direction);
-+	orb->page_table_bus = 0;
-+	dma_unmap_sg(device->card->device, scsi_sglist(orb->cmd),
-+		     scsi_sg_count(orb->cmd), orb->cmd->sc_data_direction);
-  fail:
- 	return -ENOMEM;
- }
-@@ -1542,6 +1538,8 @@ static int sbp2_scsi_slave_configure(str
- 	if (lu->tgt->workarounds & SBP2_WORKAROUND_128K_MAX_TRANS)
+-		/* loop through and fill out our SBP-2 page tables
+-		 * (and split up anything too large) */
+-		for (i = 0, sg_count = 0; i < count; i++, sg = sg_next(sg)) {
+-			sg_len = sg_dma_len(sg);
+-			sg_addr = sg_dma_address(sg);
+-			while (sg_len) {
+-				sg_element[sg_count].segment_base_lo = sg_addr;
+-				if (sg_len > SBP2_MAX_SG_ELEMENT_LENGTH) {
+-					sg_element[sg_count].length_segment_base_hi =
+-						PAGE_TABLE_SET_SEGMENT_LENGTH(SBP2_MAX_SG_ELEMENT_LENGTH);
+-					sg_addr += SBP2_MAX_SG_ELEMENT_LENGTH;
+-					sg_len -= SBP2_MAX_SG_ELEMENT_LENGTH;
+-				} else {
+-					sg_element[sg_count].length_segment_base_hi =
+-						PAGE_TABLE_SET_SEGMENT_LENGTH(sg_len);
+-					sg_len = 0;
+-				}
+-				sg_count++;
+-			}
+-		}
++		for_each_sg(sg, sg, sg_count, i) {
++			len = sg_dma_len(sg);
++			if (len == 0)
++				continue;
+ 
+-		orb->misc |= ORB_SET_DATA_SIZE(sg_count);
++			pt[j].high = cpu_to_be32(len << 16);
++			pt[j].low = cpu_to_be32(sg_dma_address(sg));
++			j++;
++		}
+ 
+-		sbp2util_cpu_to_be32_buffer(sg_element,
+-				(sizeof(struct sbp2_unrestricted_page_table)) *
+-				sg_count);
++		orb->misc |= ORB_SET_PAGE_TABLE_PRESENT(0x1) |
++			     ORB_SET_DATA_SIZE(j);
++		orb->data_descriptor_lo = cmd->sge_dma;
+ 
+ 		dma_sync_single_for_device(dmadev, cmd->sge_dma,
+ 					   sizeof(cmd->scatter_gather_element),
+@@ -2037,6 +2003,8 @@ static int sbp2scsi_slave_configure(stru
+ 		sdev->start_stop_pwr_cond = 1;
+ 	if (lu->workarounds & SBP2_WORKAROUND_128K_MAX_TRANS)
  		blk_queue_max_sectors(sdev->request_queue, 128 * 1024 / 512);
- 
-+	blk_queue_max_segment_size(sdev->request_queue, SBP2_MAX_SEG_SIZE);
 +
++	blk_queue_max_segment_size(sdev->request_queue, SBP2_MAX_SEG_SIZE);
  	return 0;
  }
  
