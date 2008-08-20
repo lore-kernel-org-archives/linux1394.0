@@ -1,11 +1,13 @@
-Message-ID: <48ADB4DA.2000509@s5r6.in-berlin.de>
-Date: Thu, 21 Aug 2008 20:32:58 +0200
+Message-ID: <48ACA044.2050304@s5r6.in-berlin.de>
+Date: Thu, 21 Aug 2008 00:52:52 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: udev rules for new firewire driver stack
-References: <tkrat.3253e0826700753e@s5r6.in-berlin.de>
-	<1219264297.26135.8.camel@dmoore.corp.google.com>
-In-Reply-To: <1219264297.26135.8.camel@dmoore.corp.google.com>
+References: <tkrat.3253e0826700753e@s5r6.in-berlin.de>	
+	<1219264297.26135.8.camel@dmoore.corp.google.com>	
+	<48AC8532.3050607@s5r6.in-berlin.de>
+	<1219267409.26135.21.camel@dmoore.corp.google.com>
+In-Reply-To: <1219267409.26135.21.camel@dmoore.corp.google.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -13,48 +15,47 @@ To: David Moore <dcm@MIT.EDU>
 Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
 
 David Moore wrote:
-> On Wed, 2008-08-20 at 21:39 +0200, Stefan Richter wrote:
->> 3.e)  Aliases for firewire character devices (symlinks)
-...
->> I spotted the following in udev/rules/redhat/40-redhat.rules:
+> On Wed, 2008-08-20 at 22:57 +0200, Stefan Richter wrote:
+>> David Moore wrote:
+>>> On Wed, 2008-08-20 at 21:39 +0200, Stefan Richter wrote:
+>>>> SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x010001",\
+>>>>  PROGRAM="/bin/chgrp video /dev/%P"
+>>>>
+>>> I tried playing with rules like this about a year ago, but it didn't
+>>> work because the spec_id was only available in the child nodes of the
+>>> firewire device, so udev couldn't match on it (see more below).  Has
+>>> that changed so these work now?
+>> This hasn't changed; hence I use chgrp on %P which is the parent.
 >>
->> KERNEL=="fw*", PROGRAM="fw_unit_symlinks.sh %k %n", SYMLINK+="$result"
-...
->> this will create symlinks like iidc3, sbp2-7, avc5 end the likes.
->> These aren't persistent (only unique), because %n will change all the
->> time.  Since they provide symlinks which encode the types of available
->> units on the node, these symlinks may be of (some limited) use in the
->> future, provided that they would be available on all distributions.
-> 
->> So, all things considered, I think we don't need any of such symlinks at
->> all.
+>> I.e. these rules trigger on fwX.Y events but modify the (then already 
+>> existing) /dev/fwX file.
 >>
 > 
-> Yes, I think it was me who originally came up with this symlink script.
-> See here:
+> Okay, I see.  The reason that didn't work on Fedora 7 was that a SYMLINK
+> rule can't use this %P trick since the target of the symlink can't be
+> overriden (at least to my knowledge).  And Fedora didn't like putting
+> chgrp commands directly in the udev rule since there was some PAM
+> console.perms magic elsewhere that dealt with the chgrping all in one
+> place based on filename.
 > 
-> https://bugzilla.redhat.com/show_bug.cgi?id=240770
-> 
-> It was created because udev rules could not see the spec_id of the
-> devices and we wanted to selectively chgrp iidc and avc devices to the
-> console owner.  Thus, this script would create named symlinks and then
-> udev could simply chgrp based on the filename.
-> 
-> Now that ACLs are used in Fedora for dealing with console ownership,
-> this script and its udev rule are probably not very useful to anyone.
+> Of course, for Fedora at least, all that is moot now since the PAM magic
+> is replaced with PolicyKit magic.  I'm not sure if other distributions
+> still use console.perms.
 
-So, to summarize the need of symlink rules:
+The simplest alternative would of course just be
 
-   - We don't need symlinks (aliases) for application support,
-     neither type-oriented aliases, nor persistently named aliases.
+     SUBSYSTEM=="firewire", GROUP="video"
+or
+     KERNEL=="fw[0-9]*", GROUP="video"
 
-   - Symlinks may be needed to fit the firewire device files into a
-     distro's file permissions scheme though.  (This was actually the
-     intent behind redhat/40-redhat.rules, which wasn't apparent to
-     me when I read the rules files out of context.)
+or an equivalent PAM or CamelCaseKit based approach.  This would leave 
+an opportunity unused to improve device security relative to raw1394, 
+but that's not a big deal.
 
-Ergo, there may be distro-specific symlinks but applications/libraries 
-will not rely on any of those.  (Right?)
+Another alternative is that we add a sysfs attribute to the parent 
+device, e.g. one which contains a list of the specifier:version tuples 
+of all unit directories of a node --- if that would make life easier for 
+integrators.
 -- 
 Stefan Richter
 -=====-==--- =--- =-=-=
