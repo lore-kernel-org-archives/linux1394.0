@@ -1,64 +1,72 @@
-Message-ID: <48ACA044.2050304@s5r6.in-berlin.de>
-Date: Thu, 21 Aug 2008 00:52:52 +0200
+Message-ID: <48AC9A72.4040808@s5r6.in-berlin.de>
+Date: Thu, 21 Aug 2008 00:28:02 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: udev rules for new firewire driver stack
-References: <tkrat.3253e0826700753e@s5r6.in-berlin.de>	
-	<1219264297.26135.8.camel@dmoore.corp.google.com>	
-	<48AC8532.3050607@s5r6.in-berlin.de>
-	<1219267409.26135.21.camel@dmoore.corp.google.com>
-In-Reply-To: <1219267409.26135.21.camel@dmoore.corp.google.com>
+Subject: Re: new driver staged in linux1394-2.6.git
+References: <tkrat.51b6249bb700fa85@s5r6.in-berlin.de>	
+	<20080820201106.GC10526@kroah.com>
+	<48AC8167.1020302@s5r6.in-berlin.de>
+	<1219267012.26135.14.camel@dmoore.corp.google.com>
+In-Reply-To: <1219267012.26135.14.camel@dmoore.corp.google.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: David Moore <dcm@MIT.EDU>
-Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
+Cc: Greg KH <greg@kroah.com>, v4l-dvb-maintainer@linuxtv.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
 David Moore wrote:
-> On Wed, 2008-08-20 at 22:57 +0200, Stefan Richter wrote:
->> David Moore wrote:
->>> On Wed, 2008-08-20 at 21:39 +0200, Stefan Richter wrote:
->>>> SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x010001",\
->>>>  PROGRAM="/bin/chgrp video /dev/%P"
->>>>
->>> I tried playing with rules like this about a year ago, but it didn't
->>> work because the spec_id was only available in the child nodes of the
->>> firewire device, so udev couldn't match on it (see more below).  Has
->>> that changed so these work now?
->> This hasn't changed; hence I use chgrp on %P which is the parent.
->>
->> I.e. these rules trigger on fwX.Y events but modify the (then already 
->> existing) /dev/fwX file.
->>
+> On Wed, 2008-08-20 at 22:41 +0200, Stefan Richter wrote:
+>> Greg KH wrote:
+>>> This assumes that it will not be dropped by you :)
+>> I'll carry it until mainline merge, unless bigger subsystem changes 
+>> happen on the v4l-dbv front that make it necessary to move it to their repo.
 > 
-> Okay, I see.  The reason that didn't work on Fedora 7 was that a SYMLINK
-> rule can't use this %P trick since the target of the symlink can't be
-> overriden (at least to my knowledge).  And Fedora didn't like putting
-> chgrp commands directly in the udev rule since there was some PAM
-> console.perms magic elsewhere that dealt with the chgrping all in one
-> place based on filename.
-> 
-> Of course, for Fedora at least, all that is moot now since the PAM magic
-> is replaced with PolicyKit magic.  I'm not sure if other distributions
-> still use console.perms.
+> If I understand correctly, this driver is based on the legacy ieee1394
+> subsystem.  I'm curious, is there a plan to migrate it to juju, where
+> presumably it could be a lot cleaner and might not even have to live in
+> the kernel at all (except for the need for some sort of dvb loopback
+> device which might not yet exist)?
 
-The simplest alternative would of course just be
+Yes; these are good points.  I planned on commenting on exactly these 
+points when we (the two or so people who currently work on the driver 
+and I) have it cleaned up so that we can post code for pre-merge review. 
+Anyway, this is what I think:
 
-     SUBSYSTEM=="firewire", GROUP="video"
-or
-     KERNEL=="fw[0-9]*", GROUP="video"
+Indeed, this driver interfaces with the ieee1394 stack.  That's because 
+it lived out of tree for actually a few years already.  And of course it 
+needs to be ported over to the firewire stack.  But in my opinion, this 
+port is easier to do _after_ the driver came into mainline.  The 
+firewire stack is still evolving, hence driver development on top of it 
+outside of mainline would involve avoidable churn.
 
-or an equivalent PAM or CamelCaseKit based approach.  This would leave 
-an opportunity unused to improve device security relative to raw1394, 
-but that's not a big deal.
+As to whether this should or could be a userland driver:  This is an 
+AV/C driver, hence taking this into the kernel means that we partially 
+duplicate the already existing userland library code in this area, which 
+saw a lot of development and usage with a considerable range of AV/C 
+devices.  It also means that we go against what has been the trend so 
+far, i.e. that AV/C related code is removed from the kernel (amdtp and 
+cmp long gone, dv1394 bitrotting).  So from the FireWire side, 
+everything speaks against a kernel implementation of this driver.  But 
+from the DVB side, there is one good reason to do it in-kernel:  That 
+way it can interface with all existing DVB related userland just like 
+PCI DVB cards and USB DVB cards.
 
-Another alternative is that we add a sysfs attribute to the parent 
-device, e.g. one which contains a list of the specifier:version tuples 
-of all unit directories of a node --- if that would make life easier for 
-integrators.
+A DVB loopback driver does not exist to my knowledge, nor am I aware of 
+solid plans in this direction.  v4l-dvb people, please correct me if I 
+missed something.
+
+Is there interest to come up with a loopback driver for other DVB device 
+types?  I presume it wouldn't make a lot of sense for PCI devices, and I 
+understood that it is not feasible for USB devices for the time being.
+
+In the past, there were also latency issues speaking against a userland 
+implementation of firesat/firedtv.  These issues may be only partly 
+relevant today, or maybe not at all.  An -rt kernel would surely allow 
+for a low latency userspace driver; I don't know how well stock kernels 
+currently do.
 -- 
 Stefan Richter
--=====-==--- =--- =-=-=
+-=====-==--- =--- =-=--
 http://arcgraph.de/sr/
 
 
