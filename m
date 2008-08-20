@@ -1,79 +1,39 @@
-Subject: Re: udev rules for new firewire driver stack
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <tkrat.3253e0826700753e@s5r6.in-berlin.de>
-References: <tkrat.3253e0826700753e@s5r6.in-berlin.de>
-Date: Wed, 20 Aug 2008 13:31:37 -0700
-Message-Id: <1219264297.26135.8.camel@dmoore.corp.google.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Wed, 20 Aug 2008 13:11:06 -0700
+From: Greg KH <greg@kroah.com>
+Subject: Re: new driver staged in linux1394-2.6.git
+Message-ID: <20080820201106.GC10526@kroah.com>
+References: <tkrat.51b6249bb700fa85@s5r6.in-berlin.de>
+MIME-Version: 1.0
+In-Reply-To: <tkrat.51b6249bb700fa85@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
+Cc: v4l-dvb-maintainer@linuxtv.org, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Wed, 2008-08-20 at 21:39 +0200, Stefan Richter wrote:
-
-> # Set GROUP="video" for some IEEE 1394 device types, driven by the new firewire stack.
-> # We cannot use the GROUP directive because the significant device type attributes
-> # live in child devices. So change the group after the fact with chgrp.
+On Wed, Aug 20, 2008 at 12:27:40AM +0200, Stefan Richter wrote:
+> Hi all,
 > 
-> # IIDC devices: industrial cameras and some webcams
-> SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x00010?",\
->  PROGRAM="/bin/chgrp video /dev/%P"
+> just to keep people informed what's in the works:  There are now two new
+> branches in the linux1394 git repo,
 > 
-> # AV/C devices: camcorders, set-top boxes, TV sets, various audio devices, and more
-> SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x010001",\
->  PROGRAM="/bin/chgrp video /dev/%P"
+>     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git firedtv
+>     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git firedtv-2.6.27
 > 
+> This is for preparation of the firesat driver (to be renamed to firedtv
+> to better match the corresponding device names) for mainline submission.
+> I have harvested the respective patches from Greg KH's staging tree and
+> added two further updates; more to be added soon.
 
-I tried playing with rules like this about a year ago, but it didn't
-work because the spec_id was only available in the child nodes of the
-firewire device, so udev couldn't match on it (see more below).  Has
-that changed so these work now?
+Very nice, thanks for picking this up.
 
-> 3.e)  Aliases for firewire character devices (symlinks)
-> 
-> Right now no application program is known to exist that would be able to
-> make use of aliases of (symlinks to) /dev/fw* character device files.
-> However, I spotted the following in udev/rules/redhat/40-redhat.rules:
-> 
-> KERNEL=="fw*", PROGRAM="fw_unit_symlinks.sh %k %n", SYMLINK+="$result"
-> 
-> BTW, instead of the KERNEL match, I would recommend a SUBSYSTEM match.
-> 
-> A web search turned up that fw_unit_symlinks.sh looks or looked like
-> this:
-> 
-.....
+Should I drop it from my -staging tree now so that people know to work
+off of your version?  This assumes that it will not be dropped by you :)
 
-> So this will create symlinks like iidc3, sbp2-7, avc5 end the likes.
-> These aren't persistent (only unique), because %n will change all the
-> time.  Since they provide symlinks which encode the types of available
-> units on the node, these symlinks may be of (some limited) use in the
-> future, provided that they would be available on all distributions.
+thanks,
 
-> So, all things considered, I think we don't need any of such symlinks at
-> all.
-> 
-
-Yes, I think it was me who originally came up with this symlink script.
-See here:
-
-https://bugzilla.redhat.com/show_bug.cgi?id=240770
-
-It was created because udev rules could not see the spec_id of the
-devices and we wanted to selectively chgrp iidc and avc devices to the
-console owner.  Thus, this script would create named symlinks and then
-udev could simply chgrp based on the filename.
-
-Now that ACLs are used in Fedora for dealing with console ownership,
-this script and its udev rule are probably not very useful to anyone.
-
-However, for other distributions that may not use ACLs, have you
-confirmed that spec_id's are truly visible to udev rules now?
-
--David
-
+greg k-h
 
 
 
