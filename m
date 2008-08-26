@@ -1,7 +1,7 @@
-Subject: [PATCH 3/3] firewire: Consolidate packet-per-buffer payloads
+Subject: [PATCH 2/3] firewire: Move iso header processing to user context
 From: David Moore <dcm@MIT.EDU>
-Date: Mon, 25 Aug 2008 22:01:27 -0700
-Message-Id: <1219726887.9741.32.camel@pisces.mit.edu>
+Date: Mon, 25 Aug 2008 21:47:58 -0700
+Message-Id: <1219726078.9741.20.camel@pisces.mit.edu>
 Mime-Version: 1.0
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
@@ -10,195 +10,730 @@ To: linux1394-devel@lists.sourceforge.net
 
 From: David Moore <dcm@acm.org>
 
-This is part 3 in a series of patches that moves much of the work of
+This is part 2 in a series of patches that moves much of the work of
 isochronous packet reception into user-context and does payload
 consolidation of packets received in packet-per-buffer mode so that
 there are no gaps between packets -- much like dual-buffer mode.
 
-This final patch adds code to memmove packet-per-buffer payloads so that
-they are end-to-end, even if the packets themselves vary in length.
-This makes packet-per-buffer mode behave more like dual-buffer mode and
-allows us to claim a consistent API even though the underlying capture
-mode of the OHCI card may be vary from controller to controller.  This
-memmove takes place in user-context using the new plumbing provided by
-the previous two patches.  The packet consolidation takes place
-per-interrupt, and the first packet of an interrupt will never be moved
-prior to its starting point.  Thus, there can be a memory gap between
-the packet that triggers an interrupt and the packet that follows.
-
-Note that even with this change, packet-per-packet mode and dual-buffer
-still do not behave identically.  For example, dual-buffer will continue
-to fill its payload until a given total length of data is received,
-while packet-per-buffer will fill its payload until a given number of
-packets are received.  This ambiguity will need to be addressed through
-careful documentation of the API, but should not pose a problem for
-user-space as long as application writers correctly interpret the
-results of the iso interrupt event.
+This patch creates a new in-kernel API fw_iso_context_dequeue() that is
+used to copy headers from the previously sent/received iso packet into a
+user-space buffer.  Before this patch, this copying would take place
+during the interrupt tasklet.  Now, the tasklet merely counts the number
+of interrupts that need to be handled, and enqueues these events for
+later processing during user read().  During the user read(),
+fw_iso_context_dequeue() is called to process descriptors:  copying the
+headers into a user space buffer and freeing the descriptors.  This
+change removes two stages of memcpy that used to shuttle header data
+into user space, and replaces it by copying directly from the DMA
+descriptors into user space.  Accordingly, there is a reduction in
+memory usage in addition to faster tasklet execution with this patch.
 
 Signed-off-by: David Moore <dcm@acm.org>
 ---
- drivers/firewire/fw-ohci.c |  117 +++++++++++++++++++++++++++++++++++++++-----
- 1 files changed, 104 insertions(+), 13 deletions(-)
+ drivers/firewire/fw-cdev.c        |   43 ++++-
+ drivers/firewire/fw-iso.c         |   39 +++++
+ drivers/firewire/fw-ohci.c        |  313 ++++++++++++++++++++++++++++---------
+ drivers/firewire/fw-transaction.h |   14 ++-
+ 4 files changed, 320 insertions(+), 89 deletions(-)
 
-Stefan, I will provide a patch soon that provides updated documentation
-in firewire-cdev.h.  I will also be producing a patch that allows
-user-space to explicitly request packet-per-buffer mode with no packet
-consolidation, for those applications where such a mode is preferred.
-
-diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
-index 34ee3ff..eead697 100644
---- a/drivers/firewire/fw-ohci.c
-+++ b/drivers/firewire/fw-ohci.c
-@@ -2348,24 +2348,94 @@ dequeue_it(struct iso_context *ctx, struct descriptor *d,
- 	return 1;
+diff --git a/drivers/firewire/fw-cdev.c b/drivers/firewire/fw-cdev.c
+index 4b73043..5db139b 100644
+--- a/drivers/firewire/fw-cdev.c
++++ b/drivers/firewire/fw-cdev.c
+@@ -672,25 +672,52 @@ static int ioctl_remove_descriptor(struct client *client, void *buffer)
+ 	return release_client_resource(client, request->handle, NULL);
  }
  
 +/*
-+ * descriptor_marker keeps track of the "head" pointer into the descriptors
-+ * when consolidating payloads from packet-per-buffer to emulate dual-buffer.
-+ * We need to keep track of the descriptor itself as well as an offset into
-+ * that descriptor.
++ * Called from an ioctl when user-space reads back the iso interrupt
++ * information.  We call dequeue to get a copy of the headers and allow
++ * the lower levels to free those descriptors from the DMA program.
 + */
-+struct descriptor_marker {
-+	size_t len;
-+	struct descriptor *pd, *last;
-+	struct descriptor_buffer *desc;
-+	void *buf;
-+	int payload;
-+	struct page **pages;
-+	int finished;
-+};
++static int iso_user_callback(struct event *event, struct client *client,
++		char __user *buffer, size_t count, void *data)
++{
++	struct fw_iso_context *context = data;
++	struct fw_cdev_event_iso_interrupt *irq = event->v[0].data;
++	size_t offset = offsetof(typeof(*irq), header);
 +
- static int
--dequeue_ir_packet_per_buffer(struct iso_context *ctx,
--		struct descriptor *d, struct descriptor *last, u32 *cycle)
-+next_descriptor_marker(struct descriptor_marker *head)
- {
--	struct descriptor *pd;
--	void *p;
--
--	for (pd = d; pd <= last; pd++) {
--		if (pd->transfer_status)
--			break;
-+	int page, offset;
-+	while (head->pd->transfer_status) {
-+		if (le16_to_cpu(head->last->control) & DESCRIPTOR_IRQ_ALWAYS) {
-+			head->finished = 1;
-+			return 0;
-+		}
-+		head->pd = next_descriptor(&head->last, &head->desc);
-+		if (!head->pd) {
-+			fw_notify("Unexpected end of descriptor list "
-+					"during ppb dequeue\n");
-+			return -1;
-+		}
-+		head->payload = *(u32 *) (head->last + 1);
- 	}
--	if (pd > last) {
--		/* Descriptor(s) not done yet, stop iteration */
--		fw_notify("pp unfilled descriptor on dequeue -- bad\n");
-+	if (head->pd == head->last) {
-+		fw_notify("Unexpected unfilled descriptor during ppb "
-+				"dequeue\n");
- 		return -1;
- 	}
-+	head->pd++;
-+	head->len = le16_to_cpu(head->pd->req_count);
-+	if (head->pd->transfer_status)
-+		head->len -= le16_to_cpu(head->pd->res_count);
-+
-+	page   = head->payload >> PAGE_SHIFT;
-+	offset = head->payload & ~PAGE_MASK;
-+	head->buf  = page_address(head->pages[page]) + offset;
-+	return 0;
++	irq->header_length = fw_iso_context_dequeue(context, &client->buffer,
++			&irq->cycle, buffer + offset,
++			max(count - offset, (size_t) 0));
++	if (irq->header_length < 0)
++		return -EFAULT;
++	if (__copy_to_user(buffer, irq, min(offset, count)))
++		return -EFAULT;
++	return min(offset + irq->header_length, count);
 +}
 +
-+static int
-+incr_descriptor_marker(struct descriptor_marker *head, size_t size)
++/*
++ * This callback is called from a tasklet in response to each interrupt
++ * generated by the iso DMA program.
++ */
+ static void
+-iso_callback(struct fw_iso_context *context, u32 cycle,
+-	     size_t header_length, void *header, void *data)
++iso_callback(struct fw_iso_context *context, void *data)
+ {
+ 	struct client *client = data;
+ 	struct iso_interrupt *irq;
+ 
+-	irq = kzalloc(sizeof(*irq) + header_length, GFP_ATOMIC);
++	irq = kzalloc(sizeof(*irq), GFP_ATOMIC);
+ 	if (irq == NULL)
+ 		return;
+ 
++	/*
++	 * We only queue up the event for later processing during the
++	 * user-context ioctl.  Headers and other information is copied out
++	 * of the DMA program then by iso_user_callback.
++	 */
+ 	irq->interrupt.type      = FW_CDEV_EVENT_ISO_INTERRUPT;
+ 	irq->interrupt.closure   = client->iso_closure;
+-	irq->interrupt.cycle     = cycle;
+-	irq->interrupt.header_length = header_length;
+-	memcpy(irq->interrupt.header, header, header_length);
+ 	queue_event(client, &irq->event, &irq->interrupt,
+-		    sizeof(irq->interrupt) + header_length, NULL, 0,
+-		    NULL, NULL);
++		    sizeof(irq->interrupt), NULL, 0,
++		    iso_user_callback, context);
+ }
+ 
+ static int ioctl_create_iso_context(struct client *client, void *buffer)
+diff --git a/drivers/firewire/fw-iso.c b/drivers/firewire/fw-iso.c
+index e14c03d..b65172e 100644
+--- a/drivers/firewire/fw-iso.c
++++ b/drivers/firewire/fw-iso.c
+@@ -140,6 +140,14 @@ fw_iso_context_start(struct fw_iso_context *ctx, int cycle, int sync, int tags)
+ 	return ctx->card->driver->start_iso(ctx, cycle, sync, tags);
+ }
+ 
++/**
++ * Adds descriptors to a DMA program to handle one or more packets.
++ *
++ * @param ctx The iso context returned by fw_iso_context_create()
++ * @param packet Description of the packet(s)
++ * @param buffer Description of the user-space mmaped buffer
++ * @param payload Offset into the user-space buffer for packet(s)
++ */
+ int
+ fw_iso_context_queue(struct fw_iso_context *ctx,
+ 		     struct fw_iso_packet *packet,
+@@ -151,6 +159,37 @@ fw_iso_context_queue(struct fw_iso_context *ctx,
+ 	return card->driver->queue_iso(ctx, packet, buffer, payload);
+ }
+ 
++/**
++ * Retrieves information about iso packets that have finished
++ * sending/receiving and allows the corresponding DMA program to be released.
++ * This should be called once per interrupt, in contrast to
++ * fw_iso_context_queue() which is called once per set of packets.
++ * In other words, call this function once per callback from the iso
++ * tasklet.
++ *
++ * @param ctx The iso context
++ * @param buffer Description of user-space buffer, must be the same buffer
++ *     used when fw_iso_context_queue() was called.
++ * @param cycle Cycle time of last packet in this dequeue is stored here
++ * @param header User-space buffer to store the packet headers for each
++ *     packet included in this queue.  This buffer should already have
++ *     been validated with access_ok before calling.
++ * @param header_length Maximum number of bytes that can be stored in
++ *     header[].
++ *
++ * Returns the number of bytes copied to header[], or -1 on error.  In
++ * case of error, no packets are dequeued.
++ */
++int
++fw_iso_context_dequeue(struct fw_iso_context *ctx,
++		       struct fw_iso_buffer *buffer,
++		       u32 *cycle, char __user *header, size_t header_length)
 +{
-+	head->len -= size;
-+	head->payload += size;
-+	if (head->len == 0)
-+		return next_descriptor_marker(head);
++	struct fw_card *card = ctx->card;
++	return card->driver->dequeue_iso(ctx, buffer,
++					 cycle, header, header_length);
++}
 +
-+	head->buf += size;
-+	return 0;
+ int
+ fw_iso_context_stop(struct fw_iso_context *ctx)
+ {
+diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+index f0c3d50..34ee3ff 100644
+--- a/drivers/firewire/fw-ohci.c
++++ b/drivers/firewire/fw-ohci.c
+@@ -33,6 +33,7 @@
+ 
+ #include <asm/page.h>
+ #include <asm/system.h>
++#include <asm/uaccess.h>
+ 
+ #ifdef CONFIG_PPC_PMAC
+ #include <asm/pmac_feature.h>
+@@ -98,12 +99,6 @@ struct ar_context {
+ 	struct tasklet_struct tasklet;
+ };
+ 
+-struct context;
+-
+-typedef int (*descriptor_callback_t)(struct context *ctx,
+-				     struct descriptor *d,
+-				     struct descriptor *last);
+-
+ /*
+  * A buffer that contains a block of DMA-able coherent memory used for
+  * storing a portion of a DMA descriptor program.
+@@ -116,6 +111,13 @@ struct descriptor_buffer {
+ 	struct descriptor buffer[0];
+ };
+ 
++struct context;
++
++typedef int (*descriptor_callback_t)(struct context *ctx,
++				     struct descriptor_buffer *desc,
++				     struct descriptor *d,
++				     struct descriptor *last);
++
+ struct context {
+ 	struct fw_ohci *ohci;
+ 	u32 regs;
+@@ -141,6 +143,12 @@ struct context {
+ 	struct descriptor *last;
+ 
+ 	/*
++	 * The descriptor containing the branch address of the first
++	 * descriptor not yet processed by the dequeue function.
++	 */
++	struct descriptor *last_dequeued;
++
++	/*
+ 	 * The last descriptor in the DMA program.  It contains the branch
+ 	 * address that must be updated upon appending a new descriptor.
+ 	 */
+@@ -162,8 +170,9 @@ struct iso_context {
+ 	struct fw_iso_context base;
+ 	struct context context;
+ 	int excess_bytes;
+-	void *header;
++	char __user *header;
+ 	size_t header_length;
++	size_t max_header_length;
+ };
+ 
+ #define CONFIG_ROM_SIZE 1024
+@@ -689,44 +698,60 @@ find_branch_descriptor(struct descriptor *d, int z)
+ 		return d + z - 1;
+ }
+ 
++/*
++ * Given the tail of a descriptor in last_ptr, advance to the next
++ * descriptor that follows.  This function returns the start of the next
++ * descriptor, while last_ptr is updated to the tail of the next descriptor.
++ * desc_ptr must point to the descriptor_buffer containing the tail and is
++ * updated to the next descriptor_buffer as necessary.
++ */
++static struct descriptor *
++next_descriptor(struct descriptor **last_ptr,
++		struct descriptor_buffer **desc_ptr)
++{
++	u32 address;
++	int z;
++	struct descriptor *last = *last_ptr;
++	struct descriptor *d;
++	struct descriptor_buffer *desc = *desc_ptr;
++
++	if (last->branch_address == 0)
++		return NULL;
++
++	address = le32_to_cpu(last->branch_address);
++	z = address & 0xf;
++	address &= ~0xf;
++
++	/*
++	 * If the branch address points to a buffer outside of the
++	 * current buffer, advance to the next buffer.
++	 */
++	while (address < desc->buffer_bus ||
++			address >= desc->buffer_bus + desc->used)
++		desc = list_entry(desc->list.next,
++				struct descriptor_buffer, list);
++
++	d = desc->buffer + (address - desc->buffer_bus) / sizeof(*d);
++	last = find_branch_descriptor(d, z);
++
++	*last_ptr = last;
++	*desc_ptr = desc;
++	return d;
++}
++
+ static void context_tasklet(unsigned long data)
+ {
+ 	struct context *ctx = (struct context *) data;
+ 	struct descriptor *d, *last;
+-	u32 address;
+-	int z;
+ 	struct descriptor_buffer *desc;
+ 
+-	desc = list_entry(ctx->buffer_list.next,
++	desc = list_first_entry(&ctx->buffer_list,
+ 			struct descriptor_buffer, list);
+ 	last = ctx->last;
+-	while (last->branch_address != 0) {
+-		struct descriptor_buffer *old_desc = desc;
+-		address = le32_to_cpu(last->branch_address);
+-		z = address & 0xf;
+-		address &= ~0xf;
+-
+-		/* If the branch address points to a buffer outside of the
+-		 * current buffer, advance to the next buffer. */
+-		if (address < desc->buffer_bus ||
+-				address >= desc->buffer_bus + desc->used)
+-			desc = list_entry(desc->list.next,
+-					struct descriptor_buffer, list);
+-		d = desc->buffer + (address - desc->buffer_bus) / sizeof(*d);
+-		last = find_branch_descriptor(d, z);
+-
+-		if (!ctx->callback(ctx, d, last))
++	while ((d = next_descriptor(&last, &desc))) {
++		if (!ctx->callback(ctx, desc, d, last))
+ 			break;
+ 
+-		if (old_desc != desc) {
+-			/* If we've advanced to the next buffer, move the
+-			 * previous buffer to the free list. */
+-			unsigned long flags;
+-			old_desc->used = 0;
+-			spin_lock_irqsave(&ctx->ohci->lock, flags);
+-			list_move_tail(&old_desc->list, &ctx->buffer_list);
+-			spin_unlock_irqrestore(&ctx->ohci->lock, flags);
+-		}
+ 		ctx->last = last;
+ 	}
+ }
+@@ -765,6 +790,26 @@ context_add_buffer(struct context *ctx)
+ 	return 0;
+ }
+ 
++/*
++ * Moves any buffers that occur prior to desc to the free list.  Any
++ * descriptors therein must already have been processed prior to calling this
++ * function.
++ */
++static void
++context_advance_to_buffer(struct context *ctx, struct descriptor_buffer *desc)
++{
++	unsigned long flags;
++	struct descriptor_buffer *old_desc;
++	while ((old_desc = list_first_entry(&ctx->buffer_list,
++					struct descriptor_buffer, list))
++			!= desc) {
++		old_desc->used = 0;
++		spin_lock_irqsave(&ctx->ohci->lock, flags);
++		list_move_tail(&old_desc->list, &ctx->buffer_list);
++		spin_unlock_irqrestore(&ctx->ohci->lock, flags);
++	}
++}
++
+ static int
+ context_init(struct context *ctx, struct fw_ohci *ohci,
+ 	     u32 regs, descriptor_callback_t callback)
+@@ -793,6 +838,7 @@ context_init(struct context *ctx, struct fw_ohci *ohci,
+ 	ctx->buffer_tail->buffer->transfer_status = cpu_to_le16(0x8011);
+ 	ctx->buffer_tail->used += sizeof(*ctx->buffer_tail->buffer);
+ 	ctx->last = ctx->buffer_tail->buffer;
++	ctx->last_dequeued = ctx->buffer_tail->buffer;
+ 	ctx->prev = ctx->buffer_tail->buffer;
+ 
+ 	return 0;
+@@ -1003,6 +1049,7 @@ at_context_queue_packet(struct context *ctx, struct fw_packet *packet)
+ }
+ 
+ static int handle_at_packet(struct context *context,
++			    struct descriptor_buffer *desc,
+ 			    struct descriptor *d,
+ 			    struct descriptor *last)
+ {
+@@ -1020,7 +1067,7 @@ static int handle_at_packet(struct context *context,
+ 	packet = driver_data->packet;
+ 	if (packet == NULL)
+ 		/* This packet was cancelled, just continue. */
+-		return 1;
++		goto finish;
+ 
+ 	payload_bus = le32_to_cpu(last->data_address);
+ 	if (payload_bus != 0)
+@@ -1071,6 +1118,8 @@ static int handle_at_packet(struct context *context,
+ 
+ 	packet->callback(packet, &ohci->card, packet->ack);
+ 
++finish:
++	context_advance_to_buffer(context, desc);
+ 	return 1;
+ }
+ 
+@@ -1749,8 +1798,9 @@ ohci_get_bus_time(struct fw_card *card)
+ static void copy_iso_headers(struct iso_context *ctx, void *p)
+ {
+ 	int i = ctx->header_length;
++	int res = 0;
+ 
+-	if (i + ctx->base.header_size > PAGE_SIZE)
++	if (i + ctx->base.header_size > ctx->max_header_length)
+ 		return;
+ 
+ 	/*
+@@ -1760,22 +1810,26 @@ static void copy_iso_headers(struct iso_context *ctx, void *p)
+ 	 * as big endian, so we have to swap the first quadlet.
+ 	 */
+ 	if (ctx->base.header_size > 0)
+-		*(u32 *) (ctx->header + i) = __swab32(*(u32 *) (p + 4));
++		res |= __put_user(__swab32(*(u32 *) (p + 4)),
++				(u32 *) (ctx->header + i));
+ 	if (ctx->base.header_size > 4)
+-		*(u32 *) (ctx->header + i + 4) = __swab32(*(u32 *) p);
++		res |= __put_user(__swab32(*(u32 *) p),
++				(u32 *) (ctx->header + i + 4));
+ 	if (ctx->base.header_size > 8)
+-		memcpy(ctx->header + i + 8, p + 8, ctx->base.header_size - 8);
+-	ctx->header_length += ctx->base.header_size;
++		res |= __copy_to_user(ctx->header + i + 8, p + 8,
++				ctx->base.header_size - 8);
++	if (res == 0)
++		ctx->header_length += ctx->base.header_size;
+ }
+ 
+ static int handle_ir_dualbuffer_packet(struct context *context,
++				       struct descriptor_buffer *desc,
+ 				       struct descriptor *d,
+ 				       struct descriptor *last)
+ {
+ 	struct iso_context *ctx =
+ 		container_of(context, struct iso_context, context);
+ 	struct db_descriptor *db = (struct db_descriptor *) d;
+-	__le32 *ir_header;
+ 	size_t header_length;
+ 	void *p, *end;
+ 
+@@ -1784,7 +1838,7 @@ static int handle_ir_dualbuffer_packet(struct context *context,
+ 			/* This descriptor isn't done yet, stop iteration. */
+ 			return 0;
+ 		}
+-		ctx->excess_bytes -= le16_to_cpu(db->second_req_count);
++		db->second_res_count = 0;
+ 	}
+ 
+ 	header_length = le16_to_cpu(db->first_req_count) -
+@@ -1793,7 +1847,6 @@ static int handle_ir_dualbuffer_packet(struct context *context,
+ 	p = db + 1;
+ 	end = p + header_length;
+ 	while (p < end) {
+-		copy_iso_headers(ctx, p);
+ 		ctx->excess_bytes +=
+ 			(le32_to_cpu(*(__le32 *)(p + 4)) >> 16) & 0xffff;
+ 		p += max(ctx->base.header_size, (size_t)8);
+@@ -1802,27 +1855,20 @@ static int handle_ir_dualbuffer_packet(struct context *context,
+ 	ctx->excess_bytes -= le16_to_cpu(db->second_req_count) -
+ 		le16_to_cpu(db->second_res_count);
+ 
+-	if (le16_to_cpu(db->control) & DESCRIPTOR_IRQ_ALWAYS) {
+-		ir_header = (__le32 *) (db + 1);
+-		ctx->base.callback(&ctx->base,
+-				   le32_to_cpu(ir_header[0]) & 0xffff,
+-				   ctx->header_length, ctx->header,
+-				   ctx->base.callback_data);
+-		ctx->header_length = 0;
+-	}
++	if (le16_to_cpu(db->control) & DESCRIPTOR_IRQ_ALWAYS)
++		ctx->base.callback(&ctx->base, ctx->base.callback_data);
+ 
+ 	return 1;
+ }
+ 
+ static int handle_ir_packet_per_buffer(struct context *context,
++				       struct descriptor_buffer *desc,
+ 				       struct descriptor *d,
+ 				       struct descriptor *last)
+ {
+ 	struct iso_context *ctx =
+ 		container_of(context, struct iso_context, context);
+ 	struct descriptor *pd;
+-	__le32 *ir_header;
+-	void *p;
+ 
+ 	for (pd = d; pd <= last; pd++) {
+ 		if (pd->transfer_status)
+@@ -1832,22 +1878,14 @@ static int handle_ir_packet_per_buffer(struct context *context,
+ 		/* Descriptor(s) not done yet, stop iteration */
+ 		return 0;
+ 
+-	p = last + 1;
+-	copy_iso_headers(ctx, p);
+-
+-	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS) {
+-		ir_header = (__le32 *) p;
+-		ctx->base.callback(&ctx->base,
+-				   le32_to_cpu(ir_header[0]) & 0xffff,
+-				   ctx->header_length, ctx->header,
+-				   ctx->base.callback_data);
+-		ctx->header_length = 0;
+-	}
++	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS)
++		ctx->base.callback(&ctx->base, ctx->base.callback_data);
+ 
+ 	return 1;
+ }
+ 
+ static int handle_it_packet(struct context *context,
++			    struct descriptor_buffer *desc,
+ 			    struct descriptor *d,
+ 			    struct descriptor *last)
+ {
+@@ -1859,8 +1897,7 @@ static int handle_it_packet(struct context *context,
+ 		return 0;
+ 
+ 	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS)
+-		ctx->base.callback(&ctx->base, le16_to_cpu(last->res_count),
+-				   0, NULL, ctx->base.callback_data);
++		ctx->base.callback(&ctx->base, ctx->base.callback_data);
+ 
+ 	return 1;
+ }
+@@ -1904,19 +1941,13 @@ ohci_allocate_iso_context(struct fw_card *card, int type, size_t header_size)
+ 
+ 	ctx = &list[index];
+ 	memset(ctx, 0, sizeof(*ctx));
+-	ctx->header_length = 0;
+-	ctx->header = (void *) __get_free_page(GFP_KERNEL);
+-	if (ctx->header == NULL)
+-		goto out;
+ 
+ 	retval = context_init(&ctx->context, ohci, regs, callback);
+ 	if (retval < 0)
+-		goto out_with_header;
++		goto out;
+ 
+ 	return &ctx->base;
+ 
+- out_with_header:
+-	free_page((unsigned long)ctx->header);
+  out:
+ 	spin_lock_irqsave(&ohci->lock, flags);
+ 	*mask |= 1 << index;
+@@ -1991,7 +2022,6 @@ static void ohci_free_iso_context(struct fw_iso_context *base)
+ 
+ 	ohci_stop_iso(base);
+ 	context_release(&ctx->context);
+-	free_page((unsigned long)ctx->header);
+ 
+ 	spin_lock_irqsave(&ohci->lock, flags);
+ 
+@@ -2207,8 +2237,11 @@ ohci_queue_iso_receive_packet_per_buffer(struct fw_iso_context *base,
+ 	packet_count = p->header_length / ctx->base.header_size;
+ 	header_size  = max(ctx->base.header_size, (size_t)8);
+ 
+-	/* Get header size in number of descriptors. */
+-	header_z = DIV_ROUND_UP(header_size, sizeof(*d));
++	/*
++	 * Get header size in number of descriptors.  We also need room
++	 * to save the payload offset for later processing.
++	 */
++	header_z = DIV_ROUND_UP(header_size + 4, sizeof(*d));
+ 	page     = payload >> PAGE_SHIFT;
+ 	offset   = payload & ~PAGE_MASK;
+ 	payload_per_buffer = p->payload_length / packet_count;
+@@ -2221,6 +2254,9 @@ ohci_queue_iso_receive_packet_per_buffer(struct fw_iso_context *base,
+ 		if (d == NULL)
+ 			return -ENOMEM;
+ 
++		/* Save the payload offset for later processing */
++		*(u32 *)(d + z) = (page << PAGE_SHIFT) + offset;
++
+ 		d->control      = cpu_to_le16(DESCRIPTOR_STATUS |
+ 					      DESCRIPTOR_INPUT_MORE);
+ 		if (p->skip && i == 0)
+@@ -2228,7 +2264,12 @@ ohci_queue_iso_receive_packet_per_buffer(struct fw_iso_context *base,
+ 		d->req_count    = cpu_to_le16(header_size);
+ 		d->res_count    = d->req_count;
+ 		d->transfer_status = 0;
+-		d->data_address = cpu_to_le32(d_bus + (z * sizeof(*d)));
++
++		/*
++		 * Header data follows the descriptor contents and the saved
++		 * payload offset.
++		 */
++		d->data_address = cpu_to_le32(d_bus + 4 + (z * sizeof(*d)));
+ 
+ 		rest = payload_per_buffer;
+ 		for (j = 1; j < z; j++) {
+@@ -2289,6 +2330,121 @@ ohci_queue_iso(struct fw_iso_context *base,
+ 	return retval;
+ }
+ 
++static int
++dequeue_it(struct iso_context *ctx, struct descriptor *d,
++		struct descriptor *last, u32 *cycle)
++{
++	if (last->transfer_status == 0) {
++		/* This descriptor isn't done yet, stop iteration. */
++		fw_notify("t unfilled descriptor on dequeue -- bad\n");
++		return -1;
++	}
++
++	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS) {
++		*cycle = le16_to_cpu(last->res_count);
++		return 0;
++	}
++
++	return 1;
 +}
 +
 +static int
 +dequeue_ir_packet_per_buffer(struct iso_context *ctx,
-+		struct descriptor *d, struct descriptor *last, u32 *cycle,
-+		struct descriptor_marker *head)
++		struct descriptor *d, struct descriptor *last, u32 *cycle)
 +{
 +	struct descriptor *pd;
-+	void *p = last + 1;
++	void *p;
 +
-+	/* Consolidate payloads to emulate dual-buffer */
-+	int payload = *(u32 *) p;
-+	for (pd = d + 1; pd <= last && !head->finished; pd++) {
-+		int page   = payload >> PAGE_SHIFT;
-+		int offset = payload & ~PAGE_MASK;
-+		void *out  = page_address(head->pages[page]) + offset;
-+		size_t length = le16_to_cpu(pd->req_count);
-+		while (length && !head->finished) {
-+			int size = min(length, head->len);
-+			if (out != head->buf)
-+				memmove(out, head->buf, size);
-+			length -= size;
-+			out += size;
-+			payload += size;
-+			if (incr_descriptor_marker(head, size) < 0)
-+				return -1;
++	for (pd = d; pd <= last; pd++) {
++		if (pd->transfer_status)
++			break;
++	}
++	if (pd > last) {
++		/* Descriptor(s) not done yet, stop iteration */
++		fw_notify("pp unfilled descriptor on dequeue -- bad\n");
++		return -1;
++	}
++
++	p = last + 1;
++	p += 4;
++	copy_iso_headers(ctx, p);
++
++	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS) {
++		*cycle = le32_to_cpu(*(__le32 *) p) & 0xffff;
++		return 0;
++	}
++
++	return 1;
++}
++
++static int
++dequeue_ir_dualbuffer(struct iso_context *ctx, struct descriptor *d,
++		struct descriptor *last, u32 *cycle)
++{
++	struct db_descriptor *db = (struct db_descriptor *) d;
++	size_t header_length;
++	void *p, *end;
++
++	if (db->first_res_count != 0 && db->second_res_count != 0) {
++		fw_notify("db unfilled descriptor on dequeue -- bad\n");
++		return -1;
++	}
++
++	header_length = le16_to_cpu(db->first_req_count) -
++		le16_to_cpu(db->first_res_count);
++
++	p = db + 1;
++	end = p + header_length;
++	while (p < end) {
++		copy_iso_headers(ctx, p);
++		p += max(ctx->base.header_size, (size_t)8);
++	}
++
++	if (le16_to_cpu(db->control) & DESCRIPTOR_IRQ_ALWAYS) {
++		*cycle = le32_to_cpu(*(__le32 *) (db + 1)) & 0xffff;
++		return 0;
++	}
++
++	return 1;
++}
++
++static int
++ohci_dequeue_iso(struct fw_iso_context *base, struct fw_iso_buffer *buffer,
++		 u32 *cycle, char __user *header, size_t header_length)
++{
++	struct iso_context *ctx = container_of(base, struct iso_context, base);
++	struct descriptor *d, *last;
++	struct descriptor_buffer *desc;
++	int res;
++
++	ctx->header = header;
++	ctx->header_length = 0;
++	ctx->max_header_length = header_length;
++
++	desc = list_first_entry(&ctx->context.buffer_list,
++			struct descriptor_buffer, list);
++	last = ctx->context.last_dequeued;
++	while ((d = next_descriptor(&last, &desc))) {
++		if (base->type == FW_ISO_CONTEXT_TRANSMIT)
++			res = dequeue_it(ctx, d, last, cycle);
++		else if (ctx->context.ohci->use_dualbuffer)
++			res = dequeue_ir_dualbuffer(ctx, d, last, cycle);
++		else
++			res = dequeue_ir_packet_per_buffer(ctx, d, last, cycle);
++
++		if (res < 0)
++			return -1;
++
++		if (res == 0) {
++			ctx->context.last_dequeued = last;
++			context_advance_to_buffer(&ctx->context, desc);
++			return ctx->header_length;
 +		}
 +	}
- 
--	p = last + 1;
- 	p += 4;
- 	copy_iso_headers(ctx, p);
- 
-@@ -2416,6 +2486,7 @@ ohci_dequeue_iso(struct fw_iso_context *base, struct fw_iso_buffer *buffer,
- 	struct descriptor *d, *last;
- 	struct descriptor_buffer *desc;
- 	int res;
-+	struct descriptor_marker head;
- 
- 	ctx->header = header;
- 	ctx->header_length = 0;
-@@ -2424,13 +2495,33 @@ ohci_dequeue_iso(struct fw_iso_context *base, struct fw_iso_buffer *buffer,
- 	desc = list_first_entry(&ctx->context.buffer_list,
- 			struct descriptor_buffer, list);
- 	last = ctx->context.last_dequeued;
++	fw_notify("dequeue reached end of program -- bad\n");
++	return -1;
++}
 +
-+	if (base->type == FW_ISO_CONTEXT_RECEIVE &&
-+			!ctx->context.ohci->use_dualbuffer) {
-+		/*
-+		 * Initialize the head marker when consolidating
-+		 * packet-per-buffer buffers to emulate dual-buffer.  The
-+		 * last descriptor is modified so that next_descriptor_marker
-+		 * does the right thing.
-+		 */
-+		last->transfer_status = 1;
-+		last->control = 0;
-+		head.finished = 0;
-+		head.pd = head.last = last;
-+		head.desc = desc;
-+		head.pages = buffer->pages;
-+		if (next_descriptor_marker(&head) < 0)
-+			return -1;
-+	}
-+
- 	while ((d = next_descriptor(&last, &desc))) {
- 		if (base->type == FW_ISO_CONTEXT_TRANSMIT)
- 			res = dequeue_it(ctx, d, last, cycle);
- 		else if (ctx->context.ohci->use_dualbuffer)
- 			res = dequeue_ir_dualbuffer(ctx, d, last, cycle);
- 		else
--			res = dequeue_ir_packet_per_buffer(ctx, d, last, cycle);
-+			res = dequeue_ir_packet_per_buffer(ctx, d, last,
-+					cycle, &head);
+ static const struct fw_card_driver ohci_driver = {
+ 	.enable			= ohci_enable,
+ 	.update_phy_reg		= ohci_update_phy_reg,
+@@ -2302,6 +2458,7 @@ static const struct fw_card_driver ohci_driver = {
+ 	.allocate_iso_context	= ohci_allocate_iso_context,
+ 	.free_iso_context	= ohci_free_iso_context,
+ 	.queue_iso		= ohci_queue_iso,
++	.dequeue_iso		= ohci_dequeue_iso,
+ 	.start_iso		= ohci_start_iso,
+ 	.stop_iso		= ohci_stop_iso,
+ };
+diff --git a/drivers/firewire/fw-transaction.h b/drivers/firewire/fw-transaction.h
+index 2f354c4..28f2e18 100644
+--- a/drivers/firewire/fw-transaction.h
++++ b/drivers/firewire/fw-transaction.h
+@@ -316,9 +316,6 @@ struct fw_iso_packet {
+ struct fw_iso_context;
  
- 		if (res < 0)
- 			return -1;
+ typedef void (*fw_iso_callback_t)(struct fw_iso_context *context,
+-				  u32 cycle,
+-				  size_t header_length,
+-				  void *header,
+ 				  void *data);
+ 
+ /*
+@@ -370,6 +367,11 @@ fw_iso_context_queue(struct fw_iso_context *ctx,
+ 		     unsigned long payload);
+ 
+ int
++fw_iso_context_dequeue(struct fw_iso_context *ctx,
++		       struct fw_iso_buffer *buffer,
++		       u32 *cycle, char __user *header, size_t header_length);
++
++int
+ fw_iso_context_start(struct fw_iso_context *ctx,
+ 		     int cycle, int sync, int tags);
+ 
+@@ -427,6 +429,12 @@ struct fw_card_driver {
+ 			 struct fw_iso_buffer *buffer,
+ 			 unsigned long payload);
+ 
++	int (*dequeue_iso)(struct fw_iso_context *ctx,
++			   struct fw_iso_buffer *buffer,
++			   u32 *cycle,
++			   char __user *header,
++			   size_t header_length);
++
+ 	int (*stop_iso)(struct fw_iso_context *ctx);
+ };
+ 
 -- 
 1.5.5.1
 
