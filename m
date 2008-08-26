@@ -1,25 +1,52 @@
-Date: Tue, 26 Aug 2008 19:54:40 -0400
-From: Kyle Spaans <kspaans@localhost>
-Subject: Re: [PATCH 3/3] firewire: Consolidate packet-per-buffer payloads
-Message-ID: <20080826235440.GA24845@student.math>
-References: <1219726887.9741.32.camel@pisces.mit.edu>
-	<1219727449.9741.42.camel@pisces.mit.edu>
-	<48B4811F.7010105@s5r6.in-berlin.de>
-	<1219792366.8337.4.camel@dmoore.corp.google.com>
-Mime-Version: 1.0
-In-Reply-To: <1219792366.8337.4.camel@dmoore.corp.google.com>
-Content-Type: text/plain; charset=us-ascii
+Date: Wed, 27 Aug 2008 01:24:25 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: inherit ud vendor_id from node vendor_id
+Message-ID: <tkrat.b3ef43a3c7bd4a37@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-With regards to testing, I've got an older Abit NF7-S based nForce 2 system,
-a 6-6 pin firewire cable, and an Apple G4 Powerbook. I don't have any other
-kinds of firewire devices. Would I still be able to test those patches?
+While Module_Vendor_ID in the configuration ROM's root directory is
+mandatory, there often aren't vendor IDs in unit directories.  This
+affects the new firedtv driver which is meant to be auto-loaded and
+matched only for vendor-specific devices.
 
-Oh, wait, or are those patches for the newer driver stack? In which case I
-guess I would have to get firewire working first. :P
+We now always copy ne->vendor_id into ud->vendor_id before we scan a
+unit directory (and fill in a possibly present vendor ID from there).
+This way, the root directory's vendor ID is used as fallback in the
+"uevent" environment for modprobe'ing per module alias when a node was
+plugged in, and in the driver match routine when protocol drivers are
+bound to aunit directories.  It will however not be used as sysfs
+attribute of a unit directory device.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/nodemgr.c |    3 +++
+ 1 file changed, 3 insertions(+)
+
+Index: linux/drivers/ieee1394/nodemgr.c
+===================================================================
+--- linux.orig/drivers/ieee1394/nodemgr.c
++++ linux/drivers/ieee1394/nodemgr.c
+@@ -1010,6 +1010,9 @@ static struct unit_directory *nodemgr_pr
+ 	ud->ud_kv = ud_kv;
+ 	ud->id = (*id)++;
+ 
++	/* inherit vendor_id from root directory if none exists in unit dir */
++	ud->vendor_id = ne->vendor_id;
++
+ 	csr1212_for_each_dir_entry(ne->csr, kv, ud_kv, dentry) {
+ 		switch (kv->key.id) {
+ 		case CSR1212_KV_ID_VENDOR:
+
+-- 
+Stefan Richter
+-=====-==--- =--- ==-==
+http://arcgraph.de/sr/
+
 
 
 
