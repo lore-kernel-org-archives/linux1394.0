@@ -1,11 +1,10 @@
-Date: Fri, 12 Sep 2008 18:43:48 +0200 (CEST)
+Date: Fri, 12 Sep 2008 18:20:16 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: fix ioctl() return code
-In-Reply-To: <tkrat.b90869c975033ad1@s5r6.in-berlin.de>
-Message-ID: <tkrat.493afb74a83d8130@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fix ioctl() return code
+In-Reply-To: <tkrat.e45a7e204a9613e5@s5r6.in-berlin.de>
+Message-ID: <tkrat.b90869c975033ad1@s5r6.in-berlin.de>
 References: <tkrat.c72b18329e529788@s5r6.in-berlin.de>
 	<tkrat.e45a7e204a9613e5@s5r6.in-berlin.de>
-	<tkrat.b90869c975033ad1@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -14,15 +13,28 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> Reported by Jay Fenlason:  ioctl() did not return as intended
->   - the data size sent by ioctl_send_request,
+Reported by Jay Fenlason:  ioctl() did not return as intended
+  - the data size sent by ioctl_send_request,
+  - the number of datagrams enqueued by ioctl_queue_iso.
 
-It's actually the size of data read from userspace into the kernel, not
-the size of data sent over the wire, and thus a rather meaningless
-number.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-cdev.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
->   - the number of datagrams enqueued by ioctl_queue_iso.
+Index: linux/drivers/firewire/fw-cdev.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-cdev.c
++++ linux/drivers/firewire/fw-cdev.c
+@@ -913,7 +913,7 @@ dispatch_ioctl(struct client *client, un
+ 			return -EFAULT;
+ 	}
+ 
+-	return 0;
++	return retval;
+ }
+ 
+ static long
 
 -- 
 Stefan Richter
