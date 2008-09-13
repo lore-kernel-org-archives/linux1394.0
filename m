@@ -1,36 +1,33 @@
-Message-ID: <48CB9720.50802@s5r6.in-berlin.de>
-Date: Sat, 13 Sep 2008 12:34:08 +0200
+Message-ID: <48CB8730.3080404@s5r6.in-berlin.de>
+Date: Sat, 13 Sep 2008 11:26:08 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [RFC patch 3/3] ieee1394: raw1394: make write() thread-safe
-References: <tkrat.0df9cff587ba5fed@s5r6.in-berlin.de>
-	<tkrat.39c930f50f011685@s5r6.in-berlin.de>
-	<tkrat.96c860da86743cd5@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.96c860da86743cd5@s5r6.in-berlin.de>
+Subject: Re: [PATCH 3/3] firewire: Consolidate packet-per-buffer payloads
+References: <1219726887.9741.32.camel@pisces.mit.edu>
+	<48CB7A60.3080506@s5r6.in-berlin.de>
+In-Reply-To: <48CB7A60.3080506@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: David Moore <dcm@MIT.EDU>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote on 2008-08-16:
-> Application programs should use a libraw1394 handle only in a single
-> thread.  The raw1394 driver was apparently relying on this, because it
-> did nothing to protect its fi->state variable from corruption due to
-> concurrent accesses.
+I wrote:
+> I now tested this patch with dvgrab 3.1 + libiec61883 v1.1.0 + 
+> libraw1394 v2.0.0 + miniDV camcorder + OHCI 1.0 Agere FW323 on x86-64 as 
+> well.  Alas dvgrab immediately fails with segmentation fault.  The 
+> kernel log contains:
+> dvgrab[12720] general protection ip:7f69469f0af7 sp:41c14e90 error:0 in 
+> libiec61883.so.0.1.0[7f69469e9000+c000]
 > 
-> We now serialize the fi->state accesses.  This affects the write() path.
-> We re-use the state_mutex which was introduced to protect fi->iso_state
-> accesses in the ioctl() path.  These paths and accesses are independent
-> of each other, hence separate mutexes could be used.  But I don't see
-> much benefit in that.
+> Coriander continues to work with the same controller and Unibrain Fire-i.
 
-Since there was no (negative) comment, I now committed this and the 
-other two raw1394 patches "replace BKL by local mutex, make ioctl() and 
-mmap() thread-safe" and "narrow down the state_mutex protected region" 
-to linux1394-2.6.git, as candidates for 2.6.28(-rc1).
+Same on x86-32:
+   - dvgrab keeps working through OHCI 1.1 VIA VT6307
+   - dvgtab segfaults with OHCI 1.0 NEC controller
 
-Also queued up:  The unrelated nodemgr patch "survive a few seconds 
-connection loss" from 2008-08-19.
+dvgrab[13466]: segfault at b0936a4c ip b7c62e7c sp b089412c error 6 in 
+libc-2.6.1.so[b7bf7000+123000]
 -- 
 Stefan Richter
 -=====-==--- =--= -==-=
