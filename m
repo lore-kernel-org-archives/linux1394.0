@@ -1,56 +1,50 @@
-Message-ID: <48D7C7C6.2040406@s5r6.in-berlin.de>
-Date: Mon, 22 Sep 2008 18:28:54 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [patch] SEND_BROADCAST_REQUEST
-References: <20080910153216.GB6358@redhat.com>
-	<48D7C29C.4010308@s5r6.in-berlin.de>
-In-Reply-To: <48D7C29C.4010308@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Subject: Re: [PATCH 3/3] firewire: Consolidate packet-per-buffer payloads
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <48D113A6.3060908@s5r6.in-berlin.de>
+References: <1219726887.9741.32.camel@pisces.mit.edu>
+	<48CB7A60.3080506@s5r6.in-berlin.de>
+	<1221325864.3323.3.camel@pisces.mit.edu>
+	<tkrat.2eedbb9259a61414@s5r6.in-berlin.de>
+	<tkrat.aa8558dbdb641280@s5r6.in-berlin.de>
+	<1221348310.3323.20.camel@pisces.mit.edu>
+	<48CCCDEB.2080405@s5r6.in-berlin.de>
+	<1221451728.3323.50.camel@pisces.mit.edu>
+	<48CF6C19.2030304@s5r6.in-berlin.de>
+	<20080917122339.2755.qmail@stuge.se>
+	<48D10A3E.80506@s5r6.in-berlin.de> <48D113A6.3060908@s5r6.in-berlin.de>
+Date: Wed, 17 Sep 2008 07:33:39 -0700
+Message-Id: <1221662019.26439.2.camel@pisces.mit.edu>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Did you test that fw-ohci's handle_at_packet() catches an ACK_COMPLETE 
-> event when the request hit the wire and that fw-transaction.c and 
-> fw-cdev.c properly complete the transaction?  (There is no response 
-> received event in a broadcast transaction, of course.)  If yes, I would 
-> commit this
->   - without FW_CDEV_VERSION increment,
->   - with S100 speed limit and 512 bytes payload limit
-> if you don't mind.
+On Wed, 2008-09-17 at 16:26 +0200, Stefan Richter wrote:
 
-PS:
-And I would add the following changelog:
+> It is impossible to emulate dual-buffer mode by buffer-fill mode if the 
+> packet size is unknown or variable.
+> 
+> So, if the packet size is unknown or variable, OHCI 1.0 controllers can 
+> do only *one* of the two:
+>    - set headers aside,
+>    - concatenate packets,
+> but not both.
+> 
 
-     firewire: add SEND_BROADCAST_REQUEST ioctl
+Yes, that's right.
 
-     Adds an ioctl to the cdev ABI for broadcast transactions (write
-     requests to the broadcast node).  These are for example convenient
-     to control several IIDC cameras on a bus at once.
+So in the case of DV, where packets are always 488 bytes (right?),
+either packet-per-buffer or dual-buffer can provide the same performance
+and features.
 
-     This implementation sends the broadcast request only to a single
-     FireWire bus (not to all buses if the host is connected to several
-     buses, i.e. has several FireWire cards).  The card is the one which
-     backs the respective character device file.
+It's only when packet sizes cannot be predicted in advance for each
+packet where dual-buffer might have an advantage over packet-per-buffer.
+Is there any protocol where packet sizes cannot be predicted in advance?
 
-     A broadcast transaction has of course device security implications:
-     The request is received by all nodes on the bus regardless to which
-     character device it was injected to, and hence regardless of
-     possibly different permissions of character device files.  But it is
-     believed that the most severe effect is a temporary blocking of IO,
-     something which can already be achieved by other ioctls.
+-David
 
-PPS:
-I presume fw-ohci sends broadcast requests only to remote nodes, i.e. 
-the local node won't see it.  Right?  And should we leave it so, or is 
-it desirable that also the local node receives this request?
--- 
-Stefan Richter
--=====-==--- =--= =-==-
-http://arcgraph.de/sr/
 
 
 
