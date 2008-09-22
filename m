@@ -1,33 +1,37 @@
-Message-ID: <48D8096F.9000309@s5r6.in-berlin.de>
-Date: Mon, 22 Sep 2008 23:09:03 +0200
+Message-ID: <48D7F5BA.301@s5r6.in-berlin.de>
+Date: Mon, 22 Sep 2008 21:44:58 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [patch] v3: add support for ISO resource management
 References: <20080909205955.GB3954@redhat.com>
-	<48D7F28A.1000600@s5r6.in-berlin.de>
-In-Reply-To: <48D7F28A.1000600@s5r6.in-berlin.de>
+In-Reply-To: <20080909205955.GB3954@redhat.com>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> Jay Fenlason wrote on 2008-09-09:
->> @@ -990,16 +1224,23 @@ static int fw_device_op_release(struct i
-...
->> +    list_for_each_entry_safe(rr, next_rr, &client->iso_resource_list,
->> +                 iso_resource_list) {
->> +        free_iso_resource(rr);
->> +        wait_for_completion(&client->deallocation_done);
->> +    }
-> 
-> I'm afraid this won't work as you intended.  wait_for_completion will 
-> only wait for the first iso resource release.  It won't wait anymore for 
-> any subsequent releases.
+Jay Fenlason wrote:
+> +int
+> +fw_allocate_resource(struct fw_iso_resource *r,
+> +		     void (*callback)(struct fw_iso_resource *, int))
 
-Could perhaps be a waitqueue, waiting for list_empty after the list 
-iteration.
+fw_iso_allocate_resource() or something like that would be a more 
+consistent name for a function in fw-iso.c.
+
+> +EXPORT_SYMBOL(fw_allocate_resource);
+
+Unused symbol.  Remove this export.
+
+> +int
+> +fw_free_resource(struct fw_iso_resource *r,
+> +		 void (*callback)(struct fw_iso_resource *, int))
+
+fw_iso_free_resource() perhaps.
+
+> +EXPORT_SYMBOL(fw_free_resource);
+
+Unused symbol.
 -- 
 Stefan Richter
 -=====-==--- =--= =-==-
