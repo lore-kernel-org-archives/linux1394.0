@@ -1,39 +1,43 @@
-Subject: Re: preparation for mainline updates after 2.6.27
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <48DA8DD5.7000106@s5r6.in-berlin.de>
-References: <48DA8DD5.7000106@s5r6.in-berlin.de>
-Date: Wed, 24 Sep 2008 12:19:07 -0700
-Message-Id: <1222283947.5872.24.camel@dcm.evryx.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <48DA8DD5.7000106@s5r6.in-berlin.de>
+Date: Wed, 24 Sep 2008 20:58:29 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: preparation for mainline updates after 2.6.27
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: David Moore <dcm@MIT.EDU>, Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, 2008-09-24 at 20:58 +0200, Stefan Richter wrote:
-> David, Jay,
-> 
-> how is the state of affairs?  Would it make sense to prepare
->    - exposure of OHCI timestamps,
->    - iso resource alloc/realloc/dealloc ioctls,
->    - broadcast request ioctl,
->    - ABI version increment to 2 (necessary because of the timestamps)
-> for the post 2.6.27/ pre 2.6.28-rc1 mainline merge window?  Or are there 
-> more issues open, like the recently discussed payload compaction 
-> trouble, which should be addressed in the ABI preferably before a 
-> version bump?
+David, Jay,
 
-I am happy with the above list of features going into 2.6.28pre along
-with a version bump.  We can bump the version again if we do something
-about the compaction (it may take a while).
+how is the state of affairs?  Would it make sense to prepare
+   - exposure of OHCI timestamps,
+   - iso resource alloc/realloc/dealloc ioctls,
+   - broadcast request ioctl,
+   - ABI version increment to 2 (necessary because of the timestamps)
+for the post 2.6.27/ pre 2.6.28-rc1 mainline merge window?  Or are there 
+more issues open, like the recently discussed payload compaction 
+trouble, which should be addressed in the ABI preferably before a 
+version bump?
 
-Kristian, are you out there?  We should talk about the compaction issue
-and decide whether dual-buffer is useful to stay or not (or relegated to
-a non-default option).
+(If the package is OK, will we be able to do it in time?  I would like 
+to lend a hand as much as possible, but I've got virtually no spare time 
+at the moment and still also want to get the firedtv DVB driver 
+merge-ready before 2.6.28-rc1.)
 
--David
+How about the allocation and deallocatoin of multiple IR/IT contexts per 
+file opener?  The later this feature is implemented, the less 
+interesting it becomes.  Jay, if you could send what you got at the 
+moment still during this week (to the list or to me), I would try to set 
+a few hours for this and your other patches aside at this weekend or 
+early next week.
 
+Thanks,
+-- 
+Stefan Richter
+-=====-==--- =--= ==---
+http://arcgraph.de/sr/
 
 
 
