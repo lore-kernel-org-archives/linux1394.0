@@ -1,116 +1,39 @@
-Date: Fri, 26 Sep 2008 16:35:45 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [Patch] fix two resource allocation bugs in fw-cdev.c
-Message-ID: <20080926203545.GD3935@redhat.com>
+Subject: Re: preparation for mainline updates after 2.6.27
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <48DA8DD5.7000106@s5r6.in-berlin.de>
+References: <48DA8DD5.7000106@s5r6.in-berlin.de>
+Date: Wed, 24 Sep 2008 12:19:07 -0700
+Message-Id: <1222283947.5872.24.camel@dcm.evryx.com>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Bug #1: the resource_handle used to number resources will eventually
-wrap, potentially resulting in two resources having the same handle.
-This will lead to a system crash when the wrong resource is freed.
+On Wed, 2008-09-24 at 20:58 +0200, Stefan Richter wrote:
+> David, Jay,
+> 
+> how is the state of affairs?  Would it make sense to prepare
+>    - exposure of OHCI timestamps,
+>    - iso resource alloc/realloc/dealloc ioctls,
+>    - broadcast request ioctl,
+>    - ABI version increment to 2 (necessary because of the timestamps)
+> for the post 2.6.27/ pre 2.6.28-rc1 mainline merge window?  Or are there 
+> more issues open, like the recently discussed payload compaction 
+> trouble, which should be addressed in the ABI preferably before a 
+> version bump?
 
-A better fix for this bug would be to use the idr functions rather
-than keeping a linked list of resources.  I will include that in a
-future patch.
+I am happy with the above list of features going into 2.6.28pre along
+with a version bump.  We can bump the version again if we do something
+about the compaction (it may take a while).
 
-Bug #2: the release_client_resource() function does not check the type
-of the resource it is being asked to free.  Because the handle numbers
-can come directly from userspace, a malicious or buggy program may
-free resources that it shouldn't, possibly causing a program crash.
+Kristian, are you out there?  We should talk about the compaction issue
+and decide whether dual-buffer is useful to stay or not (or relegated to
+a non-default option).
 
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+-David
 
---
-
- fw-cdev.c |   32 +++++++++++++++++++++++++-------
- 1 file changed, 25 insertions(+), 7 deletions(-)
-
-diff -rup linux-2.6.26.noarch/drivers/firewire/fw-cdev.c linux-2.6.26.firewire/drivers/firewire/fw-cdev.c
---- linux-2.6.26.noarch/drivers/firewire/fw-cdev.c	2008-09-22 14:56:02.000000000 -0400
-+++ linux-2.6.26.firewire/drivers/firewire/fw-cdev.c	2008-09-25 16:13:00.000000000 -0400
-@@ -77,7 +77,6 @@ struct client {
- 	u32 version;
- 	struct fw_device *device;
- 	spinlock_t lock;
--	u32 resource_handle;
- 	struct list_head resource_list;
- 	struct list_head event_list;
- 	wait_queue_head_t wait;
-@@ -321,13 +320,32 @@ add_client_resource(struct client *clien
- 	unsigned long flags;
- 
- 	spin_lock_irqsave(&client->lock, flags);
--	list_add_tail(&resource->link, &client->resource_list);
--	resource->handle = client->resource_handle++;
-+	if (list_empty(&client->resource_list)
-+	    || list_first_entry(&client->resource_list,
-+				struct client_resource,
-+				link)->handle > 0) {
-+		resource->handle = 0;
-+		list_add(&resource->link, &client->resource_list);
-+	} else {
-+		struct client_resource *c_tmp, *c_tmp2;
-+
-+		c_tmp2 = NULL;
-+		list_for_each_entry(c_tmp, &client->resource_list,
-+				    link) {
-+			if (c_tmp2 && c_tmp->handle != c_tmp2->handle+1)
-+				break;
-+			c_tmp2 = c_tmp;
-+		}
-+		BUG_ON(c_tmp2 == NULL);
-+		resource->handle = c_tmp2->handle+1;
-+		list_add(&resource->link, &c_tmp2->link);
-+	}
- 	spin_unlock_irqrestore(&client->lock, flags);
- }
- 
- static int
- release_client_resource(struct client *client, u32 handle,
-+			void (*func)(struct client *client, struct client_resource *r),
- 			struct client_resource **resource)
- {
- 	struct client_resource *r;
-@@ -335,7 +353,7 @@ release_client_resource(struct client *c
- 
- 	spin_lock_irqsave(&client->lock, flags);
- 	list_for_each_entry(r, &client->resource_list, link) {
--		if (r->handle == handle) {
-+		if (r->handle == handle && r->release == func) {
- 			list_del(&r->link);
- 			break;
- 		}
-@@ -555,7 +573,7 @@ static int ioctl_deallocate(struct clien
- {
- 	struct fw_cdev_deallocate *request = buffer;
- 
--	return release_client_resource(client, request->handle, NULL);
-+	return release_client_resource(client, request->handle, release_address_handler, NULL);
- }
- 
- static int ioctl_send_response(struct client *client, void *buffer)
-@@ -564,7 +582,7 @@ static int ioctl_send_response(struct cl
- 	struct client_resource *resource;
- 	struct request *r;
- 
--	if (release_client_resource(client, request->handle, &resource) < 0)
-+	if (release_client_resource(client, request->handle, release_request, &resource) < 0)
- 		return -EINVAL;
- 	r = container_of(resource, struct request, resource);
- 	if (request->length < r->length)
-@@ -646,7 +664,7 @@ static int ioctl_remove_descriptor(struc
- {
- 	struct fw_cdev_remove_descriptor *request = buffer;
- 
--	return release_client_resource(client, request->handle, NULL);
-+	return release_client_resource(client, request->handle, release_descriptor, NULL);
- }
- 
- static void
 
 
 
