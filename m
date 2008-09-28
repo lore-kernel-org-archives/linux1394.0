@@ -1,75 +1,54 @@
-Date: Mon, 29 Sep 2008 11:19:08 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: Re: [Patch] fix two resource allocation bugs in fw-cdev.c
-Message-ID: <20080929151908.GG3935@redhat.com>
-References: <20080926203545.GD3935@redhat.com> <48DD6809.408@s5r6.in-berlin.de>
-Mime-Version: 1.0
-In-Reply-To: <48DD6809.408@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <48E00F97.2060201@s5r6.in-berlin.de>
+Date: Mon, 29 Sep 2008 01:13:27 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: udev: bug in /lib/udev/path_id -- wrong assumptions about ieee1394
+	devices?
+References: <48E00B1D.9030204@s5r6.in-berlin.de>
+In-Reply-To: <48E00B1D.9030204@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: linux-hotplug@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Sat, Sep 27, 2008 at 12:54:01AM +0200, Stefan Richter wrote:
-> Jay Fenlason wrote:
-> >Bug #1: the resource_handle used to number resources will eventually
-> >wrap, potentially resulting in two resources having the same handle.
+I wrote:
+> the path_id script was apparently written with the assumption that the 
+> hierarchy of IEEE1394 device representation begins with fw-host devices 
+> and ends with children (node entry devices) or grandchildren (unit 
+> directory devices) of them.
 > 
-> OK.
-> 
-> >This will lead to a system crash when the wrong resource is freed.
-> 
-> I don't think so.  But if it would, the crashing code needed to be fixed 
-> too.
-
-It crashes.  To see the crash, replace
-
-resource->handle = client->resource_handle++;
-
-with something like
-
-resource->handle = client->resource_handle;
-client->resource_handle += 0x10000000;
-
-Which'll make the handle wrap after only 256 iterations.
-
-> >A better fix for this bug would be to use the idr functions rather
-> >than keeping a linked list of resources.  I will include that in a
-> >future patch.
-> >
-> >Bug #2: the release_client_resource() function does not check the type
-> >of the resource it is being asked to free.  Because the handle numbers
-> >can come directly from userspace, a malicious or buggy program may
-> >free resources that it shouldn't, possibly causing a program crash.
-> 
-> Causing itself to crash, yes.
-
-Yep.  When it shouldn't.
-
-> OK.  ("c_tmp" and "c_tmp2" could be called "next" and "prev" instead, 
-> and the BUG_ON is unnecessary.)
-
-Go ahead and rename them if you want.
-
-Of course the BUG_ON should be unneeded.  All BUG_ONs should be
-unneeded.  They're all just paranoia.  Once in a great while they're
-worthwhile paranoia.
-
+> If there are more levels of descendant devices than that, i.e. if there 
+> are children of unit directory devices, then path_id may get stuck with 
+> 100% CPU utilization.
 ...
+> I will work around this path_id bug by making the input devices children 
+> of the fw-host devices.
 
-> Although I suggested that check myself, I now think we don't need it. 
-> Also, it would get in the way if we want to use FW_CDEV_IOC_DEALLOCATE 
-> as a general-purpose deallocation ioctl.
+PS:
+I don't know if the hierarchy depth is really the cause of the bug.
+I only know that the workaround prevents the bug.
 
-But it isn't, it's the opposite of FW_CDEV_IOC_ALLOCATE, which is not
-a general-purpose allocation ioctl.  And all the other allocation
-IOCTLs already have their own special purpose deallocators, so I don't
-see a compelling reason to change the API now.  We're better off just
-fixing the code to work as documented.
+Example of a desired but unsafe path, without workaround:
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/input/input14
 
-			-- JF
+Example of a safe path, i.e. with workaround:
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/input/input21
+
+At the currently posted patchlevel (no "real" parent device provided to 
+the input subsystem), the path looks like this, which is safe too:
+/devices/virtual/input/input12
+
+At the same time, the following devices aren't a problem for path_id:
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/dvb/
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/dvb/dvb0.demux0/
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/dvb/dvb0.dvr0/
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/dvb/dvb0.frontend0/
+/sys/devices/pci0000:00/0000:00:1e.0/0000:03:03.0/fw-host0/0012870036002bd7/0012870036002bd7-0/dvb/dvb0.net0/
+-- 
+Stefan Richter
+-=====-==--- =--= ===-=
+http://arcgraph.de/sr/
 
 
 
