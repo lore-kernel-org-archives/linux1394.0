@@ -1,63 +1,105 @@
-Message-ID: <ac3eb2510810011038n5ba5ed54n3e525594897685ec@mail.gmail.com>
-Date: Wed, 1 Oct 2008 19:38:11 +0200
-From: "Kay Sievers" <kay.sievers@vrfy.org>
-Subject: Re: udev: bug in /lib/udev/path_id -- wrong assumptions about
-	ieee1394 devices?
-In-Reply-To: <48E00B1D.9030204@s5r6.in-berlin.de>
+Date: Tue, 30 Sep 2008 14:05:32 -0700
+From: Erik Hovland <erik@hovland.org>
+Subject: [patch] static analysis of libraw1394
+Message-ID: <20080930210532.GA13543@hovland.org>
 MIME-Version: 1.0
-References: <48E00B1D.9030204@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/mixed; boundary="MGYHOYXEY6WxJCY8"
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-On Mon, Sep 29, 2008 at 12:54 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> the path_id script was apparently written with the assumption that the
-> hierarchy of IEEE1394 device representation begins with fw-host devices and
-> ends with children (node entry devices) or grandchildren (unit directory
-> devices) of them.
->
-> If there are more levels of descendant devices than that, i.e. if there are
-> children of unit directory devices, then path_id may get stuck with 100% CPU
-> utilization.
->
-> This is not a problem with current mainline drivers.  But there is a new
-> driver to be added soon which adds input devices which would naturally be
-> children of unit directory devices.  (It's the firedtv driver for FireDTV
-> DVB devices which feature a remote control.  See
-> http://ieee1394.wiki.kernel.org/index.php/Out-of-tree_Kernel_Drivers and
-> http://user.in-berlin.de/~s5r6/linux1394/firedtv/.)
->
-> I will work around this path_id bug by making the input devices children of
-> the fw-host devices.  The drawback is that some useful information from the
-> unit directory device and node entry device (like model, vendor, and unique
-> ID) will be unavailable that way.
+--MGYHOYXEY6WxJCY8
+Content-Type: text/plain; charset=us-ascii
+Content-Disposition: inline
 
-Hmm, would be nice to avoid that, and have a proper sysfs hierarchy,
-otherwise we will end up with silly workarounds like we do today for
-that other huge storage subsystem with the strange sysfs layout of
-disconnected and duplicated nodes. :).
-I guess, we better don't make make such decisions because of a broken
-path_id. That script is a complete nightmare anyway. We should fix it
-instead of working around it in the kernel.
+I ran libraw1394 from the git repo through prevent. It turned up a few
+issues.
 
-> Strangely, path_id does not hang due to the dvb child and dvb/*
-> grandchildren of the node entry device.
->
-> (I tested with Gentoo's udev-124-r1.)
->
-> I hope that I won't need that workaround when I port firedtv from the
-> ieee1394 stack to the firewire stack.  The firewire stack does not have
-> fw-host devices (only node entry devices and unit directory devices, with
-> different names and attributes than in the ieee1394 stack), hence
-> path_id's ieee1394 heuristics will not be triggered if the firewire stack is
-> running.
+The patches to highlight (and fix) these issues are attached to
+this email as a bz2ip compress tarball. Let me know if you
+want them in another format or more explanation.
 
-Thanks,
-Kay
+Thanks
+
+E
+
+-- 
+Erik Hovland
+mail: erik@hovland.org
+web: http://hovland.org/
+PGP/GPG public key available on request
+
+--MGYHOYXEY6WxJCY8
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="libraw1394-audit.tar.bz2"
+Content-Transfer-Encoding: base64
+
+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
+/SJOoq/8XckU4UJARJVp5A==
+
+--MGYHOYXEY6WxJCY8--
+
 
 
 
