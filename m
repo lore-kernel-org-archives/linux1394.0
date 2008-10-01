@@ -1,7 +1,7 @@
-Date: Fri, 3 Oct 2008 11:19:09 -0400
+Date: Wed, 1 Oct 2008 18:13:20 -0400
 From: Jay Fenlason <fenlason@redhat.com>
-Subject: [patch] add a client_list_lock
-Message-ID: <20081003151904.GA5989@redhat.com>
+Subject: [patch] Add more documentation to firewire-cdev.h
+Message-ID: <20081001221320.GA13175@redhat.com>
 Mime-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -9,93 +9,34 @@ Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
+This is split out of the iso resource management patch at Stefan
+Richter's request.  And expanded, because while he and I can figure
+this out by reading fw-cdev.c, nobody else should have to.
 
- fw-cdev.c   |   13 ++++++-------
- fw-device.c |    1 +
- fw-device.h |    2 ++
- 3 files changed, 9 insertions(+), 7 deletions(-)
+ firewire-cdev.h |    9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
 
 --
-
-This adds a client_list_lock, which only protects the device's
-client_list, so that future versions of the driver can call code that
-takes the card->lock while holding the client_list_lock.  Adding this
-lock is much simpler than adding __ versions of all the functions that
-the future version may need.  The one ordering issue is to make sure
-code never takes the client_list_lock with card->lock held.  Since
-client_list_lock is only used in three places, that isn't hard.
-
 Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
-diff -upr linux-2.6.26.noarch/drivers/firewire/fw-cdev.c client-list-lock/drivers/firewire/fw-cdev.c
---- linux-2.6.26.noarch/drivers/firewire/fw-cdev.c	2008-09-22 14:56:02.000000000 -0400
-+++ client-list-lock/drivers/firewire/fw-cdev.c	2008-10-02 11:54:37.000000000 -0400
-@@ -132,9 +132,9 @@ static int fw_device_op_open(struct inod
- 
- 	file->private_data = client;
- 
--	spin_lock_irqsave(&device->card->lock, flags);
-+	spin_lock_irqsave(&device->client_list_lock, flags);
- 	list_add_tail(&client->link, &device->client_list);
--	spin_unlock_irqrestore(&device->card->lock, flags);
-+	spin_unlock_irqrestore(&device->client_list_lock, flags);
- 
- 	return 0;
- }
-@@ -226,16 +226,15 @@ static void
- for_each_client(struct fw_device *device,
- 		void (*callback)(struct client *client))
- {
--	struct fw_card *card = device->card;
- 	struct client *c;
- 	unsigned long flags;
- 
--	spin_lock_irqsave(&card->lock, flags);
-+	spin_lock_irqsave(&device->client_list_lock, flags);
- 
- 	list_for_each_entry(c, &device->client_list, link)
- 		callback(c);
- 
--	spin_unlock_irqrestore(&card->lock, flags);
-+	spin_unlock_irqrestore(&device->client_list_lock, flags);
- }
- 
- static void
-@@ -1009,9 +1008,9 @@ static int fw_device_op_release(struct i
- 	list_for_each_entry_safe(e, next_e, &client->event_list, link)
- 		kfree(e);
- 
--	spin_lock_irqsave(&client->device->card->lock, flags);
-+	spin_lock_irqsave(&client->device->client_list_lock, flags);
- 	list_del(&client->link);
--	spin_unlock_irqrestore(&client->device->card->lock, flags);
-+	spin_unlock_irqrestore(&client->device->client_list_lock, flags);
- 
- 	fw_device_put(client->device);
- 	kfree(client);
-diff -upr linux-2.6.26.noarch/drivers/firewire/fw-device.c client-list-lock/drivers/firewire/fw-device.c
---- linux-2.6.26.noarch/drivers/firewire/fw-device.c	2008-09-22 14:56:46.000000000 -0400
-+++ client-list-lock/drivers/firewire/fw-device.c	2008-10-02 11:55:52.000000000 -0400
-@@ -925,6 +925,7 @@ void fw_node_event(struct fw_card *card,
- 		device->node = fw_node_get(node);
- 		device->node_id = node->node_id;
- 		device->generation = card->generation;
-+		spin_lock_init(&device->client_list_lock);
- 		INIT_LIST_HEAD(&device->client_list);
- 
- 		/*
-diff -upr linux-2.6.26.noarch/drivers/firewire/fw-device.h client-list-lock/drivers/firewire/fw-device.h
---- linux-2.6.26.noarch/drivers/firewire/fw-device.h	2008-09-22 14:56:02.000000000 -0400
-+++ client-list-lock/drivers/firewire/fw-device.h	2008-10-02 11:57:37.000000000 -0400
-@@ -62,6 +62,8 @@ struct fw_device {
- 	bool cmc;
- 	struct fw_card *card;
- 	struct device device;
-+	/* to prevent deadlocks, never take this lock with card->lock held */
-+	spinlock_t client_list_lock;
- 	struct list_head client_list;
- 	u32 *config_rom;
- 	size_t config_rom_length;
+--- ../../kernel/devel/kernel-2.6.26/linux-2.6.26.noarch/include/linux/firewire-cdev.h	2008-07-13 17:51:29.000000000 -0400
++++ firewire-cdev.h	2008-10-01 18:08:12.000000000 -0400
+@@ -154,8 +154,13 @@ struct fw_cdev_event_iso_interrupt {
+  * @request:       Valid if @common.type == %FW_CDEV_EVENT_REQUEST
+  * @iso_interrupt: Valid if @common.type == %FW_CDEV_EVENT_ISO_INTERRUPT
+  *
+- * Convenience union for userspace use.  Events could be read(2) into a char
+- * buffer and then cast to this union for further processing.
++ * Convenience union for userspace use.  Events could be read(2) into an
++ * appropriately aligned char buffer and then cast to this union for further
++ * processing.  Note that for a request, response or iso_interrupt event,
++ * the data[] or header[] may make the size of the full event larger than
++ * sizeof(union fw_cdev_event).  Also note that if you attempt to read(2)
++ * an event into a buffer that is not large enough for it, the data that does
++ * not fit will be discarded so that the next read(2) will return a new event.
+  */
+ union fw_cdev_event {
+ 	struct fw_cdev_event_common common;
 
 
 
