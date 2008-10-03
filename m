@@ -1,45 +1,56 @@
-Date: Sun, 5 Oct 2008 10:27:58 +0200 (CEST)
+Message-ID: <48E6208D.1020301@s5r6.in-berlin.de>
+Date: Fri, 03 Oct 2008 15:39:25 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [patch] Add more documentation to firewire-cdev.h
-In-Reply-To: <20081001221320.GA13175@redhat.com>
-Message-ID: <tkrat.823a29db74345802@s5r6.in-berlin.de>
-References: <20081001221320.GA13175@redhat.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Bug 11690] New: ohci-1394 makes the kernel hang while booting
+References: <bug-11690-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-11690-4803@http.bugzilla.kernel.org/>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On  1 Oct, Jay Fenlason wrote:
-> --- ../../kernel/devel/kernel-2.6.26/linux-2.6.26.noarch/include/linux/firewire-cdev.h	2008-07-13 17:51:29.000000000 -0400
-> +++ firewire-cdev.h	2008-10-01 18:08:12.000000000 -0400
-> @@ -154,8 +154,13 @@ struct fw_cdev_event_iso_interrupt {
->   * @request:       Valid if @common.type == %FW_CDEV_EVENT_REQUEST
->   * @iso_interrupt: Valid if @common.type == %FW_CDEV_EVENT_ISO_INTERRUPT
->   *
-> - * Convenience union for userspace use.  Events could be read(2) into a char
-> - * buffer and then cast to this union for further processing.
-> + * Convenience union for userspace use.  Events could be read(2) into an
-> + * appropriately aligned char buffer and then cast to this union for further
-> + * processing.  Note that for a request, response or iso_interrupt event,
-> + * the data[] or header[] may make the size of the full event larger than
-> + * sizeof(union fw_cdev_event).  Also note that if you attempt to read(2)
-> + * an event into a buffer that is not large enough for it, the data that does
-> + * not fit will be discarded so that the next read(2) will return a new event.
->   */
->  union fw_cdev_event {
->  	struct fw_cdev_event_common common;
+For the list to know.
+
+bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=11690
 > 
+>            Summary: ohci-1394 makes the kernel hang while booting
+>            Product: Drivers
+>            Version: 2.5
+>      KernelVersion: 2.6.26.5
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: NEW
+>           Severity: blocking
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: r0rschach@lavabit.com
+>                 CC: r0rschach@lavabit.com
+> 
+> 
+> Latest known working kernel version: 2.6.24-19
+> Earliest known failing kernel version: 2.6.26.5
+> Distribution: Ubuntu Hardy Heron
+> Hardware Environment: Toshiba Satellite A100-773
+> 
+> Problem Description: I tried to compile the newest kernel. But the kernel hangs
+> while booting with the following message:
+> 
+> [       9.248281] ohci 1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[17]
+> MMIO=[f8a06000-f8a067ff] Max Packet=[2048] IR/IT contexts=[4/8]
+> 
+> 
+> In the kernel config just "OHCI-1394 controllers" and "OHCI HCD support" are
+> activated (as modules). The same configuration works with 2.6.24-19 kernel!
 
-Thanks.
-Committed to linux1394-2.6.git (branches cdev, for-next, master).
+
 -- 
 Stefan Richter
--=====-==--- =-=- --=-=
+-=====-==--- =-=- ---==
 http://arcgraph.de/sr/
-
 
 
 
