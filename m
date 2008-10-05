@@ -1,10 +1,9 @@
-Date: Sun, 5 Oct 2008 10:37:11 +0200 (CEST)
+Date: Sun, 5 Oct 2008 10:31:02 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [patch] firewire: convert client_list_lock to mutex
-In-Reply-To: <tkrat.d5ca2fa337486e23@s5r6.in-berlin.de>
-Message-ID: <tkrat.b4f417fda9eba62e@s5r6.in-berlin.de>
+Subject: Re: [patch] add a client_list_lock
+In-Reply-To: <20081003151904.GA5989@redhat.com>
+Message-ID: <tkrat.d5ca2fa337486e23@s5r6.in-berlin.de>
 References: <20081003151904.GA5989@redhat.com>
-	<tkrat.d5ca2fa337486e23@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -13,123 +12,154 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-So far it is only taken in non-atomic contexts.
+On  3 Oct, Jay Fenlason wrote:
+> 
+>  fw-cdev.c   |   13 ++++++-------
+>  fw-device.c |    1 +
+>  fw-device.h |    2 ++
+>  3 files changed, 9 insertions(+), 7 deletions(-)
+> 
+> --
+> 
+> This adds a client_list_lock, which only protects the device's
+> client_list, so that future versions of the driver can call code that
+> takes the card->lock while holding the client_list_lock.
+
+Committed to linux1394-2.6.git (branches cdev, for-next, master) with
+the following modification:
+
+
+Date: Fri, 3 Oct 2008 11:19:09 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: firewire: add a client_list_lock
+
+This adds a client_list_lock, which only protects the device's
+client_list, so that future versions of the driver can call code that
+takes the card->lock while holding the client_list_lock.  Adding this
+lock is much simpler than adding __ versions of all the functions that
+the future version may need.  The one ordering issue is to make sure
+code never takes the client_list_lock with card->lock held.  Since
+client_list_lock is only used in three places, that isn't hard.
+
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+
+Update fill_bus_reset_event() accordingly.  Include linux/spinlock.h.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
+ drivers/firewire/fw-cdev.c   |   28 +++++++++++++---------------
+ drivers/firewire/fw-device.c |    2 ++
+ drivers/firewire/fw-device.h |    3 +++
+ 3 files changed, 18 insertions(+), 15 deletions(-)
 
-Jay, will this still be valid after your ioctl additions?  I should be
-able to answer this myself, but there are other duties calling now...
-
- drivers/firewire/fw-cdev.c   |   21 +++++++++------------
- drivers/firewire/fw-device.c |    3 ++-
- drivers/firewire/fw-device.h |    7 ++++---
- 3 files changed, 15 insertions(+), 16 deletions(-)
-
-Index: linux/drivers/firewire/fw-device.h
-===================================================================
---- linux.orig/drivers/firewire/fw-device.h
-+++ linux/drivers/firewire/fw-device.h
-@@ -22,7 +22,7 @@
- #include <linux/fs.h>
- #include <linux/cdev.h>
- #include <linux/rwsem.h>
--#include <linux/spinlock.h>
-+#include <linux/mutex.h>
- #include <asm/atomic.h>
- 
- enum fw_device_state {
-@@ -63,9 +63,10 @@ struct fw_device {
- 	bool cmc;
- 	struct fw_card *card;
- 	struct device device;
--	/* to prevent deadlocks, never take this lock with card->lock held */
--	spinlock_t client_list_lock;
-+
-+	struct mutex client_list_mutex;
- 	struct list_head client_list;
-+
- 	u32 *config_rom;
- 	size_t config_rom_length;
- 	int config_rom_retries;
 Index: linux/drivers/firewire/fw-cdev.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-cdev.c
 +++ linux/drivers/firewire/fw-cdev.c
-@@ -24,8 +24,10 @@
- #include <linux/errno.h>
- #include <linux/device.h>
- #include <linux/vmalloc.h>
-+#include <linux/mutex.h>
+@@ -27,6 +27,7 @@
  #include <linux/poll.h>
  #include <linux/preempt.h>
-+#include <linux/spinlock.h>
  #include <linux/time.h>
- #include <linux/spinlock.h>
++#include <linux/spinlock.h>
  #include <linux/delay.h>
-@@ -108,7 +110,6 @@ static int fw_device_op_open(struct inod
- {
- 	struct fw_device *device;
- 	struct client *client;
--	unsigned long flags;
- 
- 	device = fw_device_get_by_devt(inode->i_rdev);
- 	if (device == NULL)
-@@ -133,9 +134,9 @@ static int fw_device_op_open(struct inod
+ #include <linux/mm.h>
+ #include <linux/idr.h>
+@@ -132,9 +133,9 @@ static int fw_device_op_open(struct inod
  
  	file->private_data = client;
  
--	spin_lock_irqsave(&device->client_list_lock, flags);
-+	mutex_lock(&device->client_list_mutex);
+-	spin_lock_irqsave(&device->card->lock, flags);
++	spin_lock_irqsave(&device->client_list_lock, flags);
  	list_add_tail(&client->link, &device->client_list);
--	spin_unlock_irqrestore(&device->client_list_lock, flags);
-+	mutex_unlock(&device->client_list_mutex);
+-	spin_unlock_irqrestore(&device->card->lock, flags);
++	spin_unlock_irqrestore(&device->client_list_lock, flags);
  
  	return 0;
  }
-@@ -232,14 +233,11 @@ for_each_client(struct fw_device *device
- 		void (*callback)(struct client *client))
- {
- 	struct client *c;
--	unsigned long flags;
--
--	spin_lock_irqsave(&device->client_list_lock, flags);
+@@ -205,12 +206,14 @@ fw_device_op_read(struct file *file,
+ 	return dequeue_event(client, buffer, count);
+ }
  
-+	mutex_lock(&device->client_list_mutex);
- 	list_for_each_entry(c, &device->client_list, link)
- 		callback(c);
--
--	spin_unlock_irqrestore(&device->client_list_lock, flags);
-+	mutex_unlock(&device->client_list_mutex);
+-/* caller must hold card->lock so that node pointers can be dereferenced here */
+ static void
+ fill_bus_reset_event(struct fw_cdev_event_bus_reset *event,
+ 		     struct client *client)
+ {
+ 	struct fw_card *card = client->device->card;
++	unsigned long flags;
++
++	spin_lock_irqsave(&card->lock, flags);
+ 
+ 	event->closure	     = client->bus_reset_closure;
+ 	event->type          = FW_CDEV_EVENT_BUS_RESET;
+@@ -220,22 +223,23 @@ fill_bus_reset_event(struct fw_cdev_even
+ 	event->bm_node_id    = 0; /* FIXME: We don't track the BM. */
+ 	event->irm_node_id   = card->irm_node->node_id;
+ 	event->root_node_id  = card->root_node->node_id;
++
++	spin_unlock_irqrestore(&card->lock, flags);
  }
  
  static void
-@@ -247,7 +245,7 @@ queue_bus_reset_event(struct client *cli
+ for_each_client(struct fw_device *device,
+ 		void (*callback)(struct client *client))
  {
- 	struct bus_reset *bus_reset;
+-	struct fw_card *card = device->card;
+ 	struct client *c;
+ 	unsigned long flags;
  
--	bus_reset = kzalloc(sizeof(*bus_reset), GFP_ATOMIC);
-+	bus_reset = kzalloc(sizeof(*bus_reset), GFP_KERNEL);
- 	if (bus_reset == NULL) {
- 		fw_notify("Out of memory when allocating bus reset event\n");
- 		return;
-@@ -988,7 +986,6 @@ static int fw_device_op_release(struct i
- 	struct client *client = file->private_data;
- 	struct event *e, *next_e;
- 	struct client_resource *r, *next_r;
--	unsigned long flags;
+-	spin_lock_irqsave(&card->lock, flags);
++	spin_lock_irqsave(&device->client_list_lock, flags);
  
- 	if (client->buffer.pages)
- 		fw_iso_buffer_destroy(&client->buffer, client->device->card);
-@@ -1007,9 +1004,9 @@ static int fw_device_op_release(struct i
+ 	list_for_each_entry(c, &device->client_list, link)
+ 		callback(c);
+ 
+-	spin_unlock_irqrestore(&card->lock, flags);
++	spin_unlock_irqrestore(&device->client_list_lock, flags);
+ }
+ 
+ static void
+@@ -274,11 +278,11 @@ static int ioctl_get_info(struct client 
+ {
+ 	struct fw_cdev_get_info *get_info = buffer;
+ 	struct fw_cdev_event_bus_reset bus_reset;
+-	struct fw_card *card = client->device->card;
+ 	unsigned long ret = 0;
+ 
+ 	client->version = get_info->version;
+ 	get_info->version = FW_CDEV_VERSION;
++	get_info->card = client->device->card->index;
+ 
+ 	down_read(&fw_device_rwsem);
+ 
+@@ -300,18 +304,12 @@ static int ioctl_get_info(struct client 
+ 	client->bus_reset_closure = get_info->bus_reset_closure;
+ 	if (get_info->bus_reset != 0) {
+ 		void __user *uptr = u64_to_uptr(get_info->bus_reset);
+-		unsigned long flags;
+ 
+-		spin_lock_irqsave(&card->lock, flags);
+ 		fill_bus_reset_event(&bus_reset, client);
+-		spin_unlock_irqrestore(&card->lock, flags);
+-
+ 		if (copy_to_user(uptr, &bus_reset, sizeof(bus_reset)))
+ 			return -EFAULT;
+ 	}
+ 
+-	get_info->card = card->index;
+-
+ 	return 0;
+ }
+ 
+@@ -1009,9 +1007,9 @@ static int fw_device_op_release(struct i
  	list_for_each_entry_safe(e, next_e, &client->event_list, link)
  		kfree(e);
  
--	spin_lock_irqsave(&client->device->client_list_lock, flags);
-+	mutex_lock(&client->device->client_list_mutex);
+-	spin_lock_irqsave(&client->device->card->lock, flags);
++	spin_lock_irqsave(&client->device->client_list_lock, flags);
  	list_del(&client->link);
--	spin_unlock_irqrestore(&client->device->client_list_lock, flags);
-+	mutex_unlock(&client->device->client_list_mutex);
+-	spin_unlock_irqrestore(&client->device->card->lock, flags);
++	spin_unlock_irqrestore(&client->device->client_list_lock, flags);
  
  	fw_device_put(client->device);
  	kfree(client);
@@ -137,23 +167,44 @@ Index: linux/drivers/firewire/fw-device.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-device.c
 +++ linux/drivers/firewire/fw-device.c
-@@ -26,6 +26,7 @@
- #include <linux/delay.h>
- #include <linux/idr.h>
+@@ -28,6 +28,7 @@
  #include <linux/string.h>
-+#include <linux/mutex.h>
  #include <linux/rwsem.h>
  #include <linux/semaphore.h>
- #include <linux/spinlock.h>
-@@ -926,7 +927,7 @@ void fw_node_event(struct fw_card *card,
++#include <linux/spinlock.h>
+ #include <asm/system.h>
+ #include <linux/ctype.h>
+ #include "fw-transaction.h"
+@@ -925,6 +926,7 @@ void fw_node_event(struct fw_card *card,
  		device->node = fw_node_get(node);
  		device->node_id = node->node_id;
  		device->generation = card->generation;
--		spin_lock_init(&device->client_list_lock);
-+		mutex_init(&device->client_list_mutex);
++		spin_lock_init(&device->client_list_lock);
  		INIT_LIST_HEAD(&device->client_list);
  
  		/*
+Index: linux/drivers/firewire/fw-device.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.h
++++ linux/drivers/firewire/fw-device.h
+@@ -22,6 +22,7 @@
+ #include <linux/fs.h>
+ #include <linux/cdev.h>
+ #include <linux/rwsem.h>
++#include <linux/spinlock.h>
+ #include <asm/atomic.h>
+ 
+ enum fw_device_state {
+@@ -62,6 +63,8 @@ struct fw_device {
+ 	bool cmc;
+ 	struct fw_card *card;
+ 	struct device device;
++	/* to prevent deadlocks, never take this lock with card->lock held */
++	spinlock_t client_list_lock;
+ 	struct list_head client_list;
+ 	u32 *config_rom;
+ 	size_t config_rom_length;
+
 
 -- 
 Stefan Richter
