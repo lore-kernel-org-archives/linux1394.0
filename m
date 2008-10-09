@@ -1,29 +1,44 @@
-Message-ID: <48EEFB59.7080807@s5r6.in-berlin.de>
-Date: Fri, 10 Oct 2008 08:51:05 +0200
+Date: Thu, 9 Oct 2008 19:55:04 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [patch] prevent bus reset loops with 6-port hubs
+In-Reply-To: <tkrat.756db155aa801593@s5r6.in-berlin.de>
+Message-ID: <tkrat.607acf2b186673a8@s5r6.in-berlin.de>
+References: <20081009141012.GA9241@redhat.com>
+	<48EE1EDD.3050207@s5r6.in-berlin.de>
+	<20081009154018.GA11834@redhat.com>
+	<tkrat.756db155aa801593@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 11690] New: ohci-1394 makes the kernel hang while booting
-References: <bug-11690-4803@http.bugzilla.kernel.org/>
-	<48E6208D.1020301@s5r6.in-berlin.de>
-In-Reply-To: <48E6208D.1020301@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
->> http://bugzilla.kernel.org/show_bug.cgi?id=11690
->>
->>            Summary: ohci-1394 makes the kernel hang while booting
-...
->> Latest known working kernel version: 2.6.24-19
->> Earliest known failing kernel version: 2.6.26.5
-...
+I wrote:
+> I also don't find something explicit in the spec about this.
 
-This has been closed by the reporter because it can't be reproduced anymore.
+(Should have typed:  I too didn't find anything explicit in the spec on
+this.)
+
+[set local gap_count via PHY register write, after a bus reset]
+>> I don't see any harm in setting it immediately afterward, especially if
+>> it works.
+> 
+> See above:  1.) The gap count is supposed to be updated atomically
+> across the whole bus, 2.) there "shall" be a bus reset right after a PHY
+> config packet with T=1 was transmitted.
+
+...and the reason for this applies to local gap count manipulation via
+PHY register as well.  And 1394a page 127 says exactly this.
+
+PS:  I wonder why the gap_count field in the PHY register is specified
+as writable at all.
 -- 
 Stefan Richter
--=====-==--- =-=- -=-=-
+-=====-==--- =-=- -=--=
 http://arcgraph.de/sr/
+
 
 
 
