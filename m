@@ -1,45 +1,28 @@
-Date: Wed, 15 Oct 2008 00:10:53 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: extend failure check after SCSI probe
-Message-ID: <tkrat.35d7de3b2ee2ecfc@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Mon, 13 Oct 2008 10:18:26 -0200
+From: Mauro Carvalho Chehab <mchehab@infradead.org>
+Subject: Re: What's in linux1394-2.6.git?
+Message-ID: <20081013101826.69f8c67e@pedra.chehab.org>
+In-Reply-To: <tkrat.b23c4b2f8887d5b5@s5r6.in-berlin.de>
+References: <tkrat.b23c4b2f8887d5b5@s5r6.in-berlin.de>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-scsi@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-https://bugzilla.redhat.com/show_bug.cgi?id=466679 indicates that the
-SCSI stack's probe may fail (with the sdev offlined) even if no 1394 bus
-generation update happened.  It's cheap to check for offline status,
-hence add this check to initiate a logout/ login/ SCSI probe retry.
+On Fri, 10 Oct 2008 20:30:35 +0200 (CEST)
+Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    3 ++-
- 1 file changed, 2 insertions(+), 1 deletion(-)
+> I suppose I will ask Mauro instead of Linus to pull the driver, although
+> the patch queue does not touch the DVB subsystem except for adding the
+> driver to the Makefile and Kconfig.
 
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -930,7 +930,8 @@ static void sbp2_login(struct work_struc
- 
- 	/* Unreported error during __scsi_add_device() */
- 	smp_rmb(); /* get current card generation */
--	if (generation != device->card->generation) {
-+	if (generation != device->card->generation ||
-+	    !scsi_device_online(sdev)) {
- 		scsi_remove_device(sdev);
- 		scsi_device_put(sdev);
- 		goto out_logout_login;
+Seems fine for me. As we've added several new drivers for 2.6.28, this is
+also safer to avoid (trivial) conflicts.
 
--- 
-Stefan Richter
--=====-==--- =-=- -====
-http://arcgraph.de/sr/
-
+Cheers,
+Mauro
 
 
 
