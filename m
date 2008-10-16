@@ -1,52 +1,29 @@
-Date: Thu, 16 Oct 2008 18:00:15 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [PATCH] fix struct fw_node memory leak
-Message-ID: <20081016220015.GB3369@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <48F7A8A0.2080705@s5r6.in-berlin.de>
+Date: Thu, 16 Oct 2008 22:48:32 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] Survive more than 256 bus resets
+References: <20081016195159.GA3369@redhat.com>
+In-Reply-To: <20081016195159.GA3369@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
- fw-topology.c |    6 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
+Jay Fenlason wrote:
+> The "color" is used during the topology building after a bus reset,
+> hovever in "strut fw_node"s it is stored in a u8, but in struct fw_card
+> it is stored in an int.  When the value wraps in one struct, but not
+> the other, disaster strikes.
 
-
-This patch has been lightly tested, but I haven't gotten a good stress
-test going on it yet.  It's survived a couple of thousand bus resets,
-but the expect script in my topology-tree-change test keeps hanging.
-
---
-
-With the bus_resets patch applied, it is easy to see this memory leak
-by repeatedly resetting the firewire bus while running slabtop in
-another window.  Just watch kmalloc-32 grow and grow...
-
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
-
---- linux-for-next/drivers/firewire/fw-topology.c	2008-10-07 13:43:46.000000000 -0400
-+++ node-leak/drivers/firewire/fw-topology.c	2008-10-16 15:59:18.000000000 -0400
-@@ -413,7 +413,7 @@ static void
- update_tree(struct fw_card *card, struct fw_node *root)
- {
- 	struct list_head list0, list1;
--	struct fw_node *node0, *node1;
-+	struct fw_node *node0, *node1, *next1;
- 	int i, event;
- 
- 	INIT_LIST_HEAD(&list0);
-@@ -485,7 +485,9 @@ update_tree(struct fw_card *card, struct
- 		}
- 
- 		node0 = fw_node(node0->link.next);
--		node1 = fw_node(node1->link.next);
-+		next1 = fw_node(node1->link.next);
-+		fw_node_put(node1);
-+		node1 = next1;
- 	}
- }
- 
+This fixes http://bugzilla.kernel.org/show_bug.cgi?id=10922.  It's been 
+committed to linux1394-2.6.git;  I will probably send a pull request 
+with this fix in a few days.  Thanks a lot.
+-- 
+Stefan Richter
+-=====-==--- =-=- =----
+http://arcgraph.de/sr/
 
 
 
