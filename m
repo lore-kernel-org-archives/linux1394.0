@@ -1,9 +1,8 @@
-Date: Sat, 18 Oct 2008 01:21:46 +0200 (CEST)
+Date: Sat, 18 Oct 2008 01:21:14 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [libraw1394 PATCH 03/10] Makes sure a value is returned by the
-	function.
+Subject: [libraw1394 PATCH 02/10] Makes sure to check any return values
 In-Reply-To: <tkrat.fe562ecde85dee55@s5r6.in-berlin.de>
-Message-ID: <tkrat.365a15e8066cc722@s5r6.in-berlin.de>
+Message-ID: <tkrat.c5b39fc8008bb7a4@s5r6.in-berlin.de>
 References: <20080930210532.GA13543@hovland.org>
 	<tkrat.fe562ecde85dee55@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -17,25 +16,28 @@ Cc: linux1394-devel@lists.sourceforge.net, Erik Hovland <erik@hovland.org>
 From: Erik Hovland <erik@hovland.org>
 Date: Tue, 30 Sep 2008 14:05:32 -0700
 
-A function can compile without returning something always.
+The return value of any function should be checked if that function
+uses the return value to provide some sort of status information.
 
 Signed-off-by: Erik Hovland <erik@hovland.org>
 ---
- src/fw-iso.c |    1 +
- 1 files changed, 1 insertions(+), 0 deletions(-)
+ tools/testlibraw.c |    3 ++-
+ 1 files changed, 2 insertions(+), 1 deletions(-)
 
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index f493444..7fb0858 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -76,6 +76,7 @@ queue_packet(fw_handle_t handle,
- 		if (err < 0)
- 			return -1;
- 	}
-+	return 0;
- }
+diff --git a/tools/testlibraw.c b/tools/testlibraw.c
+index efd87ad..1064a38 100644
+--- a/tools/testlibraw.c
++++ b/tools/testlibraw.c
+@@ -180,7 +180,8 @@ int main(int argc, char **argv)
+                         perror("failed");
+                         continue;
+                 }
+-                raw1394_loop_iterate(handle);
++                if (raw1394_loop_iterate(handle))
++			perror("failed");
+         }
  
- static int
+         printf("\nusing standard tag handler and synchronous calls\n");
 -- 
 1.5.6.4
 
