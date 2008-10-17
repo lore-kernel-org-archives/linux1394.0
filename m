@@ -1,75 +1,44 @@
-Message-ID: <48F8D973.9060208@s5r6.in-berlin.de>
-Date: Fri, 17 Oct 2008 20:29:07 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [ffadotrac@ffado.org: Re: [FFADO-devel] [FFADO] #78: Port FFADO
-	to	the new firewire stack]
-References: <20081017084916.GK13328@ltw.loris.tv>
-	<48F854B7.9090809@joow.be>	<48F87FD1.8020907@s5r6.in-berlin.de>
-	<48F8A597.1090105@joow.be> <48F8C162.5060508@s5r6.in-berlin.de>
-	<48F8C8D2.5030802@joow.be>
+Subject: Re: [ffadotrac@ffado.org: Re: [FFADO-devel] [FFADO] #78: Port
+	FFADO to	the new firewire stack]
+From: David Moore <dcm@MIT.EDU>
 In-Reply-To: <48F8C8D2.5030802@joow.be>
-Content-Type: text/plain; charset=ISO-8859-1
+References: <20081017084916.GK13328@ltw.loris.tv> <48F854B7.9090809@joow.be>
+	<48F87FD1.8020907@s5r6.in-berlin.de> <48F8A597.1090105@joow.be>
+	<48F8C162.5060508@s5r6.in-berlin.de>  <48F8C8D2.5030802@joow.be>
+Date: Fri, 17 Oct 2008 10:39:01 -0700
+Message-Id: <1224265141.1465.55.camel@dcm.evryx.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Pieter Palmers <pieterp@joow.be>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Pieter Palmers wrote:
-> A side question on that: if a bus reset happens during ISO transmit or 
-> receive, we are supposed to keep on transmitting/receiving on the same 
-> channel for at max 1 second. Meanwhile we should renegotiate the 
-> channels with the device and restart them. From that point on we should 
-> be receiving/transmitting on the new channels.
+On Fri, 2008-10-17 at 19:18 +0200, Pieter Palmers wrote:
+> Stefan Richter wrote:
+> > As you certainly remember, firewire-ohci currently uses dualbuffer IR on
+> > OHCI 1.1 chips and packet-per-buffer IR on OHCI 1.0 chips.
+> Which is great.
 > 
-> In theory this should all be done such that no packets are dropped. 
-> However in practice I think we can live with an resync when a busreset 
-> occurs.
 
-Once Jay's isochronous resource allocation ABI extension is merged, the
-kernel will perform the reallocation of channel and/or bandwidth
-transparently.  Userspace would still have to perform CMP procedures
-(set input/output plug registers), if these apply to ffado driven devices.
+Actually, it's not great.
 
-> The main thing is that it might be nice if we can modify the ISO streams 
-> to use a new channel without requiring a start/stop of the stream. They 
-> should also continue running after a bus reset if possible.
+Everything we've been saying about interrupt timing and zero-copy
+payload decoding won't work when packet-per-buffer emulation is running.
+In short, if you carefully craft your FFADO code to work correctly with
+dual-buffer, it will start performing poorly (or maybe even have
+corruption) on ohci 1.0 cards.
 
-Well, isochronous resource management on the level of IEEE 1394 (I can't
-really speak for the level of AVC/ CMP) is built upon the idea that
-there are the potentially separate entities of an isochronous streamer
-and an initiator (a controlling instance).  The isochronous streamer
-does not care whether resources were reallocated/ re-negotiated.  The
-initiator on the bus is supposed to timely reallocate the resources, and
-in the unlikely event that this fails to tell the streamer to stop
-sending.  I.e. the iso streamer is not cooperative except that it is
-controlled by the initiator, while the initiator is cooperative with
-other initiators through the iso resource allocation/ reallocation/
-deallocation protocol.  (Of course streamer and initiator may reside on
-the same node and even be implemented in the same program.)
+We've learned this lesson slowly:  It's just not possible to emulate
+dual-buffer using packet-per-buffer at the kernel level.
 
-Anyway, what I wanted to say is:  The need to *change* to another
-channel would only arise if reallocation of the previously used channel
-failed.  But this should be _very_ unlikely to happen.  If channel
-and/or bandwidth were successfully allocated in the first place,
-subsequent reallocations should succeed too because they are done before
-any competing new allocations.  Reallocation failures will likely have a
-severe malfunction of the bus as the underlying cause, and switching to
-a different channel may not work then anymore either, as I see it.
+This is why I'd like to make dual-buffer an explicit option.  You will
+need your own fallback code if you want to support ohci 1.0.  However,
+at least in that case, any tradeoffs to be made will be decided by you,
+and you will never be surprised by what the kernel is doing.
 
-But *if* you really wanted to change the channel, the current juju
-implementation requires you to create a new context (and discard the old
-one).  OHCI would allow in principle to send each packet to a different
-channel in the very same IT DMA program.  But juju always sets all
-packet headers to the preselected channel of the context:
-http://lxr.linux.no/linux+v2.6.27/drivers/firewire/fw-ohci.c#L2064
+-David
 
-In case of IR, such a limitation is already in the OHCI spec:  You can
-change the channel of an IR DMA only while the DMA is inactive.
--- 
-Stefan Richter
--=====-==--- =-=- =---=
-http://arcgraph.de/sr/
 
 
 
