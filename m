@@ -1,46 +1,69 @@
-Date: Mon, 20 Oct 2008 16:19:25 +0200
-Subject: Re: [patch] static analysis of libraw1394
-Message-ID: <20081020141925.GM2784@ltw.loris.tv>
-References: <20080930210532.GA13543@hovland.org>
-	<tkrat.fe562ecde85dee55@s5r6.in-berlin.de>
+Message-ID: <48FB166F.9010009@joow.be>
+Date: Sun, 19 Oct 2008 13:13:51 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-In-Reply-To: <tkrat.fe562ecde85dee55@s5r6.in-berlin.de>
-From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: iso in juju
+References: <1224264622.1465.45.camel@dcm.evryx.com>
+	<48F8EACC.2060803@joow.be> <48FB09B6.2050807@s5r6.in-berlin.de>
+In-Reply-To: <48FB09B6.2050807@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, Erik Hovland <erik@hovland.org>
+Cc: David Moore <dcm@MIT.EDU>, linux1394-devel@lists.sourceforge.net
 
-On Sat, Oct 18, 2008 at 01:19:21AM +0200, Stefan Richter wrote:
-
-> > I ran libraw1394 from the git repo through prevent. It turned up a few
-> > issues.
-> > The patches to highlight (and fix) these issues are attached to
-> Looks good to me overall, thanks.  I will reply with all of your seven
-
-I just want to ACK the patches that I've reviewed:
-
-
-> Erik Hovland (7):
->       Makes sure to check any return values
->       Makes sure a value is returned by the function.
->       Compare unsigned values instead of subtracting them.
->       Make sure variables are initialized before used.
->       Make sure that we have the right types.
->       Protect against resource leaks.
+Stefan Richter wrote:
+> Pieter Palmers wrote:
+>> David Moore wrote:
+>>> The recent conversation with Pieter has crystallized some of my opinions
+>>> about the future of iso streaming in Juju.  Here is what I propose:
+>>>
+>>> 1. packet-per-buffer becomes the default iso receive mode for all
+>>> created receive contexts.
+>>>
+>>> 2. A dual-buffer receive context can be explicitly created by calling
+>>> the create_iso_context ioctl with a type of
+>>> FW_CDEV_ISO_CONTEXT_RECEIVE_DUAL_BUFFER.  In the case that hardware does
+>>> not support dual-buffer, this ioctl will fail.
+>>>
+>>> 3. The rest of the iso API remains basically unchanged.
+>>>
+>>> Rationale is as follows:
+> [..cut..]
+>> I definitely prefer a situation where I have control over things over 
+>> one that creates hidden constraints. IOW I think this is a good idea.
 > 
-> Stefan Richter (3):
->       Fix segfault in juju's handle_arm_request
+> Sounds all plausible to me.
+> 
+> I'll need to keep an eye on 
+> http://bugzilla.kernel.org/show_bug.cgi?id=10936 (fw-ohci: DV reception 
+> with dvgrab broken on VT630x in OHCI 1.0 mode) though.  It shouldn't 
+> propagate to OHCI 1.1 VIA cards.  Maybe we will be lucky and learn how 
+> to fix bug 10936 when David posts the suggested driver changes.
+> 
+>> I think we'll start with a packet-per-buffer port first since this is 
+>> conceptually easier. Afterwards we'll improve efficiency by using 
+>> dual-buffer mode. I think we'll be one of the few users of dualbuffer mode.
+> 
+> BTW, I was wondering if direct firewire-cdev access, alternatively to 
+> going through libraw1394, would make sense in libiec61883.  In any case, 
+> an IEC 61883 layer with minimal dependencies would certainly be 
+> interesting for migrating FFmpeg (libavformat) from dv1394 to juju.
 
+I wouldn't know. I do know that I plan to remove the iec61883 dependency 
+from FFADO and implement the CMP stuff internally. That's the only part 
+of it we use and it's a bit stupid to keep a dependency for that. If 
+only to get rid of the connection warning it prints which confuses the 
+users.
 
-HTH
+>  So 
+> much to do, so little time...
 
--- 
-mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
+Ah, glad I'm not the only one with that problem...
 
-System stopped. Hit any user to continue.
+Greets,
+
+Pieter
 
 
 
