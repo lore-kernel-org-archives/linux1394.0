@@ -1,56 +1,55 @@
-Date: Wed, 22 Oct 2008 00:28:36 +0200 (CEST)
+Message-ID: <48FE4DA5.3050706@s5r6.in-berlin.de>
+Date: Tue, 21 Oct 2008 23:46:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: fw-sbp2: delay first login to avoid retries
-Message-ID: <tkrat.f0278c2bdf9e5589@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: fw-sbp2: extend failure check after SCSI probe
+References: <tkrat.35d7de3b2ee2ecfc@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.35d7de3b2ee2ecfc@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+Cc: linux-scsi@vger.kernel.org
 
-This optimizes firewire-sbp2's device probe for the case that the local
-node and the SBP-2 node were discovered at the same time.  In this case,
-fw-core's bus management work and fw-sbp2's login and SCSI probe work
-are scheduled in parallel (in the globally shared workqueue and in
-fw-sbp2's workqueue, respectively).  The bus reset from fw-core may then
-disturb and extremely delay the login and SCSI probe because the latter
-fails with several command timeouts and retries and has to be retried
-from scratch.
+I wrote on 2008-10-15:
+> https://bugzilla.redhat.com/show_bug.cgi?id=466679 indicates that the
+> SCSI stack's probe may fail (with the sdev offlined) even if no 1394 bus
+> generation update happened.  It's cheap to check for offline status,
+> hence add this check to initiate a logout/ login/ SCSI probe retry.
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+>  drivers/firewire/fw-sbp2.c |    3 ++-
+>  1 file changed, 2 insertions(+), 1 deletion(-)
+> 
+> Index: linux/drivers/firewire/fw-sbp2.c
+> ===================================================================
+> --- linux.orig/drivers/firewire/fw-sbp2.c
+> +++ linux/drivers/firewire/fw-sbp2.c
+> @@ -930,7 +930,8 @@ static void sbp2_login(struct work_struc
+>  
+>  	/* Unreported error during __scsi_add_device() */
+>  	smp_rmb(); /* get current card generation */
+> -	if (generation != device->card->generation) {
+> +	if (generation != device->card->generation ||
+> +	    !scsi_device_online(sdev)) {
+>  		scsi_remove_device(sdev);
+>  		scsi_device_put(sdev);
+>  		goto out_logout_login;
 
-We avoid this particular situation of sbp2_login() and fw_card_bm_work()
-running in parallel by delaying the first sbp2_login() a little bit.
+Wrong.  I was mislead by missing info in the bug report.  The generation 
+check /is/ most certainly sufficient after all.
 
-This is meant to be a short-term fix for
-https://bugzilla.redhat.com/show_bug.cgi?id=466679.  In the long run,
-the SCSI probe, i.e. fw-sbp2's call of __scsi_add_device(), should be
-parallelized with sbp2_reconnect().
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -1147,7 +1147,7 @@ static int sbp2_probe(struct device *dev
- 
- 	/* Do the login in a workqueue so we can easily reschedule retries. */
- 	list_for_each_entry(lu, &tgt->lu_list, link)
--		sbp2_queue_work(lu, 0);
-+		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
- 	return 0;
- 
-  fail_tgt_put:
-
+And adding the scsi_device_online check does not fix 
+https://bugzilla.redhat.com/show_bug.cgi?id=466679 at all.  To fix that 
+bug, we have to tweak fw-sbp2 so that the SCSI probe succeeds in the 
+very first attempt in the specific scenario which is relevant to the 
+reporter.  (The scenario is basically:  The firewire-sbp2 module was 
+initialized before the firewire-ohci module.)
 -- 
 Stefan Richter
--=====-==--- =-=- =-==-
+-=====-==--- =-=- =-=-=
 http://arcgraph.de/sr/
-
 
 
 
