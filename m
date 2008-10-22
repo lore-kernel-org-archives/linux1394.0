@@ -1,12 +1,10 @@
-Message-ID: <48FFA4E2.8090509@s5r6.in-berlin.de>
-Date: Thu, 23 Oct 2008 00:10:42 +0200
+Message-ID: <48FF9739.8060804@s5r6.in-berlin.de>
+Date: Wed, 22 Oct 2008 23:12:25 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: ieee1394: Async traffic issues, FCP concurrency problems
 References: <48FF2227.7090805@joow.be> <48FF6E63.2090700@joow.be>
-	<48FF9223.90906@joow.be> <48FF9C17.7080809@s5r6.in-berlin.de>
-	<48FF9D2F.7080405@joow.be>
-In-Reply-To: <48FF9D2F.7080405@joow.be>
+In-Reply-To: <48FF6E63.2090700@joow.be>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -14,72 +12,53 @@ To: Pieter Palmers <pieterp@joow.be>
 Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
 Pieter Palmers wrote:
-> Stefan Richter wrote:
->> Ideally, there may be arbitrary numbers of application clients which 
->> subscribe to FCP_COMMAND and FCP_RESPONSE.  They should cooperatively
->>   - respond to requests to FCP_COMMAND according to the subunit_ID in
->>     incoming command frames,
->>   - respond to requests to FCP_RESPONSE according to the source_ID of
->>     the requests and the subunit_ID of the response frames.
->> I.e. ignore everything which doesn't have a matching source_ID and/or 
->> subunit_ID.
+> Pieter Palmers wrote:
+>> Hi all,
 >>
->> I have no idea though how well our drivers and libraries handle this. 
->> But the theory sounds simple enough to me.
->>
->>> more reasons to use kernel level FCP: imagine one application issues 
->>> an FCP request, but doesn't wait for the response to come and stops 
->>> listening.
->>>
->>> Another application calls raw1394_start_fcp_listen, and then the 
->>> response of the first app comes. The new application thinks this is 
->>> the response to it's request, which is of course not correct.
->>
->> No problem as long as these applications don't talk to the very same 
->> subunit.  If they do, then they will probably get into trouble even if 
->> FCP transactions were serialized.
+>> I'm trying to debug some issues we see with ffado. There are two of 
+>> them, one is a race condition type of bug, and another is more conceptual.
+> some more information...
 > 
-> This is not true since FCP responses are written to the firewire memory 
-> space at a predefined address. If FCP requests are mixed sent from 
-> multiple applications at the same time, their responses end up in the 
-> same memory and therefore some of them get lost.
+>> First:
+>>
+>> Consider the following dump that results from a raw1394_write call:
+>>
+>> [16955.564000] ieee1394 0:     send packet, tl: 10, tc: 1, FFC1->FFC0 at 
+>> S400: ffc14110 ffc0ffff f0000b00 000c0000
+>> [16956.304000] ieee1394 1: received packet, tl: 10, tc: 2, FFC0->FFC1 
+>>       : ffc04120 ffc10000 00000000
+>> [16956.304000] ieee1394: unsolicited response packet received - no 
+>> tlabel match
+>>
+>> how can this happen? Obviously there is something wrong since we do 
+>> expect a response packet. I'm investigating it, but I thought I'd throw 
+>> it at the list to see if anyone has inspiration.
+> 
+> The reason for this is that the device sends a response after the kernel 
+> has timed out the request. Since the SPLIT_TIMEOUT entry in the CSR is 
+> 100ms, that's the timeout used by the kernel. However the device clearly 
+> does not respect this.
+> 
+> My ad-hoc solution was to increase the minimum timeout to 1 sec, which 
+> results in reliable operation. However that's not a decent solution. I'm 
+> wondering if it would be possible to change the SPLIT_TIMEOUT value in 
+> the CSR from userspace. That would allow me to implement a workaround in 
+> ffado itself.
 
-It works differently:
+The ieee1394 core supports quadlet write requests to the 
+SPLIT_TIMEOUT_HI and SPLIT_TIMEOUT_LO CSRs.  It adapts its own split 
+transaction timeout timer accordingly.  firewire-core doesn't implement 
+this yet; it's on my ever-growing to-do list.
 
-   - Incoming requests to the FCP CSRs are handled by the AR DMA unit of 
-the controller.  There are two AR DMA contexts, one of them for 
-requests.  This context puts all arriving requests into a receive buffer 
-in buffer-fill mode.  It then fires an interrupt, and the low-level 
-drivers interrupt handler (to be precise, a tasklet) looks through the 
-buffer descriptors and buffer and passes the data on to the core layer.
+Less importantly, neither ieee1394 nor firewire-core perform the bus 
+manager duty of ensuring that all nodes on the bus have the same 
+SPLIT_TIMEOUT_* values.
 
-   - The core looks at the IEEE 1212 address offset specified in the 
-request and searches through its registry of address range handlers to 
-figure out who in the upper layers may be interested.
+> A second thing is that when this happens, things should not fall apart, 
+> but that's most likely due to the ffado code itself. And partially due 
+> to libavc.
 
-   - Requests to the FCP command and response CSRs are handed over to an 
-address range handler of the ieee1394 core itself, and that handler 
-furthermore shows the request to each and every highlevel driver which 
-registered an FCP handler hook (among them raw1394).  These hooks get to 
-look into the data buffer.  They are supposed to make a copy of the data 
-if they want to use it later on, because they are executed in tasklet 
-context.
-
-   - raw1394's FCP handler looks up which of the userspace clients are 
-registered on the respective host and have got an FCP buffer.  All of 
-these clients get a copy of the FCP frame and the originating node ID.
-
-So in short,
-there is not a single fixed main memory area which backs the FCP CSRs. 
-Instead there is just the ever progressing AR DMA buffer.  From that 
-buffer, all interested clients get copies of incoming FCP commands or 
-responses.
-
-A 1:1 mapping of IEEE 1212 addresses to main memory addresses (and hence 
-a direct backing of IEEE 1212 address ranges by corresponding areas in 
-main memory) is only done by the physical response unit of OHCI 
-controllers.  But this response unit is never used for anything that 
-concerns raw1394.
+I'm glad if the kernel isn't responsible when things fall apart. :-)
 -- 
 Stefan Richter
 -=====-==--- =-=- =-==-
