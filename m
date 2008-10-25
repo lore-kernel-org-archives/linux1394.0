@@ -1,43 +1,92 @@
-Message-ID: <27dd34e60810251215n38b8d9bei5fef1d7559519839@mail.gmail.com>
-Date: Sat, 25 Oct 2008 12:15:18 -0700
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: iso in juju
-In-Reply-To: <4902D7F6.9040204@joow.be>
+Message-ID: <4902F41E.5070306@s5r6.in-berlin.de>
+Date: Sat, 25 Oct 2008 12:25:34 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <1224264622.1465.45.camel@dcm.evryx.com> <48F8EACC.2060803@joow.be>
-	<48FB09B6.2050807@s5r6.in-berlin.de> <48FB166F.9010009@joow.be>
-	<27dd34e60810241434t6597a8f2yb08f215b2da565c7@mail.gmail.com>
-	<4902D7F6.9040204@joow.be>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Fwd: [Bug 11824] New: raw1394: possible deadlock if accessed by
+	multithreaded app
+References: <bug-11824-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-11824-4803@http.bugzilla.kernel.org/>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: linux1394-devel@lists.sourceforge.net
+Cc: bugme-daemon@bugzilla.kernel.org
 
-On Sat, Oct 25, 2008 at 1:25 AM, Pieter Palmers <pieterp@joow.be> wrote:
-> Dan Dennedy wrote:
->>
->> On Sun, Oct 19, 2008 at 4:13 AM, Pieter Palmers <pieterp@joow.be> wrote:
->>>
->>> I wouldn't know. I do know that I plan to remove the iec61883 dependency
->>> from FFADO and implement the CMP stuff internally. That's the only part
->>> of it we use and it's a bit stupid to keep a dependency for that. If
->>> only to get rid of the connection warning it prints which confuses the
->>> users.
->>
->> You have not complained loudly enough to me about it to motivate me to
->> remove it! Out of sight; out of mind. Is this the one that suggests
->> manually setting the channel?
->
-> Indeed.
->
-> Sorry about not complaining hard enough ;).
+For the list to know,
 
-Hey, I just commited a change to libiec61883 svn. Basically, it
-converts every warning in cmp.c that contains "manually set the
-channel" into a debug message (which is off by default).
+bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=11824
+> 
+>            Summary: raw1394: possible deadlock if accessed by multithreaded
+>                     app
+>            Product: Drivers
+>            Version: 2.5
+>      KernelVersion: 2.6.28-rc1
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: NEW
+>           Severity: normal
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
+> OtherBugsDependingO 11808
+>              nThis:
+>         Regression: 1
+> 
+> 
+> Latest working kernel version: 2.6.27
+> Earliest failing kernel version: 2.6.28-rc1
+> 
+> Reported by Johannes Weiner in http://lkml.org/lkml/2008/10/23/192:
+> 
+>   - raw1394_ioctl() locks fi->state_mutex, then calls copy_from/to_user()
+>     which may lock mmap_sem due to page fault.
+> 
+>   - raw1394_mmap() is called with mmap_sem held, then locks fi->state_mutex.
+> 
+> fi->state_mutex was introduced while Big Kernel Lock usage was removed from
+> raw1394 by
+> http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=10963ea1bd966ba46a46178c4d6abcdf3c23538d
+> 
+> There are two related follow-up changes to raw1394:
+> http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=ddfb908d3f905dbb5964d6fbf783e69c417eb13e
+> http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=commit;h=f22e52b89e036fd12b9374212da8b5d4a447bd1e
+> 
+> This bug is unlikely to hit because all raw1394 users (i.e. libraw1394 users)
+> have been trained to use a file handle only in a single thread.  Before above
+> mentioned commits, raw1394 would have corrupted its internal state anyway if
+> accessed by multiple threads.  Nevertheless, it's a regression which I need to
+> fix ASAP.
+
+(It is possible to comment simultaneously on the list and in bugzilla by 
+replying with Cc: bugme-daemon@bugzilla.kernel.org and keeping [Bug 
+11823] in the subject.)
+
+
+So far my ideas of a fix are:
+
+   - Use mutex_trylock() in raw1394_mmap() [and possibly --- but not
+     necessarily --- anywhere else where fi->state_mutex is taken],
+     and exit with -EAGAIN if the mutex cannot be acquired.  A
+     simultaneous raw1394_ioctl() would then become unstuck as soon
+     as mmap() finished as failed.
+
+   - Same effect as replacing all mutex_lock() by mutex_trylock():
+     Access the state variables by atomic cmpxchg().  Every code site
+     which needs to change the state or has a critical region during
+     whose execution the state must not be changed will thus ensure
+     exclusive control over the state or will fail with -EAGAIN.
+
+Since multithreaded use of a raw1394 file descriptor was never working 
+and never supported before, it should have little consequence whether 
+fi->state and fi->iso_state related critical regions are serialized in a 
+blocking or non-blocking fashion.
+-- 
+Stefan Richter
+-=====-==--- =-=- ==--=
+http://arcgraph.de/sr/
 
 
 
