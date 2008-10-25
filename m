@@ -1,62 +1,42 @@
-Message-ID: <4902E80B.7090805@s5r6.in-berlin.de>
-Date: Sat, 25 Oct 2008 11:34:03 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sat, 25 Oct 2008 11:29:38 +0200
+Subject: Re: iso in juju
+Message-ID: <20081025092938.GJ2784@ltw.loris.tv>
+References: <1224264622.1465.45.camel@dcm.evryx.com>
+	<48F8EACC.2060803@joow.be> <48FB09B6.2050807@s5r6.in-berlin.de>
+	<27dd34e60810241428w3f4cf43aqabe329b6c1809bdc@mail.gmail.com>
+	<4902DB72.7080501@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Fwd: [Bug 11823] New: dv1394: possible deadlock if accessed by
-	multithreaded app
-References: <bug-11823-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-11823-4803@http.bugzilla.kernel.org/>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <4902DB72.7080501@s5r6.in-berlin.de>
+From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: David Moore <dcm@mit.edu>, linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, Pieter Palmers <pieterp@joow.be>
 
-For the list to know,
+On Sat, Oct 25, 2008 at 10:40:18AM +0200, Stefan Richter wrote:
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=11823
+> > Even more interesting is a kernel module for IEC 61883 so that DV and
+> Sounds plausible.  There are some 61883 bits bound to go into the kernel 
+> anyway due to the FireDTV DVB driver, some of them generic.
 > 
->            Summary: dv1394: possible deadlock if accessed by multithreaded
->                     app
->            Product: Drivers
->            Version: 2.5
->      KernelVersion: all
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: low
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
-> OtherBugsDependingO 10046
->              nThis:
-> 
-> 
-> Latest working kernel version: unknown
-> Earliest failing kernel version: unknown
-> 
-> Reported by Johannes Weiner in http://lkml.org/lkml/2008/10/23/192:
-> 
->   - dv1394_write() locks video->mtx, then calls copy_from_user() which
->     may lock mmap_sem if a page fault occurs.
-> 
->   - dv1394_mmap() is called with mmap_sem held, then locks video->mtx.
+> What could & should be the scope of such a driver?  (mini)DV and HDV 
+> camcorders and tape decks, analogue TV set top boxes, and TV sets?
 
-Right after opening it, I have closed this bug as "rejected, won't fix". 
-It's still visible through the open bug 
-http://bugzilla.kernel.org/show_bug.cgi?id=10046 though (meta bug: 
-drivers/ieee1394 issues which are unlikely to be worked on anymore due 
-to migration to drivers/firewire).
+What about IEC61883-6/AM824/AMDTP? Some soundcards use it (i.e. DICE
+devices, but Pieter surely has more details).
 
-(It is possible to comment simultaneously on the list and in bugzilla by 
-replying with Cc: bugme-daemon@bugzilla.kernel.org and keeping [Bug 
-11823] in the subject.)
+I wonder if a kernel-based amdtp audio streaming interface would have
+advantages regarding stability or latency. There used to be such a
+kernel module, but it has been removed years ago. Isn't it flexible
+enough?
+
+
+Just mit $0.01
+
 -- 
-Stefan Richter
--=====-==--- =-=- ==--=
-http://arcgraph.de/sr/
+mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
 
 
 
