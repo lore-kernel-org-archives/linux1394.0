@@ -1,54 +1,120 @@
-Message-ID: <490635E6.2020901@s5r6.in-berlin.de>
-Date: Mon, 27 Oct 2008 22:43:02 +0100
+Date: Mon, 27 Oct 2008 23:29:32 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [patch 2.6.27.y 6/6] firewire: fw-sbp2: fix races
+In-Reply-To: <tkrat.df6e0a4afb92ef6e@s5r6.in-berlin.de>
+Message-ID: <tkrat.84265bc39337ceb3@s5r6.in-berlin.de>
+References: <tkrat.df6e0a4afb92ef6e@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [patch] prevent bus reset loops with 6-port hubs
-References: <20081009141012.GA9241@redhat.com>
-	<48EE1EDD.3050207@s5r6.in-berlin.de>
-	<20081009154018.GA11834@redhat.com>
-	<tkrat.756db155aa801593@s5r6.in-berlin.de>
-	<20081010202446.GA3316@redhat.com>
-	<48EFCC5B.6000204@s5r6.in-berlin.de>
-In-Reply-To: <48EFCC5B.6000204@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: stable@kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-> Jay Fenlason wrote:
-[set the local node's gap count field in its PHY register _after_ the
-corresponding bus reset]
+Date: Fri, 24 Oct 2008 15:26:20 -0400
+From: Jay Fenlason <fenlason@redhat.com>
 
-I think I should summarize my POV on this issue:
+1: There is a small race between queue_delayed_work() and its
+   corresponding kref_get().  Do the kref_get first, and _put it again
+   if the queue_delayed_work() failed, so there is no chance of the
+   kref going to zero while the work is scheduled.
+2: An SBP2_LOGOUT_REQUEST could be sent out with a login_id full of
+   garbage.  Initialize it to an invalid value so we can tell if we
+   ever got a valid login_id.
+3: The node ID and generation may have changed but the new values may
+   not yet have been recorded in lu and tgt when the final logout is
+   attempted.  Use the latest values from the device in
+   sbp2_release_target().
 
-  - The problematic behavior is seen on Jay's VT6306 but not on mine.
-    VT6306 is basically a 1394a controller, but Jay's chip revision
-    obviously doesn't adhere to the rules regarding gap count updates
-    vs. bus resets in 1394a, at least in presence of a 6-port hub and
-    maybe certain other PHYs.
+Same as commit cd1f70fdb4823c97328a1f151f328eb36fafd579.
 
-  - We have no way to detect a broken PHY, except for watching what gap
-    counts come in.  (Too unreliable, gap count deviations like this
-    can also have other reasons.)
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-sbp2.c |   36 ++++++++++++++++++++++++++----------
+ 1 file changed, 26 insertions(+), 10 deletions(-)
 
-  - Setting the gap count after bus reset on /correctly/ behaving PHYs
-    disrupts arbitration when one or more other nodes join the bus,
-    at least temporarily.  All sorts of weirdness WRT subsequent node
-    discovery and bus management may result.  I don't like that.
+Index: linux/drivers/firewire/fw-sbp2.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-sbp2.c
++++ linux/drivers/firewire/fw-sbp2.c
+@@ -172,6 +172,9 @@ struct sbp2_target {
+ 	int blocked;	/* ditto */
+ };
+ 
++/* Impossible login_id, to detect logout attempt before successful login */
++#define INVALID_LOGIN_ID 0x10000
++
+ /*
+  * Per section 7.4.8 of the SBP-2 spec, a mgt_ORB_timeout value can be
+  * provided in the config rom. Most devices do provide a value, which
+@@ -791,9 +794,20 @@ static void sbp2_release_target(struct k
+ 			scsi_remove_device(sdev);
+ 			scsi_device_put(sdev);
+ 		}
+-		sbp2_send_management_orb(lu, tgt->node_id, lu->generation,
+-				SBP2_LOGOUT_REQUEST, lu->login_id, NULL);
+-
++		if (lu->login_id != INVALID_LOGIN_ID) {
++			int generation, node_id;
++			/*
++			 * tgt->node_id may be obsolete here if we failed
++			 * during initial login or after a bus reset where
++			 * the topology changed.
++			 */
++			generation = device->generation;
++			smp_rmb(); /* node_id vs. generation */
++			node_id    = device->node_id;
++			sbp2_send_management_orb(lu, node_id, generation,
++						 SBP2_LOGOUT_REQUEST,
++						 lu->login_id, NULL);
++		}
+ 		fw_core_remove_address_handler(&lu->address_handler);
+ 		list_del(&lu->link);
+ 		kfree(lu);
+@@ -808,19 +822,20 @@ static void sbp2_release_target(struct k
+ 
+ static struct workqueue_struct *sbp2_wq;
+ 
++static void sbp2_target_put(struct sbp2_target *tgt)
++{
++	kref_put(&tgt->kref, sbp2_release_target);
++}
++
+ /*
+  * Always get the target's kref when scheduling work on one its units.
+  * Each workqueue job is responsible to call sbp2_target_put() upon return.
+  */
+ static void sbp2_queue_work(struct sbp2_logical_unit *lu, unsigned long delay)
+ {
+-	if (queue_delayed_work(sbp2_wq, &lu->work, delay))
+-		kref_get(&lu->tgt->kref);
+-}
+-
+-static void sbp2_target_put(struct sbp2_target *tgt)
+-{
+-	kref_put(&tgt->kref, sbp2_release_target);
++	kref_get(&lu->tgt->kref);
++	if (!queue_delayed_work(sbp2_wq, &lu->work, delay))
++		sbp2_target_put(lu->tgt);
+ }
+ 
+ static void
+@@ -993,6 +1008,7 @@ static int sbp2_add_logical_unit(struct 
+ 
+ 	lu->tgt      = tgt;
+ 	lu->lun      = lun_entry & 0xffff;
++	lu->login_id = INVALID_LOGIN_ID;
+ 	lu->retries  = 0;
+ 	lu->has_sdev = false;
+ 	lu->blocked  = false;
 
-If we fix the bus manager code to fall back to gap count 63 if it
-detects that lowering the gap count on all nodes alike doesn't work ---
-like it should do anyway as per the spec --- this issue with some
-combinations of certain VT6306 revisions and the known quirky TSB41LV06A
-would be fixed as well, although those buggy buses would then run with a
-suboptimal gap count.
-
-Am I right, or am I right?
 -- 
 Stefan Richter
 -=====-==--- =-=- ==-==
 http://arcgraph.de/sr/
+
 
 
 
