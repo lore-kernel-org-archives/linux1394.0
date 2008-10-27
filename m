@@ -1,9 +1,8 @@
-Date: Mon, 27 Oct 2008 23:26:00 +0100 (CET)
+Date: Mon, 27 Oct 2008 23:28:14 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [patch 2.6.27.y 1/6] firewire: fix setting tag and sy in iso
-	transmission
+Subject: [patch 2.6.27.y 4/6] firewire: fix struct fw_node memory leak
 In-Reply-To: <tkrat.df6e0a4afb92ef6e@s5r6.in-berlin.de>
-Message-ID: <tkrat.c6c9e197bd5d3af2@s5r6.in-berlin.de>
+Message-ID: <tkrat.e499a05eaa0ec529@s5r6.in-berlin.de>
 References: <tkrat.df6e0a4afb92ef6e@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -13,34 +12,45 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: stable@kernel.org
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Date: Fri, 12 Sep 2008 18:09:55 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Thu, 16 Oct 2008 18:00:15 -0400
+From: Jay Fenlason <fenlason@redhat.com>
 
-Reported by Jay Fenlason:
-The iso packet control accessors in fw-cdev.c had bogus masks.
+With the bus_resets patch applied, it is easy to see this memory leak
+by repeatedly resetting the firewire bus while running slabtop in
+another window.  Just watch kmalloc-32 grow and grow...
 
-Same as commit 7a1003449c693f0d57443c8786bbf19717921ae0.
+Same as commit 77e557191701afa55ae7320d42ad6458a2ad292e.
 
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-cdev.c |    4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ drivers/firewire/fw-topology.c |    6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
 
-Index: linux/drivers/firewire/fw-cdev.c
+Index: linux/drivers/firewire/fw-topology.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-cdev.c
-+++ linux/drivers/firewire/fw-cdev.c
-@@ -720,8 +720,8 @@ static int ioctl_create_iso_context(stru
- #define GET_PAYLOAD_LENGTH(v)	((v) & 0xffff)
- #define GET_INTERRUPT(v)	(((v) >> 16) & 0x01)
- #define GET_SKIP(v)		(((v) >> 17) & 0x01)
--#define GET_TAG(v)		(((v) >> 18) & 0x02)
--#define GET_SY(v)		(((v) >> 20) & 0x04)
-+#define GET_TAG(v)		(((v) >> 18) & 0x03)
-+#define GET_SY(v)		(((v) >> 20) & 0x0f)
- #define GET_HEADER_LENGTH(v)	(((v) >> 24) & 0xff)
+--- linux.orig/drivers/firewire/fw-topology.c
++++ linux/drivers/firewire/fw-topology.c
+@@ -413,7 +413,7 @@ static void
+ update_tree(struct fw_card *card, struct fw_node *root)
+ {
+ 	struct list_head list0, list1;
+-	struct fw_node *node0, *node1;
++	struct fw_node *node0, *node1, *next1;
+ 	int i, event;
  
- static int ioctl_queue_iso(struct client *client, void *buffer)
+ 	INIT_LIST_HEAD(&list0);
+@@ -485,7 +485,9 @@ update_tree(struct fw_card *card, struct
+ 		}
+ 
+ 		node0 = fw_node(node0->link.next);
+-		node1 = fw_node(node1->link.next);
++		next1 = fw_node(node1->link.next);
++		fw_node_put(node1);
++		node1 = next1;
+ 	}
+ }
+ 
 
 -- 
 Stefan Richter
