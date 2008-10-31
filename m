@@ -1,11 +1,11 @@
-Message-ID: <490AB9EF.2060005@s5r6.in-berlin.de>
-Date: Fri, 31 Oct 2008 08:55:27 +0100
+Message-ID: <490AB9ED.2060005@s5r6.in-berlin.de>
+Date: Fri, 31 Oct 2008 08:55:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ieee1394: struct device - replace bus_id with dev_name(),
+Subject: Re: firewire: struct device - replace bus_id with dev_name(),
 	dev_set_name()
-References: <1225327760.5970.41.camel@nga.site>
-In-Reply-To: <1225327760.5970.41.camel@nga.site>
+References: <1225327316.5970.33.camel@nga.site>
+In-Reply-To: <1225327316.5970.33.camel@nga.site>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -40,7 +40,7 @@ Kay Sievers wrote:
 > 
 > From: Kay Sievers <kay.sievers@vrfy.org>
 > Acked-by: Greg Kroah-Hartman <gregkh@suse.de>
-> Subject: ieee1394: struct device - replace bus_id with dev_name(), dev_set_name()
+> Subject: firewire: struct device - replace bus_id with dev_name(), dev_set_name()
 > 
 > CC: Stefan Richter <stefanr@s5r6.in-berlin.de>
 > Signed-Off-By: Kay Sievers <kay.sievers@vrfy.org>
@@ -50,69 +50,88 @@ Committed to linux1394-2.6.git.  Thanks.
 
 > 
 > 
-> diff --git a/drivers/ieee1394/hosts.c b/drivers/ieee1394/hosts.c
-> index 8dd09d8..237d0c9 100644
-> --- a/drivers/ieee1394/hosts.c
-> +++ b/drivers/ieee1394/hosts.c
-> @@ -155,11 +155,11 @@ struct hpsb_host *hpsb_alloc_host(struct hpsb_host_driver *drv, size_t extra,
->  	memcpy(&h->device, &nodemgr_dev_template_host, sizeof(h->device));
->  	h->device.parent = dev;
->  	set_dev_node(&h->device, dev_to_node(dev));
-> -	snprintf(h->device.bus_id, BUS_ID_SIZE, "fw-host%d", h->id);
-> +	dev_set_name(&h->device, "fw-host%d", h->id);
+> diff --git a/drivers/firewire/fw-device.c b/drivers/firewire/fw-device.c
+> index 3fccdd4..6b9be42 100644
+> --- a/drivers/firewire/fw-device.c
+> +++ b/drivers/firewire/fw-device.c
+> @@ -587,8 +587,7 @@ static void create_units(struct fw_device *device)
+>  		unit->device.bus = &fw_bus_type;
+>  		unit->device.type = &fw_unit_type;
+>  		unit->device.parent = &device->device;
+> -		snprintf(unit->device.bus_id, sizeof(unit->device.bus_id),
+> -			 "%s.%d", device->device.bus_id, i++);
+> +		dev_set_name(&unit->device, "%s.%d", dev_name(&device->device), i++);
 >  
->  	h->host_dev.parent = &h->device;
->  	h->host_dev.class = &hpsb_host_class;
-> -	snprintf(h->host_dev.bus_id, BUS_ID_SIZE, "fw-host%d", h->id);
-> +	dev_set_name(&h->host_dev, "fw-host%d", h->id);
+>  		init_fw_attribute_group(&unit->device,
+>  					fw_unit_attributes,
+> @@ -711,8 +710,7 @@ static void fw_device_init(struct work_struct *work)
+>  	device->device.type = &fw_device_type;
+>  	device->device.parent = device->card->device;
+>  	device->device.devt = MKDEV(fw_cdev_major, minor);
+> -	snprintf(device->device.bus_id, sizeof(device->device.bus_id),
+> -		 "fw%d", minor);
+> +	dev_set_name(&device->device, "fw%d", minor);
 >  
->  	if (device_register(&h->device))
->  		goto fail;
-> diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-> index 2376b72..9e39f73 100644
-> --- a/drivers/ieee1394/nodemgr.c
-> +++ b/drivers/ieee1394/nodemgr.c
-> @@ -826,13 +826,11 @@ static struct node_entry *nodemgr_create_node(octlet_t guid,
->  	memcpy(&ne->device, &nodemgr_dev_template_ne,
->  	       sizeof(ne->device));
->  	ne->device.parent = &host->device;
-> -	snprintf(ne->device.bus_id, BUS_ID_SIZE, "%016Lx",
-> -		 (unsigned long long)(ne->guid));
-> +	dev_set_name(&ne->device, "%016Lx", (unsigned long long)(ne->guid));
+>  	init_fw_attribute_group(&device->device,
+>  				fw_device_attributes,
+> @@ -741,13 +739,13 @@ static void fw_device_init(struct work_struct *work)
+>  		if (device->config_rom_retries)
+>  			fw_notify("created device %s: GUID %08x%08x, S%d00, "
+>  				  "%d config ROM retries\n",
+> -				  device->device.bus_id,
+> +				  dev_name(&device->device),
+>  				  device->config_rom[3], device->config_rom[4],
+>  				  1 << device->max_speed,
+>  				  device->config_rom_retries);
+>  		else
+>  			fw_notify("created device %s: GUID %08x%08x, S%d00\n",
+> -				  device->device.bus_id,
+> +				  dev_name(&device->device),
+>  				  device->config_rom[3], device->config_rom[4],
+>  				  1 << device->max_speed);
+>  		device->config_rom_retries = 0;
+> @@ -883,12 +881,12 @@ static void fw_device_refresh(struct work_struct *work)
+>  		    FW_DEVICE_RUNNING) == FW_DEVICE_SHUTDOWN)
+>  		goto gone;
 >  
->  	ne->node_dev.parent = &ne->device;
->  	ne->node_dev.class = &nodemgr_ne_class;
-> -	snprintf(ne->node_dev.bus_id, BUS_ID_SIZE, "%016Lx",
-> -		(unsigned long long)(ne->guid));
-> +	dev_set_name(&ne->node_dev, "%016Lx", (unsigned long long)(ne->guid));
+> -	fw_notify("refreshed device %s\n", device->device.bus_id);
+> +	fw_notify("refreshed device %s\n", dev_name(&device->device));
+>  	device->config_rom_retries = 0;
+>  	goto out;
 >  
->  	if (device_register(&ne->device))
->  		goto fail_devreg;
-> @@ -932,13 +930,11 @@ static void nodemgr_register_device(struct node_entry *ne,
+>   give_up:
+> -	fw_notify("giving up on refresh of device %s\n", device->device.bus_id);
+> +	fw_notify("giving up on refresh of device %s\n", dev_name(&device->device));
+>   gone:
+>  	atomic_set(&device->state, FW_DEVICE_SHUTDOWN);
+>  	fw_device_shutdown(work);
+> diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
+> index 251416f..964c697 100644
+> --- a/drivers/firewire/fw-ohci.c
+> +++ b/drivers/firewire/fw-ohci.c
+> @@ -2454,7 +2454,7 @@ pci_probe(struct pci_dev *dev, const struct pci_device_id *ent)
+>  		goto fail_self_id;
 >  
->  	ud->device.parent = parent;
+>  	fw_notify("Added fw-ohci device %s, OHCI version %x.%x\n",
+> -		  dev->dev.bus_id, version >> 16, version & 0xff);
+> +		  dev_name(&dev->dev), version >> 16, version & 0xff);
+>  	return 0;
 >  
-> -	snprintf(ud->device.bus_id, BUS_ID_SIZE, "%s-%u",
-> -		 ne->device.bus_id, ud->id);
-> +	dev_set_name(&ud->device, "%s-%u", dev_name(&ne->device), ud->id);
+>   fail_self_id:
+> diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
+> index ef0b9b4..0a87127 100644
+> --- a/drivers/firewire/fw-sbp2.c
+> +++ b/drivers/firewire/fw-sbp2.c
+> @@ -1119,7 +1119,7 @@ static int sbp2_probe(struct device *dev)
+>  	tgt->unit = unit;
+>  	kref_init(&tgt->kref);
+>  	INIT_LIST_HEAD(&tgt->lu_list);
+> -	tgt->bus_id = unit->device.bus_id;
+> +	tgt->bus_id = dev_name(&unit->device);
+>  	tgt->guid = (u64)device->config_rom[3] << 32 | device->config_rom[4];
 >  
->  	ud->unit_dev.parent = &ud->device;
->  	ud->unit_dev.class = &nodemgr_ud_class;
-> -	snprintf(ud->unit_dev.bus_id, BUS_ID_SIZE, "%s-%u",
-> -		 ne->device.bus_id, ud->id);
-> +	dev_set_name(&ud->unit_dev, "%s-%u", dev_name(&ne->device), ud->id);
->  
->  	if (device_register(&ud->device))
->  		goto fail_devreg;
-> @@ -953,7 +949,7 @@ static void nodemgr_register_device(struct node_entry *ne,
->  fail_classdevreg:
->  	device_unregister(&ud->device);
->  fail_devreg:
-> -	HPSB_ERR("Failed to create unit %s", ud->device.bus_id);
-> +	HPSB_ERR("Failed to create unit %s", dev_name(&ud->device));
->  }	
->  
->  
+>  	if (fw_device_enable_phys_dma(device) < 0)
+> 
 > 
 
 
