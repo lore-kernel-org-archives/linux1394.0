@@ -1,50 +1,43 @@
-Date: Tue, 4 Nov 2008 15:31:41 -0800
-From: Greg KH <gregkh@suse.de>
-Subject: [patch 21/57] firewire: fix ioctl() return code
-Message-ID: <20081104233141.GV659@suse.de>
-References: <20081104232144.186593464@mini.kroah.org>
-MIME-Version: 1.0
-In-Reply-To: <20081104233028.GA659@suse.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline; filename="firewire-fix-ioctl-return-code.patch"
-List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org, stable@kernel.org
-Cc: Theodore Ts'o <tytso@mit.edu>, Zwane Mwaikambo <zwane@arm.linux.org.uk>, Eugene Teo <eteo@redhat.com>, Justin Forbes <jmforbes@linuxtx.org>, Domenico Andreoli <cavokz@gmail.com>, Chris Wedgwood <reviews@ml.cw.f00f.org>, Jake Edge <jake@lwn.net>, Randy Dunlap <rdunlap@xenotime.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Michael Krufky <mkrufky@linuxtv.org>, alan@localhost, Chuck Ebbert <cebbert@redhat.com>, Dave Jones <davej@redhat.com>, Chuck Wolber <chuckw@quantumlinux.com>, akpm@linux-foundation.org, linux1394-devel@lists.sourceforge.net, torvalds@linux-foundation.org, Willy Tarreau <w@1wt.eu>, Rodrigo Rubira Branco <rbranco@la.checkpoint.com>
-
-
-2.6.27-stable review patch.  If anyone has any objections, please let us know.
-
-------------------
+Message-ID: <490DFBFE.4000307@s5r6.in-berlin.de>
+Date: Sun, 02 Nov 2008 20:14:06 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [Bug #11824] raw1394: possible deadlock if accessed by
+	multithreaded app
+References: <603i_OdVYPF.A.7_D.mjeDJB@chimera>
+	<wOAXuecskPD.A.stH.KleDJB@chimera>
+In-Reply-To: <wOAXuecskPD.A.stH.KleDJB@chimera>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
+List-Id: <linux1394-devel.lists.sourceforge.net>
+To: "Rafael J. Wysocki" <rjw@sisk.pl>
+Cc: Kernel Testers List <kernel-testers@vger.kernel.org>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-commit 99692f71ee04c6f249d0bf6a581359f32f409a38 upstream
+Rafael J. Wysocki wrote at LKML:
+> This message has been generated automatically as a part of a report
+> of recent regressions.
+> 
+> The following bug entry is on the current list of known regressions
+> from 2.6.27.  Please verify if it still should be listed and let me know
+> (either way).
 
-Reported by Jay Fenlason:  ioctl() did not return as intended
-  - the size of data read into ioctl_send_request,
-  - the number of datagrams enqueued by ioctl_queue_iso.
+Yes, it is still open.
 
+> Bug-Entry	: http://bugzilla.kernel.org/show_bug.cgi?id=11824
+> Subject		: raw1394: possible deadlock if accessed by multithreaded app
+> Submitter	: Stefan Richter <stefan-r-bz@s5r6.in-berlin.de>
+> Date		: 2008-10-25 02:08 (9 days old)
+> Handled-By	: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> Patch		: http://bugzilla.kernel.org/show_bug.cgi?id=11824#c3
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
-
----
- drivers/firewire/fw-cdev.c |    2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
---- a/drivers/firewire/fw-cdev.c
-+++ b/drivers/firewire/fw-cdev.c
-@@ -913,7 +913,7 @@ dispatch_ioctl(struct client *client, un
- 			return -EFAULT;
- 	}
- 
--	return 0;
-+	return retval;
- }
- 
- static long
-
+The patch has been committed to linux1394-2.6.git (commit
+638570b54346f140bc09b986d93e76025d35180f in the branches misc, for-next,
+master) and I plan to send a pull request in a few days if I receive no
+objections.
 -- 
+Stefan Richter
+-=====-==--- =-== ---=-
+http://arcgraph.de/sr/
 
 
 
