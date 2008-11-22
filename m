@@ -1,22 +1,56 @@
-Message-ID: <4929FB1A.1010604@tlinx.org>
-Date: Sun, 23 Nov 2008 16:53:46 -0800
-From: Linda Walsh <lkml@tlinx.org>
+Date: Sat, 22 Nov 2008 12:38:58 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fw-sbp2: another iPod mini quirk entry
+In-Reply-To: <tkrat.a60e28fc2b8821c3@s5r6.in-berlin.de>
+Message-ID: <tkrat.5f37d82b925cd628@s5r6.in-berlin.de>
+References: <tkrat.a60e28fc2b8821c3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: 1394 util to tell you connection speed (400 v. 800)?
-Content-Type: text/plain; charset=UTF-8; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Is there an easy way to tell if a device has connected at 400Mb vs. 800Mb?
+Add another model ID of a broken firmware to prevent early I/O errors
+by acesses at the end of the disk.  Reported at linux1394-user,
+http://marc.info/?t=122670842900002
 
-While my benchmarks for FW400 usually outperform USB2(480), I haven't
-gotten any benchmarks to clearly show 800Mb as a benefit -- am wondering
-if maybe the hardware, I'm using, while claiming to support fw800, really
-only supports the 400Mb speed...
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-sbp2.c |    5 +++++
+ 1 file changed, 5 insertions(+)
 
-Thanks,
-linda
+Index: linux/drivers/firewire/fw-sbp2.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-sbp2.c
++++ linux/drivers/firewire/fw-sbp2.c
+@@ -368,14 +368,19 @@ static const struct {
+ 	/* iPod 4th generation. */ {
+ 		.firmware_revision	= 0x0a2700,
+ 		.model			= 0x000021,
+ 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
+ 	},
+ 	/* iPod mini */ {
+ 		.firmware_revision	= 0x0a2700,
++		.model			= 0x000022,
++		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
++	},
++	/* iPod mini */ {
++		.firmware_revision	= 0x0a2700,
+ 		.model			= 0x000023,
+ 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
+ 	},
+ 	/* iPod Photo */ {
+ 		.firmware_revision	= 0x0a2700,
+ 		.model			= 0x00007e,
+ 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
+
+-- 
+Stefan Richter
+-=====-==--- =-== =-==-
+http://arcgraph.de/sr/
+
 
 
 
