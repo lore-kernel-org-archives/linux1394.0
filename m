@@ -1,54 +1,50 @@
-Date: Sat, 22 Nov 2008 12:38:24 +0100 (CET)
+Message-ID: <4927ECC8.9030103@s5r6.in-berlin.de>
+Date: Sat, 22 Nov 2008 12:28:08 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: sbp2: another iPod mini quirk entry
-Message-ID: <tkrat.a60e28fc2b8821c3@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: dv1394.c missing endian swap?
+References: <1226509038.5368.28.camel@brick>
+In-Reply-To: <1226509038.5368.28.camel@brick>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Harvey Harrison <harvey.harrison@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Ben Collins <ben.collins@ubuntu.com>
 
-Add another model ID of a broken firmware to prevent early I/O errors
-by acesses at the end of the disk.  Reported at linux1394-user,
-http://marc.info/?t=122670842900002
+Harvey Harrison wrote:
+> Stefan, Ben,
+> 
+> I've been working through annotating the endianness problems in
+> drivers/ieee1394/ and think I may have come across a missing
+> swap in dv1394.c.  This would only effect big-endian boxes.
+> 
+> Starting at line 2113:
+> 			next->u.in.il.q[0] |= 3 << 20; /* enable interrupt */
+> 			next->u.in.il.q[2] = 0; /* disable branch */
+> 
+> 			/* link previous to next */
+> 			prev_i = (next_i == 0) ? (MAX_PACKETS * video->n_frames - 1) : (next_i - 1);
+> 			f = video->frames[prev_i / MAX_PACKETS];
+> 			prev = &(f->descriptor_pool[prev_i % MAX_PACKETS]);
+> 			if (prev_i % (MAX_PACKETS/2)) {
+> 				prev->u.in.il.q[0] &= ~(3 << 20); /* no interrupt */
+> 			} else {
+> 				prev->u.in.il.q[0] |= 3 << 20; /* enable interrupt */
+> 			}
+> 
+> I think all three accesses of .q[0] should be cpu_to_le32(3 << 20) or ~cpu_to_le32(3 << 20)
+> as appropriate.  It's treated as a little-endian register averywhere else in code.
+> 
+> Am I mistaken?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/sbp2.c |    5 +++++
- 1 file changed, 5 insertions(+)
-
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c
-+++ linux/drivers/ieee1394/sbp2.c
-@@ -398,14 +398,19 @@ static const struct {
- 	/* iPod 4th generation */ {
- 		.firmware_revision	= 0x0a2700,
- 		.model_id		= 0x000021,
- 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
- 	},
- 	/* iPod mini */ {
- 		.firmware_revision	= 0x0a2700,
-+		.model_id		= 0x000022,
-+		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
-+	},
-+	/* iPod mini */ {
-+		.firmware_revision	= 0x0a2700,
- 		.model_id		= 0x000023,
- 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
- 	},
- 	/* iPod Photo */ {
- 		.firmware_revision	= 0x0a2700,
- 		.model_id		= 0x00007e,
- 		.workarounds		= SBP2_WORKAROUND_FIX_CAPACITY,
-
+Could indeed be a bug.  I don't remember somebody reporting it though.
+I logged it as http://bugzilla.kernel.org/show_bug.cgi?id=12077 and
+closed it as "won't fix" right away; but if you want to submit a patch
+then we could as well fix it.
 -- 
 Stefan Richter
 -=====-==--- =-== =-==-
 http://arcgraph.de/sr/
-
 
 
 
