@@ -1,106 +1,66 @@
-Date: Wed, 26 Nov 2008 01:34:25 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: fix list corruption (reported at module removal)
-Message-ID: <tkrat.f8f7746d95c4ceee@s5r6.in-berlin.de>
+Message-ID: <492C8DF1.3090300@tlinx.org>
+Date: Tue, 25 Nov 2008 15:44:49 -0800
+From: Linda Walsh <lkml@tlinx.org>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: 1394 util to tell you connection speed (400 v. 800)?
+References: <4929FB1A.1010604@tlinx.org> <492A5957.9090107@s5r6.in-berlin.de>
+In-Reply-To: <492A5957.9090107@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-If there is more than one FireWire controller present, dummy_zero_addr
-and dummy_max_addr were added multiple times to different lists, thus
-corrupting the lists.  Fix this by allocating them dynamically per host
-instead of just once globally.
-
-(Perhaps a better address space allocation algorithm could rid us of the
-two dummy address spaces.)
-
-Fixes http://bugzilla.kernel.org/show_bug.cgi?id=10129 .
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Stefan Richter wrote:
+> Linda Walsh wrote:
+>   
+>> Is there an easy way to tell if a device has connected at 400Mb vs. 800Mb?
+>>     
+>
+> Yes, from the connectors and cables used and the product descriptions.
 ---
- drivers/ieee1394/highlevel.c |   25 ++++++++++++-------------
- drivers/ieee1394/hosts.h     |    4 ++++
- 2 files changed, 16 insertions(+), 13 deletions(-)
+    So if the manufacturer has accidentally or purposefully used a cheaper
+part somewhere in the external device or the board, it would function at 800
+just because the box said so?  Ever heard the phrase, "trust but verify"?
+:-)
 
-Index: linux/drivers/ieee1394/highlevel.c
-===================================================================
---- linux.orig/drivers/ieee1394/highlevel.c
-+++ linux/drivers/ieee1394/highlevel.c
-@@ -46,10 +46,6 @@ static DEFINE_RWLOCK(hl_irqs_lock);
- 
- static DEFINE_RWLOCK(addr_space_lock);
- 
--/* addr_space list will have zero and max already included as bounds */
--static struct hpsb_address_ops dummy_ops = { NULL, NULL, NULL, NULL };
--static struct hpsb_address_serve dummy_zero_addr, dummy_max_addr;
--
- 
- static struct hl_host_info *hl_get_hostinfo(struct hpsb_highlevel *hl,
- 					    struct hpsb_host *host)
-@@ -481,20 +477,23 @@ int hpsb_unregister_addrspace(struct hps
- 	return retval;
- }
- 
-+static struct hpsb_address_ops dummy_ops;
-+
-+/* dummy address spaces as lower and upper bounds of the host's a.s. list */
- static void init_hpsb_highlevel(struct hpsb_host *host)
- {
--	INIT_LIST_HEAD(&dummy_zero_addr.host_list);
--	INIT_LIST_HEAD(&dummy_zero_addr.hl_list);
--	INIT_LIST_HEAD(&dummy_max_addr.host_list);
--	INIT_LIST_HEAD(&dummy_max_addr.hl_list);
-+	INIT_LIST_HEAD(&host->dummy_zero_addr.host_list);
-+	INIT_LIST_HEAD(&host->dummy_zero_addr.hl_list);
-+	INIT_LIST_HEAD(&host->dummy_max_addr.host_list);
-+	INIT_LIST_HEAD(&host->dummy_max_addr.hl_list);
- 
--	dummy_zero_addr.op = dummy_max_addr.op = &dummy_ops;
-+	host->dummy_zero_addr.op = host->dummy_max_addr.op = &dummy_ops;
- 
--	dummy_zero_addr.start = dummy_zero_addr.end = 0;
--	dummy_max_addr.start = dummy_max_addr.end = ((u64) 1) << 48;
-+	host->dummy_zero_addr.start = host->dummy_zero_addr.end = 0;
-+	host->dummy_max_addr.start = host->dummy_max_addr.end = ((u64) 1) << 48;
- 
--	list_add_tail(&dummy_zero_addr.host_list, &host->addr_space);
--	list_add_tail(&dummy_max_addr.host_list, &host->addr_space);
-+	list_add_tail(&host->dummy_zero_addr.host_list, &host->addr_space);
-+	list_add_tail(&host->dummy_max_addr.host_list, &host->addr_space);
- }
- 
- void highlevel_add_host(struct hpsb_host *host)
-Index: linux/drivers/ieee1394/hosts.h
-===================================================================
---- linux.orig/drivers/ieee1394/hosts.h
-+++ linux/drivers/ieee1394/hosts.h
-@@ -13,6 +13,7 @@ struct module;
- 
- #include "ieee1394_types.h"
- #include "csr.h"
-+#include "highlevel.h"
- 
- struct hpsb_packet;
- struct hpsb_iso;
-@@ -72,6 +73,9 @@ struct hpsb_host {
- 	struct { DECLARE_BITMAP(map, 64); } tl_pool[ALL_NODES];
- 
- 	struct csr_control csr;
-+
-+	struct hpsb_address_serve dummy_zero_addr;
-+	struct hpsb_address_serve dummy_max_addr;
- };
- 
- enum devctl_cmd {
-
--- 
-Stefan Richter
--=====-==--- =-== ==-=-
-http://arcgraph.de/sr/
+   
+> With one exception:  I have seen a FireWire 800 card with two 9-pin
+> connectors and one 6-pin connector which wrongly uses the 6-pin
+> connector at S800 if this is connected with a 6-pin to 9-pin cable to a
+> FireWire 800 device.
+>   
+---
+   ???  You are saying the FW800 card "speaks" at 800Mb/s over a 6-pin
+cable?  Or that it just tries to?  I.e. messages emitted by the old
+or new drivers say '800', but you know it had to be 400 because of the
+cable being used?
+> What hardware do you use, which kernel, which driver stack (ieee1394 or
+> firewire), which method of performance measurements?
+>   
+Am using a Venus 3.5 HD enclosure and some brand-X card that lspci reads
+as a TI TSB82A2 IEEE-13943b Link Layer.  The Venus enclosure is
+about 18-24 months old, and has 3 connectors USB2, FW400 & FW800.  It
+supports 2 disks that can be used in single or RAID-0 format (and I
+think RAID-1&JBOD).  I seem to remember the Seagate 400GB drives I
+currently have inside them, would get around 60-70MB/s read using
+hdparm -t --direct, or using dd with direct I/O.  I'm was sorta hoping
+to get in the 90's(MB/s) with a RAID-0 and FW-800. 
+> If you use the old ieee1394 and it is an SBP-2 device (storage device),
+> have a look at the initialization messages from sbp2 in the output of
+> "dmesg" from the moment on when the disk was plugged in.  E.g.:
+> ieee1394: sbp2: Node 0-00:1023: Max speed [S800] - Max payload [4096]
+>
+> If you use the new drivers, you get the speed logged for every type of
+> device except hubs or repeaters:
+> Nov 24 08:22:44 stein firewire_core: created device fw1: GUID
+> 00101003ae0001e0, S800
+>
+> These speeds reflect the actual connection speed due to the PHY speeds
+> across all cable hubs between PC and device and due to link speed of PC
+> and device.
+>   
+Yeah...
 
 
 
