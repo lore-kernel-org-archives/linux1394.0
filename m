@@ -1,64 +1,46 @@
-Date: Sat, 29 Nov 2008 16:12:25 +0100 (CET)
+Date: Sat, 29 Nov 2008 14:55:47 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [Bug 12120] New: [Block layer or SCSI] requests aborted too early
-	during check_partition()
-In-Reply-To: <bug-12120-11613@http.bugzilla.kernel.org/>
-Message-ID: <tkrat.ff41089ef3c5d74f@s5r6.in-berlin.de>
-References: <bug-12120-11613@http.bugzilla.kernel.org/>
+Subject: [PATCH] ieee1394: sbp2: fix race condition in state change
+Message-ID: <tkrat.b365b7fbc771f9d0@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-scsi@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, bugme-daemon@bugzilla.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On 29 Nov, bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=12120
-> 
->            Summary: [Block layer or SCSI] requests aborted too early during
->                     check_partition()
->            Product: IO/Storage
->            Version: 2.5
->      KernelVersion: 2.6.28-rc
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: normal
->           Priority: P1
->          Component: SCSI
->         AssignedTo: linux-scsi@vger.kernel.org
->         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
-> OtherBugsDependingO 11808
->              nThis:
->         Regression: 1
-> 
-> 
-> Latest working kernel version: 2.6.27.4
-> Earliest failing kernel version: 2.6.28-rc6  (I didn't test earlier -rcs yet)
-> 
-> Hardware Environment: OxSemi 912 and 92x based FireWire harddisks
-> 
-> 
-> See http://marc.info/?l=linux-scsi&m=122774022130397 --
-> Disks may still spin their motor up when the kernel attempts to read
-> partitions. In kernel 2.6.27, this was handled transparently.  But since
-> 2.6.28-rc?, the kernel immediately aborts the associated requests and sets the
-> new scsi_device offline.
-> 
-> 
+An intermediate transition from _RUNNING to _IN_SHUTDOWN could have been
+missed by the former code.
 
-I tried a workaround in firewire-sbp2:  Check whether the new sdev is
-offline right after scsi_add_device.  If so, remove the sdev and try
-everything again.  However,
-  - a regression still remains because the addition of the HDD takes
-    about 30...40 seconds instead of only a few seconds like in 2.6.27.
-  - The workaround works with OXFW912 and OXUF922, but not with
-    OXUF924DSB.  Login retries don't succeed with the latter at all.
-  - The workaround would be very hard to implement in the older
-    ieee1394/sbp2 driver.
-  - Other hardware besides FireWire may be affected.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/sbp2.c |    9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+Index: linux/drivers/ieee1394/sbp2.c
+===================================================================
+--- linux.orig/drivers/ieee1394/sbp2.c
++++ linux/drivers/ieee1394/sbp2.c
+@@ -895,12 +895,13 @@ static void sbp2_host_reset(struct hpsb_
+ 		return;
+ 
+ 	read_lock_irqsave(&sbp2_hi_logical_units_lock, flags);
++
+ 	list_for_each_entry(lu, &hi->logical_units, lu_list)
+-		if (likely(atomic_read(&lu->state) !=
+-			   SBP2LU_STATE_IN_SHUTDOWN)) {
+-			atomic_set(&lu->state, SBP2LU_STATE_IN_RESET);
++		if (atomic_cmpxchg(&lu->state,
++				   SBP2LU_STATE_RUNNING, SBP2LU_STATE_IN_RESET)
++		    == SBP2LU_STATE_RUNNING)
+ 			scsi_block_requests(lu->shost);
+-		}
++
+ 	read_unlock_irqrestore(&sbp2_hi_logical_units_lock, flags);
+ }
+ 
+
 -- 
 Stefan Richter
 -=====-==--- =-== ===-=
