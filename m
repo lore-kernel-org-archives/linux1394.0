@@ -1,150 +1,60 @@
-Date: Tue, 2 Dec 2008 12:39:34 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [libraw1394 patch] Fix raw1394_channel_modify() on firewire-core
-	(juju)
-In-Reply-To: <20081202102015.GM2348@ltw.loris.tv>
-Message-ID: <tkrat.8b7ed903fb95bd37@s5r6.in-berlin.de>
+Date: Tue, 2 Dec 2008 11:20:15 +0100
+Subject: Re: ISO channel allocation in libraw1394 with Juju
+Message-ID: <20081202102015.GM2348@ltw.loris.tv>
 References: <20081202010802.GK2348@ltw.loris.tv>
 	<4934EDCD.1050503@s5r6.in-berlin.de>
-	<20081202102015.GM2348@ltw.loris.tv>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <4934EDCD.1050503@s5r6.in-berlin.de>
+From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Reported by Adrian Knoth:  fw_channel_modify() was unable to allocate
-some channels which were actually free.
-http://marc.info/?l=linux1394-devel&t=122818128900002
+On Tue, Dec 02, 2008 at 09:11:57AM +0100, Stefan Richter wrote:
 
-This can be easily fixed by replacing fw_channel_modify() by
-ieee1394_channel_modify() because this is highlevel enough to work with
-Juju as well.  We only may want a separate fw_channel_modify() in the
-future when firewire-core gains a special ioctl() for that.
+> [libraw1394 raw1394_channel_modify]
+> > On the old stack, three subsequent calls to this function deliver the
+> > ISO channels 0, 1 and 2. Running on the new stack, the first two calls
+> > give 0 and 1, but the third call presents 0 again.
+> > 
+> > Is this a bug in the fw layer of libraw1394 or is it intended behaviour?
+> 
+> That would be a bug, unless channel 1 was really already allocated at
+> the IRM.
+> 
+> I don't see what's wrong with fw_channel_modify() at the moment, but it
+> does seem bogus:  I don't believe it works for channel > 31.
+> 
+> Anyway, check what happens if you replace
+> 
+> 	if (handle->is_fw)
+> 		return fw_channel_modify(handle, channel, mode);
+> 	else
+> 		return ieee1394_channel_modify(handle, channel, mode);
+> 
+> by
+> 	return ieee1394_channel_modify(handle, channel, mode);
 
-Also fix a documentation typo:  raw1394_channel_modify() did not show up
-in extracted API documentation due to a cut'n'paste typo in raw1394.h.
+I've done this, output now looks pretty normal: also on Juju, the
+channels are allocated as 0,1,2.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- src/dispatch.c |    5 +----
- src/fw.c       |   49 -------------------------------------------------
- src/fw.h       |    3 ---
- src/raw1394.h  |    2 +-
- 4 files changed, 2 insertions(+), 57 deletions(-)
+> in libraw1394/src/dispatch.c.  These are highlevel functions which
+> should work fully independently of the active kernel backend.
 
-diff --git a/src/dispatch.c b/src/dispatch.c
-index d202424..b5b123e 100644
---- a/src/dispatch.c
-+++ b/src/dispatch.c
-@@ -554,10 +554,7 @@ int raw1394_channel_modify (raw1394handle_t handle, unsigned int channel,
- 		errno = EINVAL;
- 		return -1;
- 	}
--	if (handle->is_fw)
--		return fw_channel_modify(handle, channel, mode);
--	else
--		return ieee1394_channel_modify(handle, channel, mode);
-+	return ieee1394_channel_modify(handle, channel, mode);
- }
- 
- int raw1394_iso_xmit_init(raw1394handle_t handle,
-diff --git a/src/fw.c b/src/fw.c
-index eacbaaa..f5a9d95 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -1342,52 +1342,3 @@ fw_bandwidth_modify (raw1394handle_t handle,
-   
-         return 0;
- }
--
--int
--fw_channel_modify (raw1394handle_t handle,
--			unsigned int channel,
--			enum raw1394_modify_mode mode)
--{
--        quadlet_t buffer, compare, swap, bit;
--        nodeaddr_t addr;
--        int result;
--        
--	if (channel >= 64)
--		return -1;
--	addr = CSR_REGISTER_BASE +
--		CSR_CHANNELS_AVAILABLE_HI + 4 * (channel / 32);
--	/* Read currently available channels from IRM. */
--        result = raw1394_read(handle, raw1394_get_irm_id (handle), addr, 
--			      sizeof buffer, &buffer);
--        if (result < 0)
--                return -1;
--        
--	/* IEEE numbers bits from MSB (0) to LSB (31). */
--        bit = 1 << (31 - (channel & 31));
--        compare = ntohl(buffer);
--	switch (mode) {
--	case RAW1394_MODIFY_ALLOC:
--                if ((compare & bit) == 0)
--                        return -1;
--                swap = buffer & ~bit;
--		break;
--
--        case RAW1394_MODIFY_FREE:
--                if ((buffer & bit) != 0)
--                        return -1;
--                swap = buffer | bit;
--		break;
--
--	default:
--		return -1;
--        }
--  
--        result = raw1394_lock (handle, raw1394_get_irm_id (handle), addr,
--			       RAW1394_EXTCODE_COMPARE_SWAP,
--			       htonl(swap), htonl(compare), &buffer);
--
--        if (result < 0 || ntohl(buffer) != compare)
--                return -1;
--  
--        return 0;
--}
-diff --git a/src/fw.h b/src/fw.h
-index 4ee9017..0bb3fcd 100644
---- a/src/fw.h
-+++ b/src/fw.h
-@@ -214,9 +214,6 @@ int fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
- int fw_bandwidth_modify (raw1394handle_t handle,
- 		   unsigned int bandwidth,
- 		   enum raw1394_modify_mode mode);
--int fw_channel_modify (raw1394handle_t handle,
--		   unsigned int channel,
--		   enum raw1394_modify_mode mode);
- 
- int fw_iso_xmit_start(raw1394handle_t handle, int start_on_cycle,
- 			   int prebuffer_packets);
-diff --git a/src/raw1394.h b/src/raw1394.h
-index c489c20..7bfeb05 100644
---- a/src/raw1394.h
-+++ b/src/raw1394.h
-@@ -1203,7 +1203,7 @@ raw1394_bandwidth_modify (raw1394handle_t handle, unsigned int bandwidth,
- 	enum raw1394_modify_mode mode);
- 
- /**
-- * raw1394_bandwidth_modify - allocate or release isochronous channel
-+ * raw1394_channel_modify - allocate or release isochronous channel
-  * @handle: a libraw1394 handle
-  * @channel: isochronous channel
-  * @mode: whether to allocate or free
--- 
-1.5.6.4
+I wonder if refactoring those into a common.c would be useful (instead
+of fixing fw_channel_modify ;)
 
 
+Cheerio
 
 -- 
-Stefan Richter
--=====-==--- ==-- ---=-
-http://arcgraph.de/sr/
+mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
 
+Leute mit hotmail-Adresse nimmt hier und anderswo eh niemand ernst.
+			(Felix von Leitner in de.alt.sysadmin.recovery)
 
 
 
