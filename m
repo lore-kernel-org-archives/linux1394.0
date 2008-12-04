@@ -1,88 +1,43 @@
-Date: Fri, 5 Dec 2008 22:44:42 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: cdev: tcodes input validation
-Message-ID: <tkrat.274f4723192e1c26@s5r6.in-berlin.de>
+Message-ID: <27dd34e60812032050i37a7c83eme48b5ee6fc3993bb@mail.gmail.com>
+Date: Wed, 3 Dec 2008 20:50:05 -0800
+From: "Dan Dennedy" <dan@dennedy.org>
+Sender: ddennedy@gmail.com
+Subject: Re: [libraw1394 patch] Fix raw1394_channel_modify() on firewire-core
+	(juju)
+In-Reply-To: <27dd34e60812020956p75b7958bpfb5bab47150d4f13@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+References: <20081202010802.GK2348@ltw.loris.tv>
+	<4934EDCD.1050503@s5r6.in-berlin.de>
+	<20081202102015.GM2348@ltw.loris.tv>
+	<tkrat.8b7ed903fb95bd37@s5r6.in-berlin.de>
+	<27dd34e60812020956p75b7958bpfb5bab47150d4f13@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The behaviour of fw-transaction.c::fw_send_request is ill-defined for
-any other tcodes than read/ write/ lock request tcodes.  Therefore
-prevent requests with wrong tcodes from entering the transaction layer.
+On Tue, Dec 2, 2008 at 9:56 AM, Dan Dennedy <dan@dennedy.org> wrote:
+> On Tue, Dec 2, 2008 at 3:39 AM, Stefan Richter
+> <stefanr@s5r6.in-berlin.de> wrote:
+>> Reported by Adrian Knoth:  fw_channel_modify() was unable to allocate
+>> some channels which were actually free.
+>> http://marc.info/?l=linux1394-devel&t=122818128900002
+>>
+>> This can be easily fixed by replacing fw_channel_modify() by
+>> ieee1394_channel_modify() because this is highlevel enough to work with
+>> Juju as well.  We only may want a separate fw_channel_modify() in the
+>> future when firewire-core gains a special ioctl() for that.
+>
 
-Maybe fw_send_request should check them itself, but I am not inclined to
-change it and fw_fill_request from void-valued functions to ones which
-return error codes and pass those up.  Besides, maybe fw_send_request is
-going to support one more tcode than ioctl_send_request in the future
-(TCODE_STREAM_DATA).
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-cdev.c |   27 +++++++++++++++++++++++++--
- 1 file changed, 25 insertions(+), 2 deletions(-)
-
-Index: linux/drivers/firewire/fw-cdev.c
-===================================================================
---- linux.orig/drivers/firewire/fw-cdev.c
-+++ linux/drivers/firewire/fw-cdev.c
-@@ -398,6 +398,7 @@ static int ioctl_send_request(struct cli
- 	struct fw_device *device = client->device;
- 	struct fw_cdev_send_request *request = buffer;
- 	struct response *response;
-+	int ret;
- 
- 	/* What is the biggest size we'll accept, really? */
- 	if (request->length > 4096)
-@@ -414,8 +415,26 @@ static int ioctl_send_request(struct cli
- 	if (request->data &&
- 	    copy_from_user(response->response.data,
- 			   u64_to_uptr(request->data), request->length)) {
--		kfree(response);
--		return -EFAULT;
-+		ret = -EFAULT;
-+		goto err;
-+	}
-+
-+	switch (request->tcode) {
-+	case TCODE_WRITE_QUADLET_REQUEST:
-+	case TCODE_WRITE_BLOCK_REQUEST:
-+	case TCODE_READ_QUADLET_REQUEST:
-+	case TCODE_READ_BLOCK_REQUEST:
-+	case TCODE_LOCK_MASK_SWAP:
-+	case TCODE_LOCK_COMPARE_SWAP:
-+	case TCODE_LOCK_FETCH_ADD:
-+	case TCODE_LOCK_LITTLE_ADD:
-+	case TCODE_LOCK_BOUNDED_ADD:
-+	case TCODE_LOCK_WRAP_ADD:
-+	case TCODE_LOCK_VENDOR_DEPENDENT:
-+		break;
-+	default:
-+		ret = -EINVAL;
-+		goto err;
- 	}
- 
- 	response->resource.release = release_transaction;
-@@ -434,6 +453,10 @@ static int ioctl_send_request(struct cli
- 		return sizeof(request) + request->length;
- 	else
- 		return sizeof(request);
-+ err:
-+	kfree(response);
-+
-+	return ret;
- }
- 
- struct address_handler {
+This is applied in my git tree. I tested the channel allocation
+against ieee1394, but I recently update Arch Linux, which installed
+its new kernel without the firewire subsystem option. So, I have to
+work toward getting a firewire subsystem going again.
 
 -- 
-Stefan Richter
--=====-==--- ==-- --=-=
-http://arcgraph.de/sr/
-
++-DRD-+
 
 
 
