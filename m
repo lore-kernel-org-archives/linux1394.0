@@ -1,29 +1,30 @@
-From: Frans Pop <elendil@planet.nl>
-Subject: Re: ohci1394: "irq 19: nobody cared" during resume from suspend to ram
-Date: Sat, 6 Dec 2008 14:37:24 +0100
-References: <200812061316.38460.elendil@planet.nl>
-	<493A79FE.1050403@s5r6.in-berlin.de>
-In-Reply-To: <493A79FE.1050403@s5r6.in-berlin.de>
+Message-ID: <493A79FE.1050403@s5r6.in-berlin.de>
+Date: Sat, 06 Dec 2008 14:11:26 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200812061437.25977.elendil@planet.nl>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: ohci1394: "irq 19: nobody cared" during resume from suspend to ram
+References: <200812061316.38460.elendil@planet.nl>
+In-Reply-To: <200812061316.38460.elendil@planet.nl>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Frans Pop <elendil@planet.nl>
 Cc: "Rafael J. Wysocki" <rjw@sisk.pl>, linux1394-devel@lists.sourceforge.net, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-On Saturday 06 December 2008, Stefan Richter wrote:
-> drivers/ieee1394/ohci1394.c and drivers/firewire/fw-ohci.c are
-> different beasts.  Your dmesg shows the former to be active.  Please
-> check.
+Frans Pop wrote:
+> [<ffffffffa00ee981>] (ohci_irq_handler+0x0/0x7e9 [ohci1394])
+> Disabling IRQ #19
+...
+> So I naively tried the following patch:
+> 
+> diff --git a/drivers/firewire/fw-ohci.c b/drivers/firewire/fw-ohci.c
 
-Oops. Thanks for the correction.
-
-That actually makes more sense as ohci1394.c currently does not call 
-free_irq during suspend. I'll see if I can come up with something for 
-that driver.
+drivers/ieee1394/ohci1394.c and drivers/firewire/fw-ohci.c are different
+beasts.  Your dmesg shows the former to be active.  Please check.
+-- 
+Stefan Richter
+-=====-==--- ==-- --==-
+http://arcgraph.de/sr/
 
 
 
