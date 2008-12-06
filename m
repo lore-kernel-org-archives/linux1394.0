@@ -1,57 +1,55 @@
-Date: Sat, 6 Dec 2008 17:35:20 +0100 (CET)
+Message-ID: <493AA46A.30004@s5r6.in-berlin.de>
+Date: Sat, 06 Dec 2008 17:12:26 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: ohci1394: pass error codes from request_irq through
-Message-ID: <tkrat.2dd61cf916b60b34@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [patch] ohci1394: don't leave interrupts enabled during
+	suspend/resume
+References: <200812061316.38460.elendil@planet.nl>
+	<200812061536.47894.elendil@planet.nl>
+In-Reply-To: <200812061536.47894.elendil@planet.nl>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Frans Pop <elendil@planet.nl>
+Cc: "Rafael J. Wysocki" <rjw@sisk.pl>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/ohci1394.c |   12 +++++++-----
- 1 file changed, 7 insertions(+), 5 deletions(-)
+Frans Pop wrote:
+> On my HP 2510p I get the following in dmesg during near the end of most
+> resumes from suspend to RAM:
+> 
+> irq 19: nobody cared (try booting with the "irqpoll" option)
+> Pid: 0, comm: swapper Not tainted 2.6.28-rc7 #67
+> Call Trace:
+>  <IRQ>  [<ffffffffa00ee9e1>] ? ohci_irq_handler+0x60/0x7e9 [ohci1394]
+...
+> There also seems to be an interrupt storm during suspend/resume when this
+> happens:
+>  19:      99968         33   IO-APIC-fasteoi   ohci1394
+> 
+> This patch gets rid of both issues and makes the resume as a whole
+> significantly faster.
 
-Index: linux/drivers/ieee1394/ohci1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/ohci1394.c
-+++ linux/drivers/ieee1394/ohci1394.c
-@@ -3233,8 +3233,9 @@ static int __devinit ohci1394_pci_probe(
- 	 * we need to get to that "no event", so enough should be initialized
- 	 * by that point.
- 	 */
--	if (request_irq(dev->irq, ohci_irq_handler, IRQF_SHARED,
--			 OHCI1394_DRIVER_NAME, ohci)) {
-+	err = request_irq(dev->irq, ohci_irq_handler, IRQF_SHARED,
-+			  OHCI1394_DRIVER_NAME, ohci);
-+	if (err) {
- 		PRINT_G(KERN_ERR, "Failed to allocate interrupt %d", dev->irq);
- 		goto err;
- 	}
-@@ -3423,10 +3424,11 @@ static int ohci1394_pci_resume(struct pc
- 	reg_write(ohci, OHCI1394_IntMaskClear, 0xffffffff);
- 	mdelay(50);
- 
--	if (request_irq(dev->irq, ohci_irq_handler, IRQF_SHARED,
--			OHCI1394_DRIVER_NAME, ohci)) {
-+	err = request_irq(dev->irq, ohci_irq_handler, IRQF_SHARED,
-+			  OHCI1394_DRIVER_NAME, ohci);
-+	if (err) {
- 		PRINT_G(KERN_ERR, "Failed to allocate interrupt %d", dev->irq);
--		return -EIO;
-+		return err;
- 	}
- 
- 	ohci_initialize(ohci);
+Looks good, thanks.  Committed to linux1394-2.6.git.
 
+...
+> I don't actually use firewire, so I cannot test anything other than
+> checking dmesg and seeing that there are no changes. With the patch
+> I do see a very slow increase of the interrupt count, so the device
+> seems active.
+
+Yes, there should be an interrupt every 64 seconds even if no IO is
+going through the FireWire controller.
+
+> Please review the patch carefully, especially the error handling.
+> The patch is essentially only copy-and-paste work, with checks against
+> other drivers and the ohci1394_pci_probe function.
+
+Error handling in ohci1394's suspend method looked dubious already
+before your patch...
 -- 
 Stefan Richter
 -=====-==--- ==-- --==-
 http://arcgraph.de/sr/
-
 
 
 
