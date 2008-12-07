@@ -1,55 +1,63 @@
-Message-ID: <493BBBED.7010609@joow.be>
-Date: Sun, 07 Dec 2008 13:05:01 +0100
-From: Pieter Palmers <pieterp@joow.be>
-MIME-Version: 1.0
+Date: Sun, 7 Dec 2008 12:00:08 +0100
 Subject: Re: libraw1394-2.0.1?
-References: <20081201212732.GH2348@ltw.loris.tv>	<27dd34e60812011331q21debf98occce635059ecf6b2@mail.gmail.com>	<20081201213914.GI2348@ltw.loris.tv>	<27dd34e60812011459w13379762qa14d030816b7598d@mail.gmail.com>	<20081202012742.GL2348@ltw.loris.tv>	<27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
-	<493B987A.9010504@s5r6.in-berlin.de>
-In-Reply-To: <493B987A.9010504@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Message-ID: <20081207110008.GB2348@ltw.loris.tv>
+References: <20081201212732.GH2348@ltw.loris.tv>
+	<27dd34e60812011331q21debf98occce635059ecf6b2@mail.gmail.com>
+	<20081201213914.GI2348@ltw.loris.tv>
+	<27dd34e60812011459w13379762qa14d030816b7598d@mail.gmail.com>
+	<20081202012742.GL2348@ltw.loris.tv>
+	<27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
+	<493BA5D2.9040105@s5r6.in-berlin.de>
+MIME-Version: 1.0
+In-Reply-To: <493BA5D2.9040105@s5r6.in-berlin.de>
+From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Linux1394-Devel <linux1394-devel@lists.sourceforge.net>, Dan Dennedy <dan@dennedy.org>
 
-Stefan Richter wrote:
-> Dan Dennedy wrote:
->> On Mon, Dec 1, 2008 at 5:27 PM, Adrian Knoth <adi@drcomp.erfurt.thur.de> wrote:
->>>   - the iso packet handlers are not called. Also mentioned by ppalmers
->>>     in the ticket above. This could be libraw1394 using the wrong FDs
->>>     for epoll (strace at least shows epoll for /dev/fw0 and /dev/fw1,
->>>     so this seems to be fine) or the kernel not updating the FD.
->>>
->>>     Do you have an idea/guess? s5r6 adviced to check for IR, at least
->>>     we have some: http://adi.loris.tv/iso-callbacks (around 00:05:42)
->> Hmm, dvgrab and Kino use poll and have been working for DV for
->> isochronous including transmission in Kino. So, fundamentally it
->> should be working. Maybe there is something in the way ffado is
->> initializing iso that is hitting a bug. Or is this specifically for
->> multiple handles and calling the handler on each one?
-> 
-> With dvgrab --- but not with kino ---, there is still this problem that
-> VIA VT630x in OHCI 1.0 mode stop their DMA context after one or a few
-> frames were received.  The VT630x cannot be convinced to restart the
-> context.  Jarod and to lesser extent I have looked into it a while ago
-> but didn't get to cause or solution yet.
-> 
-> Adrian, which controller(s) are you using?
+On Sun, Dec 07, 2008 at 11:30:42AM +0100, Stefan Richter wrote:
 
-I have already noticed that whether DMA on a host controller works or 
-not can be very dependent on the settings passed at initialization. One 
-of them e.g. only works properly with a power-of-two amount of 
-packet_per_buffer descriptors. Don't ask me why.
+> >>   - raw1394_read_cycle_timer() cannot be called before iso_xmit_init()
+> >>     due to missing handle->iso.fd (fd for ioctl).
+> > I am looking into it this weekend. I do not see why it can not use
+> > handle->local_fd instead of handle->iso.fd. local_id is available upon
+> > successfully acquiring a handle.
+> Sounds plausible.
 
-Also there seems to be a maximum amount of descriptors one can use, 
-depending on the controller. TI controllers don't seem to have lots of 
-issues, but e.g. 02 micro or VIA controllers do.
+I think so, too.
 
-All very dark stuff...
+I will test the fix on Monday night (CET). (I guess it shouldn't be more
+than handle->local_fd instead of handle->iso.fd in fw_read_cycle_timer?)
 
-Greets,
 
-Pieter
+diff --git a/src/fw-iso.c b/src/fw-iso.c
+index 1022ebf..a696ba1 100644
+--- a/src/fw-iso.c
++++ b/src/fw-iso.c
+@@ -539,7 +539,7 @@ int fw_read_cycle_timer(fw_handle_t handle,
+ 	int err;
+ 	struct fw_cdev_get_cycle_timer ctr = { 0 };
+ 
+-	err = ioctl(handle->iso.fd, FW_CDEV_IOC_GET_CYCLE_TIMER, &ctr);
++	err = ioctl(handle->local_fd, FW_CDEV_IOC_GET_CYCLE_TIMER, &ctr);
+ 	if (!err) {
+ 		*cycle_timer = ctr.cycle_timer;
+ 		*local_time  = ctr.local_time;
+
+
+Let's see if I can find out more about the "iterating handlers" problem
+afterwards.
+
+
+Cheerio
+
+-- 
+mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
+
+Mit leerem Kopf nickt es sich leichter.
 
 
 
