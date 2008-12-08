@@ -1,35 +1,28 @@
-From: Jarod Wilson <jarod@redhat.com>
-Subject: Re: libraw1394-2.0.1?
-Date: Mon, 8 Dec 2008 13:59:18 -0500
-References: <20081201212732.GH2348@ltw.loris.tv>
-	<27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
-	<493D68FC.20108@s5r6.in-berlin.de>
-In-Reply-To: <493D68FC.20108@s5r6.in-berlin.de>
+Message-ID: <493D68FC.20108@s5r6.in-berlin.de>
+Date: Mon, 08 Dec 2008 19:35:40 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200812081359.19133.jarod@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: libraw1394-2.0.1?
+References: <20081201212732.GH2348@ltw.loris.tv>	<27dd34e60812011331q21debf98occce635059ecf6b2@mail.gmail.com>	<20081201213914.GI2348@ltw.loris.tv>	<27dd34e60812011459w13379762qa14d030816b7598d@mail.gmail.com>	<20081202012742.GL2348@ltw.loris.tv>
+	<27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
+In-Reply-To: <27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Monday 08 December 2008 13:35:40 Stefan Richter wrote:
-> Dan Dennedy wrote:
-> > I want to address most of these before the next release.
-> [...]
-> 
-> Jarod mentioned an issue with shutting down and then (unsuccessfully)
-> restarting an iso stream.  This is another thing which could perhaps be
-> fixed quickly, unless there is a kernel bug hiding behind it.
+Dan Dennedy wrote:
+> I want to address most of these before the next release.
+[...]
 
-I *think* I might have a fix for this one, in libraw1394's juju code,
-should have it tested in just a few hours.
-
+Jarod mentioned an issue with shutting down and then (unsuccessfully)
+restarting an iso stream.  This is another thing which could perhaps be
+fixed quickly, unless there is a kernel bug hiding behind it.
 -- 
-Jarod Wilson
-jarod@redhat.com
+Stefan Richter
+-=====-==--- ==-- -=---
+http://arcgraph.de/sr/
 
 
 
