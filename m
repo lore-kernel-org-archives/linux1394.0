@@ -1,94 +1,68 @@
-Message-ID: <27dd34e60812080006l6f96e31p44cd3cde149ba33c@mail.gmail.com>
-Date: Mon, 8 Dec 2008 00:06:25 -0800
+Message-ID: <27dd34e60812072038r5477a46bl9f383f62c72dbd1a@mail.gmail.com>
+Date: Sun, 7 Dec 2008 20:38:59 -0800
 From: "Dan Dennedy" <dan@dennedy.org>
 Sender: ddennedy@gmail.com
-Subject: Re: [PATCH libraw1394 2/2 update] testlibraw: test
-	raw1394_read_cycle_timer()
-In-Reply-To: <tkrat.0c3670ca33e412a9@s5r6.in-berlin.de>
+Subject: Re: libraw1394-2.0.1?
+In-Reply-To: <493BBBED.7010609@joow.be>
 MIME-Version: 1.0
-References: <tkrat.18707334623a3c34@s5r6.in-berlin.de>
-	<tkrat.c9fcd4b02ac31b1e@s5r6.in-berlin.de>
-	<tkrat.0c3670ca33e412a9@s5r6.in-berlin.de>
+References: <20081201212732.GH2348@ltw.loris.tv>
+	<27dd34e60812011331q21debf98occce635059ecf6b2@mail.gmail.com>
+	<20081201213914.GI2348@ltw.loris.tv>
+	<27dd34e60812011459w13379762qa14d030816b7598d@mail.gmail.com>
+	<20081202012742.GL2348@ltw.loris.tv>
+	<27dd34e60812062321m33f98369m7ed67a416d347d5@mail.gmail.com>
+	<493B987A.9010504@s5r6.in-berlin.de> <493BBBED.7010609@joow.be>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Pieter Palmers <pieterp@joow.be>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
 
-On Sun, Dec 7, 2008 at 5:42 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+On Sun, Dec 7, 2008 at 4:05 AM, Pieter Palmers <pieterp@joow.be> wrote:
+> Stefan Richter wrote:
+>>
+>> Dan Dennedy wrote:
+>>>
+>>> On Mon, Dec 1, 2008 at 5:27 PM, Adrian Knoth <adi@drcomp.erfurt.thur.de>
+>>> wrote:
+>>>>
+>>>>  - the iso packet handlers are not called. Also mentioned by ppalmers
+>>>>    in the ticket above. This could be libraw1394 using the wrong FDs
+>>>>    for epoll (strace at least shows epoll for /dev/fw0 and /dev/fw1,
+>>>>    so this seems to be fine) or the kernel not updating the FD.
+>>>>
+>>>>    Do you have an idea/guess? s5r6 adviced to check for IR, at least
+>>>>    we have some: http://adi.loris.tv/iso-callbacks (around 00:05:42)
+>>>
+>>> Hmm, dvgrab and Kino use poll and have been working for DV for
+>>> isochronous including transmission in Kino. So, fundamentally it
+>>> should be working. Maybe there is something in the way ffado is
+>>> initializing iso that is hitting a bug. Or is this specifically for
+>>> multiple handles and calling the handler on each one?
+>>
+>> With dvgrab --- but not with kino ---, there is still this problem that
+>> VIA VT630x in OHCI 1.0 mode stop their DMA context after one or a few
+>> frames were received.  The VT630x cannot be convinced to restart the
+>> context.  Jarod and to lesser extent I have looked into it a while ago
+>> but didn't get to cause or solution yet.
+>>
+>> Adrian, which controller(s) are you using?
+>
+> I have already noticed that whether DMA on a host controller works or not
+> can be very dependent on the settings passed at initialization. One of them
+> e.g. only works properly with a power-of-two amount of packet_per_buffer
+> descriptors. Don't ask me why.
+>
+> Also there seems to be a maximum amount of descriptors one can use,
+> depending on the controller. TI controllers don't seem to have lots of
+> issues, but e.g. 02 micro or VIA controllers do.
 
-Applied
+OK, so in the context of libraw1394, it does work with some exceptions
+perhaps related to the kernel module strategy or some safe rule that
+may need to be added for safe initialization. This is not something
+then to hold up the next release of libraw1394.
 
-Signed-off-by: Dan Dennedy <dan@dennedy.org>
-
-> ---
->
-> Cycles shift is 12, not 13.
->
->  tools/testlibraw.c |   23 +++++++++++++++++++++++
->  1 files changed, 23 insertions(+), 0 deletions(-)
->
-> diff --git a/tools/testlibraw.c b/tools/testlibraw.c
-> index 9b31a3a..82b8ee5 100644
-> --- a/tools/testlibraw.c
-> +++ b/tools/testlibraw.c
-> @@ -14,6 +14,7 @@
->  #include <string.h>
->  #include <sys/poll.h>
->  #include <stdlib.h>
-> +#include <time.h>
->  #include <arpa/inet.h>
->
->  #include "../src/raw1394.h"
-> @@ -137,6 +138,27 @@ test_config_rom(raw1394handle_t handle)
->        printf("    update_config_rom returned %d\n", retval);
->  }
->
-> +static void
-> +read_cycle_timer(raw1394handle_t handle)
-> +{
-> +       u_int32_t ct;
-> +       u_int64_t local_time;
-> +       time_t seconds;
-> +       int retval;
-> +
-> +       retval = raw1394_read_cycle_timer(handle, &ct, &local_time);
-> +       if (retval < 0) {
-> +               perror("\n  - raw1394_read_cycle_timer failed with error");
-> +               return;
-> +       }
-> +
-> +       printf("\n  - cycle timer: %d seconds, %d cycles, %d sub-cycles\n",
-> +              ct >> 25, (ct >> 12) & 0x1fff, ct & 0xfff);
-> +       seconds = local_time / 1000000;
-> +       printf("    local time: %lld us = %s",
-> +              (unsigned long long)local_time, ctime(&seconds));
-> +}
-> +
->  int test_card(int card)
->  {
->        raw1394handle_t handle;
-> @@ -223,6 +245,7 @@ int test_card(int card)
->        test_fcp(handle);
->        read_topology_map(handle);
->        test_config_rom(handle);
-> +       read_cycle_timer(handle);
->
->        printf("\n  - posting 0xdeadbeef as an echo request\n");
->        raw1394_echo_request(handle, 0xdeadbeef);
-> --
-> 1.5.6.4
->
->
-> --
-> Stefan Richter
-> -=====-==--- ==-- --===
-> http://arcgraph.de/sr/
->
->
 -- 
 +-DRD-+
 
