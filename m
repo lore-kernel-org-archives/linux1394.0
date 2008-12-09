@@ -1,94 +1,87 @@
-Message-ID: <493EC791.6070104@s5r6.in-berlin.de>
-Date: Tue, 09 Dec 2008 20:31:29 +0100
+Date: Tue, 9 Dec 2008 19:46:31 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] ieee1394 fix
+Message-ID: <tkrat.9291b0d04a76c14a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [FFADO] #78: Port FFADO to the new firewire stack
-References: <058.5e0cf4f05fc4fd0f2e098112d386177c@ffado.org>
-	<067.1c5bf2b60117af7402e193cf633b4d7c@ffado.org>
-In-Reply-To: <067.1c5bf2b60117af7402e193cf633b4d7c@ffado.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ffadotrac@ffado.org
-Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-FFADO wrote:
-> Comment (by adi):
-...
->  I wonder why
->  "setSplitTimeoutUsecs" and "getSplitTimeoutUsecs" both fail. To quote the
->  log around line 53:
-> 
->  {{{
->  158771118453: Debug (ieee1394service.cpp)[ 937] getSplitTimeoutUsecs:
->  reading SPLIT_TIMEOUT on node 0x1...
->  158771118525: Debug (ieee1394service.cpp)[ 541] readNoLock: raw1394_read
->  failed: node 0xFFC1, addr = 0x0000FFFFF0000018, length = 1
->  158771118556: Debug (ieee1394service.cpp)[ 941] getSplitTimeoutUsecs: read
->  of CSR_SPLIT_TIMEOUT_HI failed
->  }}}
-> 
->  Can't see why this fails on the new stack. (I've attached oldstack.gz for
->  comparison, same read, same address, but working)
+Linus, please pull from the for-linus branch at
 
-If FFC1 is the local node, then the cause is the firewire-core driver's
-fw-transaction.c::handle_registers().  It does not yet implement
-CSR_SPLIT_TIMEOUT, not even as a read-only register.  This is an item in
-"Finish the transaction layer" at
-http://ieee1394.wiki.kernel.org/index.php/To_Do#firewire-core .
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Compare drivers/ieee1394/csr.c::read_regs() and write_regs() which
-handle accesses to the local node's CSR_SPLIT_TIMEOUT in the old stack.
-Furthermore, drivers/ieee1394/ieee1394_core.c::abort_timedouts() uses
-the split transaction timeout when checking for expired requests.
+to receive the following update:
 
-More context from the FFADO log, for linux1394-devel:
+Nigel Cunningham (1):
+      ieee1394: node manager causes up to ~3.25s delay in freezing tasks
 
-> 158771118223: Debug (Configuration.cpp)[ 285] getSetting:   temporary has no setting ieee1394.min_split_timeout_usecs
-> 158771118336: Debug (Configuration.cpp)[ 285] getSetting:   /usr/local/share/libffado/configuration has no setting ieee1394.min_split_timeout_usecs
-> 158771118364: Debug (Configuration.cpp)[ 246] getValueForSetting: path 'ieee1394.min_split_timeout_usecs' not found
-> 158771118388: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118419: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118436: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118453: Debug (ieee1394service.cpp)[ 937] getSplitTimeoutUsecs: reading SPLIT_TIMEOUT on node 0x1...
-> 158771118525: Debug (ieee1394service.cpp)[ 541] readNoLock: raw1394_read failed: node 0xFFC1, addr = 0x0000FFFFF0000018, length = 1
-> 158771118556: Debug (ieee1394service.cpp)[ 941] getSplitTimeoutUsecs: read of CSR_SPLIT_TIMEOUT_HI failed
-> 158771118572: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118589: Debug (ieee1394service.cpp)[ 345] initialize: Minimum SPLIT_TIMEOUT: 1000000. Current: 0
-> 158771118606: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118631: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118648: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118664: Debug (ieee1394service.cpp)[ 909] setSplitTimeoutUsecs: setting SPLIT_TIMEOUT on node 0x1 to 1000124usecs...
-> 158771118684: Debug (ieee1394service.cpp)[ 587] writeNoLock: write: node 0xFFC1, addr = 0x0000FFFFF0000018, length = 1
->     0: 01000000 
-> 158771118759: Debug (ieee1394service.cpp)[ 919] setSplitTimeoutUsecs: write of CSR_SPLIT_TIMEOUT_HI failed
-> 158771118783: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118799: [31mWarning (ieee1394service.cpp)[ 348] initialize: Could not set SPLIT_TIMEOUT to min requested (1000000)
-> [0m158771118816: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118832: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118849: Debug (PosixMutex.cpp)[  94] Lock: (SRCVHND, 0xc34490) lock
-> 158771118871: Debug (ieee1394service.cpp)[ 937] getSplitTimeoutUsecs: reading SPLIT_TIMEOUT on node 0x1...
-> 158771118901: Debug (ieee1394service.cpp)[ 541] readNoLock: raw1394_read failed: node 0xFFC1, addr = 0x0000FFFFF0000018, length = 1
-> 158771118924: Debug (ieee1394service.cpp)[ 941] getSplitTimeoutUsecs: read of CSR_SPLIT_TIMEOUT_HI failed
-> 158771118939: Debug (PosixMutex.cpp)[ 180] Unlock: (SRCVHND, 0xc34490) unlock
-> 158771118955: [31mWarning (ieee1394service.cpp)[ 352] initialize: Set SPLIT_TIMEOUT to min requested (1000000) did not succeed
+ drivers/ieee1394/nodemgr.c |    2 ++
+ 1 files changed, 2 insertions(+), 0 deletions(-)
 
-So, FFADO tries to set a SPLIT_TIMEOUT of 1000000, or a different value
-if configured by the user somewhere.
 
-Is this microseconds, i.e. 1000ms?  Juju has the standard minimum 100ms
-SPLIT_TIMEOUT hardwired at the moment.
+commit ec9a13cdbfc8cf29502096ca69b65f07184a9b2c
+Author: Nigel Cunningham <ncunningham@crca.org.au>
+Date:   Tue Dec 9 22:40:20 2008 +1100
 
-Do you need more for some audio devices?
+    ieee1394: node manager causes up to ~3.25s delay in freezing tasks
+    
+    The firewire nodemanager function "nodemgr_host_thread" contains a loop
+    that calls try_to_freeze near the top of the loop, but then delays for
+    up to 3.25 seconds (plus time to do work) before getting back to the top
+    of the loop. When starting a cycle post-boot, this doesn't seem to bite,
+    but it is causing a noticeable delay at boot time, when freezing
+    processes prior to starting to read the image.
+    
+    The following patch adds invocation of try_to_freeze to the subloops
+    that are used in the body of this function. With these additions, the
+    time to freeze when starting to resume at boot time is virtually zero.
+    I'm no expert on firewire, and so don't know that we shouldn't check
+    the return value and jump back to the top of the loop or such like after
+    being frozen, but I submit it for your consideration.
+    
+    Signed-off-by: Nigel Cunningham <nigel@tuxonice.net>
+    
+    The delay until nodemgr freezes was up to 0.25s (plus time for node
+    probes) in Linux 2.6.27 and older and up to 3.25s (plus ~) since Linux
+    2.6.28-rc1, hence much more noticeable.
+    
+    try_to_freeze() without any jump is correct.  The surrounding code in
+    the respective loops will catch whether another bus reset happens during
+    the freeze and handle it.
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-I remember someone mentioning that certain IIDC cameras respond to some
-requests (which cause device reconfiguration) only long after the split
-transaction timeout, causing the FireWire drivers to take it as a failed
-request and as an unsolicited response.
+diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
+index 9e39f73..d333ae2 100644
+--- a/drivers/ieee1394/nodemgr.c
++++ b/drivers/ieee1394/nodemgr.c
+@@ -1685,6 +1685,7 @@ static int nodemgr_host_thread(void *data)
+ 		g = get_hpsb_generation(host);
+ 		for (i = 0; i < 4 ; i++) {
+ 			msleep_interruptible(63);
++			try_to_freeze();
+ 			if (kthread_should_stop())
+ 				goto exit;
+ 
+@@ -1725,6 +1726,7 @@ static int nodemgr_host_thread(void *data)
+ 		/* Sleep 3 seconds */
+ 		for (i = 3000/200; i; i--) {
+ 			msleep_interruptible(200);
++			try_to_freeze();
+ 			if (kthread_should_stop())
+ 				goto exit;
+ 
+
+Thanks,
 -- 
 Stefan Richter
 -=====-==--- ==-- -=--=
 http://arcgraph.de/sr/
+
 
 
 
