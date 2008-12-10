@@ -1,41 +1,47 @@
-From: Jarod Wilson <jarod@redhat.com>
-Subject: Re: [PATCH] firewire: fw-ohci: fix possible IOMMU resource exhaustion
-Date: Wed, 10 Dec 2008 15:16:03 -0500
-References: <tkrat.8d55c1b322c680dc@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.8d55c1b322c680dc@s5r6.in-berlin.de>
+Message-ID: <493FB972.9030804@s5r6.in-berlin.de>
+Date: Wed, 10 Dec 2008 13:43:30 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200812101516.03546.jarod@redhat.com>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [FFADO-devel] [FFADO] #78: Port FFADO to the new firewire stack
+References: <058.5e0cf4f05fc4fd0f2e098112d386177c@ffado.org>	<067.1c5bf2b60117af7402e193cf633b4d7c@ffado.org>
+	<493EC791.6070104@s5r6.in-berlin.de> <493EF36B.1080707@joow.be>
+In-Reply-To: <493EF36B.1080707@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
+To: Pieter Palmers <pieterp@joow.be>, Adrian Knoth <adi@drcomp.erfurt.thur.de>
+Cc: linux1394-devel@lists.sourceforge.net, ffadotrac@ffado.org, ffado-devel@lists.sf.net
 
-On Tuesday 09 December 2008 18:20:38 Stefan Richter wrote:
-> There is a DMA map/ unmap imbalance whenever a block write request
-> packet is sent and then dequeued with ohci_cancel_packet.  The latter
-> may happen frequently if the AR resp tasklet is executed before the AT
-> req tasklet for the same transaction.
+Pieter Palmers wrote:
+> Stefan Richter wrote:
+>> Juju has the standard minimum 100ms SPLIT_TIMEOUT hardwired at the
+>> moment. Do you need more for some audio devices?
+>>
+>> I remember someone mentioning that certain IIDC cameras respond to some
+>> requests (which cause device reconfiguration) only long after the split
+>> transaction timeout, causing the FireWire drivers to take it as a failed
+>> request and as an unsolicited response.
 > 
-> Add the missing dma_unmap_single.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> This is exactly what happens with quite a lot of audio devices too, i.e.
+>  most bebob based devices. Without this workaround these devices cause
+> issues, especially when under high load.
 
-Going to get this into the Fedora kernels ASAP, definitely looks like
-it'll at least help w/the IOMMU issues.
+Until now I wasn't aware that this is a practical issue, which is why...
 
-Nb: from what I recall, I saw such problems on an 8-way opteron pretty
-frequently with a debug-enabled kernel, haven't seen it on the same
-box running a release kernel (but also haven't tried the bug reporters
-reproducer).
+Adrian Knoth wrote:
+> On Tue, Dec 09, 2008 at 08:31:29PM +0100, Stefan Richter wrote:
+>> This is an item in "Finish the transaction layer" at
+>> http://ieee1394.wiki.kernel.org/index.php/To_Do#firewire-core .
 
-Signed-off-by: Jarod Wilson <jarod@redhat.com>
+...I didn't work on this yet.
 
+> Ok. Is there an estimated kernel version when this will be available? ;)
+
+2.6.30-rc1 perhaps.
 -- 
-Jarod Wilson
-jarod@redhat.com
+Stefan Richter
+-=====-==--- ==-- -=-=-
+http://arcgraph.de/sr/
 
 
 
