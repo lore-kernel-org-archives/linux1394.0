@@ -1,144 +1,168 @@
-Message-ID: <4942D6D1.3080904@s5r6.in-berlin.de>
-Date: Fri, 12 Dec 2008 22:25:37 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Fri, 12 Dec 2008 01:21:37 +0100
+Subject: Re: Iterating the FFADO iso handlers on Juju
+Message-ID: <20081212002137.GY2348@ltw.loris.tv>
+References: <20081210223752.GU2348@ltw.loris.tv>
+	<27dd34e60812102018w7b782842gef00ab39bdd840aa@mail.gmail.com>
+	<20081211113046.GV2348@ltw.loris.tv>
+	<494113C3.4010208@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 12206] New: Freecom 1TB Firewire drive claims max_rom =
-	2 but can only handle max_rom = 0
-References: <bug-12206-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-12206-4803@http.bugzilla.kernel.org/>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <494113C3.4010208@s5r6.in-berlin.de>
+From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, ffado-devel@lists.sf.net
 
-For the list to know.
+On Thu, Dec 11, 2008 at 02:21:07PM +0100, Stefan Richter wrote:
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=12206
-> 
->            Summary: Freecom 1TB Firewire drive claims max_rom = 2 but can
->                     only handle max_rom = 0
->            Product: Drivers
->            Version: 2.5
->      KernelVersion: 2.6.22
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: normal
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: cm1@mumac.de
-> 
-> 
-> Latest working kernel version:
-> None
-> 
-> Earliest failing kernel version:
-> None
-> 
-> Distribution:
-> Debian Etch, Kernel 2.6.22 from backports.org
-> 
-> Hardware Environment:
-> - Gigabyte GA-MA790GP-DS4H (AMD790GP, TI OHCI 1394 controller)
-> - AMD Phenom 9550
-> - 32 bits
-> - 2GB RAM
-> - Freecom FireWire Harddrive 1TB
-> 
-> Software Environment:
-> N/A
-> 
-> Problem Description:
-> When connecting the Freecom drive, the IEEE subsystem recognizes the new node
-> but fails to configure it. I added debug prints to the drivers and the outcome
-> was the following:
-> 
-> ohci1394: fw-host0: OHCI-1394 1.1 (PCI): IRQ=[17]  MMIO=[fdcff000-fdcff7ff] 
-> Max Packet=[2048]  IR/IT contexts=[4/8]
-> csr1212: bus_read(0xfffff0000400, 64)
-> csr1212: kv_len = 20
-> ieee1394: Node added: ID:BUS[0-00:1023]  GUID[0001db800000007b]
-> csr1212: bus_read(0xfffff0000400, 1024)
-> csr1212: kv_len = 16
-> ieee1394: Host added: ID:BUS[0-01:1023]  GUID[00a8d5e000001fd0]
-> ieee1394: processing root directory for 0-00:1023
-> ieee1394: processing root dir entry: key.id = 3, key.type = 0, value =
-> 0x00001b8c
-> csr1212: bus_read(0xfffff0000480, 64)
-> csr1212: kv_len = 4116
-> csr1212: kv_len ends beyond ConfigROM; kv->offset = 1152, cache->offset = 1024,
-> cache->size = 1024
-> ieee1394: processing root directory for 0-01:1023
-> ieee1394: processing root dir entry: key.id = 3, key.type = 0, value =
-> 0x0000a8d5
-> ieee1394: processing root dir entry: key.id = 1, key.type = 2, value =
-> 0x00000006
-> ieee1394: processing root dir entry: key.id = 12, key.type = 0, value =
-> 0x000083c0
-> 
-> Note how csr1212 tries to read 64 bytes from the bus to get a textual node with
-> the vendor name but gets a length of 4116 bytes which exceeds the size of the
-> configuration ROM. Using an [outdated and hacked] version of ieee1394diag, it
-> showed the same general problem; further poking around reveiled that the first
-> quadlet of the textual node had the same CRC checksum as the bus info block.
-> That was too much of a coincidence, of course -- it seemed as if the read_bus()
-> operation returned the same buffer as when it was previously called to get the
-> bus info block.
-> 
-> Seeing all the quirks in csr1212.c about devices claiming max_rom values which
-> they can't handle, I forced the max_rom value down to 4 bytes and, presto, the
-> hard disk was recognized properly and works fine ever since.
-> 
-> I would suggest to add a module parameter to ieee1394 (in csr1212.c) like so:
-> 
-> #include <linux/module.h>
-> #include <linux/moduleparam.h>
-> 
-> static int max_rom_io = -1;
-> module_param(max_rom_io, int, S_IRUGO | S_IWUSR);
-> MODULE_PARM_DESC(max_rom_io, "maximum I/O size for configuration ROM; default:
-> -1 (use node default), values: 0/1/2 (maps to 4/64/1024 bytes)");
-> 
-> Further down in csr1212.c, allow the module parameter to override the max_rom
-> value retrieved from the device:
-> 
-> 
-> *** existing code ***
->         if (!csr->ops->get_max_rom) {
->                 csr->max_rom = mr_map[0];       /* default value */
->         } else {
->                 int i = csr->ops->get_max_rom(csr->bus_info_data,
->                                               csr->private);
->                 if (i & ~0x3)
->                         return -EINVAL;
->                 csr->max_rom = mr_map[i];
->         }
-> 
-> *** new code ***
->         /* allow module parameter to override max_rom */
->         if (max_rom_io != -1 && (max_rom_io & ~0x3) == 0)
->                 csr->max_rom = mr_map[max_rom_io];
-> 
-> 
-> I did not include a patch because my kernel is rather old (2.6.22), has patches
-> from Debian, etc.
-> 
-> 
-> Steps to reproduce:
-> - Attach a Freecom FireWide 1TB Harddrive to any any firewire-capable Linux
-> box.
-> 
-> 
+> > adi@chopin:~$ grep "^open" juju-strace | grep 24
+> > open("/dev", O_RDONLY|O_NONBLOCK|O_DIRECTORY|O_CLOEXEC) = 24
+> > open("/dev", O_RDONLY|O_NONBLOCK|O_DIRECTORY|O_CLOEXEC) = 24
+> This is either scan_devices()'s and fw_set_port()'s dir or
+> fw_new_handle's inotify_fd.
 
-To have replies recorded in bugzilla, Cc
-bugme-daemon@bugzilla.kernel.org and leave [Bug 12206] in the subject.
+First: I was wrong, the lines above do not correspond to what's going
+on.
+
+It's more like this:
+
+[jackd start]
+adi@libraw1394: epoll_fd is 8
+adi@libraw1394: inotify_fd is 11
+adi@libraw1394: epoll_fd is 8
+adi@libraw1394: inotify_fd is 11
+adi@libraw1394: epoll_fd is 8
+adi@libraw1394: inotify_fd is 11
+adi@libraw1394: opened /dev/fw1 as fd 13
+adi@libraw1394: opened /dev/fw0 as fd 14
+adi@libraw1394: local_fd is 14
+adi: m_handle is at fd 8
+
+The last line is from libffado (Ieee1394Service::initialize). Next:
+
+adi@libraw1394: epoll_fd is 12
+adi@libraw1394: inotify_fd is 17
+adi@libraw1394: opened /dev/fw1 as fd 19
+adi@libraw1394: opened /dev/fw0 as fd 20
+adi@libraw1394: local_fd is 20
+adi@libraw1394: epoll_fd is 18
+adi@libraw1394: inotify_fd is 23
+adi@libraw1394: opened /dev/fw1 as fd 25
+adi@libraw1394: opened /dev/fw0 as fd 26
+adi@libraw1394: local_fd is 26
+adi@libraw1394: epoll_fd is 24
+adi@libraw1394: inotify_fd is 29
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi: calling loop-iterate for fd 12
+adi@libraw1394: waiting for epoll_fd 12
+adi@libraw1394: waiting for epoll_fd 8
+
+Nothing special, except the "waiting for epoll_fd 8". It's inside
+fw_loop_iterate, just before epoll_wait. ffado then calls
+raw1394_loop_iterate for fd 12, which results in fw_loop_iterate
+epoll_waiting for fd 12. (this is Ieee1394Service::rHThread() in ffado's
+libieee1394service.cpp)
+
+Then, approx. 60 times "waiting for epoll_fd 8" from libraw1394. I've
+neglected them.
+
+adi@libraw1394: epoll_fd is 24
+adi@libraw1394: inotify_fd is 29
+adi@libraw1394: opened /dev/fw1 as fd 31
+adi@libraw1394: opened /dev/fw0 as fd 32
+adi@libraw1394: local_fd is 32
+adi: our main iso fd is 24
+got write request, offset=0xffffe0000000, length=4
+adi: calling loop-iterate for fd 12
+adi@libraw1394: waiting for epoll_fd 12
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: epoll_fd is 30
+adi@libraw1394: inotify_fd is 35
+adi@libraw1394: opened /dev/fw1 as fd 37
+adi@libraw1394: opened /dev/fw0 as fd 38
+adi@libraw1394: local_fd is 38
+adi: our main iso fd is 30
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: epoll_fd is 36
+adi@libraw1394: inotify_fd is 41
+adi@libraw1394: opened /dev/fw1 as fd 43
+adi@libraw1394: opened /dev/fw0 as fd 44
+adi@libraw1394: local_fd is 44
+adi: our main iso fd is 36
+adi@libraw1394: waiting for epoll_fd 8
+
+The "our main iso fd" is from IsoHandler::init(), right after m_handle.
+It's simply raw1394_new_handle_on_port and raw1394_get_fd afterwards.
+
+Note that we've seen fd 24, 30 and 36 as the main iso fds.
+
+
+[some lines waiting for epoll_fd 8]
+
+adi: assigned ISO channel 0
+adi@libraw1394: waiting for epoll_fd 8   (multiple times)
+adi: assigned ISO channel 1
+adi@libraw1394: waiting for epoll_fd 8   (multiple times)
+adi: assigned ISO channel 2
+adi@libraw1394: waiting for epoll_fd 8   (multiple times)
+
+(we just saw iso channel allocation, nothing special here)
+
+adi@libraw1394: opened /dev/fw0 as iso fd 45
+adi@libraw1394: added fd 45 to epoll_fd 36
+adi: added fd 36 to shadowMap
+adi@libraw1394: opened /dev/fw0 as iso fd 46
+adi@libraw1394: added fd 46 to epoll_fd 24
+adi: added fd 24 to shadowMap
+adi@libraw1394: opened /dev/fw0 as iso fd 47
+adi@libraw1394: added fd 47 to epoll_fd 30
+adi: added fd 24 to shadowMap
+adi: added fd 30 to shadowMap
+
+Looks good to me: adding the ISO fds to the epoll_fd and then adding the
+epoll_fds to ffado's shadowMap for poll().
+
+adi@libraw1394: waiting for epoll_fd 8  (many more)
+firewire ERR: Could not start streaming threads: -1
+DRIVER NT: could not start driver
+cannot start driver
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+firewire ERR: Could not stop streaming threads
+DRIVER NT: error stopping driver
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi@libraw1394: waiting for epoll_fd 8
+adi: added fd 36 to shadowMap
+adi: added fd 30 to shadowMap
+adi: added fd 36 to shadowMap
+no message buffer overruns
+[END]
+
+During the last hours, I've never seen an event in ffado. poll returns,
+but the revents are always 0, so no iteration starts.
+
+
+Cheerio
+
 -- 
-Stefan Richter
--=====-==--- ==-- -==--
-http://arcgraph.de/sr/
+mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
 
 
 
