@@ -1,118 +1,87 @@
-Message-ID: <494396BA.90707@s5r6.in-berlin.de>
-Date: Sat, 13 Dec 2008 12:04:26 +0100
+Date: Sat, 13 Dec 2008 01:43:59 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Bug 12206] Freecom 1TB Firewire drive claims max_rom = 2 but can
+	only handle max_rom = 0
+Message-ID: <tkrat.cf2109296e2ea177@s5r6.in-berlin.de>
+References: <20081212220902.10115108040@picon.linux-foundation.org>
+	<4942E4E0.2030109@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 12213] New: ieee1394,
-	sbp2: login timeout with Sony PCGA-CRWD1 and PL-3507 based CD-RW
-References: <bug-12213-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-12213-4803@http.bugzilla.kernel.org/>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: bugme-daemon@bugzilla.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-For the list to know.
+>> ------- Comment #3 from cm1@mumac.de  2008-12-12 14:09 -------
+...
+>> Maybe it would be better to do what firewire-core does and fix the
+>> config ROM reads to 4 bytes as well?
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=12213
-> 
->            Summary: ieee1394, sbp2: login timeout with Sony PCGA-CRWD1 and
->                     PL-3507 based CD-RW
->            Product: Drivers
->            Version: 2.5
->      KernelVersion: all or recent
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: normal
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
-> OtherBugsDependingO 10046
->              nThis:
->         Regression: 1
-> 
-> 
-> A PL-3507 based CD-RW always had the following bug.  The new firewire driver
-> stack is confirmed to be working well with this CD-RW.  The old drivers show
-> this bug especially --- but not only --- if there is a TI PHY in the mix (TI
-> based card or TI based hub).
-> 
-> The Sony PCGA-CRWD1 bundled with the Sony Vaio PCG-VX71P laptop shows the bug
-> as a regression from 2.6.24 (Ubuntu 8.04) to 2.6.27 (Ubuntu 8.10).  The new
-> firewire drivers have not yet been tested by the PCG-VX71P owner.  The Vaio
-> laptop has a TI link and PHY; the SBP-2 chip in the PCGA-CRWD1 is not known.
-> 
-> Detailed bug info:
-> ------------------
-> http://thread.gmane.org/gmane.linux.kernel.firewire.user/3519
-> http://thread.gmane.org/gmane.linux.kernel.firewire.user/3524
-> 
-> Log from Sony PCGA-CRWD1:
-> -------------------------
-> Dec  7 19:06:03 nautilus kernel: [  940.045363] ieee1394: Host added:
-> ID:BUS[0-00:1023]  GUID[08004603011b1622]
-> Dec  7 19:06:23 nautilus kernel: [  960.276097] ieee1394: The root node
-> is not cycle master capable; selecting a new root node and resetting...
-> Dec  7 19:06:25 nautilus kernel: [  961.520091] ieee1394: Error parsing
-> configrom for node 0-00:1023
-> Dec  7 19:06:25 nautilus kernel: [  962.200091] ieee1394: Error parsing
-> configrom for node 0-01:1023
-> Dec  7 19:06:26 nautilus kernel: [  962.484501] ieee1394: Node added:
-> ID:BUS[0-00:1023]  GUID[0800460300e06433]
-> Dec  7 19:06:26 nautilus kernel: [  962.485875] ieee1394: Node changed:
-> 0-00:1023 -> 0-01:1023
-> Dec  7 19:06:26 nautilus kernel: [  962.488658] scsi3 : SBP-2 IEEE-1394
-> Dec  7 19:06:27 nautilus kernel: [  963.673100] ieee1394: unsolicited
-> response packet received - no tlabel match
-> Dec  7 19:06:47 nautilus kernel: [  983.636084] ieee1394: sbp2: Error
-> logging into SBP-2 device - timed out
-> Dec  7 19:06:47 nautilus kernel: [  983.649461] sbp2: probe of
-> 0800460300e06433-0 failed with error -16
-> Dec  7 19:06:47 nautilus kernel: [  983.654663] scsi4 : SBP-2 IEEE-1394
-> Dec  7 19:07:08 nautilus kernel: [ 1004.656082] ieee1394: sbp2: Error
-> logging into SBP-2 device - timed out
-> Dec  7 19:07:08 nautilus kernel: [ 1004.668871] sbp2: probe of
-> 0800460300e06433-0 failed with error -16
-> 
-> Log from the PL-3507 based CD-RW:
-> ---------------------------------
-> Dec 13 11:41:21 stein ieee1394: Error parsing configrom for node 2-00:1023
-> Dec 13 11:41:21 stein ieee1394: Node changed: 2-02:1023 -> 2-03:1023
-> Dec 13 11:41:26 stein ieee1394: Node added: ID:BUS[2-00:1023] 
-> GUID[0030e005003b00c8]
-> Dec 13 11:41:26 stein scsi54 : SBP-2 IEEE-1394
-> Dec 13 11:41:47 stein ieee1394: sbp2: Error logging into SBP-2 device - timed
-> out
-> Dec 13 11:41:47 stein sbp2: probe of 0030e005003b00c8-0 failed with error -16
-> Dec 13 11:41:47 stein scsi55 : SBP-2 IEEE-1394
-> Dec 13 11:42:08 stein ieee1394: sbp2: Error logging into SBP-2 device - timed
-> out
-> Dec 13 11:42:08 stein sbp2: probe of 0030e005003b00c8-0 failed with error -16
-> 
-> A successful workaround with both CD-RWs is to
->   - unload the ohci1394 if already present,
->   - plug in/ power on the CD-RW,
->   - load ohci1394.
-> 
-> Another "workaround" at least with the PL-3507 based CD-RW is to use the new
-> firewire drivers instead of the classic ieee1394 drivers.
-> 
-> I categorize this bug as blocker of bug 10046 although I will look into fixing
-> it as time permits.
-> 
-> I categorize it as a regression even though it is only a regression with Sony
-> PCGA-CRWD1 but not with the PL-3507 based CD-RW.
-> 
-> 
+Alas nodemgr reads the whole config ROM of each node on the bus after
+each bus reset, before a driver like sbp2 can proceed with their work.
+Well, sbp2 and to lesser extent eth1394 are the only drivers which
+actually care what nodemgr is doing.  Anyway, on buses with more than a
+single device attached, nodemgr should get done with its business as
+quickly as possible in order to proceed with SBP-2 reconnection at the
+earliest opportunity.  So in this sense, needlessly un-optimizing the
+fetching of config ROMs would hurt a little bit.
 
+The new firewire-core driver does this a lot better:  It can easily
+afford to fetch the config ROM in quadlet reads because
+  - it makes small transactions cheap by gap count optimization,
+  - it usually does not re-read the config ROM of nodes which were
+    already present on the bus before a reset,
+  - it schedules driver updates of old nodes (e.g. SBP-2 reconnect)
+    before fetching the ROM of new nodes.
 
+So, a least intrusive fix for the old ieee1394 stack for Freecom devices
+could look like this:
+
+--- linux.orig/drivers/ieee1394/nodemgr.c
++++ linux/drivers/ieee1394/nodemgr.c
+@@ -115,8 +115,14 @@ static int nodemgr_bus_read(struct csr12
+ 	return error;
+ }
+ 
++#define OUI_FREECOM_TECHNOLOGIES_GMBH 0x0001db
++
+ static int nodemgr_get_max_rom(quadlet_t *bus_info_data, void *__ci)
+ {
++	/* Freecom FireWire Hard Drive firmware bug */
++	if (be32_to_cpu(bus_info_data[3]) >> 8 == OUI_FREECOM_TECHNOLOGIES_GMBH)
++		return 0;
++
+ 	return (be32_to_cpu(bus_info_data[2]) >> 8) & 0x3;
+ }
+ 
+
+However, I had a quick look at the max_rom field of a couple of SBP-2
+HDD enclosures here.  (HDDs are the type of devices where a quickly
+acting nodemgr on a bus with several devices matters most.)  I checked
+HDDs with the following bridge chips:
+  1x INIC-2430, 1x OXF911, 2x OXFW912, 1x OXUF922, 1x OXUF924DSB,
+  1x PL-3507, 1x TSB42AA9, 1x TSB42AA9
+Also CD-RWs with the following chips:
+  1x PL-3507, 2x (guessed) SYM13FW500
+
+All of them had max_rom = 0, except the OXUF924DSB which had max_rom = 1
+(i.e. the 924 also supports 64-byte aligned 64-byte block read
+requests).
+
+So, this anecdotal evidence indicates that the impact of a general
+limitation of nodemgr to quadlet reads would be of negligible impact in
+the large majority of use cases because quadlet reads are already used
+for most devices anyway.
+
+So, does anybody else here have an opinion whether a specific Freecom
+workaround or a general limitation of nodemgr to quadlet reads is
+preferable?
 -- 
 Stefan Richter
 -=====-==--- ==-- -==-=
 http://arcgraph.de/sr/
+
 
 
 
