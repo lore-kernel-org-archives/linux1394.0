@@ -1,33 +1,32 @@
-Date: Sun, 14 Dec 2008 19:17:16 +0100 (CET)
+Message-ID: <49454C08.4040600@s5r6.in-berlin.de>
+Date: Sun, 14 Dec 2008 19:10:16 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] firewire: cdev resources and events...
-In-Reply-To: <492AEF9D.5010307@s5r6.in-berlin.de>
-Message-ID: <tkrat.7bf80e1dd5c90f36@s5r6.in-berlin.de>
-References: <20081124163728.GA5826@redhat.com>
-	<492AEED8.9030102@s5r6.in-berlin.de>
-	<492AEF9D.5010307@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [Patch] fix two resource allocation bugs in fw-cdev.c
+References: <20080926203545.GD3935@redhat.com>
+In-Reply-To: <20080926203545.GD3935@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>, linux-kernel@vger.kernel.org
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Coming in follow-ups:
-1/4 firewire: cdev: fix race of fw_device_op_release with bus reset
-2/4 firewire: cdev: use an idr rather than a linked list for resources
-3/4 firewire: cdev: address handler input validation
-4/4 firewire: core: remove outdated comment
+Jay Fenlason wrote on 2008-09-26:
+> Bug #2: the release_client_resource() function does not check the type
+> of the resource it is being asked to free.  Because the handle numbers
+> can come directly from userspace, a malicious or buggy program may
+> free resources that it shouldn't, possibly causing a program crash.
 
- drivers/firewire/fw-cdev.c        |  180 ++++++++++++++++++++----------
- drivers/firewire/fw-transaction.c |   34 +++--
- 2 files changed, 142 insertions(+), 72 deletions(-)
+OK, I didn't find this check useful.  But
+  - as soon as we use idr to manage handles which reuses freed IDs and
+  - as soon as we add iso bandwidth/channel resources which can vanish
+    underneath the client at any time,
+the client is indeed in danger to call an allocation ioctl for a handle
+which has been freed and already reused for another resource.
 -- 
 Stefan Richter
 -=====-==--- ==-- -===-
 http://arcgraph.de/sr/
-
 
 
 
