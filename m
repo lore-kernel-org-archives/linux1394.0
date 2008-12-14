@@ -1,33 +1,44 @@
-Date: Sun, 14 Dec 2008 21:44:37 +0100 (CET)
+Date: Sun, 14 Dec 2008 19:21:31 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] firewire: trivia
-Message-ID: <tkrat.aa7114dbd92c6a7d@s5r6.in-berlin.de>
+Subject: [PATCH 4/4] firewire: core: remove outdated comment
+In-Reply-To: <tkrat.7bf80e1dd5c90f36@s5r6.in-berlin.de>
+Message-ID: <tkrat.b960d880b995975c@s5r6.in-berlin.de>
+References: <20081124163728.GA5826@redhat.com>
+	<492AEED8.9030102@s5r6.in-berlin.de>
+	<492AEF9D.5010307@s5r6.in-berlin.de>
+	<tkrat.7bf80e1dd5c90f36@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+Cc: Jay Fenlason <fenlason@redhat.com>, linux-kernel@vger.kernel.org
 
-Following:
-1/4 firewire: core: remove obsolete assertions
-2/4 firewire: standardize a variable name
-3/4 firewire: remove line breaks before function names
-4/4 firewire: core: remove unused definitions
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-transaction.c |    7 +------
+ 1 file changed, 1 insertion(+), 6 deletions(-)
 
- drivers/firewire/fw-card.c        |   68 ++++---------
- drivers/firewire/fw-cdev.c        |  132 +++++++++++---------------
- drivers/firewire/fw-device.c      |   40 +++----
- drivers/firewire/fw-device.h      |    3
- drivers/firewire/fw-iso.c         |   40 +++----
- drivers/firewire/fw-ohci.c        |  151 +++++++++++++-----------------
- drivers/firewire/fw-sbp2.c        |   57 ++++-------
- drivers/firewire/fw-topology.c    |   28 ++---
- drivers/firewire/fw-topology.h    |   13 --
- drivers/firewire/fw-transaction.c |  117 ++++++++---------------
- drivers/firewire/fw-transaction.h |  121 +++++++-----------------
- 11 files changed, 310 insertions(+), 460 deletions(-)
+Index: linux/drivers/firewire/fw-transaction.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-transaction.c
++++ linux/drivers/firewire/fw-transaction.c
+@@ -502,12 +502,7 @@ fw_core_add_address_handler(struct fw_ad
+ EXPORT_SYMBOL(fw_core_add_address_handler);
+ 
+ /**
+- * Deallocate a range of addresses allocated with fw_allocate.  This
+- * will call the associated callback one last time with a the special
+- * tcode TCODE_DEALLOCATE, to let the client destroy the registered
+- * callback data.  For convenience, the callback parameters offset and
+- * length are set to the start and the length respectively for the
+- * deallocated region, payload is set to NULL.
++ * fw_core_remove_address_handler - unregister an address handler
+  */
+ void fw_core_remove_address_handler(struct fw_address_handler *handler)
+ {
+
 -- 
 Stefan Richter
 -=====-==--- ==-- -===-
