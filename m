@@ -1,34 +1,58 @@
-Message-ID: <494582B0.4060406@s5r6.in-berlin.de>
-Date: Sun, 14 Dec 2008 23:03:28 +0100
+Date: Sun, 14 Dec 2008 21:47:36 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 4/4] firewire: core: remove unused definitions
+In-Reply-To: <tkrat.aa7114dbd92c6a7d@s5r6.in-berlin.de>
+Message-ID: <tkrat.c22984b78c619e27@s5r6.in-berlin.de>
+References: <tkrat.aa7114dbd92c6a7d@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Iterating the FFADO iso handlers on Juju
-References: <mailman.289918.1228948683.15241.linux1394-devel@lists.sourceforge.net>	<200812102244.mBAMi66h021835@turbo.physics.adelaide.edu.au>
-	<27dd34e60812102041l49126817n10408302eaaea816@mail.gmail.com>
-	<4945805D.8040803@s5r6.in-berlin.de>
-In-Reply-To: <4945805D.8040803@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Knoth <adi@drcomp.erfurt.thur.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, ffado-devel@lists.sf.net, Jonathan Woithe <jwoithe@localhost>
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-> [Adrian Knoth wrote:]
->>>> 08953618222: Warning (IsoHandler.cpp)[ 451] putPacket: reconstructed CTR counter
->>>>  discrepancy
->>>> 08953618237: Warning (IsoHandler.cpp)[ 453] putPacket:  ingredients: 4810, 68100
->>>> 00, 89900D1, 8AEBA6F, 693A0D1, 3, 4, 3, 105824465
->>>> 08953618255: Warning (IsoHandler.cpp)[ 454] putPacket:  diffcy = 8086
-> ...
->>>> Could that be due to the low split timeout or is it more likely
->>>> indicating erroneous data in the callback?
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-transaction.h |   12 ------------
+ 1 file changed, 12 deletions(-)
 
-It's the latter, or something else.  The split transaction timeout only
-has effects on asynchronous traffic, i.e. for controlling the device.
+Index: linux/drivers/firewire/fw-transaction.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-transaction.h
++++ linux/drivers/firewire/fw-transaction.h
+@@ -138,12 +138,6 @@ typedef void (*fw_address_callback_t)(st
+ 				      void *data, size_t length,
+ 				      void *callback_data);
+ 
+-typedef void (*fw_bus_reset_callback_t)(struct fw_card *handle,
+-					int node_id, int generation,
+-					u32 *self_ids,
+-					int self_id_count,
+-					void *callback_data);
+-
+ struct fw_packet {
+ 	int speed;
+ 	int generation;
+@@ -184,12 +178,6 @@ struct fw_transaction {
+ 	void *callback_data;
+ };
+ 
+-static inline struct fw_packet *
+-fw_packet(struct list_head *l)
+-{
+-	return list_entry(l, struct fw_packet, link);
+-}
+-
+ struct fw_address_handler {
+ 	u64 offset;
+ 	size_t length;
+
 -- 
 Stefan Richter
 -=====-==--- ==-- -===-
 http://arcgraph.de/sr/
+
 
 
 
