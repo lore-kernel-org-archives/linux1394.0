@@ -1,68 +1,47 @@
-Date: Tue, 16 Dec 2008 13:20:52 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] ieee1394 update
-Message-ID: <tkrat.2fbfe9e690745496@s5r6.in-berlin.de>
+Message-ID: <27dd34e60812142113n166c47e6g8cada1fde9619895@mail.gmail.com>
+Date: Sun, 14 Dec 2008 21:13:14 -0800
+From: "Dan Dennedy" <dan@dennedy.org>
+Sender: ddennedy@gmail.com
+Subject: Re: Iterating the FFADO iso handlers on Juju
+In-Reply-To: <1229298605.3300.4.camel@localhost.localdomain>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+References: <mailman.289918.1228948683.15241.linux1394-devel@lists.sourceforge.net>
+	<200812102244.mBAMi66h021835@turbo.physics.adelaide.edu.au>
+	<27dd34e60812102041l49126817n10408302eaaea816@mail.gmail.com>
+	<4945805D.8040803@s5r6.in-berlin.de>
+	<1229298605.3300.4.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: dcm@acm.org
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net, Jonathan Woithe <jwoithe@localhost>
 
-Linus, please pull from the for-linus branch at
+On Sun, Dec 14, 2008 at 3:50 PM, David Moore <dcm@mit.edu> wrote:
+> On Sun, 2008-12-14 at 22:53 +0100, Stefan Richter wrote:
+>
+>> One thing which may play a role is how the cycle counter is passed up
+>> from the kernel to userspace.
+>>
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+libiec61883's DV code is not using the cycle argument.
 
-to receive the following update.
+> It is also possible that the "dropped" counter of libraw1394 may be
+> misused.  In general, it is impossible to reliably detect dropped iso
+> packets since there are numerous causes:  PCI bus contention, OHCI FIFO
+> overflow, device problems.  If dvgrab is relying on this "dropped"
+> counter, it may very well make mistakes.  Any reliable detection of
+> dropped packets would have to rely on the contents of the DV stream
+> only.
 
-Stefan Richter (1):
-      ieee1394: add quirk fix for Freecom HDD
+The DV code is using stream inspection. It counts the number of full
+packets from one packet indicating frame start to the next. There is a
+set number of packets for PAL vs. NTSC. Then, it reports it to the
+application callback any discrepancy, and dvgrab simply reports it to
+the user.
 
- drivers/ieee1394/nodemgr.c |    6 ++++++
- 1 files changed, 6 insertions(+), 0 deletions(-)
-
-
-commit 25a41b280083259d05d68f61633194344a1f8a9f
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Sat Dec 13 01:43:59 2008 +0100
-
-    ieee1394: add quirk fix for Freecom HDD
-    
-    According to http://bugzilla.kernel.org/show_bug.cgi?id=12206, Freecom
-    FireWire Hard Drive 1TB reports max_rom=2 but returns garbage if block
-    read requests are used to read the config ROM.  Force max_rom=0 to limit
-    them to quadlet read requests.
-    
-    Reported-by: Christian Mueller <cm1@mumac.de>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
-index d333ae2..79ef5fd 100644
---- a/drivers/ieee1394/nodemgr.c
-+++ b/drivers/ieee1394/nodemgr.c
-@@ -115,8 +115,14 @@ static int nodemgr_bus_read(struct csr1212_csr *csr, u64 addr, u16 length,
- 	return error;
- }
- 
-+#define OUI_FREECOM_TECHNOLOGIES_GMBH 0x0001db
-+
- static int nodemgr_get_max_rom(quadlet_t *bus_info_data, void *__ci)
- {
-+	/* Freecom FireWire Hard Drive firmware bug */
-+	if (be32_to_cpu(bus_info_data[3]) >> 8 == OUI_FREECOM_TECHNOLOGIES_GMBH)
-+		return 0;
-+
- 	return (be32_to_cpu(bus_info_data[2]) >> 8) & 0x3;
- }
- 
-
-Thanks,
 -- 
-Stefan Richter
--=====-==--- ==-- =----
-http://arcgraph.de/sr/
-
++-DRD-+
 
 
 
