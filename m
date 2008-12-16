@@ -1,61 +1,68 @@
-Message-ID: <27dd34e60812172125l3f36626ch3348adeae63f64ff@mail.gmail.com>
-Date: Wed, 17 Dec 2008 21:25:53 -0800
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: Iterating the FFADO iso handlers on Juju
-In-Reply-To: <20081212002137.GY2348@ltw.loris.tv>
+Date: Tue, 16 Dec 2008 13:20:52 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] ieee1394 update
+Message-ID: <tkrat.2fbfe9e690745496@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <20081210223752.GU2348@ltw.loris.tv>
-	<27dd34e60812102018w7b782842gef00ab39bdd840aa@mail.gmail.com>
-	<20081211113046.GV2348@ltw.loris.tv>
-	<494113C3.4010208@s5r6.in-berlin.de>
-	<20081212002137.GY2348@ltw.loris.tv>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Adrian Knoth <adi@drcomp.erfurt.thur.de>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Thu, Dec 11, 2008 at 4:21 PM, Adrian Knoth <adi@drcomp.erfurt.thur.de> wrote:
-> On Thu, Dec 11, 2008 at 02:21:07PM +0100, Stefan Richter wrote:
->
->> > adi@chopin:~$ grep "^open" juju-strace | grep 24
->> > open("/dev", O_RDONLY|O_NONBLOCK|O_DIRECTORY|O_CLOEXEC) = 24
->> > open("/dev", O_RDONLY|O_NONBLOCK|O_DIRECTORY|O_CLOEXEC) = 24
->> This is either scan_devices()'s and fw_set_port()'s dir or
->> fw_new_handle's inotify_fd.
->
-> First: I was wrong, the lines above do not correspond to what's going
-> on.
->
-> It's more like this:
->
-> [jackd start]
-> adi@libraw1394: epoll_fd is 8
-> adi@libraw1394: inotify_fd is 11
-> adi@libraw1394: epoll_fd is 8
-> adi@libraw1394: inotify_fd is 11
-> adi@libraw1394: epoll_fd is 8
-> adi@libraw1394: inotify_fd is 11
-> adi@libraw1394: opened /dev/fw1 as fd 13
-> adi@libraw1394: opened /dev/fw0 as fd 14
-> adi@libraw1394: local_fd is 14
-> adi: m_handle is at fd 8
-[...]
-> During the last hours, I've never seen an event in ffado. poll returns,
-> but the revents are always 0, so no iteration starts.
+Linus, please pull from the for-linus branch at
 
-Having a bit of trouble following all of this. Is it possible ffado is
-opening multiple handles - only some of which are for iso - and it is
-polling on a handle other than an iso one?
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-Since I am not sure what else is going wrong, would it be beneficial
-to add a raw1394_get_iso_fd() that would return the handle->iso.fd on
-firewire, since that has worked for you?
+to receive the following update.
 
+Stefan Richter (1):
+      ieee1394: add quirk fix for Freecom HDD
+
+ drivers/ieee1394/nodemgr.c |    6 ++++++
+ 1 files changed, 6 insertions(+), 0 deletions(-)
+
+
+commit 25a41b280083259d05d68f61633194344a1f8a9f
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sat Dec 13 01:43:59 2008 +0100
+
+    ieee1394: add quirk fix for Freecom HDD
+    
+    According to http://bugzilla.kernel.org/show_bug.cgi?id=12206, Freecom
+    FireWire Hard Drive 1TB reports max_rom=2 but returns garbage if block
+    read requests are used to read the config ROM.  Force max_rom=0 to limit
+    them to quadlet read requests.
+    
+    Reported-by: Christian Mueller <cm1@mumac.de>
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+
+diff --git a/drivers/ieee1394/nodemgr.c b/drivers/ieee1394/nodemgr.c
+index d333ae2..79ef5fd 100644
+--- a/drivers/ieee1394/nodemgr.c
++++ b/drivers/ieee1394/nodemgr.c
+@@ -115,8 +115,14 @@ static int nodemgr_bus_read(struct csr1212_csr *csr, u64 addr, u16 length,
+ 	return error;
+ }
+ 
++#define OUI_FREECOM_TECHNOLOGIES_GMBH 0x0001db
++
+ static int nodemgr_get_max_rom(quadlet_t *bus_info_data, void *__ci)
+ {
++	/* Freecom FireWire Hard Drive firmware bug */
++	if (be32_to_cpu(bus_info_data[3]) >> 8 == OUI_FREECOM_TECHNOLOGIES_GMBH)
++		return 0;
++
+ 	return (be32_to_cpu(bus_info_data[2]) >> 8) & 0x3;
+ }
+ 
+
+Thanks,
 -- 
-+-DRD-+
+Stefan Richter
+-=====-==--- ==-- =----
+http://arcgraph.de/sr/
+
 
 
 
