@@ -1,55 +1,54 @@
-Message-ID: <494AD224.4000200@s5r6.in-berlin.de>
-Date: Thu, 18 Dec 2008 23:43:48 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <494A5F34.7090300@mpifr-bonn.mpg.de>
+Date: Thu, 18 Dec 2008 15:33:24 +0100
+From: en <en@mpifr-bonn.mpg.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/4] firewire: cdev: use an idr rather than a linked list
-	for resources
-References: <20081124163728.GA5826@redhat.com>
-	<492AEED8.9030102@s5r6.in-berlin.de>
-	<492AEF9D.5010307@s5r6.in-berlin.de>
-	<tkrat.7bf80e1dd5c90f36@s5r6.in-berlin.de>
-	<tkrat.c14b3f03d12b2b29@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.c14b3f03d12b2b29@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Two applications steal their isoc packets from each other
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote on 2008-12-14:
-> From: Jay Fenlason <fenlason@redhat.com>
-> 
-> The current code uses a linked list and a counter for storing
-> resources and the corresponding handle numbers.  By changing to an idr
-> we can be safe from counter wrap-around giving two resources the same
-> handle.
-> 
-> Furthermore, the deallocation ioctls now check whether the resource to
-> be freed is of the intended type.
-> 
-> Signed-off-by: Jay Fenlason <fenlason@redhat.com>
-> 
-> Some rework by Stefan R:
->   - The idr API documentation says we get an ID within 0...0x7fffffff.
->     Hence we can rest assured that idr handles fit into cdev handles.
->   - Fix some races.  Add a client->in_shutdown flag for this purpose.
->   - Add allocation retry to add_client_resource().
->   - It is possible to use idr_for_each() in fw_device_op_release().
->   - Small style changes.
-> 
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Hello
 
-Back to the drawing board.  This patch breaks FCP for dvgrab, kino,
-gscanbus.
+Recently, I detected an unattractive behavior when
+receiving data from an isochronous channel. I'm
+using Debian (Etch and Lenny), OHCI 1.1, and I
+guess it's the old stack.
 
-dvgrab:  only works with -guid ...
-kino:  shows live preview but can't list nor control camcorder
-gscanbus:  segfaults if I click on the camera icon to bring up the info
-window with AV/C controls.
+One member on the bus broadcasts data using
+isochronous transmission. My application receives
+this data using libraw1394. So far so good. However,
+if I start another instance of my application on the
+same computer, the two steal their isoc packets from
+each other; that is, an isoc packet goes either to
+the first or to the second application, but not to
+both.
+
+This is the case when I use raw1394_iso_recv_init()
+and raw1394_iso_recv_start() to initiate isochronous
+reception.
+
+Things are fine when I use the deprecated methods
+raw1394_set_iso_handler() and raw1394_start_iso_rcv().
+All isoc packets are broadcast to both applications
+when I use these deprecated functions.
+
+My questions now:
+Is this behavior known and tolerated? Will the new
+stack handle this better so that there can be multiple
+applications on the same machine reading from the same
+isochronous channel at the same time?
+
+Any help would be nice.
+
+eddy
+
 -- 
-Stefan Richter
--=====-==--- ==-- =--=-
-http://arcgraph.de/sr/
+Edmund Nussbaum
+Max-Planck-Institut fuer Radioastronomie
+Auf dem Huegel 69
+53121 Bonn
+Germany
 
 
 
