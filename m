@@ -1,178 +1,80 @@
-Subject: [libraw1394 PATCH] Fix stack corruption during juju lock transactions
-From: David Moore <dcm@MIT.EDU>
-Date: Sat, 20 Dec 2008 19:28:01 -0800
-Message-Id: <1229830081.4207.9.camel@localhost.localdomain>
-Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <494AE2E3.6030602@s5r6.in-berlin.de>
+Date: Fri, 19 Dec 2008 00:55:15 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Two applications steal their isoc packets from each other
+References: <494A5F34.7090300@mpifr-bonn.mpg.de>
+In-Reply-To: <494A5F34.7090300@mpifr-bonn.mpg.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: en <en@mpifr-bonn.mpg.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: David Moore <dcm@acm.org>
+en wrote:
+> Hello
+> 
+> Recently, I detected an unattractive behavior when
+> receiving data from an isochronous channel. I'm
+> using Debian (Etch and Lenny), OHCI 1.1, and I
+> guess it's the old stack.
 
-When performing a lock transaction (such as with fw_lock) under Juju, 4
-bytes of the stack gets corrupted.  This is because the lock transaction
-has 8 bytes of data sent and 4 bytes received.  Since the transaction
-"length" is specified as 8, handle_device_event() copies 8 bytes into
-the destination variable instead of the desired 4, and overflows into
-the stack by 4 bytes.
+Etch has the old stack (distrowatch tells me it's on kernel 2.6.18).
+AFAIU Lenny had the new stack for a while but is now back at the old
+one.  "ls /sys/bus/{firewire,ieee1394}/devices/" shows you which one is
+active.
 
-This patch fixes the corruption by adding an extra "out_length" argument
-to the send_request() function so that both in_length and out_length can
-be specified separately.
----
+> One member on the bus broadcasts data using
+> isochronous transmission. My application receives
+> this data using libraw1394. So far so good. However,
+> if I start another instance of my application on the
+> same computer, the two steal their isoc packets from
+> each other; that is, an isoc packet goes either to
+> the first or to the second application, but not to
+> both.
+> 
+> This is the case when I use raw1394_iso_recv_init()
+> and raw1394_iso_recv_start() to initiate isochronous
+> reception.
 
-I've tested this briefly with an IIDC device, but it probably deserves
-some extra testing before commit.
+>>>From OHCI 1.1 clause 10.4.3:  "If more than one IR DMA context specifies
+receives for packets from the same isochronous channel, the context
+destination for that channel's packets is undefined."
 
-This bug may explain the recent (and now moot) problems with
-bandwidth_modify and channel_modify.
+The library and drivers let you create multiple iso receive contexts for
+the same channel, but then these contexts will behave randomly as the
+OHCI spec says.
 
- src/fw.c |   32 +++++++++++++++++++-------------
- 1 files changed, 19 insertions(+), 13 deletions(-)
+Applications can avoid this issue by allocating a channel on the IRM
+before creating an IR context (and create only one context per channel
+and only if they got it allocated on the IRM).
 
-diff --git a/src/fw.c b/src/fw.c
-index 03e34a7..e211b60 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -928,7 +928,8 @@ fw_start_phy_packet_write(fw_handle_t handle,
- static int
- send_request(fw_handle_t handle, int tcode,
- 	     nodeid_t node, nodeaddr_t addr,
--	     size_t length, void *in, void *out, unsigned long tag)
-+	     size_t in_length, void *in, size_t out_length, void *out,
-+	     unsigned long tag)
- {
- 	struct fw_cdev_send_request *request;
- 	struct request_closure *closure;
-@@ -961,14 +962,14 @@ send_request(fw_handle_t handle, int tcode,
- 	}
- 
- 	closure->data = out;
--	closure->length = length;
-+	closure->length = out_length;
- 	closure->tag = tag;
- 
- 	request = (struct fw_cdev_send_request *) handle->buffer;
- 	request->tcode = tcode;
- 	request->generation = handle->generation;
- 	request->offset = addr;
--	request->length = length;
-+	request->length = in_length > out_length ? in_length : out_length;
- 	request->closure = ptr_to_u64(closure);
- 	request->data = ptr_to_u64(in);
- 
-@@ -987,7 +988,7 @@ fw_start_read(fw_handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		tcode = TCODE_READ_BLOCK_REQUEST;
- 
- 	return send_request(handle, tcode,
--			    node, addr, length, NULL, buffer, tag);
-+			    node, addr, 0, NULL, length, buffer, tag);
- }
- 
- int
-@@ -1002,7 +1003,7 @@ fw_start_write(fw_handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		tcode = TCODE_WRITE_BLOCK_REQUEST;
- 
- 	return send_request(handle, tcode,
--			    node, addr, length, data, NULL, tag);
-+			    node, addr, length, data, 0, NULL, tag);
- }
- 
- static int
-@@ -1064,7 +1065,8 @@ fw_start_lock(fw_handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		return length;
- 
- 	return send_request(handle, 16 + extcode,
--			    node, addr, length, buffer, result, tag);
-+			    node, addr, length, buffer,
-+			    sizeof *result, result, tag);
- }
- 
- int
-@@ -1080,7 +1082,8 @@ fw_start_lock64(fw_handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		return length;
- 
- 	return send_request(handle, 16 + extcode,
--			    node, addr, length, buffer, result, tag);
-+			    node, addr, length, buffer,
-+			    sizeof *result, result, tag);
- }
- 
- int
-@@ -1123,7 +1126,7 @@ sync_callback(raw1394handle_t handle, void *data,
-raw1394_errcode_t err)
- static int
- send_request_sync(raw1394handle_t handle, int tcode,
- 		  nodeid_t node, nodeaddr_t addr,
--		  size_t length, void *in, void *out)
-+		  size_t in_length, void *in, size_t out_length, void *out)
- {
- 	fw_handle_t fwhandle = handle->mode.fw;
- 	struct raw1394_reqhandle reqhandle;
-@@ -1134,7 +1137,8 @@ send_request_sync(raw1394handle_t handle, int
-tcode,
- 	reqhandle.data = &sd;
- 
- 	err = send_request(fwhandle, tcode, node, addr,
--			   length, in, out, (unsigned long) &reqhandle);
-+			   in_length, in, out_length, out,
-+			   (unsigned long) &reqhandle);
- 
- 	while (!sd.done) {
- 		if (err < 0)
-@@ -1160,7 +1164,7 @@ fw_read(raw1394handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		tcode = TCODE_READ_BLOCK_REQUEST;
- 
- 	return send_request_sync(handle, tcode,
--				 node, addr, length, NULL, buffer);
-+				 node, addr, 0, NULL, length, buffer);
- }
- 
- int
-@@ -1175,7 +1179,7 @@ fw_write(raw1394handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		tcode = TCODE_WRITE_BLOCK_REQUEST;
- 
- 	return send_request_sync(handle, tcode,
--				 node, addr, length, data, NULL);
-+				 node, addr, length, data, 0, NULL);
- }
- 
- int
-@@ -1191,7 +1195,8 @@ fw_lock(raw1394handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		return length;
- 
- 	return send_request_sync(handle, 16 + extcode, node, addr,
--				 (size_t) length, buffer, result);
-+				 (size_t) length, buffer,
-+				 sizeof *result, result);
- }
- 
- int
-@@ -1207,7 +1212,8 @@ fw_lock64(raw1394handle_t handle, nodeid_t node,
-nodeaddr_t addr,
- 		return length;
- 
- 	return send_request_sync(handle, 16 + extcode, node, addr,
--				 (size_t) length, buffer, result);
-+				 (size_t) length, buffer,
-+				 sizeof *result, result);
- }
- 
- int
+> Things are fine when I use the deprecated methods
+> raw1394_set_iso_handler() and raw1394_start_iso_rcv().
+> All isoc packets are broadcast to both applications
+> when I use these deprecated functions.
+
+That's either pure luck, or these old functions multiplex from a single
+context to several clients.  However, these functions are not
+implemented in newer kernels anymore, nor in latest libraw1394.
+
+> My questions now:
+> Is this behavior known and tolerated? Will the new
+> stack handle this better so that there can be multiple
+> applications on the same machine reading from the same
+> isochronous channel at the same time?
+
+At the moment, the new firewire drivers behave just like rawiso, i.e.
+raw1394_iso_recv_init and friends:  There can be several contexts for
+the same channel, but they will behave in random ways.
+
+We will most certainly not implement something to duplicate packets from
+one channel to multiple clients --- at least not in the new firewire
+drivers because that would clash with the current zero-copy isochronous ABI.
 -- 
-1.6.0.4
-
-
-
+Stefan Richter
+-=====-==--- ==-- =--==
+http://arcgraph.de/sr/
 
 
 
