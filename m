@@ -1,161 +1,177 @@
-Date: Sun, 21 Dec 2008 16:39:46 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: prevent creation of multiple IR DMA contexts for
-	the same channel
-In-Reply-To: <494BAC87.2020501@s5r6.in-berlin.de>
-Message-ID: <tkrat.1c127a174726e6a0@s5r6.in-berlin.de>
-References: <494A5F34.7090300@mpifr-bonn.mpg.de>
-	<494AE2E3.6030602@s5r6.in-berlin.de>
-	<494B9356.2070000@mpifr-bonn.mpg.de>
-	<494BA9C7.6070806@s5r6.in-berlin.de>
-	<494BAC87.2020501@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: [libraw1394 PATCH] Fix stack corruption during juju lock transactions
+From: David Moore <dcm@MIT.EDU>
+Date: Sat, 20 Dec 2008 19:28:01 -0800
+Message-Id: <1229830081.4207.9.camel@localhost.localdomain>
+Mime-Version: 1.0
+Reply-To: dcm@acm.org
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
->>>From OHCI-1394 1.1 clause 10.4.3:  "If more than one IR DMA context
-specifies receives for packets from the same isochronous channel, the
-context destination for that channel's packets is undefined."
+From: David Moore <dcm@acm.org>
 
-Any userspace client and in the future also kernelspace clients can
-allocate IR DMA contexts for any channel.  We don't want them to
-interfere with each other, hence it is preferable to return -EBUSY if
-allocation of a second context for a channel is attempted.
+When performing a lock transaction (such as with fw_lock) under Juju, 4
+bytes of the stack gets corrupted.  This is because the lock transaction
+has 8 bytes of data sent and 4 bytes received.  Since the transaction
+"length" is specified as 8, handle_device_event() copies 8 bytes into
+the destination variable instead of the desired 4, and overflows into
+the stack by 4 bytes.
 
-Notes:
-  - This limitation is OHCI-1394 specific, therefore its proper place of
-    implementation is down in the low-level driver.
-
-  - Since the <linux/firewire-cdev.h> ABI simply maps one userspace iso
-    client context to one hardware iso context, this OHCI-1394
-    limitation alas requires userspace to implement its own multiplexing
-    of iso reception from the same channel to multiple clients when
-    needed.
-
-  - The limitation is independent of channel allocation at the IRM; the
-    latter is really only important for the initiation of iso 
-    transmission but not of iso reception.
-
-  - We don't need to do the same for IT DMA because OHCI-1394 does not
-    have any ties between IT contexts and channels.  Only the voluntary
-    channel allocation protocol via the IRM, globally to the FireWire
-    bus, can ensure proper isochronous transmit behaviour anyway.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+This patch fixes the corruption by adding an extra "out_length" argument
+to the send_request() function so that both in_length and out_length can
+be specified separately.
 ---
 
-The same modification could or should be done to ohci1394 too.  So, if
-anybody wants to see this in the old stack too, a patch would be
-welcome.
+I've tested this briefly with an IIDC device, but it probably deserves
+some extra testing before commit.
 
- drivers/firewire/fw-iso.c         |    3 ++-
- drivers/firewire/fw-ohci.c        |   14 +++++++++++---
- drivers/firewire/fw-transaction.h |    2 +-
- 3 files changed, 14 insertions(+), 5 deletions(-)
+This bug may explain the recent (and now moot) problems with
+bandwidth_modify and channel_modify.
 
-Index: linux/drivers/firewire/fw-iso.c
-===================================================================
---- linux.orig/drivers/firewire/fw-iso.c
-+++ linux/drivers/firewire/fw-iso.c
-@@ -110,7 +110,8 @@ struct fw_iso_context *fw_iso_context_cr
+ src/fw.c |   32 +++++++++++++++++++-------------
+ 1 files changed, 19 insertions(+), 13 deletions(-)
+
+diff --git a/src/fw.c b/src/fw.c
+index 03e34a7..e211b60 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -928,7 +928,8 @@ fw_start_phy_packet_write(fw_handle_t handle,
+ static int
+ send_request(fw_handle_t handle, int tcode,
+ 	     nodeid_t node, nodeaddr_t addr,
+-	     size_t length, void *in, void *out, unsigned long tag)
++	     size_t in_length, void *in, size_t out_length, void *out,
++	     unsigned long tag)
  {
- 	struct fw_iso_context *ctx;
+ 	struct fw_cdev_send_request *request;
+ 	struct request_closure *closure;
+@@ -961,14 +962,14 @@ send_request(fw_handle_t handle, int tcode,
+ 	}
  
--	ctx = card->driver->allocate_iso_context(card, type, header_size);
-+	ctx = card->driver->allocate_iso_context(card,
-+						 type, channel, header_size);
- 	if (IS_ERR(ctx))
- 		return ctx;
+ 	closure->data = out;
+-	closure->length = length;
++	closure->length = out_length;
+ 	closure->tag = tag;
  
-Index: linux/drivers/firewire/fw-ohci.c
-===================================================================
---- linux.orig/drivers/firewire/fw-ohci.c
-+++ linux/drivers/firewire/fw-ohci.c
-@@ -205,6 +205,7 @@ struct fw_ohci {
+ 	request = (struct fw_cdev_send_request *) handle->buffer;
+ 	request->tcode = tcode;
+ 	request->generation = handle->generation;
+ 	request->offset = addr;
+-	request->length = length;
++	request->length = in_length > out_length ? in_length : out_length;
+ 	request->closure = ptr_to_u64(closure);
+ 	request->data = ptr_to_u64(in);
  
- 	u32 it_context_mask;
- 	struct iso_context *it_context_list;
-+	u64 ir_context_channels;
- 	u32 ir_context_mask;
- 	struct iso_context *ir_context_list;
- };
-@@ -1877,20 +1878,23 @@ static int handle_it_packet(struct conte
+@@ -987,7 +988,7 @@ fw_start_read(fw_handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		tcode = TCODE_READ_BLOCK_REQUEST;
+ 
+ 	return send_request(handle, tcode,
+-			    node, addr, length, NULL, buffer, tag);
++			    node, addr, 0, NULL, length, buffer, tag);
  }
  
- static struct fw_iso_context *ohci_allocate_iso_context(struct fw_card *card,
--						int type, size_t header_size)
-+				int type, int channel, size_t header_size)
+ int
+@@ -1002,7 +1003,7 @@ fw_start_write(fw_handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		tcode = TCODE_WRITE_BLOCK_REQUEST;
+ 
+ 	return send_request(handle, tcode,
+-			    node, addr, length, data, NULL, tag);
++			    node, addr, length, data, 0, NULL, tag);
+ }
+ 
+ static int
+@@ -1064,7 +1065,8 @@ fw_start_lock(fw_handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		return length;
+ 
+ 	return send_request(handle, 16 + extcode,
+-			    node, addr, length, buffer, result, tag);
++			    node, addr, length, buffer,
++			    sizeof *result, result, tag);
+ }
+ 
+ int
+@@ -1080,7 +1082,8 @@ fw_start_lock64(fw_handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		return length;
+ 
+ 	return send_request(handle, 16 + extcode,
+-			    node, addr, length, buffer, result, tag);
++			    node, addr, length, buffer,
++			    sizeof *result, result, tag);
+ }
+ 
+ int
+@@ -1123,7 +1126,7 @@ sync_callback(raw1394handle_t handle, void *data,
+raw1394_errcode_t err)
+ static int
+ send_request_sync(raw1394handle_t handle, int tcode,
+ 		  nodeid_t node, nodeaddr_t addr,
+-		  size_t length, void *in, void *out)
++		  size_t in_length, void *in, size_t out_length, void *out)
  {
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	struct iso_context *ctx, *list;
- 	descriptor_callback_t callback;
-+	u64 *channels, dont_care = ~0ULL;
- 	u32 *mask, regs;
- 	unsigned long flags;
- 	int index, ret = -ENOMEM;
+ 	fw_handle_t fwhandle = handle->mode.fw;
+ 	struct raw1394_reqhandle reqhandle;
+@@ -1134,7 +1137,8 @@ send_request_sync(raw1394handle_t handle, int
+tcode,
+ 	reqhandle.data = &sd;
  
- 	if (type == FW_ISO_CONTEXT_TRANSMIT) {
-+		channels = &dont_care;
- 		mask = &ohci->it_context_mask;
- 		list = ohci->it_context_list;
- 		callback = handle_it_packet;
- 	} else {
-+		channels = &ohci->ir_context_channels;
- 		mask = &ohci->ir_context_mask;
- 		list = ohci->ir_context_list;
- 		if (ohci->use_dualbuffer)
-@@ -1900,9 +1904,11 @@ static struct fw_iso_context *ohci_alloc
- 	}
+ 	err = send_request(fwhandle, tcode, node, addr,
+-			   length, in, out, (unsigned long) &reqhandle);
++			   in_length, in, out_length, out,
++			   (unsigned long) &reqhandle);
  
- 	spin_lock_irqsave(&ohci->lock, flags);
--	index = ffs(*mask) - 1;
--	if (index >= 0)
-+	index = *channels & 1ULL << channel ? ffs(*mask) - 1 : -1;
-+	if (index >= 0) {
-+		*channels &= ~(1ULL << channel);
- 		*mask &= ~(1 << index);
-+	}
- 	spin_unlock_irqrestore(&ohci->lock, flags);
+ 	while (!sd.done) {
+ 		if (err < 0)
+@@ -1160,7 +1164,7 @@ fw_read(raw1394handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		tcode = TCODE_READ_BLOCK_REQUEST;
  
- 	if (index < 0)
-@@ -2012,6 +2018,7 @@ static void ohci_free_iso_context(struct
- 	} else {
- 		index = ctx - ohci->ir_context_list;
- 		ohci->ir_context_mask |= 1 << index;
-+		ohci->ir_context_channels |= 1ULL << base->channel;
- 	}
+ 	return send_request_sync(handle, tcode,
+-				 node, addr, length, NULL, buffer);
++				 node, addr, 0, NULL, length, buffer);
+ }
  
- 	spin_unlock_irqrestore(&ohci->lock, flags);
-@@ -2424,6 +2431,7 @@ static int __devinit pci_probe(struct pc
- 	ohci->it_context_list = kzalloc(size, GFP_KERNEL);
+ int
+@@ -1175,7 +1179,7 @@ fw_write(raw1394handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		tcode = TCODE_WRITE_BLOCK_REQUEST;
  
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, ~0);
-+	ohci->ir_context_channels = ~0ULL;
- 	ohci->ir_context_mask = reg_read(ohci, OHCI1394_IsoXmitIntMaskSet);
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, ~0);
- 	size = sizeof(struct iso_context) * hweight32(ohci->ir_context_mask);
-Index: linux/drivers/firewire/fw-transaction.h
-===================================================================
---- linux.orig/drivers/firewire/fw-transaction.h
-+++ linux/drivers/firewire/fw-transaction.h
-@@ -383,7 +383,7 @@ struct fw_card_driver {
+ 	return send_request_sync(handle, tcode,
+-				 node, addr, length, data, NULL);
++				 node, addr, length, data, 0, NULL);
+ }
  
- 	struct fw_iso_context *
- 	(*allocate_iso_context)(struct fw_card *card,
--				int type, size_t header_size);
-+				int type, int channel, size_t header_size);
- 	void (*free_iso_context)(struct fw_iso_context *ctx);
+ int
+@@ -1191,7 +1195,8 @@ fw_lock(raw1394handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		return length;
  
- 	int (*start_iso)(struct fw_iso_context *ctx,
-
+ 	return send_request_sync(handle, 16 + extcode, node, addr,
+-				 (size_t) length, buffer, result);
++				 (size_t) length, buffer,
++				 sizeof *result, result);
+ }
+ 
+ int
+@@ -1207,7 +1212,8 @@ fw_lock64(raw1394handle_t handle, nodeid_t node,
+nodeaddr_t addr,
+ 		return length;
+ 
+ 	return send_request_sync(handle, 16 + extcode, node, addr,
+-				 (size_t) length, buffer, result);
++				 (size_t) length, buffer,
++				 sizeof *result, result);
+ }
+ 
+ int
 -- 
-Stefan Richter
--=====-==--- ==-- =-=-=
-http://arcgraph.de/sr/
+1.6.0.4
+
+
 
 
 
