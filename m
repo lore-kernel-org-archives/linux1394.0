@@ -1,47 +1,61 @@
-Date: Thu, 25 Dec 2008 22:02:44 -0500
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling
-	broken on big-endian
-Message-Id: <20081225220244.1eacb39d.billfink@mindspring.com>
-In-Reply-To: <20081223172300.5bd19846.billfink@mindspring.com>
-References: <1229210489.11257.16.camel@brick>
-	<4944561D.4010608@s5r6.in-berlin.de>
-	<20081213204137.d150645c.billfink@mindspring.com>
-	<49446923.5040606@s5r6.in-berlin.de>
-	<20081223172300.5bd19846.billfink@mindspring.com>
+Subject: Re: firewire-cdev ABI: how to choose iso streaming speed?
+From: Damien Douxchamps <ddsf@douxchamps.net>
+In-Reply-To: <49521A8B.1090804@s5r6.in-berlin.de>
+References: <49521A8B.1090804@s5r6.in-berlin.de>
+Date: Thu, 25 Dec 2008 13:31:00 +0900
+Message-Id: <1230179460.5574.32.camel@spiff>
 Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: Harvey, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harrison <harvey.harrison@gmail.com>
+To: linux 1394 development list <linux1394-devel@lists.sourceforge.net>
 
-On Tue, 23 Dec 2008, Bill Fink wrote:
+Hello Stephan,
 
-> On Sun, 14 Dec 2008, Stefan Richter wrote:
+On Wed, 2008-12-24 at 12:18 +0100, Stefan Richter wrote: 
+> Hi all,
 > 
-> > Bill Fink wrote:
-> > > On Sun, 14 Dec 2008, Stefan Richter wrote:
-> > >> Looks like a bug + correct fix indeed.  Apparently dv1394 was never used on big
-> > >> endian PCs.
-> > ...
-> > > I use dv1394 on a big-endian PPC system (2.6.15 kernel) to watch DV video
-> > > via xine, and this has always worked fine for me.
-> > 
-> > Could you try to apply the patch to your kernel to test it?  You can get
-> > it in plaintext e.g. from
-> > http://user.in-berlin.de/~s5r6/linux1394/submitted/843-ieee1934-dv1394-interrupt-enabling_disabling-broken-on-big-endian.patch
+> none of the existing Linux kernel-to-userspace ABIs allow an initiator
+> program to figure out at which maximum speed an isochronous talker
+> (remote or local) can be configured (so that the intended listeners are
+> actually able to receive anything).
 > 
-> I had hoped to test this by now, but due to not feeling well and the
-> holidays, I haven't been able to.  I still hope to test this later,
-> but I can't say exactly when.
+> The ieee1394 driver still maintains the 1394-1995 SPEED_MAP CSR
+> (declared obsolete in 1394a-2000) but this only contains info derived
+> from self IDs and is therefore useless
+>   - if link speeds differ from PHY speeds,
+>   - if pairs of 1394b PHYs are present.
+> firewire-core does not implement SPEED_MAP.
+> 
+> Exporting the maximum possible speed between the local node's link and
+> any remote link would be simple because the kernel already has this
+> information; the only non-trivial part of that would be how to extend
+> the ABI for this purpose.
 
-Good news.  I finally got a chance to test the patch on my kernel,
-and live DV viewing using xine still worked fine.
+That'd be cool to have...
 
-						-Thanks
+> Exporting the maximum possible speed between an arbitrary pair of links
+> would be more involved because then we would have to read PHY registers.
+> However, this information seems less interesting since the possible
+> speed between link A and link B cannot be lower than the
+> minimum(possible speed between local link and link A, possible speed
+> between local link and link B).
 
-						-Bill
+IMHO this second calculation would not be very interesting for
+libdc1394.
+
+> Do I see a problem where there is none?  How do FFADO and libdc1394
+> approach this issue?
+
+We don't do any verification in libdc1394, at least for what the linux
+code is concerned. We only get the maximum camera speed and hope that
+the link to the host supports that speed. Of course a user can set the
+speed of the camera if he knows that there is a weak element (e.g. 1394a
+hub between 1394b devices) but this is a manual operation.
+
+-- 
+Damien 高原 Douxchamps    http://damien.douxchamps.net/
+
 
 
 
