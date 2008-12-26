@@ -1,51 +1,47 @@
-Message-ID: <27dd34e60812291103g76b15d09v3d0ac042d3b6c4ba@mail.gmail.com>
-Date: Mon, 29 Dec 2008 11:03:56 -0800
-From: "Dan Dennedy" <dan@dennedy.org>
-Sender: ddennedy@gmail.com
-Subject: Re: Iterating the FFADO iso handlers on Juju
-In-Reply-To: <494A03BD.7000700@s5r6.in-berlin.de>
-MIME-Version: 1.0
-References: <20081210223752.GU2348@ltw.loris.tv>
-	<27dd34e60812102018w7b782842gef00ab39bdd840aa@mail.gmail.com>
-	<20081211113046.GV2348@ltw.loris.tv>
-	<494113C3.4010208@s5r6.in-berlin.de>
-	<20081212002137.GY2348@ltw.loris.tv>
-	<27dd34e60812172125l3f36626ch3348adeae63f64ff@mail.gmail.com>
-	<494A03BD.7000700@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Thu, 25 Dec 2008 22:02:44 -0500
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling
+	broken on big-endian
+Message-Id: <20081225220244.1eacb39d.billfink@mindspring.com>
+In-Reply-To: <20081223172300.5bd19846.billfink@mindspring.com>
+References: <1229210489.11257.16.camel@brick>
+	<4944561D.4010608@s5r6.in-berlin.de>
+	<20081213204137.d150645c.billfink@mindspring.com>
+	<49446923.5040606@s5r6.in-berlin.de>
+	<20081223172300.5bd19846.billfink@mindspring.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sf.net
+To: Bill Fink <billfink@mindspring.com>
+Cc: Harvey, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harrison <harvey.harrison@gmail.com>
 
-On Thu, Dec 18, 2008 at 12:03 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Dan Dennedy wrote:
->> On Thu, Dec 11, 2008 at 4:21 PM, Adrian Knoth <adi@drcomp.erfurt.thur.de> wrote:
->>> During the last hours, I've never seen an event in ffado. poll returns,
->>> but the revents are always 0, so no iteration starts.
-> ...
->> would it be beneficial
->> to add a raw1394_get_iso_fd() that would return the handle->iso.fd on
->> firewire, since that has worked for you?
->
-> iso_init() adds iso.fd to the epoll_fd.
+On Tue, 23 Dec 2008, Bill Fink wrote:
 
-and? You are saying it should work, but something is not. He said
-polling the iso.fd does work. This is called a compromise. Otherwise,
-adoption of new firewire remains dismal as it fails regression tests
-wholesale in key usage/application areas. Or, we can stick with
-ieee1394 and keep telling folks they need to manually fix read/write
-on /dev/null.
+> On Sun, 14 Dec 2008, Stefan Richter wrote:
+> 
+> > Bill Fink wrote:
+> > > On Sun, 14 Dec 2008, Stefan Richter wrote:
+> > >> Looks like a bug + correct fix indeed.  Apparently dv1394 was never used on big
+> > >> endian PCs.
+> > ...
+> > > I use dv1394 on a big-endian PPC system (2.6.15 kernel) to watch DV video
+> > > via xine, and this has always worked fine for me.
+> > 
+> > Could you try to apply the patch to your kernel to test it?  You can get
+> > it in plaintext e.g. from
+> > http://user.in-berlin.de/~s5r6/linux1394/submitted/843-ieee1934-dv1394-interrupt-enabling_disabling-broken-on-big-endian.patch
+> 
+> I had hoped to test this by now, but due to not feeling well and the
+> holidays, I haven't been able to.  I still hope to test this later,
+> but I can't say exactly when.
 
-Well, Adrian, this is my decision, so please let me know. It should be
-easy for you to stab a function in there to get at that fd, even it is
-hardwired to firewire, to run some tests. If it works, I can get this
-new lib released.
+Good news.  I finally got a chance to test the patch on my kernel,
+and live DV viewing using xine still worked fine.
 
--- 
-+-DRD-+
+						-Thanks
+
+						-Bill
 
 
 
