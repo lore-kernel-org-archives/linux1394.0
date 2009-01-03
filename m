@@ -1,43 +1,30 @@
-Subject: Re: firewire-cdev: ioctls needed for libraw1394's
-	raw1394_channel_modify and raw1394_bandwidth_modify?
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <495DF776.4020003@s5r6.in-berlin.de>
-References: <tkrat.077384cf6b8148ce@s5r6.in-berlin.de>
-	<1230884541.21144.376.camel@localhost.localdomain>
-	<495DF776.4020003@s5r6.in-berlin.de>
-Date: Sat, 03 Jan 2009 14:17:43 -0800
-Message-Id: <1231021063.21144.449.camel@localhost.localdomain>
-Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <495F976C.8030105@s5r6.in-berlin.de>
+Date: Sat, 03 Jan 2009 17:50:52 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling broken
+	on big-endian
+References: <1229210489.11257.16.camel@brick>	<4944561D.4010608@s5r6.in-berlin.de>	<20081213204137.d150645c.billfink@mindspring.com>	<49446923.5040606@s5r6.in-berlin.de>	<20081223172300.5bd19846.billfink@mindspring.com>
+	<20081225220244.1eacb39d.billfink@mindspring.com>
+In-Reply-To: <20081225220244.1eacb39d.billfink@mindspring.com>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Bill Fink <billfink@mindspring.com>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harvey Harrison <harvey.harrison@gmail.com>
 
-On Fri, 2009-01-02 at 12:16 +0100, Stefan Richter wrote:
-> I haven't looked at libdc1394's /dev scanning code yet.  Do you have
-> some requirements in this department which call for an ioctl addition?
-> I brought up the question of a new ioctl to determine the maximum device
-> speed; such a new ioctl could also be used to get some other readily
-> available information out of the kernel like number of cards, topology
-> maps, whatever...
+Bill Fink wrote on 2008-12-26:
+> Good news.  I finally got a chance to test the patch on my kernel,
+> and live DV viewing using xine still worked fine.
 
-libdc1394 just opens /dev/fw* and tries to read config ROMs for any
-device that it can.  In this way, it needs write access only to those
-devices which are cameras.
-
-I think the new ioctl for getting device speed will be very useful to
-have -- especially once libdc1394 starts doing bandwidth allocation with
-juju.
-
-I don't have any particular ideas for other pieces of data that might be
-useful -- I have tried to keep libdc1394 as minimally dependent on the
-specifics of firewire as possible, a decision that recently paid off
-when I was able to add some USB support without requiring API changes.
-
--David
-
+Thanks a lot.  If you don't mind, I'll add "Tested-by: Bill Fink
+<billfink@mindspring.com>" to the changelog when I enqueue this for
+Linus, and add a note that it actually worked for you before as well as
+after this patch.
+-- 
+Stefan Richter
+-=====-==--= ---= ---==
+http://arcgraph.de/sr/
 
 
 
