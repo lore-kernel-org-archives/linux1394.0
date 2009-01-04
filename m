@@ -1,42 +1,35 @@
-Date: Sat, 3 Jan 2009 21:18:43 -0500
-From: Bill Fink <billfink@mindspring.com>
-Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling
-	broken on big-endian
-Message-Id: <20090103211843.d36d252f.billfink@mindspring.com>
-In-Reply-To: <495F976C.8030105@s5r6.in-berlin.de>
-References: <1229210489.11257.16.camel@brick>
-	<4944561D.4010608@s5r6.in-berlin.de>
-	<20081213204137.d150645c.billfink@mindspring.com>
-	<49446923.5040606@s5r6.in-berlin.de>
-	<20081223172300.5bd19846.billfink@mindspring.com>
-	<20081225220244.1eacb39d.billfink@mindspring.com>
-	<495F976C.8030105@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <49600856.8030500@s5r6.in-berlin.de>
+Date: Sun, 04 Jan 2009 01:52:38 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH] firewire: cdev: fix documentation of FW_CDEV_IOC_GET_INFO
+References: <tkrat.c7deb6ca39b7041e@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.c7deb6ca39b7041e@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harvey Harrison <harvey.harrison@gmail.com>
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Sat, 03 Jan 2009, Stefan Richter wrote:
-
-> Bill Fink wrote on 2008-12-26:
-> > Good news.  I finally got a chance to test the patch on my kernel,
-> > and live DV viewing using xine still worked fine.
+I wrote:
+> The FW_CDEV_IOC_GET_INFO ioctl looks at client->device->config_rom, not
+> at the local node's config ROM.
 > 
-> Thanks a lot.  If you don't mind, I'll add "Tested-by: Bill Fink
-> <billfink@mindspring.com>" to the changelog when I enqueue this for
-> Linus, and add a note that it actually worked for you before as well as
-> after this patch.
+> We could fix the implementation or the documentation.  I believe the way
+> how it is currently implemented is more useful than the way how it is
+> currently documented, hence let's change only the documentation.
+...
+>   * struct fw_cdev_get_info - General purpose information ioctl
+...
+>   * @rom:	If non-zero, address of a buffer to be filled by a copy of the
+> - *		local node's configuration ROM
+> + *		device's configuration ROM
 
-That's fine.  Although I admit to being mystified how it works both
-before and after the patch, since the cpu_to_le32() calls that were
-added should result in byte swapping on PPC that wasn't being done
-before.  I guess that either the code paths involved aren't actually
-being triggered by my xine DV viewing, or there's some fortuitous
-palindromic setting of bits.
-
-						-Bill
+Of course libdc1394 uses the ABI already as implemented, not as documented.
+-- 
+Stefan Richter
+-=====-==--= ---= --=--
+http://arcgraph.de/sr/
 
 
 
