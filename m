@@ -1,31 +1,35 @@
-Message-ID: <49600856.8030500@s5r6.in-berlin.de>
-Date: Sun, 04 Jan 2009 01:52:38 +0100
+Message-ID: <496002AF.1010902@s5r6.in-berlin.de>
+Date: Sun, 04 Jan 2009 01:28:31 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: cdev: fix documentation of FW_CDEV_IOC_GET_INFO
-References: <tkrat.c7deb6ca39b7041e@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.c7deb6ca39b7041e@s5r6.in-berlin.de>
+Subject: Re: firewire-cdev: ioctls needed for libraw1394's
+	raw1394_channel_modify and raw1394_bandwidth_modify?
+References: <tkrat.077384cf6b8148ce@s5r6.in-berlin.de>	
+	<1230884541.21144.376.camel@localhost.localdomain>	
+	<495DF776.4020003@s5r6.in-berlin.de>
+	<1231021063.21144.449.camel@localhost.localdomain>
+In-Reply-To: <1231021063.21144.449.camel@localhost.localdomain>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: dcm@acm.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> The FW_CDEV_IOC_GET_INFO ioctl looks at client->device->config_rom, not
-> at the local node's config ROM.
-> 
-> We could fix the implementation or the documentation.  I believe the way
-> how it is currently implemented is more useful than the way how it is
-> currently documented, hence let's change only the documentation.
-...
->   * struct fw_cdev_get_info - General purpose information ioctl
-...
->   * @rom:	If non-zero, address of a buffer to be filled by a copy of the
-> - *		local node's configuration ROM
-> + *		device's configuration ROM
+David Moore wrote:
+> libdc1394 just opens /dev/fw* and tries to read config ROMs for any
+> device that it can.  In this way, it needs write access only to those
+> devices which are cameras.
 
-Of course libdc1394 uses the ABI already as implemented, not as documented.
+Is there still a feature on your wishlist to set large transaction
+timeouts per request or per device?  (To avoid timeouts of outbound
+transactions, accompanied by later "unsolicited responses".)
+
+Easiest for me would be (a) to set this globally for all outbound
+transactions to any node on the bus, and (b) through a write request to
+the local node's Split_Timeout CSR... which would require write access
+to its device file.  But at least this will be implemented eventually
+anyway, for sake of compliance with the 1394 spec and to match the same
+feature in the ieee1394 core which ffado already uses.
 -- 
 Stefan Richter
 -=====-==--= ---= --=--
