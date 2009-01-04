@@ -1,46 +1,42 @@
-Subject: Re: firewire-cdev: ioctls needed for libraw1394's
-	raw1394_channel_modify and raw1394_bandwidth_modify?
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <496002AF.1010902@s5r6.in-berlin.de>
-References: <tkrat.077384cf6b8148ce@s5r6.in-berlin.de>
-	<1230884541.21144.376.camel@localhost.localdomain>
-	<495DF776.4020003@s5r6.in-berlin.de>
-	<1231021063.21144.449.camel@localhost.localdomain>
-	<496002AF.1010902@s5r6.in-berlin.de>
-Date: Sat, 03 Jan 2009 21:34:19 -0800
-Message-Id: <1231047259.21144.456.camel@localhost.localdomain>
+Date: Sat, 3 Jan 2009 21:18:43 -0500
+From: Bill Fink <billfink@mindspring.com>
+Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling
+	broken on big-endian
+Message-Id: <20090103211843.d36d252f.billfink@mindspring.com>
+In-Reply-To: <495F976C.8030105@s5r6.in-berlin.de>
+References: <1229210489.11257.16.camel@brick>
+	<4944561D.4010608@s5r6.in-berlin.de>
+	<20081213204137.d150645c.billfink@mindspring.com>
+	<49446923.5040606@s5r6.in-berlin.de>
+	<20081223172300.5bd19846.billfink@mindspring.com>
+	<20081225220244.1eacb39d.billfink@mindspring.com>
+	<495F976C.8030105@s5r6.in-berlin.de>
 Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
+Content-Type: text/plain; charset=US-ASCII
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harvey Harrison <harvey.harrison@gmail.com>
 
-On Sun, 2009-01-04 at 01:28 +0100, Stefan Richter wrote:
-> Is there still a feature on your wishlist to set large transaction
-> timeouts per request or per device?  (To avoid timeouts of outbound
-> transactions, accompanied by later "unsolicited responses".)
+On Sat, 03 Jan 2009, Stefan Richter wrote:
+
+> Bill Fink wrote on 2008-12-26:
+> > Good news.  I finally got a chance to test the patch on my kernel,
+> > and live DV viewing using xine still worked fine.
 > 
-> Easiest for me would be (a) to set this globally for all outbound
-> transactions to any node on the bus, and (b) through a write request to
-> the local node's Split_Timeout CSR... which would require write access
-> to its device file.  But at least this will be implemented eventually
-> anyway, for sake of compliance with the 1394 spec and to match the same
-> feature in the ieee1394 core which ffado already uses.
+> Thanks a lot.  If you don't mind, I'll add "Tested-by: Bill Fink
+> <billfink@mindspring.com>" to the changelog when I enqueue this for
+> Linus, and add a note that it actually worked for you before as well as
+> after this patch.
 
-Doing it globally would be fine I think.  I see these timeouts so
-rarely, and only for misbehaved cameras, so having per-transaction
-timeouts is probably not worth the effort.
+That's fine.  Although I admit to being mystified how it works both
+before and after the patch, since the cpu_to_le32() calls that were
+added should result in byte swapping on PPC that wasn't being done
+before.  I guess that either the code paths involved aren't actually
+being triggered by my xine DV viewing, or there's some fortuitous
+palindromic setting of bits.
 
-There is one limitation with the current stack:  If you do a transaction
-once every 50ms, they will _never_ timeout because the timer keeps
-getting postponed.  I'm not sure how big a deal that is, but I can
-imagine there might be applications out there that do transactions
-continuously (libdc1394 is not one of them).
-
--David
-
+						-Bill
 
 
 
