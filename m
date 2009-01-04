@@ -1,30 +1,36 @@
-Message-ID: <4961241C.5020503@s5r6.in-berlin.de>
-Date: Sun, 04 Jan 2009 22:03:24 +0100
+Message-ID: <4960EB9E.1030101@s5r6.in-berlin.de>
+Date: Sun, 04 Jan 2009 18:02:22 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 2/2] ieee1934: dv1394 interrupt enabling/disabling broken
-	on big-endian
-References: <1229210489.11257.16.camel@brick>	<4944561D.4010608@s5r6.in-berlin.de>	<20081213204137.d150645c.billfink@mindspring.com>	<49446923.5040606@s5r6.in-berlin.de>	<20081223172300.5bd19846.billfink@mindspring.com>	<20081225220244.1eacb39d.billfink@mindspring.com>	<495F976C.8030105@s5r6.in-berlin.de>
-	<20090103211843.d36d252f.billfink@mindspring.com>
-In-Reply-To: <20090103211843.d36d252f.billfink@mindspring.com>
+Subject: Re: firewire-cdev: ioctls needed for libraw1394's
+	raw1394_channel_modify and raw1394_bandwidth_modify?
+References: <tkrat.077384cf6b8148ce@s5r6.in-berlin.de>	
+	<1230884541.21144.376.camel@localhost.localdomain>	
+	<495DF776.4020003@s5r6.in-berlin.de>	
+	<1231021063.21144.449.camel@localhost.localdomain>	
+	<496002AF.1010902@s5r6.in-berlin.de>
+	<1231047259.21144.456.camel@localhost.localdomain>
+In-Reply-To: <1231047259.21144.456.camel@localhost.localdomain>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Bill Fink <billfink@mindspring.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Harvey Harrison <harvey.harrison@gmail.com>
+To: dcm@acm.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-Bill Fink wrote:
-> Although I admit to being mystified how it works both
-> before and after the patch, since the cpu_to_le32() calls that were
-> added should result in byte swapping on PPC that wasn't being done
-> before.  I guess that either the code paths involved aren't actually
-> being triggered by my xine DV viewing, or there's some fortuitous
-> palindromic setting of bits.
+David Moore wrote:
+> There is one limitation with the current stack:  If you do a transaction
+> once every 50ms, they will _never_ timeout because the timer keeps
+> getting postponed.  I'm not sure how big a deal that is, but I can
+> imagine there might be applications out there that do transactions
+> continuously (libdc1394 is not one of them).
 
-I agree.  If I had more spare time for these things I would try to find
-out what's really going on.  But since the patch really looks like the
-right thing to do and doesn't regress, I will send it in without further
-investigation.
+Yes, this is a possible though not very likely corner-case issue.  There
+is also another much less likely corner case in which transactions time
+out too early.
+
+It could very well be that the author was aware of these issues but
+chose simplicity over super accurateness...  However, I'd like to
+address this eventually when I get the time.
 -- 
 Stefan Richter
 -=====-==--= ---= --=--
