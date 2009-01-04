@@ -1,71 +1,45 @@
-Date: Sun, 4 Jan 2009 16:23:29 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 00/11] firewire: cdev: proposed ABI extensions
-Message-ID: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: firewire-cdev: ioctls needed for libraw1394's
+	raw1394_channel_modify and raw1394_bandwidth_modify?
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <496002AF.1010902@s5r6.in-berlin.de>
+References: <tkrat.077384cf6b8148ce@s5r6.in-berlin.de>
+	<1230884541.21144.376.camel@localhost.localdomain>
+	<495DF776.4020003@s5r6.in-berlin.de>
+	<1231021063.21144.449.camel@localhost.localdomain>
+	<496002AF.1010902@s5r6.in-berlin.de>
+Date: Sat, 03 Jan 2009 21:34:19 -0800
+Message-Id: <1231047259.21144.456.camel@localhost.localdomain>
+Mime-Version: 1.0
+Reply-To: dcm@acm.org
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+On Sun, 2009-01-04 at 01:28 +0100, Stefan Richter wrote:
+> Is there still a feature on your wishlist to set large transaction
+> timeouts per request or per device?  (To avoid timeouts of outbound
+> transactions, accompanied by later "unsolicited responses".)
+> 
+> Easiest for me would be (a) to set this globally for all outbound
+> transactions to any node on the bus, and (b) through a write request to
+> the local node's Split_Timeout CSR... which would require write access
+> to its device file.  But at least this will be implemented eventually
+> anyway, for sake of compliance with the 1394 spec and to match the same
+> feature in the ieee1394 core which ffado already uses.
 
-here come updated implementations (based on Jay Fenlason's patches) or
-first implementations of the pending <linux/firewire-cdev.h> ABI
-extensions. Still not done though:
-  - Add ioctl to deallocate an isochronous context.
-  - Allow more than one isochronous context per fd.
-  - Document David Moore's OHCI timestamp change,
-    increment ABI version number accordingly.
+Doing it globally would be fine I think.  I see these timeouts so
+rarely, and only for misbehaved cameras, so having per-transaction
+timeouts is probably not worth the effort.
 
-Also, while Jay Fenlason already tested his implementations, I did not
-yet do any runtime test at all of any of the new ioctls as implemented
-in the following updates.  Nor do I have matching libraw1394 code and
-libdc1394 code yet.  I thought I post this stuff nevertheless in order
-to gather your criticism...
+There is one limitation with the current stack:  If you do a transaction
+once every 50ms, they will _never_ timeout because the timer keeps
+getting postponed.  I'm not sure how big a deal that is, but I can
+imagine there might be applications out there that do transactions
+continuously (libdc1394 is not one of them).
 
-Therefore I feel that this is all too late to be pushed into mainline
-before 2.6.29(-rc1).  I'd like to target 2.6.30(-rc1) now instead.  I
-hope those who have been waiting for all of this for months don't murder
-me for the repeated delays to get this released.
-
-At least I runtime-tested the base changes related to reference counting
-and spinlocks though.
-
-These patches apply after several as yet uncommitted firewire patches,
-most notably "firewire: cdev: use an idr rather than a linked list for
-resources" as necessary infrastructure, and "firewire: standardize a
-variable name" and "firewire: remove line breaks before function names"
-as ones which presumable create conflicts if not applied before.
-
-Coming as follow-ups:
-
-[PATCH 01/11] firewire: cdev: reference-count client instances
-[PATCH 02/11] firewire: cdev: unify names of struct types and of their instances
-[PATCH 03/11] firewire: cdev: sort includes
-[PATCH 04/11] firewire: core: topology header fix
-[PATCH 05/11] firewire: cdev: add ioctls for isochronous resource management
-[PATCH 06/11] firewire: cdev: add ioctls for manual iso resource management
-[PATCH 07/11] firewire: cdev: add ioctl to query maximum transmission speed
-[PATCH 08/11] firewire: cdev: add ioctl for broadcast write requests
-[PATCH 09/11] firewire: cdev: restrict broadcast write requests to Units Space
-[PATCH 10/11] firewire: cdev: extend transaction payload size check
-[PATCH 11/11] firewire: cdev: replace some spin_lock_irqsave by spin_lock_irq
-
- drivers/firewire/fw-cdev.c        |  749 +++++++++++++++++++++---------
- drivers/firewire/fw-iso.c         |  176 ++++++-
- drivers/firewire/fw-topology.h    |    6 
- drivers/firewire/fw-transaction.h |    4 
- include/linux/firewire-cdev.h     |  133 ++++-
- 5 files changed, 836 insertions(+), 232 deletions(-)
-
-Please comment.
--- 
-Stefan Richter
--=====-==--= ---= --=--
-http://arcgraph.de/sr/
+-David
 
 
 
