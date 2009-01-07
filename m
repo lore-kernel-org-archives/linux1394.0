@@ -1,98 +1,86 @@
-Message-ID: <4965B140.1060705@s5r6.in-berlin.de>
-Date: Thu, 08 Jan 2009 08:54:40 +0100
+Message-ID: <49651B4D.1080708@s5r6.in-berlin.de>
+Date: Wed, 07 Jan 2009 22:14:53 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous resource
-	management
+Subject: firewire-cdev ABI: multiple DMA buffers per fd, multiple iso contexts
+	per fd
 References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
-	<tkrat.c425621dbf524825@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.c425621dbf524825@s5r6.in-berlin.de>
+	<496501A5.5050907@s5r6.in-berlin.de>
+In-Reply-To: <496501A5.5050907@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
 I wrote:
-> --- linux.orig/include/linux/firewire-cdev.h
-> +++ linux/include/linux/firewire-cdev.h
-...
->  /**
-> + * struct fw_cdev_event_iso_resource - Iso resources were allocated or freed
-> + * @closure:	See &fw_cdev_event_common;
-> + *		set by %FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE ioctl
-> + * @type:	%FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED or
-> + *		%FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED
-> + * @handle:	Reference by which an allocated resource can be deallocated
-> + * @channel:	Isochronous channel which was (de)allocated, if any
-> + * @bandwidth:	Bandwidth allocation units which were (de)allocated, if any
-> + * @channels_available:  Last known availability of channels
-> + * @bandwidth_available: Last known availability of bandwidth
+>> Still not done though:
+>>   - Add ioctl to deallocate an isochronous context.
+>>   - Allow more than one isochronous context per fd.
+> 
+> Maybe we don't really want to do these two things.
 
-Documentation bug...  I didn't implement these in the end.
+Here is what I understood about it:
 
-> + *
-> + * An %FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED event is sent after an isochronous
-> + * resource was allocated at the IRM.  The client has to check @channel and
-> + * @bandwidth for whether the allocation actually succeeded.
-> + *
-> + * @channel is <0 if no channel was allocated.
-> + * @bandwidth is 0 if no bandwidth was allocated.
-> + *
-> + * An %FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED event is sent after an isochronous
-> + * resource was deallocated at the IRM.  It is also sent when automatic
-> + * reallocation after a bus reset failed.
-> + */
-> +struct fw_cdev_event_iso_resource {
-> +	__u64 closure;
-> +	__u32 type;
-> +	__u32 handle;
-> +	__s32 channel;
-> +	__s32 bandwidth;
-> +};
-...
-> +/**
-> + * struct fw_cdev_allocate_iso_resource - Allocate a channel or bandwidth
-> + * @closure:	Passed back to userspace in correponding iso resource events
-> + * @channels:	Isochronous channels of which one is to be allocated
-> + * @bandwidth:	Isochronous bandwidth units to be allocated
-> + * @handle:	Handle to the allocation, written by the kernel
-> + *
-> + * The %FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE ioctl initiates allocation of an
-> + * isochronous channel and/or of isochronous bandwidth at the isochronous
-> + * resource manager (IRM).  Only one of the channels specified in @channels is
-> + * allocated.  An %FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED is sent after
-> + * communication with the IRM, indicating success or failure in the event data.
-> + * The kernel will automatically reallocate the resources after bus resets.
-> + * Should a reallocation fail, an %FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED event
-> + * will be sent.  The kernel will also automatically deallocate the resources
-> + * when the file descriptor is closed.
-> + *
-> + * @channels is a host-endian bitfield with the most significant bit
-> + * representing channel 0 and the least significant bit representing channel 63:
-> + * 1ULL << (63 - c)
-> + *
-> + * @bandwidth is expressed in bandwidth allocation units, i.e. the time to send
-> + * one quadlet of data (payload or header data) at speed S1600.
-> + */
-> +struct fw_cdev_allocate_iso_resource {
-> +	__u64 closure;
-> +	__u64 channels;
-> +	__u32 bandwidth;
-> +	__u32 handle;
-> +};
+The juju character device file interface lets you
+  - create an IT or IR DMA context by ioctl(),
+  - create a DMA buffer by mmap(), which also blends the buffer
+    into the application process's address space,
+  - queue any parts of the buffer for DMA.
 
-About the channels parameter:  I chose this layout for it to resemble
-that of the IRM's Channels_Available CSR.  OTOH the parameter is
-CPU-endian, not big endian.
+For each opened fd, the application can only create on context and can
+only call mmap() once.
 
-Should we rather do it the other way around?
- * @channels is a host-endian bitfield with the most significant bit
- * representing channel 63 and the least significant bit representing
- * channel 0:  1ULL << c
+Furthermore, the buffer's mapping into the process address space can be
+removed at any time with munmap(), and the IR DMA context and buffer
+memory allocation will be freed only by close().
 
+We /could/ extend the capabilities of this interface as such:
+  - Allow mmap() to be called more than once, i.e. allow any number of
+    DMA buffers per fd.
+  - Allow more than one IR DMA context to be created per fd.
+  - The allowed relationships between buffers and contexts could be
+      - a buffer can only be used in one context,
+        or
+        a buffer can be used in any number of contexts,
+    and on the other hand
+      - a context may only use one buffer,
+        or
+        a context may use any number of buffers
+    depending on how much complexity we are prepared to accept in the
+    driver's internal bookkeeping.
+
+The code necessary for all this would basically consist of
+  - functions to add, look up, and remove contexts and buffers,
+  - counting the references from contexts to buffers.  The lifetime
+    of a buffer memory allocation must encompass the lifetimes of
+    all contexts which used this buffer.
+As you can see from the latter point, a context needs to keep track of
+all the buffers from which it ever got some data queued.  Furthermore,
+the ABI would have to be changed to a little extent (upwards-compatibly
+extended):  The context creation ioctl and mmap would lose their
+restriction to be unavailable after first invocation, and an ioctl for
+context deallocation would be added.
+
+Now, this additional driver complexity can only be justified if on the
+other hand it allows for considerably simpler userspace code or for
+application features which wouldn't be possible otherwise.
+
+AFAIU nothing of this would be interesting to libraw1394, and thus for
+any libraw1394 based applications including current ffado.
+
+AFAIU nothing of this would be interesting to libdc1394.
+
+Would it in any way be attractive for a hypothetical future
+firewire-cdev-native ffado?  (Now we are already hypothesizing --- maybe
+ffado's future with juju is in ALSA, not in firewire-cdev...)
+
+Or are there applications out there which would really benefit from m:n
+buffers:contexts per fd instead of 1:1 buffer:context per fd?
+
+Thanks for comments,
 -- 
 Stefan Richter
--=====-==--= ---= -=---
+-=====-==--= ---= --===
 http://arcgraph.de/sr/
 
 
