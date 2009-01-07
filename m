@@ -1,87 +1,83 @@
-Message-ID: <49651B4D.1080708@s5r6.in-berlin.de>
-Date: Wed, 07 Jan 2009 22:14:53 +0100
+Date: Wed, 7 Jan 2009 20:49:11 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post 2.6.28
+Message-ID: <tkrat.de534aeb39976b7a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: firewire-cdev ABI: multiple DMA buffers per fd, multiple iso contexts
-	per fd
-References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
-	<496501A5.5050907@s5r6.in-berlin.de>
-In-Reply-To: <496501A5.5050907@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-I wrote:
->> Still not done though:
->>   - Add ioctl to deallocate an isochronous context.
->>   - Allow more than one isochronous context per fd.
-> 
-> Maybe we don't really want to do these two things.
+Linus, please pull from the for-linus branch at
 
-Here is what I understood about it:
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-The juju character device file interface lets you
-  - create an IT or IR DMA context by ioctl(),
-  - create a DMA buffer by mmap(), which also blends the buffer
-    into the application process's address space,
-  - queue any parts of the buffer for DMA.
+to receive the following IEEE 1394/ FireWire subsystem updates.
 
-For each opened fd, the application can only create on context and can
-only call mmap() once.
+Frans Pop (1):
+      ieee1394: ohci1394: don't leave interrupts enabled during suspend/resume
 
-Furthermore, the buffer's mapping into the process address space can be
-removed at any time with munmap(), and the IR DMA context and buffer
-memory allocation will be freed only by close().
+Harvey Harrison (7):
+      ieee1394: consolidate uses of IEEE1934_BUSID_MAGIC
+      ieee1394: pcilynx: trivial endian annotation
+      ieee1394: replace CSR_SET_BUS_INFO_GENERATION macro
+      ieee1394: mark bus_info_data as a __be32 array
+      ieee1394: eth1394: trivial sparse annotations
+      ieee1394: dv1394: annotate frame input/output structs as little endian
+      ieee1934: dv1394: interrupt enabling/disabling broken on big-endian
 
-We /could/ extend the capabilities of this interface as such:
-  - Allow mmap() to be called more than once, i.e. allow any number of
-    DMA buffers per fd.
-  - Allow more than one IR DMA context to be created per fd.
-  - The allowed relationships between buffers and contexts could be
-      - a buffer can only be used in one context,
-        or
-        a buffer can be used in any number of contexts,
-    and on the other hand
-      - a context may only use one buffer,
-        or
-        a context may use any number of buffers
-    depending on how much complexity we are prepared to accept in the
-    driver's internal bookkeeping.
+Jay Fenlason (2):
+      firewire: typo in comment
+      firewire: improve refcounting of fw_card
 
-The code necessary for all this would basically consist of
-  - functions to add, look up, and remove contexts and buffers,
-  - counting the references from contexts to buffers.  The lifetime
-    of a buffer memory allocation must encompass the lifetimes of
-    all contexts which used this buffer.
-As you can see from the latter point, a context needs to keep track of
-all the buffers from which it ever got some data queued.  Furthermore,
-the ABI would have to be changed to a little extent (upwards-compatibly
-extended):  The context creation ioctl and mmap would lose their
-restriction to be unavailable after first invocation, and an ioctl for
-context deallocation would be added.
+Stefan Richter (9):
+      ieee1394: replace a GFP_ATOMIC by GFP_KERNEL allocation
+      ieee1394: mark all hpsb_address_ops instances as const
+      ieee1394: ohci1394: pass error codes from request_irq through
+      ieee1394: ohci1394: flush MMIO writes before delay in initialization
+      ieee1394: ignore nonzero Bus_Info_Block.max_rom, fetch config ROM in quadlets
+      firewire: fw-sbp2: remove unnecessary locking
+      firewire: fix small memory leak at module removal
+      firewire: fix resetting of bus manager retry counter
+      firewire: reorder struct fw_card for better cache efficiency
 
-Now, this additional driver complexity can only be justified if on the
-other hand it allows for considerably simpler userspace code or for
-application features which wouldn't be possible otherwise.
+ drivers/firewire/fw-card.c        |   20 +++++++++++++---
+ drivers/firewire/fw-device.c      |    8 +++---
+ drivers/firewire/fw-device.h      |    2 +
+ drivers/firewire/fw-sbp2.c        |   21 +++++------------
+ drivers/firewire/fw-topology.c    |   16 +++++-------
+ drivers/firewire/fw-transaction.c |    2 +
+ drivers/firewire/fw-transaction.h |   13 ++++------
+ drivers/ieee1394/csr.c            |   12 +++++-----
+ drivers/ieee1394/csr.h            |   10 ++++----
+ drivers/ieee1394/csr1212.c        |   45 +++++++++++-------------------------
+ drivers/ieee1394/csr1212.h        |    9 +-----
+ drivers/ieee1394/dv1394-private.h |   44 ++++++++++++++++++------------------
+ drivers/ieee1394/dv1394.c         |   12 +++++-----
+ drivers/ieee1394/eth1394.c        |   28 +++++++++++-----------
+ drivers/ieee1394/eth1394.h        |   16 ++++++------
+ drivers/ieee1394/highlevel.c      |    9 ++++---
+ drivers/ieee1394/highlevel.h      |    7 +++--
+ drivers/ieee1394/hosts.c          |    6 ++--
+ drivers/ieee1394/hosts.h          |    2 +-
+ drivers/ieee1394/ieee1394.h       |    3 ++
+ drivers/ieee1394/nodemgr.c        |   20 +++-------------
+ drivers/ieee1394/nodemgr.h        |    3 --
+ drivers/ieee1394/ohci1394.c       |   26 +++++++++++++++-----
+ drivers/ieee1394/pcilynx.c        |    2 +-
+ drivers/ieee1394/pcilynx.h        |    2 +-
+ drivers/ieee1394/raw1394.c        |    2 +-
+ drivers/ieee1394/sbp2.c           |    4 +-
+ 27 files changed, 163 insertions(+), 181 deletions(-)
 
-AFAIU nothing of this would be interesting to libraw1394, and thus for
-any libraw1394 based applications including current ffado.
-
-AFAIU nothing of this would be interesting to libdc1394.
-
-Would it in any way be attractive for a hypothetical future
-firewire-cdev-native ffado?  (Now we are already hypothesizing --- maybe
-ffado's future with juju is in ALSA, not in firewire-cdev...)
-
-Or are there applications out there which would really benefit from m:n
-buffers:contexts per fd instead of 1:1 buffer:context per fd?
-
-Thanks for comments,
+Thanks,
 -- 
 Stefan Richter
 -=====-==--= ---= --===
 http://arcgraph.de/sr/
+
 
 
 
