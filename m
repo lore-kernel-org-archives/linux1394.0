@@ -1,72 +1,149 @@
-Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous
-	resource management
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <4965D58E.1050606@s5r6.in-berlin.de>
-References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
-	<tkrat.c425621dbf524825@s5r6.in-berlin.de>
-	<1231404355.18613.68.camel@localhost.localdomain>
-	<4965D58E.1050606@s5r6.in-berlin.de>
-Date: Fri, 09 Jan 2009 12:05:01 -0800
-Message-Id: <1231531501.3434.9.camel@localhost.localdomain>
-Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Fri, 9 Jan 2009 20:49:37 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH post 2.6.28] firewire: core: fix sleep in atomic context due
+	to driver core change
+In-Reply-To: <496798FE.8030900@s5r6.in-berlin.de>
+Message-ID: <tkrat.34f28fe71f678057@s5r6.in-berlin.de>
+References: <496798FE.8030900@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
+Cc: Kay Sievers <kay.sievers@vrfy.org>, Jay Fenlason <fenlason@redhat.com>, linux-kernel@vger.kernel.org, Greg Kroah-Hartman <gregkh@suse.de>
 
-On Thu, 2009-01-08 at 11:29 +0100, Stefan Richter wrote:
-> David Moore wrote:
-> > BUG: unable to handle kernel NULL pointer dereference at 0000000000000000
-> ...
-> > Pid: 24868, comm: lt-grab_gray_im Tainted: G        W 2.6.27.7-134.dcm.fc10.x86_64 #1
-> ...
-> > Call Trace:
-> >  [<ffffffffa00499cc>] ? shutdown_resource+0x14/0x2d [firewire_core]
-> >  [<ffffffff81166e2b>] idr_for_each+0x6f/0xb0
-> >  [<ffffffffa00499b8>] ? shutdown_resource+0x0/0x2d [firewire_core]
-> >  [<ffffffff810b8e09>] ? virt_to_head_page+0x31/0x41
-> >  [<ffffffff81031023>] ? need_resched+0x1e/0x28
-> >  [<ffffffffa004995e>] fw_device_op_release+0xb5/0x10f [firewire_core]
-> ...
-> 
-> IIRC some recent kernels had buggy IDR code.  The DRM subsystem and
-> networking subsystem suffered from it for example.  Jarod, do you know
-> if 2.6.27.7-134 has IDR issues?
-> 
+Due to commit 2831fe6f9cc4e16c103504ee09a47a084297c0f3, "driver core:
+create a private portion of struct device", device_initialize() can no
+longer be called from atomic contexts.
 
-Bad news:  I'm still getting this same crash on 2.6.28 (from the test
-branch) as well as the latest Fedora kernel 2.6.27.9-159.fc10.  Both are
-x86_64 SMP.
+We now defer it until after config ROM probing.  This requires changes
+to the bus manager code because this may use a device before it was
+probed.
 
-It only happens when I allocate an iso resource with the ioctl and then
-let it be freed automatically upon device close.  Then, the second,
-third, or fourth time running that code, there is a crash upon closing
-the device.  The crash never happens on the first run.  For this reason,
-I suspect some type of memory corruption.
+Reported-by: Jay Fenlason <fenlason@redhat.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-My current theory is there is a refcounting bug in the new code that
-does client refcounting, causing memory corruption upon device close
-with deferred free of the client.  I haven't found it yet though.
+This still needs a lot of testing since I may have easily missed
+something.  Even if it works, it complicates firewire-core's lifetime
+rules.
 
-I will send some code to reproduce the crash shortly.
+Better would be to fix driver core to not sleep in device_initialize
+(and besides, never fail in void device_initialize).
 
-> Unless I'm missing something in this call trace, the NULL dereference
-> was either r->release or r->release(), or...?  The latter shouldn't
-> happen since I always set r->release before putting something into the
-> idr, and the latter shouldn't happen if lib/idr.c works correctly...
-> 
+ drivers/firewire/fw-card.c   |   13 +++++++------
+ drivers/firewire/fw-device.c |   23 +++++++++++++----------
+ 2 files changed, 20 insertions(+), 16 deletions(-)
 
-I added some code to check the above case, and no, that is not the
-problem.
+Index: linux/drivers/firewire/fw-device.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.c
++++ linux/drivers/firewire/fw-device.c
+@@ -160,7 +160,8 @@ static void fw_device_release(struct dev
+ 
+ 	/*
+ 	 * Take the card lock so we don't set this to NULL while a
+-	 * FW_NODE_UPDATED callback is being handled.
++	 * FW_NODE_UPDATED callback is being handled or while the
++	 * bus manager work looks at this node.
+ 	 */
+ 	spin_lock_irqsave(&card->lock, flags);
+ 	device->node->data = NULL;
+@@ -693,12 +694,13 @@ static void fw_device_init(struct work_s
+ 		return;
+ 	}
+ 
+-	err = -ENOMEM;
++	device_initialize(&device->device);
+ 
+ 	fw_device_get(device);
+ 	down_write(&fw_device_rwsem);
+-	if (idr_pre_get(&fw_device_idr, GFP_KERNEL))
+-		err = idr_get_new(&fw_device_idr, device, &minor);
++	err = idr_pre_get(&fw_device_idr, GFP_KERNEL) ?
++	      idr_get_new(&fw_device_idr, device, &minor) :
++	      -ENOMEM;
+ 	up_write(&fw_device_rwsem);
+ 
+ 	if (err < 0)
+@@ -909,13 +911,14 @@ void fw_node_event(struct fw_card *card,
+ 
+ 		/*
+ 		 * Do minimal intialization of the device here, the
+-		 * rest will happen in fw_device_init().  We need the
+-		 * card and node so we can read the config rom and we
+-		 * need to do device_initialize() now so
+-		 * device_for_each_child() in FW_NODE_UPDATED is
+-		 * doesn't freak out.
++		 * rest will happen in fw_device_init().
++		 *
++		 * Attention:  A lot of things, even fw_device_get(),
++		 * cannot be done before fw_device_init() finished!
++		 * You can basically just check device->state and
++		 * schedule work until then, but only while holding
++		 * card->lock.
+ 		 */
+-		device_initialize(&device->device);
+ 		atomic_set(&device->state, FW_DEVICE_INITIALIZING);
+ 		device->card = fw_card_get(card);
+ 		device->node = fw_node_get(node);
+Index: linux/drivers/firewire/fw-card.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-card.c
++++ linux/drivers/firewire/fw-card.c
+@@ -203,6 +203,8 @@ static void fw_card_bm_work(struct work_
+ 	unsigned long flags;
+ 	int root_id, new_root_id, irm_id, gap_count, generation, grace, rcode;
+ 	bool do_reset = false;
++	bool root_device_is_running;
++	bool root_device_is_cmc;
+ 	__be32 lock_data[2];
+ 
+ 	spin_lock_irqsave(&card->lock, flags);
+@@ -218,8 +220,9 @@ static void fw_card_bm_work(struct work_
+ 
+ 	generation = card->generation;
+ 	root_device = root_node->data;
+-	if (root_device)
+-		fw_device_get(root_device);
++	root_device_is_running = root_device &&
++			atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
++	root_device_is_cmc = root_device && root_device->cmc;
+ 	root_id = root_node->node_id;
+ 	grace = time_after(jiffies, card->reset_jiffies + DIV_ROUND_UP(HZ, 10));
+ 
+@@ -302,14 +305,14 @@ static void fw_card_bm_work(struct work_
+ 		 * config rom.  In either case, pick another root.
+ 		 */
+ 		new_root_id = local_node->node_id;
+-	} else if (atomic_read(&root_device->state) != FW_DEVICE_RUNNING) {
++	} else if (!root_device_is_running) {
+ 		/*
+ 		 * If we haven't probed this device yet, bail out now
+ 		 * and let's try again once that's done.
+ 		 */
+ 		spin_unlock_irqrestore(&card->lock, flags);
+ 		goto out;
+-	} else if (root_device->cmc) {
++	} else if (root_device_is_cmc) {
+ 		/*
+ 		 * FIXME: I suppose we should set the cmstr bit in the
+ 		 * STATE_CLEAR register of this node, as described in
+@@ -356,8 +359,6 @@ static void fw_card_bm_work(struct work_
+ 		fw_core_initiate_bus_reset(card, 1);
+ 	}
+  out:
+-	if (root_device)
+-		fw_device_put(root_device);
+ 	fw_node_put(root_node);
+ 	fw_node_put(local_node);
+  out_put_card:
 
-It seems that idr_for_each() is calling shutdown_resource() for a handle
-that doesn't even exist.  For example, if my iso resource is given
-handle 2, idr_for_each() calls the callback for handles 1 and 2, even
-though handle 1 never existed.
-
--David
+-- 
+Stefan Richter
+-=====-==--= ---= -=--=
+http://arcgraph.de/sr/
 
 
 
