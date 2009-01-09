@@ -1,27 +1,33 @@
-Date: Fri, 9 Jan 2009 21:17:18 +0000
-From: Alan Cox <alan@localhost>
-Subject: Re: [PATCH post 2.6.28] firewire: core: fix sleep in atomic context
-	due to driver core change
-Message-ID: <20090109211718.48a7a4a6@localhost>
-In-Reply-To: <tkrat.34f28fe71f678057@s5r6.in-berlin.de>
-References: <496798FE.8030900@s5r6.in-berlin.de>
-	<tkrat.34f28fe71f678057@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
+Message-ID: <4967C90B.9090606@s5r6.in-berlin.de>
+Date: Fri, 09 Jan 2009 23:00:43 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous resource
+	management
+References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>	
+	<tkrat.c425621dbf524825@s5r6.in-berlin.de>	
+	<1231404355.18613.68.camel@localhost.localdomain>	
+	<4965D58E.1050606@s5r6.in-berlin.de>	
+	<1231531501.3434.9.camel@localhost.localdomain>	
+	<4967B0E7.6090309@s5r6.in-berlin.de>
+	<1231537335.3363.3.camel@localhost.localdomain>
+In-Reply-To: <1231537335.3363.3.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Greg Kroah-Hartman <gregkh@suse.de>, linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, Kay Sievers <kay.sievers@vrfy.org>, linux-kernel@vger.kernel.org
+To: dcm@acm.org
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, 9 Jan 2009 20:49:37 +0100 (CET)
-Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+David Moore wrote:
+> The attached code will cause the crash for me pretty reliably after
+> about 5-6 runs.  This is with 2.6.28 test branch.
 
-> Due to commit 2831fe6f9cc4e16c103504ee09a47a084297c0f3, "driver core:
-> create a private portion of struct device", device_initialize() can no
-> longer be called from atomic contexts.
-
-I don't see why this is neccessary or appropriate - the original commit
-needs to be pulled and the private area allocation rethought.
+Not yet for me.  I'll recompile my kernel with all debug options off;
+maybe it's a relativistic bug.
+-- 
+Stefan Richter
+-=====-==--= ---= -=--=
+http://arcgraph.de/sr/
 
 
 
