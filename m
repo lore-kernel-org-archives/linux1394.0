@@ -1,45 +1,156 @@
-Date: Fri, 9 Jan 2009 13:54:23 -0800
-From: Greg KH <gregkh@suse.de>
-Subject: Re: [PATCH post 2.6.28] firewire: core: fix sleep in atomic
-	context due to driver core change
-Message-ID: <20090109215423.GA7869@suse.de>
-References: <496798FE.8030900@s5r6.in-berlin.de>
-	<tkrat.34f28fe71f678057@s5r6.in-berlin.de>
-	<20090109211718.48a7a4a6@localhost>
-MIME-Version: 1.0
-In-Reply-To: <20090109211718.48a7a4a6@localhost>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous
+	resource management
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <4967B0E7.6090309@s5r6.in-berlin.de>
+References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
+	<tkrat.c425621dbf524825@s5r6.in-berlin.de>
+	<1231404355.18613.68.camel@localhost.localdomain>
+	<4965D58E.1050606@s5r6.in-berlin.de>
+	<1231531501.3434.9.camel@localhost.localdomain>
+	<4967B0E7.6090309@s5r6.in-berlin.de>
+Date: Fri, 09 Jan 2009 13:42:15 -0800
+Message-Id: <1231537335.3363.3.camel@localhost.localdomain>
+Mime-Version: 1.0
+Reply-To: dcm@acm.org
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Alan Cox <alan@localhost>
-Cc: Jay Fenlason <fenlason@redhat.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Kay Sievers <kay.sievers@vrfy.org>, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Fri, Jan 09, 2009 at 09:17:18PM +0000, Alan Cox wrote:
-> On Fri, 9 Jan 2009 20:49:37 +0100 (CET)
-> Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+On Fri, 2009-01-09 at 21:17 +0100, Stefan Richter wrote:
+> David Moore wrote:
+> > I will send some code to reproduce the crash shortly.
 > 
-> > Due to commit 2831fe6f9cc4e16c103504ee09a47a084297c0f3, "driver core:
-> > create a private portion of struct device", device_initialize() can no
-> > longer be called from atomic contexts.
+> OK.  Yesterday I tested with a simple client which
+>   - allocated an iso resource,
+>   - waited to read the corresponding event,
+>   - did a broadcast transaction,
+>   - waited for the corresponding event,
+>   - slept until ^C.
 > 
-> I don't see why this is neccessary or appropriate - the original commit
-> needs to be pulled and the private area allocation rethought.
 
-Ugh, I think you're right.  I'll revert this (and all of the patches in
-the series that were needed to get this working properly), and redo the
-patch set, first making device_initialize() able to fail, and auditing
-all callers to make sure it's not being called in atomic context.
+The attached code will cause the crash for me pretty reliably after
+about 5-6 runs.  This is with 2.6.28 test branch.
 
-At first glance, I think it's only firewire that is doing this in atomic
-context, so Stefan, I wouldn't mind seeing your patch go in as-is just
-to make things simpler overall.
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <sys/ioctl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
 
-I'll go make up the patchset and send them to Linus...
+#include "firewire-cdev.h"
 
-thanks,
+static int
+juju_await_response (int fd)
+{
+    union {
+        struct {
+            struct fw_cdev_event_response r;
+            __u32 buffer;
+        } response;
+        struct fw_cdev_event_iso_resource resource;
+    } u;
+    int len;
 
-greg k-h
+    len = read (fd, &u, sizeof u);
+    if (len < 0) {
+        printf ("bad read: %m\n");
+        return -1;
+    }
+
+    switch (u.resource.type) {
+    case FW_CDEV_EVENT_RESPONSE:
+        printf("Response: rcode %x length %x\n", u.response.r.rcode,
+                u.response.r.length);
+        return 1;
+    case FW_CDEV_EVENT_ISO_RESOURCE_ALLOCATED:
+    case FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED:
+        printf("iso event %x: handle %d channel %d bandwidth %d\n",
+                u.resource.type,
+                u.resource.handle, u.resource.channel, u.resource.bandwidth);
+        return 1;
+    default:
+        printf("Unhandled event %x\n", u.resource.type);
+        break;
+    }
+    return 0;
+}
+
+static void
+do_read (int fd, int generation, uint64_t offset)
+{
+    struct fw_cdev_send_request request = {
+        .offset = offset,
+        .length = 4,
+        .tcode = TCODE_READ_QUADLET_REQUEST,
+        .generation = generation,
+    };
+
+    int len = ioctl (fd, FW_CDEV_IOC_SEND_REQUEST, &request);
+    if (len < 0) {
+        printf ("Failed request ioctl: %m\n");
+        return;
+    }
+    while (juju_await_response (fd) == 0);
+}
+
+static void
+do_allocate (int fd)
+{
+    struct fw_cdev_allocate_iso_resource request = {
+        .channels = 0xffffffffffffffffULL,
+        .bandwidth = 0,
+    };
+
+    int len = ioctl (fd, FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE, &request);
+    if (len < 0) {
+        printf ("Failed allocate ioctl: %m\n");
+        return;
+    }
+    while (juju_await_response (fd) == 0);
+}
+
+int
+main (int argc, char ** argv)
+{
+    int fd = open("/dev/fw0", O_RDWR);
+    if (fd < 0) {
+        printf("Failed to open device\n");
+        return -1;
+    }
+
+    struct fw_cdev_event_bus_reset reset;
+    struct fw_cdev_get_info info = {
+        .version = FW_CDEV_VERSION,
+        .rom = 0,
+        .rom_length = 0,
+        .bus_reset = (uint64_t) &reset,
+    };
+    if (ioctl (fd, FW_CDEV_IOC_GET_INFO, &info) < 0) {
+        printf ("Failed info ioctl: %m\n");
+        goto done;
+    }
+
+    do_read (fd, reset.generation, 0xFFFFF0000400ULL);
+    do_read (fd, reset.generation, 0xFFFFF0000404ULL);
+    do_read (fd, reset.generation, 0xFFFFF0000408ULL);
+    do_read (fd, reset.generation, 0xFFFFF000040cULL);
+    do_read (fd, reset.generation, 0xFFFFF0000410ULL);
+    do_read (fd, reset.generation, 0xFFFFF0000414ULL);
+    do_read (fd, reset.generation, 0xFFFFF0000418ULL);
+    do_allocate (fd);
+    do_allocate (fd);
+
+done:
+    close (fd);
+    return 0;
+}
+
+
 
 
 
