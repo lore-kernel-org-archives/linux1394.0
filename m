@@ -1,246 +1,107 @@
-Date: Sat, 10 Jan 2009 19:28:05 +0100 (CET)
+Message-ID: <496872E0.9030007@s5r6.in-berlin.de>
+Date: Sat, 10 Jan 2009 11:05:20 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394] Work without permission to access local node's
-	/dev/fw*
-Message-ID: <tkrat.ddb6bee5b2b53dff@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] lib/idr.c: Zero memory properly in idr_remove_all
+References: <1231571060.3538.18.camel@localhost.localdomain>	<49686465.70501@s5r6.in-berlin.de>
+	<20090110011557.9d94e111.akpm@linux-foundation.org>
+In-Reply-To: <20090110011557.9d94e111.akpm@linux-foundation.org>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Andrew Morton <akpm@linux-foundation.org>, =?ISO-8859-1?Q?Kristian_?= =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
+Cc: Manfred Spraul <manfred@colorfullife.com>, dcm@acm.org, linux-kernel <linux-kernel@vger.kernel.org>, "Paul E. McKenney" <paulmck@us.ibm.com>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Nadia Derbey <Nadia.Derbey@bull.net>
 
-Fix for juju backend:
+Andrew Morton wrote:
+> On Sat, 10 Jan 2009 10:03:33 +0100 Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> 
+>> David Moore wrote:
+>>> From: David Moore <dcm@acm.org>
+>>>
+>>> The idr_remove_all() function returns unused slabs to the kmem cache,
+>>> but needs to zero them first or else they will be uninitialized upon
+>>> next use.  This fixes crashes which have been observed in the firewire
+>>> subsystem.
+>>>
+> 
+> hm.
+> 
+>>> ---
+>>>  lib/idr.c |   16 +++++++++++++++-
+>>>  1 files changed, 15 insertions(+), 1 deletions(-)
+>>>
+>>> diff --git a/lib/idr.c b/lib/idr.c
+>>> index 1c4f928..69c3455 100644
+>>> --- a/lib/idr.c
+>>> +++ b/lib/idr.c
+>>> @@ -65,6 +65,20 @@ static inline void free_layer(struct idr_layer *p)
+>>>  	call_rcu(&p->rcu_head, idr_layer_rcu_free);
+>>>  }
+>>>  
+>>> +static void idr_layer_rcu_free_zero(struct rcu_head *head)
+>>> +{
+>>> +	struct idr_layer *layer;
+>>> +
+>>> +	layer = container_of(head, struct idr_layer, rcu_head);
+>>> +	memset(layer, 0, sizeof(struct idr_layer));
+>>> +	kmem_cache_free(idr_layer_cache, layer);
+>>> +}
+>>> +
+>>> +static inline void free_layer_zero(struct idr_layer *p)
+>>> +{
+>>> +	call_rcu(&p->rcu_head, idr_layer_rcu_free_zero);
+>>> +}
+>>> +
+>>>  /* only called when idp->lock is held */
+>>>  static void __move_to_free_list(struct idr *idp, struct idr_layer *p)
+>>>  {
+>>> @@ -462,7 +476,7 @@ void idr_remove_all(struct idr *idp)
+>>>  		id += 1 << n;
+>>>  		while (n < fls(id)) {
+>>>  			if (p)
+>>> -				free_layer(p);
+>>> +				free_layer_zero(p);
+>>>  			n += IDR_BITS;
+>>>  			p = *--paa;
+>>>  		}
+>> Nadia,
+>>
+>> it appears as if post-2.6.26 commit
+>> cf481c20c476ad2c0febdace9ce23f5a4db19582 "idr: make idr_remove rcu-safe"
+>> was buggy as it removed a memset(...0...) from idr_remove_all() without
+>> any obvious replacement.  And this patch fixes it.  Is this correct?
+>>
+>> This was observed by David in Fedora 2.6.27.* kernels and in 2.6.28, and
+>> I have it seen in vanilla 2.6.28 --- but only after I disabled some
+>> debug kconfig options.  The trigger for the bug is not the existing
+>> usage of idr in drivers/firewire/, but a new usage which is not yet in
+>> mainline.  More details:
+>> http://marc.info/?l=linux1394-devel&m=123140439522563
+>>
+>> The symptom is that after a few destructions of idr trees (which involve
+>> idr_remove_all() of course), there appear spurious idr entries in
+>> subsequently newly created idr trees.  These spurious entries then crash
+>> the driver when it iterates over them.
 
-libraw1394 required write permission to the character device file of
-the local node(s) in order to enumerate cards and for a number of
-other operations.  This forced users to either run applications like
-dvgrab and kino with elevated privileges, or to configure write
-permission for all /dev/fw* or at least for local nodes' /dev/fw*.
+...
+> Are we sure that all the other callers of free_layer() are freeing
+> zeroed objects?
+> 
+> It would be cleaner, safer and quite possibly faster to remove the
+> constructor altogether and use kmem_cache_zalloc() to allocate new
+> objects.
 
-We now use the first accessible file which was found for each card
-for as many tasks as possible, instead of the local node's file.
+Yes, it sounds at least safer if the allocation path should be fixed up.
 
-This allows distributors or admins to implement stricter access
-rights (default off, e.g. only on for AV/C and IIDC devices)
-without sacrificing functionality of said class of applications.
-Access to the local node is now only required by low-level tools
-like gscanbus.
+The zeroing was done in idr_remove_all() though since Kristian added it
+in 2.6.23, until 2.6.26 inclusive.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- src/fw-iso.c |    4 +-
- src/fw.c     |   59 +++++++++++++++++++++++++++++++++++----------------------
- src/fw.h     |    6 ++--
- 3 files changed, 41 insertions(+), 28 deletions(-)
-
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index 6a84662..a87259b 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -407,7 +407,7 @@ iso_init(fw_handle_t handle, int type,
- 	if (handle->iso.packets == NULL)
- 		return -1;
- 
--	handle->iso.fd = open(handle->local_filename, O_RDWR);
-+	handle->iso.fd = open(handle->iso.filename, O_RDWR);
- 	if (handle->iso.fd < 0) {
- 		free(handle->iso.packets);
- 		handle->iso.packets = NULL;
-@@ -557,7 +557,7 @@ int fw_read_cycle_timer(fw_handle_t handle,
- 	int err;
- 	struct fw_cdev_get_cycle_timer ctr = { 0 };
- 
--	err = ioctl(handle->local_fd, FW_CDEV_IOC_GET_CYCLE_TIMER, &ctr);
-+	err = ioctl(handle->ioctl_fd, FW_CDEV_IOC_GET_CYCLE_TIMER, &ctr);
- 	if (!err) {
- 		*cycle_timer = ctr.cycle_timer;
- 		*local_time  = ctr.local_time;
-diff --git a/src/fw.c b/src/fw.c
-index e211b60..4cadbe5 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -125,7 +125,7 @@ scan_devices(fw_handle_t handle)
- 	char filename[32];
- 	struct fw_cdev_get_info get_info;
- 	struct fw_cdev_event_bus_reset reset;
--	int fd, err, i, fname_str_sz;
-+	int fd, err, i, j, fname_str_sz;
- 	struct port *ports;
- 
- 	ports = handle->ports;
-@@ -134,8 +134,7 @@ scan_devices(fw_handle_t handle)
- 	if (dir == NULL)
- 		return -1;
- 
--	i = 0;
--	while (1) {
-+	for (i = 0; i < MAX_PORTS; ) {
- 		de = readdir(dir);
- 		if (de == NULL)
- 			break;
-@@ -161,14 +160,16 @@ scan_devices(fw_handle_t handle)
- 		if (err < 0)
- 			continue;
- 
--		if (i < MAX_PORTS && reset.node_id == reset.local_node_id) {
--			fname_str_sz = sizeof(ports[i].device_file) - 1;
--			strncpy(ports[i].device_file, filename, fname_str_sz);
--			ports[i].device_file[fname_str_sz] = '\0';
--			ports[i].node_count = (reset.root_node_id & 0x3f) + 1;
--			ports[i].card = get_info.card;
--			i++;
--		}
-+		for (j = 0; j < i; j++)
-+			if (ports[j].card == get_info.card)
-+				continue;
-+
-+		fname_str_sz = sizeof(ports[i].device_file) - 1;
-+		strncpy(ports[i].device_file, filename, fname_str_sz);
-+		ports[i].device_file[fname_str_sz] = '\0';
-+		ports[i].node_count = (reset.root_node_id & 0x3f) + 1;
-+		ports[i].card = get_info.card;
-+		i++;
- 	}
- 	closedir(dir);
- 
-@@ -626,20 +627,27 @@ int fw_set_port(fw_handle_t handle, int port)
- 			return -1;
- 		}
- 
--		handle->generation = reset.generation;
--		if (reset.node_id == reset.local_node_id) {
-+		if (handle->iso.filename == NULL) {
- 			memcpy(&handle->reset, &reset, sizeof handle->reset);
--			handle->local_fd = fd;
--			fname_str_sz = sizeof(handle->local_filename) -1;
--			strncpy(handle->local_filename, filename, fname_str_sz);
--			handle->local_filename[fname_str_sz] = '\0';
-+			handle->iso.filename = handle->devices[i].filename;
-+			handle->ioctl_fd = fd;
- 		}
- 
-+		if (reset.node_id == reset.local_node_id)
-+			handle->local_device = &handle->devices[i];
-+
-+		handle->generation = reset.generation;
-+
- 		i++;
- 	}
- 
- 	closedir(dir);
- 
-+	if (i == 0) {
-+		errno = ENODEV;
-+		return -1;
-+	}
-+
- 	return 0;
- }
- 
-@@ -656,7 +664,7 @@ int fw_reset_bus_new(fw_handle_t handle, int type)
- 		break;
- 	}
- 
--	return ioctl(handle->local_fd,
-+	return ioctl(handle->ioctl_fd,
- 		     FW_CDEV_IOC_INITIATE_BUS_RESET, &initiate);
- }
- 
-@@ -817,7 +825,7 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
- 	request.length = length;
- 	request.closure = ptr_to_u64(&allocation->closure);
- 
--	retval = ioctl(handle->local_fd, FW_CDEV_IOC_ALLOCATE, &request);
-+	retval = ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request);
- 	if (retval < 0) {
- 		free(allocation);
- 		return -1;
-@@ -863,7 +871,7 @@ fw_arm_unregister(fw_handle_t handle, nodeaddr_t start)
- 	request.handle = allocation->handle;
- 	free(allocation);
- 
--	return ioctl(handle->local_fd, FW_CDEV_IOC_DEALLOCATE, &request);
-+	return ioctl(handle->ioctl_fd, FW_CDEV_IOC_DEALLOCATE, &request);
- }
- 
- int
-@@ -1251,7 +1259,7 @@ fw_start_fcp_listen(fw_handle_t handle)
- 	request.offset = CSR_REGISTER_BASE + CSR_FCP_COMMAND;
- 	request.length = CSR_FCP_END - CSR_FCP_COMMAND;
- 	request.closure = ptr_to_u64(closure);
--	if (ioctl(handle->local_fd, FW_CDEV_IOC_ALLOCATE, &request) < 0)
-+	if (ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request) < 0)
- 		return -1;
- 
- 	handle->fcp_allocation_handle = request.handle;
-@@ -1266,7 +1274,7 @@ fw_stop_fcp_listen(fw_handle_t handle)
- 
- 	request.handle = handle->fcp_allocation_handle;
- 
--	return ioctl(handle->local_fd, FW_CDEV_IOC_DEALLOCATE, &request);
-+	return ioctl(handle->ioctl_fd, FW_CDEV_IOC_DEALLOCATE, &request);
- }
- 
- int
-@@ -1284,13 +1292,18 @@ fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
- 	struct fw_cdev_get_info get_info;
- 	int err;
- 
-+	if (handle->local_device == NULL) {
-+		errno = EPERM;
-+		return -1;
-+	}
-+
- 	memset(&get_info, 0, sizeof(get_info));
- 	get_info.version = FW_CDEV_VERSION;
- 	get_info.rom = ptr_to_u64(buffer);
- 	get_info.rom_length = buffersize;
- 	get_info.bus_reset = 0;
- 
--	err = ioctl(handle->local_fd, FW_CDEV_IOC_GET_INFO, &get_info);
-+	err = ioctl(handle->local_device->fd, FW_CDEV_IOC_GET_INFO, &get_info);
- 	if (err)
- 		return err;
- 
-diff --git a/src/fw.h b/src/fw.h
-index 56b59d9..a5e3772 100644
---- a/src/fw.h
-+++ b/src/fw.h
-@@ -101,6 +101,7 @@ struct fw_handle {
- 	__u32 fcp_allocation_handle;
- 	struct allocation *allocations;
- 
-+	int ioctl_fd;
- 	int epoll_fd;
- 	int inotify_fd;
- 	int inotify_watch;
-@@ -110,13 +111,12 @@ struct fw_handle {
- 	struct epoll_closure inotify_closure;
- 
- 	struct device devices[MAX_DEVICES];
-+	struct device *local_device;
- 	int nodes[MAX_DEVICES];
--	int local_fd;
--	char local_filename[FILENAME_SIZE];
--
- 	struct fw_cdev_event_bus_reset reset;
- 
- 	struct {
-+		char *filename;
- 		struct epoll_closure closure;
- 		int fd;
- 		int type;
--- 
-1.6.0.6
-
-
+Kristian, was there a deeper reason to do it at deallocation instead of
+allocation, and does the reason still apply today?
 -- 
 Stefan Richter
 -=====-==--= ---= -=-=-
 http://arcgraph.de/sr/
-
 
 
 
