@@ -1,65 +1,48 @@
-Subject: [PATCH] lib/idr.c: Zero memory properly in idr_remove_all
-From: David Moore <dcm@MIT.EDU>
-Date: Fri, 09 Jan 2009 23:04:20 -0800
-Message-Id: <1231571060.3538.18.camel@localhost.localdomain>
-Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <4967F2A2.2010005@s5r6.in-berlin.de>
+Date: Sat, 10 Jan 2009 01:58:10 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous resource
+	management
+References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>	
+	<tkrat.c425621dbf524825@s5r6.in-berlin.de>	
+	<1231404355.18613.68.camel@localhost.localdomain>	
+	<4965D58E.1050606@s5r6.in-berlin.de>	
+	<1231531501.3434.9.camel@localhost.localdomain>	
+	<4967B0E7.6090309@s5r6.in-berlin.de>	
+	<1231537335.3363.3.camel@localhost.localdomain>	
+	<4967C90B.9090606@s5r6.in-berlin.de>
+	<1231546831.3674.5.camel@localhost.localdomain>
+In-Reply-To: <1231546831.3674.5.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-kernel <linux-kernel@vger.kernel.org>
+To: dcm@acm.org
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-From: David Moore <dcm@acm.org>
+David Moore wrote:
+> Okay, I think I found it.  It's a memory clearing problem in
+> idr_remove_all().  Specifically, idr_remove_all() should be clearing
+> some idr data structures before returning them to the idr free list but
+> it's not.
+> 
+> Because the idr kmem_cache is persistent, that's why different
+> instantiations of the firewire client would interact with each other.
+> 
+> Here's a workaround while I work on a patch to idr.c.  Stefan, can you
+> confirm that this fixes it for you also?
 
-The idr_remove_all() function returns unused slabs to the kmem cache,
-but needs to zero them first or else they will be uninitialized upon
-next use.  This fixes crashes which have been observed in the firewire
-subsystem.
+Yes, this works for me.  Didn't get a crash running your example many
+times.  I also tested again in the same session and the workaround
+backed out again, and the bug was back after only few attempts.  (This
+time the trace showed a NULL pointer dereference at 0000000000000002 in
+shutdown_resource, like what you posted.)
 
-Signed-off-by: David Moore <dcm@acm.org>
----
- lib/idr.c |   16 +++++++++++++++-
- 1 files changed, 15 insertions(+), 1 deletions(-)
-
-diff --git a/lib/idr.c b/lib/idr.c
-index 1c4f928..69c3455 100644
---- a/lib/idr.c
-+++ b/lib/idr.c
-@@ -65,6 +65,20 @@ static inline void free_layer(struct idr_layer *p)
- 	call_rcu(&p->rcu_head, idr_layer_rcu_free);
- }
- 
-+static void idr_layer_rcu_free_zero(struct rcu_head *head)
-+{
-+	struct idr_layer *layer;
-+
-+	layer = container_of(head, struct idr_layer, rcu_head);
-+	memset(layer, 0, sizeof(struct idr_layer));
-+	kmem_cache_free(idr_layer_cache, layer);
-+}
-+
-+static inline void free_layer_zero(struct idr_layer *p)
-+{
-+	call_rcu(&p->rcu_head, idr_layer_rcu_free_zero);
-+}
-+
- /* only called when idp->lock is held */
- static void __move_to_free_list(struct idr *idp, struct idr_layer *p)
- {
-@@ -462,7 +476,7 @@ void idr_remove_all(struct idr *idp)
- 		id += 1 << n;
- 		while (n < fls(id)) {
- 			if (p)
--				free_layer(p);
-+				free_layer_zero(p);
- 			n += IDR_BITS;
- 			p = *--paa;
- 		}
+Thanks a lot.
 -- 
-1.6.0.6
-
-
-
+Stefan Richter
+-=====-==--= ---= -=-=-
+http://arcgraph.de/sr/
 
 
 
