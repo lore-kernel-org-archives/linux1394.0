@@ -1,38 +1,29 @@
-Date: Sat, 10 Jan 2009 21:14:50 +0100 (CET)
+Date: Sat, 10 Jan 2009 21:03:25 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Subject: Re: [PATCH libraw1394] Work without permission to access local node's
 	/dev/fw*
-In-Reply-To: <tkrat.4b5423d17b3e1dec@s5r6.in-berlin.de>
-Message-ID: <tkrat.a1f47537700687a6@s5r6.in-berlin.de>
+In-Reply-To: <1231613667.3538.23.camel@localhost.localdomain>
+Message-ID: <tkrat.4b5423d17b3e1dec@s5r6.in-berlin.de>
 References: <tkrat.ddb6bee5b2b53dff@s5r6.in-berlin.de>
 	<1231613667.3538.23.camel@localhost.localdomain>
-	<tkrat.4b5423d17b3e1dec@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, dcm@acm.org
+To: dcm@acm.org
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-On 10 Jan, Stefan Richter wrote:
-> --- a/src/fw.c
-> +++ b/src/fw.c
-> @@ -125,17 +125,19 @@ scan_devices(fw_handle_t handle)
->  	char filename[32];
->  	struct fw_cdev_get_info get_info;
->  	struct fw_cdev_event_bus_reset reset;
-> -	int fd, err, i, fname_str_sz;
-> +	int fd, err, i, j, fname_str_sz;
->  	struct port *ports;
->  
->  	ports = handle->ports;
->  	memset(ports, 0, sizeof handle->ports);
-> +	for (i = 0; i < MAX_PORTS; i++)
-> +		ports[i].card = -1;
-> +
-
-The memset is not necessary.
+On 10 Jan, David Moore wrote:
+> On Sat, 2009-01-10 at 19:28 +0100, Stefan Richter wrote:
+>> @@ -161,14 +160,16 @@ scan_devices(fw_handle_t handle)
+...
+>> +		for (j = 0; j < i; j++)
+>> +			if (ports[j].card == get_info.card)
+>> +				continue;
+>> +
+> 
+> That continue statement doesn't do what you intended I think.
 
 
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
@@ -58,9 +49,9 @@ like gscanbus.
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
  src/fw-iso.c |    4 ++--
- src/fw.c     |   50 +++++++++++++++++++++++++++++++++-----------------
+ src/fw.c     |   49 +++++++++++++++++++++++++++++++++----------------
  src/fw.h     |    6 +++---
- 3 files changed, 38 insertions(+), 22 deletions(-)
+ 3 files changed, 38 insertions(+), 21 deletions(-)
 
 diff --git a/src/fw-iso.c b/src/fw-iso.c
 index 6a84662..a87259b 100644
@@ -85,10 +76,10 @@ index 6a84662..a87259b 100644
  		*cycle_timer = ctr.cycle_timer;
  		*local_time  = ctr.local_time;
 diff --git a/src/fw.c b/src/fw.c
-index e211b60..3f5d806 100644
+index e211b60..dd2a968 100644
 --- a/src/fw.c
 +++ b/src/fw.c
-@@ -125,17 +125,18 @@ scan_devices(fw_handle_t handle)
+@@ -125,17 +125,19 @@ scan_devices(fw_handle_t handle)
  	char filename[32];
  	struct fw_cdev_get_info get_info;
  	struct fw_cdev_event_bus_reset reset;
@@ -97,7 +88,7 @@ index e211b60..3f5d806 100644
  	struct port *ports;
  
  	ports = handle->ports;
--	memset(ports, 0, sizeof handle->ports);
+ 	memset(ports, 0, sizeof handle->ports);
 +	for (i = 0; i < MAX_PORTS; i++)
 +		ports[i].card = -1;
 +
@@ -111,7 +102,7 @@ index e211b60..3f5d806 100644
  		de = readdir(dir);
  		if (de == NULL)
  			break;
-@@ -161,7 +162,10 @@ scan_devices(fw_handle_t handle)
+@@ -161,7 +163,10 @@ scan_devices(fw_handle_t handle)
  		if (err < 0)
  			continue;
  
@@ -123,7 +114,7 @@ index e211b60..3f5d806 100644
  			fname_str_sz = sizeof(ports[i].device_file) - 1;
  			strncpy(ports[i].device_file, filename, fname_str_sz);
  			ports[i].device_file[fname_str_sz] = '\0';
-@@ -626,20 +630,27 @@ int fw_set_port(fw_handle_t handle, int port)
+@@ -626,20 +631,27 @@ int fw_set_port(fw_handle_t handle, int port)
  			return -1;
  		}
  
@@ -157,7 +148,7 @@ index e211b60..3f5d806 100644
  	return 0;
  }
  
-@@ -656,7 +667,7 @@ int fw_reset_bus_new(fw_handle_t handle, int type)
+@@ -656,7 +668,7 @@ int fw_reset_bus_new(fw_handle_t handle, int type)
  		break;
  	}
  
@@ -166,7 +157,7 @@ index e211b60..3f5d806 100644
  		     FW_CDEV_IOC_INITIATE_BUS_RESET, &initiate);
  }
  
-@@ -817,7 +828,7 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
+@@ -817,7 +829,7 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
  	request.length = length;
  	request.closure = ptr_to_u64(&allocation->closure);
  
@@ -175,7 +166,7 @@ index e211b60..3f5d806 100644
  	if (retval < 0) {
  		free(allocation);
  		return -1;
-@@ -863,7 +874,7 @@ fw_arm_unregister(fw_handle_t handle, nodeaddr_t start)
+@@ -863,7 +875,7 @@ fw_arm_unregister(fw_handle_t handle, nodeaddr_t start)
  	request.handle = allocation->handle;
  	free(allocation);
  
@@ -184,7 +175,7 @@ index e211b60..3f5d806 100644
  }
  
  int
-@@ -1251,7 +1262,7 @@ fw_start_fcp_listen(fw_handle_t handle)
+@@ -1251,7 +1263,7 @@ fw_start_fcp_listen(fw_handle_t handle)
  	request.offset = CSR_REGISTER_BASE + CSR_FCP_COMMAND;
  	request.length = CSR_FCP_END - CSR_FCP_COMMAND;
  	request.closure = ptr_to_u64(closure);
@@ -193,7 +184,7 @@ index e211b60..3f5d806 100644
  		return -1;
  
  	handle->fcp_allocation_handle = request.handle;
-@@ -1266,7 +1277,7 @@ fw_stop_fcp_listen(fw_handle_t handle)
+@@ -1266,7 +1278,7 @@ fw_stop_fcp_listen(fw_handle_t handle)
  
  	request.handle = handle->fcp_allocation_handle;
  
@@ -202,7 +193,7 @@ index e211b60..3f5d806 100644
  }
  
  int
-@@ -1284,13 +1295,18 @@ fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
+@@ -1284,13 +1296,18 @@ fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
  	struct fw_cdev_get_info get_info;
  	int err;
  
@@ -254,10 +245,12 @@ index 56b59d9..a5e3772 100644
 1.6.0.6
 
 
+
 -- 
 Stefan Richter
 -=====-==--= ---= -=-=-
 http://arcgraph.de/sr/
+
 
 
 
