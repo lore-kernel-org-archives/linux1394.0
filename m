@@ -1,57 +1,40 @@
-Subject: Re: [PATCH 06/11] firewire: cdev: add ioctls for manual iso
-	resource management
+Subject: Re: [PATCH libraw1394] Work without permission to access local
+	node's /dev/fw*
 From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <tkrat.f364570373ba8da5@s5r6.in-berlin.de>
-References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
-	<tkrat.f364570373ba8da5@s5r6.in-berlin.de>
-Date: Sat, 10 Jan 2009 19:19:28 -0800
-Message-Id: <1231643968.3538.59.camel@localhost.localdomain>
+In-Reply-To: <tkrat.df49ccaa49248bc9@s5r6.in-berlin.de>
+References: <tkrat.ddb6bee5b2b53dff@s5r6.in-berlin.de>
+	<1231613667.3538.23.camel@localhost.localdomain>
+	<tkrat.4b5423d17b3e1dec@s5r6.in-berlin.de>
+	<tkrat.a1f47537700687a6@s5r6.in-berlin.de>
+	<tkrat.df49ccaa49248bc9@s5r6.in-berlin.de>
+Date: Sat, 10 Jan 2009 15:44:23 -0800
+Message-Id: <1231631063.3538.31.camel@localhost.localdomain>
 Mime-Version: 1.0
 Reply-To: dcm@acm.org
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>, David Moore <dcm@acm.org>
 
-On Sun, 2009-01-04 at 16:27 +0100, Stefan Richter wrote:
-> This adds ioctls for allocation and deallocation of a channel or/and
-> bandwidth without auto-reallocation and without auto-deallocation.
+On Sat, 2009-01-10 at 21:45 +0100, Stefan Richter wrote:
+> On 10 Jan, Stefan Richter wrote:
+> > This allows distributors or admins to implement stricter access
+> > rights (default off, e.g. only on for AV/C and IIDC devices)
+> > without sacrificing functionality of said class of applications.
+> > Access to the local node is now only required by low-level tools
+> > like gscanbus.
 > 
-> The benefit of these ioctls is that libraw1394-style isochronous
-> resource management can be implemented without write access to the IRM's
-> character device file.
+> BTW, recommendations for udev rules can be found at
+> http://ieee1394.wiki.kernel.org/index.php/Juju_Migration#Permissions_and_ownership_for_.2Fdev.2Ffw.2A
 > 
+> If Dan likes the patch and when he released it, I'm going to send
+> patches with rules for AV/C and IIDC nodes to mainline udev.
 
-Now that IDR crashes are out of the way, I've had some time to do some
-testing.  Everything pretty much works, but I have some thoughts on this
-patch for manual allocation:
-
-One problem is that when you do ALLOCATE_ONCE or DEALLOCATE_ONCE your
-request is not assigned a handle.  Thus, it is difficult to match up
-your request with the event that signals completion.  I think it would
-be good to allocate a handle, at least until the allocation is complete,
-and then release the handle.  Same with DEALLOCATE_ONCE -- assign a
-handle to the deallocation, and then release it after the event is
-generated.  What do you think?
-
-One other bug below...
-
-> @@ -1158,8 +1170,14 @@ static int ioctl_allocate_iso_resource(s
->  	e2->resource.closure	= request->closure;
->  	e2->resource.type	= FW_CDEV_EVENT_ISO_RESOURCE_DEALLOCATED;
->  
-> -	r->resource.release = release_iso_resource;
-> -	ret = add_client_resource(client, &r->resource, GFP_KERNEL);
-> +	if (todo == ISO_RES_ALLOC) {
-> +		r->resource.release = release_iso_resource;
-> +		ret = add_client_resource(client, &r->resource, GFP_KERNEL);
-> +	} else {
-> +		r->resource.release = NULL;
-> +		r->resource.handle = -1;
-> +		ret = schedule_iso_resource(r) ? 0 : -ENOMEM;
-
-I think the polarity of the conditional in the line above is backwards.
+For what it's worth, Fedora seems to be doing this with hal and
+PolicyKit these days.  Luckily, Fedora 10 already ships by default with
+a configuration that makes AV/C and IIDC devices writable.  I'm not sure
+what the other distros are doing.
 
 -David
 
