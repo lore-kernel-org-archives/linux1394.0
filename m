@@ -1,35 +1,31 @@
-Subject: Re: [PATCH libraw1394 2/3] Use new iso resource allocation ioctls
-From: David Moore <dcm@MIT.EDU>
-In-Reply-To: <tkrat.f2f051047cc81ce7@s5r6.in-berlin.de>
-References: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
-	<tkrat.f2f051047cc81ce7@s5r6.in-berlin.de>
-Date: Sun, 11 Jan 2009 17:20:19 -0800
-Message-Id: <1231723219.3538.81.camel@localhost.localdomain>
-Mime-Version: 1.0
-Reply-To: dcm@acm.org
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: 7bit
+Date: Sun, 11 Jan 2009 22:43:34 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394 0/3] Update to 2.6.30 kernel features
+Message-ID: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Sun, 2009-01-11 at 22:45 +0100, Stefan Richter wrote:
-> This allows raw1394_bandwidth_modify() and raw1394_channel_modify()
-> to work on juju without write access to the IRM's character device file.
-> 
-> If either the build-time requirement of firewire-cdev header ABI >= v.2
-> or the runtime requirement of firewire-core ABI >= v.2 is not satisfied,
-> the code falls back to transactions to the IRM as before.
-> 
+Coming in follow-ups:
 
-In libdc1394, my plan is to include a local copy of firewire-cdev.h so
-that ifdefs are not necessary and the latest ioctls will only need a
-runtime check.
+Stefan Richter (3):
+      Use new broadcast request ioctl
+      Use new iso resource allocation ioctls
+      Iso reception: Use packet timestamps in juju ABI v2
 
-Is there a reason not to use the same strategy with libraw1394, or is
-there a drawback I'm not fully appreciating?
-
--David
+ src/dispatch.c |   10 +++-
+ src/fw-iso.c   |   16 ++++++-
+ src/fw.c       |  112 +++++++++++++++++++++++++++++++++++++++++++++++-
+ src/fw.h       |    7 +++
+ 4 files changed, 138 insertions(+), 7 deletions(-)
+-- 
+Stefan Richter
+-=====-==--= ---= -=-==
+http://arcgraph.de/sr/
 
 
 
