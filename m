@@ -1,97 +1,44 @@
-Date: Sun, 11 Jan 2009 22:46:48 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 3/3] Iso reception: Use packet timestamps in juju
-	ABI v2
-In-Reply-To: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
-Message-ID: <tkrat.bf3256df56a35b19@s5r6.in-berlin.de>
-References: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH 05/11] firewire: cdev: add ioctls for isochronous
+	resource management
+From: David Moore <dcm@MIT.EDU>
+In-Reply-To: <tkrat.c425621dbf524825@s5r6.in-berlin.de>
+References: <tkrat.3905b2754a8fc519@s5r6.in-berlin.de>
+	<tkrat.c425621dbf524825@s5r6.in-berlin.de>
+Date: Sun, 11 Jan 2009 12:32:29 -0800
+Message-Id: <1231705949.3538.78.camel@localhost.localdomain>
+Mime-Version: 1.0
+Reply-To: dcm@acm.org
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-In the firewire-cdev ABI v1, the kernel exported only the timestamp
-of interrupt packets.  libraw1394 estimated the cycle of all packets
-between interrupt packets by continuously incrementing the cycle.
+On Sun, 2009-01-04 at 16:26 +0100, Stefan Richter wrote:
+> Based on
+>     Date: Tue, 18 Nov 2008 11:41:27 -0500
+>     From: Jay Fenlason <fenlason@redhat.com>
+>     Subject: [Patch V4] Add ISO resource management support
+> with several changes to the ABI and implementation.  Only the part of
+> the ABI which enables auto-reallocation and auto-deallocation is
+> included here.
+> 
+> This implements ioctls for kernel-assisted allocation of isochronous
+> channels and isochronous bandwidth.  The benefits are:
+>   - The client does not have to have write access to the /dev/fw* device
+>     corresponding to the IRM.
+>   - The client does not have to perform reallocation after bus resets.
+>   - Channel and bandwidth are deallocated by the kernel if the file is
+>     closed before the client deallocated the resources.  Thus resources
+>     are released even if the client crashes.
+> 
+> It is anticipated that future in-kernel code (firewire-core IRM code;
+> the firewire port of firedtv), will use the fw-iso.c portions of this
+> code too.
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-In v2 of the ABI, we can obtain an accurate timestamp of each packet
-as provided by the OHCI controller.  AFAIU, this is also what you got
-from raw1394/ ohci1394.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
-
-I only quickly tested that there is no regression in dvgrab and kino.
-
- src/fw-iso.c |   16 +++++++++++++---
- 1 files changed, 13 insertions(+), 3 deletions(-)
-
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index a87259b..f81cb9f 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -151,12 +151,17 @@ int fw_iso_xmit_start(raw1394handle_t handle, int start_on_cycle,
- 	return 0;
- }
- 
-+static inline int recv_header_length(fw_handle_t handle)
-+{
-+	return handle->abi_version >= 2 ? 8 : 4;
-+}
-+
- static int
- queue_recv_packets(fw_handle_t handle)
- {
- 	while (handle->iso.packet_count <= handle->iso.buf_packets)
--		queue_packet(handle, handle->iso.max_packet_size, 4, 0, 0);
--
-+		queue_packet(handle, handle->iso.max_packet_size,
-+			     recv_header_length(handle), 0, 0);
- 	return 0;
- }
-  
-@@ -169,9 +174,11 @@ flush_recv_packets(raw1394handle_t handle,
- 	quadlet_t header, *p, *end;
- 	unsigned int len, cycle, dropped;
- 	unsigned char channel, tag, sy;
-+	int header_has_timestamp;
- 
- 	p = interrupt->header;
- 	end = (void *) interrupt->header + interrupt->header_length;
-+	header_has_timestamp = fwhandle->abi_version >= 2;
- 	cycle = interrupt->cycle;
- 	dropped = 0;
- 	d = RAW1394_ISO_OK;
-@@ -183,6 +190,9 @@ flush_recv_packets(raw1394handle_t handle,
- 		channel = (header >> 8) & 0x3f;
- 		sy = header & 0x0f;
- 
-+		if (header_has_timestamp)
-+			cycle = be32_to_cpu(*p++) & 0x1fff;
-+
- 		d = fwhandle->iso.recv_handler(handle, fwhandle->iso.tail, len,
- 					     channel, tag, sy, cycle, dropped);
- 		if (d != RAW1394_ISO_OK)
-@@ -430,7 +440,7 @@ iso_init(fw_handle_t handle, int type,
- 	create.type = type;
- 	create.channel = channel;
- 	create.speed = speed;
--	create.header_size = 4;
-+	create.header_size = recv_header_length(handle);
- 
- 	retval = ioctl(handle->iso.fd,
- 		       FW_CDEV_IOC_CREATE_ISO_CONTEXT, &create);
--- 
-1.6.0.6
-
-
--- 
-Stefan Richter
--=====-==--= ---= -=-==
-http://arcgraph.de/sr/
+Tested-by: David Moore <dcm@acm.org>
 
 
 
