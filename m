@@ -1,7 +1,9 @@
-Date: Sun, 11 Jan 2009 22:39:17 +0100 (CET)
+Date: Sun, 11 Jan 2009 22:44:11 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 fix] Set errno = ENOSYS in unimplemented functions
-Message-ID: <tkrat.6732029310e0d2cc@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394 1/3] Use new broadcast request ioctl
+In-Reply-To: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
+Message-ID: <tkrat.cfca1f63d711b572@s5r6.in-berlin.de>
+References: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -10,57 +12,61 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Most of them do this already, only a few missed it.
+This implements broadcast transactions on juju.
+(Broadcast transactions are write transactions to PHY ID 63,
+not to be confused with isochronous or asynchronous streams.)
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- src/fw.c |    5 +++++
- 1 files changed, 5 insertions(+), 0 deletions(-)
+
+Can be tested with the following command in firecontrol:
+w . 63 0xfffff0001000 4 0xdeadbeef
+
+ src/fw.c |   17 +++++++++++++++--
+ 1 files changed, 15 insertions(+), 2 deletions(-)
 
 diff --git a/src/fw.c b/src/fw.c
-index 3f5d806..ba3a807 100644
+index ba3a807..f06345d 100644
 --- a/src/fw.c
 +++ b/src/fw.c
-@@ -1104,6 +1104,7 @@ fw_start_async_stream(fw_handle_t handle, unsigned int channel,
- 			   unsigned long rawtag)
+@@ -944,7 +944,17 @@ send_request(fw_handle_t handle, int tcode,
  {
- 	/* FIXME: implement this? */
-+	errno = ENOSYS;
- 	return -1;
+ 	struct fw_cdev_send_request *request;
+ 	struct request_closure *closure;
+-	int i;
++	int ioctl_nr = FW_CDEV_IOC_SEND_REQUEST;
++	int fd, i;
++
++#ifdef FW_CDEV_IOC_SEND_BROADCAST_REQUEST /* added in kernel 2.6.30 */
++	if (node == 0xffff) {
++		ioctl_nr = FW_CDEV_IOC_SEND_BROADCAST_REQUEST;
++		fd = handle->ioctl_fd;
++	}
++#endif
++	if (ioctl_nr != FW_CDEV_IOC_SEND_REQUEST)
++		goto node_id_ok;
+ 
+ 	if (node > handle->reset.root_node_id) {
+ 		handle->err = -RCODE_NO_ACK;
+@@ -964,6 +974,9 @@ send_request(fw_handle_t handle, int tcode,
+ 		errno = fw_errcode_to_errno(handle->err);
+ 		return -1;
+ 	}
++	fd = handle->devices[i].fd;
++
++node_id_ok:
+ 
+ 	closure = malloc(sizeof *closure);
+ 	if (closure == NULL) {
+@@ -984,7 +997,7 @@ send_request(fw_handle_t handle, int tcode,
+ 	request->closure = ptr_to_u64(closure);
+ 	request->data = ptr_to_u64(in);
+ 
+-	return ioctl(handle->devices[i].fd, FW_CDEV_IOC_SEND_REQUEST, request);
++	return ioctl(fd, ioctl_nr, request);
  }
  
-@@ -1115,6 +1116,7 @@ fw_start_async_send(fw_handle_t handle,
- 			 quadlet_t *data, unsigned long rawtag)
- {
- 	/* FIXME: implement this? */
-+	errno = ENOSYS;
- 	return -1;
- }
- 
-@@ -1233,6 +1235,7 @@ fw_async_stream(fw_handle_t handle, unsigned int channel,
- 		     size_t length, quadlet_t *data)
- {
- 	/* FIXME: implement this? */
-+	errno = ENOSYS;
- 	return -1;
- }
- 
-@@ -1243,6 +1246,7 @@ fw_async_send(fw_handle_t handle,
- 		   quadlet_t *data)
- {
- 	/* FIXME: implement this? */
-+	errno = ENOSYS;
- 	return -1;
- }
- 
-@@ -1284,6 +1288,7 @@ int
- fw_update_config_rom(fw_handle_t handle, const quadlet_t *new_rom,
- 			  size_t size, unsigned char rom_version)
- {
-+	errno = ENOSYS;
- 	return -1;
- }
- 
+ int
 -- 
 1.6.0.6
 
