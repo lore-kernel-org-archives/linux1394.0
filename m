@@ -1,67 +1,65 @@
-Subject: Re: [PATCH] lib/idr.c: Zero memory properly in idr_remove_all
-From: Kristian =?ISO-8859-1?Q?H=F8gsberg?= <krh@redhat.com>
-In-Reply-To: <496872E0.9030007@s5r6.in-berlin.de>
-References: <1231571060.3538.18.camel@localhost.localdomain>
-	<49686465.70501@s5r6.in-berlin.de>
-	<20090110011557.9d94e111.akpm@linux-foundation.org>
-	<496872E0.9030007@s5r6.in-berlin.de>
-Date: Mon, 12 Jan 2009 10:20:20 -0500
-Message-Id: <1231773620.6365.21.camel@gaara.bos.redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
+Message-ID: <496B1BC1.2020904@s5r6.in-berlin.de>
+Date: Mon, 12 Jan 2009 11:30:25 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH libraw1394 2/3] Use new iso resource allocation ioctls
+References: <tkrat.0ce263ceb0321f31@s5r6.in-berlin.de>	
+	<tkrat.f2f051047cc81ce7@s5r6.in-berlin.de>
+	<1231723219.3538.81.camel@localhost.localdomain>
+In-Reply-To: <1231723219.3538.81.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Manfred Spraul <manfred@colorfullife.com>, dcm@acm.org, linux-kernel <linux-kernel@vger.kernel.org>, "Paul E. McKenney" <paulmck@us.ibm.com>, Andrew Morton <akpm@linux-foundation.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, Nadia Derbey <Nadia.Derbey@bull.net>
+To: dcm@acm.org
+Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
-On Sat, 2009-01-10 at 11:05 +0100, Stefan Richter wrote:
-> Andrew Morton wrote:
-...
-> > Are we sure that all the other callers of free_layer() are freeing
-> > zeroed objects?
-> > 
-> > It would be cleaner, safer and quite possibly faster to remove the
-> > constructor altogether and use kmem_cache_zalloc() to allocate new
-> > objects.
+David Moore wrote:
+> On Sun, 2009-01-11 at 22:45 +0100, Stefan Richter wrote:
+>> If either the build-time requirement of firewire-cdev header ABI >= v.2
+>> or the runtime requirement of firewire-core ABI >= v.2 is not satisfied,
+>> the code falls back to transactions to the IRM as before.
+>> 
 > 
-> Yes, it sounds at least safer if the allocation path should be fixed up.
+> In libdc1394, my plan is to include a local copy of firewire-cdev.h so
+> that ifdefs are not necessary and the latest ioctls will only need a
+> runtime check.
 > 
-> The zeroing was done in idr_remove_all() though since Kristian added it
-> in 2.6.23, until 2.6.26 inclusive.
-> 
-> Kristian, was there a deeper reason to do it at deallocation instead of
-> allocation, and does the reason still apply today?
+> Is there a reason not to use the same strategy with libraw1394, or is
+> there a drawback I'm not fully appreciating?
 
-Oh wow, that's a long time ago... The idr implementation caches unused,
-zeroed out idr_layers in a free list in the idr struct for later use.
-If no layers are in the cache, the idr_pre_get() function will allocate
-one from the kmem_cache, which will zero out the layer in the ctor, and
-then add it to the idr free list.  There are two other ways a layer can
-go back to the free list: 1) when we free up a layer by freeing the
-entries one by one, in which case the layer is already zeroed out, or in
-idr_remove_all(), where we just zero it out brute force.  The problem
-isn't about returning un-zeroed-out objects to the kmem cache, the
-problem is returning them to the idr free list.
+I suppose libraw1394 does not come with an own copy of
+linux/firewire-*.h because Kristian didn't do it that way when he wrote
+the initial juju backend for libraw1394...
 
-As far as I know the kmem_cache allocator is plenty fast and we could
-just drop the entire free list and allocate out of the kmem cache
-everytime in idr_pre_alloc().  If we're doing that, we should really,
-please, just drop the stupid idr_pre_get() then idr_get_new() and retry
-if fail scheme.  Every idr use I've seen could just do the whole thing
-under a mutex and not worry about the awkward retry idea.  We don't have
-to break API, we can just add a new function idr_alloc_new(idr, ptr, id,
-gfp) that just does idr_pre_alloc() and then idr_get_new() under the
-assumption that the client has taken the required mutex.  If the client
-protects access to the idr using a mutex or spinlock, we can do
-idr_pre_get() and idr_get_new() in succession without anybody else
-grabbing that new layer from under us in the meantime.  Same thing for
-idr_get_new_above(), of course.  Anyways... :)
+In contrast, the linux1394 stack's userspace ABI headers always had to
+be copied into library source trees because nobody changed these headers
+to become exported headers (i.e. ones that would show up in /usr/include
+by way of kernel-headers packages).
 
-cheers,
-Kristian
+The only upside of not having a copy of the kernel headers in the
+library that I can see right now is that this is the normal way to do,
+going for least redundancy.  It's similar to library headers; you use
+them without wanting to duplicate them.  (But since the firewire-cdev
+interface definition is reasonably compact and supposed to be eternally
+backward compatible, you can't do a lot of mistakes by keeping your own
+copy.)
 
+OTOH there are a few obvious downsides of separate headers:
+  - kernel-headers is a build-time requirement
+    (actually, you can still point libraw1394's ./configure to
+    linux/firewire-*.h somewhere else than /usr/include),
+  - if people want to use new driver features, they don't just have to
+    update their kernel but also their kernel headers
+    (or point ./configure to new headers),
+  - the #ifdefs add visual clutter to the code,
+  - the #ifdefs can cause mistakes (build-time bugs, runtime bugs).
 
-
+BTW, Dan, I'm going to try whether it'd be nicer to move all
+compile-time switches out of fw.c and fw-iso.c into fw.h.
+-- 
+Stefan Richter
+-=====-==--= ---= -==--
+http://arcgraph.de/sr/
 
 
 
