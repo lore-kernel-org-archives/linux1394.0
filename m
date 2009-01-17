@@ -1,42 +1,103 @@
-Message-ID: <4972FE99.6000105@ru.ac.za>
-Date: Sun, 18 Jan 2009 12:04:09 +0200
-From: Philip Foulkes <p.foulkes@ru.ac.za>
+Date: Sat, 17 Jan 2009 22:46:59 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2/4] firewire: core: clean up includes
+In-Reply-To: <tkrat.ca8b7763ca31e24d@s5r6.in-berlin.de>
+Message-ID: <tkrat.475e07779a983890@s5r6.in-berlin.de>
+References: <tkrat.ca8b7763ca31e24d@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Isochronous Transmission Hangs
-References: <49707E5F.40302@ru.ac.za> <49709A51.7070709@s5r6.in-berlin.de>
-In-Reply-To: <49709A51.7070709@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> Philip Foulkes wrote:
->   
-> [...]
->> Another thing I noticed is that if I allocate bandwidth and a channel 
->> via (raw1394_bandwidth_modify and raw1394_channel_modify respectively) 
->> before I attempt to transmit I am unable to transmit isochronous packets 
->> - ie I dont not have to wait for the bus reset(s) to occur - 
->> raw1394_loop_iterate immediately fails.
->>     
->
-> Is this still present with libraw1394-2.0.1?
->
-> Would it work to use separate raw1394 handles for async and iso I/O?
->   
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-device.c |   20 +++++++++++---------
+ drivers/firewire/fw-device.h |   13 +++++++++++--
+ 2 files changed, 22 insertions(+), 11 deletions(-)
 
-Yes, I'm using the latest libraw1394.
+Index: linux/drivers/firewire/fw-device.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.c
++++ linux/drivers/firewire/fw-device.c
+@@ -18,24 +18,26 @@
+  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
+ 
+-#include <linux/module.h>
+-#include <linux/wait.h>
+-#include <linux/errno.h>
+-#include <linux/kthread.h>
+-#include <linux/device.h>
++#include <linux/ctype.h>
+ #include <linux/delay.h>
++#include <linux/device.h>
++#include <linux/errno.h>
+ #include <linux/idr.h>
+ #include <linux/jiffies.h>
+-#include <linux/string.h>
++#include <linux/kobject.h>
++#include <linux/list.h>
+ #include <linux/mutex.h>
+ #include <linux/rwsem.h>
+ #include <linux/semaphore.h>
+ #include <linux/spinlock.h>
++#include <linux/string.h>
++#include <linux/workqueue.h>
++
+ #include <asm/system.h>
+-#include <linux/ctype.h>
+-#include "fw-transaction.h"
+-#include "fw-topology.h"
++
+ #include "fw-device.h"
++#include "fw-topology.h"
++#include "fw-transaction.h"
+ 
+ void fw_csr_iterator_init(struct fw_csr_iterator *ci, u32 * p)
+ {
+Index: linux/drivers/firewire/fw-device.h
+===================================================================
+--- linux.orig/drivers/firewire/fw-device.h
++++ linux/drivers/firewire/fw-device.h
+@@ -19,11 +19,17 @@
+ #ifndef __fw_device_h
+ #define __fw_device_h
+ 
++#include <linux/device.h>
+ #include <linux/fs.h>
+-#include <linux/cdev.h>
+ #include <linux/idr.h>
+-#include <linux/rwsem.h>
++#include <linux/kernel.h>
++#include <linux/list.h>
+ #include <linux/mutex.h>
++#include <linux/rwsem.h>
++#include <linux/sysfs.h>
++#include <linux/types.h>
++#include <linux/workqueue.h>
++
+ #include <asm/atomic.h>
+ 
+ enum fw_device_state {
+@@ -39,6 +45,9 @@ struct fw_attribute_group {
+ 	struct attribute *attrs[11];
+ };
+ 
++struct fw_node;
++struct fw_card;
++
+ /*
+  * Note, fw_device.generation always has to be read before fw_device.node_id.
+  * Use SMP memory barriers to ensure this.  Otherwise requests will be sent
 
-I think that way forward would be to use the new FireWire stack -- 
-Initially I can live without the IP over 1394. But, something I want to 
-get into is an implementation of IP over 1394. Has *any* work been done 
-on IP over 1394 for the new stack yet?
+-- 
+Stefan Richter
+-=====-==--= ---= =---=
+http://arcgraph.de/sr/
 
-Regards,
-
-Philip
 
 
 
