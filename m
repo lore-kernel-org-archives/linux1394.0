@@ -1,29 +1,42 @@
-Date: Sun, 18 Jan 2009 19:41:54 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: linux1394-2.6.git note
-Message-ID: <tkrat.c6796e8b52c2d432@s5r6.in-berlin.de>
+Message-ID: <4972FE99.6000105@ru.ac.za>
+Date: Sun, 18 Jan 2009 12:04:09 +0200
+From: Philip Foulkes <p.foulkes@ru.ac.za>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Isochronous Transmission Hangs
+References: <49707E5F.40302@ru.ac.za> <49709A51.7070709@s5r6.in-berlin.de>
+In-Reply-To: <49709A51.7070709@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-Hi list,
+Stefan Richter wrote:
+> Philip Foulkes wrote:
+>   
+> [...]
+>> Another thing I noticed is that if I allocate bandwidth and a channel 
+>> via (raw1394_bandwidth_modify and raw1394_channel_modify respectively) 
+>> before I attempt to transmit I am unable to transmit isochronous packets 
+>> - ie I dont not have to wait for the bus reset(s) to occur - 
+>> raw1394_loop_iterate immediately fails.
+>>     
+>
+> Is this still present with libraw1394-2.0.1?
+>
+> Would it work to use separate raw1394 handles for async and iso I/O?
+>   
 
-in case somebody regularly pulls from kernel.org's linux1394-2.6.git:
-I just discarded some history.
-  - branch 'test' deleted; the stable branch 'cdev' contains its
-    history now
-  - branches 'firedtv' branch rebuilt; a part of its former history
-    contained an arcane build bug.  It's now based on v2.6.29-rc2.
-  - branches 'for-next' and 'master' rebuilt because of firedtv;
-    hence they also contain v2.6.29-rc2 now.
--- 
-Stefan Richter
--=====-==--= ---= =--=-
-http://arcgraph.de/sr/
+Yes, I'm using the latest libraw1394.
 
+I think that way forward would be to use the new FireWire stack -- 
+Initially I can live without the IP over 1394. But, something I want to 
+get into is an implementation of IP over 1394. Has *any* work been done 
+on IP over 1394 for the new stack yet?
+
+Regards,
+
+Philip
 
 
 
