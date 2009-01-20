@@ -1,34 +1,32 @@
-Date: Sat, 24 Jan 2009 19:41:46 +0100 (CET)
+Message-ID: <49761DE4.4090001@s5r6.in-berlin.de>
+Date: Tue, 20 Jan 2009 19:54:28 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/7] ieee1394 + firewire: misc sbp2 updates
-Message-ID: <tkrat.6fe4fe5b72231863@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: firewire bug
+References: <BAY117-W43AADD9A87374ABBFCBDF8F2D80@phx.gbl>
+	<496B7D19.7040102@s5r6.in-berlin.de>
+	<BAY117-W545A17E503494C27A411BBF2D70@phx.gbl>
+	<497391ED.20109@s5r6.in-berlin.de>
+In-Reply-To: <497391ED.20109@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Following up:
+I wrote:
+>>>> jaunty-desktop-i386.iso (kernel:2.6.28):
+>>>> starting machine with canon md110 connected in firewire port end in hang after few seconds.
+>>>> Caps lock flashes.
+>>> Uh oh, that's bad.  Is this distro attaching ieee1394 + ohci1394 to the
+>>> controller (I think it does) or firewire-core + firewire-ohci?
+...
+> /If/ that is firewire-ohci, not ohci1394, then there are two things wrong:
 
-[PATCH 1/7] firewire: sbp2: fix payload limit at S1600 and S3200
-[PATCH 2/7] firewire: sbp2: define some magic numbers as macros
-[PATCH 3/7] ieee1394: sbp2: fix payload limit at S1600 and S3200
-[PATCH 4/7] ieee1394: sbp2: don't assume zero model_id or firmware_revision if there is none
-[PATCH 5/7] ieee1394: sbp2: follow up to "ieee1394: inherit ud vendor_id from node vendor_id"
-[PATCH RFT 6/7] ieee1394: sbp2: add workarounds for 2nd and 3rd generation iPods
-[PATCH RFT 7/7] firewire: sbp2: add workarounds for 2nd and 3rd generation iPods
-
- drivers/firewire/fw-sbp2.c |   73 +++++++++++++++++++++----------------
- drivers/ieee1394/sbp2.c    |   60 +++++++++++++++++++-----------
- drivers/ieee1394/sbp2.h    |    1 
- 3 files changed, 83 insertions(+), 51 deletions(-)
+Has been tested again on jaunty alpha 3; it's ohci1394.
 -- 
 Stefan Richter
--=====-==--= ---= ==---
+-=====-==--= ---= =-=--
 http://arcgraph.de/sr/
-
 
 
 
