@@ -1,8 +1,8 @@
-Date: Sat, 24 Jan 2009 19:42:47 +0100 (CET)
+Date: Sat, 24 Jan 2009 19:42:21 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/7] firewire: sbp2: define some magic numbers as macros
+Subject: [PATCH 1/7] firewire: sbp2: fix payload limit at S1600 and S3200
 In-Reply-To: <tkrat.6fe4fe5b72231863@s5r6.in-berlin.de>
-Message-ID: <tkrat.99a09faf4c137c20@s5r6.in-berlin.de>
+Message-ID: <tkrat.e9a47dac79d6739c@s5r6.in-berlin.de>
 References: <tkrat.6fe4fe5b72231863@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -11,6 +11,12 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
+
+1394-2008 clause 16.3.4.1 (1394b-2002 clause 16.3.1.1) defines tighter
+limits than 1394-2008 clause 6.2.2.3 (1394a-2000 clause 6.2.2.3).
+
+Our previously too large limit doesn't matter though if the controller
+reports its max_receive correctly.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
@@ -21,79 +27,58 @@ Index: linux/drivers/firewire/fw-sbp2.c
 ===================================================================
 --- linux.orig/drivers/firewire/fw-sbp2.c
 +++ linux/drivers/firewire/fw-sbp2.c
-@@ -311,14 +311,16 @@ struct sbp2_command_orb {
- 	dma_addr_t page_table_bus;
- };
+@@ -168,6 +168,7 @@ struct sbp2_target {
+ 	int address_high;
+ 	unsigned int workarounds;
+ 	unsigned int mgt_orb_timeout;
++	unsigned int max_payload;
  
-+#define SBP2_ROM_VALUE_WILDCARD ~0         /* match all */
-+#define SBP2_ROM_VALUE_MISSING  0xff000000 /* not present in the unit dir. */
+ 	int dont_block;	/* counter for each logical unit */
+ 	int blocked;	/* ditto */
+@@ -1150,6 +1151,15 @@ static int sbp2_probe(struct device *dev
+ 
+ 	sbp2_init_workarounds(tgt, model, firmware_revision);
+ 
++	/*
++	 * At S100 we can do 512 bytes per packet, at S200 1024 bytes,
++	 * and so on up to 4096 bytes.  The SBP-2 max_payload field
++	 * specifies the max payload size as 2 ^ (max_payload + 2), so
++	 * if we set this to max_speed + 7, we get the right value.
++	 */
++	tgt->max_payload = min(device->max_speed + 7, 10U);
++	tgt->max_payload = min(tgt->max_payload, device->card->max_receive - 1);
 +
- /*
-  * List of devices with known bugs.
-  *
-  * The firmware_revision field, masked with 0xffff00, is the best
-  * indicator for the type of bridge chip of a device.  It yields a few
-  * false positives but this did not break correctly behaving devices
-- * so far.  We use ~0 as a wildcard, since the 24 bit values we get
-- * from the config rom can never match that.
-+ * so far.
-  */
- static const struct {
- 	u32 firmware_revision;
-@@ -340,22 +342,22 @@ static const struct {
- 	},
- 	/* Initio bridges, actually only needed for some older ones */ {
- 		.firmware_revision	= 0x000200,
--		.model			= ~0,
-+		.model			= SBP2_ROM_VALUE_WILDCARD,
- 		.workarounds		= SBP2_WORKAROUND_INQUIRY_36,
- 	},
- 	/* PL-3507 bridge with Prolific firmware */ {
- 		.firmware_revision	= 0x012800,
--		.model			= ~0,
-+		.model			= SBP2_ROM_VALUE_WILDCARD,
- 		.workarounds		= SBP2_WORKAROUND_POWER_CONDITION,
- 	},
- 	/* Symbios bridge */ {
- 		.firmware_revision	= 0xa0b800,
--		.model			= ~0,
-+		.model			= SBP2_ROM_VALUE_WILDCARD,
- 		.workarounds		= SBP2_WORKAROUND_128K_MAX_TRANS,
- 	},
- 	/* Datafab MD2-FW2 with Symbios/LSILogic SYM13FW500 bridge */ {
- 		.firmware_revision	= 0x002600,
--		.model			= ~0,
-+		.model			= SBP2_ROM_VALUE_WILDCARD,
- 		.workarounds		= SBP2_WORKAROUND_128K_MAX_TRANS,
- 	},
+ 	/* Do the login in a workqueue so we can easily reschedule retries. */
+ 	list_for_each_entry(lu, &tgt->lu_list, link)
+ 		sbp2_queue_work(lu, DIV_ROUND_UP(HZ, 5));
+@@ -1426,7 +1436,6 @@ static int sbp2_scsi_queuecommand(struct
+ 	struct sbp2_logical_unit *lu = cmd->device->hostdata;
+ 	struct fw_device *device = fw_device(lu->tgt->unit->device.parent);
+ 	struct sbp2_command_orb *orb;
+-	unsigned int max_payload;
+ 	int generation, retval = SCSI_MLQUEUE_HOST_BUSY;
  
-@@ -1087,7 +1089,7 @@ static void sbp2_init_workarounds(struct
- 			continue;
+ 	/*
+@@ -1454,17 +1463,9 @@ static int sbp2_scsi_queuecommand(struct
+ 	orb->done = done;
+ 	orb->cmd  = cmd;
  
- 		if (sbp2_workarounds_table[i].model != model &&
--		    sbp2_workarounds_table[i].model != ~0)
-+		    sbp2_workarounds_table[i].model != SBP2_ROM_VALUE_WILDCARD)
- 			continue;
+-	orb->request.next.high   = cpu_to_be32(SBP2_ORB_NULL);
+-	/*
+-	 * At speed 100 we can do 512 bytes per packet, at speed 200,
+-	 * 1024 bytes per packet etc.  The SBP-2 max_payload field
+-	 * specifies the max payload size as 2 ^ (max_payload + 2), so
+-	 * if we set this to max_speed + 7, we get the right value.
+-	 */
+-	max_payload = min(device->max_speed + 7,
+-			  device->card->max_receive - 1);
++	orb->request.next.high = cpu_to_be32(SBP2_ORB_NULL);
+ 	orb->request.misc = cpu_to_be32(
+-		COMMAND_ORB_MAX_PAYLOAD(max_payload) |
++		COMMAND_ORB_MAX_PAYLOAD(lu->tgt->max_payload) |
+ 		COMMAND_ORB_SPEED(device->max_speed) |
+ 		COMMAND_ORB_NOTIFY);
  
- 		w |= sbp2_workarounds_table[i].workarounds;
-@@ -1137,14 +1139,13 @@ static int sbp2_probe(struct device *dev
- 	fw_device_get(device);
- 	fw_unit_get(unit);
- 
--	/* Initialize to values that won't match anything in our table. */
--	firmware_revision = 0xff000000;
--	model = 0xff000000;
--
- 	/* implicit directory ID */
- 	tgt->directory_id = ((unit->directory - device->config_rom) * 4
- 			     + CSR_CONFIG_ROM) & 0xffffff;
- 
-+	firmware_revision = SBP2_ROM_VALUE_MISSING;
-+	model		  = SBP2_ROM_VALUE_MISSING;
-+
- 	if (sbp2_scan_unit_dir(tgt, unit->directory, &model,
- 			       &firmware_revision) < 0)
- 		goto fail_tgt_put;
 
 -- 
 Stefan Richter
