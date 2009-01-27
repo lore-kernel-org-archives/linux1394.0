@@ -1,140 +1,52 @@
-Date: Tue, 27 Jan 2009 18:03:40 +0100 (CET)
+Message-ID: <497F32D5.1030304@s5r6.in-berlin.de>
+Date: Tue, 27 Jan 2009 17:14:13 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: swiotlb default size (64 MB) too small?
-In-Reply-To: <20090127183723W.fujita.tomonori@lab.ntt.co.jp>
-Message-ID: <tkrat.9e61b4a2f7087aca@s5r6.in-berlin.de>
-References: <20090121074339N.fujita.tomonori@lab.ntt.co.jp>
-	<4976D52F.5090109@s5r6.in-berlin.de>
-	<20090127165508L.fujita.tomonori@lab.ntt.co.jp>
-	<20090127183723W.fujita.tomonori@lab.ntt.co.jp>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: kernel BUG at drivers/ieee1394/dma.c:173!
+References: <1233053211.5434.9.camel@monster.ev>
+In-Reply-To: <1233053211.5434.9.camel@monster.ev>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>, linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org, linux-scsi@vger.kernel.org
+To: valery.bickov@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 27 Jan, FUJITA Tomonori wrote at LSML and LKML:
-[I wrote]
->> > *) The report does not sound like there was a DMA mappig leak caused by
->> > copying between usb-storage and firewire-sbp2.  Else he would have hit
->> > the problem again even with increased swiotlb default size.
+Valery A. Bickov wrote:
+> kernel BUG at drivers/ieee1394/dma.c:173!
+...
+> RIP: 0010:[<ffffffffa000ea7e>]  [<ffffffffa000ea7e>] dma_region_offset_to_bus+0x4e/0x60 [ieee1394]
+...
+> Call Trace:
+>  [<ffffffffa098d2d2>] ? video1394_ioctl+0x542/0x1970 [video1394]
 
-> Hmm, we don't have leak here?
-> 
-> =
-> From: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>
-> Subject: [PATCH] fw-sbp2: fix dma mapping leak on the failure path
-> 
-> Signed-off-by: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>
-> ---
->  drivers/firewire/fw-sbp2.c |   12 +++++++++++-
->  1 files changed, 11 insertions(+), 1 deletions(-)
-> 
-> diff --git a/drivers/firewire/fw-sbp2.c b/drivers/firewire/fw-sbp2.c
-> index e88d506..d40910d 100644
-> --- a/drivers/firewire/fw-sbp2.c
-> +++ b/drivers/firewire/fw-sbp2.c
-> @@ -1491,8 +1491,18 @@ static int sbp2_scsi_queuecommand(struct scsi_cmnd *cmd, scsi_done_fn_t done)
->  	orb->base.request_bus =
->  		dma_map_single(device->card->device, &orb->request,
->  			       sizeof(orb->request), DMA_TO_DEVICE);
-> -	if (dma_mapping_error(device->card->device, orb->base.request_bus))
-> +	if (dma_mapping_error(device->card->device, orb->base.request_bus)) {
-> +		if (scsi_sg_count(cmd)) {
-> +			dma_unmap_sg(device->card->device, scsi_sglist(cmd),
-> +				     scsi_sg_count(cmd),
-> +				     cmd->sc_data_direction);
-> +			dma_unmap_single(device->card->device,
-> +					 orb->page_table_bus,
-> +					 sizeof(orb->page_table),
-> +					 DMA_TO_DEVICE);
-> +		}
->  		goto out;
-> +	}
->  
->  	sbp2_send_orb(&orb->base, lu, lu->tgt->node_id, generation,
->  		      lu->command_block_agent_address + SBP2_ORB_POINTER);
+That's
+	BUG_ON(i >= dma->n_dma_pages);
+in dma_region_find(), and i is supposed to be the index of a page in the
+DMA buffer.  i >= dma->n_dma_pages means that the caller looked for an
+address which is outside of the buffer.
 
-Yes, we do have a leak there.  Thanks a lot for checking the code.
+A video1394 capture client could get into this either via
+initialize_dma_ir_prg() = VIDEO1394_IOC_LISTEN_CHANNEL or
+reprogram_dma_ir_prg() = VIDEO1394_IOC_LISTEN_QUEUE_BUFFER.
 
-There is one thing missing in the fix:  Even with scsi_sg_count(cmd) !=
-0, there is sometimes no orb->page_table to unmap.  It's when the
-scatterlist was mapped into a single physical segment.
+Could you find out which one of these triggers the bug, or better yet,
+what sequence of ioctls or perhaps what sequence of libdc1394 calls lead
+to it?
 
+A side note:
 
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: firewire: sbp2: fix DMA mapping leak on the failure path
+The BUG_ON in dma_region_find() is a very bad choice (apparently made by
+the original authors of the ieee1394/dma facility right from the start).
+ dma_region_find() should instead return an error and all its callers
+(and their callers...) should handle it as best as they can.
 
-Reported-by: FUJITA Tomonori <fujita.tomonori@lab.ntt.co.jp>
-who also provided a first version of the fix.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-sbp2.c |   27 +++++++++++++++++----------
- 1 file changed, 17 insertions(+), 10 deletions(-)
-
-Index: linux/drivers/firewire/fw-sbp2.c
-===================================================================
---- linux.orig/drivers/firewire/fw-sbp2.c
-+++ linux/drivers/firewire/fw-sbp2.c
-@@ -1323,6 +1323,19 @@ static unsigned int sbp2_status_to_sense
- 	}
- }
- 
-+static void sbp2_unmap_scatterlist(struct device *card_device,
-+				   struct sbp2_command_orb *orb)
-+{
-+	if (scsi_sg_count(orb->cmd))
-+		dma_unmap_sg(card_device, scsi_sglist(orb->cmd),
-+			     scsi_sg_count(orb->cmd),
-+			     orb->cmd->sc_data_direction);
-+
-+	if (orb->page_table_bus)
-+		dma_unmap_single(card_device, orb->page_table_bus,
-+				 sizeof(orb->page_table), DMA_TO_DEVICE);
-+}
-+
- static void complete_command_orb(struct sbp2_orb *base_orb,
- 				 struct sbp2_status *status)
- {
-@@ -1364,15 +1377,7 @@ static void complete_command_orb(struct 
- 
- 	dma_unmap_single(device->card->device, orb->base.request_bus,
- 			 sizeof(orb->request), DMA_TO_DEVICE);
--
--	if (scsi_sg_count(orb->cmd) > 0)
--		dma_unmap_sg(device->card->device, scsi_sglist(orb->cmd),
--			     scsi_sg_count(orb->cmd),
--			     orb->cmd->sc_data_direction);
--
--	if (orb->page_table_bus != 0)
--		dma_unmap_single(device->card->device, orb->page_table_bus,
--				 sizeof(orb->page_table), DMA_TO_DEVICE);
-+	sbp2_unmap_scatterlist(device->card->device, orb);
- 
- 	orb->cmd->result = result;
- 	orb->done(orb->cmd);
-@@ -1493,8 +1498,10 @@ static int sbp2_scsi_queuecommand(struct
- 	orb->base.request_bus =
- 		dma_map_single(device->card->device, &orb->request,
- 			       sizeof(orb->request), DMA_TO_DEVICE);
--	if (dma_mapping_error(device->card->device, orb->base.request_bus))
-+	if (dma_mapping_error(device->card->device, orb->base.request_bus)) {
-+		sbp2_unmap_scatterlist(device->card->device, orb);
- 		goto out;
-+	}
- 
- 	sbp2_send_orb(&orb->base, lu, lu->tgt->node_id, generation,
- 		      lu->command_block_agent_address + SBP2_ORB_POINTER);
-
-
+So the proper fix would be to rewrite this part of the stack to enable
+error handling.  But a more realistic fix is to get drivers/firewire
+ready for public consumption and turn the lights off at drivers/ieee1394...
 -- 
 Stefan Richter
 -=====-==--= ---= ==-==
 http://arcgraph.de/sr/
-
 
 
 
