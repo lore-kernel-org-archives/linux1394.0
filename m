@@ -1,33 +1,45 @@
-Message-ID: <4980DE9D.6080109@s5r6.in-berlin.de>
-Date: Wed, 28 Jan 2009 23:39:25 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jarod@redhat.com>
+Subject: Re: [PATCH RFT 7/7] firewire: sbp2: add workarounds for 2nd and 3rd
+	generation iPods
+Date: Wed, 28 Jan 2009 17:25:25 -0500
+References: <tkrat.6fe4fe5b72231863@s5r6.in-berlin.de>
+	<tkrat.b82b9fbc17b1a032@s5r6.in-berlin.de>
+	<200901281718.41873.jarod@redhat.com>
+In-Reply-To: <200901281718.41873.jarod@redhat.com>
 MIME-Version: 1.0
-Subject: Re: firewire bug
-References: <BAY117-W43AADD9A87374ABBFCBDF8F2D80@phx.gbl>
-	<496B7D19.7040102@s5r6.in-berlin.de>
-	<BAY117-W545A17E503494C27A411BBF2D70@phx.gbl>
-	<497391ED.20109@s5r6.in-berlin.de>
-	<49761DE4.4090001@s5r6.in-berlin.de>
-In-Reply-To: <49761DE4.4090001@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Message-Id: <200901281725.25750.jarod@redhat.com>
+Content-Type: text/plain; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux-kernel@vger.kernel.org
 
->>>>> jaunty-desktop-i386.iso (kernel:2.6.28):
->>>>> starting machine with canon md110 connected in firewire port end in
->>>>> hang after few seconds. Caps lock flashes.
+On Wednesday 28 January 2009 17:18:41 Jarod Wilson wrote:
+> > =A0 - Is the "no page tables" workaround really necessary for 2nd gen.
+> > =A0 =A0 iPods, or is the 128k limit sufficient as reported for the Ubun=
+tu
+> > =A0 =A0 8.10 kernel?
+>
+> Looks to me like the no page tables workaround isn't needed. I could
+> have sworn the defaults w/this patch (workarounds 0x48) was actually
+> causing dd to fail last night, but I haven't been able to reproduce
+> that failure, now that I'm trying (maybe I this ipod mixed up with one
+> of the others in the pile...).
 
-Another update via personal mail from the reporter:  The camcorder is
-now not accessible anymore from another previously working PC, and also
-not from Windows.  IOW its port is dead now.  I find it therefore highly
-likely that the bus reset storms (which caused the firewire-core/-ohci
-DoS and the ieee1394/ohci1394 crash as per initial report) were caused
-by progressively failing hardware.
--- 
-Stefan Richter
--=====-==--= ---= ===--
-http://arcgraph.de/sr/
+Yep, I'm a dummy. The failure I was thinking of was w/the completely
+flaky 3rd-gen iPod, just went back and looked at logs.
+
+So far as I can tell, I'm thinking 128k limit + fix capacity should be
+okay for both the 2nd and 3rd-gen iPods, and if someone comes up with
+evidence that the 2nd-gen does something badly w/the fix capacity
+workaround enabled, then we revisit trying to apply the workarounds
+more narrowly somehow.
+
+--=20
+Jarod Wilson
+jarod@redhat.com
+
 
 
 
