@@ -1,40 +1,33 @@
-Date: Thu, 29 Jan 2009 00:11:32 +0100 (CET)
+Message-ID: <4980DE9D.6080109@s5r6.in-berlin.de>
+Date: Wed, 28 Jan 2009 23:39:25 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH RFT 7/7] firewire: sbp2: add workarounds for 2nd and 3rd
-	generation iPods
-In-Reply-To: <200901281718.41873.jarod@redhat.com>
-Message-ID: <tkrat.8899c8be7878fd1f@s5r6.in-berlin.de>
-References: <tkrat.6fe4fe5b72231863@s5r6.in-berlin.de>
-	<tkrat.b82b9fbc17b1a032@s5r6.in-berlin.de>
-	<200901281718.41873.jarod@redhat.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: firewire bug
+References: <BAY117-W43AADD9A87374ABBFCBDF8F2D80@phx.gbl>
+	<496B7D19.7040102@s5r6.in-berlin.de>
+	<BAY117-W545A17E503494C27A411BBF2D70@phx.gbl>
+	<497391ED.20109@s5r6.in-berlin.de>
+	<49761DE4.4090001@s5r6.in-berlin.de>
+In-Reply-To: <49761DE4.4090001@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jarod Wilson <jarod@redhat.com>
-Cc: =?iso-8859-1?Q?Kristian__H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-Jarod Wilson wrote:
-> On Saturday 24 January 2009 13:46:44 Stefan Richter wrote:
->>   - Do 2nd and 3rd gen. iPods actually have a model_id == 0, or do they
->>     have in fact no model_id at all?
-> 
-> So far as I can decipher (using Kristian's csr-dump utility), they really
-> do have model_id == 0.
+>>>>> jaunty-desktop-i386.iso (kernel:2.6.28):
+>>>>> starting machine with canon md110 connected in firewire port end in
+>>>>> hang after few seconds. Caps lock flashes.
 
-If model_id weren't there, the older ieee1394/sbp2 driver would log
-model_id 0 (and match against quirks list entries with ID 0), while
-firewire-sbp2 logs model_id 0xff000000 (which is an impossible value and
-thus indicates to those who want to write a new quirks list entry that
-there is actually no model_id...).  I will soon push the patch which
-makes sbp2 behave like firewire-sbp2 in this regard, to eliminate a
-potential source of conflicting user reports.
+Another update via personal mail from the reporter:  The camcorder is
+now not accessible anymore from another previously working PC, and also
+not from Windows.  IOW its port is dead now.  I find it therefore highly
+likely that the bus reset storms (which caused the firewire-core/-ohci
+DoS and the ieee1394/ohci1394 crash as per initial report) were caused
+by progressively failing hardware.
 -- 
 Stefan Richter
--=====-==--= ---= ===-=
+-=====-==--= ---= ===--
 http://arcgraph.de/sr/
-
 
 
 
