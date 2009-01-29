@@ -1,11 +1,11 @@
-Message-ID: <4981FC08.1010002@s5r6.in-berlin.de>
-Date: Thu, 29 Jan 2009 19:57:12 +0100
+Message-ID: <4981FBF2.3000705@s5r6.in-berlin.de>
+Date: Thu, 29 Jan 2009 19:56:50 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 12573] New: ieee1394/video1394: kernel BUG at
-	drivers/ieee1394/dma.c:173
-References: <bug-12573-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-12573-4803@http.bugzilla.kernel.org/>
+Subject: Re: [Bug 12572] New: ieee1394: sbp2: Error logging into SBP-2 device
+	- timed out
+References: <bug-12572-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-12572-4803@http.bugzilla.kernel.org/>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -15,13 +15,13 @@ For the list to know.  Responses will be copied into bugzilla if you add
 Cc: bugme-daemon@bugzilla.kernel.org and keep the [Bug ...] in the subject.
 
 bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=12573
+> http://bugzilla.kernel.org/show_bug.cgi?id=12572
 > 
->            Summary: ieee1394/video1394: kernel BUG at
->                     drivers/ieee1394/dma.c:173
+>            Summary: ieee1394: sbp2: Error logging into SBP-2 device - timed
+>                     out
 >            Product: Drivers
 >            Version: 2.5
->      KernelVersion: 2.6.25, 2.6.27, 2.6.28
+>      KernelVersion: all, more so newer ones
 >           Platform: All
 >         OS/Version: Linux
 >               Tree: Mainline
@@ -35,16 +35,12 @@ bugme-daemon@bugzilla.kernel.org wrote:
 >              nThis:
 > 
 > 
-> Using the video1394 driver with certain parameters crashes the kernel.
-> http://marc.info/?l=linux1394-devel&t=123305327200009
+> https://bugs.launchpad.net/ubuntu/+source/linux/+bug/279342
 > 
-> Judging from the history of the involved code, it is likely that this problem
-> exists in much older kernels too.
-> 
-> Meanwhile, firewire-core together with the respective libdc1394 backend has
-> become available as an actively maintained alternative to video1394.  Hence I'm
-> linking this to bug 10046 but am not closing it right away due to the severity
-> of the issue.
+> This bug in ieee1394/sbp2 is practically already fixed by firewire-sbp2.  I'm
+> therefore linking this to bug 10046 but I'm not closing it right away due to
+> the severity of this bug vs. the time needed for distributions to migrate from
+> ieee1394 to firewire.
 > 
 > 
 
