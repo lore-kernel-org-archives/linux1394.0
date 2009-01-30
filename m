@@ -1,60 +1,46 @@
-Message-ID: <49844763.8020700@s5r6.in-berlin.de>
-Date: Sat, 31 Jan 2009 13:43:15 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jarod Wilson <jarod@redhat.com>
+Subject: Re: [PATCH RFT 7/7] firewire: sbp2: add workarounds for 2nd and 3rd
+	generation iPods
+Date: Fri, 30 Jan 2009 10:16:04 -0500
+References: <Pine.LNX.4.44L0.0901291536020.2394-100000@iolanthe.rowland.org>
+	<49821F99.4070108@s5r6.in-berlin.de>
+In-Reply-To: <49821F99.4070108@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: strange S400A performance results with LaCie Little Disk
-References: <49843C9C.4080708@s5r6.in-berlin.de>
-In-Reply-To: <49843C9C.4080708@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Message-Id: <200901301016.05012.jarod@redhat.com>
+Content-Type: text/plain;
+  charset="iso-8859-1"
 Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net, Alan Stern <stern@rowland.harvard.edu>, linux-kernel@vger.kernel.org
 
-I wrote:
-> With ohci1394 + ieee1394 + sbp2:
-> # dd if=/dev/sdd of=/dev/null
-> ^C
-> ...
-> 2800599040 bytes (2.8 GB) copied, 69.358 s, 40.4 MB/s
-...
-> With firewire-ohci + firewire-core + firewire-sbp2 (and thus gap count 5
-> due to a single cable hop) I get 38.5...39 MB/s out of the dd read test.
-> Same with ohci1394 + ieee1394 + sbp2 after setting the gap count to 5,
-> by sending a PHY config packet with firecontrol.  When I then set the
-> gap count to 63 again by sending a PHY packet, dd is at the expected ~25
-> MB/s.  When I then force a bus reset with firecontrol, dd is back at ~40
-> MB/s.  gscanbus shows gap count 63 in the self ID info.
+On Thursday 29 January 2009 16:28:57 Stefan Richter wrote:
+> Alan Stern wrote:
+> > On Thu, 29 Jan 2009, Stefan Richter wrote:
+> >> Obviously they changed something in Ubuntu 8.10 which suddenly made 3rd
+> >> gen iPods vulnerable too.  If the report is accurate, then this is /not/
+> >> the READ CAPACITY 10 issue where device's capacity report is off by one.
+> >> (The reported capacity without workaround is an even number and thus
+> >> possibly correct.)
+> > 
+> > Don't make that assumption.  One of the small number of devices which 
+> > really did have an odd number of sectors was an early iPod.
+> 
+> Ah, interesting.
+> 
+> (Jarod, didn't you see OS X report the same size on that 3rd gen. iPod
+> as Linux without quirk flag, or did I dream this?  In any case this
+> could of course simply mean that OS X uses a wrongly reported size...)
 
-Furthermore, if another disk is plugged into the bus (resulting in two
-bus resets and the need to re-login into the Little Disk, i.e. reconnect
-is not enough), dd get ~25 MB/s. If the other device is plugged out
-again, the result goes back to ~40 MB/s.
+I don't think I looked at the 3rd-gen iPod's reported size under OS X,
+the place I saw OS X size matching Linux size sans-quirk-flag was with
+a 20GB 4th-gen iPod. I can certainly check the 3rd-gen too though.
 
-If a hub without link layer, or a hub with mistakenly enabled "link
-active" bit, or an IIDC camera is plugged in, the dd result stays at
-about 39 MB/s.
 
-At one occasion, notably when the IIDC camera was plugged in behind the
-Little Disk, gscanbus actually showed gap count = 1 at the host and the
-disk but 63 at the camera.  Also, when only the disk is present on the
-bus, gscanbus first shows gap count 63 but --- after forcing a bus reset
-with gscanbus and thus getting fresh new self IDs, it shows gap count 1
-in both nodes.
-
-The Little Disk's bus info block says that the disk is not IRM capable
-let alone bus manager capable.
-
-> Looks like this disk's PHY doesn't conform to 1394a.
-
-Turns out its /bus management layer/ doesn't quite conform to the spec,
-since it obviously sends a PHY config packet without claiming IRM
-capability.  It also is Doing It Wrong --- it does not reset the bus
-once after sending the PHY packet, resulting in uneven gap counts when I
-plugged the camera in.
 -- 
-Stefan Richter
--=====-==--= ---= =====
-http://arcgraph.de/sr/
+Jarod Wilson
+jarod@redhat.com
 
 
 
