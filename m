@@ -1,63 +1,27 @@
-Subject: fw_new_handle never returns NULL neither when the devices couldn't
-	be accessed
-From: Xavier Queralt Mateu <xqueralt@gmail.com>
-Content-Type: multipart/mixed; boundary="=-6h5cfLzGoByPewcPNA5Z"
-Date: Fri, 30 Jan 2009 13:46:53 +0100
-Message-Id: <1233319613.3676.17.camel@xqueralt>
-Mime-Version: 1.0
+Date: Thu, 29 Jan 2009 18:33:57 -0800
+From: Kenneth Porter <shiva@sewingwitch.com>
+Subject: OHCI host chip for ARM non-PCI embedded systems
+Message-ID: <86A9863E893E7F6BC10CA6EE@[10.170.7.6]>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
---=-6h5cfLzGoByPewcPNA5Z
-Content-Type: text/plain
-Content-Transfer-Encoding: 7bit
+I'm considering building a uClinux-based embedded system using one of these 
+boards:
 
-Hi,
+<http://embeddedartists.com/products/uclinux/>
 
-while playing with gstreamer I've discovered an strange behavior with
-the ieee1394 components. Everything is detailed on the bug I filled:
+Most are based on NXP's LPC2xxx chips, which are ARM SoC's.
 
-http://bugzilla.gnome.org/show_bug.cgi?id=566121
+I want to create a custom daughtercard to supply isolated Firewire.
 
-Before, when creating a new handle (with raw1394_new_handle) and an
-error occurred the method returned NULL and we could be aware of such
-error.
-
-Now, since the new stack's support was added, that is not true anymore.
-It returns always a handler.
-
-With the attached patch the fw_new_handle will return NULL when no ports
-could be opened. This will preserve the old behavior and won't break old
-applications.
-
-Thanks,
-
-xqm
-
---=-6h5cfLzGoByPewcPNA5Z
-Content-Disposition: attachment; filename=libraw1394.fw_new_handle.diff
-Content-Type: text/x-patch; name=libraw1394.fw_new_handle.diff; charset=UTF-8
-Content-Transfer-Encoding: 7bit
-
-diff --git a/src/fw.c b/src/fw.c
-index 8cca403..ac5bf43 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -464,6 +464,11 @@ fw_handle_t fw_new_handle(void)
- 
- 	scan_devices(handle);
- 
-+	if (!handle->port_count) {
-+                free(handle);
-+                return NULL;
-+        }
-+
- 	return handle;
- 
-  out_inotify:
-
---=-6h5cfLzGoByPewcPNA5Z--
-
+I looked at the list of supported host adapters at 
+<http://www.linux1394.org/hcl.php?class_id=2> but the list seems to be 
+targeted at board-level products. Can anyone recommend a chipset suitable 
+for non-PCI use?
 
 
 
