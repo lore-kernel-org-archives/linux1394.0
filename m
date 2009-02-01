@@ -1,63 +1,66 @@
-Date: Sun, 1 Feb 2009 14:46:58 +0100
-From: Guus Sliepen <guus@debian.org>
-Subject: GPLed code found in LGPL libraw1394 library
-Message-ID: <20090201134658.GR3665@sliepen.org>
+Date: Sun, 1 Feb 2009 11:21:55 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [Bug 12592] New: fw_card_add adds card to the list even on enable
+	failure
+In-Reply-To: <49857750.2010109@s5r6.in-berlin.de>
+Message-ID: <tkrat.cc7cd908ac358f35@s5r6.in-berlin.de>
+References: <bug-12592-4803@http.bugzilla.kernel.org/>
+	<49857750.2010109@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="Sr/1Pkwuhjf1+ztR"
-Content-Disposition: inline
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, Dan Dennedy <dan@dennedy.org>
+Cc: linux-kernel@vger.kernel.org
 
---Sr/1Pkwuhjf1+ztR
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Date: Sun,  1 Feb 2009 01:29:35 -0800 (PST)
+From: Petr Vandrovec <petr@vandrovec.name>
+Subject: firewire: core: Remove card from list of cards when enable fails
 
-Hello,
+Signed-off-by: Petr Vandrovec <petr@vandrovec.name>
 
-I am the Debian maintainer for the libraw1394 packages. During a routine ch=
-eck
-performed by Frank Lichtenheld it was found that although the file COPYING.=
-LIB
-claims the library is LGPL v2.1, some new source files were introduced in
-libraw1394 2.0.0 that contain a header claiming the files are GPL v2. The f=
-iles
-in question are:
+After a controller initialization failure, addition of another card got
+stuck due to card_list corruption.
 
-src/fw.c
-src/fw.h
-src/fw-iso.c
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/fw-card.c |    9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
 
-According to the header these three files were written by Kristian Hoegsberg
-<krh@bitplanet.net>.
+Index: linux/drivers/firewire/fw-card.c
+===================================================================
+--- linux.orig/drivers/firewire/fw-card.c
++++ linux/drivers/firewire/fw-card.c
+@@ -412,6 +412,7 @@ fw_card_add(struct fw_card *card,
+ {
+ 	u32 *config_rom;
+ 	size_t length;
++	int err;
+ 
+ 	card->max_receive = max_receive;
+ 	card->link_speed = link_speed;
+@@ -422,7 +423,13 @@ fw_card_add(struct fw_card *card,
+ 	list_add_tail(&card->link, &card_list);
+ 	mutex_unlock(&card_mutex);
+ 
+-	return card->driver->enable(card, config_rom, length);
++	err = card->driver->enable(card, config_rom, length);
++	if (err < 0) {
++		mutex_lock(&card_mutex);
++		list_del(&card->link);
++		mutex_unlock(&card_mutex);
++	}
++	return err;
+ }
+ EXPORT_SYMBOL(fw_card_add);
+ 
 
-If the license of the mentioned file is in error, then Kristian should chan=
-ge
-the copyright header.  If the license is correct, then the the library as a
-whole can only be redistributed under the terms of the GPL v2.  The file
-COPYING.LIB should then be updated, and it is possible that some software
-previously depending on libraw1394 is not allowed to link to it anymore.
+-- 
+Stefan Richter
+-=====-==--= --=- ----=
+http://arcgraph.de/sr/
 
---=20
-Met vriendelijke groet / with kind regards,
-      Guus Sliepen <guus@debian.org>
-
---Sr/1Pkwuhjf1+ztR
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.9 (GNU/Linux)
-
-iEYEARECAAYFAkmFp9IACgkQAxLow12M2nuQqgCeI7forpxUkCj8i9Nk7FpjY9Sh
-8WEAn1E+v3Uk1zyiwNn+ifuL0grKX3ac
-=Wfk2
------END PGP SIGNATURE-----
-
---Sr/1Pkwuhjf1+ztR--
 
 
 
