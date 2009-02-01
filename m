@@ -1,66 +1,82 @@
-Date: Sun, 1 Feb 2009 11:21:55 +0100 (CET)
+Message-ID: <49857750.2010109@s5r6.in-berlin.de>
+Date: Sun, 01 Feb 2009 11:20:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: [Bug 12592] New: fw_card_add adds card to the list even on enable
 	failure
-In-Reply-To: <49857750.2010109@s5r6.in-berlin.de>
-Message-ID: <tkrat.cc7cd908ac358f35@s5r6.in-berlin.de>
 References: <bug-12592-4803@http.bugzilla.kernel.org/>
-	<49857750.2010109@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+In-Reply-To: <bug-12592-4803@http.bugzilla.kernel.org/>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Date: Sun,  1 Feb 2009 01:29:35 -0800 (PST)
-From: Petr Vandrovec <petr@vandrovec.name>
-Subject: firewire: core: Remove card from list of cards when enable fails
+For the list to know.  Responses will be copied into bugzilla if you add
+Cc: bugme-daemon@bugzilla.kernel.org and keep the [Bug ...] in the subject.
 
-Signed-off-by: Petr Vandrovec <petr@vandrovec.name>
+bugme-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=12592
+> 
+>            Summary: fw_card_add adds card to the list even on enable failure
+>            Product: Drivers
+>            Version: 2.5
+>      KernelVersion: 2.6.29-rc3
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: NEW
+>           Severity: normal
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: vandrove@vc.cvut.cz
+> 
+> 
+> Latest working kernel version:  never
+> Earliest failing kernel version:  always
+> Distribution:  Debian
+> Hardware Environment:  Two "FireWire (IEEE 1394): Texas Instruments TSB43AB23
+> IEEE-1394a-2000 Controller (PHY/Link)" devices in one box, with on-board device
+> ill...
+> Software Environment:  New FW stack
+> Problem Description:
+> 
+> When Vista boots on the hardware, it does something bad to the on-board
+> firewire adapter, so it starts failing to enable card:
+> 
+> firewire_ohci 0000:01:09.0: PCI INT A -> Link[APC4] -> GSI 19 (level, low) ->
+> IRQ 19
+> firewire_ohci 0000:01:09.0: setting latency timer to 64
+> firewire_ohci: failed to set phy reg bits.
+> firewire_ohci 0000:01:09.0: PCI INT A disabled
+> firewire_ohci: probe of 0000:01:09.0 failed with error -5
+> 
+> When that happens, fw_add_card adds card to the list of all devices, but then
+> returns an error.  Caller then thinks that things went wrong, and releases card
+> structure.  Then when fw_add_card is invoked for second device, kernel reports
+> linked list corruption, as first (released) card is still in the list...
+> 
+> Steps to reproduce:
+> 
+> Get box with one broken and one working card, and try loading firewire-ohci
+> module.
 
-After a controller initialization failure, addition of another card got
-stuck due to card_list corruption.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-card.c |    9 ++++++++-
- 1 file changed, 8 insertions(+), 1 deletion(-)
+> ------- Comment #1 from vandrove@vc.cvut.cz  2009-02-01 01:28 -------
+> Created an attachment (id=20056)
+>  --> (http://bugzilla.kernel.org/attachment.cgi?id=20056&action=view)
+> Patch to get rid of crash
 
-Index: linux/drivers/firewire/fw-card.c
-===================================================================
---- linux.orig/drivers/firewire/fw-card.c
-+++ linux/drivers/firewire/fw-card.c
-@@ -412,6 +412,7 @@ fw_card_add(struct fw_card *card,
- {
- 	u32 *config_rom;
- 	size_t length;
-+	int err;
- 
- 	card->max_receive = max_receive;
- 	card->link_speed = link_speed;
-@@ -422,7 +423,13 @@ fw_card_add(struct fw_card *card,
- 	list_add_tail(&card->link, &card_list);
- 	mutex_unlock(&card_mutex);
- 
--	return card->driver->enable(card, config_rom, length);
-+	err = card->driver->enable(card, config_rom, length);
-+	if (err < 0) {
-+		mutex_lock(&card_mutex);
-+		list_del(&card->link);
-+		mutex_unlock(&card_mutex);
-+	}
-+	return err;
- }
- EXPORT_SYMBOL(fw_card_add);
- 
+
+> ------- Comment #2 from vandrove@vc.cvut.cz  2009-02-01 01:29 -------
+> Created an attachment (id=20057)
+>  --> (http://bugzilla.kernel.org/attachment.cgi?id=20057&action=view)
+> dmesg from unpatched kernel
 
 -- 
 Stefan Richter
 -=====-==--= --=- ----=
 http://arcgraph.de/sr/
-
 
 
 
