@@ -1,68 +1,36 @@
+Message-ID: <49871165.8040403@s5r6.in-berlin.de>
+Date: Mon, 02 Feb 2009 16:29:41 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <20090201134658.GR3665@sliepen.org>
-References: <20090201134658.GR3665@sliepen.org>
-Date: Mon, 2 Feb 2009 09:41:12 -0800
-Message-ID: <27dd34e60902020941q63f51f5yccbeeb381a5bdb75@mail.gmail.com>
-Subject: Re: GPLed code found in LGPL libraw1394 library
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: kernel BUG at drivers/ieee1394/dma.c:173!
+References: <1233053211.5434.9.camel@monster.ev>	
+	<497F32D5.1030304@s5r6.in-berlin.de>
+	<1233227827.4923.32.camel@monster.ev>	
+	<4981FB5B.4080003@s5r6.in-berlin.de>
+	<1233585850.31491.2.camel@monster.ev>
+In-Reply-To: <1233585850.31491.2.camel@monster.ev>
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Guus Sliepen <guus@debian.org>
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: valery.bickov@gmail.com
+Cc: linux1394-devel@lists.sourceforge.net
 
-I am not ignoring you or this matter. Just waiting to hear from
-Kristian. Let's give it a few days before I am forced to make the GPL2
-changes you request.
+Valery A. Bickov wrote:
+> I've tried to use new FiWi stack with libdc1394 version 2.1.0, and it
+> works fine :) Error with ROI was not occurred.
 
-On Sun, Feb 1, 2009 at 5:46 AM, Guus Sliepen <guus@debian.org> wrote:
-> Hello,
->
-> I am the Debian maintainer for the libraw1394 packages. During a routine =
-check
-> performed by Frank Lichtenheld it was found that although the file COPYIN=
-G.LIB
-> claims the library is LGPL v2.1, some new source files were introduced in
-> libraw1394 2.0.0 that contain a header claiming the files are GPL v2. The=
- files
-> in question are:
->
-> src/fw.c
-> src/fw.h
-> src/fw-iso.c
->
-> According to the header these three files were written by Kristian Hoegsb=
-erg
-> <krh@bitplanet.net>.
->
-> If the license of the mentioned file is in error, then Kristian should ch=
-ange
-> the copyright header.  If the license is correct, then the the library as=
- a
-> whole can only be redistributed under the terms of the GPL v2.  The file
-> COPYING.LIB should then be updated, and it is possible that some software
-> previously depending on libraw1394 is not allowed to link to it anymore.
->
-> --
-> Met vriendelijke groet / with kind regards,
->      Guus Sliepen <guus@debian.org>
->
-> -----BEGIN PGP SIGNATURE-----
-> Version: GnuPG v1.4.9 (GNU/Linux)
->
-> iEYEARECAAYFAkmFp9IACgkQAxLow12M2nuQqgCeI7forpxUkCj8i9Nk7FpjY9Sh
-> 8WEAn1E=EB=BD=B5=E2=93=97=E3=B2=A2=EC=83=99=EF=BA=89=EF=AE=8B=ED=88=8A=EC=
-=A9=9F=E7=9A=9C
-> =3DWfk2
-> -----END PGP SIGNATURE-----
->
->
+Great, thanks for trying the new drivers.
 
+> But I'm surprising that all works with libraw1394 version 1.2.1 which I
+> have installed.
 
-
---=20
-+-DRD-+
+libdc1394 v2 calls into libraw1394 only if the old kernel drivers are
+active.  If the new kernel drivers are active, libdc1394 performs
+everything through its own interface to firewire-core.
+-- 
+Stefan Richter
+-=====-==--= --=- ---=-
+http://arcgraph.de/sr/
 
 
 
