@@ -1,27 +1,68 @@
-Date: Mon, 02 Feb 2009 14:46:25 -0800
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: Re: OHCI host chip for ARM non-PCI embedded systems
-Message-ID: <3C3F98A451730CECC937A26F@[10.170.7.6]>
-In-Reply-To: <86A9863E893E7F6BC10CA6EE@[10.170.7.6]>
-References: <86A9863E893E7F6BC10CA6EE@[10.170.7.6]>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii; format=flowed
-Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
+Sender: ddennedy@gmail.com
+In-Reply-To: <20090201134658.GR3665@sliepen.org>
+References: <20090201134658.GR3665@sliepen.org>
+Date: Mon, 2 Feb 2009 09:41:12 -0800
+Message-ID: <27dd34e60902020941q63f51f5yccbeeb381a5bdb75@mail.gmail.com>
+Subject: Re: GPLed code found in LGPL libraw1394 library
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Guus Sliepen <guus@debian.org>
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
 
-After doing a bit more research, it looks like the 2.6 stack only has 
-drivers for PCI-based chips. So I'm left with deciding between porting a 
-2.4 driver for the GP2Lynx to 2.6, or figuring out how to glue a PCI bus to 
-an ARM system. Or perhaps going to a completely different SBC that has PCI 
-support.
+I am not ignoring you or this matter. Just waiting to hear from
+Kristian. Let's give it a few days before I am forced to make the GPL2
+changes you request.
 
-I did find this patch to add non-PCI support to 2.6.9-uc0 (uClinux):
+On Sun, Feb 1, 2009 at 5:46 AM, Guus Sliepen <guus@debian.org> wrote:
+> Hello,
+>
+> I am the Debian maintainer for the libraw1394 packages. During a routine =
+check
+> performed by Frank Lichtenheld it was found that although the file COPYIN=
+G.LIB
+> claims the library is LGPL v2.1, some new source files were introduced in
+> libraw1394 2.0.0 that contain a header claiming the files are GPL v2. The=
+ files
+> in question are:
+>
+> src/fw.c
+> src/fw.h
+> src/fw-iso.c
+>
+> According to the header these three files were written by Kristian Hoegsb=
+erg
+> <krh@bitplanet.net>.
+>
+> If the license of the mentioned file is in error, then Kristian should ch=
+ange
+> the copyright header.  If the license is correct, then the the library as=
+ a
+> whole can only be redistributed under the terms of the GPL v2.  The file
+> COPYING.LIB should then be updated, and it is possible that some software
+> previously depending on libraw1394 is not allowed to link to it anymore.
+>
+> --
+> Met vriendelijke groet / with kind regards,
+>      Guus Sliepen <guus@debian.org>
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1.4.9 (GNU/Linux)
+>
+> iEYEARECAAYFAkmFp9IACgkQAxLow12M2nuQqgCeI7forpxUkCj8i9Nk7FpjY9Sh
+> 8WEAn1E=EB=BD=B5=E2=93=97=E3=B2=A2=EC=83=99=EF=BA=89=EF=AE=8B=ED=88=8A=EC=
+=A9=9F=E7=9A=9C
+> =3DWfk2
+> -----END PGP SIGNATURE-----
+>
+>
 
-<http://article.gmane.org/gmane.linux.kernel.firewire.devel/4518>
 
-Next I'll grab the latest uClinux patch set to see if it's still in there.
+
+--=20
++-DRD-+
 
 
 
