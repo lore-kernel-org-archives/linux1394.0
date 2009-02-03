@@ -1,61 +1,64 @@
-Date: Tue, 3 Feb 2009 17:54:31 +0100 (CET)
+Message-ID: <49886B21.8080801@s5r6.in-berlin.de>
+Date: Tue, 03 Feb 2009 17:04:49 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: dv1394: move deprecation message from module init
-	to file open
-Message-ID: <tkrat.27c6433221173763@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: SMART Status Query
+References: <1233643011.8067.21.camel@localhost.localdomain>	
+	<4987FB23.7040600@s5r6.in-berlin.de>
+	<1233670976.2065.1.camel@localhost.localdomain>
+In-Reply-To: <1233670976.2065.1.camel@localhost.localdomain>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Sean Bruno <sean.bruno@dsl-only.net>
+Cc: linux1394-devel@lists.sourceforge.net, linux-scsi@vger.kernel.org
 
-On many Linux installations, the dv1394 driver will be auto-loaded
-whenever an AV/C device (e.g. camcorder or audio device) is plugged in.
-An irritating message would then appear in the kernel log.
+Sean Bruno wrote:
+> On Tue, 2009-02-03 at 09:06 +0100, Stefan Richter wrote:
+>> Sean Bruno wrote:
+>> > I tried "smartctl -a /dev/sdd" and was presented with:
+>> > [sean@home-desk ~]$ sudo smartctl -a /dev/sdc
+>> > smartctl version 5.38 [x86_64-redhat-linux-gnu] Copyright (C) 2002-8
+>> > Bruce Allen
+>> > Home page is http://smartmontools.sourceforge.net/
+>> > 
+>> > Device: ST380811 AS               Version: 3.AA
+>> > Serial number:             5PS13NWB
+>> > Device type: disk
+>> > Local Time is: Mon Feb  2 22:36:07 2009 PST
+>> > Device does not support SMART
+>> > 
+>> > Error Counter logging not supported
+>> > Device does not support Self Test logging
+>> 
+>> AFAIK SMART requires "ATA pass-through", i.e. the tunneling of ATA
+>> commands through SCSI.
+>> 
+>> The FireWire drivers happily send any command to the target which the
+>> Linux kernel or an application emits.  The missing piece here is ATA
+>> pass-through support in the firmware of the FireWire-to-SATA bridge chip
+>> of the drive enclosure.
+>> 
+>> I have not yet heard of FireWire-to-SATA bridges which do support ATA
+>> pass-through.
+> 
+> That makes sense, unfortunate, but not unexpected.
+> 
+> Can you tell me how my system is getting the Seagate drive information
+> then?  I've looked over the data available to me on the Firewire bus,
+> and don't see where it's being pulled from.
 
-Defer this message to until a dv1394 character device file is actually
-used by a program.  Also include the program name in the message and
-update the message slightly.
+According to a quick look at the smartmontools source, these data come
+from the SCSI INQUIRY command.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/dv1394.c |    8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
-
-Index: linux/drivers/ieee1394/dv1394.c
-===================================================================
---- linux.orig/drivers/ieee1394/dv1394.c
-+++ linux/drivers/ieee1394/dv1394.c
-@@ -1823,6 +1823,10 @@ static int dv1394_open(struct inode *ino
- 
- #endif
- 
-+	printk(KERN_INFO "%s: NOTE, the dv1394 interface is unsupported "
-+	       "and will not be available in the new firewire driver stack. "
-+	       "Try libraw1394 based programs instead.\n", current->comm);
-+
- 	return 0;
- }
- 
-@@ -2567,10 +2571,6 @@ static int __init dv1394_init_module(voi
- {
- 	int ret;
- 
--	printk(KERN_WARNING
--	       "NOTE: The dv1394 driver is unsupported and may be removed in a "
--	       "future Linux release. Use raw1394 instead.\n");
--
- 	cdev_init(&dv1394_cdev, &dv1394_fops);
- 	dv1394_cdev.owner = THIS_MODULE;
- 	ret = cdev_add(&dv1394_cdev, IEEE1394_DV1394_DEV, 16);
-
+FireWire firmwares insert all sorts of data into their INQUIRY
+responses.  Sometimes the response is hardcoded by the firmware author,
+sometimes it is built from data which were transparently obtained from
+the attached SATA disk --- like with your Seagate disk.
 -- 
 Stefan Richter
 -=====-==--= --=- ---==
 http://arcgraph.de/sr/
-
 
 
 
