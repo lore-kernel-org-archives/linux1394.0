@@ -1,11 +1,8 @@
-Date: Mon, 16 Feb 2009 00:22:05 +0100 (CET)
+Date: Sun, 15 Feb 2009 22:49:24 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: also use vendor ID in root directory for driver
-	matches
-In-Reply-To: <tkrat.6baddae7f9b6e800@s5r6.in-berlin.de>
-Message-ID: <tkrat.b352d0d82f46f560@s5r6.in-berlin.de>
-References: <tkrat.4edc17c763388731@s5r6.in-berlin.de>
-	<tkrat.6baddae7f9b6e800@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: raw1394: add sparse annotations to
+	raw1394_compat_write
+Message-ID: <tkrat.99eef21990faacfb@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -14,69 +11,77 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-Due to AV/C protocol extensions, FireDTV devices need a vendor-specific
-driver.  But their configuration ROM features a vendor ID only in the
-root directory, not in the unit directory.
+Eliminate the following warnings in raw1394_compat_write()'s error
+return path, seen on x86-64 with CONFIG_COMPAT=y:
+
+drivers/ieee1394/raw1394.c:381:17: warning: incorrect type in return expression (different address spaces)
+drivers/ieee1394/raw1394.c:381:17:    expected char const [noderef] <asn:1>*
+drivers/ieee1394/raw1394.c:381:17:    got void *
+drivers/ieee1394/raw1394.c:2252:14: warning: incorrect type in argument 1 (different address spaces)
+drivers/ieee1394/raw1394.c:2252:14:    expected void const *ptr
+drivers/ieee1394/raw1394.c:2252:14:    got char const [noderef] <asn:1>*[assigned] buffer
+drivers/ieee1394/raw1394.c:2253:19: warning: incorrect type in argument 1 (different address spaces)
+drivers/ieee1394/raw1394.c:2253:19:    expected void const *ptr
+drivers/ieee1394/raw1394.c:2253:19:    got char const [noderef] <asn:1>*[assigned] buffer
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/fw-device.c |   22 ++++++++++++++++------
- 1 file changed, 16 insertions(+), 6 deletions(-)
+ drivers/ieee1394/raw1394.c |   10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
 
-Index: linux/drivers/firewire/fw-device.c
+Index: linux/drivers/ieee1394/raw1394.c
 ===================================================================
---- linux.orig/drivers/firewire/fw-device.c
-+++ linux/drivers/firewire/fw-device.c
-@@ -58,7 +58,7 @@ EXPORT_SYMBOL(fw_csr_iterator_next);
- 
- static int is_fw_unit(struct device *dev);
- 
--static int match_unit_directory(u32 *directory,
-+static int match_unit_directory(u32 *directory, u32 match_flags,
- 				const struct ieee1394_device_id *id)
+--- linux.orig/drivers/ieee1394/raw1394.c
++++ linux/drivers/ieee1394/raw1394.c
+@@ -369,6 +369,7 @@ static const char __user *raw1394_compat
  {
- 	struct fw_csr_iterator ci;
-@@ -77,21 +77,31 @@ static int match_unit_directory(u32 *dir
- 			match |= IEEE1394_MATCH_VERSION;
- 	}
+ 	struct compat_raw1394_req __user *cr = (typeof(cr)) buf;
+ 	struct raw1394_request __user *r;
++
+ 	r = compat_alloc_user_space(sizeof(struct raw1394_request));
  
--	return (match & id->match_flags) == id->match_flags;
-+	return (match & match_flags) == match_flags;
+ #define C(x) __copy_in_user(&r->x, &cr->x, sizeof(r->x))
+@@ -378,7 +379,8 @@ static const char __user *raw1394_compat
+ 	    C(tag) ||
+ 	    C(sendb) ||
+ 	    C(recvb))
+-		return ERR_PTR(-EFAULT);
++		return (__force const char __user *)ERR_PTR(-EFAULT);
++
+ 	return (const char __user *)r;
  }
- 
- static int fw_unit_match(struct device *dev, struct device_driver *drv)
+ #undef C
+@@ -389,6 +391,7 @@ static int
+ raw1394_compat_read(const char __user *buf, struct raw1394_request *r)
  {
- 	struct fw_unit *unit = fw_unit(dev);
--	struct fw_driver *driver = fw_driver(drv);
--	int i;
-+	struct fw_device *device;
-+	const struct ieee1394_device_id *id;
- 
- 	/* We only allow binding to fw_units. */
- 	if (!is_fw_unit(dev))
- 		return 0;
- 
--	for (i = 0; driver->id_table[i].match_flags != 0; i++) {
--		if (match_unit_directory(unit->directory, &driver->id_table[i]))
-+	device = fw_device(unit->device.parent);
+ 	struct compat_raw1394_req __user *cr = (typeof(cr)) buf;
 +
-+	for (id = fw_driver(drv)->id_table; id->match_flags != 0; id++) {
-+		if (match_unit_directory(unit->directory, id->match_flags, id))
-+			return 1;
+ 	if (!access_ok(VERIFY_WRITE, cr, sizeof(struct compat_raw1394_req)) ||
+ 	    P(type) ||
+ 	    P(error) ||
+@@ -400,6 +403,7 @@ raw1394_compat_read(const char __user *b
+ 	    P(sendb) ||
+ 	    P(recvb))
+ 		return -EFAULT;
 +
-+		/* Also check vendor ID in the root directory. */
-+		if ((id->match_flags & IEEE1394_MATCH_VENDOR_ID) &&
-+		    match_unit_directory(&device->config_rom[5],
-+				IEEE1394_MATCH_VENDOR_ID, id) &&
-+		    match_unit_directory(unit->directory, id->match_flags
-+				& ~IEEE1394_MATCH_VENDOR_ID, id))
- 			return 1;
- 	}
- 
+ 	return sizeof(struct compat_raw1394_req);
+ }
+ #undef P
+@@ -2249,8 +2253,8 @@ static ssize_t raw1394_write(struct file
+    	    sizeof(struct compat_raw1394_req) !=
+ 			sizeof(struct raw1394_request)) {
+ 		buffer = raw1394_compat_write(buffer);
+-		if (IS_ERR(buffer))
+-			return PTR_ERR(buffer);
++		if (IS_ERR((__force void *)buffer))
++			return PTR_ERR((__force void *)buffer);
+ 	} else
+ #endif
+ 	if (count != sizeof(struct raw1394_request)) {
 
 -- 
 Stefan Richter
--=====-==--= --=- =----
+-=====-==--= --=- -====
 http://arcgraph.de/sr/
 
 
