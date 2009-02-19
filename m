@@ -1,70 +1,43 @@
-Message-ID: <49A11A51.9010601@s5r6.in-berlin.de>
-Date: Sun, 22 Feb 2009 10:26:41 +0100
+Message-ID: <499DB5B7.8080802@s5r6.in-berlin.de>
+Date: Thu, 19 Feb 2009 20:40:39 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 12750] New: ieee1394: hang at module removal
-References: <bug-12750-4803@http.bugzilla.kernel.org/>
-In-Reply-To: <bug-12750-4803@http.bugzilla.kernel.org/>
+Subject: Re: [review patch 0/1] add firedtv driver for FireWire-attached DVB
+	receivers
+References: <tkrat.265ed076d414bd49@s5r6.in-berlin.de>	<tkrat.63c8bdca2465364b@s5r6.in-berlin.de>
+	<20090217102951.21dab08c@pedra.chehab.org>
+In-Reply-To: <20090217102951.21dab08c@pedra.chehab.org>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mauro Carvalho Chehab <mchehab@infradead.org>
+Cc: Christian Dolzer <c.dolzer@digital-everywhere.com>, Manu Abraham <manu@linuxtv.org>, Andreas Monitzer <andy@monitzer.com>, Ben Backx <ben@bbackx.com>, linux-kernel@vger.kernel.org, Henrik Kurelid <henrik@kurelid.se>, Robert Berger <robert.berger@reliableembeddedsystems.com>, Fabio De Lorenzo <delorenzo.fabio@gmail.com>, Rambaldi <Rambaldi@xs4all.nl>, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-For the list to know.  If you want to comment on list and on bugzilla as
-well, Cc: bugme-daemon@bugzilla.kernel.org in your reply.
+Mauro Carvalho Chehab wrote:
+> The driver looks sane to my eyes. I found just one minor issue (see bellow).
+> Acked-by: Mauro Carvalho Chehab <mchehab@redhat.com>
 
-bugme-daemon@bugzilla.kernel.org wrote:
-> http://bugzilla.kernel.org/show_bug.cgi?id=12750
-> 
->            Summary: ieee1394: hang at module removal
->            Product: Drivers
->            Version: 2.5
->      KernelVersion: 2.6.29-rc5 + few 1394 updates
->           Platform: All
->         OS/Version: Linux
->               Tree: Mainline
->             Status: NEW
->           Severity: normal
->           Priority: P1
->          Component: IEEE1394
->         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
->         ReportedBy: stefan-r-bz@s5r6.in-berlin.de
-> OtherBugsDependingO 10046
->              nThis:
-> 
-> 
-> Latest working kernel version: unknown
-> Earliest failing kernel version: unknown
-> Hardware Environment: SMP
-> 
-> "modprobe -r video1394" hangs.  "ps" and /proc show that the khpsbpkt kernel
-> thread (which is responsible to finish transactions) was already removed, while
-> the knodemgrd kernel thread hangs in hpsb_send_packet_and_wait().  modprobe
-> hangs waiting for knodemgrd to be killed.
-> 
-> I.e. the problem is that khpsbpkt was terminated before all transactions were
-> finished or that a new transaction was started after khpsbpkt was terminated.
-> 
-> 
-> 
-> stefan-r-bz@s5r6.in-berlin.de changed:
-> 
->            What    |Removed                     |Added
-> ----------------------------------------------------------------------------
->              Status|NEW                         |REJECTED
->          Resolution|                            |WILL_NOT_FIX
-> 
-> 
-> 
-> 
-> ------- Comment #1 from stefan-r-bz@s5r6.in-berlin.de  2009-02-22 01:18 -------
-> The newer alternative drivers/firewire/ stack did not exhibit any module
-> removal deadlocks anymore lately.
+Thanks for checking.
 
+>> +
+>> +		/*
+>> +		 * AV/C specs say that answers should be sent within 150 ms.
+>> +		 * Time out after 200 ms.
+>> +		 */
+>> +		if (wait_event_timeout(fdtv->avc_wait,
+>> +				       fdtv->avc_reply_received,
+>> +				       HZ / 5) != 0) {
+> 
+> Instead of using HZ, it would be better to use:
+> 	msecs_to_jiffies(200)
 
+OK, I switch this.
+
+(Hmm, what if msecs_to_jiffies could be rolled out to a constant
+expression if called on a constant argument...?)
 -- 
 Stefan Richter
--=====-==--= --=- =-==-
+-=====-==--= --=- =--==
 http://arcgraph.de/sr/
 
 
