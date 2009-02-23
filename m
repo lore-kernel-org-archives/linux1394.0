@@ -1,69 +1,65 @@
-Date: Tue, 24 Feb 2009 11:04:02 +0100 (CET)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Updated patch for firedtv: dvb_frontend_info for FireDTV S2, fix 
-	"frequency limits undefined" error
-In-Reply-To: <3e03d4060902231447r1df9f8d0pe65a50773af7fa67@mail.gmail.com>
-Message-ID: <tkrat.8a312fdd39ad20b6@s5r6.in-berlin.de>
-References: <3e03d4060902231447r1df9f8d0pe65a50773af7fa67@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Date: Mon, 23 Feb 2009 23:47:35 +0100
+Message-ID: <3e03d4060902231447r1df9f8d0pe65a50773af7fa67@mail.gmail.com>
+Subject: Updated patch for firedtv: dvb_frontend_info for FireDTV S2, fix 
+	"frequency limits undefined" error
+From: Beat Michel Liechti <bml303@gmail.com>
+Content-Type: multipart/mixed; boundary=0015174c1418f46a4104639dc979
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Beat Michel Liechti <bml303@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, Henrik Kurelid <henrik@kurelid.se>, Ben Backx <ben@bbackx.com>, linux-media@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
 
-On 23 Feb, Beat Michel Liechti wrote at linux1394-devel:
-> --- linux-2.6.28.5-firebranch/drivers/media/dvb/firewire/firedtv-fe.c.orig	2009-02-23 22:25:53.000000000 +0100
-> +++ linux-2.6.28.5-firebranch/drivers/media/dvb/firewire/firedtv-fe.c	2009-02-23 22:29:10.000000000 +0100
-> @@ -203,6 +203,24 @@ void fdtv_frontend_init(struct firedtv *
->  					  FE_CAN_QPSK;
->  		break;
->  
-> +	case FIREDTV_DVB_S2:
-> +		fi->type		= FE_QPSK;
-> +
-> +		fi->frequency_min	= 950000;
-> +		fi->frequency_max	= 2150000;
-> +		fi->frequency_stepsize	= 125;
-> +		fi->symbol_rate_min	= 1000000;
-> +		fi->symbol_rate_max	= 40000000;
-> +
-> +		fi->caps 		= FE_CAN_INVERSION_AUTO	|
-> +					  FE_CAN_FEC_1_2	|
-> +					  FE_CAN_FEC_2_3	|
-> +					  FE_CAN_FEC_3_4	|
-> +					  FE_CAN_FEC_5_6	|
-> +					  FE_CAN_FEC_7_8	|					  
-> +					  FE_CAN_QPSK;
-> +		break;
-> +
->  	case FIREDTV_DVB_C:
->  		fi->type		= FE_QAM;
->  
+--0015174c1418f46a4104639dc979
+Content-Type: multipart/alternative; boundary=0015174c1418f46a3b04639dc977
 
-I would prefer to make case FIREDTV_DVB_S2 the same as case
-FIREDTV_DVB_S --- i.e. switch FE_CAN_FEC_AUTO on too since the S2
-firmwares are said to support it for standard definition channels.
-We can revisit this issue when S2API is going to be implemented in the
-driver.
+--0015174c1418f46a3b04639dc977
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 
-Or does leaving this flag off make an actual difference for you?
+Hello,
 
-*If* it really does something, then we can still combine the two case
-blocks into one, remove the flag from fi->caps = ..., and add
+Here is the same patch again but hopefully a bit better done (references to
+files).
 
-		if (fdtv->type =  FIREDTV_DVB_S)
-			fi->caps |= FE_CAN_FEC_AUTO;
+Cheerio,
 
-before the break.  But only if there really is a necessity for having
-the flag off for FireDTV-S2 boxes in DVB-S usage.
--- 
-Stefan Richter
--=====-==--= --=- ==---
-http://arcgraph.de/sr/
+Beat
 
+--0015174c1418f46a3b04639dc977
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: text/plain; charset="ISO-8859-1"
 
+Hello, <br><br>Here is the same patch again but hopefully a bit better done (references to files). <br><br>Cheerio, <br><br>Beat<br>
+
+--0015174c1418f46a3b04639dc977--
+
+--0015174c1418f46a4104639dc979
+Content-Type: text/x-diff; charset=US-ASCII; name="bml_feinit.patch"
+Content-Disposition: attachment; filename="bml_feinit.patch"
+Content-Transfer-Encoding: base64
+X-Attachment-Id: f_frjqo1hr0
+
+RGF0ZTogTW9uLCBGZWIgMjMgMjAwOSAyMzowMzo1MyArMDEwMCAoQ0VUKQpGcm9tOiBCZWF0IE1p
+Y2hlbCBMaWVjaHRpIDxibWwzMDNAZ21haWwuY29tPgpTdWJqZWN0OiBmaXJlZHR2OiBkdmJfZnJv
+bnRlbmRfaW5mbyBmb3IgRmlyZURUViBTMiwgZml4ICJmcmVxdWVuY3kgbGltaXRzIHVuZGVmaW5l
+ZCIgZXJyb3IKClNpZ25lZC1vZmYtYnk6IEJlYXQgTWljaGVsIExpZWNodGkgPGJtbDMwM0BnbWFp
+bC5jb20+CgotLS0KPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PQotLS0gbGludXgtMi42LjI4LjUtZmlyZWJyYW5jaC9kcml2
+ZXJzL21lZGlhL2R2Yi9maXJld2lyZS9maXJlZHR2LWZlLmMub3JpZwkyMDA5LTAyLTIzIDIyOjI1
+OjUzLjAwMDAwMDAwMCArMDEwMAorKysgbGludXgtMi42LjI4LjUtZmlyZWJyYW5jaC9kcml2ZXJz
+L21lZGlhL2R2Yi9maXJld2lyZS9maXJlZHR2LWZlLmMJMjAwOS0wMi0yMyAyMjoyOToxMC4wMDAw
+MDAwMDAgKzAxMDAKQEAgLTIwMyw2ICsyMDMsMjQgQEAgdm9pZCBmZHR2X2Zyb250ZW5kX2luaXQo
+c3RydWN0IGZpcmVkdHYgKgogCQkJCQkgIEZFX0NBTl9RUFNLOwogCQlicmVhazsKIAorCWNhc2Ug
+RklSRURUVl9EVkJfUzI6CisJCWZpLT50eXBlCQk9IEZFX1FQU0s7CisKKwkJZmktPmZyZXF1ZW5j
+eV9taW4JPSA5NTAwMDA7CisJCWZpLT5mcmVxdWVuY3lfbWF4CT0gMjE1MDAwMDsKKwkJZmktPmZy
+ZXF1ZW5jeV9zdGVwc2l6ZQk9IDEyNTsKKwkJZmktPnN5bWJvbF9yYXRlX21pbgk9IDEwMDAwMDA7
+CisJCWZpLT5zeW1ib2xfcmF0ZV9tYXgJPSA0MDAwMDAwMDsKKworCQlmaS0+Y2FwcyAJCT0gRkVf
+Q0FOX0lOVkVSU0lPTl9BVVRPCXwKKwkJCQkJICBGRV9DQU5fRkVDXzFfMgl8CisJCQkJCSAgRkVf
+Q0FOX0ZFQ18yXzMJfAorCQkJCQkgIEZFX0NBTl9GRUNfM180CXwKKwkJCQkJICBGRV9DQU5fRkVD
+XzVfNgl8CisJCQkJCSAgRkVfQ0FOX0ZFQ183XzgJfAkJCQkJICAKKwkJCQkJICBGRV9DQU5fUVBT
+SzsKKwkJYnJlYWs7CisKIAljYXNlIEZJUkVEVFZfRFZCX0M6CiAJCWZpLT50eXBlCQk9IEZFX1FB
+TTsKIAo=
+--0015174c1418f46a4104639dc979--
 
 
 
