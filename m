@@ -1,11 +1,10 @@
-Date: Tue, 24 Feb 2009 15:52:49 +0100 (CET)
+Date: Tue, 24 Feb 2009 11:04:02 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firedtv: dvb_frontend_info for FireDTV S2, fix
+Subject: Re: Updated patch for firedtv: dvb_frontend_info for FireDTV S2, fix 
 	"frequency limits undefined" error
-In-Reply-To: <tkrat.8a312fdd39ad20b6@s5r6.in-berlin.de>
-Message-ID: <tkrat.f46f5cba7bb5dd9f@s5r6.in-berlin.de>
+In-Reply-To: <3e03d4060902231447r1df9f8d0pe65a50773af7fa67@mail.gmail.com>
+Message-ID: <tkrat.8a312fdd39ad20b6@s5r6.in-berlin.de>
 References: <3e03d4060902231447r1df9f8d0pe65a50773af7fa67@mail.gmail.com>
-	<tkrat.8a312fdd39ad20b6@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -14,47 +13,56 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Beat Michel Liechti <bml303@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net, Henrik Kurelid <henrik@kurelid.se>, Ben Backx <ben@bbackx.com>, linux-media@vger.kernel.org
 
-From: Beat Michel Liechti <bml303@gmail.com>
+On 23 Feb, Beat Michel Liechti wrote at linux1394-devel:
+> --- linux-2.6.28.5-firebranch/drivers/media/dvb/firewire/firedtv-fe.c.orig	2009-02-23 22:25:53.000000000 +0100
+> +++ linux-2.6.28.5-firebranch/drivers/media/dvb/firewire/firedtv-fe.c	2009-02-23 22:29:10.000000000 +0100
+> @@ -203,6 +203,24 @@ void fdtv_frontend_init(struct firedtv *
+>  					  FE_CAN_QPSK;
+>  		break;
+>  
+> +	case FIREDTV_DVB_S2:
+> +		fi->type		= FE_QPSK;
+> +
+> +		fi->frequency_min	= 950000;
+> +		fi->frequency_max	= 2150000;
+> +		fi->frequency_stepsize	= 125;
+> +		fi->symbol_rate_min	= 1000000;
+> +		fi->symbol_rate_max	= 40000000;
+> +
+> +		fi->caps 		= FE_CAN_INVERSION_AUTO	|
+> +					  FE_CAN_FEC_1_2	|
+> +					  FE_CAN_FEC_2_3	|
+> +					  FE_CAN_FEC_3_4	|
+> +					  FE_CAN_FEC_5_6	|
+> +					  FE_CAN_FEC_7_8	|					  
+> +					  FE_CAN_QPSK;
+> +		break;
+> +
+>  	case FIREDTV_DVB_C:
+>  		fi->type		= FE_QAM;
+>  
 
-I found that the function fdtv_frontend_init in the file firedtv-fe.c was
-missing a case for FIREDTV_DVB_S2 which resulted in "frequency limits
-undefined" errors in syslog.
+I would prefer to make case FIREDTV_DVB_S2 the same as case
+FIREDTV_DVB_S --- i.e. switch FE_CAN_FEC_AUTO on too since the S2
+firmwares are said to support it for standard definition channels.
+We can revisit this issue when S2API is going to be implemented in the
+driver.
 
-Signed-off-by: Beat Michel Liechti <bml303@gmail.com>
+Or does leaving this flag off make an actual difference for you?
 
-Change by Stefan R: combine it with case case FIREDTV_DVB_S as
-originally suggested by Beat Michel.  This enables FE_CAN_FEC_AUTO also
-for FireDTV-S2 devices which is possible as long as only DVB-S channels
-are used.  FE_CAN_FEC_AUTO would be wrong for DVB-S2 channels, but those
-cannot be used yet since the driver is not yet converted to S2API.
+*If* it really does something, then we can still combine the two case
+blocks into one, remove the flag from fi->caps = ..., and add
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+		if (fdtv->type =  FIREDTV_DVB_S)
+			fi->caps |= FE_CAN_FEC_AUTO;
 
-If you don't mind, I commit this for now (want to send a mainline pull
-request later today) and we work out any remaining loose DVB-S2 ends
-from there.
-
- drivers/media/dvb/firewire/firedtv-fe.c |    1 +
- 1 file changed, 1 insertion(+)
-
-Index: linux/drivers/media/dvb/firewire/firedtv-fe.c
-===================================================================
---- linux.orig/drivers/media/dvb/firewire/firedtv-fe.c
-+++ linux/drivers/media/dvb/firewire/firedtv-fe.c
-@@ -185,6 +185,7 @@ void fdtv_frontend_init(struct firedtv *
- 
- 	switch (fdtv->type) {
- 	case FIREDTV_DVB_S:
-+	case FIREDTV_DVB_S2:
- 		fi->type		= FE_QPSK;
- 
- 		fi->frequency_min	= 950000;
-
+before the break.  But only if there really is a necessity for having
+the flag off for FireDTV-S2 boxes in DVB-S usage.
 -- 
 Stefan Richter
 -=====-==--= --=- ==---
 http://arcgraph.de/sr/
+
 
 
 
