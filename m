@@ -1,46 +1,67 @@
-Date: Fri, 6 Mar 2009 14:20:32 +1100
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: linux-next: manual merge of the ieee1394 tree with the  tree
-Message-Id: <20090306142032.0442213d.sfr@canb.auug.org.au>
+Date: Thu, 5 Mar 2009 15:34:30 -0300
+From: Mauro Carvalho Chehab <mchehab@infradead.org>
+Subject: Re: [PATCH] firedtv: fix printk format mismatch
+Message-ID: <20090305153430.40e86905@pedra.chehab.org>
+In-Reply-To: <tkrat.89b6c7e0ebef51fe@s5r6.in-berlin.de>
+References: <tkrat.89b6c7e0ebef51fe@s5r6.in-berlin.de>
 Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
-	micalg="PGP-SHA1";
-	boundary="Signature=_Fri__6_Mar_2009_14_20_32_+1100_Mak6lVlLSHegzrij"
+Content-Type: text/plain; charset=US-ASCII
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: linux-next@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org
 
---Signature=_Fri__6_Mar_2009_14_20_32_+1100_Mak6lVlLSHegzrij
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+On Thu, 5 Mar 2009 19:13:43 +0100 (CET)
+Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
 
-Hi all,
+> Eliminate
+> drivers/media/dvb/firewire/firedtv-avc.c: In function 'debug_fcp':
+> drivers/media/dvb/firewire/firedtv-avc.c:156: warning: format '%d' expects type 'int', but argument 5 has type 'size_t'
+> 
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-Today's linux-next merge of the ieee1394 tree got a conflict in
-drivers/media/dvb/firewire/firedtv-avc.c between commit
-154907957f9391b1af997b57507b16c018cc4995 ("firedtv: massive refactoring")
-from Linus' tree and commit 0435392b2594edeba33b2173326e73fdcd67bd50
-("DVB: firedtv: fix printk format mismatch") from the ieee1394 tree.
+Acked-by: Mauro Carvalho Chehab <mchehab@redhat.com>
+> ---
+> 
+> Mauro, if you don't mind I queue it up in linux1394-2.6.git for after
+> 2.6.29, before 2.6.30-rc1.  There may be firewire subsystem related
+> changes of firedtv coming together until then.
 
-I used the latter version.
---=20
+Seems fine for me.
+
+> 
+>  drivers/media/dvb/firewire/firedtv-avc.c |    4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
+> 
+> Index: linux/drivers/media/dvb/firewire/firedtv-avc.c
+> ===================================================================
+> --- linux.orig/drivers/media/dvb/firewire/firedtv-avc.c
+> +++ linux/drivers/media/dvb/firewire/firedtv-avc.c
+> @@ -115,7 +115,7 @@ static const char *debug_fcp_ctype(unsig
+>  }
+>  
+>  static const char *debug_fcp_opcode(unsigned int opcode,
+> -				    const u8 *data, size_t length)
+> +				    const u8 *data, int length)
+>  {
+>  	switch (opcode) {
+>  	case AVC_OPCODE_VENDOR:			break;
+> @@ -141,7 +141,7 @@ static const char *debug_fcp_opcode(unsi
+>  	return "Vendor";
+>  }
+>  
+> -static void debug_fcp(const u8 *data, size_t length)
+> +static void debug_fcp(const u8 *data, int length)
+>  {
+>  	unsigned int subunit_type, subunit_id, op;
+>  	const char *prefix = data[0] > 7 ? "FCP <- " : "FCP -> ";
+> 
+
+
+
+
 Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
-
---Signature=_Fri__6_Mar_2009_14_20_32_+1100_Mak6lVlLSHegzrij
-Content-Type: application/pgp-signature
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.9 (GNU/Linux)
-
-iEYEARECAAYFAkmwloAACgkQjjKRsyhoI8xKIQCeLlN8px4GszGifg3VWbaw1pKE
-MV4An2z6k/2RyXFuruoQpf+sUD4TVMda
-=jfc6
------END PGP SIGNATURE-----
-
---Signature=_Fri__6_Mar_2009_14_20_32_+1100_Mak6lVlLSHegzrij--
+Mauro
 
 
 
