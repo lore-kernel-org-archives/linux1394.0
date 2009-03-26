@@ -1,84 +1,58 @@
-From: alaney doria <homestagestudio@netcabo.pt>
-Subject: libraw & libiec61883
-Date: Fri, 27 Mar 2009 17:21:27 +0000 (UTC)
-Message-ID: <loom.20090327T170108-674@post.gmane.org>
-Mime-Version: 1.0
-Sender: news <news@ger.gmane.org>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Date: Thu, 26 Mar 2009 22:46:19 +0100
+Message-ID: <3e03d4060903261446s777bc55bx98e4dce8e1fd6c21@mail.gmail.com>
+Subject: SOLVED: FireDTV S2 problems with tuning
+From: Beat Michel Liechti <bml303@gmail.com>
+Content-Type: multipart/mixed; boundary=0015174c1aacea5e5404660c8b21
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-Hi 
+--0015174c1aacea5e5404660c8b21
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 
-I would like to ask if libiec61883 implements  the specification iec61883-6?
+Hi there,
 
-Another question is related with libraw. (my current version 2.1)
+I finally found the bug that caused the tuning problem with the
+FireDTV S2. With the patch in place I successfully tuned in Astra and
+Hotbird channels. GR8!!
 
-I have a firewire device that i'm trying to read its configuration rom but when
-i try instead of reading the device configuration is reading the computer stack.
- I'm using fedora 10, so when i create the handle for the device it report well
-that  the device is /fw1, when i use  grep i have:
+Cheerio,
 
- grep . /sys/bus/firewire/devices/fw1/*
-Binary file /sys/bus/firewire/devices/fw1/config_rom matches
-/sys/bus/firewire/devices/fw1/dev:248:1
-/sys/bus/firewire/devices/fw1/guid:0x00a0de00000103e8
-/sys/bus/firewire/devices/fw1/model:0x100010
-/sys/bus/firewire/devices/fw1/model_name:n series FW
-/sys/bus/firewire/devices/fw1/uevent:MAJOR=248
-/sys/bus/firewire/devices/fw1/uevent:MINOR=1
-/sys/bus/firewire/devices/fw1/vendor:0x00a0de
-/sys/bus/firewire/devices/fw1/vendor_name:Yamaha
+Beat
 
-but when I try to read the configuration rom it reads from the fw0 and not from
-fw1, here is part the code:
+--0015174c1aacea5e5404660c8b21
+Content-Type: text/x-diff; charset=US-ASCII; name="firedtv2s_tuning.patch"
+Content-Disposition: attachment; filename="firedtv2s_tuning.patch"
+Content-Transfer-Encoding: base64
+X-Attachment-Id: file0
 
-raw1394_dev_handle = raw1394_new_handle_on_port(0);
-  
-  size_t rom_size;
-  quadlet_t buffer[256];
-  unsigned char version;
-  ///Tentar enviar um comando 
-   int i=0;
-   for( i=0;i<256;i++)
-      buffer[i]=0;
-
-   int res;
-   res = raw1394_get_config_rom(raw1394_dev_handle,buffer,256,&rom_size, &version);
-   if(res == 0 )
-    {
-
-       struct gm_rom_conf  rom_conf;
-       
-       mlan_get_config_rom(&rom_conf,buffer); //parse the configuration room
-       
-       printf(".:INFO: Rom version: %s\n", version);
-       printf(".:INFO: Rom Size: %d\n", rom_size);
-         //small test
-         printf(".:INFO: ROM Info length:%u\n", rom_conf.rom_header.info_length);
-         printf(".:INFO: ROM CRC length:%u\n", rom_conf.rom_header.crc_length);
-         printf(".:INFO: ROM CRC value:%u\n", rom_conf.rom_header.rom_crc_value);
-         printf("\t\t+Bus Info Block\n");
-         printf("\t\t.:-irmc:%u\n", rom_conf.bus_info_block.irmc);
-         printf("\t\t.:-cms:%u\n", rom_conf.bus_info_block.cmc);
-         printf("\t\t.:-isc:%u\n", rom_conf.bus_info_block.isc);
-         printf("\t\t.:-bmc:%u\n", rom_conf.bus_info_block.bmc);
-         printf("\t\t.:-cyc_clk_acc:%u\n", rom_conf.bus_info_block.cyc_clk_acc);
-         printf("\t\t.:-max_rec:%u\n", rom_conf.bus_info_block.max_rec);
-                
-    }
-   else
-    {
-      printf(".: ERR: Nao foi possivel retirar configuracao da rom!!",res);
-      
-    }
-  return EXIT_SUCCESS;
-}
-
-so I would like to know maybe i'm doing something wrong. 
-
-
+RGF0ZTogVGh1LCBNYXIgMjYsIDIwMDkgMjI6MzY6NTIgKzAxMDAgKENFVCkKRnJvbTogQmVhdCBN
+aWNoZWwgTGllY2h0aSA8Ym1sMzAzQGdtYWlsLmNvbT4KU3ViamVjdDogZmlyZWR0djogRmlyZURU
+ViBTMiBwcm9ibGVtcyB3aXRoIHR1bmluZyBzb2x2ZWQKClNpZ25lZC1vZmYtYnk6IEJlYXQgTWlj
+aGVsIExpZWNodGkgPGJtbDMwM0BnbWFpbC5jb20+CgotLS0KPT09PT09PT09PT09PT09PT09PT09
+PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQoKLS0tIGxpbnV4
+LTIuNi4yOS1maXJlZHR2L2RyaXZlcnMvbWVkaWEvZHZiL2ZpcmV3aXJlL2ZpcmVkdHYtYXZjLmMJ
+MjAwOS0wMy0yNCAwMDoxMjoxNC4wMDAwMDAwMDAgKzAxMDAKKysrIGxpbnV4LTIuNi4yOS1maXJl
+ZHR2YnJhbmNoL2RyaXZlcnMvbWVkaWEvZHZiL2ZpcmV3aXJlL2ZpcmVkdHYtYXZjLmMJMjAwOS0w
+My0yNiAyMDo1NjowMy4wMDAwMDAwMDAgKzAxMDAKQEAgLTEzNSw2ICsxMzUsNyBAQCBzdGF0aWMg
+Y29uc3QgY2hhciAqZGVidWdfZmNwX29wY29kZSh1bnNpCiAJY2FzZSBTRkVfVkVORE9SX09QQ09E
+RV9SRUdJU1RFUl9SRU1PVEVfQ09OVFJPTDoJcmV0dXJuICJSZWdpc3RlclJDIjsKIAljYXNlIFNG
+RV9WRU5ET1JfT1BDT0RFX0xOQl9DT05UUk9MOgkJcmV0dXJuICJMTkJDb250cm9sIjsKIAljYXNl
+IFNGRV9WRU5ET1JfT1BDT0RFX1RVTkVfUVBTSzoJCXJldHVybiAiVHVuZVFQU0siOworCWNhc2Ug
+U0ZFX1ZFTkRPUl9PUENPREVfVFVORV9RUFNLMjoJCXJldHVybiAiVHVuZVFQU0syIjsKIAljYXNl
+IFNGRV9WRU5ET1JfT1BDT0RFX0hPU1QyQ0E6CQkJcmV0dXJuICJIb3N0MkNBIjsKIAljYXNlIFNG
+RV9WRU5ET1JfT1BDT0RFX0NBMkhPU1Q6CQkJcmV0dXJuICJDQTJIb3N0IjsKIAl9CkBAIC0yNjYs
+NyArMjY3LDEwIEBAIHN0YXRpYyB2b2lkIGF2Y190dW5lcl90dW5lcXBzayhzdHJ1Y3QgZmkKIAlj
+LT5vcGVyYW5kWzBdID0gU0ZFX1ZFTkRPUl9ERV9DT01QQU5ZSURfMDsKIAljLT5vcGVyYW5kWzFd
+ID0gU0ZFX1ZFTkRPUl9ERV9DT01QQU5ZSURfMTsKIAljLT5vcGVyYW5kWzJdID0gU0ZFX1ZFTkRP
+Ul9ERV9DT01QQU5ZSURfMjsKLQljLT5vcGVyYW5kWzNdID0gU0ZFX1ZFTkRPUl9PUENPREVfVFVO
+RV9RUFNLOworCWlmIChmZHR2LT50eXBlID09IEZJUkVEVFZfRFZCX1MyKQorCQljLT5vcGVyYW5k
+WzNdID0gU0ZFX1ZFTkRPUl9PUENPREVfVFVORV9RUFNLMjsJCisJZWxzZQorCQljLT5vcGVyYW5k
+WzNdID0gU0ZFX1ZFTkRPUl9PUENPREVfVFVORV9RUFNLOwogCiAJYy0+b3BlcmFuZFs0XSA9IChw
+YXJhbXMtPmZyZXF1ZW5jeSA+PiAyNCkgJiAweGZmOwogCWMtPm9wZXJhbmRbNV0gPSAocGFyYW1z
+LT5mcmVxdWVuY3kgPj4gMTYpICYgMHhmZjsK
+--0015174c1aacea5e5404660c8b21--
 
 
 
