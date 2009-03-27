@@ -1,121 +1,67 @@
-Date: Sat, 28 Mar 2009 01:11:20 +0100 (CET)
+Date: Fri, 27 Mar 2009 21:00:46 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.29
-Message-ID: <tkrat.09e279b9fad0fd3c@s5r6.in-berlin.de>
+Subject: [PATCH resend] DVB: firedtv: FireDTV S2 problems with tuning solved
+In-Reply-To: <3e03d4060903261446s777bc55bx98e4dce8e1fd6c21@mail.gmail.com>
+Message-ID: <tkrat.61cf63974add377d@s5r6.in-berlin.de>
+References: <3e03d4060903261446s777bc55bx98e4dce8e1fd6c21@mail.gmail.com>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Mauro Carvalho Chehab <mchehab@infradead.org>
+To: linux-media@vger.kernel.org
+Cc: Beat Michel Liechti <bml303@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, Mauro Carvalho Chehab <mchehab@infradead.org>
 
-Linus, please pull from the for-linus branch at
+This came in via linux1394-devel.  If there are no objections, I'll
+include it in my pull request to Linus which I want to send in a few
+hours.  It's also good to send to stable.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-to receive the following IEEE 1394/ FireWire subsystem updates.
-Most of it are feature additions to firewire-core for userspace drivers
-(via libdc1394 and libraw1394), some also for in-kernel drivers.  Much
-of it has been written already last year and went into -next early this
-year, slightly too late for 2.6.29. Userspace code which uses the
-features went over the respective mailinglists and should appear in
-libdc1394 and libraw1394 soon.  Also included:  Two recent dvb/firewire
-fixes; Mauro has been informed.
+Date: Thu, Mar 26, 2009 22:36:52 +0100 (CET)
+From: Beat Michel Liechti <bml303@gmail.com>
+Subject: DVB: firedtv: FireDTV S2 problems with tuning solved
 
-Beat Michel Liechti (1):
-      DVB: firedtv: FireDTV S2 problems with tuning solved
+Signed-off-by: Beat Michel Liechti <bml303@gmail.com>
 
-David Moore (1):
-      firewire: Include iso timestamp in headers when header_size > 4
+Tuning was broken on FireDTV S2 (and presumably  FloppyDTV S2) because a
+wrong opcode was sent.  The box only gave "not implemented" responses.
+Changing the opcode to _TUNE_QPSK2 fixes this for good.
 
-Jay Fenlason (4):
-      firewire: add a client_list_lock
-      firewire: cdev: use an idr rather than a linked list for resources
-      firewire: implement asynchronous stream transmission
-      firewire: broadcast channel support
+Cc: stable@kernel.org
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/media/dvb/firewire/firedtv-avc.c |    6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
 
-Jay Fenlason, Stefan Richter (2):
-      firewire: cdev: add ioctls for isochronous resource management
-      firewire: cdev: add ioctl for broadcast write requests
+Index: linux/drivers/media/dvb/firewire/firedtv-avc.c
+===================================================================
+--- linux.orig/drivers/media/dvb/firewire/firedtv-avc.c
++++ linux/drivers/media/dvb/firewire/firedtv-avc.c
+@@ -135,6 +135,7 @@ static const char *debug_fcp_opcode(unsi
+ 	case SFE_VENDOR_OPCODE_REGISTER_REMOTE_CONTROL:	return "RegisterRC";
+ 	case SFE_VENDOR_OPCODE_LNB_CONTROL:		return "LNBControl";
+ 	case SFE_VENDOR_OPCODE_TUNE_QPSK:		return "TuneQPSK";
++	case SFE_VENDOR_OPCODE_TUNE_QPSK2:		return "TuneQPSK2";
+ 	case SFE_VENDOR_OPCODE_HOST2CA:			return "Host2CA";
+ 	case SFE_VENDOR_OPCODE_CA2HOST:			return "CA2Host";
+ 	}
+@@ -266,7 +267,10 @@ static void avc_tuner_tuneqpsk(struct fi
+ 	c->operand[0] = SFE_VENDOR_DE_COMPANYID_0;
+ 	c->operand[1] = SFE_VENDOR_DE_COMPANYID_1;
+ 	c->operand[2] = SFE_VENDOR_DE_COMPANYID_2;
+-	c->operand[3] = SFE_VENDOR_OPCODE_TUNE_QPSK;
++	if (fdtv->type == FIREDTV_DVB_S2)
++		c->operand[3] = SFE_VENDOR_OPCODE_TUNE_QPSK2;
++	else
++		c->operand[3] = SFE_VENDOR_OPCODE_TUNE_QPSK;
+ 
+ 	c->operand[4] = (params->frequency >> 24) & 0xff;
+ 	c->operand[5] = (params->frequency >> 16) & 0xff;
 
-Stefan Richter (44):
-      firewire: convert client_list_lock to mutex
-      firewire: cdev: documentation fixlet
-      firewire: cdev: tcodes input validation
-      firewire: cdev: fix race of fw_device_op_release with bus reset
-      firewire: cdev: address handler input validation
-      firewire: core: remove outdated comment
-      firewire: core: remove obsolete assertions
-      firewire: standardize a variable name
-      firewire: remove line breaks before function names
-      firewire: core: remove unused definitions
-      firewire: cdev: use list_first_entry
-      firewire: prevent creation of multiple IR DMA contexts for the same channel
-      firewire: cdev: fix documentation of FW_CDEV_IOC_GET_INFO
-      firewire: cdev: reference-count client instances
-      firewire: cdev: unify names of struct types and of their instances
-      firewire: cdev: sort includes
-      firewire: core: topology header fix
-      firewire: cdev: add ioctls for manual iso resource management
-      firewire: cdev: add ioctl to query maximum transmission speed
-      firewire: cdev: restrict broadcast write requests to Units Space
-      firewire: cdev: extend transaction payload size check
-      firewire: cdev: replace some spin_lock_irqsave by spin_lock_irq
-      firewire: cdev: shut down iso context before freeing the buffer
-      firewire: cdev: increment fw_cdev_version, update documentation
-      firewire: cdev: add ioctls for iso resource management, amendment
-      firewire: cdev: simplify a schedule_delayed_work wrapper
-      firewire: core: clean up includes
-      firewire: core: move some functions
-      firewire: core: remove condition which is always false
-      firewire: normalize a variable name
-      firewire: core: normalize a function argument name
-      firewire: cdev: amendment to "add ioctl to query maximum transmission speed"
-      firewire: cdev: secure add_descriptor ioctl
-      firewire: cdev: fix race of ioctl_send_request with bus reset
-      firewire: cdev: simplify FW_CDEV_IOC_SEND_REQUEST return value
-      firewire: cdev: add closure to async stream ioctl
-      firewire: core: drop unused call parameters of close_transaction
-      firewire: core: increase bus manager grace period
-      firewire: core: simplify broadcast channel allocation
-      firewire: core: optimize propagation of BROADCAST_CHANNEL
-      ieee1394: sbp2: follow up on "ieee1394: inherit ud vendor_id from node vendor_id"
-      ieee1394: raw1394: add sparse annotations to raw1394_compat_write
-      ieee1394: constify device ID tables
-      DVB: firedtv: fix printk format mismatch
 
-Tobias Klauser (1):
-      ieee1394: Storage class should be before const qualifier
-
- drivers/firewire/fw-card.c               |  149 +++--
- drivers/firewire/fw-cdev.c               | 1044 +++++++++++++++++++++---------
- drivers/firewire/fw-device.c             |  203 ++++---
- drivers/firewire/fw-device.h             |   23 +-
- drivers/firewire/fw-iso.c                |  227 ++++++-
- drivers/firewire/fw-ohci.c               |  260 ++++----
- drivers/firewire/fw-sbp2.c               |   57 +-
- drivers/firewire/fw-topology.c           |   29 +-
- drivers/firewire/fw-topology.h           |   19 +-
- drivers/firewire/fw-transaction.c        |  185 +++---
- drivers/firewire/fw-transaction.h        |  138 ++---
- drivers/ieee1394/csr.c                   |    8 +-
- drivers/ieee1394/dv1394.c                |    2 +-
- drivers/ieee1394/eth1394.c               |    4 +-
- drivers/ieee1394/highlevel.c             |    2 +-
- drivers/ieee1394/nodemgr.c               |    4 +-
- drivers/ieee1394/nodemgr.h               |    2 +-
- drivers/ieee1394/raw1394.c               |   14 +-
- drivers/ieee1394/sbp2.c                  |    9 +-
- drivers/ieee1394/video1394.c             |    2 +-
- drivers/media/dvb/firewire/firedtv-avc.c |   10 +-
- include/linux/firewire-cdev.h            |  218 ++++++-
- 22 files changed, 1684 insertions(+), 925 deletions(-)
-
-Thanks,
 -- 
 Stefan Richter
--=====-==--= --== ===--
+-=====-==--= --== ==-==
 http://arcgraph.de/sr/
 
 
