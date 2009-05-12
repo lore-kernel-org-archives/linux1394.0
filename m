@@ -1,78 +1,36 @@
-Message-ID: <4A0AB70B.7010300@alunos.isel.ipl.pt>
-Date: Wed, 13 May 2009 13:03:23 +0100
-From: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
+Date: Tue, 12 May 2009 09:43:51 -0700
+From: Greg KH <greg@kroah.com>
+Subject: Re: [PATCH] firewire: remove driver_data direct access of struct
+	device
+Message-ID: <20090512164351.GI16247@kroah.com>
+References: <4A088827.7000907@gmail.com> <4A08B9AD.3030208@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Get number of iso context
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+In-Reply-To: <4A08B9AD.3030208@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: krh@redhat.com, linux1394-devel@lists.sourceforge.net, Greg Kroah-Hartman <gregkh@suse.de>, Roel Kluin <roel.kluin@gmail.com>, lkml <linux-kernel@vger.kernel.org>
 
-Hi I'm trying to port the alsa-amtp (mlan - 
-http://mlanalsa.sourceforge.net/ )  driver to kernel 2.6.
-The driver model will be the same, to add firewire support  on alsa.
+On Tue, May 12, 2009 at 01:50:05AM +0200, Stefan Richter wrote:
+> Roel Kluin wrote:
+> > To avoid direct access to the driver_data pointer in struct device, the
+> > functions dev_get_drvdata() and dev_set_drvdata() should be used.
+> > 
+> > Signed-off-by: Roel Kluin <roel.kluin@gmail.com>
+> 
+> Greg has this already in his driver core tree.
+> 
+> BTW Greg, just in case, the patches
+> "firewire: remove driver_data direct access of struct device" and
+> "ieee1394: remove driver_data direct access of struct device"
+> which you posted on April 30 are
+> Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-I need to know the best/easiest way to get number of available channels 
-and bandwidth.
+Thanks, I've added your acks to the patches.
 
-Anyone has the contact of the guy is working on this project ?  Google 
-Summer Code: IEC 68831-6 support for the new FireWire stack for The 
-Linux Foundation
-http://socghop.appspot.com/student_project/show/google/gsoc2009/linux_foundation/t124022664340, 
-I was thinking that maybe we could talk and try to help each other.
-
-Another thing I would suggest is to add the following code to librom to 
-detect mlan devices, just in case anyone need to use the library.
---------------------rom1394.h---------------------------
-....
-+
-typedef enum rom1394_node_types_enum {
-    ROM1394_NODE_TYPE_UNKNOWN,
-    ROM1394_NODE_TYPE_DC,
-    ROM1394_NODE_TYPE_AVC,
-    ROM1394_NODE_TYPE_SBP2,
-    ROM1394_NODE_TYPE_CPU,
-    ROM1394_NODE_TYPE_AMTP  //MLAN PROTOCOL
-} rom1394_node_types;
-+
-....
-
------------------rom1394_main.c-------------------------
-//Description: this change is to allow the Mlan Enabler to
-identify the device as mlan, and to use the proper driver.
-...
-+
-rom1394_node_types rom1394_get_node_type(rom1394_directory *dir)
-{
-  
-    if (dir->unit_spec_id == 0xA02D)
-    {
-        if (dir->unit_sw_version == 0x100)
-        {
-            return ROM1394_NODE_TYPE_DC;
-              }
-              else if(dir->unit_sw_version == 0x300) //ID protocol for 
-AMTP or 61883-6 (MLAN)
-              {
-                 return ROM1394_NODE_TYPE_AMTP;
-              }
-        else if (dir->unit_sw_version & 0x010000)
-        {
-            return ROM1394_NODE_TYPE_AVC;
-        }
-    }
-    else if (dir->unit_spec_id == 0x609E && dir->unit_sw_version == 0x10483)
-    {
-        return ROM1394_NODE_TYPE_SBP2;
-    }
-    return ROM1394_NODE_TYPE_UNKNOWN;
-}
-+
-....
-
-Alaney Kilson Dória
-
-
+greg k-h
 
 
 
