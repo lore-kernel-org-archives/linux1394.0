@@ -1,92 +1,117 @@
-Date: Wed, 13 May 2009 21:42:14 +0200 (CEST)
+Message-ID: <4A0AFADE.5000609@s5r6.in-berlin.de>
+Date: Wed, 13 May 2009 18:52:46 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: improve check for local node
-Message-ID: <tkrat.250cf8d21adf9e43@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Get number of iso context
+References: <4A0AB70B.7010300@alunos.isel.ipl.pt>
+In-Reply-To: <4A0AB70B.7010300@alunos.isel.ipl.pt>
+Content-Type: text/plain; charset="ISO-8859-1"; format=flowed
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
+Cc: linux1394-devel@lists.sourceforge.net
 
-My recently added test for a device being local in fw-cdev.c got it
-slightly wrong:  Comparisons of node IDs are only valid if the
-generation is current, which I forgot to check.  Better would be a
-direct comparison of fw_node pointers but this only works in a current
-generation too.
+Alaney D=F3ria wrote:
+> Hi I'm trying to port the alsa-amtp (mlan -=20
+> http://mlanalsa.sourceforge.net/ )  driver to kernel 2.6.
 
-The best way is to cache the property of being local in an fw_device
-flag when the device is created.  This even makes the code more readable
-and, so I'm told, will be good to have for an RFC-2734 driver too.
+Interesting.  I didn't know that this driver exists.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/fw-cdev.c   |    6 +-----
- drivers/firewire/fw-device.c |    3 ++-
- drivers/firewire/fw-device.h |    1 +
- 3 files changed, 4 insertions(+), 6 deletions(-)
+> The driver model will be the same, to add firewire support  on alsa.
 
-Index: linux-2.6.30/drivers/firewire/fw-cdev.c
-===================================================================
---- linux-2.6.30.orig/drivers/firewire/fw-cdev.c
-+++ linux-2.6.30/drivers/firewire/fw-cdev.c
-@@ -739,15 +739,11 @@ static void release_descriptor(struct cl
- static int ioctl_add_descriptor(struct client *client, void *buffer)
- {
- 	struct fw_cdev_add_descriptor *request = buffer;
--	struct fw_card *card = client->device->card;
- 	struct descriptor_resource *r;
- 	int ret;
- 
- 	/* Access policy: Allow this ioctl only on local nodes' device files. */
--	spin_lock_irq(&card->lock);
--	ret = client->device->node_id != card->local_node->node_id;
--	spin_unlock_irq(&card->lock);
--	if (ret)
-+	if (!client->device->is_local)
- 		return -ENOSYS;
- 
- 	if (request->length > 256)
-Index: linux-2.6.30/drivers/firewire/fw-device.c
-===================================================================
---- linux-2.6.30.orig/drivers/firewire/fw-device.c
-+++ linux-2.6.30/drivers/firewire/fw-device.c
-@@ -1042,6 +1042,7 @@ void fw_node_event(struct fw_card *card,
- 		device->node = fw_node_get(node);
- 		device->node_id = node->node_id;
- 		device->generation = card->generation;
-+		device->is_local = node == card->local_node;
- 		mutex_init(&device->client_list_mutex);
- 		INIT_LIST_HEAD(&device->client_list);
- 
-@@ -1075,7 +1076,7 @@ void fw_node_event(struct fw_card *card,
- 			    FW_DEVICE_INITIALIZING) == FW_DEVICE_RUNNING) {
- 			PREPARE_DELAYED_WORK(&device->work, fw_device_refresh);
- 			schedule_delayed_work(&device->work,
--				node == card->local_node ? 0 : INITIAL_DELAY);
-+				device->is_local ? 0 : INITIAL_DELAY);
- 		}
- 		break;
- 
-Index: linux-2.6.30/drivers/firewire/fw-device.h
-===================================================================
---- linux-2.6.30.orig/drivers/firewire/fw-device.h
-+++ linux-2.6.30/drivers/firewire/fw-device.h
-@@ -80,6 +80,7 @@ struct fw_device {
- 	u32 *config_rom;
- 	size_t config_rom_length;
- 	int config_rom_retries;
-+	unsigned is_local:1;
- 	unsigned cmc:1;
- 	unsigned bc_implemented:2;
- 
+Well, Mircea already replied --- would be good if you two could work=20
+together.
 
--- 
+> I need to know the best/easiest way to get number of available channels=20
+> and bandwidth.
+
+Do you really mean channels and bandwidth of the bus, or rather DMA=20
+contexts like the subject suggests?
+
+Either way, what you actually need is a way to atomically allocated one=20
+or the other.  This is because other users of the bus or controller may=20
+allocate (and deallocate) them at any time.
+
+To atomically allocate a DMA context, simply use the isochronous context=20
+creation function of the 1394 kernel subsystems.
+
+To atomically allocate a channel or/and bandwidth, follow the procedure=20
+outlined in IEEE 1394.  (In version 2008 of the spec:  clauses 8.4.2.9=20
+and 8.4.3.)  However, the firewire-core driver has a super-simple API=20
+for this procedure, so you don't actually need to be concerned with the=20
+details.  The function is called fw_iso_resource_manage():
+http://git.kernel.org/?p=3Dlinux/kernel/git/torvalds/linux-2.6.git;a=3Dblob=
+;f=3Ddrivers/firewire/fw-iso.c;h=3D2baf1007253e66a972b357d37b62b1e245d26bcd=
+;hb=3DHEAD#l266
+
+To be exact, one detail of the channel/ bandwidth management protocol=20
+still needs to be observed by the caller:  the 1000ms grace period after=20
+last bus reset, per 1394 clause 8.4.2.9.  firewire-core currently=20
+provides (enforces) this only to userspace drivers but not to=20
+kernelspace drivers.  Perhaps we should add a variant of this feature to=20
+the in-kernel API too.
+
+[...]
+> Another thing I would suggest is to add the following code to librom to=20
+> detect mlan devices, just in case anyone need to use the library.
+
+Easiest would be if you post a patch (unified diff) and Cc: Dan Dennedy=20
+on the posting or send directly to Dan.
+
+> --------------------rom1394.h---------------------------
+> ....
+> +
+> typedef enum rom1394_node_types_enum {
+>     ROM1394_NODE_TYPE_UNKNOWN,
+>     ROM1394_NODE_TYPE_DC,
+>     ROM1394_NODE_TYPE_AVC,
+>     ROM1394_NODE_TYPE_SBP2,
+>     ROM1394_NODE_TYPE_CPU,
+>     ROM1394_NODE_TYPE_AMTP  //MLAN PROTOCOL
+> } rom1394_node_types;
+> +
+> ....
+>=20
+> -----------------rom1394_main.c-------------------------
+> //Description: this change is to allow the Mlan Enabler to
+> identify the device as mlan, and to use the proper driver.
+> ...
+> +
+> rom1394_node_types rom1394_get_node_type(rom1394_directory *dir)
+> {
+>=20=20=20
+>     if (dir->unit_spec_id =3D=3D 0xA02D)
+>     {
+>         if (dir->unit_sw_version =3D=3D 0x100)
+>         {
+>             return ROM1394_NODE_TYPE_DC;
+>               }
+>               else if(dir->unit_sw_version =3D=3D 0x300) //ID protocol fo=
+r=20
+> AMTP or 61883-6 (MLAN)
+>               {
+>                  return ROM1394_NODE_TYPE_AMTP;
+>               }
+>         else if (dir->unit_sw_version & 0x010000)
+>         {
+>             return ROM1394_NODE_TYPE_AVC;
+>         }
+>     }
+>     else if (dir->unit_spec_id =3D=3D 0x609E && dir->unit_sw_version =3D=
+=3D 0x10483)
+>     {
+>         return ROM1394_NODE_TYPE_SBP2;
+>     }
+>     return ROM1394_NODE_TYPE_UNKNOWN;
+> }
+> +
+
+Is this correct?  So far I thought 61883-6 units had Unit_SW_Version=20
+0x010001 like any other AV/C units, and then whatever subunit types.
+--=20
 Stefan Richter
--=====-==--= -=-= -==-=
+-=3D=3D=3D=3D=3D-=3D-=3D=3D=3D -=3D-=3D -=3D=3D-=3D
 http://arcgraph.de/sr/
-
 
 
 
