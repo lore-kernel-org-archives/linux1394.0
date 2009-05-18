@@ -1,40 +1,83 @@
-Message-ID: <4A144057.4050501@s5r6.in-berlin.de>
-Date: Wed, 20 May 2009 19:39:35 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4A11CF18.9080808@alunos.isel.ipl.pt>
+Date: Mon, 18 May 2009 22:11:52 +0100
+From: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
 MIME-Version: 1.0
-Subject: Re: [RFC PATCH] firewire-ipv4
-References: <20090508220910.GA12374@redhat.com>
-In-Reply-To: <20090508220910.GA12374@redhat.com>
+Subject: Re: Get number of iso context
+References: <4A0BAFDF.5070802@alunos.isel.ipl.pt> <4A0ED065.80606@joow.be>
+In-Reply-To: <4A0ED065.80606@joow.be>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
+To: Pieter Palmers <pieterp@joow.be>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> +	netdev = alloc_netdev ( sizeof(*priv), "fw-ipv4-%d", ipv4_init_dev );
 
-A question about the most crucial aspect of the driver. :-)
 
-How do we best use the 16 bytes of netdev->name?  I would suggest 
-"firewire%d".  Or will there be a pressing need to distinguish these 
-interfaces from those of a hypothetical future IPv6-over-1394 driver? 
-(If such a driver will require separate interfaces at all.)
+Pieter Palmers wrote:
+> Alaney Dória wrote:
+>> Is this correct?  So far I thought 61883-6 units had Unit_SW_Version 
+>> 0x010001 like any other AV/C units, and then whatever subunit types.
+>>
+>> Unit_SW_Version 0x300 is to identify the device for the Open Generic 
+>> Transporter specification that it's important to manage mlan  
+>> devices. MLan devices are based on 61883-6 protocol for data 
+>> transfer, but the management it's different, the specification states 
+>> 0x300 as a requirement to identify the device as a mlan device for 
+>> the driver.
+>>
+>> Mircea, yes we can work together. I will not be at full time coding, 
+>> but we can work.
+>
+> IMHO it would be easier and more productive to implement mLAN support 
+> in FFADO than to duplicate the effort. We have already implemented 
+> quite a lot of the infrastructure (e.g. related to AV/C) to do this, 
+> so it's simply a matter of having the mLAN/OGT spec and having the 
+> appropriate test devices.
+>
+> You would get a working userspace IEC61883-6 / AMDTP streaming 
+> subsystem, and indeed kernel space streaming is being worked upon. It 
+> doesn't really make sense to limit any FireWire audio driver to mLAN 
+> as it is not really an active technology anymore.
+>
+> In general the idea for the FireWire<=>ALSA kernel driver is to 
+> combine it with a userspace application that will do all device 
+> discovery and configuration. The kernel module(s) would be limited to 
+> performing the actual data transport from and to ALSA. We'd also like 
+> to come up with a "driver framework" that can cope with more than only 
+> IEC61883-6 / AMDTP, as that's the reality these days.
+>
+>> What I need is to allocate on alsa driver the number of streams based 
+>> of number of isochronous channels.
+> In fact, you don't. What you need is the amount of audio streams that 
+> ALSA should provide. This is not necessarily connected to the number 
+> of ISO channels as two devices can be aggregated into one and 
+> therefore you should add the number of audio streams present in all 
+> relevant channels.
+>
+> A second note is that the number of ISO contexts is not relevant to 
+> the amount of iso channels nor audio channels. It is e.g. possible to 
+> use one context in multichannel receive mode to receive all ISO 
+> channels required.
+>
+> In any case I think it would be good if you could join the FFADO 
+> efforts for a kernel-space FireWire audio driver, as that's most 
+> likely going to  be the fastest route to results.
+>
+> Greets,
+>
+> Pieter Palmers
+> FFADO developer
+>
 
-We should make it very obvious to users which kind of plug is associated 
-with this network interface.  "fw" could mean other things.  People 
-could mistake it for some kind of personal firewall.
+Well, I totally understand you point, when I was intended to work with 
+this project, my idea was actually to do it for FFADO and I started to 
+search for some documentation for starting and it was difficult.
+Another motive that I started doing it to alsa is becauseI wanted to 
+port the alsa mlan project from Shaun and give the same capabilities 
+such, making the pc act as mlan device to other computer. Well I'm not 
+religious, what I want is to get this working.
 
-The by far biggest bug of eth1394 is that it names its interfaces eth%d. 
-Consequently, distributors blacklisted the driver because people where 
-confused, and networking configuration was seriously messed up when 
-hardware initialization order changed.  (Apparently distributors never 
-had the idea to get in touch with the driver maintainers to request a 
-better name template for eth1394's interfaces.)
--- 
-Stefan Richter
--=====-=-=== -=-= -==-=
-http://arcgraph.de/sr/
+
 
 
 
