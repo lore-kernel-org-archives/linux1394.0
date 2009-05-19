@@ -1,82 +1,37 @@
-Message-ID: <4A11CF18.9080808@alunos.isel.ipl.pt>
-Date: Mon, 18 May 2009 22:11:52 +0100
+Message-ID: <4A12C91C.1060005@alunos.isel.ipl.pt>
+Date: Tue, 19 May 2009 15:58:36 +0100
 From: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
 MIME-Version: 1.0
 Subject: Re: Get number of iso context
-References: <4A0BAFDF.5070802@alunos.isel.ipl.pt> <4A0ED065.80606@joow.be>
-In-Reply-To: <4A0ED065.80606@joow.be>
+References: <4A0BAFDF.5070802@alunos.isel.ipl.pt>
+	<4A0ED065.80606@joow.be>	<4A11CF18.9080808@alunos.isel.ipl.pt>
+	<4A11DDE7.7090708@joow.be> <4A128F62.3010704@alunos.isel.ipl.pt>
+	<4A12A3F1.1090307@s5r6.in-berlin.de>
+	<4A12A612.7060200@s5r6.in-berlin.de>
+In-Reply-To: <4A12A612.7060200@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 8bit
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, pieterp@joow.be
 
-
-
-Pieter Palmers wrote:
-> Alaney Dória wrote:
->> Is this correct?  So far I thought 61883-6 units had Unit_SW_Version 
->> 0x010001 like any other AV/C units, and then whatever subunit types.
->>
->> Unit_SW_Version 0x300 is to identify the device for the Open Generic 
->> Transporter specification that it's important to manage mlan  
->> devices. MLan devices are based on 61883-6 protocol for data 
->> transfer, but the management it's different, the specification states 
->> 0x300 as a requirement to identify the device as a mlan device for 
->> the driver.
->>
->> Mircea, yes we can work together. I will not be at full time coding, 
->> but we can work.
+Stefan Richter wrote:
+> Stefan Richter wrote:
+>> That would be the mid-term goal of the GSoC project --- exposing as 
+>> many FireWire audio devices as we can reasonably support as an ALSA 
+>> device, so that a lot of generic Linux/ Unix software can use them 
+>> like other sound devices.
 >
-> IMHO it would be easier and more productive to implement mLAN support 
-> in FFADO than to duplicate the effort. We have already implemented 
-> quite a lot of the infrastructure (e.g. related to AV/C) to do this, 
-> so it's simply a matter of having the mLAN/OGT spec and having the 
-> appropriate test devices.
->
-> You would get a working userspace IEC61883-6 / AMDTP streaming 
-> subsystem, and indeed kernel space streaming is being worked upon. It 
-> doesn't really make sense to limit any FireWire audio driver to mLAN 
-> as it is not really an active technology anymore.
->
-> In general the idea for the FireWire<=>ALSA kernel driver is to 
-> combine it with a userspace application that will do all device 
-> discovery and configuration. The kernel module(s) would be limited to 
-> performing the actual data transport from and to ALSA. We'd also like 
-> to come up with a "driver framework" that can cope with more than only 
-> IEC61883-6 / AMDTP, as that's the reality these days.
->
->> What I need is to allocate on alsa driver the number of streams based 
->> of number of isochronous channels.
-> In fact, you don't. What you need is the amount of audio streams that 
-> ALSA should provide. This is not necessarily connected to the number 
-> of ISO channels as two devices can be aggregated into one and 
-> therefore you should add the number of audio streams present in all 
-> relevant channels.
->
-> A second note is that the number of ISO contexts is not relevant to 
-> the amount of iso channels nor audio channels. It is e.g. possible to 
-> use one context in multichannel receive mode to receive all ISO 
-> channels required.
->
-> In any case I think it would be good if you could join the FFADO 
-> efforts for a kernel-space FireWire audio driver, as that's most 
-> likely going to  be the fastest route to results.
->
-> Greets,
->
-> Pieter Palmers
-> FFADO developer
->
-
-Well, I totally understand you point, when I was intended to work with 
-this project, my idea was actually to do it for FFADO and I started to 
-search for some documentation for starting and it was difficult.
-Another motive that I started doing it to alsa is becauseI wanted to 
-port the alsa mlan project from Shaun and give the same capabilities 
-such, making the pc act as mlan device to other computer. Well I'm not 
-religious, what I want is to get this working.
-
+> [...as a more than nice-to-have side effect.  The (other) big reason 
+> for the project would be to get reliable low-latency streaming I/O 
+> with less effort on the developers' side and the administrators'/ 
+> users' side.]
+Yes that's is the main idea, because the kernel space alsa driver would 
+be to develop is just the main procedure for register the device,  
+because the rest would  be based on user space library libraw1394 and 
+others from the new driver stack. Like I mentioned  before, I started 
+this as a port of a prior work made by Shaun Bangay. For the case of 
+mlan what would need is the OGT detect mlan  capable device and manage it.
 
 
 
