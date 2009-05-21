@@ -1,72 +1,52 @@
 MIME-Version: 1.0
-In-Reply-To: <4A1572A5.7070806@s5r6.in-berlin.de>
-References: <4A1572A5.7070806@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
+References: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
 From: Kay Sievers <kay.sievers@vrfy.org>
-Date: Thu, 21 May 2009 19:47:49 +0200
-Message-ID: <ac3eb2510905211047o79c9a316s89b58dae1e3117a8@mail.gmail.com>
-Subject: Re: unwise IEEE 1394 udev rules from Ubuntu merged into mainline udev
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Date: Thu, 21 May 2009 19:01:32 +0200
+Message-ID: <ac3eb2510905211001m77eda9e4gb73001d504fd5376@mail.gmail.com>
+Subject: Re: [PATCH udev] rules: set group ownership of new firewire driver 
+	device files
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
 
-On Thu, May 21, 2009 at 17:26, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+On Thu, May 21, 2009 at 17:18, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> The device capabilities are shown in child
+> devices of the actual devices which provide the character device files.
+> Hence the charcter device files already exist when the "add" events happen
+> from which we get the device type (the so-called unit architecture).
+> Therefore the 'PROGRAM=/bin/chgrp...' directive is used instead of a
+> simple 'GROUP=...' directive.
 
-> But wait, why actually fix the issue if you can instead provide a workaro=
-und
-> which (a) demonstrates that you don't actually know what you are doing, (=
-b)
-> doesn't actually fix the problem, (c) entirely destroys the ability to run
-> FireWire enabled software --- desktop/ consumer oriented software as well=
- as
-> professional software.
+> +SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", \
+>   ATTR{version}=="0x00010?", PROGRAM="/bin/chgrp video /dev/%P"
 
-It's common practice and nothing wrong in general when people try to
-disable/restrict stuff they "don't understand".
-If I remember correctly, you have been in the discussion, that finally
-lead to this decision. I think, it's _your_ part to lead them to the
-proper solution then, instead of finger-pointing distros and tell them
-later, they don't know what they do. :)
+Oh, this breaks all sorts of valid assumptions, like it would break
+rules plugging into the real device, get overwritten by a child
+device. And we rely on proper permissions applied when the event is
+send, and not an unpredictable amount of time later by a child device,
+and so on ...
 
-> PS:
-> Perhaps I should finally copy the physical DMA filtering from the new
-> drivers to the old drivers
+Does the fw driver know at the point it creates the device with the
+node, that there are childs to create? And such properties can not be
+made available at the device itself? Like for USB, where we have the
+raw "descriptor" attribute at the device, which allows us to see all
+possible interfaces and apply an user access control list to the node
+if a matching interface type is found.
 
-I don't think so.
+Or maybe delay all uevents until the childs are all created, and send
+the events only after that, so the child devices can be seen at the
+time the event is sent out. We do that for disks, where all partitions
+are fully created, before we send out the events: first for the disk,
+and then for all partitions.
 
-> but then I have endless other things to do,
-> things with actual practical importance. =C2=A0Like getting the new drive=
-rs fully
-> featured. =C2=A0However, I'm seeing an increase of trivial end user suppo=
-rt
-> questions coming onto myself and all the Linux 1394 libraries & applicati=
-ons
-> developers in the near future. --- One way or another, we need to get back
-> usable FireWire access defaults.
-
-I guess you should finally deprecate the old drivers, and comment-out
-the Kconfig entries in the kernel sources, so people/distros who want
-to use the old drivers would need to patch that in, to compile it.
-Otherwise nothing will ever change. Many people/distros don't know
-much about firewire, and will never switch-over, unless _you_ create
-an incentive for them.
-
-Firewire is not very commonly used, and having two completely
-different implementations in the same kernel sounds really
-inefficient, and it splits the pretty limited resources into two
-camps.
-
-Having a "stable" and a "new" stack, like they are called in the
-kernel config, and having a warning there, that only one of them
-should be used, does not really send a clear message either - and
-that's what people need. :)
-
-You are doing a really great job caring about both of the stacks and
-keep them running, which is very nice from a subsystem maintainer
-standpoint. But I think at a larger scale, i think, it just makes
-things worse than going through the one-time pain of finally
-switching-over, and fixing the remaining issues.
+We fixed almost all these know issues in other subsystems now and I
+would really like to see that solved properly, without chrgrp hacks
+like in the rules above. It would hit us back badly, when generic
+infrastructure which will expect proper event timing regarding device
+properties.
 
 Thanks,
 Kay
