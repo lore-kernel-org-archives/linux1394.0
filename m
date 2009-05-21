@@ -1,125 +1,90 @@
-Message-ID: <4A15A0D6.3000305@s5r6.in-berlin.de>
-Date: Thu, 21 May 2009 20:43:34 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: unwise IEEE 1394 udev rules from Ubuntu merged into mainline udev
-References: <4A1572A5.7070806@s5r6.in-berlin.de>
-	<ac3eb2510905211047o79c9a316s89b58dae1e3117a8@mail.gmail.com>
-In-Reply-To: <ac3eb2510905211047o79c9a316s89b58dae1e3117a8@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <4A159899.20506@s5r6.in-berlin.de>
+References: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
+	<ac3eb2510905211001m77eda9e4gb73001d504fd5376@mail.gmail.com> 
+	<4A159899.20506@s5r6.in-berlin.de>
+From: Kay Sievers <kay.sievers@vrfy.org>
+Date: Thu, 21 May 2009 20:35:43 +0200
+Message-ID: <ac3eb2510905211135k17310fc2r75130c98f56c6586@mail.gmail.com>
+Subject: Re: [PATCH udev] rules: set group ownership of new firewire driver 
+	device files
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kay Sievers <kay.sievers@vrfy.org>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
 
-Kay Sievers wrote:
-> On Thu, May 21, 2009 at 17:26, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> 
->> But wait, why actually fix the issue if you can instead provide a workaround
->> which (a) demonstrates that you don't actually know what you are doing, (b)
->> doesn't actually fix the problem, (c) entirely destroys the ability to run
->> FireWire enabled software --- desktop/ consumer oriented software as well as
->> professional software.
-> 
-> It's common practice and nothing wrong in general when people try to
-> disable/restrict stuff they "don't understand".
-> If I remember correctly, you have been in the discussion, that finally
-> lead to this decision. I think, it's _your_ part to lead them to the
-> proper solution then, instead of finger-pointing distros and tell them
-> later, they don't know what they do. :)
+On Thu, May 21, 2009 at 20:08, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
 
-Well, I do have accounts in some distro bugtrackers because I sometimes 
-look there for potential upstream bugs.  Other than that, I admit a 
-serious lack of interest in what distros do.  My comments in this 
-particular Ubuntu bug were also not driven by actual interest in what 
-the Ubuntu maintainers decide --- especially since Ubuntu has so far 
-been the only distribution which chose to block user access to /dev/raw1394.
+> With some effort, we could add some fw_device attributes which reflect
+> fw_unit properties. =C2=A0We would have to encode a little bit of higher-=
+level
+> knowledge into the fw_device handling part; but why not if it makes life =
+for
+> userland considerably simpler.
 
->> PS:
->> Perhaps I should finally copy the physical DMA filtering from the new
->> drivers to the old drivers
-> 
-> I don't think so.
-> 
->> but then I have endless other things to do,
->> things with actual practical importance.  Like getting the new drivers fully
->> featured.  However, I'm seeing an increase of trivial end user support
->> questions coming onto myself and all the Linux 1394 libraries & applications
->> developers in the near future. --- One way or another, we need to get back
->> usable FireWire access defaults.
-> 
-> I guess you should finally deprecate the old drivers, and comment-out
-> the Kconfig entries in the kernel sources, so people/distros who want
-> to use the old drivers would need to patch that in, to compile it.
-> Otherwise nothing will ever change. Many people/distros don't know
-> much about firewire, and will never switch-over, unless _you_ create
-> an incentive for them.
+Sounds ok to me, if we will end up with that solution.
 
-I would love to do that, but we need to accomplish two major things 
-before we can finally pull the plug on drivers/ieee1394:
+>> Or maybe delay all uevents until the childs are all created, and send
+>> the events only after that, so the child devices can be seen at the
+>> time the event is sent out.
 
-   1. Implement IP over 1394 for the new stack.  Somebody is working on
-      it; code has been seen on linux1394-devel now.
+> How would that be done? =C2=A0Like this?
+>
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0dev_set_uevent_suppress(parent, 1);
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0device_add(parent);
+>
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0for_each_unit(;;)
 
-   2. Get professional/ semiprofessional audio streaming via FFADO
-      going.  Right now there are show-stopping problems but we don't
-      even have a proper anamnesis yet.
+These unit events need to be suppressed too.
 
-To solve problem two, there are two fronts which can be attacked 
-independently:
-   -  Make control and streaming through libraw1394 + firewire-cdev
-      (at least as well) work like libraw1394 + raw1394 work now,
-   -  implement an ALSA interface which us used for streaming IO
-      instead of the generic firewire-cdev interface.
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0 =C2=A0 =C2=A0 =C2=A0 =C2=A0device_add(child);
+>
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0dev_set_uevent_suppress(parent, 0);
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0kobject_uevent(&parent->kobj, KOBJ_ADD);
 
-Somebody plans to work at the second front during summer.
+And send after the device event.
 
-Oh, perhaps there is also a 3rd item:
+> And then, how would an udev rule look like to match attributes in the
+> fw_device's subdirectories instead of direct attributes?
+>
+> SUBSYSTEM=3D=3D"firewire", \
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0ATTR{*/specifier_id}=3D=3D"0x00a02d", \
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0ATTR{*/version}=3D=3D"0x00010?", \
+> =C2=A0 =C2=A0 =C2=A0 =C2=A0GROUP=3D"video"
 
-   3. Provide an attractive alternative to those who find dv1394
-      still to fit their bill.  (That's a special purpose driver
-      with an oddball configuration interface, but it seems to be
-      still OK for NTSC at least.)
+This is always numeric, and the unit directory names are not
+predictable, right? Then we would need something like the "*/..."
+magic to udev.
 
-> Firewire is not very commonly used, and having two completely
-> different implementations in the same kernel sounds really
-> inefficient, and it splits the pretty limited resources into two
-> camps.
+>> We fixed almost all these know issues in other subsystems now and I
+>> would really like to see that solved properly, without chrgrp hacks
+>> like in the rules above. It would hit us back badly, when generic
+>> infrastructure which will expect proper event timing regarding device
+>> properties.
+>
+> Hmm, or maybe we should associate character device files with the fw_units
+> instead? =C2=A0Could break Fedora's userland though. =C2=A0Alas I don't k=
+now in detail
+> what Fedora does to set ACLs on /dev/fw*.
 
-Correct.
+Maybe it would be nice anyway, if some units-types can be excluded
+from access by normal users. Sometimes it would be nice to have
+something like this for USB, so we could grant access to the 3G modem
+of mobile phone, but not to the firmware update interface :)
 
-> Having a "stable" and a "new" stack, like they are called in the
-> kernel config, and having a warning there, that only one of them
-> should be used, does not really send a clear message either - and
-> that's what people need. :)
+> And it would remove the possibility to use the firewire-cdev ABI with nod=
+es
+> which do not have any unit directories, but this is a rather hypothetical
+> case since higher-level IEEE 1394 based protocols are all coupled with un=
+it
+> directories.
 
-Well, it's really hard to give a simple message which is understood 
-easily and true to everyone's need.
+Maybe you can just keep current node at the device for such cases? It
+would just not be used in the usual setup.
 
-I deliberately did not remove the "experimental" label from the new 
-drivers yet --- not because they crash all the time (they don't anymore) 
-or because they had lesser device compatibility (as far as I can tell, 
-they offer more stable device discovery than the old drivers, except 
-that two or three rare and old controllers don't work yet but do 
-partially work with the old drivers) --- but because there are some 
-features which are not yet available in the new stack, see above.
-
-Some crucial features for professional video acquisition have been added 
-in kernel 2.6.30 but userspace (libdc1394) is not yet up to date with 
-these .30 additions.
-
-> You are doing a really great job caring about both of the stacks and
-> keep them running, which is very nice from a subsystem maintainer
-> standpoint. But I think at a larger scale, i think, it just makes
-> things worse than going through the one-time pain of finally
-> switching-over, and fixing the remaining issues.
-
-Thanks.  And yes, in retrospect I wish I had ramped down my work with 
-ieee1394 quicker so that more time had been spent on firewire.
--- 
-Stefan Richter
--=====-=-=== -=-= -==-=
-http://arcgraph.de/sr/
+Thanks,
+Kay
 
 
 
