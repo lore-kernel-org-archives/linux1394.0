@@ -1,54 +1,42 @@
 MIME-Version: 1.0
-In-Reply-To: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
-References: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
+In-Reply-To: <4A1565B6.10907@s5r6.in-berlin.de>
+References: <tkrat.21c425cc195510c9@s5r6.in-berlin.de>
+	<20090521134856.GA3457@psychotron.englab.brq.redhat.com> 
+	<4A1565B6.10907@s5r6.in-berlin.de>
 From: Kay Sievers <kay.sievers@vrfy.org>
-Date: Thu, 21 May 2009 19:01:32 +0200
-Message-ID: <ac3eb2510905211001m77eda9e4gb73001d504fd5376@mail.gmail.com>
-Subject: Re: [PATCH udev] rules: set group ownership of new firewire driver 
-	device files
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 7bit
+Date: Thu, 21 May 2009 18:43:01 +0200
+Message-ID: <ac3eb2510905210943h109e6cc6o76e9978fe47a6eac@mail.gmail.com>
+Subject: Re: [PATCH] ieee1394: eth1394: use "firewire%d" instead of "eth%d" as
+	interface name
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org
+Cc: Jay Fenlason <fenlason@redhat.com>, Jiri Pirko <jpirko@redhat.com>, netdev@vger.kernel.org, linux-hotplug@vger.kernel.org, linux-kernel@vger.kernel.org, linux1394-devel@lists.sourceforge.net
 
-On Thu, May 21, 2009 at 17:18, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
-> The device capabilities are shown in child
-> devices of the actual devices which provide the character device files.
-> Hence the charcter device files already exist when the "add" events happen
-> from which we get the device type (the so-called unit architecture).
-> Therefore the 'PROGRAM=/bin/chgrp...' directive is used instead of a
-> simple 'GROUP=...' directive.
+On Thu, May 21, 2009 at 16:31, Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+> Usually I prefer brevity too. =C2=A0Alas, it may not be clear to many peo=
+ple what
+> "fw" is supposed to mean. =C2=A0People might associate it with, let's say,
+> "firewall" before "firewire" when they deal with networking. However, more
+>  opinions on this are welcome.
 
-> +SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", \
->   ATTR{version}=="0x00010?", PROGRAM="/bin/chgrp video /dev/%P"
+Yeah, common one is also "firmware". I think "firewire" is fine.
 
-Oh, this breaks all sorts of valid assumptions, like it would break
-rules plugging into the real device, get overwritten by a child
-device. And we rely on proper permissions applied when the event is
-send, and not an unpredictable amount of time later by a child device,
-and so on ...
+> As for practical length restrictions: =C2=A0The kernel's networking core =
+requires
+> that these names fit into 15 characters plus trailing \0. =C2=A0I don't h=
+ave an
+> idea whether there are userland components which have even tighter
+> restrictions.
+>
+> Does anybody know of potential trouble in networking tools if interface
+> names are 9 or 10 characters long?
 
-Does the fw driver know at the point it creates the device with the
-node, that there are childs to create? And such properties can not be
-made available at the device itself? Like for USB, where we have the
-raw "descriptor" attribute at the device, which allows us to see all
-possible interfaces and apply an user access control list to the node
-if a matching interface type is found.
+I don't think so, stuff at the tools level usually works flawlessly
+with "eth0_rename_ren" devices, when things went wrong with renaming
+the devices. :)
 
-Or maybe delay all uevents until the childs are all created, and send
-the events only after that, so the child devices can be seen at the
-time the event is sent out. We do that for disks, where all partitions
-are fully created, before we send out the events: first for the disk,
-and then for all partitions.
-
-We fixed almost all these know issues in other subsystems now and I
-would really like to see that solved properly, without chrgrp hacks
-like in the rules above. It would hit us back badly, when generic
-infrastructure which will expect proper event timing regarding device
-properties.
-
-Thanks,
 Kay
 
 
