@@ -1,72 +1,65 @@
-Date: Thu, 21 May 2009 17:18:31 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH udev] rules: set group ownership of new firewire driver device
-	files
-Message-ID: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
+Message-ID: <20090521143348.10029.qmail@stuge.se>
+Date: Thu, 21 May 2009 16:33:48 +0200
+From: Peter Stuge <peter@stuge.se>
+Subject: Re: [RFC PATCH] firewire-ipv4
+References: <20090508220910.GA12374@redhat.com>
+	<4A144057.4050501@s5r6.in-berlin.de>
+	<20090520181123.GB1117@redhat.com>
+	<4A14712B.9070608@s5r6.in-berlin.de>
+	<20090520211943.28831.qmail@stuge.se>
+	<4A1484C1.9070400@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <4A1484C1.9070400@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-hotplug@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-The newer firewire-core driver exposes per-device character device files,
-called /dev/fw*, in contrast to the older raw1394, video1394, dv1394
-drivers which created one global /dev/raw1394 and per controller/ per
-format files.
+Hi!
 
-This allows to set ownership, permissions, or/ and access control lists
-for each device file based on device type markers obtained from sysfs.
-For example, access to the device file of a video camera could be allowed
-to users who belong to a "video" group, while files of other device types
-(storage devices, local node...) remain accessible only to root by default.
-This is what this change implements.
+Stefan Richter wrote:
+> RFC 2734 defines only transport of IPv4 datagrams over IEEE 1394.
 
-[Another approach has been implemented by Fedora's rules, an additional
-script, and presumably PolicyKit:  The script creates symlinks whose names
-reflect the device type, and then the current console owner is added to
-the ACLs of the device files based on name patterns of the symlinks.]
+Actually it defines more.
 
-There is a catch though:  The device capabilities are shown in child
-devices of the actual devices which provide the character device files.
-Hence the charcter device files already exist when the "add" events happen
-from which we get the device type (the so-called unit architecture).
-Therefore the 'PROGRAM=/bin/chgrp...' directive is used instead of a
-simple 'GROUP=...' directive.
+--8<-- RFC2734 4.2. Page 8
+The ether_type field SHALL indicate the nature of the datagram that
+follows, as specified by the following table.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- rules/rules.d/50-udev-default.rules |    8 +++++++-
- 1 files changed, 7 insertions(+), 1 deletions(-)
+                      ether_type   Datagram
+                    +-------------------------+
+                    |   0x0800   |   IPv4     |
+                    |   0x0806   |   1394 ARP |
+                    |   0x8861   |   MCAP     |
+                    +-------------------------+
 
-diff --git a/rules/rules.d/50-udev-default.rules b/rules/rules.d/50-udev-default.rules
-index 87c8977..9df0140 100644
---- a/rules/rules.d/50-udev-default.rules
-+++ b/rules/rules.d/50-udev-default.rules
-@@ -43,10 +43,16 @@ SUBSYSTEM=="drm",		GROUP="video"
- # DVB (video)
- SUBSYSTEM=="dvb", ENV{DVB_ADAPTER_NUM}=="?*", NAME="dvb/adapter$env{DVB_ADAPTER_NUM}/$env{DVB_DEVICE_TYPE}$env{DVB_DEVICE_NUM}", GROUP="video"
- 
--# Firewire
-+# Firewire, old driver stack
- KERNEL=="dv1394-[0-9]*",	NAME="dv1394/%n", GROUP="video"
- KERNEL=="video1394-[0-9]*",	NAME="video1394/%n", GROUP="video"
- 
-+# Firewire, new driver stack
-+# IIDC devices: industrial cameras and some webcams
-+SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x00010?", PROGRAM="/bin/chgrp video /dev/%P"
-+# AV/C devices: camcorders, set-top boxes, TV sets, various audio devices, and more
-+SUBSYSTEM=="firewire", ATTR{specifier_id}=="0x00a02d", ATTR{version}=="0x010001", PROGRAM="/bin/chgrp video /dev/%P"
-+
- # libusb device nodes
- SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", NAME="bus/usb/$env{BUSNUM}/$env{DEVNUM}", MODE="0664"
- 
--- 
-Stefan Richter
--=====-==--= -=-= =-=-=
-http://arcgraph.de/sr/
+NOTE: Other network protocols, identified by different values of
+ether_type, may use the encapsulation formats defined herein but such
+use is outside of the scope of this document.
+-->8--
 
+So while the end goal is to get IPv4 atop 1394, the process actually
+requires creating a transport somewhat similar to plain ethernet.
+
+--8<-- RFC3146 4. Page 1
+The ether_type value for IPv6 is 0x86dd.
+-->8--
+
+This means the interface is not exclusively ip or ipv4, and thus the
+name must remain neutral.
+
+
+> [BTW, it seems FreeBSD's IP-over-1394 interfaces are called fwip%d.]
+
+That seems unfortunate to me. It suggests that the interface doesn't
+understand ARP, which it must.
+
+
+I think the short and sweet fw%d form is very pretty. :)
+
+
+//Peter
 
 
 
