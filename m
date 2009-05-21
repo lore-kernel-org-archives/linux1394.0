@@ -1,107 +1,149 @@
-Date: Thu, 21 May 2009 15:23:26 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: sbp2: change default /dev/disk/by-id naming policy
-Message-ID: <tkrat.b5a0ee969f9ff187@s5r6.in-berlin.de>
+Message-ID: <4A151B12.9080605@joow.be>
+Date: Thu, 21 May 2009 11:12:50 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Subject: Re: Get number of iso context
+References: <4A0BAFDF.5070802@alunos.isel.ipl.pt>
+	<4A0ED065.80606@joow.be>	<4A11CF18.9080808@alunos.isel.ipl.pt>
+	<4A11DDE7.7090708@joow.be> <4A128F62.3010704@alunos.isel.ipl.pt>
+In-Reply-To: <4A128F62.3010704@alunos.isel.ipl.pt>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-hotplug@vger.kernel.org, linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Change the default value of the module parameter sbp2.long_ieee1394_id
-from N to Y.  This aligns user-visible behaviour of sbp2 to that of the
-newer firewire-sbp2 driver, notably how /dev/disk/by-id symlinks look.
+Alaney Dória wrote:
+> Pieter Palmers wrote:
+>> Alaney Dória wrote:
+>>>
+>>> Pieter Palmers wrote:
+>>>> Alaney Dória wrote:
+>>>>> Is this correct?  So far I thought 61883-6 units had 
+>>>>> Unit_SW_Version 0x010001 like any other AV/C units, and then 
+>>>>> whatever subunit types.
+>>>>>
+>>>>> Unit_SW_Version 0x300 is to identify the device for the Open 
+>>>>> Generic Transporter specification that it's important to manage 
+>>>>> mlan  devices. MLan devices are based on 61883-6 protocol for data 
+>>>>> transfer, but the management it's different, the specification 
+>>>>> states 0x300 as a requirement to identify the device as a mlan 
+>>>>> device for the driver.
+>>>>>
+>>>>> Mircea, yes we can work together. I will not be at full time 
+>>>>> coding, but we can work.
+>>>> IMHO it would be easier and more productive to implement mLAN 
+>>>> support in FFADO than to duplicate the effort. We have already 
+>>>> implemented quite a lot of the infrastructure (e.g. related to AV/C) 
+>>>> to do this, so it's simply a matter of having the mLAN/OGT spec and 
+>>>> having the appropriate test devices.
+>>>>
+>>>> You would get a working userspace IEC61883-6 / AMDTP streaming 
+>>>> subsystem, and indeed kernel space streaming is being worked upon. 
+>>>> It doesn't really make sense to limit any FireWire audio driver to 
+>>>> mLAN as it is not really an active technology anymore.
+>>>>
+>>>> In general the idea for the FireWire<=>ALSA kernel driver is to 
+>>>> combine it with a userspace application that will do all device 
+>>>> discovery and configuration. The kernel module(s) would be limited 
+>>>> to performing the actual data transport from and to ALSA. We'd also 
+>>>> like to come up with a "driver framework" that can cope with more 
+>>>> than only IEC61883-6 / AMDTP, as that's the reality these days.
+>>>>
+>>>>> What I need is to allocate on alsa driver the number of streams 
+>>>>> based of number of isochronous channels.
+>>>> In fact, you don't. What you need is the amount of audio streams 
+>>>> that ALSA should provide. This is not necessarily connected to the 
+>>>> number of ISO channels as two devices can be aggregated into one and 
+>>>> therefore you should add the number of audio streams present in all 
+>>>> relevant channels.
+>>>>
+>>>> A second note is that the number of ISO contexts is not relevant to 
+>>>> the amount of iso channels nor audio channels. It is e.g. possible 
+>>>> to use one context in multichannel receive mode to receive all ISO 
+>>>> channels required.
+>>>>
+>>>> In any case I think it would be good if you could join the FFADO 
+>>>> efforts for a kernel-space FireWire audio driver, as that's most 
+>>>> likely going to  be the fastest route to results.
+>>>>
+>>>> Greets,
+>>>>
+>>>> Pieter Palmers
+>>>> FFADO developer
+>>>>
+>>> Well, I totally understand you point, when I was intended to work 
+>>> with this project, my idea was actually to do it for FFADO and I 
+>>> started to search for some documentation for starting and it was 
+>>> difficult.
+>> We're always available to help you 
+>> (ffado-devel@lists.sourceforge.net). I think that if we point you to 
+>> the right pieces of code you can be up and running in no time.
+>>
+>>> Another motive that I started doing it to alsa is becauseI wanted to 
+>>> port the alsa mlan project from Shaun and give the same capabilities 
+>>> such, making the pc act as mlan device to other computer. Well I'm 
+>>> not religious, what I want is to get this working.
+>> If you want it to work ASAP IMHO your best chances are FFADO. But I 
+>> might be a bit biased.
+>>
+>> Greets,
+>>
+>> Pieter
+>>
+>>
+> Ok, let do this then. if you have any documentation that might help, or 
+> point me to some direction, I will take the code from svn. Another thing 
+> I forget to say, the actual windows driver for this device,  support the 
+> device as another sound card, this would allow to use the mixer table 
+> (yamaha n8/n12)  not only for professional use but also to games, and 
+> movies.
 
-Background:
+Alaney,
 
-With long_ieee1394_id=Y, the sbp2 driver will handle the sysfs attribute
-/sys/bus/scsi/devices/.../ieee1394_id just like the newer firewire-sbp2
-driver does:  It will create a slightly longer, fixed length ID with
-values which entirely depend on the SBP-2 target only.  The sysfs
-attribute is used by udev to maintain /dev/disk/by-id symlinks.
+I have reviewed the code you reference to again (I now remember that I 
+did that before), and it would surprise me if it would be able to act as 
+a full driver for an mLAN device.
 
-    Example symlinks with long_ieee1394_id=Y (new default):
-    /dev/disk/by-id/ieee1394-0001041010004beb:00042c:0000
-    /dev/disk/by-id/ieee1394-0001041010004beb:00042c:0000-part1
+More specifically no device control code seems to be present: there is 
+no code to configure the device's channel, samplerate, or to instruct it 
+to start streaming. It could be that I'm wrong though, if so please 
+correct me.
 
-With long_ieee1394_id=N --- which was the default until now --- the
-sysfs attribute will have the same form as in older kernels which had
-the drawback that one component in it was not entirely target-dependent
-but also specific to the implementation of ieee1394 core's nodemgr.
-Hence only the long_ieee1394_id=Y format is available in the newer
-alternative firewire-sbp2 driver.
+The mlan-alsa driver restricts itself to being a iec61883 streaming 
+driver that can be setup from userspace to tune in on the channels on 
+the wire. This is also one of the goals of the GSOC project, so it would 
+be a duplicated effort if you would port this driver.
 
-    Example symlinks with long_ieee1394_id=N (now a legacy option):
-    /dev/disk/by-id/ieee1394-0001041010004beb:0:0
-    /dev/disk/by-id/ieee1394-0001041010004beb:0:0-part1
+The functionality of this mlan-alsa driver exposes is already present in 
+libffado. The only thing required is a small layer of configuration 
+management that sets up the streaming engine to provide a specific 
+stream configuration.
 
-The second part of the ID (in the example: 0 with N and 00042c with Y)
-may not be persistent with N in case of complex SBP-2 targets which run
-other protocols besides SBP-2.  Therefore --- but even more so for best
-support of parallel installation of sbp2 and firewire-sbp2 as a gradual
-migration path to the new firewire driver stack --- switch the default
-to Y.
+Part of the functionality you refer to, i.e. the pc-to-pc transport, is 
+also being staged in libffado. Although not fully functionaly yet, you 
+can take a look at the code in libffado/src/bounce/ to get an idea.
 
-Necessary changes in userland:
+To get an idea on how FFADO works, I can refer you to the following LAC 
+paper:
+http://www.kgw.tu-berlin.de/~lac2007/papers/lac07_palmers.pdf
+http://www.kgw.tu-berlin.de/~lac2007/presentations/lac07_slides_palmers.pdf
 
-People who use /dev/disk/by-id/ieee1394* entries in their fstab have to
-replace them by the new names.  Alternatively, if they do not plan to
-migrate to firewire-sbp2 anytime soon, they can add
+Also, if you do 'scons doc' on the SVN trunk tree, you should get the 
+doxygen generated documentation. It's not fully complete, but there is 
+one section that will be of interest: "Adding support for new devices to 
+libffado" on the main page of the doxygen generated documents. It might 
+be a bit out of date but it does provide some overview on how things fit 
+together.
 
-    options sbp2 long_ieee1394_id=N
+Personally I think that it would be very nice if you could get the 
+pc-to-pc code in FFADO up and running. This would immediately provide 
+people with something usable, and it would automatically benefit from 
+the GSOC project to move the streaming to kernel space.
 
-to /etc/modprobe.conf or /etc/modprobe.d/whatever and keep using the old
-symlink names.
+Greets,
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/sbp2.c |   11 ++++++-----
- 1 file changed, 6 insertions(+), 5 deletions(-)
-
-Index: linux/drivers/ieee1394/sbp2.c
-===================================================================
---- linux.orig/drivers/ieee1394/sbp2.c
-+++ linux/drivers/ieee1394/sbp2.c
-@@ -211,26 +211,27 @@ MODULE_PARM_DESC(workarounds, "Work arou
- 
- /*
-  * This influences the format of the sysfs attribute
-  * /sys/bus/scsi/devices/.../ieee1394_id.
-  *
-- * The default format is like in older kernels:  %016Lx:%d:%d
-+ * The legacy format is like in older kernel versions:  %016Lx:%d:%d
-  * It contains the target's EUI-64, a number given to the logical unit by
-  * the ieee1394 driver's nodemgr (starting at 0), and the LUN.
-  *
-  * The long format is:  %016Lx:%06x:%04x
-  * It contains the target's EUI-64, the unit directory's directory_ID as per
-  * IEEE 1212 clause 7.7.19, and the LUN.  This format comes closest to the
-  * format of SBP(-3) target port and logical unit identifier as per SAM (SCSI
-  * Architecture Model) rev.2 to 4 annex A.  Therefore and because it is
-  * independent of the implementation of the ieee1394 nodemgr, the longer format
-- * is recommended for future use.
-+ * is recommended and the default since Linux 2.6.31.  It is also the only
-+ * format implemented in the newer firewire-sbp2 driver.
-  */
--static int sbp2_long_sysfs_ieee1394_id;
-+static int sbp2_long_sysfs_ieee1394_id = 1;
- module_param_named(long_ieee1394_id, sbp2_long_sysfs_ieee1394_id, bool, 0644);
--MODULE_PARM_DESC(long_ieee1394_id, "8+3+2 bytes format of ieee1394_id in sysfs "
--		 "(default = backwards-compatible = N, SAM-conforming = Y)");
-+MODULE_PARM_DESC(long_ieee1394_id, "format of ieee1394_id in sysfs (default = "
-+		 "SAM-conforming 8+3+2 bytes = Y, legacy 8+?+? = N)");
- 
- 
- #define SBP2_INFO(fmt, args...)	HPSB_INFO("sbp2: "fmt, ## args)
- #define SBP2_ERR(fmt, args...)	HPSB_ERR("sbp2: "fmt, ## args)
- 
-
--- 
-Stefan Richter
--=====-==--= -=-= =-=-=
-http://arcgraph.de/sr/
+Pieter
 
 
 
