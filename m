@@ -1,48 +1,33 @@
-From: Matthias Schwarzott <zzam@gentoo.org>
-Subject: Re: [PATCH] ieee1394: eth1394: use "firewire%d" instead of "eth%d" as
-	interface name
-Date: Mon, 25 May 2009 10:33:08 +0200
-References: <tkrat.21c425cc195510c9@s5r6.in-berlin.de>
-	<alpine.DEB.2.01.0905232309400.7424@bogon>
-	<tkrat.6c3758bf0544a790@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.6c3758bf0544a790@s5r6.in-berlin.de>
+Message-ID: <4A1938FF.7000107@s5r6.in-berlin.de>
+Date: Sun, 24 May 2009 14:09:35 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <200905251033.09272.zzam@gentoo.org>
-Content-Type: text/plain;
-  charset="iso-8859-1"
+Subject: Re: [PATCH 2/2] firewire: core: add sysfs attribute for easier udev
+	rules
+References: <tkrat.d86e749d664670a9@s5r6.in-berlin.de>
+	<ac3eb2510905211001m77eda9e4gb73001d504fd5376@mail.gmail.com>
+	<4A159899.20506@s5r6.in-berlin.de>
+	<4A165CED.8030601@s5r6.in-berlin.de>
+	<ac3eb2510905220423h23e7aca1u3bc7c204db551eb0@mail.gmail.com>
+	<tkrat.7b837daea0cfa5b2@s5r6.in-berlin.de>
+	<tkrat.acafb37c21e20784@s5r6.in-berlin.de>
+	<ac3eb2510905221735lc5de01j334618ddeb72a813@mail.gmail.com>
+In-Reply-To: <ac3eb2510905221735lc5de01j334618ddeb72a813@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-hotplug@vger.kernel.org
-Cc: Christian Kujau <lists@nerdbynature.de>, netdev@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Kay Sievers <kay.sievers@vrfy.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org, linux-kernel@vger.kernel.org
 
-On Sonntag, 24. Mai 2009, Stefan Richter wrote:
-> Christian Kujau wrote at LKML:
-> > If the patch will be accepted at all and it's not too late to ask: I'd
-> > vote for fw%d as well, "firefire" just looks too long, for me at least.
->
-> I think I'll leave the driver as it is.
-> As I just noticed, we would lose interface renaming by udev.
-> From udev/extras/rule_generator/75-persistent-net-generator.rules:
->
->   # device name whitelist
->   KERNEL!="eth*|ath*|wlan*[0-9]|msh*|ra*|sta*|ctc*|lcs*|hsi*",
-> GOTO="persistent_net_generator_end"
->
-> Besides, if we can we should avoid fw%d because this will clash with
-> udev rules which match KERNEL=="fw*", as in
-> udev/rules/redhat/40-redhat.rules.
+Kay Sievers wrote:
+> Looks great. Let me know when you are merging this, so we can put the
+> rules in the udev tree.
 
-I suggest a subsystem match here, or generally some
-SUBSYSTEM!="net", GOTO="end_of_file"
-around almost all rule files that should not match on network interfaces, as 
-users can rename them to almost all crazy names.
-
-@Kay: Perhaps it could simplify some rulesets to have a special jump target or 
-option to skip entiere rules files.
-
-Regards
-Matthias
+Yes, will do.  Thanks for the guidance.
+-- 
+Stefan Richter
+-=====-==--= -=-= =-===
+http://arcgraph.de/sr/
 
 
 
