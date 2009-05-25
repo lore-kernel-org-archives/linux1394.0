@@ -1,35 +1,53 @@
-Message-ID: <20090528041345.19710.qmail@stuge.se>
-Date: Thu, 28 May 2009 06:13:45 +0200
-From: Peter Stuge <peter@stuge.se>
-Subject: Re: firewire_ohci: Register access failure - please notify
-	linux1394-devel@lists.sf.net
-References: <DEF08414E46E2242AD5261EC4030D11612A22225DC@SINTEFEXMBX01.sintef.no>
 MIME-Version: 1.0
-In-Reply-To: <DEF08414E46E2242AD5261EC4030D11612A22225DC@SINTEFEXMBX01.sintef.no>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+In-Reply-To: <200905251033.09272.zzam@gentoo.org>
+References: <tkrat.21c425cc195510c9@s5r6.in-berlin.de>
+	<alpine.DEB.2.01.0905232309400.7424@bogon> 
+	<tkrat.6c3758bf0544a790@s5r6.in-berlin.de>
+	<200905251033.09272.zzam@gentoo.org>
+From: Kay Sievers <kay.sievers@vrfy.org>
+Date: Mon, 25 May 2009 12:57:54 +0200
+Message-ID: <ac3eb2510905250357qd72b0eel7cec2bd56f12f71@mail.gmail.com>
+Subject: Re: [PATCH] ieee1394: eth1394: use "firewire%d" instead of "eth%d" as
+	interface name
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Matthias Schwarzott <zzam@gentoo.org>
+Cc: Christian Kujau <lists@nerdbynature.de>, netdev@vger.kernel.org, linux-hotplug@vger.kernel.org, linux-kernel@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Torgrim Gjelsvik wrote:
-> May 27 02:09:07 localhost kernel: firewire_ohci 0000:01:04.0: PCI INT A -> GSI 16 (level, low) -> IRQ 16
+On Mon, May 25, 2009 at 10:33, Matthias Schwarzott <zzam@gentoo.org> wrote:
+> On Sonntag, 24. Mai 2009, Stefan Richter wrote:
+>> Christian Kujau wrote at LKML:
+>> > If the patch will be accepted at all and it's not too late to ask: I'd
+>> > vote for fw%d as well, "firefire" just looks too long, for me at least.
+>>
+>> I think I'll leave the driver as it is.
+>> As I just noticed, we would lose interface renaming by udev.
+>> From udev/extras/rule_generator/75-persistent-net-generator.rules:
+>>
+>> =C2=A0 # device name whitelist
+>> =C2=A0 KERNEL!=3D"eth*|ath*|wlan*[0-9]|msh*|ra*|sta*|ctc*|lcs*|hsi*",
+>> GOTO=3D"persistent_net_generator_end"
+>>
+>> Besides, if we can we should avoid fw%d because this will clash with
+>> udev rules which match KERNEL=3D=3D"fw*", as in
+>> udev/rules/redhat/40-redhat.rules.
+>
+> I suggest a subsystem match here, or generally some
+> SUBSYSTEM!=3D"net", GOTO=3D"end_of_file"
+> around almost all rule files that should not match on network interfaces,=
+ as
+> users can rename them to almost all crazy names.
+>
+> @Kay: Perhaps it could simplify some rulesets to have a special jump targ=
+et or
+> option to skip entiere rules files.
 
-Is this correct?
+Not sure, if Fedora is using this rule file, there seems a lot of old
+stuff in it. But the rule should be ignored for device without a
+device node, when SYMLINK is given in the rule.
 
-
-> There is every chance that there is a hardware or configuration error....
-> Can anyone share some light on what accesses are going wrong?
-> Could the trouble lie within shared interrupts?
-
-Maybe so. In that case, can you tell us more about the firmware, the
-interrupt routing and your carrier board design wrt. PCI interrupts?
-
-I am also involved in coreboot (open source BIOS replacement) and we
-see lots of problems whenever interrupts are not set up right.
-
-
-//Peter
+Kay
 
 
 
