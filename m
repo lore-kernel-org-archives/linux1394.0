@@ -1,35 +1,43 @@
-Message-ID: <494BAC87.2020501@s5r6.in-berlin.de>
-Date: Fri, 19 Dec 2008 15:15:35 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Torgrim Gjelsvik <Torgrim.Gjelsvik@sintef.no>
+Date: Wed, 27 May 2009 14:15:13 +0200
+Subject: firewire_ohci: Register access failure - please notify
+	linux1394-devel@lists.sf.net
+Message-ID: <DEF08414E46E2242AD5261EC4030D11612A22225DC@SINTEFEXMBX01.sintef.no>
+Content-Language: en-US
 MIME-Version: 1.0
-Subject: Re: Two applications steal their isoc packets from each other
-References: <494A5F34.7090300@mpifr-bonn.mpg.de>
-	<494AE2E3.6030602@s5r6.in-berlin.de>
-	<494B9356.2070000@mpifr-bonn.mpg.de>
-	<494BA9C7.6070806@s5r6.in-berlin.de>
-In-Reply-To: <494BA9C7.6070806@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sf.net>
-To: en <en@mpifr-bonn.mpg.de>
-Cc: linux1394-devel@lists.sf.net
+To: "'linux1394-devel@lists.sf.net'" <linux1394-devel@lists.sf.net>
 
-> en wrote:
->> Stefan Richter schrieb:
->>> The library and drivers let you create multiple iso receive contexts for
->>> the same channel, but then these contexts will behave randomly as the
->>> OHCI spec says.
->> 
->> That means it makes no sense to have multiple contexts for the
->> same channel.
+Hi,
 
-The OHCI spec does not even differentiate between active and inactive
-contexts sharing a channel.  As I read it, behaviour is undefined even
-if there are only inactive duplicate contexts.  Hence I suppose we
-should change ohci1394 and firewire-ohci to fail the creation of a new
-IR context for a channel for which another IR context already exists.
--- 
-Stefan Richter
--=====-==--- ==-- =--==
-http://arcgraph.de/sr/
+I am debugging an embedded hardware platform based on a Kontron COMexpress =
+module on a self-designed carrierboard, and have problems with a Texas Inst=
+ruments PCI OHCI firewirecontroller.
 
+On boot I get this sequence of events: (Fedora 10)
+May 27 02:09:07 localhost kernel: firewire_ohci 0000:01:04.0: PCI INT A -> =
+GSI 16 (level, low) -> IRQ 16
+May 27 02:09:07 localhost kernel: firewire_ohci: Register access failure - =
+please notify linux1394-devel@lists.sf.net
+May 27 02:09:07 localhost kernel: firewire_ohci: Register access failure - =
+please notify linux1394-devel@lists.sf.net
+May 27 02:09:07 localhost kernel: firewire_ohci: Added fw-ohci device 0000:=
+01:04.0, OHCI version 1.10
+May 27 02:09:07 localhost kernel: firewire_ohci: Register access failure - =
+please notify linux1394-devel@lists.sf.net
+
+There is every chance that there is a hardware or configuration error....
+Can anyone share some light on what accesses are going wrong?
+Could the trouble lie within shared interrupts?
+
+Best regards,
+Torgrim Gjelsvik
+
+
+SINTEF IKT
+O.S. Bragstads plass 2
+7465 Trondheim, Norway
+phone: +47 7359 1416, fax: +47 7359 1039 http://www.sintef.no/
+=20
