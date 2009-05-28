@@ -1,31 +1,35 @@
+Message-ID: <20090528041345.19710.qmail@stuge.se>
+Date: Thu, 28 May 2009 06:13:45 +0200
+From: Peter Stuge <peter@stuge.se>
+Subject: Re: firewire_ohci: Register access failure - please notify
+	linux1394-devel@lists.sf.net
+References: <DEF08414E46E2242AD5261EC4030D11612A22225DC@SINTEFEXMBX01.sintef.no>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <tkrat.bfa907356e3ed28c@s5r6.in-berlin.de>
-References: <tkrat.bfa907356e3ed28c@s5r6.in-berlin.de>
-Date: Wed, 27 May 2009 23:21:40 -0700
-Message-ID: <27dd34e60905272321x2b07419bu42eb60df607f19fa@mail.gmail.com>
-Subject: Re: [PATCH libraw1394] testlibraw: fix printing of local config ROM
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+In-Reply-To: <DEF08414E46E2242AD5261EC4030D11612A22225DC@SINTEFEXMBX01.sintef.no>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Sat, May 16, 2009 at 2:00 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Since "testlibraw: test all cards instead of only the first", the
-> actual ROM content wasn't printed anymore due to a mistake in a
-> printf format string.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Torgrim Gjelsvik wrote:
+> May 27 02:09:07 localhost kernel: firewire_ohci 0000:01:04.0: PCI INT A -> GSI 16 (level, low) -> IRQ 16
 
-applied to git
+Is this correct?
 
-Signed-off-by: Dan Dennedy <dan@dennedy.org>
 
--- 
-+-DRD-+
+> There is every chance that there is a hardware or configuration error....
+> Can anyone share some light on what accesses are going wrong?
+> Could the trouble lie within shared interrupts?
+
+Maybe so. In that case, can you tell us more about the firmware, the
+interrupt routing and your carrier board design wrt. PCI interrupts?
+
+I am also involved in coreboot (open source BIOS replacement) and we
+see lots of problems whenever interrupts are not set up right.
+
+
+//Peter
 
 
 
