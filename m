@@ -1,52 +1,77 @@
-Date: Sun, 14 Jun 2009 12:36:56 +0200
-From: Guus Sliepen <guus@sliepen.org>
-Subject: Re: [PATCH] firewire: core: use more outbound tlabels
-Message-ID: <20090614103656.GT6540@sliepen.org>
-References: <tkrat.e2bb42d0db655b15@s5r6.in-berlin.de>
+Date: Sun, 14 Jun 2009 11:47:44 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 3/3] firewire: net: adjust net_device ops
+In-Reply-To: <tkrat.a9aecda738c282b8@s5r6.in-berlin.de>
+Message-ID: <tkrat.acf40df919c20a75@s5r6.in-berlin.de>
+References: <tkrat.516bc3c9edeb0800@s5r6.in-berlin.de>
+	<tkrat.a9aecda738c282b8@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="niUlcCfh/sMBwTxc"
-Content-Disposition: inline
-In-Reply-To: <tkrat.e2bb42d0db655b15@s5r6.in-berlin.de>
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
---niUlcCfh/sMBwTxc
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+The .ndo_tx_timeout callback is currently without function; delete it.
+Give .watchdog_timeo a proper time value; lower it to 2 seconds.
 
-On Sun, Jun 14, 2009 at 11:44:24AM +0200, Stefan Richter wrote:
+Decrease the .tx_queue_len from 1000 (as in Ethernet card drivers) to 10
+because we have only 64 transaction labels available, and responders
+might have further limits of their AR req contexts.
 
-> This appears to be a typo.  Tlabel is a 6 bits wide datum; we should
-> wrap it after 63 rather than 31.
-[...]
-> -	card->current_tlabel =3D (card->current_tlabel + 1) & 0x1f;
-> +	card->current_tlabel =3D (card->current_tlabel + 1) & 0x3f;
->  	card->tlabel_mask |=3D (1 << tlabel);
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/net.c |   12 ++----------
+ 1 file changed, 2 insertions(+), 10 deletions(-)
 
-But tlabel_mask is an int, so it can only hold 32 bits. Shouldn't it be
-uint64_t then?
+Index: b/drivers/firewire/net.c
+===================================================================
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -1328,13 +1328,6 @@ static int fwnet_tx(struct sk_buff *skb,
+ 	return NETDEV_TX_OK;
+ }
+ 
+-static void fwnet_tx_timeout(struct net_device *net)
+-{
+-	fw_error("%s: timeout\n", net->name);
+-
+-	/* FIXME: What to do if we timeout? */
+-}
+-
+ static int fwnet_change_mtu(struct net_device *net, int new_mtu)
+ {
+ 	if (new_mtu < 68)
+@@ -1359,7 +1352,6 @@ static const struct net_device_ops fwnet
+ 	.ndo_open       = fwnet_open,
+ 	.ndo_stop	= fwnet_stop,
+ 	.ndo_start_xmit = fwnet_tx,
+-	.ndo_tx_timeout = fwnet_tx_timeout,
+ 	.ndo_change_mtu = fwnet_change_mtu,
+ };
+ 
+@@ -1367,13 +1359,13 @@ static void fwnet_init_dev(struct net_de
+ {
+ 	net->header_ops		= &fwnet_header_ops;
+ 	net->netdev_ops		= &fwnet_netdev_ops;
+-	net->watchdog_timeo	= 100000; /* ? FIXME */
++	net->watchdog_timeo	= 2 * HZ;
+ 	net->flags		= IFF_BROADCAST | IFF_MULTICAST;
+ 	net->features		= NETIF_F_HIGHDMA;
+ 	net->addr_len		= FWNET_ALEN;
+ 	net->hard_header_len	= FWNET_HLEN;
+ 	net->type		= ARPHRD_IEEE1394;
+-	net->tx_queue_len	= 1000; /* ? FIXME */
++	net->tx_queue_len	= 10;
+ 	SET_ETHTOOL_OPS(net, &fwnet_ethtool_ops);
+ }
+ 
 
---=20
-Met vriendelijke groet / with kind regards,
-      Guus Sliepen <guus@debian.org>
+-- 
+Stefan Richter
+-=====-==--= -==- -===-
+http://arcgraph.de/sr/
 
---niUlcCfh/sMBwTxc
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.9 (GNU/Linux)
-
-iEYEARECAAYFAko00sgACgkQAxLow12M2ntR7gCgkTBAoVo4UOVkp4k1rKK87W9q
-fWoAoJZOT0eNyvIteKLrhb4hice+PpOK
-=q4na
------END PGP SIGNATURE-----
-
---niUlcCfh/sMBwTxc--
 
 
 
