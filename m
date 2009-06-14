@@ -1,49 +1,58 @@
-Message-ID: <4A355E6A.6070302@s5r6.in-berlin.de>
-Date: Sun, 14 Jun 2009 22:32:42 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 14 Jun 2009 13:28:17 +0200
+From: Guus Sliepen <guus@sliepen.org>
+Subject: Re: [PATCH] firewire: core: use more outbound tlabels
+Message-ID: <20090614112817.GV6540@sliepen.org>
+References: <tkrat.e2bb42d0db655b15@s5r6.in-berlin.de>
+	<20090614103656.GT6540@sliepen.org>
 MIME-Version: 1.0
-Subject: Re: Current IPv4 over 1394 patches
-References: <tkrat.9bb1809b35e20197@s5r6.in-berlin.de>
-	<tkrat.f636497689539e14@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.f636497689539e14@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="kjzasy1UhXmRStS5"
+Content-Disposition: inline
+In-Reply-To: <20090614103656.GT6540@sliepen.org>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-I wrote:
-> In a test before that, I ran drivers with patches which I wrote
-> yesterday; I'm going to post them in a minute.  In this test, I
-> successfully copied a ~500 MB file from Mac/sshd to Linux/scp.  Then I
-> tried to copy the file again from Mac/scp to Linux/sshd, and Linux
-> locked up at a transfer progress of 6080 kB (panic in atomic context; no
-> panic message collected).
+--kjzasy1UhXmRStS5
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-Maybe OS X's FireWire MTU of 2030 has something to do with it, perhaps 
-combined with the fact that firewire-ohci's AR buffers consist of no 
-more than 2 pages at a time (i.e. 8192 bytes on x86).
+On Sun, Jun 14, 2009 at 12:36:56PM +0200, Guus Sliepen wrote:
 
-Linux--Linux tests with my latest variant of firewire-net vs. eth1394 
-went well though.  eth1394 has difficulties to keep up sometimes 
-("fw-host0: Waking dma ctx=0 ... processing is probably too slow", an 
-old issue) but at least scp can cope.  Speed was in the order of 
-magnitude of 15 MB/s on an S400 connection.  I saw similar speeds with 
-the OS X peer.
+> >  	card->tlabel_mask |=3D (1 << tlabel);
+>=20
+> But tlabel_mask is an int, so it can only hold 32 bits. Shouldn't it be
+> uint64_t then?
 
-Linux--Win XP works too, though very slow: between 2 and <4 MB/s over 
-S400 measured with WinSCP.  However, OS X--Win XP shows about the same 
-speed.
+Another subtle problem is that the constant 1 is of type int itself, the re=
+sult
+after the shift operator still has type int. To get correct behaviour, you
+should use a 64 bit constant:
 
-modprobe -r firewire-ohci crashes in fwnet_remove if attempted with 
-firewire-net inserted and the interface brought up earlier (or rather in 
-fwnet_remove -> fw_iso_context_stop, at least now that I recompiled with 
-debug info).  Or if that doesn't crash, a subsequent reloading of 
-firewire-ohci has been seen to crash in fwnet_probe.
--- 
-Stefan Richter
--=====-==--= -==- -===-
-http://arcgraph.de/sr/
+	card->tlabel_mask |=3D (1UL << tlabel);
+
+I see a lot of shift operations in the firewire code, there could be other
+places where similar problems occur.
+
+--=20
+Met vriendelijke groet / with kind regards,
+      Guus Sliepen <guus@debian.org>
+
+--kjzasy1UhXmRStS5
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.9 (GNU/Linux)
+
+iEYEARECAAYFAko03tEACgkQAxLow12M2nuVyQCfXRetAEGsNKeWrkWoqrAaJVD0
+oy4AnjYUWoBeGot2Gbe94+qrXIMR65lt
+=eJyX
+-----END PGP SIGNATURE-----
+
+--kjzasy1UhXmRStS5--
 
 
 
