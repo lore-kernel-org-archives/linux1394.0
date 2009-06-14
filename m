@@ -1,38 +1,31 @@
-Message-ID: <4A34D871.7030708@s5r6.in-berlin.de>
-Date: Sun, 14 Jun 2009 13:01:05 +0200
+Date: Sun, 14 Jun 2009 12:48:38 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: What's in linux1394-2.6.git?
+In-Reply-To: <tkrat.70eb865eb2fae29b@s5r6.in-berlin.de>
+Message-ID: <tkrat.92466f507d376cc5@s5r6.in-berlin.de>
+References: <tkrat.70eb865eb2fae29b@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: core: use more outbound tlabels
-References: <tkrat.e2bb42d0db655b15@s5r6.in-berlin.de>
-	<20090614103656.GT6540@sliepen.org>
-In-Reply-To: <20090614103656.GT6540@sliepen.org>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Guus Sliepen <guus@sliepen.org>
+To: linux-kernel@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-Guus Sliepen wrote:
-> On Sun, Jun 14, 2009 at 11:44:24AM +0200, Stefan Richter wrote:
+I wrote:
+> Batch 2: for-linus..for-next
+> ============================
 > 
->> This appears to be a typo.  Tlabel is a 6 bits wide datum; we should
->> wrap it after 63 rather than 31.
-> [...]
->> -	card->current_tlabel = (card->current_tlabel + 1) & 0x1f;
->> +	card->current_tlabel = (card->current_tlabel + 1) & 0x3f;
->>  	card->tlabel_mask |= (1 << tlabel);
-> 
-> But tlabel_mask is an int, so it can only hold 32 bits. Shouldn't it be
-> uint64_t then?
+> This contains Jay Fenlason's IPv4-over-1394 driver,
 
-Argh, you are right.  Thanks for checking.
-
-I totally missed that since I currently only run x86-64 after my x86-32 
-box died.  I will set up a 32 bit box again but this may take a while...
+A note to those who pulled linux1394-2.6.git's "net" branch in the last
+few days:  I deleted this branch, and for-next is not an ancestor of it
+requeued the IPv4 patches to after the latest firewire-core updates.
 -- 
 Stefan Richter
 -=====-==--= -==- -===-
 http://arcgraph.de/sr/
+
 
 
 
