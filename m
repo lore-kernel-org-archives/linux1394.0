@@ -1,120 +1,142 @@
-Date: Tue, 16 Jun 2009 20:43:55 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: net: fix card driver reloading
-Message-ID: <tkrat.5ecbefaec5454e16@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+From: Greg Kroah-Hartman <gregkh@suse.de>
+Subject: [PATCH 40/64] ieee1394: remove driver_data direct access of struct
+	device
+Date: Mon, 15 Jun 2009 22:46:29 -0700
+Message-Id: <1245131213-24168-40-git-send-email-gregkh@suse.de>
+In-Reply-To: <20090616051351.GA23627@kroah.com>
+References: <20090616051351.GA23627@kroah.com>
+Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
+Cc: Greg Kroah-Hartman <gregkh@suse.de>, linux1394-devel@lists.sourceforge.net, Ben Collins <ben.collins@ubuntu.com>
 
-Fix some problems from "firewire: net: allow for unordered unit
-discovery":
-  - fwnet_remove was missing a list_del, causing fwnet_probe to crash if
-    called after fwnet_remove, e.g. if firewire-ohci was unloaded and
-    reloaded.
-  - fwnet_probe should set its new_netdev flag only if it actually
-    allocated a net_device.
-  - Use dev_set_drvdata and dev_get_drvdata instead of deprecated direct
-    access to device.driver_data.
+In the near future, the driver core is going to not allow direct access
+to the driver_data pointer in struct device.  Instead, the functions
+dev_get_drvdata() and dev_set_drvdata() should be used.  These functions
+have been around since the beginning, so are backwards compatible with
+all older kernel versions.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
+Acked-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Ben Collins <ben.collins@ubuntu.com>
+Signed-off-by: Greg Kroah-Hartman <gregkh@suse.de>
 ---
- drivers/firewire/net.c |   18 ++++++++++--------
- 1 file changed, 10 insertions(+), 8 deletions(-)
+ drivers/ieee1394/eth1394.c |   16 +++++++---------
+ drivers/ieee1394/sbp2.c    |    8 ++++----
+ 2 files changed, 11 insertions(+), 13 deletions(-)
 
-Index: b/drivers/firewire/net.c
-===================================================================
---- a/drivers/firewire/net.c
-+++ b/drivers/firewire/net.c
-@@ -1390,7 +1390,8 @@ static int fwnet_add_peer(struct fwnet_d
- 	if (!peer)
- 		return -ENOMEM;
+diff --git a/drivers/ieee1394/eth1394.c b/drivers/ieee1394/eth1394.c
+index 4ca1035..f5c586c 100644
+--- a/drivers/ieee1394/eth1394.c
++++ b/drivers/ieee1394/eth1394.c
+@@ -361,7 +361,7 @@ static int eth1394_new_node(struct eth1394_host_info *hi,
+ 	node_info->pdg.sz = 0;
+ 	node_info->fifo = CSR1212_INVALID_ADDR_SPACE;
  
--	unit->device.driver_data = peer;
-+	dev_set_drvdata(&unit->device, peer);
-+
- 	peer->dev = dev;
- 	peer->guid = (u64)device->config_rom[3] << 32 | device->config_rom[4];
- 	peer->fifo = FWNET_NO_FIFO_ADDR;
-@@ -1417,27 +1418,26 @@ static int fwnet_probe(struct device *_d
- 	struct fw_device *device = fw_parent_device(unit);
- 	struct fw_card *card = device->card;
- 	struct net_device *net;
-+	bool allocated_netdev = false;
- 	struct fwnet_device *dev;
- 	unsigned max_mtu;
--	bool new_netdev;
- 	int ret;
+-	ud->device.driver_data = node_info;
++	dev_set_drvdata(&ud->device, node_info);
+ 	new_node->ud = ud;
  
- 	mutex_lock(&fwnet_device_mutex);
+ 	priv = netdev_priv(hi->dev);
+@@ -406,7 +406,7 @@ static int eth1394_remove(struct device *dev)
+ 	list_del(&old_node->list);
+ 	kfree(old_node);
  
- 	dev = fwnet_dev_find(card);
- 	if (dev) {
--		new_netdev = false;
- 		net = dev->netdev;
- 		goto have_dev;
+-	node_info = (struct eth1394_node_info*)ud->device.driver_data;
++	node_info = dev_get_drvdata(&ud->device);
+ 
+ 	spin_lock_irqsave(&node_info->pdg.lock, flags);
+ 	/* The partial datagram list should be empty, but we'll just
+@@ -416,7 +416,7 @@ static int eth1394_remove(struct device *dev)
+ 	spin_unlock_irqrestore(&node_info->pdg.lock, flags);
+ 
+ 	kfree(node_info);
+-	ud->device.driver_data = NULL;
++	dev_set_drvdata(&ud->device, NULL);
+ 	return 0;
+ }
+ 
+@@ -688,7 +688,7 @@ static void ether1394_host_reset(struct hpsb_host *host)
+ 	ether1394_reset_priv(dev, 0);
+ 
+ 	list_for_each_entry(node, &priv->ip_node_list, list) {
+-		node_info = node->ud->device.driver_data;
++		node_info = dev_get_drvdata(&node->ud->device);
+ 
+ 		spin_lock_irqsave(&node_info->pdg.lock, flags);
+ 
+@@ -872,8 +872,7 @@ static __be16 ether1394_parse_encap(struct sk_buff *skb, struct net_device *dev,
+ 		if (!node)
+ 			return cpu_to_be16(0);
+ 
+-		node_info =
+-		    (struct eth1394_node_info *)node->ud->device.driver_data;
++		node_info = dev_get_drvdata(&node->ud->device);
+ 
+ 		/* Update our speed/payload/fifo_offset table */
+ 		node_info->maxpayload =	maxpayload;
+@@ -1080,7 +1079,7 @@ static int ether1394_data_handler(struct net_device *dev, int srcid, int destid,
+ 		priv->ud_list[NODEID_TO_NODE(srcid)] = ud;
  	}
  
--	new_netdev = true;
- 	net = alloc_netdev(sizeof(*dev), "firewire%d", fwnet_init_dev);
- 	if (net == NULL) {
- 		ret = -ENOMEM;
- 		goto out;
- 	}
+-	node_info = (struct eth1394_node_info *)ud->device.driver_data;
++	node_info = dev_get_drvdata(&ud->device);
  
-+	allocated_netdev = true;
- 	SET_NETDEV_DEV(net, card->device);
- 	dev = netdev_priv(net);
+ 	/* First, did we receive a fragmented or unfragmented datagram? */
+ 	hdr->words.word1 = ntohs(hdr->words.word1);
+@@ -1617,8 +1616,7 @@ static int ether1394_tx(struct sk_buff *skb, struct net_device *dev)
+ 		if (!node)
+ 			goto fail;
  
-@@ -1479,12 +1479,12 @@ static int fwnet_probe(struct device *_d
- 		  net->name, (unsigned long long)card->guid);
-  have_dev:
- 	ret = fwnet_add_peer(dev, unit, device);
--	if (ret && new_netdev) {
-+	if (ret && allocated_netdev) {
- 		unregister_netdev(net);
- 		list_del(&dev->dev_link);
- 	}
-  out:
--	if (ret && new_netdev)
-+	if (ret && allocated_netdev)
- 		free_netdev(net);
+-		node_info =
+-		    (struct eth1394_node_info *)node->ud->device.driver_data;
++		node_info = dev_get_drvdata(&node->ud->device);
+ 		if (node_info->fifo == CSR1212_INVALID_ADDR_SPACE)
+ 			goto fail;
  
- 	mutex_unlock(&fwnet_device_mutex);
-@@ -1508,7 +1508,7 @@ static void fwnet_remove_peer(struct fwn
+diff --git a/drivers/ieee1394/sbp2.c b/drivers/ieee1394/sbp2.c
+index a51ab23..83b734a 100644
+--- a/drivers/ieee1394/sbp2.c
++++ b/drivers/ieee1394/sbp2.c
+@@ -718,7 +718,7 @@ static int sbp2_remove(struct device *dev)
+ 	struct scsi_device *sdev;
  
- static int fwnet_remove(struct device *_dev)
+ 	ud = container_of(dev, struct unit_directory, device);
+-	lu = ud->device.driver_data;
++	lu = dev_get_drvdata(&ud->device);
+ 	if (!lu)
+ 		return 0;
+ 
+@@ -746,7 +746,7 @@ static int sbp2_remove(struct device *dev)
+ 
+ static int sbp2_update(struct unit_directory *ud)
  {
--	struct fwnet_peer *peer = _dev->driver_data;
-+	struct fwnet_peer *peer = dev_get_drvdata(_dev);
- 	struct fwnet_device *dev = peer->dev;
- 	struct net_device *net;
- 	struct fwnet_packet_task *ptask, *pt_next;
-@@ -1544,6 +1544,8 @@ static int fwnet_remove(struct device *_
- 			dev_kfree_skb_any(ptask->skb);
- 			kmem_cache_free(fwnet_packet_task_cache, ptask);
- 		}
-+		list_del(&dev->dev_link);
-+
- 		free_netdev(net);
- 	}
+-	struct sbp2_lu *lu = ud->device.driver_data;
++	struct sbp2_lu *lu = dev_get_drvdata(&ud->device);
  
-@@ -1559,7 +1561,7 @@ static int fwnet_remove(struct device *_
- static void fwnet_update(struct fw_unit *unit)
- {
- 	struct fw_device *device = fw_parent_device(unit);
--	struct fwnet_peer *peer = unit->device.driver_data;
-+	struct fwnet_peer *peer = dev_get_drvdata(&unit->device);
- 	int generation;
+ 	if (sbp2_reconnect_device(lu) != 0) {
+ 		/*
+@@ -815,7 +815,7 @@ static struct sbp2_lu *sbp2_alloc_device(struct unit_directory *ud)
+ 	atomic_set(&lu->state, SBP2LU_STATE_RUNNING);
+ 	INIT_WORK(&lu->protocol_work, NULL);
  
- 	generation = device->generation;
-
+-	ud->device.driver_data = lu;
++	dev_set_drvdata(&ud->device, lu);
+ 
+ 	hi = hpsb_get_hostinfo(&sbp2_highlevel, ud->ne->host);
+ 	if (!hi) {
+@@ -1051,7 +1051,7 @@ static void sbp2_remove_device(struct sbp2_lu *lu)
+ 		hpsb_unregister_addrspace(&sbp2_highlevel, hi->host,
+ 					  lu->status_fifo_addr);
+ 
+-	lu->ud->device.driver_data = NULL;
++	dev_set_drvdata(&lu->ud->device, NULL);
+ 
+ 	module_put(hi->host->driver->owner);
+ no_hi:
 -- 
-Stefan Richter
--=====-==--= -==- =----
-http://arcgraph.de/sr/
+1.6.3.2
 
 
 
