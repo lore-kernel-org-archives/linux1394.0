@@ -1,52 +1,41 @@
-Message-ID: <4A4A668E.1070804@s5r6.in-berlin.de>
-Date: Tue, 30 Jun 2009 21:25:02 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Any patch for "kernel BUG
-	at	drivers/ieee1394/ieee1394_transactions.c:202!"?
-References: <4A34D635.5010500@gmail.com>	<27dd34e60906182317x44d9c20t53500249ae055802@mail.gmail.com>	<20090619104753.32478.qmail@stuge.se><27dd34e60906291944o35fef860y5cd853127ad62b5f@mail.gmail.com>	<4A4A437C.5070404@s5r6.in-berlin.de>
-	<001a01c9f9ab$59c16460$9c03b988@ampex.com>
-In-Reply-To: <001a01c9f9ab$59c16460$9c03b988@ampex.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Sender: ddennedy@gmail.com
+In-Reply-To: <27dd34e60906301030vf74517fn6c768e30cc06a988@mail.gmail.com>
+References: <4A34D635.5010500@gmail.com>
+	<27dd34e60906182317x44d9c20t53500249ae055802@mail.gmail.com>
+	<20090619104753.32478.qmail@stuge.se>
+	<27dd34e60906291944o35fef860y5cd853127ad62b5f@mail.gmail.com>
+	<4A4A437C.5070404@s5r6.in-berlin.de>
+	<27dd34e60906301030vf74517fn6c768e30cc06a988@mail.gmail.com>
+Date: Tue, 30 Jun 2009 12:10:17 -0700
+Message-ID: <27dd34e60906301210l15bf5ac0k23a299becb66c92b@mail.gmail.com>
+Subject: Re: [patch libraw1394-2] src/makefile.am expects FW_DIR to be set, 
+	but configure only sets it if given --with-fw-dir
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Li-Juen Hwang <lwen@ampex.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, Peter Stuge <peter@stuge.se>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Li-Juen Hwang wrote:
-> Hi,
-> 
->     I got a panic as the following when my application
->     sent 128K byte buffer via  raw1394_start_write().
+On Tue, Jun 30, 2009 at 10:30 AM, Dan Dennedy<dan@dennedy.org> wrote:
+> On Tue, Jun 30, 2009 at 9:55 AM, Stefan
+> Richter<stefanr@s5r6.in-berlin.de> wrote:
+>> Dan Dennedy wrote:
+>>>
+>>> v2.0.3 is released now.
+>>
+>> The tarball release lacks a ./configure script. =A0(Seen as a report in =
+the
+>> Gentoo bugzilla and on IRC.)
+>
+> Thanks, I used a new git archive technique and overlooked this. I'll
+> just use make dist again.
 
-The raw1394 kernel driver should check for valid request lengths, yet it 
-doesn't.  This is quiet a serious oversight in the driver.
+I released 2.0.4 now. Thank you for your patience.
 
->     The problem does not occur when i send 2k a time,
->     but i don't know if size is related to this problem.
->     Is this a known problem? Is there patch for it if known.
->     Thanks.
-> 
->     Li-Juen
-
-I don't remember any earlier report of this particular bug.  But I think 
-there has been some discussion before about what can validly be sent 
-through (lib)raw1394's asynchronous IO functions.
-
-...
-> kernel BUG at drivers/ieee1394/ieee1394_transactions.c:202!
-...
-
-This is a check whether a transaction label is attempted to be freed 
-which hasn't been allocated yet, or was already freed.  However, since 
-this check is being tripped by the hpsbpkt_thread in your case, which is 
-the regular packet completion path, the actual problem here is perhaps 
-not a free-unallocated or double-free, but a memory corruption of the 
-bitmap in which we track transaction label usage.
--- 
-Stefan Richter
--=====-==--= -==- ====-
-http://arcgraph.de/sr/
+--=20
++-DRD-+
 
 
 
