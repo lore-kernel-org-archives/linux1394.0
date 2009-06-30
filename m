@@ -1,37 +1,27 @@
+Message-ID: <4A4A437C.5070404@s5r6.in-berlin.de>
+Date: Tue, 30 Jun 2009 18:55:24 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <4A4A437C.5070404@s5r6.in-berlin.de>
-References: <4A34D635.5010500@gmail.com>
-	<27dd34e60906182317x44d9c20t53500249ae055802@mail.gmail.com>
-	<20090619104753.32478.qmail@stuge.se>
-	<27dd34e60906291944o35fef860y5cd853127ad62b5f@mail.gmail.com>
-	<4A4A437C.5070404@s5r6.in-berlin.de>
-Date: Tue, 30 Jun 2009 10:30:27 -0700
-Message-ID: <27dd34e60906301030vf74517fn6c768e30cc06a988@mail.gmail.com>
-Subject: Re: [patch libraw1394-2] src/makefile.am expects FW_DIR to be set, 
+Subject: Re: [patch libraw1394-2] src/makefile.am expects FW_DIR to be set,
 	but configure only sets it if given --with-fw-dir
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+References: <4A34D635.5010500@gmail.com>	<27dd34e60906182317x44d9c20t53500249ae055802@mail.gmail.com>	<20090619104753.32478.qmail@stuge.se>
+	<27dd34e60906291944o35fef860y5cd853127ad62b5f@mail.gmail.com>
+In-Reply-To: <27dd34e60906291944o35fef860y5cd853127ad62b5f@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Dan Dennedy <dan@dennedy.org>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Jun 30, 2009 at 9:55 AM, Stefan
-Richter<stefanr@s5r6.in-berlin.de> wrote:
-> Dan Dennedy wrote:
->>
->> v2.0.3 is released now.
->
-> The tarball release lacks a ./configure script. =A0(Seen as a report in t=
-he
-> Gentoo bugzilla and on IRC.)
+Dan Dennedy wrote:
+> v2.0.3 is released now.
 
-Thanks, I used a new git archive technique and overlooked this. I'll
-just use make dist again.
-
---=20
-+-DRD-+
+The tarball release lacks a ./configure script.  (Seen as a report in 
+the Gentoo bugzilla and on IRC.)
+-- 
+Stefan Richter
+-=====-==--= -==- ====-
+http://arcgraph.de/sr/
 
 
 
