@@ -1,28 +1,54 @@
-Message-ID: <4A68B626.3060800@s5r6.in-berlin.de>
-Date: Thu, 23 Jul 2009 21:12:38 +0200
+Message-ID: <4A675788.4050404@s5r6.in-berlin.de>
+Date: Wed, 22 Jul 2009 20:16:40 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] raw1394: Do not leak memory on failed trylock.
-References: <200907192140.40026.mb@bu3sch.de>
-In-Reply-To: <200907192140.40026.mb@bu3sch.de>
+Subject: Fwd: [Bug 13808] New: "dv-grab" firewire camera causes kernel crashes
+	in 64 bit kernels
+References: <bug-13808-4803@http.bugzilla.kernel.org/>
+In-Reply-To: <bug-13808-4803@http.bugzilla.kernel.org/>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Michael Buesch <mb@bu3sch.de>
-Cc: linux1394-devel@lists.sourceforge.net, ben.collins@ubuntu.com
+To: linux1394-devel@lists.sourceforge.net
 
-Michael Buesch wrote:
-> Do not leak the allocated memory in case the mutex_trylock() failed
-> to acquire the lock.
+For the list to know.
 
-Thanks, committed to linux1394-2.6.git.
+bugzilla-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=13808
+> 
+>            Summary: "dv-grab" firewire camera causes kernel crashes in 64
+>                     bit kernels
+>            Product: Drivers
+>            Version: 2.5
+>     Kernel Version: 2.6.29.5-191.fc11.x86_64 #1 SMP
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: NEW
+>           Severity: high
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: paul@cogito.org.uk
+>         Regression: No
+> 
+> 
+> I've had this problem a while, and the history is documented in Fedora bug
+> 471708.  When I try to download digital video from my DV camera using FireWire
+> I get dropped data.  Not long after I get kernel oops or my computer locks up
+> (its normally very stable).
+> 
+> I'm running Fedora 64 bit on a quad Core 2 machine.  However another machine
+> running 32 bit Ubuntu (dual P4) works fine.  Both machines are using the same
+> TSB43AB23 chip, so I suspect the problem is in the 64 bit compilation of the
+> driver for that chip.  Hence I'm posting the bug report here.
+> 
 
-This fix is not urgent though, since all raw1394 clients use libraw1394 
-and accesses to a libraw1394 handle need to be serialized.  This is 
-documented in libraw1394's API reference.
+I have asked the reporter for a kernel panic message at the bugzilla, 
+and whether he uses ohci1394 or firewire-ohci on the Ubuntu box.
 -- 
 Stefan Richter
--=====-==--= -=== =-===
+-=====-==--= -=== =-==-
 http://arcgraph.de/sr/
 
 
