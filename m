@@ -1,75 +1,163 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200908011205.n71C5x3s010668@mercury.physics.adelaide.edu.au>
-Subject: Re: nosy with PCILynx (not v2)
-Date: Sat, 1 Aug 2009 21:35:59 +0930 (CST)
-In-Reply-To: <mailman.736476.1249124739.17894.linux1394-devel@lists.sourceforge.net>
-	from "linux1394-devel-request@lists.sourceforge.net" at Aug 01,
-	2009 11:05:39 AM
+Date: Sat, 1 Aug 2009 13:04:06 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 2/3 update] firedtv: refine AVC debugging
+In-Reply-To: <tkrat.2933b45909e8fb83@s5r6.in-berlin.de>
+Message-ID: <tkrat.301e627fc650b780@s5r6.in-berlin.de>
+References: <2f15391f4f76f6a3126c0e8a9d61562c.squirrel@mail.kurelid.se>
+	<tkrat.54463abf6a774c27@s5r6.in-berlin.de>
+	<tkrat.2933b45909e8fb83@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jonathan Woithe <jwoithe@localhost>
+To: Henrik Kurelid <henke@kurelid.se>, Mauro Carvalho Chehab <mchehab@infradead.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-Hi Olivier
+From: Henrik Kurelid <henke@kurelid.se>
 
-> I have just bought an old PCILynx device for using with nosy. It's a
-> Solectron brand one with a chipset TSB12LV21APGF (so a TSB12LV21A I
-> think?), not a TSB12LV21B.  I got some issue with scanning. When I put
-> this card between a host computer (Windows OS) and my firewire camcorder,
-> I can grab a lot of traffic (Read/Write request/response).
+The current AVC debugging can clog the log down a lot since many
+applications tend to check the signal strength very often.  This patch
+enables users to select which AVC messages to log using a bitmask.  In
+addition, it also enables the possibility to debug application PMTs sent
+to the driver.  This will be usable since the CA support is still poorly
+tested for lots of CAMs and CA systems.
 
-Ok, that seems to be behaving as expected.  Furthermore, as far as nosy is
-concerned I'm not sure there's a whole lot of difference between the PCILynx
-and the PCILynx v2.  However, I haven't compared the datasheets in a whole
-lot of detail though and I could be missing something.
+Signed-off-by: Henrik Kurelid <henrik@kurelid.se>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+Update (Stefan R):
+Remove pre 2.6.22 compatibility #ifdefs, small whitespace changes.
 
-That said, the fact that you're seeing packets tends to suggest that things
-are working.
+ drivers/media/dvb/firewire/firedtv-avc.c |   79 ++++++++++++++++++++---
+ 1 file changed, 67 insertions(+), 12 deletions(-)
 
-> When I replace my cam with a firewire sound device, there are Read
-> resquests but no response. The traffic seems to be blocked and the Windows
-> driver doesn't detect the device.  I was wondering if this is due to the
-> chipset? Has anyone got success with one of these?
+Index: b/drivers/media/dvb/firewire/firedtv-avc.c
+===================================================================
+--- a/drivers/media/dvb/firewire/firedtv-avc.c
++++ b/drivers/media/dvb/firewire/firedtv-avc.c
+@@ -89,14 +89,31 @@ struct avc_response_frame {
+ 	u8 operand[509];
+ };
+ 
+-#define AVC_DEBUG_FCP_SUBACTIONS	1
+-#define AVC_DEBUG_FCP_PAYLOADS		2
++#define AVC_DEBUG_READ_DESCRIPTOR              0x0001
++#define AVC_DEBUG_DSIT                         0x0002
++#define AVC_DEBUG_DSD                          0x0004
++#define AVC_DEBUG_REGISTER_REMOTE_CONTROL      0x0008
++#define AVC_DEBUG_LNB_CONTROL                  0x0010
++#define AVC_DEBUG_TUNE_QPSK                    0x0020
++#define AVC_DEBUG_TUNE_QPSK2                   0x0040
++#define AVC_DEBUG_HOST2CA                      0x0080
++#define AVC_DEBUG_CA2HOST                      0x0100
++#define AVC_DEBUG_APPLICATION_PMT              0x4000
++#define AVC_DEBUG_FCP_PAYLOADS                 0x8000
+ 
+ static int avc_debug;
+ module_param_named(debug, avc_debug, int, 0644);
+-MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
+-	", FCP subactions = "	__stringify(AVC_DEBUG_FCP_SUBACTIONS)
+-	", FCP payloads = "	__stringify(AVC_DEBUG_FCP_PAYLOADS)
++MODULE_PARM_DESC(debug, "Verbose logging bitmask (none (default) = 0"
++	", FCP subaction(READ DESCRIPTOR) = "		__stringify(AVC_DEBUG_READ_DESCRIPTOR)
++	", FCP subaction(DSIT) = "			__stringify(AVC_DEBUG_DSIT)
++	", FCP subaction(REGISTER_REMOTE_CONTROL) = "	__stringify(AVC_DEBUG_REGISTER_REMOTE_CONTROL)
++	", FCP subaction(LNB CONTROL) = "		__stringify(AVC_DEBUG_LNB_CONTROL)
++	", FCP subaction(TUNE QPSK) = "			__stringify(AVC_DEBUG_TUNE_QPSK)
++	", FCP subaction(TUNE QPSK2) = "		__stringify(AVC_DEBUG_TUNE_QPSK2)
++	", FCP subaction(HOST2CA) = "			__stringify(AVC_DEBUG_HOST2CA)
++	", FCP subaction(CA2HOST) = "			__stringify(AVC_DEBUG_CA2HOST)
++	", Application sent PMT = "			__stringify(AVC_DEBUG_APPLICATION_PMT)
++	", FCP payloads(for selected subactions) = "	__stringify(AVC_DEBUG_FCP_PAYLOADS)
+ 	", or all = -1)");
+ 
+ static const char *debug_fcp_ctype(unsigned int ctype)
+@@ -142,26 +159,61 @@ static const char *debug_fcp_opcode(unsi
+ 	return "Vendor";
+ }
+ 
++static int debug_fcp_opcode_flag_set(unsigned int opcode,
++				     const u8 *data, int length)
++{
++	switch (opcode) {
++	case AVC_OPCODE_VENDOR:			break;
++	case AVC_OPCODE_READ_DESCRIPTOR:	return avc_debug & AVC_DEBUG_READ_DESCRIPTOR;
++	case AVC_OPCODE_DSIT:			return avc_debug & AVC_DEBUG_DSIT;
++	case AVC_OPCODE_DSD:			return avc_debug & AVC_DEBUG_DSD;
++	default:				return 1;
++	}
++
++	if (length < 7 ||
++	    data[3] != SFE_VENDOR_DE_COMPANYID_0 ||
++	    data[4] != SFE_VENDOR_DE_COMPANYID_1 ||
++	    data[5] != SFE_VENDOR_DE_COMPANYID_2)
++		return 1;
++
++	switch (data[6]) {
++	case SFE_VENDOR_OPCODE_REGISTER_REMOTE_CONTROL:	return avc_debug & AVC_DEBUG_REGISTER_REMOTE_CONTROL;
++	case SFE_VENDOR_OPCODE_LNB_CONTROL:		return avc_debug & AVC_DEBUG_LNB_CONTROL;
++	case SFE_VENDOR_OPCODE_TUNE_QPSK:		return avc_debug & AVC_DEBUG_TUNE_QPSK;
++	case SFE_VENDOR_OPCODE_TUNE_QPSK2:		return avc_debug & AVC_DEBUG_TUNE_QPSK2;
++	case SFE_VENDOR_OPCODE_HOST2CA:			return avc_debug & AVC_DEBUG_HOST2CA;
++	case SFE_VENDOR_OPCODE_CA2HOST:			return avc_debug & AVC_DEBUG_CA2HOST;
++	}
++	return 1;
++}
++
+ static void debug_fcp(const u8 *data, int length)
+ {
+ 	unsigned int subunit_type, subunit_id, op;
+ 	const char *prefix = data[0] > 7 ? "FCP <- " : "FCP -> ";
+ 
+-	if (avc_debug & AVC_DEBUG_FCP_SUBACTIONS) {
+-		subunit_type = data[1] >> 3;
+-		subunit_id = data[1] & 7;
+-		op = subunit_type == 0x1e || subunit_id == 5 ? ~0 : data[2];
++	subunit_type = data[1] >> 3;
++	subunit_id = data[1] & 7;
++	op = subunit_type == 0x1e || subunit_id == 5 ? ~0 : data[2];
++	if (debug_fcp_opcode_flag_set(op, data, length)) {
+ 		printk(KERN_INFO "%ssu=%x.%x l=%d: %-8s - %s\n",
+ 		       prefix, subunit_type, subunit_id, length,
+ 		       debug_fcp_ctype(data[0]),
+ 		       debug_fcp_opcode(op, data, length));
++		if (avc_debug & AVC_DEBUG_FCP_PAYLOADS)
++			print_hex_dump(KERN_INFO, prefix, DUMP_PREFIX_NONE,
++				       16, 1, data, length, false);
+ 	}
++}
+ 
+-	if (avc_debug & AVC_DEBUG_FCP_PAYLOADS)
+-		print_hex_dump(KERN_INFO, prefix, DUMP_PREFIX_NONE, 16, 1,
+-			       data, length, false);
++static void debug_pmt(char *msg, int length)
++{
++	printk(KERN_INFO "APP PMT -> l=%d\n", length);
++	print_hex_dump(KERN_INFO, "APP PMT -> ", DUMP_PREFIX_NONE,
++		       16, 1, msg, length, false);
+ }
+ 
++
+ static int __avc_write(struct firedtv *fdtv,
+ 		const struct avc_command_frame *c, struct avc_response_frame *r)
+ {
+@@ -983,6 +1035,9 @@ int avc_ca_pmt(struct firedtv *fdtv, cha
+ 	int es_info_length;
+ 	int crc32_csum;
+ 
++	if (unlikely(avc_debug & AVC_DEBUG_APPLICATION_PMT))
++		debug_pmt(msg, length);
++
+ 	memset(c, 0, sizeof(*c));
+ 
+ 	c->ctype   = AVC_CTYPE_CONTROL;
 
-To make any specific comments I'm going to need a bit more information.
+-- 
+Stefan Richter
+-=====-==--= =--- ----=
+http://arcgraph.de/sr/
 
- 1) Which firewire audio device are you using?
-
- 2) What kernel version are you running?
-
- 3) Which nosy version are you using?
-
- 4) How exactly have you got the firewire bus wired?
-
-In regard to 4, the most reliable topography to use is as follows:
-
-  Audio device ------- PCILynx ------- Other PC
-
-That is, you use two ports on the PCILynx card - one does to your audio
-device while the other goes to the other PC (from your email I *think* this
-is what you've done, but it pays to make sure).  I have personally used this
-setup with a few different firewire audio devices with great success in
-connection with my work on FFADO (www.ffado.org).  Admittedly this was with
-a "v2" PCILynx but I doubt there's anything about the original version which
-would stop this working.
-
-The fact that your PCILynx setup works with your camcorder suggests to me
-that the basic setup is ok.  I can't see any immediate reason why things
-would stop working when you have an audio device plugged in instead.  Maybe
-the device is expecting bus power and isn't getting it, or something else
-even more obscure.  Hopefully with the additional information requested we
-can work through the possibilities and get things working for you.
-
-Since this topic is a little off-topic for the ieee1394 list you might like
-to follow up with me privately on this.
-
-Regards
-  jonathan
-
-PS: depending on what audio device you have, the FFADO project may already
-support it.  Have you had a look at www.ffado.org?
 
 
 
