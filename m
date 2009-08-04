@@ -1,63 +1,65 @@
-Date: Tue, 4 Aug 2009 03:10:57 +0200 (CEST)
-From: Olivier Cloirec <olivier.cloirec@free.fr>
-Message-ID: <1698208281.3695001249348257273.JavaMail.root@zimbra1-e1.priv.proxad.net>
-In-Reply-To: <249527785.3694771249346784617.JavaMail.root@zimbra1-e1.priv.proxad.net>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200908040030.n740UcUR023626@mercury.physics.adelaide.edu.au>
 Subject: Re: nosy with PCILynx (not v2)
+Date: Tue, 4 Aug 2009 10:00:38 +0930 (CST)
+In-Reply-To: <1385779292.3688601249336411421.JavaMail.root@zimbra1-e1.priv.proxad.net>
+	from "Olivier Cloirec" at Aug 03, 2009 11:53:31 PM
 MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jonathan Woithe <jwoithe@localhost>
-Cc: =?utf-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Olivier Cloirec <olivier.cloirec@free.fr>
+Cc: =?utf-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Hi Jonathan,
+Hi Olivier
 
------ "Jonathan Woithe" <jwoithe@localhost> a =C3=A9crit :=20
-> Hi Olivier=20
->=20
-> > About the sound device, it really works good with the current cables an=
-d=20
-> > the following topography:=20
-> > OHCI PC1 -- OHCI PC2 -- Audio device=20
-> > where PC1 is running a windows OS with the drivers working as with a di=
-rect=20
-> > connection.=20
->=20
-> That's interesting but I'm not sure what the second OHCI card looks like =
-on=20
-> the bus though so I don't know how similar this would be to the bus=20
-> topography when the PCILynx card is in use. Kristian would know.
-I'd be also interested in knowing how the audio device sees the bus with OH=
-CI -- PCILynx (nosy module) -- Audio.
-I guess it's not totally transparent since OHCI card detects 2 nodes, is it?
-If the audio device detects more than one node and fails on getting infos (=
-e.g. ROM?) on one of them, perhaps it doesn't init right...
+> About the sound device, it really works good with the current cables and
+> the following topography:
+> OHCI PC1 -- OHCI PC2 -- Audio device
+> where PC1 is running a windows OS with the drivers working as with a direct
+> connection.
 
-> The interface in question isn't all that old though, is it? That of cours=
-e=20
-> doesn't rule out poorly written firmware.
-I have it since 3-4 years but I think it came in 2004.
+That's interesting but I'm not sure what the second OHCI card looks like on
+the bus though so I don't know how similar this would be to the bus
+topography when the PCILynx card is in use.  Kristian would know.
 
-> Ok, so the next test is probably to try the camcorder-PCILynx-OHCI=20
-> configuration and see if that works. If it doesn't then the fault would=20
-> appear to to be either the cables or the card (and obviously the cable=20
-> question will be eliminated with your soon-to-be-done tests). If however=
-=20
-> the camcorder does work (and the shorter cables don't have any effect) th=
-en=20
-> we'd probably have to fact the prospect that the audio device for some=20
-> reason can't cope with a PCILynx in the bus path. I've certainly never=20
-> heard of an audio device which suffered from this problem but there's alw=
-ays=20
-> a first.
-Actually, it is part of my first tests (I think I talked about it in my fir=
-st mail on the list):
-Camcorder -- PCILynx -- OHCI with the same cables and a adapter 6-->4. It w=
-orks well, Windows OS detects it and can works with it; Nosy can grab a lot=
- of traffic. That's why I wonder about the audio device.
+I should also add, further to my previous email, that if the camcorder -
+PCILynx - OHCI topography does not work then one would be tempted to
+conclude that the problem with the audio device is not the complex bus.
 
-Regards,
-Olivier
+The interface in question isn't all that old though, is it?  That of course
+doesn't rule out poorly written firmware.
+
+> PC2 is running a linux OS and I am even able to view isosynchronous
+> packets transmitted by audio device to PC1 (of course, async is working if
+> the device is well initiated).
+
+Agreed.
+
+> As far as I remember, I also test this audio device with a camcorder
+> simultaneously on the same OHCI PCMCIA card and it works great too
+> (perhaps some frames lost when I plug the audio device, due to a bus
+> reset).
+
+Ok, so the next test is probably to try the camcorder-PCILynx-OHCI
+configuration and see if that works.  If it doesn't then the fault would
+appear to to be either the cables or the card (and obviously the cable
+question will be eliminated with your soon-to-be-done tests).  If however
+the camcorder does work (and the shorter cables don't have any effect) then
+we'd probably have to fact the prospect that the audio device for some
+reason can't cope with a PCILynx in the bus path.  I've certainly never
+heard of an audio device which suffered from this problem but there's always
+a first.
+
+> So I will soon try with other cables and a PCILynx-2 if it can make things
+> better.
+
+Go with the cable test first.  If that doesn't improve thens the go with the
+above camcorder test - at least that could give you some confidence that the
+new card has a fighting chance of working.
+
+Regards
+  jonathan
 
 
 
