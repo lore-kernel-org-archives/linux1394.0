@@ -1,69 +1,87 @@
 From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200908040021.n740LxVV023596@mercury.physics.adelaide.edu.au>
+Message-Id: <200908040123.n741N6KE023781@mercury.physics.adelaide.edu.au>
 Subject: Re: nosy with PCILynx (not v2)
-Date: Tue, 4 Aug 2009 09:51:59 +0930 (CST)
-In-Reply-To: <59ad55d30908031435j49ca8ca8iff2796bb5f1f4c6a@mail.gmail.com>
-	from "=?UTF-8?Q?Kristian_H=C3=B8gsberg?=" at Aug 03,
-	2009 05:35:27 PM
+Date: Tue, 4 Aug 2009 10:53:06 +0930 (CST)
+In-Reply-To: <1698208281.3695001249348257273.JavaMail.root@zimbra1-e1.priv.proxad.net>
+	from "Olivier Cloirec" at Aug 04, 2009 03:10:57 AM
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>, Jonathan Woithe <jwoithe@localhost>
+To: Olivier Cloirec <olivier.cloirec@free.fr>
+Cc: =?utf-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
-Hi
+Hi Olivier
 
-> > From my experience something just doesn't seem right here. That's not the
-> > behaviour I would normally expect. I think it's well worth trying things
-> > with two short, identical cables as Stefan suggested. If that doesn't work
-> > I would start to ponder whether there was a hardware issue on the PCILynx
-> > card.
-> 
-> The pcilynx card should always look like a phy with no link layer
-> (that is, like a hub) to the other nodes on the bus, whether the
-> driver is loaded or not and whether nosy-dump runs or not.  That means
-> that it shouldn't affect any other nodes on the bus and the details of
-> how the nodes are connected shouldn't matter either.
+> > > About the sound device, it really works good with the current cables and 
+> > > the following topography: 
+> > > OHCI PC1 -- OHCI PC2 -- Audio device 
+> > > where PC1 is running a windows OS with the drivers working as with a direct 
+> > > connection. 
+> > 
+> > That's interesting but I'm not sure what the second OHCI card looks like on 
+> > the bus though so I don't know how similar this would be to the bus 
+> > topography when the PCILynx card is in use. Kristian would know.
+>
+> I'd be also interested in knowing how the audio device sees the bus with
+> OHCI -- PCILynx (nosy module) -- Audio.
 
-Yep, that's consistent with what I've seen.
+We know this - the PCILynx card looks like a firewire hub.  I'm just not
+completely sure whether the same can be said about an OHCI card when used in
+the middle of the bus.  Logic says that it should be, but logic has been
+known to be wrong before. :-)
 
-> Of course, that's the theory.  In practice there's a lot that can go
-> wrong.  Faulty cables are more common than you'd think.
+> I guess it's not totally transparent since OHCI card detects 2 nodes, is
+> it?
 
-:-) Indeed.  I had a cable a few years ago which appeared at first glance to
-work, but if you drilled down into the dmesg output you discovered it only
-allowed the bus to run at S200.  So one had the curious situation of devices
-being detected and *appearing* to work, but then having everything fall over
-once high-rate streaming was started.
+As Kristian said, the PCILynx card shows up as a hub, so the OHCI card will
+detect 2 nodes (a hub is a node).
 
-> In this case I have a hunch that the audio device isn't written to support
-> more than itself and a PC on the bus. ... One thing to try out is to put a
-> regular hub between the PC and the soundcard and see if that breaks it
-> too.
+> If the audio device detects more than one node and fails on getting infos
+> (e.g. ROM?) on one of them, perhaps it doesn't init right...
 
-That's a good suggestion.  The above test would certainly prove the point,
-but unfortunately firewire hubs aren't all that easy to come by.
+In theory the failure to read the configROM from one device on the bus
+shouldn't cause a failure.  However, if the firmware in the audio device is
+buggy in regard to the firewire portion then perhaps it would give trouble.
 
-> Or it could be the windows software to discover the device gets confused.
+> > The interface in question isn't all that old though, is it? That of course 
+> > doesn't rule out poorly written firmware.
+> I have it since 3-4 years but I think it came in 2004.
 
-It's not just the windoze software which fails to find the device - even
-simple bus probing under Linux through an OHCI card fails in the same way.
+That's relatively recent in the scheme of things - I'd be surprised if it
+couldn't cope with a more complex bus.  Stranger things have happened
+though.  Out of interest, is the device's firmware upgradeable?  If so, are
+you running the latest firmware?  If not, a firmware upgrade might be
+another thing to consider.
 
-> Or you could try connecting both your camcorder and the soundcard and see
-> if windows detects the soundcard in that case.
+> > Ok, so the next test is probably to try the camcorder-PCILynx-OHCI 
+> > configuration and see if that works. If it doesn't then the fault would 
+> > appear to to be either the cables or the card (and obviously the cable 
+> > question will be eliminated with your soon-to-be-done tests). If however 
+> > the camcorder does work (and the shorter cables don't have any effect) then 
+> > we'd probably have to fact the prospect that the audio device for some 
+> > reason can't cope with a PCILynx in the bus path. I've certainly never 
+> > heard of an audio device which suffered from this problem but there's always 
+> > a first.
+>
+> Actually, it is part of my first tests (I think I talked about it in my
+> first mail on the list):
 
-That's another good suggestion.  Actually, another idea would be to connect
-a camcorder to your OHCI box via the PCILynx card and see what happens. 
-That is, use the camcorder in place of the audio device.  If software can
-find the camcorder and drive it then Kristian's suggestion that audio device
-can't handle the complex bus would seem to be the situation.
+Oh ok, sorry, I missed that detail.
 
-> I've always only used pcilynx2 cards but I've not heard of problems
-> with pcilynx (however, I'm not sure I've ever heard from people using
-> nosy with a pcilynx card...).
+> Camcorder -- PCILynx -- OHCI with the same cables and a adapter 6-->4. It
+> works well, Windows OS detects it and can works with it; Nosy can grab a
+> lot of traffic. That's why I wonder about the audio device.
 
-PCI cards with the original PCILynx version are certainly rather rare.
+Hmm, this would appear to clear everything on the bus.  However, it would be
+worth at least trying the other cables since maybe the audio interface has
+lower tolerances than the camcorder.  If that doesn't change things then
+maybe there really is something funny with the audio device which is
+stopping it working through a bus hub (or at least one provided by a PCILynx
+card).  In this case you could try a PCILynx2-based but there's obviously no
+guarantee that it would work.
+
+It's certainly an interesting situation we have here, that's for sure.
 
 Regards
   jonathan
