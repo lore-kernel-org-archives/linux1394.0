@@ -1,62 +1,56 @@
 From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200908040030.n740UcUR023626@mercury.physics.adelaide.edu.au>
+Message-Id: <200908040008.n7408IF6023508@mercury.physics.adelaide.edu.au>
 Subject: Re: nosy with PCILynx (not v2)
-Date: Tue, 4 Aug 2009 10:00:38 +0930 (CST)
-In-Reply-To: <1385779292.3688601249336411421.JavaMail.root@zimbra1-e1.priv.proxad.net>
-	from "Olivier Cloirec" at Aug 03, 2009 11:53:31 PM
+Date: Tue, 4 Aug 2009 09:38:18 +0930 (CST)
+In-Reply-To: <1435390437.3614491249304729094.JavaMail.root@zimbra1-e1.priv.proxad.net>
+	from "Olivier Cloirec" at Aug 03, 2009 03:05:29 PM
 MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Olivier Cloirec <olivier.cloirec@free.fr>
-Cc: =?utf-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, Jonathan Woithe <jwoithe@localhost>
 
 Hi Olivier
 
-> About the sound device, it really works good with the current cables and
-> the following topography:
-> OHCI PC1 -- OHCI PC2 -- Audio device
-> where PC1 is running a windows OS with the drivers working as with a direct
-> connection.
+> > - things then change (for the worse) when nosy-dump is started. 
+>
+> Actually, it is the same when nosy-dump is started, but I am able to see
+> packets sent from OHCI card.
 
-That's interesting but I'm not sure what the second OHCI card looks like on
-the bus though so I don't know how similar this would be to the bus
-topography when the PCILynx card is in use.  Kristian would know.
+Oh, ok.
 
-I should also add, further to my previous email, that if the camcorder -
-PCILynx - OHCI topography does not work then one would be tempted to
-conclude that the problem with the audio device is not the complex bus.
+> > From my experience something just doesn't seem right here. That's not the 
+> > behaviour I would normally expect. I think it's well worth trying things 
+> > with two short, identical cables as Stefan suggested. If that doesn't work 
+> > I would start to ponder whether there was a hardware issue on the PCILynx 
+> > card.
+>
+> OK, I'll test with 2 short cables as soon as possible.
 
-The interface in question isn't all that old though, is it?  That of course
-doesn't rule out poorly written firmware.
+I think that would be worthwhile.
 
-> PC2 is running a linux OS and I am even able to view isosynchronous
-> packets transmitted by audio device to PC1 (of course, async is working if
-> the device is well initiated).
+> I'm also looking to buy IOI-1394TT card if it could make things better...
 
-Agreed.
+That's the card I use and I've had no problemw with it at all.  It is a
+PCILynx2-based card, but I don't really think your problem is due to the
+existing card being the first-generation PCILynx chip, as explained earlier/
 
-> As far as I remember, I also test this audio device with a camcorder
-> simultaneously on the same OHCI PCMCIA card and it works great too
-> (perhaps some frames lost when I plug the audio device, due to a bus
-> reset).
+> > Right. So it *could* be due to the total cable length when both cables are 
+> > between the OHCI and audio device. Similarly there could be some hardware 
+> > issue with the PCILynx card which is preventing proper two-way communication. 
+> > Maybe one of the ports on the PCILynx card is faulty.
+>
+> I don't know about the ports. I tried with each combination of 2 ports of 3.
 
-Ok, so the next test is probably to try the camcorder-PCILynx-OHCI
-configuration and see if that works.  If it doesn't then the fault would
-appear to to be either the cables or the card (and obviously the cable
-question will be eliminated with your soon-to-be-done tests).  If however
-the camcorder does work (and the shorter cables don't have any effect) then
-we'd probably have to fact the prospect that the audio device for some
-reason can't cope with a PCILynx in the bus path.  I've certainly never
-heard of an audio device which suffered from this problem but there's always
-a first.
+Hmm, ok, that would tend to suggest that any hardware fault is not due to a
+simple dry-joint on one of the ports (unless of course the sockets for
+multiple ports are suffering a similar problem).
 
-> So I will soon try with other cables and a PCILynx-2 if it can make things
-> better.
+> I keep you informed if I got another behaviour (cable or card change)
+> Thanks for your help
 
-Go with the cable test first.  If that doesn't improve thens the go with the
-above camcorder test - at least that could give you some confidence that the
-new card has a fighting chance of working.
+No problem - glad to have helped.
 
 Regards
   jonathan
