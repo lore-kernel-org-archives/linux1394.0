@@ -1,43 +1,85 @@
+Date: Wed, 5 Aug 2009 14:53:45 +0200
+Subject: Re: New Stack or Old Stack on PPC
+Message-ID: <20090805125345.GZ10404@ltw.loris.tv>
+References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <4A788798.5050507@s5r6.in-berlin.de>
-References: <20090804155426.GV10404@ltw.loris.tv>
-	<20090804163626.20105.qmail@stuge.se>
-	<4A788798.5050507@s5r6.in-berlin.de>
-Date: Wed, 5 Aug 2009 08:11:09 -0700
-Message-ID: <27dd34e60908050811o4c06972dnca816158a643f896@mail.gmail.com>
-Subject: Re: linux1394.org
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
+From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Peter Stuge <peter@stuge.se>, Ben Collins <ben.collins@ubuntu.com>
+To: "B.J. Buchalter" <bj@mhlabs.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Tue, Aug 4, 2009 at 12:10 PM, Stefan
-Richter<stefanr@s5r6.in-berlin.de> wrote:
-> $ md5sum lib{iec61883,raw1394}-*.tar.gz
-> 7f531c1599bfe8f385a2cb4e56e9d93b =A0libiec61883-1.0.0.tar.gz
-> 08f46840912ae2032499186228842a32 =A0libiec61883-1.1.0.tar.gz
-> 8af39fff74988073c3ad53fbab147da9 =A0libiec61883-1.2.0.tar.gz
+On Tue, Aug 04, 2009 at 05:38:50PM -0400, B.J. Buchalter wrote:
 
-All of the above are OK
+> Hi folks,
 
-> bd0b262d017631c171385db64b6e659d =A0libraw1394-1.1.0.tar.gz
+Hi!
 
-I have 594eba7a23370b54f2779ca20b9414f9 for 1.1.0. Just remove that for now.
+> I reported a bug on the list with a patch for libraw1394 w.r.t.  
+> firewire-core, but received no comment about it.
 
-> eea394f74afecd6a22f74110128c9fb6 =A0libraw1394-1.2.0.tar.gz
-> e6210ff05b7f4ec0401ad3d11f493e1a =A0libraw1394-1.2.1.tar.gz
-> c5d9ab62bd25dba96af010b3471e816a =A0libraw1394-1.3.0.tar.gz
-> f037629cc02509d4f24f6170bd656694 =A0libraw1394-2.0.0.tar.gz
-> 250313444b0ddfad6d82db237ee71c32 =A0libraw1394-2.0.3.tar.gz
-> 38d6dad9c90dcb776574af0ee93bda33 =A0libraw1394-2.0.4.tar.gz
+Huu? I just checked my archive, and I only see one other message from
+you ("Problem on bus topology change in 2.6.30/juju/libraw1394 on PPC"),
+but none with a patch.
 
-All of the above are OK, but  also have versions 2.0.1 and 2.0.2.
+I don't see a bug report, either.
 
---=20
-+-DRD-+
+Normally, if you post a bug report (to the kernel's bug tracker or
+probably even to this list, it's low traffic), s5s6 comes along and
+fixes it. ;)
+
+In case of libraw1394 patches, somebody, i.e. s5r6, would review it and
+forward it to Dan Dennedy who runs the libraw1394 repository.
+
+I did this some months ago, no problems back then.
+
+
+Perhaps your mail got lost on the way. If reposting doesn't help, feel
+free to send the patch to me directly. I can test it, forward it to the
+list and so on.
+
+> I have been trying to mount a 1394 HD on my dev board with the new  
+> stack, and the device fails to mount. If I load the old stack, the  
+> device mounts and I am able to use the filesystem.
+
+Cleary, the new stack should be able to mount the disk.
+
+> It is not clear to me if this is just a problem with the new stack's  
+> SBP2 in general, or if it is more specifically an endian problem  
+> (since I am running this on PPC and not intel).
+
+We'd need to find out.
+
+> I guess my question is -- where should I be putting my efforts -- into  
+> trying to work with the new stack (because it is the future), or using  
+> the old stack (because it basically works).
+
+Depends on your needs. If you just need it now, you'd obviously use the
+old stack. However, the new stack is the future and mounting a disk
+should be possible, also on PPC.
+
+So if you like to help sorting this out, we'd happily give it a whirl.
+
+> Are there any specific downsides to the new stack?
+
+   http://ieee1394.wiki.kernel.org/index.php/Juju_Migration#Compatibility_and_stability
+
+
+> Are bug reports appreciated and acted upon, or is FireWire sort of on  
+> hold here?
+
+No, absolutely not. Please post. ;)
+
+
+HTH
+
+-- 
+mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
+
+In A World Without Fences Who Needs Gates?
 
 
 
