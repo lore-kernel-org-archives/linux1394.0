@@ -1,51 +1,57 @@
-Message-Id: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-Mime-Version: 1.0 (Apple Message framework v935.3)
-Subject: New Stack or Old Stack on PPC
-Date: Tue, 4 Aug 2009 17:38:50 -0400
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
+Message-ID: <4A78E135.3030601@s5r6.in-berlin.de>
+Date: Wed, 05 Aug 2009 03:32:37 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: linux1394.org
+References: <20090804155426.GV10404@ltw.loris.tv>	
+	<20090804163626.20105.qmail@stuge.se>	
+	<4A788798.5050507@s5r6.in-berlin.de>
+	<27dd34e60908041457j5fea12b0odfa81222aa72aad2@mail.gmail.com>
+In-Reply-To: <27dd34e60908041457j5fea12b0odfa81222aa72aad2@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Peter Stuge <peter@stuge.se>, Ben Collins <ben.collins@ubuntu.com>
 
-Hi folks,
+Dan Dennedy wrote:
+> The Subversion repo is not that critical to me as the libraw1394 and
+> libiec61883 maintainer. I have a git repo of libraw1394 already on
+> dennedy.org. I can push libiec61883 to there as well (minus the svn
+> history for now :-( ), and then make sure the wiki has the git pull
+> info as well as gitweb links  And then, I can setup a push to
+> kernel.org as well. I am out of town for the next couple of days, but
+> I can do some things remotely. Other things can wait for my return.
+> 
+> Can the tarballs be attached to the wiki?
 
-I am trying to understand the best path forward for my development  
-with FireWire on linux.
+Uploads are disabled there; I could upload via ssh or ask the admins to 
+enable uploads.  However, I asked them now whether they would make a 
+space for us at their regular {http,ftp,git,gitweb} service like for 
+some other lowlevel userspace libraries; see 
+http://www.kernel.org/pub/linux/libs/ and the top of 
+http://git.kernel.org/.  If we want to make this a long-term solution, 
+we could also get you ssh access there.
 
-I understand that there are two driver stacks.
+For those who need a tarball right now, I temporarily copied them to 
+user.in-berlin.de/~s5r6/linux1394/lib/.  (See 
+http://ieee1394.wiki.kernel.org/index.php/Special:RecentChanges)
+Would be nice if somebody with another copy of the original tarballs 
+could confirm the md5sums, for the period until Dan is back home or 
+linux1394.org comes back.
 
-ieee1394 is older, and appears to be better tested, but it seems like  
-development on it is over
-firewire-core is newer, and does not appear to be as robust, but is  
-under active development
+> There is also still a
+> libraw1394 project at SourceForge to which I can upload the tarballs
+> for hosting downloads.
 
-I reported a bug on the list with a patch for libraw1394 w.r.t.  
-firewire-core, but received no comment about it.
-
-I have been trying to mount a 1394 HD on my dev board with the new  
-stack, and the device fails to mount. If I load the old stack, the  
-device mounts and I am able to use the filesystem.
-
-It is not clear to me if this is just a problem with the new stack's  
-SBP2 in general, or if it is more specifically an endian problem  
-(since I am running this on PPC and not intel).
-
-I guess my question is -- where should I be putting my efforts -- into  
-trying to work with the new stack (because it is the future), or using  
-the old stack (because it basically works).
-
-Are there any specific downsides to the new stack?
-
-Are bug reports appreciated and acted upon, or is FireWire sort of on  
-hold here?
-
-Any guidance on this by folks who know would be very much appreciated.
-
-Thanks in advance!!
-
-B.J. Buchalter
-
+Right, it even was already used for libiec61883 too.  BTW, sf.net lists 
+Ben and Andreas as libraw1394 project admins; do you as a non-admin 
+member(?) have privileges to add project members in case that you want 
+to get somebody in to join maintenance duties?
+-- 
+Stefan Richter
+-=====-==--= =--- --=-=
+http://arcgraph.de/sr/
 
 
 
