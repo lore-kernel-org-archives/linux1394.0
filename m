@@ -1,85 +1,77 @@
-Date: Wed, 5 Aug 2009 14:53:45 +0200
-Subject: Re: New Stack or Old Stack on PPC
-Message-ID: <20090805125345.GZ10404@ltw.loris.tv>
-References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
+Date: Wed, 5 Aug 2009 10:55:21 +0200 (CEST)
+From: Olivier Cloirec <olivier.cloirec@free.fr>
+Message-ID: <83591341.3872491249462521871.JavaMail.root@zimbra1-e1.priv.proxad.net>
+In-Reply-To: <627175874.3871761249462316162.JavaMail.root@zimbra1-e1.priv.proxad.net>
+Subject: Re: nosy with PCILynx (not v2)
 MIME-Version: 1.0
-In-Reply-To: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
-From: adi@drcomp.erfurt.thur.de (Adrian Knoth)
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_115482_476598893.1249462521869"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "B.J. Buchalter" <bj@mhlabs.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: =?utf-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel <linux1394-devel@lists.sourceforge.net>
 
-On Tue, Aug 04, 2009 at 05:38:50PM -0400, B.J. Buchalter wrote:
+------=_Part_115482_476598893.1249462521869
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-> Hi folks,
+Hi Kristian,=20
 
-Hi!
+----- "Kristian H=C3=B8gsberg" <krh@bitplanet.net> a =C3=A9crit :=20
+> On Tue, Aug 4, 2009 at 8:05 AM, Olivier Cloirec<olivier.cloirec@free.fr=
+> wrote:=20
+> > Here is the nosy output.=20
+>=20
+> Oh, hmm, there was something about the early pcilynx cards had to=20
+> generate their own self id. I see it's missing from the log below,=20
+> that would certainly confuse other nodes on the bus. I'm not sure=20
+> what the extent of this is, it could be that the self id the phy sends=20
+> out just isn't reflected back to the link layer and the application.=20
+> But if the driver needs to do something special to get the early=20
+> pcilynx cards to send a self id, that's a problem because the driver=20
+> doesn't do anything like that. If you can get your hands on a=20
+> pcilynx2 card, that would interesting to hear about.=20
+Ok, I saw it. So the "no ack" to read-requests belongs to PCILynx requests =
+if I well understand.=20
+This could be actually the issue center.=20
 
-> I reported a bug on the list with a patch for libraw1394 w.r.t.  
-> firewire-core, but received no comment about it.
+Currently, I'm testing anything like that:=20
+Audio device -- OHCI PC1 -- PCILynx -- OHCI PC2=20
+and see if something communicates with nosy between PC2 and audio device.=20
+The idea is that may be Audio device is more verbose when it's connected to=
+ OHCI...=20
 
-Huu? I just checked my archive, and I only see one other message from
-you ("Problem on bus topology change in 2.6.30/juju/libraw1394 on PPC"),
-but none with a patch.
+Regards,=20
+Olivier=20
 
-I don't see a bug report, either.
+------=_Part_115482_476598893.1249462521869
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 
-Normally, if you post a bug report (to the kernel's bug tracker or
-probably even to this list, it's low traffic), s5s6 comes along and
-fixes it. ;)
+<html><head><style type=3D'text/css'>p { margin: 0; }</style></head><body><=
+div style=3D'font-family: Times New Roman; font-size: 12pt; color: #000000'=
+>Hi Kristian,<br><br>----- "Kristian H=C3=B8gsberg" &lt;krh@bitplanet.net&gt; =
+a =C3=A9crit :
+<br>&gt; On Tue, Aug 4, 2009 at 8:05 AM, Olivier Cloirec&lt;olivier.cloirec=
+@free.fr&gt; wrote:<br>&gt; &gt; Here is the nosy output.<br>&gt; <br>&gt=
+; Oh, hmm, there was something about the early pcilynx cards had to<br>&gt;=
+ generate their own self id. &nbsp;I see it's missing from the log below,<b=
+r>&gt; that would certainly confuse other nodes on the bus. &nbsp;I'm not s=
+ure<br>&gt; what the extent of this is, it could be that the self id the ph=
+y sends<br>&gt; out just isn't reflected back to the link layer and the app=
+lication.<br>&gt; But if the driver needs to do something special to get th=
+e early<br>&gt; pcilynx cards to send a self id, that's a problem because t=
+he driver<br>&gt; doesn't do anything like that. &nbsp;If you can get your =
+hands on a<br>&gt; pcilynx2 card, that would interesting to hear about.<br>=
+Ok, I saw it. So the "no ack" to read-requests belongs to PCILynx requests =
+if I well understand.<br>This could be actually the issue center.<br><br>Cu=
+rrently, I'm testing anything like that:<br>Audio device -- OHCI PC1 -- PCI=
+Lynx -- OHCI PC2<br>and see if something communicates with nosy between PC2=
+ and audio device.<br>The idea is that may be Audio device is more verbose =
+when it's connected to OHCI...<br><br>Regards,<br>Olivier<br></div></body><=
+/html>=
 
-In case of libraw1394 patches, somebody, i.e. s5r6, would review it and
-forward it to Dan Dennedy who runs the libraw1394 repository.
-
-I did this some months ago, no problems back then.
-
-
-Perhaps your mail got lost on the way. If reposting doesn't help, feel
-free to send the patch to me directly. I can test it, forward it to the
-list and so on.
-
-> I have been trying to mount a 1394 HD on my dev board with the new  
-> stack, and the device fails to mount. If I load the old stack, the  
-> device mounts and I am able to use the filesystem.
-
-Cleary, the new stack should be able to mount the disk.
-
-> It is not clear to me if this is just a problem with the new stack's  
-> SBP2 in general, or if it is more specifically an endian problem  
-> (since I am running this on PPC and not intel).
-
-We'd need to find out.
-
-> I guess my question is -- where should I be putting my efforts -- into  
-> trying to work with the new stack (because it is the future), or using  
-> the old stack (because it basically works).
-
-Depends on your needs. If you just need it now, you'd obviously use the
-old stack. However, the new stack is the future and mounting a disk
-should be possible, also on PPC.
-
-So if you like to help sorting this out, we'd happily give it a whirl.
-
-> Are there any specific downsides to the new stack?
-
-   http://ieee1394.wiki.kernel.org/index.php/Juju_Migration#Compatibility_and_stability
-
-
-> Are bug reports appreciated and acted upon, or is FireWire sort of on  
-> hold here?
-
-No, absolutely not. Please post. ;)
-
-
-HTH
-
--- 
-mail: adi@thur.de  	http://adi.thur.de	PGP/GPG: key via keyserver
-
-In A World Without Fences Who Needs Gates?
+------=_Part_115482_476598893.1249462521869--
 
 
 
