@@ -1,132 +1,35 @@
-Message-Id: <C9125482-50F8-48A6-962A-25D49F64AC04@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <708B1845-B945-43E1-A6EF-A20373AA8B71@mhlabs.com>
-Mime-Version: 1.0 (Apple Message framework v935.3)
-Subject: SPB2 Issue (cont.) was :Re: New Stack or Old Stack on PPC
-Date: Sat, 8 Aug 2009 16:49:14 -0400
-References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
-	<20090805125345.GZ10404@ltw.loris.tv>
-	<4A79C87F.5060303@s5r6.in-berlin.de>
-	<708B1845-B945-43E1-A6EF-A20373AA8B71@mhlabs.com>
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
+Message-ID: <4A7CB515.9080802@s5r6.in-berlin.de>
+Date: Sat, 08 Aug 2009 01:13:25 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: Another broken OHCI 1.1 chip. Remove dual buffer code from
+	firewire-ohci?
+References: <4A7C34A6.3030306@s5r6.in-berlin.de>
+In-Reply-To: <4A7C34A6.3030306@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
+Stefan Richter wrote:
+> So, really, how many OHCI 1.1 chips with /working/ dual buffer 
+> implementation are there at all?
+> 
+> I have got:
+>   - TI TSB82AA2 -- seems to work in dual buffer IR mode,
+>   - TI TSB43AB22(A) -- the one with the bug related to descriptor
+>     addresses above 2 GB, but I haven't tested it yet myself
+>     without the quirk fix on a machine with high-mem allocations,
+>   - ALi M5271 -- can't test it yet because we need to fix
+>     http://bugzilla.kernel.org/show_bug.cgi?id=10935 first,
+>   - JMicron JMB381 -- seems to work in dual buffer IR mode.
 
-On Aug 5, 2009, at 5:18 PM, B.J. Buchalter wrote:
-> If you need any more information, or want me to check anything in
-> specific, please let me know -- I'd be happy to do it. I am compiling
-> the kernel for this machine, so I can add extra logging to sbp2 if
-> required.
-
-I updated to Linus's git tree: 2.6.31-rc5-00381-g7b2aa03-dirty
-
-I re-tested the SBP2 issue that I reported earlier in this thread, and  
-while it still does not work, the behavior is a little different:
-
-This is what I get in dmseg now:
-
-[   10.950196] firewire_ohci: Added fw-ohci device 0000:00:0f.0, OHCI  
-version 1.10
-[   11.454716] firewire_core: created device fw0: GUID  
-003095a2100000b0, S800
-[   11.468981] firewire_core: created device fw1: GUID  
-000759030000ffff, S400
-[   11.483972] firewire_core: created device fw2: GUID  
-0090a950000a03be, S400
-[   11.490988] firewire_core: phy config: card 0, new root=ffc2,  
-gap_count=7
-  ** modprobe firewire-sbp2 here **
-[  157.328380] scsi4 : SBP-2 IEEE-1394
-[  157.332122] firewire_sbp2: Workarounds for fw2.0: 0x2  
-(firmware_revision 0x000223, model_id 0x000000)
-[  157.546560] firewire_sbp2: fw2.0: logged in to LUN 0000 (0 retries)
-[  178.846054] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  188.850023] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  188.854818] scsi 4:0:0:0: Device offlined - not ready after error  
-recovery
-[  190.858028] firewire_sbp2: fw2.0: orb reply timed out, rcode=0x11
-[  251.210129] firewire_core: phy config: card 0, new root=ffc2,  
-gap_count=7
-[  256.217966] firewire_sbp2: fw2.0: orb reply timed out, rcode=0x11
-[  261.221958] firewire_sbp2: fw2.0: orb reply timed out, rcode=0x11
-[  266.425959] firewire_sbp2: fw2.0: orb reply timed out, rcode=0x11
-[  271.630009] firewire_sbp2: fw2.0: orb reply timed out, rcode=0x11
-[  271.834457] firewire_core: ERROR - corrupt request received -  
-8411f5de ffc26110 ffc00001
-[  271.842712] firewire_sbp2: fw2.0: logged in to LUN 0000 (4 retries)
-[  271.851194] firewire_core: ERROR - corrupt request received -  
-84119c3f ffc26110 ffc00001
-[  271.859655] scsi 4:0:0:0: Direct-Access-RBC WD       1600JB  
-External  2.23 PQ: 0 ANSI: 4
-[  271.874029] firewire_core: ERROR - corrupt request received -  
-84519cc5 ffc26110 ffc00001
-[  271.883182] sd 4:0:0:0: Attached scsi generic sg1 type 14
-[  301.881971] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  301.886862] firewire_core: ERROR - corrupt request received -  
-84519dca ffc26110 ffc00001
-[  332.030022] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  332.034914] firewire_core: ERROR - corrupt request received -  
-84515e31 ffc26110 ffc00001
-[  363.029896] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  373.033843] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  373.038639] sd 4:0:0:0: Device offlined - not ready after error  
-recovery
-[  373.045437] sd 4:0:0:0: rejecting I/O to offline device
-[  373.050736] sd 4:0:0:0: rejecting I/O to offline device
-[  373.056011] sd 4:0:0:0: [sdb] READ CAPACITY failed
-[  373.060819] sd 4:0:0:0: [sdb] Result: hostbyte=0x01 driverbyte=0x00
-[  373.067145] sd 4:0:0:0: [sdb] Sense not available.
-[  373.071983] sd 4:0:0:0: rejecting I/O to offline device
-[  373.077257] sd 4:0:0:0: [sdb] Write Protect is off
-[  373.082129] sd 4:0:0:0: [sdb] Mode Sense: 00 00 00 00
-[  373.082156] sd 4:0:0:0: rejecting I/O to offline device
-[  373.087422] sd 4:0:0:0: [sdb] Asking for cache data failed
-[  373.092926] sd 4:0:0:0: [sdb] Assuming drive cache: write through
-[  373.099413] sd 4:0:0:0: [sdb] Attached SCSI disk
-[  400.557586] sd 4:0:0:0: [sdb] Stopping disk
-[  431.029802] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  441.033774] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  441.038564] sd 4:0:0:0: Device offlined - not ready after error  
-recovery
-[  472.029847] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  472.034740] firewire_core: ERROR - corrupt request received -  
-8451c3af ffc26110 ffc00001
-[  503.029730] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  513.033704] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  513.038500] sd 4:0:0:0: Device offlined - not ready after error  
-recovery
-  ** physically disconnect drive here **
-[  518.178076] firewire_core: phy config: card 0, new root=ffc1,  
-gap_count=5
-[  544.029687] firewire_sbp2: fw2.0: sbp2_scsi_abort
-[  544.034473] sd 4:0:0:0: Device offlined - not ready after error  
-recovery
-[  544.041366] sd 4:0:0:0: [sdb] START_STOP FAILED
-[  544.045942] sd 4:0:0:0: [sdb] Result: hostbyte=0x02 driverbyte=0x00
-[  544.052482] firewire_sbp2: released fw2.0, target 4:0:0
-
-----
-
-This drive still works properly with the same hardware with the  
-ieee1394 stack loaded.
-
-BTW, in case it is important, the OHCI part in this system is:
-
-FireWire (IEEE 1394): Texas Instruments TSB82AA2 IEEE-1394b Link Layer  
-Controller (rev 01)
-
-Again, I am happy to add extra logging (with a little direction) to  
-see where it is going south...
-
-B.J. Buchalter
-Metric Halo
-http://www.mhlabs.com
-	
-
-
+   - VIA VT6307 in OHCI 1.1 mode which worked too until the
+     motherboard died (used with an x86-32 kernel)
+-- 
+Stefan Richter
+-=====-==--= =--- -=---
+http://arcgraph.de/sr/
 
 
 
