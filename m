@@ -1,39 +1,50 @@
-Message-ID: <4A803E28.1080407@s5r6.in-berlin.de>
-Date: Mon, 10 Aug 2009 17:35:04 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Exports in the JuJu stack
-References: <E3D30CC4-F39D-4193-AA3F-7DBFE6E19D51@mhlabs.com>
-	<59ad55d30908100818n5a3306a3ud698a4a6c5486b6a@mail.gmail.com>
-In-Reply-To: <59ad55d30908100818n5a3306a3ud698a4a6c5486b6a@mail.gmail.com>
-Content-Type: text/plain; charset="ISO-8859-1"
+Sender: hoegsberg@gmail.com
+In-Reply-To: <1249656488.3886.36.camel@localhost.localdomain>
+References: <4A7C34A6.3030306@s5r6.in-berlin.de>
+	<1249656488.3886.36.camel@localhost.localdomain>
+Date: Mon, 10 Aug 2009 11:32:14 -0400
+Message-ID: <59ad55d30908100832o235765et3442fdb152cffd85@mail.gmail.com>
+Subject: Re: Another broken OHCI 1.1 chip. Remove dual buffer code from 
+	firewire-ohci?
+From: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Kristian_H=F8gsberg?= <krh@bitplanet.net>
-Cc: linux1394-devel@lists.sourceforge.net
+To: dcm@acm.org
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Kristian H=F8gsberg wrote:
-> On Fri, Aug 7, 2009 at 2:00 AM, B.J. Buchalter<bj@mhlabs.com> wrote:
->> Hi Folks,
->>
->> It does not seem like the current (2.6.30) implementation of the
->> firewire-core exports any access to the isochronous infrastructure to
->> other kernel modules, nor does it provide an API for adding units to
->> the ConfigRom.
->=20
-> The fw_core_add_descriptor() and fw_core_remove_descriptor() functions
-> allows you to add immediate keys and unit directories to the root
-> directory of the config rom.  They are exported API and used by the
-> core stack and the cdev and net modules and have been part of the
-> stack API since the beginning.
+On Fri, Aug 7, 2009 at 10:48 AM, David Moore<dcm@mit.edu> wrote:
+> On Fri, 2009-08-07 at 16:05 +0200, Stefan Richter wrote:
+>> Anyhow. =C2=A0We should find out whether there are real performance bene=
+fits
+>> of dual buffer mode (when it works). =C2=A0Depending on the outcome, we
+>> should remove dual buffer IR from firewire-ohci.
+>
+> IIRC, the purpose of dual buffer was never performance improvements. =C2=
+=A0It
+> was helpful because it allowed you to strip header from payload without
+> needing to know the size of packets in advance.
 
-They were exported until 2.6.25 inclusive, unexported from 2.6.26(-rc)
-onwards because there was no modular user, and have been exported again
-in 2.6.31(-rc) because the IPv4 networking driver uses them now.  :-)
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D--=3D =3D--- -=3D-=3D-
-http://arcgraph.de/sr/
+But that allows a big performance improvement - assembling the
+streaming payload directly from DMA.  In many streaming cases the
+payload size is inherently unpredictable, for eample, you may be
+streaming from a devices not clocked from the ieee1394 bus and then
+there's no knowing when that device have to send an empty or smaller
+packet to adjust to the ieee1394 clock domain.  That doesn't happen
+for libdc1394, but the streaming protocols described by iec61883 work
+that way.  This means that you can't set up preprogrammed
+packet-per-buffer descriptors to split headers and payload, only
+dual-buffere works here.
+
+Except apparently it doesn't work.  And even when it works as
+described in the spec, it has a number of nasty special cases that
+makes it hard to work with.  So I wouldn't object to phase it out, but
+when it works it does let you do zero copying iso receive, which none
+of the other receive modes do.
+
+cheers,
+Kristian
 
 
 
