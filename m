@@ -1,9 +1,8 @@
-Message-Id: <682440EF-A071-4DAF-A180-876530A3BDAB@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <4A8076BE.6010800@s5r6.in-berlin.de>
-Mime-Version: 1.0 (Apple Message framework v935.3)
+Message-ID: <4A8076BE.6010800@s5r6.in-berlin.de>
+Date: Mon, 10 Aug 2009 21:36:30 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
 Subject: Re: SPB2 Issue (cont.) was :Re: New Stack or Old Stack on PPC
-Date: Mon, 10 Aug 2009 15:44:58 -0400
 References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
 	<20090805125345.GZ10404@ltw.loris.tv>
 	<4A79C87F.5060303@s5r6.in-berlin.de>
@@ -18,36 +17,31 @@ References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
 	<4A7FD01D.7080905@s5r6.in-berlin.de>
 	<4A7FD1A4.2030806@s5r6.in-berlin.de>
 	<763657E4-1AFD-467A-972E-83F8F035482F@mhlabs.com>
-	<4A8076BE.6010800@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
+In-Reply-To: <763657E4-1AFD-467A-972E-83F8F035482F@mhlabs.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: "B.J. Buchalter" <bj@mhlabs.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
+B.J. Buchalter wrote:
+> This is really, really odd. It sort of looks like a HW problem, but it 
+> also does point out a potential problem in the stack that if there is a 
+> HW error, there is no recovery.
 
-On Aug 10, 2009, at 3:36 PM, Stefan Richter wrote:
+Once garbage was received into the AR DMA buffer, the drivers will have 
+a really hard time to recover, that's a given.  The only realistic 
+chance is that a good packet comes along again eventually.
 
-> B.J. Buchalter wrote:
->> This is really, really odd. It sort of looks like a HW problem, but  
->> it also does point out a potential problem in the stack that if  
->> there is a HW error, there is no recovery.
->
-> Once garbage was received into the AR DMA buffer, the drivers will  
-> have a really hard time to recover, that's a given.  The only  
-> realistic chance is that a good packet comes along again eventually.
->
->> It sort of looks like a PCI burst was interrupted. But I am not  
->> sure how I would "fix" this. Is this just indicative of broken HW?
->
-> But why does ohci1394 not show any sign of this?
+> It sort of looks like a PCI burst was 
+> interrupted. But I am not sure how I would "fix" this. Is this just 
+> indicative of broken HW?
 
-Good Point. I'll exercise ohci1394 some more and see what I find.
-
-B.J. Buchalter
-	
-
-
+But why does ohci1394 not show any sign of this?
+-- 
+Stefan Richter
+-=====-==--= =--- -=-=-
+http://arcgraph.de/sr/
 
 
 
