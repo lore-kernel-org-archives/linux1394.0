@@ -1,63 +1,60 @@
-Message-Id: <258806B4-4EDF-442B-9C14-A215FE1B1B1A@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <4A8076BE.6010800@s5r6.in-berlin.de>
-Mime-Version: 1.0 (Apple Message framework v935.3)
-Subject: Re: SPB2 Issue (cont.) was :Re: New Stack or Old Stack on PPC
-Date: Tue, 11 Aug 2009 14:16:21 -0400
-References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
-	<20090805125345.GZ10404@ltw.loris.tv>
-	<4A79C87F.5060303@s5r6.in-berlin.de>
-	<708B1845-B945-43E1-A6EF-A20373AA8B71@mhlabs.com>
-	<C9125482-50F8-48A6-962A-25D49F64AC04@mhlabs.com>
-	<4A7F3078.6060900@s5r6.in-berlin.de>
-	<494F15B0-9334-4F30-9B41-891D92570649@mhlabs.com>
-	<F6FC9B99-9EB0-46A0-902B-64D211B9626A@mhlabs.com>
-	<4A7F557D.5010105@s5r6.in-berlin.de>
-	<55A05357-9EE5-46A0-8E29-208A718C3144@mhlabs.com>
-	<4A7FCD92.6050801@s5r6.in-berlin.de>
-	<4A7FD01D.7080905@s5r6.in-berlin.de>
-	<4A7FD1A4.2030806@s5r6.in-berlin.de>
-	<763657E4-1AFD-467A-972E-83F8F035482F@mhlabs.com>
-	<4A8076BE.6010800@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
-Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Sender: ddennedy@gmail.com
+In-Reply-To: <4A7C7749.9080209@s5r6.in-berlin.de>
+References: <4A7C34A6.3030306@s5r6.in-berlin.de>
+	<1249656488.3886.36.camel@localhost.localdomain>
+	<4A7C7749.9080209@s5r6.in-berlin.de>
+Date: Mon, 10 Aug 2009 16:08:34 -0700
+Message-ID: <27dd34e60908101608n46156f3eg62b4b5e360a2e79@mail.gmail.com>
+Subject: Re: Another broken OHCI 1.1 chip. Remove dual buffer code from 
+	firewire-ohci?
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, dcm@acm.org
 
-
-On Aug 10, 2009, at 3:36 PM, Stefan Richter wrote:
-
-> B.J. Buchalter wrote:
->> This is really, really odd. It sort of looks like a HW problem, but  
->> it also does point out a potential problem in the stack that if  
->> there is a HW error, there is no recovery.
+On Fri, Aug 7, 2009 at 11:49 AM, Stefan
+Richter<stefanr@s5r6.in-berlin.de> wrote:
+> David Moore wrote:
+>> On Fri, 2009-08-07 at 16:05 +0200, Stefan Richter wrote:
+>>> Anyhow. =A0We should find out whether there are real performance benefi=
+ts
+>>> of dual buffer mode (when it works). =A0Depending on the outcome, we
+>>> should remove dual buffer IR from firewire-ohci.
+>>
+>> IIRC, the purpose of dual buffer was never performance improvements. =A0=
+It
+>> was helpful because it allowed you to strip header from payload without
+>> needing to know the size of packets in advance.
 >
-> Once garbage was received into the AR DMA buffer, the drivers will  
-> have a really hard time to recover, that's a given.  The only  
-> realistic chance is that a good packet comes along again eventually.
+> Right, I keep forgetting that.
 >
->> It sort of looks like a PCI burst was interrupted. But I am not  
->> sure how I would "fix" this. Is this just indicative of broken HW?
+>> packet-per-buffer allows you to split the packets, but you need to know
+>> their exact size in advance in order for the resulting payloads to be
+>> put in contiguous memory.
+>>
+>> buffer-fill allows contiguous memory without knowing the packet sizes,
+>> but does not allow splitting of headers.
+>>
+>> That said, I know of no application that actually needs packet splitting
+>> and doesn't already know the packet sizes in advance. =A0IIDC cameras, f=
+or
+>> example, have fixed packet sizes.
 >
-> But why does ohci1394 not show any sign of this?
+> I am not sure about the whole range of IEC 61883 based stream formats.
+> I was under the impression that DV and MPEG2-TS are fixed size though.
+> And the FFADO folks would rather use multi-channel IR (special case of
+> buffer-fill), i.e. audio on juju will add a new DMA mode to
+> firewire-ohci eventually.
 
-Hmm. Perhaps it does; it looks like I was "lucky" the first few times  
-I tried ohci1394. I was able to get (apparently) the same failure with  
-ohci1394 (not 100% sure, because I did not log the packets in  
-ohci1394, but the behavior is pretty much the same).
+IEC 61883 streams are variable size. They tend to waver between 2
+sizes due to the empty packets (which still have CIP header), but not
+necessarily.
 
-So -- I am now looking harder at the HW.
-
-Thanks for your help with this -- if I find anything that is generally  
-applicable, I'll report back.
-
-Best regards,
-
-B.J. Buchalter
-	
-
-
+--=20
++-DRD-+
 
 
 
