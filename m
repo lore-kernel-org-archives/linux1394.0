@@ -1,32 +1,42 @@
+Message-ID: <4A7FD1A4.2030806@s5r6.in-berlin.de>
+Date: Mon, 10 Aug 2009 09:52:04 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: hoegsberg@gmail.com
-In-Reply-To: <E3D30CC4-F39D-4193-AA3F-7DBFE6E19D51@mhlabs.com>
-References: <E3D30CC4-F39D-4193-AA3F-7DBFE6E19D51@mhlabs.com>
-Date: Mon, 10 Aug 2009 11:18:39 -0400
-Message-ID: <59ad55d30908100818n5a3306a3ud698a4a6c5486b6a@mail.gmail.com>
-Subject: Re: Exports in the JuJu stack
-From: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
-Content-Type: text/plain; charset=UTF-8
+Subject: Re: SPB2 Issue (cont.) was :Re: New Stack or Old Stack on PPC
+References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
+	<20090805125345.GZ10404@ltw.loris.tv>
+	<4A79C87F.5060303@s5r6.in-berlin.de>
+	<708B1845-B945-43E1-A6EF-A20373AA8B71@mhlabs.com>
+	<C9125482-50F8-48A6-962A-25D49F64AC04@mhlabs.com>
+	<4A7F3078.6060900@s5r6.in-berlin.de>
+	<494F15B0-9334-4F30-9B41-891D92570649@mhlabs.com>
+	<F6FC9B99-9EB0-46A0-902B-64D211B9626A@mhlabs.com>
+	<4A7F557D.5010105@s5r6.in-berlin.de>
+	<55A05357-9EE5-46A0-8E29-208A718C3144@mhlabs.com>
+	<4A7FCD92.6050801@s5r6.in-berlin.de>
+	<4A7FD01D.7080905@s5r6.in-berlin.de>
+In-Reply-To: <4A7FD01D.7080905@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "B.J. Buchalter" <bj@mhlabs.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On Fri, Aug 7, 2009 at 2:00 AM, B.J. Buchalter<bj@mhlabs.com> wrote:
-> Hi Folks,
->
-> It does not seem like the current (2.6.30) implementation of the
-> firewire-core exports any access to the isochronous infrastructure to
-> other kernel modules, nor does it provide an API for adding units to
-> the ConfigRom.
+Stefan Richter wrote:
+>> What if the controller's AR DMA takes longer to hit system memory than 
+>> the controller is let to believe by the board?
+> 
+> Please add an mdelay(10); at the beginning of the AR-req tasklet and see 
+> what happens.
 
-The fw_core_add_descriptor() and fw_core_remove_descriptor() functions
-allows you to add immediate keys and unit directories to the root
-directory of the config rom.  They are exported API and used by the
-core stack and the cdev and net modules and have been part of the
-stack API since the beginning.
-
-Kristian
+PS:  Or perhaps the timing difference was just coincidence.  If the test 
+with mdelay doesn't help, could you add logging to the AR-req tasklet 
+conditionally when a packet spills over from one descriptor to the next? 
+(If you aren't sure how to check for this, I could have a look.)
+-- 
+Stefan Richter
+-=====-==--= =--- -=-=-
+http://arcgraph.de/sr/
 
 
 
