@@ -1,43 +1,43 @@
-Message-ID: <4A8076BE.6010800@s5r6.in-berlin.de>
-Date: Mon, 10 Aug 2009 21:36:30 +0200
+Message-ID: <4A8073CF.7010602@s5r6.in-berlin.de>
+Date: Mon, 10 Aug 2009 21:23:59 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: SPB2 Issue (cont.) was :Re: New Stack or Old Stack on PPC
-References: <5E83C7A2-A17E-4B03-A794-89210C2FC652@mhlabs.com>
-	<20090805125345.GZ10404@ltw.loris.tv>
-	<4A79C87F.5060303@s5r6.in-berlin.de>
-	<708B1845-B945-43E1-A6EF-A20373AA8B71@mhlabs.com>
-	<C9125482-50F8-48A6-962A-25D49F64AC04@mhlabs.com>
-	<4A7F3078.6060900@s5r6.in-berlin.de>
-	<494F15B0-9334-4F30-9B41-891D92570649@mhlabs.com>
-	<F6FC9B99-9EB0-46A0-902B-64D211B9626A@mhlabs.com>
-	<4A7F557D.5010105@s5r6.in-berlin.de>
-	<55A05357-9EE5-46A0-8E29-208A718C3144@mhlabs.com>
-	<4A7FCD92.6050801@s5r6.in-berlin.de>
-	<4A7FD01D.7080905@s5r6.in-berlin.de>
-	<4A7FD1A4.2030806@s5r6.in-berlin.de>
-	<763657E4-1AFD-467A-972E-83F8F035482F@mhlabs.com>
-In-Reply-To: <763657E4-1AFD-467A-972E-83F8F035482F@mhlabs.com>
+Subject: Re: Another broken OHCI 1.1 chip. Remove dual buffer code
+	from	firewire-ohci?
+References: <4A7C34A6.3030306@s5r6.in-berlin.de>
+	<4A7CB515.9080802@s5r6.in-berlin.de> <4A8010E7.7060002@cam.ac.uk>
+In-Reply-To: <4A8010E7.7060002@cam.ac.uk>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "B.J. Buchalter" <bj@mhlabs.com>
+To: Jonathan Cameron <jic23@cam.ac.uk>
 Cc: linux1394-devel@lists.sourceforge.net
 
-B.J. Buchalter wrote:
-> This is really, really odd. It sort of looks like a HW problem, but it 
-> also does point out a potential problem in the stack that if there is a 
-> HW error, there is no recovery.
+Jonathan Cameron wrote:
+> I have the following in an 8gb box - all seem to be fine under 2.6.30.4
+> 
+> Happy to test anything specific if it is useful.
+> 
+> VIA Technologies, Inc. Device 3403
 
-Once garbage was received into the AR DMA buffer, the drivers will have 
-a really hard time to recover, that's a given.  The only realistic 
-chance is that a good packet comes along again eventually.
+Is this a VT6307?
 
-> It sort of looks like a PCI burst was 
-> interrupted. But I am not sure how I would "fix" this. Is this just 
-> indicative of broken HW?
+> Agere Systems Device 5901 (rev 06)
 
-But why does ohci1394 not show any sign of this?
+This appears to be the FW643 which was reported as buggy:  If streams 
+from /two/ cameras were received, reception would stop prematurely.  I'm 
+not sure but I think reception from a single camera was OK for the reporter.
+
+> Texas Instruments TSB82AA2 IEEE-1394b Link Layer Controller (rev 01)
+> 
+> Also have one of the TI TSB43AB22(A)'s but it's in a machine running the old
+> stack for now.
+
+TSB82AA2 should be good, and TSB43AB22(A) needs one of two possible 
+workarounds (avoid dual-buffer IR, or take care to place descriptors 
+into the low 2 GB of physical address space; we currently do the former, 
+but both methods have been confirmed by a Fedora user).  With 
+TSB43AB22(A), the failure mode was image corruption in the received stream.
 -- 
 Stefan Richter
 -=====-==--= =--- -=-=-
