@@ -1,56 +1,53 @@
-From: Jonathan Woithe <jwoithe@localhost>
-Message-Id: <200908170049.n7H0nKlw000350@turbo.physics.adelaide.edu.au>
-Subject: Re: Re: nosy with PCILynx (not v2)
-Date: Mon, 17 Aug 2009 10:19:20 +0930 (CST)
-In-Reply-To: <mailman.781919.1250419229.21038.linux1394-devel@lists.sourceforge.net>
-	from "linux1394-devel-request@lists.sourceforge.net" at Aug 16,
-	2009 10:40:29 AM
+Message-ID: <4A87F390.6030103@s5r6.in-berlin.de>
+Date: Sun, 16 Aug 2009 13:54:56 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: nosy with PCILynx (not v2)
+References: <679454181.5166291250419205072.JavaMail.root@zimbra1-e1.priv.proxad.net>
+	<4A87E2BE.7030807@joow.be>
+In-Reply-To: <4A87E2BE.7030807@joow.be>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: pieterp@joow.be, Jonathan Woithe <jwoithe@localhost>
+To: Pieter Palmers <pieterp@joow.be>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi Olivier
-
-> > I have just bought an old PCILynx device for using with nosy.
-> > It's a Solectron brand one with a chipset TSB12LV21APGF (so a TSB12LV21A 
-> > I think?), not a TSB12LV21B.
-> > I got some issue with scanning. When I put this card between a host 
-> > computer (Windows OS) and my firewire camcorder, I can grab a lot of 
-> > traffic (Read/Write request/response).
-> > When I replace my cam with a firewire sound device, there are Read 
-> > resquests but no response. The traffic seems to be blocked and the 
-> > Windows driver doesn't detect the device.
+Pieter Palmers wrote:
+> Olivier Cloirec wrote:
+>> As far as I can remember, the card worked at S100 and S200 with this 
+>> configuration:
+>> Audio -- OHCI (linux) -- OHCI (Windows)
+>> where OHCI driver was set to S100 or S200, thanks to Stefan advice.
 > 
-> You should check the PHY chip on your board, and see if it is one that 
-> can do S400. Some audio devices don't work with < S400, even for async 
-> traffic.
+> The question is whether this setting will force the PHY to act as an 
+> S200 device when passing on traffic from other nodes, or whether this 
+> setting will only affect the traffic the node itself generates.
 
-That's a good point - I didn't think of that possibility.
+The driver manipulation which I suggested only affects the speed of 
+outbound requests and outbound responses.  (Outbound from the PC on 
+which the modified ieee1394 driver is running.)  The self ID of that PC 
+and the link speed field in its config ROM will still show the original 
+maximum speed, hence other nodes may still send packets at the original 
+speed to the PC, or to nodes for which the PC will merely act as 
+repeater because it sits in the middle of the bus.
 
-> I have a PCILynx card too that I cannot use for nosy-ing specific audio 
-> devices because the PHY can only do S200, and the audio cards won't work 
-> with anything less than S400.
+The link speed field in the config ROM can be changed too:  In 
+ohci1394_pci_probe() in ohci1394.c, replace
+	host->csr.lnk_spd = reg_read(ohci, OHCI1394_BusOptions) & 0x7;
+by
+	host->csr.lnk_spd = IEEE1394_SPEED_100;
+But whether other nodes will care about it is another question.  Only 
+very sophisticated firmwares would look at it.
 
-Some will try, but there's insufficient bus bandwidth for the iso traffic so
-things just die unceremoniously.
-
-> I will check this soon. I will try other "quality" cables too and if it
-> comes from the board, perhaps a IOI-1394TT would be Ok.
-
-For what it's worth I use an IOI-1394TT without any hassles at all, and know
-several other people who have also successfully used it.
-
-> As far as I can remember, the card worked at S100 and S200 with this
-> configuration: Audio -- OHCI (linux) -- OHCI (Windows) where OHCI driver
-> was set to S100 or S200, thanks to Stefan advice.
-
-Yeah, that's true now you mention it.
-
-Regards
-  jonathan
+The PHY speed field in the self ID which the PC emits to other nodes 
+cannot be manipulated by the drivers AFAICT.  Among else, the self ID 
+determines how other nodes will use the PC as a repeater;  traffic 
+between Windows and Audio in the example topology above will therefore 
+happen at S400.
+-- 
+Stefan Richter
+-=====-==--= =--- =----
+http://arcgraph.de/sr/
 
 
 
