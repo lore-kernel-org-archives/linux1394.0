@@ -1,73 +1,48 @@
-Date: Sun, 16 Aug 2009 12:40:05 +0200 (CEST)
-From: Olivier Cloirec <olivier.cloirec@free.fr>
-Message-ID: <679454181.5166291250419205072.JavaMail.root@zimbra1-e1.priv.proxad.net>
-In-Reply-To: <4A87DF82.7070509@joow.be>
-Subject: Re: nosy with PCILynx (not v2)
+Message-ID: <4A87DF82.7070509@joow.be>
+Date: Sun, 16 Aug 2009 12:29:22 +0200
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Content-Type: multipart/alternative; 
-	boundary="----=_Part_152220_1190503040.1250419205071"
+Subject: Re: nosy with PCILynx (not v2)
+References: <649130525.3167471248969153697.JavaMail.root@zimbra1-e1.priv.proxad.net>
+In-Reply-To: <649130525.3167471248969153697.JavaMail.root@zimbra1-e1.priv.proxad.net>
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Pieter Palmers <pieterp@joow.be>
+To: Olivier Cloirec <olivier.cloirec@free.fr>
 Cc: linux1394-devel@lists.sourceforge.net
 
-------=_Part_152220_1190503040.1250419205071
-Content-Type: text/plain; charset="utf-8"
-Content-Transfer-Encoding: quoted-printable
+Olivier Cloirec wrote:
+> Hi all,
+> 
+> I have just bought an old PCILynx device for using with nosy.
+> It's a Solectron brand one with a chipset TSB12LV21APGF (so a TSB12LV21A 
+> I think?), not a TSB12LV21B.
+> I got some issue with scanning. When I put this card between a host 
+> computer (Windows OS) and my firewire camcorder, I can grab a lot of 
+> traffic (Read/Write request/response).
+> When I replace my cam with a firewire sound device, there are Read 
+> resquests but no response. The traffic seems to be blocked and the 
+> Windows driver doesn't detect the device.
+> I was wondering if this is due to the chipset? Has anyone got success 
+> with one of these?
+> I give you nosy dump log when the device is powered on (PCILynx is 
+> between the sound device and a host computer using an OHCI PCMCIA card).
+> Thanks in advance.
 
-Hi Pieter,=20
 
-Thanks for the advice.=20
-I will check this soon. I will try other "quality" cables too and if it com=
-es from the board, perhaps a IOI-1394TT would be Ok.=20
-As far as I can remember, the card worked at S100 and S200 with this config=
-uration:=20
-Audio -- OHCI (linux) -- OHCI (Windows)=20
-where OHCI driver was set to S100 or S200, thanks to Stefan advice.=20
+Olivier,
 
-I keep you informed if something new.=20
+You should check the PHY chip on your board, and see if it is one that 
+can do S400. Some audio devices don't work with < S400, even for async 
+traffic.
 
-Olivier=20
+I have a PCILynx card too that I cannot use for nosy-ing specific audio 
+devices because the PHY can only do S200, and the audio cards won't work 
+with anything less than S400.
 
------ "Pieter Palmers" <pieterp@joow.be> a =C3=A9crit :=20
-> Olivier,=20
->=20
-> You should check the PHY chip on your board, and see if it is one that=20
-> can do S400. Some audio devices don't work with < S400, even for async=20
-> traffic.=20
->=20
-> I have a PCILynx card too that I cannot use for nosy-ing specific audio=20
-> devices because the PHY can only do S200, and the audio cards won't work=
-=20
-> with anything less than S400.=20
->=20
-> Greets,=20
->=20
-> Pieter=20
->=
+Greets,
 
-------=_Part_152220_1190503040.1250419205071
-Content-Transfer-Encoding: quoted-printable
-MIME-Version: 1.0
-Content-Type: text/plain; charset="utf-8"
-
-<html><head><style type=3D'text/css'>p { margin: 0; }</style></head><body><=
-div style=3D'font-family: Times New Roman; font-size: 12pt; color: #000000'=
->Hi Pieter,<br><br>Thanks for the advice.<br>I will check this soon. I will=
- try other "quality" cables too and if it comes from the board, perhaps a I=
-OI-1394TT would be Ok.<br>As far as I can remember, the card worked at S100=
- and S200 with this configuration:<br>Audio -- OHCI (linux) -- OHCI (Window=
-s)<br>where OHCI driver was set to S100 or S200, thanks to Stefan advice.<b=
-r><br>I keep you informed if something new.<br><br>Olivier<br><br>----- "Pi=
-eter Palmers" &lt;pieterp@joow.be&gt; a =C3=A9crit :<br>&gt; Olivier,<br=
->&gt; <br>&gt; You should check the PHY chip on your board, and see if it i=
-s one that <br>&gt; can do S400. Some audio devices don't work with &lt; S4=
-00, even for async <br>&gt; traffic.<br>&gt; <br>&gt; I have a PCILynx card=
- too that I cannot use for nosy-ing specific audio <br>&gt; devices because=
- the PHY can only do S200, and the audio cards won't work <br>&gt; with any=
-thing less than S400.<br>&gt; <br>&gt; Greets,<br>&gt; <br>&gt; Pieter<br>&=
-gt; </div></body></html>=
-
-------=_Part_152220_1190503040.1250419205071--
+Pieter
 
 
 
