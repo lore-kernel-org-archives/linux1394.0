@@ -1,111 +1,56 @@
-Message-ID: <4A8905F9.4010806@s5r6.in-berlin.de>
-Date: Mon, 17 Aug 2009 09:25:45 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <200908170049.n7H0nKlw000350@turbo.physics.adelaide.edu.au>
+Subject: Re: Re: nosy with PCILynx (not v2)
+Date: Mon, 17 Aug 2009 10:19:20 +0930 (CST)
+In-Reply-To: <mailman.781919.1250419229.21038.linux1394-devel@lists.sourceforge.net>
+	from "linux1394-devel-request@lists.sourceforge.net" at Aug 16,
+	2009 10:40:29 AM
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/1] Re: Problem on bus topology change
-	in	2.6.30/juju/libraw1394 on PPC
-References: <E9997295-B4B9-413F-978F-474BFDB571B5@mhlabs.com>
-	<B2F9F0B8-422D-40DA-96EB-9556D7C5D2D6@mhlabs.com>
-In-Reply-To: <B2F9F0B8-422D-40DA-96EB-9556D7C5D2D6@mhlabs.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "B.J. Buchalter" <bj@mhlabs.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: pieterp@joow.be, Jonathan Woithe <jwoithe@localhost>
 
-B.J. Buchalter wrote on 2009-08-05:
-> Further to this:
+Hi Olivier
+
+> > I have just bought an old PCILynx device for using with nosy.
+> > It's a Solectron brand one with a chipset TSB12LV21APGF (so a TSB12LV21A 
+> > I think?), not a TSB12LV21B.
+> > I got some issue with scanning. When I put this card between a host 
+> > computer (Windows OS) and my firewire camcorder, I can grab a lot of 
+> > traffic (Read/Write request/response).
+> > When I replace my cam with a firewire sound device, there are Read 
+> > resquests but no response. The traffic seems to be blocked and the 
+> > Windows driver doesn't detect the device.
 > 
->> In addition, I am not seeing handle_lost_device() being called.
->>
->> One of the events that I am seeing returned from epoll is event #24. I
->> have not been able to figure out what that is, but I wonder if it is
->> supposed to be EPOLLHUP (which should be events = 16) -- but that
->> there is some sort of problem between the kernel and userspace for  
->> this.
-> 
-> I believe that this is a bug in libraw1394-2.0.4
-> 
-> When firewire-cdev detects that the device is stale, it returns
-> 
-> EPOLLHUP | EPOLLERR
-> 
-> for the event, not EPOLLHUP
-> 
-> as a result, libraw1394-2.0.4 is not detecting the case of the device  
-> file(s) going away after a bus reset.
+> You should check the PHY chip on your board, and see if it is one that 
+> can do S400. Some audio devices don't work with < S400, even for async 
+> traffic.
 
-You are right.  However, it's also possible that the events bitmask 
-contains EPOLLHUP | EPOLLERR | EPOLLIN | EPOLLRDNORM.
+That's a good point - I didn't think of that possibility.
 
-Maybe we should change the check to
-	if (events & EPOLLHUP)
-		return handle_lost_device(fwhandle, i);
+> I have a PCILynx card too that I cannot use for nosy-ing specific audio 
+> devices because the PHY can only do S200, and the audio cards won't work 
+> with anything less than S400.
 
-Also, shouldn't we handle all remaining pending events from this device 
-first before we close it?
+Some will try, but there's insufficient bus bandwidth for the iso traffic so
+things just die unceremoniously.
 
-> The following patch fixes this, and also appears to solve the original  
-> problem that I asked about.
+> I will check this soon. I will try other "quality" cables too and if it
+> comes from the board, perhaps a IOI-1394TT would be Ok.
 
-I wanted to test it with a few libraw1394 based programs... but haven't 
-yet.  Stay tuned. :-/
+For what it's worth I use an IOI-1394TT without any hassles at all, and know
+several other people who have also successfully used it.
 
-> I still don't see how handle->mode.fw.ioctl_fd is fixed up, but at  
-> least the parts of the stack I am using now work after a device removal.
+> As far as I can remember, the card worked at S100 and S200 with this
+> configuration: Audio -- OHCI (linux) -- OHCI (Windows) where OHCI driver
+> was set to S100 or S200, thanks to Stefan advice.
 
-Right, it's a bug.  The old code which used the local node's fd in these 
-places was already wrong in this regard, but my change which introduced 
-the ioctl_fd (so that libraw1394 is able to work with device type 
-dependent file permissions policies) made it worse in the case of buses 
-with more than two accessible nodes.
+Yeah, that's true now you mention it.
 
-It seems that handle_lost_device() should switch to a new ioctl_fd when 
-necessary.  And as an optimization, the local node's device file, if 
-accessible, should be preferred as ioctl_fd.
-
-I'll attempt to fix it.
-
-> The change to "struct epoll_event ep[32] = {};" makes the compiler  
-> zero out the array which makes debugging easier.
-
-Do we need that in release code?  Even in the debugging case, ep[]'s 
-contents can and should be looked at in the light of epoll_wait's return 
-code.
-
-> Signed-off-by: B.J. Buchalter <bj@mhlabs.com>
-> 
-> diff --exclude CVS --exclude .git -uNr libraw1394-2.0.4/src/fw.c  
-> libraw1394-2.0.4.modified/src/fw.c
-> --- libraw1394-2.0.4/src/fw.c	2009-06-09 00:24:19.000000000 -0400
-> +++ libraw1394-2.0.4.modified/src/fw.c	2009-07-29 10:26:52.000000000  
-> -0400
-> @@ -262,7 +262,7 @@
-> 	int i;
-> 
-> 	i = device - fwhandle->devices;
-> -	if (events == EPOLLHUP)
-> +	if (events == (EPOLLHUP|EPOLLERR) )
-> 		return handle_lost_device(fwhandle, i);
-> 
-> 	len = read(fwhandle->devices[i].fd,
-> @@ -395,7 +395,7 @@
-> {
-> 	int i, count, retval = 0;
-> 	struct epoll_closure *closure;
-> -	struct epoll_event ep[32];
-> +	struct epoll_event ep[32] = {};
-> 
-> 	count = epoll_wait(handle->mode.fw->epoll_fd, ep, ARRAY_LENGTH(ep),  
-> -1);
-> 	if (count < 0)
-
-BTW, diff's option -p a.k.a. --show-c-function makes nice diffs for 
-review on mailinglists.
--- 
-Stefan Richter
--=====-==--= =--- =---=
-http://arcgraph.de/sr/
+Regards
+  jonathan
 
 
 
