@@ -1,82 +1,117 @@
-Message-Id: <F89CDEE1-E5FA-45D7-8231-F3205D371B32@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <4A896409.3090803@s5r6.in-berlin.de>
-Mime-Version: 1.0 (Apple Message framework v936)
-Subject: Re: [PATCH 1/1] Re: Problem on bus topology change
-	in	2.6.30/juju/libraw1394 on PPC
-Date: Mon, 17 Aug 2009 13:52:29 -0400
-References: <E9997295-B4B9-413F-978F-474BFDB571B5@mhlabs.com>
-	<B2F9F0B8-422D-40DA-96EB-9556D7C5D2D6@mhlabs.com>
-	<4A8905F9.4010806@s5r6.in-berlin.de>
-	<9BCBDF1E-73FE-4A77-9BEB-95289E10D1F7@mhlabs.com>
-	<4A896409.3090803@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
-Content-Transfer-Encoding: 7bit
+Date: Mon, 17 Aug 2009 19:35:54 +0200 (CEST)
+From: Olivier Cloirec <olivier.cloirec@free.fr>
+Message-ID: <1164015802.5336431250530553960.JavaMail.root@zimbra1-e1.priv.proxad.net>
+In-Reply-To: <4A87F390.6030103@s5r6.in-berlin.de>
+Subject: Re: nosy with PCILynx (not v2)
+MIME-Version: 1.0
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_157473_1451061362.1250530553959"
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>, Jonathan Woithe <jwoithe@localhost>
 
+------=_Part_157473_1451061362.1250530553959
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
 
-On Aug 17, 2009, at 10:07 AM, Stefan Richter wrote:
+Hi,=20
 
-> B.J. Buchalter wrote:
->> On Aug 17, 2009, at 3:25 AM, Stefan Richter wrote:
->>> Also, shouldn't we handle all remaining pending events from this
->>> device first before we close it?
->>
->> It looks to me like there can't be any additional pending events once
->> you get a EPOLLHP (but I could be confused).
->
-> If the client doesn't wake up and read() each event immediately, I'd
-> think that the "is being shut down" condition could become true with
-> unread events still in the queue.  Events on the multi purpose  
-> ioctl_fd
-> and at the isochronous I/O fd would still be interesting then.
->
-> BTW, we also need to update libraw1394's handle->iso.filename if that
-> file becomes inaccessible due to topology change.
->
-> Besides, shouldn't the kernel continue to accept and process  
-> ioctl()s to
-> device files of vanished nodes if the ioctl()s aren't directly
-> peer-to-peer I/O related?  (Or rather, everything which is not tied  
-> to a
-> bus generation, notably isochronous I/O.)  We need to take care though
-> that we don't break assumptions in higher-level firewire-cdev clients
-> like libdc1394...
+The PCILynx board PHY chipset is a TSB21LV03a and is only capable of S100/S=
+200.=20
+That's a good way and now I think I'm going to buy an IOI-1394TT and try wi=
+th it.=20
+Actually, I didn't test ohci1394.c trick because the Windows host is workin=
+g even if the ohci1394 module is not loaded so I wonder if it will change a=
+nything...=20
 
-Well, I guess that from my perspective, the way things currently work  
-is a little odd.
+Thank you all for your help. I keep you informed with a new card :)=20
 
-I think that it is strange that the device file for a device on the  
-bus changes if the bus topology changes. I understand that the idea is  
-that the /dev/fw files are appended with the node number, but that is  
-not really consistent with the higher-level software view of the bus  
-(IMHO). It seems to me that a better representation would be to have / 
-dev files for the local nodes of each Host Bus Adapters (that don't go  
-away unless the HBA goes away -- e.g. something like a cardbus card or  
-an ExpressCard that has been ejected), and then some sort of  
-consistent dev file for each enumerated node (maybe something like / 
-dev/fw<guid> and /dev/fw<guid>.<unit>), with the property that the dev  
-files for each node are preserved across topology changes as long as  
-the device with the guid has not gone away.
+Olivier=20
 
-Then libraw (or any other firewire-cdev) client could simply open up  
-the local nodes, and perhaps any specific device or unit node they  
-wanted, without having to track the lifetime of the dev file across  
-events that are basically unrelated to the existance of their device  
-or the local node in question.
+----- "Stefan Richter" <stefanr@s5r6.in-berlin.de> a =C3=A9crit :=20
+> Pieter Palmers wrote:=20
+> > Olivier Cloirec wrote:=20
+> >> As far as I can remember, the card worked at S100 and S200 with this=20
+> >> configuration:=20
+> >> Audio -- OHCI (linux) -- OHCI (Windows)=20
+> >> where OHCI driver was set to S100 or S200, thanks to Stefan advice.=20
+> >=20
+> > The question is whether this setting will force the PHY to act as an=20
+> > S200 device when passing on traffic from other nodes, or whether this=20
+> > setting will only affect the traffic the node itself generates.=20
+>=20
+> The driver manipulation which I suggested only affects the speed of=20
+> outbound requests and outbound responses. (Outbound from the PC on=20
+> which the modified ieee1394 driver is running.) The self ID of that PC=20
+> and the link speed field in its config ROM will still show the original=20
+> maximum speed, hence other nodes may still send packets at the original=20
+> speed to the PC, or to nodes for which the PC will merely act as=20
+> repeater because it sits in the middle of the bus.=20
+>=20
+> The link speed field in the config ROM can be changed too: In=20
+> ohci1394_pci_probe() in ohci1394.c, replace=20
+> host->csr.lnk_spd =3D reg_read(ohci, OHCI1394_BusOptions) & 0x7;=20
+> by=20
+> host->csr.lnk_spd =3D IEEE1394_SPEED_100;=20
+> But whether other nodes will care about it is another question. Only=20
+> very sophisticated firmwares would look at it.=20
+>=20
+> The PHY speed field in the self ID which the PC emits to other nodes=20
+> cannot be manipulated by the drivers AFAICT. Among else, the self ID=20
+> determines how other nodes will use the PC as a repeater; traffic=20
+> between Windows and Audio in the example topology above will therefore=20
+> happen at S400.=20
+> --=20
+> Stefan Richter=20
+> -=3D=3D=3D=3D=3D-=3D=3D--=3D =3D--- =3D----=20
+> http://arcgraph.de/sr/=20
+>=
 
-As it is now, if the the local node is root, simply adding or removing  
-a device from the bus invalidates the dev file for the local node --  
-which leads to the confusion that you list above.
+------=_Part_157473_1451061362.1250530553959
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
 
-Thoughts?
+<html><head><style type=3D'text/css'>p { margin: 0; }</style></head><body><=
+div style=3D'font-family: Times New Roman; font-size: 12pt; color: #000000'=
+>Hi,<br><br>The PCILynx board PHY chipset is a TSB21LV03a and is only capab=
+le of S100/S200.<br>That's a good way and now I think I'm going to buy an I=
+OI-1394TT and try with it.<br>Actually, I didn't test ohci1394.c trick beca=
+use the Windows host is working even if the ohci1394 module is not loaded s=
+o I wonder if it will change anything...<br><br>Thank you all for your help=
+. I keep you informed with a new card :)<br><br>Olivier<br><br>----- "Stefa=
+n Richter" &lt;stefanr@s5r6.in-berlin.de&gt; a =C3=A9crit :
+<br>&gt; Pieter Palmers wrote:<br>&gt; &gt; Olivier Cloirec wrote:<br>&gt; =
+&gt;&gt; As far as I can remember, the card worked at S100 and S200 with th=
+is <br>&gt; &gt;&gt; configuration:<br>&gt; &gt;&gt; Audio -- OHCI (linux) =
+-- OHCI (Windows)<br>&gt; &gt;&gt; where OHCI driver was set to S100 or S20=
+0, thanks to Stefan advice.<br>&gt; &gt; <br>&gt; &gt; The question is whet=
+her this setting will force the PHY to act as an <br>&gt; &gt; S200 device =
+when passing on traffic from other nodes, or whether this <br>&gt; &gt; set=
+ting will only affect the traffic the node itself generates.<br>&gt; <br>&g=
+t; The driver manipulation which I suggested only affects the speed of <br>=
+&gt; outbound requests and outbound responses. &nbsp;(Outbound from the PC =
+on <br>&gt; which the modified ieee1394 driver is running.) &nbsp;The self =
+ID of that PC <br>&gt; and the link speed field in its config ROM will stil=
+l show the original <br>&gt; maximum speed, hence other nodes may still sen=
+d packets at the original <br>&gt; speed to the PC, or to nodes for which t=
+he PC will merely act as <br>&gt; repeater because it sits in the middle of=
+ the bus.<br>&gt; <br>&gt; The link speed field in the config ROM can be ch=
+anged too: &nbsp;In <br>&gt; ohci1394_pci_probe() in ohci1394.c, replace<br=
+>&gt; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;host-&gt;csr.lnk_spd =
+=3D reg_read(ohci, OHCI1394_BusOptions) &amp; 0x7;<br>&gt; by<br>&gt; &nbsp=
+;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;host-&gt;csr.lnk_spd =3D IEEE139=
+4_SPEED_100;<br>&gt; But whether other nodes will care about it is another =
+question. &nbsp;Only <br>&gt; very sophisticated firmwares would look at it=
+.<br>&gt; <br>&gt; The PHY speed field in the self ID which the PC emits to=
+ other nodes <br>&gt; cannot be manipulated by the drivers AFAICT. &nbsp;Am=
+ong else, the self ID <br>&gt; determines how other nodes will use the PC a=
+s a repeater; &nbsp;traffic <br>&gt; between Windows and Audio in the examp=
+le topology above will therefore <br>&gt; happen at S400.<br>&gt; -- <br>&g=
+t; Stefan Richter<br>&gt; -=3D=3D=3D=3D=3D-=3D=3D--=3D =3D--- =3D----<br>&g=
+t; http://arcgraph.de/sr/<br>&gt; </div></body></html>=
 
-B.J. Buchalter
-	
-
-
+------=_Part_157473_1451061362.1250530553959--
 
 
 
