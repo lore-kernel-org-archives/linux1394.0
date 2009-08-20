@@ -1,55 +1,52 @@
-Message-Id: <F4195855-29F8-4217-BF6C-19B1B5F606AA@mhlabs.com>
-From: "B.J. Buchalter" <bj@mhlabs.com>
-In-Reply-To: <4A8D478F.7040901@s5r6.in-berlin.de>
-Mime-Version: 1.0 (Apple Message framework v936)
-Subject: Re: [PATCH 1/1] Re: Problem on bus topology change
-	in	2.6.30/juju/libraw1394 on PPC
-Date: Thu, 20 Aug 2009 12:58:25 -0400
-References: <E9997295-B4B9-413F-978F-474BFDB571B5@mhlabs.com>
-	<B2F9F0B8-422D-40DA-96EB-9556D7C5D2D6@mhlabs.com>
-	<4A8905F9.4010806@s5r6.in-berlin.de>
-	<9BCBDF1E-73FE-4A77-9BEB-95289E10D1F7@mhlabs.com>
-	<4A896409.3090803@s5r6.in-berlin.de>
-	<F89CDEE1-E5FA-45D7-8231-F3205D371B32@mhlabs.com>
-	<4A89B241.7000004@s5r6.in-berlin.de>
-	<5CF44B4C-CDAA-4DF3-B96F-931998D9D290@mhlabs.com>
-	<4A8D478F.7040901@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=US-ASCII; format=flowed; delsp=yes
+Message-ID: <4A8D76F4.1010809@s5r6.in-berlin.de>
+Date: Thu, 20 Aug 2009 18:16:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: linux1394.org
+References: <20090804155426.GV10404@ltw.loris.tv>
+	<9A3C6C675A5C783E9251E0BE@[10.0.0.199]>
+In-Reply-To: <9A3C6C675A5C783E9251E0BE@[10.0.0.199]>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Kenneth Porter <shiva@sewingwitch.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
+Kenneth Porter wrote:
+> I'm about to embark on a project that will likely use libraw1394 and I was 
+> hoping to start going through the documentation.
+> 
+> <http://ieee1394.wiki.kernel.org/index.php/Libraries#libraw1394>
+> 
+> That shows the docs hosted at <http://www.linux1394.org/doc/libraw1394/>. 
+> Is there a mirror somewhere?
 
-On Aug 20, 2009, at 8:54 AM, Stefan Richter wrote:
+Well, lets see if linux1394.org will come back eventually.  In the 
+meantime there is of course 
+http://web.archive.org/web/*/http://www.linux1394.org which happens to 
+carry libraw1394 v1.1.0's documentation.  This /might/ even be the one 
+which was last seen on linux1394.org since these pages weren't refreshed 
+for each incremental libraw1394 release.
 
->> So, once you get the EPOLLHUP, you can no longer fetch events from  
->> the device, even if there are additional events in the queue (as it  
->> is currently implemented)
->
-> No, the events are read(), not ioctl()'d.
+> Alternatively, my CentOS 5 distro has v1.2.0 of libraw1394.sgml, which 
+> appears to be Docbook. Is that reasonable to start with? (I'm not using C5 
+> for my deployment, it's just what's on my fileserver. The actual deployment 
+> will be on a small embedded device.)
 
-Ah, I see.
+As you can see in Dan's gitweb, a libraw1394.sgml with a
+     <subtitle>version 1.2.0</subtitle>
+is either most recent or at most two commits behind:
+http://dennedy.org/cgi-bin/gitweb.cgi?p=dennedy.org/libraw1394.git;a=history;f=doc/libraw1394.sgml
+So CentOS' libraw1394.sgml should be good to get started.
 
-So, maybe the code in handle_device_event() should be:
-
-	len = read(fwhandle->devices[i].fd,
-		fwhandle->buffer, sizeof fwhandle->buffer);
-	if (len < 0) {
-		if (events & EPOLLHUP)
-			handle_lost_device(fwhandle, i);
-		return -1;
-	}
-
-
-This would allow the fetching of all the events from the queue, and  
-then when no more exist, it would pick up the EPOLLHUP reason for  
-epoll_wait returning.
-
-Maybe a good solution.
-
-B.J. Buchalter
-
+Also look at the inline documentation in 
+/usr/include/libraw1394/raw1394.h as a function reference. 
+libraw1394.sgml is not 100% in sync with the latest API changes.  It 
+doesn't contain raw1394_read_cycle_timer yet, and maybe other minor updates.
+-- 
+Stefan Richter
+-=====-==--= =--- =-=--
+http://arcgraph.de/sr/
 
 
 
