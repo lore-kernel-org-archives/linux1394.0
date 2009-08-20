@@ -1,71 +1,97 @@
-Message-ID: <006101ca213c$bd127be0$9c03b988@ampex.com>
-From: "Li-Juen Hwang" <lwen@ampex.com>
-References: <E9997295-B4B9-413F-978F-474BFDB571B5@mhlabs.com><B2F9F0B8-422D-40DA-96EB-9556D7C5D2D6@mhlabs.com><4A8905F9.4010806@s5r6.in-berlin.de><9BCBDF1E-73FE-4A77-9BEB-95289E10D1F7@mhlabs.com><4A896409.3090803@s5r6.in-berlin.de><F89CDEE1-E5FA-45D7-8231-F3205D371B32@mhlabs.com>
-	<4A89B241.7000004@s5r6.in-berlin.de>
-Subject: performance of 1394b OHCI
-Date: Wed, 19 Aug 2009 19:20:08 -0700
+Message-ID: <4A8C9720.8060909@s5r6.in-berlin.de>
+Date: Thu, 20 Aug 2009 02:21:52 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; format=flowed; charset="iso-8859-1";
-	reply-type=original
+Subject: Re: PCIe support
+References: <DF8DB862-C8C3-4FBF-8EE3-1930E646C19E@mhlabs.com>
+	<4A81EAB5.4050303@s5r6.in-berlin.de>
+	<4A81EE75.9030904@s5r6.in-berlin.de>
+	<AFEA3942-6CC1-4118-A4ED-DD8109248D7A@mhlabs.com>
+	<4A8BE9A9.2050501@s5r6.in-berlin.de>
+	<55D5AF73-87CD-4A6F-B626-5213B3D73DC4@mhlabs.com>
+	<4A8C7815.1020208@s5r6.in-berlin.de>
+	<A2CC56CB-63A8-4206-87A8-9EF1CAF53AAF@mhlabs.com>
+In-Reply-To: <A2CC56CB-63A8-4206-87A8-9EF1CAF53AAF@mhlabs.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: "B.J. Buchalter" <bj@mhlabs.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+B.J. Buchalter wrote:
+> So the Write speed is much lower than the read speed. That's consistent 
+> with the PCIe bridge slowing things down (based upon my results).
 
-    Who has experience of sending Asynchronous packets
-    on 1394b OHCI? and if you do, what is the performance
-    of Link layer that you observed?
+The data transfer within a SCSI/ SBP-2 read transaction consists of lots 
+of IEEE 1394 write transactions with the target (disk) as requester and 
+initiator (PC, or theoretically a 3rd node) as responder.
 
-    Our Link layer vendor shows only around 40MB/sec. From the bus
-    analyzer, we noticed that for each back-to-back  4K bytes
-    (max payload size for 1394b) transfer there was a gap of
-    about 45uS between them, and was very consistant.
+Vice versa, data transfer within an SBP-2 write transaction consists of 
+lots of 1394 read transactions, target requesting and initiator responding.
 
-    When we asked them for the reason of big gaps, they
-    said they have to DMA the packet one by one in a
-    "store-and-go-and-acknowledged" fashion to quarantee
-    error free transmission (or to avoid re-send the packets
-    in case errors occurs.) To descrease the gap, they suggested
-    to reduce the FIFO size and they claimed they've seen
-    77MB/s achieved with 910-byte FIFO size and 11us
-    for the gaps. We then tried sending 1K packet than
-    4K, but we saw poorer performance. The gap is still
-    as big as 45us.
+Therefore, there are two reasons why SBP-2 read transactions are faster:
 
-    We suggested them do double buffer to pipeline the
-    transmission, they said OHCI requires async context
-    has to wait for the acknowledge to be able to update
-    the status word in the descriptor before it advances to
-    the next descritptor. To improve performance, they
-    will need to do "out of order" transmission mechanism.
+1. The 1394 write transactions to the physical response unit of an 
+OHCI-1394 controller are performed as unified transactions, consisting 
+only of a request packet (with payload) + ack packet.  1394 read 
+transactions can only be performed as split transactions or concatenated 
+transactions, consisting of request packet, ack packet, response packet 
+(with payload), and ack packet.  So, the 1394 protocol overhead is 
+smaller with SBP-2 read transactions (considerably smaller in case of an 
+unoptimized 1394a bus, not so much in case of an optimized 1394a bus or 
+in case of a 1394b bus with BOSS arbitration instead of gap based 
+arbitration.  I did some math a while ago, alas not for split 
+transactions with optimized gap count: 
+http://marc.info/?l=linux1394-devel&m=109128028930225).
 
-    I cannot make sense out of their explainatiion. I'd like
-    to ask them if they implement AT pipelining (not out-of-order
-    pipelining) but i don't know how to argue becuase OHCI
-    does not elaborate on AT pipeline. It (OHCI Release 1.1)
-    even confuses me by saying
-    "the AT DMA prefecthes descriptor blocks and packet
-    data and provides the next-in-line prefetched packet to the
-    Link only when it receives transmit status that retries the
-    current AT packet" (7.7 AT Pipelining page 83)
-    So, AT sends prefetched packet only when the peer is busy
-    and we should retry?
+2. 1394 write requests to the physical response unit of an OHCI-1394 
+controller are ack'ed immediately when received and put into a receive 
+FIFO.  I.e. the 1394-side transaction is already finished before the 
+PCI-side transaction from OHCI-1394 controller to host memory is even 
+started.  1394 read requests are harder to optimize:  If the SBP-2 
+target is not sophisticated enough to pile up several pending 
+transactions with overlap, latency of host memory access would reduce 
+throughput.  I have no idea how well current SBP-2 target chips optimize 
+for this.
 
-    What i'd like to know are
-    1. if anybody have async performance data at Link layer for me to 
-reference?
-    2. does OHCI mandate Link layer sending and waiting for ack one packet
-        a time?
+> But you seem to get about 15% - 50% better write performance that I am 
+> seeing so perhaps there is still some tuning of the bridge parameters 
+> that could be done.
+> 
+> Would you mind sending me the output of
+> 
+> sudo lspci -xxx
+> 
+> for the "PCI bridge: Texas Instruments XIO2000(A)/XIO2200 PCI 
+> Express-to-PCI Bridge" device? Maybe i can extract the differences in 
+> bridge configuration.
 
-    Thanks much.
+Well, whatever it means:  :-)
+
+02:00.0 PCI bridge: Texas Instruments XIO2000(A)/XIO2200(A) PCI 
+Express-to-PCI Bridge (rev 03)
+00: 4c 10 31 82 16 01 10 00 03 00 04 06 10 00 01 00
+10: 00 00 00 00 00 00 00 00 02 03 03 40 f1 01 80 22
+20: 40 fb 40 fb f1 ff 01 00 00 00 00 00 00 00 00 00
+30: 00 00 00 00 50 00 00 00 00 00 00 00 ff 00 03 00
+40: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+50: 01 60 02 06 00 00 40 00 00 00 00 00 00 00 00 00
+60: 05 80 88 00 00 00 00 00 00 00 00 00 00 00 00 00
+70: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+80: 0d 90 00 00 78 56 34 12 00 00 00 00 00 00 00 00
+90: 10 00 71 00 02 00 64 00 00 28 1a 00 11 0c 00 00
+a0: 40 00 11 10 00 00 00 00 00 00 00 00 00 00 00 00
+b0: 00 00 00 08 00 00 ff 00 00 00 00 00 00 00 00 00
+c0: 40 00 00 02 9c 02 00 00 00 60 00 00 00 00 00 00
+d0: 78 56 34 12 00 00 00 82 00 00 00 00 40 00 00 00
+e0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+f0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
 
-    Li-Juen
-
-
- 
-
+-- 
+Stefan Richter
+-=====-==--= =--- =-=--
+http://arcgraph.de/sr/
 
 
 
