@@ -1,88 +1,73 @@
-Message-ID: <4A8FE564.5020001@s5r6.in-berlin.de>
-Date: Sat, 22 Aug 2009 14:32:36 +0200
+Date: Fri, 21 Aug 2009 20:15:46 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Fwd: [Bug 14029] OOPS: hrtimer_interrupt (raw DV device (DV camera)
+	kills the machine)
+In-Reply-To: <200908202255.n7KMtIlP020534@demeter.kernel.org>
+Message-ID: <tkrat.17a85148eab683c5@s5r6.in-berlin.de>
+References: <bug-14029-4803@http.bugzilla.kernel.org/>
+	<200908202255.n7KMtIlP020534@demeter.kernel.org>
 MIME-Version: 1.0
-Subject: ieee1394 changes in Linux 2.6.31
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+For the list to know.
 
-with the 7th release candidate out, Linux kernel 2.6.31 is rapidly 
-nearing its completion.  Time for the ieee1394 and firewire drivers 
-changelog which I used to post at linux1394-user.  I'm Cc'ing 
-linux1394-devel on it as well now since it can't hurt to do so.
+bugzilla-daemon@bugzilla.kernel.org wrote:
+> http://bugzilla.kernel.org/show_bug.cgi?id=14029
+> 
+> 
+> Andrew Morton <akpm@linux-foundation.org> changed:
+> 
+>            What    |Removed                     |Added
+> ----------------------------------------------------------------------------
+>                  CC|                            |akpm@linux-foundation.org
+>           Component|Other                       |IEEE1394
+>          AssignedTo|other_other@kernel-bugs.osd |drivers_ieee1394@kernel-bug
+>                    |l.org                       |s.osdl.org
+>             Product|Other                       |Drivers
+> 
+> 
+> 
+> 
+> --- Comment #6 from Andrew Morton <akpm@linux-foundation.org>  2009-08-20 22:55:17 ---
+> Stefan, couild you please take a peek at this one?
+> 
+> It's a stack overrun so it's hard to tell what caused it.  DV capture
+> is implicated though.
+> 
+> Martin, if you have CONFIG_4KSTACKS enabled then you could disable that.
+> This may well "fix" the problem.  We can then use CONFIG_DEBUG_STACKOVERFLOW
+> and CONFIG_DEBUG_STACK_USAGE to work out where things are going wrong.
+> 
+> Or there might be support for debugging stack usage problems in the new tracer
+> code - we can ask Steven Rostedt and co to help out if so.
+> 
+> Thanks.
 
-So, here are the most visible changes:
+Opening comment in the bug:
 
-firewire-core, firewire-ohci, firewire-sbp2:
+>>>
+I want to capture some DV data via firewire 1394a. Kernels 2.6.30.4 and 2.6.31-
+are both affected. I will attach the stacktraces. I haven't been resolving a
+linux kernel OOPS for a while so to ensure you I will also attach what I did,
+showing that the bzImage I booted off is relevant to the vmlinux file.
 
-   - No longer marked as "experimental" in the kernel configuration menu.
-     Distributors are encouraged to build and install both driver stacks.
-     Blacklist either the old stack (at least ohci1394, video1394,
-     dv1394) or if there are reasons to do so, the new stack (at least
-     firewire-ohci) in modprobe.d or modprobe.conf so that only one of
-     the stacks is autoloaded.
+The crashes had slighly different behavior. The one with 2.6.30.4 forced the
+machine to reboot. The one with 2.6.31-rc5-git7 just locked up the machine. No
+SysRq magic keys working. This is highly reproducible.
+<<<
 
-     Note, the new stack does not yet support studio audio devices, nor
-     FireDTV DVB interfaces.  People are working on that but it may still
-     take a while.
-
-     As always, http://ieee1394.wiki.kernel.org/index.php/Juju_Migration
-     carries further information on what to look at when switching to the
-     new drivers.
-
-   - Driver source files and header files have been reorganized.  This
-     only affects kernel driver developers.
-
-firewire-core:
-
-   - Added the sysfs attribute "units" to node representations.  Its path
-     is /sys/bus/firewire/devices/fw[0-9]+/units and it contains
-     tuples of specifier-ID:software-version of all units found on a
-     node.
-
-     This is used in new udev rules, released in udev v144, which
-     selectively grant non-root users access to FireWire character device
-     files of AV/C devices (camcorders, set top boxes, audio devices and
-     more) and IIDC cameras (alias DCAM, industrial cameras and webcams)
-     while other device types remain inaccessible to unprivileged users
-     by default.
-
-   - Be even more careful with Broadcast_Channel CSR accesses to avoid
-     clashes with buggy firmwares.
-
-   - Fixed rarely occurring bugs related to shutdown of isochronous DMA
-     contexts and to DMA-mapping on platforms with non-cachecoherent DMA.
-
-firewire-net:
-
-   - Added as new driver for IPv4 over 1394 for the new firewire stack,
-     replacement of et1394 in the old stack.  Both eth1394 and
-     firewire-net are still considered experimental due to some
-     remaining, though different, bugs in them.
-
-firewire-sbp2, sbp2:
-
-   - Added support for disks bigger than 2 TB.  The necessary fix in our
-     two SBP-2 initiator drivers has also been released in kernel
-     2.6.30.5 and 2.6.27.30.
-
-     Note, volume sizes bigger than 2 TB also require specific support
-     in the SBP-2 target chipset of FireWire disk or RAID enclosures.
-     This is true for any operating system as initiator, not just Linux.
-     As far as I have seen in product briefs, this is only implemented in
-     OXUF936 based enclosures at the moment.  Check with your enclosure
-     vendor if in doubt.
-
-Enjoy,
+Two crash logs:
+http://bugzilla.kernel.org/attachment.cgi?id=22795
+http://bugzilla.kernel.org/attachment.cgi?id=22796
 -- 
 Stefan Richter
--=====-==--= =--- =-==-
+-=====-==--= =--- =-=-=
 http://arcgraph.de/sr/
+
 
 
 
