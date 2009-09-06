@@ -1,8 +1,9 @@
-Date: Sun, 6 Sep 2009 18:49:48 +0200 (CEST)
+Date: Sun, 6 Sep 2009 18:49:17 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 3/6] firewire: core: header file cleanup
+Subject: [PATCH 2/6] firewire: ohci: fix Self ID Count register mask
+	(safeguard against buffer overflow)
 In-Reply-To: <tkrat.85bb80d9295444c1@s5r6.in-berlin.de>
-Message-ID: <tkrat.b2cb1d347fa2f9b2@s5r6.in-berlin.de>
+Message-ID: <tkrat.e40ffd9ba52485e5@s5r6.in-berlin.de>
 References: <tkrat.85bb80d9295444c1@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,66 +13,42 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: PaX Team <pageexec@freemail.hu>, linux-kernel@vger.kernel.org
 
-fw_card_get, fw_card_put, fw_card_release are currently not exported for
-use outside the firewire-core.  Move their definitions/ declarations
-from the subsystem header file to the core header file.
+The selfIDSize field of Self ID Count is 9 bits wide, and we are only
+interested in the high 8 bits.  Fix the mask accordingly.  The
+previously too large mask didn't do damage though because the next few
+bits in the register are reserved and therefore zero with presently
+existing hardware.
 
+Also, check for the maximum possible self ID count of 252 (according to
+OHCI 1.1 clause 11.2 and IEEE 1394a-2000 clause 4.3.4.1, i.e. up to four
+self IDs of up to 63 nodes, even though IEEE 1394 up to edition 2008
+defines only up to three self IDs per node).  More than 252 self IDs
+would only happen if the self ID receive DMA unit malfunctioned, which
+would likely be caught by other self ID buffer checks.  However, check
+it early to be sure.  More than 253 quadlets would overflow the Topology
+Map CSR.
+
+Reported-By: PaX Team
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core.h  |   14 ++++++++++++++
- include/linux/firewire.h |   14 --------------
- 2 files changed, 14 insertions(+), 14 deletions(-)
+ drivers/firewire/ohci.c |    4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
-Index: linux-2.6.31-rc9/drivers/firewire/core.h
+Index: linux-2.6.31-rc9/drivers/firewire/ohci.c
 ===================================================================
---- linux-2.6.31-rc9.orig/drivers/firewire/core.h
-+++ linux-2.6.31-rc9/drivers/firewire/core.h
-@@ -96,6 +96,20 @@ int fw_core_initiate_bus_reset(struct fw
- int fw_compute_block_crc(u32 *block, gfp_t flags);
- void fw_schedule_bm_work(struct fw_card *card, unsigned long delay);
- 
-+static inline struct fw_card *fw_card_get(struct fw_card *card)
-+{
-+	kref_get(&card->kref);
-+
-+	return card;
-+}
-+
-+void fw_card_release(struct kref *kref);
-+
-+static inline void fw_card_put(struct fw_card *card)
-+{
-+	kref_put(&card->kref, fw_card_release);
-+}
-+
- 
- /* -cdev */
- 
-Index: linux-2.6.31-rc9/include/linux/firewire.h
-===================================================================
---- linux-2.6.31-rc9.orig/include/linux/firewire.h
-+++ linux-2.6.31-rc9/include/linux/firewire.h
-@@ -134,20 +134,6 @@ struct fw_card {
- 	u32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
- };
- 
--static inline struct fw_card *fw_card_get(struct fw_card *card)
--{
--	kref_get(&card->kref);
--
--	return card;
--}
--
--void fw_card_release(struct kref *kref);
--
--static inline void fw_card_put(struct fw_card *card)
--{
--	kref_put(&card->kref, fw_card_release);
--}
--
- struct fw_attribute_group {
- 	struct attribute_group *groups[2];
- 	struct attribute_group group;
+--- linux-2.6.31-rc9.orig/drivers/firewire/ohci.c
++++ linux-2.6.31-rc9/drivers/firewire/ohci.c
+@@ -1279,8 +1279,8 @@ static void bus_reset_tasklet(unsigned l
+ 	 * the inverted quadlets and a header quadlet, we shift one
+ 	 * bit extra to get the actual number of self IDs.
+ 	 */
+-	self_id_count = (reg >> 3) & 0x3ff;
+-	if (self_id_count == 0) {
++	self_id_count = (reg >> 3) & 0xff;
++	if (self_id_count == 0 || self_id_count > 252) {
+ 		fw_notify("inconsistent self IDs\n");
+ 		return;
+ 	}
 
 -- 
 Stefan Richter
