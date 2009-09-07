@@ -1,83 +1,73 @@
-Message-ID: <4AA57A15.1030705@s5r6.in-berlin.de>
-Date: Mon, 07 Sep 2009 23:24:37 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: pageexec@freemail.hu
+Date: Mon, 07 Sep 2009 20:56:30 +0200
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/6] firewire: core: reduce stack usage in bus reset
-	tasklet
+Subject: Re: [PATCH 2/6] firewire: ohci: fix Self ID Count register mask
+	(safeguard against buffer overflow)
+Message-ID: <4AA5575E.6620.3D14E038@pageexec.freemail.hu>
+In-reply-to: <tkrat.e40ffd9ba52485e5@s5r6.in-berlin.de>
 References: <tkrat.85bb80d9295444c1@s5r6.in-berlin.de>,
-	<tkrat.3db711855693c0e5@s5r6.in-berlin.de>
-	<4AA558DF.5024.3D1AC09D@pageexec.freemail.hu>
-	<4AA55BCF.6080609@s5r6.in-berlin.de>
-In-Reply-To: <4AA55BCF.6080609@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+	<tkrat.e40ffd9ba52485e5@s5r6.in-berlin.de>
+Reply-To: pageexec@freemail.hu
+Content-type: text/plain; charset="US-ASCII"
 Content-Transfer-Encoding: 7bit
+Content-description: Mail message body
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: pageexec@freemail.hu, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-kernel@vger.kernel.org, stable@kernel.org
 
-Stefan Richter wrote:
-> pageexec@freemail.hu wrote:
->> On 6 Sep 2009 at 18:48, Stefan Richter wrote:
->>
->>> Index: linux-2.6.31-rc9/drivers/firewire/core-card.c
->>> ===================================================================
->>> --- linux-2.6.31-rc9.orig/drivers/firewire/core-card.c
->>> +++ linux-2.6.31-rc9/drivers/firewire/core-card.c
->>> @@ -38,16 +38,21 @@
->>>  
->>>  #include "core.h"
->>>  
->>> -int fw_compute_block_crc(u32 *block)
->>> +int fw_compute_block_crc(u32 *block, gfp_t flags)
->>>  {
->>> -    __be32 be32_block[256];
->>> -    int i, length;
->>> +    static __be32 *be32_block;
->>        ^^^^^^
->>
->> did you actually mean that to be static? if so, then you might as well 
->> allocate the
->> buffer statically and not worry about a runtime allocation failure.
+On 6 Sep 2009 at 18:49, Stefan Richter wrote:
+
+added stable as .30 is affected, possibly older kernels as well, i didn't check.
+
+> The selfIDSize field of Self ID Count is 9 bits wide, and we are only
+> interested in the high 8 bits.  Fix the mask accordingly.  The
+> previously too large mask didn't do damage though because the next few
+> bits in the register are reserved and therefore zero with presently
+> existing hardware.
+
+unless something prevents one from creating a malicious device,
+i wouldn't be so sure about all existing hw ;).
+
+> Also, check for the maximum possible self ID count of 252 (according to
+> OHCI 1.1 clause 11.2 and IEEE 1394a-2000 clause 4.3.4.1, i.e. up to four
+> self IDs of up to 63 nodes, even though IEEE 1394 up to edition 2008
+> defines only up to three self IDs per node).  More than 252 self IDs
+> would only happen if the self ID receive DMA unit malfunctioned, which
+> would likely be caught by other self ID buffer checks.  However, check
+> it early to be sure.  More than 253 quadlets would overflow the Topology
+> Map CSR.
 > 
-> Uh, that's a cut'n'paste mistake.  It shouldn't be static.  Thanks, I'll 
-> correct that before I put it into linux1394-2.6.git.
+> Reported-By: PaX Team
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> ---
+>  drivers/firewire/ohci.c |    4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
 > 
->>> +    int i, length = (*block >> 16) & 0xff;
->>> +
->>> +    be32_block = kmalloc(length * 4, flags);
->>> +    if (WARN_ON(!be32_block))
->>> +        goto out;
->>>  
->>> -    length = (*block >> 16) & 0xff;
->>>      for (i = 0; i < length; i++)
->>>          be32_block[i] = cpu_to_be32(block[i + 1]);
->>>      *block |= crc_itu_t(0, (u8 *) be32_block, length * 4);
->>>  
->>> +    kfree(be32_block);
->>> + out:
->>>      return length;
->>>  }
+> Index: linux-2.6.31-rc9/drivers/firewire/ohci.c
+> ===================================================================
+> --- linux-2.6.31-rc9.orig/drivers/firewire/ohci.c
+> +++ linux-2.6.31-rc9/drivers/firewire/ohci.c
+> @@ -1279,8 +1279,8 @@ static void bus_reset_tasklet(unsigned l
+>  	 * the inverted quadlets and a header quadlet, we shift one
+>  	 * bit extra to get the actual number of self IDs.
+>  	 */
+> -	self_id_count = (reg >> 3) & 0x3ff;
+> -	if (self_id_count == 0) {
+> +	self_id_count = (reg >> 3) & 0xff;
+> +	if (self_id_count == 0 || self_id_count > 252) {
+>  		fw_notify("inconsistent self IDs\n");
+>  		return;
+>  	}
+> 
+> -- 
+> Stefan Richter
+> -=====-==--= =--= --==-
+> http://arcgraph.de/sr/
+> 
+> 
 
-This can be optimized further to get rid of the temporary be32_block 
-entirely.
 
-There are two users of fw_compute_block_crc:  The functions which 
-generate the local Config ROM CSR and then pass it down to the low-level 
-driver, and the function which which generates the local Topology Map 
-CSR and stores it for core-transaction.c::handle_topology_map() to read 
-on demand.
 
-The low-level driver then needs to convert the Config ROM to __be32[]. 
-Likewise, handle_topology_map needs to convert the Topology Map to 
-__be32[].  They would be both better off if we stored their input as 
-__be32[] in the first place, and of course do so before we compute the 
-CRC.  Duh.
-
-I'll rewrite patch 1/6 and 5/6 accordingly.
--- 
-Stefan Richter
--=====-==--= =--= --===
-http://arcgraph.de/sr/
 
 
 
