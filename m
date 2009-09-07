@@ -1,44 +1,43 @@
-Message-ID: <4AAB8F54.1070509@s5r6.in-berlin.de>
-Date: Sat, 12 Sep 2009 14:08:52 +0200
+Date: Tue, 8 Sep 2009 01:13:53 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: core: fix topology map response handler
+Message-ID: <tkrat.625657a5b02c4d55@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: ieee1394 changes in Linux 2.6.31
-References: <4A8FE564.5020001@s5r6.in-berlin.de>
-In-Reply-To: <4A8FE564.5020001@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Stefan Richter wrote on 2009-08-22:
-> with the 7th release candidate out, Linux kernel 2.6.31 is rapidly 
-> nearing its completion.  Time for the ieee1394 and firewire drivers 
-> changelog which I used to post at linux1394-user.  I'm Cc'ing 
-> linux1394-devel on it as well now since it can't hurt to do so.
-> 
-> So, here are the most visible changes:
-[...]
+This register is 1 kBytes large.  Adjust topology_map.length to prevent
+registration of other response handlers in this region and to make sure
+that we respond to requests to the upper half of the register.
 
-On Wednesday, Linux 2.6.31 (final) was released with the following 
-additional changes to the firewire drivers:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-transaction.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-firewire-core:
-   - fix a crash in isochronous resource management (regression since
-     2.6.31-rc1)
-
-firewire-ohci:
-   - fix video reception on Ricoh R5C832
-   - fix video reception from more than one camera simulatneously on
-     Agere FW643
-
-firewire-sbp2:
-   - fix potential crash after "status write for unknown orb" events
+Index: linux-2.6.31-rc9/drivers/firewire/core-transaction.c
+===================================================================
+--- linux-2.6.31-rc9.orig/drivers/firewire/core-transaction.c
++++ linux-2.6.31-rc9/drivers/firewire/core-transaction.c
+@@ -834,7 +834,7 @@ static void handle_topology_map(struct f
+ }
+ 
+ static struct fw_address_handler topology_map = {
+-	.length			= 0x200,
++	.length			= 0x400,
+ 	.address_callback	= handle_topology_map,
+ };
+ 
 
 -- 
 Stefan Richter
--=====-==--= =--= -==--
+-=====-==--= =--= -=---
 http://arcgraph.de/sr/
+
 
 
 
