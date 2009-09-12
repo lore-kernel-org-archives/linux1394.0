@@ -1,49 +1,44 @@
-Date: Mon, 21 Sep 2009 20:23:36 +0200 (CEST)
+Message-ID: <4AAB8F54.1070509@s5r6.in-berlin.de>
+Date: Sat, 12 Sep 2009 14:08:52 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.31
-Message-ID: <tkrat.96c67be01421d723@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: ieee1394 changes in Linux 2.6.31
+References: <4A8FE564.5020001@s5r6.in-berlin.de>
+In-Reply-To: <4A8FE564.5020001@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-Linus, please pull from the for-linus branch at
+Stefan Richter wrote on 2009-08-22:
+> with the 7th release candidate out, Linux kernel 2.6.31 is rapidly 
+> nearing its completion.  Time for the ieee1394 and firewire drivers 
+> changelog which I used to post at linux1394-user.  I'm Cc'ing 
+> linux1394-devel on it as well now since it can't hurt to do so.
+> 
+> So, here are the most visible changes:
+[...]
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+On Wednesday, Linux 2.6.31 (final) was released with the following 
+additional changes to the firewire drivers:
 
-to receive a few minor IEEE 1394/ FireWire subsystem fixes.
+firewire-core:
+   - fix a crash in isochronous resource management (regression since
+     2.6.31-rc1)
 
-Michael Buesch (1):
-      ieee1394: raw1394: Do not leak memory on failed trylock.
+firewire-ohci:
+   - fix video reception on Ricoh R5C832
+   - fix video reception from more than one camera simulatneously on
+     Agere FW643
 
-Stefan Richter (7):
-      firewire: ohci: fix Self ID Count register mask (safeguard against buffer overflow)
-      firewire: core: header file cleanup
-      firewire: core: fix race with parallel PCI device probe
-      firewire: core: fix topology map response handler
-      firewire: sbp2: fix status reception
-      firewire: sbp2: remove a workaround for Momobay FX-3A
-      ieee1394: sbp2: remove a workaround for Momobay FX-3A
+firewire-sbp2:
+   - fix potential crash after "status write for unknown orb" events
 
- drivers/firewire/core-card.c        |   13 +++++--------
- drivers/firewire/core-transaction.c |    2 +-
- drivers/firewire/core.h             |   14 ++++++++++++++
- drivers/firewire/ohci.c             |    4 ++--
- drivers/firewire/sbp2.c             |   16 ++++++++--------
- drivers/ieee1394/raw1394.c          |    4 +++-
- drivers/ieee1394/sbp2.c             |    3 +--
- include/linux/firewire.h            |   14 --------------
- 8 files changed, 34 insertions(+), 36 deletions(-)
-
-Thanks,
 -- 
 Stefan Richter
--=====-==--= =--= =-=-=
+-=====-==--= =--= -==--
 http://arcgraph.de/sr/
-
 
 
 
