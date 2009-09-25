@@ -1,77 +1,90 @@
-Date: Fri, 02 Oct 2009 11:34:27 -0700
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: firewire-cdev examples
-Message-ID: <6F92DD3CA5C7EA81AF85A4E3@[10.0.0.199]>
+Message-ID: <4ABCC5B7.2090707@s5r6.in-berlin.de>
+Date: Fri, 25 Sep 2009 15:29:27 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Subject: Re: Ricoh R5C832, any known problems with new stack?
+References: <4A7C34A6.3030306@s5r6.in-berlin.de>	<4A7CB515.9080802@s5r6.in-berlin.de>	<4A9405B2.5030606@cam.ac.uk>	<4A9411A4.7070100@s5r6.in-berlin.de>	<4A941500.7020209@cam.ac.uk>	<4A94190D.7030006@cam.ac.uk>	<Prayer.1.3.1.0908251806050.31621@hermes-2.csi.cam.ac.uk>	<4A942897.3020502@s5r6.in-berlin.de>	<4A942EB1.3040808@cam.ac.uk>
+	<4A943837.7080700@cam.ac.uk>	<4A94475E.1040505@s5r6.in-berlin.de>
+	<loom.20090924T062916-347@post.gmane.org>
+In-Reply-To: <loom.20090924T062916-347@post.gmane.org>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Mike Lundy <mike@fluffypenguin.org>
+Cc: linux1394-devel@lists.sourceforge.net
 
-[Sorry for the long quote. I just wanted to land this in the list archives 
-under the new topic name for future readers.]
+On 2009-09-24, Mike Lundy wrote:
+> (my lspci -nn is:
+> 03:09.0 FireWire (IEEE 1394) [0c00]: Ricoh Co Ltd R5C832 IEEE 1394 Controller
+> [1180:0832] (rev 05)
+> )
+> 
+> I'm using 2.6.31, and I'm seeing a lot of problems with this chip; on two
+> systems, my isochronous cameras stop returning frames after an indeterminate
+> amount of time (always within one minute, usually within seconds). I have this
+> same problem with both juju and the old stack.
 
-(Question at end.)
+At least older Ricoh controllers are known as unreliable in the FireWire
+audio domain; nobody knows why:
+http://ffado.org/?q=node/251
+http://bugzilla.kernel.org/show_bug.cgi?id=8471
 
---On Friday, August 21, 2009 12:34 AM +0200 Stefan Richter 
-<stefanr@s5r6.in-berlin.de> wrote:
+> I can provide logs, unfortunately, loading firewire_ohci with debug=-1 only
+> shows me the obvious:
+> [ 4652.037703] firewire_ohci: IRQ 00000080 IR
+> for a while, and then they stop. Command me, and I shall provide what I can :)
+> 
+> My usage is two PGR fleas, connected to an Iogear G-FH300 powered hub, and then
+> that is plugged into my laptop. My approximate usage pattern (through libdc1394)
+> is:
+> 
+> # Pseudo-code, though vaguely pythonic :)
+> reset_bus()
 
-> Julian Stecklina wrote:
->> Kenneth Porter <shiva@sewingwitch.com> writes:
->>> I'm about to embark on a project that will likely use libraw1394 and I
->>> was  hoping to start going through the documentation.
-> [...]
->> Depending on the demands of your usecase, I would suggest using the
->> firewire-cdev interface directly. It is actually quite easy to do
->> so.
->
-> Indeed.  Among else, the firewire-cdev interface lets applications make
-> use of the kernel's FireWire node ID tracking, config ROM cache etc..
-> In this regard, the ancient raw1394/ libraw1394 interface forces
-> application programs to re-implement what's already in the kernel.
->
->> The documentation is currently hidden in the corresponding header
->> file linux/firewire-cdev.h, which should be installed by a recent kernel
->> headers package.
->
-> The interface had a revision bump in v2.6.30 due to some additions
-> mostly in the isochronous department.
-> http://lxr.linux.no/#linux+v2.6.30/include/linux/firewire-cdev.h
->
-> For people who are primarily into asynchronous I/O, the same file in its
-> first revision may be useful as a quicker read. (less distractions ;-)
-> http://lxr.linux.no/#linux+v2.6.29/include/linux/firewire-cdev.h
->
-> The gist:
->
-> For each FireWire node with an active link layer and general config ROM,
-> the kernel maintains a /dev/fw[0-9]* character device file (usually
-> created and deleted by udev).  You use ioctl() to get information about
-> the node, send requests or responses, etc..  poll() or epoll() is used
-> to wait for incoming events, e.g. inbound responses or requests.  And
-> read() is used to pick those events up.
->
-> The available set of ioctls and events is obvious from the header file.
-> Isochronous I/O additionally involves an mmap()ed buffer.
->
-> For now, there is not a lot of published example application code out
-> there which uses this interface.  There is of course the code of the two
-> libraries...
-> http://libdc1394.git.sourceforge.net/git/gitweb.cgi?p=libdc1394/libdc1394
-> ;a=blob;f=libdc1394/dc1394/juju/control.c
-> http://dennedy.org/cgi-bin/gitweb.cgi?p=dennedy.org/libraw1394.git;a=blob
-> ;f=src/fw.c ...but I don't know if this can serve as a good inspiration
-> to
-> application developers.
->
-> Here are some small examples:
-> http://cgit.freedesktop.org/~krh/juju/tree/test
-> Could be though that they don't run out-of-the-box because they are from
-> before the drivers and interface were merged into the mainline kernel.
+[This is not related to your problem, but:  Application code should not
+reset the bus.  I know, there is trouble with isochronous bandwidth not
+being freed properly if the old drivers are used /and/ an application
+which allocated bandwidth forgot to deallocate it or crashed before it
+could deallocate it.  Fortunately this is fixed with the new drivers in
+kernel 2.6.30 or later together with libdc1394 v2.1.2 or later, at least
+if applications make use of libdc1394's automatic bandwidth allocation
+mechanisms.]
 
-All the links here except the last one are still working. Where can I find 
-the juju/tree/test suite? Is it still online somewhere?
+> configure_cameras(width=1024, height=768, bpp=8, framerate=15)
+> while True:
+>     three times:
+>         left_frames.append(left.get_frame())
+>         right_frames.append(right.get_frame())
+>     find_pair_with_closest_timestamp(left_frames, right_frames)
+>     wait_for_a_while # to simulate time for other processing
+> 
+> def get_frame():
+>     select_on_fd_with_timeout
+>     if frame_ready:
+>         return dc1394_capture_dequeue(POLL)
+> 
+> And the problem presents by the select timing out (10sec timeout); firewire_ohci
+> interrupts stop (both in dmesg and in /proc/interrupts).
+> 
+> If you want to see ltrace (of dc1394 calls, etc) or anything else, let me know
+> what would be most useful.
+
+I suppose we rather need to peek at the controller's DMA context
+register instead.  This would require modification of the driver source,
+probably in hands-on debugging sessions. :-(
+
+Before something like that is attempted, check if your kernel is
+configured for low latency:  "Preemptible kernel(low-latency desktop",
+"Preempt the Big Kernel Lock", 1000 Hz timer frequency, ...
+
+Another potential problem might be lacking reliability of servicing two
+cameras by a single thread in the application client.  I vaguely
+remember having seen a brief discussion of that here or at
+libdc1394-devel, but don't remember the outcome if there was one.
+-- 
+Stefan Richter
+-=====-==--= =--= ==--=
+http://arcgraph.de/sr/
 
 
 
