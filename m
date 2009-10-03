@@ -1,63 +1,45 @@
-Date: Sat, 3 Oct 2009 10:15:41 +0200 (CEST)
+Message-ID: <4AC6E8CE.3080103@s5r6.in-berlin.de>
+Date: Sat, 03 Oct 2009 08:01:50 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] Update the e-mail for the userspace tools to use
-	ohci1394_dma=early for debugging.
-In-Reply-To: <1254262438-31323-2-git-send-email-justinmattock@gmail.com>
-Message-ID: <tkrat.f4970b0de587f089@s5r6.in-berlin.de>
-References: <1254262438-31323-1-git-send-email-justinmattock@gmail.com>
-	<1254262438-31323-2-git-send-email-justinmattock@gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: firewire-cdev examples
+References: <6F92DD3CA5C7EA81AF85A4E3@[10.0.0.199]>
+In-Reply-To: <6F92DD3CA5C7EA81AF85A4E3@[10.0.0.199]>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Kenneth Porter <shiva@sewingwitch.com>, =?ISO-8859-1?Q?Kristian_H=F8?= =?ISO-8859-1?Q?gsberg?= <krh@bitplanet.net>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 29 Sep, Justin P. Mattock wrote:
-> ---
->  Documentation/debugging-via-ohci1394.txt |    8 ++++----
->  1 files changed, 4 insertions(+), 4 deletions(-)
+Kenneth Porter wrote:
+> --On Friday, August 21, 2009 12:34 AM +0200 Stefan Richter 
+> <stefanr@s5r6.in-berlin.de> wrote:
+[...]
+>> For now, there is not a lot of published example application code out
+>> there which uses this interface.  There is of course the code of the two
+>> libraries...
+>> http://libdc1394.git.sourceforge.net/git/gitweb.cgi?p=libdc1394/libdc1394;a=blob;f=libdc1394/dc1394/juju/control.c
+>> http://dennedy.org/cgi-bin/gitweb.cgi?p=dennedy.org/libraw1394.git;a=blob;f=src/fw.c
+>> ...but I don't know if this can serve as a good inspiration to
+>> application developers.
+>>
+>> Here are some small examples:
+>> http://cgit.freedesktop.org/~krh/juju/tree/test
+>> Could be though that they don't run out-of-the-box because they are from
+>> before the drivers and interface were merged into the mainline kernel.
 > 
-> diff --git a/Documentation/debugging-via-ohci1394.txt b/Documentation/debugging-via-ohci1394.txt
-> index 59a91e5..8be3c78 100644
-> --- a/Documentation/debugging-via-ohci1394.txt
-> +++ b/Documentation/debugging-via-ohci1394.txt
-> @@ -64,14 +64,14 @@ be used to view the printk buffer of a remote machine, even with live update.
->  
->  Bernhard Kaindl enhanced firescope to support accessing 64-bit machines
->  from 32-bit firescope and vice versa:
-> -- ftp://ftp.suse.de/private/bk/firewire/tools/firescope-0.2.2.tar.bz2
-> +- http://halobates.de/firewire/firescope-0.2.2.tar.bz2
->  
->  and he implemented fast system dump (alpha version - read README.txt):
-> -- ftp://ftp.suse.de/private/bk/firewire/tools/firedump-0.1.tar.bz2
-> +- http://halobates.de/firewire/firedump-0.1.tar.bz2
->  
->  There is also a gdb proxy for firewire which allows to use gdb to access
->  data which can be referenced from symbols found by gdb in vmlinux:
-> -- ftp://ftp.suse.de/private/bk/firewire/tools/fireproxy-0.33.tar.bz2
-> +- http://halobates.de/firewire/fireproxy-0.33.tar.bz2
->  
->  The latest version of this gdb proxy (fireproxy-0.34) can communicate (not
->  yet stable) with kgdb over an memory-based communication module (kgdbom).
-> @@ -178,7 +178,7 @@ Step-by-step instructions for using firescope with early OHCI initialization:
->  
->  Notes
->  -----
-> -Documentation and specifications: ftp://ftp.suse.de/private/bk/firewire/docs
-> +Documentation and specifications: http://halobates.de/firewire/ 
->  
->  FireWire is a trademark of Apple Inc. - for more information please refer to:
->  http://en.wikipedia.org/wiki/FireWire
+> All the links here except the last one are still working. Where can I find 
+> the juju/tree/test suite? Is it still online somewhere?
 
-I don't see this patch in linux-next yet, hence I picked it up committed
-it to linux1394-2.6.git.
+Kristian, do you have a public copy of this tree elsewhere?  If not, I
+happen to have a local copy of it (head at
+d769bba55397481430212c44ab8d22e76ee0bb49 from 2007-01-24) which I could
+publish somewhere for historic reference and for the test tools --- if
+you don't mind.
 -- 
 Stefan Richter
 -=====-==--= =-=- ---==
 http://arcgraph.de/sr/
-
 
 
 
