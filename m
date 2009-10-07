@@ -1,76 +1,173 @@
-Message-ID: <4ACE1FE1.4040204@s5r6.in-berlin.de>
-Date: Thu, 08 Oct 2009 19:22:41 +0200
+Date: Thu, 8 Oct 2009 00:42:53 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 8/8] firewire: core: optimize Topology Map creation
+In-Reply-To: <tkrat.27888275592fd267@s5r6.in-berlin.de>
+Message-ID: <tkrat.2d203c48cd66e49c@s5r6.in-berlin.de>
+References: <tkrat.27888275592fd267@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 14325] New: sbp2_scsi_abort causes stall in disk I/O
-References: <bug-14325-4803@http.bugzilla.kernel.org/>
-	<4ACA408F.1020902@s5r6.in-berlin.de>
-In-Reply-To: <4ACA408F.1020902@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: bugzilla-daemon@bugzilla.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-> Recently I had trouble with seemingly random stalls in video playback.  Tracked
-> this back to I/O stall on the external firewire drive due to hdparm being
-> queried (hdparm -i /dev/sdb)
-[...]
-> Oct 1 23:13:42 ginger kernel: [260307.000180] ieee1394: sbp2: aborting sbp2 command
-> Oct 1 23:13:42 ginger kernel: [260307.000213] sd 2:0:0:0: [sdb] CDB: ATA command pass through(16): 85 08 2e 00 00 00 00 00 00 00 00 00 00 40 a1 00
+The Topology Map of the local node was created in CPU byte order,
+then a temporary big endian copy was created to compute the CRC,
+and when a read request to the Topology Map arrived it had to be
+converted to big endian byte order again.
 
-The bug title mistakes cause and effect.  The PC sends a command to the
-device, the device doesn't finish it before a time-out decided by the
-higher SCSI levels, and the SCSI core instructs sbp2 to abort the command.
+We now generate it in big endian byte order in the first place.
+This also rids us of 1000 bytes stack usage in tasklet context.
 
-The causes are:
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-card.c        |   17 ++---------------
+ drivers/firewire/core-topology.c    |   17 ++++++++++-------
+ drivers/firewire/core-transaction.c |    9 ++-------
+ drivers/firewire/core.h             |    2 +-
+ include/linux/firewire.h            |    2 +-
+ 5 files changed, 16 insertions(+), 31 deletions(-)
 
-(1.) hdparm generates a command which the device doesn't support.  I
-don't know whether hdparm checks whether commands are supported, and if
-so, if the device mistakenly indicates support for it.  What is logged
-in dmesg when the device is plugged in and discovered by sbp2 and the
-SCSI stack (i.e. the inquiry response)?
+Index: linux-2.6.31/drivers/firewire/core-card.c
+===================================================================
+--- linux-2.6.31.orig/drivers/firewire/core-card.c
++++ linux-2.6.31/drivers/firewire/core-card.c
+@@ -38,7 +38,7 @@
+ 
+ #include "core.h"
+ 
+-static int __compute_block_crc(__be32 *block)
++int fw_compute_block_crc(__be32 *block)
+ {
+ 	int length;
+ 	u16 crc;
+@@ -50,19 +50,6 @@ static int __compute_block_crc(__be32 *b
+ 	return length;
+ }
+ 
+-int fw_compute_block_crc(u32 *block)
+-{
+-	__be32 be32_block[256];
+-	int i, length;
+-
+-	length = (*block >> 16) & 0xff;
+-	for (i = 0; i < length; i++)
+-		be32_block[i] = cpu_to_be32(block[i + 1]);
+-	*block |= crc_itu_t(0, (u8 *) be32_block, length * 4);
+-
+-	return length;
+-}
+-
+ static DEFINE_MUTEX(card_mutex);
+ static LIST_HEAD(card_list);
+ 
+@@ -141,7 +128,7 @@ static size_t generate_config_rom(struct
+ 	 * the bus info block, which is always the case for this
+ 	 * implementation. */
+ 	for (i = 0; i < j; i += length + 1)
+-		length = __compute_block_crc(config_rom + i);
++		length = fw_compute_block_crc(config_rom + i);
+ 
+ 	return j;
+ }
+Index: linux-2.6.31/drivers/firewire/core-topology.c
+===================================================================
+--- linux-2.6.31.orig/drivers/firewire/core-topology.c
++++ linux-2.6.31/drivers/firewire/core-topology.c
+@@ -28,9 +28,9 @@
+ #include <linux/module.h>
+ #include <linux/slab.h>
+ #include <linux/spinlock.h>
+-#include <linux/string.h>
+ 
+ #include <asm/atomic.h>
++#include <asm/byteorder.h>
+ #include <asm/system.h>
+ 
+ #include "core.h"
+@@ -510,13 +510,16 @@ static void update_tree(struct fw_card *
+ static void update_topology_map(struct fw_card *card,
+ 				u32 *self_ids, int self_id_count)
+ {
+-	int node_count;
++	int node_count = (card->root_node->node_id & 0x3f) + 1;
++	__be32 *map = card->topology_map;
++
++	*map++ = cpu_to_be32((self_id_count + 2) << 16);
++	*map++ = cpu_to_be32(be32_to_cpu(card->topology_map[1]) + 1);
++	*map++ = cpu_to_be32((node_count << 16) | self_id_count);
++
++	while (self_id_count--)
++		*map++ = cpu_to_be32p(self_ids++);
+ 
+-	card->topology_map[1]++;
+-	node_count = (card->root_node->node_id & 0x3f) + 1;
+-	card->topology_map[2] = (node_count << 16) | self_id_count;
+-	card->topology_map[0] = (self_id_count + 2) << 16;
+-	memcpy(&card->topology_map[3], self_ids, self_id_count * 4);
+ 	fw_compute_block_crc(card->topology_map);
+ }
+ 
+Index: linux-2.6.31/drivers/firewire/core-transaction.c
+===================================================================
+--- linux-2.6.31.orig/drivers/firewire/core-transaction.c
++++ linux-2.6.31/drivers/firewire/core-transaction.c
+@@ -810,8 +810,7 @@ static void handle_topology_map(struct f
+ 		int speed, unsigned long long offset,
+ 		void *payload, size_t length, void *callback_data)
+ {
+-	int i, start, end;
+-	__be32 *map;
++	int start;
+ 
+ 	if (!TCODE_IS_READ_REQUEST(tcode)) {
+ 		fw_send_response(card, request, RCODE_TYPE_ERROR);
+@@ -824,11 +823,7 @@ static void handle_topology_map(struct f
+ 	}
+ 
+ 	start = (offset - topology_map_region.start) / 4;
+-	end = start + length / 4;
+-	map = payload;
+-
+-	for (i = 0; i < length / 4; i++)
+-		map[i] = cpu_to_be32(card->topology_map[start + i]);
++	memcpy(payload, &card->topology_map[start], length);
+ 
+ 	fw_send_response(card, request, RCODE_COMPLETE);
+ }
+Index: linux-2.6.31/drivers/firewire/core.h
+===================================================================
+--- linux-2.6.31.orig/drivers/firewire/core.h
++++ linux-2.6.31/drivers/firewire/core.h
+@@ -94,7 +94,7 @@ int fw_card_add(struct fw_card *card,
+ 		u32 max_receive, u32 link_speed, u64 guid);
+ void fw_core_remove_card(struct fw_card *card);
+ int fw_core_initiate_bus_reset(struct fw_card *card, int short_reset);
+-int fw_compute_block_crc(u32 *block);
++int fw_compute_block_crc(__be32 *block);
+ void fw_schedule_bm_work(struct fw_card *card, unsigned long delay);
+ 
+ static inline struct fw_card *fw_card_get(struct fw_card *card)
+Index: linux-2.6.31/include/linux/firewire.h
+===================================================================
+--- linux-2.6.31.orig/include/linux/firewire.h
++++ linux-2.6.31/include/linux/firewire.h
+@@ -117,7 +117,7 @@ struct fw_card {
+ 
+ 	bool broadcast_channel_allocated;
+ 	u32 broadcast_channel;
+-	u32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
++	__be32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
+ };
+ 
+ struct fw_attribute_group {
 
-(2.) When a device receives a command which it doesn't implement, it
-should immediately return respective error status.  Your device however
-simply does nothing, hence the client has to wait idly until timeout.
-
-The latter bug of the device might perhaps be mitigated if the sbp2 or
-firewire-sbp2 driver allowed to issue several commands in parallel.  The
-sbp2 driver actually implements this but in a buggy way.  You can try it
-by means of the module parameter serialize_io=0.  This may do more harm
-than good though because sbp2 is not stable in this mode (bug 1872) and
-because the device could be confused even more if the unsupported
-command overlaps transactions of supported commands.
-
-(The RFE to add an equivalent of serialize_io=0 of sbp2 to
-firewire-sbp2, but without the bugs of sbp2, is logged at
-http://ieee1394.wiki.kernel.org/index.php/To_Do#firewire-sbp2.)
-
-> Ubuntu 9.10 is still set to default to the older drivers btw, took
-> some digging to realize you have new drivers coming out and to give them a
-> shot.  (Ubuntu does install both binaries)
-
-Isn't 9.10 the first Ubuntu release which provides the new drivers?
-
-> Might suggest that they switch the default over?
-
-I recommend to do so (after perusal of
-http://ieee1394.wiki.kernel.org/index.php/Juju_Migration).  As far as I
-can tell, the new drivers are ready for the mainstream, and they should
-be especially attractive to Ubuntu because they eliminate the user
-permissions problem of /dev/raw1394.
-
-> Otherwise, let me know if there's any data integrity issues if I
-> stick with the new driver for my drive!
-
-There are none; SBP-2 support belongs to the most mature features of the
-new stack.  To my knowledge, it is actually more robust than SBP-2
-support in the old stack.
 -- 
 Stefan Richter
 -=====-==--= =-=- -=---
 http://arcgraph.de/sr/
+
 
 
 
