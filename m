@@ -1,8 +1,8 @@
-Date: Thu, 8 Oct 2009 00:42:53 +0200 (CEST)
+Date: Thu, 8 Oct 2009 00:42:27 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 8/8] firewire: core: optimize Topology Map creation
+Subject: [PATCH 7/8] firewire: core: clarify generate_config_rom usage
 In-Reply-To: <tkrat.27888275592fd267@s5r6.in-berlin.de>
-Message-ID: <tkrat.2d203c48cd66e49c@s5r6.in-berlin.de>
+Message-ID: <tkrat.666fc82e31e3111e@s5r6.in-berlin.de>
 References: <tkrat.27888275592fd267@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,156 +12,87 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The Topology Map of the local node was created in CPU byte order,
-then a temporary big endian copy was created to compute the CRC,
-and when a read request to the Topology Map arrived it had to be
-converted to big endian byte order again.
+Move the static config ROM buffer into the scope of the two callers of
+generate_config_rom().  That way the ROM length can be passed over as
+return value rather than through a pointer argument.
 
-We now generate it in big endian byte order in the first place.
-This also rids us of 1000 bytes stack usage in tasklet context.
+It also becomes more obvious that accesses to the config ROM buffer have
+to be serialized and how this is accomplished.  And firewire-core.ko
+shrinks a bit as well.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-card.c        |   17 ++---------------
- drivers/firewire/core-topology.c    |   17 ++++++++++-------
- drivers/firewire/core-transaction.c |    9 ++-------
- drivers/firewire/core.h             |    2 +-
- include/linux/firewire.h            |    2 +-
- 5 files changed, 16 insertions(+), 31 deletions(-)
+ drivers/firewire/core-card.c |   19 ++++++++-----------
+ 1 file changed, 8 insertions(+), 11 deletions(-)
 
 Index: linux-2.6.31/drivers/firewire/core-card.c
 ===================================================================
 --- linux-2.6.31.orig/drivers/firewire/core-card.c
 +++ linux-2.6.31/drivers/firewire/core-card.c
-@@ -38,7 +38,7 @@
+@@ -69,6 +69,8 @@ static LIST_HEAD(card_list);
+ static LIST_HEAD(descriptor_list);
+ static int descriptor_count;
  
- #include "core.h"
++static __be32 tmp_config_rom[256];
++
+ #define BIB_CRC(v)		((v) <<  0)
+ #define BIB_CRC_LENGTH(v)	((v) << 16)
+ #define BIB_INFO_LENGTH(v)	((v) << 24)
+@@ -84,10 +86,9 @@ static int descriptor_count;
+ #define BIB_CMC			((1) << 30)
+ #define BIB_IMC			((1) << 31)
  
--static int __compute_block_crc(__be32 *block)
-+int fw_compute_block_crc(__be32 *block)
+-static __be32 *generate_config_rom(struct fw_card *card, size_t *rom_length)
++static size_t generate_config_rom(struct fw_card *card, __be32 *config_rom)
  {
- 	int length;
- 	u16 crc;
-@@ -50,19 +50,6 @@ static int __compute_block_crc(__be32 *b
- 	return length;
- }
+ 	struct fw_descriptor *desc;
+-	static __be32 config_rom[256];
+ 	int i, j, k, length;
  
--int fw_compute_block_crc(u32 *block)
--{
--	__be32 be32_block[256];
--	int i, length;
--
--	length = (*block >> 16) & 0xff;
--	for (i = 0; i < length; i++)
--		be32_block[i] = cpu_to_be32(block[i + 1]);
--	*block |= crc_itu_t(0, (u8 *) be32_block, length * 4);
--
--	return length;
--}
--
- static DEFINE_MUTEX(card_mutex);
- static LIST_HEAD(card_list);
- 
-@@ -141,7 +128,7 @@ static size_t generate_config_rom(struct
- 	 * the bus info block, which is always the case for this
- 	 * implementation. */
+ 	/*
+@@ -142,20 +143,17 @@ static __be32 *generate_config_rom(struc
  	for (i = 0; i < j; i += length + 1)
--		length = __compute_block_crc(config_rom + i);
-+		length = fw_compute_block_crc(config_rom + i);
+ 		length = __compute_block_crc(config_rom + i);
  
- 	return j;
- }
-Index: linux-2.6.31/drivers/firewire/core-topology.c
-===================================================================
---- linux-2.6.31.orig/drivers/firewire/core-topology.c
-+++ linux-2.6.31/drivers/firewire/core-topology.c
-@@ -28,9 +28,9 @@
- #include <linux/module.h>
- #include <linux/slab.h>
- #include <linux/spinlock.h>
--#include <linux/string.h>
- 
- #include <asm/atomic.h>
-+#include <asm/byteorder.h>
- #include <asm/system.h>
- 
- #include "core.h"
-@@ -510,13 +510,16 @@ static void update_tree(struct fw_card *
- static void update_topology_map(struct fw_card *card,
- 				u32 *self_ids, int self_id_count)
- {
--	int node_count;
-+	int node_count = (card->root_node->node_id & 0x3f) + 1;
-+	__be32 *map = card->topology_map;
-+
-+	*map++ = cpu_to_be32((self_id_count + 2) << 16);
-+	*map++ = cpu_to_be32(be32_to_cpu(card->topology_map[1]) + 1);
-+	*map++ = cpu_to_be32((node_count << 16) | self_id_count);
-+
-+	while (self_id_count--)
-+		*map++ = cpu_to_be32p(self_ids++);
- 
--	card->topology_map[1]++;
--	node_count = (card->root_node->node_id & 0x3f) + 1;
--	card->topology_map[2] = (node_count << 16) | self_id_count;
--	card->topology_map[0] = (self_id_count + 2) << 16;
--	memcpy(&card->topology_map[3], self_ids, self_id_count * 4);
- 	fw_compute_block_crc(card->topology_map);
- }
- 
-Index: linux-2.6.31/drivers/firewire/core-transaction.c
-===================================================================
---- linux-2.6.31.orig/drivers/firewire/core-transaction.c
-+++ linux-2.6.31/drivers/firewire/core-transaction.c
-@@ -810,8 +810,7 @@ static void handle_topology_map(struct f
- 		int speed, unsigned long long offset,
- 		void *payload, size_t length, void *callback_data)
- {
--	int i, start, end;
--	__be32 *map;
-+	int start;
- 
- 	if (!TCODE_IS_READ_REQUEST(tcode)) {
- 		fw_send_response(card, request, RCODE_TYPE_ERROR);
-@@ -824,11 +823,7 @@ static void handle_topology_map(struct f
- 	}
- 
- 	start = (offset - topology_map_region.start) / 4;
--	end = start + length / 4;
--	map = payload;
+-	*rom_length = j;
 -
--	for (i = 0; i < length / 4; i++)
--		map[i] = cpu_to_be32(card->topology_map[start + i]);
-+	memcpy(payload, &card->topology_map[start], length);
- 
- 	fw_send_response(card, request, RCODE_COMPLETE);
+-	return config_rom;
++	return j;
  }
-Index: linux-2.6.31/drivers/firewire/core.h
-===================================================================
---- linux-2.6.31.orig/drivers/firewire/core.h
-+++ linux-2.6.31/drivers/firewire/core.h
-@@ -94,7 +94,7 @@ int fw_card_add(struct fw_card *card,
- 		u32 max_receive, u32 link_speed, u64 guid);
- void fw_core_remove_card(struct fw_card *card);
- int fw_core_initiate_bus_reset(struct fw_card *card, int short_reset);
--int fw_compute_block_crc(u32 *block);
-+int fw_compute_block_crc(__be32 *block);
- void fw_schedule_bm_work(struct fw_card *card, unsigned long delay);
  
- static inline struct fw_card *fw_card_get(struct fw_card *card)
-Index: linux-2.6.31/include/linux/firewire.h
-===================================================================
---- linux-2.6.31.orig/include/linux/firewire.h
-+++ linux-2.6.31/include/linux/firewire.h
-@@ -117,7 +117,7 @@ struct fw_card {
+ static void update_config_roms(void)
+ {
+ 	struct fw_card *card;
+-	__be32 *config_rom;
+ 	size_t length;
  
- 	bool broadcast_channel_allocated;
- 	u32 broadcast_channel;
--	u32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
-+	__be32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
- };
+ 	list_for_each_entry (card, &card_list, link) {
+-		config_rom = generate_config_rom(card, &length);
+-		card->driver->set_config_rom(card, config_rom, length);
++		length = generate_config_rom(card, tmp_config_rom);
++		card->driver->set_config_rom(card, tmp_config_rom, length);
+ 	}
+ }
  
- struct fw_attribute_group {
+@@ -443,7 +441,6 @@ EXPORT_SYMBOL(fw_card_initialize);
+ int fw_card_add(struct fw_card *card,
+ 		u32 max_receive, u32 link_speed, u64 guid)
+ {
+-	__be32 *config_rom;
+ 	size_t length;
+ 	int ret;
+ 
+@@ -453,8 +450,8 @@ int fw_card_add(struct fw_card *card,
+ 
+ 	mutex_lock(&card_mutex);
+ 
+-	config_rom = generate_config_rom(card, &length);
+-	ret = card->driver->enable(card, config_rom, length);
++	length = generate_config_rom(card, tmp_config_rom);
++	ret = card->driver->enable(card, tmp_config_rom, length);
+ 	if (ret == 0)
+ 		list_add_tail(&card->link, &card_list);
+ 
 
 -- 
 Stefan Richter
