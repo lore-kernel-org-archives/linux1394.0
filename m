@@ -1,62 +1,84 @@
+Date: Thu, 15 Oct 2009 21:16:53 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH v3] firewire: cdev: reduce stack usage by ioctl_dispatch
+In-Reply-To: <4AD6F672.705@cam.ac.uk>
+Message-ID: <tkrat.01048c8f2bd44ae6@s5r6.in-berlin.de>
+References: <tkrat.27888275592fd267@s5r6.in-berlin.de>
+	<tkrat.af1058f9e26f4dba@s5r6.in-berlin.de>
+	<tkrat.ec38f27900b7af20@s5r6.in-berlin.de>
+	<tkrat.fac844bd855a29ff@s5r6.in-berlin.de> <4AD6F672.705@cam.ac.uk>
 MIME-Version: 1.0
-Sender: hoegsberg@gmail.com
-In-Reply-To: <4AC6E8CE.3080103@s5r6.in-berlin.de>
-References: <6F92DD3CA5C7EA81AF85A4E3@10.0.0.199>
-	<4AC6E8CE.3080103@s5r6.in-berlin.de>
-Date: Fri, 23 Oct 2009 14:47:41 -0400
-Message-ID: <59ad55d30910231147j1fd9b03es76e4952e51481ab@mail.gmail.com>
-Subject: Re: firewire-cdev examples
-From: =?UTF-8?Q?Kristian_H=C3=B8gsberg?= <krh@bitplanet.net>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Sat, Oct 3, 2009 at 2:01 AM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Kenneth Porter wrote:
->> --On Friday, August 21, 2009 12:34 AM +0200 Stefan Richter
->> <stefanr@s5r6.in-berlin.de> wrote:
-> [...]
->>> For now, there is not a lot of published example application code out
->>> there which uses this interface. =C2=A0There is of course the code of t=
-he two
->>> libraries...
->>> http://libdc1394.git.sourceforge.net/git/gitweb.cgi?p=3Dlibdc1394/libdc=
-1394;a=3Dblob;f=3Dlibdc1394/dc1394/juju/control.c
->>> http://dennedy.org/cgi-bin/gitweb.cgi?p=3Ddennedy.org/libraw1394.git;a=
-=3Dblob;f=3Dsrc/fw.c
->>> ...but I don't know if this can serve as a good inspiration to
->>> application developers.
->>>
->>> Here are some small examples:
->>> http://cgit.freedesktop.org/~krh/juju/tree/test
->>> Could be though that they don't run out-of-the-box because they are from
->>> before the drivers and interface were merged into the mainline kernel.
->>
->> All the links here except the last one are still working. Where can I fi=
-nd
->> the juju/tree/test suite? Is it still online somewhere?
->
-> Kristian, do you have a public copy of this tree elsewhere? =C2=A0If not,=
- I
-> happen to have a local copy of it (head at
-> d769bba55397481430212c44ab8d22e76ee0bb49 from 2007-01-24) which I could
-> publish somewhere for historic reference and for the test tools --- if
-> you don't mind.
+Replace a hardcoded buffer size by a sizeof union {}.  This shrinks the
+stack-allocated ioctl argument buffer from 256 to 40 bytes.  (This is
+not much, but subsequent stack usage particularly by the queue_iso ioctl
+handler adds up.)
 
-Hi Stefan,
+The new form is also easier to keep up to date than a hardcoded size if
+more ioctls are added.
 
-Sorry for the late reply, I didn't check my linux1394-devel for a
-while.  I don't have the juju repo anymore, it was lost when
-people.freedesktop.org lost all home directories.  Also, I lost the
-nosy git repo, and I didn't have a local copy at the time, so if
-anybody has a copy of that repo, I'd be grateful if they could send me
-a tar.gz of the repo.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-cheers,
-Kristian
+On 15 Oct, Jonathan Cameron wrote:
+[v2 with BUILD_BUG_ON() tests]
+> Obviously this will work fine, but curious what advantage this have over 
+> the approach (used for example in some of the network drivers) of defining a
+> union containing all the ioctl structs?  Then you use the size of that
+> to define your buffer. Thus any new larger ioctl will expand the buffer
+> size as long as it's in the union.
+
+Uh, right, that's better.  Thanks for the pointer.
+
+Plus, I realized just now that the runtime tests of _IOC_SIZE(cmd) need
+to stay, regardless of how the buffer declaration is coded. So here is
+yet another update.
+
+ drivers/firewire/core-cdev.c |   18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+Index: linux-2.6.31/drivers/firewire/core-cdev.c
+===================================================================
+--- linux-2.6.31.orig/drivers/firewire/core-cdev.c
++++ linux-2.6.31/drivers/firewire/core-cdev.c
+@@ -1299,7 +1299,23 @@ static int (* const ioctl_handlers[])(st
+ static int dispatch_ioctl(struct client *client,
+ 			  unsigned int cmd, void __user *arg)
+ {
+-	char buffer[256];
++	char buffer[sizeof(union {
++		struct fw_cdev_get_info			_00;
++		struct fw_cdev_send_request		_01;
++		struct fw_cdev_allocate			_02;
++		struct fw_cdev_deallocate		_03;
++		struct fw_cdev_send_response		_04;
++		struct fw_cdev_initiate_bus_reset	_05;
++		struct fw_cdev_add_descriptor		_06;
++		struct fw_cdev_remove_descriptor	_07;
++		struct fw_cdev_create_iso_context	_08;
++		struct fw_cdev_queue_iso		_09;
++		struct fw_cdev_start_iso		_0a;
++		struct fw_cdev_stop_iso			_0b;
++		struct fw_cdev_get_cycle_timer		_0c;
++		struct fw_cdev_allocate_iso_resource	_0d;
++		struct fw_cdev_send_stream_packet	_13;
++	})];
+ 	int ret;
+ 
+ 	if (_IOC_TYPE(cmd) != '#' ||
+
+
+-- 
+Stefan Richter
+-=====-==--= =-=- -====
+http://arcgraph.de/sr/
+
 
 
 
