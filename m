@@ -1,79 +1,33 @@
-Date: Wed, 4 Nov 2009 16:11:03 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [patch] libraw1394: make ffado test programs run under juju
-Message-ID: <20091104211103.GA8997@redhat.com>
-Mime-Version: 1.0
+Message-ID: <20091030003747.21383.qmail@stuge.se>
+Date: Fri, 30 Oct 2009 01:37:47 +0100
+From: Peter Stuge <peter@stuge.se>
+Subject: Re: BIOS Support for Firewire Drives
+References: <1256837173.2722.1.camel@Lappy>
+MIME-Version: 1.0
+In-Reply-To: <1256837173.2722.1.camel@Lappy>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-So far I've found two problems with trying to make ffado work with
-juju
+Sean Bruno wrote:
+> Besides a Mac, any suggestions on hardware that supports booting
+> from a Firewire drive?
 
-1: libraw1394 takes a negative irq interval to mean "every 256
-packets" with the juju backend, which doesn't work well if you don't
-queue that many.  Use buf_packets / 4 like the ieee1394 version.
+Anything that coreboot[1] supports could use Linux in flash to boot
+from fw.
 
-2: juju does lot like it if you start iso xmission without having any
-packets queued.  Transmission does not start when you eventually get
-around to queueing packets.  Reorder fw_iso_xmit_start so that there's
-at least one packet queued when transmission is started.
+I consider the ASUS M2V-MX SE to be the best supported mainboard at
+the moment, but it's a little bit old and out of production. If you
+can find one it's a good candidate. Get replacement flash chips from
+http://bios-repair.co.uk/ for example. Go for the large MX DIP8
+16Mbit parts so that Linux fits.
 
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
---- libraw1394-2.0.4/src/fw-iso.c.iso	2009-06-09 00:24:19.000000000 -0400
-+++ libraw1394-2.0.4/src/fw-iso.c	2009-11-04 15:58:55.000000000 -0500
-@@ -110,7 +110,6 @@ int fw_iso_xmit_start(raw1394handle_t ha
- 			   int prebuffer_packets)
- {
- 	fw_handle_t fwhandle = handle->mode.fw;
--	struct fw_cdev_start_iso start_iso;
- 	int retval;
- 
- 	if (prebuffer_packets == -1)
-@@ -121,7 +120,14 @@ int fw_iso_xmit_start(raw1394handle_t ha
- 
- 	queue_xmit_packets(handle, prebuffer_packets);
- 
-+	retval = queue_xmit_packets(handle, fwhandle->iso.buf_packets);
-+
-+	if (retval)
-+		return -1;
-+
- 	if (fwhandle->iso.prebuffer <= fwhandle->iso.packet_count) {
-+		struct fw_cdev_start_iso start_iso;
-+
- 		start_iso.cycle  = start_on_cycle;
- 		start_iso.handle = 0;
- 
-@@ -131,12 +137,7 @@ int fw_iso_xmit_start(raw1394handle_t ha
- 			return retval;
- 	}
- 
--	retval = queue_xmit_packets(handle, fwhandle->iso.buf_packets);
--
--	if (retval)
--		return -1;
--	else
--		fwhandle->iso.state = ISO_ACTIVE;
-+	fwhandle->iso.state = ISO_ACTIVE;
- 
- 	return 0;
- }
-@@ -392,8 +393,10 @@ iso_init(fw_handle_t handle, int type,
- 	}
- 
- 	handle->iso.type = type;
-+	if (irq_interval == 0) /* really interrupt for each packet */
-+		irq_interval = 1;
- 	if (irq_interval < 0)
--		handle->iso.irq_interval = 256;
-+		handle->iso.irq_interval = buf_packets / 4;
- 	else
- 		handle->iso.irq_interval = irq_interval;
- 	handle->iso.xmit_handler = xmit_handler;
+//Peter
+
+[1] http://www.coreboot.org/Welcome_to_coreboot
 
 
 
