@@ -1,52 +1,98 @@
-Date: Sun, 8 Nov 2009 22:27:36 +0100 (CET)
+Message-ID: <4AF1F644.8020504@s5r6.in-berlin.de>
+Date: Wed, 04 Nov 2009 22:46:44 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] DVB: firedtv: port to new firewire driver stack
-Message-ID: <tkrat.ce889fb60854a648@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [patch] libraw1394: make ffado test programs run under juju
+References: <20091104211103.GA8997@redhat.com>
+In-Reply-To: <20091104211103.GA8997@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-media@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-The following patch series adapts the firedtv driver for
-FireWire-attached DVB boxes and cards to the newer firewire-core kernel
-API.  The driver will continue to work with the older ieee1394 kernel
-API as well.  Which of the two IEEE 1394 stacks will be used depends on
-which one was configured at build time.  If both were built, firedtv
-transparently uses the stack which is bound to the FireWire controller.
+Jay Fenlason wrote:
+> --- libraw1394-2.0.4/src/fw-iso.c.iso	2009-06-09 00:24:19.000000000 -0400
+> +++ libraw1394-2.0.4/src/fw-iso.c	2009-11-04 15:58:55.000000000 -0500
+> @@ -110,7 +110,6 @@ int fw_iso_xmit_start(raw1394handle_t ha
+>  			   int prebuffer_packets)
+>  {
+>  	fw_handle_t fwhandle = handle->mode.fw;
+> -	struct fw_cdev_start_iso start_iso;
+>  	int retval;
+>  
+>  	if (prebuffer_packets == -1)
+> @@ -121,7 +120,14 @@ int fw_iso_xmit_start(raw1394handle_t ha
+>  
+>  	queue_xmit_packets(handle, prebuffer_packets);
+>  
+> +	retval = queue_xmit_packets(handle, fwhandle->iso.buf_packets);
+> +
+> +	if (retval)
+> +		return -1;
+> +
+>  	if (fwhandle->iso.prebuffer <= fwhandle->iso.packet_count) {
+> +		struct fw_cdev_start_iso start_iso;
+> +
+>  		start_iso.cycle  = start_on_cycle;
+>  		start_iso.handle = 0;
+>  
 
-This patch series depends on changes to firewire-core which were merged
-into Linux 2.6.31.
+Isn't the queue_xmit_packets(handle, prebuffer_packets) superfluous then?
 
-There is some non-essential functionality yet to implement:
-  - Finish FCP support in firewire-core so that more than one AV/C
-    device can be used on the same FireWire bus at the same time.
-  - Enhance firedtv to use firewire-core's channel and bandwidth
-    allocation function for proper cooperation with non-FireDTV AV/C
-    devices on the same bus.
+And the iso.prebuffer <= iso.packet_count expression should always be
+true after this change... theoretically.  %-|
 
-Following as reply:
-[PATCH 1/4] firedtv: move remote control workqueue handling into rc source file
-[PATCH 2/4] firedtv: reform lock transaction backend call
-[PATCH 3/4] firedtv: add missing include, rename a constant
-[PATCH 4/4] firedtv: port to new firewire core
+Anyway; I still wonder why the sequence
+  - queue nothing yet
+  - ioctl(...START_ISO...)
+  - queue something
+doesn't work.  It's supposed to work AFAIU.
 
- drivers/media/dvb/firewire/Kconfig        |    7
- drivers/media/dvb/firewire/Makefile       |    1
- drivers/media/dvb/firewire/firedtv-1394.c |   37 +-
- drivers/media/dvb/firewire/firedtv-avc.c  |   50 +-
- drivers/media/dvb/firewire/firedtv-dvb.c  |   15
- drivers/media/dvb/firewire/firedtv-fw.c   |  385 ++++++++++++++++++++++
- drivers/media/dvb/firewire/firedtv-rc.c   |    2
- drivers/media/dvb/firewire/firedtv.h      |   17
- 8 files changed, 471 insertions(+), 43 deletions(-)
+> @@ -131,12 +137,7 @@ int fw_iso_xmit_start(raw1394handle_t ha
+>  			return retval;
+>  	}
+>  
+> -	retval = queue_xmit_packets(handle, fwhandle->iso.buf_packets);
+> -
+> -	if (retval)
+> -		return -1;
+> -	else
+> -		fwhandle->iso.state = ISO_ACTIVE;
+> +	fwhandle->iso.state = ISO_ACTIVE;
+>  
+>  	return 0;
+>  }
+> @@ -392,8 +393,10 @@ iso_init(fw_handle_t handle, int type,
+>  	}
+>  
+>  	handle->iso.type = type;
+> +	if (irq_interval == 0) /* really interrupt for each packet */
+> +		irq_interval = 1;
+>  	if (irq_interval < 0)
+> -		handle->iso.irq_interval = 256;
+> +		handle->iso.irq_interval = buf_packets / 4;
+>  	else
+>  		handle->iso.irq_interval = irq_interval;
+>  	handle->iso.xmit_handler = xmit_handler;
+
+Maybe reorder it?
+
+	if (irq_interval < 0) /* ieee1394 rawiso default */
+		irq_interval = buf_packets / 4;
+	
+	if (irq_interval == 0) /* really interrupt for each packet */
+		irq_interval = 1;
+
+	handle->iso.irq_interval = irq_interval;
+
+It seems unlikely that anybody calls this with buf_packets <= 3, but
+what do I know?  The rest of libraw1394 fw-iso.c definitely relies on
+irq_interval != 0.
 -- 
 Stefan Richter
--=====-==--= =-== -=---
+-=====-==--= =-== --=--
 http://arcgraph.de/sr/
-
 
 
 
