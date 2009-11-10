@@ -1,81 +1,64 @@
-Date: Wed, 11 Nov 2009 18:30:08 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: [RFC patch] firewire: pass cycle of transmitted ISO packets to
-	userspace
-Message-ID: <20091111233008.GA31862@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
+Date: Tue, 10 Nov 2009 20:56:19 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [RFT patch] firewire: ohci: set cycleStart for IT like in ohci1394
+Message-ID: <tkrat.ce10425bcb806a98@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-This patch changes the behavior of the FW_CDEV_EVENT_ISO_INTERRUPT
-event for transmitted packets.  Previously, the header_length was
-always zero, and no headers were passed to userspace.  Now, there is a
-single quadlet for each packet that was transmitted, showing the cycle
-that the packet was transmitted on.  Once libraw1394 is modified to
-use this information, it will (I hope) allow ffado to correctly
-synchronize its input and output streams.
+Hi,
+here is a simple patch which changes firewire-ohci to behave (more) like
+ohci1394 in case of iso transmit with start-on-cycle feature.  This is
+just for you to test whether it's an improvement on the ffado front.
 
-I'm not convinced that this is correct, but it returned valid looking
-values once when I ran it under my "irmtool" test program.  Once.
-I'll test it more tomorrow.
+(I don't see why userspace shouldn't be able to specify the whole
+seconds part of the start cycle.  However, it can't hurt to test.)
+---
+ drivers/firewire/ohci.c |   15 +++++++++++----
+ 1 file changed, 11 insertions(+), 4 deletions(-)
 
-Why are the headers byteswapped to big-endian?  Because we do so for
-receive packets, and I wanted to be foolishly consistent.
-
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
-
-
- ohci.c |   24 ++++++++++++++++++++----
- 1 file changed, 20 insertions(+), 4 deletions(-)
-
---- fedora-12/drivers/firewire/ohci.c.orig	2009-09-09 18:13:59.000000000 -0400
-+++ fedora-12/drivers/firewire/ohci.c	2009-11-11 18:19:30.000000000 -0500
-@@ -1890,14 +1890,30 @@ static int handle_it_packet(struct conte
+Index: linux-2.6.31.4/drivers/firewire/ohci.c
+===================================================================
+--- linux-2.6.31.4.orig/drivers/firewire/ohci.c
++++ linux-2.6.31.4/drivers/firewire/ohci.c
+@@ -1981,16 +1981,23 @@ static int ohci_start_iso(struct fw_iso_
  {
- 	struct iso_context *ctx =
- 		container_of(context, struct iso_context, context);
-+	int i;
-+	struct descriptor *pd;
+ 	struct iso_context *ctx = container_of(base, struct iso_context, base);
+ 	struct fw_ohci *ohci = ctx->context.ohci;
+-	u32 control, match;
++	u32 control, match, seconds;
+ 	int index;
  
--	if (last->transfer_status == 0)
--		/* This descriptor isn't done yet, stop iteration. */
-+	for (pd = d; pd <= last; pd++)
-+		if (pd->transfer_status)
-+			break;
-+	if (pd > last)
-+		/* Descriptor(s) not done yet, stop iteration */
- 		return 0;
- 
-+	i = ctx->header_length;
-+	if (i + 4 < PAGE_SIZE) {
-+		/*
-+		 * The iso header is byteswapped to little endian by
-+		 * the controller, but the remaining header quadlets
-+		 * are big endian.  We want to present all the headers
-+		 * as big endian, so we have to swap the first quadlet.
-+		*/
-+		*(u32 *) (ctx->header + i) = __swab32(pd->res_count);
-+		ctx->header_length += 4;
-+	}
- 	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS)
- 		ctx->base.callback(&ctx->base, le16_to_cpu(last->res_count),
--				   0, NULL, ctx->base.callback_data);
-+				   ctx->header_length, ctx->header, ctx->base.callback_data);
- 
- 	return 1;
- }
-@@ -2095,7 +2111,7 @@ static int ohci_queue_iso_transmit(struc
- 		return -ENOMEM;
- 
- 	if (!p->skip) {
--		d[0].control   = cpu_to_le16(DESCRIPTOR_KEY_IMMEDIATE);
-+		d[0].control   = cpu_to_le16(DESCRIPTOR_STATUS | DESCRIPTOR_KEY_IMMEDIATE);
- 		d[0].req_count = cpu_to_le16(8);
- 
- 		header = (__le32 *) &d[1];
+ 	if (ctx->base.type == FW_ISO_CONTEXT_TRANSMIT) {
+ 		index = ctx - ohci->it_context_list;
+ 		match = 0;
+-		if (cycle >= 0)
++		if (cycle >= 0) {
++			/*
++			 * Take whole seconds from current cycle timer and
++			 * advance by 1 second.  Take subseconds from caller.
++			 */
++			seconds = (reg_read(ohci,
++				OHCI1394_IsochronousCycleTimer) >> 25) + 1;
+ 			match = IT_CONTEXT_CYCLE_MATCH_ENABLE |
+-				(cycle & 0x7fff) << 16;
+-
++				(seconds & 0x3) << 29 |
++				(cycle & 0x1fff) << 16;
++		}
+ 		reg_write(ohci, OHCI1394_IsoXmitIntEventClear, 1 << index);
+ 		reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, 1 << index);
+ 		context_run(&ctx->context, match);
+
+-- 
+Stefan Richter
+-=====-==--= =-== -=-=-
+http://arcgraph.de/sr/
+
 
 
 
