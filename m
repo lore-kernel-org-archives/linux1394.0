@@ -1,51 +1,69 @@
-From: Akinobu Mita <akinobu.mita@gmail.com>
-Subject: [PATCH] ieee1394: Use hweight32
-Date: Fri, 13 Nov 2009 16:04:11 +0900
-Message-Id: <1258095851-13301-1-git-send-email-akinobu.mita@gmail.com>
-Content-Type: text/plain; charset="utf-8"
+Date: Thu, 12 Nov 2009 17:47:45 -0500
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [PATCH] allow setting of adapter quirks at module load time
+Message-ID: <20091112224745.GB3473@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, Akinobu Mita <akinobu.mita@gmail.com>, Ben Collins <ben.collins@ubuntu.com>
 
-Use hweight32 instead of counting for each bit
+When attempting to debug an odd issue on some questionable hardware, I
+wrote this patch to allow me to disable dual buffering on ISO
+reception at module load time.  It might be useful to someone else
+someday.  As an added bonus, it also allows the bus reset packet quirk
+to be manually enabled as well.
 
-Signed-off-by: Akinobu Mita <akinobu.mita@gmail.com>
-Cc: Ben Collins <ben.collins@ubuntu.com>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
----
- drivers/ieee1394/ohci1394.c |    7 +------
- 1 files changed, 1 insertions(+), 6 deletions(-)
+Note that quirks as implemented here apply to all all the firewire
+adapters in a system, which might matter if someone were using this
+for anything other than debugging.
 
-diff --git a/drivers/ieee1394/ohci1394.c b/drivers/ieee1394/ohci1394.c
-index 65c1429..7742e9c 100644
---- a/drivers/ieee1394/ohci1394.c
-+++ b/drivers/ieee1394/ohci1394.c
-@@ -434,7 +434,6 @@ static void initialize_dma_trm_ctx(struct dma_trm_ctx *d)
- /* Count the number of available iso contexts */
- static int get_nb_iso_ctx(struct ti_ohci *ohci, int reg)
- {
--	int i,ctx=0;
- 	u32 tmp;
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+
+
+ ohci.c |   16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+--- fedora-12/drivers/firewire/ohci.c.orig	2009-09-09 18:13:59.000000000 -0400
++++ fedora-12/drivers/firewire/ohci.c	2009-11-12 17:43:11.000000000 -0500
+@@ -249,6 +249,17 @@ static inline struct fw_ohci *fw_ohci(st
  
- 	reg_write(ohci, reg, 0xffffffff);
-@@ -443,11 +442,7 @@ static int get_nb_iso_ctx(struct ti_ohci *ohci, int reg)
- 	DBGMSG("Iso contexts reg: %08x implemented: %08x", reg, tmp);
+ static char ohci_driver_name[] = KBUILD_MODNAME;
  
- 	/* Count the number of contexts */
--	for (i=0; i<32; i++) {
--	    	if (tmp & 1) ctx++;
--		tmp >>= 1;
--	}
--	return ctx;
-+	return hweight32(tmp);
- }
++#define OHCI_PARAM_QUIRK_DISABLE_DUAL_BUFFER	1
++#define OHCI_PARAM_QUIRK_BUS_RESET	2
++
++static int param_quirks;
++module_param_named(quirks, param_quirks, int, 0644);
++MODULE_PARM_DESC(quirks, "Hardware based quirks"
++	", Disable Dual Buffer = "	__stringify(OHCI_PARAM_QUIRK_DISABLE_DUAL_BUFFER)
++	", Enable bus reeset quirk = "		__stringify(OHCI_PARAM_QUIRK_BUS_RESET)
++	", or a combination, or all = -1)");
++
++
+ #ifdef CONFIG_FIREWIRE_OHCI_DEBUG
  
- /* Global initialization */
--- 
-1.6.5.1
-
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+@@ -2426,6 +2437,9 @@ static int __devinit pci_probe(struct pc
+ 	version = reg_read(ohci, OHCI1394_Version) & 0x00ff00ff;
+ 	ohci->use_dualbuffer = version >= OHCI_VERSION_1_1;
+ 
++	if (param_quirks&OHCI_PARAM_QUIRK_DISABLE_DUAL_BUFFER)
++		ohci->use_dualbuffer = false;
++
+ 	/* dual-buffer mode is broken if more than one IR context is active */
+ 	if (dev->vendor == PCI_VENDOR_ID_AGERE &&
+ 	    dev->device == PCI_DEVICE_ID_AGERE_FW643)
+@@ -2449,6 +2463,8 @@ static int __devinit pci_probe(struct pc
+ 			     dev->device == PCI_DEVICE_ID_APPLE_UNI_N_FW;
+ #endif
+ 	ohci->bus_reset_packet_quirk = dev->vendor == PCI_VENDOR_ID_TI;
++	if (param_quirks&OHCI_PARAM_QUIRK_BUS_RESET)
++		ohci->bus_reset_packet_quirk = 1;
+ 
+ 	ar_context_init(&ohci->ar_request_ctx, ohci,
+ 			OHCI1394_AsReqRcvContextControlSet);
 
 
 
