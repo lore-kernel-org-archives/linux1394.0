@@ -1,38 +1,32 @@
-Message-ID: <4B0196FD.9040402@s5r6.in-berlin.de>
-Date: Mon, 16 Nov 2009 19:16:29 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+From: Benny Amorsen <benny+usenet@amorsen.dk>
+Subject: Re: [PATCH 0/4] DVB: firedtv: port to new firewire driver stack
+References: <tkrat.ce889fb60854a648@s5r6.in-berlin.de>
+	<tkrat.f5c6b067dba96030@s5r6.in-berlin.de>
+Date: Sat, 14 Nov 2009 08:54:30 +0100
+In-Reply-To: <tkrat.f5c6b067dba96030@s5r6.in-berlin.de> (Stefan Richter's
+	message of "Thu, 12 Nov 2009 02:44:52 +0100 (CET)")
+Message-ID: <m3my2pbky1.fsf@ursa.amorsen.dk>
 MIME-Version: 1.0
-Subject: FireWire drivers changes in Linux 2.6.32
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, linux-media@vger.kernel.org
 
-Hi all,
+Stefan Richter <stefanr@s5r6.in-berlin.de> writes:
 
-the 7th release candidate (or 6th, depending how you count) of Linux
-kernel 2.6.32 has been released last Thursday.  This is only a minor
-update for the firewire and ieee1394 kernel subsystems.  Here are the
-release notes:
+> These patches are now also available in the v2.6.31 based "firedtv"
+> branch at
+>
+>     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git firedtv
+>
+> This branch is also merged into linux1394-2.6.git for-next and thereby
+> linux-next.git.
 
-firewire-core, firewire-ohci, raw1394:
-  - Fix a few obscure bugs which were unlikely to show up in practice.
+It works beautifully! Tested on a FireDTV C/CI.
 
-firewire-sbp2:
-  - Fix potential bugs: login timeout, invalid SCSI status
 
-firedtv:
-  - Fix automatic retuning of DVB-C cards after temporary loss of
-    antenna signal.
-  - Fix I/O to Conditional Access Module.
-  - Improve module parameter for runtime debugging.
-
-Enjoy,
--- 
-Stefan Richter
--=====-==--= =-== =----
-http://arcgraph.de/sr/
+/Benny
 
 
 
