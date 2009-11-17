@@ -1,64 +1,82 @@
-Message-ID: <4B030501.1050803@s5r6.in-berlin.de>
-Date: Tue, 17 Nov 2009 21:18:09 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH firewire] Make cycleMatch ISO transmission work
-References: <20091117172917.GA7866@redhat.com>
-In-Reply-To: <20091117172917.GA7866@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Tue, 17 Nov 2009 12:29:17 -0500
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [PATCH firewire] Make cycleMatch ISO transmission work
+Message-ID: <20091117172917.GA7866@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> @@ -1439,6 +1441,20 @@ static irqreturn_t irq_handler(int irq, 
->  			  OHCI1394_LinkControl_cycleMaster);
->  	}
->  
-> +	if (unlikely(event & OHCI1394_cycleInconsistent)) {
-> +		/*
-> +		 * We need to clear this event bit in order to make
-> +		 * cycleMatch ISO transmission work.  In theory we should
+Calling the START_ISO ioctl with a nonnegative cycle paramater has
+never worked.  Last night I got around to figuring out why.  Most of
+this patch is a big comment explaining why we enable an interrupt
+source then don't actually do anything when we get one.  As the
+comment says, we should do more, but we don't have a way to tell
+userspace what happened. . .
 
-Indeed.  Good catch.  BTW, iso reception with cycleMatch flag is
-affected as well --- according to the spec.
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
-I'll queue this fix for 2.6.33(-rc1).  Actually it is easy enough to go
-in quicker, but apparently ffado is the only big user of the cycle match
-feature, and we also need to merge at least the iso xmit hardware
-timestamp extension to fw-ohci and fw-cdev to get ffado going.
+ ohci.c |   19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
 
-> +		 * stop all running ISO transmission streams now, and restart
-> +		 * them at least least two cycles later.  In practice we
-
-One 'least' too many. :-)
-
-> +		 * don't have a way to tell userspace what happened, so
-> +		 * we quietly hope that a Bus Reset came along somewhere
-> +		 * around now. . .  FIXME, but it won't be easy.
-> +		 */
-> +		if (printk_ratelimit())
-> +			fw_notify("isochronous cycle inconsistent\n");
-> +	}
-
-The kernel could do something by itself behind userspace's back.  But
-whether we need that is another question.  The spec says /should/ rather
-than /shall/.  And ffado is already monitoring cycles and acts on cycle
-discrepancies to some degree, AFAIU.
-
-May I change the comment like this?
-
-		/*
-		 * We need to clear this event bit in order to make
-		 * cycleMatch isochronous I/O work.  In theory we should
-		 * stop active cycleMatch iso contexts now and restart
-		 * them at least two cycles later.  (FIXME?)
-		 */
--- 
-Stefan Richter
--=====-==--= =-== =---=
-http://arcgraph.de/sr/
+--- linux-2.6.31.noarch/drivers/firewire/ohci.c.orig	2009-09-09 18:13:59.000000000 -0400
++++ linux-2.6.31.noarch/drivers/firewire/ohci.c	2009-11-17 12:22:41.000000000 -0500
+@@ -275,7 +275,7 @@ static void log_irqs(u32 evt)
+ 	    !(evt & OHCI1394_busReset))
+ 		return;
+ 
+-	fw_notify("IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
++	fw_notify("IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
+ 	    evt & OHCI1394_selfIDComplete	? " selfID"		: "",
+ 	    evt & OHCI1394_RQPkt		? " AR_req"		: "",
+ 	    evt & OHCI1394_RSPkt		? " AR_resp"		: "",
+@@ -286,6 +286,7 @@ static void log_irqs(u32 evt)
+ 	    evt & OHCI1394_postedWriteErr	? " postedWriteErr"	: "",
+ 	    evt & OHCI1394_cycleTooLong		? " cycleTooLong"	: "",
+ 	    evt & OHCI1394_cycle64Seconds	? " cycle64Seconds"	: "",
++	    evt & OHCI1394_cycleInconsistent	? " cycleInconsistent"	: "",
+ 	    evt & OHCI1394_regAccessFail	? " regAccessFail"	: "",
+ 	    evt & OHCI1394_busReset		? " busReset"		: "",
+ 	    evt & ~(OHCI1394_selfIDComplete | OHCI1394_RQPkt |
+@@ -293,6 +294,7 @@ static void log_irqs(u32 evt)
+ 		    OHCI1394_respTxComplete | OHCI1394_isochRx |
+ 		    OHCI1394_isochTx | OHCI1394_postedWriteErr |
+ 		    OHCI1394_cycleTooLong | OHCI1394_cycle64Seconds |
++		    OHCI1394_cycleInconsistent |
+ 		    OHCI1394_regAccessFail | OHCI1394_busReset)
+ 						? " ?"			: "");
+ }
+@@ -1439,6 +1441,20 @@ static irqreturn_t irq_handler(int irq, 
+ 			  OHCI1394_LinkControl_cycleMaster);
+ 	}
+ 
++	if (unlikely(event & OHCI1394_cycleInconsistent)) {
++		/*
++		 * We need to clear this event bit in order to make
++		 * cycleMatch ISO transmission work.  In theory we should
++		 * stop all running ISO transmission streams now, and restart
++		 * them at least least two cycles later.  In practice we
++		 * don't have a way to tell userspace what happened, so
++		 * we quietly hope that a Bus Reset came along somewhere
++		 * around now. . .  FIXME, but it won't be easy.
++		 */
++		if (printk_ratelimit())
++			fw_notify("isochronous cycle inconsistent\n");
++	}
++
+ 	if (event & OHCI1394_cycle64Seconds) {
+ 		cycle_time = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+ 		if ((cycle_time & 0x80000000) == 0)
+@@ -1528,6 +1544,7 @@ static int ohci_enable(struct fw_card *c
+ 		  OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
+ 		  OHCI1394_isochRx | OHCI1394_isochTx |
+ 		  OHCI1394_postedWriteErr | OHCI1394_cycleTooLong |
++		  OHCI1394_cycleInconsistent |
+ 		  OHCI1394_cycle64Seconds | OHCI1394_regAccessFail |
+ 		  OHCI1394_masterIntEnable);
+ 	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
 
 
 
