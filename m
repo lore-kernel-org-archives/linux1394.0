@@ -1,66 +1,80 @@
-Message-ID: <4B043BF6.3060209@s5r6.in-berlin.de>
-Date: Wed, 18 Nov 2009 19:24:54 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+Date: Wed, 18 Nov 2009 11:48:50 -0500
+From: Jay Fenlason <fenlason@redhat.com>
 Subject: Re: [PATCH firewire] Make cycleMatch ISO transmission work
+Message-ID: <20091118164850.GA9412@redhat.com>
 References: <20091117172917.GA7866@redhat.com>
 	<4B030501.1050803@s5r6.in-berlin.de>
-	<20091118164850.GA9412@redhat.com>
-In-Reply-To: <20091118164850.GA9412@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Mime-Version: 1.0
+In-Reply-To: <4B030501.1050803@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> On Tue, Nov 17, 2009 at 09:18:09PM +0100, Stefan Richter wrote:
->> I'll queue this fix for 2.6.33(-rc1).  Actually it is easy enough to go
->> in quicker, but apparently ffado is the only big user of the cycle match
->> feature, and we also need to merge at least the iso xmit hardware
->> timestamp extension to fw-ohci and fw-cdev to get ffado going.
-[...]
-> For the iso xmit hardware timestamp, you only need to change fw-ohci.
-> fw-cdev just passes what it was told to userspace. :-)
+On Tue, Nov 17, 2009 at 09:18:09PM +0100, Stefan Richter wrote:
+> Jay Fenlason wrote:
+> > @@ -1439,6 +1441,20 @@ static irqreturn_t irq_handler(int irq, 
+> >  			  OHCI1394_LinkControl_cycleMaster);
+> >  	}
+> >  
+> > +	if (unlikely(event & OHCI1394_cycleInconsistent)) {
+> > +		/*
+> > +		 * We need to clear this event bit in order to make
+> > +		 * cycleMatch ISO transmission work.  In theory we should
+> 
+> Indeed.  Good catch.  BTW, iso reception with cycleMatch flag is
+> affected as well --- according to the spec.
+> 
+> I'll queue this fix for 2.6.33(-rc1).  Actually it is easy enough to go
+> in quicker, but apparently ffado is the only big user of the cycle match
+> feature, and we also need to merge at least the iso xmit hardware
+> timestamp extension to fw-ohci and fw-cdev to get ffado going.
 
-IMO this xmit timestamp change should be combined with a documentation
-update to linux/firewire-cdev.h, and FW_CDEV_VERSION should be
-incremented too.  (I could send a patch.)  Though if I understood correctly,
+I hadn't gotten around to testing cycle-match iso reception.  I
+suppose I should.  And skip/sync processessing too. . .
 
-  1. existing libraw1394 will work with added xmit timestamp (i.e.
-     ignore it),
+For the iso xmit hardware timestamp, you only need to change fw-ohci.
+fw-cdev just passes what it was told to userspace. :-)
 
-  2. future libraw1394 with your corresponding updates will
-     transparently work with "old" fw-ohci as well as with fw-ohci
-     which includes your timestamp addition (just more accurately
-     with the latter, analogous to iso reception before 2.6.30 vs.
-     since 2.6.30) --- without having to check the kernel's ABI
-     version since you just look at the event's data size,
+> > +		 * stop all running ISO transmission streams now, and restart
+> > +		 * them at least least two cycles later.  In practice we
+> 
+> One 'least' too many. :-)
 
-  3. if there are any direct firewire-cdev ABI clients out there
-     (i.e. not libraw1394 based ones) which use iso xmit --- which
-     is extremely unlikely --- then they are very probably forward
-     compatible to the xmit timestamp change like present libraw1394
-     releases are,
+Awake?  me?
 
-which means:  If the cycleMatch patch and the xmit timestamp patch (plus
-libraw1394 timestamp patch) are already sufficient for basic
-functionality of ffado, we could attempt to push this ABI change even
-for 2.6.32-rc9 (if there will be one) or for 2.6.32.1.  After all, this
-change is effectively only a fix to make the new firewire stack work for
-ffado.
+> > +		 * don't have a way to tell userspace what happened, so
+> > +		 * we quietly hope that a Bus Reset came along somewhere
+> > +		 * around now. . .  FIXME, but it won't be easy.
+> > +		 */
+> > +		if (printk_ratelimit())
+> > +			fw_notify("isochronous cycle inconsistent\n");
+> > +	}
+> 
+> The kernel could do something by itself behind userspace's back.  But
+> whether we need that is another question.  The spec says /should/ rather
+> than /shall/.  And ffado is already monitoring cycles and acts on cycle
+> discrepancies to some degree, AFAIU.
+> 
+> May I change the comment like this?
+> 
+> 		/*
+> 		 * We need to clear this event bit in order to make
+> 		 * cycleMatch isochronous I/O work.  In theory we should
+> 		 * stop active cycleMatch iso contexts now and restart
+> 		 * them at least two cycles later.  (FIXME?)
+> 		 */
 
-[...]
-> In other news, with a fix for the missing be32_to_cpu() in my
-> libraw1394 patch, I got ffado/jackd to start up and run for a while
-> last night.
+Sure, go ahead.
 
-Cool.  Just notify me whether I can commit the fw-ohci patch from your
-posting on 2009-11-12 or if you got an update to this one.
--- 
-Stefan Richter
--=====-==--= =-== =--=-
-http://arcgraph.de/sr/
+
+In other news, with a fix for the missing be32_to_cpu() in my
+libraw1394 patch, I got ffado/jackd to start up and run for a while
+last night.  I should have a revised patch later today.
+
+			-- JF
 
 
 
