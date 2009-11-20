@@ -1,57 +1,83 @@
-Date: Sat, 21 Nov 2009 01:26:56 +0100 (CET)
+Date: Sat, 21 Nov 2009 00:05:56 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 0/6] DVB: firedtv: simplifications and a portability fix
-In-Reply-To: <tkrat.7dc1f889fd1b69ad@s5r6.in-berlin.de>
-Message-ID: <tkrat.b94d6be3d9a0bad9@s5r6.in-berlin.de>
-References: <tkrat.7dc1f889fd1b69ad@s5r6.in-berlin.de>
+Subject: [PATCH update] firewire: ohci: pass correct iso xmit timestamps to
+	core
+In-Reply-To: <20091119200002.GA15244@redhat.com>
+Message-ID: <tkrat.8c27caeb3963e35e@s5r6.in-berlin.de>
+References: <20091119200002.GA15244@redhat.com>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-media@vger.kernel.org, Mauro Carvalho Chehab <mchehab@infradead.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 18 Nov, Stefan Richter wrote:
-> The following three patches are applicable after "firedtv: port to new
-> firewire core" from 2009-11-08:
-...
-> The rest of this patch set additionally requires the latest firedtv as
-> of 2.6.32-rc7:
-...
+From: Jay Fenlason <fenlason@redhat.com>
 
-I updated the "firedtv" branch at
+Here is the final set of patches I used to get ffado to work with the
+new firewire stack.  With these patches, I was able to start ardour
+and record from and playback to my PreSonus Inspire1394 from a
+(mostly) Fedora 12 system.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git firedtv
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
-now (based on v2.6.31 but having a merge from v2.6.32-rc8 in it due to
-above mentioned requirement).
+Until now, firewire-ohci exposed only the transmit cycle of the last
+transmitted packet at each isochronous transmit complete event.  This
+made it impossible for FFADO (FireWire audio drivers in userspace) to
+synchronize audio-out streams.  The fix is to store the timestamp of
+each packet in the iso xmit event.  As a bonus, the transfer status is
+stored too.
 
-Mauro, please harvest the posted 4 + 6 patches from the mailing list, or
-pull or cherry-pick them from linux1394-2.6.git firedtv.  Thanks.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-Stefan Richter (11):
-      firedtv: move remote control workqueue handling into rc source file
-      firedtv: reform lock transaction backend call
-      firedtv: add missing include, rename a constant
-      firedtv: port to new firewire core
-      firedtv: shrink buffer pointer table
-      firedtv: packet requeuing is likely to succeed
-      firedtv: remove an unnecessary function argument
-      Merge tag 'v2.6.32-rc8' into firedtv
-      firedtv: do not DMA-map stack addresses
-      firedtv: remove check for interrupting signal
-      firedtv: reduce memset()s
+Update: changelog, le16_to_cpu conversion
 
- drivers/media/dvb/firewire/Kconfig        |    7 +-
- drivers/media/dvb/firewire/Makefile       |    1 +
- drivers/media/dvb/firewire/firedtv-1394.c |   42 +-
- drivers/media/dvb/firewire/firedtv-avc.c  |  566 +++++++++++----------
- drivers/media/dvb/firewire/firedtv-dvb.c  |   16 +-
- drivers/media/dvb/firewire/firedtv-fw.c   |  376 ++++++++++++++
- drivers/media/dvb/firewire/firedtv-rc.c   |    2 +
- drivers/media/dvb/firewire/firedtv.h      |   23 +-
- 8 files changed, 746 insertions(+), 287 deletions(-)
+ drivers/firewire/ohci.c |   25 ++++++++++++++++++++-----
+ 1 file changed, 20 insertions(+), 5 deletions(-)
+
+Index: linux-2.6.32-rc7/drivers/firewire/ohci.c
+===================================================================
+--- linux-2.6.32-rc7.orig/drivers/firewire/ohci.c
++++ linux-2.6.32-rc7/drivers/firewire/ohci.c
+@@ -1913,15 +1913,30 @@ static int handle_it_packet(struct conte
+ {
+ 	struct iso_context *ctx =
+ 		container_of(context, struct iso_context, context);
++	int i;
++	struct descriptor *pd;
+ 
+-	if (last->transfer_status == 0)
+-		/* This descriptor isn't done yet, stop iteration. */
++	for (pd = d; pd <= last; pd++)
++		if (pd->transfer_status)
++			break;
++	if (pd > last)
++		/* Descriptor(s) not done yet, stop iteration */
+ 		return 0;
+ 
+-	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS)
++	i = ctx->header_length;
++	if (i + 4 < PAGE_SIZE) {
++		/* Present this value as big-endian to match the receive code */
++		*(__be32 *)(ctx->header + i) = cpu_to_be32(
++				((u32)le16_to_cpu(pd->transfer_status) << 16) |
++				le16_to_cpu(pd->res_count));
++		ctx->header_length += 4;
++	}
++	if (le16_to_cpu(last->control) & DESCRIPTOR_IRQ_ALWAYS) {
+ 		ctx->base.callback(&ctx->base, le16_to_cpu(last->res_count),
+-				   0, NULL, ctx->base.callback_data);
+-
++				   ctx->header_length, ctx->header,
++				   ctx->base.callback_data);
++		ctx->header_length = 0;
++	}
+ 	return 1;
+ }
+ 
+
 -- 
 Stefan Richter
 -=====-==--= =-== =-=-=
