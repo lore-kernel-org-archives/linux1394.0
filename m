@@ -1,68 +1,58 @@
-Message-ID: <4B0A5484.5010809@s5r6.in-berlin.de>
-Date: Mon, 23 Nov 2009 10:23:16 +0100
+Date: Mon, 23 Nov 2009 01:58:44 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [PATCH firewire libraw1394 ffado] make ffado work with the new
 	firewire stack
+In-Reply-To: <tkrat.a35e0ba1ab62b090@s5r6.in-berlin.de>
+Message-ID: <tkrat.506133e507d60f84@s5r6.in-berlin.de>
 References: <20091119200002.GA15244@redhat.com>
-In-Reply-To: <20091119200002.GA15244@redhat.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+	<tkrat.a35e0ba1ab62b090@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> --- libraw1394-2.0.4/src/fw-iso.c.iso	2009-06-09 00:24:19.000000000 -0400
-> +++ libraw1394-2.0.4/src/fw-iso.c	2009-11-18 18:09:36.000000000 -0500
-...
-> @@ -169,7 +184,22 @@
->  	p = interrupt->header;
->  	end = (void *) interrupt->header + interrupt->header_length;
->  	header_has_timestamp = fwhandle->abi_version >= 2;
-> -	cycle = interrupt->cycle;
-> +	/*
-> +	 * This is bogus, but it's the best we can do without accurate
-> +	 * timestamps.  Assume that the first packet was received
-> +	 * {number of packets} before the cycle recorded in the interrupt
-> +	 * event, and that each subsequent packet was received one cycle
-> +	 * later.  This also assumes that the interrupt event happened
-> +	 * immediately after the last packet was received.
-> +	 */
-> +	if ( ! header_has_timestamp ) {
-> +		cycle = interrupt->cycle;
-> +		cycle &= 0x1fff;
-> +		cycle += 8000;
-> +		cycle -= end - p;
-> +	} else
+On 23 Nov, Stefan Richter wrote:
+[on a TSB82AA2]
+> When I start jackd, it reports xruns at a frequency of an order of
+> magnitude of one per second.  Playback is therefore very choppy.  Soon,
+> jackd dies.  IOW sound gets through but it is unusable.
 
-end - p needs to be divided by 4:
+Same on an OHCI 1.0 NEC card and an OHCI 1.0 VIA VT6306 card.  Once, but
+not repeatedly, there was a trace but it doesn't seem to have anything
+to do with the xruns that lead to the "wait status < 0":
 
-		cycle -= interrupt->header_length / 4;
+firewire ERR: wait status < 0! (= -1)
+DRIVER NT: could not run driver cycle
+*** glibc detected *** jackd: double free or corruption (!prev): 0x00000000010f2bc0 ***
+======= Backtrace: =========
+/lib/libc.so.6[0x7f767438a59f]
+/lib/libc.so.6(cfree+0x76)[0x7f767438c076]
+/usr/local/lib/libraw1394.so.11(raw1394_destroy_handle+0x31)[0x7f7672ac3041]
+/usr/local/lib/libffado.so(_ZN10IsoHandler7disableEv+0x1eb)[0x7f767352d361]
+/usr/local/lib/libffado.so(_ZN10IsoHandler11updateStateEv+0x121)[0x7f767352e847]
+/usr/local/lib/libffado.so(_ZN7IsoTask21updateShadowMapHelperEv+0x10a)[0x7f76735332ce]
+/usr/local/lib/libffado.so(_ZN7IsoTask7ExecuteEv+0x152)[0x7f7673533640]
+/usr/local/lib/libffado.so(_ZN4Util11PosixThread13ThreadHandlerEPv+0x175)[0x7f767355d031]
+/lib/libpthread.so.0[0x7f7674e650c7]
+/lib/libc.so.6(clone+0x6d)[0x7f76743e5afd]
+======= Memory map: ========
+[...]
+Aborted
 
-> @@ -182,6 +212,8 @@
->  
->  		if (header_has_timestamp)
->  			cycle = be32_to_cpu(*p++) & 0x1fff;
-> +		else
-> +			cycle++;
+Other times it is just this (without backend verbosity option of
+course):
 
-And here, the counter needs to be wrapped...
-
-		else {
-			cycle++;
-			if (cycle > 8000)
-				cycle -= 8000;
-		}
-
->  		d = fwhandle->iso.recv_handler(handle, fwhandle->iso.tail, len,
->  					     channel, tag, sy, cycle, dropped);
-
-...in order to mimic rawiso ABI's behaviour.
+firewire ERR: wait status < 0! (= -1)
+DRIVER NT: could not run driver cycle
+jack main caught signal 12
 -- 
 Stefan Richter
 -=====-==--= =-== =-===
 http://arcgraph.de/sr/
+
 
 
 
