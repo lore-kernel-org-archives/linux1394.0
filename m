@@ -1,51 +1,53 @@
-Message-ID: <4B181794.4050004@s5r6.in-berlin.de>
-Date: Thu, 03 Dec 2009 20:55:00 +0100
+Message-ID: <4B12B850.2060406@s5r6.in-berlin.de>
+Date: Sun, 29 Nov 2009 19:07:12 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: FireWire drivers changes in Linux 2.6.32
-References: <4B0196FD.9040402@s5r6.in-berlin.de>
-In-Reply-To: <4B0196FD.9040402@s5r6.in-berlin.de>
+Subject: [Bug 10935] fw-ohci: ALi M52xx unsupported  
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: bugzilla-daemon@bugzilla.kernel.org
 
-Stefan Richter wrote on 2009-11-16:
-> the 7th release candidate (or 6th, depending how you count) of Linux
-> kernel 2.6.32 has been released last Thursday.  This is only a minor
-> update for the firewire and ieee1394 kernel subsystems.  Here are the
-> release notes:
-> 
-> firewire-core, firewire-ohci, raw1394:
->   - Fix a few obscure bugs which were unlikely to show up in practice.
-> 
-> firewire-sbp2:
->   - Fix potential bugs: login timeout, invalid SCSI status
-> 
-> firedtv:
->   - Fix automatic retuning of DVB-C cards after temporary loss of
->     antenna signal.
->   - Fix I/O to Conditional Access Module.
->   - Improve module parameter for runtime debugging.
+Today I did a few more tests with my ALi M5271 based Belkin PCI card.
+The issue is _not_ that we wouldn't clear the busReset IRQ event bit.
+This bit /is/ cleared as intended when the very first selfID complete
+event is handled.
 
-Linux 2.6.32 (final) has been released yesterday with the following
-additional firewire driver updates:
+Rather, the problem is that after this first selfID complete event,
+neither the AR response DMA nor the selfID receive DMA do anything
+anymore.  The AR context control register still looks OK though.  Also,
+a bus reset because something is plugged in or out does switch
+IntEventSet.busReset back on --- it's just that no AR or selfID events
+come in anymore, nor is the contents of the selfID receive DMA buffer
+updated.
 
-firewire-ohci:
-  - Fix start-on-cycle feature of isochronous transmissions and
-    receptions.
-  - Expose isochronous transmit cycle timestamps to firewire-core
-    and thus to userspace drivers.
+I then plugged another PC into the card to see how the ALi node looks
+from a remote node's perspective.  (At first this crashed the local PC
+first because the Belkin card is obviously very cheaply wired, so that
+the remote bus power provider feeds into one of the PC's 12 V power
+rails.  I worked around that by putting a 6-pin + 4-pin node in the
+middle to cut off bus power.)  The remote PC receives a selfID packet
+from the ALi M5271 which looks good.  It goes on to attempt to read the
+ALi's config ROM.  All of the remote node's read requests to
+0xffff'f000'0400 are going out with ack_pending --- but not seen by
+firewire-ohci on the local node, hence not answered by any response.
 
-These two changes from Jay Fenlason fix the new firewire stack a.k.a.
-Juju for use with audio devices, driven by FFADO.  In addition to the
-kernel fixes, libraw1394 fixes are required for FFADO on the new
-drivers.  These library fixes will probably be released in a v2.0.5 of
-libraw1394.
+Vice versa, the remote node does not receive requests from the ALi node,
+which means that the AT DMA on the ALi is obviously dead too.  However,
+I checked that the contextControl.run bit is indeed switched on when
+firewire-ohci queues requests for the AT context.
+
+So the next task now is to try to find out more about why AT, AR and
+selfID receive DMA get inoperable after the first selfID complete event.
+It is probably a chip bug which for an as yet unknown reason is never
+triggered by ohci1394, only by firewire-ohci.  Past testing showed one
+or two incidents --- among hundreds if not thousands attempts --- where
+the DMAs did *not* die for a few bus generations.  I.e. there seems to
+be a race condition in the hardware.
 -- 
 Stefan Richter
--=====-==--= ==-- ---==
+-=====-==--= =-== ===-=
 http://arcgraph.de/sr/
 
 
