@@ -1,25 +1,36 @@
+Date: Thu, 03 Dec 2009 16:28:50 -0800
+From: Kenneth Porter <shiva@sewingwitch.com>
+Subject: Re: FireWire drivers changes in Linux 2.6.32
+Message-ID: <01AB7F602E663F4B8BD19FAC@[10.170.7.6]>
+In-Reply-To: <tkrat.5e552b87076c5bf8@s5r6.in-berlin.de>
+References: <4B0196FD.9040402@s5r6.in-berlin.de>
+	<4B181794.4050004@s5r6.in-berlin.de>
+	<b170af450912031210p1e73c102q45c3896c632d0981@mail.gmail.com>
+	<200912032211.24758.arnold@arnoldarts.de>
+	<tkrat.5e552b87076c5bf8@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <27dd34e60908310018w587a518ete09f1914d56d7d3a@mail.gmail.com>
-References: <27dd34e60908310018w587a518ete09f1914d56d7d3a@mail.gmail.com>
-Date: Fri, 4 Dec 2009 11:07:37 -0800
-Message-ID: <27dd34e60912041107n29c59a37j72c4c7ec84de1b19@mail.gmail.com>
-Subject: Re: pls surrender linux1394.org
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Transfer-Encoding: 7bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Ben Collins <ben.collins@ubuntu.com>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: linux1394-devel@lists.sourceforge.net
 
-On Sun, Aug 30, 2009 at 11:18 PM, Dan Dennedy <dan@dennedy.org> wrote:
-> I just want to setup a redirect to http://ieee1394.wiki.kernel.org/
-> and retire the old services at linux1394.org. Google searches today
-> too often lead to linux1394.org, which is a dead end.
+--On Thursday, December 03, 2009 10:48 PM +0100 Stefan Richter 
+<stefanr@s5r6.in-berlin.de> wrote:
 
-Ugh, dude, you did not let me know, and now someone else took that
-domain! I tried to make an offer of $1 because that is all it is
-worth, but apparently they want at least 3 digits. LMAO  Oh well, it
-looks like they will get more money from AdSense.
+> 1.  Controller support:
+
+Is there a list of tested controllers anywhere? It would be great if it 
+listed known issues with them.
+
+In particular, has this host controller been tested?
+
+Texas Instruments XIO2213B x1 PCIe to 1394b OHCI Host Controller
+<http://focus.ti.com/docs/prod/folders/print/xio2213b.html>
+
+I'm designing an embedded system to use it so I'm interested in any gotchas.
+
+
 
 
 
