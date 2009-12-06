@@ -1,51 +1,36 @@
 MIME-Version: 1.0
-Date: Mon, 7 Dec 2009 23:10:00 +0900
-Message-ID: <2014bcab0912070610q440c28adraca3292a31a2da6e@mail.gmail.com>
-Subject: BUG? a possible bug for the absence of memory barrier
-From: =?UTF-8?B?7ZmN7IugIHNoaW4gaG9uZw==?= <hongshin@gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 8bit
+Sender: ddennedy@gmail.com
+In-Reply-To: <tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
+References: <4B0196FD.9040402@s5r6.in-berlin.de>
+	<4B181794.4050004@s5r6.in-berlin.de>
+	<tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
+Date: Sun, 6 Dec 2009 12:16:38 -0800
+Message-ID: <27dd34e60912061216n1044f0dele72cdb6ee7d93d60@mail.gmail.com>
+Subject: Re: libraw1394 update
+From: Dan Dennedy <dan@dennedy.org>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Hi. I am reporting a type of suspected bugs
-due the absence of proper memory barrier.
+On Thu, Dec 3, 2009 at 1:21 PM, Stefan Richter
+<stefanr@s5r6.in-berlin.de> wrote:
+> Dan,
+>
+> please pull the "testing" branch at
+>
+> =A0 =A0git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
 
-Please examine this issue of the possibility of occurring
-error in real executions. This report is not from real errors
-but from my code inspection so that it might be faulty.
+This is done.
 
-We often allocate an object, initialize it,
-and then link it to a data structure so that any thread can access the object.
+> It would be nice if you could look at those changes and cook a new
+> release if everything checks out. =A0Many TIA.
 
-For this pattern of programming, it seems to be necessary that
-memory barrier should confirm that the initializations and the linking
-to global data structures are not disordered by CPU or compilers.
+Will do very soon.
 
-For example, new_fragment() at drivers/ieee1394/eth1394.c of Linux 2.6.32
-has the following code:
-
-          976         new = kmalloc(sizeof(*new), GFP_ATOMIC);
-          977         if (!new)
-          978                 return -ENOMEM;
-          979
-          980         new->offset = offset;
-          981         new->len = len;
-          982
-          983         list_add(&new->list, lh);
-
-By compilers and CPU, 983 might be executed earlier than 980 or 981.
-In that situation, if there is other concurrent thread which iterates
-the list might read uninitialized value on the newly linked objects.
-
-There are similar issues also at eth1394_new_code(), and new_partial_datagram()
-at drivers/ieee1394/eth1394.c.
-
-Please examine this issue and let me know your opinions.
-Thank you.
-
-Sincerely
-Shin Hong
+--=20
++-DRD-+
 
 
 
