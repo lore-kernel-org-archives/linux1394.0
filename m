@@ -1,36 +1,50 @@
+Date: Sun, 6 Dec 2009 18:56:45 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post 2.6.32
+Message-ID: <tkrat.71d11155e1b4d897@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Sender: ddennedy@gmail.com
-In-Reply-To: <tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
-References: <4B0196FD.9040402@s5r6.in-berlin.de>
-	<4B181794.4050004@s5r6.in-berlin.de>
-	<tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
-Date: Sun, 6 Dec 2009 12:16:38 -0800
-Message-ID: <27dd34e60912061216n1044f0dele72cdb6ee7d93d60@mail.gmail.com>
-Subject: Re: libraw1394 update
-From: Dan Dennedy <dan@dennedy.org>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Thu, Dec 3, 2009 at 1:21 PM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> Dan,
->
-> please pull the "testing" branch at
->
-> =A0 =A0git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
+Linus, please pull from the for-linus branch at
 
-This is done.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-> It would be nice if you could look at those changes and cook a new
-> release if everything checks out. =A0Many TIA.
+to receive the following minor IEEE 1394/ FireWire subsystem update.
 
-Will do very soon.
+Akinobu Mita (1):
+      ieee1394: Use hweight32
 
---=20
-+-DRD-+
+Stefan Richter (9):
+      firewire: cdev: fix memory leak in an error path
+      firewire: normalize style of queue_work wrappers
+      firewire: cdev: normalize variable names
+      firewire: optimize config ROM creation
+      firewire: core: clarify generate_config_rom usage
+      firewire: core: optimize Topology Map creation
+      firewire: core: WARN on wrong usage of core transaction functions
+      firewire: ohci: 0 may be a valid DMA address
+      firewire: cdev: reduce stack usage by ioctl_dispatch
+
+ drivers/firewire/core-card.c        |   75 ++++++++----------
+ drivers/firewire/core-cdev.c        |  113 ++++++++++++++++-----------
+ drivers/firewire/core-topology.c    |   17 +++--
+ drivers/firewire/core-transaction.c |   19 ++---
+ drivers/firewire/core.h             |    9 +-
+ drivers/firewire/ohci.c             |   39 ++++++----
+ drivers/firewire/sbp2.c             |    9 ++-
+ drivers/ieee1394/ohci1394.c         |    8 +--
+ include/linux/firewire.h            |   17 +----
+ 9 files changed, 159 insertions(+), 147 deletions(-)
+-- 
+Stefan Richter
+-=====-==--= ==-- --==-
+http://arcgraph.de/sr/
+
 
 
 
