@@ -1,50 +1,56 @@
-Date: Sun, 6 Dec 2009 18:56:45 +0100 (CET)
+Message-ID: <4B1BEC65.7000801@s5r6.in-berlin.de>
+Date: Sun, 06 Dec 2009 18:39:49 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.32
-Message-ID: <tkrat.71d11155e1b4d897@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: libraw1394 update
+References: <4B0196FD.9040402@s5r6.in-berlin.de>
+	<4B181794.4050004@s5r6.in-berlin.de>
+	<tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Linus, please pull from the for-linus branch at
+Stefan Richter wrote:
+> Next plans for libraw1394:
+> 
+>   - Jay wants to investigate whether it is possible to get FFADO somehow
+>     working on a kernel which contains the start-on-cycle fix but not
+>     the transmit timestamp fix.  Such a setup could be attractive for
+>     older kernels with bug fix backports.  But it is surely not something
+>     to pursue further if it turns out that larger effort in userspace is
+>     necessary for that.
+> 
+>   - Node removal handling still needs to be fixed (switch to another
+>     fallback ioctl fd etc.), as discussed on linux1394-devel a while
+>     ago.  Shouldn't be too hard but I chronically lack spare weekends.
+> 
+>   - As an optimization, read requests which are targeted to the config
+>     ROM address range should be redirected to the kernel's config ROM
+>     cache.  It seems to me that some IEC 61883 related application
+>     program/ hardware combinations have reliability issues there
+>     (requests timing out or failing with no ack even though the kernel
+>     was already successful to fetch the config ROM).  It might be
+>     interesting to low-level tools to still get through to the true
+>     thing but the overwhelming majority of libraw1394 clients would be
+>     better off served by the kernel's ROM cache.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+  - There is a discussion on ffado-devel about
+    raw1394_read_cycle_timer().  FFADO gets irritated when the system
+    clock is being reset; hence the monotonic system clock should be
+    provided in local_time instead.
 
-to receive the following minor IEEE 1394/ FireWire subsystem update.
+http://subversion.ffado.org/ticket/242
+http://sourceforge.net/mailarchive/message.php?msg_name=4B1572B4.4070105%40joow.be
 
-Akinobu Mita (1):
-      ieee1394: Use hweight32
-
-Stefan Richter (9):
-      firewire: cdev: fix memory leak in an error path
-      firewire: normalize style of queue_work wrappers
-      firewire: cdev: normalize variable names
-      firewire: optimize config ROM creation
-      firewire: core: clarify generate_config_rom usage
-      firewire: core: optimize Topology Map creation
-      firewire: core: WARN on wrong usage of core transaction functions
-      firewire: ohci: 0 may be a valid DMA address
-      firewire: cdev: reduce stack usage by ioctl_dispatch
-
- drivers/firewire/core-card.c        |   75 ++++++++----------
- drivers/firewire/core-cdev.c        |  113 ++++++++++++++++-----------
- drivers/firewire/core-topology.c    |   17 +++--
- drivers/firewire/core-transaction.c |   19 ++---
- drivers/firewire/core.h             |    9 +-
- drivers/firewire/ohci.c             |   39 ++++++----
- drivers/firewire/sbp2.c             |    9 ++-
- drivers/ieee1394/ohci1394.c         |    8 +--
- include/linux/firewire.h            |   17 +----
- 9 files changed, 159 insertions(+), 147 deletions(-)
+I will carry this issue over to linux1394-devel once FFADO's
+requirements are fully clear (to me).
 -- 
 Stefan Richter
 -=====-==--= ==-- --==-
 http://arcgraph.de/sr/
-
 
 
 
