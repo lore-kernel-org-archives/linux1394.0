@@ -1,46 +1,44 @@
-Message-ID: <4B1EB04F.90004@s5r6.in-berlin.de>
-Date: Tue, 08 Dec 2009 21:00:15 +0100
+Message-ID: <4B1EAD87.1020608@s5r6.in-berlin.de>
+Date: Tue, 08 Dec 2009 20:48:23 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: libraw1394 update
-References: <4B0196FD.9040402@s5r6.in-berlin.de>
-	<4B181794.4050004@s5r6.in-berlin.de>
-	<tkrat.0f6028f1876a4b6b@s5r6.in-berlin.de>
-	<4B1BEC65.7000801@s5r6.in-berlin.de>
-In-Reply-To: <4B1BEC65.7000801@s5r6.in-berlin.de>
+Subject: Re: VIA 6308 chipset
+References: <4B1D61E9.10900@alunos.isel.ipl.pt>	<4B1E0F05.9010703@s5r6.in-berlin.de>
+	<3419DB4C17EC2CB923908CF5@[10.0.0.199]>
+In-Reply-To: <3419DB4C17EC2CB923908CF5@[10.0.0.199]>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>, Dan Dennedy <dan@dennedy.org>
+To: Kenneth Porter <shiva@sewingwitch.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
->   - There is a discussion on ffado-devel about
->     raw1394_read_cycle_timer().  FFADO gets irritated when the system
->     clock is being reset; hence the monotonic system clock should be
->     provided in local_time instead.
+Kenneth Porter wrote:
+> --On Tuesday, December 08, 2009 9:32 AM +0100 Stefan Richter 
+> <stefanr@s5r6.in-berlin.de> wrote:
 > 
-> http://subversion.ffado.org/ticket/242
-> http://sourceforge.net/mailarchive/message.php?msg_name=4B1572B4.4070105%40joow.be
+>> It is an OHCI chip, hence it works --- does it not?
 > 
-> I will carry this issue over to linux1394-devel once FFADO's
-> requirements are fully clear (to me).
+> Don't many implementations have bugs, that affect different applications?
 
-Pieter Palmers instructed me that the interface should either be like
-the current one but access CLOCK_MONOTONIC, or allows the application
-program to specify a clock like the clock_gettime() syscall does.
+Your comment is valid.  But at this point, I expect the range of
+remaining _unknown_ chip quirks to be vanishingly small.  There are also
+a few chips with known quirks but as yet incomplete or missing
+workarounds, but VIA chips are not among them.
 
-Of course this needs to be an extension (to kernel and library) rather
-than a replacement of the current interface for two reasons:  Although
-now other user of libraw1394's raw1394_read_cycle_timer() is known
-besides FFADO, libdc1394 uses firewire-core's respective ioctl already.
-And existing raw1394_read_cycle_timer() users, regardless if they are
-one or several, need to know which clock they will get.
+> Of course, the OP didn't say what he meant by "works".
 
-Next (but not before I recovered from a flu) I like to check whether
-kernel drivers can access the whole range of posix timers as easily as
-the syscall can.  So far I am under the impression that drivers can
-access just CLOCK_REALTIME, CLOCK_MONOTONIC, CLOCK_MONOTONIC_RAW.
+Which is why I chose to remain vague and ask a question myself. :-)
+
+> I'm reminded of the thread titled "Another broken OHCI 1.1 chip. Remove 
+> dual buffer code from firewire-ohci?".
+
+Dual buffer is a special case because this is a feature which obviously
+no major OS ever used and therefore was at best loosely tested by chip
+engineers.  Hence I'm going to take care RSN that Linux won't use it
+either, or at least never use it per default.
+
+BTW, dual buffer worked fine on VIA VT6307 to the extent to which I
+tested it, therefore it very probably also works on VT6308.
 -- 
 Stefan Richter
 -=====-==--= ==-- -=---
