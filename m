@@ -1,47 +1,31 @@
-Message-ID: <4B1EAD87.1020608@s5r6.in-berlin.de>
-Date: Tue, 08 Dec 2009 20:48:23 +0100
+Message-ID: <4B1EA885.7030804@s5r6.in-berlin.de>
+Date: Tue, 08 Dec 2009 20:27:01 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: VIA 6308 chipset
-References: <4B1D61E9.10900@alunos.isel.ipl.pt>	<4B1E0F05.9010703@s5r6.in-berlin.de>
-	<3419DB4C17EC2CB923908CF5@[10.0.0.199]>
-In-Reply-To: <3419DB4C17EC2CB923908CF5@[10.0.0.199]>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Subject: Re: Isochronous Manager
+References: <20091208174131.914576ramw236j7f@mail.tu-chemnitz.de>
+In-Reply-To: <20091208174131.914576ramw236j7f@mail.tu-chemnitz.de>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Kenneth Porter <shiva@sewingwitch.com>
+To: =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Kenneth Porter wrote:
-> --On Tuesday, December 08, 2009 9:32 AM +0100 Stefan Richter 
-> <stefanr@s5r6.in-berlin.de> wrote:
-> 
->> It is an OHCI chip, hence it works --- does it not?
-> 
-> Don't many implementations have bugs, that affect different applications?
+Sebastian Sch=FCppel wrote:
+> is there a way to influence which node=20=20
+> gets iso resources. Say a node requests a channel and even though=20=20
+> there are enough channels with enough bandwidth left over, I want to=20=20
+> deny the request. Is this possible with the current linux drivers?
 
-Your comment is valid.  But at this point, I expect the range of
-remaining _unknown_ chip quirks to be vanishingly small.  There are also
-a few chips with known quirks but as yet incomplete or missing
-workarounds, but VIA chips are not among them.
+With OHCI hardware, Channels_Available and Bandwidth_Available are
+implemented in hardware and as such out of control of the software parts
+of node controller/ bus management layer.  (OHCI 1394 section 5.5)
 
-> Of course, the OP didn't say what he meant by "works".
-
-Which is why I chose to remain vague and ask a question myself. :-)
-
-> I'm reminded of the thread titled "Another broken OHCI 1.1 chip. Remove 
-> dual buffer code from firewire-ohci?".
-
-Dual buffer is a special case because this is a feature which obviously
-no major OS ever used and therefore was at best loosely tested by chip
-engineers.  Hence I'm going to take care RSN that Linux won't use it
-either, or at least never use it per default.
-
-BTW, dual buffer worked fine on VIA VT6307 to the extent to which I
-tested it, therefore it very probably also works on VT6308.
--- 
+You can merely attempt to allocate the resources earlier, or make up
+your own protocol.
+--=20
 Stefan Richter
--=====-==--= ==-- -=---
+-=3D=3D=3D=3D=3D-=3D=3D--=3D =3D=3D-- -=3D---
 http://arcgraph.de/sr/
 
 
