@@ -1,28 +1,30 @@
-Date: Tue, 08 Dec 2009 09:31:07 -0800
-From: Kenneth Porter <shiva@sewingwitch.com>
-Subject: Re: VIA 6308 chipset
-Message-ID: <3419DB4C17EC2CB923908CF5@[10.0.0.199]>
-In-Reply-To: <4B1E0F05.9010703@s5r6.in-berlin.de>
-References: <4B1D61E9.10900@alunos.isel.ipl.pt>
-	<4B1E0F05.9010703@s5r6.in-berlin.de>
+Message-ID: <20091208174131.914576ramw236j7f@mail.tu-chemnitz.de>
+Date: Tue, 08 Dec 2009 17:41:31 +0100
+From: Sebastian =?iso-8859-1?b?U2No/HBwZWw=?=
+	<sebastian.schueppel@etit.tu-chemnitz.de>
+Subject: Isochronous Manager
 MIME-Version: 1.0
-Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Type: text/plain;
+ charset=ISO-8859-1;
+ DelSp="Yes";
+ format="flowed"
 Content-Transfer-Encoding: 7bit
 Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
---On Tuesday, December 08, 2009 9:32 AM +0100 Stefan Richter 
-<stefanr@s5r6.in-berlin.de> wrote:
+Hi everybody,
 
-> It is an OHCI chip, hence it works --- does it not?
+we are developing a firewire network for real time industrial applications.
+If I force a node to be the root node and therefore beeing also the  
+Isochronous Resource Manager, is there a way to influence which node  
+gets iso resources. Say a node requests a channel and even though  
+there are enough channels with enough bandwidth left over, I want to  
+deny the request. Is this possible with the current linux drivers?
 
-Don't many implementations have bugs, that affect different applications? 
-Of course, the OP didn't say what he meant by "works".
+thanks,
 
-I'm reminded of the thread titled "Another broken OHCI 1.1 chip. Remove 
-dual buffer code from firewire-ohci?".
-
+Sebastian
 
 
 
