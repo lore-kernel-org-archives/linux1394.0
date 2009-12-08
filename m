@@ -1,28 +1,30 @@
-Message-ID: <4B1EA885.7030804@s5r6.in-berlin.de>
-Date: Tue, 08 Dec 2009 20:27:01 +0100
+Message-ID: <4B1EA71C.6060805@s5r6.in-berlin.de>
+Date: Tue, 08 Dec 2009 20:21:00 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Isochronous Manager
-References: <20091208174131.914576ramw236j7f@mail.tu-chemnitz.de>
-In-Reply-To: <20091208174131.914576ramw236j7f@mail.tu-chemnitz.de>
+Subject: Re: VIA 6308  chipset
+References: <4B1D61E9.10900@alunos.isel.ipl.pt>
+	<4B1E0F05.9010703@s5r6.in-berlin.de>
+	<4B1E6128.8070805@alunos.isel.ipl.pt>
+In-Reply-To: <4B1E6128.8070805@alunos.isel.ipl.pt>
 Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
+To: =?ISO-8859-1?Q?Alaney_D=F3ria?= <27978@alunos.isel.ipl.pt>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Sebastian Sch=FCppel wrote:
-> is there a way to influence which node=20=20
-> gets iso resources. Say a node requests a channel and even though=20=20
-> there are enough channels with enough bandwidth left over, I want to=20=20
-> deny the request. Is this possible with the current linux drivers?
+Alaney D=F3ria wrote:
+> Well my question was because I'm buying  a computer for Linux and
+> the firewire mainboard that I want to buy is with VIA chipset. If you
+> said it works
+> thank you :D.
 
-With OHCI hardware, Channels_Available and Bandwidth_Available are
-implemented in hardware and as such out of control of the software parts
-of node controller/ bus management layer.  (OHCI 1394 section 5.5)
-
-You can merely attempt to allocate the resources earlier, or make up
-your own protocol.
+Since I don't have the chip myself and don't remember any mentions from
+Linux users (positive or negative), I had a look at VIA's product
+description now.  That one does not differ from that of VT6307, except
+for a smaller manufacturing process (30 -> 20 =B5m) and slightly different
+packaging options.  I had VT6307 myself for a while and it worked like a
+charm for SBP-2, DV, and IIDC.
 --=20
 Stefan Richter
 -=3D=3D=3D=3D=3D-=3D=3D--=3D =3D=3D-- -=3D---
