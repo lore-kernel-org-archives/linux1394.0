@@ -1,10 +1,11 @@
-Message-ID: <4B27E98E.7050102@s5r6.in-berlin.de>
-Date: Tue, 15 Dec 2009 20:54:54 +0100
+Message-ID: <4B27E83D.6060302@s5r6.in-berlin.de>
+Date: Tue, 15 Dec 2009 20:49:17 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/4] FCP multiplexing
-References: <4B274305.905@ladisch.de>
-In-Reply-To: <4B274305.905@ladisch.de>
+Subject: Re: [PATCH 2/4] firewire: core: rename address handler lookup
+	functions
+References: <4B274305.905@ladisch.de> <4B27437A.3030800@ladisch.de>
+In-Reply-To: <4B27437A.3030800@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -12,19 +13,17 @@ To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Clemens Ladisch wrote:
-> This patch series changes the address handlers so that they can be
-> restricted to requests from a specific node.
+> Rename the address handler lookup functions for what their purpose is,
+> not how they are implemented.
 
-The subject "FCP multiplexing" for this patch series is not quite correct:
+The current names /are/ according to function, not just to implementation.
 
-FCP_RESPONSE multiplexing would work with the patch set but _only_ if
-all FCP_RESPONSE listeners specify an exclusive fw_device each.  But
-this does not work with libraw1394 (and can't be made to work with
-libraw1394 v2) nor with firedtv (though firedtv could be changed to work
-that way).
+> This prepares for the following patch which adds more logic to these
+> functions.
 
-FCP_REQUEST multiplexing can't work that way because an FCP target
-generally needs to receive requests from all nodes.
+fw_device matching would change the semantics of the functions indeed.
+(But as mentioned in the other reply, fw_device matching is not useful
+for existing software and would even be detrimental after patch 4/4.)
 -- 
 Stefan Richter
 -=====-==--= ==-- -====
