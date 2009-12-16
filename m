@@ -1,60 +1,73 @@
-Message-ID: <4B289EF7.7020202@ladisch.de>
-Date: Wed, 16 Dec 2009 09:48:55 +0100
+Message-ID: <4B289AE7.9080308@ladisch.de>
+Date: Wed, 16 Dec 2009 09:31:35 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [RFC PATCH firewire] Add support for buffer-fill and multichannel
-	receive ISO modes
-References: <20091211221829.GE15837@redhat.com>	<4B22E745.3010301@s5r6.in-berlin.de>	<20091214180514.GB25080@redhat.com>
-	<4B26A676.6060500@s5r6.in-berlin.de> <4B274B4A.4040608@ladisch.de>
-	<4B27E211.1040407@s5r6.in-berlin.de>
-In-Reply-To: <4B27E211.1040407@s5r6.in-berlin.de>
+Subject: Re: [PATCH 3/4] firewire: core: allow source filter for address
+	handlers
+References: <4B274305.905@ladisch.de> <4B27437F.4090700@ladisch.de>
+	<4B27E6E6.103@s5r6.in-berlin.de>
+In-Reply-To: <4B27E6E6.103@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
 Stefan Richter wrote:
 > Clemens Ladisch wrote:
->> Stefan Richter wrote:
->>> The only way that a multichannel listener would go against that is if it
->>> is careless or malicious.  However, an environment in which there are
->>> multiple independent users who do isochronous FireWire data acquisition
->>> and who cannot trust each other is
->>>   (a) purely hypothetical, without practical relevance,
->>>   (b) prone to so many different issues --- for example, unfair
->>>       bus resource acquisition --- that it doesn't make any sense
->>>       at all to even think for a second that the kernel could
->>>       effectively play cop here.
->> 
->> It's useful to protect against programming errors.
+> > This patch adds a field to the fw_address_handler structure to allow
+> > drivers to register a handler for requests from a specific source node
+> > only.  This is useful for protocols like FCP where multiple devices with
+> > possibly multiple drivers must send requests to the same fixed address.
 > 
-> The kernel can't guess whether anybody filled in a channel number in
-> error or with malicious intent.
+> We have exactly four existing users of fw_core_add_address_handler:
+>   - firewire-sbp2
+>     This could use the per-device filter but doesn't really need to.
+>   - firewire-net
+>     Can't use the filter.
+>   - firedtv (its interface to firewire-core was merged by Linus now)
+>     Can't use the filter.
+>   - libraw1394
+>     Can't use the filter.
 
-I thought about the normal case where the application would be
-responsible for allocating the channel at the IRM and where the kernel
-could check that it did, but there are indeed other cases.
+It will be needed for my new kernel audio driver (which isn't yet
+anywhere near complete) to prevent conflicts with other drivers using
+FCP.
 
-[...]
->> Using dual-buffer mode is an optimization that can be used when it's
->> available.  I certainly plan to implement it as such in the audio
->> kernel driver.
-> 
-> In what way does dual-buffer IR DMA make any sense for audio?
-> 
-> In general, each FireWire stream contains several sound or music
-> streams, hence the controller can't assemble the sound or music streams
-> for you anyway.
+> What's worse, libraw1394 will be broken by your RFC patch 4/4.
 
-As for PCM samples, having multiple channels in one stream is the norm,
-and ICE1712-based devices already do this even for all their analog,
-digital, and monitoring channels.  In fact, for applications like Jack
-it is easier to have all channels in one device than having to collect
-them together from multiple streams.
+Okay, the existing cdev API is not to be changed.
 
-This optimization is not possible for MIDI streams, so the kernel driver
-would have to access the buffer while some MIDI port is open.
+However, there must be some solution to allow multiple applications/
+drivers talk to to multiple devices via FCP.
+
+>>>From what I've seen in FFADO, it allocates an address handler just
+before sending an FCP request and drops it after receiving the response,
+and hopes that nobody else wants to do FCP at the same time.  I don't
+want to have to do this because it lacks any synchronization.
+
+It looks as if the new firedtv code grabs the FCP response address for
+the entire time the module is loaded.  This _will_ break all userspace
+applications and any other FCP kernel driver.
+
+
+I could change the patch so that both specific (one source node) and
+generic address handlers can be registered for the same range, with the
+specific handlers having priority.  This would mean that userspace
+applications work like before, but do not see requests from a device for
+which a kernel driver has registered a handler.
+Would that be acceptable?
+
+
+> Generally, it does not look like firewire-core can be of great help to
+> application-layer drivers to verify incoming requests.  For example, an
+> FCP controller still needs to match subunits and FCP request--response
+> pairs.
+
+This patch series doesn't try to address this; these are obviously
+device- and driver-specific concers.  The point is to add the minimal
+filtering required to allow multiple drivers like firedtv and audio to
+coexist.
 
 
 Best regards,
