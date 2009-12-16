@@ -1,51 +1,36 @@
-Message-ID: <4B28BBF2.8050303@ladisch.de>
-Date: Wed, 16 Dec 2009 11:52:34 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4B28A3F6.3060302@s5r6.in-berlin.de>
+Date: Wed, 16 Dec 2009 10:10:14 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 3/4] firewire: core: allow source filter for address
-	handlers
-References: <4B274305.905@ladisch.de> <4B27437F.4090700@ladisch.de>
-	<4B27E6E6.103@s5r6.in-berlin.de> <4B289AE7.9080308@ladisch.de>
-	<4B28A2F7.6010700@s5r6.in-berlin.de>
-In-Reply-To: <4B28A2F7.6010700@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: [RFC PATCH firewire] Add support for buffer-fill and multichannel
+	receive ISO modes
+References: <20091211221829.GE15837@redhat.com>	<4B22E745.3010301@s5r6.in-berlin.de>	<20091214180514.GB25080@redhat.com>
+	<4B26A676.6060500@s5r6.in-berlin.de> <4B274B4A.4040608@ladisch.de>
+	<4B27E211.1040407@s5r6.in-berlin.de> <4B289EF7.7020202@ladisch.de>
+In-Reply-To: <4B289EF7.7020202@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, ffado-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-Stefan Richter wrote:
-> firewire-core has to do it similarly like ieee1394:  Register an own
-> handler for FCP_REQUEST and FCP_RESPONSE, and have one or three driver
-> handler lists for FCP handlers.  Then multiplex from the core handler to
-> each registered driver FCP handler.
-
-Okay, I'll see what I can do.
-
-> Regarding a kernel audio driver:
+Clemens Ladisch wrote:
+>> The kernel can't guess whether anybody filled in a channel number in
+>> error or with malicious intent.
 > 
-> Device control (and hence device discovery) needs to stay in userspace
-> because there are simply too many different device types.  So, the audio
-> streaming kernel component in which the FFADO folks are interested in
-> might end up not having to deal with FCP at all.
+> I thought about the normal case where the application would be
+> responsible for allocating the channel at the IRM and where the kernel
+> could check that it did, but there are indeed other cases.
 
-At the moment I'm writing a driver for my specific device (AudioFire2)
-because I want to get the Firewire streaming stuff working first, and
-this test driver _is_ using FCP.  (But as long as I'm testing, I'm not
-too concerned about conflicts.)
+It is not possible to check who allocated what at the IRM.  Not for the
+kernel, not for anything else except for a FireWire bus analyzer.
 
-A userspace/kernel device handling interface for FFADO does not exist at
-the moment, and FFADO needs to be rewritten (in an unknown amount) to
-support this.  I don't know if there are any plans for this and what
-time this would take; it's possible that I complete a self-contained
-driver for all Echo devices before FFADO + kernel driver can be made to
-work.
-
-In any case, the firedtv driver needs better FCP handling now.
-
-
-Best regards,
-Clemens
+And even if it was possible, it still differs between high-level
+protocols which agent is responsible for iso resource allocation.
+-- 
+Stefan Richter
+-=====-==--= ==-- =----
+http://arcgraph.de/sr/
 
 
 
