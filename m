@@ -1,105 +1,62 @@
-Message-ID: <4B322944.4060208@s5r6.in-berlin.de>
-Date: Wed, 23 Dec 2009 15:29:24 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4B2CC309.4030408@joow.be>
+Date: Sat, 19 Dec 2009 13:11:53 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/3] firewire: ohci: fix dual-buffer-mode no-payload IR
-	packet	queueing
-References: <4B26320E.6050009@ladisch.de>
-In-Reply-To: <4B26320E.6050009@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: FFADO 2.0 released
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: ffado-user <ffado-user@lists.sourceforge.net>, "ffado-devel@lists.sourceforge.net" <ffado-devel@lists.sourceforge.net>, ffado-announce@lists.sourceforge.net, A list for linux audio users <linux-audio-user@lists.linuxaudio.org>, The Linux Audio Developers' Mailing List <linux-audio-dev@lists.linuxaudio.org>, linux1394-devel <linux1394-devel@lists.sourceforge.net>, linux-audio-announce@lists.linuxaudio.org, Linux Audio ML <consortium@lists.linuxaudio.org>
 
-Clemens Ladisch wrote on 2009-12-14:
-> ohci_queue_iso_receive_dualbuffer() uses only the size of the indirect
-> payload to determine the number of descriptors.  When there is no
-> indirect payload, no DMA descriptors are created, and packet reception
-> will silently fail.
+The FFADO team is proud and happy to announce the release of FFADO 2.0.0.
 
-Not 100% silently.  The caller will get back an error code.
+As the release candidates have been around for almost one year now 
+without a significant amount of bug reports we feel confident that the 
+current code-base has matured. Around the end of november the 1000-th 
+device was registered as being used with FFADO, which seemed to be a 
+nice number to triggered the release.
 
-> To fix this, change the while loop to a do-while loop so that at least
-> one descriptor is created in any case.  This requires adding a special
-> case for a dual-buffer descriptor without an actual second buffer.
+Furthermore on December 2 the Linux kernel version 2.6.32 has been 
+released. This version fixes the new kernel FireWire drivers such that 
+they are compatible with FFADO. So once the distributions pick up this 
+kernel the old/new kernel stack confusion should be history.
 
-I don't think your proposed fix /is/ a fix.  You are actually...
+Thanks go out to the vendors that provided us with gear to support for 
+the 2.0 release: Echo Digital Audio, Edirol, Ego Systems Inc, Focusrite, 
+Mackie and Terratec. Kudos for their early-bird support!
 
-[...]
-> -	/*
-> -	 * The controllers I've tested have not worked correctly when
-> -	 * second_req_count is zero.  Rather than do something we know won't
-> -	 * work, return an error
-> -	 */
-> -	if (rest == 0)
-> -		return -EINVAL;
->  
-[...]
-> +		if (rest > 0) {
-> +			if (p->skip && rest == p->payload_length)
-> +				length = 4;
-> +			else if (offset + rest < PAGE_SIZE)
-> +				length = rest;
-> +			else
-> +				length = PAGE_SIZE - offset;
-> +
-> +			db->second_req_count = cpu_to_le16(length);
-> +			db->second_res_count = db->second_req_count;
-> +			page_bus = page_private(buffer->pages[page]);
-> +			db->second_buffer = cpu_to_le32(page_bus + offset);
-> +		} else {
-> +			length = 0;
-> +			/*
-> +			 * Using a buffer of size 0 would have undefined
-> +			 * results, so we define a dummy buffer inside the
-> +			 * header data area.
-> +			 */
-> +			db->second_req_count = cpu_to_le16(1);
-> +			db->second_res_count = db->second_req_count;
-> +			db->second_buffer = db->first_buffer;
-> +		}
+Special thanks also go to BridgeCo and TC Applied for providing us with 
+their development platforms and for helping with vendor contacts. Their 
+support makes that FFADO covers the most widely used platforms for 
+FireWire audio and that we can quickly implement support for new devices.
 
-...silently (100% this time) replacing a queue_packet with n bytes
-header and 0 bytes payload by one with n bytes header and 1 byte
-payload.  That's arguably not what the caller wanted.
+Looking ahead to the 2.1 release we can announce that we have 
+implemented (basic) support for additional devices from Focusrite, 
+Behringer, Stanton and TC Electronic. We plan to move to beta-testing 
+2.1 fairly soon as development on it has been ongoing for more than a 
+year now. Additionally, work is being done on the RME devices, but its 
+not yet known when that will be finished. Support for some other vendors 
+is in the pipeline, so stay tuned for more announcements.
 
-The existing code (since Jay's fix) does the right thing:  It tells the
-caller that this IR context does not support 0 bytes payload.  (Well, we
-could say -ENOSYS instead of -EINVAL to stress this point, but these are
-details.)
+A second major development is the move of the streaming infrastructure 
+to kernel space. A kernel-space implementation will bring significant 
+improvements with respect to reliability and efficiency. Furthermore it 
+will allow to expose an ALSA interface, meaning that the scope of 
+FireWire audio on Linux is extended significantly. Thanks to the Google 
+Summer of Code and the Linux Foundation, work on this has been done 
+during the summer. The code is not yet ready for use, but things are moving.
 
-Second, requesting n bytes header and 0 bytes data seems nonsensical to
-me.  Jay's fix added support of this in packet-per-buffer mode but he
-did so without having to add special handling.  Instead, that part of
-his patch...
 
->> @@ -2271,7 +2277,7 @@ static int ohci_queue_iso_receive_packet
->>  					unsigned long payload)
->>  {
->>  	struct iso_context *ctx = container_of(base, struct iso_context, base);
->> -	struct descriptor *d = NULL, *pd = NULL;
->> +	struct descriptor *d, *pd;
->>  	struct fw_iso_packet *p = packet;
->>  	dma_addr_t d_bus, page_bus;
->>  	u32 z, header_z, rest;
->> @@ -2309,8 +2315,9 @@ static int ohci_queue_iso_receive_packet
->>  		d->data_address = cpu_to_le32(d_bus + (z * sizeof(*d)));
->>  
->>  		rest = payload_per_buffer;
->> +		pd = d;
->>  		for (j = 1; j < z; j++) {
->> -			pd = d + j;
->> +			pd++;
->>  			pd->control = cpu_to_le16(DESCRIPTOR_STATUS |
->>  						  DESCRIPTOR_INPUT_MORE);
+More information can be found here:
+http://www.ffado.org/?q=release/2.0.0
 
-...actually doubles as a cleanup since it gets rid of the NULL
-initialization.
--- 
-Stefan Richter
--=====-==--= ==-- =-===
-http://arcgraph.de/sr/
+For the eager, a direct download link:
+http://www.ffado.org/files/libffado-2.0.0.tar.gz
+
+
+On behalf of the FFADO team,
+
+Pieter Palmers
 
 
 
