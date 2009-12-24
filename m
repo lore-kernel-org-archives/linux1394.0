@@ -1,43 +1,38 @@
-Message-ID: <4B349A94.5090200@s5r6.in-berlin.de>
-Date: Fri, 25 Dec 2009 11:57:24 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4B33B1C0.2070501@joow.be>
+Date: Thu, 24 Dec 2009 19:24:00 +0100
+From: Pieter Palmers <pieterp@joow.be>
 MIME-Version: 1.0
-Subject: Re: FireWire drivers changes in Linux 2.6.32
-References: <4B0196FD.9040402@s5r6.in-berlin.de>
-	<4B181794.4050004@s5r6.in-berlin.de>
-In-Reply-To: <4B181794.4050004@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: [PATCH 1/3] firewire: ohci: fix dual-buffer-mode no-payload IR
+	packet	     queueing
+References: <4B26320E.6050009@ladisch.de>
+	<4B322944.4060208@s5r6.in-berlin.de>	<1261651910.2290.1351602927@webmail.messagingengine.com>
+	<4B335CC8.70604@s5r6.in-berlin.de>
+In-Reply-To: <4B335CC8.70604@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote on 2009-12-03:
-> Stefan Richter wrote on 2009-11-16:
->> the 7th release candidate (or 6th, depending how you count) of Linux
->> kernel 2.6.32 has been released last Thursday.  This is only a minor
->> update for the firewire and ieee1394 kernel subsystems.
-[...]
-> Linux 2.6.32 (final) has been released yesterday with the following
-> additional firewire driver updates:
-[...]
-> These two changes from Jay Fenlason fix the new firewire stack a.k.a.
-> Juju for use with audio devices, driven by FFADO.  In addition to the
-> kernel fixes, libraw1394 fixes are required for FFADO on the new
-> drivers.  These library fixes will probably be released in a v2.0.5 of
-> libraw1394.
+Stefan Richter wrote:
 
-I forgot:  On 2009-12-18, kernel 2.6.32.2 was released, containing
-another firewire driver update.
+> 
+> Furthermore, do you see a future of dual-buffer DMA in your driver?
 
-firewire-ohci:
-  - Fix possible crash with unusual isochronous reception parameters
-    (CVE-2009-4138). Also fixed in Linux 2.6.33-rc1, 2.6.31.9, and
-    2.6.27.42.
--- 
-Stefan Richter
--=====-==--= ==-- ==--=
-http://arcgraph.de/sr/
+Given the fact that dualbuffer mode allows for zero-copy DMA there could 
+be (significant) improvements for audio drivers. Unfortunately the spec 
+writers decided to multiplex midi into the audio stream which in 
+practice prevents zero-copy of the audio frames. Unless dual-buffer can 
+be made to work such that it splits a packet into 3 pieces: header, 
+audio and midi. But AFAICT that's not possible.
+
+So the short answer is: even with dual-buffer it will be difficult to 
+implement zero-copy DMA in practical cases, and therefore dual-buffer 
+isn't very important.
+
+Regards,
+
+Pieter
 
 
 
