@@ -1,10 +1,12 @@
-Message-ID: <4B3371BE.1010808@s5r6.in-berlin.de>
-Date: Thu, 24 Dec 2009 14:50:54 +0100
+Message-ID: <4B335CC8.70604@s5r6.in-berlin.de>
+Date: Thu, 24 Dec 2009 13:21:28 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: core: add fw_csr_string() helper function
-References: <1261652397.2931.1351604549@webmail.messagingengine.com>
-In-Reply-To: <1261652397.2931.1351604549@webmail.messagingengine.com>
+Subject: Re: [PATCH 1/3] firewire: ohci: fix dual-buffer-mode no-payload IR
+	packet	     queueing
+References: <4B26320E.6050009@ladisch.de> <4B322944.4060208@s5r6.in-berlin.de>
+	<1261651910.2290.1351602927@webmail.messagingengine.com>
+In-Reply-To: <1261651910.2290.1351602927@webmail.messagingengine.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
@@ -12,66 +14,91 @@ To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Clemens Ladisch wrote:
-> The core (sysfs attributes), the firedtv driver, and possible future
-> drivers all read strings from some configuration ROM directory.  Factor
-> out the generic code from show_text_leaf() into a new helper function,
-> modified slightly to handle arbitrary buffer sizes.
+> Stefan Richter wrote:
+>> Clemens Ladisch wrote on 2009-12-14:
+>>> ohci_queue_iso_receive_dualbuffer() uses only the size of the indirect
+>>> payload to determine the number of descriptors.  When there is no
+>>> indirect payload, no DMA descriptors are created, and packet reception
+>>> will silently fail.
+>> Not 100% silently.  The caller will get back an error code.
 > 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
-> The firedtv part is untested.
+> I wrote that before Jay's fix.
+
+But you posted it rebased on top of Jay's fix. :-)
+
+>>> To fix this, change the while loop to a do-while loop so that at least
+>>> one descriptor is created in any case.  This requires adding a special
+>>> case for a dual-buffer descriptor without an actual second buffer.
+>> I don't think your proposed fix /is/ a fix.  You are actually...
+>> ...silently (100% this time) replacing a queue_packet with n bytes
+>> header and 0 bytes payload by one with n bytes header and 1 byte
+>> payload.  That's arguably not what the caller wanted.
 > 
->  drivers/firewire/core-device.c          |  110 ++++++++++++++++--------
->  drivers/media/dvb/firewire/firedtv-fw.c |   39 +-------
->  include/linux/firewire.h                |    2
->  3 files changed, 84 insertions(+), 67 deletions(-)
+> It will work if received packets are never larger than the declared header
+> size.  This is best that could be done in dual-buffer mode to emulate
+> packet-per-buffer behaviour.
 
-Looks good to me.  I will test it soon and commit it sooner than later
-if it works out well.
+Yes, it is best --- but not very good.
 
-A pro pos commit:  I will probably have to open different branches at
-linux1394-2.6.git for pre-2.6.33 and post-2.6.33 stuff.  That might
-become awkward if you want to consume linux1394-2.6.git as base of your
-own development.  Or I split your patch into firewire-core part and
-firedtv part and submit the former already during the 2.6.33-rc
-timeframe; then you could follow just the branch that is meant for the
-quick route to Linus.  Do you care?
+>> The existing code (since Jay's fix) does the right thing:  It tells the
+>> caller that this IR context does not support 0 bytes payload.
+> 
+> Which means that callers can never be sure whether 0-byte payloads are
+> supported before trying it.
+> 
+> It would be better to drop dual-buffer mode so that drivers get consistent
+> behaviour.
 
-By the way,
+0-byte payloads are actually the least of the problems of dual-buffer
+and packet-per-buffer not behaving always the same.  I was not aware of
+that until David Moore explained it:
+http://marc.info/?l=linux1394-devel&m=124965653718313
+http://marc.info/?l=linux1394-devel&m=124991838024307
+http://marc.info/?l=linux1394-devel&m=125190307531929
+Hence it is true that we need to either make packet-per-buffer vs.
+dual-buffer an explicit option as Kristian wrote
+	/* FIXME: make packet-per-buffer/dual-buffer a context option */
+when he initially added isochronous reception as dual-buffer DMA, or
+remove dual-buffer mode.
 
-[...]
-> --- a/drivers/media/dvb/firewire/firedtv-fw.c
-> +++ b/drivers/media/dvb/firewire/firedtv-fw.c
-[...]
->  static int node_probe(struct device *dev)
->  {
->  	struct firedtv *fdtv;
-> -	__be32 name[MAX_MODEL_NAME_LEN];
-> +	char name[MAX_MODEL_NAME_LEN];
->  	int name_len, err;
->  
-> -	name_len = model_name(fw_unit(dev)->directory, name);
-> +	name_len = fw_csr_string(fw_unit(dev)->directory, CSR_MODEL,
-> +				 name, sizeof(name));
->  
-> -	fdtv = fdtv_alloc(dev, &backend, (char *)name, name_len);
-> +	fdtv = fdtv_alloc(dev, &backend, name, name_len >= 0 ? name_len : 0);
->  	if (!fdtv)
->  		return -ENOMEM;
+>> Second, requesting n bytes header and 0 bytes data seems nonsensical to
+>> me.
+> 
+> It didn't seem nonsensical to whoever wrote the comment for struct
+> fw_iso_packet in <linux/firewire.h>:
+> | The iso packet format allows for an immediate header/payload part
+> | stored in 'header' immediately after the packet info plus an
+> | indirect payload part that is pointer to by the 'payload' field.
+> | Applications can use one or the other or both to implement simple
+> | low-bandwidth streaming (e.g. audio) or more advanced
+> | scatter-gather streaming (e.g. assembling video frame automatically).
 
-the possibility of name_len == 0 points out a bug in firedtv if it is
-confronted with a model whose firmware does not provide a model name
-text leaf:  The ieee1394 backend will crash with a NULL pointer
-dereference, while the firewire-core backend (before and after your
-patch) will cause firedtv-dvb.c::fdtv_alloc() to treat the device as a
-DVB-S2 model.  Such firmwares probably do not exist, but I am going to
-fix that up nevertheless.
+Good point.  Kristian wrote it, and it is true for IT but not for IR. Of
+course this is yet another thing of which at least I was not aware of
+until Jay and you pointed out issues with zero payload.
 
-The firewire-core backend of firedtv (before and after your patch) is
-also unable to handle a firmware with model name text leaf provided
-indirectly via descriptor directory, as specified in IEEE 1212-2001
-figure 27.  I have no clue whether the ieee1394 backend or more
-precisely ieee1394's nodemgr and csr1212 components support that.
+> It certainly saves the effort of having to manage the iso buffer. :)
+
+Okay, so the application is to receive streams
+  - by a userspace driver without mmap'ed buffer solely via
+    fw_cdev_event_iso_interrupt.header[],
+  - by a hypothetical kernel driver without fw_iso_buffer solely via
+    fw_iso_callback_t(header)
+provided that packets are never bigger than 256 bytes.  Yet this size
+restriction fundamentally excludes firewire-net, all video drivers and
+apparently...
+
+> Anyway, I will not actually use 0-byte payloads, because with enough
+> channels and high enough sample rates, the length of audio packets can
+> exceed the 8-bit limit for the header length.  Therefore, this patch isn't
+> needed, now that Jay's fix is in.
+
+...also excludes audio drivers that are meant to be moderately general.
+
+Well, perhaps the 256 bytes restriction could be lifted for kernel
+drivers, but would that make sense?
+
+Furthermore, do you see a future of dual-buffer DMA in your driver?
 -- 
 Stefan Richter
 -=====-==--= ==-- ==---
