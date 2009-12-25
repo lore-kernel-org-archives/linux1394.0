@@ -1,31 +1,33 @@
-Message-ID: <4B3533AE.3080707@s5r6.in-berlin.de>
-Date: Fri, 25 Dec 2009 22:50:38 +0100
+Date: Fri, 25 Dec 2009 19:23:30 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: Large packet iso xmit trouble
+In-Reply-To: <tkrat.d2d07ba9331af850@s5r6.in-berlin.de>
+Message-ID: <tkrat.7bfec67ee7b38d45@s5r6.in-berlin.de>
+References: <tkrat.d2d07ba9331af850@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: core: add fw_csr_string() helper function
-References: <1261652397.2931.1351604549@webmail.messagingengine.com>
-	<4B3371BE.1010808@s5r6.in-berlin.de>
-In-Reply-To: <4B3371BE.1010808@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Pieter Palmers <pieterp@joow.be>
 
 Stefan Richter wrote:
-> confronted with a model whose firmware does not provide a model name
-> text leaf:  The ieee1394 backend will crash with a NULL pointer
-> dereference, while the firewire-core backend (before and after your
-> patch) will cause firedtv-dvb.c::fdtv_alloc() to treat the device as a
-> DVB-S2 model.
+> But another thing that should be tried is to interleave DMA descriptors
+> and packet payloads into the same (series of) pages.  Then, the FireWire
+> controller's DMA unit has to jump around less between different memory
+> locations (read descriptor, read packet, write descriptor's status).
 
-Not quite; with the firewire-core backend, fdtv_alloc() would correctly
-fall through to "unknown type" due to an
-	strlen(fdtv_model_names[i]) <= name_len
-check.
+PS: Of course, controllers may prefetch descriptors, then at least the
+'read descriptor' part is out of order WRT the other two parts.  Less
+likely, but perhaps not entirely impossibly, the latter to parts could
+also be executed out of order if not every packet is an interrupt
+packet.
 -- 
 Stefan Richter
 -=====-==--= ==-- ==--=
 http://arcgraph.de/sr/
+
 
 
 
