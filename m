@@ -1,56 +1,65 @@
-Message-ID: <4B3B3381.6060202@s5r6.in-berlin.de>
-Date: Wed, 30 Dec 2009 12:03:29 +0100
+Message-ID: <4B396B45.2040000@s5r6.in-berlin.de>
+Date: Tue, 29 Dec 2009 03:36:53 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: FireWire drivers changes in Linux 2.6.32
-References: <4B0196FD.9040402@s5r6.in-berlin.de>	
-	<4B181794.4050004@s5r6.in-berlin.de>	
-	<b170af450912031210p1e73c102q45c3896c632d0981@mail.gmail.com>	
-	<200912032211.24758.arnold@arnoldarts.de>	
-	<tkrat.5e552b87076c5bf8@s5r6.in-berlin.de>	
-	<b170af450912031442o14317d79yaa79f89a8e0fdad@mail.gmail.com>	
-	<4B1846D4.4040800@s5r6.in-berlin.de>
-	<b170af450912250318g719584bfs1c75062a0f41f8fc@mail.gmail.com>
-	<4B34B4F3.9010207@s5r6.in-berlin.de>
-In-Reply-To: <4B34B4F3.9010207@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: [PATCH 1/3] firewire: ohci: fix dual-buffer-mode no-payload IR
+	packet queueing
+References: <4B26320E.6050009@ladisch.de> <4B322944.4060208@s5r6.in-berlin.de>
+	<1261651910.2290.1351602927@webmail.messagingengine.com>
+	<4B335CC8.70604@s5r6.in-berlin.de> <4B33B1C0.2070501@joow.be>
+	<1261925559.16186.1351879829@webmail.messagingengine.com>
+In-Reply-To: <1261925559.16186.1351879829@webmail.messagingengine.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: =?UTF-8?B?UmFmYcWCIE1pxYJlY2tp?= <zajec5@gmail.com>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Stefan Richter wrote:
-> Rafa=C5=82 Mi=C5=82ecki wrote:
->> I see you updated wiki, thanks :) It does not mention "Variable split
->> transaction time-out." issue. Is this already fixed with .33-rc1?
->=20
-> I did not add it to
-> http://ieee1394.wiki.kernel.org/index.php/Juju_Migration because the
-> impact of this missing feature seems low to me.  I have got an audio
-> device with a chipset which possibly requires it, but I have not yet
-> encountered the issue ("unsolicited response").  That may have to do
-> with the fact that I did not test all features of the device yet, only
-> stereo input and output.  Notably I did not yet test routing control as
-> I did not yet build ffado-mixer.
+Clemens Ladisch wrote:
+>> Unless dual-buffer can be made to work such that it splits a packet
+>> into 3 pieces: header, audio and midi. But AFAICT that's not possible.
+> 
+> An AMDTP packet's quadlets are organized like this (Header/Pcm/Midi),
+> assuming four capture channels: HHPPPPMPPPPMPPPPM...  With scatter/
+> gather support and enough DMA descriptors, this would actually be
+> possible (but would melt down the memory bus).  ;-)
 
-Meanwhile I fixed my userland so that I could build and run ffado-mixer.
- But I heard on IRC now that my entry-level device is a simpler one
-which won't be easily brought into a situation where a larger
-transaction timeout is needed.  And indeed, I was not yet able to
-reproduce the issue yet.
+But the CIP packets are of variable length ( = contain a variable number
+of AM824 events); like this in non-blocking mode:
 
-> The missing feature is still listed at
-> http://ieee1394.wiki.kernel.org/index.php/To_Do though.  (firewire-core,
-> "Finish the transaction layer"...)  This page is up to date in this
-> regard, i.e. no patches have been posted yet, let alone merged.
+	HHPPPPMPPPPMPPPPMPPPPM
+	HHPPPPMPPPPMPPPPM
+	HHPPPPMPPPPMPPPPM
+	HHPPPPMPPPPMPPPPMPPPPM
 
-(If I will be the one to implement that, I will probably just synthesize
-a test case with a libraw1394 or firewire-cdev based responder on a 2nd
-Linux node.  Should be more straight-forward or at least cheaper than
-tests which involve affected audio devices...)
---=20
+or like this in blocking mode:
+
+	HHPPPPMPPPPMPPPPMPPPPM
+	HH
+	HHPPPPMPPPPMPPPPMPPPPM
+	HHPPPPMPPPPMPPPPMPPPPM
+
+If the receiver knew beforehand what the size of each CIP packet will
+be, it could in fact construct either packet-per-buffer DMA programs or
+dual-buffer DMA programs which let the controller write it all into
+three separate page-wise contiguous buffers, i.e.
+
+	HHHHHHHH
+	PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+	MMMMMMMMMMMMMM
+
+But if the receiver can _not_ predict the actual size of each CIP
+packet, then it can at best use dual-buffer to contiguously write into
+_two_ buffers, but not three.
+
+You can still perform zero-copy operation on the receiver though if the
+consumer of the data (the audio infrastructure on top of the CIP
+transport layer) allows for a scatter-gather scheme with scatter-gather
+elements as many as there are AM824 events.  In that case, dual-buffer
+mode is no longer interesting.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D--=3D =3D=3D-- =3D=3D=3D=3D-
+-=====-==--= ==-- ===-=
 http://arcgraph.de/sr/
 
 
