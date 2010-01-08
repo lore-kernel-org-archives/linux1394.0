@@ -1,22 +1,32 @@
-Date: Fri, 8 Jan 2010 16:58:27 -0500
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: libiec61883 patches
-Message-ID: <20100108215827.GD32270@redhat.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Message-ID: <4B47823E.4050108@s5r6.in-berlin.de>
+Date: Fri, 08 Jan 2010 20:06:38 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: libraw1394 v2.0.5
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-I noticed that Fedora is carrying two patches to libiec61883 and I was
-wondering if/when they might be included in a future release, so that
-I can drop them.
+Hi Dan,
 
-Also, the README still refers to the broken linux1394.org domain.  We
-should fix that too. . .
+I noticed how you pushed out changelog updates to libraw1394.git two
+weeks ago, and Jay just made me aware of a v2.0.5 tarball at
+sourceforge.  I guess /you/ put it there and it is the actual release
+right?  :-)
 
-			-- JF
+If so, I'll copy it to kernel.org's FTP area and update the wiki.
+
+BTW, could you add and push out a v2.0.4 tag and a v2.0.5 tag at the
+respective commits to libraw1394.git?  Tags are quite nice for digging
+through the history.
+
+Thanks,
+-- 
+Stefan Richter
+-=====-==-=- ---= -=---
+http://arcgraph.de/sr/
 
 
 
