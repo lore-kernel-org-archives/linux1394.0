@@ -1,32 +1,24 @@
-Message-ID: <4B47823E.4050108@s5r6.in-berlin.de>
-Date: Fri, 08 Jan 2010 20:06:38 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Fri, 8 Jan 2010 18:59:56 +0000
+From: Matthew Garrett <mjg59@srcf.ucam.org>
+Subject: OHCI PME events from D3?
+Message-ID: <20100108185956.GA3732@srcf.ucam.org>
 MIME-Version: 1.0
-Subject: libraw1394 v2.0.5
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: linux1394-devel@lists.sourceforge.net
 
-Hi Dan,
+I'm trying to add runtime power management support to the ohci driver. 
+However, when I enable PME generation and put the chip into D3, I don't 
+get a PME generated when I attach a device to the port. I've tested this 
+with a Ricoh and a VIA part with the same behaviour, so I suspect I'm 
+missing something obvious. The spec isn't really helping though. Does 
+anyone know if there's some further chip configuration that's required 
+in order to get ohci devices to generate PMEs when asleep?
 
-I noticed how you pushed out changelog updates to libraw1394.git two
-weeks ago, and Jay just made me aware of a v2.0.5 tarball at
-sourceforge.  I guess /you/ put it there and it is the actual release
-right?  :-)
-
-If so, I'll copy it to kernel.org's FTP area and update the wiki.
-
-BTW, could you add and push out a v2.0.4 tag and a v2.0.5 tag at the
-respective commits to libraw1394.git?  Tags are quite nice for digging
-through the history.
-
-Thanks,
 -- 
-Stefan Richter
--=====-==-=- ---= -=---
-http://arcgraph.de/sr/
+Matthew Garrett | mjg59@srcf.ucam.org
 
 
 
