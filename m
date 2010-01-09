@@ -1,48 +1,74 @@
-Message-ID: <4B48A513.1050900@s5r6.in-berlin.de>
-Date: Sat, 09 Jan 2010 16:47:31 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sat, 9 Jan 2010 16:27:00 +0100
+From: Guus Sliepen <guus@debian.org>
+Subject: libraw1394 v2.0.5 docbook errors
+Message-ID: <20100109152700.GK3056@sliepen.org>
 MIME-Version: 1.0
-Subject: Re: OHCI PME events from D3?
-References: <20100108185956.GA3732@srcf.ucam.org>
-	<4B488D13.80008@s5r6.in-berlin.de>
-	<4B489E14.1090509@s5r6.in-berlin.de>
-	<20100109153304.GA15411@srcf.ucam.org>
-In-Reply-To: <20100109153304.GA15411@srcf.ucam.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: multipart/signed; micalg=pgp-sha1;
+	protocol="application/pgp-signature"; boundary="TB36FDmn/VVEgNH/"
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Matthew Garrett <mjg59@srcf.ucam.org>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Dan Dennedy <dan@dennedy.org>, linux1394-devel@lists.sourceforge.net
 
-Matthew Garrett wrote:
-> On Sat, Jan 09, 2010 at 04:17:40PM +0100, Stefan Richter wrote:
-> 
->> PS:  This is what I wanted to say.  Mere plug-in or similar activity on
->> the 1394 bus is not an occasion at which a 1394 OHCI in D3_hot generates
->> PMEs.  One of the remote nodes would actively have to send a special
->> packet, but in practice, 99.99% of all nodes don't do so.
-> 
-> Ah, ok - that clarifies things. I'd naively assumed that link on 
-> corresponded to a device being attached, but in the absence of that I'm 
-> clearly not going to be able to use D3 in a user transparent manner. 
-> I'll look into whether D1 produces measurable power savings and try 
-> implementing that.
+--TB36FDmn/VVEgNH/
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: inline
 
-Alas D1 support is not mandatory according to OHCI 1394.  I have no idea
-how widespread support for it is, nor how well it works in actual
-implementations.
+Hello,
 
-AFAIU the driver needs to
-  - prevent upper layers from future transmissions until after resume,
-  - stop the transmit DMA contexts (there are two async transmit
-    contexts and a variable number of isoch transmit contexts),
-  - clear the ack_tardy bit in the IntEvent register,
-  - have relevant interrupt event types set to 1 in the IntMask register
-before D0->D1 transition, and the reverse in D1->D0.
--- 
-Stefan Richter
--=====-==-=- ---= -=--=
-http://arcgraph.de/sr/
+I'm trying to build Debian packages for libraw1394 2.0.5, but there is a
+problem when docbook tries to convert doc/libraw1394.sgml. The output of db=
+2ps
+libraw1394.sgml is:
+
+Using catalogs: /etc/sgml/catalog
+Using stylesheet: /usr/share/docbook-utils/docbook-utils.dsl#print
+Working on: /home/users/guus/scratch/libraw1394/libraw1394-2.0.5/doc/libraw=
+1394.sgml
+jade:/home/users/guus/scratch/libraw1394/libraw1394-2.0.5/doc/libraw1394.sg=
+ml:4:0:E: no document type declaration; will parse without validation
+jade:/home/users/guus/scratch/libraw1394/libraw1394-2.0.5/doc/libraw1394.sg=
+ml:110:31:E: general entity "lt" not defined and no default entity
+jade:/home/users/guus/scratch/libraw1394/libraw1394-2.0.5/doc/libraw1394.sg=
+ml:1684:37:E: general entity "gt" not defined and no default entity
+jade:/usr/share/sgml/docbook/stylesheet/dsssl/modular/print/dblists.dsl:155=
+:18:E: 1st argument for primitive "string=3D?" of wrong type: "#f" not a st=
+ring
+[last line repeated 5 more times]
+
+When uncommenting the DOCTYPE header, the error is different:
+
+jade:/tmp/libraw1394.sgml:894:13:E: element "REFENTRYINFO" undefined
+[repeated 65 more times]
+
+There is also a duplicate ID being used:
+
+jade:/tmp/libraw1394.sgml:3233:14:E: ID "API-INT" already defined
+jade:/tmp/libraw1394.sgml:3186:14: ID "API-INT" first defined here
+
+Does "make doc" work for you or not? If yes, can you tell me which versions=
+ of
+the DocBook and Jade you are using? If not, can someone fix this? I have no
+experience with DocBook myself.
+
+--=20
+Met vriendelijke groet / with kind regards,
+      Guus Sliepen <guus@debian.org>
+
+--TB36FDmn/VVEgNH/
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: Digital signature
+Content-Disposition: inline
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.10 (GNU/Linux)
+
+iEYEARECAAYFAktIoEMACgkQAxLow12M2ntJ1wCeI3uAQ5+JXjHilmrJ839F3b6y
+6EwAoIakHvVG+s4XkwMrKyrH3UM7xh+s
+=31jb
+-----END PGP SIGNATURE-----
+
+--TB36FDmn/VVEgNH/--
 
 
 
