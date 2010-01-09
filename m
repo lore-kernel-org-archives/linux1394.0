@@ -1,51 +1,120 @@
-Date: Sat, 9 Jan 2010 22:39:46 +0100
-From: Guus Sliepen <guus@debian.org>
-Subject: Re: [PATCH libraw1394] Fix "make doc".
-Message-ID: <20100109213946.GM3056@sliepen.org>
+Date: Sat, 9 Jan 2010 19:34:03 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394] Fix "make doc".
+In-Reply-To: <20100109152700.GK3056@sliepen.org>
+Message-ID: <tkrat.9ec6d0fac72ac8e1@s5r6.in-berlin.de>
 References: <20100109152700.GK3056@sliepen.org>
-	<tkrat.9ec6d0fac72ac8e1@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; micalg=pgp-sha1;
-	protocol="application/pgp-signature"; boundary="ghzN8eJ9Qlbqn3iT"
-Content-Disposition: inline
-In-Reply-To: <tkrat.9ec6d0fac72ac8e1@s5r6.in-berlin.de>
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Guus Sliepen <guus@debian.org>
 Cc: linux1394-devel@lists.sourceforge.net, Dan Dennedy <dan@dennedy.org>
 
---ghzN8eJ9Qlbqn3iT
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Reported by Guus Sliepen:  "make doc" failed due to missing doctype,
+unknown elements, and duplicate element IDs in libraw1394.sgml.
 
-On Sat, Jan 09, 2010 at 07:34:03PM +0100, Stefan Richter wrote:
+The fix is to declare a recent DTD (matching the one which is used
+in current Linux kernel documentation docbooks) and to make the
+conflicting element IDs unique.
 
-> The fix is to declare a recent DTD (matching the one which is used
-> in current Linux kernel documentation docbooks) and to make the
-> conflicting element IDs unique.
-[...]
-> Guus, does this work for you?
+The latter part of the fix is just temporary.  In order to avoid the
+conflict when the documentation is updated the next time, also fix the
+kerneldoc comments of the respective API elements:  These are typedefs,
+hence kernel-doc needs their comments prepended by "typedef ".
 
-Yes, thank you!
+Tested with Gentoo's docbook-xml-dtd 4.5, docbook-xsl-stylesheets
+1.75.2, docbook-sgml-utils 0.6.14, and openjade 1.3.2-r1.
 
---=20
-Met vriendelijke groet / with kind regards,
-      Guus Sliepen <guus@debian.org>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
---ghzN8eJ9Qlbqn3iT
-Content-Type: application/pgp-signature; name="signature.asc"
-Content-Description: Digital signature
-Content-Disposition: inline
+Guus, does this work for you?
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
+ doc/libraw1394.sgml |   10 +++++-----
+ src/raw1394.h       |   18 +++++++-----------
+ 2 files changed, 12 insertions(+), 16 deletions(-)
 
-iEYEARECAAYFAktI96EACgkQAxLow12M2nvmhQCfV0r1m5T43ehLku5gRIGgRLR/
-lD4AoJ7HPmIO00nc0ZQxgTSseOMHmjpC
-=YXof
------END PGP SIGNATURE-----
+diff --git a/doc/libraw1394.sgml b/doc/libraw1394.sgml
+index d5c11bf..88e97e9 100644
+--- a/doc/libraw1394.sgml
++++ b/doc/libraw1394.sgml
+@@ -1,6 +1,6 @@
+-<!--
+-<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook V3.1//EN">
+--->
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook XML V4.1.2//EN"
++	"http://www.oasis-open.org/docbook/xml/4.1.2/docbookx.dtd" []>
+ <book>
+   <bookinfo>
+ 
+@@ -3184,7 +3184,7 @@
+ </refsect1>
+ </refentry>
+ 
+-<refentry id="API-int">
++<refentry id="API-req_callback_t">
+ <refentryinfo>
+  <title>LINUX</title>
+  <productname>Kernel Hackers Manual</productname>
+@@ -3231,7 +3231,7 @@
+ </refsect1>
+ </refentry>
+ 
+-<refentry id="API-int">
++<refentry id="API-arm_req_callback_t">
+ <refentryinfo>
+  <title>LINUX</title>
+  <productname>Kernel Hackers Manual</productname>
+diff --git a/src/raw1394.h b/src/raw1394.h
+index 7bfeb05..99d8d40 100644
+--- a/src/raw1394.h
++++ b/src/raw1394.h
+@@ -699,12 +699,11 @@ typedef int (*fcp_handler_t)(raw1394handle_t, nodeid_t nodeid, int response,
+ fcp_handler_t raw1394_set_fcp_handler(raw1394handle_t handle, fcp_handler_t new_h);
+ 
+ /**
+- * req_callback_t - This is the general request handler
+- * @req_callback_t: This is the general request handler
++ * typedef req_callback_t - This is the general request handler
+  *
+- * It is used by the default tag handler
+- * when a request completes, it calls the callback and passes it the data
+- * pointer and the error code of the request.
++ * Used by the default tag handler.  When a request completes, it calls
++ * the callback and passes it the libraw1394 handle, the data pointer,
++ * and the error code of the request.
+  **/
+ typedef int (*req_callback_t)(raw1394handle_t, void *data,
+                               raw1394_errcode_t err);
+@@ -715,13 +714,10 @@ struct raw1394_reqhandle {
+ };
+ 
+ /**
+- * arm_req_callback_t - This is the general arm-request handle
+- * @arm_req_callback_t: This is the general arm-request handle
+- * @handle: libraw1394 handle
++ * typedef arm_req_callback_t - This is the general arm-request handle
+  *
+- * (arm = address range mapping)
+- * It is used by the default arm-tag handler when a request has been 
+- * received, it calls the arm_callback.
++ * Used by the default arm-tag handler (arm = address range mapping).
++ * Called when a request has been received.
+  **/
+ typedef int (*arm_req_callback_t) (raw1394handle_t,
+                                    struct raw1394_arm_request_response *arm_req_resp,
+-- 
+1.6.4.4
 
---ghzN8eJ9Qlbqn3iT--
+
+-- 
+Stefan Richter
+-=====-==-=- ---= -=--=
+http://arcgraph.de/sr/
+
 
 
 
