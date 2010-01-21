@@ -1,47 +1,59 @@
-MIME-Version: 1.0
-Sender: glikely@secretlab.ca
-In-Reply-To: <4B58BF6A.6070303@fnac.net>
-References: <4B58BF6A.6070303@fnac.net>
-From: Grant Likely <grant.likely@secretlab.ca>
-Date: Thu, 21 Jan 2010 13:59:31 -0700
-Message-ID: <fa686aa41001211259v6e1c3e41mf1e94949e5597dea@mail.gmail.com>
+Date: Thu, 21 Jan 2010 12:57:11 -0800
+From: Greg KH <greg@kroah.com>
 Subject: Re: /dev/fw major not constant (embedded mdev devtmpfs ieee1394)
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <20100121205711.GA29455@kroah.com>
+References: <4B58BF6A.6070303@fnac.net>
+MIME-Version: 1.0
+In-Reply-To: <4B58BF6A.6070303@fnac.net>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Paul Chavent <paul.chavent@fnac.net>
 Cc: busybox@busybox.net, linux1394-devel@lists.sourceforge.net, linux-hotplug@vger.kernel.org, libdc1394-devel@lists.sourceforge.net, linux-embedded@vger.kernel.org
 
-On Thu, Jan 21, 2010 at 1:56 PM, Paul Chavent <paul.chavent@fnac.net> wro=
-te:
+On Thu, Jan 21, 2010 at 09:56:10PM +0100, Paul Chavent wrote:
 > Hi.
->
-> I'am working on an embedded gnu/linux system that allow to capture an
-> ieee1394 stream.
-[...]
-> But when i needed to modify my kernel configuration, it has changed the
-> major number of /dev/fw*.
-[...]
-> The linux ieee1394 wiki people give me some idea
-> (http://marc.info/?t=3D126390679500003&r=3D1&w=3D2) :
-> =A0- maintain a local patch for making the major constant
-> =A0- use devtmpfs
->
-> I prefer to try devtmpfs, but i would like to have your opinion on how wo=
-uld
-> you do for me ?
+> 
+> I'am working on an embedded gnu/linux system that allow to capture an ieee1394 stream.
+> 
+> The system is compound of a kernel, a basic initrd (libc,libgcc,busybox,libdc1394,...) and my app.
+> 
+> I use the new firewire stack.
+> 
+> As my system is very minimalist, i tought to create the nodes in /dev at the moment of building my initrd.
+> 
+> But when i needed to modify my kernel configuration, it has changed the major number of /dev/fw*.
+> 
+> It's not really important for the definitive system (it will be
+> freeze), but i wonder how to solve this issue for my future works ?
+> 
+> I don't need hotplug, i just need to fill /dev at startup (coldplug).
+> The target is an embedded device, so it should be easy to
+> build/configure/install, and lightweight.
+> 
+> For those reasons i don't want to use udev.
 
-devtmpfs is probably your best bet as that is what it is designed for.
- You can also run a trivial script at boot to read /proc/devices and
-create the device nodes as described in chapter 3, page 47 of LDD3:
+Why, is udev somehow not "lightweight"?
 
-http://lwn.net/images/pdf/LDD3/ch03.pdf
+> I tried mdev (i run mdev -s in my startup script) from busybox. The
+> problem is that mdev only look in /sys/class for filling /dev (i have
+> notified their mailing list
+> http://lists.busybox.net/pipermail/busybox/2010-January/071384.html).
+> 
+> The linux ieee1394 wiki people give me some idea (http://marc.info/?t=126390679500003&r=1&w=2) :
+>   - maintain a local patch for making the major constant
+>   - use devtmpfs
+> 
+> I prefer to try devtmpfs, but i would like to have your opinion on how
+> would you do for me ?
 
-g.
+I would recommend using devtmpfs, this is exactly why it was created,
+and is how lots of others are using it.  Why not try it out?
 
---=20
-Grant Likely, B.Sc., P.Eng.
-Secret Lab Technologies Ltd.
+thanks,
+
+greg k-h
 
 
 
