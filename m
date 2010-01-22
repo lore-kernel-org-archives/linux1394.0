@@ -1,8 +1,8 @@
-Date: Fri, 22 Jan 2010 11:26:28 +0100
+Date: Fri, 22 Jan 2010 11:04:35 +0100
 From: =?ISO-8859-15?Q?H=E5kan_Johansson?= <f96hajo@chalmers.se>
 Subject: Re: read_cycle_timer backwards for sub-cycle 0000, 0001
-In-Reply-To: <4B595BEB.7000700@s5r6.in-berlin.de>
-Message-ID: <alpine.DEB.1.10.1001221121310.22769@org-pc51.fy.chalmers.se>
+In-Reply-To: <4B5976DF.4020301@ladisch.de>
+Message-ID: <alpine.DEB.1.10.1001221100570.22769@org-pc51.fy.chalmers.se>
 References: <alpine.DEB.1.10.0912302251280.19198@org-pc51.fy.chalmers.se>
 	<4B3BE2B7.5030301@s5r6.in-berlin.de>
 	<4B4AE827.8090205@s5r6.in-berlin.de>
@@ -10,35 +10,47 @@ References: <alpine.DEB.1.10.0912302251280.19198@org-pc51.fy.chalmers.se>
 	<4B541DE6.7070004@ladisch.de>
 	<4B546B9E.5010509@s5r6.in-berlin.de> <4B56C59A.9090902@ladisch.de>
 	<alpine.DEB.1.10.1001212327390.923@org-pc51.fy.chalmers.se>
-	<4B595BEB.7000700@s5r6.in-berlin.de>
+	<4B595BEB.7000700@s5r6.in-berlin.de> <4B5976DF.4020301@ladisch.de>
 MIME-Version: 1.0
-Content-Type: multipart/mixed;
-	boundary="276953968-1752587259-1264155993=:22769"
+Content-Type: multipart/mixed; boundary="276953968-177253332-1264154681=:22769"
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Pieter Palmers <pieterp@joow.be>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Pieter Palmers <pieterp@joow.be>
 
---276953968-1752587259-1264155993=:22769
+--276953968-177253332-1264154681=:22769
 Content-Type: text/plain; charset="iso-8859-1"; format=flowed
 Content-Transfer-Encoding: 8bit
 
 
-> Since ohci_get_bus_time() is executed with preemption off and local IRQs
-> off (i.e. is executed quickly) --- while the timer wrap interval is 64
-> seconds --- a fix may actually be possible without an extra variable and
-> cycle timer register read in the cycle64Seconds IRQ handler, and without
-> locks.
+On Fri, 22 Jan 2010, Clemens Ladisch wrote:
 
-Regarding preemption and IRQs off, I can see this in ioctl_get_cycle_timer 
-where get_bus_time is called, but not directly in handle_registers (of 
-core-transaction.c).  I suppose this in turn is called as address_callback 
-in handle_exclusive_region_request and handle_fcp_region_request where the 
-second disables interrupts, but then I start to get lost on how one 
-gets there...
+> Stefan Richter wrote:
+>> One other thing:  ohci->bus_seconds is incremented every 64 seconds, but
+>> prepended to cycle_time which contains 7 bits of cycleSeconds.  Don't we
+>> have one bit duplicated here?
+>
+> irq_handler() does:
+> 	if (event & OHCI1394_cycle64Seconds) {
+> 		cycle_time = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+> 		if ((cycle_time & 0x80000000) == 0)
+> 			atomic_inc(&ohci->bus_seconds);
+> 	}
+>
+> A better name would be bus_128_seconds.
 
-Newbie,
+True...  Based on Stefan's suggestion, I'm working on a way to try to 
+resolve the issues by incrementing bus_seconds on every 64 seconds and 
+aligning the bottom bit with the top cycle counter bit, thereby getting 
+the extra variable needed.
+
+I also think that if one changes the order of the cycle counter read and 
+the read of bus_seconds inside ohci_get_bus_time, the second (unverified) 
+problem becomes the same as the first, as bus_seconds then in both cases 
+is 'older' and can be treated with the same medicin.
+
+Cheers,
 Håkan
---276953968-1752587259-1264155993=:22769--
+--276953968-177253332-1264154681=:22769--
 
 
 
