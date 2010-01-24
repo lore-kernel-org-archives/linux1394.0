@@ -1,147 +1,149 @@
-Date: Sun, 24 Jan 2010 16:45:03 +0100 (CET)
+Date: Sun, 24 Jan 2010 14:47:02 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: fix use-after-free regression in FCP handler
-In-Reply-To: <4B5B0CEB.8060707@s5r6.in-berlin.de>
-Message-ID: <tkrat.db8567d4fd78a1fe@s5r6.in-berlin.de>
-References: <tkrat.edaaa9d0f51812e8@s5r6.in-berlin.de>
-	<tkrat.2eca556d1afddd17@s5r6.in-berlin.de>
-	<4B5B0CEB.8060707@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: core: add_descriptor size check
+Message-ID: <tkrat.e2742c96fc3ed717@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Clemens Ladisch <cladisch@fastmail.net>, linux-kernel@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org
 
-Commit db5d247a "firewire: fix use of multiple AV/C devices, allow
-multiple FCP listeners" introduced a regression into 2.6.33-rc3:
-The core freed payloads of incoming requests to FCP_Request or
-FCP_Response before a userspace driver accessed them.
+Presently, firewire-core only checks whether descriptors that are to be
+added by userspace drivers to the local node's config ROM do not exceed
+a size of 256 quadlets.  However, the sum of the bare minimum ROM plus
+all descriptors (from firewire-core, from firewire-net, from userspace)
+must not exceed 256 quadlets.
 
-We need to copy such payloads for each registered userspace client
-and free the copies according to the lifetime rules of non-FCP client
-request resources.
+Otherwise, the bounds of a statically allocated buffer will be
+overwritten.  If the kernel survives that, firewire-core will
+subsequently be unable to parse the local node's config ROM.
 
-(This could possibly be optimized by reference counts instead of
-copies.)
+(Note, userspace drivers can add descriptors only through device files
+of local nodes.  These are usually only accessible by root, unlike
+device files of remote nodes which may be accessible to lesser
+privileged users.)
 
-The presently only kernelspace driver which listens for FCP requests,
-firedtv, was not affected because it already copies FCP frames into an
-own buffer before returning to firewire-core's FCP handler dispatcher.
+Therefore add a test which takes the actual present and required ROM
+size into account for all descriptors of kernelspace and userspace
+drivers.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c |   50 +++++++++++++++++++++++++----------
- 1 file changed, 36 insertions(+), 14 deletions(-)
+ drivers/firewire/core-card.c |   41 ++++++++++++++++++++++++-----------
+ 1 file changed, 28 insertions(+), 13 deletions(-)
 
-Index: linux-2.6.32.2/drivers/firewire/core-cdev.c
+Index: linux/drivers/firewire/core-card.c
 ===================================================================
---- linux-2.6.32.2.orig/drivers/firewire/core-cdev.c
-+++ linux-2.6.32.2/drivers/firewire/core-cdev.c
-@@ -35,6 +35,7 @@
- #include <linux/preempt.h>
- #include <linux/sched.h>
- #include <linux/spinlock.h>
-+#include <linux/string.h>
- #include <linux/time.h>
- #include <linux/uaccess.h>
- #include <linux/vmalloc.h>
-@@ -595,13 +596,20 @@ static int ioctl_send_request(struct cli
- 			    client->device->max_speed);
+--- linux.orig/drivers/firewire/core-card.c
++++ linux/drivers/firewire/core-card.c
+@@ -57,6 +57,8 @@ static LIST_HEAD(descriptor_list);
+ static int descriptor_count;
+ 
+ static __be32 tmp_config_rom[256];
++/* ROM header, bus info block, root dir header, capabilities = 7 quadlets */
++static size_t config_rom_length = 1 + 4 + 1 + 1;
+ 
+ #define BIB_CRC(v)		((v) <<  0)
+ #define BIB_CRC_LENGTH(v)	((v) << 16)
+@@ -73,7 +75,7 @@ static __be32 tmp_config_rom[256];
+ #define BIB_CMC			((1) << 30)
+ #define BIB_IMC			((1) << 31)
+ 
+-static size_t generate_config_rom(struct fw_card *card, __be32 *config_rom)
++static void generate_config_rom(struct fw_card *card, __be32 *config_rom)
+ {
+ 	struct fw_descriptor *desc;
+ 	int i, j, k, length;
+@@ -130,23 +132,30 @@ static size_t generate_config_rom(struct
+ 	for (i = 0; i < j; i += length + 1)
+ 		length = fw_compute_block_crc(config_rom + i);
+ 
+-	return j;
++	WARN_ON(j != config_rom_length);
  }
  
-+static inline bool is_fcp_request(struct fw_request *request)
+ static void update_config_roms(void)
+ {
+ 	struct fw_card *card;
+-	size_t length;
+ 
+ 	list_for_each_entry (card, &card_list, link) {
+-		length = generate_config_rom(card, tmp_config_rom);
+-		card->driver->set_config_rom(card, tmp_config_rom, length);
++		generate_config_rom(card, tmp_config_rom);
++		card->driver->set_config_rom(card, tmp_config_rom,
++					     config_rom_length);
+ 	}
+ }
+ 
++static size_t required_space(struct fw_descriptor *desc)
 +{
-+	return request == NULL;
++	/* descriptor + entry into root dir + optional immediate entry */
++	return desc->length + 1 + (desc->immediate > 0 ? 1 : 0);
 +}
 +
- static void release_request(struct client *client,
- 			    struct client_resource *resource)
+ int fw_core_add_descriptor(struct fw_descriptor *desc)
  {
- 	struct inbound_transaction_resource *r = container_of(resource,
- 			struct inbound_transaction_resource, resource);
+ 	size_t i;
++	int ret;
  
--	if (r->request)
-+	if (is_fcp_request(r->request))
-+		kfree(r->data);
-+	else
- 		fw_send_response(client->device->card, r->request,
- 				 RCODE_CONFLICT_ERROR);
- 	kfree(r);
-@@ -616,6 +624,7 @@ static void handle_request(struct fw_car
- 	struct address_handler_resource *handler = callback_data;
- 	struct inbound_transaction_resource *r;
- 	struct inbound_transaction_event *e;
-+	void *fcp_frame = NULL;
+ 	/*
+ 	 * Check descriptor is valid; the length of all blocks in the
+@@ -162,15 +171,21 @@ int fw_core_add_descriptor(struct fw_des
+ 
+ 	mutex_lock(&card_mutex);
+ 
+-	list_add_tail(&desc->link, &descriptor_list);
+-	descriptor_count++;
+-	if (desc->immediate > 0)
++	if (config_rom_length + required_space(desc) > 256) {
++		ret = -EBUSY;
++	} else {
++		list_add_tail(&desc->link, &descriptor_list);
++		config_rom_length += required_space(desc);
+ 		descriptor_count++;
+-	update_config_roms();
++		if (desc->immediate > 0)
++			descriptor_count++;
++		update_config_roms();
++		ret = 0;
++	}
+ 
+ 	mutex_unlock(&card_mutex);
+ 
+-	return 0;
++	return ret;
+ }
+ EXPORT_SYMBOL(fw_core_add_descriptor);
+ 
+@@ -179,6 +194,7 @@ void fw_core_remove_descriptor(struct fw
+ 	mutex_lock(&card_mutex);
+ 
+ 	list_del(&desc->link);
++	config_rom_length -= required_space(desc);
+ 	descriptor_count--;
+ 	if (desc->immediate > 0)
+ 		descriptor_count--;
+@@ -428,7 +444,6 @@ EXPORT_SYMBOL(fw_card_initialize);
+ int fw_card_add(struct fw_card *card,
+ 		u32 max_receive, u32 link_speed, u64 guid)
+ {
+-	size_t length;
  	int ret;
  
- 	r = kmalloc(sizeof(*r), GFP_ATOMIC);
-@@ -627,6 +636,18 @@ static void handle_request(struct fw_car
- 	r->data    = payload;
- 	r->length  = length;
+ 	card->max_receive = max_receive;
+@@ -437,8 +452,8 @@ int fw_card_add(struct fw_card *card,
  
-+	if (is_fcp_request(request)) {
-+		/*
-+		 * FIXME: Let core-transaction.c manage a
-+		 * single reference-counted copy?
-+		 */
-+		fcp_frame = kmemdup(payload, length, GFP_ATOMIC);
-+		if (fcp_frame == NULL)
-+			goto failed;
-+
-+		r->data = fcp_frame;
-+	}
-+
- 	r->resource.release = release_request;
- 	ret = add_client_resource(handler->client, &r->resource, GFP_ATOMIC);
- 	if (ret < 0)
-@@ -640,13 +661,15 @@ static void handle_request(struct fw_car
- 	e->request.closure = handler->closure;
+ 	mutex_lock(&card_mutex);
  
- 	queue_event(handler->client, &e->event,
--		    &e->request, sizeof(e->request), payload, length);
-+		    &e->request, sizeof(e->request), r->data, length);
- 	return;
- 
-  failed:
- 	kfree(r);
- 	kfree(e);
--	if (request)
-+	kfree(fcp_frame);
-+
-+	if (!is_fcp_request(request))
- 		fw_send_response(card, request, RCODE_CONFLICT_ERROR);
- }
- 
-@@ -717,18 +740,17 @@ static int ioctl_send_response(struct cl
- 
- 	r = container_of(resource, struct inbound_transaction_resource,
- 			 resource);
--	if (r->request) {
--		if (request->length < r->length)
--			r->length = request->length;
--		if (copy_from_user(r->data, u64_to_uptr(request->data),
--				   r->length)) {
--			ret = -EFAULT;
--			kfree(r->request);
--			goto out;
--		}
--		fw_send_response(client->device->card, r->request,
--				 request->rcode);
-+	if (is_fcp_request(r->request))
-+		goto out;
-+
-+	if (request->length < r->length)
-+		r->length = request->length;
-+	if (copy_from_user(r->data, u64_to_uptr(request->data), r->length)) {
-+		ret = -EFAULT;
-+		kfree(r->request);
-+		goto out;
- 	}
-+	fw_send_response(client->device->card, r->request, request->rcode);
-  out:
- 	kfree(r);
+-	length = generate_config_rom(card, tmp_config_rom);
+-	ret = card->driver->enable(card, tmp_config_rom, length);
++	generate_config_rom(card, tmp_config_rom);
++	ret = card->driver->enable(card, tmp_config_rom, config_rom_length);
+ 	if (ret == 0)
+ 		list_add_tail(&card->link, &card_list);
  
 
 -- 
