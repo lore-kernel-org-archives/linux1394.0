@@ -1,5 +1,5 @@
-Message-ID: <4B5E9D8E.3010804@ladisch.de>
-Date: Tue, 26 Jan 2010 08:45:18 +0100
+Message-ID: <4B5DA75F.2060609@ladisch.de>
+Date: Mon, 25 Jan 2010 15:14:55 +0100
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
 Subject: Re: read_cycle_timer backwards for sub-cycle 0000, 0001
@@ -9,48 +9,39 @@ References: <alpine.DEB.1.10.0912302251280.19198@org-pc51.fy.chalmers.se>
 	<alpine.DEB.1.10.1001112115100.4054@org-pc51.fy.chalmers.se>
 	<4B541DE6.7070004@ladisch.de> <4B546B9E.5010509@s5r6.in-berlin.de>
 	<4B56C59A.9090902@ladisch.de>
-	<alpine.DEB.1.10.1001241314270.11880@org-pc51.fy.chalmers.se>
-	<tkrat.4e8598ce0a59e1b3@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.4e8598ce0a59e1b3@s5r6.in-berlin.de>
+	<alpine.DEB.1.10.1001212327390.923@org-pc51.fy.chalmers.se>
+	<4B595BEB.7000700@s5r6.in-berlin.de> <4B5976DF.4020301@ladisch.de>
+	<alpine.DEB.1.10.1001221100570.22769@org-pc51.fy.chalmers.se>
+	<alpine.DEB.1.10.1001231224320.23926@org-pc51.fy.chalmers.se>
+	<4B5B18D6.9030101@s5r6.in-berlin.de>
+In-Reply-To: <4B5B18D6.9030101@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>, Pieter Palmers <pieterp@joow.be>
 
 Stefan Richter wrote:
-> Interestingly enough, my VIA VT6306 does not feature any cycle timer
-> related bug.
+> What if we simply remove all of the cycle64seconds and bus_seconds
+> related code from the stack?  The only consumer is --- and from what I
+> can tell, ever will be --- the Bus_Time CSR response handler.
+> ...
+> firewire-core's read support (though currently buggy) is utterly useless
+> as long as there is
+>   - no write support in firewire-core,
+>   - no bus manager present which updates Bus_Time when the cycle master
+>     role is handed over to a different node.
 
-What revision is this (or what is actually written on the chip)?  There
-are many VIA models that use the same PCI ID.
+In other words, the current implementation returns values that look
+correct, but that are not in some cases.  (This is somewhat similar
+to the cycle timer register issues.)
 
-> All controllers were tested on a 2.5 GHz Phenom X4 with x86-64 kernel
-> and userland, except the Agere one which was tested on a 2.3 GHz Core 2
-> Duo with x86-32 kernel and userland.  From each controller, my test
-> program took about 30.000.000 samples in 60 seconds, except for the
-> Agere FW323 which yielded only about 20.000.000 samples and the VIA
-> VT6306 which yielded only about 10.000.000 samples.
+It would be better to not implement Bus_Time at all so that no
+application actually tries to rely on it.
 
-My VT6306 (actually VT6308P, lspci says "rev c0"), without and with
-my fix:
+> BTW, the spec does not /require/ bus managers to set Bus_Time.
 
-36758 cycleOffset backwards out of 38589886 samples (9.53e-04)
-0 cycleCount backwards (0.00e+00)
-0 cycleSeconds backwards (0.00e+00)
-
-0 cycleOffset backwards out of 14319367 samples (0.00e+00)
-0 cycleCount backwards (0.00e+00)
-0 cycleSeconds backwards (0.00e+00)
-
-My machine is a 2.5 GHz Phenom X4 with x86-64 kernel and userland, too,
-but I have no other controller to compare.
-
-> Perhaps there is a connection between the relative slowness of my VT6306
-> and its ability to return a monotonically increasing cycle time at all
-> times.
-
-Looks like this was 'optimized' in my controller revision.
+Then removing Bus_Time support makes the stack _more_ spec compliant.
 
 
 Best regards,
