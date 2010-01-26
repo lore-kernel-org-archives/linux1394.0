@@ -1,68 +1,41 @@
-Message-ID: <4B5F4C10.9040300@s5r6.in-berlin.de>
-Date: Tue, 26 Jan 2010 21:09:52 +0100
+Message-ID: <4B5F2D5B.9050003@s5r6.in-berlin.de>
+Date: Tue, 26 Jan 2010 18:58:51 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: net: fix panic in fwnet_write_complete
-References: <574312453.20100114002526@gmail.com>
-	<4B4E4D73.5060100@s5r6.in-berlin.de>
-	<4B4E4FD7.9060403@s5r6.in-berlin.de>
-	<4B53291A.5050901@s5r6.in-berlin.de>
-	<1833218156.20100118151651@gmail.com>
-	<4B547154.40700@s5r6.in-berlin.de>
-	<tkrat.a8b022df2a5d588d@s5r6.in-berlin.de>
-	<4B54FFF9.9000906@s5r6.in-berlin.de>
-In-Reply-To: <4B54FFF9.9000906@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
+Subject: Re: libraw1394-2.0.5 documentation
+References: <C945C6FF-80E0-4D77-A2C9-F1E7E4DD8A4D@etit.tu-chemnitz.de>
+In-Reply-To: <C945C6FF-80E0-4D77-A2C9-F1E7E4DD8A4D@etit.tu-chemnitz.de>
+Content-Type: text/plain; charset="ISO-8859-1"
 Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?UTF-8?B?0JjQu9GM0Y8g0JHQsNGB0LjQvQ==?= <basinilya@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> My own testing on a dual core box --- peered with another Linux box
-> which ran the older eth1394 --- worked OK so far for transfers of
-> massive files (> 4 GiB) back and forth via FTP and ssh running on a text
-> console.
+Sebastian Sch=FCppel wrote:
+> The README file still includes the old website www.linux1394.org which sh=
+ould be
+> update to http://ieee1394.wiki.kernel.org
+
+You could send a patch. ;-)
+
+> I checked the documentation file libraw1394.sgml with the following comma=
+nd:
+> 'nsgmls -s libraw1304.sgml' and got the following warnings:
+> nsgmls:libraw1394.sgml:4:0:E: no document type declaration; will parse wi=
+thout validation
+> nsgmls:libraw1394.sgml:110:31:E: general entity "lt" not defined and no d=
+efault entity
+> nsgmls:libraw1394.sgml:1684:37:E: general entity "gt" not defined and no =
+default entity
 >=20
-> But in my first attempt to use FTP on X11 --- i.e. with more concurrent
-> interrupt sources --- the firewire-net box crashed very soon.  In that
-> test I used Dolphin of KDE as FTP client, and the crash already happened
-> after Dolphin had loaded and displayed the remote home directory and was
-> peeking into files for preview data.  I got the following trace:
+> The result of this is, when converting the sgml document with 'docbook2ht=
+ml' all less
+> than and greater than symbols are displayed wrong.=20
 >=20
-> ------------: cut here ]------------=09=09=09
-> kernel: BUG at mm/slab.c:2885!=20=20=09=09=09
-[...]
-> EIP: is at cache_free_debugcheck+0x1e8/0x2e8=09=09
-[...]
-> Call: Trace:
-> ? __kfree_skb+0x6e/0x71
-> ? kmem_cache_free+0x56/0xb0
-> ? __kfree_skb+0x6e/0x71
-> ? kfree_skb+0x2b/0x2d
-> ? unix_stream_recvmsg+0x3c3/0x48d
-> ? file_read_actor+0x74/0xcc
-> ? sock_aio_read+0xf2/0x107
-> ? do_sync_read+0x89/0xc7
+> This is all done using the current ubuntu 9.10 version.=20
 
-Hi =D0=98=D0=BB=D1=8C=D1=8F,
-
-I am going to send a pull request for some other unrelated firewire
-fixes to Linus about tomorrow.
-
-firewire-net on the other hand needs still more work than my
-fwnet_write_complete patch since you and I now get these kmem cache
-corruption related bugs.
-
-What is your impression --- does this first incomplete fix decrease the
-likelihood of crashes enough to make it worth to include it in a pull
-request already?  I haven't done more extensive firewire-net tests since
-last week yet, hence it is hard to tell for me how severe the new issue
-is in practical use.
-
-(Also, I have no idea yet whether I will be quick or slow to find this
-other problem and whether it can be fixed in a manner that is suitable
-for a mainline merge before 2.6.33 is going to be released.)
+There was a respective update committed to libraw1394.git.  Would be
+good if you could test whether this is adequate on Ubuntu or more is amiss.
 --=20
 Stefan Richter
 -=3D=3D=3D=3D=3D-=3D=3D-=3D- ---=3D =3D=3D-=3D-
