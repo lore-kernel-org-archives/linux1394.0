@@ -1,35 +1,60 @@
-Subject: libraw1394-2.0.5 documentation
-From: =?iso-8859-1?Q?Sebastian_Sch=FCppel?=
-	<sebastian.schueppel@etit.tu-chemnitz.de>
-Message-Id: <C945C6FF-80E0-4D77-A2C9-F1E7E4DD8A4D@etit.tu-chemnitz.de>
-Date: Tue, 26 Jan 2010 15:58:49 +0100
-Mime-Version: 1.0 (Apple Message framework v1077)
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Message-ID: <4B5E9D8E.3010804@ladisch.de>
+Date: Tue, 26 Jan 2010 08:45:18 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
+Subject: Re: read_cycle_timer backwards for sub-cycle 0000, 0001
+References: <alpine.DEB.1.10.0912302251280.19198@org-pc51.fy.chalmers.se>
+	<4B3BE2B7.5030301@s5r6.in-berlin.de>
+	<4B4AE827.8090205@s5r6.in-berlin.de>
+	<alpine.DEB.1.10.1001112115100.4054@org-pc51.fy.chalmers.se>
+	<4B541DE6.7070004@ladisch.de> <4B546B9E.5010509@s5r6.in-berlin.de>
+	<4B56C59A.9090902@ladisch.de>
+	<alpine.DEB.1.10.1001241314270.11880@org-pc51.fy.chalmers.se>
+	<tkrat.4e8598ce0a59e1b3@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.4e8598ce0a59e1b3@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
 
-Hey,
+Stefan Richter wrote:
+> Interestingly enough, my VIA VT6306 does not feature any cycle timer
+> related bug.
 
-I just want to make some quick notes about the libraw1394-2.0.5 which i got=
- from http://sourceforge.net/projects/libraw1394/files/libraw1394/libraw139=
-4-2.0.5.tar.gz
+What revision is this (or what is actually written on the chip)?  There
+are many VIA models that use the same PCI ID.
 
-The README file still includes the old website www.linux1394.org which shou=
-ld be update to http://ieee1394.wiki.kernel.org
-=20
-I checked the documentation file libraw1394.sgml with the following command=
-: 'nsgmls -s libraw1304.sgml' and got the following warnings:
-nsgmls:libraw1394.sgml:4:0:E: no document type declaration; will parse with=
-out validation
-nsgmls:libraw1394.sgml:110:31:E: general entity "lt" not defined and no def=
-ault entity
-nsgmls:libraw1394.sgml:1684:37:E: general entity "gt" not defined and no de=
-fault entity
+> All controllers were tested on a 2.5 GHz Phenom X4 with x86-64 kernel
+> and userland, except the Agere one which was tested on a 2.3 GHz Core 2
+> Duo with x86-32 kernel and userland.  From each controller, my test
+> program took about 30.000.000 samples in 60 seconds, except for the
+> Agere FW323 which yielded only about 20.000.000 samples and the VIA
+> VT6306 which yielded only about 10.000.000 samples.
 
-The result of this is, when converting the sgml document with 'docbook2html=
-' all less than and greater than symbols are displayed wrong.=20
+My VT6306 (actually VT6308P, lspci says "rev c0"), without and with
+my fix:
 
-This is all done using the current ubuntu 9.10 version.=20
+36758 cycleOffset backwards out of 38589886 samples (9.53e-04)
+0 cycleCount backwards (0.00e+00)
+0 cycleSeconds backwards (0.00e+00)
+
+0 cycleOffset backwards out of 14319367 samples (0.00e+00)
+0 cycleCount backwards (0.00e+00)
+0 cycleSeconds backwards (0.00e+00)
+
+My machine is a 2.5 GHz Phenom X4 with x86-64 kernel and userland, too,
+but I have no other controller to compare.
+
+> Perhaps there is a connection between the relative slowness of my VT6306
+> and its ability to return a monotonically increasing cycle time at all
+> times.
+
+Looks like this was 'optimized' in my controller revision.
+
+
+Best regards,
+Clemens
+
 
 
