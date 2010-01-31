@@ -1,68 +1,107 @@
-Date: Sun, 31 Jan 2010 12:24:56 +0100 (CET)
+Date: Sun, 31 Jan 2010 11:33:08 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394] Document contact address (linux1394-devel) more
-	clearly
-In-Reply-To: <tkrat.28c514ef9534c863@s5r6.in-berlin.de>
-Message-ID: <tkrat.96949df81d438728@s5r6.in-berlin.de>
-References: <C945C6FF-80E0-4D77-A2C9-F1E7E4DD8A4D@etit.tu-chemnitz.de>
-	<4B5F2D5B.9050003@s5r6.in-berlin.de>
-	<tkrat.28c514ef9534c863@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394] Fix documentation of return values of
+	raw1394_start_ family of functions
+In-Reply-To: <4B65522D.9000704@s5r6.in-berlin.de>
+Message-ID: <tkrat.5be5e27d27a563c5@s5r6.in-berlin.de>
+References: <20100131015418.GA8312@gallifrey>
+	<27dd34e61001301826p460d921aid20842cb1f917505@mail.gmail.com>
+	<4B65522D.9000704@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Dan Dennedy <dan@dennedy.org>
+To: Dan Dennedy <dan@dennedy.org>
+Cc: "Dr. David Alan Gilbert" <dave@treblig.org>, linux1394-devel@lists.sourceforge.net
 
-Questions and patches should be posted to the list rather than just sent
-as personal mail to Dan.  That way, more people can answer or review it
-without Dan having to forward libraw1394 mails to the list all the time.
+If running on top of the raw1394 kernel driver (any kernel version) or
+on top of firewire-core (kernel version <= 2.6.29), raw1394_start_*
+functions will return a value > 0 on success, not == 0.  Only with
+firewire-core of kernel 2.6.30 or later, == 0 is returned on success.
 
+The exact value depends on which driver is used, on CPU architecture,
+and on request payload size in case of some types of requests.  In any
+case, only that the value is > or == 0 on success (but == -1 on
+failure) is significant to libraw1394 client applications.
+
+This mismatch between documentation and implementation was already
+present in older libraw1394 versions, including v1.x.  For the time
+being, do not change the implementation, only adjust the documentation.
+
+Reported-by: Dr. David Alan Gilbert
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
-Applies after "update README: replace deprecated link to wiki".
+ src/raw1394.h |   14 +++++++-------
+ 1 files changed, 7 insertions(+), 7 deletions(-)
 
- AUTHORS |    3 +++
- README  |   15 ++++++++++-----
- 2 files changed, 13 insertions(+), 5 deletions(-)
-
-diff --git a/AUTHORS b/AUTHORS
-index 752cc4d..2d9f43a 100644
---- a/AUTHORS
-+++ b/AUTHORS
-@@ -1,3 +1,6 @@
-+Send questions, bug reports, patches to:
-+<linux1394-devel@lists.sourceforge.net>
-+
- Maintainer: Dan Dennedy <dan@dennedy.org>
- 
- Original author: Andreas Bombe <andreas.bombe@munich.netsurf.de>
-diff --git a/README b/README
-index 50f559b..1c59a12 100644
---- a/README
-+++ b/README
-@@ -54,10 +54,15 @@ have to include those into your build variables so that the build process
- correctly links with libraw1394.
- 
- 
--6. Maintainer
-+6. Contact
- 
--	Maintainer of libraw1394 is currently Dan Dennedy.  Send 
--suggestions, bug reports and fixes to linux1394-devel@lists.sourceforge.net  
--See the file AUTHORS for a complete list of contributors to libraw1394.
-+	Send questions, suggestions, bug reports and patches to the mailing
-+list linux1394-devel@lists.sourceforge.net  This list is open for posting
-+without prior subscription, and replies will usually be Cc'd to you.
- 
--Visit http://ieee1394.wiki.kernel.org/ for more information or to see what is new.
-+	Maintainer of libraw1394 is currently Dan Dennedy.  See the file
-+AUTHORS for a complete list of contributors to libraw1394.
-+
-+	Visit http://ieee1394.wiki.kernel.org/ for more information, including
-+links to mailing list subscription interfaces, to list archives, and to the
-+libraw1394 source repository.
+diff --git a/src/raw1394.h b/src/raw1394.h
+index 99d8d40..762276f 100644
+--- a/src/raw1394.h
++++ b/src/raw1394.h
+@@ -849,7 +849,7 @@ int raw1394_phy_packet_write (raw1394handle_t handle, quadlet_t data);
+  *
+  * examples of physical requests are linkon, physicalconfigurationpacket, etc.
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_phy_packet_write(raw1394handle_t handle, 
+         quadlet_t data, unsigned long tag);
+@@ -873,7 +873,7 @@ int raw1394_start_phy_packet_write(raw1394handle_t handle,
+  * that uniquely identifies this transaction (e.g. a struct pointer casted to
+  * unsigned long).
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_read(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+                        size_t length, quadlet_t *buffer, unsigned long tag);
+@@ -897,7 +897,7 @@ int raw1394_start_read(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+  * that uniquely identifies this transaction (e.g. a struct pointer casted to
+  * unsigned long).
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_write(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+                         size_t length, quadlet_t *data, unsigned long tag);
+@@ -921,7 +921,7 @@ int raw1394_start_write(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+  * that uniquely identifies this transaction (e.g. a struct pointer casted to
+  * unsigned long).
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_lock(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+                        unsigned int extcode, quadlet_t data, quadlet_t arg,
+@@ -946,7 +946,7 @@ int raw1394_start_lock(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+  * that uniquely identifies this transaction (e.g. a struct pointer casted to
+  * unsigned long).
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_lock64(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+                        unsigned int extcode, octlet_t data, octlet_t arg,
+@@ -966,7 +966,7 @@ int raw1394_start_lock64(raw1394handle_t handle, nodeid_t node, nodeaddr_t addr,
+  * Passes custom tag.  Use pointer to raw1394_reqhandle if you use the standard
+  * tag handler.
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_async_stream(raw1394handle_t handle, unsigned int channel,
+                                unsigned int tag, unsigned int sy,
+@@ -995,7 +995,7 @@ int raw1394_start_async_stream(raw1394handle_t handle, unsigned int channel,
+  * Do not use that function, unless you really know, what you do! Sending 
+  * corrupt packet may lead to weird results.
+  *
+- * Returns: 0 on success or -1 on failure (sets errno)
++ * Returns: >= 0 on success or -1 on failure (sets errno)
+  **/
+ int raw1394_start_async_send(raw1394handle_t handle,
+                              size_t length, size_t header_length, 
 -- 
 1.6.4.4
 
