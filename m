@@ -1,97 +1,78 @@
-Message-ID: <4B65522D.9000704@s5r6.in-berlin.de>
-Date: Sun, 31 Jan 2010 10:49:33 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Sun, 31 Jan 2010 12:45:28 +0300
+From: =?utf-8?B?0JjQu9GM0Y8g0JHQsNGB0LjQvQ==?= <basinilya@gmail.com>
+Message-ID: <221196491.20100131124528@gmail.com>
+Subject: Re[2]: [PATCH] firewire: net: fix panic in fwnet_write_complete
+In-Reply-To: <4B5F4C10.9040300@s5r6.in-berlin.de>
+References: <574312453.20100114002526@gmail.com>
+	<4B4E4D73.5060100@s5r6.in-berlin.de>
+	<4B4E4FD7.9060403@s5r6.in-berlin.de>
+	<4B53291A.5050901@s5r6.in-berlin.de>
+	<1833218156.20100118151651@gmail.com>
+	<4B547154.40700@s5r6.in-berlin.de>
+	<tkrat.a8b022df2a5d588d@s5r6.in-berlin.de>
+	<4B54FFF9.9000906@s5r6.in-berlin.de>
+	<4B5F4C10.9040300@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: libraw1394 return values
-References: <20100131015418.GA8312@gallifrey>
-	<27dd34e61001301826p460d921aid20842cb1f917505@mail.gmail.com>
-In-Reply-To: <27dd34e61001301826p460d921aid20842cb1f917505@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Reply-To: =?utf-8?B?0JjQu9GM0Y8g0JHQsNGB0LjQvQ==?= <basinilya@gmail.com>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Dan Dennedy <dan@dennedy.org>
-Cc: "Dr. David Alan Gilbert" <dave@treblig.org>, Linux1394-Devel <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Dan Dennedy wrote:
-> As of beginning of 2010 I am no longer maintaining ieee1394 backend. So its
-> fine with firewire.
-> 
-> On Jan 30, 2010 5:59 PM, "Dr. David Alan Gilbert" <dave@treblig.org> wrote:
-> 
-> Hi Dan,
->  I just filed this bug in the ubuntu bug repo on libraw1394
-> but then thought it worth tracking it back to the maintainer:
-> 
-> https://bugs.launchpad.net/ubuntu/+source/libraw1394/+bug/514965
-> 
-> In /usr/include/libraw1394/raw1394.h and /usr/share/doc/libraw1394-doc
-> the raw1394_start_read function is defined to:
-> 
-> 'Returns: 0 on success or -1 on failure (sets errno)'
-> 
-> however, this doesn't seem to be the whole story.
+SR> Stefan Richter wrote:
+>> My own testing on a dual core box --- peered with another Linux box
+>> which ran the older eth1394 --- worked OK so far for transfers of
+>> massive files (> 4 GiB) back and forth via FTP and ssh running on a text
+>> console.
+>> 
+>> But in my first attempt to use FTP on X11 --- i.e. with more concurrent
+>> interrupt sources --- the firewire-net box crashed very soon.  In that
+>> test I used Dolphin of KDE as FTP client, and the crash already happened
+>> after Dolphin had loaded and displayed the remote home directory and was
+>> peeking into files for preview data.  I got the following trace:
+>> 
+>> ------------: cut here ]------------                  
+>> kernel: BUG at mm/slab.c:2885!                        
+SR> [...]
+>> EIP: is at cache_free_debugcheck+0x1e8/0x2e8          
+SR> [...]
+>> Call: Trace:
+>> ? __kfree_skb+0x6e/0x71
+>> ? kmem_cache_free+0x56/0xb0
+>> ? __kfree_skb+0x6e/0x71
+>> ? kfree_skb+0x2b/0x2d
+>> ? unix_stream_recvmsg+0x3c3/0x48d
+>> ? file_read_actor+0x74/0xcc
+>> ? sock_aio_read+0xf2/0x107
+>> ? do_sync_read+0x89/0xc7
 
-Right.  There has been a mismatch between documentation and
-implementation already in libraw1394 v1, and it is still there.
-The same is true with raw1394_start_write.
+SR> Hi Илья,
 
-> It looks like if you are using the raw1394 module and it's opening
-> that device then internally it uses a ieee1394_start_read function that
-> returns the size of the write done on the device, not a 0/-1 return.
+SR> I am going to send a pull request for some other unrelated firewire
+SR> fixes to Linus about tomorrow.
 
-Yes, it returns a value greater than 0 on success, and -1 on error.
-This is because raw1394_start_read/write() passes through the return
-value of write() although this is a detail of the kernel ABI without
-meaning to libraw1394 client applications.
+SR> firewire-net on the other hand needs still more work than my
+SR> fwnet_write_complete patch since you and I now get these kmem cache
+SR> corruption related bugs.
 
-> If you use the firewire_core set of kernel modules then the library uses
-> fw_start_read that via a send_request function calls an ioctl that looks
-> like it does return a 0/-1 as defined.
+SR> What is your impression --- does this first incomplete fix decrease the
+SR> likelihood of crashes enough to make it worth to include it in a pull
+SR> request already?  I haven't done more extensive firewire-net tests since
+SR> last week yet, hence it is hard to tell for me how severe the new issue
+SR> is in practical use.
 
-Almost.  On Linux 2.6.29 and older (firewire-cdev ABI version 1), it
-returns another value greater than 0 on success, and -1 on error.  On
-2.6.30 and newer (firewire-cdev ABI version 2), it returns == 0 on
-success and -1 on error.  This is because raw1394_start_read/write()
-passes through the return value of ioctl() which is again a detail of
-the kernel ABI without meaning to libraw1394 client applications.
+SR> (Also, I have no idea yet whether I will be quick or slow to find this
+SR> other problem and whether it can be fixed in a manner that is suitable
+SR> for a mainline merge before 2.6.33 is going to be released.)
 
-http://lxr.linux.no/#linux+v2.6.29/drivers/firewire/fw-cdev.c#L401
-http://lxr.linux.no/#linux+v2.6.30/drivers/firewire/fw-cdev.c#L518
+Hi. Have just found 4 letters from you in gmail spam bin, including
+this one. Your fix does decrease the chance of crash. Without the fix
+crashes randomly occured within 3 minutes. With the fix - only after
+10 minutes of copying. These 2 bugs are probably unrelated.
 
-The <= 2.6.29 ioctl return is an anomaly which was perhaps chosen in an
-attempt to do something close to what the raw1394 write() based ABI
-does.  But that return value never actually matched the raw1394 write()
-return value, nor did it provide any more meaning to userspace than a
-plain and simple 0 return would have done.
-
-> An added worry is that ieee1394_start_read returns the size of the write,
-> that in itself is the size of raw1394_request whose size varies between
-> 32 and 64bit hosts (5 32bit values, 4 64bit values - I think it's getting
-> an alignment after the 32bits on a 64bit host); so actually the 'correct'
-> return value varies between platforms. (although the variation in size
-> is apparently correct looking at the kernel code - which has a gross
-> hack to figure out which it should do).
-
-When the raw1394 driver and its surface to application programs,
-libraw1394, were implemented many years ago, nobody anticipated that
-32bit/64bit binary compatibility issues may matter some day.  The
-raw1394 kernel driver has been mostly --- but still not to 100% ---
-fixed to equally support 32/32 bit, 32/64 bit, 64/64 bit
-userspace/kernelspace on various CPU architectures (e.g. 64 bit CPUs
-that are capable of unaligned 64 bit accesses vs. ones that aren't),
-however, the variable write() return value exposed through
-raw1394_start_read/write() is one of the remaining artifacts of this
-family of problems.
-
-However, the _exact_ return value of raw1394_start_read/write() does not
-actually matter to application programs.  If it is -1, then there was an
-error.  If it is 0 or anything more, then the library call succeeded.
-
-I will send a proposed documentation patch in a minute.
 -- 
-Stefan Richter
--=====-==-=- ---= =====
-http://arcgraph.de/sr/
+
 
 
 
