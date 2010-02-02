@@ -1,5 +1,5 @@
-Message-ID: <4B68D4CA.2010803@gmail.com>
-Date: Tue, 02 Feb 2010 17:43:38 -0800
+Message-ID: <4B67D76A.3050906@gmail.com>
+Date: Mon, 01 Feb 2010 23:42:34 -0800
 From: "Justin P. Mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
 Subject: Re: ohci1394_dma=early crash since 2.6.32 (was Re: [Bug #14487] PANIC:
@@ -17,34 +17,22 @@ Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: Kernel Testers List <kernel-testers@vger.kernel.org>, Dan Carpenter <error27@gmail.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, Jan Beulich <jbeulich@novell.com>, "Rafael J. Wysocki" <rjw@sisk.pl>, linux1394-devel@lists.sourceforge.net
+Cc: "Rafael J. Wysocki" <rjw@sisk.pl>, linux1394-devel@lists.sourceforge.net, Dan Carpenter <error27@gmail.com>, Kernel Testers List <kernel-testers@vger.kernel.org>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>
 
-o.k. finally finished with the bisect:
+On 02/01/10 22:57, Stefan Richter wrote:
+> Stefan Richter wrote:
+>> Do I understand correctly that at this moment it is only known that the
+>> bug could be
+>>    - *either* a 2.6.31 ->  2.6.32 regression
+>>    - *or* an x86-64 specific bug that does not occur on x86-32,
+>> right?
+>
+> (OK, according to your other post it /is/ a regression, at least on
+> x86-64 and definitely between 2.6.27 (good) and 2.6.32 (bad).)
 
-reverting this gets things going on 2.6.33-rc5
-
-789d03f584484af85dbdc64935270c8e45f36ef7 is the first bad commit
-commit 789d03f584484af85dbdc64935270c8e45f36ef7
-Author: Jan Beulich <JBeulich@novell.com>
-Date:   Tue Jun 30 11:52:23 2009 +0100
-
-     x86: Fix fixmap ordering
-
-     The merge of the 32- and 64-bit fixmap headers made a latent
-     bug on x86-64 a real one: with the right config settings
-     it is possible for FIX_OHCI1394_BASE to overlap the FIX_BTMAP_*
-     range.
-
-     Signed-off-by: Jan Beulich <jbeulich@novell.com>
-     Cc: <stable@kernel.org> # for 2.6.30.x
-     LKML-Reference: <4A4A0A8702000078000082E8@vpn.id2.novell.com>
-     Signed-off-by: Ingo Molnar <mingo@elte.hu>
-
-The only thing I can think of at this point
-is maybe the CFLAGS I used to build this system.
-(as for the x86_32 working and x86_64 failing not sure);
-
-I'm curious to see if anybody else is hitting this?
+I'll go with the bisect in the morning(late over here),
+and then go from there.(just pissed at myself
+for not thinking to do this at the beginning).
 
 Justin P. Mattock
 
