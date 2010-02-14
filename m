@@ -1,236 +1,184 @@
-Date: Sun, 14 Feb 2010 18:49:18 +0100 (CET)
+Date: Sun, 14 Feb 2010 18:47:47 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 4/4] firewire: remove incomplete Bus_Time CSR support
+Subject: [PATCH 3/4] firewire: get_cycle_timer optimization and cleanup
 In-Reply-To: <tkrat.a3f2efe539e59c19@s5r6.in-berlin.de>
-Message-ID: <tkrat.06b284b7903811c9@s5r6.in-berlin.de>
+Message-ID: <tkrat.f36b636501d78192@s5r6.in-berlin.de>
 References: <tkrat.a3f2efe539e59c19@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-The current implementation of Bus_Time read access was buggy since it
-did not ensure that Bus_Time.second_count_hi and second_count_lo came
-from the same 128 seconds period.
+ohci:  Break out of the retry loop if too many attempts were necessary.
+This may theoretically happen if the chip is fatally defective or if the
+get_cycle_timer ioctl was performed after a CardBus controller was
+ejected.
 
-Reported-by: H=E5kan Johansson <f96hajo@chalmers.se>
+Also micro-optimize the loop by re-using the last two register reads in
+the next iteration, remove a questionable inline keyword, and shuffle a
+comment around.
 
-Instead of a fix, remove Bus_Time register support altogether.  The spec
-requires all cycle master capable nodes to implement this (all Linux
-nodes are cycle master capable) while it also says that it "may" be
-initialized by the bus manager or by the IRM standing in for a bus
-manager.  (Neither Linux' firewire-core nor ieee1394 nodemgr implement
-this.)
-
-Since we cannot rely on Bus_Time having been initialized by a bus
-manager, it is better to return an error instead of a nonsensical value
-on a read request to Bus_Time.
-
-Alternatively, we could fix the Bus_Time read integrity bug _and_
-implement (a) cycle master's write support of the register as well as
-(b) bus manager's Bus_Time initialization service, i.e. preservation of
-the Bus_Time when the cycle master node of a bus changes.  However, that
-would be quite some code for a feature that is unreliable to begin with
-and very likely unused in practice.
+core:  ioctl_get_cycle_timer() is always called with interrupts on,
+therefore local_irq_save() can be replaced by local_irq_disable().
+Disabled local IRQs imply disabled preemption, hence preempt_disable()
+can be removed.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c        |    2 +-
- drivers/firewire/core-transaction.c |   17 ++++++-----------
- drivers/firewire/core.h             |    2 +-
- drivers/firewire/ohci.c             |   25 +++++++------------------
- 4 files changed, 15 insertions(+), 31 deletions(-)
+ drivers/firewire/core-cdev.c |   17 ++++------
+ drivers/firewire/ohci.c      |   57 ++++++++++++++++++-----------------
+ 2 files changed, 36 insertions(+), 38 deletions(-)
 
 Index: linux-2.6.33-rc8/drivers/firewire/core-cdev.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
+===================================================================
 --- linux-2.6.33-rc8.orig/drivers/firewire/core-cdev.c
 +++ linux-2.6.33-rc8/drivers/firewire/core-cdev.c
-@@ -1039,7 +1039,7 @@ static int ioctl_get_cycle_timer(struct=20
-=20
- 	local_irq_disable();
-=20
--	cycle_time =3D card->driver->get_bus_time(card);
-+	cycle_time =3D card->driver->get_cycle_time(card);
- 	do_gettimeofday(&tv);
-=20
- 	local_irq_enable();
-Index: linux-2.6.33-rc8/drivers/firewire/core-transaction.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- linux-2.6.33-rc8.orig/drivers/firewire/core-transaction.c
-+++ linux-2.6.33-rc8/drivers/firewire/core-transaction.c
-@@ -921,23 +921,15 @@ static void handle_registers(struct fw_c
- 		void *payload, size_t length, void *callback_data)
- {
- 	int reg =3D offset & ~CSR_REGISTER_BASE;
--	unsigned long long bus_time;
- 	__be32 *data =3D payload;
- 	int rcode =3D RCODE_COMPLETE;
-=20
- 	switch (reg) {
- 	case CSR_CYCLE_TIME:
--	case CSR_BUS_TIME:
--		if (!TCODE_IS_READ_REQUEST(tcode) || length !=3D 4) {
--			rcode =3D RCODE_TYPE_ERROR;
--			break;
--		}
--
--		bus_time =3D card->driver->get_bus_time(card);
--		if (reg =3D=3D CSR_CYCLE_TIME)
--			*data =3D cpu_to_be32(bus_time);
-+		if (TCODE_IS_READ_REQUEST(tcode) && length =3D=3D 4)
-+			*data =3D cpu_to_be32(card->driver->get_cycle_time(card));
- 		else
--			*data =3D cpu_to_be32(bus_time >> 25);
-+			rcode =3D RCODE_TYPE_ERROR;
- 		break;
-=20
- 	case CSR_BROADCAST_CHANNEL:
-@@ -968,6 +960,9 @@ static void handle_registers(struct fw_c
- 	case CSR_BUSY_TIMEOUT:
- 		/* FIXME: Implement this. */
-=20
-+	case CSR_BUS_TIME:
-+		/* Useless without initialization by the bus manager. */
-+
- 	default:
- 		rcode =3D RCODE_ADDRESS_ERROR;
- 		break;
-Index: linux-2.6.33-rc8/drivers/firewire/core.h
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- linux-2.6.33-rc8.orig/drivers/firewire/core.h
-+++ linux-2.6.33-rc8/drivers/firewire/core.h
-@@ -70,7 +70,7 @@ struct fw_card_driver {
- 	int (*enable_phys_dma)(struct fw_card *card,
- 			       int node_id, int generation);
-=20
--	u64 (*get_bus_time)(struct fw_card *card);
-+	u32 (*get_cycle_time)(struct fw_card *card);
-=20
- 	struct fw_iso_context *
- 	(*allocate_iso_context)(struct fw_card *card,
-Index: linux-2.6.33-rc8/drivers/firewire/ohci.c
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
-=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
---- linux-2.6.33-rc8.orig/drivers/firewire/ohci.c
-+++ linux-2.6.33-rc8/drivers/firewire/ohci.c
-@@ -38,7 +38,6 @@
+@@ -25,6 +25,7 @@
+ #include <linux/firewire.h>
+ #include <linux/firewire-cdev.h>
+ #include <linux/idr.h>
++#include <linux/irqflags.h>
+ #include <linux/jiffies.h>
+ #include <linux/kernel.h>
+ #include <linux/kref.h>
+@@ -32,8 +33,6 @@
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+ #include <linux/poll.h>
+-#include <linux/preempt.h>
+-#include <linux/sched.h>
  #include <linux/spinlock.h>
  #include <linux/string.h>
-=20
--#include <asm/atomic.h>
- #include <asm/byteorder.h>
- #include <asm/page.h>
- #include <asm/system.h>
-@@ -187,7 +186,6 @@ struct fw_ohci {
- 	int node_id;
- 	int generation;
- 	int request_generation;	/* for timestamping incoming requests */
--	atomic_t bus_seconds;
-=20
- 	bool use_dualbuffer;
- 	bool old_uninorth;
-@@ -276,7 +274,7 @@ static void log_irqs(u32 evt)
- 	    !(evt & OHCI1394_busReset))
- 		return;
-=20
--	fw_notify("IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
-+	fw_notify("IRQ %08x%s%s%s%s%s%s%s%s%s%s%s%s%s\n", evt,
- 	    evt & OHCI1394_selfIDComplete	? " selfID"		: "",
- 	    evt & OHCI1394_RQPkt		? " AR_req"		: "",
- 	    evt & OHCI1394_RSPkt		? " AR_resp"		: "",
-@@ -286,7 +284,6 @@ static void log_irqs(u32 evt)
- 	    evt & OHCI1394_isochTx		? " IT"			: "",
- 	    evt & OHCI1394_postedWriteErr	? " postedWriteErr"	: "",
- 	    evt & OHCI1394_cycleTooLong		? " cycleTooLong"	: "",
--	    evt & OHCI1394_cycle64Seconds	? " cycle64Seconds"	: "",
- 	    evt & OHCI1394_cycleInconsistent	? " cycleInconsistent"	: "",
- 	    evt & OHCI1394_regAccessFail	? " regAccessFail"	: "",
- 	    evt & OHCI1394_busReset		? " busReset"		: "",
-@@ -294,8 +291,7 @@ static void log_irqs(u32 evt)
- 		    OHCI1394_RSPkt | OHCI1394_reqTxComplete |
- 		    OHCI1394_respTxComplete | OHCI1394_isochRx |
- 		    OHCI1394_isochTx | OHCI1394_postedWriteErr |
--		    OHCI1394_cycleTooLong | OHCI1394_cycle64Seconds |
--		    OHCI1394_cycleInconsistent |
-+		    OHCI1394_cycleTooLong | OHCI1394_cycleInconsistent |
- 		    OHCI1394_regAccessFail | OHCI1394_busReset)
- 						? " ?"			: "");
- }
-@@ -1385,7 +1381,7 @@ static void bus_reset_tasklet(unsigned l
- static irqreturn_t irq_handler(int irq, void *data)
+ #include <linux/time.h>
+@@ -1035,21 +1034,19 @@ static int ioctl_get_cycle_timer(struct 
  {
- 	struct fw_ohci *ohci =3D data;
--	u32 event, iso_event, cycle_time;
-+	u32 event, iso_event;
- 	int i;
-=20
- 	event =3D reg_read(ohci, OHCI1394_IntEventClear);
-@@ -1455,12 +1451,6 @@ static irqreturn_t irq_handler(int irq,=20
- 			fw_notify("isochronous cycle inconsistent\n");
- 	}
-=20
--	if (event & OHCI1394_cycle64Seconds) {
--		cycle_time =3D reg_read(ohci, OHCI1394_IsochronousCycleTimer);
--		if ((cycle_time & 0x80000000) =3D=3D 0)
--			atomic_inc(&ohci->bus_seconds);
--	}
--
- 	return IRQ_HANDLED;
+ 	struct fw_cdev_get_cycle_timer *request = buffer;
+ 	struct fw_card *card = client->device->card;
+-	unsigned long long bus_time;
+ 	struct timeval tv;
+-	unsigned long flags;
++	u32 cycle_time;
+ 
+-	preempt_disable();
+-	local_irq_save(flags);
++	local_irq_disable();
+ 
+-	bus_time = card->driver->get_bus_time(card);
++	cycle_time = card->driver->get_bus_time(card);
+ 	do_gettimeofday(&tv);
+ 
+-	local_irq_restore(flags);
+-	preempt_enable();
++	local_irq_enable();
+ 
+ 	request->local_time = tv.tv_sec * 1000000ULL + tv.tv_usec;
+-	request->cycle_timer = bus_time & 0xffffffff;
++	request->cycle_timer = cycle_time;
++
+ 	return 0;
  }
-=20
-@@ -1554,8 +1544,7 @@ static int ohci_enable(struct fw_card *c
- 		  OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
- 		  OHCI1394_isochRx | OHCI1394_isochTx |
- 		  OHCI1394_postedWriteErr | OHCI1394_cycleTooLong |
--		  OHCI1394_cycleInconsistent |
--		  OHCI1394_cycle64Seconds | OHCI1394_regAccessFail |
-+		  OHCI1394_cycleInconsistent | OHCI1394_regAccessFail |
- 		  OHCI1394_masterIntEnable);
- 	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
- 		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
-@@ -1821,7 +1810,7 @@ static u32 cycle_timer_ticks(u32 cycle_t
-  * error.  (A PCI read should take at least 20 ticks of the 24.576 MHz tim=
-er to
-  * execute, so we have enough precision to compute the ratio of the differ=
-ences.)
-  */
--static u64 ohci_get_bus_time(struct fw_card *card)
-+static u32 ohci_get_cycle_time(struct fw_card *card)
+ 
+Index: linux-2.6.33-rc8/drivers/firewire/ohci.c
+===================================================================
+--- linux-2.6.33-rc8.orig/drivers/firewire/ohci.c
++++ linux-2.6.33-rc8/drivers/firewire/ohci.c
+@@ -1795,60 +1795,61 @@ static int ohci_enable_phys_dma(struct f
+ #endif /* CONFIG_FIREWIRE_OHCI_REMOTE_DMA */
+ }
+ 
+-static inline u32 cycle_timer_ticks(u32 cycle_timer)
++static u32 cycle_timer_ticks(u32 cycle_timer)
  {
- 	struct fw_ohci *ohci =3D fw_ohci(card);
+ 	u32 ticks;
+ 
+ 	ticks = cycle_timer & 0xfff;
+ 	ticks += 3072 * ((cycle_timer >> 12) & 0x1fff);
+ 	ticks += (3072 * 8000) * (cycle_timer >> 25);
++
+ 	return ticks;
+ }
+ 
++/*
++ * Some controllers exhibit one or more of the following bugs when updating the
++ * iso cycle timer register:
++ *  - When the lowest six bits are wrapping around to zero, a read that happens
++ *    at the same time will return garbage in the lowest ten bits.
++ *  - When the cycleOffset field wraps around to zero, the cycleCount field is
++ *    not incremented for about 60 ns.
++ *  - Occasionally, the entire register reads zero.
++ *
++ * To catch these, we read the register three times and ensure that the
++ * difference between each two consecutive reads is approximately the same, i.e.
++ * less than twice the other.  Furthermore, any negative difference indicates an
++ * error.  (A PCI read should take at least 20 ticks of the 24.576 MHz timer to
++ * execute, so we have enough precision to compute the ratio of the differences.)
++ */
+ static u64 ohci_get_bus_time(struct fw_card *card)
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
  	u32 c0, c1, c2;
-@@ -1849,7 +1838,7 @@ static u64 ohci_get_bus_time(struct fw_c
- 			 && i++ < 20);
+ 	u32 t0, t1, t2;
+ 	s32 diff01, diff12;
+-	u64 bus_time;
++	int i;
++
++	c2 = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+ 
+-	if (!ohci->iso_cycle_timer_quirk) {
++	if (ohci->iso_cycle_timer_quirk) {
++		i = 0;
++		c1 = c2;
+ 		c2 = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+-	} else {
+-		/*
+-		 * Some controllers exhibit one or more of the following bugs
+-		 * when updating the iso cycle timer register:
+-		 *  - When the lowest six bits are wrapping around to zero,
+-		 *    a read that happens at the same time will return garbage
+-		 *    in the lowest ten bits.
+-		 *  - When the cycleOffset field wraps around to zero, the
+-		 *    cycleCount field is not incremented for about 60 ns.
+-		 *  - Occasionally, the entire register reads zero.
+-		 *
+-		 * To catch these, we read the register three times and ensure
+-		 * that the difference between each two consecutive reads is
+-		 * approximately the same, i.e., less than twice the other.
+-		 * Furthermore, any negative difference indicates an error.
+-		 * (A PCI read should take at least 20 ticks of the 24.576 MHz
+-		 * timer to execute, so we have enough precision to compute the
+-		 * ratio of the differences.)
+-		 */
+ 		do {
+-			c0 = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+-			c1 = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
++			c0 = c1;
++			c1 = c2;
+ 			c2 = reg_read(ohci, OHCI1394_IsochronousCycleTimer);
+ 			t0 = cycle_timer_ticks(c0);
+ 			t1 = cycle_timer_ticks(c1);
+ 			t2 = cycle_timer_ticks(c2);
+ 			diff01 = t1 - t0;
+ 			diff12 = t2 - t1;
+-		} while (diff01 <= 0 || diff12 <= 0 ||
+-			 diff01 / diff12 >= 2 || diff12 / diff01 >= 2);
++		} while ((diff01 <= 0 || diff12 <= 0 ||
++			  diff01 / diff12 >= 2 || diff12 / diff01 >= 2)
++			 && i++ < 20);
  	}
-=20
--	return ((u64)atomic_read(&ohci->bus_seconds) << 32) | c2;
-+	return c2;
+-	bus_time = ((u64)atomic_read(&ohci->bus_seconds) << 32) | c2;
+ 
+-	return bus_time;
++	return ((u64)atomic_read(&ohci->bus_seconds) << 32) | c2;
  }
-=20
+ 
  static void copy_iso_headers(struct iso_context *ctx, void *p)
-@@ -2429,7 +2418,7 @@ static const struct fw_card_driver ohci_
- 	.send_response		=3D ohci_send_response,
- 	.cancel_packet		=3D ohci_cancel_packet,
- 	.enable_phys_dma	=3D ohci_enable_phys_dma,
--	.get_bus_time		=3D ohci_get_bus_time,
-+	.get_cycle_time		=3D ohci_get_cycle_time,
-=20
- 	.allocate_iso_context	=3D ohci_allocate_iso_context,
- 	.free_iso_context	=3D ohci_free_iso_context,
 
---=20
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- --=3D- -=3D=3D=3D-
+-=====-==-=- --=- -===-
 http://arcgraph.de/sr/
 
 
