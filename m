@@ -1,158 +1,130 @@
-Date: Fri, 19 Feb 2010 21:03:53 +0100 (CET)
+Date: Fri, 19 Feb 2010 21:00:31 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: cdev: add more flexible cycle timer ioctl
-Message-ID: <tkrat.9650095fffa41adc@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: core: rename an internal function
+In-Reply-To: <tkrat.6a1e3df293205a1b@s5r6.in-berlin.de>
+Message-ID: <tkrat.02617c95036e2918@s5r6.in-berlin.de>
+References: <tkrat.206fe651745e1dd7@s5r6.in-berlin.de>
+	<tkrat.040d1f77b4f1ddb4@s5r6.in-berlin.de>
+	<tkrat.41cd283579a10140@s5r6.in-berlin.de>
+	<tkrat.6a1e3df293205a1b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net, Pieter Palmers <pieterp@joow.be>
+To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-The system time from CLOCK_REALTIME is not monotonic, hence problematic
-for the main user of the FW_CDEV_IOC_GET_CYCLE_TIMER ioctl.  This issue
-exists in its successor ABI, i.e. raw1394, too.
-http://subversion.ffado.org/ticket/242
-
-We now offer an alternative ioctl which lets the caller choose between
-CLOCK_REALTIME, CLOCK_MONOTONIC, and CLOCK_MONOTONIC_RAW as source of
-the local time, very similar to the clock_gettime libc function.  The
-format of the local time return value matches that of clock_gettime
-(seconds and nanoseconds, instead of a single microseconds value from
-the existing ioctl).
+according to what it really does.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c  |   37 ++++++++++++++++++++++++++++------
- include/linux/firewire-cdev.h |   31 +++++++++++++++++++++++++---
- 2 files changed, 58 insertions(+), 10 deletions(-)
+ drivers/firewire/core-device.c |   28 ++++++++++++++--------------
+ 1 file changed, 14 insertions(+), 14 deletions(-)
 
-Index: b/drivers/firewire/core-cdev.c
+Index: b/drivers/firewire/core-device.c
 ===================================================================
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1030,22 +1030,46 @@ static int ioctl_stop_iso(struct client 
- 	return fw_iso_context_stop(client->iso_context);
+--- a/drivers/firewire/core-device.c
++++ b/drivers/firewire/core-device.c
+@@ -492,29 +492,29 @@ static int read_rom(struct fw_device *de
+ 	return rcode;
  }
  
--static int ioctl_get_cycle_timer(struct client *client, void *buffer)
-+static int ioctl_get_cycle_timer2(struct client *client, void *buffer)
- {
--	struct fw_cdev_get_cycle_timer *request = buffer;
-+	struct fw_cdev_get_cycle_timer2 *request = buffer;
- 	struct fw_card *card = client->device->card;
--	struct timeval tv;
-+	struct timespec ts = {0, 0};
- 	u32 cycle_time;
-+	int ret = 0;
+-#define READ_BIB_ROM_SIZE	256
++#define MAX_CONFIG_ROM_SIZE 256
  
- 	local_irq_disable();
- 
- 	cycle_time = card->driver->get_cycle_time(card);
--	do_gettimeofday(&tv);
-+
-+	switch (request->clk_id) {
-+	case CLOCK_REALTIME:      getnstimeofday(&ts);                   break;
-+	case CLOCK_MONOTONIC:     do_posix_clock_monotonic_gettime(&ts); break;
-+	case CLOCK_MONOTONIC_RAW: getrawmonotonic(&ts);                  break;
-+	default:
-+		ret = -EINVAL;
-+	}
- 
- 	local_irq_enable();
- 
--	request->local_time = tv.tv_sec * 1000000ULL + tv.tv_usec;
--	request->cycle_timer = cycle_time;
-+	request->tv_sec		= ts.tv_sec;
-+	request->tv_nsec	= ts.tv_nsec;
-+	request->cycle_timer	= cycle_time;
-+
-+	return ret;
-+}
-+
-+static int ioctl_get_cycle_timer(struct client *client, void *buffer)
-+{
-+	struct fw_cdev_get_cycle_timer *request = buffer;
-+	struct fw_cdev_get_cycle_timer2 ct2;
-+
-+	ct2.clk_id = CLOCK_REALTIME;
-+	ioctl_get_cycle_timer2(client, &ct2);
-+
-+	request->local_time	= ct2.tv_sec * USEC_PER_SEC +
-+				  ct2.tv_nsec / NSEC_PER_USEC;
-+	request->cycle_timer	= ct2.cycle_timer;
- 
- 	return 0;
- }
-@@ -1319,6 +1343,7 @@ static int (* const ioctl_handlers[])(st
- 	ioctl_get_speed,
- 	ioctl_send_broadcast_request,
- 	ioctl_send_stream_packet,
-+	ioctl_get_cycle_timer2,
- };
- 
- static int dispatch_ioctl(struct client *client,
-Index: b/include/linux/firewire-cdev.h
-===================================================================
---- a/include/linux/firewire-cdev.h
-+++ b/include/linux/firewire-cdev.h
-@@ -248,6 +248,9 @@ union fw_cdev_event {
- #define FW_CDEV_IOC_SEND_BROADCAST_REQUEST       _IOW('#', 0x12, struct fw_cdev_send_request)
- #define FW_CDEV_IOC_SEND_STREAM_PACKET           _IOW('#', 0x13, struct fw_cdev_send_stream_packet)
- 
-+/* available since kernel version 2.6.34 */
-+#define FW_CDEV_IOC_GET_CYCLE_TIMER2   _IOWR('#', 0x14, struct fw_cdev_get_cycle_timer2)
-+
  /*
-  * FW_CDEV_VERSION History
-  *  1  (2.6.22)  - initial version
-@@ -544,14 +547,15 @@ struct fw_cdev_stop_iso {
- /**
-  * struct fw_cdev_get_cycle_timer - read cycle timer register
-  * @local_time:   system time, in microseconds since the Epoch
-- * @cycle_timer:  isochronous cycle timer, as per OHCI 1.1 clause 5.13
-+ * @cycle_timer:  Cycle Time register contents
-  *
-  * The %FW_CDEV_IOC_GET_CYCLE_TIMER ioctl reads the isochronous cycle timer
-- * and also the system clock.  This allows to express the receive time of an
-- * isochronous packet as a system time with microsecond accuracy.
-+ * and also the system clock (%CLOCK_REALTIME).  This allows to express the
-+ * receive time of an isochronous packet as a system time.
-  *
-  * @cycle_timer consists of 7 bits cycleSeconds, 13 bits cycleCount, and
-- * 12 bits cycleOffset, in host byte order.
-+ * 12 bits cycleOffset, in host byte order.  Cf. the Cycle Time register
-+ * per IEEE 1394 or Isochronous Cycle Timer register per OHCI-1394.
+  * Read the bus info block, perform a speed probe, and read all of the rest of
+  * the config ROM.  We do all this with a cached bus generation.  If the bus
+- * generation changes under us, read_bus_info_block will fail and get retried.
++ * generation changes under us, read_config_rom will fail and get retried.
+  * It's better to start all over in this case because the node from which we
+  * are reading the ROM may have changed the ROM during the reset.
   */
- struct fw_cdev_get_cycle_timer {
- 	__u64 local_time;
-@@ -559,6 +563,25 @@ struct fw_cdev_get_cycle_timer {
+-static int read_bus_info_block(struct fw_device *device, int generation)
++static int read_config_rom(struct fw_device *device, int generation)
+ {
+ 	const u32 *old_rom, *new_rom;
+ 	u32 *rom, *stack;
+ 	u32 sp, key;
+ 	int i, end, length, ret = -1;
+ 
+-	rom = kmalloc(sizeof(*rom) * READ_BIB_ROM_SIZE +
+-		      sizeof(*stack) * READ_BIB_ROM_SIZE, GFP_KERNEL);
++	rom = kmalloc(sizeof(*rom) * MAX_CONFIG_ROM_SIZE +
++		      sizeof(*stack) * MAX_CONFIG_ROM_SIZE, GFP_KERNEL);
+ 	if (rom == NULL)
+ 		return -ENOMEM;
+ 
+-	stack = &rom[READ_BIB_ROM_SIZE];
+-	memset(rom, 0, sizeof(*rom) * READ_BIB_ROM_SIZE);
++	stack = &rom[MAX_CONFIG_ROM_SIZE];
++	memset(rom, 0, sizeof(*rom) * MAX_CONFIG_ROM_SIZE);
+ 
+ 	device->max_speed = SCODE_100;
+ 
+@@ -581,14 +581,14 @@ static int read_bus_info_block(struct fw
+ 		 */
+ 		key = stack[--sp];
+ 		i = key & 0xffffff;
+-		if (WARN_ON(i >= READ_BIB_ROM_SIZE))
++		if (WARN_ON(i >= MAX_CONFIG_ROM_SIZE))
+ 			goto out;
+ 
+ 		/* Read header quadlet for the block to get the length. */
+ 		if (read_rom(device, generation, i, &rom[i]) != RCODE_COMPLETE)
+ 			goto out;
+ 		end = i + (rom[i] >> 16) + 1;
+-		if (end > READ_BIB_ROM_SIZE) {
++		if (end > MAX_CONFIG_ROM_SIZE) {
+ 			/*
+ 			 * This block extends outside the config ROM which is
+ 			 * a firmware bug.  Ignore this whole block, i.e.
+@@ -621,7 +621,7 @@ static int read_bus_info_block(struct fw
+ 			 * fake immediate entry so that later iterators over
+ 			 * the ROM don't have to check offsets all the time.
+ 			 */
+-			if (i + (rom[i] & 0xffffff) >= READ_BIB_ROM_SIZE) {
++			if (i + (rom[i] & 0xffffff) >= MAX_CONFIG_ROM_SIZE) {
+ 				fw_error("skipped unsupported ROM entry %x at %llx\n",
+ 					 rom[i],
+ 					 i * 4 | CSR_REGISTER_BASE | CSR_CONFIG_ROM);
+@@ -971,7 +971,7 @@ static void fw_device_init(struct work_s
+ 	 * device.
+ 	 */
+ 
+-	if (read_bus_info_block(device, device->generation) < 0) {
++	if (read_config_rom(device, device->generation) < 0) {
+ 		if (device->config_rom_retries < MAX_RETRIES &&
+ 		    atomic_read(&device->state) == FW_DEVICE_INITIALIZING) {
+ 			device->config_rom_retries++;
+@@ -1088,7 +1088,7 @@ enum {
  };
  
- /**
-+ * struct fw_cdev_get_cycle_timer2 - read cycle timer register
-+ * @tv_sec:       system time, seconds
-+ * @tv_nsec:      system time, sub-seconds part in nanoseconds
-+ * @clk_id:       input parameter, clock from which to get the system time
-+ * @cycle_timer:  Cycle Time register contents
-+ *
-+ * The %FW_CDEV_IOC_GET_CYCLE_TIMER2 works like
-+ * %FW_CDEV_IOC_GET_CYCLE_TIMER but lets you choose a clock like with POSIX'
-+ * clock_gettime function.  Supported @clk_id values are POSIX' %CLOCK_REALTIME
-+ * and %CLOCK_MONOTONIC and Linux' %CLOCK_MONOTONIC_RAW.
-+ */
-+struct fw_cdev_get_cycle_timer2 {
-+	__s64 tv_sec;
-+	__s32 tv_nsec;
-+	__s32 clk_id;
-+	__u32 cycle_timer;
-+};
-+
-+/**
-  * struct fw_cdev_allocate_iso_resource - (De)allocate a channel or bandwidth
-  * @closure:	Passed back to userspace in correponding iso resource events
-  * @channels:	Isochronous channels of which one is to be (de)allocated
+ /* Reread and compare bus info block and header of root directory */
+-static int reread_bus_info_block(struct fw_device *device, int generation)
++static int reread_config_rom(struct fw_device *device, int generation)
+ {
+ 	u32 q;
+ 	int i;
+@@ -1114,7 +1114,7 @@ static void fw_device_refresh(struct wor
+ 	struct fw_card *card = device->card;
+ 	int node_id = device->node_id;
+ 
+-	switch (reread_bus_info_block(device, device->generation)) {
++	switch (reread_config_rom(device, device->generation)) {
+ 	case REREAD_BIB_ERROR:
+ 		if (device->config_rom_retries < MAX_RETRIES / 2 &&
+ 		    atomic_read(&device->state) == FW_DEVICE_INITIALIZING) {
+@@ -1148,7 +1148,7 @@ static void fw_device_refresh(struct wor
+ 	 */
+ 	device_for_each_child(&device->device, NULL, shutdown_unit);
+ 
+-	if (read_bus_info_block(device, device->generation) < 0) {
++	if (read_config_rom(device, device->generation) < 0) {
+ 		if (device->config_rom_retries < MAX_RETRIES &&
+ 		    atomic_read(&device->state) == FW_DEVICE_INITIALIZING) {
+ 			device->config_rom_retries++;
 
 -- 
 Stefan Richter
