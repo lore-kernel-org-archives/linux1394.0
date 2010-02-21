@@ -1,8 +1,9 @@
-Date: Sun, 21 Feb 2010 17:58:52 +0100 (CET)
+Date: Sun, 21 Feb 2010 17:58:29 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 7/8] firewire: ohci: fix IR/IT context mask mixup
+Subject: [PATCH 6/8] firewire: ohci: add module parameter to activate quirk
+	fixes
 In-Reply-To: <tkrat.70de9801677fe5e9@s5r6.in-berlin.de>
-Message-ID: <tkrat.cf421c1f87e76626@s5r6.in-berlin.de>
+Message-ID: <tkrat.cdeadccf2813dab1@s5r6.in-berlin.de>
 References: <tkrat.70de9801677fe5e9@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,51 +13,53 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: linux-kernel@vger.kernel.org
 
-This bug was present in firewire-ohci since day one:  The number of
-available isochronous receive DMA contexts was mixed up with that of
-available isochronous transmit DMA contexts.
+This way, we can advise users of precompiled kernel packages to test
+existing quirk fixes on chips which have not been listed yet, without
+them having to build a kernel from source.
 
-This is harmless on a few chips which offer the same number of contexts
-in both directions, but most chips nowadays implement only the standard
-minimum of 4 IR contexts, but 8 IT contexts.  If a user attempted to run
-a lot of IR contexts at once, results with more than four were therefore
-unpredictable.  I suppose the controller would simply refuse to start
-DMA of any unimplemented context.
+Note, to use this feature on a machine with more than one controller,
+steps like these are necessary:
+# lspci | grep 1394
+# ls /sys/bus/pci/drivers/firewire_ohci/
+# echo -n "0000:03:02.0" > /sys/bus/pci/drivers/firewire_ohci/unbind
+# echo 2 > /sys/module/firewire_ohci/parameters/quirks
+# echo -n "0000:03:02.0" > /sys/bus/pci/drivers/firewire_ohci/bind
+# echo 0 > /sys/module/firewire_ohci/parameters/quirks
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/ohci.c |   14 +++++++-------
- 1 file changed, 7 insertions(+), 7 deletions(-)
+ drivers/firewire/ohci.c |   11 +++++++++++
+ 1 file changed, 11 insertions(+)
 
 Index: b/drivers/firewire/ohci.c
 ===================================================================
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -2395,17 +2395,17 @@ static int __devinit pci_probe(struct pc
- 		     OHCI1394_AsRspTrContextControlSet, handle_at_packet);
+@@ -246,6 +246,15 @@ static const struct {
+ 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
+ };
  
- 	reg_write(ohci, OHCI1394_IsoRecvIntMaskSet, ~0);
--	ohci->it_context_mask = reg_read(ohci, OHCI1394_IsoRecvIntMaskSet);
-+	ohci->ir_context_channels = ~0ULL;
-+	ohci->ir_context_mask = reg_read(ohci, OHCI1394_IsoRecvIntMaskSet);
- 	reg_write(ohci, OHCI1394_IsoRecvIntMaskClear, ~0);
--	size = sizeof(struct iso_context) * hweight32(ohci->it_context_mask);
--	ohci->it_context_list = kzalloc(size, GFP_KERNEL);
-+	size = sizeof(struct iso_context) * hweight32(ohci->ir_context_mask);
-+	ohci->ir_context_list = kzalloc(size, GFP_KERNEL);
++/* This overrides anything that was found in ohci_quirks[]. */
++static int param_quirks;
++module_param_named(quirks, param_quirks, int, 0644);
++MODULE_PARM_DESC(quirks, "Chip quirks (default = 0"
++	", nonatomic cycle timer = "	__stringify(QUIRK_CYCLE_TIMER)
++	", reset packet generation = "	__stringify(QUIRK_RESET_PACKET)
++	", AR/selfID endianess = "	__stringify(QUIRK_BE_HEADERS)
++	")");
++
+ #ifdef CONFIG_FIREWIRE_OHCI_DEBUG
  
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskSet, ~0);
--	ohci->ir_context_channels = ~0ULL;
--	ohci->ir_context_mask = reg_read(ohci, OHCI1394_IsoXmitIntMaskSet);
-+	ohci->it_context_mask = reg_read(ohci, OHCI1394_IsoXmitIntMaskSet);
- 	reg_write(ohci, OHCI1394_IsoXmitIntMaskClear, ~0);
--	size = sizeof(struct iso_context) * hweight32(ohci->ir_context_mask);
--	ohci->ir_context_list = kzalloc(size, GFP_KERNEL);
-+	size = sizeof(struct iso_context) * hweight32(ohci->it_context_mask);
-+	ohci->it_context_list = kzalloc(size, GFP_KERNEL);
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+@@ -2370,6 +2379,8 @@ static int __devinit pci_probe(struct pc
+ 			ohci->quirks = ohci_quirks[i].flags;
+ 			break;
+ 		}
++	if (param_quirks)
++		ohci->quirks = param_quirks;
  
- 	if (ohci->it_context_list == NULL || ohci->ir_context_list == NULL) {
- 		err = -ENOMEM;
+ 	ar_context_init(&ohci->ar_request_ctx, ohci,
+ 			OHCI1394_AsReqRcvContextControlSet);
 
 -- 
 Stefan Richter
