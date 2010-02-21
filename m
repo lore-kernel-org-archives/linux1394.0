@@ -1,55 +1,48 @@
-Message-Id: <4B8547D20200007800031047@vpn.id2.novell.com>
-Date: Wed, 24 Feb 2010 14:37:54 +0000
-From: "Jan Beulich" <JBeulich@novell.com>
-Subject: Re: ohci1394_dma=early crash since 2.6.32 (was Re: [Bug
-	#14487] PANIC: early exception 08 rip 246:10 error
-	ffffffff810251b5 cr2 0)
-References: <UgwvXSBS_tM.A.alD.1EiZLB@chimera>
-	<de962C6zBxL.A.H1G.1HiZLB@chimera> <4B6630CA.9010207@gmail.com>
-	<20100201125441.GB2576@bicker> <4B671606.3080405@gmail.com>
-	<4B673233.8000300@s5r6.in-berlin.de> <4B6740B5.5070601@gmail.com>
-	<4B675534.5070107@s5r6.in-berlin.de> <4B676917.2080506@gmail.com>
-	<4B67BC12.4080709@s5r6.in-berlin.de> <4B67C4D2.5050205@gmail.com>
-	<4B67CC55.40301@s5r6.in-berlin.de> <4B67CCEC.2030103@s5r6.in-berlin.de>
-	<4B68D4CA.2010803@gmail.com>
-In-Reply-To: <4B68D4CA.2010803@gmail.com>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Message-ID: <4B81B317.1050007@s5r6.in-berlin.de>
+Date: Sun, 21 Feb 2010 23:26:31 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [PATCH 6/8] firewire: ohci: add module parameter to activate
+	quirk fixes
+References: <tkrat.70de9801677fe5e9@s5r6.in-berlin.de>
+	<tkrat.cdeadccf2813dab1@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.cdeadccf2813dab1@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: Kernel Testers List <kernel-testers@vger.kernel.org>, Dan Carpenter <error27@gmail.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, "Rafael J. Wysocki" <rjw@sisk.pl>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
->>> "Justin P. Mattock" <justinmattock@gmail.com> 03.02.10 02:43 >>>
-Could you try this simple patch (against plain 2.6.33-rc8)?
+I wrote:
+> This way, we can advise users of precompiled kernel packages to test
+> existing quirk fixes on chips which have not been listed yet, without
+> them having to build a kernel from source.
 
-Thanks, Jan
+PS: Jay Fenlason posted a very similar patch already in November.  In
+the meantime, the forceful disappearance of dual-buffer issues has made
+such a facility less relevant, but the addition of the cycle timer quirk
+fix made it a useful idea again.
 
---- a/arch/x86/include/asm/fixmap.h
-+++ b/arch/x86/include/asm/fixmap.h
-@@ -82,6 +82,9 @@ enum fixed_addresses {
- #endif
- 	FIX_DBGP_BASE,
- 	FIX_EARLYCON_MEM_BASE,
-+#ifdef CONFIG_PROVIDE_OHCI1394_DMA_INIT
-+	FIX_OHCI1394_BASE,
-+#endif
- #ifdef CONFIG_X86_LOCAL_APIC
- 	FIX_APIC_BASE,	/* local (CPU) APIC) -- required for SMP or not */
- #endif
-@@ -126,9 +129,6 @@ enum fixed_addresses {
- 	FIX_BTMAP_END =3D __end_of_permanent_fixed_addresses + 256 -
- 			(__end_of_permanent_fixed_addresses & 255),
- 	FIX_BTMAP_BEGIN =3D FIX_BTMAP_END + NR_FIX_BTMAPS*FIX_BTMAPS_SLOTS - 1,
--#ifdef CONFIG_PROVIDE_OHCI1394_DMA_INIT
--	FIX_OHCI1394_BASE,
--#endif
- #ifdef CONFIG_X86_32
- 	FIX_WP_TEST,
- #endif
+> Note, to use this feature on a machine with more than one controller,
+> steps like these are necessary:
+> # lspci | grep 1394
+> # ls /sys/bus/pci/drivers/firewire_ohci/
+> # echo -n "0000:03:02.0" > /sys/bus/pci/drivers/firewire_ohci/unbind
+> # echo 2 > /sys/module/firewire_ohci/parameters/quirks
+> # echo -n "0000:03:02.0" > /sys/bus/pci/drivers/firewire_ohci/bind
+> # echo 0 > /sys/module/firewire_ohci/parameters/quirks
+[...]
+>  
+> +/* This overrides anything that was found in ohci_quirks[]. */
+> +static int param_quirks;
 
-
+PS2: The parameter can also be used to switch off quirk flags that were
+hardwired into firewire-ohci's quirks table.  Simply specify a non-zero
+quirks value but without any known flags; e.g. 0x100.
+-- 
+Stefan Richter
+-=====-==-=- --=- =-=-=
+http://arcgraph.de/sr/
 
 
 
