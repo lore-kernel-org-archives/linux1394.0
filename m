@@ -1,67 +1,62 @@
-Message-ID: <4B859A85.3040303@s5r6.in-berlin.de>
-Date: Wed, 24 Feb 2010 22:30:45 +0100
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4B854CE1.9020505@gmail.com>
+Date: Wed, 24 Feb 2010 07:59:29 -0800
+From: "Justin P. mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
-Subject: FireWire drivers changes in Linux 2.6.33
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: ohci1394_dma=early crash since 2.6.32 (was Re: [Bug	 #14487]
+	PANIC: early exception 08 rip 246:10 error	 ffffffff810251b5 cr2 0)
+References: <UgwvXSBS_tM.A.alD.1EiZLB@chimera>
+	<de962C6zBxL.A.H1G.1HiZLB@chimera> <4B6630CA.9010207@gmail.com>
+	<20100201125441.GB2576@bicker> <4B671606.3080405@gmail.com>
+	<4B673233.8000300@s5r6.in-berlin.de> <4B6740B5.5070601@gmail.com>
+	<4B675534.5070107@s5r6.in-berlin.de> <4B676917.2080506@gmail.com>
+	<4B67BC12.4080709@s5r6.in-berlin.de>
+	<4B67C4D2.5050205@gmail.com> <4B67CC55.40301@s5r6.in-berlin.de>
+	<4B67CCEC.2030103@s5r6.in-berlin.de> <4B68D4CA.2010803@gmail.com>
+	<4B8547D20200007800031047@vpn.id2.novell.com>
+In-Reply-To: <4B8547D20200007800031047@vpn.id2.novell.com>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: Jan Beulich <JBeulich@novell.com>
+Cc: Kernel Testers List <kernel-testers@vger.kernel.org>, Dan Carpenter <error27@gmail.com>, Linux Kernel Mailing List <linux-kernel@vger.kernel.org>, "Rafael J. Wysocki" <rjw@sisk.pl>, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-Hi all,
+On 02/24/2010 06:37 AM, Jan Beulich wrote:
+>>>> "Justin P. Mattock"<justinmattock@gmail.com>  03.02.10 02:43>>>
+> Could you try this simple patch (against plain 2.6.33-rc8)?
+>
+> Thanks, Jan
+>
+> --- a/arch/x86/include/asm/fixmap.h
+> +++ b/arch/x86/include/asm/fixmap.h
+> @@ -82,6 +82,9 @@ enum fixed_addresses {
+>   #endif
+>   	FIX_DBGP_BASE,
+>   	FIX_EARLYCON_MEM_BASE,
+> +#ifdef CONFIG_PROVIDE_OHCI1394_DMA_INIT
+> +	FIX_OHCI1394_BASE,
+> +#endif
+>   #ifdef CONFIG_X86_LOCAL_APIC
+>   	FIX_APIC_BASE,	/* local (CPU) APIC) -- required for SMP or not */
+>   #endif
+> @@ -126,9 +129,6 @@ enum fixed_addresses {
+>   	FIX_BTMAP_END = __end_of_permanent_fixed_addresses + 256 -
+>   			(__end_of_permanent_fixed_addresses&  255),
+>   	FIX_BTMAP_BEGIN = FIX_BTMAP_END + NR_FIX_BTMAPS*FIX_BTMAPS_SLOTS - 1,
+> -#ifdef CONFIG_PROVIDE_OHCI1394_DMA_INIT
+> -	FIX_OHCI1394_BASE,
+> -#endif
+>   #ifdef CONFIG_X86_32
+>   	FIX_WP_TEST,
+>   #endif
+>
+>
+>
 
-Linux kernel 2.6.33 has been released now.  It brings the following
-changes (besides the usual less visible changes) to the firewire kernel
-subsystem.  As noted, the stability related fixes that went into 2.6.33
-were also backmerged into the stable 2.6.32.y series; so the only
-notable update from 2.6.32.y to 2.6.33 is the long overdue FireDTV DVB
-support by the new firewire stack, and furthermore support of multiple
-FCP controller applications at once for some advanced usages.
 
-firewire-core
-  - Properly support multiple concurrent FCP listeners.  This is
-    necessary if more than one process or driver requires continuous
-    control over AV/C devices (e.g. camcorders, tape decks, audio
-    devices, TV tuners).
-  - Some small optimizations and fixes, among them improved Topology Map
-    register handling.
-  - Proper size check in the add_descriptor ioctl.  Also fixed in Linux
-    2.6.32.8.
+heres the bug report on this..
+http://bugzilla.kernel.org/show_bug.cgi?id=14487
 
-firewire-net
-  - Fix a crash on SMP systems.
-
-firewire-ohci
-  - Always use packet-per-buffer mode for isochronous reception, not
-    dual-buffer mode. Reasons to do so are different behavior of the
-    modes under some circumstances, and hardware bugs in dual-buffer
-    mode.
-  - Fix possible crash with unusual isochronous reception parameters
-    (CVE-2009-4138).  Also fixed in Linux 2.6.32.2, 2.6.31.9, 2.6.27.42.
-  - Fix crashes or image corruption during video reception with
-    TSB43AB23 on 64 bit systems with more than 2 GB RAM.  Also fixed in
-    Linux 2.6.32.8.
-  - Fix potential breakup of isochronous transmission on some
-    controllers, e.g. probably O2Micro controllers.
-
-firedtv
-  - Port to new firewire stack. Depending on whether the the kernel is
-    being configured for ieee1394 (classic stack) or firewire (new
-    stack) or both, the firedtv driver will automatically use the proper
-    stack.  This means that FireDTV users are no longer forced to use
-    the old stack.
-
-I hope that all general-purpose, desktop-, or media-oriented Linux
-distributions switch their kernel configurations from the old ieee1394
-driver stack to the new firewire stack now (or enable both stacks but
-blacklist the old stack against modprobe autoloading), so that
-ieee1394's usability issues and other problems become a thing of a long
-forgotten past.
--- 
-Stefan Richter
--=====-==-=- --=- ==---
-http://arcgraph.de/sr/
+Justin P. Mattock
 
 
 
