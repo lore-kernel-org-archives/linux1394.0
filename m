@@ -1,80 +1,67 @@
-Date: Thu, 25 Feb 2010 22:12:37 +0100 (CET)
+Message-ID: <4B859A85.3040303@s5r6.in-berlin.de>
+Date: Wed, 24 Feb 2010 22:30:45 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: What's in linux1394-2.6.git?
-Message-ID: <tkrat.2cce8c26bac5aa03@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Subject: FireWire drivers changes in Linux 2.6.33
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
 Hi all,
 
-if there are no objections, I will see to get the following pulled into
-the mainline early next week:
+Linux kernel 2.6.33 has been released now.  It brings the following
+changes (besides the usual less visible changes) to the firewire kernel
+subsystem.  As noted, the stability related fixes that went into 2.6.33
+were also backmerged into the stable 2.6.32.y series; so the only
+notable update from 2.6.32.y to 2.6.33 is the long overdue FireDTV DVB
+support by the new firewire stack, and furthermore support of multiple
+FCP controller applications at once for some advanced usages.
 
-  - three cycle timer related enhancements (hence mostly audio related):
-    hardware quirk fix for reliable cycle timer register access,
-    "quirks" module parameter for firewire-ohci, choice of clock for
-    local time in the read-cycle-timer ioctl,
+firewire-core
+  - Properly support multiple concurrent FCP listeners.  This is
+    necessary if more than one process or driver requires continuous
+    control over AV/C devices (e.g. camcorders, tape decks, audio
+    devices, TV tuners).
+  - Some small optimizations and fixes, among them improved Topology Map
+    register handling.
+  - Proper size check in the add_descriptor ioctl.  Also fixed in Linux
+    2.6.32.8.
 
-  - a few fixes (minor ones as far as I can tell),
+firewire-net
+  - Fix a crash on SMP systems.
 
-  - some refactoring like the config ROM text leaf accessor and dead
-    code removal.
+firewire-ohci
+  - Always use packet-per-buffer mode for isochronous reception, not
+    dual-buffer mode. Reasons to do so are different behavior of the
+    modes under some circumstances, and hardware bugs in dual-buffer
+    mode.
+  - Fix possible crash with unusual isochronous reception parameters
+    (CVE-2009-4138).  Also fixed in Linux 2.6.32.2, 2.6.31.9, 2.6.27.42.
+  - Fix crashes or image corruption during video reception with
+    TSB43AB23 on 64 bit systems with more than 2 GB RAM.  Also fixed in
+    Linux 2.6.32.8.
+  - Fix potential breakup of isochronous transmission on some
+    controllers, e.g. probably O2Micro controllers.
 
-Clemens Ladisch (2):
-      firewire: add fw_csr_string() helper function
-      firewire: ohci: work around cycle timer bugs on VIA controllers
+firedtv
+  - Port to new firewire stack. Depending on whether the the kernel is
+    being configured for ieee1394 (classic stack) or firewire (new
+    stack) or both, the firedtv driver will automatically use the proper
+    stack.  This means that FireDTV users are no longer forced to use
+    the old stack.
 
-N=E9meth M=E1rton (1):
-      firewire: make PCI device id constant
-
-Stefan Richter (21):
-      firewire: core: fw_csr_string addendum
-      firewire: qualify config ROM cache pointers as const pointers
-      firewire: ohci: enable cycle timer fix on ALi and NEC controllers
-      firewire: get_cycle_timer optimization and cleanup
-      firewire: remove incomplete Bus_Time CSR support
-      Merge tag 'v2.6.33' for its firewire changes since last branch point
-      firewire: core: fix "giving up on config rom" with Panasonic AG-DV2500
-      firewire: core: don't fail device creation in case of too large confi=
-g ROM blocks
-      firewire: core: increase stack size of config ROM reader
-      firewire: core: fix an information leak
-      firewire: core: rename an internal function
-      firewire: cdev: add more flexible cycle timer ioctl
-      firewire: cdev: increment ABI version number
-      firewire: core: change type of a data buffer
-      firewire: core: combine a bit of repeated code
-      firewire: ohci: remove unused dualbuffer IR code
-      firewire: ohci: reorder struct fw_ohci for better cache efficiency
-      firewire: ohci: use an ID table for quirks detection
-      firewire: ohci: add module parameter to activate quirk fixes
-      firewire: ohci: fix IR/IT context mask mixup
-      firewire: ohci: extend initialization log message
-
- drivers/firewire/core-cdev.c            |  368 +++++++++++++++------------=
-----
- drivers/firewire/core-device.c          |  198 +++++++++++------
- drivers/firewire/core-transaction.c     |   17 +-
- drivers/firewire/core.h                 |    2 +-
- drivers/firewire/ohci.c                 |  364 ++++++++++-----------------=
----
- drivers/firewire/sbp2.c                 |    5 +-
- drivers/media/dvb/firewire/firedtv-fw.c |   39 +---
- include/linux/firewire-cdev.h           |   40 +++-
- include/linux/firewire.h                |   11 +-
- include/linux/pci_ids.h                 |    1 -
- 10 files changed, 493 insertions(+), 552 deletions(-)
-
---=20
+I hope that all general-purpose, desktop-, or media-oriented Linux
+distributions switch their kernel configurations from the old ieee1394
+driver stack to the new firewire stack now (or enable both stacks but
+blacklist the old stack against modprobe autoloading), so that
+ieee1394's usability issues and other problems become a thing of a long
+forgotten past.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- --=3D- =3D=3D--=3D
+-=====-==-=- --=- ==---
 http://arcgraph.de/sr/
-
 
 
 
