@@ -1,83 +1,79 @@
-Date: Sat, 27 Feb 2010 13:03:17 +0100
-From: "Matthias B." <msbREMOVE-THIS@winterdrache.de>
-Subject: Re: Register access failure - please notify
-	linux1394-devel@lists.sf.net
-Message-ID: <20100227130317.0ac1fb37@ninja>
-In-Reply-To: <4B81178D.1020501@s5r6.in-berlin.de>
-References: <20100214230427.1d549380@ninja>
-	<4B81178D.1020501@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Thu, 25 Feb 2010 22:12:37 +0100 (CET)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: What's in linux1394-2.6.git?
+Message-ID: <tkrat.2cce8c26bac5aa03@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-On Sun, 21 Feb 2010 12:22:53 +0100
-Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+Hi all,
 
-> Matthias, how does "lspci -nnv" list your FireWire controller? 
+if there are no objections, I will see to get the following pulled into
+the mainline early next week:
 
-# /sbin/lspci -nnv|grep -A 7 FireWire
-04:00.0 FireWire (IEEE 1394) [0c00]: VIA Technologies, Inc. Device
-[1106:3403] (prog-if 10 [OHCI]) Subsystem: Acer Incorporated [ALI]
-Device [1025:0153] Flags: bus master, fast devsel, latency 0, IRQ 16
-        Memory at fd9ff000 (64-bit, non-prefetchable) [size=2K]
-        I/O ports at 9c00 [size=256]
-        Capabilities: <access denied>
-        Kernel driver in use: firewire_ohci
+  - three cycle timer related enhancements (hence mostly audio related):
+    hardware quirk fix for reliable cycle timer register access,
+    "quirks" module parameter for firewire-ohci, choice of clock for
+    local time in the read-cycle-timer ioctl,
 
+  - a few fixes (minor ones as far as I can tell),
 
->  Are
-> there other PCI devices (and drivers) which are on the same IRQ as the
-> FireWire controller according to lspci and to /proc/interrupts?
+  - some refactoring like the config ROM text leaf accessor and dead
+    code removal.
 
-Yes.
+Clemens Ladisch (2):
+      firewire: add fw_csr_string() helper function
+      firewire: ohci: work around cycle timer bugs on VIA controllers
 
-# /sbin/lspci -nnv|grep -B 2 -A 4 "IRQ 16"
-02:00.0 VGA compatible controller [0300]: ATI Technologies Inc RV710
-[Radeon HD 4350] [1002:954f] (prog-if 00 [VGA controller]) Subsystem:
-PC Partner Limited Device [174b:e990] Flags: bus master, fast devsel,
-latency 0, IRQ 16 Memory at e0000000 (64-bit, prefetchable) [size=256M]
-        Memory at fdce0000 (64-bit, non-prefetchable) [size=64K]
-        I/O ports at bc00 [size=256]
-        [virtual] Expansion ROM at fdc00000 [disabled] [size=128K]
---
-02:00.1 Audio device [0403]: ATI Technologies Inc R700 Audio Device
-[Radeon HD 4000 Series] [1002:aa38] Subsystem: PC Partner Limited R700
-Audio Device [Radeon HD 4000 Series] [174b:aa38] Flags: bus master,
-fast devsel, latency 0, IRQ 16 Memory at fdcfc000 (64-bit,
-non-prefetchable) [size=16K] Capabilities: <access denied>
-        Kernel driver in use: HDA Intel
+N=E9meth M=E1rton (1):
+      firewire: make PCI device id constant
 
-04:00.0 FireWire (IEEE 1394) [0c00]: VIA Technologies, Inc. Device
-[1106:3403] (prog-if 10 [OHCI]) Subsystem: Acer Incorporated [ALI]
-Device [1025:0153] Flags: bus master, fast devsel, latency 0, IRQ 16
-        Memory at fd9ff000 (64-bit, non-prefetchable) [size=2K]
-        I/O ports at 9c00 [size=256]
-        Capabilities: <access denied>
-        Kernel driver in use: firewire_ohci
+Stefan Richter (21):
+      firewire: core: fw_csr_string addendum
+      firewire: qualify config ROM cache pointers as const pointers
+      firewire: ohci: enable cycle timer fix on ALi and NEC controllers
+      firewire: get_cycle_timer optimization and cleanup
+      firewire: remove incomplete Bus_Time CSR support
+      Merge tag 'v2.6.33' for its firewire changes since last branch point
+      firewire: core: fix "giving up on config rom" with Panasonic AG-DV2500
+      firewire: core: don't fail device creation in case of too large confi=
+g ROM blocks
+      firewire: core: increase stack size of config ROM reader
+      firewire: core: fix an information leak
+      firewire: core: rename an internal function
+      firewire: cdev: add more flexible cycle timer ioctl
+      firewire: cdev: increment ABI version number
+      firewire: core: change type of a data buffer
+      firewire: core: combine a bit of repeated code
+      firewire: ohci: remove unused dualbuffer IR code
+      firewire: ohci: reorder struct fw_ohci for better cache efficiency
+      firewire: ohci: use an ID table for quirks detection
+      firewire: ohci: add module parameter to activate quirk fixes
+      firewire: ohci: fix IR/IT context mask mixup
+      firewire: ohci: extend initialization log message
 
-# cat /proc/interrupts|grep 16
- 16:          0         35   IO-APIC-fasteoi   firewire_ohci, HDA
-Intel, radeon@pci:0000:02:00.0
+ drivers/firewire/core-cdev.c            |  368 +++++++++++++++------------=
+----
+ drivers/firewire/core-device.c          |  198 +++++++++++------
+ drivers/firewire/core-transaction.c     |   17 +-
+ drivers/firewire/core.h                 |    2 +-
+ drivers/firewire/ohci.c                 |  364 ++++++++++-----------------=
+---
+ drivers/firewire/sbp2.c                 |    5 +-
+ drivers/media/dvb/firewire/firedtv-fw.c |   39 +---
+ include/linux/firewire-cdev.h           |   40 +++-
+ include/linux/firewire.h                |   11 +-
+ include/linux/pci_ids.h                 |    1 -
+ 10 files changed, 493 insertions(+), 552 deletions(-)
 
-> 
-> If you make sure that firewire-ohci and ohci1394 are never loaded
-> (i.e. are not statically built into the kernel image and are
-> blacklisted in /etc/modprobe.conf or even deleted from
-> /lib/modules/2.6.*/kernel/drivers/{firewire,ieee1394}/), would this
-> make your system run stable?
-
-I have built a minimal kernel a few days ago with only the bare
-essentials to allow me to work and so far I've not had another lockup.
-But they were not frequent enough to allow me to draw any conclusions,
-yet. I'll have to observe at least for 1 or 2 weeks to be sure.
-
-MSB
-
--- 
-Bopomofo - It's not an insult! It's not a joke word!
+--=20
+Stefan Richter
+-=3D=3D=3D=3D=3D-=3D=3D-=3D- --=3D- =3D=3D--=3D
+http://arcgraph.de/sr/
 
 
 
