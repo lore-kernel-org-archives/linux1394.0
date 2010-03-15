@@ -1,36 +1,50 @@
-Message-ID: <4BA0A9FB.6020804@ladisch.de>
-Date: Wed, 17 Mar 2010 11:07:55 +0100
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4B9E38B5.2060603@s5r6.in-berlin.de>
+Date: Mon, 15 Mar 2010 14:40:05 +0100
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: add cycle timer quirk for the TI TSB12LV22
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: [PATCH] firewire: core: fw_iso_resource_manage: fix error handling
+References: <4B9E2610.7050500@ladisch.de>
+In-Reply-To: <4B9E2610.7050500@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Among the many entries in the TSB12LV22 errata list (TI literature
-number SLLS312) is the following:
+Clemens Ladisch wrote:
+> If the bandwidth allocation fails, the error must be returned in
+> *channel regardless of whether the channel allocation succeeded.
+> Checking for c >= 0 is not correct if no channel allocation was
+> requested, in which case this part of the code is reached with
+> c == -EINVAL.
+> 
+> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+> 
+> --- a/drivers/firewire/core-iso.c
+> +++ b/drivers/firewire/core-iso.c
+> @@ -331,8 +331,9 @@ void fw_iso_resource_manage(struct fw_ca
+>  	if (ret < 0)
+>  		*bandwidth = 0;
+>  
+> -	if (allocate && ret < 0 && c >= 0) {
+> -		deallocate_channel(card, irm_id, generation, c, buffer);
+> +	if (allocate && ret < 0) {
+> +		if (c >= 0)
+> +			deallocate_channel(card, irm_id, generation, c, buffer);
+>  		*channel = ret;
+>  	}
+>  }
 
-  PCI Slave reads of the Cycle Timer register may occasionally get an
-  incorrect value.
-  Software may be able to validate value by reading the register
-  multiple times rapidly and evaluating for a reasonable difference.
+Indeed; my own in-kernel user core-cdev.c::iso_resource_work already is
+affected by this.  The check for generation change didn't work if
+bandwidth but no channel was to be allocated.  It would then give up
+instead of a retry in the next generation.
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
-untested
-
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -239,6 +239,8 @@
- static const struct {
- 	unsigned short vendor, device, flags;
- } ohci_quirks[] = {
-+	{PCI_VENDOR_ID_TI,	0x8009,		QUIRK_CYCLE_TIMER |
-+			     /* TSB12LV22 */	QUIRK_RESET_PACKET},
- 	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
- 	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+Good catch, applied.
+-- 
+Stefan Richter
+-=====-==-=- --== -====
+http://arcgraph.de/sr/
 
 
 
