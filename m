@@ -1,320 +1,61 @@
-Date: Thu, 18 Mar 2010 00:17:28 +0100 (CET)
+Date: Wed, 17 Mar 2010 23:27:06 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: Are we failing to put the model number in the modalias string?
-In-Reply-To: <55a4f86e1003171546m11f7a502u648622d1d61793d6@mail.gmail.com>
-Message-ID: <tkrat.be9aaf962b6d63b3@s5r6.in-berlin.de>
-References: <55a4f86e1003171546m11f7a502u648622d1d61793d6@mail.gmail.com>
+Subject: Re: [PATCH] firewire: ohci: add cycle timer quirk for the TI TSB12LV22
+In-Reply-To: <4BA0A9FB.6020804@ladisch.de>
+Message-ID: <tkrat.b3fc1ffd68ab45bc@s5r6.in-berlin.de>
+References: <4BA0A9FB.6020804@ladisch.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-2; charset="iso-8859-2"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: =?iso-8859-2?Q?Maciej_=AFenczykowski?= <zenczykowski@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-(Adding Cc: linux1394-devel)
+Thanks.  Committed with a modification:
 
-On 17 Mar, Maciej =AFenczykowski wrote to linux1394-user:
-> Hello,
->=20
-> It looks to me like for some reason the model number in the modalias
-> string for an external firewire connected hard drive is being
-> displayed as 00000 (even though elsewhere it isn't).
->=20
-> Linux kernel 2.6.32.9-70.fc12.x86_64 from koji for Fedora.
->=20
-> /sys/devices/pci0000:00/0000:00:1e.0/0000:0d:03.0/fw1/...
->=20
-> guid: [0x0020370200105ee3]
-> hardware_version: [0x00f934]
-> hardware_version_name: [934DSB]
-> units: [0x00609e:0x010483]
-> vendor: [0x002037]
-> vendor_name: [Seagate]
->=20
-> fw1.0/modalias: [ieee1394:ven00002037mo00000000sp0000609Ever00010483]
-> fw1.0/model: [0x002200]
-> fw1.0/model_name: [FreeAgent Go FW]
-> fw1.0/rom_index: [15]
-> fw1.0/specifier_id: [0x00609e]
-> fw1.0/version: [0x010483]
->=20
-> fw1.0/host34/target34:0:0/34:0:0:0/ieee1394_id: [0020370200105ee3:00043c:=
-0000]
-> fw1.0/host34/target34:0:0/34:0:0:0/model: [FreeAgent Go FW ]
-> fw1.0/host34/target34:0:0/34:0:0:0/rev: [410G]
-> fw1.0/host34/target34:0:0/34:0:0:0/vendor: [Seagate ]
->=20
-> Is this desired for some reason, or is this a bug?
+Date: Wed, 17 Mar 2010 11:07:55 +0100
+From: Clemens Ladisch <clemens@ladisch.de>
 
+Among the many entries in the TSB12LV22 errata list (TI literature
+number SLLS312) is the following:
 
-Hard to say whether it is a bug or a feature...
+  PCI Slave reads of the Cycle Timer register may occasionally get an
+  incorrect value.
+  Software may be able to validate value by reading the register
+  multiple times rapidly and evaluating for a reasonable difference.
 
-The reason is that the function which constructs the modalias looks for
-Vendor and Model in the root directory of the node ( =3D parent device of
-the fwX.Y unit), and for Specifier and Version in the unit directory of
-the particular unit.  Another Model entry in the unit directory is
-ignored for the modalias.
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de> (untested)
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (added #define)
+---
+ drivers/firewire/ohci.c |    4 ++++
+ 1 file changed, 4 insertions(+)
 
-Here is the configuration ROM of a FreeAgent Go FW:
-
-               ROM header and bus information block=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20
-               ------------------------------------------------------------=
------
-400  04042a0c  bus_info_length 4, crc_length 4, crc 10764=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-404  31333934  bus_name "1394"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20
-408  00ff5113  irmc 0, cmc 0, isc 0, bmc 0, pmc 0, cyc_clk_acc 255,=20=20=
-=20=20=20=20=20=20=20=20=20=20=20
-               max_rec 5 (64), max_rom 1, gen 1, spd 3 (S800)=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-40c  00203702  company_id 002037     | SEAGATE TECHNOLOGY=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-410  00005d49  device_id 0200005d49  | EUI-64 0020370200005d49=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-
-               root directory
-               ------------------------------------------------------------=
------
-414  00062a9b  directory_length 6, crc 10907=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20
-418  0c0083c0  node capabilities per IEEE 1394=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-41c  03002037  vendor: SEAGATE TECHNOLOGY=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-420  8100005e  --> descriptor leaf at 598=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-424  0400f934  hardware version=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20
-428  81000061  --> descriptor leaf at 5ac=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-42c  d1000004  --> unit directory at 43c=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20
-
-               unit directory at 43c
-               ------------------------------------------------------------=
------
-43c  000d29c7  directory_length 13, crc 10695=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-440  1200609e  specifier id: INCITS=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20
-444  13010483  version: SBP-2=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20
-448  3c000110  SBP-2 firmware revision 000110=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-44c  5400c000  --> SBP-2 management agent CSR at fffff0030000=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-450  3a003c08  SBP-2 unit char.: mgt_ORB_timeout 30s, ORB_size 8 quadlets=
-=20=20=20=20=20=20=20
-454  3800609e  SBP-2 command set spec id: INCITS=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-458  390104d8  SBP-2 command set: SCSI Primary Commands 2 and related stand=
-ards=20
-45c  3b000000  SBP-2 command set revision=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-460  3d000003  SBP-2 reconnect timeout: max_reconnect_hold 4s=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-464  21000001  SBP-2 revision 1 =3D SBP-3=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20
-468  14400000  SBP-2 logical unit number: ordered 1, type Disk, lun 0000=20=
-=20=20=20=20=20=20=20
-46c  17002200  model=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-470  81000001  --> descriptor leaf at 474=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-
-               descriptor leaf at 474
-               ------------------------------------------------------------=
------
-474  0006e485  leaf_length 6, crc 58501=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20
-478  00000000  textual descriptor=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20
-47c  00000000  minimal ASCII=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20
-480  46726565  "Free"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-484  4167656e  "Agen"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-488  7420476f  "t Go"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-48c  20465700  " FW"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-
-               descriptor leaf at 598
-               ------------------------------------------------------------=
------
-598  0004726d  leaf_length 4, crc 29293=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20
-59c  00000000  textual descriptor=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20
-5a0  00000000  minimal ASCII=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20
-5a4  53656167  "Seag"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-5a8  61746500  "ate"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-
-               descriptor leaf at 5ac
-               ------------------------------------------------------------=
------
-5ac  0004b2b3  leaf_length 4, crc 45747=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20
-5b0  00000000  textual descriptor=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20
-5b4  00000000  minimal ASCII=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20
-5b8  39333444  "934D"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-5bc  53420000  "SB"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-
-
-So, there is no Model entry in the root directory, hence it is shown as
-000000 in the modalias.
-
-Compare with a different device:
-
-$ cd /sys/bus/firewire/devices/fw2.0/
-$ grep . *
-modalias:ieee1394:ven00001287mo00000035sp0000A02Dver00010001
-model:0x000035
-model_name:FireDTV T/CI
-rom_index:12
-specifier_id:0x00a02d
-uevent:DRIVER=3Dfiredtv
-uevent:MODALIAS=3Dieee1394:ven00001287mo00000035sp0000A02Dver00010001
-version:0x010001
-
-
-               ROM header and bus information block=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20
-               ------------------------------------------------------------=
------
-400  040440cc  bus_info_length 4, crc_length 4, crc 16588=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-404  31333934  bus_name "1394"=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20
-408  a0649212  irmc 1, cmc 0, isc 1, bmc 0, pmc 0, cyc_clk_acc 100,=20=20=
-=20=20=20=20=20=20=20=20=20=20=20
-               max_rec 9 (1024), max_rom 2, gen 1, spd 2 (S400)=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20
-40c  00128700  company_id 001287     | Digital Everywhere Unterhaltungselek=
-tronik GmbH
-410  35000f94  device_id 0035000f94  | EUI-64 0012870035000f94=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-
-               root directory
-               ------------------------------------------------------------=
------
-414  0006c5f7  directory_length 6, crc 50679=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20
-418  03001287  vendor: Digital Everywhere Unterhaltungselektronik GmbH=20=
-=20=20=20=20=20=20=20=20=20
-41c  8100000a  --> descriptor leaf at 444=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-420  17000035  model=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-424  81000010  --> descriptor leaf at 464=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-428  0c0083c0  node capabilities per IEEE 1394=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-42c  d1000001  --> unit directory at 430=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20
-
-               unit directory at 430
-               ------------------------------------------------------------=
------
-430  0004213b  directory_length 4, crc 8507=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20
-434  1200a02d  specifier id: 1394 TA=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20
-438  13010001  version: AV/C=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20
-43c  17000035  model=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20
-440  81000009  --> descriptor leaf at 464=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=20=
-=20=20=20
-
-               descriptor leaf at 444
-               ------------------------------------------------------------=
------
-444  0007ead7  leaf_length 7, crc 60119
-448  00000000  textual descriptor
-44c  00000000  minimal ASCII
-450  44696769  "Digi"
-454  74616c20  "tal "
-458  45766572  "Ever"
-45c  79776865  "ywhe"
-460  72650000  "re"
-
-               descriptor leaf at 464
-               ------------------------------------------------------------=
------
-464  00057f96  leaf_length 5, crc 32662
-468  00000000  textual descriptor
-46c  00000000  minimal ASCII
-470  46697265  "Fire"
-474  44545620  "DTV "
-478  542f4349  "T/CI"
-
-
-The older ieee1394 driver did it differently:  It always only put the
-Model from the unit directory into the modalias.  It also handled the
-Vendor differently --- it preferred the Vendor entry in the unit
-directory, but if there were nonce (which is often the case), then it
-used the Vendor entry of the root directory.
-
-Question:  Should firewire-core do it like ieee1394?  I wasn't aware of
-this difference before.  ieee1394's behaviour seems more logical and
-more useful to me since the modalias is meant to describe the unit, not
-the node.
---=20
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -231,6 +231,8 @@ static inline struct fw_ohci *fw_ohci(st
+ 
+ static char ohci_driver_name[] = KBUILD_MODNAME;
+ 
++#define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
++
+ #define QUIRK_CYCLE_TIMER		1
+ #define QUIRK_RESET_PACKET		2
+ #define QUIRK_BE_HEADERS		4
+@@ -239,6 +241,8 @@ static char ohci_driver_name[] = KBUILD_
+ static const struct {
+ 	unsigned short vendor, device, flags;
+ } ohci_quirks[] = {
++	{PCI_VENDOR_ID_TI,	PCI_DEVICE_ID_TI_TSB12LV22, QUIRK_CYCLE_TIMER |
++							    QUIRK_RESET_PACKET},
+ 	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
+ 	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- --=3D=3D =3D--=3D-
+-=====-==-=- --== =---=
 http://arcgraph.de/sr/
 
 
