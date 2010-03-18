@@ -1,170 +1,127 @@
-Date: Fri, 19 Mar 2010 00:39:07 +0100 (CET)
+Date: Fri, 19 Mar 2010 00:38:29 +0100 (CET)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/2] firewire: core: align driver match with modalias
-In-Reply-To: <tkrat.7c2a7540520277a5@s5r6.in-berlin.de>
-Message-ID: <tkrat.483401c1864e06a8@s5r6.in-berlin.de>
+Subject: [PATCH 1/2] firewire: core: fix Model_ID in modalias
+In-Reply-To: <55a4f86e1003171631i323fe5f8w55206efe7d9a5ed6@mail.gmail.com>
+Message-ID: <tkrat.7c2a7540520277a5@s5r6.in-berlin.de>
 References: <55a4f86e1003171546m11f7a502u648622d1d61793d6@mail.gmail.com> 
 	<tkrat.be9aaf962b6d63b3@s5r6.in-berlin.de>
 	<55a4f86e1003171631i323fe5f8w55206efe7d9a5ed6@mail.gmail.com>
-	<tkrat.7c2a7540520277a5@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
+Content-Type: TEXT/PLAIN; CHARSET=iso-8859-2; charset="iso-8859-2"
+Content-Transfer-Encoding: quoted-printable
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: =?iso-8859-2?Q?Maciej_=AFenczykowski?= <zenczykowski@gmail.com>, linux-hotplug@vger.kernel.org, linux-kernel@vger.kernel.org
 
-The driver match strategy was:
-  - Match vendor/model/specifier/version of the unit directory.
-  - If that was a miss, match vendor from the root directory and
-    model/specifier/version of the unit directory.
+The modalias string of devices that represent units on a FireWire node
+did not show Module_ID entries within unit directories.  This was
+because firewire-core searched only the root directory of the
+configuration ROM for a Model_ID entry.
 
-This was inconsistent whith how the modalias string was constructed
-until recently:
-  - Take vendor/model from root directory and specifier/version from
-    unit directory.
-It was also inconsistent with how it is done now:
-  - Take vendor/model/specifier/version from the root directory,
-    override them with vendor/model/specifier/version from the unit
-    directory.
+We now search first the root directory, then the unit directory.  IOW
+honor a unit directory's Model_ID if present, otherwise fall back to the
+root directory's model ID (if present).
 
-Fix this inconsistency be sharing the ROM scanner function between
-modalias printer function and driver match function.
+Furthermore, apply the same change to Vendor_ID.  This had the same
+issue but it was less apparent because most devices provide Vendor_ID
+only in the root directory.
 
+And finally, also use this strategy for the remaining two IDs in the
+modalias, Specifier_ID and Version.  It does not actually make sense to
+look for them elsewhere than in the unit directory because they are
+mandatory there.  However, a uniform search order simplifies the
+implementation and has no adverse affect in practice.
+
+Side notes:
+  - The older counterpart of this, nodemgr.c of ieee1394, looked for
+    Vendor_ID first in the root directory, then in the unit directory,
+    and for Model_ID only in the unit directory.
+  - There is a single mainline driver which requires Vendor_ID and
+    Model_ID --- the firedtv driver.  This one worked because FireDTVs
+    provide Vendor_ID in the root directory and Model_ID identically in
+    root directory and unit directory.
+  - Apart from firedtv, there are currently no drivers known to me
+    (including userspace drivers) that look at the Vendor_ID or Model_ID
+    of the modalias.
+
+Reported-by: Maciej =AFenczykowski <zenczykowski@gmail.com>
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-device.c |   87 ++++++++++++++-------------------
- 1 file changed, 38 insertions(+), 49 deletions(-)
+ drivers/firewire/core-device.c |   40 ++++++++++++---------------------
+ 1 file changed, 14 insertions(+), 26 deletions(-)
 
 Index: b/drivers/firewire/core-device.c
-===================================================================
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D
 --- a/drivers/firewire/core-device.c
 +++ b/drivers/firewire/core-device.c
-@@ -127,81 +127,70 @@ int fw_csr_string(const u32 *directory, 
- }
- EXPORT_SYMBOL(fw_csr_string);
- 
--static bool is_fw_unit(struct device *dev);
--
--static int match_unit_directory(const u32 *directory, u32 match_flags,
--				const struct ieee1394_device_id *id)
-+static void get_ids(const u32 *directory, int *id)
- {
- 	struct fw_csr_iterator ci;
--	int key, value, match;
-+	int key, value;
- 
--	match = 0;
- 	fw_csr_iterator_init(&ci, directory);
- 	while (fw_csr_iterator_next(&ci, &key, &value)) {
--		if (key == CSR_VENDOR && value == id->vendor_id)
--			match |= IEEE1394_MATCH_VENDOR_ID;
--		if (key == CSR_MODEL && value == id->model_id)
--			match |= IEEE1394_MATCH_MODEL_ID;
--		if (key == CSR_SPECIFIER_ID && value == id->specifier_id)
--			match |= IEEE1394_MATCH_SPECIFIER_ID;
--		if (key == CSR_VERSION && value == id->version)
--			match |= IEEE1394_MATCH_VERSION;
-+		switch (key) {
-+		case CSR_VENDOR:	id[0] = value; break;
-+		case CSR_MODEL:		id[1] = value; break;
-+		case CSR_SPECIFIER_ID:	id[2] = value; break;
-+		case CSR_VERSION:	id[3] = value; break;
-+		}
- 	}
-+}
- 
--	return (match & match_flags) == match_flags;
-+static void get_modalias_ids(struct fw_unit *unit, int *id)
-+{
-+	get_ids(&fw_parent_device(unit)->config_rom[5], id);
-+	get_ids(unit->directory, id);
-+}
-+
-+static bool match_ids(const struct ieee1394_device_id *id_table, int *id)
-+{
-+	int match = 0;
-+
-+	if (id[0] == id_table->vendor_id)
-+		match |= IEEE1394_MATCH_VENDOR_ID;
-+	if (id[1] == id_table->model_id)
-+		match |= IEEE1394_MATCH_MODEL_ID;
-+	if (id[2] == id_table->specifier_id)
-+		match |= IEEE1394_MATCH_SPECIFIER_ID;
-+	if (id[3] == id_table->version)
-+		match |= IEEE1394_MATCH_VERSION;
-+
-+	return (match & id_table->match_flags) == id_table->match_flags;
- }
- 
-+static bool is_fw_unit(struct device *dev);
-+
- static int fw_unit_match(struct device *dev, struct device_driver *drv)
- {
--	struct fw_unit *unit = fw_unit(dev);
--	struct fw_device *device;
--	const struct ieee1394_device_id *id;
-+	const struct ieee1394_device_id *id_table =
-+			container_of(drv, struct fw_driver, driver)->id_table;
-+	int id[] = {0, 0, 0, 0};
- 
- 	/* We only allow binding to fw_units. */
- 	if (!is_fw_unit(dev))
- 		return 0;
- 
--	device = fw_parent_device(unit);
--	id = container_of(drv, struct fw_driver, driver)->id_table;
-+	get_modalias_ids(fw_unit(dev), id);
- 
--	for (; id->match_flags != 0; id++) {
--		if (match_unit_directory(unit->directory, id->match_flags, id))
-+	for (; id_table->match_flags != 0; id_table++)
-+		if (match_ids(id_table, id))
- 			return 1;
- 
--		/* Also check vendor ID in the root directory. */
--		if ((id->match_flags & IEEE1394_MATCH_VENDOR_ID) &&
--		    match_unit_directory(&device->config_rom[5],
--				IEEE1394_MATCH_VENDOR_ID, id) &&
--		    match_unit_directory(unit->directory, id->match_flags
--				& ~IEEE1394_MATCH_VENDOR_ID, id))
--			return 1;
--	}
--
+@@ -180,44 +180,32 @@ static int fw_unit_match(struct device *
  	return 0;
  }
- 
--static void get_modalias_ids(const u32 *directory, int *id)
--{
--	struct fw_csr_iterator ci;
--	int key, value;
+=20
+-static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffer_=
+size)
++static void get_modalias_ids(const u32 *directory, int *id)
+ {
+-	struct fw_device *device =3D fw_parent_device(unit);
+ 	struct fw_csr_iterator ci;
 -
--	fw_csr_iterator_init(&ci, directory);
+ 	int key, value;
+-	int vendor =3D 0;
+-	int model =3D 0;
+-	int specifier_id =3D 0;
+-	int version =3D 0;
+=20
+-	fw_csr_iterator_init(&ci, &device->config_rom[5]);
++	fw_csr_iterator_init(&ci, directory);
+ 	while (fw_csr_iterator_next(&ci, &key, &value)) {
+ 		switch (key) {
+-		case CSR_VENDOR:
+-			vendor =3D value;
+-			break;
+-		case CSR_MODEL:
+-			model =3D value;
+-			break;
++		case CSR_VENDOR:	id[0] =3D value; break;
++		case CSR_MODEL:		id[1] =3D value; break;
++		case CSR_SPECIFIER_ID:	id[2] =3D value; break;
++		case CSR_VERSION:	id[3] =3D value; break;
+ 		}
+ 	}
++}
+=20
+-	fw_csr_iterator_init(&ci, unit->directory);
 -	while (fw_csr_iterator_next(&ci, &key, &value)) {
 -		switch (key) {
--		case CSR_VENDOR:	id[0] = value; break;
--		case CSR_MODEL:		id[1] = value; break;
--		case CSR_SPECIFIER_ID:	id[2] = value; break;
--		case CSR_VERSION:	id[3] = value; break;
+-		case CSR_SPECIFIER_ID:
+-			specifier_id =3D value;
+-			break;
+-		case CSR_VERSION:
+-			version =3D value;
+-			break;
 -		}
 -	}
--}
--
- static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffer_size)
- {
- 	int id[] = {0, 0, 0, 0};
- 
--	get_modalias_ids(&fw_parent_device(unit)->config_rom[5], id);
--	get_modalias_ids(unit->directory, id);
-+	get_modalias_ids(unit, id);
- 
++static int get_modalias(struct fw_unit *unit, char *buffer, size_t buffer_=
+size)
++{
++	int id[] =3D {0, 0, 0, 0};
++
++	get_modalias_ids(&fw_parent_device(unit)->config_rom[5], id);
++	get_modalias_ids(unit->directory, id);
+=20
  	return snprintf(buffer, buffer_size,
  			"ieee1394:ven%08Xmo%08Xsp%08Xver%08X",
+-			vendor, model, specifier_id, version);
++			id[0], id[1], id[2], id[3]);
+ }
+=20
+ static int fw_unit_uevent(struct device *dev, struct kobj_uevent_env *env)
 
--- 
+--=20
 Stefan Richter
--=====-==-=- --== =--==
+-=3D=3D=3D=3D=3D-=3D=3D-=3D- --=3D=3D =3D--=3D=3D
 http://arcgraph.de/sr/
 
 
