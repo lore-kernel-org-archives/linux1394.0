@@ -1,42 +1,34 @@
-Date: Fri, 26 Mar 2010 14:05:24 +0100 (CET)
+Message-ID: <4BAB1119.9050608@s5r6.in-berlin.de>
+Date: Thu, 25 Mar 2010 08:30:33 +0100
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fixes
-In-Reply-To: <tkrat.671196999e56464f@s5r6.in-berlin.de>
-Message-ID: <tkrat.e3130c87f5d2851a@s5r6.in-berlin.de>
-References: <tkrat.671196999e56464f@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: ohci: add cycle timer quirk for the TI TSB12LV22
+References: <4BA0A9FB.6020804@ladisch.de>
+	<tkrat.b3fc1ffd68ab45bc@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.b3fc1ffd68ab45bc@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Pieter Palmers <pieterp@joow.be>
 
-Linus, please pull from the for-linus branch at
+> From: Clemens Ladisch <clemens@ladisch.de>
+> 
+> Among the many entries in the TSB12LV22 errata list (TI literature
+> number SLLS312) is the following:
+> 
+>   PCI Slave reads of the Cycle Timer register may occasionally get an
+>   incorrect value.
+>   Software may be able to validate value by reading the register
+>   multiple times rapidly and evaluating for a reasonable difference.
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
-
-to receive the following IEEE 1394/ FireWire subsystem update.
-
-Clemens Ladisch (2):
-      firewire: core: fw_iso_resource_manage: fix error handling
-      firewire: ohci: add cycle timer quirk for the TI TSB12LV22
-
-Stefan Richter (2):
-      firewire: core: fix Model_ID in modalias
-      firewire: core: align driver match with modalias
-
- drivers/firewire/core-device.c |  103 +++++++++++++++------------------------
- drivers/firewire/core-iso.c    |    5 +-
- drivers/firewire/ohci.c        |    4 ++
- 3 files changed, 47 insertions(+), 65 deletions(-)
-
-Thanks,
+BTW, I am wondering how reliable the timestamps in the IR/IT DMA status
+fields in the DMA descriptors are.  (Note to self:  Test my NEC and VIA
+controller with a monotony check in the IR and IT tasklets.)
 -- 
 Stefan Richter
--=====-==-=- --== ==-=-
+-=====-==-=- --== ==--=
 http://arcgraph.de/sr/
-
 
 
 
