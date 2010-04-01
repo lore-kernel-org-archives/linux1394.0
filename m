@@ -1,47 +1,61 @@
-Message-ID: <4BB4B052.8060800@ladisch.de>
-Date: Thu, 01 Apr 2010 16:40:18 +0200
+Message-ID: <4BB4B02A.3070706@ladisch.de>
+Date: Thu, 01 Apr 2010 16:39:38 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: [PATCH 2/4] firewire: ohci: do not clear PHY interrupt status
-	inadvertently
+Subject: [PATCH 1/4] firewire: ohci: add a function for reading PHY registers
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
 
-The interrupt status bits in PHY register 5 are cleared by writing a one
-bit.  To avoid clearing them unadvertently, do not write them back when
-they were read as set, but only when they have been explicitly requested
-to be set.
+Move the register reading code from ohci_update_phy_reg() into
+a function which can be used separately.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core.h |    1 +
- drivers/firewire/ohci.c |    7 +++++++
- 2 files changed, 8 insertions(+)
+ drivers/firewire/ohci.c |   24 +++++++++++++++++++-----
+ 1 files changed, 19 insertions(+), 5 deletions(-)
 
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -28,6 +28,7 @@ struct fw_packet;
- #define PHY_CONTENDER		0x40
- #define PHY_BUS_RESET		0x40
- #define PHY_BUS_SHORT_RESET	0x40
-+#define PHY_INT_STATUS_BITS	0x3c
- 
- #define BANDWIDTH_AVAILABLE_INITIAL	4915
- #define BROADCAST_CHANNEL_INITIAL	(1 << 31 | 31)
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -490,6 +490,13 @@ static int ohci_update_phy_reg(struct fw
- 	if (err < 0)
- 		return err;
+@@ -460,22 +460,36 @@ static inline void flush_writes(const st
+ 	reg_read(ohci, OHCI1394_Version);
+ }
  
-+	/*
-+	 * The interrupt status bits are cleared by writing a one bit.
-+	 * Avoid clearing them unless explicitly requested in set_bits.
-+	 */
-+	if (addr == 5)
-+		clear_bits |= PHY_INT_STATUS_BITS;
+-static int ohci_update_phy_reg(struct fw_card *card, int addr,
+-			       int clear_bits, int set_bits)
++static int ohci_read_phy_reg(struct fw_card *card, int addr, u32 *value)
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
+-	u32 val, old;
++	u32 val;
+ 
+ 	reg_write(ohci, OHCI1394_PhyControl, OHCI1394_PhyControl_Read(addr));
+ 	flush_writes(ohci);
+ 	msleep(2);
+ 	val = reg_read(ohci, OHCI1394_PhyControl);
+ 	if ((val & OHCI1394_PhyControl_ReadDone) == 0) {
+-		fw_error("failed to set phy reg bits.\n");
++		fw_error("failed to read phy reg bits\n");
+ 		return -EBUSY;
+ 	}
+ 
+-	old = OHCI1394_PhyControl_ReadData(val);
++	*value = OHCI1394_PhyControl_ReadData(val);
++
++	return 0;
++}
++
++static int ohci_update_phy_reg(struct fw_card *card, int addr,
++			       int clear_bits, int set_bits)
++{
++	struct fw_ohci *ohci = fw_ohci(card);
++	u32 old;
++	int err;
++
++	err = ohci_read_phy_reg(card, addr, &old);
++	if (err < 0)
++		return err;
 +
  	old = (old & ~clear_bits) | set_bits;
  	reg_write(ohci, OHCI1394_PhyControl,
