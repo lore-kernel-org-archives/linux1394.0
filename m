@@ -1,53 +1,63 @@
-Message-ID: <4BB5E7F9.8010905@s5r6.in-berlin.de>
-Date: Fri, 02 Apr 2010 14:50:01 +0200
+Date: Fri, 2 Apr 2010 14:06:33 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 3/3] firewire: ohci: fix nonstandard build without debug
+	facility
+In-Reply-To: <tkrat.32dda143dc8ebd6c@s5r6.in-berlin.de>
+Message-ID: <tkrat.16de1773cf6f2a3a@s5r6.in-berlin.de>
+References: <tkrat.4957c3a08e7013b1@s5r6.in-berlin.de>
+	<tkrat.32dda143dc8ebd6c@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [Bug 10935] fw-ohci: ALi M52xx unsupported
-References: <4B12B850.2060406@s5r6.in-berlin.de>
-	<tkrat.17d80b4c2c0b9982@s5r6.in-berlin.de>
-	<tkrat.4a09663de4263a4d@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.4a09663de4263a4d@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: bugzilla-daemon@bugzilla.kernel.org
+Cc: linux-kernel@vger.kernel.org
 
-Stefan Richter wrote on 2010-01-12:
-> And the following patch which makes PHY register writes block until the
-> link issued the write to the PHY (like ohci1394 does) does *not* help
-> either.
-> ---
->  drivers/firewire/ohci.c |   54 ++++++++++++++++++++++++++++++----------
->  1 file changed, 40 insertions(+), 14 deletions(-)
-[...]
-> +static int phy_reg_write(const struct fw_ohci *ohci, int addr, u32 val)
-> +{
-> +	int i;
->  
-> -	old = OHCI1394_PhyControl_ReadData(val);
-> -	old = (old & ~clear_bits) | set_bits;
->  	reg_write(ohci, OHCI1394_PhyControl,
-> -		  OHCI1394_PhyControl_Write(addr, old));
-> +		  OHCI1394_PhyControl_Write(addr, val));
-> +	for (i = 0; i < 100; i++) {
-> +		val = reg_read(ohci, OHCI1394_PhyControl);
-> +		if (val & OHCI1394_PhyControl_WriteDone)
-> +			return 0;
-[...]
+CONFIG_FIREWIRE_OHCI_DEBUG is currently a hidden kconfig variable, hence
+is not going to be switched off by anybody.  Still, it can be switched
+off but then compilation will fail in ohci_enable() at the expression
+param_debug & OHCI_PARAM_DEBUG_BUSRESETS.
 
-There was a mistake here because OHCI1394_PhyControl_WriteDone =
-0x00004000 is misnamed.  The test should have been
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/ohci.c |    5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
 
-		if (!(val & 0x00004000))
-			return 0;
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -259,13 +259,13 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
+ 	", AR/selfID endianess = "	__stringify(QUIRK_BE_HEADERS)
+ 	")");
+ 
+-#ifdef CONFIG_FIREWIRE_OHCI_DEBUG
+-
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+ #define OHCI_PARAM_DEBUG_SELFIDS	2
+ #define OHCI_PARAM_DEBUG_IRQS		4
+ #define OHCI_PARAM_DEBUG_BUSRESETS	8 /* only effective before chip init */
+ 
++#ifdef CONFIG_FIREWIRE_OHCI_DEBUG
++
+ static int param_debug;
+ module_param_named(debug, param_debug, int, 0644);
+ MODULE_PARM_DESC(debug, "Verbose logging (default = 0"
+@@ -438,6 +438,7 @@ static void log_ar_at_event(char dir, in
+ 
+ #else
+ 
++#define param_debug 0
+ static inline void log_irqs(u32 evt) {}
+ static inline void log_selfids(int node_id, int generation, int self_id_count, u32 *s) {}
+ static inline void log_ar_at_event(char dir, int speed, u32 *header, int evt) {}
 
-I retried with this one fixed, but my M5271 card still does not work.
-IOW I am still in the dark about the cause of this bug.
 -- 
 Stefan Richter
 -=====-==-=- -=-- ---=-
 http://arcgraph.de/sr/
+
 
 
 
