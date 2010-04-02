@@ -1,36 +1,53 @@
-Message-Id: <1270303312.9789.1368126939@webmail.messagingengine.com>
-From: "Clemens Ladisch" <clemens@ladisch.de>
+Message-ID: <4BB5E7F9.8010905@s5r6.in-berlin.de>
+Date: Fri, 02 Apr 2010 14:50:01 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-References: <4BB4B12F.80600@ladisch.de> <4BB4E09C.1030704@s5r6.in-berlin.de>
-Subject: Re: [PATCH 4/4] firewire: ohci: fix up configuration of TI chips
-In-Reply-To: <4BB4E09C.1030704@s5r6.in-berlin.de>
-Date: Sat, 03 Apr 2010 16:01:52 +0200
-Content-Type: text/plain; charset="us-ascii"
+Subject: Re: [Bug 10935] fw-ohci: ALi M52xx unsupported
+References: <4B12B850.2060406@s5r6.in-berlin.de>
+	<tkrat.17d80b4c2c0b9982@s5r6.in-berlin.de>
+	<tkrat.4a09663de4263a4d@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.4a09663de4263a4d@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: bugzilla-daemon@bugzilla.kernel.org
 
-Stefan Richter wrote:
-> Clemens Ladisch wrote:
-> > +	if (dev->vendor == PCI_VENDOR_ID_TI) {
-> ...
-> > +		/* required for aPhyEnhanceEnable to work */
-> > +		link_enh |= TI_LinkEnh_enab_accel;
-> 
-> This must not be set (or needs to be cleared) on the old TSB12LV22
-> according to TI literature SLLS312.
+Stefan Richter wrote on 2010-01-12:
+> And the following patch which makes PHY register writes block until the
+> link issued the write to the PHY (like ohci1394 does) does *not* help
+> either.
+> ---
+>  drivers/firewire/ohci.c |   54 ++++++++++++++++++++++++++++++----------
+>  1 file changed, 40 insertions(+), 14 deletions(-)
+[...]
+> +static int phy_reg_write(const struct fw_ohci *ohci, int addr, u32 val)
+> +{
+> +	int i;
+>  
+> -	old = OHCI1394_PhyControl_ReadData(val);
+> -	old = (old & ~clear_bits) | set_bits;
+>  	reg_write(ohci, OHCI1394_PhyControl,
+> -		  OHCI1394_PhyControl_Write(addr, old));
+> +		  OHCI1394_PhyControl_Write(addr, val));
+> +	for (i = 0; i < 100; i++) {
+> +		val = reg_read(ohci, OHCI1394_PhyControl);
+> +		if (val & OHCI1394_PhyControl_WriteDone)
+> +			return 0;
+[...]
 
-OK, I'll add a quirk.
+There was a mistake here because OHCI1394_PhyControl_WriteDone =
+0x00004000 is misnamed.  The test should have been
 
-> We need to check all other available errata lists for LinkEnhancements
-> related bugs before this can be applied.
+		if (!(val & 0x00004000))
+			return 0;
 
-The TSB12LV22 seems to be the only TI chip with this bug.
-
-
-Regards,
-Clemens
+I retried with this one fixed, but my M5271 card still does not work.
+IOW I am still in the dark about the cause of this bug.
+-- 
+Stefan Richter
+-=====-==-=- -=-- ---=-
+http://arcgraph.de/sr/
 
 
 
