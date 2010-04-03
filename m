@@ -1,43 +1,73 @@
-Message-ID: <4BB75B27.10409@s5r6.in-berlin.de>
-Date: Sat, 03 Apr 2010 17:13:43 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-Id: <1270304546.13024.1368127647@webmail.messagingengine.com>
+From: "Clemens Ladisch" <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 3/4] firewire: ohci: enable 1394a enhancements
 References: <4BB4B0BF.7070806@ladisch.de> <4BB5D3A4.7060409@s5r6.in-berlin.de>
-	<1270304546.13024.1368127647@webmail.messagingengine.com>
-In-Reply-To: <1270304546.13024.1368127647@webmail.messagingengine.com>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: [PATCH 3/4] firewire: ohci: enable 1394a enhancements
+In-Reply-To: <4BB5D3A4.7060409@s5r6.in-berlin.de>
+Date: Sat, 03 Apr 2010 16:22:26 +0200
+Content-Type: text/plain; charset="us-ascii"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote:
-> Stefan Richter wrote:
->> it is somewhat reassuring that the spec is
->> consistent in this regard in OHCI 1.0, 1.1, and a 1.2 draft.
+Stefan Richter wrote:
+> Clemens Ladisch wrote:
+> > The OHCI spec says that, if the programPhyEnable bit is set, the driver
+> > is responsible for configuring the IEEE1394a enhancements within the PHY
+> > and the link consistently.  So do this.
 > 
-> Are the 1.0/1.2 specs available anywhere?
+> OK --- I see that this is not just about some options, but we actually
+> missed a corner case where the driver actually must do this, according
+> to the spec.  Also, it is somewhat reassuring that the spec is
+> consistent in this regard in OHCI 1.0, 1.1, and a 1.2 draft.
 
-Not to my knowledge.  I found them somewhere on the web years ago but
-they since vanished from those places.  Alas I haven't noted URLs back
-then that could be looked up at archive.org now.  Nor do I know how far
-the 1.2 draft effort went after the version that I found.
+Are the 1.0/1.2 specs available anywhere?
 
->> I guess we should just do it the OHCI way unless we see anything go
->> wrong on a TI chip as we proceed to test this or after it was released.
+> > +	if (enable_1394a)
+> > +		offset = OHCI1394_HCControlSet;
+> > +	else
+> > +		offset = OHCI1394_HCControlClear;
+> > +	reg_write(ohci, offset, OHCI1394_HCControl_aPhyEnhanceEnable);
+> > +
+> > +	/* Clean up: configuration has been taken care of. */
+> > +	reg_write(ohci, OHCI1394_HCControlClear,
+> > +		  OHCI1394_HCControl_programPhyEnable);
 > 
-> My XIO2200A seems to work fine.  But is there any way to confirm from
-> the controller's behaviour that 1394a is enabled?
+> Now the potentially bad news:  Whereas these two reg_write()s are
+> correct according to OHCI, which among else says "Generic software
+> can only modify [aPhyEnhanceEnable] when the programPhyEnable bit is 1
+> and the linkEnable bit is 0".  Several Texas Instruments manuals say
+> instead:  "When bits 23 (programPhyEnable) and 17 (linkEnable) are 1,
+> the OHCI driver can set [aPhyEnhanceEnable] to 1 to use all IEEE
+> 1394a-2000 enhancements".
 
-As this concerns the physical layer only, the only way might be
-asynchronous I/O throughput measurements with tests that make effects of
-ack accelerated arbitration and multi-speed concatenation as pronounced
-as possible --- however one might accomplish this. :-)
--- 
-Stefan Richter
--=====-==-=- -=-- ---==
-http://arcgraph.de/sr/
+This might be interpreted as meaning that aPhyEnhanceEnable won't have
+an effect until linkEnable is set, i.e., this describes the actual
+implementation and is not just copied out of the spec.
+
+> I guess we should just do it the OHCI way unless we see anything go
+> wrong on a TI chip as we proceed to test this or after it was released.
+
+My XIO2200A seems to work fine.  But is there any way to confirm from
+the controller's behaviour that 1394a is enabled?
+
+> > +	err = ohci_configure_1394a_enhancements(ohci);
+> > +	if (err < 0)
+> > +		return err;
+> 
+> Does a failure in ohci_configure_1394a_enhancements() really warrant to
+> fail pci_probe (or, less likely, pci_resume)?  This routine seems more
+> like something which we should just log a failure warning for and
+> attempt to proceed.
+
+An error indicates that some PHY access did not work, i.e., that the
+link/PHY connection is broken somehow.  But we could just as well wait
+for the following attempt to set LINK_ACTIVE to fail too. :)
+
+
+Regards,
+Clemens
 
 
 
