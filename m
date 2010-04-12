@@ -1,50 +1,34 @@
-Message-ID: <4BC2DA7B.20607@ladisch.de>
-Date: Mon, 12 Apr 2010 10:31:55 +0200
+Message-ID: <4BC2C23A.9060506@ladisch.de>
+Date: Mon, 12 Apr 2010 08:48:26 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 4/4] firewire: ohci: fix up configuration of TI chips
-References: <4BB4B12F.80600@ladisch.de> <4BC064A5.7080009@s5r6.in-berlin.de>
-In-Reply-To: <4BC064A5.7080009@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 7bit
+Subject: Re: [PATCH] firewire: cdev: change license of exported header files
+	to MIT license
+References: <20100405192651.GA20312@redhat.com>
+	<x2ma7f4d8771004052207m50ca8695ud34432ebbc84bcab@mail.gmail.com>
+	<z2g59ad55d31004081307w2211434as3a3889a256f3ce4@mail.gmail.com>
+	<tkrat.447a38c0ad4dc6d9@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.447a38c0ad4dc6d9@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net
+Cc: Kristian Hoegsberg <krh@bitplanet.net>, David Moore <david.moore@gmail.com>, linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, linux-kernel@vger.kernel.org
 
 Stefan Richter wrote:
-> Clemens Ladisch wrote:
-> > +	/* TI OHCI-Lynx and compatible: set recommended configuration bits. */
-> > +	if (dev->vendor == PCI_VENDOR_ID_TI) {
-> > +		pci_read_config_dword(dev, PCI_CFG_TI_LinkEnh, &link_enh);
-> > +
-> > +		/* adjust latency of ATx FIFO: use 1.7 KB threshold */
-> > +		link_enh &= ~TI_LinkEnh_atx_thresh_mask;
-> > +		link_enh |= TI_LinkEnh_atx_thresh_1_7K;
-> [...]
-> 
-> 1.  I hope TSB12LV22 ignores if we set any reserved bits of the link
-> enhancements register to 1.
+> Among else, this allows projects like libdc1394 to carry copies of the
+> ABI related header files without them or distributors having to worry
+> about effects on the project's overall license terms.  Switch to MIT
+> license as suggested by Kristian.  Also update the year in the
+> copyright statement according to source history.
+>=20
+> Cc: Kristian H=C3=B8gsberg <krh@bitplanet.net>
+> Cc: Jay Fenlason <fenlason@redhat.com>
+> Cc: Clemens Ladisch <clemens@ladisch.de>
 
-Any reserved bits that can (but must not) be set are documented.
+Acked-by: Clemens Ladisch <clemens@ladisch.de>
 
-> 2.  I wonder why the sentence "For most applications the 1.7K-byte
-> threshold is optimal." was removed from the TSB82AA2 manual but is there
-> again in the XIO2213A manual.  Maybe store-and-forward is a better
-> choice in case of S800 transmission and a single-PCI bus mainboard with
-> which PCI contention is high.
-
-Or the writer noticed that the default changed from 1.7 KB to 4 KB and
-did not know why.  (This default is actually configured by the EEPROM
-and so depends on what the card manufacturer smoked on that day.)
-
-> I could attempt to test [...]
-> Of course I'm too lazy for this and will simply commit your patch.
-
-:)
-
-
-Regards,
-Clemens
+> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
 
 
