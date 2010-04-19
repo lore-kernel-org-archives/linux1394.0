@@ -1,10 +1,12 @@
-Date: Mon, 19 Apr 2010 20:09:48 +0200 (CEST)
+Date: Mon, 19 Apr 2010 20:08:10 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: core: make transaction label allocation more
-	robust
-In-Reply-To: <4BCC76CA.3070007@ladisch.de>
-Message-ID: <tkrat.1fd4f5c3002ae8b8@s5r6.in-berlin.de>
-References: <4BCC76CA.3070007@ladisch.de>
+Subject: Re: [PATCH 4/4] firewire: ohci: wait for local CSR lock access to
+	finish
+In-Reply-To: <4BC2DB60.4050900@ladisch.de>
+Message-ID: <tkrat.5a60ab98c43943d2@s5r6.in-berlin.de>
+References: <4BB4B12F.80600@ladisch.de> <4BC064A5.7080009@s5r6.in-berlin.de>
+	<tkrat.737a212fca8195c5@s5r6.in-berlin.de>
+	<4BC2DA80.8050406@ladisch.de> <4BC2DB60.4050900@ladisch.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -13,18 +15,15 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-On 19 Apr, Clemens Ladisch wrote:
-> If one request is so long-lived that it does not get a response before
-> the following 63 requests, its bit in tlabel_mask is still set when the
-> next request tries to allocate a transaction label for that number.  In
-> this state, while the first request is not completed or timed out, no
-> new requests can be submitted.
-> 
-> To fix this, skip over any label still in use, and do not error out
-> unless we have entirely run out of labels.
+Committed to linux1394-2.6.git#fixes:
 
-I guessed that nobody is going to object and committed it to
-linux1394-2.6.git#master.  Thanks,
+Clemens Ladisch (4):
+      firewire: core: fix retries calculation in iso manage_channel()
+      firewire: core: fw_iso_resource_manage: return -EBUSY when out of resources
+      firewire: ohci: prevent aliasing of locally handled register addresses
+      firewire: ohci: wait for local CSR lock access to finish
+
+Thanks.
 -- 
 Stefan Richter
 -=====-==-=- -=-- =--==
