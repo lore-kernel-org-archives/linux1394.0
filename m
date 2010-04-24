@@ -1,61 +1,60 @@
-Message-ID: <4BD2F237.8060004@s5r6.in-berlin.de>
-Date: Sat, 24 Apr 2010 15:29:27 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
 Subject: Re: [PATCH] Fixed tlabel exhaustion problem
-References: <1272065245-10192-1-git-send-email-phurley@charter.net>	
+From: Peter Hurley <phurley@charter.net>
+In-Reply-To: <4BD24127.7010106@s5r6.in-berlin.de>
+References: <1272065245-10192-1-git-send-email-phurley@charter.net>
 	<4BD24127.7010106@s5r6.in-berlin.de>
-	<1272111699.3190.2504.camel@thor>
-In-Reply-To: <1272111699.3190.2504.camel@thor>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sat, 24 Apr 2010 08:21:39 -0400
+Message-ID: <1272111699.3190.2504.camel@thor>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Hurley <phurley@charter.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Peter Hurley wrote:
-> On Sat, 2010-04-24 at 02:53 +0200, Stefan Richter wrote:
->> Peter Hurley wrote:
->>> fw_core_handle_response() was not properly clearing tlabel_mask. This
->>> was resulting in premature tlabel exhaustion.
+On Sat, 2010-04-24 at 02:53 +0200, Stefan Richter wrote:
+> Peter Hurley wrote:
+> > fw_core_handle_response() was not properly clearing tlabel_mask. This
+> > was resulting in premature tlabel exhaustion.
+> 
+> When I commit this, may I add "Signed-off-by: Peter Hurley
+> <phurley@charter.net>" in line with
+> http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=blob;f=Documentation/SubmittingPatches;h=72651f788f4e3536149ef5e7ddfbed96a8f14d2f#l286
+> ?
 
-Committed to linux1394-2.6.git.
+Of course. I'll make sure to include that in the future.
 
->> AFAIU, we still need to fix the fw_send_request() mod_timer() induced
->> DoS bug though.
-[...]
-> my initial thoughts here
-> are that locked updates to tlabel_mask in conjunction with resetting the
-> timer *only* in fw_flush_transactions() may be the solution. There are
-> definitely some hurdles to go this way though.
+> Good find.
 
-I definitely want to work on this; I didn't start coding yet though (so
-much to do, so little time) because it didn't look to me like a serious
-problem in practice until your post.  However, since I'm chronically
-short of time, I'm always glad if somebody else gets things done.
+Thanks.
 
-> On a side note, I'm also wondering if there's a way to early-out ioctl
-> requests that don't match generations? The client can be out-of-sync for
-> quite some time and the whole while sending requests that go all the way
-> up to at_context_queue_packet() - including allocating AT descriptors.
+> AFAIU, we still need to fix the fw_send_request() mod_timer() induced
+> DoS bug though.
 
-The real, correct generation check can ultimately only be done deep down
-in the OHCI driver with hardware assistance.  However, it could be
-useful to put a preliminary check up front.  (Perhaps only in
-core-cdev.c for userspace drivers because this is less likely to happen
-in kernelspace drivers.)  If client_specified_generation !=
-card's_last_known_current_generation, then it is for all practical
-purposes also true with the real bus generation.
+Yes. Unfortunately, this is trickier than at first appears. The problem
+with just moving it (as the comment indicates) is that it races with
+fw_flush_transactions() - ie, it would be bad if the timer expired just
+after fw_send_request() successfully allocates a tlabel.
 
-Still, if you want to add such a check, it should be understood (and
-marked as such in the source) as a mere heuristic one that is only there
-to optimize away some potentially costly operations for the border case
-that the client initiates a series of transactions for a stale bus
-generation.
--- 
-Stefan Richter
--=====-==-=- -=-- ==---
-http://arcgraph.de/sr/
+My initial thought here is that maybe protecting the transaction_list
+and tlabel manipulation with critical sections isn't the right way. I
+need to spend some time thinking about this but my initial thoughts here
+are that locked updates to tlabel_mask in conjunction with resetting the
+timer *only* in fw_flush_transactions() may be the solution. There are
+definitely some hurdles to go this way though.
+
+On a side note, I'm also wondering if there's a way to early-out ioctl
+requests that don't match generations? The client can be out-of-sync for
+quite some time and the whole while sending requests that go all the way
+up to at_context_queue_packet() - including allocating AT descriptors.
+
+I'll let you know when I've made some progress on the timer problem.
+
+Regards,
+
+Peter
+
+
 
 
 
