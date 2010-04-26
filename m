@@ -1,42 +1,73 @@
-From: Arnold Krille <arnold@arnoldarts.de>
-Subject: Re: [PATCH 2/2] firewire: ohci: add MSI support
-Date: Mon, 26 Apr 2010 20:02:52 +0200
-References: <4BD5667B.1030900@ladisch.de>
-In-Reply-To: <4BD5667B.1030900@ladisch.de>
+Message-ID: <4BD5B7A4.1040209@ladisch.de>
+Date: Mon, 26 Apr 2010 17:56:20 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart1358825.0jRbJKLkg5";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Subject: Re: [PATCH 2/2] firewire: ohci: add MSI support
+References: <4BD5667B.1030900@ladisch.de> <4BD5A6C0.3030704@s5r6.in-berlin.de>
+In-Reply-To: <4BD5A6C0.3030704@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
-Message-Id: <201004262002.59587.arnold@arnoldarts.de>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---nextPart1358825.0jRbJKLkg5
-Content-Type: Text/Plain;
-  charset="iso-8859-1"
-Content-Transfer-Encoding: 7bit
+Stefan Richter wrote:
+> Clemens Ladisch wrote:
+> > This patch adds support for message-signaled interrupts.
+> > 
+> > Any native PCI-Express OHCI controller should support MSI, but most are
+> > just PCI cores behind a PCI-E/PCI bridge.  The only chips that are known
+> > to claim to support MSI are the Lucent/Agere/LSI FW643 and the VIA
+> > VT6315, none of which I have been able to test.
+> 
+> I got a FW643 card a few days ago and can test that one.  Also, I have a
+> JMicron JMB381 native PCIe 1394a controller.  The latter is a less ideal
+> test specimen since it is buggy already without MSI (soon stops to
+> operate if one dares to mix isochronous and asynchronous I/O; sometimes
+> also if there is a bus reset at an inconvenient time).
 
-On Monday 26 April 2010 12:10:03 Clemens Ladisch wrote:
-> Due to the high level of trust I have in the competence of these and any
-> future chip makers, I thought it a good idea to add a disable-MSI quirk.
+Problematic MSI implementations usually deliver no interrupt or forget
+to disable the INTx interrupt (so that the interrupt never gets
+deasserted); these bugs should be visible immediately.
 
-LOL (excuse this aol-ism)
+> From lspci:
+> 
+> 04:00.0 FireWire (IEEE 1394): Agere Systems FW643 PCI Express1394b Controller (PHY/Link) (rev 07) (prog-if 10 [OHCI])
+>         Capabilities: [4c] MSI: Enable- Count=1/1 Maskable- 64bit+
+> 
+> 0a:00.0 FireWire (IEEE 1394): JMicron Technology Corp. IEEE 1394 Host Controller (prog-if 10 [OHCI])
+>         Capabilities: [94] MSI: Enable- Count=1/1 Maskable- 64bit-
+> 
+> Does "MSI 00", "MSI: Enable-" mean they do or don't support MSI?  Asks a
+> PCIe newbie.
 
-Arnold
+The "MSI: Enable-" means that it's supported but not enabled at the
+moment.
 
---nextPart1358825.0jRbJKLkg5
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
+> OK, an online encyclopedia informs me that MSI or MSI-X is required by PCIe.
 
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.9 (GNU/Linux)
+That requirement doesn't help us if there is an old PCI chip behind a
+PCIe/PCI bridge (even if only virtually inside one chip, such as the TI
+XIO2xxx).
 
-iEYEABECAAYFAkvV1U0ACgkQuYLL1cDjHx0SWgCggPQD3llZnu0E8w7kN6pxsOR0
-OSkAn0F/66eq4iiiru1BOM5ZIuhbubOx
-=xhM2
------END PGP SIGNATURE-----
+> The FW643 (actually two of them) sits behind a PCIe switch:
+> 
+> 03:04.0 PCI bridge: PLX Technology, Inc. PEX 8505 5-lane, 5-port PCI Express Switch (rev aa) (prog-if 00 [Normal decode])
+>         Capabilities: [48] MSI: Enable+ Count=1/2 Maskable+ 64bit+
+> 
+> I hope this switch does not make things any more interesting.
 
---nextPart1358825.0jRbJKLkg5--
+Interrupt messages should be passed through like just any other messages
+(such as memory or I/O reads or writes), so it shouldn't be able to
+introduce MSI-related problems.
+
+(The PEX8505's MSI registers are for interrupts that come from the
+switch itself, probably for power management or error reporting; have
+a look into /proc/interrupts.)
+
+
+Regards,
+Clemens
 
 
 
