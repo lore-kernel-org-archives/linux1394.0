@@ -1,24 +1,26 @@
-Date: Tue, 11 May 2010 11:49:24 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-Subject: A minor bug
-Message-ID: <20100511154924.GA11700@redhat.com>
-Mime-Version: 1.0
+From: Roland Dreier <rdreier@cisco.com>
+Subject: Re: [PATCH 2/2] firewire: ohci: add MSI support
+References: <4BD5667B.1030900@ladisch.de> <4BD5A6C0.3030704@s5r6.in-berlin.de>
+Date: Wed, 28 Apr 2010 22:47:22 -0700
+In-Reply-To: <4BD5A6C0.3030704@s5r6.in-berlin.de> (Stefan Richter's message of
+	"Mon, 26 Apr 2010 16:44:16 +0200")
+Message-ID: <adahbmuzu6t.fsf@roland-alpha.cisco.com>
+MIME-Version: 1.0
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-When an application adds or removes a config rom descriptor block with
-FW_CDEV_IOC_{ADD,REMOVE}_DESCRIPTOR, no bus reset event is generated,
-either for that application, or for other applications that have
-opened the local node device file.
+ > Does "MSI 00", "MSI: Enable-" mean they do or don't support MSI?  Asks a
+ > PCIe newbie.
 
-I glanced at the code fro 2.6.34-rc7 (as seen on Fedora Rawhide), but
-the fix isn't obvious, and the bus reset code is subtle.  I'll keep
-poking at it.
-
-			-- JF
+Yes, the fact that you see an MSI capability structure at all in the
+lspci output says that the device supports MSI.  The "Enable-" means
+that that MSI has not been enabled.
+-- 
+Roland Dreier <rolandd@cisco.com> || For corporate legal information go to:
+http://www.cisco.com/web/about/doing_business/legal/cri/index.html
 
 
 
