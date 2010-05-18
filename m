@@ -1,126 +1,77 @@
-Message-ID: <4BF38510.6020005@ladisch.de>
-Date: Wed, 19 May 2010 08:28:32 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4BF3134E.9000309@s5r6.in-berlin.de>
+Date: Wed, 19 May 2010 00:23:10 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] two bugs, one patch
-References: <20100518145732.GA18788@redhat.com>
-In-Reply-To: <20100518145732.GA18788@redhat.com>
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: [PATCH] firewire: ohci: wait for PHY register accesses to complete
+References: <tkrat.04471e923fc70368@s5r6.in-berlin.de>
+	<4BC57014.10309@ladisch.de> <4BC57646.1070000@ladisch.de>
+	<tkrat.c092905826e2cb4c@s5r6.in-berlin.de>
+	<4BC6CE3C.5070207@ladisch.de>
+In-Reply-To: <4BC6CE3C.5070207@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Jay Fenlason <fenlason@redhat.com>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Jay Fenlason wrote:
-> 2: The incoming size of a LOCK_COMPARE_SWAP is 8 bytes, but the reply
-> length is four bytes.  There was no way for -cdev to tell -transaction
-> that the length on reply is different from the request length.
+On Apr 15, Clemens Ladisch wrote:
+> Stefan Richter wrote:
+>> On 14 Apr, Clemens Ladisch wrote:
+>>>> Stefan Richter wrote:
+>>>>> Like in the older ohci1394 driver, a timeout of 100 milliseconds is
+>>>>> chosen.
+>>>>> ...
+>>>>> +	for (i = 0; i < 10; i++) {
+>>>>> +		val = reg_read(ohci, OHCI1394_PhyControl);
+>>>>> +		if (val & OHCI1394_PhyControl_ReadDone)
+>>>>> +			return OHCI1394_PhyControl_ReadData(val);
+>>>>> +
+>>>>> +		msleep(1);
+>>>>>  	}
+>>>> For very small values of "100".
+...
+>> It's mindless cut'n'paste from a throwaway patch of
+>> mine from January when I fought with ALi M5271.
 
-And it should not be necessary to tell it, because the reply length is
-fixed by the specification; -transaction should just compute the length
-itself.
+I'll even this out, one way or another, but apparently not before the
+imminent post-2.6.34 mainline merge anymore.
 
-> This has been lightly tested by me using my fwhack swiss-army-knife.
+...
+>>> As for the PHY write, it should be possible to post the new value to
+>>> the PHY fast enough so that it should not be necessary to sleep in most
+>>> cases.
+>>>
+>>> I'm going to do some measurements ...
+> 
+> Test program attached; IOMEM_ADDR must be set.
+> 
+> It turns out busy-waiting wasn't that bad an idea, at least when the
+> PHY is idle.
+...
+> On the VIA controller, I wouldn't want to begin sleeping just because
+> the first poll failed, a second one would probably succeed.
+> 
+> Something like this:
+> 
+> 	for (i = 0; i < 100; i++) {
+> 		val = reg_read(ohci, OHCI1394_PhyControl);
+> 		if (...)
+> 			return ...;
+> 
+> 		/*
+> 		 * Try a few times without waiting.  Sleeping is necessary
+> 		 * only when the link/PHY interface is busy.
+> 		 */
+> 		if (i >= 3)
+> 			msleep(1);
+> 	}
 
-This patch is untested.  BTW, is that f-whack available anywhere?
-
-
---8<---------------------------------------------------------------->8--
-firewire: check cdev response length
-
-Add a check that the data length in the SEND_RESPONSE ioctl is correct.
-Incidentally, this also fixes the previously wrong response length of
-software-handled lock requests.
-
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/core-cdev.c        |    9 ++++--
- drivers/firewire/core-transaction.c |   38 +++++++++++++++++++++++++++-
- drivers/firewire/core.h             |    1
- 3 files changed, 44 insertions(+), 4 deletions(-)
-
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -218,6 +218,7 @@ static inline bool is_next_generation(in
- 
- void fw_core_handle_request(struct fw_card *card, struct fw_packet *request);
- void fw_core_handle_response(struct fw_card *card, struct fw_packet *packet);
-+int fw_get_response_length(struct fw_request *request);
- void fw_fill_response(struct fw_packet *response, u32 *request_header,
- 		      int rcode, void *payload, size_t length);
- void fw_send_phy_config(struct fw_card *card,
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -769,9 +769,12 @@ static int ioctl_send_response(struct cl
- 	if (is_fcp_request(r->request))
- 		goto out;
- 
--	if (a->length < r->length)
--		r->length = a->length;
--	if (copy_from_user(r->data, u64_to_uptr(a->data), r->length)) {
-+	if (a->length != fw_get_response_length(r->request)) {
-+		ret = -EINVAL;
-+		kfree(r->request);
-+		goto out;
-+	}
-+	if (copy_from_user(r->data, u64_to_uptr(a->data), a->length)) {
- 		ret = -EFAULT;
- 		kfree(r->request);
- 		goto out;
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -580,6 +580,41 @@ static void free_response_callback(struc
- 	kfree(request);
- }
- 
-+int fw_get_response_length(struct fw_request *r)
-+{
-+	int tcode, ext_tcode, data_length;
-+
-+	tcode = HEADER_GET_TCODE(r->request_header[0]);
-+
-+	switch (tcode) {
-+	case TCODE_WRITE_QUADLET_REQUEST:
-+	case TCODE_WRITE_BLOCK_REQUEST:
-+		return 0;
-+
-+	case TCODE_READ_QUADLET_REQUEST:
-+		return 4;
-+
-+	case TCODE_READ_BLOCK_REQUEST:
-+		data_length = HEADER_GET_DATA_LENGTH(r->request_header[3]);
-+		return data_length;
-+
-+	case TCODE_LOCK_REQUEST:
-+		ext_tcode = HEADER_GET_EXTENDED_TCODE(r->request_header[3]);
-+		data_length = HEADER_GET_DATA_LENGTH(r->request_header[3]);
-+		switch (ext_tcode) {
-+		case EXTCODE_FETCH_ADD:
-+		case EXTCODE_LITTLE_ADD:
-+			return data_length;
-+		default:
-+			return data_length / 2;
-+		}
-+
-+	default:
-+		WARN(1, KERN_ERR "wrong tcode %d", tcode);
-+		return 0;
-+	}
-+}
-+
- void fw_fill_response(struct fw_packet *response, u32 *request_header,
- 		      int rcode, void *payload, size_t length)
- {
-@@ -713,7 +748,8 @@ void fw_send_response(struct fw_card *ca
- 
- 	if (rcode == RCODE_COMPLETE)
- 		fw_fill_response(&request->response, request->request_header,
--				 rcode, request->data, request->length);
-+				 rcode, request->data,
-+				 fw_get_response_length(request));
- 	else
- 		fw_fill_response(&request->response, request->request_header,
- 				 rcode, NULL, 0);
+A micro-optimization, but why not, I guess.  I'll check my set of
+controllers when I get back to Linux things.
+-- 
+Stefan Richter
+-=====-==-=- -=-= =--==
+http://arcgraph.de/sr/
 
 
 
