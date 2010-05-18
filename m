@@ -1,77 +1,91 @@
-Message-ID: <4BF3134E.9000309@s5r6.in-berlin.de>
-Date: Wed, 19 May 2010 00:23:10 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH] firewire: ohci: wait for PHY register accesses to complete
-References: <tkrat.04471e923fc70368@s5r6.in-berlin.de>
-	<4BC57014.10309@ladisch.de> <4BC57646.1070000@ladisch.de>
-	<tkrat.c092905826e2cb4c@s5r6.in-berlin.de>
-	<4BC6CE3C.5070207@ladisch.de>
-In-Reply-To: <4BC6CE3C.5070207@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Tue, 18 May 2010 14:02:45 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: A third bug for the day
+Message-ID: <20100518180245.GB18788@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-On Apr 15, Clemens Ladisch wrote:
-> Stefan Richter wrote:
->> On 14 Apr, Clemens Ladisch wrote:
->>>> Stefan Richter wrote:
->>>>> Like in the older ohci1394 driver, a timeout of 100 milliseconds is
->>>>> chosen.
->>>>> ...
->>>>> +	for (i = 0; i < 10; i++) {
->>>>> +		val = reg_read(ohci, OHCI1394_PhyControl);
->>>>> +		if (val & OHCI1394_PhyControl_ReadDone)
->>>>> +			return OHCI1394_PhyControl_ReadData(val);
->>>>> +
->>>>> +		msleep(1);
->>>>>  	}
->>>> For very small values of "100".
-...
->> It's mindless cut'n'paste from a throwaway patch of
->> mine from January when I fought with ALi M5271.
+My box has two firewire cards in it: card0 and card1.
+My application opens /dev/fw0 (card 0) and allocates an address space.
+The core makes the address space available on both cards.
+Along comes the remote device, which sends a READ_QUADLET_REQUEST to
+card1.  The request gets passed up to my application, which calls
+ioctl_send_response().
 
-I'll even this out, one way or another, but apparently not before the
-imminent post-2.6.34 mainline merge anymore.
+ioctl_send_response() then calls fw_send_response() with card0,
+because that's the card it's bound to.
+Card0's driver drops the response, because it isn't part of
+a transaction that it has outstanding.
 
-...
->>> As for the PHY write, it should be possible to post the new value to
->>> the PHY fast enough so that it should not be necessary to sleep in most
->>> cases.
->>>
->>> I'm going to do some measurements ...
-> 
-> Test program attached; IOMEM_ADDR must be set.
-> 
-> It turns out busy-waiting wasn't that bad an idea, at least when the
-> PHY is idle.
-...
-> On the VIA controller, I wouldn't want to begin sleeping just because
-> the first poll failed, a second one would probably succeed.
-> 
-> Something like this:
-> 
-> 	for (i = 0; i < 100; i++) {
-> 		val = reg_read(ohci, OHCI1394_PhyControl);
-> 		if (...)
-> 			return ...;
-> 
-> 		/*
-> 		 * Try a few times without waiting.  Sleeping is necessary
-> 		 * only when the link/PHY interface is busy.
-> 		 */
-> 		if (i >= 3)
-> 			msleep(1);
-> 	}
+So in core-cdev: handle_request(), we need to stash the
+card of the inbound request in the struct inbound_transaction_resource and
+use that card to send the response to.
 
-A micro-optimization, but why not, I guess.  I'll check my set of
-controllers when I get back to Linux things.
--- 
-Stefan Richter
--=====-==-=- -=-= =--==
-http://arcgraph.de/sr/
+The hard part will be refcounting the card correctly
+so it can't get deallocated while we hold a pointer to it.
+
+Here's a trivial patch, which does not do the card refcounting, but at
+least demonstrates what the problem is.
+
+Note that we can't depend on the fact that the core-cdev:client
+structure holds a card open, because in this case the card it holds
+open is not the card the request came in on.
+
+..and there's no way for the core to tell cdev "this card is gone,
+kill any inbound transactions on it", while cdev holds the transaction
+open until userspace isues a SEND_RESPONSE ioctl, which may be a very,
+very long time.  But when it does, it calls fw_send_response(), which
+will dereference the card...
+
+So how unhappy are we about userspace potentially holding a fw_card
+open forever?
+
+
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+
+ core-cdev.c |    6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+--- linux-2.6.34.old/drivers/firewire/core-cdev.c	2010-05-18 10:16:46.000000000 -0400
++++ linux-2.6.34/drivers/firewire/core-cdev.c	2010-05-18 13:54:18.000000000 -0400
+@@ -107,6 +107,7 @@ struct outbound_transaction_resource {
+ 
+ struct inbound_transaction_resource {
+ 	struct client_resource resource;
++	struct fw_card *card;
+ 	struct fw_request *request;
+ 	void *data;
+ 	size_t length;
+@@ -626,7 +627,7 @@ static void release_request(struct clien
+ 	if (is_fcp_request(r->request))
+ 		kfree(r->data);
+ 	else
+-		fw_send_response(client->device->card, r->request,
++		fw_send_response(r->card, r->request,
+ 				 RCODE_CONFLICT_ERROR);
+ 	kfree(r);
+ }
+@@ -648,6 +649,7 @@ static void handle_request(struct fw_car
+ 	if (r == NULL || e == NULL)
+ 		goto failed;
+ 
++	r->card    = card;
+ 	r->request = request;
+ 	r->data    = payload;
+ 	r->length  = length;
+@@ -764,7 +766,7 @@ static int ioctl_send_response(struct cl
+ 		kfree(r->request);
+ 		goto out;
+ 	}
+-	fw_send_response(client->device->card, r->request, a->rcode);
++	fw_send_response(r->card, r->request, a->rcode);
+  out:
+ 	kfree(r);
+ 
 
 
 
