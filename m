@@ -1,34 +1,34 @@
-Date: Fri, 21 May 2010 17:16:21 -0400
-From: Jarod Wilson <jarod@redhat.com>
-Subject: Re: Removal schedule of the ieee1394 kernel drivers
-Message-ID: <20100521211621.GP22862@redhat.com>
-References: <20051229210749.29373.10214.malonedeb@gangotri.ubuntu.com>
-	<20100519215152.32316.79617.malone@wampee.canonical.com>
-	<4BF5AC65.8040505@s5r6.in-berlin.de>
+Message-ID: <4BF6D7D0.70104@s5r6.in-berlin.de>
+Date: Fri, 21 May 2010 20:58:24 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <4BF5AC65.8040505@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: Removal schedule of the ieee1394 kernel drivers
+References: <20051229210749.29373.10214.malonedeb@gangotri.ubuntu.com>	<4BF5AC65.8040505@s5r6.in-berlin.de>	<4BF5ACEE.3040900@s5r6.in-berlin.de>
+	<201005211930.28668.arnold@arnoldarts.de>
+In-Reply-To: <201005211930.28668.arnold@arnoldarts.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: Arnold Krille <arnold@arnoldarts.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Thu, May 20, 2010 at 11:40:53PM +0200, Stefan Richter wrote:
-> 
-> How about we schedule the ieee1394 kernel stack for removal in 2.6.36?
-> This is going to be released in about 5...6 months (in about 2.5...3
-> months if you count 2.6.36-rc1).
-> 
-> Is there any big TODO that should be resolved before removal of the old
-> stack?  I don't think so.
+Arnold Krille wrote:
+> I would like to verify that using multiple audio-devices at the same time 
+> works.
 
-Don't think so either. Terminate with extreme prejudice. :)
+I expect it to.  I did test multiple FCP controllers (that was broken
+before 2.6.33-rc3) and iso receivers (that always worked and is heavily
+used by industrial video folks); what I did not test yet myself is
+multiple iso transmitters.
 
+> And that performance of ffado on juju is not worse then the old stack (with my 
+> current 2.6.32-22 its worse).
+
+Regarding CPU usage or regarding reliability?
 -- 
-Jarod Wilson
-jarod@redhat.com
-
+Stefan Richter
+-=====-==-=- -=-= =-=-=
+http://arcgraph.de/sr/
 
 
 
