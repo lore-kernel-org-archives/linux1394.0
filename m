@@ -1,36 +1,64 @@
-Message-ID: <4BF82A6E.4070302@s5r6.in-berlin.de>
-Date: Sat, 22 May 2010 21:03:10 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: Removal schedule of the ieee1394 kernel drivers
-References: <mailman.436008.1274463044.5237.linux1394-devel@lists.sourceforge.net>	<201005221152.o4MBqLFO011927@mercury.physics.adelaide.edu.au>
-	<20100522180144.1202.qmail@stuge.se>
-In-Reply-To: <20100522180144.1202.qmail@stuge.se>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: Re: DMAR:[fault reason 02] Present bit in context entry is clear
+	(firewire-ohci)
+From: David Woodhouse <dwmw2@infradead.org>
+In-Reply-To: <20100522121212.GQ10452@parisc-linux.org>
+References: <4BF7B147.9020502@s5r6.in-berlin.de>
+	<20100522121212.GQ10452@parisc-linux.org>
+Date: Sat, 22 May 2010 19:40:43 +0100
+Message-ID: <1274553643.11551.17300.camel@macbook.infradead.org>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Matthew Wilcox <matthew@wil.cx>, jbarnes@virtuousgeek.org
+Cc: linux-pci@vger.kernel.org, Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Peter Stuge wrote:
-> Jonathan Woithe wrote:
->>   Is ffado running with the new firewire stack?
->>
->>   The answer is kind of yes. ... The other answer is still no.
-> ..
->> For what it's work I'm still developing ffado under the old stack.
+On Sat, 2010-05-22 at 06:12 -0600, Matthew Wilcox wrote:
+> On Sat, May 22, 2010 at 12:26:15PM +0200, Stefan Richter wrote:
+> > Hi,
+> > 
+> > I came across a report of the subject message.  What does it mean; what
+> > type of bug should be look for?
+> > 
+> > https://bugzilla.redhat.com/show_bug.cgi?id=587178
+> > >>>
+> > firewire_ohci 0000:04:00.4: PCI INT C -> GSI 16 (level, low) -> IRQ 16
+> > firewire_ohci 0000:04:00.4: setting latency timer to 64
+> > firewire_ohci: Added fw-ohci device 0000:04:00.4, OHCI version 1.0
+> > DRHD: handling fault status reg 2
+> > DMAR:[DMA Read] Request device [04:00.0] fault addr fffff000
+> > DMAR:[fault reason 02] Present bit in context entry is clear
+> > DMAR:[DMA Read] Request device [04:00.0] fault addr fffff000
+> > DMAR:[fault reason 02] Present bit in context entry is clear
+> > DMAR:[DMA Read] Request device [04:00.0] fault addr fffff000
+> > DMAR:[fault reason 02] Present bit in context entry is clear
+> > <<<
+> > 
+> > The log sounds as if this happens during from-device DMA of 04:00.4 into
+> > a consistent buffer, yet the fault is logged for device 04:00.0.  The
+> > log is from a Dell M4500.  The devices are, according to a web search,
+> > 04:00.0 CardBus bridge [0607]: Ricoh Co Ltd Device [1180:e476] (rev 02)
+> > 04:00.4 FireWire (IEEE 1394) [0c00]: Ricoh Co Ltd Device [1180:e832]
+> > (rev 03) (prog-if 10)
 > 
-> Are you surprised that ffado is not working as well as could be with
-> the new stack? :) If you spend time on the legacy code path then the
-> new code path will naturally stay behind more than neccessary.
+> I would guess that the DMAR can't distinguish between the different
+> devices behind the Cardbus bridge.  Adding Dave Woodhouse.
 
-Well, some of the FFADO developers/ packagers/ advanced users do test or
- even permanently use FFADO on the new stack (for now via libraw1394's
-old-style ABI emulation of course), not everyone of the FFADO developers
-has to.  :-)
+Yeah, the DMAR looks at the source-id in the PCIe transactions, and it
+sounds like those are all 04:00.0. But we've probably set up the DMAR to
+allow the transactions from 04:00.4, and then it naturally faults when a
+"different" device actually ends up doing the transaction.
+
+If you make the pci_find_upstream_pcie_bridge() function do the
+appropriate thing for this device, does it then work as expected?
+
+Whether that's a _sane_ thing to do or not is possibly more of a Jesse
+question...
+
 -- 
-Stefan Richter
--=====-==-=- -=-= =-==-
-http://arcgraph.de/sr/
+David Woodhouse                            Open Source Technology Centre
+David.Woodhouse@intel.com                              Intel Corporation
+
 
 
 
