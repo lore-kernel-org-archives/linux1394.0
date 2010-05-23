@@ -1,34 +1,48 @@
-Message-ID: <4BF91A95.5090109@s5r6.in-berlin.de>
-Date: Sun, 23 May 2010 14:07:49 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <201005231207.o4NC7hc2023453@mercury.physics.adelaide.edu.au>
 Subject: Re: Removal schedule of the ieee1394 kernel drivers
-References: <201005221152.o4MBqLFO011927@mercury.physics.adelaide.edu.au>
-	<4BF7DE66.7000702@s5r6.in-berlin.de>
-	<201005221631.17521.arnold@arnoldarts.de>
-	<4BF7EEDB.3040302@s5r6.in-berlin.de>
-In-Reply-To: <4BF7EEDB.3040302@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Date: Sun, 23 May 2010 21:37:43 +0930 (CST)
+In-Reply-To: <mailman.442284.1274556958.5237.linux1394-devel@lists.sourceforge.net>
+	from "linux1394-devel-request@lists.sourceforge.net" at May 22,
+	2010 07:35:58 PM
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: peter@stuge.se, Jonathan Woithe <jwoithe@localhost>
 
-Stefan Richter wrote:
-> Arnold Krille wrote:
->> On Saturday 22 May 2010 15:38:46 Stefan Richter wrote:
->>> BTW, what is holding up a v2.0.1 release of your v2.0 branch?
->> That is planned, only I did not yet have enough time. And I would like to get 
->> some reassurance that the changes in the 2.0-branch work on juju...
+> Jonathan Woithe wrote:
+> >   Is ffado running with the new firewire stack?
+> > 
+> >   The answer is kind of yes. ... The other answer is still no.
+> ..
+> > For what it's work I'm still developing ffado under the old stack.
 > 
-> I ran 2.0-something on Juju, I only don't remember if this was 2.0.0 or
-> the 2.0 branch, and if the latter, at which revision.  I will retry both
->  to turn rumor into fact. :-)
+> Are you surprised that ffado is not working as well as could be with
+> the new stack? :) If you spend time on the legacy code path then the
+> new code path will naturally stay behind more than neccessary.
 
-Confirmed, 2.0.0 is very unstable on juju whereas the 2.0 branch works fine.
--- 
-Stefan Richter
--=====-==-=- -=-= =-===
-http://arcgraph.de/sr/
+My work on ffado is currently 100% in the driver code - not the lower level
+infrastructure which deals with the libraw1394 interface.  I am not
+intimately familiar with those lower layers and simply don't have time to
+chase issues which crop up in those layers due to the use of the new stack. 
+Sure, in an ideal world we'd all have been running the new stack for the
+past 12 months and have it fully debugged by now, in addition to all the
+other work we've also been doing on the drivers themselves.  However, this
+is not an ideal world and I (and probably most of the rest of the FFADO
+team) don't have an unlimited amount of time to send on FFADO (in fact for
+the past 4 or so months I've had very little time at all for FFADO).  So
+while the issues have remained with the new stack I have personally had very
+little choice but to ignore the new stack and stick with what I know works
+on my development machine.  Otherwise what little driver work I have got
+done in the past 4-5 months simply wouldn't have happened.
+
+Yes, this is not an ideal situation for precisely the reason you state, but
+it is the reality at least for me.
+
+Regards
+  jonathan
 
 
 
