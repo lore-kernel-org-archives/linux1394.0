@@ -1,87 +1,48 @@
-From: Arnold Krille <arnold@arnoldarts.de>
-Subject: ffado + juju + several audio interfaces
-Date: Sun, 23 May 2010 22:48:50 +0200
+Message-ID: <4BF9434D.5050901@s5r6.in-berlin.de>
+Date: Sun, 23 May 2010 17:01:33 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart3106749.tP1O4xq4CL";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Subject: Re: Removal schedule of the ieee1394 kernel drivers
+References: <201005231214.o4NCEA6c023463@mercury.physics.adelaide.edu.au>
+In-Reply-To: <201005231214.o4NCEA6c023463@mercury.physics.adelaide.edu.au>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Message-Id: <201005232248.56830.arnold@arnoldarts.de>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: ffado-devel@lists.sourceforge.net
+To: Jonathan Woithe <jwoithe@localhost>
 Cc: linux1394-devel@lists.sourceforge.net
 
---nextPart3106749.tP1O4xq4CL
-Content-Type: text/plain; charset="us-ascii"
-Content-Transfer-Encoding: quoted-printable
+Jonathan Woithe wrote:
+> So, is it possible to definitely answer the following question:
+> 
+>   I'm currently running kernel 2.6.33.1 with libraw1394 2.0.4, and ffado
+>   runs great under the old stack.  If I upgrade libraw1394 to 2.0.5 should I
+>   expect FFADO to run just as well under the new stack as it does under the
+>   old?
+> 
+> I really don't care if I have to upgrade my kernel to 2.6.34 to get this to
+> work either.  All I'm asking is whether there is a reasonable expectation
+> that at this point in time all the "little issues" which have been raised
+> about ffado and the new stack over the past 12 months have been dealt with
+> to be best of our knowledge, so the above steps should in all probability
+> "just work".
 
-Hi all,
+"Yes, but."  :-)
 
-I don't remember where the "current" discussions take place. Her are some=20
-findings from me using:
- - libraw1394 2.0.5 (compiled myself)
- - kernel 2.6.34 (stock from kernel.org, compiled myself)
- - ffado svn trunk
+In my own somewhat limited testing, mainly under 2.6.32 and now 2.6.34,
+juju works
 
-With just one device connected its relatively stable, no more xruns I=20
-encountered with 2.6.32. But it crashes sooner or later. The bigger the=20
-latency, the later it crashes.
+  - not 100% as well as linux1394 as I seem to be able to use larger
+    buffer sizes under the latter (e.g. 3x 1024) than the former (which
+    I currently use at 3x 256 basically for desktop audio-out purpose;
+    unintuitively, larger settings considerably raise the probability of
+    jackd to die),
 
-With several devices connected, it seems to only find the last device on th=
-e=20
-bus. That is PC->firepod->saffire, it only sees the saffire. And it crashes=
- rather=20
-soon because something is not working right. With the old stack, ffado woul=
-d=20
-see both devices and run them as one.
-This seems to me like a kernel or libraw1394 bug.
-
-I don't think this should stop the "make juju default", but before that isn=
-'t=20
-working, it should stop/delay the "purge the old stack from the kernel".
-After all the easiness of running several devices as one in firewire is a g=
-reat=20
-advantage over doing the same in alsa:-)
-
-
-On my laptop I am sad to announce that the Ricoh R5C552 isn't working anymo=
-re.=20
-Neither new nor old stack. It stopped working sometime between summer 2008 =
-and=20
-winter 2009/2010. And I am to busy to step through kernel versions.
-With 2.6.34 it seems to have some problems reading config-rom entries on de=
-vice=20
-0 (which I believe is the controller itself) (*) and then changes something=
- in=20
-the hardware so that unloading the driver doesn't help, only a restart.
-
-One (or several) pcmcia cards are ordered via ebay and my local dealer, let=
-s=20
-see which one is working so I have a working setup for our science night in=
-=20
-july. (Want to show convolution and impulse-responses there...)
-
-Have fun,
-
-Arnold
-
-
-(*) Here is what dmesg tells me at that moment:
-[ 2051.710063] firewire_ohci: failed to set phy reg bits.
-[ 2051.730118] firewire_ohci: failed to set phy reg bits.
-
---nextPart3106749.tP1O4xq4CL
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
-
-iEYEABECAAYFAkv5lLUACgkQuYLL1cDjHx1lxACeJwUKnJHifUo8kJ7cpbQ4t59B
-6kcAn1JmBwrvRw81Sd9slI+lqLUFVR8c
-=bAUI
------END PGP SIGNATURE-----
-
---nextPart3106749.tP1O4xq4CL--
+  - infinitely better than linux1394 as the latter plain and simple does
+    not work for ffado on my shiny new FW643 card, but the former does.
+-- 
+Stefan Richter
+-=====-==-=- -=-= =-===
+http://arcgraph.de/sr/
 
 
 
