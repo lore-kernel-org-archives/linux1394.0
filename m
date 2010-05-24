@@ -1,46 +1,85 @@
-Message-ID: <4BFAEAE5.6070402@s5r6.in-berlin.de>
-Date: Mon, 24 May 2010 23:08:53 +0200
+Date: Mon, 24 May 2010 21:31:23 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: schedule for removal
+In-Reply-To: <201005232348.o4NNm5kK024726@turbo.physics.adelaide.edu.au>
+Message-ID: <tkrat.188ec405b9253375@s5r6.in-berlin.de>
+References: <4BF93F10.5070903@s5r6.in-berlin.de> from "Stefan Richter" at May
+	23, 2010 04:43:28 PM
+	<201005232348.o4NNm5kK024726@turbo.physics.adelaide.edu.au>
 MIME-Version: 1.0
-Subject: FireWire drivers changes in Linux 2.6.34
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
+To: linux-kernel@vger.kernel.org
 Cc: linux1394-devel@lists.sourceforge.net
 
-Hi all,
+All application domains that are supported by the old ieee1394 driver
+stack are supported by the newer firewire driver stack too.  (FireWire
+audio came last, in 2.6.32.)  There is now good and extensive experience
+with the newer stack from deployment in Fedora since F7 as well as by
+enthusiast users of other distributions.  The new drivers have
+consequently been recommended as the default ones since 2.6.33, in order
+to fix some severe usability problems of FireWire on Linux due to
+limitations of the old stack.  It is now high time to announce when the
+obsolete drivers will be removed.
 
-Linux kernel 2.6.34 has been released a week ago.  FireWire driver
-updates in 2.6.34 include
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
 
-firewire-core
-  - fix "giving up on config rom for node id..." with some devices with
-    bogus configuration ROM, notably Panasonic AG-DV2500 tape deck
-  - fix Model_ID in modalias (sysfs variable and uevent)
-  - more consistency checks in userspace driver interface
-  - add FW_CDEV_IOC_GET_CYCLE_TIMER2 ioctl for choice of local clock
-  - put <linux/firewire-*.h> files under MIT license
-  - remove incomplete support of Bus_Time CSR
+Removal in 2.6.36 should be OK too, but one of the Linux FireWire audio
+driver (ffado) developers recommended 2.6.37 since the current
+generation of pro-audio oriented distributions still ships the old
+drivers as default.
 
-firewire-ohci
-  - work around hardware that does not provide reliable cycle timer
-    register access (ALi, NEC, VIA, TI TSB12LV22), needed for video
-    reception timestamps and audio synchronization
-  - add module parameter that allows ad hoc activation of quirk fixes
-  - fix detection of maximum available IR and IT DMA contexts
-  - fixes for local (loopback) requests
+ Documentation/feature-removal-schedule.txt |   10 ++++++++++
+ drivers/ieee1394/Kconfig                   |    4 ++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
 
-firedtv
-  - DMA mapping fixes
-
-ohci1394_earlyinit
-  - fix boot crash regression
+Index: b/Documentation/feature-removal-schedule.txt
+===================================================================
+--- a/Documentation/feature-removal-schedule.txt
++++ b/Documentation/feature-removal-schedule.txt
+@@ -612,3 +612,13 @@ Why:	The vtx device nodes have been supe
+ 	provided by the vtx API, then that functionality should be build
+ 	around the sliced VBI API instead.
+ Who:	Hans Verkuil <hverkuil@xs4all.nl>
++
++----------------------------
++
++What:	old ieee1394 subsystem (CONFIG_IEEE1394)
++When:	2.6.37
++Files:	drivers/ieee1394/ except init_ohci1394_dma.c
++Why:	superseded by drivers/firewire/ (CONFIG_FIREWIRE) which offers more
++	features, better performance, and better security, all with smaller
++	and more modern code base
++Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
+Index: b/drivers/ieee1394/Kconfig
+===================================================================
+--- a/drivers/ieee1394/Kconfig
++++ b/drivers/ieee1394/Kconfig
+@@ -1,5 +1,5 @@
+ config IEEE1394
+-	tristate "Legacy alternative FireWire driver stack"
++	tristate "Legacy alternative FireWire drivers (Obsolete, deprecated)"
+ 	depends on PCI || BROKEN
+ 	help
+ 	  IEEE 1394 describes a high performance serial bus, which is also
+@@ -164,7 +164,7 @@ config IEEE1394_VIDEO1394
+ 	  further information on how to switch to the new FireWire drivers.
+ 
+ config IEEE1394_DV1394
+-	tristate "dv1394 userspace interface (deprecated)"
++	tristate "dv1394 userspace interface"
+ 	depends on IEEE1394 && IEEE1394_OHCI1394
+ 	help
+ 	  The dv1394 driver is unsupported and may be removed from Linux in a
 
 -- 
 Stefan Richter
 -=====-==-=- -=-= ==---
 http://arcgraph.de/sr/
+
 
 
 
