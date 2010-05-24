@@ -1,85 +1,69 @@
-Date: Mon, 24 May 2010 21:31:23 +0200 (CEST)
+Message-ID: <4BFA9F50.7040409@s5r6.in-berlin.de>
+Date: Mon, 24 May 2010 17:46:24 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: schedule for removal
-In-Reply-To: <201005232348.o4NNm5kK024726@turbo.physics.adelaide.edu.au>
-Message-ID: <tkrat.188ec405b9253375@s5r6.in-berlin.de>
-References: <4BF93F10.5070903@s5r6.in-berlin.de> from "Stefan Richter" at May
-	23, 2010 04:43:28 PM
-	<201005232348.o4NNm5kK024726@turbo.physics.adelaide.edu.au>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Removal schedule of the ieee1394 kernel drivers
+References: <201005232350.o4NNoTUE024908@turbo.physics.adelaide.edu.au>
+In-Reply-To: <201005232350.o4NNoTUE024908@turbo.physics.adelaide.edu.au>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
+To: Jonathan Woithe <jwoithe@localhost>
 Cc: linux1394-devel@lists.sourceforge.net
 
-All application domains that are supported by the old ieee1394 driver
-stack are supported by the newer firewire driver stack too.  (FireWire
-audio came last, in 2.6.32.)  There is now good and extensive experience
-with the newer stack from deployment in Fedora since F7 as well as by
-enthusiast users of other distributions.  The new drivers have
-consequently been recommended as the default ones since 2.6.33, in order
-to fix some severe usability problems of FireWire on Linux due to
-limitations of the old stack.  It is now high time to announce when the
-obsolete drivers will be removed.
+Jonathan Woithe wrote:
+> Stefan Richter wrote: 
+>>   - not 100% as well as linux1394 as I seem to be able to use larger
+>>     buffer sizes under the latter (e.g. 3x 1024) than the former (which
+>>     I currently use at 3x 256 basically for desktop audio-out purpose;
+>>     unintuitively, larger settings considerably raise the probability of
+>>     jackd to die),
+> 
+> That is *really* odd - as you said, it's paradoxical that small buffers work
+> better.  Is the crash in FFADO, or in jackd itself?  Is this on the PC with
+> the funky RTC?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+Yes.  jackd + alsa or jackd + ffado + linux1394 work OK with 2x 1024 and
+3x 1024 respectively.  jackd + ffado + juju, when set to 3x 1024,
+quickly lead to a high rate of xruns on a basically idle system, without
+any jack client connected.  A subsequent crash is not a crash in that
+sense but the backend quitting with "firewire ERR: wait status < 0" at a
+random occasion.
 
-Removal in 2.6.36 should be OK too, but one of the Linux FireWire audio
-driver (ffado) developers recommended 2.6.37 since the current
-generation of pro-audio oriented distributions still ships the old
-drivers as default.
+Seen with vanilla kernel 2.6.32 and 2.6.34 on an amd64, Gentoo jack
+0.118.0, ffado from current 2.0-branch and I think trunk from a while
+ago, Phenom II x4, AMD RS780 based board (Asus M3A78-EM), currently
+using TI TSB82AA2 controller but I have seen it on other controllers as
+well.
 
- Documentation/feature-removal-schedule.txt |   10 ++++++++++
- drivers/ieee1394/Kconfig                   |    4 ++--
- 2 files changed, 12 insertions(+), 2 deletions(-)
+Default clock source (/sys/devices/system/clocksource/clocksource0/*) is
+tsc, tried hpet today with same result.  Ntpd necessarily switched off
+all the time.
 
-Index: b/Documentation/feature-removal-schedule.txt
-===================================================================
---- a/Documentation/feature-removal-schedule.txt
-+++ b/Documentation/feature-removal-schedule.txt
-@@ -612,3 +612,13 @@ Why:	The vtx device nodes have been supe
- 	provided by the vtx API, then that functionality should be build
- 	around the sliced VBI API instead.
- Who:	Hans Verkuil <hverkuil@xs4all.nl>
-+
-+----------------------------
-+
-+What:	old ieee1394 subsystem (CONFIG_IEEE1394)
-+When:	2.6.37
-+Files:	drivers/ieee1394/ except init_ohci1394_dma.c
-+Why:	superseded by drivers/firewire/ (CONFIG_FIREWIRE) which offers more
-+	features, better performance, and better security, all with smaller
-+	and more modern code base
-+Who:	Stefan Richter <stefanr@s5r6.in-berlin.de>
-Index: b/drivers/ieee1394/Kconfig
-===================================================================
---- a/drivers/ieee1394/Kconfig
-+++ b/drivers/ieee1394/Kconfig
-@@ -1,5 +1,5 @@
- config IEEE1394
--	tristate "Legacy alternative FireWire driver stack"
-+	tristate "Legacy alternative FireWire drivers (Obsolete, deprecated)"
- 	depends on PCI || BROKEN
- 	help
- 	  IEEE 1394 describes a high performance serial bus, which is also
-@@ -164,7 +164,7 @@ config IEEE1394_VIDEO1394
- 	  further information on how to switch to the new FireWire drivers.
- 
- config IEEE1394_DV1394
--	tristate "dv1394 userspace interface (deprecated)"
-+	tristate "dv1394 userspace interface"
- 	depends on IEEE1394 && IEEE1394_OHCI1394
- 	help
- 	  The dv1394 driver is unsupported and may be removed from Linux in a
+------
 
+But now I also tested on a Core 2 duo i945GM based x86-32 box (Mac mini,
+first Intel based generation, Agere FW323).  On this one, any buffer
+size is usable with juju just as well as with linux1394.  Tested 3x 4096
+... 2x 16.  (At the smallest buffer sizes, a tendency to underruns is
+exhibited as to be expected, and CPU usage is very high.)
+
+Furthermore, on the Mac mini, playback from xine-lib does *not* exhibit
+the annoying gaps that I get on the AMD PC.  On the latter, these gaps
+happen with jackd + alsa, jackd + ffado + linux1394, and jackd + ffado +
+ juju alike.
+
+So, it turns out that my main PC's clock issues are disturbing jackd
+with all of the three backend combinations, but with slightly different
+results.
+
+The good news is that linux1394 and juju are equally well usable on my
+Mac mini, according to my first tests of today (which of course lack
+mid-term/ long-term findings).
 -- 
 Stefan Richter
 -=====-==-=- -=-= ==---
 http://arcgraph.de/sr/
-
 
 
 
