@@ -1,39 +1,46 @@
+Message-ID: <4BFAEAE5.6070402@s5r6.in-berlin.de>
+Date: Mon, 24 May 2010 23:08:53 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <tkrat.188ec405b9253375@s5r6.in-berlin.de>
-References: <4BF93F10.5070903@s5r6.in-berlin.de>
-	<201005232348.o4NNm5kK024726@turbo.physics.adelaide.edu.au>
-	<tkrat.188ec405b9253375@s5r6.in-berlin.de>
-Date: Mon, 24 May 2010 17:29:28 -0400
-Message-ID: <AANLkTin6C4GKraeOfr_UKxMlAQ1a3EMoaJOZVOb1faPq@mail.gmail.com>
-Subject: Re: [PATCH] ieee1394: schedule for removal
-From: Jarod Wilson <jarod@wilconet.com>
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Subject: FireWire drivers changes in Linux 2.6.34
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-user@lists.sourceforge.net
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Mon, May 24, 2010 at 3:31 PM, Stefan Richter
-<stefanr@s5r6.in-berlin.de> wrote:
-> All application domains that are supported by the old ieee1394 driver
-> stack are supported by the newer firewire driver stack too. =A0(FireWire
-> audio came last, in 2.6.32.) =A0There is now good and extensive experience
-> with the newer stack from deployment in Fedora since F7 as well as by
-> enthusiast users of other distributions. =A0The new drivers have
-> consequently been recommended as the default ones since 2.6.33, in order
-> to fix some severe usability problems of FireWire on Linux due to
-> limitations of the old stack. =A0It is now high time to announce when the
-> obsolete drivers will be removed.
->
-> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Hi all,
 
-Good riddance.
+Linux kernel 2.6.34 has been released a week ago.  FireWire driver
+updates in 2.6.34 include
 
-Acked-by: Jarod Wilson <jarod@redhat.com>
+firewire-core
+  - fix "giving up on config rom for node id..." with some devices with
+    bogus configuration ROM, notably Panasonic AG-DV2500 tape deck
+  - fix Model_ID in modalias (sysfs variable and uevent)
+  - more consistency checks in userspace driver interface
+  - add FW_CDEV_IOC_GET_CYCLE_TIMER2 ioctl for choice of local clock
+  - put <linux/firewire-*.h> files under MIT license
+  - remove incomplete support of Bus_Time CSR
 
---=20
-Jarod Wilson
-jarod@wilconet.com
+firewire-ohci
+  - work around hardware that does not provide reliable cycle timer
+    register access (ALi, NEC, VIA, TI TSB12LV22), needed for video
+    reception timestamps and audio synchronization
+  - add module parameter that allows ad hoc activation of quirk fixes
+  - fix detection of maximum available IR and IT DMA contexts
+  - fixes for local (loopback) requests
+
+firedtv
+  - DMA mapping fixes
+
+ohci1394_earlyinit
+  - fix boot crash regression
+
+-- 
+Stefan Richter
+-=====-==-=- -=-= ==---
+http://arcgraph.de/sr/
 
 
 
