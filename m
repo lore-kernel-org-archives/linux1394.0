@@ -1,74 +1,26 @@
-Date: Tue, 25 May 2010 22:45:44 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire updates post 2.6.34
-In-Reply-To: <tkrat.2b42a7f3deecfba0@s5r6.in-berlin.de>
-Message-ID: <tkrat.b588758b18cda936@s5r6.in-berlin.de>
-References: <tkrat.2b42a7f3deecfba0@s5r6.in-berlin.de>
+From: Jonathan Woithe <jwoithe@localhost>
+Message-Id: <201005242318.o4ONItfA009246@turbo.physics.adelaide.edu.au>
+Subject: Re: [PATCH] ieee1394: schedule for removal
+Date: Tue, 25 May 2010 08:48:55 +0930 (CST)
+In-Reply-To: <mailman.445943.1274729494.8007.linux1394-devel@lists.sourceforge.net>
+	from "linux1394-devel-request@lists.sourceforge.net" at May 24,
+	2010 07:31:34 PM
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: stefanr@s5r6.in-berlin.de, Jonathan Woithe <jwoithe@localhost>
 
-(Sorry, got Subject and Cc wrong in the previous mail.)
+Hi Stefan
 
-Linus, please pull from the for-linus branch at
+> +What:	old ieee1394 subsystem (CONFIG_IEEE1394)
+> +When:	2.6.37
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+Thanks. :-)
 
-to receive the following IEEE 1394/ FireWire subsystem updates.
-You will get a trivial conflict in feature-removal-schedule.txt which,
-AFAIU, you would fix up yourselves.  (If not, pull the 'post-2.6.34'
-branch instead which contains an additional trivial merge commit.)
-
-We have got here:
-  - Mark character device files of the old ieee1394 stack and of the new
-    firewire stack as not seekable.  Otherwise somebdy might think that
-    these drivers had a use for the BKL grabbing default seek handler.
-    (They don't.)
-  - Transaction layer fixes.  Tweaks to PHY chip settings.
-  - Announcement of drivers/ieee1394 to be removed in 2.6.37.
-
-Thanks.
-
-Clemens Ladisch (6):
-      firewire: ohci: add a function for reading PHY registers
-      firewire: ohci: do not clear PHY interrupt status inadvertently
-      firewire: ohci: enable 1394a enhancements
-      firewire: ohci: fix up configuration of TI chips
-      firewire: core: make transaction label allocation more robust
-      firewire: core: use separate timeout for each transaction
-
-Peter Hurley (1):
-      firewire: core: Fix tlabel exhaustion problem
-
-Stefan Richter (6):
-      firewire: ohci: wait for PHY register accesses to complete
-      firewire: ohci: cleanups and fix for nonstandard build without debug facility
-      firewire: cdev: mark char device files as not seekable
-      ieee1394: mark char device files as not seekable
-      firewire: core: clean up config ROM related defined constants
-      ieee1394: schedule for removal
-
- Documentation/feature-removal-schedule.txt |   10 +
- drivers/firewire/core-card.c               |   22 +--
- drivers/firewire/core-cdev.c               |    8 +-
- drivers/firewire/core-transaction.c        |   96 ++++++----
- drivers/firewire/core.h                    |    6 +-
- drivers/firewire/ohci.c                    |  188 ++++++++++++++++----
- drivers/firewire/ohci.h                    |   10 +-
- drivers/ieee1394/dv1394.c                  |   11 +-
- drivers/ieee1394/raw1394.c                 |    3 +-
- drivers/ieee1394/video1394.c               |    5 +-
- include/linux/firewire.h                   |    5 +-
- 11 files changed, 258 insertions(+), 106 deletions(-)
--- 
-Stefan Richter
--=====-==-=- -=-= ==--=
-http://arcgraph.de/sr/
-
+Regards
+  jonathan
 
 
 
