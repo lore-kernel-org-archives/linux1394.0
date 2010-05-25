@@ -1,37 +1,73 @@
-Date: Tue, 25 May 2010 15:32:44 -0700
-From: Andrew Morton <akpm@linux-foundation.org>
-Subject: Re: [PATCH 12/27] drivers/ieee1394: Use memdup_user
-Message-Id: <20100525153244.73069b6a.akpm@linux-foundation.org>
-In-Reply-To: <4BF7A31B.2040302@s5r6.in-berlin.de>
-References: <Pine.LNX.4.64.1005221021460.13021@ask.diku.dk>
-	<4BF7A31B.2040302@s5r6.in-berlin.de>
-Mime-Version: 1.0
-Content-Type: text/plain; charset=US-ASCII
-Content-Transfer-Encoding: 7bit
+Date: Tue, 25 May 2010 22:45:44 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire updates post 2.6.34
+In-Reply-To: <tkrat.2b42a7f3deecfba0@s5r6.in-berlin.de>
+Message-ID: <tkrat.b588758b18cda936@s5r6.in-berlin.de>
+References: <tkrat.2b42a7f3deecfba0@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: kernel-janitors@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Julia Lawall <julia@diku.dk>, linux-kernel@vger.kernel.org
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On Sat, 22 May 2010 11:25:47 +0200
-Stefan Richter <stefanr@s5r6.in-berlin.de> wrote:
+(Sorry, got Subject and Cc wrong in the previous mail.)
 
-> Julia Lawall wrote:
-> > Use memdup_user when user data is immediately copied into the
-> > allocated region.
-> 
-> Looks nice.  We won't apply janitorial updates to drivers/ieee1394
-> anymore though, since it is made obsolete by drivers/firewire and to be
-> removed sooner than later.  (I will post a proposed removal schedule
-> today to make this better known.)
+Linus, please pull from the for-linus branch at
 
-I don't see much point in declaring a moratorium against
-drivers/ieee1394.  Perhaps that removal will never happen.  Perhaps
-third parties will find reason to revert that removal and to continue
-to maintain drivers/ieee1394.  Perhaps people will take code snippets
-from drivers/ieee1394 and will move them into drivers/firewire.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-The bottom line is that the patch improves the code.  And there ain't
-nothing wrong with having better code.
+to receive the following IEEE 1394/ FireWire subsystem updates.
+You will get a trivial conflict in feature-removal-schedule.txt which,
+AFAIU, you would fix up yourselves.  (If not, pull the 'post-2.6.34'
+branch instead which contains an additional trivial merge commit.)
+
+We have got here:
+  - Mark character device files of the old ieee1394 stack and of the new
+    firewire stack as not seekable.  Otherwise somebdy might think that
+    these drivers had a use for the BKL grabbing default seek handler.
+    (They don't.)
+  - Transaction layer fixes.  Tweaks to PHY chip settings.
+  - Announcement of drivers/ieee1394 to be removed in 2.6.37.
+
+Thanks.
+
+Clemens Ladisch (6):
+      firewire: ohci: add a function for reading PHY registers
+      firewire: ohci: do not clear PHY interrupt status inadvertently
+      firewire: ohci: enable 1394a enhancements
+      firewire: ohci: fix up configuration of TI chips
+      firewire: core: make transaction label allocation more robust
+      firewire: core: use separate timeout for each transaction
+
+Peter Hurley (1):
+      firewire: core: Fix tlabel exhaustion problem
+
+Stefan Richter (6):
+      firewire: ohci: wait for PHY register accesses to complete
+      firewire: ohci: cleanups and fix for nonstandard build without debug facility
+      firewire: cdev: mark char device files as not seekable
+      ieee1394: mark char device files as not seekable
+      firewire: core: clean up config ROM related defined constants
+      ieee1394: schedule for removal
+
+ Documentation/feature-removal-schedule.txt |   10 +
+ drivers/firewire/core-card.c               |   22 +--
+ drivers/firewire/core-cdev.c               |    8 +-
+ drivers/firewire/core-transaction.c        |   96 ++++++----
+ drivers/firewire/core.h                    |    6 +-
+ drivers/firewire/ohci.c                    |  188 ++++++++++++++++----
+ drivers/firewire/ohci.h                    |   10 +-
+ drivers/ieee1394/dv1394.c                  |   11 +-
+ drivers/ieee1394/raw1394.c                 |    3 +-
+ drivers/ieee1394/video1394.c               |    5 +-
+ include/linux/firewire.h                   |    5 +-
+ 11 files changed, 258 insertions(+), 106 deletions(-)
+-- 
+Stefan Richter
+-=====-==-=- -=-= ==--=
+http://arcgraph.de/sr/
 
 
 
