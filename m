@@ -1,53 +1,68 @@
-From: "H.S." <hs.samix@gmail.com>
-Subject: Re: [PATCH] firewire: core: check for 1394a compliant IRM,
-	fix inaccessibility of Sony camcorder
-Date: Tue, 01 Jun 2010 00:39:13 -0400
-Message-ID: <hu22tj$ne4$1@dough.gmane.org>
-References: <AANLkTimIFRbKWYjFd56acxT2A6nnH6l3-7Q_UyORnonW@mail.gmail.com>	<4C017477.8000008@s5r6.in-berlin.de>	<4C0284E7.3050803@s5r6.in-berlin.de>	<tkrat.740b506673ccbf6d@s5r6.in-berlin.de>	<htu993$60f$1@dough.gmane.org>	<4C02B483.9080802@s5r6.in-berlin.de>	<htuebt$l80$1@dough.gmane.org>
-	<hu0jnr$10b$1@dough.gmane.org>
-Mime-Version: 1.0
-In-Reply-To: <hu0jnr$10b$1@dough.gmane.org>
+Message-ID: <4C040121.2000304@s5r6.in-berlin.de>
+Date: Mon, 31 May 2010 20:34:09 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Subject: Re: [Bug 16085] New: video1394: can't unload after use
+References: <bug-16085-4803@https.bugzilla.kernel.org/>
+In-Reply-To: <bug-16085-4803@https.bugzilla.kernel.org/>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-H.S. wrote:
+For the list to know.
+
+bugzilla-daemon@bugzilla.kernel.org wrote:
+> https://bugzilla.kernel.org/show_bug.cgi?id=16085
 > 
-> So, what is verdict?
+>            Summary: video1394: can't unload after use
+>            Product: Drivers
+>            Version: 2.5
+>     Kernel Version: 2.6.34
+>           Platform: All
+>         OS/Version: Linux
+>               Tree: Mainline
+>             Status: ASSIGNED
+>           Severity: low
+>           Priority: P1
+>          Component: IEEE1394
+>         AssignedTo: drivers_ieee1394@kernel-bugs.osdl.org
+>         ReportedBy: stefanr@s5r6.in-berlin.de
+>         Regression: No
+> 
+> 
+> - load ohci1394 + raw1394 + video1394
+>   - use it with Coriander and an IIDC camera
+>   - shut video reception down in Coriander, exit
+> 
+> -> video1394 remains with module refcount 2 instead of 0 even though no openers
+> of /dev/video1394/* exist anymore, can only be unloaded by "rmmod -f" (if
+> kernel is configured to allow forced module unloading)
+> 
 
-Should have been "So, what is the verdict?"
 
-Anyway, just wanted to give a little additional information, in case
-this is significant. While testing the camcorder on a different Debian
-machine running Unstable and 2.6.32-5-686-bigmem kernel, I did not face
-the face problem I reported earlier. On this new machine, I was able to
-connect the camera and grab a footage using dvgrab. The syslog had this
-in it:
-May 30 19:31:42 blue kernel: [ 5203.926694] firewire_core: skipped bus
-generations, destroying all nodes
-May 30 19:31:42 blue kernel: [ 5204.424019] firewire_core: rediscovered
-device fw0
-May 30 19:31:42 blue kernel: [ 5204.516343] firewire_core: created
-device fw1: GUID 08004601024aca36, S100
-May 30 19:31:42 blue kernel: [ 5204.516346] firewire_core: phy config:
-card 0, new root=ffc1, gap_count=5
-May 30 19:31:42 blue kernel: [ 5204.525209] firewire_core: skipped bus
-generations, destroying all nodes
-May 30 19:31:43 blue kernel: [ 5205.024019] firewire_core: rediscovered
-device fw0
-May 30 19:31:43 blue kernel: [ 5205.116912] firewire_core: rediscovered
-device fw1
-
+bugzilla-daemon@bugzilla.kernel.org wrote:
+> https://bugzilla.kernel.org/show_bug.cgi?id=16085
+> 
+> 
+> Stefan Richter <stefanr@s5r6.in-berlin.de> changed:
+> 
+>            What    |Removed                     |Added
+> ----------------------------------------------------------------------------
+>              Status|ASSIGNED                    |RESOLVED
+>              Blocks|                            |10046
+>          Resolution|                            |WILL_NOT_FIX
+> 
+> 
+> 
+> 
+> --- Comment #1 from Stefan Richter <stefanr@s5r6.in-berlin.de>  2010-05-31 18:31:30 ---
+> video1394 is superseded by firewire-core -> won't fix
 
 -- 
-
-Please reply to this list only. I read this list on its corresponding
-newsgroup on gmane.org. Replies sent to my email address are just
-filtered to a folder in my mailbox and get periodically deleted without
-ever having been read.
-
+Stefan Richter
+-=====-==-=- -=-= =====
+http://arcgraph.de/sr/
 
 
 
