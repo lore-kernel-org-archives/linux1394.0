@@ -1,56 +1,56 @@
-Date: Sat, 5 Jun 2010 21:02:32 +0200 (CEST)
+Date: Sat, 5 Jun 2010 20:32:50 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: expose extended tcode of incoming lock
-	requests to (userspace) drivers
-In-Reply-To: <20100518145732.GA18788@redhat.com>
-Message-ID: <tkrat.3f11c97eae129821@s5r6.in-berlin.de>
-References: <20100518145732.GA18788@redhat.com>
+Subject: [PATCH] firewire: core: trivial fix for warning strings
+In-Reply-To: <4C0A96A9.7040800@s5r6.in-berlin.de>
+Message-ID: <tkrat.081a56eb2acb7084@s5r6.in-berlin.de>
+References: <20100518145732.GA18788@redhat.com> <4BF38510.6020005@ladisch.de>
+	<4C0A96A9.7040800@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Jay Fenlason <fenlason@redhat.com>
 
-Date: Tue, 18 May 2010 10:57:33 -0400
-From: Jay Fenlason <fenlason@redhat.com>
-
-When a remote device does a LOCK_REQUEST, the core does not pass
-the extended tcode to userspace.  This patch makes it use the
-juju-specific tcodes listed in firewire-constants.h for incoming
-requests.
-
-Signed-off-by: Jay Fenlason <fenlason@redhat.com>
-
-This matches how tcode in the API for outbound requests is treated.
-Affects kernelspace and userspace drivers alike, but at the moment there
-are no kernespace drivers that receive lock requests.
-
-Split out from a combo patch, slightly reordered, changelog reworded.
+WARN's format string argument should not carry a printk level prefix.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-transaction.c |    4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+ drivers/firewire/core-transaction.c |    6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 Index: b/drivers/firewire/core-transaction.c
 ===================================================================
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -767,9 +767,11 @@ static void handle_exclusive_region_requ
- 	unsigned long flags;
- 	int tcode, destination, source;
+@@ -246,7 +246,7 @@ static void fw_fill_request(struct fw_pa
+ 		break;
  
--	tcode       = HEADER_GET_TCODE(p->header[0]);
- 	destination = HEADER_GET_DESTINATION(p->header[0]);
- 	source      = HEADER_GET_SOURCE(p->header[1]);
-+	tcode       = HEADER_GET_TCODE(p->header[0]);
-+	if (tcode == TCODE_LOCK_REQUEST)
-+		tcode = 0x10 + HEADER_GET_EXTENDED_TCODE(p->header[3]);
+ 	default:
+-		WARN(1, KERN_ERR "wrong tcode %d", tcode);
++		WARN(1, "wrong tcode %d", tcode);
+ 	}
+  common:
+ 	packet->speed = speed;
+@@ -610,7 +610,7 @@ int fw_get_response_length(struct fw_req
+ 		}
  
- 	spin_lock_irqsave(&address_handler_lock, flags);
- 	handler = lookup_enclosing_address_handler(&address_handler_list,
+ 	default:
+-		WARN(1, KERN_ERR "wrong tcode %d", tcode);
++		WARN(1, "wrong tcode %d", tcode);
+ 		return 0;
+ 	}
+ }
+@@ -666,7 +666,7 @@ void fw_fill_response(struct fw_packet *
+ 		break;
+ 
+ 	default:
+-		WARN(1, KERN_ERR "wrong tcode %d", tcode);
++		WARN(1, "wrong tcode %d", tcode);
+ 	}
+ 
+ 	response->payload_mapped = false;
+
 
 -- 
 Stefan Richter
