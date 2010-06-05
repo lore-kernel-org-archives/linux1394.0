@@ -1,96 +1,114 @@
-Date: Sat, 5 Jun 2010 14:14:46 +0200 (CEST)
+Date: Sat, 5 Jun 2010 12:31:25 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: low latency abilities of the firewire drivers; where to use GFP_NOIO
-	allocations?
-Message-ID: <tkrat.eef71765e28bd87b@s5r6.in-berlin.de>
+Subject: [PATCH update] firewire: ohci: add MSI support
+In-Reply-To: <4BD5667B.1030900@ladisch.de>
+Message-ID: <tkrat.d549e28752108628@s5r6.in-berlin.de>
+References: <4BD5667B.1030900@ladisch.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi,
+From: Clemens Ladisch <clemens@ladisch.de>
 
-conversations on ffado-user and #ffado reminded me that we still need to
+This patch adds support for message-signaled interrupts.
 
- a) migrate isochronous I/O away from tasklets,
+Any native PCI-Express OHCI controller should support MSI, but most are
+just PCI cores behind a PCI-E/PCI bridge.  The only chips that are known
+to claim to support MSI are the Lucent/Agere/LSI FW643 and the VIA
+VT6315, none of which I have been able to test.
 
- b) audit all of the GFP_KERNEL allocations in core-cdev.c and beneath
-    it for whether they may occur in latency sensitive paths that should
-    rather use GFP_NOIO.  Perhaps take also file->f_flags & O_NONBLOCK
-    into account in decisions between GFP_KERNEL and GFP_NOIO.
+Due to the high level of trust I have in the competence of these and any
+future chip makers, I thought it a good idea to add a disable-MSI quirk.
 
-I may be on a wrong track though with the O_NONBLOCK flack;  perhaps it
-is semantically wrong to use O_NONBLOCK as "fail allocations if they
-would require swap activity".  Besides, O_NONBLOCK checks won't be very
-useful in case of libraw1394 based applications.  Here is what
-libraw1394/raw1394.h tells its users:
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 
-/**
- * raw1394_get_fd - get the communication file descriptor
- * @handle: libraw1394 handle
- *
- * This can be used for select()/poll() calls if you wait on other fds or can be
- * integrated into another event loop (e.g. from a GUI application framework).
- * It can also be used to set/remove the O_NONBLOCK flag using fcntl() to modify
- * the blocking behaviour in raw1394_loop_iterate().  It must not be used for
- * anything else.
- *
- * Returns: the fd used for communication with the raw1394 kernel module or -1
- * on failure (sets errno).
- **/
-int raw1394_get_fd(raw1394handle_t handle);
+Tested Agere FW643 rev 07 [11c1:5901] and JMicron JMB381 [197b:2380].
+Added a quirks list entry for the one of them which kept its count of
+MSI events consistently at zero.
 
-Currently, the juju backend to raw1394_get_fd() returns its epoll_fd,
-whereas actual I/O uses an ioctl_fd (async) or iso.fd (isochronous).
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/ohci.c |   15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
 
-On the other hand, maybe there is more that can be done in libraw1394
-itself.  It typically provides two APIs for most I/O related
-functionality:  Synchronous and asynchronous.  IMO a GFP_KERNEL in the
-context of a synchronous libraw1394 does not really matter;  after all
-the client agreed to be blocked by libraw1394 until after the bus and
-remote node did their parts of the work.  Asynchronous API calls on the
-other hand probably come with a GFP_NOIO-like expectation.
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -231,12 +231,14 @@ static inline struct fw_ohci *fw_ohci(st
+ 
+ static char ohci_driver_name[] = KBUILD_MODNAME;
+ 
++#define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
+ #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
+ 
+ #define QUIRK_CYCLE_TIMER		1
+ #define QUIRK_RESET_PACKET		2
+ #define QUIRK_BE_HEADERS		4
+ #define QUIRK_NO_1394A			8
++#define QUIRK_NO_MSI			16
+ 
+ /* In case of multiple matches in ohci_quirks[], only the first one is used. */
+ static const struct {
+@@ -247,6 +249,7 @@ static const struct {
+ 							    QUIRK_NO_1394A},
+ 	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
+ 	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
++	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
+ 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
+@@ -260,6 +263,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
+ 	", reset packet generation = "	__stringify(QUIRK_RESET_PACKET)
+ 	", AR/selfID endianess = "	__stringify(QUIRK_BE_HEADERS)
+ 	", no 1394a enhancements = "	__stringify(QUIRK_NO_1394A)
++	", disable MSI = "		__stringify(QUIRK_NO_MSI)
+ 	")");
+ 
+ #define OHCI_PARAM_DEBUG_AT_AR		1
+@@ -1709,10 +1713,13 @@ static int ohci_enable(struct fw_card *c
+ 
+ 	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
+ 
++	if (!(ohci->quirks & QUIRK_NO_MSI))
++		pci_enable_msi(dev);
+ 	if (request_irq(dev->irq, irq_handler,
+-			IRQF_SHARED, ohci_driver_name, ohci)) {
+-		fw_error("Failed to allocate shared interrupt %d.\n",
+-			 dev->irq);
++			pci_dev_msi_enabled(dev) ? 0 : IRQF_SHARED,
++			ohci_driver_name, ohci)) {
++		fw_error("Failed to allocate interrupt %d.\n", dev->irq);
++		pci_disable_msi(dev);
+ 		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
+ 				  ohci->config_rom, ohci->config_rom_bus);
+ 		return -EIO;
+@@ -2627,6 +2634,7 @@ static void pci_remove(struct pci_dev *d
+ 	context_release(&ohci->at_response_ctx);
+ 	kfree(ohci->it_context_list);
+ 	kfree(ohci->ir_context_list);
++	pci_disable_msi(dev);
+ 	pci_iounmap(dev, ohci->registers);
+ 	pci_release_region(dev, 0);
+ 	pci_disable_device(dev);
+@@ -2644,6 +2652,7 @@ static int pci_suspend(struct pci_dev *d
+ 
+ 	software_reset(ohci);
+ 	free_irq(dev->irq, ohci);
++	pci_disable_msi(dev);
+ 	err = pci_save_state(dev);
+ 	if (err) {
+ 		fw_error("pci_save_state failed\n");
 
-Here is a complete list of explicit GFP_KERNEL allocations in
-core-cdev.c:
-  - in the open() method,
-  - in the bus reset event submitter
-    (that's not client process context, hence can IMO stay)
-  - in the ioctl() method, particularly in case of
-      - the outbound transaction type ioctls
-          - FW_CDEV_IOC_SEND_REQUEST,
-          - FW_CDEV_IOC_SEND_BROADCAST_REQUEST,
-          - FW_CDEV_IOC_SEND_STREAM_PACKET,
-      - the address range and config ROM descriptor allocators
-          - FW_CDEV_IOC_ALLOCATE,
-          - FW_CDEV_IOC_ADD_DESCRIPTOR,
-      - the iso channel and bandwidth (de)allocators
-          - FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE,
-          - FW_CDEV_IOC_ALLOCATE_ISO_RESOURCE_ONCE,
-          - FW_CDEV_IOC_DEALLOCATE_ISO_RESOURCE_ONCE.
-
-A random selection of easy to spot explicit GFP_KERNEL allocations in
-underlying code:
-  - The isochronous I/O context allocation ioctl
-    FW_CDEV_IOC_CREATE_ISO_CONTEXT has GFP_KERNEL allocations in the
-    ohci controller driver code, ohci_allocate_iso_context().
-  - The isochronous I/O buffer allocation, i.e. the mmap() method,
-    performs GFP_KERNEL allocations in fw_iso_buffer_init().
-
-FW_CDEV_IOC_START_ISO, FW_CDEV_IOC_QUEUE_ISO, and FW_CDEV_IOC_STOP_ISO
-are *not* among GFP_KERNEL-using ioctls.
-
-So,
- 1. do we need GFP_NOIO as an option in allocation-like paths,
-    including open() and mmap()?
- 2. Do we need GFP_NOIO as an option, or even always on, in the "send
-    request" and maybe "deallocate iso resource" ioctls?
 -- 
 Stefan Richter
 -=====-==-=- -==- --=-=
 http://arcgraph.de/sr/
+
 
 
 
