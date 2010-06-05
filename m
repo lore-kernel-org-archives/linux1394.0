@@ -1,9 +1,9 @@
-Date: Sat, 5 Jun 2010 17:13:43 +0200 (CEST)
+Date: Sat, 5 Jun 2010 17:13:01 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 7/7] tools/dumpiso: Add write() return code checks, 
-	fix harmless format string bug.
+Subject: [PATCH libraw1394 6/7] tools/testlibraw: Fix a harmless format string
+	bug.
 In-Reply-To: <tkrat.d11bf14137977e95@s5r6.in-berlin.de>
-Message-ID: <tkrat.00d92234a18aaebc@s5r6.in-berlin.de>
+Message-ID: <tkrat.2581f3394dde7887@s5r6.in-berlin.de>
 References: <tkrat.d11bf14137977e95@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -13,70 +13,35 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Dan Dennedy <dan@dennedy.org>
 
-Addresses a few compiler warnings about unused results and format string mismatch.
+The compiler warned that size_t and %d don't go well together.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- tools/dumpiso.c |   22 ++++++++++++----------
- 1 files changed, 12 insertions(+), 10 deletions(-)
+ tools/testlibraw.c |    4 ++--
+ 1 files changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/tools/dumpiso.c b/tools/dumpiso.c
-index 02d84c0..d4b2c1b 100644
---- a/tools/dumpiso.c
-+++ b/tools/dumpiso.c
-@@ -163,13 +163,12 @@ void open_dumpfile()
-                 return;
-         }
- 
--        file = open(filename, O_CREAT | O_WRONLY, 0666);
-+        file = creat(filename, 0666);
-         if (file < 0) {
-                 perror("dumpfile open");
-                 exit(1);
-         }
--        
--        ftruncate(file, 0);
-+
-         write_header();
- }
- 
-@@ -180,18 +179,21 @@ iso_handler(raw1394handle_t handle, unsigned char *data,
-         unsigned int dropped)
+diff --git a/tools/testlibraw.c b/tools/testlibraw.c
+index ea79bc7..6547c00 100644
+--- a/tools/testlibraw.c
++++ b/tools/testlibraw.c
+@@ -55,7 +55,7 @@ int my_fcp_handler(raw1394handle_t handle, nodeid_t nodeid, int response,
+                    size_t length, unsigned char *data)
  {
-         int ret;
-+        unsigned char pad = 0;
-         static unsigned int counter = 0;
+ 	printf("    got fcp %s from node %d of %d bytes:",
+-	       (response ? "response" : "command"), nodeid & 0x3f, length);
++	       (response ? "response" : "command"), nodeid & 0x3f, (int)length);
  
-         if (++counter % 1000 == 0)
-                 fprintf(stderr, "\r%uK packets", counter/1000);
- 
-         /* write header */
--        write(file, &length, sizeof(length));
--        write(file, &channel, sizeof(channel));
--        write(file, &tag, sizeof(tag));
--        write(file, &sy, sizeof(sy));
--        sy = 0;
--        write(file, &sy, sizeof(sy));
-+        if (write(file, &length,  sizeof(length))  != sizeof(length)  ||
-+            write(file, &channel, sizeof(channel)) != sizeof(channel) ||
-+            write(file, &tag,     sizeof(tag))     != sizeof(tag)     ||
-+            write(file, &sy,      sizeof(sy))      != sizeof(sy)      ||
-+            write(file, &pad,     sizeof(pad))     != sizeof(pad)) {
-+                perror("data write");
-+                return RAW1394_ISO_ERROR;
-+        }
- 
-         while (length) {
-                 ret = write(file, data, length);
-@@ -215,7 +217,7 @@ int main(int argc, char **argv)
-         parse_args(argc, argv);
- 
-         fprintf(stderr, "port: %ld\nchannels: %#016llx\nfile: %s\n", which_port,
--                listen_channels, filename);
-+                (long long unsigned)listen_channels, filename);
- 
-         handle = raw1394_new_handle();
-         if (!handle) {
+ 	if (memcmp(fcp_data, data, sizeof fcp_data) != 0)
+ 		printf("ERROR: fcp payload not correct\n");
+@@ -129,7 +129,7 @@ test_config_rom(raw1394handle_t handle)
+ 	retval = raw1394_get_config_rom(handle, rom, 0x100,
+ 					&rom_size, &rom_version);
+ 	printf("    get_config_rom returned %d, romsize %d, rom_version %d\n",
+-	       retval, rom_size, rom_version);
++	       retval, (int)rom_size, rom_version);
+ 	printf("    here are the first 10 quadlets:\n");
+ 	for (i = 0; i < 10; i++)
+ 		printf("    0x%08x\n", rom[i]);
 -- 
 1.6.4.4
 
