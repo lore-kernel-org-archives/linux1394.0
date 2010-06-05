@@ -1,8 +1,8 @@
-Date: Sat, 5 Jun 2010 17:09:58 +0200 (CEST)
+Date: Sat, 5 Jun 2010 17:09:23 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 2/7] Add missing malloc failure checks.
+Subject: [PATCH libraw1394 1/7] Fix double free in raw1394_destroy_handle.
 In-Reply-To: <tkrat.d11bf14137977e95@s5r6.in-berlin.de>
-Message-ID: <tkrat.c75140df2cdd4ed1@s5r6.in-berlin.de>
+Message-ID: <tkrat.c4abbc084c807e93@s5r6.in-berlin.de>
 References: <tkrat.d11bf14137977e95@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -12,86 +12,58 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 Cc: Dan Dennedy <dan@dennedy.org>
 
-Also add errno = ENOMEM because it is said that some malloc implementations might
-miss to do so.
+Both fw_destroy_handle and ieee1394_destroy_handle deallocate the handle.  This is also
+expected by other callers of fw_destroy_handle and ieee1394_destroy_handle.
+
+Therefore, remove free(handle) from the raw1394_destroy_handle dispatcher which has been
+a double-free bug (e.g. prominently seen in the jackd+ffado shutdown path).
+
+While at it, also remove superfluous free(handle) in branches of raw1394_new_handle and
+raw1394_new_handle_on_port that were always just a free(NULL).
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- src/fw-iso.c |    4 +++-
- src/fw.c     |   20 ++++++++++++++++----
- 2 files changed, 19 insertions(+), 5 deletions(-)
+ src/dispatch.c |   13 ++++---------
+ 1 files changed, 4 insertions(+), 9 deletions(-)
 
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index 88909dc..5aac9fe 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -463,8 +463,10 @@ iso_init(fw_handle_t handle, int type,
- 	handle->iso.packet_count = 0;
- 	handle->iso.packets =
- 		malloc(handle->iso.irq_interval * sizeof handle->iso.packets[0]);
--	if (handle->iso.packets == NULL)
-+	if (handle->iso.packets == NULL) {
-+		errno = ENOMEM;
- 		return -1;
-+	}
- 
- 	handle->iso.fd = open(handle->iso.filename, O_RDWR);
- 	if (handle->iso.fd < 0) {
-diff --git a/src/fw.c b/src/fw.c
-index d525ac9..f92c1b6 100644
---- a/src/fw.c
-+++ b/src/fw.c
-@@ -419,9 +419,13 @@ fw_handle_t fw_new_handle(void)
- 	struct epoll_event ep;
- 	int i;
- 
--	memset(&ep, 0, sizeof(ep));
+diff --git a/src/dispatch.c b/src/dispatch.c
+index 17eb28d..c6ff332 100644
+--- a/src/dispatch.c
++++ b/src/dispatch.c
+@@ -49,10 +49,8 @@ try_fw:
+ 		handle->is_fw = 1;
+ 		handle->mode.fw = fw_handle;
+ 		return handle;
+-	}
 -
- 	handle = malloc(sizeof *handle);
-+	if (handle == NULL) {
-+		errno = ENOMEM;
+-	free(handle);
+-	return NULL;
++	} else
 +		return NULL;
-+	}
-+
-+	memset(&ep, 0, sizeof(ep));
- 	memset(handle, 0, sizeof(*handle));
+ }
  
- 	handle->tag_handler = default_tag_handler;
-@@ -775,6 +779,10 @@ handle_arm_request(raw1394handle_t handle, struct address_closure *ac,
- 		return 0;
+ void raw1394_destroy_handle(raw1394handle_t handle)
+@@ -64,7 +62,6 @@ void raw1394_destroy_handle(raw1394handle_t handle)
+ 		fw_destroy_handle(handle->mode.fw);
+ 	else
+ 		ieee1394_destroy_handle(handle->mode.ieee1394);
+-	free(handle);
+ }
  
- 	rrb = malloc(sizeof *rrb + in_length + response.length);
-+	if (rrb == NULL) {
-+		errno == ENOMEM;
-+		return -1;
-+	}
+ raw1394handle_t raw1394_new_handle_on_port(int port)
+@@ -89,10 +86,8 @@ raw1394handle_t raw1394_new_handle_on_port(int port)
+ 		handle->is_fw = 1;
+ 		handle->mode.fw = fw_handle;
+ 		return handle;
+-	}
+-
+-	free(handle);
+-	return NULL;
++	} else
++		return NULL;
+ }
  
- 	rrb->request_response.request = &rrb->request;
- 	rrb->request_response.response = &rrb->response;
-@@ -818,8 +826,10 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
- 	int retval;
- 
- 	allocation = malloc(sizeof *allocation + length);
--	if (allocation == NULL)
-+	if (allocation == NULL) {
-+		errno = ENOMEM;
- 		return -1;
-+	}
- 
- 	allocation->closure.callback = handle_arm_request;
- 	allocation->buffer = initial_value;
-@@ -1318,8 +1328,10 @@ fw_start_fcp_listen(fw_handle_t handle)
- 	struct address_closure *closure;
- 
- 	closure = malloc(sizeof *closure);
--	if (closure == NULL)
-+	if (closure == NULL) {
-+		errno = ENOMEM;
- 		return -1;
-+	}
- 
- 	closure->callback = handle_fcp_request;
- 
+ int raw1394_busreset_notify (raw1394handle_t handle, int off_on_switch)
 -- 
 1.6.4.4
 
@@ -100,6 +72,7 @@ index d525ac9..f92c1b6 100644
 Stefan Richter
 -=====-==-=- -==- --=-=
 http://arcgraph.de/sr/
+
 
 
 
