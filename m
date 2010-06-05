@@ -1,108 +1,82 @@
-Date: Sat, 5 Jun 2010 12:31:25 +0200 (CEST)
+Date: Sat, 5 Jun 2010 11:46:49 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] firewire: ohci: add MSI support
-In-Reply-To: <4BD5667B.1030900@ladisch.de>
-Message-ID: <tkrat.d549e28752108628@s5r6.in-berlin.de>
-References: <4BD5667B.1030900@ladisch.de>
+Subject: Re: [PATCH 1/2] firewire: ohci: do not enable interrupts without the
+	handler
+In-Reply-To: <4BD5666C.9020705@ladisch.de>
+Message-ID: <tkrat.1575de70ddfae521@s5r6.in-berlin.de>
+References: <4BD5666C.9020705@ladisch.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net
 
-From: Clemens Ladisch <clemens@ladisch.de>
+On 26 Apr 2010, Clemens Ladisch wrote:
+> In theory, none of the interrupts should occur before the link is
+> enabled.  In practice, I'd rather make sure to not set the master
+> interrupt enable bit until we have installed the interrupt handler.
 
-This patch adds support for message-signaled interrupts.
+and proposed to move OHCI1394_masterIntEnable out of the present
+reg_write() into a new one before the HCControl.linkEnable reg_write().
 
-Any native PCI-Express OHCI controller should support MSI, but most are
-just PCI cores behind a PCI-E/PCI bridge.  The only chips that are known
-to claim to support MSI are the Lucent/Agere/LSI FW643 and the VIA
-VT6315, none of which I have been able to test.
-
-Due to the high level of trust I have in the competence of these and any
-future chip makers, I thought it a good idea to add a disable-MSI quirk.
-
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-
-Tested Agere FW643 rev 07 [11c1:5901] and JMicron JMB381 [197b:2380].
-Added a quirks list entry for the one of them which kept its count of
-MSI events consistently at zero.
+Why not defer setting /all/ of the bits until right before linkEnable?
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/ohci.c |   15 ++++++++++++---
- 1 file changed, 12 insertions(+), 3 deletions(-)
+ drivers/firewire/ohci.c |   24 +++++++++++++-----------
+ 1 file changed, 13 insertions(+), 11 deletions(-)
 
 Index: b/drivers/firewire/ohci.c
 ===================================================================
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -231,12 +231,14 @@ static inline struct fw_ohci *fw_ohci(st
+@@ -1599,7 +1599,7 @@ static int ohci_enable(struct fw_card *c
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
+ 	struct pci_dev *dev = to_pci_dev(card->device);
+-	u32 lps;
++	u32 lps, irqs;
+ 	int i, ret;
  
- static char ohci_driver_name[] = KBUILD_MODNAME;
+ 	if (software_reset(ohci)) {
+@@ -1653,16 +1653,6 @@ static int ohci_enable(struct fw_card *c
+ 	reg_write(ohci, OHCI1394_PhyUpperBound, 0x00010000);
+ 	reg_write(ohci, OHCI1394_IntEventClear, ~0);
+ 	reg_write(ohci, OHCI1394_IntMaskClear, ~0);
+-	reg_write(ohci, OHCI1394_IntMaskSet,
+-		  OHCI1394_selfIDComplete |
+-		  OHCI1394_RQPkt | OHCI1394_RSPkt |
+-		  OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
+-		  OHCI1394_isochRx | OHCI1394_isochTx |
+-		  OHCI1394_postedWriteErr | OHCI1394_cycleTooLong |
+-		  OHCI1394_cycleInconsistent | OHCI1394_regAccessFail |
+-		  OHCI1394_masterIntEnable);
+-	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
+-		reg_write(ohci, OHCI1394_IntMaskSet, OHCI1394_busReset);
  
-+#define PCI_DEVICE_ID_JMICRON_JMB38X_FW	0x2380
- #define PCI_DEVICE_ID_TI_TSB12LV22	0x8009
- 
- #define QUIRK_CYCLE_TIMER		1
- #define QUIRK_RESET_PACKET		2
- #define QUIRK_BE_HEADERS		4
- #define QUIRK_NO_1394A			8
-+#define QUIRK_NO_MSI			16
- 
- /* In case of multiple matches in ohci_quirks[], only the first one is used. */
- static const struct {
-@@ -247,6 +249,7 @@ static const struct {
- 							    QUIRK_NO_1394A},
- 	{PCI_VENDOR_ID_TI,	PCI_ANY_ID,	QUIRK_RESET_PACKET},
- 	{PCI_VENDOR_ID_AL,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
-+	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
- 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
-@@ -260,6 +263,7 @@ MODULE_PARM_DESC(quirks, "Chip quirks (d
- 	", reset packet generation = "	__stringify(QUIRK_RESET_PACKET)
- 	", AR/selfID endianess = "	__stringify(QUIRK_BE_HEADERS)
- 	", no 1394a enhancements = "	__stringify(QUIRK_NO_1394A)
-+	", disable MSI = "		__stringify(QUIRK_NO_MSI)
- 	")");
- 
- #define OHCI_PARAM_DEBUG_AT_AR		1
-@@ -1709,10 +1713,13 @@ static int ohci_enable(struct fw_card *c
- 
- 	reg_write(ohci, OHCI1394_AsReqFilterHiSet, 0x80000000);
- 
-+	if (!(ohci->quirks & QUIRK_NO_MSI))
-+		pci_enable_msi(dev);
- 	if (request_irq(dev->irq, irq_handler,
--			IRQF_SHARED, ohci_driver_name, ohci)) {
--		fw_error("Failed to allocate shared interrupt %d.\n",
--			 dev->irq);
-+			pci_dev_msi_enabled(dev) ? 0 : IRQF_SHARED,
-+			ohci_driver_name, ohci)) {
-+		fw_error("Failed to allocate interrupt %d.\n", dev->irq);
-+		pci_disable_msi(dev);
- 		dma_free_coherent(ohci->card.device, CONFIG_ROM_SIZE,
- 				  ohci->config_rom, ohci->config_rom_bus);
+ 	ret = configure_1394a_enhancements(ohci);
+ 	if (ret < 0)
+@@ -1728,6 +1718,18 @@ static int ohci_enable(struct fw_card *c
  		return -EIO;
-@@ -2627,6 +2634,7 @@ static void pci_remove(struct pci_dev *d
- 	context_release(&ohci->at_response_ctx);
- 	kfree(ohci->it_context_list);
- 	kfree(ohci->ir_context_list);
-+	pci_disable_msi(dev);
- 	pci_iounmap(dev, ohci->registers);
- 	pci_release_region(dev, 0);
- 	pci_disable_device(dev);
-@@ -2644,6 +2652,7 @@ static int pci_suspend(struct pci_dev *d
+ 	}
  
- 	software_reset(ohci);
- 	free_irq(dev->irq, ohci);
-+	pci_disable_msi(dev);
- 	err = pci_save_state(dev);
- 	if (err) {
- 		fw_error("pci_save_state failed\n");
++	irqs =	OHCI1394_reqTxComplete | OHCI1394_respTxComplete |
++		OHCI1394_RQPkt | OHCI1394_RSPkt |
++		OHCI1394_isochTx | OHCI1394_isochRx |
++		OHCI1394_postedWriteErr |
++		OHCI1394_selfIDComplete |
++		OHCI1394_regAccessFail |
++		OHCI1394_cycleInconsistent | OHCI1394_cycleTooLong |
++		OHCI1394_masterIntEnable;
++	if (param_debug & OHCI_PARAM_DEBUG_BUSRESETS)
++		irqs |= OHCI1394_busReset;
++	reg_write(ohci, OHCI1394_IntMaskSet, irqs);
++
+ 	reg_write(ohci, OHCI1394_HCControlSet,
+ 		  OHCI1394_HCControl_linkEnable |
+ 		  OHCI1394_HCControl_BIBimageValid);
 
 -- 
 Stefan Richter
