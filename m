@@ -1,63 +1,57 @@
-Message-ID: <20100606161530.28730.qmail@stuge.se>
-Date: Sun, 6 Jun 2010 18:15:30 +0200
-From: Peter Stuge <peter@stuge.se>
-Subject: Re: [PATCH libraw1394 0/7] misc libraw1394 fixlets
-References: <tkrat.d11bf14137977e95@s5r6.in-berlin.de>
-	<tkrat.0a1f68f373e3e503@s5r6.in-berlin.de>
-	<20100605202901.24218.qmail@stuge.se>
-	<201006061109.34853.arnold@arnoldarts.de>
-	<20100606091343.24876.qmail@stuge.se>
-	<4C0BA955.8050006@s5r6.in-berlin.de>
+Message-ID: <4C0BAE82.9090504@s5r6.in-berlin.de>
+Date: Sun, 06 Jun 2010 16:19:46 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <4C0BA955.8050006@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH update] firewire: expose extended tcode of incoming lock
+	requests to (userspace) drivers
+References: <20100518145732.GA18788@redhat.com>
+	<tkrat.3f11c97eae129821@s5r6.in-berlin.de>
+	<tkrat.eec61970a72640ee@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.eec61970a72640ee@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Jay Fenlason <fenlason@redhat.com>
 
 Stefan Richter wrote:
-> Valgrind reports
->   - "Conditional jump or move depends on uninitialised value(s)" when
->     jackd starts the firewire backend
->     (may be false positives due to I/O buffers being involved),
->   - "Syscall param write(buf) points to uninitialised byte(s)" when
->     clients are being attached to or detached from jackd
->     (ditto),
->   - a few memory leaks when jackd is shut down.
-> But nothing about double free or list corruption as far as I can tell.
+> On  5 Jun, Stefan Richter wrote:
+>> Date: Tue, 18 May 2010 10:57:33 -0400
+>> From: Jay Fenlason <fenlason@redhat.com>
+>>
+>> When a remote device does a LOCK_REQUEST, the core does not pass
+>> the extended tcode to userspace.  This patch makes it use the
+>> juju-specific tcodes listed in firewire-constants.h for incoming
+>> requests.
+>>
+>> Signed-off-by: Jay Fenlason <fenlason@redhat.com>
+>>
+>> This matches how tcode in the API for outbound requests is treated.
+>> Affects kernelspace and userspace drivers alike, but at the moment there
+>> are no kernespace drivers that receive lock requests.
+>>
+>> Split out from a combo patch, slightly reordered, changelog reworded.
+>>
+>> Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+> 
+> PS:  We break compatibility here, but I think the impact is so minuscule
+> that it does not justify any kind of forwards/ backwards compatibility
+> measures.
 
-:\
+PPS:  On second thought, we could as well solve it in a forwards/
+backwards compatible way.  There is still the issue to be solved that
+target-type drivers need to know card--node_id--generation of a
+requester, in order to be able to subsequently send requests to the ex
+requester themselves.  For this, either a new ioctl or a new event is
+needed.  The new ioctl or new event could carry also the extended tcode.
 
-
-> According to the valgrind documentation, a double free should be
-> reported by valgrind's default tool (memcheck) as "Invalid free".
-
-Right.
-
-
-> Also, the glibc crash log that I always get when jackd was run
-> stand-alone or from qjackctl simply does not appear when run inside
-> valgrind.
-
-That would suggest a race condition.
-
-
-> So it seems to be a classic Heisenbug.  I am using valgrind for the
-> first time and might be Doing It Wrong though.
-
-> $ valgrind /usr/bin/jackd -P66 -dfirewire -r48000 -p256 -n3
-
-That should display double frees in jackd. You could sprinkle some
-options on top, but I doubt it'll help if the problem is timing
-related:
-
-valgrind --trace-children=yes --run-libc-freeres=yes \
-  --track-origins=yes --free-fill=0xdead \
-  /usr/bin/jackd -P66 -dfirewire -r48000 -p256 -n3
-
-
-//Peter
+Nonetheless, (1.) the compatibility issue is not a big one to loose
+sleep over, and (2.) the juju-specific pseudo tcodes that incorporate
+extended_tcode seem quite convenient.
+-- 
+Stefan Richter
+-=====-==-=- -==- --==-
+http://arcgraph.de/sr/
 
 
 
