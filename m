@@ -1,113 +1,140 @@
-Message-ID: <4C0DEA77.1030808@s5r6.in-berlin.de>
-Date: Tue, 08 Jun 2010 09:00:07 +0200
+Message-ID: <4C0D7B33.6070700@s5r6.in-berlin.de>
+Date: Tue, 08 Jun 2010 01:05:23 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: [PATCH] GET_REQUEST_INFO ioctl
 References: <20100607213205.GA1109@redhat.com>
-	<4C0D7B33.6070700@s5r6.in-berlin.de>
-	<20100608023240.GA31028@redhat.com>
-In-Reply-To: <20100608023240.GA31028@redhat.com>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <20100607213205.GA1109@redhat.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jay Fenlason <fenlason@redhat.com>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Jay Fenlason wrote:
-> On Tue, Jun 08, 2010 at 01:05:23AM +0200, Stefan Richter wrote:
->> The response fix and the new ioctl should be committed separately.
->> (That's a hint to the committer, but also a hint to the author.)
->=20
-> They can't really be separated, because GET_REQUEST_INFO and the wrong
-> card fix need the same data.
+> This adds support for an ioctl to get additional information about an
+> incoming request from a remote device.  This also includes fixes for
+> the "responses get sent to the wrong card" bug that I posted about
+> earlier.  It still has no locking to prevent a card from being removed
+> while an incoming request is active on it.
 
-The ioctl requires the fix, but the fix doesn't require the ioctl.
+The response fix and the new ioctl should be committed separately.
+(That's a hint to the committer, but also a hint to the author.)
 
->> Why fw_cdev_get_request_info.speed field?  The client can't do anything
->> useful with it, can it?
->=20
-> Because it's there?  Some clients might be curious, and if we don't
-> return it, the only way to find out would be by turring on ohci
-> debugging and scanning the log files.
+[...]
+> --- old/include/linux/firewire-cdev.h	2010-06-07 12:31:34.000000000 -0400
+> +++ new/include/linux/firewire-cdev.h	2010-06-07 17:16:51.000000000 -0400
+> @@ -255,6 +255,7 @@
+>  
+>  /* available since kernel version 2.6.34 */
+>  #define FW_CDEV_IOC_GET_CYCLE_TIMER2   _IOWR('#', 0x14, struct fw_cdev_get_cycle_timer2)
+> +#define FW_CDEV_IOC_GET_REQUEST_INFO   _IOWR('#', 0x15, struct fw_cdev_get_request_info)
+>  
+>  /*
+>   * FW_CDEV_VERSION History
+> @@ -698,4 +699,32 @@
+>  	__u32 speed;
+>  };
+>  
+> +/**
+> + * struct fw_cdev_get_request_info - get info about an incoming request
+> + * @handle:	Handle of the request to get info on
+> + * @source_card:	card that the request was received on
+> + * @source_generation:	generation of the request on the source device
+> + * @source_node_id:		node_id of the remote device
+> + * @speed:	Speed the request was received at
+> + * @destination_node_id:	node_id of the local node
+> + *
+> + * The %FW_CDEV_IOC_GET_REQUEST_INFO ioctl gets information about an
+> + * incoming request that for which the client has received a
+> + * %FW_CDEV_EVENT_REQUEST event but has not yet done a
+> + * %%FW_CDEV_IOC_SEND_RESPONSE ioctl.  The auxiliary information returned here
+> + * may be needed to perform additional communication with the remote device.
+> + * (for example, if the incoming request was an FCP request), the client
+> + * needs to do a SEND_REQUEST to the FCP_RESPONSE region on the remote
+> + * device in order to respond.  It is the application's responsibility to
+> + * open the appropriate /dev/fw* entry for the remote device.
+> + */
+> +struct fw_cdev_get_request_info {
+> +	__u32 handle;
+> +	__u32 source_card;
+> +	__u32 source_generation;
+> +	__u32 source_node_id;
+> +	__u32 speed;
+> +	__u32 destination_node_id;
+> +};
 
-But the client can't do anything with the request-received speed.
+Why fw_cdev_get_request_info.speed field?  The client can't do anything
+useful with it, can it?
 
-Granted, there is this in SBP-2:  "The speed at which the block write
-request to the MANAGEMENT_AGENT register is received shall determine the
-speed used by the target for all subsequent requests to read the
-initiator=E2=80=99s configuration ROM, fetch ORB=E2=80=99s from initiator m=
-emory or
-store status at the initiator=E2=80=99s status_FIFO."  However, to implement
-this in a target driver on juju, we would have to extend the API to let
-clients specify the speed of outbound requests.  But there is actually
-no need to have anything like that; this paragraph is only in the spec
-so that targets do not have to implement bus speed analysis like in
-core-topology.c plus core-device.c.
+(I should remove fw_address_callback_t's speed argument; none of the
+providers of such callbacks use it.)
 
-So, client's cannot do anything with the request-received speed, nor do
-they want to do anything with it AFAICS.
+Why destination_node_id?  It is also seen as
+fw_cdev_get_info.bus_reset->local_node_id of the get-info ioctl when the
+remote node's device file is looked up.  Or if you already have that
+file open, it is in its last bus reset event.
 
-This is different from the speed from FW_CDEV_IOC_GET_SPEED which is the
-maximum possible speed that the PHYs and links support and is there for
-clients to figure out maximum isochrononous speeds.  Granted, 99.9% of
-the time the request-received speed is going to be the same as
-FW_CDEV_IOC_GET_SPEED's speed, but it is not necessarily the same; the
-former is a lower bound of the latter if the core works correctly.
+[...]
+> --- old/drivers/firewire/core-cdev.c	2010-06-07 14:56:00.000000000 -0400
+> +++ new/drivers/firewire/core-cdev.c	2010-06-07 16:59:41.000000000 -0400
+> @@ -110,6 +110,11 @@
 
-(FW_CDEV_IOC_GET_SPEED is mostly useful to controller-type applications
-though, not so much or probably not at all to target-type clients.)
+Please configure the utility that generates the diffs to make use of the
+fine -p option.  Makes the diffs much easier to read.
 
->> Why destination_node_id?  It is also seen as
->> fw_cdev_get_info.bus_reset->local_node_id of the get-info ioctl when the
->> remote node's device file is looked up.  Or if you already have that
->> file open, it is in its last bus reset event.
->=20
-> Ditto.  We can find out what our local node_id should be, but not that
-> the request was actually sent to.
+>  	struct fw_request *request;
+>  	void *data;
+>  	size_t length;
+> +	struct fw_card *card;
+> +	__u32 generation;
+> +	__u32 source_node_id;
+> +	__u32 speed;
+> +	__u32 destination_node_id;
+>  };
 
-The client /does/ fully well know to which node ID the request was sent,
-it doesn't have to find out --- except in case of write requests which
-may be unicast or broadcast.  OK, there we have *one* thing for which
-destination_node_id is useful and required:  A client may have to
-distinguish between unicast write requests and broadcast write requests.
+u32, not __u32.   Or straight int actually.   On the other hand, that's
+all in request.
 
->>>From SBP-2:  "The registers defined in 6.3 and 6.4 [i.e.
-Management_Agent and command block agent registers] shall ignore
-broadcast write requests."  The reception of broadcast write requests to
-Management_Agent from initiator look-alikes and of broadcast writes to
-block agent registers from logged-in initiators is a rather silly border
-case though; it wouldn't be a big deal if a target would not comply to
-the spec in this regard.  Still, I tend to think now that this broadcast
-write issue is reason enough to put destination_node_id into the event
-indeed.
+[...]
+> +static int ioctl_get_request_info(struct client *client, union ioctl_arg *arg)
+> +{
+> +	struct fw_cdev_get_request_info *a = &arg->get_request_info;
+> +	struct client_resource *resource;
+> +	struct inbound_transaction_resource *r;
+> +	int ret = 0;
+> +
+> +	/*
+> +	 * We can't call release_client_resource() here, so duplicate some
+> +	 * of its logic
+> +	 */
+> +	spin_lock_irq(&client->lock);
+> +	if (client->in_shutdown)
+> +		resource = NULL;
+> +	else
+> +		resource = idr_find(&client->resource_idr, a->handle);
+> +
+> +	if (!(resource && resource->release == release_request)) {
+> +		ret = -EINVAL;
+> +		goto done;
+> +	}
+> +	r = container_of(resource, struct inbound_transaction_resource,
+> +			 resource);
+> +	a->source_card = r->card->index;
+> +	a->source_generation = r->generation;
+> +	a->source_node_id = r->source_node_id;
+> +	a->speed = r->speed;
+> +	a->destination_node_id = r->destination_node_id;
+> + done:
+> +	spin_unlock_irq(&client->lock);
+> +	return ret;
+> +}
 
-[...hook into inbound_transaction_resource lifetime...]
->> OK, looks simple enough.  But I will check how that looks like if an
->> event rather than an ioctl is used.
->=20
-> You mean change the request_event structure?  With an ABI bump?  We
-> could do that too.  I was thinking that adding a new ioctl puts the
-> overhead on applications who want the additional data, and allows
-> older binaries to work without requiring a recompile or anything.
-
-I think of addition of an alternative request event (which is a superset
-of fw_cdev_event_request) together with ABI bump.  Clients which want to
-receive the alternative event need to declare themselves to be
-implementers of the new ABI version via fw_cdev_get_info.version.  Else
-clients will continue to get only the old event.  This is necessary to
-stay compatible with current libraw1394, notably its FCP reception.
-
-Or the kernel continues to generate fw_cdev_event_request but inserts an
-additional auxiliary event immediately before or after it.  But that
-sounds sillier.
-
-No matter what we do --- new ioctl, new alternative event, new
-additional event --- the resulting ABI will look somewhat crufty. That's
-just a consequence of fw_cdev_event_request simply having a design flaw
-from the outset.
---=20
+OK, looks simple enough.  But I will check how that looks like if an
+event rather than an ioctl is used.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D- -=3D---
+-=====-==-=- -==- -=---
 http://arcgraph.de/sr/
 
 
