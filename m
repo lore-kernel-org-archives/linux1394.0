@@ -1,58 +1,68 @@
-Message-ID: <4C0CDAAF.7080408@ladisch.de>
-Date: Mon, 07 Jun 2010 13:40:31 +0200
+Message-ID: <4C0CD418.10505@ladisch.de>
+Date: Mon, 07 Jun 2010 13:12:24 +0200
 From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Broadcasts?
+Subject: Re: low latency abilities of the firewire drivers;
+	where to use GFP_NOIO allocations?
+References: <tkrat.eef71765e28bd87b@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.eef71765e28bd87b@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Hi,
+Stefan Richter wrote:
+> conversations on ffado-user and #ffado reminded me that we still need to
+> 
+>  a) migrate isochronous I/O away from tasklets,
 
-does anybody know if there are devices that blow up when they get a
-broadcast to a well-defined register like SPLIT_TIMEOUT or BUS_TIME?
-(These registers are defined in 1394-1995, so the engineers would have
-to be slightly more stupid than those who build devices that lock up
-on writes to BROADCAST_CHANNEL.)
+Can we measure the delay?
 
-In other words, would a patch that makes the bus manager initialize
-these registers with a broadcast be acceptable?
+Quick partial fix: use high-priority tasklets (tasklet_hi_schedule).
+However, the -rt kernels regularly break them because almost nobody uses
+them.  (This is why the ALSA MIDI code switched back to normal tasklets.)
 
-(For BUS_TIME, using a broadcast is required by the spec, and there are
-devices that reject a write to BUS_TIME if it is not a broadcast.
-Furthermore, BUS_TIME would be typically read from the computer's local
-register, so it isn't important enough that I'd want to bother to write
-it to each device individually, which could introduce race conditions.)
+>  b) audit all of the GFP_KERNEL allocations in core-cdev.c and beneath
+>     it for whether they may occur in latency sensitive paths that should
+>     rather use GFP_NOIO.  Perhaps take also file->f_flags & O_NONBLOCK
+>     into account in decisions between GFP_KERNEL and GFP_NOIO.
+> 
+> I may be on a wrong track though with the O_NONBLOCK flack;  perhaps it
+> is semantically wrong to use O_NONBLOCK as "fail allocations if they
+> would require swap activity".
 
+O_NONBLOCK is already used for a completely different kind of blocking,
+where userspace wants to wait until the device is ready for something.
+Is would be perfectly legitimate to use O_NONBLOCK and at the same time
+to want to have low latencies for streaming-related ioctls.
 
+> Here is a complete list of explicit GFP_KERNEL allocations [...]
 
-BTW, while testing, I ran into the following check in
-ioctl_send_broadcast_request:
+Latencies matter only during streaming.  None of the listed allocations
+happen during streaming (i.e., in FW_CDEV_IOC_QUEUE_ISO).
 
-	/* Security policy: Only allow accesses to Units Space. */
-	if (a->offset < CSR_REGISTER_BASE + CSR_CONFIG_ROM_END)
-		return -EACCES;
+(The resource allocation ioctls have real-time constraints after a bus
+reset, but one second is a large enough limit that GFP_KERNEL-induced
+waits should not matter; and if there are waits that come near a second,
+userspace will have bigger problems.)
 
-I temporarily patched it out in my kernel, but I wonder if this
-restriction is useful at all in practice:  Broadcasts are received by
-all devices, so they can be made only to addresses that are well known,
-i.e., defined in a _universal_ standard.  Broadcasts to addresses that
-stand for different registers in different unit architectures may have
-all sorts of undefined side effects, so they can be used only when the
-application perfectly knows all devices currently connected to the bus
-(which cannot be assumed by cdev in the general case).
+>  1. do we need GFP_NOIO as an option in allocation-like paths,
+>     including open() and mmap()?
 
-In the range in initial units space that is reserved by IEEE1394 (up to
-FFFF in register space, table 8-7), there are at the moment no registers
-where broadcasts would make much sense.  So if we allow userspace to
-make any broadcasts, excluding the first KB of register space removes
-the only range that would be useful for broadcasts in practice.
+No, these aren't latency sensitive.
 
-Wouldn't it make more sense to allow broadcasts to the entire
-FFFFF000xxxx range, but only for processes having CAP_SYS_RAWIO?
-(For CAP_SYS_RAWIO, allowing the entire address space would make sense
-too.)
+>  2. Do we need GFP_NOIO as an option, or even always on, in the "send
+>     request" and maybe "deallocate iso resource" ioctls?
+
+"Send request" is for asynchronous requests which do not have any
+latency guarantees.
+
+IMNSHO the only thing worth optimizing for would be FW_CDEV_IOC_QUEUE_ISO
+in a currently running stream.  The low-level driver doesn't do any
+memory allocations if the number of DMA descriptors doesn't increase.
+One might think about caching a bunch of iso_interrupt_event structures,
+but I doubt those are a problem.
 
 
 Regards,
