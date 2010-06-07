@@ -1,84 +1,185 @@
-Message-ID: <4C0D670E.1050308@s5r6.in-berlin.de>
-Date: Mon, 07 Jun 2010 23:39:26 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: low latency abilities of the firewire drivers;
-	where to use GFP_NOIO allocations?
-References: <tkrat.eef71765e28bd87b@s5r6.in-berlin.de>
-	<4C0CD418.10505@ladisch.de>
-In-Reply-To: <4C0CD418.10505@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Date: Mon, 7 Jun 2010 17:32:06 -0400
+From: Jay Fenlason <fenlason@redhat.com>
+Subject: [PATCH] GET_REQUEST_INFO ioctl
+Message-ID: <20100607213205.GA1109@redhat.com>
+Mime-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote:
-> Stefan Richter wrote:
->>  b) audit all of the GFP_KERNEL allocations in core-cdev.c and beneath
->>     it for whether they may occur in latency sensitive paths that should
->>     rather use GFP_NOIO.  Perhaps take also file->f_flags & O_NONBLOCK
->>     into account in decisions between GFP_KERNEL and GFP_NOIO.
->>
->> I may be on a wrong track though with the O_NONBLOCK flack;  perhaps it
->> is semantically wrong to use O_NONBLOCK as "fail allocations if they
->> would require swap activity".
-> 
-> O_NONBLOCK is already used for a completely different kind of blocking,
-> where userspace wants to wait until the device is ready for something.
-> Is would be perfectly legitimate to use O_NONBLOCK and at the same time
-> to want to have low latencies for streaming-related ioctls.
+This adds support for an ioctl to get additional information about an
+incoming request from a remote device.  This also includes fixes for
+the "responses get sent to the wrong card" bug that I posted about
+earlier.  It still has no locking to prevent a card from being removed
+while an incoming request is active on it.
 
-OK, it's not the appropriate interface then.
+Here's how to trigger the race.  Note that I haven't actually tried
+this yet, because my laptop with a CardBus FireWire card is still
+running an ancient kernel.
+1: Have a machine with two firewire cards: one of which must be
+PCMCIA/CardBus/ExpressCard/etc.
+2: Have an application open the /dev/fw* entry for the non-CardBus/etc
+firewire controller and allocate a memory region.
+3: Have a remote device attached to the CardBus/etc send in a request
+4: before the request times out, eject the CardBus card.
+5: boom?
 
->> Here is a complete list of explicit GFP_KERNEL allocations [...]
-> 
-> Latencies matter only during streaming.  None of the listed allocations
-> happen during streaming (i.e., in FW_CDEV_IOC_QUEUE_ISO).
+I tested this change locally with a modified fwhack, and confirmed
+that it produces reasonable values.
 
-If a userspace process has an iso handler thread and an async
-communications thread (possibly using different fd instances for them,
-to avoid iso events and transaction closure events coming serially), and
- one of the threads is blocked in the kernel, the other thread will
-sstill be run if it runable, won't it?  (I'm ignorant of these userspace
-thread scheduling things.)
+Signed-off-by: Jay Fenlason <fenlason@redhat.com>
 
-> (The resource allocation ioctls have real-time constraints after a bus
-> reset, but one second is a large enough limit that GFP_KERNEL-induced
-> waits should not matter; and if there are waits that come near a second,
-> userspace will have bigger problems.)
-> 
->>  1. do we need GFP_NOIO as an option in allocation-like paths,
->>     including open() and mmap()?
-> 
-> No, these aren't latency sensitive.
+ drivers/firewire/core-cdev.c  |   50 ++++++++++++++++++++++++++++++++++++++++--
+ include/linux/firewire-cdev.h |   29 ++++++++++++++++++++++++
+ 2 files changed, 77 insertions(+), 2 deletions(-)
 
-Good.
 
->>  2. Do we need GFP_NOIO as an option, or even always on, in the "send
->>     request" and maybe "deallocate iso resource" ioctls?
-> 
-> "Send request" is for asynchronous requests which do not have any
-> latency guarantees.
-
-The ioctls are nonblocking ones though; when they finish the request was
-sumitted to the DMA program but may not even have hit the wire yet.  But
-sure, whether anybody would need to perform them in a path that is
-guaranteed to not block due to paging is another question.
-
-> IMNSHO the only thing worth optimizing for would be FW_CDEV_IOC_QUEUE_ISO
-> in a currently running stream.  The low-level driver doesn't do any
-> memory allocations if the number of DMA descriptors doesn't increase.
-> One might think about caching a bunch of iso_interrupt_event structures,
-> but I doubt those are a problem.
-
-Unless somebody is going to encounter scenarios in which these atomic
-iso_interrupt_event allocations fail, there isn't need to become active
-there.
--- 
-Stefan Richter
--=====-==-=- -==- --===
-http://arcgraph.de/sr/
+--- old/include/linux/firewire-cdev.h	2010-06-07 12:31:34.000000000 -0400
++++ new/include/linux/firewire-cdev.h	2010-06-07 17:16:51.000000000 -0400
+@@ -255,6 +255,7 @@
+ 
+ /* available since kernel version 2.6.34 */
+ #define FW_CDEV_IOC_GET_CYCLE_TIMER2   _IOWR('#', 0x14, struct fw_cdev_get_cycle_timer2)
++#define FW_CDEV_IOC_GET_REQUEST_INFO   _IOWR('#', 0x15, struct fw_cdev_get_request_info)
+ 
+ /*
+  * FW_CDEV_VERSION History
+@@ -698,4 +699,32 @@
+ 	__u32 speed;
+ };
+ 
++/**
++ * struct fw_cdev_get_request_info - get info about an incoming request
++ * @handle:	Handle of the request to get info on
++ * @source_card:	card that the request was received on
++ * @source_generation:	generation of the request on the source device
++ * @source_node_id:		node_id of the remote device
++ * @speed:	Speed the request was received at
++ * @destination_node_id:	node_id of the local node
++ *
++ * The %FW_CDEV_IOC_GET_REQUEST_INFO ioctl gets information about an
++ * incoming request that for which the client has received a
++ * %FW_CDEV_EVENT_REQUEST event but has not yet done a
++ * %%FW_CDEV_IOC_SEND_RESPONSE ioctl.  The auxiliary information returned here
++ * may be needed to perform additional communication with the remote device.
++ * (for example, if the incoming request was an FCP request), the client
++ * needs to do a SEND_REQUEST to the FCP_RESPONSE region on the remote
++ * device in order to respond.  It is the application's responsibility to
++ * open the appropriate /dev/fw* entry for the remote device.
++ */
++struct fw_cdev_get_request_info {
++	__u32 handle;
++	__u32 source_card;
++	__u32 source_generation;
++	__u32 source_node_id;
++	__u32 speed;
++	__u32 destination_node_id;
++};
++
+ #endif /* _LINUX_FIREWIRE_CDEV_H */
+--- old/drivers/firewire/core-cdev.c	2010-06-07 14:56:00.000000000 -0400
++++ new/drivers/firewire/core-cdev.c	2010-06-07 16:59:41.000000000 -0400
+@@ -110,6 +110,11 @@
+ 	struct fw_request *request;
+ 	void *data;
+ 	size_t length;
++	struct fw_card *card;
++	__u32 generation;
++	__u32 source_node_id;
++	__u32 speed;
++	__u32 destination_node_id;
+ };
+ 
+ struct descriptor_resource {
+@@ -386,6 +391,7 @@
+ 	struct fw_cdev_allocate_iso_resource	allocate_iso_resource;
+ 	struct fw_cdev_send_stream_packet	send_stream_packet;
+ 	struct fw_cdev_get_cycle_timer2		get_cycle_timer2;
++	struct fw_cdev_get_request_info		get_request_info;
+ };
+ 
+ static int ioctl_get_info(struct client *client, union ioctl_arg *arg)
+@@ -626,7 +632,7 @@
+ 	if (is_fcp_request(r->request))
+ 		kfree(r->data);
+ 	else
+-		fw_send_response(client->device->card, r->request,
++		fw_send_response(r->card, r->request,
+ 				 RCODE_CONFLICT_ERROR);
+ 	kfree(r);
+ }
+@@ -651,6 +657,11 @@
+ 	r->request = request;
+ 	r->data    = payload;
+ 	r->length  = length;
++	r->card    = card;
++	r->generation = generation;
++	r->source_node_id = source;
++	r->destination_node_id = destination;
++	r->speed = speed;
+ 
+ 	if (is_fcp_request(request)) {
+ 		/*
+@@ -764,7 +775,7 @@
+ 		kfree(r->request);
+ 		goto out;
+ 	}
+-	fw_send_response(client->device->card, r->request, a->rcode);
++	fw_send_response(r->card, r->request, a->rcode);
+  out:
+ 	kfree(r);
+ 
+@@ -1323,6 +1334,40 @@
+ 	return init_request(client, &request, dest, a->speed);
+ }
+ 
++static int ioctl_get_request_info(struct client *client, union ioctl_arg *arg)
++{
++	struct fw_cdev_get_request_info *a = &arg->get_request_info;
++	struct client_resource *resource;
++	struct inbound_transaction_resource *r;
++	int ret = 0;
++
++	/*
++	 * We can't call release_client_resource() here, so duplicate some
++	 * of its logic
++	 */
++	spin_lock_irq(&client->lock);
++	if (client->in_shutdown)
++		resource = NULL;
++	else
++		resource = idr_find(&client->resource_idr, a->handle);
++
++	if (!(resource && resource->release == release_request)) {
++		ret = -EINVAL;
++		goto done;
++	}
++	r = container_of(resource, struct inbound_transaction_resource,
++			 resource);
++	a->source_card = r->card->index;
++	a->source_generation = r->generation;
++	a->source_node_id = r->source_node_id;
++	a->speed = r->speed;
++	a->destination_node_id = r->destination_node_id;
++ done:
++	spin_unlock_irq(&client->lock);
++	return ret;
++}
++
++
+ static int (* const ioctl_handlers[])(struct client *, union ioctl_arg *) = {
+ 	ioctl_get_info,
+ 	ioctl_send_request,
+@@ -1345,6 +1390,7 @@
+ 	ioctl_send_broadcast_request,
+ 	ioctl_send_stream_packet,
+ 	ioctl_get_cycle_timer2,
++	ioctl_get_request_info,
+ };
+ 
+ static int dispatch_ioctl(struct client *client,
 
 
 
