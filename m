@@ -1,119 +1,166 @@
-Message-ID: <4C0EA265.3000009@s5r6.in-berlin.de>
-Date: Tue, 08 Jun 2010 22:04:53 +0200
+Date: Tue, 8 Jun 2010 14:46:41 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [git pull] FireWire fix
+Message-ID: <tkrat.023786185c945b6d@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Broadcasts?
-References: <4C0CDAAF.7080408@ladisch.de>
-In-Reply-To: <4C0CDAAF.7080408@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net
+To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Clemens Ladisch wrote:
-> does anybody know if there are devices that blow up when they get a
-> broadcast to a well-defined register like SPLIT_TIMEOUT or BUS_TIME?
-> (These registers are defined in 1394-1995, so the engineers would have
-> to be slightly more stupid than those who build devices that lock up
-> on writes to BROADCAST_CHANNEL.)
-> 
-> In other words, would a patch that makes the bus manager initialize
-> these registers with a broadcast be acceptable?
-> 
-> (For BUS_TIME, using a broadcast is required by the spec, and there are
-> devices that reject a write to BUS_TIME if it is not a broadcast.
-> Furthermore, BUS_TIME would be typically read from the computer's local
-> register, so it isn't important enough that I'd want to bother to write
-> it to each device individually, which could introduce race conditions.)
+Linus, please pull from the for-linus branch at
 
-I for one don't know if this is going to break something.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
 
-On the other and, what is the use case of
-  - maintaining and broadcasting Bus_Time,
-  - broadcasting Split_Timeout?
+to receive one update which is merely a fix for an old problem from the
+POV of the new firewire subsystem, but is a regression fix for those who
+migrated from the older ieee1394 to the firewire subsystem.
 
-Over the years, I have not become aware of any use of Bus_Time.  Of
-course I may be missing something.
+Stefan Richter (1):
+      firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder
 
-Regarding Split_Timeout, I have only heard of a need to change it on the
-local node, but not on the entire bus.  This is done as a workaround
-  - for some obscure IIDC cameras (so obscure apparently that nobody
-    ever added adjustment of Split_Timeout to libdc1394 --- so I
-    conclude that there isn't actually any real need for this),
-  - for higher-end BeBoB based audio devices with many simultaneously
-    routed channels, AFAIU.  This is a real enough use case that it
-    got added to ffado long ago.
-But again, there is only a need to change the local node's
-Split_Timeout, not that on any other node.
+ drivers/firewire/core-card.c |   24 +++++++++++++++++++-----
+ 1 files changed, 19 insertions(+), 5 deletions(-)
 
-Since the default value of Split_Timeout happens to be its minimal
-value, the damage that could happen from differing register values
-across the bus is only virtual, not real.  Besides, how hard is a Bus
-Manager supposed to try to keep Split_Timeout uniform across the bus?
 
-So, if you ask me:  Why bother.
+Long story because it is a post -rc1 pull request:
 
-> BTW, while testing, I ran into the following check in
-> ioctl_send_broadcast_request:
-> 
-> 	/* Security policy: Only allow accesses to Units Space. */
-> 	if (a->offset < CSR_REGISTER_BASE + CSR_CONFIG_ROM_END)
-> 		return -EACCES;
-> 
-> I temporarily patched it out in my kernel, but I wonder if this
-> restriction is useful at all in practice:  Broadcasts are received by
-> all devices, so they can be made only to addresses that are well known,
-> i.e., defined in a _universal_ standard.  Broadcasts to addresses that
-> stand for different registers in different unit architectures may have
-> all sorts of undefined side effects, so they can be used only when the
-> application perfectly knows all devices currently connected to the bus
-> (which cannot be assumed by cdev in the general case).
+This update does *not* affect behavior of firewire-core in presence of
+professional video devices, professional audio devices, storage devices,
+IP-over-1394 capable nodes.  It *does* change behavior in presence of
+consumer video devices, but in a way that mirrors what the ieee1394 core
+driver has always been doing and what I suppose 1394 stacks or other
+popular OSs do, a way to which 1394-1995 compliant devices are forwards
+compatible and which 1394a-2000 and later specs explicitly require to be
+implemented.
 
-You are right in general.  However, FW_CDEV_IOC_SEND_BROADCAST_REQUEST
-was added for one specific use case:  A libdc1394 client controlling two
-or more cameras of the same make and model on the same bus.  Using
-broadcast writes to the IIDC register in this case is not a must but a
-convenience.  And, as you point out, it doesn't work if there are other
-kinds of nodes with conflicting register sets on the bus.  Still, this
-one is a real use case.
+I suspect that there were more and earlier reports of this
+interoperability bug of firewire-core with broken firmwares on Sony
+camcorders, but I may have easily mistaken them for mere signs of
+degraded old hardware on the electrical level instead of an actual
+software/firmware problem.  Due to feature differences between ieee1394
+core and firewire-core we never noticed this firmware bug with the older
+stack.
 
-> In the range in initial units space that is reserved by IEEE1394 (up to
-> FFFF in register space, table 8-7),
+commit 10389536742cefbedecb67a5b2906f155cf3a1c3
+Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date:   Sun May 30 19:43:52 2010 +0200
 
-OK, according to 1394-1995...1394-2008 clause 8.3.2.4, we can and
-perhaps should restrict the range for broadcast write requests of cdev
-clients to >= CSR_REGISTER_BASE + 0x10000.
+    firewire: core: check for 1394a compliant IRM, fix inaccessibility of Sony camcorder
+    
+    Per IEEE 1394 clause 8.4.2.3, a contender for the IRM role shall check
+    whether the current IRM complies to 1394a-2000 or later.  If not force a
+    compliant node (e.g. itself) to become IRM.  This was implemented in the
+    older ieee1394 driver but not yet in firewire-core.
+    
+    An older Sony camcorder (Sony DCR-TRV25) which implements 1394-1995 IRM
+    but neither 1394a-2000 IRM nor BM was now found to cause an
+    interoperability bug:
+      - Camcorder becomes root node when plugged in, hence gets IRM role.
+      - firewire-core successfully contends for BM role, proceeds to perform
+        gap count optimization and resets the bus.
+      - Sony camcorder ignores presence of a BM (against the spec, this is
+        a firmware bug), performs its idea of gap count optimization and
+        resets the bus.
+      - Preceding two steps are repeated endlessly, bus never settles,
+        regular I/O is practically impossible.
+    http://thread.gmane.org/gmane.linux.kernel.firewire.user/3913
+    
+    This is an interoperability regression from the old to the new drivers.
+    Fix it indirectly by adding the 1394a IRM check.  The spec suggests
+    three and a half methods to determine 1394a compliance of a remote IRM;
+    we choose the method of testing the Config_ROM.Bus_Info.generation
+    field.  This is data that firewire-core should have readily available at
+    this point, i.e. does not require extra I/O.
+    
+    Reported-by: Clemens Ladisch <clemens@ladisch.de> (missing 1394a check)
+    Reported-by: H. S. <hs.samix@gmail.com> (issue with Sony DCR-TRV25)
+    Tested-by: H. S. <hs.samix@gmail.com>
+    
+    Cc: <stable@kernel.org> # .32.x and newer
+    
+    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 
-> there are at the moment no registers
-> where broadcasts would make much sense.  So if we allow userspace to
-> make any broadcasts, excluding the first KB of register space removes
-> the only range that would be useful for broadcasts in practice.
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index 9dcb304..371713f 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -231,7 +231,7 @@ void fw_schedule_bm_work(struct fw_card *card, unsigned long delay)
+ static void fw_card_bm_work(struct work_struct *work)
+ {
+ 	struct fw_card *card = container_of(work, struct fw_card, work.work);
+-	struct fw_device *root_device;
++	struct fw_device *root_device, *irm_device;
+ 	struct fw_node *root_node;
+ 	unsigned long flags;
+ 	int root_id, new_root_id, irm_id, local_id;
+@@ -239,6 +239,7 @@ static void fw_card_bm_work(struct work_struct *work)
+ 	bool do_reset = false;
+ 	bool root_device_is_running;
+ 	bool root_device_is_cmc;
++	bool irm_is_1394_1995_only;
+ 
+ 	spin_lock_irqsave(&card->lock, flags);
+ 
+@@ -248,12 +249,18 @@ static void fw_card_bm_work(struct work_struct *work)
+ 	}
+ 
+ 	generation = card->generation;
++
+ 	root_node = card->root_node;
+ 	fw_node_get(root_node);
+ 	root_device = root_node->data;
+ 	root_device_is_running = root_device &&
+ 			atomic_read(&root_device->state) == FW_DEVICE_RUNNING;
+ 	root_device_is_cmc = root_device && root_device->cmc;
++
++	irm_device = card->irm_node->data;
++	irm_is_1394_1995_only = irm_device && irm_device->config_rom &&
++			(irm_device->config_rom[2] & 0x000000f0) == 0;
++
+ 	root_id  = root_node->node_id;
+ 	irm_id   = card->irm_node->node_id;
+ 	local_id = card->local_node->node_id;
+@@ -276,8 +283,15 @@ static void fw_card_bm_work(struct work_struct *work)
+ 
+ 		if (!card->irm_node->link_on) {
+ 			new_root_id = local_id;
+-			fw_notify("IRM has link off, making local node (%02x) root.\n",
+-				  new_root_id);
++			fw_notify("%s, making local node (%02x) root.\n",
++				  "IRM has link off", new_root_id);
++			goto pick_me;
++		}
++
++		if (irm_is_1394_1995_only) {
++			new_root_id = local_id;
++			fw_notify("%s, making local node (%02x) root.\n",
++				  "IRM is not 1394a compliant", new_root_id);
+ 			goto pick_me;
+ 		}
+ 
+@@ -316,8 +330,8 @@ static void fw_card_bm_work(struct work_struct *work)
+ 			 * root, and thus, IRM.
+ 			 */
+ 			new_root_id = local_id;
+-			fw_notify("BM lock failed, making local node (%02x) root.\n",
+-				  new_root_id);
++			fw_notify("%s, making local node (%02x) root.\n",
++				  "BM lock failed", new_root_id);
+ 			goto pick_me;
+ 		}
+ 	} else if (card->bm_generation != generation) {
 
-It is the other way around. :-)
-The higher addresses are the useful ones in practice.
 
-> Wouldn't it make more sense to allow broadcasts to the entire
-> FFFFF000xxxx range, but only for processes having CAP_SYS_RAWIO?
-> (For CAP_SYS_RAWIO, allowing the entire address space would make sense
-> too.)
-
-Let's avoid adding another dimension to the firewire security mechanism.
-
-And more general:  As long as there is no use case for some feature, we
-don't add the feature.
-
-OK, my last sentence pictures it in black-and-white, whereas it is
-really a grey area.  People do obscure fun stuff in their labs all the
-time.  They can hack the drivers locally then, but they could also bring
-their use case here and have their feature put into the mainline if it
-is feasible to carry it in the mainline.  The fewer people we expect to
-make use of such a feature, the more peripheral should the necessary
-code be though.
+Thanks,
 -- 
 Stefan Richter
 -=====-==-=- -==- -=---
 http://arcgraph.de/sr/
+
+
 
 
 
