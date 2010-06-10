@@ -1,7 +1,7 @@
 From: Clemens Ladisch <clemens@ladisch.de>
-Subject: [PATCH 11/16] firewire: add CSR PRIORITY_BUDGET support
-Date: Thu, 10 Jun 2010 10:08:40 +0200
-Message-Id: <1276157325-12606-12-git-send-email-clemens@ladisch.de>
+Subject: [PATCH 14/16] firewire: core: add CSR abdicate support
+Date: Thu, 10 Jun 2010 10:08:43 +0200
+Message-Id: <1276157325-12606-15-git-send-email-clemens@ladisch.de>
 In-Reply-To: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 Content-Type: text/plain; charset="utf-8"
@@ -10,152 +10,117 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-If supported by the OHCI controller, implement the PRIORITY_BUDGET
-register, which is required for nodes that can use asynchronous
-priority arbitration.
+Implement the abdicate bit, which is required for bus manager
+capable nodes and tested by the Base 1394 Test Suite.
 
-To allow the core to determine what features the lowlevel device
-supports, add a new card driver callback.
+Finally, something to do at a command reset!  :-)
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-transaction.c |   14 ++++++++++++++
- drivers/firewire/core.h             |    4 ++++
- drivers/firewire/ohci.c             |   27 +++++++++++++++++++++++++++
- include/linux/firewire.h            |    1 +
- 4 files changed, 46 insertions(+), 0 deletions(-)
+ drivers/firewire/core-card.c        |    3 ++-
+ drivers/firewire/core-topology.c    |    2 ++
+ drivers/firewire/core-transaction.c |   13 +++++++++++--
+ drivers/firewire/core.h             |    1 +
+ include/linux/firewire.h            |    2 ++
+ 5 files changed, 18 insertions(+), 3 deletions(-)
 
+diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
+index d0f15c2..7c4cf6c 100644
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -260,7 +260,8 @@ static void fw_card_bm_work(struct work_struct *work)
+ 
+ 	grace = time_after(jiffies, card->reset_jiffies + DIV_ROUND_UP(HZ, 8));
+ 
+-	if (is_next_generation(generation, card->bm_generation) ||
++	if ((is_next_generation(generation, card->bm_generation) &&
++	     !card->bm_abdicate) ||
+ 	    (card->bm_generation != generation && grace)) {
+ 		/*
+ 		 * This first step is to figure out who is IRM and
+diff --git a/drivers/firewire/core-topology.c b/drivers/firewire/core-topology.c
+index 93ec64c..ca3c653 100644
+--- a/drivers/firewire/core-topology.c
++++ b/drivers/firewire/core-topology.c
+@@ -552,6 +552,8 @@ void fw_core_handle_bus_reset(struct fw_card *card, int node_id, int generation,
+ 	smp_wmb();
+ 	card->generation = generation;
+ 	card->reset_jiffies = jiffies;
++	card->bm_abdicate = card->csr_abdicate;
++	card->csr_abdicate = false;
+ 	fw_schedule_bm_work(card, 0);
+ 
+ 	local_node = build_tree(card, self_ids, self_id_count);
 diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 8146133..a61eb3f 100644
+index e0c6cce..85a54da 100644
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -1126,6 +1126,20 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
+@@ -1008,6 +1008,10 @@ static u32 read_state_register(struct fw_card *card)
+ 	/* Bit 8 (cmstr): */
+ 	value |= card->driver->read_csr_reg(card, CSR_STATE_CLEAR);
+ 
++	/* Bit 10 (abdicate): */
++	if (card->csr_abdicate)
++		value |= CSR_STATE_BIT_ABDICATE;
++
+ 	return value;
+ }
+ 
+@@ -1041,6 +1045,8 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
+ 		} else if (tcode == TCODE_WRITE_QUADLET_REQUEST) {
+ 			card->driver->write_csr_reg(card, CSR_STATE_CLEAR,
+ 						    be32_to_cpu(*data));
++			if (*data & cpu_to_be32(CSR_STATE_BIT_ABDICATE))
++				card->csr_abdicate = false;
+ 		} else {
+ 			rcode = RCODE_TYPE_ERROR;
+ 		}
+@@ -1052,7 +1058,8 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
+ 		} else if (tcode == TCODE_WRITE_QUADLET_REQUEST) {
+ 			card->driver->write_csr_reg(card, CSR_STATE_SET,
+ 						    be32_to_cpu(*data));
+-			/* FIXME: implement abdicate */
++			if (*data & cpu_to_be32(CSR_STATE_BIT_ABDICATE))
++				card->csr_abdicate = true;
+ 		} else {
+ 			rcode = RCODE_TYPE_ERROR;
+ 		}
+@@ -1070,7 +1077,9 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
+ 		break;
+ 
+ 	case CSR_RESET_START:
+-		if (tcode != TCODE_WRITE_QUADLET_REQUEST)
++		if (tcode == TCODE_WRITE_QUADLET_REQUEST)
++			card->csr_abdicate = false;
++		else
  			rcode = RCODE_TYPE_ERROR;
  		break;
  
-+	case CSR_PRIORITY_BUDGET:
-+		if (!(card->driver->get_features(card) &
-+						FEATURE_PRIORITY_BUDGET))
-+			rcode = RCODE_ADDRESS_ERROR;
-+		else if (tcode == TCODE_READ_QUADLET_REQUEST)
-+			*data = cpu_to_be32(card->driver->
-+				read_csr_reg(card, CSR_PRIORITY_BUDGET));
-+		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
-+			card->driver->write_csr_reg(card, CSR_PRIORITY_BUDGET,
-+						    be32_to_cpu(*data));
-+		else
-+			rcode = RCODE_TYPE_ERROR;
-+		break;
-+
- 	case CSR_BROADCAST_CHANNEL:
- 		if (tcode == TCODE_READ_QUADLET_REQUEST)
- 			*data = cpu_to_be32(card->broadcast_channel);
 diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
-index efcdeb2..3b8c0f0 100644
+index aaecdd1..a9ace1f 100644
 --- a/drivers/firewire/core.h
 +++ b/drivers/firewire/core.h
-@@ -38,6 +38,8 @@ struct fw_packet;
- #define BROADCAST_CHANNEL_INITIAL	(1 << 31 | 31)
- #define BROADCAST_CHANNEL_VALID		(1 << 30)
+@@ -41,6 +41,7 @@ struct fw_packet;
+ #define FEATURE_PRIORITY_BUDGET		0x01
  
-+#define FEATURE_PRIORITY_BUDGET		0x01
-+
+ #define CSR_STATE_BIT_CMSTR	(1 << 8)
++#define CSR_STATE_BIT_ABDICATE	(1 << 10)
+ 
  struct fw_card_driver {
  	/*
- 	 * Enable the given card with the given initial config rom.
-@@ -78,6 +80,8 @@ struct fw_card_driver {
- 	u32 (*read_csr_reg)(struct fw_card *card, int csr_offset);
- 	void (*write_csr_reg)(struct fw_card *card, int csr_offset, u32 value);
- 
-+	unsigned int (*get_features)(struct fw_card *card);
-+
- 	struct fw_iso_context *
- 	(*allocate_iso_context)(struct fw_card *card,
- 				int type, int channel, size_t header_size);
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index 9c588fd..0e54135 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -170,6 +170,7 @@ struct fw_ohci {
- 	int generation;
- 	int request_generation;	/* for timestamping incoming requests */
- 	unsigned quirks;
-+	unsigned int pri_req_max;
- 	u32 bus_time;
- 
- 	/*
-@@ -1738,6 +1739,11 @@ static int ohci_enable(struct fw_card *card,
- 	reg_write(ohci, OHCI1394_IsochronousCycleTimer, seconds << 25);
- 	ohci->bus_time = seconds & ~0x3f;
- 
-+	/* Get implemented bits of the priority arbitration request counter. */
-+	reg_write(ohci, OHCI1394_FairnessControl, 0x3f);
-+	ohci->pri_req_max = reg_read(ohci, OHCI1394_FairnessControl) & 0x3f;
-+	reg_write(ohci, OHCI1394_FairnessControl, 0);
-+
- 	ar_context_run(&ohci->ar_request_ctx);
- 	ar_context_run(&ohci->ar_response_ctx);
- 
-@@ -2028,6 +2034,10 @@ static u32 ohci_read_csr_reg(struct fw_card *card, int csr_offset)
- 		value = reg_read(ohci, OHCI1394_ATRetries);
- 		return (value >> 4) & 0x0ffff00f;
- 
-+	case CSR_PRIORITY_BUDGET:
-+		return (reg_read(ohci, OHCI1394_FairnessControl) & 0x3f) |
-+			(ohci->pri_req_max << 8);
-+
- 	default:
- 		WARN_ON(1);
- 		return 0;
-@@ -2065,12 +2075,28 @@ static void ohci_write_csr_reg(struct fw_card *card, int csr_offset, u32 value)
- 		flush_writes(ohci);
- 		break;
- 
-+	case CSR_PRIORITY_BUDGET:
-+		reg_write(ohci, OHCI1394_FairnessControl, value & 0x3f);
-+		flush_writes(ohci);
-+		break;
-+
- 	default:
- 		WARN_ON(1);
- 		break;
- 	}
- }
- 
-+static unsigned int ohci_get_features(struct fw_card *card)
-+{
-+	struct fw_ohci *ohci = fw_ohci(card);
-+	unsigned int features = 0;
-+
-+	if (ohci->pri_req_max != 0)
-+		features |= FEATURE_PRIORITY_BUDGET;
-+
-+	return features;
-+}
-+
- static void copy_iso_headers(struct iso_context *ctx, void *p)
- {
- 	int i = ctx->header_length;
-@@ -2510,6 +2536,7 @@ static const struct fw_card_driver ohci_driver = {
- 	.enable_phys_dma	= ohci_enable_phys_dma,
- 	.read_csr_reg		= ohci_read_csr_reg,
- 	.write_csr_reg		= ohci_write_csr_reg,
-+	.get_features		= ohci_get_features,
- 
- 	.allocate_iso_context	= ohci_allocate_iso_context,
- 	.free_iso_context	= ohci_free_iso_context,
 diff --git a/include/linux/firewire.h b/include/linux/firewire.h
-index cdf8213..a50377d 100644
+index f1160e8..4d22643 100644
 --- a/include/linux/firewire.h
 +++ b/include/linux/firewire.h
-@@ -32,6 +32,7 @@
- #define CSR_CYCLE_TIME			0x200
- #define CSR_BUS_TIME			0x204
- #define CSR_BUSY_TIMEOUT		0x210
-+#define CSR_PRIORITY_BUDGET		0x218
- #define CSR_BUS_MANAGER_ID		0x21c
- #define CSR_BANDWIDTH_AVAILABLE		0x220
- #define CSR_CHANNELS_AVAILABLE		0x224
+@@ -119,6 +119,8 @@ struct fw_card {
+ 	int bm_retries;
+ 	int bm_generation;
+ 	__be32 bm_transaction_data[2];
++	bool bm_abdicate; /* value of csr_abdicate before last bus reset */
++	bool csr_abdicate; /* visible in CSR STATE_CLEAR/SET registers */
+ 
+ 	bool broadcast_channel_allocated;
+ 	u32 broadcast_channel;
 -- 
 1.6.5.2
 
