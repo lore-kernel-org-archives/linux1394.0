@@ -1,52 +1,34 @@
-Message-ID: <4C115856.8030405@s5r6.in-berlin.de>
-Date: Thu, 10 Jun 2010 23:25:42 +0200
+Message-ID: <4C11526E.6030600@s5r6.in-berlin.de>
+Date: Thu, 10 Jun 2010 23:00:30 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 03/16] firewire: core: add CSR STATE_CLEAR/STATE_SET
-	support
+Subject: Re: [PATCH 16/16] firewire: core: always enable cycle master packets
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
-	<1276157325-12606-4-git-send-email-clemens@ladisch.de>
-	<4C10FC6F.6020508@s5r6.in-berlin.de>
-In-Reply-To: <4C10FC6F.6020508@s5r6.in-berlin.de>
+	<1276157325-12606-17-git-send-email-clemens@ladisch.de>
+In-Reply-To: <1276157325-12606-17-git-send-email-clemens@ladisch.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote:
-> Clemens Ladisch wrote:
->> +static u32 read_state_register(struct fw_card *card)
->> +{
->> +	/*
->> +	 * Fixed bits (IEEE 1394-2008 8.3.2.2.1):
->> +	 * Bits 0-1 (state) always read 00=running.
->> +	 * Bits 2,3 (off, atn) are not implemented as per the spec.
->> +	 * Bit 4 (elog) is not implemented because there is no error log.
->> +	 * Bit 6 (dreq) cannot be set.  It is intended to "disable requests
->> +	 *      from unreliable nodes"; however, IEEE 1212 states that devices
->> +	 *      may "clear their own dreq bit when it has been improperly set".
->> +	 *      Our implementation might be seen as an improperly extensive
->> +	 *      interpretation of "improperly", but the 1212-2001 revision
->> +	 *      dropped this bit altogether, so we're in the clear.  :o)
-> 
-> 1212-2001 is what really counts; -1994 is largely irrelevant (and a fine
-> example of a spec with the occasional useless bit in it).
-> 
->> +	 * Bit 7 (lost) always reads 0 because a power reset has never occurred
->> +	 *      during normal operation.
->> +	 * Bit 9 (linkoff) is not implemented because the PC is not powered
->> +	 *      from the FireWire cable.
->> +	 * Bit 15 (gone) always reads 0.  It must be set at a power/command/bus
->> +	 *      reset, but then cleared when the units are ready again, which
->> +	 *      happens immediately for us.
->> +	 */
->> +	return 0;
->> +}
+Clemens Ladisch wrote:
+> As part of the bus manager responsibilities, make sure that the cycle
+> master sends cycle start packets.  This is needed when the old bus
+> manager disabled the cycle master's cmstr bit and there are iso-capable
+> nodes on the new bus.
 
-Oh, IEEE 1212-2001 actually redefined STATE_CLEAR/SET as entirely
-bus-dependent.  IEEE 1394-2008 still refers to IEEE 1212-1994 alias
-ISO/IEC 13213-1994 though.
+Looks OK.
+
+[...]
+> +		rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
+> +				root_id, generation, SCODE_100,
+> +				CSR_REGISTER_BASE + CSR_STATE_SET,
+> +				card->bm_transaction_data, sizeof(u32));
+
+Note to self:  Change core-card.c and sbp2.c to have an 8 or 4 as size
+argument of fw_run_transaction and fw_send_request instead of the silly
+sizeof()s.
 -- 
 Stefan Richter
 -=====-==-=- -==- -=-=-
