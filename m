@@ -1,34 +1,38 @@
-Message-ID: <4C11526E.6030600@s5r6.in-berlin.de>
-Date: Thu, 10 Jun 2010 23:00:30 +0200
+Message-ID: <4C115027.4020309@s5r6.in-berlin.de>
+Date: Thu, 10 Jun 2010 22:50:47 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 16/16] firewire: core: always enable cycle master packets
+Subject: Re: [PATCH 11/16] firewire: add CSR PRIORITY_BUDGET support
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
-	<1276157325-12606-17-git-send-email-clemens@ladisch.de>
-In-Reply-To: <1276157325-12606-17-git-send-email-clemens@ladisch.de>
+	<1276157325-12606-12-git-send-email-clemens@ladisch.de>
+	<4C113DD3.9050601@s5r6.in-berlin.de>
+In-Reply-To: <4C113DD3.9050601@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote:
-> As part of the bus manager responsibilities, make sure that the cycle
-> master sends cycle start packets.  This is needed when the old bus
-> manager disabled the cycle master's cmstr bit and there are iso-capable
-> nodes on the new bus.
+Stefan Richter wrote:
+> Clemens Ladisch wrote:
+>> If supported by the OHCI controller, implement the PRIORITY_BUDGET
+>> register, which is required for nodes that can use asynchronous
+>> priority arbitration.
+> 
+> To be precise, it shall be implemented on nodes that "use", not "can
+> use", priority arbitration.
+> 
+>> To allow the core to determine what features the lowlevel device
+>> supports, add a new card driver callback.
+> 
+> Or you could just store it into a card->priority_budget_pri_max instead
+> of an ohci->pri_req_max.
+> 
+> However, I don't see a point in adding this feature.
 
-Looks OK.
-
-[...]
-> +		rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
-> +				root_id, generation, SCODE_100,
-> +				CSR_REGISTER_BASE + CSR_STATE_SET,
-> +				card->bm_transaction_data, sizeof(u32));
-
-Note to self:  Change core-card.c and sbp2.c to have an 8 or 4 as size
-argument of fw_run_transaction and fw_send_request instead of the silly
-sizeof()s.
+Without the get_features hook, the code footprint might be more
+palatable though (to me, that is...), so perhaps this is more of a "why
+not" than a "why".
 -- 
 Stefan Richter
 -=====-==-=- -==- -=-=-
