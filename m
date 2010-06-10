@@ -1,55 +1,40 @@
-From: Arnold Krille <arnold@arnoldarts.de>
-Subject: Re: [PATCH 08/16] firewire: add CSR CYCLE_TIME write support
-Date: Thu, 10 Jun 2010 20:51:35 +0200
-References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
-	<1276157325-12606-9-git-send-email-clemens@ladisch.de>
-	<4C112D0A.3010905@s5r6.in-berlin.de>
-In-Reply-To: <4C112D0A.3010905@s5r6.in-berlin.de>
+Message-ID: <4C1132E9.9070906@s5r6.in-berlin.de>
+Date: Thu, 10 Jun 2010 20:46:01 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: multipart/signed; boundary="nextPart3220063.oMqUgu9AUl";
-	protocol="application/pgp-signature"; micalg=pgp-sha1
+Subject: Re: [PATCH 10/16] firewire: add CSR BUSY_TIMEOUT support
+References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
+	<1276157325-12606-11-git-send-email-clemens@ladisch.de>
+In-Reply-To: <1276157325-12606-11-git-send-email-clemens@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
-Message-Id: <201006102051.42364.arnold@arnoldarts.de>
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
---nextPart3220063.oMqUgu9AUl
-Content-Type: Text/Plain; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
+Clemens Ladisch wrote:
+> Implement the BUSY_TIMEOUT register, which is required for nodes that
+> support retries.
+[...]
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -1731,7 +1731,8 @@ static int ohci_enable(struct fw_card *card,
+>  	reg_write(ohci, OHCI1394_ATRetries,
+>  		  OHCI1394_MAX_AT_REQ_RETRIES |
+>  		  (OHCI1394_MAX_AT_RESP_RETRIES << 4) |
+> -		  (OHCI1394_MAX_PHYS_RESP_RETRIES << 8));
+> +		  (OHCI1394_MAX_PHYS_RESP_RETRIES << 8) |
+> +		  (200 << 16));
 
-On Thursday 10 June 2010 20:20:58 Stefan Richter wrote:
-> Clemens Ladisch wrote:
-> > The specification requires that CYCLE_TIME is writable so that it can be
-> > initialized, so we better implement it.
->=20
-> Looks OK.
->=20
-> There is a certain danger here with malicious remote nodes though.  Any
-> opinions on that?  (Malicious nodes could simply reset the bus all the
-> time if they are on an evil trip.  So, maybe an assumption that write
-> accesses to CYCLE_TIME are not malicious is acceptable.)
+The changelog misses to mention that fw-ohci always disabled dual phase
+retry protocol before this patch, and now enables it on controllers that
+support it.
 
-How do you want to stop any remote bus from doing bus resets all the time?=
-=20
-Probably the only sane (and working) way would be to cut the devices power.=
-..
-
-Arnold
-
---nextPart3220063.oMqUgu9AUl
-Content-Type: application/pgp-signature; name=signature.asc 
-Content-Description: This is a digitally signed message part.
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
-
-iEYEABECAAYFAkwRNDoACgkQuYLL1cDjHx0l/QCfeEIhoIfI/DmbI6RbKyXUs/zu
-UGQAniY+SU2QP6nkWyxALW7FVDGK1jHF
-=RDZo
------END PGP SIGNATURE-----
-
---nextPart3220063.oMqUgu9AUl--
+Otherwise OK.
+-- 
+Stefan Richter
+-=====-==-=- -==- -=-=-
+http://arcgraph.de/sr/
 
 
 
