@@ -1,8 +1,7 @@
 From: Clemens Ladisch <clemens@ladisch.de>
-Subject: [PATCH 02/16] firewire: core: retry on local errors in bus manager
-	election
-Date: Thu, 10 Jun 2010 10:08:31 +0200
-Message-Id: <1276157325-12606-3-git-send-email-clemens@ladisch.de>
+Subject: [PATCH 05/16] firewire: add CSR NODE_IDS support
+Date: Thu, 10 Jun 2010 10:08:34 +0200
+Message-Id: <1276157325-12606-6-git-send-email-clemens@ladisch.de>
 In-Reply-To: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 Content-Type: text/plain; charset="utf-8"
@@ -11,43 +10,98 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-When the candidate bus manager fails to do the lock request with which
-it tries to become bus manager, it assumes that the current IRM is not
-actually IRM capable and forces itself to become root.  However, if that
-lock request failed because the local node itself was not able to send
-it, then we cannot blame the current IRM and should not steal its
-rootness.
-
-In this case, RCODE_SEND_ERROR is likely to indicate a temporary error
-condition such as exhausted tlabels or low memory, so we better try
-again later.
+The NODE_IDS register, and especially its bus_id field, is quite
+useless because 1394.1 requires that the bus_id field always stays
+0x3ff.  However, the 1394 specification requires this register on all
+transaction capable nodes, and the Base 1394 Test Suite tests for it,
+so we better implement it.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-card.c |   10 ++++++++++
- 1 files changed, 10 insertions(+), 0 deletions(-)
+ drivers/firewire/core-transaction.c |   11 +++++++++++
+ drivers/firewire/core.h             |    1 +
+ drivers/firewire/ohci.c             |   20 ++++++++++++++++++++
+ 3 files changed, 32 insertions(+), 0 deletions(-)
 
-diff --git a/drivers/firewire/core-card.c b/drivers/firewire/core-card.c
-index 9dcb304..901435c 100644
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -306,6 +306,16 @@ static void fw_card_bm_work(struct work_struct *work)
- 			goto out;
+diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
+index a4d8109..16ffa27 100644
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -1023,6 +1023,17 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
  		}
+ 		break;
  
-+		if (rcode == RCODE_SEND_ERROR) {
-+			/*
-+			 * We have been unable to send the lock request due to
-+			 * some local problem.  Let's try again later and hope
-+			 * that the problem has gone away by then.
-+			 */
-+			fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
-+			goto out;
-+		}
++	case CSR_NODE_IDS:
++		if (tcode == TCODE_READ_QUADLET_REQUEST)
++			*data = cpu_to_be32(card->driver->
++					read_csr_reg(card, CSR_NODE_IDS));
++		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
++			card->driver->write_csr_reg(card, CSR_NODE_IDS,
++						    be32_to_cpu(*data));
++		else
++			rcode = RCODE_TYPE_ERROR;
++		break;
 +
- 		spin_lock_irqsave(&card->lock, flags);
+ 	case CSR_CYCLE_TIME:
+ 		if (TCODE_IS_READ_REQUEST(tcode) && length == 4)
+ 			*data = cpu_to_be32(card->driver->
+diff --git a/drivers/firewire/core.h b/drivers/firewire/core.h
+index c19e987..efcdeb2 100644
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -76,6 +76,7 @@ struct fw_card_driver {
+ 			       int node_id, int generation);
  
- 		if (rcode != RCODE_COMPLETE) {
+ 	u32 (*read_csr_reg)(struct fw_card *card, int csr_offset);
++	void (*write_csr_reg)(struct fw_card *card, int csr_offset, u32 value);
+ 
+ 	struct fw_iso_context *
+ 	(*allocate_iso_context)(struct fw_card *card,
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index a8093a9..a55fbbc 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -1974,6 +1974,9 @@ static u32 ohci_read_csr_reg(struct fw_card *card, int csr_offset)
+ 	struct fw_ohci *ohci = fw_ohci(card);
+ 
+ 	switch (csr_offset) {
++	case CSR_NODE_IDS:
++		return reg_read(ohci, OHCI1394_NodeID) << 16;
++
+ 	case CSR_CYCLE_TIME:
+ 		return get_cycle_time(ohci);
+ 
+@@ -1983,6 +1986,22 @@ static u32 ohci_read_csr_reg(struct fw_card *card, int csr_offset)
+ 	}
+ }
+ 
++static void ohci_write_csr_reg(struct fw_card *card, int csr_offset, u32 value)
++{
++	struct fw_ohci *ohci = fw_ohci(card);
++
++	switch (csr_offset) {
++	case CSR_NODE_IDS:
++		reg_write(ohci, OHCI1394_NodeID, value >> 16);
++		flush_writes(ohci);
++		break;
++
++	default:
++		WARN_ON(1);
++		break;
++	}
++}
++
+ static void copy_iso_headers(struct iso_context *ctx, void *p)
+ {
+ 	int i = ctx->header_length;
+@@ -2421,6 +2440,7 @@ static const struct fw_card_driver ohci_driver = {
+ 	.cancel_packet		= ohci_cancel_packet,
+ 	.enable_phys_dma	= ohci_enable_phys_dma,
+ 	.read_csr_reg		= ohci_read_csr_reg,
++	.write_csr_reg		= ohci_write_csr_reg,
+ 
+ 	.allocate_iso_context	= ohci_allocate_iso_context,
+ 	.free_iso_context	= ohci_free_iso_context,
 -- 
 1.6.5.2
 
