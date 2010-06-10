@@ -1,72 +1,75 @@
-Message-ID: <4C1169A3.90001@s5r6.in-berlin.de>
-Date: Fri, 11 Jun 2010 00:39:31 +0200
+Message-ID: <4C116512.6030606@s5r6.in-berlin.de>
+Date: Fri, 11 Jun 2010 00:20:02 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Broadcasts?
-References: <4C0CDAAF.7080408@ladisch.de> <4C0EA265.3000009@s5r6.in-berlin.de>
-	<4C0F49E7.5070805@ladisch.de> <4C0FA214.6010904@s5r6.in-berlin.de>
-	<4C10AE8D.5040408@ladisch.de>
-In-Reply-To: <4C10AE8D.5040408@ladisch.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: [PATCH 00/16] various FireWire patches
+References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
+In-Reply-To: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
 Clemens Ladisch wrote:
-> Stefan Richter wrote:
->> Is the bus manager supposed to
->> frequently poll Split_Timeout from all nodes?  Surely not.
-[...]
-> The following test specification (from TA 2002005) assumes that the
-> BM checks this directly after a bus reset:
-> | * Set the Tester node's SPLIT_TIMEOUT registers to a value that is
-> |   different from IUT's  [IUT =3D Implementation Under Test]
-> | * Initial a bus reset
-> |   [IUT becomes BM]
-> | * Read IUT=E2=80=99s SPLIT_TIMEOUT register
-> | * Read the Tester=E2=80=99s SPLIT_TIMEOUT register
-> | * Are the IUT=E2=80=99s and Tester=E2=80=99s SPLIT_TIMEOUT register val=
-ues consistent?
-> | * If you answered =E2=80=9CNo=E2=80=9D to BM57, IUT failed to make the =
-SPLIT_TIMEOUT
-> |   value for all node consistent. FAILURE
+> The following patches since f9c70f9129f2d88645c3a26711302a7f6ba9afd0
+> ("firewire: core: trivial fix for warning strings") are also available
+> in the git repository at:
+> 
+>   git://git.alsa-project.org/alsa-kprivate.git firewire-patches
+> 
+> Clemens Ladisch (16):
+>       firewire: ohci: speed up PHY register accesses
+>       firewire: core: retry on local errors in bus manager election
+>       firewire: core: add CSR STATE_CLEAR/STATE_SET support
+>       firewire: add read_csr_reg driver callback
+>       firewire: add CSR NODE_IDS support
+>       firewire: core: add CSR RESET_START support
+>       firewire: core: add CSR SPLIT_TIMEOUT support
+>       firewire: add CSR CYCLE_TIME write support
+>       firewire: add CSR BUS_TIME support
+>       firewire: add CSR BUSY_TIMEOUT support
+>       firewire: add CSR PRIORITY_BUDGET support
+>       firewire: core: add CSR MAINT_UTILITY support
+>       firewire: add CSR cmstr support
+>       firewire: core: add CSR abdicate support
+>       firewire: allocate broadcast channel in hardware
+>       firewire: core: always enable cycle master packets
+> 
+> 
+>  drivers/firewire/core-card.c        |   61 +++++-
+>  drivers/firewire/core-cdev.c        |    2
+>  drivers/firewire/core-topology.c    |    5
+>  drivers/firewire/core-transaction.c |  220 +++++++++++++++++++++---
+>  drivers/firewire/core.h             |   11 +
+>  drivers/firewire/ohci.c             |  329 +++++++++++++++++++++++++++---------
+>  drivers/firewire/ohci.h             |    2
+>  include/linux/firewire.h            |   15 +
+>  8 files changed, 518 insertions(+), 127 deletions(-)
 
-This only requires that the values are consistent.  It doesn't have to
-be the value that the tester chose.  I.e. the test spec is not of any
-more help than the 1394 spec, unsurprisingly.
+OK.  There are some good bits in it, notably adjustable SPLIT_TIMEOUT
+for certain audio devices.  Also, the bus manager implementation becomes
+more cooperative and forwards-compatible with all this.  (I am not aware
+of actual problems with the present bus manager, but still.)
 
-Seem that anybody who wants to actually use Split_Timeout for a real
-purpose either needs to hope that the bus manager does not notice or
-needs to deploy a bus manager implementation that is known to stay out
-of the way.
+There is also a good deal in it that lets stray Juju from its original
+shape of a lean implementation.  This disturbs me; but I am just one
+guy.  (And while there is a noticeably positive line count, it mostly
+consists of easy to read switch() cascades in
+core-transaction.c::handle_registers and
+ohci.c::ohci_read/write_csr_reg.)  So, to satisfy my need to be in
+control I will be sending one or another cleanup later according to my
+comments (or what I believe to be cleanups), but take the series.  That
+is, if no issues show up during testing and if no objections are posted
+by other reviewers.
 
-[...]
-> And in practice, FFADO needs to change it when talking to some devices.
-> If there is a BM implementation that tries to conform to the spec or
-> at least to pass the test suite, then FFADO's change might be reverted
-> after the next bus reset.
-
-(Because bus manager behaviour is under-specified.  They could have
-added a clause that says that if the bus manager receives a write to
-Split_Timeout, it shall take that value and propagate it to the rest of
-the bus.)
-
-> Determining the desired SPLIT_TIMEOUT value (and optimizing asynchronous
-> priority arbitration by setting PRIORITY_BUDGET) are clearly policy, not
-> mechanism, so this should be done from userspace.  So how about adding
-> some kind of notification that gets triggered after bus reset when the
-> Linux node is BM?
-
-Not necessary.  Just let FFADO continue what it is doing, i.e. just set
-the local node's Split_Timeout.  *If* somebody finds out that there is
-an over-eager bus manager that reverts FFADOs timeout --- but the
-likelihood of that is zero --- then the user could use a tool that sets
-the remote BMs abdicate flag, resets the bus, and sets the desired
-timeout again.  (Can be a shell script based on firecontrol.)
---=20
+The only serious issue seems to be the writing of the controller's
+NodeIDs register in 05/16 "firewire: add CSR NODE_IDS support".  If my
+understanding of it is correct, let's fix it in a subsequent patch
+rather than redo the series though.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D- -=3D-=3D-
+-=====-==-=- -==- -=-=-
 http://arcgraph.de/sr/
 
 
