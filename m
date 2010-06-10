@@ -1,7 +1,7 @@
 From: Clemens Ladisch <clemens@ladisch.de>
-Subject: [PATCH 08/16] firewire: add CSR CYCLE_TIME write support
-Date: Thu, 10 Jun 2010 10:08:37 +0200
-Message-Id: <1276157325-12606-9-git-send-email-clemens@ladisch.de>
+Subject: [PATCH 01/16] firewire: ohci: speed up PHY register accesses
+Date: Thu, 10 Jun 2010 10:08:30 +0200
+Message-Id: <1276157325-12606-2-git-send-email-clemens@ladisch.de>
 In-Reply-To: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 Content-Type: text/plain; charset="utf-8"
@@ -10,47 +10,57 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-The specification requires that CYCLE_TIME is writable so that it can be
-initialized, so we better implement it.
+Most PHY chips, when idle, can complete a register access in the time
+needed for two or three PCI read transactions; bigger delays occur only
+when data is currently being moved over the link/PHY interface.  So if
+we busy-wait a few times when waiting for the register access to finish,
+it is likely that we can finish without having to sleep.
 
 Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
 ---
- drivers/firewire/core-transaction.c |    3 +++
- drivers/firewire/ohci.c             |    7 +++++++
- 2 files changed, 10 insertions(+), 0 deletions(-)
+ drivers/firewire/ohci.c |   14 ++++++++++----
+ 1 files changed, 10 insertions(+), 4 deletions(-)
 
-diff --git a/drivers/firewire/core-transaction.c b/drivers/firewire/core-transaction.c
-index 9a7d3ec..e3925f6 100644
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -1097,6 +1097,9 @@ static void handle_registers(struct fw_card *card, struct fw_request *request,
- 		if (TCODE_IS_READ_REQUEST(tcode) && length == 4)
- 			*data = cpu_to_be32(card->driver->
- 					read_csr_reg(card, CSR_CYCLE_TIME));
-+		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
-+			card->driver->write_csr_reg(card, CSR_CYCLE_TIME,
-+						    be32_to_cpu(*data));
- 		else
- 			rcode = RCODE_TYPE_ERROR;
- 		break;
 diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index a55fbbc..777811a 100644
+index de5ff37..65b9bdb 100644
 --- a/drivers/firewire/ohci.c
 +++ b/drivers/firewire/ohci.c
-@@ -1996,6 +1996,13 @@ static void ohci_write_csr_reg(struct fw_card *card, int csr_offset, u32 value)
- 		flush_writes(ohci);
- 		break;
+@@ -474,12 +474,17 @@ static int read_phy_reg(struct fw_ohci *ohci, int addr)
+ 	int i;
  
-+	case CSR_CYCLE_TIME:
-+		reg_write(ohci, OHCI1394_IsochronousCycleTimer, value);
-+		reg_write(ohci, OHCI1394_IntEventSet,
-+			  OHCI1394_cycleInconsistent);
-+		flush_writes(ohci);
-+		break;
-+
- 	default:
- 		WARN_ON(1);
- 		break;
+ 	reg_write(ohci, OHCI1394_PhyControl, OHCI1394_PhyControl_Read(addr));
+-	for (i = 0; i < 10; i++) {
++	for (i = 0; i < 3 + 100; i++) {
+ 		val = reg_read(ohci, OHCI1394_PhyControl);
+ 		if (val & OHCI1394_PhyControl_ReadDone)
+ 			return OHCI1394_PhyControl_ReadData(val);
+ 
+-		msleep(1);
++		/*
++		 * Try a few times without waiting.  Sleeping is necessary
++		 * only when the link/PHY interface is busy.
++		 */
++		if (i >= 3)
++			msleep(1);
+ 	}
+ 	fw_error("failed to read phy reg\n");
+ 
+@@ -492,12 +497,13 @@ static int write_phy_reg(const struct fw_ohci *ohci, int addr, u32 val)
+ 
+ 	reg_write(ohci, OHCI1394_PhyControl,
+ 		  OHCI1394_PhyControl_Write(addr, val));
+-	for (i = 0; i < 100; i++) {
++	for (i = 0; i < 3 + 100; i++) {
+ 		val = reg_read(ohci, OHCI1394_PhyControl);
+ 		if (!(val & OHCI1394_PhyControl_WritePending))
+ 			return 0;
+ 
+-		msleep(1);
++		if (i >= 3)
++			msleep(1);
+ 	}
+ 	fw_error("failed to write phy reg\n");
+ 
 -- 
 1.6.5.2
 
