@@ -1,106 +1,123 @@
-Message-ID: <4C14B9F6.6000106@s5r6.in-berlin.de>
-Date: Sun, 13 Jun 2010 12:59:02 +0200
+Date: Sat, 12 Jun 2010 20:35:52 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH 6/6] firewire: rename CSR access driver methods
+In-Reply-To: <tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
+Message-ID: <tkrat.ae52b86fadaa9987@s5r6.in-berlin.de>
+References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
+	<tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 1/3] firewire: cdev: allow destroying the iso context
-References: <20100511161302.GB11700@redhat.com>	<4BE99E10.9090203@s5r6.in-berlin.de>
-	<20100511190400.GA17282@redhat.com> <4BEA5C30.5030202@ladisch.de>
-	<4BEA6266.7060105@s5r6.in-berlin.de>
-	<4BF10F08.20204@ladisch.de> <4BF10F53.5060707@ladisch.de>
-In-Reply-To: <4BF10F53.5060707@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote on 2010-05-17:
-> Add an ioctl to allow freeing the iso context even before the device
-> file is closed.
-> 
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  include/linux/firewire-cdev.h |    9 ++++++---
->  drivers/firewire/core-cdev.c  |   15 +++++++++++++++
->  2 files changed, 21 insertions(+), 3 deletions(-)
-> 
-> --- a/include/linux/firewire-cdev.h
-> +++ b/include/linux/firewire-cdev.h
-> @@ -256,6 +256,9 @@ union fw_cdev_event {
->  /* available since kernel version 2.6.34 */
->  #define FW_CDEV_IOC_GET_CYCLE_TIMER2   _IOWR('#', 0x14, struct fw_cdev_get_cycle_timer2)
->  
-> +/* available since kernel version TBD */
-> +#define FW_CDEV_IOC_DESTROY_ISO_CONTEXT _IOW('#', 0x15, struct fw_cdev_deallocate)
-> +
->  /*
->   * FW_CDEV_VERSION History
->   *  1  (2.6.22)  - initial version
-> @@ -364,9 +367,9 @@ struct fw_cdev_allocate {
->  };
->  
->  /**
-> - * struct fw_cdev_deallocate - Free a CSR address range or isochronous resource
-> - * @handle:	Handle to the address range or iso resource, as returned by the
-> - *		kernel when the range or resource was allocated
-> + * struct fw_cdev_deallocate - Free an allocated object
-> + * @handle:	Handle to the address range, iso resource, or iso context, as
-> + *		returned by the kernel when the object was allocated.
->   */
->  struct fw_cdev_deallocate {
->  	__u32 handle;
-> --- a/drivers/firewire/core-cdev.c
-> +++ b/drivers/firewire/core-cdev.c
-> @@ -900,6 +900,20 @@ static int ioctl_create_iso_context(stru
->  	return 0;
->  }
->  
-> +static int ioctl_destroy_iso_context(struct client *client,
-> +				     union ioctl_arg *arg)
-> +{
-> +	struct fw_cdev_deallocate *a = &arg->deallocate;
-> +
-> +	if (a->handle != 0 || !client->iso_context)
-> +		return -EINVAL;
-> +
-> +	fw_iso_context_destroy(client->iso_context);
-> +	client->iso_context = NULL;
-> +
-> +	return 0;
-> +}
-> +
->  /* Macros for decoding the iso packet control header. */
->  #define GET_PAYLOAD_LENGTH(v)	((v) & 0xffff)
->  #define GET_INTERRUPT(v)	(((v) >> 16) & 0x01)
-> @@ -1345,6 +1359,7 @@ static int (* const ioctl_handlers[])(st
->  	ioctl_send_broadcast_request,
->  	ioctl_send_stream_packet,
->  	ioctl_get_cycle_timer2,
-> +	ioctl_destroy_iso_context,
->  };
->  
->  static int dispatch_ioctl(struct client *client,
+Rather than "read a Control and Status Registers (CSR) Architecture
+register" I prefer to say "read a Control and Status Register".
 
-There are various race conditions here between ioctl_create_iso_context,
-ioctl_destroy_iso_context, ioctl_start/stop_iso, ioctl_queue_iso (but
-luckily not with iso_callback and fw_device_op_read).
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-cdev.c        |    2 +-
+ drivers/firewire/core-transaction.c |   10 ++++------
+ drivers/firewire/core.h             |    4 ++--
+ drivers/firewire/ohci.c             |    8 ++++----
+ 4 files changed, 11 insertions(+), 13 deletions(-)
 
-But:
+Index: b/drivers/firewire/core-transaction.c
+===================================================================
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -1026,19 +1026,17 @@ static void handle_registers(struct fw_c
+ 	case CSR_BUS_TIME:
+ 	case CSR_BUSY_TIMEOUT:
+ 		if (tcode == TCODE_READ_QUADLET_REQUEST)
+-			*data = cpu_to_be32(card->driver->
+-					    read_csr_reg(card, reg));
++			*data = cpu_to_be32(card->driver->read_csr(card, reg));
+ 		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, reg,
+-						    be32_to_cpu(*data));
++			card->driver->write_csr(card, reg, be32_to_cpu(*data));
+ 		else
+ 			rcode = RCODE_TYPE_ERROR;
+ 		break;
+ 
+ 	case CSR_RESET_START:
+ 		if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_STATE_CLEAR,
+-						    CSR_STATE_BIT_ABDICATE);
++			card->driver->write_csr(card, CSR_STATE_CLEAR,
++						CSR_STATE_BIT_ABDICATE);
+ 		else
+ 			rcode = RCODE_TYPE_ERROR;
+ 		break;
+Index: b/drivers/firewire/core.h
+===================================================================
+--- a/drivers/firewire/core.h
++++ b/drivers/firewire/core.h
+@@ -78,8 +78,8 @@ struct fw_card_driver {
+ 	int (*enable_phys_dma)(struct fw_card *card,
+ 			       int node_id, int generation);
+ 
+-	u32 (*read_csr_reg)(struct fw_card *card, int csr_offset);
+-	void (*write_csr_reg)(struct fw_card *card, int csr_offset, u32 value);
++	u32 (*read_csr)(struct fw_card *card, int csr_offset);
++	void (*write_csr)(struct fw_card *card, int csr_offset, u32 value);
+ 
+ 	struct fw_iso_context *
+ 	(*allocate_iso_context)(struct fw_card *card,
+Index: b/drivers/firewire/ohci.c
+===================================================================
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2031,7 +2031,7 @@ static int ohci_enable_phys_dma(struct f
+ #endif /* CONFIG_FIREWIRE_OHCI_REMOTE_DMA */
+ }
+ 
+-static u32 ohci_read_csr_reg(struct fw_card *card, int csr_offset)
++static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
+ 	unsigned long flags;
+@@ -2082,7 +2082,7 @@ static u32 ohci_read_csr_reg(struct fw_c
+ 	}
+ }
+ 
+-static void ohci_write_csr_reg(struct fw_card *card, int csr_offset, u32 value)
++static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
+ {
+ 	struct fw_ohci *ohci = fw_ohci(card);
+ 	unsigned long flags;
+@@ -2581,8 +2581,8 @@ static const struct fw_card_driver ohci_
+ 	.send_response		= ohci_send_response,
+ 	.cancel_packet		= ohci_cancel_packet,
+ 	.enable_phys_dma	= ohci_enable_phys_dma,
+-	.read_csr_reg		= ohci_read_csr_reg,
+-	.write_csr_reg		= ohci_write_csr_reg,
++	.read_csr		= ohci_read_csr,
++	.write_csr		= ohci_write_csr,
+ 
+ 	.allocate_iso_context	= ohci_allocate_iso_context,
+ 	.free_iso_context	= ohci_free_iso_context,
+Index: b/drivers/firewire/core-cdev.c
+===================================================================
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -1045,7 +1045,7 @@ static int ioctl_get_cycle_timer2(struct
+ 
+ 	local_irq_disable();
+ 
+-	cycle_time = card->driver->read_csr_reg(card, CSR_CYCLE_TIME);
++	cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
+ 
+ 	switch (a->clk_id) {
+ 	case CLOCK_REALTIME:      getnstimeofday(&ts);                   break;
 
-  - Before this patch, there is already a race between
-    ioctl_create_iso_context itself.  This race could be easily fixed
-    in the existing implementation though.
-    [There is also a theoretical race between ioctl_create_iso_context
-    and the afore-mentioned ioctls if the compiler reorders
-    client->iso_context = context; but this race can be fixed
-    very easily too.]
-
-  - AFAICS the patch 2/3 "firewire: cdev: allow multiple iso contexts"
-    fixes above mentioned race conditions.
 -- 
 Stefan Richter
--=====-==-=- -==- -==-=
+-=====-==-=- -==- -==--
 http://arcgraph.de/sr/
+
 
 
 
