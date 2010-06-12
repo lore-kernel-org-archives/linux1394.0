@@ -1,8 +1,8 @@
-Date: Sat, 12 Jun 2010 20:35:52 +0200 (CEST)
+Date: Sat, 12 Jun 2010 20:35:21 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 6/6] firewire: rename CSR access driver methods
+Subject: [PATCH 5/6] firewire: core: combine some repeated code
 In-Reply-To: <tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
-Message-ID: <tkrat.ae52b86fadaa9987@s5r6.in-berlin.de>
+Message-ID: <tkrat.06e81235f400ec66@s5r6.in-berlin.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 	<tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -12,106 +12,130 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Rather than "read a Control and Status Registers (CSR) Architecture
-register" I prefer to say "read a Control and Status Register".
+All of these CSRs have the same read/ write/ aynthing-else handling,
+except for CSR_PRIORITY_BUDGET which might not be implemented.
+
+The CSR_CYCLE_TIME read handler implementation accepted 4-byte-sized
+block write requests before this change but this is just silly; the
+register is only required to support quadlet read and write requests
+like the other r/w CSR core and Serial-Bus-dependent registers.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c        |    2 +-
- drivers/firewire/core-transaction.c |   10 ++++------
- drivers/firewire/core.h             |    4 ++--
- drivers/firewire/ohci.c             |    8 ++++----
- 4 files changed, 11 insertions(+), 13 deletions(-)
+ drivers/firewire/core-transaction.c |   84 +++++-----------------------
+ 1 file changed, 15 insertions(+), 69 deletions(-)
 
 Index: b/drivers/firewire/core-transaction.c
 ===================================================================
 --- a/drivers/firewire/core-transaction.c
 +++ b/drivers/firewire/core-transaction.c
-@@ -1026,19 +1026,17 @@ static void handle_registers(struct fw_c
- 	case CSR_BUS_TIME:
- 	case CSR_BUSY_TIMEOUT:
- 		if (tcode == TCODE_READ_QUADLET_REQUEST)
+@@ -1006,38 +1006,30 @@ static void handle_registers(struct fw_c
+ 	unsigned long flags;
+ 
+ 	switch (reg) {
+-	case CSR_STATE_CLEAR:
+-		if (tcode == TCODE_READ_QUADLET_REQUEST)
 -			*data = cpu_to_be32(card->driver->
--					    read_csr_reg(card, reg));
-+			*data = cpu_to_be32(card->driver->read_csr(card, reg));
- 		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
--			card->driver->write_csr_reg(card, reg,
--						    be32_to_cpu(*data));
-+			card->driver->write_csr(card, reg, be32_to_cpu(*data));
- 		else
- 			rcode = RCODE_TYPE_ERROR;
- 		break;
- 
- 	case CSR_RESET_START:
- 		if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-					read_csr_reg(card, CSR_STATE_CLEAR));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
 -			card->driver->write_csr_reg(card, CSR_STATE_CLEAR,
--						    CSR_STATE_BIT_ABDICATE);
-+			card->driver->write_csr(card, CSR_STATE_CLEAR,
-+						CSR_STATE_BIT_ABDICATE);
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
+-
+-	case CSR_STATE_SET:
+-		if (tcode == TCODE_READ_QUADLET_REQUEST)
+-			*data = cpu_to_be32(card->driver->
+-					read_csr_reg(card, CSR_STATE_SET));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_STATE_SET,
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
++	case CSR_PRIORITY_BUDGET:
++		if (!card->priority_budget_implemented) {
++			rcode = RCODE_ADDRESS_ERROR;
++			break;
++		}
++		/* else fall through */
+ 
+ 	case CSR_NODE_IDS:
+ 		/*
+ 		 * per IEEE 1394-2008 8.3.22.3, not IEEE 1394.1-2004 3.2.8
+ 		 * and 9.6, but interoperable with IEEE 1394.1-2004 bridges
+ 		 */
++		/* fall through */
++
++	case CSR_STATE_CLEAR:
++	case CSR_STATE_SET:
++	case CSR_CYCLE_TIME:
++	case CSR_BUS_TIME:
++	case CSR_BUSY_TIMEOUT:
+ 		if (tcode == TCODE_READ_QUADLET_REQUEST)
+ 			*data = cpu_to_be32(card->driver->
+-					read_csr_reg(card, CSR_NODE_IDS));
++					    read_csr_reg(card, reg));
+ 		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_NODE_IDS,
++			card->driver->write_csr_reg(card, reg,
+ 						    be32_to_cpu(*data));
  		else
  			rcode = RCODE_TYPE_ERROR;
+@@ -1078,52 +1070,6 @@ static void handle_registers(struct fw_c
+ 		}
  		break;
-Index: b/drivers/firewire/core.h
-===================================================================
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -78,8 +78,8 @@ struct fw_card_driver {
- 	int (*enable_phys_dma)(struct fw_card *card,
- 			       int node_id, int generation);
  
--	u32 (*read_csr_reg)(struct fw_card *card, int csr_offset);
--	void (*write_csr_reg)(struct fw_card *card, int csr_offset, u32 value);
-+	u32 (*read_csr)(struct fw_card *card, int csr_offset);
-+	void (*write_csr)(struct fw_card *card, int csr_offset, u32 value);
- 
- 	struct fw_iso_context *
- 	(*allocate_iso_context)(struct fw_card *card,
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2031,7 +2031,7 @@ static int ohci_enable_phys_dma(struct f
- #endif /* CONFIG_FIREWIRE_OHCI_REMOTE_DMA */
- }
- 
--static u32 ohci_read_csr_reg(struct fw_card *card, int csr_offset)
-+static u32 ohci_read_csr(struct fw_card *card, int csr_offset)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	unsigned long flags;
-@@ -2082,7 +2082,7 @@ static u32 ohci_read_csr_reg(struct fw_c
- 	}
- }
- 
--static void ohci_write_csr_reg(struct fw_card *card, int csr_offset, u32 value)
-+static void ohci_write_csr(struct fw_card *card, int csr_offset, u32 value)
- {
- 	struct fw_ohci *ohci = fw_ohci(card);
- 	unsigned long flags;
-@@ -2581,8 +2581,8 @@ static const struct fw_card_driver ohci_
- 	.send_response		= ohci_send_response,
- 	.cancel_packet		= ohci_cancel_packet,
- 	.enable_phys_dma	= ohci_enable_phys_dma,
--	.read_csr_reg		= ohci_read_csr_reg,
--	.write_csr_reg		= ohci_write_csr_reg,
-+	.read_csr		= ohci_read_csr,
-+	.write_csr		= ohci_write_csr,
- 
- 	.allocate_iso_context	= ohci_allocate_iso_context,
- 	.free_iso_context	= ohci_free_iso_context,
-Index: b/drivers/firewire/core-cdev.c
-===================================================================
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1045,7 +1045,7 @@ static int ioctl_get_cycle_timer2(struct
- 
- 	local_irq_disable();
- 
--	cycle_time = card->driver->read_csr_reg(card, CSR_CYCLE_TIME);
-+	cycle_time = card->driver->read_csr(card, CSR_CYCLE_TIME);
- 
- 	switch (a->clk_id) {
- 	case CLOCK_REALTIME:      getnstimeofday(&ts);                   break;
+-	case CSR_CYCLE_TIME:
+-		if (TCODE_IS_READ_REQUEST(tcode) && length == 4)
+-			*data = cpu_to_be32(card->driver->
+-					read_csr_reg(card, CSR_CYCLE_TIME));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_CYCLE_TIME,
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
+-
+-	case CSR_BUS_TIME:
+-		if (tcode == TCODE_READ_QUADLET_REQUEST)
+-			*data = cpu_to_be32(card->driver->
+-					read_csr_reg(card, CSR_BUS_TIME));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_BUS_TIME,
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
+-
+-	case CSR_BUSY_TIMEOUT:
+-		if (tcode == TCODE_READ_QUADLET_REQUEST)
+-			*data = cpu_to_be32(card->driver->
+-					read_csr_reg(card, CSR_BUSY_TIMEOUT));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_BUSY_TIMEOUT,
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
+-
+-	case CSR_PRIORITY_BUDGET:
+-		if (!card->priority_budget_implemented)
+-			rcode = RCODE_ADDRESS_ERROR;
+-		else if (tcode == TCODE_READ_QUADLET_REQUEST)
+-			*data = cpu_to_be32(card->driver->
+-				read_csr_reg(card, CSR_PRIORITY_BUDGET));
+-		else if (tcode == TCODE_WRITE_QUADLET_REQUEST)
+-			card->driver->write_csr_reg(card, CSR_PRIORITY_BUDGET,
+-						    be32_to_cpu(*data));
+-		else
+-			rcode = RCODE_TYPE_ERROR;
+-		break;
+-
+ 	case CSR_MAINT_UTILITY:
+ 		if (tcode == TCODE_READ_QUADLET_REQUEST)
+ 			*data = card->maint_utility_register;
 
 -- 
 Stefan Richter
