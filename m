@@ -1,9 +1,8 @@
-Date: Sat, 12 Jun 2010 20:29:07 +0200 (CEST)
+Date: Sat, 12 Jun 2010 20:26:51 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 2/6] firewire: drop sizeof expressions from some request size
-	arguments
+Subject: [PATCH 1/6] firewire: 'add CSR_... support' addendum
 In-Reply-To: <tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
-Message-ID: <tkrat.bfa5634bfaae96e7@s5r6.in-berlin.de>
+Message-ID: <tkrat.226e693f9edbb6b1@s5r6.in-berlin.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 	<tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -13,87 +12,76 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-In case of fw_card_bm_work()'s lock request, the present sizeof
-expression is going to be wrong if somebody changes the fw_card's DMA
-scratch buffer's size in the future.
-
-In case of quadlet write requests, sizeof(u32) is just silly; it's 4.
-
-In case of SBP-2 ORB pointer write requests, 8 is arguably quicker to
-understand as the correct and only possible value than
-sizeof(some_datum).
+Add a comment on which of the conflicting NODE_IDS specifications we
+implement.  Reduce a comment on rather irrelevant register bits that can
+all be looked up in the spec (or from now on in the code history).
+Directly include the required indirectly included bug.h.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-card.c |    5 ++---
- drivers/firewire/sbp2.c      |   10 ++++------
- 2 files changed, 6 insertions(+), 9 deletions(-)
+ drivers/firewire/core-transaction.c |   27 ++++++---------------------
+ drivers/firewire/ohci.c             |    1 +
+ 2 files changed, 7 insertions(+), 21 deletions(-)
 
-Index: b/drivers/firewire/core-card.c
+Index: b/drivers/firewire/core-transaction.c
 ===================================================================
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -310,8 +310,7 @@ static void fw_card_bm_work(struct work_
- 		rcode = fw_run_transaction(card, TCODE_LOCK_COMPARE_SWAP,
- 				irm_id, generation, SCODE_100,
- 				CSR_REGISTER_BASE + CSR_BUS_MANAGER_ID,
--				card->bm_transaction_data,
--				sizeof(card->bm_transaction_data));
-+				card->bm_transaction_data, 8);
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -984,29 +984,10 @@ static const struct fw_address_region re
  
- 		if (rcode == RCODE_GENERATION)
- 			/* Another bus reset, BM work has been rescheduled. */
-@@ -436,7 +435,7 @@ static void fw_card_bm_work(struct work_
- 		rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
- 				root_id, generation, SCODE_100,
- 				CSR_REGISTER_BASE + CSR_STATE_SET,
--				card->bm_transaction_data, sizeof(u32));
-+				card->bm_transaction_data, 4);
- 		if (rcode == RCODE_GENERATION)
- 			goto out;
- 	}
-Index: b/drivers/firewire/sbp2.c
+ static u32 read_state_register(struct fw_card *card)
+ {
+-	/*
+-	 * Fixed bits (IEEE 1394-2008 8.3.2.2.1):
+-	 * Bits 0-1 (state) always read 00=running.
+-	 * Bits 2,3 (off, atn) are not implemented as per the spec.
+-	 * Bit 4 (elog) is not implemented because there is no error log.
+-	 * Bit 6 (dreq) cannot be set.  It is intended to "disable requests
+-	 *      from unreliable nodes"; however, IEEE 1212 states that devices
+-	 *      may "clear their own dreq bit when it has been improperly set".
+-	 *      Our implementation might be seen as an improperly extensive
+-	 *      interpretation of "improperly", but the 1212-2001 revision
+-	 *      dropped this bit altogether, so we're in the clear.  :o)
+-	 * Bit 7 (lost) always reads 0 because a power reset has never occurred
+-	 *      during normal operation.
+-	 * Bit 9 (linkoff) is not implemented because the PC is not powered
+-	 *      from the FireWire cable.
+-	 * Bit 15 (gone) always reads 0.  It must be set at a power/command/bus
+-	 *      reset, but then cleared when the units are ready again, which
+-	 *      happens immediately for us.
+-	 */
+-	u32 value = 0x0000;
++	u32 value;
+ 
+ 	/* Bit 8 (cmstr): */
+-	value |= card->driver->read_csr_reg(card, CSR_STATE_CLEAR);
++	value = card->driver->read_csr_reg(card, CSR_STATE_CLEAR);
+ 
+ 	/* Bit 10 (abdicate): */
+ 	if (card->csr_abdicate)
+@@ -1066,6 +1047,10 @@ static void handle_registers(struct fw_c
+ 		break;
+ 
+ 	case CSR_NODE_IDS:
++		/*
++		 * per IEEE 1394-2008 8.3.22.3, not IEEE 1394.1-2004 3.2.8
++		 * and 9.6, but interoperable with IEEE 1394.1-2004 bridges
++		 */
+ 		if (tcode == TCODE_READ_QUADLET_REQUEST)
+ 			*data = cpu_to_be32(card->driver->
+ 					read_csr_reg(card, CSR_NODE_IDS));
+Index: b/drivers/firewire/ohci.c
 ===================================================================
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -508,8 +508,7 @@ static void sbp2_send_orb(struct sbp2_or
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -18,6 +18,7 @@
+  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
  
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
- 			node_id, generation, device->max_speed, offset,
--			&orb->pointer, sizeof(orb->pointer),
--			complete_transaction, orb);
-+			&orb->pointer, 8, complete_transaction, orb);
- }
- 
- static int sbp2_cancel_orbs(struct sbp2_logical_unit *lu)
-@@ -654,7 +653,7 @@ static void sbp2_agent_reset(struct sbp2
- 	fw_run_transaction(device->card, TCODE_WRITE_QUADLET_REQUEST,
- 			   lu->tgt->node_id, lu->generation, device->max_speed,
- 			   lu->command_block_agent_address + SBP2_AGENT_RESET,
--			   &d, sizeof(d));
-+			   &d, 4);
- }
- 
- static void complete_agent_reset_write_no_wait(struct fw_card *card,
-@@ -676,7 +675,7 @@ static void sbp2_agent_reset_no_wait(str
- 	fw_send_request(device->card, t, TCODE_WRITE_QUADLET_REQUEST,
- 			lu->tgt->node_id, lu->generation, device->max_speed,
- 			lu->command_block_agent_address + SBP2_AGENT_RESET,
--			&d, sizeof(d), complete_agent_reset_write_no_wait, t);
-+			&d, 4, complete_agent_reset_write_no_wait, t);
- }
- 
- static inline void sbp2_allow_block(struct sbp2_logical_unit *lu)
-@@ -866,8 +865,7 @@ static void sbp2_set_busy_timeout(struct
- 
- 	fw_run_transaction(device->card, TCODE_WRITE_QUADLET_REQUEST,
- 			   lu->tgt->node_id, lu->generation, device->max_speed,
--			   CSR_REGISTER_BASE + CSR_BUSY_TIMEOUT,
--			   &d, sizeof(d));
-+			   CSR_REGISTER_BASE + CSR_BUSY_TIMEOUT, &d, 4);
- }
- 
- static void sbp2_reconnect(struct work_struct *work);
++#include <linux/bug.h>
+ #include <linux/compiler.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
 
 -- 
 Stefan Richter
