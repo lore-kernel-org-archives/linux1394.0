@@ -1,8 +1,9 @@
-Date: Sat, 12 Jun 2010 20:30:21 +0200 (CEST)
+Date: Sat, 12 Jun 2010 20:29:07 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 3/6] firewire: replace get_features card driver hook
+Subject: [PATCH 2/6] firewire: drop sizeof expressions from some request size
+	arguments
 In-Reply-To: <tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
-Message-ID: <tkrat.8b71542f11fd81fd@s5r6.in-berlin.de>
+Message-ID: <tkrat.bfa5634bfaae96e7@s5r6.in-berlin.de>
 References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 	<tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -12,141 +13,87 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-by feature variables in the fw_card struct.  The hook appeared to be an
-unnecessary abstraction in the card driver interface.
+In case of fw_card_bm_work()'s lock request, the present sizeof
+expression is going to be wrong if somebody changes the fw_card's DMA
+scratch buffer's size in the future.
 
-Cleaner would be to pass those feature flags as arguments to
-fw_card_initialize() or fw_card_add(), but the FairnessControl register
-is in the SCLK domain and may therefore not be accessible while Link
-Power Status is off, i.e. before the card->driver->enable call from
-fw_card_add().
+In case of quadlet write requests, sizeof(u32) is just silly; it's 4.
+
+In case of SBP-2 ORB pointer write requests, 8 is arguably quicker to
+understand as the correct and only possible value than
+sizeof(some_datum).
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-topology.c    |    3 +--
- drivers/firewire/core-transaction.c |    3 +--
- drivers/firewire/core.h             |    5 -----
- drivers/firewire/ohci.c             |   14 ++------------
- include/linux/firewire.h            |    3 +++
- 5 files changed, 7 insertions(+), 21 deletions(-)
+ drivers/firewire/core-card.c |    5 ++---
+ drivers/firewire/sbp2.c      |   10 ++++------
+ 2 files changed, 6 insertions(+), 9 deletions(-)
 
-Index: b/drivers/firewire/core-topology.c
+Index: b/drivers/firewire/core-card.c
 ===================================================================
---- a/drivers/firewire/core-topology.c
-+++ b/drivers/firewire/core-topology.c
-@@ -543,8 +543,7 @@ void fw_core_handle_bus_reset(struct fw_
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -310,8 +310,7 @@ static void fw_card_bm_work(struct work_
+ 		rcode = fw_run_transaction(card, TCODE_LOCK_COMPARE_SWAP,
+ 				irm_id, generation, SCODE_100,
+ 				CSR_REGISTER_BASE + CSR_BUS_MANAGER_ID,
+-				card->bm_transaction_data,
+-				sizeof(card->bm_transaction_data));
++				card->bm_transaction_data, 8);
  
- 	spin_lock_irqsave(&card->lock, flags);
- 
--	card->broadcast_channel_allocated = (card->driver->get_features(card) &
--					     FEATURE_CHANNEL_31_ALLOCATED) != 0;
-+	card->broadcast_channel_allocated = card->broadcast_channel_auto_allocated;
- 	card->node_id = node_id;
- 	/*
- 	 * Update node_id before generation to prevent anybody from using
-Index: b/drivers/firewire/core-transaction.c
-===================================================================
---- a/drivers/firewire/core-transaction.c
-+++ b/drivers/firewire/core-transaction.c
-@@ -1129,8 +1129,7 @@ static void handle_registers(struct fw_c
- 		break;
- 
- 	case CSR_PRIORITY_BUDGET:
--		if (!(card->driver->get_features(card) &
--						FEATURE_PRIORITY_BUDGET))
-+		if (!card->priority_budget_implemented)
- 			rcode = RCODE_ADDRESS_ERROR;
- 		else if (tcode == TCODE_READ_QUADLET_REQUEST)
- 			*data = cpu_to_be32(card->driver->
-Index: b/drivers/firewire/core.h
-===================================================================
---- a/drivers/firewire/core.h
-+++ b/drivers/firewire/core.h
-@@ -38,9 +38,6 @@ struct fw_packet;
- #define BROADCAST_CHANNEL_INITIAL	(1 << 31 | 31)
- #define BROADCAST_CHANNEL_VALID		(1 << 30)
- 
--#define FEATURE_PRIORITY_BUDGET		0x01
--#define FEATURE_CHANNEL_31_ALLOCATED	0x02
--
- #define CSR_STATE_BIT_CMSTR	(1 << 8)
- #define CSR_STATE_BIT_ABDICATE	(1 << 10)
- 
-@@ -84,8 +81,6 @@ struct fw_card_driver {
- 	u32 (*read_csr_reg)(struct fw_card *card, int csr_offset);
- 	void (*write_csr_reg)(struct fw_card *card, int csr_offset, u32 value);
- 
--	unsigned int (*get_features)(struct fw_card *card);
--
- 	struct fw_iso_context *
- 	(*allocate_iso_context)(struct fw_card *card,
- 				int type, int channel, size_t header_size);
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -172,7 +172,6 @@ struct fw_ohci {
- 	int request_generation;	/* for timestamping incoming requests */
- 	unsigned quirks;
- 	unsigned int pri_req_max;
--	unsigned int features;
- 	u32 bus_time;
- 	bool is_root;
- 
-@@ -1758,15 +1757,14 @@ static int ohci_enable(struct fw_card *c
- 	if (version >= OHCI_VERSION_1_1) {
- 		reg_write(ohci, OHCI1394_InitialChannelsAvailableHi,
- 			  0xfffffffe);
--		ohci->features |= FEATURE_CHANNEL_31_ALLOCATED;
-+		card->broadcast_channel_auto_allocated = true;
+ 		if (rcode == RCODE_GENERATION)
+ 			/* Another bus reset, BM work has been rescheduled. */
+@@ -436,7 +435,7 @@ static void fw_card_bm_work(struct work_
+ 		rcode = fw_run_transaction(card, TCODE_WRITE_QUADLET_REQUEST,
+ 				root_id, generation, SCODE_100,
+ 				CSR_REGISTER_BASE + CSR_STATE_SET,
+-				card->bm_transaction_data, sizeof(u32));
++				card->bm_transaction_data, 4);
+ 		if (rcode == RCODE_GENERATION)
+ 			goto out;
  	}
+Index: b/drivers/firewire/sbp2.c
+===================================================================
+--- a/drivers/firewire/sbp2.c
++++ b/drivers/firewire/sbp2.c
+@@ -508,8 +508,7 @@ static void sbp2_send_orb(struct sbp2_or
  
- 	/* Get implemented bits of the priority arbitration request counter. */
- 	reg_write(ohci, OHCI1394_FairnessControl, 0x3f);
- 	ohci->pri_req_max = reg_read(ohci, OHCI1394_FairnessControl) & 0x3f;
- 	reg_write(ohci, OHCI1394_FairnessControl, 0);
--	if (ohci->pri_req_max != 0)
--		ohci->features |= FEATURE_PRIORITY_BUDGET;
-+	card->priority_budget_implemented = ohci->pri_req_max != 0;
- 
- 	ar_context_run(&ohci->ar_request_ctx);
- 	ar_context_run(&ohci->ar_response_ctx);
-@@ -2137,13 +2135,6 @@ static void ohci_write_csr_reg(struct fw
- 	}
+ 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
+ 			node_id, generation, device->max_speed, offset,
+-			&orb->pointer, sizeof(orb->pointer),
+-			complete_transaction, orb);
++			&orb->pointer, 8, complete_transaction, orb);
  }
  
--static unsigned int ohci_get_features(struct fw_card *card)
--{
--	struct fw_ohci *ohci = fw_ohci(card);
--
--	return ohci->features;
--}
--
- static void copy_iso_headers(struct iso_context *ctx, void *p)
- {
- 	int i = ctx->header_length;
-@@ -2583,7 +2574,6 @@ static const struct fw_card_driver ohci_
- 	.enable_phys_dma	= ohci_enable_phys_dma,
- 	.read_csr_reg		= ohci_read_csr_reg,
- 	.write_csr_reg		= ohci_write_csr_reg,
--	.get_features		= ohci_get_features,
+ static int sbp2_cancel_orbs(struct sbp2_logical_unit *lu)
+@@ -654,7 +653,7 @@ static void sbp2_agent_reset(struct sbp2
+ 	fw_run_transaction(device->card, TCODE_WRITE_QUADLET_REQUEST,
+ 			   lu->tgt->node_id, lu->generation, device->max_speed,
+ 			   lu->command_block_agent_address + SBP2_AGENT_RESET,
+-			   &d, sizeof(d));
++			   &d, 4);
+ }
  
- 	.allocate_iso_context	= ohci_allocate_iso_context,
- 	.free_iso_context	= ohci_free_iso_context,
-Index: b/include/linux/firewire.h
-===================================================================
---- a/include/linux/firewire.h
-+++ b/include/linux/firewire.h
-@@ -122,6 +122,9 @@ struct fw_card {
- 	bool bm_abdicate; /* value of csr_abdicate before last bus reset */
- 	bool csr_abdicate; /* visible in CSR STATE_CLEAR/SET registers */
+ static void complete_agent_reset_write_no_wait(struct fw_card *card,
+@@ -676,7 +675,7 @@ static void sbp2_agent_reset_no_wait(str
+ 	fw_send_request(device->card, t, TCODE_WRITE_QUADLET_REQUEST,
+ 			lu->tgt->node_id, lu->generation, device->max_speed,
+ 			lu->command_block_agent_address + SBP2_AGENT_RESET,
+-			&d, sizeof(d), complete_agent_reset_write_no_wait, t);
++			&d, 4, complete_agent_reset_write_no_wait, t);
+ }
  
-+	bool priority_budget_implemented;	/* controller feature */
-+	bool broadcast_channel_auto_allocated;	/* controller feature */
-+
- 	bool broadcast_channel_allocated;
- 	u32 broadcast_channel;
- 	__be32 topology_map[(CSR_TOPOLOGY_MAP_END - CSR_TOPOLOGY_MAP) / 4];
+ static inline void sbp2_allow_block(struct sbp2_logical_unit *lu)
+@@ -866,8 +865,7 @@ static void sbp2_set_busy_timeout(struct
+ 
+ 	fw_run_transaction(device->card, TCODE_WRITE_QUADLET_REQUEST,
+ 			   lu->tgt->node_id, lu->generation, device->max_speed,
+-			   CSR_REGISTER_BASE + CSR_BUSY_TIMEOUT,
+-			   &d, sizeof(d));
++			   CSR_REGISTER_BASE + CSR_BUSY_TIMEOUT, &d, 4);
+ }
+ 
+ static void sbp2_reconnect(struct work_struct *work);
 
 -- 
 Stefan Richter
