@@ -1,79 +1,56 @@
-Date: Sat, 12 Jun 2010 20:25:18 +0200 (CEST)
+Message-ID: <4C13BDED.7090507@s5r6.in-berlin.de>
+Date: Sat, 12 Jun 2010 19:03:41 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/6] firewire: some house-keeping (was Re: [PATCH 00/16]
-	various FireWire patches)
-In-Reply-To: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
-Message-ID: <tkrat.e73b38a737b22fbc@s5r6.in-berlin.de>
-References: <1276157325-12606-1-git-send-email-clemens@ladisch.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: send_phy_packet
+References: <D2C66C68-3E2B-4E6A-8CE5-0DFE489EB0CB@etit.tu-chemnitz.de>
+	<4C1029C0.5070105@s5r6.in-berlin.de>
+	<DFCE798B-3196-4474-AAAC-D38A51FCE729@etit.tu-chemnitz.de>
+In-Reply-To: <DFCE798B-3196-4474-AAAC-D38A51FCE729@etit.tu-chemnitz.de>
+Content-Type: text/plain; charset="ISO-8859-1"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 10 Jun, Clemens Ladisch wrote:
-> The following patches since f9c70f9129f2d88645c3a26711302a7f6ba9afd0
-> ("firewire: core: trivial fix for warning strings") are also available
-> in the git repository at:
-> 
->   git://git.alsa-project.org/alsa-kprivate.git firewire-patches
-> 
-> Clemens Ladisch (16):
->       firewire: ohci: speed up PHY register accesses
->       firewire: core: retry on local errors in bus manager election
->       firewire: core: add CSR STATE_CLEAR/STATE_SET support
->       firewire: add read_csr_reg driver callback
->       firewire: add CSR NODE_IDS support
->       firewire: core: add CSR RESET_START support
->       firewire: core: add CSR SPLIT_TIMEOUT support
->       firewire: add CSR CYCLE_TIME write support
->       firewire: add CSR BUS_TIME support
->       firewire: add CSR BUSY_TIMEOUT support
->       firewire: add CSR PRIORITY_BUDGET support
->       firewire: core: add CSR MAINT_UTILITY support
->       firewire: add CSR cmstr support
->       firewire: core: add CSR abdicate support
->       firewire: allocate broadcast channel in hardware
->       firewire: core: always enable cycle master packets
-> 
-> 
->  drivers/firewire/core-card.c        |   61 +++++-
->  drivers/firewire/core-cdev.c        |    2
->  drivers/firewire/core-topology.c    |    5
->  drivers/firewire/core-transaction.c |  220 +++++++++++++++++++++---
->  drivers/firewire/core.h             |   11 +
->  drivers/firewire/ohci.c             |  329 +++++++++++++++++++++++++++---------
->  drivers/firewire/ohci.h             |    2
->  include/linux/firewire.h            |   15 +
->  8 files changed, 518 insertions(+), 127 deletions(-)
+Sebastian Sch=FCppel wrote:
+> Stefan Richter wrote:
+>> Can you describe for what purposes you are going to transmit PHY
+>> packets?  Surely not for a unit architecture initiator driver or target
+>> driver, also evidently not for VersaPHY transactions.  Is this for
+>> hardware bring-up, or experiments with bus management, or...?
+>=20
+> We do some bus management experiments. Also further on in our project we
+> want to guaranty that a certain device in the network becomes bus root.
+> Thus we need to send phy config packets.
 
-Pulled, and pushed out to linux1394-2.6.git master.
+OK.  So you will run it in a ore or less controlled environment --- both
+regarding the hardware and also regarding device file access privileges,
+I suppose.
 
-On top of these, the following proposed patches, sent in follow-ups,
-apply:
+[...]
+>> because VersaPHY packets use the second quadlet for extra data, not for
+>> the inverse of the first quadlet.
+>=20
+> Didn't know about VersaPHY packets.=20
 
-firewire: 'add CSR_... support' addendum
-firewire: drop sizeof expressions from some request size arguments
-firewire: replace get_features card driver hook
-firewire: normalize STATE_CLEAR/SET CSR access interface
-firewire: core: combine some repeated code
-firewire: rename CSR access driver methods
+I didn't know this either, until recently.
 
- drivers/firewire/core-card.c        |    5 -
- drivers/firewire/core-cdev.c        |    2 
- drivers/firewire/core-topology.c    |    8 --
- drivers/firewire/core-transaction.c |  129 +++++-------------------------------
- drivers/firewire/core.h             |   11 ---
- drivers/firewire/ohci.c             |   42 +++++------
- drivers/firewire/sbp2.c             |   10 +-
- include/linux/firewire.h            |    6 +
- 8 files changed, 58 insertions(+), 155 deletions(-)
--- 
+>> c) I wonder how this fits into the one-device-file-per-node model of the
+>> character device file interface of firewire-core and the device security
+>> policies that rely on this model.  We cannot add this without further
+>> consideration and some security measures.
+>=20
+> Well I don't think I have enough experience in this arena to be able to
+> comment on security issues ...=20
+
+I will ask for opinions in another thread, together with the issue of
+broadcast write request support to core CSRs that Clemens recently
+brought up.
+--=20
 Stefan Richter
--=====-==-=- -==- -==--
+-=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D- -=3D=3D--
 http://arcgraph.de/sr/
-
 
 
 
