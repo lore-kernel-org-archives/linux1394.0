@@ -1,75 +1,97 @@
-Date: Mon, 14 Jun 2010 23:44:42 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] ieee1394: sbp2: remove unused code
-In-Reply-To: <1276547208-26569-8-git-send-email-justinmattock@gmail.com>
-Message-ID: <tkrat.6f2ad8e8a9e281c2@s5r6.in-berlin.de>
-References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
+Message-ID: <4C169F19.1040608@gmail.com>
+Date: Mon, 14 Jun 2010 14:28:57 -0700
+From: David Daney <david.s.daney@gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH 6/8]i2c:i2c_core Fix warning: variable 'dummy' set but
+	not used
+References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>	<1276547208-26569-7-git-send-email-justinmattock@gmail.com>
+	<20100614225315.2bae9e37@hyperion.delvare>
+In-Reply-To: <20100614225315.2bae9e37@hyperion.delvare>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Jean Delvare <khali@linux-fr.org>
+Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, "Justin P. Mattock" <justinmattock@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-which caused gcc 4.6 to warn about
-    variable 'unit_characteristics' set but not used.
+On 06/14/2010 01:53 PM, Jean Delvare wrote:
+> Hi Justin,
+>
+> On Mon, 14 Jun 2010 13:26:46 -0700, Justin P. Mattock wrote:
+>> could be a right solution, could be wrong
+>> here is the warning:
+>>    CC      drivers/i2c/i2c-core.o
+>> drivers/i2c/i2c-core.c: In function 'i2c_register_adapter':
+>> drivers/i2c/i2c-core.c:757:15: warning: variable 'dummy' set but not used
+>>
+>>   Signed-off-by: Justin P. Mattock<justinmattock@gmail.com>
+>>
+>> ---
+>>   drivers/i2c/i2c-core.c |    2 ++
+>>   1 files changed, 2 insertions(+), 0 deletions(-)
+>>
+>> diff --git a/drivers/i2c/i2c-core.c b/drivers/i2c/i2c-core.c
+>> index 1cca263..79c6c26 100644
+>> --- a/drivers/i2c/i2c-core.c
+>> +++ b/drivers/i2c/i2c-core.c
+>> @@ -794,6 +794,8 @@ static int i2c_register_adapter(struct i2c_adapter *adap)
+>>   	mutex_lock(&core_lock);
+>>   	dummy = bus_for_each_drv(&i2c_bus_type, NULL, adap,
+>>   				 __process_new_adapter);
+>> +	if(!dummy)
+>> +		dummy = 0;
+>
+> One word: scripts/checkpatch.pl
+>
+> In other news, the above is just plain wrong. First we force people to
+> read the result of bus_for_each_drv() and then when they do and don't
+> need the value, gcc complains, so we add one more layer of useless
+> code, which developers and possibly tools will later wonder and
+> complain about? I can easily imagine that a static code analyzer would
+> spot the above code as being a potential bug.
+>
+> Let's stop this madness now please.
+>
+> Either __must_check goes away from bus_for_each_drv() and from every
+> other function which raises this problem, or we must disable that new
+> type of warning gcc 4.6.0 generates. Depends which warnings we value
+> more, as we can't sanely have both.
+>
 
-The underlying problem that was spotted here --- an incomplete
-implementation --- is already 50% fixed in drivers/firewire/sbp2.c which
-observes mgt_ORB_timeout but not yet ORB_size.
+That is the crux of the whole thing.  Putting in crap to get rid of the 
+__must_check warning someone obviously wanted to provoke is just plain 
+wrong.
 
-Reported-by: Justin P. Mattock <justinmattock@gmail.com>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/ieee1394/sbp2.c |   11 ++++-------
- 1 file changed, 4 insertions(+), 7 deletions(-)
+I don't know what the answer is, but in addition to your suggestion of 
+removing the __must_check, you might try:
 
-Index: b/drivers/ieee1394/sbp2.c
-===================================================================
---- a/drivers/ieee1394/sbp2.c
-+++ b/drivers/ieee1394/sbp2.c
-@@ -1350,12 +1350,11 @@ static void sbp2_parse_unit_directory(st
- 	struct csr1212_keyval *kv;
- 	struct csr1212_dentry *dentry;
- 	u64 management_agent_addr;
--	u32 unit_characteristics, firmware_revision, model;
-+	u32 firmware_revision, model;
- 	unsigned workarounds;
- 	int i;
- 
- 	management_agent_addr = 0;
--	unit_characteristics = 0;
- 	firmware_revision = SBP2_ROM_VALUE_MISSING;
- 	model = ud->flags & UNIT_DIRECTORY_MODEL_ID ?
- 				ud->model_id : SBP2_ROM_VALUE_MISSING;
-@@ -1372,17 +1371,15 @@ static void sbp2_parse_unit_directory(st
- 				lu->lun = ORB_SET_LUN(kv->value.immediate);
- 			break;
- 
--		case SBP2_UNIT_CHARACTERISTICS_KEY:
--			/* FIXME: This is ignored so far.
--			 * See SBP-2 clause 7.4.8. */
--			unit_characteristics = kv->value.immediate;
--			break;
- 
- 		case SBP2_FIRMWARE_REVISION_KEY:
- 			firmware_revision = kv->value.immediate;
- 			break;
- 
- 		default:
-+			/* FIXME: Check for SBP2_UNIT_CHARACTERISTICS_KEY
-+			 * mgt_ORB_timeout and ORB_size, SBP-2 clause 7.4.8. */
-+
- 			/* FIXME: Check for SBP2_DEVICE_TYPE_AND_LUN_KEY.
- 			 * Its "ordered" bit has consequences for command ORB
- 			 * list handling. See SBP-2 clauses 4.6, 7.4.11, 10.2 */
+BUG_ON(dummy != WHAT_IT_SHOULD_BE);
 
--- 
-Stefan Richter
--=====-==-=- -==- -===-
-http://arcgraph.de/sr/
+or
+
+if (dummy != WHAT_IT_SHOULD_BE)
+	panic("nice message here);
+
+
+or
+
+static inline void i_really_know_what_i_am_doing(int arg)
+{
+	/*
+	 * Trick the compiler because we don't want to
+	 * handle error conditions.
+	 */
+	return;
+}
+
+.
+.
+.
+
+	i_really_know_what_i_am_doing(dummy);
+
+
+
+David Daney
 
 
 
