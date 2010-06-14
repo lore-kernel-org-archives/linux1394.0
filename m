@@ -1,94 +1,75 @@
-Message-ID: <4C16A372.6020604@gmail.com>
-Date: Mon, 14 Jun 2010 23:47:30 +0200
-From: Edward Shishkin <edward.shishkin@gmail.com>
-MIME-Version: 1.0
-Subject: Re: [PATCH 1/8]reiserfs:stree.c Fix variable set but not used.
+Date: Mon, 14 Jun 2010 23:44:42 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] ieee1394: sbp2: remove unused code
+In-Reply-To: <1276547208-26569-8-git-send-email-justinmattock@gmail.com>
+Message-ID: <tkrat.6f2ad8e8a9e281c2@s5r6.in-berlin.de>
 References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-2-git-send-email-justinmattock@gmail.com>
-	<4C1699AA.3000900@gmail.com> <4C169D71.90800@gmail.com>
-In-Reply-To: <4C169D71.90800@gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1; format=flowed
-Content-Transfer-Encoding: 7bit
+	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Justin P. Mattock wrote:
-> On 06/14/2010 02:05 PM, Edward Shishkin wrote:
->> Justin P. Mattock wrote:
->>> Not sure if this is correct or not.
->>> the below patch gets rid of this warning message
->>> produced by gcc 4.6.0
->>>
->>> fs/reiserfs/stree.c: In function 'search_by_key':
->>> fs/reiserfs/stree.c:602:6: warning: variable
->>> 'right_neighbor_of_leaf_node' set but not used
->>>
->>> Signed-off-by: Justin P. Mattock <justinmattock@gmail.com>
->>
->> Acked-by: Edward Shishkin <edward.shishkin@gmail.com>
->>
->
-> o.k.!!
-> what about the whitespace issue?
+which caused gcc 4.6 to warn about
+    variable 'unit_characteristics' set but not used.
 
-Whitespaces should be removed.
-I recommend quilt package for managing patches:
-"quilt refresh --strip-trailing-whitespace" is your friend..
+The underlying problem that was spotted here --- an incomplete
+implementation --- is already 50% fixed in drivers/firewire/sbp2.c which
+observes mgt_ORB_timeout but not yet ORB_size.
 
-Thanks,
-Edward.
+Reported-by: Justin P. Mattock <justinmattock@gmail.com>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/ieee1394/sbp2.c |   11 ++++-------
+ 1 file changed, 4 insertions(+), 7 deletions(-)
 
->
-> from what I remember I did notice the "+"
-> that git does when making patches like this
-> but given some many of these warnings I just
-> did a quick workaround or however then figured
-> to worry later on that.
->
->>> ---
->>> fs/reiserfs/stree.c | 7 ++-----
->>> 1 files changed, 2 insertions(+), 5 deletions(-)
->>>
->>> diff --git a/fs/reiserfs/stree.c b/fs/reiserfs/stree.c
->>> index 313d39d..73086ad 100644
->>> --- a/fs/reiserfs/stree.c
->>> +++ b/fs/reiserfs/stree.c
->>> @@ -599,7 +599,6 @@ int search_by_key(struct super_block *sb, const
->>> struct cpu_key *key, /* Key to s
->>> struct buffer_head *bh;
->>> struct path_element *last_element;
->>> int node_level, retval;
->>> - int right_neighbor_of_leaf_node;
->>> int fs_gen;
->>> struct buffer_head *reada_bh[SEARCH_BY_KEY_READA];
->>> b_blocknr_t reada_blocks[SEARCH_BY_KEY_READA];
->>> @@ -617,8 +616,7 @@ int search_by_key(struct super_block *sb, const
->>> struct cpu_key *key, /* Key to s
->>>
->>> pathrelse(search_path);
->>>
->>> - right_neighbor_of_leaf_node = 0;
->>> -
->>> +
->>> /* With each iteration of this loop we search through the items in the
->>> current node, and calculate the next current node(next path element)
->>> for the next iteration of this loop.. */
->>> @@ -695,8 +693,7 @@ int search_by_key(struct super_block *sb, const
->>> struct cpu_key *key, /* Key to s
->>> starting from the root. */
->>> block_number = SB_ROOT_BLOCK(sb);
->>> expected_level = -1;
->>> - right_neighbor_of_leaf_node = 0;
->>> -
->>> +
->>> /* repeat search from the root */
->>> continue;
->>> }
->>
->>
->
->
+Index: b/drivers/ieee1394/sbp2.c
+===================================================================
+--- a/drivers/ieee1394/sbp2.c
++++ b/drivers/ieee1394/sbp2.c
+@@ -1350,12 +1350,11 @@ static void sbp2_parse_unit_directory(st
+ 	struct csr1212_keyval *kv;
+ 	struct csr1212_dentry *dentry;
+ 	u64 management_agent_addr;
+-	u32 unit_characteristics, firmware_revision, model;
++	u32 firmware_revision, model;
+ 	unsigned workarounds;
+ 	int i;
+ 
+ 	management_agent_addr = 0;
+-	unit_characteristics = 0;
+ 	firmware_revision = SBP2_ROM_VALUE_MISSING;
+ 	model = ud->flags & UNIT_DIRECTORY_MODEL_ID ?
+ 				ud->model_id : SBP2_ROM_VALUE_MISSING;
+@@ -1372,17 +1371,15 @@ static void sbp2_parse_unit_directory(st
+ 				lu->lun = ORB_SET_LUN(kv->value.immediate);
+ 			break;
+ 
+-		case SBP2_UNIT_CHARACTERISTICS_KEY:
+-			/* FIXME: This is ignored so far.
+-			 * See SBP-2 clause 7.4.8. */
+-			unit_characteristics = kv->value.immediate;
+-			break;
+ 
+ 		case SBP2_FIRMWARE_REVISION_KEY:
+ 			firmware_revision = kv->value.immediate;
+ 			break;
+ 
+ 		default:
++			/* FIXME: Check for SBP2_UNIT_CHARACTERISTICS_KEY
++			 * mgt_ORB_timeout and ORB_size, SBP-2 clause 7.4.8. */
++
+ 			/* FIXME: Check for SBP2_DEVICE_TYPE_AND_LUN_KEY.
+ 			 * Its "ordered" bit has consequences for command ORB
+ 			 * list handling. See SBP-2 clauses 4.6, 7.4.11, 10.2 */
+
+-- 
+Stefan Richter
+-=====-==-=- -==- -===-
+http://arcgraph.de/sr/
 
 
 
