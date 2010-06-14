@@ -1,8 +1,7 @@
 From: "Justin P. Mattock" <justinmattock@gmail.com>
-Subject: [PATCH 2/8]bluetooth/hci_ldisc.c Fix warning: variable 'tty' set but
-	not used
-Date: Mon, 14 Jun 2010 13:26:42 -0700
-Message-Id: <1276547208-26569-3-git-send-email-justinmattock@gmail.com>
+Subject: [PATCH 1/8]reiserfs:stree.c Fix variable set but not used.
+Date: Mon, 14 Jun 2010 13:26:41 -0700
+Message-Id: <1276547208-26569-2-git-send-email-justinmattock@gmail.com>
 In-Reply-To: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
 References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
 Content-Type: text/plain; charset="utf-8"
@@ -11,42 +10,51 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux-kernel@vger.kernel.org
 Cc: reiserfs-devel@vger.kernel.org, dri-devel@lists.freedesktop.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, "Justin P. Mattock" <justinmattock@gmail.com>, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-Im getting this while building:
-  CC [M]  drivers/bluetooth/hci_ldisc.o
-drivers/bluetooth/hci_ldisc.c: In function 'hci_uart_send_frame':
-drivers/bluetooth/hci_ldisc.c:213:21: warning: variable 'tty' set but not used
+Not sure if this is correct or not.
+the below patch gets rid of this warning message
+produced by gcc 4.6.0
 
-the below fixed it for me, but am not sure if
-it's correct.
+fs/reiserfs/stree.c: In function 'search_by_key':
+fs/reiserfs/stree.c:602:6: warning: variable 'right_neighbor_of_leaf_node' set but not used
 
  Signed-off-by: Justin P. Mattock <justinmattock@gmail.com>
 
 ---
- drivers/bluetooth/hci_ldisc.c |    4 +---
- 1 files changed, 1 insertions(+), 3 deletions(-)
+ fs/reiserfs/stree.c |    7 ++-----
+ 1 files changed, 2 insertions(+), 5 deletions(-)
 
-diff --git a/drivers/bluetooth/hci_ldisc.c b/drivers/bluetooth/hci_ldisc.c
-index 76a1abb..f693dfe 100644
---- a/drivers/bluetooth/hci_ldisc.c
-+++ b/drivers/bluetooth/hci_ldisc.c
-@@ -210,7 +210,6 @@ static int hci_uart_close(struct hci_dev *hdev)
- static int hci_uart_send_frame(struct sk_buff *skb)
- {
- 	struct hci_dev* hdev = (struct hci_dev *) skb->dev;
--	struct tty_struct *tty;
- 	struct hci_uart *hu;
+diff --git a/fs/reiserfs/stree.c b/fs/reiserfs/stree.c
+index 313d39d..73086ad 100644
+--- a/fs/reiserfs/stree.c
++++ b/fs/reiserfs/stree.c
+@@ -599,7 +599,6 @@ int search_by_key(struct super_block *sb, const struct cpu_key *key,	/* Key to s
+ 	struct buffer_head *bh;
+ 	struct path_element *last_element;
+ 	int node_level, retval;
+-	int right_neighbor_of_leaf_node;
+ 	int fs_gen;
+ 	struct buffer_head *reada_bh[SEARCH_BY_KEY_READA];
+ 	b_blocknr_t reada_blocks[SEARCH_BY_KEY_READA];
+@@ -617,8 +616,7 @@ int search_by_key(struct super_block *sb, const struct cpu_key *key,	/* Key to s
  
- 	if (!hdev) {
-@@ -222,8 +221,7 @@ static int hci_uart_send_frame(struct sk_buff *skb)
- 		return -EBUSY;
+ 	pathrelse(search_path);
  
- 	hu = (struct hci_uart *) hdev->driver_data;
--	tty = hu->tty;
+-	right_neighbor_of_leaf_node = 0;
 -
 +	
- 	BT_DBG("%s: type %d len %d", hdev->name, bt_cb(skb)->pkt_type, skb->len);
- 
- 	hu->proto->enqueue(hu, skb);
+ 	/* With each iteration of this loop we search through the items in the
+ 	   current node, and calculate the next current node(next path element)
+ 	   for the next iteration of this loop.. */
+@@ -695,8 +693,7 @@ int search_by_key(struct super_block *sb, const struct cpu_key *key,	/* Key to s
+ 			   starting from the root. */
+ 			block_number = SB_ROOT_BLOCK(sb);
+ 			expected_level = -1;
+-			right_neighbor_of_leaf_node = 0;
+-
++			
+ 			/* repeat search from the root */
+ 			continue;
+ 		}
 -- 
 1.7.1.rc1.21.gf3bd6
 
