@@ -1,36 +1,46 @@
-Date: Tue, 15 Jun 2010 02:05:43 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] ieee1394: sbp2: remove unused code
-In-Reply-To: <4C16AECD.50506@gmail.com>
-Message-ID: <tkrat.0ef352b3c2fae897@s5r6.in-berlin.de>
-References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
-	<tkrat.6f2ad8e8a9e281c2@s5r6.in-berlin.de> <4C16AECD.50506@gmail.com>
+Message-ID: <4C16C2C2.6000503@gmail.com>
+Date: Mon, 14 Jun 2010 17:01:06 -0700
+From: "Justin P. Mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH 1/8]reiserfs:stree.c Fix variable set but not used.
+References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
+	<1276547208-26569-2-git-send-email-justinmattock@gmail.com>
+	<4C1699AA.3000900@gmail.com> <4C169D71.90800@gmail.com>
+	<4C16A372.6020604@gmail.com> <4C16B236.7080506@gmail.com>
+	<tkrat.d7bea45e7dbad972@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.d7bea45e7dbad972@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, Edward Shishkin <edward.shishkin@gmail.com>, linux-media@vger.kernel.org
 
-On 14 Jun, Justin P. Mattock wrote:
-> drivers/ieee1394/raw1394.c: In function 'arm_lock64':
-> drivers/ieee1394/raw1394.c:1373:11: warning: 'old' may be used 
-> uninitialized in this function
-> drivers/ieee1394/raw1394.c: In function 'arm_lock':
-> drivers/ieee1394/raw1394.c:1155:12: warning: 'old' may be used 
-> uninitialized in this function
+On 06/14/2010 04:07 PM, Stefan Richter wrote:
+> On 14 Jun, Justin P. Mattock wrote:
+>> On 06/14/2010 02:47 PM, Edward Shishkin wrote:
+>>> Whitespaces should be removed.
+>>> I recommend quilt package for managing patches:
+>>> "quilt refresh --strip-trailing-whitespace" is your friend..
+>>
+>> o.k. I resent this.. fixed the whitespace(hopefully)
+>> and add your Acked to it.
+>> as for quilt I'll have to look into that..
+>> (using a lfs system, so if the sourcecode is easy
+>> to deal with(build), then it's a good but if it becomes
+>> a nightmare maybe not!!).
+>
+> Since you appear to generate the patches with git, you can use "git diff
+> --check [...]" for some basic whitespace checks (additions of trailing
+> space, additions of space before tab).  For more extensive checks, try
+> "git diff [...] | scripts/checkpatch.pl -".  Check this before you
+> commit.  If you committed already, "git commit --amend [-a] [...]" lets
+> you alter the very last commit of course.
 
-Thanks.  I briefly looked at this and am not sure if this is real or a
-false positive.  This code is old crud that is really hard to read.
 
-I will look at it again at a more convenient time of day.
--- 
-Stefan Richter
--=====-==-=- -==- -====
-http://arcgraph.de/sr/
+Thanks for the info on this, copied it
+down in my book of commands...
 
+Justin P. Mattock
 
 
 
