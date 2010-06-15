@@ -1,5 +1,5 @@
-Message-ID: <4C17148A.508@gmail.com>
-Date: Mon, 14 Jun 2010 22:50:02 -0700
+Message-ID: <4C171189.3060303@gmail.com>
+Date: Mon, 14 Jun 2010 22:37:13 -0700
 From: "Justin P. Mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
 Subject: Re: [PATCH 8/8]tuners:tuner-simple Fix warning: variable 'tun' set
@@ -50,15 +50,23 @@ On 06/14/2010 10:16 PM, Mauro Carvalho Chehab wrote:
 > Why are you adding an extra blank line here? Except for that, the patch
 > looks sane.
 >
+
+I think I was doing something wrong when creating these patches. i.g.
+I just hightlight the code then move the cursor highlight all the way to 
+the right before pressing "x". normally would be o.k. but for some 
+reason seems to be doing this. found if I highlight left to ; (or the 
+end of the code I want to delete) then git commit creates the patch 
+properly.
+
 >>   	/* IFPCoff = Video Intermediate Frequency - Vif:
 >>   		940  =16*58.75  NTSC/J (Japan)
 >>   		732  =16*45.75  M/N STD
 >
 >
 
-o.k. resent this.. I ended up doing
-a git reset do make sure things dont get
-funky etc..
+I'll resend this.
+
+Thanks for having a look.
 
 Justin P. Mattock
 
