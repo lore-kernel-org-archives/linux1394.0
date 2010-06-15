@@ -1,56 +1,62 @@
-Message-ID: <4C17AFE3.6080007@gmail.com>
-Date: Tue, 15 Jun 2010 09:52:51 -0700
+Message-ID: <4C17AF98.3020307@gmail.com>
+Date: Tue, 15 Jun 2010 09:51:36 -0700
 From: "Justin P. Mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
-Subject: Re: [PATCH 7/8]ieee1394/sdp2 Fix warning: variable
-	'unit_characteristics' set but not used
-References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
-	<20100615133830.55afdddf@hyperion.delvare>
-In-Reply-To: <20100615133830.55afdddf@hyperion.delvare>
+Subject: Re: [PATCH 6/8]i2c:i2c_core Fix warning: variable 'dummy' set but
+	not used
+References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>	<1276547208-26569-7-git-send-email-justinmattock@gmail.com>	<20100614225315.2bae9e37@hyperion.delvare>	<4C1699C4.3010809@gmail.com>
+	<20100615134343.6ae4a6e1@hyperion.delvare>
+In-Reply-To: <20100615134343.6ae4a6e1@hyperion.delvare>
 Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Jean Delvare <khali@linux-fr.org>
 Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-On 06/15/2010 04:38 AM, Jean Delvare wrote:
-> On Mon, 14 Jun 2010 13:26:47 -0700, Justin P. Mattock wrote:
->> Temporary fix until something is resolved
+On 06/15/2010 04:43 AM, Jean Delvare wrote:
+> Hi Justin,
 >
-> This is wrong by design, sorry. Warnings aren't blocking, and thus need
-> no "temporary fix". Such temporary fixes would be only hiding the
-> warning, cancelling the good work of gcc developers. Nack nack nack.
+> On Mon, 14 Jun 2010 14:06:12 -0700, Justin P. Mattock wrote:
+>> On 06/14/2010 01:53 PM, Jean Delvare wrote:
+>>> Hi Justin,
+>>>
+>>> On Mon, 14 Jun 2010 13:26:46 -0700, Justin P. Mattock wrote:
+>>>> could be a right solution, could be wrong
+>>>> here is the warning:
+>>>>     CC      drivers/i2c/i2c-core.o
+>>>> drivers/i2c/i2c-core.c: In function 'i2c_register_adapter':
+>>>> drivers/i2c/i2c-core.c:757:15: warning: variable 'dummy' set but not used
+>>>>
+>>>>    Signed-off-by: Justin P. Mattock<justinmattock@gmail.com>
+>>>>
+>>>> ---
+>>>>    drivers/i2c/i2c-core.c |    2 ++
+>>>>    1 files changed, 2 insertions(+), 0 deletions(-)
+>>>>
+>>>> diff --git a/drivers/i2c/i2c-core.c b/drivers/i2c/i2c-core.c
+>>>> index 1cca263..79c6c26 100644
+>>>> --- a/drivers/i2c/i2c-core.c
+>>>> +++ b/drivers/i2c/i2c-core.c
+>>>> @@ -794,6 +794,8 @@ static int i2c_register_adapter(struct i2c_adapter *adap)
+>>>>    	mutex_lock(&core_lock);
+>>>>    	dummy = bus_for_each_drv(&i2c_bus_type, NULL, adap,
+>>>>    				 __process_new_adapter);
+>>>> +	if(!dummy)
+>>>> +		dummy = 0;
+>>>
+>>> One word: scripts/checkpatch.pl
+>>
+>> it was this, and/or just take the code out
+>> (since I'm a newbie)
+>
+> I was not (yet) arguing on the code itself, but on its format. Any
+> patch you send should pass the formatting tests performed by
+> scripts/checkpatch.pl. Thanks.
 >
 
-o.k.
 
->> to fix the below warning:
->>    CC [M]  drivers/ieee1394/sbp2.o
->> drivers/ieee1394/sbp2.c: In function 'sbp2_parse_unit_directory':
->> drivers/ieee1394/sbp2.c:1353:6: warning: variable 'unit_characteristics' set but not used
->>   Signed-off-by: Justin P. Mattock<justinmattock@gmail.com>
->>
->> ---
->>   drivers/ieee1394/sbp2.c |    2 ++
->>   1 files changed, 2 insertions(+), 0 deletions(-)
->>
->> diff --git a/drivers/ieee1394/sbp2.c b/drivers/ieee1394/sbp2.c
->> index 4565cb5..fcf8bd5 100644
->> --- a/drivers/ieee1394/sbp2.c
->> +++ b/drivers/ieee1394/sbp2.c
->> @@ -1356,6 +1356,8 @@ static void sbp2_parse_unit_directory(struct sbp2_lu *lu,
->>
->>   	management_agent_addr = 0;
->>   	unit_characteristics = 0;
->> +	if (!unit_characteristics)
->> +		unit_characteristics = 0;
->>   	firmware_revision = SBP2_ROM_VALUE_MISSING;
->>   	model = ud->flags&  UNIT_DIRECTORY_MODEL_ID ?
->>   				ud->model_id : SBP2_ROM_VALUE_MISSING;
->
->
-
-Thanks for the response and info on this.
+o.k.  I'll make sure I run everything through checkpatch.pl before 
+sending anything.
 
 Justin P. Mattock
 
