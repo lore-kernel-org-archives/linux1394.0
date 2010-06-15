@@ -1,12 +1,11 @@
-Date: Tue, 15 Jun 2010 02:08:53 +0200 (CEST)
+Date: Tue, 15 Jun 2010 02:05:43 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: (no subject)
-In-Reply-To: <tkrat.5070b3a06affdcfa@s5r6.in-berlin.de>
-Message-ID: <tkrat.d4be393549292688@s5r6.in-berlin.de>
+Subject: Re: [PATCH] ieee1394: sbp2: remove unused code
+In-Reply-To: <4C16AECD.50506@gmail.com>
+Message-ID: <tkrat.0ef352b3c2fae897@s5r6.in-berlin.de>
 References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
 	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
 	<tkrat.6f2ad8e8a9e281c2@s5r6.in-berlin.de> <4C16AECD.50506@gmail.com>
-	<tkrat.5070b3a06affdcfa@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -15,15 +14,18 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "Justin P. Mattock" <justinmattock@gmail.com>
 Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-On 15 Jun, Stefan Richter wrote:
-> which caused gcc 4.6 to warn about
->     variable 'destination' set but not used.
-...
->  drivers/firewire/core-transaction.c |   11 +++++------
->  1 file changed, 5 insertions(+), 6 deletions(-)
-...
+On 14 Jun, Justin P. Mattock wrote:
+> drivers/ieee1394/raw1394.c: In function 'arm_lock64':
+> drivers/ieee1394/raw1394.c:1373:11: warning: 'old' may be used 
+> uninitialized in this function
+> drivers/ieee1394/raw1394.c: In function 'arm_lock':
+> drivers/ieee1394/raw1394.c:1155:12: warning: 'old' may be used 
+> uninitialized in this function
 
-Subject was meant to be [PATCH] firewire: core: remove unused variable.
+Thanks.  I briefly looked at this and am not sure if this is real or a
+false positive.  This code is old crud that is really hard to read.
+
+I will look at it again at a more convenient time of day.
 -- 
 Stefan Richter
 -=====-==-=- -==- -====
