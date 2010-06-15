@@ -1,45 +1,34 @@
-Sender: "Gustavo F. Padovan" <gfpadovan@gmail.com>
-Date: Mon, 14 Jun 2010 21:24:49 -0300
-From: "Gustavo F. Padovan" <gustavo@padovan.org>
-Subject: Re: [PATCH 2/8]bluetooth/hci_ldisc.c Fix warning: variable 'tty'
-	set but not used
-Message-ID: <20100615001444.GC9203@vigoh>
+Date: Tue, 15 Jun 2010 02:08:53 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: (no subject)
+In-Reply-To: <tkrat.5070b3a06affdcfa@s5r6.in-berlin.de>
+Message-ID: <tkrat.d4be393549292688@s5r6.in-berlin.de>
 References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-3-git-send-email-justinmattock@gmail.com>
+	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
+	<tkrat.6f2ad8e8a9e281c2@s5r6.in-berlin.de> <4C16AECD.50506@gmail.com>
+	<tkrat.5070b3a06affdcfa@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <1276547208-26569-3-git-send-email-justinmattock@gmail.com>
-Content-Type: text/plain; charset=us-ascii
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Hi Justin,
+On 15 Jun, Stefan Richter wrote:
+> which caused gcc 4.6 to warn about
+>     variable 'destination' set but not used.
+...
+>  drivers/firewire/core-transaction.c |   11 +++++------
+>  1 file changed, 5 insertions(+), 6 deletions(-)
+...
 
-* Justin P. Mattock <justinmattock@gmail.com> [2010-06-14 13:26:42 -0700]:
-
-> Im getting this while building:
->   CC [M]  drivers/bluetooth/hci_ldisc.o
-> drivers/bluetooth/hci_ldisc.c: In function 'hci_uart_send_frame':
-> drivers/bluetooth/hci_ldisc.c:213:21: warning: variable 'tty' set but not used
-> 
-> the below fixed it for me, but am not sure if
-> it's correct.
-
-
-The fix is correct, you just need to fix the trailing whitespace
-problem and resend it.
-Also we use "Bluetooth:" as part of the commit message on the bluetooth
-subsystem. For example:
-
-"Bluetooth: Remove set but not used varible 'tty' 
-
-Or something like that.
-
+Subject was meant to be [PATCH] firewire: core: remove unused variable.
 -- 
-Gustavo F. Padovan
-http://padovan.org
+Stefan Richter
+-=====-==-=- -==- -====
+http://arcgraph.de/sr/
+
 
 
 
