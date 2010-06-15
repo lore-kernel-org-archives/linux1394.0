@@ -1,95 +1,58 @@
-From: "Sergey V." <sftp.mtuci@gmail.com>
-Subject: Re: [PATCH 4/8]drivers:tmp.c Fix warning: variable 'rc' set but not
-	used
-Date: Tue, 15 Jun 2010 22:53:43 +0400
-References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-5-git-send-email-justinmattock@gmail.com>
-In-Reply-To: <1276547208-26569-5-git-send-email-justinmattock@gmail.com>
+Message-ID: <4C17AFE3.6080007@gmail.com>
+Date: Tue, 15 Jun 2010 09:52:51 -0700
+From: "Justin P. Mattock" <justinmattock@gmail.com>
 MIME-Version: 1.0
-Message-Id: <201006152253.44326.sftp.mtuci@gmail.com>
-Content-Type: Text/Plain;
-  charset="utf-8"
+Subject: Re: [PATCH 7/8]ieee1394/sdp2 Fix warning: variable
+	'unit_characteristics' set but not used
+References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>	<1276547208-26569-8-git-send-email-justinmattock@gmail.com>
+	<20100615133830.55afdddf@hyperion.delvare>
+In-Reply-To: <20100615133830.55afdddf@hyperion.delvare>
+Content-Type: text/plain; charset=ISO-8859-1; format=flowed
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: "Justin P. Mattock" <justinmattock@gmail.com>
+To: Jean Delvare <khali@linux-fr.org>
 Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-On Tuesday 15 of June 2010 00:26:44 Justin P. Mattock wrote:
-> Im getting this warning when compiling:
->  CC      drivers/char/tpm/tpm.o
-> drivers/char/tpm/tpm.c: In function 'tpm_gen_interrupt':
-> drivers/char/tpm/tpm.c:508:10: warning: variable 'rc' set but not used
-> 
-> The below patch gets rid of the warning,
-> but I'm not sure if it's the best solution.
-> 
->  Signed-off-by: Justin P. Mattock <justinmattock@gmail.com>
-> 
-> ---
->  drivers/char/tpm/tpm.c |    2 ++
->  1 files changed, 2 insertions(+), 0 deletions(-)
-> 
-> diff --git a/drivers/char/tpm/tpm.c b/drivers/char/tpm/tpm.c
-> index 05ad4a1..3d685dc 100644
-> --- a/drivers/char/tpm/tpm.c
-> +++ b/drivers/char/tpm/tpm.c
-> @@ -514,6 +514,8 @@ void tpm_gen_interrupt(struct tpm_chip *chip)
->  
->  	rc = transmit_cmd(chip, &tpm_cmd, TPM_INTERNAL_RESULT_SIZE,
->  			"attempting to determine the timeouts");
-> +	if (!rc)
-> +		rc = 0;
->  }
->  EXPORT_SYMBOL_GPL(tpm_gen_interrupt);
->  
-> -- 
-> 1.7.1.rc1.21.gf3bd6
-> 
+On 06/15/2010 04:38 AM, Jean Delvare wrote:
+> On Mon, 14 Jun 2010 13:26:47 -0700, Justin P. Mattock wrote:
+>> Temporary fix until something is resolved
+>
+> This is wrong by design, sorry. Warnings aren't blocking, and thus need
+> no "temporary fix". Such temporary fixes would be only hiding the
+> warning, cancelling the good work of gcc developers. Nack nack nack.
+>
 
-Hi Justin
+o.k.
 
-IMHO
-See code of functions tpm_transmit(), transmit_cmd and tpm_gen_interrupt(). 
-In tpm_gen_interrupt() not need check rc for wrong value bacause if in function 
-transmit_cmd() len == TPM_ERROR_SIZE then put a debug message (dev_dbg()).
-Again, if something wrong in tpm_transmit() then runs dev_err() and rc in 
-tpm_gen_interrupt() get -E* value.
-So, we can remove unused rc variable in tpm_gen_interrupt(). 
+>> to fix the below warning:
+>>    CC [M]  drivers/ieee1394/sbp2.o
+>> drivers/ieee1394/sbp2.c: In function 'sbp2_parse_unit_directory':
+>> drivers/ieee1394/sbp2.c:1353:6: warning: variable 'unit_characteristics' set but not used
+>>   Signed-off-by: Justin P. Mattock<justinmattock@gmail.com>
+>>
+>> ---
+>>   drivers/ieee1394/sbp2.c |    2 ++
+>>   1 files changed, 2 insertions(+), 0 deletions(-)
+>>
+>> diff --git a/drivers/ieee1394/sbp2.c b/drivers/ieee1394/sbp2.c
+>> index 4565cb5..fcf8bd5 100644
+>> --- a/drivers/ieee1394/sbp2.c
+>> +++ b/drivers/ieee1394/sbp2.c
+>> @@ -1356,6 +1356,8 @@ static void sbp2_parse_unit_directory(struct sbp2_lu *lu,
+>>
+>>   	management_agent_addr = 0;
+>>   	unit_characteristics = 0;
+>> +	if (!unit_characteristics)
+>> +		unit_characteristics = 0;
+>>   	firmware_revision = SBP2_ROM_VALUE_MISSING;
+>>   	model = ud->flags&  UNIT_DIRECTORY_MODEL_ID ?
+>>   				ud->model_id : SBP2_ROM_VALUE_MISSING;
+>
+>
 
-See patch below. Note: I not tested it.
+Thanks for the response and info on this.
 
-
-Subject: [PATCH] drivers: tpm.c: Remove unused variable 'rc'
-
----
- drivers/char/tpm/tpm.c |    5 ++---
- 1 files changed, 2 insertions(+), 3 deletions(-)
-
-diff --git a/drivers/char/tpm/tpm.c b/drivers/char/tpm/tpm.c
-index 05ad4a1..f9f5b47 100644
---- a/drivers/char/tpm/tpm.c
-+++ b/drivers/char/tpm/tpm.c
-@@ -505,15 +505,14 @@ ssize_t tpm_getcap(struct device *dev, __be32 subcap_id, 
-cap_t *cap,
- void tpm_gen_interrupt(struct tpm_chip *chip)
- {
- 	struct	tpm_cmd_t tpm_cmd;
--	ssize_t rc;
- 
- 	tpm_cmd.header.in = tpm_getcap_header;
- 	tpm_cmd.params.getcap_in.cap = TPM_CAP_PROP;
- 	tpm_cmd.params.getcap_in.subcap_size = cpu_to_be32(4);
- 	tpm_cmd.params.getcap_in.subcap = TPM_CAP_PROP_TIS_TIMEOUT;
- 
--	rc = transmit_cmd(chip, &tpm_cmd, TPM_INTERNAL_RESULT_SIZE,
--			"attempting to determine the timeouts");
-+	transmit_cmd(chip, &tpm_cmd, TPM_INTERNAL_RESULT_SIZE,
-+		     "attempting to determine the timeouts");
- }
- EXPORT_SYMBOL_GPL(tpm_gen_interrupt);
- 
--- 
-1.7.1
+Justin P. Mattock
 
 
 
