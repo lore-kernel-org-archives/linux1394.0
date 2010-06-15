@@ -1,33 +1,57 @@
-Message-ID: <20100615052944.7746.qmail@stuge.se>
-Date: Tue, 15 Jun 2010 07:29:44 +0200
-From: Peter Stuge <peter@stuge.se>
-Subject: Re: [PATCH 4/8]drivers:tmp.c Fix warning: variable 'rc' set but
-	not used
-References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
-	<1276547208-26569-5-git-send-email-justinmattock@gmail.com>
-	<21331.1276560832@localhost> <4C16E18F.9050901@gmail.com>
-	<9275.1276573789@localhost> <4C16F9FC.2080905@gmail.com>
+Message-ID: <4C170CA4.2020805@redhat.com>
+Date: Tue, 15 Jun 2010 08:16:20 +0300
+From: Mauro Carvalho Chehab <mchehab@redhat.com>
 MIME-Version: 1.0
-In-Reply-To: <4C16F9FC.2080905@gmail.com>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: [PATCH 8/8]tuners:tuner-simple Fix warning: variable 'tun' set
+	but not used
+References: <1276547208-26569-1-git-send-email-justinmattock@gmail.com>
+	<1276547208-26569-9-git-send-email-justinmattock@gmail.com>
+In-Reply-To: <1276547208-26569-9-git-send-email-justinmattock@gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: "Justin P. Mattock" <justinmattock@gmail.com>
-Cc: Valdis.Kletnieks@vt.edu, linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
+Cc: linux-kernel@vger.kernel.org, dri-devel@lists.freedesktop.org, reiserfs-devel@vger.kernel.org, linux-bluetooth@vger.kernel.org, debora@linux.vnet.ibm.com, linux-i2c@vger.kernel.org, linux1394-devel@lists.sourceforge.net, linux-media@vger.kernel.org
 
-Justin P. Mattock wrote:
-> > *baffled* Why did you think that would work? transmit_cmd()s signature
-> > has 4 parameters.
+
+
+Em 14-06-2010 23:26, Justin P. Mattock escreveu:
+> not sure if this is correct or not for 
+> fixing this warning:
+>   CC [M]  drivers/media/common/tuners/tuner-simple.o
+> drivers/media/common/tuners/tuner-simple.c: In function 'simple_set_tv_freq':
+> drivers/media/common/tuners/tuner-simple.c:548:20: warning: variable 'tun' set but not used
 > 
-> I have no manual in front of me. Did a quick google, but came up with 
-> (no hits) info on what that function does. grep showed too many entries 
-> to really see why/what this is.
+>  Signed-off-by: Justin P. Mattock <justinmattock@gmail.com>
+> 
+> ---
+>  drivers/media/common/tuners/tuner-simple.c |    4 +---
+>  1 files changed, 1 insertions(+), 3 deletions(-)
+> 
+> diff --git a/drivers/media/common/tuners/tuner-simple.c b/drivers/media/common/tuners/tuner-simple.c
+> index 8abbcc5..4465b99 100644
+> --- a/drivers/media/common/tuners/tuner-simple.c
+> +++ b/drivers/media/common/tuners/tuner-simple.c
+> @@ -545,14 +545,12 @@ static int simple_set_tv_freq(struct dvb_frontend *fe,
+>  	struct tuner_simple_priv *priv = fe->tuner_priv;
+>  	u8 config, cb;
+>  	u16 div;
+> -	struct tunertype *tun;
+>  	u8 buffer[4];
+>  	int rc, IFPCoff, i;
+>  	enum param_type desired_type;
+>  	struct tuner_params *t_params;
+>  
+> -	tun = priv->tun;
+> -
+> +	
+Why are you adding an extra blank line here? Except for that, the patch
+looks sane.
 
-Check out the tool cscope. (Or kscope, if you prefer a GUI.)
+>  	/* IFPCoff = Video Intermediate Frequency - Vif:
+>  		940  =16*58.75  NTSC/J (Japan)
+>  		732  =16*45.75  M/N STD
 
-
-//Peter
 
 
 
