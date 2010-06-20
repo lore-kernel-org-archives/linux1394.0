@@ -1,60 +1,38 @@
-Date: Sun, 20 Jun 2010 23:48:43 +0200 (CEST)
+Message-ID: <4C1E86B8.9080909@s5r6.in-berlin.de>
+Date: Sun, 20 Jun 2010 23:23:04 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 0/8] firewire: cdev ABI updates
-In-Reply-To: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
-Message-ID: <tkrat.00116e4425f35b7c@s5r6.in-berlin.de>
-References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: libraw1394 bug: implementation not forward compatible
+References: <4C1E1FD2.7040409@s5r6.in-berlin.de>
+	<AANLkTilmDaLZd3kRyk4M4pqDFreRXmWxEj_cOS3UCtbt@mail.gmail.com>
+In-Reply-To: <AANLkTilmDaLZd3kRyk4M4pqDFreRXmWxEj_cOS3UCtbt@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: David Moore <david.moore@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net
 
-On 20 Jun, Stefan Richter wrote:
-> Following as replies:  Proposed updates to the <linux/firewire-cdev.h>
-> ABI and to its backing implementation.  These updates are required for
-> target-type userspace drivers and in order to be able to use more than
-> one audio device with FFADO.
+David Moore wrote:
+> Yes, I agree that it seems sensible to stop updating FW_CDEV_VERSION.  It
+> doesn't really serve a useful purpose for client code.  The returned value
+> in get_info.version is what clients should use for run-time feature checks.
 > 
-> Some of the patches have already been seen on linux1394-devel but not
-> yet on linux-kernel.
-> 
-> Corresponding patches to libraw1394 will be posted to linux1394-devel
-> right after the kernel patch postings.
+> As an aside, libdc1394 also fills in get_info.version with FW_CDEV_VERSION,
+> but since libdc1394 uses a local copy of the firewire-cdev header, it has
+> been safe.  However, it's probably a good idea for libdc1394 to stop using
+> FW_CDEV_VERSION too so nobody gets any bad ideas.
 
-The patches have been committed to a temporary branch called "testing"
-at the firewire drivers development repository:
-
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git testing
-
-    gitweb:
-    http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=shortlog;h=refs/heads/testing
-
-This branch may be rebuild or deleted in case of negative feedback about
-the proposed patches.
-
-The patches are also available as quilt series and combo patches in my
-backports to a few stable kernel series at
-
-    http://user.in-berlin.de/~s5r6/linux1394/updates/
-
-The corresponding libraw1394 patches are available at the libraw1394
-mirror repository, also in a "testing" branch:
-
-    git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
-
-    gitweb:
-    http://git.kernel.org/?p=libs/ieee1394/libraw1394.git;a=shortlog;h=refs/heads/testing
-
-Would be good if a FFADO developer with two or more audio devices could
-give this a run.
+FW_CDEV_VERSION from a local copy of the kernel headers is actually
+fully correct as value for the client-side ABI version.  So, if a
+programmer uses libdc1394 sources as an example for an own
+implementation, he is right if he not only copies the get_info.version =
+FW_CDEV_VERSION part but also uses a local copy of the header like in
+libdc1394's source tree.  Unless he wanted to use features from ABI v4
+or later... %-)
 -- 
 Stefan Richter
 -=====-==-=- -==- =-=--
 http://arcgraph.de/sr/
-
 
 
 
