@@ -1,8 +1,9 @@
-Date: Sun, 20 Jun 2010 23:03:56 +0200 (CEST)
+Date: Sun, 20 Jun 2010 22:54:22 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 0/4] firewire-cdev ABI related updates
+Subject: [PATCH 8/8] firewire: cdev: extend fw_cdev_event_iso_interrupt
+	documentation
 In-Reply-To: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
-Message-ID: <tkrat.36a6d832c9b47414@s5r6.in-berlin.de>
+Message-ID: <tkrat.2f07e0f4aa6fb821@s5r6.in-berlin.de>
 References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
@@ -10,37 +11,47 @@ Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Following as replies:  Fix client version mess.  Make use of request
-event ABI update that is proposed for kernel 2.6.36; this update is
-meant to allow to use more than a single audio device with libffado +
-libraw1394 + juju.
+Add information regarding the 2.6.32 update to the xmit variant of
+fw_cdev_event_iso_interrupt.
 
-I haven't actually tested this with 2 or more audio devices myself yet
-(lacking a second FFADO-supported test device), but I did test it with
-other devices attached to the same bus which caused FFADO to fail too.
-This was because FFADO checks sender node IDs of incoming write requests
-to the FCP_RESPONSE register, and these need to match the destination
-node ID of a prior outbound write request to the audio device's
-FCP_REQUEST register.  In a non-trivial bus configuration, libffado is
-affected from libraw1394 passing up bogus sender node IDs.  However, the
-fundamental fault is with the kernel's ABI which hides such miniscule
-details like the identity of a requester.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ include/linux/firewire-cdev.h |   19 +++++++++++++++----
+ 1 file changed, 15 insertions(+), 4 deletions(-)
 
-After this update, I can for example run an audio device and a camcorder
-on the same bus, with jackd + libffado accessing the former and Kino the
-latter, in parallel and with any order of PHY IDs among the nodes.
+Index: b/include/linux/firewire-cdev.h
+===================================================================
+--- a/include/linux/firewire-cdev.h
++++ b/include/linux/firewire-cdev.h
+@@ -209,10 +209,21 @@ struct fw_cdev_event_request2 {
+  * @header:	Stripped headers, if any
+  *
+  * This event is sent when the controller has completed an &fw_cdev_iso_packet
+- * with the %FW_CDEV_ISO_INTERRUPT bit set.  In the receive case, the headers
+- * stripped of all packets up until and including the interrupt packet are
+- * returned in the @header field.  The amount of header data per packet is as
+- * specified at iso context creation by &fw_cdev_create_iso_context.header_size.
++ * with the %FW_CDEV_ISO_INTERRUPT bit set.
++ *
++ * Isochronous transmit events:
++ *
++ * In version 1 of the ABI, &header_length is 0.  In version 3 and some
++ * implementations of version 2 of the ABI, &header_length is a multiple of 4
++ * and &header contains timestamps of all packets up until the interrupt packet.
++ * The format of the timestamps is as described below for isochronous reception.
++ *
++ * Isochronous receive events:
++ *
++ * The headers stripped of all packets up until and including the interrupt
++ * packet are returned in the @header field.  The amount of header data per
++ * packet is as specified at iso context creation by
++ * &fw_cdev_create_iso_context.header_size.
+  *
+  * In version 1 of this ABI, header data consisted of the 1394 isochronous
+  * packet header, followed by quadlets from the packet payload if
 
-Stefan Richter (4):
-      Do not use a random FW_CDEV_VERSION as our implemented ABI version
-      Rename a few kernel ABI testing helpers.
-      Fix FCP and ARM source node ID on new firewire backend.
-      Filter incoming requests per card.
-
- src/fw-iso.c |   15 ++++--
- src/fw.c     |  144 ++++++++++++++++++++++++++++++++++++++--------------------
- src/fw.h     |    1 +
- 3 files changed, 106 insertions(+), 54 deletions(-)
 -- 
 Stefan Richter
 -=====-==-=- -==- =-=--
