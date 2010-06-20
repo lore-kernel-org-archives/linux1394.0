@@ -1,52 +1,55 @@
-Date: Mon, 21 Jun 2010 00:08:15 +0200 (CEST)
+Date: Sun, 20 Jun 2010 23:48:43 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: libraw1394 and kernel header files (was [PATCH libraw1394 3/4] Fix
-	FCP and ARM source node ID on new firewire backend.)
-In-Reply-To: <tkrat.9258e574ea55778b@s5r6.in-berlin.de>
-Message-ID: <tkrat.9d6397634f2ffc70@s5r6.in-berlin.de>
+Subject: Re: [PATCH 0/8] firewire: cdev ABI updates
+In-Reply-To: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
+Message-ID: <tkrat.00116e4425f35b7c@s5r6.in-berlin.de>
 References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
-	<tkrat.36a6d832c9b47414@s5r6.in-berlin.de>
-	<tkrat.9258e574ea55778b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
 On 20 Jun, Stefan Richter wrote:
-> The bug is fixed by a kernel ABI extension in Linux 2.6.36.  This libraw1394 change
-> implements libraw1394's counterpart to this ABI extension.  In order for the fix to be
-> in effect, kernel-headers 2.6.36 or later are required at build time of libraw1394
-> and kernel 2.6.36 or later is of course required at runtime.
-[...]
-> +#ifdef FW_CDEV_EVENT_REQUEST2
-> +#define IMPLEMENTED_CDEV_ABI_VERSION	4
-> +#else
->  #define IMPLEMENTED_CDEV_ABI_VERSION	2
-> +#endif
-[...]
-> +#ifdef FW_CDEV_EVENT_REQUEST2 /* added in kernel 2.6.36 */
-> +	case FW_CDEV_EVENT_REQUEST2:
-> +		ac = u64_to_ptr(u->request.closure);
-> +		return ac->callback(handle, ac, u->request2.tcode,
-> +				    u->request2.offset,
-> +				    u->request2.source_node_id,
-> +				    u->request2.handle,
-> +				    u->request2.length, u->request2.data);
-> +#endif
+> Following as replies:  Proposed updates to the <linux/firewire-cdev.h>
+> ABI and to its backing implementation.  These updates are required for
+> target-type userspace drivers and in order to be able to use more than
+> one audio device with FFADO.
+> 
+> Some of the patches have already been seen on linux1394-devel but not
+> yet on linux-kernel.
+> 
+> Corresponding patches to libraw1394 will be posted to linux1394-devel
+> right after the kernel patch postings.
 
-This #ifdef'ery adds visual clutter to the code and somewhat increases
-the danger of compile-time bugs.  (I test compilation with older headers
-when I add a feature but might forget to do so at subsequent changes.)
+The patches have been committed to a temporary branch called "testing"
+at the firewire drivers development repository:
 
-Also, and more importantly, people who update libraw1394 from source but
-have old kernel headers installed and are not aware of libraw1394's
---with-fw-dir=<dir> configure switch will miss the feature updates.
+    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git testing
 
-Should we do it like libdc1394 (and like libraw1394's raw1394 backend)
-and bundle the kernel headers in the libraw1394 source repository and
-tarballs?
+    gitweb:
+    http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=shortlog;h=refs/heads/testing
+
+This branch may be rebuild or deleted in case of negative feedback about
+the proposed patches.
+
+The patches are also available as quilt series and combo patches in my
+backports to a few stable kernel series at
+
+    http://user.in-berlin.de/~s5r6/linux1394/updates/
+
+The corresponding libraw1394 patches are available at the libraw1394
+mirror repository, also in a "testing" branch:
+
+    git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
+
+    gitweb:
+    http://git.kernel.org/?p=libs/ieee1394/libraw1394.git;a=shortlog;h=refs/heads/testing
+
+Would be good if a FFADO developer with two or more audio devices could
+give this a run.
 -- 
 Stefan Richter
 -=====-==-=- -==- =-=--
