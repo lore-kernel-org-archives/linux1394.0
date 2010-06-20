@@ -1,53 +1,63 @@
-Date: Sun, 20 Jun 2010 22:49:54 +0200 (CEST)
+Message-ID: <4C1E1FD2.7040409@s5r6.in-berlin.de>
+Date: Sun, 20 Jun 2010 16:04:02 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/8] firewire: cdev ABI updates
-Message-ID: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: libraw1394 bug: implementation not forward compatible
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Following as replies:  Proposed updates to the <linux/firewire-cdev.h>
-ABI and to its backing implementation.  These updates are required for
-target-type userspace drivers and in order to be able to use more than
-one audio device with FFADO.
+Hi,
 
-Some of the patches have already been seen on linux1394-devel but not
-yet on linux-kernel.
+libraw1394's juju backend does the following:
 
-Corresponding patches to libraw1394 will be posted to linux1394-devel
-right after the kernel patch postings.
+	struct fw_cdev_get_info get_info;
+	...
+	get_info.version = FW_CDEV_VERSION;
+	ioctl(fd, FW_CDEV_IOC_GET_INFO, &get_info);
 
-Clemens Ladisch (1):
-      firewire: cdev: fix race in iso context creation
+FW_CDEV_VERSION is taken from #include <linux/firewire-cdev.h>.
+This is bad:  If an old libraw1394 is compiled against a new kernel
+header, libraw1394 will claim at runtime to support ABI features that
+were not anticipated at the time of implementation of this libraw1394
+version.
 
-Jay Fenlason (2):
-      firewire: cdev: fix responses to nodes at different card
-      firewire: expose extended tcode of incoming lock requests to (userspace) drivers
+I will work around this by freezing FW_CDEV_VERSION in the kernel header
+from now on.
 
-Stefan Richter (5):
-      firewire: remove an unused function argument
-      firewire: cdev: count references of cards during inbound transactions
-      firewire: cdev: freeze FW_CDEV_VERSION due to libraw1394 bug
-      firewire: cdev: fix ABI for FCP and address range mapping, add fw_cdev_event_request2
-      firewire: cdev: extend fw_cdev_event_iso_interrupt documentation
+Background:  There are effectively 3 firewire-cdev ABI version numbers
+that are (or should be) independent of each other:
+  - The version implemented by the client, visible as
+    FW_CDEV_IOC_GET_INFO input parameter,
+  - the version implemented by the running kernel, visible as
+    FW_CDEV_IOC_GET_INFO output parameter,
+  - the version of the kernel header file.
 
- drivers/firewire/core-cdev.c            |   81 ++++++++++++++++-----
- drivers/firewire/core-transaction.c     |   18 +++--
- drivers/firewire/net.c                  |    4 +-
- drivers/firewire/sbp2.c                 |    3 +-
- drivers/media/dvb/firewire/firedtv-fw.c |    4 +-
- include/linux/firewire-cdev.h           |  117 +++++++++++++++++++++++++++---
- include/linux/firewire.h                |    2 +-
- 7 files changed, 183 insertions(+), 46 deletions(-)
+The latter may at most be used for preprocessor switches in client
+source code.  If clients fill FW_CDEV_VERSION blindly as their
+implementation level, the get_info.version ioctl input becomes worthless
+for future kernels as a means to provide backwards compatibility with
+old clients.
+
+Now that libraw1394 is already broken that way, we need to leave
+FW_CDEV_VERSION alone.  It is not actually required; switches like
+
+	#ifdef FW_CDEV_IOC_someNewIoctl
+or
+	#ifdef FW_CDEV_EVENT_someNewEvent
+
+works even better than #if FW_CDEV_VERSION >= someMagicVersion.
+
+I will follow up with a kernel patch to freeze FW_CDEV_VERSION and a
+libraw1394 patch to remove the offending usage of FW_CDEV_VERSION.  The
+latter would mostly be meant to prevent that cdev client programmers
+learn wrong things from looking at libraw1394's sources for guidance for
+their own cdev programs.
 -- 
 Stefan Richter
 -=====-==-=- -==- =-=--
 http://arcgraph.de/sr/
-
 
 
 
