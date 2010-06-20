@@ -1,8 +1,9 @@
-Date: Sun, 20 Jun 2010 23:05:16 +0200 (CEST)
+Date: Sun, 20 Jun 2010 23:04:48 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH libraw1394 2/4] Rename a few kernel ABI testing helpers.
+Subject: [PATCH libraw1394 1/4] Do not use a random FW_CDEV_VERSION as our
+	implemented ABI version
 In-Reply-To: <tkrat.36a6d832c9b47414@s5r6.in-berlin.de>
-Message-ID: <tkrat.480d42674cd53208@s5r6.in-berlin.de>
+Message-ID: <tkrat.c395e0d2b3a1b6a5@s5r6.in-berlin.de>
 References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
 	<tkrat.36a6d832c9b47414@s5r6.in-berlin.de>
 MIME-Version: 1.0
@@ -12,113 +13,81 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Use more uniform names along the lines of abi_has_some_feature(...).
+Since linux/firewire-cdev.h header file and libraw1394 sources are
+distributed separately, it is wrong to fill in a constant from that
+header into the FW_CDEV_IOC_GET_INFO ioctl as the ABI version which
+libraw1394 supports.  This may not be forward compatible if an old
+libraw1394 is compiled with a new kernel header and ran on top of a
+kernel that implements new features that require a compatible
+userland.
+
+OK, the damage is already done in released versions of libraw1394.
+Hence the FW_CDEV_VERSION of the kernel header file is not going to
+be updated anymore in future kernel versions.  (Only the version
+internally to firewire-core will be incremented further.)
+
+But let's remove the buggy usage of FW_CDEV_VERSION nevertheless.
+Developers of other firewire-cdev client programs might look at
+libraw1394 sources.  The libraw1394 sources should not teach them
+how to do it wrong.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- src/fw-iso.c |   15 ++++++++++-----
- src/fw.c     |    8 ++++----
- 2 files changed, 14 insertions(+), 9 deletions(-)
+ src/fw.c |   13 +++++++++----
+ 1 files changed, 9 insertions(+), 4 deletions(-)
 
-diff --git a/src/fw-iso.c b/src/fw-iso.c
-index f798c77..c942669 100644
---- a/src/fw-iso.c
-+++ b/src/fw-iso.c
-@@ -156,9 +156,14 @@ int fw_iso_xmit_start(raw1394handle_t handle, int start_on_cycle,
- 	return 0;
- }
- 
-+static inline int abi_has_iso_rx_timestamps(fw_handle_t handle)
-+{
-+	return handle->abi_version >= 2;
-+}
-+
- static inline int recv_header_length(fw_handle_t handle)
- {
--	return handle->abi_version >= 2 ? 8 : 4;
-+	return abi_has_iso_rx_timestamps(handle) ? 8 : 4;
- }
- 
- static int
-@@ -179,11 +184,9 @@ flush_recv_packets(raw1394handle_t handle,
- 	quadlet_t header, *p, *end;
- 	unsigned int len, cycle, dropped;
- 	unsigned char channel, tag, sy;
--	int header_has_timestamp;
- 
- 	p = interrupt->header;
- 	end = (void *) interrupt->header + interrupt->header_length;
--	header_has_timestamp = fwhandle->abi_version >= 2;
- 	/*
- 	 * This is bogus, but it's the best we can do without accurate
- 	 * timestamps.  Assume that the first packet was received
-@@ -192,7 +195,7 @@ flush_recv_packets(raw1394handle_t handle,
- 	 * later.  This also assumes that the interrupt event happened
- 	 * immediately after the last packet was received.
- 	 */
--	if (!header_has_timestamp) {
-+	if (!abi_has_iso_rx_timestamps(fwhandle)) {
- 		cycle = interrupt->cycle;
- 		cycle &= 0x1fff;
- 		cycle += 8000;
-@@ -209,7 +212,7 @@ flush_recv_packets(raw1394handle_t handle,
- 		channel = (header >> 8) & 0x3f;
- 		sy = header & 0x0f;
- 
--		if (header_has_timestamp)
-+		if (abi_has_iso_rx_timestamps(fwhandle))
- 			cycle = be32_to_cpu(*p++) & 0x1fff;
- 		else {
- 			cycle++;
-@@ -293,6 +296,8 @@ static int handle_iso_event(raw1394handle_t handle,
- 		int cycle;
- 
- 		fwhandle->iso.packet_count -= fwhandle->iso.irq_interval;
-+
-+		/* Check whether the ABI version provides iso tx timestamps. */
- 		if (interrupt->header_length) {
- 			/*
- 			 * Take the cycle of the last packet transmitted, add
 diff --git a/src/fw.c b/src/fw.c
-index df825c9..5f5bc69 100644
+index 6c851e0..df825c9 100644
 --- a/src/fw.c
 +++ b/src/fw.c
-@@ -1445,7 +1445,7 @@ iso_resource_modify(raw1394handle_t handle, unsigned int bandwidth,
- 	return 0;
- }
+@@ -25,6 +25,11 @@
+ #include "fw.h"
+ #include "raw1394_private.h"
  
--static inline int abi_v2_available(raw1394handle_t handle)
-+static inline int abi_has_iso_resource_management(raw1394handle_t handle)
++/*
++ * ABI version history is documented in linux/firewire-cdev.h.
++ */
++#define IMPLEMENTED_CDEV_ABI_VERSION	2
++
+ int
+ fw_errcode_to_errno(raw1394_errcode_t errcode)
  {
- 	return handle->mode.fw->abi_version >= 2;
- }
-@@ -1459,7 +1459,7 @@ iso_resource_modify(raw1394handle_t handle, unsigned int bandwidth,
- 	return -1;
- }
+@@ -150,7 +155,7 @@ scan_devices(fw_handle_t handle)
+ 			continue;
+ 		memset(&get_info, 0, sizeof(get_info));
+ 		memset(&reset, 0, sizeof(reset));
+-		get_info.version = FW_CDEV_VERSION;
++		get_info.version = IMPLEMENTED_CDEV_ABI_VERSION;
+ 		get_info.rom = 0;
+ 		get_info.rom_length = 0;
+ 		get_info.bus_reset = ptr_to_u64(&reset);
+@@ -355,7 +360,7 @@ handle_inotify(raw1394handle_t handle, struct epoll_closure *ec,
+ 		}
+ 	}
  
--static inline int abi_v2_available(raw1394handle_t handle)
-+static inline int abi_has_iso_resource_management(raw1394handle_t handle)
- {
- 	return 0;
- }
-@@ -1470,7 +1470,7 @@ int
- fw_bandwidth_modify(raw1394handle_t handle, unsigned int bandwidth,
- 		    enum raw1394_modify_mode mode)
- {
--	if (abi_v2_available(handle))
-+	if (abi_has_iso_resource_management(handle))
- 		return iso_resource_modify(handle, bandwidth, -1, mode);
- 	else
- 		return ieee1394_bandwidth_modify(handle, bandwidth, mode);
-@@ -1480,7 +1480,7 @@ int
- fw_channel_modify(raw1394handle_t handle, unsigned int channel,
- 		  enum raw1394_modify_mode mode)
- {
--	if (abi_v2_available(handle))
-+	if (abi_has_iso_resource_management(handle))
- 		return iso_resource_modify(handle, 0, channel, mode);
- 	else
- 		return ieee1394_channel_modify(handle, channel, mode);
+-	info.version = FW_CDEV_VERSION;
++	info.version = IMPLEMENTED_CDEV_ABI_VERSION;
+ 	info.rom = 0;
+ 	info.rom_length = 0;
+ 	info.bus_reset = ptr_to_u64(&reset);
+@@ -607,7 +612,7 @@ int fw_set_port(fw_handle_t handle, int port)
+ 
+ 		memset(&get_info, 0, sizeof(get_info));
+ 		memset(&reset, 0, sizeof(reset));
+-		get_info.version = FW_CDEV_VERSION;
++		get_info.version = IMPLEMENTED_CDEV_ABI_VERSION;
+ 		get_info.rom = 0;
+ 		get_info.rom_length = 0;
+ 		get_info.bus_reset = ptr_to_u64(&reset);
+@@ -1378,7 +1383,7 @@ fw_get_config_rom(fw_handle_t handle, quadlet_t *buffer,
+ 	}
+ 
+ 	memset(&get_info, 0, sizeof(get_info));
+-	get_info.version = FW_CDEV_VERSION;
++	get_info.version = IMPLEMENTED_CDEV_ABI_VERSION;
+ 	get_info.rom = ptr_to_u64(buffer);
+ 	get_info.rom_length = buffersize;
+ 	get_info.bus_reset = 0;
 -- 
 1.7.1
 
