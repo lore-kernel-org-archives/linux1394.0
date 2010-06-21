@@ -1,98 +1,39 @@
-Date: Mon, 21 Jun 2010 23:23:52 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/2] firewire: core: no need to track irq flags in bm_work
-Message-ID: <tkrat.96072b90a5c06bb3@s5r6.in-berlin.de>
+Message-ID: <20100621002803.8597.qmail@stuge.se>
+Date: Mon, 21 Jun 2010 02:28:03 +0200
+From: Peter Stuge <peter@stuge.se>
+Subject: Re: libraw1394 and kernel header files (was [PATCH libraw1394 3/4]
+	Fix FCP and ARM source node ID on new firewire backend.)
+References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
+	<tkrat.36a6d832c9b47414@s5r6.in-berlin.de>
+	<tkrat.9258e574ea55778b@s5r6.in-berlin.de>
+	<tkrat.9d6397634f2ffc70@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+In-Reply-To: <tkrat.9d6397634f2ffc70@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-This is a workqueue job and always entered with IRQs enabled.
+Stefan Richter wrote:
+> Also, and more importantly, people who update libraw1394 from source but
+> have old kernel headers installed and are not aware of libraw1394's
+> --with-fw-dir=<dir> configure switch will miss the feature updates.
+> 
+> Should we do it like libdc1394 (and like libraw1394's raw1394 backend)
+> and bundle the kernel headers in the libraw1394 source repository and
+> tarballs?
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/core-card.c |   15 +++++++--------
- 1 file changed, 7 insertions(+), 8 deletions(-)
+That seems odd considering other cases, e.g. libc, where the headers
+do need to be updated to get the new functionality.
 
-Index: b/drivers/firewire/core-card.c
-===================================================================
---- a/drivers/firewire/core-card.c
-+++ b/drivers/firewire/core-card.c
-@@ -239,7 +239,6 @@ static void fw_card_bm_work(struct work_
- 	struct fw_card *card = container_of(work, struct fw_card, work.work);
- 	struct fw_device *root_device, *irm_device;
- 	struct fw_node *root_node;
--	unsigned long flags;
- 	int root_id, new_root_id, irm_id, local_id;
- 	int gap_count, generation, grace, rcode;
- 	bool do_reset = false;
-@@ -247,10 +246,10 @@ static void fw_card_bm_work(struct work_
- 	bool root_device_is_cmc;
- 	bool irm_is_1394_1995_only;
- 
--	spin_lock_irqsave(&card->lock, flags);
-+	spin_lock_irq(&card->lock);
- 
- 	if (card->local_node == NULL) {
--		spin_unlock_irqrestore(&card->lock, flags);
-+		spin_unlock_irq(&card->lock);
- 		goto out_put_card;
- 	}
- 
-@@ -305,7 +304,7 @@ static void fw_card_bm_work(struct work_
- 		card->bm_transaction_data[0] = cpu_to_be32(0x3f);
- 		card->bm_transaction_data[1] = cpu_to_be32(local_id);
- 
--		spin_unlock_irqrestore(&card->lock, flags);
-+		spin_unlock_irq(&card->lock);
- 
- 		rcode = fw_run_transaction(card, TCODE_LOCK_COMPARE_SWAP,
- 				irm_id, generation, SCODE_100,
-@@ -336,7 +335,7 @@ static void fw_card_bm_work(struct work_
- 			goto out;
- 		}
- 
--		spin_lock_irqsave(&card->lock, flags);
-+		spin_lock_irq(&card->lock);
- 
- 		if (rcode != RCODE_COMPLETE) {
- 			/*
-@@ -355,7 +354,7 @@ static void fw_card_bm_work(struct work_
- 		 * We weren't BM in the last generation, and the last
- 		 * bus reset is less than 125ms ago.  Reschedule this job.
- 		 */
--		spin_unlock_irqrestore(&card->lock, flags);
-+		spin_unlock_irq(&card->lock);
- 		fw_schedule_bm_work(card, DIV_ROUND_UP(HZ, 8));
- 		goto out;
- 	}
-@@ -378,7 +377,7 @@ static void fw_card_bm_work(struct work_
- 		 * If we haven't probed this device yet, bail out now
- 		 * and let's try again once that's done.
- 		 */
--		spin_unlock_irqrestore(&card->lock, flags);
-+		spin_unlock_irq(&card->lock);
- 		goto out;
- 	} else if (root_device_is_cmc) {
- 		/*
-@@ -416,7 +415,7 @@ static void fw_card_bm_work(struct work_
- 	    (card->gap_count != gap_count || new_root_id != root_id))
- 		do_reset = true;
- 
--	spin_unlock_irqrestore(&card->lock, flags);
-+	spin_unlock_irq(&card->lock);
- 
- 	if (do_reset) {
- 		fw_notify("phy config: card %d, new root=%x, gap_count=%d\n",
+I think it's fine to require real kernel headers.
 
--- 
-Stefan Richter
--=====-==-=- -==- =-=-=
-http://arcgraph.de/sr/
 
+Nice work on this patch series!
+
+
+//Peter
 
 
 
