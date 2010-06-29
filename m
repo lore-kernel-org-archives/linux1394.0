@@ -1,45 +1,46 @@
-Message-ID: <4C2E6BC4.9000609@s5r6.in-berlin.de>
-Date: Sat, 03 Jul 2010 00:44:20 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4C29C1CA.1050705@ladisch.de>
+Date: Tue, 29 Jun 2010 11:50:02 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH 0/8] firewire: cdev ABI updates
-References: <tkrat.ba0692c55cd50593@s5r6.in-berlin.de>
-	<tkrat.00116e4425f35b7c@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.00116e4425f35b7c@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
+Subject: [PATCH] firewire: cdev: check write quadlet request length to avoid
+	buffer overflow
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Stefan Richer <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Stefan Richter wrote on 2010-06-20:
->> Following as replies:  Proposed updates to the <linux/firewire-cdev.h>
->> ABI and to its backing implementation.  These updates are required for
->> target-type userspace drivers and in order to be able to use more than
->> one audio device with FFADO.
-...
-> The patches have been committed to a temporary branch called "testing"
-> at the firewire drivers development repository:
-> 
->     git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git testing
-> 
->     gitweb:
->     http://git.kernel.org/?p=linux/kernel/git/ieee1394/linux1394-2.6.git;a=shortlog;h=refs/heads/testing
-...
-> The corresponding libraw1394 patches are available at the libraw1394
-> mirror repository, also in a "testing" branch:
-> 
->     git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
-> 
->     gitweb:
->     http://git.kernel.org/?p=libs/ieee1394/libraw1394.git;a=shortlog;h=refs/heads/testing
+Check that the data length of a write quadlet request actually is large
+enough for a quadlet.  Otherwise, fw_fill_request could access the four
+bytes after the end of the outbound_transaction_event structure.
 
-There were no objections, hence I fetched kernel.org's linux1394-2.6.git
-testing into master, pulled it into linux1394-2.6.git for-next, and
-fetched kernel.org's libraw1394.git testing into fixes.
--- 
-Stefan Richter
--=====-==-=- -=== ---==
-http://arcgraph.de/sr/
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+---
+ drivers/firewire/core-cdev.c |    6 ++++++
+ 1 file changed, 6 insertions(+)
+
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -593,6 +593,9 @@ static int ioctl_send_request(struct cli
+ {
+ 	switch (arg->send_request.tcode) {
+ 	case TCODE_WRITE_QUADLET_REQUEST:
++		if (arg->send_request.length < 4)
++			return -EINVAL;
++		break;
+ 	case TCODE_WRITE_BLOCK_REQUEST:
+ 	case TCODE_READ_QUADLET_REQUEST:
+ 	case TCODE_READ_BLOCK_REQUEST:
+@@ -1293,6 +1296,9 @@ static int ioctl_send_broadcast_request(
+ 
+ 	switch (a->tcode) {
+ 	case TCODE_WRITE_QUADLET_REQUEST:
++		if (a->length < 4)
++			return -EINVAL;
++		break;
+ 	case TCODE_WRITE_BLOCK_REQUEST:
+ 		break;
+ 	default:
 
 
 
