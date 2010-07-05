@@ -1,162 +1,135 @@
-Date: Wed, 7 Jul 2010 10:46:57 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH] firewire: cdev: check write quadlet request length to
-	avoid buffer overflow
-In-Reply-To: <4C29C1CA.1050705@ladisch.de>
-Message-ID: <tkrat.cb22c58cc57838c0@s5r6.in-berlin.de>
-References: <4C29C1CA.1050705@ladisch.de>
+From: Freddie Witherden <freddie@witherden.org>
+Subject: Re: Alternatives to fw_update_config_rom in libraw1394
+Date: Mon, 5 Jul 2010 19:27:31 +0100
+References: <201007042145.32888.freddie@witherden.org>
+	<4C321A0C.3000808@s5r6.in-berlin.de>
+	<4C321A68.2050804@s5r6.in-berlin.de>
+In-Reply-To: <4C321A68.2050804@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Message-Id: <201007051927.31746.freddie@witherden.org>
+Content-Type: Text/Plain;
+  charset="iso-8859-1"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-On 29 Jun, Clemens Ladisch wrote at linux1394-devel:
-> Check that the data length of a write quadlet request actually is large
-> enough for a quadlet.  Otherwise, fw_fill_request could access the four
-> bytes after the end of the outbound_transaction_event structure.
->=20
-> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
-> ---
->  drivers/firewire/core-cdev.c |    6 ++++++
->  1 file changed, 6 insertions(+)
->=20
-> --- a/drivers/firewire/core-cdev.c
-> +++ b/drivers/firewire/core-cdev.c
-> @@ -593,6 +593,9 @@ static int ioctl_send_request(struct cli
->  {
->  	switch (arg->send_request.tcode) {
->  	case TCODE_WRITE_QUADLET_REQUEST:
-> +		if (arg->send_request.length < 4)
-> +			return -EINVAL;
-> +		break;
->  	case TCODE_WRITE_BLOCK_REQUEST:
->  	case TCODE_READ_QUADLET_REQUEST:
->  	case TCODE_READ_BLOCK_REQUEST:
-> @@ -1293,6 +1296,9 @@ static int ioctl_send_broadcast_request(
->=20=20
->  	switch (a->tcode) {
->  	case TCODE_WRITE_QUADLET_REQUEST:
-> +		if (a->length < 4)
-> +			return -EINVAL;
-> +		break;
->  	case TCODE_WRITE_BLOCK_REQUEST:
->  		break;
->  	default:
+On Monday 05 July 2010 18:46:16 Stefan Richter wrote:
+> This should be discussed on linux1394-devel.
 
-The fix is correct but apparently not urgent.
+My apologies :)
 
-Here is a listing of struct outbound_transaction_event's definition,
-with member sizes in bytes prepended.  First column is on a 32bit
-architecture, second column on a 64bit architecture.  Type definitions
-are as per 2.6.34.
+> So, a simpler solution would just add a firewire-core backend
+> implementation and would have the raw1394 backend simply return -1 with
+> errno = ENOSYS.  Such an API should IMO closely match the
+> FW_CDEV_IOC_ADD_DESCRIPTOR's ABI.  Like thus:
+> 
+> /**
+> 
+>  * raw1394_add_descriptor - adds a descriptor or directory to the host's
+> 
+> config ROM
+> 
+>  * @handle: libraw1394 handle
+>  * @immediate: optional immediate key to insert before descriptor pointer
+>  * @key: type and key_ID of descriptor pointer
+>  * @size: size of descriptor block data, in bytes
+>  * @data: contents of the descriptor or directory
+>  *
+>  * Adds descriptor or directory to the local node's configuration ROM
+>  * and inserts a pointer to the descriptor or directory into the config
+>  * ROM's root directory.  Also inserts an immediate key right before
+>  * that pointer into the root directory if @immediate is non-zero.
+>  *
+>  * The entry type in (2 << 30 for a leaf, 3 << 30 for a directory) and
+>  * key_ID (id << 24) in @key need to be left-shifted as shown; the lower
+>  * three bytes of @key are ignored.
+>  *
+>  * Implemented in the firewire-core kernel driver, fails with -1 (errno
+>  * = ENOSYS) if running on the raw1394 kernel driver.
+>  *
+>  * On a system with more than one port, affects the config ROM on all
+>  * ports, not just the one to which the @handle is bound to.  All the
+>  * added data will be removed again when @handle is destroyed.  The
+>  * kernel takes care to notify other nodes of addition and removal of
+>  * the config ROM data by means of a bus reset.  The kernel also
+>  * calculates a CRC in the directory or descriptor header if necessary,
+>  * hence the caller can leave a CRC field in @data[0] unset.
+>  */
+> 
+> int raw1394_add_descriptor(raw1394handle_t handle, quadlet_t immediate,
+> 
+> 		byte_t key, size_t size, const quadlet_t *data);
+> 
+> Note that I suggest size to be in bytes, not in quadlets, so as to match
+> the size arguments of other libraw1394 functions.
+> 
+> Furthermore I suggest to offer only a raw1394_add_descriptor but not a
+> raw1394_remove_descriptor, to keep the implementation simple.  This
+> spares us from having to keep book of raw1394_add_descriptor calls and
+> to match them with subsequent raw1394_remove_descriptor calls.  A client
+> which requires to remove descriptors again during its runtime can simply
+> open a new raw1394handle_t instance for each descriptor.
+> 
+> *However*, there are some other options:
+>   - If you are the only one who is interested in the config ROM
+> 
+> modification feature /and/ your current workaround with an external
+> ioctl based program works well enough for you, we could leave matters as
+> is, and not touch libraw1394 anymore.
+> 
+>   - Or we could fake some of raw1394_update_config_rom's functionality
+> 
+> in the firewire-core backend:  The backend could compare the present
+> config ROM with the new one from the client.  If the new config ROM
+> includes one or more descriptors or directories that the present ROM
+> does not have, generate respective FW_CDEV_IOC_ADD_DESCRIPTOR ioctls.
+> After all, a typical user of the (flawed) raw1394_update_config_rom API
+> does not really want to replace the config ROM but just to insert some
+> descriptors or directories.
+> 
+> With the latter way, we would get back at least /some/ degree of support
+> for legacy users of the raw1394_update_config_rom call.
+> 
+> A small downside of the fake method is the the actual ROM may be
+> different from what the client requested.  But this won't matter to
+> users of the API that are really only interested in getting directories
+> or descriptors added.  Another small downside is that the behaviour on
+> the new drivers will still not be the same as on the old ones:  (a) The
+> config ROM of _all_ cards (ports in libraw1394 language) is affected,
+> not just the chosen one.  (b) The config ROM change will be reverted by
+> the kernel immediately when the client destroys its handle.
+> 
+> An upside of the latter method would be that we don't need a libraw1394
+> API extension, and no modification to client applications (except if
+> they expected the modified ROM to stay when they close the handle).
 
-	struct outbound_transaction_event {
-	    struct event {
-16  32	        struct { void *data; size_t size; } v[2];
-	        struct list_head {
- 8  16	            struct list_head *next, *prev;
-	        } link;
-	    } event;
- 4   8	    struct client *client;
-	    struct outbound_transaction_resource {
-	        struct client_resource {
- 4   8	            client_resource_release_fn_t release;
- 4   4	            int handle;
-	        } resource;
-	        struct fw_transaction {
- 4   4	            int node_id;
- 4   4	            int tlabel;
- 4   4	            int timestamp;
-	            struct list_head {
- 8  16	                struct list_head *next, *prev;
-	            } link;
- 4   8	            struct fw_card *card;
-	            struct timer_list {
-	                struct list_head {
- 8  16	                    struct list_head *next, *prev;
-	                } entry;
- 4   8	                unsigned long expires;
- 4   8	                void (*function)(unsigned long);
- 4   8	                unsigned long data;
- 4   8	                struct tvec_base *base;
-	            #ifdef CONFIG_TIMER_STATS
- 4*  8*	                void *start_site;
-16* 16*	                char start_comm[16];
- 4*  4*	                int start_pid;
-	            #endif
-	            #ifdef CONFIG_LOCKDEP
-	                struct lockdep_map {
- 4* 12*=B0                    struct lock_class_key *key;
- 4*  8*	                    struct lock_class *class_cache;
- 4*  8*	                    const char *name;
-	                #ifdef CONFIG_LOCK_STAT
- 4*  4*	                    int cpu;
- 4*  8*	                    unsigned long ip;
-	                #endif
-	                } lockdep_map;
-	            #endif
-	            } split_timeout_timer;
-	            struct fw_packet {
- 4   4	                int speed;
- 4   4	                int generation;
-16  16	                u32 header[4];
- 4   8	                size_t header_length;
- 4   8	                void *payload;
- 4   8	                size_t payload_length;
- 4^  8	                dma_addr_t payload_bus;
- 4   4	                bool payload_mapped;
- 4   4	                u32 timestamp;
- 4   8	                fw_packet_callback_t callback;
- 4   4	                int ack;
-	                struct list_head {
- 8  20=B0	                    struct list_head *next, *prev;
-	                } link;
- 4   8	                void *driver_data;
-	            } packet;
- 4   8	            fw_transaction_callback_t callback;
- 4   8	            void *callback_data;
-	        } transaction;
-	    } r;
-	    struct fw_cdev_event_response {
- 8   8	        __u64 closure;
- 4   4	        __u32 type;
- 4   4	        __u32 rcode;
- 4   4	        __u32 length;
-	        __u32 data[0];
-	    } response;
-	};
+Both of the forensic-type uses of libraw1394 that I've observed have provided 
+separate utilities for updating the CSR -- under the assumption that it will 
+remain as such after program termination -- and hence I do not believe that it 
+is worth attempting to emulating update_config_rom (unless, that is, other 
+applications make active use of it).
 
-*) =3D0 if respective debug options are off
-=B0) -4 if the compiler aligns 64bit types at 32bit boundaries
-^) =3D8 if CONFIG_HIGHMEM64G
+In addition the CSRs used by both of the applications I've looked at have been 
+those of an Apple iPod. This has the unfortunate side effect of (unnecessarily) 
+modifying the root directory, vendor information, and other capabilities of 
+the bus (IPv4 etc.). Of course it is possible that there are some better 
+written client programs (that read the existing rom, modify, update) which 
+would benefit from this kind of implementation.
 
+I think the question as to if to add support for adding descriptors to 
+libraw1394 comes down to its status: if it is still undergoing active 
+development then it is probably worthwhile; otherwise if it is just in 
+maintenance mode then it may be best left alone.
 
-The total size is therefore
-  180 bytes on 32bit without debug options and HIGHMEM64G off
-  228 bytes on 32bit with TIMER_STATS, LOCKDEP, LOCK_STAT, and HIGHMEM64G
-  292 bytes on 64bit without debug options
-  360 bytes on 64bit with TIMER_STATS, LOCKDEP, and LOCK_STAT
+[As an aside: it may be worth updating the existing implementation of 
+raw1394_update_config_rom() when using the firewire-core backend to return 
+something other than -1; this is given as "1 (failure) if the version is 
+incorrect" in the documentation. Consequently both CSR updating utilities will 
+complain about an incorrect version as opposed to an unknown error (and so do 
+not go on to check `errno'). ]
 
-Therefore the slab allocator gives us 256 bytes on 32bit and 512 bytes
-on 64bit, right?  Or more if the user-requested size of response.data[]
-raises the total size above that.  (struct outbound_transaction_event
-instances are always kmalloc'ed, never stack-allocated or
-kmem_cache-allocated.)  Which in turn means that an access past the
-requested size still lands in allocated (though uninitialized) memory.
-
-I.e. nothing bad happens except that random bytes are included into the
-quadlet write request packet payload.
-
-(I only ask because I wonder about how to submit this patch or a variant
-of it.  Me thinks the post 2.6.35 merge is OK.)
---=20
-Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D=3D --=3D=3D=3D
-http://arcgraph.de/sr/
-
+Regards, Freddie.
 
 
 
