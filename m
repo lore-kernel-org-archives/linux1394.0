@@ -1,35 +1,60 @@
-From: Freddie Witherden <freddie@witherden.org>
-Subject: Re: Alternatives to fw_update_config_rom in libraw1394
-Date: Mon, 5 Jul 2010 19:27:31 +0100
-References: <201007042145.32888.freddie@witherden.org>
-	<4C321A0C.3000808@s5r6.in-berlin.de>
-	<4C321A68.2050804@s5r6.in-berlin.de>
-In-Reply-To: <4C321A68.2050804@s5r6.in-berlin.de>
+Message-ID: <4C321A68.2050804@s5r6.in-berlin.de>
+Date: Mon, 05 Jul 2010 19:46:16 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Message-Id: <201007051927.31746.freddie@witherden.org>
-Content-Type: Text/Plain;
-  charset="iso-8859-1"
+Subject: Re: Alternatives to fw_update_config_rom in libraw1394
+References: <201007042145.32888.freddie@witherden.org>
+	<4C310D72.2070401@s5r6.in-berlin.de>
+	<201007050054.00376.freddie@witherden.org>
+	<4C31732F.10306@s5r6.in-berlin.de>
+	<62F57219-5283-4325-9996-8C9597E97189@witherden.org>
+	<4C321A0C.3000808@s5r6.in-berlin.de>
+In-Reply-To: <4C321A0C.3000808@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Freddie Witherden <freddie@witherden.org>
 Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
 
-On Monday 05 July 2010 18:46:16 Stefan Richter wrote:
+Stefan Richter wrote:
+> (Cc linux1394-devel)
+
+Oops, I didn't.  But now.
+
+> Freddie Witherden wrote at linux1394-user:
+>> On 5 Jul 2010, at 06:52, Stefan Richter wrote:
+>>> Freddie Witherden wrote:
+>>>> Currently I wish to fix the various tools which currently 
+>>>> rely on the custom CSR stuff (but otherwise use libraw1394)
+> [...]
+>>> Oh, you already have libraw1394 based code.  Then it makes sense to
+>>> extend libraw1394.
+>> Do you have any suggestions about how I should go about extending
+>> libraw1394? Are there any design guidelines etc? I am more than
+>> happy to write functions to take care of adding/removing descriptors
+>> assuming that an API can be agreed upon. (Currently I have been
+>> testing using a second program which opens /dev/fw* directly,
+>> performs the required ioctl and then blocks as raw1394 does not
+>> allow for direct access to the ioctl_fd member.)
+> 
 > This should be discussed on linux1394-devel.
-
-My apologies :)
-
+> 
+> A luxurious solution would have both a firewire-core backend
+> implementation and a raw1394 backend implementation, the latter using
+> the RAW1394_REQ_MODIFY_ROM write() operation.  *However*, the latter
+> interface was never tested (it is used kernel-internally for eth1394's
+> IPv4 unit directory, but was never used through raw1394) hence I don't
+> know whether it works at all.  I for one don't even know how it is
+> supposed to work, i.e. what it can precisely do and how.
+> 
 > So, a simpler solution would just add a firewire-core backend
 > implementation and would have the raw1394 backend simply return -1 with
 > errno = ENOSYS.  Such an API should IMO closely match the
 > FW_CDEV_IOC_ADD_DESCRIPTOR's ABI.  Like thus:
 > 
 > /**
-> 
 >  * raw1394_add_descriptor - adds a descriptor or directory to the host's
-> 
 > config ROM
-> 
 >  * @handle: libraw1394 handle
 >  * @immediate: optional immediate key to insert before descriptor pointer
 >  * @key: type and key_ID of descriptor pointer
@@ -56,9 +81,7 @@ My apologies :)
 >  * calculates a CRC in the directory or descriptor header if necessary,
 >  * hence the caller can leave a CRC field in @data[0] unset.
 >  */
-> 
 > int raw1394_add_descriptor(raw1394handle_t handle, quadlet_t immediate,
-> 
 > 		byte_t key, size_t size, const quadlet_t *data);
 > 
 > Note that I suggest size to be in bytes, not in quadlets, so as to match
@@ -72,14 +95,13 @@ My apologies :)
 > open a new raw1394handle_t instance for each descriptor.
 > 
 > *However*, there are some other options:
->   - If you are the only one who is interested in the config ROM
 > 
+>   - If you are the only one who is interested in the config ROM
 > modification feature /and/ your current workaround with an external
 > ioctl based program works well enough for you, we could leave matters as
 > is, and not touch libraw1394 anymore.
 > 
 >   - Or we could fake some of raw1394_update_config_rom's functionality
-> 
 > in the firewire-core backend:  The backend could compare the present
 > config ROM with the new one from the client.  If the new config ROM
 > includes one or more descriptors or directories that the present ROM
@@ -103,33 +125,13 @@ My apologies :)
 > An upside of the latter method would be that we don't need a libraw1394
 > API extension, and no modification to client applications (except if
 > they expected the modified ROM to stay when they close the handle).
+> 
+> What do you think?
 
-Both of the forensic-type uses of libraw1394 that I've observed have provided 
-separate utilities for updating the CSR -- under the assumption that it will 
-remain as such after program termination -- and hence I do not believe that it 
-is worth attempting to emulating update_config_rom (unless, that is, other 
-applications make active use of it).
-
-In addition the CSRs used by both of the applications I've looked at have been 
-those of an Apple iPod. This has the unfortunate side effect of (unnecessarily) 
-modifying the root directory, vendor information, and other capabilities of 
-the bus (IPv4 etc.). Of course it is possible that there are some better 
-written client programs (that read the existing rom, modify, update) which 
-would benefit from this kind of implementation.
-
-I think the question as to if to add support for adding descriptors to 
-libraw1394 comes down to its status: if it is still undergoing active 
-development then it is probably worthwhile; otherwise if it is just in 
-maintenance mode then it may be best left alone.
-
-[As an aside: it may be worth updating the existing implementation of 
-raw1394_update_config_rom() when using the firewire-core backend to return 
-something other than -1; this is given as "1 (failure) if the version is 
-incorrect" in the documentation. Consequently both CSR updating utilities will 
-complain about an incorrect version as opposed to an unknown error (and so do 
-not go on to check `errno'). ]
-
-Regards, Freddie.
+-- 
+Stefan Richter
+-=====-==-=- -=== --=-=
+http://arcgraph.de/sr/
 
 
 
