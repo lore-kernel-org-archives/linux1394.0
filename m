@@ -1,12 +1,11 @@
-Date: Wed, 7 Jul 2010 12:01:58 +0200 (CEST)
+Date: Wed, 7 Jul 2010 11:50:14 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH v3] firewire: cdev: check write quadlet request length to
+Subject: [PATCH v2] firewire: cdev: check write quadlet request length to
 	avoid buffer overflow
-In-Reply-To: <tkrat.e922615a6f88a33e@s5r6.in-berlin.de>
-Message-ID: <tkrat.b2582c62a3eaf0ab@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.cb22c58cc57838c0@s5r6.in-berlin.de>
+Message-ID: <tkrat.e922615a6f88a33e@s5r6.in-berlin.de>
 References: <4C29C1CA.1050705@ladisch.de>
 	<tkrat.cb22c58cc57838c0@s5r6.in-berlin.de>
-	<tkrat.e922615a6f88a33e@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -27,39 +26,32 @@ any other power of 2 above 2**2.  In kernel 2.6.34, sizeof(*e) is > 128
 and < 256 on 32bit architectures, and > 256 and < 512 on 64bit
 architectures.  Thus the only problem is that a bogus write quadlet
 request with user-specified length of < 3 will put 1...4 random bytes
-into the packet payload.  But this is the user's problem then, not the
+into the packet payload; but this is the users's problem then, not the
 kernel's.
 
-Hence the corner case handling can be optimized by a size is_power_of_2
-check.  This is a constant expression and will cause the whole check to
-be omitted by the compiler's dead code elimination.
+Hence the corner case handling can be optimized by a !(sizeof(*e) & 255)
+check as a weaker form of a sizeof(*e) == 256 or 512 check.  This is a
+constant expression and will cause the whole check to be omitted by the
+compiler's dead code elimination.
 
 Of course this relies on certain behavior of the slab allocator.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c |    6 ++++++
- 1 file changed, 6 insertions(+)
+ drivers/firewire/core-cdev.c |    5 +++++
+ 1 file changed, 5 insertions(+)
 
 Index: b/drivers/firewire/core-cdev.c
 ===================================================================
 --- a/drivers/firewire/core-cdev.c
 +++ b/drivers/firewire/core-cdev.c
-@@ -29,6 +29,7 @@
- #include <linux/jiffies.h>
- #include <linux/kernel.h>
- #include <linux/kref.h>
-+#include <linux/log2.h>
- #include <linux/mm.h>
- #include <linux/module.h>
- #include <linux/mutex.h>
-@@ -564,6 +565,11 @@ static int init_request(struct client *c
+@@ -564,6 +564,11 @@ static int init_request(struct client *c
  	    (request->length > 4096 || request->length > 512 << speed))
  		return -EIO;
  
 +	/* Corner case: Access past the end of *e in fw_fill_request() */
 +	if (request->tcode == TCODE_WRITE_QUADLET_REQUEST &&
-+	    request->length < 4 && is_power_of_2(sizeof(*e)))
++	    request->length < 4 && (sizeof(*e) & 255) == 0)
 +		return -EINVAL;
 +
  	e = kmalloc(sizeof(*e) + request->length, GFP_KERNEL);
