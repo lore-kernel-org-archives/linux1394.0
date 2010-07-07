@@ -1,61 +1,76 @@
-Message-ID: <4C347B28.4040204@s5r6.in-berlin.de>
-Date: Wed, 07 Jul 2010 15:03:36 +0200
+Date: Wed, 7 Jul 2010 14:13:14 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATH] firewire: core: ensure some userspace API constants match
+	corresponding kernel API constants
+Message-ID: <tkrat.f278c45247385297@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: A minor bug
-References: <20100511154924.GA11700@redhat.com> <4BEA56D2.8030902@ladisch.de>
-	<4BEA5B50.6090701@s5r6.in-berlin.de>
-In-Reply-To: <4BEA5B50.6090701@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>, Jay Fenlason <fenlason@redhat.com>
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Stefan Richter wrote on May 12:
-> Clemens Ladisch wrote:
->> Jay Fenlason wrote:
->>> When an application adds or removes a config rom descriptor block with
->>> FW_CDEV_IOC_{ADD,REMOVE}_DESCRIPTOR, no bus reset event is generated,
->>> either for that application, or for other applications that have
->>> opened the local node device file.
->> 
->> When an application wants to add or remove multiple descriptors, it
->> would be counterproductive to have a bus reset after each change.
->> So I've assumed that the application is responsible for generating
->> the bus reset(s) after it's done.  If so, this should be documented.
->>
->> (When there are multiple local nodes, the application has to generate
->> the bus reset for all these device files, except for those that happen
->> to be part of the same bus.  Oh well ...)
-> 
-> That's a missing feature then that borders onto a bug.
+The FW_ISO_ constants of the in-kernel API of firewire-core and
+FW_CDEV_ISO_ constants of the userspace API of firewire-core have
+nothing to do with each other --- except that the core-cdev.c
+implementation relies on them having the same values.
 
-fw_core_add_descriptor() or fw_core_remove_descriptor() use
-update_config_roms() which calls driver->set_config_rom() which calls
-fw_core_initiate_bus_reset().
+Hence put some compile-time assertions into core-cdev.c.  It's lame but
+I prefer it over including the userspace API header into the kernelspace
+API header and defining kernelspace API constants from userspace API
+constants.  Nor do I want to expose the kernelspace constants in one of
+the two firewire headers that are exported to userland since this only
+concerns the core-cdev.c implementation.
 
-I.e. the feature of a bus reset happening after config ROM modification
-does actually exist, but if Jay is right then there is a bug somewhere.
- Note that this works fine with the config ROM modification by
-firewire-net's init and exit.
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-cdev.c |   11 +++++++++++
+ 1 file changed, 11 insertions(+)
 
-> The core should take care of all of it, including a PHY config packet
-> before reset with gap count (if != 63), and the 2 seconds grace period
-> after last self ID complete event, as per bus management spec.
-> 
-> Likewise, all ioctl-initiated bus resets need to be performed by fw-core
-> in this way.
-> 
-> When this was implemented, we can increment the ABI version yet another
-> time, for clients that care whether add-descriptor and reset-bus work
-> properly or don't.
+Index: b/drivers/firewire/core-cdev.c
+===================================================================
+--- a/drivers/firewire/core-cdev.c
++++ b/drivers/firewire/core-cdev.c
+@@ -18,6 +18,7 @@
+  * Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+  */
+ 
++#include <linux/bug.h>
+ #include <linux/compat.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
+@@ -912,6 +913,9 @@ static int ioctl_create_iso_context(stru
+ 	struct fw_cdev_create_iso_context *a = &arg->create_iso_context;
+ 	struct fw_iso_context *context;
+ 
++	BUILD_BUG_ON(FW_CDEV_ISO_CONTEXT_TRANSMIT != FW_ISO_CONTEXT_TRANSMIT ||
++		     FW_CDEV_ISO_CONTEXT_RECEIVE  != FW_ISO_CONTEXT_RECEIVE);
++
+ 	if (a->channel > 63)
+ 		return -EINVAL;
+ 
+@@ -1063,6 +1067,13 @@ static int ioctl_start_iso(struct client
+ {
+ 	struct fw_cdev_start_iso *a = &arg->start_iso;
+ 
++	BUILD_BUG_ON(
++	    FW_CDEV_ISO_CONTEXT_MATCH_TAG0 != FW_ISO_CONTEXT_MATCH_TAG0 ||
++	    FW_CDEV_ISO_CONTEXT_MATCH_TAG1 != FW_ISO_CONTEXT_MATCH_TAG1 ||
++	    FW_CDEV_ISO_CONTEXT_MATCH_TAG2 != FW_ISO_CONTEXT_MATCH_TAG2 ||
++	    FW_CDEV_ISO_CONTEXT_MATCH_TAG3 != FW_ISO_CONTEXT_MATCH_TAG3 ||
++	    FW_CDEV_ISO_CONTEXT_MATCH_ALL_TAGS != FW_ISO_CONTEXT_MATCH_ALL_TAGS);
++
+ 	if (client->iso_context == NULL || a->handle != 0)
+ 		return -EINVAL;
+ 
+ 
 
-(This feature does not exist yet, of course.)
 -- 
 Stefan Richter
 -=====-==-=- -=== --===
 http://arcgraph.de/sr/
+
 
 
 
