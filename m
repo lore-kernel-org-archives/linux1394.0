@@ -1,85 +1,55 @@
-Date: Sun, 11 Jul 2010 12:32:12 +0200 (CEST)
+Message-ID: <4C37041E.9000507@s5r6.in-berlin.de>
+Date: Fri, 09 Jul 2010 13:12:30 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH udev] rules: add more FireWire IDs: Point Grey IIDC; AV/C +
-	vendor unique
-Message-ID: <tkrat.2795e24c9318eace@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: firewire-cdev extensions: broadcast writes permission, PHY packets,
+	get_request_info, and more
+References: <20100511161302.GB11700@redhat.com>	<4BE99E10.9090203@s5r6.in-berlin.de>
+	<20100511190400.GA17282@redhat.com> <4BEA5C30.5030202@ladisch.de>
+	<4BEA6266.7060105@s5r6.in-berlin.de> <4BF10F08.20204@ladisch.de>
+	<4C1536C7.2070400@s5r6.in-berlin.de> <4C1633FB.4020805@ladisch.de>
+In-Reply-To: <4C1633FB.4020805@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-hotplug@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net, Damien Douxchamps <ddsf@douxchamps.net>
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
 
-1. IIDC cameras from Point Grey use the vendor OUI as Specifier_ID
-instead of the 1394 TA's OUI but are otherwise fully compliant to the
-IIDC spec. Their device files should be accessible like those of any
-other IIDC cameras.
+Clemens Ladisch wrote on 2010-06-14:
+[privileges for sending broadcast write requests]
+> I've proposed CAP_SYS_RAWIO because I feel that broadcasts are a more
+> dangerous operation than registering address space or adding config ROM
+> descriptors, and so deserve more protection.
+[...]
+[privileges for initiating bus resets]
+> Are there any protocols where a bus reset is required?  Otherwise, it
+> would be a good idea to restrict bus resets to local node openers (or
+> whatever the bus manager authorization turns out to be).
 
-2. Originally, the Software_Version of devices that implement FCP
-(IEC 61883-1 Function Control Protocol) was meant to be a bitmap of all
-command sets that an FCP capable unit supports.  Bitmap flags are
-defined for AV/C, CAL, EHS, HAVi, and vendor unique command sets.
-Software_Version was revised to be a simple identifier instead, and
-devices that support several command sets were meant to instantiate one
-unit directory for each command set.  Still, some devices with the flags
-for AV/C and vendor unique command sets combined were released (but
-apparently no devices with any other flag combinations).  These rare but
-existing AV/C + vendor unique devices need to be accessible just like
-plain AV/C devices.
+I don't know of any, except perhaps for one:  If AV/C subunits within an
+AV/C unit change, an AV/C unit device might want to emit a bus reset.
+But I am not sure about that.  The DV Guideline TA2002012 appendix A
+seems to imply it.
 
-Side notes:
- - Many AV/C devices make use of the Vendor Dependent AV/C command, but
-this is unrelated to vendor unique FCP command sets.
- - Here are all standardized FireWire protocol identifiers that I know
-of, listed as Specifier_ID:Software_Version | specifier | protocol.
-0x00005e:0x000001 | IANA    | IPv4 over 1394 (RFC 2734)
-0x00005e:0x000002 | IANA    | IPv6 over 1394 (RFC 3146)
-0x00609e:0x010483 | INCITS  | SBP-2 (or SCSI command sets over SBP-3)
-0x00609e:0x0105bb | INCITS  | AV/C over SBP-3
-0x00a02d:0x010001 | 1394 TA | AV/C (over FCP)
-0x00a02d:0x010002 | 1394 TA | CAL
-0x00a02d:0x010004 | 1394 TA | EHS
-0x00a02d:0x010008 | 1394 TA | HAVi
-0x00a02d:0x014000 | 1394 TA | Vendor Unique
-0x00a02d:0x014001 | 1394 TA | Vendor Unique and AV/C (over FCP)
-0x00a02d:0x000100 | 1394 TA | IIDC 1.04
-0x00a02d:0x000101 | 1394 TA | IIDC 1.20
-0x00a02d:0x000102 | 1394 TA | IIDC 1.30
-0x00a02d:0x0A6BE2 | 1394 TA | DPP 1.0
-0x00a02d:0x4B661F | 1394 TA | IICP 1.0
-For now we are only interested in udev rules for AV/C and IIDC.
+Protocols aside, people used to use bus resetting utilities in order to
+clean up isochronous resource allocations of faulty IIDC controllers
+(not an issue anymore with libdc1394 v2 on top of firewire-core) or to
+unjam plugs on AV/C targets (still relevant).
 
-Reported-by: Damien Douxchamps <ddsf@douxchamps.net> (Point Grey IIDC ID)
-Reported-by: Clemens Ladisch <clemens@ladisch.de> (AV/C + vendor unique ID)
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- rules/rules.d/50-udev-default.rules |    2 ++
- 1 files changed, 2 insertions(+), 0 deletions(-)
+[...]
+> For changing the cap count from userspace, being able to disable the
+> core's gap count logic would be useful.  (Or a separate ioctl/sysfs
+> file/whatever to set the gap count, so that the kernel could send it
+> automatically before/after bus resets.)
 
-diff --git a/rules/rules.d/50-udev-default.rules b/rules/rules.d/50-udev-default.rules
-index 10cfbd6..3c0f747 100644
---- a/rules/rules.d/50-udev-default.rules
-+++ b/rules/rules.d/50-udev-default.rules
-@@ -49,7 +49,9 @@ SUBSYSTEM=="dvb", GROUP="video"
- 
- # FireWire (firewire-core driver: IIDC devices, AV/C devices)
- SUBSYSTEM=="firewire", ATTR{units}=="*0x00a02d:0x00010*", GROUP="video"
-+SUBSYSTEM=="firewire", ATTR{units}=="*0x00b09d:0x00010*", GROUP="video"
- SUBSYSTEM=="firewire", ATTR{units}=="*0x00a02d:0x010001*", GROUP="video"
-+SUBSYSTEM=="firewire", ATTR{units}=="*0x00a02d:0x014001*", GROUP="video"
- 
- # FireWire (deprecated dv1394 and video1394 drivers)
- KERNEL=="dv1394-[0-9]*",	NAME="dv1394/%n", GROUP="video"
+For now, you can disable firewire-core's gap count optimization by
+inserting a 1394b repeater node into the bus. ;-)  And with the patch
+from yesterday, any modified gap count is preserved over bus resets that
+were issued from the local node.  It's a start. :-)
 -- 
 Stefan Richter
--=====-==-=- -=== -=-==
+-=====-==-=- -=== -=--=
 http://arcgraph.de/sr/
-
-
-
-
-
 
 
 
