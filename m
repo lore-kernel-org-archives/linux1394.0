@@ -1,44 +1,46 @@
-Message-ID: <4C3ED2C5.2030903@s5r6.in-berlin.de>
-Date: Thu, 15 Jul 2010 11:20:05 +0200
+Message-ID: <4C3C22DD.50807@s5r6.in-berlin.de>
+Date: Tue, 13 Jul 2010 10:25:01 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: firewire-cdev extensions: broadcast writes permission, PHY packets,
-	get_request_info, and more
-References: <20100511161302.GB11700@redhat.com>	<4BE99E10.9090203@s5r6.in-berlin.de>
-	<20100511190400.GA17282@redhat.com> <4BEA5C30.5030202@ladisch.de>
-	<4BEA6266.7060105@s5r6.in-berlin.de> <4BF10F08.20204@ladisch.de>
-	<4C1536C7.2070400@s5r6.in-berlin.de> <4C1633FB.4020805@ladisch.de>
-	<4C37041E.9000507@s5r6.in-berlin.de>
-In-Reply-To: <4C37041E.9000507@s5r6.in-berlin.de>
+Subject: Re: [PATCH 08/36] drivers/ieee1394: Remove unnecessary casts of
+	private_data
+References: <cover.1278967120.git.joe@perches.com>
+	<e7f254831d031e2d847f7fcf0ecdf992abfad40d.1278967120.git.joe@perches.com>
+In-Reply-To: <e7f254831d031e2d847f7fcf0ecdf992abfad40d.1278967120.git.joe@perches.com>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, =?ISO-8859-1?Q?Sebastian_Sch=FCppel?= <sebastian.schueppel@etit.tu-chemnitz.de>
+To: Joe Perches <joe@perches.com>
+Cc: linux1394-devel@lists.sourceforge.net, Jiri Kosina <trivial@kernel.org>, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> Clemens Ladisch wrote on 2010-06-14:
->> For changing the cap count from userspace, being able to disable the
->> core's gap count logic would be useful.  (Or a separate ioctl/sysfs
->> file/whatever to set the gap count, so that the kernel could send it
->> automatically before/after bus resets.)
+Joe Perches wrote:
+> Signed-off-by: Joe Perches <joe@perches.com>
+> ---
+>  drivers/ieee1394/dv1394.c    |    4 ++--
+>  drivers/ieee1394/raw1394.c   |    4 ++--
+>  drivers/ieee1394/video1394.c |    6 +++---
+>  3 files changed, 7 insertions(+), 7 deletions(-)
 > 
-> For now, you can disable firewire-core's gap count optimization by
-> inserting a 1394b repeater node into the bus. ;-)
+> diff --git a/drivers/ieee1394/dv1394.c b/drivers/ieee1394/dv1394.c
+> index f8fcbd0..c5a031b 100644
+> --- a/drivers/ieee1394/dv1394.c
+> +++ b/drivers/ieee1394/dv1394.c
+> @@ -172,7 +172,7 @@ static DEFINE_SPINLOCK(dv1394_cards_lock);
+>  
+>  static inline struct video_card* file_to_video_card(struct file *file)
+>  {
+> -	return (struct video_card*) file->private_data;
+> +	return file->private_data;
+[...]
 
-Correction:  No, this does not disable gap count "optimization":
+Committed to linux1394-2.6.git.
 
-	if (card->bm_retries++ < 5 &&
-	    (card->gap_count != gap_count || new_root_id != root_id))
-	     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-		do_reset = true;
-
-will cause the core to force the gap count back to 63 whenever a
-self-ID-complete event with a lower gap count occurred on a bus with
-beta repeaters.
+drivers/ieee1394/ is both frozen and obsolete code that is scheduled for
+removal.  But this change is obvious enough to be applied nevertheless
+before that code finally goes away.
 -- 
 Stefan Richter
--=====-==-=- -=== -====
+-=====-==-=- -=== -==-=
 http://arcgraph.de/sr/
 
 
