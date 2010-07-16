@@ -1,36 +1,43 @@
-Date: Fri, 16 Jul 2010 22:23:30 +0200 (CEST)
+Date: Fri, 16 Jul 2010 22:14:08 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 0/4] firewire: 2 simple updates + 2 ABI additions: PHY packet
-	tx/rx
-Message-ID: <tkrat.59dee0979cf9dbb0@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: cdev: correct comment on packet callback API
+Message-ID: <tkrat.2f13e8073730181b@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Coming as replies:
+Subject: firewire: cdev: correct comment on packet callback API
 
-[PATCH 1/4] firewire: cdev: some clarifications to the API documentation
-[PATCH 2/4] firewire: core: use C99 initializer in array of ioctl handlers
-[PATCH 3/4 RFC] firewire: cdev: add PHY packet transmission
-[PATCH 4/4 RFC] firewire: cdev: add PHY packet reception
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ include/linux/firewire.h |    8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
- drivers/firewire/core-card.c        |    1 
- drivers/firewire/core-cdev.c        |  179 ++++++++++++++++++++++++++++++------
- drivers/firewire/core-transaction.c |    5 +
- drivers/firewire/core.h             |    2 
- drivers/firewire/ohci.c             |    3 
- include/linux/firewire-cdev.h       |   98 ++++++++++++++++++-
- include/linux/firewire.h            |    3 
- 7 files changed, 254 insertions(+), 37 deletions(-)
+Index: b/include/linux/firewire.h
+===================================================================
+--- a/include/linux/firewire.h
++++ b/include/linux/firewire.h
+@@ -284,12 +284,12 @@ struct fw_packet {
+ 	bool payload_mapped;
+ 	u32 timestamp;
+ 
+ 	/*
+-	 * This callback is called when the packet transmission has
+-	 * completed; for successful transmission, the status code is
+-	 * the ack received from the destination, otherwise it's a
+-	 * negative errno: ENOMEM, ESTALE, ETIMEDOUT, ENODEV, EIO.
++	 * This callback is called when the packet transmission has completed.
++	 * For successful transmission, the status code is the ack received
++	 * from the destination.  Otherwise it is one of the juju-specific
++	 * rcodes:  RCODE_SEND_ERROR, _CANCELLED, _BUSY, _GENERATION, _NO_ACK.
+ 	 * The callback can be called from tasklet context and thus
+ 	 * must never block.
+ 	 */
+ 	fw_packet_callback_t callback;
 
-A libraw1394 backend counterpart to patch 3/4 will be posted to
-linux1394-devel.  It can be tested with firecontrol.
-
-A simple test tool for patch 4/4 will be posted to linux1394-devel too.
 -- 
 Stefan Richter
 -=====-==-=- -=== =----
