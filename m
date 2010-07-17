@@ -1,135 +1,121 @@
-Date: Sat, 17 Jul 2010 21:36:02 +0200 (CEST)
+Date: Sat, 17 Jul 2010 19:32:20 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/4 update] firewire: cdev: some clarifications to the API
-	documentation
-In-Reply-To: <tkrat.38c8fc1ec31d405c@s5r6.in-berlin.de>
-Message-ID: <tkrat.d75b7d36052568dd@s5r6.in-berlin.de>
+Subject: Re: PHY pinging test tool
+In-Reply-To: <tkrat.540ce89bb6307428@s5r6.in-berlin.de>
+Message-ID: <tkrat.b5b64c0b9e87e62a@s5r6.in-berlin.de>
 References: <tkrat.59dee0979cf9dbb0@s5r6.in-berlin.de>
-	<tkrat.38c8fc1ec31d405c@s5r6.in-berlin.de>
+	<tkrat.506ae60f1ea3a97a@s5r6.in-berlin.de>
+	<tkrat.540ce89bb6307428@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
 
-Response events:
-  - are generated on more occasions than their documentation claimed.
+On 17 Jul, Stefan Richter wrote:
+> /*
+>  * Ping packet transmission test
+>  *
+>  * Usage:
+>  *   - Compile with "gcc test-phy-pinging.c".
+>  *   - Run with "sudo ./a.out /dev/fw*".
+>  *   - It will print the ping time to all PHYs and exit.
+>  */
 
-CSR allocation:
-  - An already occupied CSR can be determined from errno==EBUSY.
+Example outputs:
 
-Bus resets:
-  - Note that FW_CDEV_IOC_INITIATE_BUS_RESET is nonblocking and that the
-    client is not required to observe a grace period since kernels
-    2.6.36+ will enforce it now (commit 02d37bed).
+There is a pure beta bus on fw1 and a pure alpha bus at fw3.
+I wonder about the differing ping times when a card pings itself.
 
-  - The possible values of fw_cdev_initiate_bus_reset.type are listed in
-    the kerneldoc comment already.
+fw0 and fw1 are Agere FW643 link/PHY, fw2 is a TI TSB82AA2 link + TI
+PHY, fw3 is a VIA VT6306 link/PHY.
 
-  - Clarify that an application that uses FW_CDEV_IOC_ADD_DESCRIPTOR and
-    FW_CDEV_IOC_REMOVE_DESCRIPTOR does not have to issue a bus reset.
+Card 3 is absent from this test:  It is a JMicron card whose PHY-link
+interface is down since yesterday.  It apparently wants to be
+power-cycled.
 
-Isochronous I/O contexts:
-  - At most one can be created per open file descriptor.
+# ./a.out /dev/fw*
+/dev/fw0: card 0, generation 58, 1 nodes, local phy_id 0, EUI-64 0814438400000389
+PING - phy_id = 0, data = 00000000 (0.00 us)
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
+/dev/fw1: card 1, generation 107, 11 nodes, local phy_id 10, EUI-64 0814438400000388
+PING - phy_id = 0, data = 0000002d (0.92 us)
+PING - phy_id = 1, data = 0000002d (0.92 us)
+PING - phy_id = 2, data = 0000002d (0.92 us)
+PING - phy_id = 3, data = 00000049 (1.49 us)
+PING - phy_id = 4, data = 00000049 (1.49 us)
+PING - phy_id = 5, data = 00000053 (1.69 us)
+PING - phy_id = 6, data = 0000023c (11.64 us)
+PING - phy_id = 7, data = 0000023c (11.64 us)
+PING - phy_id = 8, data = 00000040 (1.30 us)
+PING - phy_id = 9, data = 00000036 (1.10 us)
+PING - phy_id = 10, data = 0000002d (0.92 us)
 
-Update:  Added the occupied CSR == EBUSY sentence.
+/dev/fw2: card 2, generation 1, 1 nodes, local phy_id 0, EUI-64 080028560000319b
+PING - phy_id = 0, data = 0000000a (0.20 us)
 
- include/linux/firewire-cdev.h |   33 +++++++++++++++++++++++++--------
- 1 file changed, 25 insertions(+), 8 deletions(-)
+/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003d (1.24 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000037 (1.12 us)
+PING - phy_id = 3, data = 0000003f (1.28 us)
+PING - phy_id = 4, data = 00000034 (1.06 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
 
-Index: b/include/linux/firewire-cdev.h
-===================================================================
---- a/include/linux/firewire-cdev.h
-+++ b/include/linux/firewire-cdev.h
-@@ -89,8 +89,9 @@ struct fw_cdev_event_bus_reset {
- 
- /**
-  * struct fw_cdev_event_response - Sent when a response packet was received
-- * @closure:	See &fw_cdev_event_common;
-- *		set by %FW_CDEV_IOC_SEND_REQUEST ioctl
-+ * @closure:	See &fw_cdev_event_common; set by %FW_CDEV_IOC_SEND_REQUEST
-+ *		or %FW_CDEV_IOC_SEND_BROADCAST_REQUEST
-+ *		or %FW_CDEV_IOC_SEND_STREAM_PACKET ioctl
-  * @type:	See &fw_cdev_event_common; always %FW_CDEV_EVENT_RESPONSE
-  * @rcode:	Response code returned by the remote node
-  * @length:	Data length, i.e. the response's payload size in bytes
-@@ -100,6 +101,11 @@ struct fw_cdev_event_bus_reset {
-  * sent by %FW_CDEV_IOC_SEND_REQUEST ioctl.  The payload data for responses
-  * carrying data (read and lock responses) follows immediately and can be
-  * accessed through the @data field.
-+ *
-+ * The event is also generated after conclusions of transactions that do not
-+ * involve response packets.  This includes unified write transactions,
-+ * broadcast write transactions, and transmission of asynchronous stream
-+ * packets.  @rcode indicates success or failure of such transmissions.
-  */
- struct fw_cdev_event_response {
- 	__u64 closure;
-@@ -452,7 +458,9 @@ struct fw_cdev_send_response {
-  * range to be used for later deallocation of the range.
-  *
-  * The address range is allocated on all local nodes.  The address allocation
-- * is exclusive except for the FCP command and response registers.
-+ * is exclusive except for the FCP command and response registers.  If an
-+ * exclusive address region is already in use, the ioctl fails with errno set
-+ * to %EBUSY.
-  */
- struct fw_cdev_allocate {
- 	__u64 offset;
-@@ -480,9 +488,14 @@ struct fw_cdev_deallocate {
-  * Initiate a bus reset for the bus this device is on.  The bus reset can be
-  * either the original (long) bus reset or the arbitrated (short) bus reset
-  * introduced in 1394a-2000.
-+ *
-+ * The ioctl returns immediately.  A subsequent &fw_cdev_event_bus_reset
-+ * indicates when the reset actually happened.  Since ABI v4, this may be
-+ * considerably later than the ioctl because the kernel ensures a grace period
-+ * between subsequent bus resets as per IEEE 1394 bus management specification.
-  */
- struct fw_cdev_initiate_bus_reset {
--	__u32 type;	/* FW_CDEV_SHORT_RESET or FW_CDEV_LONG_RESET */
-+	__u32 type;
- };
- 
- /**
-@@ -506,9 +519,10 @@ struct fw_cdev_initiate_bus_reset {
-  *
-  * @immediate, @key, and @data array elements are CPU-endian quadlets.
-  *
-- * If successful, the kernel adds the descriptor and writes back a handle to the
-- * kernel-side object to be used for later removal of the descriptor block and
-- * immediate key.
-+ * If successful, the kernel adds the descriptor and writes back a @handle to
-+ * the kernel-side object to be used for later removal of the descriptor block
-+ * and immediate key.  The kernel will also generate a bus reset to signal the
-+ * change of the configuration ROM to other nodes.
-  *
-  * This ioctl affects the configuration ROMs of all local nodes.
-  * The ioctl only succeeds on device files which represent a local node.
-@@ -527,7 +541,8 @@ struct fw_cdev_add_descriptor {
-  *		descriptor was added
-  *
-  * Remove a descriptor block and accompanying immediate key from the local
-- * nodes' configuration ROMs.
-+ * nodes' configuration ROMs.  The kernel will also generate a bus reset to
-+ * signal the change of the configuration ROM to other nodes.
-  */
- struct fw_cdev_remove_descriptor {
- 	__u32 handle;
-@@ -559,6 +574,8 @@ struct fw_cdev_remove_descriptor {
-  *
-  * Note that the effect of a @header_size > 4 depends on
-  * &fw_cdev_get_info.version, as documented at &fw_cdev_event_iso_interrupt.
-+ *
-+ * No more than one iso context can be created per fd.
-  */
- struct fw_cdev_create_iso_context {
- 	__u32 type;
+/dev/fw4: Not a local node
+
+/dev/fw5: Not a local node
+
+/dev/fw6: Not a local node
+
+# while true; do ./a.out /dev/fw3; sleep .2; done/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003f (1.28 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000038 (1.14 us)
+PING - phy_id = 3, data = 0000003f (1.28 us)
+PING - phy_id = 4, data = 00000034 (1.06 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
+
+/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003e (1.26 us)
+PING - phy_id = 1, data = 00000045 (1.40 us)
+PING - phy_id = 2, data = 00000038 (1.14 us)
+PING - phy_id = 3, data = 0000003f (1.28 us)
+PING - phy_id = 4, data = 00000034 (1.06 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
+
+/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003e (1.26 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000039 (1.16 us)
+PING - phy_id = 3, data = 0000003f (1.28 us)
+PING - phy_id = 4, data = 00000034 (1.06 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
+
+/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003d (1.24 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000038 (1.14 us)
+PING - phy_id = 3, data = 0000003e (1.26 us)
+PING - phy_id = 4, data = 00000033 (1.04 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
+
+/dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+PING - phy_id = 0, data = 0000003e (1.26 us)
+PING - phy_id = 1, data = 00000043 (1.36 us)
+PING - phy_id = 2, data = 00000037 (1.12 us)
+PING - phy_id = 3, data = 0000003e (1.26 us)
+PING - phy_id = 4, data = 00000034 (1.06 us)
+PING - phy_id = 5, data = 00000033 (1.04 us)
+PING - phy_id = 6, data = 0000001c (0.57 us)
+
+^C
 
 -- 
 Stefan Richter
