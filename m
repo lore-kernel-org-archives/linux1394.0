@@ -1,178 +1,74 @@
-Message-ID: <4C4456AD.1040705@s5r6.in-berlin.de>
-Date: Mon, 19 Jul 2010 15:44:13 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Message-ID: <4C443B64.6020001@ladisch.de>
+Date: Mon, 19 Jul 2010 13:47:48 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
 Subject: Re: PHY pinging test tool
 References: <tkrat.59dee0979cf9dbb0@s5r6.in-berlin.de>	<tkrat.506ae60f1ea3a97a@s5r6.in-berlin.de>	<tkrat.540ce89bb6307428@s5r6.in-berlin.de>
 	<tkrat.b5b64c0b9e87e62a@s5r6.in-berlin.de>
-	<4C443B64.6020001@ladisch.de>
-In-Reply-To: <4C443B64.6020001@ladisch.de>
-Content-Type: text/plain; charset=ISO-8859-1
+In-Reply-To: <tkrat.b5b64c0b9e87e62a@s5r6.in-berlin.de>
+Content-Type: text/plain; charset=us-ascii
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote:
-> Stefan Richter wrote:
->> I wonder about the differing ping times when a card pings itself.
-[...]
-> Apparently, the hardware didn't count at all.  I'd guess that the PHY
-> didn't bother to send anything because no port is connected, and that
-> this prevented the timer from running.
-[...]
-> to summarize:
-> 00 FW643 (not connected)
-> 0a TSB82AA2+PHY (not connected)
-> 1c VT630x
-> 1e XIO2200A (connected)
-> 24 XIO2200A (not connected)
-> 2d FW643 (connected)
+Stefan Richter wrote:
+> I wonder about the differing ping times when a card pings itself.
 
-A small update to this summary:
+OHCI:
+| The Ping timer begins counting from zero immediately after the last
+| bit of each transmitted packet is delivered from the link to the PHY.
+| (For controllers that implement the IEEE1394a standardized PHY/Link
+| interface, the timer would start with the first HOLD or IDLE driven
+| by the link after each transmitted packet.) The Ping timer stops
+| counting at the earliest of either data reception or an indication of
+| a subaction gap. (For controllers that implement the IEEE1394a
+| standardized PHY/Link interface, the timer stops with the first of
+| either a RECEIVE indication from the PHY, or a STATUS transfer
+| indicating a subaction gap.)
 
-  FW643 = phy pinging broken
+I don't know if the PHY is allowed or required to RECEIVE for a ping
+packet that is sent to itself.
 
-I just tested the following topology:
-FW643 link & phy -- 1394a 6-port PHY -- 6x 1394b 3-port PHY
+> fw0 and fw1 are Agere FW643 link/PHY
+> /dev/fw0: card 0, generation 58, 1 nodes, local phy_id 0, EUI-64 0814438400000389
+> PING - phy_id = 0, data = 00000000 (0.00 us)
 
-Phy IDs:
-7 -- 6 -- 5 -- 4 -- 3 -- 1 -- 0
-                    |
-                    2
+Apparently, the hardware didn't count at all.  I'd guess that the PHY
+didn't bother to send anything because no port is connected, and that
+this prevented the timer from running.
 
-Test tool ran with circa 1/ seconds pauses:
+> ...
 
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 00000000 (0.00 us)
-PING - phy_id = 1, data = 00000000 (0.00 us)
-PING - phy_id = 2, data = 0000004f (1.61 us)
-PING - phy_id = 3, data = 0000004e (1.59 us)
-PING - phy_id = 4, data = 0000004e (1.59 us)
-PING - phy_id = 5, data = 0000003a (1.18 us)
-PING - phy_id = 6, data = 00000032 (1.02 us)
-PING - phy_id = 7, data = 0000021d (11.01 us)
+TI XIO2200A link/PHY:
+/dev/fwti: card 0, generation 1, 1 nodes, local phy_id 0, EUI-64 00804100003a2d29
+PING - phy_id = 0, data = 00000024 (0.73 us)
 
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 0000021d (11.01 us)
-PING - phy_id = 1, data = 0000021d (11.01 us)
-PING - phy_id = 2, data = 0000021d (11.01 us)
-PING - phy_id = 3, data = 0000004e (1.59 us)
-PING - phy_id = 4, data = 0000021d (11.01 us)
-PING - phy_id = 5, data = 0000003b (1.20 us)
-PING - phy_id = 6, data = 00000031 (1.00 us)
-PING - phy_id = 7, data = 00000025 (0.75 us)
+when actually connected to some other device:
+/dev/fwti: card 0, generation 177, 2 nodes, local phy_id 0, EUI-64 00804100003a2d29
+PING - phy_id = 0, data = 00000024 (0.73 us)
+PING - phy_id = 1, data = 0000001e (0.61 us)
 
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 00000025 (0.75 us)
-PING - phy_id = 1, data = 0000021d (11.01 us)
-PING - phy_id = 2, data = 0000021d (11.01 us)
-PING - phy_id = 3, data = 0000004f (1.61 us)
-PING - phy_id = 4, data = 00000045 (1.40 us)
-PING - phy_id = 5, data = 0000003b (1.20 us)
-PING - phy_id = 6, data = 00000032 (1.02 us)
-PING - phy_id = 7, data = 0000021d (11.01 us)
+> fw3 is a VIA VT6306 link/PHY
+> /dev/fw3: card 4, generation 16, 7 nodes, local phy_id 6, EUI-64 00110600000041cc
+> PING - phy_id = 6, data = 0000001c (0.57 us)
 
-dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 00000025 (0.75 us)
-PING - phy_id = 1, data = 00000025 (0.75 us)
-PING - phy_id = 2, data = 00000025 (0.75 us)
-PING - phy_id = 3, data = 0000021d (11.01 us)
-PING - phy_id = 4, data = 0000021d (11.01 us)
-PING - phy_id = 5, data = 0000003b (1.20 us)
-PING - phy_id = 6, data = 00000031 (1.00 us)
-PING - phy_id = 7, data = 00000025 (0.75 us)
+same here, VT6308:
+/dev/fwvia: card 1, generation 1, 1 nodes, local phy_id 0, EUI-64 001e8c000028edf2
+PING - phy_id = 0, data = 0000001c (0.57 us)
 
 
-Then, test tool modified from ioctl/ioctl/.../read/read/... to
-ioctl/read/ioctl/read/...:
-
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 00000025 (0.75 us)
-PING - phy_id = 1, data = 00000025 (0.75 us)
-PING - phy_id = 2, data = 00000025 (0.75 us)
-PING - phy_id = 3, data = 00000025 (0.75 us)
-PING - phy_id = 4, data = 00000025 (0.75 us)
-PING - phy_id = 5, data = 00000025 (0.75 us)
-PING - phy_id = 6, data = 00000025 (0.75 us)
-PING - phy_id = 7, data = 00000025 (0.75 us)
-
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 00000025 (0.75 us)
-PING - phy_id = 1, data = 00000025 (0.75 us)
-PING - phy_id = 2, data = 00000025 (0.75 us)
-PING - phy_id = 3, data = 0000021d (11.01 us)
-PING - phy_id = 4, data = 0000021d (11.01 us)
-PING - phy_id = 5, data = 0000021d (11.01 us)
-PING - phy_id = 6, data = 0000021d (11.01 us)
-PING - phy_id = 7, data = 0000021d (11.01 us)
-
-/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
-0814438400000388
-PING - phy_id = 0, data = 0000021d (11.01 us)
-PING - phy_id = 1, data = 0000021d (11.01 us)
-PING - phy_id = 2, data = 0000021d (11.01 us)
-PING - phy_id = 3, data = 0000021d (11.01 us)
-PING - phy_id = 4, data = 0000021d (11.01 us)
-PING - phy_id = 5, data = 0000021d (11.01 us)
-PING - phy_id = 6, data = 0000021d (11.01 us)
-PING - phy_id = 7, data = 0000021d (11.01 us)
+to summarize:
+00 FW643 (not connected)
+0a TSB82AA2+PHY (not connected)
+1c VT630x
+1e XIO2200A (connected)
+24 XIO2200A (not connected)
+2d FW643 (connected)
 
 
-Reverted the tool to ioctl/ioctl/.../read/read/... as posted, plugged
-everything into a TSB82AA2 + TSB81BA3? based card; PHY IDs distributed
-as before:
-
-/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
-080028560000319b
-PING - phy_id = 0, data = 0000004e (1.59 us)
-PING - phy_id = 1, data = 00000046 (1.42 us)
-PING - phy_id = 2, data = 00000046 (1.42 us)
-PING - phy_id = 3, data = 0000003a (1.18 us)
-PING - phy_id = 4, data = 00000030 (0.98 us)
-PING - phy_id = 5, data = 00000028 (0.81 us)
-PING - phy_id = 6, data = 0000001a (0.53 us)
-PING - phy_id = 7, data = 00000012 (0.37 us)
-
-/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
-080028560000319b
-PING - phy_id = 0, data = 0000004e (1.59 us)
-PING - phy_id = 1, data = 00000044 (1.38 us)
-PING - phy_id = 2, data = 00000044 (1.38 us)
-PING - phy_id = 3, data = 0000003a (1.18 us)
-PING - phy_id = 4, data = 00000032 (1.02 us)
-PING - phy_id = 5, data = 00000028 (0.81 us)
-PING - phy_id = 6, data = 0000001a (0.53 us)
-PING - phy_id = 7, data = 00000012 (0.37 us)
-
-/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
-080028560000319b
-PING - phy_id = 0, data = 00000050 (1.63 us)
-PING - phy_id = 1, data = 00000044 (1.38 us)
-PING - phy_id = 2, data = 00000042 (1.34 us)
-PING - phy_id = 3, data = 0000003a (1.18 us)
-PING - phy_id = 4, data = 00000030 (0.98 us)
-PING - phy_id = 5, data = 00000026 (0.77 us)
-PING - phy_id = 6, data = 0000001a (0.53 us)
-PING - phy_id = 7, data = 00000012 (0.37 us)
-
-
-I get the same on this TI card if I modify the tool again to
-ioctl/read/ioctl/read/...
-
-Note how the ping times on the TI card descend with decreasing
-topological distance between target PHY and local node, whereas the ping
-times on the FW643 card are everything but monotonic.
--- 
-Stefan Richter
--=====-==-=- -=== =--==
-http://arcgraph.de/sr/
+Regards,
+Clemens
 
 
 
