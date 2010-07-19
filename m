@@ -1,127 +1,178 @@
-Date: Thu, 22 Jul 2010 11:55:54 +0200 (CEST)
+Message-ID: <4C4456AD.1040705@s5r6.in-berlin.de>
+Date: Mon, 19 Jul 2010 15:44:13 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [review patch 0/2] new driver: Nosy, a low-budget FireWire packet
-	sniffer
-Message-ID: <tkrat.72756f504d6c0055@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=iso-8859-1; charset="iso-8859-1"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: INLINE
+Subject: Re: PHY pinging test tool
+References: <tkrat.59dee0979cf9dbb0@s5r6.in-berlin.de>	<tkrat.506ae60f1ea3a97a@s5r6.in-berlin.de>	<tkrat.540ce89bb6307428@s5r6.in-berlin.de>
+	<tkrat.b5b64c0b9e87e62a@s5r6.in-berlin.de>
+	<4C443B64.6020001@ladisch.de>
+In-Reply-To: <4C443B64.6020001@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: Kristian Hoegsberg <krh@bitplanet.net>, linux1394-devel@lists.sourceforge.net
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-Here is a (not so) new driver proposed for merge into the mainline:
+Clemens Ladisch wrote:
+> Stefan Richter wrote:
+>> I wonder about the differing ping times when a card pings itself.
+[...]
+> Apparently, the hardware didn't count at all.  I'd guess that the PHY
+> didn't bother to send anything because no port is connected, and that
+> this prevented the timer from running.
+[...]
+> to summarize:
+> 00 FW643 (not connected)
+> 0a TSB82AA2+PHY (not connected)
+> 1c VT630x
+> 1e XIO2200A (connected)
+> 24 XIO2200A (not connected)
+> 2d FW643 (connected)
 
-    Nosy - turns a Texas Instruments PCILynx card into an IEEE 1394
-           (FireWire) bus analyzer
+A small update to this summary:
 
-This kernel driver is useful to reverse-engineer undocumented
-vendor-specific protocols and as an aid in IEEE 1394 application/
-driver/ firmware development or even hardware development.
+  FW643 = phy pinging broken
 
-The driver was written by Kristian H=F8gsberg several years ago and has
-been maintained outside the mainline.  Perhaps because of its rather
-limited user base, it took so long for a proposal to merge it into the
-mainline.
+I just tested the following topology:
+FW643 link & phy -- 1394a 6-port PHY -- 6x 1394b 3-port PHY
 
-The driver requires a TI PCILynx or PCILynx-2 based FireWire controller,
-i.e. a TSB12LV21/ TSB12LV21A/ TSB12LV21B.  My guess is that the current
-PCILynx-2 TSB12LV21B is better tested by Nosy users.  To my knowledge,
-the following cards are based on PCILynx-2 or PCILynx:
-  - IOI IOI-1394TT (PCI card, current)
-  - Unibrain Fireboard 400 PCI Lynx-2 (PCI card, current)
-  - Newer Technology FireWire 2 Go (CardBus card, discontinued product)
-  - Apple Power Mac G3 blue & white (onboard controller, discontinued)
-Regular OHCI-1394 FireWire controllers cannot be used for this purpose
-since OHCI compliant cards do not receive peer-to-peer packets into
-their link layers that are not addressed to them.
+Phy IDs:
+7 -- 6 -- 5 -- 4 -- 3 -- 1 -- 0
+                    |
+                    2
 
-Along with the rather small kernel driver called nosy comes a simple
-userspace frontend, called nosy-dump.  These two communicate via a
-'misc' character device file with a simple ioctl() and read() based
-protocol.  See the file nosy-user.h in patch 1/2 for a description of
-the character device file ABI.
+Test tool ran with circa 1/ seconds pauses:
 
-Since the frontend nosy-dump is rather small regarding code size and is
-tightly bound to nosy regarding the kernel driver's usage scenario, it
-is proposed to maintain nosy-dump in the kernel source tree too.  Patch
-2/2 contains nosy-dump, placed into a new tools/firewire/ directory.
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 00000000 (0.00 us)
+PING - phy_id = 1, data = 00000000 (0.00 us)
+PING - phy_id = 2, data = 0000004f (1.61 us)
+PING - phy_id = 3, data = 0000004e (1.59 us)
+PING - phy_id = 4, data = 0000004e (1.59 us)
+PING - phy_id = 5, data = 0000003a (1.18 us)
+PING - phy_id = 6, data = 00000032 (1.02 us)
+PING - phy_id = 7, data = 0000021d (11.01 us)
 
-When I picked up nosy and nosy-dump from Kristian, I did a number of
-modifications to prepare for mainline merge.  I have published the short
-history of these modifications in linux1394-2.6.git now, in a branch
-called 'nosy':
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 0000021d (11.01 us)
+PING - phy_id = 1, data = 0000021d (11.01 us)
+PING - phy_id = 2, data = 0000021d (11.01 us)
+PING - phy_id = 3, data = 0000004e (1.59 us)
+PING - phy_id = 4, data = 0000021d (11.01 us)
+PING - phy_id = 5, data = 0000003b (1.20 us)
+PING - phy_id = 6, data = 00000031 (1.00 us)
+PING - phy_id = 7, data = 00000025 (0.75 us)
 
-(git clone or pull)
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.gi=
-t nosy
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 00000025 (0.75 us)
+PING - phy_id = 1, data = 0000021d (11.01 us)
+PING - phy_id = 2, data = 0000021d (11.01 us)
+PING - phy_id = 3, data = 0000004f (1.61 us)
+PING - phy_id = 4, data = 00000045 (1.40 us)
+PING - phy_id = 5, data = 0000003b (1.20 us)
+PING - phy_id = 6, data = 00000032 (1.02 us)
+PING - phy_id = 7, data = 0000021d (11.01 us)
 
-(gitweb)
-    http://git.kernel.org/?p=3Dlinux/kernel/git/ieee1394/linux1394-2.6.git;=
-a=3Dshortlog;h=3Drefs/heads/nosy
+dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 00000025 (0.75 us)
+PING - phy_id = 1, data = 00000025 (0.75 us)
+PING - phy_id = 2, data = 00000025 (0.75 us)
+PING - phy_id = 3, data = 0000021d (11.01 us)
+PING - phy_id = 4, data = 0000021d (11.01 us)
+PING - phy_id = 5, data = 0000003b (1.20 us)
+PING - phy_id = 6, data = 00000031 (1.00 us)
+PING - phy_id = 7, data = 00000025 (0.75 us)
 
-I would prefer to merge this history instead of the two combined diffs
-which I am going to post for review now.  Note, the 'nosy' git branch
-may be rebased if there will be review comments that warrant rewriting
-that branch.
 
-Kristian's original sources are published at
-    git://anongit.freedesktop.org/~krh/nosy
+Then, test tool modified from ioctl/ioctl/.../read/read/... to
+ioctl/read/ioctl/read/...:
 
-There used to be a web site about nosy:
-    http://web.archive.org/web/20080225222139/http://bitplanet.net/nosy/
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 00000025 (0.75 us)
+PING - phy_id = 1, data = 00000025 (0.75 us)
+PING - phy_id = 2, data = 00000025 (0.75 us)
+PING - phy_id = 3, data = 00000025 (0.75 us)
+PING - phy_id = 4, data = 00000025 (0.75 us)
+PING - phy_id = 5, data = 00000025 (0.75 us)
+PING - phy_id = 6, data = 00000025 (0.75 us)
+PING - phy_id = 7, data = 00000025 (0.75 us)
 
-Current content of linux1394-2.6.git nosy:
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 00000025 (0.75 us)
+PING - phy_id = 1, data = 00000025 (0.75 us)
+PING - phy_id = 2, data = 00000025 (0.75 us)
+PING - phy_id = 3, data = 0000021d (11.01 us)
+PING - phy_id = 4, data = 0000021d (11.01 us)
+PING - phy_id = 5, data = 0000021d (11.01 us)
+PING - phy_id = 6, data = 0000021d (11.01 us)
+PING - phy_id = 7, data = 0000021d (11.01 us)
 
-Stefan Richter (21):
-      firewire: new driver: nosy - IEEE 1394 traffic sniffer
-      firewire: nosy: misc cleanups
-      firewire: nosy: convert to unlocked ioctl
-      firewire: nosy: fix list corruption by NOSY_IOC_STOP
-      firewire: nosy: use flagless variants of spinlock accessors
-      firewire: nosy: unroll some simple functions
-      firewire: nosy: fix IRQ handler for card ejection
-      firewire: nosy: handle errors in device probe
-      firewire: nosy: fix device shutdown with active client
-      firewire: nosy: annotate __user pointers and __iomem pointers
-      firewire: nosy: endianess fixes and annotations
-      firewire: nosy: use generic printk macros
-      tools/firewire: add userspace front-end of nosy
-      tools/firewire: nosy-dump: fix it on x86-64
-      tools/firewire: nosy-dump: work around segfault in decode_fcp
-      tools/firewire: nosy-dump: change to kernel coding style
-      tools/firewire: nosy-dump: make some symbols static or const
-      tools/firewire: nosy-dump: break up a deeply nested function
-      tools/firewire: nosy-dump: use linux/firewire-constants.h
-      tools/firewire: nosy-dump: remove unused code
-      tools/firewire: nosy-dump: increment program version
+/dev/fw1: card 1, generation 3, 8 nodes, local phy_id 7, EUI-64
+0814438400000388
+PING - phy_id = 0, data = 0000021d (11.01 us)
+PING - phy_id = 1, data = 0000021d (11.01 us)
+PING - phy_id = 2, data = 0000021d (11.01 us)
+PING - phy_id = 3, data = 0000021d (11.01 us)
+PING - phy_id = 4, data = 0000021d (11.01 us)
+PING - phy_id = 5, data = 0000021d (11.01 us)
+PING - phy_id = 6, data = 0000021d (11.01 us)
+PING - phy_id = 7, data = 0000021d (11.01 us)
 
- MAINTAINERS                  |    1 +
- drivers/firewire/Kconfig     |   24 +
- drivers/firewire/Makefile    |    1 +
- drivers/firewire/nosy-user.h |   25 +
- drivers/firewire/nosy.c      |  720 ++++++++++++++++++++++++
- drivers/firewire/nosy.h      |  237 ++++++++
- tools/firewire/Makefile      |   19 +
- tools/firewire/decode-fcp.c  |  213 +++++++
- tools/firewire/list.h        |   62 ++
- tools/firewire/nosy-dump.c   | 1031 ++++++++++++++++++++++++++++++++++
- tools/firewire/nosy-dump.h   |  173 ++++++
- 11 files changed, 2506 insertions(+), 0 deletions(-)
- create mode 100644 drivers/firewire/nosy-user.h
- create mode 100644 drivers/firewire/nosy.c
- create mode 100644 drivers/firewire/nosy.h
- create mode 100644 tools/firewire/Makefile
- create mode 100644 tools/firewire/decode-fcp.c
- create mode 100644 tools/firewire/list.h
- create mode 100644 tools/firewire/nosy-dump.c
- create mode 100644 tools/firewire/nosy-dump.h
---=20
+
+Reverted the tool to ioctl/ioctl/.../read/read/... as posted, plugged
+everything into a TSB82AA2 + TSB81BA3? based card; PHY IDs distributed
+as before:
+
+/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
+080028560000319b
+PING - phy_id = 0, data = 0000004e (1.59 us)
+PING - phy_id = 1, data = 00000046 (1.42 us)
+PING - phy_id = 2, data = 00000046 (1.42 us)
+PING - phy_id = 3, data = 0000003a (1.18 us)
+PING - phy_id = 4, data = 00000030 (0.98 us)
+PING - phy_id = 5, data = 00000028 (0.81 us)
+PING - phy_id = 6, data = 0000001a (0.53 us)
+PING - phy_id = 7, data = 00000012 (0.37 us)
+
+/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
+080028560000319b
+PING - phy_id = 0, data = 0000004e (1.59 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000044 (1.38 us)
+PING - phy_id = 3, data = 0000003a (1.18 us)
+PING - phy_id = 4, data = 00000032 (1.02 us)
+PING - phy_id = 5, data = 00000028 (0.81 us)
+PING - phy_id = 6, data = 0000001a (0.53 us)
+PING - phy_id = 7, data = 00000012 (0.37 us)
+
+/dev/fw2: card 2, generation 10, 8 nodes, local phy_id 7, EUI-64
+080028560000319b
+PING - phy_id = 0, data = 00000050 (1.63 us)
+PING - phy_id = 1, data = 00000044 (1.38 us)
+PING - phy_id = 2, data = 00000042 (1.34 us)
+PING - phy_id = 3, data = 0000003a (1.18 us)
+PING - phy_id = 4, data = 00000030 (0.98 us)
+PING - phy_id = 5, data = 00000026 (0.77 us)
+PING - phy_id = 6, data = 0000001a (0.53 us)
+PING - phy_id = 7, data = 00000012 (0.37 us)
+
+
+I get the same on this TI card if I modify the tool again to
+ioctl/read/ioctl/read/...
+
+Note how the ping times on the TI card descend with decreasing
+topological distance between target PHY and local node, whereas the ping
+times on the FW643 card are everything but monotonic.
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- -=3D=3D=3D =3D-=3D=3D-
+-=====-==-=- -=== =--==
 http://arcgraph.de/sr/
-
 
 
 
