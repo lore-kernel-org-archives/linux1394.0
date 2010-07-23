@@ -1,56 +1,94 @@
-Message-ID: <4C499E2B.7060604@s5r6.in-berlin.de>
-Date: Fri, 23 Jul 2010 15:50:35 +0200
+Date: Fri, 23 Jul 2010 15:11:54 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH libraw1394] Update struct fw_cdev_allocate usage for cdev
+	ABI v4 kernel header
+In-Reply-To: <tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
+Message-ID: <tkrat.d9c49fb8070e4884@s5r6.in-berlin.de>
+References: <tkrat.9a7c74143b0f179f@s5r6.in-berlin.de>
+	<tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: Alternatives to fw_update_config_rom in libraw1394
-References: <201007042145.32888.freddie@witherden.org>
-	<4C321A0C.3000808@s5r6.in-berlin.de>
-	<4C321A68.2050804@s5r6.in-berlin.de>
-	<201007051927.31746.freddie@witherden.org>
-In-Reply-To: <201007051927.31746.freddie@witherden.org>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Freddie Witherden <freddie@witherden.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux1394-user@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
 
-Freddie Witherden wrote on 2010-07-05:
-> [As an aside: it may be worth updating the existing implementation of 
-> raw1394_update_config_rom() when using the firewire-core backend to return 
-> something other than -1; this is given as "1 (failure) if the version is 
-> incorrect" in the documentation. Consequently both CSR updating utilities will 
-> complain about an incorrect version as opposed to an unknown error (and so do 
-> not go on to check `errno'). ]
+Just in case that there will be no objections to the corresponding
+kernel patch, and somebody wants to try this stuff conveniently, I
+pushed this out to kernel.org's libraw1394 mirror repo into its testing
+branch.
 
-The situation is alas messier than that:
+git clone or pull:
+    git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
 
-The current API documentation makes it sound as if 0 (success), -1
-(failure), and -2 (failure) may be the only return values.  But the
-actual behaviour is:
+gitweb:
+    http://git.kernel.org/?p=libs/ieee1394/libraw1394.git;a=shortlog;h=refs/heads/testing
 
-[old stack]
-  - Success: ret = 0, errno = random
-  - Failure:
-      - handle == NULL: ret = -1, errno = EINVAL
-      - wrong ROM version: ret = -1, errno = unchanged
-      - ROM image too big: ret = -2, errno = unchanged
-      - write() to /dev/raw1394 failed, e.g. out-of-kernel-memory or
-        other issues: ret = -8, errno = some value from kernel or libc
+The "testing" branch is based on a "fixes" branch which in turn is based
+on the "master" branch which is identical with Dan's canonical master
+branch.
 
-[new stack]
-  - Always: ret = -1, errno = ENOSYS
+Sometime soon I am going to ask Dan to pull either what is currently in
+"fixes" or what is currently in "testing", depending on what was merged
+into the mainline kernel until then.  Linus will apparently open the
+next merge window very soon; he might release 2.6.35 perhaps already
+next week.
 
-The failure modes of an invalid handle or a too big ROM image can be
-easily avoided by the client.  A write() failure should never happen.
 
-I may be wrong with the two "errno = unchanged" cases; these could
-possibly be also "errno = random" due to libraw1394 calling libc.
+Current content of libraw1394.git fixes:
+----------------------------------------
+Peter Hurley (1):
+      Fix for overlooked device HUP with 'firewire' stack
 
-Does anybody have an idea how to clean up this mess?
+Stefan Richter (11):
+      Fix double free in raw1394_destroy_handle.
+      Add missing malloc failure checks.
+      Fix raw1394_iso_stop on the new firewire backend.
+      Treat the kernel's iso context handle as opaque item.
+      Always imply iso shutdown in fw_destroy_handle
+      tools/testlibraw: Fix a harmless format string bug.
+      tools/dumpiso: Add write() return code checks, fix harmless format string bug.
+      Do not use a random FW_CDEV_VERSION as our implemented ABI version
+      Rename a few kernel ABI testing helpers.
+      Fix FCP and ARM source node ID on new firewire backend.
+      Filter incoming requests per card.
+
+ src/dispatch.c     |   13 +---
+ src/fw-iso.c       |   42 ++++++++-----
+ src/fw.c           |  169 +++++++++++++++++++++++++++++++++++-----------------
+ src/fw.h           |    2 +
+ src/iso.c          |   10 ++--
+ tools/dumpiso.c    |   22 ++++---
+ tools/testlibraw.c |    4 +-
+ 7 files changed, 165 insertions(+), 97 deletions(-)
+
+This works with current linux1394-2.6.git master branch and with any
+mainline kernel version.
+
+
+Current content of libraw1394.git testing:
+------------------------------------------
+Stefan Richter (2):
+      Update struct fw_cdev_allocate usage for cdev ABI v4 kernel header
+      Implement raw1394_(start_)phy_packet_write() on new firewire backend
+
+ src/dispatch.c |    2 +-
+ src/fw.c       |  103 ++++++++++++++++++++++++++++++++++++++++++++++---------
+ src/fw.h       |    6 ++--
+ 3 files changed, 90 insertions(+), 21 deletions(-)
+
+This works with current linux1394-2.6.git testing branch and with any
+mainline kernel version.
+
+linux1394-2.6.git testing or libraw1394.git testing may be rewritten
+or deleted any time if they turn out to be a bad idea or if people
+object to these patches.
 -- 
 Stefan Richter
 -=====-==-=- -=== =-===
 http://arcgraph.de/sr/
+
+
 
 
 
