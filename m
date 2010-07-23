@@ -1,11 +1,10 @@
-Date: Fri, 23 Jul 2010 15:11:54 +0200 (CEST)
+Date: Fri, 23 Jul 2010 13:08:25 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH libraw1394] Update struct fw_cdev_allocate usage for cdev
-	ABI v4 kernel header
-In-Reply-To: <tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
-Message-ID: <tkrat.d9c49fb8070e4884@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394] Update struct fw_cdev_allocate usage for cdev ABI
+	v4 kernel header
+In-Reply-To: <tkrat.9a7c74143b0f179f@s5r6.in-berlin.de>
+Message-ID: <tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
 References: <tkrat.9a7c74143b0f179f@s5r6.in-berlin.de>
-	<tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -13,81 +12,59 @@ Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
 
-Just in case that there will be no objections to the corresponding
-kernel patch, and somebody wants to try this stuff conveniently, I
-pushed this out to kernel.org's libraw1394 mirror repo into its testing
-branch.
+Corresponds to linux kernel patch "firewire: cdev: improve FW_CDEV_IOC_ALLOCATE".
 
-git clone or pull:
-    git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ src/fw.c |   12 +++++++++---
+ 1 files changed, 9 insertions(+), 3 deletions(-)
 
-gitweb:
-    http://git.kernel.org/?p=libs/ieee1394/libraw1394.git;a=shortlog;h=refs/heads/testing
-
-The "testing" branch is based on a "fixes" branch which in turn is based
-on the "master" branch which is identical with Dan's canonical master
-branch.
-
-Sometime soon I am going to ask Dan to pull either what is currently in
-"fixes" or what is currently in "testing", depending on what was merged
-into the mainline kernel until then.  Linus will apparently open the
-next merge window very soon; he might release 2.6.35 perhaps already
-next week.
-
-
-Current content of libraw1394.git fixes:
-----------------------------------------
-Peter Hurley (1):
-      Fix for overlooked device HUP with 'firewire' stack
-
-Stefan Richter (11):
-      Fix double free in raw1394_destroy_handle.
-      Add missing malloc failure checks.
-      Fix raw1394_iso_stop on the new firewire backend.
-      Treat the kernel's iso context handle as opaque item.
-      Always imply iso shutdown in fw_destroy_handle
-      tools/testlibraw: Fix a harmless format string bug.
-      tools/dumpiso: Add write() return code checks, fix harmless format string bug.
-      Do not use a random FW_CDEV_VERSION as our implemented ABI version
-      Rename a few kernel ABI testing helpers.
-      Fix FCP and ARM source node ID on new firewire backend.
-      Filter incoming requests per card.
-
- src/dispatch.c     |   13 +---
- src/fw-iso.c       |   42 ++++++++-----
- src/fw.c           |  169 +++++++++++++++++++++++++++++++++++-----------------
- src/fw.h           |    2 +
- src/iso.c          |   10 ++--
- tools/dumpiso.c    |   22 ++++---
- tools/testlibraw.c |    4 +-
- 7 files changed, 165 insertions(+), 97 deletions(-)
-
-This works with current linux1394-2.6.git master branch and with any
-mainline kernel version.
+diff --git a/src/fw.c b/src/fw.c
+index b1f12c9..3b3d66c 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -29,9 +29,10 @@
+  * ABI version history is documented in linux/firewire-cdev.h.
+  */
+ #ifdef FW_CDEV_EVENT_REQUEST2
+-#define IMPLEMENTED_CDEV_ABI_VERSION	4
++#define KERNEL_HEADER_HAS_ALLOCATE_REGION_END
++#define IMPLEMENTED_CDEV_ABI_VERSION		4
+ #else
+-#define IMPLEMENTED_CDEV_ABI_VERSION	2
++#define IMPLEMENTED_CDEV_ABI_VERSION		2
+ #endif
+ 
+ int
+@@ -890,7 +891,9 @@ fw_arm_register(fw_handle_t handle, nodeaddr_t start,
+ 	request.offset = start;
+ 	request.length = length;
+ 	request.closure = ptr_to_u64(&allocation->closure);
+-
++#ifdef KERNEL_HEADER_HAS_ALLOCATE_REGION_END
++	request.region_end = start + length;
++#endif
+ 	retval = ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request);
+ 	if (retval < 0) {
+ 		free(allocation);
+@@ -1384,6 +1387,9 @@ fw_start_fcp_listen(fw_handle_t handle)
+ 	request.offset = CSR_REGISTER_BASE + CSR_FCP_COMMAND;
+ 	request.length = CSR_FCP_END - CSR_FCP_COMMAND;
+ 	request.closure = ptr_to_u64(closure);
++#ifdef KERNEL_HEADER_HAS_ALLOCATE_REGION_END
++	request.region_end = CSR_REGISTER_BASE + CSR_FCP_END;
++#endif
+ 	if (ioctl(handle->ioctl_fd, FW_CDEV_IOC_ALLOCATE, &request) < 0)
+ 		return -1;
+ 
+-- 
+1.7.1
 
 
-Current content of libraw1394.git testing:
-------------------------------------------
-Stefan Richter (2):
-      Update struct fw_cdev_allocate usage for cdev ABI v4 kernel header
-      Implement raw1394_(start_)phy_packet_write() on new firewire backend
-
- src/dispatch.c |    2 +-
- src/fw.c       |  103 ++++++++++++++++++++++++++++++++++++++++++++++---------
- src/fw.h       |    6 ++--
- 3 files changed, 90 insertions(+), 21 deletions(-)
-
-This works with current linux1394-2.6.git testing branch and with any
-mainline kernel version.
-
-linux1394-2.6.git testing or libraw1394.git testing may be rewritten
-or deleted any time if they turn out to be a bad idea or if people
-object to these patches.
 -- 
 Stefan Richter
 -=====-==-=- -=== =-===
 http://arcgraph.de/sr/
-
 
 
 
