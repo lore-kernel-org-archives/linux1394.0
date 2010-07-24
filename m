@@ -1,5 +1,5 @@
-Message-ID: <4C4ADA02.1050704@s5r6.in-berlin.de>
-Date: Sat, 24 Jul 2010 14:18:10 +0200
+Message-ID: <4C4A9DD8.9080200@s5r6.in-berlin.de>
+Date: Sat, 24 Jul 2010 10:01:28 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: 2.6.35-rc6 to 2.6.32.16: JuJu firewire issues
@@ -7,38 +7,39 @@ References: <4C49A291.20001@ribosome.natur.cuni.cz>
 	<20100723180807.GA32319@redhat.com>
 	<4C49E1A2.7050606@ribosome.natur.cuni.cz>
 	<4C4A074D.4050305@s5r6.in-berlin.de>
-	<4C4A9DD8.9080200@s5r6.in-berlin.de>
-	<4C4AD65D.5090008@ribosome.natur.cuni.cz>
-In-Reply-To: <4C4AD65D.5090008@ribosome.natur.cuni.cz>
+In-Reply-To: <4C4A074D.4050305@s5r6.in-berlin.de>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Martin Mokrejs <mmokrejs@ribosome.natur.cuni.cz>
 Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>, LKML <linux-kernel@vger.kernel.org>
 
-Martin Mokrejs wrote:
->   I tried in the morning to connect the IcyBox to this laptops internal
-> Ricoh Co Ltd R5C552 IEEE 1394 Controller but had issues to power-up the drive
-> at all. Not even using USB hub to supply power to it. I connected it to
-> the ricoh chip via a 6 to 4 pin cable but also tried the not very good
-> Kouwell 7004 PCMCIA card (which does not supply enough power unless I
-> buy external, optional power supply of unknown specs and plug it into the
-> PCMCIA card).
+Stefan Richter wrote:
+> Martin Mokrejs wrote at LKML:
+>> Hi Jay,
+>> Jay Fenlason wrote:
+>>> On Fri, Jul 23, 2010 at 04:09:21PM +0200, Martin Mokrejs wrote:
+>>>> Hi,
+>>>>   I bought a external harddrive with firewire and USB interfaces (IcyBOX IB-250StUE-B).
+>>>> If I connect it to a desktop computer A I get kernel crash during boot (see
+>>>> both attached dmesg-*.txt files).
+> 
+> The crash which you reported is in sbp2 (of the old ieee1394 stack alias
+> linux1394, not in firewire-sbp2 (of the new firewire stack alias juju).
 
-FireWire CardBus cards do not (or more precisely, must not) provide bus
-power at all, unless if they have a power input port and a fitting PSU
-is connected to it.  If a CardBus card puts power onto the FireWire bus
-without any extra PSU connected, then this card is miswired and not spec
-compliant.  A FireWire bus power provider is required to be able to
-deliver 1.5 A current or more, at 8 V or more.  That can't be done via
-CardBus.
+I have logged your report as
+	https://bugzilla.kernel.org/show_bug.cgi?id=16452
+	nodemgr, sbp2: NULL pointer dereference in sbp2_update
+but set its status to WILL_NOT_FIX for now.
 
-4-pin FireWire ports OTOH do not provide bus power of course; they lack
-the respective pins.
+The bug seems to be in the nodemgr component of the ieee1394 core
+driver.  This is one of the things that were rewritten from scratch in
+firewire-core with a fundamentally different implementation, for good
+reasons.
 
-Some FireWire disk enclosures can optionally be powered via USB, but we
-all know how unreliable USB bus power is.  Prefer either a dedicated PSU
-or regular FireWire bus power.
+Perhaps somebody else wants to look into a possible fix for this bug,
+but this seems very unlikely.  (Basically, a bug fix already exists in
+the form of firewire-core.)
 -- 
 Stefan Richter
 -=====-==-=- -=== ==---
