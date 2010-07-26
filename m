@@ -1,63 +1,45 @@
-Date: Tue, 27 Jul 2010 11:48:39 +1000
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: linux-next: build failure after merge of the ieee1394 tree
-Message-Id: <20100727114839.06d25309.sfr@canb.auug.org.au>
-Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
-	micalg="PGP-SHA1";
-	boundary="Signature=_Tue__27_Jul_2010_11_48_39_+1000_KR6DasizNe0Bh+Ss"
+Date: Mon, 26 Jul 2010 17:27:50 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: multichannel isochronous reception
+In-Reply-To: <tkrat.bf87856caae845a6@s5r6.in-berlin.de>
+Message-ID: <tkrat.f0b49951f7adf522@s5r6.in-berlin.de>
+References: <4C4C1FE5.6060107@s5r6.in-berlin.de> <4C4D4433.3000604@ladisch.de>
+	<tkrat.eacf53701807c008@s5r6.in-berlin.de>
+	<tkrat.bf87856caae845a6@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net
-Cc: linux-next@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
---Signature=_Tue__27_Jul_2010_11_48_39_+1000_KR6DasizNe0Bh+Ss
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+>>  /**
+>> + * struct fw_cdev_event_iso_interrupt_mc - An iso buffer chunk was completed
+>> + * @closure:	See &fw_cdev_event_common;
+>> + *		set by %FW_CDEV_CREATE_ISO_CONTEXT ioctl
+>> + * @type:	%FW_CDEV_EVENT_ISO_INTERRUPT_MULTICHANNEL
+>> + * @tail:	Tail offset relative to the start of the mmap()'ed buffer
 
-Hi all,
+Or call it differently?  I only had rudimentary CS courses, hence am not
+sure what the conventional terminology is.
 
-After merging the ieee1394 tree, today's linux-next build (x86_64
-allmodconfig) failed like this:
+ * @end_offset:  End of the data received so far, given as an offset
+ *               relative to the start of the mmap()'ed buffer
+...
+ * When processing the data, stop before a packet that would cross the
+ * @end_offset.
 
-drivers/firewire/nosy.c: In function 'packet_buffer_get':
-drivers/firewire/nosy.c:154: error: 'TASK_INTERRUPTIBLE' undeclared (first =
-use in this function)
-drivers/firewire/nosy.c:154: error: implicit declaration of function 'signa=
-l_pending'
-drivers/firewire/nosy.c:154: error: implicit declaration of function 'sched=
-ule'
-drivers/firewire/nosy.c: In function 'packet_buffer_put':
-drivers/firewire/nosy.c:221: error: 'TASK_INTERRUPTIBLE' undeclared (first =
-use in this function)
-drivers/firewire/nosy.c: In function 'remove_card':
-drivers/firewire/nosy.c:514: error: 'TASK_INTERRUPTIBLE' undeclared (first =
-use in this function)
+...
+> Instead of a tail offset, it could also be a tail pointer.  But then it
+> would have to be __u64 and would require an __u32 padding member between
+> @type and @tail for 32/64 bit compatibility.
+-- 
+Stefan Richter
+-=====-==-=- -=== ==-=-
+http://arcgraph.de/sr/
 
-Forgot to include something?
 
-I have used the ieee1394 tree from next-20100726 for today.
---=20
-Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
-
---Signature=_Tue__27_Jul_2010_11_48_39_+1000_KR6DasizNe0Bh+Ss
-Content-Type: application/pgp-signature
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
-
-iQEcBAEBAgAGBQJMTjr3AAoJEDMEi1NhKgbsYCQH/2cQ8xx10c+ZcwyVzQgsBpY7
-eaz5EzSkH89R54zaEyn+PnQCq/VSAxC7ZpRL1SMfbhks9qhmhA6ntHEO5PBZgRg3
-0gZYDMIqzCqbvtxwiSzj7KvLybi3M/+vSZ3yz9KOUqTYn7fKCZj195eTciPPwtHi
-HE8wDL5KHOS9AIhlR2xynwuqCaco0AJS/9kz+ZL8D2OCxJNAJX9ew5eBXgqDODBH
-8TEMo01rRZY43Sh19OB53XbxvT9/Hd8IRBzhMitjyqpCWOzk/rtRGK65xXEo0QpS
-UMNr+7Rxm+ZIiD3UZuQRQXP/Brr5hYrcY7oQdS7BoiWW8fgYVNJaYWVBG7ibjPw=
-=McMz
------END PGP SIGNATURE-----
-
---Signature=_Tue__27_Jul_2010_11_48_39_+1000_KR6DasizNe0Bh+Ss--
 
 
 
