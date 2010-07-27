@@ -1,85 +1,57 @@
-Date: Tue, 27 Jul 2010 13:20:33 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH + an old question] firewire: ohci: use memory barriers to
-	order descriptor updates
-Message-ID: <tkrat.21d3972644f46dc9@s5r6.in-berlin.de>
+Message-ID: <4C4EB5BC.5070007@ladisch.de>
+Date: Tue, 27 Jul 2010 12:32:28 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: multichannel isochronous reception
+References: <4C4C1FE5.6060107@s5r6.in-berlin.de> <4C4D4433.3000604@ladisch.de>
+	<tkrat.eacf53701807c008@s5r6.in-berlin.de>
+In-Reply-To: <tkrat.eacf53701807c008@s5r6.in-berlin.de>
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux-kernel@vger.kernel.org
-Cc: linux1394-devel@lists.sourceforge.net
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-When we append to a DMA program, we need to ensure that the PCI device
-sees the updates in the intended order.  We need:
+Stefan Richter wrote:
+> + * struct fw_cdev_event_iso_interrupt_mc - An iso buffer chunk was compl=
+eted
+> ...
+> + * This event is sent in multichannel contexts (context type
+> + * %FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL) when the controller has co=
+mpleted
+> + * an &fw_cdev_iso_packet buffer chunk whose %FW_CDEV_ISO_INTERRUPT bit =
+was set.
 
-1. a write memory barrier between initialization of new descriptors and
-   the update of the last old descriptor to point to the new
-   descriptors (i.e. branch_address update),
+It isn't clear what the completion of a chunk means.
 
-2. a write memory barrier between branch_address update and wake-up of
-   the DMA unit by MMIO register write.
+OHCI talks about packets:
+| An interrupt shall be generated ... in buffer-fill mode ... if a
+| packet completes and any of the buffers it spans have the i bits
+| set to 2=E2=80=99b11 in their corresponding descriptor blocks.
 
-This patch adds only barrier 1.
+So:
+ * struct fw_cdev_event_iso_interrupt_mc - iso packet(s) completed
+ ...
+ * This event is sent in multichannel contexts (context type
+ * %FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL) when the controller has compl=
+eted
+ * one or more packets and any of the &fw_cdev_iso_packet buffer chunks they
+ * span have the %FW_CDEV_ISO_INTERRUPT bit set.
 
-Barrier 2 is implicit in writel() on most machines --- or at least I
-think it is.  See this from arch/alpha/include/asm/io.h:
+> + * @tail:	Tail offset relative to the start of the mmap()'ed buffer
+>=20
+> Or call it differently?
 
-    #define build_mmio_write(name, size, type, reg, barrier) \
-    static inline void name(type val, volatile void __iomem *addr) \
-    { asm volatile("mov" size " %0,%1": :reg (val), \
-    "m" (*(volatile type __force *)addr) barrier); }
+"Tail" means the end of a list, but we are not at the end of the list of
+submitted buffer chunks.
 
-    build_mmio_write(writel, "l", unsigned int, "r", :"memory")
+This is the position in the buffer between the part that contains valid
+packet data and the part that is not yet used (or was not yet used at
+the time the event was generated).  I'd call it "completed".
 
-Does this order the mmio write relative to previous memory writes?
 
-I am not so sure about barrier semantics of writel() on some less
-popular architectures.  From arch/alpha/include/asm/io.h:
-
-    extern inline void writel(u32 b, volatile void __iomem *addr)
-    {
-	    __raw_writel(b, addr);
-	    mb();
-    }
-
-This mb() is nice but we need a barrier in front of the __raw_writel.
-Somebody who cares might want to add it in the architecture code or in
-hundreds of drivers.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |    3 +++
- 1 file changed, 3 insertions(+)
-
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -595,6 +595,7 @@ static int ar_context_add_page(struct ar
- 	ab->descriptor.res_count      = cpu_to_le16(PAGE_SIZE - offset);
- 	ab->descriptor.branch_address = 0;
- 
-+	wmb(); /* finish init of new descriptors before branch_address update */
- 	ctx->last_buffer->descriptor.branch_address = cpu_to_le32(ab_bus | 1);
- 	ctx->last_buffer->next = ab;
- 	ctx->last_buffer = ab;
-@@ -982,6 +983,8 @@ static void context_append(struct contex
- 	d_bus = desc->buffer_bus + (d - desc->buffer) * sizeof(*d);
- 
- 	desc->used += (z + extra) * sizeof(*d);
-+
-+	wmb(); /* finish init of new descriptors before branch_address update */
- 	ctx->prev->branch_address = cpu_to_le32(d_bus | z);
- 	ctx->prev = find_branch_descriptor(d, z);
- 
-
--- 
-Stefan Richter
--=====-==-=- -=== ==-==
-http://arcgraph.de/sr/
-
+Regards,
+Clemens
 
 
 
