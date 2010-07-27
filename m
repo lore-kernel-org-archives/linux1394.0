@@ -1,57 +1,43 @@
-Message-ID: <4C4EB5BC.5070007@ladisch.de>
-Date: Tue, 27 Jul 2010 12:32:28 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4C4E93CC.5030109@s5r6.in-berlin.de>
+Date: Tue, 27 Jul 2010 10:07:40 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: multichannel isochronous reception
-References: <4C4C1FE5.6060107@s5r6.in-berlin.de> <4C4D4433.3000604@ladisch.de>
-	<tkrat.eacf53701807c008@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.eacf53701807c008@s5r6.in-berlin.de>
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Subject: Re: linux-next: build failure after merge of the ieee1394 tree
+References: <20100727114839.06d25309.sfr@canb.auug.org.au>
+In-Reply-To: <20100727114839.06d25309.sfr@canb.auug.org.au>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
+To: Stephen Rothwell <sfr@canb.auug.org.au>
+Cc: linux1394-devel@lists.sourceforge.net, linux-next@vger.kernel.org, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
-> + * struct fw_cdev_event_iso_interrupt_mc - An iso buffer chunk was compl=
-eted
-> ...
-> + * This event is sent in multichannel contexts (context type
-> + * %FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL) when the controller has co=
-mpleted
-> + * an &fw_cdev_iso_packet buffer chunk whose %FW_CDEV_ISO_INTERRUPT bit =
-was set.
+Stephen Rothwell wrote:
+> After merging the ieee1394 tree, today's linux-next build (x86_64
+> allmodconfig) failed like this:
+> 
+> drivers/firewire/nosy.c: In function 'packet_buffer_get':
+> drivers/firewire/nosy.c:154: error: 'TASK_INTERRUPTIBLE' undeclared (first use in this function)
+> drivers/firewire/nosy.c:154: error: implicit declaration of function 'signal_pending'
+> drivers/firewire/nosy.c:154: error: implicit declaration of function 'schedule'
+> drivers/firewire/nosy.c: In function 'packet_buffer_put':
+> drivers/firewire/nosy.c:221: error: 'TASK_INTERRUPTIBLE' undeclared (first use in this function)
+> drivers/firewire/nosy.c: In function 'remove_card':
+> drivers/firewire/nosy.c:514: error: 'TASK_INTERRUPTIBLE' undeclared (first use in this function)
+> 
+> Forgot to include something?
+> 
+> I have used the ieee1394 tree from next-20100726 for today.
 
-It isn't clear what the completion of a chunk means.
+Oh right.  Every user of <linux/wait.h> must also include
+<linux/sched.h>, unfortunately.  I saw the same problem months ago with
+another driver, I wonder why I did not catch it this time.
 
-OHCI talks about packets:
-| An interrupt shall be generated ... in buffer-fill mode ... if a
-| packet completes and any of the buffers it spans have the i bits
-| set to 2=E2=80=99b11 in their corresponding descriptor blocks.
-
-So:
- * struct fw_cdev_event_iso_interrupt_mc - iso packet(s) completed
- ...
- * This event is sent in multichannel contexts (context type
- * %FW_CDEV_ISO_CONTEXT_RECEIVE_MULTICHANNEL) when the controller has compl=
-eted
- * one or more packets and any of the &fw_cdev_iso_packet buffer chunks they
- * span have the %FW_CDEV_ISO_INTERRUPT bit set.
-
-> + * @tail:	Tail offset relative to the start of the mmap()'ed buffer
->=20
-> Or call it differently?
-
-"Tail" means the end of a list, but we are not at the end of the list of
-submitted buffer chunks.
-
-This is the position in the buffer between the part that contains valid
-packet data and the part that is not yet used (or was not yet used at
-the time the event was generated).  I'd call it "completed".
-
-
-Regards,
-Clemens
+I will fix it later today.  This code is in a topic branch for a new
+driver; I will rewrite that branch to stay fully bisectable.
+-- 
+Stefan Richter
+-=====-==-=- -=== ==-==
+http://arcgraph.de/sr/
 
 
 
