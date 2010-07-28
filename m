@@ -1,45 +1,24 @@
-Date: Wed, 28 Jul 2010 15:50:00 +0200 (CEST)
+Message-ID: <4C4FF811.6060108@s5r6.in-berlin.de>
+Date: Wed, 28 Jul 2010 11:27:45 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: ohci: release channel in error path
-Message-ID: <tkrat.bce374d4efc046af@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: multichannel isochronous reception
+References: <4C4C1FE5.6060107@s5r6.in-berlin.de> <4C4D4433.3000604@ladisch.de>
+	<tkrat.eacf53701807c008@s5r6.in-berlin.de>
+	<4C4EB5BC.5070007@ladisch.de> <4C4ED7E3.5030500@s5r6.in-berlin.de>
+	<4C4FE6D5.4050701@ladisch.de>
+In-Reply-To: <4C4FE6D5.4050701@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net, Jay Fenlason <fenlason@redhat.com>
 
-firewire-ohci keeps book of which isochronous channels are occupied by
-IR DMA contexts, so that there cannot be more than one context listening
-to a certain channel.
-
-If IR context creation failed due to an out-of-memory condition, this
-bookkeeping leaked a channel.
-
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/ohci.c |    1 +
- 1 file changed, 1 insertion(+)
-
-Index: b/drivers/firewire/ohci.c
-===================================================================
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -2314,6 +2314,7 @@ static struct fw_iso_context *ohci_alloc
- 	free_page((unsigned long)ctx->header);
-  out:
- 	spin_lock_irqsave(&ohci->lock, flags);
-+	*channels |= 1ULL << channel;
- 	*mask |= 1 << index;
- 	spin_unlock_irqrestore(&ohci->lock, flags);
- 
-
+Clemens, thanks for the help.
 -- 
 Stefan Richter
 -=====-==-=- -=== ===--
 http://arcgraph.de/sr/
-
 
 
 
