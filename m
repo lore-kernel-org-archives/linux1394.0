@@ -1,40 +1,38 @@
-Date: Wed, 28 Jul 2010 23:49:45 +0200 (CEST)
+Date: Wed, 28 Jul 2010 15:50:00 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH] firewire: core: remove unused code
-Message-ID: <tkrat.81d314654ba26d4a@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: ohci: release channel in error path
+Message-ID: <tkrat.bce374d4efc046af@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
 Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-ioctl_create_iso_context enforces ctx->header_size >= 4.
+firewire-ohci keeps book of which isochronous channels are occupied by
+IR DMA contexts, so that there cannot be more than one context listening
+to a certain channel.
+
+If IR context creation failed due to an out-of-memory condition, this
+bookkeeping leaked a channel.
 
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/core-cdev.c |    8 ++------
- 1 file changed, 2 insertions(+), 6 deletions(-)
+ drivers/firewire/ohci.c |    1 +
+ 1 file changed, 1 insertion(+)
 
-Index: b/drivers/firewire/core-cdev.c
+Index: b/drivers/firewire/ohci.c
 ===================================================================
---- a/drivers/firewire/core-cdev.c
-+++ b/drivers/firewire/core-cdev.c
-@@ -1049,13 +1049,9 @@ static int ioctl_queue_iso(struct client
- 			 * We require that header_length is a multiple of
- 			 * the fixed header size, ctx->header_size.
- 			 */
--			if (ctx->header_size == 0) {
--				if (u.packet.header_length > 0)
--					return -EINVAL;
--			} else if (u.packet.header_length == 0 ||
--				   u.packet.header_length % ctx->header_size != 0) {
-+			if (u.packet.header_length == 0 ||
-+			    u.packet.header_length % ctx->header_size != 0)
- 				return -EINVAL;
--			}
- 			header_length = 0;
- 		}
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -2314,6 +2314,7 @@ static struct fw_iso_context *ohci_alloc
+ 	free_page((unsigned long)ctx->header);
+  out:
+ 	spin_lock_irqsave(&ohci->lock, flags);
++	*channels |= 1ULL << channel;
+ 	*mask |= 1 << index;
+ 	spin_unlock_irqrestore(&ohci->lock, flags);
  
 
 -- 
