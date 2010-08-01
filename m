@@ -1,87 +1,127 @@
-Message-ID: <4C569BDC.5040004@s5r6.in-berlin.de>
-Date: Mon, 02 Aug 2010 12:20:12 +0200
+Date: Sun, 1 Aug 2010 12:23:14 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: core: add forgotten dummy driver methods, remove
+	unused ones
+Message-ID: <tkrat.49951b72693972f0@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Changes to the FireWire kernel drivers in Linux 2.6.35
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-user@lists.sourceforge.net
-Cc: linux1394-devel@lists.sourceforge.net
+To: linux1394-devel@lists.sourceforge.net
+Cc: linux-kernel@vger.kernel.org
 
-Hi all,
+There is an at least theoretic race condition in which .start_iso etc.
+could still be called between when the dummy driver is bound to the card
+and when the children devices are being shut down.  Add dummy_start_iso
+and friends.
 
-Linux kernel 2.6.35 has been released yesterday.  This release brings
-minor fixes to the new firewire driver stack:
+On the other hand, .enable, .set_config_rom, .read_csr, write_csr do not
+need to be implemented by the dummy driver, as commented.
 
-firewire-core
-  - Fix inaccessibility of certain Sony camcorders, caused by bus reset
-    loops because of conflicts between firewire-core's and the camcorder
-    firmware's bus management.  Fixed by checking for IEEE 1394a
-    compliance of the isochronous resource manager.  Also fixed in Linux
-    2.6.34.1, 2.6.33.6, 2.6.32.16.
-  - more robust allocation of transaction labels and time-out of
-    transactions
-  - lseek() is not useful with /dev/fw*;  it is now failed instead of
-    seemingly succeeding
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/core-card.c |   64 +++++++++++++++++++++--------------
+ 1 file changed, 38 insertions(+), 26 deletions(-)
 
-firewire-ohci
-  - access PHY registers more safely
-  - enable IEEE 1394a enhancements in the physical layer and link layer
-    consistently (or disable consistently on IEEE 1394-1995 hardware)
-  - enable Texas Instruments OHCI-Lynx enhancements if the onboard
-    EEPROM did not
+Index: b/drivers/firewire/core-card.c
+===================================================================
+--- a/drivers/firewire/core-card.c
++++ b/drivers/firewire/core-card.c
+@@ -552,15 +552,13 @@ EXPORT_SYMBOL(fw_card_add);
+  * as all IO to the card will be handled (and failed) by the dummy driver
+  * instead of calling into the module.  Only functions for iso context
+  * shutdown still need to be provided by the card driver.
++ *
++ * .read/write_csr() should never be called anymore after the dummy driver
++ * was bound since they are only used within request handler context.
++ * .set_config_rom() is never called since the card is taken out of card_list
++ * before switching to the dummy driver.
+  */
+ 
+-static int dummy_enable(struct fw_card *card,
+-			const __be32 *config_rom, size_t length)
+-{
+-	BUG();
+-	return -1;
+-}
+-
+ static int dummy_read_phy_reg(struct fw_card *card, int address)
+ {
+ 	return -ENODEV;
+@@ -572,17 +570,6 @@ static int dummy_update_phy_reg(struct f
+ 	return -ENODEV;
+ }
+ 
+-static int dummy_set_config_rom(struct fw_card *card,
+-				const __be32 *config_rom, size_t length)
+-{
+-	/*
+-	 * We take the card out of card_list before setting the dummy
+-	 * driver, so this should never get called.
+-	 */
+-	BUG();
+-	return -1;
+-}
+-
+ static void dummy_send_request(struct fw_card *card, struct fw_packet *packet)
+ {
+ 	packet->callback(packet, card, RCODE_CANCELLED);
+@@ -604,15 +591,40 @@ static int dummy_enable_phys_dma(struct 
+ 	return -ENODEV;
+ }
+ 
++static struct fw_iso_context *dummy_allocate_iso_context(struct fw_card *card,
++				int type, int channel, size_t header_size)
++{
++	return ERR_PTR(-ENODEV);
++}
++
++static int dummy_start_iso(struct fw_iso_context *ctx,
++			   s32 cycle, u32 sync, u32 tags)
++{
++	return -ENODEV;
++}
++
++static int dummy_set_iso_channels(struct fw_iso_context *ctx, u64 *channels)
++{
++	return -ENODEV;
++}
++
++static int dummy_queue_iso(struct fw_iso_context *ctx, struct fw_iso_packet *p,
++			   struct fw_iso_buffer *buffer, unsigned long payload)
++{
++	return -ENODEV;
++}
++
+ static const struct fw_card_driver dummy_driver_template = {
+-	.enable          = dummy_enable,
+-	.read_phy_reg    = dummy_read_phy_reg,
+-	.update_phy_reg  = dummy_update_phy_reg,
+-	.set_config_rom  = dummy_set_config_rom,
+-	.send_request    = dummy_send_request,
+-	.cancel_packet   = dummy_cancel_packet,
+-	.send_response   = dummy_send_response,
+-	.enable_phys_dma = dummy_enable_phys_dma,
++	.read_phy_reg		= dummy_read_phy_reg,
++	.update_phy_reg		= dummy_update_phy_reg,
++	.send_request		= dummy_send_request,
++	.send_response		= dummy_send_response,
++	.cancel_packet		= dummy_cancel_packet,
++	.enable_phys_dma	= dummy_enable_phys_dma,
++	.allocate_iso_context	= dummy_allocate_iso_context,
++	.start_iso		= dummy_start_iso,
++	.set_iso_channels	= dummy_set_iso_channels,
++	.queue_iso		= dummy_queue_iso,
+ };
+ 
+ void fw_card_release(struct kref *kref)
 
-raw1394, video1394, dv1394
-  - lseek() is not useful with /dev/raw1394, /dev/video1394/*,
-    /dev/dv1394/*;  it is now failed instead of seemingly succeeding
-
-The old ieee1394 driver stack =E2=80=94 i.e. ieee1394, ohci1394, pcilynx, s=
-bp2,
-eth1394, raw1394, video1394, dv1394 =E2=80=94 is now scheduled for removal =
-in
-Linux 2.6.37.
-
-This warrants a look at the (most relevant of) known issues of the new
-drivers firewire-core, -ohci, -net...:
-  - FFADO still cannot access more than a single FireWire audio device
-    on a bus when run on top of the new firewire drivers instead of the
-    old stack.  A fix will be released in Linux 2.6.36-rc1.  An update
-    to libraw1394 will be required too.=C2=B9
-  - One particular DICE based device, Saffire Pro24, does not play back
-    audio on top of firewire-core.  This is currently under
-    investigation.  Alas this issue prevents me from confirming whether
-    the pending multiple-devices-related fixes really fix device
-    aggregation for FFADO, since one of the two FFADO supported devices
-    in my possession happens to be a Saffire Pro24.
-  - When I am done with some more Saffire Pro24 diagnosis, I am going
-    to swap out a PCILynx card in my test PC by an ALi card again, to
-    look further into a problem between the new firewire drivers and
-    some ALi based cards.  (Though at some point I encountered also
-    random problems of my ALi card with the old drivers too.  Perhaps
-    my test card is defective.)
-  - There is an out-of-the-mainline driver called liSight for the
-    microphone in the Apple iSight FireWire webcam.=C2=B2  This driver works
-    on top of the old ieee1394 core driver.  If I find the time, I will
-    attempt to port it onto firewire-core.
-  - One of the features of the old stack that was missing in the new
-    stack =E2=80=94 multichannel reception =E2=80=94 is going to be merged =
-in kernel
-    2.6.36-rc1.  A corresponding libraw1394 update still needs to be
-    written.  Hopefully I will get to that soon.
-  - Last time when I tested firewire-net I encountered a kernel crash,
-    see bugzilla.kernel.org.  eth1394 never became really reliable
-    either, but it has been long ago that it crashed outright.  Hence,
-    firewire-net still deserves some more care.  For now it remains
-    marked EXPERIMENTAL in the kernel configurator.
-
-=C2=B9http://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git;a=3Dshortlog;=
-h=3Drefs/heads/fixes
-=C2=B2https://ieee1394.wiki.kernel.org/index.php/Out-of-tree_Kernel_Drivers
---=20
+-- 
 Stefan Richter
--=3D=3D=3D=3D=3D-=3D=3D-=3D- =3D--- ---=3D-
+-=====-==-=- =--- ----=
 http://arcgraph.de/sr/
+
 
 
 
