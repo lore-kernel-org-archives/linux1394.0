@@ -4,8 +4,8 @@ In-Reply-To: <tkrat.d9c49fb8070e4884@s5r6.in-berlin.de>
 References: <tkrat.9a7c74143b0f179f@s5r6.in-berlin.de>
 	<tkrat.81f6b5b2d024dbfd@s5r6.in-berlin.de>
 	<tkrat.d9c49fb8070e4884@s5r6.in-berlin.de>
-Date: Mon, 2 Aug 2010 21:50:56 -0700
-Message-ID: <AANLkTi=gxat0gxVRd7_Psm8L7Dk99N_459C20jTV-0uh@mail.gmail.com>
+Date: Mon, 2 Aug 2010 21:19:32 -0700
+Message-ID: <AANLkTimUeToZ8-OgweXeizh_OGN5eofdyEofK+ckeKTU@mail.gmail.com>
 Subject: Re: [PATCH libraw1394] Update struct fw_cdev_allocate usage for cdev 
 	ABI v4 kernel header
 From: Dan Dennedy <dan@dennedy.org>
@@ -15,10 +15,22 @@ List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-More review.
+I started looking at this.
 
 On Fri, Jul 23, 2010 at 6:11 AM, Stefan Richter
 <stefanr@s5r6.in-berlin.de> wrote:
+> Just in case that there will be no objections to the corresponding
+> kernel patch, and somebody wants to try this stuff conveniently, I
+> pushed this out to kernel.org's libraw1394 mirror repo into its testing
+> branch.
+>
+> git clone or pull:
+> =A0 =A0git://git.kernel.org/pub/scm/libs/ieee1394/libraw1394.git testing
+>
+> gitweb:
+> =A0 =A0http://git.kernel.org/?p=3Dlibs/ieee1394/libraw1394.git;a=3Dshortl=
+og;h=3Drefs/heads/testing
+>
 > The "testing" branch is based on a "fixes" branch which in turn is based
 > on the "master" branch which is identical with Dan's canonical master
 > branch.
@@ -32,52 +44,23 @@ On Fri, Jul 23, 2010 at 6:11 AM, Stefan Richter
 >
 > Current content of libraw1394.git fixes:
 > ----------------------------------------
+> Peter Hurley (1):
+> =A0 =A0 =A0Fix for overlooked device HUP with 'firewire' stack
+
+ok
+
 > Stefan Richter (11):
-> =A0 =A0 =A0Add missing malloc failure checks.
+> =A0 =A0 =A0Fix double free in raw1394_destroy_handle.
 
-ok
+This is a problem. You seem to be confusing the raw1394_handle for its
+nested (mode) handle. In the first hunk, if we fail to get fw_handle,
+then we return NULL, but nothing has deallocated the raw1394 handle.
+Also, the placement into an else is arbitrary due to preceding
+successes already returning.
 
-> =A0 =A0 =A0Fix raw1394_iso_stop on the new firewire backend.
-
-ok
-
-> =A0 =A0 =A0Treat the kernel's iso context handle as opaque item.
-
-+	handle->iso.kernel_handle =3D create.handle;
-does this depend on a kernel revision to supply a valid handle?
-
-> =A0 =A0 =A0Always imply iso shutdown in fw_destroy_handle
-
-ok
-
-> =A0 =A0 =A0tools/testlibraw: Fix a harmless format string bug.
-
-ok
-
-> =A0 =A0 =A0tools/dumpiso: Add write() return code checks, fix harmless fo=
-rmat string bug.
-
-ok
-
-> =A0 =A0 =A0Do not use a random FW_CDEV_VERSION as our implemented ABI ver=
-sion
-
-ok
-
-> =A0 =A0 =A0Rename a few kernel ABI testing helpers.
-
-ok
-
-> =A0 =A0 =A0Fix FCP and ARM source node ID on new firewire backend.
-> =A0 =A0 =A0Filter incoming requests per card.
-
-Ugly situation before the patches, but I have not yet tested this, and
-I do not know when I will be able to (don't make custom kernels much
-these days). Same goes for 2 more recent commits:
-Update struct fw_cdev_allocate_usage for cdev v4 kernel header.
-Implement raw1394_(start)phy_packet_write() on new firewire backend
-
-to which I ask "new?" ;-)
+In the second hunk, raw1394_destroy_handle() now leaks the raw1394
+handle. The mode-specific handle does not even have access to the
+raw1394 handle in order to deallocate it.
 
 --=20
 +-DRD-+
