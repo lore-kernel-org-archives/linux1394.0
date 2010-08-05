@@ -1,29 +1,61 @@
-Message-ID: <4C5B31C7.4000109@s5r6.in-berlin.de>
-Date: Thu, 05 Aug 2010 23:48:55 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Date: Thu, 5 Aug 2010 22:20:09 +0200 (CEST)
+From: Julia Lawall <julia@diku.dk>
+Subject: [PATCH 11/42] drivers/ieee1394: Adjust confusing if indentation
+Message-ID: <Pine.LNX.4.64.1008052219530.31692@ask.diku.dk>
 MIME-Version: 1.0
-Subject: Re: [PATCH 11/42] drivers/ieee1394: Adjust confusing if indentation
-References: <Pine.LNX.4.64.1008052219530.31692@ask.diku.dk>
-In-Reply-To: <Pine.LNX.4.64.1008052219530.31692@ask.diku.dk>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; charset=US-ASCII
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Julia Lawall <julia@diku.dk>
-Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org, kernel-janitors@vger.kernel.org
 
-Julia Lawall wrote:
-> Indent the branch of an if.
+From: Julia Lawall <julia@diku.dk>
 
-Committed to linux1394-2.6.git.
+Indent the branch of an if.
 
-> The semantic match that finds this problem is as follows:
+The semantic match that finds this problem is as follows:
+(http://coccinelle.lip6.fr/)
 
-It did not find this line though:
-http://git.kernel.org/?p=linux/kernel/git/torvalds/linux-2.6.git;a=blob;f=Documentation/feature-removal-schedule.txt;h=be7030e4dd73697ed5b979f02b6841dac7bb69c0#l549
--- 
-Stefan Richter
--=====-==-=- =--- --=-=
-http://arcgraph.de/sr/
+// <smpl>
+@r disable braces4@
+position p1,p2;
+statement S1,S2;
+@@
+
+(
+if (...) { ... }
+|
+if (...) S1@p1 S2@p2
+)
+
+@script:python@
+p1 << r.p1;
+p2 << r.p2;
+@@
+
+if (p1[0].column == p2[0].column):
+  cocci.print_main("branch",p1)
+  cocci.print_secs("after",p2)
+// </smpl>
+
+Signed-off-by: Julia Lawall <julia@diku.dk>
+
+---
+ drivers/ieee1394/ohci1394.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/ieee1394/ohci1394.c b/drivers/ieee1394/ohci1394.c
+index d0dc1db..5081502 100644
+--- a/drivers/ieee1394/ohci1394.c
++++ b/drivers/ieee1394/ohci1394.c
+@@ -1106,7 +1106,7 @@ static int ohci_iso_recv_init(struct hpsb_iso *iso)
+ 		if (recv->block_irq_interval * 4 > iso->buf_packets)
+ 			recv->block_irq_interval = iso->buf_packets / 4;
+ 		if (recv->block_irq_interval < 1)
+-		recv->block_irq_interval = 1;
++			recv->block_irq_interval = 1;
+ 
+ 		/* choose a buffer stride */
+ 		/* must be a power of 2, and <= PAGE_SIZE */
 
 
 
