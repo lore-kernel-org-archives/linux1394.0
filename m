@@ -1,50 +1,35 @@
-Message-ID: <4C6909D8.2060904@ladisch.de>
-Date: Mon, 16 Aug 2010 11:50:16 +0200
-From: Clemens Ladisch <clemens@ladisch.de>
+Message-ID: <4C656BC2.9020708@s5r6.in-berlin.de>
+Date: Fri, 13 Aug 2010 17:58:58 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: [PATCH] firewire: ohci: fix logging of received PHY packets
-Content-Type: text/plain; charset=us-ascii
+Subject: Re: Split_Timeout, "unsolicited response", and RAID enclosures
+References: <4C655702.1090005@s5r6.in-berlin.de> <4C65658B.3010506@ladisch.de>
+In-Reply-To: <4C65658B.3010506@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Clemens Ladisch <clemens@ladisch.de>
 Cc: linux1394-devel@lists.sourceforge.net
 
-The packet formats used for sent and received PHY packets are different;
-ensure that the latter are also handled correctly.
+Clemens Ladisch wrote:
+> Stefan Richter wrote:
+>> [...]  I suspect it cannot hurt to treat RCODE_CANCELLED just like
+>> RCODE_COMPLETE in case of ORB_Pointer writes
+> 
+> To check whether the cancelled write actually succeeded, couldn't
+> firewire-sbp2 just read ORB_Pointer?  I.e., is the ORB address
+> guaranteed to be different from the last one?
 
-Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
----
- drivers/firewire/ohci.c |   12 ++++++++++--
- 1 file changed, 10 insertions(+), 2 deletions(-)
-
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -415,7 +415,7 @@ static void log_ar_at_event(char dir, in
- 		return;
- 	}
- 
--	if (header[0] == ~header[1]) {
-+	if (dir == 'T' && header[0] == ~header[1]) {
- 		fw_notify("A%c %s, %s, %08x\n",
- 		    dir, evts[evt], phys[header[0] >> 30 & 0x3], header[0]);
- 		return;
-@@ -435,7 +435,15 @@ static void log_ar_at_event(char dir, in
- 	}
- 
- 	switch (tcode) {
--	case 0xe: case 0xa:
-+	case 0xe:
-+		if (dir == 'R') {
-+			fw_notify("A%c %s, %s, %08x\n",
-+				  dir, evts[evt], phys[header[1] >> 30 & 0x3],
-+				  header[1]);
-+			break;
-+		}
-+		/* fall through */
-+	case 0xa:
- 		fw_notify("A%c %s, %s\n", dir, evts[evt], tcodes[tcode]);
- 		break;
- 	case 0x0: case 0x1: case 0x4: case 0x5: case 0x9:
+It probably is different, but does not have to.  Besides, a) this is
+atomic context we are speaking about here which makes state tracking a
+little bit less easy, b) a read request right after a canceled write
+transaction will certainly also be canceled, likely for the same reason
+for which the previous transaction was canceled --- whatever reason that
+was.
+-- 
+Stefan Richter
+-=====-==-=- =--- -==-=
+http://arcgraph.de/sr/
 
 
 
