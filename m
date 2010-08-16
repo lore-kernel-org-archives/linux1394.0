@@ -1,102 +1,83 @@
-Date: Mon, 16 Aug 2010 21:58:03 +0200 (CEST)
+Message-ID: <4C699630.9000608@s5r6.in-berlin.de>
+Date: Mon, 16 Aug 2010 21:49:04 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH 1/2] firewire: sbp2: fix memory leak in sbp2_cancel_orbs or at
-	send error
-Message-ID: <tkrat.330c42bb8ceb6a7a@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firewire: ohci: fix logging of received PHY packets
+References: <4C6909D8.2060904@ladisch.de>
+In-Reply-To: <4C6909D8.2060904@ladisch.de>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
-Cc: linux-kernel@vger.kernel.org
+To: Clemens Ladisch <clemens@ladisch.de>
+Cc: linux1394-devel@lists.sourceforge.net
 
-When an ORB was canceled (Command ORB i.e. SCSI request timed out, or
-Management ORB timed out), or there was a send error in the initial
-transaction, we missed to drop one of the ORB's references and thus
-leaked memory.
+Clemens Ladisch wrote:
+> The packet formats used for sent and received PHY packets are different;
+> ensure that the latter are also handled correctly.
 
-Background:
-In total, we hold 3 references to each Operation Request Block:
-  - 1 during sbp2_scsi_queuecommand() or sbp2_send_management_orb()
-    respectively,
-  - 1 for the duration of the write transaction to the ORB_Pointer or
-    Management_Agent register of the target,
-  - 1 for as long as the ORB stays within the lu->orb_list, until
-    the ORB is unlinked from the list and the orb->callback was
-    executed.
+Was PHY packet reception actually incorrectly handled?  It seems it...
 
-The latter one of these 3 references is finished
-  - normally by sbp2_status_write() when the target wrote status
-    for a pending ORB,
-  - or by sbp2_cancel_orbs() in case of an ORB time-out,
-  - or by complete_transaction() in case of a send error.
-Of them, the latter two lacked the kref_put.
+> Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+> ---
+>  drivers/firewire/ohci.c |   12 ++++++++++--
+>  1 file changed, 10 insertions(+), 2 deletions(-)
+> 
+> --- a/drivers/firewire/ohci.c
+> +++ b/drivers/firewire/ohci.c
+> @@ -415,7 +415,7 @@ static void log_ar_at_event(char dir, in
+>  		return;
+>  	}
+>  
+> -	if (header[0] == ~header[1]) {
+> +	if (dir == 'T' && header[0] == ~header[1]) {
+>  		fw_notify("A%c %s, %s, %08x\n",
+>  		    dir, evts[evt], phys[header[0] >> 30 & 0x3], header[0]);
+>  		return;
+> @@ -435,7 +435,15 @@ static void log_ar_at_event(char dir, in
+>  	}
+>  
+>  	switch (tcode) {
+> -	case 0xe: case 0xa:
+> +	case 0xe:
+> +		if (dir == 'R') {
+> +			fw_notify("A%c %s, %s, %08x\n",
+> +				  dir, evts[evt], phys[header[1] >> 30 & 0x3],
+> +				  header[1]);
+> +			break;
+> +		}
+> +		/* fall through */
+> +	case 0xa:
+>  		fw_notify("A%c %s, %s\n", dir, evts[evt], tcodes[tcode]);
+>  		break;
+>  	case 0x0: case 0x1: case 0x4: case 0x5: case 0x9:
 
-Add the missing kref_put()s.  Add comments to the gets and puts of
-references for transaction callbacks and ORB callbacks so that it is
-easier to see what is supposed to happen.
+...merely missed to log the subtype and payload, which is no great loss.
 
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
----
- drivers/firewire/sbp2.c |   12 +++++++-----
- 1 file changed, 7 insertions(+), 5 deletions(-)
+Before and after the patch the code (i.e. my code) gets it wrong on one
+account and is suboptimal on another:
 
-Index: b/drivers/firewire/sbp2.c
-===================================================================
---- a/drivers/firewire/sbp2.c
-+++ b/drivers/firewire/sbp2.c
-@@ -450,7 +450,7 @@ static void sbp2_status_write(struct fw_
- 
- 	if (&orb->link != &lu->orb_list) {
- 		orb->callback(orb, &status);
--		kref_put(&orb->kref, free_orb);
-+		kref_put(&orb->kref, free_orb); /* orb callback reference */
- 	} else {
- 		fw_error("status write for unknown orb\n");
- 	}
-@@ -480,12 +480,14 @@ static void complete_transaction(struct 
- 	if (orb->rcode != RCODE_COMPLETE) {
- 		list_del(&orb->link);
- 		spin_unlock_irqrestore(&card->lock, flags);
-+
- 		orb->callback(orb, NULL);
-+		kref_put(&orb->kref, free_orb); /* orb callback reference */
- 	} else {
- 		spin_unlock_irqrestore(&card->lock, flags);
- 	}
- 
--	kref_put(&orb->kref, free_orb);
-+	kref_put(&orb->kref, free_orb); /* transaction callback reference */
- }
- 
- static void sbp2_send_orb(struct sbp2_orb *orb, struct sbp2_logical_unit *lu,
-@@ -501,9 +503,8 @@ static void sbp2_send_orb(struct sbp2_or
- 	list_add_tail(&orb->link, &lu->orb_list);
- 	spin_unlock_irqrestore(&device->card->lock, flags);
- 
--	/* Take a ref for the orb list and for the transaction callback. */
--	kref_get(&orb->kref);
--	kref_get(&orb->kref);
-+	kref_get(&orb->kref); /* transaction callback reference */
-+	kref_get(&orb->kref); /* orb callback reference */
- 
- 	fw_send_request(device->card, &orb->t, TCODE_WRITE_BLOCK_REQUEST,
- 			node_id, generation, device->max_speed, offset,
-@@ -530,6 +531,7 @@ static int sbp2_cancel_orbs(struct sbp2_
- 
- 		orb->rcode = RCODE_CANCELLED;
- 		orb->callback(orb, NULL);
-+		kref_put(&orb->kref, free_orb); /* orb callback reference */
- 	}
- 
- 	return retval;
+  - quadlet0 == ~quadlet1 is not true for some PHY packets, namely
+    VersaPHY packets.
 
+  - While phys[0x0] = "phy config packet" and phys[0x1] = "link-on
+    packet" are true to IEEE 1394 table 16-3, they don't tell the
+    whole truth:  Extended PHY packets and Loop Test packets also have
+    ID 0.  Some VersaPHY packets have ID 1.
+
+We could change the phy packet transmit code path to use
+fw_packet.header_length = 12 with the link-internal TCODE << 4 in
+header[0] to address the former issue.
+
+Due to the latter issue, I suggest we drop the phys[] array.  More
+exhaustive PHY packet reception logging can be handled in userspace
+since we probably do not need such logs ad hoc from end users for
+trouble-shouting --- unlike e.g. selfID logging and normal AT/AR
+logging.  For reference, here is a PHY packet reception logger tool:
+http://thread.gmane.org/gmane.linux.kernel.firewire.devel/14303/focus=14309
 -- 
 Stefan Richter
 -=====-==-=- =--- =----
 http://arcgraph.de/sr/
-
 
 
 
