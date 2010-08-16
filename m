@@ -1,26 +1,46 @@
-Date: Tue, 17 Aug 2010 08:43:42 +0200 (CEST)
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: Re: [PATCH 2/2] firewire: sbp2: fix stall with "Unsolicited response"
-In-Reply-To: <tkrat.d1f4cde2efe6d756@s5r6.in-berlin.de>
-Message-ID: <tkrat.a489e626b7d56d40@s5r6.in-berlin.de>
-References: <tkrat.330c42bb8ceb6a7a@s5r6.in-berlin.de>
-	<tkrat.d1f4cde2efe6d756@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: lockdep false positive? -- firewire-core transaction timer vs.
+	scsi-core host lock
+From: Johannes Berg <johannes@sipsolutions.net>
+In-Reply-To: <1281994939.1926.2075.camel@laptop>
+References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>
+	<1281994939.1926.2075.camel@laptop>
+Date: Tue, 17 Aug 2010 00:27:13 +0200
+Message-ID: <1281997633.3683.50.camel@jlt3.sipsolutions.net>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: linux1394-devel@lists.sourceforge.net
+To: Peter Zijlstra <peterz@infradead.org>
+Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-> these "Unsolicited response"s from bad 963QSE firmwares seem to be
-> reproducible only on FireWire 800 buses, not in case of FireWire 400/
-> 1394a.
+On Mon, 2010-08-16 at 23:42 +0200, Peter Zijlstra wrote:
 
-Nevermind.  I saw it also on a FireWire 400 bus now.
--- 
-Stefan Richter
--=====-==-=- =--- =---=
-http://arcgraph.de/sr/
+> softirq:
+>   spin_lock(&t->split_timeout_timer);
+> 
+> IRQ:
+>   spin_lock(&(shost->host_lock)->rlock);
+>    spin_lock(&t->split_timeout_timer);
+
+Actually, I think it's worried that you could have
+
+
+CPU 0                         CPU 1
+ softirq:                      softirq:
+   spin_lock(timer)              spin_lock(rlock)
+ irq:
+   spin_lock(rlock)
+                                 spin_lock(timer) [still in softirq]
+
+because it has previously seen the nesting that I put on CPU 1, and now
+found that the timer "lock" is used with interrupts enabled.
+
+At least that's a scenario I could understand?
+
+I'm convinced it's a false positive though, question is how to shut it
+up :-)
+
+johannes
 
 
 
