@@ -1,48 +1,143 @@
-Subject: Re: lockdep false positive? -- firewire-core transaction timer vs.
-	scsi-core host lock
-From: Johannes Berg <johannes@sipsolutions.net>
-In-Reply-To: <1281994939.1926.2075.camel@laptop>
-References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>
-	<1281994939.1926.2075.camel@laptop>
-Date: Tue, 17 Aug 2010 00:09:10 +0200
-Message-ID: <1281996550.3683.43.camel@jlt3.sipsolutions.net>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: 7bit
+Date: Mon, 16 Aug 2010 23:45:54 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH 1/16] drivers/firewire: Use available error codes
+In-Reply-To: <Pine.LNX.4.64.1008161824210.19313@ask.diku.dk>
+Message-ID: <tkrat.def6ac6a673ffb1b@s5r6.in-berlin.de>
+References: <Pine.LNX.4.64.1008161824210.19313@ask.diku.dk>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Peter Zijlstra <peterz@infradead.org>
-Cc: Stefan Richter <stefanr@s5r6.in-berlin.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Julia Lawall <julia@diku.dk>
+Cc: linux1394-devel@lists.sourceforge.net, kernel-janitors@vger.kernel.org, linux-kernel@vger.kernel.org
 
-On Mon, 2010-08-16 at 23:42 +0200, Peter Zijlstra wrote:
+Subject: firewire: net: fix unicast reception RCODE in failure paths
 
-> Which means that it now worries the following can happen:
-> 
-> softirq:
->   spin_lock(&t->split_timeout_timer);
-> 
-> IRQ:
->   spin_lock(&(shost->host_lock)->rlock);
->    spin_lock(&t->split_timeout_timer);
-> 
-> Now, the thing is that split_timeout_timer is a fake lock used to
-> annotate timers, its use is to connect lock chains from within the timer
-> callback to del_timer_sync() callers, to detect deadlocks.
-> 
-> Now, I can't seem to remember why del_timer_sync() explicitly disables
-> IRQs but call_timer_fn() does not, Johill, happen to remember?
+The incoming request hander fwnet_receive_packet() expects subsequent
+datagram handling code to return non-zero on errors.  However, almost
+none of the failure paths did so.  Fix them all.
 
-Err, sorry, no. I do remember that we had long discussions and initially
-I had wanted to disable the context checking for these fake locks
-completely. I think it was just the minimal thing needed not to make it
-warn always. Also, we can't do the same thing in call_timer_fn() since
-we need to hold it across fn()? Wouldn't it complain if we held that
-lock then while enabling IRQs again? Not sure.
+(This error reporting is used to send and RCODE_CONFLICT_ERROR to the
+sender node in such failure cases.  Two modes of failure exist:  Out of
+memory, or firewire-net is unaware of any peer node to which a fragment
+or an ARP packet belongs.  However, it is unclear whether a sender can
+actually make use of such information.  A Linux peer apparently can't.
+Maybe it should all be simplified to void functions.)
 
-I don't fully understand the scenario above yet though. Why does it
-think we could ever take the fake lock in an IRQ to start with? That
-must not happen. Or is that just preemptive worrying?
+Reported-by: Julia Lawall <julia@diku.dk>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/firewire/net.c |   28 +++++++++++++++-------------
+ 1 file changed, 15 insertions(+), 13 deletions(-)
 
-johannes
+Index: b/drivers/firewire/net.c
+===================================================================
+--- a/drivers/firewire/net.c
++++ b/drivers/firewire/net.c
+@@ -579,7 +579,7 @@ static int fwnet_finish_incoming_packet(
+ 		if (!peer) {
+ 			fw_notify("No peer for ARP packet from %016llx\n",
+ 				  (unsigned long long)peer_guid);
+-			goto failed_proto;
++			goto no_peer;
+ 		}
+ 
+ 		/*
+@@ -656,7 +656,7 @@ static int fwnet_finish_incoming_packet(
+ 
+ 	return 0;
+ 
+- failed_proto:
++ no_peer:
+ 	net->stats.rx_errors++;
+ 	net->stats.rx_dropped++;
+ 
+@@ -664,7 +664,7 @@ static int fwnet_finish_incoming_packet(
+ 	if (netif_queue_stopped(net))
+ 		netif_wake_queue(net);
+ 
+-	return 0;
++	return -ENOENT;
+ }
+ 
+ static int fwnet_incoming_packet(struct fwnet_device *dev, __be32 *buf, int len,
+@@ -701,7 +701,7 @@ static int fwnet_incoming_packet(struct 
+ 			fw_error("out of memory\n");
+ 			net->stats.rx_dropped++;
+ 
+-			return -1;
++			return -ENOMEM;
+ 		}
+ 		skb_reserve(skb, (net->hard_header_len + 15) & ~15);
+ 		memcpy(skb_put(skb, len), buf, len);
+@@ -726,8 +726,10 @@ static int fwnet_incoming_packet(struct 
+ 	spin_lock_irqsave(&dev->lock, flags);
+ 
+ 	peer = fwnet_peer_find_by_node_id(dev, source_node_id, generation);
+-	if (!peer)
+-		goto bad_proto;
++	if (!peer) {
++		retval = -ENOENT;
++		goto fail;
++	}
+ 
+ 	pd = fwnet_pd_find(peer, datagram_label);
+ 	if (pd == NULL) {
+@@ -741,7 +743,7 @@ static int fwnet_incoming_packet(struct 
+ 				  dg_size, buf, fg_off, len);
+ 		if (pd == NULL) {
+ 			retval = -ENOMEM;
+-			goto bad_proto;
++			goto fail;
+ 		}
+ 		peer->pdg_size++;
+ 	} else {
+@@ -755,9 +757,9 @@ static int fwnet_incoming_packet(struct 
+ 			pd = fwnet_pd_new(net, peer, datagram_label,
+ 					  dg_size, buf, fg_off, len);
+ 			if (pd == NULL) {
+-				retval = -ENOMEM;
+ 				peer->pdg_size--;
+-				goto bad_proto;
++				retval = -ENOMEM;
++				goto fail;
+ 			}
+ 		} else {
+ 			if (!fwnet_pd_update(peer, pd, buf, fg_off, len)) {
+@@ -768,7 +770,8 @@ static int fwnet_incoming_packet(struct 
+ 				 */
+ 				fwnet_pd_delete(pd);
+ 				peer->pdg_size--;
+-				goto bad_proto;
++				retval = -ENOMEM;
++				goto fail;
+ 			}
+ 		}
+ 	} /* new datagram or add to existing one */
+@@ -794,14 +797,13 @@ static int fwnet_incoming_packet(struct 
+ 	spin_unlock_irqrestore(&dev->lock, flags);
+ 
+ 	return 0;
+-
+- bad_proto:
++ fail:
+ 	spin_unlock_irqrestore(&dev->lock, flags);
+ 
+ 	if (netif_queue_stopped(net))
+ 		netif_wake_queue(net);
+ 
+-	return 0;
++	return retval;
+ }
+ 
+ static void fwnet_receive_packet(struct fw_card *card, struct fw_request *r,
+
+
+-- 
+Stefan Richter
+-=====-==-=- =--- =----
+http://arcgraph.de/sr/
 
 
 
