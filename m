@@ -1,30 +1,26 @@
-Message-ID: <4C6AB76C.9060809@s5r6.in-berlin.de>
-Date: Tue, 17 Aug 2010 18:23:08 +0200
+Message-ID: <4C6AB741.9050804@s5r6.in-berlin.de>
+Date: Tue, 17 Aug 2010 18:22:25 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Subject: Re: lockdep false positive? -- firewire-core transaction timer vs.
 	scsi-core host lock
-References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>
-	<20100817143509.GC2838@zhy>
-In-Reply-To: <20100817143509.GC2838@zhy>
+References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>	
+	<1281994939.1926.2075.camel@laptop>
+	<1281997633.3683.50.camel@jlt3.sipsolutions.net>
+In-Reply-To: <1281997633.3683.50.camel@jlt3.sipsolutions.net>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Yong Zhang <yong.zhang0@gmail.com>
-Cc: Peter Zijlstra <peterz@infradead.org>, Johannes Berg <johannes@sipsolutions.net>, Thomas Gleixner <tglx@linutronix.de>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Johannes Berg <johannes@sipsolutions.net>
+Cc: Peter Zijlstra <peterz@infradead.org>, linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
-Yong Zhang wrote:
-> I suspect it's introduced by commit 5c40cbfefa828208c671e2f58789e4dd04f79563
-> which call del_timer_sync() in softirq.
-> 
-> comments on del_timer_sync() say "It must not be called from interrupt contexts."
+Johannes Berg wrote:
+> I'm convinced it's a false positive though, question is how to shut it
+> up :-)
 
-I hope the del_timer_sync kerneldoc comment is about hardIRQ context,
-*otherwise* commit 5c40cbfe is defective indeed.
-
-The firewire stack calls del_timer_sync in process or softIRQ context
-(firewire-ohci tasklets, block layer soft IRQ, networking soft IRQ...)
-but never from hardIRQ.
+Is there anyway to differentiate the lockdep naming of shost->host_lock
+(initialized in scsi_host_alloc) at runtime by means of the
+scsi_host_template instance given to scsi_host_alloc?
 -- 
 Stefan Richter
 -=====-==-=- =--- =---=
