@@ -1,25 +1,115 @@
+Message-ID: <4C6BA757.7050108@ladisch.de>
+Date: Wed, 18 Aug 2010 11:26:47 +0200
+From: Clemens Ladisch <clemens@ladisch.de>
+MIME-Version: 1.0
 Subject: Re: lockdep false positive? -- firewire-core transaction timer vs.
 	scsi-core host lock
-From: Peter Zijlstra <peterz@infradead.org>
-In-Reply-To: <4C6BA757.7050108@ladisch.de>
-References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>
-	<20100817143509.GC2838@zhy> <4C6AB76C.9060809@s5r6.in-berlin.de>
+References: <tkrat.1e48e021935dc8b7@s5r6.in-berlin.de>	
+	<20100817143509.GC2838@zhy> <4C6AB76C.9060809@s5r6.in-berlin.de>	
 	<4C6B8562.1070902@ladisch.de> <1282121942.1926.3552.camel@laptop>
-	<4C6BA757.7050108@ladisch.de>
-Date: Wed, 18 Aug 2010 11:43:04 +0200
-Message-ID: <1282124584.1926.3641.camel@laptop>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="UTF-8"
-Content-Transfer-Encoding: quoted-printable
+In-Reply-To: <1282121942.1926.3552.camel@laptop>
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
-Cc: linux-kernel@vger.kernel.org, Yong Zhang <yong.zhang0@gmail.com>, Stefan Richter <stefanr@s5r6.in-berlin.de>, Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net, Thomas Gleixner <tglx@linutronix.de>
+To: Peter Zijlstra <peterz@infradead.org>, Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: Yong Zhang <yong.zhang0@gmail.com>, Johannes Berg <johannes@sipsolutions.net>, linux1394-devel@lists.sourceforge.net, Thomas Gleixner <tglx@linutronix.de>, linux-kernel@vger.kernel.org
 
-On Wed, 2010-08-18 at 11:26 +0200, Clemens Ladisch wrote:
-> Anyway, my first patch was crap because the loop isn't actually
-> necessary.
+Peter Zijlstra wrote:
+> On Wed, 2010-08-18 at 09:01 +0200, Clemens Ladisch wrote:
+> > +retry:
+> >         spin_lock_irqsave(&card->lock, flags);
+> >         list_for_each_entry(t, &card->transaction_list, link) {
+> >                 if (t == transaction) {
+> > +                       if (!del_timer(&t->split_timeout_timer)) {
+> > +                               /* wait for the timer to cancel it */
+> > +                               spin_unlock_irqrestore(&card->lock, flags);
+> > +                               cpu_relax();
+> > +                               goto retry;
+> > +                       } 
+> 
+> Open-coding spin loops like that is really ugly, and could cause trouble
+> for -rt.
+> 
+> Also, I believe that if you want the very same semantics as before, you
+> need to use try_to_del_timer_sync(), not del_timer().
 
-Ok, without loop its all fine with me ;-)
+Like del_timer_sync(), it "must not be called from interrupt contexts."
+
+> Also, if del_timer_sync() is not allowed from any interrupt context
+> (including softirq) then doing the spin-loop like that doesn't actually
+> solve anything.
+
+Why?
+
+Anyway, my first patch was crap because the loop isn't actually
+necessary:
+
+--8<---------------------------------------------------------------->8--
+firewire: core: do not use del_timer_sync() in interrupt context
+
+Because we might be in interrupt context, replace del_timer_sync() with
+del_timer().  If the timer is already running, we know that it will
+clean up the transaction, so we do not need to do any further processing
+in the normal transaction handler.
+
+Many thanks to Yong Zhang for diagnosing this.
+
+Reported-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Signed-off-by: Clemens Ladisch <clemens@ladisch.de>
+---
+ drivers/firewire/core-transaction.c |    9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+--- a/drivers/firewire/core-transaction.c
++++ b/drivers/firewire/core-transaction.c
+@@ -81,6 +81,8 @@ static int close_transaction(struct fw_transaction *transaction,
+ 	spin_lock_irqsave(&card->lock, flags);
+ 	list_for_each_entry(t, &card->transaction_list, link) {
+ 		if (t == transaction) {
++			if (!del_timer(&t->split_timeout_timer))
++				goto timed_out;
+ 			list_del_init(&t->link);
+ 			card->tlabel_mask &= ~(1ULL << t->tlabel);
+ 			break;
+@@ -89,11 +91,11 @@ static int close_transaction(struct fw_transaction *transaction,
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
+ 	if (&t->link != &card->transaction_list) {
+-		del_timer_sync(&t->split_timeout_timer);
+ 		t->callback(card, rcode, NULL, 0, t->callback_data);
+ 		return 0;
+ 	}
+ 
++timed_out:
+ 	return -ENOENT;
+ }
+ 
+@@ -921,6 +923,8 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+ 	spin_lock_irqsave(&card->lock, flags);
+ 	list_for_each_entry(t, &card->transaction_list, link) {
+ 		if (t->node_id == source && t->tlabel == tlabel) {
++			if (!del_timer(&t->split_timeout_timer))
++				goto timed_out;
+ 			list_del_init(&t->link);
+ 			card->tlabel_mask &= ~(1ULL << t->tlabel);
+ 			break;
+@@ -929,6 +933,7 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+ 	spin_unlock_irqrestore(&card->lock, flags);
+ 
+ 	if (&t->link == &card->transaction_list) {
++timed_out:
+ 		fw_notify("Unsolicited response (source %x, tlabel %x)\n",
+ 			  source, tlabel);
+ 		return;
+@@ -963,8 +968,6 @@ void fw_core_handle_response(struct fw_card *card, struct fw_packet *p)
+ 		break;
+ 	}
+ 
+-	del_timer_sync(&t->split_timeout_timer);
+-
+ 	/*
+ 	 * The response handler may be executed while the request handler
+ 	 * is still pending.  Cancel the request handler.
 
 
 
