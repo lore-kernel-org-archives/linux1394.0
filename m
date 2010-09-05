@@ -1,41 +1,95 @@
-From: Heikki Lindholm <holin@iki.fi>
-Subject: [PATCH] firewire: ohci: activate cycle timer register quirk on Ricoh
-	chips
-Date: Mon,  6 Sep 2010 22:30:45 +0300
-Message-Id: <1283801445-13406-1-git-send-email-holin@iki.fi>
-Content-Type: text/plain; charset="utf-8"
+Date: Sun, 5 Sep 2010 11:04:16 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH libraw1394 update] Be more careful when copying response
+	payloads on firewire-core
+In-Reply-To: <tkrat.6fdbe4a72b73916a@s5r6.in-berlin.de>
+Message-ID: <tkrat.4bca63397937e6a8@s5r6.in-berlin.de>
+References: <tkrat.6fdbe4a72b73916a@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
-Cc: Heikki Lindholm <holin@iki.fi>
 
-The Ricoh FireWire controllers appear to have the non-atomic cycle
-timer register access bug, so, activate the driver workaround by
-default.
+When faced with bogus config ROM read responses from an audio device
+that did not support block requests as advertized, libffado's csr1212
+code was able to recover when running on top of raw1394 but corrupted
+its config ROM cache when running on top of firewire-core.
+http://subversion.ffado.org/ticket/299
 
-The behaviour was observed on:
-Ricoh Co Ltd R5C552 IEEE 1394 Controller [1180:0552] and
-Ricoh Co Ltd R5C832 IEEE 1394 Controller [1180:0832] (rev 04).
+While the actual cause was a combination of firmware bug of the device
+and flaw in csr1212.c of libffado, the much less graceful behavior when
+running on firewire-core was obviously due to libraw1394's
+firewire-core backend.  Hence,
+  - do not write into the client's buffer if rcode != RCODE_COMPLETE,
+  - do not copy more data than the actual response contained.
 
-Signed-off-by: Heikki Lindholm <holin@iki.fi>
+The latter safeguard is not overly effective though.  The libraw1394 API
+has no means to inform a client about the error case that a responder
+node sent less bytes than were requested.  (The case that the responder
+sent more bytes than requested is covered up by the kernel already.)
+Should we synthesize an I/O failure?  Does not sound ideal either.
+However, such a size mismatch should never happen; the important part of
+this change is the RCODE_COMPLETE check.
+
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
 ---
- drivers/firewire/ohci.c |    1 +
- 1 files changed, 1 insertions(+), 0 deletions(-)
 
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index be29b0b..1b05896 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -263,6 +263,7 @@ static const struct {
- 	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
- 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
-+	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
+Update:  removed now superfluous struct member, edited changelog
+
+ src/fw.c |   10 +++++-----
+ src/fw.h |    1 -
+ 2 files changed, 5 insertions(+), 6 deletions(-)
+
+diff --git a/src/fw.c b/src/fw.c
+index 54f0a2b..2d3b710 100644
+--- a/src/fw.c
++++ b/src/fw.c
+@@ -304,8 +304,9 @@ handle_device_event(raw1394handle_t handle,
+ 	case FW_CDEV_EVENT_RESPONSE:
+ 		rc = u64_to_ptr(u->response.closure);
+ 
+-		if (rc->data != NULL)
+-			memcpy(rc->data, u->response.data, rc->length);
++		/* Kernel ensures that u->response.length does not overflow. */
++		if (rc->data != NULL && u->response.rcode == RCODE_COMPLETE)
++			memcpy(rc->data, u->response.data, u->response.length);
+ 
+ 		errcode = fw_to_raw1394_errcode(u->response.rcode);
+ 		tag = rc->tag;
+@@ -1059,9 +1060,8 @@ node_id_ok:
+ 		return -1;
+ 	}
+ 
+-	closure->data   = out;
+-	closure->length = out_length;
+-	closure->tag    = tag;
++	closure->data = out;
++	closure->tag  = tag;
+ 
+ 	request = (struct fw_cdev_send_request *) handle->buffer;
+ 	request->tcode      = tcode;
+diff --git a/src/fw.h b/src/fw.h
+index bc374d5..b17d857 100644
+--- a/src/fw.h
++++ b/src/fw.h
+@@ -69,7 +69,6 @@ struct device {
+ 
+ struct request_closure {
+ 	void *data;
+-	size_t length;
+ 	unsigned long tag;
  };
  
 -- 
 1.7.1
+
+
+-- 
+Stefan Richter
+-=====-==-=- =--= --=-=
+http://arcgraph.de/sr/
 
 
 
