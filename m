@@ -1,61 +1,42 @@
-Message-ID: <4C860A3D.3010701@s5r6.in-berlin.de>
-Date: Tue, 07 Sep 2010 11:47:41 +0200
-From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-MIME-Version: 1.0
-Subject: Re: [PATCH libraw1394 update] Be more careful when copying response
-	payloads on firewire-core
-References: <tkrat.6fdbe4a72b73916a@s5r6.in-berlin.de>
-	<tkrat.4bca63397937e6a8@s5r6.in-berlin.de>
-In-Reply-To: <tkrat.4bca63397937e6a8@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+From: Heikki Lindholm <holin@iki.fi>
+Subject: [PATCH] firewire: ohci: activate cycle timer register quirk on Ricoh
+	chips
+Date: Mon,  6 Sep 2010 22:30:45 +0300
+Message-Id: <1283801445-13406-1-git-send-email-holin@iki.fi>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: linux1394-devel@lists.sourceforge.net
+Cc: Heikki Lindholm <holin@iki.fi>
 
-Stefan Richter wrote:
-> Update:  removed now superfluous struct member, edited changelog
-> 
->  src/fw.c |   10 +++++-----
->  src/fw.h |    1 -
->  2 files changed, 5 insertions(+), 6 deletions(-)
-> 
-> diff --git a/src/fw.c b/src/fw.c
-> index 54f0a2b..2d3b710 100644
-> --- a/src/fw.c
-> +++ b/src/fw.c
+The Ricoh FireWire controllers appear to have the non-atomic cycle
+timer register access bug, so, activate the driver workaround by
+default.
 
-I missed the following required hunk:
+The behaviour was observed on:
+Ricoh Co Ltd R5C552 IEEE 1394 Controller [1180:0552] and
+Ricoh Co Ltd R5C832 IEEE 1394 Controller [1180:0832] (rev 04).
 
-@@ -1239,9 +1239,8 @@ fw_start_phy_packet_write(fw_handle_t handle, quadlet_t
-data, unsigned long tag)
-                return -1;
-        }
+Signed-off-by: Heikki Lindholm <holin@iki.fi>
+---
+ drivers/firewire/ohci.c |    1 +
+ 1 files changed, 1 insertions(+), 0 deletions(-)
 
--       closure->data   = NULL;
--       closure->length = 0;
--       closure->tag    = tag;
-+       closure->data = NULL;
-+       closure->tag  = tag;
-
-        send_phy_packet.closure    = ptr_to_u64(closure);
-        send_phy_packet.data[0]    =  be32_to_cpu(data);
-[...]
-> --- a/src/fw.h
-> +++ b/src/fw.h
-> @@ -69,7 +69,6 @@ struct device {
->  
->  struct request_closure {
->  	void *data;
-> -	size_t length;
->  	unsigned long tag;
->  };
->  
-
-Fixed version of the patch will follow in a git pull request.
+diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
+index be29b0b..1b05896 100644
+--- a/drivers/firewire/ohci.c
++++ b/drivers/firewire/ohci.c
+@@ -263,6 +263,7 @@ static const struct {
+ 	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
+ 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
++	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
+ 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
+ };
+ 
 -- 
-Stefan Richter
--=====-==-=- =--= --===
-http://arcgraph.de/sr/
+1.7.1
+
 
 
 
