@@ -1,65 +1,28 @@
-Message-ID: <4C87EEB6.9090403@s5r6.in-berlin.de>
-Date: Wed, 08 Sep 2010 22:14:46 +0200
+Message-ID: <4C87E5A2.2080808@s5r6.in-berlin.de>
+Date: Wed, 08 Sep 2010 21:36:02 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: OHCI DMA 'page' sizes?
-References: <4C7F8D57.4070305@ladisch.de>
-In-Reply-To: <4C7F8D57.4070305@ladisch.de>
+Subject: Re: [PATCH] firewire: ohci: activate cycle timer register quirk on
+	Ricoh	chips
+References: <1283801445-13406-1-git-send-email-holin@iki.fi>
+In-Reply-To: <1283801445-13406-1-git-send-email-holin@iki.fi>
 Content-Type: text/plain; charset=ISO-8859-1
 Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Clemens Ladisch <clemens@ladisch.de>
+To: Heikki Lindholm <holin@iki.fi>
 Cc: linux1394-devel@lists.sourceforge.net
 
-Clemens Ladisch wrote:
-> the To_Do Wiki page says that in some OHCI chips, the DMA units' page
-> size appears to be restricted to 4096 bytes.
+Heikki Lindholm wrote:
+> The Ricoh FireWire controllers appear to have the non-atomic cycle
+> timer register access bug, so, activate the driver workaround by
+> default.
 > 
-> The PCI Express 1.1 specification says:
-> | Requests must not specify an Address/Length combination which causes
-> | a Memory Space access to cross a 4-KB boundary.
+> The behaviour was observed on:
+> Ricoh Co Ltd R5C552 IEEE 1394 Controller [1180:0552] and
+> Ricoh Co Ltd R5C832 IEEE 1394 Controller [1180:0832] (rev 04).
 
-Ah, OK.
-
-> OHCI does not use paging, so could it be possible that these chips do
-> not align PCI Express requests correctly?
-> 
-> I have not been able to find a similar restriction in the PCI spec.
-> 
-> Which chips have this problem?
-
-"The problem" is actually not as clearcut as the to-do item makes one believe.
-(I wrote it up, perhaps in a weak moment.)
-
-First, there is https://bugzilla.kernel.org/show_bug.cgi?id=12725 "login into
-firewire disk fails with 64K PAGE_SIZE kernel on ppc64".  According to a web
-search, the PowerMac G5 (1st generation, PCI/PCI-X based), has a
-0001:03:0e.0 FireWire (IEEE 1394): Apple Computer Inc. K2 FireWire
-
-The other issue was back when we optimistically used dual-buffer IR DMA. A
-libdc1394 user had trouble with an Agere FW643 whenever two or more streams
-were received simultaneously (was it break-up of the streams, or image
-corruption?) that vanished when we applied the universal IR trouble-shooter of
-forcing packet-per-buffer IR DMA.  During that issue there was a little bit of
-e-mail exchange with someone at LSI, via Jarod or Jay, I don't fully remember.
-In that exchange, it was mentioned that I should make sure not to let buffers
-cross 4k boundaries.  I would have to dig through the mail archive, but I
-think I missed to clarify whether that's data buffers or descriptor buffers.
-
-(The to-do item in the wiki is only indirectly related to that dual-buffer
-multi-context video reception issue; I'm quite sure the reporter did not have
-a system with PAGE_SIZE > 4k.)
-
-Anyway, it is probably reasonable to prevent at least descriptors to cross 4k
-boundaries.  In light of the PCIe 1.1 restriction, a PCIe OHCI might be faced
-with difficulties if it cannot read e.g. 16 bytes of a DMA program in one go.
-
-Hmm, on the other hand, since firewire-ohci allocates all descriptors with
-16-byte-alignment (as required anyway), at least 16-byte blocks will never
-cross 4k even if PAGE_SIZE > 4k.
-
-Maybe that to-do item should be pulled; there is still that bugzilla entry as
-a reminder.
+Thanks for the patch, and also thanks to your friend who tested the other
+controller.  Committed to linux1394-2.6.git.
 -- 
 Stefan Richter
 -=====-==-=- =--= -=---
