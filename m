@@ -1,111 +1,124 @@
-Date: Fri, 17 Sep 2010 14:47:27 +0200 (CEST)
+Message-ID: <4C90B4FB.2050401@s5r6.in-berlin.de>
+Date: Wed, 15 Sep 2010 13:58:51 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [git pull] FireWire fixes
-Message-ID: <tkrat.b186ea3830d71c45@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: [PATCH] firedtv driver: support for PSK8 for S2 devices. To watch
+	HD.
+References: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
+In-Reply-To: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linus Torvalds <torvalds@linux-foundation.org>, Andrew Morton <akpm@linux-foundation.org>
-Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
+To: Tommy Jonsson <quazzie2@gmail.com>
+Cc: linux1394-devel@lists.sourceforge.net, Mauro Carvalho Chehab <mchehab@infradead.org>, linux-media@vger.kernel.org
 
-Linus, please pull from the for-linus branch at
+Tommy Jonsson wrote:
+> --- a/linux/drivers/media/dvb/firewire/firedtv-avc.c	Fri Sep 03
+> 00:28:05 2010 -0300
+> +++ b/linux/drivers/media/dvb/firewire/firedtv-avc.c	Sun Sep 12
+> 06:52:02 2010 +0200
+[...]
+> @@ -368,10 +369,30 @@
+>  		c->operand[12] = 0;
+> 
+>  	if (fdtv->type == FIREDTV_DVB_S2) {
+> -		c->operand[13] = 0x1;
+> -		c->operand[14] = 0xff;
+> -		c->operand[15] = 0xff;
+> -
+> + 		if (fe->dtv_property_cache.delivery_system == SYS_DVBS2) {
+> +			switch (fe->dtv_property_cache.modulation) {
+> +			case QAM_16:		c->operand[13] = 0x1; break;
+> +			case QPSK:		c->operand[13] = 0x2; break;
+> +			case PSK_8:		c->operand[13] = 0x3; break;
+> +			default:		c->operand[13] = 0x2; break;
+> +			}
+> + 			switch (fe->dtv_property_cache.rolloff) {
+> +			case ROLLOFF_AUTO:	c->operand[14] = 0x2; break;
+> +			case ROLLOFF_35:	c->operand[14] = 0x2; break;
+> +			case ROLLOFF_20:	c->operand[14] = 0x0; break;
+> +			case ROLLOFF_25:	c->operand[14] = 0x1; break;
+> +			/* case ROLLOFF_NONE:	c->operand[14] = 0xff; break; */
+> +			}
+> +			switch (fe->dtv_property_cache.pilot) {
+> +			case PILOT_AUTO:	c->operand[15] = 0x0; break;
+> +			case PILOT_OFF:		c->operand[15] = 0x0; break;
+> +			case PILOT_ON:		c->operand[15] = 0x1; break;
+> +			}
+> +		} else {
+> +			c->operand[13] = 0x1;  /* auto modulation */
+> +			c->operand[14] = 0xff; /* disable rolloff */
+> +			c->operand[15] = 0xff; /* disable pilot */
+> +		}
+>  		return 16;
 
-    git://git.kernel.org/pub/scm/linux/kernel/git/ieee1394/linux1394-2.6.git for-linus
+Is it correct that there is no default: case for operand[14] and [15]?
 
-to receive a hardware quirk entry and a small makefile correction.
-Thanks.
+>  	} else {
+>  		return 13;
+> @@ -548,7 +569,7 @@
+>  	return 17 + add_pid_filter(fdtv, &c->operand[17]);
+>  }
+> 
+> -int avc_tuner_dsd(struct firedtv *fdtv,
+> +int avc_tuner_dsd(struct dvb_frontend *fe, struct firedtv *fdtv,
+>  		  struct dvb_frontend_parameters *params)
+>  {
+>  	struct avc_command_frame *c = (void *)fdtv->avc_data;
 
-Heikki Lindholm (1):
-      firewire: ohci: activate cycle timer register quirk on Ricoh chips
+The frontend can be accessed via fdtv->fe also.  (I can change this together
+with the whitespace things if you agree.)
 
-Stefan Richter (1):
-      firewire: nosy: fix build when CONFIG_FIREWIRE=N
+> @@ -561,7 +582,7 @@
+> 
+>  	switch (fdtv->type) {
+>  	case FIREDTV_DVB_S:
+> -	case FIREDTV_DVB_S2: pos = avc_tuner_tuneqpsk(fdtv, params); break;
+> +	case FIREDTV_DVB_S2: pos = avc_tuner_tuneqpsk(fe, fdtv, params); break;
+>  	case FIREDTV_DVB_C: pos = avc_tuner_dsd_dvb_c(fdtv, params); break;
+>  	case FIREDTV_DVB_T: pos = avc_tuner_dsd_dvb_t(fdtv, params); break;
+>  	default:
+> diff -r 6e0befab696a linux/drivers/media/dvb/firewire/firedtv-fe.c
+> --- a/linux/drivers/media/dvb/firewire/firedtv-fe.c	Fri Sep 03
+> 00:28:05 2010 -0300
+> +++ b/linux/drivers/media/dvb/firewire/firedtv-fe.c	Sun Sep 12
+> 06:52:02 2010 +0200
+[...]
+> @@ -155,6 +156,17 @@
+>  	return -EOPNOTSUPP;
+>  }
+> 
+> +static int fdtv_get_property(struct dvb_frontend *fe,
+> +                             struct dtv_property *tvp)
+> +{
+> +	return 0;
+> +}
+> +static int fdtv_set_property(struct dvb_frontend *fe,
+> +                             struct dtv_property *tvp)
+> +{
+> +	return 0;
+> +}
+> +
+>  void fdtv_frontend_init(struct firedtv *fdtv)
+>  {
+>  	struct dvb_frontend_ops *ops = &fdtv->fe.ops;
+> @@ -166,6 +178,9 @@
+>  	ops->set_frontend		= fdtv_set_frontend;
+>  	ops->get_frontend		= fdtv_get_frontend;
+> 
+> +	ops->get_property		= fdtv_get_property;
+> +	ops->set_property		= fdtv_set_property;
+> +
+>  	ops->read_status		= fdtv_read_status;
+>  	ops->read_ber			= fdtv_read_ber;
+>  	ops->read_signal_strength	= fdtv_read_signal_strength;
+[...]
 
- drivers/Makefile        |    2 +-
- drivers/firewire/ohci.c |    1 +
- 2 files changed, 2 insertions(+), 1 deletions(-)
-
-
-Full log and diff:
-
-commit 8702d33aa6e6d753ef99163afe48aba1323374ef
-Author: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Date:   Wed Sep 15 13:02:44 2010 +0200
-
-    firewire: nosy: fix build when CONFIG_FIREWIRE=N
-    
-    drivers/firewire/nosy* is a stand-alone driver that does not depend on
-    CONFIG_FIREWIRE.  Hence let make descend into drivers/firewire/ also
-    if that option is off.
-    
-    The stand-alone driver drivers/ieee1394/init_ohci1394_dma*  will soon be
-    moved into drivers/firewire/ too and will require the same makefile fix.
-    
-    Side effect:
-    As mentioned in https://bugzilla.novell.com/show_bug.cgi?id=586172#c24
-    this influences the order in which either firewire-ohci or ohci1394 is
-    going to be bound to an OHCI-1394 controller in case of a modular build
-    of both drivers if no modprobe blacklist entries are configured.
-    However, a user of such a setup cannot expect deterministic behavior
-    anyway.  The Kconfig help and the migration guide at
-    ieee1394.wiki.kernel.org recommend blacklist entries when a dual
-    IEEE 1394 stack build is being used.  (The coexistence period of the two
-    stacks is planned to end soon.)
-    
-    Cc: Michal Marek <mmarek@suse.cz>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/Makefile b/drivers/Makefile
-index 91874e0..0bbb456 100644
---- a/drivers/Makefile
-+++ b/drivers/Makefile
-@@ -50,7 +50,7 @@ obj-$(CONFIG_SPI)		+= spi/
- obj-y				+= net/
- obj-$(CONFIG_ATM)		+= atm/
- obj-$(CONFIG_FUSION)		+= message/
--obj-$(CONFIG_FIREWIRE)		+= firewire/
-+obj-y				+= firewire/
- obj-y				+= ieee1394/
- obj-$(CONFIG_UIO)		+= uio/
- obj-y				+= cdrom/
-
-commit 970f4be85ae6ecf97b711a3a2a1d5cecd3ea0534
-Author: Heikki Lindholm <holin@iki.fi>
-Date:   Mon Sep 6 22:30:45 2010 +0300
-
-    firewire: ohci: activate cycle timer register quirk on Ricoh chips
-    
-    The Ricoh FireWire controllers appear to have the non-atomic cycle
-    timer register access bug, so, activate the driver workaround by
-    default.
-    
-    The behaviour was observed on:
-    Ricoh Co Ltd R5C552 IEEE 1394 Controller [1180:0552] and
-    Ricoh Co Ltd R5C832 IEEE 1394 Controller [1180:0832] (rev 04).
-    
-    Signed-off-by: Heikki Lindholm <holin@iki.fi>
-    Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
-
-diff --git a/drivers/firewire/ohci.c b/drivers/firewire/ohci.c
-index be29b0b..1b05896 100644
---- a/drivers/firewire/ohci.c
-+++ b/drivers/firewire/ohci.c
-@@ -263,6 +263,7 @@ static const struct {
- 	{PCI_VENDOR_ID_JMICRON,	PCI_DEVICE_ID_JMICRON_JMB38X_FW, QUIRK_NO_MSI},
- 	{PCI_VENDOR_ID_NEC,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_VIA,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
-+	{PCI_VENDOR_ID_RICOH,	PCI_ANY_ID,	QUIRK_CYCLE_TIMER},
- 	{PCI_VENDOR_ID_APPLE,	PCI_DEVICE_ID_APPLE_UNI_N_FW, QUIRK_BE_HEADERS},
- };
- 
-
+(Hmm, note to self:  Can't DVB core provide empty default methods?)
 -- 
 Stefan Richter
--=====-==-=- =--= =---=
+-=====-==-=- =--= -====
 http://arcgraph.de/sr/
-
 
 
 
