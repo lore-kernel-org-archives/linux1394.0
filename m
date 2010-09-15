@@ -1,39 +1,58 @@
-Message-ID: <4C90B29A.2040602@s5r6.in-berlin.de>
-Date: Wed, 15 Sep 2010 13:48:42 +0200
+Date: Wed, 15 Sep 2010 13:02:44 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: [PATCH] firewire: fix nosy build when CONFIG_FIREWIRE=N
+Message-ID: <tkrat.3170e56bd8aeb280@s5r6.in-berlin.de>
 MIME-Version: 1.0
-Subject: Re: [PATCH] firedtv driver: support for PSK8 for S2 devices. To watch
-	HD.
-References: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
-In-Reply-To: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
-Content-Type: text/plain; charset=ISO-8859-1
-Content-Transfer-Encoding: 7bit
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Tommy Jonsson <quazzie2@gmail.com>
-Cc: linux1394-devel@lists.sourceforge.net, Mauro Carvalho Chehab <mchehab@infradead.org>, linux-media@vger.kernel.org
+To: linux1394-devel@lists.sourceforge.net
+Cc: Michal Marek <mmarek@suse.cz>, linux-kernel@vger.kernel.org
 
-Tommy Jonsson wrote at linux-media:
-> This is the first i have ever developed for linux, cant really wrap my
-> head around how to submit this..
-> Hope im sending this correctly, diff made with 'hg diff' from latest
-> "hg clone http://linuxtv.org/hg/v4l-dvb"
-> 
-> It adds support for tuning with PSK8 modulation, pilot and rolloff
-> with the S2 versions of firedtv.
-> 
-> Signed-off-by: Tommy Jonsson <quazzie2@gmail.com>
-[...]
+drivers/firewire/nosy* is a stand-alone driver that does not depend on
+CONFIG_FIREWIRE.  Hence let make descend into drivers/firewire/ also
+if that option is off.
 
-Excellent!  This has been on the wishlist of FireDTV/FloppyDTV-S2 owners for
-quite some time.
+The stand-alone driver drivers/ieee1394/init_ohci1394_dma*  will soon be
+moved into drivers/firewire/ too and will require the same makefile fix.
 
-The patch was a little bit mangled by the mail user agent, and there appear to
-be some whitespace issues in it.  I will have a closer look at it later today
-and repost the patch so that Mauro can apply it without manual intervention.
+Side effect:
+As mentioned in https://bugzilla.novell.com/show_bug.cgi?id=586172#c24
+this influences the order in which either firewire-ohci or ohci1394 are
+going to be bound to an OHCI-1394 controller in case of a modular build
+of both drivers if no modprobe blacklist entries are configured.
+However, a user of such a setup cannot expect deterministic behavior
+anyway.  The Kconfig help and the migration guide at
+ieee1394.wiki.kernel.org recommend blacklist entries when a dual
+IEEE 1394 stack build is being used.  (The coexistence period of the two
+stacks is planned to end soon.)
+
+Cc: Michal Marek <mmarek@suse.cz>
+Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de>
+---
+ drivers/Makefile |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+Index: b/drivers/Makefile
+===================================================================
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -50,7 +50,7 @@ obj-$(CONFIG_SPI)		+= spi/
+ obj-y				+= net/
+ obj-$(CONFIG_ATM)		+= atm/
+ obj-$(CONFIG_FUSION)		+= message/
+-obj-$(CONFIG_FIREWIRE)		+= firewire/
++obj-y				+= firewire/
+ obj-y				+= ieee1394/
+ obj-$(CONFIG_UIO)		+= uio/
+ obj-y				+= cdrom/
+
 -- 
 Stefan Richter
 -=====-==-=- =--= -====
 http://arcgraph.de/sr/
+
 
 
 
