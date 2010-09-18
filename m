@@ -1,30 +1,57 @@
-Message-ID: <20100918000024.4334.qmail@stuge.se>
-Date: Sat, 18 Sep 2010 02:00:23 +0200
-From: Peter Stuge <peter@stuge.se>
 Subject: Re: [git pull] FireWire fixes
+From: Maxim Levitsky <maximlevitsky@gmail.com>
+In-Reply-To: <4C93FCC7.9040406@s5r6.in-berlin.de>
 References: <tkrat.b186ea3830d71c45@s5r6.in-berlin.de>
 	<1284764773.2804.7.camel@maxim-laptop>
 	<4C93FCC7.9040406@s5r6.in-berlin.de>
-MIME-Version: 1.0
-In-Reply-To: <4C93FCC7.9040406@s5r6.in-berlin.de>
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Date: Sat, 18 Sep 2010 02:00:09 +0200
+Message-ID: <1284768009.2741.3.camel@maxim-laptop>
+Mime-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
 To: Stefan Richter <stefanr@s5r6.in-berlin.de>
 Cc: Andrew Morton <akpm@linux-foundation.org>, linux1394-devel@lists.sourceforge.net, Linus Torvalds <torvalds@linux-foundation.org>, linux-kernel@vger.kernel.org
 
-Stefan Richter wrote:
+On Sat, 2010-09-18 at 01:41 +0200, Stefan Richter wrote: 
+> Maxim Levitsky wrote:
+> > Running new stack on the laptop + old stack on the desktop gave me about
+> > 18-30 Mbit/s speeds varying all the time.
+> > Running both with the new stack results in corrupted packets and sftp
+> > exits immediately.
+> 
+> firewire-net, the IP over 1394 driver, is still marked as experimental not
+> because somebody forgot to remove that mark but because we mean it.  But so is
+> its older counterpart, eth1394.  Both eth1394 and firewire-net are chronically
+>  underused and undermaintained.
+I sure do understand it!
+I just did another round of testing and report the results.
+
+Do you have an idea what could cause such low speeds?
+
+
+> 
+> > The problems I so hoped to be fixed in new stack still persist:
+> > 
 > > Cable disconection/reconnection still results in the link loss till
 > > ifconfig down/up.
+> > 
+> > Suspend/resume also results in the link loss.
 > 
-> Surely a higher-level problem somewhere in firewire-net.
+> Sounds like something that shouldn't be too hard to fix by anybody who can
+> spare the time.  Surely a higher-level problem somewhere in firewire-net.
+> 
+> > Driver still has panics on some occasions.
+> 
+> At the moment I suspect that this OTOH might not be a firewire-net problem but
+> possibly a race in firewire-ohci which is only triggered by workload as
+> firewire-net imposes it (heavy AT context usage).
+Thanks for information!
 
-How to deal with cable glitch? The cable might as well never be
-attached again. A timeout? How long? There's a timeout also in SBP-2 IIRC?
+Best regards,
+Maxim Levitsky
 
 
-//Peter
 
 
 
