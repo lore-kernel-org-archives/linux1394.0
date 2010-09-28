@@ -1,48 +1,61 @@
-Date: Wed, 29 Sep 2010 09:35:12 +1000
-From: Vincent McIntyre <vincent.mcintyre@csiro.au>
-Subject: Re: new quirks for [1106:3044]
-Message-ID: <20100928233512.GB1097@mayhem.atnf.CSIRO.AU>
-References: <Pine.SOL.4.33.1009282300320.6391-100000@venice.tip.CSIRO.AU>
-	<4CA250EC.7090403@s5r6.in-berlin.de>
+Message-ID: <4CA250EC.7090403@s5r6.in-berlin.de>
+Date: Tue, 28 Sep 2010 22:32:44 +0200
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
 MIME-Version: 1.0
-In-Reply-To: <4CA250EC.7090403@s5r6.in-berlin.de>
-Content-Language: en-US
-Content-Type: text/plain; charset=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: inline
+Subject: Re: new quirks for [1106:3044]
+References: <Pine.SOL.4.33.1009282300320.6391-100000@venice.tip.CSIRO.AU>
+In-Reply-To: <Pine.SOL.4.33.1009282300320.6391-100000@venice.tip.CSIRO.AU>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
+To: vmcintyr@atnf.csiro.au
+Cc: linux1394-devel@lists.sourceforge.net
 
-On Wed, Sep 29, 2010 at 06:32:44AM +1000, Stefan Richter wrote:
-> vmcintyr@atnf.csiro.au wrote:
-> > Hi,
-> > I'm sending this as instructed by
-> > http://user.in-berlin.de/~s5r6/linux1394/utils/test_cycle_time_v20100125.c
+vmcintyr@atnf.csiro.au wrote:
+> Hi,
+> I'm sending this as instructed by
+> http://user.in-berlin.de/~s5r6/linux1394/utils/test_cycle_time_v20100125.c
+
+The comment there says "The firewire-ohci driver contains a workaround for
+unreliable isochronous cycle timer hardware...", but it glosses over the minor
+fact that only somewhat recent versions of the driver have it (2.6.34 and later).
+
+> # lspci -knn -s 04:00.0
+> 04:00.0 FireWire (IEEE 1394) [0c00]: VIA Technologies, Inc. VT6306/7/8 [Fire II(M)] IEEE 1394 OHCI Controller [1106:3044] (rev 46)
+>         Kernel driver in use: firewire_ohci
+>         Kernel modules: firewire-ohci, ohci1394
 > 
-> The comment there says "The firewire-ohci driver contains a workaround for
-> unreliable isochronous cycle timer hardware...", but it glosses over the minor
-> fact that only somewhat recent versions of the driver have it (2.6.34 and later).
+> 
+> # test_cycle_time_v20100125 |tail
+> --------------------------------------------------------
+> 
+> 004063 VIA TECHNOLOGIES, INC.
+> 
+> 33231 cycleOffset backwards out of 20357581 samples (1.63e-03)
+> 0 cycleCount backwards (0.00e+00)
+> 0 cycleSeconds backwards (0.00e+00)
+> 
+> System details:
+> 
+> # uname -a
+> Linux ubuntu 2.6.32-25-generic #44-Ubuntu SMP Fri Sep 17 20:26:08 UTC 2010
+> i686 GNU/Linux
 
-I see. I was reporting this in relation to https://bugs.launchpad.net/bugs/550010 -
-may I ask a question about that problem?
+Right, this is quite expected.  The cycle timer workaround was enabled for all
+VIA controllers (PCI vendor ID 0x1106) in kernel 2.6.34.  Beginning with that
+version, the kernel log should contain an initialization message like
 
-I thought the problems I was having might be related to the cycle timer handling.
-However I get the same results on 2.6.32-25-generic and "2.6.36-999-generic".
-Here's the dmesg spew I get from the latter:
-[  107.955237] firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-[  107.958448] firewire_ohci: isochronous cycle too long
-[  107.958786] firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-[  107.961072] firewire_ohci: isochronous cycle too long
-[  107.961410] firewire_core: phy config: card 0, new root=ffc1, gap_count=5
-[  107.965072] firewire_ohci: isochronous cycle too long
-[  107.967696] firewire_ohci: isochronous cycle too long
+	firewire_ohci: Added fw-ohci device 0000:0d:00.0, OHCI v1.0,
+	4 IR + 8 IT contexts, quirks 0x1
 
-Would it be useful to you for me to rerun the test_cycle_time test on that kernel?
->>>From what you say I'm expecting the result to be "0,0,0".
+(quirks 0x1 is the cycle timer quirk) and test_cycle_time should show 0
+cycleOffset backwards then.
 
-Cheers
-Vince
+Thanks for the notification though.
+-- 
+Stefan Richter
+-=====-==-=- =--= ===--
+http://arcgraph.de/sr/
 
 
 
