@@ -1,46 +1,30 @@
-Subject: Status of ohci1934_earlyinit?
-From: Peter Hurley <phurley@charter.net>
-Date: Fri, 01 Oct 2010 12:25:41 -0400
-Message-ID: <1285950341.21917.42.camel@thor>
-Mime-Version: 1.0
-Content-Type: text/plain; charset="ISO-8859-1"
-Content-Transfer-Encoding: 7bit
+Date: Fri, 1 Oct 2010 09:24:12 +1000
+From: Vincent McIntyre <vincent.mcintyre@csiro.au>
+Subject: Re: new quirks for [1106:3044]
+Message-ID: <20100930232411.GE31644@mayhem.atnf.CSIRO.AU>
+References: <Pine.SOL.4.33.1009282300320.6391-100000@venice.tip.CSIRO.AU>
+	<4CA250EC.7090403@s5r6.in-berlin.de>
+	<20100928233512.GB1097@mayhem.atnf.CSIRO.AU>
+MIME-Version: 1.0
+In-Reply-To: <20100928233512.GB1097@mayhem.atnf.CSIRO.AU>
+Content-Language: en-US
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: inline
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Linux 1394 dev list <linux1394-devel@lists.sourceforge.net>
+To: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Cc: "linux1394-devel@lists.sourceforge.net" <linux1394-devel@lists.sourceforge.net>
 
-What is the status of development on ohci1394_earlyinit? Is there any
-active development there? With the retirement of ohci1394 in the next
-kernel release, where is that code going to go?
+Just to follow up on this - there was indeed a hardware fault,
+but with only one of the ports on the firewire card I am using.
+On the other port, the new firewire stack works well.
 
-The reason for these questions is that I have basically redone
-ohci1394_earlyinit as a sub-driver off the new stack (uses same
-constants, etc. - similar to the way the USB debug earlyinit was done).
-My eventual goal is to revive a kernel-mode debugger on firewire.
+The details are in the LP bug, https://bugs.launchpad.net/bugs/550010
 
-The current status of this is that I have a working earlyprintk console
-on firewire with a test jig (ala firescope but for the *new* stack)
-running on the remote. Here's what it does so far:
+Many thanks for your analysis and comments.
 
-- Reserves early memory for packet queues (stable transfer of >4k
-packets)
-- Has config rom and self ID buffer so handles bus resets with *new*
-stack
-- Provides new "early1394" earlyprintk console
-- Remote console ids and connects to target via config rom descriptors
-
-Still to do
-- Hookup interrupt handler for bus resets when safe-to-do-so
-- Design hand-off mechanism to *new* stack but preserve functionality
-- Add kgdb functionality
-- *client side* gdb-on-firewire driver
-
-Is there any interest in this?
-
-Regards,
-Peter Hurley
-
-
-
+Kind regards
+Vince
 
 
 
