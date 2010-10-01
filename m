@@ -1,172 +1,86 @@
-Date: Mon, 4 Oct 2010 20:25:05 +0200 (CEST)
+Message-ID: <4CA66CAE.7050809@s5r6.in-berlin.de>
+Date: Sat, 02 Oct 2010 01:20:14 +0200
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update] V4L/DVB: firedtv: support for PSK8 for S2 devices. To
-	watch HD.
-In-Reply-To: <AANLkTikQLd1_thyADU8AMjOATFQoZaJfko3Sn-qtNgQR@mail.gmail.com>
-Message-ID: <tkrat.85246f2f7084d010@s5r6.in-berlin.de>
-References: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
-	<4C90B4FB.2050401@s5r6.in-berlin.de>
-	<AANLkTikQLd1_thyADU8AMjOATFQoZaJfko3Sn-qtNgQR@mail.gmail.com>
 MIME-Version: 1.0
-Content-Type: TEXT/PLAIN; CHARSET=us-ascii
-Content-Transfer-Encoding: 8bit
-Content-Disposition: INLINE
+Subject: Re: Status of ohci1934_earlyinit?
+References: <1285950341.21917.42.camel@thor>
+	<1285950922.1636.6.camel@maxim-laptop>
+In-Reply-To: <1285950922.1636.6.camel@maxim-laptop>
+Content-Type: text/plain; charset=ISO-8859-1
+Content-Transfer-Encoding: 7bit
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: Mauro Carvalho Chehab <mchehab@infradead.org>
-Cc: linux1394-devel@lists.sourceforge.net, Tommy Jonsson <quazzie2@gmail.com>, linux-media@vger.kernel.org
+To: Maxim Levitsky <maximlevitsky@gmail.com>
+Cc: Linux 1394 dev list <linux1394-devel@lists.sourceforge.net>
 
-Date: Sun, 12 Sep 2010 21:03:45 +0200
-From: Tommy Jonsson <quazzie2@gmail.com>
+Maxim Levitsky wrote:
+> On Fri, 2010-10-01 at 12:25 -0400, Peter Hurley wrote:
+>> What is the status of development on ohci1394_earlyinit? Is there any
+>> active development there? With the retirement of ohci1394 in the next
+>> kernel release, where is that code going to go?
 
-This is the first i have ever developed for linux, cant really wrap my
-head around how to submit this..
-Hope im sending this correctly, diff made with 'hg diff' from latest
-"hg clone http://linuxtv.org/hg/v4l-dvb"
+When drivers/ieee1394/ is removed, ohci1394_earlyinit is simply going to be
+moved into drivers/firewire/.  Unless I am too slow and you have something
+better than present ohci1394_earlyinit before that.
 
-It adds support for tuning with PSK8 modulation, pilot and rolloff
-with the S2 versions of firedtv.
+There is no real connection between ohci1394_earlyinit and either ieee1394
+alias linux1394 or firewire alias juju.  Except for the trivial fact that
+ohci1394_earlyinit needs a few OHCI 1394 constants and for the less trivial
+fact that the counterpart on the console node works on raw1394 but perhaps not
+so well over firewire-cdev.
 
-Signed-off-by: Tommy Jonsson <quazzie2@gmail.com>
-Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (trivial simplification)
----
-Update: resend with whitespace preserved, fe pointer does not have to be
-put into function parameter lists, copyright notice removed (authorship
-of smaller changes like this is tracked in the git changelog)
+>> The reason for these questions is that I have basically redone
+>> ohci1394_earlyinit as a sub-driver off the new stack (uses same
+>> constants, etc. - similar to the way the USB debug earlyinit was done).
+>> My eventual goal is to revive a kernel-mode debugger on firewire.
+>>
+>> The current status of this is that I have a working earlyprintk console
+>> on firewire with a test jig (ala firescope but for the *new* stack)
+>> running on the remote. Here's what it does so far:
+>>
+>> - Reserves early memory for packet queues (stable transfer of >4k
+>> packets)
+>> - Has config rom and self ID buffer so handles bus resets with *new*
+>> stack
+>> - Provides new "early1394" earlyprintk console
+>> - Remote console ids and connects to target via config rom descriptors
+>>
+>> Still to do
+>> - Hookup interrupt handler for bus resets when safe-to-do-so
+>> - Design hand-off mechanism to *new* stack but preserve functionality
+>> - Add kgdb functionality
+>> - *client side* gdb-on-firewire driver
+>>
+>> Is there any interest in this?
+> 
+> I thought about doing this, but currently has too many other things to
+> worry about.
+> I have two systems and firewire cable.
+> 
+> Unfortunately the new firewire stack is somewhat buggy.
+> (And that means crashes, oopses, corruptions...)
+> 
+> (At least all my attempts to use it for networking failed, (and I don't
+> have any gadget firewire device to test against) , while old stack at
+> least works more or less reliably (athough its not bug free ether)).
 
- drivers/media/dvb/firewire/firedtv-avc.c |   30 +++++++++++++++++--
- drivers/media/dvb/firewire/firedtv-fe.c  |   36 ++++++++++++++++++++++-
- 2 files changed, 60 insertions(+), 6 deletions(-)
+Yes, heavy usage (or "moderately heavy usage" maybe) of the AT DMA seems to be
+buggy.  This concerns only IP over 1394 and special-purpose userland
+applications (like the counterpart to ohci1394_earlyinit, i.e. the console
+node), whereas it never ever comes up with SBP-2 initiator, IIDC capture, DV
+capture, or audio --- all these use AT DMA only lightly.
 
-Index: b/drivers/media/dvb/firewire/firedtv-avc.c
-===================================================================
---- a/drivers/media/dvb/firewire/firedtv-avc.c
-+++ b/drivers/media/dvb/firewire/firedtv-avc.c
-@@ -24,6 +24,8 @@
- #include <linux/wait.h>
- #include <linux/workqueue.h>
- 
-+#include <dvb_frontend.h>
-+
- #include "firedtv.h"
- 
- #define FCP_COMMAND_REGISTER		0xfffff0000b00ULL
-@@ -368,10 +370,30 @@ static int avc_tuner_tuneqpsk(struct fir
- 		c->operand[12] = 0;
- 
- 	if (fdtv->type == FIREDTV_DVB_S2) {
--		c->operand[13] = 0x1;
--		c->operand[14] = 0xff;
--		c->operand[15] = 0xff;
--
-+ 		if (fdtv->fe.dtv_property_cache.delivery_system == SYS_DVBS2) {
-+			switch (fdtv->fe.dtv_property_cache.modulation) {
-+			case QAM_16:		c->operand[13] = 0x1; break;
-+			case QPSK:		c->operand[13] = 0x2; break;
-+			case PSK_8:		c->operand[13] = 0x3; break;
-+			default:		c->operand[13] = 0x2; break;
-+			}
-+ 			switch (fdtv->fe.dtv_property_cache.rolloff) {
-+			case ROLLOFF_AUTO:	c->operand[14] = 0x2; break;
-+			case ROLLOFF_35:	c->operand[14] = 0x2; break;
-+			case ROLLOFF_20:	c->operand[14] = 0x0; break;
-+			case ROLLOFF_25:	c->operand[14] = 0x1; break;
-+			/* case ROLLOFF_NONE:	c->operand[14] = 0xff; break; */
-+			}
-+			switch (fdtv->fe.dtv_property_cache.pilot) {
-+			case PILOT_AUTO:	c->operand[15] = 0x0; break;
-+			case PILOT_OFF:		c->operand[15] = 0x0; break;
-+			case PILOT_ON:		c->operand[15] = 0x1; break;
-+			}
-+		} else {
-+			c->operand[13] = 0x1;  /* auto modulation */
-+			c->operand[14] = 0xff; /* disable rolloff */
-+			c->operand[15] = 0xff; /* disable pilot */
-+		}
- 		return 16;
- 	} else {
- 		return 13;
-Index: b/drivers/media/dvb/firewire/firedtv-fe.c
-===================================================================
---- a/drivers/media/dvb/firewire/firedtv-fe.c
-+++ b/drivers/media/dvb/firewire/firedtv-fe.c
-@@ -155,6 +155,16 @@ static int fdtv_get_frontend(struct dvb_
- 	return -EOPNOTSUPP;
- }
- 
-+static int fdtv_get_property(struct dvb_frontend *fe, struct dtv_property *tvp)
-+{
-+	return 0;
-+}
-+
-+static int fdtv_set_property(struct dvb_frontend *fe, struct dtv_property *tvp)
-+{
-+	return 0;
-+}
-+
- void fdtv_frontend_init(struct firedtv *fdtv)
- {
- 	struct dvb_frontend_ops *ops = &fdtv->fe.ops;
-@@ -166,6 +176,9 @@ void fdtv_frontend_init(struct firedtv *
- 	ops->set_frontend		= fdtv_set_frontend;
- 	ops->get_frontend		= fdtv_get_frontend;
- 
-+	ops->get_property		= fdtv_get_property;
-+	ops->set_property		= fdtv_set_property;
-+
- 	ops->read_status		= fdtv_read_status;
- 	ops->read_ber			= fdtv_read_ber;
- 	ops->read_signal_strength	= fdtv_read_signal_strength;
-@@ -179,7 +192,6 @@ void fdtv_frontend_init(struct firedtv *
- 
- 	switch (fdtv->type) {
- 	case FIREDTV_DVB_S:
--	case FIREDTV_DVB_S2:
- 		fi->type		= FE_QPSK;
- 
- 		fi->frequency_min	= 950000;
-@@ -188,7 +200,7 @@ void fdtv_frontend_init(struct firedtv *
- 		fi->symbol_rate_min	= 1000000;
- 		fi->symbol_rate_max	= 40000000;
- 
--		fi->caps 		= FE_CAN_INVERSION_AUTO	|
-+		fi->caps		= FE_CAN_INVERSION_AUTO |
- 					  FE_CAN_FEC_1_2	|
- 					  FE_CAN_FEC_2_3	|
- 					  FE_CAN_FEC_3_4	|
-@@ -198,6 +210,26 @@ void fdtv_frontend_init(struct firedtv *
- 					  FE_CAN_QPSK;
- 		break;
- 
-+	case FIREDTV_DVB_S2:
-+		fi->type		= FE_QPSK;
-+
-+		fi->frequency_min	= 950000;
-+		fi->frequency_max	= 2150000;
-+		fi->frequency_stepsize	= 125;
-+		fi->symbol_rate_min	= 1000000;
-+		fi->symbol_rate_max	= 40000000;
-+
-+		fi->caps		= FE_CAN_INVERSION_AUTO |
-+					  FE_CAN_FEC_1_2        |
-+					  FE_CAN_FEC_2_3        |
-+					  FE_CAN_FEC_3_4        |
-+					  FE_CAN_FEC_5_6        |
-+					  FE_CAN_FEC_7_8        |
-+					  FE_CAN_FEC_AUTO       |
-+					  FE_CAN_QPSK           |
-+					  FE_CAN_2G_MODULATION;
-+		break;
-+
- 	case FIREDTV_DVB_C:
- 		fi->type		= FE_QAM;
- 
-
+> This somewhat reduced my motivation to go forward, however, I will at
+> some point in the future if time permits study the spec to understand
+> how firewire works (and its not that simple, at least not as simple as
+> USB...) and try to contribute.
+> 
+> Best regards,
+> 	Maxim Levitsky
 
 -- 
 Stefan Richter
--=====-==-=- =-=- --=--
+-=====-==-=- =-=- ---=-
 http://arcgraph.de/sr/
-
 
 
 
