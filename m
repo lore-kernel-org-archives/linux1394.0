@@ -1,13 +1,12 @@
-Date: Mon, 4 Oct 2010 20:29:24 +0200 (CEST)
+Date: Mon, 4 Oct 2010 20:25:05 +0200 (CEST)
 From: Stefan Richter <stefanr@s5r6.in-berlin.de>
-Subject: [PATCH update2] V4L/DVB: firedtv: support for PSK8 for S2 devices. To
+Subject: [PATCH update] V4L/DVB: firedtv: support for PSK8 for S2 devices. To
 	watch HD.
-In-Reply-To: <tkrat.85246f2f7084d010@s5r6.in-berlin.de>
-Message-ID: <tkrat.bc9b826db6ce1b36@s5r6.in-berlin.de>
+In-Reply-To: <AANLkTikQLd1_thyADU8AMjOATFQoZaJfko3Sn-qtNgQR@mail.gmail.com>
+Message-ID: <tkrat.85246f2f7084d010@s5r6.in-berlin.de>
 References: <AANLkTin53SY_xaed_tRfWRPOFmc65GmGzXrEt15ZyriW@mail.gmail.com>
 	<4C90B4FB.2050401@s5r6.in-berlin.de>
 	<AANLkTikQLd1_thyADU8AMjOATFQoZaJfko3Sn-qtNgQR@mail.gmail.com>
-	<tkrat.85246f2f7084d010@s5r6.in-berlin.de>
 MIME-Version: 1.0
 Content-Type: TEXT/PLAIN; CHARSET=us-ascii
 Content-Transfer-Encoding: 8bit
@@ -30,7 +29,9 @@ with the S2 versions of firedtv.
 Signed-off-by: Tommy Jonsson <quazzie2@gmail.com>
 Signed-off-by: Stefan Richter <stefanr@s5r6.in-berlin.de> (trivial simplification)
 ---
-Sorry, missed two space-before-tab.
+Update: resend with whitespace preserved, fe pointer does not have to be
+put into function parameter lists, copyright notice removed (authorship
+of smaller changes like this is tracked in the git changelog)
 
  drivers/media/dvb/firewire/firedtv-avc.c |   30 +++++++++++++++++--
  drivers/media/dvb/firewire/firedtv-fe.c  |   36 ++++++++++++++++++++++-
@@ -57,14 +58,14 @@ Index: b/drivers/media/dvb/firewire/firedtv-avc.c
 -		c->operand[14] = 0xff;
 -		c->operand[15] = 0xff;
 -
-+		if (fdtv->fe.dtv_property_cache.delivery_system == SYS_DVBS2) {
++ 		if (fdtv->fe.dtv_property_cache.delivery_system == SYS_DVBS2) {
 +			switch (fdtv->fe.dtv_property_cache.modulation) {
 +			case QAM_16:		c->operand[13] = 0x1; break;
 +			case QPSK:		c->operand[13] = 0x2; break;
 +			case PSK_8:		c->operand[13] = 0x3; break;
 +			default:		c->operand[13] = 0x2; break;
 +			}
-+			switch (fdtv->fe.dtv_property_cache.rolloff) {
++ 			switch (fdtv->fe.dtv_property_cache.rolloff) {
 +			case ROLLOFF_AUTO:	c->operand[14] = 0x2; break;
 +			case ROLLOFF_35:	c->operand[14] = 0x2; break;
 +			case ROLLOFF_20:	c->operand[14] = 0x0; break;
@@ -159,6 +160,7 @@ Index: b/drivers/media/dvb/firewire/firedtv-fe.c
  	case FIREDTV_DVB_C:
  		fi->type		= FE_QAM;
  
+
 
 -- 
 Stefan Richter
