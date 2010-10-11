@@ -1,51 +1,46 @@
-Date: Tue, 12 Oct 2010 11:17:16 +1100
-From: Stephen Rothwell <sfr@canb.auug.org.au>
-Subject: linux-next: manual merge of the net tree with the  tree
-Message-Id: <20101012111716.0c54b093.sfr@canb.auug.org.au>
-Mime-Version: 1.0
-Content-Type: multipart/signed; protocol="application/pgp-signature";
-	micalg="PGP-SHA1";
-	boundary="Signature=_Tue__12_Oct_2010_11_17_16_+1100_+C5LqZvz0+wtXK6S"
+Date: Mon, 11 Oct 2010 23:39:46 +0200 (CEST)
+From: Stefan Richter <stefanr@s5r6.in-berlin.de>
+Subject: Re: [PATCH] firewire: sbp2: parallelize login/inquiry, reconnect, and
+	shutdown
+In-Reply-To: <tkrat.1386de42b88d7218@s5r6.in-berlin.de>
+Message-ID: <tkrat.dd9197843f6a0a54@s5r6.in-berlin.de>
+References: <tkrat.06dc43b96f9ab9bf@s5r6.in-berlin.de>
+	<tkrat.1433473bc081daa9@s5r6.in-berlin.de>
+	<4CB3148C.5040902@kernel.org>
+	<tkrat.1386de42b88d7218@s5r6.in-berlin.de>
+MIME-Version: 1.0
+Content-Type: TEXT/PLAIN; CHARSET=us-ascii
+Content-Transfer-Encoding: 8bit
+Content-Disposition: INLINE
 List-Id: <linux1394-devel.lists.sourceforge.net>
-To: David Miller <davem@davemloft.net>, netdev@vger.kernel.org
-Cc: Ben, linux-kernel@vger.kernel.org, linux-next@vger.kernel.org, Hutchings <bhutchings@solarflare.com>, linux1394-devel@lists.sourceforge.net, Stefan Richter <stefanr@s5r6.in-berlin.de>
+To: Tejun Heo <tj@kernel.org>
+Cc: linux1394-devel@lists.sourceforge.net, linux-kernel@vger.kernel.org
 
---Signature=_Tue__12_Oct_2010_11_17_16_+1100_+C5LqZvz0+wtXK6S
-Content-Type: text/plain; charset="US-ASCII"
-Content-Transfer-Encoding: quoted-printable
-Content-Disposition: inline
+Stefan Richter wrote:
+> There are indeed situations where the last module reference was already
+> put down before the work is run for the last time.  Thanks for the hint.
+> 
+> What is preferable, an own workqueue instance whose destroy_workqueue()
+> lets sbp2_cleanup wait for unfinished work, or module ref-counting like
+> below?
 
-Hi all,
+Anoher thing:  Somebody might have swap space on a FireWire disk.  Yet
+the system workqueues that firewire-core and (perhaps) firewire-sbp2 are
+using are created without WQ_RESCUER.
 
-Today's linux-next merge of the net tree got a conflict in
-drivers/ieee1394/eth1394.c between commit
-66fa12c571d35e3cd62574c65f1785a460105397 ("ieee1394: remove the old IEEE
-1394 driver stack") from the  tree and commit
-01414802054c382072b6cb9a1bdc6e243c74b2d5 ("ethtool: Provide a default
-implementation of ethtool_ops::get_drvinfo") from the net tree.
+Does this --- fringe use case as it might be --- call for private
+workqueues in firewire-core (for fw_device.work) and firewire-sbp2 (for
+sbp2_logical_unit.work)?
 
-The former removes the file.  I just did that.
---=20
-Cheers,
-Stephen Rothwell                    sfr@canb.auug.org.au
-http://www.canb.auug.org.au/~sfr/
+Besides the less interesting cases of device discovery and shutdown,
+both of these works are also involved in SBP reconnect which needs to be
+performed at each FireWire bus reset (which can happen anytime for a
+variety of reasons).
+-- 
+Stefan Richter
+-=====-==-=- =-=- -=-==
+http://arcgraph.de/sr/
 
---Signature=_Tue__12_Oct_2010_11_17_16_+1100_+C5LqZvz0+wtXK6S
-Content-Type: application/pgp-signature
-
------BEGIN PGP SIGNATURE-----
-Version: GnuPG v1.4.10 (GNU/Linux)
-
-iQEcBAEBAgAGBQJMs6kMAAoJEDMEi1NhKgbsSbgH/RFadt+4RXVZ2xAzo7abYeuc
-jwoMssEU8pGw8BDzu5p3o1cWn6bde6TotWByod6stT1qoh77dkzFc9D7HG+rPXE+
-rsfwaRAy/zK49XwFg1VbO5M++iwXH8tEYSHeP6E/sKmAYIcclNRbI4Szna/Yyd8N
-vm7rLh5+AYLkjSCneZY6EaFW5ukAEVabOe/oXU8zEjw+5UBbqAUOy7VQPB1YDfF1
-nwqvpC8c2qDv/5WCJeWeSZ0XPS6zbWzgCq770x2IcXLDMzkiKBBjSKDKqNWXyGoD
-EVaNKlC5W15vg6UZlIFlAedPCS2e4ZS68yIDv7gBhvU+lbSMQvsU8Q0RiDpwpEQ=
-=xyoH
------END PGP SIGNATURE-----
-
---Signature=_Tue__12_Oct_2010_11_17_16_+1100_+C5LqZvz0+wtXK6S--
 
 
 
